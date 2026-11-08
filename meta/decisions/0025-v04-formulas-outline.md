@@ -1,6 +1,6 @@
 # ADR-0025 — v0.4, formulas: the outline
 
-Date: 2026-10-31. **Status: outline, proposed.** Scope: Louis, 2026-10-31
+Date: 2026-10-31. **Status: superseded by [ADR-0027](0027-v04-formulas.md)** (2026-11-08, decision-complete). Scope: Louis, 2026-10-31
 ([roadmap](../handoff/2026-10-31-canon-roadmap-v02-v04.md) §5; Q2: formulas before binary data).
 The direction of each item is fixed here. The designs are written, decision-complete, when v0.4 starts.
 

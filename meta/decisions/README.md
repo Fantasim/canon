@@ -43,5 +43,6 @@ the narration.
 | [0022](0022-v0110-cpp-gap-release.md) | v0.1.10, the C++ gap release: enum helpers as tables, maps, optional elements, defaults, ref unions, macro names |
 | [0023](0023-v02-trust-release.md) | v0.2, trust: `expect package`, checked decode and bounds, opaque enums, macro and wire names, owed bugs; how the run builds it |
 | [0024](0024-v03-lean-generated-code-outline.md) | v0.3, lean generated code: the outline (superseded by 0026) |
-| [0025](0025-v04-formulas-outline.md) | v0.4, formulas: the outline (completed at v0.4's start) |
+| [0025](0025-v04-formulas-outline.md) | v0.4, formulas: the outline (superseded by 0027) |
 | [0026](0026-v03-lean-generated-code.md) | v0.3, lean generated code: enum tables, a one-pass C++ reader, sorted baked lookups, pure TS, a function budget, a runtime stamp, `ordered_json`, kind constants, output templates, `canon lint`, a scale bench, owed bugs; how the run builds it |
+| [0027](0027-v04-formulas.md) | v0.4, formulas: control flow, structured inputs and record results, one lookup rule and key reads, `sqrt`/`pow`, binary32 `Float32`, bit builtins, float templates, `bigint` fns, the floating-point contract by construction, conformance at scale and a formula fuzzer, the owed debts and speed fixes, language 0.2; how the run builds it |

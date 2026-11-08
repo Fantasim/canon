@@ -1,6 +1,6 @@
 # State — Canon compiler
 
-Updated: 2026-11-07 (v0.3.0 tagged locally, not pushed). **v0.3.0, lean generated code** ([ADR-0026](decisions/0026-v03-lean-generated-code.md)):
+Updated: 2026-11-08 (v0.4 decided whole: [ADR-0027](decisions/0027-v04-formulas.md); v0.3.0 tagged locally, not pushed). **v0.3.0, lean generated code** ([ADR-0026](decisions/0026-v03-lean-generated-code.md)):
 every §18 step passed ([final acceptance](decisions/log-2026-11-06.md#final-acceptance-adr-0026-18-step-8-2026-11-07)),
 DECISIONS 430-516, [reply](handoff/2026-11-07-canon-reply-v030.md), release notes for `gh release create --notes-file`
 in [handoff/2026-11-07-release-notes-v030.md](handoff/2026-11-07-release-notes-v030.md). **Louis pushes** `main` and
@@ -19,21 +19,21 @@ sites; Resource: the `WindowIds.h` defines, `expect package` for its `…Problem
 `out_templates`, `canon lint`, ordered `Decode`; edit and layer correctness (486-506, 514); shared values walked
 once (507, 509, 511, 513); identity rules (510, 512, E4004); narrowing conditions in error (516); `canon test`'s
 ref index shared (515). Bar (Louis, 11-06): a wrong result, hang or crash is fixed in v0.3, the rest is v0.4.
-v0.4 list (recorded in DECISIONS): ENTRYSPAN; VERIFY-SHAREDFOUND (509), EVAL-WHEREPERPATH and EVAL-STOREFOUND
-(513), IR-SHAREDWALK; EVAL-LITERALREKEY (512); RECHECKBASE (506); JSONREPAIR limits (508); Refs omitting a read
-under a replaced layer entry (506); BUILD-TESTCHECKREUSE, EVAL-KEPTLITSRELEASE (449: `canon test` 60 s / 3.5 GB
-on Resource vs 48 s / 1.5 GB); VALUE-MAPCANDIDATES; E3605's field-read E3003; a layer syntax error outside its
-blocks gives an empty R6 cause.
-**Next:** Louis pushes and publishes; then Resource and Scripts move their pin to 0.3.0 (the reply's upgrade notes).
-Then v0.4 formulas ([ADR-0025](decisions/0025-v04-formulas-outline.md)); v0.5 binary data and v0.6
-runtime values are direction ([roadmap](handoff/2026-10-31-canon-roadmap-v02-v04.md)). Louis, 2026-10-31: formulas before binary data;
-the on-disk cache (Q3) and N1 parked. [Plan](plan.md); [handoffs](handoff/README.md).
+The v0.4 list is ruled item by item in ADR-0027 (§17-§20).
+**Planned (2026-11-08): v0.4, formulas** ([ADR-0027](decisions/0027-v04-formulas.md), decision-complete, supersedes
+ADR-0025): DECISIONS 517-568, about 100 units, language `canon: "0.2"`; eleven research passes, three reviews
+([log 11-08](decisions/log-2026-11-08.md)). It also fixes bugs found while planning (Go and GCC fused products,
+host-dependent build-time `pow`, translated recursion, TS literals past 2^53, three `Float32` defects, a layered edit's
+re-check, JSON repairs) and the owed speed debt (`canon check` about -72% CPU on Resource, proven equivalent).
+**Next:** Louis pushes and publishes 0.3.0; Resource and Scripts move their pin. Louis answers ADR-0027 §0's four calls
+when he likes ([questions](handoff/2026-11-08-louis-questions-v040.md); defaults as written); the v0.4 run starts from
+[the start prompt](handoff/2026-11-08-v040-start-prompt.md) at high effort. v0.5 binary data and v0.6 runtime values
+are direction ([roadmap](handoff/2026-10-31-canon-roadmap-v02-v04.md)); the on-disk cache (Q3) and N1 parked.
+[Plan](plan.md); [handoffs](handoff/README.md).
 `RD_PATCH` applies a diff before `make realdata-compile` (required before every tag, 394).
 
-**Owed:** ADR-0026 rules every item of v0.2's "What stays owed": in v0.3 (§14-§16), or decided out with
-the record corrected (§14.4, §15.9: the define-guard over-wrap is no bug since `3cdc78c9`; dead `ModFloat`
-kept on purpose; the `kept` memo measured flat; Resource does use J13/J14 through a ref). ADR-0026 §19's
-items (found while planning, not in v0.3) are in [plan.md](plan.md)'s v0.4, v0.5 and later sections.
+**Owed:** ADR-0027 rules every owed line of the v0.3 run (§20) and every ADR-0026 §19 item (§14-§16, §24); what stays
+owed after v0.4 is ADR-0027 §24 (in [plan.md](plan.md)).
 Parked: the cache's stat table, `evalAnalysis` → `KeptSelection`; M4 call (b) declined. Open: studio full reload.
 **Documented limits:** `NoHook` is filled for the import closure only (ADR-0021 §2.5); MSVC at scale.
 Environment: `internal/workspace` watch tests skip when inotify watches run out. Cloud: `apt-get install
@@ -53,10 +53,9 @@ spec + DECISIONS 1-516; `syntax`, `format`, `jsonsrc`, `wire`, `load`, `check`/`
 ## Open Louis-calls
 
 None blocking. Decision 9 (Go `exhaustive` blind on opaque enums) was built as written; no veto came.
-Q1 (runtime values as schema packages, v0.6) waits for his yes. A builder's leftover `sleep` loop (pid
-2792522, watching `subjcap-all.log`) was still running on 2026-11-02; the orchestrator does not kill it.
-ADR-0026 §0 flags four calls (header weight dropped, baked views to v0.5, two lints decided out, the scale
-bench for Q3); its §17.1 puts new constants in `<pkg>/errors.go`.
+Q1 (runtime values as schema packages, v0.6) waits for his yes. ADR-0026 §0's four calls were built as written.
+ADR-0027 §0 flags four calls (language 0.2; the 8,192-cell lookup limit refusing Resource's `column`; libFuzzer as a
+toolchain feature; Go `*R` parameters) and two philosophy questions: [questions](handoff/2026-11-08-louis-questions-v040.md).
 
 ## Operating notes
 

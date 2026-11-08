@@ -289,25 +289,34 @@ every §18 result); [reply](handoff/2026-11-07-canon-reply-v030.md),
   tidying, the spec wording v0.2 left unwritten.
 - [x] Release gates (ADR-0026 §18), the language staying `canon: "0.1"` (452).
 
-## v0.4: formulas ([ADR-0025](decisions/0025-v04-formulas-outline.md), an outline completed at v0.4's start)
+## v0.4: formulas ([ADR-0027](decisions/0027-v04-formulas.md), decision-complete; it supersedes the outline [ADR-0025](decisions/0025-v04-formulas-outline.md))
 
-- [ ] `match`, `var` and bounded `for` in translated fns.
-- [ ] Record, optional and list parameters; record results.
-- [ ] One rule for lookup versus translation (finite domains, refined Int included, under a cell
-  bound); baked tables readable by key.
-- [ ] `sqrt`; `pow` with an Int exponent.
-- [ ] Float32 arithmetic.
-- [ ] Bit-operation builtins.
-- [ ] Floats in translated templates.
-- [ ] `bigint` in translated TS.
-- [ ] The floating-point contract, verified.
-- [ ] Guide: porting a legacy formula with captured vectors.
-- [ ] TypeScript's per-file `CanonEvalError` and `CanonTable` (ADR-0026 §19): `export *` over two generated modules
-  fails with TS2308, and `instanceof CanonEvalError` is false for an error another file's translated fn throws
-  (0 Sovereign references); a runtime module or a brand check (`Symbol.hasInstance` by name and code). The guide
-  documents it meanwhile.
-- [ ] Faster key-order sidecars in the C++ reader (record orders by node; about 19 ms of 59 on `mdlDyna.json`), with
-  their own measurement (ADR-0026 §19).
+About a hundred units, DECISIONS 517-568; run by ADR-0027 §0 and §22, released by §23 (language `canon: "0.2"`). Four
+calls and two philosophy questions are flagged for Louis, none blocking
+([questions](handoff/2026-11-08-louis-questions-v040.md)); [start prompt](handoff/2026-11-08-v040-start-prompt.md);
+[planning log](decisions/log-2026-11-08.md).
+
+- [ ] The floating-point contract by construction: Go's and GCC's fused products fixed, guards and a canary in the C++
+  runtime, the evaluator host-independent, C library names refused as C++ namespace segments (§3; 517-519).
+- [ ] Control in translated fns: `match`, `var`, bounded `for`, `break`/`continue`; `while` and recursion refused (§4; 520-523).
+- [ ] Structured inputs and results: records, optionals, lists of scalars, variants; record results (§5; 524-528).
+- [ ] One rule for lookup versus translation (8,192 cells, from the signature), integer-parameter lookups, tables read
+  by key (§6; 529-531).
+- [ ] `sqrt` and `pow` with an `Int` exponent; build-time `pow` deterministic (§7; 532-533).
+- [ ] `Float32` arithmetic is binary32 per operation; three `Float32` defects fixed (§8; 534-536).
+- [ ] Bit-operation builtins (§9; 537-538).
+- [ ] Floats, `Float32` and Durations in translated templates, every format spec; `E9005` retired (§10; 539).
+- [ ] `@ts(bigint)` fns; TS-unsafe literals refused (§11; 540-541).
+- [ ] Conformance: caps, the C++ table, operation edges, three-target runs, the formula fuzzer as a release gate (§12; 542-546).
+- [ ] The acceptance package `examples/features/formulas` and the guide topic `formulas` (§13).
+- [ ] `CanonEvalError` across TS files (§14; 547); reader key orders by node and `make fuzz-reader` (§15; 548).
+- [ ] ADR-0026 §19's small items: E34's `@text` reach, `E1118` on ungenerated declarations, E8005's default; foreign
+  readers out (§16; 549-551).
+- [ ] The owed speed items, proven equivalent: the carried map key index, `canon test` release-first, stage E walking
+  shared containers once (§17; 552-553).
+- [ ] The owed diagnostics and evaluator items (§18; 554-560), edit and layer items (§19; 561-562), and every owed line
+  of the v0.3 run (§20; 563-567).
+- [ ] The language version 0.2 (§21; 568), then the release gates (§23).
 
 ## After v0.4 (direction, not scheduled; roadmap §6)
 
@@ -334,23 +343,11 @@ every §18 result); [reply](handoff/2026-11-07-canon-reply-v030.md),
   - compact JSON;
   - consumer-declared pruning.
 
-Found while planning v0.3, owed, not scheduled ([ADR-0026](decisions/0026-v03-lean-generated-code.md) §19):
-- API E34 ignores `@text` results: renaming a field only a `@text` output writes changes that output's key without
-  adding `@json` (`canon lint`'s fix avoids it); a small separate item.
-- `@go`/`@ts`/`@cpp(name:)` on a public fn without `export` are accepted and ignored; they need their own position
-  word (0 Sovereign sites).
-- Foreign readers over the 1,000-line function budget (C++ `Read_<Pkg>_<T>`, Go `decode_<pkg>_<T>` at 300 fields):
-  cutting them needs their locals in a struct; no real record is near.
-- Header weight: revisit when generated text dominates a consumer's preprocessed input, or nlohmann leaves the
-  `.gen.cpp` (the helper-declaring forward-header design is in ADR-0026 §5's research).
-- `E8005`'s plan default: make an unmarked C++ plan name give the always-true hint (a hardening of ADR-0026 §14.1; about 30
-  sites).
-- A libFuzzer target for the C++ reader (a proposed `make fuzz-reader`, coverage-guided): optional, at a milestone's end.
-- VIEWMODEL J13/J14 through a ref: studio work; Resource uses the shape (ADR-0026 §15.9).
-- Windows spellings (NTFS case, 8.3 names): until Windows CI returns. MSVC at scale: a documented limit
-  (CODEGEN §9).
-- The on-disk cache: Louis's Q3, decided from v0.3's scale bench (above).
-- A v0.2 builder's leftover `sleep 15` polling loop (pid 2792522) was still running on 2026-11-02: Louis's to stop.
+Found while planning v0.3 (ADR-0026 §19): every item is ruled in ADR-0027 (§14-§16 for the TS runtime, the reader's
+orders, E34, ungenerated annotations, E8005's default and the foreign readers; §24 for the rest). Found while planning
+v0.4, owed and not scheduled: [ADR-0027 §24](decisions/0027-v04-formulas.md) (a function's class shaping its API,
+cross-package key reads, lists of records as parameters, exponential verification of invalid shared values, the on-disk
+cache, header weight, J13/J14 through a ref, Windows and MSVC, real arm64 execution, a bundler check).
 
 ## Feature examples owed (§7.9, QA)
 
