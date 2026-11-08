@@ -13,7 +13,9 @@ are the ones that touch consumers, the project's rules or the language's directi
    - Cost: every consumer edits one line of its `project.canon` at the upgrade (Resource's `Config/project.canon:3`;
      config-studio's test project through a handoff); 113 view models regenerate with `"language": "0.2"`.
    - The only other consistent choice: keep accepting "0.1" and refuse just the sources whose meaning changed, which needs
-     a meaning-change detector in the checker (not designed). Two semantics side by side are ruled out (DECISIONS 319).
+     a meaning-change detector in the checker (not designed). A "0.1 mode" is ruled out: every rule a version changes
+     would exist twice, in the checker, the evaluator and three generators; and accepting "0.1" as an alias without a mode
+     would reinterpret older code (SPEC §3.1) and spell one meaning twice (DECISIONS 319).
 2. **The lookup limit is 8,192 cells, read from the signature alone** (ADR §6).
    - `services.admin.verdictOf` (14 `Bool`s) becomes a translated function: about 780 KB less Go and 292 KB less TS,
      same signatures.

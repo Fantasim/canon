@@ -201,7 +201,7 @@ its rulebook. Read it twice, then §22.1, and keep both open.
 (D-PLANDEFAULT); 443 (D-UNGENANN); 446 (§20's S-5 citation); 449 (§20's S-7, D-TESTRELEASE); 450 and 484 (D-AMENDHEAD);
 470 (D-COLLOUT); 481 (D-REFAPPLIED); 488 and 496 (§20's notes); 502 (D-PARTSOUT); 506 (D-RECHECKPLAIN, §19.2's note); 508
 (D-JSONREPAIR2); 512 (D-LITKEY); 514 (D-LAYERCAUSE); 515 (D-TESTRELEASE); 516 (D-SOMECASE); TYP-11 (D-F32ARITH); CNF-03
-(D-FPCONTRACT). D-ORDERNODE extends 431; D-TSBRAND follows 434. ADR-0025 is superseded; its item 2's "by value in Go"
+(D-FPCONTRACT); TYP-11 and CNF-03 are requirement ids: their citing sentences change with the spec texts, and S1 writes no mark. D-ORDERNODE extends 431; D-TSBRAND follows 434. ADR-0025 is superseded; its item 2's "by value in Go"
 is amended by D-STRUCTPARAM, its item 3's "(refined Int ranges count)" narrowed to package functions by D-ONE-RULE.
 
 **Not in v0.4** (ADR-0025 §4, unchanged): real-exponent `pow`, exp, log and trig in translated code; `while`; binary data
@@ -236,7 +236,7 @@ not the wall times.
 | The TS brand | +312 bytes per file; repeated helper bytes 1.95% → 2.41% of the TS | the brand, no runtime module (§14) |
 | Reader key orders by node | `ParseTextFile` with orders 1.35-1.58× faster; 0 differences over 406,418 inputs × 24 settings | orders by node (§15) |
 | A layered edit's re-check | an accepted edit leaves plain `canon check` failing (`E4002` in the base) | the plain worlds re-checked (§19.1) |
-| The language version | Resource: one line; 113 view models regenerate; 1,176 fixtures in this repository | language 0.2, LANG-02 last (§21) |
+| The language version | Resource: one line; 113 view models regenerate; 1,181 files in this repository (§21) | language 0.2, LANG-02 last (§21) |
 
 ## 3. The floating-point contract holds by construction; two existing gaps fixed first (DECISIONS D-FPCONTRACT, D-FPEVAL; amends CNF-03)
 
@@ -257,22 +257,22 @@ independently (`/var/tmp/canon-040-plan/P7/gofma/`).
    - Today it only fuses where it can prove the product's check redundant. That happens on the main path for a range-refined operand: `refinedLit(x=0.4) = 0.7400000000000001` under `g++ -O2 -march=native` [probe].
    - Clang 21 never fused the helpers, even at `-ffp-contract=fast`, but that rests on optimizer heuristics [probe].
    - MSVC 2019 (inside CODEGEN §9's floor of 19.20) contracts under `/fp:precise` [reading, Microsoft docs].
-   - Pragmas cannot fix this (§2).
+   - Pragmas cannot fix this (§3.2).
    - **Fix by construction:**
      - a `volatile` product;
      - Clang's `#pragma float_control(precise, on)` around the helpers;
      - `#error` on every relaxation a compiler announces;
      - a run-time canary called by every C++ conformance run.
-   - All of it was verified together in one assembled header (§2).
+   - All of it was verified together in one assembled header (§3.2).
 3. **Today's conformance vectors cannot detect fusion.**
    - In simulation, §6.2's candidates expose fusion in 0 vectors for each of 6 formula shapes [probe].
    - In the real Go run at v3, 12 of 13 functions pass while fused.
    - So prevention must be by construction; vectors are not the defence.
-5. **Evaluator (coordinator's question).** Canon's own code has **0 fused instructions** on linux/arm64 (13,872 functions) and on darwin/arm64 (12,623 functions), whole binary [probe].
+4. **Evaluator (coordinator's question).** Canon's own code has **0 fused instructions** on linux/arm64 (13,872 functions) and on darwin/arm64 (12,623 functions), whole binary [probe].
    - The eval, check and conform packages also show 0 for amd64 v3 (12,319 functions) [probe].
    - The reason is structural: one IEEE operation per call on boxed values.
-   - The only host-dependent path is `math.Pow`, through `math.Log`/`Exp`. This is P3's D-POW, and my `log` probe corroborates it.
-   - Recommended: a defence-in-depth `float64(a * b)`, a determinism rule, and a release-gate scan (§7).
+   - The only host-dependent path is `math.Pow`, through `math.Log`/`Exp`. This is P4's (D-REALPOW), and my `log` probe corroborates it.
+   - Recommended: a defence-in-depth `float64(a * b)`, a determinism rule, and a release-gate scan (§3.4).
 
 ### 3.1 Go fuses products into sums today
 
@@ -322,7 +322,7 @@ The NaN/Inf check does not stop fusion: the rules match `FADDD c (FMULD a b)` wh
 
 #### Decision
 - Every rt helper that multiplies rounds its product with an explicit conversion before any other use: `CheckFloat(float64(a * b))`.
-- Item 5's Float32 helpers use `float32(a * b)`.
+- Item 5's `F32` helpers (§8.4) round theirs the same way, `float64(float64(a) * float64(b))`, before `Float32Of` narrows it.
 - Only products need it, because every FMA instruction needs a visible multiply.
 - Rejected:
   - a conversion in Add/Sub/Div: nothing to fuse there;
@@ -407,7 +407,7 @@ The NaN/Inf check does not stop fusion: the rules match `FADDD c (FMULD a b)` wh
 - Run-time FTZ/DAZ and rounding modes are invisible at compile time.
 
 #### Decision (one design, holds whatever the flags)
-1. **`volatile` product.** `MulFloat`, and every future product helper (item 5's `MulFloat32`, item 4's `pow` loop through `MulFloat`), stores its product in a `volatile` local before any other use.
+1. **`volatile` product.** `MulFloat`, and every future product helper (item 5's `MulF32`, item 4's `PowFloat`, §9.5), stores its product in a `volatile` local before any other use.
 2. **`#pragma float_control(precise, on, push)`** under `#if defined(__clang__)`, at the start of the `rt_v1_<stamp>` namespace body, with `pop` at its end. This neutralises Clang's unannounced relaxations (clang-cl included).
 3. **`#error` guards** after the includes:
    - `__FAST_MATH__`;
@@ -484,7 +484,7 @@ inline const char* FloatEnvironmentFault() {
     return nullptr;
 }
 ```
-The template-text section follows in §4.
+The template-text section follows in §10.
 
 **Generator** (`internal/gen/cpp/conformance.go`, `Run<P>Conformance`), right after `SetEvalErrorHandler(&Capture)`:
 ```cpp
@@ -494,9 +494,9 @@ The template-text section follows in §4.
     }
 ```
 
-**Stamp** (DECISIONS 436): one runtime unit lands every C++ runtime edit, both the floating-point ones and the text helpers, so the 54 `canon_runtime.h` golden copies move once. No `.gen.h`/`.gen.cpp` changes from this item. The 6 C++ conformance goldens gain the canary block.
+**Stamp** (DECISIONS 436): one runtime unit, CPP-RT-FORMULAS, lands every formula edit of `canon_runtime.h`, both the floating-point ones and the text helpers, so the 54 `canon_runtime.h` golden copies move once for all of them; READER-NODES (§15) moves them a second time, since DECISIONS 436 hashes both header texts into the stamp. No `.gen.h`/`.gen.cpp` changes from this item. The 6 C++ conformance goldens gain the canary block.
 
-#### Tests (units CPP-RUNTIME and CPP-TEMPLATES)
+#### Tests (units CPP-RT-FORMULAS and CPP-TEMPLATES)
 - **Guard compile tests** (cppruntime): each flag set above, compiled `-fsyntax-only` against the header, gives the `#error` text; the defaults compile. Fails today (no guards).
 - **Asm scan** (cpp): compile the fixture's pure functions to `-S` with `g++ -O2 -march=x86-64-v3` and `clang++ -O2 -march=x86-64-v3 -ffp-contract=fast`, and fail on `vfmadd|vfmsub|vfnmadd|vfnmsub`. Deterministic; needs no FMA CPU. Fails today (RefinedLit, Lerp…).
 - **Canary negatives** (x86 only): a driver sets MXCSR `|= 0x8040`, or `fesetround(FE_UPWARD)`, then calls the canary and expects the two messages. On the unfixed `MulFloat`, a `g++ -O2 -march=x86-64-v3` build expects "a product is fused into a sum". That fails today because the function does not exist.
@@ -536,7 +536,7 @@ The template-text section follows in §4.
 
 
 **This ADR's ruling beside it:** §12's fusion vectors (§6.3.1 of CONFORMANCE) stay, as a cheap extra detector: for each
-`x*y+z`, `z+x*y`, `x*y-z` or `z-x*y` whose `x`, `y` and `z` are declared parameters, two crafted vectors return `0`
+`x*y+z`, `z+x*y`, `x*y-z` or `z-x*y` whose `x`, `y` and `z` are declared parameters, a fusion vector returns `0`
 when products are rounded and `2^-60` (binary64) or `2^-26` (binary32) under contraction (§12's probe, on g++, clang++
 and Go v3). They are not the defence; the construction above is.
 
@@ -559,7 +559,7 @@ and Go v3). They are not the defence; the construction above is.
   - Float32 storage is a conversion (`store.go:109`).
   - Candidate generation (`conform/candidates.go:140,167`) converts and uses Nextafter, with no products.
   - This holds by the interpreter's shape only.
-- [probe, corroborates P3's D-POW] **`math.Pow` is not host-independent.** `internal/eval/std/math.go:154` calls `math.Pow`, which uses `Exp(y·Log(x))` for fractional exponents.
+- [probe, corroborates D-REALPOW] **`math.Pow` is not host-independent.** `internal/eval/std/math.go:154` calls `math.Pow`, which uses `Exp(y·Log(x))` for fractional exponents.
   - Go's pure-Go `log` (what arm64, ppc64le and riscv64 run) differs from amd64's assembly `math.Log` on 996 of 1,999,018 random inputs (1,018 when fused, as on arm64).
   - `exp(y·log x)` then differed in 19 of 200,000 cases (x∈[1,1001], y∈[0,1)).
   - Resource's only `pow` (`Config/ui/wndStyle.canon:27`, `pow(16.0, Float(digits))`) has an integral exponent, which takes `math.Pow`'s exact multiply path: no Sovereign impact today.
@@ -571,18 +571,17 @@ No fusion today, but nothing *forbids* it. A future builtin (a lerp), a constant
 - **Defence in depth** (unit EVAL-FMA): `floatArith`'s `OpMul` returns `float64(a * b)`, with the comment "an explicit conversion forbids fusing the product into a later sum (CONFORMANCE.md §5)". Item 5's Float32 path uses `float32(a * b)`.
 - **Rule:**
   - DOCTRINE §5's first sentence gains "the host's CPU" ("No output depends on map order, …, the environment, the host's CPU or the checkout path"). DOCTRINE is at its 80-line cap, so reflow within it.
-  - `.claude/rules/go.md` §4 (69 lines) gains: "- A Canon `Float` never depends on the host: Go that computes one writes `float64(a * b)` (`float32` for `Float32`) for every product, since the Go spec lets arm64 and amd64 v3 fuse an unconverted one (CONFORMANCE.md §5), and calls no `math` function whose bits differ by CPU (STDLIB §2.2's own algorithms, D-POW)."
-- **Test:** a release-gate scan, `tools/fma-scan.sh` and `make fma-scan`, listed in the release checklist beside realdata-compile.
+  - `.claude/rules/go.md` §4 (69 lines) gains: "- A Canon `Float` never depends on the host: Go that computes one writes `float64(a * b)` (`float32` for `Float32`) for every product, since the Go spec lets arm64 and amd64 v3 fuse an unconverted one (CONFORMANCE.md §5), and calls no `math` function whose bits differ by CPU (STDLIB §2.2's own algorithms, D-REALPOW)."
+- **Test:** a release-gate scan, `tools/fma-scan.sh` and `make fma-scan`, run at the release (§23 step 2).
   - It cross-builds `cmd/canon` for linux/arm64, darwin/arm64 and linux/amd64 GOAMD64=v3, runs `go tool objdump`, and fails on `FMADD[DS]|FMSUB[DS]|FNMADD[DS]|FNMSUB[DS]|VFMADD|VFMSUB|VFNMADD|VFNMSUB` in any `github.com/fantasim/canonlang` symbol.
   - Measured cost: about 3–4 min per target cold, about 15 s for objdump. That is too heavy for `make check`, which runs `go test ./...` without `-short`.
   - A pinned-bits corpus under qemu is not possible here (no qemu, no arm64 CI).
-  - Optional in-suite pin: `internal/eval/std` `TestFloatArithNeverFuses`, gated on `CANON_FMA_SCAN=1`. It runs `go test -c` for linux/arm64 and scans with objdump, and passes before and after by design. To prove it can fail, add a temporary `func mulAdd(a, b, c float64) float64 { return a*b + c }` held in a package variable.
-- **DECISIONS D-FPEVAL:** "**The evaluator's Float results do not depend on the host (DOCTRINE §5; CONFORMANCE.md §1).** Go code that computes a Canon `Float` or `Float32` result rounds every product with an explicit `float64(…)`/`float32(…)` conversion before any other use, and calls no `math` function whose result differs by architecture or CPU (D-POW). A release gate cross-builds `cmd/canon` for linux/arm64, darwin/arm64 and amd64 v3 and fails on any fused multiply-add in Canon's own code. Reason: v0.4 research P6: none fuses today (0 of 13,872 functions on linux/arm64, 0 of 12,623 on darwin/arm64), by the interpreter's shape alone."
+  - Required in-suite pin (EVAL-FMA): `internal/eval/std` `TestFloatArithNeverFuses`, gated on `CANON_FMA_SCAN=1` and run by `make fma-scan`. It runs `go test -c` for linux/arm64 and scans with objdump, and passes before and after by design. To prove it can fail, add a temporary `func mulAdd(a, b, c float64) float64 { return a*b + c }` held in a package variable.
+- **DECISIONS D-FPEVAL:** "**The evaluator's Float results do not depend on the host (DOCTRINE §5; CONFORMANCE.md §1).** Go code that computes a Canon `Float` or `Float32` result rounds every product with an explicit `float64(…)`/`float32(…)` conversion before any other use, and calls no `math` function whose result differs by architecture or CPU (D-REALPOW). A release gate cross-builds `cmd/canon` for linux/arm64, darwin/arm64 and amd64 v3 and fails on any fused multiply-add in Canon's own code. Reason: v0.4 research P6: none fuses today (0 of 13,872 functions on linux/arm64, 0 of 12,623 on darwin/arm64), by the interpreter's shape alone."
 
 
 The evaluator's one host-dependent path, `math.Pow`, is §7's D-REALPOW (this research corroborates it: Go's pure-Go
-`log`, which arm64 runs, differs from amd64's assembly `math.Log` on 996 of 1,999,018 inputs). The rule of D-FPEVAL
-names D-REALPOW where the research wrote D-POW.
+`log`, which arm64 runs, differs from amd64's assembly `math.Log` on 996 of 1,999,018 inputs).
 
 ### 3.5 Two more contract items, ruled
 
@@ -601,25 +600,33 @@ names D-REALPOW where the research wrote D-POW.
 - [probe] A package whose C++ namespace has a segment named like a global of the C standard library (`fma::gen`) gives
   generated C++ that does not compile ("redefinition of 'fma' as different kind of symbol"), and canon accepts it.
 - That is generated code that does not compile, a bug under §0's bar: fixed in v0.4.
-- **Ruling:** the global names declared by the C library headers generated C++ includes (`<cmath>`, `<cfloat>`,
-  `<cstdint>`, `<cstdlib>`, `<cstring>`, `<cstdio>`) join the reserved words a C++ namespace segment may not take, with
-  the finding and way out a C++ keyword segment gets today (the unit locates that check in `internal/ir`'s name plan and
-  extends its list, as a table in `constants_tables.go`).
-- > D-CPPCNAMES. **A C++ namespace segment never names a global of the C library (CODEGEN.md §3.5).** The names `<cmath>`, `<cfloat>`, `<cstdint>`, `<cstdlib>`, `<cstring>` and `<cstdio>` declare at global scope are reserved for a C++ namespace segment, with the finding a C++ keyword segment gets. Reason: v0.4 research P6: a package named `fma` gave generated C++ that does not compile (`fma` is `::fma` from `<cmath>`), and canon accepted it.
-- Test: an `internal/ir` finding txtar with a package `fma.gen` and a C++ emit, failing first (no finding today), and a pin
-  that `fmath.gen` stays accepted. Sovereign: the unit scans the measurement tree's C++ namespaces (expected 0).
+- **Ruling:** only the outermost segment of a C++ namespace can clash with a C global (a nested namespace's region is its
+  parent). An `emit cpp` namespace, written or defaulted from the package path, whose first segment is a name the C
+  library headers generated C++ includes declare at global scope is `E8009` `cName`; a nested segment is free. The check
+  joins the namespace checks `internal/check` already makes (`emit.go:118-130,181-198`, `E8009` `namespace` and
+  `reservedNamespace`, owned by CODEGEN §2.1), with the names as a table in `internal/check/tables.go`.
+- > D-CPPCNAMES. **The outermost segment of a C++ namespace never names a global of the C library (CODEGEN.md §2.1; ERRORS.md E8009).** An `emit cpp` namespace, written or defaulted from the package path, whose first segment is a name the C library headers generated C++ includes declare at global scope (CODEGEN.md §2.1's list: the C++17 synopses of `<cmath>`, `<cstdlib>`, `<cstring>`, `<cstdio>`, `<cstdint>`, `<cstddef>`, `<clocale>`) is `E8009` `cName`; a nested segment is free. Reason: v0.4 research P6: `fma.gen` gave `namespace fma::gen`, which does not compile after `<cmath>` declares `::fma`, and canon accepted it.
+- **ERRORS.md (applied by S2):** `| E8009 | cName | value:Text, segment:Name | `invalid namespace "{value}" for emit cpp: its first segment {segment} is a global name of the C library, which generated C++ includes; give the emit another namespace, or rename the package` |`
+- Test: `internal/check/testdata/findings/E8009_52.txtar`: `fma.gen` is refused (`E8009` `cName`; it fails first, no
+  finding today); `fmath.gen` and `sov::fma` are accepted (a pin). Sovereign: the unit scans the measurement tree's C++
+  namespaces (expected 0).
 
 ### Spec text (S1 applies it, except the blocks a test compares with code)
 
-**CONFORMANCE §5** (`:216-229`): the second bullet is replaced by these three bullets; the first, third and fourth bullets stay.
-> - **One rounding per operation.** Every Canon operation is one IEEE 754 operation in binary64 (binary32 for a store into `Float32`), rounded to nearest, ties to even: no fused multiply-add, no extended precision, no reassociation. The runtimes guarantee it by construction, whatever the consumer's contraction setting (`-ffp-contract`, `/fp:contract`, `GOARCH`, `GOAMD64`):
+**CONFORMANCE §5** (`:216-229`): the second bullet is replaced by these three bullets; the first and third bullets stay;
+§8's two `Float32` bullets replace the fourth (§8's Spec text). §7's and §12's CONFORMANCE §5 sentences are the last two
+sub-bullets of the first bullet below. The third bullet below names `canon::FloatEnvironmentFault` and lands with
+CPP-RT-FORMULAS (§22.2); S1 applies the first two.
+> - **One rounding per operation.** Every Canon operation is one IEEE 754 operation, in binary64 for `Float` and in binary32 for `Float32` (the `Float32` bullet below), rounded to nearest, ties to even: no fused multiply-add, no extended precision, no reassociation. The runtimes guarantee it by construction, whatever the consumer's contraction setting (`-ffp-contract`, `/fp:contract`, `GOARCH`, `GOAMD64`):
 >   - Go: each helper that multiplies rounds its product with an explicit conversion, `CheckFloat(float64(a * b))`. The Go specification lets an implementation fuse an unconverted product into a later sum, which Go does on arm64, loong64, ppc64le, riscv64, s390x and on amd64 with `GOAMD64=v3`; the conversion forbids it.
 >   - C++: each helper that multiplies stores its product in a `volatile` local before any other use, so no compiler, flag or pragma can fuse it (GCC fuses across statements by default in C++ on targets with FMA; MSVC before Visual Studio 2022 contracts under `/fp:precise`). Under Clang the helpers are compiled under `#pragma float_control(precise, on)`, so `-fassociative-math`, `-freciprocal-math` and `-fno-signed-zeros` do not reach them.
 >   - TypeScript: ECMAScript rounds every Number operation; no engine fuses.
+>   - `pow`'s steps are multiplications and one division, never a sum, so no contraction applies; `sqrt` is one operation.
+>   - §6.3.1's fusion vectors make a build that contracts a product into a sum, or keeps a product wider than its type, fail its conformance test.
 > - **What a C++ build keeps.** IEEE arithmetic, rounding to nearest at run time, and subnormal numbers. `canon_runtime.h` stops the compile with `#error` when the compiler announces a relaxation: `__FAST_MATH__` (`-ffast-math`, `-Ofast`), `__FINITE_MATH_ONLY__` (`-ffinite-math-only`), `__ASSOCIATIVE_MATH__`, `__RECIPROCAL_MATH__`, `__NO_SIGNED_ZEROS__` (GCC's `-funsafe-math-optimizations` and its parts), `_M_FP_FAST` (MSVC `/fp:fast`), and excess precision (`FLT_EVAL_METHOD` other than 0 or 1; MSVC `_M_IX86_FP` below 2: a 32-bit x86 build uses `-msse2 -mfpmath=sse` or `/arch:SSE2`).
 > - **What no macro announces is checked at run time.** Linking with `-ffast-math` or `-funsafe-math-optimizations` makes some toolchains flush subnormal numbers for the whole program, and a program can change the rounding mode. `canon::FloatEnvironmentFault()` detects both, and a product fused into a sum, and every C++ conformance run calls it first (§7.2). A conformance test proves only the program it runs in: link the production program with the same floating-point options.
 
-**CONFORMANCE §7.2**: after the C++ handler bullet (`:388-389`), add:
+**CONFORMANCE §7.2** (lands with CPP-RT-FORMULAS, §22.2): after the C++ handler bullet (`:388-389`), add:
 > - C++ first calls `canon::FloatEnvironmentFault()`, after installing its handler; a fault counts as one failure, printed `<package>: float environment: <fault>` (§5).
 
 **CODEGEN §6.3** (`spec/CODEGEN.md:2068`): after "the checked arithmetic, conversions and range and width checks of CONFORMANCE.md §3" insert:
@@ -628,7 +635,7 @@ names D-REALPOW where the research wrote D-POW.
 **CODEGEN §7.4 prose** (`:2169`): after "the checked arithmetic of CONFORMANCE.md §3," insert:
 > the float-exactness guards and environment check of CONFORMANCE.md §5, the template text of STDLIB.md §9,
 
-The listing itself lands verbatim with CPP-RUNTIME.
+The prose and the listing land verbatim with CPP-RT-FORMULAS.
 **CODEGEN §9** (`:3175-3190`), C++ row floor:
 > C++17 on GCC ≥ 9, Clang ≥ 10, MSVC 19.20 (VS 2019); a translated template that writes a `Float` or `Float32` also needs floating-point `std::to_chars` (libstdc++ ≥ 11, libc++ ≥ 14, MSVC ≥ 19.24), which `canon_runtime.h` checks with a `static_assert` naming the way out
 
@@ -638,15 +645,16 @@ and the flags sentence becomes:
 **IMPLEMENTATION-PLAN §7.8** (`:1171`): "C++ is built with `-ffp-contract=off` (CNF-03)." becomes:
 > C++ is built at each compiler's default contraction; the Float translations are also compiled at `-O2 -march=x86-64-v3` with GCC and Clang (`-ffp-contract=fast` for Clang), scanned for fused multiply-adds, and run where the CPU has FMA (CNF-03, CONFORMANCE.md §5).
 
-- **CODEGEN §3.5** (the C++ reserved names, D-CPPCNAMES): the list of words a namespace segment may not take gains "the
-  global names of `<cmath>`, `<cfloat>`, `<cstdint>`, `<cstdlib>`, `<cstring>` and `<cstdio>`".
+- **CODEGEN §2.1** (`spec/CODEGEN.md:88-91`, D-CPPCNAMES): after the clause "a `namespace` with a segment `canon`, `std` or
+  `nlohmann` (reserved: the runtime's and the libraries' namespaces)" insert:
+  > , a `namespace` whose first segment is a global name of the C library headers generated C++ includes (`E8009` `cName`: a name the C++17 synopses of `<cmath>`, `<cstdlib>`, `<cstring>`, `<cstdio>`, `<cstdint>`, `<cstddef>` and `<clocale>` declare at global scope; the list follows this paragraph, compared with `internal/check/tables.go` by a test; a nested segment is free)
+
+  The insertion and its list land with CPP-CNAMES (§22.2), since a test compares the list with the code's table.
 - **DOCTRINE §5**, first sentence (D-FPEVAL): "No output depends on map order, …, the environment, the host's CPU or the
   checkout path" (reflowed within the 80-line cap). **`.claude/rules/go.md` §4** gains: "- A Canon `Float` never
   depends on the host: Go that computes one writes `float64(a * b)` (`float32` for `Float32`) for every product, since
   the Go spec lets arm64 and amd64 v3 fuse an unconverted one (CONFORMANCE.md §5), and calls no `math` function whose
   bits differ by CPU (STDLIB.md §2.2's own algorithms, D-REALPOW)." Both are orchestrator edits in S1.
-- **IMPLEMENTATION-PLAN §7** (release gates): `make fma-scan` (D-FPEVAL) joins the release checklist beside
-  `make realdata-compile`.
 
 ### DECISIONS text
 
@@ -664,31 +672,35 @@ and the flags sentence becomes:
     - Clang's `-funsafe-math-optimizations` links a flush-to-zero start-up that only a run-time check sees.
 - **D-FPEVAL:** "**The evaluator's Float results do not depend on the host (DOCTRINE §5; CONFORMANCE.md §1).** Go code that computes a Canon `Float` or `Float32` result rounds every product with an explicit `float64(…)`/`float32(…)` conversion before any other use, and calls no `math` function whose result differs by architecture or CPU (D-REALPOW). A release gate cross-builds `cmd/canon` for linux/arm64, darwin/arm64 and amd64 v3 and fails on any fused multiply-add in Canon's own code. Reason: v0.4 research P6: none fuses today (0 of 13,872 functions on linux/arm64, 0 of 12,623 on darwin/arm64), by the interpreter's shape alone."
 
-S1 writes D-FPCONTRACT as a quoted item (`> D-FPCONTRACT. **…**`), its bullets joined into prose, as every DECISIONS item
-is written.
+- **D-CPPCNAMES:** the text in §3.6.
+
+S1 writes D-FPCONTRACT as DECISIONS.md writes its items (`NNN. **…**`, five-space hanging indent), its bullets joined into
+prose.
 
 ### Units
 
 | Unit | Packages and files (exclusive) | Tier | Size | After |
 |---|---|---|---|---|
 | GO-FMA | `internal/gen/go` (`rt.go.txt`'s `MulFloat` and `DivFloat`, an objdump scan test, a `GOAMD64=v3` conformance fixture; 47 `rt.go` goldens) | sonnet (mechanical; the asm test cannot be fooled) | S | S2; **first in the gen/go queue: a bug fix** |
-| EVAL-FMA | `internal/eval/std` (`floatArith`'s `OpMul`) | sonnet | XS | S2 (before EVAL-POW, same package) |
-| CPP-RT-FORMULAS | `internal/gen/cpp/runtime` (`canon_runtime.h.txt`): this section's guards, pragma, `volatile` `MulFloat`, zero-guarded `DivFloat`, canary, `<cfloat>`/`<charconv>`; §10's text helpers; §5's `canon::At`; §7's `SqrtFloat`/`PowFloat`; §8's `Float32Of`, `AddF32`…`DivF32`, `CheckF32Arg`; §9's bit helpers; the CODEGEN §7.4 listing in the same commit; the guard, asm, canary and text-differential tests (g++, and clang++ with `-stdlib=libc++` where present); 54 runtime goldens | opus (frozen verbatim runtime, stamp, generated-C++ performance) | M-L | S2, and after IR-MATH and F32-IR have fixed the helper names (§9.5) |
+| EVAL-FMA | `internal/eval/std` (`floatArith`'s `OpMul`; the required pin `TestFloatArithNeverFuses`, gated on `CANON_FMA_SCAN=1`) | sonnet | XS | S2 (before EVAL-POW, same package) |
+| CPP-RT-FORMULAS | `internal/gen/cpp/runtime` (`canon_runtime.h.txt`): this section's guards, pragma, `volatile` `MulFloat`, zero-guarded `DivFloat`, canary, `<cfloat>`/`<charconv>`; §10's text helpers; §5's `canon::At`; §6's `KeyNotFound`, `RangeFault`, `WidthFault`; §7's `SqrtFloat`/`PowFloat`; §8's `Float32Of`, `AddF32`…`DivF32`, `CheckF32Arg` (8.4); §9's bit helpers; the CODEGEN §7.4 listing and prose, and CONFORMANCE §5's and §7.2's canary sentences, in the same commit; the guard, asm, canary and text-differential tests (g++, and clang++ with `-stdlib=libc++` where present); 54 runtime goldens | opus (frozen verbatim runtime, stamp, generated-C++ performance) | M-L | S2 |
 | TESTKIT-CXX | `internal/testkit/cxx` (`Flags` drops `-ffp-contract=off`; an exactness flag set `-O2 -march=x86-64-v3`, Clang also `-ffp-contract=fast`; an FMA-CPU probe) | sonnet | S | before CPP-TEMPLATES and §12's GOLDEN-CONF-RUN |
-| FMA-SCAN | `tools/fma-scan.sh`, the Makefile's `fma-scan` target | sonnet | S | any time |
-| CPP-CNAMES | `internal/ir` (the C++ namespace-segment check, `constants_tables.go`), one findings txtar | sonnet | XS | S2 |
+| FMA-SCAN | `tools/fma-scan.sh`, the Makefile's `fma-scan` target (it also runs EVAL-FMA's pin with `CANON_FMA_SCAN=1`) | sonnet | S | EVAL-FMA |
+| CPP-CNAMES | `internal/check` (`emit.go`, `tables.go`: the `cName` check and its table of names; findings `E8009_52`: `fma.gen` refused, `fmath.gen` and `sov::fma` accepted); CODEGEN §2.1's list in the same commit | sonnet | XS | F32-CHECK (the `internal/check` queue) |
 
 **One C++ runtime unit.** Every edit of `canon_runtime.h` moves its content stamp (DECISIONS 436), so all of v0.4's
-formula helpers land in CPP-RT-FORMULAS at once and the 54 golden copies move once. Its texts are this section's (above),
-§5's `canon::At`, §7's and §9's (§9.5, verbatim from the research), §8's (8.4) and §10's (verbatim). The reader's
-change (§15, READER-NODES) is in `canon_runtime_json.h` and lands after it in the same package queue.
+formula helpers land in CPP-RT-FORMULAS at once and the 54 golden copies move once for them. Its texts are this
+section's (above), §5's `canon::At`, §6's `KeyNotFound`/`RangeFault`/`WidthFault`, §7's and §9's (§9.5, verbatim from the
+research), §8's (8.4) and §10's (verbatim). The reader's change (§15, READER-NODES) is in `canon_runtime_json.h` and lands
+after it in the same package queue; since DECISIONS 436 hashes both headers into the stamp, it moves the copies a second
+time.
 
 ### Tests
 
-- The objdump/asm scans (Go: unit 1; C++: units 3 and 7).
+- The objdump/asm scans (Go: GO-FMA; C++: CPP-RT-FORMULAS and CPP-TEMPLATES).
 - The GOAMD64=v3 and `-march=native` conformance runs (skipped without the CPU).
-- The guard and canary tests (3).
-- Differential tests of each target's helpers against `types.FloatText` / `std.Format` over a seeded corpus: 10–50 k values plus the edge list (±0, subnormals, power-of-2 and power-of-10 neighbours, 1e21 and 1e−7, exact ties for every N) in units 6, 7 and 8. Every new template kind and spec gets an IR translate txtar and a golden.
+- The guard and canary tests (CPP-RT-FORMULAS).
+- Differential tests of each target's helpers against `types.FloatText` / `std.Format` over a seeded corpus: 10–50 k values plus the edge list (±0, subnormals, power-of-2 and power-of-10 neighbours, 1e21 and 1e−7, exact ties for every N) in GO-TEMPLATES, CPP-TEMPLATES and TS-TEMPLATES. Every new template kind and spec gets an IR translate txtar and a golden.
 - Rule ids: CONFORMANCE §2.2, §3, §5 (CNF-03), §7.2; STDLIB §9.1–§9.3, §9.5.
 - GO-FMA's failing test first: the `GOAMD64=v3` run of `fma/formulas/formulas.canon`'s Go conformance (it fails today:
   `refinedLit(x=0.4) = 0.7400000000000001, canon says 0.74`; skipped on a CPU without v3), and the objdump scan of the
@@ -906,10 +918,12 @@ switch (t) {
     canonFail("E8304", "<rendered>");
   }
 }
-// expression: (($m1: Tone): number => { switch ($m1) { case "soft": return 1; case "loud": case "mid": return 2; default: return canonFail(…); } })(t)
+// expression: (($1m: Tone): number => { switch ($1m) { case "soft": return 1; case "loud": case "mid": return 2; default: return canonFail(…); } })(t)
 ```
 
-TS temporaries are `$`-prefixed (`$m<N>`, `$lo<N>`, `$hi<N>`, `$i<N>`), because no Canon name contains `$`. An IIFE parameter named `s` would shadow Canon locals used by the arms.
+TS temporaries are `$<N><role>` (`$1m`, `$1lo`, `$1hi`, `$1i`): a `$` followed by a digit is neither a Canon name (no
+Canon name contains `$`) nor a pure function's `$<name>` (§5.2), which is `$` followed by an identifier. An IIFE parameter
+named `s` would shadow Canon locals used by the arms.
 
 Supporting code:
 - An `ir.NoMemberFailure(typ, fn string) (code, message string)` helper, modelled on `ir.InputGetterFailure` (`internal/ir/inputs.go:37-45`).
@@ -977,12 +991,12 @@ Lowering, with lo evaluated before hi and hi as a snapshot:
 |---|---|
 | Go | `lo1 := <a>` (omitted when `a` is a literal or a name); `hi1 := <b>` (omitted when `b` is a literal and the range is exclusive); `..=` uses `hi1 := rt.AddInt(<b>, 1)`; then `for i := lo1; i < hi1; i++ {` |
 | C++ | `const int64_t lo1 = …; const int64_t hi1 = …;` (`canon::AddInt(b, 1)` for `..=`); `for (int64_t i = lo1; i < hi1; ++i) {` |
-| TS | `const $lo1 = …; const $hi1 = …;`, then `for (let i = $lo1; i < $hi1; i++) {` |
+| TS | `const $1lo = …; const $1hi = …;`, then `for (let i = $1lo; i < $1hi; i++) {` |
 
 For `..=`, TS uses `b + 1` natively, **not** `canonAdd`. The evaluator's TS mode checks no range end, `b` is already a safe integer, and `b+1 ≤ 2^53` is exact; `canonAdd` would add an `E8303` the evaluator never reports. `i < hi1` with `hi1 ≤ INT64_MAX` never overflows `i++`.
 
 **(b) List parameter (P2's choice).** IR `ForList{Var, List PExpr, Body}`.
-- Go `for _, x := range xs`, C++ `for (const auto& x : xs)` (per P2's list type), TS `for (const x of xs)`.
+- Go `for x := range xs.All()` (`rt.List[T]` has only `All()` to range over), C++ `for (const auto& x : xs)` (per P2's list type), TS `for (const x of xs)`.
 - The list is evaluated once and iterated as a snapshot.
 - The work cap counts a list loop as factor 1 (cost proportional to the input).
 
@@ -1090,15 +1104,18 @@ Rule: `E9001`, new variant `recursion`, at every call expression whose callee is
 
 > - **Statements:** `let` and `var`, with or without a written type; assignment to a `var` (`x = e`, `x += e`, `x -= e`, `x *= e`, `x /= e`; `x op= e` is `x = x op e`, `x` read first, EVALUATION.md §4.1); `if` / `else if` / `else`; `match` and `for` (§2.5); `break`, `continue`; `return`. Every path returns. A written type and every assignment convert the value to the local's type as a storage point does (EVALUATION.md §4.3): its sized type or `Duration` range (`E3201`), its `Float32` rounding (`E3202`), its range refinement (`E3204`). A `var` without a written type has its initializer's type, refinement included (TYPES.md §12.7): after `var x = n` with `n: Int(0..=10)`, `x = x + 100` is `E3204`. A local whose type carries a refinement no translation checks (`where`, a regex, a length, an asset) is `E9001`.
 
-**CONFORMANCE §2.2, line 67** (Expressions): append `; `match` expressions (§2.5)`.
+**CONFORMANCE §2.2, lines 67-68**, the Expressions bullet becomes (one text for §4 and §5):
+
+> - **Expressions:** literals of the allowed types (a duration literal is its millisecond count); `if … else …` expressions; `and`, `or`, `not`; `none`; `??` on any optional value; `== none` and `!= none`; an optional local; `match` expressions (§2.5).
 
 **CONFORMANCE §2.2, lines 81-82** (Calls): replace "a translated one (its pure function is called)" with:
 
 > a translated one that does not lead back to the caller (its pure function is called; recursion, direct or through other translated functions, is `E9001`, §2.5)
 
-**CONFORMANCE §2.2, line 86** (Everything else): replace "loops, `var` and assignment, `match`, lambdas," with:
+**CONFORMANCE §2.2, lines 86-91**, the paragraph "Everything else is `E9001`…" becomes (one text for §4-§10; §5's,
+§6's, §7's, §9's and §10's changes to it are in it):
 
-> `while`, a `for` over anything but a range written in its header, element assignment (`x[i] = e`), an expression statement (a `match` arm's included), a pattern binding a name (`c(x)`), recursion, lambdas,
+> Everything else is `E9001`, naming the construct: `while`, a `for` over anything but a range written in its header or a list parameter or read, element assignment (`x[i] = e`), an expression statement (a `match` arm's included), a pattern binding a name (`c(x)`), recursion, lambdas, comprehensions, collection literals, indexing other than a list's `xs[i]` and the key reads above, every collection method but a list's `len()` (a list's others: `list`), every string and graph method, a record, variant or ref value used other than through its fields, returned or copied (`record`), `x!`, `String(x)`, `pow` with a `Float` exponent, ordering on `String`, calls to non-exported functions, `load`, `fail`, `warn`, `E.members`, `F(a).members` and `F(a).typeName` (TYPES.md §4.3, DECISIONS 306). These are exactly the constructs whose behaviour differs across targets or needs a runtime library.
 
 **CONFORMANCE: new §2.5**, inserted after §2.4 (before line 148's `---`):
 
@@ -1107,8 +1124,8 @@ Rule: `E9001`, new variant `recursion`, at every call expression whose callee is
 > Generated code has neither a step budget nor a call-depth limit (EVALUATION.md §3.3, §12), so a translated function ends by construction and in bounded time: its loops are bounded `for`s, it never recurses, and it has no `while`.
 >
 > - **`match`** on an enum, a `Bool`, an optional of these, or a variant-typed read of `self` or of a structured parameter (§2.3; the pure function receives the case kind, as for `is`; DECISIONS 438). A pattern binding a name (`c(x)`; `c(_)` binds none) is `E9001`. A `match` on an optional tests presence first: when the value is absent the arm covering `none`, or `_`, runs; otherwise the value is matched as below. Exhaustiveness is TYPES.md §12.6's. Each target writes a `switch` (CODEGEN.md §5.10): one `case` label per member or case an arm names, in the arm's order, and the `_` arm as `default`. A `match` without `_` ends with a `default` that signals `E8304`: every member has its `case`, and every enum value a translated function holds is a member (parameters and reads take members only; literals, lookups and translated calls return members), so only a value made outside Canon (a C++ cast, a Go conversion of an `@codes` integer, an untyped TypeScript caller) reaches it, never a vector. A `match` on a `Bool` is written as an `if`. An arm that covers nothing (`W3601`) is not written.
-> - **`for`** over a range written in its header: `for i in a..b` runs its body for `i` = `a`, `a + 1`, …, `b − 1`; `for i in a..=b` up to `b`, and is `E4101` before its first iteration when `b` is the largest `Int` (TYPES.md §13.3). `a` and `b` are evaluated once, `a` first; when `a ≥ b` (`a > b` for `..=`) the body never runs. `i` is an `Int`, a fresh binding per iteration; `_` binds none.
-> - **Bounded work.** A `for`'s count is `max(0, hi − lo)` (`hi − lo + 1` for `..=`), where `lo` is the least value `a` can take and `hi` the largest value `b` can take: an integer literal is its value; a parameter, a read of `self`, a `var` and a call of an export fn span their type (a sized type's range intersected with its range refinement; `Int`'s is int64's); a `let` spans its value, within its written type; a loop variable spans its range; unary `-`, `+`, `-`, `*`, `min`, `max` and `clamp` combine their operands' spans; `if`, `match` and `??` span all their branches; anything else spans its type, and an overflow spans int64. A `for` does its count times one plus its body's work, a body the sum of its statements' (the larger of an `if`'s or a `match`'s branches), and a call of a translated function that function's whole work. A `for` that no other `for` encloses may do at most **1,000,000**: a conformance vector spends at least one step per iteration (EVALUATION.md §12.1) and at most 1,000,000 (§6.5), so a larger worst case could never be checked. More is `E9010`, at the `for`.
+> - **`for`** over a range written in its header: `for i in a..b` runs its body for `i` = `a`, `a + 1`, …, `b − 1`; `for i in a..=b` up to `b`, and is `E4101` before its first iteration when `b` is the largest `Int` (TYPES.md §13.3). `a` and `b` are evaluated once, `a` first; when `a ≥ b` (`a > b` for `..=`) the body never runs. `i` is an `Int`, a fresh binding per iteration; `_` binds none. `for x in xs` over a list parameter or read runs its body once per element, in order, over the list as it was on entry.
+> - **Bounded work.** A `for`'s count is `max(0, hi − lo)` (`hi − lo + 1` for `..=`), where `lo` is the least value `a` can take and `hi` the largest value `b` can take: an integer literal is its value; a parameter, a read of `self`, a `var` and a call of an export fn span their type (a sized type's range intersected with its range refinement; `Int`'s is int64's); a `let` spans its value, within its written type; a loop variable spans its range; unary `-`, `+`, `-`, `*`, `min`, `max` and `clamp` combine their operands' spans; `if`, `match` and `??` span all their branches; anything else spans its type, and an overflow spans int64. A `for` does its count times one plus its body's work, a body the sum of its statements' (the larger of an `if`'s or a `match`'s branches), and a call of a translated function that function's whole work; a `for` over a list counts one (its length is the input's); `xs.len()` spans its element-count refinement, else 0 to int64's largest. A `for` that no other `for` encloses may do at most **1,000,000**: a conformance vector spends at least one step per iteration (EVALUATION.md §12.1) and at most 1,000,000 (§6.5), so a larger worst case could never be checked. More is `E9010`, at the `for`.
 > - **`break`** ends the innermost `for`, and **`continue`** starts its next iteration, from inside a `match` arm too.
 > - **Recursion** between translated functions is `E9001`, at every call that leads back to its caller (lookups and precomputed reads of `self` are data, not calls): a deep translated call overflows the target's stack, Node.js's near 7,500 frames, before the evaluator's 10,000. Write the repetition as a `for`, or compute it at build time.
 > - **`while`** is `E9001`; its message names `for` as the way out.
@@ -1139,15 +1156,15 @@ Rule: `E9001`, new variant `recursion`, at every call expression whose callee is
 
 **CODEGEN §5.10.** Add after the paragraph ending "results with `rt.DurationFromMs`." (about line 1707):
 
-> **Statements** (CONFORMANCE.md §2.2, §2.5). A `let` is a local (Go `x := v`, C++ `const T x = v;`, TypeScript `const x = v;`), a `var` a mutable one (Go `x := v`, C++ `T x = v;`, TypeScript `let x = v;`); a Go numeric literal initializer is typed (`var x int64 = 0`) and a C++ `String` local owns its bytes. A written type and every assignment wrap the value in the type's checks, as a result's exit does (CONFORMANCE.md §2.3). A local nothing reads is marked read after its declaration: Go `_ = x`, C++ `static_cast<void>(x);`, TypeScript `void x;`. A `for` over `a..b` evaluates `a` into a local unless it is a literal or a name, then `b` unless it is a literal of `..` (`a..=b`: `rt.AddInt(b, 1)`, `canon::AddInt(b, 1)`, TypeScript `b + 1`, since the evaluator's TS mode checks no range end), and loops `for i := lo; i < hi; i++`, `for (int64_t i = lo; i < hi; ++i)`, `for (let i = lo; i < hi; i++)`. `continue` and `break` are the target's, except a `break` with a `switch` between it and its loop: Go and TypeScript `break loop<N>` with the label on the loop, C++ `goto loop<N>;` to `loop<N>:;` right after it; only a loop such a jump targets is labelled, `<N>` counting from 1 in the function. A `match` is a `switch` on the enum value, or on the case kind a variant read is passed as: one `case` label per member or case an arm names (Go `case A, B:`), each C++ and TypeScript case body in braces and closed by `break;` when it can complete normally, the `_` arm as `default`. Without `_`, the `default` signals `E8304` with ERRORS.md's message: Go `panic(&rt.EvalError{Code: "E8304", Message: "…"})`; C++ `canon::OnEvalError("E8304", "…");`, then `return {};` when the `switch` is outside every loop and each arm ends the function, else `break;`; TypeScript `canonFail("E8304", "…");`. A `match` expression is the same `switch`: Go assigns a fresh local in each arm, C++ returns each arm from `[&]() -> T { switch … }()`, TypeScript from `(($m<N>: X): T => { switch ($m<N>) { … } })(x)`. A `match` on a `Bool` is an `if`. A `match` on an optional first tests presence (Go `if !xOk`, C++ `if (!x)`, TypeScript `if (x === null)`), runs the arm covering `none` or `_` when absent, and otherwise switches on the value (C++ `*x`). TypeScript temporaries start with `$`, which no Canon name holds.
+> **Statements** (CONFORMANCE.md §2.2, §2.5). A `let` is a local (Go `x := v`, C++ `const T x = v;`, TypeScript `const x = v;`), a `var` a mutable one (Go `x := v`, C++ `T x = v;`, TypeScript `let x = v;`); a Go numeric literal initializer is typed (`var x int64 = 0`) and a C++ `String` local owns its bytes. A written type and every assignment wrap the value in the type's checks, as a result's exit does (CONFORMANCE.md §2.3). A local nothing reads is marked read after its declaration: Go `_ = x`, C++ `static_cast<void>(x);`, TypeScript `void x;`. A `for` over `a..b` evaluates `a` into a local unless it is a literal or a name, then `b` unless it is a literal of `..` (`a..=b`: `rt.AddInt(b, 1)`, `canon::AddInt(b, 1)`, TypeScript `b + 1`, since the evaluator's TS mode checks no range end), and loops `for i := lo; i < hi; i++`, `for (int64_t i = lo; i < hi; ++i)`, `for (let i = lo; i < hi; i++)`. A `for` over a list is Go `for x := range xs.All()`, C++ `for (const auto& x : xs)`, TypeScript `for (const x of xs)`, a sized element widened as a read is. `continue` and `break` are the target's, except a `break` with a `switch` between it and its loop: Go and TypeScript `break loop<N>` with the label on the loop, C++ `goto loop<N>;` to `loop<N>:;` right after it; only a loop such a jump targets is labelled, `<N>` counting from 1 in the function. A `match` is a `switch` on the enum value, or on the case kind a variant read is passed as: one `case` label per member or case an arm names (Go `case A, B:`), each C++ and TypeScript case body in braces and closed by `break;` when it can complete normally, the `_` arm as `default`. Without `_`, the `default` signals `E8304` with ERRORS.md's message: Go `panic(&rt.EvalError{Code: "E8304", Message: "…"})`; C++ `canon::OnEvalError("E8304", "…");`, then `return {};` when the `switch` is outside every loop and each arm ends the function, else `break;`; TypeScript `canonFail("E8304", "…");`. A `match` expression is the same `switch`: Go assigns a fresh local in each arm, C++ returns each arm from `[&]() -> T { switch … }()`, TypeScript from `(($<N>m: X): T => { switch ($<N>m) { … } })(x)`. A `match` on a `Bool` is an `if`. A `match` on an optional first tests presence (Go `if !xOk`, C++ `if (!x)`, TypeScript `if (x === null)`), runs the arm covering `none` or `_` when absent, and otherwise switches on the value (C++ `*x`). TypeScript temporaries are `$<N><role>` (`$1m`, `$1lo`, `$1hi`): a `$` followed by a digit, which neither a Canon name nor a pure function's `$<name>` holds.
 
 **CODEGEN §12.**
 - Add `| E8304 | runtime | a translated match without `_` met a value no Canon program holds (§5.10) |`.
 - "Codes `E9001`–`E9009`" becomes "`E9001`–`E9010`".
 
-**ERRORS.md §1.6, line 262.** "`E8301` and `E8302` are rendered from their templates by the generated accessors" becomes "`E8301`, `E8302` and `E8304` are rendered from their templates by the generated code".
+**IMPLEMENTATION-PLAN §4.5, line 543.** The `PExpr` comment, after `//`, becomes (one text for §4-§10):
 
-**IMPLEMENTATION-PLAN §4.5, line 543.** Update the comment to the real node set: Lit, ParamRef, ReadRef, LocalRef, Unary, Binary, Call, CallFn, If, Let, Template, Coalesce, IsCase, Match, Block. Block statements are LetStmt, VarStmt, AssignStmt, IfStmt, MatchStmt, ForRange, BreakStmt, ContinueStmt, ReturnStmt. Cite D-CTL… and the §4 review rule.
+> Lit, ParamRef, ReadRef, LocalRef, Unary, Binary, Call, CallFn, If, Let, Template, Coalesce, IsCase, Match, NoneLit, Wrap, Unwrap, IsNone, RecordLit, Index, Len, KeyRead, Convert, Block; statements LetStmt, VarStmt, AssignStmt, IfStmt, MatchStmt, ForRange, ForList, BreakStmt, ContinueStmt, ReturnStmt (D-CTLMATCH, D-CTLVAR, D-CTLFOR, D-CTLREC, D-STRUCTPARAM, D-KEYREAD, D-F32ARITH; §4 review rule)
 
 **Guide `internal/cli/guide/emit.md:138-143`** (no golden covers it). The subset sentence lists `var` and assignment (a `var` keeps its initializer's refinement), `match`, `for` over a bounded range (at most 1,000,000 iterations, `E9010`), `break`, `continue`, and calls that are never recursive. `while` and recursion are refused: write a `for`.
 
@@ -1176,13 +1193,14 @@ DECISIONS 414 takes an in-place note: "(Amended by ADR-0027: `E9001` has the var
 | **E8304** (runtime, gen, CODEGEN §5.10) | - | typ:Name, fn:Name | `the match of translated function {fn} met a {typ} value that is no member: only a cast or a conversion outside Canon makes one` |
 
 - `typ` is the enum's qualified name, or `Kind(<variant>)`.
-- `E9009`: messages unchanged; trigger text per §6.5.
+- Codes rows: `| E9010 | error | ir | CONFORMANCE.md §2.5 | a translated `for` that can do more than 1,000,000 units of work |` and `| E8304 | runtime | gen | CODEGEN.md §5.10 | a translated `match` without `_` met a value no Canon program holds |`.
+- ERRORS.md §1.6 (line 262): "`E8301` and `E8302` are rendered from their templates by the generated accessors" becomes "`E8301`, `E8302` and `E8304` are rendered from their templates by the generated code".
+- `E9009`: superseded by §12's block (its `steps` and `depth` rows, which CONFORM-REFUSED's commit writes, §22.2); trigger text per §6.5.
 - `E8019` `OpenEnumFn`: unchanged.
 - All messages have ≤ 4 args, one range per package.
-- The numbers `E8304` and `E9010` are free on `cbcd0eee`; other passes may claim them, so the ADR assigns the final numbers.
 
 `E9010` (an `ir` error, owned by CONFORMANCE §2.5) and `E8304` (a run-time code of the generated code, owned by CODEGEN
-§5.10) are free on `cbcd0eee`; §1's table confirms the final numbers of every new code of this ADR.
+§5.10) are free on `cbcd0eee`; these numbers are final.
 
 ### Tests (failing first; each cites CONFORMANCE §2.2 or §2.5, or the rule named)
 
@@ -1194,7 +1212,7 @@ DECISIONS 414 takes an in-place note: "(Amended by ADR-0027: `E9001` has the var
   - `E9001_21` (binder `item(r)`, reported at the pattern): fails first.
   - `E9001_22` (expression arm, reported at the call): fails first.
   - `E9001_23` (`var xs = [n]`, then `xs[0] = 1`): the spans change.
-  - `E9001_24` (optional scrutinee): **a pin**; prove it can fail by admitting optionals in a copy.
+  - `E9001_24` stays unused: an optional scrutinee is admitted (this ADR's ruling above).
   - Rewritten: `E9001_1` (while plus admitted var), `E9001_7` (binder plus format spec), `E9001_6` (typed let with a regex: a pin; the Int32 case is admitted now).
   - `TestBound`, `TestTerminates`, `TestBreaksInMatch`, `TestUnread`: fail first (no functions yet).
   - Regenerated: `translate/refusals.txtar` (`named`'s `match t` is no longer E9001; its E9005 stays).
@@ -1207,10 +1225,10 @@ DECISIONS 414 takes an in-place note: "(Amended by ADR-0027: `E9001` has the var
   - `TestLoopWork` (table: literal, refined, UInt8=255, min/max/clamp, if-join, let, loop var, overflow→int64, `..`/`..=`/empty).
   - All fail first.
 - **CONFORM:**
-  - `TestRefusedFnsHaveNoVectors` (recursive fn: `E9001` only, `Vectors` nil). Fails first; today it gives `E9009`×5.
-  - `findings/E9009_2` rewritten: a loop nest under the cap but over 1M steps, e.g. `for i in 0..1000 { for j in 0..999 { total += i * j } }`. Fails first on today's code (today it adds `E9001`s).
+  - `TestRefusedFnsHaveNoVectors` (CONFORM-REFUSED, wave A): a function refused before and after v0.4, a `while` over its parameter: `E9001` only, `Vectors` nil. Fails first; today its vectors are evaluated and add `E9009`.
+  - `findings/E9009_2` rewritten (IR-LOOPS, once `for` translates): a loop nest under the cap but over 1M steps, e.g. `for i in 0..1000 { for j in 0..999 { total += i * j } }`. Fails first on today's code (today it adds `E9001`s).
   - `findings/E9009_1` rewritten: depth via a lookup `L(b: Bool)` whose body nests exactly to the stage-E limit, then exceeds by the caller's frame. **A pin**; prove it can fail with nesting n−1.
-  - `build/testdata/conform/E9009_1` becomes the recursion `E9001` case, "check and build alike".
+  - `build/testdata/conform/E9009_1.txtar` becomes the recursion `E9001` case, "check and build alike", renamed `recursion_refused.txtar` (IR-LOOPS).
 - **GO / CPP / TS:**
   - Run-checked control lowering:
     - Go: `go vet` plus `go test -race` of the generated module;
@@ -1234,37 +1252,35 @@ DECISIONS 414 takes an in-place note: "(Amended by ADR-0027: `E9001` has the var
 - `internal/ir/testdata/findings/E9001_1`, `_6`, `_7`, plus new `E9001_20`–`26` and `E9010_1`–`2`
 - `internal/ir/testdata/translate/refusals.txtar`, plus new `control`/`loops`
 - `internal/conform/testdata/findings/E9009_1`, `_2`
-- `internal/build/testdata/conform/E9009_1`
+- `internal/build/testdata/conform/E9009_1` (renamed `recursion_refused.txtar`)
 - `internal/diag/testdata/messages.txtar`
 - the goplan dumps if they print locals
 - new `examples/features/control/expected/**`
 - No existing example golden.
-- **The optional scrutinee (this ADR's ruling):** `translate/control.txtar` adds a `match` on an `Int?` parameter with a
-  `none` arm and on a `Tone?` with `_`; the example adds one, with vectors for `none` (Go, C++, TS). `E9001_24` (the
-  research's optional-scrutinee pin) is not written.
+- **The optional and structured-parameter scrutinees (this ADR's rulings)** need §5's optionals and structured
+  parameters, so they are built by IR-BODY (`translate/optionals.txtar`: a `match` on a `Bool?` parameter with a `none`
+  arm, on a `Tone?` with `_`, and on a variant read of a structured parameter; `translate_match.go` granted), by GO-,
+  CPP- and TS-STRUCT (the presence test before the `switch`), and by EX-STRUCT (`none` vectors). IR-CONTROL and
+  EX-CONTROL keep enum, `Bool` and `self`-variant scrutinees. `E9001_24` is not written.
 
 ### Units
 
 | Unit | Packages | Tier and reason | Size | After |
 |---|---|---|---|---|
-| P1-DIAG | `spec/ERRORS.md` rows, `internal/diag` regen, `ir/translate.go:225` → `AtConstruct` | orchestrator: registry text plus a 1-line fixup | XS | — |
-| P1-IR1 | `internal/ir`: every new node (`pexpr.go`), `walk.go` (`Inspect`, `Bound`, `Terminates`, `BreaksInMatch`, `Unread`), a statement dispatch table (DECISIONS 26), `translate_stmt.go` (var, assign, typed let), `translate_match.go`, the `while` refusal, `NoMemberFailure`, Go plan locals (`letNames`→`Bound`), Go import marks | opus: frozen-IR additions, store-check semantics tests can miss | L (~550 prod lines) | DIAG |
-| P1-IR2 | `internal/ir`: `for`/`break`/`continue` translation, `translate_loops.go` (intervals, work, `E9010`), `translate_recursion.go` (SCC, `E9001` recursion, `Body=nil`) | opus: interval arithmetic and graph semantics | M (~450) | IR1 |
-| P1-GO | `internal/gen/go` (`pure.go`, `pure_expr.go`, `translated.go` `storeChecks`) | sonnet: run-checked by vectors and goldens | M | IR2 |
-| P1-CPP | `internal/gen/cpp` (`translate.go` split into `translate_stmt.go`; `signals.go` and `fns.go` walkers onto `ir`; `storeChecks`; unread markers) | sonnet with an opus review: goto, braces, `-W` flags | M | IR2 |
-| P1-TS | `internal/gen/ts` (`tr.go` split into `tr_stmt.go`, `$` temps, labels, IIFE, `void x;`, `canonFail` unit) | sonnet | M | IR2 |
-| P1-CONFORM | `internal/conform` (skip `Body == nil`, E9009 txtars) and `internal/build/testdata/conform/E9009_1.txtar` | sonnet | S | IR2 |
-| P1-EXAMPLE | `examples/features/control` (source plus goldens) | sonnet | S | GO, CPP, TS |
-| P1-DOCS | guide `emit.md` | sonnet (docs) | XS | EXAMPLE |
+| S2 | `spec/ERRORS.md` rows, `internal/diag` regen, `ir/translate.go:225` → `AtConstruct` | orchestrator: registry text plus a 1-line fixup | XS | S1 |
+| IR-CONTROL | `internal/ir`: every new node (`pexpr.go`), `walk.go` (`Inspect`, `Bound`, `Terminates`, `BreaksInMatch`, `Unread`), a statement dispatch table (DECISIONS 26), `translate_stmt.go` (var, assign, typed let), `translate_match.go`, the `while` refusal, `NoMemberFailure`, Go plan locals (`letNames`→`Bound`), Go import marks; granted `internal/testkit/progen/ops_emit_test.go` (the `E9001` operator's site, `var total = n`, becomes a construct v0.4 keeps refused: a `while`), `internal/testkit/golden/testdata/membership/refused.txtar` (its `match` becomes a `while`, so `TestMembershipIsNeverTranslated` keeps a refused body), and new `internal/gen/go/testdata/findings/E8304_1.txtar` and `internal/gen/go/nomember_internal_test.go`, which renders it through `ir.NoMemberFailure` as `TestE8302Message` (`internal/gen/go/inputs_internal_test.go:14`) does | opus: frozen-IR additions, store-check semantics tests can miss | L (~550 prod lines) | S2 |
+| IR-LOOPS | `internal/ir`: `for`/`break`/`continue` translation, `translate_loops.go` (intervals, work, `E9010`), `translate_recursion.go` (SCC, `E9001` recursion, `Body=nil`); granted `internal/testkit/progen/ops_emit_test.go` (an `E9010` operator; the `E9009` operator, a recursive `zzDeep` today, becomes a loop nest under the work cap whose vector passes 1,000,000 steps), `internal/conform/testdata/findings/E9009_2.txtar` (rewritten as that loop nest) and `internal/build/testdata/conform/E9009_1.txtar` (renamed `recursion_refused.txtar`, the recursion `E9001` case) | opus: interval arithmetic and graph semantics | M (~450) | IR-CONTROL |
+| GO-CONTROL | `internal/gen/go` (`pure.go`, `pure_expr.go`, `translated.go` `storeChecks`) | sonnet: run-checked by vectors and goldens | M | IR-LOOPS, GO-FMA |
+| CPP-CONTROL | `internal/gen/cpp` (`translate.go` split into `translate_stmt.go`; `signals.go` and `fns.go` walkers onto `ir`; `storeChecks`; unread markers) | sonnet with an opus review: goto, braces, `-W` flags | M | IR-LOOPS, CPP-CONF-TABLE |
+| TS-CONTROL | `internal/gen/ts` (`tr.go` split into `tr_stmt.go`, `$<N>` temps, labels, IIFE, `void x;`, `canonFail` unit) | sonnet | M | IR-LOOPS, TS-BRAND |
+| CONFORM-REFUSED | `internal/conform` (skip `Body == nil`; `expect.go:72,75` pass the vector's inputs to `E9009`; `findings/E9009_1.txtar`); the orchestrator writes §12's `E9009` rows into ERRORS.md and runs diaggen in its commit. It lands first in the run (wave A), so no refused function's vectors are ever evaluated while the new refusals land | sonnet | S | S2, CNF-CAP |
+| EX-CONTROL | `examples/features/control` (source plus goldens) | sonnet | S | GO-CONTROL, CPP-CONTROL, TS-CONTROL, GOLDEN-CONF-RUN |
 
 - At most two units run heavy tests at once.
 - The spec sync (S1) is orchestrator work.
-- P1-IR1 and IR2 run before P2's `ir` units (same package; P2's list loop reuses `ForRange`'s machinery).
-
-**This ADR's names and order:** P1-DIAG is S2. P1-IR1 is **IR-CONTROL**, P1-IR2 is **IR-LOOPS**, P1-GO, P1-CPP and P1-TS
-are **GO-CONTROL**, **CPP-CONTROL** and **TS-CONTROL**, P1-CONFORM is **CONFORM-REFUSED**, P1-EXAMPLE is
-**EX-CONTROL**, P1-DOCS joins GUIDE (§22.4). IR-CONTROL and IR-LOOPS run before §5's IR-SIG and IR-BODY and §6's
-LK-IR-KEY (one translator, one builder at a time; §22.2's `internal/ir` queue).
+- IR-CONTROL and IR-LOOPS run before §5's IR-SIG and IR-BODY and §6's LK-IR-KEY (one translator, one builder at a time;
+  §22.2's `internal/ir` queue; §5's list loop reuses `ForRange`'s machinery).
+- The guide lines (`emit.md`) go to GUIDE (§22.4). §22.2's units table is the one S3 reads.
 
 ### Forecast: what a builder will most likely get wrong
 
@@ -1287,8 +1303,8 @@ LK-IR-KEY (one translator, one builder at a time; §22.2's `internal/ir` queue).
 ### Gaps the research left, with this ADR's answers
 
 1. **Translated recursion fails TS conformance in v0.3** (Q6). Fixed by refusing recursion.
-2. **Unread `let` breaks C++ `-Wall -Werror` and TS `noUnusedLocals`** today. Fixed in P1-CPP and P1-TS with markers. Treat it as a bug fixed within P1.
-3. **`conform` computes vectors for refused functions.** Skip `Body == nil` (P1-CONFORM).
+2. **Unread `let` breaks C++ `-Wall -Werror` and TS `noUnusedLocals`** today. Fixed in CPP-CONTROL and TS-CONTROL with markers, as a bug.
+3. **`conform` computes vectors for refused functions.** Skip `Body == nil` (CONFORM-REFUSED).
 4. **Evaluator, out of P1's scope:** open-range iteration `a..` wraps silently past INT64_MAX (`eval/lists.go:337-345`: `n++` with no overflow check), producing wrong values until `E4401`. Recommend `E4101` when the next value passes INT64_MAX, as its own v0.4 eval bug unit.
 5. **Test vectors are uncapped** (9,017 from one recursive test call; 452 s). Recursion's refusal removes that source; loops in tests remain author-driven. Note it for item 10's scale probe.
 6. **Arms of a match over an enum read from self** are covered only by test receivers (as if-chains are today). Document it in the guide; no vector change.
@@ -1306,7 +1322,7 @@ the guide; 7 is this section's ruling above.
 
 - IMPLEMENTATION-PLAN §4.5 Emit IR, additively:
   - PExpr gains `Match` (and the `MatchArm` type);
-  - Stmt gains `VarStmt`, `AssignStmt`, `MatchStmt`, `ForRange`, `BreakStmt`, `ContinueStmt` (`ForList` if P2 admits lists);
+  - Stmt gains `VarStmt`, `AssignStmt`, `MatchStmt`, `ForRange`, `BreakStmt`, `ContinueStmt`, and `ForList` (D-LISTPARAM);
   - `LetStmt` gains `Check *TypeRef`;
   - the stale comment is refreshed.
 - §4.4 diag registry (generated): `E9001` variants (constructor `At` becomes `AtConstruct`/`AtWhile`/`AtRecursion`), `E9010`, `E8304`.
@@ -1346,7 +1362,7 @@ evaluator's projection machinery, the read naming and the TS entry checks are re
 | D4 | Lists of scalars are admitted as parameters and as reads. Operations: `xs.len()`, `xs[i]` (E4002, negative indices count from the end), and `for` (owned by P1). Elements and element count are checked on entry. Every other list method is E9001 (new `list` variant). |
 | D5 | Maps are refused: new E9006 `map` variant, with its way out. |
 | D6 | Variant parameters are admitted. They become a kind read plus case-field reads, through whatever P1 admits for a variant field of `self`. `V?` is refused. |
-| D7 | Record results are built through the hooks. Only "buildable" records are admitted (§2.5 below). A record-typed path may be copied into the result. New E9004 variants and a new E9007 `field` variant. |
+| D7 | Record results are built through the hooks. Only "buildable" records are admitted (§5.7 below). A record-typed path may be copied into the result. New E9004 variants and a new E9007 `field` variant. |
 | D8 | `ref T` parameters are admitted exactly where P3 admits reading a same-package table by key. They are flattened like a record, with no entry check (Q8). |
 | D9 | Conformance: structured inputs are tuples from test calls; new candidate rows for `T?` and `[T]`; results compared field by field; new E9008 `param` variant. |
 | D10 | DECISIONS 365 is extended: an opened enum is judged on what the body reads of a structured parameter, not on the parameter's whole type. |
@@ -1489,7 +1505,7 @@ If Louis keeps by-value, only the public parameter type changes: the pure functi
 - Narrowing by `x != none` is language-level (TYPES §6.6, DECISIONS 17).
 
 **Decision D3.**
-- **Admitted parameters:** `T?` for a scalar `T` (as in Q1), and `R?` (structured, Q2).
+- **Admitted parameters:** `T?` for a scalar `T` (the scalars of CONFORMANCE §2.1), and `R?` (structured, 5.2).
 - **Representation:**
   - Pure and public scalar optional: Go `x T, xOk bool`; C++ `std::optional<T>` (`String`: `std::optional<std::string_view>`); TS `T | null`.
   - Public `R?`: Go `*R` (nil means none), C++ `const R*`, TS `R | null`.
@@ -1512,7 +1528,7 @@ If Louis keeps by-value, only the public parameter type changes: the pure functi
 - `gen/*`: optional expressions, about 120 lines each.
 - `eval`: none.
 
-**Diagnostics.** E9003 rows removed and added to the retired numbers.
+**Diagnostics.** E9003 rows removed and added to the retired numbers, in IR-SIG's commit (§22.2), when its check goes.
 
 **Tests.**
 - `translate/optionals.txtar`.
@@ -1537,7 +1553,7 @@ If Louis keeps by-value, only the public parameter type changes: the pure functi
   - `rt.MakeList` becomes documented API (a runtime wraps its slice without copying), changing CODEGEN §6.3. Alternative: `[]T` in public and a split everywhere; rejected for two forms.
 - **Operations**, the minimal portable set:
   - `xs.len()` returns Int: Go `int64(xs.Len())`, C++ `static_cast<int64_t>(xs.size())`, TS `xs.length`. No error.
-  - `xs[i]` with `i: Int`: element `i < 0 ? i + n : i` if `-n ≤ i < n`, else **E4002** in every target, TS included. Helpers: Go `rt.Index(xs, i)`, C++ `canon::At(xs, i)` (on a returning handler, a `const T&` to a function-local `static const T{}`, generalising DECISIONS 19's fallback), TS `canonAt(xs, i)`. Runtime text (ERRORS §1.6): `list index out of range`.
+  - `xs[i]` with `i: Int`: element `i < 0 ? i + n : i` if `-n ≤ i < n`, else **E4002** in every target, TS included. Helpers: Go `rt.Index(xs, i)`, C++ `canon::At(xs, i)` (on a returning handler, a `const T&` to a function-local `static const T{}`, generalising DECISIONS 19's fallback), TS `canonAt(xs, i)`. Runtime text (ERRORS §1.6): `no element at that index or key`, the one `E4002` pair every `E4002` helper uses (§6's key reads too).
   - `for x in xs`: P1's.
   - Everything else (`isEmpty`, `first`, `last`, `get`, `contains`/`in`, `indexOf`, `sum`, `min`, `max`, slices, `+`, lambda methods, comprehensions) is **E9001 `list`**, whose way out is a `for` loop. Each has a one-loop equivalent in the subset, so admitting it adds three helpers and spec rows but no expressiveness; a loop also states `sum`'s addition order explicitly.
 - **Entry checks** for a list parameter, in this order:
@@ -1608,7 +1624,7 @@ variant `match` (IR-CONTROL) and this section's IR-BODY share `internal/ir`'s re
 
 **Decision D7.**
 
-*What can be returned* (new CONFORMANCE §2.5, "Records a translated function builds"). A record type `R` of any package can be built when:
+*What can be returned* (new CONFORMANCE §2.6, "Records a translated function builds"). A record type `R` of any package can be built when:
 - every field is a scalar, an optional scalar, a buildable record, or an optional one;
 - no field reaches `R` again;
 - every field refinement is a range or sized type;
@@ -1661,7 +1677,7 @@ Admitted results: the existing scalars and `ref T`; `T?` of those; a buildable `
 **Tests.**
 - A vector in which the second written field is computed only after the first field's check fails, so the first code wins in all three targets.
 - A Float32 field overflow (E3202); defaults; a foreign record result; a copy of `p.stats`; an optional sub-record copy.
-- Txtar findings: `E9004_3..6`, `E9007_3`, `E9001_22`.
+- Txtar findings: `E9004_3..6`, `E9007_3`, `E9001_28` (record), `E9001_29` (default).
 
 ---
 
@@ -1688,20 +1704,18 @@ so nothing here would have needed an entry check; the refusal is about one form 
 - **E9008:** a method, or a function with a structured parameter, that no test calls is E9008 (`receiver` for a method; else `param`). No `none` tuple is synthesised: structured values are exactly the test values. Authors add a test with `none`.
 - **§6.2:** "values of r read by the body" means all values read from the tuple, elements of read lists included. New rows:
   - `T?` (scalar): `none` ∪ candidates(`T`).
-  - `[T]`: the test arguments ∪ `{[]}` ∪ `{[e] for e ∈ E}` ∪ `{[e0,…,e0] of n = b−1, b, b+1 (n ≥ 0) for each finite bound b of the element-count refinement}`.
-    - `E` is `T`'s row with the elements of the test lists as its test arguments, limited to `T`'s sized range.
-    - `e0` is the smallest candidate of `E` within `T`'s range and the element refinement.
+  - `[T]`: §12's consolidated row (D-LISTPARAM).
   - Structured parameters have no candidates.
   - Sorting: `none` first; lists by length, then element by element. Lists are deduplicated by elements (floats by bits).
 - **§6.3:** unchanged algorithm, over the non-structured parameters' lists, per tuple. If there are none, the tuple alone is the vector.
 - **§6.4:** "(projected structured inputs, arguments)".
 - **How inputs appear in test files:** no record is ever constructed.
   - Reads are scalar columns, as today. Optional reads: Go `(v, ok)`, C++ `std::optional`, TS `| null`.
-  - Lists: Go `rt.MakeList([]T{…})`, C++ `std::vector<T>{…}`, TS `[…]`. Messages print `[e1, e2]`.
+  - Lists: Go `rt.MakeList([]T{…})`, C++ a `std::vector<T>` the loop builds from its pool (D-CPPCONFTABLE), TS `[…]`. Messages print `[e1, e2]`.
   - Results: one want column per scalar field of the record (depth first, declaration order; an optional sub-record as presence then fields), read from `got` through getters or properties and compared one by one (floats bitwise, CNF-03).
   - Failure message: `<T>.<fn>(<name>=<value>, …).<field> = <got>, canon says <want>`.
   - An optional result is a presence column plus a value column.
-- **Caps:** unchanged (≤ 256 product per tuple, else pairwise).
+- **Caps:** D-VECCAP's (≤ 256 product per tuple, else pairwise; at most 4,096 generated vectors, all tuples together).
   - **Known scale issue, already present today:** with many distinct test receivers or tuples (the legacy-vector recipe, item 10), vectors ≈ tuples × candidates. The same is true for receivers now. A uniform cap belongs to the item-10 pass.
 
 **Code.** `conform`: about 350 lines (`vectors.go` tuples, `project.go` roots/presence/case steps, `candidates.go` `T?`/`[T]`, `keys.go` lists, `decls.go` selfFns per record type). Tests about 300 lines.
@@ -1728,8 +1742,8 @@ so nothing here would have needed an entry check; the refusal is about one form 
 
 | | Allowed | Otherwise |
 |---|---|---|
-| parameters | scalars (`Bool`, every integer type, `Float`, `Float32`, `String`, `Duration`, enums); `T?` and `[T]` of a scalar `T`; a record, `R?` or a variant (*structured*, read as `self` is, §2.3) | `E9006`: a map (`map`), a list of anything else (`list`), `[T]?`, `V?`, assets, keyed lists, tables, dependent types, other refs (`param`) |
-| return type | scalars and `ref T` (as its key), a record of §2.5, and optionals of these | `E9004` |
+| parameters | scalars (`Bool`, every integer type, `Float`, `Float32`, `String`, `Duration`, enums); `T?` and `[T]` of a scalar `T`; a record, `R?` or a variant (*structured*, read as `self` is, §2.3) | `E9006`: a map (`map`); `[T]?` or a list of anything else (`list`); a `ref` (`ref`); `V?`, assets, keyed lists, tables, dependent types (`param`) |
+| return type | scalars and `ref T` (as its key), a record of §2.6, and optionals of these | `E9004` |
 | refinements | ranges on numbers and durations; sized integers; `Float32`; a list parameter's element count; the same on a returned record's fields | `E9007` (`where`, regex, `String` length) |
 
 **l.53** (way out), replaced by: "`E9006` names its way out for each kind (ERRORS.md). A structured parameter of another package is read through its public getters."
@@ -1737,35 +1751,49 @@ so nothing here would have needed an entry check; the refusal is about one form 
 **l.55-57**, replaced by: "A translated method, and a translated function with a structured parameter, must be called by at least one `test` of its package: the calls give the conformance test its receivers and structured values (`E9008`, §6.1)."
 
 **§2.2, l.67-84:**
-- Expressions: add "`none`; `??` on any optional value; `== none` and `!= none`; an optional local".
+- Expressions: §4's text of the bullet holds this section's `none`, `??` on any optional value, `== none`, `!= none` and the optional local.
 - Reads: "paths of `self` and of each structured parameter through record fields, optional records and cases, ending on a scalar, a list of scalars or a variant; a precomputed method read like a field; an optional record path compared with `none` is read as its presence".
-- New bullet, Lists: "`xs.len()` and `xs[i]` (§3) on a list parameter or read; `for` (P1)".
-- New bullet, Records: "a record literal or a record path of `self` or of a structured parameter, as the returned value or a field of one (§2.5)".
+- New bullet, Lists: "`xs.len()` and `xs[i]` (§3) on a list parameter or read; `for x in xs` (§2.5)".
+- New bullet, Records: "a record literal or a record path of `self` or of a structured parameter, as the returned value or a field of one (§2.6)".
 - Calls: "arguments of the allowed scalar, optional and list types; never a record, variant or ref value".
 
-**l.86-91** (E9001 list), add: "a record, variant or ref value used other than through its fields, returned or copied (`record`); any other list method (`list`); `x!`".
+**l.86-91** (E9001 list): §4's text of the paragraph holds this section's `record`, `list` and `x!`.
 
 **§2.3, l.97-117:**
 - Parameter order: "one per distinct path the body reads, of `self` (field declaration order, depth first; `self_` prefixed when the name equals a declared parameter's or a structured read's), then of each structured parameter in parameter order (`<param>_<path>`; the parameter itself `<param>`), then the other declared parameters."
 - Types: add "`[T]` is `rt.List[T]` / `const std::vector<T>&` / `ReadonlyArray<T>`, `T` the getter element type; `T?` is `(x T, xOk bool)` / `std::optional<T>` / `T | null`; a presence read is `bool`/`bool`/`boolean`; a read through an optional step or a case is optional."
-- Entry: "1. representability: in TypeScript every integer read, integer parameter and integer element of a list parameter (E8303); a Float parameter or list element is finite (E4104). 2. a parameter's sized type then range, element by element for a list, then a list's element count (E3204). An optional parameter is checked only when present. Reads come first, then the parameters in order."
+- **On entry** (one text for §5 and §8), step 1 becomes:
+  > 1. representability: in TypeScript, every integer parameter, integer read (of `self` or of a structured parameter) and integer element of a list parameter must be a safe integer (`E8303`, §4); in every target a `Float` or `Float32` parameter or list element must be finite (`E4104`);
 
-**New §2.5 "Records a translated function builds":** the rules of Q7, D7.
+  In step 2, after "…the order in which EVALUATION.md §4.3 checks a stored value." insert "A list parameter is checked element by element, each element's sized type then its range refinement, then the list's element count refinement (`E3204`); an optional parameter is checked only when present." and "Values read from `self` are not checked" becomes "Values read from `self` or from a structured parameter are not checked". After step 2's list, before "The order is per parameter", add: "Reads come first, then the declared parameters, in order."
 
-**§3 table, after l.175, add rows:**
-- `xs[i]`: E4002 unless `-len ≤ i < len`; `rt.Index`, `canon::At`, `canonAt`.
-- `xs.len()`: no error, native.
-- A field of a returned record: E3201, E3202, E3204, with the parameter helpers.
-- A list's element count: E3204, `CheckIntRange` on the length.
+**New §2.6**, inserted after §2.5 (before line 148's `---`):
+
+> ### 2.6 Records a translated function builds
+>
+> A record type `R`, of this package or another, is **buildable** when every field is a scalar of §2.1, an optional scalar, or a buildable record or an optional one, and no field reaches `R` again; any other field type is `E9004` `field`. A field refined other than by a range or a sized type is `E9007` `field`; a runtime input field is `E9004` `input`; a stored export fn (precomputed or over finite parameters) is `E9004` `stored`, since the make hook takes its results; a `check` is `E9004` `check`, since a record built at run time is never checked (a `warn` is allowed).
+>
+> A translated function returns a buildable record, or an optional one, written as a record literal (typed or not) or copied from a record path of `self` or of a structured parameter, only as the returned value, a branch of a returned `if` expression, or a field of such a literal. A copy is field by field: its leaves are reads, an optional sub-record is its presence then its fields, and it checks nothing. A record bound by `let`, passed, compared, spread or selected from a literal is `E9001` `record`; a literal omitting a field whose default is computed is `E9001` `default`.
+>
+> The written fields are computed in the order written, each checked when written as a storage point (EVALUATION.md §4.3): sized type or `Duration` range (`E3201`), `Float32` rounding (`E3202`), range refinement (`E3204`); an optional field only when present. The record is then built through its make hook (CODEGEN.md §5.14) in declaration order, an unwritten field taking its constant default: Go `*R`, C++ `R` by value (`std::optional<R>` for `R?`), TypeScript a frozen object. No exit check follows (EVALUATION.md §8.1). A record a hook builds keeps a zero id (CODEGEN.md §5.14).
+
+**§3 table, after l.175, add rows** (the `xs[i]` row lands with GO-STRUCT, which adds `rt.Index`, §22.2):
+
+> | `xs[i]` (a list) | element `i`, or `i + len` when `i < 0` (STDLIB.md §4.1) | `E4002` unless `-len ≤ i < len` | `rt.Index` | `canon::At` | `canonAt` |
+> | `xs.len()` | the element count | none | `int64(xs.Len())` | `static_cast<int64_t>(xs.size())` | `xs.length` |
+> | a field of a returned record (§2.6) | checked as a parameter is | `E3201`, `E3202`, `E3204` | `rt.CheckIntWidth`, `rt.ToFloat32`, `rt.CheckIntRange` `CheckFloatRange` | `canon::CheckIntWidth`, `canon::ToFloat32`, `canon::CheckIntRange` `CheckFloatRange` | `canonCheckWidth`, `canonF32`, `canonCheckRange` |
+> | a list's element count | | `E3204` | `rt.CheckIntRange` on the length | `canon::CheckIntRange` on the length | `canonCheckRange` on the length |
 
 **§4, l.196:** "every integer parameter, read and list element is checked on entry".
 
-**§6.1-§6.4, §7.2 (l.378-392):** as in Q9.
+**§6.1-§6.4, §7.2 (l.378-392):** §12's consolidated text (it holds D-STRUCTVEC's tuples and comparisons, D-LISTPARAM's
+list row and D-KEYREAD's key candidates).
 
-**§8, l.471:** delete the E9003 row. E9004: "§2.1, §2.5". E9007: "… or a returned record's field". E9008: "§6.1 (a method, or a function with a structured parameter)".
+**§8, l.471:** delete the E9003 row. E9004's trigger: "§2.1, §2.6". E9007's: "`where`, regex or length on a parameter, a result or a returned record's field". E9008's: "§6.1 (a method, or a function with a structured parameter)".
 
 **CODEGEN.md:**
 - **§5.10, l.1662-1663:** delete "; an optional parameter is `E9003`".
+- **§5.10, l.1704:** "A package-level translated fn is public and pure at once" becomes "A package-level translated fn without a structured parameter is public and pure at once".
 - **After l.1707**, add the signature table:
 
 | Canon | Go | C++ | TS |
@@ -1781,11 +1809,14 @@ so nothing here would have needed an entry check; the refusal is about one form 
 
 - Then the text: "A method, or a function with a structured parameter, has a public function apart from its pure one (Go pure `goLowerFirst(name)`, C++ `detail::<fn>`, TS `$<name>`)."
 - **§2.7, l.398 and l.404:** step (4) keeps scalar-only pure functions and declares the others. Step (5), after the hook definitions, defines the declared pure functions and the translated methods whose signature names a record, variant or ref.
-- **§6.3:** `rt.Index`; `rt.MakeList` documented as public.
-- **§7.4:** `canon::At`. **§8.2:** `canonAt`.
+- **§6.3:** `rt.Index` (lands with GO-STRUCT); `rt.MakeList` documented as public.
+- **§7.4:** `canon::At` (in CPP-RT-FORMULAS' listing). **§8.2:** `canonAt` (lands with TS-STRUCT).
 - **§2.11 "Not cut":** translated bodies (they follow the source).
 
-**SPEC.md §9.4, l.1176-1184:** rewrite as the summary of §2.1/§2.5 (text in Q3 and Q7). Delete "optional parameters are `E9003`" at l.1177-1178.
+**SPEC §9.4**, the paragraph "A **translated** function takes only…" (l.1180-1184) becomes:
+> A **translated** function takes `Bool`, integer, `Float`, `Float32`, `String`, `Duration` and enum parameters, optionals and lists of these, and records, optional records and variants, read through their fields as `self` is (a map, a list of anything else, `V?` or a `ref` is `E9006`); it returns one of these scalars, a `ref`, a record it builds of them, or an optional of these (`E9004`); refinements of its parameters and result are ranges and sized types (`E9007`). A translated method, and a translated function with a structured parameter, must be called by a `test` of its package (`E9008`).
+
+The sentence "optional parameters are `E9003`" (l.1177-1178) leaves with §6's SPEC §9.4 block, which rewrites that paragraph.
 
 **ERRORS.md** (§E9xxx l.1452-1481, §1.6 l.257-284, retired list l.27): see the diagnostics list below.
 
@@ -1799,7 +1830,7 @@ so nothing here would have needed an entry check; the refusal is about one form 
 
 > D-LISTPARAM. **Lists of scalars as parameters and reads; maps refused (CONFORMANCE.md §2.1-§2.3, §3, §6.2; CODEGEN.md §5.10, §6.3, §7.4, §8.2; STDLIB.md §4.1).** A translated function takes `[T]` for a scalar `T` (Go `rt.List[T]`, `rt.MakeList` becoming public API; C++ `const std::vector<T>&`; TypeScript `ReadonlyArray<T>`) and reads lists of scalars through `self` and through structured parameters with no optional step. A list is used through `xs.len()`, `xs[i]` (STDLIB.md §4.1: a negative index counts from the end; `E4002` unless `-len ≤ i < len`, in every target) and `for` (§4); any other list method is `E9001` `list`, whose way out is a `for` loop. On entry each element is checked (TypeScript `E8303`; a Float is finite, `E4104`; its sized type and range, `E3201`, `E3204`), then the element count's refinement (`E3204`). A list of records, variants, lists, optionals or refs, and `[T]?`, are `E9006` `list` (way out: one list per field the body reads); a map is `E9006` `map` (way out: pass the values it looks up as parameters, or the keys and the values as two lists). Its candidates are CONFORMANCE.md §6.2's list row (ADR-0027 §12.3). Reason: every other list method has a one-loop equivalent in the subset, which also states, for example, a sum's addition order; a map a run time builds has an arbitrary iteration order.
 
-> D-RECRESULT. **A translated function returns records it builds (CONFORMANCE.md §2.1, new §2.5; CODEGEN.md §2.7, §5.10; ERRORS.md E9001, E9004, E9007).** A record type is buildable when every field is a scalar, an optional scalar, or a buildable record or an optional one; no field reaches the type again; every field refinement is a range or a sized type; no field is a runtime input; and the type has no stored export fn (its hook would need the results) and declares no `check`. A translated function returns a buildable record, or an optional one, written as a record literal or copied from a record path of `self` or of a structured parameter, as the returned value, a branch of a returned `if` or a field of such a literal; a literal that omits a field whose default is computed is `E9001` `default`. Each written field is computed in the order written and checked at once (`E3201`, `E3202`, `E3204`; an optional field only when present); then the record is built through its make hook: Go `*R`, C++ `R` (`std::optional<R>` for `R?`), TypeScript a frozen object. Instance checks never run on a function's result (EVALUATION.md §8.1). Refusals: `E9004` `field`, `stored`, `check`, `input`; `E9007` `field`; `E9001` `record` for a record bound by `let`, passed, compared, spread or selected from a literal. A record a hook builds keeps a zero id. Reason: a formula returning a record (a tooltip's numbers, a projection for one audience) is one function instead of one per field; CODEGEN.md §2.8 already builds records of another package through their hooks.
+> D-RECRESULT. **A translated function returns records it builds (CONFORMANCE.md §2.1, new §2.6; CODEGEN.md §2.7, §5.10; ERRORS.md E9001, E9004, E9007).** A record type is buildable when every field is a scalar, an optional scalar, or a buildable record or an optional one; no field reaches the type again; every field refinement is a range or a sized type; no field is a runtime input; and the type has no stored export fn (its hook would need the results) and declares no `check`. A translated function returns a buildable record, or an optional one, written as a record literal or copied from a record path of `self` or of a structured parameter, as the returned value, a branch of a returned `if` or a field of such a literal; a literal that omits a field whose default is computed is `E9001` `default`. Each written field is computed in the order written and checked at once (`E3201`, `E3202`, `E3204`; an optional field only when present); then the record is built through its make hook: Go `*R`, C++ `R` (`std::optional<R>` for `R?`), TypeScript a frozen object. Instance checks never run on a function's result (EVALUATION.md §8.1). Refusals: `E9004` `field`, `stored`, `check`, `input`; `E9007` `field`; `E9001` `record` for a record bound by `let`, passed, compared, spread or selected from a literal. A record a hook builds keeps a zero id. Reason: a formula returning a record (a tooltip's numbers, a projection for one audience) is one function instead of one per field; CODEGEN.md §2.8 already builds records of another package through their hooks.
 
 > D-STRUCTVEC. **Conformance for structured inputs and record results (CONFORMANCE.md §6.1-§6.4, §7.2, §8; ERRORS.md E9008).** Each test call of a translated method, or of a function with a structured parameter, gives one tuple: the receiver and each structured argument, projected on the paths the body reads, deduplicated in first-seen order; structured parameters have no generated candidates. A method, or a function with a structured parameter, that no test of its package calls is `E9008` (`receiver`, `param`). A record result is compared field by field, one column per scalar field (depth first, declaration order; an optional sub-record as its presence, then its fields), floats by their bits. Reason: a conformance file passes the projected leaves, as it already does for receivers, and never constructs a record.
 
@@ -1814,7 +1845,10 @@ so nothing here would have needed an entry check; the refusal is about one form 
 | `record` | construct:Expr, fn:Name | `{construct} is not allowed in translated function {fn}: a record, variant or ref value is read through its fields, and a record is only returned or copied into a returned record; pass the fields the computation needs` |
 | `default` | construct:Expr, fn:Name, field:Name | `{construct} is not allowed in translated function {fn}: it omits field {field}, whose default is computed from other fields; write {field} in the literal` |
 
-**E9003:** retired. Add to "Retired numbers": "optional parameters of translated functions, admitted by DECISIONS <n>".
+**E9003:** retired in IR-SIG's commit, not in S2 (`internal/ir/rules_decl.go:64` reports it until IR-SIG removes the
+check, §22.2): the orchestrator then moves its rows to "Retired numbers" with "optional parameters of translated
+functions, admitted by DECISIONS D-OPTPARAM", adds `E9003` to `internal/diag/catalog/constants.go`'s `retiredCodes`, and
+runs diaggen.
 
 **E9004** (the existing row becomes `type`):
 
@@ -1833,47 +1867,47 @@ so nothing here would have needed an entry check; the refusal is about one form 
 | `param` (updated) | param:Name, fn:Name, typ:Type | `parameter {param} of {fn} has type {typ}: a translated function takes Bool, integers, Float, Float32, String, Duration and enums, lists and optionals of these, records, optional records and variants; pass the values the body reads as parameters of those types` |
 | `map` (new) | param:Name, fn:Name, typ:Type | `parameter {param} of {fn} has type {typ}: a translated function takes no map; pass the values the body looks up as parameters, or the keys and the values as two lists` |
 | `list` (new) | param:Name, fn:Name, typ:Type | `parameter {param} of {fn} has type {typ}: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads` |
-| `read` (updated) | param:Name, fn:Name, typ:Type | `{fn} reads {param} of type {typ}: a translated function reads Bool, integers, Float, Float32, String, Duration, enums, lists of these and variants through self and its record parameters, never a ref, a map, a list of records or a @ts(bigint) field; pass the value the body needs as a parameter` |
+| `read` (updated; one text with §11's) | param:Name, fn:Name, typ:Type | `{fn} reads {param} of type {typ}: a translated function reads Bool, integers, Float, Float32, String, Duration, enums, lists of these and variants through self and its record parameters, never a ref, a map or a list of records; pass the value the body needs as a parameter` |
 
-For `read`, `{param}` is now the dotted path, such as `self.balance` or `w.balance`. A `ref` variant is to be supplied by P3.
+For `read`, `{param}` is now the dotted path, such as `self.balance` or `w.balance`. A `@ts(bigint)` field read is §11's
+`bigintRead`; the `ref` variant is §6's.
 
 **E9007**, new `field` variant: refinement:Expr, field:Name, typ:Type, fn:Name — `refinement {refinement} of field {field} of {typ}, which {fn} returns, cannot be checked at run time`.
 
-**E9008** (the existing row becomes `receiver`, text unchanged), new `param` variant: fn:Name, param:Name, pkg:Name — `translated function {fn} is called by no test of package {pkg}: add one, it gives the conformance test the values of its parameter {param}`.
+**E9008:** superseded by §12's block (its `receiver` and `param` rows and its codes-table meaning; S2 writes them).
 
-**ERRORS §1.6** runtime text: `E4002 | list index out of range`.
+**ERRORS §1.6** runtime text: `| E4002 | no element at that index or key |`, the one pair every `E4002` helper uses:
+`rt.Index`, `canon::At` and `canonAt` here, `KeyNotFound`, `canon::KeyNotFound` and `canonKeyNotFound` for §6's key
+reads.
 
 **Txtar fixtures:**
 
 | Kind | Files |
 |---|---|
-| New, `internal/ir/testdata/findings` | `E9001_20` (list), `E9001_21` (record), `E9001_22` (default), `E9004_3` to `E9004_6`, `E9006_7` (map), `E9006_8` (list of records), `E9006_9` (read of a list of records through a parameter), `E9007_3` |
-| New, conform and build testdata | `E9008_2` in `internal/conform/testdata/findings` and in `internal/build/testdata/conform` |
+| New, `internal/ir/testdata/findings` | `E9001_27` (list), `E9001_28` (record), `E9001_29` (default), `E9004_3` to `E9004_6`, `E9006_7` (map), `E9006_8` (list of records), `E9006_9` (read of a list of records through a parameter), `E9007_3` |
+| New, conform and build testdata | `E9008_2` in `internal/conform/testdata/findings` and in `internal/build/testdata/conform` (both CNF-STRUCT's) |
 | Text updated | `E9004_1-2`, `E9006_1-6` |
-| Deleted | `E9003_1` |
-
-
-In the CONFORMANCE §2.1 table above and in E9006 `param`'s text, a `ref` parameter is refused (§6.4): the `ref T` cell of
-the "parameters" row is dropped, and `E9006` `ref` (§6's ERRORS block) names its ways out.
+| Deleted | `E9003_1` (with IR-SIG) |
 
 ### Units
 
-| # | Unit | Package | Tier, why | Size | Depends on |
+| Unit | Content | Package | Tier, why | Size | After |
 |---|---|---|---|---|---|
-| U0 | SYNC: DECISIONS items (D1-D10, the 365 amendment, the ADR-0025 "by value" amendment) and the spec text above | orchestrator | — | M | — |
-| U1 | DIAG: regenerate `codes.go`; rename call sites (`E9001.At`→`AtConstruct`, `E9004.At`→`AtType`, `E9008.At`→`AtReceiver`); E9003 removal compiles | `internal/diag` (+ mechanical renames) | sonnet, mechanical | S | U0 |
-| U2 | IR-SIG: `Read.Param`/`Presence`; parameter and result rules and buildable walk; E9006/E9004/E9007 variants; E9003 out; openfn change; plan names (split pure names, presence, optional `let`s, field columns) | `internal/ir` | opus, frozen IR (§4.5) | M | U1 |
-| U3 | IR-BODY: rooted reads, optionals, lists, record literals and copies, calls, E9001 variants, new PExpr nodes | `internal/ir` | opus, semantics | L | U2; **must be sequenced with P1's IR units (same files)** |
-| U4 | EVAL: TS mode reads of structured parameters, list elements | `internal/eval` | opus, evaluator | S | U0 (runs alongside U3) |
-| U5 | CONFORM: tuples, candidates, keys, selfFns, E9008 `param` | `internal/conform` | opus, determinism | M | U2, U4 |
-| U6 | GO: signatures, wrappers, records, optionals, lists, conformance columns, `rt.Index` | `internal/gen/go` | sonnet, golden- and conformance-checked | M-L | U3, U5 |
-| U7 | CPP: same plus §2.7 placement, `canon::At` | `internal/gen/cpp` | sonnet; opus after 2 failed reviews | L | U3, U5 |
-| U8 | TS: same plus `canonAt`, `canonFreeze` | `internal/gen/ts` | sonnet | M | U3, U5 |
-| U9 | EXAMPLES: `examples/features/structured` (Go/C++/TS goldens, run in all three toolchains); build `E9008_2` | examples, `internal/build` testdata | sonnet | M | U6-U8 |
-| U10 | PROGEN+GUIDE: progen operations (`ops_emit_test.go:58-63`: drop the E9003 op; retarget the E9004 op to `-> [Int]` and the E9006 op to a map parameter); `guide/emit.md:135-143`, `errors.md:94` | `internal/testkit/progen`, `internal/cli` | sonnet | S | U2 |
-| U11 | CLEANUP: duplicated field walkers and list writers across gen/* | gen/* | sonnet | S | U9 |
+| S1 | DECISIONS items (D-STRUCTPARAM … D-STRUCTVEC, the 365 amendment, the ADR-0025 "by value" amendment) and the spec text above | orchestrator | — | M | S0 |
+| S2 | regenerate `codes.go`; rename call sites (`E9001.At`→`AtConstruct`, `E9004.At`→`AtType`, `E9008.At`→`AtReceiver`) | `internal/diag` (+ mechanical renames) | sonnet, mechanical | S | S1 |
+| IR-SIG | `Read.Param`/`Presence`; parameter and result rules and buildable walk; E9006/E9004/E9007 variants; `E9006` `ref` (§6.4, `E9006_10`); `E9003` out (its check at `rules_decl.go:59-66`, `findings/E9003_1.txtar`, and its retirement in ERRORS.md in this commit, §22.2); openfn change; plan names (split pure names, presence, optional `let`s, field columns) | `internal/ir` | opus, frozen IR (§4.5) | M | F32-IR (the translator queue) |
+| IR-BODY | rooted reads, optionals, lists, record literals and copies, calls, E9001 variants, new PExpr nodes; the optional and structured-parameter `match` scrutinees (`translate_match.go`, §4) | `internal/ir` | opus, semantics | L | IR-SIG; **sequenced with §4's IR units (same files)** |
+| EVAL-STRUCT | TS mode reads of structured parameters, list elements | `internal/eval` | opus, evaluator | S | F32-EVAL |
+| CNF-STRUCT | tuples, candidates, keys, selfFns, E9008 `param`; `E9008_2` in conform and build testdata | `internal/conform` | opus, determinism | M | IR-BODY, EVAL-STRUCT, F32-CONFORM |
+| GO-STRUCT | signatures, wrappers, records, optionals, lists, conformance columns, `rt.Index` | `internal/gen/go` | sonnet, golden- and conformance-checked | M-L | IR-BODY, CNF-STRUCT, F32-GO |
+| CPP-STRUCT | same plus §2.7 placement (`canon::At` is in CPP-RT-FORMULAS' header) | `internal/gen/cpp` | sonnet; opus after 2 failed reviews | L | IR-BODY, CNF-STRUCT, F32-CPP |
+| TS-STRUCT | same plus `canonAt` (reserved in `tsHelpers` in the same commit), `canonFreeze` | `internal/gen/ts` | sonnet | M | IR-BODY, CNF-STRUCT, F32-TS |
+| EX-STRUCT | `examples/features/structured` (Go/C++/TS goldens, run in all three toolchains; a `match` on an optional parameter) | examples | sonnet | M | GO-STRUCT, CPP-STRUCT, TS-STRUCT |
+| PROGEN-OPS | progen operations (`ops_emit_test.go`: the E9004 op, `:59`, retargeted to `-> [Int]`; the E9006 op, `:61`, to a map parameter; §6's E9002 op, `:57`, to a list result); the E9003 op leaves with IR-SIG, the E9005 op with IR-TEMPLATES | `internal/testkit/progen` | sonnet | S | S2 |
+| GUIDE | `guide/emit.md:135-143`, `errors.md:94` | `internal/cli` | sonnet | S | §22.4 |
+| CLEANUP | duplicated field walkers and list writers across gen/* | gen/* | sonnet | S | §22.5 |
 
-Run order: U0 → U1 → U2 → (U3 ∥ U4) → U5 → (U6 ∥ U8) → U7 (at most 2 heavy runs at once) → U9 → (U10 ∥ U11) → spec-reviewer per unit.
+Run order: §22.2's queues (at most 2 heavy runs at once), spec-reviewer per unit.
 
 **Forecast.** About 3,600 code lines and about 2,000 test lines:
 - ir about 1,100
@@ -1896,9 +1930,9 @@ About 2 agent-days, overlapping P1.
 
 ---
 
-**This ADR's adjustments:** U0 is S1 and U1 is S2. U3 (IR-BODY) shares `internal/ir`'s translator files with §4's
-IR-CONTROL and §6's LK-IR-KEY, so the three run one after the other in the order §22.2 gives. U10's progen operators run
-with LK-PROGEN (one builder in `internal/testkit/progen` at a time).
+**This ADR's adjustments:** IR-BODY shares `internal/ir`'s translator files with §4's IR-CONTROL and §6's LK-IR-KEY, so
+the three run one after the other in the order §22.2 gives. PROGEN-OPS carries this section's and §6's operator changes
+(one builder in `internal/testkit/progen` at a time).
 
 ### Gaps the research left, with this ADR's answers
 
@@ -1938,7 +1972,7 @@ records are refused in v0.4 and the narrowing is recorded (D-LISTPARAM); 3, kept
 - All are scalar-only, so **no generated Go, C++ or TS output changes** under this design.
 - Resource builds green, so no Resource finding is affected by the E9003/E9004/E9006 rewording or retirement.
 - **Beneficiaries:**
-  - L-0148 phase 2. The instance formulas can take the item record plus instance scalars, e.g. `fn attackAfterUpgrade(i: Item, upgrade: Int(0..=20)) -> Int`. U0's Q2 ("can a translated fn read a ref param's fields") is answered by D8, conditional on P3.
+  - L-0148 phase 2. The instance formulas can take the item record plus instance scalars, e.g. `fn attackAfterUpgrade(i: Item, upgrade: Int(0..=20)) -> Int`. Whether a translated fn reads a ref parameter's fields is answered by §6.4: it takes the entry's record instead.
   - Monitoring's `gamecat` builders already take `*items.Item` (12 functions), which supports D2.
   - Existing comments that work around limits (`machineReview.canon:350`, `blob.canon:57`, `recordBook.canon:80`) concern named constants and `.code`. Those are P3's topic, not P2's.
 
@@ -2147,12 +2181,12 @@ Package fns get the real gain: real-exponent `pow` over a small range. The way o
 - **C++ form** [probe, g++ 15.2 and clang++ 21.1, `-std=c++17 -O2 -Wall -Wextra -Werror`]:
   ```cpp
   inline constexpr std::int64_t UpgradeBonus(std::int64_t upgrade) {
-      if (upgrade < 0 || upgrade > 20) { canon::OnEvalError("E3204", "value outside its refinement range"); upgrade = 0; }
+      if (upgrade < 0 || upgrade > 20) { canon::RangeFault(); upgrade = 0; }
       return detail::kUpgradeBonusCells[static_cast<std::size_t>(upgrade - 0)];
   }
   ```
-  - `static_assert(UpgradeBonus(4) == 5)` compiles.
-  - `static_assert(UpgradeBonus(21) …)` fails ("call to non-constexpr function OnEvalError").
+  - `static_assert(UpgradeBonus(4) == 5)` compiles: a call on the error path keeps `constexpr`.
+  - `static_assert(UpgradeBonus(21) …)` fails (a call to the non-constexpr `canon::RangeFault`; the probe's inline `OnEvalError` call failed the same way).
   - At run time a returning handler gives the lower bound's cell.
 - **Sovereign: no fn changes.** No translated fn has a bounded integer parameter.
 
@@ -2178,10 +2212,11 @@ Package fns get the real gain: real-exponent `pow` over a small range. The way o
   - Still `E9001`: nested collections (`cfg.rates[k]`), entry methods, ref steps, another package's value, and a `local let` (new variant `value`, which names its ways out).
 - **Per emit mode:**
   - **baked** (and TS `embedded` = baked): each distinct read (value, path, form) compiles to **one private generated helper**, matching CONFORMANCE §1's "one checked helper call per operation" and C++'s const-local binding. Its name comes from the generator's name plan and is reserved, with a collision being `E8005`.
-    - Go: `e, ok := GetC().Find(k); if !ok { rt.Fail("E4002", …) }; return e.F()`.
-    - C++: `const T* e = GetC().Find(k); if (e == nullptr) { canon::OnEvalError("E4002", …); return <zero>; }`.
-    - TS: `const e = c.find(k); if (e === null) canonFail("E4002", …)`.
-    - No runtime header changes.
+    - Go: `e, ok := GetC().Find(k); if !ok { rt.KeyNotFound() }; return e.F()`.
+    - C++: `const T* e = GetC().Find(k); if (e == nullptr) { canon::KeyNotFound(); return <zero>; }`.
+    - TS: `const e = c.find(k); if (e === null) canonKeyNotFound();`.
+    - The runtimes gain `KeyNotFound`, `RangeFault`, `WidthFault` (C++), `KeyNotFound` (Go), `canonKeyNotFound` (TS), so
+      no generated code holds a message text (DECISIONS 27; their texts are under Code).
   - **data:** `E8013` new variant `tableRead`. Ways out: pass what the fn reads as a parameter (records and lists via item 2), or, in a method, read it through a precomputed method of `self`, which already rides `$` keys.
   - **types:** `E8014` with new Kind `TableRead`.
   - **A baked emit whose `values` omits `c`:** `E8019` new Kind `UnselectedTableRead`, way `WayUnselectedTableRead`.
@@ -2214,7 +2249,7 @@ Alternatives rejected:
   `export fn upgradeBonus(upgrade: Int(0..=20)) -> Int { return floor(pow(Float(upgrade), 1.2)) }` has 21 cells, so 6.1
   makes it a lookup, computed by the evaluator at build time.
 - The evaluator's fractional-exponent `pow` is not deterministic across hosts today (`math.Pow` takes an FMA assembly
-  path on amd64 CPUs with AVX+FMA): §7 fixes it (D-POW). A lookup's cells are then the same bits on every host.
+  path on amd64 CPUs with AVX+FMA): §7 fixes it (D-REALPOW). A lookup's cells are then the same bits on every host.
 
 #### 6.6 Consumer breaks [probe]
 
@@ -2240,8 +2275,10 @@ The units table below names every file; the shapes are:
   lines), and `MaxLookupCells = 8_192` in `constants.go`. `types.Infinite` loses its four callers and is deleted (it is
   not frozen: IMPLEMENTATION-PLAN §4.2 lists only `Identical`, `Assignable` and `Join`).
 - The four call sites switch to the classifier: `ir.kindOf` (`fns.go:127-136`, passing `method`), `wire.exportsMethods`
-  (`form.go:159-197`, `Stored` dropped), `check.translated` (`wire.go:312-319`), and `eval.runtimeInput`
-  (`tsmode.go:15-19`, `call.go:174-184`, with `method = c.self != nil`).
+  (`form.go:159-197`: `types.FnStored(m.Type, true)`; `wire.Stored` kept, now `types.FnStored(sig, false)`, for
+  `ir.kindOf` until LK-IR-CLASS switches it and deletes `wire.Stored`), `check.translated` (`wire.go:312-319`, keeping
+  its `c.coll(r)` resolution of ref targets first), and `eval.runtimeInput` (`tsmode.go:15-19`, `call.go:174-184`, with
+  `method = c.self != nil`).
 - `internal/ir`: integer domains in `precompute.go`, `E9002` at 8,192 in `rules_decl.go`, `E9002` `translated` in
   `translate.go`, `maxCells` replaced by `types.MaxLookupCells`; then the `KeyRead` node (`pexpr.go`), a new
   `translate_key.go` (about 200 lines: index, `get`/`find`/`hasKey`/`contains`/`in`, the `??` chains), `translate_ops.go`
@@ -2249,47 +2286,59 @@ The units table below names every file; the shapes are:
 - `internal/conform`: vectors for integer lookups; the key candidates of §6.2.
 - `internal/gen/go`, `gen/cpp`, `gen/ts`: integer lookups (types, checks, index; C++'s in-function check keeps
   `constexpr`), and one private helper per distinct key read.
+- The runtime helpers, verbatim (ERRORS §1.6's pairs; `E4002`'s is §5's):
+  - C++ (`canon_runtime.h.txt`, CPP-RT-FORMULAS):
+    ```cpp
+    inline void KeyNotFound() { OnEvalError("E4002", "no element at that index or key"); }
+    inline void RangeFault() { OnEvalError("E3204", "value outside its refinement range"); }
+    inline void WidthFault() { OnEvalError("E3201", "value does not fit its sized integer type"); }
+    ```
+  - Go (`rt.go.txt`, LK-GO): `func KeyNotFound() { Fail("E4002", "no element at that index or key") }`
+  - TypeScript (the helper block, LK-TS, `canonKeyNotFound` reserved in `tsHelpers` in the same commit):
+    `function canonKeyNotFound(): never { canonFail("E4002", "no element at that index or key"); }`
 
 ### Spec text
 
-**SPEC.md §9.4, lines 1166-1178**, replaces the table and the two paragraphs after it:
+**SPEC.md §9.4, lines 1169-1178** (the three rows and the two paragraphs after them; the header rows 1167-1168 stay),
+replaced by:
 > | none | `isStrong(self) -> Bool` | a value computed at build time, returned by a getter | none |
-> | only **finite** types, at most 8,192 combinations; or a `ref` into a table | `canTransition(from: ref Status, to: ref Status)`, `areasVisibleTo(role: Role)`, `upgradeBonus(upgrade: Int(0..=20))` | a lookup table covering every input | none |
+> | only **finite** types, a `ref` into a table among them or at most 8,192 combinations | `canTransition(from: ref Status, to: ref Status)`, `areasVisibleTo(role: Role)`, `upgradeBonus(upgrade: Int(0..=20))` | a lookup table covering every input | none |
 > | any other | `healFor(self, missingHp: Int)`; a function of 14 `Bool`s (16,384 combinations) | the body **translated** into each target | yes, with a conformance test |
 >
-> A parameter is **finite** when the signature fixes its values: `Bool` (2), an enum (its members, retired included), a `ref` into a table (its entries, retired included) and, in a package-level function, an integer type bounded on both sides by its sized type and its range refinements (`Int(0..=20)`: 21 values; `UInt8`: 256). A method's integer parameter is never finite: its table would be stored once per receiver. A function whose finite parameters hold more than 8,192 combinations is translated, so its body must be portable; one taking a `ref` cannot be (a translated function takes no `ref`), so more than 8,192 cells there is `E9002`, as is a larger finite function whose translation is refused. The class is read from the signature alone. A `ref` into a keyed list or a `local let` table is not finite: a function taking one falls in the third kind, whose parameters exclude refs (`E9006`). Return types: any type for the first two kinds. A lookup table is a dense array over every input combination, retired members included; optional parameters are `E9003`.
+> A parameter is **finite** when the signature fixes its values: `Bool` (2), an enum (its members, retired included), a `ref` into a table (its entries, retired included) and, in a package-level function, an integer type bounded on both sides by its sized type and its range refinements (`Int(0..=20)`: 21 values; `UInt8`: 256). A method's integer parameter is never finite: its table would be stored once per receiver. A function whose finite parameters hold more than 8,192 combinations is translated, so its body must be portable; one taking a `ref` cannot be (a translated function takes no `ref`), so more than 8,192 cells there is `E9002`, as is a larger finite function whose translation is refused. The class is read from the signature alone. A `ref` into a keyed list or a `local let` table is not finite: a function taking one falls in the third kind, whose parameters exclude refs (`E9006`). An optional parameter is never finite. Return types: any type for the first two kinds. A lookup table is a dense array over every input combination, retired members included.
 
 **CONFORMANCE.md**
 - **§1, third bullet:** "…as a **pure function** of the fields it reads, its parameters and the baked values it reads by key."
 - **§2.2, the Calls bullet** (line 81) ends: "…a lookup function (called; it is baked data; an integer argument is checked as its parameter declares, CODEGEN.md §5.10)."
 - **New bullet after it:**
   > - **Key reads** of a public top-level `let` of the same package whose type is a `table`, a keyed list or a map with `String`, integer or enum keys (D-KEYREAD): `c[k]` followed by `.f` steps through fields that are neither optional, refs nor collections, ending in a value of the allowed types (a missing key is `E4002`, STDLIB.md §5, §6); `c.get(k)`, or `c.find(k)` on a table or keyed list, followed by `?.f` and `.f` steps and closed by `?? d`, which is `d` when the key or a step is absent; `c.hasKey(k)` on a table or keyed list, `c.contains(k)` and `k in c` on a map. `k` is an expression of the key type. Only a `baked` emit holds the value (TypeScript `embedded` too): a `data` emit is `E8013`, a `types` emit `E8014`, a baked emit whose `values` leaves `c` out `E8019` (CODEGEN.md §5.10). Another package's value, or a `local` one, is `E9001`.
-- **In the E9001 list**, "indexing" becomes "indexing other than the key reads above".
+- **In the E9001 list:** §4's text of the paragraph holds this section's "indexing other than … the key reads above".
 - **Line 93 replaced:**
   > The way out is the build: an `export fn` whose parameters are all finite (SPEC §9.4: `Bool`, enums, refs into a table and, at package level, integers bounded on both sides) and hold at most 8,192 combinations is computed at build time with the whole language, `pow` with a real exponent and collections included, and ships as a lookup table, which a translated body may call (DECISIONS 305, 414, D-ONE-RULE). Logic that needs a construct above over runtime values stays outside translated functions.
 - **§2.4, after the table:**
   > A key read whose key is absent signals `E4002`; in C++, if the handler returns, it yields its type's zero (`false`, `0`, `0.0`, `""`, the enum's first member, `0` ms) and the function carries on. A lookup's integer argument outside its domain signals `E3201` or `E3204`; in C++, if the handler returns, the lookup reads the cell of the parameter's lower bound (CODEGEN.md §5.10).
 - **§4, appended:**
   > A call from a translated function to a lookup with an integer parameter checks that argument first for `E8303`, then its sized type and range (§2.3), as the lookup's own entry does; the evaluator's TS mode does the same (D-INTLOOKUP).
-- **§6, intro:** "For each translated function `F`, and each lookup with an integer parameter (its entry checks and its index are generated code; D-INTLOOKUP), …"
-- **§6.2 rows:**
-  - integers append: "∪ {the first and the last key, in entry order, of each same-package value the body reads by key with integer keys}";
-  - `String` becomes: `"" ∪ test arguments ∪ {the first and the last key, in entry order, of each same-package value the body reads by key with String keys}`.
+- **§3, new row** (lands with LK-GO, which adds `rt.KeyNotFound`, §22.2):
+  > | key read, key absent | | `E4002` | `rt.KeyNotFound` | `canon::KeyNotFound` | `canonKeyNotFound` |
+- **§6, intro:** "For each translated function `F`, and each lookup with an integer parameter (its entry checks and its index are generated code: a vector inside its domain expects its stage-E cell, one outside it its entry check's code; D-INTLOOKUP), …"
+- **§6.2 rows:** the key candidates of D-KEYREAD are in §12's consolidated §6.2 table (its integer and `String` rows).
 - **§6.6:** unchanged (methods keep translating).
 - **§8:**
   - E9002 row: "an export fn over finite parameters with more than 8,192 combinations that cannot be translated (a `ref` parameter, or a refused translation)";
-  - the runtime-code list gains `E4002` (STDLIB.md).
+  - the runtime-code list gains `E4002` (EVALUATION.md).
 
 **CODEGEN.md**
 - **§2.2 rows, lines 154-156:**
   > | package-level precomputed and lookup fns | yes | yes | `E8013` | `E8014` |
   > | methods that are lookups (SPEC §9.4) | yes | yes | enum and `Bool` parameters only (`E8013`) | `E8014` |
   > | translated functions | yes | yes | yes, without key reads (`E8013`) | yes, without key reads (`E8014`) |
-- **§5.10, line 1623** begins: "**Lookup** (SPEC §9.4: every parameter finite and at most 8 192 combinations, or a `ref` into a table) (CG-08)."
+- **§5.10, line 1623** begins: "**Lookup** (SPEC §9.4: every parameter finite, with a `ref` into a table among them or at most 8 192 combinations) (CG-08)."
 - **The domain-order bullet** gains "an integer parameter's values ascending, from its lower bound;". "More than 65 536 cells is `E9002`" (line 1662) becomes:
   > A function taking a `ref` with more than 8 192 cells is `E9002`, since a translation takes no `ref`; any other function over 8 192 combinations is translated (SPEC §9.4).
-- **New bullet after the domain order:**
-  > - **Integer parameters** (package-level lookups only, SPEC §9.4; D-INTLOOKUP). The function takes `int64` / `int64_t` / `number`, as a translated function does, and checks the argument on entry as CONFORMANCE.md §2.3 checks a declared parameter, in parameter order: in TypeScript a safe integer (`E8303`), then its sized type (`E3201`), then its range (`E3204`); it reads its cells at `x − lo` (`x` when `lo` is 0). Go uses `rt.CheckIntWidth` and `rt.CheckIntRange`, TypeScript `canonInt`, `canonCheckWidth` and `canonCheckRange`; C++ writes the comparison in the function, `if (x < lo || x > hi) { canon::OnEvalError("E3204", …); x = lo; }` (`E3201` for the sized type first), so a `constexpr` lookup stays one: a constant evaluation outside the domain does not compile, and at run time a handler that returns reads the lower bound's cell.
+- **New bullet after the domain order** (lands with CPP-RT-FORMULAS, which adds `canon::RangeFault` and `WidthFault`,
+  §22.2):
+  > - **Integer parameters** (package-level lookups only, SPEC §9.4; D-INTLOOKUP). The function takes `int64` / `int64_t` / `number`, as a translated function does, and checks the argument on entry as CONFORMANCE.md §2.3 checks a declared parameter, in parameter order: in TypeScript a safe integer (`E8303`), then its sized type (`E3201`), then its range (`E3204`); it reads its cells at `x − lo` (`x` when `lo` is 0). Go uses `rt.CheckIntWidth` and `rt.CheckIntRange`, TypeScript `canonInt`, `canonCheckWidth` and `canonCheckRange`; C++ writes the comparison in the function, `if (x < lo || x > hi) { canon::RangeFault(); x = lo; }` (`canon::WidthFault()` first for the sized type), so a `constexpr` lookup stays one: a call on the error path keeps `constexpr`, a constant evaluation outside the domain does not compile, and at run time a handler that returns reads the lower bound's cell.
 - **The Translated paragraph** gains:
   > A key read (CONFORMANCE.md §2.2) is one private helper per distinct value, path and form, named by the generator's plan: in a `baked` emit it reads the value through its accessor (Go `Get<V>().Find(k)` or a map's `Get(k)`, C++ `Get<V>().Find(k)` over §5.9's sorted constant keys, TypeScript `<v>.find(k)` or a map's `get(k)`) and signals `E4002` for a missing key. A `data` emit cannot hold it (`E8013` `tableRead`), nor a `types` emit (`E8014`); a baked emit whose `values` leaves the value out is `E8019` `UnselectedTableRead`.
 
@@ -2302,21 +2351,19 @@ The units table below names every file; the shapes are:
 - **§5, line 236** becomes "| `Int(1..=100)` → `Int(0..)`, change a regex or a `where` | no, unless it moves its function between lookup and translation (SPEC §9.4): a `$` key comes or goes |".
 - **New row:** "| a function's finite parameters cross 8 192 combinations | yes: its class changes (SPEC §9.4) and its `$` key comes or goes |".
 
-**STDLIB.md §2.2, pow row:** "`x` to the power `y`, by the algorithm below, the same bits on every host". The paragraph text comes from D-POW, coordinated with item 4.
-
 **EVALUATION.md §2.3, bullet 2:** "a lookup (SPEC §9.4): once per cell of its domain, in the domain order of CODEGEN.md §5.10 (for each receiver, as above);".
 
 **IMPLEMENTATION-PLAN**
-- **§4.5:** `Domains` comment adds "(an integer's values ascending; D-INTLOOKUP)"; the `PExpr` list adds `KeyRead` (D-KEYREAD, §4 review rule).
+- **§4.5:** `Domains` comment adds "(an integer's values ascending; D-INTLOOKUP)"; the `PExpr` list is §4's text, `KeyRead` included.
 - **§12.4:1460:** "the 8 192 lookup cells (`types`)".
 
-**Guide** `internal/cli/guide/emit.md:51,127-142`: rows and limit as SPEC §9.4, plus one key-read line.
+**Guide** (GUIDE's, not S1's) `internal/cli/guide/emit.md:51,127-142`: rows and limit as SPEC §9.4, plus one key-read line.
 
 ### DECISIONS text
 
-> D-ONE-RULE. **One rule for lookup versus translation (SPEC §9.4; CODEGEN.md §5.10; CONFORMANCE.md §2.2, §8; WIRE.md §5.11; FINGERPRINT.md §4.5, §5; ERRORS.md E9002; amends 289; follows 36, 296, 305, 319).** An export fn with parameters is a lookup when it takes a `ref` into a table, or when every parameter is finite and their combinations number at most 8 192 (`types.MaxLookupCells`); otherwise it is translated. Finite: `Bool`, an enum (retired members included), a `ref` into a table, and in a package-level fn an integer bounded on both sides by its sized type and range refinements (`UInt8` and `Int(0..=255)` alike); a method's integer parameter is never finite (its table would be stored per receiver), nor a `where`-refined integer, `Duration`, `Float` or `String`. The class is read from the signature, never the body, so widening the portable subset or editing a body never moves a function, its `$` keys or its C++ `constexpr` form. `E9002` is a `ref`-taking lookup over 8 192 cells, at any emit, and (`translated`) a finite function over 8 192 combinations whose translation is refused, beside the findings that refuse it, where a code emit translates it. Reason: the 14-`Bool` `verdictOf` wrote 292 KB of TypeScript and 781 KB of Go for a ten-line body; a body-dependent rule would move about thirty C++ `constexpr` lookups Source reads at compile time as v0.4 widens the subset.
+> D-ONE-RULE. **One rule for lookup versus translation (SPEC §9.4; CODEGEN.md §5.10; CONFORMANCE.md §2.2, §8; WIRE.md §5.11; FINGERPRINT.md §4.5, §5; ERRORS.md E9002; amends 289; follows 36, 296, 305, 319).** An export fn with parameters is a lookup when every parameter is finite and either one of them is a `ref` into a table or their combinations number at most 8 192 (`types.MaxLookupCells`); otherwise it is translated. Finite: `Bool`, an enum (retired members included), a `ref` into a table, and in a package-level fn an integer bounded on both sides by its sized type and range refinements (`UInt8` and `Int(0..=255)` alike); a method's integer parameter is never finite (its table would be stored per receiver), nor a `where`-refined integer, `Duration`, `Float` or `String`. The class is read from the signature, never the body, so widening the portable subset or editing a body never moves a function, its `$` keys or its C++ `constexpr` form. `E9002` is a `ref`-taking lookup over 8 192 cells, at any emit, and (`translated`) a finite function over 8 192 combinations whose translation is refused, beside the findings that refuse it, where a code emit translates it. Reason: the 14-`Bool` `verdictOf` wrote 292 KB of TypeScript and 781 KB of Go for a ten-line body; a body-dependent rule would move about thirty C++ `constexpr` lookups Source reads at compile time as v0.4 widens the subset.
 
-> D-INTLOOKUP. **A package-level lookup over a bounded integer checks its argument and reads `x − lo` (SPEC §9.4; CODEGEN.md §5.10; CONFORMANCE.md §2.4, §4, §6; WIRE.md §5.11).** In a package-level export fn, an integer parameter bounded on both sides by its sized type and its range refinements counts its values (`Int(0..=20)`: 21; `UInt8`: 256), ascending from its lower bound, in D-ONE-RULE's domain. Such a lookup takes `int64` / `int64_t` / `number`, as a translated function does, checks its argument on entry as CONFORMANCE.md §2.3 checks a declared parameter (in TypeScript `E8303`, then `E3201`, then `E3204`, in parameter order), and reads the cell at `x − lo`. In C++ it stays `constexpr`, its check written in the function: a constant evaluation outside the domain does not compile, and at run time a handler that returns reads the lower bound's cell. Its entry checks and index are generated code, so it gets conformance vectors, and the evaluator's TS mode checks an integer argument a translated function passes to it (`E8303`). A method's integer parameter is never finite. Reason: a build-time-only computation over a small integer range (`floor(pow(Float(upgrade), 1.2))` over `Int(0..=20)`) ships as an exact 21-cell table instead of being refused.
+> D-INTLOOKUP. **A package-level lookup over a bounded integer checks its argument and reads `x − lo` (SPEC §9.4; CODEGEN.md §5.10; CONFORMANCE.md §2.4, §4, §6; WIRE.md §5.11).** In a package-level export fn, an integer parameter bounded on both sides by its sized type and its range refinements counts its values (`Int(0..=20)`: 21; `UInt8`: 256), ascending from its lower bound, in D-ONE-RULE's domain. Such a lookup takes `int64` / `int64_t` / `number`, as a translated function does, checks its argument on entry as CONFORMANCE.md §2.3 checks a declared parameter (in TypeScript `E8303`, then `E3201`, then `E3204`, in parameter order), and reads the cell at `x − lo`. In C++ it stays `constexpr`, its check written in the function: a constant evaluation outside the domain does not compile, and at run time a handler that returns reads the lower bound's cell. Its entry checks and index are generated code, so it gets conformance vectors (a lookup's in-domain expectation is its stage-E cell; an out-of-domain one is its entry check's code), and the evaluator's TS mode checks an integer argument a translated function passes to it (`E8303`). A method's integer parameter is never finite. Reason: a build-time-only computation over a small integer range (`floor(pow(Float(upgrade), 1.2))` over `Int(0..=20)`) ships as an exact 21-cell table instead of being refused.
 
 > D-KEYREAD. **A translated function reads a same-package table, keyed list or map by key, in a baked emit (CONFORMANCE.md §2.2, §2.4, §6.2; CODEGEN.md §2.2, §5.10; ERRORS.md E8013, E8014, E8019, E9001, E9006).** A public top-level `let` of the same package whose type is a `table`, a keyed list or a map with `String`, integer or enum keys may be read by key in a translated body: `c[k]` followed by `.f` steps through fields that are neither optional, refs nor collections (a missing key is `E4002`); `c.get(k)`, or `c.find(k)` on a table or keyed list, followed by `?.f` and `.f` steps and closed by `?? d`; `c.hasKey(k)`, `c.contains(k)` and `k in c`. Each distinct read is one private generated helper over the value's baked accessor; in C++ a handler that returns yields the type's zero. Only a `baked` emit (and TypeScript `embedded`) holds the value: a `data` emit is `E8013` `tableRead`, a `types` emit `E8014` (`TableRead`), a baked emit whose `values` leaves the value out `E8019` (`UnselectedTableRead`); another package's value or a `local` one is `E9001` `value`. Conformance candidates of `String` and integer parameters add the first and the last key of each value the body reads with keys of that type. A translated function takes no `ref` key or `ref` parameter (`E9006` `ref`): it takes the entry's record, or a key. Reason: L-0148's multiplier rows indexed by a run-time level, and about thirty of Sovereign's lookup bodies, are refused today only for such a read; a `ref` parameter would be a third form for reading an entry (DECISIONS 319).
 
@@ -2327,11 +2374,11 @@ The units table below names every file; the shapes are:
 - **E9002 `translated`:** `fn:Name, n:Int`: `{fn} takes {n} combinations of finite inputs, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset`.
 - **E8013 `tableRead`:** `fn:Name, modes:Kind, value:Name`: `{fn} needs {modes} mode: it reads {value} by key, and a data emit gives generated code no value to read; pass what it reads as a parameter, or read it through a precomputed method of self`.
 - **E8014:** new Kind `TableRead` ("table read"); the summary row adds "a key read".
-- **E8019:** new Kind `UnselectedTableRead` ("a translated function that reads a value this emit does not select") and Way `WayUnselectedTableRead` ("add the value to the emit's `values`, or remove `values` to emit every value").
+- **E8019:** new Kind `UnselectedTableRead` ("a translated function that reads a value this emit does not select") and Way `WayUnselectedTableRead` ("add the value to the emit's `values`, or remove `values` to emit every value"). S2's go-dev adds `diag.KindUnselectedTableRead: diag.KindWayUnselectedTableRead` to `wayOf` (`internal/ir/tables.go:102`), which `TestWayOfCoversEveryE8019Kind` requires (§22.2).
 - **E9001 `value`:** `construct:Expr, value:Name, fn:Name`: `{construct} reads {value} in translated function {fn}, and no generated code of this package holds it: read a public value of the package, pass what it reads as a parameter, or compute it at build time, in an export fn over finite parameters that this function calls`.
-- **E4002:** joins the runtime-signalled codes (no new text).
+- **E4002:** joins the runtime-signalled codes; its §1.6 pair is §5's, `no element at that index or key`, which `KeyNotFound`, `canon::KeyNotFound` and `canonKeyNotFound` use.
 
-- **E9006 `ref`** (new): `param:Name, fn:Name, typ:Type`: `parameter {param} of {fn} has type {typ}: a translated function takes no ref; take the entry's record as a parameter, or its key and read the table by key`.
+- **E9006 `ref`** (new; IR-SIG reports it, `E9006_10`): `param:Name, fn:Name, typ:Type`: `parameter {param} of {fn} has type {typ}: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key`.
 
 ### Tests (failing first; each cites its rule)
 
@@ -2344,8 +2391,8 @@ The units table below names every file; the shapes are:
   - `UInt8` → 256; `UInt8(1..=10)` → 10; `Int16` → translated; `Int(0..)`, `where`, ranged `Duration` → translated.
   - Fails today on the `Int` and 14-Bool rows.
 - **LK-CHECK/LK-WIRE:** a method over 91×91 enum members writes no `$` key and is accepted as a pairs element (WIRE §4.1, §5.11).
-- **LK-EVAL** `TestTSModeIntLookupArg` (CONFORMANCE §4): `bonus(2^53+1)` from a translated fn in TS mode expects `E8303`.
-- **LK-POW** `TestPowSameBitsWithoutFMA` (STDLIB §2.2, D-POW): the test re-execs itself under `GODEBUG=cpu.fma=off` and compares a hash of 10^5 results; it fails today on an FMA host. Add pinned values for `pow(5,1.2)` and friends, and keep the E4104 cases.
+- **LK-EVAL** `TestTSModeIntLookupArg` (CONFORMANCE §4, §6): a TS-mode `eval.Vector` of `bonus(n: Int(0..=20))` at `2^53+1` expects `E8303` (today `E3204`), at `21` `E3204`, at `4` the cell; a `@ts(bigint)` caller's crossing is EVAL-TSBIG's.
+- **EVAL-POW** `TestPowSameBitsWithoutFMA` (STDLIB §2.2, D-REALPOW): the test re-execs itself under `GODEBUG=cpu.fma=off` and compares a hash of 10^5 results; it fails today on an FMA host. Add pinned values for `pow(5,1.2)` and friends, and keep the E4104 cases (§7.3).
 - **LK-IR-CLASS** findings and runs:
   - `E9002_1.txtar` rewritten: 91×91 enums, list result → E9002 `translated` + E9004 + E9001;
   - new `E9002_2.txtar`: ref × enum over 8,192;
@@ -2360,14 +2407,14 @@ The units table below names every file; the shapes are:
   - C++ `static_assert` compiles in-domain and fails `-fsyntax-only` out of domain, on g++ and clang++.
 - **Goldens that move:**
   - `internal/ir/testdata/findings/E9002_1.txtar`;
-  - the progen op;
-  - `conform/fill_test.go:121` and `example_test.go:45`, and `ir/typeref_range_test.go:91` (package-level `half(n: Int(0..=10))` becomes a lookup: switch them to `Int(0..)` and add lookup tests);
+  - the progen op (PROGEN-OPS);
+  - `conform/fill_test.go:121` and `example_test.go:45`, and `ir/typeref_range_test.go:91` (package-level `half(n: Int(0..=10))` becomes a lookup: switch them to `Int(0..)` and add lookup tests); LK-IR-CLASS is granted the two `internal/conform` files and edits `ir/typeref_range_test.go`;
   - `examples/features/lookup`;
   - new gen fixtures.
   - No other example golden moves: example lookups are ≤ 63 cells and no example package fn has a bounded integer.
 
-- **6.4:** `E9006_<next>.txtar` in `internal/ir/testdata/findings`: `export fn f(t: ref tiers, n: Int) -> Int` is `E9006`
-  `ref` (D-KEYREAD).
+- **6.4:** `E9006_10.txtar` in `internal/ir/testdata/findings` (IR-SIG): `export fn f(t: ref tiers, n: Int) -> Int` is
+  `E9006` `ref` (D-KEYREAD); `internal/ir/testdata/e2e/cppbaked/local_table_param.txtar` moves to `E9006` `ref` with it.
 
 ### Acceptance
 
@@ -2381,25 +2428,23 @@ The units table below names every file; the shapes are:
 
 | Unit | Package, files (estimated lines) | After | Tier, reason | Size |
 |---|---|---|---|---|
-| S1/S2 | spec, ERRORS, DECISIONS (orchestrator) | – | – | M |
-| LK-DIAG | `internal/diag` regenerated | S2 | sonnet: generated | S |
-| LK-TYPES | `internal/types`: new `lookup.go` (`FnStored(sig, method bool) bool`, `DomainSize`, `IntDomain`, about 80), `MaxLookupCells = 8_192` in constants.go; replace `Infinite` (dead afterwards) | DIAG | opus: the rule every consumer reads | S |
-| LK-CHECK | `check/wire.go:312-319` → `types.FnStored(m.Type, true)` | TYPES | sonnet | S |
-| LK-WIRE | `wire/form.go:159-197` (`exportsMethods`; drop `Stored`) | TYPES | sonnet | S |
-| LK-EVAL | `eval/tsmode.go`, `call.go:174-184` (classifier with `method = c.self != nil`; `E8303` on integer arguments into a lookup from TS mode) | TYPES | opus: TS-mode semantics | S |
-| LK-POW | `eval/std/pow.go` (about 250), `math.go:154` | – (shares the package with item 4: run sequentially) | opus: determinism | M |
-| LK-IR-CLASS | `ir/fns.go` (`kindOf(sig, method)`, `exportFn` passes `method`), `precompute.go` (integer domains), `rules_decl.go` (E9002 `cells` at 8,192), `translate.go` (E9002 `translated`), `constants.go` (`maxCells` → types), `rules_gen_*` checks that assumed Bool/enum/ref | TYPES | opus: stage E semantics | M |
-| LK-IR-KEY | `ir/pexpr.go` (`KeyRead`), new `translate_key.go` (about 200; index, get/find/hasKey/contains/in, `??` chains), `translate_ops.go` (coalesce), `rules_gen_*` (E8013/E8014/E8019), go/cpp/ts plans reserve helper names | IR-CLASS | opus: frozen §4.5 change and translator | M-L |
-| LK-CONFORM | `conform/decls.go` (integer lookups get vectors), candidates (§6.2 keys) | IR-KEY | opus: vector determinism | M |
-| LK-GO | `gen/go/fns.go` (`domainSize`/`paramType`/`paramIndex` for integers), `pure_expr.go` (KeyRead helpers), conformance | CONFORM | sonnet + opus review | M |
-| LK-CPP | `gen/cpp/stored.go`, `baked_api.go` (integer checks and constexpr form), `translate.go` (KeyRead helpers, zero fallback), conformance | CONFORM | sonnet + opus review (constexpr) | M |
-| LK-TS | `gen/ts/fns.go` (`ordinal`/`argType`/checks), `translated.go` (KeyRead), conformance | CONFORM | sonnet + opus review | M |
-| LK-PROGEN | `testkit/progen/ops_emit_test.go:57` (its E9002 op becomes portable: give it a list result) | IR-CLASS | sonnet | S |
-| LK-GUIDE | `cli/guide/emit.md` | IR-KEY | sonnet | S |
-| LK-EX | `examples/features/lookup`: add an `upgradeBonus(upgrade: Int(0..=20))` real-pow lookup, a map `upgradeRates`, a translated fn calling both, a `cpp` baked emit; goldens | GO, CPP, TS | sonnet | S-M |
+| S1/S2 | spec, ERRORS, DECISIONS (orchestrator); S2 regenerates `internal/diag` | – | – | M |
+| LK-TYPES | `internal/types`: new `lookup.go` (`FnStored(sig, method bool) bool`, `DomainSize`, `IntDomain`, about 80), `MaxLookupCells = 8_192` in constants.go; replace `Infinite` (dead afterwards) | S2 | opus: the rule every consumer reads | S |
+| LK-CHECK | `check/wire.go:312-319` → `types.FnStored(m.Type, true)`, keeping the `c.coll(r)` resolution of ref targets before it | LK-TYPES, CPP-CNAMES (the `internal/check` queue) | sonnet | S |
+| LK-WIRE | `wire/form.go` (`exportsMethods` → `types.FnStored(m.Type, true)`; `Stored` kept, now `types.FnStored(sig, false)`, for `ir.kindOf`) | LK-TYPES | sonnet | S |
+| LK-EVAL | `eval/tsmode.go`, `call.go:174-184` (classifier with `method = c.self != nil`; `E8303` on integer arguments into a lookup from TS mode) | LK-TYPES, EVAL-STRUCT | opus: TS-mode semantics | S |
+| EVAL-POW | `eval/std/pow.go` (about 250), `math.go:154`: §7's unit, which shares `internal/eval/std` with §7's and §9's other work (run sequentially) | F32-EVAL | opus: determinism | M |
+| LK-IR-CLASS | `ir/fns.go` (`kindOf(sig, method)`, `exportFn` passes `method`), `precompute.go` (integer domains), `rules_decl.go` (E9002 `cells` at 8,192), `translate.go` (E9002 `translated`), `constants.go` (`maxCells` → types), `rules_gen_*` checks that assumed Bool/enum/ref, `typeref_range_test.go`; switches `kindOf`, then deletes `wire.Stored` and its test (granted `internal/wire/form.go`, `form_test.go`; the audit's deadcode lane would flag it); granted `internal/conform/fill_test.go` and `example_test.go` (the `half` tests) | LK-TYPES, LK-WIRE, IR-BODY, IR-SHAREDWALK | opus: stage E semantics | M |
+| LK-IR-KEY | `ir/pexpr.go` (`KeyRead`), new `translate_key.go` (about 200; index, get/find/hasKey/contains/in, `??` chains), `translate_ops.go` (coalesce), `rules_gen_*` (E8013/E8014/E8019), go/cpp/ts plans reserve helper names | LK-IR-CLASS | opus: frozen §4.5 change and translator | M-L |
+| LK-CONFORM | `conform/decls.go` (integer lookups get vectors), candidates (§6.2 keys) | LK-IR-KEY, CNF-STRUCT | opus: vector determinism | M |
+| LK-GO | `gen/go/fns.go` (`domainSize`/`paramType`/`paramIndex` for integers), `pure_expr.go` (KeyRead helpers), `rt.go.txt` (`KeyNotFound`; CONFORMANCE §3's key-read row in the same commit), conformance | LK-CONFORM, GO-STRUCT | sonnet + opus review | M |
+| LK-CPP | `gen/cpp/stored.go`, `baked_api.go` (integer checks through `canon::RangeFault`/`WidthFault` and the constexpr form), `translate.go` (KeyRead helpers through `canon::KeyNotFound`, zero fallback), conformance | LK-CONFORM, CPP-STRUCT | sonnet + opus review (constexpr) | M |
+| LK-TS | `gen/ts/fns.go` (`ordinal`/`argType`/checks), `translated.go` (KeyRead), the helper unit `canonKeyNotFound` (granted the `tsHelpers` line of `internal/ir/constants_tables.go`: the name is reserved in the commit that adds the unit, `TestHelperNamesAreStageEs`), conformance | LK-CONFORM, TS-STRUCT | sonnet + opus review | M |
+| PROGEN-OPS | `testkit/progen/ops_emit_test.go:57` (its E9002 op becomes portable: give it a list result), with §5's operator changes | S2 | sonnet | S |
+| GUIDE | `cli/guide/emit.md` (this section's lines) | §22.4 | sonnet | S |
+| LK-EX | `examples/features/lookup`: add an `upgradeBonus(upgrade: Int(0..=20))` real-pow lookup, a map `upgradeRates`, a translated fn calling both, a `cpp` baked emit; goldens | LK-GO, LK-CPP, LK-TS | sonnet | S-M |
 
-LK-POW is §7's unit EVAL-POW (it shares `internal/eval/std` with §7's other work). LK-DIAG is S2. Run at most two
-builders on heavy tests at once (§22.1).
+Run at most two builders on heavy tests at once (§22.1); §22.2's units table is the one S3 reads.
 
 ### Forecast
 
@@ -2416,13 +2461,13 @@ builders on heavy tests at once (§22.1).
 **Gaps the research left, with this ADR's answers:**
 
 1. **The class shapes the Go/C++ API** (Q3 fact 5). A fn that crosses N on data growth changes its result types. Owe an ADR to align translated package fns' result types with lookups' (sized type, `time.Duration`/chrono, the entry for refs, C++ strings). Not v0.4; document it in CODEGEN §5.10.
-2. **Build-time `pow` is host-dependent today:** a determinism bug. Fix it in v0.4 (D-POW, coordinated with item 4).
+2. **Build-time `pow` is host-dependent today:** a determinism bug. Fix it in v0.4 (D-REALPOW, coordinated with item 4).
 3. **M2 narrows the outline's "(refined Int ranges count)"** to package fns. The orchestrator logs it as a technical decision, with Q3/Q4's evidence. If Louis wants M1, it adds data-mode `$` tables with integer keys, a function form for TS method lookups, and a per-receiver size guard.
 4. **DECISIONS 289 is amended:** E9002 `translated` needs a code emit. A json-only package's finite fn over N becomes translated and silently leaves `$fns` (no Sovereign case). Accept it; WIRE already says translated fns never appear in data.
 5. **Later items:** entry precomputed methods in key reads (`items[k].sellPrice()`); cross-package key reads; flattened Go `Bool` dimensions (a 13-Bool lookup is about 390 KB of Go at 48 B/cell [estimate]).
 6. **The evaluator's own float operations under arm64 FMA** belong to the item 9 pass: same class of risk as `pow`, with no fusible pattern found outside `math.Pow`.
 
-All six are logged; gap 1 goes to §24 (owed, not v0.4), gap 2 is §7's D-POW, gap 3 is 6.1's narrowing, gap 4 is
+All six are logged; gap 1 goes to §24 (owed, not v0.4), gap 2 is §7's D-REALPOW, gap 3 is 6.1's narrowing, gap 4 is
 accepted, gap 5 goes to §24, gap 6 is §3's.
 
 ### Frozen contracts
@@ -2430,7 +2475,8 @@ accepted, gap 5 goes to §24, gap 6 is §3's.
 - IMPLEMENTATION-PLAN §4.5 Emit IR: `PExpr` gains `KeyRead`; `ExportFn.Domains` covers integer domains (additive); `Kind`'s meaning follows the new SPEC §9.4. Both need §4's review rule; consumers are gen/go, gen/cpp, gen/ts and conform.
 - §4.4: the diag registry is regenerated (new variants and Kinds).
 - `types.Infinite` is **not** frozen (§4.2 lists only `Identical`, `Assignable`, `Join`).
-- `api/canon.go` and the runtime headers (`rt.go.txt`, `canon_runtime.h`, the TS helper block) are unchanged.
+- `api/canon.go` is unchanged. The runtimes gain `KeyNotFound`, `RangeFault`, `WidthFault` (C++), `KeyNotFound` (Go) and
+  `canonKeyNotFound` (TS).
 
 
 ### Sovereign impact (for the reply)
@@ -2479,11 +2525,9 @@ ADR-0025 item 4, and a determinism bug two research passes found independently. 
   - Go: `rt.SqrtFloat`.
   - C++: `canon::SqrtFloat`.
   - TS: `canonSqrt` = `canonF(Math.sqrt(x))`.
-- **Float32 (P5 owns it):** if P5 makes Float32 operations binary32, P5 adds `sqrt(x: Float32) -> Float32` with:
-  - Go `rt.SqrtFloat32` = `float32(math.Sqrt(float64(x)))`;
-  - C++ `canon::SqrtFloat32` = `std::sqrt(float)`;
-  - TS `canonSqrtF32` = `Math.fround(Math.sqrt(x))`.
-  All three agree (exhaustive probe). P4 needs only P5's typing rule and naming. Without P5's change, `sqrt` of a Float32 stays Float.
+- **Float32:** superseded by §8's `-a, abs, min, max, clamp, sqrt (Float32)` row of CONFORMANCE §3 (the binary64 square
+  root rounded once to binary32, through the `Float` helpers; the research's exhaustive probe shows it equals the binary32
+  square root in every target).
 - Rejected: keeping `sqrt` refused. No target differs.
 
 **Code**
@@ -2494,8 +2538,8 @@ ADR-0025 item 4, and a determinism bug two research passes found independently. 
 - Evaluator: unchanged.
 
 **Spec text**
-- STDLIB §2.2 row: `| sqrt(x: Float) -> Float | the square root, correctly rounded (IEEE 754 squareRoot); sqrt(-0.0) is -0.0 | E4104 if x < 0 | 0 |`
-- CONFORMANCE §3 row: `| sqrt(f) | IEEE square root, correctly rounded | E4104 if f < 0 | rt.SqrtFloat | canon::SqrtFloat | canonSqrt |`
+- STDLIB §2.2 row (one text for §7 and §8; `Flt` is §8's constraint): `| sqrt<T: Flt>(x: T) -> T | the square root, correctly rounded (IEEE 754 squareRoot); a Float32 is the binary64 square root rounded once to binary32; sqrt(-0.0) is -0.0 | E4104 if x < 0 | 0 |`
+- CONFORMANCE §3 row (lands with GO-MATH, which adds `rt.SqrtFloat`, §22.2): `| sqrt(f) | IEEE square root, correctly rounded | E4104 if f < 0 | rt.SqrtFloat | canon::SqrtFloat | canonSqrt |`
 
 **Tests**
 - `ir` `TestTranslateMathBits`: `sqrt` translates to `Call{BuiltinSqrt}`. Fails first with E9001.
@@ -2567,7 +2611,7 @@ Rules on top of the steps:
 - The extra rounding is one more than binary powering already does.
 - It is also exactly Go's `math.Pow` order for negative integral exponents (`a1 = 1/a1`).
 
-*Choice of right-to-left.* The probe in §8 shows right-to-left equals `math.Pow` except:
+*Choice of right-to-left.* The research's probe (`/var/tmp/canon-040-plan/P4/powprobe/`) shows right-to-left equals `math.Pow` except:
 - subnormal intermediates;
 - `|y| > 2^53`;
 - negative `y` whose positive power is subnormal.
@@ -2583,7 +2627,7 @@ Left-to-right differs in 38% of normal cases.
 
 *Float exponent.* It stays build time.
 - It is E9001 in translated code, with the new variant `realExponent` naming the Int-exponent way out (DECISIONS 305, amends 414).
-- Its build-time determinism gap is §9.1.
+- Its build-time determinism gap is §7.3.
 
 *Effect on build-time values.* The only `pow` in Resource has a Float exponent and is unaffected. I prototyped the more aggressive variant (integral Float exponents also through the steps) and rebuilt Sovereign:
 - 84 `pow` calls, all bit-identical (43 × 16^4, 41 × 16^8);
@@ -2598,19 +2642,19 @@ Left-to-right differs in 38% of normal cases.
   - `builtinSpec` gains per-position kinds; today `builtinFits` at `translate_call.go:111` requires all arguments of the same kind.
   - pow = `{BuiltinPow, arity 2, pos [floatKinds, intKinds]}`.
   - A Float `y` reports `E9001.AtRealExponent`.
-- `gen/*`: helpers in §5.
+- `gen/*`: helpers in §9.5.
 
 **Spec text**
-- **STDLIB §2.2 intro:** "All arguments of one call have the same base type (an integer literal is accepted where the others are `Float`), except `pow`'s exponent, an `Int` or a `Float` (below). Mixing types is `E3002`."
+- **STDLIB §2.2 intro** (one text for §7 and §8): "All arguments of one call are integers, floats or durations; floats of both widths mix, the call taking their join, `Float` (§1.1), and a literal takes the others' type. Mixing integers with floats is `E3002`, except `pow`'s exponent, an `Int` or a `Float` (below)."
 - **STDLIB §2.2 rows:**
   - `| pow(x: Float, y: Int) -> Float | x to the integer power y, by the steps below, the same bits in the evaluator and every translation | E4104 if the result is infinite (pow(0.0, -1), pow(10.0, 309)) | 0 |`
-  - `| pow(x: Float, y: Float) -> Float | IEEE pow, at build time only (CONFORMANCE.md §2.2) | E4104 if the result is NaN or infinite (pow(0.0, -1.0), pow(-8.0, 0.5)) | 0 |`
+  - the `pow(x: Float, y: Float)` row is 7.3's.
 - **New paragraph after the table:** "**`pow` with an `Int` exponent.** The row is chosen by the static type of `y` (TYPES.md §12.2): an integer type, or an integer literal, chooses `pow(x: Float, y: Int)`; a `Float` chooses `pow(x: Float, y: Float)`. So `pow(x, 2)` is the integer form and `pow(x, 2.0)` the real one, which a translated function refuses. An optional exponent chooses by its content and is `E3403`. The integer form is computed by these steps and no other: (1) `m` is `|y|` as an unsigned 64-bit integer (`|−2^63|` is `2^63`), `r` is `1.0`, `b` is `x`; (2) while `m > 0`: if `m` is odd, `r = r × b`; then `m = ⌊m / 2⌋`; then, if `m > 0`, `b = b × b`; (3) if `y < 0`, `r = 1.0 / r`; (4) the result is `r`, `E4104` when infinite. Each `×` and `/` is one IEEE 754 binary64 operation rounded to nearest, ties to even. Infinities and zeros on the way are kept (`pow(1e200, -2)` is `0.0`); NaN cannot occur; `pow(x, 0)` is `1.0` for every `x`. These are the products of Go's `math.Pow` for an integral exponent: the results agree with it except where a value on the way is subnormal or `|y| > 2^53`. There is no `pow` of two `Int`s: `pow(Float(b), n)` is exact while the result is at most 2^53, and `shiftLeft(1, k)` is 2^k."
 - **TYPES §12.2,** last bullet: "…, `next:` accepting `fn(T) -> [T]` or `fn(T) -> T?`, and `pow`'s exponent: `Int` or `Float`, chosen by its static type (STDLIB.md §2.2)."
-- **CONFORMANCE §3 row:** `| pow(f, n) (Int n) | STDLIB.md §2.2's steps | E4104 if the result is infinite | rt.PowFloat | canon::PowFloat | canonPow |`
-- **CONFORMANCE §5,** new sentence: "`pow`'s steps are multiplications and one division, never a sum, so no contraction applies; `sqrt` is one operation."
-- **EVALUATION §6.2:** "`pow(x, y)` with an `Int` `y` follows STDLIB.md §2.2's steps."
-- **SPEC §20.1 row:** `| pow(x, n) pow(x, y) | Float; an Int exponent n by STDLIB.md §2.2's steps (the same bits in every target), a Float exponent at build time only; an infinite or NaN result is E4104 |`
+- **CONFORMANCE §3 row** (lands with GO-MATH, which adds `rt.PowFloat`, §22.2): `| pow(f, n) (Int n) | STDLIB.md §2.2's steps | E4104 if the result is infinite | rt.PowFloat | canon::PowFloat | canonPow |`
+- **CONFORMANCE §5:** this section's sentence ("`pow`'s steps are multiplications and one division, never a sum, so no contraction applies; `sqrt` is one operation.") is in §3's CONFORMANCE §5 block.
+- **EVALUATION §6.2:** this section's sentence is in §8's replacement of §6.2.
+- **SPEC §20.1**, the row `| sqrt(x) pow(x, y) | …` (SPEC.md:2556) becomes: `| sqrt(x) pow(x, n) pow(x, y) | Float (sqrt of a Float32 a Float32); sqrt correctly rounded; an Int exponent n by STDLIB.md §2.2's steps (the same bits in every target), a Float exponent at build time only; a NaN or infinite result is E4104 |`
 
 **Diagnostics.** E9001 splits into variants:
 - `construct`: the existing text.
@@ -2672,16 +2716,17 @@ routine whose result varies with the CPU.
 
 `pow(x: Float, y: Float)` is computed by Canon's own code, in this order:
 1. **An integral `y`** (`y` equals `⌊y⌋`): with `|y| < 2^63`, D-POWINT's steps on the `Int` value of `y`; with
-   `|y| ≥ 2^63` (an even integer), `1.0` when `|x| = 1`, `0.0` when `|x| < 1`, `E4104` when `|x| > 1`.
-2. **`y = 0.5`** is `sqrt(x)`, and **`y = -0.5`** is `1.0 / sqrt(x)`, with `sqrt`'s errors.
-3. **`x < 0` with a non-integral `y`** (the result would be NaN) and **`x = 0` with `y < 0`** are `E4104`; `x = 0`
-   (either sign) with `y > 0` is `+0.0`.
-4. **Otherwise** (`x > 0`, `y` non-integral): `exp(y × ln x)` evaluated in `math/big` arithmetic, every `big.Float` at
+   `|y| ≥ 2^63` (an even integer), `1.0` when `|x| = 1`; when `|x| < 1`, `0.0` for `y > 0` and `E4104` for `y < 0`; when
+   `|x| > 1`, `E4104` for `y > 0` and `0.0` for `y < 0`.
+2. **`x = 0`** (either sign): `+0.0` for `y > 0`, `E4104` for `y < 0`.
+3. **`x < 0` with a non-integral `y`** (the result would be NaN): `E4104`.
+4. **`y = 0.5`** is `sqrt(x)`, and **`y = -0.5`** is `1.0 / sqrt(x)`, with `sqrt`'s errors.
+5. **Otherwise** (`x > 0`, `y` non-integral): `exp(y × ln x)` evaluated in `math/big` arithmetic, every `big.Float` at
    128 bits of precision with rounding to nearest even, then rounded once to the nearest binary64, ties to even; `E4104`
    when that value is infinite. `ln` reduces `x` to `m × 2^e` with `m` in `[1, 2)` and sums
    `2 × atanh((m − 1) / (m + 1))`; `exp` reduces its argument by multiples of `ln 2` and sums the Taylor series; each
-   series stops at the first term below `2^-136` times the partial sum; `ln 2` is computed by the same `atanh` series at
-   the same precision, once per process.
+   series stops at the first term whose magnitude is at most `2^-136` times the partial sum's (a zero term included);
+   `ln 2` is computed by the same `atanh` series at the same precision, once per process.
 - No floating-point operation precedes the final rounding, so no compiler can fuse or reorder anything on any
   architecture, and the code has no platform branch.
 - Rejected: porting Go's pure-Go `exp`/`log` with an explicit `float64()` on every product (§6's research): each missed
@@ -2692,20 +2737,21 @@ routine whose result varies with the CPU.
 #### Code
 
 `internal/eval/std`: a new `pow.go` (about 200 lines: the dispatch of `mathPow` on `y`'s dynamic type, D-POWINT's
-steps, the four cases above, `bigLn`, `bigExp`), and `math.go:152-155` calling it. Constants (`powBits = 128`, the series
-cut-off) in `constants.go`.
+steps, the five cases above, `bigLn`, `bigExp`), and `math.go:152-155` calling it. Every product of D-POWINT's steps is
+written `float64(r * b)` (`float64(b * b)`), D-FPEVAL. Constants (`powBits = 128`, the series cut-off) in
+`constants.go`.
 
 #### Spec text
 
-STDLIB §2.2's `pow(x: Float, y: Float)` row (it replaces 7.2's text for that row):
+STDLIB §2.2's `pow(x: Float, y: Float)` row (the one text for that row; 7.2 points here):
 > `| pow(x: Float, y: Float) -> Float | x to the power y, computed as below, the same bits on every host; at build time only (CONFORMANCE.md §2.2) | E4104 if the result is NaN or infinite (pow(0.0, -1.0), pow(-8.0, 0.5)) | 0 |`
 
 and after 7.2's paragraph "`pow` with an `Int` exponent", a new paragraph:
-> **`pow` with a `Float` exponent** is computed in this order: an integral `y` with `|y| < 2^63` by the steps above, on `y`'s integer value; an integral `y` with `|y| ≥ 2^63` gives `1.0` when `|x| = 1`, `0.0` when `|x| < 1` and `E4104` when `|x| > 1`; `y = 0.5` is `sqrt(x)` and `y = -0.5` is `1.0 / sqrt(x)`; `x < 0` with a non-integral `y`, and `x = 0` with `y < 0`, are `E4104`; `x = 0` with `y > 0` is `+0.0`; otherwise `exp(y × ln x)` is evaluated with 128 bits of precision and rounded once to the nearest binary64, ties to even, `E4104` when infinite. No step depends on the host, so a lookup table built from it has the same cells on every machine (D-REALPOW).
+> **`pow` with a `Float` exponent** is computed in this order: an integral `y` with `|y| < 2^63` by the steps above, on `y`'s integer value; an integral `y` with `|y| ≥ 2^63` gives `1.0` when `|x| = 1`; `0.0` when `|x| < 1` and `y > 0`, or `|x| > 1` and `y < 0`; `E4104` when `|x| < 1` and `y < 0`, or `|x| > 1` and `y > 0`; `x = 0` (either sign) gives `+0.0` when `y > 0` and `E4104` when `y < 0`; `x < 0` with a non-integral `y` is `E4104`; `y = 0.5` is `sqrt(x)` and `y = -0.5` is `1.0 / sqrt(x)`; otherwise `exp(y × ln x)` is evaluated with 128 bits of precision and rounded once to the nearest binary64, ties to even, `E4104` when infinite. No step depends on the host, so a lookup table built from it has the same cells on every machine (D-REALPOW).
 
 #### DECISIONS text
 
-> D-POWINT. **`sqrt`, and `pow` with an `Int` exponent, in translated functions, by steps STDLIB fixes (STDLIB.md §2.2; TYPES.md §12.2; CONFORMANCE.md §2.2, §3, §5; EVALUATION.md §6.2; ERRORS.md E9001).** `sqrt` is admitted in translated code: every target's square root is IEEE 754's correctly rounded one (`E4104` for a negative argument; `sqrt(-0.0)` is `-0.0`). `pow` gains the row `pow(x: Float, y: Int) -> Float`, chosen by the static type of `y` (an integer type or an integer literal; `pow(x, 2.0)` keeps the `Float` row). It is computed, in the evaluator and in every translation, by right-to-left binary powering: `m = |y|` as an unsigned 64-bit integer, `r = 1.0`, `b = x`; while `m > 0`, `r = r × b` when `m` is odd, then `m = ⌊m / 2⌋`, then `b = b × b` when `m > 0`; then `r = 1.0 / r` when `y < 0`; the result is `E4104` when infinite. `pow(x, 0)` is `1.0` for every `x`, and no NaN can arise. The `Float`-exponent row stays build-time only: in a translated function it is `E9001` `realExponent`, whose ways out are an `Int` exponent and a build-time lookup over finite parameters. There is no `pow` of two `Int`s. Reason: formulas such as `1.05^level` need an integer power at run time; `Math.pow` and libm's `pow` are not specified bit for bit, while a fixed sequence of multiplications is, and right-to-left equals Go's `math.Pow` on every normal result.
+> D-POWINT. **`sqrt`, and `pow` with an `Int` exponent, in translated functions, by steps STDLIB fixes (STDLIB.md §2.2; TYPES.md §12.2; CONFORMANCE.md §2.2, §3, §5; EVALUATION.md §6.2; ERRORS.md E9001).** `sqrt` is admitted in translated code: every target's square root is IEEE 754's correctly rounded one (`E4104` for a negative argument; `sqrt(-0.0)` is `-0.0`). `pow` gains the row `pow(x: Float, y: Int) -> Float`, chosen by the static type of `y` (an integer type or an integer literal; `pow(x, 2.0)` keeps the `Float` row). It is computed, in the evaluator and in every translation, by right-to-left binary powering: `m = |y|` as an unsigned 64-bit integer, `r = 1.0`, `b = x`; while `m > 0`, `r = r × b` when `m` is odd, then `m = ⌊m / 2⌋`, then `b = b × b` when `m > 0`; then `r = 1.0 / r` when `y < 0`; the result is `E4104` when infinite. `pow(x, 0)` is `1.0` for every `x`, and no NaN can arise. The `Float`-exponent row stays build-time only: in a translated function it is `E9001` `realExponent`, whose ways out are an `Int` exponent and a build-time lookup over finite parameters. There is no `pow` of two `Int`s. Reason: formulas such as `1.05^level` need an integer power at run time; `Math.pow` and libm's `pow` are not specified bit for bit, while a fixed sequence of multiplications is, and right-to-left equals Go's `math.Pow` except where a value on the way is subnormal or `|y| > 2^53`.
 
 > D-REALPOW. **Build-time `pow` with a `Float` exponent gives the same bits on every host (STDLIB.md §2.2; DOCTRINE §5).** `pow(x: Float, y: Float)` computes an integral `y` by D-POWINT's steps (or by its limits past `2^63`), `y = ±0.5` through `sqrt`, the NaN and pole cases as `E4104`, and every other case as `exp(y × ln x)` in `math/big` arithmetic at 128 bits, rounded once to the nearest binary64. No floating-point operation precedes that rounding, so no architecture can fuse or reorder it. Reason: v0.3's `math.Pow` takes an FMA path on amd64 CPUs with FMA and FMADD assembly on arm64, so one source built lookup cells and stored values with different bits on two machines (15,568 of 200,000 random `pow(x, y)` differ between FMA and non-FMA runs of one amd64 binary).
 
@@ -2714,7 +2760,9 @@ and after 7.2's paragraph "`pow` with an `Int` exponent", a new paragraph:
 - `internal/eval/std` `TestPowSameBitsWithoutFMA` (STDLIB §2.2, D-REALPOW): the test re-executes itself with
   `GODEBUG=cpu.fma=off` and compares a hash of 100,000 seeded `pow(x, y)` results with its own run; it fails today on an
   FMA host. Beside it, pinned bits for `pow(2.0, 1.2)`, `pow(5.0, 1.2)`, `pow(14.0, 1.2)`, `pow(1.5, -0.25)`, and the
-  `E4104` cases (`pow(-8.0, 0.5)`, `pow(0.0, -1.0)`, `pow(1e300, 2.5)`).
+  `E4104` cases (`pow(-8.0, 0.5)`, `pow(0.0, -1.0)`, `pow(1e300, 2.5)`); the `|y| ≥ 2^63` rows `pow(0.5, -1e19)` `E4104`,
+  `pow(2.0, -1e19)` = `0.0`, `pow(0.0, -1e19)` `E4104` and `pow(-1.0, 1e19)` = `1.0`; and `pow(-0.0, 0.5)` = `+0.0`
+  (step 2 before step 4).
 - `TestPowFloatMatchesExactWithinHalfUlp`: for 20,000 seeded `(x, y)` with `x` in `[2^-20, 2^20]` and `|y| ≤ 8`, the
   result is within half an ulp of a 256-bit reference computed by the same `big` code at higher precision (an
   equivalence-style test: it passes on today's `math.Pow` for most inputs; what fails first is the FMA hash above).
@@ -2728,8 +2776,8 @@ and after 7.2's paragraph "`pow` with an `Int` exponent", a new paragraph:
 
 #### Units of 7.1 and 7.2
 
-7.1 and 7.2's other halves are the research's U4 (CHECK-POWROW, `internal/check`), U5 (IR-MATH, `internal/ir`), U7a, U7b, U8
-and U9a (the runtime helpers and generators), listed with §9's and §11's in §9.5.
+7.1 and 7.2's other halves are CHECK-MATH (`internal/check`), IR-MATH (`internal/ir`), CPP-RT-FORMULAS, CPP-MATH,
+GO-MATH and TS-MATH (the runtime helpers and generators), listed with §9's and §11's in §9.6.
 
 ## 8. `Float32` arithmetic is binary32 (DECISIONS D-F32ARITH, D-F32BOUND, D-F32FIX; amends 399, 400, 412 and TYP-11)
 
@@ -2965,25 +3013,81 @@ V1-V3), rebuilt Sovereign's project with it three times, scanned every `Float32`
   - "In all non-constant conversions involving floating-point … if the result type cannot represent the value the conversion succeeds but the result value is implementation-dependent."
   - "whether a run-time panic occurs [on float division by zero] is implementation-specific."
 - So by the letter of the spec, `float32` operations are not rounded per op. Every helper must narrow with an explicit `float32()`, check the result before narrowing, and guard a zero divisor.
-- Helpers (in `rt.go.txt`):
-  - `Float32Of(x float64) float32`: `if !(math.Abs(x) < 3.4028235677973366e+38) { Fail("E4104", "float result is not finite") }; return float32(x)`.
-  - `AddF32/SubF32/MulF32(a, b float32) float32 { return Float32Of(float64(a) op float64(b)) }`.
-  - `DivF32`, which guards `b == 0` first.
-  - `CheckF32Arg(v float32) float32`.
+- Helpers (in `rt.go.txt`, verbatim; F32-GO):
+  ```go
+  func Float32Of(x float64) float32 {
+  	if !(math.Abs(x) < 3.4028235677973366e+38) {
+  		Fail("E4104", "float result is not finite")
+  	}
+  	return float32(x)
+  }
+  func AddF32(a, b float32) float32 { return Float32Of(float64(a) + float64(b)) }
+  func SubF32(a, b float32) float32 { return Float32Of(float64(a) - float64(b)) }
+  func MulF32(a, b float32) float32 { return Float32Of(float64(float64(a) * float64(b))) }
+  func DivF32(a, b float32) float32 {
+  	if b == 0 {
+  		Fail("E4104", "float result is not finite")
+  	}
+  	return Float32Of(float64(a) / float64(b))
+  }
+  func CheckF32Arg(v float32) float32 {
+  	if math.IsNaN(float64(v)) || math.IsInf(float64(v), 0) {
+  		Fail("E4104", "float result is not finite")
+  	}
+  	return v
+  }
+  ```
 - Literals: typed `float32` constants (exact by Go's representability rule, IEEE round-to-even).
 
 **C++.**
 - The type is `float`.
-- Helpers in `canon_runtime.h`:
-  - `Float32Of(double)`: the same check, then `static_cast<float>`. An out-of-range conversion is UB ([conv.double]), so the check comes first.
-  - `AddF32/SubF32/MulF32(float, float)`, computing via `static_cast<double>`.
-  - `DivF32`, which guards `b == 0.0f` (division by zero is UB, [expr.mul]/4).
-  - `CheckF32Arg(float)`.
-- Computing in double and casting is exact under FLT_EVAL_METHOD 0/1/2, provided casts round, which C++ requires (excess precision is allowed except at casts and assignments). The CONFORMANCE §5 SSE2 and `-ffp-contract=off` contract stays as it is.
+- Helpers in `canon_runtime.h` (verbatim; CPP-RT-FORMULAS, byte for byte with CODEGEN §7.4). `Float32Of` checks before
+  `static_cast<float>`, since an out-of-range conversion is UB ([conv.double]); `DivF32` guards `b == 0.0f` (division by
+  zero is UB, [expr.mul]/4); `MulF32` stores its product in a `volatile` local (§3.2: GCC can narrow
+  `(float)((double)a*(double)b)` to a float multiply and fuse it once range analysis deletes the check):
+  ```cpp
+  inline float Float32Of(double x) {
+      if (!(std::fabs(x) < 3.4028235677973366e+38)) {
+          OnEvalError("E4104", "float result is not finite");
+          return 0.0f;
+      }
+      return static_cast<float>(x);
+  }
+  inline float AddF32(float a, float b) { return Float32Of(static_cast<double>(a) + static_cast<double>(b)); }
+  inline float SubF32(float a, float b) { return Float32Of(static_cast<double>(a) - static_cast<double>(b)); }
+  /// The product is stored before any other use, so no compiler or flag can fuse it into a sum (CONFORMANCE.md §5).
+  inline float MulF32(float a, float b) {
+      volatile double product = static_cast<double>(a) * static_cast<double>(b);
+      return Float32Of(product);
+  }
+  inline float DivF32(float a, float b) {
+      if (b == 0.0f) {
+          OnEvalError("E4104", "float result is not finite");
+          return 0.0f;
+      }
+      return Float32Of(static_cast<double>(a) / static_cast<double>(b));
+  }
+  inline float CheckF32Arg(float v) {
+      if (!std::isfinite(v)) {
+          OnEvalError("E4104", "float result is not finite");
+          return 0.0f;
+      }
+      return v;
+  }
+  ```
+- Computing in double and casting is exact under FLT_EVAL_METHOD 0/1/2, provided casts round, which C++ requires (excess precision is allowed except at casts and assignments). §3's contract holds: the `F32` helpers round through `Float32Of`, the contraction flags are free (D-FPCONTRACT), and `MulF32` stores its product in a `volatile` local.
 - Literal: the shortest binary32 digits plus `f` (`literal.go:57-66` already does this). Results compare with `memcmp` on `float`.
 
 **TypeScript.**
-- New helper `canonFround(x) { const f = Math.fround(x); if (!Number.isFinite(f)) canonFail("E4104", "float result is not finite"); return f; }`. Operations lower to `canonFround(a * b)`.
+- New helper, verbatim (F32-TS; `canonFround` reserved in `tsHelpers` in the same commit):
+  ```ts
+  function canonFround(x: number): number {
+    const f = Math.fround(x);
+    if (!Number.isFinite(f)) canonFail("E4104", "float result is not finite");
+    return f;
+  }
+  ```
+  Operations lower to `canonFround(a * b)`.
 - ECMA-262 (2027 draft), verbatim:
   - `Math.fround` step 4: "Let n32 be the result of converting n to IEEE 754-2019 binary32 format using roundTiesToEven mode", then steps 5-6 widen to binary64.
   - `Math.sqrt` step 4: "Return 𝔽(the square root of ℝ(n))". It is not marked implementation-approximated, unlike `Math.cbrt`.
@@ -3070,9 +3174,11 @@ template is admitted with §10's helpers, and `E9005` no longer applies to it.
 - Diagnostics table:
   - `E3202`: "NaN or infinity stored, or a `Float` rounded to `Float32` that overflows (evaluation); a `Float32` literal that overflows (static)".
   - `E3008`: "… (arithmetic: without an `Int`, `Float`, `Float32` or list expected type) …".
+- §12.2, the binding bullet: after "Refs bind as refs: `reachable(from: initialStatus, next: .next)` binds `T = ref Status`." append:
+  > A `Num`, `NumD` or `Flt` type parameter is bound to the join (§6.4) of the types of its arguments that are not literals, or, when every argument is a literal, of the literals' types (an integer literal is `Int`, `Float` for `Flt`), and every argument is then checked against it (STDLIB.md §1.1).
 
 **STDLIB.md**
-- §1.1, after the constraints table: "A `Num` or `NumD` type parameter is bound to the join (TYPES.md §6.4) of the types of its arguments that are not literals, and every argument is then checked against it: `min(f32, f64)` is a `Float`; `min(f32, 0.5)` and `clamp(f32, 0.0, 1.0)` are `Float32`s."
+- §1.1, after the constraints table: "A `Num`, `NumD` or `Flt` type parameter is bound to the join (TYPES.md §6.4) of the types of its arguments that are not literals, or, when every argument is a literal, of the literals' types (an integer literal is `Int`, `Float` for `Flt`), and every argument is then checked against it: `min(f32, f64)` is a `Float`; `min(f32, 0.5)` and `clamp(f32, 0.0, 1.0)` are `Float32`s; `min(1, 2)` is an `Int` and `sqrt(2)` a `Float`."
   - Add constraint `Flt`: "`Float` (any width)", for `sqrt`.
 - §2.1, rows:
   - `Float(x: Float) -> Float | x; a Float32 x is widened exactly`;
@@ -3080,8 +3186,8 @@ template is admitted with §10's helpers, and `E9005` no longer applies to it.
   - `Float32(x: Float) -> Float32 | nearest binary32, ties to even | E4104 if it rounds to an infinity | 0` (a Float32 x is x);
   - note: "In `Float32(e)`, a float literal `e` is a `Float32` literal (TYPES.md §5.3). A `Float32` argument of a `Float` parameter (`Int`, `floor`, `ceil`, `round`, `pow`) is widened exactly."
 - §2.2:
-  - First paragraph: "All arguments of one call are integers, floats or durations; floats of both widths mix, the call taking their join, `Float` (§1.1), and a literal takes the others' type. Mixing integers with floats is `E3002`."
-  - Row `sqrt<T: Flt>(x: T) -> T | IEEE square root; a Float32 is the binary64 square root rounded once to binary32 | E4104 if x < 0`.
+  - First paragraph: §7.2's text (one text for §7 and §8).
+  - Row `sqrt`: §7.1's row (one text for §7 and §8).
   - Note: "`pow` has no `Float32` form: a `Float32` argument is widened and the result is a `Float`."
 - §4.3 `sum`: Result "sum, left to right (a `Float32` list adds in binary32, TYPES.md §7.3)"; Errors "`E4101` (Int, Duration), `E4104` (Float, Float32)".
 
@@ -3093,38 +3199,48 @@ template is admitted with §10's helpers, and `E9005` no longer applies to it.
   > - `Float(i)` is exact when `|i| ≤ 2^53`, else rounded to nearest-even; `Float32(i)` is exact when `|i| ≤ 2^24`, else rounded to nearest-even, once (never through binary64).
   > - `Int(f)` truncates toward zero; a result outside the `Int` range is `E4103`. `floor`, `ceil` and `round` likewise (STDLIB.md).
   > - A `Float` converted to a `Float32` (stored into one, or at any position that expects one, TYPES.md §6.2) is rounded to nearest-even binary32; a result that overflows binary32 is `E3202`.
+  > - `pow(x, y)` with an `Int` `y` follows STDLIB.md §2.2's steps.
 
 **CONFORMANCE.md**
 - §2.2:
   - Arithmetic: "… on integers, `Float`, `Float32` and `Duration` … (…; two `Float32`s compute in binary32, a mixed pair in `Float`, TYPES.md §7.3); …"
   - Functions: "`Float(x)`, `Float32(x)`, `Int(f)`, …"
-  - Templates: "A float or `Duration` in a template is `E9005`."
 - §2.3:
   - "`Float` is `float64` / `double` / `number` and `Float32` is `float32` / `float` / `number` (a binary32 value)".
-  - Entry: "a `Float` or `Float32` parameter must be finite (`E4104`)".
+  - Entry: §5's text of step 1 holds "a `Float` or `Float32` parameter or list element must be finite (`E4104`)".
   - Exit: "a `Float` value returned as a `Float32` result is rounded to nearest-even binary32, and one that overflows is `E3202`; a `Float32` value is returned as it is".
   - New paragraph: "**Width conversions.** A float passed, returned or bound where the other width is expected converts as TYPES.md §6.2 says, at that point, in evaluation order: a `Float` argument of a `Float32` parameter of a called translated or lookup function is rounded (`ToFloat32`, `E3202`) before the call, as the evaluator's storage point does; a `Float32` widens explicitly (`float64(x)`, `static_cast<double>(x)`, nothing in TypeScript)."
-- §3, new rows:
+- §3, new rows (they land with F32-GO, which adds `rt.AddF32`…, `rt.Float32Of` and `rt.CheckF32Arg`, §22.2):
   - `a ± * / b (two Float32) | the binary32 operation: computed in binary64 from the operands and rounded once (§5) | E4104 if NaN or it rounds to an infinity, a zero divisor included | rt.AddF32 SubF32 MulF32 DivF32 | canon::AddF32 … | canonFround(a + b) …`
-  - `-a, abs, min, max, clamp (Float32) | exact | E4108 (clamp) | the Float helpers on widened operands, narrowed with float32(…) | the Float helpers, static_cast<float>(…) | as for Float`
+  - `| -a, abs, min, max, clamp, sqrt (Float32) | exact; sqrt: the binary64 square root rounded once to binary32 | E4108 (clamp), E4104 (sqrt of a negative) | the Float helpers on widened operands, narrowed with float32(…) | the Float helpers, static_cast<float>(…) | as for Float; sqrt: Math.fround(canonSqrt(x)) |`
   - `Float32(i) | nearest binary32 | none | float32(i) | static_cast<float>(i) | Math.fround(i)`
   - `Float32(f) | nearest binary32 | E4104 if it rounds to an infinity | rt.Float32Of | canon::Float32Of | canonFround`
   - `Float(x) of a Float32, a Float32 operand of a mixed operation | exact | none | float64(x) | static_cast<double>(x) | x`
   - `a Float where a Float32 is expected (argument, result) | nearest-even binary32 | E3202 | rt.ToFloat32 | canon::ToFloat32 | canonF32`
   - `Float32 argument | | E4104 if not finite | rt.CheckF32Arg | canon::CheckF32Arg | canonF`
 - §5, replacing the Float32 bullet:
-  > - A `Float32` operation is one binary32 operation (TYPES.md §7.3). Every helper computes it in binary64 from the exact operands and rounds once to binary32; for `+ - * /` and the square root this equals the binary32 operation, since 53 ≥ 2·24 + 2 (S. Figueroa, "When is double rounding innocuous?", 1995). The narrowing is an explicit conversion made after the result is checked (`float32(x)`, `static_cast<float>(x)`, `Math.fround(x)`): Go may hold a `float32` result in a wider format and may fuse operations unless an explicit conversion rounds, and leaves an overflowing non-constant conversion implementation-dependent (Go specification, *Conversions*, *Floating-point operators*); C++ leaves an out-of-range conversion and a zero divisor undefined. `Float32` values are `float32` / `float` / `number` in every signature; a literal is the shortest binary32 digits with `f` in C++, a typed `float32` constant in Go, and the shortest binary64 digits of its binary32 value in TypeScript (an exact `number`). Results compare as binary32 bit patterns (Go `math.Float32bits`, C++ `std::memcmp` of the two `float`s, TS `Object.is`).
+  > - A `Float32` operation is one binary32 operation (TYPES.md §7.3). Every helper computes it in binary64 from the exact operands and rounds once to binary32; for `+ - * /` and the square root this equals the binary32 operation, since 53 ≥ 2·24 + 2 (S. Figueroa, "When is double rounding innocuous?", 1995). The narrowing is an explicit conversion made after the result is checked (`float32(x)`, `static_cast<float>(x)`, `Math.fround(x)`): Go may hold a `float32` result in a wider format and may fuse operations unless an explicit conversion rounds, and leaves an overflowing non-constant conversion implementation-dependent (Go specification, *Conversions*, *Floating-point operators*); C++ leaves an out-of-range conversion and a zero divisor undefined. `Float32` values are `float32` / `float` / `number` in every signature; a literal is the shortest binary32 digits with `f` in C++, a typed `float32` constant in Go, and the shortest binary64 digits of its binary32 value in TypeScript (an exact `number`). Results compare as binary32 bit patterns (Go `math.Float32bits`, C++ `std::memcmp` of the two `float`s, TS `Object.is`). A vector writes a `Float32` input or expected value the same way: the shortest decimal that rounds to it as binary32 in Go and C++ (C++ with `f`), the shortest that rounds to it as binary64 in TypeScript.
   > - Binary32 subnormals are values: a consumer must not run translated code with flush-to-zero or denormals-are-zero modes.
 
 **CODEGEN.md**
 - §5.10, after l.1704: "Its `Float32` parameters and result are `float32` / `float` / `number` (CONFORMANCE.md §2.3)."
 - §5.15: "a `Float32` as the binary32 value stored, compared in binary64 with its bound, itself a binary32 value (TYPES.md §7.4)".
   - After the table: "A `Float32` bound is the binary32 value of its constant (TYPES.md §7.4), written with the shortest binary64 digits that read back exactly (`0.05000000074505806`); `<R>` and the doc comments write it with the shortest binary32 digits (`0..=0.05`)."
-- §6.3 (rt areas), §7.4 (verbatim listing) and §8.2: add the helpers of §4 above (`Float32Of`, `AddF32`, `SubF32`, `MulF32`, `DivF32`, `CheckF32Arg`, `canonFround`).
+- §6.3 (rt areas), §7.4 (verbatim listing) and §8.2: add the helpers of §8.4 (`Float32Of`, `AddF32`, `SubF32`, `MulF32`, `DivF32`, `CheckF32Arg`, `canonFround`); §7.4 with CPP-RT-FORMULAS, §8.2 with F32-TS, §6.3 with F32-GO.
 
+**SPEC.md**
 - §5.1 (l.536-537):
   > "- **`Float32` in expressions.** An operation on two `Float32` values rounds its result to binary32, per operation, as C++ `float` does; mixing `Float32` with `Float` gives `Float`; a literal takes the `Float32` of its context; `Float32(x)` rounds and `Float(x)` widens (TYPES.md §7.3). A value stored into a `Float32` is rounded to nearest; the only check is finiteness. Emitted JSON uses the shortest decimal that round-trips as a 32-bit float."
-- §9.4 (l.1189): "arithmetic and comparisons on `Int`, `Float`, `Float32` and `Duration`; `Float(x)`, `Float32(x)`, `Int(f)`, …"
+- §9.4, the arithmetic bullet (l.1189-1190): §9.2's text (one text for §8 and §9).
+
+**IMPLEMENTATION-PLAN.md** (held back to F32-CHECK's commit: `TestKindNamesFollowThePlan`, `internal/check/info_test.go:50`,
+compares `ConvKind`'s names with this sketch, in order)
+- §4.7, the `ConvKind` comment's last line, `// Present (S? to T?: Inner applied to a present value)`, becomes two lines:
+  ```
+                       // Present (S? to T?: Inner applied to a present value),
+                       // FloatWiden (Float32 to Float, exact), FloatRound (Float to Float32, nearest-even binary32; E3202 on overflow)
+  ```
+  F32-CHECK declares `ConvFloatWiden` then `ConvFloatRound`, after `ConvPresent`, in that order.
 
 ### DECISIONS text
 
@@ -3138,7 +3254,7 @@ template is admitted with §10's helpers, and `E9005` no longer applies to it.
 >
 > A float or integer literal checked against `Float32` (its position's expected type, the other operand, the other branches of a join, a built-in's bound type parameter, `Float32(…)`, a `Float32` bound) is a `Float32` literal, its decimal value rounded once to binary32, a static `E3202` when that overflows.
 >
-> `Float32(x)` rounds (`E4104` when a `Float` rounds to an infinity); `Float(x)` widens. `Num`/`NumD` type parameters bind to the join of their non-literal arguments. A binary32 NaN, overflow or zero divisor is `E4104`.
+> `Float32(x)` rounds (`E4104` when a `Float` rounds to an infinity); `Float(x)` widens. `Num`, `NumD` and `Flt` type parameters bind to the join of their non-literal arguments, or of the literals' types when every argument is a literal (`min(1, 2)` is an `Int`, `sqrt(2)` a `Float`). A binary32 NaN, overflow or zero divisor is `E4104`.
 >
 > Translations type `Float32` as `float32` / `float` / `number` everywhere, package-level translated fns included (Go and C++ signatures change from `float64` / `double`); each binary32 operation is computed in binary64 and narrowed once by an explicit conversion after its check; a `Float` argument of a `Float32` parameter is rounded before the call.
 >
@@ -3213,7 +3329,7 @@ template is admitted with §10's helpers, and `E9005` no longer applies to it.
 - The probe3 conformance test passes (it fails first today).
 
 **gen/cpp**
-- Compile and run with g++ and clang++ at `-O2 -ffp-contract=off`.
+- Compile and run with g++ and clang++ at TESTKIT-CXX's flag sets (default contraction; `-O2 -march=x86-64-v3`, Clang also `-ffp-contract=fast`).
 - The L-0148 rarity shape `Int(Float32(n) * rate)` against a hand-written legacy `(int)(n * rate)`, for n ≤ 100,000 over 11 rates: 0 differences.
 
 **gen/ts**
@@ -3228,29 +3344,29 @@ template is admitted with §10's helpers, and `E9005` no longer applies to it.
 - TS helper blocks.
 - Float32 translated goldens (`gen/ts/translated.txtar`).
 - `gen/ts/range_bounds.txtar` (`f32: Float32(..=0.1)`).
+- `internal/gen/ts/testdata/ts/range_types.txtar` (line 60) and `internal/ir/testdata/e2e/rangerun/project.txtar` (line 62), both `Float32(..=0.1)`.
 
 ### Units
 
 | Unit | Packages | Tier, reason | Size | After |
 |---|---|---|---|---|
-| F32-S1 | spec, SPEC/CLI/GRAMMAR/VIEWMODEL, DECISIONS | orchestrator | M | — |
-| F32-S2 | ERRORS.md and diaggen regeneration (E3311 and E1001 variants, meanings) | orchestrator | S | S1 |
-| F32-CHECK | `internal/check` (`ops.go` arithmetic/exprType/operand, `convert.go` accept/convert/mismatch/intToFloat, `lists.go` join2, `bcall.go` applyRow/conversion/literalHint, `builtins.go` Float32 rows and `sqrt<Flt>`, `refine.go` boundType, `litcheck.go`, `info.go` ConvKinds) and the Join width row in `internal/types/judge.go` | opus: static semantics plus §4.2/§4.7 contracts | L (~300 lines + ~25 txtar) | S2 |
-| F32-EVAL | `internal/eval` (`expr.go` evalFloat, `ops.go` binop, `convert.go`), `internal/eval/std` (Arith32, Neg/abs width, convFloat32, sqrt, seqSum/zeroOf) | opus: the reference semantics | M (~150) | CHECK; one commit series, first green `make check` after both |
-| F32-IR | `internal/ir` (`pexpr.go` Convert, `translate_expr.go` computed/convert, `translate_ops.go`, `translate_call.go` BuiltinFloat32, `bounds.go` text, `constants_tables.go` `canonFround`, `goplan_pureuse.go`) | opus: translation semantics, frozen IR | M (~120) | EVAL |
-| F32-CPP | `internal/gen/cpp` and its runtime text | sonnet: golden- and run-checked; opus review | M | IR |
-| F32-GO | `internal/gen/go` and `rt.go.txt` | sonnet: golden- and run-checked | M | IR |
-| F32-TS | `internal/gen/ts` | sonnet | S | IR |
-| F32-CONFORM | `internal/conform` (Float32 result keys and compare, if any) | sonnet | XS | EVAL |
-| F32-DOCS | `internal/cli/guide` (types, port, emit, new `changes.md`) | docs-updater (sonnet) | S | S1; before LANG-02 |
+| S1 | spec, SPEC/CLI/GRAMMAR/VIEWMODEL, DECISIONS | orchestrator | M | S0 |
+| S2 | ERRORS.md and diaggen regeneration (E3311 and E1001 variants, meanings) | orchestrator | S | S1 |
+| F32-CHECK | `internal/check` (`ops.go` arithmetic/exprType/operand, `convert.go` accept/convert/mismatch/intToFloat, `lists.go` join2, `bcall.go` applyRow/conversion/literalHint, `builtins.go` Float32 rows and `sqrt<Flt>`, `refine.go` boundType, `litcheck.go`, `info.go` ConvKinds) and the Join width row in `internal/types/judge.go`; IMPLEMENTATION-PLAN §4.7's `ConvKind` comment in the same commit | opus: static semantics plus §4.2/§4.7 contracts | L (~300 lines + ~25 txtar) | S2 |
+| F32-EVAL | `internal/eval` (`expr.go` evalFloat, `ops.go` binop, `convert.go`), `internal/eval/std` (Arith32, Neg/abs width, convFloat32, sqrt, seqSum/zeroOf) | opus: the reference semantics | M (~150) | F32-CHECK; one commit series, first green `make check` after both |
+| F32-IR | `internal/ir` (`pexpr.go` Convert, `translate_expr.go` computed/convert, `translate_ops.go`, `translate_call.go` BuiltinFloat32, `bounds.go` text, `goplan_pureuse.go`) | opus: translation semantics, frozen IR | M (~120) | F32-EVAL |
+| F32-CPP | `internal/gen/cpp` (its runtime text is CPP-RT-FORMULAS') | sonnet: golden- and run-checked; opus review | M | F32-IR |
+| F32-GO | `internal/gen/go` and `rt.go.txt` (the `F32` helpers of §8.4; CONFORMANCE §3's `Float32` rows in the same commit) | sonnet: golden- and run-checked | M | F32-IR |
+| F32-TS | `internal/gen/ts` (`canonFround`; granted the `tsHelpers` line of `internal/ir/constants_tables.go`: the name is reserved in the commit that adds the unit, `TestHelperNamesAreStageEs`) | sonnet | S | F32-IR |
+| F32-CONFORM | `internal/conform` (Float32 result keys and compare, if any) | sonnet | XS | F32-EVAL |
+| GUIDE | `internal/cli/guide` (types, port, emit, new `changes.md`) | docs-updater (sonnet) | S | §22.4; before LANG-02 |
 Notes:
 - At most 2 builders run `make check` at once.
-- `F32-EXAMPLE` (`examples/features/float32`, the L-0148 shape) goes to the acceptance pass.
+- The L-0148-shaped `Float32` example is part of EX-FORMULAS (§13), not a unit of its own.
 
-LANG-02 is §21's. F32-S1 and F32-S2 are S1 and S2. **F32-CHECK and F32-EVAL are one commit series**: the checker's new
-types and the evaluator's new operations land together, the first green `make check` after both (a checker that types
-`Float32` arithmetic as `Float32` with an evaluator still computing binary64 would tag values wrongly). F32-EXAMPLE is
-part of §13's acceptance package (its `Float32` formulas), not a unit of its own.
+LANG-02 is §21's. **F32-CHECK and F32-EVAL are one commit series**: the checker's new types and the evaluator's new
+operations land together, the first green `make check` after both (a checker that types `Float32` arithmetic as
+`Float32` with an evaluator still computing binary64 would tag values wrongly). §22.2's units table is the one S3 reads.
 
 ### Forecast
 
@@ -3261,7 +3377,7 @@ part of §13's acceptance package (its `Float32` formulas), not a unit of its ow
 5. `computed()` stops collapsing widths. Every generator switch on `types.Float` must read `Bits`.
 6. Package-level translated signatures change. Sovereign has 0 sites; the reply must say so.
 7. The runtime stamp changes, so the 72 generated C++ TUs in Source recompile once, together with v0.4's other runtime changes.
-8. LANG-02 touches 1,176 files. Do it as one commit and read the diff by sampling. Watch for escaped `canon: \"0.1\"` in Go tests.
+8. LANG-02 touches 1,181 files. Do it as one commit and read the diff by sampling. Watch for escaped `canon: \"0.1\"` in Go tests.
 9. Sovereign outputs: 0 bytes from the arithmetic and literal semantics (measured); 3 C++ files from Option R; 113 view models from the version bump.
 
 ### Gaps the research left, with this ADR's answers
@@ -3360,10 +3476,10 @@ cases with 0 mismatches).
 
   So all helpers work on `uint64_t` and convert back through `detail::FromBits`, which is defined for every value. `ShiftRight` of a negative value uses `~(~u >> n)`.
 - **TS:** see D-BITS-TS below.
-- **Candidates:** an integer parameter that is itself the count argument of a `shiftLeft` or `shiftRight` call in the body also gets 63 and 64. The seeds already cover 0, ±1, INT64_MIN and INT64_MAX (`conform/constants.go:38`, `candidates.go:43-72`). A refined count gets its bounds ±1 already.
+- **Candidates:** §12's operation edges (CONFORMANCE §6.2.1's bit row) give every integer parameter 31, 32, 63 and 64 when the body holds a bit builtin. The seeds already cover 0, ±1, INT64_MIN and INT64_MAX (`conform/constants.go:38`, `candidates.go:43-72`). A refined count gets its bounds ±1 already.
 
 #### D-BITS-TS: TS lowering
-- Number functions use the BigInt helpers of §5. They:
+- Number functions use the BigInt helpers of §9.5. They:
   - check the count first (E4109);
   - check the result with `canonInt` (E8303);
   - apply `BigInt.asIntN(64, …)` after `<<` only.
@@ -3406,7 +3522,7 @@ cases with 0 mismatches).
   - `constants.go:366-372` maps;
   - `tr.go:233-264` call;
   - new `bounds32.go` (about 120 lines).
-- `conform`: `candidates.go` (+63 and 64 through a body scan of `ParamRef` counts, about 30 lines).
+- `conform`: nothing here (CNF-EDGES, §12).
 
 
 ### 9.2 Spec text (S1 applies it; the CODEGEN §7.4 and §8.2 listings land with their runtime units)
@@ -3428,14 +3544,18 @@ cases with 0 mismatches).
 - **TYPES §3.3 step 6:** add the six names.
 - **TYPES §7.1,** after "Not defined…": "Canon has no bitwise operators (`&`, `^`, `~` are not tokens, GRAMMAR.md §1; `|` is union): the bit functions of STDLIB.md §2.5 take their place."
 - **EVALUATION §6.1:** "- The bit functions (STDLIB.md §2.5) act on the two's-complement pattern and never overflow; a shift count outside 0..63 is `E4109`." In its "Codes defined elsewhere" list, E4105–E4108 becomes E4105–E4109.
-- **CONFORMANCE §2.2 Functions:** "…, `round`, `sqrt`, `pow` with an `Int` exponent, `bitAnd`, `bitOr`, `bitXor` (two or more arguments), `bitNot`, `shiftLeft`, `shiftRight`." In the E9001 list, "`sqrt`, `pow`" becomes "`pow` with a `Float` exponent".
-- **CONFORMANCE §3 rows:**
+- **CONFORMANCE §2.2 Functions:** "…, `round`, `sqrt`, `pow` with an `Int` exponent, `bitAnd`, `bitOr`, `bitXor` (two or more arguments), `bitNot`, `shiftLeft`, `shiftRight`." §4's text of the E9001 paragraph holds this section's "`pow` with a `Float` exponent" (no `sqrt`).
+- **STDLIB's diagnostics table** (STDLIB.md:519-527) gains `| E4109 | error | shiftLeft or shiftRight with a count outside 0..63 (static for an integer literal) |`.
+- **CONFORMANCE §3 rows** (they land with GO-MATH, which adds the `rt.` bit helpers, §22.2):
   - `| bitAnd, bitOr, bitXor (nested left to right), bitNot | two's complement over 64 bits | none (TS: E8303 when not safe) | rt.BitAnd BitOr BitXor BitNot | canon::BitAnd … | canonBitAnd … or JS & | ^ ~ (§4) |`
   - `| shiftLeft(x, n), shiftRight(x, n) | STDLIB.md §2.5 | E4109 unless 0 ≤ n ≤ 63 | rt.ShiftLeft ShiftRight | canon::ShiftLeft ShiftRight | canonShiftLeft canonShiftRight or JS << >> (§4) |`
-- **CONFORMANCE §4:** a new bullet with the BigInt rule and the 10-rule bound text above. Also: "`pow` halves `|n|` with `Math.floor(m / 2)`, exact for a safe `n`; `Math.pow` and `**` are never used (`Number::exponentiate` is implementation-approximated)."
-- **CONFORMANCE §6.2** integer row: "… ∪ {63, 64} when the parameter itself is the count of a `shiftLeft` or `shiftRight` call of the body".
+- **CONFORMANCE §4**, a new bullet:
+  > - **Bit functions.** Outside a `@ts(bigint)` function each goes through a `BigInt` helper (`canonBitAnd` … `canonShiftRight`): the count is checked first (`E4109`), the 64-bit pattern computed (`BigInt.asIntN(64, …)` after `<<` only), the result left through `canonInt` (`E8303`). JavaScript's `&`, `|`, `^`, `~`, `>>`, `<<` are written instead where each integer expression's bound (an inclusive interval or none) proves int32 operands: a literal `v` is `[v, v]`; a declared parameter or a read of `self` its sized type's range (`Int8`…`UInt32`) intersected with its range refinement (`a..b` as `a..=b−1`), none if a side is open; a `let` its value's bound; `-e` `[−hi, −lo]` when `lo` exceeds the smallest `Int`; `if`/`else` and `??` the hull of both sides; `bitAnd`, `bitOr`, `bitXor` of int32-bounded arguments `[−2^31, 2^31−1]`; `bitNot(e)` `[−hi−1, −lo−1]`; `shiftRight(x, n)` with both bounded and `n` in 0..63 `[min(lo_x, 0), max(hi_x, 0)]`; `shiftLeft(x, n)` with `x` in int32 and `n` in 0..31 `[min(lo·2^lo_n, lo·2^hi_n), max(hi·2^lo_n, hi·2^hi_n)]`; anything else none. `&`, `|`, `^`, `~` need every argument in int32, `>>` `x` in int32 and `n` in 0..31, `<<` also its bound in int32; each form is parenthesized. `pow` halves `|n|` with `Math.floor(m / 2)`; it never uses `Math.pow` or `**`.
+- **CONFORMANCE §6.2:** the shift counts 63 and 64 are among §12's operation edges (§6.2.1's bit row); no separate row.
 - **CONFORMANCE §8:** runtime codes gain E4109.
-- **SPEC §9.4 bullet and §20.1:** a new row, `| bitAnd(a, b, …) bitOr bitXor bitNot(x) shiftLeft(x, n) shiftRight(x, n) | on Int, the 64-bit two's-complement pattern; never an overflow; shiftRight is arithmetic; a count outside 0..63 is E4109 |`
+- **SPEC §9.4**, the arithmetic bullet (l.1189-1190; one text for §8 and §9) becomes:
+  > - arithmetic and comparisons on `Int`, `Float`, `Float32` and `Duration`; `Float(x)`, `Float32(x)`, `Int(f)`, `min`, `max`, `abs`, `floor`, `ceil`, `round`, `clamp`, `sqrt`, `pow` with an `Int` exponent, and the bit functions (STDLIB.md §2.5);
+- **SPEC §20.1:** a new row, `| bitAnd(a, b, …) bitOr bitXor bitNot(x) shiftLeft(x, n) shiftRight(x, n) | on Int, the 64-bit two's-complement pattern; never an overflow; shiftRight is arithmetic; a count outside 0..63 is E4109 |`
 
 
 ### 9.3 Diagnostics (S2 applies the rows)
@@ -3457,7 +3577,7 @@ cases with 0 mismatches).
 - **`internal/check/testdata/findings/E4109_2.txtar`:** `shiftLeft(x, 64)`, `shiftRight(x, -1)`, `shiftLeft(x, (64))` are static. 63 and a named const are not.
 - **check `TestBitTyping`:** sized arguments are accepted; Float and Duration give E3002; `bitAnd(1)` gives E3004.
 - **gen/ts `TestBounds32`:** a table over the 10 rules, including a left shift whose result overflows int32.
-- **conform `TestShiftCountCandidates`.**
+- **conform:** CNF-EDGES's §6.2.1 bit-row test (§12).
 
 ---
 
@@ -3465,7 +3585,8 @@ cases with 0 mismatches).
 ### 9.5 The runtime helper texts of §7, §9 and §11 (verbatim from the research; each lands with its runtime unit)
 
 The Go helpers go into `rt.go.txt` with GO-MATH, the C++ ones into `canon_runtime.h.txt` with CPP-RT-FORMULAS (§3), the TS
-ones into the helper block with TS-MATH and TS-BIG; each listing lands in CODEGEN §6.3/§7.4/§8.2 in the same commit.
+ones into the helper block with TS-MATH and TS-BIG; CODEGEN §7.4's and §8.2's listings land in the same commits, and
+CODEGEN §6.3 gets contract names only (DECISIONS 415: the Go `rt` is not a spec listing).
 
 | Builtin | Check row | Evaluator | IR | Go | C++ | TS (number / bigint fn) |
 |---|---|---|---|---|---|---|
@@ -3491,11 +3612,11 @@ func PowFloat(x float64, n int64) float64 {
 	r, b := 1.0, x
 	for m != 0 {
 		if m&1 == 1 {
-			r *= b
+			r = float64(r * b)
 		}
 		m >>= 1
 		if m != 0 {
-			b *= b
+			b = float64(b * b)
 		}
 	}
 	if n < 0 {
@@ -3538,8 +3659,8 @@ inline double SqrtFloat(double x) { return CheckFloat(std::sqrt(x)); }
 /// result is not finite.
 inline double PowFloat(double x, int64_t n) {
     uint64_t m = n < 0 ? 0 - static_cast<uint64_t>(n) : static_cast<uint64_t>(n);
-    double r = 1.0;
-    double b = x;
+    volatile double r = 1.0;
+    volatile double b = x;
     while (m != 0) {
         if ((m & 1) != 0) r = r * b;
         m >>= 1;
@@ -3615,7 +3736,7 @@ function canonShiftLeft(a: number, n: number): number { const c = canonShiftCoun
 function canonShiftRight(a: number, n: number): number { const c = canonShiftCount(n); return canonInt(Number(BigInt(a) >> c)); }
 ```
 
-Bigint-function twins (unit U9):
+Bigint-function twins (TS-BIG):
 - `canonBig(x, message)`: E4101 when outside −9223372036854775808n..9223372036854775807n.
 - `canonAddBig`, `canonSubBig`, `canonMulBig`, `canonNegBig`, `canonAbsBig`: `canonBig(...)` with the exact §1.6 texts.
 - `canonDivBig`: E4102 `integer division by zero`, then `canonBig(a / b, "integer overflow in /")`.
@@ -3628,48 +3749,42 @@ Bigint-function twins (unit U9):
 - `canonShiftCountBig`, `canonShiftLeftBig` (`BigInt.asIntN(64, a << c)`), `canonShiftRightBig`.
 - `canonPowBig(x: number, n: bigint)`: the same loop over `m % 2n` and `m / 2n`.
 
-Every new name joins `ir/constants_tables.go:33` `tsHelpers`, which is reserved in every TS file (DECISIONS 278).
+Every new name joins `ir/constants_tables.go:33`'s `tsHelpers`, reserved in every TS file (DECISIONS 278), in the commit
+of the TS unit that adds its helper unit (TS-MATH, TS-BIG): `TestHelperNamesAreStageEs` requires the helper block's units
+to equal that line, so a name is never reserved before or after its unit.
 
 ---
 
 
 ### 9.6 Units of §7, §9 and §11
 
-**Units** (one package each). The orchestrator first applies the spec and ERRORS text (S1/S2). The CODEGEN §7.4 and §8.2 listings land in the commits of U7a and U8a, because tests compare them byte for byte.
+**Units** (one package each). The orchestrator first applies the spec and ERRORS text (S1/S2). The CODEGEN §7.4 and §8.2 listings land in the commits of CPP-RT-FORMULAS and TS-MATH (TS-BIG for its twins), because tests compare them byte for byte.
 
 | Unit | Packages | Tier, reason | Size | After |
 |---|---|---|---|---|
-| U1 DIAG | `internal/diag` (regenerate from ERRORS.md) plus the one-line call-site rename at `ir/translate.go:225` (`At`→`AtConstruct`) | sonnet: generated | XS | S2 |
-| U2 SYN | `internal/syntax` (`annot_catalog.go`: `@ts(bigint)` fn sites) | sonnet: one line | XS | S1 |
-| U3 STD | `internal/eval/std` (pow dispatch, `bits.go`, E4109) | opus: reference semantics | S | U1 |
-| U4 CHECK | `internal/check` (pow row choice, 6 rows, static E4109, fn-site E1118) | opus: types | M | U1, U2 |
-| U5 IR | `internal/ir` (Builtin constants, specs with per-position kinds, `realExponent`, `ExportFn.BigInt`, `bigintRead`, E8101 `literal` (§7), `tsHelpers`) | opus: frozen contract plus bug fix | M | U1, U4 |
-| U6 EVAL | `internal/eval` (TS frame representation) | opus: TS-mode expectations | S | U2 |
-| U7a CPPRT | `internal/gen/cpp/runtime` (header text = §7.4) | sonnet: verbatim, probe-checked | S | U5 |
-| U7b CPP | `internal/gen/cpp` (map, nesting, `callSignals`, goldens) | sonnet: golden- and compile-checked | S | U7a |
-| U8 GO | `internal/gen/go` (map, nesting, `rt.go.txt`, 18 `rt.go` goldens) | sonnet | S | U5 |
-| U9a TS | `internal/gen/ts` (number helpers = §8.2, maps, nesting) | sonnet | S | U5 |
-| U9b TS32 | `internal/gen/ts` (`bounds32.go` plus hook) | opus: a soundness proof that vectors can miss | M | U9a |
-| U9c TSBIG | `internal/gen/ts` (bigint fns, every kind, conformance `n` literals) | opus: crossing rules must mirror U6 | L | U5, U6, U9a |
-| U10 CONF | `internal/conform` (+63/64 candidates) | sonnet | XS | U5 |
-| U11 EX | `examples/features/formulas/` (sqrt, pow, bits on refined and unrefined parameters, a bigint fn), with go/cpp/ts emits; goldens; toolchain runs including a C++ UBSan run | sonnet | M | U7b, U8, U9b, U9c |
-| U12 DOCS | `internal/cli/guide/logic.md`, `emit.md` | sonnet | XS | U11 |
-| U13 REALPOW (recommended, §9.1) | `internal/eval/std` | opus: numerics and determinism | M | U3 |
+| S2 | `internal/diag` (regenerate from ERRORS.md) plus the one-line call-site rename at `ir/translate.go:225` (`At`→`AtConstruct`, as §4 names it) | sonnet: generated | XS | S1 |
+| SYN-TSBIGFN | `internal/syntax` (`annot_catalog.go`: `@ts(bigint)` fn sites) | sonnet: one line | XS | S2 |
+| EVAL-POW | `internal/eval/std` (the `pow` dispatch and steps, and §7.3) | opus: numerics and determinism | M | F32-EVAL |
+| EVAL-BITS | `internal/eval/std` (`bits.go`, E4109; `testdata/findings/E4109_1.txtar`); lands with CHECK-MATH (one `cherry-pick -n`, one `make check`) | opus: reference semantics | S | EVAL-POW |
+| CHECK-MATH | `internal/check` (pow row choice, 6 rows, static E4109, fn-site E1118); lands with EVAL-BITS, with an `E4109` progen operator (granted `internal/testkit/progen/ops_emit_test.go`) | opus: types | M | LK-CHECK, SYN-TSBIGFN |
+| IR-MATH | `internal/ir` (Builtin constants, specs with per-position kinds, `realExponent`, `ExportFn.BigInt`, `bigintRead` in `translate_read.go`, `rules_safeints.go` skipping a bigint fn's results, E8101 `literal` (§11.2)) | opus: frozen contract plus bug fix | M | LK-IR-KEY, CHECK-MATH |
+| EVAL-TSBIG | `internal/eval` (TS frame representation) | opus: TS-mode expectations | S | LK-EVAL, SYN-TSBIGFN |
+| CPP-RT-FORMULAS | `internal/gen/cpp/runtime` (the header text of §9.5 = §7.4, with §3's) | opus (§3) | M-L | S2 |
+| CPP-MATH | `internal/gen/cpp` (map, nesting, `callSignals`, goldens) | sonnet: golden- and compile-checked | S | IR-MATH, LK-CPP |
+| GO-MATH | `internal/gen/go` (map, nesting, `rt.go.txt`, 47 `rt.go` goldens; CONFORMANCE §3's `sqrt`, `pow` and bit rows in the same commit) | sonnet | S | IR-MATH, LK-GO |
+| TS-MATH | `internal/gen/ts` (number helpers = §8.2, maps, nesting; granted the `tsHelpers` line of `internal/ir/constants_tables.go`: its names are reserved in the commit that adds their units) | sonnet | S | IR-MATH, LK-TS |
+| TS-BOUNDS32 | `internal/gen/ts` (`bounds32.go` plus hook) | opus: a soundness proof that vectors can miss | M | TS-MATH |
+| TS-BIG | `internal/gen/ts` (bigint fns, every kind, conformance `n` literals; granted the `tsHelpers` line for the twins' names; `E8101` `result`'s new text in its commit) | opus: crossing rules must mirror EVAL-TSBIG | L | TS-BOUNDS32, EVAL-TSBIG |
+| CNF-EDGES | `internal/conform` (§12's operation edges, the shift counts 31, 32, 63 and 64 among them) | opus (§12) | M | LK-CONFORM, IR-MATH, GO-FMA |
+| EX-MATH | `examples/features/math/` (sqrt, pow, bits on refined and unrefined parameters, a bigint fn), with go/cpp/ts emits; goldens; toolchain runs including a C++ UBSan run | sonnet | M | GO-MATH, CPP-MATH, TS-BIG |
+| GUIDE | `internal/cli/guide/logic.md`, `emit.md` | sonnet | XS | §22.4 |
 
-**This ADR's names and merges** (one builder per package; §22.2's queues):
-- U1 is S2 (the `E9001` constructor is `AtConstruct`, as §4 names it).
-- U2 is **SYN-TSBIGFN** (`internal/syntax`). U3's bit half is **EVAL-BITS** (`internal/eval/std`), its `pow` half is in
-  §7's **EVAL-POW**, and U13 is EVAL-POW too.
-- U4 is **CHECK-MATH**, U5 **IR-MATH**, U6 **EVAL-TSBIG**.
-- U7a merges into §3's **CPP-RT-FORMULAS**; U7b is **CPP-MATH**.
-- U8 is **GO-MATH**, U9a **TS-MATH**, U9b **TS-BOUNDS32**, U9c **TS-BIG**.
-- U10 merges into §12's **CNF-EDGES**, whose operation edges already add the shift counts 31, 32, 63 and 64.
-- U11 is **EX-MATH**, at `examples/features/math` (§13's acceptance package keeps the name `features/formulas`).
-- U12 goes to GUIDE.
+One builder per package, in §22.2's queues; §22.2's units table is the one S3 reads. §13's acceptance package keeps the
+name `features/formulas`.
 
 ### 9.7 Forecast
 
-1. **Checker trap.** A second same-arity `pow` row without U4's step goes into `applyNextForm` and silently mistypes.
+1. **Checker trap.** A second same-arity `pow` row without CHECK-MATH's step goes into `applyNextForm` and silently mistypes.
 2. **Evaluator trap.** `floatOf` accepts an Int, so dispatch before calling it.
 3. **C++ undefined behaviour avoided:**
    - a signed `<<` of a negative value;
@@ -3689,15 +3804,15 @@ Every new name joins `ir/constants_tables.go:33` `tsHelpers`, which is reserved 
 6. TS reserves about 30 new names; no collision in Sovereign.
 7. The C++ stamp change means every C++ output directory must be regenerated by the same canon (§7.4's `#error`).
 8. Variadic nesting is left to right, and C++ binds signalling arguments to locals (`callSignals`).
-9. P3: lookups over refined Ints with `@ts(bigint)` need P3's TS indexing to honour the flag.
-10. P5: the Float32 rows of `sqrt` and `pow`.
+9. Decided (§6, §11.1): a lookup over a refined `Int` in a `@ts(bigint)` fn takes `bigint` arguments, and TS-BIG's indexing honours the flag.
+10. Decided (§8): `sqrt` follows its argument's width (§8's row); there is no `Float32` `pow`.
 11. MSVC is unverified.
 
 ### DECISIONS text
 
-> D-BITS. **Bit-operation builtins on `Int` (STDLIB.md §2.5; TYPES.md §3.3, §7.1; EVALUATION.md §6.1; CONFORMANCE.md §2.2, §3, §6.2; ERRORS.md E4109).** `bitAnd`, `bitOr`, `bitXor` (two or more arguments), `bitNot`, `shiftLeft` and `shiftRight` act on the 64-bit two's-complement pattern of `Int` values, in the whole language and in translated functions. They never overflow: `shiftLeft` drops the bits moved past bit 63, and `shiftRight` is arithmetic (copies of bit 63 enter at the top); there is no logical right shift. A shift count outside 0..63 is `E4109`, statically when the count is an integer literal, negated or not (460). Canon has no bit operators: `&`, `^` and `~` are not tokens and `|` is union. Each target computes through unsigned 64-bit values (C++ never shifts a negative signed value or by 64 or more). Reason: flags and packing in any binary format; operator characters would bring C's `&`-below-`==` precedence trap into the language.
+> D-BITS. **Bit-operation builtins on `Int` (STDLIB.md §2.5; TYPES.md §3.3, §7.1; EVALUATION.md §6.1; CONFORMANCE.md §2.2, §3, §6.2; ERRORS.md E4109).** `bitAnd`, `bitOr`, `bitXor` (two or more arguments), `bitNot`, `shiftLeft` and `shiftRight` act on the 64-bit two's-complement pattern of `Int` values, in the whole language and in translated functions. They never overflow: `shiftLeft` drops the bits moved past bit 63, and `shiftRight` is arithmetic (copies of bit 63 enter at the top); there is no logical right shift. A shift count outside 0..63 is `E4109`, statically when the count is an integer literal, negated or not (460). Canon has no bit operators: `&`, `^` and `~` are not tokens and `|` is union. C++ computes through unsigned 64-bit values (never shifting a negative signed value or by 64 or more); Go's shifts are defined on int64; TypeScript uses BigInt. Reason: flags and packing in any binary format; operator characters would bring C's `&`-below-`==` precedence trap into the language.
 
-> D-BITS-TS. **TypeScript computes the bit builtins through `BigInt`, or through 32-bit operators where ranges prove the operands fit (CONFORMANCE.md §4).** A bit builtin in translated TypeScript goes through a `BigInt` helper (`BigInt.asIntN(64, …)`, then back to a number with the safe-integer check, `E8303`), except where the static bound rule of §9.1 proves that both operands, and a left shift's result, fit in int32; there JavaScript's own `&`, `|`, `^`, `~`, `<<` and `>>` give the same bits. Reason: a JavaScript bit operator truncates to 32 bits; a `BigInt` costs 60-86 ns per operation against 2-10 ns, and most flag fields are bounded.
+> D-BITS-TS. **TypeScript computes the bit builtins through `BigInt`, or through 32-bit operators where ranges prove the operands fit (CONFORMANCE.md §4).** A bit builtin in translated TypeScript goes through a `BigInt` helper (`BigInt.asIntN(64, …)`, then back to a number with the safe-integer check, `E8303`), except where the static bound rule of CONFORMANCE.md §4 proves that both operands, and a left shift's result, fit in int32; there JavaScript's own `&`, `|`, `^`, `~`, `<<` and `>>` give the same bits. Reason: a JavaScript bit operator truncates to 32 bits; a `BigInt` costs 60-86 ns per operation against 2-10 ns, and most flag fields are bounded.
 
 ### Sovereign impact
 
@@ -3753,24 +3868,35 @@ helper set per target against it (`/var/tmp/canon-040-plan/P6/cxxtext/text.h`, `
   - Add a `-` only when some digit is nonzero.
 - **TS `.N`:** `toFixed(n)` below 10²¹ (exact; "pick the larger n" means ties away for the magnitude), and `BigInt(a)` plus zeros at or above 10²¹.
 - **Spec gap:** add STDLIB §9.2's even tie rule. There is no behaviour change.
-- **C++ needs floating `to_chars`.** The two templates are instantiated only by code that uses them, so older toolchains without Float templates are unaffected. Where needed, a dependent `static_assert` names the way out.
+- **C++ needs floating `to_chars`.** The two templates name `std::chars_format` outside any dependent context, so they are defined only inside `kFloatToChars`'s `#if`; its `#else` defines stubs whose dependent `static_assert` names the way out, instantiated only by code that uses them, so older toolchains without Float templates are unaffected.
 - Rejected: an embedded Ryu/Dragon4 (150–250 lines of bignum code in a verbatim, stamped header) versus standard library functions that are exact by specification.
 
 #### Code (verified text)
-**C++ section** (in `canon_runtime.h`, before "Read-only containers"):
-- the `kFloatToChars` gate:
+**C++ section** (in `canon_runtime.h`, before "Read-only containers"), in this order:
+- `detail::FloatLayout`, `detail::FixedTie`, `detail::RoundUp`, `detail::AllZero` (none uses `to_chars`);
+- the `kFloatToChars` gate, which holds the two templates: libstdc++ 9 and 10 (inside CODEGEN §9's floor) lack floating
+  `to_chars`, and a template naming `std::chars_format` non-dependently would fail every translation unit there:
   ```cpp
   #if defined(__cpp_lib_to_chars) || (defined(_LIBCPP_VERSION) && _LIBCPP_VERSION >= 14000) || (defined(_MSC_VER) && _MSC_VER >= 1924)
   inline constexpr bool kFloatToChars = true;
+  // template <class F> std::string FloatText(F x) and FixedText(F x, int n), as below
   #else
   inline constexpr bool kFloatToChars = false;
+  template <class F> std::string FloatText(F) {
+      static_assert(sizeof(F) == 0, "canon: a Float in a translated template needs floating-point std::to_chars (libstdc++ 11, libc++ 14, MSVC 19.24): use a newer standard library, or keep Floats out of translated templates");
+      return {};
+  }
+  template <class F> std::string FixedText(F, int) {
+      static_assert(sizeof(F) == 0, "canon: a Float in a translated template needs floating-point std::to_chars (libstdc++ 11, libc++ 14, MSVC 19.24): use a newer standard library, or keep Floats out of translated templates");
+      return {};
+  }
   #endif
   ```
-- `detail::FloatLayout`, `detail::FixedTie`, `detail::RoundUp`, `detail::AllZero`;
-- `template <class F> std::string FloatText(F)` and `FixedText(F, int)`, each starting with `static_assert(kFloatToChars || sizeof(F) == 0, "canon: a Float in a translated template needs floating-point std::to_chars (libstdc++ 11, libc++ 14, MSVC 19.24): use a newer standard library, or keep Floats out of translated templates");`;
 - `IntText`, `HexText`, `FormatSpec`, `DurationText`.
 
-The verbatim text, 116 tested lines, is in `/var/tmp/canon-040-plan/P6/final/canon_runtime.h:280-395`. Its key lines:
+The tested text, 116 lines, is in `/var/tmp/canon-040-plan/P6/final/canon_runtime.h:280-395`; this ADR moves its two
+templates inside the gate (above), so their own `static_assert` lines go. Its key lines (`detail::FixedTie`, then
+`FixedText` as it stands inside the gate):
 ```cpp
 inline bool FixedTie(double a, int n) {
     int e = 0;
@@ -3781,7 +3907,6 @@ inline bool FixedTie(double a, int n) {
 }
 template <class F>
 std::string FixedText(F x, int n) {
-    static_assert(kFloatToChars || sizeof(F) == 0, "…");
     const F a = std::fabs(x);          // fabs: to_chars prints -0's sign
     char buf[400];                      // MaxFloat64 with 21 decimals is 331 chars
     std::string s;
@@ -3900,7 +4025,7 @@ These helpers use no typed arrays: DECISIONS 433-434 require pure top-level cons
 
 #### Decision
 - Admit **every §9.1 canonical text** of String, integers and enums (as today), plus **Float, Float32 (binary32 digits by static type) and Duration**.
-- Admit **every §9.5 spec on integers and Floats**: `x`/`X`, `.N`, `,`, `+`, width, `0`. That is exactly where the evaluator allows specs; any other type is already E4503 statically.
+- Admit **every §9.5 spec on integers and floats of either width**: `x`/`X`, `.N`, `,`, `+`, width, `0`. That is exactly where the evaluator allows specs; any other type is already E4503 statically.
 - The minimal portable set is the whole set:
   - every step after the digits is a text operation;
   - both digit generators are exact by specification;
@@ -3920,17 +4045,19 @@ These helpers use no typed arrays: DECISIONS 433-434 require pure top-level cons
 - TS helpers are private to their file.
 
 
-### Spec text (S1 applies it, except CONFORMANCE §3's row (lands with or after CPP-RT-FORMULAS, `TestSpecNamesTheRuntime`) and the CODEGEN §8.2 listing (lands with TS-TEMPLATES))
+### Spec text (S1 applies it, except CONFORMANCE §3's row (lands with GO-TEMPLATES) and the CODEGEN §8.2 listing (lands with TS-TEMPLATES))
 
 **CONFORMANCE §2.2, Templates bullet** (`spec/CONFORMANCE.md:77-78`) becomes:
-> - **Templates:** `"…{x}…"` where every `x` is a `String`, an integer, an enum (written by its Canon name), a `Float`, a `Float32` or a `Duration`, written in its canonical text (STDLIB.md §9.1–§9.3; a `Float32` by its static type, with binary32 digits); an integer or a `Float` may carry any format spec of STDLIB.md §9.5. Every step of that text is defined on the exact value, so each target writes the evaluator's bytes (§3).
+> - **Templates:** `"…{x}…"` where every `x` is a `String`, an integer, an enum (written by its Canon name), a `Float`, a `Float32` or a `Duration`, written in its canonical text (STDLIB.md §9.1–§9.3; a `Float32` by its static type, with binary32 digits); an integer or a float of either width may carry any format spec of STDLIB.md §9.5. Every step of that text is defined on the exact value, so each target writes the evaluator's bytes (§3).
 
-In the E9001 list (`:86-88`), delete "format specs, ".
+In the E9001 list (`:86-88`): §4's text of the paragraph holds no "format specs".
 
 **CONFORMANCE §3, template row** (`:173`) becomes:
 > | template | concatenation of the text of STDLIB.md §9: integers in decimal, enums by Canon name, `Float` and `Float32` in canonical form (§9.2; binary32 digits for a static `Float32`), `Duration` as a literal (§9.3), format specs as §9.5 | none | `strconv.FormatInt`, `String()`, `rt.FloatText` `Float32Text` `FixedText` `IntText` `HexText` `FormatSpec` `DurationText` | `std::to_string`, `ToName`, `canon::FloatText` `FixedText` `IntText` `HexText` `FormatSpec` `DurationText` | `String(n)`, `<E>Names`, `String(x)`, `canonF32Text` `canonFixed` `canonIntFixed` `canonHex` `canonSpec` `canonDurationText` |
 
-`TestSpecNamesTheRuntime` scans `spec/*.md` for `canon::` names, so this row lands with or after CPP-RUNTIME.
+`TestSpecNamesTheRuntime` and `TestRuntimeContractNames` scan `spec/*.md` for `canon::` and `rt.` names, so this row
+lands with GO-TEMPLATES, which adds the `rt.` text helpers (CPP-RT-FORMULAS, which adds the `canon::` ones, lands before
+it).
 
 **CONFORMANCE §8**: delete the E9005 row (`:473`).
 
@@ -3939,20 +4066,23 @@ In the E9001 list (`:86-88`), delete "format specs, ".
 **STDLIB §9.5** (`:459-460`): "Translated functions allow no spec (SPEC §9.4, CONFORMANCE.md §2.2)." becomes "Translated functions allow every spec (CONFORMANCE.md §2.2, §3)."
 
 **SPEC §9.4** (`SPEC.md:1191`) becomes:
-> - string templates over `String`, `Int`, enum, `Float`, `Float32` and `Duration` values, with any format spec on `Int` and `Float` (STDLIB.md §9.5);
+> - string templates over `String`, `Int`, enum, `Float`, `Float32` and `Duration` values, with any format spec on integers and floats (STDLIB.md §9.5);
 
-**CODEGEN §8.2**: the listing gains §4's helpers after `canonF32`, landing verbatim with TS-TEMPLATES.
+**CODEGEN §8.2**: the listing gains §10.1's TS helpers after `canonF32`, landing verbatim with TS-TEMPLATES.
 
-**ERRORS.md**: delete rows `:1462` and `:1474`. In the "Retired numbers" bullet (`:27-30`) add:
+**ERRORS.md** (in IR-TEMPLATES' commit, not S2: `internal/ir/translate_ops.go:192,196` report `E9005` until IR-TEMPLATES
+removes them, §22.2): delete rows `:1462` and `:1474`; in the "Retired numbers" bullet (`:27-30`) add:
 > `E9005` (a `Float` or `Duration` in a translated template, admitted by DECISIONS D-FPTEXT)
 
-**`internal/cli/guide/emit.md:138-140`**: "string templates over `String`, `Int` and enums," becomes:
-> string templates over `String`, integers, enums, `Float` and `Duration` (format specs on integers and `Float`s),
+and add `E9005` to `internal/diag/catalog/constants.go`'s `retiredCodes`, then run diaggen.
+
+**`internal/cli/guide/emit.md:138-140`** (GUIDE's, not S1's): "string templates over `String`, `Int` and enums," becomes:
+> string templates over `String`, integers, enums, `Float` and `Duration` (format specs on integers and floats),
 
 
 ### DECISIONS text
 
-- **D-FPTEXT. Floats, Float32 and Durations interpolate in translated templates, with every format spec on integers and Floats (CONFORMANCE.md §2.2, §3; STDLIB.md §9.2, §9.5; SPEC §9.4; ERRORS.md E9005 retired; IR `TemplatePart.Spec`, §4 review rule).**
+- **D-FPTEXT. Floats, Float32 and Durations interpolate in translated templates, with every format spec on integers and floats (CONFORMANCE.md §2.2, §3; STDLIB.md §9.2, §9.5; SPEC §9.4; ERRORS.md E9005 retired; IR `TemplatePart.Spec`, §4 review rule).**
   - Each target writes STDLIB §9's text exactly.
   - The canonical Float is the shortest round-trip digits laid out as ECMAScript Number::toString: Go strconv, C++ `std::to_chars`, TS `String(x)`.
   - A static `Float32` takes binary32 digits: Go bits 32, C++ `to_chars(float)`, TS an exact BigInt search.
@@ -3962,27 +4092,30 @@ In the E9001 list (`:86-88`), delete "format specs, ".
   - A C++ Float template needs floating-point `std::to_chars`.
   - Reason: ADR-0025 item 7. P6 matched the evaluator on 130,797 floats × 9 decimals, 2.5 million float32 values and 1 million random specs in all three targets.
 
-S1 writes D-FPTEXT as a quoted item, its bullets joined into prose.
+S1 writes D-FPTEXT as DECISIONS.md writes its items (`NNN. **…**`, five-space hanging indent), its bullets joined into
+prose.
 
 ### Units
 
 | Unit | Packages and files (exclusive) | Tier | Size | After |
 |---|---|---|---|---|
-| IR-TEMPLATES | `internal/ir` (`tables.go` `templateKinds`, `translate_ops.go` `interpolated`, the new `ir.FormatSpec` and `TemplatePart.Spec` (frozen §4.5, review rule), findings and translate txtars) | opus | S-M | IR-CONTROL (same translator files) |
-| GO-TEMPLATES | `internal/gen/go` (the `rt.go.txt` text helpers, `stringOf` at `pure_expr.go:312`, a differential test in a temporary module) | sonnet | M | GO-FMA, IR-TEMPLATES |
-| CPP-TEMPLATES | `internal/gen/cpp` (`stringOf` at `translate.go:355`, the canary call in `conformance.go`, the conformance matrix; 6 conformance goldens) | sonnet, opus review | M | CPP-RT-FORMULAS, IR-TEMPLATES, TESTKIT-CXX |
-| TS-TEMPLATES | `internal/gen/ts` (the helper block = the CODEGEN §8.2 listing, `interpolation` at `tr.go:315`, a differential test through tsc and node) | sonnet | M | IR-TEMPLATES |
+| IR-TEMPLATES | `internal/ir` (`tables.go` `templateKinds`, `translate_ops.go` `interpolated`, the new `ir.FormatSpec` and `TemplatePart.Spec` (frozen §4.5, review rule), findings and translate txtars); retires `E9005` (below) | opus | S-M | IR-MATH (same translator files) |
+| GO-TEMPLATES | `internal/gen/go` (the `rt.go.txt` text helpers, `stringOf` at `pure_expr.go:312`, a differential test in a temporary module; CONFORMANCE §3's template row in the same commit) | sonnet | M | IR-TEMPLATES, GO-MATH |
+| CPP-TEMPLATES | `internal/gen/cpp` (`stringOf` at `translate.go:355`, the canary call in `conformance.go`, the conformance matrix; 6 conformance goldens) | sonnet, opus review | M | IR-TEMPLATES, CPP-MATH, TESTKIT-CXX |
+| TS-TEMPLATES | `internal/gen/ts` (the helper block = the CODEGEN §8.2 listing, `interpolation` at `tr.go:315`, a differential test through tsc and node; granted the `tsHelpers` line of `internal/ir/constants_tables.go`: §10.1's names are reserved in the commit that adds their units) | sonnet | M | IR-TEMPLATES, TS-BIG |
 
-The `E9005` retirement is S2's (ERRORS.md, `internal/diag`, and the progen operator at
-`internal/testkit/progen/ops_emit_test.go:60` deleted, granted to S2's go-dev). EXAMPLE-FPTEXT merges into §13's
-acceptance package (its float templates). The guide lines go to GUIDE (§22.4).
+The `E9005` retirement lands with IR-TEMPLATES: it removes the reports at `internal/ir/translate_ops.go:189-197` and the
+`untemplated` table (`tables.go:46`), deletes `findings/E9005_1.txtar` and regenerates `refusals.txtar` without its
+`E9005` lines; the orchestrator writes ERRORS.md and runs diaggen in its commit; the operator at
+`internal/testkit/progen/ops_emit_test.go:60` is deleted there (granted). The research's float-template example merges
+into EX-FORMULAS (§13). The guide lines go to GUIDE (§22.4).
 
 ### Tests
 
-- Differential tests of each target's helpers against `types.FloatText` / `std.Format` over a seeded corpus: 10–50 k values plus the edge list (±0, subnormals, power-of-2 and power-of-10 neighbours, 1e21 and 1e−7, exact ties for every N) in units 6, 7 and 8. Every new template kind and spec gets an IR translate txtar and a golden.
+- Differential tests of each target's helpers against `types.FloatText` / `std.Format` over a seeded corpus: 10–50 k values plus the edge list (±0, subnormals, power-of-2 and power-of-10 neighbours, 1e21 and 1e−7, exact ties for every N) in GO-TEMPLATES, CPP-TEMPLATES and TS-TEMPLATES. Every new template kind and spec gets an IR translate txtar and a golden.
 - Rule ids: CONFORMANCE §2.2, §3, §5 (CNF-03), §7.2; STDLIB §9.1–§9.3, §9.5.
 - Every new template kind and spec gets an `internal/ir/testdata/translate` case and a golden; `E9005_1.txtar` is
-  deleted and `translate/refusals.txtar` loses its `E9005` lines (S2 regenerates).
+  deleted and `translate/refusals.txtar` loses its `E9005` lines (IR-TEMPLATES regenerates).
 
 ### Sovereign impact
 
@@ -4022,7 +4155,7 @@ ADR-0025 item 8, and an existing bug found while probing a question §5's resear
   - a lookup's integer parameters (P3's refined-Int domains) are `bigint`, indexed with `Number(x - lo)` after the range check;
   - a translated body computes every integer and `Duration` as a `bigint`.
 - Go and C++ are unchanged.
-- On a non-export fn, or a package-level fn whose parameters and result hold no integer or Duration position, it is E1118, judged by the checker.
+- On a non-export fn, or a package-level fn whose parameters and result hold no integer or Duration position, it is E1118, judged by the checker; on any other top-level declaration it is `E1118` (`TopLevelDeclaration`).
 - Rejected:
   - per-parameter and per-result annotations: new grammar positions, plus a per-value number/bigint inference duplicated in eval's TS mode and in gen/ts;
   - deriving bigint from types (UInt64, refinements): changes existing signatures;
@@ -4075,7 +4208,7 @@ ADR-0025 item 8, and an existing bug found while probing a question §5's resear
 
 *Diagnostics*
 - E9006 `read` drops the bigint mention. The new variant `bigintRead` names the way out.
-- E8101 `result` gets a way out. The new variant `literal` is §7.
+- E8101 `result` gets a way out. The new variant `literal` is §11.2's (D-TSLIT).
 
 #### Code
 - `syntax`: `annot_catalog.go:83`, sites += fn and method (1-2 lines).
@@ -4083,21 +4216,21 @@ ADR-0025 item 8, and an existing bug found while probing a question §5's resear
 - `ir`:
   - `ExportFn.BigInt bool` (frozen §4.5, additive) set from the annotation;
   - `translate_read.go` allows the read when `BigInt`, else `E9006.AtBigintRead`;
-  - `rules_safeints.go` skips results of BigInt fns;
-  - `constants_tables.go:33` `tsHelpers` gains every new helper name.
+  - `rules_safeints.go` skips results of BigInt fns.
 - `eval`: `tsmode.go`, `call.go`, `ops.go`, `stdhost.go`, `vector.go`; the rep enum (about 50 lines).
 - `gen/ts`, rep-aware throughout:
   - `tr.go`: literals, helper choice, conversions;
   - `translated.go`: `pureType`, `readExpr` conversions, exit checks;
   - `conformance.go`: tuple types, `n` literals;
   - `fns.go`, `records.go` and the decoders: bigint results;
-  - about 22 helper units.
+  - about 22 helper units, each name reserved in `internal/ir/constants_tables.go:33`'s `tsHelpers` in the same commit
+    (TS-BIG, granted that line; `TestHelperNamesAreStageEs`).
 
   Size L.
 
 #### Spec text
-- **GRAMMAR §8.3 row:** `| @ts(bigint) | flag | FD (a field with an integer position outside a ref…; DECISIONS 279); TL and MB on an export fn (D-TSBIGFN) | CODEGEN.md §4.1, §5.10 (SPEC §15.4) |`
-- **CODEGEN §4.1,** new paragraph: "`@ts(bigint)` on an `export fn` makes every integer and `Duration` position of its parameters and result a TypeScript `bigint` (a `Duration` in milliseconds), whatever kind the build gives it: a precomputed result and a lookup's cells are `bigint` literals, a lookup's integer parameters `bigint`, and a translated body computes every integer and `Duration` as a `bigint` (CONFORMANCE.md §4). Go and C++ are unchanged. On a fn that is not an `export fn`, or a package-level one whose parameters and result hold no integer or `Duration` position, it is `E1118`."
+- **GRAMMAR §8.3 row:** `| @ts(bigint) | flag | FD (a field with an integer position outside a ref: the integer, list elements, map keys and values, optional contents; DECISIONS 279); TL and MB on an export fn (D-TSBIGFN) | CODEGEN.md §4.1, §5.10 (SPEC §15.4) |`
+- **CODEGEN §4.1,** new paragraph: "`@ts(bigint)` on an `export fn` makes every integer and `Duration` position of its parameters and result a TypeScript `bigint` (a `Duration` in milliseconds), whatever kind the build gives it: a precomputed result and a lookup's cells are `bigint` literals, a lookup's integer parameters `bigint`, and a translated body computes every integer and `Duration` as a `bigint` (CONFORMANCE.md §4). Go and C++ are unchanged. On a fn that is not an `export fn`, or a package-level one whose parameters and result hold no integer or `Duration` position, it is `E1118`; on any other top-level declaration it is `E1118` (`TopLevelDeclaration`)."
 - **CODEGEN §4.1 E8101 sentence:** "…precomputed export fn results, finite-parameter lookup tables and the integer literals of a translated body (D-TSLIT); the results and literals of a fn with `@ts(bigint)` are `bigint`s and have none, and a finding of one without it names the fn and that way out; …" This replaces "a fn result cannot carry @ts(bigint)".
 - **CONFORMANCE §2.1** E9006 sentence: "…; a ref field read through `self` is passed as a parameter instead, and a `@ts(bigint)` field is read by a function with `@ts(bigint)` (§4)."
 - **CONFORMANCE §4.** Replace line 212 with: "**`@ts(bigint)` functions** (CODEGEN.md §4.1). A translated function with `@ts(bigint)` computes every integer and `Duration` as a `bigint` with the other targets' semantics: overflow is `E4101` (the `…Big` helpers compare with the `Int` range), never `E8303`. Values cross between the two forms only at its edges: an integer read from a number field of `self`, a number function's result, a lookup or precomputed result without `@ts(bigint)` enter as `BigInt(x)`, exact since a number integer is safe; an integer passed to a number function, or a bigint function's result returned to a number caller, leaves through `canonNum` (`E8303` unless safe). Its parameters are checked on entry against their sized type or `Duration` range, plain `Int` against the `Int` range (`E3201`), then their refinement (`E3204`). In TS mode the evaluator runs such a function with no `E8303` check of its own and checks only these crossings. Its TS test file writes integer and `Duration` inputs and expectations as exact `bigint` literals (`-9223372036854775808n`)."
@@ -4105,9 +4238,9 @@ ADR-0025 item 8, and an existing bug found while probing a question §5's resear
 - **CODEGEN §5.10** translated paragraph: "A translated fn with `@ts(bigint)` takes and returns its integers and `Duration`s as TypeScript `bigint`s (§4.1)."
 
 #### Diagnostics
-- `| E9006 | read | param:Name, fn:Name, typ:Type | {fn} reads {param} of type {typ} through self: translated functions read Bool, integers, Float, Float32, String, Duration and enums from self, never a ref; pass the value the body needs as a parameter |`
-- `| E9006 | bigintRead | param:Name, fn:Name | {fn} reads {param}, a @ts(bigint) field, through self: add @ts(bigint) to {fn}, so that TypeScript computes its integers as bigints |`
-- `| E8101 | result | value:Value, fn:Name | {value} does not fit a TypeScript number; add @ts(bigint) to {fn} |`
+- `| E9006 | read | param:Name, fn:Name, typ:Type | {fn} reads {param} of type {typ}: a translated function reads Bool, integers, Float, Float32, String, Duration, enums, lists of these and variants through self and its record parameters, never a ref, a map or a list of records; pass the value the body needs as a parameter |` (one text with §5's row)
+- `| E9006 | bigintRead | param:Name, fn:Name | {fn} reads {param}, a @ts(bigint) field: add @ts(bigint) to {fn}, so that TypeScript computes its integers as bigints |`
+- `| E8101 | result | value:Value, fn:Name | {value} does not fit a TypeScript number; add @ts(bigint) to {fn} |`, written by the orchestrator in TS-BIG's commit, not S2 (it names the way out TS-BIG adds; the commit regenerates `internal/gen/ts/testdata/findings/E8101_3.txtar`)
 - Runtime text: `| E3201 | value does not fit Int |`
 - E1118: its message is unchanged. The meaning column adds "and on an export fn (D-TSBIGFN)".
 
@@ -4159,11 +4292,11 @@ Rejected:
 - TS mode checking literals plus `canonInt(literal)`: it fails at run time on every call that reaches the literal, including harmless bounds, instead of at build;
 - a flow analysis of which literals reach a result: more machinery and harder for agents to predict.
 
-The way out is item 8, so it lands in U5, with item 8 in the same release. No Sovereign source is affected.
+The way out is item 8, so it lands in IR-MATH, with item 8 in the same release. No Sovereign source is affected.
 
 #### Spec text
 - **CONFORMANCE §4,** new bullet: "- an `Int` literal of the body outside ±(2⁵³−1) is refused in a package with a `ts` emit (`E8101` `literal`, CODEGEN.md §4.1), unless the function has `@ts(bigint)` or the literal is an operand of a comparison whose other operand is not such a literal: TypeScript would read it as its nearest double, and an expectation written as that double cannot tell (D-TSLIT);"
-- **CODEGEN §4.1:** the E8101 sentence as in §4.
+- **CODEGEN §4.1:** the E8101 sentence as in 11.1.
 - **ERRORS:** `| E8101 | literal | value:Value, fn:Name | {value} does not fit a TypeScript number, which would round it, in translated function {fn}; add @ts(bigint) to {fn}, so that TypeScript computes its integers as bigints |`
 
 **Tests.** ir `findings/E8101_<n>.txtar` covers:
@@ -4181,7 +4314,7 @@ v0.4 under §0's bar, and its way out (11.1) lands in the same release.
 
 ### DECISIONS text
 
-> D-TSBIGFN. **`@ts(bigint)` on an export fn (GRAMMAR.md §8.3; CONFORMANCE.md §2.1, §4, §6.2, §7.2; CODEGEN.md §5.10, §8.2; amends 279(d), 414).** `@ts(bigint)` may annotate an `export fn` (positions TL and MB): in TypeScript its integer and `Duration` parameters and result are `bigint`, and its translated body computes every integer and `Duration` as a `bigint` with `Int`'s semantics (`E4101` on overflow, never `E8303`). A value crossing to or from code that holds numbers is converted at the function's edges (`BigInt(x)` in; `canonNum`, with `E8303`, out). It applies whatever class D-ONE-RULE gives the function. A `self` read of a `@ts(bigint)` field is allowed in such a function and `E9006` `bigintRead` elsewhere. Conformance writes its TypeScript vectors with `n` literals. Reason: money, ids and timestamps past 2^53 need exact integers in TypeScript; fields have had `@ts(bigint)` since 278, and `E8101` `result` had no way out (305).
+> D-TSBIGFN. **`@ts(bigint)` on an export fn (GRAMMAR.md §8.3; CONFORMANCE.md §2.1, §4; CODEGEN.md §4.1, §5.10, §8.2; amends 279(d), 414).** `@ts(bigint)` may annotate an `export fn` (positions TL and MB): in TypeScript its integer and `Duration` parameters and result are `bigint`, and its translated body computes every integer and `Duration` as a `bigint` with `Int`'s semantics (`E4101` on overflow, never `E8303`). A value crossing to or from code that holds numbers is converted at the function's edges (`BigInt(x)` in; `canonNum`, with `E8303`, out). It applies whatever class D-ONE-RULE gives the function. A `self` read of a `@ts(bigint)` field is allowed in such a function and `E9006` `bigintRead` elsewhere. Conformance writes its TypeScript vectors with `n` literals. Reason: money, ids and timestamps past 2^53 need exact integers in TypeScript; fields have had `@ts(bigint)` since 278, and `E8101` `result` had no way out (305).
 
 > D-TSLIT. **An integer literal TypeScript cannot hold is refused in a translated body (CONFORMANCE.md §4; CODEGEN.md §4.1; ERRORS.md E8101).** In a package with a `ts` emit, an `Int` literal of a translated body outside ±(2^53−1) is `E8101` `literal`, unless its function has `@ts(bigint)` (whose literals are written `…n`) or the literal is an operand of `==`, `!=`, `<`, `<=`, `>` or `>=` whose other operand is not such a literal (a TypeScript value is always safe, so the rounded literal keeps the answer). Reason: v0.3 wrote such a literal as its nearest double, so `return 9007199254740993` returned `9007199254740992` in TypeScript while Go and C++ returned the right value, and the generated test, whose expectation was written as the same double, could not tell.
 
@@ -4281,15 +4414,15 @@ Where the time goes (A5k, v0.3.0):
 
 - **Test values.** A parameter's test values are its distinct test arguments, sorted as §6.2's step 2 sorts; past 16,
   keep the values at positions ⌊i·(d−1)/15⌋ for i = 0..15. Every test call still gives its own vector.
-- **Generated vectors** are capped at 4,096 per function, all receivers together: each receiver's combined vectors are
-  appended in order and the rest dropped once 4,096 are kept; test vectors and fusion vectors are not counted and are
-  always kept.
+- **Generated vectors** are capped at 4,096 per function, all tuples together (a tuple is a receiver and the structured
+  arguments, §5.9): each tuple's combined vectors are appended in order and the rest dropped once 4,096 are kept; test
+  vectors and fusion vectors are not counted and are always kept.
 - [probe] 5,000 captured calls: 110,020 vectors today (about 4 MB per target; clang cannot compile the C++ file), 5,756
   with the caps; `canon check` 0.47 s instead of 3.33 s.
 - **The C++ table** holds only members that initialize as constants at no cost: integers, `double`, `float`, `bool`,
-  enum members, `const char*` for the expected code, a `String` input as a `const char*` and its byte length, a list input
-  as the offset and length of its elements in a per-input `constexpr` pool `k<Fn><Input>Pool`; the loop builds each view
-  and list before the call. 110,020 rows compile in 2.6 s (g++) and 3.8 s (clang) at `-O2`.
+  enum members, `const char*` for the expected code, a `String` input or an expected `String` as a `const char*` and its
+  byte length, an optional input as a presence `bool` and its value, a list input as the offset and length of its
+  elements in a per-input `constexpr` pool `k<Fn><Input>Pool`; the loop builds each view and list before the call. 110,020 rows compile in 2.6 s (g++) and 3.8 s (clang) at `-O2`.
 
 ### Measurements with the caps [probe]
 
@@ -4319,17 +4452,15 @@ Changes to CONFORMANCE §6.2:
   - It gives A5k 5,756 vectors and B5k 8,640: 4,544 distinct test vectors plus 4,096 generated.
 - **Floats.** Add the seeds ±0.1: every current seed is dyadic, so many operations are exact and hide a missing rounding.
 - **`T?`:** `none` plus the candidates of T.
-- **Record parameter (A-REC, P2):**
-  - The pure function flattens it to the paths the body reads, named `<param>_<path>` as in §2.3. P2 adds `Reads []*Read` to `ir.Param` under §4.5's review rule.
-  - Candidates are the distinct projections of its test arguments, at most 16, in first-seen order. Records are never synthesized: their checks and `where` clauses cannot be generated soundly.
-  - No test value means **E9008 `param`**. Otherwise the C++ generator would hit "translated fn without vectors" (`cpp/conformance.go:98`).
-  - Record parameters get no entry checks, trusted like `self`; conformance could not produce failing values for them.
+- **Record parameter:** §5.9's tuples (D-STRUCTVEC); no candidates; no test value is `E9008` `param`. Records are never
+  synthesized (their checks and `where` clauses cannot be generated soundly), and a structured parameter gets no entry
+  check, trusted like `self`.
 - **`[T]` (P2):**
   - `[]`, the test values;
   - every member once for an enum T, `[false, true]` for Bool;
   - `[lo, lo]` and `[hi, hi]` for numeric T (they trip accumulator overflow);
-  - for each finite length bound b, lists of b−1, b and b+1 elements of T's zero, clamped into T's refinement;
-  - a list of records takes `[]` and its test values only.
+  - for each finite length bound b, lists of b−1, b and b+1 elements of T's zero, clamped into T's refinement.
+  - A list of records is `E9006` (D-LISTPARAM), so it has no candidates.
 - **Keys (§6.4):** a list's key is its length plus its elements' keys; a projection's key is its read values' keys. `none` has its own key.
 
 **§6.2.1 Operation edges.** They are triggered at function level by a walk of the body. This needs an exported `ir.Inspect`: today `pexprChildren` is unexported, at `internal/ir/goplan_pureuse.go:100`.
@@ -4342,9 +4473,9 @@ Changes to CONFORMANCE §6.2:
 | `pow` with an Int exponent (P4) | every integer parameter | 2, 3 |
 | `sqrt` (P4) | every Float parameter | 2.0 |
 | a Float interpolated in a template (P9a) | every Float/Float32 parameter | ±0.125, ±2.5, ±2.675, ±1e−6, ±1e−7, ±1e21, ±1.5e21, ±999999999999999900000 |
-| a table read by an integer key (P3) | that key parameter | first key, last key, min−1, max+1 |
 
-Values outside [lo, hi] are dropped by step 1, as now.
+Values outside [lo, hi] are dropped by step 1, as now. The research's row for a table read by an integer key is not
+taken: §6's key candidates (CONFORMANCE §6.2's rows) cover it (D-KEYREAD). The final text is the Spec text block below.
 
 **§6.3.1 Fusion vectors (P10's contract, made testable).**
 - **Pattern:** each `x*y+z`, `z+x*y`, `x*y−z` or `z−x*y` on Float or Float32 operands where x, y and z are declared parameters.
@@ -4363,7 +4494,7 @@ Values outside [lo, hi] are dropped by step 1, as now.
 | Go `GOAMD64=v3`, today's `rt` helpers | 8.67e−19 |
 | Go, `float64(a*b)` | 0 |
 
-**§6.3 cap.** Generated vectors are added in receiver order, then tuple order, until 4,096 are kept. Test vectors and fusion vectors are always kept.
+**§6.3 cap.** Generated vectors are added in tuple order (§6.1) until 4,096 are kept. Test vectors and fusion vectors are always kept.
 
 #### Other constructs
 
@@ -4402,10 +4533,14 @@ Record and list values in test files:
   singletons of the element's candidates (so every member of an enum, `[false]` and `[true]`), `[false, true]` for
   `Bool`, `[lo, lo]` and `[hi, hi]` for a numeric element (they trip an accumulator's overflow), and, for each finite
   bound `b` of the element-count refinement, lists of `b − 1`, `b` and `b + 1` copies of the element's zero clamped into
-  its refinement; a list of records takes `[]` and its test values only. Lists sort by length, then element by
-  element, and deduplicate by elements (floats by bits). D-LISTPARAM's candidate sentence names this row.
+  its refinement (negative lengths dropped); a list of records is `E9006`, so it has none. Lists sort by length, then
+  element by element, and deduplicate by elements (floats by bits). D-LISTPARAM's candidate sentence names this row.
 - **E9008's variants** are `receiver` (the existing text) and `param` (this section's arguments `fn, param, typ, pkg` and
-  text), one rule with §5's D-STRUCTVEC.
+  text), one rule with §5's D-STRUCTVEC; its CONFORMANCE §8 trigger is §5's.
+- **Structured inputs** are §5.9's tuples (D-STRUCTVEC): every distinct projection a test call gives is kept, with no cap
+  of 16; the cap of 16 applies to a non-structured parameter's test values only.
+- **Test-file forms** are CONFORMANCE §7.2's text below (Go lists `rt.MakeList([]T{…})`; a record result compared field
+  by field through its getters, never a `canonSame` or `assert.deepStrictEqual`).
 - **Fusion vectors** are a detector, not the defence (§3.3).
 - **Recursion is refused** (§4.6), so `E9009`'s `depth` variant stays only for a lookup or precomputed method that nests
   past the depth limit inside a vector; its way out says so.
@@ -4418,7 +4553,8 @@ Record and list values in test files:
 - C++: a generic runner links every example's `Run<P>Conformance` with g++ and clang++ at `-O2 -march=x86-64-v3`, at each
   compiler's **default** contraction and with Clang also at `-ffp-contract=fast` (§3's TESTKIT-CXX: the construction must
   hold at the consumer's defaults, so the tests no longer pass `-ffp-contract=off`); the float-environment canary runs
-  first (§3).
+  first (§3). C++ at `-march=x86-64-v3` on x86-64 hosts, run only where the CPU has AVX2 and FMA (TESTKIT-CXX's probe);
+  elsewhere `-O2` with host defaults.
 - TypeScript: compiled by tsc 5.0 and run by `node --test` (already the case for every example's TS).
 - `make check` grows by about 45 s (C++ and TS compiles).
 
@@ -4444,7 +4580,7 @@ Record and list values in test files:
 
 **Oracle:**
 - build with go, cpp and ts;
-- **8 packages per batch**: one Go module (`go test`, under `GOAMD64=v1` and `v3`), one C++ link with a generated main calling every `Run<P>Conformance` (g++ and clang++ at `-O2 -ffp-contract=off -mfma`), one tsc 5.0 run plus `node --test`;
+- **8 packages per batch**: one Go module (`go test`, under `GOAMD64=v1` and `v3`), one C++ link with a generated main calling every `Run<P>Conformance` (g++ and clang++ at `-O2 -march=x86-64-v3`, each compiler's default contraction, Clang also `-ffp-contract=fast`), one tsc 5.0 run plus `node --test`;
 - the conformance files are the bit-for-bit comparison;
 - toolchains run in parallel under `cxx.Hold` slots.
 
@@ -4476,72 +4612,128 @@ Rejected alternatives:
 
 ### Spec text (S1 applies it verbatim)
 
+This block is the one text of CONFORMANCE §6.1-§6.4 and §7.2 for v0.4 (§5's and §6's blocks point here): D-STRUCTVEC's
+tuples and comparisons, D-LISTPARAM's list row, D-KEYREAD's key candidates, D-VECCAP's caps, D-OPEDGES' edges and fusion
+vectors, D-CPPCONFTABLE's table.
+
 **CONFORMANCE.md**
-- **§5, line 229**, replaced by: "A `Float32` input, result or literal is binary32: Go compares with `math.Float32bits`, C++ with `std::memcmp` of the two `float`s, TypeScript with `Object.is`. A vector writes it in Go and C++ as the shortest decimal that rounds to it as binary32 (C++ with `f`), in TypeScript as the shortest decimal that rounds to it as binary64."
-- **§5, after line 225:** "§6.3.1's fusion vectors make a build that contracts a product into a sum, or keeps a product wider than its type, fail its conformance test."
-- **§6.1, add:** "A record parameter is read like `self`: its test values are the arguments test calls give it, each projected on the paths the body reads from it (§2.3), at most 16, first seen first. A function with a record parameter, an optional record or a list of records that no test call gives a value is `E9008`."
-- **§6.2:** the "Test values" paragraph, the `T?` / record / `[T]` rows and the Float seeds ±0.1 as stated in Q2, plus the new **§6.2.1** table.
-- **§6.3, after line 296:** "A function's generated vectors, all receivers together, stop at 4,096: each receiver's combined vectors are appended in order, and the rest are dropped once 4,096 are kept. Test vectors and fusion vectors are not counted and are always kept." Plus the new **§6.3.1** text of Q2.
-- **§6.4:** "4. Then the fusion vectors, in body order." Plus the list and projection keys.
+- **§5:** this section's sentence ("§6.3.1's fusion vectors make a build that contracts a product into a sum, or keeps a
+  product wider than its type, fail its conformance test.") is in §3's CONFORMANCE §5 block. §8 owns line 229 (the
+  `Float32` bullet), which carries this section's vector sentence.
+- **§6.1**, heading "Structured inputs", replaced whole by:
+  > The **structured inputs** of `F` are its receiver (methods) and its structured parameters (§2.1). Each call of `F` made while running the package's `test` blocks, outside the worlds of package subjects, which are not built here (EVALUATION.md §10.5), in evaluation order, gives one **tuple**: its receiver and each structured argument, each **projected** on the paths the body reads of it (§2.3). Distinct tuples are kept in first-seen order; none is synthesised. A function with no structured input (no receiver and no structured parameter) has one tuple, the empty one, whether or not a test calls it. Structured parameters have no candidates. A method, or a function with a structured parameter, that no test calls is `E9008` (`receiver`, else `param`). `canon check` and `canon build` both run the tests to collect these calls, and only for that. Each package's tests run as `canon test <pkg>` runs them: values forced afresh, never reusing stage A's, per-package counters of `project.budget` steps (EVALUATION.md §12.2), in declaration order. None of their findings is reported, and the calls made before any stop are kept (EVALUATION.md §1). A call whose tuple reads a precomputed method that fails there (an error code or a limit, on a value built only in a test) gives no tuple and no vector, but still counts as a call for `E9008`; `canon test` reports the failure.
+- **§6.2**, heading "Candidate values of one parameter, for one tuple `r`"; its first paragraph stays; the table is replaced by:
+  > | `τ` | Candidates |
+  > |---|---|
+  > | integers, `Duration` | its test values ∪ {0, 1, −1, lo, hi} ∪ {b−1, b, b+1 for each finite bound b of R} ∪ {v−1, v, v+1 for each value v read from `r` by the body, the elements of read lists included, with the same kind (integer values for integer parameters, durations for duration parameters)} ∪, for an integer parameter, {the first and the last key, in entry order, of each same-package value the body reads by key with integer keys} |
+  > | `Float`, `Float32` | its test values ∪ {0.0, −0.0, 0.1, −0.1, 1.0, −1.0, 0.5, −0.5, 1e300, −1e300, lo, hi} ∪ {pred(b), b, succ(b) for each finite bound b of R, the exclusive upper bound of `..b` included} ∪ {v−1, v, v+1 for each `Float` value v read from `r` by the body, the elements of read lists included}, rounded to `float` for `Float32` |
+  > | `Bool` | false, true |
+  > | enum | every member, in declaration order, retired ones included |
+  > | `String` | "" ∪ its test values ∪ {the first and the last key, in entry order, of each same-package value the body reads by key with `String` keys} |
+  > | `T?` (a scalar `T`) | none ∪ the candidates of T |
+  > | `[T]` | the test lists ∪ {[]} ∪ the one-element lists of T's candidates ∪ {[false, true]} for Bool ∪ {[lo, lo], [hi, hi]} for a numeric T ∪, per finite bound b of the element-count refinement, lists of b−1, b, b+1 copies of T's zero clamped into T's refinement (negative lengths dropped) |
+
+  Step 2 ("sort: …") becomes "2. sort: `none` first; numbers ascending (−0.0 before 0.0), strings by bytes, enums by
+  declaration order, false before true; lists by length then element by element, deduplicated by elements (floats by
+  bits)." After the steps, add:
+  > **Test values.** A parameter's test values are its distinct test arguments, sorted as step 2 sorts; past 16, keep the values at positions ⌊i·(d−1)/15⌋ for i = 0..15. Every test call still gives its own vector (§6.4). A structured parameter has no candidates: its values are the tuple's (§6.1).
+- **New §6.2.1**, after §6.2:
+  > ### 6.2.1 Operation edges
+  >
+  > A function's body adds candidates at the edges of the operations it holds, found by a walk of the body:
+  >
+  > | Body contains | Added to | Values |
+  > |---|---|---|
+  > | a bit builtin | every integer parameter | −2³², −2³¹−1, −2³¹, 2³¹−1, 2³¹, 2³²−1, 2³², and 31, 32, 63, 64 (shift counts; JavaScript's 32-bit traps) |
+  > | `Float(i)` / `Float32(i)` on an integer | every integer parameter | ±(2²⁴+1), ±(2⁵³+1) |
+  > | `Float32` arithmetic | every `Float32` parameter | ±1.401298464324817e−45, ±1.1754943508222875e−38, ±16777216, ±16777218, ±0.3333333432674408 |
+  > | `pow` with an `Int` exponent | every integer parameter | 2, 3 |
+  > | `sqrt` | every `Float` parameter | 2.0 |
+  > | a `Float` interpolated in a template | every `Float` and `Float32` parameter | ±0.125, ±2.5, ±2.675, ±1e−6, ±1e−7, ±1e21, ±1.5e21, ±999999999999999900000 |
+  >
+  > Values outside `[lo, hi]` are dropped by §6.2's step 1.
+- **§6.3:** "With lists `L1 … Ln` for receiver `r`:" becomes "With lists `L1 … Ln` for tuple `r` (the non-structured
+  parameters; with none, the tuple alone is the vector):"; after "With a single parameter, the product is the list
+  itself." add:
+  > A function's generated vectors, all tuples together, stop at 4,096: each tuple's combined vectors are appended in §6.1 order, and the rest are dropped once 4,096 are kept. Test vectors and fusion vectors are not counted and are always kept.
+- **New §6.3.1**, after §6.3:
+  > ### 6.3.1 Fusion vectors
+  >
+  > For each `x*y+z`, `z+x*y`, `x*y−z` or `z−x*y` on `Float` or `Float32` operands whose `x`, `y`, `z` are declared parameters, a vector sets `x = y = s` and `z = −t` (for `+`) or `+t` (for `−`): binary64 `s = 1+2^−30`, `t = 1+2^−29`; binary32 `s = 1+2^−13`, `t = 1+2^−12`; other parameters from the first test vector, else the candidate closest to 0 (first member, `false`, `""`); not capped.
+- **§6.4**, its list replaced by:
+  > 1. **Test vectors**: every test call of `F`, in evaluation order, as (projected structured inputs, arguments).
+  > 2. Then, for each tuple in §6.1 order, its generated vectors (§6.3).
+  > 3. A vector equal to an earlier one (same projected structured inputs, same arguments) is dropped.
+  > 4. Then the fusion vectors, in body order; rule 3 applies to them.
+  >
+  > A list's key is its length then its elements' keys; a projection's key is its read values' keys.
 - **§6.5, after line 318:** "E9009 names the vector's inputs and its way out."
-- **§7.1, after line 374:** "Canon's own tests run every example's conformance files: Go with `go test -race` (also built with `GOAMD64=v3`), C++ with g++ and clang++ at `-O2` and §5's flags with FMA instructions enabled, TypeScript compiled by tsc 5.0 and run by `node --test`."
-- **§7.2, after line 389:** "C++ declares each table `constexpr` whose rows hold only members that initialize as constants at no cost: integers, `double`, `float`, `bool`, enum members, `const char*` for the expected code, a `String` input as a `const char*` and its byte length, and a list input as the offset and length of its elements in a per-input `constexpr` array `k<Fn><Input>Pool`. (A `std::string_view` built from a literal measures it in the constant evaluation; clang stops past about 56,000 rows.) The loop builds each view and list before the call." Plus the record and list result comparison rules of Q2.
-- **§8:** E9008's trigger becomes "§6.1 (a method or a record parameter with no test value)".
+- **§7.1, after line 374** (D-CONFRUN): "Canon's own tests run every example's conformance files: Go with `go test -race`
+  (also built with `GOAMD64=v3`), C++ with g++ and clang++ at `-O2 -march=x86-64-v3` and each compiler's default
+  contraction (Clang also at `-ffp-contract=fast`), TypeScript compiled by tsc 5.0 and run by `node --test`. C++ at
+  `-march=x86-64-v3` on x86-64 hosts, run only where the CPU has AVX2 and FMA; elsewhere `-O2` with host defaults."
+- **§7.2:** in its first paragraph, "one table of vectors (receiver fields, arguments, expected value, expected code; …)"
+  becomes "one table of vectors (the reads of `self` and of the structured parameters, the other arguments, expected
+  value, expected code; …)". After the C++ handler bullet (`:388-389`, and §3's canary bullet once CPP-RT-FORMULAS has
+  written it), add:
+  > - C++ declares each table `constexpr`, its rows holding only members that initialize as constants at no cost: integers, `double`, `float`, `bool`, enum members, the expected code as a `const char*`, a `String` input or an expected `String` as a `const char*` and its byte length, an optional input as a presence `bool` and its value, and a list input as the offset and length of its elements in a per-input `constexpr` array `k<Fn><Input>Pool` (a `std::string_view` built from a literal measures it in the constant evaluation, and clang stops past about 56,000 rows); the loop builds each view and list before the call.
+  > - A list input is Go `rt.MakeList([]T{…})`, C++ a `std::vector<T>` the loop builds from its pool, TypeScript `[…]`, printed `[e1, e2]` in messages.
+  > - A record result is compared field by field: one column per scalar field, depth first in declaration order, an optional sub-record as its presence then its fields, read through its getters (TypeScript: properties), floats bitwise (§5); an optional result is its presence then its value; the failure message is `<T>.<fn>(<name>=<value>, …).<field> = <got>, canon says <want>`.
+- **§8:** E9008's trigger is §5's ("§6.1 (a method, or a function with a structured parameter)").
 
-**ERRORS.md**
-- **E9008 (line 1479):** the existing text becomes variant `method`, and a new variant `param` is added: args `fn:Name, param:Name, typ:Type, pkg:Name`, template `translated function {fn} takes {param} of type {typ}, which no test of package {pkg} passes: add one, it gives the conformance test its values`.
-- **E9009 `steps` (line 1480):** args `n:Int, fn:Name, inputs:Value, limit:Int`, template `conformance vector {n} of {fn} at {inputs} exceeds {limit} steps: narrow the ranges or lists its loops run over, or compute the result at build time in an export fn over finite parameters`. `inputs` is a list value: the receiver's projection, then the arguments.
-- **E9009 `depth` (line 1481):** args `n, fn, inputs`, with the way out "bound the recursion by a parameter's range". Dropped if P1 refuses recursion.
-
-**IMPLEMENTATION-PLAN**
-- **§7.7 (lines 1152-1164):** "four" becomes "five", plus item "5. **Differential formulas**: random well-typed translated functions in the portable subset, inputs drawn at random besides the candidates, built for Go, C++ and TypeScript; every target's conformance file passes (g++ and clang++ at `-O2` with CONFORMANCE §5's flags, Go also with `GOAMD64=v3`, node). It gates every release (`make fuzz-formulas`)."
+**IMPLEMENTATION-PLAN** (§7.7 lands with FUZZ-CORE, §22.2)
+- **§7.7 (lines 1152-1164):** "four" becomes "five", plus item "5. **Differential formulas**: random well-typed translated
+  functions in the portable subset, inputs drawn at random besides the candidates, built for Go, C++ and TypeScript;
+  every target's conformance file passes (g++ and clang++ at `-O2 -march=x86-64-v3`, each compiler's default
+  contraction, Clang also `-ffp-contract=fast`; Go at `GOAMD64` v1 and v3; node). It gates every release
+  (`make fuzz-formulas`)."
 - **§7.8, line 1170:** add "Every example's conformance files run in `make check` (CONFORMANCE §7.1)."
-- **CONFORMANCE §7.1** (this ADR's wording, D-CONFRUN, replacing the research's "§5's flags with FMA instructions
-  enabled"): "Canon's own tests run every example's conformance files: Go with `go test -race` (also built with
-  `GOAMD64=v3`), C++ with g++ and clang++ at `-O2 -march=x86-64-v3` and each compiler's default contraction (Clang also
-  at `-ffp-contract=fast`), TypeScript compiled by tsc 5.0 and run by `node --test`."
 
-### ERRORS.md (applied by S2)
+### ERRORS.md (applied by S2, except the two `E9009` rows: CONFORM-REFUSED's commit, §22.2)
 
-- **E9008 (line 1479):** the existing text becomes variant `method`, and a new variant `param` is added: args `fn:Name, param:Name, typ:Type, pkg:Name`, template `translated function {fn} takes {param} of type {typ}, which no test of package {pkg} passes: add one, it gives the conformance test its values`.
-- **E9009 `steps` (line 1480):** args `n:Int, fn:Name, inputs:Value, limit:Int`, template `conformance vector {n} of {fn} at {inputs} exceeds {limit} steps: narrow the ranges or lists its loops run over, or compute the result at build time in an export fn over finite parameters`. `inputs` is a list value: the receiver's projection, then the arguments.
-- **E9009 `depth` (line 1481):** args `n, fn, inputs`, with the way out "bound the recursion by a parameter's range". Dropped if P1 refuses recursion.
+The one block for `E9008` and `E9009` (§4's and §5's lines point here):
 
+| Code | Variant | Args | Template |
+|---|---|---|---|
+| E9008 | `receiver` (was `-`; S2 renames `E9008.At` → `AtReceiver` at `internal/conform/vectors.go` and `fill_test.go:390`) | typ:Name, fn:Name, pkg:Name | (existing text) |
+| E9008 | `param` | fn:Name, param:Name, typ:Type, pkg:Name | `translated function {fn} takes {param} of type {typ}, which no test of package {pkg} passes: add one, it gives the conformance test its values` |
+| E9009 | `steps` | n:Int, fn:Name, inputs:Value, limit:Int | `conformance vector {n} of {fn} at {inputs} exceeds {limit} steps: narrow the ranges or lists its loops run over, or compute the result at build time in an export fn over finite parameters` |
+| E9009 | `depth` | n:Int, fn:Name, inputs:Value | `conformance vector {n} of {fn} at {inputs} exceeds the call-depth limit inside a function it calls at build time: make that function nest less deeply` |
 
-`E9008`'s existing variant is named `receiver` (§5), not `method`.
+- `inputs` is a list value: the projected structured inputs, then the arguments.
+- E9008's codes-table meaning becomes "a translated method, or a translated function with a structured parameter, that no
+  test of its package calls".
+- The `E9009` rows are written in CONFORM-REFUSED's commit, which passes the vector's inputs at `conform/expect.go:72,75`;
+  S2 leaves E9009's rows as they are.
 
 ### DECISIONS text
 
-> D-VECCAP. **Conformance vectors are bounded (CONFORMANCE.md §6.2, §6.3).** A parameter takes at most 16 of its distinct test arguments as candidates, chosen by rank (positions ⌊i·(d−1)/15⌋ of the sorted values), and a function at most 4,096 generated vectors, all receivers together; every test call still gives its own vector, and fusion vectors are always kept. Reason: 5,000 captured legacy vectors gave 110,020 conformance vectors (4 MB per target; `canon check` 3.33 s), 5,756 with the caps (0.47 s).
+> D-VECCAP. **Conformance vectors are bounded (CONFORMANCE.md §6.2, §6.3).** A parameter takes at most 16 of its distinct test arguments as candidates, chosen by rank (positions ⌊i·(d−1)/15⌋ of the sorted values), and a function at most 4,096 generated vectors, all tuples together; every test call still gives its own vector, and fusion vectors are always kept. Reason: 5,000 captured legacy vectors gave 110,020 conformance vectors (4 MB per target; `canon check` 3.33 s), 5,756 with the caps (0.47 s).
 
-> D-CPPCONFTABLE. **A C++ conformance table holds only members that are free constants (CONFORMANCE.md §7.2).** Its rows hold integers, `double`, `float`, `bool`, enum members, the expected code as a `const char*`, a `String` input as a `const char*` and a byte length, and a list input as an offset and a length into a per-input `constexpr` pool; the loop builds each view and list before the call. Reason: v0.3's `std::string_view` members made clang's constant evaluation stop past about 56,600 rows (about 2,600 test calls with distinct arguments), so the generated test did not compile.
+> D-CPPCONFTABLE. **A C++ conformance table holds only members that are free constants (CONFORMANCE.md §7.2).** Its rows hold integers, `double`, `float`, `bool`, enum members, the expected code as a `const char*`, a `String` input or an expected `String` as a `const char*` and a byte length, an optional input as a presence `bool` and its value, and a list input as an offset and a length into a per-input `constexpr` pool; the loop builds each view and list before the call. Reason: v0.3's `std::string_view` members made clang's constant evaluation stop past about 56,600 rows (about 2,600 test calls with distinct arguments), so the generated test did not compile.
 
-> D-OPEDGES. **Operation edges and fusion vectors (CONFORMANCE.md §5, §6.2.1, §6.3.1, §6.4).** A function's body adds candidates at the edges of the operations it holds (the 32- and 64-bit edges and shift counts of the bit builtins, the integers a `Float32` or `Float` conversion rounds, `Float32`'s subnormal and integer edges, small `pow` exponents, the tie and boundary values of a `Float` template, the first and last keys of a table read by key), and, for each product feeding a sum over declared parameters, two fusion vectors whose result is `0` when the product is rounded and not `0` when it is fused. Reason: the existing candidates are dyadic and expose neither a missing rounding nor a fused product; the defence against fusion is §3's construction, these vectors a detector of last resort.
+> D-OPEDGES. **Operation edges and fusion vectors (CONFORMANCE.md §5, §6.2.1, §6.3.1, §6.4).** A function's body adds candidates at the edges of the operations it holds (the 32- and 64-bit edges and shift counts of the bit builtins, the integers a `Float32` or `Float` conversion rounds, `Float32`'s subnormal and integer edges, small `pow` exponents, the tie and boundary values of a `Float` template), and, for each product feeding a sum over declared parameters, a fusion vector whose result is `0` when the product is rounded and not `0` when it is fused. Reason: the existing candidates are dyadic and expose neither a missing rounding nor a fused product; the defence against fusion is §3's construction, these vectors a detector of last resort.
 
-> D-CONFRUN. **Canon's tests run every example's conformance in all three targets (CONFORMANCE.md §7.1; IMPLEMENTATION-PLAN §7.8).** `make check` runs every example's generated conformance tests: Go (also at `GOAMD64=v3`), C++ through a generic runner with g++ and clang++ at `-O2 -march=x86-64-v3` and their default contraction, and TypeScript through tsc and node. Reason: v0.3 compiled only one example's C++ conformance, at `-O1 -ffp-contract=off`, and no Go at v3, so the fused products of §3 went unseen.
+> D-CONFRUN. **Canon's tests run every example's conformance in all three targets (CONFORMANCE.md §7.1; IMPLEMENTATION-PLAN §7.8).** `make check` runs every example's generated conformance tests: Go (also at `GOAMD64=v3`), C++ through a generic runner with g++ and clang++ at `-O2 -march=x86-64-v3` and their default contraction (run only where the CPU has AVX2 and FMA; elsewhere at `-O2` with host defaults), and TypeScript through tsc and node. Reason: v0.3 compiled only one example's C++ conformance, at `-O1 -ffp-contract=off`, and no Go at v3, so the fused products of §3 went unseen.
 
 > D-FUZZFORMULAS. **A fifth generated-program suite compares every target with the evaluator, and gates each release (IMPLEMENTATION-PLAN §7.7; amends 200, 206).** `TestFormulas` generates well-typed packages of translated functions in the portable subset (control flow, `Float32`, bits, templates, records, lookups, tables by key), adds random test calls, builds them for Go, C++ and TypeScript, and runs every target's conformance file (Go at `GOAMD64` v1 and v3; g++ and clang++ at `-O2`; node); a difference is shrunk and kept as a counterexample. `make fuzz-formulas` must be clean on three seeds before a tag; a short mode runs in `make check`. Reason: v0.4 widens translated semantics, and C++ and TypeScript had no differential coverage (progen's `TestTyped` built Go only, over `Int`).
 
 ### Units
 
-| Unit | Package | Size and tier | Content | Failing test first |
+| Unit | Package | Size and tier | After | Content and tests |
 |---|---|---|---|---|
-| U1 CNF-CAP | `internal/conform` | S, sonnet (deterministic and fully tested) | caps | `TestCapturedVectorsBounded`, `TestTestValuesByRank` (§6.2, §6.3) |
-| U2 CPP-CONF-TABLE | `internal/gen/cpp` | S/M, opus (generated-C++ performance) | `const char*` codes, string pairs, pool scaffolding | `TestConformanceTableScales`: an IR fn with 60,000 vectors under clang++. Golden that moves: `pipeline_conformance.gen.cpp` |
-| U3 GOLDEN-CONF-RUN | `internal/testkit/golden` (+ the `goldens-vet` line in Makefile) | S, sonnet | `TestExamplesCppConformance` reusing `discoverManifests`; `GOAMD64=v3` Go run, skipping when the CPU lacks v3 | |
-| U4 BENCH-CONF | `internal/testkit/cmd/vectorgen` + Makefile | S/M, sonnet | the opt-in scale bench | |
-| U5 FUZZ-CORE | `internal/testkit/progen` | L, opus (~900 lines) | harness plus the v0.3 subset in all three targets | |
-| Unit | Package | Size and tier | Depends on | Content and tests |
-|---|---|---|---|---|
-| U6 CNF-EDGES | `internal/conform`, plus exported `ir.Inspect` (≤ 40 lines, owner `ir`) | M, opus | P10's `float64()` fix in `rt`, which must land first or with it | `TestFusionVectorsCatchContraction` (fails with `-ffp-contract=fast -mfma`), one test per §6.2.1 row |
-| U7 CNF-STRUCT | `internal/conform` | M, opus | P2 | `internal/conform/testdata/findings/E9008_2.txtar` |
+| CNF-CAP | `internal/conform` | S, sonnet (deterministic and fully tested) | S2 | caps; failing first: `TestCapturedVectorsBounded`, `TestTestValuesByRank` (§6.2, §6.3) |
+| CPP-CONF-TABLE | `internal/gen/cpp` | S/M, opus (generated-C++ performance) | S2 | `const char*` codes, string pairs, pool scaffolding; failing first: `TestConformanceTableScales`, an IR fn with 60,000 vectors under clang++; golden that moves: `pipeline_conformance.gen.cpp` |
+| GOLDEN-CONF-RUN | `internal/testkit/golden` (+ the `goldens-vet` line in Makefile) | S, sonnet | TESTKIT-CXX, CPP-CONF-TABLE | `TestExamplesCppConformance` reusing `discoverManifests`; `GOAMD64=v3` Go run, skipping when the CPU lacks v3 |
+| BENCH-CONF | `internal/testkit/cmd/vectorgen` + Makefile | S/M, sonnet | CNF-CAP, CPP-CONF-TABLE | the opt-in scale bench (§13.4) |
+| FUZZ-CORE | `internal/testkit/progen` | L, opus (~900 lines) | PROGEN-OPS, GOLDEN-CONF-RUN | harness plus the v0.3 subset in all three targets; IMPLEMENTATION-PLAN §7.7's fifth suite in its commit |
+| CNF-EDGES | `internal/conform` (using §4's exported `ir.Inspect`) | M, opus | LK-CONFORM, IR-MATH, GO-FMA | §6.2.1's edges (§9's shift counts among them), §6.3.1's fusion vectors and the `Float` seeds ±0.1 (`examples/features/ts/expected/ts/out/ts.conformance.test.ts` moves: `toInt`/`roundOf` `Float` parameters, `toFloat` edges); failing first: `TestFusionVectorsCatchContraction` (the evaluator gives 0 on each fusion vector and `math.FMA(s, s, −t)`, binary64 and binary32, does not), one test per §6.2.1 row; CONFORMANCE §7.2's TS template in its commit when it moves the pipeline example's TS conformance file (`TestConformanceFileIsTheSpecsTemplate`) |
+| CNF-STRUCT | `internal/conform` | M, opus | IR-BODY, EVAL-STRUCT, F32-CONFORM | §5's tuples, structured candidates, keys, `selfFns`, `E9008` `param`; `internal/conform/testdata/findings/E9008_2.txtar` and its `internal/build/testdata/conform` twin (granted) |
+| FUZZ-V04 | `internal/testkit/progen` | M-L, opus | FUZZ-CORE, every construct's generator units | the v0.4 constructs in the fuzzer |
 
-**This ADR's merges:** U7 CNF-STRUCT absorbs §5's U5 (CONFORM: tuples, structured candidates, keys, `selfFns`,
-`E9008` `param`): one unit, **CNF-STRUCT** (opus, M), after IR-SIG and EVAL-STRUCT. U6 CNF-EDGES takes §9's U10 (shift
-candidates) and needs §4's exported `ir.Inspect` (IR-CONTROL) and §3's GO-FMA. U3 GOLDEN-CONF-RUN runs after §3's
-TESTKIT-CXX. U4 BENCH-CONF is §13's. U8 and U9 are §13's EX-GUIDE and EX-FORMULAS. **U5 FUZZ-CORE** (opus, L) and **U10
-FUZZ-V04** (opus, M-L) are both `internal/testkit/progen`: FUZZ-CORE in wave A (the harness and the v0.3 subset in three
-targets), FUZZ-V04 after every construct's generators have landed, before S4's mid-run gates.
+CNF-STRUCT carries §5's `internal/conform` work; CNF-EDGES carries §9's shift candidates; BENCH-CONF, EX-GUIDE and
+EX-FORMULAS are §13's. FUZZ-CORE and FUZZ-V04 are both `internal/testkit/progen`: FUZZ-CORE in wave C (after PROGEN-OPS
+and GOLDEN-CONF-RUN; S4 runs its suite), FUZZ-V04 in wave G, after every construct's generator units and after S4.
 
 ### Forecast
 
@@ -4555,10 +4747,10 @@ targets), FUZZ-V04 after every construct's generators have landed, before S4's m
 ### Frozen contracts
 
 - **§4.5 Emit IR:**
-  - `ir.Vector.Args` documented as the pure inputs after the self reads, a record parameter expanded (no field change);
-  - `ir.Param.Reads` (P2's, additive, under the review rule);
-  - exported `ir.Inspect` (additive).
-- **§4.4 registry:** E9008 and E9009 texts are regenerated by diaggen.
+  - `Vector.Recv` holds every read, `self`'s and the structured parameters' (`Read.Param`); `Vector.Args[i]` is nil for a
+    structured parameter (§5's frozen-contract change; no field change here);
+  - exported `ir.Inspect` (§4's, additive).
+- **§4.4 registry:** E9008's texts are regenerated by diaggen in S2, E9009's in CONFORM-REFUSED's commit.
 
 
 ## 13. The acceptance package and the guide recipe: porting a legacy formula with captured vectors (ADR-0025 item 10)
@@ -4667,17 +4859,18 @@ let upgradeSteps: [UpgradeStep] keyed by level = [ /* 11 rows: 0,2,4,6,8,10,13/1
 const UPGRADE_EXPONENT = 1.2
 export fn upgradeFlat(level: Int(0..=10)) -> Int { return Int(pow(Float(level), UPGRADE_EXPONENT)) }  // lookup, build time
 export fn rarityRate(r: Rarity) -> Float32 { return match r { common => 1.0  fine => 1.1  rare => 1.2  epic => 1.35  mythic => 1.5 } }
-export fn ascensionRate(level: Int(1..=6)) -> Float32 { return [1.05, 1.1, 1.15, 1.2, 1.3, 1.5][level - 1] }
+export fn ascensionRate(level: Int(1..=6)) -> Float32 {
+  let rates: [Float32] = [1.05, 1.1, 1.15, 1.2, 1.3, 1.5]
+  return rates[level - 1] }
 record Instance { attackLow: Int(0..=1_000_000)  attackHigh: Int(0..=1_000_000)  slot: Slot
   upgrade: Int(0..=10) = 0  rarity: Rarity = common  ascension: Int(0..=6) = 0  flags: Int(0..=255) = 0 }
-export fn upgradeMultiplier(g: Instance) -> Float32 {
-  if bitAnd(g.flags, 1) != 0 { return 0.0 }
-  if g.upgrade == 0 { return 1.0 }
-  let step = upgradeSteps[g.upgrade]
-  let pct = if g.slot == weapon { step.weapon } else { step.other }
+export fn upgradeMultiplier(flags: Int(0..=255), slot: Slot, upgrade: Int(0..=10)) -> Float32 {
+  if bitAnd(flags, 1) != 0 { return 0.0 }
+  if upgrade == 0 { return 1.0 }
+  let pct = if slot == weapon { upgradeSteps[upgrade].weapon } else { upgradeSteps[upgrade].other }
   return Float32(100 + pct) / 100.0 }
 export fn attackAfter(g: Instance, base: Int(0..=1_000_000)) -> Int {
-  var n = Int(Float32(base) * upgradeMultiplier(g))
+  var n = Int(Float32(base) * upgradeMultiplier(g.flags, g.slot, g.upgrade))
   if g.slot == weapon {
     if g.ascension > 0 { n = Int(Float32(n) * ascensionRate(g.ascension)) }
     else if g.rarity > common { n = Int(Float32(n) * rarityRate(g.rarity)) } }
@@ -4714,7 +4907,7 @@ How it runs in `make check`
 | Go conformance, plus a smoke test of the public wrappers | `goldens-vet`, including the `GOAMD64=v3` run; smoke at `internal/testkit/golden/testdata/smoke/formulas/` |
 | TS conformance, plus a driver | `TestGoldensConformance`; driver `internal/gen/ts/testdata/drivers-examples/formulas.test.js` |
 | C++ conformance | the new `TestExamplesCppConformance` |
-| `captured.canon` equals the output of `legacy/capture.cpp` built at -O2 with §5's flags | the new `TestFormulasCapturedFromLegacy` (`internal/testkit/golden`, `-update` rewrites it) |
+| `captured.canon` equals the output of `legacy/capture.cpp` built at `-O2 -ffp-contract=off` (the legacy formulas are raw `float` expressions, which a contracting build fuses) | the new `TestFormulasCapturedFromLegacy` (`internal/testkit/golden`, `-update` rewrites it) |
 
 Transitively, every target equals the legacy C++ on every captured input.
 
@@ -4731,9 +4924,11 @@ Rejected alternatives:
 **This ADR's adjustments to the sketch:** the syntax the sketch borrows from §4-§11 follows those sections where they
 differ (for example a `match` expression's arms, `pow(Float(level), UPGRADE_EXPONENT)` building a lookup under D-ONE-RULE,
 `Float32` literals by D-F32ARITH's context rule, `{pct:.2}` by D-FPTEXT); the package also carries §8's `Float32`
-formulas and §10's float templates (the research's F32-EXAMPLE and EXAMPLE-FPTEXT merge here); the C++ conformance runs
-through §12's generic runner. `upgradeSteps` is a keyed list read by key (D-KEYREAD), and `requiredLevel` takes and
-returns optionals (D-OPTPARAM).
+formulas and §10's float templates (the research's `Float32` and float-template examples merge here); the C++
+conformance runs through §12's generic runner. `upgradeSteps` is a keyed list read by key (D-KEYREAD), each read ending
+in a `.f` step; `upgradeMultiplier` takes the instance's scalars, not the record (a record value is used only through its
+fields, D-STRUCTPARAM), and has 16,896 combinations, so it stays translated; `ascensionRate`'s list is typed
+`[Float32]`, so its literals are binary32 (D-F32ARITH); `requiredLevel` takes and returns optionals (D-OPTPARAM).
 
 ### 13.3 The guide topic `formulas` and `examples/guide/legacyformula` (EX-GUIDE)
 
@@ -4772,7 +4967,7 @@ Sections of `formulas.md`:
    - off by 1 after `Int()` on a few percent of vectors: `float` legacy, `Float` port; example `upgradedPrice(45, 9)`, 252 against 251;
    - off only above 16,777,216: `(float)int`;
    - off even with Float32: a non-IEEE legacy build (x87, `/fp:fast`, FMA), so capture from an SSE2 build without contraction;
-   - the last printed digit: printf rounds exact ties to even while `.N` rounds them away from zero (P9a's way out);
+   - the last printed digit: printf rounds exact ties to even while `.N` rounds them away from zero;
    - E4101 on a captured input: C++ int overflow, so narrow the range;
    - two legacy copies disagree: port the authoritative one and report the other;
    - Float `expect` uses IEEE `==`, so −0.0 equals 0.0.
@@ -4800,8 +4995,9 @@ Sections of `formulas.md`:
 
 ### Spec text (S1 applies it)
 
-- **§7.6, after line 1130:** a "Conformance scale bench (`make bench-conform`, part of `make bench`; a report, gated only on the targets compiling and passing)" paragraph, as in Q4.
-- **§7.9, new row after line 1194:** "`formulas` | v0.4's translated subset on an L-0148-shaped package: Float32 per operation, lookups over refined Ints (a real-exponent `pow` at build time), a keyed-list read by key, a record and an optional parameter, `match`, `var`, `bitAnd`, a Float template; its captured vectors equal `legacy/capture.cpp`'s output | v0.4 | to add".
+- **IMPLEMENTATION-PLAN §7.6, after line 1130** (lands with BENCH-CONF, §22.2):
+  > - **Conformance scale bench** (`make bench-conform`, part of `make bench`; a report, gated only on the targets compiling and passing). `internal/testkit/cmd/vectorgen -n 5000 -recv 0|200` writes one translated function with 5,000 captured test calls, without and with 200 receivers; the bench times `canon check`, `build` and `test`, compiles and runs the Go, C++ (g++, clang++ at `-O2`) and TypeScript (tsc 5.0, node) conformance files, and prints vectors, file sizes, times and peak RSS (D-VECCAP, D-CPPCONFTABLE).
+- **IMPLEMENTATION-PLAN §7.9, new row after line 1194** (lands with EX-FORMULAS, §22.2): "`formulas` | v0.4's translated subset on an L-0148-shaped package: Float32 per operation, lookups over refined Ints (a real-exponent `pow` at build time), a keyed-list read by key, a record and an optional parameter, `match`, `var`, `bitAnd`, a Float template; its captured vectors equal `legacy/capture.cpp`'s output | v0.4 | to add".
 
 ### Units
 
@@ -4910,7 +5106,7 @@ Alternatives rejected:
 ### Code
 - `internal/gen/ts/runtime/helpers.ts.txt`: +4 lines, doc line edited.
   - No Go change: `parseUnits`/`closure` treat the class as one unit.
-  - The text holds no `canonFail("` literal, so the runtime text check (`make diag-check`) is unaffected.
+  - The new lines add no `canonFail(` call, so `make diag-check` is unaffected.
 - New `internal/gen/ts/evalerror_test.go`: about 100 lines, plus a small node driver under `testdata`.
 - Prototype: `/var/tmp/canon-040-plan/P8/src/internal/gen/ts/runtime/helpers.ts.txt`.
 
@@ -5072,7 +5268,7 @@ READER-NODES:
 - Packages: `internal/gen/cpp/runtime` and the golden runtime copies, plus the granted test files above.
 - Tier: **opus** (runtime contract, pointer-lifetime argument, public API).
 - Size: S-M.
-- Order: after FUZZ-READER (they share the harness files) and **before v0.4's C++ runtime formula helpers**, so each stamp move is read once, in its own unit.
+- Order: after FUZZ-READER (they share the harness files) and after CPP-RT-FORMULAS (same package, one at a time), so each stamp move is read in its own unit.
 
 #### Forecast
 - Review findings to expect, with answers:
@@ -5104,7 +5300,7 @@ READER-NODES:
 #### Decision
 - **In v0.4, tied to Q2:** `make fuzz-reader` runs 10 minutes with 2 workers under a 6G cap at v0.4's release, and as READER-NODES' acceptance. Optional at later milestone ends.
 - **Target shape:**
-  - `go test -run '^TestReaderLibFuzzer$' ./internal/gen/cpp -reader.libfuzz=$(FUZZ_READER_TIME)`. It writes `readerTree` and `readerSeeds` plus `testdata/reader/json.dict`, builds with clang++, and runs `-max_len=4096 -timeout=10 -rss_limit_mb=2048 -workers=2`.
+  - `go test -run '^TestReaderLibFuzzer$' ./internal/gen/cpp -reader.libfuzz=$(FUZZ_READER_TIME)`. It writes `readerTree` and `readerSeeds` plus `testdata/reader/json.dict`, builds with clang++, and runs `-max_len=4096 -timeout=10 -rss_limit_mb=2048 -jobs=2 -workers=2` (libFuzzer ignores `-workers` without `-jobs`; each job logs to `fuzz-<n>.log`, which the judge reads).
   - It skips with a message when `-fsanitize=fuzzer` is unavailable.
   - A judge in the Makefile, like `fuzz-edit-judge`, refuses a silent pass. It fails on any crash, timeout or difference artifact, on fewer than 1,000 inputs/s per worker, or on 0 new units beyond the seeds.
 - **Not a module dependency.** It is clang's compiler-rt, like the `-fsanitize=address,undefined` already recorded in CODEGEN §10. Add an IMPLEMENTATION-PLAN §11 row anyway; see real gaps.
@@ -5151,7 +5347,7 @@ A typed `@text` file is JSON keyed by wire names. A rename changes its keys sile
 
 #### Decision
 - E34's roots gain the result type of every `@text` fn: `onWire` uses `WireReach()`. This is the same reach as lint's L5 ("or the result type of a `@text` fn"), whether or not the package has an `emit text`: one rule.
-- `wireTypes()` and `TextReach()` are deleted.
+- `wireTypes()` is deleted; `TextReach()` goes with lint's last use (LINT-TEXTFIX).
 - Lint L10 drops its `@text` condition, so the fix is offered and E34 keeps the key.
 - The W0001 message is corrected to match.
 
@@ -5160,22 +5356,24 @@ Alternatives rejected:
 - **Keep withholding the fix in lint:** pointless once E34 keeps the key.
 
 #### Code
-- `internal/edit/renamewire.go`: `onWire` uses `s.WireReach()`; delete `wireTypes` and `TextReach`; update the doc comment. About −8/+2 lines.
-- `internal/edit/reach_export_test.go`: drop the TextReach column.
-- `api/rename_wire_test.go`: new cases.
-- `internal/lint/fix.go:10`: drop `p.text.Has(h.typ) ||`.
-- `internal/lint/lint.go`: drop the `text` field.
+- E34-TEXT: `internal/edit/renamewire.go`: `onWire` uses `s.WireReach()`; delete `wireTypes`; update the doc comment.
+  About −6/+2 lines. `api/rename_wire_test.go`: new cases. `TextReach` stays: `internal/lint/lint.go:62` still calls it.
+- LINT-TEXTFIX: `internal/lint/fix.go:10`: drop `p.text.Has(h.typ) ||`; `internal/lint/lint.go`: drop the `text` field;
+  then, lint's only caller gone, delete `TextReach` from `internal/edit/renamewire.go` and drop the TextReach column of
+  `internal/edit/reach_export_test.go` (both granted).
 
 #### Spec text
 1. **API.md E34** (`spec/API.md:1492-1493`): "…or a `go`/`cpp`/`ts` emit in mode `embedded`, `data` or `types`, writes." becomes:
 > …or a `go`/`cpp`/`ts` emit in mode `embedded`, `data` or `types`, writes, or from the result type of a `@text` fn, whose JSON file keeps its keys (CODEGEN.md §2.9; DECISIONS D-E34TEXT).
-2. **API.md L10** (`:815`), three deletions:
+2. **API.md L10** (`:815`), three deletions and one rewording:
    - ", and whose record no `@text` fn result reaches";
    - ", and a `@text` result's reach follows a dependent type's arms and body";
-   - "for a `@text` result, `canon edit` accepts the rename but it changes a key of the text file, so add `@json("<old name>")` to the field where the file must keep its key; ".
-3. **ERRORS.md:414** (applied by S2): W0001's text becomes `` `field {field} keeps the legacy prefix {prefix} in its Canon name: rename it {name} (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)` ``.
+   - "for a `@text` result, `canon edit` accepts the rename but it changes a key of the text file, so add `@json("<old name>")` to the field where the file must keep its key; ";
+   - in the `@stable` branch, "where a `load` or a data emit reads the field" becomes "where a `load`, a data emit or a `@text` result reaches the field".
+3. **ERRORS.md:414** (held back from S2: the orchestrator writes it, runs diaggen and `go test ./internal/diag -update` in LINT-TEXTFIX's commit, since the old text lives in 18 golden files LINT-TEXTFIX regenerates and the new one promises E34-TEXT's behaviour): W0001's text becomes `` `field {field} keeps the legacy prefix {prefix} in its Canon name: rename it {name} (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)` ``.
 4. **GUIDE:**
    - `port.md:279`: the row is deleted;
+   - `port.md:280`: "where a `load` or a data emit reads it" becomes "where a `load`, a data emit or a `@text` result reaches it";
    - `port.md:289-290`: "where a `load` or a data emit reads the field (never for a `@text` result)" becomes "where a `load`, a data emit or a `@text` result reaches the field";
    - `cli.md:201`: "A loaded or emitted field" becomes "A loaded, emitted or `@text`-written field".
 5. **DECISIONS text:**
@@ -5196,16 +5394,16 @@ W0001's message text only (the args are unchanged).
 - Lint (LINT-TEXTFIX):
   - `W0001_6`, `W0001_9` and `W0001_2`'s Texted case now print `fix` lines; regenerate them and edit each fixture's description line;
   - new `fix_3.txtar`: apply the fix on a `@text`-reached field, then lint reports nothing; it fails first.
-- Goldens holding the W0001 message (17 files):
+- Goldens holding the W0001 message (18 files; LINT-TEXTFIX regenerates them in the commit that writes the new text):
   - CLI `lint_errors`, `lint_fix`, `lint_json`, `lint_max_warnings`;
   - `internal/diag/testdata/messages.txtar`, the generated `codes.go`;
-  - `internal/lint/example_test.go`, `fix_1`, `fix_2`, `W0001_1`…`_9`.
+  - `internal/lint/example_test.go`'s `// Output:`, `fix_1`, `fix_2`, `W0001_1`…`_9`.
 
 #### Units
-| Unit | Packages | Tier | Size | Order |
+| Unit | Packages | Tier | Size | After |
 |---|---|---|---|---|
-| E34-TEXT | `internal/edit`; granted `api/rename_wire_test.go` | sonnet, opus review | XS | first |
-| LINT-TEXTFIX | `internal/lint`; the GUIDE lines go with GUIDE | sonnet | S | after E34-TEXT and S2 (the message) |
+| E34-TEXT | `internal/edit`; granted `api/rename_wire_test.go` | opus | S | EDIT-DIRUNDO |
+| LINT-TEXTFIX | `internal/lint` (`fix.go`, `lint.go`); granted `internal/edit/renamewire.go` (delete `TextReach`, lint's only caller gone) and `internal/edit/reach_export_test.go` (drop its TextReach column); ERRORS.md's W0001 row in its commit; the GUIDE lines go with GUIDE | sonnet | XS | E34-TEXT |
 
 #### Forecast
 - Sovereign: none; no rename is pending.
@@ -5247,7 +5445,8 @@ One rule, extending 443: **a `@go`, `@ts` or `@cpp` annotation on a declaration 
 | `check` or `warn` | `check` (`Check`) | existing word |
 | `type` whose body is not a `match` | `type alias` (`TypeAlias`) | existing word |
 
-- A declaration the checker broke is skipped, as today.
+- A declaration the checker broke is skipped, as today. `@ts(bigint)` on a fn without export is the checker's `E1118`
+  (D-TSBIGFN), which breaks the fn; this rule then skips it, so one finding stands.
 - Alternatives rejected:
   - **A new code:** one meaning, an annotation in a position it does not allow, already has its code, and 443 is the precedent;
   - **covering fns only (§19's wording):** leaves four silent no-ops of the same class.
@@ -5287,7 +5486,7 @@ One rule, extending 443: **a `@go`, `@ts` or `@cpp` annotation on a declaration 
 #### Tests
 `internal/ir/testdata/findings/E1118_4.txtar` (fails first: 0 findings today). One package with go, cpp and ts emits and an `emit text`, holding:
 - an unexported fn with `@go(name: "x y")`: one E1118 and no E8011;
-- an unexported fn with `@cpp` and `@ts`: two findings;
+- an unexported fn with `@cpp(name: "x")` and `@ts(name: "y")` (never `@ts(bigint)`): two findings;
 - a record with an unexported method, a `check`, and an `export fn` control;
 - a variant case's unexported method;
 - a `@text` fn with `@go`;
@@ -5338,7 +5537,7 @@ UNGEN-ANN:
   - A family whose rename does not clear stops the unit and is reported; it becomes fixed, and the spec list drops it.
 - **Simplify.** `declareFixed` and `innerFixed` become plain calls. A shared-only entry takes the note it was shared with, so a segment is fixed by default.
 - **No message change.** `foreignFixed` keeps "no @cpp(name:) renames it". Rejected alternative: dropping that clause to make it true even for a forgotten mark. That would lose the stop sign for truly fixed names, and the way out it names works either way.
-- **No family's variant changes.** All 15 defineRows stay `foreignDefine`.
+- **Every family a test pins keeps its variant:** the 15 `defineRow`s stay `foreignDefine`; a family whose rename does not clear becomes `foreignFixed`, logged (the marking rule above).
 
 #### Code
 `internal/ir`:
@@ -5350,12 +5549,10 @@ About +40/−30 lines plus about 10 new test rows.
 
 #### Spec text
 CODEGEN §7.9 (`spec/CODEGEN.md:2906`): from "is `E8005` `foreignDefine` (`foreignId` when…" through "…the record is named)", replaced by:
-> is `E8005`: `foreignDefine` when `@cpp(name:)` on the declaration the finding names renames it (that declaration's own C++ name and the names the generator builds on it: a type's class, its enum tables and helpers, kind and branch enums, an enumerator, a kind member, `As<Case>`, a constant, a field's, method's or value's getter, a snapshot getter, a package fn, the reader `Read_…` of another package's class, a constexpr fn's cells); `foreignId` when the name is a table id; `foreignDerived` when it is built on the Canon name of a value, a field, a stored fn or a parameter, which `@cpp(name:)` does not change: [the current list, unchanged]; otherwise `foreignFixed`, whose way out, a use of a type of the defining package, always works: among them the members every entry, container, class, access struct, snapshot, store and conformance namespace has (`GetId`, `Get`, `Decode`, `Parse`, `Data`, `Build`, `Capture` …), the overloads `ToName`, `ToWire`, `IsRetired`, `IsKnown` and `ToCode`, `to_json` and `from_json`, names built on the package's last segment, and a namespace segment (DECISIONS D-PLANDEFAULT); for `<Rec>Id`, `<Rec>IdFromWire` and `<Element>Row` the record is named
-
-The bracketed part keeps today's text verbatim.
+> is `E8005`: `foreignDefine` when `@cpp(name:)` on the declaration the finding names renames it (that declaration's own C++ name and the names the generator builds on it: a type's class, its enum tables and helpers, kind and branch enums, an enumerator, a kind member, `As<Case>`, a constant, a field's, method's or value's getter, a snapshot getter, a package fn, the reader `Read_…` of another package's class, a constexpr fn's cells); `foreignId` when the name is a table id; `foreignDerived` when it is built on the Canon name of a value, a field, a stored fn or a parameter, which `@cpp(name:)` does not change: a value's container, `k<V>Schema`, `Data::<v>`, `<v>_ref`, the snapshot member `<v>_`, `Load<V>`, `detail::<P>Access::Load<V>` and a define table's `k<T>Defines`; a field's or stored fn's storage `<f>_` and `<f>_ref_`, a define value's member, `FindBy<F>` with its two indexes, an input slot and a branch table `k<T><F>Branches`; a fn's `Data::<fn>`, `<Class>_<fn>`, conformance vector struct and table, a parameter's vector field; a dependent type's arm names; otherwise `foreignFixed`, whose way out, a use of a type of the defining package, always works: among them the members every entry, container, class, access struct, snapshot, store and conformance namespace has (`GetId`, `Get`, `Decode`, `Parse`, `Data`, `Build`, `Capture` …), the overloads `ToName`, `ToWire`, `IsRetired`, `IsKnown` and `ToCode`, `to_json` and `from_json`, names built on the package's last segment, and a namespace segment (DECISIONS D-PLANDEFAULT); for `<Rec>Id`, `<Rec>IdFromWire` and `<Element>Row` the record is named
 
 DECISIONS text:
-> D-PLANDEFAULT. **An E8005 foreign-define finding names `@cpp(name:)` only where it renames the name (CODEGEN.md §7.9; amends 442).** A C++ plan name is `foreignFixed` unless the plan marks it `foreignDefine` (an override on its declaration renames it, proved by a rename that clears the finding), `foreignDerived` or `foreignId`. A name a later change adds unmarked so gets the one way out that always works, a use of a type of the defining package. No family's variant changes. Reason: 442 left `foreignDefine` the default, so a new plan name that forgot its mark advised a rename that left the finding in place, the dead end 442 fixed; 49,530 of the 57,048 names Resource's 120 C++ plans declare were unmarked.
+> D-PLANDEFAULT. **An E8005 foreign-define finding names `@cpp(name:)` only where it renames the name (CODEGEN.md §7.9; amends 442).** A C++ plan name is `foreignFixed` unless the plan marks it `foreignDefine` (an override on its declaration renames it, proved by a rename that clears the finding), `foreignDerived` or `foreignId`. A name a later change adds unmarked so gets the one way out that always works, a use of a type of the defining package. Every family a test pins keeps its variant (the 15 `defineRow`s stay `foreignDefine`); a family whose rename does not clear becomes `foreignFixed`, logged. Reason: 442 left `foreignDefine` the default, so a new plan name that forgot its mark advised a rename that left the finding in place, the dead end 442 fixed; 49,530 of the 57,048 names Resource's 120 C++ plans declare were unmarked.
 
 #### Diagnostics
 No new code or variant; ERRORS.md is unchanged.
@@ -5431,11 +5628,11 @@ None (S1 only).
 |---|---|---|---|---|
 | TS-BRAND | `internal/gen/ts` (`runtime/helpers.ts.txt`'s `CanonEvalError` unit; the CODEGEN §8.2 listing in the same commit) | sonnet | S | S2; first in the gen/ts queue |
 | FUZZ-READER | `internal/gen/cpp` test files (`reader_diff_main.cpp`, new `reader_fuzz_test.go`, `testdata/reader/json.dict`); the Makefile's `fuzz-reader` and `fuzz-reader-judge` | sonnet | S | S2 |
-| READER-NODES | `internal/gen/cpp/runtime` (`canon_runtime_json.h.txt`; CODEGEN §7.5 in the same commit) and its tests | opus | S-M | FUZZ-READER, CPP-RT-FORMULAS (same package, one at a time) |
-| E34-TEXT | `internal/edit` | opus | S | the edit queue (§19's units first) |
-| LINT-TEXTFIX | `internal/lint`; ERRORS' W0001 text is S2's | sonnet | XS | E34-TEXT |
-| UNGEN-ANN | `internal/ir` (the annotation-site rule) | sonnet | S | S2 |
-| HINT-DEFAULT | `internal/ir` (the C++ plan's `foreignFixed` default and its marks) | sonnet, opus review | M | UNGEN-ANN (both `internal/ir`, disjoint files: may run at once if their files do not overlap; §22.2 decides) |
+| READER-NODES | `internal/gen/cpp/runtime` (`canon_runtime_json.h.txt`; CODEGEN §7.5 in the same commit); granted `internal/gen/cpp` `reader_diff_test.go` (seeds), new `strict_nodes_test.go`, `testdata/main/strict_nodes_main.cpp` | opus | S-M | FUZZ-READER, CPP-RT-FORMULAS (same package, one at a time) |
+| E34-TEXT | `internal/edit`; granted `api/rename_wire_test.go` | opus | S | EDIT-DIRUNDO |
+| LINT-TEXTFIX | `internal/lint` (`fix.go`, `lint.go`); granted `internal/edit/renamewire.go` (delete `TextReach`, lint's only caller gone) and `internal/edit/reach_export_test.go` (drop its TextReach column); ERRORS.md's W0001 row in its commit | sonnet | XS | E34-TEXT |
+| UNGEN-ANN | `internal/ir` (`rules_cppdefines.go`, `rules_emit.go`: the annotation-site rule) | sonnet | S | S2 |
+| HINT-DEFAULT | `internal/ir` (the C++ plan's `foreignFixed` default and its marks) | sonnet, opus review | M | UNGEN-ANN (§22.2's queue) |
 
 ### 16.6 Sovereign impact (for the reply)
 
@@ -5483,7 +5680,7 @@ switches are research tools, not design: no unit adds them.
    - EVAL-STOREFOUND at depth 20: 5.4 s / 1.26 GB.
    - EVAL-WHEREPERPATH at depth 20: 1.4 s. It is charged and so bounded by the budget, by design.
    - Why out: only invalid values (or charged steps) trigger them, and only with path-doubling sharing 16 or more levels deep; nothing in Sovereign does this. VERIFY-SHAREDFOUND's exact fix needs the "risky replay"; the alternative is a size limit, which is a Louis-call (DECISIONS 195).
-6. **No new diagnostic, no spec text, no DECISIONS item is required. Sovereign outputs do not change.**
+6. **No new diagnostic and no spec text; D-MAPINDEX and D-TESTRELEASE record the two adopted changes. Sovereign outputs do not change.**
 
 **Environment.** Measurement tree `/var/tmp/canon-040-measure/proj/Resource/Config`:
 - Resource 3469dd0e: 146 packages, 843 tests, no layers.
@@ -5745,13 +5942,12 @@ Each walk meets a container once:
   - fastest of `sharedVerifyTries`; growth at most `sharedVerifyGrowth` (16×), reusing `openShared` from `api/shared_verify_scale_test.go`;
   - it fails first: release json at d26 is about 55× d12;
   - plus an E8101 pin (an unsafe int inside a shared list in a ts emit, reported once).
-- Spec, DECISIONS, codes: none. EVALUATION §8.1 already says "an instance met again is skipped"; containers met again are invisible.
+- Spec, DECISIONS, codes: none. EVALUATION §8.1 runs a check once per instance; containers met again are invisible.
 - Unit IR-SHAREDWALK: `internal/ir` (6 files) plus the api test. Tier sonnet. Size S: about 180 production lines.
 - Forecast: `canon check` and LSP stay linear on emitted shared values. `build` stays bound by its output.
 
 
-No DECISIONS item: EVALUATION §8.1 already says "an instance met again is skipped", and a container met again is not
-observable. The unit's commit message cites DECISIONS 507, 509, 511 and 513 (the v0.3 items that walk a shared value
+No DECISIONS item: EVALUATION §8.1 runs a check once per instance, and a container met again is not observable. The unit's commit message cites DECISIONS 507, 509, 511 and 513 (the v0.3 items that walk a shared value
 once).
 
 ### 17.4 Decided out, the documented limits kept: VERIFY-SHAREDFOUND, EVAL-STOREFOUND, EVAL-WHEREPERPATH, EVAL-KEPTLITSRELEASE
@@ -5832,7 +6028,7 @@ levels of path-doubling across distinct instances; nothing in Sovereign does it,
 across visits (the "risky replay" v0.3 declined). A cap on a value's size would bound them, but DECISIONS 195 makes such
 a limit Louis's call: it is in the philosophy file (§0), default "no cap". EVAL-KEPTLITSRELEASE is answered by 17.2.
 `internal/eval/sharedscale_test.go`, kept by v0.3 only in `refs/archive/worktree-agent-af237626184db8132` (`32ec3c0d`),
-lands as a test-only pin in TIDY (§22.5).
+lands as a test-only pin in TIDY (§22.2), before CLEANUP.
 
 ### 17.5 Units
 
@@ -5946,12 +6142,12 @@ The defect is wider than the log's `entry cs.one {}`. Every `entry` declaration 
   - No example golden changes.
 
 #### Spec text
- None required. This clarification is recommended, replacing EVALUATION §13's "A table entry: from its key token to the end of its body.":
+S1 applies it: EVALUATION §13's "A table entry: from its key token to the end of its body." becomes:
 > A table or keyed-list entry, in a literal or declared with `entry t.k { … }`: from its key token to the end of its body; a `retired` modifier, annotations and the `entry t.` head lie outside it (DECISIONS D-ENTRYSPAN).
 
 In §8.3, "for a table entry, its key token" becomes "for a table or keyed-list entry, in a literal or an `entry` declaration, its key token".
 
-**DECISIONS (recommended, because API-visible spans move).**
+**DECISIONS text.**
 > D-ENTRYSPAN. **An entry's provenance starts at its key token (EVALUATION.md §8.3, §13; API.md R11).** An entry written in a table literal or declared with `entry t.k { … }` is located from its key token to the end of its body; `retired`, annotations and the `entry t.` head lie outside, where the checker's entry findings already were. `Origin`, `canon explain`, a Graph node's span and the findings located at the instance (`E5001`, `W5001`) move to the key token; nothing else changes. Reason: v0.3 run (EVAL-ENTRYSPAN): `entry cs.one {}` and `retired three {}` were located at column 1 and at `retired`.
 
 #### Tests
@@ -5959,10 +6155,12 @@ In §8.3, "for a table entry, its key token" becomes "for a table or keyed-list 
 - eval `testdata/prov/entryspan.txtar` (cites EVALUATION.md §13, §8.3): the five rows above plus E5001 at 3:10. Fails first at HEAD.
 - `TestEntryAt` re-pinned to the new span.
 - graph_json golden regenerated with `-update`; read the diff.
+- `internal/build/testdata/builds/identity_members.txtar` regenerated: its `E5001` at `a/a.canon:16:3` (`retired old {…}`)
+  moves to `16:11` (EVAL-LITKEY rewrites the file later).
 
 #### Unit
  EVAL-ENTRYSPAN.
-- Owner internal/eval. Granted internal/edit/{index.go, walk.go, spelling.go, index_internal_test.go} and the cli golden.
+- Owner internal/eval. Granted internal/edit/{index.go, walk.go, spelling.go, index_internal_test.go}, the cli golden and `internal/build/testdata/builds/identity_members.txtar`.
 - Opus, because it touches edit's editability matching.
 - Size S: about 50 lines in eval and 20 in edit.
 
@@ -6025,7 +6223,7 @@ In §8.3, "for a table entry, its key token" becomes "for a table or keyed-list 
 - **Prototype** (field part only, about 60 lines): the rows come out as designed. No E3003 at the field rows. E3002 "expected String, found Int" in the String-returning fn. E3003 stays at `nothere` and in the notVariant case. `go test ./internal/check/` passes with no golden churn.
 
 **Spec text.** TYPES.md §6.6 "Conditions in error" (TYPES.md:675-684), replaced whole:
-> **Conditions in error.** A row whose operand has the error type (§1) gives, on the side that row fills, an *unsure* fact for each path some reading of that operand would give: the paths that differ from `p` only in its part in error and whose root is declared before the condition, or `p` itself on both sides when the other operand of `p == e` is in error, or, when the case of `p is c` names no case of `p`'s variant `V` (`E3605`), `p` of *some case* of `V`. A condition in error that is no row gives no facts. An unsure fact narrows `T?` to `T`, never to a case, and silences only the findings on that path's presence (`E3402`, `E3403`, `W3401`, a missing `none` arm, a `none` pattern) and, for a path of some case of `V`, those that some case of `V` avoids: a field of `p` that a case of `V` declares is no `E3003`, and has that field's type when every case declaring it gives the same type, else the error type; a method that one case of `V` declares is called as that case's, and one that several declare has the error type, its arguments checked alone; `p` where a case type of `V` is expected is no `E3002`. A member no case of `V` declares stays `E3003`, and every other use of `p` is judged at `V`. A local with no type annotation that an unsure read initialises keeps its `T?`, or its some-case fact, under an unsure fact, which kills remove. The facts after a statement keep no unsure fact that both sides of its own condition added (DECISIONS 516, D-SOMECASE).
+> **Conditions in error.** A row whose operand has the error type (§1) gives, on the side that row fills, an *unsure* fact for each path some reading of that operand would give: the paths that differ from `p` only in its part in error and whose root is declared before the condition, or `p` itself on both sides when the other operand of `p == e` is in error, or `p` with no case when the case of `p is c` names none (`E3605`), and then, when `p`'s type (an optional unwrapped) is a variant `V`, `p` of *some case* of `V`. A condition in error that is no row gives no facts. An unsure fact narrows `T?` to `T`, never to a case, and silences only the findings on that path's presence (`E3402`, `E3403`, `W3401`, a missing `none` arm, a `none` pattern) and, for a path of some case of `V`, those that some case of `V` avoids: a field of `p` that a case of `V` declares is no `E3003`, and has that field's type when every case declaring it gives the same type, else the error type; a method that one case of `V` declares is called as that case's, and one that several declare has the error type, its arguments checked alone; `p` where a case type of `V` is expected is no `E3002`. A member no case of `V` declares stays `E3003`, and every other use of `p` is judged at `V`. A local with no type annotation that an unsure read initialises keeps its `T?`, or its some-case fact, under an unsure fact, which kills remove. The facts after a statement keep no unsure fact that both sides of its own condition added (DECISIONS 516, D-SOMECASE).
 
 **DECISIONS.**
 > D-SOMECASE. **A path whose `is` names no case is of some case of its variant (TYPES.md §1, §6.6, §8.3; ERRORS.md E3003, E3002, E3605; amends 516).** When the case of `p is c` names no case of `p`'s variant `V`, the true side holds an unsure fact that `p` is of some case of `V`. A field or method of `p` that a case of `V` declares is then no `E3003`: a field has its type when every case declaring it agrees, else the error type; a method one case declares is checked as that case's, one several declare has the error type with its arguments checked alone. `p` where a case type of `V` is expected is no `E3002`. A member no case declares stays `E3003`, `is` on a non-variant gives no such fact, and everything else is judged at `V` (364). An unannotated local an unsure read initialises keeps the fact until killed. This replaces 516's known limit. Reason: v0.3 run (CHECK-E2102CASCADE review): `if reward is itme { total += reward.count }` reported `E3003 … has no field count`, with the hint to narrow, under a condition some reading narrows.
@@ -6176,7 +6374,7 @@ Unchanged around it:
 **Unit.** EVAL-LITKEY.
 - internal/eval (convert.go 173 lines, lists.go 355).
 - Granted the build golden.
-- The orchestrator writes the ERRORS.md rows first; the builder regenerates codes.go.
+- Its ERRORS.md rows and the `E4004.At` → `AtSlot` rename land with S2.
 - Opus, S.
 
 **Forecast.** Low risk. The instrumented Resource check met **0** keyed-list elements that were existing entries: no new E4004 and no changed value.
@@ -6288,13 +6486,14 @@ contract changes. It is information, not a question.
   `n++` with no overflow check, so past `INT64_MAX` the loop variable wraps to `INT64_MIN` and the loop continues with
   wrong values until the step budget stops it (`E4401`).
 - That is a wrong value, a bug under §0's bar.
-- **Ruling:** the range iterator signals `E4101` (the integer-overflow code, CONFORMANCE §3) when the next value would pass
-  the largest `Int`, before binding it; a closed range is unaffected (`..=` up to `INT64_MAX` is already `E4101` before
-  the first iteration, `ops.go:242-256`).
+- **Ruling:** the range iterator signals `E4101` `integer` (the integer-overflow code, CONFORMANCE §3) at the range
+  expression, as `evalRange` reports `a..=b`, when the next value would pass the largest `Int`, before binding it; a
+  closed range is unaffected (`..=` up to `INT64_MAX` is already `E4101` before the first iteration, `ops.go:242-256`).
 - > D-OPENRANGE. **An open range stops with `E4101` before it passes the largest `Int` (EVALUATION.md §6.1; TYPES.md §13.3).** Iterating `a..` signals `E4101` when the next value would exceed the largest `Int`, instead of wrapping to the smallest. Reason: v0.4 planning (P1): the iterator's unchecked increment wrapped, giving wrong values until the step budget stopped the loop.
 - Test: `internal/eval` findings txtar `for x in (9223372036854775806)..` with a `break` after three values expects `E4101`
-  at the third step; it fails first (today the third value is `-9223372036854775808`). Spec text: EVALUATION §6.1's range
-  bullet gains "an open range signals `E4101` before passing the largest `Int`".
+  at the third step; it fails first (today the third value is `-9223372036854775808`). Spec text (S1): EVALUATION §6.1's
+  bullet "`a..=b` with `b` the largest `Int` is `E4101`." becomes "`a..=b` with `b` the largest `Int` is `E4101`, and
+  iterating `a..` is `E4101` at the step that would pass the largest `Int` (DECISIONS D-OPENRANGE)."
 - Unit EVAL-OPENRANGE: `internal/eval` (`lists.go`), opus (an evaluator semantics change), XS.
 
 ### 18.7 Run-log notes outside this section
@@ -6326,7 +6525,7 @@ out, SYN-AMENDHEAD and CHECK-AMENDTABLEKEY).
 |---|---|---|---|---|
 | CHECK-SOMECASE | `internal/check` (`facts.go`, `facts_unsure.go`, `chain.go`, `call.go`, `convert.go`; `E3605_4.txtar`) | opus (516 needed three rounds against over-silencing) | M | the check queue (§22.2) |
 | CHK-COLLOUT | `internal/check` tests (`namekeys_test.go`, `complete_test.go`) | sonnet | XS | CHECK-SOMECASE |
-| EVAL-ENTRYSPAN | `internal/eval` (`run.go`, `root.go`, `lists.go`, `records.go`); granted `internal/edit` (`index.go`, `walk.go`, `spelling.go`, `index_internal_test.go`) and `internal/cli/testdata/commands/graph_json.txtar` | opus | S | the eval queue; its edit files after the edit queue's units |
+| EVAL-ENTRYSPAN | `internal/eval` (`run.go`, `root.go`, `lists.go`, `records.go`); granted `internal/edit` (`index.go`, `walk.go`, `spelling.go`, `index_internal_test.go`), `internal/cli/testdata/commands/graph_json.txtar` and `internal/build/testdata/builds/identity_members.txtar` | opus | S | the eval queue; its edit files after the edit queue's units |
 | EVAL-LITKEY | `internal/eval` (`convert.go`, `lists.go`); granted `internal/build/testdata/builds/identity_members.txtar` | opus | S | EVAL-ENTRYSPAN (both edit `lists.go`) |
 | API-LAYERCAUSE | `api` (`value_cause.go`, `refs_brokenlayer_test.go`) | sonnet | S | S2 |
 | EVAL-OPENRANGE | `internal/eval` (`lists.go`) | opus | XS | EVAL-LITKEY (`lists.go`) |
@@ -6395,7 +6594,11 @@ What stays the same:
 #### Design
 **`internal/build/layers.go`**
 - `LayerRun` gains `Plain bool`.
-- In `Layered`, when `lr.Plain && len(active) > 0`:
+- `Layered` keeps its signature. A new `func (a *Analysis) LayeredAll(ctx context.Context, res *Result, lr LayerRun) (LayerOut, error)`,
+  with `LayerOut{Result *Result; Stacked, Plain []*Analysis}`, carries the plain analyses. `Layered` wraps it; only
+  `workspace.layered` reads `Plain`, so `Layered`'s callers (`internal/build/tests.go:175`,
+  `internal/workspace/layers_internal_test.go:117`) do not change.
+- In `LayeredAll`, when `lr.Plain && len(active) > 0`:
   - `base := a.r.p.WithLayers(nil).WithCache(nil).AnalyzeOnly(ctx, lr.Pkgs)`.
   - `singles := base.layerParts(ctx, lr.Pkgs)`, which reuses today's code: in `base` every declared layer is inactive. Drop the part whose stack equals `active` when `len(active) == 1`.
 - Merge order:
@@ -6403,7 +6606,7 @@ What stays the same:
   2. the base part, named `""`;
   3. the stacked parts (463);
   4. the singles.
-- `Layered` returns the stacked analyses in its slice, as today, and the plain ones as a new third result, or as a small struct.
+- `LayerOut.Stacked` holds the stacked analyses, as `Layered`'s slice does today, and `LayerOut.Plain` the plain ones.
 
 **`internal/build/layermerge.go` (`merge.add`)**
 - The base part's finding keys go into a new `baseWorld map[findingKey]bool`.
@@ -6411,7 +6614,7 @@ What stays the same:
 - The 472 key (finding plus layer) stays for everything else.
 
 **`internal/workspace/layers.go` (`layered`)**
-- Pass `Plain: true`.
+- Call `LayeredAll` with `Plain: true`.
 - Append the reads of the plain analyses (`a.Consulted(pkg)` for each `a.Selected()`) to `o.layerReads` (S5).
 - `o.layers` (handed to `keepEvent`, `edit.go:270`) stays the stacked set only, so the event remains `Check`'s.
 
@@ -6428,7 +6631,7 @@ Other notes:
 > While `Options.Layers` is not empty, the re-check also judges the worlds `canon check` judges without layers, since the edit writes the files they read: the affected packages are analysed once with no layer, and, for each layer that they or a package they import declare, in name order, the affected packages importing its declarer are analysed with that layer alone, unless that layer alone is `Options.Layers`. A finding these analyses add joins `Findings` and counts for E19 as the re-check's own: one the analysis with no layer adds names no layer, one a layer alone adds names that layer (F11), and a finding of a layer alone that no amendment of it produced and that the analysis with no layer also has is the base's and is not repeated. What they consult joins the staleness check (S5). A watch event still reports `Check`'s findings (W13): these analyses are the edit's alone (DECISIONS D-RECHECKPLAIN).
 
 **DECISIONS 506, in-place note:**
-> (Amended <date>: the first known limit is closed by D-RECHECKPLAIN.)
+> (Amended <date>: the first known limit is closed by D-RECHECKPLAIN; 474's "a clean edit adds no analysis" concerns its Undo check, which still adds none, not E18's re-check.)
 
 #### DECISIONS text
 > D-RECHECKPLAIN. **An edit made while layers are active is also re-checked in the worlds `canon check` judges without layers (API.md E17a, E18, E19, S5; extends 463; closes 506's first known limit).** While `Options.Layers` is not empty, the re-check analyses the affected packages once with no layer and once per declared layer alone (in name order; the stack the session already analyses is not repeated). A finding these analyses add refuses the edit as the re-check's own (E19), named by no layer or by that layer (F11); a base finding is not repeated under a layer that did not produce it. `canon check --layer`, build, test and watch keep 469's worlds; 474's Undo check still adds no analysis. Cost: one analysis plus one per declared layer, only in a layered session. Reason: v0.3 run (EDIT-REFS4 review) and the v0.4 planning probes: under an active layer, a rename whose base read the layer masked (`bb.oo[KX]`) was written and left `canon check` failing with `E4002` in the base; one whose break only a layer alone shows (`qa`'s `bb.oo[KX]` with `dev` active) left it failing with `E4002` named `qa`.
@@ -6448,7 +6651,7 @@ All fail first unless marked as a pin. Each cites API.md E17a, E18 or E19.
 
 #### Unit
 **RECHECK-PLAIN** (opus: concurrency, merge determinism, S5).
-- Granted: `internal/build` (`layers.go`, `layermerge.go`), `internal/workspace` (`layers.go`, `edit.go`, `editscope.go`) and one new api test file.
+- Granted: `internal/build` (`layers.go`, `layermerge.go`), `internal/workspace` (`layers.go`, `edit.go`, `editscope.go`, and a new `recheck_plain_internal_test.go` for tests 4-6) and one new api test file.
 - Size S-M, after the spec-sync step.
 - Before it lands, the 48,550-verdict Editable/Apply parity walk (`apply_parity_walk_test.go`) runs again and stays clean.
 
@@ -6481,11 +6684,13 @@ A wrong answer from the `Refs` read API (it breaks 489's "Refs lists exactly wha
 Fix in code. No new spec rule is needed: 506 already says such a token "is listed under the target".
 
 #### Design
-`letPathEntries`, which `instanceAt` uses, also returns the base evaluation's entries:
+`instanceAt`, and only it, also reads the base evaluation's entries:
 - for each entry `e` at the path, every version `s.a.History(append(res.values(), e)...)[1:]`;
 - every entry of each earlier version of the collection, `s.a.History(res.values()...)[1:]`.
 
-This mirrors `keyBase` and `replaced`. Graph is unaffected: code refs make no edges (R11).
+This mirrors `keyBase` and `replaced`. `letPathEntries` is unchanged, because Graph's scan reads it (`graphscan.go:131`).
+Test `TestGraphUnchangedUnderReplacedEntry` (cites API.md R11): the fixture with a value `ref bb.oo` keyed `x`, layer
+active, gives today's edges. It is a pin; prove it can fail by routing the History entries through `letPathEntries`.
 
 #### Spec text
 None. DECISIONS 506 takes an in-place note:
@@ -6497,6 +6702,7 @@ None. DECISIONS 506 takes an in-place note:
 - `TestRefsRenameParityUnderReplacedEntry`: read forms `bb.oo.x.w`, `bb.oo["x"].w`, `bb.oo.hasKey("x")`, `{ref bb.oo: Int} = { x: 1 }`, through `dd = { ...bb }`, and through `ee = [{ ...bb, id: "e" }]`, each active and inactive.
   - Assert set equality: the `p/p.canon` lines `Refs` lists (value/key/code) equal the lines the Rename changes (by line diff), or the Rename is refused `computed` with Detail naming them (506).
   - The Undo restores the bytes.
+- `TestGraphUnchangedUnderReplacedEntry` (R11): the pin of the Design above.
 
 #### Unit
 **EDIT-REFSBASE**: `internal/edit` (`refs.go`); opus; XS-S; in the edit queue.
@@ -6579,7 +6785,7 @@ For reference, the valued forms the repairs must match:
 #### Spec text
 
 **API.md E19.** "On a root table with no value, `Remove`, `Retire`, `AddEntry`, `Move`, and `Set`/`Reset` of an entry or its field are written from source, a `load.dir` table from the files its walk matches (DECISIONS 508); any other root with no value takes a `Set` of the whole root." becomes:
-> On a root table with no value, `Remove`, `Retire`, `AddEntry`, `Move`, and `Set`/`Reset` of an entry or its field are written from source: a `.canon` literal from its items, a `load.dir` table from the files its walk matches and a single-file `load` table from its file's object, each read at its `at:` path (DECISIONS 508, D-JSONREPAIR2); a field whose wire form is no single member of its entry's object (`@json(path:)`, `inline`, `pairs`) takes only a `Set` of its whole entry there. A file that does not parse or repeats a key, and a key two files of a walk state, keep the root's error. Any other root with no value takes a `Set` of the whole root, a JSON-loaded one written into its file at its `at:` path.
+> On a root table with no value, `Remove`, `Retire`, `AddEntry`, `Move`, and `Set`/`Reset` of an entry or its field are written from source: a `.canon` literal from its items, a `load.dir` table from the files its walk matches and a single-file `load` table from its file's object, each read at its `at:` path (DECISIONS 508, D-JSONREPAIR2); a field whose wire form is no single member of its entry's object (`@json(path:)`, `inline`, `pairs`) takes only a `Set` of its whole entry there, and a `partial` load's entry holding keys no field claims not even that (DECISIONS 471). A file that does not parse or repeats a key, and a key two files of a walk state, keep the root's error. Any other root with no value takes a `Set` of the whole root, a JSON-loaded one written into its file at its `at:` path.
 
 **API.md E10.** Append:
 > On a table with no value, a `Retire` of an entry whose object holds `"$retired": false` replaces that member by `"$retired": true` as the first key (D-JSONREPAIR2).
@@ -6590,16 +6796,20 @@ For reference, the valued forms the repairs must match:
 **API.md N4.** Append after "…requires `@files`, else `ErrNotEditable` with reason `order`.":
 > So does a `Remove` of such an element whose Undo would re-add it (E23, DECISIONS 466), before anything is written, unless its old value is held in error (E22).
 
-**API.md W5.** The allowlist gains "give the let a @files template, so a re-added entry has a path" for that refusal.
+**API.md W5.** After "'remove that line first' for a `Rename` that exactly one layer line blocks" insert:
+> ; "give the let a @files template, so a re-added entry has a path" for a `Remove` of a `load.dir` element its Undo could not place (N4)
+
+**API.md §7.2, the `format` reason row** (`:954`): before its closing `|`, append:
+> ; an `AddEntry` into a `load.dir` whose `at:` path holds an index other than `[0]` (N5)
 
 **DECISIONS 508, in-place note:**
 > (Amended <date>: its known limits are ruled by D-JSONREPAIR2.)
 
 #### DECISIONS text
-> D-JSONREPAIR2. **A single-file JSON table, a `load.dir` with `at:` and a JSON-loaded root are repaired from their files; `"$retired": false` takes a `Retire` (API.md E10, E19, N4, N5, W5; amends 508; applies 466).** A root table with no value that a single-file `load` reads is planned from its file's object at its `at:` path, as 508 plans a `load.dir` from its files, and a `load.dir` with `at:` reads each file at that path. A new `load.dir` element under `at:` is written nested so the load reads it back. Any other JSON-loaded root with no value takes a `Set` of the whole root, written into its file. `Retire` of an object holding `"$retired": false` writes `true` first; a whole-entry `Set` drops it. A field whose wire form is no single member of its object takes only a whole-entry `Set` there, and a stem two files share keeps the root's error, its way out the file system. A `Remove` whose re-adding N4 cannot place is refused up front (466). Reason: v0.3 known limits (508) and the v0.4 planning probes: every op on such roots was `ErrNoValue`; an `AddEntry` under `at:` wrote a file its own load could not read (`E7106`), and a `Remove` under `at:` or a `**` glob was written with an Undo that could not apply.
+> D-JSONREPAIR2. **A single-file JSON table, a `load.dir` with `at:` and a JSON-loaded root are repaired from their files; `"$retired": false` takes a `Retire` (API.md E10, E19, N4, N5, W5; amends 508; applies 466).** A root table with no value that a single-file `load` reads is planned from its file's object at its `at:` path, as 508 plans a `load.dir` from its files, and a `load.dir` with `at:` reads each file at that path. A new `load.dir` element under `at:` is written nested so the load reads it back. Any other JSON-loaded root with no value takes a `Set` of the whole root, written into its file. `Retire` of an object holding `"$retired": false` writes `true` first; a whole-entry `Set` drops it. A field whose wire form is no single member of its object takes only a whole-entry `Set` there, and a `partial` load's entry holding keys no field claims not even that (471); a stem two files share keeps the root's error, its way out the file system. A `Remove` whose re-adding N4 cannot place is refused up front (466). Reason: v0.3 known limits (508) and the v0.4 planning probes: every op on such roots was `ErrNoValue`; an `AddEntry` under `at:` wrote a file its own load could not read (`E7106`), and a `Remove` under `at:` or a `**` glob was written with an Undo that could not apply.
 
 #### Tests
-`api/edit_poisoned_more_test.go` and `api/edit_dir_undo_test.go`; each fails first on unchanged files. Each test cites API.md E19, E22 and E23, plus N4/N5 where they apply.
+`api/edit_poisoned_file_test.go` (new) and `api/edit_dir_undo_test.go` (new); each fails first on unchanged files. Each test cites API.md E19, E22 and E23, plus N4/N5 where they apply.
 - Shape (a): a Remove, Set and AddEntry row each. The Undo form equals the valued table's (the `TestEditPoisonedDirUndoForm` pattern), and the bytes come back after the Undo.
 - Shape (a'): stays ErrNoValue. A pin.
 - Shape (b): rows at `at: "t"`.
@@ -6628,21 +6838,21 @@ speed items (§17), ENTRYSPAN, the `E3605` and 516 false `E3003`s, 514's empty c
 `types.Collection` and 501's warm decode (§18), ADR-0026 §19's named items (§14-§16), and the formulas.
 
 Legend: **bug** = a wrong verdict, crash or hang, or a refused promised edit (fixed in v0.4, §0); **limit**;
-**wording** = spec text (S1 applies it); **nit** (CLEANUP or a TIDY unit); **process**. "Synced" means the text is
+**wording** = spec text (S1 applies it); **nit** (TIDY, §22.2); **process**. "Synced" means the text is
 present at `cbcd0eee` (the v0.3 run's spec syncs).
 
 ### 20.1 log-2026-11-02 (v0.3 S0 to waves D-E)
 
 | # | Item | At HEAD | Cat. | Ruling |
 |---|---|---|---|---|
-| 1 | l.120: a quoted `"go"` out_templates key reads "is not an emit target: expected go…"; a quoted root reads "is not a declared root" | still true (ERRORS.md:489, :511) | nit (self-contradicting message) **NB4** | Unit PROJECT-QUOTEDKEY (`internal/project`, sonnet, XS): new variants (text S-13) |
+| 1 | l.120: a quoted `"go"` out_templates key reads "is not an emit target: expected go…"; a quoted root reads "is not a declared root" | still true (ERRORS.md:489, :511) | nit (self-contradicting message) **NB4** | Unit PROJECT-QUOTEDKEY (`internal/project`, sonnet, XS): new variants (text S-13). Tests, each failing first: `internal/project/testdata/findings/E1019_7.txtar` (a quoted target → `targetQuoted`) and `E1009_5.txtar` (a quoted root → `templateRootQuoted`) |
 | 2 | l.148: unclosed out_templates rebalanced by a stray `}` loses E1132 beside E1116 | reading: true | limit (invalid input) | Decided out: the file already fails E1116, and §0 classes "a shape no valid program has" as no bug. Record corrected |
 | 3 | l.150: `tsTarget` and `portablePunct` drift from check | pinned by `TestTemplateTargetsMatchEmitTargets` and `TestTemplateCharsetMatchesOut` (`internal/check/emittemplate_test.go:123,146`) | nit | Closed (the tying tests exist) |
 | 4 | l.150: one token scan per out_templates key | true | nit (perf) | Decided out: project.canon is tiny |
-| 5 | l.165: `keptLits.literal` grows for the Evaluator's life | — | speed | Speed pass (EVAL-KEPTLITSRELEASE) |
+| 5 | l.165: `keptLits.literal` grows for the Evaluator's life | — | speed | Decided out in §17.2 (EVAL-KEPTLITSRELEASE: 3.6 MB, released with the test run) |
 | 6 | l.181: TYPES §15's constant-expression bullet omits a field read of a record constant | still owed (TYPES §15 bullet 1) | wording | S-4 |
 | 7 | l.184: CODEGEN dependency row names `parse(…, allow_exceptions)` only | row at CODEGEN §9, line 3181. `sax_parse` reads every file (runtime `.h.txt:895,918,949`); `Json::parse(key,nullptr,false)` remains at `:1409` | wording | S-1 (the row is incomplete, not wrong) |
-| 8 | l.200: an emit related to a glob base generates its outputs on every check | true | speed | Speed pass. 0 Sovereign sites (Resource has no `load.dir`) |
+| 8 | l.200: an emit related to a glob base generates its outputs on every check | true | speed | Parked (robustness before speed, Louis 2026-10-14): not in v0.4; listed in §24. 0 Sovereign sites (Resource has no `load.dir`) |
 | 9 | l.203: CODEGEN §2.11 does not say a TS expression-bodied arrow is no function | still owed (§2.11, line 675) | wording | S-2 |
 | 10 | l.204/219: a check-time fold's E3206 reads "0 fails where" | fixed (DEFAULT-FOLD r3: `foldWritten`, `internal/eval/walk.go:187-188`) | — | Closed |
 | 11 | l.208: EVALUATION §5's 446 paragraph says "judged at its type"; DECISIONS 446 cites TYPES §11.6, which has no 446 text | still owed (EVALUATION.md:292; TYPES §11.6) | wording | S-5 |
@@ -6650,21 +6860,21 @@ present at `cbcd0eee` (the v0.3 run's spec syncs).
 | 13 | l.250: a hard error while judging a kept literal at a test's end is a non-stopping "broke" line; EVALUATION §10.4 is silent | reading: true | wording | S-15 |
 | 14 | l.252: the "warning neither fails nor prints" filter is defensive; `Broke` "each once" holds per package | true | nit | Decided out: defensive by design; build merges (§14) |
 | 15 | l.253: a test stopped by §7.3 taint prints a bare FAIL | **no longer true** (probe `p9b_taint_test.go`: the failure carries `Expect ""` and the E3204 that marked the value read) | — | Closed; record corrected |
-| 16 | l.269: an emit may repeat an option; check accepts it silently, ir keeps the last, the stray reader the first | still true (probe: `out` twice gives no finding) | bug (spec gap; consumers disagree) | Unit CHECK-EMITOPTTWICE (`internal/check`, sonnet, XS): `E8009` `optionTwice` (text S-12). Dry run: 0 new E8009 |
-| 17 | l.266-268: check's `entryText`/`outText` repeat `OutTexts`; `OutText`'s "" promise; `outValue` is a third copy of `emitOption` (`build/strays_foreign.go:102`, `check/exposure.go:83`, `edit/renamewire.go:293`); `build/emit.go:319` `outOption` | still true | nit | TIDY-EMITOPT after #16: one option reader |
+| 16 | l.269: an emit may repeat an option; check accepts it silently, ir keeps the last, the stray reader the first | still true (probe: `out` twice gives no finding) | bug (spec gap; consumers disagree) | Unit CHECK-EMITOPTTWICE (`internal/check`, sonnet, XS): `E8009` `optionTwice` (text S-12). Test, failing first: `internal/check/testdata/findings/E8009_51.txtar`, `out` twice → one `optionTwice` at the second occurrence. Dry run: 0 new E8009 |
+| 17 | l.266-268: check's `entryText`/`outText` repeat `OutTexts`; `OutText`'s "" promise; `outValue` is a third copy of `emitOption` (`build/strays_foreign.go:102`, `check/exposure.go:83`, `edit/renamewire.go:293`); `build/emit.go:319` `outOption` | still true | nit | TIDY, after CHECK-EMITOPTTWICE (#16): one option reader |
 | 18 | l.271/278: no CODEGEN passage says a dependent-map field is E8019 in data/types; §4.2 sets no mode limit | still owed (CODEGEN §4.2 table, line 987) | wording | S-3 |
 | 19 | l.277: CODEGEN §5.2's Go paragraph omits the dense opened enum's tables | synced (CODEGEN.md:1091) | — | Closed |
-| 20 | l.277: `codeParam` coupled to a param name in `text/enums.txt` (`gen/go/errors.go:142`); `ByWireElem` name; `enum_edge_test.go:137` message | first two true; the message is now fine | nit | TIDY-GEN (gen/go) |
-| 21 | l.280: past 1,000 findings the merged cut keeps approximate findings | true | limit | Folded into BUILD-TESTCHECKREUSE (speed pass): one run, one cut |
+| 20 | l.277: `codeParam` coupled to a param name in `text/enums.txt` (`gen/go/errors.go:142`); `ByWireElem` name; `enum_edge_test.go:137` message | first two true; the message is now fine | nit | TIDY (gen/go) |
+| 21 | l.280: past 1,000 findings the merged cut keeps approximate findings | true | limit | Kept as documented limits: §17.2 keeps two runs (D-TESTRELEASE), so "one run, one cut" does not happen; listed in §24 |
 | 22 | l.280: `TestResult.Manifest` lists only the test run's reads | true (`internal/build/tests.go:98`); not exposed in api or cli; the cache is parked | limit (latent) | Decided out until the on-disk cache (Q3): its unit makes the test manifest the union of both runs' inputs (WIRE §10 "exact set"). Note added to the parked cache design |
 | 23 | l.288: `entryKey` duplicated (`lint/entryfiles.go:124`, `eval/root.go:96`) | true | nit | TIDY |
-| 24 | l.290: `load.defines` prefixes read by check and a test differently: the test-only skips are not counted (WIRE §6.8 Count) | reading: true | limit (a warning count) | Folded into BUILD-TESTCHECKREUSE: one run counts W7101 over every `load.defines` of the file |
+| 24 | l.290: `load.defines` prefixes read by check and a test differently: the test-only skips are not counted (WIRE §6.8 Count) | reading: true | limit (a warning count) | Kept as a documented limit: §17.2 keeps two runs (D-TESTRELEASE), so the test-only `load.defines` skips stay uncounted in `W7101`; listed in §24 |
 | 25 | l.292: B5 / CLI §3.5 / 449 omit project.canon's and the selected orphans' warnings | still owed | wording | S-7 |
 | 26 | l.293: `truncation` re-implements diag's severity count (`build/tests.go:279`); `findingLimit` duplicate | `truncation` true; `findingLimit` gone | nit | TIDY |
 | 27 | l.309: the function calling the parts is not bounded | true | limit | Decided out (one call per 1,000 lines of parts) plus S-9 |
-| 28 | l.310: CODEGEN §7.9's foreign-#define rule does not judge `Build<N>`/`Decode<N>`/`kBulk<N>` | still true (§7.9's list has no numbered families) | limit (a missed E8005) | Unit IR-DEFINEFAMILIES (`internal/ir`, sonnet, XS): judged by pattern, size-independent, as `foreignFixed` (text S-10). Dry run: 0 new E8005 |
-| 29 | l.316: E8005 `reached` hint says "give one of their emits a distinct package option" where only the import's helps | still true (ERRORS.md:1353) | nit (against 442) | Unit IR-REACHEDHINT (`internal/ir` plus ERRORS, sonnet, XS): S-14 |
-| 30 | l.327: Lint, Graph and Refs run their own pass per call (S8) | true | speed | Speed pass |
+| 28 | l.310: CODEGEN §7.9's foreign-#define rule does not judge `Build<N>`/`Decode<N>`/`kBulk<N>` | still true (§7.9's list has no numbered families) | limit (a missed E8005) | Unit IR-DEFINEFAMILIES (`internal/ir`, sonnet, XS): judged by pattern, size-independent, as `foreignFixed` (text S-10). Test, failing first: `internal/ir/testdata/findings/E8005_129.txtar`, a foreign `#define Build3` with no cut → `foreignFixed`. Dry run: 0 new E8005 |
+| 29 | l.316: E8005 `reached` hint says "give one of their emits a distinct package option" where only the import's helps | still true (ERRORS.md:1353) | nit (against 442) | Unit IR-REACHEDHINT (`internal/ir` plus ERRORS, sonnet, XS): S-14. Test, failing first: `internal/ir/testdata/findings/E8005_130.txtar`, a `reached` pair only the import's option separates → `reachedImport` |
+| 30 | l.327: Lint, Graph and Refs run their own pass per call (S8) | true | speed | Parked (robustness before speed, Louis 2026-10-14): not in v0.4; listed in §24 |
 | 31 | l.328: IMPLEMENTATION-PLAN §8.1 `lint` "then check's summary" | still owed (IMPLEMENTATION-PLAN line 1221) | wording | S-6 |
 | 32 | l.329: CODEGEN §2.11 inline `raw` parameter | synced (§2.11 Go bullet) | — | Closed |
 | 33 | l.337-339: `TestBakedFindTables` should cite 401; `baked_find.go:51` doc; enumRank fallback; §7.3 sample's `key` | enumRank fixed (CLEANUP-GEN); sample synced (CODEGEN.md:2142 `id`) | nit | TIDY (first two) |
@@ -6691,21 +6901,21 @@ present at `cbcd0eee` (the v0.3 run's spec syncs).
 | 44 | l.19/26/40/50/77/97/109/155/161/171/187/200/208/215/220/229/237/244/321/328/351/386/410: CODEGEN §5.6/§5.9/§2.7/§3.5, WIRE §5.8/§5.9/§5.11, VIEWMODEL J10/J12, TYPES §4.1/§5.3/§7.2/§13.2, GRAMMAR §2.4, FORMATTER §6.1, ERRORS E1126, API W11/W11a/§7.2/§6.4/E6/M8/W8/W10/E17a/E18/F7/F11/§12 | synced (spot-checked: CODEGEN.md:67-70, 431, 874-925; WIRE.md:451; VIEWMODEL.md:1013; ERRORS.md:549; API.md:882-892, 1169; EVALUATION §13) | — | Closed |
 | 45 | l.40/44: chain walks in check, wire, ir and views → one types-level walk | four remain (`check/refkeys.go:54`, `wire/key.go:98`, `ir/branches.go:105`, `views/encode/names.go:58`); `leafCollection` gone | nit | Decided out: four representations (types.Type, value.Ref, ir.TypeRef, Collection); a shared walk needs a frozen `internal/types` export (§4.2). Each is pinned by the matrices |
 | 46 | l.67: pin the E8019 allowance by kind; kept positions reach .gen.cpp | done (CLEANUP-GEN) | — | Closed |
-| 47 | l.85: E8101 on a foreign leaf names the field without package or record | reading: true | nit | TIDY-IR (message args) |
-| 48 | l.102: **LANGUAGE GAP**: an entry of an enum- or Int-keyed **top-level** keyed list (and any top-level list or map) cannot be amended. The log said it went to plan.md v0.4 and the Louis list; **it is on neither** | still true (probe: `a.w:5` gives E1905 "no such field"; `[a].w`, `[K.a].w`, `[#0].w`, `[1].w` give E1116 "expected WORD; found [") | bug (305: a ban with no way out) | Unit SYN-AMENDHEAD (`internal/syntax` parser, `internal/check` amend paths, `internal/edit` first-step printing; opus, S-M). The AST already allows it: `Amendment.Path []*AmendSegment`, each a word, `[key]` or `[#n]` (`internal/syntax/ast_file.go:19-35`). `[` is not in GRAMMAR §3.1 rule 3, so a line starting with `[` parses unambiguously. Language stays `canon: "0.1"` (422: added syntax). Text S-11a; DECISIONS D-AMENDHEAD |
+| 47 | l.85: E8101 on a foreign leaf names the field without package or record | reading: true | nit | TIDY (ir; message args) |
+| 48 | l.102: **LANGUAGE GAP**: an entry of an enum- or Int-keyed **top-level** keyed list (and any top-level list or map) cannot be amended. The log said it went to plan.md v0.4 and the Louis list; **it is on neither** | still true (probe: `a.w:5` gives E1905 "no such field"; `[a].w`, `[K.a].w`, `[#0].w`, `[1].w` give E1116 "expected WORD; found [") | bug (305: a ban with no way out) | Unit SYN-AMENDHEAD (`internal/syntax` parser, `internal/check` amend paths, `internal/edit` first-step printing; opus, S-M). The AST already allows it: `Amendment.Path []*AmendSegment`, each a word, `[key]` or `[#n]` (`internal/syntax/ast_file.go:19-35`). `[` is not in GRAMMAR §3.1 rule 3, so a line starting with `[` parses unambiguously. Added syntax moves no language version of its own (422); it ships in language 0.2 with v0.4 (D-LANG02). Text S-11a; DECISIONS D-AMENDHEAD. Tests, each failing first: an amend `[a].w`, `[1].w` and `[#0].w` on enum-, Int-keyed and plain top-level lists applies (E1116 today); a layer edit writes `["and"]` instead of refusing `layer` |
 | 49 | l.124/149: GRAMMAR §2 WORD vs the parser (`if.w`) | dissolved at l.149: only the six continuers are refused | — | Closed. 484's sentence covers the rename refusal; the six-continuer reading is folded into D-AMENDHEAD (it becomes a `["…"]` write) |
 | 50 | l.140: a layer line restating a whole ancestor collection keeps the old key after a rename | **fixed** (probe `p9b_misc2_test.go`: inactive rewrites `{name:"x"}` to `"z"`; active is refused `layered`); EDIT-REFKEY `c5e62f47` | — | Closed |
-| 51 | l.147/311/320: F12 / ERRORS §1.5 holder sentence | F12 synced (API.md F12); **ERRORS §1.5 `source` row not** | wording | S-8 (regenerate with diaggen, `make diag-check`) |
+| 51 | l.147/311/320: F12 / ERRORS §1.5 holder sentence | F12 synced (API.md F12); **ERRORS §1.5 `source` row not** | wording | S-8 (prose only: §1.5's notes are hand-coded, so diaggen does not regenerate them) |
 | 52 | l.150: renaming a table-literal entry to `for` hits an internal format error | fixed (459, 3b421479) | — | Closed |
-| 53 | l.199: an amend `[k]` adds a **non-word table key** (`inner["a b"]`) with no finding | still true (probe: no finding, active and inactive) | bug (accepts what TYPES §3.6 "table keys may be any identifier" refuses; only a layer can create one) | Unit CHECK-AMENDTABLEKEY (`internal/check`; `internal/eval` for computed keys; sonnet, XS): `E1905` `tableKey` (S-11b, D-AMENDTABLEKEY) |
+| 53 | l.199: an amend `[k]` adds a **non-word table key** (`inner["a b"]`) with no finding | still true (probe: no finding, active and inactive) | bug (accepts what TYPES §3.6 "table keys may be any identifier" refuses; only a layer can create one) | Unit CHECK-AMENDTABLEKEY (`internal/check`; `internal/eval` for computed keys; sonnet, XS): `E1905` `tableKey` (S-11b, D-AMENDTABLEKEY). Tests, each failing first: `internal/check/testdata/findings/E1905_5.txtar` (`inner["a b"]`), and an eval case with a computed key |
 | 54 | l.219: a nested `load.csv` inside a layer literal keeps `format` | resolved by 462 ("a load of any form … nested in its literal") | — | Closed |
 | 55 | l.236: idea, "Set the containing value" as a way out | — | idea | Decided out: 462's allowlist requires a way out that makes the same op pass |
 | 56 | l.277: LAYERPARITY (c) Editable/Apply split, (d) comment dropped | resolved (l.303 "5 queued gaps resolved"; landed 3d886d4d) | — | Closed |
-| 57 | l.292: pre-v0.3 duplicates (go/ts `isTableRef`, `soleIf`, `rangeSubject`, `caseOf`, `boolIndex`, `fieldNamed`/`methodNamed`, `boundary`/`effective`, cpp/ts `relPath`, identity permutations) | true | nit | TIDY-IR (needs exported ir helpers) |
-| 58 | l.305: `internal/ir/constants.go` at the 500-line cap | true (500 lines) | nit | TIDY-IR: trim duplicates when a unit next needs room. No action alone (the audit's `constPlacement` forbids splitting) |
+| 57 | l.292: pre-v0.3 duplicates (go/ts `isTableRef`, `soleIf`, `rangeSubject`, `caseOf`, `boolIndex`, `fieldNamed`/`methodNamed`, `boundary`/`effective`, cpp/ts `relPath`, identity permutations) | true | nit | TIDY (ir; needs exported ir helpers) |
+| 58 | l.305: `internal/ir/constants.go` at the 500-line cap | true (500 lines) | nit | TIDY (ir): trim duplicates when a unit next needs room. No action alone (the audit's `constPlacement` forbids splitting) |
 | 59 | l.345: `internal/verify/holders.go` duplicates eval's holder naming | true | nit | TIDY |
 | 60 | l.401: INFO-MAPKEYS limits: no LSP rename; non-plain amend `.k` definition null; variant-case field unrecorded | LSP rename absent by design (274); non-plain `.k` ruled in r2, landed d28084f4 [unverified by probe]; variant case is `types.Collection` (skipped) | — | Closed / skipped |
-| 61 | l.413: PARKED, keep the merged Check result on the snapshot | — | speed | Speed pass |
+| 61 | l.413: PARKED, keep the merged Check result on the snapshot | — | speed | Parked (robustness before speed, Louis 2026-10-14): not in v0.4; listed in §24 |
 | 62 | l.417: TO PROBE, `asCopy`'s equal-fields branch returns `r`, possibly dropping a record-level mark verification set (`internal/verify/walk.go:128-136`) | code as described; effect unknown | to probe (possible bug) | Unit VERIFY-ASCOPYMARK (`internal/verify`, opus, XS). Probe first: a remembered instance with a record-level mark, replayed at a second place, must stay marked (no check run on it, roots reading it tainted). A probe that passes closes it as no bug |
 | 63 | l.455: Keys/NameKeys for `.k` through an optional field (heldCollection) | kept | Louis info | Decided: keep (serves LSP and rename; no identity, finding or ref changes; 411 stands). Record corrected |
 | 64 | l.500: 378 trap: an edit can never write a case value at a dependent position on a non-first branch | true | limit | Decided by 480 ("378 stands"). Philosophy question for Louis, in the handoff file; default keeps 378/480 |
@@ -6718,9 +6928,9 @@ present at `cbcd0eee` (the v0.3 run's spec syncs).
 | 71 | l.570: an enum non-member symbolic key in an amend segment fails only when applied | true (probe: `es[zz].w` gives E1905 at application, Layer "dev"; reported in both layer states since 469) | — | Decided out: 487 judges amend keys apart on purpose, and every declared layer is evaluated (469). Record corrected |
 | 72 | l.637 / 488: the LSP per-instance walk for a default's bare key | 488's text still says "until a per-instance walk exists" | limit | Decided out: a default is shared by every instance (483), so its key has no single element. Definition stays C's entry; 488's "until…" is struck by an in-place note |
 | 73 | l.675/712 / 494: stacked-layer carried keys are judged against the source | true | limit | Keep as a documented limit: a safe refusal by the re-check (E1905 names the line); lifting it needs a layered analysis per stacked layer in Rename's scan (E17a) |
-| 74 | l.712 / 496: built-in names, `it` and view names are not quoted by edits | true | bug (a rename to such a key has no way out; the re-check refuses) | Unit EDIT-QUOTEBUILTINS (`internal/check` exports its built-in names; `internal/edit` quotes; sonnet, XS): amends 496's list (S-17) |
+| 74 | l.712 / 496: built-in names, `it` and view names are not quoted by edits | true | bug (a rename to such a key has no way out; the re-check refuses) | Unit EDIT-QUOTEBUILTINS (`internal/check` exports its built-in names; `internal/edit` quotes; sonnet, XS): amends 496's list (S-17). Test, failing first: an edit golden writing `"min"` where the built-in `min` is in scope |
 | 75 | l.785/794/822/823/826/846/857/921 | 785 and 794 fixed (507/509/511/513, 512); the rest skipped | — | Closed / skipped |
-| 76 | l.843: `exptable` +13% RSS, A/B owed | not in the final acceptance's explained units | speed (measurement) | Speed pass (an A/B like `ab-content-isolate`) |
+| 76 | l.843: `exptable` +13% RSS, A/B owed | not in the final acceptance's explained units | speed (measurement) | Measured once in S4's A/B and logged; parked (§24) |
 | 77 | l.42: stale `/tmp` dirs | — | process | Louis's (status file) |
 | 78 | l.139: DECISIONS item owed for Rename's `layer` refusal and the keyword reading | 484 states the refusal; the API text states the reading | wording | Folded into D-AMENDHEAD |
 
@@ -6730,7 +6940,7 @@ present at `cbcd0eee` (the v0.3 run's spec syncs).
 |---|---|---|---|---|
 | 79 | state: "Owed: ADR-0026 rules every item…" | — | process | Replaced by ADR-0027's sweep |
 | 80 | state Parked: the cache's stat table | — | — | Stays parked with the on-disk cache (Louis Q3; scale bench linear, about 6 s and 2 GB per 15k entries) |
-| 81 | state Parked: `evalAnalysis` never calls `KeptSelection` (`api/evaluate.go:144`) | true | speed | Speed pass |
+| 81 | state Parked: `evalAnalysis` never calls `KeptSelection` (`api/evaluate.go:144`) | true | speed | Parked (robustness before speed, Louis 2026-10-14): not in v0.4; listed in §24 |
 | 82 | state: M4 call (b) declined | — | — | Stays declined (ADR-0023 §10.9) |
 | 83 | state Open: the studio's full reload is not gated | true | process | Decided out of v0.4: measured when the new studio exists (DECISIONS 191) |
 | 84 | state Documented limit: `NoHook` filled for the import closure only | true | — | Keep (correct by construction, ADR-0021 §2.5, pinned) |
@@ -6740,7 +6950,7 @@ present at `cbcd0eee` (the v0.3 run's spec syncs).
 | 88 | plan: VIEWMODEL J13/J14 through a ref | Resource uses it (`Config/world/worldlevel/worldLevel.canon:30-32`, `param: EventParamValue(eventType.shape)?`) | limit | Studio work (DECISIONS 191); the record's line numbers are updated |
 | 89 | plan: the on-disk cache (Q3) | — | Louis | Waits for Louis's Q3 |
 | 90 | plan "Later, deferred": F21, F22, Go/C++ `embedded`; passed: per-entry re-check, stage-E memo, per-package parallelism; the refused list | — | — | All stand as decided (robustness before speed; no consumer for `embedded`) |
-| 91 | reply "What stays owed" | covered by Part A or skipped | — | — |
+| 91 | reply "What stays owed" | covered by §14-§19 or skipped | — | — |
 
 ### 20.5 Spec texts (S1 applies them verbatim, except the blocks held for their units)
 
@@ -6751,7 +6961,7 @@ present at `cbcd0eee` (the v0.3 run's spec syncs).
 > A TypeScript arrow function whose body is an expression, not a block, has no braces and so no body here: like a list constant's literal, it is one statement (`canonList(($r) => [$r(e1), …])`).
 
 **S-3. CODEGEN §4.2.** After the composite table (line 989), a new paragraph:
-> A dependent map (`{e in t: R(e)}`) or a dependent key is written in `baked` emits only: in `data` and `types` emits such a field, element or value is `E8019` `DependentOutsideField` in every target (§5.15).
+> A dependent map (`{e in t: R(e)}`) or a dependent key is written in `baked` emits only: in `data` and `types` emits such a field, element or value is `E8019` `DependentOutsideField` in every target (§5.6).
 
 **S-4. TYPES §15, first bullet.** "`e` is a **constant expression**: literals, other constants (any package), operators, collection literals, and built-in functions and methods (TYP-14)." becomes:
 > `e` is a **constant expression**: literals, other constants (any package), operators, collection literals, record and case literals (below), a field read of any of these (`ZR.k`, `lib.TT.a`, `(T {}).a`), and built-in functions and methods (TYP-14).
@@ -6778,8 +6988,8 @@ present at `cbcd0eee` (the v0.3 run's spec syncs).
 **S-9. CODEGEN §2.11, "Not cut" bullet.** Append:
 > The function that calls the parts holds one call per part, so it reaches the budget only past about a million lines of parts; no measured data comes near.
 
-**S-10 (lands with IR-DEFINEFAMILIES). CODEGEN §7.9.** In the `foreignFixed` list, after "…names built on the package's last segment, and a namespace segment", insert:
-> ; the numbered families `Build<N>`, `Decode<N>` and `kBulk<N>`, judged by their pattern whatever the data's size (DECISIONS D-DEFINEFAMILIES)
+**S-10 (lands with IR-DEFINEFAMILIES). CODEGEN §7.9.** In the `foreignFixed` list as §16.3 leaves it, "…names built on the package's last segment, and a namespace segment (DECISIONS D-PLANDEFAULT)" becomes:
+> …names built on the package's last segment, a namespace segment, and the numbered families `Build<N>`, `Decode<N>` and `kBulk<N>`, judged by their pattern whatever the data's size (DECISIONS D-PLANDEFAULT, D-DEFINEFAMILIES)
 
 **S-11a (SYN-AMENDHEAD).**
 - GRAMMAR §5.7, line 767: `amendPath = WORD { "." WORD | "[" expr "]" | "[" "#" INT "]" } ;` becomes:
@@ -6788,23 +6998,30 @@ present at `cbcd0eee` (the v0.3 run's spec syncs).
   > A path that starts with `[` names a key, element or position of `v` itself, so a layer amends an entry of any top-level keyed list, list, table or map (DECISIONS D-AMENDHEAD). A `let` holding a scalar has no path: hold the value in a record let's field to amend it.
 - API.md §6.4: "a word that continues the line above (…) cannot start a line (`layer`)" becomes:
   > a first step whose key cannot start a line bare (not a word, or a word that continues the line above, GRAMMAR.md §3.1 rule 3) is written as a key segment, `["and"]`, `[a]`, `[3]` (DECISIONS D-AMENDHEAD)
-- The API §7.2 `layer` row drops its first-segment clauses.
+- The API §7.2 `layer` row ends at "…below a load in a layer line, every op (W11a)": its clause "; and a `Rename`, with an `EditLayer` or without, whose new key cannot start an amend line … DECISIONS 310)" is deleted.
 
 **S-11b (CHECK-AMENDTABLEKEY).**
 - EVALUATION §9.2, after the segment table:
   > A table key a segment names must be a Canon word, as every table key is (TYPES.md §3.6; WIRE.md §5.7's `E7114` for JSON): a `[k]` on a table whose key is no word is `E1905` `tableKey` at the segment, statically when the key is a literal or a constant, else when applied (DECISIONS D-AMENDTABLEKEY).
 - ERRORS.md E1905 message row:
-  > | E1905 | tableKey | path:Name, key:Text | `amend path {path}: "{key}" is not a valid table key (a Canon word)` |
+  > | E1905 | tableKey | path:Name, key:Value | `amend path {path}: {key} is not a valid table key (a Canon word)` |
+
+  (ERRORS §1.3: a value is never passed as `Text`; `Value` quotes a string, so the rendered message is the same.)
 
 **S-12 (CHECK-EMITOPTTWICE).**
 - CODEGEN §2.1, after "An invalid option value is `E8009`:":
-  > an option given twice in one emit (`E8009` `optionTwice`; keep one, as a `project.canon` key given twice is `E1005`, DECISIONS D-EMITOPTTWICE);
+  > an option given twice in one emit (`E8009` `optionTwice`, at the second; keep one, as a `project.canon` key given twice is `E1005`, DECISIONS D-EMITOPTTWICE);
 - ERRORS.md: E8009's meaning gains "an option given twice", and a message row:
   > | E8009 | optionTwice | option:Name, target:Name | `option {option} of emit {target} is given twice: keep one` |
 
 **S-13 (PROJECT-QUOTEDKEY), ERRORS.md rows:**
 > | E1019 | targetQuoted | name:Name | `out_templates: the target "{name}" is written as a string: write it as a word, {name}` |
 > | E1009 | templateRootQuoted | name:Name | `out_templates: the root "{name}" is written as a string: write it as a word, {name}` |
+
+In ERRORS.md's codes rows, E1019's meaning gains ", or a target written as a string" before "(DECISIONS 439)", and E1009's
+ends "…or an `out_templates` root is not a declared root or written as a string". GRAMMAR §7.1's `out_templates` row
+(S1): "`E1019` `target`" becomes "`E1019` `target`, `targetQuoted` when written as a string", and "`E1009`
+`templateRoot`" becomes "`E1009` `templateRoot`, `templateRootQuoted` when written as a string".
 
 **S-14 (IR-REACHEDHINT), ERRORS.md row:**
 > | E8005 | reachedImport | target:Name, name:Name, a:Name, b:Name | `{target}: {name} is generated for both {a} and {b}; give the emit of {b}'s package a distinct package option` |
@@ -6814,18 +7031,18 @@ Here `b` is the imported side whose option separates the names; the existing `re
 **S-15. EVALUATION §10.4.** Append:
 > A hard error met while the kept literals a test's statements built are judged, after its last statement, fails the test as an error outside every `expect` does: it stops nothing, since nothing is left to run.
 
-**S-16 (CHECK-REFAPPLIED).** TYPES §10.2: "a `ref` names a let path only through required record fields" (the 481 wording) becomes:
-> a `ref` names a let path through required record fields, plain or applied, as a key read does (DECISIONS 481, D-REFAPPLIED)
+**S-16 (CHECK-REFAPPLIED).** TYPES §10.2, first bullet: "or a path `v.f.g` through record fields of a top-level `let`, the target is that collection." becomes:
+> or a path `v.f.g` through record fields of a top-level `let`, each step before the last a required field whose declared type is a record, plain or applied (`h.sub.subs` with `sub: Sub(k)`), as a key read names a let path (DECISIONS 481, D-REFAPPLIED), the target is that collection.
 
 DECISIONS 481's "and `ref` through an applied record stays `E3504` in v0.3" takes an in-place note: "(Amended <date>: lifted by D-REFAPPLIED.)"
 
-**S-17 (EDIT-QUOTEBUILTINS).** API.md M7 / E11 and DECISIONS 496: the definition of a name in scope gains:
-> ; or a built-in function's name (STDLIB.md), `it` inside a refinement predicate, or a name a view brings (VIEWMODEL.md G11)
+**S-17 (EDIT-QUOTEBUILTINS).** API.md M7, after "…in scope at the position written (DECISIONS 496)." insert:
+> A name in scope there is a declaration of the package other than an entry, a name the file's imports bind, a parameter, local, field or method of an enclosing function, lambda or record, a built-in function's name (STDLIB.md), `it` inside a refinement predicate, or a name a view brings (VIEWMODEL.md G11) (DECISIONS 496).
 
-DECISIONS 496 takes an in-place note closing its known limit.
+DECISIONS 496 takes an in-place note: "(Amended <date>: its known limit is closed; API.md M7.)"
 
 ### 20.6 DECISIONS texts
-> D-AMENDHEAD. **An amend path may start with a key or a position (GRAMMAR.md §5.7; EVALUATION.md §9.2; API.md §6.4, §7.2; amends 450, 484; follows 305, 422).** `amendPath` starts with a word, `[k]` or `[#n]`, so every entry of a top-level keyed list, list, table or map can be amended, and an edit writes a first key that cannot start a line bare as a key segment instead of refusing `layer`. Reason: v0.3 run (EDIT-REFKEY): an entry of an enum- or Int-keyed top-level list could not be amended at all (`E1116`), a ban with no way out. Language 0.1 gains the syntax (422).
+> D-AMENDHEAD. **An amend path may start with a key or a position (GRAMMAR.md §5.7; EVALUATION.md §9.2; API.md §6.4, §7.2; amends 450, 484; follows 305, 422).** `amendPath` starts with a word, `[k]` or `[#n]`, so every entry of a top-level keyed list, list, table or map can be amended, and an edit writes a first key that cannot start a line bare as a key segment instead of refusing `layer`. Added syntax needs no language version of its own (422); it ships in language 0.2 (D-LANG02). Reason: v0.3 run (EDIT-REFKEY): an entry of an enum- or Int-keyed top-level list could not be amended at all (`E1116`), a ban with no way out.
 
 > D-AMENDTABLEKEY. **A table key an amend line names is a Canon word (EVALUATION.md §9.2; ERRORS.md E1905).** Reason: `amend h { inner["a b"]: … }` added a table entry no table literal or JSON file may hold, with no finding.
 
@@ -6844,32 +7061,33 @@ variant the code does not have yet).
 
 | Unit | Packages and files (exclusive) | Tier | Size | Item | Spec text held to the unit |
 |---|---|---|---|---|---|
-| RECHECK-PLAIN | `internal/build` (`layers.go`, `layermerge.go`); `internal/workspace` (`layers.go`, `edit.go`, `editscope.go`); one new `api` test file | opus (concurrency, merge determinism, S5) | S-M | 19.1 | API E17a, E18 (the tests cite them) |
+| RECHECK-PLAIN | `internal/build` (`layers.go`, `layermerge.go`); `internal/workspace` (`layers.go`, `edit.go`, `editscope.go`, new `recheck_plain_internal_test.go`); one new `api` test file | opus (concurrency, merge determinism, S5) | S-M | 19.1 | API E17a, E18 (the tests cite them) |
 | EDIT-REFSBASE | `internal/edit` (`refs.go`); one new `api` test file | opus | XS-S | 19.2 | none |
-| EDIT-JSONREPAIR2 | `internal/edit` (new `applystaticfile.go`, `applystaticdir.go`, `applystatic.go`, `place.go`, `atpath.go`); two new `api` test files | opus | M | 19.3 | API E10, E19, N5 |
+| EDIT-JSONREPAIR2 | `internal/edit` (new `applystaticfile.go`, `applystaticdir.go`, `applystatic.go`, `place.go`, `atpath.go`); new `api/edit_poisoned_file_test.go` and `api/edit_dir_undo_test.go` | opus | M | 19.3 | API E10, E19, N5 and §7.2's `format` row |
 | EDIT-DIRUNDO | `internal/edit` (`applyremove.go`, `applystaticdir.go`, `place.go`, `layersite.go`) | opus | S | 19.3 NB2 | API N4, W5 |
-| SYN-AMENDHEAD | `internal/syntax` (the amend-path parser); granted `internal/check`'s amend-path files and `internal/edit`'s first-step printer | opus | S-M | 20.3 row 48 | GRAMMAR §5.7, EVALUATION §9.2, API §6.4 and §7.2 (S-11a) |
-| CHECK-REFAPPLIED | `internal/check` | opus | S | 20.3 row 68 | TYPES §10.2 (S-16) |
+| SYN-AMENDHEAD | `internal/syntax` (`parse_amend.go`); granted `internal/check` (`amendpath.go`, `amendkey.go`, `layers.go`) and `internal/edit` (`applylayerline.go`, `layerrows.go`: the first-step printer) | opus | S-M | 20.3 row 48 | GRAMMAR §5.7, EVALUATION §9.2, API §6.4 and §7.2 (S-11a) |
+| CHECK-REFAPPLIED | `internal/check`; its generate-and-compile row is a granted test-only file, new `internal/testkit/golden/refapplied_test.go` with a `testdata/refapplied/` project built for go, cpp and ts and compiled by the toolchains `TestExamples`' checks use (red first: `E3504`) | opus | S | 20.3 row 68 | TYPES §10.2 (S-16) |
 | VERIFY-ASCOPYMARK | `internal/verify` (`walk.go`) | opus | XS | 20.3 row 62 | none (a passing probe closes it, logged) |
 | CHECK-FOLDBAG | `internal/check` (`consts.go`) | sonnet | XS | 20.1 row 12 | none |
 | CHECK-EMITOPTTWICE | `internal/check` | sonnet | XS | 20.1 row 16 | CODEGEN §2.1 (S-12) |
-| CHECK-AMENDTABLEKEY | `internal/check`; granted `internal/eval`'s amend application | sonnet | XS | 20.3 row 53 | EVALUATION §9.2 (S-11b) |
-| EDIT-QUOTEBUILTINS | `internal/edit`; granted an exported built-in name list in `internal/check` | sonnet | XS | 20.3 row 74 | API M7/E11 (S-17) |
+| CHECK-AMENDTABLEKEY | `internal/check`; granted `internal/eval/amend.go` and `layers.go` (where amend keys are applied) | sonnet | XS | 20.3 row 53 | EVALUATION §9.2 (S-11b) |
+| EDIT-QUOTEBUILTINS | `internal/edit`; granted a new `internal/check/builtin_names.go` (the exported built-in name list) | sonnet | XS | 20.3 row 74 | API M7 (S-17) |
 | PROJECT-QUOTEDKEY | `internal/project` | sonnet | XS | 20.1 row 1 | none |
 | IR-DEFINEFAMILIES | `internal/ir` (the foreign-define judge) | sonnet | XS | 20.1 row 28 | CODEGEN §7.9 (S-10) |
 | IR-REACHEDHINT | `internal/ir` (the `reached` hint) | sonnet | XS | 20.1 row 29 | none (its ERRORS row comes with S2) |
 
 The TIDY rows of 20.1-20.4 (one emit-option reader, the gen/go `codeParam` coupling, ir's duplicated helpers, E8101's
-arguments, `entryKey`, `truncation`, the verify holder naming, two citation and doc nits) go to CLEANUP (§22.5), which
-may not change behaviour.
+arguments, `entryKey`, `truncation`, the verify holder naming, two citation and doc nits) go to TIDY (§22.2), which runs
+before CLEANUP and may not change behaviour.
 
 **Queues.** `internal/check` is one package with five of these units and the formulas' checker units: they run one at a
-time, in the order §22.2's queue gives. `internal/edit` runs EDIT-REFSBASE → EDIT-JSONREPAIR2 → EDIT-DIRUNDO, and
-SYN-AMENDHEAD's granted edit file waits for that queue to pass it.
+time, in the order §22.2's queue gives (SYN-AMENDHEAD's and EDIT-QUOTEBUILTINS' granted check files before
+CHECK-SOMECASE). `internal/edit` runs EDIT-REFSBASE → EDIT-JSONREPAIR2 → EDIT-DIRUNDO, and SYN-AMENDHEAD's granted edit
+files wait for that queue to pass them.
 
-**Resource gates** (§23 step 5): the dry run shows 0 new `W4001` (CHECK-FOLDBAG; Resource's pre-push runs
-`check -max-warnings 0`), 0 new `E8009` (CHECK-EMITOPTTWICE) and 0 new `E8005` (IR-DEFINEFAMILIES). Resource declares no
-layer, no `load.dir`, no `at:` and no JSON table load, so §19 changes nothing there.
+**Resource gates** (§23 step 5): new `W4001` (CHECK-FOLDBAG; Resource's pre-push runs `check -max-warnings 0`), `E8009`
+(CHECK-EMITOPTTWICE) and `E8005` (IR-DEFINEFAMILIES) are expected 0; any found is real data listed in the reply as an
+upgrade note. Resource declares no layer, no `load.dir`, no `at:` and no JSON table load, so §19 changes nothing there.
 
 ## 21. The language version moves to `canon: "0.2"` (DECISIONS D-LANG02; amends 422, 452)
 
@@ -6878,7 +7096,7 @@ layer, no `load.dir`, no `at:` and no JSON table load, so §19 changes nothing t
 **Facts `[reading]`.**
 - `canon: "MAJOR.MINOR"` lives in `project.canon` (GRAMMAR §7.1 l.1123; SPEC §3.1 l.307, 323-325).
 - It is checked in `internal/project/schema.go:105-127`; the supported list is `internal/project/constants.go:34-35` `{0,1}`; the failure is `E1001`.
-- `api/constants.go:233 languageVersion = "0.1"` feeds `api.Version().Languages`, `canon version`, the view model's `language` (`views/build.go:27`, VIEWMODEL l.933) and the build manifest.
+- `api/constants.go:233 languageVersion = "0.1"` feeds `api.Version().Languages` and `canon version`. The view model's `language` (`internal/build/viewmodel.go:69`, VIEWMODEL l.933) and the build manifest (`internal/build/manifest.go:48`) print the project's own `canon:`.
 - DECISIONS 422 and 452: the version "moves only when existing source changes meaning". SPEC §3.1: a compiler "never silently reinterprets older code".
 
 
@@ -6889,7 +7107,8 @@ layer, no `load.dir`, no `at:` and no JSON table load, so §19 changes nothing t
 - `f32 == 0.1` (false → true);
 - the text of Float32 expressions;
 - Float32 bounds (`E3204` → accepted);
-- Float32 literals (`1.00000005960464477550` → 1.0000001).
+- Float32 literals (`1.00000005960464477550` → 1.0000001);
+- an entry put in a keyed list by a literal or a conversion (D-LITKEY: `[uu.x]`'s `contains` false → true; `[tv.z]` → `E4004`).
 
 **Not reasons for a bump:**
 - New builtin names: free functions are shadowed by any user name (STDLIB §2.2), and `Float32(…)` was `E3005`.
@@ -6899,7 +7118,7 @@ layer, no `load.dir`, no `at:` and no JSON table load, so §19 changes nothing t
 
 - Bump to `canon: "0.2"`. Compiler 0.4 reads **only** 0.2.
 - `canon: "0.1"` is `E1001` variant `retired`, which names the change list and the edit. Any other version is `E1001` `newer` (today's text).
-- One semantics, no 0.1 mode (319).
+- One semantics, no 0.1 mode: every rule a version changes would exist twice in the checker, the evaluator and three generators; an alias without a mode would reinterpret older code (SPEC §3.1) and spell one meaning twice (319).
 - *Rejected:* accepting "0.1" as an alias with a warning. That still reinterprets old code and gives two spellings for one meaning.
 
 ### Consumer impact
@@ -6907,19 +7126,24 @@ layer, no `load.dir`, no `at:` and no JSON table load, so §19 changes nothing t
 - `Resource/Config/project.canon:3` changes (one line).
 - 111 view models in `Resource/Studio/views` and 2 in `services/monitoring/web/src/lib/generated` regenerate with `"language": "0.2"`.
 - `services/config-studio/internal/server/testdata/config/project.canon:6` is a sibling service: handoff.
-- Inside this repo: 1,176 fixture files contain `canon: "0.1"`, which needs a mechanical sed, plus 4 view-model goldens, the manifest, `canon version` and `E1001` goldens.
+- Inside this repo: 1,181 files hold `canon: "0.1"` (1,000 the plain form, 184 the escaped form `canon: \"0.1\"`, three both), which needs a mechanical sed. Six of them are not fixtures: `examples/project.canon`, `internal/cli/guide/{emit,syntax,views-i18n}.md`, `internal/testkit/cmd/benchgen/render_project.go`, `internal/testkit/fixture/constants.go`. Plus 4 view-model goldens, the manifest, `canon version` and `E1001` goldens.
 
-### Spec text (S1 applies it, except the sentences tests compare with code, which land with LANG-02)
+### Spec text (all of it lands in LANG-02's commit, which the orchestrator writes; S1 applies none of it)
 
-- §3.1 bullet (l.323-325):
-  > "`canon` states the language version. A compiler reads the language versions it supports and refuses every other (`E1001`); it never reinterprets older code: a version whose meaning changed is refused, naming the way out. The compiler's version and the language version are separate (DECISIONS 354, 422, 452, D-LANG02): compilers 0.2 and 0.3 read language 0.1; compiler 0.4 reads language 0.2 only, in which `Float32` arithmetic is binary32 (§5.1)."
-- Example (l.283) → `canon: "0.2"`. Also update GRAMMAR §7.1 example (l.1143), CLI §3.14 ("language 0.2"), VIEWMODEL l.933 (`"0.2"`) and IMPLEMENTATION-PLAN's one occurrence.
+- **SPEC §3.1**, the bullet at l.323-325 becomes:
+  > - `canon` states the language version. A compiler reads the language versions it supports and refuses every other (`E1001`); it never reinterprets older code: a version whose meaning changed is refused, naming the way out. The compiler's version and the language version are separate (DECISIONS 354, 422, 452, D-LANG02): compilers 0.2 and 0.3 read language 0.1; compiler 0.4 reads language 0.2 only, in which `Float32` arithmetic is binary32 (§5.1).
+- **SPEC's example** (l.283): `canon: "0.2"`.
+- **GRAMMAR §7.1**, the `canon` row (l.1123): "an unsupported version is `E1001` (NFR-03: same major, known minor)" becomes "a version this compiler does not read is `E1001`: `retired` for one whose meaning changed, naming `canon guide changes`, else `newer` (NFR-03; SPEC §3.1; DECISIONS D-LANG02)"; its example (l.1143): `canon: "0.2"`.
+- **CLI §3.14** (l.600-601): "the language versions it supports (every known minor of its major version)" becomes "the language versions it reads (SPEC §3.1)"; its example (l.606): `language 0.2`.
+- **VIEWMODEL** l.933: `"0.2"`.
+- **IMPLEMENTATION-PLAN §8** (l.1328): `language 0.2`. **§9**, the language row (l.1337): its middle cell's example becomes `canon: "0.2"`, and its last cell becomes "A compiler lists the versions it reads and refuses every other with `E1001`: `retired` for a version whose meaning changed, else `newer` (SPEC §3.1). While the major is 0, each minor may break the previous one and a compiler supports only the minors it lists (compiler 0.4: 0.2 only, DECISIONS D-LANG02)."
+- **README.md** l.134: `language 0.2`; l.221: "Language v0.2 (`canon: "0.2"`), compiler v0.4.0".
 
 ### DECISIONS text
 
 > D-LANG02. **Compiler 0.4 reads language 0.2, and only it** (SPEC §3.1; GRAMMAR.md §7.1; CLI.md §3.14; VIEWMODEL.md; ERRORS.md E1001; amends 422, 452).
 >
-> v0.4 changes the meaning of existing source (D-F32ARITH, D-F32BOUND, D-F32FIX). `canon: "0.1"` is `E1001` `retired`, naming `canon guide changes` and the edit; any other version is `E1001` `newer`. One semantics, no 0.1 mode (319). `api.Version().Languages`, the view model's `language`, the manifest and `canon version` say `0.2`.
+> v0.4 changes the meaning of existing source (D-F32ARITH, D-F32BOUND, D-F32FIX, D-LITKEY). `canon: "0.1"` is `E1001` `retired`, naming `canon guide changes` and the edit; any other version is `E1001` `newer`. One semantics, no 0.1 mode: every rule a version changes would exist twice in the checker, the evaluator and three generators; an alias without a mode would reinterpret older code (SPEC §3.1) and spell one meaning twice (319). `api.Version().Languages`, the view model's `language`, the manifest and `canon version` say `0.2`.
 >
 > Reason: SPEC §3.1 forbids reinterpreting older code. Sovereign edits one line.
 
@@ -6937,25 +7161,31 @@ layer, no `load.dir`, no `at:` and no JSON table load, so §19 changes nothing t
   first (today "0.1" is accepted).
 - `api` `TestVersionLanguages`: `api.Version().Languages` is `["0.2"]`; `canon version` prints `language 0.2`; the view
   model's `language` member is `"0.2"` (VIEWMODEL); the build manifest names `0.2`.
-- A guide test: `canon guide changes` exists and lists every change of meaning (D-F32ARITH, D-F32BOUND, D-F32FIX) with
-  its migration.
+- A guide test: `canon guide changes` exists and lists every change of meaning (D-F32ARITH, D-F32BOUND, D-F32FIX,
+  D-LITKEY) with its migration.
+- Before the sed, the three fixtures that pin `E1001` with `canon: "0.2"` (`internal/project/testdata/findings/E1001_1.txtar`,
+  `internal/cli/testdata/commands/check_project.txtar` and `color_project_error.txtar`) move to `"0.3"`; regenerated they
+  read `project requires Canon 0.3; this compiler supports 0.2`. One that comes back clean is a bug.
 
 ### Unit
 
 **LANG-02** (sonnet, mechanical; M). `internal/project` (`constants.go`, `schema.go`), `api/constants.go:233`, the new
-guide topic `internal/cli/guide/changes.md` (written by GUIDE beforehand, §22.4), and every fixture of the repository
-holding `canon: "0.1"` (1,176 files: one `sed` in one commit; the diff is read by sampling, and the escaped form
-`canon: \"0.1\"` inside Go test strings is searched for separately), plus the view-model, manifest, `canon version` and
-`E1001` goldens. It runs **last of all units** (it touches every testdata directory), after CLEANUP's code changes and
+guide topic `internal/cli/guide/changes.md` (written by GUIDE beforehand, §22.4), and every file of the repository
+holding `canon: "0.1"` (1,181 files, six of them not fixtures, Consumer impact above: one `sed` in one commit (its patterns `canon: "0.1"` and `canon: \"0.1\"` include the closing quote, so `internal/project/testdata/findings/E1010_1.txtar`'s `canon: "0.1.0"` stays), after the
+three `E1001` fixtures move to `"0.3"` (Tests); the diff is read by sampling, and the escaped form `canon: \"0.1\"` inside
+Go strings is searched for separately), plus the view-model, manifest, `canon version` and `E1001` goldens. Its commit
+also holds §21's spec texts, written by the orchestrator. It runs **last of all units** (it touches every testdata directory), after CLEANUP's code changes and
 before the release.
 
 ### Flagged for Louis (§0)
 
 This is the first language version change since 0.1, and every consumer edits one line of its `project.canon` when it
 moves to compiler 0.4 (Resource's `Config/project.canon:3`; `services/config-studio`'s test project, through a handoff).
-The default is this section as written. An answer that keeps "0.1" accepted would need a second semantics, which
-DECISIONS 319 and SPEC §3.1 forbid; the only other consistent choice is to refuse just the `0.1` sources whose meaning
-changed, which needs a meaning-change detector in the checker (not designed here).
+The default is this section as written. An answer that keeps "0.1" accepted would need either a second semantics,
+every rule a version changes existing twice in the checker, the evaluator and three generators, or an alias that
+reinterprets older code (SPEC §3.1) and spells one meaning twice (319); the only other consistent choice is
+to refuse just the `0.1` sources whose meaning changed, which needs a meaning-change detector in the checker (not
+designed here).
 
 ## 22. The run
 
@@ -7029,8 +7259,9 @@ read why.
   - End every delegation prompt with "send your final report; do not stop without it". Tell every builder and
     reviewer to run tests in the foreground.
   - A builder kills only its own processes, by pid, never with `pkill -f`, and leaves no polling loop behind.
-- **Builders run the audit before reporting**, XS units included: `go run ./tools/audit` over their packages, or
-  `make audit-check` in their worktree (v0.3: WRITELOCK's landing refused by `err-compare`, log-2026-11-02).
+- **Builders run the audit before reporting**, XS units included: `make audit-check` in their worktree, or
+  `cd tools/audit && go run . check --repo ../.. --quiet` (`tools/audit` has its own `go.mod`, so `go run ./tools/audit`
+  from the root fails; v0.3: WRITELOCK's landing refused by `err-compare`, log-2026-11-02).
 - **Generator units also run**, before reporting: `internal/cli`'s `TestCommands` (its command goldens hold
   generated text), `internal/testkit/golden`'s `TestExamples`, and, when they touch a runtime text
   (`internal/gen/cpp/runtime/*.txt`, the Go runtime text, the TS helper units), `make diag-check` (the runtime-text
@@ -7116,28 +7347,46 @@ read why.
 
 **S1, spec sync.** The orchestrator; one commit, `docs(spec): v0.4 decisions 517-568 (ADR-0027)`.
 - Every "Spec text" block of §3-§21, verbatim, except the ERRORS.md blocks (S2) and the blocks held back below.
-- DECISIONS 517-568 appended in §1's order, each written as a quoted item from its section's "DECISIONS text";
-  "[amended by N]" marks and in-place notes on the items §1's table lists (289, 279, 365, 399, 400, 412, 414, 422, 449,
-  452, 481, 488, 496, 506, 508, 515 and TYP-11/CNF-03, as each section names them).
+- DECISIONS 517-568 appended in §1's order, each written as DECISIONS.md writes its items (`NNN. **…**`, five-space
+  hanging indent) from its section's "DECISIONS text"; "[amended by N]" marks and in-place notes on every item of §1's
+  "Amended items" paragraph (200, 206, 275, 279, 289, 365, 399, 400, 412, 414, 422, 440, 442, 443, 446, 449, 450, 452,
+  470, 481, 484, 488, 496, 502, 506, 508, 512, 514, 515, 516), as each section names them; TYP-11 and CNF-03 are
+  requirement ids (`meta/spec-phase/AUDIT.md`), not DECISIONS items: no mark.
 - DOCTRINE §5's sentence and `.claude/rules/go.md` §4's line (§3, D-FPEVAL), within their 80-line caps.
 - ADR-0025's status line becomes "superseded by ADR-0027".
 - **Held back from S1** (a test compares the block with code, or it names a code or package that does not exist yet);
   the orchestrator writes each in the commit of the unit named, in that unit's worktree:
-  - CODEGEN §7.4's listing and prose additions → CPP-RT-FORMULAS (`TestHeaderIsTheSpecs`, `TestSpecNamesTheRuntime`);
-    CONFORMANCE §3's template row and every new `canon::` name in a §3 row → the same commit or later;
+  - CODEGEN §7.4's listing and prose additions, CONFORMANCE §5's and §7.2's sentences naming
+    `canon::FloatEnvironmentFault` (§3), and CODEGEN §5.10's integer-lookup bullet naming `canon::RangeFault` and
+    `WidthFault` (§6) → CPP-RT-FORMULAS (`TestHeaderIsTheSpecs`, `TestSpecNamesTheRuntime`);
+  - any block, in any spec document, naming an `rt.<Name>` or `canon::<Name>` the embedded runtimes lack → the commit of
+    the later unit that adds it (`TestSpecNamesTheRuntime` and `TestRuntimeContractNames` scan every `spec/*.md`).
+    CONFORMANCE §3's new rows, each no earlier than CPP-RT-FORMULAS: `xs[i]` (`rt.Index`) → GO-STRUCT; the `sqrt`,
+    `pow` and bit rows → GO-MATH; the `Float32` rows (the `F32` helpers, `rt.Float32Of`, `rt.CheckF32Arg`) → F32-GO;
+    the template row → GO-TEMPLATES; the key-read row (`rt.KeyNotFound`) → LK-GO. CODEGEN §6.3's contract names go with
+    the gen/go unit that adds each helper (GO-FMA, F32-GO, GO-STRUCT, LK-GO, GO-MATH, GO-TEMPLATES);
   - CODEGEN §7.5's reader text → READER-NODES;
   - CODEGEN §8.2's listing → TS-BRAND (the `CanonEvalError` unit), then each TS unit that adds a helper unit (TS-CONTROL's
-    `canonFail` use, TS-STRUCT's `canonAt`, TS-MATH's helpers, TS-BIG's, F32-TS's `canonFround`, TS-TEMPLATES' text
-    helpers), each in its own commit;
-  - CODEGEN §6.3's Go contract names → the gen/go unit that adds each helper (GO-FMA, GO-STRUCT, GO-MATH, F32-GO,
-    GO-TEMPLATES), if `TestRuntimeContractNames` compares them;
-  - API.md E17a/E18 (§19.1) → RECHECK-PLAIN; API E10/E19/N5 → EDIT-JSONREPAIR2; API N4/W5 → EDIT-DIRUNDO; API E34/L10 →
-    E34-TEXT; GRAMMAR §5.7, EVALUATION §9.2 and API §6.4/§7.2 (S-11a) → SYN-AMENDHEAD; EVALUATION §9.2 (S-11b) →
-    CHECK-AMENDTABLEKEY; CODEGEN §2.1 (S-12) → CHECK-EMITOPTTWICE; CODEGEN §7.9 (S-10) → IR-DEFINEFAMILIES; TYPES §10.2
-    (S-16) → CHECK-REFAPPLIED; API M7/E11 (S-17) → EDIT-QUOTEBUILTINS (their tests cite the new rules);
-  - SPEC §3.1's version sentence, GRAMMAR §7.1's example, CLI §3.14 and VIEWMODEL's `language` → LANG-02;
+    `canonFail` use, F32-TS's `canonFround`, TS-STRUCT's `canonAt`, LK-TS's `canonKeyNotFound`, TS-MATH's helpers,
+    TS-BIG's, TS-TEMPLATES' text helpers), each in its own commit, beside its names in `tsHelpers`;
+  - CONFORMANCE §7.2's TypeScript template → the commit of any unit that moves the pipeline example's TS conformance file
+    (`TestConformanceFileIsTheSpecsTemplate`, `internal/gen/ts/spec_test.go:97`; CNF-EDGES or CNF-CAP, for example);
+  - IMPLEMENTATION-PLAN §4.7's `ConvKind` comment (§8) → F32-CHECK (`TestKindNamesFollowThePlan`);
+  - CODEGEN §2.1's list of C library global names (§3.6) → CPP-CNAMES (a test compares it with `internal/check/tables.go`);
+  - API.md E17a/E18 (§19.1) → RECHECK-PLAIN; API E10/E19/N5 and §7.2's `format` row → EDIT-JSONREPAIR2; API N4/W5 →
+    EDIT-DIRUNDO; API E34 → E34-TEXT; API L10 → LINT-TEXTFIX; GRAMMAR §5.7, EVALUATION §9.2 and API §6.4/§7.2 (S-11a) → SYN-AMENDHEAD;
+    EVALUATION §9.2 (S-11b) → CHECK-AMENDTABLEKEY; CODEGEN §2.1 (S-12) → CHECK-EMITOPTTWICE; CODEGEN §2.1's `cName` clause and list (§3.6) → CPP-CNAMES; CODEGEN §7.9 (S-10) →
+    IR-DEFINEFAMILIES; TYPES §10.2 (S-16) → CHECK-REFAPPLIED; API M7 (S-17) → EDIT-QUOTEBUILTINS (their tests cite the
+    new rules);
+  - every §21 text: SPEC §3.1's sentence and example, GRAMMAR §7.1's `canon` row and example, CLI §3.14, VIEWMODEL's
+    `language`, IMPLEMENTATION-PLAN §8 and §9, and README's version lines → LANG-02;
   - IMPLEMENTATION-PLAN §7.7's fifth suite → FUZZ-CORE; §7.6's bench → BENCH-CONF; §7.9's `formulas` row → EX-FORMULAS;
-    §11's libFuzzer row → FUZZ-READER.
+    §11's libFuzzer row → FUZZ-READER;
+  - ERRORS.md changes held back from S2, each written by the orchestrator in the unit's commit, followed by diaggen, the
+    `render_test.go` count and `go test ./internal/diag -update`: `E9003`'s retirement → IR-SIG and `E9005`'s → IR-TEMPLATES
+    (each also into `internal/diag/catalog/constants.go`'s `retiredCodes`); §12's `E9009` rows → CONFORM-REFUSED;
+    `E8101` `result`'s new text → TS-BIG (it regenerates `internal/gen/ts/testdata/findings/E8101_3.txtar`); W0001's new
+    text (§16.1) → LINT-TEXTFIX.
 
   If S1's `make check` fails on another block, hold that block back the same way and log it.
 - **Review and check.** `spec-reviewer` (opus) checks S1's diff against this ADR (every block verbatim, nothing added),
@@ -7146,24 +7395,31 @@ read why.
 
 **S2, DIAG.** The orchestrator, then one sonnet go-dev in the main tree with nothing else running. One commit,
 `feat(diag): v0.4 codes and messages (ADR-0027)`.
-- The orchestrator writes every ERRORS.md block of §3-§21: the new codes `E4109`, `E8304`, `E9010`; the retired `E9003`
-  and `E9005` (into "Retired numbers"); the variants of `E9001` (`construct`, `while`, `recursion`, `list`, `record`,
-  `default`, `value`, `realExponent`), `E9002` (`cells`, the existing row renamed, and `translated`), `E4004` (`slot`, the existing row renamed, and `literal`), `E9004` (`type`, `field`, `stored`, `check`,
-  `input`), `E9006` (`param`, `map`, `list`, `read`, `ref`, `bigintRead`), `E9007` (`field`), `E9008` (`receiver`,
-  `param`), `E9009` (`steps`, `depth`, naming inputs), `E8013` `tableRead`, `E8014` Kind `TableRead`, `E8019` Kind
-  `UnselectedTableRead` and its Way, `E8101` (`literal`, and `result`'s new text), `E3311` (`float`, `float32`), `E1001`
-  (`newer`, `retired`), `E1905` `tableKey`, `E8009` `optionTwice`, `E1019` `targetQuoted`, `E1009`
-  `templateRootQuoted`, `E8005` `reachedImport`, `E1118`'s new position words, `W0001`'s text, the ERRORS §1.4 Kind
-  rows and `Local`'s `E1118`, ERRORS §1.5's `source` row, ERRORS §1.6's runtime texts (`E4002`, `E4109`, `E8304`), and
-  §18's rows (from its section).
+- The orchestrator writes every ERRORS.md block of §3-§21 but the ones §22.2's S1 list holds back to their units: the new
+  codes `E4109`, `E8304`, `E9010`, with their codes rows (`E9003` and `E9005` keep their rows in S2: the orchestrator
+  retires each in the commit of the unit that removes its trigger, `E9003` with IR-SIG and `E9005` with IR-TEMPLATES
+  (§0), since `internal/ir/rules_decl.go:64` and `translate_ops.go:192,196` report them until then); the variants of
+  `E9001` (`construct`, `while`, `recursion`, `list`, `record`, `default`, `value`, `realExponent`), `E9002` (`cells`, the
+  existing row renamed, and `translated`), `E4004` (`slot`, the existing row renamed, and `literal`), `E9004` (`type`,
+  `field`, `stored`, `check`, `input`), `E9006` (`param`, `map`, `list`, `read`, `ref`, `bigintRead`), `E9007` (`field`),
+  `E9008` (`receiver`, `param`, and its meaning; §12's block), `E8013` `tableRead`, `E8014` Kind `TableRead`, `E8019`
+  Kind `UnselectedTableRead` and its Way, `E8101` `literal`, `E3311` (`float`, `float32`), `E1001` (`newer`, `retired`),
+  `E1905` `tableKey`, `E8009` (`cName`, `optionTwice`), `E1019` `targetQuoted`, `E1009` `templateRootQuoted` (and their
+  meanings), `E8005` `reachedImport`, `E1118`'s new position words, the ERRORS §1.4 Kind rows and `Local`'s `E1118`,
+  ERRORS §1.5's `source` row, ERRORS §1.6's pairs for `E4002` and `E4109` (and §11's `E3201` `value does not fit Int`)
+  and its sentence naming `E8304`, and §18's rows (from its section). `E9009`'s rows, `E8101` `result`'s text and `W0001`'s text wait for their units (S1's list).
   - The count sentence is recounted by diaggen; if diaggen disagrees, recount (diaggen wins; never edit around it).
 - The go-dev:
   - runs `go run ./internal/diag/cmd/diaggen -out internal/diag -runtime internal/gen` (`codes.go` and `codes_test.go`
     regenerated, never hand-edited);
   - renames the call sites the variant splits require: `diag.E9001.At` → `AtConstruct`
-    (`internal/ir/translate.go:225`), `E9004.At` → `AtType`, `E9008.At` → `AtReceiver`, `E9002.At` → `AtCells` (`internal/ir/rules_decl.go`), `E4004.At` → `AtSlot` (`internal/eval/assign.go:253`), `E3311`'s and `E1001`'s
-    constructors (`check/convert.go:43`, `project/schema.go:123`), and deletes the progen operator of `E9005`
-    (`internal/testkit/progen/ops_emit_test.go:60`, granted) and the `E9003` and `E9005` findings txtars;
+    (`internal/ir/translate.go:225`), `E9004.At` → `AtType`, `E9008.At` → `AtReceiver` (`internal/conform/vectors.go`,
+    `fill_test.go:390`), `E9002.At` → `AtCells` (`internal/ir/rules_decl.go`), `E4004.At` → `AtSlot`
+    (`internal/eval/assign.go:253`), `E3311`'s and `E1001`'s constructors (`check/convert.go:43`, `project/schema.go:123`);
+  - adds `diag.KindUnselectedTableRead: diag.KindWayUnselectedTableRead` to `wayOf` (`internal/ir/tables.go:102`,
+    granted), which `TestWayOfCoversEveryE8019Kind` requires once the Kind exists;
+  - moves the "unknown code" examples off `E4109`, which now exists, to `E4110` (`internal/diag/catalog/catalog_test.go:81`,
+    `runtime_test.go:37`);
   - updates `internal/diag/render_test.go`'s count and runs `go test ./internal/diag -update` (read the diff: the new rows
     only);
   - names no new code in production code otherwise (the units bring their reports).
@@ -7184,119 +7440,125 @@ read why.
 | Unit | Packages and files (exclusive; granted files named) | Tier | Size | After | § | Frozen contract |
 |---|---|---|---|---|---|---|
 | GO-FMA | `internal/gen/go` (`rt.go.txt` `MulFloat`, `DivFloat`; scan test; v3 fixture; `rt.go` goldens) | sonnet | S | S2 | 3 | runtime text |
-| EVAL-FMA | `internal/eval/std` (`floatArith`) | sonnet | XS | S2 | 3 | |
-| CPP-RT-FORMULAS | `internal/gen/cpp/runtime` (`canon_runtime.h.txt`: every formula helper of §3, §5, §7, §8, §9, §10; CODEGEN §7.4) | opus | M-L | S2 | 3 | runtime text |
+| EVAL-FMA | `internal/eval/std` (`floatArith`; `TestFloatArithNeverFuses`) | sonnet | XS | S2 | 3 | |
+| CPP-RT-FORMULAS | `internal/gen/cpp/runtime` (`canon_runtime.h.txt`: every formula helper of §3, §5, §6, §7, §8, §9, §10; CODEGEN §7.4, CONFORMANCE §5's and §7.2's canary sentences and CODEGEN §5.10's integer-lookup bullet in its commit) | opus | M-L | S2 | 3 | runtime text |
 | TESTKIT-CXX | `internal/testkit/cxx` | sonnet | S | S2 | 3 | |
-| FMA-SCAN | `tools/fma-scan.sh`, Makefile `fma-scan` | sonnet | S | S2 | 3 | |
-| CPP-CNAMES | `internal/ir` (C++ namespace-segment check, `constants_tables.go`) | sonnet | XS | S2 | 3 | |
-| IR-CONTROL | `internal/ir` (`pexpr.go`, new `walk.go`, `translate.go`, new `translate_stmt.go`, new `translate_match.go`, `inputs.go`, `goplan_translated.go`, `goplan_pureuse.go`) | opus | L | S2 | 4 | §4.5 IR |
-| IR-LOOPS | `internal/ir` (new `translate_loops.go`, new `translate_recursion.go`, translator files) | opus | M | IR-CONTROL | 4 | §4.5 IR |
+| FMA-SCAN | `tools/fma-scan.sh`, Makefile `fma-scan` (it also runs EVAL-FMA's pin) | sonnet | S | EVAL-FMA | 3 | |
+| CPP-CNAMES | `internal/check` (`emit.go`, `tables.go`: the `cName` check and its names; `testdata/findings/E8009_52.txtar`); CODEGEN §2.1's list in its commit | sonnet | XS | F32-CHECK | 3 | |
+| IR-CONTROL | `internal/ir` (`pexpr.go`, new `walk.go`, `translate.go`, new `translate_stmt.go`, new `translate_match.go`, `inputs.go`, `goplan_translated.go`, `goplan_pureuse.go`); granted `internal/testkit/progen/ops_emit_test.go` (the `E9001` operator's site becomes a `while`), `internal/testkit/golden/testdata/membership/refused.txtar` (its `match` becomes a `while`), new `internal/gen/go/testdata/findings/E8304_1.txtar` and new `internal/gen/go/nomember_internal_test.go` | opus | L | S2 (it lands after CONFORM-REFUSED) | 4 | §4.5 IR |
+| IR-LOOPS | `internal/ir` (new `translate_loops.go`, new `translate_recursion.go`, translator files); granted `internal/testkit/progen/ops_emit_test.go` (an `E9010` operator; the `E9009` operator becomes a loop nest under the work cap whose vector passes 1,000,000 steps), `internal/conform/testdata/findings/E9009_2.txtar` and `internal/build/testdata/conform/E9009_1.txtar` (renamed `recursion_refused.txtar`) | opus | M | IR-CONTROL | 4 | §4.5 IR |
 | GO-CONTROL | `internal/gen/go` (`pure.go`, `pure_expr.go`, `translated.go`) | sonnet | M | IR-LOOPS, GO-FMA | 4 | |
 | CPP-CONTROL | `internal/gen/cpp` (`translate.go` split, `signals.go`, `fns.go`) | sonnet, opus review | M | IR-LOOPS, CPP-CONF-TABLE | 4 | |
 | TS-CONTROL | `internal/gen/ts` (`tr.go` split, labels, IIFE, `void x;`, `canonFail`) | sonnet | M | IR-LOOPS, TS-BRAND | 4 | |
-| CONFORM-REFUSED | `internal/conform` (`decls.go` skip `Body == nil`); granted `internal/build/testdata/conform/E9009_1.txtar` | sonnet | S | IR-LOOPS, CNF-CAP | 4 | |
+| CONFORM-REFUSED | `internal/conform` (`decls.go` skip `Body == nil`; `expect.go:72,75` pass the vector's inputs; `findings/E9009_1.txtar`); lands in wave A, before IR-CONTROL (no refused function's vectors are evaluated while the new refusals land); §12's `E9009` rows into ERRORS.md in its commit | sonnet | S | S2, CNF-CAP | 4 | |
 | EX-CONTROL | `examples/features/control/` | sonnet | S | GO-CONTROL, CPP-CONTROL, TS-CONTROL, GOLDEN-CONF-RUN | 4 | |
-| F32-CHECK | `internal/check` (`ops.go`, `convert.go`, `lists.go`, `bcall.go`, `builtins.go`, `refine.go`, `litcheck.go`, `info.go`); granted `internal/types/judge.go` (Join row) | opus | L | S2 | 8 | §4.2 Join, §4.7 Info |
+| F32-CHECK | `internal/check` (`ops.go`, `convert.go`, `lists.go`, `bcall.go`, `builtins.go`, `refine.go`, `litcheck.go`, `info.go`); granted `internal/types/judge.go` (Join row); IMPLEMENTATION-PLAN §4.7's `ConvKind` comment in its commit | opus | L | S2 | 8 | §4.2 Join, §4.7 Info |
 | F32-EVAL | `internal/eval` (`expr.go`, `ops.go`, `convert.go`), `internal/eval/std` (`arith.go`, `math.go`, `aggregate.go`, the conversions) | opus | M | with F32-CHECK (one series), EVAL-FMA | 8 | |
-| F32-IR | `internal/ir` (`pexpr.go` `Convert`, `translate_expr.go`, `translate_ops.go`, `translate_call.go`, `bounds.go`, `constants_tables.go`, `goplan_pureuse.go`) | opus | M | F32-CHECK, IR-LOOPS | 8 | §4.5 IR |
-| F32-GO / F32-CPP / F32-TS | `internal/gen/go` / `internal/gen/cpp` / `internal/gen/ts` | sonnet (cpp: opus review) | M / M / S | F32-IR, CPP-RT-FORMULAS (cpp), GO-CONTROL / CPP-CONTROL / TS-CONTROL | 8 | |
+| F32-IR | `internal/ir` (`pexpr.go` `Convert`, `translate_expr.go`, `translate_ops.go`, `translate_call.go`, `bounds.go`, `goplan_pureuse.go`) | opus | M | F32-CHECK, IR-LOOPS | 8 | §4.5 IR |
+| F32-GO / F32-CPP / F32-TS | `internal/gen/go` (`rt.go.txt`'s `F32` helpers; CONFORMANCE §3's `Float32` rows in its commit) / `internal/gen/cpp` / `internal/gen/ts` (`canonFround`; granted the `tsHelpers` line of `internal/ir/constants_tables.go`: each name reserved in the commit that adds its unit, `TestHelperNamesAreStageEs`) | sonnet (cpp: opus review) | M / M / S | F32-IR, CPP-RT-FORMULAS (cpp), GO-CONTROL / CPP-CONTROL / TS-CONTROL | 8 | |
 | F32-CONFORM | `internal/conform` | sonnet | XS | F32-EVAL, CONFORM-REFUSED | 8 | |
-| IR-SIG | `internal/ir` (`fn.go` `Read.Param`/`Presence`, `translate_sig.go`, `rules_decl.go`, `rules_gen_openfn.go`, plan names) | opus | M | F32-IR | 5 | §4.5 IR |
-| IR-BODY | `internal/ir` (`translate_read.go`, new `translate_opt.go`, `translate_list.go`, `translate_record.go`, `pexpr.go`) | opus | L | IR-SIG | 5 | §4.5 IR |
+| IR-SIG | `internal/ir` (`fn.go` `Read.Param`/`Presence`, `translate_sig.go`, `rules_decl.go`, `rules_gen_openfn.go`, plan names; `E9006` `ref`, `findings/E9006_10.txtar`); retires `E9003`: deletes `rules_decl.go:59-66`'s check and `findings/E9003_1.txtar`; granted `internal/ir/text_forms_test.go` (expects `E9004`) and `internal/testkit/progen/ops_emit_test.go:58` (operator deleted); the orchestrator moves the rows to "Retired numbers", adds `E9003` to `internal/diag/catalog/constants.go:83` `retiredCodes` and runs diaggen in this commit | opus | M | F32-IR | 5 | §4.5 IR |
+| IR-BODY | `internal/ir` (`translate_read.go`, new `translate_opt.go`, `translate_list.go`, `translate_record.go`, `pexpr.go`, `translate_match.go`: the optional and structured-parameter scrutinees of §4, `translate/optionals.txtar`) | opus | L | IR-SIG | 5 | §4.5 IR |
 | EVAL-STRUCT | `internal/eval` (TS-mode reads of structured params, list elements) | opus | S | F32-EVAL | 5 | |
-| CNF-STRUCT | `internal/conform` (`vectors.go`, `project.go`, `candidates.go`, `keys.go`, `decls.go`; `E9008_2`); granted `internal/build/testdata/conform/E9008_2.txtar` | opus | M | IR-SIG, EVAL-STRUCT, F32-CONFORM | 5, 12 | |
-| GO-STRUCT / CPP-STRUCT / TS-STRUCT | the generator packages (new `params.go`/`pure_record.go`; C++ §2.7 placement; `canonAt`) | sonnet (cpp: opus after two failed reviews) | M-L / L / M | IR-BODY, CNF-STRUCT, F32-GO / F32-CPP / F32-TS | 5 | |
-| EX-STRUCT | `examples/features/structured/`; granted `internal/build/testdata` for `E9008_2` | sonnet | M | GO/CPP/TS-STRUCT | 5 | |
-| PROGEN-OPS | `internal/testkit/progen` (`ops_emit_test.go`: drop the E9003 op, retarget E9004 to `-> [Int]`, E9006 to a map param, E9002's op to a list result) | sonnet | S | S2 | 5, 6 | |
+| CNF-STRUCT | `internal/conform` (`vectors.go`, `project.go`, `candidates.go`, `keys.go`, `decls.go`; `E9008_2`); granted `internal/build/testdata/conform/E9008_2.txtar` | opus | M | IR-BODY, EVAL-STRUCT, F32-CONFORM | 5, 12 | |
+| GO-STRUCT / CPP-STRUCT / TS-STRUCT | the generator packages (new `params.go`/`pure_record.go`; C++ §2.7 placement; the presence test before a `match`'s `switch`; Go: `rt.Index`, CONFORMANCE §3's `xs[i]` row in its commit; TS: `canonAt`, granted the `tsHelpers` line of `internal/ir/constants_tables.go`: each name reserved in the commit that adds its unit, `TestHelperNamesAreStageEs`) | sonnet (cpp: opus after two failed reviews) | M-L / L / M | IR-BODY, CNF-STRUCT, F32-GO / F32-CPP / F32-TS | 5 | |
+| EX-STRUCT | `examples/features/structured/` (with a `match` on an optional parameter and its `none` vectors) | sonnet | M | GO/CPP/TS-STRUCT | 5 | |
+| PROGEN-OPS | `internal/testkit/progen` (`ops_emit_test.go`: retarget E9004 to `-> [Int]`, E9006 to a map param, E9002's op to a list result) | sonnet | S | S2 | 5, 6 | |
 | LK-TYPES | `internal/types` (new `lookup.go`, `constants.go`) | opus | S | S2 | 6 | |
-| LK-CHECK / LK-WIRE | `internal/check` (`wire.go`) / `internal/wire` (`form.go`) | sonnet | S / S | LK-TYPES (check: after F32-CHECK) | 6 | |
+| LK-CHECK / LK-WIRE | `internal/check` (`wire.go`, keeping `c.coll(r)` before `types.FnStored(m.Type, true)`) / `internal/wire` (`form.go`: `exportsMethods`; `Stored` kept, now `types.FnStored(sig, false)`) | sonnet | S / S | LK-TYPES (check: after CPP-CNAMES, the `internal/check` queue) | 6 | |
 | LK-EVAL | `internal/eval` (`tsmode.go`, `call.go`) | opus | S | LK-TYPES, EVAL-STRUCT | 6 | |
-| LK-IR-CLASS | `internal/ir` (`fns.go`, `precompute.go`, `rules_decl.go`, `translate.go`, `constants.go`, `rules_gen_*`) | opus | M | LK-TYPES, IR-BODY, IR-SHAREDWALK | 6 | §4.5 IR |
+| LK-IR-CLASS | `internal/ir` (`fns.go`, `precompute.go`, `rules_decl.go`, `translate.go`, `constants.go`, `rules_gen_*`, `typeref_range_test.go`); granted `internal/wire/form.go` and `form_test.go` (deletes `wire.Stored` and its test once `kindOf` is switched) and `internal/conform/fill_test.go`, `example_test.go` (the `half` tests) | opus | M | LK-TYPES, LK-WIRE, IR-BODY, IR-SHAREDWALK | 6 | §4.5 IR |
 | LK-IR-KEY | `internal/ir` (`pexpr.go` `KeyRead`, new `translate_key.go`, `translate_ops.go`, mode rules, plan names) | opus | M-L | LK-IR-CLASS | 6 | §4.5 IR |
 | LK-CONFORM | `internal/conform` (integer lookups' vectors, key candidates) | opus | M | LK-IR-KEY, CNF-STRUCT | 6 | |
-| LK-GO / LK-CPP / LK-TS | the generator packages | sonnet, opus review | M each | LK-CONFORM, GO/CPP/TS-STRUCT | 6 | |
+| LK-GO / LK-CPP / LK-TS | the generator packages (Go: `rt.KeyNotFound`, CONFORMANCE §3's key-read row in its commit; C++: through `canon::KeyNotFound`, `RangeFault`, `WidthFault`; TS: `canonKeyNotFound`, granted the `tsHelpers` line of `internal/ir/constants_tables.go`: each name reserved in the commit that adds its unit, `TestHelperNamesAreStageEs`) | sonnet, opus review | M each | LK-CONFORM, GO/CPP/TS-STRUCT | 6 | |
 | LK-EX | `examples/features/lookup/` | sonnet | S-M | LK-GO, LK-CPP, LK-TS | 6 | |
 | EVAL-POW | `internal/eval/std` (`pow.go`, `math.go`, `constants.go`) | opus | M | F32-EVAL | 7 | |
-| EVAL-BITS | `internal/eval/std` (`bits.go`, `E4109`) | opus | S | EVAL-POW | 9 | |
+| EVAL-BITS | `internal/eval/std` (`bits.go`, `E4109`, `testdata/findings/E4109_1.txtar`); lands with CHECK-MATH (one `cherry-pick -n`, one `make check`) | opus | S | EVAL-POW | 9 | |
 | SYN-TSBIGFN | `internal/syntax` (`annot_catalog.go`) | sonnet | XS | S2 | 11 | |
-| CHECK-MATH | `internal/check` (`builtins.go`, `bcall.go`: `pow` row choice, bit rows, static `E4109`, fn-site `E1118`) | opus | M | LK-CHECK, SYN-TSBIGFN | 7, 9, 11 | |
-| IR-MATH | `internal/ir` (`tables.go`, `translate_call.go`, `constants.go`, `fn.go` `ExportFn.BigInt`, `E8101` `literal`, `tsHelpers`) | opus | M | LK-IR-KEY, CHECK-MATH | 7, 9, 11 | §4.5 IR |
+| CHECK-MATH | `internal/check` (`builtins.go`, `bcall.go`: `pow` row choice, bit rows, static `E4109`, fn-site `E1118`); granted `internal/testkit/progen/ops_emit_test.go` (an `E4109` operator); lands with EVAL-BITS | opus | M | LK-CHECK, SYN-TSBIGFN | 7, 9, 11 | |
+| IR-MATH | `internal/ir` (`tables.go`, `translate_call.go`, `constants.go`, `fn.go` `ExportFn.BigInt`, `translate_read.go` `bigintRead`, `rules_safeints.go`, `E8101` `literal`) | opus | M | LK-IR-KEY, CHECK-MATH | 7, 9, 11 | §4.5 IR |
 | EVAL-TSBIG | `internal/eval` (TS frame for bigint fns) | opus | S | LK-EVAL, SYN-TSBIGFN | 11 | |
-| GO-MATH / CPP-MATH / TS-MATH | the generator packages (helper maps, nesting, `callSignals`) | sonnet | S each | IR-MATH, LK-GO / LK-CPP / LK-TS | 7, 9 | |
+| GO-MATH / CPP-MATH / TS-MATH | the generator packages (helper maps, nesting, `callSignals`; Go: `rt.go.txt`'s helpers, CONFORMANCE §3's `sqrt`, `pow` and bit rows in its commit; TS: the helper units, granted the `tsHelpers` line of `internal/ir/constants_tables.go`: each name reserved in the commit that adds its unit, `TestHelperNamesAreStageEs`) | sonnet | S each | IR-MATH, LK-GO / LK-CPP / LK-TS | 7, 9 | |
 | TS-BOUNDS32 | `internal/gen/ts` (`bounds32.go` and its hook) | opus | M | TS-MATH | 9 | |
-| TS-BIG | `internal/gen/ts` (bigint fns, `n` literals) | opus | L | TS-BOUNDS32, EVAL-TSBIG | 11 | |
+| TS-BIG | `internal/gen/ts` (bigint fns, `n` literals; the `…Big` helper units, granted the `tsHelpers` line of `internal/ir/constants_tables.go`: each name reserved in the commit that adds its unit, `TestHelperNamesAreStageEs`); `E8101` `result`'s new text into ERRORS.md in its commit (regenerates `internal/gen/ts/testdata/findings/E8101_3.txtar`) | opus | L | TS-BOUNDS32, EVAL-TSBIG | 11 | |
 | EX-MATH | `examples/features/math/` | sonnet | M | GO-MATH, CPP-MATH, TS-BIG | 9 | |
-| IR-TEMPLATES | `internal/ir` (`tables.go`, `translate_ops.go`, `ir.FormatSpec`, `TemplatePart.Spec`) | opus | S-M | IR-MATH | 10 | §4.5 IR |
-| GO-TEMPLATES / CPP-TEMPLATES / TS-TEMPLATES | the generator packages | sonnet (cpp: opus review) | M each | IR-TEMPLATES, GO-MATH / CPP-MATH + TESTKIT-CXX / TS-BIG | 10 | |
+| IR-TEMPLATES | `internal/ir` (`tables.go`, `translate_ops.go`, `ir.FormatSpec`, `TemplatePart.Spec`); retires `E9005`: removes `translate_ops.go:189-197`'s reports and `untemplated` (`tables.go:46`), deletes `findings/E9005_1.txtar`, regenerates `refusals.txtar` without its `E9005` lines; granted `internal/testkit/progen/ops_emit_test.go:60` (operator deleted); the orchestrator retires `E9005` in ERRORS.md and `retiredCodes` and runs diaggen in this commit | opus | S-M | IR-MATH | 10 | §4.5 IR |
+| GO-TEMPLATES / CPP-TEMPLATES / TS-TEMPLATES | the generator packages (Go: CONFORMANCE §3's template row in its commit; TS: §10.1's helper units, granted the `tsHelpers` line of `internal/ir/constants_tables.go`: each name reserved in the commit that adds its unit, `TestHelperNamesAreStageEs`) | sonnet (cpp: opus review) | M each | IR-TEMPLATES, GO-MATH / CPP-MATH + TESTKIT-CXX / TS-BIG | 10 | |
 | CNF-CAP | `internal/conform` (new `caps.go`, hooks) | sonnet | S | S2 | 12 | |
 | CPP-CONF-TABLE | `internal/gen/cpp` (`conformance.go`, constants) | opus | S-M | S2 | 12 | |
 | GOLDEN-CONF-RUN | `internal/testkit/golden`; Makefile `goldens-vet` line | sonnet | S | TESTKIT-CXX, CPP-CONF-TABLE | 12 | |
 | FUZZ-CORE | `internal/testkit/progen` (fifth suite, harness, v0.3 subset in three targets); Makefile `fuzz-formulas` | opus | L | PROGEN-OPS, GOLDEN-CONF-RUN | 12 | |
-| CNF-EDGES | `internal/conform` (new `edges.go`) | opus | M | LK-CONFORM, IR-MATH, GO-FMA | 12 | |
+| CNF-EDGES | `internal/conform` (new `edges.go`; the `Float` seeds ±0.1; `examples/features/ts/expected/ts/out/ts.conformance.test.ts` moves) | opus | M | LK-CONFORM, IR-MATH, GO-FMA | 12 | |
 | FUZZ-V04 | `internal/testkit/progen` (v0.4 constructs) | opus | M-L | FUZZ-CORE, every construct's generator units | 12 | |
 | EX-FORMULAS | `examples/features/formulas/`; granted `internal/testkit/golden` (`TestFormulasCapturedFromLegacy`, smoke) and `internal/gen/ts/testdata/drivers-examples/formulas.test.js` | sonnet | M | every construct's generator units, GOLDEN-CONF-RUN | 13 | |
 | EX-GUIDE | `internal/cli/guide/formulas.md`, `index.md`; `examples/guide/legacyformula/`; `examples/project.canon` root; the guide-example test table | sonnet | M | EX-FORMULAS | 13 | |
 | BENCH-CONF | `internal/testkit/cmd/vectorgen`; Makefile `bench-conform` | sonnet | S-M | CNF-CAP, CPP-CONF-TABLE | 13 | |
 | TS-BRAND | `internal/gen/ts` (`helpers.ts.txt` `CanonEvalError`) | sonnet | S | S2 | 14 | |
 | FUZZ-READER | `internal/gen/cpp` test files (`reader_diff_main.cpp`, new `reader_fuzz_test.go`, `testdata/reader/json.dict`); Makefile | sonnet | S | S2 | 15 | |
-| READER-NODES | `internal/gen/cpp/runtime` (`canon_runtime_json.h.txt`; CODEGEN §7.5) | opus | S-M | FUZZ-READER, CPP-RT-FORMULAS | 15 | public C++ API (additive) |
-| E34-TEXT | `internal/edit` | opus | S | EDIT-DIRUNDO | 16 | |
-| LINT-TEXTFIX | `internal/lint` | sonnet | XS | E34-TEXT | 16 | |
-| UNGEN-ANN | `internal/ir` (annotation-site rule) | sonnet | S | S2 | 16 | |
-| HINT-DEFAULT | `internal/ir` (C++ plan default and marks) | sonnet, opus review | M | S2 | 16 | |
+| READER-NODES | `internal/gen/cpp/runtime` (`canon_runtime_json.h.txt`; CODEGEN §7.5); granted `internal/gen/cpp` `reader_diff_test.go` (seeds), new `strict_nodes_test.go`, `testdata/main/strict_nodes_main.cpp` | opus | S-M | FUZZ-READER, CPP-RT-FORMULAS | 15 | public C++ API (additive) |
+| E34-TEXT | `internal/edit`; granted `api/rename_wire_test.go` | opus | S | EDIT-DIRUNDO | 16 | |
+| LINT-TEXTFIX | `internal/lint` (`fix.go`, `lint.go`); granted `internal/edit/renamewire.go` (delete `TextReach`, lint's only caller gone) and `internal/edit/reach_export_test.go` (drop its TextReach column); W0001's new text into ERRORS.md in its commit | sonnet | XS | E34-TEXT | 16 | |
+| UNGEN-ANN | `internal/ir` (`rules_cppdefines.go`, `rules_emit.go`: the annotation-site rule) | sonnet | S | S2 | 16 | |
+| HINT-DEFAULT | `internal/ir` (C++ plan default and marks) | sonnet, opus review | M | UNGEN-ANN, IR-SHAREDWALK | 16 | |
 | VALUE-MAPINDEX | `internal/value` (`keyindex.go`, `constants.go`, test); granted `internal/eval/assign.go` (map branch) | opus | S | S2 | 17 | §4.3 value (additive) |
 | TEST-RELEASE | `internal/build` (`tests.go`, two internal tests, a new one) | sonnet | XS-S | S2 | 17 | |
 | IR-SHAREDWALK | `internal/ir` (`precompute.go`, `rules_wireforms.go`, `rules_textforms.go`, `rules_safeints.go`, `goplan_imports.go`, `rules_gen_values.go`); granted new `api/shared_emit_scale_test.go` | sonnet, opus review | S | S2 | 17 | |
-| CHECK-SOMECASE | `internal/check` (`facts.go`, `facts_unsure.go`, `chain.go`, `call.go`, `convert.go`) | opus | M | CHECK-AMENDTABLEKEY | 18 | |
+| CHECK-SOMECASE | `internal/check` (`facts.go`, `facts_unsure.go`, `chain.go`, `call.go`, `convert.go`) | opus | M | CHECK-AMENDTABLEKEY, SYN-AMENDHEAD, EDIT-QUOTEBUILTINS | 18 | |
 | CHK-COLLOUT | `internal/check` tests (`namekeys_test.go`, `complete_test.go`) | sonnet | XS | CHECK-SOMECASE | 18 | |
-| EVAL-ENTRYSPAN | `internal/eval` (`run.go`, `root.go`, `lists.go`, `records.go`); granted `internal/edit` (`index.go`, `walk.go`, `spelling.go`, `index_internal_test.go`) and the `graph_json.txtar` golden | opus | S | EVAL-TSBIG, EDIT-QUOTEBUILTINS | 18 | API-visible spans (no signature) |
+| EVAL-ENTRYSPAN | `internal/eval` (`run.go`, `root.go`, `lists.go`, `records.go`); granted `internal/edit` (`index.go`, `walk.go`, `spelling.go`, `index_internal_test.go`), the `graph_json.txtar` golden and `internal/build/testdata/builds/identity_members.txtar` | opus | S | EVAL-TSBIG, EDIT-QUOTEBUILTINS | 18 | API-visible spans (no signature) |
 | EVAL-LITKEY | `internal/eval` (`convert.go`, `lists.go`); granted `internal/build/testdata/builds/identity_members.txtar` | opus | S | EVAL-ENTRYSPAN | 18 | |
 | API-LAYERCAUSE | `api` (`value_cause.go`, `refs_brokenlayer_test.go`) | sonnet | S | S2 | 18 | |
 | EVAL-OPENRANGE | `internal/eval` (`lists.go` range iterator) | opus | XS | EVAL-LITKEY | 18 | |
-| RECHECK-PLAIN | `internal/build` (`layers.go`, `layermerge.go`); `internal/workspace` (`layers.go`, `edit.go`, `editscope.go`); one new `api` test | opus | S-M | S2 | 19 | |
+| RECHECK-PLAIN | `internal/build` (`layers.go`, `layermerge.go`); `internal/workspace` (`layers.go`, `edit.go`, `editscope.go`, new `recheck_plain_internal_test.go`); one new `api` test | opus | S-M | S2 | 19 | |
 | EDIT-REFSBASE | `internal/edit` (`refs.go`); one new `api` test | opus | XS-S | S2 | 19 | |
-| EDIT-JSONREPAIR2 | `internal/edit` (new `applystaticfile.go`, `applystaticdir.go`, `applystatic.go`, `place.go`, `atpath.go`); two new `api` tests | opus | M | EDIT-REFSBASE | 19 | |
+| EDIT-JSONREPAIR2 | `internal/edit` (new `applystaticfile.go`, `applystaticdir.go`, `applystatic.go`, `place.go`, `atpath.go`); new `api/edit_poisoned_file_test.go` and `api/edit_dir_undo_test.go` | opus | M | EDIT-REFSBASE | 19 | |
 | EDIT-DIRUNDO | `internal/edit` (`applyremove.go`, `applystaticdir.go`, `place.go`, `layersite.go`) | opus | S | EDIT-JSONREPAIR2 | 19 | |
-| SYN-AMENDHEAD | `internal/syntax` (amend-path parser); granted `internal/check` amend-path files and `internal/edit`'s first-step printer | opus | S-M | SYN-TSBIGFN, CHECK-AMENDTABLEKEY, E34-TEXT | 20 | |
-| CHECK-REFAPPLIED | `internal/check` | opus | S | CHECK-MATH | 20 | |
+| SYN-AMENDHEAD | `internal/syntax` (`parse_amend.go`); granted `internal/check` (`amendpath.go`, `amendkey.go`, `layers.go`) and `internal/edit` (`applylayerline.go`, `layerrows.go`) | opus | S-M | SYN-TSBIGFN, CHECK-AMENDTABLEKEY, E34-TEXT, LINT-TEXTFIX | 20 | |
+| CHECK-REFAPPLIED | `internal/check`; granted new `internal/testkit/golden/refapplied_test.go` and its `testdata/refapplied/` project (the go/cpp/ts generate-and-compile row) | opus | S | CHECK-MATH | 20 | |
 | VERIFY-ASCOPYMARK | `internal/verify` (`walk.go`) | opus | XS | S2 | 20 | |
-| CHECK-FOLDBAG / CHECK-EMITOPTTWICE / CHECK-AMENDTABLEKEY | `internal/check` (CHECK-AMENDTABLEKEY: granted `internal/eval`'s amend application) | sonnet | XS each | CHECK-REFAPPLIED (one at a time) | 20 | |
-| EDIT-QUOTEBUILTINS | `internal/edit`; granted an exported built-in list in `internal/check` | sonnet | XS | SYN-AMENDHEAD | 20 | |
+| CHECK-FOLDBAG / CHECK-EMITOPTTWICE / CHECK-AMENDTABLEKEY | `internal/check` (CHECK-AMENDTABLEKEY: granted `internal/eval/amend.go` and `layers.go`) | sonnet | XS each | CHECK-REFAPPLIED (one at a time) | 20 | |
+| EDIT-QUOTEBUILTINS | `internal/edit`; granted a new `internal/check/builtin_names.go` (the exported built-in name list) | sonnet | XS | SYN-AMENDHEAD | 20 | |
 | PROJECT-QUOTEDKEY | `internal/project` | sonnet | XS | S2 | 20 | |
-| IR-DEFINEFAMILIES / IR-REACHEDHINT | `internal/ir` (the foreign-define judge / the `reached` hint) | sonnet | XS each | HINT-DEFAULT | 20 | |
-| GUIDE | `internal/cli/guide` (every guide line of §3-§21 not EX-GUIDE's; `changes.md` for §21) and its goldens | sonnet | S | every unit in §22.4's list | 22.4 | |
-| TIDY | the test-only pins and nits named in §17.4 and §20 | sonnet | S | every unit but CLEANUP and LANG-02 | 20 | |
-| CLEANUP | as found | sonnet | S | every unit but LANG-02 | 22.5 | |
-| LANG-02 | `internal/project`, `api/constants.go:233`, every fixture holding `canon: "0.1"`, the goldens | sonnet | M | CLEANUP (last of all) | 21 | `api/canon.go` `Version()` value |
+| IR-DEFINEFAMILIES / IR-REACHEDHINT | `internal/ir` (the foreign-define judge / the `reached` hint) | sonnet | XS each | HINT-DEFAULT / IR-DEFINEFAMILIES | 20 | |
+| GUIDE | `internal/cli/guide` (every guide line of §3-§21 not EX-GUIDE's; `changes.md` for §21) and its goldens | sonnet | S | EX-GUIDE and every unit but TIDY, CLEANUP, LANG-02 | 22.4 | |
+| TIDY | §17.4's `sharedscale_test.go` pin and §20's TIDY rows (20.7) | sonnet | S | every unit but CLEANUP and LANG-02 | 17.4, 20 | |
+| CLEANUP | dup-in-repo and dead code only (§22.5) | sonnet | S | every unit but LANG-02 | 22.5 | |
+| LANG-02 | `internal/project`, `api/constants.go:233`, every file holding `canon: "0.1"` (the three `E1001` fixtures first moved to `"0.3"`), the goldens; §21's spec texts in its commit | sonnet | M | CLEANUP (last of all) | 21 | `api/canon.go` `Version()` value |
 
 **`internal/ir` is shared by file.** The translator files (`pexpr.go`, `fn.go`, `translate*.go`, `tables.go`,
 `walk.go`) form one queue: IR-CONTROL → IR-LOOPS → F32-IR → IR-SIG → IR-BODY → LK-IR-CLASS → LK-IR-KEY → IR-MATH →
 IR-TEMPLATES. The other `internal/ir` units edit other files and may run beside that queue and beside each other when
-their files are disjoint: CPP-CNAMES and HINT-DEFAULT, then IR-DEFINEFAMILIES and IR-REACHEDHINT (the C++ plan files);
-UNGEN-ANN (`units.go`, the annotation rule); IR-SHAREDWALK (`precompute.go` and the rule walkers) **before** LK-IR-CLASS,
-which also edits `precompute.go`. A unit that needs an `ir` file outside its set stops and reports.
+their files are disjoint: HINT-DEFAULT, then IR-DEFINEFAMILIES, then IR-REACHEDHINT (the C++ plan files); UNGEN-ANN
+(`rules_cppdefines.go`, `rules_emit.go`: the annotation rule); IR-SHAREDWALK (`precompute.go` and the rule walkers)
+**before** LK-IR-CLASS, which also edits `precompute.go` (IR-MATH's `rules_safeints.go` comes after it too). The
+`tsHelpers` line of `constants_tables.go` belongs to the TS units, each granted it in turn (the gen/ts queue's order); no
+`internal/ir` unit edits that line. A unit that needs an `ir` file outside its set stops and reports.
 
 **Package queues** (each runs in order, one builder at a time):
 
 | Package | Queue |
 |---|---|
 | `internal/ir` (translator) | IR-CONTROL → IR-LOOPS → F32-IR → IR-SIG → IR-BODY → LK-IR-CLASS → LK-IR-KEY → IR-MATH → IR-TEMPLATES |
-| `internal/ir` (other files) | {CPP-CNAMES, UNGEN-ANN, IR-SHAREDWALK} → HINT-DEFAULT → IR-DEFINEFAMILIES → IR-REACHEDHINT |
-| `internal/gen/go` | GO-FMA → GO-CONTROL → F32-GO → GO-STRUCT → LK-GO → GO-MATH → GO-TEMPLATES |
-| `internal/gen/cpp` | CPP-CONF-TABLE → CPP-CONTROL → F32-CPP → CPP-STRUCT → LK-CPP → CPP-MATH → CPP-TEMPLATES (FUZZ-READER's test files are disjoint and may run beside it) |
+| `internal/ir` (other files) | {UNGEN-ANN, IR-SHAREDWALK} → HINT-DEFAULT → IR-DEFINEFAMILIES → IR-REACHEDHINT |
+| `internal/gen/go` | GO-FMA → GO-CONTROL → F32-GO → GO-STRUCT → LK-GO → GO-MATH → GO-TEMPLATES (IR-CONTROL's two new test files are disjoint and may land beside it) |
+| `internal/gen/cpp` | CPP-CONF-TABLE → CPP-CONTROL → F32-CPP → CPP-STRUCT → LK-CPP → CPP-MATH → CPP-TEMPLATES (FUZZ-READER's and READER-NODES' test files are disjoint and may run beside it) |
 | `internal/gen/cpp/runtime` | CPP-RT-FORMULAS → READER-NODES |
 | `internal/gen/ts` | TS-BRAND → TS-CONTROL → F32-TS → TS-STRUCT → LK-TS → TS-MATH → TS-BOUNDS32 → TS-BIG → TS-TEMPLATES |
-| `internal/check` | F32-CHECK → LK-CHECK → CHECK-MATH → CHECK-REFAPPLIED → CHECK-FOLDBAG → CHECK-EMITOPTTWICE → CHECK-AMENDTABLEKEY → CHECK-SOMECASE → CHK-COLLOUT (SYN-AMENDHEAD's and EDIT-QUOTEBUILTINS's granted files after CHECK-AMENDTABLEKEY) |
-| `internal/eval` | F32-EVAL (with F32-CHECK) → EVAL-STRUCT → LK-EVAL → EVAL-TSBIG → EVAL-ENTRYSPAN → EVAL-LITKEY → EVAL-OPENRANGE (VALUE-MAPINDEX's `assign.go` and CHECK-AMENDTABLEKEY's granted file are disjoint) |
-| `internal/eval/std` | EVAL-FMA → F32-EVAL's std part → EVAL-POW → EVAL-BITS |
-| `internal/conform` | CNF-CAP → CONFORM-REFUSED → F32-CONFORM → CNF-STRUCT → LK-CONFORM → CNF-EDGES |
-| `internal/edit` | EDIT-REFSBASE → EDIT-JSONREPAIR2 → EDIT-DIRUNDO → E34-TEXT → (SYN-AMENDHEAD's printer) → EDIT-QUOTEBUILTINS → (EVAL-ENTRYSPAN's granted files) |
+| `internal/check` | F32-CHECK → CPP-CNAMES → LK-CHECK → CHECK-MATH → CHECK-REFAPPLIED → CHECK-FOLDBAG → CHECK-EMITOPTTWICE → CHECK-AMENDTABLEKEY → (SYN-AMENDHEAD's and EDIT-QUOTEBUILTINS's granted files) → CHECK-SOMECASE → CHK-COLLOUT |
+| `internal/eval` | F32-EVAL (with F32-CHECK) → EVAL-STRUCT → LK-EVAL → EVAL-TSBIG → EVAL-ENTRYSPAN → EVAL-LITKEY → EVAL-OPENRANGE (VALUE-MAPINDEX's `assign.go` and CHECK-AMENDTABLEKEY's `amend.go` and `layers.go` are disjoint) |
+| `internal/eval/std` | EVAL-FMA → F32-EVAL's std part → EVAL-POW → EVAL-BITS (which lands with CHECK-MATH) |
+| `internal/conform` | CNF-CAP → CONFORM-REFUSED → F32-CONFORM → CNF-STRUCT → (LK-IR-CLASS's granted `fill_test.go`, `example_test.go`) → LK-CONFORM → CNF-EDGES |
+| `internal/edit` | EDIT-REFSBASE → EDIT-JSONREPAIR2 → EDIT-DIRUNDO → E34-TEXT → (LINT-TEXTFIX's granted files) → (SYN-AMENDHEAD's printer) → EDIT-QUOTEBUILTINS → (EVAL-ENTRYSPAN's granted files) |
 | `internal/syntax` | SYN-TSBIGFN → SYN-AMENDHEAD |
 | `internal/build` | by file: TEST-RELEASE (`tests.go`), RECHECK-PLAIN (`layers.go`, `layermerge.go`), testdata grants |
-| `internal/testkit/progen` | PROGEN-OPS → FUZZ-CORE → FUZZ-V04 |
+| `internal/types` | by file: F32-CHECK's granted `judge.go` (the Join row), LK-TYPES (new `lookup.go`, `constants.go`) |
+| `internal/wire` | LK-WIRE → (LK-IR-CLASS's granted `form.go`, `form_test.go`) |
+| `internal/testkit/golden` | by file: IR-CONTROL's `testdata/membership/refused.txtar`, GOLDEN-CONF-RUN, CHECK-REFAPPLIED's new `refapplied_test.go`, EX-FORMULAS' granted test files |
+| `api` | by file: API-LAYERCAUSE (`value_cause.go`, `refs_brokenlayer_test.go`); the other units' new test files (§17-§19) are disjoint |
+| `internal/testkit/progen` | PROGEN-OPS → FUZZ-CORE → FUZZ-V04, the granted operator edits of IR-CONTROL, IR-LOOPS, CHECK-MATH, IR-SIG and IR-TEMPLATES interleaved one at a time |
 | `internal/project` | PROJECT-QUOTEDKEY → LANG-02 |
 | `internal/cli` | EX-GUIDE → GUIDE |
-| `internal/diag` | S2 (orchestrator-run diaggen; later units bring no codes) |
+| `internal/diag` | S2 (orchestrator-run diaggen); diaggen runs again in the commits of IR-SIG, IR-TEMPLATES, CONFORM-REFUSED, TS-BIG and LINT-TEXTFIX (S1's held-back ERRORS changes); no other unit brings a code |
 
 **The critical path** is the translator queue, nine opus units, with each target's generator queue a step behind it:
 S1 → S2 → IR-CONTROL → IR-LOOPS → F32-IR (after F32-CHECK) → IR-SIG → IR-BODY → LK-IR-CLASS → LK-IR-KEY → IR-MATH →
@@ -7308,26 +7570,28 @@ CPP-RT-FORMULAS, TS-BRAND) first; the debt units of §16-§20 and §17 run in th
 
 | Wave | Units |
 |---|---|
-| A | IR-CONTROL, F32-CHECK + F32-EVAL, GO-FMA, EVAL-FMA, CPP-RT-FORMULAS, CPP-CONF-TABLE, TS-BRAND; as slots free: LK-TYPES, CNF-CAP, TESTKIT-CXX, FMA-SCAN, CPP-CNAMES, UNGEN-ANN, IR-SHAREDWALK, SYN-TSBIGFN, PROGEN-OPS, VALUE-MAPINDEX, TEST-RELEASE, RECHECK-PLAIN, EDIT-REFSBASE, VERIFY-ASCOPYMARK, PROJECT-QUOTEDKEY, FUZZ-READER, API-LAYERCAUSE |
-| B | IR-LOOPS, LK-CHECK, LK-WIRE, EVAL-POW, GOLDEN-CONF-RUN, CONFORM-REFUSED, HINT-DEFAULT, READER-NODES, EDIT-JSONREPAIR2, BENCH-CONF |
+| A | IR-CONTROL, F32-CHECK + F32-EVAL, GO-FMA, EVAL-FMA, CPP-RT-FORMULAS, CPP-CONF-TABLE, TS-BRAND; as slots free: LK-TYPES, CNF-CAP, CONFORM-REFUSED (it lands before IR-CONTROL), TESTKIT-CXX, FMA-SCAN, UNGEN-ANN, IR-SHAREDWALK, SYN-TSBIGFN, PROGEN-OPS, VALUE-MAPINDEX, TEST-RELEASE, RECHECK-PLAIN, EDIT-REFSBASE, VERIFY-ASCOPYMARK, PROJECT-QUOTEDKEY, FUZZ-READER, API-LAYERCAUSE |
+| B | IR-LOOPS, CPP-CNAMES, LK-CHECK, LK-WIRE, EVAL-POW, GOLDEN-CONF-RUN, HINT-DEFAULT, READER-NODES, EDIT-JSONREPAIR2, BENCH-CONF |
 | C | F32-IR, GO-CONTROL, CPP-CONTROL, TS-CONTROL, F32-CONFORM, EVAL-STRUCT, FUZZ-CORE, EDIT-DIRUNDO, IR-DEFINEFAMILIES |
 | D | IR-SIG, IR-BODY, F32-GO, F32-CPP, F32-TS, EX-CONTROL, CNF-STRUCT, CHECK-MATH, EVAL-BITS, E34-TEXT, IR-REACHEDHINT |
 | S4 | the mid-run gates (below) |
-| E | LK-IR-CLASS, LK-IR-KEY, GO/CPP/TS-STRUCT, EX-STRUCT, LK-EVAL, LK-CONFORM, EVAL-TSBIG, CHECK-REFAPPLIED, LINT-TEXTFIX, CHECK-FOLDBAG, CHECK-EMITOPTTWICE, CHECK-AMENDTABLEKEY, API-LAYERCAUSE |
+| E | LK-IR-CLASS, LK-IR-KEY, GO/CPP/TS-STRUCT, EX-STRUCT, LK-EVAL, LK-CONFORM, EVAL-TSBIG, CHECK-REFAPPLIED, LINT-TEXTFIX, CHECK-FOLDBAG, CHECK-EMITOPTTWICE, CHECK-AMENDTABLEKEY |
 | F | IR-MATH, LK-GO/CPP/TS, LK-EX, GO/CPP/TS-MATH, TS-BOUNDS32, CNF-EDGES, SYN-AMENDHEAD, EDIT-QUOTEBUILTINS |
 | G | IR-TEMPLATES, TS-BIG, EX-MATH, GO/CPP/TS-TEMPLATES, FUZZ-V04, CHECK-SOMECASE, CHK-COLLOUT, EVAL-ENTRYSPAN, EVAL-LITKEY, EVAL-OPENRANGE |
 | H | EX-FORMULAS, EX-GUIDE, GUIDE, TIDY, CLEANUP, then LANG-02 |
 
 **S4, mid-run gates** (v0.2 ran its long gates first on the release day; v0.3 met `canon test` at 305 s on Resource two
-days before the tag). Once wave D has landed (control, `Float32`, structured types, the debt units of wave A), with no
-heavy unit running:
+days before the tag). Once wave D has landed (control, `Float32`, IR-SIG, IR-BODY and CNF-STRUCT, the debt units of
+wave A), with no heavy unit running:
 - `make progen-nightly PROGEN_SEEDS=1` (about 8 minutes) and `make fuzz-formulas PROGEN_SEEDS=1` (FUZZ-CORE's suite);
 - `FuzzCheck` and `FuzzEval`, 3 minutes each at `-parallel 4` under 3G;
 - **a Resource dry run, light:** build the candidate (§23 step 4's command) and run `check`, `build` and `test` on a
-  copy of the measurement tree (with the RD_PATCH of §23 step 5), recording wall time, user CPU and peak RSS beside
-  0.3.0's; outputs are diffed and every changed file classified by section (§23 step 5). A slowdown over 10%, a
-  `canon test` peak over 2.5 GB, or an unexplained output change is a new bug (§0);
-- §17's joint acceptance (the A/B of VALUE-MAPINDEX, TEST-RELEASE, IR-SHAREDWALK).
+  copy of the measurement tree **without** RD_PATCH (the candidate reads only `canon: "0.1"` until LANG-02; `column` is
+  refused only after LK-IR-CLASS), recording wall time, user CPU and peak RSS beside 0.3.0's; outputs diffed against
+  0.3.0's, each change classified by the sections whose units have landed. A slowdown over 10%, a `canon test` peak over
+  2.5 GB, or an unexplained output change is a new bug (§0);
+- §17's joint acceptance (the A/B of VALUE-MAPINDEX, TEST-RELEASE, IR-SHAREDWALK), and the `exptable` RSS A/B v0.3
+  left owed (§20 row 76), logged.
 
 An archive kept, a crasher found or an unexplained difference is a new bug (§0): a read-only recon, then a unit in the
 package's queue. The release runs all three seeds, every fuzz target and the full dry run again (§23).
@@ -7336,6 +7600,10 @@ package's queue. The release runs all three seeds, every fuzz target and the ful
 
 - Cherry-pick each unit's commits onto `main` in landing order, with `make check` before every `cherry-pick --continue`,
   landing only on the conditional `exit=0` command of §22.1.
+- **A conflict in ERRORS.md or in diaggen's outputs** (`internal/diag/codes.go`, `codes_test.go`, `render_test.go`'s count,
+  `testdata/messages.txtar`) keeps both ERRORS.md changes and is resolved by rerunning diaggen and `go test ./internal/diag
+  -update` on the merged tree, never by picking a side. Five units run diaggen in their own commits (IR-SIG, IR-TEMPLATES,
+  CONFORM-REFUSED, TS-BIG, LINT-TEXTFIX); IR-TEMPLATES and TS-BIG land one after the other.
 - **A conflict in a golden** (`examples/**/expected`, `testdata/**`, the runtime copies) is resolved by regenerating with
   `-update` on the merged tree and reading the diff, never by picking a side. v0.4's generator queues rewrite the same
   goldens in turn; a conflict means a unit ran out of order.
@@ -7345,11 +7613,13 @@ package's queue. The release runs all three seeds, every fuzz target and the ful
 - **A conflict in `internal/testkit/progen/testdata/gaps.txt`** keeps every line in the file's order; the coverage
   ratchet (`coverage_test.go`) requires a mutation operator or a `gaps.txt` line for each code the compiler can report:
   `E4109`, `E9010` and `E8304`'s static siblings get operators from their units (CHECK-MATH, IR-LOOPS), and `gaps.txt`
-  only shrinks. Retired `E9003` and `E9005` leave the operator table (S2, PROGEN-OPS).
+  only shrinks. Retired `E9003` and `E9005` leave the operator table with IR-SIG and IR-TEMPLATES.
 - **The Makefile** gains targets from several units (`fma-scan`, `fuzz-reader`, `fuzz-formulas`, `bench-conform`, the
   `goldens-vet` line): a conflict there is a ≤ 20-line orchestrator fixup.
 - **A conflict in name-plan code** (`internal/ir/*plan*.go`) is a ≤ 20-line orchestrator fixup, or it goes back to the
   later unit.
+- **A conflict in `internal/ir/errors.go` or `constants_tables.go`** (both `internal/ir` queues append constants there
+  under §22.1's constants rule, and the TS units edit the `tsHelpers` line) is a ≤ 20-line orchestrator fixup.
 
 ### 22.4 GUIDE
 
@@ -7363,7 +7633,7 @@ passing `canon check` in an examples project, and regenerates and reads the guid
   1: a function crossing the limit changes its result types);
 - `CanonEvalError` across files and `export *`'s way out (§14); Go's `*rt.EvalError` per output directory;
 - `canon guide changes` (new, `changes.md`): every change of meaning of language 0.2 (D-F32ARITH, D-F32BOUND,
-  D-F32FIX), with the one-line `project.canon` edit and what to re-check (it lands before LANG-02);
+  D-F32FIX, D-LITKEY), with the one-line `project.canon` edit and what to re-check (it lands before LANG-02);
 - `errors.md` rows for every new or changed code and variant (§1's table);
 - `port.md`, `cli.md` (§16.1's rename note), `recipes.md` where they name `E9003`, `E9005` or the old subset;
 - the C++ notes: the float guards and the canary, contraction flags free, floating `std::to_chars` for float templates.
@@ -7373,11 +7643,11 @@ behaviour units) and before LANG-02.
 
 ### 22.5 CLEANUP
 
-One delegation after every unit but LANG-02 has landed: helpers invented twice (`make audit`, `dup-in-repo`; the likeliest
-are the four IR walkers §4 replaced if one survived, the three generators' structured-read writers, the conformance column
-writers, and the per-target float-text helpers' shared tables), dead code left by the units (`types.Infinite`, the
-`untemplated` table, `E9003` and `E9005` paths), the TIDY items of §20, then a review. It may not change behaviour; a golden
-diff in CLEANUP is a bug.
+One delegation after every unit but LANG-02 has landed, TIDY included: helpers invented twice (`make audit`,
+`dup-in-repo`; the likeliest are the four IR walkers §4 replaced if one survived, the three generators' structured-read
+writers, the conformance column writers, and the per-target float-text helpers' shared tables) and dead code left by the
+units (`types.Infinite`), then a review; nothing else (TIDY, before it, carries §17.4's `sharedscale_test.go` pin and
+§20's TIDY rows). It may not change behaviour; a golden diff in CLEANUP is a bug.
 
 ### 22.6 Estimate
 
@@ -7399,8 +7669,9 @@ are in sync (`meta/state.md` ≤ 80 lines). Each step's command, machine, load a
 acceptance entry of `meta/decisions/log-<date>.md`. Logs go to `/var/tmp/canon-v040/`. Every long step starts with
 `run_in_background: true`, and a heartbeat (at most every 45 minutes) stays in place until the last one ends (§0).
 
-**The language version becomes 0.2 (D-LANG02, §21).** S1 writes SPEC §3.1's sentence; LANG-02 moves the code and the
-fixtures. `canon version` prints `language 0.2`.
+**The language version becomes 0.2 (D-LANG02, §21).** LANG-02's commit writes SPEC §3.1's sentence and example, GRAMMAR
+§7.1, CLI §3.14, VIEWMODEL, IMPLEMENTATION-PLAN §8/§9 and README's version lines, and moves the code and the fixtures.
+`canon version` prints `language 0.2`.
 
 **Steps:**
 1. **`make check`** under `systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 env GOTOOLCHAIN=local`, on a
@@ -7460,8 +7731,8 @@ fixtures. `canon version` prints `language 0.2`.
      - §21: the view models' `language` member (`"0.2"`, 113 files) and the build manifest;
      - §4, §5, §7, §9-§11, §16-§20: no output change (0 Sovereign sites; §17 proven byte-identical).
      - Expected new findings: none from `E9010`, recursion, `D-TSLIT`, `E9006` `ref`, `W4001` (CHECK-FOLDBAG), `E8009`
-       `optionTwice`, `E8005` (IR-DEFINEFAMILIES, HINT-DEFAULT), `E1118` (UNGEN-ANN), `E4004` `literal` (the scans found
-       0 of each); each one that appears is real Resource data, listed in the reply with its count, and the release goes
+       `optionTwice` and `cName`, `E8005` (IR-DEFINEFAMILIES, HINT-DEFAULT), `E1118` (UNGEN-ANN), `E4004` `literal` (the
+       scans found 0 of each); each one that appears is real Resource data, listed in the reply with its count, and the release goes
        on.
    - Every other diff is classified by rule, never by judgement: a script classifies every changed line of the Source and
      service outputs by section (v0.2's method: 0 lines unclassified); a finding whose code or variant this ADR
@@ -7561,6 +7832,13 @@ built in v0.4.
 - **Real arm64, ppc64le, s390x and loong64 execution**: the FMA claims rest on assembly scans (no qemu, no hardware).
 - **A bundler check** of TS output (esbuild or Rollup in Canon's tests) needs a new dev dependency: Louis's call
   (CLAUDE.md), not taken (§20, row 39).
+- **Parked speed items** (robustness before speed, Louis 2026-10-14; §20 rows 8, 30, 61, 81): an emit related to a glob
+  base generates its outputs on every check; Lint, Graph and Refs run their own pass per call (S8); the merged Check
+  result is not kept on the snapshot; `evalAnalysis` never calls `KeptSelection` (`api/evaluate.go:144`).
+- **`exptable`'s +13% RSS** (§20 row 76): measured once in S4's A/B and logged; parked.
+- **Two documented limits of `canon test`'s two runs** (§20 rows 21, 24; D-TESTRELEASE keeps the runs apart): past 1,000
+  findings the merged cut keeps approximate findings, and the test-only `load.defines` skips are not counted in
+  `W7101`.
 
 ## 25. Consequences
 
@@ -7586,8 +7864,9 @@ built in v0.4.
 - **Frozen contracts** (IMPLEMENTATION-PLAN §4's review rule, this ADR as the approval): §4.5 Emit IR (new PExpr and Stmt
   nodes, `Read.Param`/`Presence`, `KeyRead`, `Convert`, `TemplatePart.Spec`, `ExportFn.BigInt`, integer `Domains`, the
   new builtins); §4.7 `check.Info` (`ConvKind` `FloatWiden`/`FloatRound`, `Float32` in `Types`); §4.2 `types.Join`'s width
-  row; §4.3 `value.(*Map).Replaced` (additive); §4.4 the regenerated registry; `api.Version().Languages`. `api/canon.go`'s
-  signatures, `eval.Host` and `syntax`'s frozen nodes are untouched.
+  row; §4.3 `value.(*Map).Replaced` (additive); §4.4 the regenerated registry; `api.Version().Languages`; §4.7's invariant
+  text, its exemption widened to the value form (D-COLLOUT; no code). `api/canon.go`'s signatures, `eval.Host` and
+  `syntax`'s frozen nodes are untouched.
 - **Robustness gained:** generated Go and C++ are exact whatever the consumer's contraction flags, and say so at compile
   and run time; build-time `pow` and the evaluator give the same bits on every host; a TypeScript literal can no longer be
   silently rounded; translated code can no longer overflow a stack; three `Float32` defects gone; conformance runs in all
