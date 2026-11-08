@@ -218,10 +218,11 @@ writing, write atomically and minimally, and print an `undo` request that revert
 
 ## Status
 
-Language v0.1. Milestones M0–M5 are built: parser, type checker, evaluator, build and emit (Go,
-C++17 data and types modes, JSON, view model), formatter, edit API, language server, `canon edit`
-and `canon rename`. Next: M6 (legacy C++ struct modes and the TypeScript target) and M7
-(migration: `canon convert`, `canon i18n`). Details in [meta/state.md](meta/state.md).
+Language v0.1 (`canon: "0.1"`), compiler v0.3.0. Built: parser, type checker, evaluator, build and
+emit (Go, C++17 data, types and baked modes, TypeScript, JSON, view model), formatter, edit API,
+language server, `canon edit`, `canon rename`, `canon lint` and `canon graph`. Next: v0.4 (formulas);
+legacy C++ struct modes and M7 (migration: `canon convert`) are parked. Details in
+[meta/state.md](meta/state.md) and [meta/releases.md](meta/releases.md).
 
 ## Documentation
 

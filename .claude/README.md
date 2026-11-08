@@ -29,33 +29,18 @@ diff. A new named agent only for a recurring need, recorded as an ADR; never for
 
 [settings.json](settings.json) (committed): read-only Bash and the `go`/`make`/`git` commands
 the loop needs are allowed; denied are Edit/Write under `../../<Resource, Source, …>` and every
-sibling service by name, Edit/Write of the audit baselines and states, `git push` and
-`git remote add|set-url`. `settings.local.json` (git-ignored) repeats the directory denies with
-absolute paths for this machine, since the docs do not say whether `..` resolves in a pattern.
+sibling service by name, and Edit/Write of the audit baselines and states; `git push` is allowed
+only to `claude/*` branches (`git remote add` is forbidden by CLAUDE.md, not by settings).
+`settings.local.json` (git-ignored) repeats the directory denies with absolute paths for this
+machine, since the docs do not say whether `..` resolves in a pattern.
 
-## Hooks (written, NOT registered yet)
+## Hooks (registered in settings.json)
 
 - `hooks/session-start.py`: orientation (branch, dirty count, recent commits, head of state.md).
 - `hooks/stop-uncommitted.py`: blocks ending a turn with uncommitted tracked changes.
 - `hooks/guard-scratch.py`: durable documents never land in `tmp/`, `scratch/`, `notes/`.
 - `hooks/guard-outside.py`: refuses any Edit/Write outside the project, the temp directory and
   `~/.claude`, whatever the target's name.
-
-To enable them (Louis, once no orchestrating session runs here), add to `settings.json`:
-
-```json
-"hooks": {
-  "PreToolUse": [
-    { "matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [
-      { "type": "command", "shell": "bash", "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-outside.py\"" },
-      { "type": "command", "shell": "bash", "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-scratch.py\"" } ] }
-  ],
-  "SessionStart": [ { "hooks": [
-    { "type": "command", "shell": "bash", "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/session-start.py\"" } ] } ],
-  "Stop": [ { "hooks": [
-    { "type": "command", "shell": "bash", "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/stop-uncommitted.py\"" } ] } ]
-}
-```
 
 The fleet's sovaudit hooks are not used: they live in a sibling repository, and this public
 repository depends on none. The local gate is `make check`.

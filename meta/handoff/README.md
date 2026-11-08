@@ -3,7 +3,8 @@
 What this project needs from someone or somewhere it may not change itself. A handoff is a file
 here, `<PREFIX>-<n>-slug.md`, written so it can be pasted into a session of the receiver as is:
 what is needed, why, the exact acceptance, and the paths involved. It is deleted once applied
-(git keeps it). Two handoffs of 2026-10-12 stay open (the roadmap's §3-§4 for Louis, and the Resource structure for Source).
+(git keeps it). Of the 2026-10-12 handoffs, the roadmap's §3-§4 for Louis stays open; the Resource structure one is
+replaced by `2026-11-04-canon-opinion-resource-structure-v020.md`.
 
 `2026-09-24-GEN-01-pipeline-diff.md` is on record here as **informational** (DECISIONS 190: the
 M2 pipeline-regeneration diff Louis may want to read); the orchestrator already reviewed it and
