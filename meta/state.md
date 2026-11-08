@@ -6,7 +6,7 @@ DECISIONS 430-516, [reply](handoff/2026-11-07-canon-reply-v030.md), release note
 in [handoff/2026-11-07-release-notes-v030.md](handoff/2026-11-07-release-notes-v030.md). **Louis pushes** `main` and
 the tag; nothing is installed (0.2.0 stays in `~/.local/bin`). v0.2.0 (2026-11-02, tag on `a0fb77a2`) was the
 trust release, DECISIONS 398-429 ([ADR-0023](decisions/0023-v02-trust-release.md)). The language stays
-`canon: "0.1"` (422, 452). Older releases: [releases.md](releases.md). `main` is the only branch.
+`canon: "0.1"` (422, 452). Older releases: [releases.md](releases.md). `main` is the only branch (unmerged agent branches kept locally under `refs/archive/`, 2026-11-08).
 
 ## Current focus
 

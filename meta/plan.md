@@ -8,7 +8,7 @@ passes and `make check` is green. **Every milestone also requires** `make check`
 every new diagnostic code tested (§7.2). Never start a step whose gate is not met: record the
 block in [state.md](state.md).
 
-**Gate for M0:** the consistency pass (`meta/spec-phase/review/CONSISTENCY-TODO.md`) is closed and v0.1 locked.
+**Gate for M0:** the spec-phase consistency pass is closed and v0.1 locked (its outcome: ACCEPTED-CHOICES, DECISIONS 21–24).
 
 ## M0 — Contracts
 
@@ -270,24 +270,24 @@ run's §0 new-bug units, DECISIONS 453-516 ([log 11-06](decisions/log-2026-11-06
 every §18 result); [reply](handoff/2026-11-07-canon-reply-v030.md),
 [release notes](handoff/2026-11-07-release-notes-v030.md). The boxes below are the plan as written; all are done.
 
-- [ ] An enum's strings written once, C++ and Go (430).
-- [ ] The C++ JSON runtime reads a file in one pass, proven against v0.2.0's reader; a NUL after a data
+- [x] An enum's strings written once, C++ and Go (430).
+- [x] The C++ JSON runtime reads a file in one pass, proven against v0.2.0's reader; a NUL after a data
   document refused (431).
 - Header weight: measured and dropped (ADR-0026 §5); CODEGEN §7.1's include order corrected.
-- [ ] Baked containers find their keys in sorted constant tables (432); views of baked data and presence
+- [x] Baked containers find their keys in sorted constant tables (432); views of baked data and presence
   bits move to v0.5's record layout.
-- [ ] TS for bundles: `/*#__PURE__*/` on every construction (433); the helper block stays per file (434).
-- [ ] Generated functions within 1,000 lines (435).
-- [ ] C++ runtime copies carry a content stamp (436).
-- [ ] `ordered_json` C++ `Decode` (437); kind constants (438); N8 output templates (439). Louis's v0.2
+- [x] TS for bundles: `/*#__PURE__*/` on every construction (433); the helper block stays per file (434).
+- [x] Generated functions within 1,000 lines (435).
+- [x] C++ runtime copies carry a content stamp (436).
+- [x] `ordered_json` C++ `Decode` (437); kind constants (438); N8 output templates (439). Louis's v0.2
   picks, moved here.
-- [ ] N3 `canon lint` (440).
-- [ ] The scale bench at 1x, 3x and 5x, for Louis's Q3; the edit bench re-based (441).
-- [ ] Owed: `E8005` hints (442), `E1118` on locals (443), record-literal defaults (444), the snapshot leak
+- [x] N3 `canon lint` (440).
+- [x] The scale bench at 1x, 3x and 5x, for Louis's Q3; the edit bench re-based (441).
+- [x] Owed: `E8005` hints (442), `E1118` on locals (443), record-literal defaults (444), the snapshot leak
   (445), dependent literals (446), `where` runs free (447), errors outside `expect` (448), `canon test`
   warnings (449), keyed-list amend lines (450), writelock paths, `E8026` on the first build (451), test
   tidying, the spec wording v0.2 left unwritten.
-- [ ] Release gates (ADR-0026 §18), the language staying `canon: "0.1"` (452).
+- [x] Release gates (ADR-0026 §18), the language staying `canon: "0.1"` (452).
 
 ## v0.4: formulas ([ADR-0025](decisions/0025-v04-formulas-outline.md), an outline completed at v0.4's start)
 
@@ -345,7 +345,7 @@ Found while planning v0.3, owed, not scheduled ([ADR-0026](decisions/0026-v03-le
   `.gen.cpp` (the helper-declaring forward-header design is in ADR-0026 §5's research).
 - `E8005`'s plan default: make an unmarked C++ plan name give the always-true hint (a hardening of ADR-0026 §14.1; about 30
   sites).
-- A libFuzzer target for the C++ reader (`make fuzz-reader`, coverage-guided): optional, at a milestone's end.
+- A libFuzzer target for the C++ reader (a proposed `make fuzz-reader`, coverage-guided): optional, at a milestone's end.
 - VIEWMODEL J13/J14 through a ref: studio work; Resource uses the shape (ADR-0026 §15.9).
 - Windows spellings (NTFS case, 8.3 names): until Windows CI returns. MSVC at scale: a documented limit
   (CODEGEN §9).
