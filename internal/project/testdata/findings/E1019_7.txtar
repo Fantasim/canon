@@ -1,0 +1,16 @@
+DECISIONS 439: an out_templates target that is an emit target but written as a string reads "write it as a word", not "is not an emit target".
+-- project.canon --
+project acme {
+  canon: "0.1"
+  roots {
+    admin: "../admin"
+  }
+  out_templates {
+    "go": { admin: "gen/{dir}" }
+  }
+}
+-- findings.txt --
+error[E1019]  project.canon:7:5
+  out_templates: the target "go" is written as a string: write it as a word, go
+
+1 error, 0 warnings in 1 package (…)

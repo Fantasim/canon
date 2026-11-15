@@ -1,4 +1,4 @@
-GRAMMAR.md §7.1 (DECISIONS 439): an out_templates target outside go, cpp, ts, json, view and text, a quoted one included.
+GRAMMAR.md §7.1 (DECISIONS 439): an out_templates target outside go, cpp, ts, json, view and text; a quoted one is E1019_7.
 -- project.canon --
 project acme {
   canon: "0.1"
@@ -15,6 +15,6 @@ error[E1019]  project.canon:7:5
   out_templates: "rust" is not an emit target: expected go, cpp, ts, json, view or text
 
 error[E1019]  project.canon:8:5
-  out_templates: "go" is not an emit target: expected go, cpp, ts, json, view or text
+  out_templates: the target "go" is written as a string: write it as a word, go
 
 2 errors, 0 warnings in 1 package (…)

@@ -80,8 +80,11 @@ func (s *schema) templateTarget(g *syntax.ProjectEntry, seen map[string]bool) {
 	switch {
 	case isBad(g.Key):
 		return
-	case !word || !hasTarget(name):
+	case !hasTarget(name):
 		s.fail(diag.E1019.AtTarget(span, name))
+		return
+	case !word:
+		s.fail(diag.E1019.AtTargetQuoted(span, name))
 		return
 	case seen[name]:
 		s.fail(diag.E1005.AtKey(span, name))
@@ -110,8 +113,11 @@ func (s *schema) templateRoot(target string, g *syntax.ProjectEntry, seen map[st
 	switch {
 	case isBad(g.Key):
 		return
-	case !ident || !s.named[name]:
+	case !s.named[name]:
 		s.fail(diag.E1009.AtTemplateRoot(span, name))
+		return
+	case !ident:
+		s.fail(diag.E1009.AtTemplateRootQuoted(span, name))
 		return
 	case seen[name]:
 		s.fail(diag.E1005.AtRoot(span, name))
