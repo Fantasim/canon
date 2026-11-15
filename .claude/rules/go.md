@@ -41,6 +41,10 @@ it. Go only: there is no web, database or service code in this repository. ≤ 8
   files end with one `\n`, names match case-sensitively.
 - `ctx` first where work is cancellable; no goroutine a panic can escape; shared state behind a
   mutex; every test passes under `-race`.
+- A Canon `Float` never depends on the host: Go that computes one writes `float64(a * b)`
+  (`float32` for `Float32`) for every product, since the Go spec lets arm64 and amd64 v3 fuse an
+  unconverted one (CONFORMANCE.md §5), and calls no `math` function whose bits differ by CPU
+  (STDLIB.md §2.2's own algorithms, DECISIONS 533).
 
 ## 5. Tests and goldens (DOCTRINE §4)
 

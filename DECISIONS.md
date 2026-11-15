@@ -1645,6 +1645,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
     whitespace change no finding and no output). A counterexample is shrunk and kept as a txtar.
     Reason: every rule is proven where someone thought to test it; this proves it where nobody
     did.
+    [amended by 546]
 
 ## Decided without Louis (autonomous session 2026-09-24), to review
 
@@ -1804,6 +1805,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
      the generated-program suites of decision 200 run clean (every ERRORS.md rule mutated, well-
      typed programs agreeing between evaluator and generated code, metamorphic variants) and
      conformance is green. M1.5 is therefore pulled forward: it starts now, beside M2.
+     [amended by 546]
 
 207. **The spec follows the decisions, and technical calls are the orchestrator's.** When a
      DECISIONS item overrides spec text, the orchestrator rewrites that text (spec/, SPEC.md,
@@ -2535,6 +2537,8 @@ Choices made while Louis was away are listed here, each with its reason, so he c
      log-2026-09-29 "M4.1 built", "M4.1 review FAIL (2 CRITICAL), rulings", "M4.1 round 2", "M4.1, a
      computed amendment line", "M4.1 round 3 review", "Sync 2 review: the Undo verification gate",
      "M4.1 round 4", "M4.1 round 6". [amended by 508]
+     (Amended 2026-11-15: "whatever its templated fields" includes what the methods its template
+     names return, 570.)
 
 ## 2026-10-02 — Louis: M5 serves people reading and agents writing
 
@@ -2574,6 +2578,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
      (dropped from the draft: `build --check` and the consumers' compilers show them). The
      command, like `canon edit`, prints JSON lines. The name index is `check.Program.Occurrences`,
      which later serves LSP references of names. Reason: sync A2, 2026-10-02.
+     [amended by 549]
 
 276. **Releases, install and `canon guide` (CLI.md §3.14, §3.17, §7; IMPLEMENTATION-PLAN §11).**
      A tag `v<semver>` pushed to the repository builds `canon` for linux/amd64 and linux/arm64 with
@@ -2643,6 +2648,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
      result cannot carry `@ts(bigint)`, so its finding (variant `result`) names the fn. A fn or value a mode already refuses (`types`
      mode, E8013, E8014) gets no `E8101`: one finding per cause. Reason: T1
      review round 5, log-2026-10-03.
+     [amended by 540]
 280. **`@files` names through dependent fields (GRAMMAR.md §8 `@files`; API.md N2; follows 277).**
      A `@files` path segment after a dependent field may name a field any of its branches declares
      (each branch's result type, as `edit` follows it); the checker records it for rename, ambiguous
@@ -2730,6 +2736,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
      since fixing either leaves the other. An emit already refused by E8150 (a file-mode out with
      other than one value) defines no output, so it takes no part in E8152's collision check.
      Reason: N1 (progen counterexamples), log-2026-10-03.
+     [amended by 529]
 
 290. **Table fields in C++ (CODEGEN.md §4.2, §5.13; WIRE.md §5.7).** C++ writes table fields in
      `data` and `types` mode with Go's loader texts. The `data` loader keeps a nested table's file
@@ -3079,6 +3086,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
      `ForeignResolvedRef` (a foreign record whose ref the owner's data loader resolves inside its own
      value) and `ForeignTableLookupParam` without an id enum, each message naming its way out.
      Louis accepted the make hooks and the TS `id?` change (2026-10-06).
+     [amended by 569]
 
 324. **Precomputed results are verified (EVALUATION.md §2.3, §5; amends 284).** Every result a
      stage-E precomputation stores (a parameterless method per receiver, each finite cell, a
@@ -3643,6 +3651,7 @@ round 2", "PS1 review", "PS2 round 2"):
      a candidate's directory is analysed once for its file names, and if it has errors no stray
      is reported in the directories it reaches (no false positive; a full `build --check`
      selects every package).
+     [amended by 569]
 
 357. **A case-only rename of a text file (CODEGEN.md §2.9; amends 326, 336).** On a file system
      where the declared name and a listed name differing only in case are one file (the
@@ -3762,6 +3771,7 @@ round 2", "PS1 review", "PS2 round 2"):
      evaluator can never produce cannot be conformance-tested), and a wildcard rule is moot while
      `match` is outside the translated subset (CONFORMANCE §2.2); if `match` joins it, a `match`
      over an opened enum needs the same refusal.
+     [amended by 520, 524]
 
 366. **Edits write reserved-word members (API.md §8.2, V1, E26, M7; GRAMMAR.md LEX-08).** An edit
      writes an enum member or variant case named by a reserved word in every position: bare where
@@ -4198,6 +4208,7 @@ round 2", "PS1 review", "PS2 round 2"):
      decoders dropped what types promise (Sovereign re-checked 310 bounds by hand), and refinements
      are outside the fingerprint, so only a check refuses data built before a narrower refinement;
      the checks come from Canon types, so validation still lives only in Canon (DECISIONS 10).
+     [amended by 535]
 
 400. **Each finite side of a field's range or length refinement is a constant (CODEGEN.md §5.15,
      §3.3).** C++ `T::k<F><Path><Min|Max|End>` (`Len…` for lengths), Go `T_<F>…`, TS `T_<F>…`; the
@@ -4205,6 +4216,7 @@ round 2", "PS1 review", "PS2 round 2"):
      unsafe TS bounds not written); Float: `double` / typed `float64` / `number`; Duration as §5.1.
      Reserved in each plan (`E8005`). Reason: to `static_assert` hand-sized arrays against Canon
      bounds; class scope and the `_` separator keep names of different types apart.
+     [amended by 535]
 
 401. **Rows of a generated value never move while their owner lives (CODEGEN.md §5.9).** As §5.9
      "Addresses" states, pinned by one test per target. Reason: runtimes keep pointers into tables;
@@ -4303,13 +4315,14 @@ round 2", "PS1 review", "PS2 round 2"):
      met once its package's budget is spent (`E4401`, EVALUATION.md §12.2): storage checks it
      (EVALUATION.md §4.3). A default whose fold reports a finding breaks its record (§1), as a
      constant's fold does (DECISIONS 150).)
-     [amended by 444]
+     [amended by 444] [amended by 535]
 
 413. **`values` never selects table ids (CODEGEN.md §2.1, §5.3).** Every emit but `types` declares
      the id type of every public table of its package, selected or not: in TypeScript `<Id>`, and in
      `baked` and `embedded` mode `<Id>Members` and `<Id>LiveMembers`. Reason: gen/ts declared ids
      for emitted tables only, so a lookup over a table `values:` omitted, or another package's
      TypeScript naming its id, failed `tsc` with no finding; Go and C++ always declared them.
+     [amended by 569]
 
 414. **`E9001`, `E9006` and `E8104` name their way out (CONFORMANCE.md §2.1, §2.2; CODEGEN.md §5.12;
      ERRORS.md; applies 305).** `E9001` names the build (a lookup over finite parameters) or leaving
@@ -4317,6 +4330,10 @@ round 2", "PS1 review", "PS2 round 2"):
      values, or make the function a method) and a read through `self`, and lists `Float32`; `E8104`
      gives its reason and the way out, a package with no TypeScript emit. Reason: three bans named
      none (log-2026-10-31).
+     (Amended by ADR-0027: `E9001` has the variants `construct`, `while`, `recursion` (522, 523),
+     `list`, `record`, `default` (526, 527), `value` (531) and `realExponent` (532), each naming
+     its way out.)
+     [amended by 540]
 
 415. **The Go and C++ JSON runtimes are the embedded files, not a spec listing (CODEGEN.md §6.3,
      §7.5).** The spec fixes their contract (names, rules, failure texts); `canon_runtime.h` (§7.4)
@@ -4392,7 +4409,7 @@ round 2", "PS1 review", "PS2 round 2"):
      version changes the meaning of existing source. Reason: v0.2 breaks generated APIs (402, 407)
      and refuses more, but changes no existing source's meaning; a language bump would make every
      project edit its header for nothing.
-     [amended by 452]
+     [amended by 452] [amended by 568]
 423. **Generated C++ never lets source text change how C++ reads it (CODEGEN.md §2.6, §2.7; CG-06).**
      A doc with a line ending in `\` (spaces and tabs after it included) is written in the block
      form, `/**`, ` * ` + line (` *` for an empty line), ` */`, with a `\` between any adjacent `/`
@@ -4444,6 +4461,7 @@ round 2", "PS1 review", "PS2 round 2"):
      generated name. Reason: a refused mode hid type clashes that hold in every mode, reported a
      let/const clash only one mode has, and some messages named a generated container or an
      unqualified value.
+     [amended by 569]
 
 430. **An enum's strings are written once (CODEGEN.md §2.7, §3.5, §5.2, §5.3, §7.1; amends 383,
      393).** A generated enum holds one table of its Canon names and, only when one differs from its
@@ -4582,6 +4600,7 @@ round 2", "PS1 review", "PS2 round 2"):
      true for …}` idiom (a map of `true` is Canon's only constant-time membership). Reason: the
      2026-10-12 Resource review counted these smells by hand, DECISIONS 3 and 21 had no check, and
      the 2026-10-29 macro clash (Case 2) had a remedy but no detection.
+     [amended by 549]
 441. **NFR-01's edit targets follow the robustness-bearing code (IMPLEMENTATION-PLAN §7.6; amends
      261, 382).** `Edit` p95 ≤ 450 ms (v0.2.0's A/B, 0.343 s, × 1.25 rounded up to 50 ms, 382's
      rule); `Evaluate` p95 is reported, not gated: whichever call first needs the snapshot's
@@ -4595,11 +4614,13 @@ round 2", "PS1 review", "PS2 round 2"):
      ways is one finding per way; a define that `E8011` refuses is no define here. Reason: "rename X
      with @cpp(name:)" was followed for `Data::<fn>` and the same finding returned, and a name met
      two ways needed two builds (v0.2, log-2026-11-01).
+     [amended by 551, 569]
 443. **A target annotation on a local declaration is `E1118` (GRAMMAR.md §8.3; TYPES.md §3.7; amends
      390).** A `@go`, `@ts` or `@cpp` annotation on a `local` declaration, or inside one, is
      refused, as `@cpp(defines:)` is. Reason: nothing generates a local declaration, so the
      annotation, even an invalid override name, was accepted and ignored; Sovereign has none in
      8,600 files.
+     [amended by 550]
 444. **A default that reads a field of a record literal is checked as its literal (TYPES.md §7.4,
      §15; amends 412).** Reason: `x: Int(1..3) = (T {}).a` with `a = 5` passed `canon check`, and
      every `types`-mode decoder wrote the 5 unchecked for an absent key (399 trusts defaults to be
@@ -4630,9 +4651,15 @@ round 2", "PS1 review", "PS2 round 2"):
      the warnings of the selected packages, its file-read warnings (`W7101`) included, before its
      report, honours `-q` and `--max-warnings` (exit 4), and `TestResult.Check` carries them.
      Reason: it printed no warning, `W7101` included, and ignored the global `--max-warnings`.
+     (Amended 2026-11-15: the errors are those of phases 1–2 of every loaded package and of
+     project.canon, and the warnings those `canon check` with the same selectors reports (the
+     selected packages', project.canon's and a selected orphan directory's), the inactive layers'
+     included; CLI.md §3.5, API.md B5.)
+     [amended by 553]
 450. **A String-keyed keyed list's word key starts an amend line (API.md §6.4; EVALUATION.md
      §9.2).** Reason: `b.n: 9` parses and applies, but the edit engine refused to write it
      (`layer`), a ban with no way out (305).
+     [amended by 563]
 451. **A build's outputs are judged as inputs before they exist (CODEGEN.md §2.4; amends 341).** A
      `load.dir` pattern that matches a path one of the build's emits writes is `E8026`, whether or
      not that file exists yet; the way out is a narrower pattern, or an `out` outside the load's
@@ -4646,6 +4673,7 @@ round 2", "PS1 review", "PS2 round 2"):
      literals judged, `E8005` for the new reserved generated names, `E8011` for the new runtime
      identifiers), and changes no existing source's meaning, so `canon: "0.2"` stays `E1001`.
      Reason: 422's rule, applied again.
+     [amended by 568]
 453. **A constant with no constant form in a target is refused there (CODEGEN.md §5.1; ERRORS.md E8019).**
      A constant of an optional type is `E8019` `OptionalConstant`, and one of a ref type `RefConstant`,
      in every go and cpp emit (TypeScript writes them, `T | null` and the key); a constant whose type
@@ -4866,6 +4894,9 @@ round 2", "PS1 review", "PS2 round 2"):
      root the edit leaves uncomputable). Reason: v0.3 run (EDIT-MATERIALIZE rounds 1-5): a base Set
      under an active layer wrote the layer's value into the base file, and three ways of building a
      base view out of the session's values each missed a shape.
+     (Amended 2026-11-15: a `Remove` whose inverse N2 cannot place is refused before anything is
+     written as `ErrNotEditable` `order` with a way out, not with the inverse's `ErrBadValue`,
+     570.)
 
 467. **An edit beside a spread writes only the field it edits (API.md W9, M6, E22, E23; follows
      466).** A field the spread still supplies is the spread's value (EVALUATION.md: a literal
@@ -4911,6 +4942,7 @@ round 2", "PS1 review", "PS2 round 2"):
      field) has no `types.Collection` form, as a value or as a key, and stays outside the invariant in
      v0.3 (v0.4 widens `Collection`). Reason: §4.7's "every identifier is in Defs,
      NameUses, Uses, Keys or Symbols" failed for it (v0.3 run, Info frozen-contract call).
+     [amended by 558]
 
 471. **A base edit's E6 judges a record by its value filled with defaults; a `partial` JSON object
      keeps its unknown keys (API.md E6, M8; FORMATTER.md §14.2; follows 256, 462, 466).** A value is
@@ -4968,6 +5000,10 @@ round 2", "PS1 review", "PS2 round 2"):
      value (a `SetCase`, a `Set` to another case, an optional to `none`, a list shorter than an
      amended index) is `Apply`'s alone. Reason: v0.3 run (EDIT-SETCASEUNDO rounds 1-5): such edits
      were written with an Undo that could not be applied.
+     (Amended 2026-11-15: a `Remove` whose inverse N2 refuses is refused `ErrNotEditable` `order`
+     with a way out, not with that refusal (`ErrBadValue`), with `AllowErrors` or without; a
+     Draft is still never refused for its Undo, now for every Undo refusal made while the edit is
+     applied too, 570.)
 
 475. **A value for an applied or dependent type is typed against the branch its record computes
      (API.md V1, V2; TYPES.md §11.4-§11.6; WIRE.md §5.9; follows 171, 307, 411, 471).** A list,
@@ -5080,7 +5116,8 @@ round 2", "PS1 review", "PS2 round 2"):
      `h.sub.subs`); through a let or field declared optional, narrowed or not, or through a ref, it
      names the collection its last record field holds: `.k` keys it, a bare `[k]` or `hasKey(k)` is
      `E2102`, `keys()` needs an annotation (`E3008`). `ref` names no such path (`E3504`), and `ref`
-     through an applied record stays `E3504` in v0.3. In a type-function or record argument, a
+     through an applied record stays `E3504` in v0.3. (Amended 2026-11-15: lifted by 567.) In a
+     type-function or record argument, a
      type-level `match` scrutinee and a dependent map's domain, a parenthesis is transparent and
      has its content's `Types`; `?.` and `!` stay no step there (`E3803` for an argument or
      scrutinee, `E3504` for a domain, whose message quotes the text written). Reason: v0.3 run
@@ -5150,6 +5187,7 @@ round 2", "PS1 review", "PS2 round 2"):
      run (EDIT-REFSAMEND): `Refs` never listed these segments, a segment reached through a copy or
      another package's layer was left stale by a rename, and a ref-typed `.k` was not listed where
      `[k]` was.
+     [amended by 563]
 
 485. **An edit that must write a file that does not parse is `ErrSyntax`, at the layout step (API.md
      M9, E21, §15; CLI exit 1).** Nothing is printed into the file; each later op is still judged, so
@@ -5230,6 +5268,8 @@ round 2", "PS1 review", "PS2 round 2"):
      target is ref-keyed to the map's value, and a selector key to the list's element. Known gap
      kept: `Refs` does not list an expression's `[k]` token on a list keyed by a `ref` under the
      element.
+     (Amended 2026-11-15: "until a per-instance walk exists" is struck. A default is shared by
+     every instance (483), so its key has no single element; definition stays C's entry.)
 
 489. **A ref converted from an entry, and a layer line's value its tokens do not state, are computed
      value refs; computed refs merge by span, kind and path (API.md R7, R8, R11, E12; TYPES.md §6.2,
@@ -5464,6 +5504,7 @@ round 2", "PS1 review", "PS2 round 2"):
      statically keyed table, `hasKey(lance)` turned from true to false; a `Set` of an enum-leaf ref
      read a let of the same ref type; and rewriting a map item whole then collided with a change
      inside its value (an internal error) and dropped a comment between key and value.
+     (Amended 2026-11-15: its known limit is closed; API.md M7.)
 
 497. **A decoded instance binds its defaults' level-1 refs as a literal does (EVALUATION.md §3.4,
      §4.2; WIRE.md §6; follows 79, 173, 315, 410, 478, 486, 492).** A record decoded by `load`,
@@ -5588,6 +5629,7 @@ round 2", "PS1 review", "PS2 round 2"):
      name: "t" }] }`) or reads a constant, is still decoded again on each warm build (correct, known
      limit, v0.4). This replaces 497's known-limit sentence. Reason: v0.3 run (EVAL-LOADPARTS-BIND):
      after 497, every element of such a load.dir was decoded again on every warm build.
+     [amended by 559]
 
 503. **A rename refused for its refs lists them wherever it is refused (API.md E12, E19, E21, R6,
      R7, R8, W10; follows 238, 310, 464, 483, 489, 499).** When a `Rename` is refused `computed`, or
@@ -5705,6 +5747,10 @@ round 2", "PS1 review", "PS2 round 2"):
      let's own name for a computed ref, and rewrote `.x`, `["x"]`, `hasKey("x")`, `{ x: 1 }`
      and reads through an unamended copy, which then named the layer's other entry (`ix` 1 → 9,
      `hk` true → false) with no finding; and a refusal's Detail did not follow R8 order.
+     (Amended 2026-11-15: the first known limit is closed by 561; 474's "a clean edit adds no
+     analysis" concerns its Undo check, which still adds none, not E18's re-check.)
+     (Amended 2026-11-15: its second known limit is closed: `Refs` lists such a read, as 489 and
+     this item require.)
 
 507. **Stage C walks a shared value once (EVALUATION.md §8.1, §12.1; extends 504's own-place
      rule).** A value held at several places is traversed once in stage C: a record by instance
@@ -5754,6 +5800,7 @@ round 2", "PS1 review", "PS2 round 2"):
      whole table unrepairable, its own `Remove` included, against 309; reviews found Undos that
      lost valid entries (an alias-typed literal, a retired file, a soft finding, keys that
      encode alike) and an inverse form that differed from the valued path.
+     (Amended 2026-11-15: its known limits are ruled by 562.)
 
 509. **Stage B verifies a shared value once where its place changes nothing (EVALUATION.md §5,
      §12.1, §14; extends 504 and 507; amends 195).** In the walk of one verified value, a
@@ -5853,6 +5900,7 @@ round 2", "PS1 review", "PS2 round 2"):
      `byMark.q`) answered to two keys; a record assigned into a var table took the replaced
      entry's identity, retirement included, so `ts.sword == items.sword` was true with
      different contents.
+     [amended by 557]
 
 513. **Stage A converts a shared value once per conversion where its place changes nothing
      (EVALUATION.md §4.3, §12.1, §14; follows 504, 507, 509, 511).** In one conversion at a
@@ -5896,6 +5944,7 @@ round 2", "PS1 review", "PS2 round 2"):
      and an untyped record literal gave an internal compiler error in check, build and edits,
      even with the layer only declared; breaking a layer for the let it amends hid its other
      lines' findings and left their roots with no cause.
+     [amended by 556]
 
 515. **A run's verifiers share the indexes of its top-level ref targets (EVALUATION.md §5,
      §4.5, §10.5 item 6; follows 446).** A verifier indexes a ref's target collection, each key
@@ -5917,6 +5966,7 @@ round 2", "PS1 review", "PS2 round 2"):
      rebuilt tables alive (150 `expect package` over a 30,000-entry table rose from 164 MB to
      4.0 GB). Known cost, v0.4: `canon test` still runs a second full check for its warnings
      (449), about +37 s on Resource.
+     [amended by 553]
 
 516. **A narrowing condition in error proves only what some reading of it could prove, and
      unsurely (TYPES.md §1, §6.6; ERRORS.md E3402, E3403, W3401, E3601, E3603, E3605; applies
@@ -5951,3 +6001,704 @@ round 2", "PS1 review", "PS2 round 2"):
      "everything after an error" (review rounds 1-3 found and closed each over-silencing). The
      mutation shrinker now keeps an extra finding only when undoing the mutated site removes
      it: the first archive had been cut to `if zzc`, whose `E3403` the site does not cause.
+     [amended by 555]
+
+517. **Float exactness holds by construction, whatever the consumer's contraction flags
+     (CONFORMANCE.md §5; CODEGEN.md §6.3, §7.4, §9; IMPLEMENTATION-PLAN §7.8; amends CNF-03's
+     flag requirement).** Every runtime helper that multiplies rounds its product before any
+     other use: Go `CheckFloat(float64(a * b))`, C++ a `volatile` local. TypeScript needs
+     nothing. Under Clang, `canon_runtime.h` compiles its helpers under `#pragma
+     float_control(precise, on)`. It stops the compile with `#error` on every relaxation a
+     compiler announces: `__FAST_MATH__`, `__FINITE_MATH_ONLY__`, `__ASSOCIATIVE_MATH__`,
+     `__RECIPROCAL_MATH__`, `__NO_SIGNED_ZEROS__`, `_M_FP_FAST`, `FLT_EVAL_METHOD` other than 0
+     or 1, `_M_IX86_FP` < 2. `canon::FloatEnvironmentFault()`, called first by every C++
+     conformance run, detects a rounding mode other than to-nearest, flushed subnormals and a
+     fused product. `-ffp-contract` and `/fp:contract` are free. Reason, from v0.4 research P6:
+     generated Go fused `a * b + c` on arm64, loong64, ppc64le, riscv64, s390x and amd64 v3
+     through the helpers (`refinedLevel(149) = 15.600000000000001`, canon says 15.6); GCC 15 at
+     `-O2 -march=x86-64-v3` fused a range-refined product on the main path (`refinedLit(0.4) =
+     0.7400000000000001`); pragmas cannot hold: Clang's `-ffp-contract=fast` overrides them,
+     GCC ignores the STDC one, and `#pragma GCC optimize` blocks inlining; no compiler
+     announces its contraction mode; Clang's `-funsafe-math-optimizations` links a
+     flush-to-zero start-up that only a run-time check sees.
+
+518. **The evaluator's Float results do not depend on the host (DOCTRINE §5; CONFORMANCE.md
+     §1).** Go code that computes a Canon `Float` or `Float32` result rounds every product with
+     an explicit `float64(…)`/`float32(…)` conversion before any other use, and calls no `math`
+     function whose result differs by architecture or CPU (533). A release gate cross-builds
+     `cmd/canon` for linux/arm64, darwin/arm64 and amd64 v3 and fails on any fused multiply-add
+     in Canon's own code. Reason: v0.4 research P6: none fuses today (0 of 13,872 functions on
+     linux/arm64, 0 of 12,623 on darwin/arm64), by the interpreter's shape alone.
+
+519. **The outermost segment of a C++ namespace never names a global of the C library
+     (CODEGEN.md §2.1; ERRORS.md E8009).** An `emit cpp` namespace, written or defaulted from
+     the package path, whose first segment is a name the C library headers generated C++
+     includes declare at global scope (CODEGEN.md §2.1's list: the C++17 synopses of `<cmath>`,
+     `<cstdlib>`, `<cstring>`, `<cstdio>`, `<cstdint>`, `<cstddef>`, `<clocale>`) is `E8009`
+     `cName`; a nested segment is free. Reason: v0.4 research P6: `fma.gen` gave `namespace
+     fma::gen`, which does not compile after `<cmath>` declares `::fma`, and canon accepted it.
+
+520. **`match` in translated functions (CONFORMANCE.md §2.2, §2.5; CODEGEN.md §5.10, §12;
+     ERRORS.md E8304, E9001; amends 365's last sentence).** A translated function may `match`
+     on an enum (closed or opened), a `Bool`, an optional of these, or a variant-typed read of
+     `self` or of a structured parameter (the pure function receives the case kind). Each
+     target writes a `switch`, with one `case` label per member or case an arm names, in the
+     arm's order, and the `_` arm as `default`; a `match` on a `Bool` is an `if`; a `match` on
+     an optional tests presence first; an arm that covers nothing (`W3601`) is not written. A
+     `match` without `_` ends with a `default` that signals the run-time code `E8304`: only a
+     value made outside Canon (a C++ cast, a Go conversion of an `@codes` integer, an untyped
+     TypeScript caller) reaches it, never a conformance vector, and the evaluator needs
+     nothing. A pattern binding a name (`c(x)`) and an expression arm of a statement `match`
+     are `E9001` `construct`. DECISIONS 365's last sentence holds without a new refusal: its
+     own rule already keeps a decoder-made member out of every path into a translated function.
+     Reason: the evaluator has `match` and every target has an exact `switch`; expanding `_`
+     into labels would write thousands of labels for a wide id enum, and folding the last arm
+     into `default` would silently accept a caller's cast.
+
+521. **`var`, assignment and typed locals in translated functions (CONFORMANCE.md §2.2;
+     CODEGEN.md §5.10, §9).** A translated function may declare `var x = e` and `var x: T = e`,
+     assign `x = e` and `x op= e` (`+=`, `-=`, `*=`, `/=`; `x op= e` is `x = x op e`, `x` read
+     first), and write a type on a `let`. A written type, and every assignment, convert the
+     value to the local's type as a storage point does (`E3201`, `E3202`, `E3204`); a `var`
+     without a written type has its initializer's type, refinement included. A local whose type
+     carries a refinement no translation checks (`where`, a regex, a length, an asset), a
+     `String` `+=` and an element assignment are `E9001`. A local nothing reads is marked read
+     (Go `_ = x`, C++ `static_cast<void>(x);`, TypeScript `void x;`), which also fixes
+     generated C++ and TypeScript failing `-Wunused-variable` and `noUnusedLocals` on an unread
+     `let` (CODEGEN.md §9, §8.2). Reason: the evaluator rebinds a `var` with a checked store at
+     every assignment; the targets reproduce it with the exit-check helpers.
+
+522. **Bounded `for`, `break` and `continue` in translated functions; `while` stays out
+     (CONFORMANCE.md §2.2, §2.5, §6.5, §8; CODEGEN.md §5.10; ERRORS.md E9001, E9010).** A
+     translated function may loop `for i in a..b` and `for i in a..=b` over a range written in
+     the header (`a` and `b` evaluated once, `a` first; `..=` up to the largest `Int` is
+     `E4101` before the first iteration) and over a list parameter (526). Its work is bounded
+     statically: a `for` does its count (from the static spans of its bounds: literals, types,
+     range refinements, interval arithmetic) times one plus its body's work, a call of a
+     translated function adds that function's work, and a `for` no other `for` encloses may do
+     at most 1,000,000, else `E9010`. `break` and `continue` are admitted; a `break` with a
+     `switch` between it and its loop is a labelled `break` (Go, TypeScript) or a `goto` (C++).
+     `while` stays `E9001`, its variant `while` naming `for`. Reason: generated code has no
+     step budget, so a loop must end by construction and in bounded time; a conformance vector
+     spends at least one step per iteration and at most 1,000,000, so a larger worst case could
+     never be checked.
+
+523. **Translated functions never recurse (CONFORMANCE.md §2.2, §2.5; SPEC.md §9.1; TYPES.md
+     §12.1; ERRORS.md E9001).** A call between translated functions that leads back to its
+     caller, directly or through other translated functions (lookups and precomputed reads are
+     data, not calls), is `E9001` `recursion` at each such call; every function of the cycle
+     has no body, and `conform` computes no vectors for a function another code refused.
+     Reason: v0.3 allowed it, and it was broken: Node.js overflows near 7,500 frames, before
+     the evaluator's 10,000-frame limit, so a valid recursive function with a test reaching
+     depth 9,000 built in 452 s, wrote 9,017 vectors and gave a TypeScript conformance test
+     that fails; Go dies with an unrecoverable stack overflow and C++ with `SIGSEGV`; no target
+     can mirror the frame limit, since a stack's size is a host setting.
+
+524. **A translated function takes records, optional records and variants as structured
+     parameters, read as their leaves (CONFORMANCE.md §2.1, §2.3; CODEGEN.md §5.10; extends
+     365; amends ADR-0025 item 2's "by value in Go").** A parameter whose type is a record, an
+     optional record or a variant is structured: the public function takes it whole (Go `*R`,
+     C++ `const R&`, TypeScript `R`; for `R?`, Go `*R` with nil for none, C++ `const R*`,
+     TypeScript `R | null`), and the pure function receives one parameter per distinct path the
+     body reads of it, after `self`'s reads, in parameter order, then field declaration order,
+     depth first, named `<param>_<path>`; the parameter itself, `<param>`, is a variant's kind
+     or an optional record's presence. A path goes through record fields, optional records and
+     cases (a read through an optional step or a case is optional) and ends on a scalar, a list
+     of scalars or a variant; a precomputed method of the parameter's record is read like a
+     field; a record of another package is read through its public getters. Reads are not
+     checked in Go or C++ (the value was decoded and checked, 399); in TypeScript each integer
+     or Float read is checked on entry (`E8303`, `E4104`). A record, variant or ref value is
+     used only through its fields (`E9001` `record`). A `V?` parameter and a variant result are
+     refused (`E9006`, `E9004`). DECISIONS 365 applies to the reads: an opened enum is judged
+     on what the body reads of a structured parameter, not on the parameter's whole type.
+     Reason: a conformance file never has to construct an input record (a hook needs every
+     stored result, and data and types emits have no hook for records holding resolved refs); a
+     Go record passed by value copies 1,024 bytes for Resource's widest record (14.6 ns against
+     1.3 ns by pointer), and every Go accessor already hands out `*R`.
+
+525. **Optional parameters and optional values in translated bodies; `E9003` is retired
+     (CONFORMANCE.md §2.1-§2.3; CODEGEN.md §5.10; ERRORS.md).** A translated function takes
+     `T?` for a scalar `T` (Go `x T, xOk bool`, C++ `std::optional<T>`, TypeScript `T | null`)
+     and returns `T?` (Go `(T, bool)`). In its body an optional value comes from `none`, an
+     implicit wrap, an optional parameter, read, `let` or call result; it is used left of `??`
+     (whose right side is evaluated only when the left is none), compared with `none`, used
+     narrowed (TYPES.md §6.6), or passed or returned as an optional. An optional parameter is
+     checked on entry only when present. Its candidates are `none` and the candidates of `T`.
+     `x!` stays `E9001`. `E9003` has no trigger left: it is retired and never reused. Reason:
+     optionals were refused only as parameters, an asymmetry with the optional reads of `self`
+     that already translate.
+
+526. **Lists of scalars as parameters and reads; maps refused (CONFORMANCE.md §2.1-§2.3, §3,
+     §6.2; CODEGEN.md §5.10, §6.3, §7.4, §8.2; STDLIB.md §4.1).** A translated function takes
+     `[T]` for a scalar `T` (Go `rt.List[T]`, `rt.MakeList` becoming public API; C++ `const
+     std::vector<T>&`; TypeScript `ReadonlyArray<T>`) and reads lists of scalars through `self`
+     and through structured parameters with no optional step. A list is used through
+     `xs.len()`, `xs[i]` (STDLIB.md §4.1: a negative index counts from the end; `E4002` unless
+     `-len ≤ i < len`, in every target) and `for` (§4); any other list method is `E9001`
+     `list`, whose way out is a `for` loop. On entry each element is checked (TypeScript
+     `E8303`; a Float is finite, `E4104`; its sized type and range, `E3201`, `E3204`), then the
+     element count's refinement (`E3204`). A list of records, variants, lists, optionals or
+     refs, and `[T]?`, are `E9006` `list` (way out: one list per field the body reads); a map
+     is `E9006` `map` (way out: pass the values it looks up as parameters, or the keys and the
+     values as two lists). Its candidates are CONFORMANCE.md §6.2's list row (ADR-0027 §12.3).
+     Reason: every other list method has a one-loop equivalent in the subset, which also
+     states, for example, a sum's addition order; a map a run time builds has an arbitrary
+     iteration order.
+
+527. **A translated function returns records it builds (CONFORMANCE.md §2.1, new §2.6;
+     CODEGEN.md §2.7, §5.10; ERRORS.md E9001, E9004, E9007).** A record type is buildable when
+     every field is a scalar, an optional scalar, or a buildable record or an optional one; no
+     field reaches the type again; every field refinement is a range or a sized type; no field
+     is a runtime input; and the type has no stored export fn (its hook would need the results)
+     and declares no `check`. A translated function returns a buildable record, or an optional
+     one, written as a record literal or copied from a record path of `self` or of a structured
+     parameter, as the returned value, a branch of a returned `if` or a field of such a
+     literal; a literal that omits a field whose default is computed is `E9001` `default`. Each
+     written field is computed in the order written and checked at once (`E3201`, `E3202`,
+     `E3204`; an optional field only when present); then the record is built through its make
+     hook: Go `*R`, C++ `R` (`std::optional<R>` for `R?`), TypeScript a frozen object. Instance
+     checks never run on a function's result (EVALUATION.md §8.1). Refusals: `E9004` `field`,
+     `stored`, `check`, `input`; `E9007` `field`; `E9001` `record` for a record bound by `let`,
+     passed, compared, spread or selected from a literal. A record a hook builds keeps a zero
+     id. Reason: a formula returning a record (a tooltip's numbers, a projection for one
+     audience) is one function instead of one per field; CODEGEN.md §2.8 already builds records
+     of another package through their hooks.
+
+528. **Conformance for structured inputs and record results (CONFORMANCE.md §6.1-§6.4, §7.2,
+     §8; ERRORS.md E9008).** Each test call of a translated method, or of a function with a
+     structured parameter, gives one tuple: the receiver and each structured argument,
+     projected on the paths the body reads, deduplicated in first-seen order; structured
+     parameters have no generated candidates. A method, or a function with a structured
+     parameter, that no test of its package calls is `E9008` (`receiver`, `param`). A record
+     result is compared field by field, one column per scalar field (depth first, declaration
+     order; an optional sub-record as its presence, then its fields), floats by their bits.
+     Reason: a conformance file passes the projected leaves, as it already does for receivers,
+     and never constructs a record.
+
+529. **One rule for lookup versus translation (SPEC §9.4; CODEGEN.md §5.10; CONFORMANCE.md
+     §2.2, §8; WIRE.md §5.11; FINGERPRINT.md §4.5, §5; ERRORS.md E9002; amends 289; follows 36,
+     296, 305, 319).** An export fn with parameters is a lookup when every parameter is finite
+     and either one of them is a `ref` into a table or their combinations number at most 8 192
+     (`types.MaxLookupCells`); otherwise it is translated. Finite: `Bool`, an enum (retired
+     members included), a `ref` into a table, and in a package-level fn an integer bounded on
+     both sides by its sized type and range refinements (`UInt8` and `Int(0..=255)` alike); a
+     method's integer parameter is never finite (its table would be stored per receiver), nor a
+     `where`-refined integer, `Duration`, `Float` or `String`. The class is read from the
+     signature, never the body, so widening the portable subset or editing a body never moves a
+     function, its `$` keys or its C++ `constexpr` form. `E9002` is a `ref`-taking lookup over
+     8 192 cells, at any emit, and (`translated`) a finite function over 8 192 combinations
+     whose translation is refused, beside the findings that refuse it, where a code emit
+     translates it. Reason: the 14-`Bool` `verdictOf` wrote 292 KB of TypeScript and 781 KB of
+     Go for a ten-line body; a body-dependent rule would move about thirty C++ `constexpr`
+     lookups Source reads at compile time as v0.4 widens the subset.
+
+530. **A package-level lookup over a bounded integer checks its argument and reads `x − lo`
+     (SPEC §9.4; CODEGEN.md §5.10; CONFORMANCE.md §2.4, §4, §6; WIRE.md §5.11).** In a
+     package-level export fn, an integer parameter bounded on both sides by its sized type and
+     its range refinements counts its values (`Int(0..=20)`: 21; `UInt8`: 256), ascending from
+     its lower bound, in 529's domain. Such a lookup takes `int64` / `int64_t` / `number`, as a
+     translated function does, checks its argument on entry as CONFORMANCE.md §2.3 checks a
+     declared parameter (in TypeScript `E8303`, then `E3201`, then `E3204`, in parameter
+     order), and reads the cell at `x − lo`. In C++ it stays `constexpr`, its check written in
+     the function: a constant evaluation outside the domain does not compile, and at run time a
+     handler that returns reads the lower bound's cell. Its entry checks and index are
+     generated code, so it gets conformance vectors (a lookup's in-domain expectation is its
+     stage-E cell; an out-of-domain one is its entry check's code), and the evaluator's TS mode
+     checks an integer argument a translated function passes to it (`E8303`). A method's
+     integer parameter is never finite. Reason: a build-time-only computation over a small
+     integer range (`floor(pow(Float(upgrade), 1.2))` over `Int(0..=20)`) ships as an exact
+     21-cell table instead of being refused.
+
+531. **A translated function reads a same-package table, keyed list or map by key, in a baked
+     emit (CONFORMANCE.md §2.2, §2.4, §6.2; CODEGEN.md §2.2, §5.10; ERRORS.md E8013, E8014,
+     E8019, E9001, E9006).** A public top-level `let` of the same package whose type is a
+     `table`, a keyed list or a map with `String`, integer or enum keys may be read by key in a
+     translated body: `c[k]` followed by `.f` steps through fields that are neither optional,
+     refs nor collections (a missing key is `E4002`); `c.get(k)`, or `c.find(k)` on a table or
+     keyed list, followed by `?.f` and `.f` steps and closed by `?? d`; `c.hasKey(k)`,
+     `c.contains(k)` and `k in c`. Each distinct read is one private generated helper over the
+     value's baked accessor; in C++ a handler that returns yields the type's zero. Only a
+     `baked` emit (and TypeScript `embedded`) holds the value: a `data` emit is `E8013`
+     `tableRead`, a `types` emit `E8014` (`TableRead`), a baked emit whose `values` leaves the
+     value out `E8019` (`UnselectedTableRead`); another package's value or a `local` one is
+     `E9001` `value`. Conformance candidates of `String` and integer parameters add the first
+     and the last key of each value the body reads with keys of that type. A translated
+     function takes no `ref` key or `ref` parameter (`E9006` `ref`): it takes the entry's
+     record, or a key. Reason: L-0148's multiplier rows indexed by a run-time level, and about
+     thirty of Sovereign's lookup bodies, are refused today only for such a read; a `ref`
+     parameter would be a third form for reading an entry (DECISIONS 319).
+
+532. **`sqrt`, and `pow` with an `Int` exponent, in translated functions, by steps STDLIB fixes
+     (STDLIB.md §2.2; TYPES.md §12.2; CONFORMANCE.md §2.2, §3, §5; EVALUATION.md §6.2;
+     ERRORS.md E9001).** `sqrt` is admitted in translated code: every target's square root is
+     IEEE 754's correctly rounded one (`E4104` for a negative argument; `sqrt(-0.0)` is
+     `-0.0`). `pow` gains the row `pow(x: Float, y: Int) -> Float`, chosen by the static type
+     of `y` (an integer type or an integer literal; `pow(x, 2.0)` keeps the `Float` row). It is
+     computed, in the evaluator and in every translation, by right-to-left binary powering: `m
+     = |y|` as an unsigned 64-bit integer, `r = 1.0`, `b = x`; while `m > 0`, `r = r × b` when
+     `m` is odd, then `m = ⌊m / 2⌋`, then `b = b × b` when `m > 0`; then `r = 1.0 / r` when `y
+     < 0`; the result is `E4104` when infinite. `pow(x, 0)` is `1.0` for every `x`, and no NaN
+     can arise. The `Float`-exponent row stays build-time only: in a translated function it is
+     `E9001` `realExponent`, whose ways out are an `Int` exponent and a build-time lookup over
+     finite parameters. There is no `pow` of two `Int`s. Reason: formulas such as `1.05^level`
+     need an integer power at run time; `Math.pow` and libm's `pow` are not specified bit for
+     bit, while a fixed sequence of multiplications is, and right-to-left equals Go's
+     `math.Pow` except where a value on the way is subnormal or `|y| > 2^53`.
+
+533. **Build-time `pow` with a `Float` exponent gives the same bits on every host (STDLIB.md
+     §2.2; DOCTRINE §5).** `pow(x: Float, y: Float)` computes an integral `y` by 532's steps
+     (or by its limits past `2^63`), `y = ±0.5` through `sqrt`, the NaN and pole cases as
+     `E4104`, and every other case as `exp(y × ln x)` in `math/big` arithmetic at 128 bits,
+     rounded once to the nearest binary64. No floating-point operation precedes that rounding,
+     so no architecture can fuse or reorder it. Reason: v0.3's `math.Pow` takes an FMA path on
+     amd64 CPUs with FMA and FMADD assembly on arm64, so one source built lookup cells and
+     stored values with different bits on two machines (15,568 of 200,000 random `pow(x, y)`
+     differ between FMA and non-FMA runs of one amd64 binary).
+
+534. **`Float32` is binary32 in expressions** (TYPES.md §2, §5.1, §5.3, §6.2, §6.4, §7.1, §7.3,
+     §7.5; STDLIB.md §1.1, §2.1, §2.2, §4.3; EVALUATION.md §4.3, §6.2; CONFORMANCE.md §2.2,
+     §2.3, §3, §5; CODEGEN.md §5.10, §6.3, §7.4, §8.2; SPEC §5.1, §9.4; IMPLEMENTATION-PLAN
+     §4.2, §4.5, §4.7 under §4's review rule; ADR-0025 item 5; amends TYP-11's "Float32 is
+     Float in expressions").
+
+     A float's width is part of its static type; static identity still ignores it, so
+     assignability, equality, widgets and dependent branches are unchanged.
+
+     An operation whose float operands are all `Float32` (`+ - * /`, unary `-`, `abs`, `min`,
+     `max`, `clamp`, `sqrt`, `sum`) is one binary32 operation, rounded to nearest-even per
+     operation; a `Float32` with a `Float` widens exactly and computes in `Float`; an `Int`
+     variable with a float stays `E3007`.
+
+     Every position that expects a float converts to its width (`check.ConvFloatRound`, `E3202`
+     on overflow; `check.ConvFloatWiden`); operators never convert.
+
+     A float or integer literal checked against `Float32` (its position's expected type, the
+     other operand, the other branches of a join, a built-in's bound type parameter,
+     `Float32(…)`, a `Float32` bound) is a `Float32` literal, its decimal value rounded once to
+     binary32, a static `E3202` when that overflows.
+
+     `Float32(x)` rounds (`E4104` when a `Float` rounds to an infinity); `Float(x)` widens.
+     `Num`, `NumD` and `Flt` type parameters bind to the join of their non-literal arguments,
+     or of the literals' types when every argument is a literal (`min(1, 2)` is an `Int`,
+     `sqrt(2)` a `Float`). A binary32 NaN, overflow or zero divisor is `E4104`.
+
+     Translations type `Float32` as `float32` / `float` / `number` everywhere, package-level
+     translated fns included (Go and C++ signatures change from `float64` / `double`); each
+     binary32 operation is computed in binary64 and narrowed once by an explicit conversion
+     after its check; a `Float` argument of a `Float32` parameter is rounded before the call.
+
+     Reason: legacy C++ formulas compute in `float` per operation. L-0148's `(int)(nMin *
+     fAttackRate)` gives 21 for nMin = 20, rate 1.05f, where binary64 gives 20; 13,263 of
+     1,100,000 inputs differ.
+
+535. **The bounds of a `Float32` refinement are `Float32` constants** (TYPES.md §5.1, §7.4;
+     CODEGEN.md §5.15; amends 399, 400, 412).
+
+     The evaluator, the static literal check, decoders, bound constants and translated range
+     checks compare a stored binary32 value with a binary32 bound. Constants keep their types
+     and hold the bound's binary32 value, written with exact binary64 digits; refinement texts
+     use binary32 digits, so they do not change.
+
+     Reason: `Float32(0.0..=0.05) = 0.05` was `E3204` "0.05 is outside 0.0..=0.05". Sovereign:
+     15 of 196 bounds round; 6 constants and 4 decoder comparisons move in 3 C++ files; no
+     data, no text.
+
+536. **Three latent 0.3.0 `Float32` defects, fixed by 534** (EVALUATION.md §4.3; WIRE.md §7.2;
+     CONFORMANCE.md §2.3).
+
+     (1) A `Float32` stored or joined at a `Float` kept its binary32 tag. `copy: Float = r.a`
+     emitted `0.1`, which a `double` reader reads as 0.1, not 0.10000000149011612.
+
+     (2) A translated call passing a `Float` to a `Float32` parameter skipped the rounding, so
+     the generated conformance test failed (`caller(y=1) = 0.16666666666666666, canon says
+     0.1666666716337204`).
+
+     (3) Float32 literals were rounded through binary64: `1.00000005960464477550` became `1`,
+     and `3.4028235677973366e38` overflowed where Go reads FLT_MAX.
+
+     Sovereign meets none of them (0 output bytes change).
+
+537. **Bit-operation builtins on `Int` (STDLIB.md §2.5; TYPES.md §3.3, §7.1; EVALUATION.md
+     §6.1; CONFORMANCE.md §2.2, §3, §6.2; ERRORS.md E4109).** `bitAnd`, `bitOr`, `bitXor` (two
+     or more arguments), `bitNot`, `shiftLeft` and `shiftRight` act on the 64-bit
+     two's-complement pattern of `Int` values, in the whole language and in translated
+     functions. They never overflow: `shiftLeft` drops the bits moved past bit 63, and
+     `shiftRight` is arithmetic (copies of bit 63 enter at the top); there is no logical right
+     shift. A shift count outside 0..63 is `E4109`, statically when the count is an integer
+     literal, negated or not (460). Canon has no bit operators: `&`, `^` and `~` are not tokens
+     and `|` is union. C++ computes through unsigned 64-bit values (never shifting a negative
+     signed value or by 64 or more); Go's shifts are defined on int64; TypeScript uses BigInt.
+     Reason: flags and packing in any binary format; operator characters would bring C's
+     `&`-below-`==` precedence trap into the language.
+
+538. **TypeScript computes the bit builtins through `BigInt`, or through 32-bit operators where
+     ranges prove the operands fit (CONFORMANCE.md §4).** A bit builtin in translated
+     TypeScript goes through a `BigInt` helper (`BigInt.asIntN(64, …)`, then back to a number
+     with the safe-integer check, `E8303`), except where the static bound rule of
+     CONFORMANCE.md §4 proves that both operands, and a left shift's result, fit in int32;
+     there JavaScript's own `&`, `|`, `^`, `~`, `<<` and `>>` give the same bits. Reason: a
+     JavaScript bit operator truncates to 32 bits; a `BigInt` costs 60-86 ns per operation
+     against 2-10 ns, and most flag fields are bounded.
+
+539. **Floats, Float32 and Durations interpolate in translated templates, with every format
+     spec on integers and floats (CONFORMANCE.md §2.2, §3; STDLIB.md §9.2, §9.5; SPEC §9.4;
+     ERRORS.md E9005 retired; IR `TemplatePart.Spec`, §4 review rule).** Each target writes
+     STDLIB §9's text exactly. The canonical Float is the shortest round-trip digits laid out
+     as ECMAScript Number::toString: Go strconv, C++ `std::to_chars`, TS `String(x)`. A static
+     `Float32` takes binary32 digits: Go bits 32, C++ `to_chars(float)`, TS an exact BigInt
+     search. `.N` rounds the exact binary value, ties away from zero. In Go and C++ that is the
+     correctly rounded fixed form, plus an exact tie test: an odd multiple of 2^-(N+1) rounds
+     its magnitude up. In TS it is `toFixed` below 10^21 and `BigInt` above. `,`, `+`, width
+     and `0` are text steps. A Duration is §9.3's literal. A result whose digits are all zero
+     has no `-`. STDLIB §9.2 gains ECMAScript's even rule for two equally close shortest
+     candidates, which Go and V8 already follow. A C++ Float template needs floating-point
+     `std::to_chars`. Reason: ADR-0025 item 7. P6 matched the evaluator on 130,797 floats × 9
+     decimals, 2.5 million float32 values and 1 million random specs in all three targets.
+
+540. **`@ts(bigint)` on an export fn (GRAMMAR.md §8.3; CONFORMANCE.md §2.1, §4; CODEGEN.md
+     §4.1, §5.10, §8.2; amends 279(d), 414).** `@ts(bigint)` may annotate an `export fn`
+     (positions TL and MB): in TypeScript its integer and `Duration` parameters and result are
+     `bigint`, and its translated body computes every integer and `Duration` as a `bigint` with
+     `Int`'s semantics (`E4101` on overflow, never `E8303`). A value crossing to or from code
+     that holds numbers is converted at the function's edges (`BigInt(x)` in; `canonNum`, with
+     `E8303`, out). It applies whatever class 529 gives the function. A `self` read of a
+     `@ts(bigint)` field is allowed in such a function and `E9006` `bigintRead` elsewhere.
+     Conformance writes its TypeScript vectors with `n` literals. Reason: money, ids and
+     timestamps past 2^53 need exact integers in TypeScript; fields have had `@ts(bigint)`
+     since 278, and `E8101` `result` had no way out (305).
+
+541. **An integer literal TypeScript cannot hold is refused in a translated body
+     (CONFORMANCE.md §4; CODEGEN.md §4.1; ERRORS.md E8101).** In a package with a `ts` emit, an
+     `Int` literal of a translated body outside ±(2^53−1) is `E8101` `literal`, unless its
+     function has `@ts(bigint)` (whose literals are written `…n`) or the literal is an operand
+     of `==`, `!=`, `<`, `<=`, `>` or `>=` whose other operand is not such a literal (a
+     TypeScript value is always safe, so the rounded literal keeps the answer). Reason: v0.3
+     wrote such a literal as its nearest double, so `return 9007199254740993` returned
+     `9007199254740992` in TypeScript while Go and C++ returned the right value, and the
+     generated test, whose expectation was written as the same double, could not tell.
+
+542. **Conformance vectors are bounded (CONFORMANCE.md §6.2, §6.3).** A parameter takes at most
+     16 of its distinct test arguments as candidates, chosen by rank (positions ⌊i·(d−1)/15⌋ of
+     the sorted values), and a function at most 4,096 generated vectors, all tuples together;
+     every test call still gives its own vector, and fusion vectors are always kept. Reason:
+     5,000 captured legacy vectors gave 110,020 conformance vectors (4 MB per target; `canon
+     check` 3.33 s), 5,756 with the caps (0.47 s).
+
+543. **A C++ conformance table holds only members that are free constants (CONFORMANCE.md
+     §7.2).** Its rows hold integers, `double`, `float`, `bool`, enum members, the expected
+     code as a `const char*`, a `String` input or an expected `String` as a `const char*` and a
+     byte length, an optional input as a presence `bool` and its value, and a list input as an
+     offset and a length into a per-input `constexpr` pool; the loop builds each view and list
+     before the call. Reason: v0.3's `std::string_view` members made clang's constant
+     evaluation stop past about 56,600 rows (about 2,600 test calls with distinct arguments),
+     so the generated test did not compile.
+
+544. **Operation edges and fusion vectors (CONFORMANCE.md §5, §6.2.1, §6.3.1, §6.4).** A
+     function's body adds candidates at the edges of the operations it holds (the 32- and
+     64-bit edges and shift counts of the bit builtins, the integers a `Float32` or `Float`
+     conversion rounds, `Float32`'s subnormal and integer edges, small `pow` exponents, the tie
+     and boundary values of a `Float` template), and, for each product feeding a sum over
+     declared parameters, a fusion vector whose result is `0` when the product is rounded and
+     not `0` when it is fused. Reason: the existing candidates are dyadic and expose neither a
+     missing rounding nor a fused product; the defence against fusion is §3's construction,
+     these vectors a detector of last resort.
+
+545. **Canon's tests run every example's conformance in all three targets (CONFORMANCE.md §7.1;
+     IMPLEMENTATION-PLAN §7.8).** `make check` runs every example's generated conformance
+     tests: Go (also at `GOAMD64=v3`), C++ through a generic runner with g++ and clang++ at
+     `-O2 -march=x86-64-v3` and their default contraction (run only where the CPU has AVX2 and
+     FMA; elsewhere at `-O2` with host defaults), and TypeScript through tsc and node. Reason:
+     v0.3 compiled only one example's C++ conformance, at `-O1 -ffp-contract=off`, and no Go at
+     v3, so the fused products of §3 went unseen.
+
+546. **A fifth generated-program suite compares every target with the evaluator, and gates each
+     release (IMPLEMENTATION-PLAN §7.7; amends 200, 206).** `TestFormulas` generates well-typed
+     packages of translated functions in the portable subset (control flow, `Float32`, bits,
+     templates, records, lookups, tables by key), adds random test calls, builds them for Go,
+     C++ and TypeScript, and runs every target's conformance file (Go at `GOAMD64` v1 and v3;
+     g++ and clang++ at `-O2`; node); a difference is shrunk and kept as a counterexample.
+     `make fuzz-formulas` must be clean on three seeds before a tag; a short mode runs in `make
+     check`. Reason: v0.4 widens translated semantics, and C++ and TypeScript had no
+     differential coverage (progen's `TestTyped` built Go only, over `Int`).
+
+547. **A TypeScript `CanonEvalError` recognises one any generated file throws (CODEGEN.md §8.2;
+     SPEC §15.4; follows 434).** Each generated file keeps its own class; its constructor sets
+     `Symbol.for("canon.evalError")` on the error and its `static [Symbol.hasInstance]` tests
+     that key, so `CanonEvalError` may be imported from any generated module, in any output
+     directory. `export *` over two generated modules stays `TS2308`; a barrel names the shared
+     names from one module. A runtime module per directory stays declined (434): two
+     directories would still hold two classes, and the repeated helper bytes are at most 7.8%
+     of a directory and 6.8% of its gzip with the brand, on the real project at 0.3.0. Reason:
+     an error thrown by one file's translated fn was not `instanceof` another file's class, so
+     a consumer's `catch` treated it as foreign, silently; v0.4 multiplies translated fns.
+
+548. **The C++ reader records key orders by node (CODEGEN.md §7.5; extends 431).** The one-pass
+     reader records the key order of an object out of byte order by the node the object
+     becomes: a member's at once, an array element's when its array ends, the document's after
+     `ParseTextFile` or `ParseDataFile` moves it into the caller's document. `StrictCheck`
+     gains an additive constructor `StrictCheck(Json& doc, KeyOrders& orders, bool anyRoot,
+     std::string root)`; its other constructors, `TakeOrders` included, are unchanged. The
+     differential fuzz holds the reader to v0.2.0's, orders by path included, with no new
+     listed difference. Reason: resolving each order's RFC 6901 pointer after the pass cost 26
+     to 52 ms of CPU on Resource's `mdlDyna.json` (34,932 orders); by node it costs 7 to 8.
+
+549. **A rename keeps the keys a `@text` result writes (API.md E34, L10; CODEGEN.md §2.9;
+     amends 275, 440).** A record or case reachable from the result type of a `@text` fn is on
+     the wire for E34, as one a load or a data emit reaches, so a renamed field of it gets its
+     old wire name as `@json`'s argument; `canon lint --fix` then offers a `W0001` fix whatever
+     `@text` result reaches the field. Reason: a typed `@text` result is JSON whose keys are
+     wire names (308), and E34 predates it: a rename changed the text file's key silently, and
+     lint had to withhold the fix.
+
+550. **A target annotation on a declaration no generator writes is `E1118` (GRAMMAR.md §8.3;
+     TYPES.md §3.7; CODEGEN.md §3.5; ERRORS.md §1.4; amends 443).** Besides a `local`
+     declaration (443), a `@go`, `@ts` or `@cpp` annotation on a `fn` or a method without
+     `export`, a `@text` fn, a `check` or `warn`, or a plain alias or a type function whose
+     body is no `match` is refused at the annotation, with the positions `function without
+     export`, `method without export`, `@text function`, `check` and `type alias`. Reason: none
+     of these is ever generated, whatever the emits (CODEGEN.md §2.9, §4.4, §5.10), so the
+     annotation, even an invalid override name, was accepted and ignored; Resource and the
+     examples have none.
+
+551. **An E8005 foreign-define finding names `@cpp(name:)` only where it renames the name
+     (CODEGEN.md §7.9; amends 442).** A C++ plan name is `foreignFixed` unless the plan marks
+     it `foreignDefine` (an override on its declaration renames it, proved by a rename that
+     clears the finding), `foreignDerived` or `foreignId`. A name a later change adds unmarked
+     so gets the one way out that always works, a use of a type of the defining package. Every
+     family a test pins keeps its variant (the 15 `defineRow`s stay `foreignDefine`); a family
+     whose rename does not clear becomes `foreignFixed`, logged. Reason: 442 left
+     `foreignDefine` the default, so a new plan name that forgot its mark advised a rename that
+     left the finding in place, the dead end 442 fixed; 49,530 of the 57,048 names Resource's
+     120 C++ plans declare were unmarked.
+
+552. **A copy of a map made by an assignment keeps its source's key index (DECISIONS 199;
+     EVALUATION.md §4.1, §12.1).** When an element assignment copies a map (EVALUATION §4.1),
+     the copy shares its source's key index below the source's length, frozen, and indexes only
+     the keys after it; past 64 own hashes the two merge into a new frozen index. A lookup
+     finds exactly the positions a fresh index would, in the same order, so it makes the same
+     equality calls, charges the same steps and meets `E4401` at the same place. Reason: 199
+     promises `m[k]` in O(1); a map passed to a function and then grown (Resource's
+     `known[d.name] = defineNumber(d.value, known)`) rebuilt its whole index at every `in`:
+     33,806 rebuilds and 123 million keys hashed, about 72% of `canon check`'s CPU on Resource.
+
+553. **`canon test` keeps its warning pass a run of its own and releases the test run before it
+     (DECISIONS 449; amends 515's "Known cost").** The warnings `canon test` reports (449)
+     still come from a separate check run over the same snapshot, whose phase 2 the cache
+     shares: reusing the test run's evaluation would move budget charges (EVALUATION.md §10.1,
+     §12.2) or bring the incremental memo into the test path. The test run's state is released
+     once its results, its error parts, its header skips and its read set are taken, so the two
+     never hold memory together. Kept-literal bookkeeping (3.6 MB on Resource) needs no release
+     of its own. Reason: `canon test` on Resource peaked at 3.4 GB in 0.3.0 (1.5 GB in 0.2.0),
+     because the test run's 1.0 GB stayed live while the check run built its own; with 552 it
+     takes about 2.3 GB and half the CPU.
+
+554. **An entry's provenance starts at its key token (EVALUATION.md §8.3, §13; API.md R11).**
+     An entry written in a table literal or declared with `entry t.k { … }` is located from its
+     key token to the end of its body; `retired`, annotations and the `entry t.` head lie
+     outside, where the checker's entry findings already were. `Origin`, `canon explain`, a
+     Graph node's span and the findings located at the instance (`E5001`, `W5001`) move to the
+     key token; nothing else changes. Reason: v0.3 run (EVAL-ENTRYSPAN): `entry cs.one {}` and
+     `retired three {}` were located at column 1 and at `retired`.
+
+555. **A path whose `is` names no case is of some case of its variant (TYPES.md §1, §6.6, §8.3;
+     ERRORS.md E3003, E3002, E3605; amends 516).** When the case of `p is c` names no case of
+     `p`'s variant `V`, the true side holds an unsure fact that `p` is of some case of `V`. A
+     field or method of `p` that a case of `V` declares is then no `E3003`: a field has its
+     type when every case declaring it agrees, else the error type; a method one case declares
+     is checked as that case's, one several declare has the error type with its arguments
+     checked alone. `p` where a case type of `V` is expected is no `E3002`. A member no case
+     declares stays `E3003`, `is` on a non-variant gives no such fact, and everything else is
+     judged at `V` (364). An unannotated local an unsure read initialises keeps the fact until
+     killed. This replaces 516's known limit. Reason: v0.3 run (CHECK-E2102CASCADE review): `if
+     reward is itme { total += reward.count }` reported `E3003 … has no field count`, with the
+     hint to narrow, under a condition some reading narrows.
+
+556. **A broken layer's errors outside its amend blocks are its roots' cause (API.md R6; amends
+     514).** R6 reads a broken active layer file whole: a root it amends takes as its cause
+     every error located in that file, inside or outside its amend blocks, else the broken
+     declarations its blocks name. Reason: 514's known limit: a syntax error after the blocks
+     (`E1127`, `E1116`) poisoned the roots with an empty cause, so `Value`, `Refs` and `Graph`
+     failed `ErrNoValue` explaining nothing.
+
+557. **An entry keeps its identity in a keyed list built by a literal or a conversion, or is
+     refused (EVALUATION.md §4.2; TYPES.md §6.3, §9.1; ERRORS.md E4004; follows 315, 510,
+     512).** A record that becomes an element of a keyed list through a list literal or a
+     conversion (a comprehension, a function result, a plain list stored as a keyed list) is
+     keyed by its key field. An entry whose key is that key keeps its own identity, as an
+     assigned entry does (510); an entry whose key is another is `E4004` (`literal`), hard at
+     the element, the root aborting as for 512; any other record takes an identity by its key
+     field, in the let's collection for a let's literal, else in one of the list's own. A let
+     or a field holding the list re-adopts its entries as before (315). The way out: a copy `{
+     ...e }`, or the key field written. This closes 512's known limit. Reason: v0.3 run
+     (EVAL-KEYEDSLOTKEY): `var xs: [V] keyed by n = [tv.z]` re-keyed tv.z silently where an
+     assignment refused it, and `[uu.x]` lost the identity an assignment keeps, so
+     `xs.contains(uu.x)` was false by a literal and true by an assignment.
+
+558. **A keyed list no let or record field owns stays without a `types.Collection`
+     (IMPLEMENTATION-PLAN §4.7; amends 470).** 470's "v0.4 widens Collection" is decided out. A
+     keyed list reached through a variant case's field, a map value or a list element has no
+     identity of its own (TYPES.md §9.4; 411, 510), so its `.k`, in an amend path or as a
+     value, is in none of Info's name maps, and §4.7 says so for both forms. The language
+     server gives no definition for such a key; `Refs` lists its layer lines' key segments, not
+     value reads through a map value or a list element (R7), and a `Rename` such a read would
+     break is refused by the re-check. Reason: v0.4 planning (P9a): the value form was outside
+     the invariant unlisted; a Collection there would name a type position, not a collection,
+     change the frozen `types.Collection` and reach eval's identity interning, LSP and edit,
+     for a shape Sovereign's Resource does not use (0 sites).
+
+559. **A load.dir element whose decoding has side effects is decoded again, by design
+     (IMPLEMENTATION-PLAN §7.6 NFR-02; amends 502).** 502's "known limit, v0.4" is decided out:
+     an element whose decoding forces a constant, or whose defaults build or yield a record
+     owning a collection, or whose type holds a dependent type, is decoded again whenever a
+     file of its load changes, while every other element is served. Serving it would need the
+     memo to replay the forcing order, the step charges and the identities its decoding gave,
+     around NFR-02's only staleness guard. Reason: v0.4 planning (P9a): Sovereign's Resource
+     has no load.dir (0 of 21 loads) and the benchmark's twin keeps every element; correct
+     either way.
+
+560. **An open range stops with `E4101` before it passes the largest `Int` (EVALUATION.md §6.1;
+     TYPES.md §13.3).** Iterating `a..` signals `E4101` when the next value would exceed the
+     largest `Int`, instead of wrapping to the smallest. Reason: v0.4 planning (P1): the
+     iterator's unchecked increment wrapped, giving wrong values until the step budget stopped
+     the loop.
+
+561. **An edit made while layers are active is also re-checked in the worlds `canon check`
+     judges without layers (API.md E17a, E18, E19, S5; extends 463; closes 506's first known
+     limit).** While `Options.Layers` is not empty, the re-check analyses the affected packages
+     once with no layer and once per declared layer alone (in name order; the stack the session
+     already analyses is not repeated). A finding these analyses add refuses the edit as the
+     re-check's own (E19), named by no layer or by that layer (F11); a base finding is not
+     repeated under a layer that did not produce it. `canon check --layer`, build, test and
+     watch keep 469's worlds; 474's Undo check still adds no analysis. Cost: one analysis plus
+     one per declared layer, only in a layered session. Reason: v0.3 run (EDIT-REFS4 review)
+     and the v0.4 planning probes: under an active layer, a rename whose base read the layer
+     masked (`bb.oo[KX]`) was written and left `canon check` failing with `E4002` in the base;
+     one whose break only a layer alone shows (`qa`'s `bb.oo[KX]` with `dev` active) left it
+     failing with `E4002` named `qa`.
+
+562. **A single-file JSON table, a `load.dir` with `at:` and a JSON-loaded root are repaired
+     from their files; `"$retired": false` takes a `Retire` (API.md E10, E19, N4, N5, W5;
+     amends 508; applies 466).** A root table with no value that a single-file `load` reads is
+     planned from its file's object at its `at:` path, as 508 plans a `load.dir` from its
+     files, and a `load.dir` with `at:` reads each file at that path. A new `load.dir` element
+     under `at:` is written nested so the load reads it back. Any other JSON-loaded root with
+     no value takes a `Set` of the whole root, written into its file. `Retire` of an object
+     holding `"$retired": false` writes `true` first; a whole-entry `Set` drops it. A field
+     whose wire form is no single member of its object takes only a whole-entry `Set` there,
+     and a `partial` load's entry holding keys no field claims not even that (471); a stem two
+     files share keeps the root's error, its way out the file system. A `Remove` whose
+     re-adding N4 cannot place is refused up front (466). Reason: v0.3 known limits (508) and
+     the v0.4 planning probes: every op on such roots was `ErrNoValue`; an `AddEntry` under
+     `at:` wrote a file its own load could not read (`E7106`), and a `Remove` under `at:` or a
+     `**` glob was written with an Undo that could not apply.
+
+563. **An amend path may start with a key or a position (GRAMMAR.md §5.7; EVALUATION.md §9.2;
+     API.md §6.4, §7.2; amends 450, 484; follows 305, 422).** `amendPath` starts with a word,
+     `[k]` or `[#n]`, so every entry of a top-level keyed list, list, table or map can be
+     amended, and an edit writes a first key that cannot start a line bare as a key segment
+     instead of refusing `layer`. Added syntax needs no language version of its own (422); it
+     ships in language 0.2 (568). Reason: v0.3 run (EDIT-REFKEY): an entry of an enum- or
+     Int-keyed top-level list could not be amended at all (`E1116`), a ban with no way out.
+
+564. **A table key an amend line names is a Canon word (EVALUATION.md §9.2; ERRORS.md E1905).**
+     Reason: `amend h { inner["a b"]: … }` added a table entry no table literal or JSON file
+     may hold, with no finding.
+
+565. **An emit option is given once (CODEGEN.md §2.1; ERRORS.md E8009).** Reason: v0.3 run
+     (TPL-CHECK): `out` twice was accepted; ir kept the last and the stray reader the first.
+
+566. **A foreign `#define` named like a numbered generated family is `E8005` `foreignFixed`,
+     whatever the data's size (CODEGEN.md §7.9).** Reason: v0.3 run (IR-PARTS): `Build<N>`,
+     `Decode<N>` and `kBulk<N>` were not judged.
+
+567. **A `ref` reads a let path through applied record fields (TYPES.md §10.2; amends 481).**
+     Reason: v0.3 run (CHECK-PARENKEYS): `h.sub.subs.keys()` inferred a type no public `let`
+     could write (`E3504`).
+
+568. **Compiler 0.4 reads language 0.2, and only it** (SPEC §3.1; GRAMMAR.md §7.1; CLI.md
+     §3.14; VIEWMODEL.md; ERRORS.md E1001; amends 422, 452).
+
+     v0.4 changes the meaning of existing source (534, 535, 536, 557). `canon: "0.1"` is
+     `E1001` `retired`, naming `canon guide changes` and the edit; any other version is `E1001`
+     `newer`. One semantics, no 0.1 mode: every rule a version changes would exist twice in the
+     checker, the evaluator and three generators; an alias without a mode would reinterpret
+     older code (SPEC §3.1) and spell one meaning twice (319). `api.Version().Languages`, the
+     view model's `language`, the manifest and `canon version` say `0.2`.
+
+     Reason: SPEC §3.1 forbids reinterpreting older code. Sovereign edits one line.
+
+569. **`emit cpp { mode: defines }` writes only the package's defines header (CODEGEN.md
+     §2.1-§2.4, §2.8, §3.5, §5.14, §7.9; CONFORMANCE.md §2.1; ERRORS.md E8004, E8005, E8009;
+     follows 403; amends 323, 356, 413, 429, 442).** `defines` is a mode of the cpp target only
+     (`emit go` and `emit ts` keep `E8009` `mode`, read as a refused mode). Each copy writes
+     `<last>.defines.gen.h`, the bytes every other mode writes, and nothing else: no type,
+     table id, make hook, runtime header or conformance file. Only `out` and `mode` apply:
+     `namespace` and `values` are `E8009` `definesOption`, whose value is not judged; `open`
+     keeps `openMode`; the default namespace is not judged; a package where no public enum or
+     constant has `@cpp(defines:)` is `E8009` `definesEmpty`. The package may hold anything:
+     the emit is judged by §7.9's define rules, the `out` rules and `@cpp(name:)`'s validity
+     (`E8011` `override`), and every other rule about generated C++ reads the package as having
+     no cpp emit. It writes defines; as no package can read it, a cpp emit using one of its
+     types is `E8004` `definesOnly`, alone for that import, and a name another package declares
+     that it defines is `E8005` `foreignDefinesOnly`, once per name and declaration (another
+     prefix, or a code-writing cpp emit and a use of its type). A refused cpp mode is still
+     judged over the `baked`, `data` and `types` plans (429). A runtime file is stray when no
+     emit of the build writes it, in any directory the scan examines, whether or not the build
+     writes into that directory (356's directory clause dropped). Reason: Sovereign wrote a
+     4,265-line baked module only for two defines headers; a `@text` fn printing them would
+     hand-roll a generator outside the guard; an importer would include a header nobody writes;
+     and a defines emit alone in its directory left its old runtime headers unflagged.
+
+570. **A `@files` segment may name a method of the entry, which reads only the entry; every
+     segment's type is one a path holds; a `Remove` whose Undo its template could not place is
+     refused (GRAMMAR.md §8.2, §8.3, §8.4, §12; API.md N2, W5, §7.2, E22, E33, L7;
+     EVALUATION.md §12.2; SPEC §4.3; IMPLEMENTATION-PLAN §4.7; ERRORS.md E1119; follows 256,
+     275, 277, 280, 305; amends 273, 466, 474).** In a `@files` template, a name that is not
+     `id` and names no field of the element may name a method of the element's record (a
+     variant's own method for a variant element): `{m}` is `self.m()`, one segment, recorded as
+     a field's name is, so `canon rename` rewrites it. A template's path must be a function of
+     the entry alone so that an edit, a rename and its Undo compute the same path; a value from
+     elsewhere goes into a field of the entry, a ref's key is written `{r}`, and the key itself
+     is `{id}`. Every segment's type is one N2 writes (an enum, a `ref`, a variant, an integer,
+     `Bool` or `String`): a field segment's, any branch of a dependent field counting, optional
+     allowed, else `E1119` `filesField`; a method's result, never optional, else `filesResult`.
+     The method takes no parameter besides `self` (`filesParams`) and reads only its entry
+     (`filesRead`): its body and the bodies of the user methods it calls on values not reached
+     through a ref read `self` and the values built from it, their own parameters and locals,
+     constants, members, cases, types, built-ins, and entries named (an identifier or a name
+     path) where a ref is expected (their key, not their value); never a `let`, an entry's
+     value, a function, `load`, the built-in `id` or `retired` of any value, a field or method
+     reached through a `ref`, or a `ref` used where its record is expected; any other
+     expression converted to a ref is read as written. An edit runs it where N2 places a file,
+     where E11 renames one, and where a `Remove` checks its Undo, on the entry with its
+     defaults, as a run that spends no budget and stops alone at the budget's size; a failed
+     run is `ErrBadValue` (a broken method's `Detail` is `broken`), a cancelled one the
+     context's error. For E11, a run that fails on the old entry means the file is not at its
+     template path and keeps its name (256); a run that fails on the renamed entry refuses the
+     `Rename` with `ErrBadValue`. No `Set` moves a file, whatever the template reads; `canon
+     lint` reports the entry off its path (W0006). A `Remove` made without an edit layer of an
+     entry whose old value its `@files` template cannot place, a field template's `none`
+     included, is refused before anything is written with `ErrNotEditable` `order` and the way
+     out "fix the fields its @files template reads, its methods or the template, so a re-added
+     entry has a path", unless the old value is held in error, as 562's `load.dir` Remove; a
+     `Remove` whose inverse N2 refuses is refused `order` with a way out, not with the
+     inverse's `ErrBadValue` (amends 466, 474). The refusal is `Apply`'s alone (it depends on
+     the value; `Editable` judges a path). A Draft builds no Undo, so neither this check nor
+     any other Undo refusal made while the edit is applied (480's, 562's, 466's replay) refuses
+     it, as V13 and 474 promised and the Apply-time refusals did not honour (466, 474, 480).
+     Decided out: `{fn(it)}` (a second expression language in a string; `it` means a
+     predicate's value), `{job?Common}` (covers `none`, not a legacy name), a stored field (it
+     reaches the wire), a field's or a case's method as a segment, a result of several segments
+     or a `String` with `/` (Sovereign's 710 job weapons one level shallower are a legacy quirk
+     a one-time move removes; a variable depth would add a second segment shape to N2, E11, E22
+     and L7, and loosen N2's `/` refusal), re-placing a file on `Set`, a `W0006` fix (no edit
+     op moves a file), refusing the `Remove` with the inverse's `ErrBadValue` (a value error
+     about a value the agent did not write, with no way out), and accepting a field segment N2
+     never writes (every edit of that table would fail at the edit). Reason: Sovereign's
+     handoff of 2026-11-13 §4: `canon edit` added items flat beside 7,277 nested files, and
+     N2's `none` refusal left no field template that places an item without a job; three
+     methods (`jobFolder`, `kindFolder`, `subFolder`) place 6,560 of the 7,277 files where they
+     are, and new items with or without a job beside them; and the planning probes found that a
+     `Remove` of an entry whose template field is `none` applied and returned an Undo its own
+     `AddEntry` refused, that a `Float` field template passed `canon check`, and that a Draft
+     `Remove` was refused for its Undo (ADR-0027 §26.2).

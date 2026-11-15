@@ -352,7 +352,7 @@ message text, a check name or a code (`expect v fails E3204`, SPEC §18).
 
 `expect package { v: e, … }` runs the package's checks over substituted values (EVALUATION.md §10.5); its failures print as any other, and in JSON each captured finding carries its `path` and `check`.
 
-Before the report it prints, in `canon check`'s format (§2.4) with its summary line and a blank line after, the errors of phases 1–2 of every loaded package and the warnings of the selected packages, the inactive layers' included (§3.3; `--max-warnings` counts them) (`-q`: errors only), the errors no test can capture (`E3102`, `E6004`, EVALUATION.md §10.5) and the warnings of the files its tests read that no value carries (`W7101`).
+Before the report it prints, in `canon check`'s format (§2.4) with its summary line and a blank line after, the errors of phases 1–2 of every loaded package and of project.canon, and the warnings `canon check` with the same selectors reports (the selected packages', project.canon's and a selected orphan directory's), the inactive layers' included (§3.3; `--max-warnings` counts them) (`-q`: errors only), the errors no test can capture (`E3102`, `E6004`, EVALUATION.md §10.5) and the warnings of the files its tests read that no value carries (`W7101`).
 
 ```
 FAIL  resource/events/event.canon:176  overlapping windows are refused

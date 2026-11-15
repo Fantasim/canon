@@ -1129,7 +1129,7 @@ pValue          = stringLit | INT | qualifiedIdent
 | `studio` | package path | none | the package holding the studio vocabulary (SPEC §16.11); it must exist (`E1012`) |
 | `budget` | integer ≥ 1 | `100_000_000` | evaluation steps (EVALUATION.md); out of range `E1006` |
 | `go_module` | map root name → Go module path string | `{}` | EMT-06: the Go import path prefix of outputs under that root. Keys must be declared roots and values non-empty with no spaces (`E1009`); use: CODEGEN.md |
-| `out_templates` | map emit target → map root name → path template | `{}` | where an emit's `out` that names a root writes (CODEGEN.md §2.1, DECISIONS 439): `out_templates { go: { admin: "internal/gen/{dir}" } }`. A target is an emit target word (`go`, `cpp`, `ts`, `json`, `view`, `text`; `E1019` `target`); a root is a declared root written as an identifier (`E1009` `templateRoot`), once per target (`E1005`). A template is a string relative to its root whose only interpolations are the placeholders `{dir}` (the package path with `/`, its directory) and `{dotted}` (the package path as written) (`E1019` `placeholder`); it does not start with `@` (`rooted`); it is a path of non-empty segments, with no leading or trailing `/` and no `.` or `..` segment (`path`); its text uses only `A-Z a-z 0-9 . _ -` and `/` (`chars`, DECISIONS 424); a `ts` template ends in `.ts` (`ts`). Any other value is `E1006` `outTemplates`. A template no emit names writes nothing. Not allowed in `project.local.canon` (`E1014`) |
+| `out_templates` | map emit target → map root name → path template | `{}` | where an emit's `out` that names a root writes (CODEGEN.md §2.1, DECISIONS 439): `out_templates { go: { admin: "internal/gen/{dir}" } }`. A target is an emit target word (`go`, `cpp`, `ts`, `json`, `view`, `text`; `E1019` `target`, `targetQuoted` when written as a string); a root is a declared root written as an identifier (`E1009` `templateRoot`, `templateRootQuoted` when written as a string), once per target (`E1005`). A template is a string relative to its root whose only interpolations are the placeholders `{dir}` (the package path with `/`, its directory) and `{dotted}` (the package path as written) (`E1019` `placeholder`); it does not start with `@` (`rooted`); it is a path of non-empty segments, with no leading or trailing `/` and no `.` or `..` segment (`path`); its text uses only `A-Z a-z 0-9 . _ -` and `/` (`chars`, DECISIONS 424); a `ts` template ends in `.ts` (`ts`). Any other value is `E1006` `outTemplates`. A template no emit names writes nothing. Not allowed in `project.local.canon` (`E1014`) |
 | `tiers` | ordered map tier name → list of package paths | `{}` (none) | the allowed import directions (TYPES.md §3.1, DECISIONS 380), tiers written lowest first. Names are `IDENT`s (`E1017` `name`), unique (`E1005` `tier`). A value is a non-empty list of package paths written as dotted identifiers (`[items.vocab, header]`); another value, an empty list or another item is `E1006` `tiers`. A path is listed once over all tiers (`E1017` `duplicate`). A path **places** the package of that name and every package below it, except one a longer listed path places; it need not name a package. Once a tier is declared, a package no path places and a path that places no package are `E1018`, found after the scan like `E1012`. Not allowed in `project.local.canon` (`E1014`) |
 
 - An unknown key is `E1002`. A duplicate key is `E1005`. A value of the wrong kind is `E1006`.
@@ -1233,9 +1233,10 @@ is `E1120` (combine the arguments into one annotation).
 | `literal` | string, number, duration, `true`, `false`, `{}` or `[]` | a value of the field's wire form |
 | flag | a bare positional symbol | e.g. `inline` |
 
-A missing required argument, a value of the wrong kind, a value outside its closed set, or two
-mutually exclusive arguments is `E1119`. An unknown annotation name or an unknown argument name is
-`E1104`.
+A missing required argument, a value of the wrong kind, a value outside its closed set, two mutually
+exclusive arguments, or a `@files` template name whose type no path segment holds, or that names a
+method the template cannot use (§8.4, judged by the checker), is `E1119`. An unknown annotation name
+or an unknown argument name is `E1104`.
 
 ### 8.3 Catalogue
 
@@ -1257,7 +1258,7 @@ mutually exclusive arguments is `E1119`. An unknown annotation name or an unknow
 | `@deprecated` / `@deprecated("why")` | optional positional `string` | `FD`, `EM`, `VC`, `TE`, `TL` (`entry` only) | TYPES.md (TYP-22), VIEWMODEL.md |
 | `@since(n)` | positional `int` ≥ 1 | every position | documentation only |
 | `@reload` | none | `TL` (`let`) | CODEGEN.md (SPEC §15.5) |
-| `@files("tpl")` | positional `template`; scope: `id` (the key), the entry's fields `{f}` and nested paths `{f.g}` through records, the current case of variants and a dependent field's branches (any branch's fields); a variant-typed segment stands for its case's wire name; a name outside that scope, or a field no case or branch declares, is the checker's unknown-name finding at the first name outside the scope (`x` in `{id.x}`; DECISIONS 277, 280) | `TL` (`let` of a table or keyed list) | API.md N2 (API-03) |
+| `@files("tpl")` | positional `template`; scope: `id` (the key), the entry's fields `{f}` and nested paths `{f.g}` through records, the current case of variants and a dependent field's branches (any branch's fields), and a method `{m}` of the element's record (§8.4); a variant-typed segment stands for its case's wire name; a name outside that scope, or a field no case or branch declares, is the checker's unknown-name finding at the first name outside the scope (`x` in `{id.x}` and in `{m.x}`; DECISIONS 277, 280); a segment whose type N2 cannot write is `E1119` (§8.4) | `TL` (`let` of a table or keyed list) | API.md N2 (API-03) |
 | `@menu(m, icon: i, label: "l")` | positional `studio{Menu}`, optional named `icon: studio{Icon}` and `label: string` | `TL` (`let`) | VIEWMODEL.md G23 (VIEW-03) |
 | `@cpp(defines: "P")` | `string` | `TH` (enum), `TL` (`const`); never on a `local` declaration (`E1118`) | CODEGEN.md §7.9 (CPP-03; DECISIONS 389-391) |
 | `@cpp(struct: "S", header: "h", access: a)` | `string`, `string`, `symbol{fields, both, getters}` | `TH` (record) | CODEGEN.md (CPP-01) |
@@ -1265,8 +1266,8 @@ mutually exclusive arguments is `E1119`. An unknown annotation name or an unknow
 | `@cpp(value: N)` | `int` | `VC` (case of a variant held by a legacy struct) | CODEGEN.md §7.8 |
 | `@cpp(unit: u)` | `symbol{ms, s, m, h, d}` | `FD` (`Duration` field mapped to a legacy member) | CODEGEN.md §7.8 |
 | `@text("file")` | positional `string` (a file name: not empty, `.` or `..`, no `/` or `\`) | `TL` (`fn`: public, package-level, no parameter, result `String` or any type with a wire form) | CODEGEN.md §2.9 (DECISIONS 294, 308) |
-| `@cpp(name: "N")`, `@go(name: "N")`, `@ts(name: "N")` | `string` (a target identifier) | `TH`, `FD`, `EM`, `VC`, `MB`, `TL` (`let`, `const`, `type`, `fn`); never on a `local` declaration or inside one (`E1118`) | CODEGEN.md (CG-02) |
-| `@ts(bigint)` | flag | `FD` (a field with an integer position outside a ref: the integer, list elements, map keys and values, optional contents; DECISIONS 279) | CODEGEN.md (SPEC §15.4) |
+| `@cpp(name: "N")`, `@go(name: "N")`, `@ts(name: "N")` | `string` (a target identifier) | `TH`, `FD`, `EM`, `VC`, `MB`, `TL` (`let`, `const`, `type`, `fn`); never on a declaration no generator writes (`E1118`, below) | CODEGEN.md (CG-02) |
+| `@ts(bigint)` | flag | `FD` (a field with an integer position outside a ref: the integer, list elements, map keys and values, optional contents; DECISIONS 279); `TL` and `MB` on an export fn (540) | CODEGEN.md §4.1, §5.10 (SPEC §15.4) |
 
 Combination rules checked here:
 
@@ -1279,10 +1280,20 @@ Combination rules checked here:
 - In one `@cpp`: `struct:`, `header:` and `access:` go together on a record header (`header:`
   without `struct:` is `E1119`); `field:`, `type:` and `unit:` go on fields; `value:` on cases;
   `name:` combines with any of them.
-- A `@go`, `@ts` or `@cpp` annotation configures generated code, and a `local` declaration is never generated (TYPES.md §3.7): on one, or on a field, member, case or method inside one, it is `E1118`. Remove the annotation, or drop `local` to emit the declaration.
+- A `@go`, `@ts` or `@cpp` annotation configures generated code, so on a declaration no generator writes, whatever the emits, it is `E1118`, at the annotation, named by the position: a `local` declaration (TYPES.md §3.7), or a field, member, case or method inside one (`local`); a `fn` without `export` (`function without export`) or a method without `export` (`method without export`), which no emit writes (CODEGEN.md §5.10); a `@text` fn, a file and not API (`@text function`, CODEGEN.md §2.9); a `check` or `warn` (`check`); a plain alias or a type function whose body is not a `match`, which have no name in generated code (`type alias`, CODEGEN.md §4.4). Remove the annotation, or drop `local` or write `export` to have the declaration generated.
 
 Type-dependent rules (for example `unit:` on a non-Duration field, `none:` on a required field)
 are checked by TYPES.md / WIRE.md, with their own codes.
+
+### 8.4 `@files` segments and methods
+
+A `@files` template's path must be a function of the entry alone, so that an edit, a rename and its Undo compute the same path: a value from elsewhere goes into a field of the entry, a ref's key is written `{r}`, and the key itself is `{id}`. Each segment's type is one API.md N2 writes: an enum, a `ref`, a variant, an integer, `Bool` or `String` (aliases and refinements followed). A template name that is not `id` and names no field of the element type may name a **method** of the element's record (of a variant element, a method of the variant, never one case's): `{m}` stands for `self.m()` and is one path segment, which nothing follows. The checker records it as it records a field's name, so `canon rename` rewrites it (API.md E33). Judged at the name, as `E1119`:
+- `filesField`: a field segment's type, the last field of its path, any branch of a dependent field counting (DECISIONS 280), is not one N2 writes; an optional of one is accepted, its `none` being refused when an edit meets it (API.md N2); the way out is a method that returns the segment's text, or a field of a type N2 writes;
+- `filesParams`: the method takes a parameter besides `self`, defaulted or not;
+- `filesResult`: its result is not one N2 writes, or is optional;
+- `filesRead`: it reads more than its entry. Its body, and the body of each user method it calls on a value not reached through a `ref` (a method of `self`, or of a field's record or variant), transitively, may read only `self` and the values built from it (fields, the record's parameters, elements, cases, built-in members), their own parameters and locals, constants, enum members, variant cases, types, built-in functions and methods, and an entry named where a `ref` is expected (`self.shop == bank`, `self.isSame(shops.bank)`: an identifier or a name path, no call, index or operator), which reads none of its value; any other expression converted to a `ref` is read as written. Refused: a `let`; an entry's value; a function; `load`; the built-in `id` or `retired` of any value (TYPES.md §10.1; `{id}` writes the key); a field or method reached through a `ref`; and a `ref` used where its record is expected (an implicit dereference, TYPES.md §10.1: a shorthand `.f` over refs, or `== shops.bank`, where `== bank` compares the key). The finding names the first such read a walk in source order meets, a called method's body entered at the call, each method once.
+
+A broken method (TYPES.md §1) adds no finding: its own already fails the check. As for an unknown name, the finding breaks the `let` (DECISIONS 277). A method of another package's record is judged the same, at this template (DECISIONS 570).
 
 ---
 
@@ -1421,8 +1432,8 @@ source of diagnostics (DECISIONS 27); this table says when each code fires.
 | E1115 | error | `REGEX` elsewhere |
 | E1116 | error | any other syntax error |
 | E1117 | error | two items on one line |
-| E1118 | error | position not in §8.3; prefix annotation on a record/enum/variant or field; a `@go`, `@ts` or `@cpp` annotation on a `local` declaration or inside one |
-| E1119 | error | wrong argument kind, value, missing or exclusive arguments |
+| E1118 | error | position not in §8.3; prefix annotation on a record/enum/variant or field; a `@go`, `@ts` or `@cpp` annotation on a declaration no generator writes (§8.3) |
+| E1119 | error | wrong argument kind, value, missing or exclusive arguments; a `@files` segment whose type no path holds, or a template's method that takes parameters, returns such a type, or reads more than its entry (§8.4) |
 | E1120 | error | duplicate annotation at one position |
 | E1121 | error | call or annotation arguments |
 | E1122 | error | text after the opening `"""`, closing `"""` not alone, under-indented line |

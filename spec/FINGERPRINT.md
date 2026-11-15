@@ -212,7 +212,7 @@ numbered like local ones.
 - **`$` functions** (WIRE.md §5.11): one `fn` line per non-translated export function of the record
   or case, in declaration order, after its fields: the JSON key (`"$isStrong"`) and the wire type of
   what is stored: the result type for no parameters, and `map(A1,map(A2,…R))` with one `map` level
-  per finite parameter (the parameter's type as the key type) otherwise.
+  per finite parameter (the parameter's type as the key type; an integer parameter's type is printed without its range, as §3 leaves refinements out) otherwise.
 - **Package functions**: when the value's data file carries `$fns`, one `fn` line per package
   export function after the `root` line, keyed by the function's Canon name (the key it has in
   `$fns`), with the same wire type rule.
@@ -233,7 +233,7 @@ built for", not "which of millions of shapes is this".
 | rename a field without `@json`, or add `@json(case: snake)` to its record | yes (its wire name changes) |
 | rename a record, variant or enum | no (the name part of `$schema` changes) |
 | reorder fields, add or remove a field, change a field's type | yes |
-| `Int(1..=100)` → `Int(0..)`, change a regex or a `where` | no |
+| `Int(1..=100)` → `Int(0..)`, change a regex or a `where` | no, unless it moves its function between lookup and translation (SPEC §9.4): a `$` key comes or goes |
 | `Int` → `Int32`, `Float` → `Float32` | yes |
 | `T` → `T?`, or change `@json(none:)` | yes |
 | `@json(unit: s)` → `@json(unit: ms)` | yes |
@@ -243,6 +243,7 @@ built for", not "which of millions of shapes is this".
 | retire an enum member, a case or a table entry; add a table entry | no |
 | add an `export fn isX(self) -> Bool` | yes (a new `$` key) |
 | add a translated `export fn`, or change any function body | no |
+| a function's finite parameters cross 8 192 combinations | yes: its class changes (SPEC §9.4) and its `$` key comes or goes |
 | change a `ref items` into a `ref monsters` (both keyed by strings) | no |
 | add an `input` field | no |
 | `table` → `stable table`, add `@reload` | no |

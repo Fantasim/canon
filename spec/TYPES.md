@@ -79,7 +79,7 @@ in it (§6.1): they are a layer over a type, not a kind (see below the table).
 |---|---|---|---|
 | `Bool` | `Bool` | | |
 | `Int` | `Int`, `Int8`…`Int32`, `UInt8`…`UInt64` | `width` (64, or the sized type) | every integer type is `Int` statically; the width is an implicit range refinement (§7.2) |
-| `Float` | `Float`, `Float32` | `width` (64 or 32) | `Float32` is `Float` statically, rounded when stored (§7.3) |
+| `Float` | `Float`, `Float32` | `width` (64 or 32) | the width is part of the static type: `Float32` arithmetic is binary32 and a float converts to the width a position expects (§6.2, §7.3); static identity ignores it (§6.1) |
 | `String` | `String` | | |
 | `Duration` | `Duration` | | millisecond precision; limited to ±9,223,372,036,854 ms (§7.2) |
 | `Enum` | declared name | declaration | nominal |
@@ -167,7 +167,7 @@ it wins, except for the ambiguity rule of §4.2.
    names bound by `import p` or `import p as q`.
 6. **Built-ins**: the built-in types (`Int`, `Float`, `String`, `Bool`, `Duration`, `Range`,
    `Never`, `Define`, the sized types) and the free functions of STDLIB.md (`min`, `max`,
-   `abs`, `clamp`, `floor`, `ceil`, `round`, `sqrt`, `pow`, `reachable`, `cycles`, `topoSort`),
+   `abs`, `clamp`, `floor`, `ceil`, `round`, `sqrt`, `pow`, `bitAnd`, `bitOr`, `bitXor`, `bitNot`, `shiftLeft`, `shiftRight`, `reachable`, `cycles`, `topoSort`),
    and `fail` (GRAMMAR.md §4.2: a predeclared identifier, callable only inside a `check { }`
    block, `E1105`). `warn` and `load` are reserved words (GRAMMAR.md §4.1): syntax, not names.
 
@@ -243,8 +243,9 @@ not exposed by themselves (the record is emitted without its parameter, CODEGEN.
 §10.2). Anything else is `E2111`, at the type expression that names it. A public `fn` that is not
 exported, and a public `let` no such emit selects (one only written as JSON, say), may use
 `local` types: neither is emitted as a type. Nor is a `@text` fn, a file and not API (CODEGEN.md
-§2.9): its result may name `local` types (DECISIONS 308). A `@go`, `@ts` or `@cpp` annotation on a `local` declaration is `E1118`
-(GRAMMAR.md §8.3).
+§2.9): its result may name `local` types (DECISIONS 308). A `@go`, `@ts` or `@cpp` annotation on a
+declaration no generator writes (a `local` one, a `fn` or method without `export`, a `@text` fn, a
+`check`, a plain alias) is `E1118` (GRAMMAR.md §8.3).
 
 ---
 
@@ -381,7 +382,7 @@ synthesize.
 | `if` / `while` condition, `and`/`or`/`not` operands, `check`/`warn` condition, `where` predicate, comprehension `if`, `expect` comparison | `Bool` |
 | index `xs[i]` | `Int` (list), `Range` (slice), the key type (keyed list, table: `String` or `ref`), `K` (map) |
 | type argument `Param(eventType)`, `HourlyTarget(e)` | the declared type of the type parameter |
-| refinement bound | the refined base type (`Int`, `Float`, `Duration`) |
+| refinement bound | the refined base type (`Int`, `Float`, `Float32`, `Duration`) |
 | enum member value `= lit` | `String` (wire value) or the `@codes` type |
 | `fail(at, m)`, `warn(at, m)` | `at` synthesizes (any type); `m ⇐ String` |
 | amend path value | the static type at the path (EVALUATION.md §9) |
@@ -393,14 +394,13 @@ For a comparison or arithmetic operator, the operand that is **context-dependent
 checked: a bare identifier not resolvable in steps 2–6, `none`, `[]`, `{}`, a numeric
 literal, or `(e)`, `-e` or an arithmetic `a op b` whose operands are context-dependent.
 Otherwise the left operand is synthesized and the right one checked. If both operands are
-context-dependent, an arithmetic expression whose expected type is `Int`, `Float` or a list type
-(aliases, refinements, sizes and one `?` removed) checks both against that type; any other is
+context-dependent, an arithmetic expression whose expected type is `Int`, `Float`, `Float32` or a list type (aliases, refinements, integer sizes and one `?` removed) checks both against that type, so `f32 < 1.0 / 3.0` divides two `Float32` literals in binary32 (§7.3); any other is
 `E3008`, unless an operand holds a bare name: that name is then `E2102` (§3.3, with the closest
 spelling in scope as a hint) and the operator reports nothing more (§1, DECISIONS 333). So `tone == warning` and `warning == tone` both resolve `warning` against `Tone`; `x ==
 0 - 20` and `0 - 20 == x` (with `x: Int`), `let w: Int = 7 * 1440` and `let v: Int = (1 + 2) *
 3` are well-typed, `let f: Float = 1 / 2` is a `Float` division (`0.5`); `1 == 2`, `let d:
 Duration = 2 * 3`, an untyped `let n = 1 + 2` or `const WEEK = 7 * 1440` is `E3008` (`const
-WEEK = 7 * DAY`, with `const DAY = 1440`, is an `Int`).
+WEEK = 7 * DAY`, with `const DAY = 1440`, is an `Int`). `f32 == 0.1` reads `0.1` as a `Float32` literal (§5.3).
 
 ### 5.2 Brace literals (GRM-10)
 
@@ -453,9 +453,8 @@ typed by its spread.
   `E3403`. Synthesized alone (`let x = none`) it is `E3008`.
 - `[]` checked against `[T]` has type `[T]`. Synthesized alone it is `E3008`, unless a join
   gives it a type (§6.4). `{}` follows §5.2.
-- An **integer literal** (a literal token, with an optional leading `-`) is accepted where a
-  `Float` is expected, and becomes that float value (TYP-10). Any other `Int` expression where a
-  `Float` is expected is `E3311` (write `Float(n)`).
+- A **float literal** (a literal token, with an optional leading `-`, parenthesised or not) takes the float type its context expects. Checked against `Float32` (aliases, refinements and one `?` removed) it is a `Float32` literal: its value is the literal's exact decimal value rounded once to the nearest binary32 value, ties to even, never through binary64 (`1.00000005960464477550` is `1.0000001`); one that rounds to an infinity is `E3202` (static). Anywhere else it is a `Float`, rounded once to binary64. A literal is checked against `Float32` at every position of §5.1 whose expected type is `Float32`, as the operand of an operator or comparison whose other operand is a `Float32` (§5.1), as a branch joined with `Float32` branches (§6.4), as an argument of a built-in whose type parameter its other arguments bind to `Float32` (STDLIB.md §1.1), as the argument of `Float32(…)`, and as a bound of a `Float32` refinement (§7.4). With no expected type it is a `Float`: `let x = 0.1` and `const K = 0.1` are `Float`s, and `f32 * K` is a `Float` (`K` is no literal: write `Float32(K)`).
+- An **integer literal** is accepted where a `Float` or a `Float32` is expected, and becomes that float value, rounded once to its width (TYP-10). Any other `Int` expression where a float is expected is `E3311` (write `Float(n)` or `Float32(n)`).
 - An integer literal checked against an integer type must fit its range (`E3201`, static). A
   literal checked against a refined type that it statically violates is reported at once with
   the refinement's code (§7.4). Against a `ref` the literal is checked against the chain's leaf key
@@ -492,7 +491,7 @@ Two types are **the same** when, after expanding aliases:
 
 | Rule | Conversion | Deferred check |
 |---|---|---|
-| `S` same as `E` (§6.1) | refinements of `E` are checked | `E32xx` (§7.4) |
+| `S` same as `E` (§6.1) | a float takes `E`'s width: a `Float` where a `Float32` is expected is rounded to the nearest binary32 value, ties to even (TYP-11); a `Float32` where a `Float` is expected is widened exactly. Refinements of `E` are checked | `E3202` if the rounding overflows; `E32xx` (§7.4) |
 | `Error ≤ E`, `E ≤ Error`, `Never ≤ E` | | |
 | `None ≤ T?` | | |
 | `T ≤ T?` (and `S ≤ T` implies `S ≤ T?`) | wraps | |
@@ -513,10 +512,12 @@ Two types are **the same** when, after expanding aliases:
 | string literal `≤ String`-based `LitUnion` alternatives | | |
 | `S ≤ DepUnion` or `TypeApp` | the value is kept | `E3802` against the computed type (§11) |
 | `Func(P) -> R ≤ Func(P') -> R'` if `P` same as `P'` and `R ≤ R'` | | |
-| integer literal `≤ Float` | exact value | |
+| integer literal `≤ Float` or `Float32`; float literal `≤ Float32` | the literal's value at that width, rounded once (§5.3) | static `E3202` if a `Float32` literal overflows |
 
 Anything else is `E3002`. Notably there is no conversion between `Int` and `Float` (except
 literals), `Int` and `Duration`, enums and `String`, or `[T]` and `table T`.
+
+A float converts to the width of every position that expects one, storage point or not (a branch, a `??` operand, an `in` element, a built-in's bound parameter); operators never convert one operand to the other's width: their table (§7.1) widens a mixed pair to `Float`.
 
 **Storage points** are the positions where a value is converted to a declared type and where
 refinements are checked at evaluation (TYP-04): annotated `let` and `var` (each assignment
@@ -550,6 +551,8 @@ literal), their types are joined pairwise:
 | `T` and `ref T` | `T` |
 | two cases of one variant, or a case and its variant | the variant |
 | integer literal and `Float` | `Float` |
+| `Float32` and `Float` | `Float` |
+| integer or float literal and `Float32` | `Float32` (the literal takes it, §5.3) |
 | `ref C` and `ref C` | `ref C` |
 | lists, maps, optionals | component-wise |
 | anything else | `E3308`, naming both types |
@@ -676,12 +679,18 @@ gives `p` the case type `V.c`.
 fills, an *unsure* fact for each path some reading of that operand would give: the paths that
 differ from `p` only in its part in error and whose root is declared before the condition, or `p`
 itself on both sides when the other operand of `p == e` is in error, or `p` with no case when the
-case of `p is c` names none. A condition in error that is no row gives no facts. An unsure fact
-narrows `T?` to `T`, never to a case, and silences only the findings on that path's presence
-(`E3402`, `E3403`, `W3401`, a missing `none` arm, a `none` pattern). A local with no type
-annotation that an unsure read initialises keeps its `T?` under an unsure fact, which kills remove.
-The facts after a statement keep no unsure fact that both sides of its own condition added
-(DECISIONS 516).
+case of `p is c` names none (`E3605`), and then, when `p`'s type (an optional unwrapped) is a
+variant `V`, `p` of *some case* of `V`. A condition in error that is no row gives no facts. An
+unsure fact narrows `T?` to `T`, never to a case, and silences only the findings on that path's
+presence (`E3402`, `E3403`, `W3401`, a missing `none` arm, a `none` pattern) and, for a path of
+some case of `V`, those that some case of `V` avoids: a field of `p` that a case of `V` declares is
+no `E3003`, and has that field's type when every case declaring it gives the same type, else the
+error type; a method that one case of `V` declares is called as that case's, and one that several
+declare has the error type, its arguments checked alone; `p` where a case type of `V` is expected
+is no `E3002`. A member no case of `V` declares stays `E3003`, and every other use of `p` is judged
+at `V`. A local with no type annotation that an unsure read initialises keeps its `T?`, or its
+some-case fact, under an unsure fact, which kills remove. The facts after a statement keep no
+unsure fact that both sides of its own condition added (DECISIONS 516, 555).
 
 Examples (all well typed):
 
@@ -718,14 +727,15 @@ assigns it, and anything after `expect x != none` (a failed `expect` does not st
 
 ### 7.1 Operator table
 
-`Num` is `Int` or `Float`. Operands must have the listed types after narrowing. An integer
-literal may stand for a `Float` operand. Anything else is `E3007`, naming the operator and both
+`Num` is `Int`, `Float` or `Float32`. Operands must have the listed types after narrowing. A literal stands for an operand of the other operand's float type (§5.3). Anything else is `E3007`, naming the operator and both
 types.
 
 | Operator | Operands | Result |
 |---|---|---|
 | `+ - * /` | `Int, Int` | `Int` (`/` truncates toward zero) |
 | `+ - * /` | `Float, Float` | `Float` |
+| `+ - * /` | `Float32, Float32` | `Float32`, computed in binary32 (§7.3) |
+| `+ - * /` | `Float32, Float` or `Float, Float32` | `Float`, the `Float32` widened exactly |
 | `%` | `Int, Int` | `Int` (sign of the left operand) |
 | `+ -` | `Duration, Duration` | `Duration` |
 | `*` | `Duration, Int` or `Int, Duration` | `Duration` |
@@ -733,7 +743,7 @@ types.
 | `/` | `Duration, Duration` | `Float` |
 | `+` | `String, String` | `String` |
 | `+` | `[S], [T]` | `[S ⊔ T]` (a plain list) |
-| unary `-` | `Int`, `Float`, `Duration` | same |
+| unary `-` | `Int`, `Float`, `Float32`, `Duration` | same |
 | `== !=` | comparable (§7.5) | `Bool` |
 | `< <= > >=` | orderable (§7.5) | `Bool` |
 | `and or` | `Bool, Bool` | `Bool` |
@@ -743,9 +753,11 @@ types.
 | `..`, `..=` | `Int, Int` | `Range` |
 | `??` | `T?, T` / `T?, T?` | `T` / `T?` |
 
-Not defined, and therefore `E3007`: `%` on `Float` or `Duration`; `Duration * Float`; `+` on
-maps; arithmetic mixing `Int` and `Float` variables; arithmetic on `Bool`, enums or refs.
+Not defined, and therefore `E3007`: `%` on `Float`, `Float32` or `Duration`; `Duration * Float` or `Float32`; `+` on
+maps; arithmetic mixing `Int` and `Float` or `Float32` variables; arithmetic on `Bool`, enums or refs.
 Evaluation errors (overflow, division by zero, NaN) are in EVALUATION.md §6.
+
+Canon has no bitwise operators (`&`, `^`, `~` are not tokens, GRAMMAR.md §1; `|` is union): the bit functions of STDLIB.md §2.5 take their place.
 
 Compound assignment `x op= e` is `x = x op e`, typed with the table above and assigned back
 to `x`'s declared type.
@@ -769,9 +781,11 @@ results of translated functions (CONFORMANCE.md §2.3).
 
 ### 7.3 Floats
 
-`Float` is IEEE 754 binary64. `Float32` is `Float` in expressions, and a value stored into a
-`Float32` is rounded to the nearest binary32 value (TYP-11). NaN and infinities are never
-values: storing one is `E3202`, and producing one is `E4104` (EVALUATION.md §6.2).
+`Float` is IEEE 754 binary64 and `Float32` is IEEE 754 binary32. A float's width is part of its static type (§2): static identity ignores it (§6.1), arithmetic and conversions do not.
+- An operation whose float operands are all `Float32` (`+ - * /`, unary `-`, and `abs`, `min`, `max`, `clamp`, `sqrt` and `sum` of STDLIB.md) is computed in binary32: its result is the exact result rounded once to the nearest binary32 value, ties to even, at each operation, never fused with another operation and never held in a wider format.
+- An operation with a `Float32` and a `Float` operand widens the `Float32` exactly and is computed in binary64 (§7.1). An `Int` and a float never mix (`E3007`; write `Float32(n)` or `Float(n)`).
+- A position that expects a `Float32` rounds a `Float` to the nearest binary32 value (TYP-11; `E3202` if that overflows), and one that expects a `Float` widens a `Float32` exactly (§6.2). A literal takes its context's width (§5.3). `Float32(x)` rounds and `Float(x)` widens explicitly (STDLIB.md §2.1).
+- NaN and infinities are never values. Storing one, or rounding a `Float` to a `Float32` at a position that expects one when it overflows, is `E3202`; an operation that produces one at its width (a binary32 overflow, a zero divisor, `Float32(x)` of a `Float` beyond binary32) is `E4104` (EVALUATION.md §6.2). A binary32 result below the smallest normal value is the nearest subnormal or signed zero, as IEEE 754 defines.
 
 ### 7.4 Refinements
 
@@ -791,8 +805,7 @@ points (§6.2), reported at the value's location (EVALUATION.md §4.3):
 
 Rules:
 
-- Bounds are constant expressions (§15) of the base type (`E3015`); an integer literal is
-  accepted as a `Float` bound. A range with `lo > hi` (after normalising `..=`) is `E3023`.
+- Bounds are constant expressions (§15) of the base type (`E3015`); an integer literal is accepted as a `Float` or `Float32` bound. The bounds of a `Float32` refinement are `Float32` constants: a literal bound is a `Float32` literal (§5.3) and a `Float` constant is rounded to binary32, so `Float32(..=0.1)` admits the stored `0.1` and `Float32(..0.7)` excludes it. A range with `lo > hi` (after normalising `..=`) is `E3023`.
 - A field's default that is a constant expression (§15), or that reads a field of a record literal built of constants (`(T {}).a`), is checked against the field's refinements as the literal it folds to: at the default, whether or not a value takes it. A `Float32` literal or constant is compared after rounding to binary32, as stored (§7.3) (DECISIONS 412). A default whose type holds a record or a variant is not folded, nor one met once its package's budget is spent (`E4401`, EVALUATION.md §12.2): storage checks it (EVALUATION.md §4.3). A default whose fold reports a finding, a storage finding included, breaks its record (§1), as a constant's fold does (DECISIONS 150, 454).
 - A range refinement on `Bool`, an enum or a record, or a regex on anything but `String`, is
   `E3023`. An invalid RE2 pattern is `E1114` (GRAMMAR.md).
@@ -819,7 +832,7 @@ Equality at evaluation:
 | Values | Equal when |
 |---|---|
 | `Bool`, `Int`, `String`, `Duration`, enum | same value (strings byte-wise) |
-| `Float` | IEEE `==` (`-0.0 == 0.0`) |
+| `Float`, `Float32` | IEEE `==` (`-0.0 == 0.0`); a `Float32` against a `Float` after widening it exactly |
 | both carry an identity (refs, entries) | same collection and same key |
 | records, cases | same type and case, and every field equal (identities ignored) |
 | lists, keyed lists | same length and elements equal in order (a keyed list equals a plain list with the same elements) |
@@ -834,8 +847,7 @@ Evaluating an equality costs one step per pair of values compared, scalar pairs 
 element type, so values equal by this table hash alike; for a `DepUnion` element type that is
 the container's computed element type (§11.4 "Symbols after verification").
 
-**Orderable** (`<`, `<=`, `>`, `>=`): both operands `Int`, both `Float` (an integer literal may
-stand for a `Float`), both `Duration`, both `String` (byte order), or both the same `ordered`
+**Orderable** (`<`, `<=`, `>`, `>=`): both operands `Int`, both floats, of either width (a `Float32` against a `Float` after widening it exactly; a literal takes the other operand's width, §5.3), both `Duration`, both `String` (byte order), or both the same `ordered`
 enum (declaration order). Anything else, including `Bool`, refs, lists, records and
 non-`ordered` enums, is `E3310`. Optionals are not orderable (`E3403`). Comparisons do not chain
 (GRAMMAR.md).
@@ -924,7 +936,9 @@ let sold: [past ref items] = [oldSword]       // history: allowed
   integer type, an enum or a `ref`, possibly refined (`E3012`). A `ref` key is read at its chain's
   leaf key: its literals, wire and order are the leaf's (§4.1, DECISIONS 456). A `ref` key needs a target whose
   own key leads back to a base type: a list keyed by a ref to itself, or a cycle of lists keyed by
-  refs to each other, is `E3012` (DECISIONS 316). Keys are unique (`E3102`, at evaluation).
+  refs to each other, is `E3012` (DECISIONS 316). Keys are unique (`E3102`, at evaluation). An
+  entry put in a keyed list keeps its identity when its key is its key field, and is `E4004`
+  otherwise (EVALUATION.md §4.2).
 - On a keyed list, `xs[k]` and `xs.k` look up **by key** (like a table), and positional access
   is `xs.at(i)`. A `Range` index is still a positional slice. The list methods of STDLIB.md
   apply to its elements. This keeps expression indexing consistent with value paths (API-02),
@@ -1150,6 +1164,8 @@ type (`{SpecificKey(e): …}`) has `DepUnion` keys.
   its body (DECISIONS 307): a required field is then `E3801`, a list element `E3802`, and an
   optional field accepts only `none`. In loaded data a required field that is absent is `E3302`
   first (WIRE.md §5.4); a present one decodes as a symbol for verification's `E3801`.
+- Two dependent-map types that differ only in their binders' names are one type: a kept literal
+  judged at one is judged at the other, once (DECISIONS 446).
 
 ### 11.7 What other documents do with them
 
@@ -1169,7 +1185,7 @@ above.
   overloading of user functions.
 - Every path through a function body that can complete normally must end in `return e`
   (`E3006`). `return` without a value in a function is `E3019`.
-- Recursion, including mutual recursion, is allowed (the budget bounds it).
+- Recursion, including mutual recursion, is allowed (the budget bounds it), except between translated functions (CONFORMANCE.md §2.5).
 - Methods (`fn m(self, …)`) exist in record and case bodies. Inside them, fields are in scope
   (§3.3). `self` must be the first parameter and only there.
 - A method written in a variant body outside any case applies to every case: `self` is the
@@ -1191,9 +1207,9 @@ above.
   bound parameter types. A type parameter that appears only in a lambda's result is taken from
   the lambda body. If a type parameter is still unbound, the expected type of the call is used,
   else `E3008`. Refinements are dropped when binding (`[Int(1..)]` binds `T = Int`). Refs bind
-  as refs: `reachable(from: initialStatus, next: .next)` binds `T = ref Status`.
+  as refs: `reachable(from: initialStatus, next: .next)` binds `T = ref Status`. A `Num`, `NumD` or `Flt` type parameter is bound to the join (§6.4) of the types of its arguments that are not literals, or, when every argument is a literal, of the literals' types (an integer literal is `Int`, `Float` for `Flt`), and every argument is then checked against it (STDLIB.md §1.1).
 - The only overloads are those listed in STDLIB.md (arity overloads such as `first()` /
-  `first(pred)`, and `next:` accepting `fn(T) -> [T]` or `fn(T) -> T?`).
+  `first(pred)`, `next:` accepting `fn(T) -> [T]` or `fn(T) -> T?`, and `pow`'s exponent: `Int` or `Float`, chosen by its static type (STDLIB.md §2.2)).
 
 ### 12.3 Function types (GRM-15)
 
@@ -1352,7 +1368,8 @@ EVALUATION.md §11 gives the declaration rules and their codes (`E19xx`). For ty
 ## 15. Constants and top-level values
 
 - `const NAME = e` is inferred by synthesis. `e` is a **constant expression**: literals, other
-  constants (any package), operators, collection literals, and built-in functions and methods
+  constants (any package), operators, collection literals, record and case literals (below), a
+  field read of any of these (`ZR.k`, `lib.TT.a`, `(T {}).a`), and built-in functions and methods
   (TYP-14). A call to a user function, `load`, a `let`, or anything else is `E3015`.
 - Constant expressions are also required for refinement bounds, parameter defaults,
   `@codes` values and enum member values (`E3015`).
@@ -1448,7 +1465,7 @@ source of diagnostics (DECISIONS 27); this table says when each code fires.
 | E3005 | error | calling something that is not a function |
 | E3006 | error | §12.1 |
 | E3007 | error | §7.1, function equality |
-| E3008 | error | `none`, `[]`, lambda without expected type, unbound type parameter, both operands context-dependent (arithmetic: without an `Int`, `Float` or list expected type), inference cycle |
+| E3008 | error | `none`, `[]`, lambda without expected type, unbound type parameter, both operands context-dependent (arithmetic: without an `Int`, `Float`, `Float32` or list expected type), inference cycle |
 | E3010 | error | §15 |
 | E3011 | error | §9.2 |
 | E3012 | error | §9.1 |
@@ -1467,7 +1484,7 @@ source of diagnostics (DECISIONS 27); this table says when each code fires.
 | E3102 | error | evaluation: keyed list keys, `@codes`, `@stable` (LOCK.md) |
 | E3103 | error | §9.3 |
 | E3201 | error | sized integer, `Duration` range (§7.2) or `@codes` range; static for literals, else evaluation |
-| E3202 | error | NaN or infinity stored (evaluation) |
+| E3202 | error | NaN or infinity stored, or a `Float` rounded to `Float32` that overflows (evaluation); a `Float32` literal that overflows (static) |
 | E3204 | error | range or length refinement (static for literals, else evaluation) |
 | E3205 | error | regex refinement |
 | E3206 | error | `where` predicate is false (evaluation) |

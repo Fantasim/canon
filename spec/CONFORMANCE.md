@@ -33,8 +33,8 @@ conformance tests, and the test files themselves. Names, files and the pure-func
   same code.
 - Each Canon operation of the body becomes **exactly one** call of a checked helper (§3), in the
   evaluator's order. So the first error of a translation is the evaluator's first error.
-- The translation is emitted once, as a **pure function** of the fields it reads and its
-  parameters. The public method and the conformance test both call it (SPEC §9.4, GO-02).
+- The translation is emitted once, as a **pure function** of the fields it reads, its
+  parameters and the baked values it reads by key. The public method and the conformance test both call it (SPEC §9.4, GO-02).
 - A test compares codes, never messages.
 
 ---
@@ -45,81 +45,109 @@ conformance tests, and the test files themselves. Names, files and the pure-func
 
 | | Allowed | Otherwise |
 |---|---|---|
-| parameters | `Bool`, every integer type, `Float`, `Float32`, `String`, `Duration`, enums | `E9006` (refs, records, lists, maps, variants, assets) |
-| optional parameters | none | `E9003` |
-| return type | the parameter types, and `ref T` (returned as its key) | `E9004` |
-| refinements of parameters and return | ranges on numbers and durations; sized integer types; `Float32` | `E9007` (`where`, regex, `String` length) |
+| parameters | scalars (`Bool`, every integer type, `Float`, `Float32`, `String`, `Duration`, enums); `T?` and `[T]` of a scalar `T`; a record, `R?` or a variant (*structured*, read as `self` is, §2.3) | `E9006`: a map (`map`); `[T]?` or a list of anything else (`list`); a `ref` (`ref`); `V?`, assets, keyed lists, tables, dependent types (`param`) |
+| return type | scalars and `ref T` (as its key), a record of §2.6, and optionals of these | `E9004` |
+| refinements | ranges on numbers and durations; sized integers; `Float32`; a list parameter's element count; the same on a returned record's fields | `E9007` (`where`, regex, `String` length) |
 
-`E9006` names its way out: pass the values the body reads as parameters of an allowed type, or make the function a method of the record that holds them, which reads them from `self`; a ref or `@ts(bigint)` field read through `self` is passed as a parameter instead.
+`E9006` names its way out for each kind (ERRORS.md). A structured parameter of another package is
+read through its public getters.
 
-A method with runtime inputs must be called by at least one `test` of its package, so that the
-conformance test has a receiver (`E9008`). A package-level function needs no test.
+A translated method, and a translated function with a structured parameter, must be called by at
+least one `test` of its package: the calls give the conformance test its receivers and structured
+values (`E9008`, §6.1).
 
-Only a code emit (`go`, `cpp`, `ts`) translates a function, so vectors, `E9008` and `E9009` apply
-only to a package with at least one of them. A package emitted only to `json` or `view` has no
+Only a code emit (`go`, `cpp` in a mode other than `defines`, `ts`) translates a function, so
+vectors, `E9008` and `E9009` apply only to a package with at least one of them. A package emitted only to `json` or `view` has no
 translated function and no conformance file (§7.1).
 
 ### 2.2 The portable subset
 
 SPEC §9.4 lists the constructs. Precisely:
 
-- **Statements:** `let` (immutable), `if` / `else if` / `else`, `return`. Every path returns.
-- **Expressions:** literals of the allowed types (a duration literal is its millisecond count);
-  `if … else …` expressions; `and`, `or`, `not`; `??` on an optional field of `self`.
-- **Arithmetic:** `+ - * /` and unary `-` on integers, `Float` and `Duration`, and `%` on integers, as typed by
-  TYPES.md (`Duration * Int`, `Int * Duration`, `Duration / Int`, `Duration / Duration → Float`);
+- **Statements:** `let` and `var`, with or without a written type; assignment to a `var` (`x = e`,
+  `x += e`, `x -= e`, `x *= e`, `x /= e`; `x op= e` is `x = x op e`, `x` read first, EVALUATION.md
+  §4.1); `if` / `else if` / `else`; `match` and `for` (§2.5); `break`, `continue`; `return`. Every
+  path returns. A written type and every assignment convert the value to the local's type as a
+  storage point does (EVALUATION.md §4.3): its sized type or `Duration` range (`E3201`), its
+  `Float32` rounding (`E3202`), its range refinement (`E3204`). A `var` without a written type has
+  its initializer's type, refinement included (TYPES.md §12.7): after `var x = n` with `n:
+  Int(0..=10)`, `x = x + 100` is `E3204`. A local whose type carries a refinement no translation
+  checks (`where`, a regex, a length, an asset) is `E9001`.
+- **Expressions:** literals of the allowed types (a duration literal is its millisecond count); `if
+  … else …` expressions; `and`, `or`, `not`; `none`; `??` on any optional value; `== none` and `!=
+  none`; an optional local; `match` expressions (§2.5).
+- **Arithmetic:** `+ - * /` and unary `-` on integers, `Float`, `Float32` and `Duration`, and `%` on integers, as typed by
+  TYPES.md (`Duration * Int`, `Int * Duration`, `Duration / Int`, `Duration / Duration → Float`; two `Float32`s compute in binary32, a mixed pair in `Float`, TYPES.md §7.3);
   every integer type computes as `Int` (TYP-03).
 - **Comparisons:** `== != < <= > >=` on numbers and durations; `==` and `!=` on `Bool`, `String`
   and enums; `< <= > >=` on `ordered` enums; `is` on a variant-typed path of `self` (the pure
   function receives the case kind).
-- **Functions:** `Float(i)`, `Int(f)`, `min`, `max` (two or more arguments), `abs`, `clamp`,
-  `floor`, `ceil`, `round`.
-- **Templates:** `"…{x}…"` where every `x` is a `String`, an integer or an enum (written by its
-  Canon name), without format spec. A `Float` or `Duration` in a template is `E9005`.
-- **Reads:** paths of `self` through non-collection fields (`self.startUtc.hour`, `self.bonus?.value
-  ?? 0`), enum members.
-- **Calls** to other export fns of the same package: a translated one (its pure function is
-  called), a precomputed method of `self` (its value is a constant of the receiver, read like a
+- **Functions:** `Float(x)`, `Float32(x)`, `Int(f)`, `min`, `max` (two or more arguments), `abs`, `clamp`,
+  `floor`, `ceil`, `round`, `sqrt`, `pow` with an `Int` exponent, `bitAnd`, `bitOr`, `bitXor` (two or more arguments), `bitNot`, `shiftLeft`, `shiftRight`.
+- **Templates:** `"…{x}…"` where every `x` is a `String`, an integer, an enum (written by its Canon name), a `Float`, a `Float32` or a `Duration`, written in its canonical text (STDLIB.md §9.1–§9.3; a `Float32` by its static type, with binary32 digits); an integer or a float of either width may carry any format spec of STDLIB.md §9.5. Every step of that text is defined on the exact value, so each target writes the evaluator's bytes (§3).
+- **Reads:** paths of `self` and of each structured parameter through record fields, optional records
+  and cases, ending on a scalar, a list of scalars or a variant; a precomputed method read like a
+  field; an optional record path compared with `none` is read as its presence; enum members.
+- **Lists:** `xs.len()` and `xs[i]` (§3) on a list parameter or read; `for x in xs` (§2.5)
+- **Records:** a record literal or a record path of `self` or of a structured parameter, as the
+  returned value or a field of one (§2.6)
+- **Calls** to other export fns of the same package: a translated one that does not lead back to the
+  caller (its pure function is called; recursion, direct or through other translated functions, is
+  `E9001`, §2.5), a precomputed method of `self` (its value is a constant of the receiver, read like a
   field: a vector takes it from the evaluator, as it takes the fields), a lookup function
-  (called; it is baked data).
+  (called; it is baked data; an integer argument is checked as its parameter declares, CODEGEN.md §5.10);
+  arguments of the allowed scalar, optional and list types; never a record, variant or ref value.
+- **Key reads** of a public top-level `let` of the same package whose type is a `table`, a keyed list or a map with `String`, integer or enum keys (531): `c[k]` followed by `.f` steps through fields that are neither optional, refs nor collections, ending in a value of the allowed types (a missing key is `E4002`, STDLIB.md §5, §6); `c.get(k)`, or `c.find(k)` on a table or keyed list, followed by `?.f` and `.f` steps and closed by `?? d`, which is `d` when the key or a step is absent; `c.hasKey(k)` on a table or keyed list, `c.contains(k)` and `k in c` on a map. `k` is an expression of the key type. Only a `baked` emit holds the value (TypeScript `embedded` too): a `data` emit is `E8013`, a `types` emit `E8014`, a baked emit whose `values` leaves `c` out `E8019` (CODEGEN.md §5.10). Another package's value, or a `local` one, is `E9001`.
 
-Everything else is `E9001`, naming the construct: loops, `var` and assignment, `match`, lambdas,
-comprehensions, collection literals, indexing, every collection, string and graph method,
-`String(x)`, `sqrt`, `pow`, ordering on `String`, format specs, calls to non-exported functions,
-`load`, `fail`, `warn`, `E.members`, `F(a).members` and `F(a).typeName` (TYPES.md §4.3,
-DECISIONS 306). These are exactly the constructs whose behaviour differs across targets
-or needs a runtime library.
+Everything else is `E9001`, naming the construct: `while`, a `for` over anything but a range written
+in its header or a list parameter or read, element assignment (`x[i] = e`), an expression statement
+(a `match` arm's included), a pattern binding a name (`c(x)`), recursion, lambdas, comprehensions,
+collection literals, indexing other than a list's `xs[i]` and the key reads above, every collection
+method but a list's `len()` (a list's others: `list`), every string and graph method, a record,
+variant or ref value used other than through its fields, returned or copied (`record`), `x!`,
+`String(x)`, `pow` with a `Float` exponent, ordering on `String`, calls to non-exported functions,
+`load`, `fail`, `warn`, `E.members`, `F(a).members` and `F(a).typeName` (TYPES.md §4.3, DECISIONS
+306). These are exactly the constructs whose behaviour differs across targets or needs a runtime
+library.
 
-The way out is the build: an `export fn` whose parameters are all finite (`Bool`, enums, refs into a table) is computed at build time with the whole language and ships as a lookup table, which a translated body may call (DECISIONS 305, 414). Logic that needs a construct above over runtime values stays outside translated functions.
+The way out is the build: an `export fn` whose parameters are all finite (SPEC §9.4: `Bool`, enums, refs into a table and, at package level, integers bounded on both sides) and hold at most 8,192 combinations is computed at build time with the whole language, `pow` with a real exponent and collections included, and ships as a lookup table, which a translated body may call (DECISIONS 305, 414, 529). Logic that needs a construct above over runtime values stays outside translated functions.
 
 ### 2.3 The pure function
 
-Its parameters, in order: one per distinct `self` path the body reads (in field declaration order,
-depth first, named by the path joined with `_`: `heal`, `startUtc_hour`; `self_` is prefixed when
-the name equals a declared parameter's), then the declared parameters.
-Types: every integer is `int64` / `int64_t` / `number`; `Float` and `Float32` are `float64` /
-`double` / `number`; `Duration` is milliseconds in `int64` / `int64_t` / `number`; `String` is
+Its parameters, in order: one per distinct path the body reads, of `self` (field declaration order,
+depth first; `self_` prefixed when the name equals a declared parameter's or a structured read's),
+then of each structured parameter in parameter order (`<param>_<path>`; the parameter itself
+`<param>`), then the other declared parameters.
+Types: every integer is `int64` / `int64_t` / `number`; `Float` is `float64` / `double` / `number` and `Float32` is `float32` / `float` / `number` (a binary32 value); `Duration` is milliseconds in `int64` / `int64_t` / `number`; `String` is
 `string` / `std::string_view` / `string`; enums are the enum type. An optional read `T?` is `(x T,
-xOk bool)` in Go, `std::optional<T>` in C++, `T | null` in TS.
+xOk bool)` in Go, `std::optional<T>` in C++, `T | null` in TS. `[T]` is `rt.List[T]` /
+`const std::vector<T>&` / `ReadonlyArray<T>`, `T` the getter element type; `T?` is `(x T, xOk bool)`
+/ `std::optional<T>` / `T | null`; a presence read is `bool`/`bool`/`boolean`; a read through an
+optional step or a case is optional.
 
 **On entry**, for each parameter in order:
 
-1. representability: in TypeScript, every integer parameter (declared or read from `self`) must be
-   a safe integer (`E8303`, §4); in every target, a `Float` parameter must be finite (`E4104`);
+1. representability: in TypeScript, every integer parameter, integer read (of `self` or of a
+   structured parameter) and integer element of a list parameter must be a safe integer (`E8303`,
+   §4); in every target a `Float` or `Float32` parameter or list element must be finite (`E4104`);
 2. the declared parameter's sized type (`E3201`; for a `Duration`, the range ±9 223 372 036 854 ms
    of TYPES.md §7.2, also `E3201`), then its range refinement (`E3204`), the order in which
-   EVALUATION.md §4.3 checks a stored value. Values read from `self` are not checked: they were
-   validated at build time. An enum a `types` emit opens is the exception (a decoder keeps a member
-   the build does not know), so a translated function never takes or reads one (`E8019`
-   `OpenEnumFn`, DECISIONS 365).
+   EVALUATION.md §4.3 checks a stored value. A list parameter is checked element by element, each
+   element's sized type then its range refinement, then the list's element count refinement
+   (`E3204`); an optional parameter is checked only when present. Values read from `self` or from a
+   structured parameter are not checked: they were validated at build time. An enum a `types` emit
+   opens is the exception (a decoder keeps a member the build does not know), so a translated
+   function never takes or reads one (`E8019` `OpenEnumFn`, DECISIONS 365).
 
-The order is per parameter: one parameter passes steps 1 and 2 before the next is checked. The Go,
-C++ and TypeScript translations and the evaluator's TS mode (§4) all follow it (DECISIONS 311).
+Reads come first, then the declared parameters, in order. The order is per parameter: one parameter
+passes steps 1 and 2 before the next is checked. The Go, C++ and TypeScript translations and the
+evaluator's TS mode (§4) all follow it (DECISIONS 311).
 
 **On exit**, the result's sized type or `Duration` range (`E3201`) and range refinement (`E3204`)
-are checked; a `Float32` result is rounded to nearest-even binary32, and one that overflows is
-`E3202`; a sized result is narrowed after the check. The public method converts its arguments to the pure types (sized integers widen, Go `time.Duration`
+are checked; a `Float` value returned as a `Float32` result is rounded to nearest-even binary32, and one that overflows is `E3202`; a `Float32` value is returned as it is; a sized result is narrowed after the check. The public method converts its arguments to the pure types (sized integers widen, Go `time.Duration`
 becomes `rt.DurationToMs(d)`) and converts the result back.
+
+**Width conversions.** A float passed, returned or bound where the other width is expected converts as TYPES.md §6.2 says, at that point, in evaluation order: a `Float` argument of a `Float32` parameter of a called translated or lookup function is rounded (`ToFloat32`, `E3202`) before the call, as the evaluator's storage point does; a `Float32` widens explicitly (`float64(x)`, `static_cast<double>(x)`, nothing in TypeScript).
 
 **Evaluation order.** Left to right, operands before their operator; `and`, `or`, `??` and `if`
 evaluate only the branch taken. Go and TypeScript evaluate call arguments left to right. C++ does
@@ -140,8 +168,78 @@ return canon::AddInt(t1, t2);
 | C++ | calls `canon::OnEvalError(code, message)`; if the handler returns, the helper returns `0` / `0.0` and the function carries on (DECISIONS 19) | returns whatever the function returns |
 | TS | throws `CanonEvalError` (`.code`) | lets it propagate |
 
+A key read whose key is absent signals `E4002`; in C++, if the handler returns, it yields its type's zero (`false`, `0`, `0.0`, `""`, the enum's first member, `0` ms) and the function carries on. A lookup's integer argument outside its domain signals `E3201` or `E3204`; in C++, if the handler returns, the lookup reads the cell of the parameter's lower bound (CODEGEN.md §5.10).
+
 The default C++ handler prints the error and calls `std::abort()`. A runtime installs its own with
 `canon::SetEvalErrorHandler` (for example to log, count, and use the fallback value).
+
+### 2.5 Control flow
+
+Generated code has neither a step budget nor a call-depth limit (EVALUATION.md §3.3, §12), so a
+translated function ends by construction and in bounded time: its loops are bounded `for`s, it never
+recurses, and it has no `while`.
+
+- **`match`** on an enum, a `Bool`, an optional of these, or a variant-typed read of `self` or of a
+  structured parameter (§2.3; the pure function receives the case kind, as for `is`; DECISIONS 438).
+  A pattern binding a name (`c(x)`; `c(_)` binds none) is `E9001`. A `match` on an optional tests
+  presence first: when the value is absent the arm covering `none`, or `_`, runs; otherwise the
+  value is matched as below. Exhaustiveness is TYPES.md §12.6's. Each target writes a `switch`
+  (CODEGEN.md §5.10): one `case` label per member or case an arm names, in the arm's order, and the
+  `_` arm as `default`. A `match` without `_` ends with a `default` that signals `E8304`: every
+  member has its `case`, and every enum value a translated function holds is a member (parameters
+  and reads take members only; literals, lookups and translated calls return members), so only a
+  value made outside Canon (a C++ cast, a Go conversion of an `@codes` integer, an untyped
+  TypeScript caller) reaches it, never a vector. A `match` on a `Bool` is written as an `if`. An arm
+  that covers nothing (`W3601`) is not written.
+- **`for`** over a range written in its header: `for i in a..b` runs its body for `i` = `a`,
+  `a + 1`, …, `b − 1`; `for i in a..=b` up to `b`, and is `E4101` before its first iteration when
+  `b` is the largest `Int` (TYPES.md §13.3). `a` and `b` are evaluated once, `a` first; when `a ≥ b`
+  (`a > b` for `..=`) the body never runs. `i` is an `Int`, a fresh binding per iteration; `_` binds
+  none. `for x in xs` over a list parameter or read runs its body once per element, in order, over
+  the list as it was on entry.
+- **Bounded work.** A `for`'s count is `max(0, hi − lo)` (`hi − lo + 1` for `..=`), where `lo` is
+  the least value `a` can take and `hi` the largest value `b` can take: an integer literal is its
+  value; a parameter, a read of `self`, a `var` and a call of an export fn span their type (a sized
+  type's range intersected with its range refinement; `Int`'s is int64's); a `let` spans its value,
+  within its written type; a loop variable spans its range; unary `-`, `+`, `-`, `*`, `min`, `max`
+  and `clamp` combine their operands' spans; `if`, `match` and `??` span all their branches;
+  anything else spans its type, and an overflow spans int64. A `for` does its count times one plus
+  its body's work, a body the sum of its statements' (the larger of an `if`'s or a `match`'s
+  branches), and a call of a translated function that function's whole work; a `for` over a list
+  counts one (its length is the input's); `xs.len()` spans its element-count refinement, else 0 to
+  int64's largest. A `for` that no other `for` encloses may do at most **1,000,000**: a conformance
+  vector spends at least one step per iteration (EVALUATION.md §12.1) and at most 1,000,000 (§6.5),
+  so a larger worst case could never be checked. More is `E9010`, at the `for`.
+- **`break`** ends the innermost `for`, and **`continue`** starts its next iteration, from inside a
+  `match` arm too.
+- **Recursion** between translated functions is `E9001`, at every call that leads back to its caller
+  (lookups and precomputed reads of `self` are data, not calls): a deep translated call overflows
+  the target's stack, Node.js's near 7,500 frames, before the evaluator's 10,000. Write the
+  repetition as a `for`, or compute it at build time.
+- **`while`** is `E9001`; its message names `for` as the way out.
+
+### 2.6 Records a translated function builds
+
+A record type `R`, of this package or another, is **buildable** when every field is a scalar of
+§2.1, an optional scalar, or a buildable record or an optional one, and no field reaches `R` again;
+any other field type is `E9004` `field`. A field refined other than by a range or a sized type is
+`E9007` `field`; a runtime input field is `E9004` `input`; a stored export fn (precomputed or over
+finite parameters) is `E9004` `stored`, since the make hook takes its results; a `check` is `E9004`
+`check`, since a record built at run time is never checked (a `warn` is allowed).
+
+A translated function returns a buildable record, or an optional one, written as a record literal
+(typed or not) or copied from a record path of `self` or of a structured parameter, only as the
+returned value, a branch of a returned `if` expression, or a field of such a literal. A copy is
+field by field: its leaves are reads, an optional sub-record is its presence then its fields, and it
+checks nothing. A record bound by `let`, passed, compared, spread or selected from a literal is
+`E9001` `record`; a literal omitting a field whose default is computed is `E9001` `default`.
+
+The written fields are computed in the order written, each checked when written as a storage point
+(EVALUATION.md §4.3): sized type or `Duration` range (`E3201`), `Float32` rounding (`E3202`), range
+refinement (`E3204`); an optional field only when present. The record is then built through its make
+hook (CODEGEN.md §5.14) in declaration order, an unwritten field taking its constant default: Go
+`*R`, C++ `R` by value (`std::optional<R>` for `R?`), TypeScript a frozen object. No exit check
+follows (EVALUATION.md §8.1). A record a hook builds keeps a zero id (CODEGEN.md §5.14).
 
 ---
 
@@ -173,6 +271,9 @@ expected to agree with this table.
 | template | concatenation; integers in decimal, enums by Canon name | none | `strconv.FormatInt`, `String()` | `std::to_string`, `ToName` | `String(n)`, `<E>Names` |
 | sized type or `Duration` range of a parameter or result | | `E3201` | `rt.CheckIntWidth` | `canon::CheckIntWidth` | `canonCheckWidth` |
 | range refinement of a parameter or result | | `E3204` | `rt.CheckIntRange` `CheckFloatRange` | `canon::CheckIntRange` `CheckFloatRange` | `canonCheckRange` |
+| `xs.len()` | the element count | none | `int64(xs.Len())` | `static_cast<int64_t>(xs.size())` | `xs.length` |
+| a field of a returned record (§2.6) | checked as a parameter is | `E3201`, `E3202`, `E3204` | `rt.CheckIntWidth`, `rt.ToFloat32`, `rt.CheckIntRange` `CheckFloatRange` | `canon::CheckIntWidth`, `canon::ToFloat32`, `canon::CheckIntRange` `CheckFloatRange` | `canonCheckWidth`, `canonF32`, `canonCheckRange` |
+| a list's element count | | `E3204` | `rt.CheckIntRange` on the length | `canon::CheckIntRange` on the length | `canonCheckRange` on the length |
 | store into `Float32` | nearest-even binary32 | `E3202` on overflow | `rt.ToFloat32` | `canon::ToFloat32` | `canonF32` |
 | `Float` argument | | `E4104` if not finite | `rt.CheckFloatArg` | `canon::CheckFloatArg` | `canonF` |
 
@@ -193,12 +294,14 @@ Notes:
 TypeScript computes integers as `number`. A value outside ±(2⁵³−1) cannot be represented exactly,
 so the TS translation signals **`E8303`** where the other targets compute or signal `E4101`:
 
-- every integer parameter is checked on entry (§2.3);
+- every integer parameter, read and list element is checked on entry (§2.3);
 - every integer-producing helper checks its result with `Number.isSafeInteger` (`canonInt`);
   `-0` is normalized to `0`;
 - `canonDiv` and `canonMod` compute through `BigInt`, so their result is exact;
+- an `Int` literal of the body outside ±(2⁵³−1) is refused in a package with a `ts` emit (`E8101` `literal`, CODEGEN.md §4.1), unless the function has `@ts(bigint)` or the literal is an operand of a comparison whose other operand is not such a literal: TypeScript would read it as its nearest double, and an expectation written as that double cannot tell (541);
 - `Int(f)`, `floor`, `ceil` and `round` signal `E4103` first when `f` is outside int64, then
   `E8303` when the result is not safe.
+- **Bit functions.** Outside a `@ts(bigint)` function each goes through a `BigInt` helper (`canonBitAnd` … `canonShiftRight`): the count is checked first (`E4109`), the 64-bit pattern computed (`BigInt.asIntN(64, …)` after `<<` only), the result left through `canonInt` (`E8303`). JavaScript's `&`, `|`, `^`, `~`, `>>`, `<<` are written instead where each integer expression's bound (an inclusive interval or none) proves int32 operands: a literal `v` is `[v, v]`; a declared parameter or a read of `self` its sized type's range (`Int8`…`UInt32`) intersected with its range refinement (`a..b` as `a..=b−1`), none if a side is open; a `let` its value's bound; `-e` `[−hi, −lo]` when `lo` exceeds the smallest `Int`; `if`/`else` and `??` the hull of both sides; `bitAnd`, `bitOr`, `bitXor` of int32-bounded arguments `[−2^31, 2^31−1]`; `bitNot(e)` `[−hi−1, −lo−1]`; `shiftRight(x, n)` with both bounded and `n` in 0..63 `[min(lo_x, 0), max(hi_x, 0)]`; `shiftLeft(x, n)` with `x` in int32 and `n` in 0..31 `[min(lo·2^lo_n, lo·2^hi_n), max(hi·2^lo_n, hi·2^hi_n)]`; anything else none. `&`, `|`, `^`, `~` need every argument in int32, `>>` `x` in int32 and `n` in 0..31, `<<` also its bound in int32; each form is parenthesized. `pow` halves `|n|` with `Math.floor(m / 2)`; it never uses `Math.pow` or `**`.
 
 Each vector therefore has a **TS expectation**, computed by the evaluator in *TS mode*: the same
 evaluation, where every integer parameter, every integer read from `self`, and the exact result of
@@ -209,7 +312,9 @@ DECISIONS 311). In TS test files, an input outside the safe
 range is written as its nearest double, in ECMAScript `Number::toString` form
 (`9223372036854776000`, `-9223372036854776000`).
 
-`@ts(bigint)` is not supported on the parameters and result of a translated function (`E9006`).
+**`@ts(bigint)` functions** (CODEGEN.md §4.1). A translated function with `@ts(bigint)` computes every integer and `Duration` as a `bigint` with the other targets' semantics: overflow is `E4101` (the `…Big` helpers compare with the `Int` range), never `E8303`. Values cross between the two forms only at its edges: an integer read from a number field of `self`, a number function's result, a lookup or precomputed result without `@ts(bigint)` enter as `BigInt(x)`, exact since a number integer is safe; an integer passed to a number function, or a bigint function's result returned to a number caller, leaves through `canonNum` (`E8303` unless safe). Its parameters are checked on entry against their sized type or `Duration` range, plain `Int` against the `Int` range (`E3201`), then their refinement (`E3204`). In TS mode the evaluator runs such a function with no `E8303` check of its own and checks only these crossings. Its TS test file writes integer and `Duration` inputs and expectations as exact `bigint` literals (`-9223372036854775808n`).
+
+A call from a translated function to a lookup with an integer parameter checks that argument first for `E8303`, then its sized type and range (§2.3), as the lookup's own entry does; the evaluator's TS mode does the same (530).
 
 ---
 
@@ -219,36 +324,50 @@ Results must be **bit-identical** to the evaluator's (CNF-03):
 
 - Comparison: Go `math.Float64bits(got) == math.Float64bits(want)`, C++ `std::memcmp` of the two
   `double`s, TS `Object.is(got, want)`. So `-0.0` and `0.0` differ.
-- Every Canon operation is one IEEE operation, rounded to nearest; there is no fused multiply-add
-  and no extended precision. C++ runtimes must build generated code with `-ffp-contract=off`
-  (GCC, Clang) or `/fp:precise` (MSVC, its default), and with SSE2 arithmetic on 32-bit x86
-  (`-msse2 -mfpmath=sse`; MSVC's default since VS 2012). Go and JavaScript already comply.
+- **One rounding per operation.** Every Canon operation is one IEEE 754 operation, in binary64 for
+  `Float` and in binary32 for `Float32` (the `Float32` bullet below), rounded to nearest, ties to
+  even: no fused multiply-add, no extended precision, no reassociation. The runtimes guarantee it by
+  construction, whatever the consumer's contraction setting (`-ffp-contract`, `/fp:contract`,
+  `GOARCH`, `GOAMD64`):
+  - Go: each helper that multiplies rounds its product with an explicit conversion,
+    `CheckFloat(float64(a * b))`. The Go specification lets an implementation fuse an unconverted
+    product into a later sum, which Go does on arm64, loong64, ppc64le, riscv64, s390x and on amd64
+    with `GOAMD64=v3`; the conversion forbids it.
+  - C++: each helper that multiplies stores its product in a `volatile` local before any other use,
+    so no compiler, flag or pragma can fuse it (GCC fuses across statements by default in C++ on
+    targets with FMA; MSVC before Visual Studio 2022 contracts under `/fp:precise`). Under Clang the
+    helpers are compiled under `#pragma float_control(precise, on)`, so `-fassociative-math`,
+    `-freciprocal-math` and `-fno-signed-zeros` do not reach them.
+  - TypeScript: ECMAScript rounds every Number operation; no engine fuses.
+  - `pow`'s steps are multiplications and one division, never a sum, so no contraction applies;
+    `sqrt` is one operation.
+  - §6.3.1's fusion vectors make a build that contracts a product into a sum, or keeps a product
+    wider than its type, fail its conformance test.
+- **What a C++ build keeps.** IEEE arithmetic, rounding to nearest at run time, and subnormal
+  numbers. `canon_runtime.h` stops the compile with `#error` when the compiler announces a
+  relaxation: `__FAST_MATH__` (`-ffast-math`, `-Ofast`), `__FINITE_MATH_ONLY__`
+  (`-ffinite-math-only`), `__ASSOCIATIVE_MATH__`, `__RECIPROCAL_MATH__`, `__NO_SIGNED_ZEROS__`
+  (GCC's `-funsafe-math-optimizations` and its parts), `_M_FP_FAST` (MSVC `/fp:fast`), and excess
+  precision (`FLT_EVAL_METHOD` other than 0 or 1; MSVC `_M_IX86_FP` below 2: a 32-bit x86 build uses
+  `-msse2 -mfpmath=sse` or `/arch:SSE2`).
 - Float literals in vectors are written as ECMAScript `Number::toString` gives them (the shortest
   text that reads back exactly), with `.0` appended to an integral value in C++ and Go, and
   `-0.0` for negative zero. All three compilers read decimal literals correctly rounded.
-- `Float32` values are rounded to `float` when stored and when returned; C++ literals carry `f`.
+- A `Float32` operation is one binary32 operation (TYPES.md §7.3). Every helper computes it in binary64 from the exact operands and rounds once to binary32; for `+ - * /` and the square root this equals the binary32 operation, since 53 ≥ 2·24 + 2 (S. Figueroa, "When is double rounding innocuous?", 1995). The narrowing is an explicit conversion made after the result is checked (`float32(x)`, `static_cast<float>(x)`, `Math.fround(x)`): Go may hold a `float32` result in a wider format and may fuse operations unless an explicit conversion rounds, and leaves an overflowing non-constant conversion implementation-dependent (Go specification, *Conversions*, *Floating-point operators*); C++ leaves an out-of-range conversion and a zero divisor undefined. `Float32` values are `float32` / `float` / `number` in every signature; a literal is the shortest binary32 digits with `f` in C++, a typed `float32` constant in Go, and the shortest binary64 digits of its binary32 value in TypeScript (an exact `number`). Results compare as binary32 bit patterns (Go `math.Float32bits`, C++ `std::memcmp` of the two `float`s, TS `Object.is`). A vector writes a `Float32` input or expected value the same way: the shortest decimal that rounds to it as binary32 in Go and C++ (C++ with `f`), the shortest that rounds to it as binary64 in TypeScript.
+- Binary32 subnormals are values: a consumer must not run translated code with flush-to-zero or denormals-are-zero modes.
 
 ---
 
 ## 6. Vector selection
 
-For each translated function `F` with parameters `p1 … pn` (CNF-01). All sets are deduplicated
+For each translated function `F`, and each lookup with an integer parameter (its entry checks and its index are generated code: a vector inside its domain expects its stage-E cell, one outside it its entry check's code; 530), with parameters `p1 … pn` (CNF-01). All sets are deduplicated
 by value (floats by bit pattern).
 
-### 6.1 Receivers (methods only)
+### 6.1 Structured inputs
 
-The receivers are the `self` values of the calls of `F` made while running the package's `test`
-blocks, outside the worlds of package subjects, which are not built here (EVALUATION.md §10.5), in the order the calls are evaluated, each **projected** on the paths the body reads
-(§2.3). Distinct projections are kept in first-seen order. None is `E9008`. `canon check` and
-`canon build` both run the tests to collect these calls, and only for that. Each package's tests
-run as `canon test <pkg>` runs them: values forced afresh, never reusing stage A's, per-package
-counters of `project.budget` steps (EVALUATION.md §12.2), in declaration order. None of their findings is reported, and the calls made before any stop are kept
-(EVALUATION.md §1). A call whose
-receiver reads a precomputed method of `self` that fails there (an error code or a limit, on a
-receiver built only in a test) gives no receiver and no vector, but still counts as a call for
-`E9008`; `canon test` reports the failure.
+The **structured inputs** of `F` are its receiver (methods) and its structured parameters (§2.1). Each call of `F` made while running the package's `test` blocks, outside the worlds of package subjects, which are not built here (EVALUATION.md §10.5), in evaluation order, gives one **tuple**: its receiver and each structured argument, each **projected** on the paths the body reads of it (§2.3). Distinct tuples are kept in first-seen order; none is synthesised. A function with no structured input (no receiver and no structured parameter) has one tuple, the empty one, whether or not a test calls it. Structured parameters have no candidates. A method, or a function with a structured parameter, that no test calls is `E9008` (`receiver`, else `param`). `canon check` and `canon build` both run the tests to collect these calls, and only for that. Each package's tests run as `canon test <pkg>` runs them: values forced afresh, never reusing stage A's, per-package counters of `project.budget` steps (EVALUATION.md §12.2), in declaration order. None of their findings is reported, and the calls made before any stop are kept (EVALUATION.md §1). A call whose tuple reads a precomputed method that fails there (an error code or a limit, on a value built only in a test) gives no tuple and no vector, but still counts as a call for `E9008`; `canon test` reports the failure.
 
-### 6.2 Candidate values of one parameter, for one receiver `r`
+### 6.2 Candidate values of one parameter, for one tuple `r`
 
 Let `τ` be the parameter's type, `[lo, hi]` its type range (int64 for `Int`, the sized range,
 ±9 223 372 036 854 for `Duration`, ±1.7976931348623157e308 for `Float`, ±3.4028234663852886e38
@@ -259,22 +378,42 @@ representable values adjacent to `b` in the parameter's type (binary64 for `Floa
 
 | `τ` | Candidates |
 |---|---|
-| integers, `Duration` | the arguments given to this parameter by every test call of `F` ∪ {0, 1, −1, lo, hi} ∪ {b−1, b, b+1 for each finite bound b of R} ∪ {v−1, v, v+1 for each value v of `r` read by the body with the same kind (integer values for integer parameters, durations for duration parameters)} |
-| `Float`, `Float32` | test arguments ∪ {0.0, −0.0, 1.0, −1.0, 0.5, −0.5, 1e300, −1e300, lo, hi} ∪ {pred(b), b, succ(b) for each finite bound b of R, the exclusive upper bound of `..b` included} ∪ {v−1, v, v+1 for each `Float` value v of `r` read by the body}, rounded to `float` for `Float32` |
+| integers, `Duration` | its test values ∪ {0, 1, −1, lo, hi} ∪ {b−1, b, b+1 for each finite bound b of R} ∪ {v−1, v, v+1 for each value v read from `r` by the body, the elements of read lists included, with the same kind (integer values for integer parameters, durations for duration parameters)} ∪, for an integer parameter, {the first and the last key, in entry order, of each same-package value the body reads by key with integer keys} |
+| `Float`, `Float32` | its test values ∪ {0.0, −0.0, 0.1, −0.1, 1.0, −1.0, 0.5, −0.5, 1e300, −1e300, lo, hi} ∪ {pred(b), b, succ(b) for each finite bound b of R, the exclusive upper bound of `..b` included} ∪ {v−1, v, v+1 for each `Float` value v read from `r` by the body, the elements of read lists included}, rounded to `float` for `Float32` |
 | `Bool` | false, true |
 | enum | every member, in declaration order, retired ones included |
-| `String` | "" ∪ test arguments |
+| `String` | "" ∪ its test values ∪ {the first and the last key, in entry order, of each same-package value the body reads by key with `String` keys} |
+| `T?` (a scalar `T`) | none ∪ the candidates of T |
+| `[T]` | the test lists ∪ {[]} ∪ the one-element lists of T's candidates ∪ {[false, true]} for Bool ∪ {[lo, lo], [hi, hi]} for a numeric T ∪, per finite bound b of the element-count refinement, lists of b−1, b, b+1 copies of T's zero clamped into T's refinement (negative lengths dropped) |
 
 Then:
 
 1. drop candidates outside `[lo, hi]` and non-finite floats (values outside the refinement stay:
    they expect `E3204`);
-2. sort: numbers ascending (−0.0 before 0.0), strings by bytes, enums by declaration order,
-   false before true.
+2. sort: `none` first; numbers ascending (−0.0 before 0.0), strings by bytes, enums by
+   declaration order, false before true; lists by length then element by element, deduplicated by
+   elements (floats by bits).
+
+**Test values.** A parameter's test values are its distinct test arguments, sorted as step 2 sorts; past 16, keep the values at positions ⌊i·(d−1)/15⌋ for i = 0..15. Every test call still gives its own vector (§6.4). A structured parameter has no candidates: its values are the tuple's (§6.1).
+
+### 6.2.1 Operation edges
+
+A function's body adds candidates at the edges of the operations it holds, found by a walk of the body:
+
+| Body contains | Added to | Values |
+|---|---|---|
+| a bit builtin | every integer parameter | −2³², −2³¹−1, −2³¹, 2³¹−1, 2³¹, 2³²−1, 2³², and 31, 32, 63, 64 (shift counts; JavaScript's 32-bit traps) |
+| `Float(i)` / `Float32(i)` on an integer | every integer parameter | ±(2²⁴+1), ±(2⁵³+1) |
+| `Float32` arithmetic | every `Float32` parameter | ±1.401298464324817e−45, ±1.1754943508222875e−38, ±16777216, ±16777218, ±0.3333333432674408 |
+| `pow` with an `Int` exponent | every integer parameter | 2, 3 |
+| `sqrt` | every `Float` parameter | 2.0 |
+| a `Float` interpolated in a template | every `Float` and `Float32` parameter | ±0.125, ±2.5, ±2.675, ±1e−6, ±1e−7, ±1e21, ±1.5e21, ±999999999999999900000 |
+
+Values outside `[lo, hi]` are dropped by §6.2's step 1.
 
 ### 6.3 Combining parameters
 
-With lists `L1 … Ln` for receiver `r`:
+With lists `L1 … Ln` for tuple `r` (the non-structured parameters; with none, the tuple alone is the vector):
 
 - If `|L1| × … × |Ln| ≤ 256`: the full cartesian product, in lexicographic order (`p1` varies
   slowest).
@@ -297,12 +436,20 @@ sort V lexicographically, deduplicate
 
 With a single parameter, the product is the list itself.
 
+A function's generated vectors, all tuples together, stop at 4,096: each tuple's combined vectors are appended in §6.1 order, and the rest are dropped once 4,096 are kept. Test vectors and fusion vectors are not counted and are always kept.
+
+### 6.3.1 Fusion vectors
+
+For each `x*y+z`, `z+x*y`, `x*y−z` or `z−x*y` on `Float` or `Float32` operands whose `x`, `y`, `z` are declared parameters, a vector sets `x = y = s` and `z = −t` (for `+`) or `+t` (for `−`): binary64 `s = 1+2^−30`, `t = 1+2^−29`; binary32 `s = 1+2^−13`, `t = 1+2^−12`; other parameters from the first test vector, else the candidate closest to 0 (first member, `false`, `""`); not capped.
+
 ### 6.4 Order and deduplication
 
-1. **Test vectors**: every test call of `F`, in evaluation order, as (projected receiver,
-   arguments).
-2. Then, for each receiver in §6.1 order, its generated vectors (§6.3).
-3. A vector equal to an earlier one (same projected receiver, same arguments) is dropped.
+1. **Test vectors**: every test call of `F`, in evaluation order, as (projected structured inputs, arguments).
+2. Then, for each tuple in §6.1 order, its generated vectors (§6.3).
+3. A vector equal to an earlier one (same projected structured inputs, same arguments) is dropped.
+4. Then the fusion vectors, in body order; rule 3 applies to them.
+
+A list's key is its length then its elements' keys; a projection's key is its read values' keys.
 
 ### 6.5 Expected results
 
@@ -312,10 +459,13 @@ expectation is computed in TS mode (§4). Both are written into the test files.
 **Step cap.** These evaluations never spend the project budget (EVALUATION.md §2.3). Each vector has
 its own budget of **1 000 000 steps**, counted as EVALUATION.md §12.1 says, and the call-depth limit
 of EVALUATION.md §3.3; a value first forced during a vector's evaluation is charged to that vector.
-A vector that exhausts either (unbounded recursion between translated functions) is not an expected
+A vector that exhausts either (a loop nest whose iterations spend more than the cap, §2.5, or a
+lookup or precomputed method whose evaluation nests past the depth limit) is not an expected
 outcome: it is `E9009` at the function, and `canon check` and `canon build` fail, because the
-translation would not terminate either. Each vector cut short is its own `E9009`; the function's
+translation's result on it is unchecked. A function refused by another code of §8 has no vectors.
+Each vector cut short is its own `E9009`; the function's
 other vectors still run, and the function keeps no vectors.
+E9009 names the vector's inputs and its way out.
 
 ### 6.6 Worked example: `Potion.healFor`
 
@@ -373,10 +523,11 @@ level / 100 }` and one test call `p.damageAt(10)`:
 
 They are ordinary generated files: `canon build --check` fails when one is stale.
 
+Canon's own tests run every example's conformance files: Go with `go test -race` (also built with `GOAMD64=v3`), C++ with g++ and clang++ at `-O2 -march=x86-64-v3` and each compiler's default contraction (Clang also at `-ffp-contract=fast`), TypeScript compiled by tsc 5.0 and run by `node --test`. C++ at `-march=x86-64-v3` on x86-64 hosts, run only where the CPU has AVX2 and FMA; elsewhere `-O2` with host defaults.
+
 ### 7.2 Content
 
-Each file contains, per function in declaration order, one table of vectors (receiver fields,
-arguments, expected value, expected code; the code is empty when a value is expected) and a loop
+Each file contains, per function in declaration order, one table of vectors (the reads of `self` and of the structured parameters, the other arguments, expected value, expected code; the code is empty when a value is expected) and a loop
 that calls the **pure** function on each vector:
 
 - a vector passes when the signalled code equals the expected code and, if no code is expected,
@@ -387,6 +538,9 @@ that calls the **pure** function on each vector:
   runner, which names the package;
 - C++ installs a capturing handler with `canon::SetEvalErrorHandler` for the duration of the run
   and restores the previous one; integer limits are written `canon::kIntMin` / `canon::kIntMax`;
+- C++ declares each table `constexpr`, its rows holding only members that initialize as constants at no cost: integers, `double`, `float`, `bool`, enum members, the expected code as a `const char*`, a `String` input or an expected `String` as a `const char*` and its byte length, an optional input as a presence `bool` and its value, and a list input as the offset and length of its elements in a per-input `constexpr` array `k<Fn><Input>Pool` (a `std::string_view` built from a literal measures it in the constant evaluation, and clang stops past about 56,000 rows); the loop builds each view and list before the call.
+- A list input is Go `rt.MakeList([]T{…})`, C++ a `std::vector<T>` the loop builds from its pool, TypeScript `[…]`, printed `[e1, e2]` in messages.
+- A record result is compared field by field: one column per scalar field, depth first in declaration order, an optional sub-record as its presence then its fields, read through its getters (TypeScript: properties), floats bitwise (§5); an optional result is its presence then its value; the failure message is `<T>.<fn>(<name>=<value>, …).<field> = <got>, canon says <want>`.
 - Go catches the panic with a generated `canonCatch` helper; limits are `math.MinInt64` /
   `math.MaxInt64`;
 - TS catches `CanonEvalError` and uses the TS expectation.
@@ -466,16 +620,15 @@ source of diagnostics (DECISIONS 27); this table says when each code fires.
 
 | Code | Severity | Trigger |
 |---|---|---|
-| E9001 | error | anything outside §2.2 |
-| E9002 | error | finite-input export fn too large (CODEGEN.md §5.10) |
-| E9003 | error | optional parameter in an export fn with parameters |
-| E9004 | error | §2.1 |
-| E9005 | error | Float or Duration in a template |
+| E9001 | error | anything outside §2.2 and §2.5 |
+| E9002 | error | an export fn over finite parameters with more than 8,192 combinations that cannot be translated (a `ref` parameter, or a refused translation) |
+| E9004 | error | §2.1, §2.6 |
 | E9006 | error | §2.1, `@ts(bigint)` included |
-| E9007 | error | `where`, regex or length on a parameter or result |
-| E9008 | error | §6.1 |
+| E9007 | error | `where`, regex or length on a parameter, a result or a returned record's field |
+| E9008 | error | §6.1 (a method, or a function with a structured parameter) |
 | E9009 | error | §6.5 step cap |
+| E9010 | error | a for that can do more than 1,000,000 units of work (§2.5) |
 
 Codes signalled at runtime by translated code, and checked by the tests: `E3201`, `E3202`,
-`E3204` (TYPES.md), `E4101`–`E4104` (EVALUATION.md), `E4108` (STDLIB.md) and `E8303`
-(CODEGEN.md §12). The single catalogue is [ERRORS.md](ERRORS.md).
+`E3204` (TYPES.md), `E4002`, `E4101`–`E4104` (EVALUATION.md), `E4108`, `E4109` (STDLIB.md), `E8303`
+(CODEGEN.md §12) and `E8304` (CODEGEN.md §5.10). The single catalogue is [ERRORS.md](ERRORS.md).

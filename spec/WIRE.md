@@ -492,7 +492,7 @@ decoding (TYPES.md).
 ### 5.11 Export functions: `$` keys (WIR-09)
 
 For every `export fn` of a record or variant case that is **not** translated (no parameter besides
-`self`, or only finite parameters, SPEC §9.4), each encoded value of that type carries one `$` key,
+`self`, or a lookup: SPEC §9.4), each encoded value of that type carries one `$` key,
 data wire only, a value inside a stored result included (DECISIONS 284):
 
 - key `"$<canonName>"` (`"$isStrong"`), regardless of `@json(case:)`;
@@ -503,7 +503,7 @@ data wire only, a value inside a stored result included (DECISIONS 284):
   key (§5.8 rules) of each argument value. Domain order: enum members in declaration order,
   retired included; table entries in entry order, retired included (a ref into a keyed list is not
   finite, SPEC §9.4); `Bool` as
-  `"false"` then `"true"`.
+  `"false"` then `"true"`; an integer parameter's values ascending from its lower bound, each keyed by its canonical decimal (§5.8; package-level functions only, SPEC §9.4).
 
 **Package-level** export functions of the same two kinds go under the top-level key `"$fns"` of
 the data file of the **first value** listed in the package's `emit json` (§8.1): an object keyed

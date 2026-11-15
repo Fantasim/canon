@@ -506,7 +506,10 @@ entry items.II_WEA_AXE_ANGEL {
   goes (used by `canon convert` and by the studio's `Add`). The template is relative to the
   package directory and may use `{id}` and any field of the entry, including nested fields
   (`{f.g}`, through records, the current case of variants and a dependent field's current branch): enums give their wire value, refs
-  their key, variants their case's wire name. Without it, new entries go to
+  their key, variants their case's wire name. A name may also be a method of the entry's record
+  that reads only the entry, one segment each
+  (`@files("entries/{jobFolder}/{kindFolder}/{id}.canon")`); a segment of any other type (a
+  `Float`, a record, a list) is refused (GRAMMAR.md §8.4). Without it, new entries go to
   `<table>/<id>.canon`. Moving a file never changes the entry. Details:
   [spec/API.md](spec/API.md) §10.1.
 
@@ -533,8 +536,7 @@ A value that does not fit a sized type is an error (`E3201`). NaN and infinities
 - **Sized integers in expressions.** Every integer type is `Int` in expressions (64-bit signed
   arithmetic, §7.2). A sized type is `Int` plus an implicit range, checked where a value is stored
   (§5.2). In v0, `UInt64` is limited to `0..=INT64_MAX`.
-- `Float32` values are rounded to nearest when stored; the only check is finiteness. Emitted JSON
-  uses the shortest decimal that round-trips as a 32-bit float.
+- **`Float32` in expressions.** An operation on two `Float32` values rounds its result to binary32, per operation, as C++ `float` does; mixing `Float32` with `Float` gives `Float`; a literal takes the `Float32` of its context; `Float32(x)` rounds and `Float(x)` widens (TYPES.md §7.3). A value stored into a `Float32` is rounded to nearest; the only check is finiteness. Emitted JSON uses the shortest decimal that round-trips as a 32-bit float.
 - `Duration` values are limited to ±9,223,372,036,854 ms, the range of Go's `time.Duration`;
   beyond is `E3201`.
 
@@ -873,7 +875,7 @@ Canon names are clean (`heal`, `itemKind`). Files may use other names.
 | `@cpp(unit: s)` | `Duration` field mapped to a legacy member | the member holds the duration in that unit (default `ms`) |
 | `@cpp(defines: "IK1_")` | enum | also emit the members as C `#define`s (§15.3) |
 | `@cpp(name:)`, `@go(name:)`, `@ts(name:)` | type, field, member, case, method, `let`, `const`, `fn` | override the generated name in one target (§15.1) |
-| `@ts(bigint)` | integer field | emitted as a TypeScript `bigint` (§15.4) |
+| `@ts(bigint)` | integer field, or export fn | emitted as a TypeScript `bigint` (§15.4) |
 
 - Annotation arguments are strings, integers, literals of the annotated field's wire form
   (`none:`), or **symbols** from a closed set per annotation (`s`, `snake`, `inline`, `fields`).
@@ -1137,7 +1139,7 @@ fn clampLevel(level: Int, max: Int = 150) -> Int { return min(level, max) }
 
   Function values cannot be stored in records, lets or collections, and are never emitted
   (`E3306`).
-- Recursion is allowed; the step budget bounds it.
+- Recursion is allowed; the step budget bounds it. A translated function (§9.4) never recurses.
 
 ### 9.2 Methods
 
@@ -1167,34 +1169,35 @@ its parameters:
 | Parameters (besides `self`) | Example | Emitted as | Logic at runtime |
 |---|---|---|---|
 | none | `isStrong(self) -> Bool` | a value computed at build time, returned by a getter | none |
-| only **finite** types: `Bool`, enums, `ref` into a table | `canTransition(from: ref Status, to: ref Status)`, `areasVisibleTo(role: Role)` | a lookup table covering every input | none |
-| at least one `Int`, `Float`, `String` or `Duration` | `healFor(self, missingHp: Int)` | the body **translated** into each target | yes, with a conformance test |
+| only **finite** types, a `ref` into a table among them or at most 8,192 combinations | `canTransition(from: ref Status, to: ref Status)`, `areasVisibleTo(role: Role)`, `upgradeBonus(upgrade: Int(0..=20))` | a lookup table covering every input | none |
+| any other | `healFor(self, missingHp: Int)`; a function of 14 `Bool`s (16,384 combinations) | the body **translated** into each target | yes, with a conformance test |
 
-A `ref` into a keyed list is not finite: a function taking one falls in the third kind, whose
-parameters exclude refs (`E9006`).
+A parameter is **finite** when the signature fixes its values: `Bool` (2), an enum (its members, retired included), a `ref` into a table (its entries, retired included) and, in a package-level function, an integer type bounded on both sides by its sized type and its range refinements (`Int(0..=20)`: 21 values; `UInt8`: 256). A method's integer parameter is never finite: its table would be stored once per receiver. A function whose finite parameters hold more than 8,192 combinations is translated, so its body must be portable; one taking a `ref` cannot be (a translated function takes no `ref`), so more than 8,192 cells there is `E9002`, as is a larger finite function whose translation is refused. The class is read from the signature alone. A `ref` into a keyed list or a `local let` table is not finite: a function taking one falls in the third kind, whose parameters exclude refs (`E9006`). An optional parameter is never finite. Return types: any type for the first two kinds. A lookup table is a dense array over every input combination, retired members included.
 
-Return types: any type for the first two kinds. A lookup table is a dense array over every input
-combination, retired members included; more than 65,536 cells is `E9002`, and optional
-parameters are `E9003`.
-
-A **translated** function takes only `Bool`, integer, `Float`, `Float32`, `String`, `Duration` and enum
-parameters (a `ref`, record, list, map or variant parameter is `E9006`) and returns one of these
-or a `ref` (`E9004`); refinements of its parameters and result are limited to ranges and sized
-types (`E9007`). A translated **method** must be called by at least one `test` of its package,
-which gives the conformance test its receivers (`E9008`).
+A **translated** function takes `Bool`, integer, `Float`, `Float32`, `String`, `Duration` and enum
+parameters, optionals and lists of these, and records, optional records and variants, read through
+their fields as `self` is (a map, a list of anything else, `V?` or a `ref` is `E9006`); it returns
+one of these scalars, a `ref`, a record it builds of them, or an optional of these (`E9004`);
+refinements of its parameters and result are ranges and sized types (`E9007`). A translated method,
+and a translated function with a structured parameter, must be called by a `test` of its package
+(`E9008`).
 
 **The portable subset.** A translated body may contain only:
 
-- `let`, `if` / `else`, `return`;
-- arithmetic and comparisons on `Int`, `Float` and `Duration`; `Float(i)`, `Int(f)`, `min`,
-  `max`, `abs`, `floor`, `ceil`, `round`, `clamp`;
-- string templates over `String`, `Int` and enum values (no `Float`s, no format specs);
+- `let`, `var` and assignment, `if` / `else`, `match` (on enums, `Bool`, optionals of these, and
+  variant reads of `self` and of structured parameters), `for` over a range bounded by literals or
+  refined values, `break`, `continue`, `return`;
+- arithmetic and comparisons on `Int`, `Float`, `Float32` and `Duration`; `Float(x)`, `Float32(x)`, `Int(f)`, `min`, `max`, `abs`, `floor`, `ceil`, `round`, `clamp`, `sqrt`, `pow` with an `Int` exponent, and the bit functions (STDLIB.md §2.5);
+- string templates over `String`, `Int`, enum, `Float`, `Float32` and `Duration` values, with any format spec on integers and floats (STDLIB.md §9.5);
 - `and`, `or`, `not`, `??`;
 - reading fields of `self` and of parameters; enum members and variant cases;
-- calls to other exported functions of the same package.
+- calls to other exported functions of the same package, never leading back to the caller.
 
-Anything else (loops, collections, string functions, non-exported calls) is `E9001`, naming the
-construct and the way out: compute it at build time in an `export fn` over finite parameters, or keep it out of translated functions.
+Anything else (`while`, recursion, collections, string functions, non-exported calls) is `E9001`,
+naming the construct and the way out: compute it at build time in an `export fn` over finite
+parameters, or keep it out of translated functions; `while` and recursion name `for`. A `for` that
+can do more than 1,000,000 iterations, counting the loops it nests and the translated functions it
+calls, is `E9010` (CONFORMANCE.md §2.5).
 
 **Same result everywhere.** Integer overflow, division by zero, rounding and conversions behave
 differently in Go, C++ and TypeScript, so a translated body never uses the target's raw operators
@@ -1484,15 +1487,15 @@ emit view { out: "@web/studio/generated/items.view.json" }
 |---|---|---|
 | `out` | all | go, cpp: a directory; ts: a file ending in `.ts`; json: a file when it ends in `.json`, else a directory (§14.3); view: a file. Except for view, a list of such paths writes one copy per entry (§14.6) |
 | `values` | go, cpp, ts, json | which public values to emit; default (option omitted): all public values; an empty list is `E8009` |
-| `mode` | go, cpp, ts | `baked` (default), `embedded`, `data` or `types` (§14.2) |
+| `mode` | go, cpp, ts | `baked` (default), `embedded`, `data` or `types` (§14.2); cpp also `defines` |
 | `package` | go | Go package name (default: the last element of `out`, which every entry of a list must share, else `E8009`) |
-| `namespace` | cpp | C++ namespace (default: the package path with `.` replaced by `::`) |
+| `namespace` | cpp | C++ namespace (default: the package path with `.` replaced by `::`; not in `defines` mode, §14.2) |
 
 - A package has at most one `emit` per target (`E8002`). An unknown option, including `mode` on
   `emit json`, is `E8003`; an invalid value is `E8009`.
 - A code target (`go`, `cpp`, `ts`) always emits **every** public type, constant and `export fn`
-  of the package, used or not; `values` only selects values. Imported types are referenced, never
-  re-emitted (§14.6).
+  of the package, used or not, except a cpp emit in `defines` mode; `values` only selects values.
+  Imported types are referenced, never re-emitted (§14.6).
 - `emit view` writes the package's whole view model (§16.10).
 - Code and data outputs are written only when the build has no error. `emit view` is written even
   when there are errors, so the studio can show them. An output under an optional root absent on
@@ -1507,6 +1510,7 @@ emit view { out: "@web/studio/generated/items.view.json" }
 | `embedded` | the data file embedded in the binary plus a generated decoder | enum | medium data in Go (`go:embed`) or TS bundles |
 | `data` | a separate data file plus a generated loader that checks the fingerprint | string | large or often-tuned data: items, monsters, drop tables |
 | `types` | the read-only types plus a generated in-memory **decoder**; the runtime keeps reading its own file and passes the parsed JSON to the decoder. No file I/O, no fingerprint check (legacy files have no `$schema`) | string | migration, while a hand-written loader still reads the file |
+| `defines` (cpp only) | the package's `<last>.defines.gen.h` alone: no type, no value, no runtime header; no package may read its types | — | a vocabulary legacy C++ reads only through its `#define`s |
 
 Changing a value in `data` mode rebuilds only the data file: the runtime picks it up on restart or
 reload, without recompiling. Because table ids are a string type in `data` and `types` modes
@@ -1634,10 +1638,11 @@ runtime helper files are in [spec/CODEGEN.md](spec/CODEGEN.md), which wins on de
   (`Make_<T>`, C++ `detail::<P>Make`) exists for the generated code of other packages, not for
   runtimes (spec/CODEGEN.md §5.14).
 - **Files.** Per emit, and per copy of a list `out` (§14.6): Go `<out>/<gopkg>.gen.go` and the
-  helper package `<out>/rt/rt.go`; C++ `<last>.gen.h`, `<last>.gen.cpp` and the runtime headers
-  `canon_runtime.h` (always) and `canon_runtime_json.h` (`embedded`, `data` and `types` modes), plus
-  `<last>.defines.gen.h` when an enum has `@cpp(defines:)`; TypeScript the `out` file. `<last>` is
-  the last segment of the package; conformance files are listed in §15.6.
+  helper package `<out>/rt/rt.go`; C++ (except `defines` mode, which writes only the defines
+  header) `<last>.gen.h`, `<last>.gen.cpp` and the runtime headers `canon_runtime.h` (always) and
+  `canon_runtime_json.h` (`embedded`, `data` and `types` modes), plus `<last>.defines.gen.h` when
+  an enum has `@cpp(defines:)`; TypeScript the `out` file. `<last>` is the last segment of the
+  package; conformance files are listed in §15.6.
 - **Generated marker.** The first line of every generated file names the package directory it
   comes from: Go `// Code generated by canon from <dir>/. DO NOT EDIT.` (Go's own convention),
   C++ and TypeScript `// GENERATED by canon from <dir>/. DO NOT EDIT.` (`resource/vocab/`), JSON
@@ -1827,9 +1832,10 @@ Worked `ItemProp` example: [spec/CODEGEN.md](spec/CODEGEN.md) §7.8.
   `CanonRow<T, K>`: a row record's interface declares `id?` and `retired?`, present on every row.
 - Every call that builds a top-level table, frozen value or enum table is marked `/*#__PURE__*/`, so a bundler drops what a program never reads (CODEGEN.md §8.1).
 - `Int` is `number`. A value outside `Number.MAX_SAFE_INTEGER` in an emitted value is `E8101`,
-  unless the field is annotated `@ts(bigint)` (the only way to get a `bigint`, also for `UInt64`).
+  unless the field is annotated `@ts(bigint)` (the only way to get a `bigint`, also for `UInt64`); on an `export fn` it makes the fn's integers `bigint` (CODEGEN.md §4.1).
   Translated functions check integer inputs with `Number.isSafeInteger` and throw
   `CanonEvalError` (`E8303`) otherwise.
+- `CanonEvalError` and `CanonTable` are declared in each generated file; `e instanceof CanonEvalError` holds for an error any generated file throws, whichever file the class is imported from (CODEGEN.md §8.2). `export *` over two generated modules is `TS2308`: re-export those names from one of them.
 - `data` mode exports `decode<V>(json: unknown)` per value, and `types` mode `decode<T>` per public
   record and variant; neither does I/O: the page or process fetches or reads the file itself.
 - Precomputed `export fn` results are properties; translated ones are functions taking the value as
@@ -2553,7 +2559,8 @@ guarantee and step cost is in [spec/STDLIB.md](spec/STDLIB.md).
 | `String(x) -> String` | canonical text form (§2.5) |
 | `abs(x)` `min(a, b, …)` `max(a, b, …)` `clamp(x, lo, hi)` | on numbers and durations, all arguments of the same base type; `min` and `max` take at least 2 arguments and return the first of equal ones; `clamp` is `min(max(x, lo), hi)`, and `lo > hi` is `E4108`. On floats, −0.0 orders before +0.0, so every target gives the same bits |
 | `floor(x)` `ceil(x)` `round(x)` | `Float -> Int`; `round` rounds half away from zero; out of range is `E4103` |
-| `sqrt(x)` `pow(x, y)` | `Float`; a NaN or infinite result is `E4104` |
+| `sqrt(x)` `pow(x, n)` `pow(x, y)` | `Float` (`sqrt` of a `Float32` a `Float32`); `sqrt` correctly rounded; an `Int` exponent `n` by STDLIB.md §2.2's steps (the same bits in every target), a `Float` exponent at build time only; a NaN or infinite result is `E4104` |
+| `bitAnd(a, b, …)` `bitOr` `bitXor` `bitNot(x)` `shiftLeft(x, n)` `shiftRight(x, n)` | on `Int`, the 64-bit two's-complement pattern; never an overflow; `shiftRight` is arithmetic; a count outside 0..63 is `E4109` |
 
 There is no conversion between `Int` and `Duration`: write `n * 1s` and `Int(d / 1ms)`.
 

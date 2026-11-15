@@ -536,11 +536,11 @@ type ExportFn struct {
     Kind    FnKind           // Precomputed | Lookup | Translated (SPEC §9.4)
     Results []value.Value    // Precomputed: one per receiver value, in value order
     Table   *LookupTable     // Lookup: dense, in CODEGEN.md §5.10 domain order (CG-08)
-    Domains [][]value.Value  // Lookup: each parameter's domain in §5.10 order, receivers or not (DECISIONS 323, §4 review rule)
+    Domains [][]value.Value  // Lookup: each parameter's domain in §5.10 order (an integer's values ascending; 530), receivers or not (DECISIONS 323, §4 review rule)
     Body    PExpr            // Translated: portable-subset expression tree, typed
     Vectors []Vector         // Translated: from internal/conform
 }
-type PExpr interface{ pexpr() }   // Lit, Param, SelfField, Unary, Binary, Call(builtin), CallExport, If, Let, Template, Coalesce, EnumMember
+type PExpr interface{ pexpr() }   // Lit, ParamRef, ReadRef, LocalRef, Unary, Binary, Call, CallFn, If, Let, Template, Coalesce, IsCase, Match, NoneLit, Wrap, Unwrap, IsNone, RecordLit, Index, Len, KeyRead, Convert, Block; statements LetStmt, VarStmt, AssignStmt, IfStmt, MatchStmt, ForRange, ForList, BreakStmt, ContinueStmt, ReturnStmt (520, 521, 522, 523, 524, 531, 534; §4 review rule)
 type Emit struct {
     Target Target; Out string              // Out as written, or a root name's expansion (CODEGEN.md §2.1): a resolvable path, for messages and build's checks
     Dir      string                        // output directory (a ts emit's: its file's), project-relative through the declared roots
@@ -693,17 +693,20 @@ const NoneIndex = -1
 - Every map is complete for the nodes of every declaration that is not broken: a consumer that
   finds no entry has found a checker bug. Maps are looked up, never iterated for output
   (`maprange`, §7.5). Every identifier is in `Defs`, `NameUses`, `Uses`, `Keys`, `Symbols` or
-  `NameKeys`, unless it is the `.k` of an amend path into a keyed list reached through a variant
-  case's field, a map value or a list element, which no `types.Collection` names in v0.3
-  (DECISIONS 470), or unless it names no object (an annotation, a project key, an emit target, an option or a
-  built-in's parameter, an `expect` outcome or code); `emit … values:` names and the `{f}`
-  variables of `@files` templates are in `Uses` (the `.g` of `{f.g}` in `NameUses`; a `g` that
-  several cases of a variant `f` declare is an occurrence of each, marked ambiguous, as is an
-  amend segment through such a field; a field typed by one case is not a variant and is never
-  ambiguous; the names after an ambiguous segment are resolved in every candidate's type, plain when
-  they name one declaration across them, else ambiguous under each) (DECISIONS 275). `Occurrence` is `{File, Span, Kind, Site,
-  Ambiguous}`. `Program.Occurrences(Object)`
-  lists every recorded occurrence of an object, built lazily once (additive, DECISIONS 275).
+  `NameKeys`, unless it is a `.k` naming an entry of a keyed list reached through a variant case's
+  field, a map value or a list element (after any step that is no record field), in an amend path
+  or as a value (`amend b { v.items.k: … }`, `v.items.k`, `m["a"].k`, `ls[0].k`): no let or record
+  field owns such a list, so no `types.Collection` names it and none will; its key is looked up by
+  name at evaluation (`Selection.Obj` nil) (DECISIONS 470, 558), or unless it names no object (an
+  annotation, a project key, an emit target, an option or a built-in's parameter, an `expect`
+  outcome or code); `emit … values:` names, the `{f}` variables and the `{m}` method names of
+  `@files` templates are in `Uses` (the `.g` of `{f.g}` in `NameUses`; a `g` that several cases of
+  a variant `f` declare is an occurrence of each, marked ambiguous, as is an amend segment through
+  such a field; a field typed by one case is not a variant and is never ambiguous; the names after
+  an ambiguous segment are resolved in every candidate's type, plain when they name one
+  declaration across them, else ambiguous under each) (DECISIONS 275, 570). `Occurrence` is
+  `{File, Span, Kind, Site, Ambiguous}`. `Program.Occurrences(Object)` lists every recorded
+  occurrence of an object, built lazily once (additive, DECISIONS 275).
 - A recovery node (`BadExpr`, `BadType`, `BadStmt`, `BadDecl`, GRAMMAR.md §10) makes the
   declaration holding it broken; a `BadExpr` or `BadType` is typed `types.ErrorType` (TYPES.md
   §1) and nothing else is recorded for any of them; a top-level `BadDecl` declares nothing.
@@ -1146,7 +1149,7 @@ has a span), `Format` idempotence, `FormatJSONSource` idempotence, wire round tr
 (`decode(encode(v)) == v`, the `@text` JSON form of WIRE.md §8.5 included, DECISIONS 308), path
 `Parse`/`String` round trip, and edit invariants (API.md M6).
 The edit fuzz (`make fuzz-edit`) fails when it never leaves its baseline or falls under its
-throughput floor (§7.6): a fuzz run that does not fuzz is not a pass. The other targets have no
+throughput floor (§7.6): a fuzz run that does not fuzz is not a pass. The C++ reader's coverage-guided fuzz (`make fuzz-reader`) drives TestReaderMatchesV020's differential driver (v0.2.0's reader against this compiler's) with clang's libFuzzer under AddressSanitizer and UndefinedBehaviorSanitizer; it fails on a difference, a sanitizer report, or a run that never leaves its seeds or falls under its execution floor. The other targets have no
 such judge yet (DECISIONS 261).
 
 A program generator in `internal/testkit` (M1.5, DECISIONS 200) drives four nightly property
@@ -1167,8 +1170,10 @@ A counterexample is shrunk and kept as a txtar case.
 
 Generated code is compiled and its tests run in CI: the current Go (in a temporary module);
 GCC 9 and current, Clang 10 and current, MSVC 19.2x; nlohmann/json 3.9 and current (vendored under
-`internal/testkit/third_party/`); TypeScript 5.0 and current with Node 20 and current. C++ is built
-with `-ffp-contract=off` (CNF-03).
+`internal/testkit/third_party/`); TypeScript 5.0 and current with Node 20 and current. Every example's conformance files run in `make check` (CONFORMANCE §7.1). C++ is built
+at each compiler's default contraction; the Float translations are also compiled at
+`-O2 -march=x86-64-v3` with GCC and Clang (`-ffp-contract=fast` for Clang), scanned for fused
+multiply-adds, and run where the CPU has FMA (CNF-03, CONFORMANCE.md §5).
 
 ### 7.9 Missing feature examples (ORG-03)
 
@@ -1218,7 +1223,7 @@ order shown, and ends with one `summary` object:
 | `explain` | `{"explain":{"path":…,"type":…,"text":…,"value":<wire JSON>,"origin":{…},"parts":[…]}}` (parts recursive to `--depth`) |
 | `refs` | `{"ref":{"kind":…,"package":…,"path":…,"file":…,"line":…,"col":…}}` per ref (`path` omitted for `code`, `view`, `check` and `layer` refs, which have none), then `{"summary":{"target":…,"count":14}}` |
 | `graph` | `{"node":{"id":…,"kind":…,"package":…,"type":…,"retired":true,"file":…,"line":…,"col":…}}` per node, then `{"edge":{"from":…,"path":…,"pattern":…,"to":…,"kind":…,"computed":true,"file":…,"line":…,"col":…}}` per edge (`retired`, `computed` only when true), then `{"summary":{"nodes":…,"edges":…,"groups":…}}` (CLI.md §3.18) |
-| `lint` (always) | with `--fix`, first `{"fix":{"code","file","line","col","request":{…}}}` per fix in finding order; then one finding per line (API.md F5); then check's summary |
+| `lint` (always) | with `--fix`, first `{"fix":{"code","file","line","col","request":{…}}}` per fix in finding order; then one finding per line (API.md F5); then the summary line in `check`'s form, counting the lint's own findings |
 | `fmt` | in every mode: findings, then `{"file":…,"formatted":false}` per unformatted file (with `"diff":…` under `--diff`), then `{"summary":{"files":n,"unformatted":k}}` |
 | `i18n status` | `{"i18n":{"package":…,"lang":…,"translated":…,"missing":…,"unknown":…}}` per pair |
 | `version` | `{"version":{"compiler":…,"languages":[…],"fingerprint":"canon-fp v1","viewModel":"canon-vm/1","lock":"canon.lock v1","commit":…}}` |
@@ -1457,7 +1462,7 @@ The one gate, the same for every contributor (the repository is public) and in C
   `spec/ERRORS.md` and the `internal/diag/codes.go` generated from it (`diag.E3501`, §4.4), so no
   code string or message text appears in any other file. The
   numbers the documents fix are named constants of the package that enforces them: the call-depth
-  limit 10 000 and the default budget (`eval`), the 65 536 lookup cells and the 1 000 000 steps per
+  limit 10 000 and the default budget (`eval`), the 8 192 lookup cells (`types`) and the 1 000 000 steps per
   conformance vector (`conform`), the width 100 (`format`), the 20 digits of a format spec
   (`syntax`), the 512 JSON nesting levels (`jsonsrc`).
 - **Errors.** Sentinels in `<pkg>/errors.go`, wrapped with `%w`, compared with `errors.Is`. The

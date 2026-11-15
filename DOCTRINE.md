@@ -46,10 +46,10 @@ real data lives only in the git-ignored `testdata-real/` and runs through opt-in
 
 ## §5 Determinism
 
-No output depends on map order, scheduling, directory listing order, the clock, the environment
-or the checkout path (IMPLEMENTATION-PLAN §1.4, §7.5, §10): sorted iteration, `/` paths, `\n`
-line ends, byte-order path sorting, case-sensitive names. A `range` over a map in an output
-package needs `//canon:unordered` with a reason.
+No output depends on map order, scheduling, directory listing order, the clock, the environment,
+the host's CPU or the checkout path (IMPLEMENTATION-PLAN §1.4, §7.5, §10): sorted iteration, `/`
+paths, `\n` line ends, byte-order path sorting, case-sensitive names. A `range` over a map in an
+output package needs `//canon:unordered` with a reason.
 
 ## §6 Performance
 

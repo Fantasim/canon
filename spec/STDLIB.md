@@ -34,9 +34,12 @@ Constraints on type parameters:
 |---|---|
 | `Num` | `Int` (any width), `Float` (any width) |
 | `NumD` | `Num` or `Duration` |
+| `Flt` | `Float` (any width) |
 | `Ord` | `Int`, `Float`, `Duration`, `String`, an `ordered` enum (TYPES.md §7.5) |
 | `Eq` | every type except function types (TYPES.md §7.5) |
 | `Key` | a valid map key type (TYPES.md §9.2) |
+
+A `Num`, `NumD` or `Flt` type parameter is bound to the join (TYPES.md §6.4) of the types of its arguments that are not literals, or, when every argument is a literal, of the literals' types (an integer literal is `Int`, `Float` for `Flt`), and every argument is then checked against it: `min(f32, f64)` is a `Float`; `min(f32, 0.5)` and `clamp(f32, 0.0, 1.0)` are `Float32`s; `min(1, 2)` is an `Int` and `sqrt(2)` a `Float`.
 
 A type argument that breaks its constraint is `E3002` at the argument (or `E3310` for `Ord`).
 
@@ -89,16 +92,19 @@ Static errors are reported by the checker.
 | `Int(x: Float) -> Int` | truncates toward zero | `E4103` if outside the `Int` range | 0 |
 | `Int(x: Int) -> Int` | `x` (a sized value as `Int`) | | 0 |
 | `Float(x: Int) -> Float` | exact when \|x\| ≤ 2^53, else nearest-even | | 0 |
-| `Float(x: Float) -> Float` | `x` | | 0 |
+| `Float(x: Float) -> Float` | `x`; a `Float32` `x` is widened exactly | | 0 |
+| `Float32(x: Int) -> Float32` | nearest binary32, ties to even (exact when \|x\| ≤ 2^24) | | 0 |
+| `Float32(x: Float) -> Float32` | nearest binary32, ties to even | `E4104` if it rounds to an infinity | 0 |
 | `String<T: Eq>(x: T) -> String` | the canonical text form (§9) | | 1 per value visited (§9.1) |
+
+In `Float32(e)`, a float literal `e` is a `Float32` literal (TYPES.md §5.3). A `Float32` argument of a `Float` parameter (`Int`, `floor`, `ceil`, `round`, `pow`) is widened exactly.
 
 There is no conversion between `Int` and `Duration`: write `n * 1s` for `Int → Duration` and
 `Int(d / 1ms)` for `Duration → Int` (milliseconds).
 
 ### 2.2 Math (STD-05)
 
-All arguments of one call have the same base type (an integer literal is accepted where the
-others are `Float`). Mixing types is `E3002`.
+All arguments of one call are integers, floats or durations; floats of both widths mix, the call taking their join, `Float` (§1.1), and a literal takes the others' type. Mixing integers with floats is `E3002`, except `pow`'s exponent, an `Int` or a `Float` (below).
 
 | Signature | Result | Errors | Cost |
 |---|---|---|---|
@@ -109,8 +115,15 @@ others are `Float`). Mixing types is `E3002`.
 | `floor(x: Float) -> Int` | largest integer ≤ `x` | `E4103` | 0 |
 | `ceil(x: Float) -> Int` | smallest integer ≥ `x` | `E4103` | 0 |
 | `round(x: Float) -> Int` | nearest integer, **half away from zero** (`round(2.5) == 3`, `round(-2.5) == -3`) | `E4103` | 0 |
-| `sqrt(x: Float) -> Float` | IEEE square root | `E4104` if `x < 0` | 0 |
-| `pow(x: Float, y: Float) -> Float` | IEEE `pow` | `E4104` if the result is NaN or infinite (`pow(0.0, -1.0)`, `pow(-8.0, 0.5)`) | 0 |
+| `sqrt<T: Flt>(x: T) -> T` | the square root, correctly rounded (IEEE 754 squareRoot); a `Float32` is the binary64 square root rounded once to binary32; `sqrt(-0.0)` is `-0.0` | `E4104` if `x < 0` | 0 |
+| `pow(x: Float, y: Int) -> Float` | `x` to the integer power `y`, by the steps below, the same bits in the evaluator and every translation | `E4104` if the result is infinite (`pow(0.0, -1)`, `pow(10.0, 309)`) | 0 |
+| `pow(x: Float, y: Float) -> Float` | `x` to the power `y`, computed as below, the same bits on every host; at build time only (CONFORMANCE.md §2.2) | `E4104` if the result is NaN or infinite (`pow(0.0, -1.0)`, `pow(-8.0, 0.5)`) | 0 |
+
+**`pow` with an `Int` exponent.** The row is chosen by the static type of `y` (TYPES.md §12.2): an integer type, or an integer literal, chooses `pow(x: Float, y: Int)`; a `Float` chooses `pow(x: Float, y: Float)`. So `pow(x, 2)` is the integer form and `pow(x, 2.0)` the real one, which a translated function refuses. An optional exponent chooses by its content and is `E3403`. The integer form is computed by these steps and no other: (1) `m` is `|y|` as an unsigned 64-bit integer (`|−2^63|` is `2^63`), `r` is `1.0`, `b` is `x`; (2) while `m > 0`: if `m` is odd, `r = r × b`; then `m = ⌊m / 2⌋`; then, if `m > 0`, `b = b × b`; (3) if `y < 0`, `r = 1.0 / r`; (4) the result is `r`, `E4104` when infinite. Each `×` and `/` is one IEEE 754 binary64 operation rounded to nearest, ties to even. Infinities and zeros on the way are kept (`pow(1e200, -2)` is `0.0`); NaN cannot occur; `pow(x, 0)` is `1.0` for every `x`. These are the products of Go's `math.Pow` for an integral exponent: the results agree with it except where a value on the way is subnormal or `|y| > 2^53`. There is no `pow` of two `Int`s: `pow(Float(b), n)` is exact while the result is at most 2^53, and `shiftLeft(1, k)` is 2^k.
+
+**`pow` with a `Float` exponent** is computed in this order: an integral `y` with `|y| < 2^63` by the steps above, on `y`'s integer value; an integral `y` with `|y| ≥ 2^63` gives `1.0` when `|x| = 1`; `0.0` when `|x| < 1` and `y > 0`, or `|x| > 1` and `y < 0`; `E4104` when `|x| < 1` and `y < 0`, or `|x| > 1` and `y > 0`; `x = 0` (either sign) gives `+0.0` when `y > 0` and `E4104` when `y < 0`; `x < 0` with a non-integral `y` is `E4104`; `y = 0.5` is `sqrt(x)` and `y = -0.5` is `1.0 / sqrt(x)`; otherwise `exp(y × ln x)` is evaluated with 128 bits of precision and rounded once to the nearest binary64, ties to even, `E4104` when infinite. No step depends on the host, so a lookup table built from it has the same cells on every machine (533).
+
+`pow` has no `Float32` form: a `Float32` argument is widened and the result is a `Float`.
 
 `min` and `max` return the first of equal arguments. Floats compare by IEEE value, except that
 **`-0.0` orders before `+0.0`** (the `minimum` and `maximum` of IEEE 754-2019): `min(0.0, -0.0)` is
@@ -145,6 +158,21 @@ a node that is its own parent.
 | Signature | Result | Errors | Cost |
 |---|---|---|---|
 | `positional(x: Int) -> Int` | `x`, no longer an entry position (EVALUATION.md §13.1): a position written to an output on purpose, such as a legacy row number | | 0 |
+
+### 2.5 Bits
+
+The bit functions act on the 64-bit two's-complement pattern of `Int` values (every integer type is `Int` in expressions, TYPES.md §7.2; a sized result is checked where it is stored). They are not arithmetic and never overflow (EVALUATION.md §6.1).
+
+| Signature | Result | Errors | Cost |
+|---|---|---|---|
+| `bitAnd(a: Int, b: Int, …: Int) -> Int` | bitwise AND of every argument; at least 2 (`E3004`) | | 0 |
+| `bitOr(a: Int, b: Int, …: Int) -> Int` | bitwise OR | | 0 |
+| `bitXor(a: Int, b: Int, …: Int) -> Int` | bitwise exclusive OR | | 0 |
+| `bitNot(x: Int) -> Int` | bitwise complement, `−x − 1` | | 0 |
+| `shiftLeft(x: Int, n: Int) -> Int` | `x` moved `n` bits toward bit 63, zeros entering at bit 0, bits moved past bit 63 dropped (`x × 2^n` modulo 2^64) | `E4109` unless `0 ≤ n ≤ 63` | 0 |
+| `shiftRight(x: Int, n: Int) -> Int` | arithmetic: `⌊x / 2^n⌋`, copies of bit 63 entering at the top | `E4109` unless `0 ≤ n ≤ 63` | 0 |
+
+A count written as an integer literal, negated or not, outside 0..63 is reported statically with the same code. A count outside 0..63 has no meaning the targets share (C++ leaves it undefined, JavaScript masks it, Go gives 0): test or clamp it first. There is no logical right shift: mask after shifting, `bitAnd(shiftRight(x, n), bitNot(shiftLeft(-1, 64 - n)))`. Canon has no bitwise operators: `&`, `^` and `~` are not tokens and `|` is union, so C's `&`-below-`==` trap cannot occur. These free functions are shadowed by any user name (TYPES.md §3.3).
 
 ---
 
@@ -250,7 +278,7 @@ element of its result.
 | `all(pred: fn(T) -> Bool) -> Bool` | every element satisfies `pred` (stops at the first failure) | `true` | | visited |
 | `count(pred: fn(T) -> Bool) -> Int` | number of elements satisfying `pred` | `0` | | n |
 | `isUnique() -> Bool` | no two elements are equal | `true` | | n |
-| `sum() -> T` (`T: NumD`) | sum, left to right | `0`, `0.0` or `0s` | `E4101` (Int, Duration), `E4104` (Float); `E3314` if the element type is unknown | n |
+| `sum() -> T` (`T: NumD`) | sum, left to right (a `Float32` list adds in binary32, TYPES.md §7.3) | `0`, `0.0` or `0s` | `E4101` (Int, Duration), `E4104` (Float, Float32); `E3314` if the element type is unknown | n |
 | `min() -> T?` (`T: NumD`) | smallest element, first of ties | `none` | | n |
 | `max() -> T?` (`T: NumD`) | largest element, first of ties | `none` | | n |
 | `minBy<K: Ord>(f: fn(T) -> K) -> T?` | element with the smallest key, first of ties | `none` | | n |
@@ -414,7 +442,7 @@ on the text produced.
 
 For a finite `x ≠ 0`, let `k`, `n`, `s` be integers with `k ≥ 1`, `10^(k−1) ≤ s < 10^k`,
 `s × 10^(n−k) = x` (for binary32: the value rounds to `x` as binary32), and `k` as small as
-possible; if several `s` qualify, take the one for which `s × 10^(n−k)` is closest to `x`. With
+possible; if several `s` qualify, take the one for which `s × 10^(n−k)` is closest to `x`, and of two equally close, the even one. With
 `d` the `k` digits of `s`:
 
 | Condition | Text |
@@ -456,8 +484,7 @@ width = 1 to 99          digits: 0 to 20
 A spec is allowed only on `Int` (any width) and `Float` (any width) expressions, and `x`/`X` on
 `Int` only; on any other type it is `E4503` (static). `x` or `X` with `,` or `.N`, `0` with `,`, a
 `0` with no width after it and a width of 0 are syntax errors (`E1101`; DECISIONS 358). The spec's syntax, including the limit of 20 digits after `.`, is
-GRAMMAR.md's (`E1101`, GRAMMAR.md §2.6). Translated functions allow no spec (SPEC §9.4,
-CONFORMANCE.md §2.2). The steps, in order:
+GRAMMAR.md's (`E1101`, GRAMMAR.md §2.6). Translated functions allow every spec (CONFORMANCE.md §2.2, §3). The steps, in order:
 
 1. **`x`, `X`**: the magnitude of the `Int` in lowercase or uppercase hexadecimal, with no prefix
    and no leading zeros (`0` for zero); a prefix is template text (`"0x{n:08x}"`). A negative value
@@ -522,6 +549,7 @@ source of diagnostics (DECISIONS 27); this table says when each code fires.
 | E4106 | error | `split("")`, `replace("", b)` |
 | E4107 | error | string slice not at a character boundary |
 | E4108 | error | `clamp(x, lo, hi)` with `lo > hi` |
+| E4109 | error | `shiftLeft` or `shiftRight` with a count outside 0..63 (static for an integer literal) |
 | E4501 | error | a cycle among the elements of `topoSort` |
 | E4502 | error | duplicate key in `toMap` |
 | E4503 | error | format spec on a non-numeric type, or a function value in a template or `String(x)` (static) |

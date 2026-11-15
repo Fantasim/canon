@@ -78,7 +78,7 @@ in [§12](#12-diagnostics).
 | Target | `out` | Modes | Default mode | Other options |
 |---|---|---|---|---|
 | `go` | directory (one Go package) | `baked`, `embedded`, `data`, `types` | `baked` | `package` (default: last element of `out`, the same for every entry of a list); `open` (`types` mode, [§5.2](#52-enums)) |
-| `cpp` | directory | `baked`, `embedded`, `data`, `types` | `baked` | `namespace` (default: package path with `.` → `::`); `open` (`types` mode, [§5.2](#52-enums)) |
+| `cpp` | directory | `baked`, `embedded`, `data`, `types`, `defines` | `baked` | `namespace` (default: package path with `.` → `::`; refused in `defines` mode); `open` (`types` mode, [§5.2](#52-enums)) |
 | `ts` | file ending in `.ts` | `baked`, `embedded`, `data`, `types` | `baked` | `open` (`types` mode, [§5.2](#52-enums)) |
 | `json` | WIRE.md | — | — | `values` |
 | `view` | VIEWMODEL.md | — | — | — |
@@ -91,6 +91,13 @@ in [§12](#12-diagnostics).
   `nlohmann` (reserved: the runtime's and the libraries' namespaces), a `ts` `out` not ending in
   `.ts`, a `values` item that is not a public top-level `let` of the package or is listed twice,
   an empty `values` list (`E8009` `valuesEmpty`).
+  A `defines` emit ([§2.2](#22-what-each-mode-contains)) takes `out` and `mode` alone: `namespace`
+  or `values` in one is `E8009` `definesOption`, at the option, once per option word, and stands
+  alone for it: the option's value is not judged (no `namespace`, `reservedNamespace`, `cName`,
+  `values`, `valuesTwice`, `valuesEmpty` or `kind`), though `optionTwice` still judges a repeat; its
+  default namespace, which nothing writes, is not judged; a `defines` emit of a package where no
+  public enum or constant has `@cpp(defines:)` writes nothing and is `E8009` `definesEmpty`, at the
+  target word (DECISIONS 569).
   `out` is required for every target (`E8009` `missing` without it).
   Every segment of the project-relative path an `out` resolves to (its root's path included; for
   an unrooted `out`, the directory of the file that holds the emit) uses only the portable
@@ -134,9 +141,10 @@ in [§12](#12-diagnostics).
   (`E8009` `openTwice`) and an empty list (`E8009` `openEmpty`). Open enums: §5.2.
 - `values` (default: every public value, in declaration order) selects the values emitted. An
   explicit `values: []` is refused (`E8009` `valuesEmpty`): omit `values` to mean every value
-  (DECISIONS 319). Every emit always contains **every public type, enum, constant and export
-  fn** of the package, used or not (EMT-07). Imported types are referenced, never re-emitted.
-  `values` never selects table ids: every emit but `types` also declares the id type of every public table of the package, selected or not (§5.3), because an export fn, a field or another package's emit may name it (DECISIONS 413).
+  (DECISIONS 319). Every emit but a `defines` one always contains **every public type, enum,
+  constant and export fn** of the package, used or not (EMT-07). Imported types are referenced,
+  never re-emitted.
+  `values` never selects table ids: every emit but `types` and `defines` also declares the id type of every public table of the package, selected or not (§5.3), because an export fn, a field or another package's emit may name it (DECISIONS 413).
 - TypeScript `embedded` produces exactly the `baked` output (a bundle has no separate file).
 
 ### 2.2 What each mode contains
@@ -151,9 +159,9 @@ in [§12](#12-diagnostics).
 | public decoders ([§5.13](#513-types-mode-decoders)) | — | — | — | yes |
 | make hooks ([§5.14](#514-make-hooks)), Go and C++ | yes | yes | yes | yes |
 | precomputed getters | yes | yes | yes (from `$` keys) | `E8014` |
-| package-level export fns without runtime input | yes | yes | `E8013` | `E8014` |
-| methods with finite parameters | yes | yes | enum and `Bool` parameters only (`E8013`) | `E8014` |
-| translated functions | yes | yes | yes | yes |
+| package-level precomputed and lookup fns | yes | yes | `E8013` | `E8014` |
+| methods that are lookups (SPEC §9.4) | yes | yes | enum and `Bool` parameters only (`E8013`) | `E8014` |
+| translated functions | yes | yes | yes, without key reads (`E8013`) | yes, without key reads (`E8014`) |
 | `LoadInputs` ([§5.12](#512-runtime-inputs)) | yes | yes | yes | — |
 | C++ needs nlohmann/json | no | yes | yes | yes |
 
@@ -164,14 +172,24 @@ In `data` and `embedded` mode, an emitted value must be a table, a keyed list or
 table entry that also carries it reads the const (a const reads no `let`, SPEC §4.1; DECISIONS
 349).
 
+**`defines` mode** (C++ only; DECISIONS 569) writes the package's `<last>.defines.gen.h` (§7.9),
+the same bytes every other mode writes, and nothing else: no type, value, table id, decoder, make
+hook, function, runtime header or conformance file, whatever the package holds. Its emit is judged
+by §7.9's define rules, the `out` rules and `@cpp(name:)`'s validity (`E8011` `override`, §3.5)
+only; for every other rule of this document and of CONFORMANCE.md (plan names, generator refusals,
+`E8202`, translation and conformance vectors), the package has no cpp emit. No package can read
+it: a cpp emit that uses one of its types is `E8004` `definesOnly` (§2.8). Use it for a package
+whose only C++ consumer is legacy code including its defines.
+
 Two modes are not built in v0.1 (DECISIONS 320, 335): Go `embedded` and C++ `embedded`. An emit
 in one is `E8019` `unbuilt` at stage E, naming `baked` as the mode to use instead. Every other construct a generator cannot write is
 `E8019` with its kind and its way out (ERRORS.md §1.4, DECISIONS 305).
 
 Every mode holds values of another package's records, variants, dependent types and tables, as
-values and inside fields, whatever that package's mode: the holding package builds them itself,
-through the owner's make hooks ([§2.8](#28-cross-package-references), DECISIONS 323). A
-package's public decoders are `types`-mode API only; no other package calls them.
+values and inside fields, whatever that package's mode, `defines` excepted (§2.8): the holding
+package builds them itself, through the owner's make hooks ([§2.8](#28-cross-package-references),
+DECISIONS 323). A package's public decoders are `types`-mode API only; no other package calls
+them.
 
 ### 2.3 Files
 
@@ -180,7 +198,7 @@ The compiler writes, per emit:
 | Target | Files (`<last>` = last segment of the Canon package; `<gopkg>` = Go package name) |
 |---|---|
 | Go | `<out>/<gopkg>.gen.go`; `<out>/<gopkg>_conformance_test.go` if the package has a translated function; `<out>/rt/rt.go`; in `embedded` mode, `<out>/<value>.json` per emitted value |
-| C++ | `<out>/<last>.gen.h`, `<out>/<last>.gen.cpp`; `<out>/<last>_conformance.gen.cpp` if the package has a translated function; `<out>/<last>.defines.gen.h` if an enum has `@cpp(defines:)`; `<out>/canon_runtime.h`; `<out>/canon_runtime_json.h` in `embedded`, `data` and `types` mode |
+| C++ | In `defines` mode, only `<out>/<last>.defines.gen.h`; otherwise `<out>/<last>.gen.h`, `<out>/<last>.gen.cpp`; `<out>/<last>_conformance.gen.cpp` if the package has a translated function; `<out>/<last>.defines.gen.h` if an enum has `@cpp(defines:)`; `<out>/canon_runtime.h`; `<out>/canon_runtime_json.h` in `embedded`, `data` and `types` mode |
 | TS | `<out>` (for example `generated.ts`); `<dir of out>/<last>.conformance.test.ts` if the package has a translated function |
 
 - Two outputs with the same path, or with paths that differ only in letter case, are WIRE.md's
@@ -281,7 +299,8 @@ writes into (each copy's `out`, a file-mode `out`'s directory, Go's `<out>/rt`; 
 regular, non-hidden file that carries a marker of this section (a `.json`'s top-level `"$schema"`
 included) and that no emit of the build writes (any target, whatever `--target`) is `E8029` under
 `build --check` and `W8030` in a plain build, when its marker names a selected package or no
-package of the project (a runtime file: when no emit of the build writes into its directory).
+package of the project; a runtime file is judged like any other marked file, whether or not the
+build writes into its directory (DECISIONS 569).
 `canon` never deletes it: a marker proves nothing (a text file is removed only on `canon.outputs`'
 hash, §2.9). Text files carry no marker and stay §2.9's. A dead run's staging files are removed
 by a later build only beside outputs it writes or removes under its locks (DECISIONS 351, 352):
@@ -438,7 +457,12 @@ on its kind-enum member (§5.5). Undocumented items get no comment (the build wa
 ### 2.8 Cross-package references
 
 A generated type may use a type of an imported package (EMT-06). The imported package must have
-an emit for the same target, else `E8004`. An imported type is referenced, never re-emitted.
+an emit for the same target, else `E8004`. For C++ that emit must write code: a cpp emit in
+`defines` mode writes no type, so a cpp emit that uses a type of its package, directly or through
+other packages' types, is `E8004` `definesOnly`, which stands alone for that import (no `noCopy`,
+`consumerCopy`, `E8022`, `E8025` or `E8019` on it); a `@text` result reaching it has no decoder
+(DECISIONS 340, 569). A `defines` emit itself names no other package. An imported type is
+referenced, never re-emitted.
 Every package an emit's types reach (fields, cases, export fns, dependent branches, followed
 through other packages) is an import of that emit, not only its direct imports, since its readers
 and literals may build a value of any of them (DECISIONS 279 for `ts`, 323 for `go` and `cpp`):
@@ -672,13 +696,13 @@ later decision may make it an error (DECISIONS 379).
 
 ### 2.11 Function size
 
-A generator never writes a function whose body grows past a line budget because of the data's size. The budget is **1,000 lines of body** (the lines between the opening and the closing brace), the same in every target (DECISIONS 435).
+A generator never writes a function whose body grows past a line budget because of the data's size. The budget is **1,000 lines of body** (the lines between the opening and the closing brace), the same in every target (DECISIONS 435). A TypeScript arrow function whose body is an expression, not a block, has no braces and so no body here: like a list constant's literal, it is one statement (`canonList(($r) => [$r(e1), …])`).
 
 - **Cut.** A body of more than 1,000 lines is cut between whole statements into parts of at most 1,000 lines, which the function calls in order. A statement is never cut: one longer than 1,000 lines is a part of its own, and a function of a single statement (a list constant's literal) is as long as that statement.
 - **C++.** `<P>Access::Build` is cut into `Build<N>` parts (§7.3); a class's `detail::Decode` is cut into `Decode<N>` parts, static members of `<P>Access` that `Decode` calls in order, each holding whole fields (§7.6). The header is the same with or without the cut.
 - **Go.** `build<Last>` is cut into `build<Last>_<N>` parts that take the baked data (§5.9); a class's `decode<T>` into `decode<T>_<N>` parts that take the object and the value, each holding whole fields; a part holding an `@json(inline)` variant's field also takes the whole document (`raw`), which that case decoder reads. A decoder that binds no object (a `types`-mode decoder whose only read fields are `@json(inline)` variants, §5.13) still checks that the document is an object before its first part, and its parts take the document and the value, not the object.
 - **TypeScript.** Nothing is cut: a record's reader is a line or two per field, and a table of rows is one array literal.
-- **Not cut.** The reader of another package's class (§2.8) holds each member in a local and builds the value through its owner's hook, so it is as long as the class's decoder; a class of more than about 200 members read across packages exceeds the budget. A make hook (a line per member), a variant's or a dependent type's tag switch (a case per case) and a TypeScript reader (about 2.0 lines per field, measured) also follow a type's width, not the data's: they reach the budget only for a wide type, a TypeScript reader at about 500 members and a make hook or a tag switch at about 1,000, beyond any measured one. Enum helpers (§5.2) and lookups over an enum read the enum's tables, a constant number of lines whatever the members.
+- **Not cut.** The reader of another package's class (§2.8) holds each member in a local and builds the value through its owner's hook, so it is as long as the class's decoder; a class read across packages exceeds the budget from about 80 members in Go and about 170 in C++ (12.6 and 5.8 lines per member, measured). A make hook (a line per member), a variant's or a dependent type's tag switch (a case per case) and a TypeScript reader (about 2.0 lines per field, measured) also follow a type's width, not the data's: they reach the budget only for a wide type, a TypeScript reader at about 500 members and a make hook or a tag switch at about 1,000, beyond any measured one. Enum helpers (§5.2) and lookups over an enum read the enum's tables, a constant number of lines whatever the members. The function that calls the parts holds one call per part, so it reaches the budget only past about a million lines of parts; no measured data comes near. Translated bodies are not cut (they follow the source).
 - **Same behaviour.** A cut function reads, fails and reports exactly as the whole did; the first failure is the same.
 - **Names.** `Decode<N>` and `Build<N>` (C++), `build<Last>_<N>` and `decode<T>_<N>` (Go) are generated names (§3.5).
 - **Test.** Generator tests measure every function for a record of 300 members and for a table of 10,000 rows in every target and mode, and for an enum of 5,000 members; none exceeds 1,000 lines unless it is one statement.
@@ -835,7 +859,8 @@ local a `$` suffix, below):
 
 `@go(name: "…")`, `@cpp(name: "…")` and `@ts(name: "…")` replace the whole generated name of a
 field getter, type, enum member, case, value accessor, constant or export fn in that target
-(`@cpp(name: "GetID")`). A `@cpp(name:)` override on a type carries into the names C++ derives
+(`@cpp(name: "GetID")`). On a declaration no generator writes, an override is `E1118`
+(GRAMMAR.md §8.3). A `@cpp(name:)` override on a type carries into the names C++ derives
 from it as `@go(name:)` does below (the branch enum `<T>Branch`, `Decode<Alias>`, the kind enum
 `<T>Kind`). The argument must be an identifier that is not reserved (`E8011`); a
 `@go(name:)` override names public API (§1.3), so it must also be exported (`E8011`).
@@ -921,7 +946,7 @@ distinct `package` option on one of their emits (DECISIONS 323). C++ readers are
 whole package path and have internal linkage (§2.7), and `<P>Make` is always written qualified,
 so they never meet. A generated C++ name that a package this one does not read writes as a `#define` is `E8005` (§7.9).
 
-Under an emit mode `check` refused (`E8009`), every name check of that target (its own plan, the names a shared namespace holds, `#define` duplicates, `foreignDefine` and its variants) judges what the plans of every valid mode of that target have in common (Go: `baked`, `data`, `types`; TypeScript: those and `embedded`; C++: `baked`, `data`, `types`): a collision is reported when the same pair of origins collides in every mode, once, at the first
+Under an emit mode `check` refused (`E8009`), every name check of that target (its own plan, the names a shared namespace holds, `#define` duplicates, `foreignDefine` and its variants) judges what the plans of every valid mode of that target have in common (Go: `baked`, `data`, `types`; TypeScript: those and `embedded`; C++: `baked`, `data`, `types`; `defines` has no plan): a collision is reported when the same pair of origins collides in every mode, once, at the first
 valid mode's name, and skipped otherwise; the pair's `derived` meeting (DECISIONS 458) is kept only
 when every mode has it, and stands in for a first collision that only some modes have. `W8006`, a warning about one plan, is skipped; an unbuilt mode (`E8019`) has no plan. Every operand of an `E8005` names a declaration by its qualified Canon name, never a generated name (DECISIONS 429).
 
@@ -964,9 +989,10 @@ has no `E8101`.
 `@ts(bigint)` makes every integer position of its field `bigint` except a ref, which takes its
 target key's form ([§5.8](#58-references)); the type, the literal and every decoder, map keys
 included, follow that one decision. `E8101` covers every integer the file writes: values, consts,
-ref keys, precomputed export fn results and finite-parameter lookup tables; a fn result cannot
-carry `@ts(bigint)`, so its finding names the fn; a fn or value the mode already refuses (E8013,
+ref keys, precomputed export fn results, finite-parameter lookup tables and the integer literals of a translated body (541); the results and literals of a fn with `@ts(bigint)` are `bigint`s and have none, and a finding of one without it names the fn and that way out; a fn or value the mode already refuses (E8013,
 E8014) has no `E8101` (DECISIONS 279).
+
+`@ts(bigint)` on an `export fn` makes every integer and `Duration` position of its parameters and result a TypeScript `bigint` (a `Duration` in milliseconds), whatever kind the build gives it: a precomputed result and a lookup's cells are `bigint` literals, a lookup's integer parameters `bigint`, and a translated body computes every integer and `Duration` as a `bigint` (CONFORMANCE.md §4). Go and C++ are unchanged. On a fn that is not an `export fn`, or a package-level one whose parameters and result hold no integer or `Duration` position, it is `E1118`; on any other top-level declaration it is `E1118` (`TopLevelDeclaration`).
 
 ### 4.2 Composite types
 
@@ -987,6 +1013,10 @@ E8014) has no `E8101` (DECISIONS 279).
 | `{e in t: R(e)}` | `rt.Map[<key of t>, *R]` | `const canon::FlatMap<<key of t>, R>&` | `ReadonlyMap<<key of t>, R>` |
 | `{D(e): V}` (dependent key) | `rt.Map[string, E]` | `const canon::FlatMap<std::string, V>&` | `ReadonlyMap<string, V>` |
 | `ref T` | [§5.8](#58-references) | [§5.8](#58-references) | the key |
+
+A dependent map (`{e in t: R(e)}`) or a dependent key is written in `baked` emits only: in `data`
+and `types` emits such a field, element or value is `E8019` `DependentOutsideField` in every target
+(§5.6).
 
 For a `table T` field whose `T` belongs to another package, `T` in the row above is this package's
 row type `<Element>Row`, which holds the record and forwards its getters
@@ -1620,7 +1650,7 @@ package's `K`. Keyed lists have no row type: their elements are P's type itself.
 parameters returning the value (Go `func Foo() T`, C++ `T Foo()`, TS `export function foo(): T`).
 In `data` mode, precomputed methods read their `$<fn>` key (WIR-09).
 
-**Lookup** (every parameter finite: `Bool`, enum, `ref` into a table) (CG-08). A `ref` into a keyed
+**Lookup** (SPEC §9.4: every parameter finite, with a `ref` into a table among them or at most 8 192 combinations) (CG-08). A `ref` into a keyed
 list is not finite (a keyed list has no id enum to index by), nor is a `ref` into a `local let`
 table (§5.3 gives id enums to public tables only; DECISIONS 296): a function taking one is translated,
 and a translated function takes no `ref`, so it is `E9006` (CONFORMANCE.md §2.1). A `ref` into a
@@ -1648,7 +1678,7 @@ export function areasVisibleTo(role: sovcommon_roles.Role): ReadonlyArray<AreaId
 
 - **Domain order.** Each parameter's domain is enumerated in a fixed order: enum members in
   declaration order, retired members included; table entries in entry order, retired entries
-  included; `Bool` as `false` then `true`. The result table is dense, indexed by these ordinals,
+  included; an integer parameter's values ascending, from its lower bound; `Bool` as `false` then `true`. The result table is dense, indexed by these ordinals,
   row-major in parameter order (the first parameter varies slowest). A Go lookup finds a `@codes`
   enum argument's declaration index by its code minus the first when the codes are dense in
   declaration order and the emit does not open the enum (§5.2's ordinal), else by a binary search of
@@ -1659,8 +1689,7 @@ export function areasVisibleTo(role: sovcommon_roles.Role): ReadonlyArray<AreaId
   computes the cells in exactly this order, and WIRE.md §5.11 writes `$` keys and `$fns` in it.
   A parameter with no instances (a table without entries) has an empty domain: the result table
   has no cell, and a hook takes its cells as an empty array (§5.14); a TypeScript reader writes a
-  domain as a literal array of its keys, so an empty one is `[]` and type-checks. More than 65 536 cells is
-  `E9002`; an optional parameter is `E9003`.
+  domain as a literal array of its keys, so an empty one is `[]` and type-checks. A function taking a `ref` with more than 8 192 cells is `E9002`, since a translation takes no `ref`; any other function over 8 192 combinations is translated (SPEC §9.4).
 - Results are returned like field getters of the return type; list results are read-only views.
 - A method with finite parameters stores one small table per entry. In `data` mode it is read
   from `"$<fn>": {<wire of arg>: result}` (WIR-09); only enum and `Bool` parameters are
@@ -1694,17 +1723,61 @@ export function areasVisibleTo(role: sovcommon_roles.Role): ReadonlyArray<AreaId
 **Translated** (at least one runtime parameter): the body is emitted once as a **pure function**
 whose parameters are the paths of `self` the body reads (named as in CONFORMANCE.md §2.3:
 `heal`, `startUtc_hour`) followed by the declared parameters. The
-public method calls it; the conformance test calls it too (SPEC §9.4).
+public method calls it; the conformance test calls it too (SPEC §9.4). A translated fn with `@ts(bigint)` takes and returns its integers and `Duration`s as TypeScript `bigint`s (§4.1).
+A key read (CONFORMANCE.md §2.2) is one private helper per distinct value, path and form, named by the generator's plan: in a `baked` emit it reads the value through its accessor (Go `Get<V>().Find(k)` or a map's `Get(k)`, C++ `Get<V>().Find(k)` over §5.9's sorted constant keys, TypeScript `<v>.find(k)` or a map's `get(k)`) and signals `E4002` for a missing key. A `data` emit cannot hold it (`E8013` `tableRead`), nor a `types` emit (`E8014`); a baked emit whose `values` leaves the value out is `E8019` `UnselectedTableRead`.
 
 ```go
 func (self *Potion) HealFor(missingHp int64) int64 { return potionHealFor(self.heal, missingHp) }
 func potionHealFor(heal int64, missingHp int64) int64 { return min(heal, max(missingHp, 0)) }
 ```
 
-A package-level translated fn is public and pure at once (`func Foo(...)`, `Foo(...)`,
-`export function foo(...)`). Parameter and return types, the checks made on entry and exit, and
+A package-level translated fn without a structured parameter is public and pure at once
+(`func Foo(...)`, `Foo(...)`,
+`export function foo(...)`). Its `Float32` parameters and result are `float32` / `float` / `number` (CONFORMANCE.md §2.3). Parameter and return types, the checks made on entry and exit, and
 the checked helpers used for every operation are in CONFORMANCE.md §2–§3. Go `time.Duration`
 arguments are converted with `rt.DurationToMs`; results with `rt.DurationFromMs`.
+
+**Statements** (CONFORMANCE.md §2.2, §2.5). A `let` is a local (Go `x := v`, C++ `const T x = v;`,
+TypeScript `const x = v;`), a `var` a mutable one (Go `x := v`, C++ `T x = v;`, TypeScript `let x =
+v;`); a Go numeric literal initializer is typed (`var x int64 = 0`) and a C++ `String` local owns
+its bytes. A written type and every assignment wrap the value in the type's checks, as a result's
+exit does (CONFORMANCE.md §2.3). A local nothing reads is marked read after its declaration: Go `_ =
+x`, C++ `static_cast<void>(x);`, TypeScript `void x;`. A `for` over `a..b` evaluates `a` into a
+local unless it is a literal or a name, then `b` unless it is a literal of `..` (`a..=b`:
+`rt.AddInt(b, 1)`, `canon::AddInt(b, 1)`, TypeScript `b + 1`, since the evaluator's TS mode checks
+no range end), and loops `for i := lo; i < hi; i++`, `for (int64_t i = lo; i < hi; ++i)`, `for (let
+i = lo; i < hi; i++)`. A `for` over a list is Go `for x := range xs.All()`, C++ `for (const auto& x
+: xs)`, TypeScript `for (const x of xs)`, a sized element widened as a read is. `continue` and
+`break` are the target's, except a `break` with a `switch` between it and its loop: Go and
+TypeScript `break loop<N>` with the label on the loop, C++ `goto loop<N>;` to `loop<N>:;` right
+after it; only a loop such a jump targets is labelled, `<N>` counting from 1 in the function. A
+`match` is a `switch` on the enum value, or on the case kind a variant read is passed as: one `case`
+label per member or case an arm names (Go `case A, B:`), each C++ and TypeScript case body in braces
+and closed by `break;` when it can complete normally, the `_` arm as `default`. Without `_`, the
+`default` signals `E8304` with ERRORS.md's message: Go `panic(&rt.EvalError{Code: "E8304", Message:
+"…"})`; C++ `canon::OnEvalError("E8304", "…");`, then `return {};` when the `switch` is outside
+every loop and each arm ends the function, else `break;`; TypeScript `canonFail("E8304", "…");`. A
+`match` expression is the same `switch`: Go assigns a fresh local in each arm, C++ returns each arm
+from `[&]() -> T { switch … }()`, TypeScript from `(($<N>m: X): T => { switch ($<N>m) { … } })(x)`.
+A `match` on a `Bool` is an `if`. A `match` on an optional first tests presence (Go `if !xOk`, C++
+`if (!x)`, TypeScript `if (x === null)`), runs the arm covering `none` or `_` when absent, and
+otherwise switches on the value (C++ `*x`). TypeScript temporaries are `$<N><role>` (`$1m`, `$1lo`,
+`$1hi`): a `$` followed by a digit, which neither a Canon name nor a pure function's `$<name>`
+holds.
+
+| Canon | Go | C++ | TS |
+|---|---|---|---|
+| record parameter `R` | `p *R` | `const R& p` | `p: R` |
+| `R?` parameter | `p *R` (nil) | `const R* p` | `p: R \| null` |
+| variant parameter `V` | `v *V` | `const V& v` | `v: V` |
+| `T?` parameter (scalar) | `x T, xOk bool` | `std::optional<T>` | `T \| null` |
+| `[T]` parameter | `rt.List[T]` | `const std::vector<T>&` | `ReadonlyArray<T>` |
+| `T?` result | `(T, bool)` | `std::optional<T>` | `T \| null` |
+| record result `R` | `*R` | `R` | `R`, frozen |
+| `R?` result | `*R` | `std::optional<R>` | `R \| null` |
+
+A method, or a function with a structured parameter, has a public function apart from its pure one
+(Go pure `goLowerFirst(name)`, C++ `detail::<fn>`, TS `$<name>`).
 
 ### 5.11 Reloadable values: snapshot and store
 
@@ -1917,10 +1990,10 @@ export function decodeEventConfig(json: unknown): EventConfig;
 
 ### 5.14 Make hooks
 
-Every `go` and `cpp` emit, in every mode, writes a **make hook** for each public record, variant
-case and dependent-type branch of its package, used or not (DECISIONS 323). A hook builds a value
-from its parts, without JSON and without any check; it is how the generated code of another
-package builds this package's values ([§2.8](#28-cross-package-references)). Hooks are for
+Every `go` and `cpp` emit, in every mode but cpp `defines`, writes a **make hook** for each public
+record, variant case and dependent-type branch of its package, used or not (DECISIONS 323). A hook
+builds a value from its parts, without JSON and without any check; it is how the generated code of
+another package builds this package's values ([§2.8](#28-cross-package-references)). Hooks are for
 generated code, not public API ([§1.3](#13-stability)), like a default-constructed value
 (DECISIONS 4). TypeScript writes no hook: an object literal is the value.
 
@@ -1991,7 +2064,7 @@ generated code, not public API ([§1.3](#13-stability)), like a default-construc
   flag with `MakeEntry_<T>` (C++ `Entry_<T>`), so no entry keeps a zero id.
 
 ### 5.15 Refinements at run time (DECISIONS 399, 400)
-**Checks.** Every decoder this document defines (`data` loaders and snapshots, §5.9, §5.11; `types`-mode decoders, `Parse`, `parse<T>`, `Decode<Fn>File`, §5.13; TypeScript `decode<V>`/`parse<V>`, §8.1; readers of other packages' classes, §2.8) refuses a value outside the range or length refinement of its type at its position (TYPES.md §7.4, an alias chain's ranges intersected): a record or case field, a list or keyed-list element, a map key or value, a dependent branch, a literal union's base (its literals pass), a stored `$` result or lookup cell, a `@json(pairs:)` or `@json(bits)` list, the rows of a data file's top-level list or keyed list, a `@text` result. It measures an integer of any width; a `Float`; a `Float32` as the binary32 value stored, compared in binary64 with the binary64 bound (TYPES.md §7.3); a `Duration` in milliseconds after its unit; a `String` in UTF-8 bytes; a list, keyed list or map by element count. `none` and a default taken for an absent key are not checked; patterns, `where`, assets, refs and checks never run here. A refinement is judged after the value's own type rules (a width included) and, for a collection, after its elements, keys and duplicates; the first failure in decode order is reported (§5.13): `expected a value in <R>`, `expected a byte length in <R>` or `expected an element count in <R>`, `<R>` the refinement in Canon's text (`1..=120`, `0..1`, `..=8`, `1s..=1h`), the same bytes in every target (`Probe: $.tags[2]: expected a value in 0..=5`; `items.json: rows: expected an element count in ..=500`); a `@json(pairs:)` list, which has no key of its own, is named by its Canon field name (`Probe: $.slots: expected an element count in 1..=2`). An integer, `Duration` or length side the stored type already guarantees writes no comparison. Make hooks check nothing; `LoadInputs` keeps §5.12's checks.
+**Checks.** Every decoder this document defines (`data` loaders and snapshots, §5.9, §5.11; `types`-mode decoders, `Parse`, `parse<T>`, `Decode<Fn>File`, §5.13; TypeScript `decode<V>`/`parse<V>`, §8.1; readers of other packages' classes, §2.8) refuses a value outside the range or length refinement of its type at its position (TYPES.md §7.4, an alias chain's ranges intersected): a record or case field, a list or keyed-list element, a map key or value, a dependent branch, a literal union's base (its literals pass), a stored `$` result or lookup cell, a `@json(pairs:)` or `@json(bits)` list, the rows of a data file's top-level list or keyed list, a `@text` result. It measures an integer of any width; a `Float`; a `Float32` as the binary32 value stored, compared in binary64 with its bound, itself a binary32 value (TYPES.md §7.4); a `Duration` in milliseconds after its unit; a `String` in UTF-8 bytes; a list, keyed list or map by element count. `none` and a default taken for an absent key are not checked; patterns, `where`, assets, refs and checks never run here. A refinement is judged after the value's own type rules (a width included) and, for a collection, after its elements, keys and duplicates; the first failure in decode order is reported (§5.13): `expected a value in <R>`, `expected a byte length in <R>` or `expected an element count in <R>`, `<R>` the refinement in Canon's text (`1..=120`, `0..1`, `..=8`, `1s..=1h`), the same bytes in every target (`Probe: $.tags[2]: expected a value in 0..=5`; `items.json: rows: expected an element count in ..=500`); a `@json(pairs:)` list, which has no key of its own, is named by its Canon field name (`Probe: $.slots: expected an element count in 1..=2`). An integer, `Duration` or length side the stored type already guarantees writes no comparison. Make hooks check nothing; `LoadInputs` keeps §5.12's checks.
 
 **Bound constants.** For every field of a record or variant case an emit writes, and every level of the field's type reached through list and keyed-list elements, map keys and map values (an optional and a literal union's base add no level; a named type or a dependent type's application, `HourlyTarget(e)`, ends the walk, while a dependent map is a map: it has its own count bounds and its value is walked), each finite side of the level's refinement is a constant: `Min` (lower bound), `Max` (upper, `..=`), `End` (upper, `..`); a length's are `LenMin`, `LenMax`, `LenEnd`; a level below the field prefixes `Elem`, `Key` or `Value` per step, outermost first. The value is the folded bound, never shifted or clamped.
 
@@ -2001,6 +2074,8 @@ generated code, not public API ([§1.3](#13-stability)), like a default-construc
 | Int bound, length | untyped constant | `int64_t` | `number`; at a `@ts(bigint)` position a `bigint`; an Int bound of a `number` position outside ±(2^53 − 1) is not written |
 | Float bound (also of `Float32`) | `float64`; a `-0` bound is written `0` (a Go constant has no negative zero; `>=` and `<` agree under IEEE) | `double` | `number` |
 | Duration bound | `N * time.Millisecond` | `std::chrono::milliseconds{N}` | `number` (ms) |
+
+A `Float32` bound is the binary32 value of its constant (TYPES.md §7.4), written with the shortest binary64 digits that read back exactly (`0.05000000074505806`); `<R>` and the doc comments write it with the shortest binary32 digits (`0..=0.05`).
 
 `T` is the record's or case type's name, `<F>` the field's getter name (C++: after `Get`; TS: UpperCamel of the property), overrides included: a C++ override that starts with `Get` loses it (`@cpp(name: "Getaway")` gives `kawayMin`), and a C++ ref field's is its resolved getter's (a field `items: [ref items](..=3)` gives `kItemsLenMax`, not `kItemsKeysLenMax`). Go writes them in one `const ( … )` block after the type's declaration, C++ at the start of the public members after `Decode`/`Parse`, TS after the interface; in field order, then level order, `Min` first; each with T19. Compare a `Float32` value with its bounds in binary64. The name plan reserves every name, written or not (`E8005`). Aliases (§4.4), values, constants, functions and dependent branches have none.
 
@@ -2879,7 +2954,7 @@ applies).
 
 ### 7.9 `@cpp(defines:)`
 
-`@cpp(defines: "P")` on an enum or a `const` writes `<last>.defines.gen.h` (DECISIONS 389-391):
+`@cpp(defines: "P")` on an enum or a `const` writes `<last>.defines.gen.h` (DECISIONS 389-391) in every mode, alone in `defines` mode (§2.2):
 
 ```cpp
 // GENERATED by canon from game/items/. DO NOT EDIT.
@@ -2907,7 +2982,7 @@ applies).
   `#pragma push_macro("N")` / `#undef N` … `#pragma pop_macro("N")` (names in sorted order),
   over every region naming one, so a defines header or a legacy header with the same macros
   included earlier cannot break generated code.
-- The wrap covers the defines of the package and of the packages it reads, so that a package's output is a function of what it reads. A name that a package's generated C++ declares (any name of §3.5's plan: enumerators, kind and branch enum members, constants, table ids, members, types, namespace segments) and that a package it does not read writes as a `#define` is `E8005` `foreignDefine` (`foreignId` when the name is a table id; `foreignDerived` when it is built on the Canon name of a value, a field, a stored fn or a parameter, which `@cpp(name:)` does not change: a value's container, `k<V>Schema`, `Data::<v>`, `<v>_ref`, the snapshot member `<v>_`, `Load<V>`, `detail::<P>Access::Load<V>` and a define table's `k<T>Defines`; a field's or stored fn's storage `<f>_` and `<f>_ref_`, a define value's member, `FindBy<F>` with its two indexes, an input slot and a branch table `k<T><F>Branches`; a fn's `Data::<fn>`, `<Class>_<fn>`, conformance vector struct and table, a parameter's vector field; a dependent type's arm names; `foreignFixed` when no declaration's name or override changes it: the members every entry, container, class, access struct, snapshot, store and conformance namespace has (`GetId`, `Get`, `Decode`, `Parse`, `Data`, `Build`, `Capture` …), the overloads `ToName`, `ToWire`, `IsRetired`, `IsKnown` and `ToCode`, `to_json` and `from_json`, names built on the package's last segment, and a namespace segment; for `<Rec>Id`, `<Rec>IdFromWire` and `<Element>Row` the record is named): a translation unit that includes that defines header first could not compile it. A name met in several of these ways for one declaration is one finding for each way, so that no rename leaves another finding for the same name behind. A define name that `E8011` refuses is no define for this rule: its finding is the defining package's (DECISIONS 213). The way out is the one the finding names: `@cpp(name:)` on the declaration, the Canon rename of a derived name's source, renaming a table id's entry, or, always, a use of a type of the defining package. It is judged from the project's declarations whatever the selection (DECISIONS 403), except that a broken declaration (TYPES.md §1) of a package the run type-checked never counts, a finding on it being a cascade (DECISIONS 213); a package the run did not load counts as written. A package writes defines when its first `emit cpp` is `baked`, `data` or `types`. A local or a parameter of a translated fn is no plan name: the C++ compiler reports a clash there.
+- The wrap covers the defines of the package and of the packages it reads, so that a package's output is a function of what it reads. A name that a package's generated C++ declares (any name of §3.5's plan: enumerators, kind and branch enum members, constants, table ids, members, types, namespace segments) and that a package it does not read writes as a `#define` is `E8005`: `foreignDefine` when `@cpp(name:)` on the declaration the finding names renames it (that declaration's own C++ name and the names the generator builds on it: a type's class, its enum tables and helpers, kind and branch enums, an enumerator, a kind member, `As<Case>`, a constant, a field's, method's or value's getter, a snapshot getter, a package fn, the reader `Read_…` of another package's class, a constexpr fn's cells); `foreignId` when the name is a table id; `foreignDerived` when it is built on the Canon name of a value, a field, a stored fn or a parameter, which `@cpp(name:)` does not change: a value's container, `k<V>Schema`, `Data::<v>`, `<v>_ref`, the snapshot member `<v>_`, `Load<V>`, `detail::<P>Access::Load<V>` and a define table's `k<T>Defines`; a field's or stored fn's storage `<f>_` and `<f>_ref_`, a define value's member, `FindBy<F>` with its two indexes, an input slot and a branch table `k<T><F>Branches`; a fn's `Data::<fn>`, `<Class>_<fn>`, conformance vector struct and table, a parameter's vector field; a dependent type's arm names; otherwise `foreignFixed`, whose way out, a use of a type of the defining package, always works: among them the members every entry, container, class, access struct, snapshot, store and conformance namespace has (`GetId`, `Get`, `Decode`, `Parse`, `Data`, `Build`, `Capture` …), the overloads `ToName`, `ToWire`, `IsRetired`, `IsKnown` and `ToCode`, `to_json` and `from_json`, names built on the package's last segment, and a namespace segment (DECISIONS 551); for `<Rec>Id`, `<Rec>IdFromWire` and `<Element>Row` the record is named: a translation unit that includes that defines header first could not compile it. A name met in several of these ways for one declaration is one finding for each way, so that no rename leaves another finding for the same name behind. A define name that `E8011` refuses is no define for this rule: its finding is the defining package's (DECISIONS 213). The way out is the one the finding names: `@cpp(name:)` on the declaration, the Canon rename of a derived name's source, renaming a table id's entry, or, when the defining package's first `emit cpp` writes code, always a use of one of its types. It is judged from the project's declarations whatever the selection (DECISIONS 403), except that a broken declaration (TYPES.md §1) of a package the run type-checked never counts, a finding on it being a cascade (DECISIONS 213); a package the run did not load counts as written. A package writes defines when its first `emit cpp` is `baked`, `data`, `types` or `defines`. When that emit is in `defines` mode, no package reads the defining package (§2.8), so a name met in any of the ways above is `E8005` `foreignDefinesOnly`, once per name and declaration, whose ways out always work: another `@cpp(defines:)` prefix for that define, or a `baked`, `data` or `types` cpp emit for the defining package and a use of one of its types here (DECISIONS 569). Under a mode `check` refused, the names judged are those the `baked`, `data` and `types` plans share (DECISIONS 429); `defines` has no plan. A local or a parameter of a translated fn is no plan name: the C++ compiler reports a clash there.
 - A name met only in a comment, a string literal or a character literal is not wrapped: a macro is never expanded there. The guard's scan ends a `//` comment at its first newline, a `\` before it included: C++ reads the line a trailing `\` splices into the comment as comment, while the scan reads it as code, so a name on it is still wrapped (an over-wrap, which is safe; DECISIONS 404).
 - A header that `emit text` renders is plain text to Canon. A project that includes one beside generated code puts `@cpp(defines: "P")` on the enums or constants whose names it defines: the wrap is by name, so it guards that header's macros as well as the defines header's.
 
@@ -2959,6 +3034,8 @@ The file contains the helpers below that it uses, in this order and with this ex
 others (so that `noUnusedLocals` passes). `CanonEvalError` and `CanonTable` are always present
 and exported; `CanonRow` is exported, and present when the file uses it (a table container or a `table`
 field, `types` mode included; DECISIONS 323).
+
+Every file declares its own `CanonEvalError`, and the class recognises an error any generated file throws: its constructor sets the key `Symbol.for("canon.evalError")` on the error, and its `static [Symbol.hasInstance]` tests that key, not the prototype, so `instanceof CanonEvalError` is true with the class of any generated module, in any output directory (DECISIONS 547). The key and the error's `code`, `name` and `message` are fixed for the TypeScript runtime v1. Two generated modules still declare two `CanonEvalError` and two `CanonTable` (and two `CanonRow`): `export *` over both is TypeScript's `TS2308`, and a module that re-exports several generated modules names those from one of them (`export { CanonEvalError, type CanonTable } from "./items.js"`).
 
 ```ts
 // ---------------------------------------------------------------------------
@@ -3177,12 +3254,12 @@ export function canTransition(from: StatusId, to: StatusId): boolean {
 | Target | Floor | Why |
 |---|---|---|
 | Go | the current release only: generated Go is built, vetted and smoke-tested with the installed Go; no older release is targeted (DECISIONS 205) | no consumer needs an older release |
-| C++ | C++17 on GCC ≥ 9, Clang ≥ 10, MSVC 19.20 (VS 2019) | inline variables, `std::optional`, `std::string_view`, `if constexpr` |
-| nlohmann/json | ≥ 3.9 | `json_fwd.hpp`, `parse(…, allow_exceptions)` |
+| C++ | C++17 on GCC ≥ 9, Clang ≥ 10, MSVC 19.20 (VS 2019); a translated template that writes a `Float` or `Float32` also needs floating-point `std::to_chars` (libstdc++ ≥ 11, libc++ ≥ 14, MSVC ≥ 19.24), which `canon_runtime.h` checks with a `static_assert` naming the way out | inline variables, `std::optional`, `std::string_view`, `if constexpr` |
+| nlohmann/json | ≥ 3.9 | `json_fwd.hpp`, `sax_parse` (every document read), `parse(…, allow_exceptions)` (an integer map key) |
 | TypeScript | ≥ 5.0, ESM, target ES2020 or later | `override`, `BigInt`; conformance tests use `node:test` (Node ≥ 20) |
 
-Float exactness flags for C++ (`-ffp-contract=off`, `/fp:precise`, SSE2 on 32-bit x86) are in
-CONFORMANCE.md §5. Generated code compiles warning-free with `-Wall -Wextra -Wpedantic` (GCC,
+Float exactness needs no contraction flag; the options that break it, and what `canon_runtime.h`
+refuses or checks, are in CONFORMANCE.md §5. Generated code compiles warning-free with `-Wall -Wextra -Wpedantic` (GCC,
 Clang) and `/W4` (MSVC).
 
 The MSVC row is verified only by the golden compile on a Windows runner with `cl.exe` (IMPLEMENTATION-PLAN.md §7.8), at the goldens' size. The bulk array forms of §7.3 (DECISIONS 392) are not compiled under MSVC or clang-cl at the scale that motivated them (tens of thousands of elements); their limits there are unverified, and nothing in this repository runs `cl.exe` at that size. A generated function body is at most 1,000 lines (§2.11); MSVC's reaction to larger ones (C1053, C4883) is not verified on `cl.exe`.
@@ -3252,12 +3329,12 @@ source of diagnostics (DECISIONS 27); this table says when each code fires.
 | E8001 | error | the target file exists and its first line is not a canon marker (§2.4) |
 | E8002 | error | more than one `emit` per target per package |
 | E8003 | error | target or option not in §2.1 |
-| E8004 | error | cross-package type without an emit for the same target, or without a copy this copy can use (§2.8) |
+| E8004 | error | cross-package type without an emit for the same target, or without a copy this copy can use (§2.8), or whose package's cpp emit writes only defines (§2.8) |
 | E8005 | error | two generated names equal in one scope (§3.5) |
 | W8006 | warning | §3.5 list |
 | E8007 | error | Go emit outside every mapped root |
 | E8008 | error | two Go emits write into one directory (one Go package); two outputs with one path are WIRE.md's `E8152` |
-| E8009 | error | bad mode, package, namespace, out or values; an `out` resolving to a path segment outside `A-Z a-z 0-9 . _ -` (§2.1, DECISIONS 424); an option value of the wrong kind; an invalid `out` list: empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories (§2.1, §2.8); an `emit text` with no `@text` fn (§2.9); an `out` root name with no template for its target, or a quoted root name (§2.1, DECISIONS 439) |
+| E8009 | error | bad mode, package, namespace, out or values; an `out` resolving to a path segment outside `A-Z a-z 0-9 . _ -` (§2.1, DECISIONS 424); an option value of the wrong kind; an invalid `out` list: empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories (§2.1, §2.8); an `emit text` with no `@text` fn (§2.9); an `out` root name with no template for its target, or a quoted root name (§2.1, DECISIONS 439); `namespace` or `values` in a `defines` emit, or a `defines` emit with nothing to write (§2.1) |
 | E8010 | error | `ordered` + `@codes` out of order |
 | E8011 | error | override not an identifier, reserved, or (Go) not exported; a name derived without override that is not an identifier (§3.5) |
 | E8012 | error | `Range`, `Pair`, function type, `_`, non-optional `Never` in an emitted type or value; a `Define` record or define table in a `data` or `embedded` emit (§4.4) |
@@ -3288,6 +3365,7 @@ source of diagnostics (DECISIONS 27); this table says when each code fires.
 | E8301 | runtime | signalled by `embedded` accessors |
 | E8302 | runtime | input getter before `LoadInputs` |
 | E8303 | runtime | TS translated code (CONFORMANCE.md §4) |
+| E8304 | runtime | a translated match without `_` met a value no Canon program holds (§5.10) |
 
-Codes `E9001`–`E9009` (portability of translated functions) are in CONFORMANCE.md §8; `E8102` and
+Codes `E9001`–`E9010` (portability of translated functions) are in CONFORMANCE.md §8; `E8102` and
 `E8150`–`E8153` are in WIRE.md §13. The single catalogue is [ERRORS.md](ERRORS.md).

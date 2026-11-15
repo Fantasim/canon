@@ -119,8 +119,7 @@ without runtime inputs is evaluated as CODEGEN.md requires:
   case reachable from the package's public values (§8.1 traversal order), and, transitively, from
   the stored results already computed (each result after the receiver that produced it;
   DECISIONS 284: a result type reaching its receiver's own declaration is E8019, never computed);
-- a function or method with only finite parameters: once per cell of its domain, in the domain
-  order of CODEGEN.md §5.10 (for each receiver, as above);
+- a lookup (SPEC §9.4): once per cell of its domain, in the domain order of CODEGEN.md §5.10 (for each receiver, as above);
 - a function without parameters: once.
 
 A method of an imported type is also precomputed on the receivers this package holds, because
@@ -219,9 +218,16 @@ is `E3505`. Verifying one (§5) that is still unbound when its top-level value i
 Elements of tables and keyed lists carry an identity (collection instance and key) as defined
 in TYPES.md §6.3. The evaluator keeps it through bindings, calls, returns and every stdlib
 function that returns elements (`filter`, `active`, `first`…). A spread or a literal creates a
-value without identity. Deciding whether an entry belongs to a let path's collection (TYPES.md
-§10.3) reads the let like a dereference: inside the let's own evaluation it is `E4301`, and a fold,
-which reads no let, never decides it (DECISIONS 210, 315).
+value without identity. A record that becomes an element of a keyed list through a list literal
+or a conversion (§4.3) is keyed by its key field. An entry whose key is that key keeps its own
+identity, as an assigned entry does (§4.1); an entry whose key is another is `E4004`, a hard
+error at the element (§7.1), since it would answer to two keys, and the way out is a copy,
+`{ ...e }`, which has no identity; any other record takes an identity by its key field, in the
+let's collection for a let's literal, else in a collection of the list's own. A let or a record
+field holding the list then re-adopts its entries (TYPES.md §6.3; DECISIONS 315, 510, 512, 557).
+Deciding whether an entry belongs to a let path's collection (TYPES.md §10.3) reads the let like
+a dereference: inside the let's own evaluation it is `E4301`, and a fold, which reads no let,
+never decides it (DECISIONS 210, 315).
 
 Every record or case value is also an **instance**: each evaluation of a literal, each default,
 each object decoded from a file creates a new instance. Copies share the instance: a default or
@@ -235,7 +241,7 @@ At each storage point (TYPES.md §6.2) the value is converted to the declared ty
 conversion walks the value against the type and, wherever the type carries them:
 
 1. applies the conversions of TYPES.md §6.2 (dereference, entry to ref, wrapping in `?`,
-   `Float32` rounding);
+   `Float32` rounding and `Float` widening);
 2. checks implicit ranges (`E3201`), finiteness (`E3202`), range and length refinements
    (`E3204`), patterns (`E3205`), `where` predicates (`E3206`), asset refinements (§5), entry to
    ref membership (`E3503`), retired members (`E3506`) and keyed-list uniqueness (`E3102`).
@@ -289,7 +295,7 @@ order, with that place's path and related locations (DECISIONS 509).
 
 A map literal typed against a kept dependent map (TYPES.md §11.5) is also judged, each value against `T` applied to its key, whether or not it is stored: after every value of the pass is verified, each of its values that no verification judged at that key and type is judged once, charged to the value whose evaluation built it; its findings carry the value's path within the literal, with no root, as precomputed results do (§2.3) (DECISIONS 408).
 
-A record or case literal with a dependent field (TYPES.md §11.4) is judged the same way, stored or not: one no verification judged at its type is verified once as a value, charged to the value whose evaluation built it, its findings carrying the path within the literal, with no root (DECISIONS 446).
+A record or case literal with a dependent field (TYPES.md §11.4) is judged the same way, stored or not: one that no verification walked, at the type of a slot holding it, is verified once as a value, charged to the value whose evaluation built it, its findings carrying the path within the literal, with no root (DECISIONS 446).
 
 Verification findings are soft. The offending sub-value is marked invalid. Type functions
 evaluated here cost steps (§12); an evaluation error inside one is a hard error charged to the
@@ -306,18 +312,18 @@ value being verified.
 - `+`, `-`, `*` and unary `-` that leave the 64-bit signed range are `E4101` (never a wrap).
 - `/` truncates toward zero; `%` has the sign of the left operand (`-7 % 2 == -1`). A zero
   divisor is `E4102`. `MIN / -1` is `E4101`; `MIN % -1` is `0`.
-- `a..=b` with `b` the largest `Int` is `E4101`.
+- `a..=b` with `b` the largest `Int` is `E4101`, and iterating `a..` is `E4101` at the step that
+  would pass the largest `Int` (DECISIONS 560).
+- The bit functions (STDLIB.md §2.5) act on the two's-complement pattern and never overflow; a shift count outside 0..63 is `E4109`.
 
 ### 6.2 Floats (EVL-08)
 
-- Operations follow IEEE 754 binary64 with round-to-nearest-even. `-0.0 == 0.0`.
-- Any operation whose result is NaN or ±infinity (`x / 0.0`, `0.0 / 0.0`, overflow of `*`,
-  `sqrt(-1.0)`, `pow` overflow) is `E4104` at that expression.
-- `Float(i)` is exact when `|i| ≤ 2^53`, else rounded to nearest-even.
-- `Int(f)` truncates toward zero; a result outside the `Int` range is `E4103`. `floor`, `ceil`
-  and `round` likewise (STDLIB.md).
-- Storing into a `Float32` rounds to nearest-even binary32; a result that overflows binary32 is
-  `E3202`.
+- `Float` operations follow IEEE 754 binary64 and `Float32` operations IEEE 754 binary32, rounding to nearest, ties to even, once per operation (TYPES.md §7.3). `-0.0 == 0.0`.
+- Any operation whose result is NaN or ±infinity at its width (`x / 0.0`, `0.0 / 0.0`, overflow of `*`, a binary32 result that rounds beyond ±3.4028234663852886e38, `sqrt(-1.0)`, `pow` overflow, `Float32(x)` of a `Float` beyond binary32) is `E4104` at that expression.
+- `Float(i)` is exact when `|i| ≤ 2^53`, else rounded to nearest-even; `Float32(i)` is exact when `|i| ≤ 2^24`, else rounded to nearest-even, once (never through binary64).
+- `Int(f)` truncates toward zero; a result outside the `Int` range is `E4103`. `floor`, `ceil` and `round` likewise (STDLIB.md).
+- A `Float` converted to a `Float32` (stored into one, or at any position that expects one, TYPES.md §6.2) is rounded to nearest-even binary32; a result that overflows binary32 is `E3202`.
+- `pow(x, y)` with an `Int` `y` follows STDLIB.md §2.2's steps.
 
 ### 6.3 Durations (EVL-10)
 
@@ -438,11 +444,11 @@ order, then file path order, then source order.
 | `warn(at, "m")` in a `check { }` block | `W5002` warning | the provenance of `at` |
 
 An instance is located at: the first token of its literal (the type name of `Name { … }`, the
-case name of `c { … }`, else `{`); for a table entry, its key token; for a JSON object, its `{`;
-for a default-filled instance, the default expression (its `via`, the literal or object that
-omitted the field, is shown by `canon explain`). Every check finding has one related location,
-at the check declaration, with the note `check <name>`, or `check` for an unnamed check (API.md
-F4, F12).
+case name of `c { … }`, else `{`); for a table or keyed-list entry, in a literal or an `entry`
+declaration, its key token; for a JSON object, its `{`; for a default-filled instance, the
+default expression (its `via`, the literal or object that omitted the field, is shown by
+`canon explain`). Every check finding has one related location, at the check declaration, with
+the note `check <name>`, or `check` for an unnamed check (API.md F4, F12).
 
 A **named** check (`check name: …`) puts `name` in the finding's `check` field. Block checks
 inherit nothing: `fail`/`warn` findings of a named block check carry its name too.
@@ -629,6 +635,9 @@ stores are judged; an `expect c` condition's reads count the same (DECISIONS 426
 - A test that finds its package's budget already spent (`E4401`, §12.2) does not run and fails;
   CLI §3.5 prints its `FAIL` line alone.
 - The output format is CLI §3.5: for `fails`/`warns`, the captured findings are listed.
+- A hard error met while the kept literals a test's statements built are judged, after its last
+  statement, fails the test as an error outside every `expect` does: it stops nothing, since
+  nothing is left to run.
 
 ### 10.5 Package subjects
 ```
@@ -766,9 +775,11 @@ Every run of a `where` predicate that verification (stage B) makes is free, whet
   A is evaluated, and charged, twice (TYPES.md §15). An API re-check that reuses earlier folds
   re-spends their steps, so `E4401` lands where a cold run puts it. Not on these counters: the
   tests run to compute conformance vectors (one budget per package, §1); view-model rendering and
-  phase 8's verification, which spend nothing (§2.1); and the re-run that explains a poisoned value
-  (API.md R6), which starts from fresh counters, replays phase 2's folds and discards its findings,
-  so its causes are those of a cold run.
+  phase 8's verification, which spend nothing (§2.1); the method a `@files` template names, run
+  by an edit or `canon lint` (API.md N2), which spends nothing, each run stopping alone, with no
+  `E4401`, at a count the size of the budget; and the re-run that explains a poisoned value
+  (API.md R6), which starts from fresh counters, replays phase 2's folds and discards its
+  findings, so its causes are those of a cold run.
 - Steps are **charged** to the root being evaluated (§7.1). Forcing a top-level value from inside
   another root charges the forced value, not the forcer. All runs of one instance-check
   declaration are charged to that declaration.
@@ -812,8 +823,10 @@ Every value carries a **provenance**:
 
 Rules:
 
-- A literal in Canon source: the span of the literal. A table entry: from its key token to the
-  end of its body. A map key: the key token.
+- A literal in Canon source: the span of the literal. A table or keyed-list entry, in a literal
+  or declared with `entry t.k { … }`: from its key token to the end of its body; a `retired`
+  modifier, annotations and the `entry t.` head lie outside it (DECISIONS 554). A map key: the
+  key token.
 - A value read from a file: the first byte of the value (`{` for an object), with its pointer;
   a JSON object key: the first byte of the key string. CSV: the cell. `load.defines`: the `NAME`
   of the `#define`. `load.text`: line 1, column 1.
@@ -926,5 +939,5 @@ source of diagnostics (DECISIONS 27); this table says when each code fires.
 | E5006 | error | a package subject's target (§10.5) |
 
 Codes defined elsewhere and used here: `E1105`, `E1130`, `E1131` (GRAMMAR.md); `E2102`, `E3xxx` (TYPES.md,
-except `E3203` and `E3315`–`E3318`, WIRE.md); `E4105`–`E4108`, `E45xx` (STDLIB.md); `E6004` and
+except `E3203` and `E3315`–`E3318`, WIRE.md); `E4105`–`E4109`, `E45xx` (STDLIB.md); `E6004` and
 `E6xxx` (LOCK.md); `E7xxx` (WIRE.md). The single catalogue is [ERRORS.md](ERRORS.md).
