@@ -2,6 +2,7 @@ package types_test
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -36,4 +37,16 @@ func ExampleKeyChain() {
 	broken := types.CollChain(nil, types.Resolved)
 	fmt.Println(leaf.Field.Name, leaf.Leaf, leaf.End == types.ChainLeaf, table.Leaf, table.End == types.ChainTable, broken.End == types.ChainBroken)
 	// Output: id UInt16 true String true true
+}
+
+// A function's class is read from its signature: 13 Bools are a table, 14 translated (SPEC §9.4).
+func ExampleFnStored() {
+	bools := func(n int) *types.FuncType {
+		return &types.FuncType{Params: slices.Repeat([]types.Type{types.BoolType}, n), Result: types.BoolType}
+	}
+	upgrade := &types.Refined{Of: types.IntType, Range: &types.Bound{HasLo: true, HasHi: true, Hi: types.Limit{I: 20}, HiIncluded: true}}
+	bonus := &types.FuncType{Params: []types.Type{upgrade}, Result: types.IntType}
+	cells, _ := types.DomainSize(upgrade, false)
+	fmt.Println(types.FnStored(bools(13), false), types.FnStored(bools(14), false), types.FnStored(bonus, false), cells, types.FnStored(bonus, true))
+	// Output: true false true 21 false
 }

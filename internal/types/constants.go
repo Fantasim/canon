@@ -211,3 +211,9 @@ var formatWords = [...]struct{ symbol, ext string }{
 
 // pastKinds are the base kinds `past` applies to, Error being already reported (TYPES.md §8.4).
 var pastKinds = map[Kind]bool{Enum: true, Variant: true, Ref: true, Error: true}
+
+// MaxLookupCells is the most combinations a lookup table holds; a function over more is translated (SPEC §9.4, DECISIONS 529).
+const MaxLookupCells = 8_192
+
+// boolValues is the number of Bool values, false and true (SPEC §9.4).
+const boolValues = 2
