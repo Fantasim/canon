@@ -48,13 +48,17 @@ emit ts { out: "@features/b/b.ts" }
 // canon runtime, TypeScript v1 (CODEGEN.md §8.2). Identical in every generated file.
 // ---------------------------------------------------------------------------
 
-/** An error the Canon evaluator would also report, with its code ("E4101"). */
+/** An error the Canon evaluator would also report, with its code ("E4101"); `instanceof` is true for one any generated file throws. */
 export class CanonEvalError extends Error {
   readonly code: string;
   constructor(code: string, message: string) {
     super(code + ": " + message);
     this.name = "CanonEvalError";
     this.code = code;
+    Object.defineProperty(this, Symbol.for("canon.evalError"), { value: true });
+  }
+  static [Symbol.hasInstance](x: unknown): x is CanonEvalError {
+    return typeof x === "object" && x !== null && Reflect.get(x, Symbol.for("canon.evalError")) === true;
   }
 }
 
@@ -160,13 +164,17 @@ import * as a from "../a/a.js";
 // canon runtime, TypeScript v1 (CODEGEN.md §8.2). Identical in every generated file.
 // ---------------------------------------------------------------------------
 
-/** An error the Canon evaluator would also report, with its code ("E4101"). */
+/** An error the Canon evaluator would also report, with its code ("E4101"); `instanceof` is true for one any generated file throws. */
 export class CanonEvalError extends Error {
   readonly code: string;
   constructor(code: string, message: string) {
     super(code + ": " + message);
     this.name = "CanonEvalError";
     this.code = code;
+    Object.defineProperty(this, Symbol.for("canon.evalError"), { value: true });
+  }
+  static [Symbol.hasInstance](x: unknown): x is CanonEvalError {
+    return typeof x === "object" && x !== null && Reflect.get(x, Symbol.for("canon.evalError")) === true;
   }
 }
 
