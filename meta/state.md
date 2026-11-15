@@ -28,6 +28,8 @@ re-check, JSON repairs) and the owed speed debt (`canon check` about -72% CPU on
 **Added (2026-11-15): ADR-0027 §26**, two of Sovereign's [generator asks](handoff/2026-11-13-sovereign-emit-asks.md):
 `emit cpp { mode: defines }` (569) and `@files` methods (570, with a dead-Undo Remove fix); asks 2-3 answered with
 `canon.outputs` ([reply](handoff/2026-11-15-canon-reply-emit-asks.md)).
+**In flight (2026-11-15): the v0.4 run.** S0-S2 landed (`ad73902f` spec sync, `f78feb22` diag: 347 codes); wave A
+runs. Status: [v040-status](handoff/2026-11-15-v040-status.md); log: [log 11-15](decisions/log-2026-11-15.md).
 **Next:** Louis pushes and publishes 0.3.0; Resource and Scripts move their pin. Louis answers ADR-0027 §0's four calls
 when he likes ([questions](handoff/2026-11-08-louis-questions-v040.md); defaults as written); the v0.4 run starts from
 [the start prompt](handoff/2026-11-08-v040-start-prompt.md) at high effort. v0.5 binary data and v0.6 runtime values
