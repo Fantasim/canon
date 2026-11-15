@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
+	canon "github.com/fantasim/canonlang/api"
 	"github.com/fantasim/canonlang/internal/diag"
 )
 
@@ -49,7 +51,7 @@ func TestLayerAmendingBrokenLetApplies(t *testing.T) {
 	}
 	p, _ := sharedOpen(t, files, []string{"dev"})
 	_, err := p.Value(ctx, "p:pk")
-	if got := causeOf(t, "Value", err); !slices.Equal(got, []string{e1905}) {
+	if got := causeOf(t, "Value", "p:pk", err); !slices.Equal(got, []string{e1905}) {
 		t.Errorf("API.md R6: pk's cause is %q, want its own line's %q", got, e1905)
 	}
 	off, _ := sharedOpen(t, files, nil)
@@ -73,12 +75,91 @@ func TestBrokenLayerSiblingCause(t *testing.T) {
 			files := map[string]string{srcMain: formatted(t, srcMain, siblingSrc), sharedLayer: "package p\nlayer dev\n\namend bb {\n  " + row.line + "\n}" + pkW3}
 			p, _ := sharedOpen(t, files, []string{"dev"})
 			_, err := p.Value(ctx, "p:pk")
-			if got := causeOf(t, "Value", err); !slices.Equal(got, []string{row.want}) {
+			if got := causeOf(t, "Value", "p:pk", err); !slices.Equal(got, []string{row.want}) {
 				t.Errorf("API.md R6: pk's cause is %q, want %q", got, row.want)
 			}
 			off, _ := sharedOpen(t, files, nil)
 			if _, err := off.Value(ctx, "p:pk"); err != nil {
 				t.Errorf("EVALUATION.md §9.3: without the layer pk gives %v, want its value", err)
+			}
+		})
+	}
+}
+
+// layerShapes are the broken layer files of DECISIONS 556 (D-LAYERCAUSE) around two blocks: the first's (a body line of
+// the block amending firstRoot) and pk's (pkLine), with the error's place in them.
+func layerShapes(firstRoot, firstLine, pkLine string) []struct{ name, layer, want string } {
+	first := "package p\nlayer dev\n\namend " + firstRoot + " {\n  " + firstLine + "\n}\n"
+	pk := "amend pk {\n  " + pkLine + "\n}\n"
+	return []struct{ name, layer, want string }{
+		{"a syntax error after the blocks", "package p\nlayer dev\n\n" + pk + "\n}}} garbage\n", placeOf(diag.E1127.Def().Code, sharedLayer, 8)},
+		{"a syntax error between the blocks", first + "\n%%%\n\n" + pk, placeOf(diag.E1116.Def().Code, sharedLayer, 8)},
+		{"a declaration in the layer file", "package p\nlayer dev\n\n" + pk + "\nlet zz: Int = 1\n", placeOf(diag.E1127.Def().Code, sharedLayer, 8)},
+	}
+}
+
+// API.md R6, DECISIONS 556 (D-LAYERCAUSE): a broken active layer file is read whole; its errors
+// outside the amend blocks are the cause of every root it amends (both roots when the error lies between two blocks).
+func TestBrokenLayerOutsideBlocksCause(t *testing.T) {
+	ctx := context.Background()
+	for _, row := range layerShapes("bb", "w: 1", "w: 3") {
+		t.Run(row.name, func(t *testing.T) {
+			files := map[string]string{srcMain: formatted(t, srcMain, siblingSrc), sharedLayer: row.layer}
+			p, _ := sharedOpen(t, files, []string{"dev"})
+			roots := []string{"p:pk"}
+			if strings.Contains(row.layer, "amend bb") {
+				roots = append(roots, "p:bb")
+			}
+			for _, root := range roots {
+				_, err := p.Value(ctx, root)
+				if got := causeOf(t, "Value", root, err); !slices.Equal(got, []string{row.want}) {
+					t.Errorf("API.md R6, DECISIONS 556 (D-LAYERCAUSE): %s's cause is %q, want %q", root, got, row.want)
+				}
+			}
+		})
+	}
+}
+
+// API.md R7, R15, DECISIONS 556 (D-LAYERCAUSE): Refs and Graph fail with the errors outside the blocks of a
+// broken layer that amends pk, as TestRefsFailureCarriesLayerFindings does for a line in a block.
+func TestRefsGraphBrokenLayerOutsideBlocks(t *testing.T) {
+	ctx := context.Background()
+	for _, row := range layerShapes("uu", "x.w: 1", "pick: tt.x") {
+		t.Run(row.name, func(t *testing.T) {
+			files := map[string]string{srcMain: formatted(t, srcMain, layerPoisonSrc), sharedLayer: row.layer}
+			p, _ := sharedOpen(t, files, []string{"dev"})
+			_, err := p.Refs(ctx, "p:tt[x]")
+			if got := causeOf(t, "Refs", "p:pk", err); !slices.Equal(got, []string{row.want}) {
+				t.Errorf("API.md R7, DECISIONS 556 (D-LAYERCAUSE): Refs fails with %q, want %q", got, row.want)
+			}
+			err = p.Graph(ctx, func(canon.GraphItem) error { return nil })
+			if got := causeOf(t, "Graph", "p:pk", err); !slices.Equal(got, []string{row.want}) {
+				t.Errorf("API.md R15, DECISIONS 556 (D-LAYERCAUSE): Graph fails with %q, want %q", got, row.want)
+			}
+		})
+	}
+}
+
+// API.md R6, DECISIONS 556 (D-LAYERCAUSE) pins: a broken layer file is read whole only when it is active and
+// amends the root; otherwise pk, broken by itself, keeps exactly its own error.
+func TestBrokenLayerScopePins(t *testing.T) {
+	ctx := context.Background()
+	own := strings.Replace(siblingSrc, "let pk: S = { name: \"c\" }", "let pk: S = { name: 1 }", 1)
+	want := []string{placeOf(diag.E3002.Def().Code, srcMain, 14)}
+	rows := []struct {
+		name, layer string
+		layers      []string
+	}{
+		{"an active broken layer amending only bb", "package p\nlayer dev\n\namend bb {\n  w: 1\n}\n\n%%%\n", []string{"dev"}},
+		{"an inactive broken layer amending pk", "package p\nlayer dev\n\namend pk {\n  w: 3\n}\n\n}}} garbage\n", nil},
+	}
+	for _, row := range rows {
+		t.Run(row.name, func(t *testing.T) {
+			files := map[string]string{srcMain: formatted(t, srcMain, own), sharedLayer: row.layer}
+			p, _ := sharedOpen(t, files, row.layers)
+			_, err := p.Value(ctx, "p:pk")
+			if got := causeOf(t, "Value", "p:pk", err); !slices.Equal(got, want) {
+				t.Errorf("API.md R6, DECISIONS 556 (D-LAYERCAUSE): pk's cause is %q, want its own %q", got, want)
 			}
 		})
 	}

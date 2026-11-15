@@ -24,16 +24,16 @@ func TestRefsFailureCarriesLayerFindings(t *testing.T) {
 	ctx := context.Background()
 	p, _ := sharedOpen(t, files, []string{"dev"})
 	_, err := p.Value(ctx, "p:pk")
-	want := causeOf(t, "Value", err)
+	want := causeOf(t, "Value", "p:pk", err)
 	if !slices.Equal(want, []string{fmt.Sprintf("%s %s:5", diag.E3002.Def().Code, sharedLayer)}) {
 		t.Fatalf("API.md R6: Value gives the findings %q, want the layer line's type mismatch", want)
 	}
 	_, err = p.Refs(ctx, "p:tt[x]")
-	if got := causeOf(t, "Refs", err); !slices.Equal(got, want) {
+	if got := causeOf(t, "Refs", "p:pk", err); !slices.Equal(got, want) {
 		t.Errorf("API.md R7, §15: Refs fails with the findings %q, want Value's %q", got, want)
 	}
 	err = p.Graph(ctx, func(canon.GraphItem) error { return nil })
-	if got := causeOf(t, "Graph", err); !slices.Equal(got, want) {
+	if got := causeOf(t, "Graph", "p:pk", err); !slices.Equal(got, want) {
 		t.Errorf("API.md R15, §15: Graph fails with the findings %q, want Value's %q", got, want)
 	}
 	off, _ := sharedOpen(t, files, nil)
@@ -42,12 +42,12 @@ func TestRefsFailureCarriesLayerFindings(t *testing.T) {
 	}
 }
 
-// causeOf is err, a PathError of ErrNoValue naming root p:pk, as its findings' codes and places.
-func causeOf(t *testing.T, call string, err error) []string {
+// causeOf is err, a PathError of ErrNoValue naming root, as its findings' codes and places.
+func causeOf(t *testing.T, call, root string, err error) []string {
 	t.Helper()
 	var pe *canon.PathError
-	if !errors.As(err, &pe) || !errors.Is(err, canon.ErrNoValue) || pe.Detail != "root p:pk" {
-		t.Fatalf("API.md R7, §15: %s gives %v, want ErrNoValue naming root p:pk", call, err)
+	if !errors.As(err, &pe) || !errors.Is(err, canon.ErrNoValue) || pe.Detail != "root "+root {
+		t.Fatalf("API.md R7, §15: %s gives %v, want ErrNoValue naming root %s", call, err, root)
 	}
 	var out []string
 	for _, f := range pe.Findings {

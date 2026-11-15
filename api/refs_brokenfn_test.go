@@ -76,15 +76,15 @@ func TestLayerCallingBrokenFnPoisons(t *testing.T) {
 			t.Run(fmt.Sprintf("%s layer %v", row.name, on), func(t *testing.T) {
 				p := brokenFnOpen(t, row.body, pickOf(on), on)
 				_, err := p.Value(ctx, "p:pk")
-				if got := causeOf(t, "Value", err); !slices.Equal(got, want) {
+				if got := causeOf(t, "Value", "p:pk", err); !slices.Equal(got, want) {
 					t.Errorf("API.md R6, DECISIONS 514: Value's cause is %q, want fx's %q", got, want)
 				}
 				_, err = p.Refs(ctx, "p:tt[x]")
-				if got := causeOf(t, "Refs", err); !slices.Equal(got, want) {
+				if got := causeOf(t, "Refs", "p:pk", err); !slices.Equal(got, want) {
 					t.Errorf("API.md R7: Refs's cause is %q, want fx's %q", got, want)
 				}
 				err = p.Graph(ctx, func(canon.GraphItem) error { return nil })
-				if got := causeOf(t, "Graph", err); !slices.Equal(got, want) {
+				if got := causeOf(t, "Graph", "p:pk", err); !slices.Equal(got, want) {
 					t.Errorf("API.md R15: Graph's cause is %q, want fx's %q", got, want)
 				}
 			})

@@ -43,14 +43,16 @@ func (s *snapshot) object(root eval.Root) check.Object {
 	return nil
 }
 
-// brokenBy is the errors of list inside obj's declaration and its active layers' amendments;
+// brokenBy is the errors of list inside obj's declaration, its active layers' amendments and
+// the whole of a broken active layer file amending it (API.md R6, DECISIONS 556 (D-LAYERCAUSE));
 // with none there, those of the broken declarations it names, the dependency that broke it.
 func (s *snapshot) brokenBy(list []diag.Finding, obj check.Object, seen map[check.Object]bool) []diag.Finding {
 	seen[obj] = true
 	nodes := s.sources(obj)
+	scope := append(slices.Clone(nodes), s.brokenLayers(obj)...)
 	var own []diag.Finding
 	for _, f := range list {
-		if f.Severity == diag.Error && slices.ContainsFunc(nodes, func(n located) bool { return n.holds(f.Span) }) {
+		if f.Severity == diag.Error && slices.ContainsFunc(scope, func(n located) bool { return n.holds(f.Span) }) {
 			own = append(own, f)
 		}
 	}
@@ -105,11 +107,34 @@ func (s *snapshot) amends(pkg *check.Package, obj check.Object) []located {
 // layerBlocks are f's blocks amending obj, or all of them when f is broken (rule R6, DECISIONS 514).
 func (s *snapshot) layerBlocks(f *syntax.File, obj check.Object) []located {
 	info := s.a.Program().Info
-	amends := slices.ContainsFunc(f.Amends, func(blk *syntax.AmendBlock) bool { return info.NameUses[blk.Target] == obj })
+	amends := s.amendsObj(f, obj)
 	var out []located
 	for _, blk := range f.Amends {
 		if info.NameUses[blk.Target] == obj || amends && info.Broken[info.Defs[f.Layer]] {
 			out = append(out, located{f, blk})
+		}
+	}
+	return out
+}
+
+// amendsObj is whether f holds a block amending obj.
+func (s *snapshot) amendsObj(f *syntax.File, obj check.Object) bool {
+	info := s.a.Program().Info
+	return slices.ContainsFunc(f.Amends, func(blk *syntax.AmendBlock) bool { return info.NameUses[blk.Target] == obj })
+}
+
+// brokenLayers are the broken active layer files holding a block amending obj, each whole.
+func (s *snapshot) brokenLayers(obj check.Object) []located {
+	info := s.a.Program().Info
+	var out []located
+	for _, pkg := range s.a.Program().Packages {
+		if pkg.Path != obj.Pkg() {
+			continue
+		}
+		for _, f := range pkg.Files {
+			if f.Layer != nil && slices.Contains(s.layers, f.Layer.Name) && info.Broken[info.Defs[f.Layer]] && s.amendsObj(f, obj) {
+				out = append(out, located{f, f})
+			}
 		}
 	}
 	return out
