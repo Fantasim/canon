@@ -44,7 +44,7 @@ func (s *stage) checkTranslatedResult(u *unit, site *fnSite) bool {
 		at = site.span()
 	}
 	if !resultKinds[res.Base().Kind()] || isAsset(res) {
-		u.report(diag.E9004.At(at, site.label, res))
+		u.report(diag.E9004.AtType(at, site.label, res))
 		return false
 	}
 	if r := uncheckable(res); r != nil {

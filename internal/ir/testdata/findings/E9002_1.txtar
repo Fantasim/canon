@@ -11,6 +11,6 @@ export fn same(x: Wide, y: Wide) -> Bool { return x == y }
 emit go { out: "@features/a", package: "a" }
 -- findings.txt --
 error[E9002]  a/a.canon:7:11
-  lookup table of same would have 66049 cells (limit 65536)
+  lookup table of same would have 66049 cells (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry
 
 1 error, 0 warnings in 1 package (…)

@@ -40,7 +40,7 @@ func (c *checker) mismatch(env *env, e syntax.Expr, s, want types.Type) {
 	case sb.Kind() == types.Optional && c.assignable(sb.(*types.OptionalType).Elem, want):
 		c.report(env, diag.E3403.At(env.span(e), want, foundOptional(s, want)))
 	case sb.Kind() == types.Int && want.Base().Kind() == types.Float:
-		c.report(env, diag.E3311.At(env.span(e), env.span(e)))
+		c.report(env, diag.E3311.AtFloat(env.span(e), env.span(e)))
 	default:
 		c.report(env, diag.E3002.At(env.span(e), want, s))
 	}

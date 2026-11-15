@@ -46,7 +46,7 @@ func (f *filler) fill(ctx context.Context, s *site) error {
 	}
 	if s.method && len(calls) == 0 {
 		if !f.unknown { // no cascade: a broken test's error is reported already (meta/decisions/log-2026-09-24.md, build wiring)
-			diag.E9008.At(s.span(), s.owner, s.fn.Name, s.pkg).Report(f.bag)
+			diag.E9008.AtReceiver(s.span(), s.owner, s.fn.Name, s.pkg).Report(f.bag)
 		}
 		return nil
 	}

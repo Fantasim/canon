@@ -8,6 +8,6 @@ export fn maybe(n: Int) -> Int? { return n }
 emit go { out: "@features/a", package: "a" }
 -- findings.txt --
 error[E9004]  a/a.canon:4:28
-  translated function maybe returns Int?: only scalars, strings, enums and refs are allowed
+  translated function maybe returns Int?: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
 
 1 error, 0 warnings in 1 package (…)

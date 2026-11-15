@@ -222,7 +222,7 @@ func (t *translator) refuse(n syntax.Node) {
 		t.refused = true
 		return
 	}
-	t.report(t.headSpan(n), func(sp source.Span) *diag.Builder { return diag.E9001.At(sp, sp, t.site.label) })
+	t.report(t.headSpan(n), func(sp source.Span) *diag.Builder { return diag.E9001.AtConstruct(sp, sp, t.site.label) })
 }
 
 // report reports one finding at sp unless one was already, and refuses the fn.

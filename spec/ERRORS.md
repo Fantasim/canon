@@ -110,7 +110,7 @@ wording is a variant, and a closed set of words is a `Kind`.
 | `Builtin` | built-in | `E3016`, `E3027` |
 | `Case` | case | `E1133`, `E1613`, `E1627`, `E3003`, `E3603`, `E6002` |
 | `CaseField` | a case used as a type | `E8019` |
-| `Check` | check | `E1133` |
+| `Check` | check | `E1118`, `E1133` |
 | `Code` | code | `E3015`, `E6001` |
 | `ComputedDefault` | computed default | `E8014` |
 | `Const` | const | `W1003`, `E1125`, `E1133` |
@@ -145,7 +145,7 @@ wording is a variant, and a closed set of words is a `Kind`.
 | `LegacyStruct` | a legacy C++ struct (@cpp(struct:)) | `E8019` |
 | `Let` | let | `W1003`, `E1125`, `E1133` |
 | `Literal` | a literal value | `E1119` |
-| `Local` | local | `W1003`, `E1125`, `E2101` |
+| `Local` | local | `W1003`, `E1118`, `E1125`, `E2101` |
 | `LookupFunction` | lookup function | `E8014` |
 | `LowerCamel` | lowerCamel | `W1003` |
 | `LowerSnake` | lower_snake | `W1003` |
@@ -194,14 +194,19 @@ wording is a variant, and a closed set of words is a `Kind`.
 | `Table` | table | `E3320`, `E6001` |
 | `TableEntry` | table entry | `E1118`, `E3320` |
 | `TableField` | a table field | `E8019` |
+| `TableRead` | table read | `E8014` |
 | `TemplateString` | a template string | `E1119` |
 | `Test` | test | `E1133` |
+| `TextFunction` | @text function | `E1118` |
 | `Tone` | tone | `E1610` |
 | `TopLevelDeclaration` | top-level declaration | `E1118` |
-| `TypeAlias` | type alias | `W1002`, `W1003`, `E1125`, `E1133`, `E3027` |
+| `TypeAlias` | type alias | `W1002`, `W1003`, `E1118`, `E1125`, `E1133`, `E3027` |
 | `TypeHeader` | type header | `E1118` |
 | `TypeParameter` | type parameter | `W1003`, `E1125` |
+| `UnexportedFunction` | function without export | `E1118` |
+| `UnexportedMethod` | method without export | `E1118` |
 | `Unit` | unit | `E1610` |
+| `UnselectedTableRead` | a translated function that reads a value this emit does not select | `E8019` |
 | `UpperCamel` | UpperCamel | `W1003` |
 | `UpperSnake` | UPPER_SNAKE | `W1003` |
 | `ValueNames` | a list of value names | `E8009` |
@@ -234,6 +239,7 @@ wording is a variant, and a closed set of words is a `Kind`.
 | `WayResolvedLookupResult` | not before v0.2: emit the package in baked mode meanwhile | `E8019` |
 | `WaySelfReadNotAPath` | read self through paths of fields (self.a.b) | `E8019` |
 | `WayTableField` | hold it in a keyed list | `E8019` |
+| `WayUnselectedTableRead` | add the value to the emit's `values`, or remove `values` to emit every value | `E8019` |
 | `WayVariantMethod` | move the method onto each case | `E8019` |
 | `Widget` | widget | `W1003`, `E1125`, `E1133`, `E1610`, `E3027` |
 
@@ -247,7 +253,7 @@ table; its text follows §1.2 and §1.3.
 
 | Note | Args | Template |
 |---|---|---|
-| `source` | `decl:Expr` | `{decl}`: the declaration, annotation or refinement the value was checked against, its span covering the name and the type for a field (`productionItem: ref items`) |
+| `source` | `decl:Expr` | `{decl}`: the value's holder, the innermost field, let, parameter or `fn` return annotation whose declared type it is stored into, a refinement, alias or application written inside that type only when no declaration holds it (API.md F12; DECISIONS 464), its span covering the name and the type for a field (`productionItem: ref items`) |
 | `check` | `name:Name` | `check {name}` |
 | `checkUnnamed` | `-` | `check` |
 
@@ -259,14 +265,16 @@ by API.md F13 and F15 and written by `diag`'s renderer.
 Generated code signals a code at run time with a fixed text (CONFORMANCE.md §3): the `runtime`
 codes, and the evaluation codes a translated function or a checked helper can meet. The runtime
 helper texts (CODEGEN.md §6.3 `rt.go`, §7.4 `canon_runtime.h`, §8.2 the TypeScript helper block)
-use exactly the pairs below, and no other; `E8301` and `E8302` are rendered from their templates
-by the generated accessors.
+use exactly the pairs below, and no other; `E8301`, `E8302` and `E8304` are rendered from their templates
+by the generated code.
 
 | Code | Text |
 |---|---|
 | E3201 | `value does not fit its sized integer type` |
+| E3201 | `value does not fit Int` |
 | E3202 | `value overflows Float32` |
 | E3204 | `value outside its refinement range` |
+| E4002 | `no element at that index or key` |
 | E4101 | `integer overflow in +` |
 | E4101 | `integer overflow in -` |
 | E4101 | `integer overflow in *` |
@@ -279,6 +287,7 @@ by the generated accessors.
 | E4103 | `float out of the Int range` |
 | E4104 | `float result is not finite` |
 | E4108 | `clamp with lo > hi` |
+| E4109 | `shift count outside 0..63` |
 | E8303 | `integer outside the TypeScript safe range` |
 
 ---
@@ -392,7 +401,7 @@ func (codeE2103) AtSeveral(span source.Span, typ string, colls []string) *Builde
 
 ---
 
-The catalogue holds 344 codes: 307 errors, 34 warnings and 3 run-time codes, with 602 messages.
+The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 642 messages.
 
 ## W00xx: Lints
 
@@ -428,7 +437,7 @@ Owner: GRAMMAR.md.
 
 | Code | Severity | Package | Owner | Meaning |
 |---|---|---|---|---|
-| E1001 | error | project | GRAMMAR.md §7.1 | `canon` names a language version this compiler does not support |
+| E1001 | error | project | GRAMMAR.md §7.1 | `canon` names a language version this compiler does not read (a newer one, or one replaced because its meaning changed) |
 | W1001 | warning | syntax | GRAMMAR.md §9.1 | a doc comment attaches to nothing (blank line, wrong position, after code) |
 | E1002 | error | project | GRAMMAR.md §7.1 | unknown key in `project.canon` |
 | W1002 | warning | check | GRAMMAR.md §9.1 | a public type, field or `export fn` has no doc comment |
@@ -439,7 +448,7 @@ Owner: GRAMMAR.md.
 | E1006 | error | project | GRAMMAR.md §7.1 | a project value of the wrong kind or out of range |
 | E1007 | error | project | GRAMMAR.md §7.1 | invalid root name or path (absolute, empty, `\`) |
 | E1008 | error | project | GRAMMAR.md §7.1 | invalid or duplicate language code in `languages` |
-| E1009 | error | project | GRAMMAR.md §7.1 | a `go_module` key or an `optional_roots` or `consumer_roots` name is not a declared root, an `optional_roots` or `consumer_roots` name is listed twice, or a `go_module` module path is empty or invalid (DECISIONS 343), or an `out_templates` root is not a declared root |
+| E1009 | error | project | GRAMMAR.md §7.1 | a `go_module` key or an `optional_roots` or `consumer_roots` name is not a declared root, an `optional_roots` or `consumer_roots` name is listed twice, or a `go_module` module path is empty or invalid (DECISIONS 343), or an `out_templates` root is not a declared root or written as a string |
 | E1010 | error | project | GRAMMAR.md §7.1 | `canon` is not `"MAJOR.MINOR"` |
 | E1011 | error | syntax | GRAMMAR.md §5.2 | a `project` declaration outside `project.canon` and `project.local.canon`, or anything else inside them |
 | E1012 | error | project | GRAMMAR.md §7.1 | `studio` names a package that does not exist |
@@ -449,11 +458,12 @@ Owner: GRAMMAR.md.
 | W1016 | warning | project | GRAMMAR.md §7.1 | a `dev` compiler cannot honour the project's compiler pin (DECISIONS 354) |
 | E1017 | error | project | GRAMMAR.md §7.1 | a `tiers` name that is not an identifier, or a package path listed twice in `tiers` (DECISIONS 380) |
 | E1018 | error | project | GRAMMAR.md §7.1 | with `tiers` declared, a package no listed path places, or a listed path that places no package (DECISIONS 380) |
-| E1019 | error | project | GRAMMAR.md §7.1 | an invalid out_templates target or template: not an emit target, a placeholder other than {dir} and {dotted}, a rooted, malformed or non-portable path, or a ts template not ending in .ts (DECISIONS 439) |
+| E1019 | error | project | GRAMMAR.md §7.1 | an invalid out_templates target or template: not an emit target, a placeholder other than {dir} and {dotted}, a rooted, malformed or non-portable path, or a ts template not ending in .ts, or a target written as a string (DECISIONS 439) |
 
 | Code | Variant | Args | Template |
 |---|---|---|---|
-| E1001 | - | version:Text, supported:Names | `project requires Canon {version}; this compiler supports {supported}` |
+| E1001 | newer | version:Text, supported:Names | `project requires Canon {version}; this compiler supports {supported}` |
+| E1001 | retired | version:Text, supported:Names | `project is written for Canon {version}, which this compiler no longer reads; it reads {supported}: see canon guide changes, then update canon:` |
 | W1001 | - | - | `doc comment is not attached to anything` |
 | E1002 | - | key:Name | `unknown project key "{key}"` |
 | W1002 | - | kind:Kind, name:Name | `{kind} {name} has no doc comment` |
@@ -487,6 +497,7 @@ Owner: GRAMMAR.md.
 | E1009 | consumerRoot | name:Name | `consumer_roots: "{name}" is not a declared root` |
 | E1009 | consumerDuplicate | name:Name | `consumer_roots: "{name}" is listed twice` |
 | E1009 | templateRoot | name:Name | `out_templates: "{name}" is not a declared root` |
+| E1009 | templateRootQuoted | name:Name | `out_templates: the root "{name}" is written as a string: write it as a word, {name}` |
 | E1010 | - | value:Text | `"canon" must be "MAJOR.MINOR", found "{value}"` |
 | E1011 | outside | - | `a project declaration is only allowed in project.canon` |
 | E1011 | inside | - | `project.canon may only contain the project declaration` |
@@ -509,6 +520,7 @@ Owner: GRAMMAR.md.
 | E1018 | unplaced | pkg:Name | `tiers: no tier places package {pkg}; list it, or a package path above it, in a tier` |
 | E1018 | unused | path:Name | `tiers: {path} places no package; remove it or correct it` |
 | E1019 | target | name:Name | `out_templates: "{name}" is not an emit target: expected go, cpp, ts, json, view or text` |
+| E1019 | targetQuoted | name:Name | `out_templates: the target "{name}" is written as a string: write it as a word, {name}` |
 | E1019 | placeholder | text:Expr, target:Name, root:Name | `out_templates: {text} in the {target} template of root {root} is not a placeholder: a template may use only {{dir}} and {{dotted}}` |
 | E1019 | rooted | target:Name, root:Name | `out_templates: the {target} template of root {root} starts with @: write it relative to the root, without @{root}/` |
 | E1019 | path | target:Name, root:Name | `out_templates: the {target} template of root {root} is not a relative path of non-empty segments: no leading or trailing /, no //, no . or .. segment` |
@@ -538,8 +550,8 @@ Owner: GRAMMAR.md.
 | E1115 | error | syntax | GRAMMAR.md §2.7 | a regular expression outside a type refinement or `matches()` |
 | E1116 | error | syntax | GRAMMAR.md §12 | any other syntax error ("expected …, found …") |
 | E1117 | error | syntax | GRAMMAR.md §3.1 | two items on one line without a separator |
-| E1118 | error | syntax | GRAMMAR.md §8.1 | an annotation in a position it does not allow (the checker judges `@ts(bigint)`'s integer-position site, DECISIONS 279) |
-| E1119 | error | syntax | GRAMMAR.md §8.2 | an annotation argument of the wrong kind or value, missing, or exclusive with another |
+| E1118 | error | syntax | GRAMMAR.md §8.1 | an annotation in a position it does not allow (the checker judges `@ts(bigint)`'s integer-position site and on an export fn (540), DECISIONS 279) |
+| E1119 | error | syntax | GRAMMAR.md §8.2 | an annotation argument of the wrong kind or value, missing, or exclusive with another (the checker judges a `@files` template's segment types and methods, GRAMMAR.md §8.4, DECISIONS 570) |
 | E1120 | error | syntax | GRAMMAR.md §8.1 | the same annotation twice at one position |
 | E1121 | error | syntax | GRAMMAR.md §6.7 | a positional argument after a named one, or an argument given twice |
 | E1122 | error | syntax | GRAMMAR.md §2.6 | malformed multiline string layout |
@@ -597,6 +609,10 @@ Owner: GRAMMAR.md.
 | E1119 | exclusive | name:Name, arg:Name, other:Name | `@{name}: "{arg}" and "{other}" exclude each other` |
 | E1119 | needs | name:Name, arg:Name, other:Name | `@{name}: "{arg}" needs "{other}"` |
 | E1119 | codes | - | `@json(codes) needs @codes on the same enum` |
+| E1119 | filesField | field:Name, typ:Type | `@files: {field} is {typ}; a template segment is an enum, a ref, a variant, an integer, a Bool or a String, or an optional of one: name a method that returns its text, or use an enum, integer or String field` |
+| E1119 | filesParams | method:Name | `@files: {method} takes parameters; a template names a method that takes none besides self: move the value into a field of the entry` |
+| E1119 | filesResult | method:Name, typ:Type | `@files: {method} returns {typ}; a template's method returns an enum, a ref, a variant, an integer, a Bool or a String, never an optional` |
+| E1119 | filesRead | method:Name, read:Expr, at:Loc | `@files: {method} reads {read} at {at}; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {{r}} and the key as {{id}}` |
 | E1120 | - | name:Name | `@{name} given twice; combine the arguments` |
 | E1121 | order | - | `positional argument after a named argument` |
 | E1121 | twice | name:Name | `argument "{name}" given twice` |
@@ -774,6 +790,7 @@ Owner: EVALUATION.md.
 | E1905 | index | path:Name, index:Int | `amend path {path}: index {index} out of range` |
 | E1905 | none | path:Name | `amend path {path}: passes through none` |
 | E1905 | caseField | path:Name, caseName:Name, field:Name | `amend path {path}: case {caseName} has no field {field}` |
+| E1905 | tableKey | path:Name, key:Value | `amend path {path}: {key} is not a valid table key (a Canon word)` |
 | E1906 | - | pkg:Name, name:Name, first:Loc | `package {pkg} declares layer {name} twice (first at {first})` |
 | E1907 | - | field:Name | `input {field} cannot have a default` |
 | E1908 | twice | path:Name, layer:Name | `amend path {path} is set twice in layer {layer}` |
@@ -889,7 +906,7 @@ Owner: TYPES.md, WIRE.md.
 | E3308 | error | check | TYPES.md §6.4 | branches with incompatible types |
 | E3309 | error | check | TYPES.md §7.5 | comparison of refs into different collections |
 | E3310 | error | check | TYPES.md §7.5 | ordering on a type that is not orderable |
-| E3311 | error | check | TYPES.md §5.3 | an `Int` expression where a `Float` is expected |
+| E3311 | error | check | TYPES.md §5.3 | an `Int` expression where a float is expected |
 | E3312 | error | check | TYPES.md §14 | a value given to an input field (literal or loaded data) |
 | E3313 | error | check | TYPES.md §14 | an input field read at build time |
 | E3314 | error | check | TYPES.md (STDLIB.md §4.3) | `sum()` of a list whose element type is unknown |
@@ -1004,7 +1021,8 @@ Owner: TYPES.md, WIRE.md.
 | E3308 | - | a:Type, b:Type | `branches have incompatible types {a} and {b}` |
 | E3309 | - | a:Type, b:Type | `{a} and {b} reference different collections` |
 | E3310 | - | op:Name, typ:Type | `{op} needs an orderable type, found {typ}` |
-| E3311 | - | expr:Expr | `{expr} is an Int; write Float({expr})` |
+| E3311 | float | expr:Expr | `{expr} is an Int; write Float({expr})` |
+| E3311 | float32 | expr:Expr | `{expr} is an Int; write Float32({expr})` |
 | E3312 | - | field:Name | `{field} is an input: it cannot be given a value` |
 | E3313 | - | field:Name | `{field} is an input: it has no value at build time` |
 | E3314 | - | - | `cannot sum a list whose element type is unknown` |
@@ -1075,15 +1093,16 @@ Owner: EVALUATION.md, STDLIB.md.
 | W4001 | warning | eval | EVALUATION.md §1 | values not evaluated or checked because their record or variant is broken (DECISIONS 209) |
 | E4002 | error | eval | EVALUATION.md §4.1 | missing key, index out of range, open range without an end, or slice out of range |
 | E4003 | error | eval | TYPES.md §9.3 | `.id` or `.retired` of a record value that is not an entry of a table or keyed list |
-| E4004 | error | eval | EVALUATION.md §4.1 | an element assignment gives a keyed-list element or table entry a key other than the one its slot holds |
+| E4004 | error | eval | EVALUATION.md §4.1, §4.2 | an element assignment gives a keyed-list element or table entry a key other than the one its slot holds, or a list literal or conversion puts in a keyed list an entry whose key is not its key field |
 | E4101 | error | eval | EVALUATION.md §6.1 | integer or duration overflow |
 | E4102 | error | eval | EVALUATION.md §6.1 | division by zero |
 | E4103 | error | eval | EVALUATION.md §6.2 | a float converted to an integer does not fit `Int` |
-| E4104 | error | eval | EVALUATION.md §6.2 | a float operation produces NaN or an infinity |
+| E4104 | error | eval | EVALUATION.md §6.2 | a float operation produces NaN or an infinity at its width, or `Float32(x)` overflows |
 | E4105 | error | eval/std | STDLIB.md §4.2 | `zip` of sequences of different lengths |
 | E4106 | error | eval/std | STDLIB.md §7 | `split` or `replace` with an empty separator or pattern |
 | E4107 | error | eval/std | STDLIB.md §7 | a string slice bound inside a UTF-8 character |
 | E4108 | error | eval/std | STDLIB.md §2.2 | `clamp` with `lo > hi` |
+| E4109 | error | eval/std | STDLIB.md §2.5 | shiftLeft or shiftRight with a count outside 0..63 (static when the count is an integer literal) |
 | E4201 | error | eval | EVALUATION.md §4.5 | internal: write to a frozen value (a compiler bug, exit 3) |
 | E4301 | error | eval | EVALUATION.md §3.2 | a cycle between values (`check` reports one through a field default) |
 | E4401 | error | eval | EVALUATION.md §12.2 | the evaluation step budget is exhausted |
@@ -1102,7 +1121,8 @@ Owner: EVALUATION.md, STDLIB.md.
 | E4002 | open | - | `open range has no end` |
 | E4002 | slice | a:Int, b:Int | `slice {a}..{b} out of range` |
 | E4003 | - | member:Name | `.{member} of a value that is not an entry of a table or keyed list` |
-| E4004 | - | key:Value, got:Value | `element assignment: the element's key {got} is not {key}, the key its slot holds` |
+| E4004 | slot | key:Value, got:Value | `element assignment: the element's key {got} is not {key}, the key its slot holds` |
+| E4004 | literal | key:Value, got:Value | `keyed-list element: the entry's key {got} is not {key}, its key field; write {{ ...e }} for a copy keyed {key}` |
 | E4101 | integer | expr:Expr | `integer overflow in {expr}` |
 | E4101 | duration | expr:Expr | `duration overflow in {expr}` |
 | E4102 | - | - | `division by zero` |
@@ -1113,6 +1133,7 @@ Owner: EVALUATION.md, STDLIB.md.
 | E4106 | pattern | method:Name | `{method}: the pattern is empty` |
 | E4107 | - | index:Int | `slice bound {index} is inside a UTF-8 character` |
 | E4108 | - | lo:Value, hi:Value | `clamp: lower bound {lo} is above upper bound {hi}` |
+| E4109 | - | fn:Name, n:Int | `{fn}: shift count {n} is outside 0..63; test or clamp the count before shifting` |
 | E4201 | - | - | `internal: write to a frozen value` |
 | E4301 | - | cycle:Chain | `cycle between values: {cycle}` |
 | E4401 | - | n:Int, root:Name, k:Int | `evaluation budget of {n} steps exhausted\nheaviest: {root} ({k} steps)` |
@@ -1296,17 +1317,17 @@ Owner: CODEGEN.md, WIRE.md.
 | E8001 | error | build | CODEGEN.md §2.4 | refuses to overwrite a file that `canon` did not generate |
 | E8002 | error | check | CODEGEN.md §2.1 | two emits of one target in one package |
 | E8003 | error | check | CODEGEN.md §2.1 | unknown emit target or emit option |
-| E8004 | error | ir | CODEGEN.md §2.8 | a type of a package that has no emit for the same target, or no copy this copy can use (none under its root among several, or its only copy under another consumer root) |
+| E8004 | error | ir | CODEGEN.md §2.8 | a type of a package that has no emit for the same target, or no copy this copy can use (none under its root among several, or its only copy under another consumer root); or a type of a package whose cpp emit is in `defines` mode (DECISIONS 569) |
 | E8005 | error | ir | CODEGEN.md §3.5 | two generated names collide in one scope (two packages a Go emit reaches included), or a C++ name equals a #define of a package it does not read |
 | W8006 | warning | ir | CODEGEN.md §3.5 | a generated C++ name is a common platform macro |
 | E8007 | error | ir | CODEGEN.md §2.8 | a Go output under no root mapped by `go_module` |
 | E8008 | error | ir | CODEGEN.md §2.3 | two Go emits write into one directory |
-| E8009 | error | check | CODEGEN.md §2.1, §2.8 | invalid emit option value (mode, package, namespace, out, values, an empty `values`), option of the wrong kind, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439) |
+| E8009 | error | check | CODEGEN.md §2.1, §2.8 | invalid emit option value (mode, package, namespace, out, values, an empty `values`), option of the wrong kind, an option given twice, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439); `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write |
 | E8010 | error | ir | CODEGEN.md §5.2 | an `ordered` enum whose codes do not increase |
 | E8011 | error | ir | CODEGEN.md §3.5 | an override or a derived name that is not a usable identifier in the target |
 | E8012 | error | ir | CODEGEN.md §4.4 | an emitted type or value with no representation in generated code |
 | E8013 | error | ir | CODEGEN.md §5.10 | an export fn that `data` mode cannot hold; the message names the mode that builds it |
-| E8014 | error | ir | CODEGEN.md §5.13 | something `types` mode cannot emit (precomputed data, computed default), on the emit's own records or on another package's records it reads |
+| E8014 | error | ir | CODEGEN.md §5.13 | something `types` mode cannot emit (precomputed data, computed default, a key read), on the emit's own records or on another package's records it reads |
 | E8015 | error | ir | CODEGEN.md §2.2 | a `data`/`embedded` value that is not a table, keyed list or record |
 | E8017 | error | ir | CODEGEN.md §5.6 | a dependent-type branch that is not a scalar, String, enum or ref |
 | E8019 | error | ir | EVALUATION.md §1 | an emit whose generator cannot produce a construct valid Canon allows, or a mode not built yet (DECISIONS 320); the message names the way out (DECISIONS 305) |
@@ -1339,6 +1360,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8301 | runtime | gen | CODEGEN.md §5.9 | embedded data failed to decode (signalled at run time) |
 | E8302 | runtime | gen | CODEGEN.md §5.12 | an input getter called before `LoadInputs` (signalled at run time) |
 | E8303 | runtime | gen | CODEGEN.md §8.2 | an integer outside the TypeScript safe range in translated code (signalled at run time) |
+| E8304 | runtime | gen | CODEGEN.md §5.10 | a translated `match` without `_` met a value no Canon program holds |
 
 | Code | Variant | Args | Template |
 |---|---|---|---|
@@ -1349,8 +1371,10 @@ Owner: CODEGEN.md, WIRE.md.
 | E8004 | noEmit | typ:Name, pkg:Name, target:Name | `{typ} of package {pkg} is used by this {target} emit, but {pkg} has no {target} emit` |
 | E8004 | noCopy | typ:Name, pkg:Name, target:Name, root:Name | `{typ} of package {pkg} is used by this {target} copy under root {root}, but {pkg} has several {target} copies and none under {root}` |
 | E8004 | consumerCopy | pkg:Name, target:Name, root:Name, other:Name | `package {pkg} is used by this {target} copy under root {root}, but its only {target} copy is under consumer root {other}, which builds alone: give the {target} emit of {pkg} a copy under {root}` |
+| E8004 | definesOnly | typ:Name, pkg:Name | `{typ} of package {pkg} is used by this cpp emit, but the cpp emit of {pkg} is in defines mode, which writes only its #define header: give {pkg} a baked, data or types cpp emit` |
 | E8005 | both | target:Name, name:Name, a:Name, b:Name | `{target}: {name} is generated for both {a} and {b}; rename one of them with @{target}(name:)` |
 | E8005 | reached | target:Name, name:Name, a:Name, b:Name | `{target}: {name} is generated for both {a} and {b}; give one of their emits a distinct package option` |
+| E8005 | reachedImport | target:Name, name:Name, a:Name, b:Name | `{target}: {name} is generated for both {a} and {b}; give the emit of {b}'s package a distinct package option` |
 | E8005 | idType | target:Name, name:Name, a:Name, b:Name | `{target}: {name} is generated for both {a} and {b}; hold one of them in a keyed list` |
 | E8005 | finder | target:Name, name:Name, a:Name, b:Name | `{target}: {name} is generated for both @stable fields {a} and {b}; rename one of the fields (a lookup is named after the Canon field)` |
 | E8005 | derived | target:Name, name:Name, a:Name, b:Name | `{target}: {name} is generated for both {a} and {b}, and @{target}(name:) renames neither; rename one of them in Canon` |
@@ -1359,6 +1383,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8005 | foreignId | name:Name, a:Name, b:Name | `{name} is declared for the id {a} and written as a #define for {b}, in a package this one does not read, so its headers cannot guard it; rename that entry, or use a type of that package here` |
 | E8005 | foreignDerived | name:Name, a:Name, b:Name | `{name} is derived from {a} and written as a #define for {b}, in a package this one does not read, so its headers cannot guard it; rename {a}, or use a type of that package here` |
 | E8005 | foreignFixed | name:Name, a:Name, b:Name | `{name} is declared by the generator for {a} and written as a #define for {b}, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here` |
+| E8005 | foreignDefinesOnly | name:Name, a:Name, b:Name | `{name} is declared for {a} and written as a #define for {b} by a package whose cpp emit writes only its defines, which no package can read, so no header of this one can guard it; change the @cpp(defines:) prefix that writes {b}, or give that package a baked, data or types cpp emit and use a type of it here` |
 | W8006 | - | name:Name, item:Name | `C++ name {name} (from {item}) is a macro in common platform headers` |
 | E8007 | - | out:Path | `Go output {out} is under no root listed in go_module: map its root in project.canon go_module` |
 | E8008 | - | dir:Path, a:Name, b:Name | `Go directory {dir} is written by two emits ({a}, {b})` |
@@ -1372,6 +1397,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8009 | kind | option:Name, target:Name, expected:Kind | `option {option} of emit {target} must be {expected}` |
 | E8009 | missing | option:Name, target:Name | `emit {target} is missing {option}` |
 | E8009 | reservedNamespace | value:Text | `invalid namespace "{value}" for emit cpp: canon, std and nlohmann are reserved` |
+| E8009 | cName | value:Text, segment:Name | `invalid namespace "{value}" for emit cpp: its first segment {segment} is a global name of the C library, which generated C++ includes; give the emit another namespace, or rename the package` |
 | E8009 | outEmpty | target:Name | `out of emit {target} is an empty list: give at least one path` |
 | E8009 | valuesEmpty | target:Name | `values of emit {target} is an empty list: omit values to emit every public value` |
 | E8009 | outRoot | a:Path, b:Path, root:Name, target:Name | `{a} and {b} in out of emit {target} share the root {root}: each copy needs a root of its own` |
@@ -1386,6 +1412,9 @@ Owner: CODEGEN.md, WIRE.md.
 | E8009 | outConsumer | target:Name, path:Path, root:Name | `{path} in out of emit {target} lies under the consumer root {root}: a text file is owned only through canon.outputs, which never lists a consumer root` |
 | E8009 | outTemplate | name:Name, target:Name | `{name} in out of emit {target} names no {target} template of out_templates in project.canon: add one there, or write the path as a string` |
 | E8009 | outQuoted | name:Name, target:Name | `out of emit {target} holds the path "{name}", the name of a root with a {target} template: write {name} without quotes to use the template, or "./{name}" for the directory beside this file` |
+| E8009 | definesOption | option:Name | `option {option} of emit cpp is not written in defines mode, which writes only the #define header: remove it` |
+| E8009 | definesEmpty | - | `emit cpp in defines mode writes nothing: no public enum or constant of this package has @cpp(defines:)` |
+| E8009 | optionTwice | option:Name, target:Name | `option {option} of emit {target} is given twice: keep one` |
 | E8010 | - | enum:Name | `ordered enum {enum} has codes that do not increase in declaration order` |
 | E8011 | override | name:Text, target:Name | `{name} is not a valid {target} identifier for @{target}(name:)` |
 | E8011 | unexported | name:Text | `{name} is not exported: an @go(name:) override starts with an upper-case letter` |
@@ -1397,6 +1426,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8012 | cppDefine | name:Name, what:Type | `{name} cannot be a #define: {what} has no C++ literal` |
 | E8013 | package | fn:Name, modes:Kind | `{fn} needs {modes} mode: data files cannot hold package functions` |
 | E8013 | refParam | fn:Name, modes:Kind | `{fn} needs {modes} mode: data files cannot hold a method with a ref parameter` |
+| E8013 | tableRead | fn:Name, modes:Kind, value:Name | `{fn} needs {modes} mode: it reads {value} by key, and a data emit gives generated code no value to read; pass what it reads as a parameter, or read it through a precomputed method of self` |
 | E8014 | - | what:Kind, typ:Name | `types mode cannot emit the {what} of {typ}: there is no data to read it from` |
 | E8015 | - | value:Name, typ:Type | `{value} has type {typ}: data and embedded modes emit tables, keyed lists and records` |
 | E8017 | - | branch:Name, alias:Name, typ:Type | `branch {branch} of {alias} has type {typ}: dependent types may only have scalar, String, enum or ref branches` |
@@ -1424,6 +1454,7 @@ Owner: CODEGEN.md, WIRE.md.
 | W8031 | - | output:Name | `a number or text made from an entry position is written to {output}; positions change when entry files move: write the entry's key or a @stable field, or wrap the position in positional(…) to write it on purpose` |
 | E8101 | field | value:Value, field:Name | `{value} does not fit a TypeScript number; add @ts(bigint) to {field}` |
 | E8101 | result | value:Value, fn:Name | `{value} does not fit a TypeScript number; {fn} is precomputed for TypeScript and cannot be bigint` |
+| E8101 | literal | value:Value, fn:Name | `{value} does not fit a TypeScript number, which would round it, in translated function {fn}; add @ts(bigint) to {fn}, so that TypeScript computes its integers as bigints` |
 | E8102 | unit | value:Value, field:Name, unit:Name | `{value} has no wire form for {field}: not a whole number of {unit}` |
 | E8102 | none | value:Value, field:Name, marker:Text | `{value} has no wire form for {field}: it equals the none marker {marker}` |
 | E8102 | bits | value:Value, field:Name, member:Name | `{value} has no wire form for {field}: {member} appears twice in a bits set` |
@@ -1448,6 +1479,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8301 | - | value:Name, cause:Text | `embedded data of {value} failed to decode: {cause}` |
 | E8302 | - | field:Name | `{field} is a runtime input and LoadInputs has not been called` |
 | E8303 | - | - | `integer outside the TypeScript safe range` |
+| E8304 | - | typ:Name, fn:Name | `the match of translated function {fn} met a {typ} value that is no member: only a cast or a conversion outside Canon makes one` |
 
 ## E9xxx: Translated functions
 
@@ -1456,26 +1488,46 @@ Owner: CONFORMANCE.md.
 | Code | Severity | Package | Owner | Meaning |
 |---|---|---|---|---|
 | E9001 | error | ir | CONFORMANCE.md §2.2 | a construct outside the portable subset in a translated function |
-| E9002 | error | ir | CONFORMANCE.md §8 (CODEGEN.md §5.10) | a lookup table over 65 536 cells |
+| E9002 | error | ir | CONFORMANCE.md §8 (CODEGEN.md §5.10) | an export fn over finite parameters with more than 8 192 combinations that cannot be translated |
 | E9003 | error | ir | CONFORMANCE.md §2.1 | an optional parameter in an export fn with parameters |
 | E9004 | error | ir | CONFORMANCE.md §2.1 | a translated function returns a type that is not allowed |
 | E9005 | error | ir | CONFORMANCE.md §2.2 | a `Float` or `Duration` interpolated in a translated template |
 | E9006 | error | ir | CONFORMANCE.md §2.1 | a translated function parameter of a type that is not allowed |
 | E9007 | error | ir | CONFORMANCE.md §2.1 | a refinement on a translated parameter or result that cannot be checked at run time |
-| E9008 | error | conform | CONFORMANCE.md §6.1 | a translated method no test of its package calls |
+| E9008 | error | conform | CONFORMANCE.md §6.1 | a translated method, or a translated function with a structured parameter, that no test of its package calls |
 | E9009 | error | conform | CONFORMANCE.md §6.5 | a conformance vector exceeds its step cap or the call-depth limit |
+| E9010 | error | ir | CONFORMANCE.md §2.5 | a translated `for` that can do more than 1,000,000 units of work |
 
 | Code | Variant | Args | Template |
 |---|---|---|---|
-| E9001 | - | construct:Expr, fn:Name | `{construct} is not allowed in translated function {fn}: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions` |
-| E9002 | - | fn:Name, n:Int | `lookup table of {fn} would have {n} cells (limit 65536)` |
+| E9001 | construct | construct:Expr, fn:Name | `{construct} is not allowed in translated function {fn}: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions` |
+| E9001 | while | construct:Expr, fn:Name | `{construct} is not allowed in translated function {fn}: generated code has no step budget, so its loops must end by construction; write it as a for over a range whose bounds are integer literals or refined values, or compute it at build time in an export fn over finite parameters` |
+| E9001 | recursion | construct:Expr, fn:Name | `{construct} makes translated function {fn} recursive: generated code has no call-depth limit; write the repetition as a for over a bounded range, or compute it at build time in an export fn over finite parameters` |
+| E9001 | list | construct:Expr, fn:Name | `{construct} is not allowed in translated function {fn}: a translated function reads a list only through len(), an index and for; write the computation as a for loop` |
+| E9001 | record | construct:Expr, fn:Name | `{construct} is not allowed in translated function {fn}: a record, variant or ref value is read through its fields, and a record is only returned or copied into a returned record; pass the fields the computation needs` |
+| E9001 | default | construct:Expr, fn:Name, field:Name | `{construct} is not allowed in translated function {fn}: it omits field {field}, whose default is computed from other fields; write {field} in the literal` |
+| E9001 | value | construct:Expr, value:Name, fn:Name | `{construct} reads {value} in translated function {fn}, and no generated code of this package holds it: read a public value of the package, pass what it reads as a parameter, or compute it at build time, in an export fn over finite parameters that this function calls` |
+| E9001 | realExponent | construct:Expr, fn:Name | `{construct} is not allowed in translated function {fn}: pow with a Float exponent has no portable definition; give it an Int exponent, pow(x, n), or compute it at build time, in an export fn over finite parameters that this function calls` |
+| E9002 | cells | fn:Name, n:Int | `lookup table of {fn} would have {n} cells (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry` |
+| E9002 | translated | fn:Name, n:Int | `{fn} takes {n} combinations of finite inputs, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset` |
 | E9003 | - | param:Name, fn:Name | `parameter {param} of export fn {fn} is optional` |
-| E9004 | - | fn:Name, typ:Type | `translated function {fn} returns {typ}: only scalars, strings, enums and refs are allowed` |
+| E9004 | type | fn:Name, typ:Type | `translated function {fn} returns {typ}: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time` |
+| E9004 | field | fn:Name, typ:Type, field:Name, fieldType:Type | `translated function {fn} returns {typ}, whose field {field} has type {fieldType}: a record built at run time holds only Bool, integers, Float, Float32, String, Duration, enums, records built of these and optionals of them; return the values separately, or compute the record at build time` |
+| E9004 | stored | fn:Name, typ:Type, method:Name | `translated function {fn} returns {typ}, whose export fn {method} is stored: a record built at run time has no precomputed results; make {method} a package-level export fn that takes the values it reads` |
+| E9004 | check | fn:Name, typ:Type | `translated function {fn} returns {typ}, which declares a check: a record built at run time is never checked; return a record without checks, or compute it at build time` |
+| E9004 | input | fn:Name, typ:Type, field:Name | `translated function {fn} returns {typ}, whose field {field} is a runtime input: a record built at run time has no input; return a record without inputs` |
 | E9005 | - | expr:Expr, typ:Type | `{expr} has type {typ}: translated templates may only interpolate String, integer and enum values` |
-| E9006 | param | param:Name, fn:Name, typ:Type | `parameter {param} of {fn} has type {typ}: translated functions take Bool, integers, Float, Float32, String, Duration and enums; pass the values the body reads as parameters of those types, or make {fn} a method of the record that holds them` |
-| E9006 | read | param:Name, fn:Name, typ:Type | `{fn} reads {param} of type {typ} through self: translated functions read Bool, integers, Float, Float32, String, Duration and enums from self, never a ref or a @ts(bigint) field; pass the value the body needs as a parameter` |
+| E9006 | param | param:Name, fn:Name, typ:Type | `parameter {param} of {fn} has type {typ}: a translated function takes Bool, integers, Float, Float32, String, Duration and enums, lists and optionals of these, records, optional records and variants; pass the values the body reads as parameters of those types` |
+| E9006 | map | param:Name, fn:Name, typ:Type | `parameter {param} of {fn} has type {typ}: a translated function takes no map; pass the values the body looks up as parameters, or the keys and the values as two lists` |
+| E9006 | list | param:Name, fn:Name, typ:Type | `parameter {param} of {fn} has type {typ}: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads` |
+| E9006 | read | param:Name, fn:Name, typ:Type | `{fn} reads {param} of type {typ}: a translated function reads Bool, integers, Float, Float32, String, Duration, enums, lists of these and variants through self and its record parameters, never a ref, a map or a list of records; pass the value the body needs as a parameter` |
+| E9006 | ref | param:Name, fn:Name, typ:Type | `parameter {param} of {fn} has type {typ}: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key` |
+| E9006 | bigintRead | param:Name, fn:Name | `{fn} reads {param}, a @ts(bigint) field: add @ts(bigint) to {fn}, so that TypeScript computes its integers as bigints` |
 | E9007 | param | refinement:Expr, param:Name, fn:Name | `refinement {refinement} of parameter {param} of {fn} cannot be checked at run time` |
 | E9007 | result | refinement:Expr, fn:Name | `refinement {refinement} of the result of {fn} cannot be checked at run time` |
-| E9008 | - | typ:Name, fn:Name, pkg:Name | `translated method {typ}.{fn} is called by no test of package {pkg}: add one, it gives the conformance test its receiver` |
+| E9007 | field | refinement:Expr, field:Name, typ:Type, fn:Name | `refinement {refinement} of field {field} of {typ}, which {fn} returns, cannot be checked at run time` |
+| E9008 | receiver | typ:Name, fn:Name, pkg:Name | `translated method {typ}.{fn} is called by no test of package {pkg}: add one, it gives the conformance test its receiver` |
+| E9008 | param | fn:Name, param:Name, typ:Type, pkg:Name | `translated function {fn} takes {param} of type {typ}, which no test of package {pkg} passes: add one, it gives the conformance test its values` |
 | E9009 | steps | n:Int, fn:Name, limit:Int | `conformance vector {n} of {fn} exceeds {limit} steps` |
 | E9009 | depth | n:Int, fn:Name | `conformance vector {n} of {fn} exceeds the call-depth limit` |
+| E9010 | - | construct:Expr, limit:Int, fn:Name | `{construct} can run its body more than {limit} times in translated function {fn}, counting the loops it nests and the translated functions it calls; bound it by integer literals or refined values, or compute it at build time in an export fn over finite parameters` |

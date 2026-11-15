@@ -78,7 +78,7 @@ func TestParseRefuses(t *testing.T) {
 		{"kind listing a code without a Kind argument", "| `Array` | an array | `E7110` |", "| `Array` | an array | `E1012` |", errKind, false},
 		{"code with a Kind argument listed by no kind", "`W1002`, ", "", errKind, true},
 		{"count sentence", "\nThe catalogue holds ", "\nThe catalogue holds 1", errCount, false},
-		{"runtime pair of an unknown code", "| E4108 | `clamp", "| E4109 | `clamp", errRuntime, false},
+		{"runtime pair of an unknown code", "| E4108 | `clamp", "| E4110 | `clamp", errRuntime, false},
 		{"missing cell", e1012Code, "| E1012 | error | project | `studio` names a package that does not exist |", errTable, false},
 		{"template not a code span", "| `studio package \"{pkg}\" does not exist` |", "| studio package |", errTable, false},
 	}

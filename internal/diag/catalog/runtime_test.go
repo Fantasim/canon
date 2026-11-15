@@ -34,7 +34,7 @@ func TestCheckRuntimeRefuses(t *testing.T) {
 	c := parseSpec(t)
 	tests := map[string]string{
 		"unlisted text":    `Fail("E4101", "integer overflow in ^")`,
-		"unlisted code":    `canonFail("E4109", "clamp with lo > hi");`,
+		"unlisted code":    `canonFail("E4110", "clamp with lo > hi");`,
 		"not a literal":    `OnEvalError("E4102", msg);`,
 		"split over lines": "OnEvalError(\"E4102\",\n\"integer division by zero\");",
 	}

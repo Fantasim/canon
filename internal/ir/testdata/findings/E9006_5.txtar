@@ -14,6 +14,6 @@ export fn xOf(p: Point) -> Int { return 1 }
 emit go { out: "@features/a", package: "a" }
 -- findings.txt --
 error[E9006]  a/a.canon:10:15
-  parameter p of xOf has type a.Point: translated functions take Bool, integers, Float, Float32, String, Duration and enums; pass the values the body reads as parameters of those types, or make xOf a method of the record that holds them
+  parameter p of xOf has type a.Point: a translated function takes Bool, integers, Float, Float32, String, Duration and enums, lists and optionals of these, records, optional records and variants; pass the values the body reads as parameters of those types
 
 1 error, 0 warnings in 1 package (…)

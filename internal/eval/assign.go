@@ -250,7 +250,7 @@ func (r *run) keepsKey(v value.Value, i int, nv value.Value, at syntax.Node) boo
 	}
 	for _, got := range assignedKeys(v, rec) {
 		if got != old.Ident.Key {
-			r.fail(diag.E4004.At(r.span(at), keyArg(old.Ident.Key), keyArg(got)))
+			r.fail(diag.E4004.AtSlot(r.span(at), keyArg(old.Ident.Key), keyArg(got)))
 			return false
 		}
 	}

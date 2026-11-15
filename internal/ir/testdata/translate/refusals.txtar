@@ -94,6 +94,6 @@ error[E9005]  a/a.canon:36:51
   x has type Float: translated templates may only interpolate String, integer and enum values
 
 error[E9004]  a/a.canon:39:28
-  translated function maybe returns Int?: only scalars, strings, enums and refs are allowed
+  translated function maybe returns Int?: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
 
 11 errors, 0 warnings in 1 package (…)

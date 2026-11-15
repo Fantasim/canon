@@ -120,7 +120,7 @@ func (s *schema) canon(e *syntax.ProjectEntry) {
 	v := Version{Major: major, Minor: minor}
 	if errMajor != nil || errMinor != nil || !v.Supported() {
 		s.unsupported = true
-		s.fail(diag.E1001.At(span, text, versionTexts()))
+		s.fail(diag.E1001.AtNewer(span, text, versionTexts()))
 		return
 	}
 	s.p.Canon = v

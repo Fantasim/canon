@@ -387,7 +387,7 @@ func TestPoisonedVector(t *testing.T) {
 		w, ref := pipeline(t)
 		_, healObj := w.fn(t, "pipeline", "Potion", "healFor")
 		if reported {
-			diag.E9008.At(source.Span{}, "Potion", "other", "pipeline").Report(w.bags["pipeline"])
+			diag.E9008.AtReceiver(source.Span{}, "Potion", "other", "pipeline").Report(w.bags["pipeline"])
 		}
 		e := &wrapped{reference: ref, edit: func(c conform.Call, o conform.Outcome) conform.Outcome {
 			if c.Fn == healObj && argIs(c, 1) {

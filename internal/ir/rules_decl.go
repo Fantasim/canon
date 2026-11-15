@@ -68,7 +68,7 @@ func (s *stage) checkFnSignatures(u *unit) {
 			continue
 		}
 		if _, n, ok := s.domains(site); ok && n > maxCells {
-			u.report(diag.E9002.At(site.span(), site.label, n))
+			u.report(diag.E9002.AtCells(site.span(), site.label, n))
 		}
 	}
 }

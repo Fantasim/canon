@@ -1,7 +1,8 @@
 Every message of spec/ERRORS.md rendered from the samples of builder_test.go
 (render_test.go); written by -update, reviewed like code.
 -- want --
-E1001 -: project requires Canon 0.9; this compiler supports go, cpp
+E1001 newer: project requires Canon 0.9; this compiler supports go, cpp
+E1001 retired: project is written for Canon 0.9, which this compiler no longer reads; it reads go, cpp: see canon guide changes, then update canon:
 E1002 -: unknown project key "resource.vocab.items"
 E1003 -: no project.canon found in @resource/Server/Item/propItem.json or its parents
 E1004 -: project.canon must declare "canon"
@@ -32,6 +33,7 @@ E1009 optionalDuplicate: optional_roots: "resource.vocab.items" is listed twice
 E1009 consumerRoot: consumer_roots: "resource.vocab.items" is not a declared root
 E1009 consumerDuplicate: consumer_roots: "resource.vocab.items" is listed twice
 E1009 templateRoot: out_templates: "resource.vocab.items" is not a declared root
+E1009 templateRootQuoted: out_templates: the root "resource.vocab.items" is written as a string: write it as a word, resource.vocab.items
 E1010 -: "canon" must be "MAJOR.MINOR", found "0.9"
 E1011 outside: a project declaration is only allowed in project.canon
 E1011 inside: project.canon may only contain the project declaration
@@ -53,6 +55,7 @@ E1017 duplicate: tiers: resource.vocab.items is listed twice (first at @resource
 E1018 unplaced: tiers: no tier places package resource.vocab.items; list it, or a package path above it, in a tier
 E1018 unused: tiers: resource.vocab.items places no package; remove it or correct it
 E1019 target: out_templates: "resource.vocab.items" is not an emit target: expected go, cpp, ts, json, view or text
+E1019 targetQuoted: out_templates: the target "resource.vocab.items" is written as a string: write it as a word, resource.vocab.items
 E1019 placeholder: out_templates: a b in the resource.vocab.items template of root resource.vocab.items is not a placeholder: a template may use only {dir} and {dotted}
 E1019 rooted: out_templates: the resource.vocab.items template of root resource.vocab.items starts with @: write it relative to the root, without @resource.vocab.items/
 E1019 path: out_templates: the resource.vocab.items template of root resource.vocab.items is not a relative path of non-empty segments: no leading or trailing /, no //, no . or .. segment
@@ -85,7 +88,7 @@ E1115 -: a regular expression is only allowed as a type refinement or the argume
 E1116 token: expected go, cpp; found 0.9
 E1116 eof: expected go, cpp; found the end of the file
 E1117 -: missing separator: put "," or a new line between items
-E1118 -: @resource.vocab.items is not allowed on this enum member
+E1118 -: @resource.vocab.items is not allowed on this check
 E1119 missing: @resource.vocab.items: argument "resource.vocab.items" is missing
 E1119 kind: @resource.vocab.items(resource.vocab.items): expected a constant string
 E1119 value: @resource.vocab.items(resource.vocab.items): expected one of go, cpp
@@ -93,6 +96,10 @@ E1119 studio: @resource.vocab.items(resource.vocab.items): expected one word nam
 E1119 exclusive: @resource.vocab.items: "resource.vocab.items" and "resource.vocab.items" exclude each other
 E1119 needs: @resource.vocab.items: "resource.vocab.items" needs "resource.vocab.items"
 E1119 codes: @json(codes) needs @codes on the same enum
+E1119 filesField: @files: resource.vocab.items is Int; a template segment is an enum, a ref, a variant, an integer, a Bool or a String, or an optional of one: name a method that returns its text, or use an enum, integer or String field
+E1119 filesParams: @files: resource.vocab.items takes parameters; a template names a method that takes none besides self: move the value into a field of the entry
+E1119 filesResult: @files: resource.vocab.items returns Int; a template's method returns an enum, a ref, a variant, an integer, a Bool or a String, never an optional
+E1119 filesRead: @files: resource.vocab.items reads a b at @resource/Server/System/farm_config.json:1; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
 E1120 -: @resource.vocab.items given twice; combine the arguments
 E1121 order: positional argument after a named argument
 E1121 twice: argument "resource.vocab.items" given twice
@@ -179,6 +186,7 @@ E1905 key: amend path resource.vocab.items: key "II_SYS_SYS_SCR_FARM3" does not 
 E1905 index: amend path resource.vocab.items: index -42 out of range
 E1905 none: amend path resource.vocab.items: passes through none
 E1905 caseField: amend path resource.vocab.items: case resource.vocab.items has no field resource.vocab.items
+E1905 tableKey: amend path resource.vocab.items: "II_SYS_SYS_SCR_FARM3" is not a valid table key (a Canon word)
 E1906 -: package resource.vocab.items declares layer resource.vocab.items twice (first at @resource/Server/System/farm_config.json:1)
 E1907 -: input resource.vocab.items cannot have a default
 E1908 twice: amend path resource.vocab.items is set twice in layer resource.vocab.items
@@ -278,7 +286,8 @@ E3307 -: fields cannot be assigned; rebuild the value with { ...x, resource.voca
 E3308 -: branches have incompatible types Int and Int
 E3309 -: Int and Int reference different collections
 E3310 -: resource.vocab.items needs an orderable type, found Int
-E3311 -: a b is an Int; write Float(a b)
+E3311 float: a b is an Int; write Float(a b)
+E3311 float32: a b is an Int; write Float32(a b)
 E3312 -: resource.vocab.items is an input: it cannot be given a value
 E3313 -: resource.vocab.items is an input: it has no value at build time
 E3314 -: cannot sum a list whose element type is unknown
@@ -342,7 +351,8 @@ E4002 key: no key "II_SYS_SYS_SCR_FARM3" in resource.vocab.items
 E4002 open: open range has no end
 E4002 slice: slice -42..-42 out of range
 E4003 -: .resource.vocab.items of a value that is not an entry of a table or keyed list
-E4004 -: element assignment: the element's key "II_SYS_SYS_SCR_FARM3" is not "II_SYS_SYS_SCR_FARM3", the key its slot holds
+E4004 slot: element assignment: the element's key "II_SYS_SYS_SCR_FARM3" is not "II_SYS_SYS_SCR_FARM3", the key its slot holds
+E4004 literal: keyed-list element: the entry's key "II_SYS_SYS_SCR_FARM3" is not "II_SYS_SYS_SCR_FARM3", its key field; write { ...e } for a copy keyed "II_SYS_SYS_SCR_FARM3"
 E4101 integer: integer overflow in a b
 E4101 duration: duration overflow in a b
 E4102 -: division by zero
@@ -353,6 +363,7 @@ E4106 separator: resource.vocab.items: the separator is empty
 E4106 pattern: resource.vocab.items: the pattern is empty
 E4107 -: slice bound -42 is inside a UTF-8 character
 E4108 -: clamp: lower bound "II_SYS_SYS_SCR_FARM3" is above upper bound "II_SYS_SYS_SCR_FARM3"
+E4109 -: resource.vocab.items: shift count -42 is outside 0..63; test or clamp the count before shifting
 E4201 -: internal: write to a frozen value
 E4301 -: cycle between values: a -> b -> a
 E4401 -: evaluation budget of -42 steps exhausted
@@ -454,8 +465,10 @@ E8003 option: unknown option resource.vocab.items for emit resource.vocab.items
 E8004 noEmit: resource.vocab.items of package resource.vocab.items is used by this resource.vocab.items emit, but resource.vocab.items has no resource.vocab.items emit
 E8004 noCopy: resource.vocab.items of package resource.vocab.items is used by this resource.vocab.items copy under root resource.vocab.items, but resource.vocab.items has several resource.vocab.items copies and none under resource.vocab.items
 E8004 consumerCopy: package resource.vocab.items is used by this resource.vocab.items copy under root resource.vocab.items, but its only resource.vocab.items copy is under consumer root resource.vocab.items, which builds alone: give the resource.vocab.items emit of resource.vocab.items a copy under resource.vocab.items
+E8004 definesOnly: resource.vocab.items of package resource.vocab.items is used by this cpp emit, but the cpp emit of resource.vocab.items is in defines mode, which writes only its #define header: give resource.vocab.items a baked, data or types cpp emit
 E8005 both: resource.vocab.items: resource.vocab.items is generated for both resource.vocab.items and resource.vocab.items; rename one of them with @resource.vocab.items(name:)
 E8005 reached: resource.vocab.items: resource.vocab.items is generated for both resource.vocab.items and resource.vocab.items; give one of their emits a distinct package option
+E8005 reachedImport: resource.vocab.items: resource.vocab.items is generated for both resource.vocab.items and resource.vocab.items; give the emit of resource.vocab.items's package a distinct package option
 E8005 idType: resource.vocab.items: resource.vocab.items is generated for both resource.vocab.items and resource.vocab.items; hold one of them in a keyed list
 E8005 finder: resource.vocab.items: resource.vocab.items is generated for both @stable fields resource.vocab.items and resource.vocab.items; rename one of the fields (a lookup is named after the Canon field)
 E8005 derived: resource.vocab.items: resource.vocab.items is generated for both resource.vocab.items and resource.vocab.items, and @resource.vocab.items(name:) renames neither; rename one of them in Canon
@@ -464,6 +477,7 @@ E8005 foreignDefine: resource.vocab.items is declared for resource.vocab.items a
 E8005 foreignId: resource.vocab.items is declared for the id resource.vocab.items and written as a #define for resource.vocab.items, in a package this one does not read, so its headers cannot guard it; rename that entry, or use a type of that package here
 E8005 foreignDerived: resource.vocab.items is derived from resource.vocab.items and written as a #define for resource.vocab.items, in a package this one does not read, so its headers cannot guard it; rename resource.vocab.items, or use a type of that package here
 E8005 foreignFixed: resource.vocab.items is declared by the generator for resource.vocab.items and written as a #define for resource.vocab.items, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
+E8005 foreignDefinesOnly: resource.vocab.items is declared for resource.vocab.items and written as a #define for resource.vocab.items by a package whose cpp emit writes only its defines, which no package can read, so no header of this one can guard it; change the @cpp(defines:) prefix that writes resource.vocab.items, or give that package a baked, data or types cpp emit and use a type of it here
 E8007 -: Go output @resource/Server/Item/propItem.json is under no root listed in go_module: map its root in project.canon go_module
 E8008 -: Go directory @resource/Server/Item/propItem.json is written by two emits (resource.vocab.items, resource.vocab.items)
 E8009 mode: invalid mode resource.vocab.items for emit resource.vocab.items: expected one of go, cpp
@@ -476,6 +490,7 @@ E8009 valuesTwice: values of emit resource.vocab.items: resource.vocab.items is 
 E8009 kind: option resource.vocab.items of emit resource.vocab.items must be a constant string
 E8009 missing: emit resource.vocab.items is missing resource.vocab.items
 E8009 reservedNamespace: invalid namespace "0.9" for emit cpp: canon, std and nlohmann are reserved
+E8009 cName: invalid namespace "0.9" for emit cpp: its first segment resource.vocab.items is a global name of the C library, which generated C++ includes; give the emit another namespace, or rename the package
 E8009 outEmpty: out of emit resource.vocab.items is an empty list: give at least one path
 E8009 valuesEmpty: values of emit resource.vocab.items is an empty list: omit values to emit every public value
 E8009 outRoot: @resource/Server/Item/propItem.json and @resource/Server/Item/propItem.json in out of emit resource.vocab.items share the root resource.vocab.items: each copy needs a root of its own
@@ -490,6 +505,9 @@ E8009 openOrdered: open of emit resource.vocab.items: resource.vocab.items is or
 E8009 outConsumer: @resource/Server/Item/propItem.json in out of emit resource.vocab.items lies under the consumer root resource.vocab.items: a text file is owned only through canon.outputs, which never lists a consumer root
 E8009 outTemplate: resource.vocab.items in out of emit resource.vocab.items names no resource.vocab.items template of out_templates in project.canon: add one there, or write the path as a string
 E8009 outQuoted: out of emit resource.vocab.items holds the path "resource.vocab.items", the name of a root with a resource.vocab.items template: write resource.vocab.items without quotes to use the template, or "./resource.vocab.items" for the directory beside this file
+E8009 definesOption: option resource.vocab.items of emit cpp is not written in defines mode, which writes only the #define header: remove it
+E8009 definesEmpty: emit cpp in defines mode writes nothing: no public enum or constant of this package has @cpp(defines:)
+E8009 optionTwice: option resource.vocab.items of emit resource.vocab.items is given twice: keep one
 E8010 -: ordered enum resource.vocab.items has codes that do not increase in declaration order
 E8011 override: 0.9 is not a valid resource.vocab.items identifier for @resource.vocab.items(name:)
 E8011 unexported: 0.9 is not exported: an @go(name:) override starts with an upper-case letter
@@ -501,6 +519,7 @@ E8012 define: resource.vocab.items cannot be emitted: a load.defines table or re
 E8012 cppDefine: resource.vocab.items cannot be a #define: Int has no C++ literal
 E8013 package: resource.vocab.items needs baked mode: data files cannot hold package functions
 E8013 refParam: resource.vocab.items needs baked mode: data files cannot hold a method with a ref parameter
+E8013 tableRead: resource.vocab.items needs baked mode: it reads resource.vocab.items by key, and a data emit gives generated code no value to read; pass what it reads as a parameter, or read it through a precomputed method of self
 E8014 -: types mode cannot emit the computed default of resource.vocab.items: there is no data to read it from
 E8015 -: resource.vocab.items has type Int: data and embedded modes emit tables, keyed lists and records
 E8017 -: branch resource.vocab.items of resource.vocab.items has type Int: dependent types may only have scalar, String, enum or ref branches
@@ -524,6 +543,7 @@ E8028 outside: build --only-root resource.vocab.items would write @resource/Serv
 E8029 -: @resource/Server/Item/propItem.json carries the generated marker of resource.vocab.items, but no emit of this build writes it: delete it
 E8101 field: "II_SYS_SYS_SCR_FARM3" does not fit a TypeScript number; add @ts(bigint) to resource.vocab.items
 E8101 result: "II_SYS_SYS_SCR_FARM3" does not fit a TypeScript number; resource.vocab.items is precomputed for TypeScript and cannot be bigint
+E8101 literal: "II_SYS_SYS_SCR_FARM3" does not fit a TypeScript number, which would round it, in translated function resource.vocab.items; add @ts(bigint) to resource.vocab.items, so that TypeScript computes its integers as bigints
 E8102 unit: "II_SYS_SYS_SCR_FARM3" has no wire form for resource.vocab.items: not a whole number of resource.vocab.items
 E8102 none: "II_SYS_SYS_SCR_FARM3" has no wire form for resource.vocab.items: it equals the none marker 0.9
 E8102 bits: "II_SYS_SYS_SCR_FARM3" has no wire form for resource.vocab.items: resource.vocab.items appears twice in a bits set
@@ -548,18 +568,38 @@ E8202 -: @reload on resource.vocab.items: the resource.vocab.items emit is in re
 E8301 -: embedded data of resource.vocab.items failed to decode: 0.9
 E8302 -: resource.vocab.items is a runtime input and LoadInputs has not been called
 E8303 -: integer outside the TypeScript safe range
-E9001 -: a b is not allowed in translated function resource.vocab.items: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
-E9002 -: lookup table of resource.vocab.items would have -42 cells (limit 65536)
+E8304 -: the match of translated function resource.vocab.items met a resource.vocab.items value that is no member: only a cast or a conversion outside Canon makes one
+E9001 construct: a b is not allowed in translated function resource.vocab.items: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+E9001 while: a b is not allowed in translated function resource.vocab.items: generated code has no step budget, so its loops must end by construction; write it as a for over a range whose bounds are integer literals or refined values, or compute it at build time in an export fn over finite parameters
+E9001 recursion: a b makes translated function resource.vocab.items recursive: generated code has no call-depth limit; write the repetition as a for over a bounded range, or compute it at build time in an export fn over finite parameters
+E9001 list: a b is not allowed in translated function resource.vocab.items: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+E9001 record: a b is not allowed in translated function resource.vocab.items: a record, variant or ref value is read through its fields, and a record is only returned or copied into a returned record; pass the fields the computation needs
+E9001 default: a b is not allowed in translated function resource.vocab.items: it omits field resource.vocab.items, whose default is computed from other fields; write resource.vocab.items in the literal
+E9001 value: a b reads resource.vocab.items in translated function resource.vocab.items, and no generated code of this package holds it: read a public value of the package, pass what it reads as a parameter, or compute it at build time, in an export fn over finite parameters that this function calls
+E9001 realExponent: a b is not allowed in translated function resource.vocab.items: pow with a Float exponent has no portable definition; give it an Int exponent, pow(x, n), or compute it at build time, in an export fn over finite parameters that this function calls
+E9002 cells: lookup table of resource.vocab.items would have -42 cells (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry
+E9002 translated: resource.vocab.items takes -42 combinations of finite inputs, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset
 E9003 -: parameter resource.vocab.items of export fn resource.vocab.items is optional
-E9004 -: translated function resource.vocab.items returns Int: only scalars, strings, enums and refs are allowed
+E9004 type: translated function resource.vocab.items returns Int: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
+E9004 field: translated function resource.vocab.items returns Int, whose field resource.vocab.items has type Int: a record built at run time holds only Bool, integers, Float, Float32, String, Duration, enums, records built of these and optionals of them; return the values separately, or compute the record at build time
+E9004 stored: translated function resource.vocab.items returns Int, whose export fn resource.vocab.items is stored: a record built at run time has no precomputed results; make resource.vocab.items a package-level export fn that takes the values it reads
+E9004 check: translated function resource.vocab.items returns Int, which declares a check: a record built at run time is never checked; return a record without checks, or compute it at build time
+E9004 input: translated function resource.vocab.items returns Int, whose field resource.vocab.items is a runtime input: a record built at run time has no input; return a record without inputs
 E9005 -: a b has type Int: translated templates may only interpolate String, integer and enum values
-E9006 param: parameter resource.vocab.items of resource.vocab.items has type Int: translated functions take Bool, integers, Float, Float32, String, Duration and enums; pass the values the body reads as parameters of those types, or make resource.vocab.items a method of the record that holds them
-E9006 read: resource.vocab.items reads resource.vocab.items of type Int through self: translated functions read Bool, integers, Float, Float32, String, Duration and enums from self, never a ref or a @ts(bigint) field; pass the value the body needs as a parameter
+E9006 param: parameter resource.vocab.items of resource.vocab.items has type Int: a translated function takes Bool, integers, Float, Float32, String, Duration and enums, lists and optionals of these, records, optional records and variants; pass the values the body reads as parameters of those types
+E9006 map: parameter resource.vocab.items of resource.vocab.items has type Int: a translated function takes no map; pass the values the body looks up as parameters, or the keys and the values as two lists
+E9006 list: parameter resource.vocab.items of resource.vocab.items has type Int: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+E9006 read: resource.vocab.items reads resource.vocab.items of type Int: a translated function reads Bool, integers, Float, Float32, String, Duration, enums, lists of these and variants through self and its record parameters, never a ref, a map or a list of records; pass the value the body needs as a parameter
+E9006 ref: parameter resource.vocab.items of resource.vocab.items has type Int: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
+E9006 bigintRead: resource.vocab.items reads resource.vocab.items, a @ts(bigint) field: add @ts(bigint) to resource.vocab.items, so that TypeScript computes its integers as bigints
 E9007 param: refinement a b of parameter resource.vocab.items of resource.vocab.items cannot be checked at run time
 E9007 result: refinement a b of the result of resource.vocab.items cannot be checked at run time
-E9008 -: translated method resource.vocab.items.resource.vocab.items is called by no test of package resource.vocab.items: add one, it gives the conformance test its receiver
+E9007 field: refinement a b of field resource.vocab.items of Int, which resource.vocab.items returns, cannot be checked at run time
+E9008 receiver: translated method resource.vocab.items.resource.vocab.items is called by no test of package resource.vocab.items: add one, it gives the conformance test its receiver
+E9008 param: translated function resource.vocab.items takes resource.vocab.items of type Int, which no test of package resource.vocab.items passes: add one, it gives the conformance test its values
 E9009 steps: conformance vector -42 of resource.vocab.items exceeds -42 steps
 E9009 depth: conformance vector -42 of resource.vocab.items exceeds the call-depth limit
+E9010 -: a b can run its body more than -42 times in translated function resource.vocab.items, counting the loops it nests and the translated functions it calls; bound it by integer literals or refined values, or compute it at build time in an export fn over finite parameters
 W0001 -: field resource.vocab.items keeps the legacy prefix resource.vocab.items in its Canon name: rename it resource.vocab.items (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
 W0002 list: fields resource.vocab.items to resource.vocab.items are numbered siblings: make them one list
 W0002 pairs: fields resource.vocab.items to resource.vocab.items are two numbered columns: one list with @json(pairs: ["resource.vocab.items{i}", "resource.vocab.items{i}"]) keeps the wire
