@@ -291,7 +291,7 @@ every §18 result); [reply](handoff/2026-11-07-canon-reply-v030.md),
 
 ## v0.4: formulas ([ADR-0027](decisions/0027-v04-formulas.md), decision-complete; it supersedes the outline [ADR-0025](decisions/0025-v04-formulas-outline.md))
 
-About a hundred units, DECISIONS 517-568; run by ADR-0027 §0 and §22, released by §23 (language `canon: "0.2"`). Four
+About 110 units, DECISIONS 517-570 (569-570 are §26, Sovereign's two generator asks, added 2026-11-15); run by ADR-0027 §0 and §22, released by §23 (language `canon: "0.2"`). Four
 calls and two philosophy questions are flagged for Louis, none blocking
 ([questions](handoff/2026-11-08-louis-questions-v040.md)); [start prompt](handoff/2026-11-08-v040-start-prompt.md);
 [planning log](decisions/log-2026-11-08.md).
@@ -316,6 +316,8 @@ calls and two philosophy questions are flagged for Louis, none blocking
   shared containers once (§17; 552-553).
 - [ ] The owed diagnostics and evaluator items (§18; 554-560), edit and layer items (§19; 561-562), and every owed line
   of the v0.3 run (§20; 563-567).
+- [ ] Sovereign's generator asks (§26; 569-570): `emit cpp { mode: defines }`; `@files` methods, and a `Remove` whose
+  Undo its template could not place refused up front.
 - [ ] The language version 0.2 (§21; 568), then the release gates (§23).
 
 ## After v0.4 (direction, not scheduled; roadmap §6)

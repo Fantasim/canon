@@ -24,10 +24,11 @@ control (§4), P2 structured inputs (§5), P3 lookups (§6), P4 math, bits and `
 language version (§8, §21), P6 the floating-point contract and templates (§3, §10), P7 conformance and acceptance (§12,
 §13), P8 ADR-0026 §19's items (§14-§16), P9a the owed diagnostics (§18), P9b the owed edits and the sweep (§19, §20),
 P10 the owed speed items (§17). Where two passes disagreed, the section states the ruling. Three independent reviews
-(spec-reviewer, opus), each owning a third, checked the assembled text.
+(spec-reviewer, opus), each owning a third, checked the assembled text. §26 (added 2026-11-15, before the run) adds two
+of Sovereign's generator asks, built by two more passes, P11 and P12, and checked by a fourth review.
 
-This ADR amends DECISIONS 200, 206, 275, 279, 289, 365, 399, 400, 412, 414, 422, 440, 442, 443, 446, 449, 450, 452,
-470, 481, 484, 488, 496, 502, 506, 508, 512, 514, 515 and 516, TYP-11 and CNF-03, and supersedes ADR-0025.
+This ADR amends DECISIONS 200, 206, 273, 275, 279, 289, 323, 356, 365, 399, 400, 412, 413, 414, 422, 429, 440, 442,
+443, 446, 449, 450, 452, 466, 470, 474, 481, 484, 488, 496, 502, 506, 508, 512, 514, 515 and 516, TYP-11 and CNF-03, and supersedes ADR-0025.
 
 The successor is v0.5, binary data (direction only: [plan.md](../plan.md) "After v0.4").
 
@@ -44,7 +45,8 @@ its rulebook. Read it twice, then §22.1, and keep both open.
     names for it.
   - A builder that proposes another design is thanked. Its proposal is logged as owed in `meta/state.md`, and it
     builds what is written here.
-- **DECISIONS numbers.** 517-568 are the next free numbers on `cbcd0eee`, where 516 is the last.
+- **DECISIONS numbers.** 517-570 are the next free numbers on `cbcd0eee`, where 516 is the last (569 and 570 are
+  §26's, added 2026-11-15).
   - If one is taken when the run starts, shift every number of this ADR by the same offset and log it.
   - Inside the ADR, `D-<tag>` in a quoted block means "the number §1's table gives that tag". The spec sync writes
     the number, never the tag.
@@ -194,13 +196,16 @@ its rulebook. Read it twice, then §22.1, and keep both open.
 | 18 | Every owed line of the v0.3 run | 20 | 563 (D-AMENDHEAD), 564 (D-AMENDTABLEKEY), 565 (D-EMITOPTTWICE), 566 (D-DEFINEFAMILIES), 567 (D-REFAPPLIED) | SYN-AMENDHEAD, CHECK-REFAPPLIED, VERIFY-ASCOPYMARK, CHECK-FOLDBAG, CHECK-EMITOPTTWICE, CHECK-AMENDTABLEKEY, EDIT-QUOTEBUILTINS, PROJECT-QUOTEDKEY, IR-DEFINEFAMILIES, IR-REACHEDHINT; S1's wording; TIDY |
 | 19 | The language version 0.2 | 21 | 568 (D-LANG02) | LANG-02 |
 | 20 | The run and the release | 22, 23 | none | S0-S4, GUIDE, TIDY, CLEANUP, orchestrator |
+| 21 | A C++ emit that writes only its defines header (Sovereign's ask 1) | 26.1 | 569 (D-CPPDEFINESONLY) | CHECK-DEFINESMODE, IR-CPPDEFINESONLY, CPP-DEFINESMODE, CNF-DEFINESMODE, BUILD-DEFINESMODE, EX-DEFINESONLY |
+| 22 | A computed `@files` segment: a method of the entry (Sovereign's ask 4) | 26.2 | 570 (D-FILESMETHOD) | FILES-CHECK, FILES-EVAL, FILES-EDIT |
 
 **Amended items** (S1 marks each "[amended by N]" or writes the in-place note its section gives): 200 and 206
 (D-FUZZFORMULAS); 279 and 414 (D-TSBIGFN; 414 also by every new `E9001` variant, §4's note); 275 and 440 (D-E34TEXT);
 289 (D-ONE-RULE); 365 (D-CTLMATCH, D-STRUCTPARAM); 399, 400 and 412 (D-F32BOUND); 422 and 452 (D-LANG02); 442
 (D-PLANDEFAULT); 443 (D-UNGENANN); 446 (§20's S-5 citation); 449 (§20's S-7, D-TESTRELEASE); 450 and 484 (D-AMENDHEAD);
 470 (D-COLLOUT); 481 (D-REFAPPLIED); 488 and 496 (§20's notes); 502 (D-PARTSOUT); 506 (D-RECHECKPLAIN, §19.2's note); 508
-(D-JSONREPAIR2); 512 (D-LITKEY); 514 (D-LAYERCAUSE); 515 (D-TESTRELEASE); 516 (D-SOMECASE); TYP-11 (D-F32ARITH); CNF-03
+(D-JSONREPAIR2); 512 (D-LITKEY); 514 (D-LAYERCAUSE); 515 (D-TESTRELEASE); 516 (D-SOMECASE); 273, 466 and 474 (D-FILESMETHOD); 323,
+356, 413, 429 and 442 (D-CPPDEFINESONLY, besides 442's D-PLANDEFAULT; it follows 403); TYP-11 (D-F32ARITH); CNF-03
 (D-FPCONTRACT); TYP-11 and CNF-03 are requirement ids: their citing sentences change with the spec texts, and S1 writes no mark. D-ORDERNODE extends 431; D-TSBRAND follows 434. ADR-0025 is superseded; its item 2's "by value in Go"
 is amended by D-STRUCTPARAM, its item 3's "(refined Int ranges count)" narrowed to package functions by D-ONE-RULE.
 
@@ -7343,14 +7348,15 @@ read why.
 - **The research artifacts** some units start from live in `/var/tmp/canon-040-plan/` (P1-P10's scratch: prototypes,
   probe projects, the assembled `P6/final/canon_runtime.h`, `P10/proto-*.diff`, `P4/xprobe/`, `P7/scale/`). `/var/tmp`
   ages files out: their presence is logged; a missing one changes nothing, since every unit builds from this ADR's text.
-- **DECISIONS numbers.** Confirm 516 is still the last item; otherwise shift §1's numbers and log it.
+- **DECISIONS numbers.** Confirm 516 is still the last item; otherwise shift §1's numbers (569 and 570 included) and
+  log it.
 
-**S1, spec sync.** The orchestrator; one commit, `docs(spec): v0.4 decisions 517-568 (ADR-0027)`.
-- Every "Spec text" block of §3-§21, verbatim, except the ERRORS.md blocks (S2) and the blocks held back below.
-- DECISIONS 517-568 appended in §1's order, each written as DECISIONS.md writes its items (`NNN. **…**`, five-space
+**S1, spec sync.** The orchestrator; one commit, `docs(spec): v0.4 decisions 517-570 (ADR-0027)`.
+- Every "Spec text" block of §3-§21 and §26, verbatim, except the ERRORS.md blocks (S2) and the blocks held back below.
+- DECISIONS 517-570 appended in §1's order, each written as DECISIONS.md writes its items (`NNN. **…**`, five-space
   hanging indent) from its section's "DECISIONS text"; "[amended by N]" marks and in-place notes on every item of §1's
-  "Amended items" paragraph (200, 206, 275, 279, 289, 365, 399, 400, 412, 414, 422, 440, 442, 443, 446, 449, 450, 452,
-  470, 481, 484, 488, 496, 502, 506, 508, 512, 514, 515, 516), as each section names them; TYP-11 and CNF-03 are
+  "Amended items" paragraph (200, 206, 273, 275, 279, 289, 323, 356, 365, 399, 400, 412, 413, 414, 422, 429, 440, 442, 443,
+  446, 449, 450, 452, 466, 470, 474, 481, 484, 488, 496, 502, 506, 508, 512, 514, 515, 516), as each section names them; TYP-11 and CNF-03 are
   requirement ids (`meta/spec-phase/AUDIT.md`), not DECISIONS items: no mark.
 - DOCTRINE §5's sentence and `.claude/rules/go.md` §4's line (§3, D-FPEVAL), within their 80-line caps.
 - ADR-0025's status line becomes "superseded by ADR-0027".
@@ -7372,6 +7378,10 @@ read why.
   - CONFORMANCE §7.2's TypeScript template → the commit of any unit that moves the pipeline example's TS conformance file
     (`TestConformanceFileIsTheSpecsTemplate`, `internal/gen/ts/spec_test.go:97`; CNF-EDGES or CNF-CAP, for example);
   - IMPLEMENTATION-PLAN §4.7's `ConvKind` comment (§8) → F32-CHECK (`TestKindNamesFollowThePlan`);
+  - API.md W5's §26.2 sentence (Spec text 6; it follows NB2's insertion, which lands with EDIT-DIRUNDO) and API §7.2's
+    `order` row (§26.2 Spec text 7; it cites N4's Remove rule, held back to EDIT-DIRUNDO) → FILES-EDIT;
+  - IMPLEMENTATION-PLAN §4.5's `Mode` comment (§26.1, a frozen-contract line) → IR-CPPDEFINESONLY; §26's GUIDE lines
+    (§26.1 Spec text 17, §26.2 Spec text 14) → GUIDE;
   - CODEGEN §2.1's list of C library global names (§3.6) → CPP-CNAMES (a test compares it with `internal/check/tables.go`);
   - API.md E17a/E18 (§19.1) → RECHECK-PLAIN; API E10/E19/N5 and §7.2's `format` row → EDIT-JSONREPAIR2; API N4/W5 →
     EDIT-DIRUNDO; API E34 → E34-TEXT; API L10 → LINT-TEXTFIX; GRAMMAR §5.7, EVALUATION §9.2 and API §6.4/§7.2 (S-11a) → SYN-AMENDHEAD;
@@ -7395,7 +7405,9 @@ read why.
 
 **S2, DIAG.** The orchestrator, then one sonnet go-dev in the main tree with nothing else running. One commit,
 `feat(diag): v0.4 codes and messages (ADR-0027)`.
-- The orchestrator writes every ERRORS.md block of §3-§21 but the ones §22.2's S1 list holds back to their units: the new
+- The orchestrator writes every ERRORS.md block of §3-§21 and §26 (§26.1's `E8004` `definesOnly`, `E8005`
+  `foreignDefinesOnly`, `E8009` `definesOption` and `definesEmpty`, and the two meanings; §26.2's `E1119` `filesParams`,
+  `filesResult`, `filesRead`, `filesField` and E1119's meaning) but the ones §22.2's S1 list holds back to their units: the new
   codes `E4109`, `E8304`, `E9010`, with their codes rows (`E9003` and `E9005` keep their rows in S2: the orchestrator
   retires each in the commit of the unit that removes its trigger, `E9003` with IR-SIG and `E9005` with IR-TEMPLATES
   (§0), since `internal/ir/rules_decl.go:64` and `translate_ops.go:192,196` report them until then); the variants of
@@ -7520,7 +7532,15 @@ read why.
 | EDIT-QUOTEBUILTINS | `internal/edit`; granted a new `internal/check/builtin_names.go` (the exported built-in name list) | sonnet | XS | SYN-AMENDHEAD | 20 | |
 | PROJECT-QUOTEDKEY | `internal/project` | sonnet | XS | S2 | 20 | |
 | IR-DEFINEFAMILIES / IR-REACHEDHINT | `internal/ir` (the foreign-define judge / the `reached` hint) | sonnet | XS each | HINT-DEFAULT / IR-DEFINEFAMILIES | 20 | |
-| GUIDE | `internal/cli/guide` (every guide line of §3-§21 not EX-GUIDE's; `changes.md` for §21) and its goldens | sonnet | S | EX-GUIDE and every unit but TIDY, CLEANUP, LANG-02 | 22.4 | |
+| FILES-CHECK | `internal/check` (`filesvars.go`, new `filesmethod.go`, `constants.go`; §26.2's fixtures and info test) | opus | S-M | CHK-COLLOUT | 26.2 | §4.7 (`Uses` holds `{m}`, additive) |
+| FILES-EVAL | `internal/eval` (`viewmethod.go`: `Evaluator.Method`); granted `internal/build/edithost.go` | opus | XS | EVAL-OPENRANGE | 26.2 | |
+| FILES-EDIT | `internal/edit` (`place.go`, new `placemethod.go`, `apply.go` (`Request.Draft`), `applyrenamekey.go`, `applyremove.go` (no inverse built under `Request.Draft`), `layersite.go`, `undoverify.go`, edit txtars, `testdata/parity/mismatches.txt`); granted `internal/workspace/draft.go` (about 3 lines), new `api/edit_files_method_test.go`, `internal/lint/testdata/findings/W0006_4.txtar`; API W5's sentence and §7.2's `order` row in its commit | opus | S-M | FILES-CHECK, FILES-EVAL, the edit queue's last | 26.2 | |
+| CHECK-DEFINESMODE | `internal/check` (`constants.go`, `emit.go`, new `emitdefines.go`, `E8009_53`, `E8009_54`, regenerated `E8009_15`); granted the four `internal/ir/testdata/refusedmode/cpp_*.txtar` (regenerated) | sonnet | S | S2, FILES-CHECK; lands together with IR-CPPDEFINESONLY (its row) | 26.1 | |
+| IR-CPPDEFINESONLY | `internal/ir` (§26.1's file list) | opus | M | both `internal/ir` queues drained; its worktree starts from `main` plus CHECK-DEFINESMODE's reviewed worktree commit (cherry-picked, not landed: `tables.go` names `check.ModeDefines`); the two land together (one `cherry-pick -n` each, one `make check`) | 26.1 | §4.5 (`ir.Mode` gains `ModeDefines`, appended) |
+| CPP-DEFINESMODE / CNF-DEFINESMODE | `internal/gen/cpp` (`gen.go`, `errors.go`, new test) / `internal/conform` (`conform.go`, new test) | sonnet | XS each | IR-CPPDEFINESONLY and CPP-TEMPLATES / IR-CPPDEFINESONLY and CNF-EDGES | 26.1 | |
+| BUILD-DEFINESMODE | `internal/build` (`crossroots.go`, `strays.go`, `strays_test.go`, `W8030_1.txtar`, new `definesmode_test.go`) | sonnet | S | CPP-DEFINESMODE, CNF-DEFINESMODE | 26.1 | |
+| EX-DEFINESONLY | `examples/features/definesonly/` | sonnet | XS | CPP-DEFINESMODE, CNF-DEFINESMODE | 26.1 | |
+| GUIDE | `internal/cli/guide` (every guide line of §3-§21 and §26 not EX-GUIDE's; `changes.md` for §21) and its goldens | sonnet | S | EX-GUIDE and every unit but TIDY, CLEANUP, LANG-02 | 22.4 | |
 | TIDY | §17.4's `sharedscale_test.go` pin and §20's TIDY rows (20.7) | sonnet | S | every unit but CLEANUP and LANG-02 | 17.4, 20 | |
 | CLEANUP | dup-in-repo and dead code only (§22.5) | sonnet | S | every unit but LANG-02 | 22.5 | |
 | LANG-02 | `internal/project`, `api/constants.go:233`, every file holding `canon: "0.1"` (the three `E1001` fixtures first moved to `"0.3"`), the goldens; §21's spec texts in its commit | sonnet | M | CLEANUP (last of all) | 21 | `api/canon.go` `Version()` value |
@@ -7539,26 +7559,29 @@ their files are disjoint: HINT-DEFAULT, then IR-DEFINEFAMILIES, then IR-REACHEDH
 | Package | Queue |
 |---|---|
 | `internal/ir` (translator) | IR-CONTROL → IR-LOOPS → F32-IR → IR-SIG → IR-BODY → LK-IR-CLASS → LK-IR-KEY → IR-MATH → IR-TEMPLATES |
-| `internal/ir` (other files) | {UNGEN-ANN, IR-SHAREDWALK} → HINT-DEFAULT → IR-DEFINEFAMILIES → IR-REACHEDHINT |
+| `internal/ir` (other files) | {UNGEN-ANN, IR-SHAREDWALK} → HINT-DEFAULT → IR-DEFINEFAMILIES → IR-REACHEDHINT → IR-CPPDEFINESONLY (§26; also after the translator queue, landing with CHECK-DEFINESMODE) |
 | `internal/gen/go` | GO-FMA → GO-CONTROL → F32-GO → GO-STRUCT → LK-GO → GO-MATH → GO-TEMPLATES (IR-CONTROL's two new test files are disjoint and may land beside it) |
-| `internal/gen/cpp` | CPP-CONF-TABLE → CPP-CONTROL → F32-CPP → CPP-STRUCT → LK-CPP → CPP-MATH → CPP-TEMPLATES (FUZZ-READER's and READER-NODES' test files are disjoint and may run beside it) |
+| `internal/gen/cpp` | CPP-CONF-TABLE → CPP-CONTROL → F32-CPP → CPP-STRUCT → LK-CPP → CPP-MATH → CPP-TEMPLATES → CPP-DEFINESMODE (§26) (FUZZ-READER's and READER-NODES' test files are disjoint and may run beside it) |
 | `internal/gen/cpp/runtime` | CPP-RT-FORMULAS → READER-NODES |
 | `internal/gen/ts` | TS-BRAND → TS-CONTROL → F32-TS → TS-STRUCT → LK-TS → TS-MATH → TS-BOUNDS32 → TS-BIG → TS-TEMPLATES |
-| `internal/check` | F32-CHECK → CPP-CNAMES → LK-CHECK → CHECK-MATH → CHECK-REFAPPLIED → CHECK-FOLDBAG → CHECK-EMITOPTTWICE → CHECK-AMENDTABLEKEY → (SYN-AMENDHEAD's and EDIT-QUOTEBUILTINS's granted files) → CHECK-SOMECASE → CHK-COLLOUT |
-| `internal/eval` | F32-EVAL (with F32-CHECK) → EVAL-STRUCT → LK-EVAL → EVAL-TSBIG → EVAL-ENTRYSPAN → EVAL-LITKEY → EVAL-OPENRANGE (VALUE-MAPINDEX's `assign.go` and CHECK-AMENDTABLEKEY's `amend.go` and `layers.go` are disjoint) |
+| `internal/check` | F32-CHECK → CPP-CNAMES → LK-CHECK → CHECK-MATH → CHECK-REFAPPLIED → CHECK-FOLDBAG → CHECK-EMITOPTTWICE → CHECK-AMENDTABLEKEY → (SYN-AMENDHEAD's and EDIT-QUOTEBUILTINS's granted files) → CHECK-SOMECASE → CHK-COLLOUT → FILES-CHECK → CHECK-DEFINESMODE (§26) |
+| `internal/eval` | F32-EVAL (with F32-CHECK) → EVAL-STRUCT → LK-EVAL → EVAL-TSBIG → EVAL-ENTRYSPAN → EVAL-LITKEY → EVAL-OPENRANGE → FILES-EVAL (§26) (VALUE-MAPINDEX's `assign.go` and CHECK-AMENDTABLEKEY's `amend.go` and `layers.go` are disjoint) |
 | `internal/eval/std` | EVAL-FMA → F32-EVAL's std part → EVAL-POW → EVAL-BITS (which lands with CHECK-MATH) |
-| `internal/conform` | CNF-CAP → CONFORM-REFUSED → F32-CONFORM → CNF-STRUCT → (LK-IR-CLASS's granted `fill_test.go`, `example_test.go`) → LK-CONFORM → CNF-EDGES |
-| `internal/edit` | EDIT-REFSBASE → EDIT-JSONREPAIR2 → EDIT-DIRUNDO → E34-TEXT → (LINT-TEXTFIX's granted files) → (SYN-AMENDHEAD's printer) → EDIT-QUOTEBUILTINS → (EVAL-ENTRYSPAN's granted files) |
+| `internal/conform` | CNF-CAP → CONFORM-REFUSED → F32-CONFORM → CNF-STRUCT → (LK-IR-CLASS's granted `fill_test.go`, `example_test.go`) → LK-CONFORM → CNF-EDGES → CNF-DEFINESMODE (§26) |
+| `internal/edit` | EDIT-REFSBASE → EDIT-JSONREPAIR2 → EDIT-DIRUNDO → E34-TEXT → (LINT-TEXTFIX's granted files) → (SYN-AMENDHEAD's printer) → EDIT-QUOTEBUILTINS → (EVAL-ENTRYSPAN's granted files) → FILES-EDIT (§26) |
 | `internal/syntax` | SYN-TSBIGFN → SYN-AMENDHEAD |
-| `internal/build` | by file: TEST-RELEASE (`tests.go`), RECHECK-PLAIN (`layers.go`, `layermerge.go`), testdata grants |
+| `internal/build` | by file: TEST-RELEASE (`tests.go`), RECHECK-PLAIN (`layers.go`, `layermerge.go`), BUILD-DEFINESMODE (`crossroots.go`, `strays.go`, §26.1), FILES-EVAL's granted `edithost.go` (§26.2), testdata grants |
 | `internal/types` | by file: F32-CHECK's granted `judge.go` (the Join row), LK-TYPES (new `lookup.go`, `constants.go`) |
 | `internal/wire` | LK-WIRE → (LK-IR-CLASS's granted `form.go`, `form_test.go`) |
 | `internal/testkit/golden` | by file: IR-CONTROL's `testdata/membership/refused.txtar`, GOLDEN-CONF-RUN, CHECK-REFAPPLIED's new `refapplied_test.go`, EX-FORMULAS' granted test files |
-| `api` | by file: API-LAYERCAUSE (`value_cause.go`, `refs_brokenlayer_test.go`); the other units' new test files (§17-§19) are disjoint |
+| `api` | by file: API-LAYERCAUSE (`value_cause.go`, `refs_brokenlayer_test.go`); the other units' new test files (§17-§19, and FILES-EDIT's `edit_files_method_test.go`, §26.2) are disjoint |
 | `internal/testkit/progen` | PROGEN-OPS → FUZZ-CORE → FUZZ-V04, the granted operator edits of IR-CONTROL, IR-LOOPS, CHECK-MATH, IR-SIG and IR-TEMPLATES interleaved one at a time |
 | `internal/project` | PROJECT-QUOTEDKEY → LANG-02 |
 | `internal/cli` | EX-GUIDE → GUIDE |
-| `internal/diag` | S2 (orchestrator-run diaggen); diaggen runs again in the commits of IR-SIG, IR-TEMPLATES, CONFORM-REFUSED, TS-BIG and LINT-TEXTFIX (S1's held-back ERRORS changes); no other unit brings a code |
+| `internal/workspace` | by file: RECHECK-PLAIN (`layers.go`, `edit.go`, `editscope.go`), FILES-EDIT's granted `draft.go` (§26.2) |
+| `internal/lint` | by file: LINT-TEXTFIX (`fix.go`, `lint.go`), FILES-EDIT's granted `testdata/findings/W0006_4.txtar` (§26.2) |
+| `examples` | by directory: each EX-* unit owns its new directory (EX-DEFINESONLY: `examples/features/definesonly/`, §26.1) |
+| `internal/diag` | S2 (orchestrator-run diaggen); diaggen runs again in the commits of IR-SIG, IR-TEMPLATES, CONFORM-REFUSED, TS-BIG and LINT-TEXTFIX (S1's held-back ERRORS changes); §26's rows come with S2; no other unit brings a code |
 
 **The critical path** is the translator queue, nine opus units, with each target's generator queue a step behind it:
 S1 → S2 → IR-CONTROL → IR-LOOPS → F32-IR (after F32-CHECK) → IR-SIG → IR-BODY → LK-IR-CLASS → LK-IR-KEY → IR-MATH →
@@ -7578,6 +7601,7 @@ CPP-RT-FORMULAS, TS-BRAND) first; the debt units of §16-§20 and §17 run in th
 | E | LK-IR-CLASS, LK-IR-KEY, GO/CPP/TS-STRUCT, EX-STRUCT, LK-EVAL, LK-CONFORM, EVAL-TSBIG, CHECK-REFAPPLIED, LINT-TEXTFIX, CHECK-FOLDBAG, CHECK-EMITOPTTWICE, CHECK-AMENDTABLEKEY |
 | F | IR-MATH, LK-GO/CPP/TS, LK-EX, GO/CPP/TS-MATH, TS-BOUNDS32, CNF-EDGES, SYN-AMENDHEAD, EDIT-QUOTEBUILTINS |
 | G | IR-TEMPLATES, TS-BIG, EX-MATH, GO/CPP/TS-TEMPLATES, FUZZ-V04, CHECK-SOMECASE, CHK-COLLOUT, EVAL-ENTRYSPAN, EVAL-LITKEY, EVAL-OPENRANGE |
+| G2 | §26: FILES-CHECK, FILES-EVAL, then FILES-EDIT; once both `internal/ir` queues have drained, IR-CPPDEFINESONLY (on CHECK-DEFINESMODE's cherry-picked commit), landing with CHECK-DEFINESMODE; then CPP-DEFINESMODE and CNF-DEFINESMODE; then BUILD-DEFINESMODE and EX-DEFINESONLY. The defines chain starts after IR-TEMPLATES and runs beside the formulas' tail (TS-TEMPLATES → EX-FORMULAS → EX-GUIDE); GUIDE waits for both, so it can lengthen the critical path by up to about a day |
 | H | EX-FORMULAS, EX-GUIDE, GUIDE, TIDY, CLEANUP, then LANG-02 |
 
 **S4, mid-run gates** (v0.2 ran its long gates first on the release day; v0.3 met `canon test` at 305 s on Resource two
@@ -7636,7 +7660,9 @@ passing `canon check` in an examples project, and regenerates and reads the guid
   D-F32FIX, D-LITKEY), with the one-line `project.canon` edit and what to re-check (it lands before LANG-02);
 - `errors.md` rows for every new or changed code and variant (§1's table);
 - `port.md`, `cli.md` (§16.1's rename note), `recipes.md` where they name `E9003`, `E9005` or the old subset;
-- the C++ notes: the float guards and the canary, contraction flags free, floating `std::to_chars` for float templates.
+- the C++ notes: the float guards and the canary, contraction flags free, floating `std::to_chars` for float templates;
+- §26: `emit.md`'s `defines` row (§26.1 Spec text 17), `data.md`'s and `cli.md`'s `@files` method lines (§26.2 Spec
+  text 14).
 
 GUIDE runs after every unit that changes user-facing behaviour (the formulas' IR and generator units, §16-§20's
 behaviour units) and before LANG-02.
@@ -7651,10 +7677,10 @@ units (`types.Infinite`), then a review; nothing else (TIDY, before it, carries 
 
 ### 22.6 Estimate
 
-About 100 delegations (the units table, plus S2's go-dev and S1) and five or more new-bug units, as every run has found
-(v0.3: about sixty rulings, DECISIONS 453-516). About 130-170 hours of agent time (S0-S2 about 4 h; the units 100-130 h
-with review rounds; S4 and the release about 12 h). The critical path is nine opus `internal/ir` units with review rounds
-plus the generator tails, examples, GUIDE, CLEANUP and LANG-02: about 5 to 7 days of wall time, plus any rate-limit stop
+About 110 delegations (the units table, §26's nine included, plus S2's go-dev and S1) and five or more new-bug units, as every run has found
+(v0.3: about sixty rulings, DECISIONS 453-516). About 140-185 hours of agent time (S0-S2 about 4 h; the units 110-145 h
+with review rounds, §26's about 10-14 h of them; S4 and the release about 12 h). The critical path is nine opus `internal/ir` units with review rounds
+plus the generator tails, examples, GUIDE, CLEANUP and LANG-02: about 5 to 7 days of wall time (up to a day more if §26's defines chain outlasts the formulas' tail, §22.2's G2), plus any rate-limit stop
 (resume each agent where it stopped).
 
 Calibration: v0.3 planned 34 units and ran about a hundred (its edit and layer probes kept finding bugs) in five days; v0.4
@@ -7731,9 +7757,17 @@ acceptance entry of `meta/decisions/log-<date>.md`. Logs go to `/var/tmp/canon-v
      - §21: the view models' `language` member (`"0.2"`, 113 files) and the build manifest;
      - §4, §5, §7, §9-§11, §16-§20: no output change (0 Sovereign sites; §17 proven byte-identical).
      - Expected new findings: none from `E9010`, recursion, `D-TSLIT`, `E9006` `ref`, `W4001` (CHECK-FOLDBAG), `E8009`
-       `optionTwice` and `cName`, `E8005` (IR-DEFINEFAMILIES, HINT-DEFAULT), `E1118` (UNGEN-ANN), `E4004` `literal` (the
+       `optionTwice` and `cName`, `E8005` (IR-DEFINEFAMILIES, HINT-DEFAULT), `E1118` (UNGEN-ANN), `E4004` `literal`, §26's `E8004` `definesOnly`,
+       `E8005` `foreignDefinesOnly`, `E8009` `definesOption` and `definesEmpty` and `E1119` `filesParams`, `filesResult`,
+       `filesRead` and `filesField`, and a runtime-header `W8030`/`E8029` (D-CPPDEFINESONLY's amendment of 356) (the
        scans found 0 of each); each one that appears is real Resource data, listed in the reply with its count, and the release goes
        on.
+   - **§26's acceptance copy:** a second copy of the measurement tree with `RD_PATCH` plus §26's Sovereign edits (not part
+     of `RD_PATCH`: both are Sovereign's choice): the two emits in `mode: defines` and their four old files deleted
+     (§26.1); `items/item.canon`'s template and three methods (§26.2). Pass: both defines headers byte-identical to the
+     first copy's, `build --check --max-warnings 0` with 0 errors and 0 warnings on the whole second copy, `canon lint items` naming 717 entry files
+     off their path and nothing else new, and one `canon edit` dry run placing an item without a job under
+     `entries/Common/`.
    - Every other diff is classified by rule, never by judgement: a script classifies every changed line of the Source and
      service outputs by section (v0.2's method: 0 lines unclassified); a finding whose code or variant this ADR
      introduces is real data the new rule catches (an upgrade note); anything else is a bug, fixed (failing test first)
@@ -7762,8 +7796,16 @@ acceptance entry of `meta/decisions/log-<date>.md`. Logs go to `/var/tmp/canon-v
     the previous one as `canon-<version>`.
 11. **The reply**, committed after the tag: `meta/handoff/<date>-canon-reply-v040.md`, for the Sovereign sessions
     (Resource, Source, Scripts, website, admin, monitoring, wiki, trello, config-studio):
-    - **What changed**, per item of §1's table, with its DECISIONS number.
+    - **What changed**, per item of §1's table, with its DECISIONS number; for the handoff of 2026-11-13, §26's table
+      (asks 1 and 4 built, with their Sovereign edits; asks 2 and 3 answered with `canon.outputs`).
     - **Upgrade notes (breaking):**
+      - a `Remove` of an entry of a `@files` table whose template cannot place it (a `none` field it reads, a method that
+        fails) is refused with `ErrNotEditable` `order` (D-FILESMETHOD): its Undo used to be refused instead; a draft
+        is no longer refused for its Undo (DECISIONS 474, as written);
+      - a `@files` template segment whose type no path can hold (`Float`, `Duration`, a record, a list, a map) is
+        `E1119` `filesField` at `canon check` (Resource has 0);
+      - a `canon_runtime*.h` that no emit writes, in a directory an emit writes into, is now `W8030`/`E8029` (DECISIONS
+        356 amended by D-CPPDEFINESONLY; Resource has 0);
       - `canon: "0.2"` in `project.canon` (one line; `canon guide changes` lists what changed meaning); config-studio's
         test project too (a handoff);
       - Resource's `telemetry.monitoring.columns.column` must be rewritten before the move (the patch of step 5), and
@@ -7836,6 +7878,13 @@ built in v0.4.
   base generates its outputs on every check; Lint, Graph and Refs run their own pass per call (S8); the merged Check
   result is not kept on the snapshot; `evalAnalysis` never calls `KeptSelection` (`api/evaluate.go:144`).
 - **`exptable`'s +13% RSS** (§20 row 76): measured once in S4's A/B and logged; parked.
+- **Dead `@cpp` configuration** (§26.1 gap 2): a legacy-struct or other `@cpp` argument (not `@cpp(name:)`, whose
+  validity D-CPPDEFINESONLY keeps judged in a defines-only package) in a package with no code-writing cpp emit is unjudged; refusing it is one rule for both cases, out of v0.4.
+- **E11's new path reads the entry before E11 rewrites its references** (§26.2 gap 8): `moveByTemplate` expands the
+  template on the entry as it stands before the rename rewrites refs, so a method or a `{parent}` field reading a ref to
+  the renamed entry gives a stale segment, and the file lands where the template no longer places it (W0006 reports it).
+- **A key rename under active layers places by the layered value** (§26.2 gap 7), as field segments already do; the file
+  keeps its name, which DECISIONS 256 allows.
 - **Two documented limits of `canon test`'s two runs** (§20 rows 21, 24; D-TESTRELEASE keeps the runs apart): past 1,000
   findings the merged cut keeps approximate findings, and the test-only `load.defines` skips are not counted in
   `W7101`.
@@ -7857,6 +7906,9 @@ built in v0.4.
     failure); a `**`-glob `load.dir` `Remove` without `@files` is refused up front;
   - catalogue: `E9003` and `E9005` retired; `E4109`, `E9010`, `E8304` new; many new variants; `E9001`, `E9002`, `E4004`,
     `E9004`, `E9008`, `E3311` and `E1001` gain named variants (their constructors are renamed).
+- **§26's consequences** are in §26.4: `emit cpp { mode: defines }` and `@files` methods, opt-in; a runtime header no
+  emit writes is now a stray in any directory the stray scan examines, whether or not the build writes into it (0 in
+  Resource).
 - **New surface:** the widened translated subset (D-CTLMATCH, D-CTLVAR, D-CTLFOR, D-STRUCTPARAM, D-OPTPARAM,
   D-LISTPARAM, D-RECRESULT, D-KEYREAD, D-POWINT, D-BITS, D-F32ARITH, D-FPTEXT, D-TSBIGFN), integer-parameter lookups, the
   six bit builtins and `Float32(x)` in the whole language, amend paths starting with a key (D-AMENDHEAD), the guide topics
@@ -7887,3 +7939,993 @@ built in v0.4.
   `while`, no recursion, no real-exponent `pow` and no exp/log/trig in translated code; widths from declared types
   (GEN-02).
 
+## 26. Sovereign's generator asks, added before the run (DECISIONS D-CPPDEFINESONLY, D-FILESMETHOD; amends 273, 323, 356, 413, 429, 442, 466, 474)
+
+Added 2026-11-15, before the run started. Source's handoff of 2026-11-13
+([2026-11-13-sovereign-emit-asks.md](../handoff/2026-11-13-sovereign-emit-asks.md)) made four asks. On the orchestrator's
+reading of them, Louis approved two for v0.4 ("Ok go ahead add it then"; "with the same rigor than the other features
+listed in the adr"), on the orchestrator's condition for the second: its own ruled section, probe and review, and if undo
+or rename could not be settled cleanly, it moves to v0.5 without delaying v0.4.
+
+Two research passes (opus) built them as P1-P10 built theirs:
+- P11, the defines-only emit (§26.1);
+- P12, the `@files` method (§26.2).
+
+Both ran on main `2e83cffe` (documentation commits after `cbcd0eee`), Resource `58bcd3baf` and Source `743c122af`, with
+prototypes in scratch copies run on Sovereign's real project. P12's verdict is "clean", so ask 4 is in v0.4. §0's rules
+apply to this section unchanged; its file:line references are from `2e83cffe`.
+
+| Ask | Ruling |
+|---|---|
+| 1. A defines-only C++ emit | In v0.4: `emit cpp { mode: defines }` (§26.1, D-CPPDEFINESONLY). The workaround of printing the `#define`s from a `@text` fn is not taken: it hand-rolls a generator in data, and a package without a cpp emit drops out of the foreign-define guard (CODEGEN §7.9) [probe]. |
+| 2. One decoder per shared map type, and a list of the `@text` outputs | Not Canon's. Each `@text` fn keeps its `Decode<Fn>File`, whose errors name the file (CODEGEN §5.13). The list already exists: each package's `canon.outputs` names every text file with its root-relative path (`@resource/Server/Npc/character.json`; CODEGEN §2.9). `text.gen.h` declares a public `TextEntry::Decode`, so Source can build `s_aTextTables` from `canon.outputs` and walk the map with one function of its own, which must keep the map's checks (duplicate keys). Load order is Source's to choose: `canon.outputs` lists files in byte order. |
+| 3. Each `@text` output path as a constant in Canon | Refused. A value that reads the build's output paths makes data depend on emit configuration, while the build relies on knowing its outputs independently of the values (the stray scan, `canon.outputs`, the lock). The paths are on disk in `canon.outputs`, so Source's layout tool joins them, and a relocation with no `@text` source stays a literal. |
+| 4. An `@files` segment computed by a function | In v0.4, as a method of the entry: `{m}` (§26.2, D-FILESMETHOD). |
+
+**The orchestrator's rulings on the passes' open points** (DECISIONS grepped for each, per §0):
+- **§26.1 point 8's sub-ruling is accepted.** It drops 356's runtime-directory clause.
+  - It is the stricter reading (DECISIONS 25).
+  - `defines` is the first cpp mode that writes no runtime header into a directory it writes into. Without the sub-ruling, a package alone in its directory that switches to it keeps a stale `canon_runtime*.h` with no finding.
+  - With the sub-ruling, Resource gives 0 new findings [probe].
+  - It reverses the pin `W8030_1.txtar` explicitly: D-CPPDEFINESONLY amends 356's "Settled while building" sentence.
+- **§26.1 points 3 and 9 are accepted.** A defines-only package may hold anything, its `@cpp(name:)` validity stays `E8011` `override` (point 9), and its other `@cpp` arguments are left unjudged, as in a package with no cpp emit. Refusing dead `@cpp` configuration would be a wider rule that covers packages with no cpp emit too; it is out of v0.4 (§24).
+- **§26.2's decision against variable depth is accepted.** One segment per method, and N2's `/` refusal stays, because Canon does not bend to a consumer's legacy shape. Sovereign's 717 off-path files are a one-time `git mv` of its own: moving a file never changes an entry (SPEC §4.3).
+- **§26.2's gaps 7 and 8 are owed (§24).** A key rename under active layers places by the layered value, as field
+  segments already do; and E11 expands the new path before it rewrites references.
+- **The review's ruling on a dead Undo, taken strict.** A `Remove` whose Undo the template could not place is refused
+  up front (§26.2, as D-JSONREPAIR2's `load.dir` Remove). This also fixes today's field-template case (a `none` field),
+  a refused promised edit by §0's bar [probe on main].
+- **Two more existing bugs found by P12, fixed in §26.2 under §0's bar.**
+  - A Draft is refused for its Undo today, which breaches DECISIONS 474 [probe on main]. No Undo refusal made inside
+    `Apply` meets a Draft any more: it builds no Undo (`Request.Draft`), 466's replay included.
+  - A `@files` segment naming a field of a type N2 cannot write (`Float`, `Duration`, a record…) passes `canon check`,
+    and every placement then fails. Such a segment is now `E1119` `filesField`, one rule with the methods' result types
+    (0 in Resource and the examples) [probe].
+- **Numbers.** D-CPPDEFINESONLY is 569 and D-FILESMETHOD is 570; they are rows 21 and 22 of §1's table. S1 appends them after 568.
+
+### 26.1 A C++ emit that writes only its defines header (CHECK-DEFINESMODE, IR-CPPDEFINESONLY, CPP-DEFINESMODE, CNF-DEFINESMODE, BUILD-DEFINESMODE, EX-DEFINESONLY; D-CPPDEFINESONLY)
+
+Source: [meta/handoff/2026-11-13-sovereign-emit-asks.md](../handoff/2026-11-13-sovereign-emit-asks.md) §1. Louis approved it for v0.4 (§26). Research pass P11, scratch under `/var/tmp/canon-040-plan/P11/`: main `2e83cffe`, Resource `58bcd3baf`, Source `743c122af`. The review's probe projects are in `/var/tmp/canon-040-plan/R26a/`, copied to `P11/r26/`.
+
+#### Facts
+**Mode words and where they are read**
+- [reading] check has one mode list, `codeModes`, shared by go, cpp and ts (`internal/check/constants.go:336`; `emitSpecs` :339-346).
+  - `emitModeWord` (`check/emitopen.go:63-74`) and `holdsValues` (`check/exposure.go:52-61`) read that list.
+  - `holdsValues` feeds E2111's selection of lets.
+- [reading] `ir.Mode` runs `ModeNone`…`ModeTypes` (`internal/ir/constants.go:17-23`).
+  - Four arrays are sized `[ModeTypes + 1]`: `rules_emit.go:14` (`modeRules`), `rules_gen.go:17` (`genRules`), `rules_gen_foreign.go:15` (`foreignReadJudges`), `tables.go:120` (`unbuiltAlt`).
+  - `modeWords` (`tables.go:94-97`) is read by `modeOption` (`emits.go:152-158`) for every code target. So once `defines` is a word there, it is a valid ir mode for go and ts too, unless `readOptions` (`emits.go:120-149`) narrows it.
+  - `cppModes = {Baked, Data, Types}` (`constants_tables.go:40`) is DECISIONS 429's intersection set, used by `cppPlansOfEveryMode` (`cppplan_everymode.go:5-11`). CODEGEN §3.5 (`:924`) states that set.
+- [reading] `gen/cpp` `files()` (`internal/gen/cpp/gen.go:170-188`) always writes `canon_runtime.h`, `.gen.h` and `.gen.cpp`, then the conformance file, then the defines file.
+  - `definesFile` (`defines.go:20-30`) reads only `ir.CppDefineLines(g.p)` and `g.p.Dir`, so its bytes do not depend on the mode. It reports a value it cannot write through `g.malformed`, which sets `g.err`.
+  - `modeText` (`gen.go:302-307`) is bounds-checked: given `ModeDefines` without a `modeNames` entry it would print `5`, not panic.
+  - The ir test dump (`internal/ir/dump_test.go:172`) has a 5-element `modeNames` that `:50` indexes unchecked, so it would panic on a defines emit.
+- [reading] `writesDefines` (`internal/ir/cppforeign.go:56-72`) counts a package whose first cpp emit is planned, or refused (ModeNone, DECISIONS 429). `projectDefines` (:22-41) builds the project-wide macro set from syntax.
+- [reading] `checkCppDefines` (`rules_cppdefines.go:21-34`) and `checkOverrideNames` run only inside `validate`'s `hasCodeEmit` block (`rules_emit.go:27-53`).
+- [reading] E8004 `noEmit` is `checkImports` (`rules_emit.go:101-110`), fed by `firstUse`/`reach` (`finish.go:59-90`, `tsplan_imports.go:115-135`, `rules_emit.go:277-283`).
+- [reading] `ownerWrites` (`rules_gen_foreign.go:87-99`) builds the owner's plan for any owner emit whose mode is not refused. `checkForeignBuilt` (:71) and `nohook.go:16` read it.
+- [reading] `checkDataFns` (`rules_emit.go:160-174`) names "baked" as the way out as soon as the package has any go or cpp emit.
+- [reading] DECISIONS 323 (`CODEGEN.md:171`, "whatever that package's mode"; §5.14 `:1920`, "Every `go` and `cpp` emit, in every mode") and DECISIONS 413 (`:139`, "every emit but `types` also declares the id type") state what every emit writes.
+
+**Probes on Resource**
+- [probe] With main `canon`, Resource built in 41 s, 2.30 GB peak: 153 packages, 0 findings. All six quest and badge files are byte-identical to Source's committed copies:
+
+| File | Lines |
+|---|---|
+| `quest.gen.h` | 2,639 |
+| `quest.gen.cpp` | 1,508 |
+| `quest.defines.gen.h` | 408 |
+| `badge.gen.h` | 56 |
+| `badge.gen.cpp` | 62 |
+| `badge.defines.gen.h` | 4 |
+
+- [probe] Prototype, project unchanged: 0 written, outputs identical.
+- [probe] Prototype, both emits switched (`mode: baked` → `mode: defines`, `namespace` line deleted):
+  - 0 errors and 4 W8030, one per old file. They are reported at `items/vocab/emit.canon:5:8` and `progression/activitypoints/emit.canon:6:8`, another emit that writes into the directory; this is today's stray placement.
+  - Both defines headers byte-identical (`cmp`) and not rewritten.
+  - The only Resource files that differ are the two `emit.canon`; `canon.lock` md5 is unchanged.
+  - No runtime-header W8030: other emits write `canon_runtime*.h` into both directories.
+  - After `rm` of the four files, `build --check --max-warnings 0`: 0/0. Re-run with the revised prototype (every gate below): 0/0, 61.1 s.
+- [probe] Readers:
+  - No Source file includes `quest.gen.h` or `badge.gen.h` (regex `[/"<\\]quest\.gen\.(h|cpp)`; the handoff's plain `grep -F` also matches `adventurequest.gen.h`). Only each package's own `.gen.cpp` includes its header.
+  - No CMake glob picks up `Generated/*.cpp`.
+  - Resource importers: `header/ids/ids.canon` imports only the fns `defineQuestHeader` and `defineBadgeHeader` (result `header.Header`). `progression/quests/questsTests.canon` imports `BadgeRequirement` in a test file. Neither is a C++ type use. The prototype's `definesOnly` finds 0.
+- [probe] Without the reader rule, a baked package holding a field of a defines-only package's enum writes `#include "../d/d.gen.h"` (`r.gen.h:7`), and `g++ -fsyntax-only` reports "fatal error: ../d/d.gen.h: No such file or directory".
+
+**Probes on small projects (`syn1`-`syn7`, `r26/*`)**
+- [probe] Calling another package's export fn, or reading its constant, from a translated body is E9001 today (`syn5`, `syn6`). So a type or collection use is the only way generated C++ reaches another package's header.
+- [probe] Skipping the per-emit rules and `hasCodeEmit` is not enough (`syn3`). Under `mode: defines`:
+  - an `@reload` value still gets E8202 (`checkReload`, `rules_values.go:61-74`);
+  - a recursive export fn still gets E9009 ×5 (`conform.Fill`, `conform.go:53` `hasTarget(p, isCode)`);
+  - only the legacy struct's E8019 disappears.
+  - With the gate list in Code below, all of these give 0 findings (`syn4` package `a`).
+- [probe] `r26/fr` and `fr2`: a baked or data emit holding a value of a defines-only package's record, whose ref that package's own table resolves.
+  - Before the `ownerWrites` gate: E8004 `definesOnly` plus E8019 `ForeignResolvedRef`.
+  - After the gate: `definesOnly` alone.
+  - `fr3` (no cpp emit at all) gives `noEmit` (control).
+- [probe] `r26/gomode`: `emit ts { mode: defines }` on a package with a decreasing ordered enum.
+  - With `defines` in `modeWords` and no narrowing, E8010 was hidden.
+  - With `readOptions` reading it as `ModeNone`, the findings equal `gomode2`'s (`mode: zzmode`): E8010 and E8009 `mode`.
+- [probe] The current per-target `@cpp` judging (`syn2`):
+  - In a package with only `emit view`, `@cpp(name: "x y", struct:…)` and `@cpp(defines: "1BAD")` give no finding on main.
+  - In a package with only `emit go`, `@cpp(name: "x y")` gives no finding.
+  - E8011 `override` fires only when a cpp emit exists.
+  - With the revised gate, a defines-only package keeps E8011 `override` (`r26/stdns/y`).
+- [probe] `emit go { mode: defines }` and `emit ts { mode: defines }` give the existing `E8009` `mode`: "invalid mode defines for emit go: expected one of baked, embedded, data, types".
+- [probe] `r26/stdns`:
+  - `namespace: "std", values: []` on a defines emit gives one `definesOption` each, and nothing on either value.
+  - A defines emit of package `x.std` with no `namespace` is clean.
+- [probe] `r26/loc` (only a `local` enum carries `@cpp(defines:)`): E1118 (stage E) and `definesEmpty` in the full run.
+- [probe] With `writesDefines` counting defines mode, an unrelated baked package's enumerator `K_ONE` gets E8005 `foreignDefine`. The message ends "…or use a type of that package here", which with this design is `E8004`: a dead end. The prototype's `foreignDefinesOnly` replaces it.
+- [probe] Strays (`syn7`): a package alone in its directory, switched data → defines, keeps `canon_runtime.h` and `canon_runtime_json.h` with no W8030; only `.gen.h` and `.gen.cpp` are flagged.
+  - Cause: `flagged` (`internal/build/strays.go:137-144`) judges a runtime marker only when no file of the build lands in the directory (CODEGEN.md:284; DECISIONS 356).
+  - With runtime files judged like any other: both are flagged, and Resource gives 0 new W8030/E8029 in build and `--check`.
+  - This reverses the pin `internal/build/testdata/findings/W8030_1.txtar` ("a runtime file in a directory outputs land in are not reported").
+
+**Test runs on the prototype**
+- [probe] The only failures:
+  - `internal/check` `E8009_15.txtar`: the cpp mode list in the message;
+  - `internal/ir` `TestRefusedModeNames/cpp_{derived_pair,foreign_define,override_clash,shared_namespace}.txtar`: the same message line;
+  - `internal/build` `W8030_1.txtar`: the runtime pin.
+- [probe] `internal/conform` and `internal/gen/cpp` pass (444 s).
+- The 429 findings in the refusedmode goldens stay (`cppModes` untouched).
+- These runs predate the review fixes (1, 2, 7, 12, 23, 25), which were probed with `canon` only.
+
+**Other readings**
+- [reading] `canon.outputs` lists text files only (§2.9). `canon.lock` does not depend on emits (LOCK §1). The view model has no emit mode.
+- [reading] Lint W0008 reads `ir.CppDeclaredNames` (`cppdeclared.go:30`, `plannedMode` filter), so a defines-only package declares nothing there.
+- [reading] `internal/build/crossroots.go:14-29` (E8022) walks a cpp copy's imports with no mode check. For a defines emit it would compare against imports it never includes.
+
+#### Problem
+Sovereign keeps `emit cpp { mode: baked }` on `progression.vocab.quest` and `items.vocab.badge` only because that emit also writes `<last>.defines.gen.h`. The 4,265 lines of `.gen.h` and `.gen.cpp` are never compiled.
+
+Neither of the two ways available today works:
+- **Drop the emit.** The defines header disappears, and so does the package's place in the guard: `writesDefines` reads cpp emits.
+- **Print `#define`s from a `@text` fn.** That hand-rolls a generator in data, the macros sit outside the guard, and the define checks no longer run.
+
+Adding a mode raises four questions:
+- options that write nothing;
+- every rule that assumes a cpp emit writes code (a missed gate is a false finding or a hidden one);
+- importers that would include a header nobody writes;
+- the foreign-define message whose way out ("use a type") becomes impossible.
+
+#### Decision
+1. **`mode: defines`**, a mode of the `cpp` target only.
+   - Each copy writes exactly `<out>/<last>.defines.gen.h`, the bytes every other mode writes for that package (`definesFile` is mode-independent; probe).
+   - It writes no `.gen.h`, `.gen.cpp`, `_conformance.gen.cpp`, `canon_runtime.h` or `canon_runtime_json.h`.
+   - Go and TS keep their four modes: `defines` there is the existing `E8009` `mode`, no new code. Stage E reads that emit's mode as refused (`ModeNone`, DECISIONS 213, 429), exactly as any other invalid word.
+2. **Options.**
+   - `out` takes everything it takes in other modes: string, root name, `out_templates` template, list of copies, and every `out` rule (`outChars`, `outRoot`, `E8152`, `E8001`, locks, absent and consumer roots, `E8026`, `E8027`).
+   - `namespace` and `values` write nothing in this mode, so each is `E8009` `definesOption` at the option word, once per word at its first occurrence. A repeat is D-EMITOPTTWICE's `optionTwice`.
+   - `definesOption` stands alone for its option: in defines mode the value of `namespace` or `values` is not judged (no `namespace`, `reservedNamespace`, `cName`, `values`, `valuesTwice`, `valuesEmpty` or `kind`). `optionTwice` still judges a repeat.
+   - `open` keeps its existing `openMode` ("needs mode types, not defines").
+   - The default namespace (package path with `::`) is not checked: nothing writes it, and the way out of a finding on it (write `namespace:`) would itself be refused.
+3. **What the package may hold.** Anything: values, export fns, records, legacy-struct annotations, checks.
+   - Rejected: refusing them, as E8013/E8014 do for data/types. Those refuse what the mode is supposed to write and cannot; `defines` declares that it writes no API. Quest holds a public `@menu` table `questConstants` the studio shows, and refusing it would break the use case. Readers are refused where they use the package (point 5).
+   - The defines emit checks §7.9's define rules: E8011 `derived`/`reserved`/`macro` on define names, E8012 `cppDefine`, E8005 `define`. An invalid `@cpp(name:)` stays `E8011` `override` (point 9).
+   - Every other rule about generated C++ treats the package as having no cpp code emit:
+     - plan names (E8005, E8011 `derived`/`reserved`/`macro` on plan names, W8006);
+     - generator refusals (E8019, E8012 `type`, E8010, E8013, E8014, E8017);
+     - E8202;
+     - translation (E9xxx) and conformance vectors (E9008, E9009);
+     - E8004/E8025/E8022 for its own imports;
+     - selected values, reach imports, `@text` decoders;
+     - the owner plan another package reads (`ownerWrites`);
+     - and the way-out mode of `checkDataFns`.
+   - This is a reading of DECISIONS 323 (every emit writes make hooks; a package holds other packages' records whatever their mode) and 413 (every emit but `types` declares table ids), each amended here: `defines` is excepted from both.
+4. **Nothing to write is refused.** A defines emit in a package where no public (non-`local`) enum or `const` has `@cpp(defines:)` is `E8009` `definesEmpty` at the target word.
+   - Judged by presence in check, like DECISIONS 389's "presence decides" and like `textEmpty`'s precedent.
+   - A `local` one is also E1118 (DECISIONS 443), found in stage E; both findings stand.
+5. **Readers.** A code-writing cpp emit that uses a type or collection of a package whose cpp emit is in `defines` mode is `E8004` `definesOnly`, at the emit.
+   - "Uses" is `importUse`: direct use or reached through other packages' types, DECISIONS 279(b) and 323.
+   - That finding stands alone for that import: no `noCopy`, `consumerCopy`, E8025, E8022 or E8019 `ForeignResolvedRef` on top (`ownerWrites` gives no plan for a defines owner, as for a refused one).
+   - A `@text` result reaching such a package gets no decoder and is not refused, as DECISIONS 340 and 363 already handle a package without a usable emit (`usableEmit` returns false).
+   - Go and TS importers are unaffected: they need the package's go or ts emit, as today.
+   - The rule in one line: a package another C++-writing emit reads needs a baked, data or types cpp emit.
+6. **Foreign defines.** A defines emit writes defines, so `projectDefines` counts the package (this follows 403). Amended §7.9 sentence: "A package writes defines when its first `emit cpp` is `baked`, `data`, `types` or `defines`."
+   - No package can read a defines-only package, so the finding's "use a type of that package" (DECISIONS 442) would point at E8004.
+   - So when the defining package's first cpp emit is in `defines` mode, every way of meeting the name (id, derived, define, fixed) is the one variant `E8005` `foreignDefinesOnly`, once per (name, origin): ways that differ only in their hint would give the same message twice. Its two ways out always work: another `@cpp(defines:)` prefix for that define, or a code-writing cpp emit on that package plus a use of one of its types.
+   - Rejected: four mirrored variants (four codes for a rare case), and keeping the four variants with a false clause (contradicts 442).
+7. **DECISIONS 429.** A refused cpp mode is still judged over the plans of `baked`, `data` and `types`. `defines` has no plan and does not join the intersection.
+   - The literal reading ("every valid mode") would empty the intersection and drop findings that hold in every mode that writes code. That reading refuses less and changes today's refusedmode goldens.
+8. **Strays.** Canon never deletes the old `.gen.h` and `.gen.cpp` (DECISIONS 356): they are W8030 in a build and E8029 under `--check` until the project deletes them. `canon.outputs` and `canon.lock` are unchanged.
+   - **Sub-ruling (accepted, §26):** 356's runtime clause ("a runtime file: when no emit of the build writes into its directory") is dropped. A runtime file is stray when no emit of the build writes it, in any directory the scan examines, whether or not the build writes into that directory. The unselected-emitter analysis (`unclaimed`, `strays_foreign.go`) still covers files another package's emit writes.
+   - Reason: `defines` is the first cpp mode that writes no runtime header into a directory it writes into, so a package alone in its directory switched to it keeps stale `canon_runtime*.h` silently (probe). The same already happens for data → baked and `canon_runtime_json.h`.
+   - Resource: 0 new findings (probe).
+9. **Annotations.**
+   - An invalid `@cpp(name:)` identifier stays `E8011` `override` in a package whose cpp emit is in defines mode (the stricter option, probe `r26/stdns/y`): the package has a cpp emit, and a later code-writing mode would refuse it anyway.
+   - Plan collisions are not judged: `defines` has no plan.
+   - `struct:`/`header:`/`access:`, `field:`, `type:`, `unit:` and `value:` are left unjudged, as in a package with no cpp emit.
+   - E1118 stays positional and independent of emits (D-UNGENANN).
+   - A package with a defines emit and a ts emit still has its `@ts` overrides judged.
+10. **Language version:** none. `mode: defines` was E8009 before, and §21 lists "a wider subset" as no reason to bump.
+11. **Alternatives decided out:**
+    - `@text` fn printing the defines: see Problem.
+    - A new target `emit defines`: one meaning across two targets, a second emit on the same path (E8152 against a cpp emit), and duplicated options.
+    - An option `defines_only: true` beside `mode`: meaningless with every mode but one.
+    - Writing `canon_runtime.h` "for safety": the defines header includes nothing.
+    - Skipping only the empty `.gen.cpp`: does not remove `.gen.h`.
+
+#### Code (about +140/−30 production lines, the prototype's size; tests extra)
+- **`internal/check` (CHECK-DEFINESMODE):**
+  - `constants.go`: `ModeDefines = "defines"` and a cpp-only list `cppEmitModes = codeModes + defines` for `emitSpecs[TargetCpp].modes`.
+    - `codeModes` stays four words: go and ts, and `holdsValues` (`exposure.go:60`), must not see `defines`.
+  - New `emitdefines.go`:
+    - `definesMode(e, target)` over `emitModeWord`;
+    - `emitDefinesOptions`: `namespace` and `values`, once per word;
+    - `emitDefinesEmpty`: walk the package's `EnumDecl` and `ConstDecl` own `Annotations` (the enum header position included), skip `Mods.Local`, look for `named(annotation(anns, syntax.AnnCpp), syntax.ArgDefines)`.
+  - `emit.go`:
+    - call `emitDefinesOptions` in `checkEmit` and `emitDefinesEmpty` in `checkEmits`;
+    - in `checkEmit`'s option loop, skip the value checks of `namespace` and `values` under `definesMode`. The name check and `optionTwice` still run.
+    - add `&& !definesMode(e, target)` to the `defaultCppNamespace` case.
+  - About +60 lines.
+- **`internal/ir` (IR-CPPDEFINESONLY):**
+  - **First, at the unit's base** (both ir queues drained): grep `isCode(`, `hasTarget(`, `TargetCpp`, `.Mode ==`, `.Mode !=`, `[ModeTypes + 1]`, `ownerEmit`, `ownerWrites` and `modeRefused`. Gate every site v0.4 added with the same rule as the list below. List each site, gated or left as is with the reason, in the report, and add a gate-matrix row per new rule.
+  - `constants.go`: append `ModeDefines` after `ModeTypes`; keep the order so existing values do not move.
+  - `tables.go`: `modeWords[ModeDefines] = check.ModeDefines`.
+  - `emits.go` `readOptions` (:131): after `modeOption`, read `ModeDefines` on a non-cpp emit as `ModeNone`. Check refused it (`E8009` `mode`), so DECISIONS 213 and 429 apply as for any invalid word.
+  - Resize every `[ModeTypes + 1]` array to a new `modeCount`: `rules_emit.go:14`, `rules_gen.go:17`, `rules_gen_foreign.go:15`, `tables.go:120`. The new row stays empty.
+  - **Do not touch `cppModes`** (429).
+  - `rules_emit.go`:
+    - add `writesCode(e) = isCode(e.Target) && e.Mode != ModeDefines`;
+    - `hasCodeEmit` uses `writesCode`;
+    - move `checkCppDefines` out of the `hasCodeEmit` block (it has its own gate);
+    - run `checkOverrideNames` when `hasCodeEmit(u) || emitFor(u, TargetCpp) != nil` (point 9);
+    - skip `emitRules` for a defines emit; `checkCopies` and `checkAboveProject` still run on its `out`;
+    - `selectedValues` returns nil for defines, as for types;
+    - `checkImports` adds `case definesOnly(imp.Emits, target): E8004.AtDefinesOnly`;
+    - `checkDataFns`'s way-out mode counts only `writesCode` go and cpp emits;
+    - new helper `definesOnly(emits, t)`.
+  - `rules_gen_foreign.go` `ownerWrites` (:93): no plan when the owner emit's mode is `ModeDefines`, as for a refused mode.
+  - `rules_cppdefines.go:24`: the gate admits `ModeDefines`.
+  - `copies.go`:
+    - `checkCopies` skips a non-writing emit and any import that is `definesOnly`;
+    - `checkAboveProject` skips a defines emit and `definesOnly` imports.
+  - `rules_values.go` `checkReload`: skip a defines emit.
+  - `rules_gen_methodcycle.go` `carriesResults`: `writesCode(e) && e.Mode != ModeTypes`.
+  - `tsplan_imports.go` `reachImports`: `code[t] = code[t] || writesCode(es.e)`.
+  - `rules_names.go` `checkCppNames`: return early for a defines emit, before `cppPlanned`, so it never enters `checkCppNamesRefused`. `checkOverrideNames` keeps `hasTarget(u, TargetCpp)`.
+  - `text_decoded.go` `usableEmit`: `e.Mode != ModeDefines`.
+  - `cppforeign.go`:
+    - `writesDefines` admits `ModeDefines`;
+    - new `definesOnlyFiles(files)` (first cpp emit in file order, `declaredMode == ModeDefines`) fills a new `stage.projDefinesOnly map[string]bool`;
+    - keep `defineSource` two-field: tests use positional literals.
+  - `rules_cppforeign.go` `foreignDefinesOf`: `if s.projDefinesOnly[src.Pkg]`, report `E8005.AtForeignDefinesOnly(span, d.name, d.hint(), src.Origin)` once per (`d.name`, `d.hint()`), deduplicated with a set before reporting, ahead of `foreignFinding`.
+  - `stage.go`: the field.
+  - Test edits: `dump_test.go:172`'s `modeNames` gains `"defines"`.
+  - About +80/−18 lines.
+- **`internal/gen/cpp` (CPP-DEFINESMODE):**
+  - `gen.go` `generate()`, before the namespace check and before `plan()`, when `e.Mode == ir.ModeDefines`:
+    - compute `definesFile`;
+    - return `g.err` if `defineValue` called `g.malformed`;
+    - return `ErrMalformed` when the file is nil (check's `definesEmpty` refuses that first);
+    - else return `[{last + definesSuffix, file}]`.
+  - `errors.go`: add `ir.ModeDefines: "defines"` to `modeNames`.
+  - About +15 lines.
+- **`internal/conform` (CNF-DEFINESMODE):**
+  - `conform.go` `Fill`: replace `hasTarget(p, isCode)` with an emit-aware `writesCodeAny(p)` that skips `ir.ModeDefines`.
+  - First, grep `isCode(`, `hasTarget(` and `.Mode` at the unit's base, gate every v0.4-added site, and list each in the report.
+  - About +10 lines.
+- **`internal/build` (BUILD-DEFINESMODE):**
+  - `crossroots.go:15`: return for `e.Mode == ir.ModeDefines`.
+  - `strays.go` `flagged`: runtime markers judged like any others (point 8).
+  - About +3/−2 lines plus tests.
+- **`examples` (EX-DEFINESONLY):** new `examples/features/definesonly/`.
+- `internal/diag/codes.go`: regenerated from ERRORS.md by S2. **GUIDE** (§22.4): `internal/cli/guide/emit.md` takes Spec text 16.
+
+#### Spec text (S1 applies it; line numbers at `2e83cffe`)
+1. **CODEGEN §2.1 table, cpp row** (`spec/CODEGEN.md:81`) becomes:
+> | `cpp` | directory | `baked`, `embedded`, `data`, `types`, `defines` | `baked` | `namespace` (default: package path with `.` → `::`; refused in `defines` mode); `open` (`types` mode, [§5.2](#52-enums)) |
+2. **CODEGEN §2.1, first bullet** (`:87-93`), after "…an empty `values` list (`E8009` `valuesEmpty`).", insert:
+> A `defines` emit ([§2.2](#22-what-each-mode-contains)) takes `out` and `mode` alone: `namespace` or `values` in one is `E8009` `definesOption`, at the option, once per option word, and stands alone for it: the option's value is not judged (no `namespace`, `reservedNamespace`, `cName`, `values`, `valuesTwice`, `valuesEmpty` or `kind`), though `optionTwice` still judges a repeat; its default namespace, which nothing writes, is not judged; a `defines` emit of a package where no public enum or constant has `@cpp(defines:)` writes nothing and is `E8009` `definesEmpty`, at the target word (DECISIONS D-CPPDEFINESONLY).
+3. **CODEGEN §2.1, `values` bullet** (`:137-138`): "Every emit always contains **every public type, enum, constant and export fn** of the package, used or not (EMT-07)." becomes:
+> Every emit but a `defines` one always contains **every public type, enum, constant and export fn** of the package, used or not (EMT-07).
+4. **CODEGEN §2.1, same bullet** (`:139`): "every emit but `types` also declares the id type" becomes "every emit but `types` and `defines` also declares the id type".
+5. **CODEGEN §2.2** (`:171`): "whatever that package's mode:" becomes "whatever that package's mode, `defines` excepted (§2.8):".
+6. **CODEGEN §5.14** (`:1920`): "Every `go` and `cpp` emit, in every mode," becomes "Every `go` and `cpp` emit, in every mode but cpp `defines`,".
+7. **CODEGEN §2.2**, after the paragraph that ends "…(a const reads no `let`, SPEC §4.1; DECISIONS 349)." (`:162-164`), insert:
+> **`defines` mode** (C++ only; DECISIONS D-CPPDEFINESONLY) writes the package's `<last>.defines.gen.h` (§7.9), the same bytes every other mode writes, and nothing else: no type, value, table id, decoder, make hook, function, runtime header or conformance file, whatever the package holds. Its emit is judged by §7.9's define rules, the `out` rules and `@cpp(name:)`'s validity (`E8011` `override`, §3.5) only; for every other rule of this document and of CONFORMANCE.md (plan names, generator refusals, `E8202`, translation and conformance vectors), the package has no cpp emit. No package can read it: a cpp emit that uses one of its types is `E8004` `definesOnly` (§2.8). Use it for a package whose only C++ consumer is legacy code including its defines.
+8. **CODEGEN §2.3 table, C++ row** (`:183`): prefix the cell with "In `defines` mode, only `<out>/<last>.defines.gen.h`; otherwise " and keep the rest as written.
+9. **CODEGEN §2.4, stray paragraph** (`:284`): "when its marker names a selected package or no package of the project (a runtime file: when no emit of the build writes into its directory)." becomes:
+> when its marker names a selected package or no package of the project; a runtime file is judged like any other marked file, whether or not the build writes into its directory (DECISIONS D-CPPDEFINESONLY).
+10. **CODEGEN §2.8, first paragraph** (`:440-441`): after "The imported package must have an emit for the same target, else `E8004`.", insert:
+> For C++ that emit must write code: a cpp emit in `defines` mode writes no type, so a cpp emit that uses a type of its package, directly or through other packages' types, is `E8004` `definesOnly`, which stands alone for that import (no `noCopy`, `consumerCopy`, `E8022`, `E8025` or `E8019` on it); a `@text` result reaching it has no decoder (DECISIONS 340, D-CPPDEFINESONLY). A `defines` emit itself names no other package.
+11. **CODEGEN §3.5** (`:924`): "(Go: `baked`, `data`, `types`; TypeScript: those and `embedded`; C++: `baked`, `data`, `types`)" becomes "(Go: `baked`, `data`, `types`; TypeScript: those and `embedded`; C++: `baked`, `data`, `types`; `defines` has no plan)".
+12. **CODEGEN §7.9** (`:2910`), three edits, outside HINT-DEFAULT's and S-10's replaced span:
+    - "…or, always, a use of a type of the defining package." becomes "…or, when the defining package's first `emit cpp` writes code, always a use of one of its types."
+    - "A package writes defines when its first `emit cpp` is `baked`, `data` or `types`." becomes:
+      > A package writes defines when its first `emit cpp` is `baked`, `data`, `types` or `defines`. When that emit is in `defines` mode, no package reads the defining package (§2.8), so a name met in any of the ways above is `E8005` `foreignDefinesOnly`, once per name and declaration, whose ways out always work: another `@cpp(defines:)` prefix for that define, or a `baked`, `data` or `types` cpp emit for the defining package and a use of one of its types here (DECISIONS D-CPPDEFINESONLY). Under a mode `check` refused, the names judged are those the `baked`, `data` and `types` plans share (DECISIONS 429); `defines` has no plan.
+    - §7.9's first line (`:2882`): append " in every mode, alone in `defines` mode (§2.2)" before the colon.
+13. **CODEGEN §12**:
+    - E8004 row: append ", or whose package's cpp emit writes only defines (§2.8)";
+    - E8005 row: unchanged;
+    - E8009 row: append "; `namespace` or `values` in a `defines` emit, or a `defines` emit with nothing to write (§2.1)".
+14. **SPEC.md**:
+    - §14.1 `mode` row (`SPEC.md:1487`): "`baked` (default), `embedded`, `data` or `types` (§14.2); cpp also `defines`".
+    - §14.1 `namespace` row (`:1489`): "C++ namespace (default: the package path with `.` replaced by `::`; not in `defines` mode, §14.2)".
+    - The bullet at `:1492` becomes "A code target (`go`, `cpp`, `ts`) always emits **every** public type, constant and `export fn` of the package, used or not, except a cpp emit in `defines` mode; …".
+    - §14.2 table, new last row:
+      > | `defines` (cpp only) | the package's `<last>.defines.gen.h` alone: no type, no value, no runtime header; no package may read its types | — | a vocabulary legacy C++ reads only through its `#define`s |
+    - §15.1 Files (`:1636-1638`): "C++ `<last>.gen.h`, `<last>.gen.cpp`" becomes "C++ (except `defines` mode, which writes only the defines header) `<last>.gen.h`, `<last>.gen.cpp`".
+15. **CONFORMANCE §2.1** (`spec/CONFORMANCE.md:58`): "Only a code emit (`go`, `cpp`, `ts`) translates a function" becomes:
+> Only a code emit (`go`, `cpp` in a mode other than `defines`, `ts`) translates a function
+16. **IMPLEMENTATION-PLAN §4.5** (`:549`): the line becomes:
+> `    Mode Mode; Values []string; GoPackage, Namespace string   // typed options (DECISIONS 80); Mode: baked, embedded, data, types; cpp also defines (DECISIONS D-CPPDEFINESONLY, §4 review rule)`
+17. **guide `emit.md`** (GUIDE unit):
+    - the modes table gains:
+      > | `defines` | C++ only: the `<last>.defines.gen.h` alone (no `namespace`, no `values`); no other package may use its types | — |
+    - `:89` "A code target always emits every public type, enum, constant and `export fn`" becomes "A code target always emits every public type, enum, constant and `export fn` (a cpp emit in `defines` mode: only its `#define`s)";
+    - `:94` "Generated: `go` and `cpp` in `baked`, `data` and `types`" becomes "Generated: `go` and `cpp` in `baked`, `data` and `types`, `cpp` in `defines` (its defines header alone)".
+
+#### DECISIONS text
+> D-CPPDEFINESONLY. **`emit cpp { mode: defines }` writes only the package's defines header (CODEGEN.md §2.1-§2.4, §2.8, §3.5, §5.14, §7.9; CONFORMANCE.md §2.1; ERRORS.md E8004, E8005, E8009; follows 403; amends 323, 356, 413, 429, 442).** `defines` is a mode of the cpp target only (`emit go` and `emit ts` keep `E8009` `mode`, read as a refused mode). Each copy writes `<last>.defines.gen.h`, the bytes every other mode writes, and nothing else: no type, table id, make hook, runtime header or conformance file. Only `out` and `mode` apply: `namespace` and `values` are `E8009` `definesOption`, whose value is not judged; `open` keeps `openMode`; the default namespace is not judged; a package where no public enum or constant has `@cpp(defines:)` is `E8009` `definesEmpty`. The package may hold anything: the emit is judged by §7.9's define rules, the `out` rules and `@cpp(name:)`'s validity (`E8011` `override`), and every other rule about generated C++ reads the package as having no cpp emit. It writes defines; as no package can read it, a cpp emit using one of its types is `E8004` `definesOnly`, alone for that import, and a name another package declares that it defines is `E8005` `foreignDefinesOnly`, once per name and declaration (another prefix, or a code-writing cpp emit and a use of its type). A refused cpp mode is still judged over the `baked`, `data` and `types` plans (429). A runtime file is stray when no emit of the build writes it, in any directory the scan examines, whether or not the build writes into that directory (356's directory clause dropped). Reason: Sovereign wrote a 4,265-line baked module only for two defines headers; a `@text` fn printing them would hand-roll a generator outside the guard; an importer would include a header nobody writes; and a defines emit alone in its directory left its old runtime headers unflagged.
+
+#### ERRORS.md (applied by S2; the count sentence gains 4 messages)
+- E8004 meaning (`spec/ERRORS.md:1299`): append "; or a type of a package whose cpp emit is in `defines` mode (DECISIONS D-CPPDEFINESONLY)".
+- E8009 meaning (`:1304`): append "; `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write".
+- After `E8004 consumerCopy` (`:1351`):
+> | E8004 | definesOnly | typ:Name, pkg:Name | `{typ} of package {pkg} is used by this cpp emit, but the cpp emit of {pkg} is in defines mode, which writes only its #define header: give {pkg} a baked, data or types cpp emit` |
+- After `E8005 foreignFixed` (`:1361`):
+> | E8005 | foreignDefinesOnly | name:Name, a:Name, b:Name | `{name} is declared for {a} and written as a #define for {b} by a package whose cpp emit writes only its defines, which no package can read, so no header of this one can guard it; change the @cpp(defines:) prefix that writes {b}, or give that package a baked, data or types cpp emit and use a type of it here` |
+- After `E8009 outQuoted` (`:1388`):
+> | E8009 | definesOption | option:Name | `option {option} of emit cpp is not written in defines mode, which writes only the #define header: remove it` |
+> | E8009 | definesEmpty | - | `emit cpp in defines mode writes nothing: no public enum or constant of this package has @cpp(defines:)` |
+
+The diaggen round trip of these four rows was run in the prototype; the count line moved 602 → 606 there.
+
+#### Tests (failing first; txtar headers cite CODEGEN § and DECISIONS D-CPPDEFINESONLY by number)
+Fixture numbers already taken: CHECK-EMITOPTTWICE `E8009_51`, CPP-CNAMES `E8009_52`, IR-DEFINEFAMILIES `E8005_129`, IR-REACHEDHINT `E8005_130`, UNGEN-ANN `E1118_4`.
+
+- **CHECK-DEFINESMODE.** Today `mode: defines` is `E8009` `mode`, so both new fixtures fail first.
+  - `internal/check/testdata/findings/E8009_53.txtar` (CODEGEN §2.1):
+    - a defines emit with `namespace:` and `values:`: two `definesOption`;
+    - a defines emit with `namespace: "std"` and `values: []`: one `definesOption` each, no `reservedNamespace`, no `valuesEmpty`;
+    - a defines emit with `namespace` given twice: one `definesOption` at the first, `optionTwice` at the second;
+    - `open: [E]` under defines: `openMode` naming `defines`;
+    - control: a defines emit with only `out` and a public enum `@cpp(defines:)`: no finding;
+    - a package `x.std` with a defines emit and no `namespace`: no finding; the same with `mode: baked` gives `reservedNamespace` (control);
+    - a package `fma.x` with a defines emit and no `namespace`: no finding; the same baked gives CPP-CNAMES' `cName` (control);
+    - `emit go`/`emit ts { mode: defines }`: `mode`, listing four modes.
+  - `E8009_54.txtar`:
+    - a defines emit whose only `@cpp(defines:)` is on a `local` enum: `definesEmpty`. The check harness shows only that; E1118 is stage E's, see `E1118_5`.
+    - a package with no annotation: `definesEmpty`;
+    - control: a `@cpp(defines: "")` const alone: no finding.
+  - `E8009_15.txtar` and granted `internal/ir/testdata/refusedmode/cpp_*.txtar` (4 files) are regenerated with `-update`. Read the diff: only the cpp mode-list line gains `, defines`, and every 429 finding stays.
+- **IR-CPPDEFINESONLY.** Every fixture below fails first because today `mode: defines` is `E8009` `mode` and stage E reads it as `ModeNone`, so no `definesOnly`, `foreignDefinesOnly` or gating applies.
+  - `internal/ir/testdata/findings/E8004_9.txtar` (CODEGEN §2.8):
+    - `d` defines-only; `r` baked with a field of `d.Kind`: `definesOnly` at `r`'s emit;
+    - `r2` with two copies: `definesOnly` only, no `noCopy`;
+    - `r3`, a cpp types emit with a `@text` result holding `d.Kind`: no finding (no decoder);
+    - `r4`, a baked emit holding a value of `d.Thing` whose ref `d`'s own table resolves: `definesOnly` only, no E8019 `ForeignResolvedRef` (probe `fr`);
+    - `g`, a go emit using `d`'s type with `d` lacking a go emit: `noEmit` (control).
+  - `internal/ir/testdata/findings/E1118_5.txtar`: a defines emit whose only `@cpp(defines:)` is on a `local` enum gives E1118 and `definesEmpty` (probe `loc`).
+  - `internal/ir/testdata/cascades/E8009_8.txtar`: `emit ts { mode: defines }` gives the same findings as `mode: zzmode`, E8010 on a decreasing ordered enum kept (probe `gomode`/`gomode2`).
+  - `E8005_131.txtar` (CODEGEN §7.9):
+    - `x` baked with enumerator `K_ONE` not reading defines-only `d` gives `foreignDefinesOnly`;
+    - a name of `x` met in two ways for one declaration gives one `foreignDefinesOnly`;
+    - `y` against a baked definer keeps `foreignDefine` (control).
+  - New `internal/ir/definesmode_internal_test.go` `TestDefinesModeWritesNoCode`, the gate matrix:
+    - One package, run once with `mode: baked` and once with `mode: defines`.
+    - It holds: a legacy struct (E8019 `LegacyStruct`), an `@reload` table with an `emit json` (E8202), an untranslatable export fn (E9001), an ordered enum with decreasing codes (E8010), a `Range`-typed public let (E8012 `type`), a record cycle through a stored method (E8019 `RecordCycleThroughMethod`), two plan names that collide (E8005 `both`), and a field of a type of a package with no cpp emit (E8004 `noEmit`).
+    - Baked: each code fires. Defines: none fires.
+    - In both modes: the define rules (E8011 on a bad define name, E8012 `cppDefine`, E8005 `define`) and `@cpp(name: "x y")` (E8011 `override`).
+    - Plus one row per rule the base grep finds that v0.4 added.
+  - `cppforeign_internal_test.go` `TestProjectDefines`, new rows: "defines mode writes defines" (names present); "defines-only flag" (`projDefinesOnly`); "refused mode still writes" (unchanged).
+  - `dump_test.go:172`'s `modeNames` gains `"defines"`.
+  - **429 pin:** the refusedmode goldens keep their findings. Prove it can fail by adding `ModeDefines` to `cppModes` and watching them lose findings.
+- **CPP-DEFINESMODE.** `internal/gen/cpp/definesmode_test.go` `TestDefinesModeFiles`:
+  - a hand-built `ir.Package` with an `@codes` enum with defines and a `const`;
+  - `Generate` in `ModeDefines` returns exactly one file, `<last>.defines.gen.h`, byte-equal to the baked run's defines file, with no runtime file;
+  - a package with no defines gives `ErrMalformed`;
+  - a `const` of a type no `#define` holds returns the `g.malformed` error.
+  - Fails first: the full set is written.
+- **CNF-DEFINESMODE.** `TestFillSkipsDefinesEmit`: a defines-only package with a translated fn and a `test` calling it ends with nil `Vectors` and no E9008/E9009. Fails first (`syn3`: E9009 ×5).
+- **BUILD-DEFINESMODE:**
+  - New `internal/build/definesmode_test.go` `TestDefinesModeSwitch` (CODEGEN §2.3, §2.4):
+    - build baked, switch to `mode: defines`, rebuild;
+    - the defines header is reported unchanged and byte-identical;
+    - `.gen.h` and `.gen.cpp` are W8030 and still on disk, and `--check` gives E8029;
+    - after deleting them, `--check` is clean;
+    - an E8004 `definesOnly` importer gives the same findings in check and build.
+  - `TestDefinesEmitNoCrossRoots`: a defines copy under a moved root yields no E8022.
+  - Stray sub-ruling: a new test in `strays_test.go`, "data → baked alone in its directory: `canon_runtime_json.h` is W8030", fails first. `W8030_1.txtar` is regenerated with its header updated ("a runtime file no emit writes is reported"); read the diff.
+- **EX-DEFINESONLY.** `examples/features/definesonly/`, package `features.definesonly`:
+  - contents: an `@codes(UInt8)` enum with `@cpp(defines: "DO_")`, a `@cpp(defines: "")` const, a public `@menu` table (no W1640) and an export fn (both unwritten in C++), `emit cpp { out: "out/", mode: defines }` and `emit view`;
+  - the goldens are what the harness writes with `-update`: `expected/definesonly/…` (only `out/definesonly.defines.gen.h` plus the view) and the MANIFEST, with `findings.txt` empty;
+  - read the diff.
+- All units: `GOTOOLCHAIN=local make check` and `go test -race` on the unit's package, under the memory cap.
+
+#### Units
+| Unit | Packages and files (exclusive) | Tier | Size | After |
+|---|---|---|---|---|
+| CHECK-DEFINESMODE | `internal/check` (`constants.go`, `emit.go`, new `emitdefines.go`, findings `E8009_53`, `E8009_54`, regenerated `E8009_15`); granted `internal/ir/testdata/refusedmode/cpp_{derived_pair,foreign_define,override_clash,shared_namespace}.txtar` (regenerated only) | sonnet | S | FILES-CHECK (end of the `internal/check` queue, §26.3) and S2 |
+| IR-CPPDEFINESONLY | `internal/ir` (`constants.go`, `tables.go`, `emits.go`, `rules_emit.go`, `rules_gen.go`, `rules_gen_foreign.go`, `rules_cppdefines.go`, `copies.go`, `rules_values.go`, `rules_gen_methodcycle.go`, `tsplan_imports.go`, `rules_names.go`, `text_decoded.go`, `cppforeign.go`, `rules_cppforeign.go`, `stage.go`, and every v0.4-added site its base grep finds; findings `E8004_9`, `E8005_131`, `E1118_5`; `cascades/E8009_8`; new `definesmode_internal_test.go`; `cppforeign_internal_test.go` rows; `dump_test.go`); IMPLEMENTATION-PLAN §4.5's line in its commit | opus (a frozen-contract value, gates tests can miss) | M | both `internal/ir` queues drained (IR-REACHEDHINT and IR-TEMPLATES); its worktree starts from main plus CHECK-DEFINESMODE's reviewed worktree commit (cherry-picked, not landed), since `tables.go` names `check.ModeDefines`; the two land together (one `cherry-pick -n` each, one `make check`) |
+| CPP-DEFINESMODE | `internal/gen/cpp` (`gen.go`, `errors.go`, new `definesmode_test.go`) | sonnet | XS | IR-CPPDEFINESONLY; CPP-TEMPLATES (end of the gen/cpp queue) |
+| CNF-DEFINESMODE | `internal/conform` (`conform.go` and every v0.4-added site its base grep finds, new test) | sonnet | XS | IR-CPPDEFINESONLY; CNF-EDGES |
+| BUILD-DEFINESMODE | `internal/build` (`crossroots.go`, `strays.go`, `strays_test.go`, `testdata/findings/W8030_1.txtar`, new `definesmode_test.go`) | sonnet | S | CPP-DEFINESMODE, CNF-DEFINESMODE |
+| EX-DEFINESONLY | `examples/features/definesonly/` | sonnet | XS | CPP-DEFINESMODE, CNF-DEFINESMODE |
+
+Spec text 17 goes to GUIDE (§22.4).
+
+#### Forecast (what a builder will most likely get wrong)
+- **Missed gates.**
+  - The ones known at `2e83cffe`: `checkReload`, `carriesResults`, `conform.Fill`, `ownerWrites`, `checkDataFns`, `reachImports`, `selectedValues`, `checkCopies`/`checkAboveProject`, `usableEmit`, build's `crossRoots`.
+  - Plus whatever v0.4 added before the unit runs: the base grep, the report's site list and the gate matrix are the net.
+  - In probes, E8202, E9009 and E8019 `ForeignResolvedRef` survived the obvious patch.
+- **`defines` valid for go and ts in stage E:** `modeWords` serves every target, so without the `readOptions` narrowing a ts `defines` emit hides E8010 and the other mode-dependent findings (probe `gomode`).
+- **Arrays sized `[ModeTypes + 1]` indexed by `ModeDefines`:** index out of range in `checkGenSupport` and `foreignReadJudges`.
+- **Adding `defines` to the shared `codeModes`:** go and ts would accept it, and `holdsValues` would select lets for E2111.
+- **Adding `ModeDefines` to `cppModes`:** 429's intersection empties and the refusedmode goldens lose findings, not just the mode-list line.
+- **Building a plan in gen/cpp or `checkCppNames` for defines:** plan names get judged. Branch before `plan()` and before `checkCppNamesRefused`.
+- **Dropping `checkOverrideNames` along with the other plan rules:** the stricter rule keeps E8011 `override`.
+- **Writing `canon_runtime.h` "to be safe":** breaks the one-file output and the byte expectation.
+- **Double findings:**
+  - `definesOnly` together with `noCopy`, E8025, E8022 or E8019;
+  - `definesOption` together with `optionTwice` on every repeat, or with the value's own finding;
+  - one `foreignDefinesOnly` per way instead of per (name, origin).
+- **Changing `defineSource` to three fields:** breaks the positional literals in `cppforeign_internal_test.go`. Use the separate set.
+- **gen/cpp's `modeNames` without `defines`:** `modeText` would print `5` in an error message. The ir test dump's unchecked `modeNames` would panic.
+
+#### Gaps the research left, with this ADR's answers
+1. **Refuse values, export fns and records in a defines-only package (strictest)?** No: point 3.
+2. **`@cpp` annotations as dead config?**
+   - `@cpp(name:)` validity stays judged (E8011 `override`, point 9).
+   - The other `@cpp` arguments are unjudged, as with no cpp emit; not E1118.
+   - If Louis wants dead `@cpp` config refused, that is one rule covering packages with no cpp emit too; out of v0.4 (§24).
+3. **`definesEmpty` in check or ir?** In check: E8009 is check-owned, presence is syntactic, `textEmpty` is the precedent.
+4. **429's "every valid mode"?** Baked, data and types (point 7).
+5. **Runtime strays?** Amend 356 (point 8, accepted in §26, Resource 0 new findings).
+6. **Language version?** None.
+7. **Copies?** Allowed. Each writes the same bytes; there are no includes to differ.
+8. **`canon test`, LSP, studio, view model?** No change: tests do not read emits, the view model has no mode, and W0008's `CppDeclaredNames` already filters planned modes.
+9. **A reacher (A uses B's record holding a `d.Kind`)?** B gets `definesOnly`; A gets it too, as `noEmit` does today for a reached package (consistent; not deduplicated).
+
+#### Frozen contracts
+- IMPLEMENTATION-PLAN §4.5: `ir.Mode` gains `ModeDefines`, appended so existing values keep their numbers, under §4's review rule.
+  - Consumers: gen/go and gen/ts never receive it (check refuses it for their targets and stage E reads it there as `ModeNone`); gen/cpp handles it; build and conform read it.
+  - `ir.Emit`'s fields are unchanged.
+- §4.4: four diag variants, generated.
+- `api/canon.go`, §4.7 `check.Info`, `api/vm`: none.
+
+#### Sovereign impact (for the reply)
+- **The edit,** in `progression/vocab/quest/emit.canon` and `items/vocab/badge/emit.canon`: `mode: baked` becomes `mode: defines`, and the `namespace: "sov::…"` line is deleted (two lines each; `namespace` would otherwise be `definesOption`).
+  - Result: `emit cpp { out: "@source/Engine/Resource/Generated/progression/", mode: defines }`, and the same with `…/items/`.
+- **Once:** in the same Source change, `git rm` `Engine/Resource/Generated/progression/quest.gen.h`, `quest.gen.cpp`, `items/badge.gen.h`, `badge.gen.cpp` (4,265 lines).
+  - Until then `canon build` gives 4 W8030, placed at `items/vocab/emit.canon:5:8` and `progression/activitypoints/emit.canon:6:8`. `--check` gives E8029.
+- **Byte identity [probe]:** after `canon build`, `git diff` on `quest.defines.gen.h` and `badge.defines.gen.h` is empty.
+  - `canon.lock`, `canon.outputs` and the view models are unchanged; `canon_runtime*.h` stay, since other emits write them in both directories.
+  - With the four files gone, `build --check --max-warnings 0` is 0/0.
+- **Resource gates:** `E8004` `definesOnly` 0, `E8005` `foreignDefinesOnly` 0, new runtime `W8030` 0 [probe]. The project still moves to `canon: "0.2"` for v0.4 (§21), independently.
+
+#### Not verified by the research (each unit's failing-first test settles it, §0)
+- The full `make check`, `-race` and audit were never run on the prototype.
+  - Ran: check, conform, gen/cpp, ir and build tests, before the review fixes. The only failures are the six expected goldens listed in Facts.
+  - The review fixes (the `ownerWrites`, `readOptions`, `checkOverrideNames` and `checkDataFns` gates, the unjudged refused-option value, the `foreignDefinesOnly` dedup) were probed with `canon` only.
+- The gate matrix test, the txtars and the build test were not written; the probes `syn3`/`syn4`/`syn7` and `r26/*` stand in for them.
+- The `foreignDefinesOnly` dedup is implemented in the prototype but not probed: no small project meeting one name in two ways was built.
+- `optionTwice` and `cName` interplay is unprobed: CHECK-EMITOPTTWICE and CPP-CNAMES are not on main.
+- The E8022 skip in `crossroots.go` is a reading.
+- The prototype's `strays.go` change (`return true || !filled`) is a probe hack, not the final code.
+
+Research artifacts: `/var/tmp/canon-040-plan/P11/` (`proto.diff`, 25 files, +142/-29; the clone `src/`; the logs; `r26/`, the review probes with P11's additions; the scratch project `proj/`, with Resource's two emits switched and the four files deleted).
+
+### 26.2 A computed `@files` segment: a method of the entry (FILES-CHECK, FILES-EVAL, FILES-EDIT, D-FILESMETHOD)
+
+#### Facts (refs at `2e83cffe`; Sovereign Resource `58bcd3baf`)
+
+**The ask**
+- [reading] `meta/handoff/2026-11-13-sovereign-emit-asks.md` §4 asks for "`folder(it)` returning `<job>/<kind>`". Existing files are not moved by the ask.
+
+**Today's templates**
+- [reading] The checker's `filesVars` and `templatePath` (`internal/check/filesvars.go:20-58`) resolve only `id` and field paths, recorded in `Uses`/`NameUses`.
+  - A name that is not a field is E2102 at that name, and the let is broken (fixture `E2102_12.txtar`).
+  - A field of any type is accepted, and the edit alone refuses one N2 never writes, such as a `Float` (probe `floatfield/`).
+  - `bodies.go:21` runs this after every declaration of the package is checked; `recheckrenew.go:116` runs it again on an incremental re-check.
+- [reading] The edit side (`internal/edit/place.go`) works on the template as a string:
+  - `filesTemplate`/`templateOf` (`:116-145`) turn the template into a string;
+  - `expand`/`templateField` (`:159-207`) read fields only;
+  - `templateText` (`:209-236`) applies N2's refusals.
+  - The callers of `expand` are `entryPath` (N2), `Placer.Path` (lint L7, called at `internal/lint/entryfiles.go:90`), and `applyrenamekey.go` `moveByTemplate`/`namedBy` (`:158-183`, E11).
+  - `namedBy` returns false on any expansion error, so the file keeps its name.
+  - `undoverify.go:265` `templateMatch` builds a regex in which each non-`id` name is `templateSegment` (`constants.go:192`, `[^/.][^/]*`).
+- [reading] Templates in use:
+  - `examples/` holds 3 (`{kind}` twice, `{rarity}`), and 22 test fixtures hold one.
+  - Resource Config holds 4:
+    - `telemetry/semantics/semantics.canon:291` `{id}`;
+    - `telemetry/monitoring/feeds/feeds.canon:625` `{tab}` (enum `Family`);
+    - `telemetry/events.canon:791` `{domain}` (enum `Domain`);
+    - `items/item.canon:332` `{id}`.
+- [reading] File moves:
+  - Only E11 (a key `Rename`) moves a file (API.md:1196, DECISIONS 256).
+  - No `Set` moves a file.
+  - SPEC §4.3: "Moving a file never changes the entry".
+  - The inverse of a `Remove` from a `@files` table is an `AddEntry` alone, placed by N1-N4 (E23, DECISIONS 256), built in `applyremove.go:168` `undoRemove`.
+  - Lint W0006 (`internal/lint/entryfiles.go`) evaluates the template of every entry through `edit.Placer` and has no fix (L10, DECISIONS 440).
+- [reading] Precedents:
+  - `eval.ViewMethod` (`internal/eval/viewmethod.go:14-31`) runs a parameterless method as a free phase-8 run. VIEWMODEL §3.3 lets a view name only a parameterless method (E1616).
+  - E3010 (TYPES.md §15) refuses a user call, a `let` and `self.id`/`self.retired` in a default.
+  - DECISIONS 466 and 474 refuse, before anything is written, an edit whose Undo an operation would refuse, with that refusal's reason.
+  - §19.3's NB2 refuses a `load.dir` `Remove` whose Undo N4 cannot place as `ErrNotEditable` `order`, with a W5 way out. EDIT-DIRUNDO puts that check in `applyremove.go`'s Remove path, which computes the inverse's N4 placement through `place.go` `globPlace`.
+- [reading] How 474's Draft exemption ("A Draft (V13) is never written and is never refused for its Undo") is built today:
+  - It holds only because of where its check sits. The after-re-check Undo check (`internal/workspace/edit.go:276-282` `undoChecked` → `edit.CheckUndo`) is called by `Edit` alone.
+  - `workspace.Snapshot.draft` (`internal/workspace/draft.go`) calls `edit.Apply` directly.
+  - The Undo refusals made inside `edit.Apply` carry no exemption: 480's at `applyremove.go:172-176`, and NB2's once EDIT-DIRUNDO lands.
+- [reading] The checker records what a rule about reads needs:
+  - `Selection.Deref` marks a field or method reached through a ref, a shorthand lambda's `.f` included (`call.go:340`, `chain.go:113`, `typefunc.go:152`).
+  - `Conversion` `ConvDeref` marks a ref used where its record is expected. `ConvEntryToRef` marks any `T` → `ref T` conversion (`convert.go:244`), whatever the converted expression is.
+  - `SelBuiltinMember` marks `.id` and `.retired` (`chain.go:289`).
+- [reading] What emits: only `export fn`s reach generated code (SPEC §9.4), so a plain method changes no output. `canon convert` is not built (`internal/convert` holds only `adopt`).
+- [reading] Placement under layers: under an `EditLayer`, AddEntry writes an amend line, never a file (W11a), so no template runs. E11 under active layers instantiates the template on the session's (layered) value; this is today's behaviour for field segments.
+
+**Probes** (prototype of 298 lines: `/var/tmp/canon-040-plan/P12/prototype.diff`; synthetic projects `syn/`, `alias2/`, `hide2/`, `keyed/`, `nonejob/`, `floatfield/`, `fieldtypes/`; Sovereign copy `proj/Resource/Config`; all under `/var/tmp/canon-040-plan/P12/`)
+- [probe] Sovereign's tree:
+  - It has 7,277 entry files today (7,268 in the handoff).
+  - 710 sit at `entries/<Job>/Weapon/<file>`; these are every job weapon.
+  - 6,567 sit at `entries/<Job>/<Kind1>/<Kind3>/<file>`.
+  - The job folder is a pure function of `job` (none → `Common`; three CamelCase exceptions: `BillPoster`, `PsychiKeeper`, `RingMaster`).
+  - Folder 2 is TitleCase(`kind1` minus `IK1_`), with 5 exceptions; folder 3 is TitleCase(`kind3` minus `IK3_`), with 2 exceptions.
+  - Measured with `fields.tsv` and `rules.awk` in P12.
+- [probe] Match counts (awk, then confirmed end to end by the prototype's lint, before and after the stricter read rules):
+  - fixed three method segments: 6,560 of 7,277;
+  - a variable-depth rule: 7,270;
+  - two segments: 710.
+- [probe] Prototype `canon lint items` with `@files("entries/{jobFolder}/{kindFolder}/{subFolder}/{id}.canon")` gives 0 errors and W0006 "717 entry files … off". The first file named is `items/entries/Acrobat/Weapon/II_WEA_BOW_ANGEL.canon`, which "belongs at …/Acrobat/Weapon/Bow/…".
+- [probe] Sovereign `canon edit` dry run (AllowErrors, because ItemCatalog's ItemId and layout checks fail for an unknown key):
+  - `{job: JOB_BILLPOSTER, kind1: IK1_WEAPON, kind3: IK3_KNUCKLEHAMMER}` → `items/entries/BillPoster/Weapon/Knucklehammer/II_P12_JOB.canon`;
+  - `{kind3: IK3_HAT}` (no job) → `items/entries/Common/Armor/Hat/II_P12_NOJOB.canon`.
+- [probe] Cost:
+  - Each method run took 5-56 steps and 6-25 µs.
+  - The whole edit took 20.3 s and peaked at 2.95 GB; the analysis dominates and is unchanged by this feature.
+  - Lint over 7,277 entries (21,831 runs) took 3.43/3.47 s without methods and 3.77-4.14 s with them, so +0.3-0.7 s, including the prototype's default filling.
+- [probe] Synthetic `syn/`:
+  - The add with and without a job, then its Undo, returns the base revision and deletes the directories it created.
+  - A remove of an off-path entry, then its Undo, recreates the entry at the template path.
+  - A key Rename moves `Knight/Weapon/II_A.canon` to `II_A2.canon`.
+  - A `Set job` modifies the file and moves nothing; W0006 then reports it.
+  - `canon rename game.items:Item.job role` rewrites the method body and the entries.
+  - `canon rename …:Item.jobFolder roleFolder` rewrites `{roleFolder}` in the template.
+- [probe] Read rule (`alias2/`, `hide2/`), one finding each at the template name.
+  - Refused:
+    - a `let`;
+    - an entry's value (`shops.bank.town`);
+    - a package fn;
+    - `self.id`, `let s = self; s.id`, `self.keyOf(self)` reading `x.id`, and `let s = self; s.retired`;
+    - a field through a ref (`shop!.town`);
+    - an implicit dereference (`townOf(self.stores[0])` with `townOf(self, s: Shop)`);
+    - a shorthand through refs (`self.stores.map(.town)`);
+    - `self.stores[0] == shops.bank` (the comparison dereferences the ref);
+    - a field's record method that reads a let (`self.part.leaky()`);
+    - a read through a called self method;
+    - mutual recursion (`{mutA}` and `{mutB}`, each reported);
+    - a let behind a ref conversion: `self.isSame(favorite)` with `let favorite: Shop = shops.bank`;
+    - a conditional behind one: `self.isSame(if shops.bank.town == "Flaris" { shops.vault } else { shops.bank })`;
+    - a call behind one: `self.isSame(self.pickShop())` with `pickShop` returning `shops.bank`;
+    - a parameter;
+    - the results `String?` and `Float`.
+  - Accepted: `self.stores[0] == bank`, `self.isSame(shops.bank)` with `isSame(self, r: ref shops)`, `self.parts.map(.name)`, `self.part.label()`, and `shop == none`.
+  - `{nosuch}` stays E2102. `match` on a ref is E3604 in the language.
+- [probe] Field segment types (`fieldtypes/`, `floatfield/`), one finding each at the template name.
+  - Refused: `Float`, `Float32`, `Duration`, a record, `[String]`, `{String: Int}`, `Float?`, a dependent field whose branches are records (`Pick(k)`), and a nested `{part.w}` (`Float`).
+  - Accepted: an optional enum, a variant, an optional `ref`, `String`, `Int32`, `Bool`, a nested `{part.name}`, and `{dep.x}` through the branches.
+  - With this rule, the tests of `internal/check`, `internal/lint`, `internal/edit`, `internal/testkit/golden` (every example) and `api` all pass (exit 0): no existing template is refused.
+- [probe] E11 with a failing run (`keyed/`: a keyed list, method `prefix` = `name[0..3]`):
+  - rename `abcd` → `ab`: the run on the renamed entry fails, so the rename is refused with `ErrBadValue`, nothing written;
+  - rename `xy` → `xyzw`: the run on the old entry fails, so the file keeps its name `s/other/xy.canon` and is modified only.
+- [probe] Dead Undo on today's main (`nonejob/`, template `entries/{job}/{id}.canon`): a `Remove` of an entry whose `job` is none applies, and its Undo `addEntry` is refused (`got none: template value not usable in a path`). The prototype (`keyed/`) gives the same for a method that fails: the Remove of `q` applies, and its Undo is refused.
+- [probe] On today's main (`floatfield/`, template `e/{w}/{id}.canon` with `w: Float`), `canon check` is clean and a dry-run `Remove` applies; its Undo would be refused. With this section the template is `E1119` `filesField`.
+- [probe] **A Draft is refused for its Undo on today's main; fixed here.**
+  - Setup: a temporary api test in a clean scratch worktree, with `typedFilesFS`'s shape (an entry file of `e` holding `d.RB { x: 1 }`).
+  - `Project.Evaluate` with `Draft: [Remove("e:et.one")]` returned "op 0: e:et.one: value does not fit the type: expected d.RB, got RB{x: 1}: the file it is written in imports no name for its type".
+  - That is 480's Apply-time refusal, against 474's Draft exemption: a refused promised edit, which §0's bar fixes in v0.4.
+- [probe] With the prototype, `go test ./internal/check ./internal/lint ./internal/edit ./internal/testkit/golden ./api` passes (exit 0), so there is no regression. The prototype has neither the up-front Remove refusal, nor the Draft flag, nor the Detail texts.
+
+#### Problem
+- A field template cannot compute a folder. N2 makes `none` `ErrBadValue`, and enum wire names (`JOB_BILLPOSTER`) are not legacy folder names. `canon edit` therefore places Sovereign's new items flat, beside 7,277 nested ones.
+- The same N2 refusal makes today's `Remove` of an entry whose template gives no path return an Undo that cannot apply.
+- A field template whose type N2 never writes (`Float`) is accepted until an edit meets it.
+- A Draft is refused for an Undo that 474 promises it never meets.
+
+#### Decision
+- **Form.**
+  - A template name that is not `id`, and that names no field of the element, may name a method of the element's record (for a variant element, a variant-level method, never a case's).
+  - `{m}` is `self.m()`: exactly one segment, and nothing follows it. `{m.x}` is the unknown-name finding at `x`, as `{id.x}` is (DECISIONS 280).
+  - The checker records the method in `Uses`, so the occurrence index, LSP navigation and `canon rename` treat it as they treat `{f}`.
+- **Why a function of the entry alone** (DECISIONS 305). An edit, a rename and its Undo must compute the same path. A value from elsewhere goes into a field of the entry, a ref's key is written `{r}`, and the key itself is `{id}`.
+- **Segment types, one rule for fields and methods.** A segment's type must be one N2 writes: an enum, a `ref`, a variant, an integer, `Bool` or `String`, with aliases and refinements followed.
+  - For a field segment this is the type of the path's last field. Through a dependent field, every branch counts, as 280 reads them.
+  - An optional field stays accepted. Its `none` is a runtime value: the add's `ErrBadValue` and the `Remove` refusal below cover it.
+  - A method's result is never optional; `filesResult` refuses that.
+  - Anything else (`Float`, `Float32`, `Duration`, a record, a list, a map) is `E1119` `filesField` for a field and `filesResult` for a method.
+- **Qualifying methods.** A qualifying method:
+  - takes no parameter besides `self`; a defaulted parameter is refused too, which is strictest;
+  - returns a type N2 writes (above);
+  - reads only its entry. Its body, and the body of every user method it calls on a value not reached through a ref, transitively, read only:
+    - `self` and values built from it: fields, the record's parameters, list and map elements, cases, and built-in members other than `id` and `retired`;
+    - their own parameters and locals;
+    - constants, enum members, variant cases and types;
+    - built-in functions and methods;
+    - an entry **named** where a `ref` is expected (`self.shop == bank`, or `self.isSame(shops.bank)` for a `ref` parameter), which writes its key and reads none of its value.
+
+    The called methods may be methods of `self`, or of a field's record or variant: that `self` is part of the entry. "Named" means an identifier, or a selector path with no call, index or operator, whose last name is an entry. Any other expression converted to a ref (a `let`, a conditional, a call) is read as written.
+- **Refused reads.** These are refused, each with the way out above:
+  - a `let`;
+  - an entry's value;
+  - a package function (make it a method);
+  - `load`;
+  - the built-in `id` or `retired` of any value (TYPES.md §10.1). `{id}` writes the key, and E11 relies on the method not reading it.
+  - a field or method reached through a `ref`;
+  - a `ref` used where its record is expected (an implicit dereference, TYPES.md §10.1). This includes a shorthand `.f` over refs, and a comparison of a ref with an entry's value (`== shops.bank`; compare with the key, `== bank`).
+- **Findings.** `E1119` at the template name, with the variants `filesField`, `filesParams`, `filesResult` and `filesRead`.
+  - `filesRead` names the first refused read that a walk in source order meets. The walk enters a called method's body at the call and visits each method once.
+  - No verdict is memoised across walks. A memo, if the builder keeps one, holds only the verdict of a method a template names, from a complete walk started at it. It lives in a map local to one `recordFilesVars` call, so per package and per check. `recheckrenew.go`'s call starts fresh, so `renewState` has no `*object`-keyed map to move.
+  - A broken method adds no `E1119`: its own finding already fails the check.
+  - A method of another package's record is judged the same way, and the finding stays at the template.
+- **When it runs.** As N2 places a file (AddEntry, keyed-list Add/Insert), as E11 instantiates the old and new paths, and as a `Remove` checks that its Undo can place the entry (below).
+  - It runs on the entry with every omitted field at its default (E6), as a free run charged to no budget and stopped alone at a count the size of the budget.
+  - A run that reports a finding or reaches that count is `ErrBadValue` (`*ValueError`; `Got` `<m>()`; `Detail` the first finding's code, or `budget`).
+  - A value N2 refuses is `ErrBadValue` with `Got` `<m>() = "<value>"`.
+  - A broken method (TYPES.md §1) is never run: `ErrBadValue` with `Detail` `broken`, reachable only with `AllowErrors`.
+  - A cancelled context returns the context's error, not `ErrBadValue`. An evaluator fault stays `ErrInternal`, as for every evaluation an edit makes.
+- **E11.** A run that fails on the old entry means the file is not at its template path, so it keeps its name (DECISIONS 256). A run that fails on the renamed entry refuses the Rename with `ErrBadValue`.
+- **No `Set` moves a file**, whatever the template reads. This is today's rule, now written in N2.
+- **A `Remove` whose Undo could not place the entry** is refused before anything is written: `ErrNotEditable` `order`, Detail "fix the fields its @files template reads, its methods or the template, so a re-added entry has a path".
+  - It is not refused with the inverse's own refusal (N2's `ErrBadValue`), which DECISIONS 466 and 474 would give. The way out serves agents, as §19.3's NB2 chose for `load.dir`, so this amends 466 and 474.
+  - It applies to an entry or keyed-list element of a `let` with `@files`, removed without an `EditLayer`, with `AllowErrors` or without, whose old value N2 cannot place: a `none` field value, a string N2 refuses, a method run that fails, or a broken method.
+  - Following the Detail always makes the same `Remove` pass (W5): set the field, or fix the method or its broken declaration. With `filesField`, no field's type can make a template unplaceable for every entry.
+  - The exceptions are an old value held in error, so DECISIONS 309's repair of a broken entry stays possible, and a Draft (below).
+  - The refusal depends on the entry's value, not its path, so it is `Apply`'s alone: `Editable` judges a path (W5). The Editable/Apply parity walk meets it as a known mismatch.
+  - This also fixes today's dead Undo for field templates (probe `nonejob/`).
+- **A Draft builds no Undo, so nothing refuses it for one (V13; DECISIONS 466, 474, 480), now in every case.**
+  - `edit.Request` gains `Draft`. `workspace.Changes` gains `Draft`: `Snapshot.draft` sets it, and `Snapshot.apply`
+    copies it into `edit.Request` (`apply` is shared with `Edit`, whose `Draft` stays false).
+  - With `Request.Draft`, `edit.Apply` builds no Undo. `undoRemove`'s refusals (480's at `applyremove.go:172-176`, NB2's
+    from EDIT-DIRUNDO, and the placement check above), `keepLocked`, `verifiedUndo`, `undoReplayed` (466's replay under
+    active layers, `applybare.go:150-167`) and the line Undo of `undolayer.go` are skipped, and `Plan.Undo` is nil.
+    No draft reads its Undo (`internal/workspace/draft.go`, `api/evaluate.go`; `api/edit_caseline_test.go:178` already
+    reads 466 as "a draft is never written and has no Undo").
+  - This needs no spec change: 474 already says it, and the Apply-time refusals simply did not honour it (probe).
+- **Undo (E22, 273).** Unchanged: a recreated entry may lie at any path the template gives its key, whatever its fields and methods give.
+- **Layers.** Under an EditLayer no file is placed. Under active layers, E11 instantiates on the session's value, as it does for a field. This is kept, and owed in `meta/state.md`; the file then keeps its name, which DECISIONS 256 allows.
+- **`canon check`** judges segment types and methods statically and never evaluates placements. Lint L7 stays the only evaluation, and it skips an entry whose run fails.
+
+Alternatives decided out:
+- **`{fn(it)}` call syntax.** It puts a second expression language in a string. `it` already means a predicate's value only (E2109). A package fn is not the entry's, and a rename would have to parse calls.
+- **`{job?Common}`.** It fixes `none` only. Wire names are not folder names (JOB_BILLPOSTER vs BillPoster).
+- **A stored field with a default.** It goes to the wire (outputs change), and E3010 forbids user calls in a default.
+- **`{f.m}`, and case or branch methods, as segments.** The element's own method can call the field's method or `match` the case. This keeps one name form and no branch ambiguity (280).
+- **Several segments** (a `[String]` result, or `/` inside a `String`).
+  - It would reproduce 7,270 Sovereign files rather than 6,560. But the depth difference is a legacy quirk (job weapons sit one level shallower) that a one-time move removes.
+  - It would add a second segment shape to N2, E11, E22's regex and L7, and it would loosen N2's `/` refusal, which guards against path traversal.
+  - Canon does not bend to a consumer's legacy shape.
+- **Re-placing a file on `Set`.** A value edit would become a file move. The edit would need a static read set per method, layers would give a path per world, and the ask excludes moves.
+- **A W0006 fix.** No edit op moves a file, and adding one would be a new op in `api/canon.go`, a frozen contract. DECISIONS 440 limits `--fix` to W0001. A plain `git mv` is safe because moving never changes an entry.
+- **Reusing the IR's translated-fn read analysis.** It runs at stage E, only for emitted export fns, and it refuses string built-ins, comprehensions and the `match` forms placement needs (E9001).
+- **Leaving the dead Undo for field templates.** It is a refused promised edit, which §0's bar fixes in v0.4.
+- **Refusing the Remove with the inverse's `ErrBadValue`** (466 and 474 as written). The agent would get a value error about a value it did not write, and no way out.
+- **Accepting a field segment of a type N2 never writes** (today's behaviour). Every add and every Remove of that table would fail at the edit, and the checker is where a type is judged once.
+
+#### Code
+- **FILES-CHECK** (`internal/check`, about 200 lines):
+  - `filesvars.go`:
+    - `recordFilesVars` creates the optional per-call memo and passes it to `filesVars`, which calls `filesMethod` before `templatePath`.
+    - `scopeNames` adds the element's method names after the fields (for the E2102 hint).
+    - `templatePath`: a path of two or more names whose first is a method returns `path[1]`.
+    - After the path's last name, `templatePath` judges `fieldTypes(fields)` with `segmentPlaceable`, and reports `E1119` `filesField` at that name for the first type that fails. `segmentPlaceable` unwraps an optional; for a dependent type (`typeFunc`), it requires every non-broken `branchResults` entry to pass, each type function read once; otherwise it calls `placeable`.
+  - New `filesmethod.go`:
+    - `filesMethod(o, x, elem) bool` resolves with `c.userMethod`, records `c.info.Uses[id]`, and judges the parameters, the result and the reads.
+    - `placeable(types.Type)`, shared with `segmentPlaceable`.
+    - `placeReads(m, seen)` is a `syntax.Inspect` of the body, with `seen` fresh per template name.
+      - On every expression, an `info.Conv` chain holding `ConvDeref` is refused.
+      - A chain holding `ConvEntryToRef` skips its subtree only when `entryName(x)` holds. After `syntax.Unparen`, that is an `IdentExpr` whose `Uses` is an `ObjEntry`, or a `SelectorExpr` whose `NameUses` is an `ObjEntry` and whose receiver is a name path (`IdentExpr`s and `SelectorExpr`s only, checked by `namePathOnly`).
+      - Any other converted expression is walked.
+    - `identRead`: `ObjLet` and `ObjFn` are refused; `ObjEntry` is refused unless `info.Types[x]` is a ref; `ObjMethod` is entered.
+    - `selectorRead`:
+      - `Selection.Deref` is refused;
+      - `SelBuiltinMember` named `id` or `retired` is refused on any receiver;
+      - a user `SelMethod` is entered on any receiver;
+      - a `NameUses` naming a let, a fn or an entry's value is refused.
+    - `*syntax.LoadExpr` is refused.
+  - Constants go in `constants.go`, under §22.1's 500-line rule.
+- **FILES-EVAL** (`internal/eval`, about 25 lines, plus 8 lines in `internal/build`):
+  - `viewmethod.go`: `func (e *Evaluator) Method(ctx context.Context, fn check.Object, self *value.Record) (value.Value, string, bool)`.
+    - It returns the value, the code of the first finding the run reported (captured through `phase8` with aside bags; `""` when the run reported none), and whether the run succeeded.
+    - It is a free run (`r.free`). A broken `fn` is never run.
+    - `ViewMethod` resolves its name and calls it.
+  - Granted `internal/build/edithost.go`: `editHost.Method`, under the analysis lock as its siblings are.
+- **FILES-EDIT** (`internal/edit`, about 140 lines, plus one line in `internal/workspace`):
+  - `place.go`:
+    - `filesTemplate(let)` becomes `(s *Snapshot) filesTemplate(let) (fileTemplate, bool)`, where `fileTemplate{text string; methods map[string]check.Object}` and the methods come from `s.info.Uses` of each interpolation.
+    - `expand` takes a `fileTemplate`.
+    - `templateField` sends a one-name segment naming a method to `templateMethod`.
+    - `Placer.Path` keeps its exported signature: `internal/lint/entryfiles.go:90` calls it, and FILES-EDIT may not edit lint. It builds the `fileTemplate` itself.
+  - New `placemethod.go`:
+    - a `methodHost` optional interface, on the pattern of IMPLEMENTATION-PLAN §4.8's `LoadMemo`;
+    - `templateMethod`, which fills omitted fields with `defaultOf` and runs the method.
+    - A failed run maps to:
+      - `ctx.Err()` when it is set;
+      - `*ValueError{Expected: pathSegment, Got: m+"()", Detail: "broken"}` when `info.Broken[fn]`;
+      - otherwise `Detail` is the code, or `"budget"`.
+    - A value `templateText` refuses gets `Got: m + "() = " + quoted value`.
+    - A host without the capability returns the sentinel `errNoMethodHost` (never in production: `build.EditHost` has it).
+  - `applyrenamekey.go`:
+    - `namedBy` returns false when the old expansion fails with `ErrBadValue` (the file keeps its name), and returns any other error (a context error, `ErrInternal`) to the op.
+    - `moveByTemplate` returns the new expansion's error; `ErrBadValue` refuses the Rename.
+    - `renameFile` and `fileKey` update their signatures.
+  - `apply.go`: `Request` gains `Draft bool`, true when the request is a Draft (V13). With it, `Apply` (`:101-112`) calls
+    none of `keepLocked`, `verifiedUndo` and `undoReplayed`, leaves `Plan.Undo` nil (`undolayer.go`'s line Undo is reached
+    only through `verifiedUndo`), and every `inverse` site, with the old-value literal it computes (`undoRemove`,
+    `sourceLit` before `x.inverse`), is skipped, so every Undo refusal is skipped (DECISIONS 466, 474,
+    480). Granted `internal/workspace/draft.go` (about 3 lines): `Changes` gains `Draft`; `Snapshot.draft` sets it;
+    `Snapshot.apply` copies it into `edit.Request`.
+  - The Undo refusals in `applyremove.go` that a Draft no longer meets:
+    - 480's in `undoRemove` (`:172-176`): `newFileText`'s refusal of a recreated file that no import lets name its type;
+    - NB2's (EDIT-DIRUNDO, which lands before FILES-EDIT, in the Remove path that computes the inverse's N4 placement through `place.go` `globPlace`);
+    - the new placement check in `undoRemove`.
+  - The new placement check runs before anything is written, when all of these hold:
+    - the root's `let` has `@files`;
+    - no `EditLayer` is set;
+    - `Request.Draft` is false;
+    - the old value is not held in error.
+
+    It computes `entryPath` for the old value. `ErrBadValue` there becomes `&NotEditableError{Reason: ReasonOrder, Detail: "fix the fields its @files template reads, its methods or the template, so a re-added entry has a path"}`; any other error is returned as it is.
+  - `layersite.go`: the W5 allowlist gains the new Detail, as EDIT-DIRUNDO added NB2's.
+  - `testdata/parity/mismatches.txt`: the parity walk's new row, in the file's format (`<fixture>: <op> <path>: Editable <verdict>, Apply <reason>`), for example `refuse_files_remove: remove p:items.nojob: Editable editable, Apply order`. It is written with `go test ./internal/edit -run ParityWalk -update-parity` and read in review. It is a known mismatch, not a regression.
+  - `undoverify.go:252`: `templateMatch` reads `.text`; its logic is unchanged.
+
+#### Spec text
+1. **GRAMMAR.md §8.2**, the sentence at `:1236-1237`, "A missing required argument, a value of the wrong kind, a value outside its closed set, or two mutually exclusive arguments is `E1119`." becomes:
+> A missing required argument, a value of the wrong kind, a value outside its closed set, two mutually exclusive arguments, or a `@files` template name whose type no path segment holds, or that names a method the template cannot use (§8.4, judged by the checker), is `E1119`.
+2. **GRAMMAR.md §8.3, the `@files` row**: the Arguments cell becomes:
+> positional `template`; scope: `id` (the key), the entry's fields `{f}` and nested paths `{f.g}` through records, the current case of variants and a dependent field's branches (any branch's fields), and a method `{m}` of the element's record (§8.4); a variant-typed segment stands for its case's wire name; a name outside that scope, or a field no case or branch declares, is the checker's unknown-name finding at the first name outside the scope (`x` in `{id.x}` and in `{m.x}`; DECISIONS 277, 280); a segment whose type N2 cannot write is `E1119` (§8.4)
+3. **GRAMMAR.md, new §8.4** (after §8.3):
+> ### 8.4 `@files` segments and methods
+>
+> A `@files` template's path must be a function of the entry alone, so that an edit, a rename and its Undo compute the same path: a value from elsewhere goes into a field of the entry, a ref's key is written `{r}`, and the key itself is `{id}`. Each segment's type is one API.md N2 writes: an enum, a `ref`, a variant, an integer, `Bool` or `String` (aliases and refinements followed). A template name that is not `id` and names no field of the element type may name a **method** of the element's record (of a variant element, a method of the variant, never one case's): `{m}` stands for `self.m()` and is one path segment, which nothing follows. The checker records it as it records a field's name, so `canon rename` rewrites it (API.md E33). Judged at the name, as `E1119`:
+> - `filesField`: a field segment's type, the last field of its path, any branch of a dependent field counting (DECISIONS 280), is not one N2 writes; an optional of one is accepted, its `none` being refused when an edit meets it (API.md N2); the way out is a method that returns the segment's text, or a field of a type N2 writes;
+> - `filesParams`: the method takes a parameter besides `self`, defaulted or not;
+> - `filesResult`: its result is not one N2 writes, or is optional;
+> - `filesRead`: it reads more than its entry. Its body, and the body of each user method it calls on a value not reached through a `ref` (a method of `self`, or of a field's record or variant), transitively, may read only `self` and the values built from it (fields, the record's parameters, elements, cases, built-in members), their own parameters and locals, constants, enum members, variant cases, types, built-in functions and methods, and an entry named where a `ref` is expected (`self.shop == bank`, `self.isSame(shops.bank)`: an identifier or a name path, no call, index or operator), which reads none of its value; any other expression converted to a `ref` is read as written. Refused: a `let`; an entry's value; a function; `load`; the built-in `id` or `retired` of any value (TYPES.md §10.1; `{id}` writes the key); a field or method reached through a `ref`; and a `ref` used where its record is expected (an implicit dereference, TYPES.md §10.1: a shorthand `.f` over refs, or `== shops.bank`, where `== bank` compares the key). The finding names the first such read a walk in source order meets, a called method's body entered at the call, each method once.
+>
+> A broken method (TYPES.md §1) adds no finding: its own already fails the check. As for an unknown name, the finding breaks the `let` (DECISIONS 277). A method of another package's record is judged the same, at this template (DECISIONS D-FILESMETHOD).
+4. **GRAMMAR.md §12**, the E1119 row (`:1425`): "wrong argument kind, value, missing or exclusive arguments" becomes:
+> wrong argument kind, value, missing or exclusive arguments; a `@files` segment whose type no path holds, or a template's method that takes parameters, returns such a type, or reads more than its entry (§8.4)
+5. **API.md N2** (`spec/API.md:1632-1637`) becomes:
+> - **N2.** The template of `@files("items/{itemKind1}/{id}.canon")` is expanded with the new entry's value: `{id}` is the key; `{f}` and `{f.g}` are fields (nested through records and the current case of variants, and through a dependent field's current branch); `{m}` is a method of the entry's record (GRAMMAR.md §8.4), run on the entry, each field it leaves out at its default (E6), as a run that spends no budget and stops alone at a count the size of the budget (EVALUATION.md §12.2). A value is written as: enum → wire value; ref → key; variant → case wire name; integer → decimal; `Bool` → `true`/`false`; `String` → itself (the checker refuses a segment of any other type, GRAMMAR.md §8.4). A `none` value, a string that is empty or contains `/`, `\`, a control character, or starts with `.` (it would name a hidden path, which the journal refuses, §10.3), is `ErrBadValue`, a method's value naming the method as `Got` (`<m>() = "<value>"`); so is a method's run that reports a finding or reaches that count, a `*ValueError` whose `Got` is `<m>()` and whose `Detail` names the first finding's code, or `budget`; and a broken method's, never run, whose `Detail` is `broken`. A cancelled run returns the context's error. For E11, a run that fails on the old entry means the file is not at its template path and keeps its name (DECISIONS 256); a run that fails on the renamed entry refuses the `Rename` with `ErrBadValue`. An edit moves or places a file only as N1 and E11 say: an edit that changes a field a template reads, directly or through a method, moves no file (DECISIONS 256, D-FILESMETHOD). A `Remove` made without an `EditLayer` of an entry or keyed-list element of a `let` with `@files`, whose old value this template cannot place (its Undo would re-add it, E23), is `ErrNotEditable` `order`, before anything is written, with `AllowErrors` or without, not the inverse's `ErrBadValue` (amends DECISIONS 466, 474), unless its old value is held in error (E22). The refusal depends on the entry's value, so `Editable`, which judges a path, does not give it. A Draft (V13) is not refused by it (DECISIONS 474, D-FILESMETHOD).
+6. **API.md W5**, after NB2's insertion ("…for a `Remove` of a `load.dir` element its Undo could not place (N4)") insert:
+> ; "fix the fields its @files template reads, its methods or the template, so a re-added entry has a path" for a `Remove` of an entry its Undo could not place (N2)
+7. **API.md §7.2, the `order` reason row** (`:957`): "`Insert` or `Move` in a collection whose order comes from file paths (`load.dir`, entry files), and a `Set` of such a whole collection" becomes:
+> `Insert` or `Move` in a collection whose order comes from file paths (`load.dir`, entry files), a `Set` of such a whole collection, and a `Remove` whose Undo N2 or N4 could not place (D-JSONREPAIR2, D-FILESMETHOD)
+8. **API.md E22** (`:1339-1340`): "whatever its templated fields" becomes "whatever its templated fields and the methods its template names give".
+9. **API.md E33** (`:1483`): "`{f}` variables of `@files` templates" becomes "`{f}` variables and `{m}` method names of `@files` templates (GRAMMAR.md §8.4)".
+10. **API.md L7** (`:812`): "(N2's `ErrBadValue`)" becomes "(N2's `ErrBadValue`, a method's failed run included)".
+11. **SPEC.md §4.3** (`:505-511`): after "variants their case's wire name." insert:
+> A name may also be a method of the entry's record that reads only the entry, one segment each (`@files("entries/{jobFolder}/{kindFolder}/{id}.canon")`); a segment of any other type (a `Float`, a record, a list) is refused (GRAMMAR.md §8.4).
+12. **EVALUATION.md §12.2**, the "Not on these counters" sentence: after "phase 8's verification, which spend nothing (§2.1);" insert:
+> the method a `@files` template names, run by an edit or `canon lint` (API.md N2), which spends nothing, each run stopping alone, with no `E4401`, at a count the size of the budget;
+13. **IMPLEMENTATION-PLAN §4.7**:
+    - `:700`: "`emit … values:` names and the `{f}` variables of `@files` templates are in `Uses`" becomes "`emit … values:` names, the `{f}` variables and the `{m}` method names of `@files` templates are in `Uses`".
+    - `:704`: the citation "(DECISIONS 275)" that closes that sentence becomes "(DECISIONS 275, D-FILESMETHOD)".
+    - This is additive under §4's review rule.
+14. **GUIDE** (with GUIDE, §22.4):
+    - `data.md:73`: append "A segment may name a method of the record that reads only the entry (`{jobFolder}`), for a folder no field holds; write it as a plain method, not `export fn`, so no generated code changes."
+    - `cli.md:201`: "`@files` variables" becomes "`@files` variables and methods".
+15. **DECISIONS 273**, in-place note:
+> (Amended <date>: "whatever its templated fields" includes what the methods its template names return, D-FILESMETHOD.)
+16. **DECISIONS 466**, in-place note:
+> (Amended <date>: a `Remove` whose inverse N2 cannot place is refused before anything is written as `ErrNotEditable` `order` with a way out, not with the inverse's `ErrBadValue`, D-FILESMETHOD.)
+17. **DECISIONS 474**, in-place note:
+> (Amended <date>: a `Remove` whose inverse N2 refuses is refused `ErrNotEditable` `order` with a way out, not with that refusal (`ErrBadValue`), with `AllowErrors` or without; a Draft is still never refused for its Undo, now for every Undo refusal made while the edit is applied too, D-FILESMETHOD.)
+
+#### DECISIONS text
+> D-FILESMETHOD. **A `@files` segment may name a method of the entry, which reads only the entry; every segment's type is one a path holds; a `Remove` whose Undo its template could not place is refused (GRAMMAR.md §8.2, §8.3, §8.4, §12; API.md N2, W5, §7.2, E22, E33, L7; EVALUATION.md §12.2; SPEC §4.3; IMPLEMENTATION-PLAN §4.7; ERRORS.md E1119; follows 256, 275, 277, 280, 305; amends 273, 466, 474).** In a `@files` template, a name that is not `id` and names no field of the element may name a method of the element's record (a variant's own method for a variant element): `{m}` is `self.m()`, one segment, recorded as a field's name is, so `canon rename` rewrites it. A template's path must be a function of the entry alone so that an edit, a rename and its Undo compute the same path; a value from elsewhere goes into a field of the entry, a ref's key is written `{r}`, and the key itself is `{id}`. Every segment's type is one N2 writes (an enum, a `ref`, a variant, an integer, `Bool` or `String`): a field segment's, any branch of a dependent field counting, optional allowed, else `E1119` `filesField`; a method's result, never optional, else `filesResult`. The method takes no parameter besides `self` (`filesParams`) and reads only its entry (`filesRead`): its body and the bodies of the user methods it calls on values not reached through a ref read `self` and the values built from it, their own parameters and locals, constants, members, cases, types, built-ins, and entries named (an identifier or a name path) where a ref is expected (their key, not their value); never a `let`, an entry's value, a function, `load`, the built-in `id` or `retired` of any value, a field or method reached through a `ref`, or a `ref` used where its record is expected; any other expression converted to a ref is read as written. An edit runs it where N2 places a file, where E11 renames one, and where a `Remove` checks its Undo, on the entry with its defaults, as a run that spends no budget and stops alone at the budget's size; a failed run is `ErrBadValue` (a broken method's `Detail` is `broken`), a cancelled one the context's error. For E11, a run that fails on the old entry means the file is not at its template path and keeps its name (256); a run that fails on the renamed entry refuses the `Rename` with `ErrBadValue`. No `Set` moves a file, whatever the template reads; `canon lint` reports the entry off its path (W0006). A `Remove` made without an edit layer of an entry whose old value its `@files` template cannot place, a field template's `none` included, is refused before anything is written with `ErrNotEditable` `order` and the way out "fix the fields its @files template reads, its methods or the template, so a re-added entry has a path", unless the old value is held in error, as D-JSONREPAIR2's `load.dir` Remove; a `Remove` whose inverse N2 refuses is refused `order` with a way out, not with the inverse's `ErrBadValue` (amends 466, 474). The refusal is `Apply`'s alone (it depends on the value; `Editable` judges a path). A Draft builds no Undo, so neither this check nor any other Undo refusal made while the edit is applied (480's, D-JSONREPAIR2's, 466's replay) refuses it, as V13 and 474 promised and the Apply-time refusals did not honour (466, 474, 480). Decided out: `{fn(it)}` (a second expression language in a string; `it` means a predicate's value), `{job?Common}` (covers `none`, not a legacy name), a stored field (it reaches the wire), a field's or a case's method as a segment, a result of several segments or a `String` with `/` (Sovereign's 710 job weapons one level shallower are a legacy quirk a one-time move removes; a variable depth would add a second segment shape to N2, E11, E22 and L7, and loosen N2's `/` refusal), re-placing a file on `Set`, a `W0006` fix (no edit op moves a file), refusing the `Remove` with the inverse's `ErrBadValue` (a value error about a value the agent did not write, with no way out), and accepting a field segment N2 never writes (every edit of that table would fail at the edit). Reason: Sovereign's handoff of 2026-11-13 §4: `canon edit` added items flat beside 7,277 nested files, and N2's `none` refusal left no field template that places an item without a job; three methods (`jobFolder`, `kindFolder`, `subFolder`) place 6,560 of the 7,277 files where they are, and new items with or without a job beside them; and the planning probes found that a `Remove` of an entry whose template field is `none` applied and returned an Undo its own `AddEntry` refused, that a `Float` field template passed `canon check`, and that a Draft `Remove` was refused for its Undo (ADR-0027 §26.2).
+
+#### ERRORS.md (applied by S2 if it has not run; else the orchestrator writes the rows and runs diaggen in FILES-CHECK's commit)
+- In the codes table, E1119's Meaning becomes: "an annotation argument of the wrong kind or value, missing, or exclusive with another (the checker judges a `@files` template's segment types and methods, GRAMMAR.md §8.4, DECISIONS D-FILESMETHOD)".
+- Message rows, appended after `codes`:
+
+| Code | Variant | Args | Template |
+|---|---|---|---|
+| E1119 | filesField | field:Name, typ:Type | `@files: {field} is {typ}; a template segment is an enum, a ref, a variant, an integer, a Bool or a String, or an optional of one: name a method that returns its text, or use an enum, integer or String field` |
+| E1119 | filesParams | method:Name | `@files: {method} takes parameters; a template names a method that takes none besides self: move the value into a field of the entry` |
+| E1119 | filesResult | method:Name, typ:Type | `@files: {method} returns {typ}; a template's method returns an enum, a ref, a variant, an integer, a Bool or a String, never an optional` |
+| E1119 | filesRead | method:Name, read:Expr, at:Loc | `@files: {method} reads {read} at {at}; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {{r}} and the key as {{id}}` |
+
+#### Tests (all fail first on unchanged files unless marked as a pin)
+Fixture numbers: `E1119_1..3` exist in `internal/syntax`'s findings, but the names are free in `internal/check`'s, where `E1118_1` is the precedent for a syntax code the checker judges. The next free E2102 fixture is `E2102_29`.
+- **FILES-CHECK**
+  - `internal/check/testdata/findings/E1119_1.txtar` (GRAMMAR §8.4 `filesParams`; DECISIONS D-FILESMETHOD): a method with a parameter, and one with a defaulted parameter. Today: E2102.
+  - `E1119_2.txtar` (`filesResult`): results `Float`, `String?`, a record, `[String]`.
+  - `E1119_3.txtar` (`filesRead`), one let per case so each finding stands alone:
+    - a `let`;
+    - an entry's value (`shops.bank.town`);
+    - a package `fn`;
+    - `load`;
+    - `self.id` and `self.retired`;
+    - `let s = self; s.id` and `let s = self; s.retired`;
+    - `self.keyOf(self)` with `fn keyOf(self, x: Item) -> String { return x.id }`;
+    - a field through a `ref` (`shop!.town`);
+    - an implicit dereference: `townOf(self.stores[0])` with `townOf(self, s: Shop)`;
+    - a shorthand over refs: `self.stores.map(.town)`;
+    - `self.stores[0] == shops.bank`;
+    - a let behind a ref conversion: `self.isSame(favorite)`, with `let favorite: Shop = shops.bank` and `isSame(self, r: ref shops)`;
+    - a conditional behind one: `self.isSame(if shops.bank.town == "Flaris" { shops.vault } else { shops.bank })`;
+    - a call behind one: `self.isSame(self.pickShop())`, with `fn pickShop(self) -> Shop { return shops.bank }`;
+    - a field's record method that reads a let (`self.part.leaky()`);
+    - a read reached through a called self method (`at` naming the inner line);
+    - mutual recursion: `mutA` calls `mutB`, `mutB` calls `mutA` and reads a let, and `{mutA}` and `{mutB}` are each reported;
+    - a method of an imported package's record (the finding at the template).
+  - `E1119_4.txtar` (`filesField`; DECISIONS 280), one let per case: `Float`, `Float32`, `Duration`, a record, `[String]`, `{String: Int}`, `Float?`, a dependent field whose branches are records (`{dep}` with `Pick(k)`), and a nested `{part.w}` (`Float`). Today all are accepted (probe `floatfield/`).
+  - `internal/check/testdata/accept/files_method.txtar`, which must report nothing:
+    - fields and nested paths;
+    - record parameters;
+    - another package's constant;
+    - enum `.name`, slices, `lower`/`upper`, and `match` over an optional enum;
+    - a comprehension over a list field;
+    - a called self method with a parameter;
+    - a field's record method (`self.part.label()`);
+    - a non-ref shorthand (`self.parts.map(.name)`);
+    - `ref == none`, `self.stores[0] == bank`, and `self.isSame(shops.bank)` with a `ref shops` parameter;
+    - method results of type enum, ref, variant, `Int32(0..)`, `Bool`, `String` and a `String` alias;
+    - field segments of type optional enum, variant, optional `ref`, `String`, `Int32`, `Bool`, a nested `{part.name}`, and `{dep.x}` through the branches.
+  - `E2102_29.txtar`: `{m.x}` reports at `x`, and `{jobFoldr}`'s hint is `jobFolder`.
+  - `info` test `TestFilesMethodOccurrence`: `Uses` holds the method, and `Program.Occurrences(method)` lists the template span (`OccFilesVar`).
+- **FILES-EVAL**
+  - `internal/eval` `TestMethodRunsFree` (API N2, EVALUATION §12.2):
+    - the value is returned, and the package counter is unchanged;
+    - with a budget of 50 and a method needing 100 steps, the call fails, the bags hold no `E4401`, and code `""` comes back;
+    - a slice out of range returns `E4002`;
+    - a broken method is not run.
+- **FILES-EDIT**
+  - `internal/edit/testdata/edits/entry_files_method.txtar` (API N1, N2, N3, N5, E11, N8, N6): template `entries/{jobFolder}/{kindFolder}/{id}.canon`. The ops are an addEntry with a job, an addEntry without one (defaults), a rename of a templated entry, a `set` of `job` (modified, not moved), and a remove of an off-path entry. Today the base is broken by E2102.
+  - `refuse_files_method_run.txtar` (N2): a method slicing a short, key-independent string gives `"error": "op 1: … got m(): … E4002"`, and nothing is written.
+  - `rename_files_method.txtar` (E33, E35, E11, N2):
+    - `RenameName` of the method rewrites `{m}`; of a read field, it rewrites the method body and the entries;
+    - on a keyed list with `prefix` = `name[0..3]`, `Rename` `xy` → `xyzw` applies and the file keeps its name (the old run fails), and `Rename` `abcd` → `ab` is `ErrBadValue` with nothing written (the new run fails).
+  - `refuse_files_remove.txtar` (N2, W5, §7.2 `order`). Each case below is `ErrNotEditable` `order`, Detail "fix the fields its @files template reads, its methods or the template, so a re-added entry has a path", with nothing written, with `AllowErrors` and without:
+    - template `entries/{job}/{id}.canon`: a `Remove` of an entry whose `job` is none. This fails first: probe `nonejob/` applies it on main.
+    - a method template whose run fails.
+
+    An entry held in error still removes. The parity walk's row for this fixture is added to `testdata/parity/mismatches.txt` (see Code).
+  - New `api/edit_files_method_test.go` (E22, N2, W5, V13):
+    - `TestFilesMethodUndo`: the add's Undo restores the base revision byte for byte; a remove's Undo recreates the entry at the template path, and `Check` is clean.
+    - `TestFilesRemoveFollowed`: the way out is followed, then the `Remove` applies and so does its Undo. This is the Followed pin of the W5 allowlist, as NB2's is. Three cases:
+      - setting the `none` field;
+      - fixing a method that fails whatever the fields hold;
+      - with `AllowErrors`, fixing a broken method's declaration.
+    - `TestFilesRemoveDraft` (V13; DECISIONS 474): `Project.Evaluate` with `Draft: [Remove]` of the `none` entry is not refused.
+    - `TestDraftTypedRemoveNotRefused` (V13; DECISIONS 474, 480): `typedFilesFS`'s shape (an entry file of `e` holding `d.RB { x: 1 }`). `Project.Evaluate` with `Draft: [Remove("e:et.one")]` is not refused, while `Edit` with the same op still is (480). This fails first on main (probe).
+    - `TestDraftLayerReplayNotRefused` (V13; DECISIONS 466, 474): a Draft under an active layer whose Undo `undoReplayed` would refuse is not refused, and its `Plan.Undo` is nil; the same op through `Edit` is still refused. It fails first on main if the builder can build a shape where `undoReplayed` refuses a draft; if none exists, the unit stops and the orchestrator decides (a pin, §0).
+    - `TestDraftDirRemoveNotRefused` (V13; DECISIONS 474; D-JSONREPAIR2): NB2's shape (a valued `load.dir("ts/**/*.json")` without `@files`). A Draft `Remove` is not refused, while `Edit` still is. This fails first on the tree EDIT-DIRUNDO leaves.
+    - `TestFilesMethodFailures`: a cancelled context returns `context.Canceled`; with `AllowErrors`, a broken method gives `ErrBadValue` with Detail `broken`.
+  - Pin: `internal/edit` `TestTemplateMatchMethodSegment` (E22): `{m}` matches one segment. Prove it can fail by narrowing `templateSegment`.
+  - Granted `internal/lint/testdata/findings/W0006_4.txtar` (L7): on-path entries are silent; one off-path entry is named with the method's path; an entry whose run fails is not judged. Today an E2102-broken let gives no W0006.
+
+#### Units
+| Unit | Packages and files (exclusive) | Tier | Size | After |
+|---|---|---|---|---|
+| FILES-CHECK | `internal/check` (`filesvars.go`, new `filesmethod.go`, `constants.go`, the new fixtures and info test) | opus (checker semantics) | S-M | CHK-COLLOUT (end of the check queue); E1119's rows (S2 or this commit's diaggen) |
+| FILES-EVAL | `internal/eval` (`viewmethod.go` and its test); granted `internal/build/edithost.go` (`editHost.Method`) | opus (evaluator free runs) | XS | EVAL-OPENRANGE (end of the eval queue) |
+| FILES-EDIT | `internal/edit` (`place.go`, new `placemethod.go`, `apply.go` (`Request.Draft`), `applyrenamekey.go`, `applyremove.go` (no inverse built under `Request.Draft`), `layersite.go`, `undoverify.go`, edit txtars, `testdata/parity/mismatches.txt`, internal test); granted `internal/workspace/draft.go` (about 3 lines: `Changes.Draft`), new `api/edit_files_method_test.go` and `internal/lint/testdata/findings/W0006_4.txtar` | opus (edit semantics) | S-M | FILES-CHECK, FILES-EVAL, and the edit queue's last unit (EVAL-ENTRYSPAN's granted files), so after EDIT-DIRUNDO's NB2 |
+
+Before FILES-EDIT lands, the Editable/Apply parity walk (`apply_parity_walk_test.go`) runs again. Its only new row is `refuse_files_remove`'s, which is read and recorded as a known mismatch. Any other new parity row, or any existing edit golden that changes, stops the unit (§0).
+
+#### Forecast
+- About 360 lines of code and 640 of tests.
+- The edit and lint benches are unchanged unless a template names a method; then each placement costs one free run (µs).
+- A `Remove` from a `@files` table now computes its Undo's path: one template expansion, plus one method run per method segment.
+- Drafts stop being refused for their Undo (480's and NB2's refusals included). This is a fix that no existing test pins against.
+- No existing template is refused by `filesField`: 0 of the 3 in the examples, 0 among the 22 fixture files that hold one (with the prototype, the check, lint, edit, golden and api tests all pass), and 0 of Resource's 4.
+- Questions to expect in review:
+  - "Why not `{folder(it)}`, as asked?" See the alternatives.
+  - "Why break the let on E1119?" It is the same as E2102 at a template (277).
+  - "Is placement layer-dependent?" Only as fields already are; that is owed.
+  - "Why refuse a Remove, and why `order`?" Its Undo would be refused (474), and the way out makes it pass, which the inverse's `ErrBadValue` would not say (amends 466 and 474).
+  - "Why are optional fields accepted when optional results are refused?" A field's `none` is data an agent can set; a method's optional result is a type that admits no path.
+
+#### Gaps the research left, with this ADR's answers
+1. Variant elements: table elements are records (E3013). Keyed lists of variants are not probed; the rule covers a variant-level method.
+2. A method that reads the record's parameters at AddEntry relies on the decoder's binding [reading, unprobed]. A failed run is `ErrBadValue`.
+3. A keyed list whose method reads the key field: E11's `renamed(rec)` sets the new key before the new path is expanded (probe `keyed/`).
+4. Incremental re-check: only entries and annotated lets are re-checked incrementally (`recheck.go` `plan`). A method body change forces a full check, which judges again; an entry-only edit keeps the let's verdict [reading]. Any memo is per `recordFilesVars` call, so nothing needs renewing.
+5. Recursion among methods: the judgement walk visits each method once per template name, and the run is capped.
+6. An `export` placement method is not refused, but it puts a stored result in emits; the guide says to write a plain method.
+7. E11 under active layers instantiates on the layered value (the existing field behaviour). It is owed in `meta/state.md`, and is not a §0 bug, since the file only keeps its name.
+8. E11 expands the new path before rewriting refs: owed in §24.
+9. `canon convert`, when built, places through the same `Placer`.
+
+#### Frozen contracts
+- `api/canon.go`: no change, and no new `Err*` reason. `ErrBadValue` and `ErrNotEditable` `order` cover the refusals.
+- IMPLEMENTATION-PLAN §4.7: one additive Info sentence (as DECISIONS 275).
+- §4.8: `Evaluator.Method` is additive. `ViewMethod`, its precedent, is not listed there either. The edit host's capability is optional, as `LoadMemo` is.
+- `wire.Host` is unchanged.
+- `edit.Placer.Path` keeps its signature.
+- `edit.Request` (`internal/edit/apply.go`, not a §4 contract) gains `Draft`.
+
+#### Sovereign impact
+- **Resource edit** in `items/item.canon`:
+  - `@files("entries/{id}.canon")` becomes `@files("entries/{jobFolder}/{kindFolder}/{subFolder}/{id}.canon")`, and the let's doc comment is updated.
+  - Inside `record Item`, the probed text, accepted under this section's rules:
+    ```
+    fn jobFolder(self) -> String {
+      return match job {
+        none => "Common"
+        JOB_BILLPOSTER => "BillPoster"
+        JOB_PSYCHIKEEPER => "PsychiKeeper"
+        JOB_RINGMASTER => "RingMaster"
+        _ => folderWord(job.name[4..])
+      }
+    }
+    fn kindFolder(self) -> String { return folderWord(kind1.name[4..]) }
+    fn subFolder(self) -> String { return folderWord(kind3.name[4..]) }
+    fn folderWord(self, word: String) -> String { return word[0..1].upper() + word[1..].lower() }
+    ```
+    `job!` in the `_` arm draws W3401, so write `job`. These are plain methods, so generated code is unchanged.
+  - The project needs `canon: "0.2"` anyway (§21).
+- **Matches.** 6,560 of 7,277 files are at their rule path. W0006 reports the other 717:
+  - the 710 job weapons in `<Job>/Weapon/`, which the rule puts in `<Job>/Weapon/<Kind3>/`;
+  - 7 legacy misfilings: 5 in `Common/System/Cardtitle` with `IK1_GENERAL`, one `IK3_SCROLL` in `Artifact`, and one `IK3_BINDS` in `Scroll`.
+- **One-time move (optional, Sovereign's call).** `git mv` the 717 files, with targets computed by the same rule; `/var/tmp/canon-040-plan/P12/rules.awk` over `fields.tsv` gives each one. Moving never changes an entry, so `canon check` and every output stay byte-identical. Without the move, W0006 stays advisory.
+- New items then land, for example, in `entries/BillPoster/Weapon/Knucklehammer/` and `entries/Common/Armor/Hat/`.
+- **The new refusals do not touch Sovereign.**
+  - Its three methods read only enum fields and never fail.
+  - Its four templates' segments are `{id}`, `{tab}` (enum `Family`) and `{domain}` (enum `Domain`), all accepted by `filesField`.
+  - Its `{id}` templates always place.
+
+#### Not verified by the research (each unit's failing-first test settles it, §0)
+- E22's verification under a request that actually verifies, with a method segment. This is a reading of the string regex (pinned above).
+- Record-parameter reads at AddEntry, E11 under active layers, and variant elements: none probed.
+- Not prototyped: the up-front Remove refusal, the `Request.Draft` flag and its reading by 480's and NB2's refusals, the Detail texts, and the cancelled-context and broken-method paths. What was probed: the bug the refusal fixes, on main (`nonejob/`) and on the prototype (`keyed/`), and the Draft breach, on main.
+- `filesField` was prototyped and passed every repository test. Resource's four templates were judged by reading their field types; the prototype was not run on Resource.
+- Lint timings are two samples each and include prototype overhead.
+- No field `RenameName` ran on Resource: the dry-run edit already peaked at 2.95 GB under the 3 GB cap. Field and method renames were probed on the synthetic project only.
+- The E1119 message rows were not generated; the prototype used `E1119` `value` as a stand-in.
+
+Research artifacts: `/var/tmp/canon-040-plan/P12/`, holding:
+- `prototype.diff` (298 lines);
+- the synthetic projects `syn/`, `alias2/`, `hide2/`, `keyed/`, `nonejob/`, `floatfield/`, `fieldtypes/`;
+- the Sovereign copy `proj/`;
+- `fields.tsv` and `rules.awk`, which give each of the 717 off-path files its rule path;
+- the request JSONs.
+
+### 26.3 How §26 joins the run
+
+The run reads §22's tables. §26's units are written into them, and this list only says where:
+- **§1's table:** rows 21 (D-CPPDEFINESONLY, 569) and 22 (D-FILESMETHOD, 570). The "Amended items" paragraph gains 273, 323, 356, 413, 429, 442, 466 and 474 (D-CPPDEFINESONLY follows 403).
+- **§22.2, S1:** the range is 517-570, and §26's "Spec text" blocks are applied with §3-§21's. Held back: IMPLEMENTATION-PLAN §4.5's `Mode` comment goes to IR-CPPDEFINESONLY's commit (a frozen-contract line). The GUIDE lines go to GUIDE.
+- **§22.2, S2:** applies §26.1's and §26.2's ERRORS.md rows with the others, in one diaggen.
+- **§22.2's package queues:**
+  - `internal/check` ends … → CHK-COLLOUT → FILES-CHECK → CHECK-DEFINESMODE.
+  - `internal/ir` (both queues drained) → IR-CPPDEFINESONLY, which lands with CHECK-DEFINESMODE.
+  - `internal/eval` ends … → EVAL-OPENRANGE → FILES-EVAL.
+  - `internal/edit` ends … → (EVAL-ENTRYSPAN's granted files) → FILES-EDIT.
+  - `internal/gen/cpp` ends … → CPP-TEMPLATES → CPP-DEFINESMODE.
+  - `internal/conform` ends … → CNF-EDGES → CNF-DEFINESMODE.
+  - `internal/build` gains, by file, BUILD-DEFINESMODE (`crossroots.go`, `strays.go`, `strays_test.go`, `W8030_1.txtar`) and FILES-EVAL's `edithost.go`.
+  - `examples` gains EX-DEFINESONLY.
+- **§22.2's wave plan:** a wave G2 between G and H holds FILES-CHECK, FILES-EVAL, FILES-EDIT, CHECK-DEFINESMODE + IR-CPPDEFINESONLY, CPP-DEFINESMODE, CNF-DEFINESMODE, BUILD-DEFINESMODE and EX-DEFINESONLY. The defines chain runs beside the formulas' tail, and GUIDE waits for both (§22.2's G2).
+- **§22.4:** GUIDE writes §26.1's `emit.md` row (Spec text 17) and §26.2's `data.md` and `cli.md` lines (Spec text 14). `errors.md` gains the new variants.
+- **§22.6:** nine more delegations, about 10-14 hours of agent time, and up to a day of wall time.
+- **`meta/plan.md` and `meta/state.md`:** their "517-568" becomes "517-570" and each gains a §26 line, in this ADR's commit.
+- **§23 step 5:** a second dry-run copy carries §26's Sovereign edits on top of `RD_PATCH`. `RD_PATCH` itself does not change: both edits are Sovereign's choice.
+- **§23 step 11:** the reply gives both edits and answers asks 2 and 3 (§26's table).
+- **§24:** gains §26.1's gap 2 and §26.2's gaps 7 and 8.
+- **§25:** gains §26.4's lines.
+
+### 26.4 Consequences
+
+- **New surface:**
+  - `emit cpp { mode: defines }` (C++ only);
+  - an `@files` segment `{m}` naming a method of the entry;
+  - new variants `E8004` `definesOnly`, `E8005` `foreignDefinesOnly`, `E8009` `definesOption` and `definesEmpty`, and `E1119` `filesParams`, `filesResult`, `filesRead` and `filesField`.
+- **Breaking:** nothing Sovereign must change. Both features are opt-in. A `@files` segment whose type no path holds is
+  now `E1119` `filesField` (0 in Resource). A `Remove` whose Undo its template could not place is refused up front, and
+  a draft is no longer refused for its Undo (474). A runtime header that no emit writes is now `W8030`/`E8029` in any directory the stray scan examines, whether or not the build writes into it (356 amended). Resource has 0 such files [probe].
+- **Frozen contracts** (§4's review rule, this ADR as the approval):
+  - §4.5: `ir.Mode` gains `ModeDefines`, appended so existing values keep their numbers;
+  - §4.7: `check.Info.Uses` records a template's `{m}` (additive);
+  - `api/canon.go` is untouched, and no `Err*` reason is added.
+- **Sovereign:**
+  - a `Remove` whose Undo its `@files` template could not place is now refused up front (`ErrNotEditable` `order`); Sovereign's templates always place;
+  - two emits change and four generated files (4,265 lines) are deleted once; the defines headers stay byte-identical [probe];
+  - `items/item.canon` changes its template and gains three plain methods, so new items land in the tree's folders;
+  - 6,560 of 7,277 files already sit at their rule path, and the other 717 are an optional one-time move [probe].

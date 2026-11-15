@@ -21,10 +21,13 @@ once (507, 509, 511, 513); identity rules (510, 512, E4004); narrowing condition
 ref index shared (515). Bar (Louis, 11-06): a wrong result, hang or crash is fixed in v0.3, the rest is v0.4.
 The v0.4 list is ruled item by item in ADR-0027 (§17-§20).
 **Planned (2026-11-08): v0.4, formulas** ([ADR-0027](decisions/0027-v04-formulas.md), decision-complete, supersedes
-ADR-0025): DECISIONS 517-568, about 100 units, language `canon: "0.2"`; eleven research passes, three reviews
+ADR-0025): DECISIONS 517-570, about 110 units, language `canon: "0.2"`; thirteen research passes, five reviews
 ([log 11-08](decisions/log-2026-11-08.md)). It also fixes bugs found while planning (Go and GCC fused products,
 host-dependent build-time `pow`, translated recursion, TS literals past 2^53, three `Float32` defects, a layered edit's
 re-check, JSON repairs) and the owed speed debt (`canon check` about -72% CPU on Resource, proven equivalent).
+**Added (2026-11-15): ADR-0027 §26**, two of Sovereign's [generator asks](handoff/2026-11-13-sovereign-emit-asks.md):
+`emit cpp { mode: defines }` (569) and `@files` methods (570, with a dead-Undo Remove fix); asks 2-3 answered with
+`canon.outputs` ([reply](handoff/2026-11-15-canon-reply-emit-asks.md)).
 **Next:** Louis pushes and publishes 0.3.0; Resource and Scripts move their pin. Louis answers ADR-0027 §0's four calls
 when he likes ([questions](handoff/2026-11-08-louis-questions-v040.md); defaults as written); the v0.4 run starts from
 [the start prompt](handoff/2026-11-08-v040-start-prompt.md) at high effort. v0.5 binary data and v0.6 runtime values

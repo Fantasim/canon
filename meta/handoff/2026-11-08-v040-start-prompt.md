@@ -11,7 +11,7 @@ everything it does not block.
 
 READ FIRST, in this order, before any action
 1. CLAUDE.md, meta/state.md, meta/plan.md ("v0.4: formulas").
-2. meta/decisions/0027-v04-formulas.md: §0 (twice: it is your rulebook), §1, §22 and §23 whole,
+2. meta/decisions/0027-v04-formulas.md: §0 (twice: it is your rulebook), §1, §22, §23 and §26's opening whole,
    then each unit's section when you delegate it. The ADR is decision-complete: build what it
    says, never redesign. Every Decision binds. Every Spec text and ERRORS.md block is applied
    verbatim (S1, S2, or the unit §22.2 names).
@@ -27,6 +27,8 @@ ORDER
 - Start first: IR-CONTROL (the critical path), F32-CHECK with F32-EVAL (one commit series),
   GO-FMA, CPP-RT-FORMULAS, CPP-CONF-TABLE, TS-BRAND; fill the free slots with the debt units of
   §16-§20 and §17, which sit on other packages.
+- §26 (added 2026-11-15, Sovereign's generator asks): its nine units sit at the tails of their
+  package queues (wave G2); the defines chain starts once both internal/ir queues have drained.
 - S4 (mid-run gates and a light Resource dry run) once wave D has landed.
 - LANG-02 is the last unit of all; then §23, the release.
 
