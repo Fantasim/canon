@@ -98,7 +98,8 @@ func floatArith(op Op, a, b float64) float64 {
 	case OpSub:
 		return a - b
 	case OpMul:
-		return a * b
+		// an explicit conversion forbids fusing the product into a later sum (CONFORMANCE.md §5)
+		return float64(a * b)
 	default:
 	}
 	return a / b
