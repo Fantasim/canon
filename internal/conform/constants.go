@@ -14,6 +14,10 @@ const (
 	stepCap int64 = 1_000_000
 	// maxProduct is the largest cartesian product kept whole (CONFORMANCE.md §6.3).
 	maxProduct = 256
+	// maxGenerated and maxTestValues are the caps of CONFORMANCE.md §6.3 and §6.2; rankSpan is d−1's divisor.
+	maxGenerated  = 4096
+	maxTestValues = 16
+	rankSpan      = maxTestValues - 1
 	// half and huge are the fractional and large float candidates of CONFORMANCE.md §6.2.
 	half = 0.5
 	huge = 1e300

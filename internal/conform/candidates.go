@@ -20,7 +20,7 @@ func (s *site) candidates(i int, reads []value.Value, calls []Call) []value.Valu
 	switch t := s.sig.Params[i].Base().(type) {
 	case types.Basic:
 		if rule := basicRules[t.K]; rule != nil {
-			return rule(t, rng, args, reads)
+			return rule(t, rng, testValues(args), reads)
 		}
 	case *types.EnumType:
 		out := make([]value.Value, len(t.Members))
@@ -171,7 +171,7 @@ func adjacent(b float64, narrow bool) []float64 {
 	return []float64{math.Nextafter(b, math.Inf(toLower)), b, math.Nextafter(b, math.Inf(toUpper))}
 }
 
-// stringCandidates are a String parameter's: "" and the test arguments, by bytes.
+// stringCandidates are a String parameter's: "" and the test values, by bytes.
 func stringCandidates(t types.Basic, _ *types.Bound, args, _ []value.Value) []value.Value {
 	set := []string{""}
 	for _, a := range args {

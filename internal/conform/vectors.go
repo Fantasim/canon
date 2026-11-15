@@ -113,31 +113,35 @@ func (s *site) receivers(calls []Call, method selfFn) ([]input, []receiver, erro
 	return tests, recvs, nil
 }
 
-// selectVectors is the test vectors, then each receiver's, without repeats (CONFORMANCE.md §6.4).
+// selectVectors is the test vectors, then each receiver's, without repeats, the generated ones stopping at maxGenerated (CONFORMANCE.md §6.3, §6.4).
 func (s *site) selectVectors(tests []input, recvs []receiver, calls []Call) ([]input, error) {
 	var out []input
 	seen := map[string]bool{}
-	keep := func(in input) error {
+	keep := func(in input) (bool, error) {
 		key, ok := keysOf(append(append([]value.Value(nil), in.recv...), in.args...))
 		if !ok { // DECISIONS 204: ir admits no such read or parameter
-			return fmt.Errorf(fmtNamed, ErrUnsupported, s.label)
+			return false, fmt.Errorf(fmtNamed, ErrUnsupported, s.label)
 		}
-		if !seen[key] {
-			seen[key] = true
-			out = append(out, in)
+		if seen[key] {
+			return false, nil
 		}
-		return nil
+		seen[key] = true
+		out = append(out, in)
+		return true, nil
 	}
 	for _, in := range tests {
-		if err := keep(in); err != nil {
+		if _, err := keep(in); err != nil {
 			return nil, err
 		}
 	}
+	// kept: not dropped by §6.4 rule 3 (CONFORMANCE.md §6.3, DECISIONS 542)
+	room := &capRoom{left: maxGenerated}
 	for _, r := range recvs {
-		for _, in := range s.generated(r, calls) {
-			if err := keep(in); err != nil {
-				return nil, err
-			}
+		if room.full() {
+			break
+		}
+		if err := room.fill(s.generated(r, calls), keep); err != nil {
+			return nil, err
 		}
 	}
 	return out, nil
