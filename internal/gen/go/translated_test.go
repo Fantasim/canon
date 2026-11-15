@@ -82,7 +82,7 @@ func TestTranslatedConformanceFails(t *testing.T) {
 }
 
 // goTest writes files into a module of the installed Go, then runs gofmt -s -l, go vet and go test -race.
-func goTest(t *testing.T, files map[string][]byte) ([]byte, error) {
+func goTest(t *testing.T, files map[string][]byte, env ...string) ([]byte, error) {
 	t.Helper()
 	if testing.Short() {
 		t.Skip("compiles generated code")
@@ -104,7 +104,7 @@ func goTest(t *testing.T, files map[string][]byte) ([]byte, error) {
 	run(t, dir, exec.Command("go", "vet", "./..."))
 	cmd := exec.Command("go", "test", "-race", "-count=1", "./...")
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOWORK=off")
+	cmd.Env = append(append(os.Environ(), "GOTOOLCHAIN=local", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOWORK=off"), env...)
 	return cxx.Combined(cmd)
 }
 

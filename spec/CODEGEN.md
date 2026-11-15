@@ -2141,7 +2141,7 @@ func CanTransition(from StatusID, to StatusID) bool {
 Written to `<out>/rt/rt.go` for every Go emit (CG-09), whether or not the package uses it. It is
 the only place generated Go code gets helpers from.
 
-Its text is the embedded file `internal/gen/go/runtime/rt.go.txt`, written byte for byte; this section fixes its contract, not a listing (DECISIONS 415). Every `rt.<Name>` this specification names is exported by it. The areas: the version `Version`; read-only collections (`List`, `Map`, `KeyedList` and their `Make…`, `Ptr`); evaluation errors (`EvalError`, `Fail`: translated code panics with `*EvalError`, DECISIONS 19); the checked arithmetic, conversions and range and width checks of CONFORMANCE.md §3; data-file parsing (`ReadDataFile`, `ParseDataFile`, WIRE.md §8); runtime inputs (`Env`, the `Parse…Literal` readers, `InputError`, §5.12).
+Its text is the embedded file `internal/gen/go/runtime/rt.go.txt`, written byte for byte; this section fixes its contract, not a listing (DECISIONS 415). Every `rt.<Name>` this specification names is exported by it. The areas: the version `Version`; read-only collections (`List`, `Map`, `KeyedList` and their `Make…`, `Ptr`); evaluation errors (`EvalError`, `Fail`: translated code panics with `*EvalError`, DECISIONS 19); the checked arithmetic, conversions and range and width checks of CONFORMANCE.md §3, each product rounded by an explicit `float64` conversion (CONFORMANCE.md §5); data-file parsing (`ReadDataFile`, `ParseDataFile`, WIRE.md §8); runtime inputs (`Env`, the `Parse…Literal` readers, `InputError`, §5.12).
 
 ---
 

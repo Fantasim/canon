@@ -239,15 +239,27 @@ func ClampInt(x, lo, hi int64) int64 {
 // CheckFloat: any Float operation whose result is NaN or infinite is E4104.
 func CheckFloat(x float64) float64 {
 	if math.IsNaN(x) || math.IsInf(x, 0) {
-		Fail("E4104", "float result is not finite")
+		failNotFinite()
 	}
 	return x
 }
 
+func failNotFinite() { Fail("E4104", "float result is not finite") }
+
 func AddFloat(a, b float64) float64 { return CheckFloat(a + b) }
 func SubFloat(a, b float64) float64 { return CheckFloat(a - b) }
-func MulFloat(a, b float64) float64 { return CheckFloat(a * b) }
-func DivFloat(a, b float64) float64 { return CheckFloat(a / b) }
+
+// MulFloat: the conversion rounds the product, so the compiler cannot fuse it into a later sum (CONFORMANCE.md §5).
+func MulFloat(a, b float64) float64 { return CheckFloat(float64(a * b)) }
+
+// DivFloat: a zero divisor is E4104 before the division, which is the same observable result in every target (CONFORMANCE.md §3).
+func DivFloat(a, b float64) float64 {
+	if b == 0 {
+		failNotFinite()
+	}
+	return CheckFloat(a / b)
+}
+
 func ModFloat(a, b float64) float64 { return CheckFloat(math.Mod(a, b)) }
 func NegFloat(a float64) float64    { return -a }
 func AbsFloat(a float64) float64    { return math.Abs(a) }
