@@ -80,7 +80,7 @@ var annCatalog = map[string]*annSpec{
 		{name: argFile, kind: valString, sites: siteTop, required: true},
 	}},
 	AnnGo: {args: []argSpec{nameArg}},
-	AnnTS: {args: []argSpec{nameArg, {name: ArgBigint, kind: valFlag, sites: siteField}}},
+	AnnTS: {args: []argSpec{nameArg, {name: ArgBigint, kind: valFlag, sites: siteField | siteFn | siteMethod}}},
 }
 
 // AccessModes are the symbols of @cpp(access:), in order (GRAMMAR.md §8.3), a copy the caller may keep.
