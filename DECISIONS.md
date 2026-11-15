@@ -6174,6 +6174,7 @@ round 2", "PS1 review", "PS2 round 2"):
      order; an optional sub-record as its presence, then its fields), floats by their bits.
      Reason: a conformance file passes the projected leaves, as it already does for receivers,
      and never constructs a record.
+     [amended by 571]
 
 529. **One rule for lookup versus translation (SPEC §9.4; CODEGEN.md §5.10; CONFORMANCE.md
      §2.2, §8; WIRE.md §5.11; FINGERPRINT.md §4.5, §5; ERRORS.md E9002; amends 289; follows 36,
@@ -6702,3 +6703,11 @@ round 2", "PS1 review", "PS2 round 2"):
      `Remove` of an entry whose template field is `none` applied and returned an Undo its own
      `AddEntry` refused, that a `Float` field template passed `canon check`, and that a Draft
      `Remove` was refused for its Undo (ADR-0027 §26.2).
+
+571. **A refused function gets no `E9008` (CONFORMANCE.md §6.1, §6.5; ERRORS.md E9008; amends
+     528; follows 523).** A translated method, or a function with a structured parameter, that
+     the translator refuses has no body and no conformance vectors (523), so it is not asked
+     for a test call: `E9008` is reported only for a function that would get vectors. Reason
+     (v0.4 run, CONFORM-REFUSED): once `conform` skipped refused functions, a refused method no
+     test calls lost the `E9008` it used to report beside its `E9001`; the finding was a
+     cascade, with no conformance test to feed, as `E9006`'s early return already was.

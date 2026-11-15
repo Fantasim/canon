@@ -1528,6 +1528,6 @@ Owner: CONFORMANCE.md.
 | E9007 | field | refinement:Expr, field:Name, typ:Type, fn:Name | `refinement {refinement} of field {field} of {typ}, which {fn} returns, cannot be checked at run time` |
 | E9008 | receiver | typ:Name, fn:Name, pkg:Name | `translated method {typ}.{fn} is called by no test of package {pkg}: add one, it gives the conformance test its receiver` |
 | E9008 | param | fn:Name, param:Name, typ:Type, pkg:Name | `translated function {fn} takes {param} of type {typ}, which no test of package {pkg} passes: add one, it gives the conformance test its values` |
-| E9009 | steps | n:Int, fn:Name, limit:Int | `conformance vector {n} of {fn} exceeds {limit} steps` |
-| E9009 | depth | n:Int, fn:Name | `conformance vector {n} of {fn} exceeds the call-depth limit` |
+| E9009 | steps | n:Int, fn:Name, inputs:Value, limit:Int | `conformance vector {n} of {fn} at {inputs} exceeds {limit} steps: narrow the ranges or lists its loops run over, or compute the result at build time in an export fn over finite parameters` |
+| E9009 | depth | n:Int, fn:Name, inputs:Value | `conformance vector {n} of {fn} at {inputs} exceeds the call-depth limit inside a function it calls at build time: make that function nest less deeply` |
 | E9010 | - | construct:Expr, limit:Int, fn:Name | `{construct} can run its body more than {limit} times in translated function {fn}, counting the loops it nests and the translated functions it calls; bound it by integer literals or refined values, or compute it at build time in an export fn over finite parameters` |

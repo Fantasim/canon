@@ -1,27 +1,32 @@
-CONFORMANCE.md §6.5: a translated function that recurses without end exceeds the call-depth
-limit on every vector (0, 1, -1 and the two int64 limits), each one reported.
+CONFORMANCE.md §6.5: a vector whose evaluation passes the 10 000-frame call-depth limit inside a lookup it calls at build time is E9009, with its inputs. The lookup nests to the stage-E limit (down(9997) passes, down(9999) is E4402 at stage E), the caller's frame exceeds it.
 -- a/a.canon --
 /// A.
 package a
 
-/// Never returns.
-export fn spin(n: Int) -> Int { return spin(n) }
+/// Descends n frames.
+fn down(n: Int) -> Int { return if n == 0 { 0 } else { down(n - 1) } }
+
+/// A lookup whose evaluation nests to the limit.
+export fn deep(b: Bool) -> Int { return down(9998) }
+
+/// Calls it at run time of the vector.
+export fn caller(n: Int) -> Int { return deep(true) + n }
 
 emit cpp { out: "@features/a" }
 -- findings.txt --
-error[E9009]  a/a.canon:5:11
-  conformance vector 1 of spin exceeds the call-depth limit
+error[E9009]  a/a.canon:11:11
+  conformance vector 1 of caller at [-9223372036854775808] exceeds the call-depth limit inside a function it calls at build time: make that function nest less deeply
 
-error[E9009]  a/a.canon:5:11
-  conformance vector 2 of spin exceeds the call-depth limit
+error[E9009]  a/a.canon:11:11
+  conformance vector 2 of caller at [-1] exceeds the call-depth limit inside a function it calls at build time: make that function nest less deeply
 
-error[E9009]  a/a.canon:5:11
-  conformance vector 3 of spin exceeds the call-depth limit
+error[E9009]  a/a.canon:11:11
+  conformance vector 3 of caller at [0] exceeds the call-depth limit inside a function it calls at build time: make that function nest less deeply
 
-error[E9009]  a/a.canon:5:11
-  conformance vector 4 of spin exceeds the call-depth limit
+error[E9009]  a/a.canon:11:11
+  conformance vector 4 of caller at [1] exceeds the call-depth limit inside a function it calls at build time: make that function nest less deeply
 
-error[E9009]  a/a.canon:5:11
-  conformance vector 5 of spin exceeds the call-depth limit
+error[E9009]  a/a.canon:11:11
+  conformance vector 5 of caller at [9223372036854775807] exceeds the call-depth limit inside a function it calls at build time: make that function nest less deeply
 
 5 errors, 0 warnings in 1 package (…)

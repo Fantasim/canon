@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -313,6 +314,59 @@ func TestFillErrors(t *testing.T) {
 	}
 }
 
+// refusedSrc is a translated-kind fn the translator refuses before and after v0.4 (a `while` over its parameter), and a method of it that no test calls.
+const refusedSrc = `/// Refused.
+package refused
+
+/// Sums below n.
+export fn below(n: Int) -> Int {
+  var i = 0
+  while i < n {
+    i += 1
+  }
+  return i
+}
+
+/// A record.
+record Box {
+  /// Its size.
+  size: Int
+
+  /// Counts up to n.
+  export fn upTo(self, n: Int) -> Int {
+    var i = 0
+    while i < n {
+      i += 1
+    }
+    return i
+  }
+}
+
+emit cpp { out: "@features/refused" }
+`
+
+// CONFORMANCE.md §6.5 (DECISIONS 523 (D-CTLREC)): a fn the translator refuses (Body none) gets no vector: it is never evaluated (the edit hook would force StepLimit) and adds no E9009.
+func TestRefusedFnsHaveNoVectors(t *testing.T) {
+	w := newWorld(t, "refused/refused.canon", refusedSrc)
+	fn, obj := w.fn(t, "refused", "", "below")
+	if fn.Body != nil {
+		t.Fatal("the translator admitted below: the test needs a refused fn")
+	}
+	e := &wrapped{reference: &reference{w: w}, edit: func(c conform.Call, o conform.Outcome) conform.Outcome {
+		if c.Fn == obj {
+			return conform.Outcome{Exceeded: conform.StepLimit}
+		}
+		return o
+	}}
+	if err := conform.Fill(context.Background(), w.prog, w.pkgs, e, w.bags); err != nil {
+		t.Fatal(err)
+	}
+	out, e9001 := w.findings(t), "["+string(diag.E9001.Def().Code)+"]"
+	if fn.Vectors != nil || len(e.modes) != 0 || strings.Count(out, "error[") != strings.Count(out, e9001) || !strings.Contains(out, e9001) {
+		t.Errorf("%d vectors, %d evaluations, findings:\n%s", len(fn.Vectors), len(e.modes), out)
+	}
+}
+
 // DOCTRINE §5: two runs give the same vectors in the same order.
 func TestDeterministic(t *testing.T) {
 	var runs []string
@@ -405,3 +459,52 @@ func TestPoisonedVector(t *testing.T) {
 		}
 	}
 }
+
+// CONFORMANCE.md §6.1, §6.5 and DECISIONS 571: a refused method that no test calls reports its E9001 and no E9008, which would be a cascade.
+func TestRefusedMethodNoE9008(t *testing.T) {
+	w := newWorld(t, "refused/refused.canon", refusedSrc)
+	m, _ := w.fn(t, "refused", "Box", "upTo")
+	if m.Body != nil {
+		t.Fatal("the translator admitted upTo: the test needs a refused method")
+	}
+	if err := conform.Fill(context.Background(), w.prog, w.pkgs, &reference{w: w}, w.bags); err != nil {
+		t.Fatal(err)
+	}
+	out := w.findings(t)
+	if !strings.Contains(out, "["+string(diag.E9001.Def().Code)+"]") || strings.Contains(out, "["+string(diag.E9008.Def().Code)+"]") || m.Vectors != nil {
+		t.Errorf("%d vectors, findings:\n%s", len(m.Vectors), out)
+	}
+}
+
+// CONFORMANCE.md §6.5: the depth boundary of testdata/findings/E9009_1.txtar: a lookup nesting one frame less passes the vector, so a shift of the frame count either way fails a test.
+func TestDepthBoundary(t *testing.T) {
+	for _, c := range []struct {
+		depth int
+		want  bool // E9009 reported
+	}{{9997, false}, {9998, true}} {
+		src := strings.Replace(depthSrc, "DEPTH", strconv.Itoa(c.depth), 1)
+		w := newWorld(t, "a/a.canon", src)
+		if err := conform.Fill(context.Background(), w.prog, w.pkgs, &reference{w: w}, w.bags); err != nil {
+			t.Fatal(err)
+		}
+		if out := w.findings(t); strings.Contains(out, "["+string(diag.E9009.Def().Code)+"]") != c.want || strings.Contains(out, "["+string(diag.E4402.Def().Code)+"]") {
+			t.Errorf("down(%d): depth finding want %t, findings:\n%s", c.depth, c.want, out)
+		}
+	}
+}
+
+// depthSrc is E9009_1's source: a lookup that nests DEPTH frames below its own, called by a translated fn.
+const depthSrc = `/// A.
+package a
+
+/// Descends n frames.
+fn down(n: Int) -> Int { return if n == 0 { 0 } else { down(n - 1) } }
+
+/// A lookup whose evaluation nests to the limit.
+export fn deep(b: Bool) -> Int { return down(DEPTH) }
+
+/// Calls it at run time of the vector.
+export fn caller(n: Int) -> Int { return deep(true) + n }
+
+emit cpp { out: "@features/a" }
+`

@@ -70,7 +70,7 @@ func (c *collector) add(owner string, fns []*ir.ExportFn, selfFns map[string]che
 		if err != nil {
 			return err
 		}
-		if s != nil {
+		if s != nil && fn.Body != nil { // a refused fn (Body none) gets no vector (CONFORMANCE.md §6.5, DECISIONS 523 (D-CTLREC))
 			s.selfFns = selfFns
 			c.sites = append(c.sites, s)
 		}

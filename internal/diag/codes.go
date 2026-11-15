@@ -2684,8 +2684,8 @@ var Registry = []Def{
 	{
 		Code: "E9009", Severity: Error, Package: "conform",
 		Variants: []Variant{
-			{Name: "steps", Args: []Arg{{Name: "n", Type: ArgTypeInt}, {Name: "fn", Type: ArgTypeName}, {Name: "limit", Type: ArgTypeInt}}, Template: "conformance vector {n} of {fn} exceeds {limit} steps"},
-			{Name: "depth", Args: []Arg{{Name: "n", Type: ArgTypeInt}, {Name: "fn", Type: ArgTypeName}}, Template: "conformance vector {n} of {fn} exceeds the call-depth limit"},
+			{Name: "steps", Args: []Arg{{Name: "n", Type: ArgTypeInt}, {Name: "fn", Type: ArgTypeName}, {Name: "inputs", Type: ArgTypeValue}, {Name: "limit", Type: ArgTypeInt}}, Template: "conformance vector {n} of {fn} at {inputs} exceeds {limit} steps: narrow the ranges or lists its loops run over, or compute the result at build time in an export fn over finite parameters"},
+			{Name: "depth", Args: []Arg{{Name: "n", Type: ArgTypeInt}, {Name: "fn", Type: ArgTypeName}, {Name: "inputs", Type: ArgTypeValue}}, Template: "conformance vector {n} of {fn} at {inputs} exceeds the call-depth limit inside a function it calls at build time: make that function nest less deeply"},
 		},
 	},
 	{
@@ -8357,14 +8357,14 @@ type codeE9009 struct{}
 // Def is the registry entry of E9009.
 func (codeE9009) Def() *Def { return &Registry[311] }
 
-// AtSteps reports: conformance vector {n} of {fn} exceeds {limit} steps
-func (codeE9009) AtSteps(span source.Span, n int64, fn string, limit int64) *Builder {
-	return newBuilder(&Registry[311], 0, span, n, fn, limit)
+// AtSteps reports: conformance vector {n} of {fn} at {inputs} exceeds {limit} steps: narrow the ranges or lists its loops run over, or compute the result at build time in an export fn over finite parameters
+func (codeE9009) AtSteps(span source.Span, n int64, fn string, inputs ValueArg, limit int64) *Builder {
+	return newBuilder(&Registry[311], 0, span, n, fn, inputs, limit)
 }
 
-// AtDepth reports: conformance vector {n} of {fn} exceeds the call-depth limit
-func (codeE9009) AtDepth(span source.Span, n int64, fn string) *Builder {
-	return newBuilder(&Registry[311], 1, span, n, fn)
+// AtDepth reports: conformance vector {n} of {fn} at {inputs} exceeds the call-depth limit inside a function it calls at build time: make that function nest less deeply
+func (codeE9009) AtDepth(span source.Span, n int64, fn string, inputs ValueArg) *Builder {
+	return newBuilder(&Registry[311], 1, span, n, fn, inputs)
 }
 
 // E9010: a translated `for` that can do more than 1,000,000 units of work (CONFORMANCE.md §2.5).

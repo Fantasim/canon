@@ -597,8 +597,8 @@ E9007 result: refinement a b of the result of resource.vocab.items cannot be che
 E9007 field: refinement a b of field resource.vocab.items of Int, which resource.vocab.items returns, cannot be checked at run time
 E9008 receiver: translated method resource.vocab.items.resource.vocab.items is called by no test of package resource.vocab.items: add one, it gives the conformance test its receiver
 E9008 param: translated function resource.vocab.items takes resource.vocab.items of type Int, which no test of package resource.vocab.items passes: add one, it gives the conformance test its values
-E9009 steps: conformance vector -42 of resource.vocab.items exceeds -42 steps
-E9009 depth: conformance vector -42 of resource.vocab.items exceeds the call-depth limit
+E9009 steps: conformance vector -42 of resource.vocab.items at "II_SYS_SYS_SCR_FARM3" exceeds -42 steps: narrow the ranges or lists its loops run over, or compute the result at build time in an export fn over finite parameters
+E9009 depth: conformance vector -42 of resource.vocab.items at "II_SYS_SYS_SCR_FARM3" exceeds the call-depth limit inside a function it calls at build time: make that function nest less deeply
 E9010 -: a b can run its body more than -42 times in translated function resource.vocab.items, counting the loops it nests and the translated functions it calls; bound it by integer literals or refined values, or compute it at build time in an export fn over finite parameters
 W0001 -: field resource.vocab.items keeps the legacy prefix resource.vocab.items in its Canon name: rename it resource.vocab.items (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
 W0002 list: fields resource.vocab.items to resource.vocab.items are numbered siblings: make them one list

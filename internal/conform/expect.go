@@ -7,6 +7,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 )
 
@@ -42,14 +43,14 @@ func (f *filler) vector(ctx context.Context, s *site, in input, n int) (*ir.Vect
 	c := Call{Fn: s.obj, Recv: in.full, Args: in.args}
 	v := &ir.Vector{Recv: in.recv, Args: in.args}
 	native, err := f.evaluate(ctx, c, Mode{Steps: stepCap})
-	if err != nil || f.cut(s, native, n) {
+	if err != nil || f.cut(s, native, n, in) {
 		return nil, false, err
 	}
 	if v.Want, v.Code, err = f.settle(native, s); err != nil || !f.ts {
 		return v, true, err
 	}
 	ts, err := f.evaluate(ctx, c, Mode{Steps: stepCap, TS: true})
-	if err != nil || f.cut(s, ts, n) {
+	if err != nil || f.cut(s, ts, n, in) {
 		return nil, false, err
 	}
 	v.TSWant, v.TSCode, err = f.settle(ts, s)
@@ -65,18 +66,28 @@ func (f *filler) evaluate(ctx context.Context, c Call, m Mode) (Outcome, error) 
 	return o, nil
 }
 
-// cut reports E9009 for an evaluation a limit cut short, and whether it was.
-func (f *filler) cut(s *site, o Outcome, n int) bool {
+// cut reports E9009 at vector n, whose inputs are in, for an evaluation a limit cut short, and whether it was.
+func (f *filler) cut(s *site, o Outcome, n int, in input) bool {
 	switch o.Exceeded {
 	case StepLimit:
-		diag.E9009.AtSteps(s.span(), int64(n), s.label, stepCap).Report(f.bag)
+		diag.E9009.AtSteps(s.span(), int64(n), s.label, in.list(), stepCap).Report(f.bag)
 		return true
 	case DepthLimit:
-		diag.E9009.AtDepth(s.span(), int64(n), s.label).Report(f.bag)
+		diag.E9009.AtDepth(s.span(), int64(n), s.label, in.list()).Report(f.bag)
 		return true
 	case NoLimit:
 	}
 	return false
+}
+
+// all is the vector's inputs in order: the projected structured inputs, then the arguments.
+func (in input) all() []value.Value {
+	return append(append([]value.Value(nil), in.recv...), in.args...)
+}
+
+// list is all as a list value, which E9009 shows as its `inputs` (CONFORMANCE.md §6.5, ERRORS.md E9009).
+func (in input) list() *value.List {
+	return &value.List{T: &types.ListType{}, Elems: in.all()}
 }
 
 // settle is an outcome as a vector holds it: the code of its first error, else its value.

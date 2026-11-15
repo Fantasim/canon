@@ -118,7 +118,7 @@ func (s *site) selectVectors(tests []input, recvs []receiver, calls []Call) ([]i
 	var out []input
 	seen := map[string]bool{}
 	keep := func(in input) (bool, error) {
-		key, ok := keysOf(append(append([]value.Value(nil), in.recv...), in.args...))
+		key, ok := keysOf(in.all())
 		if !ok { // DECISIONS 204: ir admits no such read or parameter
 			return false, fmt.Errorf(fmtNamed, ErrUnsupported, s.label)
 		}
