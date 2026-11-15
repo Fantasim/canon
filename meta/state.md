@@ -77,5 +77,4 @@ compiled (70 `…FileFile` sites unmigrated); wiki not in `realdata-compile`; se
 [releases.md](releases.md).
 
 ## Verify queue
-
 After the push: CI on the tag (CI is down; macOS and Windows were vetted, not run).
