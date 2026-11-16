@@ -67,7 +67,7 @@ func (x *opCtx) entryPath(let *syntax.LetDecl, load *syntax.LoadExpr, rec *value
 	if load == nil {
 		return path.Join(dir, x.res.root.obj.Name(), keyText+project.SourceExt), nil
 	}
-	return globPlace(x.res.root.obj.File(), load, keyText)
+	return globPlace(x.res.root.obj.File(), load, keyText, keyedList(present(x.res.root.obj.Type())))
 }
 
 // Placer says where the `@files` template of a let places an entry that is already declared (API.md N2, N3, §5.7 L7).
@@ -102,10 +102,15 @@ func entryKeyValue(rec *value.Record) value.Value {
 	if by := rec.Ident.Coll.KeyedBy; by != nil && by.Index < len(rec.Fields) && rec.Fields[by.Index] != nil {
 		return rec.Fields[by.Index]
 	}
-	if k := rec.Ident.Key; k.IsInt {
+	return keyValue(rec.Ident.Key)
+}
+
+// keyValue is an entry's key as a template reads it: an Int or a String.
+func keyValue(k value.Key) value.Value {
+	if k.IsInt {
 		return &value.Int{V: k.I}
 	}
-	return &value.Str{V: rec.Ident.Key.S}
+	return &value.Str{V: k.S}
 }
 
 // packageDir is the display path of a package's directory: its name, '/'-separated.
@@ -250,19 +255,15 @@ func badTemplate(v value.Value) error {
 
 // globPlace is where a new load.dir element goes without @files (API.md N4): the glob's
 // directory, when only its last segment has a wildcard, as <key> and the glob's extension,
-// which the last segment must match; else order.
-func globPlace(f *syntax.File, load *syntax.LoadExpr, key string) (string, error) {
-	pattern, ok := loadPattern(load)
-	if !ok {
-		return "", &NotEditableError{Reason: ReasonOrder}
-	}
-	dir, last := path.Split(pattern)
+// which the last segment must match; else order, with W5's way out where @files places it.
+func globPlace(f *syntax.File, load *syntax.LoadExpr, key string, keyed bool) (string, error) {
+	dir, last, ok := globDir(load)
 	name := key + path.Ext(last)
-	if strings.ContainsAny(dir, globMagic) || strings.ContainsAny(last, globBraces) {
-		return "", &NotEditableError{Reason: ReasonOrder}
+	if !ok {
+		return "", unplacedErr()
 	}
 	if match, err := path.Match(last, name); err != nil || !match {
-		return "", &NotEditableError{Reason: ReasonOrder}
+		return "", unmatched(keyed)
 	}
 	if strings.HasPrefix(dir, string(rootMark)) {
 		return path.Join(dir, name), nil

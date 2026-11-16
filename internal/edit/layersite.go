@@ -100,11 +100,11 @@ func (j *judge) siteRefuses() bool {
 // replaces reports an op that replaces or removes its target's node: Set, Reset, Remove.
 func replaces(op Op) bool { return op == OpSet || op == OpReset || op == OpRemove }
 
-// wayOut is the way out of refusal r under an edit layer (DECISIONS 305, 462): the data way for
-// every `layer` at or below a load, an edit way only where it makes the op pass.
+// wayOut is the way out of refusal r (DECISIONS 305, 462): without an edit layer baseWay's; under one
+// the data way for every `layer` at or below a load, an edit way only where it makes the op pass.
 func (j *judge) wayOut(r Reason) string {
 	if j.layer == "" {
-		return ""
+		return j.baseWay(r)
 	}
 	st := j.site()
 	switch {

@@ -981,7 +981,7 @@ source and where the edit goes.
   or map entry the layer states (not in a `@stable` table); "make the edit without an edit layer",
   for a `layer` refusal only (never a `computed` one), when the same op passes with no edit layer
   and its target takes it; "remove that line first" for a `Rename` that exactly one layer line
-  blocks. When both a literal way out and "make the edit without an edit layer" would make the op
+  blocks; without an edit layer, "give the let a @files template, so a re-added entry has a path" for a `Remove` of a `load.dir` element its Undo could not place and for an `AddEntry` or `Add` whose glob names no directory, or for an `Add` to a keyed list whose key the glob's last segment does not match (N4), and "edit the data file directly, or replace the load(…) with a literal" for an element N1 gives no file to (N4). When both a literal way out and "make the edit without an edit layer" would make the op
   pass, the literal one prints: it keeps the layer's intent. Apart from these, "edit the data file
   directly" alone, an action outside Canon, prints for every other `layer` refusal at or below a
   load in a layer, except a `Rename` or `Move` of the load's own node. Nothing else gives one. `Editable` and `Apply` give the same reason and `Detail`; so do an active and an inactive edit
@@ -1653,7 +1653,7 @@ comments, and a trailing comment on its last line.
 
 - **N1.** `AddEntry` on a table, or `Add`/`Insert` on a keyed list, creates a new **file** when the
   value's `let` has a `@files` annotation, or when at least one existing entry is declared with
-  `entry` in a file other than the `let`'s (or, for `load.dir`, always). Otherwise the entry is
+  `entry` in a file other than the `let`'s (or, for a `load.dir` that is the `let`'s whole value, always; a `load.dir` below the root gives no file, and an unkeyed `load.dir` list takes no `Add`, N4, DECISIONS 583). Otherwise the entry is
   added to the literal, and `entry` declarations in the `let`'s own file do not order it.
 - **N2.** The template of `@files("items/{itemKind1}/{id}.canon")` is expanded with the new entry's
   value: `{id}` is the key; `{f}` and `{f.g}` are fields (nested through records and the current
@@ -1685,7 +1685,7 @@ comments, and a trailing comment on its last line.
 - **N4.** Without `@files`: a `.canon` entry goes to `<package dir>/<value name>/<key>.canon`
   (SPEC §4.3); a `load.dir` element goes to the directory of the glob's first wildcard segment,
   named `<key>.json`, and a glob where that is not determined (`**` before the file name, several
-  wildcard directories) requires `@files`, else `ErrNotEditable` with reason `order`.
+  wildcard directories) requires `@files`, else `ErrNotEditable` with reason `order`. So does a `Remove` of such an element whose Undo would re-add it (E23, DECISIONS 466), before anything is written, unless its old value is held in error (E22). A `Remove`, `Add` or `AddEntry` of an element N1 gives no file to (an element of a list a `load.dir` reads that no key names a file of, or of a `load.dir` below the root) is `ErrNotEditable` `order` as well: no op could add it, or re-add it after a `Remove` (DECISIONS 583). A new table entry whose key the glob's last segment does not match is `order` with no way out: its file's stem is its key, and the load would not read it; a keyed list's key is a field, so `@files` can place it. On a root that has a value, `Editable` gives each refusal that the path alone decides, with `Apply`'s Detail; one that depends on the new key is `Apply`'s only. A stable id is judged first (E4), ids the same request locks included.
 - **N5.** A new `.canon` entry file contains exactly: the `package` line, a blank line, and the
   `entry <value>.<key> { … }` declaration printed canonically, ending with one `\n`. A new JSON element file contains the element's wire form in canonical source layout; under a `load.dir` with `at:`, nested in a one-member object per name segment of the path and a one-element array per `[0]` segment, so the load reads it back; an `at:` path with any other index is `ErrNotEditable` `format` (DECISIONS 562).
 - **N6.** `Remove` of an entry declared in its own file deletes the file when the entry is the

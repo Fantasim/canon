@@ -199,16 +199,16 @@ func (t *dirTable) stated(key string) bool { return slices.Contains(t.keys, key)
 
 // addBack records the inverse of removing the named entry: an AddEntry carrying its old value,
 // a Move back to its place when its member moves (API.md E23), and a Retire when it was retired;
-// none for an old value held in error (E22; DECISIONS 508).
-func (t *dirTable) addBack(move bool) error {
+// none for an old value held in error (E22; DECISIONS 508). True when it recorded them.
+func (t *dirTable) addBack(move bool) (bool, error) {
 	old, retired, err := t.oldEntry()
 	if err != nil {
-		return err
+		return false, err
 	}
 	add := Operation{Kind: OpAddEntry, Path: t.x.res.root.qualified(), Key: Key(t.key)}
 	carried, err := t.x.carryBack(add, old, t.tt.Elem, nil)
 	if err != nil || !carried {
-		return err
+		return false, err
 	}
 	if move {
 		t.x.inverse(Operation{Kind: OpMove, Path: t.x.res.Canonical, Index: t.pos})
@@ -216,7 +216,7 @@ func (t *dirTable) addBack(move bool) error {
 	if retired {
 		t.x.inverse(Operation{Kind: OpRetire, Path: t.x.res.Canonical})
 	}
-	return nil
+	return true, nil
 }
 
 // removeMember deletes the entry's member, whatever it holds, E4 judged first (API.md E4, M4).
@@ -229,7 +229,7 @@ func removeMember(t *dirTable, p Path) error {
 	if heldID(t.x, t.tt, t.key) {
 		return ErrStableKey
 	}
-	if err := t.addBack(t.pos < len(t.keys)-1); err != nil {
+	if _, err := t.addBack(t.pos < len(t.keys)-1); err != nil {
 		return err
 	}
 	raw, err := t.raw()

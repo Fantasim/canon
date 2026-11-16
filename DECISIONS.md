@@ -6818,3 +6818,17 @@ round 2", "PS1 review", "PS2 round 2"):
      cycle, or of an `E9010`-refused function, kept its own and reported `E9009` (call depth,
      or 1,000,000 steps) beside the real finding; the build stops on that finding anyway, and
      the caller is judged once its callee is fixed.
+
+583. **A `load.dir` below the root of a `let`, or one whose elements no key names, takes no `Remove`,
+     `Add` or `AddEntry` (API.md N1, N4, W5; amends N1's "for `load.dir`, always"; follows 466, 562).** N1 creates a
+     file for a `load.dir` only when it is the `let`'s whole value and each element's file is named
+     by its key (a table, or a keyed list). Elsewhere (an unkeyed list, a `load.dir` inside a record,
+     a list element or another table) no op can name the file of a new element, so a `Remove` would
+     return an Undo nothing can apply (E22, E23, 466). All three are `ErrNotEditable` `order`, judged
+     before anything is written, with the way out "edit the data file directly, or replace the
+     load(…) with a literal". A `Remove` of a root `load.dir` element whose Undo N4 could not place
+     (`**` before the file name, several wildcard directories, or a keyed list's key the glob's
+     last segment does not match; no `@files`) is refused the same way, with the way out
+     `@files`, unless its old value is held in error. A new table entry whose key the glob's last
+     segment does not match is `order` with no way out. E4 is judged first. 0.3 applied these
+     Removes and returned a dead Undo.

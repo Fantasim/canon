@@ -403,6 +403,7 @@ func duShapes() []twin {
 	tu0 := func(v string) string { return nestKey("t", nestKey("u", "[\n"+indent(v, "  ")+"\n]")) + "\n" }
 	dir := duDir("load.dir(\"ts/*.json\")", "ts", ".json", duWide+"\n")
 	bv, gv := "{\n  \"v\": \"x\"\n}", "{\n  \"v\": 2\n}"
+	shapes = append(shapes, drShapes(dirBroken[1].content, goodB)...)
 	return append(shapes,
 		twin{name: "dir", law: dir, bad: dirBroken[1].content, good: goodB},
 		twin{name: "dir at t", law: duDir("load.dir(\"ts/*.json\", at: \"t\")", "ts", ".json", duNested(duWide, "")), bad: duBad, good: goodT},
@@ -446,7 +447,7 @@ func noLockLine(sh twin, op canon.Op) bool {
 	return strings.HasSuffix(sh.name, ", stable") && (op.Kind == canon.OpRetire || op.Kind == canon.OpAddEntry)
 }
 
-// API.md E19, E22, E23, 7.2; DECISIONS 508, 562: an operation on a table with no value gives what
+// API.md E19, E22, E23, N4, 7.2; DECISIONS 508, 562: an operation on a table with no value gives what
 // it gives on its valued twin: the same files bar the poison, the same Undo, or the same refusal
 // with the same Detail, but for the rows of duExcept and noLockLine.
 func TestEditPoisonedParity(t *testing.T) {

@@ -103,9 +103,9 @@ func TestStarRoundTrip(t *testing.T) {
 	roundTrip(t, "Remove", starFS(false), []edit.Operation{{Kind: edit.OpRemove, Path: "names[A]"}})
 }
 
-// API.md N6, W5 (log-2026-09-29 M4 B10-r): a Remove of a load.dir element deletes its file, so a
-// file holding data outside what the `at:` path selects refuses it (format, the datum named);
-// a file holding nothing else is removed.
+// API.md N6, W5 (log-2026-09-29 M4 B10-r): a Remove of a load.dir element would delete its file, so a
+// file holding data outside what the `at:` path selects refuses it (format, the datum named), first;
+// one holding nothing else is `order`: its Undo could add no element back (N1, E23; DECISIONS 466).
 func TestLoadDirBeside(t *testing.T) {
 	fsys := mapFS{
 		"law/project.canon":  file(projectCanon),
@@ -115,19 +115,17 @@ func TestLoadDirBeside(t *testing.T) {
 	}
 	s := open(t, fsys, nil, "", "d")
 	for _, c := range []struct {
-		path, file string
+		path, file, way string
+		reason          edit.Reason
 	}{
-		{"names[#0]", "d/names/a.json#/A/fr"},
-		{"names[#1]", ""},
+		{"names[#0]", "d/names/a.json#/A/fr", "", edit.ReasonFormat},
+		{"names[#1]", "", edit.WayLoad, edit.ReasonOrder},
 	} {
 		op := edit.Operation{Kind: edit.OpRemove, Path: c.path}
-		plan, err := edit.Apply(context.Background(), s.env, s.snap, edit.Request{Ops: []edit.Operation{op}})
+		_, err := edit.Apply(context.Background(), s.env, s.snap, edit.Request{Ops: []edit.Operation{op}})
 		var ne *edit.NotEditableError
-		switch {
-		case c.file == "" && (err != nil || len(plan.Changes) == 0 || plan.Changes[0].Kind != edit.ChangeDeleted):
-			t.Errorf("%s: %v, want its file deleted", c.path, err)
-		case c.file != "" && (!errors.As(err, &ne) || ne.Reason != edit.ReasonFormat || ne.File != c.file):
-			t.Errorf("%s: %v, want not editable, format, naming %s", c.path, err, c.file)
+		if !errors.As(err, &ne) || ne.Reason != c.reason || ne.File != c.file || ne.Detail != c.way {
+			t.Errorf("%s: %v, want not editable, reason %d, naming %q, way %q", c.path, err, c.reason, c.file, c.way)
 		}
 	}
 }

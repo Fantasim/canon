@@ -113,6 +113,7 @@ type judge struct {
 	cur     []cursor
 	rows    []func(*judge) Reason // the rows reason applies: rows, threaded into an Undo's judge
 	special Reason                // the last step's own row: input, key or pseudo
+	held    []Locked              // the ids Apply's request locked so far, which E4 holds too
 	gone    bool                  // the path's lines are out, as when an Undo writes them back (undoSetReason)
 	blocker string                // layered by an Undo's Set: the layer that blocks it (undoSetReason)
 	at      *lineSpot             // the path's spot in the edit layer's line, once computed
@@ -403,14 +404,14 @@ func keyRow(j *judge) Reason {
 	return ReasonNone
 }
 
-// orderRow is Insert into, or Move inside, a collection whose order comes from file paths, and a
-// base Set of such a collection whole, which no one node states (log-2026-11-01 EDIT-OWED O).
+// orderRow is Insert into, or Move inside, a collection whose order comes from file paths, a base
+// Set of such a collection whole, which no one node states, and placeWay's ops (DECISIONS 562).
 func orderRow(j *judge) Reason {
 	n := len(j.cur) - 1
 	switch {
 	case j.op == OpInsert && !j.cur[n].ordersLiteral(cursor{}), j.op == OpMove && n > 0 && !j.cur[n-1].ordersLiteral(j.cur[n]):
 		return ReasonOrder
-	case j.op == OpSet && j.layer == "" && j.cur[n].files:
+	case j.op == OpSet && j.layer == "" && j.cur[n].files, j.placeWay() != "":
 		return ReasonOrder
 	}
 	return ReasonNone

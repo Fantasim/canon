@@ -2,7 +2,6 @@ package edit
 
 import (
 	"context"
-	"io/fs"
 
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/diag"
@@ -330,9 +329,6 @@ var fitCodes = map[diag.Code]bool{
 	diag.E7110.Def().Code: true, diag.E7111.Def().Code: true, diag.E7112.Def().Code: true,
 }
 
-// fsErrors are the sentinels of a file system failure, which Apply returns as they are.
-var fsErrors = [...]error{fs.ErrInvalid, fs.ErrPermission, fs.ErrExist, fs.ErrNotExist, fs.ErrClosed}
-
 // A plain string literal's quote, escape and braces (GRAMMAR.md §2.6).
 const (
 	quoteMark  = jsonQuote
@@ -354,13 +350,15 @@ const (
 	dirMode  = 0o755
 )
 
-// Texts of an edit's errors, the first five the ways out of a NotEditableError (DECISIONS 305).
+// Texts of an edit's errors, the first six the ways out of a NotEditableError (DECISIONS 305);
+// wayFiles that of a Remove whose Undo, or an Add or AddEntry, N4 could not place (562).
 const (
 	wayData        = "edit the data file directly"
 	wayLoad        = "edit the data file directly, or replace the load(…) with a literal"
 	wayLiteral     = "replace the expression with a literal"
 	wayNoLayer     = "make the edit without an edit layer"
 	wayLine        = "remove that line first"
+	wayFiles       = "give the let a @files template, so a re-added entry has a path"
 	fmtNotEditable = "%v: reason %s"
 	fmtCollision   = "%v: %s"
 	fmtOpError     = "operation %d (%s): %v"

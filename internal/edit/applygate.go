@@ -1,9 +1,10 @@
 package edit
 
-// judgeOp is op's editability question on res under the edit layer, with the request's ctx.
+// judgeOp is op's editability question on res under the edit layer, with the request's ctx and
+// the ids it locked so far.
 func (a *applier) judgeOp(res resolution, op Op) *judge {
 	j := a.snap.judge(res, op, a.env.EditLayer)
-	j.ctx = a.ctx
+	j.ctx, j.held = a.ctx, a.locked
 	return j
 }
 
