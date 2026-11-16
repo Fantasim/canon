@@ -1,6 +1,6 @@
 # F32 landing notes (kept for the six-unit landing)
 
-F32-CHECK + F32-EVAL passed review on round 10 (2026-11-16 07:20): the pair is done. Parked as two commits
+F32-CHECK + F32-EVAL passed review on round 10 (2026-11-16 07:16): the pair is done. Parked as two commits
 (`f435da94` and the round-10 commit on top) on branch `worktree-agent-a59277249d77d9f3a` (worktree `.claude/worktrees/agent-a59277249d77d9f3a`,
 base `f78feb22`). It lands in one gate with F32-IR, F32-GO, F32-CPP, F32-TS (generated code must change with the
 checker and evaluator). `TestKindNamesFollowThePlan` is red there until the IMPLEMENTATION-PLAN §4.7 comment below
