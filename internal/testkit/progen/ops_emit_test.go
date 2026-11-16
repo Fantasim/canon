@@ -25,6 +25,11 @@ func emitOperators() []operator {
 	e8152.build = true
 	e8153 := op(diag.E8153.Def().Code, "WIRE.md §8.1 (data value not in emit json)", dropJSONEmit)
 	e8153.many, e8153.loose = true, true // one finding per public value, each at its own let
+	// A list result is refused whatever the lookup rule does (D-ONE-RULE: a finite function over the cell cap is translated, and the translation is refused); the refused result and the list literal are findings of the same function.
+	e9002 := op(diag.E9002.Def().Code, "DECISIONS 529 (D-ONE-RULE), CONFORMANCE.md §8 (finite function over the cell cap, translation refused)", withoutTypes("", withEmit("go", wideEnum()+"\n\n/// Same.\nexport fn ", "zzSame(x: ZzWide, y: ZzWide) -> [Int] { return [1] }", "")))
+	e9002.also = []diag.Code{diag.E9004.Def().Code, diag.E9001.Def().Code}
+	e9004 := op(diag.E9004.Def().Code, "DECISIONS 527 (D-RECRESULT), CONFORMANCE.md §2.1 (list result)", withEmit("go", "/// Rows.\nexport fn zzRows(n: Int) -> ", "[Int] { return [n] }", ""))
+	e9004.also = []diag.Code{diag.E9001.Def().Code}
 	e8029 := op(diag.E8029.Def().Code, "CODEGEN.md §2.4 (stray generated file)", strayOutput)
 	e8029.build = true
 	return []operator{
@@ -54,11 +59,11 @@ func emitOperators() []operator {
 		e8153,
 		op(diag.E8202.Def().Code, "CODEGEN.md §5.11 (@reload on baked)", reloadBaked),
 		op(diag.E9001.Def().Code, "CONFORMANCE.md §2.5 (while in a translated function)", withEmit("go", "/// Sums.\nexport fn zzBelow(n: Int) -> Int {\n  var total = 0\n  ", "while total < 3", " {\n    total += 1\n  }\n  return total + n\n}")),
-		op(diag.E9002.Def().Code, "CONFORMANCE.md §8 (lookup table too big)", withoutTypes("", withEmit("go", wideEnum()+"\n\n/// Same.\nexport fn ", "zzSame", "(x: ZzWide, y: ZzWide) -> Bool { return x == y }"))),
+		e9002,
 		op(diag.E9003.Def().Code, "CONFORMANCE.md §2.1 (optional parameter)", withEmit("go", "/// A bonus.\nexport fn zzBonus(", "level", ": Int?) -> Int { return level ?? 0 }")),
-		op(diag.E9004.Def().Code, "CONFORMANCE.md §2.1 (optional result)", withEmit("go", "/// Maybe.\nexport fn zzMaybe(n: Int) -> ", "Int?", " { return n }")),
+		e9004,
 		op(diag.E9005.Def().Code, "CONFORMANCE.md §2.2 (Float in a template)", withEmit("go", "/// A label.\nexport fn zzLabel(x: Float) -> String { return \"x = {", "x", "}\" }")),
-		op(diag.E9006.Def().Code, "CONFORMANCE.md §2.1 (list parameter)", withEmit("go", "/// Pick.\nexport fn zzPick(", "xs", ": [Int], n: Int) -> Int { return n }")),
+		op(diag.E9006.Def().Code, "DECISIONS 526 (D-LISTPARAM), CONFORMANCE.md §2.1 (map parameter)", withEmit("go", "/// Pick.\nexport fn zzPick(", "m", ": {String: Int}, n: Int) -> Int { return n }")),
 		op(diag.E9007.Def().Code, "CONFORMANCE.md §2.1 (where on a parameter)", withEmit("go", "/// Half.\nexport fn zzHalf(", "n", ": Int where it % 2 == 0) -> Int { return n / 2 }")),
 		op(diag.E9008.Def().Code, "CONFORMANCE.md §6.1 (translated method no test calls)", withEmit("go",
 			"/// A box.\nrecord ZzBox {\n  /// Size.\n  size: Int\n\n  /// Scaled.\n  export fn ", "zzScaled", "(self, n: Int) -> Int { return size * n }\n}")),
