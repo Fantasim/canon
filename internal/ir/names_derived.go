@@ -1,9 +1,9 @@
 package ir
 
-// foreignNote is how E8005 names a declared name otherwise than as declared (CODEGEN.md §7.9, DECISIONS 442, 458): built on a Canon name that @<target>(name:) does not change (derived: a foreign define's foreignDerived, and a collision with another such name `derived`), fixed by the generator (foreignFixed), or at another origin, the record of <Rec>Id, <Rec>IdFromWire and <Element>Row.
+// foreignNote is how E8005 names a declared name (CODEGEN.md §7.9, DECISIONS 442, 458, 551): built on a Canon name that @<target>(name:) does not change (derived: a foreign define's foreignDerived, and a collision with another such name `derived`), renamed by an override on its declaration (foreignDefine), at another origin, the record of <Rec>Id, <Rec>IdFromWire and <Element>Row, else fixed by the generator (foreignFixed, a note-less name).
 type foreignNote struct {
 	derived bool   // built on Canon names @<target>(name:) does not change, but for the owner's below
-	fixed   bool   // no declaration's name or override changes it (foreignFixed)
+	renamed bool   // @<target>(name:) on the declaration the finding names renames it (foreignDefine); a name without a note is fixed
 	origin  string // the origin the finding names, "" for the declared one
 	owner   any    // a derived name's owner (a class, a dependent type) whose own override renames it: two names meet as `derived` only under one owner, else that override separates them
 }

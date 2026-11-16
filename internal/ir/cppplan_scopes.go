@@ -12,7 +12,7 @@ func (pl *CppNamePlan) declareAll() {
 	pl.declareInputNames()
 	pl.declareNamespaceTypes()
 	for _, c := range pl.p.Consts {
-		pl.shareNS(pl.ConstName(c), pl.p.Name+qnameSep+c.Name, c)
+		pl.shareRenamed(pl.ConstName(c), pl.p.Name+qnameSep+c.Name, c)
 	}
 	for _, v := range pl.values {
 		if !pl.baked() {
@@ -25,15 +25,15 @@ func (pl *CppNamePlan) declareAll() {
 	pl.declareForeign()
 	for _, fn := range pl.p.Fns {
 		if fn.Kind == FnTranslated {
-			pl.shareNS(pl.FnName(fn), pl.fnOrigin(fn), fn)
+			pl.shareRenamed(pl.FnName(fn), pl.fnOrigin(fn), fn)
 		}
 	}
 	if pl.baked() {
 		pl.declareBaked()
 	}
 	if pl.reloads() {
-		pl.noteDeclared(pl.ns, pl.SnapshotName(), foreignNote{fixed: true}, func() { pl.shareNS(pl.SnapshotName(), pl.p.Name, nil) })
-		pl.noteDeclared(pl.ns, pl.StoreName(), foreignNote{fixed: true}, func() { pl.shareNS(pl.StoreName(), pl.p.Name, nil) })
+		pl.shareNS(pl.SnapshotName(), pl.p.Name, nil)
+		pl.shareNS(pl.StoreName(), pl.p.Name, nil)
 	}
 	pl.declareMembers()
 	pl.declareTextDecoders()
@@ -57,13 +57,15 @@ func (pl *CppNamePlan) declareNamespaceTypes() {
 		}
 	}
 	for _, n := range append(overloads, pl.openOverloads()...) {
-		pl.declareFixed(pl.ns, n, pl.p.Name, nil)
+		pl.declare(pl.ns, n, pl.p.Name, nil)
 		pl.shareAs(pl.e.Namespace, n, pl.p.Name, nil, meetsOverload)
 	}
 	pl.declareJSONHooks()
 	pl.declareDependents()
 	for _, c := range pl.classes() {
-		pl.shareNSFrom(pl.classOrigin(c), c, derivation{pl.classFrom(c), func() string { return pl.className(c) }})
+		pl.renamed(pl.ns, pl.className(c), func() {
+			pl.shareNSFrom(pl.classOrigin(c), c, derivation{pl.classFrom(c), func() string { return pl.className(c) }})
+		})
 		if v, ok := c.(*Variant); ok {
 			pl.declareEnum(pl.KindName(v), v.QName(), v, false)
 		}
@@ -129,23 +131,23 @@ func (pl *CppNamePlan) shareSegments() {
 // declareEnum declares an enum, k<E>Members, <E>FromWire and, with @codes, <E>FromCode (CODEGEN.md §5.2), then its members.
 func (pl *CppNamePlan) declareEnum(name, origin string, item any, codes bool) {
 	h := pl.EnumHelpers(name)
-	pl.shareNS(name, origin, item)
-	pl.shareNS(h.Members, origin, item)
-	pl.shareNS(h.LiveMembers, origin, item)
-	pl.shareNS(h.FromWire, origin, item)
+	pl.shareRenamed(name, origin, item)
+	pl.shareRenamed(h.Members, origin, item)
+	pl.shareRenamed(h.LiveMembers, origin, item)
+	pl.shareRenamed(h.FromWire, origin, item)
 	if codes {
-		pl.shareNS(h.FromCode, origin, item)
+		pl.shareRenamed(h.FromCode, origin, item)
 	}
 	sc := pl.scope(name)
 	switch x := item.(type) {
 	case *Enum:
 		pl.declareOpenClass(sc, name, origin, x)
 		for _, m := range x.Members {
-			pl.declare(sc, pl.Enumerator(m), origin+qnameSep+m.Name, m)
+			pl.declareRenamed(sc, pl.Enumerator(m), origin+qnameSep+m.Name, m)
 		}
 	case *Variant:
 		for _, c := range x.Cases {
-			pl.declare(sc, pl.KindMember(c), origin+qnameSep+c.Name, c)
+			pl.declareRenamed(sc, pl.KindMember(c), origin+qnameSep+c.Name, c)
 		}
 	}
 }

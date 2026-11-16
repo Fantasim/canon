@@ -11,7 +11,7 @@ func (pl *CppNamePlan) BoundName(f *Field, b BoundConst) string {
 // declareBounds reserves each bound constant of f in its class, written or not (CODEGEN.md §5.15).
 func (pl *CppNamePlan) declareBounds(sc *nameScope, f *Field, origin string) {
 	for _, b := range FieldBounds(f) {
-		pl.declare(sc, pl.BoundName(f, b), origin, f)
+		pl.declareRenamed(sc, pl.BoundName(f, b), origin, f)
 	}
 }
 

@@ -127,7 +127,7 @@ func (d declaredName) hint() string {
 	return d.origin
 }
 
-// declaredNames are the names pl declares in every scope, each scope's in name order, then the names it shares in its namespaces and the segments of the namespace (CODEGEN.md §3.5), each (name, origin, way) once: a shared entry is skipped when a scope declared the same (name, origin), and is fixed only when it is a segment of the namespace. A scope's origin that already starts with a package's name (an inherited getter of another package's record) is kept as written.
+// declaredNames are the names pl declares in every scope, each scope's in name order, then the names it shares in its namespaces and the segments of the namespace (CODEGEN.md §3.5), each (name, origin, way) once: a shared entry is skipped when a scope declared the same (name, origin), and keeps the note it was shared with, so a segment of the namespace is fixed. A scope's origin that already starts with a package's name (an inherited getter of another package's record) is kept as written.
 func (s *stage) declaredNames(pl *CppNamePlan) []declaredName {
 	var out []declaredName
 	seen, scoped := map[declaredKey]bool{}, map[declaredPair]bool{}
@@ -146,7 +146,7 @@ func (s *stage) declaredNames(pl *CppNamePlan) []declaredName {
 	}
 	for _, n := range pl.shared {
 		if !scoped[declaredPair{n.name, n.origin}] {
-			add(declaredName{name: n.name, origin: n.origin, item: n.item, note: foreignNote{fixed: n.meets == meetsNamespace}})
+			add(declaredName{name: n.name, origin: n.origin, item: n.item, note: n.note})
 		}
 	}
 	return out
@@ -154,8 +154,8 @@ func (s *stage) declaredNames(pl *CppNamePlan) []declaredName {
 
 // declaredKey is what makes two declared names one finding: the name, its origin as declared and the way its finding is told, so that a name met in two ways is two findings (CODEGEN.md §7.9, DECISIONS 442).
 type declaredKey struct {
-	name, origin       string
-	id, derived, fixed bool
+	name, origin         string
+	id, derived, renamed bool
 }
 
 // declaredPair is a name and its origin, whatever way its finding is told.
@@ -163,7 +163,7 @@ type declaredPair struct{ name, origin string }
 
 // key is d's finding: its name and origin as declared, and how its way out is told.
 func (d declaredName) key() declaredKey {
-	return declaredKey{d.name, d.origin, d.id, d.note.derived, d.note.fixed}
+	return declaredKey{d.name, d.origin, d.id, d.note.derived, d.note.renamed}
 }
 
 // scopeOrigin is a scope origin as messages name it: as written when it starts with the name of a package, else qualified by pl's.
@@ -178,9 +178,19 @@ func (s *stage) scopeOrigin(pl *CppNamePlan, origin string) string {
 	return pl.qualified(origin)
 }
 
-// declareFixed is declare in sc for a name the generator writes whatever the declarations say (E8005 foreignFixed).
-func (pl *CppNamePlan) declareFixed(sc *nameScope, name, origin string, item any) {
-	pl.noteDeclared(sc, name, foreignNote{fixed: true}, func() { pl.declare(sc, name, origin, item) })
+// renamed runs declare, which declares name in sc, for a name that @cpp(name:) on the declaration its finding names renames (E8005 foreignDefine, DECISIONS 551): only a mark proved by a TestForeignHintsClear row is one; every other name is foreignFixed.
+func (pl *CppNamePlan) renamed(sc *nameScope, name string, declare func()) {
+	pl.noteDeclared(sc, name, foreignNote{renamed: true}, declare)
+}
+
+// declareRenamed is declare in sc for a renamed name (renamed).
+func (pl *CppNamePlan) declareRenamed(sc *nameScope, name, origin string, item any) {
+	pl.renamed(sc, name, func() { pl.declare(sc, name, origin, item) })
+}
+
+// shareRenamed is shareNS for a renamed name (renamed).
+func (pl *CppNamePlan) shareRenamed(name, origin string, item any) {
+	pl.renamed(pl.ns, name, func() { pl.shareNS(name, origin, item) })
 }
 
 // declareOwn is declare in sc for a name built on the Canon name of item, which @cpp(name:) does not change (E8005 foreignDerived).
@@ -191,9 +201,4 @@ func (pl *CppNamePlan) declareOwn(sc *nameScope, name, origin string, item any) 
 // innerOwn is innerFrom for a name built on the Canon name of m's fn and on its class's, whose @cpp(name:) renames it (E8005 foreignDerived; `derived` beside another name of the same class only).
 func (pl *CppNamePlan) innerOwn(sc *nameScope, m cppMethod, meets cppMeet, build func() string) {
 	pl.noteDeclared(sc, build(), foreignNote{derived: true, owner: m.class}, func() { pl.innerFrom(sc, m, meets, build) })
-}
-
-// innerFixed is localInner for a name the generator writes whatever the declarations say (E8005 foreignFixed).
-func (pl *CppNamePlan) innerFixed(sc *nameScope, name, origin string, meets cppMeet) {
-	pl.noteDeclared(sc, name, foreignNote{fixed: true}, func() { pl.localInner(sc, name, origin, nil, meets) })
 }

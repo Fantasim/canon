@@ -95,22 +95,22 @@ func (pl *CppNamePlan) declareBaked() {
 		getter, resolved := pl.Accessor(v)
 		t, _ := goUnwrap(v.Type)
 		if pl.Resolves(t, nil) {
-			pl.shareNS(resolved, pl.valueOrigin(v), v)
+			pl.shareRenamed(resolved, pl.valueOrigin(v), v)
 		}
 		if getter != resolved || !pl.Resolves(t, nil) {
-			pl.shareNS(getter, pl.valueOrigin(v), v)
+			pl.shareRenamed(getter, pl.valueOrigin(v), v)
 		}
 	}
 	for _, fn := range pl.p.Fns {
 		if fn.Kind != FnTranslated {
-			pl.shareNS(pl.FnName(fn), pl.fnOrigin(fn), fn)
+			pl.shareRenamed(pl.FnName(fn), pl.fnOrigin(fn), fn)
 		}
 	}
 }
 
 // declareIDEnum declares table value v's id enum <Rec>Id and <Rec>IdFromWire, which a foreign define's finding names after rec, whose @cpp(name:) renames them, then the enum's members, each a table id (CODEGEN.md §3.5, §5.3, §7.9).
 func (pl *CppNamePlan) declareIDEnum(v *Value, rec *Record) {
-	origin, byRecord := pl.valueOrigin(v), foreignNote{origin: rec.QName()}
+	origin, byRecord := pl.valueOrigin(v), foreignNote{origin: rec.QName(), renamed: true}
 	for _, build := range []func() string{func() string { return pl.IDName(rec) }, func() string { return pl.IDName(rec) + cppFromWire }} {
 		pl.noteDeclared(pl.ns, build(), byRecord, func() { pl.shareNSFrom(origin, v, derivation{rec, build}) })
 	}
@@ -125,11 +125,11 @@ func (pl *CppNamePlan) declareIDEnum(v *Value, rec *Record) {
 func (pl *CppNamePlan) declareBakedDetail(detail, access *nameScope) {
 	for _, fn := range pl.p.Fns {
 		if pl.Constexpr(fn) {
-			pl.declareInner(detail, pl.CellsName(fn), pl.fnOrigin(fn), fn)
+			pl.renamed(detail, pl.CellsName(fn), func() { pl.declareInner(detail, pl.CellsName(fn), pl.fnOrigin(fn), fn) })
 		}
 	}
 	for _, n := range cppAccessMembers {
-		pl.declareFixed(access, n, pl.p.Name, nil)
+		pl.declare(access, n, pl.p.Name, nil)
 	}
 	data := pl.scope(cppDataStruct)
 	for _, v := range pl.values {
@@ -158,7 +158,7 @@ func (pl *CppNamePlan) declareJSONHooks() {
 		return
 	}
 	for _, n := range cppJSONHooks {
-		pl.declareFixed(pl.ns, n, pl.p.Name, nil)
+		pl.declare(pl.ns, n, pl.p.Name, nil)
 		pl.shareAs(pl.e.Namespace, n, pl.p.Name, nil, meetsOverload)
 	}
 }
@@ -228,7 +228,7 @@ func (pl *CppNamePlan) declareElems(detail *nameScope) {
 			continue
 		}
 		first := pl.ElemsName(c, 0)
-		pl.shareInner(detail, first, pl.p.Name+qnameSep+c.Name, c)
+		pl.renamed(detail, first, func() { pl.shareInner(detail, first, pl.p.Name+qnameSep+c.Name, c) })
 		for _, name := range slices.Sorted(maps.Keys(pl.ns.names)) {
 			if numbered(name, first) {
 				pl.collide(pl.ns, name, pl.ns.names[name], pl.p.Name+qnameSep+c.Name, pl.ns.items[name])

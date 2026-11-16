@@ -10,7 +10,7 @@ func (pl *CppNamePlan) declareDetail() {
 	sc := pl.scope(cppDetail)
 	access := pl.AccessName()
 	var members *nameScope
-	pl.innerFixed(sc, access, pl.p.Name, meetsNever)
+	pl.localInner(sc, access, pl.p.Name, nil, meetsNever)
 	pl.declareOrdinals(sc)
 	pl.declareEnumTables(sc)
 	pl.declareWireTables(sc)
@@ -41,13 +41,13 @@ func (pl *CppNamePlan) declareDetail() {
 // declareDecoders declares detail's Decode overloads when a class is decoded, and each dependent type's Decode<Alias> (CODEGEN.md §5.6, §7.2).
 func (pl *CppNamePlan) declareDecoders(sc *nameScope) {
 	if len(pl.classes()) > 0 {
-		pl.noteDeclared(sc, CppDecode, foreignNote{fixed: true}, func() { pl.declareInner(sc, CppDecode, pl.p.Name, nil) })
+		pl.declareInner(sc, CppDecode, pl.p.Name, nil)
 		pl.shareAs(pl.e.Namespace+cppScope+cppDetail, CppDecode, pl.p.Name, nil, meetsOverload)
 		pl.reserveDecodeParts()
 	}
 	for _, t := range pl.p.Types {
 		if d, ok := t.(*Dependent); ok {
-			pl.shareInner(sc, pl.Dependent(d).Decode, d.QName(), d)
+			pl.renamed(sc, pl.Dependent(d).Decode, func() { pl.shareInner(sc, pl.Dependent(d).Decode, d.QName(), d) })
 		}
 	}
 }
@@ -130,12 +130,12 @@ func (pl *CppNamePlan) declareConformance() {
 	}
 	sc := pl.scope(cppConformance)
 	for _, n := range cppConformanceOwn {
-		pl.innerFixed(sc, n, cppConformance, meetsLocal)
+		pl.localInner(sc, n, cppConformance, nil, meetsLocal)
 	}
 	if pl.showsOptional(methods, fns) {
-		pl.innerFixed(sc, cppShow, cppConformance, meetsLocal)
+		pl.localInner(sc, cppShow, cppConformance, nil, meetsLocal)
 	}
-	pl.innerFixed(sc, pl.RunConformanceName(), pl.p.Name, meetsNever)
+	pl.localInner(sc, pl.RunConformanceName(), pl.p.Name, nil, meetsNever)
 	for _, m := range methods {
 		pl.declareVectors(sc, m)
 	}
@@ -167,7 +167,7 @@ func (pl *CppNamePlan) declareVectors(sc *nameScope, m cppMethod) {
 		pl.declareOwn(fields, field, origin+qnameSep+in, fn)
 	}
 	for _, n := range goVectorOwn {
-		pl.declareFixed(fields, n, origin, fn)
+		pl.declare(fields, n, origin, fn)
 	}
 }
 
@@ -186,10 +186,10 @@ func (pl *CppNamePlan) declareAccess(access string) *nameScope {
 		pl.declareDerived(sc, pl.AccessLoader(v), v)
 	}
 	if pl.reloads() {
-		pl.declareFixed(sc, pl.AccessSnapshotLoader(), pl.p.Name, nil)
+		pl.declare(sc, pl.AccessSnapshotLoader(), pl.p.Name, nil)
 	}
 	if slices.ContainsFunc(pl.classes(), func(c any) bool { return pl.walks(c, map[any]bool{}) }) {
-		pl.declareFixed(sc, CppResolve, pl.p.Name, nil)
+		pl.declare(sc, CppResolve, pl.p.Name, nil)
 	}
 	return sc
 }

@@ -71,9 +71,9 @@ func (p hintProgram) named(name, except string) []string {
 	return expectedHints(&source.FileSet{}, hints)
 }
 
-// TestForeignHintKinds is CODEGEN.md §7.9, ERRORS.md E8005 and DECISIONS 403, 213, 305, 442 (amends 403; 213: a refused name is no define; 305: every ban names a way out that works): a name built on the Canon name of a field, a fn or a parameter is `foreignDerived`, a name the generator fixes is `foreignFixed`, `<Element>Row` names its record, a name met in two ways is a finding for each, and a table id, a field's getter, an enum member and a fn's name keep their variants. Each message is the registry's own.
+// TestForeignHintKinds is CODEGEN.md §7.9, ERRORS.md E8005 and DECISIONS 403, 213, 305, 442, 551 (D-PLANDEFAULT: a name no mark classifies is `foreignFixed`; 442 amends 403; 213: a refused name is no define; 305: every ban names a way out that works): a name built on the Canon name of a field, a fn or a parameter is `foreignDerived`, a name the generator fixes is `foreignFixed`, `<Element>Row` names its record, a name met in two ways is a finding for each, and a table id, a field's getter, an enum member and a fn's name keep their variants. Each message is the registry's own.
 func TestForeignHintKinds(t *testing.T) {
-	for i, prog := range hintPrograms {
+	for i, prog := range allHintPrograms() {
 		t.Run(fmt.Sprint(i), func(t *testing.T) {
 			got := hintFindings(t, prog.files, prog.names(), nil, false)
 			var hints []foreignHint
@@ -87,9 +87,9 @@ func TestForeignHintKinds(t *testing.T) {
 	}
 }
 
-// TestForeignHintsClear is CODEGEN.md §7.9 and DECISIONS 403, 213, 305, 442 (305: every ban names a way out that works): doing exactly what a finding says (`@cpp(name:)` on {a}, the Canon rename of {a}, renaming the entry, or `import a { Word }` for a name that no override changes) clears that finding, and leaves the same name's findings for other items alone.
+// TestForeignHintsClear is CODEGEN.md §7.9 and DECISIONS 403, 213, 305, 442, 551 (D-PLANDEFAULT: no `renamed` mark without a row here; 305: every ban names a way out that works): doing exactly what a finding says (`@cpp(name:)` on {a}, the Canon rename of {a}, renaming the entry, or `import a { Word }` for a name that no override changes) clears that finding, and leaves the same name's findings for other items alone.
 func TestForeignHintsClear(t *testing.T) {
-	for i, prog := range hintPrograms {
+	for i, prog := range allHintPrograms() {
 		for _, row := range prog.rows {
 			t.Run(fmt.Sprint(i, row.name, row.item), func(t *testing.T) {
 				names := []string{row.name}

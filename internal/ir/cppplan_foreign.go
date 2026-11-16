@@ -44,7 +44,7 @@ func (pl *CppNamePlan) ReaderName(class any) string {
 func (pl *CppNamePlan) declareForeign() {
 	for _, row := range pl.rows {
 		holder := rowHolder(row)
-		pl.noteDeclared(pl.ns, pl.RowName(row.Record), foreignNote{origin: row.Record.QName()}, func() {
+		pl.noteDeclared(pl.ns, pl.RowName(row.Record), foreignNote{origin: row.Record.QName(), renamed: true}, func() {
 			pl.shareNSFrom(row.Origin, holder, derivation{row.Record, func() string { return pl.RowName(row.Record) }})
 		})
 		pl.declareRowClass(row, holder)
@@ -65,22 +65,22 @@ func (pl *CppNamePlan) declareRowClass(row ForeignRow, holder any) {
 		sc.hidden[pl.IDName(row.Record)] = row.Origin
 	}
 	for _, n := range cppEntryMembers {
-		pl.declareFixed(sc, n, row.Record.QName(), holder)
+		pl.declare(sc, n, row.Record.QName(), holder)
 	}
 	origin := row.Record.QName() + qnameSep
 	for _, f := range row.Record.Fields {
 		for _, g := range pl.inheritedGetters(f, row.Record) {
-			pl.declare(sc, g, origin+f.Name, holder)
+			pl.declareRenamed(sc, g, origin+f.Name, holder)
 		}
 	}
 	for _, fn := range row.Record.Methods {
 		getter, resolved := pl.StoredGetter(fn)
 		t, _ := goUnwrap(fn.Result)
 		if fn.Kind == FnTranslated || pl.ownerResolves(t, row.Record, row.Record.Pkg) {
-			pl.declare(sc, resolved, origin+fn.Name, holder)
+			pl.declareRenamed(sc, resolved, origin+fn.Name, holder)
 		}
 		if fn.Kind != FnTranslated {
-			pl.declare(sc, getter, origin+fn.Name, holder)
+			pl.declareRenamed(sc, getter, origin+fn.Name, holder)
 		}
 	}
 }
@@ -111,6 +111,7 @@ func (pl *CppNamePlan) declareReaders(detail *nameScope) {
 		return
 	}
 	for _, c := range pl.foreign.Read {
-		pl.declareInner(detail, pl.ReaderName(c), pl.foreign.classOrigin(c), nil)
+		name := pl.ReaderName(c)
+		pl.renamed(detail, name, func() { pl.declareInner(detail, name, pl.foreign.classOrigin(c), nil) })
 	}
 }

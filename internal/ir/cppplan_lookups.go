@@ -123,7 +123,7 @@ func (pl *CppNamePlan) declareWireTables(detail *nameScope) {
 			names = append(names, h.WireCodes, h.Codes, h.CodeAt)
 		}
 		for _, n := range names {
-			pl.localInner(detail, n, e.QName(), e, meetsLocal)
+			pl.renamed(detail, n, func() { pl.localInner(detail, n, e.QName(), e, meetsLocal) })
 		}
 	}
 }
@@ -138,7 +138,7 @@ func (pl *CppNamePlan) declareOrdinals(detail *nameScope) {
 				names = append(names, h.Codes, h.CodeOrdinals)
 			}
 			for _, n := range names {
-				pl.shareInner(detail, n, e.QName(), e)
+				pl.renamed(detail, n, func() { pl.shareInner(detail, n, e.QName(), e) })
 			}
 		}
 	}
@@ -161,7 +161,7 @@ func (pl *CppNamePlan) declareEnumTables(detail *nameScope) {
 	}
 	for _, v := range pl.p.Values {
 		if rec := tableRecord(v); rec != nil {
-			h, byRecord := pl.EnumHelpers(pl.IDName(rec)), foreignNote{origin: rec.QName()}
+			h, byRecord := pl.EnumHelpers(pl.IDName(rec)), foreignNote{origin: rec.QName(), renamed: true}
 			for _, n := range []string{h.Wires, h.ByWire, h.Retired} {
 				pl.noteDeclared(detail, n, byRecord, func() { pl.localInner(detail, n, pl.valueOrigin(v), v, meetsLocal) })
 			}
@@ -177,7 +177,7 @@ func (pl *CppNamePlan) declareTables(detail *nameScope, name, origin string, ite
 		names = append(names, h.Wires)
 	}
 	for _, n := range names {
-		pl.localInner(detail, n, origin, item, meetsLocal)
+		pl.renamed(detail, n, func() { pl.localInner(detail, n, origin, item, meetsLocal) })
 	}
 }
 
@@ -272,9 +272,9 @@ func (pl *CppNamePlan) declareInputNames() {
 		return
 	}
 	in := pl.Inputs()
-	pl.noteDeclared(pl.ns, in.Func, foreignNote{fixed: true}, func() { pl.shareNS(in.Func, pl.p.Name, nil) })
+	pl.shareNS(in.Func, pl.p.Name, nil)
 	for _, h := range in.Helpers {
-		pl.declareFixed(pl.ns, h, pl.p.Name, nil)
+		pl.declare(pl.ns, h, pl.p.Name, nil)
 		pl.shareAs(pl.e.Namespace, h, pl.p.Name, nil, meetsLocal)
 	}
 }
@@ -292,10 +292,12 @@ func (pl *CppNamePlan) declareDependents() {
 			continue
 		}
 		n, origin := pl.Dependent(d), d.QName()
-		pl.shareNS(n.Class, origin, d)
-		pl.shareNSFrom(origin, d, derivation{d, func() string { return pl.Dependent(d).Branch }})
+		pl.shareRenamed(n.Class, origin, d)
+		pl.renamed(pl.ns, n.Branch, func() {
+			pl.shareNSFrom(origin, d, derivation{d, func() string { return pl.Dependent(d).Branch }})
+		})
 		enum, class := pl.scope(n.Branch), pl.classScope(n.Class, origin, d)
-		pl.declareFixed(class, n.GetBranch, origin, d)
+		pl.declare(class, n.GetBranch, origin, d)
 		for i, b := range n.Branches {
 			at := origin + qnameSep + d.Branches[i].Name
 			pl.declareOwn(enum, b.Enumerator, at, d)
@@ -304,9 +306,9 @@ func (pl *CppNamePlan) declareDependents() {
 				pl.declareOwn(class, b.AsValue, at, d)
 			}
 		}
-		pl.declareFixed(class, n.Value, origin, d)
+		pl.declare(class, n.Value, origin, d)
 		if n.DefineValue != "" {
-			pl.declareFixed(class, n.DefineValue, origin, d)
+			pl.declare(class, n.DefineValue, origin, d)
 		}
 	}
 }
@@ -318,12 +320,14 @@ func (pl *CppNamePlan) declareInputSlots(detail *nameScope) {
 		return
 	}
 	names := pl.Inputs()
-	pl.innerFixed(detail, names.Namespace, pl.p.Name, meetsNever)
-	pl.innerFixed(detail, names.Loaded, pl.p.Name, meetsNever)
+	pl.localInner(detail, names.Namespace, pl.p.Name, nil, meetsNever)
+	pl.localInner(detail, names.Loaded, pl.p.Name, nil, meetsNever)
 	inputs := pl.scope(names.Namespace)
 	for _, rec := range recs {
 		class := pl.TypeName(rec)
-		pl.declareFrom(inputs, rec.QName(), rec, derivation{rec, func() string { return pl.TypeName(rec) }})
+		pl.renamed(inputs, pl.TypeName(rec), func() {
+			pl.declareFrom(inputs, rec.QName(), rec, derivation{rec, func() string { return pl.TypeName(rec) }})
+		})
 		slots := pl.scope(names.Namespace + cppScope + class)
 		for _, f := range inputFields(rec) {
 			_, slot := pl.InputSlot(rec, f)

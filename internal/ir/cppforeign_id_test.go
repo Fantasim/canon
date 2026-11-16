@@ -158,13 +158,13 @@ func TestForeignDefineHints(t *testing.T) {
 
 // expectedHints are the code and message each hint renders through the registry, sorted.
 func expectedHints(files diag.Files, hints []foreignHint) []string {
-	bag := diag.NewBag(files, "")
-	for _, h := range hints {
-		h.at(source.Span{}, h.name, h.item, foreignHintWord+h.name).Report(bag)
-	}
 	var out []string
-	for _, f := range bag.Findings() {
-		out = append(out, string(f.Code)+" "+f.Message)
+	for _, h := range hints {
+		bag := diag.NewBag(files, "") // one bag each: two packages report one finding twice
+		h.at(source.Span{}, h.name, h.item, foreignHintWord+h.name).Report(bag)
+		for _, f := range bag.Findings() {
+			out = append(out, string(f.Code)+" "+f.Message)
+		}
 	}
 	slices.Sort(out)
 	return out

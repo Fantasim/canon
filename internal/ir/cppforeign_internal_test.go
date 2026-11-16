@@ -131,28 +131,66 @@ func TestCppGuardNames(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §3.5, §7.9, DECISIONS 403, 442: a scope origin that starts with a package's name (an inherited getter of q's record) is named as written, one without is qualified by the plan's package, and a name declared in a scope and shared in the namespace is one finding: one per (name, origin, way), so a table id named like its table's container is two, and one (name, origin) met in two ways (declared in one scope, derived in another) is two; each name of a baked table's id enum is a table id, a scope's notes say how a finding names the rest (ERRORS.md E8005 foreignId, foreignDerived, foreignFixed), and a shared name no scope declares is fixed only for a namespace segment.
+// CODEGEN.md §3.5, §7.9, DECISIONS 403, 442: a scope origin that starts with a package's name (an inherited getter of q's record) is named as written, one without is qualified by the plan's package, and a name declared in a scope and shared in the namespace is one finding: one per (name, origin, way), so a table id named like its table's container is two, and one (name, origin) met in two ways (declared in one scope, derived in another) is two; each name of a baked table's id enum is a table id, a scope's notes say how a finding names the rest (ERRORS.md E8005 foreignId, foreignDerived, foreignFixed), and a shared name no scope declares keeps the note it was shared with, so a namespace segment, which has none, is fixed (DECISIONS 551).
 func TestDeclaredNames(t *testing.T) {
 	pl := &CppNamePlan{namer: newNamer("p", cppValidIdent)}
 	item, row, table := &Const{Name: "C"}, &Record{Name: "Rec"}, &Value{Name: "recs"}
-	derived, byRecord, fixed := foreignNote{derived: true}, foreignNote{origin: "p.Rec"}, foreignNote{fixed: true}
+	derived, byRecord := foreignNote{derived: true}, foreignNote{origin: "p.Rec", renamed: true}
 	scope := pl.scope("p")
 	scope.names = map[string]string{"C": "C", "GetF": "q.Rec.f", "Tone": "p.Tone", "Row": "q.Rec", "Recs": "p.recs", "RecId": "p.recs", "Both": "p.both"}
 	scope.items = map[string]any{"C": item, "Row": row, "Recs": table, "RecId": table}
 	scope.notes = map[string]foreignNote{"Recs": derived, "RecId": byRecord}
 	twice := pl.scope("twice")
-	twice.names, twice.notes = map[string]string{"Both": "p.both", "Fix": "p"}, map[string]foreignNote{"Both": derived, "Fix": fixed}
+	twice.names, twice.notes = map[string]string{"Both": "p.both", "Fix": "p"}, map[string]foreignNote{"Both": derived}
 	ids := pl.scope("RecId")
 	ids.ids, ids.names, ids.items = true, map[string]string{"Recs": "p.recs.Recs"}, map[string]any{"Recs": table}
-	pl.shared = []cppShared{{name: "C", origin: "p.C", item: item}, {name: "Recs", origin: "p.recs", item: table}, {name: "RecId", origin: "p.recs", item: table}, {name: "p", origin: "p", meets: meetsNamespace}, {name: "Z", origin: "p.Z", meets: meetsLocal}, {name: "Fix", origin: "p", meets: meetsLocal}}
+	pl.shared = []cppShared{{name: "C", origin: "p.C", item: item}, {name: "Recs", origin: "p.recs", item: table}, {name: "RecId", origin: "p.recs", item: table}, {name: "p", origin: "p", meets: meetsNamespace}, {name: "Z", origin: "p.Z", meets: meetsLocal, note: derived}, {name: "Fix", origin: "p", meets: meetsLocal}}
 	got := foreignStage(t, nil, true).declaredNames(pl)
 	want := []declaredName{
 		{name: "Both", origin: "p.both"}, {name: "C", origin: "p.C", item: item}, {name: "GetF", origin: "q.Rec.f"}, {name: "RecId", origin: "p.recs", item: table, note: byRecord},
 		{name: "Recs", origin: "p.recs", item: table, note: derived}, {name: "Row", origin: "q.Rec", item: row}, {name: "Tone", origin: "p.Tone"},
-		{name: "Both", origin: "p.both", note: derived}, {name: "Fix", origin: "p", note: fixed}, {name: "Recs", origin: "p.recs.Recs", item: table, id: true},
-		{name: "p", origin: "p", note: fixed}, {name: "Z", origin: "p.Z"},
+		{name: "Both", origin: "p.both", note: derived}, {name: "Fix", origin: "p"}, {name: "Recs", origin: "p.recs.Recs", item: table, id: true},
+		{name: "p", origin: "p"}, {name: "Z", origin: "p.Z", note: derived},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("declared names %v, want %v", got, want)
+	}
+}
+
+// foreignMessage is the code and message of d's foreign-define finding, as the registry renders it for the define q.X.
+func foreignMessage(d declaredName) string {
+	bag := diag.NewBag(&source.FileSet{}, "")
+	foreignFinding(d)(source.Span{}, d.name, d.hint(), "q.X").Report(bag)
+	var out string
+	for _, f := range bag.Findings() {
+		out += string(f.Code) + " " + f.Message
+	}
+	return out
+}
+
+// CODEGEN.md §7.9, DECISIONS 551 (D-PLANDEFAULT; amends 442): a plan name declared with plain declare, which no mark classifies, is `foreignFixed`, whose way out always works; only a name the plan marks renamed is `foreignDefine`, and a derived name keeps its variant.
+func TestUnmarkedNameIsFixed(t *testing.T) {
+	pl := &CppNamePlan{namer: newNamer("p", cppValidIdent)}
+	sc := pl.scope("p")
+	pl.declare(sc, "Plain", "p.Plain", nil)
+	pl.renamed(sc, "Marked", func() { pl.declare(sc, "Marked", "p.Marked", nil) })
+	pl.declareOwn(sc, "Own", "p.Own", nil)
+	variants := map[string]func(source.Span, string, string, string) *diag.Builder{
+		"Plain": diag.E8005.AtForeignFixed, "Marked": diag.E8005.AtForeignDefine, "Own": diag.E8005.AtForeignDerived,
+	}
+	got := foreignStage(t, nil, true).declaredNames(pl)
+	if len(got) != len(variants) {
+		t.Fatalf("declared names %v, want %d", got, len(variants))
+	}
+	for _, d := range got {
+		bag := diag.NewBag(&source.FileSet{}, "")
+		variants[d.name](source.Span{}, d.name, d.origin, "q.X").Report(bag)
+		var want string
+		for _, f := range bag.Findings() {
+			want += string(f.Code) + " " + f.Message
+		}
+		if msg := foreignMessage(d); msg != want {
+			t.Errorf("%s: finding %q, want %q", d.name, msg, want)
+		}
 	}
 }

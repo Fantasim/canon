@@ -25,10 +25,10 @@ func (pl *CppNamePlan) TextDecoder(fn *ExportFn) string {
 	return goPublicDecode + pl.TextFile(fn)
 }
 
-// declareTextDecoders declares each Decode<Fn>File in the namespace, which other packages emitted into it share: a name it meets is E8005 (DECISIONS 363).
+// declareTextDecoders declares each Decode<Fn>File in the namespace, which other packages emitted into it share: a name it meets is E8005 (DECISIONS 363), `derived` from the fn's Canon name, which @cpp(name:) cannot reach (E1118) and a Canon rename changes.
 func (pl *CppNamePlan) declareTextDecoders() {
 	for _, fn := range pl.TextDecoders() {
-		pl.shareNS(pl.TextDecoder(fn), pl.p.Name+qnameSep+fn.Name, fn)
+		pl.noteDeclared(pl.ns, pl.TextDecoder(fn), foreignNote{derived: true, owner: fn}, func() { pl.shareNS(pl.TextDecoder(fn), pl.p.Name+qnameSep+fn.Name, fn) })
 	}
 }
 

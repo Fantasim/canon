@@ -40,6 +40,19 @@ const MAX = 3
 enum Kind { new }
 
 ` + definesEmit, []string{"new_"}},
+	{"a bulk constant's elements table is listed with it (DECISIONS 551)", `package a
+
+/// Primes.
+const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23]
+
+` + definesEmit, []string{"PRIMES", "kPRIMESElems"}},
+	{"a renamed bulk constant lists neither (DECISIONS 551)", `package a
+
+/// Primes.
+@cpp(name: "FIRSTS")
+const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23]
+
+` + definesEmit, nil},
 	{"no cpp emit, no names", `package a
 
 /// Kinds.

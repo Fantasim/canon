@@ -26,15 +26,15 @@ func (s *stage) foreignDefinesOf(u *unit, es *emitSite, names []declaredName) {
 	}
 }
 
-// foreignFinding is the variant of d's finding (CODEGEN.md §7.9): `foreignId` for a table id, `foreignDerived` for a name built on the Canon name of a value, field, fn or parameter or of a dependent type's arm, which @cpp(name:) does not change, `foreignFixed` for a name the generator writes whatever the declarations say, else `foreignDefine`, which @cpp(name:) on the declaration renames.
+// foreignFinding is the variant of d's finding (CODEGEN.md §7.9): `foreignId` for a table id, `foreignDerived` for a name built on the Canon name of a value, field, fn or parameter or of a dependent type's arm, which @cpp(name:) does not change, `foreignDefine` for a name the plan marks renamed, which @cpp(name:) on the declaration renames, else `foreignFixed`, whatever the declarations say (DECISIONS 551).
 func foreignFinding(d declaredName) func(source.Span, string, string, string) *diag.Builder {
 	switch {
 	case d.id:
 		return diag.E8005.AtForeignId
 	case d.note.derived:
 		return diag.E8005.AtForeignDerived
-	case d.note.fixed:
-		return diag.E8005.AtForeignFixed
+	case d.note.renamed:
+		return diag.E8005.AtForeignDefine
 	}
-	return diag.E8005.AtForeignDefine
+	return diag.E8005.AtForeignFixed
 }

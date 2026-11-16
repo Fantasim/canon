@@ -59,9 +59,9 @@ type declaredItem struct {
 	item any
 }
 
-// guardable is the CppDeclared of a name declared for an enum member or a constant in the way foreignDefine judges it: not built on a Canon name `@cpp(name:)` does not change, and not fixed by the generator.
+// guardable is the CppDeclared of a name declared for an enum member or a constant in the way foreignDefine judges it: the plan marks it renamed, so it is neither built on a Canon name `@cpp(name:)` does not change nor fixed by the generator (DECISIONS 551).
 func guardable(name string, item any, note foreignNote, enumOf map[*EnumMember]*Enum) (CppDeclared, bool) {
-	if note.derived || note.fixed {
+	if !note.renamed {
 		return CppDeclared{}, false
 	}
 	switch x := item.(type) {
