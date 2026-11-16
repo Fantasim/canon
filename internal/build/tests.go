@@ -54,8 +54,38 @@ func (p *Project) Test(ctx context.Context, selectors []string, match *regexp.Re
 	return r.test(ctx, match)
 }
 
-// test is Test over a prepared run, then canon check's run of its selection, whose warnings it reports (API.md B5).
+// test is Test over a prepared run, then canon check's run of its selection, whose warnings it
+// reports (API.md B5). The test run is released before that run starts (DECISIONS 553 D-TESTRELEASE).
 func (r *run) test(ctx context.Context, match *regexp.Regexp) (*TestResult, error) {
+	h, err := r.testHalf(ctx, match)
+	if err != nil {
+		return nil, err
+	}
+	r.release()
+	warned, files, err := r.checkWarnings(ctx, h.moved)
+	if err != nil {
+		return nil, err
+	}
+	res := h.res
+	res.Static = r.static(h.parts, warned)
+	if files != nil {
+		res.Static.Files = files
+	}
+	res.Static.Revision = res.Revision
+	res.Manifest = r.manifest(h.in, commandTest, nil)
+	return res, nil
+}
+
+// testRemains is what the test run leaves for the warnings half: its outcomes, its error parts, its header skips and its read set.
+type testRemains struct {
+	res   *TestResult
+	parts map[*diag.Bag]Findings
+	moved map[string][]diag.Finding
+	in    inputs
+}
+
+// testHalf is phase 2 and the selected tests that match accepts, in order, with everything they report.
+func (r *run) testHalf(ctx context.Context, match *regexp.Regexp) (*testRemains, error) {
 	if err := interrupted(ctx, r.check(ctx)); err != nil {
 		return nil, err
 	}
@@ -85,18 +115,16 @@ func (r *run) test(ctx context.Context, match *regexp.Regexp) (*TestResult, erro
 	}
 	r.reportStableAmendments()
 	r.reportRefused(r.refused)
-	parts := r.errorParts() // taken before the check run adds its findings to the snapshot's bags
-	warned, files, err := r.checkWarnings(ctx, r.headerSkips(testBags))
-	if err != nil {
-		return nil, err
-	}
-	res.Static = r.static(parts, warned)
-	if files != nil {
-		res.Static.Files = files
-	}
-	res.Static.Revision = res.Revision
-	res.Manifest = r.manifest(r.inputs(), commandTest, nil)
-	return res, nil
+	// the error parts are taken before the check run adds its findings to the snapshot's bags
+	return &testRemains{res: res, parts: r.errorParts(), moved: r.headerSkips(testBags), in: r.inputs()}, nil
+}
+
+// release drops what only the test run reads, so the warning pass never holds two runs: what is
+// left is what checkWarnings, static and manifest read (DECISIONS 553 D-TESTRELEASE).
+func (r *run) release() {
+	r.ev, r.host, r.vix, r.rix, r.assets, r.runner = nil, nil, nil, nil, nil, nil
+	r.fold, r.folds, r.ownReads, r.wideReads = nil, eval.Folds{}, nil, nil
+	r.prog, r.ir, r.order, r.cps, r.texts, r.refused, r.locks = nil, nil, nil, nil, nil, nil, nil
 }
 
 // testNames reports E5004 and E5005 of the selected packages, which are static (EVALUATION.md §10.1, §10.3).

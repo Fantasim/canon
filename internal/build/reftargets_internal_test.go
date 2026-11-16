@@ -31,11 +31,11 @@ func TestRefTargetsWorldsAndFieldsApart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := r.test(ctx, nil)
+	h, err := r.testHalf(ctx, nil) // the test run alone: r.vix is released after it (DECISIONS 553)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, tc := range res.Tests {
+	for _, tc := range h.res.Tests {
 		if !tc.Passed {
 			t.Errorf("%s failed: %+v", tc.Name, tc.Failures)
 		}

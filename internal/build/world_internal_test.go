@@ -32,11 +32,11 @@ func worldRun(t *testing.T, file string) (*run, *TestResult) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := r.test(context.Background(), nil)
+	h, err := r.testHalf(context.Background(), nil) // the test run alone: r.prog and r.host stay (DECISIONS 553)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return r, res
+	return r, h.res
 }
 
 // EVALUATION.md §10.5 items 2 to 4: a world's hard error and kept-literal finding are captured, in no bag of the run.
