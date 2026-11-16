@@ -1,0 +1,32 @@
+CONFORMANCE.md §2.5 (DECISIONS 522): a `while` is E9001 `while`, whose message names `for`; what its body holds (a `for`, a `break`, a `match`) reports no second E9001 (decision 194).
+-- a/a.canon --
+package a
+
+/// A tone.
+enum Tone { soft, loud }
+
+/// Counts down from n.
+export fn countdown(t: Tone, n: Int) -> Int {
+  var left = n
+  while left > 0 {
+    for i in 0..3 {
+      left -= i
+    }
+    match t {
+      soft => {
+        break
+      }
+      loud => {
+        left -= 1
+      }
+    }
+  }
+  return left
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:9:3
+  while left > 0 is not allowed in translated function countdown: generated code has no step budget, so its loops must end by construction; write it as a for over a range whose bounds are integer literals or refined values, or compute it at build time in an export fn over finite parameters
+
+1 error, 0 warnings in 1 package (…)

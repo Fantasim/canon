@@ -1,0 +1,19 @@
+CODEGEN.md §5.10 (DECISIONS 520): a translated match without `_` met a value no arm names, which only a conversion outside Canon makes (here `Tone(9)`, a Go conversion of an @codes integer); the default signals E8304.
+-- a/a.canon --
+/// A.
+package a
+
+/// A tone.
+enum Tone @codes(UInt8) { soft = 1, loud = 2 }
+
+/// A level.
+export fn level(t: Tone, n: Int) -> Int {
+  return match t {
+    soft => n
+    loud => n * 2
+  }
+}
+
+emit go { out: "@a", package: "a" }
+-- findings.txt --
+panic: E8304: the match of translated function a.level met a a.Tone value that is no member: only a cast or a conversion outside Canon makes one

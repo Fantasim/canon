@@ -81,6 +81,9 @@ func (t *tr) stmts(n ir.PExpr, b *block) {
 // branch (which scopes its lets) falling through when it does not return, a `return` the result.
 func (t *tr) block(x *ir.Block, b *block) {
 	for _, st := range x.Stmts {
+		if l, checked := st.(*ir.LetStmt); checked && l.Check != nil {
+			st = struct{ *ir.LetStmt }{l} // DECISIONS 521: malformed until CPP-CONTROL writes a written type's store checks
+		}
 		switch s := st.(type) {
 		case *ir.LetStmt:
 			t.local(b, s.Value.Type(), verbatim(s.Name), unparen(t.expr(s.Value, b)))

@@ -53,7 +53,7 @@ func emitOperators() []operator {
 		e8152,
 		e8153,
 		op(diag.E8202.Def().Code, "CODEGEN.md §5.11 (@reload on baked)", reloadBaked),
-		op(diag.E9001.Def().Code, "CONFORMANCE.md §2.2 (var in a translated function)", withEmit("go", "/// Sums.\nexport fn zzBelow(n: Int) -> Int {\n  ", "var total = n", "\n  return total\n}")),
+		op(diag.E9001.Def().Code, "CONFORMANCE.md §2.5 (while in a translated function)", withEmit("go", "/// Sums.\nexport fn zzBelow(n: Int) -> Int {\n  var total = 0\n  ", "while total < 3", " {\n    total += 1\n  }\n  return total + n\n}")),
 		op(diag.E9002.Def().Code, "CONFORMANCE.md §8 (lookup table too big)", withoutTypes("", withEmit("go", wideEnum()+"\n\n/// Same.\nexport fn ", "zzSame", "(x: ZzWide, y: ZzWide) -> Bool { return x == y }"))),
 		op(diag.E9003.Def().Code, "CONFORMANCE.md §2.1 (optional parameter)", withEmit("go", "/// A bonus.\nexport fn zzBonus(", "level", ": Int?) -> Int { return level ?? 0 }")),
 		op(diag.E9004.Def().Code, "CONFORMANCE.md §2.1 (optional result)", withEmit("go", "/// Maybe.\nexport fn zzMaybe(n: Int) -> ", "Int?", " { return n }")),

@@ -1,0 +1,255 @@
+CONFORMANCE.md §2.2, §2.5 (DECISIONS 520, 521): `var`, `x = e` and `x op= e` (x read first, stored at the var's type,
+an untyped var keeping its initializer's refinement), a typed `let` or `var` whose store checks the value (Check), a
+`match` statement and expression on an enum (a `_` arm is the default; without one the default signals E8304), on a
+variant read of self (its case kind, `c(_)` binding none), and on a Bool (an if; one arm covering both values is shared);
+an arm covering nothing (W3601) is not written, a match whose arms all return ends the block, and an unread var stays.
+A statement match on a Bool is an IfStmt whose branches share the one arm, its let included; a typed var checks Float32
+and a range on every store; an untyped let of a length-refined read stores nothing and translates (DECISIONS 575).
+-- a/a.canon --
+package a
+
+/// A tone.
+enum Tone { soft, loud, mid }
+
+/// A loot.
+variant Loot {
+  /// Coins.
+  coin {
+    /// How many.
+    amount: Int
+  }
+  /// A gem.
+  gem {
+    /// Its carats.
+    carats: Int
+  }
+  /// A key.
+  key {
+    /// Its door.
+    door: Int
+  }
+}
+
+/// A chest.
+record Chest {
+  /// Its loot.
+  loot: Loot
+
+  /// A bonus by loot kind.
+  export fn bonus(self, x: Int) -> Int {
+    let base = match loot {
+      coin(_) => 1
+      gem, key => 2
+    }
+    return base + x
+  }
+}
+
+/// A score.
+export fn score(t: Tone, n: Int(0..=20), x: Int) -> Int {
+  var total = 0
+  match t {
+    soft => {
+      total += n
+    }
+    loud => {
+      total -= 1
+    }
+    mid => {
+      total = total * 2
+    }
+  }
+  let bonus = match t {
+    soft => 1
+    _ => 2
+  }
+  let sign = match x > 0 {
+    true => 1
+    false => -1
+  }
+  return total + bonus * sign
+}
+
+/// n plus d, narrowed to n's range.
+export fn narrowed(n: Int(0..=10), d: Int) -> Int {
+  var x = n
+  x = x + d
+  return x
+}
+
+/// n plus one, as an Int8.
+export fn typed(n: Int) -> Int {
+  let small: Int8 = n + 1
+  var unused: Int32 = n
+  var wait: Duration = 1s
+  wait *= 2
+  return small
+}
+
+/// A match whose arms all return.
+export fn graded(t: Tone, x: Int) -> Int {
+  match t {
+    soft => {
+      return x
+    }
+    loud, mid => {
+      return x * 2
+    }
+  }
+  return 0
+}
+
+/// One arm for both values of a Bool.
+export fn both(x: Int) -> Int {
+  return match x > 0 {
+    _ => x
+  }
+}
+
+/// A statement match on a Bool, one arm for both values, a let inside it.
+export fn shared(x: Int) -> Int {
+  var y = x
+  match x > 0 {
+    _ => {
+      let z = x * 2
+      y = z
+    }
+  }
+  return y
+}
+
+/// Typed vars whose stores round to Float32 and check a range.
+export fn stored(f: Float, n: Int) -> Int {
+  var g: Float32 = f
+  g = g * 2.0
+  var k: Int(0..=9) = n
+  k += 1
+  return k
+}
+
+/// An untyped let of a length-refined read stores nothing (DECISIONS 575).
+record Tag {
+  /// Its text.
+  text: String(1..)
+
+  /// The text, then n.
+  export fn shown(self, n: Int) -> String {
+    let s = self.text
+    return "{s} {n}"
+  }
+}
+
+/// A dead wildcard.
+export fn dead(t: Tone, x: Int) -> Int {
+  return match t {
+    soft => x
+    loud, mid => x + 1
+    _ => 0
+  }
+}
+
+test "chest" {
+  let c: Chest = { loot: coin { amount: 1 } }
+  expect c.bonus(1) == 2
+  let t: Tag = { text: "a" }
+  expect t.shown(1) == "a 1"
+}
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package a dir=a
+fn Chest.bonus file=a.canon order=0 kind=translated
+  read 0 loot [loot] a.Loot opt=false
+  body {:Int
+    let base = (match:Int read0:a.Loot
+        case [0] => 1:Int
+        case [1 2] => 2:Int
+        default E8304)
+    return (+:Int base:Int param0:Int)
+  }
+fn score file=a.canon order=1 kind=translated
+  body {:Int
+    var total:Int = 0:Int
+    match param0:a.Tone
+      case [0] {:Int
+        total:Int := (+:Int total:Int param1:Int(0..=20))
+      }
+      case [1] {:Int
+        total:Int := (-:Int total:Int 1:Int)
+      }
+      case [2] {:Int
+        total:Int := (*:Int total:Int 2:Int)
+      }
+      default E8304
+    let bonus = (match:Int param0:a.Tone
+        case [0] => 1:Int
+        default => 2:Int)
+    let sign = (if:Int (>:Bool param2:Int 0:Int)
+      then 1:Int
+      else -1:Int)
+    return (+:Int total:Int (*:Int bonus:Int sign:Int))
+  }
+fn narrowed file=a.canon order=2 kind=translated
+  body {:Int
+    var x:Int(0..=10) = param0:Int(0..=10)
+    x:Int(0..=10) := (+:Int x:Int(0..=10) param1:Int)
+    return x:Int(0..=10)
+  }
+fn typed file=a.canon order=3 kind=translated
+  body {:Int
+    let small check Int8 = (+:Int param0:Int 1:Int)
+    var unused:Int32 check Int32 = param0:Int
+    var wait:Duration check Duration = 1s:Duration
+    wait:Duration := (*:Duration wait:Duration 2:Int)
+    return small:Int8
+  }
+fn graded file=a.canon order=4 kind=translated
+  body {:Int
+    match param0:a.Tone
+      case [0] {:Int
+        return param1:Int
+      }
+      case [1 2] {:Int
+        return (*:Int param1:Int 2:Int)
+      }
+      default E8304
+  }
+fn both file=a.canon order=5 kind=translated
+  body (if:Int (>:Bool param0:Int 0:Int)
+    then param0:Int
+    else param0:Int)
+fn shared file=a.canon order=6 kind=translated
+  body {:Int
+    var y:Int = param0:Int
+    if (>:Bool param0:Int 0:Int) then {:Int
+      let z = (*:Int param0:Int 2:Int)
+      y:Int := z:Int
+    } else {:Int
+      let z = (*:Int param0:Int 2:Int)
+      y:Int := z:Int
+    }
+    return y:Int
+  }
+fn stored file=a.canon order=7 kind=translated
+  body {:Int
+    var g:Float32 check Float32 = param0:Float
+    g:Float32 := (*:Float g:Float32 2:Float)
+    var k:Int(0..=9) check Int(0..=9) = param1:Int
+    k:Int(0..=9) := (+:Int k:Int(0..=9) 1:Int)
+    return k:Int(0..=9)
+  }
+fn Tag.shown file=a.canon order=8 kind=translated
+  read 0 text [text] String(1..) opt=false
+  body {:String
+    let s = read0:String(1..)
+    return (template:String "" s:String(1..) " " param0:Int)
+  }
+fn dead file=a.canon order=9 kind=translated
+  body (match:Int param0:a.Tone
+      case [0] => param1:Int
+      case [1 2] => (+:Int param1:Int 1:Int)
+      default E8304)
+warning[W3601]  a/a.canon:139:5
+  _ is unreachable: every case is covered
+
+0 errors, 1 warning in 1 package (…)

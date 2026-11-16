@@ -12,11 +12,13 @@ import (
 func (u *goImportUse) translated(fn *ExportFn, method bool) {
 	for _, p := range fn.Params {
 		u.pureSig(p.Type, method)
-		u.std[GoRT] = u.std[GoRT] || p.Type.Kind == types.Float || goChecksWidth(p.Type) || u.bound(p.Range)
+		bound := u.bound(p.Range) // first: it marks math for a -0.0 bound whatever rt already is
+		u.std[GoRT] = u.std[GoRT] || p.Type.Kind == types.Float || goChecksWidth(p.Type) || bound
 	}
 	u.pureSig(fn.Result, method)
 	f32 := fn.Result.Kind == types.Float && fn.Result.Bits == goFloat32Bits
-	u.std[GoRT] = u.std[GoRT] || goChecksWidth(fn.Result) || f32 || u.bound(fn.ResultRange)
+	bound := u.bound(fn.ResultRange)
+	u.std[GoRT] = u.std[GoRT] || goChecksWidth(fn.Result) || f32 || bound
 	for _, r := range fn.Reads {
 		u.pkgRef(&r.Type)
 		u.std[GoRT] = u.std[GoRT] || method && r.Type.Kind == types.Duration
@@ -60,13 +62,10 @@ func (u *goImportUse) pkgRef(t *TypeRef) {
 
 // pexpr marks what each node of a translated body writes.
 func (u *goImportUse) pexpr(n PExpr) {
-	if n == nil {
-		return
-	}
-	u.node(n)
-	for _, c := range pexprChildren(n) {
-		u.pexpr(c)
-	}
+	Inspect(n, func(x PExpr) bool {
+		u.node(x)
+		return true
+	})
 }
 
 // node marks what one node writes: a -0.0 or another package's enum or key, a checked operation's rt helper, an integer interpolation's strconv.
@@ -89,59 +88,48 @@ func (u *goImportUse) node(n PExpr) {
 		u.std[goStrconv] = u.std[goStrconv] || slices.ContainsFunc(x.Parts, func(p TemplatePart) bool {
 			return p.X != nil && p.X.Type().Kind == types.Int
 		})
+	case *Match:
+		u.match(x.X, x.Arms)
+	case *Block:
+		for _, s := range x.Stmts {
+			u.stmt(s)
+		}
 	}
+}
+
+// stmt marks what a statement writes besides its expressions: a written type's or an assignment's store checks, a match's labels and default.
+func (u *goImportUse) stmt(s Stmt) {
+	switch x := s.(type) {
+	case *LetStmt:
+		u.storeChecks(x.Check)
+	case *VarStmt:
+		u.storeChecks(x.Check)
+	case *AssignStmt:
+		u.storeChecks(&x.T)
+	case *MatchStmt:
+		u.match(x.X, x.Arms)
+	}
+}
+
+// storeChecks marks the checks storing into t writes, as a result's exit (CONFORMANCE.md §2.2, §2.3): rt for a sized type, a Duration, a Float32 rounding or a range refinement, math for a -0.0 bound.
+func (u *goImportUse) storeChecks(t *TypeRef) {
+	if t == nil {
+		return
+	}
+	bound := u.bound(t.Range)
+	u.std[GoRT] = u.std[GoRT] || bound || goChecksWidth(*t) || t.Kind == types.Float && t.Bits == goFloat32Bits
+}
+
+// match marks a switch: the package of the enum or variant its labels name, and rt for the default a match without `_` signals E8304 from (CODEGEN.md §5.10).
+func (u *goImportUse) match(x PExpr, arms []*MatchArm) {
+	if x != nil {
+		t := x.Type()
+		u.pkgRef(&t)
+	}
+	u.std[GoRT] = u.std[GoRT] || !HasDefault(arms)
 }
 
 // nativeCall reports a built-in gen/go writes as Go's own: min and max of integers.
 func nativeCall(x *Call) bool {
 	return (x.Fn == BuiltinMin || x.Fn == BuiltinMax) && len(x.Args) > 0 && x.Args[0].Type().Kind != types.Float
-}
-
-// pexprChildren are a node's operands and statements' expressions, in order.
-func pexprChildren(n PExpr) []PExpr {
-	switch x := n.(type) {
-	case *Unary:
-		return []PExpr{x.X}
-	case *Binary:
-		return []PExpr{x.X, x.Y}
-	case *Call:
-		return x.Args
-	case *CallFn:
-		return x.Args
-	case *If:
-		return []PExpr{x.Cond, x.Then, x.Else}
-	case *Let:
-		return []PExpr{x.Value, x.Body}
-	case *Coalesce:
-		return []PExpr{x.X, x.Y}
-	case *IsCase:
-		return []PExpr{x.X}
-	case *Template:
-		var out []PExpr
-		for _, p := range x.Parts {
-			out = append(out, p.X)
-		}
-		return out
-	case *Block:
-		return blockExprs(x, nil)
-	}
-	return nil
-}
-
-// blockExprs are the expressions of a block's statements, nested blocks included.
-func blockExprs(b *Block, out []PExpr) []PExpr {
-	if b == nil {
-		return out
-	}
-	for _, st := range b.Stmts {
-		switch s := st.(type) {
-		case *LetStmt:
-			out = append(out, s.Value)
-		case *ReturnStmt:
-			out = append(out, s.X)
-		case *IfStmt:
-			out = blockExprs(s.Else, blockExprs(s.Then, append(out, s.Cond)))
-		}
-	}
-	return out
 }

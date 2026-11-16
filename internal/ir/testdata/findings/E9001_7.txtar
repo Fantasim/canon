@@ -1,27 +1,49 @@
-CONFORMANCE.md §2.2: a `match` is named by its head; a format spec by its interpolation.
+CONFORMANCE.md §2.2, §2.5 (DECISIONS 520): a `match` expression is admitted, but a pattern binding a name is refused at the pattern; a format spec by its interpolation.
 -- a/a.canon --
 package a
 
-/// A tone.
-enum Tone { soft, loud }
+/// A reward.
+variant Reward {
+  /// An item.
+  item {
+    /// Its count.
+    count: Int
+  }
+  /// Gold.
+  gold {
+    /// Its amount.
+    amount: Int
+  }
+}
 
-/// A level.
-export fn level(t: Tone, n: Int) -> Int {
-  return match t {
-    soft => n
-    loud => n * 2
+/// A chest.
+record Chest {
+  /// Its reward.
+  reward: Reward
+
+  /// A level.
+  export fn level(self, n: Int) -> Int {
+    return match reward {
+      item(r) => n + r.count
+      gold => n * 2
+    }
   }
 }
 
 /// A padded n.
 export fn padded(n: Int) -> String { return "{n:,}" }
 
+test "chest" {
+  let c: Chest = { reward: gold { amount: 2 } }
+  expect c.level(1) == 2
+}
+
 emit go { out: "@features/a", package: "a" }
 -- findings.txt --
-error[E9001]  a/a.canon:8:10
-  match t is not allowed in translated function level: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+error[E9001]  a/a.canon:25:7
+  item(r) is not allowed in translated function Chest.level: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
-error[E9001]  a/a.canon:15:47
+error[E9001]  a/a.canon:32:47
   n:, is not allowed in translated function padded: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
 2 errors, 0 warnings in 1 package (…)

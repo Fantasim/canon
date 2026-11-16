@@ -6067,6 +6067,7 @@ round 2", "PS1 review", "PS2 round 2"):
      generated C++ and TypeScript failing `-Wunused-variable` and `noUnusedLocals` on an unread
      `let` (CODEGEN.md §9, §8.2). Reason: the evaluator rebinds a `var` with a checked store at
      every assignment; the targets reproduce it with the exit-check helpers.
+     [amended by 575]
 
 522. **Bounded `for`, `break` and `continue` in translated functions; `while` stays out
      (CONFORMANCE.md §2.2, §2.5, §6.5, §8; CODEGEN.md §5.10; ERRORS.md E9001, E9010).** A
@@ -6711,3 +6712,13 @@ round 2", "PS1 review", "PS2 round 2"):
      (v0.4 run, CONFORM-REFUSED): once `conform` skipped refused functions, a refused method no
      test calls lost the `E9008` it used to report beside its `E9001`; the finding was a
      cascade, with no conformance test to feed, as `E9006`'s early return already was.
+
+575. **A `let` without a written type is not a storage point in a translated function
+     (CONFORMANCE.md §2.2; amends 521).** 521's refusal of "a local whose type carries a
+     refinement no translation checks" covers a `var` (every assignment is a checked store)
+     and a `let` with a written type (its type converts the value); a `let` without a written
+     type binds a value that already has its type and checks nothing, so it is never `E9001`
+     for that type: `let s = self.name` with `name: String(1..)` stays translated, as in 0.3.
+     Reason (v0.4 run, IR-CONTROL): read word for word, 521 refused such a `let`, which loses
+     no check, names no way out (305) and refuses programs 0.3 accepted, while ADR-0027 §4
+     lists recursion and `E9010` as v0.4's only new refusals for existing programs.

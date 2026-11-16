@@ -89,6 +89,9 @@ func (t *tr) stmts(n ir.PExpr, b *lines) {
 // per branch falling through when it does not return, a return the result.
 func (t *tr) block(x *ir.Block, b *lines) {
 	for _, st := range x.Stmts {
+		if l, checked := st.(*ir.LetStmt); checked && l.Check != nil {
+			st = struct{ *ir.LetStmt }{l} // DECISIONS 521: malformed until GO-CONTROL writes a written type's store checks
+		}
 		switch s := st.(type) {
 		case *ir.LetStmt:
 			t.let(s.Name, s.Value, b)

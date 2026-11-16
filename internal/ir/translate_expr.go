@@ -22,6 +22,7 @@ func init() {
 		syntax.KindBinaryExpr: (*translator).binary, syntax.KindIsExpr: (*translator).isExpr,
 		syntax.KindSelectorExpr: (*translator).selector, syntax.KindCallExpr: (*translator).call,
 		syntax.KindIfExpr: (*translator).ifExpr, syntax.KindBadExpr: (*translator).bad,
+		syntax.KindMatchExpr: (*translator).matchExpr,
 	}
 }
 

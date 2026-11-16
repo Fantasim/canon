@@ -1,0 +1,287 @@
+package ir
+
+import "slices"
+
+// Inspect walks n depth first in evaluation order, f(n) then, if true, its operands or its statements' expressions and blocks.
+func Inspect(n PExpr, f func(PExpr) bool) {
+	walkAll(nodes(n), f, func(Stmt) {})
+}
+
+// walk is Inspect calling stmt on each statement of a Block before its expressions and blocks.
+func walk(n PExpr, expr func(PExpr) bool, stmt func(Stmt)) {
+	if !expr(n) {
+		return
+	}
+	b, isBlock := n.(*Block)
+	if !isBlock {
+		walkAll(pexprChildren(n), expr, stmt)
+		return
+	}
+	for _, s := range b.Stmts {
+		stmt(s)
+		walkAll(stmtChildren(s), expr, stmt)
+	}
+}
+
+func walkAll(ns []PExpr, expr func(PExpr) bool, stmt func(Stmt)) {
+	for _, n := range ns {
+		walk(n, expr, stmt)
+	}
+}
+
+// nodes are ns but a nil node and a nil Block.
+func nodes(ns ...PExpr) []PExpr {
+	out := make([]PExpr, 0, len(ns))
+	for _, n := range ns {
+		if b, isBlock := n.(*Block); n == nil || isBlock && b == nil {
+			continue
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
+// pexprChildren are a node's operands, in evaluation order; a Block's are its statements'
+// expressions and blocks.
+func pexprChildren(n PExpr) []PExpr {
+	switch x := n.(type) {
+	case *Unary:
+		return nodes(x.X)
+	case *Binary:
+		return nodes(x.X, x.Y)
+	case *Call:
+		return nodes(x.Args...)
+	case *CallFn:
+		return nodes(x.Args...)
+	case *If:
+		return nodes(x.Cond, x.Then, x.Else)
+	case *Let:
+		return nodes(x.Value, x.Body)
+	case *Coalesce:
+		return nodes(x.X, x.Y)
+	case *IsCase:
+		return nodes(x.X)
+	case *Template:
+		return templateChildren(x)
+	case *Match:
+		return append(nodes(x.X), armChildren(x.Arms)...)
+	case *Block:
+		return blockChildren(x)
+	}
+	return nil
+}
+
+func templateChildren(x *Template) []PExpr {
+	out := make([]PExpr, 0, len(x.Parts))
+	for _, p := range x.Parts {
+		out = append(out, nodes(p.X)...)
+	}
+	return out
+}
+
+// armChildren are each arm's value or body, in order.
+func armChildren(arms []*MatchArm) []PExpr {
+	var out []PExpr
+	for _, a := range arms {
+		out = append(out, nodes(a.X, a.Body)...)
+	}
+	return out
+}
+
+func blockChildren(b *Block) []PExpr {
+	if b == nil {
+		return nil
+	}
+	var out []PExpr
+	for _, s := range b.Stmts {
+		out = append(out, stmtChildren(s)...)
+	}
+	return out
+}
+
+// stmtChildren are a statement's expressions and blocks, in evaluation order.
+func stmtChildren(s Stmt) []PExpr {
+	switch x := s.(type) {
+	case *LetStmt:
+		return nodes(x.Value)
+	case *VarStmt:
+		return nodes(x.Value)
+	case *AssignStmt:
+		return nodes(x.Value)
+	case *ReturnStmt:
+		return nodes(x.X)
+	case *IfStmt:
+		return nodes(x.Cond, x.Then, x.Else)
+	case *MatchStmt:
+		return append(nodes(x.X), armChildren(x.Arms)...)
+	case *ForRange:
+		return nodes(x.Lo, x.Hi, x.Body)
+	case *ForList:
+		return nodes(x.List, x.Body)
+	}
+	return nil
+}
+
+// Bound are the names body binds, once each in the order met: lets, vars, loop variables (CONFORMANCE.md §2.3).
+func Bound(body PExpr) []string {
+	var out []string
+	seen := map[string]bool{}
+	add := func(name string) {
+		if name != "" && !seen[name] {
+			seen[name] = true
+			out = append(out, name)
+		}
+	}
+	walkAll(nodes(body), func(n PExpr) bool {
+		if l, isLet := n.(*Let); isLet {
+			add(l.Name)
+		}
+		return true
+	}, func(s Stmt) { add(boundName(s)) })
+	return out
+}
+
+// boundName is the name a statement binds, "" for none.
+func boundName(s Stmt) string {
+	switch x := s.(type) {
+	case *LetStmt:
+		return x.Name
+	case *VarStmt:
+		return x.Name
+	case *ForRange:
+		return x.Var
+	case *ForList:
+		return x.Var
+	}
+	return ""
+}
+
+// Terminates reports a Block a statement of which returns, breaks or continues on every path (CONFORMANCE.md §2.5).
+func Terminates(b *Block) bool {
+	return b != nil && slices.ContainsFunc(b.Stmts, terminates)
+}
+
+// terminates reports a statement that never completes normally: `return`, `break`, `continue`, an
+// `if` with an `else` whose branches both terminate, a `match` whose arms all do (it is
+// exhaustive, and a value no arm names signals E8304).
+func terminates(s Stmt) bool {
+	switch x := s.(type) {
+	case *ReturnStmt, *BreakStmt, *ContinueStmt:
+		return true
+	case *IfStmt:
+		return x.Else != nil && Terminates(x.Then) && Terminates(x.Else)
+	case *MatchStmt:
+		return len(x.Arms) > 0 && !slices.ContainsFunc(x.Arms, func(a *MatchArm) bool { return !Terminates(a.Body) })
+	}
+	return false
+}
+
+// BreaksInMatch reports a break of the loop body is, not an inner loop's, inside a match: a switch would catch it (CODEGEN.md §5.10).
+func BreaksInMatch(body *Block) bool {
+	return breaksIn(body, false)
+}
+
+func breaksIn(b *Block, inMatch bool) bool {
+	if b == nil {
+		return false
+	}
+	return slices.ContainsFunc(b.Stmts, func(s Stmt) bool { return stmtBreaks(s, inMatch) })
+}
+
+// stmtBreaks reports a break s is or holds outside any inner loop, inside a match when inMatch.
+func stmtBreaks(s Stmt, inMatch bool) bool {
+	switch x := s.(type) {
+	case *BreakStmt:
+		return inMatch
+	case *IfStmt:
+		return breaksIn(x.Then, inMatch) || breaksIn(x.Else, inMatch)
+	case *MatchStmt:
+		return slices.ContainsFunc(x.Arms, func(a *MatchArm) bool { return breaksIn(a.Body, true) })
+	}
+	return false
+}
+
+// Unread are the lets and vars no LocalRef reads in their scope, which a target marks read (CODEGEN.md §5.10).
+func Unread(body PExpr) map[Stmt]bool {
+	u := &unreadWalk{read: map[Stmt]bool{}}
+	u.exprs(nodes(body))
+	out := map[Stmt]bool{}
+	for _, d := range u.decls {
+		if !u.read[d] {
+			out[d] = true
+		}
+	}
+	return out
+}
+
+// unreadWalk resolves each LocalRef to its binding: scopes hold, innermost last, the statement
+// binding each name, nil for a loop variable or a Let, which Unread does not report.
+type unreadWalk struct {
+	scopes []map[string]Stmt
+	decls  []Stmt
+	read   map[Stmt]bool
+}
+
+func (u *unreadWalk) exprs(ns []PExpr) {
+	for _, n := range ns {
+		u.expr(n)
+	}
+}
+
+func (u *unreadWalk) expr(n PExpr) {
+	switch x := n.(type) {
+	case *LocalRef:
+		u.use(x.Name)
+	case *Let:
+		u.exprs(nodes(x.Value))
+		u.scoped(x.Name, nodes(x.Body))
+	case *Block:
+		u.scopes = append(u.scopes, map[string]Stmt{})
+		for _, s := range x.Stmts {
+			u.stmt(s)
+		}
+		u.scopes = u.scopes[:len(u.scopes)-1]
+	default:
+		u.exprs(pexprChildren(n))
+	}
+}
+
+// stmt reads a statement's expressions, then binds the name of a let or var for the rest of its
+// block; a loop binds its variable in its body only.
+func (u *unreadWalk) stmt(s Stmt) {
+	switch x := s.(type) {
+	case *ForRange:
+		u.exprs(nodes(x.Lo, x.Hi))
+		u.scoped(x.Var, nodes(x.Body))
+	case *ForList:
+		u.exprs(nodes(x.List))
+		u.scoped(x.Var, nodes(x.Body))
+	default:
+		u.exprs(stmtChildren(s))
+		if name := boundName(s); name != "" {
+			u.scopes[len(u.scopes)-1][name] = s
+			u.decls = append(u.decls, s)
+		}
+	}
+}
+
+// scoped reads ns in a scope binding name to nothing Unread reports.
+func (u *unreadWalk) scoped(name string, ns []PExpr) {
+	u.scopes = append(u.scopes, map[string]Stmt{name: nil})
+	u.exprs(ns)
+	u.scopes = u.scopes[:len(u.scopes)-1]
+}
+
+// use marks the binding a read of name resolves to.
+func (u *unreadWalk) use(name string) {
+	for _, sc := range slices.Backward(u.scopes) {
+		s, bound := sc[name]
+		if !bound {
+			continue
+		}
+		if s != nil {
+			u.read[s] = true
+		}
+		return
+	}
+}

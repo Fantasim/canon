@@ -35,11 +35,22 @@ func InputLine(env, reason string) string { return env + inputLineSep + reason }
 
 // InputGetterFailure is E8302's code and message for field, rendered once so gen/go and gen/cpp signal the same bytes (CODEGEN.md §5.12; ERRORS.md §1.6).
 func InputGetterFailure(field string) (code, message string) {
-	def := diag.E8302.Def()
+	return failure(diag.E8302.Def(), field)
+}
+
+// NoMemberFailure is E8304's code and message for a translated match of fn without `_` meeting a value of typ no arm names (typ the enum's qualified name, or Kind(<variant>)), rendered once so every target signals the same bytes (CODEGEN.md §5.10; ERRORS.md §1.6).
+func NoMemberFailure(typ, fn string) (code, message string) {
+	return failure(diag.E8304.Def(), typ, fn)
+}
+
+// failure is a runtime code and its one template with each argument, in order, in place of its placeholder; a missing one leaves its `{name}` in the text, which TestE8302Message and TestE8304Message would show.
+func failure(def *diag.Def, args ...string) (code, message string) {
 	v := def.Variants[0]
-	message = v.Template
-	for _, a := range v.Args {
-		message = strings.ReplaceAll(message, fmt.Sprintf(inputFieldPlaceholder, a.Name), field)
+	pairs := make([]string, 0, len(v.Args)+len(args))
+	for i, a := range v.Args {
+		if i < len(args) {
+			pairs = append(pairs, fmt.Sprintf(inputFieldPlaceholder, a.Name), args[i])
+		}
 	}
-	return string(def.Code), message
+	return string(def.Code), strings.NewReplacer(pairs...).Replace(v.Template)
 }

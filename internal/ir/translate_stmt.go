@@ -1,0 +1,144 @@
+package ir
+
+import (
+	"github.com/fantasim/canonlang/internal/check"
+	"github.com/fantasim/canonlang/internal/diag"
+	"github.com/fantasim/canonlang/internal/syntax"
+	"github.com/fantasim/canonlang/internal/types"
+)
+
+// stmtFn translates one kind of statement; nil when it is refused or broken.
+type stmtFn func(t *translator, st syntax.Stmt) Stmt
+
+// stmtTable dispatches on the statement kind, one without handler refused (DECISIONS 26); init fills it, as handlers recurse.
+var stmtTable [syntax.NodeKindCount]stmtFn
+
+func init() {
+	stmtTable = [syntax.NodeKindCount]stmtFn{
+		syntax.KindLetStmt: (*translator).letStmt, syntax.KindVarStmt: (*translator).varStmt,
+		syntax.KindAssignStmt: (*translator).assignStmt, syntax.KindIfStmt: (*translator).ifStmt,
+		syntax.KindMatchStmt: (*translator).matchStmt, syntax.KindReturnStmt: (*translator).returnStmt,
+		syntax.KindWhileStmt: (*translator).whileStmt, syntax.KindBadStmt: (*translator).badStmt,
+	}
+}
+
+// stmt translates one statement; another (`for`, `break`, `continue`, an expression) is refused, its children translated (decision 194).
+func (t *translator) stmt(st syntax.Stmt) Stmt {
+	if fn := stmtTable[st.Kind()]; fn != nil {
+		return fn(t, st)
+	}
+	t.refuse(st)
+	t.within(func() { t.scanStmt(st) })
+	return nil
+}
+
+// letStmt is `let x [: T] = e` (CONFORMANCE.md §2.2).
+func (t *translator) letStmt(st syntax.Stmt) Stmt {
+	x := st.(*syntax.LetStmt)
+	value, _, written := t.local(x, x.Name, x.Type, x.Value)
+	return &LetStmt{Name: x.Name.Name, Value: value, Check: written}
+}
+
+// varStmt is `var x [: T] = e`: x has the written type, else e's, refined (TYPES.md §12.7).
+func (t *translator) varStmt(st syntax.Stmt) Stmt {
+	x := st.(*syntax.VarStmt)
+	value, ty, written := t.local(x, x.Name, x.Type, x.Value)
+	return &VarStmt{Name: x.Name.Name, T: ty, Value: value, Check: written}
+}
+
+// local is a declaration's value, type and written type when its store checks; a storing one (a var, a typed let) of an uncheckable refinement is refused (DECISIONS 575).
+func (t *translator) local(decl syntax.Stmt, name *syntax.Ident, written syntax.Type, value syntax.Expr) (PExpr, TypeRef, *TypeRef) {
+	t.letOf[syntax.Unparen(value)] = decl
+	v := t.expr(value)
+	obj := t.s.info.Defs[name]
+	if obj == nil || obj.Type() == nil {
+		t.broken = true
+		return v, TypeRef{Kind: types.Error}, nil
+	}
+	ty := obj.Type()
+	_, isLet := decl.(*syntax.LetStmt)
+	if (written != nil || !isLet) && (uncheckable(ty) != nil || isAsset(ty)) {
+		t.refuse(decl)
+	}
+	ref := t.s.ref(ty)
+	if written == nil || !storeChecks(ty) {
+		return v, ref, nil
+	}
+	return v, ref, &ref
+}
+
+// assignStmt is `x = e` or `x op= e`, stored at x's type; an element assignment is refused (CONFORMANCE.md §2.2).
+func (t *translator) assignStmt(st syntax.Stmt) Stmt {
+	x := st.(*syntax.AssignStmt)
+	target, isName := syntax.Unparen(x.Target).(*syntax.IdentExpr)
+	if !isName {
+		t.refuse(x)
+		t.within(func() { t.scanStmt(x) })
+		return nil
+	}
+	o := t.s.info.Uses[target]
+	if o == nil || o.Kind() != check.ObjLocal || o.Type() == nil {
+		t.broken = true
+		return nil
+	}
+	var value PExpr
+	if op, isCompound := compoundOps[x.Op]; isCompound {
+		value = t.compound(x, target, op)
+	} else {
+		value = t.expr(x.Value)
+	}
+	return &AssignStmt{Name: o.Name(), T: t.s.ref(o.Type()), Value: value}
+}
+
+// compound is `x op e`, x read first (EVALUATION.md §4.1); an operator the subset lacks there (a String `+=`) is refused.
+func (t *translator) compound(x *syntax.AssignStmt, target *syntax.IdentExpr, op Op) PExpr {
+	if !t.operandsFit(op, target, x.Value) {
+		t.refuseScan(x, x.Value)
+		return nil
+	}
+	old, v := t.expr(target), t.expr(x.Value)
+	if !present(old, v) {
+		return nil
+	}
+	return &Binary{T: t.computed(t.typ(target)), Op: op, X: old, Y: v}
+}
+
+func (t *translator) ifStmt(st syntax.Stmt) Stmt {
+	return t.ifElse(st.(*syntax.IfStmt))
+}
+
+// ifElse is an `if` statement; an `else if` is an Else block holding the next IfStmt.
+func (t *translator) ifElse(x *syntax.IfStmt) *IfStmt {
+	out := &IfStmt{Cond: t.expr(x.Cond), Then: &Block{T: t.site.fn.Result}}
+	if x.Then != nil {
+		out.Then = t.block(x.Then.Stmts)
+	}
+	switch {
+	case x.ElseIf != nil:
+		out.Else = &Block{T: t.site.fn.Result, Stmts: []Stmt{t.ifElse(x.ElseIf)}}
+	case x.Else != nil:
+		out.Else = t.block(x.Else.Stmts)
+	}
+	return out
+}
+
+func (t *translator) returnStmt(st syntax.Stmt) Stmt {
+	x := st.(*syntax.ReturnStmt)
+	if x.Value == nil {
+		t.broken = true // E3019
+		return nil
+	}
+	return &ReturnStmt{X: t.expr(x.Value)}
+}
+
+// whileStmt is refused, naming `for`: a translated loop ends by construction (CONFORMANCE.md §2.5).
+func (t *translator) whileStmt(st syntax.Stmt) Stmt {
+	t.refuseAs(st, diag.E9001.AtWhile)
+	t.within(func() { t.scanStmt(st) })
+	return nil
+}
+
+func (t *translator) badStmt(syntax.Stmt) Stmt {
+	t.broken = true
+	return nil
+}

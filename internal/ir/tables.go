@@ -70,6 +70,11 @@ var binaryOps = map[syntax.TokenKind]Op{
 	syntax.TokNe: OpNe, syntax.TokLt: OpLt, syntax.TokLe: OpLe, syntax.TokGt: OpGt, syntax.TokGe: OpGe,
 }
 
+// compoundOps are the operators of `x op= e` (GRAMMAR.md §5.10 has no `%=`).
+var compoundOps = map[syntax.TokenKind]Op{
+	syntax.TokAddAssign: OpAdd, syntax.TokSubAssign: OpSub, syntax.TokMulAssign: OpMul, syntax.TokDivAssign: OpDiv,
+}
+
 // unaryOps are the portable unary operators with their operand kinds.
 var unaryOps = map[syntax.TokenKind]unarySpec{
 	syntax.TokMinus: {op: OpNeg, kinds: numericKinds},

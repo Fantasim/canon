@@ -1,0 +1,49 @@
+CONFORMANCE.md §2.5 (DECISIONS 520): a pattern binding a name (`item(r)`) in a `match` statement is E9001, reported at the pattern; its arm reports no second one, and `c(_)` binds none.
+-- a/a.canon --
+package a
+
+/// A reward.
+variant Reward {
+  /// An item.
+  item {
+    /// Its count.
+    count: Int
+  }
+  /// Gold.
+  gold {
+    /// Its amount.
+    amount: Int
+  }
+}
+
+/// A chest.
+record Chest {
+  /// Its reward.
+  reward: Reward
+
+  /// The reward's weight, plus n.
+  export fn weight(self, n: Int) -> Int {
+    var w = n
+    match reward {
+      item(r) => {
+        w += r.count
+      }
+      gold(_) => {
+        w += 1
+      }
+    }
+    return w
+  }
+}
+
+test "chest" {
+  let c: Chest = { reward: gold { amount: 2 } }
+  expect c.weight(1) == 2
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:26:7
+  item(r) is not allowed in translated function Chest.weight: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+1 error, 0 warnings in 1 package (…)

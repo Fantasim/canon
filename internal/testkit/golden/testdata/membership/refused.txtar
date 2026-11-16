@@ -1,4 +1,4 @@
-CONFORMANCE.md §2.2 (a collection method, `in` on a collection and `match` are outside the portable subset: E9001), STDLIB.md §5: no target translates `x in keyedList`, nor a `match`, so a generated function never evaluates them; only stage E does, and the emits bake its answer (keyed.txtar).
+CONFORMANCE.md §2.2 (a collection method and `in` on a collection are outside the portable subset: E9001), §2.5 (so is a `while`), STDLIB.md §5: no target translates `x in keyedList`, nor a `while`, so a generated function never evaluates them; only stage E does, and the emits bake its answer (keyed.txtar).
 -- project.canon --
 project demo {
   canon: "0.1"
@@ -38,13 +38,13 @@ export fn probe(n: Int) -> Bool {
   return r in ks
 }
 
-/// A match in a translated function.
+/// A while, once a match, in a translated function (TestMembershipIsNeverTranslated finds it by this name).
 export fn byMatch(d: Dst, n: Int) -> Int {
-  return match d {
-    hp => n
-    mp => n * 2
-    sp => n * 3
+  var k = 0
+  while k < 3 {
+    k += 1
   }
+  return if d == hp { n } else { n * k }
 }
 
 /// A holder.
@@ -52,12 +52,13 @@ record Holder {
   /// Its destination.
   d: Dst
 
-  /// Weighted by match.
+  /// Weighted by a while.
   export fn weighted(self, n: Int) -> Int {
-    return match self.d {
-      hp => n
-      _ => n * 3
+    var k = 1
+    while k < 3 {
+      k += 2
     }
+    return if self.d == hp { n } else { n * k }
   }
 }
 

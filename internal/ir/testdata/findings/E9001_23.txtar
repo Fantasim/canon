@@ -1,0 +1,30 @@
+CONFORMANCE.md §2.2 (DECISIONS 521): the `var` is admitted, so its list literal is refused at the literal; an element assignment is refused at the statement, and so is a String `+=` (`+` on String is not portable: write a template).
+-- a/a.canon --
+package a
+
+/// One, first.
+export fn first(n: Int) -> Int {
+  var xs = [n]
+  xs[0] = 1
+  return n
+}
+
+/// s, shouted.
+export fn shouted(s: String) -> String {
+  var x = s
+  x += "!"
+  return x
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:5:12
+  [n] is not allowed in translated function first: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:6:3
+  xs[0] = 1 is not allowed in translated function first: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:13:3
+  x += "!" is not allowed in translated function shouted: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+3 errors, 0 warnings in 1 package (…)

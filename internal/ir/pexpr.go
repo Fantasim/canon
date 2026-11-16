@@ -2,8 +2,7 @@ package ir
 
 import "github.com/fantasim/canonlang/internal/value"
 
-// PExpr is a node of a translated body: an expression of the portable subset, typed. The
-// statements of the subset are folded in: `let` is Let, `if … return` is If.
+// PExpr is a node of a translated body, an expression of the portable subset or a Block, typed (CONFORMANCE.md §2.2, §2.5).
 type PExpr interface {
 	Type() TypeRef
 }
@@ -131,9 +130,35 @@ type IsCase struct {
 
 func (n *IsCase) Type() TypeRef { return n.T }
 
-// Block is a translated body as statements, run in order in a scope of their own: a `let` binds
-// for the rest of its block, an `if` whose branch does not return falls through to the next
-// statement, and every path of a fn's Body ends in a ReturnStmt. It keeps the IR linear.
+// Match is `match X { … }` on an enum or a variant read's case kind: the arm naming X's index, else the Default one, else E8304 (CONFORMANCE.md §2.5).
+type Match struct {
+	T    TypeRef
+	X    PExpr
+	Arms []*MatchArm
+}
+
+func (n *Match) Type() TypeRef { return n.T }
+
+// MatchArm is an arm: the member or case indexes it names in pattern order, or Default (`_`, naming none); X in a Match, Body in a MatchStmt.
+type MatchArm struct {
+	Members []int
+	Default bool
+	X       PExpr
+	Body    *Block
+}
+
+// HasDefault reports a Default arm; a match without one signals E8304 on a value no arm names (CODEGEN.md §5.10).
+func HasDefault(arms []*MatchArm) bool {
+	for _, a := range arms {
+		if a.Default {
+			return true
+		}
+	}
+	return false
+}
+
+// Block is statements run in order in a scope of their own, each local bound for the rest of it, a branch that does not end
+// (Terminates) falling through; every path of a fn's Body returns. It keeps the IR linear.
 type Block struct {
 	T     TypeRef
 	Stmts []Stmt
@@ -141,18 +166,38 @@ type Block struct {
 
 func (n *Block) Type() TypeRef { return n.T }
 
-// Stmt is a statement of a Block: *LetStmt, *IfStmt or *ReturnStmt.
+// Stmt is a statement of a Block: Let, Var, Assign, If, Match, ForRange, ForList, Break, Continue or Return.
 type Stmt interface {
 	stmtNode()
 }
 
-// LetStmt binds Name to Value for the rest of its Block.
+// LetStmt binds Name to Value; Check is a written type whose store checks Value, which converts it (EVALUATION.md §4.3).
 type LetStmt struct {
 	Name  string
 	Value PExpr
+	Check *TypeRef
 }
 
 func (*LetStmt) stmtNode() {}
+
+// VarStmt binds the var Name of type T (written, else its initializer's, refined) to Value, converted as LetStmt's (TYPES.md §12.7).
+type VarStmt struct {
+	Name  string
+	T     TypeRef
+	Value PExpr
+	Check *TypeRef
+}
+
+func (*VarStmt) stmtNode() {}
+
+// AssignStmt stores Value, converted to the var's type T, into Name; `x op= e` is Binary(op, x, e) (EVALUATION.md §4.1).
+type AssignStmt struct {
+	Name  string
+	T     TypeRef
+	Value PExpr
+}
+
+func (*AssignStmt) stmtNode() {}
 
 // IfStmt runs Then when Cond holds, else Else (nil: nothing); each is a Block of its own.
 type IfStmt struct {
@@ -161,6 +206,43 @@ type IfStmt struct {
 }
 
 func (*IfStmt) stmtNode() {}
+
+// MatchStmt runs the Body of the arm X's index selects, as Match does.
+type MatchStmt struct {
+	X    PExpr
+	Arms []*MatchArm
+}
+
+func (*MatchStmt) stmtNode() {}
+
+// ForRange runs Body for Var ("" none) from Lo up to Hi, included when Inclusive, each evaluated once (CONFORMANCE.md §2.5).
+type ForRange struct {
+	Var       string
+	Lo, Hi    PExpr
+	Inclusive bool
+	Body      *Block
+}
+
+func (*ForRange) stmtNode() {}
+
+// ForList runs Body once per element of List, evaluated once, binding Var ("" none).
+type ForList struct {
+	Var  string
+	List PExpr
+	Body *Block
+}
+
+func (*ForList) stmtNode() {}
+
+// BreakStmt ends the innermost loop.
+type BreakStmt struct{}
+
+func (*BreakStmt) stmtNode() {}
+
+// ContinueStmt starts the innermost loop's next iteration.
+type ContinueStmt struct{}
+
+func (*ContinueStmt) stmtNode() {}
 
 // ReturnStmt returns X from the fn.
 type ReturnStmt struct {

@@ -331,7 +331,7 @@ const (
 	InputNotMember
 )
 
-// inputFieldPlaceholder is E8302's one template placeholder, `{field}` (InputGetterFailure).
+// inputFieldPlaceholder is a runtime template's placeholder `{name}`, which failure fills (E8302, E8304).
 const inputFieldPlaceholder = "{%s}"
 
 // Data mode's generated names and its loaders' fixed locals (CODEGEN.md §3.3, §5.9–§6.1).

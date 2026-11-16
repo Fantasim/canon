@@ -1,0 +1,9 @@
+CODEGEN.md §2.8, §5.10, CONFORMANCE.md §2.3: a translated fn whose Float parameter marks rt first, then a -0.0 range bound on another parameter and on its result, which the entry and exit checks write through math.Copysign: the generated Go imports math, vets and passes its conformance test.
+-- nz/nz.canon --
+/// NZ.
+package nz
+
+/// y, or 0.5 when x is negative.
+export fn f(x: Float, y: Float(-0.0..=1.0)) -> Float(-0.0..=1.0) { return if x < 0.0 { 0.5 } else { y } }
+
+emit go { out: "@features/nz", package: "nz" }

@@ -2,19 +2,56 @@ CONFORMANCE.md §2.2, decision 194: a refused comparison still has its operands 
 Round 3 (decision 194 without cascades): inside a refused construct, only codes of another cause
 (E9005 here) are reported, never a second E9001; a receiver, arguments and match-arm values are
 still translated. Under E9004 only returned values skip their conversion: the `let` keeps its E9001.
+DECISIONS 520: a `match` on an optional read is refused at its head until optionals translate, its
+arm values still translated (Bag.named's E9005); one on a Kind is refused at its `.kind`; `named`'s
+match on an enum translates, so only its E9005 stays.
 -- a/a.canon --
 package a
 
 /// A tone.
 enum Tone { soft, loud }
 
+/// A loot.
+variant Loot {
+  /// Coins.
+  coin {
+    /// How many.
+    n: Int
+  }
+  /// A gem.
+  gem {
+    /// Its carats.
+    c: Int
+  }
+}
+
 /// A bag.
 record Bag {
   /// Its items.
   items: [Int]
+  /// Its tone, if any.
+  tone: Tone?
+  /// Its loot.
+  loot: Loot
 
   /// The first item, plus n.
   export fn first(self, n: Int) -> Int { return self.items[0] + n }
+
+  /// A label per tone.
+  export fn named(self, x: Float) -> String {
+    return match tone {
+      soft => "{x}"
+      _ => "b"
+    }
+  }
+
+  /// A rank per loot kind.
+  export fn ranked(self, n: Int) -> Int {
+    return match loot.kind {
+      coin => n
+      gem => n * 2
+    }
+  }
 }
 
 /// Whether the label of x sorts first.
@@ -51,49 +88,59 @@ emit go { out: "@features/a", package: "a" }
 package a dir=a
 fn Bag.first file=a.canon order=0 kind=translated
   body none
-fn first file=a.canon order=1 kind=translated
+fn Bag.named file=a.canon order=1 kind=translated
   body none
-fn kept file=a.canon order=2 kind=translated
+fn Bag.ranked file=a.canon order=2 kind=translated
   body none
-fn prefixed file=a.canon order=3 kind=translated
+fn first file=a.canon order=3 kind=translated
   body none
-fn named file=a.canon order=4 kind=translated
+fn kept file=a.canon order=4 kind=translated
   body none
-fn decimals file=a.canon order=5 kind=translated
+fn prefixed file=a.canon order=5 kind=translated
   body none
-fn maybe file=a.canon order=6 kind=translated
+fn named file=a.canon order=6 kind=translated
   body none
-error[E9001]  a/a.canon:12:49
+fn decimals file=a.canon order=7 kind=translated
+  body none
+fn maybe file=a.canon order=8 kind=translated
+  body none
+error[E9001]  a/a.canon:30:49
   self.items[0] is not allowed in translated function Bag.first: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
-error[E9001]  a/a.canon:16:44
+error[E9001]  a/a.canon:34:12
+  match tone is not allowed in translated function Bag.named: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9005]  a/a.canon:35:17
+  x has type Float: translated templates may only interpolate String, integer and enum values
+
+error[E9001]  a/a.canon:42:18
+  loot.kind is not allowed in translated function Bag.ranked: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:50:44
   "{x}" < "b" is not allowed in translated function first: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
-error[E9005]  a/a.canon:16:46
+error[E9005]  a/a.canon:50:46
   x has type Float: translated templates may only interpolate String, integer and enum values
 
-error[E9001]  a/a.canon:20:3
+error[E9001]  a/a.canon:54:3
   let y: Int? = n is not allowed in translated function kept: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
-error[E9001]  a/a.canon:25:58
+error[E9001]  a/a.canon:59:58
   s.startsWith("{x}") is not allowed in translated function prefixed: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
-error[E9005]  a/a.canon:25:73
+error[E9005]  a/a.canon:59:73
   x has type Float: translated templates may only interpolate String, integer and enum values
 
-error[E9001]  a/a.canon:29:10
-  match t is not allowed in translated function named: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
-
-error[E9005]  a/a.canon:30:15
+error[E9005]  a/a.canon:64:15
   x has type Float: translated templates may only interpolate String, integer and enum values
 
-error[E9001]  a/a.canon:36:51
+error[E9001]  a/a.canon:70:51
   x:.2 is not allowed in translated function decimals: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
-error[E9005]  a/a.canon:36:51
+error[E9005]  a/a.canon:70:51
   x has type Float: translated templates may only interpolate String, integer and enum values
 
-error[E9004]  a/a.canon:39:28
+error[E9004]  a/a.canon:73:28
   translated function maybe returns Int?: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
 
-11 errors, 0 warnings in 1 package (…)
+13 errors, 0 warnings in 1 package (…)

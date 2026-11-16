@@ -9,7 +9,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// GoPure is a translated fn's Go names (CODEGEN.md §3.3, §5.10; CONFORMANCE.md §2.3, §7): its public method or function, its pure function (the public one at package level), its conformance test, the local of each read, parameter and `let` by Canon name, each read's ok local ("" when not optional), and the vector struct's field of each read then parameter with each read's ok field.
+// GoPure is a translated fn's Go names (CODEGEN.md §3.3, §5.10; CONFORMANCE.md §2.3, §7): its public method or function, its pure function (the public one at package level), its conformance test, the local of each read, parameter, `let`, `var` and loop variable by Canon name, each read's ok local ("" when not optional), and the vector struct's field of each read then parameter with each read's ok field.
 type GoPure struct {
 	Public, Pure, Test string
 	Locals             map[string]string
@@ -45,7 +45,7 @@ func (pl *GoNamePlan) declarePure(top *nameScope, origin string, fn *ExportFn, s
 	for _, prm := range fn.Params {
 		names = append(names, prm.Name)
 	}
-	for _, n := range append(names, letNames(fn.Body, nil)...) {
+	for _, n := range append(names, Bound(fn.Body)...) {
 		if _, done := p.Locals[n]; !done {
 			p.Locals[n] = pl.pureLocal(sc, p, n)
 		}
@@ -153,34 +153,6 @@ func (pl *GoNamePlan) declareVectorFields(p *GoPure) {
 		pl.problems = append(pl.problems, GoNameProblem{Kind: GoCollision, Scope: p.Test, Name: local, First: pl.imports[local], Origin: p.origin, Item: fn})
 	}
 	p.TestLocal = local
-}
-
-// letNames are the names every `let` of a body binds, in order.
-func letNames(n PExpr, out []string) []string {
-	switch x := n.(type) {
-	case *Let:
-		return letNames(x.Body, append(out, x.Name))
-	case *If:
-		return letNames(x.Else, letNames(x.Then, out))
-	case *Block:
-		return blockLets(x, out)
-	}
-	return out
-}
-
-func blockLets(x *Block, out []string) []string {
-	if x == nil {
-		return out
-	}
-	for _, st := range x.Stmts {
-		switch s := st.(type) {
-		case *LetStmt:
-			out = append(out, s.Name)
-		case *IfStmt:
-			out = blockLets(s.Else, blockLets(s.Then, out))
-		}
-	}
-	return out
 }
 
 // declareConformance declares the conformance file's package-level names, the tests in declaration order, canonCatch and canonShow (CONFORMANCE.md §7), and the packages it imports, a scope of that file (CODEGEN.md §2.8).

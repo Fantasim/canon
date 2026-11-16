@@ -266,16 +266,26 @@ func (t *translator) nameReads() bool {
 	return !t.refused
 }
 
-// locals are the names the body's `let` statements bind.
+// locals are the names the body's `let` and `var` statements bind.
 func (t *translator) locals() map[string]bool {
 	out := map[string]bool{}
 	syntax.Inspect(t.site.decl.Body, func(n syntax.Node) bool {
-		if l, ok := n.(*syntax.LetStmt); ok && l.Name != nil {
-			out[l.Name.Name] = true
+		switch x := n.(type) {
+		case *syntax.LetStmt:
+			addName(out, x.Name)
+		case *syntax.VarStmt:
+			addName(out, x.Name)
 		}
 		return true
 	})
 	return out
+}
+
+// addName adds a declaration's name to names, unless it has none.
+func addName(names map[string]bool, id *syntax.Ident) {
+	if id != nil {
+		names[id.Name] = true
+	}
 }
 
 // finishReads gives every ReadRef its read's index, the reads named and ordered.

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 	"github.com/fantasim/canonlang/internal/types"
@@ -120,6 +121,8 @@ func pexprText(n ir.PExpr, indent string) string {
 		return fmt.Sprintf("(??:%s %s %s)", typeText(&x.T), pexprText(x.X, in), pexprText(x.Y, in))
 	case *ir.IsCase:
 		return fmt.Sprintf("(is case%d %s)", x.Case, pexprText(x.X, in))
+	case *ir.Match:
+		return fmt.Sprintf("(match:%s %s%s)", typeText(&x.T), pexprText(x.X, in), armsText(x.Arms, in))
 	case *ir.Block:
 		return blockText(x, indent)
 	}
@@ -134,16 +137,66 @@ func blockText(b *ir.Block, indent string) string {
 	in := indent + "  "
 	out := fmt.Sprintf("{:%s", typeText(&b.T))
 	for _, st := range b.Stmts {
-		switch x := st.(type) {
-		case *ir.LetStmt:
-			out += fmt.Sprintf("\n%slet %s = %s", in, x.Name, pexprText(x.Value, in))
-		case *ir.IfStmt:
-			out += fmt.Sprintf("\n%sif %s then %s else %s", in, pexprText(x.Cond, in), blockText(x.Then, in), blockText(x.Else, in))
-		case *ir.ReturnStmt:
-			out += fmt.Sprintf("\n%sreturn %s", in, pexprText(x.X, in))
-		}
+		out += "\n" + in + stmtText(st, in)
 	}
 	return out + "\n" + indent + "}"
+}
+
+// stmtText prints one statement; a written type that checks the stored value follows the name.
+func stmtText(st ir.Stmt, in string) string {
+	switch x := st.(type) {
+	case *ir.LetStmt:
+		return fmt.Sprintf("let %s%s = %s", x.Name, checkText(x.Check), pexprText(x.Value, in))
+	case *ir.VarStmt:
+		return fmt.Sprintf("var %s:%s%s = %s", x.Name, typeText(&x.T), checkText(x.Check), pexprText(x.Value, in))
+	case *ir.AssignStmt:
+		return fmt.Sprintf("%s:%s := %s", x.Name, typeText(&x.T), pexprText(x.Value, in))
+	case *ir.IfStmt:
+		return fmt.Sprintf("if %s then %s else %s", pexprText(x.Cond, in), blockText(x.Then, in), blockText(x.Else, in))
+	case *ir.MatchStmt:
+		return fmt.Sprintf("match %s%s", pexprText(x.X, in), armsText(x.Arms, in))
+	case *ir.ForRange:
+		return fmt.Sprintf("for %s in %s..%s inclusive=%v %s", x.Var, pexprText(x.Lo, in), pexprText(x.Hi, in), x.Inclusive, blockText(x.Body, in))
+	case *ir.ForList:
+		return fmt.Sprintf("for %s in %s %s", x.Var, pexprText(x.List, in), blockText(x.Body, in))
+	case *ir.BreakStmt:
+		return "break"
+	case *ir.ContinueStmt:
+		return "continue"
+	case *ir.ReturnStmt:
+		return fmt.Sprintf("return %s", pexprText(x.X, in))
+	}
+	return fmt.Sprintf("?%T", st)
+}
+
+// checkText is a let's or var's written type when it checks the stored value, "" otherwise.
+func checkText(t *ir.TypeRef) string {
+	if t == nil {
+		return ""
+	}
+	return " check " + typeText(t)
+}
+
+// armsText prints a match's arms one a line: `default`, or the member or case indexes it covers;
+// a match without default ends with the E8304 one.
+func armsText(arms []*ir.MatchArm, indent string) string {
+	in := indent + "  "
+	out := ""
+	for _, a := range arms {
+		label := fmt.Sprintf("case %v", a.Members)
+		if a.Default {
+			label = "default"
+		}
+		if a.Body != nil {
+			out += fmt.Sprintf("\n%s%s %s", in, label, blockText(a.Body, in))
+			continue
+		}
+		out += fmt.Sprintf("\n%s%s => %s", in, label, pexprText(a.X, in))
+	}
+	if !ir.HasDefault(arms) {
+		out += "\n" + in + "default " + string(diag.E8304.Def().Code)
+	}
+	return out
 }
 
 func listText(ns []ir.PExpr, indent string) string {

@@ -71,8 +71,9 @@ SPEC §9.4 lists the constructs. Precisely:
   storage point does (EVALUATION.md §4.3): its sized type or `Duration` range (`E3201`), its
   `Float32` rounding (`E3202`), its range refinement (`E3204`). A `var` without a written type has
   its initializer's type, refinement included (TYPES.md §12.7): after `var x = n` with `n:
-  Int(0..=10)`, `x = x + 100` is `E3204`. A local whose type carries a refinement no translation
-  checks (`where`, a regex, a length, an asset) is `E9001`.
+  Int(0..=10)`, `x = x + 100` is `E3204`. A `var`, or a `let` with a written type, whose type carries a
+  refinement no translation checks (`where`, a regex, a length, an asset) is `E9001`; a `let`
+  without a written type stores nothing and is never refused for its type (DECISIONS 575).
 - **Expressions:** literals of the allowed types (a duration literal is its millisecond count); `if
   … else …` expressions; `and`, `or`, `not`; `none`; `??` on any optional value; `== none` and `!=
   none`; an optional local; `match` expressions (§2.5).

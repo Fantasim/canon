@@ -235,7 +235,7 @@ func fnLine(t *testing.T, file, decl string) int {
 	return 0
 }
 
-// CONFORMANCE.md §2.2 (E9001), STDLIB.md §5: `ref in keyedList` and `match` are outside the portable subset, so no target translates them: one E9001 inside each of the three fns, in order.
+// CONFORMANCE.md §2.2 (E9001), STDLIB.md §5: `ref in keyedList` and `while` are outside the portable subset, so no target translates them: one E9001 inside each of the three fns, in order.
 func TestMembershipIsNeverTranslated(t *testing.T) {
 	dir, p := openProject(t, refusedProject)
 	res, err := p.Check(context.Background())

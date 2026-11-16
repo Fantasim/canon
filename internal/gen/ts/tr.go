@@ -47,6 +47,9 @@ func (t *tr) stmts(n ir.PExpr, b *strings.Builder, depth int) {
 func (t *tr) stmtList(x *ir.Block, b *strings.Builder, depth int) {
 	pad := strings.Repeat(indent, depth)
 	for _, st := range x.Stmts {
+		if l, checked := st.(*ir.LetStmt); checked && l.Check != nil {
+			st = struct{ *ir.LetStmt }{l} // DECISIONS 521: malformed until TS-CONTROL writes a written type's store checks
+		}
 		switch s := st.(type) {
 		case *ir.LetStmt:
 			fmt.Fprintf(b, letFormat, pad, t.g.bind(s.Name), t.expr(s.Value))

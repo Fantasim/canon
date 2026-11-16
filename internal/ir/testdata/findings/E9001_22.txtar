@@ -1,0 +1,28 @@
+CONFORMANCE.md §2.2, §2.5 (DECISIONS 520): an arm of a `match` statement that is an expression is an expression statement, E9001, reported at the arm's expression (the call); its block arms translate.
+-- a/a.canon --
+package a
+
+/// A tone.
+enum Tone { soft, loud }
+
+/// Twice n.
+export fn twice(n: Int) -> Int { return n * 2 }
+
+/// A level.
+export fn level(t: Tone, n: Int) -> Int {
+  var x = n
+  match t {
+    soft => twice(n)
+    loud => {
+      x += 1
+    }
+  }
+  return x
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:13:13
+  twice(n) is not allowed in translated function level: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+1 error, 0 warnings in 1 package (…)
