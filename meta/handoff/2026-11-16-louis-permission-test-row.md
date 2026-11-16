@@ -1,4 +1,4 @@
-# Resolved 2026-11-16 07:26: one test row needed a go-ahead (EDIT-JSONREPAIR2)
+# Resolved 2026-11-16 07:24: one test row needed a go-ahead (EDIT-JSONREPAIR2)
 
 Louis answered that this is a technical call and mine to take. I made the change in the unit's worktree: the row
 is out of the `ErrNoValue` table and `TestE1PlainFieldBesideAfterDriver` asserts the new behaviour (one change to
