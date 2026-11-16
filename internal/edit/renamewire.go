@@ -190,9 +190,6 @@ func (r Reached) From(t types.Type) (Origin, bool) {
 	return o, ok
 }
 
-// TextReach are the records and cases that the result of a `@text` fn of any loaded package reaches.
-func (s *Snapshot) TextReach() Reached { return s.reachFrom(s.textRoots) }
-
 // OutputReach are the records and cases that an output reaches: the types a data emit writes (E34) and the
 // results of `@text` fns, each file giving its emits before its fns.
 func (s *Snapshot) OutputReach() Reached { return s.reachFrom(s.emitRoots, s.textRoots) }

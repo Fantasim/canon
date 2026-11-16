@@ -15,6 +15,6 @@ record Sound {
 }
 -- findings.txt --
 warning[W0001]  a/a.canon:8:3
-  field dwB keeps the legacy prefix dw in its Canon name: rename it b (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field dwB keeps the legacy prefix dw in its Canon name: rename it b (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 0 errors, 1 warning in 1 package (…)

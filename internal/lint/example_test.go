@@ -38,6 +38,6 @@ func ExampleRun() {
 		fmt.Println(f.Code, f.Ops[0].Path, f.Ops[0].Name)
 	}
 	// Output:
-	// W0001 a field dwCount keeps the legacy prefix dw in its Canon name: rename it count (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+	// W0001 a field dwCount keeps the legacy prefix dw in its Canon name: rename it count (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 	// W0001 a:R.dwCount count
 }

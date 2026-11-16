@@ -276,8 +276,7 @@ yours:
 | Why there is no `fix` line | What to do |
 |---|---|
 | the suggested name is taken by another field or method of the record, or is reserved | pick another name, then `canon rename` |
-| a `@text` function's result reaches the record: the rename would change a key of the text file | rename it, and add `@json("<old name>")` to the field if the file must keep its key |
-| the field is `@stable`: `canon edit` refuses it, the lock names it | rename it by hand and rewrite its `field` lines in `canon.lock`, in the same commit (`E6001` otherwise), and add `@json("<old name>")` where a `load` or a data emit reads it |
+| the field is `@stable`: `canon edit` refuses it, the lock names it | rename it by hand and rewrite its `field` lines in `canon.lock`, in the same commit (`E6001` otherwise), and add `@json("<old name>")` where a `load`, a data emit or a `@text` result reaches it |
 | the field's package, or a package importing it, holds a broken declaration, or an importing package is not loaded | fix it, or lint without a package selection (`canon lint`), or name the importer among the `packages`, then lint again |
 
 Applying one fix makes the others stale, so apply one, then lint again:
@@ -287,8 +286,8 @@ canon lint --fix | jq -c 'select(.fix)|.fix.request' | head -1 | canon edit
 ```
 
 Repeat until `canon lint --fix` prints no `fix` line. A rename keeps the old wire name where a
-`load` or a data emit reads the field (never for a `@text` result); lint never changes what `check`
-or `build` report or exit with.
+`load`, a data emit or a `@text` result reaches the field; lint never changes what `check` or
+`build` report or exit with.
 
 ## Mistakes
 

@@ -420,7 +420,7 @@ Owner: API.md §5.7. Reported by `canon lint` only (CLI.md §3.19, DECISIONS 440
 
 | Code | Variant | Args | Template |
 |---|---|---|---|
-| W0001 | - | field:Name, prefix:Name, name:Name | `field {field} keeps the legacy prefix {prefix} in its Canon name: rename it {name} (canon rename keeps the old wire name with @json where a load or a data emit reads the field)` |
+| W0001 | - | field:Name, prefix:Name, name:Name | `field {field} keeps the legacy prefix {prefix} in its Canon name: rename it {name} (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)` |
 | W0002 | list | first:Name, last:Name | `fields {first} to {last} are numbered siblings: make them one list` |
 | W0002 | pairs | first:Name, last:Name, key:Name, value:Name | `fields {first} to {last} are two numbered columns: one list with @json(pairs: ["{key}{{i}}", "{value}{{i}}"]) keeps the wire` |
 | W0003 | single | typ:Name, enum:Name | `{typ} is a String limited to the member names of {enum}: type it {enum}` |

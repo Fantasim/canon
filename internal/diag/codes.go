@@ -2697,7 +2697,7 @@ var Registry = []Def{
 	{
 		Code: "W0001", Severity: Warning, Package: "lint",
 		Variants: []Variant{
-			{Args: []Arg{{Name: "field", Type: ArgTypeName}, {Name: "prefix", Type: ArgTypeName}, {Name: "name", Type: ArgTypeName}}, Template: "field {field} keeps the legacy prefix {prefix} in its Canon name: rename it {name} (canon rename keeps the old wire name with @json where a load or a data emit reads the field)"},
+			{Args: []Arg{{Name: "field", Type: ArgTypeName}, {Name: "prefix", Type: ArgTypeName}, {Name: "name", Type: ArgTypeName}}, Template: "field {field} keeps the legacy prefix {prefix} in its Canon name: rename it {name} (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)"},
 		},
 	},
 	{
@@ -8388,7 +8388,7 @@ type codeW0001 struct{}
 // Def is the registry entry of W0001.
 func (codeW0001) Def() *Def { return &Registry[313] }
 
-// At reports: field {field} keeps the legacy prefix {prefix} in its Canon name: rename it {name} (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+// At reports: field {field} keeps the legacy prefix {prefix} in its Canon name: rename it {name} (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 func (codeW0001) At(span source.Span, field string, prefix string, name string) *Builder {
 	return newBuilder(&Registry[313], 0, span, field, prefix, name)
 }

@@ -75,21 +75,21 @@ func recordNamed(t *testing.T, s session, name string) types.Type {
 	return nil
 }
 
-// API.md E34 and §5.7: WireReach, OutputReach and TextReach reach a record through a dependent type, a map, an emit and a @text result, and never through a ref.
+// API.md E34 and §5.7: WireReach and OutputReach reach a record through a dependent type, a map, an emit and a @text result, and never through a ref.
 func TestReachExports(t *testing.T) {
 	s := open(t, reachProject, nil, "", "a")
-	wire, output, text := s.snap.WireReach(), s.snap.OutputReach(), s.snap.TextReach()
+	wire, output := s.snap.WireReach(), s.snap.OutputReach()
 	cases := []struct {
-		name               string
-		wire, output, text bool
+		name         string
+		wire, output bool
 	}{
-		{"Loaded", true, false, false},
-		{"Through", true, false, false},
-		{"Branch", true, false, false},
-		{"Emitted", true, true, false},
-		{"Texted", true, true, true},
-		{"Viaref", false, false, false},
-		{"Plain", false, false, false},
+		{"Loaded", true, false},
+		{"Through", true, false},
+		{"Branch", true, false},
+		{"Emitted", true, true},
+		{"Texted", true, true},
+		{"Viaref", false, false},
+		{"Plain", false, false},
 	}
 	for _, c := range cases {
 		typ := recordNamed(t, s, c.name)
@@ -97,7 +97,7 @@ func TestReachExports(t *testing.T) {
 			set  edit.Reached
 			want bool
 			kind string
-		}{{wire, c.wire, "WireReach"}, {output, c.output, "OutputReach"}, {text, c.text, "TextReach"}} {
+		}{{wire, c.wire, "WireReach"}, {output, c.output, "OutputReach"}} {
 			if got := r.set.Has(typ); got != r.want {
 				t.Errorf("API.md E34, %s in %s: %v, want %v", c.name, r.kind, got, r.want)
 			}

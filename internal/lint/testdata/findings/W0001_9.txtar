@@ -1,4 +1,4 @@
-API.md L2 and L10: a @text result that reaches a record through a dependent type counts, so Item.dwN has a finding and no fix.
+API.md L2 and L10 (DECISIONS 549): a @text result that reaches a record through a dependent type counts, and Item.dwN keeps its fix.
 -- project.canon --
 project acme {
   canon: "0.1"
@@ -32,6 +32,7 @@ export fn doc() -> Holder {
 }
 -- findings.txt --
 warning[W0001]  a/a.canon:10:3
-  field dwN keeps the legacy prefix dw in its Canon name: rename it n (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field dwN keeps the legacy prefix dw in its Canon name: rename it n (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 0 errors, 1 warning in 1 package (…)
+fix W0001 a/a.canon:10:3 {"ops":[{"op":"renameName","path":"a:Item.dwN","name":"n"}]}

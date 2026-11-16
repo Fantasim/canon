@@ -35,7 +35,7 @@ record Row {
 -- want --
 [exit 0]
 [stdout]
-{"severity":"warning","code":"W0001","file":"a/a.canon","line":7,"col":3,"endLine":7,"endCol":11,"package":"a","message":"field dwHealth keeps the legacy prefix dw in its Canon name: rename it health (canon rename keeps the old wire name with @json where a load or a data emit reads the field)"}
+{"severity":"warning","code":"W0001","file":"a/a.canon","line":7,"col":3,"endLine":7,"endCol":11,"package":"a","message":"field dwHealth keeps the legacy prefix dw in its Canon name: rename it health (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)"}
 {"severity":"warning","code":"W0005","file":"a/a.canon","line":9,"col":20,"endLine":9,"endCol":45,"package":"a","message":"this string holds the words of canon's generated marker: an output built from it claims to come from canon's generators; give it a marker of its own"}
 {"summary":{"errors":0,"warnings":2,"packages":1,"ms":0}}
 [stderr]

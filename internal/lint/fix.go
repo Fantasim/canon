@@ -7,7 +7,7 @@ import (
 
 // fixable reports that renaming field of h to name is a fix canon edit accepts (API.md L10, E29, E32).
 func (p *pass) fixable(h holder, field *types.Field, name string) bool {
-	if !project.IsIdent(name) || field.Stable || p.text.Has(h.typ) || !p.safe(h.pkg) {
+	if !project.IsIdent(name) || field.Stable || !p.safe(h.pkg) {
 		return false
 	}
 	for _, f := range h.fields {

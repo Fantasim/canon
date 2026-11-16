@@ -19,6 +19,6 @@ record Unit {
 -- want --
 [exit 4]
 [stdout]
-{"severity":"warning","code":"W0001","file":"a/a.canon","line":7,"col":3,"endLine":7,"endCol":11,"package":"a","message":"field dwHealth keeps the legacy prefix dw in its Canon name: rename it health (canon rename keeps the old wire name with @json where a load or a data emit reads the field)"}
+{"severity":"warning","code":"W0001","file":"a/a.canon","line":7,"col":3,"endLine":7,"endCol":11,"package":"a","message":"field dwHealth keeps the legacy prefix dw in its Canon name: rename it health (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)"}
 {"summary":{"errors":0,"warnings":1,"packages":1,"ms":0}}
 [stderr]

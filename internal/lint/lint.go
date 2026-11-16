@@ -38,7 +38,6 @@ type pass struct {
 	a         *build.Analysis
 	prog      *check.Program
 	snap      *edit.Snapshot
-	text      edit.Reached // the records and cases a @text fn result reaches
 	output    edit.Reached // those an output reaches: a data emit or a @text result (API.md §5.7, rule L5)
 	wire      edit.Reached // those a load or an output reaches (rule L3)
 	fixes     map[fixKey]Fix
@@ -59,7 +58,7 @@ var lints = []lintFn{legacyPrefixes, numberedSiblings, enumNames, authoringNotes
 func Run(ctx context.Context, a *build.Analysis, s *edit.Snapshot) (*Result, error) {
 	prog := a.Program()
 	p := &pass{
-		ctx: ctx, a: a, prog: prog, snap: s, text: s.TextReach(), output: s.OutputReach(), wire: s.WireReach(),
+		ctx: ctx, a: a, prog: prog, snap: s, output: s.OutputReach(), wire: s.WireReach(),
 		fixes: map[fixKey]Fix{}, following: map[check.Object]bool{}, broken: brokenIn(prog), graph: graphOf(prog, a.Units()),
 	}
 	res := &Result{}

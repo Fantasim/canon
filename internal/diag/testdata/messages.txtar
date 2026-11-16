@@ -600,7 +600,7 @@ E9008 param: translated function resource.vocab.items takes resource.vocab.items
 E9009 steps: conformance vector -42 of resource.vocab.items at "II_SYS_SYS_SCR_FARM3" exceeds -42 steps: narrow the ranges or lists its loops run over, or compute the result at build time in an export fn over finite parameters
 E9009 depth: conformance vector -42 of resource.vocab.items at "II_SYS_SYS_SCR_FARM3" exceeds the call-depth limit inside a function it calls at build time: make that function nest less deeply
 E9010 -: a b can run its body more than -42 times in translated function resource.vocab.items, counting the loops it nests and the translated functions it calls; bound it by integer literals or refined values, or compute it at build time in an export fn over finite parameters
-W0001 -: field resource.vocab.items keeps the legacy prefix resource.vocab.items in its Canon name: rename it resource.vocab.items (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+W0001 -: field resource.vocab.items keeps the legacy prefix resource.vocab.items in its Canon name: rename it resource.vocab.items (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 W0002 list: fields resource.vocab.items to resource.vocab.items are numbered siblings: make them one list
 W0002 pairs: fields resource.vocab.items to resource.vocab.items are two numbered columns: one list with @json(pairs: ["resource.vocab.items{i}", "resource.vocab.items{i}"]) keeps the wire
 W0003 single: resource.vocab.items is a String limited to the member names of resource.vocab.items: type it resource.vocab.items

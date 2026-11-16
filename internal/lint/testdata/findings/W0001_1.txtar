@@ -43,52 +43,52 @@ variant Shape {
 }
 -- findings.txt --
 warning[W0001]  m/m.canon:11:3
-  field dwItemCount keeps the legacy prefix dw in its Canon name: rename it itemCount (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field dwItemCount keeps the legacy prefix dw in its Canon name: rename it itemCount (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 warning[W0001]  m/m.canon:12:3
-  field szName keeps the legacy prefix sz in its Canon name: rename it name (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field szName keeps the legacy prefix sz in its Canon name: rename it name (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 warning[W0001]  m/m.canon:13:3
-  field lpPoint keeps the legacy prefix lp in its Canon name: rename it point (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field lpPoint keeps the legacy prefix lp in its Canon name: rename it point (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 warning[W0001]  m/m.canon:14:3
-  field strLabel keeps the legacy prefix str in its Canon name: rename it label (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field strLabel keeps the legacy prefix str in its Canon name: rename it label (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 warning[W0001]  m/m.canon:15:3
-  field nLog keeps the legacy prefix n in its Canon name: rename it log (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field nLog keeps the legacy prefix n in its Canon name: rename it log (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 warning[W0001]  m/m.canon:16:3
-  field wKind keeps the legacy prefix w in its Canon name: rename it kind (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field wKind keeps the legacy prefix w in its Canon name: rename it kind (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 warning[W0001]  m/m.canon:17:3
-  field iRow keeps the legacy prefix i in its Canon name: rename it row (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field iRow keeps the legacy prefix i in its Canon name: rename it row (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 warning[W0001]  m/m.canon:18:3
-  field uMask keeps the legacy prefix u in its Canon name: rename it mask (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field uMask keeps the legacy prefix u in its Canon name: rename it mask (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 warning[W0001]  m/m.canon:19:3
-  field fScale keeps the legacy prefix f in its Canon name: rename it scale (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field fScale keeps the legacy prefix f in its Canon name: rename it scale (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 warning[W0001]  m/m.canon:20:3
-  field bOn keeps the legacy prefix b in its Canon name: rename it on (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field bOn keeps the legacy prefix b in its Canon name: rename it on (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 warning[W0001]  m/m.canon:21:3
-  field bFlags keeps the legacy prefix b in its Canon name: rename it flags (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field bFlags keeps the legacy prefix b in its Canon name: rename it flags (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 warning[W0001]  m/m.canon:22:3
-  field m_value keeps the legacy prefix m_ in its Canon name: rename it value (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field m_value keeps the legacy prefix m_ in its Canon name: rename it value (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 warning[W0001]  m/m.canon:23:3
-  field dwID keeps the legacy prefix dw in its Canon name: rename it id (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field dwID keeps the legacy prefix dw in its Canon name: rename it id (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 warning[W0001]  m/m.canon:24:3
-  field szURLPath keeps the legacy prefix sz in its Canon name: rename it urlPath (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field szURLPath keeps the legacy prefix sz in its Canon name: rename it urlPath (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 warning[W0001]  m/m.canon:30:5
-  field dwRadius keeps the legacy prefix dw in its Canon name: rename it radius (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field dwRadius keeps the legacy prefix dw in its Canon name: rename it radius (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 warning[W0001]  m/m.canon:33:5
-  field dwSide keeps the legacy prefix dw in its Canon name: rename it side (canon rename keeps the old wire name with @json where a load or a data emit reads the field)
+  field dwSide keeps the legacy prefix dw in its Canon name: rename it side (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)
 
 0 errors, 16 warnings in 1 package (…)
 fix W0001 m/m.canon:11:3 {"ops":[{"op":"renameName","path":"m:Legacy.dwItemCount","name":"itemCount"}]}
