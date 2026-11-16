@@ -30,8 +30,7 @@ const (
 // pieceStride is the pieces a component of a list takes in its text: a separator and itself.
 const pieceStride = 2
 
-// memoFrom is the composite pairs an equality walk visits before it remembers the pairs it
-// took, so that a small comparison allocates no memo (DECISIONS 197).
+// memoFrom is the pairs an equality walk visits before it keeps a memo (DECISIONS 197).
 const memoFrom = 1024
 
 // The kinds of a key's hash (DECISIONS 199).
@@ -55,6 +54,9 @@ const hashNodes = 64
 
 // indexStripes is how many locks the maps' key indexes share, a map taking one by its pointer.
 const indexStripes = 64
+
+// indexOverlayMax is the most own hashes a copied map's index keeps unmerged (DECISIONS 552).
+const indexOverlayMax = 64
 
 // pairLen is the length a pair folds into a hash.
 const pairLen = 2

@@ -2,18 +2,29 @@ package value
 
 import (
 	"hash/maphash"
+	"maps"
 	"math"
+	"slices"
 	"sync"
 )
 
 // keyIndex finds a map's keys by a hash of their value (DECISIONS 199): the positions of the
-// keys of each hash for the first n keys of owner, and the sum of its first summed entries' hashes.
+// keys of each hash for the first n keys of owner, below base.n in base (DECISIONS 552), and the
+// sum of its first summed entries' hashes.
 type keyIndex struct {
 	owner   *Map
 	n       int
+	base    *frozenKeys
 	buckets map[keyHash][]int
 	summed  int
 	sum     uint64
+}
+
+// frozenKeys is the part of a key index the copies of a map share, never written once made:
+// the positions below n of the keys of each hash (DECISIONS 552).
+type frozenKeys struct {
+	n       int
+	buckets map[keyHash][]int
 }
 
 // indexLocks guard the maps' key indexes, a map taking the lock its pointer hashes to: a
@@ -61,11 +72,76 @@ func (v *Map) candidates(k Value) []int {
 	lock.Lock()
 	defer lock.Unlock()
 	ix := v.index()
+	ix.complete(v)
+	h := hashKey(k)
+	own, shared := ix.buckets[h], []int(nil)
+	if ix.base != nil {
+		shared = ix.base.buckets[h]
+	}
+	switch {
+	case len(shared) == 0:
+		return own
+	case len(own) == 0:
+		return shared
+	}
+	return append(slices.Clip(shared), own...)
+}
+
+// complete indexes v's keys not yet indexed, each appended to a new array, so that no array a
+// copy shares is ever written; the caller holds v's lock.
+func (ix *keyIndex) complete(v *Map) {
 	for ; ix.n < len(v.Keys); ix.n++ {
 		h := hashKey(v.Keys[ix.n])
-		ix.buckets[h] = append(ix.buckets[h], ix.n)
+		ix.buckets[h] = append(slices.Clip(ix.buckets[h]), ix.n)
 	}
-	return ix.buckets[hashKey(k)]
+}
+
+// Replaced is a copy of v with the value at position i set to x, or key k appended with x when
+// i is -1; v is unchanged. The copy starts from v's key index (DECISIONS 552).
+func (v *Map) Replaced(i int, k, x Value) *Map {
+	out := v.copied(i)
+	if i < 0 {
+		out.Keys, out.Vals = append(out.Keys, k), append(out.Vals, x)
+	} else {
+		out.Vals[i] = x
+	}
+	return out
+}
+
+// copied is v copied under its lock with the index the copy starts from, before its slot i
+// changes: v's own completed, sharing its frozen part, merged first past indexOverlayMax own
+// hashes; none when v has none of its own.
+func (v *Map) copied(i int) *Map {
+	lock := v.lock()
+	lock.Lock()
+	defer lock.Unlock()
+	out := &Map{T: v.T, Keys: append([]Value(nil), v.Keys...), Vals: append([]Value(nil), v.Vals...), P: v.P}
+	ix := v.idx
+	if !ix.ownedBy(v) {
+		return out
+	}
+	ix.complete(v)
+	if len(ix.buckets) > indexOverlayMax {
+		ix.base, ix.buckets = ix.merged(), map[keyHash][]int{}
+	}
+	out.idx = &keyIndex{owner: out, n: ix.n, base: ix.base, buckets: maps.Clone(ix.buckets), summed: ix.summed, sum: ix.sum}
+	if i >= 0 && i < ix.summed {
+		out.idx.summed, out.idx.sum = 0, 0
+	}
+	return out
+}
+
+// merged is ix's frozen part and its own buckets as one new frozen part; a bucket's positions
+// stay increasing, every own position being past the frozen ones.
+func (ix *keyIndex) merged() *frozenKeys {
+	out := &frozenKeys{n: ix.n, buckets: map[keyHash][]int{}}
+	if ix.base != nil {
+		out.buckets = maps.Clone(ix.base.buckets)
+	}
+	for h, ps := range ix.buckets {
+		out.buckets[h] = append(slices.Clip(out.buckets[h]), ps...)
+	}
+	return out
 }
 
 // entrySum is the order-free sum of the map's entry hashes, each its key's hash and a capped
@@ -109,10 +185,15 @@ func (v *Map) lock() *sync.Mutex {
 // index is v's key index, a new one when it has none, or holds a copied map's or more keys
 // than v has; the caller holds v's lock.
 func (v *Map) index() *keyIndex {
-	if v.idx == nil || v.idx.owner != v || v.idx.n > len(v.Keys) || v.idx.summed > len(v.Keys) {
+	if !v.idx.ownedBy(v) {
 		v.idx = &keyIndex{owner: v, buckets: map[keyHash][]int{}}
 	}
 	return v.idx
+}
+
+// ownedBy reports that ix is v's own index, for no more keys than v has.
+func (ix *keyIndex) ownedBy(v *Map) bool {
+	return ix != nil && ix.owner == v && ix.n <= len(v.Keys) && ix.summed <= len(v.Keys)
 }
 
 // hashKey is the hash of a key: its identity for a ref or an entry, else its scalar value.

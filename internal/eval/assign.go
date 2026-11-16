@@ -297,13 +297,7 @@ func (k keyArg) CanonText() string { return value.Key(k).Text() }
 func (e *Evaluator) replaced(v value.Value, i int, k, nv value.Value) value.Value {
 	switch x := v.(type) {
 	case *value.Map:
-		out := &value.Map{T: x.T, Keys: append([]value.Value(nil), x.Keys...), Vals: append([]value.Value(nil), x.Vals...), P: x.P}
-		if i < 0 {
-			out.Keys, out.Vals = append(out.Keys, k), append(out.Vals, nv)
-		} else {
-			out.Vals[i] = nv
-		}
-		return out
+		return x.Replaced(i, k, nv)
 	case *value.List:
 		elems := append([]value.Value(nil), x.Elems...)
 		elems[i] = e.slotIdent(x, nv)
