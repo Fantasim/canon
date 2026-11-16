@@ -10,7 +10,7 @@ import (
 	"github.com/fantasim/canonlang/internal/wire"
 )
 
-// textWalk is stage E's walk of one `@text` result written as JSON: each part with no wire form, and each map's keys that share a text (WIRE.md §5.1, §5.8; DECISIONS 283, 308). stored holds the composites of the lets of every package, which stage B verified, shared by the whole stage and never written; seen the records and maps the package's walks already met.
+// textWalk is stage E's walk of one `@text` result written as JSON: each part with no wire form, and each map's keys that share a text (WIRE.md §5.1, §5.8; DECISIONS 283, 308). stored holds the composites of the lets of every package, which stage B verified, shared by the whole stage and never written; seen the composites the package's walks already met.
 type textWalk struct {
 	u      *unit
 	at     source.Span
@@ -111,6 +111,7 @@ func (w *textWalk) value(v value.Value) {
 		w.seen[v] = true
 		w.record(x)
 	case *value.List:
+		w.seen[v] = true
 		for _, e := range x.Elems {
 			w.value(e)
 		}
@@ -118,6 +119,7 @@ func (w *textWalk) value(v value.Value) {
 		w.seen[v] = true
 		w.mapping(x)
 	case *value.Table:
+		w.seen[v] = true
 		for _, e := range x.Entries {
 			w.value(e)
 		}

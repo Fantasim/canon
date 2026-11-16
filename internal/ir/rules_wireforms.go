@@ -12,14 +12,16 @@ type resultForms struct {
 	u      *unit
 	stored map[*value.Record]bool
 	seen   map[*value.Record]bool
+	walked map[value.Value]bool // the lists, maps and tables value already walked
 }
 
 // checkFnResultForms is E8102: a stored export fn result a JSON emit writes, `$` keys and `$fns`, has a wire form (WIRE.md §5.1, §5.11; decision 283).
 func (s *stage) checkFnResultForms(u *unit, es *emitSite) {
-	rf := &resultForms{u: u, stored: map[*value.Record]bool{}, seen: map[*value.Record]bool{}}
+	rf := &resultForms{u: u, stored: map[*value.Record]bool{}, seen: map[*value.Record]bool{}, walked: map[value.Value]bool{}}
 	var recvs []*value.Record
+	met := map[value.Value]bool{}
 	for _, v := range selectedValues(u, es.e) {
-		walkInstances(v.v.V, rf.stored, func(r *value.Record) { recvs = append(recvs, r) })
+		walkInstances(v.v.V, rf.stored, met, func(r *value.Record) { recvs = append(recvs, r) })
 	}
 	for _, site := range u.fns {
 		if site.text {
@@ -61,31 +63,47 @@ func (rf *resultForms) results(site *fnSite, result value.Value, table *LookupTa
 
 // value checks each field of the records in v that stage B did not verify as stored values.
 func (rf *resultForms) value(v value.Value, at source.Span) {
-	switch x := v.(type) {
-	case *value.Record:
-		if rf.stored[x] || rf.seen[x] {
-			return
-		}
-		rf.seen[x] = true
-		for i, f := range verify.Fields(x.T) {
-			if i < len(x.Fields) {
-				rf.field(f.Name, wire.FieldForms(f, x.Fields[i]), at)
-				rf.value(x.Fields[i], at)
-			}
-		}
-	case *value.List:
-		for _, e := range x.Elems {
-			rf.value(e, at)
-		}
-	case *value.Map:
-		for _, e := range x.Vals {
-			rf.value(e, at)
-		}
-	case *value.Table:
-		for _, e := range x.Entries {
-			rf.value(e, at)
+	if r, ok := v.(*value.Record); ok {
+		rf.record(r, at)
+		return
+	}
+	for _, e := range rf.parts(v) {
+		rf.value(e, at)
+	}
+}
+
+// record checks the fields of a record once, unless stage B verified it.
+func (rf *resultForms) record(x *value.Record, at source.Span) {
+	if rf.stored[x] || rf.seen[x] {
+		return
+	}
+	rf.seen[x] = true
+	for i, f := range verify.Fields(x.T) {
+		if i < len(x.Fields) {
+			rf.field(f.Name, wire.FieldForms(f, x.Fields[i]), at)
+			rf.value(x.Fields[i], at)
 		}
 	}
+}
+
+// parts are the values a list, map or table holds that value walks, none at its second meeting (ADR-0027 §17.3).
+func (rf *resultForms) parts(v value.Value) []value.Value {
+	if !composite(v) || !firstMeeting(v, rf.walked) {
+		return nil
+	}
+	switch x := v.(type) {
+	case *value.List:
+		return x.Elems
+	case *value.Map:
+		return x.Vals
+	case *value.Table:
+		out := make([]value.Value, len(x.Entries))
+		for i, e := range x.Entries {
+			out[i] = e
+		}
+		return out
+	}
+	return nil
 }
 
 func (rf *resultForms) field(name string, forms []wire.Formless, at source.Span) {

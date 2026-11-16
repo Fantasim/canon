@@ -40,7 +40,8 @@ func (s *stage) checkGoDependentLiterals(u *unit, es *emitSite) {
 
 // literalDependent is what a literal of v, of type t, cannot write of a present dependent value: `DependentOutsideField` for one outside a record field (a value's or a result's own, a map's, a non-string value of a literal union over one; a string is written as one), `DependentType` for one of a field whose record does not hold its discriminant as DiscFields reads it, nor a build-time table decides it through a ref (decided through an optional, a record parameter or a ref into a @reload value; DECISIONS 350).
 func literalDependent(t *TypeRef, v value.Value) (diag.Kind, bool) {
-	if decodedHolds(t, isApp) && written(v) {
+	clean := writtenSet{}
+	if decodedHolds(t, isApp) && clean.written(v) {
 		return diag.KindDependentOutsideField, true
 	}
 	outside := literalHolds(t, v, func(t *TypeRef, v value.Value) bool {
@@ -57,13 +58,13 @@ func literalDependent(t *TypeRef, v value.Value) (diag.Kind, bool) {
 	}
 	undecided := literalHolds(t, v, func(t *TypeRef, v value.Value) bool {
 		r, ok := v.(*value.Record)
-		return ok && unwrittenFields(t, r)
+		return ok && unwrittenFields(t, r, clean)
 	})
 	return diag.KindDependentType, undecided
 }
 
 // unwrittenFields reports a present value of a dependent field of the record value r, of type t, whose discriminant DiscFields does not read from the record's fields, nor a build-time table decide through a ref (DECISIONS 350).
-func unwrittenFields(t *TypeRef, r *value.Record) bool {
+func unwrittenFields(t *TypeRef, r *value.Record, clean writtenSet) bool {
 	if !recordKinds[t.Kind] || t.Named == nil {
 		return false
 	}
@@ -71,7 +72,7 @@ func unwrittenFields(t *TypeRef, r *value.Record) bool {
 	for _, f := range fields {
 		app := HeldApp(f.Type)
 		i := slices.IndexFunc(decl, func(d *types.Field) bool { return d.Name == f.Name })
-		if app == nil || i < 0 || i >= len(r.Fields) || !written(r.Fields[i]) {
+		if app == nil || i < 0 || i >= len(r.Fields) || !clean.written(r.Fields[i]) {
 			continue
 		}
 		if DiscFields(fields, *app) == nil && !refDecided(fields, f) {
@@ -83,11 +84,26 @@ func unwrittenFields(t *TypeRef, r *value.Record) bool {
 
 // written reports a value a literal writes: not none, and a list with an element that is written.
 func written(v value.Value) bool {
+	return writtenSet{}.written(v)
+}
+
+// writtenSet is the lists known to hold nothing written. written is pure, so a list met again, held by a shared list, is empty of written values again and is not walked twice (DECISIONS 507).
+type writtenSet map[*value.List]bool
+
+// written is the package's written, remembering each list found to hold nothing written.
+func (s writtenSet) written(v value.Value) bool {
 	switch x := v.(type) {
 	case nil, *value.None:
 		return false
 	case *value.List:
-		return slices.ContainsFunc(x.Elems, written)
+		if s[x] {
+			return false
+		}
+		if slices.ContainsFunc(x.Elems, s.written) {
+			return true
+		}
+		s[x] = true
+		return false
 	}
 	return true
 }

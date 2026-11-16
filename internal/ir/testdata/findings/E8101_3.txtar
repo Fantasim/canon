@@ -1,0 +1,49 @@
+DECISIONS 507, 279: an unsafe Int in a list held by the same field of two values is E8101 at each value, and in a list held by a @ts(bigint) field and a plain field only at the plain one.
+-- a/a.canon --
+package a
+
+/// Holder.
+record Holder {
+  /// Items.
+  items: [Int]
+}
+
+/// Both.
+record Both {
+  /// B.
+  b: [Int] @ts(bigint)
+  /// P.
+  p: [Int]
+}
+
+local let big: [Int] = [9_007_199_254_740_993]
+
+/// X.
+let hx: Holder = { items: big }
+
+/// Y.
+let hy: Holder = { items: big }
+
+/// Z.
+let z: Both = { b: big, p: big }
+
+emit ts { out: "out/a.ts" }
+-- a.big.json --
+[9007199254740993]
+-- a.hx.json --
+{"items": [9007199254740993]}
+-- a.hy.json --
+{"items": [9007199254740993]}
+-- a.z.json --
+{"b": [9007199254740993], "p": [9007199254740993]}
+-- findings.txt --
+error[E8101]  a/a.canon:20:5
+  9007199254740993 does not fit a TypeScript number; add @ts(bigint) to items
+
+error[E8101]  a/a.canon:23:5
+  9007199254740993 does not fit a TypeScript number; add @ts(bigint) to items
+
+error[E8101]  a/a.canon:26:5
+  9007199254740993 does not fit a TypeScript number; add @ts(bigint) to p
+
+3 errors, 0 warnings in 1 package (…)

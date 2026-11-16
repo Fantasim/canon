@@ -11,7 +11,7 @@ import (
 
 // checkSafeInts is E8101: every integer a TypeScript emit writes fits a number, unless its field has @ts(bigint) (CODEGEN.md §4.1, DECISIONS 279(d)): values with the stored results of the records they hold, constants, ref keys, and the package's precomputed fn results and lookup tables, whose finding (variant `result`) names the fn, which cannot be bigint. A fn or value the mode already refuses gets none, one finding per cause: no value's own data in `types` mode, which emits none (decision 194; selectedValues), nothing in a refused mode (decision 213), no package fn in data mode (E8013) or types mode (E8014), no method table keyed by a ref in data mode (E8013).
 func (s *stage) checkSafeInts(u *unit, es *emitSite) {
-	c := &safeInts{s: s, u: u, mode: es.e.Mode, byRecv: map[*ExportFn]map[*value.Record]*Instance{}, seen: map[*value.Record]bool{}}
+	c := &safeInts{s: s, u: u, mode: es.e.Mode, byRecv: map[*ExportFn]map[*value.Record]*Instance{}, seen: map[*value.Record]bool{}, walked: map[intWalk]bool{}}
 	if !modeRefused(es.e) {
 		for _, v := range selectedValues(u, es.e) {
 			c.check(v.v.V, intSite{field: v.v.Name}, v.span().span())
@@ -31,14 +31,32 @@ func (s *stage) checkSafeInts(u *unit, es *emitSite) {
 	}
 }
 
-// safeInts finds the unsafe integers of one ts emit, reporting them at span, the value, constant or fn being checked; byRecv indexes each method's stored results by receiver; seen holds the records already checked, once each, since one record may be reached from several values or results.
+// safeInts finds the unsafe integers of one ts emit, reporting them at span, the value, constant or fn being checked; byRecv indexes each method's stored results by receiver; seen holds the records already checked, once each, since one record may be reached from several values or results; walked the lists, maps and tables already walked, once per site and span, since a shared one holds the same findings each time (ADR-0027 §17.3).
 type safeInts struct {
 	s      *stage
 	u      *unit
 	mode   Mode
 	byRecv map[*ExportFn]map[*value.Record]*Instance
 	seen   map[*value.Record]bool
+	walked map[intWalk]bool
 	span   source.Span
+}
+
+// intWalk is a list, map or table met at a site, reported at a span: E8101 names the site's field and bigint flag and is reported at the span, so these three decide what a second meeting would report.
+type intWalk struct {
+	c    value.Value
+	site intSite
+	span source.Span
+}
+
+// first reports that c was not yet walked at site under the span being checked, and marks it walked.
+func (c *safeInts) first(v value.Value, site intSite) bool {
+	k := intWalk{c: v, site: site, span: c.span}
+	if c.walked[k] {
+		return false
+	}
+	c.walked[k] = true
+	return true
 }
 
 // intSite is what holds an integer: a field (with its @ts(bigint)), or, at a fn result's own positions, the fn.
@@ -75,14 +93,28 @@ func (c *safeInts) walk(v value.Value, site intSite) {
 		}
 	case *value.Record:
 		c.record(x)
+	default:
+		c.container(v, site)
+	}
+}
+
+// container walks a list, map or table once per site and span (ADR-0027 §17.3).
+func (c *safeInts) container(v value.Value, site intSite) {
+	switch x := v.(type) {
 	case *value.List:
-		c.each(x.Elems, site)
+		if c.first(v, site) {
+			c.each(x.Elems, site)
+		}
 	case *value.Map:
-		c.each(x.Keys, site)
-		c.each(x.Vals, site)
+		if c.first(v, site) {
+			c.each(x.Keys, site)
+			c.each(x.Vals, site)
+		}
 	case *value.Table:
-		for _, e := range x.Entries {
-			c.record(e)
+		if c.first(v, site) {
+			for _, e := range x.Entries {
+				c.record(e)
+			}
 		}
 	}
 }

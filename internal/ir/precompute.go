@@ -9,7 +9,7 @@ import (
 
 // precompute evaluates every stored export fn of the assembled packages that have an emit other than view (EVALUATION.md §2.3): package fns once or per cell, methods per receiver reachable from the package's public values, then for a ts data emit from its field defaults (DECISIONS 278), in traversal order (§8.1), each receiver once. A stored result is encoded with its own `$` keys (WIRE.md §5.11, decision 128), so the receivers it holds are precomputed too, after the root that produced it.
 func (s *stage) precompute() {
-	pc := &precomputer{s: s, seen: map[*value.Record]bool{}}
+	pc := &precomputer{s: s, seen: map[*value.Record]bool{}, walked: map[value.Value]bool{}}
 	for _, u := range s.order {
 		if !u.selected || !hasDataEmit(u) {
 			continue
@@ -36,10 +36,11 @@ func (s *stage) precomputeFns(pc *precomputer, u *unit) {
 	}
 }
 
-// precomputer is one stage-E precomputation: the receivers already computed, and the stored results whose receivers wait their turn, each with the chain of declarations whose results led to it, so a chain of results never deepens the Go stack.
+// precomputer is one stage-E precomputation: the receivers already computed, the lists, maps and tables already walked, and the stored results whose receivers wait their turn, each with the chain of declarations whose results led to it, so a chain of results never deepens the Go stack.
 type precomputer struct {
 	s       *stage
 	seen    map[*value.Record]bool
+	walked  map[value.Value]bool
 	pending []pendingResult
 	above   *declChain
 }
@@ -74,7 +75,7 @@ func (pc *precomputer) walk(v any) {
 		pc.pending = pc.pending[1:]
 		pc.above = next.above
 		for _, x := range resultValues(next.v) {
-			walkInstances(x, pc.seen, pc.receiver)
+			walkInstances(x, pc.seen, pc.walked, pc.receiver)
 		}
 	}
 	pc.above = nil
@@ -319,43 +320,61 @@ func (s *stage) refDomain(t types.Type, r *types.RefType) ([]value.Value, bool) 
 	return out, true
 }
 
-// walkInstances visits every record and case instance of v depth first, pre-order: fields in declaration order, elements in order, map keys then values, table entries; refs are not followed and an instance met again is skipped (EVALUATION.md §8.1).
-func walkInstances(v value.Value, seen map[*value.Record]bool, visit func(*value.Record)) {
+// walkInstances visits every record and case instance of v depth first, pre-order: fields in declaration order, elements in order, map keys then values, table entries; refs are not followed and an instance met again is skipped (EVALUATION.md §8.1). A list, map or table is walked at its first meeting only, as it can reach only instances already visited, containers already walked and scalars (ADR-0027 §17.3).
+func walkInstances(v value.Value, seen map[*value.Record]bool, walked map[value.Value]bool, visit func(*value.Record)) {
 	switch x := v.(type) {
 	case *value.Record:
-		walkRecord(x, seen, visit)
+		walkRecord(x, seen, walked, visit)
 	case *value.List:
-		walkEach(x.Elems, seen, visit)
+		if !firstMeeting(v, walked) {
+			return
+		}
+		walkEach(x.Elems, seen, walked, visit)
 	case *value.Map:
-		walkMap(x, seen, visit)
+		if !firstMeeting(v, walked) {
+			return
+		}
+		walkMap(x, seen, walked, visit)
 	case *value.Table:
+		if !firstMeeting(v, walked) {
+			return
+		}
 		for _, e := range x.Entries {
-			walkRecord(e, seen, visit)
+			walkRecord(e, seen, walked, visit)
 		}
 	}
 }
 
+// firstMeeting reports that composite c was not yet walked, and marks it walked.
+func firstMeeting(c value.Value, walked map[value.Value]bool) bool {
+	if walked[c] {
+		return false
+	}
+	walked[c] = true
+	return true
+}
+
 // walkRecord visits a record instance once, then its fields (EVALUATION.md §8.1).
-func walkRecord(x *value.Record, seen map[*value.Record]bool, visit func(*value.Record)) {
+func walkRecord(x *value.Record, seen map[*value.Record]bool, walked map[value.Value]bool, visit func(*value.Record)) {
 	if seen[x] {
 		return
 	}
 	seen[x] = true
 	visit(x)
-	walkEach(x.Fields, seen, visit)
+	walkEach(x.Fields, seen, walked, visit)
 }
 
 // walkMap visits a map's keys then its values, in entry order.
-func walkMap(x *value.Map, seen map[*value.Record]bool, visit func(*value.Record)) {
+func walkMap(x *value.Map, seen map[*value.Record]bool, walked map[value.Value]bool, visit func(*value.Record)) {
 	for i := range x.Keys {
-		walkInstances(x.Keys[i], seen, visit)
-		walkInstances(x.Vals[i], seen, visit)
+		walkInstances(x.Keys[i], seen, walked, visit)
+		walkInstances(x.Vals[i], seen, walked, visit)
 	}
 }
 
 // walkEach visits every value of vs in order.
-func walkEach(vs []value.Value, seen map[*value.Record]bool, visit func(*value.Record)) {
+func walkEach(vs []value.Value, seen map[*value.Record]bool, walked map[value.Value]bool, visit func(*value.Record)) {
 	for _, v := range vs {
-		walkInstances(v, seen, visit)
+		walkInstances(v, seen, walked, visit)
 	}
 }

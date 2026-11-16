@@ -166,7 +166,7 @@ func (u *goImportUse) markPkg(t *TypeRef) {
 
 // writesNegZero reports a -0.0 that baked Go writes as math.Copysign (decision 181): in a list or map constant, a package fn's result or cells, or an emitted value with its records' stored results; refs are keys, not walked.
 func (pl *GoNamePlan) writesNegZero() bool {
-	z := &negZeroWalk{instances: ownInstances(pl.p), seen: map[*value.Record]bool{}}
+	z := &negZeroWalk{instances: ownInstances(pl.p), seen: map[*value.Record]bool{}, walked: map[value.Value]bool{}}
 	for _, c := range pl.p.Consts {
 		if _, scalar := c.V.(*value.Float); !scalar { // a Float constant is a Go const, which gen/go refuses to be -0.0 (decision 181)
 			z.value(c.V)
@@ -186,6 +186,7 @@ func (pl *GoNamePlan) writesNegZero() bool {
 type negZeroWalk struct {
 	instances map[*value.Record][]*Instance
 	seen      map[*value.Record]bool
+	walked    map[value.Value]bool
 	found     bool
 }
 
@@ -196,13 +197,19 @@ func (z *negZeroWalk) value(v value.Value) {
 	case *value.Record:
 		z.record(x)
 	case *value.List:
-		z.each(x.Elems)
+		if firstMeeting(v, z.walked) {
+			z.each(x.Elems)
+		}
 	case *value.Map:
-		z.each(x.Keys)
-		z.each(x.Vals)
+		if firstMeeting(v, z.walked) {
+			z.each(x.Keys)
+			z.each(x.Vals)
+		}
 	case *value.Table:
-		for _, e := range x.Entries {
-			z.record(e)
+		if firstMeeting(v, z.walked) {
+			for _, e := range x.Entries {
+				z.record(e)
+			}
 		}
 	}
 }
