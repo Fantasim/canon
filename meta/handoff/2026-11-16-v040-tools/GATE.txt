@@ -1,0 +1,5 @@
+GATE (copy exactly): ( TMPDIR=/var/tmp/canon-v040/gate-tmp GOTMPDIR=/var/tmp/canon-v040/gate-tmp systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 env GOTOOLCHAIN=local TMPDIR=/var/tmp/canon-v040/gate-tmp GOTMPDIR=/var/tmp/canon-v040/gate-tmp make check; echo "exit=$?" ) > /var/tmp/canon-v040/mc-<unit>.log 2>&1
+
+# 2026-11-16 06:25: heavy.sh has THREE slots. While a gate is in internal/ir, hold all three:
+# timeout 2700 flock /var/tmp/canon-v040/heavy-1.lock flock /var/tmp/canon-v040/heavy-2.lock flock /var/tmp/canon-v040/heavy-3.lock bash -c 'until grep -q "canonlang/internal/ir	\|^exit=" /var/tmp/canon-v040/mc-<unit>.log 2>/dev/null; do sleep 15; done'
+# One gate at a time; batch reviewed units on one branch; landing chain: every step joined by &&, `( git worktree unlock W || true ) &&` inside it.
