@@ -6037,6 +6037,7 @@ round 2", "PS1 review", "PS2 round 2"):
      `<cstdlib>`, `<cstring>`, `<cstdio>`, `<cstdint>`, `<cstddef>`, `<clocale>`) is `E8009`
      `cName`; a nested segment is free. Reason: v0.4 research P6: `fma.gen` gave `namespace
      fma::gen`, which does not compile after `<cmath>` declares `::fma`, and canon accepted it.
+     [amended by 576]
 
 520. **`match` in translated functions (CONFORMANCE.md §2.2, §2.5; CODEGEN.md §5.10, §12;
      ERRORS.md E8304, E9001; amends 365's last sentence).** A translated function may `match`
@@ -6722,3 +6723,19 @@ round 2", "PS1 review", "PS2 round 2"):
      Reason (v0.4 run, IR-CONTROL): read word for word, 521 refused such a `let`, which loses
      no check, names no way out (305) and refuses programs 0.3 accepted, while ADR-0027 §4
      lists recursion and `E9010` as v0.4's only new refusals for existing programs.
+
+576. **The C library names a C++ namespace may not start with are those of every C library
+     header, macros included (CODEGEN.md §2.1; ERRORS.md E8009; amends 519).** 519's list is
+     the names that the C++17 headers for C library facilities (`<cassert>` to `<cwctype>`,
+     the standard's table of them) put in the global namespace through their `.h` forms, and
+     their macros, whether or not generated code names that header: a C++ library header may
+     include any other, so which of them a build sees is not Canon's to know. `nullptr_t` is
+     among them; `byte`, declared in `std` only, is not. Names a platform adds beyond ISO C
+     (POSIX and glibc names such as `random`, `index` or `select`; a compiler's predefined
+     `linux` or `unix`) are outside the list: no finite list holds them, and the emit's
+     `namespace` is the way out when one clashes. Reason (v0.4 run, CPP-CNAMES): 519 named
+     seven headers, but generated code includes `<cctype>` directly and `<chrono>` and
+     `<string>` bring `<ctime>`, `<cwchar>` and `<cerrno>` on every library, so `package time`
+     with a cpp emit gave C++ that compiles nowhere and canon accepted it; and three names of
+     the seven headers themselves (`FP_FAST_FMAF`, `FP_FAST_FMAL`, `nullptr_t`) were missing
+     from a list written by hand.

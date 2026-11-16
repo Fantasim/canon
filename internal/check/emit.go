@@ -119,13 +119,15 @@ func (c *checker) defaultCppNamespace(env *env, e *syntax.EmitDecl) {
 	c.namespaceFinding(env, e.Target, strings.ReplaceAll(env.pkg.path, dot, cppScope))
 }
 
-// namespaceFinding is E8009 at at for a namespace not `ident{::ident}`, using a C++ keyword or a reserved segment.
+// namespaceFinding is E8009 at at for a namespace not `ident{::ident}`, using a C++ keyword or a reserved segment (`reservedNamespace`), or whose first segment is a global name of a C library header (`cName`, DECISIONS 519, 576).
 func (c *checker) namespaceFinding(env *env, at syntax.Node, ns string) {
 	switch {
 	case !cppNamespace(ns):
 		c.report(env, diag.E8009.AtNamespace(env.span(at), ns))
 	case reservedNamespace(ns):
 		c.report(env, diag.E8009.AtReservedNamespace(env.span(at), ns))
+	case cLibraryName(ns):
+		c.report(env, diag.E8009.AtCName(env.span(at), ns, firstSegment(ns)))
 	}
 }
 
@@ -196,6 +198,15 @@ func reservedNamespace(s string) bool {
 	}
 	return false
 }
+
+// firstSegment is the outermost segment of the namespace ns.
+func firstSegment(ns string) string {
+	first, _, _ := strings.Cut(ns, cppScope)
+	return first
+}
+
+// cLibraryName reports a first segment naming a global of the C library, which generated C++ includes; a nested segment is free (CODEGEN.md §2.1, DECISIONS 519).
+func cLibraryName(ns string) bool { return cLibraryNames[firstSegment(ns)] }
 
 // emitMode is `mode: word`, a mode of the target (E8009), never looked up in scope.
 func (c *checker) emitMode(env *env, fi *syntax.FieldItem, target string, modes []string) {

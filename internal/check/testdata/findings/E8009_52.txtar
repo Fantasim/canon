@@ -1,0 +1,18 @@
+DECISIONS 519 (D-CPPCNAMES): a package whose default C++ namespace starts with a global name of the C library (fma::gen) is E8009 cName; fmath::gen and a nested segment (sov::fma) are accepted.
+-- fma/gen/gen.canon --
+package fma.gen
+
+emit cpp { out: "@source/fma" }
+-- fmath/gen/gen.canon --
+package fmath.gen
+
+emit cpp { out: "@source/fmath" }
+-- sov/gen/gen.canon --
+package sov.gen
+
+emit cpp { out: "@source/sov", namespace: "sov::fma" }
+-- findings.txt --
+error[E8009]  fma/gen/gen.canon:3:6
+  invalid namespace "fma::gen" for emit cpp: its first segment fma is a global name of the C library, which generated C++ includes; give the emit another namespace, or rename the package
+
+1 error, 0 warnings in 3 packages (…)
