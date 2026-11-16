@@ -98,3 +98,25 @@ builder's report; the reviewer may correct it.
   both widths), not Canon source.
 - ADR §8's Tests line "a typed Float32 `let` is still E9001" contradicts §8.6 ("a rounding `Convert` with
   E3202"); §8.6 was built (typed lets exist since 521/575).
+
+## Corrections from the F32-IR review (2026-11-16), binding for F32-GO, F32-CPP, F32-TS
+
+- Invariant 2, the coalesce: a `Convert` under a `Coalesce` has X = the optional read's `ReadRef` and T = the
+  element type at the result's width, never optional (round 2 of F32-IR makes it so; optionality stays on
+  `Read.Optional`).
+- Invariant 4: "`Float32(x)` of a literal is the operand" holds for a float literal or float-literal arithmetic
+  only. `Float32(3)` is `BuiltinFloat32` of an Int `Lit`.
+- "The same code as before" is true against the F32 pair only. Against 0.3: Float32 literals carry their binary32
+  value (Go and TS `0.10000000149011612`, C++ `0.1f`), bound constants change (535), and packages that still
+  build emit code failing its own conformance vectors (`x*y+0.1`, comparisons, abs/min/max/clamp). The six units
+  land in one gate; nothing in between is releasable.
+- F32-CPP: `signals.go` `signals` and `children`, and `fns.go` `refersTo`, must learn `Convert`: a rounding one
+  signals E3202 and its X is walked (`callsPackageFn`, parameter reads). A `Coalesce` now signals through X too.
+- F32-TS: four of the red tests are expectation updates (bound constants, literal values, `range_cases_test.go:47`
+  `f32-tenth`); only `narrow` needs the `canonFround` helper (E4104, not E3202, for `f + f` at -FLT_MAX).
+- E3202 vs E4104 is specified (R8): `Float32(f)` out of range is E4104; a rounding `Convert` at a store, return,
+  branch or argument is E3202.
+- Open, unverified: TYPES §6.2 row 1 "refinements of E are checked" at a non-storage conversion; the IR checks
+  the range at the store, return or callee entry only. At most the first finding could differ. For F32-CONFORM.
+- ADR §8 Tests line 3329 is stale (a typed Float32 let is a rounding Convert since 521/575).
+- CLEANUP: `isFloat32`/`widthOf` exist in check, eval and ir.
