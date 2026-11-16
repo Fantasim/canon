@@ -129,6 +129,14 @@ audit-tighten:
 check-real:
 	@bash tools/check-real.sh
 
+# DECISIONS 517, 518, the release gate (ADR-0027 section 3, run at the release): cross-builds
+# cmd/canon for linux/arm64, darwin/arm64 and linux/amd64 GOAMD64=v3, and fails on any fused
+# multiply-add in Canon's own code; then runs internal/eval/std's TestFloatArithNeverFuses with
+# CANON_FMA_SCAN=1. About 4 min in all, under a 3G cap; opt-in, never part of `check`.
+.PHONY: fma-scan
+fma-scan:
+	@systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local bash tools/fma-scan.sh
+
 # DECISIONS 394, the release gate (required before every tag): builds the real Sovereign Canon
 # project with the compiler of this tree and compiles every generated unit on its own at the
 # consumer's flags (clang++ -O3 -g -std=c++20 -Wall -Wextra -Werror, go build, the tsc flags of
