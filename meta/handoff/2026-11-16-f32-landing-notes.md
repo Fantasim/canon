@@ -1,7 +1,7 @@
 # F32 landing notes (kept for the six-unit landing)
 
-F32-CHECK + F32-EVAL passed review on round 8 (round 9: a diagnostic fix, in verification). Parked as commit
-`f435da94` on branch `worktree-agent-a59277249d77d9f3a` (worktree `.claude/worktrees/agent-a59277249d77d9f3a`,
+F32-CHECK + F32-EVAL passed review on round 10 (2026-11-16 07:20): the pair is done. Parked as two commits
+(`f435da94` and the round-10 commit on top) on branch `worktree-agent-a59277249d77d9f3a` (worktree `.claude/worktrees/agent-a59277249d77d9f3a`,
 base `f78feb22`). It lands in one gate with F32-IR, F32-GO, F32-CPP, F32-TS (generated code must change with the
 checker and evaluator). `TestKindNamesFollowThePlan` is red there until the IMPLEMENTATION-PLAN §4.7 comment below
 is written.
@@ -48,3 +48,14 @@ IMPLEMENTATION-PLAN §4.7's `ConvKind` comment (ADR-0027 lines 3241-3248).
 - New findings a Float32 literal now gets inside comparison operands (E3202 past 3.4e38) are required by 534.
 - Owed, low: the checker has no internal-error channel; the settle pass's `orError` is reachable only by a bug and
   would then hide a comparison silently.
+
+## State after round 10
+
+- Reviewer's last sweep, 1,543 calls of `min`/`clamp` over 13 argument kinds against 0.3's checker: 0 newly
+  refused; 23 newly accepted, all literal arithmetic (ruled); 16 differ only in a width named in a message; 55
+  refused in both where 0.3 said E3008 and v0.4 gives a precise finding; about 70 refused in both and blamed in
+  572's order (ruled: argument order does not matter for valid programs, so a refused program's finding follows
+  the rule's order: e.g. `min(1.0, d)` with a Duration now reports at `1.0`). Two values change by 534:
+  `min(r.a, 1.0 / 3.0)` binds Float32 (0.33333334). All for the changes guide and the reply.
+- Branch `f32-on-main` (`.claude/worktrees/f32-on-main`) = `main` + the round-9 state; EVAL-POW builds on it. The
+  round-10 commit (internal/check only) is cherry-picked there once EVAL-POW reports.
