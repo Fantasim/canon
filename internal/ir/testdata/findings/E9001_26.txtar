@@ -1,0 +1,34 @@
+CONFORMANCE.md §2.5 (DECISIONS 523 (D-CTLREC)): mutual recursion between translated functions is E9001 `recursion` at each call of the cycle, one finding per function; a function that only calls into the cycle is not part of it and reports nothing.
+-- a/a.canon --
+package a
+
+/// Whether n is even.
+export fn isEven(n: Int) -> Bool {
+  if n == 0 {
+    return true
+  }
+  return isOdd(n - 1)
+}
+
+/// Whether n is odd.
+export fn isOdd(n: Int) -> Bool {
+  if n == 0 {
+    return false
+  }
+  return isEven(n - 1)
+}
+
+/// Whether twice n is even.
+export fn twiceEven(n: Int) -> Bool {
+  return isEven(n * 2)
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:8:10
+  isOdd(n - 1) makes translated function isEven recursive: generated code has no call-depth limit; write the repetition as a for over a bounded range, or compute it at build time in an export fn over finite parameters
+
+error[E9001]  a/a.canon:16:10
+  isEven(n - 1) makes translated function isOdd recursive: generated code has no call-depth limit; write the repetition as a for over a bounded range, or compute it at build time in an export fn over finite parameters
+
+2 errors, 0 warnings in 1 package (…)

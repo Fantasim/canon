@@ -38,7 +38,7 @@ type fnKey struct {
 // translated is every translated fn of p: methods of its own types in order, then package fns.
 // A fn the checker left broken is skipped: its findings are already reported.
 func translated(prog *check.Program, p *ir.Package) ([]*site, error) {
-	c := &collector{defs: declared(prog, p.Name), info: prog.Info, pkg: p.Name}
+	c := &collector{defs: declared(prog, p.Name), info: prog.Info, pkg: p.Name, reach: refusedReach{}}
 	for _, t := range p.Types {
 		for _, m := range ownMethods(p.Name, t) {
 			if err := c.add(m.owner, m.fns, c.selfFns(m)); err != nil {
@@ -58,6 +58,7 @@ type collector struct {
 	info  *check.Info
 	pkg   string
 	sites []*site
+	reach refusedReach
 }
 
 // add adds the translated fns among fns, declared under owner, whose precomputed methods are selfFns.
@@ -70,7 +71,7 @@ func (c *collector) add(owner string, fns []*ir.ExportFn, selfFns map[string]che
 		if err != nil {
 			return err
 		}
-		if s != nil && fn.Body != nil { // a refused fn (Body none) gets no vector (CONFORMANCE.md §6.5, DECISIONS 523 (D-CTLREC))
+		if s != nil && !c.reach.reaches(fn) { // a refused fn, or one reaching one, gets no vector (CONFORMANCE.md §6.5, DECISIONS 523 (D-CTLREC), 579)
 			s.selfFns = selfFns
 			c.sites = append(c.sites, s)
 		}

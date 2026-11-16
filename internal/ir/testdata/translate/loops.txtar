@@ -1,0 +1,118 @@
+CONFORMANCE.md §2.5 (DECISIONS 522 (D-CTLFOR)): a `for` over a range written in its header is a ForRange, its bounds evaluated
+once, `..=` Inclusive, `_` binding none; `break` and `continue` end their block (a statement after one is not written),
+inside a match arm too; loops nest, under literal, refined, sized and loop-variable bounds whose work stays within
+1,000,000; a loop may call a translated function, and a call of a lookup that calls back into the caller is data, not
+recursion (DECISIONS 523 (D-CTLREC)).
+-- a/a.canon --
+package a
+
+/// A tone.
+enum Tone { soft, loud, mid }
+
+/// A score.
+export fn score(t: Tone, n: Int(0..=20), x: Int) -> Int {
+  var total = 0
+  for i in 0..n {
+    match t {
+      soft => {
+        if i == 3 {
+          continue
+        }
+        total += i
+      }
+      loud => {
+        if i == 5 {
+          break
+          total += 100
+        }
+        total += i * 2
+      }
+      mid => {
+        total -= 1
+      }
+    }
+  }
+  return total + x
+}
+
+/// Inclusive and blank loops, nested.
+export fn grid(k: Int(0..=10), x: Int) -> Int {
+  var total = x
+  for i in 1..=k {
+    for j in 0..i {
+      total += j
+    }
+  }
+  for _ in 0..3 {
+    total += 1
+  }
+  return total
+}
+
+/// A sized bound: at most 255 iterations, each calling grid.
+export fn sized(b: UInt8, x: Int) -> Int {
+  var total = 0
+  for i in 0..b {
+    total += grid(10, x + i)
+  }
+  return total
+}
+
+/// A lookup that calls back into a translated function.
+export fn base(b: Bool) -> Int { return if b { offset(0) } else { 1 } }
+
+/// Reads the lookup: it is data, not a call that leads back.
+export fn offset(n: Int) -> Int { return base(false) + n }
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package a dir=a
+fn score file=a.canon order=0 kind=translated
+  body {:Int
+    var total:Int = 0:Int
+    for i in 0:Int..param1:Int(0..=20) inclusive=false {:Int
+      match param0:a.Tone
+        case [0] {:Int
+          if (==:Bool i:Int 3:Int) then {:Int
+            continue
+          } else none
+          total:Int := (+:Int total:Int i:Int)
+        }
+        case [1] {:Int
+          if (==:Bool i:Int 5:Int) then {:Int
+            break
+          } else none
+          total:Int := (+:Int total:Int (*:Int i:Int 2:Int))
+        }
+        case [2] {:Int
+          total:Int := (-:Int total:Int 1:Int)
+        }
+        default E8304
+    }
+    return (+:Int total:Int param2:Int)
+  }
+fn grid file=a.canon order=1 kind=translated
+  body {:Int
+    var total:Int = param1:Int
+    for i in 1:Int..param0:Int(0..=10) inclusive=true {:Int
+      for j in 0:Int..i:Int inclusive=false {:Int
+        total:Int := (+:Int total:Int j:Int)
+      }
+    }
+    for  in 0:Int..3:Int inclusive=false {:Int
+      total:Int := (+:Int total:Int 1:Int)
+    }
+    return total:Int
+  }
+fn sized file=a.canon order=2 kind=translated
+  body {:Int
+    var total:Int = 0:Int
+    for i in 0:Int..param0:UInt8 inclusive=false {:Int
+      total:Int := (+:Int total:Int (call grid:Int 10:Int (+:Int param1:Int i:Int)))
+    }
+    return total:Int
+  }
+fn base file=a.canon order=3 kind=lookup
+fn offset file=a.canon order=4 kind=translated
+  body (+:Int (call base:Int false:Bool) param0:Int)
+0 errors, 0 warnings in 1 package (…)

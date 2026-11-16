@@ -367,6 +367,72 @@ func TestRefusedFnsHaveNoVectors(t *testing.T) {
 	}
 }
 
+// reachSrc has callers of refused fns: twiceEven of a recursive cycle, once of a fn whose loop passes the work cap, Box.even (no test calls it) of the cycle; plain refuses nothing.
+const reachSrc = `/// Reach.
+package reach
+
+/// Whether n is even.
+export fn isEven(n: Int) -> Bool { return if n == 0 { true } else { isOdd(n - 1) } }
+
+/// Whether n is odd.
+export fn isOdd(n: Int) -> Bool { return if n == 0 { false } else { isEven(n - 1) } }
+
+/// Whether twice n is even.
+export fn twiceEven(n: Int) -> Bool { return isEven(n * 2) }
+
+/// Sums below n.
+export fn below(n: Int) -> Int {
+  var t = 0
+  for i in 0..n {
+    t += i
+  }
+  return t
+}
+
+/// Calls below once.
+export fn once(n: Int) -> Int { return below(n) + 1 }
+
+/// Plus one.
+export fn plain(n: Int) -> Int { return n + 1 }
+
+/// A box.
+record Box {
+  /// Its size.
+  size: Int
+
+  /// Whether its size plus n is even.
+  export fn even(self, n: Int) -> Bool { return isEven(size + n) }
+}
+
+emit cpp { out: "@features/reach" }
+`
+
+// CONFORMANCE.md §6.5 (DECISIONS 523 (D-CTLREC), 579, 571): a fn that reaches a refused translated fn, directly or through translated calls, gets no vector and no E9008; it is never evaluated (the edit hook would force StepLimit), so no E9009.
+func TestCallersOfRefusedHaveNoVectors(t *testing.T) {
+	w := newWorld(t, "reach/reach.canon", reachSrc)
+	twice, twiceObj := w.fn(t, "reach", "", "twiceEven")
+	once, onceObj := w.fn(t, "reach", "", "once")
+	even, evenObj := w.fn(t, "reach", "Box", "even")
+	plain, _ := w.fn(t, "reach", "", "plain")
+	if twice.Body == nil || once.Body == nil || even.Body == nil {
+		t.Fatal("the translator refused a caller: the test needs translated callers of refused fns")
+	}
+	e := &wrapped{reference: &reference{w: w}, edit: func(c conform.Call, o conform.Outcome) conform.Outcome {
+		if c.Fn == twiceObj || c.Fn == onceObj || c.Fn == evenObj {
+			return conform.Outcome{Exceeded: conform.StepLimit}
+		}
+		return o
+	}}
+	if err := conform.Fill(context.Background(), w.prog, w.pkgs, e, w.bags); err != nil {
+		t.Fatal(err)
+	}
+	out := w.findings(t)
+	if twice.Vectors != nil || once.Vectors != nil || even.Vectors != nil || plain.Vectors == nil ||
+		strings.Contains(out, "["+string(diag.E9009.Def().Code)+"]") || strings.Contains(out, "["+string(diag.E9008.Def().Code)+"]") {
+		t.Errorf("vectors twiceEven %d, once %d, Box.even %d, plain %d; findings:\n%s", len(twice.Vectors), len(once.Vectors), len(even.Vectors), len(plain.Vectors), out)
+	}
+}
+
 // DOCTRINE §5: two runs give the same vectors in the same order.
 func TestDeterministic(t *testing.T) {
 	var runs []string

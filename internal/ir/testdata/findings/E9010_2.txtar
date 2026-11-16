@@ -1,0 +1,44 @@
+CONFORMANCE.md §2.5 (DECISIONS 522 (D-CTLFOR)): a loop's work counts the loops it nests (1001 × (1 + 1001) passes 1,000,000) and the translated functions it calls (2 × (1 + 600,000)); each is E9010 at the outer loop's head, never at the inner one, and a function of 600,000 stays translated.
+-- a/a.canon --
+package a
+
+/// A wide nest.
+export fn grid(x: Int) -> Int {
+  var total = x
+  for i in 0..1001 {
+    for j in 0..1001 {
+      total += i + j
+    }
+  }
+  return total
+}
+
+/// 600,000 units of work.
+export fn heavy(x: Int) -> Int {
+  var total = x
+  for i in 0..600 {
+    for j in 0..999 {
+      total += i - j
+    }
+  }
+  return total
+}
+
+/// Calls heavy twice.
+export fn twice(x: Int) -> Int {
+  var total = 0
+  for k in 0..2 {
+    total += heavy(x + k)
+  }
+  return total
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9010]  a/a.canon:6:3
+  for i in 0..1001 can run its body more than 1000000 times in translated function grid, counting the loops it nests and the translated functions it calls; bound it by integer literals or refined values, or compute it at build time in an export fn over finite parameters
+
+error[E9010]  a/a.canon:28:3
+  for k in 0..2 can run its body more than 1000000 times in translated function twice, counting the loops it nests and the translated functions it calls; bound it by integer literals or refined values, or compute it at build time in an export fn over finite parameters
+
+2 errors, 0 warnings in 1 package (…)

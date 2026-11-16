@@ -1,0 +1,22 @@
+CONFORMANCE.md §2.5 (DECISIONS 522 (D-CTLFOR)): an open range `a..` (parenthesized in a header, GRAMMAR's E1129) has no largest value, so its count is unbounded: E9010, even when a `break` ends it.
+-- a/a.canon --
+package a
+
+/// Sums the integers below n, counting up.
+export fn upTo(n: Int(0..=10)) -> Int {
+  var total = 0
+  for i in (0..) {
+    if i >= n {
+      break
+    }
+    total += i
+  }
+  return total
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9010]  a/a.canon:6:3
+  for i in (0..) can run its body more than 1000000 times in translated function upTo, counting the loops it nests and the translated functions it calls; bound it by integer literals or refined values, or compute it at build time in an export fn over finite parameters
+
+1 error, 0 warnings in 1 package (…)

@@ -1,0 +1,128 @@
+CONFORMANCE.md §2.5 (DECISIONS 578): code the function never runs, or that sits inside a construct E9001 refused, counts
+for neither the work cap nor the recursion check. A refused binder arm that returns still ends its match, so the tail
+after a match whose arms all return stays dead (allReturn: no E9010); one that does not leaves the tail live and judged
+(tailLive: E9010). A `for` whose bound or list E9001 refused is itself refused: its body's loops and calls count for
+neither rule (g: no E9001 `recursion` at g(n); spread: no E9010), while a construct its body may not hold is still E9001
+(spread's `while`).
+-- a/a.canon --
+package a
+
+/// A reward.
+variant Reward {
+  /// An item.
+  item {
+    /// Its count.
+    count: Int
+  }
+  /// Gold.
+  gold {
+    /// Its amount.
+    amount: Int
+  }
+}
+
+/// A chest.
+record Chest {
+  /// Its reward.
+  reward: Reward
+
+  /// Every arm returns: what follows the match never runs.
+  export fn allReturn(self, n: Int) -> Int {
+    match reward {
+      item(r) => {
+        return 1
+      }
+      gold(_) => {
+        return 2
+      }
+    }
+    var w = 0
+    for i in 0..n {
+      w += 1
+    }
+    return w
+  }
+
+  /// The refused arm completes: what follows the match runs.
+  export fn tailLive(self, n: Int) -> Int {
+    var w = 0
+    match reward {
+      item(r) => {
+        w = 1
+      }
+      gold(_) => {
+        w = 2
+      }
+    }
+    for i in 0..n {
+      w += 1
+    }
+    return w
+  }
+}
+
+/// A bag.
+record Bag {
+  /// Its counts.
+  counts: [Int]
+
+  /// Loops over a refused read.
+  export fn spread(self, n: Int) -> Int {
+    var t = n
+    for c in counts {
+      while t < c {
+        t += 1
+      }
+      for j in 0..n {
+        t += j
+      }
+    }
+    return t
+  }
+}
+
+/// A helper no translation calls.
+fn helper(n: Int) -> Int { return n }
+
+/// Loops up to a refused bound.
+export fn g(n: Int) -> Int {
+  var t = 0
+  for i in 0..helper(n) {
+    t += g(n)
+    for j in 0..n {
+      t += j
+    }
+  }
+  return t
+}
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package a dir=a
+fn Chest.allReturn file=a.canon order=0 kind=translated
+  body none
+fn Chest.tailLive file=a.canon order=1 kind=translated
+  body none
+fn Bag.spread file=a.canon order=2 kind=translated
+  body none
+fn g file=a.canon order=3 kind=translated
+  body none
+error[E9001]  a/a.canon:25:7
+  item(r) is not allowed in translated function Chest.allReturn: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:43:7
+  item(r) is not allowed in translated function Chest.tailLive: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9010]  a/a.canon:50:5
+  for i in 0..n can run its body more than 1000000 times in translated function Chest.tailLive, counting the loops it nests and the translated functions it calls; bound it by integer literals or refined values, or compute it at build time in an export fn over finite parameters
+
+error[E9001]  a/a.canon:65:14
+  counts is not allowed in translated function Bag.spread: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:66:7
+  while t < c is not allowed in translated function Bag.spread: generated code has no step budget, so its loops must end by construction; write it as a for over a range whose bounds are integer literals or refined values, or compute it at build time in an export fn over finite parameters
+
+error[E9001]  a/a.canon:83:15
+  helper(n) is not allowed in translated function g: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+6 errors, 0 warnings in 1 package (…)

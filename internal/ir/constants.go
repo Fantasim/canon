@@ -77,7 +77,7 @@ const (
 	convInt    = "Int"
 	minMinMax  = 2
 	clampArity = 3
-	selfPrefix = "self_" // a read named like a declared parameter (CONFORMANCE.md §2.3)
+	workCap    = 1_000_000 // the most work of a translated loop no other encloses (CONFORMANCE.md §2.5)
 )
 
 // Where a path of self is read.

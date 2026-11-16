@@ -1,0 +1,30 @@
+CONFORMANCE.md §2.5 (DECISIONS 522 (D-CTLFOR)): a `for` over an iterable that is neither a range written in its header nor a list parameter or read (here a table) is E9001 at its head; its body reports nothing more.
+-- a/a.canon --
+package a
+
+/// A tier.
+record Tier {
+  /// Its weight.
+  weight: Int
+}
+
+/// The tiers.
+let tiers: table Tier = {
+  low { weight: 1 }
+}
+
+/// Sums the weights, plus n.
+export fn total(n: Int) -> Int {
+  var t = n
+  for tier in tiers {
+    t += tier.weight
+  }
+  return t
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:17:3
+  for tier in tiers is not allowed in translated function total: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+1 error, 0 warnings in 1 package (…)

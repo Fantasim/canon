@@ -200,17 +200,27 @@ recurses, and it has no `while`.
   the list as it was on entry.
 - **Bounded work.** A `for`'s count is `max(0, hi − lo)` (`hi − lo + 1` for `..=`), where `lo` is
   the least value `a` can take and `hi` the largest value `b` can take: an integer literal is its
-  value; a parameter, a read of `self`, a `var` and a call of an export fn span their type (a sized
-  type's range intersected with its range refinement; `Int`'s is int64's); a `let` spans its value,
-  within its written type; a loop variable spans its range; unary `-`, `+`, `-`, `*`, `min`, `max`
+  value; a parameter, a read of `self`, a `var` with a written type its values are checked against
+  and a call of an export fn span their type (a sized type's range intersected with its range
+  refinement; `Int`'s is int64's); a `var` without one spans its type joined with its initializer's
+  span, since nothing checks that initializer; a `let` spans its value, within its written type; a loop variable spans its range; unary `-`, `+`, `-`, `*`, `min`, `max`
   and `clamp` combine their operands' spans; `if`, `match` and `??` span all their branches;
   anything else spans its type, and an overflow spans int64. A `for` does its count times one plus
   its body's work, a body the sum of its statements' (the larger of an `if`'s or a `match`'s
-  branches), and a call of a translated function that function's whole work; a `for` over a list
+  branches), and a call of a translated function that function's whole work; the work of a `for`'s
+  own bounds counts with it; a `for` over a list
   counts one (its length is the input's); `xs.len()` spans its element-count refinement, else 0 to
   int64's largest. A `for` that no other `for` encloses may do at most **1,000,000**: a conformance
   vector spends at least one step per iteration (EVALUATION.md §12.1) and at most 1,000,000 (§6.5),
-  so a larger worst case could never be checked. More is `E9010`, at the `for`.
+  so a larger worst case could never be checked. More is `E9010`, at the `for`. Only the code a
+  function runs counts, for this rule and for recursion: statements dropped after a `return`,
+  `break` or `continue`, a `match` arm no value reaches, and the inside of a construct `E9001`
+  refused (a `for` whose bound or iterable is refused, with its body) do not, the last being judged
+  once the construct is written another way; a refused arm that never completes still ends its
+  block. Work done outside any `for` has no static limit: it is the sum of its calls' work, each of
+  whose loops is limited, and `E9009` (§6.5) meets it when a vector reaches it. The limit holds for
+  the inputs the entry checks admit (§2.3) and for receivers and structured values Canon validated;
+  a C++ error handler that returns carries on outside it.
 - **`break`** ends the innermost `for`, and **`continue`** starts its next iteration, from inside a
   `match` arm too.
 - **Recursion** between translated functions is `E9001`, at every call that leads back to its caller
@@ -463,7 +473,9 @@ of EVALUATION.md §3.3; a value first forced during a vector's evaluation is cha
 A vector that exhausts either (a loop nest whose iterations spend more than the cap, §2.5, or a
 lookup or precomputed method whose evaluation nests past the depth limit) is not an expected
 outcome: it is `E9009` at the function, and `canon check` and `canon build` fail, because the
-translation's result on it is unchecked. A function refused by another code of §8 has no vectors.
+translation's result on it is unchecked. A function refused by another code of §8 has no vectors. Neither has a function that reaches
+one, directly or through translated calls (a lookup is data): its vectors would only repeat the
+refusal as `E9009` (DECISIONS 579).
 Each vector cut short is its own `E9009`; the function's
 other vectors still run, and the function keeps no vectors.
 E9009 names the vector's inputs and its way out.

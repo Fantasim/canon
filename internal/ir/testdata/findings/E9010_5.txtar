@@ -1,0 +1,32 @@
+CONFORMANCE.md §2.5 (DECISIONS 522 (D-CTLFOR), 578): a loop's judged work includes its bounds' own: a bound calling a 900,000-work function, plus 200 × (1 + 1000), passes 1,000,000.
+-- a/a.canon --
+package a
+
+/// 900,000 units of work, then a bound at most 200.
+export fn heavy(x: Int) -> Int(0..=200) {
+  var t = x
+  for a in 0..900 {
+    for b in 0..999 {
+      t += a - b
+    }
+  }
+  return clamp(t, 0, 200)
+}
+
+/// Loops heavy(x) times.
+export fn outer(x: Int) -> Int {
+  var t = 0
+  for i in 0..heavy(x) {
+    for j in 0..1000 {
+      t += 1
+    }
+  }
+  return t
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9010]  a/a.canon:17:3
+  for i in 0..heavy(x) can run its body more than 1000000 times in translated function outer, counting the loops it nests and the translated functions it calls; bound it by integer literals or refined values, or compute it at build time in an export fn over finite parameters
+
+1 error, 0 warnings in 1 package (…)

@@ -19,7 +19,9 @@ func (t *translator) matchExpr(e syntax.Expr) PExpr {
 	arms, pats := make([]*MatchArm, len(x.Arms)), make([][]*syntax.Pattern, len(x.Arms))
 	for i, a := range x.Arms {
 		arms[i], pats[i] = &MatchArm{}, a.Patterns
-		t.armPart(a.Patterns, func() { arms[i].X = t.expr(a.Body) })
+		if !t.armPart(a.Patterns, func() { arms[i].X = t.expr(a.Body) }) {
+			arms[i].X = nil
+		}
 	}
 	live := t.coverArms(x, pats, arms)
 	if !present(scrut) || slices.ContainsFunc(live, func(a *MatchArm) bool { return !present(a.X) }) {
@@ -47,7 +49,9 @@ func (t *translator) matchStmt(st syntax.Stmt) Stmt {
 	arms, pats := make([]*MatchArm, len(x.Arms)), make([][]*syntax.Pattern, len(x.Arms))
 	for i, a := range x.Arms {
 		arms[i], pats[i] = &MatchArm{}, a.Patterns
-		t.armPart(a.Patterns, func() { arms[i].Body = t.armBlock(a) })
+		if !t.armPart(a.Patterns, func() { arms[i].Body = t.armBlock(a) }) {
+			arms[i].Body = refusedArm(arms[i].Body)
+		}
 	}
 	live := t.coverArms(x, pats, arms)
 	if kind != types.Bool {
@@ -76,15 +80,24 @@ func (t *translator) scrutinee(e syntax.Expr) (PExpr, types.Kind, bool) {
 	}
 }
 
-// armPart runs f, translating an arm, inside the refusal of a pattern binding a name if any (decision 194).
-func (t *translator) armPart(ps []*syntax.Pattern, f func()) {
+// armPart runs f, translating an arm, inside the refusal of a pattern binding a name if any (decision 194); false when refused, the arm then left out of the IR (DECISIONS 578).
+func (t *translator) armPart(ps []*syntax.Pattern, f func()) bool {
 	i := slices.IndexFunc(ps, func(p *syntax.Pattern) bool { return p.Binder != nil && p.Binder.Name != syntax.Blank })
 	if i < 0 {
 		f()
-		return
+		return true
 	}
 	t.refuse(ps[i])
 	t.within(f)
+	return false
+}
+
+// refusedArm stands in for a refused arm's body: no code, yet it never completes when the body did not, so what follows stays dropped (DECISIONS 578).
+func refusedArm(b *Block) *Block {
+	if !Terminates(b) {
+		return nil
+	}
+	return &Block{T: b.T, Stmts: []Stmt{&ReturnStmt{}}}
 }
 
 // armBlock is a statement arm's block; an arm that is an expression is an expression statement,

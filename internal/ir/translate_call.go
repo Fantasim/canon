@@ -58,7 +58,11 @@ func (t *translator) callFn(x *syntax.CallExpr, obj check.Object) PExpr {
 	if args == nil {
 		return nil
 	}
-	return &CallFn{T: t.typ(x), Fn: site.fn, Args: args}
+	n := &CallFn{T: t.typ(x), Fn: site.fn, Args: args}
+	if t.inside == 0 {
+		t.callAt[n] = t.file.Span(x) // where a call leading back to the fn reports (refuseRecursion)
+	}
+	return n
 }
 
 // inOrder reports arguments given for every parameter, in parameter order: the translation

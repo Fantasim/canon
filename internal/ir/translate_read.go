@@ -256,7 +256,7 @@ func (t *translator) nameReads() bool {
 	for _, pr := range t.order {
 		pr.read.Name = strings.Join(pr.read.Path, underscore)
 		if params[pr.read.Name] {
-			pr.read.Name = selfPrefix + pr.read.Name
+			pr.read.Name = "self_" + pr.read.Name // a read named like a declared parameter (CONFORMANCE.md §2.3)
 		}
 		if taken[pr.read.Name] {
 			t.refuse(pr.at)
@@ -266,7 +266,8 @@ func (t *translator) nameReads() bool {
 	return !t.refused
 }
 
-// locals are the names the body's `let` and `var` statements bind.
+// locals are the names the body's `let` and `var` statements and its loops bind: a read named
+// like one would be shadowed in the loop's body.
 func (t *translator) locals() map[string]bool {
 	out := map[string]bool{}
 	syntax.Inspect(t.site.decl.Body, func(n syntax.Node) bool {
@@ -275,6 +276,10 @@ func (t *translator) locals() map[string]bool {
 			addName(out, x.Name)
 		case *syntax.VarStmt:
 			addName(out, x.Name)
+		case *syntax.ForStmt:
+			for _, v := range x.Vars {
+				addName(out, v)
+			}
 		}
 		return true
 	})

@@ -1,0 +1,22 @@
+CONFORMANCE.md §2.5 (DECISIONS 522 (D-CTLFOR)): a `for` with two binders is E9001 at its head.
+-- a/a.canon --
+package a
+
+/// Weights.
+let weights: {String: Int} = { "a": 1 }
+
+/// Sums the weights, plus n.
+export fn total(n: Int) -> Int {
+  var t = n
+  for k, v in weights {
+    t += v
+  }
+  return t
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:9:3
+  for k, v in weights is not allowed in translated function total: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+1 error, 0 warnings in 1 package (…)

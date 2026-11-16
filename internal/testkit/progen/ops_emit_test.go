@@ -62,8 +62,9 @@ func emitOperators() []operator {
 		op(diag.E9007.Def().Code, "CONFORMANCE.md §2.1 (where on a parameter)", withEmit("go", "/// Half.\nexport fn zzHalf(", "n", ": Int where it % 2 == 0) -> Int { return n / 2 }")),
 		op(diag.E9008.Def().Code, "CONFORMANCE.md §6.1 (translated method no test calls)", withEmit("go",
 			"/// A box.\nrecord ZzBox {\n  /// Size.\n  size: Int\n\n  /// Scaled.\n  export fn ", "zzScaled", "(self, n: Int) -> Int { return size * n }\n}")),
-		{code: diag.E9009.Def().Code, rule: "CONFORMANCE.md §6.5 (vector past the call-depth limit)", many: true, sites: withEmit("go",
-			"/// Deep.\nexport fn ", "zzDeep", "(n: Int) -> Int {\n  return if n <= 0 { 0 } else { zzDeep(n - 1) }\n}")},
+		{code: diag.E9009.Def().Code, rule: "CONFORMANCE.md §6.5 (vector past the step cap, under the work cap)", many: true, sites: withEmit("go",
+			"/// Deep.\nexport fn ", "zzDeep", "(n: Int) -> Int {\n  var total = 0\n  for i in 0..1000 {\n    for j in 0..999 {\n      total += i * j\n    }\n  }\n  return total + n\n}")},
+		op(diag.E9010.Def().Code, "CONFORMANCE.md §2.5 (for past the work cap)", withEmit("go", "/// Sums.\nexport fn zzSum(n: Int) -> Int {\n  var total = 0\n  ", "for i in 0..n", " {\n    total += i\n  }\n  return total\n}")),
 	}
 }
 

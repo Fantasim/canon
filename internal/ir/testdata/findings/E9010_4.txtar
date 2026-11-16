@@ -1,0 +1,33 @@
+CONFORMANCE.md §2.5 (DECISIONS 522 (D-CTLFOR), 578): a `var` without a written type spans its type joined with its initializer's span, since the initializer is no checked store: `o ?? d` is typed as `o`'s refinement, yet `d` is any Int, so `0..x` passes the work cap.
+-- a/a.canon --
+package a
+
+/// A box.
+record Box {
+  /// A size, maybe.
+  o: Int(0..=10)?
+
+  /// Spins x × 1000 times.
+  export fn spin(self, d: Int) -> Int {
+    var x = o ?? d
+    var t = 0
+    for i in 0..x {
+      for j in 0..1000 {
+        t += 1
+      }
+    }
+    return t
+  }
+}
+
+test "box" {
+  let b: Box = { o: 1 }
+  expect b.spin(5) == 1000
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9010]  a/a.canon:12:5
+  for i in 0..x can run its body more than 1000000 times in translated function Box.spin, counting the loops it nests and the translated functions it calls; bound it by integer literals or refined values, or compute it at build time in an export fn over finite parameters
+
+1 error, 0 warnings in 1 package (…)

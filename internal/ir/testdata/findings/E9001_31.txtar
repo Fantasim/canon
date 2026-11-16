@@ -1,0 +1,23 @@
+CONFORMANCE.md §2.2, §2.5 (DECISIONS 522 (D-CTLFOR)): a `for` over a list local is E9001 at its head, beside the list literal's own E9001: only a list parameter or read is iterated.
+-- a/a.canon --
+package a
+
+/// Sums n and one.
+export fn pair(n: Int) -> Int {
+  let xs = [n, 1]
+  var t = 0
+  for x in xs {
+    t += x
+  }
+  return t
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:5:12
+  [n, 1] is not allowed in translated function pair: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:7:3
+  for x in xs is not allowed in translated function pair: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+2 errors, 0 warnings in 1 package (…)

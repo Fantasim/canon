@@ -1,14 +1,19 @@
-CONFORMANCE.md §6.5: a translated function that recurses without end, spending over a hundred
-steps per call, exceeds its vector's 1 000 000 steps before the call-depth limit. A String
-parameter has one candidate, "", so one vector.
+CONFORMANCE.md §6.5, §2.5: a loop nest whose static work is 1000 × (1 + 999) = 1 000 000, within the cap (no E9010),
+spends more than its vector's 1 000 000 evaluator steps, each iteration costing several. A String parameter has one
+candidate, "", so one vector.
 -- a/a.canon --
 /// A.
 package a
 
-/// Never returns.
+/// Sums i * j over a 1000 × 999 grid.
 export fn spin(s: String) -> Int {
-  let z: Int = 0
-  return z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + z * z + spin(s)
+  var total = 0
+  for i in 0..1000 {
+    for j in 0..999 {
+      total += i * j
+    }
+  }
+  return total
 }
 
 emit cpp { out: "@features/a" }

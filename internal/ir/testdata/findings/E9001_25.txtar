@@ -1,0 +1,18 @@
+CONFORMANCE.md §2.5 (DECISIONS 523 (D-CTLREC)): a translated function that calls itself is E9001 `recursion`, at the call, naming `for` as the way out.
+-- a/a.canon --
+package a
+
+/// Counts down to zero.
+export fn countDown(n: Int) -> Int {
+  if n <= 0 {
+    return 0
+  }
+  return 1 + countDown(n - 1)
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:8:14
+  countDown(n - 1) makes translated function countDown recursive: generated code has no call-depth limit; write the repetition as a for over a bounded range, or compute it at build time in an export fn over finite parameters
+
+1 error, 0 warnings in 1 package (…)

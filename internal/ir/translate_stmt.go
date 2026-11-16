@@ -19,10 +19,12 @@ func init() {
 		syntax.KindAssignStmt: (*translator).assignStmt, syntax.KindIfStmt: (*translator).ifStmt,
 		syntax.KindMatchStmt: (*translator).matchStmt, syntax.KindReturnStmt: (*translator).returnStmt,
 		syntax.KindWhileStmt: (*translator).whileStmt, syntax.KindBadStmt: (*translator).badStmt,
+		syntax.KindForStmt: (*translator).forStmt, syntax.KindBreakStmt: (*translator).breakStmt,
+		syntax.KindContinueStmt: (*translator).continueStmt,
 	}
 }
 
-// stmt translates one statement; another (`for`, `break`, `continue`, an expression) is refused, its children translated (decision 194).
+// stmt translates one statement; another (an expression statement) is refused, its children translated (decision 194).
 func (t *translator) stmt(st syntax.Stmt) Stmt {
 	if fn := stmtTable[st.Kind()]; fn != nil {
 		return fn(t, st)
@@ -59,6 +61,7 @@ func (t *translator) local(decl syntax.Stmt, name *syntax.Ident, written syntax.
 	_, isLet := decl.(*syntax.LetStmt)
 	if (written != nil || !isLet) && (uncheckable(ty) != nil || isAsset(ty)) {
 		t.refuse(decl)
+		v = nil // the value is inside the refused declaration (DECISIONS 578)
 	}
 	ref := t.s.ref(ty)
 	if written == nil || !storeChecks(ty) {
@@ -134,7 +137,7 @@ func (t *translator) returnStmt(st syntax.Stmt) Stmt {
 // whileStmt is refused, naming `for`: a translated loop ends by construction (CONFORMANCE.md §2.5).
 func (t *translator) whileStmt(st syntax.Stmt) Stmt {
 	t.refuseAs(st, diag.E9001.AtWhile)
-	t.within(func() { t.scanStmt(st) })
+	t.inLoop(func() { t.within(func() { t.scanStmt(st) }) })
 	return nil
 }
 

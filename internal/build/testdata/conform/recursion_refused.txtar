@@ -1,0 +1,22 @@
+CONFORMANCE.md §2.5 (DECISIONS 523 (D-CTLREC), 579): a translated fn that calls itself is E9001 `recursion` at the call, in
+check and build alike; it has no body, so conform computes no vector for it, nor for a fn that calls it, and reports no E9009.
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// Never returns.
+export fn spin(n: Int) -> Int { return spin(n) }
+
+/// Calls spin.
+export fn twice(n: Int) -> Int { return spin(n) + 1 }
+
+emit cpp { out: "out/", namespace: "acme::gen", mode: data }
+-- build.txt --
+error[E9001]  a/a.canon:5:40
+  spin(n) makes translated function spin recursive: generated code has no call-depth limit; write the repetition as a for over a bounded range, or compute it at build time in an export fn over finite parameters
+
+1 error, 0 warnings in 1 package (…)

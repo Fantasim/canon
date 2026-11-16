@@ -6086,6 +6086,7 @@ round 2", "PS1 review", "PS2 round 2"):
      step budget, so a loop must end by construction and in bounded time; a conformance vector
      spends at least one step per iteration and at most 1,000,000, so a larger worst case could
      never be checked.
+     [clarified by 578]
 
 523. **Translated functions never recurse (CONFORMANCE.md §2.2, §2.5; SPEC.md §9.1; TYPES.md
      §12.1; ERRORS.md E9001).** A call between translated functions that leads back to its
@@ -6097,6 +6098,7 @@ round 2", "PS1 review", "PS2 round 2"):
      depth 9,000 built in 452 s, wrote 9,017 vectors and gave a TypeScript conformance test
      that fails; Go dies with an unrecoverable stack overflow and C++ with `SIGSEGV`; no target
      can mirror the frame limit, since a stack's size is a host setting.
+     [extended by 579; clarified by 578]
 
 524. **A translated function takes records, optional records and variants as structured
      parameters, read as their leaves (CONFORMANCE.md §2.1, §2.3; CODEGEN.md §5.10; extends
@@ -6786,3 +6788,32 @@ round 2", "PS1 review", "PS2 round 2"):
      `w_i = [w_{i-1}, w_{i-1}]` in a field typed `[..[P(k)]]` cost 2^depth in `canon check`
      with no finding (depth 20: 9.7 s and 1 GB; depth 26 was killed at 3 GB; now 60 ms), and
      the copy made every later walk exponential too.
+
+578. **The work limit and the recursion check judge the code a translated function runs
+     (CONFORMANCE.md §2.5; clarifies 522 and 523).** Statements dropped after a `return`,
+     `break` or `continue`, a `match` arm no value reaches (W3601), and the inside of a
+     construct `E9001` refused (a `while` body; a `for` whose header, bound or iterable is
+     refused, with its body; an arm whose pattern binds a name; a declaration of an uncheckable
+     type) count neither for `E9010` nor as calls that lead back to their caller; a refused arm
+     that never completes still ends its block; `E9001` itself stays syntactic and is reported
+     there. A `var` without a written type its values are checked against spans its
+     type joined with its initializer's span; the work of a `for`'s own bounds counts with the
+     `for`; a `for` over a list takes a list parameter or a read of `self` only. Work outside
+     any `for` has no static limit (the sum of its calls' work, each loop of which is limited)
+     and is left to `E9009`, which meets it when a vector reaches it; the limit holds for
+     inputs the entry checks admit and values Canon validated. Reason (v0.4 run, IR-LOOPS): both
+     rules exist because generated code has no step budget and no frame limit, and none of
+     that code is generated or evaluated, while a refused construct's inside is judged once it
+     is rewritten, so no `E9010` piles up behind its `E9001`; and "a `var` spans its type" was
+     unsound: `var x = o ?? d` takes the refined type of `o` (TYPES.md §6.2, a deferred check)
+     with nothing checking `d`, so a function with a static work of 10,010 ran 2,000,000
+     iterations.
+
+579. **A function that reaches a refused translated function gets no conformance vectors
+     (CONFORMANCE.md §6.5; extends 523 and 571).** A translated function that calls, directly
+     or through translated functions, a function another code left without a body has no
+     vectors and no `E9008`; a lookup is data and does not count. Reason (v0.4 run, IR-LOOPS):
+     523 removed the vectors of a cycle's own functions to stop cascades, but a caller of the
+     cycle, or of an `E9010`-refused function, kept its own and reported `E9009` (call depth,
+     or 1,000,000 steps) beside the real finding; the build stops on that finding anyway, and
+     the caller is judged once its callee is fixed.

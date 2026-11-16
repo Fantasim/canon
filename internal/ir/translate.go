@@ -21,33 +21,63 @@ type translator struct {
 	uses     []readUse
 	reported map[source.Span]bool
 	letOf    map[syntax.Expr]syntax.Stmt // the `let` or `var` a value initialises, which names its refused conversion
+	loopAt   map[Stmt]source.Span        // each loop's head, where E9010 reports
+	callAt   map[*CallFn]source.Span     // each call of an export fn outside a refused construct, where E9001 `recursion` reports
+	open     map[*ForRange]bool          // the loops over an open range `a..`, whose count is unbounded
 	inside   int                         // > 0 while scanning inside a refused construct: no further E9001 (decision 194)
+	loops    int                         // > 0 inside a loop's body, where `break` and `continue` belong
 	badRes   bool
 	refused  bool
 	broken   bool
 }
 
-// translateFns fills Body and Reads of u's translated fns, or refuses each one outside the portable subset (CONFORMANCE.md §2, DECISIONS 37, 204).
+// translation is a translated fn's translator and the body it built, kept until the whole package
+// is translated: recursion and work are judged over the calls between bodies.
+type translation struct {
+	t                  *translator
+	body               PExpr
+	paramsOK, resultOK bool
+	recursive          bool // the fn is in a cycle of translated calls (refuseRecursion)
+}
+
+// translateFns fills Body and Reads of u's translated fns, or refuses each one outside the portable subset (CONFORMANCE.md §2, DECISIONS 37, 204), recursion and a loop past the work cap included (§2.5, DECISIONS 522 (D-CTLFOR), 523 (D-CTLREC)).
 func (s *stage) translateFns(u *unit) {
+	var all []*translation
 	for _, site := range s.ownFns(u) {
 		if site.fn.Kind != FnTranslated || s.info.Broken[site.obj] || site.decl.Body == nil {
 			continue
 		}
-		paramsOK, resultOK := s.checkTranslatedParams(u, site), s.checkTranslatedResult(u, site)
-		t := &translator{
-			s: s, u: u, site: site, file: site.obj.File(), exprs: map[syntax.Expr]PExpr{},
-			reads: map[string]*pendingRead{}, reported: map[source.Span]bool{}, letOf: map[syntax.Expr]syntax.Stmt{}, badRes: !resultOK,
-		}
-		body := t.body(site.decl.Body.Stmts)
-		if t.broken && !t.refused && s.errorless() {
-			site.fn.Err = fmt.Errorf(fmtUntranslated, ErrInternal, site.label)
-		}
-		if !paramsOK || !resultOK || t.refused || t.broken || !t.nameReads() {
-			continue
-		}
-		site.fn.Body = body
-		site.fn.Reads = t.finishReads()
+		all = append(all, s.translateFn(u, site))
 	}
+	refuseRecursion(all)
+	capWork(all)
+	for _, tr := range all {
+		tr.finish()
+	}
+}
+
+// translateFn translates one fn's signature and body.
+func (s *stage) translateFn(u *unit, site *fnSite) *translation {
+	paramsOK, resultOK := s.checkTranslatedParams(u, site), s.checkTranslatedResult(u, site)
+	t := &translator{
+		s: s, u: u, site: site, file: site.obj.File(), exprs: map[syntax.Expr]PExpr{},
+		reads: map[string]*pendingRead{}, reported: map[source.Span]bool{}, letOf: map[syntax.Expr]syntax.Stmt{},
+		loopAt: map[Stmt]source.Span{}, callAt: map[*CallFn]source.Span{}, open: map[*ForRange]bool{}, badRes: !resultOK,
+	}
+	return &translation{t: t, body: t.body(site.decl.Body.Stmts), paramsOK: paramsOK, resultOK: resultOK}
+}
+
+// finish gives the fn its Body and Reads, unless something refused or broke it.
+func (tr *translation) finish() {
+	t, site := tr.t, tr.t.site
+	if t.broken && !t.refused && t.s.errorless() {
+		site.fn.Err = fmt.Errorf(fmtUntranslated, ErrInternal, site.label)
+	}
+	if !tr.paramsOK || !tr.resultOK || t.refused || t.broken || !t.nameReads() {
+		return
+	}
+	site.fn.Body = tr.body
+	site.fn.Reads = t.finishReads()
 }
 
 // errorless reports that no bag holds an error: a fn the checker left untranslatable then breaks an invariant (decision 196).
