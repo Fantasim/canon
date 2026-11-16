@@ -284,10 +284,10 @@ var hintPrograms = []hintProgram{
 		derivedRow("byRank_", "p.Tier.rank", "rank", "level"),
 		derivedRow("byRankKeys_", "p.Tier.rank", "rank", "level"),
 		fixedRow("GetId", "p.Tier"),
-		fixedRow("Decode", "p"),
+		fixedRow("Decode", "p"), fixedRow("Decode4", "p"),
 	}},
 	{files: map[string]string{canonFile: hintBakedSrc, "p.tiers.json": `{ "x": { "rank": 1 }, "zed": { "rank": 2 } }`, "p.unit.json": hintUnitJ}, rows: []hintRow{
-		fixedRow("Get", "p.tiers"), fixedRow("Get", "p"), fixedRow("Data", "p"), fixedRow("Build", "p"), fixedRow("PAccess", "p"),
+		fixedRow("Get", "p.tiers"), fixedRow("Get", "p"), fixedRow("Data", "p"), fixedRow("Build", "p"), fixedRow("Build3", "p"), fixedRow("kBulk2", "p"), fixedRow("PAccess", "p"),
 		fixedRow("to_json", "p"), fixedRow("GetRetired", "p.Tier"),
 		derivedRow("tier_ref_", "p.Unit.tier", "tier:", "slot:", `"tier"`, `"slot"`),
 		derivedRow("names", "p.names", "fn names", "fn labels"),

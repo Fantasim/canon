@@ -243,7 +243,7 @@ func bulkConst(c *Const) bool { return BulkCount(c.Type, c.V) >= CppBulkMinElems
 // BulkCount is the elements of v of type t across every level of nested lists, maps and dependent maps: what
 // gen/cpp weighs against CppBulkMinElems before reading a literal from arrays (DECISIONS 392).
 func BulkCount(t TypeRef, v value.Value) int {
-	if t.Elem == nil || t.Kind == types.List && t.KeyedBy != nil || t.Kind != types.List && t.Kind != types.Map && t.Kind != types.DepMap {
+	if !CppNestedContainer(t) {
 		return 0
 	}
 	var items []value.Value
@@ -260,4 +260,46 @@ func BulkCount(t TypeRef, v value.Value) int {
 		n += BulkCount(*t.Elem, it)
 	}
 	return n
+}
+
+// CppNestedContainer reports a container level gen/cpp lays out in arrays, one level of a nested literal and what BulkCount counts: a list not keyed, a map or a dependent map, holding an element, a map its key (CODEGEN.md §5.1, DECISIONS 392).
+func CppNestedContainer(t TypeRef) bool {
+	switch t.Kind {
+	case types.List:
+		return t.KeyedBy == nil && t.Elem != nil
+	case types.Map, types.DepMap:
+		return t.Key != nil && t.Elem != nil
+	default:
+		return false
+	}
+}
+
+// ArrayHeld reports a type an `inline constexpr` array of the emit holds an element of, gen/cpp's array element types: a Bool, an integer, a Float, a Duration, a String or a literal union (as a view), an enum the emit does not open (an opened one is a class holding a std::string, no constant expression), a kind enum, a ref through its id enum or its key, and an optional of one of these; never a list, a map, a record or a variant (CODEGEN.md §5.1, §5.2, DECISIONS 362, 392).
+func (pl *CppNamePlan) ArrayHeld(t TypeRef) bool {
+	switch t.Kind {
+	case types.Bool, types.Int, types.Float, types.Duration, types.String, types.LitUnion, types.VariantKind:
+		return true
+	case types.Enum:
+		e, ok := t.Named.(*Enum)
+		return ok && !OpenEnum(pl.p, pl.e, e)
+	case types.Ref:
+		return pl.IDTable(t) != nil || t.Key != nil && pl.ArrayHeld(*t.Key)
+	case types.Optional:
+		return t.Elem != nil && pl.ArrayHeld(*t.Elem)
+	default:
+		return false
+	}
+}
+
+// NestedArrays reports a type whose literal gen/cpp writes through numbered arrays at some size, for a constant k<NAME>Elems then k<NAME>Elems<N>, N from 1: a CppNestedContainer holding another, each map level's key type and the leaf type below the last level ones ArrayHeld takes. It is the whole type condition gen/cpp's hoisting calls; the data decides the rest there alone (CppBulkMinElems elements by BulkCount, a key of each map level and a leaf at least), so E8005 judges the family from the type whatever the data (CODEGEN.md §5.1, §7.9, DECISIONS 392, 566).
+func (pl *CppNamePlan) NestedArrays(t TypeRef) bool {
+	if !CppNestedContainer(t) || !CppNestedContainer(*t.Elem) {
+		return false
+	}
+	for ; CppNestedContainer(t); t = *t.Elem {
+		if t.Kind != types.List && !pl.ArrayHeld(*t.Key) {
+			return false
+		}
+	}
+	return pl.ArrayHeld(t)
 }

@@ -24,12 +24,12 @@ type flatTree struct {
 	leafT  ir.TypeRef
 }
 
-// flatten lays v of type t out level by level; false for a shape arrays cannot hold: a keyed list,
-// an optional container, a key or leaf arrayElem refuses, or no leaf at all.
+// flatten lays v of type t out level by level, t one ir's NestedArrays takes; false for data arrays
+// cannot hold: a map level without a key, or no leaf at all.
 func (g *gen) flatten(t ir.TypeRef, v value.Value) (flatTree, bool) {
 	var tr flatTree
 	items := []value.Value{v}
-	for nestedContainer(t) {
+	for ir.CppNestedContainer(t) {
 		lvl := flatLevel{t: t, bounds: []int{0}}
 		var next []value.Value
 		for _, it := range items {
@@ -40,32 +40,13 @@ func (g *gen) flatten(t ir.TypeRef, v value.Value) (flatTree, bool) {
 			next, lvl.keys = append(next, children...), append(lvl.keys, keys...)
 			lvl.bounds = append(lvl.bounds, len(next))
 		}
-		if isMap(t.Kind) && !g.keysHeld(*t.Key, lvl.keys) {
+		if isMap(t.Kind) && len(lvl.keys) == 0 {
 			return tr, false
 		}
 		tr.levels, items, t = append(tr.levels, lvl), next, *t.Elem
 	}
-	_, leafOK := g.arrayElem(t)
 	tr.leaves, tr.leafT = items, t
-	return tr, leafOK && len(items) > 0
-}
-
-// keysHeld reports a map level's keys an array holds: some, of a type arrayElem takes.
-func (g *gen) keysHeld(t ir.TypeRef, keys []value.Value) bool {
-	_, ok := g.arrayElem(t)
-	return ok && len(keys) > 0
-}
-
-// nestedContainer reports a list or map type whose elements are held in arrays level by level.
-func nestedContainer(t ir.TypeRef) bool {
-	switch t.Kind {
-	case types.List:
-		return t.KeyedBy == nil && t.Elem != nil
-	case types.Map, types.DepMap:
-		return t.Key != nil && t.Elem != nil
-	default:
-		return false
-	}
+	return tr, len(items) > 0
 }
 
 // containerItems are a list's elements or a map's values, and a map's keys.
@@ -80,11 +61,11 @@ func containerItems(v value.Value) (items, keys []value.Value, ok bool) {
 	}
 }
 
-// hoistedNested is a literal nesting lists or maps built from arrays, the leaves in one, each
-// level's bounds and keys in others, by one loop per level; false for a single level, which
-// hoistedLiteral writes, too few elements, or a shape flatten refuses (DECISIONS 392).
+// hoistedNested is a literal nesting lists or maps built from arrays, one loop per level; false for
+// a type ir's NestedArrays refuses (E8005 judges by the same call), too few elements, or data
+// flatten refuses (DECISIONS 392, 566).
 func (g *gen) hoistedNested(t ir.TypeRef, v value.Value) (string, bool) {
-	if g.pool == nil || !nestedContainer(t) || !nestedContainer(*t.Elem) {
+	if g.pool == nil || !g.pl.NestedArrays(t) {
 		return "", false
 	}
 	tr, ok := g.flatten(t, v)

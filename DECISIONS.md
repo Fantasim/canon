@@ -6622,6 +6622,14 @@ round 2", "PS1 review", "PS2 round 2"):
 566. **A foreign `#define` named like a numbered generated family is `E8005` `foreignFixed`,
      whatever the data's size (CODEGEN.md §7.9).** Reason: v0.3 run (IR-PARTS): `Build<N>`,
      `Decode<N>` and `kBulk<N>` were not judged.
+     [amended in the v0.4 run, IR-DEFINEFAMILIES: the generator writes a fourth numbered
+     family, `k<NAME>Elems<N>` (N from 1), for a constant whose type nests two container levels
+     (each an unkeyed list or a map) over map keys and leaves a constexpr array holds in that
+     emit (a scalar, a closed enum, a ref or an optional of these; never a record, a variant,
+     a list, a map or an opened enum). It is judged by its pattern whatever the constant's size, as `foreignDefine` on the constant,
+     since `@cpp(name:)` on the constant renames it; the three families above stay
+     `foreignFixed`. Any other constant has no numbered array and is not judged for one; one predicate of the
+     name plan answers for the rule and for the generator.]
 
 567. **A `ref` reads a let path through applied record fields (TYPES.md §10.2; amends 481).**
      Reason: v0.3 run (CHECK-PARENKEYS): `h.sub.subs.keys()` inferred a type no public `let`

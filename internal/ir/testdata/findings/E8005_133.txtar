@@ -1,0 +1,32 @@
+DECISIONS 566 (D-DEFINEFAMILIES), CODEGEN.md §7.9: a foreign #define named like Decode<N>, the n-th part of a decoded class's detail::Decode, is E8005 foreignFixed whatever the class's width: this one has one field and Decode4 is never written.
+-- a/a.canon --
+package a
+
+/// Words; the defines keep the names.
+enum Word @cpp(defines: "") {
+  /// Spelled like b's fifth part of Decode.
+  Decode4
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: types }
+-- b/b.canon --
+package b
+
+/// A thing.
+record Thing {
+  /// Its key.
+  a: Int
+}
+
+/// The things.
+let things: [Thing] keyed by a = [{ a: 1 }]
+
+emit cpp { out: "@features/b", namespace: "b", mode: data }
+emit json { out: "out/" }
+-- b.things.json --
+[{ "a": 1 }]
+-- findings.txt --
+error[E8005]  b/b.canon:12:6
+  Decode4 is declared by the generator for b and written as a #define for a.Word.Decode4, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
+
+1 error, 0 warnings in 2 packages (…)

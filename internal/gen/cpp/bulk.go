@@ -42,35 +42,29 @@ func (b *bulk) array(elem string, items []string) string {
 // hoists reports n elements a baked Build writes from an array: the pool is open and n reaches bulkMinElems.
 func (g *gen) hoists(n int) bool { return g.pool != nil && n >= bulkMinElems }
 
-// arrayElem is the constant-expression type an array holds an element of type t as, false for one
-// no constexpr array can hold (an opened enum, a list, a map, a record): a string is its view.
+// arrayElem is the constant-expression type an array holds an element of type t as, false for a
+// type ir's ArrayHeld refuses (an opened enum, a list, a map, a record).
 func (g *gen) arrayElem(t ir.TypeRef) (string, bool) {
-	switch t.Kind {
-	case types.Bool, types.Int, types.Float, types.Duration:
-		return g.storage(t), true
-	case types.String, types.LitUnion:
-		return cppStringView, true
-	case types.Enum:
-		e, ok := t.Named.(*ir.Enum)
-		return g.storage(t), ok && !g.open(e)
-	case types.VariantKind: // a kind enum is closed
-		return g.storage(t), true
-	case types.Ref:
-		if id, ok := g.idEnum(t); ok {
-			return id, true
-		}
-		if t.Key == nil {
-			return "", false
-		}
-		return g.arrayElem(*t.Key)
-	case types.Optional:
-		if t.Elem == nil {
-			return "", false
-		}
-		elem, ok := g.arrayElem(*t.Elem)
-		return fmt.Sprintf(optionalFormat, elem), ok
-	default:
+	if !g.pl.ArrayHeld(t) {
 		return "", false
+	}
+	return g.arrayType(t), true
+}
+
+// arrayType is arrayElem's type of t, one ArrayHeld takes: a string is its view.
+func (g *gen) arrayType(t ir.TypeRef) string {
+	switch t.Kind {
+	case types.String, types.LitUnion:
+		return cppStringView
+	case types.Ref:
+		if id, ok := g.idEnum(t); ok || t.Key == nil {
+			return id
+		}
+		return g.arrayType(*t.Key)
+	case types.Optional:
+		return fmt.Sprintf(optionalFormat, g.arrayType(*t.Elem))
+	default:
+		return g.storage(t)
 	}
 }
 

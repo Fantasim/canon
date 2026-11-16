@@ -135,6 +135,9 @@ record Gauge {
 /// Primes.
 const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23]
 
+/// A grid: two container levels, so its arrays are numbered.
+const GRID = [[1], [2]]
+
 emit cpp { out: "@features/p", namespace: "p", mode: types }
 `
 	hintTextSrc = `package p
@@ -245,6 +248,7 @@ var hintMorePrograms = []hintProgram{
 		defineRow("kHpMin", "p.Gauge.hp", "hp: Int(0..=9)", `hp: Int(0..=9) @cpp(name: "GetLife")`),
 		defineRow("kHpMax", "p.Gauge.hp", "hp: Int(0..=9)", `hp: Int(0..=9) @cpp(name: "GetLife")`),
 		defineRow("kPRIMESElems", "p.PRIMES", "const PRIMES", "@cpp(name: \"FIRSTS\")\nconst PRIMES"),
+		defineRow("kGRIDElems1", "p.GRID", "const GRID", "@cpp(name: \"CELLS\")\nconst GRID"),
 	}},
 	{files: map[string]string{canonFile: hintRow3Src, "lib/lib.canon": hintLib3Src, "lib.tiers.json": hintTierJ, "p.kinds.json": `{ "one": { "rank": 1, "tier": "x", "monster": "M" } }`}, rows: bookRows(
 		bookRow("GetTier", "tier: ref tiers", `tier: ref tiers @cpp(name: "Slot")`, "lib.Book.tier"),

@@ -93,6 +93,7 @@ type stage struct {
 	targets       map[defineKey][]*value.Record       // the entries of each let a dependent field's ref path reads, by key (branchTables)
 	defineNames   map[string][]string                 // per package, the macros its defines header writes (cppDefinesOf)
 	projDefines   map[string]defineSource             // the project's defines by macro name, scanned once (projectDefines)
+	projNames     []string                            // their names sorted, once (sortedDefines)
 }
 
 // unit is one checked package on its way to IR; firstUse is the first type of each imported
