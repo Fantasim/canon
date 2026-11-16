@@ -1,0 +1,28 @@
+SETUP. You work in your own git worktree of the Canon compiler (module github.com/fantasim/canonlang). First run `git merge --ff-only main` there and report the base SHA (it must contain commit f78feb22, "feat(diag): v0.4 codes and messages"). Work only inside your worktree; never edit the main checkout. Never commit, never `git stash`, `git checkout -- <path>`, `git reset`. The ADR is meta/decisions/0027-v04-formulas.md in your worktree (line numbers below are its lines).
+
+THE ADR IS DECISION-COMPLETE. Build exactly what your section says; never redesign. A better idea goes in your report, and you still build the ADR's design. A question the ADR does not answer, a contradiction, or a need for a file outside your scope: STOP that part and report; do not rule it yourself and do not fix a bug outside your section.
+
+READ FIRST: ADR §0 (lines 35-139) and §22.1 (lines 7197-7330), then your unit's row in §22.2's table and your section(s) (given below), the spec sections they cite, DOCTRINE.md §3-§5, .claude/rules/go.md.
+
+SPEC TEXTS. You never edit SPEC.md, CLI.md, DECISIONS.md or spec/*.md. Where §22.2 (lines 7363-7399) holds a spec or ERRORS.md block back to your unit, the orchestrator writes it into your worktree after your report: a test that fails ONLY because that block is not in the document yet is expected; name the test and the block in your report. Everything else must be green.
+
+TESTS. Failing test first (ADR §0): write your section's tests first and show they fail on unchanged production files (to prove it, copy files aside and back; never git stash). A test that does not fail on unchanged code means the ADR's reading was wrong: STOP and report (exceptions: a test the section calls a pin, which says how to prove it can fail; equivalence tests whose cost assertion fails first). Each test cites the rule it proves; every new code or variant you report gets its txtar; a txtar outside a harness directory cites DECISIONS items only, never a spec rule id. A new testdata directory read as goldens is registered in internal/testkit/rules_scan_test.go. Goldens are regenerated with -update only, never typed; read every golden diff and classify each hunk by ADR section; a hunk your section does not explain: STOP and report.
+
+VERIFY (copy exactly; run tests in the foreground; leave no polling loop behind; kill only your own processes, by pid):
+  systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local go test -timeout 300s ./<your packages>/...
+- Heavy runs (internal/eval, -race, fuzz, internal/ir's suite, the C++/Go/TS golden compiles, internal/gen/cpp and internal/gen/go compile suites, conformance runs of generated code) are prefixed with /var/tmp/canon-v040/heavy.sh (two machine-wide slots): `/var/tmp/canon-v040/heavy.sh systemd-run ... go test ...`. A C++-compiling or internal/ir suite may use -timeout 1200s, never more memory. Fuzzing always -parallel 4. Put GOTMPDIR/TMPDIR under /var/tmp/canon-v040/<unit>/ and delete it when done.
+- `-race` where you touch concurrency. `go build ./... && go vet ./...`.
+- A generator or runtime-text unit also runs internal/cli's TestCommands, internal/testkit/golden's TestExamples and `make diag-check`; a unit that changes a runtime text regenerates every runtime copy under examples/ and internal/gen/*/testdata/golden/.
+- The audit, always: `cd tools/audit && go run . check --repo ../.. --quiet` (must PASS: 0 new, 0 grew; constants-room rule in ADR lines 7289-7306).
+- Do NOT run the full `make check` (the orchestrator does).
+
+REPORT BACK (final message, plain text): your worktree path and base SHA; files touched; the failing-first evidence; the command log tails (ok/FAIL lines); every golden moved and the ADR section explaining it; tests red only for a held-back spec block (name the block and its ADR line); spec gaps or contradictions found; any choice not in the ADR; what is unverified. Send your final report; do not stop without it.
+
+LESSONS FROM EARLIER UNITS OF THIS RUN (they failed review for these):
+- Cite a decision as `DECISIONS 547 (D-TSBRAND)`: the number first (ADR §1's table, lines 177-200), never the tag alone.
+- A test must reach the scenario its section names: assert the exact error code or value, never only its type or presence.
+- Never wait with `until ! pgrep -f "<pattern>"`: the loop's own shell matches the pattern and never ends. Run tests in the foreground.
+- A unit that changes any generated text (a generator, a runtime text, a conformance file, a message) also runs `./internal/build/...` (through heavy.sh, -timeout 600s): its testdata/conform and testdata/builds goldens hold generated files and messages, and a gate went red on three of them that a builder had not run.
+- Your worktree's base moves: before your final VERIFY run `git merge --ff-only main` again if it applies cleanly (no local commits); say in the report which main commit your final test run was on.
+
+REPORT RULE (added 2026-11-16 after three agents ended without one): your work is not delivered until your final report is sent. If you start a test run in the background, do not end your turn while it is pending: when its completion notice arrives, read the result and continue; your last action is always the report. Prefer foreground runs with a long timeout (up to 10 minutes) for anything you must wait for.
