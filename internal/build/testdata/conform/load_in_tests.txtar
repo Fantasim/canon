@@ -64,7 +64,7 @@ void Capture(std::string_view code, std::string_view /*message*/) {
 struct DoubleVector {
     int64_t n;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr DoubleVector kDouble[] = {
@@ -83,12 +83,11 @@ int RunBConformance() {
     for (const DoubleVector& v : kDouble) {
         g_code = std::string_view();
         const int64_t got = Double(v.n);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "b: double(n=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "b: double(n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<long long>(v.n), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }

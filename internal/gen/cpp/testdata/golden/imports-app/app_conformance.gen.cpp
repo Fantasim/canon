@@ -18,7 +18,7 @@ void Capture(std::string_view code, std::string_view /*message*/) {
 struct WarmVector {
     ::demo::base::Color c;
     bool want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr WarmVector kWarm[] = {
@@ -34,12 +34,11 @@ int RunAppConformance() {
     for (const WarmVector& v : kWarm) {
         g_code = std::string_view();
         const bool got = Warm(v.c);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.app: warm(c=%.*s) = %s [%.*s], canon says %s [%.*s]\n",
+                         "demo.app: warm(c=%.*s) = %s [%.*s], canon says %s [%s]\n",
                          static_cast<int>(ToName(v.c).size()), ToName(v.c).data(), got ? "true" : "false",
-                         static_cast<int>(g_code.size()), g_code.data(), v.want ? "true" : "false",
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), v.want ? "true" : "false", v.code);
             ++failures;
         }
     }

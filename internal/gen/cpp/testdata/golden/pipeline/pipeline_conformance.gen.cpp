@@ -20,7 +20,7 @@ struct PotionHealForVector {
     int64_t heal;
     int64_t missingHp;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr PotionHealForVector kPotionHealFor[] = {
@@ -45,12 +45,12 @@ int RunPipelineConformance() {
     for (const PotionHealForVector& v : kPotionHealFor) {
         g_code = std::string_view();
         const int64_t got = detail::Potion_healFor(v.heal, v.missingHp);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "pipeline: Potion.healFor(heal=%lld, missingHp=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "pipeline: Potion.healFor(heal=%lld, missingHp=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<long long>(v.heal), static_cast<long long>(v.missingHp),
                          static_cast<long long>(got), static_cast<int>(g_code.size()), g_code.data(),
-                         static_cast<long long>(v.want), static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }

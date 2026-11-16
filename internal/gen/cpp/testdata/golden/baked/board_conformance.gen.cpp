@@ -2,6 +2,7 @@
 // Conformance vectors of package demo.board, computed by the Canon evaluator.
 #include "board.gen.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <string>
@@ -21,7 +22,7 @@ struct DoubledVector {
     Element e;
     int64_t n;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr DoubledVector kDoubled[] = {
@@ -31,18 +32,18 @@ constexpr DoubledVector kDoubled[] = {
 
 struct CrewNameVector {
     Tone t;
-    std::string_view want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    struct { const char* p; std::size_t n; } want;
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr CrewNameVector kCrewName[] = {
-    {Tone::loud, "bob", ""},
+    {Tone::loud, {"bob", 3}, ""},
 };
 
 struct PickColumnVector {
     int64_t n;
     ColumnId want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr PickColumnVector kPickColumn[] = {
@@ -58,38 +59,36 @@ int RunBoardConformance() {
     for (const DoubledVector& v : kDoubled) {
         g_code = std::string_view();
         const int64_t got = Doubled(v.e, v.n);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.board: doubled(e=%.*s, n=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.board: doubled(e=%.*s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<int>(ToName(v.e).size()), ToName(v.e).data(), static_cast<long long>(v.n),
                          static_cast<long long>(got), static_cast<int>(g_code.size()), g_code.data(),
-                         static_cast<long long>(v.want), static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const CrewNameVector& v : kCrewName) {
         g_code = std::string_view();
         const std::string got = CrewName(v.t);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
-                         "demo.board: crewName(t=%.*s) = %.*s [%.*s], canon says %.*s [%.*s]\n",
+                         "demo.board: crewName(t=%.*s) = %.*s [%.*s], canon says %.*s [%s]\n",
                          static_cast<int>(ToName(v.t).size()), ToName(v.t).data(),
                          static_cast<int>(got.size()), got.data(), static_cast<int>(g_code.size()), g_code.data(),
-                         static_cast<int>(v.want.size()), v.want.data(),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(v.want.n), v.want.p, v.code);
             ++failures;
         }
     }
     for (const PickColumnVector& v : kPickColumn) {
         g_code = std::string_view();
         const ColumnId got = PickColumn(v.n);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.board: pickColumn(n=%lld) = %.*s [%.*s], canon says %.*s [%.*s]\n",
+                         "demo.board: pickColumn(n=%lld) = %.*s [%.*s], canon says %.*s [%s]\n",
                          static_cast<long long>(v.n), static_cast<int>(ToWire(got).size()), ToWire(got).data(),
                          static_cast<int>(g_code.size()), g_code.data(),
-                         static_cast<int>(ToWire(v.want).size()), ToWire(v.want).data(),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(ToWire(v.want).size()), ToWire(v.want).data(), v.code);
             ++failures;
         }
     }

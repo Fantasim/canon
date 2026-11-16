@@ -174,6 +174,8 @@ func (g *gen) strLit(s string) string {
 		return viewLit(s)
 	case arrayForm:
 		return fmt.Sprintf(viewFormat, quote(s), len(s))
+	case pairForm:
+		return fmt.Sprintf(textCellFormat, quote(s), len(s))
 	default:
 		return stringLit(s)
 	}
@@ -195,9 +197,7 @@ func viewLit(s string) string {
 	return fmt.Sprintf(viewFormat, quote(s), len(s))
 }
 
-// inForm is text written with strings in form f: viewForm where a string is a std::string_view (a
-// constexpr constant or cell, a conformance vector), arrayForm in a constexpr array, every string
-// sized from its raw length, which no compiler then measures in constant evaluation.
+// inForm is text written with strings in form f: viewForm for a std::string_view, arrayForm (sized, never measured) in a constexpr array, pairForm (a `const char*` and its length) in a conformance vector.
 func (g *gen) inForm(f strForm, text func() string) string {
 	prev := g.strs
 	g.strs = f

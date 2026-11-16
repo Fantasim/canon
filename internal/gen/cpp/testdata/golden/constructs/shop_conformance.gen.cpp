@@ -2,6 +2,7 @@
 // Conformance vectors of package demo.shop, computed by the Canon evaluator.
 #include "shop.gen.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -19,15 +20,15 @@ void Capture(std::string_view code, std::string_view /*message*/) {
     if (g_code.empty()) g_code = code;
 }
 
-std::string Show(std::optional<int64_t> v) { return v ? std::to_string(*v) : "none"; }
+std::string Show(bool ok, int64_t v) { return ok ? std::to_string(v) : "none"; }
 
-std::string Show(std::optional<std::string_view> v) { return v ? std::string(*v) : "none"; }
+std::string Show(bool ok, const char* p, std::size_t n) { return ok ? std::string(p, n) : "none"; }
 
 struct RewardItemTotalVector {
     int64_t count;
     int64_t times;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr RewardItemTotalVector kRewardItemTotal[] = {
@@ -40,7 +41,7 @@ struct ItemDiscountedVector {
     int64_t code_;
     int64_t pct;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr ItemDiscountedVector kItemDiscounted[] = {
@@ -54,7 +55,7 @@ struct ItemWorthVector {
     RewardKind reward;
     int64_t times;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr ItemWorthVector kItemWorth[] = {
@@ -64,51 +65,51 @@ constexpr ItemWorthVector kItemWorth[] = {
 };
 
 struct ItemBonusOrVector {
-    std::optional<int64_t> bonus;
+    struct { bool ok; int64_t v; } bonus;
     int64_t d;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr ItemBonusOrVector kItemBonusOr[] = {
-    {std::nullopt, 7, 7, ""},
-    {5, 7, 5, ""},
+    {{false, 0}, 7, 7, ""},
+    {{true, 5}, 7, 5, ""},
 };
 
 struct ItemOriginXVector {
-    std::optional<int64_t> origin_x;
+    struct { bool ok; int64_t v; } origin_x;
     int64_t d;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr ItemOriginXVector kItemOriginX[] = {
-    {std::nullopt, 1, 1, ""},
-    {-3, 1, -3, ""},
+    {{false, 0}, 1, 1, ""},
+    {{true, -3}, 1, -3, ""},
 };
 
 struct ItemNoteOrVector {
-    std::optional<std::string_view> note;
-    std::string_view s;
-    std::string_view want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    struct { bool ok; const char* p; std::size_t n; } note;
+    struct { const char* p; std::size_t n; } s;
+    struct { const char* p; std::size_t n; } want;
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr ItemNoteOrVector kItemNoteOr[] = {
-    {std::nullopt, "x", "x", ""},
-    {"heavy", "x", "heavy", ""},
+    {{false, "", 0}, {"x", 1}, {"x", 1}, ""},
+    {{true, "heavy", 5}, {"x", 1}, {"heavy", 5}, ""},
 };
 
 struct NodeNextLabelVector {
-    std::optional<std::string_view> next_label;
-    std::string_view s;
-    std::string_view want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    struct { bool ok; const char* p; std::size_t n; } next_label;
+    struct { const char* p; std::size_t n; } s;
+    struct { const char* p; std::size_t n; } want;
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr NodeNextLabelVector kNodeNextLabel[] = {
-    {std::nullopt, "x", "x", ""},
-    {"second", "x", "second", ""},
+    {{false, "", 0}, {"x", 1}, {"x", 1}, ""},
+    {{true, "second", 6}, {"x", 1}, {"second", 6}, ""},
 };
 
 struct MixVector {
@@ -117,7 +118,7 @@ struct MixVector {
     int64_t c;
     int64_t d;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr MixVector kMix[] = {
@@ -131,31 +132,31 @@ constexpr MixVector kMix[] = {
 struct LabelVector {
     Tone t;
     int64_t n;
-    std::string_view want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    struct { const char* p; std::size_t n; } want;
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr LabelVector kLabel[] = {
-    {Tone::warning, 3, "warning:3", ""},
-    {Tone::series_1, -2, "series_1:-2", ""},
-    {Tone::legacy, 0, "legacy:0", ""},
+    {Tone::warning, 3, {"warning:3", 9}, ""},
+    {Tone::series_1, -2, {"series_1:-2", 11}, ""},
+    {Tone::legacy, 0, {"legacy:0", 8}, ""},
 };
 
 struct NulLabelVector {
     int64_t n;
-    std::string_view want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    struct { const char* p; std::size_t n; } want;
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr NulLabelVector kNulLabel[] = {
-    {3, std::string_view("a\000b:3", 5), ""},
+    {3, {"a\000b:3", 5}, ""},
 };
 
 struct RatioVector {
     double a;
     double b;
     double want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr RatioVector kRatio[] = {
@@ -168,7 +169,7 @@ constexpr RatioVector kRatio[] = {
 struct GrowVector {
     int64_t x;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr GrowVector kGrow[] = {
@@ -180,7 +181,7 @@ constexpr GrowVector kGrow[] = {
 struct HalfVector {
     int64_t d;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr HalfVector kHalf[] = {
@@ -193,7 +194,7 @@ struct PickVector {
     int64_t a;
     int64_t b;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr PickVector kPick[] = {
@@ -205,7 +206,7 @@ struct SafeVector {
     int64_t a;
     int64_t b;
     bool want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr SafeVector kSafe[] = {
@@ -218,7 +219,7 @@ constexpr SafeVector kSafe[] = {
 struct AroundVector {
     int64_t x;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr AroundVector kAround[] = {
@@ -230,7 +231,7 @@ constexpr AroundVector kAround[] = {
 struct ShrinkVector {
     double x;
     double want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr ShrinkVector kShrink[] = {
@@ -242,7 +243,7 @@ constexpr ShrinkVector kShrink[] = {
 struct RoundedVector {
     double x;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr RoundedVector kRounded[] = {
@@ -255,7 +256,7 @@ struct ClampToVector {
     int64_t x;
     int64_t hi;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr ClampToVector kClampTo[] = {
@@ -269,7 +270,7 @@ struct MinOfVector {
     int64_t b;
     int64_t c;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr MinOfVector kMinOf[] = {
@@ -280,7 +281,7 @@ constexpr MinOfVector kMinOf[] = {
 struct IsLoudVector {
     Tone t;
     bool want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr IsLoudVector kIsLoud[] = {
@@ -292,7 +293,7 @@ constexpr IsLoudVector kIsLoud[] = {
 struct LevelUpVector {
     int64_t level;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr LevelUpVector kLevelUp[] = {
@@ -306,7 +307,7 @@ struct GuardedVector {
     int64_t x;
     int64_t y;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr GuardedVector kGuarded[] = {
@@ -320,7 +321,7 @@ constexpr GuardedVector kGuarded[] = {
 struct RescopedVector {
     int64_t x;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr RescopedVector kRescoped[] = {
@@ -330,31 +331,31 @@ constexpr RescopedVector kRescoped[] = {
 };
 
 struct EchoVector {
-    std::string_view s;
-    std::string_view want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    struct { const char* p; std::size_t n; } s;
+    struct { const char* p; std::size_t n; } want;
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr EchoVector kEcho[] = {
-    {"a b", "a b", ""},
-    {"", "", ""},
+    {{"a b", 3}, {"a b", 3}, ""},
+    {{"", 0}, {"", 0}, ""},
 };
 
 struct PickShelfVector {
     bool front;
-    std::string_view want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    struct { const char* p; std::size_t n; } want;
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr PickShelfVector kPickShelf[] = {
-    {true, "front", ""},
-    {false, "back", ""},
+    {true, {"front", 5}, ""},
+    {false, {"back", 4}, ""},
 };
 
 struct UnitVector {
     double x;
     double want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr UnitVector kUnit[] = {
@@ -368,7 +369,7 @@ constexpr UnitVector kUnit[] = {
 struct IncVector {
     int64_t new_;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr IncVector kInc[] = {
@@ -379,7 +380,7 @@ constexpr IncVector kInc[] = {
 struct IncTwiceVector {
     int64_t x;
     int64_t want;
-    std::string_view code;  // expected error code; empty when `want` is expected
+    const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr IncTwiceVector kIncTwice[] = {
@@ -395,353 +396,327 @@ int RunShopConformance() {
     for (const RewardItemTotalVector& v : kRewardItemTotal) {
         g_code = std::string_view();
         const int64_t got = detail::RewardItem_total(v.count, v.times);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: Reward.item.total(count=%lld, times=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: Reward.item.total(count=%lld, times=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<long long>(v.count), static_cast<long long>(v.times), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const ItemDiscountedVector& v : kItemDiscounted) {
         g_code = std::string_view();
         const int64_t got = detail::Item_discounted(v.code_, v.pct);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: Item.discounted(code=%lld, pct=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: Item.discounted(code=%lld, pct=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<long long>(v.code_), static_cast<long long>(v.pct), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const ItemWorthVector& v : kItemWorth) {
         g_code = std::string_view();
         const int64_t got = detail::Item_worth(v.reward, v.times);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: Item.worth(reward=%.*s, times=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: Item.worth(reward=%.*s, times=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<int>(ToName(v.reward).size()), ToName(v.reward).data(),
                          static_cast<long long>(v.times), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const ItemBonusOrVector& v : kItemBonusOr) {
         g_code = std::string_view();
-        const int64_t got = detail::Item_bonusOr(v.bonus, v.d);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        const int64_t got = detail::Item_bonusOr(v.bonus.ok ? std::optional<int64_t>(v.bonus.v) : std::nullopt, v.d);
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: Item.bonusOr(bonus=%s, d=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
-                         Show(v.bonus).c_str(), static_cast<long long>(v.d), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         "demo.shop: Item.bonusOr(bonus=%s, d=%lld) = %lld [%.*s], canon says %lld [%s]\n",
+                         Show(v.bonus.ok, v.bonus.v).c_str(), static_cast<long long>(v.d), static_cast<long long>(got),
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const ItemOriginXVector& v : kItemOriginX) {
         g_code = std::string_view();
-        const int64_t got = detail::Item_originX(v.origin_x, v.d);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        const int64_t got = detail::Item_originX(v.origin_x.ok ? std::optional<int64_t>(v.origin_x.v) : std::nullopt, v.d);
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: Item.originX(origin_x=%s, d=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
-                         Show(v.origin_x).c_str(), static_cast<long long>(v.d), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         "demo.shop: Item.originX(origin_x=%s, d=%lld) = %lld [%.*s], canon says %lld [%s]\n",
+                         Show(v.origin_x.ok, v.origin_x.v).c_str(), static_cast<long long>(v.d),
+                         static_cast<long long>(got), static_cast<int>(g_code.size()), g_code.data(),
+                         static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const ItemNoteOrVector& v : kItemNoteOr) {
         g_code = std::string_view();
-        const std::string got = detail::Item_noteOr(v.note, v.s);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        const std::string got = detail::Item_noteOr(v.note.ok ? std::optional<std::string_view>(std::string_view(v.note.p, v.note.n)) : std::nullopt, std::string_view(v.s.p, v.s.n));
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
-                         "demo.shop: Item.noteOr(note=%s, s=%.*s) = %.*s [%.*s], canon says %.*s [%.*s]\n",
-                         Show(v.note).c_str(), static_cast<int>(v.s.size()), v.s.data(),
+                         "demo.shop: Item.noteOr(note=%s, s=%.*s) = %.*s [%.*s], canon says %.*s [%s]\n",
+                         Show(v.note.ok, v.note.p, v.note.n).c_str(), static_cast<int>(v.s.n), v.s.p,
                          static_cast<int>(got.size()), got.data(), static_cast<int>(g_code.size()), g_code.data(),
-                         static_cast<int>(v.want.size()), v.want.data(),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(v.want.n), v.want.p, v.code);
             ++failures;
         }
     }
     for (const NodeNextLabelVector& v : kNodeNextLabel) {
         g_code = std::string_view();
-        const std::string got = detail::Node_nextLabel(v.next_label, v.s);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        const std::string got = detail::Node_nextLabel(v.next_label.ok ? std::optional<std::string_view>(std::string_view(v.next_label.p, v.next_label.n)) : std::nullopt, std::string_view(v.s.p, v.s.n));
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
-                         "demo.shop: Node.nextLabel(next_label=%s, s=%.*s) = %.*s [%.*s], canon says %.*s [%.*s]\n",
-                         Show(v.next_label).c_str(), static_cast<int>(v.s.size()), v.s.data(),
+                         "demo.shop: Node.nextLabel(next_label=%s, s=%.*s) = %.*s [%.*s], canon says %.*s [%s]\n",
+                         Show(v.next_label.ok, v.next_label.p, v.next_label.n).c_str(), static_cast<int>(v.s.n), v.s.p,
                          static_cast<int>(got.size()), got.data(), static_cast<int>(g_code.size()), g_code.data(),
-                         static_cast<int>(v.want.size()), v.want.data(),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(v.want.n), v.want.p, v.code);
             ++failures;
         }
     }
     for (const MixVector& v : kMix) {
         g_code = std::string_view();
         const int64_t got = Mix(v.a, v.b, v.c, v.d);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: mix(a=%lld, b=%lld, c=%lld, d=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: mix(a=%lld, b=%lld, c=%lld, d=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<long long>(v.a), static_cast<long long>(v.b), static_cast<long long>(v.c),
                          static_cast<long long>(v.d), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const LabelVector& v : kLabel) {
         g_code = std::string_view();
         const std::string got = Label(v.t, v.n);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
-                         "demo.shop: label(t=%.*s, n=%lld) = %.*s [%.*s], canon says %.*s [%.*s]\n",
+                         "demo.shop: label(t=%.*s, n=%lld) = %.*s [%.*s], canon says %.*s [%s]\n",
                          static_cast<int>(ToName(v.t).size()), ToName(v.t).data(), static_cast<long long>(v.n),
                          static_cast<int>(got.size()), got.data(), static_cast<int>(g_code.size()), g_code.data(),
-                         static_cast<int>(v.want.size()), v.want.data(),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(v.want.n), v.want.p, v.code);
             ++failures;
         }
     }
     for (const NulLabelVector& v : kNulLabel) {
         g_code = std::string_view();
         const std::string got = NulLabel(v.n);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
-                         "demo.shop: nulLabel(n=%lld) = %.*s [%.*s], canon says %.*s [%.*s]\n",
+                         "demo.shop: nulLabel(n=%lld) = %.*s [%.*s], canon says %.*s [%s]\n",
                          static_cast<long long>(v.n), static_cast<int>(got.size()), got.data(),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<int>(v.want.size()), v.want.data(),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<int>(v.want.n), v.want.p, v.code);
             ++failures;
         }
     }
     for (const RatioVector& v : kRatio) {
         g_code = std::string_view();
         const double got = Ratio(v.a, v.b);
-        if (g_code != v.code || (v.code.empty() && std::memcmp(&got, &v.want, sizeof got) != 0)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
-                         "demo.shop: ratio(a=%.17g, b=%.17g) = %.17g [%.*s], canon says %.17g [%.*s]\n",
+                         "demo.shop: ratio(a=%.17g, b=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
                          static_cast<double>(v.a), static_cast<double>(v.b), static_cast<double>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<double>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<double>(v.want), v.code);
             ++failures;
         }
     }
     for (const GrowVector& v : kGrow) {
         g_code = std::string_view();
         const int64_t got = Grow(v.x);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: grow(x=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: grow(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<long long>(v.x), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const HalfVector& v : kHalf) {
         g_code = std::string_view();
         const int64_t got = Half(v.d);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: half(d=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: half(d=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<long long>(v.d), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const PickVector& v : kPick) {
         g_code = std::string_view();
         const int64_t got = Pick(v.flag, v.a, v.b);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: pick(flag=%s, a=%lld, b=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: pick(flag=%s, a=%lld, b=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          v.flag ? "true" : "false", static_cast<long long>(v.a), static_cast<long long>(v.b),
                          static_cast<long long>(got), static_cast<int>(g_code.size()), g_code.data(),
-                         static_cast<long long>(v.want), static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const SafeVector& v : kSafe) {
         g_code = std::string_view();
         const bool got = Safe(v.a, v.b);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: safe(a=%lld, b=%lld) = %s [%.*s], canon says %s [%.*s]\n",
+                         "demo.shop: safe(a=%lld, b=%lld) = %s [%.*s], canon says %s [%s]\n",
                          static_cast<long long>(v.a), static_cast<long long>(v.b), got ? "true" : "false",
-                         static_cast<int>(g_code.size()), g_code.data(), v.want ? "true" : "false",
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), v.want ? "true" : "false", v.code);
             ++failures;
         }
     }
     for (const AroundVector& v : kAround) {
         g_code = std::string_view();
         const int64_t got = Around(v.x);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: around(x=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: around(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<long long>(v.x), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const ShrinkVector& v : kShrink) {
         g_code = std::string_view();
         const double got = Shrink(v.x);
-        if (g_code != v.code || (v.code.empty() && std::memcmp(&got, &v.want, sizeof got) != 0)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
-                         "demo.shop: shrink(x=%.17g) = %.17g [%.*s], canon says %.17g [%.*s]\n",
+                         "demo.shop: shrink(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
                          static_cast<double>(v.x), static_cast<double>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<double>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<double>(v.want), v.code);
             ++failures;
         }
     }
     for (const RoundedVector& v : kRounded) {
         g_code = std::string_view();
         const int64_t got = Rounded(v.x);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: rounded(x=%.17g) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: rounded(x=%.17g) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<double>(v.x), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const ClampToVector& v : kClampTo) {
         g_code = std::string_view();
         const int64_t got = ClampTo(v.x, v.hi);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: clampTo(x=%lld, hi=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: clampTo(x=%lld, hi=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<long long>(v.x), static_cast<long long>(v.hi), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const MinOfVector& v : kMinOf) {
         g_code = std::string_view();
         const int64_t got = MinOf(v.a, v.b, v.c);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: minOf(a=%lld, b=%lld, c=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: minOf(a=%lld, b=%lld, c=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<long long>(v.a), static_cast<long long>(v.b), static_cast<long long>(v.c),
                          static_cast<long long>(got), static_cast<int>(g_code.size()), g_code.data(),
-                         static_cast<long long>(v.want), static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const IsLoudVector& v : kIsLoud) {
         g_code = std::string_view();
         const bool got = IsLoud(v.t);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: isLoud(t=%.*s) = %s [%.*s], canon says %s [%.*s]\n",
+                         "demo.shop: isLoud(t=%.*s) = %s [%.*s], canon says %s [%s]\n",
                          static_cast<int>(ToName(v.t).size()), ToName(v.t).data(), got ? "true" : "false",
-                         static_cast<int>(g_code.size()), g_code.data(), v.want ? "true" : "false",
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), v.want ? "true" : "false", v.code);
             ++failures;
         }
     }
     for (const LevelUpVector& v : kLevelUp) {
         g_code = std::string_view();
         const int64_t got = LevelUp(v.level);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: levelUp(level=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: levelUp(level=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<long long>(v.level), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const GuardedVector& v : kGuarded) {
         g_code = std::string_view();
         const int64_t got = Guarded(v.x, v.y);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: guarded(x=%lld, y=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: guarded(x=%lld, y=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<long long>(v.x), static_cast<long long>(v.y), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const RescopedVector& v : kRescoped) {
         g_code = std::string_view();
         const int64_t got = Rescoped(v.x);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: rescoped(x=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: rescoped(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<long long>(v.x), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const EchoVector& v : kEcho) {
         g_code = std::string_view();
-        const std::string got = Echo(v.s);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        const std::string got = Echo(std::string_view(v.s.p, v.s.n));
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
-                         "demo.shop: echo(s=%.*s) = %.*s [%.*s], canon says %.*s [%.*s]\n",
-                         static_cast<int>(v.s.size()), v.s.data(), static_cast<int>(got.size()), got.data(),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<int>(v.want.size()), v.want.data(),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         "demo.shop: echo(s=%.*s) = %.*s [%.*s], canon says %.*s [%s]\n",
+                         static_cast<int>(v.s.n), v.s.p, static_cast<int>(got.size()), got.data(),
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<int>(v.want.n), v.want.p, v.code);
             ++failures;
         }
     }
     for (const PickShelfVector& v : kPickShelf) {
         g_code = std::string_view();
         const std::string got = PickShelf(v.front);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
-                         "demo.shop: pickShelf(front=%s) = %.*s [%.*s], canon says %.*s [%.*s]\n",
+                         "demo.shop: pickShelf(front=%s) = %.*s [%.*s], canon says %.*s [%s]\n",
                          v.front ? "true" : "false", static_cast<int>(got.size()), got.data(),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<int>(v.want.size()), v.want.data(),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<int>(v.want.n), v.want.p, v.code);
             ++failures;
         }
     }
     for (const UnitVector& v : kUnit) {
         g_code = std::string_view();
         const double got = Unit(v.x);
-        if (g_code != v.code || (v.code.empty() && std::memcmp(&got, &v.want, sizeof got) != 0)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
-                         "demo.shop: unit(x=%.17g) = %.17g [%.*s], canon says %.17g [%.*s]\n",
+                         "demo.shop: unit(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
                          static_cast<double>(v.x), static_cast<double>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<double>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<double>(v.want), v.code);
             ++failures;
         }
     }
     for (const IncVector& v : kInc) {
         g_code = std::string_view();
         const int64_t got = Inc(v.new_);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: inc(new=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: inc(new=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<long long>(v.new_), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
     for (const IncTwiceVector& v : kIncTwice) {
         g_code = std::string_view();
         const int64_t got = IncTwice(v.x);
-        if (g_code != v.code || (v.code.empty() && got != v.want)) {
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
-                         "demo.shop: incTwice(x=%lld) = %lld [%.*s], canon says %lld [%.*s]\n",
+                         "demo.shop: incTwice(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          static_cast<long long>(v.x), static_cast<long long>(got),
-                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want),
-                         static_cast<int>(v.code.size()), v.code.data());
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }

@@ -354,7 +354,7 @@ const (
 	captureFunc             = "Capture"
 	wantField               = "want"
 	fieldDeclFormat         = "%s %s;"
-	codeFieldLine           = "std::string_view code;  // expected error code; empty when `want` is expected"
+	codeFieldLine           = "const char* code;  // expected error code; empty when `want` is expected"
 	arrayOpenFormat         = "constexpr %s %s[] = {\n"
 	vectorPrefix            = "v."
 	loopOpenFormat          = "for (const %s& v : %s) {"
@@ -365,7 +365,7 @@ const (
 	andSep                  = " && "
 	unionCheckFormat        = "if (%s) dec.Fail(%s, \"unknown value \" + %s);"
 	memcmpFormat            = "std::memcmp(&%s, &%s, sizeof %s) != 0"
-	failTestFormat          = "if (g_code != v.code || (v.code.empty() && %s)) {"
+	failTestFormat          = "if (g_code != std::string_view(v.code) || (v.code[0] == '\\0' && %s)) {"
 	failuresIncrement       = "++failures;"
 	fprintfOpen             = "std::fprintf("
 	stderrArg               = "stderr"
@@ -424,14 +424,12 @@ const (
 	bitsLoopFormat     = "for (%s m : bits) {"
 	bitsTestFormat     = "if ((n & static_cast<uint64_t>(m)) != 0) %s.push_back(m);"
 	showFunc           = "Show"
-	showCallFormat     = "Show(%s).c_str()"
-	vectorRowFormat    = "{%s, %s, %s},"
-	showIntFormat      = "std::string Show(std::optional<%s> v) { return v ? std::to_string(*v) : \"none\"; }\n"
-	showStringFormat   = "std::string Show(std::optional<%s> v) { return v ? std::string(*v) : \"none\"; }\n"
-	showNameFormat     = "std::string Show(std::optional<%s> v) { return v ? std::string(" + ir.CppToName + "(*v)) : \"none\"; }\n"
-	showBoolFormat     = "std::string Show(std::optional<%s> v) { return v ? (*v ? \"true\" : \"false\") : \"none\"; }\n"
-	showFloatFormat    = "std::string Show(std::optional<%s> v) {\n    if (!v) return \"none\";\n" +
-		"    char text[32];\n    std::snprintf(text, sizeof text, \"%%.17g\", *v);\n    return text;\n}\n"
+	vectorRowFormat    = bracedFormat + comma
+	showIntFormat      = "std::string Show(bool ok, %s v) { return ok ? std::to_string(v) : \"none\"; }\n"
+	showNameFormat     = "std::string Show(bool ok, %s v) { return ok ? std::string(" + ir.CppToName + "(v)) : \"none\"; }\n"
+	showBoolFormat     = "std::string Show(bool ok, %s v) { return ok ? (v ? \"true\" : \"false\") : \"none\"; }\n"
+	showFloatFormat    = "std::string Show(bool ok, %s v) {\n    if (!ok) return \"none\";\n" +
+		"    char text[32];\n    std::snprintf(text, sizeof text, \"%%.17g\", v);\n    return text;\n}\n"
 )
 
 // Resolving refs at load (CODEGEN.md §5.8, §5.9, §5.11; log-2026-09-24, gen/cpp round 3).

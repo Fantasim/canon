@@ -3,11 +3,11 @@ package cppgen
 import (
 	_ "embed"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
-	"github.com/fantasim/canonlang/internal/value"
 )
 
 var (
@@ -27,9 +27,10 @@ type vectorSet struct {
 	structName string
 	arrayName  string
 	inputs     []input // receiver paths, then parameters
+	want       input   // the expected result
 }
 
-// input is one field of a vector: its Canon name, its C++ name, its type.
+// input is one input of a vector, or its expected result: its Canon name, its C++ field, its type.
 type input struct {
 	name, field string
 	t           ir.TypeRef
@@ -90,8 +91,9 @@ func (g *gen) vectorSet(sc *scope, fn *ir.ExportFn, label, owner, call string) v
 	for _, p := range fn.Params {
 		s.inputs = append(s.inputs, input{name: p.Name, field: vectorField(p.Name), t: p.Type})
 	}
+	s.want = input{name: wantField, field: wantField, t: fn.Result}
 	fields := newScope(s.structName)
-	for _, in := range append(s.inputs, input{name: wantField, field: wantField}, input{name: codeField, field: codeField}) {
+	for _, in := range append(slices.Clip(s.inputs), s.want, input{field: codeField}) {
 		g.fail(fields.add(in.field, label))
 	}
 	if len(fn.Vectors) == 0 {
@@ -108,122 +110,58 @@ func vectorField(name string) string {
 	return verbatim(name)
 }
 
-// vectorType is a vector field's type: the pure type, a view for a String or a ref's string key, a baked table id's enum (CODEGEN.md §5.8).
-func (g *gen) vectorType(t ir.TypeRef) string {
-	if id, ok := g.idEnum(t); ok {
-		return id
-	}
-	switch {
-	case t.Kind == types.String:
-		return cppStringView
-	case t.Kind == types.Ref && t.Key != nil:
-		return g.vectorType(*t.Key)
-	default:
-		return g.pureType(t)
-	}
-}
-
-func (g *gen) inputType(in input) string {
-	if in.optional {
-		return fmt.Sprintf(optionalFormat, g.vectorType(in.t))
-	}
-	return g.vectorType(in.t)
-}
-
-// vectorTable is the struct of one function's vectors and the constexpr array of them.
+// vectorTable is one function's vector struct, its members free constants, and its constexpr array (DECISIONS 543).
 func (g *gen) vectorTable(w *writer, s vectorSet) {
 	leave := g.enter(s.label)
 	defer leave()
 	w.printf(structOpenFormat, s.structName)
-	for _, in := range s.inputs {
-		w.linef(1, fieldDeclFormat, g.inputType(in), in.field)
+	for _, in := range append(slices.Clip(s.inputs), s.want) {
+		w.linef(1, fieldDeclFormat, g.vectorMember(in), in.field)
 	}
-	w.linef(1, fieldDeclFormat, g.vectorType(s.fn.Result), wantField)
 	w.linef(1, codeFieldLine)
 	w.line(closeClass)
 	w.blank()
 	w.printf(arrayOpenFormat, s.structName, s.arrayName)
 	for _, v := range s.fn.Vectors {
-		in, want, code := g.vectorValues(s, v)
-		w.linef(1, vectorRowFormat, strings.Join(in, listSep), want, code)
+		w.linef(1, vectorRowFormat, strings.Join(g.vectorCells(s, v), listSep))
 	}
 	w.line(closeClass)
 	w.blank()
 }
 
-// vectorValues are one vector's literals: the inputs, the result, the code.
-func (g *gen) vectorValues(s vectorSet, v *ir.Vector) (in []string, want, code string) {
+// vectorCells are one vector's initializers: the inputs, the result, the code.
+func (g *gen) vectorCells(s vectorSet, v *ir.Vector) []string {
 	if len(v.Recv)+len(v.Args) != len(s.inputs) {
 		g.fail(fmt.Errorf("%w: a vector of %s does not match its signature", ErrMalformed, g.at))
-		return nil, cppInvalid, cppInvalid
+		return []string{cppInvalid}
 	}
-	for i, x := range append(append([]value.Value(nil), v.Recv...), v.Args...) {
-		in = append(in, g.vectorLit(s.inputs[i].t, x))
+	var cells []string
+	for i, x := range slices.Concat(v.Recv, v.Args) {
+		if x == nil && !s.inputs[i].optional {
+			g.fail(fmt.Errorf("%w: a vector of %s without a value for %s", ErrMalformed, g.at, s.inputs[i].name))
+			return []string{cppInvalid}
+		}
+		cells = append(cells, g.cell(s.inputs[i], x))
 	}
-	want = zeroLit(s.fn.Result)
-	if _, id := g.idEnum(s.fn.Result); id {
-		want = initBraces
-	}
+	want := g.cell(s.want, nil)
 	if v.Code == "" {
-		want = g.vectorLit(s.fn.Result, v.Want)
+		want = g.cell(s.want, v.Want)
 	}
-	return in, want, quote(string(v.Code))
+	return append(cells, want, quote(string(v.Code)))
 }
 
-// vectorLit is a literal of a vector field; a variant read is its case kind.
-func (g *gen) vectorLit(t ir.TypeRef, v value.Value) string {
-	if _, none := v.(*value.None); none || t.Kind != types.Variant {
-		return g.inViews(func() string { return g.literal(t, v) })
-	}
-	variant, ok := t.Named.(*ir.Variant)
-	index := -1
-	switch x := v.(type) {
-	case *value.CaseKind:
-		index = x.Index
-	case *value.Record:
-		if c, isCase := x.T.(*types.CaseType); isCase {
-			index = c.Index
-		}
-	}
-	if !ok || index < 0 || index >= len(variant.Cases) {
-		g.fail(fmt.Errorf("%w: variant read without its case at %s", ErrMalformed, g.at))
-		return cppInvalid
-	}
-	return g.kindMember(variant, index)
-}
-
-// zeroLit is the placeholder result of a vector that expects an error.
-func zeroLit(t ir.TypeRef) string {
-	switch t.Kind {
-	case types.Bool:
-		return falseLit
-	case types.Int, types.Duration:
-		return zeroInt
-	case types.Float:
-		return zeroFloat
-	case types.String:
-		return quote("")
-	case types.Ref:
-		if t.Key != nil {
-			return zeroLit(*t.Key)
-		}
-	default:
-	}
-	return initBraces
-}
-
-// vectorLoop runs one table: the code, then the value, floats bitwise (CONFORMANCE.md §5, §7.2).
+// vectorLoop runs one table, the call building each view and optional: the code, then the value, floats bitwise (CONFORMANCE.md §5, §7.2).
 func (g *gen) vectorLoop(w *writer, s vectorSet) {
 	leave := g.enter(s.label)
 	defer leave()
 	args := make([]string, len(s.inputs))
 	for i, in := range s.inputs {
-		args[i] = vectorPrefix + in.field
+		args[i] = g.argument(in)
 	}
 	w.linef(1, loopOpenFormat, s.structName, s.arrayName)
 	w.linef(depthTwo, resetCodeLine)
 	w.linef(depthTwo, gotFormat, g.pureResult(s.fn.Result), s.call, strings.Join(args, listSep))
-	differs := fmt.Sprintf(differsFormat, gotVar, vectorPrefix+wantField)
+	differs := fmt.Sprintf(differsFormat, gotVar, g.argument(s.want))
 	if s.fn.Result.Kind == types.Float {
 		differs = fmt.Sprintf(memcmpFormat, gotVar, vectorPrefix+wantField, gotVar)
 	}
@@ -238,14 +176,14 @@ func (g *gen) vectorLoop(w *writer, s vectorSet) {
 func (g *gen) failurePrint(s vectorSet) string {
 	var names, args []string
 	for _, in := range s.inputs {
-		spec, arg := g.printArg(in.t, in.optional, vectorPrefix+in.field)
+		spec, arg := g.printInput(in)
 		names = append(names, in.name+equals+spec)
 		args = append(args, arg)
 	}
-	gotSpec, gotArg := g.printArg(s.fn.Result, false, gotVar)
-	wantSpec, wantArg := g.printArg(s.fn.Result, false, vectorPrefix+wantField)
+	gotSpec, gotArg := g.printArg(s.fn.Result, gotVar)
+	wantSpec, wantArg := g.printInput(s.want)
 	format := fmt.Sprintf(failureTextFormat, g.p.Name, s.label, strings.Join(names, listSep), gotSpec, wantSpec)
-	args = append(args, gotArg, codeArgs(codeGlobal), wantArg, codeArgs(vectorPrefix+codeField))
+	args = append(args, gotArg, codeArgs(codeGlobal), wantArg, vectorPrefix+codeField)
 	return wrapCall(append([]string{stderrArg, quote(format)}, args...))
 }
 
@@ -274,12 +212,8 @@ func wrapCall(args []string) string {
 	return strings.Join(append(lines, cur), newline)
 }
 
-// printArg is the printf conversion and argument of a value of type t; an optional input is
-// printed through its Show helper.
-func (g *gen) printArg(t ir.TypeRef, optional bool, v string) (spec, arg string) {
-	if optional {
-		return specString, fmt.Sprintf(showCallFormat, v)
-	}
+// printArg is the printf conversion and argument of a value v of type t.
+func (g *gen) printArg(t ir.TypeRef, v string) (spec, arg string) {
 	switch t.Kind {
 	case types.Int, types.Duration:
 		return specInt, fmt.Sprintf(longLongFormat, v)
@@ -294,7 +228,7 @@ func (g *gen) printArg(t ir.TypeRef, optional bool, v string) (spec, arg string)
 			return specView, codeArgs(fmt.Sprintf(helperFormat, ir.CppToWire, v))
 		}
 		if t.Key != nil {
-			return g.printArg(*t.Key, false, v)
+			return g.printArg(*t.Key, v)
 		}
 	default:
 	}
@@ -303,35 +237,3 @@ func (g *gen) printArg(t ir.TypeRef, optional bool, v string) (spec, arg string)
 
 // codeArgs are the `%.*s` arguments of a string or string_view.
 func codeArgs(v string) string { return fmt.Sprintf(viewArgsFormat, v, v) }
-
-// showHelpers writes one Show overload per type of an optional input, in first-use order:
-// the value as printf would write it, or `none`.
-func (g *gen) showHelpers(w *writer, sets []vectorSet) {
-	seen := map[string]bool{}
-	for _, s := range sets {
-		for _, in := range s.inputs {
-			typ := g.vectorType(in.t)
-			if !in.optional || seen[typ] {
-				continue
-			}
-			seen[typ] = true
-			w.printf(g.showFormat(in.t), typ)
-			w.blank()
-		}
-	}
-}
-
-func (g *gen) showFormat(t ir.TypeRef) string {
-	switch t.Kind {
-	case types.Int, types.Duration:
-		return showIntFormat
-	case types.Float:
-		return showFloatFormat
-	case types.Bool:
-		return showBoolFormat
-	case types.Enum, types.Variant:
-		return showNameFormat
-	default:
-		return showStringFormat
-	}
-}

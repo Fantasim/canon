@@ -92,7 +92,7 @@ const (
 	noBranchLine          = "dec.Fail(key, \"no branch for this value\");"
 	noBranchAtFormat      = "dec.Fail(%s, \"no branch for this value\");"
 	nullElemFormat        = "if (%s.is_null()) return dec.Fail(%s, \"null\"), false;"
-	failureTextFormat     = "%s: %s(%s) = %s [%%.*s], canon says %s [%%.*s]\n"
+	failureTextFormat     = "%s: %s(%s) = %s [%%.*s], canon says %s [%%s]\n"
 )
 
 // E8302's signal, and the conditions under which LoadInputs refuses a variable (CODEGEN.md §5.12; EVALUATION.md §11.3).
@@ -387,9 +387,26 @@ const (
 	enumKeyMissingFormat = "(!ke || %s*ke) == nullptr)"
 )
 
-// The forms of strForm: for a std::string, a std::string_view, an element of a constexpr array.
+// The forms of strForm: for a std::string, a std::string_view, an element of a constexpr array,
+// a conformance vector's pointer and length.
 const (
 	stringForm strForm = iota
 	viewForm
 	arrayForm
+	pairForm
+)
+
+// A conformance vector's members are free constants, a String's or an optional's an unnamed struct; the call builds its views and optionals (DECISIONS 543).
+const (
+	textStruct           = "struct { const char* p; std::size_t n; }"
+	optionalTextStruct   = "struct { bool ok; const char* p; std::size_t n; }"
+	optionalStructFormat = "struct { bool ok; %s v; }"
+	textCellFormat       = "%s, %d"
+	viewPairFormat       = "std::string_view(%[1]s.p, %[1]s.n)"
+	optionalValueFormat  = "%s.v"
+	optionalArgFormat    = "%[1]s.ok ? std::optional<%[2]s>(%[3]s) : std::nullopt"
+	sizedArgsFormat      = "static_cast<int>(%[1]s.n), %[1]s.p"
+	showTextCallFormat   = "Show(%[1]s.ok, %[1]s.p, %[1]s.n).c_str()"
+	showValueCallFormat  = "Show(%[1]s.ok, %[1]s.v).c_str()"
+	showTextLine         = "std::string Show(bool ok, const char* p, std::size_t n) { return ok ? std::string(p, n) : \"none\"; }\n"
 )
