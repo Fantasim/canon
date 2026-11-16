@@ -1,13 +1,12 @@
 package main
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"flag"
-	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/fantasim/canonlang/internal/testkit/benchkit"
 )
 
 // hashSeed and hashN are the golden hash's fixed generation input.
@@ -28,7 +27,10 @@ func TestGoldenHash(t *testing.T) {
 	if err := generate(hashSeed, out, hashN); err != nil {
 		t.Fatalf("generate: %v", err)
 	}
-	got := treeHash(t, out)
+	got, err := benchkit.TreeHash(out)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if *update {
 		if err := os.WriteFile(hashPath, []byte(got+"\n"), filePerm); err != nil {
 			t.Fatal(err)
@@ -43,19 +45,4 @@ func TestGoldenHash(t *testing.T) {
 		t.Errorf("hash of seed %d, n=%d changed:\n got  %s\n want %s(run -update if intentional)",
 			hashSeed, hashN, got, want)
 	}
-}
-
-// treeHash hashes every file's project-relative path and content, in sorted order.
-func treeHash(t *testing.T, dir string) string {
-	t.Helper()
-	h := sha256.New()
-	for _, rel := range relFiles(t, dir) {
-		content, err := os.ReadFile(filepath.Join(dir, rel))
-		if err != nil {
-			t.Fatal(err)
-		}
-		fmt.Fprintf(h, "%s\n", rel)
-		h.Write(content)
-	}
-	return hex.EncodeToString(h.Sum(nil))
 }

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	canon "github.com/fantasim/canonlang/api"
+	"github.com/fantasim/canonlang/internal/testkit/benchkit"
 )
 
 // flagEdit is the size of the benchmark project TestBenchEdit measures; make bench-edit sets it.
@@ -60,8 +61,8 @@ func TestBenchEdit(t *testing.T) {
 	if *flagEdit <= 0 {
 		t.Skip("guarded by -benchgen.edit: run with `make bench-edit`")
 	}
-	t.Log(machine())
-	bin := buildCanon(t)
+	t.Log(benchkit.Machine())
+	bin := benchkit.BuildCanon(context.Background(), t)
 	bench := filepath.Join(t.TempDir(), "bench")
 	if err := generate(benchSeed, bench, *flagEdit); err != nil {
 		t.Fatalf("generate: %v", err)

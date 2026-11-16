@@ -1,14 +1,18 @@
 package main
 
-import "os"
+import (
+	"os"
+
+	"github.com/fantasim/canonlang/internal/testkit/benchkit/genflag"
+)
 
 // Flags, usage and exit codes (mirrors internal/testkit/cmd/fixturegen).
 const (
-	flagSeed   = "seed"
-	flagTarget = "out"
+	flagSeed   = genflag.Seed
+	flagTarget = genflag.Out
 	flagN      = "n"
-	usageSeed  = "the splitmix64 seed"
-	usageOut   = "the directory to write the project into; refused if it already exists and holds files"
+	usageSeed  = genflag.SeedUsage
+	usageOut   = genflag.OutUsage
 	usageN     = "the number of Item entries (IMPLEMENTATION-PLAN.md §7.6)"
 	exitOK     = 0
 	exitFail   = 1

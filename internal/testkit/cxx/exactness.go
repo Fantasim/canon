@@ -46,12 +46,12 @@ func FMAHost() bool { return hostHas(fmaFlags) }
 // V3Host reports whether an x86-64 Linux CPU has all of GOAMD64=v3 (cpuinfo lists no osxsave).
 func V3Host() bool { return hostHas(v3Flags) }
 
-// hostHas reads cpuinfoPath and applies cpuHasFlags; any other platform, or an unreadable file, is false.
+// hostHas reads CPUInfoPath and applies cpuHasFlags; any other platform, or an unreadable file, is false.
 func hostHas(want []string) bool {
 	if runtime.GOOS != osLinux || runtime.GOARCH != archAmd64 {
 		return false
 	}
-	data, err := os.ReadFile(cpuinfoPath)
+	data, err := os.ReadFile(CPUInfoPath)
 	return err == nil && cpuHasFlags(string(data), want)
 }
 

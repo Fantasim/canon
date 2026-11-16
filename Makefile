@@ -170,7 +170,7 @@ progen-nightly:
 	    -progen.n $(PROGEN_N) -progen.seed $$seed -progen.keep || status=1; \
 	done; exit $$status
 
-# `bench` is `bench-check` and `bench-scale`, both opt-in and too heavy for `make check`
+# `bench` is `bench-check`, `bench-scale` and `bench-conform`, all opt-in and too heavy for `make check`
 # (`TestCheckClean` there runs at the PR size, 1,000). The NFR-01 time and memory targets are
 # measured by `bench-edit` below (§7.6).
 # bench-check: a zero-findings check of the benchmark project at its default 7,000-entry size
@@ -186,7 +186,7 @@ BENCH_UNIT_N    ?= 15000
 BENCH_SCALE_CAP ?= 12G
 BENCH_SCALE_OUT ?= /var/tmp/canon-bench-scale.tsv
 .PHONY: bench bench-check bench-scale
-bench: bench-check bench-scale
+bench: bench-check bench-scale bench-conform
 
 bench-check:
 	systemd-run --user --scope -q -p MemoryMax=6G env GOTOOLCHAIN=local go test -count=1 -timeout 0 \
@@ -196,6 +196,21 @@ bench-scale:
 	systemd-run --user --scope -q -p MemoryMax=$(BENCH_SCALE_CAP) -p MemorySwapMax=0 -p OOMPolicy=continue env GOTOOLCHAIN=local TMPDIR=/var/tmp \
 	  go test -count=1 -timeout 0 -run '^TestBenchScale$$' -v ./internal/testkit/cmd/benchgen \
 	  -benchgen.scales '$(BENCH_SCALES)' -benchgen.unit $(BENCH_UNIT_N) -benchgen.scaleout $(BENCH_SCALE_OUT)
+
+# bench-conform (ADR-0027 §13.4; a report, gated only on every target compiling and passing): one
+# translated function with BENCH_CONFORM_N captured test calls, without and with 200 receivers
+# (internal/testkit/cmd/vectorgen), through `canon check`, `test` and `build`, then the Go, C++
+# (g++, clang++ at -O2) and TypeScript (tsc 5.0, node) conformance files compiled and run. It
+# prints vectors, file sizes, wall times and the peak RSS of the largest process. Opt-in, one 3G cap.
+BENCH_CONFORM_N     ?= 5000
+BENCH_CONFORM_RECVS ?= 0 200
+.PHONY: bench-conform
+bench-conform: export CANON_REQUIRE_CXX=1
+bench-conform: export CANON_REQUIRE_TS=1
+bench-conform:
+	systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local TMPDIR=/var/tmp \
+	  go test -count=1 -timeout 0 -run '^TestBenchConform$$' -v ./internal/testkit/cmd/vectorgen \
+	  -vectorgen.n $(BENCH_CONFORM_N) -vectorgen.recvs '$(BENCH_CONFORM_RECVS)'
 
 # Project-size report: git-tracked code lines, blanks and comments excluded (tools/scope.sh).
 scope:

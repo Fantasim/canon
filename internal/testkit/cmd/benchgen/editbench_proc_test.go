@@ -3,66 +3,34 @@
 package main
 
 import (
-	"bufio"
 	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/fantasim/canonlang/internal/testkit/benchkit"
 )
 
-// The machine TestBenchEdit reports, as Linux describes it.
+// The paths TestBenchEdit reads.
 const (
-	cpuInfo     = "/proc/cpuinfo"
-	loadAvg     = "/proc/loadavg"
-	cpuModelKey = "model name"
-	moduleRoot  = "../../../.."
 	examplesDir = "../../../../examples"
 	goldenDir   = "expected"
-	cacheDir    = ".canon"
-	rssUnit     = 1024 // ru_maxrss is in KiB on Linux
-	loadFields  = 3    // the 1, 5 and 15 minute load averages
+	cacheDir    = ".canon" // canon's state directory in a project (CLI.md §2.7)
 )
+
+// TestMain runs the tests, or, in the RSS helper, the one command it measures.
+func TestMain(m *testing.M) {
+	os.Exit(benchkit.Main(m, os.Getenv(benchkit.HelperEnv)))
+}
 
 // exampleOutRoots are the roots examples/project.canon writes to, redirected to the test's
 // directory; resource and client read the fixtures (examples/_fixtures/README.md).
 var exampleOutRoots = []string{"source", "services", "sovcommon", "web", "parity", "generated"}
-
-// machine is the CPU model, the cores Go sees and the load average.
-func machine() string {
-	model := "unknown CPU"
-	if f, err := os.Open(cpuInfo); err == nil {
-		defer func() { _ = f.Close() }()
-		s := bufio.NewScanner(f)
-		for s.Scan() {
-			if k, v, ok := strings.Cut(s.Text(), ":"); ok && strings.TrimSpace(k) == cpuModelKey {
-				model = strings.TrimSpace(v)
-				break
-			}
-		}
-	}
-	load, _ := os.ReadFile(loadAvg)
-	fields := strings.Fields(string(load))
-	return "machine: " + model + ", " + strconv.Itoa(runtime.NumCPU()) + " cores, load average " + strings.Join(fields[:min(len(fields), loadFields)], " ")
-}
-
-// buildCanon builds cmd/canon into the test's directory.
-func buildCanon(t *testing.T) string {
-	t.Helper()
-	bin := filepath.Join(t.TempDir(), "canon")
-	cmd := exec.Command("go", "build", "-o", bin, "./cmd/canon")
-	cmd.Dir = moduleRoot
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("go build: %v\n%s", err, out)
-	}
-	return bin
-}
 
 // errorMarker starts each error finding line of an expected/findings.txt.
 const errorMarker = "error["
@@ -146,9 +114,7 @@ func canonIn(bin string, target benchTarget, command string, args ...string) *ex
 func coldChecks(t *testing.T, bin string, target benchTarget, units []string, r *report) {
 	t.Helper()
 	for _, unit := range units {
-		if err := os.RemoveAll(filepath.Join(target.dir, cacheDir)); err != nil {
-			t.Fatal(err)
-		}
+		benchkit.ClearCache(t, target.dir, cacheDir)
 		cold, rss := runCheck(t, bin, target, unit)
 		warm, _ := runCheck(t, bin, target, unit)
 		name := "canon check " + unit + ": cold, RSS GB, warm"
@@ -168,9 +134,9 @@ func runCheck(t *testing.T, bin string, target benchTarget, unit string) (time.D
 	if unit != "" {
 		args = append(args, unit)
 	}
-	out, m, err := measured(t, canonIn(bin, target, "check", args...))
+	out, m, err := benchkit.Measured(t, canonIn(bin, target, "check", args...))
 	if err != nil {
 		t.Fatalf("canon check %s: %v; a project with errors is not measured\n%s", unit, err, out)
 	}
-	return m.wall, m.rss
+	return m.Wall, m.RSS
 }

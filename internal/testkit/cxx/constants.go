@@ -56,15 +56,17 @@ const (
 	optO2           = "-O2"
 	marchV3         = "-march=x86-64-v3"
 	contractFast    = "-ffp-contract=fast"
-	cpuinfoPath     = "/proc/cpuinfo"
 	cpuinfoFlagsKey = "flags"
 )
 
-// fmaFlags are FMAHost's cpuinfo names.
-var fmaFlags = []string{"avx2", "fma"}
+// CPUInfoPath is the Linux file describing the host CPU: FMAHost's flags, benchkit's model name.
+const CPUInfoPath = "/proc/cpuinfo"
 
-// v3Flags are GOAMD64=v3's cpuinfo names (abm is lzcnt).
-var v3Flags = []string{"avx", "avx2", "bmi1", "bmi2", "f16c", "fma", "abm", "movbe"}
+// fmaFlags and v3Flags are FMAHost's and GOAMD64=v3's cpuinfo names (abm is lzcnt).
+var (
+	fmaFlags = []string{"avx2", "fma"}
+	v3Flags  = []string{"avx", "avx2", "bmi1", "bmi2", "f16c", "fma", "abm", "movbe"}
+)
 
 // Flags are the flags every compile uses (CODEGEN.md §9), with the compiler's default contraction.
 var Flags = []string{"-std=c++17", "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-O1"}

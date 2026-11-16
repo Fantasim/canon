@@ -4,8 +4,9 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
-	"sort"
 	"testing"
+
+	"github.com/fantasim/canonlang/internal/testkit/benchkit"
 )
 
 // determinismN is small enough to run every time, large enough to draw every field kind once.
@@ -52,21 +53,9 @@ func assertSameTree(t *testing.T, a, b string) {
 // relFiles is every file under dir, project-relative, sorted (byte order: DOCTRINE.md §5).
 func relFiles(t *testing.T, dir string) []string {
 	t.Helper()
-	var out []string
-	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		rel, err := filepath.Rel(dir, path)
-		if err != nil {
-			return err
-		}
-		out = append(out, filepath.ToSlash(rel))
-		return nil
-	})
+	out, err := benchkit.RelFiles(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	sort.Strings(out)
 	return out
 }

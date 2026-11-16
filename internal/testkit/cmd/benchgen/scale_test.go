@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -14,6 +15,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/fantasim/canonlang/internal/testkit/benchkit"
 )
 
 // The scale bench's errors: a scale that is no positive whole number, a unit that is not positive.
@@ -44,6 +47,8 @@ const (
 	memoryMaxFile    = "memory.max"
 	tsvFlags         = os.O_APPEND | os.O_CREATE | os.O_WRONLY
 	gigabyte         = 1e9
+	decimal          = 10 // the base of a memory.max number
+	rssBits          = 64
 )
 
 // scaleSize is one size of the bench: a multiple of the unit and the entries it makes.
@@ -178,10 +183,10 @@ func measureScale(t *testing.T, bin string, size scaleSize, limit int64) scaleRo
 	if row.canonCount, err = countCanon(target.dir); err != nil {
 		t.Fatal(err)
 	}
-	out, m, err := measured(t, canonIn(bin, target, "check", "-q"))
-	row.wall, row.rss = m.wall, m.rss
+	out, m, err := benchkit.Measured(t, canonIn(bin, target, "check", "-q"))
+	row.wall, row.rss = m.Wall, m.RSS
 	switch {
-	case errors.Is(err, errSignaled):
+	case errors.Is(err, benchkit.ErrSignaled):
 		row.status = statusKilled
 		if limit > 0 {
 			row.rss = limit
@@ -201,10 +206,10 @@ func TestBenchScale(t *testing.T) {
 	if len(sizes) == 0 {
 		t.Skip("guarded by -benchgen.scales: run with `make bench-scale`")
 	}
-	t.Log(machine())
+	t.Log(benchkit.Machine())
 	limit := runCap()
 	t.Logf("memory cap of this run: %.1f GB (0: none read)", float64(limit)/gigabyte)
-	bin := buildCanon(t)
+	bin := benchkit.BuildCanon(context.Background(), t)
 	for i, size := range sizes {
 		row := measureScale(t, bin, size, limit)
 		t.Log(row.table())
