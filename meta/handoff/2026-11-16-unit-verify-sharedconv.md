@@ -76,3 +76,35 @@ accessors, granted), the new api scale test (granted). S, 80-120 production line
 F32-EVAL's files. Must not touch `internal/ir`: `written` (`rules_gen_dependent.go:85`) is exponential by itself
 on empty leaves (`slices.ContainsFunc(x.Elems, written)` stops early only at a written element); that is
 IR-SHAREDWALK's.
+
+## After the first review (2026-11-16)
+
+Accepted: two values per level (the first path down charges a step and keeps its own copies); 577 does not promise
+one copy per value. Round 2 adds: a test pinning the `Marks()` condition (`chain_marks`), and the map half of the
+defect: the key-mark read in `uniqueWire` stays "found" for 509 but does not stop a visit being kept under 577.
+
+Text proposed by the reviewer for DECISIONS 577 (to check against the round-2 code before writing it):
+
+> A list, map or pair whose visit converted it, or judged a dependent value, read a type argument or reused a type
+> function without the evaluator's step counter moving, stands for a later visit of the same value at the same
+> declared type and the same scope (table entry, retired entry, `past` slot, field, holder, env and dependent
+> site), when that visit found nothing, the walk was not stopped, it was no precomputed result's walk, and no value
+> has been marked invalid since it ended. The later place receives the first visit's result, the same converted
+> value, at no step; it counts as having read the env, so a visit around it is never one that spent nothing (509).
+> Finding nothing is 509's list, except that reading a key's invalid mark for `E3317` does not count, since marks
+> are only added and a key marked since is skipped. A charge happens only on a type-function cache miss keyed by
+> its application and env, and the env is in the key, so a reuse skips cache hits only: step counts and where
+> `E4401` lands do not change, and §12.1's "a visit that spends a step is never skipped" holds. Records are left to
+> the instance memo (EVALUATION.md §4.2). A written flag can only be cleared where a value fits its branch
+> unconverted, which in one scope is every place. The memo lives as 509's. Known limits: the first path down, which
+> charges, keeps its own copies, so a shared chain holds two values per level; a chain of dependent maps binds a
+> fresh env per visit, so it stays exponential and charges per place.
+
+Owed after this unit (both older than v0.4):
+- Nested dependent maps sharing one chain (`m_i: {e in items: ...} = {i1: m_{i-1}, i2: m_{i-1}}`) are exponential
+  (d12 100 ms, d14 330 ms, d16 1.4 s): `env.bind` makes a new env per visit, so every place misses the cache and
+  charges. Its own unit; a rule change on charging.
+- A copy made before its source was marked invalid does not carry the mark (EVALUATION §7.3, §5): a check reading
+  `full.f[1]` reports E4102 while one reading `full.f[3]`, the same source, is tainted.
+- The api end-to-end cost target for `internal/ir`'s `written` walk is added once this unit and IR-SHAREDWALK have
+  both landed.
