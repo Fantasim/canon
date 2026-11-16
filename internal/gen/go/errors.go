@@ -59,7 +59,6 @@ const (
 // What a translated body's control flow writes and finds malformed (CODEGEN.md §5.10, CONFORMANCE.md §2.5; DECISIONS 520-522).
 const (
 	noMemberFormat     = "panic(&%s.EvalError{Code: %q, Message: %q})\n"
-	kindOfFormat       = "Kind(%s)"
 	forFormat          = "for %[1]s := %[2]s; %[1]s < %[3]s; %[1]s++ {\n"
 	labelFormat        = "%s:\n"
 	loopLabel          = "loop"

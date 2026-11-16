@@ -85,17 +85,10 @@ func (t *tr) label(typ ir.TypeRef, m int) string {
 
 // noMember is the `default` of a match without `_`: it signals E8304, which only a value made outside Canon reaches (CODEGEN.md §5.10).
 func (t *tr) noMember(typ ir.TypeRef, b *lines) {
-	name := qname(typ.Named)
-	if typ.Kind != types.Enum {
-		name = kindOf(name)
-	}
-	code, msg := ir.NoMemberFailure(name, t.g.p.Name+dot+t.p.label)
+	code, msg := ir.NoMemberFailure(ir.NoMemberTypeName(typ), t.g.p.Name+dot+t.p.label)
 	b.add(inputDefaultOpen)
 	b.add(noMemberFormat, t.g.rt(), code, msg)
 }
 
 // caseHead is a clause's `case` line.
 func caseHead(labels string) string { return fmt.Sprintf(caseFormat, labels) }
-
-// kindOf is the name E8304 gives a variant's case kind.
-func kindOf(variant string) string { return fmt.Sprintf(kindOfFormat, variant) }

@@ -43,6 +43,18 @@ func NoMemberFailure(typ, fn string) (code, message string) {
 	return failure(diag.E8304.Def(), typ, fn)
 }
 
+// NoMemberTypeName is E8304's typ for a match over t: an enum's qualified name, or Kind(<qualified name>) for any other type, the case kind of a variant read (CODEGEN.md §5.10; ERRORS.md §1.6).
+func NoMemberTypeName(t TypeRef) string {
+	name := ""
+	if t.Named != nil {
+		name = t.Named.QName()
+	}
+	if t.Kind != types.Enum {
+		return fmt.Sprintf(noMemberKindFormat, name)
+	}
+	return name
+}
+
 // failure is a runtime code and its one template with each argument, in order, in place of its placeholder; a missing one leaves its `{name}` in the text, which TestE8302Message and TestE8304Message would show.
 func failure(def *diag.Def, args ...string) (code, message string) {
 	v := def.Variants[0]
