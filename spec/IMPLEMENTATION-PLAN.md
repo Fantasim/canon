@@ -1149,7 +1149,7 @@ has a span), `Format` idempotence, `FormatJSONSource` idempotence, wire round tr
 (`decode(encode(v)) == v`, the `@text` JSON form of WIRE.md §8.5 included, DECISIONS 308), path
 `Parse`/`String` round trip, and edit invariants (API.md M6).
 The edit fuzz (`make fuzz-edit`) fails when it never leaves its baseline or falls under its
-throughput floor (§7.6): a fuzz run that does not fuzz is not a pass. The C++ reader's coverage-guided fuzz (`make fuzz-reader`) drives TestReaderMatchesV020's differential driver (v0.2.0's reader against this compiler's) with clang's libFuzzer under AddressSanitizer and UndefinedBehaviorSanitizer; it fails on a difference, a sanitizer report, or a run that never leaves its seeds or falls under its execution floor. The other targets have no
+throughput floor (§7.6): a fuzz run that does not fuzz is not a pass. The C++ reader's coverage-guided fuzz (`make fuzz-reader`) drives TestReaderMatchesV020's differential driver (v0.2.0's reader against this compiler's) with clang's libFuzzer under AddressSanitizer and UndefinedBehaviorSanitizer; it fails on a difference, a sanitizer report (in either reader), or a run that never leaves its seeds' coverage or falls under its execution floor, and it requires clang's libFuzzer: where a piece is missing the target fails, while the bare test skips. The other targets have no
 such judge yet (DECISIONS 261).
 
 A program generator in `internal/testkit` (M1.5, DECISIONS 200) drives four nightly property
@@ -1392,6 +1392,7 @@ Every third-party dependency is listed here. Adding one needs an update of this 
 | CSV | standard `encoding/csv` | RFC 4180 (LOD-06). |
 | hashing | standard `crypto/sha256` | fingerprints, revisions, manifest. |
 | C++ JSON in generated code and tests | nlohmann/json ≥ 3.9 (vendored for tests) | SPEC §15.3. |
+| C++ reader fuzz (tests only) | clang's libFuzzer (`-fsanitize=fuzzer`), from clang's compiler-rt | A test toolchain feature like the sanitizers, never a module dependency; required by `make fuzz-reader`, a release step (a missing piece fails it), and skipped by a bare `go test` where absent (ADR-0027 §15.2). |
 
 ---
 

@@ -286,6 +286,16 @@ int Serve() {
 
 }  // namespace
 
+#ifdef CANON_READER_LIBFUZZER
+// make fuzz-reader (ADR-0027 §15.2): libFuzzer supplies main and feeds each input here; the first difference is
+// printed and traps, so the fuzzer keeps the input as a crash artifact.
+extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
+    const std::string d = DifferAll(std::string(reinterpret_cast<const char*>(data), size));
+    if (d.empty()) return 0;
+    std::fprintf(stderr, "%s\n", d.c_str());
+    __builtin_trap();
+}
+#else
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
     const std::string mode = argv[1];
@@ -298,3 +308,4 @@ int main(int argc, char** argv) {
     }
     return 0;
 }
+#endif  // CANON_READER_LIBFUZZER

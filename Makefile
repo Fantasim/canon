@@ -280,6 +280,58 @@ fuzz-edit-judge:
 	    [ "$$n" -gt 0 ] || fail "bench: no $$k applied past the seeds"; \
 	  done'
 
+# ADR-0027 §15.2 (DECISIONS 548), IMPLEMENTATION-PLAN.md §7.7: libFuzzer, under ASan and UBSan (-fno-sanitize-recover:
+# a report ends the worker), on the C++ reader differential of TestReaderMatchesV020 (v0.2.0's reader against this
+# compiler's). Opt-in: a release step, 10 minutes with FUZZ_READER_JOBS workers under a 6G cap. It requires clang's
+# -fsanitize=fuzzer (CANON_REQUIRE_CXX=1: a missing piece fails, it never skips). The run keeps its seeds, corpus,
+# artifacts and fuzz-<n>.log in one directory of /var/tmp, removed on success and kept, with its path printed, on
+# failure. fuzz-reader-judge reads it, no silent pass: it fails on a crash, timeout, oom, leak or slow-unit artifact (a
+# difference traps), on an "ERROR: " or UBSan report in a log, on a log count other than FUZZ_READER_JOBS, on a worker
+# without final statistics or under FUZZ_READER_MIN_EXECS inputs a second, or on a worker that found no new coverage
+# past its seeds (a NEW line after INITED, or a higher cov at DONE than at INITED).
+FUZZ_READER_TIME      ?= 10m
+FUZZ_READER_JOBS      ?= 2
+FUZZ_READER_MIN_EXECS ?= 1000
+.PHONY: fuzz-reader fuzz-reader-judge
+fuzz-reader:
+	systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 env GOTOOLCHAIN=local TMPDIR=/var/tmp CANON_REQUIRE_CXX=1 \
+	  T=$(FUZZ_READER_TIME) J=$(FUZZ_READER_JOBS) bash -c '\
+	  set -o pipefail; \
+	  dir=$$(mktemp -d /var/tmp/canon-fuzz-reader-XXXXXX); \
+	  go test -v -count=1 -timeout 0 -run "^TestReaderLibFuzzer$$" ./internal/gen/cpp \
+	    -reader.libfuzz="$$T" -reader.jobs="$$J" -reader.dir="$$dir" 2>&1 | tee "$$dir/log"; rc=$$?; \
+	  [ "$$rc" -ne 0 ] || { $(MAKE) --no-print-directory fuzz-reader-judge FUZZ_READER_DIR="$$dir"; rc=$$?; }; \
+	  if [ "$$rc" -eq 0 ]; then rm -rf "$$dir"; exit 0; fi; \
+	  echo "fuzz-reader: FAILED; the run is kept in $$dir"; ls "$$dir" | grep -E "^(crash|timeout|oom|leak|slow-unit)-"; exit "$$rc"'
+
+# Judges a fuzz-reader run from its directory: a run kept aside, or a mock.
+fuzz-reader-judge:
+	@DIR="$(FUZZ_READER_DIR)" JOBS=$(FUZZ_READER_JOBS) MIN_EXECS=$(FUZZ_READER_MIN_EXECS) bash -c '\
+	  fail() { echo "fuzz-reader: FAIL: $$*"; exit 1; }; \
+	  [ -d "$$DIR" ] || fail "no run directory \"$$DIR\""; \
+	  bad=$$(ls "$$DIR" | grep -E "^(crash|timeout|oom|leak|slow-unit)-" | head -n 1); \
+	  [ -z "$$bad" ] || fail "artifact $$bad: a difference, a sanitizer report or a hang"; \
+	  logs=$$(ls "$$DIR"/fuzz-*.log 2>/dev/null); \
+	  [ "$$JOBS" -ge 1 ] 2>/dev/null || fail "FUZZ_READER_JOBS=$$JOBS: want a count of at least 1"; \
+	  [ -n "$$logs" ] || fail "no fuzz-<n>.log: the fuzzer never ran"; \
+	  [ "$$(echo $$logs | wc -w)" -eq "$$JOBS" ] || fail "$$(echo $$logs | wc -w) fuzz-<n>.log files, want $$JOBS"; \
+	  for l in $$logs; do \
+	    n=$$(basename $$l); \
+	    grep -q -E "ERROR: |runtime error: |SUMMARY: UndefinedBehaviorSanitizer" "$$l" \
+	      && fail "$$n: $$(grep -m 1 -E "ERROR: |runtime error: |SUMMARY: UndefinedBehaviorSanitizer" "$$l")"; \
+	    rate=$$(sed -n "s/^stat::average_exec_per_sec: *//p" "$$l" | tail -n 1); \
+	    runs=$$(sed -n "s/^stat::number_of_executed_units: *//p" "$$l" | tail -n 1); \
+	    [ -n "$$rate" ] || fail "$$n: no final statistics, the worker did not finish"; \
+	    echo "fuzz-reader: $$n: $$runs inputs, $$rate inputs/s (floor $$MIN_EXECS); $$(uptime | sed "s/.*load average/load average/")"; \
+	    [ "$$rate" -ge "$$MIN_EXECS" ] || fail "$$n: $$rate inputs/s, under $$MIN_EXECS"; \
+	    new=$$(awk "/^#[0-9]+[ \t]+INITED/ {f=1; next} f && /^#[0-9]+[ \t]+NEW / {k++} END {print k+0}" "$$l"); \
+	    c0=$$(sed -n "s/^#[0-9]*[[:space:]]*INITED cov: \([0-9]*\).*/\1/p" "$$l" | head -n 1); \
+	    c1=$$(sed -n "s/^#[0-9]*[[:space:]]*DONE *cov: \([0-9]*\).*/\1/p" "$$l" | tail -n 1); \
+	    echo "fuzz-reader: $$n: $$new NEW units after INITED; cov $${c0:-?} -> $${c1:-?}"; \
+	    [ "$$new" -gt 0 ] || { [ -n "$$c0" ] && [ -n "$$c1" ] && [ "$$c1" -gt "$$c0" ]; } \
+	      || fail "$$n: no new coverage past the seeds: the fuzzer never left them"; \
+	  done'
+
 # IMPLEMENTATION-PLAN.md §6 M4 item 4, §7.6: NFR-01 on a benchmark project of BENCH_EDIT_N
 # entries and on the examples, printed with the machine. Gated: cold check and its RSS per
 # project, Edit and refresh p95, view model size; the warm check and the Evaluate p95 are
