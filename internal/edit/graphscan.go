@@ -122,7 +122,8 @@ func (sc *graphScan) add(k nodeIdent) {
 	}
 }
 
-// instance is the collection instances whose entries the let path c reaches, once each.
+// instance is the collection instances whose entries the let path c reaches, once each, an entry a
+// layer line replaced in place standing also for the one it replaced, as Refs reads it (R11; DECISIONS 574).
 func (sc *graphScan) instance(c *types.Collection) []instance {
 	if in, ok := sc.insts[c]; ok {
 		return in

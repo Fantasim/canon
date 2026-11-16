@@ -297,15 +297,27 @@ func (tg *target) ofInstance(e value.Value) bool {
 	return ok && rec.Ident != nil && rec.Ident.Coll == tg.ident.Coll && rec.Ident.Owner == tg.ident.Owner
 }
 
-// letPathEntries are the entries of the collection let path coll reaches (DECISIONS 315, 316), each also
-// as its origin produced it where a layer's line made it a copy's own: base and layered reads through
-// the path merge, and an entry a line's literal put there has no base (API.md R7; DECISIONS 486, 489).
+// letPathEntries are the entries of the collection let path coll reaches (DECISIONS 315, 316), each also as
+// its origin produced it where a line made it a copy's own, and as what a line replaced in its own place:
+// base and layered reads through the path merge (API.md R7; DECISIONS 486, 489, 574).
 func letPathEntries(s *Snapshot, coll *types.Collection) []value.Value {
 	res, err := Resolve(s, letPath(coll))
 	if err != nil {
 		return nil
 	}
-	return withProduced(s, collEntries(res.Target))
+	var out []value.Value
+	for _, e := range withProduced(s, collEntries(res.Target)) {
+		out = append(out, standsFor(s, e, 0)...)
+	}
+	return out
+}
+
+// standsFor is what entry e stands for, from its from-th version on: e, then each value amendments replaced
+// in its own place, never an ancestor's, each followed by its origin's value (DECISIONS 486, 574). Refs' let
+// paths and keyBase both read it, so the two readings cannot differ.
+func standsFor(s *Snapshot, e value.Value, from int) []value.Value {
+	versions := s.a.History(e)
+	return withProduced(s, versions[min(from, len(versions)):])
 }
 
 // letPath is the path of the collection let path coll names.

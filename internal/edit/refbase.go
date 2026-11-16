@@ -9,9 +9,10 @@ import (
 )
 
 // baseRead is what the base evaluation makes of a read of the target's key that the layered one does
-// not reach the target by: holds, a replaced version holds it; unknown, no base is kept (DECISIONS 489).
+// not reach the target by: holds, a replaced version holds it; unknown, no base is kept (DECISIONS 489);
+// replaced, a line's value took the target's own place: listed, the rename rewriting it (DECISIONS 574).
 type baseRead struct {
-	holds, unknown bool
+	holds, unknown, replaced bool
 }
 
 // stuck reports a read no rewrite is known to keep: the rename is refused `computed` for it (DECISIONS 503).
@@ -39,40 +40,34 @@ func (tg *target) letBase(coll *types.Collection) baseRead {
 	return read
 }
 
-// keyBase is what the base evaluation reads at the target's key in res's collection: holds when a
-// replaced version holds the target (a rewrite retargets the layered read), unknown when a layer
-// line's own entry is read through a value with no base kept (DECISIONS 483, 489, 503).
+// keyBase is what the base evaluation reads at the target's key in res's collection: holds when a replaced
+// version holds the target (a rewrite retargets the layered read), replaced when a line's value took its
+// place, unknown when a line's own entry is read with no base kept (DECISIONS 483, 489, 503, 574).
 func (tg *target) keyBase(res resolution) baseRead {
 	k := tg.ident.Key
 	versions := tg.s.a.History(res.values()...)
 	for i := 1; i < len(versions); i++ {
-		if old := keyedRecord(versions[i], k); old != nil && (tg.isEntry(old.Ident) || tg.ofOrigin(old)) {
+		if old := keyedRecord(versions[i], k); old != nil && tg.ownHistory(old, 0) {
 			return baseRead{holds: true}
 		}
 	}
 	cur := keyedRecord(res.Target, k)
-	if len(versions) > 1 || cur == nil || cur.Ident.Coll != tg.ident.Coll || !tg.s.layerBuilt(cur) || tg.replaced(res, cur) {
+	if cur != nil && tg.ownHistory(cur, 1) {
+		return baseRead{replaced: true}
+	}
+	if len(versions) > 1 || cur == nil || cur.Ident.Coll != tg.ident.Coll || !tg.s.layerBuilt(cur) {
 		return baseRead{}
 	}
 	return baseRead{unknown: true}
 }
 
-// replaced reports cur, the entry at the target's key in the collection res reaches, a layer line's
-// value put in the target's place: the rename rewrites that line's key with it (DECISIONS 491, 494).
-func (tg *target) replaced(res resolution, cur *value.Record) bool {
-	versions := tg.s.a.History(append(res.values(), cur)...)
-	for i := 1; i < len(versions); i++ {
-		if old, ok := versions[i].(*value.Record); ok && (tg.isEntry(old.Ident) || tg.ofOrigin(old)) {
-			return true
-		}
-	}
-	return false
-}
-
-// ofOrigin reports rec, as its origin produced it, the target's entry.
-func (tg *target) ofOrigin(rec *value.Record) bool {
-	base, ok := tg.s.a.Produced(rec).(*value.Record)
-	return ok && tg.isEntry(base.Ident)
+// ownHistory reports the target among what rec stands for from its from-th version on, as a let path's
+// entries read it (standsFor; DECISIONS 491, 494, 574).
+func (tg *target) ownHistory(rec *value.Record, from int) bool {
+	return slices.ContainsFunc(standsFor(tg.s, rec, from), func(v value.Value) bool {
+		old, ok := v.(*value.Record)
+		return ok && tg.isEntry(old.Ident)
+	})
 }
 
 // layerBuilt reports rec an active layer's line's own: no copy of an entry the base evaluation holds.

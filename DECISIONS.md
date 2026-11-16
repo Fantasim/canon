@@ -5749,8 +5749,9 @@ round 2", "PS1 review", "PS2 round 2"):
      `hk` true → false) with no finding; and a refusal's Detail did not follow R8 order.
      (Amended 2026-11-15: the first known limit is closed by 561; 474's "a clean edit adds no
      analysis" concerns its Undo check, which still adds none, not E18's re-check.)
-     (Amended 2026-11-15: its second known limit is closed: `Refs` lists such a read, as 489 and
-     this item require.)
+     (Amended 2026-11-16: its second known limit is closed by 574: an entry a layer line replaced
+     in place also stands for the entry it replaced, so `Refs` lists such a read, as 489 and this
+     item require.)
 
 507. **Stage C walks a shared value once (EVALUATION.md §8.1, §12.1; extends 504's own-place
      rule).** A value held at several places is traversed once in stage C: a record by instance
@@ -6713,6 +6714,20 @@ round 2", "PS1 review", "PS2 round 2"):
      (v0.4 run, CONFORM-REFUSED): once `conform` skipped refused functions, a refused method no
      test calls lost the `E9008` it used to report beside its `E9001`; the finding was a
      cascade, with no conformance test to feed, as `E9006`'s early return already was.
+
+574. **An entry a layer line replaced in place also stands for the entry it replaced (API.md R7,
+     R11, E11; closes 506's second known limit; follows 489, 491, 494, 500).** Under an active
+     layer, an entry at a let path counts also as the values amendments replaced in its own
+     place, never as an ancestor or a collection a line replaced whole. So every read of the
+     target's key through that collection (`.k`, `["k"]`, `[n]`, `hasKey`, `get`, `find`, a map
+     key or a value typed `ref` of it) is listed by `Refs` under the replaced entry, a `value`
+     or `key` ref of it is also its `Graph` edge (R11: both refs, both edges, as 489 says), and
+     the rename rewrites the read with the line's key. A read through a collection a line
+     replaced whole stays stuck and refused (506). Reason (v0.4 run, EDIT-REFSBASE): ADR-0027
+     §19.2 read an entry's whole history, ancestors included, which made a collection replaced
+     whole name its base entries: the rename then rewrote a base key that, under the layer,
+     named the layer's own entry, the silent retarget 506 forbids; two of its six read forms
+     never reached the function it named, and its `Graph` pin contradicted R11.
 
 575. **A `let` without a written type is not a storage point in a translated function
      (CONFORMANCE.md §2.2; amends 521).** 521's refusal of "a local whose type carries a
