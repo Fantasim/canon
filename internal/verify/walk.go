@@ -124,16 +124,28 @@ func (w *walker) instance(r *value.Record, t types.Type, at *Path, sc scope) val
 	return w.remembered(r, t, at, sc)
 }
 
-// asCopy is nv, the instance's verified copy, as r: r when unconverted, else nv with r's identity and provenance (EVALUATION.md §4.2, §13).
+// asCopy is nv, the instance's verified copy, as r: r when unconverted, marked as nv is, else nv with r's identity and provenance (EVALUATION.md §4.2, §7.3, §13).
 func (w *walker) asCopy(nv value.Value, r *value.Record) value.Value {
 	rec, ok := nv.(*value.Record)
 	switch {
 	case !ok || rec == r || rec.Ident == r.Ident && rec.P == r.P:
 		return nv
 	case slices.Equal(rec.Fields, r.Fields):
+		w.markedAs(r, rec)
 		return r
 	}
 	return w.restamped(rec, r)
+}
+
+// markedAs gives r, a copy holding rec's fields, rec's mark, this walk's when rec's is (DECISIONS 79; EVALUATION.md §7.3, §14).
+func (w *walker) markedAs(r, rec *value.Record) {
+	if !w.ev.Invalid(rec) {
+		return
+	}
+	w.ev.MarkInvalid(r)
+	if w.result != nil && w.result.own[rec] {
+		w.result.own[r] = true
+	}
 }
 
 // restamped is rec, the instance's converted copy, as r: it shares rec's fields and so the instance's entries and refs, nothing moved into it (TYPES.md §6.3).

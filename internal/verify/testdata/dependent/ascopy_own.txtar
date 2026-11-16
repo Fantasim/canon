@@ -1,0 +1,102 @@
+EVALUATION.md §5, §14, DECISIONS 446 (ADR-0027 §20.3 row 62): the `Lit` literal is verified as a
+kept literal. Its walk remembers `x` at `z` and marks it invalid (E3802 at `z.l`); `h3.r`, a spread
+copy of `x`, takes that mark at `m`, as this walk's own, so at `o` it is walked again, not taken for
+another walk's finding, and `o`'s own E3802 (`Pick(k)` computes `Ev`) is reported.
+-- a/a.canon --
+/// A.
+package a
+
+/// K.
+enum K { col, num }
+
+/// Color.
+enum Color { red, blue }
+
+/// Ev.
+record Ev {
+  /// K.
+  k: K
+}
+
+/// Evs.
+let evs: table Ev = { a { k: col }, b { k: num } }
+
+/// P.
+type P(e: Ev) = match e.k {
+  col => Color
+  num => Int
+}
+
+/// L.
+record L(e: Ev) {
+  /// P.
+  p: P(e)
+}
+
+/// R.
+record R {
+  /// Ev.
+  ev: ref evs
+  /// L.
+  l: L(ev)
+}
+
+/// H.
+record H {
+  /// R.
+  r: R
+}
+
+/// Pick.
+type Pick(k: K) = match k {
+  col => R
+  num => Ev
+}
+
+/// Lit, a record literal with a dependent field.
+record Lit {
+  /// K.
+  k: K
+  /// Z.
+  z: R
+  /// M.
+  m: R
+  /// O.
+  o: Pick(k)
+}
+
+/// Bad: its l was built as L(a), stored where L(ev) computes L(b).
+fn bad() -> R {
+  let c: Color = red
+  let x: R = { ev: a, l: { p: c } }
+  return { ev: b, l: x.l }
+}
+
+/// Probe: a Lit literal no root stores, holding x, then its copy twice.
+fn probe() -> Bool {
+  let x = bad()
+  let hh: H = { r: x }
+  let h3: H = { ...hh }
+  return Lit { k: num, z: x, m: h3.r, o: h3.r }.k == num
+}
+
+/// Via probe.
+let viaProbe: Bool = probe()
+-- project.canon --
+project demo {
+  canon: "0.1"
+}
+-- findings.txt --
+error[E3802]  a/a.canon:66:26
+  z.l: value does not match L(ev) = a.L(b)
+  expected by a/a.canon:36 (l: L(ev))
+  in bad (a/a.canon:72)
+  in probe (a/a.canon:79)
+
+error[E3802]  a/a.canon:67:10
+  o: value does not match Pick(k) = a.Ev
+  expected by a/a.canon:60 (o: Pick(k))
+  in bad (a/a.canon:72)
+  in probe (a/a.canon:79)
+
+2 errors, 0 warnings in 1 package (…)

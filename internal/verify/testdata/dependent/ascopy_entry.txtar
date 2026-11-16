@@ -1,0 +1,79 @@
+EVALUATION.md §4.2, §7.3, §8.1, DECISIONS 79, 266 (ADR-0027 §20.3 row 62): as ascopy_mark, through
+an entry re-adopted: `h.rs[y].l` was built as `L(a)` and is stored where `L(ev)` computes `L(b)`, so
+verification marks the entry `h.rs[y]` invalid. `h2` holds `h`'s list, so its entry is a copy with
+an identity of its own, sharing the entry's fields and instance: it stays marked, so stage C runs no
+check on it (no E5001) and the package check reading it is tainted (its E4002 is not reported).
+-- a/a.canon --
+/// A.
+package a
+
+/// K.
+enum K { col, num }
+
+/// Color.
+enum Color { red, blue }
+
+/// Ev.
+record Ev {
+  /// K.
+  k: K
+}
+
+/// Evs.
+let evs: table Ev = { a { k: col }, b { k: num } }
+
+/// P.
+type P(e: Ev) = match e.k {
+  col => Color
+  num => Int
+}
+
+/// L.
+record L(e: Ev) {
+  /// P.
+  p: P(e)
+}
+
+/// R.
+record R {
+  /// Id.
+  id: String
+  /// Ev.
+  ev: ref evs
+  /// L.
+  l: L(ev)
+
+  check ev == a else "ran"
+}
+
+/// H.
+record H {
+  /// Rs.
+  rs: [R] keyed by id
+}
+
+/// Bad: its l was built as L(a), stored where L(ev) computes L(b).
+fn bad() -> R {
+  let c: Color = red
+  let x: R = { id: "x", ev: a, l: { p: c } }
+  return { id: "y", ev: b, l: x.l }
+}
+
+/// H2, another instance holding h's list: its entry is re-adopted.
+let h2: H = { rs: h.rs }
+
+/// H.
+let h: H = { rs: [bad()] }
+
+check [h2.rs["y"]][1] == h2.rs["y"] else "pkg"
+-- project.canon --
+project demo {
+  canon: "0.1"
+}
+-- findings.txt --
+error[E3802]  a/a.canon:52:35
+  h.rs[y].l: value does not match L(ev) = a.L(b)
+  expected by a/a.canon:38 (l: L(ev))
+  in bad (a/a.canon:60)
+
+1 error, 0 warnings in 1 package (…)
