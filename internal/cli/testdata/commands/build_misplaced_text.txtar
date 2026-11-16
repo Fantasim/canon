@@ -1,0 +1,31 @@
+DECISIONS 550 (D-UNGENANN): a misplaced @text fn (an export fn with a parameter) is E8021 and stays API, so its @cpp name is judged (E8011) and no E1118 is added; only a well-placed @text fn is a file.
+-- args --
+build
+-- project.canon --
+project acme {
+  canon: "0.1"
+  roots {
+    out: "out"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// Misplaced.
+@cpp(name: "x y")
+@text("t.json")
+export fn texted(n: Int) -> Int { return n }
+
+emit cpp { out: "@out/a", namespace: "a", mode: baked }
+-- want --
+[exit 1]
+[stdout]
+error[E8021]  a/a.canon:6:1
+  @text belongs on a public package-level export fn with no parameter, returning String or a value with a wire form
+
+error[E8011]  a/a.canon:7:11
+  x y is not a valid cpp identifier for @cpp(name:)
+
+2 errors, 0 warnings in 1 package (…)
+[stderr]

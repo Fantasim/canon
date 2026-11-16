@@ -1,0 +1,15 @@
+DECISIONS 550 (D-UNGENANN), 213: an unexported fn with @go(name:) and a body type error is a broken declaration: only E3002, no E1118.
+-- a/a.canon --
+/// A.
+package a
+
+/// Hidden.
+@go(name: "x y")
+fn hidden() -> Int { return "no" }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E3002]  a/a.canon:6:29
+  expected Int, found String
+
+1 error, 0 warnings in 1 package (…)

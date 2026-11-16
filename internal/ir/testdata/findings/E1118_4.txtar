@@ -1,0 +1,131 @@
+DECISIONS 550 (D-UNGENANN), amends 443: a @go, @ts or @cpp annotation on a declaration no generator writes (an unexported fn or method, a @text fn, a check, a plain alias, a type fn without a match) is E1118 at the annotation, whatever the emits; a package with no emit is judged the same; the exported controls and the match-bodied type fn earn none.
+-- b/b.canon --
+/// B, no emit at all.
+package b
+
+/// Unexported, one bad name.
+@go(name: "x y")
+fn hidden() -> Int { return 1 }
+
+/// Local.
+@cpp(name: "x y")
+local fn mine() -> Int { return 1 }
+
+-- a/a.canon --
+/// A.
+package a
+
+/// Unexported, one bad name.
+@go(name: "x y")
+fn hidden() -> Int { return 1 }
+
+/// Unexported, two overrides.
+@cpp(name: "x")
+@ts(name: "y")
+fn hiddenTwo() -> Int { return 1 }
+
+/// A record with an unexported method and a check.
+record R {
+  /// A field.
+  f: Int
+  /// Unexported method.
+  @cpp(name: "m")
+  fn hid(self) -> Int { return 1 }
+  /// Exported method, control.
+  @go(name: "Shown")
+  export fn shown(self) -> Int { return 1 }
+  /// A check.
+  @go(name: "c d")
+  check f > 0 else "positive"
+  /// A warn.
+  @ts(name: "w")
+  warn f > 1 else "small"
+}
+
+/// A variant with a case method.
+variant V {
+  /// A case.
+  c {
+    /// A field.
+    g: Int
+    /// Unexported case method.
+    @go(name: "cm")
+    fn inner(self) -> Int { return 1 }
+  }
+  /// Unexported method.
+  @ts(name: "n")
+  fn hid(self) -> Int { return 1 }
+}
+
+/// A text file.
+@go(name: "t u")
+@text("t.json")
+export fn texted() -> Int { return 1 }
+
+/// A plain alias.
+@go(name: "x y")
+type Count = Int(0..)
+
+/// The shape.
+enum Shape { count, place }
+
+/// A type fn without a match.
+@ts(name: "z")
+type Plain(s: Shape) = Int(0..)
+
+/// Dependent type with a match: control.
+@go(name: "Dep")
+type Dep(s: Shape) = match s {
+  count => Int
+  place => String
+}
+
+/// Exported control.
+@go(name: "Fine")
+export fn fine() -> Int { return 1 }
+
+emit go { out: "@features/a/go", package: "a" }
+emit cpp { out: "@features/a/cpp", namespace: "a", mode: baked }
+emit ts { out: "@features/a/a.ts" }
+emit text { out: "out/a" }
+-- findings.txt --
+error[E1118]  a/a.canon:5:1
+  @go is not allowed on this function without export
+
+error[E1118]  a/a.canon:9:1
+  @cpp is not allowed on this function without export
+
+error[E1118]  a/a.canon:10:1
+  @ts is not allowed on this function without export
+
+error[E1118]  a/a.canon:18:3
+  @cpp is not allowed on this method without export
+
+error[E1118]  a/a.canon:24:3
+  @go is not allowed on this check
+
+error[E1118]  a/a.canon:27:3
+  @ts is not allowed on this check
+
+error[E1118]  a/a.canon:38:5
+  @go is not allowed on this method without export
+
+error[E1118]  a/a.canon:42:3
+  @ts is not allowed on this method without export
+
+error[E1118]  a/a.canon:47:1
+  @go is not allowed on this @text function
+
+error[E1118]  a/a.canon:52:1
+  @go is not allowed on this type alias
+
+error[E1118]  a/a.canon:59:1
+  @ts is not allowed on this type alias
+
+error[E1118]  b/b.canon:5:1
+  @go is not allowed on this function without export
+
+error[E1118]  b/b.canon:9:1
+  @cpp is not allowed on this local
+
+13 errors, 0 warnings in 2 packages (…)

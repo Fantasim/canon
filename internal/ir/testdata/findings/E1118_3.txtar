@@ -63,7 +63,7 @@ record Q @go(name: "QGo") @ts(name: "QTs") @cpp(name: "QCpp") {
   f: Int @go(name: "FieldGo") @ts(name: "fTs") @cpp(name: "fCpp")
   /// A method.
   @go(name: "MGo")
-  fn m(self) -> Int {
+  export fn m(self) -> Int {
     return 1
   }
 }
@@ -74,7 +74,7 @@ enum F @go(name: "FGo") {
   y @go(name: "YGo")
 }
 
-emit go { out: "@features/a", package: "a", mode: types }
+emit go { out: "@features/a", package: "a", mode: baked }
 -- findings.txt --
 error[E1118]  a/a.canon:4:1
   @go is not allowed on this local

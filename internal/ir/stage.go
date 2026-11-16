@@ -32,7 +32,7 @@ type Input struct {
 	Units    []*project.Unit
 }
 
-// Build runs stage E (EVALUATION.md §1 phase 7): it precomputes export fn results, builds the IR of every selected package that declares an emit, and reports every emit rule (CODEGEN.md §12 but E8001, WIRE.md §8.1 but E8152, CONFORMANCE.md §2) to the bags, writing nothing.
+// Build runs stage E (EVALUATION.md §1 phase 7): it precomputes export fn results, builds the IR of every selected package that declares an emit, and reports every emit rule (CODEGEN.md §12 but E8001, WIRE.md §8.1 but E8152, CONFORMANCE.md §2) to the bags, writing nothing; it also reports E1118 (DECISIONS 550) for every selected package, with no emit too.
 func Build(ctx context.Context, in Input) []*Package {
 	s := newStage(ctx, in)
 	for _, u := range s.order {
@@ -52,6 +52,9 @@ func Build(ctx context.Context, in Input) []*Package {
 	s.branchTables()
 	s.noHooks()
 	for _, u := range s.order {
+		if u.selected {
+			s.checkTargetAnnotations(u) // whatever the emits (GRAMMAR.md §8.3, DECISIONS 550)
+		}
 		if u.selected && len(u.emits) > 0 {
 			s.finish(u)
 			s.validate(u)

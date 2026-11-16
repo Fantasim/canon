@@ -6463,6 +6463,10 @@ round 2", "PS1 review", "PS2 round 2"):
      of these is ever generated, whatever the emits (CODEGEN.md §2.9, §4.4, §5.10), so the
      annotation, even an invalid override name, was accepted and ignored; Resource and the
      examples have none.
+     (Amended 2026-11-16: the rule, 443's `local` row included, is judged with the emit rules
+     for the selected packages (CLI.md §3.2), and holds in a package with no emit; a declaration
+     a syntax error broke (214) is not judged again, so a misplaced `@cpp(struct:)` gives one
+     `E1118`, the parser's.)
 
 551. **An E8005 foreign-define finding names `@cpp(name:)` only where it renames the name
      (CODEGEN.md §7.9; amends 442).** A C++ plan name is `foreignFixed` unless the plan marks

@@ -7,6 +7,7 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/source"
 	"github.com/fantasim/canonlang/internal/syntax"
+	"github.com/fantasim/canonlang/internal/types"
 )
 
 // defineCheck is one package's walk over its defines: the first origin of each name, and the declarations already reported.
@@ -70,21 +71,95 @@ func defineProblem(name string) func(source.Span, string, string) *diag.Builder 
 	return nil
 }
 
-// targetAnnotations are the annotations that configure generated code; on a local declaration, which nothing generates, each is E1118 (GRAMMAR.md §8.3, DECISIONS 443).
+// targetAnnotations are the annotations that configure generated code; on a declaration no generator writes, each is E1118 (GRAMMAR.md §8.3, DECISIONS 443, 550).
 var targetAnnotations = []string{syntax.AnnGo, syntax.AnnTS, syntax.AnnCpp}
 
-// checkLocalAnnotations is E1118 for a @go, @ts or @cpp annotation on a local declaration or inside one, which no generator writes (GRAMMAR.md §8.3, DECISIONS 390, 443).
-func (s *stage) checkLocalAnnotations(u *unit) {
+// checkTargetAnnotations is E1118 for a @go, @ts or @cpp annotation on a declaration no generator writes (GRAMMAR.md §8.3, DECISIONS 390, 443, 550 (D-UNGENANN)): a local declaration or anything inside one, an unexported fn or method, a @text fn, a check, a plain alias. A broken declaration is skipped.
+func (s *stage) checkTargetAnnotations(u *unit) {
 	for _, obj := range u.cp.Decls {
-		if s.info.Broken[obj] || !isLocalDecl(obj.Decl()) {
+		if s.info.Broken[obj] {
+			continue
+		}
+		if isLocalDecl(obj.Decl()) {
+			reportLocalAnnotations(u, obj)
 			continue
 		}
 		syntax.Inspect(obj.Decl(), func(n syntax.Node) bool {
-			a, ok := n.(*syntax.Annotation)
-			if ok && a.Name != nil && slices.Contains(targetAnnotations, a.Name.Name) {
-				u.report(diag.E1118.At(obj.File().Span(a), a.Name.Name, diag.KindLocal))
+			if kind, ok := ungeneratedPosition(obj, n); ok {
+				reportAnnotations(u, obj, annotationsOf(n), kind)
 			}
-			return !ok
+			return holdsMethods(n)
 		})
 	}
+}
+
+// reportLocalAnnotations is the `local` rule: every target annotation of the declaration and of what it holds (TYPES.md §3.7, DECISIONS 443).
+func reportLocalAnnotations(u *unit, obj check.Object) {
+	syntax.Inspect(obj.Decl(), func(n syntax.Node) bool {
+		a, ok := n.(*syntax.Annotation)
+		if ok {
+			reportAnnotations(u, obj, []*syntax.Annotation{a}, diag.KindLocal)
+		}
+		return !ok
+	})
+}
+
+// reportAnnotations reports each target annotation of list at kind.
+func reportAnnotations(u *unit, obj check.Object, list []*syntax.Annotation, kind diag.Kind) {
+	for _, a := range list {
+		if a.Name != nil && slices.Contains(targetAnnotations, a.Name.Name) {
+			u.report(diag.E1118.At(obj.File().Span(a), a.Name.Name, kind))
+		}
+	}
+}
+
+// holdsMethods reports a node the walk descends into: a declaration's body can hold methods and checks, an expression, a block or a type never does, so the walk never reaches a data literal or a fn body.
+func holdsMethods(n syntax.Node) bool {
+	switch n.(type) {
+	case syntax.Expr, syntax.Type, *syntax.Block, *syntax.Annotation:
+		return false
+	}
+	return true
+}
+
+// annotationsOf is the annotations written before a fn, check or type declaration.
+func annotationsOf(n syntax.Node) []*syntax.Annotation {
+	switch d := n.(type) {
+	case *syntax.FnDecl:
+		return d.Annotations
+	case *syntax.CheckDecl:
+		return d.Annotations
+	case *syntax.TypeDecl:
+		return d.Annotations
+	}
+	return nil
+}
+
+// ungeneratedPosition is the Kind of a declaration no generator writes (GRAMMAR.md §8.3, DECISIONS 550): a fn without export (a method inside the top-level declaration is a method), a @text fn, a check or warn, a type whose body is no match. The top-level declaration is obj's own.
+func ungeneratedPosition(obj check.Object, n syntax.Node) (diag.Kind, bool) {
+	switch d := n.(type) {
+	case *syntax.FnDecl:
+		return fnPosition(obj, d)
+	case *syntax.CheckDecl:
+		return diag.KindCheck, true
+	case *syntax.TypeDecl:
+		_, dependent := d.Type.(*syntax.MatchType)
+		return diag.KindTypeAlias, !dependent
+	}
+	return 0, false
+}
+
+// fnPosition is the Kind of a fn no generator writes: an unexported function or method, or a top-level @text fn.
+func fnPosition(obj check.Object, d *syntax.FnDecl) (diag.Kind, bool) {
+	top := obj.Decl() == syntax.Node(d)
+	switch {
+	case !exported(d) && top:
+		return diag.KindUnexportedFunction, true
+	case !exported(d):
+		return diag.KindUnexportedMethod, true
+	case top && annotation(d.Annotations, syntax.AnnText) != nil:
+		sig, ok := obj.Type().(*types.FuncType)
+		return diag.KindTextFunction, ok && check.TextPlaced(d, sig)
+	}
+	return 0, false
 }

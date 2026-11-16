@@ -1,0 +1,34 @@
+DECISIONS 550 (D-UNGENANN), 214: a misplaced @cpp(struct:) on an unexported fn and on a local fn is exactly one E1118 each (the parser's, which breaks the declaration; stage E judges no broken declaration, 213).
+-- args --
+build
+-- project.canon --
+project acme {
+  canon: "0.1"
+  roots {
+    out: "out"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// Unexported.
+@cpp(struct: "S")
+fn hidden() -> Int { return 1 }
+
+/// Local.
+@cpp(struct: "S")
+local fn mine() -> Int { return 1 }
+
+emit json { out: "@out/" }
+-- want --
+[exit 1]
+[stdout]
+error[E1118]  a/a.canon:5:1
+  @cpp is not allowed on this top-level declaration
+
+error[E1118]  a/a.canon:9:1
+  @cpp is not allowed on this top-level declaration
+
+2 errors, 0 warnings in 1 package (…)
+[stderr]
