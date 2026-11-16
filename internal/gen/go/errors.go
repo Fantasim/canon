@@ -56,6 +56,29 @@ const (
 	typesInputFormat    = "%s: an input field, in types mode, which writes no LoadInputs"
 )
 
+// What a translated body's control flow writes and finds malformed (CODEGEN.md §5.10, CONFORMANCE.md §2.5; DECISIONS 520-522).
+const (
+	noMemberFormat     = "panic(&%s.EvalError{Code: %q, Message: %q})\n"
+	kindOfFormat       = "Kind(%s)"
+	forFormat          = "for %[1]s := %[2]s; %[1]s < %[3]s; %[1]s++ {\n"
+	labelFormat        = "%s:\n"
+	loopLabel          = "loop"
+	breakLine          = "break\n"
+	breakLabelFormat   = "break %s\n"
+	continueLine       = "continue\n"
+	matchOnFormat      = "a match on a value of kind %s in %s"
+	noClauseFormat     = "a match arm that names no member and is no default in %s"
+	noBodyFormat       = "a block that is missing in %s"
+	outsideFormat      = "a %s outside a loop in %s"
+	afterDefaultFormat = "a match arm after the `_` arm, or a second `_` arm, in %s"
+	repeatedFormat     = "a match arm naming member %d that an earlier arm names, in %s"
+	unlabelledFormat   = "a break through a switch of a loop ir did not label in %s"
+	noLocalFormat      = "an assignment to %s, which no var binds, in %s"
+	forListFormat      = "a for over a list in %s: no list parameter reaches gen/go yet (D-LISTPARAM)"
+	breakWord          = "break"
+	continueWord       = "continue"
+)
+
 // The causes of the dependent-type refusals, each ErrMalformed: a caller tells them apart with errors.Is (go.md §3).
 var (
 	errDependentNoDisc   = fmt.Errorf("%w", ErrMalformed)
@@ -101,6 +124,7 @@ const (
 	unknownMode  = "an unknown mode"
 	noKeyType    = "a ref without a key type"
 	noEnumFormat = "an enum type without its enum at %s"
+	memberFormat = "member %d of enum %s"
 
 	tableEntryFormat = "an entry of a table field without its key at %s"
 	tableFieldFormat = "%s: a table field of a record of another package, or of a baked table value's record"

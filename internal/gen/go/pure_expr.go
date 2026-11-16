@@ -50,6 +50,8 @@ func (t *tr) expr(n ir.PExpr, b *lines) string {
 		return t.isCase(x)
 	case *ir.Coalesce:
 		return t.coalesce(x, b)
+	case *ir.Match:
+		return t.matchExpr(x, b)
 	}
 	// ir writes a Let or a Block only as a body, and nothing else outside this switch.
 	t.g.failf(ErrMalformed, "the expression %T in %s", n, t.g.at)

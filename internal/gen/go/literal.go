@@ -87,7 +87,7 @@ func (g *gen) durationLit(ms int64) string {
 func (g *gen) memberLit(t ir.TypeRef, index int) string {
 	e, ok := t.Named.(*ir.Enum)
 	if !ok || index < 0 || index >= len(e.Members) {
-		g.failf(ErrMalformed, "member %d of enum %s", index, qname(t.Named))
+		g.failf(ErrMalformed, memberFormat, index, qname(t.Named))
 		return zeroLit
 	}
 	return g.qualify(e.Pkg, g.names.MemberName(e, e.Members[index]))

@@ -322,3 +322,8 @@ func (g *gen) rtCall(helper string, args ...string) string {
 }
 
 func intText(n int64) string { return strconv.FormatInt(n, decimal) }
+
+// storeChecks wrap a value stored into a local of type t as a storage point does (EVALUATION.md §4.3): its sized type or Duration range, its Float32 rounding, its range refinement, as a result's exit (CONFORMANCE.md §2.2, §2.3).
+func (g *gen) storeChecks(t ir.TypeRef, v string) string {
+	return g.exitChecks(t, t.Range, v)
+}

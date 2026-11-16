@@ -11,9 +11,11 @@ import (
 
 // tr translates one body of the portable subset, one checked helper per operation (CONFORMANCE.md §2–§3).
 type tr struct {
-	g      *gen
-	p      *pure
-	scopes []*scope
+	g       *gen
+	p       *pure
+	scopes  []*scope
+	loops   []*loopFrame
+	labeled int // the loops given a label so far
 }
 
 // lines are the statements a body or a branch is translated into, each ending in a newline;
@@ -72,7 +74,7 @@ func (t *tr) stmts(n ir.PExpr, b *lines) {
 	case *ir.Block:
 		t.block(x, b)
 	case *ir.Let:
-		t.let(x.Name, x.Value, b)
+		t.let(x.Name, x.Value, nil, b)
 		t.stmts(x.Body, b)
 	case *ir.If:
 		b.add(ifOpenFormat, t.expr(x.Cond, b))
@@ -85,23 +87,14 @@ func (t *tr) stmts(n ir.PExpr, b *lines) {
 	}
 }
 
-// block emits a Block's statements in order: a let is a local of the block, an if a Go block
-// per branch falling through when it does not return, a return the result.
+// block emits a Block's statements in order: a let or var is a local of the block, an if or a match a Go block per branch falling through when it does not return, a return the result.
 func (t *tr) block(x *ir.Block, b *lines) {
+	if x == nil {
+		t.g.failf(ErrMalformed, noBodyFormat, t.g.at)
+		return
+	}
 	for _, st := range x.Stmts {
-		if l, checked := st.(*ir.LetStmt); checked && l.Check != nil {
-			st = struct{ *ir.LetStmt }{l} // DECISIONS 521: malformed until GO-CONTROL writes a written type's store checks
-		}
-		switch s := st.(type) {
-		case *ir.LetStmt:
-			t.let(s.Name, s.Value, b)
-		case *ir.IfStmt:
-			t.ifStmt(s, b)
-		case *ir.ReturnStmt:
-			t.stmts(s.X, b)
-		default:
-			t.g.failf(ErrMalformed, "statement %T in %s", st, t.g.at)
-		}
+		t.stmt(st, b)
 	}
 }
 
@@ -160,14 +153,19 @@ func (t *tr) branch(fill func(*lines), b *lines) {
 	b.put(inner.l...)
 }
 
-// let declares a local of the current scope; a numeric constant is typed explicitly, since Go would give it int or float64 (CONFORMANCE.md §2.3: every integer is int64).
-func (t *tr) let(name string, value ir.PExpr, b *lines) {
+// let declares a local of the current scope, a let or a var; a written type converts the value first (storeChecks); a numeric constant is typed explicitly, since Go would give it int or float64 (CONFORMANCE.md §2.3: every integer is int64).
+func (t *tr) let(name string, value ir.PExpr, check *ir.TypeRef, b *lines) {
 	local, ok := t.p.plan.Locals[name]
 	if !ok {
 		t.g.failf(ErrMalformed, "let %s without its local in %s", name, t.g.at)
 		return
 	}
-	b.put(t.decl(local, value, t.expr(value, b)))
+	v := t.expr(value, b)
+	if check != nil {
+		b.add(defineFormat, local, t.g.storeChecks(*check, v))
+	} else {
+		b.put(t.decl(local, value, v))
+	}
 	sc := t.scopes[len(t.scopes)-1]
 	sc.lets = append(sc.lets, &binding{canon: name, local: local, at: len(b.l)})
 }
@@ -191,15 +189,23 @@ func untyped(x ir.PExpr) bool {
 	return false
 }
 
-// local is the Go name of the innermost let bound to name, now read.
-func (t *tr) local(name string) string {
+// binding is the innermost let, var or loop variable bound to name, nil when none.
+func (t *tr) binding(name string) *binding {
 	for _, sc := range slices.Backward(t.scopes) {
 		for _, l := range slices.Backward(sc.lets) {
 			if l.canon == name {
-				l.used = true
-				return l.local
+				return l
 			}
 		}
+	}
+	return nil
+}
+
+// local is the Go name of the innermost let bound to name, now read.
+func (t *tr) local(name string) string {
+	if l := t.binding(name); l != nil {
+		l.used = true
+		return l.local
 	}
 	t.g.failf(ErrMalformed, "a read of %s, which no let binds, in %s", name, t.g.at)
 	return nilLit

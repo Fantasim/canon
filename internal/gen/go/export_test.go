@@ -17,3 +17,25 @@ var (
 func GenerateWithPartLines(p *ir.Package, e *ir.Emit, partLines int) ([]ir.File, error) {
 	return generate(p, e, partLines)
 }
+
+// The texts of the control-flow refusals (CODEGEN.md §5.10): TestControlMalformed compares each case's whole error with the one its guard writes, so a case never passes on an earlier refusal.
+const (
+	MatchOnFormat      = matchOnFormat
+	NoClauseFormat     = noClauseFormat
+	NoBodyFormat       = noBodyFormat
+	OutsideFormat      = outsideFormat
+	AfterDefaultFormat = afterDefaultFormat
+	RepeatedFormat     = repeatedFormat
+	UnlabelledFormat   = unlabelledFormat
+	NoLocalFormat      = noLocalFormat
+	ForListFormat      = forListFormat
+	MemberFormat       = memberFormat
+	BreakWord          = breakWord
+	ContinueWord       = continueWord
+)
+
+// KindText and QName name a kind and a type as the refusals print them.
+var (
+	KindText = kindText
+	QName    = qname
+)
