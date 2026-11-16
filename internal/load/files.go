@@ -1,6 +1,8 @@
 package load
 
 import (
+	"errors"
+
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/syntax"
@@ -88,10 +90,10 @@ func Inside(fsys project.FS, layout *project.Layout, abs string) (string, bool) 
 }
 
 func (l *Loader) inside(abs string) (string, bool) {
-	if _, ok := l.FS.(interface{ EvalSymlinks(string) (string, error) }); !ok {
-		return abs, true // a file system without links: abs is its own real path
-	}
 	real, err := project.EvalSymlinks(l.FS, abs)
+	if errors.Is(err, project.ErrNoLinks) {
+		return abs, true // a file system without links, a wrapper's included: abs is its own real path (DECISIONS 419, 420)
+	}
 	if err != nil || (real != abs && !within(real, l.walkBounds())) {
 		return "", false
 	}

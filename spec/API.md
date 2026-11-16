@@ -168,6 +168,12 @@ Names are absolute and use `/` (on Windows, `C:/...`). `ReadDir` order is not tr
 compiler sorts every listing by byte order (NFR-04), so an FS MAY return entries in any order.
 The determinism tests use an FS that shuffles listings on purpose.
 
+An FS MAY also have `EvalSymlinks(name string) (string, error)`, returning the name with every
+symbolic link resolved. Only then are link bounds enforced: a link that leaves the roots is refused
+(WIRE.md §6.5). An FS without it is one that resolves no links, and a file is then its own real
+path (DECISIONS 419): an FS that reads a real disk MUST have the method, or a load reads through a
+link that leaves the project.
+
 On Windows, every path given to the API (`Open`'s root, `Options.Roots`, overlay files, §3.4)
 follows one rule: `\` is a separator like `/`; a rooted path without a volume (`/law/a.canon`)
 takes the project directory's volume; cleaning keeps the volume and never climbs above it; the
