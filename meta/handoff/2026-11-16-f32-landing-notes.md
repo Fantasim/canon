@@ -74,7 +74,7 @@ builder's report; the reviewer may correct it.
   1. A `Binary`'s X, Y and T share one width; 32 means one binary32 operation. A comparison's X and Y share a
      width. Unary minus keeps its operand's width. `abs`/`min`/`max`/`clamp`: T and every argument at one width.
   2. Width changes happen only in `Convert`. To 32: round to nearest even, E3202 on overflow; the helper returns a
-     binary32 value. To 64: exact. A `Convert` between optionals appears only as `Coalesce.X` around the read.
+     binary32 value. To 64: exact. Under a `Coalesce`, X is the read's `ReadRef` and T the element type at the new width, neither optional; it converts the present value only.
   3. Stores never change width: every let/var/assign value, return value and `CallFn` argument is already at its
      destination's width (a compound assignment rounds once, in the IR). A Float32 store check or result exit
      checks the range only. Today's gen/go exit check writes `float64(rt.ToFloat32(v))`: that call must go.
@@ -120,3 +120,5 @@ builder's report; the reviewer may correct it.
   the range at the store, return or callee entry only. At most the first finding could differ. For F32-CONFORM.
 - ADR §8 Tests line 3329 is stale (a typed Float32 let is a rounding Convert since 521/575).
 - CLEANUP: `isFloat32`/`widthOf` exist in check, eval and ir.
+
+F32-IR passed review on round 2 (2026-11-16): two commits on `f32-ir` (`32ef0c93`, `f666f0d4`). IR-SIG builds on it.
