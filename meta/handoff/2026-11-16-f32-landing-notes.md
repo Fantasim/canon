@@ -59,3 +59,42 @@ IMPLEMENTATION-PLAN §4.7's `ConvKind` comment (ADR-0027 lines 3241-3248).
   `min(r.a, 1.0 / 3.0)` binds Float32 (0.33333334). All for the changes guide and the reply.
 - Branch `f32-on-main` (`.claude/worktrees/f32-on-main`) = `main` + the round-9 state; EVAL-POW builds on it. The
   round-10 commit (internal/check only) is cherry-picked there once EVAL-POW reports.
+
+## F32-IR built (2026-11-16): the contract for F32-GO, F32-CPP, F32-TS
+
+Branch `f32-ir` (`.claude/worktrees/f32-ir`) = `main` + IR-LOOPS + the F32 pair + F32-IR. In review. From the
+builder's report; the reviewer may correct it.
+
+- New IR: `ir.Convert{T TypeRef; X PExpr}` (a change of float width only) and `ir.BuiltinFloat32` (argument an
+  Int or a binary64 Float, never a Float32). Both additive to IMPLEMENTATION-PLAN §4.5.
+- The width is `TypeRef.Bits` (32 or 64) on every float node (`Lit`, `ParamRef`, `ReadRef`, `LocalRef`, `Unary`,
+  `Binary`, `Call`, `CallFn`, `If`, `Match`, `Coalesce`, `Convert`) and on `Param.Type`, `Read.Type`,
+  `ExportFn.Result`, `VarStmt.T`, `AssignStmt.T`, `LetStmt.Check`.
+- Invariants a generator relies on:
+  1. A `Binary`'s X, Y and T share one width; 32 means one binary32 operation. A comparison's X and Y share a
+     width. Unary minus keeps its operand's width. `abs`/`min`/`max`/`clamp`: T and every argument at one width.
+  2. Width changes happen only in `Convert`. To 32: round to nearest even, E3202 on overflow; the helper returns a
+     binary32 value. To 64: exact. A `Convert` between optionals appears only as `Coalesce.X` around the read.
+  3. Stores never change width: every let/var/assign value, return value and `CallFn` argument is already at its
+     destination's width (a compound assignment rounds once, in the IR). A Float32 store check or result exit
+     checks the range only. Today's gen/go exit check writes `float64(rt.ToFloat32(v))`: that call must go.
+  4. `BuiltinFloat32` of an Int: a native cast; of a Float: the rounding helper, E4104. `Float32(x)` of a Float32
+     or of a literal is the operand; `Float(x)` of a Float32 is a widening `Convert`.
+  5. `floor`, `ceil`, `round`, `Int` receive a widened (Float) argument.
+  6. `Lit.T.Bits` 32: `V` is the binary32 value; a -0.0 is kept.
+  7. `RangeText` of a Float32 level prints binary32 digits; `BoundConst.Limit.F` and `Param.Range` hold binary32
+     values, written with binary64 digits (CODEGEN §5.15).
+  8. `sqrt` and `pow` stay E9001 in translated functions (IR-MATH's).
+- What the generators do with the new IR before their units: pure binary32 arithmetic with Float32 literals,
+  a Float32 field read, comparisons and a refined Float32 parameter generate the same code as before (still
+  binary64, so still different from the evaluator); any `Convert`, `BuiltinFloat32` or mixed `??` is a loud
+  "malformed IR" (exit 2). No silent change.
+- gen/ts tests red on this branch, owed by F32-TS: `TestGenerated` `range_bounds`, `range_types`, `translated`;
+  `TestCasesConformance` (`narrow`); `TestTSBoundConstants`; `TestTSRangeChecksRun` (`f32-tenth`). gen/go and
+  gen/cpp are green.
+- Interim: until F32-GO, gen/go writes `ToFloat32` at a Float32 result's exit and imports rt by itself, so the
+  plan's rt mark can be missing in a fn whose only rt use is that exit (no golden has it).
+- `internal/edit/lit.go:85` needs no change: it names the edit API's own constructor (`edit.Float`, which covers
+  both widths), not Canon source.
+- ADR §8's Tests line "a typed Float32 `let` is still E9001" contradicts §8.6 ("a rounding `Convert` with
+  E3202"); §8.6 was built (typed lets exist since 521/575).
