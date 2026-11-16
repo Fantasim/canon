@@ -11,11 +11,12 @@ import (
 // E18, F7; DECISIONS 463, 469). An entry keeps its ids in its part's own file set until the result
 // places each part's set past the ones before (mergedFiles).
 type merge struct {
-	parts   []*Analysis // the run's own analysis first, then one per layer
-	entries []merged
-	whole   func(*Analysis) []diag.Finding // an analysis's findings, uncut
-	base    map[findingKey]bool            // the run's own findings: never repeated
-	added   map[layeredKey]bool            // what layers added, by the layer it names
+	parts     []*Analysis // the run's own analysis first, then one per layer
+	entries   []merged
+	whole     func(*Analysis) []diag.Finding // an analysis's findings, uncut
+	base      map[findingKey]bool            // the run's own findings: never repeated
+	added     map[layeredKey]bool            // what layers added, by the layer it names
+	baseWorld map[findingKey]bool            // the no-layer world's findings: a base break blames no layer (DECISIONS 561)
 }
 
 // merged is one finding of the merge, in the source language, by the part it came from.
@@ -47,12 +48,18 @@ func newMerge(session *Analysis, whole func(*Analysis) []diag.Finding) *merge {
 }
 
 // add takes the findings of layer's analysis a that the run's own do not have; one that names no
-// layer is named by layer, one that names the layer whose amendment made its value keeps it (F11).
-func (m *merge) add(layer string, a *Analysis) {
+// layer is named by layer, but skipped when the no-layer world has it (DECISIONS 561), one that names
+// the layer whose amendment made its value keeps it (F11); the key of each of a's findings.
+func (m *merge) add(layer string, a *Analysis) []findingKey {
 	part := len(m.parts)
 	m.parts = append(m.parts, a)
+	var keys []findingKey
 	for _, f := range m.whole(a) {
 		k := findingKeyOf(a.Files(), f)
+		keys = append(keys, k)
+		if f.Layer == "" && m.baseWorld[k] {
+			continue
+		}
 		if f.Layer == "" {
 			f.Layer = layer
 		}
@@ -61,6 +68,17 @@ func (m *merge) add(layer string, a *Analysis) {
 		}
 		m.added[layeredKey{k, f.Layer}] = true
 		m.entries = append(m.entries, merged{f: f, part: part})
+	}
+	return keys
+}
+
+// addBase takes the findings of a, the analysis with no layer, that the run's own do not have, named
+// by no layer; every one of them is the base's from then on (API.md E18; DECISIONS 561).
+func (m *merge) addBase(a *Analysis) {
+	keys := m.add("", a)
+	m.baseWorld = make(map[findingKey]bool, len(keys))
+	for _, k := range keys {
+		m.baseWorld[k] = true
 	}
 }
 

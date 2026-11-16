@@ -10,9 +10,18 @@ import (
 
 // LayerRun asks Layered for the declared layers an analysis does not activate (DECISIONS 463, 469).
 type LayerRun struct {
-	Pkgs []string // the packages the run checked
-	Lang string   // the messages' language, "" for Options.Lang
-	Own  bool     // compare Own's findings, an edit's re-check; else Result's, a check or a build
+	Pkgs  []string // the packages the run checked
+	Lang  string   // the messages' language, "" for Options.Lang
+	Own   bool     // compare Own's findings, an edit's re-check; else Result's, a check or a build
+	Plain bool     // while layers are active, also the worlds plain canon check judges: an edit's re-check (DECISIONS 561)
+}
+
+// LayerOut is LayeredAll's result and its analyses: the inactive layers stacked on the active ones,
+// and the plain worlds, the one with no layer first, then each layer alone in name order.
+type LayerOut struct {
+	Result  *Result
+	Stacked []*Analysis
+	Plain   []*Analysis
 }
 
 // layerPart is the analysis of one inactive layer.
@@ -25,20 +34,70 @@ type layerPart struct {
 // finds beyond it, and the layers' analyses; res itself when there is no such layer or none adds
 // (API.md E18, F7, F11; DECISIONS 463, 469).
 func (a *Analysis) Layered(ctx context.Context, res *Result, lr LayerRun) (*Result, []*Analysis, error) {
-	parts, err := a.layerParts(ctx, lr.Pkgs)
-	analyses := make([]*Analysis, len(parts))
-	for i, p := range parts {
-		analyses[i] = p.a
+	out, err := a.LayeredAll(ctx, res, lr)
+	return out.Result, out.Stacked, err
+}
+
+// LayeredAll is Layered with, when lr.Plain and a's layers are active, what the plain worlds add,
+// merged after the session in this order: the no-layer world, the stacked layers, then the layers
+// alone (API.md E17a, E18, F11; DECISIONS 561).
+func (a *Analysis) LayeredAll(ctx context.Context, res *Result, lr LayerRun) (LayerOut, error) {
+	out := LayerOut{Result: res}
+	parts, err := a.layerParts(ctx, lr.Pkgs, nil)
+	out.Stacked = analysesOf(nil, parts)
+	if err != nil {
+		return out, err
 	}
-	if err != nil || len(parts) == 0 {
-		return res, analyses, err
+	base, singles, err := a.plainParts(ctx, lr)
+	out.Plain = analysesOf(base, singles)
+	if err != nil || (len(parts) == 0 && base == nil) {
+		return out, err
 	}
 	whole := (*Analysis).resultWhole
 	if lr.Own {
 		whole = (*Analysis).ownWhole
 	}
-	out, err := a.mergeLayers(whole, parts).result(ctx, res, lr.Lang)
-	return out, analyses, err
+	m := newMerge(a, whole)
+	if base != nil {
+		m.addBase(base)
+	}
+	for _, p := range slices.Concat(parts, singles) {
+		m.add(p.layer, p.a)
+	}
+	out.Result, err = m.result(ctx, res, lr.Lang)
+	return out, err
+}
+
+// plainParts are, when lr.Plain and a's layers are active, the analyses of the worlds plain canon
+// check judges: lr.Pkgs with no layer, then each layer they or their imports declare alone, in name
+// order, over the packages importing its declarer, but the stack a analyses (DECISIONS 561).
+func (a *Analysis) plainParts(ctx context.Context, lr LayerRun) (*Analysis, []layerPart, error) {
+	active := a.Layers()
+	if !lr.Plain || len(active) == 0 {
+		return nil, nil, nil
+	}
+	base, err := a.r.p.WithLayers(nil).WithCache(nil).AnalyzeOnly(ctx, lr.Pkgs)
+	if err != nil {
+		return nil, nil, err
+	}
+	var same []string // a layer alone that is a's own stack is not analysed again
+	if len(active) == 1 {
+		same = active
+	}
+	singles, err := base.layerParts(ctx, lr.Pkgs, same) // in base, every declared layer is inactive
+	return base, singles, err
+}
+
+// analysesOf is first, when there is one, then the analyses of parts.
+func analysesOf(first *Analysis, parts []layerPart) []*Analysis {
+	var out []*Analysis
+	if first != nil {
+		out = append(out, first)
+	}
+	for _, p := range parts {
+		out = append(out, p.a)
+	}
+	return out
 }
 
 // Merged is res, a's result in lang, with what layers, analyses Layered made of a's inactive
@@ -56,13 +115,13 @@ func (a *Analysis) Merged(ctx context.Context, res *Result, layers []*Analysis, 
 	return a.mergeLayers((*Analysis).resultWhole, parts).result(ctx, res, lang)
 }
 
-// layerParts analyses each inactive layer of pkgs and their imports, in name order, singly on the
-// active ones, without the build cache (its lineages stay), over the packages of pkgs importing a
-// declarer of the layer.
-func (a *Analysis) layerParts(ctx context.Context, pkgs []string) ([]layerPart, error) {
+// layerParts analyses each inactive layer of pkgs and their imports but skip, in name order, singly
+// on the active ones, without the build cache (its lineages stay), over the packages of pkgs
+// importing a declarer of the layer.
+func (a *Analysis) layerParts(ctx context.Context, pkgs, skip []string) ([]layerPart, error) {
 	units, active := a.Units(), a.Layers()
 	var out []layerPart
-	for _, layer := range inactiveLayers(units, pkgs, active) {
+	for _, layer := range inactiveLayers(units, pkgs, slices.Concat(active, skip)) {
 		if err := ctx.Err(); err != nil {
 			return out, err
 		}
@@ -134,7 +193,7 @@ func (r *run) frozen() *Analysis {
 // errors they add to its findings, which block code, data and the lock (API.md B1a; DECISIONS 469).
 func (r *run) layerErrors(ctx context.Context) (int, error) {
 	base := r.frozen()
-	parts, err := base.layerParts(ctx, r.selectedNames())
+	parts, err := base.layerParts(ctx, r.selectedNames(), nil)
 	if err != nil || len(parts) == 0 {
 		return 0, err
 	}

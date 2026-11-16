@@ -47,7 +47,7 @@ func (s *Snapshot) staleConsulted(ctx context.Context, base string, o *EditOutco
 	if fresh, err := s.fresh(ctx, base); err != nil || fresh {
 		return err
 	}
-	reads := slices.Clone(o.layerReads) // what only an inactive layer's analysis read (DECISIONS 463)
+	reads := slices.Clone(o.layerReads) // what only a layer's or a plain world's analysis read (DECISIONS 463, 561)
 	for _, pkg := range o.rechecked {
 		reads = append(reads, o.checked.Consulted(pkg)...)
 	}

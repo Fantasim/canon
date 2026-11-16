@@ -2,21 +2,23 @@ package workspace
 
 import (
 	"context"
+	"slices"
 
 	"github.com/fantasim/canonlang/internal/build"
 )
 
-// layered adds to o.Checked what each inactive layer of pkgs and their imports finds beyond the
-// session, and to the staleness check what their analyses consulted (API.md E18, S5; DECISIONS 463).
+// layered adds to o.Checked what pkgs' inactive layers and, under active layers, the plain worlds find
+// beyond the session, and to the staleness check what they consulted; the event keeps the stacked
+// layers' alone (API.md E18, S5, W13; DECISIONS 463, 561).
 func (o *EditOutcome) layered(ctx context.Context, checked *build.Analysis, pkgs []string, lang string) error {
-	res, analyses, err := checked.Layered(ctx, o.Checked, build.LayerRun{Pkgs: pkgs, Lang: lang, Own: true})
-	o.layers = analyses
-	for _, a := range analyses {
+	out, err := checked.LayeredAll(ctx, o.Checked, build.LayerRun{Pkgs: pkgs, Lang: lang, Own: true, Plain: true})
+	o.layers = out.Stacked
+	for _, a := range slices.Concat(out.Stacked, out.Plain) {
 		for _, pkg := range a.Selected() {
 			o.layerReads = append(o.layerReads, a.Consulted(pkg)...)
 		}
 	}
-	o.Checked = res
+	o.Checked = out.Result
 	return err
 }
 

@@ -1273,7 +1273,10 @@ inside the same edit and reports it, so every client behaves the same.
     occurrences lie (E11, E33). A root that names no package adds none; its op fails in E21's
     order. Each op is resolved and applied against the scope's analysis (E1);
   - after the ops, the affected packages (E17, E18), and, once per inactive layer E18 checks, the
-    affected packages importing a package that declares it, under the active layers and that one last;
+    affected packages importing a package that declares it, under the active layers and that one
+    last; and, while layers are active, the affected packages once with no layer, and, once per
+    layer E18 checks alone, the affected packages importing a package that declares it, under that
+    layer only (DECISIONS 561);
   - for both, every package they import, directly or not, and `project.studio`'s package with its
     imports when one of them declares a view, a `@menu` or an `emit view` (DECISIONS 227).
 
@@ -1295,6 +1298,17 @@ inside the same edit and reports it, so every client behaves the same.
   `Findings` and counts for E19 as the re-check's own; what it consults joins the staleness check
   (S5) (DECISIONS 463). The same finding added under two layers is reported once per layer, each
   naming its own (DECISIONS 472).
+  While `Options.Layers` is not empty, the re-check also judges the worlds `canon check` judges
+  without layers, since the edit writes the files they read: the affected packages are analysed once
+  with no layer, and, for each layer that they or a package they import declare, in name order, the
+  affected packages importing its declarer are analysed with that layer alone, unless that layer
+  alone is `Options.Layers`. A finding these analyses add joins `Findings` and counts for E19 as the
+  re-check's own: one the analysis with no layer adds names no layer, one a layer alone adds names
+  that layer (F11), and a finding of a layer's analysis, alone or stacked last, that no amendment
+  produced and that the analysis with no layer also has is the base's: it is reported once and
+  names no layer. `Findings` lists the session's stack first, then the analysis with no layer, then
+  each layer stacked last, then each layer alone. What they consult joins the staleness check (S5). A watch event still reports `Check`'s findings (W13): these analyses are the
+  edit's alone (DECISIONS 561).
 - **E19.** If any finding is an error and `AllowErrors` is false, nothing is written, `Applied` is
   false, and `Edit` returns the result together with a `*RejectedError` (wraps `ErrRejected`).
   With `AllowErrors`, the files are written and the result has `Applied: true` and the error

@@ -80,7 +80,7 @@ func TestEditScopeWholeAnalysisGates(t *testing.T) {
 		{"error", broken, Set("a:uses.first.count", Int(4)), false, "", false, 2},
 		{"base", loads, Set("a:uses.first.count", Int(4)), true, "", false, 2},
 		{"rename", reuseLaw(), Rename("a:uses.first", Key("third")), false, "", false, 2},
-		{"layers", layered, Set("a:uses.second.count", Int(4)), false, "live", false, 3}, // and the base plan's no-layer analysis (W8)
+		{"layers", layered, Set("a:uses.second.count", Int(4)), false, "live", false, 4}, // and the base plan's no-layer analysis (W8), and the re-check's no-layer world (DECISIONS 561)
 		{"whole Set adding an id", stable, addsID, false, "", true, 1},
 		{"AddEntry of an id", stable, AddEntry("a:codes", Key("third"), Obj{"label": Str("T")}), false, "", true, 1},
 	}
@@ -142,7 +142,7 @@ func TestWatchEditEventReadsRecheck(t *testing.T) {
 		want   int // checks after the watch started: the edit's scope, its re-check, the event's
 	}{
 		{"recheck", journal, nil, 1},
-		{"layers", layered, []string{"live"}, 4}, // and the base plan's no-layer analysis (W8)
+		{"layers", layered, []string{"live"}, 5}, // and the base plan's no-layer analysis (W8), and the re-check's no-layer world (DECISIONS 561)
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

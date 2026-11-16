@@ -40,7 +40,7 @@ type EditOutcome struct {
 
 	checked    *build.Analysis // the re-check's analysis, and the packages it re-checked (E18, E35)
 	rechecked  []string
-	layerReads []build.Read      // what its inactive layers' analyses consulted (S5; DECISIONS 463)
+	layerReads []build.Read      // what its inactive layers' and plain worlds' analyses consulted (S5; DECISIONS 463, 561)
 	layers     []*build.Analysis // those analyses, which its edit event reuses (W13; DECISIONS 469)
 }
 
@@ -234,8 +234,8 @@ func (s *Snapshot) noOverlay(a *build.Analysis, changes []edit.Change) error {
 }
 
 // recheck re-checks on After the owners and their importers in lang, adds the lock lines, then
-// the inactive layers' findings (API.md E17a, E18, E20, R6a; DECISIONS 463); Covers needs
-// an every-package analysis kept on Before, the edit's own base being its scope's.
+// the layers' and plain worlds' findings (API.md E17a, E18, E20, R6a; DECISIONS 463, 561); Covers
+// needs an every-package analysis kept on Before, the edit's own base being its scope's.
 func (o *EditOutcome) recheck(ctx context.Context, a *build.Analysis, owners []string, lang string) error {
 	pkgs := importing(a.Units(), owners...)
 	switch {
