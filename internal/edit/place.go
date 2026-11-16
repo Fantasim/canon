@@ -36,7 +36,7 @@ func (x *opCtx) newEntryFile(rec *value.Record, key value.Value) error {
 	}
 	var content []byte
 	if isLoad {
-		content, err = x.jsonEntryFile(rec)
+		content, err = x.jsonEntryFile(load, rec)
 	} else {
 		content, err = x.canonEntryFile(let, rec, key)
 	}
@@ -325,10 +325,14 @@ func freshFile(pkg, src string) ([]byte, error) {
 	return format.Fresh(tree)
 }
 
-// jsonEntryFile is a new JSON element file: its wire form in canonical source layout (N5).
-func (x *opCtx) jsonEntryFile(rec *value.Record) ([]byte, error) {
+// jsonEntryFile is a new JSON element file: its wire form in canonical source layout, nested at
+// the `at:` path of the load.dir reading it so that load reads it back (N5; DECISIONS 562).
+func (x *opCtx) jsonEntryFile(load *syntax.LoadExpr, rec *value.Record) ([]byte, error) {
 	n, err := x.a.entryNode(rec)
 	if err != nil {
+		return nil, err
+	}
+	if n, err = nestedAt(load, n); err != nil {
 		return nil, err
 	}
 	return jsonsrc.Format(n), nil

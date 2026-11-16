@@ -964,7 +964,7 @@ source and where the edit goes.
 |---|---|
 | `computed` | the path leaves the source tree: a function call, comprehension, operator, `if`, `match`, identifier or method on the way (`Origin` gives the canonical path of the value's own source when that source is structural, else `""`); under an `EditLayer`, a `Set`, `Reset` or `Remove` at a non-literal node of a layer line (a load of any form, a call such as `mk()`, any expression, the line's own value or nested in its literal), whose Undo cannot write the node back, a path below such an expression, and a field a spread supplies (W11a; DECISIONS 273, 462); with the edit layer inactive, a `Set`, `Reset`, `AddEntry` or `Remove` through it when the declared type of the root it amends holds a dependent type, not through refs (W11a). It is never given for a value the edit layer re-states with a Source: a new layer line is judged by its amendment, its value and its Undo, not by how the base computes the value (W11) |
 | `layered` | an active layer amends this path or an ancestor, and `EditLayer` is not that layer (MOCKUP-GAPS 48), whatever the stack order; only a `Set` that writes back exactly a line the edit layer held before the request (an Undo's restore) is exempt, and an op whose Undo this row would refuse is refused |
-| `format` | the source is `load.csv`, `load.defines` or `load.text` (not editable in v0; a base source: a load in a layer line follows W11a); a JSON source whose file extension is not `.json` (`load(…, format: json)` of `x.cfg`), or a value whose defining file has a path segment starting with `.` (only a loaded file can: the scan reads no `.canon` file or directory so named, O2) (`Detail` names the path): the journal could not recover such writes (§10.3); below a `load` `at:` path past a `*` (whose `*`-level member is the item structural ops act on), an op when that member holds more than the selected remainder, or when the remainder's index is above 0: it would touch data outside the selection or another load's view of the file (`Detail` names the outside datum as `<display>#<pointer>`) |
+| `format` | the source is `load.csv`, `load.defines` or `load.text` (not editable in v0; a base source: a load in a layer line follows W11a); a JSON source whose file extension is not `.json` (`load(…, format: json)` of `x.cfg`), or a value whose defining file has a path segment starting with `.` (only a loaded file can: the scan reads no `.canon` file or directory so named, O2) (`Detail` names the path): the journal could not recover such writes (§10.3); below a `load` `at:` path past a `*` (whose `*`-level member is the item structural ops act on), an op when that member holds more than the selected remainder, or when the remainder's index is above 0: it would touch data outside the selection or another load's view of the file (`Detail` names the outside datum as `<display>#<pointer>`); an `AddEntry` into a `load.dir` whose `at:` path holds an index other than `[0]` (N5) |
 | `input` | an `input` field (it has no value at build time) |
 | `key` | the key field of a keyed-list element, or a key of a dependent map (MOCKUP-GAPS 17); keys change only with `Rename`, and this reason never refuses a `Rename` that rewrites a keyed-list key (E11, DECISIONS 310) |
 | `pseudo` | `.id`, `.retired`, `.kind` (P3) |
@@ -1200,6 +1200,8 @@ type expected at the path **before** anything is written (CLI.md §5.3 "values, 
 `Rename(path, newKey)` changes a key and everything that names it, in one atomic edit
 (MOCKUP-GAPS 23).
 
+  On a table with no value, a `Retire` of an entry whose object holds `"$retired": false` replaces
+  that member by `"$retired": true` as the first key (DECISIONS 562).
 - **E11.** The target is the entry or element at `path`; `newKey` has the key's type. What changes:
   - the key itself: the entry name in a table literal, the `entry t.key` line, the key field of a
     keyed-list element, or the map key;
@@ -1323,10 +1325,7 @@ inside the same edit and reports it, so every client behaves the same.
   cannot be known in advance. An edit that only removes or rewrites source (`Remove`, a `Set` of a
   field of the broken entry, `Undo`) works while the value is poisoned (R6), so a project broken
   by a missing required field (`E3302`) stays repairable through the API (DECISIONS 309). Each op
-  is judged on its own, in any request. On a root table with no value, `Remove`, `Retire`,
-  `AddEntry`, `Move`, and `Set`/`Reset` of an entry or its field are written from source, a
-  `load.dir` table from the files its walk matches (DECISIONS 508); any
-  other root with no value takes a `Set` of the whole root. Such an op is refused with the root's
+  is judged on its own, in any request. On a root table with no value, `Remove`, `Retire`, `AddEntry`, `Move`, and `Set`/`Reset` of an entry or its field are written from source: a `.canon` literal from its items, a `load.dir` table from the files its walk matches and a single-file `load` table from its file's object, each read at its `at:` path (DECISIONS 508, 562); a field whose wire form is no single member of its entry's object (`@json(path:)`, `inline`, `pairs`) takes only a `Set` of its whole entry there, and a `partial` load's entry holding keys no field claims not even that (DECISIONS 471). A file that does not parse or repeats a key, and a key two files of a walk state, keep the root's error. Any other root with no value takes a `Set` of the whole root, a JSON-loaded one written into its file at its `at:` path. A `Remove` there never deletes data it cannot give back: under an `at:` path, a file that holds anything beside the node, or beside the path where the node is missing or is not an object, is `ErrNotEditable` `format` with the Detail of the first such data, as on a table with a value; a file holding nothing else is deleted, and so is one that does not parse, whatever it holds (DECISIONS 508). Editability (`format`) is judged before E4 on both routes. Entries declared beside a JSON load, and a `"$retired"` member that is neither `true` nor `false`, keep the root's error: the member is repaired in the file (DECISIONS 562). Such an op is refused with the root's
   error when it would need a value: a field that drives a dependent field (E15), an entry with a
   spread (W9), or an inverse whose old value is neither held in error (E22) nor carried back as a `Source`
   literal (§8.2). A field set to its default
@@ -1688,8 +1687,7 @@ comments, and a trailing comment on its last line.
   named `<key>.json`, and a glob where that is not determined (`**` before the file name, several
   wildcard directories) requires `@files`, else `ErrNotEditable` with reason `order`.
 - **N5.** A new `.canon` entry file contains exactly: the `package` line, a blank line, and the
-  `entry <value>.<key> { … }` declaration printed canonically, ending with one `\n`. A new JSON
-  element file contains the element's wire form in canonical source layout.
+  `entry <value>.<key> { … }` declaration printed canonically, ending with one `\n`. A new JSON element file contains the element's wire form in canonical source layout; under a `load.dir` with `at:`, nested in a one-member object per name segment of the path and a one-element array per `[0]` segment, so the load reads it back; an `at:` path with any other index is `ErrNotEditable` `format` (DECISIONS 562).
 - **N6.** `Remove` of an entry declared in its own file deletes the file when the entry is the
   file's only declaration, else removes the declaration (M4); a `load.dir` element's file likewise.
   Directories left empty are removed, up to but not including the package directory and never one where a `load.dir` walk of the sources as the edit leaves them starts (WIRE.md §6.5's base, compared by real path as E17 compares, a layer's walk included, active or not; DECISIONS 482), deepest

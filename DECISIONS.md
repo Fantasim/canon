@@ -5802,6 +5802,7 @@ round 2", "PS1 review", "PS2 round 2"):
      lost valid entries (an alias-typed literal, a retired file, a soft finding, keys that
      encode alike) and an inverse form that differed from the valued path.
      (Amended 2026-11-15: its known limits are ruled by 562.)
+     (Amended 2026-11-16: its known limits are ruled by 562.)
 
 509. **Stage B verifies a shared value once where its place changes nothing (EVALUATION.md §5,
      §12.1, §14; extends 504 and 507; amends 195).** In the walk of one verified value, a

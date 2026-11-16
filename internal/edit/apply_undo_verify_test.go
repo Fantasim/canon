@@ -3,6 +3,7 @@ package edit_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/build"
@@ -305,7 +306,6 @@ func TestE1UncomputedByEarlierOperation(t *testing.T) {
 	m := func(s string) edit.Lit { return edit.Member(s) }
 	for _, c := range []undoCase{
 		{"ref driver then dependent", depFS, []edit.Operation{setAt("objectives.o1.def", edit.Key("art")), setAt("objectives.o1.target", m("green"))}},
-		{"ref driver then a field beside", depFS, []edit.Operation{setAt("objectives.o1.def", edit.Key("art")), setAt("objectives.o1.note", edit.Str("x"))}},
 		{"ref driver then an element", depFS, []edit.Operation{
 			setAt("objectives.o1.def", edit.Key("art")), {Kind: edit.OpAdd, Path: "objectives.o1.alts", Value: m("red")},
 		}},
@@ -319,6 +319,37 @@ func TestE1UncomputedByEarlierOperation(t *testing.T) {
 		if !errors.As(err, &oe) || oe.Index != len(c.ops)-1 || !errors.Is(err, edit.ErrNoValue) {
 			t.Errorf("%s: %v, want ErrNoValue at operation %d", c.name, err, len(c.ops)-1)
 		}
+	}
+}
+
+// API.md E1, E19, E22 (DECISIONS 562): after a driver change leaves a single-file JSON table with no
+// value, a Set of a plain field beside it only rewrites source, so it is planned from the file as
+// the earlier operation left it; before 562 it was ErrNoValue (508's known limit).
+func TestE1PlainFieldBesideAfterDriver(t *testing.T) {
+	ops := []edit.Operation{setAt("objectives.o1.def", edit.Key("art")), setAt("objectives.o1.note", edit.Str("x"))}
+	roundTrip(t, "ref driver then a field beside", depFS(), ops)
+	s := open(t, depFS(), nil, "", "d")
+	plan, err := edit.Apply(context.Background(), s.env, s.snap, edit.Request{Ops: ops})
+	if err != nil || len(plan.Changes) != 1 || !strings.HasSuffix(plan.Changes[0].Path, "d/objs.json") {
+		t.Fatalf("plan %+v, %v, want one change to d/objs.json", plan, err)
+	}
+	if got, want := string(plan.Changes[0].After), "{\n  \"o1\": {\n    \"def\": \"art\",\n    \"note\": \"x\"\n  }\n}\n"; got != want {
+		t.Errorf("objs.json after:\n%s\nwant:\n%s", got, want)
+	}
+	want := []edit.Operation{{Kind: edit.OpReset, Path: "o1.note"}, {Kind: edit.OpSet, Path: "o1.def"}, {Kind: edit.OpSet, Path: "o1.target"}}
+	if len(plan.Undo) != len(want) {
+		t.Fatalf("Undo %+v, want %d operations", plan.Undo, len(want))
+	}
+	for i, w := range want {
+		if u := plan.Undo[i]; u.Kind != w.Kind || !strings.HasSuffix(u.Path, w.Path) {
+			t.Errorf("Undo[%d] = %v %s, want %v …%s", i, u.Kind, u.Path, w.Kind, w.Path)
+		}
+		if u := plan.Undo[i]; u.Path != "d:objectives."+w.Path {
+			t.Errorf("Undo[%d] path %s, want d:objectives.%s", i, u.Path, w.Path)
+		}
+	}
+	if plan.Changes[0].Kind != edit.ChangeModified {
+		t.Errorf("objs.json change kind %v, want modified", plan.Changes[0].Kind)
 	}
 }
 

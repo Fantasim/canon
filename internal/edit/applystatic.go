@@ -38,15 +38,20 @@ var sourceOps = map[sourceShape]func(*srcTable, Path) error{
 	{OpSet, stableDepth}: setFieldSource, {OpReset, stableDepth}: resetSource, {OpAddEntry, 0}: addSource,
 }
 
+// loadSources plan, from its JSON files, an operation on a root table with no value that a load
+// reads: a load.dir from its walk, a single file from its object (DECISIONS 508, 562); each is
+// false for a root it does not read.
+var loadSources = [...]func(*opCtx, *types.TableType, Path, error) (bool, error){dirSource, fileSource}
+
 // poisonedRoot reports err, a resolution's refusal, as the root having no value (R6).
 func poisonedRoot(err error) bool {
 	var pe *PathError
 	return errors.As(err, &pe) && pe.Seg == rootSeg && errors.Is(pe.Err, ErrNoValue)
 }
 
-// sourceOp plans op on a root without a value from its sources (API.md E1, E19; DECISIONS 309):
-// on a table, the operations of sourceOps; on any other root, a Set of the whole root. Any
-// other operation, or a root its sources do not state, keeps the root's refusal, cause.
+// sourceOp plans op on a root without a value from its sources (API.md E1, E19; DECISIONS 309,
+// 562): a table's operations, of sourceOps or its load's; another root's whole Set. Any other
+// operation, or a root its sources do not state, keeps the root's refusal, cause.
 func (a *applier) sourceOp(op Operation, p Path, cause error) (*work, error) {
 	root, ok := a.sourceRoot(p)
 	if !ok {
@@ -55,16 +60,15 @@ func (a *applier) sourceOp(op Operation, p Path, cause error) (*work, error) {
 	x := &opCtx{a: a, op: op, res: resolution{Resolved: Resolved{Canonical: root.qualified()}, root: root}, w: newWork()}
 	tt, isTable := root.obj.Type().Base().(*types.TableType)
 	if !isTable {
-		if op.Kind != OpSet || len(p.Segs) != 0 {
-			return nil, cause
-		}
-		return x.w, setRootSource(x, cause)
+		return x.w, setRoot(x, len(p.Segs), cause)
 	}
-	if isDir, err := dirSource(x, tt, p, cause); isDir {
-		if err != nil {
-			return nil, err
+	for _, src := range loadSources {
+		if isLoad, err := src(x, tt, p, cause); isLoad {
+			if err != nil {
+				return nil, err
+			}
+			return x.w, nil
 		}
-		return x.w, nil
 	}
 	h, known := sourceOps[sourceShape{op.Kind, len(p.Segs)}]
 	entries, stated := a.snap.statedEntries(root)
@@ -79,6 +83,19 @@ func (a *applier) sourceOp(op Operation, p Path, cause error) (*work, error) {
 		return nil, err
 	}
 	return x.w, nil
+}
+
+// setRoot plans a Set of the whole of x's root, no table and with no value, depth its path's
+// segments: into its single JSON file, else over its literal (API.md E19; DECISIONS 562). Any
+// other operation keeps the root's refusal, cause.
+func setRoot(x *opCtx, depth int, cause error) error {
+	if x.op.Kind != OpSet || depth != 0 {
+		return cause
+	}
+	if e, isFile := x.a.snap.fileLoad(x.res.root); isFile {
+		return setRootJSON(x, e, cause)
+	}
+	return setRootSource(x, cause)
 }
 
 // sourceRoot is the let p names, when its sources alone may be edited: no edit layer, no layer

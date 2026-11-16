@@ -14,16 +14,19 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// dirTable is a root table a load.dir reads, its root having no value (R6), read from its files
-// alone (API.md E19; DECISIONS 309): the JSON files its walk matches, in path order (WIRE.md
-// 6.5), and the one an operation names (pos, -1 for none).
+// dirTable is a root table with no value (R6) read from its JSON files alone (API.md E19; DECISIONS
+// 508, 562): a load.dir's walk, one entry per file (WIRE.md 6.5), or one file, an entry per member
+// (member), each at the `at:` path (6.3); pos is the entry an operation names, -1 for none.
 type dirTable struct {
-	x     *opCtx
-	files []load.File
-	tt    *types.TableType
-	cause error // the root's refusal, kept by what the files cannot decide
-	pos   int
-	key   string
+	x      *opCtx
+	files  []load.File
+	keys   []string // each entry's key, in order: its file's stem, or its member's key
+	steps  []atStep
+	member bool
+	tt     *types.TableType
+	cause  error // the root's refusal, kept by what the files cannot decide
+	pos    int
+	key    string
 }
 
 // dirOps apply, from its files, the operations on a load.dir table with no value that only remove
@@ -34,9 +37,9 @@ var dirOps = map[sourceShape]func(*dirTable, Path) error{
 	{OpRetire, 1}: retireDir,
 }
 
-// dirSource plans x's operation on its root, a table of type tt with no value, when a load.dir
-// without `at:` reads it; false for any other initializer. An operation dirOps lacks, or a walk
-// the loader refuses, keeps the root's refusal, cause.
+// dirSource plans x's operation on its root, a table of type tt with no value a load.dir reads;
+// false for any other initializer. An operation dirOps lacks, entries declared beside (W2), a walk
+// the loader refuses, or an `at:` path with a `*` keeps the root's refusal, cause.
 func dirSource(x *opCtx, tt *types.TableType, p Path, cause error) (bool, error) {
 	e, isDir := dirLoad(x.res.root)
 	if !isDir {
@@ -44,10 +47,11 @@ func dirSource(x *opCtx, tt *types.TableType, p Path, cause error) (bool, error)
 	}
 	h, known := dirOps[sourceShape{x.op.Kind, len(p.Segs)}]
 	files := dirFiles(x.a.overlay(), x.a.snap, x.res.root, e)
-	if !known || files == nil || slices.ContainsFunc(e.Args, func(a *syntax.Arg) bool { return a.Name != nil && a.Name.Name == loadAtOption }) {
+	steps, plain := plainAt(e)
+	if !known || files == nil || !plain || len(x.a.snap.entryDecls(x.res.root)) > 0 {
 		return true, cause
 	}
-	return true, h(&dirTable{x: x, files: files, tt: tt, cause: cause, pos: -1}, p)
+	return true, h(&dirTable{x: x, files: files, keys: stems(files), steps: steps, tt: tt, cause: cause, pos: -1}, p)
 }
 
 // dirLoad is the load.dir of a literal glob r's let is initialized with, false for any other
@@ -67,9 +71,9 @@ func dirFiles(fsys project.FS, s *Snapshot, r rootRef, e *syntax.LoadExpr) []loa
 	return load.JSONFiles(fsys, s.a.Layout(), path.Dir(r.obj.File().Src.Path), e, diag.NewBag(nil, ""))
 }
 
-// statedDirType is the record type of the entry at path when a file of the base's load.dir walk
-// states it, read from the files alone for a root with no value: an entry the before state of a
-// repair holds (API.md E19, E23).
+// statedDirType is the record type of the entry at path when the base's JSON files state it, a
+// load.dir's walk or a single file, read from the files alone for a root with no value: an entry
+// the before state of a repair holds (API.md E19, E23).
 func (a *applier) statedDirType(at string) (types.Type, bool) {
 	p, err := Parse(at)
 	if err != nil || len(p.Segs) != 1 {
@@ -81,24 +85,24 @@ func (a *applier) statedDirType(at string) (types.Type, bool) {
 		return nil, false
 	}
 	tt, isTable := root.obj.Type().Base().(*types.TableType)
-	e, isDir := dirLoad(root)
-	if !isTable || !isDir {
+	keys, isLoad := a.statedKeys(root)
+	if !isTable || !isLoad {
 		return nil, false
 	}
-	files := dirFiles(a.env.Project.FS(), a.base, root, e)
-	return tt.Elem, slices.ContainsFunc(files, func(f load.File) bool { return stemOf(f.Display) == key })
+	return tt.Elem, slices.Contains(keys, key)
 }
 
-// entry names the entry p's first segment keys, the path then the entry's: the file of that
-// stem (WIRE.md 6.5), ErrNoPath when none has it, the root's refusal when two do (E3102).
+// entry names the entry p's first segment keys, the path then the entry's: the file of that stem
+// (WIRE.md 6.5) or member of that key; ErrNoPath for none, the root's refusal when two files state
+// it (E3102), NotEditable `format` for a file no edit writes (API.md 7.2), as the valued path.
 func (t *dirTable) entry(p Path) error {
 	key, isKey := entrySegKey(p.Segs[0])
 	if !isKey {
 		return t.cause
 	}
 	var at []int
-	for i, f := range t.files {
-		if stemOf(f.Display) == key {
+	for i, k := range t.keys {
+		if k == key {
 			at = append(at, i)
 		}
 	}
@@ -110,7 +114,7 @@ func (t *dirTable) entry(p Path) error {
 	}
 	t.pos, t.key = at[0], key
 	t.x.res.Canonical = childPath(t.x.res.root.qualified(), entrySeg(value.Key{S: key}))
-	return nil
+	return unwrittenFile(t.display())
 }
 
 // field is the field p's second segment names, as entry has named the entry: the root's refusal
@@ -132,60 +136,56 @@ func (t *dirTable) field(p Path) (*types.Field, error) {
 	return f, nil
 }
 
-// display is the named entry's file.
-func (t *dirTable) display() string { return t.files[t.pos].Display }
-
-// raw is the named entry's file as edited so far.
-func (t *dirTable) raw() ([]byte, error) {
-	s, err := t.x.a.state(t.display())
-	if err != nil {
-		return nil, err
+// display is the named entry's file, a single file's whatever the entry.
+func (t *dirTable) display() string {
+	if t.member {
+		return t.files[0].Display
 	}
-	return s.cur, nil
+	return t.files[t.pos].Display
+}
+
+// raw is the named entry's file as edited so far, as its nodes' spans read it (parsedText).
+func (t *dirTable) raw() ([]byte, error) {
+	return t.x.a.parsedText(t.display())
 }
 
 // doc is the named entry's object and the bytes it is read from: the root's refusal when its
-// file does not parse, its value then not being computed (DECISIONS 485), or states no object.
+// file does not parse, its value then not being computed (DECISIONS 485), or states no object
+// for it at its `at:` path (562).
 func (t *dirTable) doc() (*jsonsrc.Node, []byte, error) {
 	raw, err := t.raw()
 	if err != nil {
 		return nil, nil, err
 	}
-	n, err := t.x.a.jsonRoot(t.display())
-	if err != nil || n.Kind != jsonsrc.Object {
+	n := t.node()
+	if n == nil || n.Kind != jsonsrc.Object {
 		return nil, nil, t.cause
 	}
 	return n, raw, nil
 }
 
-// write adds the edits d made to the named entry's file, doc parsed from raw, with the numbers
-// the file states (M9).
-func (t *dirTable) write(d *jsonDiff, doc *jsonsrc.Node, raw []byte) {
-	t.noteNumbers(doc, raw)
+// write adds the edits d made to the named entry's file, read from raw, with the numbers the
+// file states (M9).
+func (t *dirTable) write(d *jsonDiff, raw []byte) {
+	t.noteNumbers(raw)
 	t.x.w.addJSON(t.display(), t.x.res.root.pkg.Path, d.out)
 }
 
-// removeDir deletes the entry's file, whatever it holds, E4 judged first (API.md N6, DECISIONS
-// 309): the edit writes no JSON there (M9). Its inverse adds the entry back, then retires it again
-// when it was (E23).
+// removeDir deletes the entry's file, whatever its entry holds, E4 judged first (API.md N6,
+// DECISIONS 309); a file holding data beside its `at:` object is NotEditable `format`, as on the
+// valued path (7.2). Its inverse adds the entry back, retired again when it was (E23).
 func removeDir(t *dirTable, p Path) error {
 	if err := t.entry(p); err != nil {
+		return err
+	}
+	if err := t.besideData(); err != nil {
 		return err
 	}
 	if heldID(t.x, t.tt, t.key) {
 		return ErrStableKey
 	}
-	old, retired, err := t.oldEntry()
-	if err != nil {
+	if err := t.addBack(false); err != nil {
 		return err
-	}
-	add := Operation{Kind: OpAddEntry, Path: t.x.res.root.qualified(), Key: Key(t.key)}
-	carried, err := t.carry(add, old, t.tt.Elem, nil, nil)
-	switch {
-	case err != nil:
-		return err
-	case carried && retired:
-		t.x.inverse(Operation{Kind: OpRetire, Path: t.x.res.Canonical})
 	}
 	return t.x.removeFile(t.display(), packageDir(t.x.res.root.pkg))
 }
@@ -200,8 +200,11 @@ func setEntryDir(t *dirTable, p Path) error {
 	if err != nil {
 		return err
 	}
-	if retired, rerr := retiredMember(); rerr != nil || objMember(doc, retired.Key) >= 0 {
-		return t.cause
+	switch i, mark, err := retiredAt(doc); {
+	case err != nil:
+		return err
+	case i >= 0 && !unretired(doc.Members[i].Value, mark.Value):
+		return t.cause // a retired entry, which a Set does not bring back (E4)
 	}
 	v, err := typedValue(t.x, t.x.op.Value, t.tt.Elem, nil)
 	if err != nil {
@@ -215,12 +218,12 @@ func setEntryDir(t *dirTable, p Path) error {
 	if err != nil {
 		return err
 	}
-	if _, err := t.carry(Operation{Kind: OpSet, Path: t.x.res.Canonical}, raw, t.tt.Elem, nil, nil); err != nil {
+	if _, err := t.x.carryBack(Operation{Kind: OpSet, Path: t.x.res.Canonical}, t.old(raw, doc), t.tt.Elem, nil); err != nil {
 		return err
 	}
 	d := &jsonDiff{a: t.x.a}
-	d.setNode(doc, node)
-	t.write(d, doc, raw)
+	d.setNode(doc, node) // a `"$retired": false` goes with the old object (DECISIONS 562)
+	t.write(d, raw)
 	lockPending(t.x, t.tt, t.key)
 	return nil
 }
@@ -249,22 +252,22 @@ func setFieldDir(t *dirTable, p Path) error {
 	switch i := objMember(doc, f.Wire); {
 	case i >= 0:
 		m := doc.Members[i]
-		_, err = t.carry(Operation{Kind: OpSet, Path: fp}, raw, f.Type, f, m.Value)
+		_, err = t.x.carryBack(Operation{Kind: OpSet, Path: fp}, t.old(raw, m.Value), f.Type, f)
 		d.setNode(m.Value, node)
 	case hasDefault(f):
 		t.x.inverse(Operation{Kind: OpReset, Path: fp})
 		d.insert(doc, jsonsrc.Place(doc, memberKeys(t.tt.Elem), f.Wire), f.Wire, node)
 	default:
-		var old []byte
+		var old oldValue
 		if old, _, err = t.oldEntry(); err == nil {
-			_, err = t.carry(Operation{Kind: OpSet, Path: t.x.res.Canonical}, old, t.tt.Elem, nil, nil)
+			_, err = t.x.carryBack(Operation{Kind: OpSet, Path: t.x.res.Canonical}, old, t.tt.Elem, nil)
 		}
 		d.insert(doc, jsonsrc.Place(doc, memberKeys(t.tt.Elem), f.Wire), f.Wire, node)
 	}
 	if err != nil {
 		return err
 	}
-	t.write(d, doc, raw)
+	t.write(d, raw)
 	lockPending(t.x, t.tt, t.key)
 	return nil
 }
@@ -288,12 +291,12 @@ func resetDir(t *dirTable, p Path) error {
 		return nil
 	}
 	m := doc.Members[i]
-	if _, err := t.carry(Operation{Kind: OpSet, Path: childPath(t.x.res.Canonical, Seg{Kind: SegField, Name: f.Name})}, raw, f.Type, f, m.Value); err != nil {
+	if _, err := t.x.carryBack(Operation{Kind: OpSet, Path: childPath(t.x.res.Canonical, Seg{Kind: SegField, Name: f.Name})}, t.old(raw, m.Value), f.Type, f); err != nil {
 		return err
 	}
 	d := &jsonDiff{a: t.x.a}
 	d.remove(m.Value, int(m.KeySpan.Start))
-	t.write(d, doc, raw)
+	t.write(d, raw)
 	lockPending(t.x, t.tt, t.key)
 	return nil
 }
@@ -301,22 +304,31 @@ func resetDir(t *dirTable, p Path) error {
 // moveDir moves no entry: file paths order a load.dir's entries (API.md E9, N1), as moveOp judges
 // them, its position checked first.
 func moveDir(t *dirTable, p Path) error {
-	if err := t.entry(p); err != nil {
+	moves, err := t.moving(p)
+	if err != nil || !moves {
 		return err
-	}
-	switch to := t.x.op.Index; {
-	case to < 0:
-		return &PathError{Seg: 1, Err: ErrBadPath}
-	case to >= len(t.files):
-		return &PathError{Seg: 1, Err: ErrNoPath}
-	case to == t.pos:
-		return nil
 	}
 	return &NotEditableError{Reason: ReasonOrder}
 }
 
-// retireDir retires an entry of a stable table: `"$retired": true` as its object's first key
-// (API.md E10); an entry already retired stays as it is, and the inverse is none (E4).
+// moving names the entry p's first segment keys and judges the Move's position among the
+// entries, as moveOp does: false when the entry stays where it is.
+func (t *dirTable) moving(p Path) (bool, error) {
+	if err := t.entry(p); err != nil {
+		return false, err
+	}
+	switch to := t.x.op.Index; {
+	case to < 0:
+		return false, &PathError{Seg: 1, Err: ErrBadPath}
+	case to >= len(t.keys):
+		return false, &PathError{Seg: 1, Err: ErrNoPath}
+	}
+	return t.x.op.Index != t.pos, nil
+}
+
+// retireDir retires an entry of a stable table: `"$retired": true` as its object's first key,
+// which replaces a `"$retired": false` (API.md E10; DECISIONS 562); an entry already retired stays
+// as it is, and the inverse is none (E4).
 func retireDir(t *dirTable, p Path) error {
 	if err := t.entry(p); err != nil {
 		return err
@@ -328,29 +340,24 @@ func retireDir(t *dirTable, p Path) error {
 	if err != nil {
 		return err
 	}
-	mark, err := retiredMember()
-	if err != nil {
+	i, mark, err := retiredAt(doc)
+	switch {
+	case err != nil:
 		return err
-	}
-	switch i := objMember(doc, mark.Key); {
-	case i >= 0 && doc.Members[i].Value.Text == mark.Value.Text:
+	case i < 0 || unretired(doc.Members[i].Value, mark.Value):
+	case sameNode(doc.Members[i].Value, mark.Value):
 		return nil
-	case i >= 0:
-		return t.cause // `"$retired": false`, which no Retire rewrites from the file alone
+	default:
+		return t.cause // a `$retired` neither true nor false, which no Retire rewrites
 	}
 	t.x.w.locked = append(t.x.w.locked, Locked{Name: t.x.res.root.lockName(), Key: t.key})
-	d := &jsonDiff{a: t.x.a}
-	d.insert(doc, 0, mark.Key, mark.Value)
-	t.write(d, doc, raw)
+	t.write(retiring(t.x.a, doc, i, mark), raw)
 	return nil
 }
 
 // addDir adds an entry in a file of its own, as a load.dir element always is (API.md N1, N4).
 func addDir(t *dirTable, _ Path) error {
-	stated := func(key string) bool {
-		return slices.ContainsFunc(t.files, func(f load.File) bool { return stemOf(f.Display) == key })
-	}
-	return addStated(t.x, t.tt, stated, nil, true)
+	return addStated(t.x, t.tt, t.stated, t.x.newEntryFile, true)
 }
 
 // stemOf is the key a load.dir file gives its table entry: its name without its last extension

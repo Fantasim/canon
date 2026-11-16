@@ -16,17 +16,28 @@ func addSource(t *srcTable, _ Path) error {
 	stated := func(key string) bool {
 		return slices.ContainsFunc(t.entries, func(it item) bool { return statedKey(it.node) == key })
 	}
-	lit := t.lit
-	if t.filed {
-		lit = nil
+	put := t.x.newEntryFile
+	if !t.filed {
+		put = t.appendEntry
 	}
-	return addStated(t.x, t.tt, stated, lit, false)
+	return addStated(t.x, t.tt, stated, put, false)
 }
 
-// addStated adds an entry to tt, the table x's root states, whose stated keys stated reports:
-// at the end of lit, or in its own file when lit is nil (N1, N2), a JSON one for jsonDest. Its
-// inverse is a Remove, or in a stable table a Retire of its new id (API.md E3, E23).
-func addStated(x *opCtx, tt *types.TableType, stated func(string) bool, lit *syntax.BraceLit, jsonDest bool) error {
+// appendEntry writes rec, a new entry keyed kv, at the end of the table's literal (N1).
+func (t *srcTable) appendEntry(rec *value.Record, kv value.Value) error {
+	text, err := t.x.a.entryText(kv.CanonText(), rec, false)
+	if err != nil {
+		return err
+	}
+	t.x.w.addCanon(t.x.res.root.obj.File().Src.Path, t.x.res.root.pkg.Path,
+		[]format.Change{{Kind: format.Insert, List: t.lit.First(), At: len(t.lit.Items), Text: text}})
+	return nil
+}
+
+// addStated adds an entry to tt, the table x's root states, whose stated keys stated reports,
+// and has put write it, keyed by its key value (N1, N2), its value typed for a JSON source for
+// jsonDest. Its inverse is a Remove, or in a stable table a Retire of its new id (API.md E3, E23).
+func addStated(x *opCtx, tt *types.TableType, stated func(string) bool, put func(*value.Record, value.Value) error, jsonDest bool) error {
 	kv, err := x.key(types.StringType)
 	if err != nil {
 		return err
@@ -55,16 +66,7 @@ func addStated(x *opCtx, tt *types.TableType, stated func(string) bool, lit *syn
 	} else {
 		x.inverse(Operation{Kind: OpRemove, Path: path})
 	}
-	if lit == nil {
-		return x.newEntryFile(rec, kv)
-	}
-	text, err := x.a.entryText(key, rec, false)
-	if err != nil {
-		return err
-	}
-	x.w.addCanon(x.res.root.obj.File().Src.Path, x.res.root.pkg.Path,
-		[]format.Change{{Kind: format.Insert, List: lit.First(), At: len(lit.Items), Text: text}})
-	return nil
+	return put(rec, kv)
 }
 
 // entryValue is the op's value typed as an entry of type ty (V1), printed as a Canon literal too

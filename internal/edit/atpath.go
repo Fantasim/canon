@@ -101,6 +101,38 @@ func wrapRest(rest []atStep, n *jsonsrc.Node) (*jsonsrc.Node, error) {
 	return n, nil
 }
 
+// plainAt is the steps of load's `at:` path, nil when it has none; false when that path is not
+// names and indices written as plain text: a `*`, whose level states items, not one table entry
+// (WIRE.md 6.3; DECISIONS 562), or one the load reports malformed.
+func plainAt(load *syntax.LoadExpr) ([]atStep, bool) {
+	text, ok := atText(load)
+	if !ok {
+		return nil, !hasAt(load)
+	}
+	steps, ok := wire.ParseAt(text)
+	return steps, ok && !slices.ContainsFunc(steps, isStar)
+}
+
+// hasAt reports load given an `at:` option, written in any form.
+func hasAt(load *syntax.LoadExpr) bool {
+	return load != nil && slices.ContainsFunc(load.Args, func(a *syntax.Arg) bool { return a.Name != nil && a.Name.Name == loadAtOption })
+}
+
+// nestedAt is n, a new element file's content, nested so load's `at:` path reads it back: an object
+// per name, a one-element array per `[0]` (API.md N5); another index or a `*` would need other
+// elements in the file, so it is NotEditable `format` (DECISIONS 562).
+func nestedAt(load *syntax.LoadExpr, n *jsonsrc.Node) (*jsonsrc.Node, error) {
+	steps, plain := plainAt(load)
+	if !plain {
+		return nil, &NotEditableError{Reason: ReasonFormat}
+	}
+	nested, err := wrapRest(steps, n)
+	if err != nil {
+		return nil, &NotEditableError{Reason: ReasonFormat}
+	}
+	return nested, nil
+}
+
 // atSteps is the `at:` path of load, parsed by WIRE.md 6.3's grammar; nil when it has none or,
 // which the load reports, a malformed one.
 func atSteps(load *syntax.LoadExpr) []atStep {
