@@ -1019,7 +1019,7 @@ export function unitRound(self: Unit, n: number): boolean {
 
 export function $unitRound(shape: ShapeKind, n: number): boolean {
   n = canonInt(n);
-  return (shape === "circle") && (n > 0);
+  return ((shape as ShapeKind) === "circle") && (n > 0);
 }
 
 /** A refined result. */
@@ -1062,7 +1062,7 @@ export function unit(x: number): number {
 /** Logic. */
 export function logic(a: boolean, b: boolean, n: number): boolean {
   n = canonInt(n);
-  return (a || b) && (!(n === 3));
+  return (a || b) && (!((n as number) === 3));
 }
 
 /** Calls another translated fn. */

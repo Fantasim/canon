@@ -10,96 +10,6 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// tr translates one body of the portable subset, one checked helper per operation, in the evaluator's order (CONFORMANCE.md §1, §3).
-type tr struct {
-	g      *gen
-	fn     *ir.ExportFn
-	inputs []input
-}
-
-// block is the fn's statements: a lone expression is its return, a Block its statements (CONFORMANCE.md §2.2).
-func (t *tr) block() string {
-	var b strings.Builder
-	t.stmts(t.fn.Body, &b, 1)
-	return b.String()
-}
-
-// stmts translates n in statement position at depth levels of indentation: a Block's statements, a let, an if returning from each branch, or the returned value with its exit checks.
-func (t *tr) stmts(n ir.PExpr, b *strings.Builder, depth int) {
-	pad := strings.Repeat(indent, depth)
-	switch x := n.(type) {
-	case *ir.Block:
-		t.stmtList(x, b, depth)
-	case *ir.Let:
-		fmt.Fprintf(b, letFormat, pad, t.g.bind(x.Name), t.expr(x.Value))
-		t.stmts(x.Body, b, depth)
-	case *ir.If:
-		fmt.Fprintf(b, ifOpenFormat, pad, t.expr(x.Cond))
-		t.stmts(x.Then, b, depth+1)
-		b.WriteString(pad + rbrace + newline)
-		t.stmts(x.Else, b, depth)
-	default:
-		fmt.Fprintf(b, returnFormat, pad, t.g.exitChecks(t.fn, t.expr(n)))
-	}
-}
-
-// stmtList emits a Block's statements in order: a let binds for the rest of the block, an if is a block per branch that falls through when it does not return, a return ends the path.
-func (t *tr) stmtList(x *ir.Block, b *strings.Builder, depth int) {
-	pad := strings.Repeat(indent, depth)
-	for _, st := range x.Stmts {
-		if l, checked := st.(*ir.LetStmt); checked && l.Check != nil {
-			st = struct{ *ir.LetStmt }{l} // DECISIONS 521: malformed until TS-CONTROL writes a written type's store checks
-		}
-		switch s := st.(type) {
-		case *ir.LetStmt:
-			fmt.Fprintf(b, letFormat, pad, t.g.bind(s.Name), t.expr(s.Value))
-		case *ir.IfStmt:
-			t.ifStmt(s, b, depth)
-		case *ir.ReturnStmt:
-			t.stmts(s.X, b, depth)
-		default:
-			t.g.failf(ErrMalformed, malformedExpr, st, t.g.at)
-		}
-	}
-}
-
-// ifStmt is `if (c) { ... } else { ... }`; an else holding one if is `else if`.
-func (t *tr) ifStmt(s *ir.IfStmt, b *strings.Builder, depth int) {
-	pad := strings.Repeat(indent, depth)
-	fmt.Fprintf(b, ifOpenFormat, pad, t.expr(s.Cond))
-	t.branch(s.Then, b, depth)
-	for s.Else != nil {
-		if next := soleIf(s.Else); next != nil {
-			fmt.Fprintf(b, elseIfFormat, pad, t.expr(next.Cond))
-			t.branch(next.Then, b, depth)
-			s = next
-			continue
-		}
-		fmt.Fprintf(b, elseFormat, pad)
-		t.stmtList(s.Else, b, depth+1)
-		break
-	}
-	b.WriteString(pad + rbrace + newline)
-}
-
-// branch writes a branch's block one level deeper.
-func (t *tr) branch(x *ir.Block, b *strings.Builder, depth int) {
-	if x == nil {
-		t.g.failf(ErrMalformed, malformedExpr, x, t.g.at)
-		return
-	}
-	t.stmtList(x, b, depth+1)
-}
-
-// soleIf is the one if statement an else block holds, nil otherwise.
-func soleIf(x *ir.Block) *ir.IfStmt {
-	if x == nil || len(x.Stmts) != 1 {
-		return nil
-	}
-	s, _ := x.Stmts[0].(*ir.IfStmt)
-	return s
-}
-
 // expr is the TypeScript expression of n.
 func (t *tr) expr(n ir.PExpr) string {
 	switch x := n.(type) {
@@ -110,7 +20,7 @@ func (t *tr) expr(n ir.PExpr) string {
 	case *ir.ReadRef:
 		return t.input(x.Index)
 	case *ir.LocalRef:
-		return t.g.bind(x.Name)
+		return t.localName(x.Name)
 	case *ir.Unary:
 		return t.unary(x)
 	case *ir.Binary:
@@ -127,6 +37,8 @@ func (t *tr) expr(n ir.PExpr) string {
 		return t.isCase(x)
 	case *ir.Coalesce:
 		return t.operand(x.X) + coalesceOp + t.operand(x.Y)
+	case *ir.Match:
+		return t.matchExpr(x)
 	}
 	t.g.failf(ErrMalformed, malformedExpr, n, t.g.at)
 	return tsUndefined
@@ -191,6 +103,9 @@ func (t *tr) binary(x *ir.Binary) string {
 	if op, native := nativeOps[x.Op]; native {
 		if ordered(x) {
 			return t.orderedCompare(x, op)
+		}
+		if x.Op == ir.OpEq || x.Op == ir.OpNe {
+			return t.widened(x.X, true, isLit(x.X) && isLit(x.Y)) + space + op + space + t.widened(x.Y, true, false)
 		}
 		return t.operand(x.X) + space + op + space + t.operand(x.Y)
 	}
@@ -347,5 +262,40 @@ func (t *tr) isCase(x *ir.IsCase) string {
 		t.g.failf(ErrMalformed, malformedExpr, x, t.g.at)
 		return tsUndefined
 	}
-	return t.operand(x.X) + strictEq + quote(v.Cases[x.Case].Wire)
+	return t.widened(x.X, true, false) + strictEq + quote(v.Cases[x.Case].Wire)
+}
+
+// widened is n written as its declared type T wherever TypeScript could give it a literal's or a narrowed type: `(x as T)` as an operand of `===` or `!==` (paren), `x as T` bare as a switch's subject. Every operand is widened but one TypeScript already types as T (keepsType) and a literal, which is widened only when lit is set: on a switch's subject, and on the left of a comparison whose right operand is a literal too. A literal then always meets a T, and nothing else is a literal or narrowed, so neither TS2367 nor TS2678 refuses a comparison Canon accepts (DECISIONS 520 (D-CTLMATCH), 521 (D-CTLVAR)).
+func (t *tr) widened(n ir.PExpr, paren, lit bool) string {
+	text := t.operand(n)
+	if keepsType(n) || (isLit(n) && !lit) {
+		return text
+	}
+	text += asKw + t.g.pureType(n.Type())
+	if paren {
+		return lparen + text + rparen
+	}
+	return text
+}
+
+// keepsType reports an expression TypeScript types as its declared type, never as a literal's and never narrowed: a call (a package fn, a checked helper, a built-in but Float, which is written as its argument), a match's arrow function, a variant test (a `===`, so a boolean).
+func keepsType(n ir.PExpr) bool {
+	switch x := n.(type) {
+	case *ir.CallFn, *ir.Match, *ir.IsCase:
+		return true
+	case *ir.Call:
+		return x.Fn != ir.BuiltinFloat
+	case *ir.Unary:
+		return x.Op == ir.OpNeg && x.T.Kind != types.Float
+	case *ir.Binary:
+		_, native := nativeOps[x.Op]
+		return !native
+	}
+	return false
+}
+
+// isLit reports a literal.
+func isLit(n ir.PExpr) bool {
+	_, ok := n.(*ir.Lit)
+	return ok
 }

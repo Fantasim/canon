@@ -1,0 +1,2012 @@
+CONFORMANCE.md §2.2, §2.5, CODEGEN.md §5.10 (DECISIONS 520 (D-CTLMATCH), 521 (D-CTLVAR), 522 (D-CTLFOR)): translated fns with `match` (a statement, an expression, nested, on a variant read of self, on a Bool), `var` and assignment, typed locals whose store checks, bounded `for` over `..` and `..=`, `break` and `continue` (a `break` in a match arm is labelled), and unread locals; each is compiled by both compilers and run against the evaluator's vectors.
+-- a/a.canon --
+/// Control flow in translated functions.
+package a
+
+/// A tone.
+enum Tone { soft, loud, mid }
+
+/// A loot.
+variant Loot {
+  /// Coins.
+  coin {
+    /// How many.
+    amount: Int
+  }
+  /// A gem.
+  gem {
+    /// Its carats.
+    carats: Int
+  }
+  /// A key.
+  key {
+    /// Its door.
+    door: Int
+  }
+}
+
+/// A chest.
+record Chest {
+  /// Its loot.
+  loot: Loot
+  /// Its level.
+  level: Int(1..=20)
+
+  /// A bonus by loot kind, and a loop over the level.
+  export fn bonus(self, x: Int) -> Int {
+    let base = match loot {
+      coin(_) => 1
+      gem, key => 2
+    }
+    var total = base + x
+    for i in 0..level {
+      total += i
+    }
+    return total
+  }
+}
+
+/// A statement match in a loop: a `continue` and a `break` inside its arms (the `break` is labelled).
+export fn score(t: Tone, n: Int(0..=20), x: Int) -> Int {
+  var total = 0
+  for i in 0..n {
+    match t {
+      soft => {
+        if i == 3 {
+          continue
+        }
+        total += i
+      }
+      loud => {
+        if i == 5 {
+          break
+        }
+        total += i * 2
+      }
+      mid => {
+        total -= 1
+      }
+    }
+  }
+  let bonus = match t {
+    soft => 1
+    _ => 2
+  }
+  let sign = match x > 0 {
+    true => 1
+    false => -1
+  }
+  return total + bonus * sign
+}
+
+/// Nested inclusive loops, a blank binder, a plain `break` and `continue`.
+export fn grid(k: Int(0..=10), x: Int) -> Int {
+  var total = x
+  for i in 1..=k {
+    for j in 0..i {
+      if j == 4 {
+        break
+      }
+      if j == 1 {
+        continue
+      }
+      total += j
+    }
+  }
+  for _ in 0..3 {
+    total += 1
+  }
+  return total
+}
+
+/// The loop variable and its bound have one name; the bound is a var the body changes.
+export fn shadow(n: Int(0..=9), x: Int) -> Int {
+  var m: Int(0..=9) = n
+  var total = x
+  for n in 0..n {
+    total += n
+  }
+  for i in 0..m {
+    m = 0
+    total += i
+  }
+  return total + m
+}
+
+/// An empty and a reversed range, and bounds that are calls.
+export fn ranges(a: Int(0..=9), b: Int(0..=9), x: Int) -> Int {
+  var total = x
+  for i in a..b {
+    total += 1
+  }
+  for i in lo(a)..=hi(b) {
+    total += i
+  }
+  return total
+}
+
+/// A lower bound.
+export fn lo(n: Int(0..=9)) -> Int(0..=9) { return n }
+
+/// An upper bound.
+export fn hi(n: Int(0..=9)) -> Int(0..=9) { return n + 1 }
+
+/// A sized bound.
+export fn sized(b: UInt8, x: Int) -> Int {
+  var total = 0
+  for i in 0..b {
+    total += grid(10, x + i)
+  }
+  return total
+}
+
+/// The range checks of an untyped var.
+export fn narrowed(n: Int(0..=10), d: Int) -> Int {
+  var x = n
+  x = x + d
+  return x
+}
+
+/// A typed let and typed vars: width, Duration and an unread var.
+export fn typed(n: Int) -> Int {
+  let small: Int8 = n + 1
+  var unused: Int32 = n
+  var wait: Duration = 1s
+  wait *= 2
+  return small
+}
+
+/// Typed vars whose stores round to Float32 and check a range.
+export fn stored(f: Float, n: Int) -> Int {
+  var g: Float32 = f
+  g = g * 2.0
+  var k: Int(0..=9) = n
+  k += 1
+  return k
+}
+
+/// Compound assignment on a Float and a Duration.
+export fn compound(f: Float, n: Int(0..=5)) -> Float {
+  var acc = f
+  var span = 1s
+  for _ in 0..n {
+    acc = acc * 2.0 + 0.5
+    acc -= 1.0
+    acc /= 2.0
+    span += 1s
+  }
+  return acc
+}
+
+/// A match whose arms all return.
+export fn graded(t: Tone, x: Int) -> Int {
+  match t {
+    soft => {
+      return x
+    }
+    loud, mid => {
+      return x * 2
+    }
+  }
+  return 0
+}
+
+/// A nested match expression, with and without a default.
+export fn nested(t: Tone, u: Tone, x: Int) -> Int {
+  let a = match t {
+    soft => match u {
+      soft => 1
+      loud => 2
+      mid => 3
+    }
+    loud => 4
+    _ => 5
+  }
+  return a + x
+}
+
+/// One arm for both values of a Bool, a let inside it.
+export fn shared(x: Int) -> Int {
+  var y = x
+  match x > 0 {
+    _ => {
+      let z = x * 2
+      y = z
+    }
+  }
+  return y
+}
+
+/// A match expression as the result.
+export fn pick(t: Tone, x: Int) -> Int {
+  return match t {
+    soft => x + 10
+    loud => x + 20
+    mid => x + 30
+  }
+}
+
+/// An unread let.
+export fn spare(n: Int) -> Int {
+  let a = n * 2
+  return n
+}
+
+/// A `_` arm takes the values the other arms do not name.
+export fn fallback(t: Tone, x: Int) -> Int {
+  return match t {
+    soft => x + 1
+    _ => x + 2
+  }
+}
+
+/// Two loops that each break out of a match, and an inner loop doing the same: each labelled once.
+export fn labels(t: Tone, n: Int(0..=9), x: Int) -> Int {
+  var total = x
+  for i in 0..n {
+    match t {
+      soft => {
+        if i == 2 {
+          break
+        }
+        total += 1
+      }
+      _ => {
+        total += 2
+      }
+    }
+  }
+  for i in 0..n {
+    for j in 0..n {
+      match t {
+        loud => {
+          if j == 1 {
+            break
+          }
+          total += 10
+        }
+        _ => {
+          total += 100
+        }
+      }
+    }
+    if i == 1 {
+      break
+    }
+  }
+  return total
+}
+
+/// A range ending at the largest safe integer: the counter stays exact.
+export fn edge(n: Int(9007199254740980..=9007199254740991)) -> Int {
+  var last = 0
+  for i in n..=9007199254740991 {
+    last = i
+  }
+  return last
+}
+
+/// The bounds are evaluated lo first: a failing lo hides a failing hi.
+export fn ordered(a: Int(0..=3), b: Int(0..=300)) -> Int {
+  var total = 0
+  for _ in inv(a)..narrow8(b) {
+    total += 1
+  }
+  return total
+}
+
+/// Fails when n is zero.
+export fn inv(n: Int(0..=3)) -> Int(0..=10) { return 10 / n }
+
+/// Fails when n does not fit an Int8.
+export fn narrow8(n: Int(0..=300)) -> Int8 { return n }
+
+/// A let in a block shadows a let and a parameter: it reads the outer ones in its initializer and before it.
+export fn inner(n: Int(0..=9), x: Int) -> Int {
+  let total = n
+  if n > 2 {
+    let a = total + x
+    let total = total + a
+    let n = total + 1
+    return total + n
+  }
+  return total
+}
+
+/// Locals named like the fns they call: a var reads the fn in its own initializer, a let is declared after the call.
+export fn named(n: Int(0..=9), x: Int) -> Int {
+  var lo = lo(n)
+  lo += x
+  let r = hi(n)
+  let hi = r + 1
+  return lo + hi
+}
+
+test "chests" {
+  let a: Chest = { loot: coin { amount: 1 }, level: 3 }
+  let b: Chest = { loot: gem { carats: 1 }, level: 4 }
+  let c: Chest = { loot: key { door: 1 }, level: 5 }
+  expect a.bonus(1) == 5
+  expect b.bonus(1) == 9
+  expect c.bonus(1) == 13
+}
+
+test "stores" {
+  expect typed(127) fails E3201
+  expect narrowed(5, 100) fails E3204
+  expect stored(1.5, 10) fails E3204
+  expect score(loud, 20, 1) == 22
+  expect inner(5, 1) == 23
+}
+
+emit ts { out: "@features/a/a.ts" }
+-- ts.out --
+=== features/a/a.conformance.test.ts ===
+// GENERATED by canon from a/. DO NOT EDIT.
+// Conformance vectors of package a, computed by the Canon evaluator.
+import { test } from "node:test";
+import * as assert from "node:assert/strict";
+import { $chestBonus, CanonEvalError, compound, edge, fallback, graded, grid, hi, inner, inv, labels, lo, named, narrow8, narrowed, nested, ordered, pick, ranges, score, shadow, shared, sized, spare, stored, typed } from "./a.js";
+
+function canonCatch<T>(f: () => T): [T | undefined, string] {
+  try {
+    return [f(), ""];
+  } catch (e) {
+    if (e instanceof CanonEvalError) return [undefined, e.code];
+    throw e;
+  }
+}
+
+test("Chest.bonus conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof $chestBonus>[0], number, number, number, string]> = [
+    ["coin", 3, 1, 5, ""],
+    ["gem", 4, 1, 9, ""],
+    ["key", 5, 1, 13, ""],
+    ["coin", 3, -9223372036854776000, 0, "E8303"],
+    ["coin", 3, -1, 3, ""],
+    ["coin", 3, 0, 4, ""],
+    ["coin", 3, 2, 6, ""],
+    ["coin", 3, 3, 7, ""],
+    ["coin", 3, 4, 8, ""],
+    ["coin", 3, 9223372036854776000, 0, "E8303"],
+    ["gem", 4, -9223372036854776000, 0, "E8303"],
+    ["gem", 4, -1, 7, ""],
+    ["gem", 4, 0, 8, ""],
+    ["gem", 4, 3, 11, ""],
+    ["gem", 4, 4, 12, ""],
+    ["gem", 4, 5, 13, ""],
+    ["gem", 4, 9223372036854776000, 0, "E8303"],
+    ["key", 5, -9223372036854776000, 0, "E8303"],
+    ["key", 5, -1, 11, ""],
+    ["key", 5, 0, 12, ""],
+    ["key", 5, 4, 16, ""],
+    ["key", 5, 5, 17, ""],
+    ["key", 5, 6, 18, ""],
+    ["key", 5, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [loot, level, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $chestBonus(loot, level, x));
+    assert.equal(gotCode, code, `Chest.bonus(loot=${loot}, level=${level}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `Chest.bonus(loot=${loot}, level=${level}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("score conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof score>[0], number, number, number, string]> = [
+    ["loud", 20, 1, 22, ""],
+    ["soft", -9223372036854776000, -9223372036854776000, 0, "E8303"],
+    ["soft", -9223372036854776000, -1, 0, "E8303"],
+    ["soft", -9223372036854776000, 0, 0, "E8303"],
+    ["soft", -9223372036854776000, 1, 0, "E8303"],
+    ["soft", -9223372036854776000, 9223372036854776000, 0, "E8303"],
+    ["soft", -1, -9223372036854776000, 0, "E3204"],
+    ["soft", -1, -1, 0, "E3204"],
+    ["soft", -1, 0, 0, "E3204"],
+    ["soft", -1, 1, 0, "E3204"],
+    ["soft", -1, 9223372036854776000, 0, "E3204"],
+    ["soft", 0, -9223372036854776000, 0, "E8303"],
+    ["soft", 0, -1, -1, ""],
+    ["soft", 0, 0, -1, ""],
+    ["soft", 0, 1, 1, ""],
+    ["soft", 0, 9223372036854776000, 0, "E8303"],
+    ["soft", 1, -9223372036854776000, 0, "E8303"],
+    ["soft", 1, -1, -1, ""],
+    ["soft", 1, 0, -1, ""],
+    ["soft", 1, 1, 1, ""],
+    ["soft", 1, 9223372036854776000, 0, "E8303"],
+    ["soft", 19, -9223372036854776000, 0, "E8303"],
+    ["soft", 19, -1, 167, ""],
+    ["soft", 19, 0, 167, ""],
+    ["soft", 19, 1, 169, ""],
+    ["soft", 19, 9223372036854776000, 0, "E8303"],
+    ["soft", 20, -9223372036854776000, 0, "E8303"],
+    ["soft", 20, -1, 186, ""],
+    ["soft", 20, 0, 186, ""],
+    ["soft", 20, 1, 188, ""],
+    ["soft", 20, 9223372036854776000, 0, "E8303"],
+    ["soft", 21, -9223372036854776000, 0, "E3204"],
+    ["soft", 21, -1, 0, "E3204"],
+    ["soft", 21, 0, 0, "E3204"],
+    ["soft", 21, 1, 0, "E3204"],
+    ["soft", 21, 9223372036854776000, 0, "E3204"],
+    ["soft", 9223372036854776000, -9223372036854776000, 0, "E8303"],
+    ["soft", 9223372036854776000, -1, 0, "E8303"],
+    ["soft", 9223372036854776000, 0, 0, "E8303"],
+    ["soft", 9223372036854776000, 1, 0, "E8303"],
+    ["soft", 9223372036854776000, 9223372036854776000, 0, "E8303"],
+    ["loud", -9223372036854776000, -9223372036854776000, 0, "E8303"],
+    ["loud", -9223372036854776000, -1, 0, "E8303"],
+    ["loud", -9223372036854776000, 0, 0, "E8303"],
+    ["loud", -9223372036854776000, 1, 0, "E8303"],
+    ["loud", -9223372036854776000, 9223372036854776000, 0, "E8303"],
+    ["loud", -1, -9223372036854776000, 0, "E3204"],
+    ["loud", -1, -1, 0, "E3204"],
+    ["loud", -1, 0, 0, "E3204"],
+    ["loud", -1, 1, 0, "E3204"],
+    ["loud", -1, 9223372036854776000, 0, "E3204"],
+    ["loud", 0, -9223372036854776000, 0, "E8303"],
+    ["loud", 0, -1, -2, ""],
+    ["loud", 0, 0, -2, ""],
+    ["loud", 0, 1, 2, ""],
+    ["loud", 0, 9223372036854776000, 0, "E8303"],
+    ["loud", 1, -9223372036854776000, 0, "E8303"],
+    ["loud", 1, -1, -2, ""],
+    ["loud", 1, 0, -2, ""],
+    ["loud", 1, 1, 2, ""],
+    ["loud", 1, 9223372036854776000, 0, "E8303"],
+    ["loud", 19, -9223372036854776000, 0, "E8303"],
+    ["loud", 19, -1, 18, ""],
+    ["loud", 19, 0, 18, ""],
+    ["loud", 19, 1, 22, ""],
+    ["loud", 19, 9223372036854776000, 0, "E8303"],
+    ["loud", 20, -9223372036854776000, 0, "E8303"],
+    ["loud", 20, -1, 18, ""],
+    ["loud", 20, 0, 18, ""],
+    ["loud", 20, 9223372036854776000, 0, "E8303"],
+    ["loud", 21, -9223372036854776000, 0, "E3204"],
+    ["loud", 21, -1, 0, "E3204"],
+    ["loud", 21, 0, 0, "E3204"],
+    ["loud", 21, 1, 0, "E3204"],
+    ["loud", 21, 9223372036854776000, 0, "E3204"],
+    ["loud", 9223372036854776000, -9223372036854776000, 0, "E8303"],
+    ["loud", 9223372036854776000, -1, 0, "E8303"],
+    ["loud", 9223372036854776000, 0, 0, "E8303"],
+    ["loud", 9223372036854776000, 1, 0, "E8303"],
+    ["loud", 9223372036854776000, 9223372036854776000, 0, "E8303"],
+    ["mid", -9223372036854776000, -9223372036854776000, 0, "E8303"],
+    ["mid", -9223372036854776000, -1, 0, "E8303"],
+    ["mid", -9223372036854776000, 0, 0, "E8303"],
+    ["mid", -9223372036854776000, 1, 0, "E8303"],
+    ["mid", -9223372036854776000, 9223372036854776000, 0, "E8303"],
+    ["mid", -1, -9223372036854776000, 0, "E3204"],
+    ["mid", -1, -1, 0, "E3204"],
+    ["mid", -1, 0, 0, "E3204"],
+    ["mid", -1, 1, 0, "E3204"],
+    ["mid", -1, 9223372036854776000, 0, "E3204"],
+    ["mid", 0, -9223372036854776000, 0, "E8303"],
+    ["mid", 0, -1, -2, ""],
+    ["mid", 0, 0, -2, ""],
+    ["mid", 0, 1, 2, ""],
+    ["mid", 0, 9223372036854776000, 0, "E8303"],
+    ["mid", 1, -9223372036854776000, 0, "E8303"],
+    ["mid", 1, -1, -3, ""],
+    ["mid", 1, 0, -3, ""],
+    ["mid", 1, 1, 1, ""],
+    ["mid", 1, 9223372036854776000, 0, "E8303"],
+    ["mid", 19, -9223372036854776000, 0, "E8303"],
+    ["mid", 19, -1, -21, ""],
+    ["mid", 19, 0, -21, ""],
+    ["mid", 19, 1, -17, ""],
+    ["mid", 19, 9223372036854776000, 0, "E8303"],
+    ["mid", 20, -9223372036854776000, 0, "E8303"],
+    ["mid", 20, -1, -22, ""],
+    ["mid", 20, 0, -22, ""],
+    ["mid", 20, 1, -18, ""],
+    ["mid", 20, 9223372036854776000, 0, "E8303"],
+    ["mid", 21, -9223372036854776000, 0, "E3204"],
+    ["mid", 21, -1, 0, "E3204"],
+    ["mid", 21, 0, 0, "E3204"],
+    ["mid", 21, 1, 0, "E3204"],
+    ["mid", 21, 9223372036854776000, 0, "E3204"],
+    ["mid", 9223372036854776000, -9223372036854776000, 0, "E8303"],
+    ["mid", 9223372036854776000, -1, 0, "E8303"],
+    ["mid", 9223372036854776000, 0, 0, "E8303"],
+    ["mid", 9223372036854776000, 1, 0, "E8303"],
+    ["mid", 9223372036854776000, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [t, n, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => score(t, n, x));
+    assert.equal(gotCode, code, `score(t=${t}, n=${n}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `score(t=${t}, n=${n}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("grid conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [-9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, -1, 0, "E8303"],
+    [-9223372036854776000, 0, 0, "E8303"],
+    [-9223372036854776000, 1, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [-1, -9223372036854776000, 0, "E3204"],
+    [-1, -1, 0, "E3204"],
+    [-1, 0, 0, "E3204"],
+    [-1, 1, 0, "E3204"],
+    [-1, 9223372036854776000, 0, "E3204"],
+    [0, -9223372036854776000, 0, "E8303"],
+    [0, -1, 2, ""],
+    [0, 0, 3, ""],
+    [0, 1, 4, ""],
+    [0, 9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, 0, "E8303"],
+    [1, -1, 2, ""],
+    [1, 0, 3, ""],
+    [1, 1, 4, ""],
+    [1, 9223372036854776000, 0, "E8303"],
+    [9, -9223372036854776000, 0, "E8303"],
+    [9, -1, 34, ""],
+    [9, 0, 35, ""],
+    [9, 1, 36, ""],
+    [9, 9223372036854776000, 0, "E8303"],
+    [10, -9223372036854776000, 0, "E8303"],
+    [10, -1, 39, ""],
+    [10, 0, 40, ""],
+    [10, 1, 41, ""],
+    [10, 9223372036854776000, 0, "E8303"],
+    [11, -9223372036854776000, 0, "E3204"],
+    [11, -1, 0, "E3204"],
+    [11, 0, 0, "E3204"],
+    [11, 1, 0, "E3204"],
+    [11, 9223372036854776000, 0, "E3204"],
+    [9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [9223372036854776000, -1, 0, "E8303"],
+    [9223372036854776000, 0, 0, "E8303"],
+    [9223372036854776000, 1, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [k, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => grid(k, x));
+    assert.equal(gotCode, code, `grid(k=${k}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `grid(k=${k}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("shadow conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [-9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, -1, 0, "E8303"],
+    [-9223372036854776000, 0, 0, "E8303"],
+    [-9223372036854776000, 1, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [-1, -9223372036854776000, 0, "E3204"],
+    [-1, -1, 0, "E3204"],
+    [-1, 0, 0, "E3204"],
+    [-1, 1, 0, "E3204"],
+    [-1, 9223372036854776000, 0, "E3204"],
+    [0, -9223372036854776000, 0, "E8303"],
+    [0, -1, -1, ""],
+    [0, 0, 0, ""],
+    [0, 1, 1, ""],
+    [0, 9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, 0, "E8303"],
+    [1, -1, -1, ""],
+    [1, 0, 0, ""],
+    [1, 1, 1, ""],
+    [1, 9223372036854776000, 0, "E8303"],
+    [8, -9223372036854776000, 0, "E8303"],
+    [8, -1, 55, ""],
+    [8, 0, 56, ""],
+    [8, 1, 57, ""],
+    [8, 9223372036854776000, 0, "E8303"],
+    [9, -9223372036854776000, 0, "E8303"],
+    [9, -1, 71, ""],
+    [9, 0, 72, ""],
+    [9, 1, 73, ""],
+    [9, 9223372036854776000, 0, "E8303"],
+    [10, -9223372036854776000, 0, "E3204"],
+    [10, -1, 0, "E3204"],
+    [10, 0, 0, "E3204"],
+    [10, 1, 0, "E3204"],
+    [10, 9223372036854776000, 0, "E3204"],
+    [9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [9223372036854776000, -1, 0, "E8303"],
+    [9223372036854776000, 0, 0, "E8303"],
+    [9223372036854776000, 1, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => shadow(n, x));
+    assert.equal(gotCode, code, `shadow(n=${n}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `shadow(n=${n}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("ranges conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, number, string]> = [
+    [-9223372036854776000, -9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, -1, -1, 0, "E8303"],
+    [-9223372036854776000, 0, 0, 0, "E8303"],
+    [-9223372036854776000, 1, 1, 0, "E8303"],
+    [-9223372036854776000, 8, 9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, 9, -9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, 10, -1, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, 0, 0, "E8303"],
+    [-1, -9223372036854776000, 1, 0, "E3204"],
+    [-1, -1, 9223372036854776000, 0, "E3204"],
+    [-1, 0, -9223372036854776000, 0, "E3204"],
+    [-1, 1, -1, 0, "E3204"],
+    [-1, 8, 0, 0, "E3204"],
+    [-1, 9, 1, 0, "E3204"],
+    [-1, 10, 9223372036854776000, 0, "E3204"],
+    [-1, 9223372036854776000, -9223372036854776000, 0, "E3204"],
+    [0, -9223372036854776000, -1, 0, "E8303"],
+    [0, -1, 0, 0, "E3204"],
+    [0, 0, 1, 2, ""],
+    [0, 1, 9223372036854776000, 0, "E8303"],
+    [0, 8, -9223372036854776000, 0, "E8303"],
+    [0, 9, -1, 0, "E3204"],
+    [0, 10, 0, 0, "E3204"],
+    [0, 9223372036854776000, 1, 0, "E8303"],
+    [1, -9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [1, -1, -9223372036854776000, 0, "E3204"],
+    [1, 0, -1, 0, ""],
+    [1, 1, 0, 3, ""],
+    [1, 8, 1, 53, ""],
+    [1, 9, 9223372036854776000, 0, "E8303"],
+    [1, 10, -9223372036854776000, 0, "E3204"],
+    [1, 9223372036854776000, -1, 0, "E8303"],
+    [8, -9223372036854776000, 0, 0, "E8303"],
+    [8, -1, 1, 0, "E3204"],
+    [8, 0, 9223372036854776000, 0, "E8303"],
+    [8, 1, -9223372036854776000, 0, "E8303"],
+    [8, 8, -1, 16, ""],
+    [8, 9, 0, 0, "E3204"],
+    [8, 10, 1, 0, "E3204"],
+    [8, 9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [9, -9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [9, -1, -1, 0, "E3204"],
+    [9, 0, 0, 0, ""],
+    [9, 1, 1, 1, ""],
+    [9, 8, 9223372036854776000, 0, "E8303"],
+    [9, 9, -9223372036854776000, 0, "E8303"],
+    [9, 10, -1, 0, "E3204"],
+    [9, 9223372036854776000, 0, 0, "E8303"],
+    [10, -9223372036854776000, 1, 0, "E3204"],
+    [10, -1, 9223372036854776000, 0, "E3204"],
+    [10, 0, -9223372036854776000, 0, "E3204"],
+    [10, 1, -1, 0, "E3204"],
+    [10, 8, 0, 0, "E3204"],
+    [10, 9, 1, 0, "E3204"],
+    [10, 10, 9223372036854776000, 0, "E3204"],
+    [10, 9223372036854776000, -9223372036854776000, 0, "E3204"],
+    [9223372036854776000, -9223372036854776000, -1, 0, "E8303"],
+    [9223372036854776000, -1, 0, 0, "E8303"],
+    [9223372036854776000, 0, 1, 0, "E8303"],
+    [9223372036854776000, 1, 9223372036854776000, 0, "E8303"],
+    [9223372036854776000, 8, -9223372036854776000, 0, "E8303"],
+    [9223372036854776000, 9, -1, 0, "E8303"],
+    [9223372036854776000, 10, 0, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, 1, 0, "E8303"],
+  ];
+  for (const [a, b, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => ranges(a, b, x));
+    assert.equal(gotCode, code, `ranges(a=${a}, b=${b}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `ranges(a=${a}, b=${b}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("lo conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 0, "E3204"],
+    [0, 0, ""],
+    [1, 1, ""],
+    [8, 8, ""],
+    [9, 9, ""],
+    [10, 0, "E3204"],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => lo(n));
+    assert.equal(gotCode, code, `lo(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `lo(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("hi conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 0, "E3204"],
+    [0, 1, ""],
+    [1, 2, ""],
+    [8, 9, ""],
+    [9, 0, "E3204"],
+    [10, 0, "E3204"],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => hi(n));
+    assert.equal(gotCode, code, `hi(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `hi(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("sized conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [0, -9223372036854776000, 0, "E8303"],
+    [0, -1, 0, ""],
+    [0, 0, 0, ""],
+    [0, 1, 0, ""],
+    [0, 9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, 0, "E8303"],
+    [1, -1, 39, ""],
+    [1, 0, 40, ""],
+    [1, 1, 41, ""],
+    [1, 9223372036854776000, 0, "E8303"],
+    [255, -9223372036854776000, 0, "E8303"],
+    [255, -1, 42330, ""],
+    [255, 0, 42585, ""],
+    [255, 1, 42840, ""],
+    [255, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [b, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => sized(b, x));
+    assert.equal(gotCode, code, `sized(b=${b}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `sized(b=${b}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("narrowed conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [5, 100, 0, "E3204"],
+    [-9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, -1, 0, "E8303"],
+    [-9223372036854776000, 0, 0, "E8303"],
+    [-9223372036854776000, 1, 0, "E8303"],
+    [-9223372036854776000, 100, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [-1, -9223372036854776000, 0, "E3204"],
+    [-1, -1, 0, "E3204"],
+    [-1, 0, 0, "E3204"],
+    [-1, 1, 0, "E3204"],
+    [-1, 100, 0, "E3204"],
+    [-1, 9223372036854776000, 0, "E3204"],
+    [0, -9223372036854776000, 0, "E8303"],
+    [0, -1, 0, "E3204"],
+    [0, 0, 0, ""],
+    [0, 1, 1, ""],
+    [0, 100, 0, "E3204"],
+    [0, 9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, 0, "E8303"],
+    [1, -1, 0, ""],
+    [1, 0, 1, ""],
+    [1, 1, 2, ""],
+    [1, 100, 0, "E3204"],
+    [1, 9223372036854776000, 0, "E8303"],
+    [5, -9223372036854776000, 0, "E8303"],
+    [5, -1, 4, ""],
+    [5, 0, 5, ""],
+    [5, 1, 6, ""],
+    [5, 9223372036854776000, 0, "E8303"],
+    [9, -9223372036854776000, 0, "E8303"],
+    [9, -1, 8, ""],
+    [9, 0, 9, ""],
+    [9, 1, 10, ""],
+    [9, 100, 0, "E3204"],
+    [9, 9223372036854776000, 0, "E8303"],
+    [10, -9223372036854776000, 0, "E8303"],
+    [10, -1, 9, ""],
+    [10, 0, 10, ""],
+    [10, 1, 0, "E3204"],
+    [10, 100, 0, "E3204"],
+    [10, 9223372036854776000, 0, "E8303"],
+    [11, -9223372036854776000, 0, "E3204"],
+    [11, -1, 0, "E3204"],
+    [11, 0, 0, "E3204"],
+    [11, 1, 0, "E3204"],
+    [11, 100, 0, "E3204"],
+    [11, 9223372036854776000, 0, "E3204"],
+    [9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [9223372036854776000, -1, 0, "E8303"],
+    [9223372036854776000, 0, 0, "E8303"],
+    [9223372036854776000, 1, 0, "E8303"],
+    [9223372036854776000, 100, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, d, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => narrowed(n, d));
+    assert.equal(gotCode, code, `narrowed(n=${n}, d=${d})`);
+    if (code === "") assert.ok(Object.is(got, want), `narrowed(n=${n}, d=${d}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("typed conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [127, 0, "E3201"],
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 0, ""],
+    [0, 1, ""],
+    [1, 2, ""],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => typed(n));
+    assert.equal(gotCode, code, `typed(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `typed(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("stored conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [1.5, 10, 0, "E3204"],
+    [-1.7976931348623157e+308, -9223372036854776000, 0, "E8303"],
+    [-1.7976931348623157e+308, -1, 0, "E3202"],
+    [-1.7976931348623157e+308, 0, 0, "E3202"],
+    [-1.7976931348623157e+308, 1, 0, "E3202"],
+    [-1.7976931348623157e+308, 10, 0, "E3202"],
+    [-1.7976931348623157e+308, 9223372036854776000, 0, "E8303"],
+    [-1e+300, -9223372036854776000, 0, "E8303"],
+    [-1e+300, -1, 0, "E3202"],
+    [-1e+300, 0, 0, "E3202"],
+    [-1e+300, 1, 0, "E3202"],
+    [-1e+300, 10, 0, "E3202"],
+    [-1e+300, 9223372036854776000, 0, "E8303"],
+    [-1, -9223372036854776000, 0, "E8303"],
+    [-1, -1, 0, "E3204"],
+    [-1, 0, 1, ""],
+    [-1, 1, 2, ""],
+    [-1, 10, 0, "E3204"],
+    [-1, 9223372036854776000, 0, "E8303"],
+    [-0.5, -9223372036854776000, 0, "E8303"],
+    [-0.5, -1, 0, "E3204"],
+    [-0.5, 0, 1, ""],
+    [-0.5, 1, 2, ""],
+    [-0.5, 10, 0, "E3204"],
+    [-0.5, 9223372036854776000, 0, "E8303"],
+    [-0, -9223372036854776000, 0, "E8303"],
+    [-0, -1, 0, "E3204"],
+    [-0, 0, 1, ""],
+    [-0, 1, 2, ""],
+    [-0, 10, 0, "E3204"],
+    [-0, 9223372036854776000, 0, "E8303"],
+    [0, -9223372036854776000, 0, "E8303"],
+    [0, -1, 0, "E3204"],
+    [0, 0, 1, ""],
+    [0, 1, 2, ""],
+    [0, 10, 0, "E3204"],
+    [0, 9223372036854776000, 0, "E8303"],
+    [0.5, -9223372036854776000, 0, "E8303"],
+    [0.5, -1, 0, "E3204"],
+    [0.5, 0, 1, ""],
+    [0.5, 1, 2, ""],
+    [0.5, 10, 0, "E3204"],
+    [0.5, 9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, 0, "E8303"],
+    [1, -1, 0, "E3204"],
+    [1, 0, 1, ""],
+    [1, 1, 2, ""],
+    [1, 10, 0, "E3204"],
+    [1, 9223372036854776000, 0, "E8303"],
+    [1.5, -9223372036854776000, 0, "E8303"],
+    [1.5, -1, 0, "E3204"],
+    [1.5, 0, 1, ""],
+    [1.5, 1, 2, ""],
+    [1.5, 9223372036854776000, 0, "E8303"],
+    [1e+300, -9223372036854776000, 0, "E8303"],
+    [1e+300, -1, 0, "E3202"],
+    [1e+300, 0, 0, "E3202"],
+    [1e+300, 1, 0, "E3202"],
+    [1e+300, 10, 0, "E3202"],
+    [1e+300, 9223372036854776000, 0, "E8303"],
+    [1.7976931348623157e+308, -9223372036854776000, 0, "E8303"],
+    [1.7976931348623157e+308, -1, 0, "E3202"],
+    [1.7976931348623157e+308, 0, 0, "E3202"],
+    [1.7976931348623157e+308, 1, 0, "E3202"],
+    [1.7976931348623157e+308, 10, 0, "E3202"],
+    [1.7976931348623157e+308, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [f, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => stored(f, n));
+    assert.equal(gotCode, code, `stored(f=${f}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `stored(f=${f}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("compound conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [-1.7976931348623157e+308, -9223372036854776000, 0, "E8303"],
+    [-1.7976931348623157e+308, -1, 0, "E3204"],
+    [-1.7976931348623157e+308, 0, -1.7976931348623157e+308, ""],
+    [-1.7976931348623157e+308, 1, 0, "E4104"],
+    [-1.7976931348623157e+308, 4, 0, "E4104"],
+    [-1.7976931348623157e+308, 5, 0, "E4104"],
+    [-1.7976931348623157e+308, 6, 0, "E3204"],
+    [-1.7976931348623157e+308, 9223372036854776000, 0, "E8303"],
+    [-1e+300, -9223372036854776000, 0, "E8303"],
+    [-1e+300, -1, 0, "E3204"],
+    [-1e+300, 0, -1e+300, ""],
+    [-1e+300, 1, -1e+300, ""],
+    [-1e+300, 4, -1e+300, ""],
+    [-1e+300, 5, -1e+300, ""],
+    [-1e+300, 6, 0, "E3204"],
+    [-1e+300, 9223372036854776000, 0, "E8303"],
+    [-1, -9223372036854776000, 0, "E8303"],
+    [-1, -1, 0, "E3204"],
+    [-1, 0, -1, ""],
+    [-1, 1, -1.25, ""],
+    [-1, 4, -2, ""],
+    [-1, 5, -2.25, ""],
+    [-1, 6, 0, "E3204"],
+    [-1, 9223372036854776000, 0, "E8303"],
+    [-0.5, -9223372036854776000, 0, "E8303"],
+    [-0.5, -1, 0, "E3204"],
+    [-0.5, 0, -0.5, ""],
+    [-0.5, 1, -0.75, ""],
+    [-0.5, 4, -1.5, ""],
+    [-0.5, 5, -1.75, ""],
+    [-0.5, 6, 0, "E3204"],
+    [-0.5, 9223372036854776000, 0, "E8303"],
+    [-0, -9223372036854776000, 0, "E8303"],
+    [-0, -1, 0, "E3204"],
+    [-0, 0, -0, ""],
+    [-0, 1, -0.25, ""],
+    [-0, 4, -1, ""],
+    [-0, 5, -1.25, ""],
+    [-0, 6, 0, "E3204"],
+    [-0, 9223372036854776000, 0, "E8303"],
+    [0, -9223372036854776000, 0, "E8303"],
+    [0, -1, 0, "E3204"],
+    [0, 0, 0, ""],
+    [0, 1, -0.25, ""],
+    [0, 4, -1, ""],
+    [0, 5, -1.25, ""],
+    [0, 6, 0, "E3204"],
+    [0, 9223372036854776000, 0, "E8303"],
+    [0.5, -9223372036854776000, 0, "E8303"],
+    [0.5, -1, 0, "E3204"],
+    [0.5, 0, 0.5, ""],
+    [0.5, 1, 0.25, ""],
+    [0.5, 4, -0.5, ""],
+    [0.5, 5, -0.75, ""],
+    [0.5, 6, 0, "E3204"],
+    [0.5, 9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, 0, "E8303"],
+    [1, -1, 0, "E3204"],
+    [1, 0, 1, ""],
+    [1, 1, 0.75, ""],
+    [1, 4, 0, ""],
+    [1, 5, -0.25, ""],
+    [1, 6, 0, "E3204"],
+    [1, 9223372036854776000, 0, "E8303"],
+    [1e+300, -9223372036854776000, 0, "E8303"],
+    [1e+300, -1, 0, "E3204"],
+    [1e+300, 0, 1e+300, ""],
+    [1e+300, 1, 1e+300, ""],
+    [1e+300, 4, 1e+300, ""],
+    [1e+300, 5, 1e+300, ""],
+    [1e+300, 6, 0, "E3204"],
+    [1e+300, 9223372036854776000, 0, "E8303"],
+    [1.7976931348623157e+308, -9223372036854776000, 0, "E8303"],
+    [1.7976931348623157e+308, -1, 0, "E3204"],
+    [1.7976931348623157e+308, 0, 1.7976931348623157e+308, ""],
+    [1.7976931348623157e+308, 1, 0, "E4104"],
+    [1.7976931348623157e+308, 4, 0, "E4104"],
+    [1.7976931348623157e+308, 5, 0, "E4104"],
+    [1.7976931348623157e+308, 6, 0, "E3204"],
+    [1.7976931348623157e+308, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [f, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => compound(f, n));
+    assert.equal(gotCode, code, `compound(f=${f}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `compound(f=${f}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("graded conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof graded>[0], number, number, string]> = [
+    ["soft", -9223372036854776000, 0, "E8303"],
+    ["soft", -1, -1, ""],
+    ["soft", 0, 0, ""],
+    ["soft", 1, 1, ""],
+    ["soft", 9223372036854776000, 0, "E8303"],
+    ["loud", -9223372036854776000, 0, "E8303"],
+    ["loud", -1, -2, ""],
+    ["loud", 0, 0, ""],
+    ["loud", 1, 2, ""],
+    ["loud", 9223372036854776000, 0, "E8303"],
+    ["mid", -9223372036854776000, 0, "E8303"],
+    ["mid", -1, -2, ""],
+    ["mid", 0, 0, ""],
+    ["mid", 1, 2, ""],
+    ["mid", 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [t, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => graded(t, x));
+    assert.equal(gotCode, code, `graded(t=${t}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `graded(t=${t}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("nested conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof nested>[0], Parameters<typeof nested>[1], number, number, string]> = [
+    ["soft", "soft", -9223372036854776000, 0, "E8303"],
+    ["soft", "soft", -1, 0, ""],
+    ["soft", "soft", 0, 1, ""],
+    ["soft", "soft", 1, 2, ""],
+    ["soft", "soft", 9223372036854776000, 0, "E8303"],
+    ["soft", "loud", -9223372036854776000, 0, "E8303"],
+    ["soft", "loud", -1, 1, ""],
+    ["soft", "loud", 0, 2, ""],
+    ["soft", "loud", 1, 3, ""],
+    ["soft", "loud", 9223372036854776000, 0, "E8303"],
+    ["soft", "mid", -9223372036854776000, 0, "E8303"],
+    ["soft", "mid", -1, 2, ""],
+    ["soft", "mid", 0, 3, ""],
+    ["soft", "mid", 1, 4, ""],
+    ["soft", "mid", 9223372036854776000, 0, "E8303"],
+    ["loud", "soft", -9223372036854776000, 0, "E8303"],
+    ["loud", "soft", -1, 3, ""],
+    ["loud", "soft", 0, 4, ""],
+    ["loud", "soft", 1, 5, ""],
+    ["loud", "soft", 9223372036854776000, 0, "E8303"],
+    ["loud", "loud", -9223372036854776000, 0, "E8303"],
+    ["loud", "loud", -1, 3, ""],
+    ["loud", "loud", 0, 4, ""],
+    ["loud", "loud", 1, 5, ""],
+    ["loud", "loud", 9223372036854776000, 0, "E8303"],
+    ["loud", "mid", -9223372036854776000, 0, "E8303"],
+    ["loud", "mid", -1, 3, ""],
+    ["loud", "mid", 0, 4, ""],
+    ["loud", "mid", 1, 5, ""],
+    ["loud", "mid", 9223372036854776000, 0, "E8303"],
+    ["mid", "soft", -9223372036854776000, 0, "E8303"],
+    ["mid", "soft", -1, 4, ""],
+    ["mid", "soft", 0, 5, ""],
+    ["mid", "soft", 1, 6, ""],
+    ["mid", "soft", 9223372036854776000, 0, "E8303"],
+    ["mid", "loud", -9223372036854776000, 0, "E8303"],
+    ["mid", "loud", -1, 4, ""],
+    ["mid", "loud", 0, 5, ""],
+    ["mid", "loud", 1, 6, ""],
+    ["mid", "loud", 9223372036854776000, 0, "E8303"],
+    ["mid", "mid", -9223372036854776000, 0, "E8303"],
+    ["mid", "mid", -1, 4, ""],
+    ["mid", "mid", 0, 5, ""],
+    ["mid", "mid", 1, 6, ""],
+    ["mid", "mid", 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [t, u, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => nested(t, u, x));
+    assert.equal(gotCode, code, `nested(t=${t}, u=${u}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `nested(t=${t}, u=${u}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("shared conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [-9223372036854776000, 0, "E8303"],
+    [-1, -2, ""],
+    [0, 0, ""],
+    [1, 2, ""],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => shared(x));
+    assert.equal(gotCode, code, `shared(x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `shared(x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("pick conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof pick>[0], number, number, string]> = [
+    ["soft", -9223372036854776000, 0, "E8303"],
+    ["soft", -1, 9, ""],
+    ["soft", 0, 10, ""],
+    ["soft", 1, 11, ""],
+    ["soft", 9223372036854776000, 0, "E8303"],
+    ["loud", -9223372036854776000, 0, "E8303"],
+    ["loud", -1, 19, ""],
+    ["loud", 0, 20, ""],
+    ["loud", 1, 21, ""],
+    ["loud", 9223372036854776000, 0, "E8303"],
+    ["mid", -9223372036854776000, 0, "E8303"],
+    ["mid", -1, 29, ""],
+    ["mid", 0, 30, ""],
+    ["mid", 1, 31, ""],
+    ["mid", 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [t, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => pick(t, x));
+    assert.equal(gotCode, code, `pick(t=${t}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `pick(t=${t}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("spare conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [-9223372036854776000, 0, "E8303"],
+    [-1, -1, ""],
+    [0, 0, ""],
+    [1, 1, ""],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => spare(n));
+    assert.equal(gotCode, code, `spare(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `spare(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("fallback conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof fallback>[0], number, number, string]> = [
+    ["soft", -9223372036854776000, 0, "E8303"],
+    ["soft", -1, 0, ""],
+    ["soft", 0, 1, ""],
+    ["soft", 1, 2, ""],
+    ["soft", 9223372036854776000, 0, "E8303"],
+    ["loud", -9223372036854776000, 0, "E8303"],
+    ["loud", -1, 1, ""],
+    ["loud", 0, 2, ""],
+    ["loud", 1, 3, ""],
+    ["loud", 9223372036854776000, 0, "E8303"],
+    ["mid", -9223372036854776000, 0, "E8303"],
+    ["mid", -1, 1, ""],
+    ["mid", 0, 2, ""],
+    ["mid", 1, 3, ""],
+    ["mid", 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [t, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => fallback(t, x));
+    assert.equal(gotCode, code, `fallback(t=${t}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `fallback(t=${t}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("labels conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof labels>[0], number, number, number, string]> = [
+    ["soft", -9223372036854776000, -9223372036854776000, 0, "E8303"],
+    ["soft", -9223372036854776000, -1, 0, "E8303"],
+    ["soft", -9223372036854776000, 0, 0, "E8303"],
+    ["soft", -9223372036854776000, 1, 0, "E8303"],
+    ["soft", -9223372036854776000, 9223372036854776000, 0, "E8303"],
+    ["soft", -1, -9223372036854776000, 0, "E3204"],
+    ["soft", -1, -1, 0, "E3204"],
+    ["soft", -1, 0, 0, "E3204"],
+    ["soft", -1, 1, 0, "E3204"],
+    ["soft", -1, 9223372036854776000, 0, "E3204"],
+    ["soft", 0, -9223372036854776000, 0, "E8303"],
+    ["soft", 0, -1, -1, ""],
+    ["soft", 0, 0, 0, ""],
+    ["soft", 0, 1, 1, ""],
+    ["soft", 0, 9223372036854776000, 0, "E8303"],
+    ["soft", 1, -9223372036854776000, 0, "E8303"],
+    ["soft", 1, -1, 100, ""],
+    ["soft", 1, 0, 101, ""],
+    ["soft", 1, 1, 102, ""],
+    ["soft", 1, 9223372036854776000, 0, "E8303"],
+    ["soft", 8, -9223372036854776000, 0, "E8303"],
+    ["soft", 8, -1, 1601, ""],
+    ["soft", 8, 0, 1602, ""],
+    ["soft", 8, 1, 1603, ""],
+    ["soft", 8, 9223372036854776000, 0, "E8303"],
+    ["soft", 9, -9223372036854776000, 0, "E8303"],
+    ["soft", 9, -1, 1801, ""],
+    ["soft", 9, 0, 1802, ""],
+    ["soft", 9, 1, 1803, ""],
+    ["soft", 9, 9223372036854776000, 0, "E8303"],
+    ["soft", 10, -9223372036854776000, 0, "E3204"],
+    ["soft", 10, -1, 0, "E3204"],
+    ["soft", 10, 0, 0, "E3204"],
+    ["soft", 10, 1, 0, "E3204"],
+    ["soft", 10, 9223372036854776000, 0, "E3204"],
+    ["soft", 9223372036854776000, -9223372036854776000, 0, "E8303"],
+    ["soft", 9223372036854776000, -1, 0, "E8303"],
+    ["soft", 9223372036854776000, 0, 0, "E8303"],
+    ["soft", 9223372036854776000, 1, 0, "E8303"],
+    ["soft", 9223372036854776000, 9223372036854776000, 0, "E8303"],
+    ["loud", -9223372036854776000, -9223372036854776000, 0, "E8303"],
+    ["loud", -9223372036854776000, -1, 0, "E8303"],
+    ["loud", -9223372036854776000, 0, 0, "E8303"],
+    ["loud", -9223372036854776000, 1, 0, "E8303"],
+    ["loud", -9223372036854776000, 9223372036854776000, 0, "E8303"],
+    ["loud", -1, -9223372036854776000, 0, "E3204"],
+    ["loud", -1, -1, 0, "E3204"],
+    ["loud", -1, 0, 0, "E3204"],
+    ["loud", -1, 1, 0, "E3204"],
+    ["loud", -1, 9223372036854776000, 0, "E3204"],
+    ["loud", 0, -9223372036854776000, 0, "E8303"],
+    ["loud", 0, -1, -1, ""],
+    ["loud", 0, 0, 0, ""],
+    ["loud", 0, 1, 1, ""],
+    ["loud", 0, 9223372036854776000, 0, "E8303"],
+    ["loud", 1, -9223372036854776000, 0, "E8303"],
+    ["loud", 1, -1, 11, ""],
+    ["loud", 1, 0, 12, ""],
+    ["loud", 1, 1, 13, ""],
+    ["loud", 1, 9223372036854776000, 0, "E8303"],
+    ["loud", 8, -9223372036854776000, 0, "E8303"],
+    ["loud", 8, -1, 35, ""],
+    ["loud", 8, 0, 36, ""],
+    ["loud", 8, 1, 37, ""],
+    ["loud", 8, 9223372036854776000, 0, "E8303"],
+    ["loud", 9, -9223372036854776000, 0, "E8303"],
+    ["loud", 9, -1, 37, ""],
+    ["loud", 9, 0, 38, ""],
+    ["loud", 9, 1, 39, ""],
+    ["loud", 9, 9223372036854776000, 0, "E8303"],
+    ["loud", 10, -9223372036854776000, 0, "E3204"],
+    ["loud", 10, -1, 0, "E3204"],
+    ["loud", 10, 0, 0, "E3204"],
+    ["loud", 10, 1, 0, "E3204"],
+    ["loud", 10, 9223372036854776000, 0, "E3204"],
+    ["loud", 9223372036854776000, -9223372036854776000, 0, "E8303"],
+    ["loud", 9223372036854776000, -1, 0, "E8303"],
+    ["loud", 9223372036854776000, 0, 0, "E8303"],
+    ["loud", 9223372036854776000, 1, 0, "E8303"],
+    ["loud", 9223372036854776000, 9223372036854776000, 0, "E8303"],
+    ["mid", -9223372036854776000, -9223372036854776000, 0, "E8303"],
+    ["mid", -9223372036854776000, -1, 0, "E8303"],
+    ["mid", -9223372036854776000, 0, 0, "E8303"],
+    ["mid", -9223372036854776000, 1, 0, "E8303"],
+    ["mid", -9223372036854776000, 9223372036854776000, 0, "E8303"],
+    ["mid", -1, -9223372036854776000, 0, "E3204"],
+    ["mid", -1, -1, 0, "E3204"],
+    ["mid", -1, 0, 0, "E3204"],
+    ["mid", -1, 1, 0, "E3204"],
+    ["mid", -1, 9223372036854776000, 0, "E3204"],
+    ["mid", 0, -9223372036854776000, 0, "E8303"],
+    ["mid", 0, -1, -1, ""],
+    ["mid", 0, 0, 0, ""],
+    ["mid", 0, 1, 1, ""],
+    ["mid", 0, 9223372036854776000, 0, "E8303"],
+    ["mid", 1, -9223372036854776000, 0, "E8303"],
+    ["mid", 1, -1, 101, ""],
+    ["mid", 1, 0, 102, ""],
+    ["mid", 1, 1, 103, ""],
+    ["mid", 1, 9223372036854776000, 0, "E8303"],
+    ["mid", 8, -9223372036854776000, 0, "E8303"],
+    ["mid", 8, -1, 1615, ""],
+    ["mid", 8, 0, 1616, ""],
+    ["mid", 8, 1, 1617, ""],
+    ["mid", 8, 9223372036854776000, 0, "E8303"],
+    ["mid", 9, -9223372036854776000, 0, "E8303"],
+    ["mid", 9, -1, 1817, ""],
+    ["mid", 9, 0, 1818, ""],
+    ["mid", 9, 1, 1819, ""],
+    ["mid", 9, 9223372036854776000, 0, "E8303"],
+    ["mid", 10, -9223372036854776000, 0, "E3204"],
+    ["mid", 10, -1, 0, "E3204"],
+    ["mid", 10, 0, 0, "E3204"],
+    ["mid", 10, 1, 0, "E3204"],
+    ["mid", 10, 9223372036854776000, 0, "E3204"],
+    ["mid", 9223372036854776000, -9223372036854776000, 0, "E8303"],
+    ["mid", 9223372036854776000, -1, 0, "E8303"],
+    ["mid", 9223372036854776000, 0, 0, "E8303"],
+    ["mid", 9223372036854776000, 1, 0, "E8303"],
+    ["mid", 9223372036854776000, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [t, n, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => labels(t, n, x));
+    assert.equal(gotCode, code, `labels(t=${t}, n=${n}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `labels(t=${t}, n=${n}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("edge conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 0, "E3204"],
+    [0, 0, "E3204"],
+    [1, 0, "E3204"],
+    [9007199254740979, 0, "E3204"],
+    [9007199254740980, 9007199254740991, ""],
+    [9007199254740981, 9007199254740991, ""],
+    [9007199254740990, 9007199254740991, ""],
+    [9007199254740991, 9007199254740991, ""],
+    [9007199254740992, 0, "E8303"],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => edge(n));
+    assert.equal(gotCode, code, `edge(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `edge(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("ordered conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [-9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, -1, 0, "E8303"],
+    [-9223372036854776000, 0, 0, "E8303"],
+    [-9223372036854776000, 1, 0, "E8303"],
+    [-9223372036854776000, 299, 0, "E8303"],
+    [-9223372036854776000, 300, 0, "E8303"],
+    [-9223372036854776000, 301, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [-1, -9223372036854776000, 0, "E3204"],
+    [-1, -1, 0, "E3204"],
+    [-1, 0, 0, "E3204"],
+    [-1, 1, 0, "E3204"],
+    [-1, 299, 0, "E3204"],
+    [-1, 300, 0, "E3204"],
+    [-1, 301, 0, "E3204"],
+    [-1, 9223372036854776000, 0, "E3204"],
+    [0, -9223372036854776000, 0, "E8303"],
+    [0, -1, 0, "E3204"],
+    [0, 0, 0, "E4102"],
+    [0, 1, 0, "E4102"],
+    [0, 299, 0, "E4102"],
+    [0, 300, 0, "E4102"],
+    [0, 301, 0, "E3204"],
+    [0, 9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, 0, "E8303"],
+    [1, -1, 0, "E3204"],
+    [1, 0, 0, ""],
+    [1, 1, 0, ""],
+    [1, 299, 0, "E3201"],
+    [1, 300, 0, "E3201"],
+    [1, 301, 0, "E3204"],
+    [1, 9223372036854776000, 0, "E8303"],
+    [2, -9223372036854776000, 0, "E8303"],
+    [2, -1, 0, "E3204"],
+    [2, 0, 0, ""],
+    [2, 1, 0, ""],
+    [2, 299, 0, "E3201"],
+    [2, 300, 0, "E3201"],
+    [2, 301, 0, "E3204"],
+    [2, 9223372036854776000, 0, "E8303"],
+    [3, -9223372036854776000, 0, "E8303"],
+    [3, -1, 0, "E3204"],
+    [3, 0, 0, ""],
+    [3, 1, 0, ""],
+    [3, 299, 0, "E3201"],
+    [3, 300, 0, "E3201"],
+    [3, 301, 0, "E3204"],
+    [3, 9223372036854776000, 0, "E8303"],
+    [4, -9223372036854776000, 0, "E3204"],
+    [4, -1, 0, "E3204"],
+    [4, 0, 0, "E3204"],
+    [4, 1, 0, "E3204"],
+    [4, 299, 0, "E3204"],
+    [4, 300, 0, "E3204"],
+    [4, 301, 0, "E3204"],
+    [4, 9223372036854776000, 0, "E3204"],
+    [9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [9223372036854776000, -1, 0, "E8303"],
+    [9223372036854776000, 0, 0, "E8303"],
+    [9223372036854776000, 1, 0, "E8303"],
+    [9223372036854776000, 299, 0, "E8303"],
+    [9223372036854776000, 300, 0, "E8303"],
+    [9223372036854776000, 301, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [a, b, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => ordered(a, b));
+    assert.equal(gotCode, code, `ordered(a=${a}, b=${b})`);
+    if (code === "") assert.ok(Object.is(got, want), `ordered(a=${a}, b=${b}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("inv conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 0, "E3204"],
+    [0, 0, "E4102"],
+    [1, 10, ""],
+    [2, 5, ""],
+    [3, 3, ""],
+    [4, 0, "E3204"],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => inv(n));
+    assert.equal(gotCode, code, `inv(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `inv(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("narrow8 conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 0, "E3204"],
+    [0, 0, ""],
+    [1, 1, ""],
+    [299, 0, "E3201"],
+    [300, 0, "E3201"],
+    [301, 0, "E3204"],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => narrow8(n));
+    assert.equal(gotCode, code, `narrow8(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `narrow8(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("inner conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [5, 1, 23, ""],
+    [-9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, -1, 0, "E8303"],
+    [-9223372036854776000, 0, 0, "E8303"],
+    [-9223372036854776000, 1, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [-1, -9223372036854776000, 0, "E3204"],
+    [-1, -1, 0, "E3204"],
+    [-1, 0, 0, "E3204"],
+    [-1, 1, 0, "E3204"],
+    [-1, 9223372036854776000, 0, "E3204"],
+    [0, -9223372036854776000, 0, "E8303"],
+    [0, -1, 0, ""],
+    [0, 0, 0, ""],
+    [0, 1, 0, ""],
+    [0, 9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, 0, "E8303"],
+    [1, -1, 1, ""],
+    [1, 0, 1, ""],
+    [1, 1, 1, ""],
+    [1, 9223372036854776000, 0, "E8303"],
+    [5, -9223372036854776000, 0, "E8303"],
+    [5, -1, 19, ""],
+    [5, 0, 21, ""],
+    [5, 9223372036854776000, 0, "E8303"],
+    [8, -9223372036854776000, 0, "E8303"],
+    [8, -1, 31, ""],
+    [8, 0, 33, ""],
+    [8, 1, 35, ""],
+    [8, 9223372036854776000, 0, "E8303"],
+    [9, -9223372036854776000, 0, "E8303"],
+    [9, -1, 35, ""],
+    [9, 0, 37, ""],
+    [9, 1, 39, ""],
+    [9, 9223372036854776000, 0, "E8303"],
+    [10, -9223372036854776000, 0, "E3204"],
+    [10, -1, 0, "E3204"],
+    [10, 0, 0, "E3204"],
+    [10, 1, 0, "E3204"],
+    [10, 9223372036854776000, 0, "E3204"],
+    [9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [9223372036854776000, -1, 0, "E8303"],
+    [9223372036854776000, 0, 0, "E8303"],
+    [9223372036854776000, 1, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => inner(n, x));
+    assert.equal(gotCode, code, `inner(n=${n}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `inner(n=${n}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("named conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [-9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, -1, 0, "E8303"],
+    [-9223372036854776000, 0, 0, "E8303"],
+    [-9223372036854776000, 1, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [-1, -9223372036854776000, 0, "E3204"],
+    [-1, -1, 0, "E3204"],
+    [-1, 0, 0, "E3204"],
+    [-1, 1, 0, "E3204"],
+    [-1, 9223372036854776000, 0, "E3204"],
+    [0, -9223372036854776000, 0, "E8303"],
+    [0, -1, 0, "E3204"],
+    [0, 0, 2, ""],
+    [0, 1, 3, ""],
+    [0, 9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, 0, "E8303"],
+    [1, -1, 3, ""],
+    [1, 0, 4, ""],
+    [1, 1, 5, ""],
+    [1, 9223372036854776000, 0, "E8303"],
+    [8, -9223372036854776000, 0, "E8303"],
+    [8, -1, 17, ""],
+    [8, 0, 18, ""],
+    [8, 1, 19, ""],
+    [8, 9223372036854776000, 0, "E8303"],
+    [9, -9223372036854776000, 0, "E8303"],
+    [9, -1, 0, "E3204"],
+    [9, 0, 0, "E3204"],
+    [9, 1, 0, "E3204"],
+    [9, 9223372036854776000, 0, "E8303"],
+    [10, -9223372036854776000, 0, "E3204"],
+    [10, -1, 0, "E3204"],
+    [10, 0, 0, "E3204"],
+    [10, 1, 0, "E3204"],
+    [10, 9223372036854776000, 0, "E3204"],
+    [9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [9223372036854776000, -1, 0, "E8303"],
+    [9223372036854776000, 0, 0, "E8303"],
+    [9223372036854776000, 1, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => named(n, x));
+    assert.equal(gotCode, code, `named(n=${n}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `named(n=${n}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+=== features/a/a.ts ===
+// GENERATED by canon from a/. DO NOT EDIT.
+
+// ---------------------------------------------------------------------------
+// canon runtime, TypeScript v1 (CODEGEN.md §8.2). Identical in every generated file.
+// ---------------------------------------------------------------------------
+
+/** An error the Canon evaluator would also report, with its code ("E4101"); `instanceof` is true for one any generated file throws. */
+export class CanonEvalError extends Error {
+  readonly code: string;
+  constructor(code: string, message: string) {
+    super(code + ": " + message);
+    this.name = "CanonEvalError";
+    this.code = code;
+    Object.defineProperty(this, Symbol.for("canon.evalError"), { value: true });
+  }
+  static [Symbol.hasInstance](x: unknown): x is CanonEvalError {
+    return typeof x === "object" && x !== null && Reflect.get(x, Symbol.for("canon.evalError")) === true;
+  }
+}
+
+function canonFail(code: string, message: string): never {
+  throw new CanonEvalError(code, message);
+}
+
+/** Every Int crossing a translated function is a safe integer; -0 becomes 0. */
+function canonInt(x: number): number {
+  if (!Number.isSafeInteger(x)) canonFail("E8303", "integer outside the TypeScript safe range");
+  return x === 0 ? 0 : x;
+}
+
+function canonAdd(a: number, b: number): number { return canonInt(a + b); }
+function canonSub(a: number, b: number): number { return canonInt(a - b); }
+function canonMul(a: number, b: number): number { return canonInt(a * b); }
+function canonDiv(a: number, b: number): number {
+  if (b === 0) canonFail("E4102", "integer division by zero");
+  return canonInt(Number(BigInt(a) / BigInt(b)));
+}
+
+/** Any Float operation whose result is NaN or infinite is E4104. */
+function canonF(x: number): number {
+  if (!Number.isFinite(x)) canonFail("E4104", "float result is not finite");
+  return x;
+}
+/** Range refinement of a parameter or a result: E3204. */
+function canonCheckRange(v: number, lo: number, hi: number): number {
+  if (v < lo || v > hi) canonFail("E3204", "value outside its refinement range");
+  return v;
+}
+/** Range of a sized integer type: E3201. */
+function canonCheckWidth(v: number, lo: number, hi: number): number {
+  if (v < lo || v > hi) canonFail("E3201", "value does not fit its sized integer type");
+  return v;
+}
+/** Stores a Float into a Float32 (nearest-even); overflow is E3202. */
+function canonF32(v: number): number {
+  const f = Math.fround(v);
+  if (!Number.isFinite(f)) canonFail("E3202", "value overflows Float32");
+  return f;
+}
+
+/** A table or keyed list: entries in source order, lookup by key. */
+export interface CanonTable<K, T> {
+  readonly length: number;
+  readonly all: ReadonlyArray<T>;
+  at(i: number): T;
+  find(key: K): T | null;
+}
+// ---------------------------------------------------------------------------
+
+/** A tone. */
+export type Tone = "soft" | "loud" | "mid";
+export const ToneMembers: ReadonlyArray<Tone> = /*#__PURE__*/ Object.freeze(["soft", "loud", "mid"]);
+export const ToneLiveMembers: ReadonlyArray<Tone> = /*#__PURE__*/ Object.freeze(["soft", "loud", "mid"]);
+export const ToneNames: Readonly<Record<Tone, string>> = /*#__PURE__*/ Object.freeze({ soft: "soft", loud: "loud", mid: "mid" });
+
+export type LootKind = "coin" | "gem" | "key";
+
+/** Coins. */
+export interface LootCoin {
+  readonly kind: "coin";
+  /** How many. */
+  readonly amount: number;
+}
+
+/** A gem. */
+export interface LootGem {
+  readonly kind: "gem";
+  /** Its carats. */
+  readonly carats: number;
+}
+
+/** A key. */
+export interface LootKey {
+  readonly kind: "key";
+  /** Its door. */
+  readonly door: number;
+}
+
+/** A loot. */
+export type Loot = LootCoin | LootGem | LootKey;
+
+/** A chest. */
+export interface Chest {
+  /** Its loot. */
+  readonly loot: Loot;
+  /** Its level. */
+  readonly level: number;
+}
+
+/** The lower bound of level, from its refinement 1..=20. */
+export const Chest_LevelMin: number = 1;
+/** The upper bound of level, from its refinement 1..=20. */
+export const Chest_LevelMax: number = 20;
+
+/** A bonus by loot kind, and a loop over the level. */
+export function chestBonus(self: Chest, x: number): number {
+  return $chestBonus(self.loot.kind, self.level, x);
+}
+
+export function $chestBonus(loot: LootKind, level: number, x: number): number {
+  level = canonInt(level);
+  x = canonInt(x);
+  const base = (($1m: LootKind): number => { switch ($1m) { case "coin": return 1; case "gem": case "key": return 2; default: return canonFail("E8304", "the match of translated function a.Chest.bonus met a Kind(a.Loot) value that is no member: only a cast or a conversion outside Canon makes one"); } })(loot);
+  let total: number = canonAdd(base, x);
+  const $2hi = level;
+  for (let i = 0; i < $2hi; i++) {
+    total = canonAdd(total, i);
+  }
+  return total;
+}
+
+/** A statement match in a loop: a `continue` and a `break` inside its arms (the `break` is labelled). */
+export function score(t: Tone, n: number, x: number): number {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 20);
+  x = canonInt(x);
+  let total: number = 0;
+  const $1hi = n;
+  loop1: for (let i = 0; i < $1hi; i++) {
+    switch (t as Tone) {
+      case "soft": {
+        if ((i as number) === 3) {
+          continue;
+        }
+        total = canonAdd(total, i);
+        break;
+      }
+      case "loud": {
+        if ((i as number) === 5) {
+          break loop1;
+        }
+        total = canonAdd(total, canonMul(i, 2));
+        break;
+      }
+      case "mid": {
+        total = canonSub(total, 1);
+        break;
+      }
+      default: {
+        canonFail("E8304", "the match of translated function a.score met a a.Tone value that is no member: only a cast or a conversion outside Canon makes one");
+      }
+    }
+  }
+  const bonus = (($2m: Tone): number => { switch ($2m) { case "soft": return 1; default: return 2; } })(t);
+  const sign = (x > 0) ? 1 : -1;
+  return canonAdd(total, canonMul(bonus, sign));
+}
+
+/** Nested inclusive loops, a blank binder, a plain `break` and `continue`. */
+export function grid(k: number, x: number): number {
+  k = canonInt(k);
+  k = canonCheckRange(k, 0, 10);
+  x = canonInt(x);
+  let total: number = x;
+  const $1hi = k + 1;
+  for (let i = 1; i < $1hi; i++) {
+    const $2hi = i;
+    for (let j = 0; j < $2hi; j++) {
+      if ((j as number) === 4) {
+        break;
+      }
+      if ((j as number) === 1) {
+        continue;
+      }
+      total = canonAdd(total, j);
+    }
+  }
+  for (let $3i = 0; $3i < 3; $3i++) {
+    total = canonAdd(total, 1);
+  }
+  return total;
+}
+
+/** The loop variable and its bound have one name; the bound is a var the body changes. */
+export function shadow(n: number, x: number): number {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 9);
+  x = canonInt(x);
+  let m: number = canonCheckRange(n, 0, 9);
+  let total: number = x;
+  const $1hi = n;
+  for (let $2n = 0; $2n < $1hi; $2n++) {
+    total = canonAdd(total, $2n);
+  }
+  const $3hi = m;
+  for (let i = 0; i < $3hi; i++) {
+    m = canonCheckRange(0, 0, 9);
+    total = canonAdd(total, i);
+  }
+  return canonAdd(total, m);
+}
+
+/** An empty and a reversed range, and bounds that are calls. */
+export function ranges(a: number, b: number, x: number): number {
+  a = canonInt(a);
+  a = canonCheckRange(a, 0, 9);
+  b = canonInt(b);
+  b = canonCheckRange(b, 0, 9);
+  x = canonInt(x);
+  let total: number = x;
+  const $1lo = a;
+  const $1hi = b;
+  for (let i = $1lo; i < $1hi; i++) {
+    total = canonAdd(total, 1);
+  }
+  const $2lo = lo(a);
+  const $2hi = hi(b) + 1;
+  for (let i = $2lo; i < $2hi; i++) {
+    total = canonAdd(total, i);
+  }
+  return total;
+}
+
+/** A lower bound. */
+export function lo(n: number): number {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 9);
+  return canonCheckRange(n, 0, 9);
+}
+
+/** An upper bound. */
+export function hi(n: number): number {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 9);
+  return canonCheckRange(canonAdd(n, 1), 0, 9);
+}
+
+/** A sized bound. */
+export function sized(b: number, x: number): number {
+  b = canonInt(b);
+  b = canonCheckWidth(b, 0, 255);
+  x = canonInt(x);
+  let total: number = 0;
+  const $1hi = b;
+  for (let i = 0; i < $1hi; i++) {
+    total = canonAdd(total, grid(10, canonAdd(x, i)));
+  }
+  return total;
+}
+
+/** The range checks of an untyped var. */
+export function narrowed(n: number, d: number): number {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 10);
+  d = canonInt(d);
+  let x: number = n;
+  x = canonCheckRange(canonAdd(x, d), 0, 10);
+  return x;
+}
+
+/** A typed let and typed vars: width, Duration and an unread var. */
+export function typed(n: number): number {
+  n = canonInt(n);
+  const small = canonCheckWidth(canonAdd(n, 1), -128, 127);
+  let unused: number = canonCheckWidth(n, -2147483648, 2147483647);
+  void unused;
+  let wait: number = canonCheckWidth(1000, -9223372036854, 9223372036854);
+  wait = canonCheckWidth(canonMul(wait, 2), -9223372036854, 9223372036854);
+  return small;
+}
+
+/** Typed vars whose stores round to Float32 and check a range. */
+export function stored(f: number, n: number): number {
+  f = canonF(f);
+  n = canonInt(n);
+  let g: number = canonF32(f);
+  g = canonF32(canonF(g * 2));
+  let k: number = canonCheckRange(n, 0, 9);
+  k = canonCheckRange(canonAdd(k, 1), 0, 9);
+  return k;
+}
+
+/** Compound assignment on a Float and a Duration. */
+export function compound(f: number, n: number): number {
+  f = canonF(f);
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 5);
+  let acc: number = f;
+  let span: number = 1000;
+  const $1hi = n;
+  for (let $1i = 0; $1i < $1hi; $1i++) {
+    acc = canonF(canonF(acc * 2) + 0.5);
+    acc = canonF(acc - 1);
+    acc = canonF(acc / 2);
+    span = canonCheckWidth(canonAdd(span, 1000), -9223372036854, 9223372036854);
+  }
+  return acc;
+}
+
+/** A match whose arms all return. */
+export function graded(t: Tone, x: number): number {
+  x = canonInt(x);
+  switch (t as Tone) {
+    case "soft": {
+      return x;
+    }
+    case "loud":
+    case "mid": {
+      return canonMul(x, 2);
+    }
+    default: {
+      canonFail("E8304", "the match of translated function a.graded met a a.Tone value that is no member: only a cast or a conversion outside Canon makes one");
+    }
+  }
+}
+
+/** A nested match expression, with and without a default. */
+export function nested(t: Tone, u: Tone, x: number): number {
+  x = canonInt(x);
+  const a = (($1m: Tone): number => { switch ($1m) { case "soft": return (($2m: Tone): number => { switch ($2m) { case "soft": return 1; case "loud": return 2; case "mid": return 3; default: return canonFail("E8304", "the match of translated function a.nested met a a.Tone value that is no member: only a cast or a conversion outside Canon makes one"); } })(u); case "loud": return 4; default: return 5; } })(t);
+  return canonAdd(a, x);
+}
+
+/** One arm for both values of a Bool, a let inside it. */
+export function shared(x: number): number {
+  x = canonInt(x);
+  let y: number = x;
+  if (x > 0) {
+    const z = canonMul(x, 2);
+    y = z;
+  } else {
+    const z = canonMul(x, 2);
+    y = z;
+  }
+  return y;
+}
+
+/** A match expression as the result. */
+export function pick(t: Tone, x: number): number {
+  x = canonInt(x);
+  return (($1m: Tone): number => { switch ($1m) { case "soft": return canonAdd(x, 10); case "loud": return canonAdd(x, 20); case "mid": return canonAdd(x, 30); default: return canonFail("E8304", "the match of translated function a.pick met a a.Tone value that is no member: only a cast or a conversion outside Canon makes one"); } })(t);
+}
+
+/** An unread let. */
+export function spare(n: number): number {
+  n = canonInt(n);
+  const a = canonMul(n, 2);
+  void a;
+  return n;
+}
+
+/** A `_` arm takes the values the other arms do not name. */
+export function fallback(t: Tone, x: number): number {
+  x = canonInt(x);
+  return (($1m: Tone): number => { switch ($1m) { case "soft": return canonAdd(x, 1); default: return canonAdd(x, 2); } })(t);
+}
+
+/** Two loops that each break out of a match, and an inner loop doing the same: each labelled once. */
+export function labels(t: Tone, n: number, x: number): number {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 9);
+  x = canonInt(x);
+  let total: number = x;
+  const $1hi = n;
+  loop1: for (let i = 0; i < $1hi; i++) {
+    switch (t as Tone) {
+      case "soft": {
+        if ((i as number) === 2) {
+          break loop1;
+        }
+        total = canonAdd(total, 1);
+        break;
+      }
+      default: {
+        total = canonAdd(total, 2);
+        break;
+      }
+    }
+  }
+  const $2hi = n;
+  for (let i = 0; i < $2hi; i++) {
+    const $3hi = n;
+    loop2: for (let j = 0; j < $3hi; j++) {
+      switch (t as Tone) {
+        case "loud": {
+          if ((j as number) === 1) {
+            break loop2;
+          }
+          total = canonAdd(total, 10);
+          break;
+        }
+        default: {
+          total = canonAdd(total, 100);
+          break;
+        }
+      }
+    }
+    if ((i as number) === 1) {
+      break;
+    }
+  }
+  return total;
+}
+
+/** A range ending at the largest safe integer: the counter stays exact. */
+export function edge(n: number): number {
+  n = canonInt(n);
+  n = canonCheckRange(n, 9007199254740980, 9007199254740991);
+  let last: number = 0;
+  const $1lo = n;
+  const $1hi = 9007199254740991 + 1;
+  for (let i = $1lo; i < $1hi; i++) {
+    last = i;
+  }
+  return last;
+}
+
+/** The bounds are evaluated lo first: a failing lo hides a failing hi. */
+export function ordered(a: number, b: number): number {
+  a = canonInt(a);
+  a = canonCheckRange(a, 0, 3);
+  b = canonInt(b);
+  b = canonCheckRange(b, 0, 300);
+  let total: number = 0;
+  const $1lo = inv(a);
+  const $1hi = narrow8(b);
+  for (let $1i = $1lo; $1i < $1hi; $1i++) {
+    total = canonAdd(total, 1);
+  }
+  return total;
+}
+
+/** Fails when n is zero. */
+export function inv(n: number): number {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 3);
+  return canonCheckRange(canonDiv(10, n), 0, 10);
+}
+
+/** Fails when n does not fit an Int8. */
+export function narrow8(n: number): number {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 300);
+  return canonCheckWidth(n, -128, 127);
+}
+
+/** A let in a block shadows a let and a parameter: it reads the outer ones in its initializer and before it. */
+export function inner(n: number, x: number): number {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 9);
+  x = canonInt(x);
+  const total = n;
+  if (n > 2) {
+    const a = canonAdd(total, x);
+    const $1total = canonAdd(total, a);
+    const $2n = canonAdd($1total, 1);
+    return canonAdd($1total, $2n);
+  }
+  return total;
+}
+
+/** Locals named like the fns they call: a var reads the fn in its own initializer, a let is declared after the call. */
+export function named(n: number, x: number): number {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 9);
+  x = canonInt(x);
+  let $1lo: number = lo(n);
+  $1lo = canonCheckRange(canonAdd($1lo, x), 0, 9);
+  const r = hi(n);
+  const $2hi = canonAdd(r, 1);
+  return canonAdd($1lo, $2hi);
+}

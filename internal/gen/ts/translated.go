@@ -106,7 +106,7 @@ func (g *gen) pureDecl(p *pureFn) string {
 		params[i] = g.paramText(in)
 		body.WriteString(g.entryChecks(in))
 	}
-	t := &tr{g: g, fn: fn, inputs: p.inputs}
+	t := &tr{g: g, fn: fn, inputs: p.inputs, label: p.site.label}
 	body.WriteString(t.block())
 	doc := ""
 	if p.pure == p.public {
@@ -307,14 +307,19 @@ func floatBounds(b *types.Bound) (lo, hi string) {
 
 // exitChecks wrap a result: its sized type or Duration range, a Float32 rounding, its range refinement (CONFORMANCE.md §2.3).
 func (g *gen) exitChecks(fn *ir.ExportFn, v string) string {
-	if w := g.widthCheck(fn.Result, v); w != "" {
+	return g.storeChecks(fn.Result, fn.ResultRange, v)
+}
+
+// storeChecks wrap a value stored as t, in the evaluator's order: its sized type or Duration range (E3201), a Float32 rounding (E3202), its range refinement r (E3204) (CONFORMANCE.md §2.2, DECISIONS 521).
+func (g *gen) storeChecks(t ir.TypeRef, r *types.Bound, v string) string {
+	if w := g.widthCheck(t, v); w != "" {
 		v = w
 	}
-	if fn.Result.Kind == types.Float && fn.Result.Bits == float32Bits {
+	if t.Kind == types.Float && t.Bits == float32Bits {
 		v = fmt.Sprintf(callFormat, g.helper(canonF32Name), v)
 	}
-	if r := g.rangeCheck(fn.Result, fn.ResultRange, v); r != "" {
-		v = r
+	if c := g.rangeCheck(t, r, v); c != "" {
+		v = c
 	}
 	return v
 }

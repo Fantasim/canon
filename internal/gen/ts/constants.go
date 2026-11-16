@@ -146,6 +146,7 @@ const (
 	canonNegName         = "canonNeg"
 	canonFName           = "canonF"
 	canonF32Name         = "canonF32"
+	canonFailName        = "canonFail"
 	canonDivDurationName = "canonDivDuration"
 	canonCheckRangeName  = "canonCheckRange"
 	canonCheckWidthName  = "canonCheckWidth"
@@ -255,6 +256,35 @@ const (
 	elseIfFormat    = "%s} else if (%s) {\n"
 	condFormat      = "%s ? %s : %s"
 	nullGuardFormat = "%s === null ? null : %s(%s)"
+)
+
+// Control flow of translated functions (CONFORMANCE.md §2.5, CODEGEN.md §5.10); `$<N><role>` names a temporary, `loop<N>` a label.
+const (
+	varFormat        = "%slet %s: %s = %s;\n"
+	assignFormat     = "%s%s = %s;\n"
+	voidFormat       = "%svoid %s;\n"
+	switchOpenFormat = "%sswitch (%s) {\n"
+	caseLabelLine    = "%scase %s:\n"
+	caseOpenFormat   = "%scase %s: {\n"
+	defaultOpen      = "%sdefault: {\n"
+	breakLine        = "%sbreak;\n"
+	breakLabelLine   = "%sbreak %s;\n"
+	continueLine     = "%scontinue;\n"
+	failLine         = "%s%s;\n"
+	forOpenFormat    = "%s%sfor (let %s = %s; %s < %s; %s++) {\n"
+	forLabelFormat   = "loop%d"
+	labelSep         = ": "
+	tempFormat       = "$%d%s"
+	nextOne          = " + 1"
+	tempLow          = "lo"
+	tempHigh         = "hi"
+	tempIndex        = "i"
+	tempMatch        = "m"
+	failFormat       = "%s(%s, %s)"
+	caseSep          = " "
+	switchDefault    = "default:"
+	iifeFormat       = "((%[1]s: %[2]s): %[3]s => { switch (%[1]s) { %[4]s} })(%[5]s)"
+	fnQNameFormat    = "%s.%s"
 )
 
 // Decoders (CODEGEN.md §5.13, §8.1).

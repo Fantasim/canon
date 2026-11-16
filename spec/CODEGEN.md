@@ -1832,14 +1832,29 @@ the checked helpers used for every operation are in CONFORMANCE.md §2–§3. Go
 arguments are converted with `rt.DurationToMs`; results with `rt.DurationFromMs`.
 
 **Statements** (CONFORMANCE.md §2.2, §2.5). A `let` is a local (Go `x := v`, C++ `const T x = v;`,
-TypeScript `const x = v;`), a `var` a mutable one (Go `x := v`, C++ `T x = v;`, TypeScript `let x =
-v;`); a Go numeric literal initializer is typed (`var x int64 = 0`) and a C++ `String` local owns
+TypeScript `const x = v;`), a `var` a mutable one (Go `x := v`, C++ `T x = v;`, TypeScript `let x: T =
+v;`, since an enum member alone would be typed `string`); a Go numeric literal initializer is typed (`var x int64 = 0`) and a C++ `String` local owns
 its bytes. A written type and every assignment wrap the value in the type's checks, as a result's
 exit does (CONFORMANCE.md §2.3). A local nothing reads is marked read after its declaration: Go `_ =
-x`, C++ `static_cast<void>(x);`, TypeScript `void x;`. A `for` over `a..b` evaluates `a` into a
-local unless it is a literal or a name, then `b` unless it is a literal of `..` (`a..=b`:
-`rt.AddInt(b, 1)`, `canon::AddInt(b, 1)`, TypeScript `b + 1`, since the evaluator's TS mode checks
-no range end), and loops `for i := lo; i < hi; i++`, `for (int64_t i = lo; i < hi; ++i)`, `for (let
+x`, C++ `static_cast<void>(x);`, TypeScript `void x;`. A local whose target name is already taken gets a fresh name instead. TypeScript: `$<N><name>`
+when the name is an input's, an enclosing local's, one the module has declared or writes inline
+(`Math`, `String`), or one it declares later that a body may read (a package fn, an enum index; an
+import alias is escaped as §3.4 says), since a declaration hides the outer name in its whole block, its own
+initializer included. C++: `t<N>` when the initializer reads the name or the name is one the
+generated file declares or writes unqualified. In Go an initializer reads the outer name by the
+language's scope rule, and the name plan escapes a local that meets a package-level name.
+TypeScript widens what its compiler would narrow: an operand of `===` or `!==` is written `(x as
+T)` and a `switch` subject `x as T`, T being the value's declared TypeScript type, unless
+TypeScript already types it as T (a call of a package fn, of a checked helper or of a built-in
+other than `Float`, a `match` expression, a variant test). A literal operand stays bare unless the
+other operand is a literal too, the left one then being widened; a literal `switch` subject is
+always widened, and so is the subject of a variant test. So no comparison Canon accepts is `TS2367`
+or `TS2678`. A `for` over
+`a..b` evaluates `a` once, into a local unless it is a literal (a target may read a name in the
+loop's initializer instead), then `b` once, into a local unless it is a literal of `..` (`a..=b`:
+`rt.AddInt(b, 1)`, `canon::AddInt(b, 1)`, TypeScript `b + 1`, exact because a TypeScript `Int` is a
+safe integer and a bound literal past that range is `E8101` (DECISIONS 541); a `@ts(bigint)`
+function signals `E4101` as Go and C++ do), and loops `for i := lo; i < hi; i++`, `for (int64_t i = lo; i < hi; ++i)`, `for (let
 i = lo; i < hi; i++)`. A `for` over a list is Go `for x := range xs.All()`, C++ `for (const auto& x
 : xs)`, TypeScript `for (const x of xs)`, a sized element widened as a read is. `continue` and
 `break` are the target's, except a `break` with a `switch` between it and its loop: Go and
