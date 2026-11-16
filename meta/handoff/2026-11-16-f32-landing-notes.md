@@ -122,3 +122,9 @@ builder's report; the reviewer may correct it.
 - CLEANUP: `isFloat32`/`widthOf` exist in check, eval and ir.
 
 F32-IR passed review on round 2 (2026-11-16): two commits on `f32-ir` (`32ef0c93`, `f666f0d4`). IR-SIG builds on it.
+
+F32-CONFORM (2026-11-16): no production change needed in `internal/conform`; tests only, one commit on branch
+`f32-conform` (base `f32-on-main`). Owed after F32-IR is in the same tree (CNF-STRUCT's brief): vectors for E3202
+(a rounding conversion) and for `Float32(x)` E4104, unreachable on that base. The refinement point is settled for
+the evaluator: it checks a refinement at a branch result, a call argument and a `??` operand (E3204 in all three);
+whether generated code can report a different first finding is to be re-probed with F32-GO/CPP/TS in the tree.
