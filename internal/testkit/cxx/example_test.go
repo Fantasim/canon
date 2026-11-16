@@ -20,6 +20,11 @@ func Example() {
 	// Output: -std=c++17
 }
 
+func ExampleExactnessSets() {
+	fmt.Println(cxx.ExactnessSets("/usr/bin/g++")[0][0])
+	// Output: -O2
+}
+
 func ExampleHold() {
 	func() {
 		defer cxx.Hold()()
@@ -44,4 +49,18 @@ func ExampleCompile() {
 	out, err := cxx.Compile(exec.Command(goBinary, goVersion))
 	fmt.Println(err, strings.HasPrefix(string(out), versionIs))
 	// Output: <nil> true
+}
+
+func ExampleFMAHost() {
+	sets := cxx.ExactnessSets("g++")
+	if cxx.FMAHost() {
+		sets = cxx.RunSets("g++")
+	}
+	fmt.Println(len(sets) > 0, len(cxx.RunSets("g++")) > 0)
+	// Output: true true
+}
+
+func ExampleV3Host() {
+	fmt.Println(!cxx.V3Host() || cxx.FMAHost())
+	// Output: true
 }

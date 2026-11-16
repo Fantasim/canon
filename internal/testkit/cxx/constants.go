@@ -51,8 +51,23 @@ var libcxxHeaderGlobs = []string{
 	"/usr/local/opt/llvm/include/c++/v1",
 }
 
-// Flags are the flags every compile uses (CODEGEN.md §9, CONFORMANCE.md §5).
-var Flags = []string{"-std=c++17", "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-ffp-contract=off", "-O1"}
+const (
+	archAmd64       = "amd64"
+	optO2           = "-O2"
+	marchV3         = "-march=x86-64-v3"
+	contractFast    = "-ffp-contract=fast"
+	cpuinfoPath     = "/proc/cpuinfo"
+	cpuinfoFlagsKey = "flags"
+)
+
+// fmaFlags are FMAHost's cpuinfo names.
+var fmaFlags = []string{"avx2", "fma"}
+
+// v3Flags are GOAMD64=v3's cpuinfo names (abm is lzcnt).
+var v3Flags = []string{"avx", "avx2", "bmi1", "bmi2", "f16c", "fma", "abm", "movbe"}
+
+// Flags are the flags every compile uses (CODEGEN.md §9), with the compiler's default contraction.
+var Flags = []string{"-std=c++17", "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-O1"}
 
 // Modes are the extra flags a compile-and-run loop uses, once per entry: plain, then no exceptions.
 var Modes = [][]string{nil, {"-fno-exceptions"}}
