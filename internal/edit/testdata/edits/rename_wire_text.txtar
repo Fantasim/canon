@@ -1,0 +1,62 @@
+API.md E34 (DECISIONS 549, D-E34TEXT): a record reached only by the result type of a @text fn is on
+the wire, as one a load or a data emit reaches, so renaming one of its fields gives it its old wire
+name with @json: the text file contract.json keeps its key `count`.
+-- options --
+pkgs: a
+-- edit.json --
+{"ops": [{"op": "renameName", "path": "a:Row.count", "name": "total"}]}
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- a/a.canon --
+package a
+
+/// A row of the contract.
+record Row {
+  /// How many.
+  count: Int
+}
+
+/// The contract.
+@text("contract.json")
+export fn contract() -> [Row] {
+  return [{ count: 1 }]
+}
+
+emit text { out: "out" }
+-- result.json --
+{
+  "changes": [
+    {
+      "kind": "modified",
+      "path": "a/a.canon"
+    }
+  ],
+  "undo": [
+    {
+      "op": "renameName",
+      "path": "a:Row.total",
+      "name": "count"
+    }
+  ],
+  "touched": [
+    "a"
+  ]
+}
+-- after/a/a.canon --
+package a
+
+/// A row of the contract.
+record Row {
+  /// How many.
+  total: Int @json("count")
+}
+
+/// The contract.
+@text("contract.json")
+export fn contract() -> [Row] {
+  return [{ total: 1 }]
+}
+
+emit text { out: "out" }

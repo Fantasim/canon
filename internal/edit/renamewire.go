@@ -144,7 +144,8 @@ func caseArg(ann *syntax.Annotation) string {
 }
 
 // onWire reports a field whose record or case is reachable, never through a ref, from the
-// expected type of a load or the declared type of a value an emit writes as data (API.md E34).
+// expected type of a load, the declared type of a value an emit writes as data, or the result
+// type of a `@text` fn (API.md E34; DECISIONS 549).
 func (s *Snapshot) onWire(f *syntax.File, fd *syntax.FieldDecl) bool {
 	chain := holders(f, fd)
 	if len(chain) == 0 {
@@ -154,7 +155,7 @@ func (s *Snapshot) onWire(f *syntax.File, fd *syntax.FieldDecl) bool {
 	if owner == nil || owner.Type() == nil {
 		return false
 	}
-	return s.wireTypes().Has(owner.Type())
+	return s.WireReach().Has(owner.Type())
 }
 
 // typeKey is the record or case type t is, by which reachability is recorded.
@@ -189,19 +190,16 @@ func (r Reached) From(t types.Type) (Origin, bool) {
 	return o, ok
 }
 
-// TextReach are the records and cases that the result of a `@text` fn of any loaded package reaches: the
-// outputs E34 does not count, since a rename keeps a field's old wire name for loads and data emits only.
+// TextReach are the records and cases that the result of a `@text` fn of any loaded package reaches.
 func (s *Snapshot) TextReach() Reached { return s.reachFrom(s.textRoots) }
 
 // OutputReach are the records and cases that an output reaches: the types a data emit writes (E34) and the
 // results of `@text` fns, each file giving its emits before its fns.
 func (s *Snapshot) OutputReach() Reached { return s.reachFrom(s.emitRoots, s.textRoots) }
 
-// WireReach are the records and cases that a load, a data emit or a `@text` result reaches.
+// WireReach are the records and cases that a load, a data emit or a `@text` result reaches: those whose
+// renamed fields keep their old wire names (API.md E34; DECISIONS 549).
 func (s *Snapshot) WireReach() Reached { return s.reachFrom(s.loadRoots, s.emitRoots, s.textRoots) }
-
-// wireTypes are the records and cases reachable from the types loads and emits read or write (E34).
-func (s *Snapshot) wireTypes() Reached { return s.reachFrom(s.loadRoots, s.emitRoots) }
 
 // root is a type some load, emit or fn reads or writes, with that origin.
 type root struct {

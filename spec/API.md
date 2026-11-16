@@ -1512,11 +1512,12 @@ func RenameName(name, newName string) Op
   any top-level declaration holding a renamed token.
 - **E34.** A renamed field gets its old wire name (WIRE.md §5.5.2, `@json(case:)` applied) as
   `@json`'s positional argument when it has no positional wire name, `path:`, `pairs:` or `inline`,
-  and its record or case is reachable (through fields, case fields, list, map and optional
-  elements, aliases, a dependent type's arms and body and a dependent map's values, never `ref`;
+  and its record or case is reachable (through fields, a variant's cases and their fields, list,
+  table, map and optional elements, aliases, a dependent type's arms and body and a dependent map's values, never `ref`;
   DECISIONS 455) from the expected type of a `load`, `load.dir` or `load.csv`,
   or from the declared type of a value an `emit json`, or a `go`/`cpp`/`ts` emit in mode
-  `embedded`, `data` or `types`, writes. The argument is merged first into an existing `@json(…)`,
+  `embedded`, `data` or `types`, writes, or from the result type of a `@text` fn, whose JSON file
+  keeps its keys (CODEGEN.md §2.9; DECISIONS 549). The argument is merged first into an existing `@json(…)`,
   else `@json("…")` is appended. Conversely a positional wire name equal to the new name's default
   wire name is removed, with the annotation if nothing is left in it.
 - **E35.** The affected packages are re-checked (E18); an error refuses the op (E19), collisions
