@@ -53,7 +53,7 @@ func sameKey(a, b value.Value) (bool, bool) { return value.Equal(a, b), true }
 func (w *walker) uniqueWire(m *value.Map, at *Path) {
 	seen := map[string]value.Value{}
 	for _, k := range m.Keys {
-		w.voidRec() // a key's mark is read
+		w.markRead()
 		if w.ev.Invalid(k) {
 			continue // its own finding says it is no key of the type (TYPES.md §1)
 		}
@@ -71,6 +71,12 @@ func (w *walker) uniqueWire(m *value.Map, at *Path) {
 			w.invalid(m)
 		}
 	}
+}
+
+// markRead is a key's mark read, which a replay cannot redo: found for 509's memo, not for 577's.
+func (w *walker) markRead() {
+	w.markReads++
+	w.unreplayable()
 }
 
 // MapKeyArg is a map key as a Value argument, in a map's key text form: strings quoted (STDLIB.md §9.1); stage E's E3317 for a `@text` result prints its keys the same way.

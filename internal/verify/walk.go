@@ -152,7 +152,7 @@ func (w *walker) markedAs(r, rec *value.Record) {
 func (w *walker) restamped(rec, r *value.Record) value.Value {
 	cp := *rec
 	cp.Ident, cp.P = r.Ident, r.P
-	w.voidRec()
+	w.unreplayable()
 	w.stage.Restamped(r, &cp, rec)
 	return &cp
 }
@@ -164,7 +164,7 @@ func (w *walker) fields(r *value.Record, t types.Type, at *Path, sc scope) value
 	if w.stage != nil {
 		if bound := w.stage.Params(r); len(bound) > 0 {
 			w.spent++
-			w.voidRec()
+			w.unreplayable()
 			fsc.env.params = maps.Clone(bound) // the instance's own arguments (TYPES.md §11.1)
 		}
 	}

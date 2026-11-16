@@ -1,0 +1,48 @@
+DECISIONS 509, 577; WIRE.md §5.8: clash, a map whose keys "default" and default encode to one
+text, is held at p["b"] then p["a"] of a shared map chain under an application, one type,
+scope and env. Its visit at p["b"] finds E3317, so it is not kept: p["a"] is visited too, and
+the finding keeps its least path, which a reused visit would never reach. ok is reused.
+-- a/a.canon --
+/// A.
+package a
+
+/// K.
+enum K { one, two }
+
+/// E.
+enum ZzE { default, other }
+
+/// W.
+type W = ZzE | "default"
+
+/// P.
+type P(k: K) = match k { one => Int, two => String }
+
+/// Thing.
+record Thing {
+  /// K.
+  k: K
+  /// P.
+  p: {String: {W: P(k)}}
+}
+
+local let keys: [W] = ["default", default]
+
+/// Parts, clash built here, so no top-level value holds it.
+fn parts() -> {String: {W: Int}} {
+  let clash: {W: Int} = { k: 1 for k in keys }
+  let ok: {W: Int} = { other: 1 }
+  return {"c": ok, "b": clash, "d": ok, "a": clash}
+}
+
+/// Full.
+let full: Thing = { k: one, p: parts() }
+-- project.canon --
+project demo {
+  canon: "0.1"
+}
+-- findings.txt --
+error[E3317]  a/a.canon:24:35
+  full.p[a]: map keys "default" and default both encode to "default"
+
+1 error, 0 warnings in 1 package (…)

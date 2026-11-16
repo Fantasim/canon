@@ -280,6 +280,15 @@ nothing and spent nothing (§12.1), and either found nothing, or ran in the same
 retired entry, `past` slot and record instances; a visit in a `past` slot that found nothing does
 not stand for a visit outside one. Its findings are then reported only at its first place in walk
 order, with that place's path and related locations (DECISIONS 509).
+A list, map or pair whose visit did convert it or spend (§12.1), with no step counter moving, also
+stands for a later visit of the same value at the same declared type and in its whole scope (table
+entry, retired entry, `past` slot, field, holder, environment, dependent site and whether the value
+is that site's own), when that visit found nothing and was not stopped, outside a precomputed
+result's or a kept literal's walk, and no value has been marked invalid since it ended: the later
+place receives the first visit's result, the same converted value, at no step. Reading a key's
+invalid mark for `E3317` is not finding something here. Records are left to §4.2's instance memo.
+The first path down a shared value, which charges its type functions, keeps its own copies, so a
+shared chain holds two values per level (DECISIONS 577).
 
 | Check | Code | Located at |
 |---|---|---|
@@ -755,7 +764,8 @@ time and memory and `E4401` is the only way evaluation runs long:
 **Free:** reading and decoding files, conversions and refinement checks other than `where`,
 verification other than type functions, the traversal of instance checks, layer path
 resolution, the `@stable` comparisons made while applying an amendment, formatting findings, and
-skipping a value already verified (§5); a visit that spends a step is never skipped.
+skipping a value already verified (§5); a visit that spends a step is never skipped, and a
+converting visit is reused only if it moved no step counter (DECISIONS 577).
 Every run of a `where` predicate that verification (stage B) makes is free, whether or not a conversion ran it on that value first: a re-run the conversion already paid, and the first run on a value an amendment or a re-derived default replaced (§9.3), whose enclosing refinements no conversion judged whole. A kept literal (§5) that such a run builds is judged free with it. Each run is capped at the budget; past it that run alone stops, its value is poisoned, no `E4401` is reported and evaluation continues.
 
 ### 12.2 Budget

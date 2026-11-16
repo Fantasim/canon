@@ -55,6 +55,16 @@ func (s *StageB) Emitted() []*diag.Builder {
 	return s.emitted
 }
 
+// Steps is the evaluator's steps plus this run's free ones: a visit it did not move charged nothing (DECISIONS 577).
+func (s *StageB) Steps() int64 {
+	return s.r.spent()
+}
+
+// Marks is how many values are marked invalid, a vector's parent's included; marks are never taken back (DECISIONS 577).
+func (s *StageB) Marks() int {
+	return s.e.InvalidCount()
+}
+
 // Charge spends n steps of a type function; false once the budget ran out, E4401 at at (EVALUATION.md §12.1).
 func (s *StageB) Charge(n int, at source.Span) bool {
 	return s.r.spend(n, func() source.Span { return at })

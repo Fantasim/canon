@@ -1,0 +1,61 @@
+DECISIONS 509, 577; TYPES.md §7.4, §11.6: v3 is held first by x.p, typed [..[P(k)]], where its
+visits convert and find nothing, then by y.p, typed [..[Q(k)]], whose Big leaf runs a where
+that fails: another declared type is another key, so no visit of x's is reused, and y's leaf is
+E3206 at its first place.
+-- a/a.canon --
+/// A.
+package a
+
+/// K.
+enum K { one, two }
+
+/// Big.
+type Big = Int where it > 5
+
+/// P.
+type P(k: K) = match k { one => Int, two => String }
+
+/// Q.
+type Q(k: K) = match k { one => Big, two => String }
+
+/// Thing.
+record Thing {
+  /// K.
+  k: K
+  /// P.
+  p: [[[[P(k)]]]]
+}
+
+/// Other.
+record Other {
+  /// K.
+  k: K
+  /// P.
+  p: [[[[Q(k)]]]]
+}
+
+/// Two.
+record Two {
+  /// X.
+  x: Thing
+  /// Y.
+  y: Other
+}
+
+local let v0: [Int] = [1]
+local let v1: [[Int]] = [v0, v0]
+local let v2: [[[Int]]] = [v1, v1]
+local let v3: [[[[Int]]]] = [v2, v2]
+
+/// Full.
+let full: Two = { x: { k: one, p: v3 }, y: { k: one, p: v3 } }
+-- project.canon --
+project demo {
+  canon: "0.1"
+}
+-- findings.txt --
+error[E3206]  a/a.canon:40:24
+  full.y.p[0][0][0][0]: 1 fails where it > 5
+  expected by a/a.canon:29 (p: [[[[Q(k)]]]])
+
+1 error, 0 warnings in 1 package (…)

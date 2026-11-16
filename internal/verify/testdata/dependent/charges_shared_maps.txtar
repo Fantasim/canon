@@ -1,0 +1,48 @@
+EVALUATION.md §12.1; DECISIONS 509, 577: charges_shared_chain with chains of maps. w2's maps are
+retyped to {String: ..P(k)} with no charge, each visit reading its keys' marks, a visit a later
+place of the same type, scope and env reuses; s2's leaves are judged against Lim at each of
+their places per entry, each charging its where, so no visit holding one is reused. The
+threshold is the one of a walk of every place.
+-- a/a.canon --
+/// A.
+package a
+
+local enum K { one, two }
+
+local fn spin(n: Int) -> Int {
+  var i = 0
+  while i < n { i += 1 }
+  return i
+}
+
+local type Lim = [Int] where spin(50) == 50
+
+local type P(k: K) = match k { one => Int, two => String }
+
+local type B(k: K) = match k { one => {String: {String: Lim}}, two => Int }
+
+local record L(k: K) {
+  p: {String: {String: {String: P(k)}}}
+}
+
+local record Thing {
+  k: K
+  l: L(k)
+  s: B(k)
+}
+
+local let w0: {String: Int} = {"x": 1}
+local let w1: {String: {String: Int}} = {"a": w0, "b": w0}
+local let w2: {String: {String: {String: Int}}} = {"a": w1, "b": w1}
+
+local let s0: Lim = [3]
+local let s1: {String: Lim} = {"a": s0, "b": s0}
+local let s2: {String: {String: Lim}} = {"a": s1, "b": s1}
+
+/// Things.
+let things: table Thing = {
+  a { k: one, l: { p: w2 }, s: s2 }
+  b { k: one, l: { p: w2 }, s: s2 }
+}
+-- threshold.txt --
+threshold 4773

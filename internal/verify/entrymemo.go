@@ -83,9 +83,14 @@ func (k *entryKept) nodes() int {
 	return 1 + len(k.reads) + len(k.found) + len(k.marks)
 }
 
-// voidRec voids the entry being recorded, if any: its verification did what a replay cannot.
+// voidRec voids the entry being recorded for a read a replay cannot redo (a where, a mark), counted as found.
 func (w *walker) voidRec() {
 	w.effects++
+	w.unreplayable()
+}
+
+// unreplayable voids the entry being recorded for a copy or a binding, no finding (DECISIONS 577).
+func (w *walker) unreplayable() {
 	if w.rec != nil {
 		w.rec.void = true
 	}

@@ -1,0 +1,54 @@
+DECISIONS 509, 577: mp is converted at f[1], finding nothing, though its visit reads its key's
+mark; at f[2]["z"], typed {Color: Int}, its key "a" is no Color and is marked invalid (E3802),
+and so is its value; at f[3], under f[1]'s type, scope and env, the mark set since stops the
+reuse, and mp is visited again: the findings are the ones of a walk of every place, and the check,
+which reads f[3], is tainted by the mark (a reused f[1] copy would run it into E4102).
+-- a/a.canon --
+/// A.
+package a
+
+/// K.
+enum K { one, two }
+
+/// Color.
+enum Color { red, blue }
+
+/// Q.
+type Q(k: K) = match k { one => {Color: Int}, two => Int }
+
+/// Thing.
+record Thing {
+  /// K.
+  k: K
+  /// F.
+  f: [{String: Q(k)}]
+}
+
+local let inner: {Color: Int} = {red: 1}
+local let n: {String: {Color: Int}} = {}
+local let mp: {String: {Color: Int}} = {"a": inner}
+local let x: {String: {String: {Color: Int}}} = {"z": mp}
+
+/// Full.
+let full: Thing = { k: one, f: [n, mp, x, mp] }
+
+check {
+  let x = full.f[3]["a"] == none
+  if not x and 10 / (full.f.len() - 4) > 1 {
+    fail(full, "never")
+  }
+}
+-- project.canon --
+project demo {
+  canon: "0.1"
+}
+-- findings.txt --
+error[E3802]  a/a.canon:21:33
+  full.f[2][z][a]: value does not match Q(k) = {a.Color: Int}
+  expected by a/a.canon:18 (f: [{String: Q(k)}])
+
+error[E3802]  a/a.canon:23:41
+  full.f[2][z][a]: value does not match Q(k) = {a.Color: Int}
+  expected by a/a.canon:18 (f: [{String: Q(k)}])
+
+2 errors, 0 warnings in 1 package (…)

@@ -1,0 +1,46 @@
+DECISIONS 509, 577: l is converted at f[1], finding nothing, then marked invalid at f[2][0]
+(E3802), then met again at f[3] under f[1]'s type, scope and env. A mark set since the kept
+visit stops its reuse: f[3] is converted again and carries the mark, so the check reading it is
+tainted and reports nothing; a reused copy would be unmarked, and the check would divide by zero.
+-- a/a.canon --
+/// A.
+package a
+
+/// K.
+enum K { one, two }
+
+/// Q.
+type Q(k: K) = match k { one => Int, two => [Int] }
+
+/// Thing.
+record Thing {
+  /// K.
+  k: K
+  /// F.
+  f: [[Q(k)]]
+}
+
+local let n: [Int] = []
+local let l: [Int] = []
+local let m: [[Int]] = [l]
+
+/// Full.
+let full: Thing = { k: one, f: [n, l, m, l] }
+
+check {
+  let x = full.f[3]
+  let n = x.len()
+  if 10 / n > 1 {
+    fail(full, "never")
+  }
+}
+-- project.canon --
+project demo {
+  canon: "0.1"
+}
+-- findings.txt --
+error[E3802]  a/a.canon:19:22
+  full.f[2][0]: value does not match Q(k) = Int
+  expected by a/a.canon:15 (f: [[Q(k)]])
+
+1 error, 0 warnings in 1 package (…)

@@ -5820,7 +5820,8 @@ round 2", "PS1 review", "PS2 round 2"):
      a top-level table or list is a walk of its own for this rule. Places in different entries,
      and places verified again, each report, and §14 keeps the least of their identical
      findings. A revisit costs no step. A visit that converted or spent is never reused, so
-     step counts and where `E4401` lands do not change. Tables, scalars and refs are walked at
+     step counts and where `E4401` lands do not change. [amended by 577: a converting
+     visit that found nothing and moved no step counter is reused] Tables, scalars and refs are walked at
      each place. Amends 195: a shared tree is no longer exponential under the free verification
      walk. Known limit, queued (VERIFY-SHAREDFOUND): a value with a finding, reached inside
      distinct record instances, is verified again inside each, so such a tree stays exponential
@@ -6758,3 +6759,30 @@ round 2", "PS1 review", "PS2 round 2"):
      with a cpp emit gave C++ that compiles nowhere and canon accepted it; and three names of
      the seven headers themselves (`FP_FAST_FMAF`, `FP_FAST_FMAL`, `nullptr_t`) were missing
      from a list written by hand.
+
+577. **Stage B converts a shared list, map or pair once where its place changes nothing
+     (EVALUATION.md §5, §12.1; amends 509).** A list, map or pair whose visit converted it or
+     spent (509's list), without the evaluator's step counter moving, stands for a later visit
+     of the same value at the same declared type and in its whole scope (table entry, retired
+     entry, `past` slot, field, holder, env, dependent site and whether the value is that
+     site's own), when that visit found nothing, the walk was not stopped, it was no
+     precomputed result's or kept literal's walk, and no value has been marked invalid since
+     it ended. The later place receives the first visit's result, the same converted value, at
+     no step; it counts as having read the env, so a visit around it is never one that spent
+     nothing (509). Finding nothing is 509's list, except that reading a key's invalid mark
+     for `E3317` does not count: marks are only added, and none was added since. A kept visit
+     moved no step counter, so it met only type-function cache hits, and the same visit at the
+     same env meets the same ones: step counts and where `E4401` lands do not change, and
+     §12.1's "a visit that spends a step is never skipped" holds. Records are left to the
+     instance memo (EVALUATION.md §4.2). The memo does not watch written flags (TYPES.md
+     §11.4): a written value moves only into slots of its own application, which one scope
+     computes alike, and its flag is cleared only where it fits unconverted. The memo lives as
+     509's. Known limits: the first path down, which charges, keeps its own copies, so a
+     shared chain holds two values per level; a chain of dependent maps (`{k in c: T(k)}`)
+     binds a fresh env per visit, so it stays exponential and charges per place (queued, its
+     own unit). Reason (v0.4 run, VERIFY-SHAREDCONV): verification retyped every list or map
+     whose declared type holds a type application at every place it met it, and 509 never
+     reused a visit that converted or spent, a cache hit included, so
+     `w_i = [w_{i-1}, w_{i-1}]` in a field typed `[..[P(k)]]` cost 2^depth in `canon check`
+     with no finding (depth 20: 9.7 s and 1 GB; depth 26 was killed at 3 GB; now 60 ms), and
+     the copy made every later walk exponential too.

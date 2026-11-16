@@ -1,0 +1,37 @@
+DECISIONS 509, 577; EVALUATION.md §14: bad, none where P(k) computes Int, is at p[1] and p[10],
+one type, scope and env. Its visit at p[1] finds E3802, so it is not kept: p[10] is visited too,
+and the finding keeps its least path, p[10][0], which a reused visit would never reach. good is
+converted at p[0], finding nothing, and reused at each other place.
+-- a/a.canon --
+/// A.
+package a
+
+/// K.
+enum K { one, two }
+
+/// P.
+type P(k: K) = match k { one => Int, two => String }
+
+/// Thing.
+record Thing {
+  /// K.
+  k: K
+  /// P.
+  p: [[P(k)]]
+}
+
+local let good: [Int?] = [1]
+local let bad: [Int?] = [none]
+
+/// Full.
+let full: Thing = { k: one, p: [good, bad, good, good, good, good, good, good, good, good, bad] }
+-- project.canon --
+project demo {
+  canon: "0.1"
+}
+-- findings.txt --
+error[E3802]  a/a.canon:19:26
+  full.p[10][0]: value does not match P(k) = Int
+  expected by a/a.canon:15 (p: [[P(k)]])
+
+1 error, 0 warnings in 1 package (…)

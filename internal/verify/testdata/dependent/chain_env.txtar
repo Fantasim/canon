@@ -1,0 +1,64 @@
+DECISIONS 509, 577; TYPES.md §11.1: inner holds x.l, an L(a), and is held by p and q. Under
+rs.xs[0], whose ev is a, inner's visit at ls[0][0] reads ev and finds nothing, and its visit at
+ls[1][0], inside q, reuses it: a reuse reads the env as the visit it stands for did, so q is no
+visit that spent nothing, and rs.xs[1], whose ev is b, visits q again: its inner is E3802.
+-- a/a.canon --
+/// A.
+package a
+
+/// K.
+enum K { col, num }
+
+/// Ev.
+record Ev {
+  /// K.
+  k: K
+}
+
+/// Evs.
+let evs: table Ev = { a { k: col }, b { k: num } }
+
+/// L.
+record L(e: Ev) {
+  /// N.
+  n: Int = 1
+}
+
+/// R.
+record R {
+  /// Ev.
+  ev: ref evs
+  /// L.
+  l: L(ev)
+  /// Ls.
+  ls: [[[L(ev)]]] = []
+}
+
+/// F.
+fn f() -> [R] {
+  let x: R = { ev: a, l: {} }
+  let inner = [x.l]
+  let p = [inner]
+  let q = [inner]
+  return [{ ev: a, l: {}, ls: [p, q] }, { ev: b, l: {}, ls: [q] }]
+}
+
+/// W.
+record W {
+  /// Xs.
+  xs: [R]
+}
+
+/// Rs.
+let rs: W = { xs: f() }
+-- project.canon --
+project demo {
+  canon: "0.1"
+}
+-- findings.txt --
+error[E3802]  a/a.canon:34:26
+  rs.xs[1].ls[0][0][0]: value does not match L(ev) = a.L(b)
+  expected by a/a.canon:29 (ls: [[[L(ev)]]])
+  in f (a/a.canon:48)
+
+1 error, 0 warnings in 1 package (…)

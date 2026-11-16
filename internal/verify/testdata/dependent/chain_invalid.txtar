@@ -1,0 +1,55 @@
+DECISIONS 509, 577; TYPES.md §11.6: x.p holds a shared chain with one invalid leaf, none where
+P(k) computes Int: every visit holding it found something, so none is reused, and E3802 is at
+its place. y.p holds v3, the valid chain x.p visited first, in an env where P(k) computes
+String: no visit of x's is reused there, and y's Int leaf is E3802 at its first place.
+-- a/a.canon --
+/// A.
+package a
+
+/// K.
+enum K { one, two }
+
+/// P.
+type P(k: K) = match k { one => Int, two => String }
+
+/// Thing.
+record Thing {
+  /// K.
+  k: K
+  /// P.
+  p: [[[[P(k)]]]]
+}
+
+/// Two.
+record Two {
+  /// X.
+  x: Thing
+  /// Y.
+  y: Thing
+}
+
+local let v0: [Int?] = [1]
+local let x0: [Int?] = [none]
+local let v1: [[Int?]] = [v0, v0]
+local let m1: [[Int?]] = [v0, x0]
+local let v2: [[[Int?]]] = [v1, v1]
+local let m2: [[[Int?]]] = [v1, m1]
+local let v3: [[[[Int?]]]] = [v2, v2]
+local let m3: [[[[Int?]]]] = [v2, m2]
+
+/// Full.
+let full: Two = { x: { k: one, p: m3 }, y: { k: two, p: v3 } }
+-- project.canon --
+project demo {
+  canon: "0.1"
+}
+-- findings.txt --
+error[E3802]  a/a.canon:26:25
+  full.y.p[0][0][0][0]: value does not match P(k) = String
+  expected by a/a.canon:15 (p: [[[[P(k)]]]])
+
+error[E3802]  a/a.canon:27:25
+  full.x.p[1][1][1][0]: value does not match P(k) = Int
+  expected by a/a.canon:15 (p: [[[[P(k)]]]])
+
+2 errors, 0 warnings in 1 package (…)

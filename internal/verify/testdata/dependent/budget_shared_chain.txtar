@@ -1,0 +1,52 @@
+EVALUATION.md §12.1, §12.2; DECISIONS 509, 577: charges_shared_chain one step short. E4401
+lands where a walk of every place runs out, at a place that charges; a reused visit charges
+nothing, so the budget never runs out inside one.
+-- a/a.canon --
+/// A.
+package a
+
+local enum K { one, two }
+
+local fn spin(n: Int) -> Int {
+  var i = 0
+  while i < n { i += 1 }
+  return i
+}
+
+local type Lim = [Int] where spin(50) == 50
+
+local type P(k: K) = match k { one => Int, two => String }
+
+local type B(k: K) = match k { one => [[[Lim]]], two => Int }
+
+local record L(k: K) {
+  p: [[[[P(k)]]]]
+}
+
+local record Thing {
+  k: K
+  l: L(k)
+  s: B(k)
+}
+
+local let w0: [Int] = []
+local let w1: [[Int]] = [w0, w0]
+local let w2: [[[Int]]] = [w1, w1]
+local let w3: [[[[Int]]]] = [w2, w2]
+
+local let s0: Lim = [3]
+local let s1: [Lim] = [s0, s0]
+local let s2: [[Lim]] = [s1, s1]
+local let s3: [[[Lim]]] = [s2, s2]
+
+/// Things.
+let things: table Thing = {
+  a { k: one, l: { p: w3 }, s: s3 }
+  b { k: one, l: { p: w3 }, s: s3 }
+}
+-- budget.txt --
+error[E4401]  a/a.canon:12:30
+  things.b.s[1][1][1]: evaluation budget of 9809 steps exhausted
+  heaviest: things (5063 steps)
+
+1 error, 0 warnings in 1 package (…)

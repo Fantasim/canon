@@ -163,9 +163,10 @@ type walker struct {
 
 	recording []*recorder // the instances being verified, innermost last
 	rec       *entryRec   // the table entry being recorded for the memo, nil for none
-	shared    map[sharedKey]sharedVisit
-	spare     map[sharedKey]sharedVisit
+	shared    memos
+	spare     memos
 	spent     int
+	markReads int // the key marks a walk read, found for 509, not for 577
 	effects   int
 
 	branches   map[branchKey]branchOut
