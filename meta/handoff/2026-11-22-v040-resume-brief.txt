@@ -1,0 +1,26 @@
+RESUME BRIEF (v0.4 run, resumed 2026-11-22 after the 2026-11-16 pause). Read it after the common brief
+(meta/handoff/2026-11-16-v040-common-brief.txt in the main checkout, /home/louis/Desktop/Sovereign/services/configlang).
+Where the two disagree, this file wins.
+
+WHY. The run was paused on 2026-11-16; every agent was stopped mid-work. Its sessions cannot be resumed. You
+replace the agent that held your unit. The run log is meta/decisions/log-2026-11-15.md (main checkout): the
+entries naming your unit are its history (rulings, review findings, what each round fixed). Read them.
+
+YOUR WORKTREE ALREADY EXISTS. Work in the worktree path your prompt names, on its branch, as it is. Its last
+commit may be `wip (interrupted, unverified): ...`: the previous agent's uncommitted work, committed by the
+orchestrator at the pause. Read that commit's diff FIRST (`git show <sha>`) and trust nothing in it until you
+have checked it: it may be half-done, inconsistent or wrong. The commit below it is the last reviewed or
+reported state. Continue from the wip commit: keep what is right, fix or finish what is not.
+
+SETUP OVERRIDE. Do NOT run `git merge --ff-only main`, rebase or cherry-pick: your branch deliberately stacks on
+other unlanded units. The orchestrator integrates. Report `git rev-parse HEAD` and `git merge-base HEAD main`.
+Never commit; leave your changes uncommitted in the worktree (the orchestrator commits them).
+
+RULINGS. Rulings are the orchestrator's. Rulings made in the log and the DECISIONS items reserved there (572,
+573, 587, 588; next free 589) bind you. A question the ADR, the spec, DECISIONS and the log do not answer: STOP
+that part and report it with both passages.
+
+THE MACHINE. Run heavy work through /var/tmp/canon-v040/heavy.sh (three slots shared by every agent; waiting
+for a slot is normal). Use /var/tmp/canon-v040/<UNIT>/ for GOTMPDIR/TMPDIR, deleted when done.
+
+REPORT. Your final message is the report the common brief describes. Send it; do not stop without it.
