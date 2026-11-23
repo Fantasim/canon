@@ -15,6 +15,7 @@ type domain struct {
 	keys []string
 	enum *ir.Enum // nil for Bool and a table id
 	id   bool     // a table id, its own ordinal (CODEGEN.md §5.3)
+	num  *intSpan // a package-level lookup's integer parameter, its values lo..=hi (DECISIONS 530 (D-INTLOOKUP))
 }
 
 // domains lists each parameter's wire keys in domain order (CODEGEN.md §5.10, WIRE.md §5.11).
@@ -33,6 +34,8 @@ func (g *gen) domains(fn *ir.ExportFn) []domain {
 			out = append(out, d)
 		case isID:
 			out = append(out, domain{keys: ids, id: true})
+		case p.Type.Kind == types.Int && i < len(fn.Domains):
+			out = append(out, g.intDomain(p.Type, fn.Domains[i]))
 		default:
 			g.malformed(lookupParams, fn.Name) // E8013 refParam: a data-mode finite parameter is a Bool or an enum
 		}

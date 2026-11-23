@@ -560,7 +560,7 @@ int RunControlConformance() {
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
     for (const ChestBonusVector& v : kChestBonus) {
         g_code = std::string_view();
-        const int64_t got = detail::Chest_bonus(v.loot, v.x);
+        const int64_t got = ::demo::control::detail::Chest_bonus(v.loot, v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: Chest.bonus(loot=%.*s, x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -572,7 +572,7 @@ int RunControlConformance() {
     }
     for (const ChestPerLevelVector& v : kChestPerLevel) {
         g_code = std::string_view();
-        const int64_t got = detail::Chest_perLevel(v.loot, v.level);
+        const int64_t got = ::demo::control::detail::Chest_perLevel(v.loot, v.level);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: Chest.perLevel(loot=%.*s, level=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -584,7 +584,7 @@ int RunControlConformance() {
     }
     for (const ChestScanVector& v : kChestScan) {
         g_code = std::string_view();
-        const int64_t got = detail::Chest_scan(v.loot, v.level);
+        const int64_t got = ::demo::control::detail::Chest_scan(v.loot, v.level);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: Chest.scan(loot=%.*s, level=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -596,7 +596,7 @@ int RunControlConformance() {
     }
     for (const LowBoundVector& v : kLowBound) {
         g_code = std::string_view();
-        const int64_t got = LowBound(v.a);
+        const int64_t got = ::demo::control::LowBound(v.a);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: lowBound(a=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -607,7 +607,7 @@ int RunControlConformance() {
     }
     for (const HighBoundVector& v : kHighBound) {
         g_code = std::string_view();
-        const int64_t got = HighBound(v.b);
+        const int64_t got = ::demo::control::HighBound(v.b);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: highBound(b=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -618,7 +618,7 @@ int RunControlConformance() {
     }
     for (const ShadowFnVarVector& v : kShadowFnVar) {
         g_code = std::string_view();
-        const int64_t got = ShadowFnVar(v.a);
+        const int64_t got = ::demo::control::ShadowFnVar(v.a);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: shadowFnVar(a=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -629,7 +629,7 @@ int RunControlConformance() {
     }
     for (const ShadowFnLetVector& v : kShadowFnLet) {
         g_code = std::string_view();
-        const int64_t got = ShadowFnLet(v.a);
+        const int64_t got = ::demo::control::ShadowFnLet(v.a);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: shadowFnLet(a=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -640,7 +640,7 @@ int RunControlConformance() {
     }
     for (const ExclusiveBoundsVector& v : kExclusiveBounds) {
         g_code = std::string_view();
-        const int64_t got = ExclusiveBounds(v.a, v.b);
+        const int64_t got = ::demo::control::ExclusiveBounds(v.a, v.b);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: exclusiveBounds(a=%lld, b=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -651,7 +651,7 @@ int RunControlConformance() {
     }
     for (const InclusiveBoundsVector& v : kInclusiveBounds) {
         g_code = std::string_view();
-        const int64_t got = InclusiveBounds(v.a, v.b);
+        const int64_t got = ::demo::control::InclusiveBounds(v.a, v.b);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: inclusiveBounds(a=%lld, b=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -662,7 +662,7 @@ int RunControlConformance() {
     }
     for (const ShadowVector& v : kShadow) {
         g_code = std::string_view();
-        const int64_t got = Shadow(v.n);
+        const int64_t got = ::demo::control::Shadow(v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: shadow(n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -673,7 +673,7 @@ int RunControlConformance() {
     }
     for (const ExclusiveVector& v : kExclusive) {
         g_code = std::string_view();
-        const int64_t got = Exclusive(v.a, v.b);
+        const int64_t got = ::demo::control::Exclusive(v.a, v.b);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: exclusive(a=%lld, b=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -684,7 +684,7 @@ int RunControlConformance() {
     }
     for (const InclusiveVector& v : kInclusive) {
         g_code = std::string_view();
-        const int64_t got = Inclusive(v.a, v.b);
+        const int64_t got = ::demo::control::Inclusive(v.a, v.b);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: inclusive(a=%lld, b=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -695,7 +695,7 @@ int RunControlConformance() {
     }
     for (const BlankVector& v : kBlank) {
         g_code = std::string_view();
-        const int64_t got = Blank(v.x);
+        const int64_t got = ::demo::control::Blank(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: blank(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -706,7 +706,7 @@ int RunControlConformance() {
     }
     for (const GridVector& v : kGrid) {
         g_code = std::string_view();
-        const int64_t got = Grid(v.k, v.x);
+        const int64_t got = ::demo::control::Grid(v.k, v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: grid(k=%lld, x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -717,7 +717,7 @@ int RunControlConformance() {
     }
     for (const FirstOverVector& v : kFirstOver) {
         g_code = std::string_view();
-        const int64_t got = FirstOver(v.n);
+        const int64_t got = ::demo::control::FirstOver(v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: firstOver(n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -728,7 +728,7 @@ int RunControlConformance() {
     }
     for (const SkipVector& v : kSkip) {
         g_code = std::string_view();
-        const int64_t got = Skip(v.n);
+        const int64_t got = ::demo::control::Skip(v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: skip(n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -739,7 +739,7 @@ int RunControlConformance() {
     }
     for (const ShadowLetVector& v : kShadowLet) {
         g_code = std::string_view();
-        const int64_t got = ShadowLet(v.x);
+        const int64_t got = ::demo::control::ShadowLet(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: shadowLet(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -750,7 +750,7 @@ int RunControlConformance() {
     }
     for (const ShadowParamVector& v : kShadowParam) {
         g_code = std::string_view();
-        const int64_t got = ShadowParam(v.n);
+        const int64_t got = ::demo::control::ShadowParam(v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: shadowParam(n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -761,7 +761,7 @@ int RunControlConformance() {
     }
     for (const MovingBoundVector& v : kMovingBound) {
         g_code = std::string_view();
-        const int64_t got = MovingBound(v.n);
+        const int64_t got = ::demo::control::MovingBound(v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: movingBound(n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -772,7 +772,7 @@ int RunControlConformance() {
     }
     for (const CompoundVector& v : kCompound) {
         g_code = std::string_view();
-        const int64_t got = Compound(v.x, v.y);
+        const int64_t got = ::demo::control::Compound(v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: compound(x=%lld, y=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -783,7 +783,7 @@ int RunControlConformance() {
     }
     for (const NarrowedVector& v : kNarrowed) {
         g_code = std::string_view();
-        const int64_t got = Narrowed(v.n, v.d);
+        const int64_t got = ::demo::control::Narrowed(v.n, v.d);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: narrowed(n=%lld, d=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -794,7 +794,7 @@ int RunControlConformance() {
     }
     for (const TypedVector& v : kTyped) {
         g_code = std::string_view();
-        const int64_t got = Typed(v.x);
+        const int64_t got = ::demo::control::Typed(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: typed(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -805,7 +805,7 @@ int RunControlConformance() {
     }
     for (const TypedAssignVector& v : kTypedAssign) {
         g_code = std::string_view();
-        const int64_t got = TypedAssign(v.x);
+        const int64_t got = ::demo::control::TypedAssign(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: typedAssign(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -816,7 +816,7 @@ int RunControlConformance() {
     }
     for (const QuietVector& v : kQuiet) {
         g_code = std::string_view();
-        const int64_t got = Quiet(v.x);
+        const int64_t got = ::demo::control::Quiet(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: quiet(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -827,7 +827,7 @@ int RunControlConformance() {
     }
     for (const FloatsVector& v : kFloats) {
         g_code = std::string_view();
-        const double got = Floats(v.x, v.n);
+        const double got = ::demo::control::Floats(v.x, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "demo.control: floats(x=%.17g, n=%lld) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -838,7 +838,7 @@ int RunControlConformance() {
     }
     for (const GradedVector& v : kGraded) {
         g_code = std::string_view();
-        const int64_t got = Graded(v.t, v.x);
+        const int64_t got = ::demo::control::Graded(v.t, v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: graded(t=%.*s, x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -850,7 +850,7 @@ int RunControlConformance() {
     }
     for (const NextVector& v : kNext) {
         g_code = std::string_view();
-        const Tone got = Next(v.t);
+        const Tone got = ::demo::control::Next(v.t);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: next(t=%.*s) = %.*s [%.*s], canon says %.*s [%s]\n",
@@ -863,7 +863,7 @@ int RunControlConformance() {
     }
     for (const LabelVector& v : kLabel) {
         g_code = std::string_view();
-        const std::string got = Label(v.t, v.n);
+        const std::string got = ::demo::control::Label(v.t, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
                          "demo.control: label(t=%.*s, n=%lld) = %.*s [%.*s], canon says %.*s [%s]\n",
@@ -875,7 +875,7 @@ int RunControlConformance() {
     }
     for (const NestedExprVector& v : kNestedExpr) {
         g_code = std::string_view();
-        const int64_t got = NestedExpr(v.t, v.x);
+        const int64_t got = ::demo::control::NestedExpr(v.t, v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: nestedExpr(t=%.*s, x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -887,7 +887,7 @@ int RunControlConformance() {
     }
     for (const OrderedVector& v : kOrdered) {
         g_code = std::string_view();
-        const int64_t got = Ordered(v.t, v.x, v.y);
+        const int64_t got = ::demo::control::Ordered(v.t, v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: ordered(t=%.*s, x=%lld, y=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -899,7 +899,7 @@ int RunControlConformance() {
     }
     for (const EarlyVector& v : kEarly) {
         g_code = std::string_view();
-        const int64_t got = Early(v.t, v.n);
+        const int64_t got = ::demo::control::Early(v.t, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: early(t=%.*s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -911,7 +911,7 @@ int RunControlConformance() {
     }
     for (const SignVector& v : kSign) {
         g_code = std::string_view();
-        const int64_t got = Sign(v.x);
+        const int64_t got = ::demo::control::Sign(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: sign(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -922,7 +922,7 @@ int RunControlConformance() {
     }
     for (const PairVector& v : kPair) {
         g_code = std::string_view();
-        const int64_t got = Pair(v.t, v.u, v.x);
+        const int64_t got = ::demo::control::Pair(v.t, v.u, v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: pair(t=%.*s, u=%.*s, x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -935,7 +935,7 @@ int RunControlConformance() {
     }
     for (const NestVector& v : kNest) {
         g_code = std::string_view();
-        const int64_t got = Nest(v.t, v.n);
+        const int64_t got = ::demo::control::Nest(v.t, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: nest(t=%.*s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -947,7 +947,7 @@ int RunControlConformance() {
     }
     for (const TypeNamedVector& v : kTypeNamed) {
         g_code = std::string_view();
-        const Tone got = TypeNamed(v.t);
+        const Tone got = ::demo::control::TypeNamed(v.t);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: typeNamed(t=%.*s) = %.*s [%.*s], canon says %.*s [%s]\n",
@@ -960,7 +960,7 @@ int RunControlConformance() {
     }
     for (const HelperNamedVector& v : kHelperNamed) {
         g_code = std::string_view();
-        const std::string got = HelperNamed(v.t);
+        const std::string got = ::demo::control::HelperNamed(v.t);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
                          "demo.control: helperNamed(t=%.*s) = %.*s [%.*s], canon says %.*s [%s]\n",
@@ -972,7 +972,7 @@ int RunControlConformance() {
     }
     for (const TypedLoopVector& v : kTypedLoop) {
         g_code = std::string_view();
-        const int64_t got = TypedLoop(v.x);
+        const int64_t got = ::demo::control::TypedLoop(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: typedLoop(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -983,7 +983,7 @@ int RunControlConformance() {
     }
     for (const FnLoopVector& v : kFnLoop) {
         g_code = std::string_view();
-        const int64_t got = FnLoop(v.x);
+        const int64_t got = ::demo::control::FnLoop(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: fnLoop(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -994,7 +994,7 @@ int RunControlConformance() {
     }
     for (const FallVector& v : kFall) {
         g_code = std::string_view();
-        const int64_t got = Fall(v.t, v.u, v.n);
+        const int64_t got = ::demo::control::Fall(v.t, v.u, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: fall(t=%.*s, u=%.*s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -1007,7 +1007,7 @@ int RunControlConformance() {
     }
     for (const StampsVector& v : kStamps) {
         g_code = std::string_view();
-        const int64_t got = Stamps(v.t);
+        const int64_t got = ::demo::control::Stamps(v.t);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: stamps(t=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -1018,7 +1018,7 @@ int RunControlConformance() {
     }
     for (const AfterStoreVector& v : kAfterStore) {
         g_code = std::string_view();
-        const int64_t got = AfterStore(v.n);
+        const int64_t got = ::demo::control::AfterStore(v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.control: afterStore(n=%lld) = %lld [%.*s], canon says %lld [%s]\n",

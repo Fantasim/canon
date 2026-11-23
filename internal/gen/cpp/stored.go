@@ -86,7 +86,7 @@ func cellCount(doms []domain) int {
 	return cells(doms)
 }
 
-// lookupAccess is a lookup's parameters and row-major cell; a non-member aborts (log-2026-09-24).
+// lookupAccess is a lookup's parameters and row-major cell; a non-member aborts (log-2026-09-24), an integer outside its domain signals and reads its lower bound's cell (CODEGEN.md §5.10).
 func (g *gen) lookupAccess(fn *ir.ExportFn, doms []domain) access {
 	if doms == nil {
 		return access{cell: plain}
@@ -96,7 +96,11 @@ func (g *gen) lookupAccess(fn *ir.ExportFn, doms []domain) access {
 	for i, d := range doms {
 		p := fn.Params[i]
 		arg := verbatim(p.Name)
-		params = append(params, g.storage(p.Type)+space+arg)
+		typ := g.storage(p.Type)
+		if d.num != nil {
+			typ = cppInt64 // the translated pure type, so the parameter keeps it if the fn is ever translated (DECISIONS 530 (D-INTLOOKUP))
+		}
+		params = append(params, typ+space+arg)
 		ord := freeName(fmt.Sprintf(indexVarFormat, i), fn)
 		lines = append(lines, g.ordinalLines(d, arg, ord)...)
 		index = rowMajor(index, len(d.keys), ord)
@@ -107,9 +111,11 @@ func (g *gen) lookupAccess(fn *ir.ExportFn, doms []domain) access {
 	}
 }
 
-// ordinalLines compute an argument's position in its domain, aborting on a value that is no member (CODEGEN.md §5.2, §5.10).
+// ordinalLines compute an argument's position in its domain, aborting on a value that is no member, checking an integer (CODEGEN.md §5.2, §5.10).
 func (g *gen) ordinalLines(d domain, arg, ord string) []string {
 	switch {
+	case d.num != nil:
+		return intOrdinalLines(d.num, arg, ord)
 	case d.enum == nil && !d.id:
 		return []string{fmt.Sprintf(ordinalFormat, ord, arg)}
 	case len(d.keys) == 0: // an empty domain holds no argument; the abort stays conditional, so a constexpr lookup stays valid (CODEGEN.md §5.10)

@@ -190,8 +190,19 @@ func (g *gen) files() []ir.File {
 	return out
 }
 
-// translated reports a translated function: the package then has a conformance file.
-func (g *gen) translated() bool { return len(g.pkgFns)+len(g.methods) > 0 }
+// translated reports a function with conformance vectors: the package then has a conformance file.
+func (g *gen) translated() bool { return len(g.vectored())+len(g.methods) > 0 }
+
+// vectored are the package-level fns with conformance vectors, in declaration order: the translated ones, and the baked lookups internal/conform gave vectors, over an integer, whose entry checks and index are generated code (CONFORMANCE.md §6; DECISIONS 530 (D-INTLOOKUP)); it gives none to a lookup whose result has no §7.2 form or that takes a ref (DECISIONS 594).
+func (g *gen) vectored() []*ir.ExportFn {
+	var out []*ir.ExportFn
+	for _, fn := range g.p.Fns {
+		if fn.Kind == ir.FnTranslated || fn.Kind == ir.FnLookup && g.baked() && len(fn.Vectors) > 0 {
+			out = append(out, fn)
+		}
+	}
+	return out
+}
 
 // header is <last>.gen.h in §2.7's order after `#pragma once` (log-2026-09-24, Header guard).
 func (g *gen) header() []byte {

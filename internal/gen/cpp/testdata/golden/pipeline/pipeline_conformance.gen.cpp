@@ -44,7 +44,7 @@ int RunPipelineConformance() {
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
     for (const PotionHealForVector& v : kPotionHealFor) {
         g_code = std::string_view();
-        const int64_t got = detail::Potion_healFor(v.heal, v.missingHp);
+        const int64_t got = ::sov::gen::detail::Potion_healFor(v.heal, v.missingHp);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "pipeline: Potion.healFor(heal=%lld, missingHp=%lld) = %lld [%.*s], canon says %lld [%s]\n",

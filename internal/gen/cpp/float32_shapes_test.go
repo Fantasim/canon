@@ -68,7 +68,7 @@ func TestFloat32Shapes(t *testing.T) {
 		t.Errorf("b.gen.h rounds a Float32 exit or reads no float:\n%s", b)
 	}
 	conf := string(files["a/a_conformance.gen.cpp"])
-	for _, want := range []string{"const float got = Add(v.x, v.y);", "std::memcmp(&got, &v.want, sizeof got)", "{-3.4028235e+38f, -3.4028234663852886e+38, \"\"},"} {
+	for _, want := range []string{"const float got = ::f32::a::Add(v.x, v.y);", "std::memcmp(&got, &v.want, sizeof got)", "{-3.4028235e+38f, -3.4028234663852886e+38, \"\"},"} {
 		if !strings.Contains(conf, want) {
 			t.Errorf("a_conformance.gen.cpp lacks %q", want)
 		}

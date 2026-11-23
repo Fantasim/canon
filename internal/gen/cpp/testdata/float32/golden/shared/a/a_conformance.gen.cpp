@@ -2365,7 +2365,7 @@ int RunAConformance() {
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
     for (const GaugeScaledVector& v : kGaugeScaled) {
         g_code = std::string_view();
-        const float got = detail::Gauge_scaled(v.level, v.scale, v.k);
+        const float got = ::f32::a::detail::Gauge_scaled(v.level, v.scale, v.k);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: Gauge.scaled(level=%.17g, scale=%.17g, k=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2377,7 +2377,7 @@ int RunAConformance() {
     }
     for (const GaugeOrHalfVector& v : kGaugeOrHalf) {
         g_code = std::string_view();
-        const float got = detail::Gauge_orHalf(v.reading.ok ? std::optional<float>(v.reading.v) : std::nullopt, v.k);
+        const float got = ::f32::a::detail::Gauge_orHalf(v.reading.ok ? std::optional<float>(v.reading.v) : std::nullopt, v.k);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: Gauge.orHalf(reading=%s, k=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2388,7 +2388,7 @@ int RunAConformance() {
     }
     for (const GaugeOrWideVector& v : kGaugeOrWide) {
         g_code = std::string_view();
-        const double got = detail::Gauge_orWide(v.reading.ok ? std::optional<float>(v.reading.v) : std::nullopt, v.f);
+        const double got = ::f32::a::detail::Gauge_orWide(v.reading.ok ? std::optional<float>(v.reading.v) : std::nullopt, v.f);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: Gauge.orWide(reading=%s, f=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2399,7 +2399,7 @@ int RunAConformance() {
     }
     for (const GaugeOrRoundVector& v : kGaugeOrRound) {
         g_code = std::string_view();
-        const float got = detail::Gauge_orRound(v.wide.ok ? std::optional<double>(v.wide.v) : std::nullopt, v.k);
+        const float got = ::f32::a::detail::Gauge_orRound(v.wide.ok ? std::optional<double>(v.wide.v) : std::nullopt, v.k);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: Gauge.orRound(wide=%s, k=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2410,7 +2410,7 @@ int RunAConformance() {
     }
     for (const GaugeOrSameVector& v : kGaugeOrSame) {
         g_code = std::string_view();
-        const float got = detail::Gauge_orSame(v.level, v.reading.ok ? std::optional<float>(v.reading.v) : std::nullopt, v.k);
+        const float got = ::f32::a::detail::Gauge_orSame(v.level, v.reading.ok ? std::optional<float>(v.reading.v) : std::nullopt, v.k);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: Gauge.orSame(level=%.17g, reading=%s, k=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2422,7 +2422,7 @@ int RunAConformance() {
     }
     for (const GaugeByCoalesceVector& v : kGaugeByCoalesce) {
         g_code = std::string_view();
-        const float got = detail::Gauge_byCoalesce(v.reading.ok ? std::optional<float>(v.reading.v) : std::nullopt, v.y);
+        const float got = ::f32::a::detail::Gauge_byCoalesce(v.reading.ok ? std::optional<float>(v.reading.v) : std::nullopt, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: Gauge.byCoalesce(reading=%s, y=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2433,7 +2433,7 @@ int RunAConformance() {
     }
     for (const AddVector& v : kAdd) {
         g_code = std::string_view();
-        const float got = Add(v.x, v.y);
+        const float got = ::f32::a::Add(v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: add(x=%.17g, y=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2444,7 +2444,7 @@ int RunAConformance() {
     }
     for (const SubVector& v : kSub) {
         g_code = std::string_view();
-        const float got = Sub(v.x, v.y);
+        const float got = ::f32::a::Sub(v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: sub(x=%.17g, y=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2455,7 +2455,7 @@ int RunAConformance() {
     }
     for (const MulVector& v : kMul) {
         g_code = std::string_view();
-        const float got = Mul(v.x, v.y);
+        const float got = ::f32::a::Mul(v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: mul(x=%.17g, y=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2466,7 +2466,7 @@ int RunAConformance() {
     }
     for (const DivVector& v : kDiv) {
         g_code = std::string_view();
-        const float got = Div(v.x, v.y);
+        const float got = ::f32::a::Div(v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: div(x=%.17g, y=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2477,7 +2477,7 @@ int RunAConformance() {
     }
     for (const NegVector& v : kNeg) {
         g_code = std::string_view();
-        const float got = Neg(v.x);
+        const float got = ::f32::a::Neg(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: neg(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2488,7 +2488,7 @@ int RunAConformance() {
     }
     for (const MixedVector& v : kMixed) {
         g_code = std::string_view();
-        const double got = Mixed(v.x, v.f);
+        const double got = ::f32::a::Mixed(v.x, v.f);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: mixed(x=%.17g, f=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2499,7 +2499,7 @@ int RunAConformance() {
     }
     for (const LitRightVector& v : kLitRight) {
         g_code = std::string_view();
-        const float got = LitRight(v.x);
+        const float got = ::f32::a::LitRight(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: litRight(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2510,7 +2510,7 @@ int RunAConformance() {
     }
     for (const LitLeftVector& v : kLitLeft) {
         g_code = std::string_view();
-        const float got = LitLeft(v.x);
+        const float got = ::f32::a::LitLeft(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: litLeft(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2521,7 +2521,7 @@ int RunAConformance() {
     }
     for (const LitArithVector& v : kLitArith) {
         g_code = std::string_view();
-        const float got = LitArith(v.x);
+        const float got = ::f32::a::LitArith(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: litArith(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2532,7 +2532,7 @@ int RunAConformance() {
     }
     for (const NamedVector& v : kNamed) {
         g_code = std::string_view();
-        const double got = Named(v.x);
+        const double got = ::f32::a::Named(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: named(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2543,7 +2543,7 @@ int RunAConformance() {
     }
     for (const LtVector& v : kLt) {
         g_code = std::string_view();
-        const bool got = Lt(v.x, v.y);
+        const bool got = ::f32::a::Lt(v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "a: lt(x=%.17g, y=%.17g) = %s [%.*s], canon says %s [%s]\n",
@@ -2554,7 +2554,7 @@ int RunAConformance() {
     }
     for (const LeVector& v : kLe) {
         g_code = std::string_view();
-        const bool got = Le(v.x, v.y);
+        const bool got = ::f32::a::Le(v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "a: le(x=%.17g, y=%.17g) = %s [%.*s], canon says %s [%s]\n",
@@ -2565,7 +2565,7 @@ int RunAConformance() {
     }
     for (const GtVector& v : kGt) {
         g_code = std::string_view();
-        const bool got = Gt(v.x, v.y);
+        const bool got = ::f32::a::Gt(v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "a: gt(x=%.17g, y=%.17g) = %s [%.*s], canon says %s [%s]\n",
@@ -2576,7 +2576,7 @@ int RunAConformance() {
     }
     for (const GeVector& v : kGe) {
         g_code = std::string_view();
-        const bool got = Ge(v.x, v.y);
+        const bool got = ::f32::a::Ge(v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "a: ge(x=%.17g, y=%.17g) = %s [%.*s], canon says %s [%s]\n",
@@ -2587,7 +2587,7 @@ int RunAConformance() {
     }
     for (const EqVector& v : kEq) {
         g_code = std::string_view();
-        const bool got = Eq(v.x, v.y);
+        const bool got = ::f32::a::Eq(v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "a: eq(x=%.17g, y=%.17g) = %s [%.*s], canon says %s [%s]\n",
@@ -2598,7 +2598,7 @@ int RunAConformance() {
     }
     for (const NeVector& v : kNe) {
         g_code = std::string_view();
-        const bool got = Ne(v.x, v.y);
+        const bool got = ::f32::a::Ne(v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "a: ne(x=%.17g, y=%.17g) = %s [%.*s], canon says %s [%s]\n",
@@ -2609,7 +2609,7 @@ int RunAConformance() {
     }
     for (const TenthVector& v : kTenth) {
         g_code = std::string_view();
-        const bool got = Tenth(v.x);
+        const bool got = ::f32::a::Tenth(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "a: tenth(x=%.17g) = %s [%.*s], canon says %s [%s]\n",
@@ -2620,7 +2620,7 @@ int RunAConformance() {
     }
     for (const WiderVector& v : kWider) {
         g_code = std::string_view();
-        const bool got = Wider(v.x, v.f);
+        const bool got = ::f32::a::Wider(v.x, v.f);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "a: wider(x=%.17g, f=%.17g) = %s [%.*s], canon says %s [%s]\n",
@@ -2631,7 +2631,7 @@ int RunAConformance() {
     }
     for (const BuiltinsVector& v : kBuiltins) {
         g_code = std::string_view();
-        const float got = Builtins(v.x, v.y);
+        const float got = ::f32::a::Builtins(v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: builtins(x=%.17g, y=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2642,7 +2642,7 @@ int RunAConformance() {
     }
     for (const BuiltinsMixedVector& v : kBuiltinsMixed) {
         g_code = std::string_view();
-        const double got = BuiltinsMixed(v.x, v.f);
+        const double got = ::f32::a::BuiltinsMixed(v.x, v.f);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: builtinsMixed(x=%.17g, f=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2653,7 +2653,7 @@ int RunAConformance() {
     }
     for (const FromIntVector& v : kFromInt) {
         g_code = std::string_view();
-        const float got = FromInt(v.n);
+        const float got = ::f32::a::FromInt(v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: fromInt(n=%lld) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2664,7 +2664,7 @@ int RunAConformance() {
     }
     for (const FromFloatVector& v : kFromFloat) {
         g_code = std::string_view();
-        const float got = FromFloat(v.f);
+        const float got = ::f32::a::FromFloat(v.f);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: fromFloat(f=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2675,7 +2675,7 @@ int RunAConformance() {
     }
     for (const WidenVector& v : kWiden) {
         g_code = std::string_view();
-        const double got = Widen(v.x);
+        const double got = ::f32::a::Widen(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: widen(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2686,7 +2686,7 @@ int RunAConformance() {
     }
     for (const NarrowVector& v : kNarrow) {
         g_code = std::string_view();
-        const float got = Narrow(v.f);
+        const float got = ::f32::a::Narrow(v.f);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: narrow(f=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2697,7 +2697,7 @@ int RunAConformance() {
     }
     for (const AsFloatVector& v : kAsFloat) {
         g_code = std::string_view();
-        const double got = AsFloat(v.x);
+        const double got = ::f32::a::AsFloat(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: asFloat(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2708,7 +2708,7 @@ int RunAConformance() {
     }
     for (const RoundingsVector& v : kRoundings) {
         g_code = std::string_view();
-        const int64_t got = Roundings(v.x);
+        const int64_t got = ::f32::a::Roundings(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "a: roundings(x=%.17g) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2719,7 +2719,7 @@ int RunAConformance() {
     }
     for (const LocalsVector& v : kLocals) {
         g_code = std::string_view();
-        const float got = Locals(v.x, v.f);
+        const float got = ::f32::a::Locals(v.x, v.f);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: locals(x=%.17g, f=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2730,7 +2730,7 @@ int RunAConformance() {
     }
     for (const JoinsVector& v : kJoins) {
         g_code = std::string_view();
-        const double got = Joins(v.c, v.x, v.f, v.t);
+        const double got = ::f32::a::Joins(v.c, v.x, v.f, v.t);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: joins(c=%s, x=%.17g, f=%.17g, t=%.*s) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2742,7 +2742,7 @@ int RunAConformance() {
     }
     for (const HalfVector& v : kHalf) {
         g_code = std::string_view();
-        const float got = Half(v.x);
+        const float got = ::f32::a::Half(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: half(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2753,7 +2753,7 @@ int RunAConformance() {
     }
     for (const CallerVector& v : kCaller) {
         g_code = std::string_view();
-        const double got = Caller(v.y);
+        const double got = ::f32::a::Caller(v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: caller(y=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2764,7 +2764,7 @@ int RunAConformance() {
     }
     for (const TwiceVector& v : kTwice) {
         g_code = std::string_view();
-        const float got = Twice(v.x);
+        const float got = ::f32::a::Twice(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: twice(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2775,7 +2775,7 @@ int RunAConformance() {
     }
     for (const RefinedVector& v : kRefined) {
         g_code = std::string_view();
-        const float got = Refined(v.x);
+        const float got = ::f32::a::Refined(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: refined(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2786,7 +2786,7 @@ int RunAConformance() {
     }
     for (const BelowVector& v : kBelow) {
         g_code = std::string_view();
-        const float got = Below(v.x);
+        const float got = ::f32::a::Below(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: below(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2797,7 +2797,7 @@ int RunAConformance() {
     }
     for (const StoredVector& v : kStored) {
         g_code = std::string_view();
-        const float got = Stored(v.x, v.f);
+        const float got = ::f32::a::Stored(v.x, v.f);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: stored(x=%.17g, f=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2808,7 +2808,7 @@ int RunAConformance() {
     }
     for (const AccumulateVector& v : kAccumulate) {
         g_code = std::string_view();
-        const float got = Accumulate(v.x, v.n);
+        const float got = ::f32::a::Accumulate(v.x, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: accumulate(x=%.17g, n=%lld) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2819,7 +2819,7 @@ int RunAConformance() {
     }
     for (const PairVector& v : kPair) {
         g_code = std::string_view();
-        const float got = Pair(v.a, v.b);
+        const float got = ::f32::a::Pair(v.a, v.b);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: pair(a=%.17g, b=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2830,7 +2830,7 @@ int RunAConformance() {
     }
     for (const ByBranchVector& v : kByBranch) {
         g_code = std::string_view();
-        const float got = ByBranch(v.c, v.x, v.y);
+        const float got = ::f32::a::ByBranch(v.c, v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: byBranch(c=%s, x=%.17g, y=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2842,7 +2842,7 @@ int RunAConformance() {
     }
     for (const ByArgumentVector& v : kByArgument) {
         g_code = std::string_view();
-        const float got = ByArgument(v.x, v.y);
+        const float got = ::f32::a::ByArgument(v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "a: byArgument(x=%.17g, y=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",

@@ -873,9 +873,9 @@ constexpr CountedVector kCounted[] = {
     {-1, 0, "E3204"},
     {0, 0, ""},
     {1, 0, ""},
-    {9, 0, ""},
-    {10, 0, ""},
-    {11, 0, "E3204"},
+    {9999, 0, ""},
+    {10000, 0, ""},
+    {10001, 0, "E3204"},
     {canon::kIntMax, 0, "E3204"},
 };
 
@@ -1568,7 +1568,7 @@ int RunSConformance() {
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
     for (const ItemPlusVector& v : kItemPlus) {
         g_code = std::string_view();
-        const int64_t got = detail::Item_plus(v.weight, v.o_weight, v.n);
+        const int64_t got = ::st::s::detail::Item_plus(v.weight, v.o_weight, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: Item.plus(weight=%lld, o_weight=%lld, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -1580,7 +1580,7 @@ int RunSConformance() {
     }
     for (const ItemOdVector& v : kItemOd) {
         g_code = std::string_view();
-        const std::optional<int64_t> got = detail::Item_od(v.k);
+        const std::optional<int64_t> got = ::st::s::detail::Item_od(v.k);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: Item.od(k=%lld) [%.*s], canon says [%s]\n",
@@ -1604,7 +1604,7 @@ int RunSConformance() {
     }
     for (const ItemSeenVector& v : kItemSeen) {
         g_code = std::string_view();
-        const View got = detail::Item_seen(v.stats_atk, v.stats_speed, v.stats_wait, v.bonus, v.bonus_atk.ok ? std::optional<int64_t>(v.bonus_atk.v) : std::nullopt, v.bonus_speed.ok ? std::optional<float>(v.bonus_speed.v) : std::nullopt, v.bonus_wait.ok ? std::optional<int64_t>(v.bonus_wait.v) : std::nullopt, v.k);
+        const View got = ::st::s::detail::Item_seen(v.stats_atk, v.stats_speed, v.stats_wait, v.bonus, v.bonus_atk.ok ? std::optional<int64_t>(v.bonus_atk.v) : std::nullopt, v.bonus_speed.ok ? std::optional<float>(v.bonus_speed.v) : std::nullopt, v.bonus_wait.ok ? std::optional<int64_t>(v.bonus_wait.v) : std::nullopt, v.k);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: Item.seen(stats_atk=%lld, stats_speed=%.17g, stats_wait=%lld, bonus=%s, bonus_atk=%s, bonus_speed=%s, bonus_wait=%s, k=%lld) [%.*s], canon says [%s]\n",
@@ -1733,7 +1733,7 @@ int RunSConformance() {
     }
     for (const OdurVector& v : kOdur) {
         g_code = std::string_view();
-        const std::optional<int64_t> got = Odur(v.k);
+        const std::optional<int64_t> got = ::st::s::Odur(v.k);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: odur(k=%lld) [%.*s], canon says [%s]\n",
@@ -1757,7 +1757,7 @@ int RunSConformance() {
     }
     for (const CopyTVector& v : kCopyT) {
         g_code = std::string_view();
-        const Tg got = detail::copyT(v.h_t_x, v.h_t_tag.ok ? std::optional<std::string_view>(std::string_view(v.h_t_tag.p, v.h_t_tag.n)) : std::nullopt, std::string_view(v.h_t_nm.p, v.h_t_nm.n));
+        const Tg got = ::st::s::detail::copyT(v.h_t_x, v.h_t_tag.ok ? std::optional<std::string_view>(std::string_view(v.h_t_tag.p, v.h_t_tag.n)) : std::nullopt, std::string_view(v.h_t_nm.p, v.h_t_nm.n));
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: copyT(h_t_x=%lld, h_t_tag=%s, h_t_nm=%.*s) [%.*s], canon says [%s]\n",
@@ -1797,7 +1797,7 @@ int RunSConformance() {
     }
     for (const CopyOVector& v : kCopyO) {
         g_code = std::string_view();
-        const std::optional<Tg> got = detail::copyO(v.h_o, v.h_o_x.ok ? std::optional<int64_t>(v.h_o_x.v) : std::nullopt, v.h_o_tag.ok ? std::optional<std::string_view>(std::string_view(v.h_o_tag.p, v.h_o_tag.n)) : std::nullopt, v.h_o_nm.ok ? std::optional<std::string_view>(std::string_view(v.h_o_nm.p, v.h_o_nm.n)) : std::nullopt);
+        const std::optional<Tg> got = ::st::s::detail::copyO(v.h_o, v.h_o_x.ok ? std::optional<int64_t>(v.h_o_x.v) : std::nullopt, v.h_o_tag.ok ? std::optional<std::string_view>(std::string_view(v.h_o_tag.p, v.h_o_tag.n)) : std::nullopt, v.h_o_nm.ok ? std::optional<std::string_view>(std::string_view(v.h_o_nm.p, v.h_o_nm.n)) : std::nullopt);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: copyO(h_o=%s, h_o_x=%s, h_o_tag=%s, h_o_nm=%s) [%.*s], canon says [%s]\n",
@@ -1850,7 +1850,7 @@ int RunSConformance() {
     }
     for (const CopyHVector& v : kCopyH) {
         g_code = std::string_view();
-        const H got = detail::copyH(v.h_t_x, v.h_t_tag.ok ? std::optional<std::string_view>(std::string_view(v.h_t_tag.p, v.h_t_tag.n)) : std::nullopt, std::string_view(v.h_t_nm.p, v.h_t_nm.n), v.h_o, v.h_o_x.ok ? std::optional<int64_t>(v.h_o_x.v) : std::nullopt, v.h_o_tag.ok ? std::optional<std::string_view>(std::string_view(v.h_o_tag.p, v.h_o_tag.n)) : std::nullopt, v.h_o_nm.ok ? std::optional<std::string_view>(std::string_view(v.h_o_nm.p, v.h_o_nm.n)) : std::nullopt);
+        const H got = ::st::s::detail::copyH(v.h_t_x, v.h_t_tag.ok ? std::optional<std::string_view>(std::string_view(v.h_t_tag.p, v.h_t_tag.n)) : std::nullopt, std::string_view(v.h_t_nm.p, v.h_t_nm.n), v.h_o, v.h_o_x.ok ? std::optional<int64_t>(v.h_o_x.v) : std::nullopt, v.h_o_tag.ok ? std::optional<std::string_view>(std::string_view(v.h_o_tag.p, v.h_o_tag.n)) : std::nullopt, v.h_o_nm.ok ? std::optional<std::string_view>(std::string_view(v.h_o_nm.p, v.h_o_nm.n)) : std::nullopt);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: copyH(h_t_x=%lld, h_t_tag=%s, h_t_nm=%.*s, h_o=%s, h_o_x=%s, h_o_tag=%s, h_o_nm=%s) [%.*s], canon says [%s]\n",
@@ -1940,7 +1940,7 @@ int RunSConformance() {
     }
     for (const DdVector& v : kDd) {
         g_code = std::string_view();
-        const D got = Dd(v.n);
+        const D got = ::st::s::Dd(v.n);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: dd(n=%lld) [%.*s], canon says [%s]\n",
@@ -1966,7 +1966,7 @@ int RunSConformance() {
     }
     for (const WwVector& v : kWw) {
         g_code = std::string_view();
-        const W got = Ww(v.n);
+        const W got = ::st::s::Ww(v.n);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: ww(n=%lld) [%.*s], canon says [%s]\n",
@@ -2034,7 +2034,7 @@ int RunSConformance() {
     }
     for (const PowerVector& v : kPower) {
         g_code = std::string_view();
-        const int64_t got = detail::power(v.i_stats_atk, v.i_bonus_atk.ok ? std::optional<int64_t>(v.i_bonus_atk.v) : std::nullopt, std::vector<int8_t>(kPowerI_countsPool + v.i_counts.at, kPowerI_countsPool + v.i_counts.at + v.i_counts.n), std::string_view(v.i_name.p, v.i_name.n), v.i_heavy, v.n);
+        const int64_t got = ::st::s::detail::power(v.i_stats_atk, v.i_bonus_atk.ok ? std::optional<int64_t>(v.i_bonus_atk.v) : std::nullopt, std::vector<int8_t>(kPowerI_countsPool + v.i_counts.at, kPowerI_countsPool + v.i_counts.at + v.i_counts.n), std::string_view(v.i_name.p, v.i_name.n), v.i_heavy, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: power(i_stats_atk=%lld, i_bonus_atk=%s, i_counts=%s, i_name=%.*s, i_heavy=%lld, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2048,7 +2048,7 @@ int RunSConformance() {
     }
     for (const OptVector& v : kOpt) {
         g_code = std::string_view();
-        const int64_t got = detail::opt(v.q, v.q_atk.ok ? std::optional<int64_t>(v.q_atk.v) : std::nullopt, v.n);
+        const int64_t got = ::st::s::detail::opt(v.q, v.q_atk.ok ? std::optional<int64_t>(v.q_atk.v) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: opt(q=%s, q_atk=%s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2060,7 +2060,7 @@ int RunSConformance() {
     }
     for (const SideVector& v : kSide) {
         g_code = std::string_view();
-        const int64_t got = detail::side(v.v, v.v_box_side.ok ? std::optional<int64_t>(v.v_box_side.v) : std::nullopt, v.n);
+        const int64_t got = ::st::s::detail::side(v.v, v.v_box_side.ok ? std::optional<int64_t>(v.v_box_side.v) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: side(v=%.*s, v_box_side=%s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2073,7 +2073,7 @@ int RunSConformance() {
     }
     for (const BoxToneVector& v : kBoxTone) {
         g_code = std::string_view();
-        const int64_t got = detail::boxTone(v.v, v.v_box_tone.ok ? std::optional<::st::s::Tone>(v.v_box_tone.v) : std::nullopt, v.n);
+        const int64_t got = ::st::s::detail::boxTone(v.v, v.v_box_tone.ok ? std::optional<::st::s::Tone>(v.v_box_tone.v) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: boxTone(v=%.*s, v_box_tone=%s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2086,7 +2086,7 @@ int RunSConformance() {
     }
     for (const ShapedVector& v : kShaped) {
         g_code = std::string_view();
-        const int64_t got = detail::shaped(v.h_shape, v.h_shape_box_side.ok ? std::optional<int64_t>(v.h_shape_box_side.v) : std::nullopt, v.n);
+        const int64_t got = ::st::s::detail::shaped(v.h_shape, v.h_shape_box_side.ok ? std::optional<int64_t>(v.h_shape_box_side.v) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: shaped(h_shape=%.*s, h_shape_box_side=%s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2099,7 +2099,7 @@ int RunSConformance() {
     }
     for (const DeepVector& v : kDeep) {
         g_code = std::string_view();
-        const int64_t got = detail::deep(v.h_item, v.h_item_stats_atk.ok ? std::optional<int64_t>(v.h_item_stats_atk.v) : std::nullopt, v.n);
+        const int64_t got = ::st::s::detail::deep(v.h_item, v.h_item_stats_atk.ok ? std::optional<int64_t>(v.h_item_stats_atk.v) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: deep(h_item=%s, h_item_stats_atk=%s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2111,7 +2111,7 @@ int RunSConformance() {
     }
     for (const BadgedVector& v : kBadged) {
         g_code = std::string_view();
-        const int64_t got = detail::badged(v.b_level, std::string_view(v.b_note.p, v.b_note.n), v.n);
+        const int64_t got = ::st::s::detail::badged(v.b_level, std::string_view(v.b_note.p, v.b_note.n), v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: badged(b_level=%lld, b_note=%.*s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2123,7 +2123,7 @@ int RunSConformance() {
     }
     for (const PickVector& v : kPick) {
         g_code = std::string_view();
-        const std::optional<int64_t> got = Pick(v.x.ok ? std::optional<int64_t>(v.x.v) : std::nullopt, v.s.ok ? std::optional<std::string_view>(std::string_view(v.s.p, v.s.n)) : std::nullopt, v.n);
+        const std::optional<int64_t> got = ::st::s::Pick(v.x.ok ? std::optional<int64_t>(v.x.v) : std::nullopt, v.s.ok ? std::optional<std::string_view>(std::string_view(v.s.p, v.s.n)) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: pick(x=%s, s=%s, n=%lld) [%.*s], canon says [%s]\n",
@@ -2150,7 +2150,7 @@ int RunSConformance() {
     }
     for (const LabelVector& v : kLabel) {
         g_code = std::string_view();
-        const std::optional<std::string> got = Label(v.s.ok ? std::optional<std::string_view>(std::string_view(v.s.p, v.s.n)) : std::nullopt, v.n);
+        const std::optional<std::string> got = ::st::s::Label(v.s.ok ? std::optional<std::string_view>(std::string_view(v.s.p, v.s.n)) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: label(s=%s, n=%lld) [%.*s], canon says [%s]\n",
@@ -2177,7 +2177,7 @@ int RunSConformance() {
     }
     for (const LabelOrVector& v : kLabelOr) {
         g_code = std::string_view();
-        const std::string got = LabelOr(v.s.ok ? std::optional<std::string_view>(std::string_view(v.s.p, v.s.n)) : std::nullopt, std::string_view(v.t.p, v.t.n));
+        const std::string got = ::st::s::LabelOr(v.s.ok ? std::optional<std::string_view>(std::string_view(v.s.p, v.s.n)) : std::nullopt, std::string_view(v.t.p, v.t.n));
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
                          "s: labelOr(s=%s, t=%.*s) = %.*s [%.*s], canon says %.*s [%s]\n",
@@ -2189,7 +2189,7 @@ int RunSConformance() {
     }
     for (const RatioVector& v : kRatio) {
         g_code = std::string_view();
-        const float got = Ratio(v.r.ok ? std::optional<float>(v.r.v) : std::nullopt, v.n);
+        const float got = ::st::s::Ratio(v.r.ok ? std::optional<float>(v.r.v) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "s: ratio(r=%s, n=%lld) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2200,7 +2200,7 @@ int RunSConformance() {
     }
     for (const TonedVector& v : kToned) {
         g_code = std::string_view();
-        const int64_t got = Toned(v.t.ok ? std::optional<::st::s::Tone>(v.t.v) : std::nullopt, v.n);
+        const int64_t got = ::st::s::Toned(v.t.ok ? std::optional<::st::s::Tone>(v.t.v) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: toned(t=%s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2211,7 +2211,7 @@ int RunSConformance() {
     }
     for (const TonedStmtVector& v : kTonedStmt) {
         g_code = std::string_view();
-        const int64_t got = TonedStmt(v.t.ok ? std::optional<::st::s::Tone>(v.t.v) : std::nullopt, v.n);
+        const int64_t got = ::st::s::TonedStmt(v.t.ok ? std::optional<::st::s::Tone>(v.t.v) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: tonedStmt(t=%s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2222,7 +2222,7 @@ int RunSConformance() {
     }
     for (const FlagVector& v : kFlag) {
         g_code = std::string_view();
-        const int64_t got = Flag(v.b.ok ? std::optional<bool>(v.b.v) : std::nullopt, v.n);
+        const int64_t got = ::st::s::Flag(v.b.ok ? std::optional<bool>(v.b.v) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: flag(b=%s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2233,7 +2233,7 @@ int RunSConformance() {
     }
     for (const NarrowedVector& v : kNarrowed) {
         g_code = std::string_view();
-        const int64_t got = Narrowed(v.x.ok ? std::optional<int64_t>(v.x.v) : std::nullopt, v.n);
+        const int64_t got = ::st::s::Narrowed(v.x.ok ? std::optional<int64_t>(v.x.v) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: narrowed(x=%s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2244,7 +2244,7 @@ int RunSConformance() {
     }
     for (const HalfVector& v : kHalf) {
         g_code = std::string_view();
-        const std::optional<float> got = Half(v.n);
+        const std::optional<float> got = ::st::s::Half(v.n);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: half(n=%lld) [%.*s], canon says [%s]\n",
@@ -2268,7 +2268,7 @@ int RunSConformance() {
     }
     for (const HalfOrVector& v : kHalfOr) {
         g_code = std::string_view();
-        const double got = HalfOr(v.n, v.y);
+        const double got = ::st::s::HalfOr(v.n, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "s: halfOr(n=%lld, y=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -2279,7 +2279,7 @@ int RunSConformance() {
     }
     for (const WidenedVector& v : kWidened) {
         g_code = std::string_view();
-        const std::optional<double> got = Widened(v.x.ok ? std::optional<float>(v.x.v) : std::nullopt, v.n);
+        const std::optional<double> got = ::st::s::Widened(v.x.ok ? std::optional<float>(v.x.v) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: widened(x=%s, n=%lld) [%.*s], canon says [%s]\n",
@@ -2306,7 +2306,7 @@ int RunSConformance() {
     }
     for (const SignVector& v : kSign) {
         g_code = std::string_view();
-        const std::optional<bool> got = Sign(v.n);
+        const std::optional<bool> got = ::st::s::Sign(v.n);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: sign(n=%lld) [%.*s], canon says [%s]\n",
@@ -2330,7 +2330,7 @@ int RunSConformance() {
     }
     for (const SignedVector& v : kSigned) {
         g_code = std::string_view();
-        const int64_t got = Signed(v.n);
+        const int64_t got = ::st::s::Signed(v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: signed(n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2341,7 +2341,7 @@ int RunSConformance() {
     }
     for (const CountedVector& v : kCounted) {
         g_code = std::string_view();
-        const int64_t got = Counted(v.n);
+        const int64_t got = ::st::s::Counted(v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: counted(n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2352,7 +2352,7 @@ int RunSConformance() {
     }
     for (const SizesVector& v : kSizes) {
         g_code = std::string_view();
-        const int64_t got = Sizes(std::vector<int64_t>(kSizesXsPool + v.xs.at, kSizesXsPool + v.xs.at + v.xs.n), std::vector<float>(kSizesWsPool + v.ws.at, kSizesWsPool + v.ws.at + v.ws.n), v.n);
+        const int64_t got = ::st::s::Sizes(std::vector<int64_t>(kSizesXsPool + v.xs.at, kSizesXsPool + v.xs.at + v.xs.n), std::vector<float>(kSizesWsPool + v.ws.at, kSizesWsPool + v.ws.at + v.ws.n), v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: sizes(xs=%s, ws=%s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2365,7 +2365,7 @@ int RunSConformance() {
     }
     for (const WaitsVector& v : kWaits) {
         g_code = std::string_view();
-        const int64_t got = Waits(std::vector<std::chrono::milliseconds>(kWaitsDsPool + v.ds.at, kWaitsDsPool + v.ds.at + v.ds.n), std::vector<int8_t>(kWaitsCsPool + v.cs.at, kWaitsCsPool + v.cs.at + v.cs.n));
+        const int64_t got = ::st::s::Waits(std::vector<std::chrono::milliseconds>(kWaitsDsPool + v.ds.at, kWaitsDsPool + v.ds.at + v.ds.n), std::vector<int8_t>(kWaitsCsPool + v.cs.at, kWaitsCsPool + v.cs.at + v.cs.n));
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: waits(ds=%s, cs=%s) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2378,7 +2378,7 @@ int RunSConformance() {
     }
     for (const NamesVector& v : kNames) {
         g_code = std::string_view();
-        const std::string got = Names([&]() { std::vector<std::string> l; for (std::size_t i = v.ss.at; i < v.ss.at + v.ss.n; ++i) { l.emplace_back(kNamesSsPool[i].p, kNamesSsPool[i].n); } return l; }(), v.i);
+        const std::string got = ::st::s::Names([&]() { std::vector<std::string> l; for (std::size_t i = v.ss.at; i < v.ss.at + v.ss.n; ++i) { l.emplace_back(kNamesSsPool[i].p, kNamesSsPool[i].n); } return l; }(), v.i);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
                          "s: names(ss=%s, i=%lld) = %.*s [%.*s], canon says %.*s [%s]\n",
@@ -2390,7 +2390,7 @@ int RunSConformance() {
     }
     for (const TallyVector& v : kTally) {
         g_code = std::string_view();
-        const int64_t got = Tally(std::vector<bool>(kTallyBsPool + v.bs.at, kTallyBsPool + v.bs.at + v.bs.n), std::vector<::st::s::Tone>(kTallyTsPool + v.ts.at, kTallyTsPool + v.ts.at + v.ts.n));
+        const int64_t got = ::st::s::Tally(std::vector<bool>(kTallyBsPool + v.bs.at, kTallyBsPool + v.bs.at + v.bs.n), std::vector<::st::s::Tone>(kTallyTsPool + v.ts.at, kTallyTsPool + v.ts.at + v.ts.n));
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: tally(bs=%s, ts=%s) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2403,7 +2403,7 @@ int RunSConformance() {
     }
     for (const PassedVector& v : kPassed) {
         g_code = std::string_view();
-        const int64_t got = Passed(std::vector<int64_t>(kPassedXsPool + v.xs.at, kPassedXsPool + v.xs.at + v.xs.n), std::vector<float>(kPassedWsPool + v.ws.at, kPassedWsPool + v.ws.at + v.ws.n), v.n);
+        const int64_t got = ::st::s::Passed(std::vector<int64_t>(kPassedXsPool + v.xs.at, kPassedXsPool + v.xs.at + v.xs.n), std::vector<float>(kPassedWsPool + v.ws.at, kPassedWsPool + v.ws.at + v.ws.n), v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "s: passed(xs=%s, ws=%s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -2416,7 +2416,7 @@ int RunSConformance() {
     }
     for (const BuiltVector& v : kBuilt) {
         g_code = std::string_view();
-        const View got = Built(v.n, v.x);
+        const View got = ::st::s::Built(v.n, v.x);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: built(n=%lld, x=%.17g) [%.*s], canon says [%s]\n",
@@ -2509,7 +2509,7 @@ int RunSConformance() {
     }
     for (const OrderedVector& v : kOrdered) {
         g_code = std::string_view();
-        const Stats got = Ordered(v.n);
+        const Stats got = ::st::s::Ordered(v.n);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: ordered(n=%lld) [%.*s], canon says [%s]\n",
@@ -2542,7 +2542,7 @@ int RunSConformance() {
     }
     for (const ShownVector& v : kShown) {
         g_code = std::string_view();
-        const View got = detail::shown(v.i_stats_atk, v.i_stats_speed, v.i_stats_wait, v.i_bonus, v.i_bonus_atk.ok ? std::optional<int64_t>(v.i_bonus_atk.v) : std::nullopt, v.i_bonus_speed.ok ? std::optional<float>(v.i_bonus_speed.v) : std::nullopt, v.i_bonus_wait.ok ? std::optional<int64_t>(v.i_bonus_wait.v) : std::nullopt, v.n);
+        const View got = ::st::s::detail::shown(v.i_stats_atk, v.i_stats_speed, v.i_stats_wait, v.i_bonus, v.i_bonus_atk.ok ? std::optional<int64_t>(v.i_bonus_atk.v) : std::nullopt, v.i_bonus_speed.ok ? std::optional<float>(v.i_bonus_speed.v) : std::nullopt, v.i_bonus_wait.ok ? std::optional<int64_t>(v.i_bonus_wait.v) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: shown(i_stats_atk=%lld, i_stats_speed=%.17g, i_stats_wait=%lld, i_bonus=%s, i_bonus_atk=%s, i_bonus_speed=%s, i_bonus_wait=%s, n=%lld) [%.*s], canon says [%s]\n",
@@ -2683,7 +2683,7 @@ int RunSConformance() {
     }
     for (const PickedVector& v : kPicked) {
         g_code = std::string_view();
-        const View got = detail::picked(v.i_stats_atk, v.i_stats_speed, v.i_stats_wait, v.i_bonus, v.i_bonus_atk.ok ? std::optional<int64_t>(v.i_bonus_atk.v) : std::nullopt, v.i_bonus_speed.ok ? std::optional<float>(v.i_bonus_speed.v) : std::nullopt, v.i_bonus_wait.ok ? std::optional<int64_t>(v.i_bonus_wait.v) : std::nullopt, v.n);
+        const View got = ::st::s::detail::picked(v.i_stats_atk, v.i_stats_speed, v.i_stats_wait, v.i_bonus, v.i_bonus_atk.ok ? std::optional<int64_t>(v.i_bonus_atk.v) : std::nullopt, v.i_bonus_speed.ok ? std::optional<float>(v.i_bonus_speed.v) : std::nullopt, v.i_bonus_wait.ok ? std::optional<int64_t>(v.i_bonus_wait.v) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: picked(i_stats_atk=%lld, i_stats_speed=%.17g, i_stats_wait=%lld, i_bonus=%s, i_bonus_atk=%s, i_bonus_speed=%s, i_bonus_wait=%s, n=%lld) [%.*s], canon says [%s]\n",
@@ -2824,7 +2824,7 @@ int RunSConformance() {
     }
     for (const MaybeVector& v : kMaybe) {
         g_code = std::string_view();
-        const std::optional<Stats> got = detail::maybe(v.i_bonus, v.i_bonus_atk.ok ? std::optional<int64_t>(v.i_bonus_atk.v) : std::nullopt, v.i_bonus_speed.ok ? std::optional<float>(v.i_bonus_speed.v) : std::nullopt, v.i_bonus_wait.ok ? std::optional<int64_t>(v.i_bonus_wait.v) : std::nullopt, v.n);
+        const std::optional<Stats> got = ::st::s::detail::maybe(v.i_bonus, v.i_bonus_atk.ok ? std::optional<int64_t>(v.i_bonus_atk.v) : std::nullopt, v.i_bonus_speed.ok ? std::optional<float>(v.i_bonus_speed.v) : std::nullopt, v.i_bonus_wait.ok ? std::optional<int64_t>(v.i_bonus_wait.v) : std::nullopt, v.n);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: maybe(i_bonus=%s, i_bonus_atk=%s, i_bonus_speed=%s, i_bonus_wait=%s, n=%lld) [%.*s], canon says [%s]\n",
@@ -2875,7 +2875,7 @@ int RunSConformance() {
     }
     for (const SpotVector& v : kSpot) {
         g_code = std::string_view();
-        const ::st::f::Spot got = Spot(v.n);
+        const ::st::f::Spot got = ::st::s::Spot(v.n);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: spot(n=%lld) [%.*s], canon says [%s]\n",

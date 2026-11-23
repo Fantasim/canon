@@ -185,7 +185,7 @@ func (g *gen) storedFnDecl(fn *ir.ExportFn) {
 	g.h.printf(declFormat, fmt.Sprintf(signatureFormat, r.typ, r.name, r.params))
 }
 
-// bakedDefinitions define, after detail, the id enums' <Rec>IdFromWire, the accessors, then the stored package fns that are not constexpr (CODEGEN.md §5.3, §5.9, §5.10, §7.1).
+// bakedDefinitions define, after detail, the id enums' <Rec>IdFromWire, the accessors, the stored package fns that are not constexpr, then the key reads' helpers (CODEGEN.md §5.3, §5.9, §5.10, §7.1).
 func (g *gen) bakedDefinitions() {
 	g.idFromWires()
 	g.bakedFinds()
@@ -207,4 +207,5 @@ func (g *gen) bakedDefinitions() {
 			leave()
 		}
 	}
+	g.keyHelperDefs()
 }

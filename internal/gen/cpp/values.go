@@ -24,7 +24,7 @@ var (
 	moveOnlyText string
 )
 
-// detailDecls: package fn prototypes when a pure fn calls one (log-2026-09-24), then §2.7 step 4.
+// detailDecls: package fn prototypes when a pure fn calls one (log-2026-09-24), then §2.7 step 4, the key reads' helpers declared before the pure functions calling them.
 func (g *gen) detailDecls() {
 	if g.callsPackageFn() {
 		for _, fn := range g.p.Fns {
@@ -57,6 +57,7 @@ func (g *gen) detailDecls() {
 			g.h.printf(decodeDeclFormat, g.className(c))
 		}
 	}
+	g.keyHelperDecls()
 	g.pureDecls()
 	g.inputSlots()
 	g.h.line(detailClose)

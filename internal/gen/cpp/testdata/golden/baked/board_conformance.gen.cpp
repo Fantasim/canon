@@ -58,7 +58,7 @@ int RunBoardConformance() {
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
     for (const DoubledVector& v : kDoubled) {
         g_code = std::string_view();
-        const int64_t got = Doubled(v.e, v.n);
+        const int64_t got = ::demo::board::Doubled(v.e, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.board: doubled(e=%.*s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -70,7 +70,7 @@ int RunBoardConformance() {
     }
     for (const CrewNameVector& v : kCrewName) {
         g_code = std::string_view();
-        const std::string got = CrewName(v.t);
+        const std::string got = ::demo::board::CrewName(v.t);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
                          "demo.board: crewName(t=%.*s) = %.*s [%.*s], canon says %.*s [%s]\n",
@@ -82,7 +82,7 @@ int RunBoardConformance() {
     }
     for (const PickColumnVector& v : kPickColumn) {
         g_code = std::string_view();
-        const ColumnId got = PickColumn(v.n);
+        const ColumnId got = ::demo::board::PickColumn(v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.board: pickColumn(n=%lld) = %.*s [%.*s], canon says %.*s [%s]\n",

@@ -107,9 +107,22 @@ func (g *gen) showText(t ir.TypeRef, v string) string {
 		return fmt.Sprintf(stringOfFormat, fmt.Sprintf(boolTextFormat, v))
 	case types.Enum, types.Variant:
 		return fmt.Sprintf(stringOfFormat, fmt.Sprintf(helperFormat, ir.CppToName, v))
+	case types.Ref:
+		return g.showRef(t, v)
 	default:
 		return fmt.Sprintf(stringOfFormat, v)
 	}
+}
+
+// showRef is a ref's key as a std::string, as printArg prints it: an id enum's wire, else its key type's text (CONFORMANCE.md §6.4, §7.2).
+func (g *gen) showRef(t ir.TypeRef, v string) string {
+	if _, id := g.idEnum(t); id {
+		return fmt.Sprintf(stringOfFormat, fmt.Sprintf(helperFormat, ir.CppToWire, v))
+	}
+	if t.Key != nil {
+		return g.showText(*t.Key, v)
+	}
+	return fmt.Sprintf(stringOfFormat, v)
 }
 
 // listElem is a list input's element type; a list without one is malformed IR.

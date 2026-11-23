@@ -64,7 +64,7 @@ func (g *gen) conformance() []byte {
 	return w.bytes()
 }
 
-// vectorSets are the translated methods in declaration order, then the package-level fns.
+// vectorSets are the translated methods in declaration order, then the package-level fns with vectors, each called by its qualified name, ::<namespace>::<Name>.
 func (g *gen) vectorSets() []vectorSet {
 	sc := newScope(conformanceNS)
 	for _, n := range []string{codeGlobal, captureFunc, showFunc} {
@@ -74,12 +74,12 @@ func (g *gen) vectorSets() []vectorSet {
 	for _, m := range g.methods {
 		owner := g.className(m.class)
 		label := m.class.canonName() + qnameSep + m.fn.Name
-		out = append(out, g.vectorSet(sc, m.fn, label, owner, detailPrefix+g.pl.PureName(owner, m.fn)))
+		out = append(out, g.vectorSet(sc, m.fn, label, owner, g.own()+detailPrefix+g.pl.PureName(owner, m.fn)))
 	}
-	for _, fn := range g.pkgFns {
-		call := g.pl.FnName(fn)
+	for _, fn := range g.vectored() {
+		call := g.own() + g.pl.FnName(fn) // qualified: no vector, result or local of the loop hides it
 		if pure := g.pl.SplitPureName(fn); pure != "" {
-			call = detailPrefix + pure // the conformance test calls the pure function (CODEGEN.md §5.10)
+			call = g.own() + detailPrefix + pure // the conformance test calls the pure function (CODEGEN.md §5.10)
 		}
 		out = append(out, g.vectorSet(sc, fn, fn.Name, "", call))
 	}
@@ -224,7 +224,11 @@ func (g *gen) vectorLoop(w *writer, s vectorSet) {
 	}
 	w.linef(1, loopOpenFormat, s.structName, s.arrayName)
 	w.linef(depthTwo, resetCodeLine)
-	w.linef(depthTwo, gotFormat, g.pureResult(s.fn.Result), s.call, strings.Join(args, listSep))
+	got := fmt.Sprintf(helperFormat, s.call, strings.Join(args, listSep))
+	if s.fn.Kind == ir.FnLookup {
+		got = g.lookupGot(s.fn, got)
+	}
+	w.linef(depthTwo, gotFormat, g.pureResult(s.fn.Result), got)
 	if s.cols != nil {
 		g.columnChecks(w, s)
 		w.linef(1, closeBrace)
@@ -306,3 +310,31 @@ func (g *gen) printArg(t ir.TypeRef, v string) (spec, arg string) {
 
 // codeArgs are the `%.*s` arguments of a string or string_view.
 func codeArgs(v string) string { return fmt.Sprintf(viewArgsFormat, v, v) }
+
+// lookupGot is a lookup's public result read at the pure type a translated fn of its result type returns, which its vectors compare as that fn's (CONFORMANCE.md §7.2; DECISIONS 530 (D-INTLOOKUP)): a scalar, a ref (its key, CONFORMANCE.md §6.4) or a record as a translated body reads it, an optional through its presence; internal/conform gives no other result vectors (DECISIONS 594).
+func (g *gen) lookupGot(fn *ir.ExportFn, call string) string {
+	t, optional := resultType(fn.Result)
+	if !optional {
+		return g.storedPure(fn, call)
+	}
+	v := fmt.Sprintf(derefFormat, slotElem)
+	switch t.Kind {
+	case types.String:
+		v = fmt.Sprintf(stringOfFormat, unparen(v))
+	case types.Duration:
+		v += countCall
+	case types.Ref:
+		v = g.refKeyOf(t, v)
+	default:
+	}
+	present := fmt.Sprintf(stepFormat, slotElem, call) + space + fmt.Sprintf(noneReturnFormat, slotElem)
+	return fmt.Sprintf(lambdaFormat, g.pureResult(fn.Result), present, v)
+}
+
+// refKeyOf is the key of the entry v a resolved ref result reaches, as a translated fn returns a ref: a table entry's id, a keyed-list element's key; v itself for a ref held as its key (CONFORMANCE.md §2.1, §6.4).
+func (g *gen) refKeyOf(t ir.TypeRef, v string) string {
+	if target := g.bakedTarget(t); target != nil && target.Type.Kind == types.Table {
+		return v + memberAccess + idGetter + callSuffix
+	}
+	return g.storedKey(t, v)
+}

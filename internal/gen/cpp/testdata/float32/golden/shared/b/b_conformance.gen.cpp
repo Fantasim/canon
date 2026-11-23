@@ -39,7 +39,7 @@ int RunBConformance() {
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
     for (const LevelPickVector& v : kLevelPick) {
         g_code = std::string_view();
-        const float got = detail::Level_pick(v.level, v.n);
+        const float got = ::f32::b::detail::Level_pick(v.level, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "b: Level.pick(level=%.17g, n=%lld) = %.17g [%.*s], canon says %.17g [%s]\n",

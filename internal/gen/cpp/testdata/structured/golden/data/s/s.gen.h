@@ -832,7 +832,7 @@ inline int64_t Signed(int64_t n) {
 /// A match expression on a call's optional Bool bounds a loop: the call is bound once, in expression position.
 inline int64_t Counted(int64_t n) {
     const std::uint64_t t2 = canon::EvalSignals();
-    n = canon::CheckIntRange(n, 0, 10);
+    n = canon::CheckIntRange(n, 0, 10000);
     const std::optional<bool> opt1 = Sign(n);
     const int64_t hi = (!opt1.has_value()) ? n : ((*opt1) ? 1 : 2);
     int64_t t = 0;

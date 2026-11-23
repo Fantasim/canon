@@ -121,7 +121,7 @@ func (t *tr) variable(b *block, ty ir.TypeRef, name, v string) {
 // ownsString reports an expression whose C++ form is already a std::string.
 func ownsString(n ir.PExpr) bool {
 	switch n.(type) {
-	case *ir.Template, *ir.If, *ir.Coalesce, *ir.LocalRef, *ir.CallFn, *ir.Match:
+	case *ir.Template, *ir.If, *ir.Coalesce, *ir.LocalRef, *ir.CallFn, *ir.Match, *ir.KeyRead:
 		return true
 	default:
 		return false
@@ -215,6 +215,8 @@ func (t *tr) structuredExpr(n ir.PExpr, b *block) string {
 		return fmt.Sprintf(sizeFormat, t.operand(x.X, b))
 	case *ir.RecordLit:
 		return t.recordLit(x, b)
+	case *ir.KeyRead:
+		return t.keyRead(x, b)
 	default:
 		// a Block stands only as a body, and nothing else outside these switches.
 		t.g.malformed(fmt.Sprintf(exprFormat, n), t.g.at)
@@ -332,14 +334,20 @@ func (t *tr) callFn(x *ir.CallFn, b *block) string {
 		args[i] = unparen(args[i])
 	}
 	call := fmt.Sprintf(helperFormat, t.g.pl.FnName(x.Fn), strings.Join(args, listSep))
-	switch {
-	case !stored:
+	if !stored {
 		return call
-	case !t.g.pl.Constexpr(x.Fn):
-		return t.g.storedKey(x.Fn.Result, call)
-	case x.Fn.Result.Kind == types.String || x.Fn.Result.Kind == types.LitUnion:
+	}
+	return t.g.storedPure(x.Fn, call)
+}
+
+// storedPure is a call of a baked lookup at the pure type of its scalar or ref result, as a translated body reads it: a String built, a Duration's count, a resolved ref's key (CONFORMANCE.md §2.2, §7.2).
+func (g *gen) storedPure(fn *ir.ExportFn, call string) string {
+	switch {
+	case !g.pl.Constexpr(fn):
+		return g.storedKey(fn.Result, call)
+	case fn.Result.Kind == types.String || fn.Result.Kind == types.LitUnion:
 		return fmt.Sprintf(stringOfFormat, call)
-	case x.Fn.Result.Kind == types.Duration:
+	case fn.Result.Kind == types.Duration:
 		return call + countCall
 	}
 	return call

@@ -395,7 +395,7 @@ int RunShopConformance() {
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
     for (const RewardItemTotalVector& v : kRewardItemTotal) {
         g_code = std::string_view();
-        const int64_t got = detail::RewardItem_total(v.count, v.times);
+        const int64_t got = ::demo::shop::detail::RewardItem_total(v.count, v.times);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: Reward.item.total(count=%lld, times=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -406,7 +406,7 @@ int RunShopConformance() {
     }
     for (const ItemDiscountedVector& v : kItemDiscounted) {
         g_code = std::string_view();
-        const int64_t got = detail::Item_discounted(v.code_, v.pct);
+        const int64_t got = ::demo::shop::detail::Item_discounted(v.code_, v.pct);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: Item.discounted(code=%lld, pct=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -417,7 +417,7 @@ int RunShopConformance() {
     }
     for (const ItemWorthVector& v : kItemWorth) {
         g_code = std::string_view();
-        const int64_t got = detail::Item_worth(v.reward, v.times);
+        const int64_t got = ::demo::shop::detail::Item_worth(v.reward, v.times);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: Item.worth(reward=%.*s, times=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -429,7 +429,7 @@ int RunShopConformance() {
     }
     for (const ItemBonusOrVector& v : kItemBonusOr) {
         g_code = std::string_view();
-        const int64_t got = detail::Item_bonusOr(v.bonus.ok ? std::optional<int64_t>(v.bonus.v) : std::nullopt, v.d);
+        const int64_t got = ::demo::shop::detail::Item_bonusOr(v.bonus.ok ? std::optional<int64_t>(v.bonus.v) : std::nullopt, v.d);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: Item.bonusOr(bonus=%s, d=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -440,7 +440,7 @@ int RunShopConformance() {
     }
     for (const ItemOriginXVector& v : kItemOriginX) {
         g_code = std::string_view();
-        const int64_t got = detail::Item_originX(v.origin_x.ok ? std::optional<int64_t>(v.origin_x.v) : std::nullopt, v.d);
+        const int64_t got = ::demo::shop::detail::Item_originX(v.origin_x.ok ? std::optional<int64_t>(v.origin_x.v) : std::nullopt, v.d);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: Item.originX(origin_x=%s, d=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -452,7 +452,7 @@ int RunShopConformance() {
     }
     for (const ItemNoteOrVector& v : kItemNoteOr) {
         g_code = std::string_view();
-        const std::string got = detail::Item_noteOr(v.note.ok ? std::optional<std::string_view>(std::string_view(v.note.p, v.note.n)) : std::nullopt, std::string_view(v.s.p, v.s.n));
+        const std::string got = ::demo::shop::detail::Item_noteOr(v.note.ok ? std::optional<std::string_view>(std::string_view(v.note.p, v.note.n)) : std::nullopt, std::string_view(v.s.p, v.s.n));
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
                          "demo.shop: Item.noteOr(note=%s, s=%.*s) = %.*s [%.*s], canon says %.*s [%s]\n",
@@ -464,7 +464,7 @@ int RunShopConformance() {
     }
     for (const NodeNextLabelVector& v : kNodeNextLabel) {
         g_code = std::string_view();
-        const std::string got = detail::Node_nextLabel(v.next_label.ok ? std::optional<std::string_view>(std::string_view(v.next_label.p, v.next_label.n)) : std::nullopt, std::string_view(v.s.p, v.s.n));
+        const std::string got = ::demo::shop::detail::Node_nextLabel(v.next_label.ok ? std::optional<std::string_view>(std::string_view(v.next_label.p, v.next_label.n)) : std::nullopt, std::string_view(v.s.p, v.s.n));
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
                          "demo.shop: Node.nextLabel(next_label=%s, s=%.*s) = %.*s [%.*s], canon says %.*s [%s]\n",
@@ -476,7 +476,7 @@ int RunShopConformance() {
     }
     for (const MixVector& v : kMix) {
         g_code = std::string_view();
-        const int64_t got = Mix(v.a, v.b, v.c, v.d);
+        const int64_t got = ::demo::shop::Mix(v.a, v.b, v.c, v.d);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: mix(a=%lld, b=%lld, c=%lld, d=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -488,7 +488,7 @@ int RunShopConformance() {
     }
     for (const LabelVector& v : kLabel) {
         g_code = std::string_view();
-        const std::string got = Label(v.t, v.n);
+        const std::string got = ::demo::shop::Label(v.t, v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
                          "demo.shop: label(t=%.*s, n=%lld) = %.*s [%.*s], canon says %.*s [%s]\n",
@@ -500,7 +500,7 @@ int RunShopConformance() {
     }
     for (const NulLabelVector& v : kNulLabel) {
         g_code = std::string_view();
-        const std::string got = NulLabel(v.n);
+        const std::string got = ::demo::shop::NulLabel(v.n);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
                          "demo.shop: nulLabel(n=%lld) = %.*s [%.*s], canon says %.*s [%s]\n",
@@ -511,7 +511,7 @@ int RunShopConformance() {
     }
     for (const RatioVector& v : kRatio) {
         g_code = std::string_view();
-        const double got = Ratio(v.a, v.b);
+        const double got = ::demo::shop::Ratio(v.a, v.b);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "demo.shop: ratio(a=%.17g, b=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -522,7 +522,7 @@ int RunShopConformance() {
     }
     for (const GrowVector& v : kGrow) {
         g_code = std::string_view();
-        const int64_t got = Grow(v.x);
+        const int64_t got = ::demo::shop::Grow(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: grow(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -533,7 +533,7 @@ int RunShopConformance() {
     }
     for (const HalfVector& v : kHalf) {
         g_code = std::string_view();
-        const int64_t got = Half(v.d);
+        const int64_t got = ::demo::shop::Half(v.d);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: half(d=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -544,7 +544,7 @@ int RunShopConformance() {
     }
     for (const PickVector& v : kPick) {
         g_code = std::string_view();
-        const int64_t got = Pick(v.flag, v.a, v.b);
+        const int64_t got = ::demo::shop::Pick(v.flag, v.a, v.b);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: pick(flag=%s, a=%lld, b=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -556,7 +556,7 @@ int RunShopConformance() {
     }
     for (const SafeVector& v : kSafe) {
         g_code = std::string_view();
-        const bool got = Safe(v.a, v.b);
+        const bool got = ::demo::shop::Safe(v.a, v.b);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: safe(a=%lld, b=%lld) = %s [%.*s], canon says %s [%s]\n",
@@ -567,7 +567,7 @@ int RunShopConformance() {
     }
     for (const AroundVector& v : kAround) {
         g_code = std::string_view();
-        const int64_t got = Around(v.x);
+        const int64_t got = ::demo::shop::Around(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: around(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -578,7 +578,7 @@ int RunShopConformance() {
     }
     for (const ShrinkVector& v : kShrink) {
         g_code = std::string_view();
-        const float got = Shrink(v.x);
+        const float got = ::demo::shop::Shrink(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "demo.shop: shrink(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -589,7 +589,7 @@ int RunShopConformance() {
     }
     for (const RoundedVector& v : kRounded) {
         g_code = std::string_view();
-        const int64_t got = Rounded(v.x);
+        const int64_t got = ::demo::shop::Rounded(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: rounded(x=%.17g) = %lld [%.*s], canon says %lld [%s]\n",
@@ -600,7 +600,7 @@ int RunShopConformance() {
     }
     for (const ClampToVector& v : kClampTo) {
         g_code = std::string_view();
-        const int64_t got = ClampTo(v.x, v.hi);
+        const int64_t got = ::demo::shop::ClampTo(v.x, v.hi);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: clampTo(x=%lld, hi=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -611,7 +611,7 @@ int RunShopConformance() {
     }
     for (const MinOfVector& v : kMinOf) {
         g_code = std::string_view();
-        const int64_t got = MinOf(v.a, v.b, v.c);
+        const int64_t got = ::demo::shop::MinOf(v.a, v.b, v.c);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: minOf(a=%lld, b=%lld, c=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -623,7 +623,7 @@ int RunShopConformance() {
     }
     for (const IsLoudVector& v : kIsLoud) {
         g_code = std::string_view();
-        const bool got = IsLoud(v.t);
+        const bool got = ::demo::shop::IsLoud(v.t);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: isLoud(t=%.*s) = %s [%.*s], canon says %s [%s]\n",
@@ -634,7 +634,7 @@ int RunShopConformance() {
     }
     for (const LevelUpVector& v : kLevelUp) {
         g_code = std::string_view();
-        const int64_t got = LevelUp(v.level);
+        const int64_t got = ::demo::shop::LevelUp(v.level);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: levelUp(level=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -645,7 +645,7 @@ int RunShopConformance() {
     }
     for (const GuardedVector& v : kGuarded) {
         g_code = std::string_view();
-        const int64_t got = Guarded(v.x, v.y);
+        const int64_t got = ::demo::shop::Guarded(v.x, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: guarded(x=%lld, y=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -656,7 +656,7 @@ int RunShopConformance() {
     }
     for (const RescopedVector& v : kRescoped) {
         g_code = std::string_view();
-        const int64_t got = Rescoped(v.x);
+        const int64_t got = ::demo::shop::Rescoped(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: rescoped(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -667,7 +667,7 @@ int RunShopConformance() {
     }
     for (const EchoVector& v : kEcho) {
         g_code = std::string_view();
-        const std::string got = Echo(std::string_view(v.s.p, v.s.n));
+        const std::string got = ::demo::shop::Echo(std::string_view(v.s.p, v.s.n));
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
                          "demo.shop: echo(s=%.*s) = %.*s [%.*s], canon says %.*s [%s]\n",
@@ -678,7 +678,7 @@ int RunShopConformance() {
     }
     for (const PickShelfVector& v : kPickShelf) {
         g_code = std::string_view();
-        const std::string got = PickShelf(v.front);
+        const std::string got = ::demo::shop::PickShelf(v.front);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
             std::fprintf(stderr,
                          "demo.shop: pickShelf(front=%s) = %.*s [%.*s], canon says %.*s [%s]\n",
@@ -689,7 +689,7 @@ int RunShopConformance() {
     }
     for (const UnitVector& v : kUnit) {
         g_code = std::string_view();
-        const double got = Unit(v.x);
+        const double got = ::demo::shop::Unit(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "demo.shop: unit(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -700,7 +700,7 @@ int RunShopConformance() {
     }
     for (const IncVector& v : kInc) {
         g_code = std::string_view();
-        const int64_t got = Inc(v.new_);
+        const int64_t got = ::demo::shop::Inc(v.new_);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: inc(new=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -711,7 +711,7 @@ int RunShopConformance() {
     }
     for (const IncTwiceVector& v : kIncTwice) {
         g_code = std::string_view();
-        const int64_t got = IncTwice(v.x);
+        const int64_t got = ::demo::shop::IncTwice(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: incTwice(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",

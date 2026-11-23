@@ -31,6 +31,9 @@ const (
 	space                = " "
 	listSep              = ", "
 	concat               = " + "
+	unsignedOffsetFormat = "static_cast<uint64_t>(%s) - static_cast<uint64_t>(%s)"
+	widthFault           = "canon::WidthFault"
+	rangeFault           = "canon::RangeFault"
 	quoteMark            = "\""
 	underscore           = "_"
 	reservedRun          = "__"
@@ -362,7 +365,7 @@ const (
 	loopOpenFormat          = "for (const %s& v : %s) {"
 	resetCodeLine           = "g_code = std::string_view();"
 	gotVar                  = "got"
-	gotFormat               = "const %s got = %s(%s);"
+	gotFormat               = "const %s got = %s;"
 	differsFormat           = "%s != %s"
 	andSep                  = " && "
 	unionCheckFormat        = "if (%s) dec.Fail(%s, \"unknown value \" + %s);"
@@ -460,9 +463,6 @@ const (
 	snapHolder         = "snap->"
 	snapCtx            = "*snap"
 )
-
-// containerNames are the members every container class declares (CODEGEN.md §5.9).
-var containerNames = []string{"Len", "At", "All", findName, rowsField}
 
 // escapes are the bytes a C++ string literal writes with a backslash; other controls are octal.
 var escapes = map[byte]string{'"': `\"`, '\\': `\\`, '\n': `\n`, '\t': `\t`}

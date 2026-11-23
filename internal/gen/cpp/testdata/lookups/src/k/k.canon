@@ -1,0 +1,329 @@
+/// Package-level integer lookups and key reads in C++: DECISIONS 530 (D-INTLOOKUP), 531 (D-KEYREAD).
+package k
+
+import ext
+
+/// A tier.
+enum Tier { low, mid, high }
+
+/// No member.
+enum Nothing { }
+
+/// A note.
+record Note {
+  /// Its weight.
+  weight: Int
+}
+
+/// A rate row.
+record Rate {
+  /// Its bonus.
+  bonus: Int(0..=500)
+  /// Its name.
+  name: String
+  /// Its wait.
+  wait: Duration
+  /// Its ratio.
+  ratio: Float32
+  /// Its scale.
+  scale: Float
+  /// Its tier.
+  tier: Tier
+  /// Whether it is on.
+  on: Bool
+  /// Its note, if any.
+  note: Note?
+  /// Its tag, if any.
+  tag: String?
+}
+
+/// A small row, keyed by an Int8.
+record Small {
+  /// Its key.
+  n: Int8
+  /// Its exp.
+  exp: Int
+}
+
+/// A pick: a ref and an optional ref.
+record Pick {
+  /// Its rate.
+  rate: ref rates
+  /// Its small row, if any.
+  small: ref smalls?
+  /// Its weight.
+  w: Int
+}
+
+/// Refs into another package.
+record Out {
+  /// A foreign ref.
+  fr: ref ext.rows
+  /// An optional foreign ref.
+  fo: ref ext.rows?
+  /// An optional foreign keyed-list ref.
+  fl: ref ext.lvs?
+}
+
+/// An item.
+record Item {
+  /// Its base price.
+  base: Int
+
+  /// Its price under rate k.
+  export fn price(self, k: String) -> Int { return self.base + rates[k].bonus }
+}
+
+/// The rates.
+let rates: table Rate = {
+  basic { bonus: 1, name: "plain", wait: 2s, ratio: 1.5, scale: 2.0, tier: mid, on: true, note: none, tag: none }
+  rare { bonus: 5, name: "shiny", wait: 3s, ratio: 0.5, scale: 4.0, tier: high, on: true, note: { weight: 3 }, tag: "gold" }
+}
+
+/// Rows keyed by an Int8.
+let smalls: [Small] keyed by n = [{ n: 1, exp: 10 }, { n: -2, exp: 20 }]
+
+/// Bonus by level.
+let byLevel: {Int: Int} = { 1: 10, 2: 20 }
+
+/// Labels by tier.
+let labels: {Tier: String} = { low: "l", high: "h" }
+
+/// Optional Int values: a key with none is still a key.
+let opts: {String: Int?} = { "a": 1, "b": none }
+
+/// Optional record values.
+let notes: {String: Note?} = { "a": { weight: 1 }, "b": none }
+
+/// A value named like a key helper's parameter.
+let k: {String: Int} = { "a": 1 }
+
+/// A value named like a key helper's element.
+let e: {String: Int} = { "b": 2 }
+
+/// A value whose C++ accessor is named like a key helper's parameter.
+@cpp(name: "k")
+let boost: {String: Int} = { "c": 3 }
+
+/// A value whose C++ accessor is named like a key helper's element.
+@cpp(name: "e")
+let extra: {String: Int} = { "d": 4 }
+
+/// A real-exponent bonus over a small range: 21 cells.
+export fn upgradeBonus(upgrade: Int(0..=20)) -> Int { return floor(pow(Float(upgrade), 1.2)) }
+
+/// A sized and refined byte.
+export fn twice(b: UInt8(1..=10)) -> Int { return b * 2 + 1 }
+
+/// A negative lower bound.
+export fn shifted(n: Int8(-3..=3)) -> Int { return n * 10 }
+
+/// An enum, an integer and a Bool, row-major.
+export fn grid(t: Tier, n: Int(1..=4), on: Bool) -> Int {
+  let base = match t {
+    low => 100
+    mid => 200
+    high => 300
+  }
+  if on {
+    return base + n
+  }
+  return base - n
+}
+
+/// A String result.
+export fn label(n: Int(0..=2)) -> String { return "n{n}" }
+
+/// A Duration result.
+export fn waitOf(n: Int(0..=2)) -> Duration { return 1s }
+
+/// An enum result.
+export fn tierOf(n: Int(0..=2)) -> Tier {
+  if n == 2 {
+    return high
+  }
+  return low
+}
+
+/// An optional result.
+export fn maybeOf(n: Int(0..=3)) -> Int? {
+  if n == 0 {
+    return none
+  }
+  return n
+}
+
+/// An optional String result.
+export fn tagOf(n: Int(0..=3)) -> String? {
+  if n == 0 {
+    return none
+  }
+  return "t{n}"
+}
+
+/// A record result.
+export fn noteOf(n: Int(0..=3)) -> Note { return { weight: n } }
+
+/// An optional Duration result.
+export fn waitOpt(n: Int(0..=3)) -> Duration? {
+  if n == 0 {
+    return none
+  }
+  return 2s
+}
+
+/// A ref result, compared as its key.
+export fn rateOf(n: Int(0..=1)) -> ref rates {
+  if n == 0 {
+    return rates.basic
+  }
+  return rates.rare
+}
+
+/// An optional ref result into a table.
+export fn rateOpt(n: Int(0..=2)) -> ref rates? {
+  if n == 0 {
+    return none
+  }
+  return rates.rare
+}
+
+/// An optional ref result into a keyed list.
+export fn smallOpt(n: Int(0..=1)) -> ref smalls? {
+  if n == 0 {
+    return none
+  }
+  return smalls[-2]
+}
+
+/// A record result with a ref and an optional ref, compared as their keys.
+export fn pickOf(n: Int(0..=2)) -> Pick {
+  if n == 0 {
+    return { rate: rates.basic, small: none, w: n }
+  }
+  return { rate: rates.rare, small: smalls[-2], w: n }
+}
+
+/// A record result holding refs into another package, compared as their keys.
+export fn outOf(n: Int(0..=1)) -> Out {
+  if n == 0 {
+    return { fr: ext.rows.x, fo: none, fl: none }
+  }
+  return { fr: ext.rows.y, fo: ext.rows.x, fl: ext.lvs[2] }
+}
+
+/// Another package's record whose refs that package resolves.
+export fn holdOf(n: Int(0..=1)) -> ext.Hold {
+  if n == 0 {
+    return { r: ext.rows.x, o: none, l: none }
+  }
+  return { r: ext.rows.y, o: ext.rows.x, l: ext.lvs[2] }
+}
+
+/// The least int64 as the lower bound.
+export fn least(n: Int(-9223372036854775808..=-9223372036854775806)) -> Int { return n + 9223372036854775807 }
+
+/// The greatest int64 as the upper bound.
+export fn most(n: Int(9223372036854775805..=9223372036854775807)) -> Int { return n - 9223372036854775800 }
+
+/// No cell: an empty enum beside five wide integers.
+export fn wide(e: Nothing, a: Int(0..=8000), b: Int(0..=8000), c: Int(0..=8000), d: Int(0..=8000), f: Int(0..=8000)) -> Int { return a }
+
+/// No cell: seven bytes beside an empty enum.
+export fn bytes(a: UInt8, b: UInt8, c: UInt8, d: UInt8, e: Nothing, f: UInt8, g: UInt8, h: UInt8) -> Int { return 1 }
+
+/// No cell: an integer whose own count passes the cap, its values left out (DECISIONS 593).
+export fn huge(e: Nothing, n: Int(0..=100000)) -> Int { return n }
+
+/// A lookup named like the conformance loop's result.
+@cpp(name: "got")
+export fn gotIt(n: Int(0..=2)) -> Int { return n * 3 }
+
+/// A translated fn named like the conformance loop's vector.
+@cpp(name: "v")
+export fn vee(n: Int) -> Int { return n + 1 }
+
+/// No cell: a full-width integer before an empty enum, its index unsigned.
+export fn z(n: Int(-9223372036854775808..=9223372036854775807), e: Nothing) -> Int { return 0 }
+
+/// Has-forms on a map with optional values.
+export fn hasOpt(x: String) -> Bool { return x in opts and opts.contains(x) }
+
+/// The same on optional records.
+export fn hasNote(x: String) -> Bool { return notes.contains(x) or x in notes }
+
+/// A key read of each scalar type: Int.
+export fn bonus(k: String) -> Int { return rates[k].bonus }
+
+/// String.
+export fn nameAt(k: String) -> String { return rates[k].name }
+
+/// Duration.
+export fn waitAt(k: String) -> Duration { return rates[k].wait }
+
+/// Float32.
+export fn ratioAt(k: String) -> Float32 { return rates[k].ratio }
+
+/// Float.
+export fn scaleAt(k: String) -> Float { return rates[k].scale }
+
+/// Enum.
+export fn tierAt(k: String) -> Tier { return rates[k].tier }
+
+/// Bool.
+export fn onAt(k: String) -> Bool { return rates[k].on }
+
+/// A missing key carries on with the zero.
+export fn bonusPlus(k: String) -> Int { return rates[k].bonus + 1 }
+
+/// Get, through an optional step.
+export fn weightOr(k: String) -> Int { return rates.get(k)?.note?.weight ?? -1 }
+
+/// Get of an optional String.
+export fn tagOr(k: String) -> String { return rates.find(k)?.tag ?? "none" }
+
+/// Get of a Float32 at Float.
+export fn ratioOr(k: String, d: Float) -> Float { return rates.get(k)?.ratio ?? d }
+
+/// An Int key into Int8 keys, never narrowed.
+export fn smallAt(n: Int) -> Int { return smalls[n].exp }
+
+/// The same, by get.
+export fn smallOr(n: Int) -> Int { return smalls.get(n)?.exp ?? 7 }
+
+/// Has.
+export fn has(k: String) -> Bool { return rates.hasKey(k) }
+
+/// Keyed list has.
+export fn hasSmall(n: Int) -> Bool { return smalls.hasKey(n) }
+
+/// Map index.
+export fn levelAt(n: Int) -> Int { return byLevel[n] }
+
+/// Map get.
+export fn levelOr(n: Int) -> Int { return byLevel.get(n) ?? 0 }
+
+/// Map contains and in.
+export fn known(n: Int, t: Tier) -> Bool { return byLevel.contains(n) and t in labels }
+
+/// Enum-keyed map of Strings: mid is missing.
+export fn labelAt(t: Tier, suffix: String) -> String { return "{labels[t]}{suffix}" }
+
+/// Reads the values named like a helper's locals, by name and by accessor.
+export fn shadows(x: String) -> Int { return (k.get(x) ?? 0) + (e.get(x) ?? 0) + (boost.get(x) ?? 0) + (extra.get(x) ?? 0) }
+
+/// The same by index.
+export fn shadowAt(x: String) -> Int { return boost[x] + extra[x] }
+
+/// Calls a lookup and reads by key.
+export fn total(k: String, u: Int) -> Int { return bonus(k) + upgradeBonus(u) + levelOr(u) }
+
+test "lookups and key reads" {
+  let i: Item = { base: 1 }
+  expect i.price("rare") == 6
+  expect i.price("none") fails E4002
+  expect upgradeBonus(4) == 5
+  expect bonus("rare") == 5
+}
+
+emit cpp { out: "@out/cpp/k", namespace: "lk::k", mode: baked }

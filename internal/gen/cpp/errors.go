@@ -93,7 +93,8 @@ const (
 	patternOutside     = "an input pattern outside EVALUATION.md §11.3's subset"
 	inlineFields       = "an optional or non-variant @json(inline) field"
 	methodCalls        = "a call to another export method"
-	lookupParams       = "a finite parameter that is not an enum or a Bool"
+	lookupParams       = "a finite parameter that is not an enum, a Bool or a package-level fn's integer"
+	keyReadValue       = "a key read of no table, keyed list or map, or outside a baked emit"
 	unknownReads       = "a read of self that is not a path of fields"
 	inlineFoldKeys     = "an inline variant key equal to another key of its parent but for letter case"
 	bakedReload        = "a @reload value in baked mode"
@@ -225,8 +226,12 @@ const (
 	mapFromFormat    = "%[1]s = canon::FlatMap<%[2]s, %[3]s>::FromEntries(std::move(me%[4]d));"
 )
 
-// A baked emit's id enums, data, accessors and constexpr lookups (CODEGEN.md §5.3, §5.9, §5.10, §7.3; decision 293).
+// A baked emit's id enums, data, accessors, constexpr lookups, integer lookups' entry checks and key reads' helpers (CODEGEN.md §5.3, §5.9, §5.10, §7.3; DECISIONS 293, 530 (D-INTLOOKUP), 531 (D-KEYREAD)).
 const (
+	faultFormat           = "if (%s) { %s(); %s = %s; }"
+	keyEntryFormat        = "const %s* %s = %s;"
+	keyMissingFormat      = "if (%s == nullptr) { canon::KeyNotFound(); return %s; }"
+	keyAbortFormat        = "if (%s == nullptr) { canon::KeyNotFound(); std::abort(); }"
 	dataPrefix            = "d."
 	dataGetFormat         = "detail::%s::Get().%s"
 	rowRefFormat          = "auto& %s = %s.rows_[%d];"

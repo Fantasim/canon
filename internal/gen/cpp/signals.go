@@ -50,6 +50,8 @@ func structuredSignals(n ir.PExpr) bool {
 		return signals(x.X)
 	case *ir.Len:
 		return signals(x.X)
+	case *ir.KeyRead:
+		return x.Form == ir.KeyIndex || signals(x.Key) // E4002 (DECISIONS 531)
 	default:
 		return false
 	}

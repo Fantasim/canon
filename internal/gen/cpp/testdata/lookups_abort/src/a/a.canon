@@ -1,0 +1,13 @@
+/// A key read into values of an empty enum, which has no zero: DECISIONS 531 (D-KEYREAD).
+package a
+
+/// No member.
+enum Nothing { }
+
+/// Values of no member: necessarily empty.
+let nothings: {String: Nothing} = {}
+
+/// Every call signals E4002; with a handler that returns, it aborts.
+export fn nothingAt(s: String) -> Nothing { return nothings[s] }
+
+emit cpp { out: "@out/cpp/a", namespace: "lk::a", mode: baked }

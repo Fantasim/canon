@@ -1,0 +1,53 @@
+/// A foreign package whose refs a lookup's record result holds: DECISIONS 530 (D-INTLOOKUP).
+package ext
+
+/// A row.
+record Row {
+  /// Its n.
+  n: Int
+}
+
+/// A level.
+record Lv {
+  /// Its key.
+  level: Int
+}
+
+/// A record holding refs this package resolves.
+record Hold {
+  /// A ref.
+  r: ref rows
+  /// An optional ref.
+  o: ref rows?
+  /// An optional keyed-list ref.
+  l: ref lvs?
+}
+
+/// An enum whose C++ name is a key helper's parameter's.
+enum Kind @cpp(name: "k") { a, b }
+
+/// Optional values of the enum named k in C++.
+let kinds: {String: Kind?} = { "x": a, "y": none }
+
+/// The rows.
+let rows: table Row = {
+  x { n: 1 }
+  y { n: 2 }
+}
+
+/// The levels.
+let lvs: [Lv] keyed by level = [{ level: 1 }, { level: 2 }]
+
+/// A lookup named like the conformance loop's optional local.
+@cpp(name: "e")
+export fn maybe(n: Int(0..=3)) -> Int? {
+  if n == 0 {
+    return none
+  }
+  return n
+}
+
+/// A key test whose element type is named like the helper's parameter.
+export fn hasKind(x: String) -> Bool { return x in kinds }
+
+emit cpp { out: "@out/cpp/ext", namespace: "lk::ext", mode: baked }

@@ -1248,7 +1248,7 @@ int RunLConformance() {
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
     for (const RarityVector& v : kRarity) {
         g_code = std::string_view();
-        const int64_t got = Rarity(v.n, v.rate);
+        const int64_t got = ::f32::l::Rarity(v.n, v.rate);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "l: rarity(n=%lld, rate=%.17g) = %lld [%.*s], canon says %lld [%s]\n",
@@ -1259,7 +1259,7 @@ int RunLConformance() {
     }
     for (const Fused32Vector& v : kFused32) {
         g_code = std::string_view();
-        const float got = Fused32(v.x);
+        const float got = ::f32::l::Fused32(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "l: fused32(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -1270,7 +1270,7 @@ int RunLConformance() {
     }
     for (const Fused64Vector& v : kFused64) {
         g_code = std::string_view();
-        const double got = Fused64(v.x);
+        const double got = ::f32::l::Fused64(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "l: fused64(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -1281,7 +1281,7 @@ int RunLConformance() {
     }
     for (const PairVector& v : kPair) {
         g_code = std::string_view();
-        const float got = Pair(v.a, v.b);
+        const float got = ::f32::l::Pair(v.a, v.b);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "l: pair(a=%.17g, b=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -1292,7 +1292,7 @@ int RunLConformance() {
     }
     for (const LowestVector& v : kLowest) {
         g_code = std::string_view();
-        const float got = Lowest(v.a, v.b);
+        const float got = ::f32::l::Lowest(v.a, v.b);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "l: lowest(a=%.17g, b=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -1303,7 +1303,7 @@ int RunLConformance() {
     }
     for (const BoundedVector& v : kBounded) {
         g_code = std::string_view();
-        const float got = Bounded(v.a, v.b);
+        const float got = ::f32::l::Bounded(v.a, v.b);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "l: bounded(a=%.17g, b=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -1314,7 +1314,7 @@ int RunLConformance() {
     }
     for (const TriVector& v : kTri) {
         g_code = std::string_view();
-        const float got = Tri(v.a, v.b, v.c);
+        const float got = ::f32::l::Tri(v.a, v.b, v.c);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "l: tri(a=%.17g, b=%.17g, c=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -1326,7 +1326,7 @@ int RunLConformance() {
     }
     for (const ByRoundVector& v : kByRound) {
         g_code = std::string_view();
-        const float got = ByRound(v.f, v.y);
+        const float got = ::f32::l::ByRound(v.f, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "l: byRound(f=%.17g, y=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -1337,7 +1337,7 @@ int RunLConformance() {
     }
     for (const ByRoundLateVector& v : kByRoundLate) {
         g_code = std::string_view();
-        const float got = ByRoundLate(v.y, v.f);
+        const float got = ::f32::l::ByRoundLate(v.y, v.f);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "l: byRoundLate(y=%.17g, f=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -1348,7 +1348,7 @@ int RunLConformance() {
     }
     for (const ThreeVector& v : kThree) {
         g_code = std::string_view();
-        const float got = Three(v.f, v.g, v.y);
+        const float got = ::f32::l::Three(v.f, v.g, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "l: three(f=%.17g, g=%.17g, y=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -1360,7 +1360,7 @@ int RunLConformance() {
     }
     for (const ByMinVector& v : kByMin) {
         g_code = std::string_view();
-        const float got = ByMin(v.f, v.y);
+        const float got = ::f32::l::ByMin(v.f, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "l: byMin(f=%.17g, y=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -1371,7 +1371,7 @@ int RunLConformance() {
     }
     for (const ByClampVector& v : kByClamp) {
         g_code = std::string_view();
-        const float got = ByClamp(v.f, v.y);
+        const float got = ::f32::l::ByClamp(v.f, v.y);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "l: byClamp(f=%.17g, y=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",
@@ -1382,7 +1382,7 @@ int RunLConformance() {
     }
     for (const FromIntVector& v : kFromInt) {
         g_code = std::string_view();
-        const float got = FromInt(v.i);
+        const float got = ::f32::l::FromInt(v.i);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "l: fromInt(i=%lld) = %.17g [%.*s], canon says %.17g [%s]\n",

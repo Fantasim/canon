@@ -33,7 +33,7 @@ int RunAppConformance() {
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
     for (const WarmVector& v : kWarm) {
         g_code = std::string_view();
-        const bool got = Warm(v.c);
+        const bool got = ::demo::app::Warm(v.c);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.app: warm(c=%.*s) = %s [%.*s], canon says %s [%s]\n",

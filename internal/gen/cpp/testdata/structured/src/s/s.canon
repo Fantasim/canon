@@ -317,7 +317,7 @@ export fn signed(n: Int) -> Int {
 }
 
 /// A match expression on a call's optional Bool bounds a loop: the call is bound once, in expression position.
-export fn counted(n: Int(0..=10)) -> Int {
+export fn counted(n: Int(0..=10_000)) -> Int {
   let hi = match sign(n) {
     true => 1
     false => 2

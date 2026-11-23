@@ -42,7 +42,10 @@ type stBuilt struct {
 var stBuilds = map[string]*stBuilt{"baked": {}, "data": {}}
 
 // stGenerate builds the fixture through the real pipeline in one mode, so the vectors are the evaluator's, and returns its C++ outputs.
-func stGenerate(mode string) (map[string][]byte, error) {
+func stGenerate(mode string) (map[string][]byte, error) { return buildFixture(stSrc, mode) }
+
+// buildFixture builds the Canon sources under src through the real pipeline, each `mode: baked` made mode, and returns the C++ outputs by path under @out/cpp/.
+func buildFixture(src, mode string) (map[string][]byte, error) {
 	dir, err := os.MkdirTemp("", "cppgen-st-")
 	if err != nil {
 		return nil, err
@@ -51,11 +54,11 @@ func stGenerate(mode string) (map[string][]byte, error) {
 	if err := os.WriteFile(filepath.Join(dir, "project.canon"), []byte(stProject), 0o644); err != nil {
 		return nil, err
 	}
-	err = fs.WalkDir(os.DirFS(stSrc), ".", func(p string, d fs.DirEntry, err error) error {
+	err = fs.WalkDir(os.DirFS(src), ".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || path.Ext(p) != ".canon" {
 			return err
 		}
-		data, err := os.ReadFile(filepath.Join(stSrc, filepath.FromSlash(p)))
+		data, err := os.ReadFile(filepath.Join(src, filepath.FromSlash(p)))
 		if err != nil {
 			return err
 		}
@@ -126,7 +129,7 @@ func TestStructuredConformanceRuns(t *testing.T) {
 	for _, mode := range stModes {
 		t.Run(mode, func(t *testing.T) {
 			t.Parallel()
-			dir, sources := stLayout(t, stFiles(t, mode))
+			dir, sources := stLayout(t, stFiles(t, mode), stMain)
 			compilers, include := cxx.Toolchain(t)
 			var mu sync.Mutex
 			var wg sync.WaitGroup
@@ -152,7 +155,7 @@ func TestStructuredConformanceRuns(t *testing.T) {
 }
 
 // stLayout writes the outputs under one directory as the build lays them out, s's header including "../f/f.gen.h", and the driver as main.cpp; it returns the translation units, the driver last.
-func stLayout(t *testing.T, files map[string][]byte) (dir string, sources []string) {
+func stLayout(t *testing.T, files map[string][]byte, driver string) (dir string, sources []string) {
 	t.Helper()
 	dir = t.TempDir()
 	for _, p := range slices.Sorted(maps.Keys(files)) {
@@ -167,7 +170,7 @@ func stLayout(t *testing.T, files map[string][]byte) (dir string, sources []stri
 			sources = append(sources, p)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(dir, "main.cpp"), []byte(stMain), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "main.cpp"), []byte(driver), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return dir, append(sources, "main.cpp")
