@@ -6990,6 +6990,18 @@ round 2", "PS1 review", "PS2 round 2"):
      F32-TS): TypeScript has one number type, so a host can pass `0.1`, a value Go and C++
      cannot pass; without it a `Float32` result could return a value that is no binary32.
 
+589. **A range that admits no value of its type is empty, `E3023` (TYPES.md §7.4; follows 535;
+     generalises §7.4's `lo > hi`).** A range that admits no value of its type is empty,
+     `E3023` (TYPES.md §7.4): the type's values are its own value set (each sized integer,
+     `Duration`, a length or count, a float type's finite values with bounds at its width,
+     535) narrowed by a named type's refinements; a bound with its own finding is not judged
+     again. It refuses source 0.3 accepted. Reason (v0.4 run, F32-GO, CHECK-EMPTYBOUND):
+     a `Float32` or `Float` range empty at the bottom (`..-3.4028235e38`) generated Go that does
+     not compile (`-Inf`), in 0.3 too; §7.4 refused only `lo > hi`, so `Int8(..=-129)` and,
+     with `type P = Int(0..)`, `P(-5..-1)` were accepted though no value can be stored, while
+     §7.4 already makes a refinement on a named type add to its own (`Penya(..=1000)` with
+     `Penya = Int(0..)` means `0..=1000`).
+
 591. **A valued edit never writes a file the load cannot read back, and every way out it gives
      makes the op pass (API.md N1, N2, N4, E11, E22, W5; amends 462, 474, 508).** On a `let`
      whose value a `load` or `load.dir` reads, an op whose new file, or whose `Remove`'s Undo would

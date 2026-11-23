@@ -819,16 +819,18 @@ points (§6.2), reported at the value's location (EVALUATION.md §4.3):
 
 Rules:
 
-- Bounds are constant expressions (§15) of the base type (`E3015`); an integer literal is accepted as a `Float` or `Float32` bound. The bounds of a `Float32` refinement are `Float32` constants: a literal bound is a `Float32` literal (§5.3) and a `Float` constant is rounded to binary32, so `Float32(..=0.1)` admits the stored `0.1` and `Float32(..0.7)` excludes it. A range with `lo > hi` (after normalising `..=`) is `E3023`.
+- Bounds are constant expressions (§15) of the base type (`E3015`); an integer literal is accepted as a `Float` or `Float32` bound. The bounds of a `Float32` refinement are `Float32` constants: a literal bound is a `Float32` literal (§5.3) and a `Float` constant is rounded to binary32, so `Float32(..=0.1)` admits the stored `0.1` and `Float32(..0.7)` excludes it.
 - A field's default that is a constant expression (§15), or that reads a field of a record literal built of constants (`(T {}).a`), is checked against the field's refinements as the literal it folds to: at the default, whether or not a value takes it. A `Float32` literal or constant is compared after rounding to binary32, as stored (§7.3) (DECISIONS 412). A default whose type holds a record or a variant is not folded, nor one met once its package's budget is spent (`E4401`, EVALUATION.md §12.2): storage checks it (EVALUATION.md §4.3). A default whose fold reports a finding, a storage finding included, breaks its record (§1), as a constant's fold does (DECISIONS 150, 454).
 - A range refinement on `Bool`, an enum or a record, or a regex on anything but `String`, is
   `E3023`. An invalid RE2 pattern is `E1114` (GRAMMAR.md).
-- A range that admits no value of its type is empty, `E3023`: the type's own values (each sized
-  integer's and `Duration`'s limits, the finite values of `Float` or `Float32` at that width, a
-  length or a count from 0) are intersected with the range as written, an exclusive end leaving its
-  bound out and a missing end open. `Int8(..-128)`, `Int8(200..)`, `String(..0)` and
-  `Float32(..-3.4028235e38)` are empty; `UInt8(255..=300)` holds 255 and is not. A bound another
-  rule already refuses (`E3015`, `E3201`, `E3202`) is not reported again.
+- A range that admits no value of its type is empty, `E3023` (DECISIONS 589): the type's own
+  values (each sized integer's and `Duration`'s limits, the finite values of `Float` or `Float32`
+  with bounds at that width, a length or a count from 0), narrowed by a named type's own
+  refinements (below), are intersected with the range as written, an exclusive end leaving its
+  bound out and a missing end open. A range with `lo > hi` (after normalising `..=`) is one.
+  `Int8(..-128)`, `Int8(200..)`, `String(..0)`, `Float32(..-3.4028235e38)` and, with `type P =
+  Int(0..)`, `P(-5..-1)` are empty; `UInt8(255..=300)` holds 255 and is not. A bound with its own
+  finding (`E3015`, `E3201`, `E3202`) is not judged again.
 - A refinement on a named type adds to the named type's own refinements: `Penya(..=1000)` with
   `type Penya = Int(0..)` means `0..=1000`. Both are checked. Chained refinements in one type
   expression (`Int(0..)(..=5)`) are `E1103` (GRAMMAR.md).
