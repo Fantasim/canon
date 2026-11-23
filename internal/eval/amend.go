@@ -137,6 +137,10 @@ func (r *run) addEntry(cur value.Value, t types.Type, segs []*syntax.AmendSegmen
 	if tt.Stable {
 		return r.forbid(m, m.root.Name(), "")
 	}
+	if s, isStr := key.(*value.Str); !isStr || !value.IsWord(s.V) { // TYPES.md §3.6, DECISIONS 564
+		r.unreached(m, diag.E1905.AtTableKey(r.span(segs[0]), m.path, key))
+		return nil
+	}
 	v, fresh := r.freshly(func() value.Value { return r.store(m.rhs, tt.Elem, m.holder, m.pathAfter(len(m.a.Path))) })
 	rec, ok := v.(*value.Record)
 	if !ok {

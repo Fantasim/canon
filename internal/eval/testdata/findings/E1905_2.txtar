@@ -1,0 +1,35 @@
+EVALUATION.md §9.2, TYPES.md §3.6, DECISIONS 564 (D-AMENDTABLEKEY): under an active layer, a computed `[k]` on a table whose value is no Canon word is a hard E1905 tableKey set by the layer, at the segment; a computed word is the entry's key.
+-- layers --
+dev
+-- a/a.canon --
+/// A.
+package a
+
+/// Node.
+record Node {
+  /// N.
+  n: Int = 0
+}
+
+/// Config.
+record Cfg {
+  /// Inner.
+  inner: table Node = { a { n: 1 } }
+}
+
+/// Held.
+let h: Cfg = {}
+-- a/dev.canon --
+package a
+layer dev
+
+amend h {
+  inner["a" + " b"]: { n: 2 }
+  inner["c" + "d"]: { n: 3 }
+}
+-- findings.txt --
+error[E1905]  a/dev.canon:5:8
+  h: amend path inner["a" + " b"]: a b is not a valid table key (a Canon word)
+  set by layer dev
+
+1 error, 0 warnings in 1 package (…)

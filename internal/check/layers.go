@@ -7,6 +7,7 @@ import (
 	"github.com/fantasim/canonlang/internal/source"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
 )
 
 // checkLayers checks every layer file of p, active or not, a second of one name too (EVALUATION.md §9.1).
@@ -140,6 +141,7 @@ func (c *checker) amendSegment(env *env, w *amendWalk, seg *syntax.AmendSegment)
 		next, ok = c.atPosition(env, w, t, seg)
 	default:
 		next, ok = c.amendKey(env, w, t, seg.Key)
+		c.tableKeyWord(env, w, t, seg)
 	}
 	if !ok {
 		c.report(env, diag.E1905.AtField(env.span(seg), w.path()))
@@ -277,6 +279,36 @@ func (c *checker) amendKey(env *env, w *amendWalk, t types.Type, k syntax.Expr) 
 	}
 	c.synth(env, k)
 	return nil, false
+}
+
+// tableKeyWord is E1905 `tableKey` at an amend key that is a string literal, or a const naming one, that is no Canon word: every table key is one (TYPES.md §3.6, DECISIONS 564); any other computed key is judged when applied.
+func (c *checker) tableKeyWord(env *env, w *amendWalk, t types.Type, seg *syntax.AmendSegment) {
+	if _, isTable := t.Base().(*types.TableType); !isTable {
+		return
+	}
+	if text, ok := c.constKeyText(seg.Key, 0); ok && !value.IsWord(text) {
+		c.report(env, diag.E1905.AtTableKey(env.span(seg), w.path(), &value.Str{V: text, T: types.StringType}))
+	}
+}
+
+// constKeyText is the text of a key that is an interpolation-free string literal, or a name of a const whose initializer is one such, through other consts; no fold runs, so nothing is reported twice (DECISIONS 564).
+func (c *checker) constKeyText(k syntax.Expr, depth int) (string, bool) {
+	if s, isStr := k.(syntax.StrLit); isStr {
+		return constText(s), !c.lexError(k) && interpolationFree(k)
+	}
+	id, isName := k.(*syntax.IdentExpr)
+	if !isName || depth > maxConstChain {
+		return "", false
+	}
+	o, isObj := c.info.Uses[id].(*object)
+	if !isObj || o.kind != ObjConst || c.info.Broken[o] {
+		return "", false
+	}
+	d, isConst := o.decl.(*syntax.ConstDecl)
+	if !isConst {
+		return "", false
+	}
+	return c.constKeyText(d.Value, depth+1)
 }
 
 // entryKey types an amend key of the collection w reached: a bare name no scope or key type has is its key (TYPES.md §4.1, DECISIONS 318, 470).

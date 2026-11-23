@@ -492,3 +492,6 @@ const (
 	formList
 	formDefines
 )
+
+// maxConstChain bounds the consts a table key is followed through, so a cycle ends (EVALUATION.md §9.2).
+const maxConstChain = 16

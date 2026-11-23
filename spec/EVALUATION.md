@@ -529,6 +529,8 @@ amend config {
 | `[i]` | list | element `i` (negative from the end) |
 | `[#n]` | list, keyed list, table, map, dependent map | the element or entry at position `n` (0-based, insertion or entry order), as in API paths (API.md §6.2) |
 
+A table key a segment names must be a Canon word, as every table key is (TYPES.md §3.6; WIRE.md §5.7's `E7114` for JSON): a `[k]` on a table whose key is no word is `E1905` `tableKey` at the segment, statically when the key is a literal or a constant, else when applied (DECISIONS 564).
+
   A segment that fits none of these statically is `E1905`. A path through an input field is
   `E3313`. `[#n]` on a table, keyed list or map warns `W1912`: name the entry by key.
 - The value after `:` is checked against the static type at the path (TYPES.md §5.1).

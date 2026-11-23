@@ -1,0 +1,46 @@
+EVALUATION.md §9.2, TYPES.md §3.6, DECISIONS 564 (D-AMENDTABLEKEY): a `[k]` naming a table key that is no Canon word is E1905 tableKey at the segment, statically for a literal key or a named constant (through other constants), whether or not the layer is active; a word key, bare or quoted, is the entry's.
+-- a/a.canon --
+package a
+
+local record Node {
+  n: Int = 0
+}
+
+local record Cfg {
+  inner: table Node = { a { n: 1 } }
+}
+
+local const K = "a b"
+
+local const J = K
+
+local const W = "w"
+
+local let h: Cfg = {}
+-- a/dev.layer.canon --
+package a
+layer dev
+
+amend h {
+  inner["a b"]: { n: 2 }
+  inner["c"]: { n: 3 }
+  inner[d]: { n: 4 }
+  inner["9x"]: { n: 5 }
+  inner[K]: { n: 6 }
+  inner[J]: { n: 7 }
+  inner[W]: { n: 8 }
+}
+-- findings.txt --
+error[E1905]  a/dev.layer.canon:5:8
+  amend path inner["a b"]: a b is not a valid table key (a Canon word)
+
+error[E1905]  a/dev.layer.canon:8:8
+  amend path inner["9x"]: 9x is not a valid table key (a Canon word)
+
+error[E1905]  a/dev.layer.canon:9:8
+  amend path inner[K]: a b is not a valid table key (a Canon word)
+
+error[E1905]  a/dev.layer.canon:10:8
+  amend path inner[J]: a b is not a valid table key (a Canon word)
+
+4 errors, 0 warnings in 1 package (…)
