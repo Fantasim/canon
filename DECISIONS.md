@@ -7091,7 +7091,7 @@ round 2", "PS1 review", "PS2 round 2"):
      a `bigint`, which did not compile or silently rounded.
 
 596. **TypeScript's `bitAnd`, `bitOr` and `bitXor` are one variadic call (CONFORMANCE.md §4;
-     CODEGEN.md §8.2; amends ADR-0027 §9.5's TypeScript helper text; follows 537).** Outside a
+     CODEGEN.md §8.2; IMPLEMENTATION-PLAN §4.5; amends ADR-0027 §9.5's TypeScript helper text and its staged §3 row; follows 537).** Outside a
      `@ts(bigint)` function, `bitAnd(a, b, c)` is `canonBitAnd(a, b, c)`: the helper reduces every
      argument as a `BigInt` and checks only the final result through `canonInt` (`E8303`), as the
      evaluator's TS mode checks a built-in's Int result. Go and C++, whose 64-bit integers raise no

@@ -555,7 +555,7 @@ type PExpr interface{ pexpr() }   // Lit, ParamRef, ReadRef, LocalRef, Unary, Bi
 //   binary32 values written with binary64 digits, RangeText prints binary32 digits (CODEGEN.md §5.15).
 // Builtin gains BuiltinSqrt, BuiltinPow, BuiltinBitAnd, BuiltinBitOr, BuiltinBitXor, BuiltinBitNot, BuiltinShiftLeft, BuiltinShiftRight
 //   (DECISIONS 532, 537; §4 review rule): pow's Args are a Float and an Int, T Float (a Float exponent is E9001 realExponent, never a Call);
-//   the bit functions take Int arguments to an Int T; bitAnd, bitOr and bitXor two or more, which each generator nests left to right.
+//   the bit functions take Int arguments to an Int T; bitAnd, bitOr and bitXor two or more, which Go and C++ nest left to right and TypeScript writes as one variadic call (596).
 // Translated bodies (DECISIONS 520, 524-527, 534, 590; §4 review rule):
 // NoneLit{T}: `none` at the optional type T its place gives; never untyped.
 // Wrap{T, X}: the present optional T holding X, of T's element type; X may be a Convert (a width conversion, rounding with E3202 there).
