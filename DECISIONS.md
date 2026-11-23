@@ -7089,3 +7089,13 @@ round 2", "PS1 review", "PS2 round 2"):
      function the same uses translate. Reason (v0.4 run, IR-MATH and LK-TS reviews): only the
      read was refused, so a copy, a store or a key read wrote a `number` where TypeScript holds
      a `bigint`, which did not compile or silently rounded.
+
+596. **TypeScript's `bitAnd`, `bitOr` and `bitXor` are one variadic call (CONFORMANCE.md §4;
+     CODEGEN.md §8.2; amends ADR-0027 §9.5's TypeScript helper text; follows 537).** Outside a
+     `@ts(bigint)` function, `bitAnd(a, b, c)` is `canonBitAnd(a, b, c)`: the helper reduces every
+     argument as a `BigInt` and checks only the final result through `canonInt` (`E8303`), as the
+     evaluator's TS mode checks a built-in's Int result. Go and C++, whose 64-bit integers raise no
+     `E8303`, keep nesting the two-argument helpers left to right. Reason (v0.4 run, TS-MATH):
+     nested two-argument helpers each checked their own result, so `bitXor(1, -(2^53-1), -1)`
+     threw `E8303` on the intermediate `-2^53` where the evaluator gives `2^53-1`, and an
+     intermediate past 2^53 is not even exact as a number.

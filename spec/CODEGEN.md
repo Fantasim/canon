@@ -3526,6 +3526,33 @@ function canonDivDuration(a: number, b: number): number {
   if (b === 0) canonFail("E4102", "duration division by zero");
   return canonF(a / b);
 }
+/** The square root, correctly rounded; a negative argument is E4104. */
+function canonSqrt(x: number): number { return canonF(Math.sqrt(x)); }
+/** pow(x, n) with an Int exponent (STDLIB.md §2.2); never Math.pow, which is approximated. */
+function canonPow(x: number, n: number): number {
+  let m = Math.abs(n);
+  let r = 1;
+  let b = x;
+  while (m > 0) {
+    if (m % 2 === 1) r = r * b;
+    m = Math.floor(m / 2);
+    if (m > 0) b = b * b;
+  }
+  if (n < 0) r = 1 / r;
+  return canonF(r);
+}
+/** Bit operations on the 64-bit two's complement pattern (STDLIB.md §2.5), through BigInt. */
+function canonBitAnd(...xs: number[]): number { let r = BigInt(xs[0]); for (let i = 1; i < xs.length; i++) r &= BigInt(xs[i]); return canonInt(Number(r)); }
+function canonBitOr(...xs: number[]): number { let r = BigInt(xs[0]); for (let i = 1; i < xs.length; i++) r |= BigInt(xs[i]); return canonInt(Number(r)); }
+function canonBitXor(...xs: number[]): number { let r = BigInt(xs[0]); for (let i = 1; i < xs.length; i++) r ^= BigInt(xs[i]); return canonInt(Number(r)); }
+function canonBitNot(a: number): number { return canonInt(Number(~BigInt(a))); }
+/** A shift count outside 0..63 is E4109. */
+function canonShiftCount(n: number): bigint {
+  if (n < 0 || n > 63) canonFail("E4109", "shift count outside 0..63");
+  return BigInt(n);
+}
+function canonShiftLeft(a: number, n: number): number { const c = canonShiftCount(n); return canonInt(Number(BigInt.asIntN(64, BigInt(a) << c))); }
+function canonShiftRight(a: number, n: number): number { const c = canonShiftCount(n); return canonInt(Number(BigInt(a) >> c)); }
 /** Range refinement of a parameter or a result: E3204. */
 function canonCheckRange(v: number, lo: number, hi: number): number {
   if (v < lo || v > hi) canonFail("E3204", "value outside its refinement range");
