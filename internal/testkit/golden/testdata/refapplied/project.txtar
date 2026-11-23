@@ -1,0 +1,153 @@
+DECISIONS 567 (D-REFAPPLIED), amending 481; DECISIONS 305: a `ref` names a let path through fields typed by applied records (`h.sub.subs` with `sub: Sub(k)`, nested `h.mid.sub.subs`), in a row's fields, a public let annotation that `keys()` fills, a public `ref` let and a public dependent map's domain (`{t in h.sub.subs: Int}`, TYPES.md §11.5); package demo emits C++ and TypeScript, and internal/testkit/golden/refapplied_test.go compiles and runs both against the answers package's lines, the evaluator's.
+-- project.canon --
+project demo {
+  canon: "0.1"
+  roots {
+    gen: "gen"
+  }
+}
+-- demo/demo.canon --
+/// Demo.
+package demo
+
+/// A kind.
+enum K { x, y }
+
+/// A thing, keyed by a String.
+record T {
+  /// Its key.
+  id: String
+  /// A weight.
+  w: Int
+}
+
+/// A number, keyed by an Int.
+record N {
+  /// Its key.
+  n: Int
+  /// A label.
+  label: String
+}
+
+/// A sub, applied to a kind.
+record Sub(k: K) {
+  /// Its kind.
+  kind: K = k
+  /// Its things.
+  subs: [T] keyed by id
+  /// Its numbers.
+  nums: [N] keyed by n
+}
+
+/// A middle record, applied.
+record Mid(k: K) {
+  /// Its sub.
+  sub: Sub(k)
+}
+
+/// A holder.
+record Holder {
+  /// The kind.
+  k: K
+  /// The sub.
+  sub: Sub(k)
+  /// The middle.
+  mid: Mid(k)
+}
+
+/// The holder.
+let h: Holder = {
+  k: x
+  sub: {
+    subs: [{ id: "a", w: 1 }, { id: "b", w: 2 }]
+    nums: [{ n: 7, label: "seven" }, { n: 9, label: "nine" }]
+  }
+  mid: { sub: { subs: [{ id: "d", w: 4 }], nums: [{ n: 3, label: "three" }] } }
+}
+
+/// A pick through the applied fields.
+record Pick {
+  /// A thing.
+  s: ref h.sub.subs
+  /// A number.
+  n: ref h.sub.nums
+  /// A nested thing.
+  d: ref h.mid.sub.subs
+  /// The weight of its thing.
+  export fn weight(self) -> Int { return self.s.w + self.d.w }
+}
+
+/// The picks.
+let picks: table Pick = {
+  p1 { s: a, n: 9, d: d }
+  p2 { s: b, n: 7, d: d }
+}
+
+/// Every thing key.
+let keys: [ref h.sub.subs] = h.sub.subs.keys()
+
+/// The first pick's thing.
+let chosen: ref h.sub.subs = b
+
+/// The label of the second pick's number.
+export fn secondLabel() -> String { return picks.p2.n.label }
+
+/// Whether the second pick holds the chosen thing.
+export fn secondIsChosen() -> Bool { return picks.p2.s == chosen }
+
+/// How many things there are.
+export fn thingCount() -> Int { return keys.len() }
+
+/// The weight of the first pick's nested thing.
+export fn nestedWeight() -> Int { return picks.p1.d.w }
+
+/// The weight of the chosen thing.
+export fn chosenWeight() -> Int { return chosen.w }
+
+/// The label of the first pick's number.
+export fn firstLabel() -> String { return picks.p1.n.label }
+
+/// A weight per thing, keyed through the applied field.
+let weights: {t in h.sub.subs: Int} = { a: 10, b: 20 }
+
+/// The weight the map gives the chosen thing.
+export fn chosenMapWeight() -> Int { return weights[chosen] }
+
+test "refs read through applied fields" {
+  expect picks.p1.weight() == 5
+  expect secondLabel() == "seven"
+  expect secondIsChosen()
+  expect thingCount() == 2
+  expect nestedWeight() == 4
+  expect chosenWeight() == 2
+  expect firstLabel() == "nine"
+  expect chosenMapWeight() == 20
+}
+
+emit cpp { out: "@gen/cpp", namespace: "demo" }
+emit ts { out: "@gen/ts/demo.ts" }
+-- answers/answers.canon --
+/// The evaluator's answers, one line each, in the order every generated runtime prints them.
+package answers
+
+import demo { picks, keys, chosen, secondLabel, secondIsChosen, thingCount, nestedWeight, chosenWeight, firstLabel, chosenMapWeight }
+
+/// A printed line.
+record Line {
+  /// Its text.
+  text: String
+}
+
+/// The lines.
+let lines: table Line = {
+  l00 { text: "pick p1 {picks.p1.s} {picks.p1.n} {picks.p1.d} {picks.p1.weight()}" }
+  l01 { text: "pick p2 {picks.p2.s} {picks.p2.n} {picks.p2.d} {picks.p2.weight()}" }
+  l02 { text: "keys {keys[0]} {keys[1]} chosen {chosen}" }
+  l03 { text: "fn secondLabel {secondLabel()}" }
+  l04 { text: "fn secondIsChosen {secondIsChosen()}" }
+  l05 { text: "fn thingCount {thingCount()}" }
+  l06 { text: "fn nestedWeight {nestedWeight()}" }
+  l07 { text: "fn chosenWeight {chosenWeight()}" }
+  l08 { text: "fn firstLabel {firstLabel()}" }
+  l09 { text: "fn chosenMapWeight {chosenMapWeight()}" }
+}

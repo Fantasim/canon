@@ -996,8 +996,10 @@ is the key for a table target. Wire form: WIRE.md.
 `ref X` is resolved from `X`:
 
 - If `X` names a top-level `let` (of this package, `local` included, or imported, or qualified
-  `pkg.v`), or a path `v.f.g` through record fields of a top-level `let`, the target is that
-  collection. It must be a collection (§9.4), else `E3504`. A path `v.f….g` targets the collection
+  `pkg.v`), or a path `v.f.g` through record fields of a top-level `let`, the let and each field before
+  the last declared required and of a record type, plain or applied (`h.sub.subs` with `sub:
+  Sub(k)`), an alias or a type function that is no `match` standing for its expansion (§11.4), as
+  a key read names a let path (DECISIONS 481, 567), the target is that collection. It must be a collection (§9.4), else `E3504`. A path `v.f….g` targets the collection
   held by field `g` of the record instance found at `v.f…`, not a collection of its own:
   `let w: Z = z` names z's instance, and a collection-valued let still re-adopts its entries
   (DECISIONS 315). A path through a table entry or list element (`t.e.f`) is `E3504`: entries are

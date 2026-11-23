@@ -241,31 +241,31 @@ func (c *checker) resolveRefName(tc *typeCtx, t *syntax.RefType) *types.Collecti
 	return nil
 }
 
-// letCollection is a let, or a path through its record fields, that is a collection, else E3504 (TYPES.md §9.4).
+// letCollection is a let, or a path through its required record fields, plain or applied, read in the static view key reads use (DECISIONS 567), that is a collection, else E3504 (TYPES.md §9.4, §10.2, §11.4).
 func (c *checker) letCollection(env *env, let *object, path []*syntax.Ident, q *syntax.QualifiedName) *types.Collection {
 	if annotating(let) { // named in its own annotation: not a collection (log 2026-09-24, check C2 review)
 		c.report(env, diag.E3504.At(env.span(q), qualified(q)))
 		return nil
 	}
-	t := c.letType(let)
+	t := c.staticView(c.letType(let))
 	var names []string
 	for _, part := range path {
 		if t.Kind() == types.Error { // names nothing, reports nothing (TYPES.md §1)
 			return nil
 		}
-		rec, ok := t.Base().(*types.RecordType)
-		if !ok {
+		rec := requiredRecord(t)
+		if rec == nil {
 			c.report(env, diag.E3504.At(env.span(q), qualified(q)))
 			return nil
 		}
 		c.completeRecord(rec)
 		f := fieldNamed(rec.Fields, part.Name)
 		if f == nil {
-			c.report(env, diag.E3003.At(env.span(part), rec, diag.KindField, part.Name))
+			c.report(env, diag.E3003.At(env.span(part), t, diag.KindField, part.Name))
 			return nil
 		}
 		c.info.NameUses[part] = c.fieldObjects[f]
-		t = c.fieldType(f)
+		t = c.staticView(c.fieldType(f))
 		names = append(names, part.Name)
 	}
 	elem, keyed, ok := collectionElem(t)

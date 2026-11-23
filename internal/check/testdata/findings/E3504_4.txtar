@@ -1,0 +1,60 @@
+TYPES.md §9.4, §10.2, DECISIONS 567 (D-REFAPPLIED), 481: a `ref` reads a let path through required applied record fields (`ref h.sub.subs` is clean), and nothing more: through an optional applied field, an element of a list or keyed list of applied records, a ref field or an optional let it stays E3504.
+-- a/a.canon --
+package a
+
+local enum K { x, y }
+
+local record T {
+  id: String
+}
+
+local record Sub(k: K) {
+  kind: K = k
+  subs: [T] keyed by id
+}
+
+local record E {
+  id: String
+  subs: [T] keyed by id
+}
+
+local let es: [E] keyed by id = [{ id: "e", subs: [] }]
+
+local record Holder {
+  k: K
+  sub: Sub(k)
+  osub: Sub(k)?
+  list: [Sub(k)] = []
+  kl: [Sub(k)] keyed by kind = []
+  r: ref es
+}
+
+local let h: Holder = { k: x, sub: { subs: [{ id: "a" }] }, r: e }
+
+local let nh: Holder? = none
+
+local record Pick {
+  fine: ref h.sub.subs
+  optional: ref h.osub.subs
+  listed: ref h.list.subs
+  element: ref h.kl.x.subs
+  viaRef: ref h.r.subs
+  optionalLet: ref nh.sub.subs
+}
+-- findings.txt --
+error[E3504]  a/a.canon:36:17
+  ref h.osub.subs: h.osub.subs is not a collection or a record type
+
+error[E3504]  a/a.canon:37:15
+  ref h.list.subs: h.list.subs is not a collection or a record type
+
+error[E3504]  a/a.canon:38:16
+  ref h.kl.x.subs: h.kl.x.subs is not a collection or a record type
+
+error[E3504]  a/a.canon:39:15
+  ref h.r.subs: h.r.subs is not a collection or a record type
+
+error[E3504]  a/a.canon:40:20
+  ref nh.sub.subs: nh.sub.subs is not a collection or a record type
+
+5 errors, 0 warnings in 1 package (…)

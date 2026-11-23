@@ -1,0 +1,3 @@
+@gen/cpp/demo.gen.cpp gen/cpp/demo.gen.cpp
+@gen/cpp/demo.gen.h gen/cpp/demo.gen.h
+@gen/ts/demo.ts gen/ts/demo.ts

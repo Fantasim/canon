@@ -1,0 +1,65 @@
+TYPES.md §9.4, §10.2, §11.4, DECISIONS 567 (D-REFAPPLIED), 481: a type function that is no `match` stands for its expansion in a let path (`ref h.sa.subs`, `ref h.m` are clean), and nothing more: declared optional, a record that is no collection, an element of its keyed list, or a `match` type function's dependent field stays E3504.
+-- a/a.canon --
+package a
+
+local enum K { x, y }
+
+local record T {
+  id: String
+}
+
+local record Bag {
+  subs: [T] keyed by id
+}
+
+local record Small(k: K) {
+  kind: K = k
+  subs: [T] keyed by id
+}
+
+local type SA(k: K) = Small(k)
+
+local type M(k: K) = [T] keyed by id
+
+local type Picked(k: K) = match k {
+  x => Bag
+  y => Bag
+}
+
+local record Holder {
+  k: K
+  sa: SA(k)
+  osa: SA(k)?
+  m: M(k)
+  om: M(k)?
+  dep: Picked(k)
+}
+
+local let h: Holder = { k: x, sa: { subs: [{ id: "s" }] }, m: [{ id: "q" }], dep: { subs: [] } }
+
+local record Pick {
+  fine: ref h.sa.subs
+  last: ref h.m
+  optional: ref h.osa.subs
+  optionalLast: ref h.om
+  whole: ref h.sa
+  element: ref h.m.q.id
+  dependent: ref h.dep.subs
+}
+-- findings.txt --
+error[E3504]  a/a.canon:41:17
+  ref h.osa.subs: h.osa.subs is not a collection or a record type
+
+error[E3504]  a/a.canon:42:21
+  ref h.om: h.om is not a collection or a record type
+
+error[E3504]  a/a.canon:43:14
+  ref h.sa: h.sa is not a collection or a record type
+
+error[E3504]  a/a.canon:44:16
+  ref h.m.q.id: h.m.q.id is not a collection or a record type
+
+error[E3504]  a/a.canon:45:18
+  ref h.dep.subs: h.dep.subs is not a collection or a record type
+
+5 errors, 0 warnings in 1 package (…)

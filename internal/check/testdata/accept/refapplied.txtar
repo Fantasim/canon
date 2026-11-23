@@ -1,0 +1,127 @@
+TYPES.md §10.2, DECISIONS 567 (D-REFAPPLIED), amending 481: a `ref` names a let path through required record fields, plain or applied, as a key read does: one applied step (`h.sub.subs` with `sub: Sub(k)`), nested applied steps (`h.mid.sub.subs`), an applied step then a plain one (`h.sub.bag.subs`), a String-keyed list, an Int-keyed list and a table at the end, in a field, a let annotation, a list of refs that `keys()` fills, a fn signature, a dependent map's domain (§11.5) and another package's public let (`b.g.sub.subs`); a type function that is no `match` stands for its expansion (§11.4) at any step: `h.sa.subs` with `sa: SA(k)`, `type SA(k: K) = Small(k)`, `h.pb.subs` with `type PA(k: K) = Bag`, and `h.m` with `type M(k: K) = [T] keyed by id` last.
+-- b/b.canon --
+package b
+
+/// A kind.
+enum K { x, y }
+
+/// A thing.
+record T {
+  /// Its key.
+  id: String
+}
+
+/// A sub, applied.
+record Sub(k: K) {
+  /// Its kind.
+  kind: K = k
+  /// Its things.
+  subs: [T] keyed by id
+}
+
+/// A holder.
+record G {
+  /// The kind.
+  k: K
+  /// The sub.
+  sub: Sub(k)
+}
+
+/// The public holder.
+let g: G = { k: x, sub: { subs: [{ id: "a" }] } }
+-- a/a.canon --
+package a
+
+import b
+
+local enum K { x, y }
+
+local record T {
+  id: String
+}
+
+local record N {
+  n: Int
+}
+
+local record Bag {
+  subs: [T] keyed by id
+}
+
+local record Sub(k: K) {
+  kind: K = k
+  subs: [T] keyed by id
+  nums: [N] keyed by n
+  tab: table N
+  bag: Bag
+}
+
+local record Mid(k: K) {
+  sub: Sub(k)
+}
+
+local record Small(k: K) {
+  kind: K = k
+  subs: [T] keyed by id
+}
+
+local type SA(k: K) = Small(k)
+
+local type PA(k: K) = Bag
+
+local type M(k: K) = [T] keyed by id
+
+local record Holder {
+  k: K
+  sub: Sub(k)
+  mid: Mid(k)
+  sa: SA(k)
+  pb: PA(k)
+  m: M(k)
+}
+
+local let h: Holder = {
+  k: x
+  sub: {
+    subs: [{ id: "a" }, { id: "w" }]
+    nums: [{ n: 1 }, { n: 2 }]
+    tab: { e { n: 5 } }
+    bag: { subs: [{ id: "c" }] }
+  }
+  mid: { sub: { subs: [{ id: "d" }], nums: [], tab: {}, bag: { subs: [] } } }
+  sa: { subs: [{ id: "s" }] }
+  pb: { subs: [{ id: "p" }] }
+  m: [{ id: "q" }]
+}
+
+local record Pick {
+  s: ref h.sub.subs
+  n: ref h.sub.nums
+  e: ref h.sub.tab
+  d: ref h.mid.sub.subs
+  c: ref h.sub.bag.subs
+  o: ref b.g.sub.subs
+  sa: ref h.sa.subs
+  pb: ref h.pb.subs
+  m: ref h.m
+}
+
+local let pick: Pick = { s: a, n: 2, e: e, d: d, c: c, o: a, sa: s, pb: p, m: q }
+
+local let one: ref h.sub.subs = w
+
+local let ks: [ref h.sub.subs] = h.sub.subs.keys()
+
+local let weights: {t in h.sub.subs: Int} = { a: 1, w: 2 }
+
+local let mks: [ref h.m] = h.m.keys()
+
+local let mweights: {t in h.m: Int} = { q: 1 }
+
+local fn first(r: ref h.sub.subs) -> ref h.sub.subs {
+  return r
+}
+
+local let again: ref h.sub.subs = first(one)
+
+local let same: Bool = again == h.sub.subs.w
