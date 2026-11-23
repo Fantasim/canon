@@ -45,7 +45,14 @@ inline void DefaultEvalErrorHandler(std::string_view code, std::string_view mess
     std::abort();
 }
 inline std::atomic<EvalErrorHandler> g_evalErrorHandler{&DefaultEvalErrorHandler};
+/// Errors reported on this thread so far (DECISIONS 586).
+inline thread_local std::uint64_t g_evalSignals = 0;
 }  // namespace detail
+
+/// The number of errors reported on this thread so far. A translated function with a loop reads it
+/// on entry and again before each loop: once an error was reported and its handler returned, the
+/// call starts no loop (CONFORMANCE.md §2.5).
+inline std::uint64_t EvalSignals() noexcept { return detail::g_evalSignals; }
 
 /// Replaces the handler and returns the previous one. nullptr restores the default,
 /// which prints the error to stderr and calls std::abort().
@@ -57,6 +64,7 @@ inline EvalErrorHandler SetEvalErrorHandler(EvalErrorHandler handler) noexcept {
 /// Reports an evaluation error. If the handler returns, the helper that called it
 /// returns 0 (or 0.0) and the translated function carries on with that value.
 inline void OnEvalError(std::string_view code, std::string_view message) {
+    ++detail::g_evalSignals;
     detail::g_evalErrorHandler.load()(code, message);
 }
 

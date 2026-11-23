@@ -1,8 +1,6 @@
 package gogen
 
 import (
-	"strconv"
-
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
@@ -28,7 +26,7 @@ func (t *tr) forRange(s *ir.ForRange, b *lines) {
 	frame := &loopFrame{}
 	if ir.BreaksInMatch(s.Body) {
 		t.labeled++
-		frame.label = loopLabel + strconv.Itoa(t.labeled)
+		frame.label = ir.LoopLabel(t.labeled)
 		b.add(labelFormat, frame.label)
 	}
 	b.add(forFormat, v, lo, hi)

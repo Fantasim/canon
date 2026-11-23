@@ -6840,3 +6840,16 @@ round 2", "PS1 review", "PS2 round 2"):
      `@files`, unless its old value is held in error. A new table entry whose key the glob's last
      segment does not match is `order` with no way out. E4 is judged first. 0.3 applied these
      Removes and returned a dead Undo.
+
+586. **In generated C++, a call that has signalled starts no loop (CONFORMANCE.md §2.4, §2.5;
+     CODEGEN.md §5.10, §7.4; amends 19's "carries on").** When a check or an operation signals
+     and the handler returns, the helper yields its fallback and the function carries on (19),
+     but no `for` of that call, or of a call that was waiting on it, starts from then on: a loop already running finishes, its inner
+     loops and every later loop run no iteration. The runtime counts signals per thread
+     (`canon::EvalSignals()`); a function with a loop reads the count before its entry checks
+     and compares it at each loop start: nothing per iteration, nothing in a function without
+     a loop. Reason (v0.4 run, CPP-CONTROL): the work limit (522) holds for the inputs the
+     entry checks admit; after a failed check a bound is the fallback `0`, and
+     `for i in t..=1700000000100` with `t` out of range ran 1.7e12 iterations, in the generated
+     conformance test and in any host whose handler logs and returns. Go and TypeScript stop at
+     the error.

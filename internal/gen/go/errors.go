@@ -61,7 +61,6 @@ const (
 	noMemberFormat     = "panic(&%s.EvalError{Code: %q, Message: %q})\n"
 	forFormat          = "for %[1]s := %[2]s; %[1]s < %[3]s; %[1]s++ {\n"
 	labelFormat        = "%s:\n"
-	loopLabel          = "loop"
 	breakLine          = "break\n"
 	breakLabelFormat   = "break %s\n"
 	continueLine       = "continue\n"

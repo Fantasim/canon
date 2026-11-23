@@ -897,6 +897,11 @@ local a `$` suffix, below):
 - **C++** verbatim positions (enumerators, id members, constants, parameters): C++20 keywords,
   the alternative tokens (`and and_eq bitand bitor compl not not_eq or or_eq xor xor_eq`), and
   `detail`, `conformance`, `canon`, `std`, `nlohmann`. Private members are `f_` and never collide.
+  A local of a translated function (a `let`, a `var`, a loop variable) keeps its Canon name unless
+  its initializer reads that name, or the name is one that function's body writes unqualified, or
+  a name of §3.3's plan a body can write (a type, a table's id enum, an enum or kind enum, an enumerator, a helper such as
+  `ToName`, a function, a constant, a `<cstdint>` type): it is then a fresh `t<N>`, as the
+  generator's own temporaries are (§5.10).
   A name starting with `_` followed by an uppercase letter, or containing `__`, is `E8011` (a
   reserved name, not a collision). A C++ name equal to a macro of the C++17 headers generated code
   includes is `E8011` too, in every position, overrides included: those headers are always included
@@ -1841,8 +1846,8 @@ x`, C++ `static_cast<void>(x);`, TypeScript `void x;`. A local whose target name
 when the name is an input's, an enclosing local's, one the module has declared or writes inline
 (`Math`, `String`), or one it declares later that a body may read (a package fn, an enum index; an
 import alias is escaped as §3.4 says), since a declaration hides the outer name in its whole block, its own
-initializer included. C++: `t<N>` when the initializer reads the name or the name is one the
-generated file declares or writes unqualified. In Go an initializer reads the outer name by the
+initializer included. C++: `t<N>` when the initializer reads the name, or the name is one this
+function's body writes unqualified or a plan name a body can write (§3.4). In Go an initializer reads the outer name by the
 language's scope rule, and the name plan escapes a local that meets a package-level name.
 TypeScript widens what its compiler would narrow: an operand of `===` or `!==` is written `(x as
 T)` and a `switch` subject `x as T`, T being the value's declared TypeScript type, unless
@@ -1855,7 +1860,8 @@ or `TS2678`. A `for` over
 loop's initializer instead), then `b` once, into a local unless it is a literal of `..` (`a..=b`:
 `rt.AddInt(b, 1)`, `canon::AddInt(b, 1)`, TypeScript `b + 1`, exact because a TypeScript `Int` is a
 safe integer and a bound literal past that range is `E8101` (DECISIONS 541); a `@ts(bigint)`
-function signals `E4101` as Go and C++ do), and loops `for i := lo; i < hi; i++`, `for (int64_t i = lo; i < hi; ++i)`, `for (let
+function signals `E4101` as Go and C++ do), and loops `for i := lo; i < hi; i++`, `for (int64_t i = lo; i < hi; ++i)` (inside `if (canon::EvalSignals() == t<N>) { … }`, `t<N>` read
+before the function's entry checks, so that a call that has signalled starts no loop, DECISIONS 586), `for (let
 i = lo; i < hi; i++)`. A `for` over a list is Go `for x := range xs.All()`, C++ `for (const auto& x
 : xs)`, TypeScript `for (const x of xs)`, a sized element widened as a read is. `continue` and
 `break` are the target's, except a `break` with a `switch` between it and its loop: Go and
@@ -1863,7 +1869,8 @@ TypeScript `break loop<N>` with the label on the loop, C++ `goto loop<N>;` to `l
 after it; only a loop such a jump targets is labelled, `<N>` counting from 1 in the function. A
 `match` is a `switch` on the enum value, or on the case kind a variant read is passed as: one `case`
 label per member or case an arm names (Go `case A, B:`), each C++ and TypeScript case body in braces
-and closed by `break;` when it can complete normally, the `_` arm as `default`. Without `_`, the
+and closed by `break;` when it can complete normally (judged on the code written: in C++ a nested
+`match` without `_` inside a loop completes after its `E8304`), the `_` arm as `default`. Without `_`, the
 `default` signals `E8304` with ERRORS.md's message: Go `panic(&rt.EvalError{Code: "E8304", Message:
 "…"})`; C++ `canon::OnEvalError("E8304", "…");`, then `return {};` when the `switch` is outside
 every loop and each arm ends the function, else `break;`; TypeScript `canonFail("E8304", "…");`. A
@@ -2407,7 +2414,14 @@ inline void DefaultEvalErrorHandler(std::string_view code, std::string_view mess
     std::abort();
 }
 inline std::atomic<EvalErrorHandler> g_evalErrorHandler{&DefaultEvalErrorHandler};
+/// Errors reported on this thread so far (DECISIONS 586).
+inline thread_local std::uint64_t g_evalSignals = 0;
 }  // namespace detail
+
+/// The number of errors reported on this thread so far. A translated function with a loop reads it
+/// on entry and again before each loop: once an error was reported and its handler returned, the
+/// call starts no loop (CONFORMANCE.md §2.5).
+inline std::uint64_t EvalSignals() noexcept { return detail::g_evalSignals; }
 
 /// Replaces the handler and returns the previous one. nullptr restores the default,
 /// which prints the error to stderr and calls std::abort().
@@ -2419,6 +2433,7 @@ inline EvalErrorHandler SetEvalErrorHandler(EvalErrorHandler handler) noexcept {
 /// Reports an evaluation error. If the handler returns, the helper that called it
 /// returns 0 (or 0.0) and the translated function carries on with that value.
 inline void OnEvalError(std::string_view code, std::string_view message) {
+    ++detail::g_evalSignals;
     detail::g_evalErrorHandler.load()(code, message);
 }
 

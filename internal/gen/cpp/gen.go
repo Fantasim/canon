@@ -57,6 +57,7 @@ type gen struct {
 	partDecls   []string // the Decode<N> parts the cut decoders declare, which the access struct opens with
 	cutDecoders string   // the cut decoders' definitions, written after the access struct
 
+	taken map[string]bool // takenNames, once built
 	// defaultFriends are, per class of this package, the classes whose types-mode decoders build a default writing its members (DECISIONS 386).
 	defaultFriends map[any][]string
 }

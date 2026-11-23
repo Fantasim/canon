@@ -1,6 +1,9 @@
 package ir
 
-import "slices"
+import (
+	"slices"
+	"strconv"
+)
 
 // Inspect walks n depth first in evaluation order, f(n) then, if true, its operands or its statements' expressions and blocks.
 func Inspect(n PExpr, f func(PExpr) bool) {
@@ -179,6 +182,11 @@ func terminates(s Stmt) bool {
 // BreaksInMatch reports a break of the loop body is, not an inner loop's, inside a match: a switch would catch it (CODEGEN.md §5.10).
 func BreaksInMatch(body *Block) bool {
 	return breaksIn(body, false)
+}
+
+// LoopLabel is the label of the n-th labelled loop of a function, counting from 1: `loop<n>`, the name Go and TypeScript `break` and C++ `goto` (CODEGEN.md §5.10).
+func LoopLabel(n int) string {
+	return loopLabelPrefix + strconv.Itoa(n)
 }
 
 func breaksIn(b *Block, inMatch bool) bool {

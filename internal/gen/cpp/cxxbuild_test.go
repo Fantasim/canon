@@ -163,12 +163,18 @@ func joinErrs(errs []error) error {
 // in compiler then mode order; a failed build or a non-zero exit fails the test.
 func buildAndRun(t *testing.T, dir string, sources []string, args ...string) []string {
 	t.Helper()
+	return buildAndRunModes(t, dir, sources, cxx.Modes, args...)
+}
+
+// buildAndRunModes is buildAndRun over the given modes.
+func buildAndRunModes(t *testing.T, dir string, sources []string, modes [][]string, args ...string) []string {
+	t.Helper()
 	compilers, include := cxx.Toolchain(t)
-	n := len(cxx.Modes)
+	n := len(modes)
 	outs, errs := make([]string, len(compilers)*n), make([]error, len(compilers)*n)
 	var wg sync.WaitGroup
 	for c, cc := range compilers {
-		for m, mode := range cxx.Modes {
+		for m, mode := range modes {
 			bin := filepath.Join(dir, filepath.Base(cc)+"-"+string(rune('a'+m)))
 			b := build{cc: cc, include: include, bin: bin, dir: dir, mode: mode, sources: sources}
 			wg.Go(func() { outs[c*n+m], errs[c*n+m] = buildOne(b, args) })

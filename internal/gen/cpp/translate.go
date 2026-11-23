@@ -11,10 +11,57 @@ import (
 
 // tr translates one body of the portable subset, one helper per operation (CONFORMANCE.md §2).
 type tr struct {
-	g     *gen
-	fn    *ir.ExportFn
-	temps int
-	used  map[string]bool // parameter and local names a temporary must not take
+	g       *gen
+	fn      *ir.ExportFn
+	temps   int
+	used    map[string]bool     // parameter and local names a temporary must not take
+	probing bool                // the first pass of translateBody: every local is a temporary
+	written map[string]bool     // the names the body writes bare, found by the first pass: no local or temporary takes one
+	unread  map[ir.Stmt]bool    // the lets and vars nothing reads, marked read (CODEGEN.md §5.10)
+	frames  []*frame            // the function, then each loop being written, innermost last
+	sig     string              // the local holding the error count at the start, "" while no loop was written
+	labels  int                 // the loops labelled so far
+	scopes  []map[string]string // per block, the C++ name of each local declared in it
+}
+
+// translateBody translates fn's body twice: first with every local a temporary, to read the names the body writes bare, then with each local under its Canon name unless the first pass wrote it, the file declares it or its initializer reads it (CODEGEN.md §3.4).
+func (g *gen) translateBody(fn *ir.ExportFn) (*tr, block) {
+	unread := ir.Unread(fn.Body)
+	probe := g.translator(fn, unread)
+	probe.probing = true
+	var first, b block
+	probe.stmts(fn.Body, &first)
+	t := g.translator(fn, unread)
+	t.written = probe.writtenBare(first.lines)
+	t.stmts(fn.Body, &b)
+	return t, b
+}
+
+// translator is a fresh translator of fn: its parameters, reads and Canon locals are names no temporary takes.
+func (g *gen) translator(fn *ir.ExportFn, unread map[ir.Stmt]bool) *tr {
+	t := &tr{g: g, fn: fn, used: map[string]bool{}, unread: unread, frames: []*frame{{}}}
+	for _, r := range fn.Reads {
+		t.used[verbatim(r.Name)] = true
+	}
+	for _, p := range fn.Params {
+		t.used[verbatim(p.Name)] = true
+	}
+	for _, n := range ir.Bound(fn.Body) {
+		t.used[verbatim(n)] = true
+	}
+	return t
+}
+
+// writtenBare are the names lines write bare but the function's parameters and reads.
+func (t *tr) writtenBare(lines []string) map[string]bool {
+	out := bareNames(lines)
+	for _, r := range t.fn.Reads {
+		delete(out, verbatim(r.Name))
+	}
+	for _, p := range t.fn.Params {
+		delete(out, verbatim(p.Name))
+	}
+	return out
 }
 
 // block is the statement list an expression is being translated into.
@@ -26,12 +73,18 @@ func (b *block) add(format string, args ...any) {
 	b.lines = append(b.lines, fmt.Sprintf(format, args...))
 }
 
-// temp is a fresh temporary, t1, t2, …, skipping the body's own names.
+// raw adds a line that holds no format verb.
+func (b *block) raw(line string) { b.lines = append(b.lines, line) }
+
+// temp is a fresh temporary, t1, t2, …, skipping the body's own names; the first pass's are no identifiers, so its text holds only names the body writes.
 func (t *tr) temp() string {
 	for {
 		t.temps++
+		if t.probing {
+			return fmt.Sprintf(probeTempFormat, t.temps)
+		}
 		name := fmt.Sprintf(tempFormat, t.temps)
-		if !t.used[name] {
+		if !t.used[name] && !t.g.takenNames()[name] && !t.written[name] {
 			return name
 		}
 	}
@@ -46,85 +99,19 @@ func (t *tr) local(b *block, ty ir.TypeRef, name, v string) {
 	b.add(constLocalFormat, t.localType(ty), name, v)
 }
 
-// stmts translates a body in statement position: `let` binds a const, `if` returns early.
-func (t *tr) stmts(n ir.PExpr, b *block) {
-	switch x := n.(type) {
-	case *ir.Block:
-		t.block(x, b)
-	case *ir.Let:
-		t.local(b, x.Value.Type(), verbatim(x.Name), unparen(t.expr(x.Value, b)))
-		t.stmts(x.Body, b)
-	case *ir.If:
-		if x.Else == nil {
-			t.g.fail(fmt.Errorf("%w: if without else in %s", ErrMalformed, t.g.at))
-			return
-		}
-		c := t.expr(x.Cond, b)
-		var then block
-		t.stmts(x.Then, &then)
-		b.add(ifOpenFormat, unparen(c))
-		for _, l := range then.lines {
-			b.add(indentedFormat, l)
-		}
-		b.add(closeBrace)
-		t.stmts(x.Else, b)
-	default:
-		v := unparen(t.expr(n, b))
-		if t.fn.Result.Kind == types.String && !ownsString(n) {
-			v = fmt.Sprintf(stringOfFormat, v)
-		}
-		b.add(returnFormat, t.g.exitChecks(t.fn.Result, t.fn.ResultRange, v))
-	}
-}
-
-// block emits a Block's statements in order: a `let` is a const local, an `if` a C++ block per
-// branch (which scopes its lets) falling through when it does not return, a `return` the result.
-func (t *tr) block(x *ir.Block, b *block) {
-	for _, st := range x.Stmts {
-		if l, checked := st.(*ir.LetStmt); checked && l.Check != nil {
-			st = struct{ *ir.LetStmt }{l} // DECISIONS 521: malformed until CPP-CONTROL writes a written type's store checks
-		}
-		switch s := st.(type) {
-		case *ir.LetStmt:
-			t.local(b, s.Value.Type(), verbatim(s.Name), unparen(t.expr(s.Value, b)))
-		case *ir.IfStmt:
-			t.ifStmt(s, b)
-		case *ir.ReturnStmt:
-			t.stmts(s.X, b)
-		default:
-			t.g.fail(fmt.Errorf("%w: statement %T in %s", ErrMalformed, st, t.g.at))
-		}
-	}
-}
-
-// ifStmt is `if (c) { … } else { … }`, each branch in braces.
-func (t *tr) ifStmt(s *ir.IfStmt, b *block) {
-	if s.Then == nil {
-		t.g.fail(fmt.Errorf("%w: if without then in %s", ErrMalformed, t.g.at))
+// variable declares a mutable local, a String owning its bytes.
+func (t *tr) variable(b *block, ty ir.TypeRef, name, v string) {
+	if ty.Kind == types.String {
+		b.add(stringVarFormat, name, v)
 		return
 	}
-	b.add(ifOpenFormat, unparen(t.expr(s.Cond, b)))
-	t.nested(s.Then, b)
-	if s.Else != nil {
-		b.add(elseOpen)
-		t.nested(s.Else, b)
-	}
-	b.add(closeBrace)
-}
-
-// nested emits a branch's Block, indented inside its braces.
-func (t *tr) nested(x *ir.Block, b *block) {
-	var inner block
-	t.block(x, &inner)
-	for _, l := range inner.lines {
-		b.add(indentedFormat, l)
-	}
+	b.add(varLocalFormat, t.localType(ty), name, v)
 }
 
 // ownsString reports an expression whose C++ form is already a std::string.
 func ownsString(n ir.PExpr) bool {
 	switch n.(type) {
-	case *ir.Template, *ir.If, *ir.Coalesce, *ir.LocalRef, *ir.CallFn:
+	case *ir.Template, *ir.If, *ir.Coalesce, *ir.LocalRef, *ir.CallFn, *ir.Match:
 		return true
 	default:
 		return false
@@ -171,7 +158,7 @@ func (t *tr) expr(n ir.PExpr, b *block) string {
 	case *ir.ReadRef:
 		return t.read(x.Index)
 	case *ir.LocalRef:
-		return verbatim(x.Name)
+		return t.refName(x.Name)
 	case *ir.Unary:
 		return t.unary(x, b)
 	case *ir.Binary:
@@ -188,6 +175,8 @@ func (t *tr) expr(n ir.PExpr, b *block) string {
 		return t.isCase(x, b)
 	case *ir.Coalesce:
 		return t.coalesce(x)
+	case *ir.Match:
+		return t.matchExpr(x, b)
 	default:
 		// ir writes a Let or a Block only as a body, and nothing else outside this switch.
 		t.g.malformed(fmt.Sprintf(exprFormat, n), t.g.at)

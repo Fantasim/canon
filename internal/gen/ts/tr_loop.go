@@ -51,5 +51,5 @@ func (t *tr) loopLabel(body *ir.Block) string {
 		return ""
 	}
 	t.labels++
-	return fmt.Sprintf(forLabelFormat, t.labels)
+	return ir.LoopLabel(t.labels)
 }

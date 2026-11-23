@@ -26,4 +26,4 @@ const cppNames, cppByWire, cppCodeAt, cppRows = "Names", "ByWire", "CodeAt", "Ro
 // PartLines is the most lines between a generated function's braces, a part's own `return` and call lines included: the budget every target cuts a body that grows with the data's rows or a record's fields to (CODEGEN.md §2.11, DECISIONS 435).
 const PartLines = 1000
 
-const goLookupKeys, goLookupAt, noMemberKindFormat = "lookupKeys", "lookupAt", "Kind(%s)" // noMemberKindFormat is E8304's typ for a variant's case kind; a lookup's enum tables lookupKeys_<E>, lookupAt_<E> (CODEGEN.md §5.10)
+const goLookupKeys, goLookupAt, noMemberKindFormat, loopLabelPrefix = "lookupKeys", "lookupAt", "Kind(%s)", "loop" // loopLabelPrefix starts LoopLabel; noMemberKindFormat is E8304's typ for a variant's case kind; a lookup's enum tables lookupKeys_<E>, lookupAt_<E> (CODEGEN.md §5.10)

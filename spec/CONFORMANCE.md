@@ -166,7 +166,7 @@ return canon::AddInt(t1, t2);
 | Target | The translation | The public method |
 |---|---|---|
 | Go | panics with `*rt.EvalError{Code, Message}` (`rt.Fail`) | lets the panic propagate |
-| C++ | calls `canon::OnEvalError(code, message)`; if the handler returns, the helper returns `0` / `0.0` and the function carries on (DECISIONS 19) | returns whatever the function returns |
+| C++ | calls `canon::OnEvalError(code, message)`; if the handler returns, the helper returns `0` / `0.0` and the function carries on, starting no loop from then on (DECISIONS 19, 586) | returns whatever the function returns |
 | TS | throws `CanonEvalError` (`.code`) | lets it propagate |
 
 A key read whose key is absent signals `E4002`; in C++, if the handler returns, it yields its type's zero (`false`, `0`, `0.0`, `""`, the enum's first member, `0` ms) and the function carries on. A lookup's integer argument outside its domain signals `E3201` or `E3204`; in C++, if the handler returns, the lookup reads the cell of the parameter's lower bound (CODEGEN.md §5.10).
@@ -220,7 +220,9 @@ recurses, and it has no `while`.
   block. Work done outside any `for` has no static limit: it is the sum of its calls' work, each of
   whose loops is limited, and `E9009` (§6.5) meets it when a vector reaches it. The limit holds for
   the inputs the entry checks admit (§2.3) and for receivers and structured values Canon validated;
-  a C++ error handler that returns carries on outside it.
+  a C++ error handler that returns carries on outside it, so once a check or an operation of a call,
+  or of a function it calls, has signalled, that call starts no `for`: a loop already running finishes, its inner loops and
+  every later loop run no iteration (DECISIONS 586).
 - **`break`** ends the innermost `for`, and **`continue`** starts its next iteration, from inside a
   `match` arm too.
 - **Recursion** between translated functions is `E9001`, at every call that leads back to its caller

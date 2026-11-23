@@ -410,3 +410,43 @@ const (
 	showValueCallFormat  = "Show(%[1]s.ok, %[1]s.v).c_str()"
 	showTextLine         = "std::string Show(bool ok, const char* p, std::size_t n) { return ok ? std::string(p, n) : \"none\"; }\n"
 )
+
+// What a translated function's control flow is malformed by (CONFORMANCE.md §2.5).
+const (
+	noScrutineeText = "a match on something else than an enum or a variant's kind"
+	stmtNilText     = "a statement without its parts"
+	outsideLoopText = "break or continue outside a loop"
+	unlabelledText  = "a break across a switch in a loop without its label"
+)
+
+// Control flow of a translated function (CONFORMANCE.md §2.5; CODEGEN.md §5.10).
+const (
+	varLocalFormat      = "%s %s = %s;"
+	stringVarFormat     = "std::string %s(%s);"
+	defaultOpen         = "default: {"
+	breakStmt           = "break;"
+	continueStmt        = "continue;"
+	returnZeroStmt      = "return {};"
+	gotoFormat          = "goto %s;"
+	labelLineFormat     = "%s:;"
+	evalErrorFormat     = "canon::OnEvalError(%s, %s);"
+	qualifiedFormat     = "%s.%s"
+	forOpenFormat       = "for (int64_t %s = %s; %s < %s; ++%s) {"
+	matchLambdaFormat   = "[&]() -> %s { %s }()"
+	lambdaDefaultFormat = "default: { %s return {}; }"
+	signalsFormat       = "const std::uint64_t %s = canon::EvalSignals();"
+	guardOpenFormat     = "if (canon::EvalSignals() == %s) {"
+)
+
+// The first pass over a translated body (translateBody): its temporaries, which are no identifiers, and the marks of a label, whose name no local can hide (CODEGEN.md §3.4, §5.10).
+const (
+	probeTempFormat = "#%d"
+	gotoWord        = "goto"
+	labelMark       = ":"
+)
+
+// The identifiers generated code writes unqualified in a translated body, beside the plan's names (CODEGEN.md §3.4).
+var fixedIdents = []string{
+	"int8_t", "int16_t", "int32_t", "int64_t", "uint8_t", "uint16_t", "uint32_t", "uint64_t", "size_t", "double", "float", "bool",
+	ir.CppToName, ir.CppToWire, ir.CppIsRetired, ir.CppIsKnown, ir.CppToCode,
+}

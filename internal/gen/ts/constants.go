@@ -272,7 +272,6 @@ const (
 	continueLine     = "%scontinue;\n"
 	failLine         = "%s%s;\n"
 	forOpenFormat    = "%s%sfor (let %s = %s; %s < %s; %s++) {\n"
-	forLabelFormat   = "loop%d"
 	labelSep         = ": "
 	tempFormat       = "$%d%s"
 	nextOne          = " + 1"

@@ -69,16 +69,16 @@ func (g *gen) pureSignature(name string, fn *ir.ExportFn) string {
 	return fmt.Sprintf(signatureFormat, g.pureResult(fn.Result), name, strings.Join(params, listSep))
 }
 
-// pureFn writes an inline pure function: entry checks, then the checked body (CONFORMANCE.md §2.3).
+// pureFn writes an inline pure function: entry checks, then the checked body (CONFORMANCE.md §2.3). A function with a loop first reads the error count, before its first check (DECISIONS 586).
 func (g *gen) pureFn(name string, fn *ir.ExportFn) {
 	if fn.Body == nil {
 		g.fail(fmt.Errorf("%w: translated fn %s without a body", ErrMalformed, g.at))
 		return
 	}
+	t, b := g.translateBody(fn)
 	g.h.printf(pureOpenFormat, g.pureSignature(name, fn))
-	t := &tr{g: g, fn: fn, used: map[string]bool{}}
-	for _, r := range fn.Reads {
-		t.used[verbatim(r.Name)] = true
+	if t.sig != "" {
+		g.h.linef(1, signalsFormat, t.sig)
 	}
 	for i, r := range fn.Reads {
 		if !anyNode(fn.Body, refersTo(i, true)) {
@@ -86,7 +86,6 @@ func (g *gen) pureFn(name string, fn *ir.ExportFn) {
 		}
 	}
 	for i, p := range fn.Params {
-		t.used[verbatim(p.Name)] = true
 		checks := g.entryChecks(p)
 		for _, c := range checks {
 			g.h.linef(1, assignFormat, verbatim(p.Name), c)
@@ -95,9 +94,6 @@ func (g *gen) pureFn(name string, fn *ir.ExportFn) {
 			g.h.linef(1, unusedFormat, verbatim(p.Name)) // -Wunused-parameter under -Werror (CODEGEN.md §9)
 		}
 	}
-	collectLocals(fn.Body, t.used)
-	var b block
-	t.stmts(fn.Body, &b)
 	for _, l := range b.lines {
 		g.h.lineAt(1, l)
 	}
@@ -114,37 +110,6 @@ func refersTo(i int, read bool) func(ir.PExpr) bool {
 			return !read && x.Index == i
 		default:
 			return false
-		}
-	}
-}
-
-// collectLocals marks every `let` name of a body.
-func collectLocals(n ir.PExpr, used map[string]bool) {
-	switch x := n.(type) {
-	case *ir.Let:
-		used[verbatim(x.Name)] = true
-		collectLocals(x.Body, used)
-	case *ir.If:
-		collectLocals(x.Then, used)
-		collectLocals(x.Else, used)
-	case *ir.Block:
-		collectBlockLocals(x, used)
-	default:
-	}
-}
-
-// collectBlockLocals marks every `let` name of a Block and of its branches.
-func collectBlockLocals(x *ir.Block, used map[string]bool) {
-	if x == nil {
-		return
-	}
-	for _, st := range x.Stmts {
-		switch s := st.(type) {
-		case *ir.LetStmt:
-			used[verbatim(s.Name)] = true
-		case *ir.IfStmt:
-			collectBlockLocals(s.Then, used)
-			collectBlockLocals(s.Else, used)
 		}
 	}
 }
@@ -241,3 +206,6 @@ func intBounds(b *types.Bound) (lo, hi string) {
 	}
 	return lo, hi
 }
+
+// storeChecks wraps a value stored into a local of type t: the checks of an exit, with t's own range (CONFORMANCE.md §2.2, DECISIONS 521).
+func (g *gen) storeChecks(t ir.TypeRef, v string) string { return g.exitChecks(t, t.Range, v) }
