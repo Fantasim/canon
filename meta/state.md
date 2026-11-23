@@ -28,9 +28,9 @@ re-check, JSON repairs) and the owed speed debt (`canon check` about -72% CPU on
 **Added (2026-11-15): ADR-0027 §26**, two of Sovereign's [generator asks](handoff/2026-11-13-sovereign-emit-asks.md):
 `emit cpp { mode: defines }` (569) and `@files` methods (570, with a dead-Undo Remove fix); asks 2-3 answered with
 `canon.outputs` ([reply](handoff/2026-11-15-canon-reply-emit-asks.md)).
-**Resumed (2026-11-22): the v0.4 run.** About 63 of about 120 units on `main` (2026-11-23: batches 10-12 and the
-F32 gate); status: [v040-status](handoff/2026-11-23-v040-status.md); logs: [11-22](decisions/log-2026-11-22.md),
-[11-23](decisions/log-2026-11-23.md). In flight: the STRUCT generators, the LK stack.
+**Resumed (2026-11-22): the v0.4 run.** About 85 of about 120 units on `main` (2026-11-23: batches 10-13, the F32,
+STRUCT and LK gates, IR-MATH; DECISIONS to 595); status: [v040-status](handoff/2026-11-23-v040-status.md); logs:
+[11-22](decisions/log-2026-11-22.md), [11-23](decisions/log-2026-11-23.md). Next: LK-EX, GO/CPP/TS-MATH, TS-BIG.
 **Next:** Louis pushes and publishes 0.3.0; Resource and Scripts move their pin. Louis answers ADR-0027 §0's four calls
 when he likes ([questions](handoff/2026-11-08-louis-questions-v040.md); defaults as written). v0.5 binary data and v0.6 runtime values
 are direction ([roadmap](handoff/2026-10-31-canon-roadmap-v02-v04.md)); the on-disk cache (Q3) and N1 parked.
