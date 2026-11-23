@@ -135,14 +135,14 @@ func (t *translator) coalesce(x *syntax.BinaryExpr) PExpr {
 		return nil
 	}
 	if _, isNone := left.(*syntax.NoneLit); isNone {
-		return t.exprAs(x.Y, ty)
+		return t.fallback(x, ty)
 	}
 	if !optionalType(t.s.info.Types[left]) {
-		t.folded(func() { t.exprAs(x.Y, ty) })
-		return t.presentLeft(left)
+		t.folded(func() { t.fallback(x, ty) })
+		return t.withoutWrap(left)
 	}
 	l, width := t.optionalOperand(left)
-	y := t.exprAs(x.Y, ty)
+	y := t.fallback(x, ty)
 	switch {
 	case !present(l, y):
 		return nil
@@ -152,10 +152,19 @@ func (t *translator) coalesce(x *syntax.BinaryExpr) PExpr {
 	return &Coalesce{T: ty, X: l, Y: y}
 }
 
-// presentLeft is a left of `??` the checker knows present, at the type `??` gives: its conversion to the optional the left of `??` is checked against is not applied, a width conversion inside it is.
-func (t *translator) presentLeft(left syntax.Expr) PExpr {
-	n := t.exprWith(left, false)
-	conv := t.s.info.Conv[left]
+// fallback is the right side of `??` at the type ty the `??` gives. The checker checks it against the type the whole is expected as (TYPES.md §5.1), an optional one included; where the `??` is typed that optional's element (§7: its right side is never none), the wrap is the whole's own conversion, applied once outside the Coalesce (IMPLEMENTATION-PLAN §4.5; DECISIONS 320, 525 (D-OPTPARAM)), and is not applied here.
+func (t *translator) fallback(x *syntax.BinaryExpr, ty TypeRef) PExpr {
+	conv := t.s.info.Conv[syntax.Unparen(x.Y)]
+	if optionalType(t.s.info.Types[x]) || conv == nil || conv.Kind != check.ConvWrap {
+		return t.exprAs(x.Y, ty)
+	}
+	return t.withoutWrap(x.Y)
+}
+
+// withoutWrap is an operand of `??` at the type `??` gives, a left the checker knows present or the fallback of a `??` typed its element: its conversion to the optional it is checked against is not applied, a width conversion inside it is.
+func (t *translator) withoutWrap(e syntax.Expr) PExpr {
+	n := t.exprWith(e, false)
+	conv := t.s.info.Conv[syntax.Unparen(e)]
 	if n == nil || conv == nil {
 		return n
 	}
@@ -167,7 +176,7 @@ func (t *translator) presentLeft(left syntax.Expr) PExpr {
 	if out, ok := t.applyConv(n, conv); ok {
 		return out
 	}
-	t.refuse(left)
+	t.refuse(e)
 	return nil
 }
 

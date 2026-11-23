@@ -1,0 +1,73 @@
+DECISIONS 320, 525 (D-OPTPARAM): build writes what check accepts. `x ?? y` whose right side is never none is of the element type,
+however optional the place it stands in: the Coalesce is typed that element, its fallback unwrapped, and the place's optional
+wraps the whole once outside (a return, a typed let, a String, a literal fallback, `none ?? n`, and a fallback converted to the
+wider float under the wrap); a fallback that is itself optional keeps the optional Coalesce, wrapped nowhere.
+-- a/a.canon --
+package a
+
+/// x, or n, returned as an optional.
+export fn back(x: Int?, n: Int) -> Int? { return x ?? n }
+
+/// x, or n, bound to an optional local.
+export fn bound(x: Int?, n: Int) -> Int {
+  let y: Int? = x ?? n
+  return y ?? 0
+}
+
+/// s, or a default, returned as an optional.
+export fn named(s: String?) -> String? { return s ?? "dflt" }
+
+/// x, or a literal fallback, returned as an optional.
+export fn literal(x: Int?) -> Int? { return x ?? 5 }
+
+/// `none ?? n` is n, returned as an optional.
+export fn noneLeft(n: Int) -> Int? { return none ?? n }
+
+/// x widened, or y widened, returned as an optional.
+export fn wide(x: Float32?, y: Float32) -> Float? { return x ?? y }
+
+/// x, or the optional y: the Coalesce itself is optional.
+export fn both(x: Int?, y: Int?) -> Int? { return x ?? y }
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package a dir=a
+fn back file=a.canon order=0 kind=translated
+  param 0 x opt(Int)
+  column wantOk [] Bool presence=true opt=false
+  column want [] Int presence=false opt=false
+  body (wrap:opt(Int) (??:Int param0:opt(Int) param1:Int))
+fn bound file=a.canon order=1 kind=translated
+  param 0 x opt(Int)
+  body {:Int
+    let y = (wrap:opt(Int) (??:Int param0:opt(Int) param1:Int))
+    return (??:Int y:opt(Int) 0:Int)
+  }
+fn named file=a.canon order=2 kind=translated
+  param 0 s opt(String)
+  column wantOk [] Bool presence=true opt=false
+  column want [] String presence=false opt=false
+  body (wrap:opt(String) (??:String param0:opt(String) dflt:String))
+fn literal file=a.canon order=3 kind=translated
+  param 0 x opt(Int)
+  column wantOk [] Bool presence=true opt=false
+  column want [] Int presence=false opt=false
+  body (wrap:opt(Int) (??:Int param0:opt(Int) 5:Int))
+fn noneLeft file=a.canon order=4 kind=translated
+  column wantOk [] Bool presence=true opt=false
+  column want [] Int presence=false opt=false
+  body (wrap:opt(Int) param0:Int)
+fn wide file=a.canon order=5 kind=translated
+  param 0 x opt(Float32)
+  column wantOk [] Bool presence=true opt=false
+  column want [] Float presence=false opt=false
+  body (wrap:opt(Float) (if:Float (isnone param0:opt(Float32))
+      then (convert:Float param1:Float32)
+      else (convert:Float (unwrap:Float32 param0:opt(Float32)))))
+fn both file=a.canon order=6 kind=translated
+  param 0 x opt(Int)
+  param 1 y opt(Int)
+  column wantOk [] Bool presence=true opt=false
+  column want [] Int presence=false opt=false
+  body (??:opt(Int) param0:opt(Int) param1:opt(Int))
+0 errors, 0 warnings in 1 package (…)

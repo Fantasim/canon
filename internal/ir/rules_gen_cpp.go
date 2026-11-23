@@ -80,16 +80,24 @@ func cppDefault(e *Emit, fields []*Field, f *Field) (diag.Kind, bool) {
 	return 0, false
 }
 
-// checkSelfReads is E8019 `SelfReadNotAPath`: gen/cpp passes a translated method its receiver's field paths only (CONFORMANCE.md §2.3).
+// checkSelfReads is E8019 `SelfReadNotAPath`: gen/cpp passes a translated method its receiver's field paths only (CONFORMANCE.md §2.3); a read rooted at a structured parameter is that parameter's, not self's (DECISIONS 524 (D-STRUCTPARAM)), and is not judged here.
 func (s *stage) checkSelfReads(u *unit, es *emitSite) {
 	for _, class := range packageClasses(u.p) {
 		fields, fns := classBody(class)
 		for _, fn := range fns {
-			if fn.Kind == FnTranslated && slices.ContainsFunc(fn.Reads, func(r *Read) bool { return !fieldPath(fields, r.Path) }) {
+			if fn.Kind == FnTranslated && slices.ContainsFunc(fn.Reads, func(r *Read) bool { return selfReadNotAPath(fields, r) }) {
 				u.reportGenConstruct(es, s.itemSpan(fn, source.Span{}), diag.KindSelfReadNotAPath)
 			}
 		}
 	}
+}
+
+// selfReadNotAPath reports a read of self, of the receiver's fields, that is no path of them (fieldPath); a structured parameter's read is never one.
+func selfReadNotAPath(fields []*Field, r *Read) bool {
+	if _, param := r.Root(); param {
+		return false
+	}
+	return !fieldPath(fields, r.Path)
 }
 
 // fieldPath reports a path of fields from fields, every step but the last holding a record; an empty path is no read to judge.

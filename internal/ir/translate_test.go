@@ -32,15 +32,15 @@ func TestTranslatedBodies(t *testing.T) {
 		for _, p := range w.build(t) {
 			dumpFns(&b, p)
 			convertsChangeWidth(t, p)
+			coalescesShaped(t, p)
 		}
 		b.WriteString(w.findings(t))
 		return []byte(b.String())
 	}, golden.Expected(bodiesFile))
 }
 
-// convertsChangeWidth is DECISIONS 534 (D-F32ARITH)'s Convert: every one changes a float's width, and neither side is optional.
-func convertsChangeWidth(t *testing.T, p *ir.Package) {
-	t.Helper()
+// packageFns are p's export fns: its records' methods, its cases' methods, then its top-level fns.
+func packageFns(p *ir.Package) []*ir.ExportFn {
 	var fns []*ir.ExportFn
 	for _, ty := range p.Types {
 		switch x := ty.(type) {
@@ -52,7 +52,29 @@ func convertsChangeWidth(t *testing.T, p *ir.Package) {
 			}
 		}
 	}
-	for _, fn := range append(fns, p.Fns...) {
+	return append(fns, p.Fns...)
+}
+
+// coalescesShaped is DECISIONS 320, 525 (D-OPTPARAM)'s Coalesce as every generator reads it: its fallback is optional exactly when the Coalesce is, never wrapped to an optional the Coalesce is not.
+func coalescesShaped(t *testing.T, p *ir.Package) {
+	t.Helper()
+	for _, fn := range packageFns(p) {
+		ir.Inspect(fn.Body, func(n ir.PExpr) bool {
+			if c, ok := n.(*ir.Coalesce); ok {
+				to, from := c.T, c.Y.Type()
+				if (to.Kind == types.Optional) != (from.Kind == types.Optional) {
+					t.Errorf("%s: Coalesce of %s has a fallback of %s", fn.Name, typeText(&to), typeText(&from))
+				}
+			}
+			return true
+		})
+	}
+}
+
+// convertsChangeWidth is DECISIONS 534 (D-F32ARITH)'s Convert: every one changes a float's width, and neither side is optional.
+func convertsChangeWidth(t *testing.T, p *ir.Package) {
+	t.Helper()
+	for _, fn := range packageFns(p) {
 		ir.Inspect(fn.Body, func(n ir.PExpr) bool {
 			if c, ok := n.(*ir.Convert); ok {
 				to, from := c.T, c.X.Type()

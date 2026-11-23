@@ -1,0 +1,73 @@
+DECISIONS 320, 524 (D-STRUCTPARAM), 525 (D-OPTPARAM): check refuses only what build cannot write. A cpp emit judges a translated
+method's reads of self against the receiver's fields (E8019 `SelfReadNotAPath`); a read rooted at a structured parameter is that
+parameter's path, never judged against self: a variant parameter's case kind and its case field read after `v is box` (sideOf), a
+field of a record parameter the receiver lacks (wOf), and a precomputed method of a record parameter (twiceOf) are no E8019.
+-- a/a.canon --
+package a
+
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot
+  /// A box.
+  box {
+    /// Its side.
+    side: Int
+  }
+}
+
+/// Another record.
+record Other {
+  /// Its w.
+  w: Int
+
+  /// Twice its w, stored.
+  export fn twice(self) -> Int { return w * 2 }
+}
+
+/// The receiver.
+record Me {
+  /// Its level.
+  level: Int
+
+  /// The side of a box, else the level.
+  export fn sideOf(self, v: Shape) -> Int {
+    if v is box {
+      return v.side
+    }
+    return level
+  }
+
+  /// The other's w, which the receiver lacks, plus the level.
+  export fn wOf(self, o: Other) -> Int { return o.w + level }
+
+  /// The other's stored twice, plus the level.
+  export fn twiceOf(self, o: Other) -> Int { return o.twice() + level }
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: data }
+-- bodies.txt --
+package a dir=a
+fn Other.twice file=a.canon order=0 kind=precomputed
+fn Me.sideOf file=a.canon order=1 kind=translated
+  read 0 level [level] Int opt=false
+  read 1 v [] a.Shape opt=false param=0
+  read 2 v_box_side [box side] Int opt=true param=0
+  param 0 v a.Shape
+  body {:Int
+    if (is case1 read1:a.Shape) then {:Int
+      return (unwrap:Int read2:opt(Int))
+    } else none
+    return read0:Int
+  }
+fn Me.wOf file=a.canon order=2 kind=translated
+  read 0 level [level] Int opt=false
+  read 1 o_w [w] Int opt=false param=0
+  param 0 o a.Other
+  body (+:Int read1:Int read0:Int)
+fn Me.twiceOf file=a.canon order=3 kind=translated
+  read 0 level [level] Int opt=false
+  read 1 o_twice [twice] Int opt=false param=0
+  param 0 o a.Other
+  body (+:Int read1:Int read0:Int)
+0 errors, 0 warnings in 1 package (…)

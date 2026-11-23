@@ -1,0 +1,40 @@
+DECISIONS 320, 524 (D-STRUCTPARAM): a translated method reading a structured parameter's paths still has every read of self judged:
+a precomputed method of self is no path of the receiver's fields, so a cpp emit refuses the method once, whatever its parameter's reads.
+-- a/a.canon --
+package a
+
+/// Another record.
+record Other {
+  /// Its w.
+  w: Int
+
+  /// Twice its w, stored.
+  export fn twice(self) -> Int { return w * 2 }
+}
+
+/// A potion.
+record Potion {
+  /// Its heal.
+  heal: Int
+
+  /// Its heal, doubled.
+  export fn twice(self) -> Int { return heal * 2 }
+
+  /// The other's w and stored twice, then its own stored twice.
+  export fn healFor(self, o: Other) -> Int { return o.w + o.twice() + self.twice() }
+}
+
+/// The potions.
+let potions: table Potion = {
+  small { heal: 1 }
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: data }
+emit json { out: "out/" }
+-- a.potions.json --
+{"small": {"heal": 1}}
+-- findings.txt --
+error[E8019]  a/a.canon:21:13
+  emit cpp in data mode cannot generate a read of self that is not a path of fields; read self through paths of fields (self.a.b)
+
+1 error, 0 warnings in 1 package (…)
