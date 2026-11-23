@@ -24,3 +24,9 @@ THE MACHINE. Run heavy work through /var/tmp/canon-v040/heavy.sh (three slots sh
 for a slot is normal). Use /var/tmp/canon-v040/<UNIT>/ for GOTMPDIR/TMPDIR, deleted when done.
 
 REPORT. Your final message is the report the common brief describes. Send it; do not stop without it.
+
+TYPESCRIPT TESTS IN A WORKTREE (added 2026-11-23). A worktree has no tools/tsc/node_modules, so every tsc/node
+test SKIPS SILENTLY there and an "ok" proves nothing. Before running internal/gen/ts, internal/testkit/golden,
+internal/build or any conformance run: `ln -s /home/louis/Desktop/Sovereign/services/configlang/tools/tsc/node_modules
+tools/tsc/node_modules` in your worktree, run with CANON_REQUIRE_TS=1 (and CANON_REQUIRE_CXX=1) so a missing tool
+fails instead of skipping, and remove the symlink before you report (your worktree must hold no stray file).
