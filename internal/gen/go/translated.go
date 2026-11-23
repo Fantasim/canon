@@ -42,14 +42,19 @@ func (g *gen) translatedMethod(b *body, fn *ir.ExportFn) {
 	g.writePure(p, fmt.Sprintf(pureDocFormat, p.plan.Pure, g.p.Dir+pathSep+fn.File, label))
 }
 
-// translatedFn writes a package-level translated fn, public and pure at once (CODEGEN.md §5.10).
+// translatedFn writes a package-level translated fn, public and pure at once, or apart when a structured parameter splits them (CODEGEN.md §5.10; DECISIONS 524 (D-STRUCTPARAM)).
 func (g *gen) translatedFn(fn *ir.ExportFn) {
 	defer g.enter(fn.Name)()
 	if !g.translatable(fn) {
 		return
 	}
 	p := g.newPure(fn, fn.Name)
-	g.writePure(p, docFor(p.plan.Public, fn.Doc))
+	if p.plan.Public == p.plan.Pure {
+		g.writePure(p, docFor(p.plan.Public, fn.Doc))
+		return
+	}
+	g.publicFn(p)
+	g.writePure(p, fmt.Sprintf(pureDocFormat, p.plan.Pure, g.p.Dir+pathSep+fn.File, p.label))
 }
 
 // translatable refuses a translated fn stage E left without a body, a source file or vectors.
@@ -146,47 +151,31 @@ func (g *gen) typeNames(t ir.Type) {
 	}
 }
 
-// publicMethod calls the pure function on self's paths and the converted arguments (CONFORMANCE.md §2.3).
+// publicMethod calls the pure function on the paths of self and of each structured parameter and the converted arguments (CONFORMANCE.md §2.3).
 func (g *gen) publicMethod(b *body, p *pure) {
 	pre, args := g.readArgs(b, p)
-	params := make([]string, 0, len(p.fn.Params))
-	for _, prm := range p.fn.Params {
-		local := p.plan.Locals[prm.Name]
-		params = append(params, local+space+g.goType(prm.Type))
-		args = append(args, g.toPure(prm.Type, local))
-	}
-	call := g.fromPure(p.fn.Result, p.plan.Pure+lparen+strings.Join(args, listSep)+rparen)
+	params, rest := g.publicParams(p)
+	tail, call := g.publicCall(p, p.plan.Pure+lparen+strings.Join(append(args, rest...), listSep)+rparen)
 	g.exec(methodTemplate, methodView{
 		Doc: docFor(p.plan.Public, p.fn.Doc), Type: b.goName, Name: p.plan.Public, Params: strings.Join(params, listSep),
-		Result: g.goType(p.fn.Result), Pre: pre, Call: call,
+		Result: g.publicResult(p.fn.Result), Pre: pre + tail, Call: call,
 	})
 }
 
-// writePure writes the pure function: the paths of self, then the parameters, their entry checks, then the checked body (CONFORMANCE.md §2.3).
+// writePure writes the pure function: the paths read, then the parameters, their entry checks, then the checked body (CONFORMANCE.md §2.3).
 func (g *gen) writePure(p *pure, doc string) {
-	params := make([]string, 0, len(p.fn.Reads)+len(p.fn.Params))
-	for i, r := range p.fn.Reads {
-		params = append(params, p.plan.Locals[r.Name]+space+g.pureType(r.Type))
-		if p.plan.OKs[i] != "" {
-			params = append(params, p.plan.OKs[i]+space+goBool)
-		}
-	}
 	var entry strings.Builder
-	for _, prm := range p.fn.Params {
-		local := p.plan.Locals[prm.Name]
-		params = append(params, local+space+g.pureType(prm.Type))
-		for _, c := range g.entryChecks(prm, local) {
-			fmt.Fprintf(&entry, assignLineFormat, local, c)
-		}
+	for i := range p.fn.Params {
+		entry.WriteString(g.paramEntry(p, i))
 	}
 	p.temps = 0
 	g.exec(pureTemplate, pureView{
-		Doc: doc, Name: p.plan.Pure, Params: strings.Join(params, listSep), Result: g.pureType(p.fn.Result),
+		Doc: doc, Name: p.plan.Pure, Params: strings.Join(g.pureParams(p), listSep), Result: g.pureResult(p.fn.Result),
 		Body: entry.String() + (&tr{g: g, p: p}).body(),
 	})
 }
 
-// pureType is the type a pure function takes and returns (CONFORMANCE.md §2.3): every integer and a Duration's milliseconds are int64, a Float float64 and a Float32 float32 (DECISIONS 534), a variant read its kind, a ref result its key.
+// pureType is the type a pure function takes and returns (CONFORMANCE.md §2.3): every integer and a Duration's milliseconds are int64, a Float float64 and a Float32 float32 (DECISIONS 534), a variant read its kind, a ref result its key, a list its getter type, a record result a pointer, an optional scalar its value (its presence beside it).
 func (g *gen) pureType(t ir.TypeRef) string {
 	switch t.Kind {
 	case types.Bool:
@@ -197,10 +186,15 @@ func (g *gen) pureType(t ir.TypeRef) string {
 		return g.sized(floatTypes, floatWidth(t))
 	case types.String, types.LitUnion:
 		return goString
-	case types.Enum, types.Ref:
+	case types.Enum, types.Ref, types.List, types.Record:
 		return g.goType(t)
 	case types.Variant:
 		return g.goType(ir.TypeRef{Kind: types.VariantKind, Named: t.Named})
+	case types.Optional:
+		if pairOptional(t) {
+			return g.pureType(*t.Elem)
+		}
+		return g.goType(t)
 	default:
 		g.failKind(t.Kind)
 		return ""

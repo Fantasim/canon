@@ -28,10 +28,19 @@ const (
 	RepeatedFormat     = repeatedFormat
 	UnlabelledFormat   = unlabelledFormat
 	NoLocalFormat      = noLocalFormat
-	ForListFormat      = forListFormat
 	MemberFormat       = memberFormat
 	BreakWord          = breakWord
 	ContinueWord       = continueWord
+)
+
+// The texts of the structured-value refusals (CODEGEN.md §5.10; DECISIONS 524-527).
+const (
+	OptionalFormat   = optionalFormat
+	NoOptionalFormat = noOptionalFormat
+	RecordFormat     = recordFormat
+	FieldIndexFormat = fieldIndexFormat
+	ForOverFormat    = forOverFormat
+	NoSelfFormat     = noSelfFormat
 )
 
 // KindText and QName name a kind and a type as the refusals print them.

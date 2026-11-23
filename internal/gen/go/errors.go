@@ -72,9 +72,66 @@ const (
 	repeatedFormat     = "a match arm naming member %d that an earlier arm names, in %s"
 	unlabelledFormat   = "a break through a switch of a loop ir did not label in %s"
 	noLocalFormat      = "an assignment to %s, which no var binds, in %s"
-	forListFormat      = "a for over a list in %s: no list parameter reaches gen/go yet (D-LISTPARAM)"
+	forOverFormat      = "a for over something that is not a list in %s"
 	breakWord          = "break"
 	continueWord       = "continue"
+)
+
+// Structured parameters, optionals, lists and record results of a translated fn (CODEGEN.md §5.10; CONFORMANCE.md §2.3, §2.6; DECISIONS 524-527): templates, lines, and what is malformed.
+const (
+	fnTemplate       = "fn"
+	pairResultFormat = "(%s, bool)"
+	definePairFormat = "%s, %s := %s\n"
+	ifPairFormat     = "if %s, %s := %s; %s {\n"
+	nilTest          = " != nil"
+	blank            = "_"
+	nilEqual         = " == nil"
+	lenFormat        = "int64(%s.Len())"
+	allCall          = ".All()"
+	indexHelper      = "Index"
+	rangeBareFormat  = "for range %s {\n"
+	switchBareFormat = "switch {\n"
+	noneArm          = -1
+	noGetterFormat   = "a read of %s, which a value of kind %s does not hold, in %s"
+	noSelfFormat     = "a read of self in the package fn %s"
+	noCaseSelfFormat = "a presence or case read of self in a method of a case, in %s"
+	pairMidFormat    = "an optional scalar in the middle of a read path, in %s"
+	optionalFormat   = "the optional expression %T in %s"
+	optReadFormat    = "optional read %d of %s"
+	paramFormat      = "optional parameter %d of %s"
+	noOptionalFormat = "a read of %s, which no let or var binds to an optional, in %s"
+	recordFormat     = "a record literal of kind %s in %s"
+	noHookFormat     = "a record literal of %s, whose make hook is not written, in %s"
+	fieldIndexFormat = "field %d of the record literal of %s, in %s"
+	storedFnFormat   = "a record literal of %s, which holds a stored export fn, in %s"
+)
+
+// How a getter marks what it reads absent (CODEGEN.md §4.3, §5.5): it cannot, returns `(T, bool)`, returns nil, or is a variant's As<Case>.
+const (
+	stepPlain stepKind = iota
+	stepPair
+	stepNilable
+	stepCase
+)
+
+// The test of a result that is its own columns (CONFORMANCE.md §7.2; DECISIONS 527, 528): the call, the code check, each column's comparison and its report.
+const (
+	columnsTemplate    = "conformanceColumns"
+	gotName            = "got"
+	gotOK              = "gotOk"
+	codeMessage        = " fails with %q, canon says %q"
+	columnMessage      = " = %v, canon says %v"
+	presenceMessage    = " is present = %v, canon says %v"
+	optionalMessage    = " = %v [present %v], canon says %v [present %v]"
+	columnPairFormat   = "var %[1]s bool\ngot, code := canonCatch(func() %[2]s {\nvar r %[2]s\nr, %[1]s = %[3]s\nreturn r\n})\n"
+	columnCallFormat   = "got, code := canonCatch(func() %s { return %s })\n"
+	columnCodeFormat   = "if code != v.code {\n%[1]s.Errorf(%[2]s, %[3]scode, v.code)\ncontinue\n}\nif code != \"\" {\ncontinue\n}\n"
+	columnWrongFormat  = "%[1]s.Errorf(%[2]s, %[3]s%[4]s, %[5]s)\n"
+	columnReportFormat = "%[1]s.Errorf(%[2]s, %[3]s%[4]s, %[5]s, %[6]s, %[7]s)\n"
+	bitsDiffFormat     = "%s.%s(%s) != %s.%s(%s)"
+	wantPathFormat     = "an expected value without the field at %s, in %s"
+	listShownFormat    = "func() string {\nvar s []string\nfor e := range %[1]s.All() {\ns = append(s, %[2]s.Sprintf(%[3]s, e))\n}\nreturn \"[\" + %[4]s.Join(s, \", \") + \"]\"\n}()"
+	cloneCall          = ".Clone()"
 )
 
 // The causes of the dependent-type refusals, each ErrMalformed: a caller tells them apart with errors.Is (go.md §3).

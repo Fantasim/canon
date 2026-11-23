@@ -1,7 +1,6 @@
 package gogen_test
 
 import (
-	"bytes"
 	"context"
 	"os"
 	"path/filepath"
@@ -15,51 +14,19 @@ import (
 const (
 	float32Src    = "testdata/float32/src"
 	float32Golden = "testdata/float32/golden"
-	float32Root   = "@out/"
 	float32Mod    = "example.com/f32"
 )
 
-// float32Files builds the Canon project of testdata/float32/src through the real pipeline, so the conformance vectors are the evaluator's, and returns the Go module the emits make (the root `out`, with its go.mod), twice, equal (CODEGEN.md §2.7).
+// float32Files builds the Canon project of testdata/float32/src through the real pipeline (projectFiles).
 func float32Files(t *testing.T) map[string][]byte {
 	t.Helper()
-	first, again := float32Build(t), float32Build(t)
-	for _, path := range sortedPaths(first) {
-		if !bytes.Equal(first[path], again[path]) {
-			t.Errorf("%s differs between two builds", path)
-		}
-	}
-	return first
-}
-
-func float32Build(t *testing.T) map[string][]byte {
-	t.Helper()
-	p := float32Open(t)
-	res, err := p.Build(context.Background(), build.BuildOptions{Check: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, f := range res.Findings.List {
-		t.Errorf("%s %s", f.Code, f.Message)
-	}
-	files := map[string][]byte{}
-	for _, o := range res.Outputs {
-		files[strings.TrimPrefix(o.Path, float32Root)] = o.Content
-	}
-	return files
+	return projectFiles(t, float32Src)
 }
 
 // float32Open opens a copy of the fixture project.
 func float32Open(t *testing.T) *build.Project {
 	t.Helper()
-	dir := t.TempDir()
-	if err := os.CopyFS(dir, os.DirFS(float32Src)); err != nil {
-		t.Fatal(err)
-	}
-	p, err := build.Open(build.OS(), dir, build.Options{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return p
+	return openProject(t, float32Src)
 }
 
 // DECISIONS 534-536: every test block of the fixture passes under the evaluator, so the vectors come from calls that hold.
@@ -171,7 +138,7 @@ func TestFloat32ArgumentPastBinary32GivesNoVector(t *testing.T) {
 	}
 	files := map[string][]byte{}
 	for _, o := range res.Outputs {
-		files[strings.TrimPrefix(o.Path, float32Root)] = o.Content
+		files[strings.TrimPrefix(o.Path, outRoot)] = o.Content
 	}
 	conf := string(files["go/r/r_conformance_test.go"])
 	if two := fnBlock(t, conf, "TestTwoConformance"); strings.Contains(two, "1e+39") {

@@ -1,0 +1,9 @@
+project structured {
+  canon: "0.1"
+  roots {
+    out: "out"
+  }
+  go_module {
+    out: "example.com/structured"
+  }
+}

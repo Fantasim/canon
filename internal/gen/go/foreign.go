@@ -84,7 +84,7 @@ func (g *gen) foreignRecordBody(r *ir.Record) *body {
 
 // foreignCaseBody is another package's case with fields as its make hooks take it.
 func (g *gen) foreignCaseBody(v *ir.Variant, c *ir.Case) *body {
-	b := &body{key: c, pkg: v.Pkg, owner: v.QName() + dot + c.Name, canon: v.Name + dot + c.Name, fields: c.Fields, methods: c.Methods}
+	b := &body{key: c, variant: v, pkg: v.Pkg, owner: v.QName() + dot + c.Name, canon: v.Name + dot + c.Name, fields: c.Fields, methods: c.Methods}
 	b.goName = g.qualify(v.Pkg, g.names.CaseName(v, c))
 	return g.foreignBody(b, g.names.CaseHook(v, c).Slots)
 }

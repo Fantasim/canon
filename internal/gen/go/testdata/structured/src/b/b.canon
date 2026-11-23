@@ -1,0 +1,18 @@
+/// A package whose record another package reads and builds.
+package b
+
+/// A foreign point.
+record Spot {
+  /// Its x.
+  x: Int
+  /// Its tag.
+  tag: String?
+}
+
+/// A foreign record holding a list, which another package's rt types.
+record Pack {
+  /// Its tags.
+  tags: [Int8]
+}
+
+emit go { out: "@out/go/b", package: "b" }

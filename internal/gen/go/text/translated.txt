@@ -8,3 +8,9 @@
 {{.Body}}}
 
 {{end}}
+
+{{define "fn"}}{{.Doc}}func {{.Name}}({{.Params}}) {{.Result}} {
+{{.Pre}}return {{.Call}}
+}
+
+{{end}}

@@ -38,11 +38,11 @@ type scope struct {
 	lets []*binding
 }
 
-// binding is a let: its Canon and Go names, the line after its declaration, whether it is read.
+// binding is a let: its Canon and Go names, the line after its declaration, whether it is read; an optional scalar has the local of its presence too.
 type binding struct {
-	canon, local string
-	at           int
-	used         bool
+	canon, local, okLocal string
+	at                    int
+	used, okUsed          bool
 }
 
 // body is the fn's statements: a lone expression is its return, a Block its statements.
@@ -61,6 +61,9 @@ func (t *tr) close(b *lines) {
 	sc := t.scopes[len(t.scopes)-1]
 	t.scopes = t.scopes[:len(t.scopes)-1]
 	for _, l := range slices.Backward(sc.lets) {
+		if l.okLocal != "" && !l.okUsed {
+			b.l = slices.Insert(b.l, l.at, fmt.Sprintf(discardFormat, l.okLocal))
+		}
 		if !l.used {
 			b.l = slices.Insert(b.l, l.at, fmt.Sprintf(discardFormat, l.local))
 		}
@@ -82,8 +85,7 @@ func (t *tr) stmts(n ir.PExpr, b *lines) {
 		b.add(closeBrace)
 		t.stmts(x.Else, b)
 	default:
-		v := t.expr(n, b)
-		b.add(returnLineFormat, t.g.exitChecks(t.p.fn.Result, t.p.fn.ResultRange, v))
+		t.ret(n, b)
 	}
 }
 
@@ -158,6 +160,10 @@ func (t *tr) let(name string, value ir.PExpr, check *ir.TypeRef, b *lines) {
 	local, ok := t.p.plan.Locals[name]
 	if !ok {
 		t.g.failf(ErrMalformed, "let %s without its local in %s", name, t.g.at)
+		return
+	}
+	if pairOptional(value.Type()) {
+		t.letOptional(name, local, value, check, b)
 		return
 	}
 	v := t.expr(value, b)

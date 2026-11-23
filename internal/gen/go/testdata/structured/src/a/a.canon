@@ -1,0 +1,678 @@
+/// Structured parameters, optionals, lists and record results in translated Go.
+package a
+
+import b { Pack, Spot }
+
+/// A tone.
+enum Tone { soft, loud, mid }
+
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot
+  /// A box.
+  box {
+    /// Its side.
+    side: Int
+  }
+}
+
+/// Stats.
+record Stats {
+  /// Attack.
+  atk: Int16(0..=100)
+  /// Speed.
+  speed: Float32
+}
+
+/// An item.
+record Item {
+  /// Its stats.
+  stats: Stats
+  /// Its bonus.
+  bonus: Stats?
+  /// Its weight.
+  weight: Int
+  /// Its counts.
+  counts: [Int8]
+
+  /// Twice the weight, stored.
+  export fn heavy(self) -> Int { return weight * 2 }
+
+  /// A view of the item, the level given.
+  export fn shown(self, level: Int) -> View { return { stats: stats, bonus: bonus, level: level } }
+}
+
+/// A view.
+record View {
+  /// The stats.
+  stats: Stats
+  /// A bonus, maybe.
+  bonus: Stats?
+  /// A label.
+  label: String = "plain"
+  /// A level, maybe.
+  level: Int?
+}
+
+/// A holder.
+record Holder {
+  /// Its level.
+  level: Int
+
+  /// The level, then the item's weight.
+  export fn sum(self, i: Item, n: Int) -> Int { return level + i.weight + n }
+}
+
+/// A tag, buildable: an enum, a Duration and a sized integer.
+record Tag {
+  /// Its tone.
+  tone: Tone
+  /// Its length.
+  len: Duration
+  /// Its size.
+  small: Int8
+}
+
+/// A gadget holding a variant.
+record Gadget {
+  /// Its shape.
+  shape: Shape
+  /// Its kind of reach.
+  reach: Int
+
+  /// The box side, or the reach.
+  export fn size(self, n: Int) -> Int {
+    match shape {
+      box => { return shape.side + n }
+      dot => { return reach }
+    }
+  }
+}
+
+/// A core, which a presence read reaches through optional steps.
+record Core {
+  /// Its x.
+  x: Int
+}
+
+/// A middle holding an optional core.
+record Mid {
+  /// Its core.
+  core: Core?
+}
+
+/// An outer holding an optional middle, and a method reading presence through two optional steps of self.
+record Out {
+  /// Its mid.
+  mid: Mid?
+
+  /// Whether the core of the mid is present: absent mid is absent core.
+  export fn hasCore(self, n: Int) -> Int {
+    if mid?.core != none {
+      return 1
+    }
+    return n
+  }
+}
+
+/// A variant whose case holds an optional record.
+variant Crate {
+  /// Empty.
+  empty
+  /// A box with an extra.
+  box {
+    /// Its extra.
+    extra: Stats?
+  }
+}
+
+/// A variant whose case has methods reading self: an optional field and a variant field.
+variant Reward {
+  /// Nothing.
+  nothing
+  /// An item.
+  item {
+    /// A bonus, maybe.
+    bonus: Stats?
+    /// Its shape.
+    shape: Shape
+
+    /// Whether a bonus is present.
+    export fn hasBonus(self, n: Int) -> Int {
+      if bonus != none {
+        return 1
+      }
+      return n
+    }
+
+    /// The box side, or n.
+    export fn sideOr(self, n: Int) -> Int {
+      if shape is box {
+        return shape.side
+      }
+      return n
+    }
+  }
+}
+
+/// A bag.
+record Bag {
+  /// A bonus, maybe.
+  bonus: Int?
+  /// A ratio, maybe.
+  ratio: Float32?
+  /// Its counts.
+  counts: [Int8]
+
+  /// The bonus, or n.
+  export fn bonusOr(self, n: Int) -> Int { return bonus ?? n }
+
+  /// The ratio widened, or x.
+  export fn ratioOr(self, x: Float) -> Float { return ratio ?? x }
+
+  /// The count at i.
+  export fn countAt(self, i: Int) -> Int { return counts[i] }
+
+  /// n as a sized optional, or none: the public method narrows what the pure function returns.
+  export fn small(self, n: Int) -> Int8? {
+    if n > 0 {
+      return n
+    }
+    return none
+  }
+}
+
+/// Reads of a record parameter: nested, optional, a precomputed method, and the same path twice.
+export fn power(i: Item, n: Int) -> Int {
+  return i.stats.atk + (i.bonus?.atk ?? 0) + i.heavy() + i.stats.atk + n
+}
+
+/// A foreign record parameter.
+export fn far(s: Spot, j: Item, n: Int) -> Int { return j.weight + s.x + n }
+
+/// A list read through a foreign record parameter: the foreign rt's list is made over its elements.
+export fn packed(p: Pack, n: Int) -> Int { return p.tags.len() + p.tags[0] + n }
+
+/// The case kind of a variant parameter, then a field of the case it is narrowed to.
+export fn side(v: Shape, n: Int) -> Int {
+  if v is box {
+    return v.side + n
+  }
+  return n
+}
+
+/// A match on a variant read, the case field read in its arm.
+export fn shaped(v: Shape, n: Int) -> Int {
+  match v {
+    box => { return v.side }
+    dot => { return n }
+  }
+}
+
+/// An optional record parameter, narrowed or read through `?.`.
+export fn present(q: Stats?, n: Int) -> Int {
+  if q != none {
+    return q.atk + n
+  }
+  return q?.atk ?? n
+}
+
+/// A typed literal, its fields written out of order, a nested literal and a Float32 field given a Float.
+export fn built(n: Int, x: Float) -> View {
+  return View { level: none, stats: Stats { speed: x * 2.0, atk: n }, label: "x" }
+}
+
+/// A copy of a parameter's record path and of its optional one, in a returned if.
+export fn picked(i: Item, n: Int) -> View {
+  return if n > 0 { { stats: i.stats, bonus: none, level: n } } else { { stats: { atk: n, speed: 1.0 }, bonus: i.bonus, level: none } }
+}
+
+/// An optional record result: none, a literal, or a copy of an optional path.
+export fn maybe(i: Item, n: Int) -> Stats? {
+  if n > 1 {
+    return none
+  }
+  if n > 0 {
+    return { atk: n, speed: 0.5 }
+  }
+  return i.bonus
+}
+
+/// A foreign record, built.
+export fn spot(n: Int) -> Spot { return { x: n, tag: "t" } }
+
+/// The length of a list parameter and of a list read through a structured parameter, and the last element.
+export fn sizes(xs: [Int](..10), h: Item, n: Int) -> Int {
+  return xs.len() + h.counts.len() + xs[-1] + n
+}
+
+/// A loop bounded by an element count.
+export fn upTo(xs: [Int](..10), n: Int) -> Int {
+  var t = n
+  for i in 0..xs.len() {
+    t += xs[i]
+  }
+  return t
+}
+
+/// A list parameter passed whole.
+export fn passed(xs: [Int](..10), n: Int) -> Int { return upTo(xs, n) }
+
+/// A loop over a list read through a structured parameter.
+export fn summed(h: Item, n: Int) -> Int {
+  var t = n
+  for c in h.counts {
+    t += c
+  }
+  return t
+}
+
+/// A loop over a list of Float32s.
+export fn total(xs: [Float32], n: Int) -> Float32 {
+  var t: Float32 = 0.0
+  for x in xs {
+    t += x
+  }
+  return t
+}
+
+/// The optional passed back, wrapped, or none.
+export fn pick(x: Int?, n: Int) -> Int? {
+  if n > 0 {
+    return n
+  }
+  if n < 0 {
+    return none
+  }
+  return x
+}
+
+/// Narrowed uses, an optional local and var, and an optional argument.
+export fn narrowed(x: Int?, n: Int) -> Int {
+  let y = x
+  var z: Int? = none
+  if y != none {
+    z = y + n
+  }
+  if x == none {
+    return pick(none, n) ?? n
+  }
+  return (z ?? 0) + x
+}
+
+/// An if expression of optionals, and a fallback that is optional.
+export fn either(x: Int?, y: Int?, n: Int) -> Int? {
+  return if n > 0 { none } else { x ?? y }
+}
+
+/// A match on an optional Bool parameter, with a none arm.
+export fn flag(b: Bool?, n: Int) -> Int {
+  match b {
+    true => { return 1 }
+    none => { return 2 }
+    _ => { return n }
+  }
+}
+
+/// A match expression on an optional enum, with `_`.
+export fn toned(t: Tone?, n: Int) -> Int {
+  return match t {
+    soft => 1
+    _ => n
+  }
+}
+
+/// A Float32 half of n, or none.
+export fn half(n: Int) -> Float32? {
+  if n == 0 {
+    return none
+  }
+  return Float32(n) / 2.0
+}
+
+/// x widened, or y.
+export fn widenedOr(x: Float32?, y: Float) -> Float { return x ?? y }
+
+/// half(n) widened, or opt1: the call is bound once, by a name the fn does not hold.
+export fn halfOr(n: Int, opt1: Float) -> Float { return half(n) ?? opt1 }
+
+/// x widened, kept optional: bound, returned, passed, and a call's result returned.
+export fn widened(x: Float32?, n: Int) -> Float? {
+  let z: Float? = x
+  if n > 0 {
+    return z
+  }
+  if n < 0 {
+    return half(n)
+  }
+  return x
+}
+
+/// Whether n is positive, or none.
+export fn sign(n: Int) -> Bool? {
+  if n == 0 {
+    return none
+  }
+  return n > 0
+}
+
+/// A match statement on a call's optional Bool.
+export fn signed(n: Int) -> Int {
+  match sign(n) {
+    true => { return 1 }
+    false => { return 2 }
+    none => { return n }
+  }
+}
+
+/// A match expression on a call's optional Bool bounds a loop.
+export fn counted(n: Int(0..=10)) -> Int {
+  let hi = match sign(n) {
+    true => 1
+    false => 2
+    none => n
+  }
+  var t = 0
+  for i in 0..hi {
+    t += i
+  }
+  return t
+}
+
+/// A tone for n, or none.
+export fn toneOf(n: Int) -> Tone? {
+  if n == 0 {
+    return none
+  }
+  return Tone.soft
+}
+
+/// A match on a call's optional enum.
+export fn tonedOf(n: Int) -> Int {
+  return match toneOf(n) {
+    soft => 1
+    none => 2
+    _ => n
+  }
+}
+
+/// Presence through two optional steps of a record parameter.
+export fn has(o: Out, n: Int) -> Int {
+  if o.mid?.core != none {
+    return 1
+  }
+  return n
+}
+
+/// A copy of an optional record reached through an optional step.
+export fn coreOf(o: Out) -> Core? { return o.mid?.core }
+
+/// Presence of a record of a case: false where the case does not hold.
+export fn boxed(v: Crate, n: Int) -> Int {
+  if v is box {
+    if v.extra != none {
+      return n + 1
+    }
+  }
+  return n
+}
+
+/// Whether a call's optional result is none, three ways, the value never read.
+export fn unsigned(n: Int) -> Int {
+  if sign(n) == none {
+    return 0
+  }
+  return 1
+}
+
+/// The call's presence returned.
+export fn toneSet(n: Int) -> Bool { return toneOf(n) != none }
+
+/// A match that reads only presence.
+export fn toneKind(n: Int) -> Int {
+  return match toneOf(n) {
+    none => 1
+    _ => 2
+  }
+}
+
+/// An optional let compared with none, its value never read.
+export fn letNone(n: Int) -> Int {
+  let s = sign(n)
+  if s == none {
+    return 1
+  }
+  return 0
+}
+
+/// An optional let's presence returned, its value never read.
+export fn letTone(n: Int) -> Bool {
+  let t = toneOf(n)
+  return t != none
+}
+
+/// An optional var, reassigned, read only for its presence.
+export fn varNone(n: Int) -> Int {
+  var s = sign(n)
+  if n > 5 {
+    s = none
+  }
+  if s == none {
+    return 1
+  }
+  return 0
+}
+
+/// A match on an optional let that reads only its presence.
+export fn letKind(n: Int) -> Int {
+  let t = toneOf(n)
+  return match t {
+    none => 1
+    _ => 2
+  }
+}
+
+/// An if expression's optional compared with none, its value never read.
+export fn ifSet(n: Int) -> Bool {
+  return (if n > 3 { sign(n) } else { none }) != none
+}
+
+/// A coalesce of two optionals compared with none, its value never read.
+export fn eitherNone(n: Int) -> Int {
+  if (sign(n) ?? sign(n - n)) == none {
+    return 1
+  }
+  return 0
+}
+
+/// A match expression's optional compared with none, its value never read.
+export fn matchSet(n: Int) -> Bool {
+  return (match sign(n) {
+    true => toneOf(n)
+    _ => none
+  }) != none
+}
+
+/// The count of the largest unsigned integers.
+export fn bigCount(xs: [UInt64]) -> Int { return xs.len() }
+
+/// A refined list of the largest unsigned integers.
+export fn fives(xs: [UInt64(0..=5)]) -> Int { return xs.len() }
+
+/// A tag built of an enum, a Duration and a sized integer.
+export fn tagOf(n: Int8, d: Duration) -> Tag { return { tone: Tone.loud, len: d, small: n } }
+
+/// Loud tones in a list of enums.
+export fn loud(ts: [Tone]) -> Int {
+  var c = 0
+  for t in ts {
+    if t == Tone.loud {
+      c += 1
+    }
+  }
+  return c
+}
+
+/// A list whose elements and element count are refined.
+export fn digits(xs: [Int8(0..=9)](..=3)) -> Int {
+  var t = 0
+  for x in xs {
+    t += x
+  }
+  return t
+}
+
+/// A list of Durations, summed in milliseconds.
+export fn spans(ds: [Duration]) -> Duration {
+  var t: Duration = 0ms
+  for d in ds {
+    t += d
+  }
+  return t
+}
+
+/// A sized optional result, checked only when present.
+export fn narrow(n: Int) -> Int8? {
+  if n > 1000 {
+    return none
+  }
+  return n
+}
+
+/// A Duration optional result, in the public function converted from milliseconds.
+export fn span(n: Int) -> Duration? {
+  if n < 0 {
+    return none
+  }
+  return 1s * n
+}
+
+/// A refined optional parameter, checked only when present.
+export fn small(x: Int8(0..=9)?) -> Int { return x ?? -1 }
+
+test "structured" {
+  let s: Stats = { atk: 1, speed: 1.5 }
+  let t: Stats = { atk: 7, speed: 0.5 }
+  let i: Item = { stats: s, bonus: t, weight: 3, counts: [1, 2] }
+  let j: Item = { stats: t, bonus: none, weight: 4, counts: [] }
+  let h: Holder = { level: 2 }
+  let b: Bag = { bonus: 1, ratio: none, counts: [5, 6] }
+  let g: Gadget = { shape: Shape.box { side: 4 }, reach: 9 }
+  let e: Gadget = { shape: Shape.dot, reach: 9 }
+  let c: Bag = { bonus: none, ratio: 0.25, counts: [7] }
+  expect h.sum(i, 1) == 6
+  let k: Core = { x: 3 }
+  let m: Mid = { core: k }
+  let o: Out = { mid: m }
+  let q: Out = { mid: none }
+  let w: Out = { mid: { core: none } }
+  expect o.hasCore(9) == 1
+  expect q.hasCore(9) == 9
+  expect w.hasCore(9) == 9
+  expect has(o, 9) == 1
+  expect has(q, 9) == 9
+  expect has(w, 9) == 9
+  expect coreOf(o) == k
+  expect coreOf(q) == none
+  expect boxed(Crate.box { extra: s }, 5) == 6
+  expect boxed(Crate.box { extra: none }, 5) == 5
+  expect boxed(Crate.empty, 5) == 5
+  expect unsigned(0) == 0
+  expect unsigned(3) == 1
+  expect toneSet(0) == false
+  expect toneSet(1) == true
+  expect toneKind(0) == 1
+  expect toneKind(1) == 2
+  expect letNone(0) == 1
+  expect letNone(3) == 0
+  expect letTone(0) == false
+  expect letTone(1) == true
+  expect varNone(0) == 1
+  expect varNone(3) == 0
+  expect varNone(7) == 1
+  expect letKind(0) == 1
+  expect letKind(1) == 2
+  expect ifSet(2) == false
+  expect ifSet(5) == true
+  expect eitherNone(0) == 1
+  expect eitherNone(3) == 0
+  expect matchSet(0) == false
+  expect matchSet(-2) == false
+  expect matchSet(5) == true
+  expect bigCount([1, 2]) == 2
+  expect fives([1, 5]) == 2
+  let r1 = Reward.item { bonus: s, shape: Shape.box { side: 8 } }
+  let r2 = Reward.item { bonus: none, shape: Shape.dot }
+  expect r1.hasBonus(9) == 1
+  expect r2.hasBonus(9) == 9
+  expect r1.sideOr(9) == 8
+  expect r2.sideOr(9) == 9
+  expect g.size(1) == 5
+  expect e.size(1) == 9
+  expect tagOf(3, 1500ms).small == 3
+  expect loud([Tone.loud, Tone.soft, Tone.loud]) == 2
+  expect digits([1, 2, 3]) == 6
+  expect spans([1s, 2s]) == 3s
+  expect narrow(5) == 5
+  expect narrow(2000) == none
+  expect span(2) == 2s
+  expect span(-1) == none
+  expect small(4) == 4
+  expect small(none) == -1
+  expect b.bonusOr(2) == 1
+  expect c.bonusOr(2) == 2
+  expect b.ratioOr(2.0) == 2.0
+  expect c.ratioOr(2.0) == 0.25
+  expect b.countAt(1) == 6
+  expect c.countAt(-1) == 7
+  expect b.countAt(2) fails E4002
+  expect b.small(5) == 5
+  expect b.small(0) == none
+  expect power(i, 1) == 1 + 7 + 6 + 1 + 1
+  expect power(j, 1) == 7 + 0 + 8 + 7 + 1
+  expect far({ x: 2, tag: none }, i, 1) == 6
+  expect packed({ tags: [4, 5] }, 1) == 7
+  expect side(Shape.box { side: 3 }, 1) == 4
+  expect side(Shape.dot, 1) == 1
+  expect shaped(Shape.box { side: 3 }, 1) == 3
+  expect shaped(Shape.dot, 1) == 1
+  expect present(s, 1) == 2
+  expect present(none, 1) == 1
+  expect built(3, 1.5).label == "x"
+  expect picked(i, 1).level == 1
+  expect picked(i, 0).bonus == t
+  expect i.shown(2).level == 2
+  expect j.shown(2).bonus == none
+  expect maybe(i, 0) == t
+  expect maybe(i, 1)?.atk == 1
+  expect maybe(i, 2) == none
+  expect spot(3).x == 3
+  expect sizes([1, 2], i, 1) == 2 + 2 + 2 + 1
+  expect sizes([], i, 1) fails E4002
+  expect upTo([1, 2, 3], 1) == 7
+  expect passed([4], 1) == 5
+  expect summed(i, 1) == 4
+  expect total([0.5, 0.25], 1) == 0.75
+  expect pick(5, 0) == 5
+  expect pick(none, 1) == 1
+  expect narrowed(3, 1) == 7
+  expect narrowed(none, 1) == 1
+  expect either(1, 2, 0) == 1
+  expect either(none, 2, 0) == 2
+  expect flag(true, 9) == 1
+  expect flag(none, 9) == 2
+  expect flag(false, 9) == 9
+  expect toned(Tone.soft, 5) == 1
+  expect toned(none, 5) == 5
+  expect widenedOr(0.5, 2.0) == 0.5
+  expect halfOr(0, 3.0) == 3.0
+  expect halfOr(3, 3.0) == 1.5
+  expect widened(none, 1) == none
+  expect signed(0) == 0
+  expect signed(1) == 1
+  expect counted(3) == 0
+  expect tonedOf(0) == 2
+}
+
+emit go { out: "@out/go/a", package: "a" }

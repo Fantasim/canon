@@ -15,30 +15,25 @@ type hop struct {
 	t         ir.TypeRef
 }
 
-// readArgs are the pure function's arguments read from self, in Reads order, and the statements an optional path needs first (CONFORMANCE.md §2.3: `(x T, xOk bool)` in Go).
-func (g *gen) readArgs(b *body, p *pure) (pre string, args []string) {
-	var sb strings.Builder
-	for i, r := range p.fn.Reads {
-		hops := g.hops(b, r.Path)
-		if len(hops) == 0 {
-			args = append(args, nilLit)
-			continue
-		}
-		if !r.Optional {
-			steps := []string{selfRecv}
-			for _, h := range hops {
-				steps = append(steps, h.store)
-			}
-			args = append(args, g.toPure(hops[len(hops)-1].t, strings.Join(steps, dot)))
-			continue
-		}
-		v, ok := p.plan.Locals[r.Name], p.plan.OKs[i]
-		fmt.Fprintf(&sb, varFormat, v, g.pureType(r.Type))
-		fmt.Fprintf(&sb, varFormat, ok, goBool)
-		g.optionalRead(&sb, p, hops, v, ok)
-		args = append(args, v, ok)
+// storageRead is the argument or arguments of read i of self, taken off its storage: `(x T, xOk bool)` for an optional path (CONFORMANCE.md §2.3).
+func (g *gen) storageRead(sb *strings.Builder, b *body, p *pure, i int) []string {
+	r := p.fn.Reads[i]
+	hops := g.hops(b, r.Path)
+	if len(hops) == 0 {
+		return []string{nilLit}
 	}
-	return sb.String(), args
+	if !r.Optional {
+		steps := []string{selfRecv}
+		for _, h := range hops {
+			steps = append(steps, h.store)
+		}
+		return []string{g.toPure(hops[len(hops)-1].t, strings.Join(steps, dot))}
+	}
+	v, ok := p.plan.Locals[r.Name], p.plan.OKs[i]
+	fmt.Fprintf(sb, varFormat, v, g.pureType(r.Type))
+	fmt.Fprintf(sb, varFormat, ok, goBool)
+	g.optionalRead(sb, p, hops, v, ok)
+	return []string{v, ok}
 }
 
 // optionalRead assigns v and ok through a path with an optional step: each optional record is

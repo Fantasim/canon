@@ -116,14 +116,16 @@ func presentRead(x ir.PExpr) (read *ir.ReadRef, conv *ir.Convert) {
 }
 
 // coalesceConverted is `x ?? y` with a width change over the present value only: the conversion runs in the branch taken when the read is present.
-func (t *tr) coalesceConverted(x *ir.Coalesce, r *ir.ReadRef, conv *ir.Convert, b *lines) string {
+func (t *tr) coalesceConverted(x *ir.Coalesce, r *ir.ReadRef, conv *ir.Convert, b *lines) optVal {
 	v := t.read(r.Index, true)
-	tmp := t.p.temp(t.g, tempLocal)
-	b.add(varFormat, tmp, t.g.pureType(x.T))
+	dst := t.newVar(x.T, b)
 	b.add(ifOpenFormat, t.p.plan.OKs[r.Index])
-	b.add(assignLineFormat, tmp, t.widthChange(conv, v))
+	b.add(assignLineFormat, dst.v, t.widthChange(conv, v))
+	if dst.ok != "" {
+		b.add(assignLineFormat, dst.ok, trueLit)
+	}
 	b.add(elseLine)
-	t.assign(tmp, x.Y, b)
+	t.assignVal(dst, x.Y, b)
 	b.add(closeBrace)
-	return tmp
+	return dst
 }

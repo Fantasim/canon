@@ -29,7 +29,7 @@ const Version = 1
 // List is a read-only list. The zero value is an empty list.
 type List[T any] struct{ s []T }
 
-// MakeList is for generated code. The list keeps s: the caller must not modify it.
+// MakeList wraps s as a List without copying it: generated code and callers of public functions that take a List build one with it. The list keeps s: the caller must not modify it.
 func MakeList[T any](s []T) List[T] { return List[T]{s: s} }
 
 // Len returns the number of elements.
@@ -51,6 +51,18 @@ func (l List[T]) All() iter.Seq[T] {
 
 // Clone returns a new slice holding the elements, which the caller may modify.
 func (l List[T]) Clone() []T { return append([]T(nil), l.s...) }
+
+// Index returns element i of l, a negative i counting from the end; any other index out of range is E4002 (STDLIB.md §4.1).
+func Index[T any](l List[T], i int64) T {
+	n := int64(len(l.s))
+	if i < 0 {
+		i += n
+	}
+	if i < 0 || i >= n {
+		Fail("E4002", "no element at that index or key")
+	}
+	return l.s[i]
+}
 
 // Map is a read-only map that iterates in source order. The zero value is empty.
 type Map[K comparable, V any] struct {

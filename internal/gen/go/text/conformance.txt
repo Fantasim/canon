@@ -39,3 +39,16 @@ func {{.Name}}({{.T}} *{{.Testing}}.T) {
 	}
 }
 {{end}}
+
+{{define "conformanceColumns"}}
+func {{.Name}}({{.T}} *{{.Testing}}.T) {
+	vectors := []struct {
+{{range .Fields}}		{{.}}
+{{end}}		code string // expected error code; empty when the want columns are expected
+	}{
+{{range .Rows}}		{{.}},
+{{end}}	}
+	for _, v := range vectors {
+{{.Run}}	}
+}
+{{end}}

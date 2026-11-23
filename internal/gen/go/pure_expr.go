@@ -43,19 +43,43 @@ func (t *tr) expr(n ir.PExpr, b *lines) string {
 	case *ir.CallFn:
 		return t.callFn(x, b)
 	case *ir.If:
-		return t.ifExpr(x, b)
+		return t.ifExpr(x, b).v
 	case *ir.Template:
 		return t.template(x, b)
 	case *ir.IsCase:
 		return t.isCase(x)
 	case *ir.Coalesce:
-		return t.coalesce(x, b)
+		return t.coalesce(x, b).v
 	case *ir.Convert:
 		return t.convert(x, b)
 	case *ir.Match:
-		return t.matchExpr(x, b)
+		return t.matchExpr(x, b).v
 	}
-	// ir writes a Let or a Block only as a body, and nothing else outside this switch.
+	return t.structExpr(n, b)
+}
+
+// structExpr is the expression of a node of structured values: optionals, lists, records, a Let in expression position (DECISIONS 524-527).
+func (t *tr) structExpr(n ir.PExpr, b *lines) string {
+	switch x := n.(type) {
+	case *ir.NoneLit:
+		return nilLit
+	case *ir.Wrap:
+		return t.expr(x.X, b)
+	case *ir.Unwrap:
+		return t.unwrap(x, b)
+	case *ir.IsNone:
+		return t.isNone(x, b)
+	case *ir.RecordLit:
+		return t.recordLit(x, b)
+	case *ir.Index:
+		return t.index(x, b)
+	case *ir.Len:
+		return t.length(x, b)
+	case *ir.Let:
+		t.bindLet(x, b)
+		return t.expr(x.Body, b)
+	}
+	// ir writes a Block only as a body, and nothing else outside the switches.
 	t.g.failf(ErrMalformed, "the expression %T in %s", n, t.g.at)
 	return nilLit
 }
@@ -102,6 +126,9 @@ func (t *tr) read(i int, optional bool) string {
 }
 
 func (t *tr) unary(x *ir.Unary, b *lines) string {
+	if n, isNone := x.X.(*ir.IsNone); isNone && x.Op == ir.OpNot && pairOptional(n.X.Type()) {
+		return t.presence(n.X, b) // `x != none`: the presence itself
+	}
 	v := t.expr(x.X, b)
 	switch x.Op {
 	case ir.OpNot:
@@ -231,7 +258,7 @@ func (t *tr) callFn(x *ir.CallFn, b *lines) string {
 		t.g.failf(ErrMalformed, "a call of an export fn that is no package fn of %s, in %s", t.g.p.Name, t.g.at)
 		return nilLit
 	}
-	args := lparen + strings.Join(t.operands(x.Args, b), listSep) + rparen
+	args := lparen + strings.Join(t.flatOperands(x.Args, b), listSep) + rparen
 	switch {
 	case fn.Kind == ir.FnTranslated:
 		return t.g.names.MethodSlot(fn).Getter + args
@@ -255,41 +282,28 @@ func (g *gen) lookupKey(fn *ir.ExportFn, args string) string {
 }
 
 // ifExpr is a conditional: a local assigned in the branch taken, the other never evaluated.
-func (t *tr) ifExpr(x *ir.If, b *lines) string {
+func (t *tr) ifExpr(x *ir.If, b *lines) optVal {
 	c := t.expr(x.Cond, b)
-	tmp := t.p.temp(t.g, tempLocal)
-	b.add(varFormat, tmp, t.g.pureType(x.T))
+	dst := t.newVar(x.T, b)
 	b.add(ifOpenFormat, c)
-	t.assign(tmp, x.Then, b)
+	t.assignVal(dst, x.Then, b)
 	b.add(elseLine)
-	t.assign(tmp, x.Else, b)
+	t.assignVal(dst, x.Else, b)
 	b.add(closeBrace)
-	return tmp
+	return dst
 }
 
-// assign sets tmp to x inside a branch.
-func (t *tr) assign(tmp string, x ir.PExpr, b *lines) {
-	v := t.expr(x, b)
-	b.add(assignLineFormat, tmp, v)
-}
-
-// coalesce is `x ?? y` on an optional read of self: y is evaluated only when x is none.
-func (t *tr) coalesce(x *ir.Coalesce, b *lines) string {
-	r, conv := presentRead(x.X)
-	if r == nil {
-		t.g.failf(ErrMalformed, "?? on something else than a read of self in %s", t.g.at)
-		return nilLit
-	}
-	if conv != nil {
+// coalesce is `x ?? y`: y is evaluated only when x is none (DECISIONS 525 (D-OPTPARAM)); a width change over an optional read converts only the present value.
+func (t *tr) coalesce(x *ir.Coalesce, b *lines) optVal {
+	if r, conv := presentRead(x.X); r != nil && conv != nil {
 		return t.coalesceConverted(x, r, conv, b)
 	}
-	v := t.read(r.Index, true)
-	tmp := t.p.temp(t.g, tempLocal)
-	b.add(defineFormat, tmp, v)
-	b.add(ifOpenFormat, not+t.p.plan.OKs[r.Index])
-	t.assign(tmp, x.Y, b)
+	left := t.optional(x.X, b)
+	dst := t.copyVar(x.T, left, b)
+	b.add(ifOpenFormat, not+left.ok)
+	t.assignVal(dst, x.Y, b)
 	b.add(closeBrace)
-	return tmp
+	return dst
 }
 
 // template concatenates text and interpolations: strings, integers in decimal, enums by Canon name.

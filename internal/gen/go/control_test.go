@@ -105,12 +105,12 @@ func matchOn(x ir.PExpr, arms ...*ir.MatchArm) *ir.Match {
 	return &ir.Match{T: intT, X: x, Arms: arms}
 }
 
-// matchMalformed are the matches gen/go refuses (CODEGEN.md §5.10, DECISIONS 520): on a Bool or an optional (ir writes an If, and refuses the optional; no pure parameter is optional, so the subject is a literal none) or an Int, a member the enum lacks, an arm naming nothing or a member twice, an arm after `_`, a second `_`, an arm without a body.
+// matchMalformed are the matches gen/go refuses (CODEGEN.md §5.10, DECISIONS 520): on a Bool or an optional (ir writes an If; an optional that is no enum is refused here, so the subject is a none of Int) or an Int, a member the enum lacks, an arm naming nothing or a member twice, an arm after `_`, a second `_`, an arm without a body.
 func matchMalformed(c *ctl) map[string]malformed {
 	t, tone := prm(0, c.toneT), memb(0)
 	return map[string]malformed{
 		"match on a Bool": over(boolT, yes(true), matchOn(prm(0, boolT), arm(lit0(1), 1), arm(lit0(0), 0)), gogen.MatchOnFormat, gogen.KindText(types.Bool), malformedFn),
-		"match on an optional": over(c.toneT, tone, matchOn(lit(optT(c.toneT), &value.None{}), arm(lit0(1), 0), wild(lit0(0))),
+		"match on an optional": over(c.toneT, tone, matchOn(&ir.NoneLit{T: optT(intT)}, arm(lit0(1), 0), wild(lit0(0))),
 			gogen.MatchOnFormat, gogen.KindText(types.Optional), malformedFn),
 		"match on an Int":              over(intT, num(1), matchOn(prm(0, intT), wild(lit0(0))), gogen.MatchOnFormat, gogen.KindText(types.Int), malformedFn),
 		"a member the enum lacks":      over(c.toneT, tone, matchOn(t, arm(lit0(1), 7), wild(lit0(0))), gogen.MemberFormat, 7, gogen.QName(c.tone)),
@@ -123,13 +123,10 @@ func matchMalformed(c *ctl) map[string]malformed {
 	}
 }
 
-// stmtMalformed are the statements gen/go refuses (CODEGEN.md §5.10, DECISIONS 522): a loop over a list (nothing reaches one before a list parameter exists), a break or continue outside a loop, a loop without a body, an assignment to no local, a break inside a match that ir did not label its loop for (here the break is in a returned block, where ir.BreaksInMatch does not look).
+// stmtMalformed are the statements gen/go refuses (CODEGEN.md §5.10, DECISIONS 522): a break or continue outside a loop, a loop without a body, an assignment to no local, a break inside a match that ir did not label its loop for (here the break is in a returned block, where ir.BreaksInMatch does not look).
 func stmtMalformed(c *ctl) map[string]malformed {
-	list := listT(intT)
 	unlabelled := &ir.MatchStmt{X: prm(0, c.toneT), Arms: []*ir.MatchArm{armB(blk(ret(blk(&ir.BreakStmt{}))), 0), wildB(blk())}}
 	return map[string]malformed{
-		"for over a list": over(intT, num(1), blk(&ir.ForList{Var: "x", List: lit(list, &value.List{}), Body: blk()}, ret(lit0(0))),
-			gogen.ForListFormat, malformedFn),
 		"break outside a loop":    over(intT, num(1), blk(&ir.BreakStmt{}), gogen.OutsideFormat, gogen.BreakWord, malformedFn),
 		"continue outside a loop": over(intT, num(1), blk(&ir.ContinueStmt{}), gogen.OutsideFormat, gogen.ContinueWord, malformedFn),
 		"a loop without a body":   over(intT, num(1), blk(&ir.ForRange{Var: "i", Lo: lit0(0), Hi: lit0(1)}, ret(lit0(0))), gogen.NoBodyFormat, malformedFn),

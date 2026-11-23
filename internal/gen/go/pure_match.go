@@ -18,15 +18,18 @@ func (t *tr) matchStmt(s *ir.MatchStmt, b *lines) {
 }
 
 // matchExpr is the same `switch`, each clause assigning a local declared before it.
-func (t *tr) matchExpr(x *ir.Match, b *lines) string {
-	tmp := t.p.temp(t.g, tempLocal)
-	b.add(varFormat, tmp, t.g.pureType(x.T))
-	t.switchOver(x.X, x.Arms, b, func(a *ir.MatchArm, inner *lines) { t.assign(tmp, a.X, inner) })
-	return tmp
+func (t *tr) matchExpr(x *ir.Match, b *lines) optVal {
+	dst := t.newVar(x.T, b)
+	t.switchOver(x.X, x.Arms, b, func(a *ir.MatchArm, inner *lines) { t.assignVal(dst, a.X, inner) })
+	return dst
 }
 
 // switchOver writes `switch x {`, one clause per arm in order with body for its statements, and the E8304 default when no arm is `_`; x is evaluated once, as the tag, after the statements it needs.
 func (t *tr) switchOver(x ir.PExpr, arms []*ir.MatchArm, b *lines, body func(*ir.MatchArm, *lines)) {
+	if x.Type().Kind == types.Optional {
+		t.switchOptional(x, arms, b, body)
+		return
+	}
 	tag := t.expr(x, b)
 	switch k := x.Type().Kind; k {
 	case types.Enum, types.Variant, types.VariantKind:
@@ -92,3 +95,86 @@ func (t *tr) noMember(typ ir.TypeRef, b *lines) {
 
 // caseHead is a clause's `case` line.
 func caseHead(labels string) string { return fmt.Sprintf(caseFormat, labels) }
+
+// switchOptional is a match on an optional enum: one tagless switch whose clauses test presence first, a `none` arm (or `_`) taking the absent value (CONFORMANCE.md §2.5; DECISIONS 520 (D-CTLMATCH), 525 (D-OPTPARAM)).
+func (t *tr) switchOptional(x ir.PExpr, arms []*ir.MatchArm, b *lines, body func(*ir.MatchArm, *lines)) {
+	if !pairOptional(x.Type()) || x.Type().Elem.Kind != types.Enum {
+		t.g.failf(ErrMalformed, matchOnFormat, kindText(types.Optional), t.g.at)
+		return
+	}
+	elem := *x.Type().Elem
+	var tag optVal
+	if namesValue(arms) {
+		tag = t.optional(x, b)
+	} else {
+		tag.ok = t.presence(x, b)
+	}
+	b.add(switchBareFormat)
+	named, hasDefault := map[int]bool{}, false
+	for _, a := range arms {
+		head := t.optionalClause(elem, tag, a, named, &hasDefault)
+		if head == "" {
+			return
+		}
+		b.put(head)
+		t.branch(func(inner *lines) { body(a, inner) }, b)
+	}
+	if !hasDefault {
+		t.noMember(elem, b)
+	}
+	b.add(closeBrace)
+}
+
+// optionalClause is an arm's `case cond:` of a tagless switch over an optional enum, or `default:`; "" after a malformed arm, as clause.
+func (t *tr) optionalClause(typ ir.TypeRef, tag optVal, a *ir.MatchArm, named map[int]bool, hasDefault *bool) string {
+	switch {
+	case *hasDefault:
+		t.g.failf(ErrMalformed, afterDefaultFormat, t.g.at)
+		return ""
+	case a.Default:
+		*hasDefault = true
+		return inputDefaultOpen
+	case len(a.Members) == 0:
+		t.g.failf(ErrMalformed, noClauseFormat, t.g.at)
+		return ""
+	}
+	var present []string
+	none := false
+	for _, m := range a.Members {
+		if named[m] {
+			t.g.failf(ErrMalformed, repeatedFormat, m, t.g.at)
+			return ""
+		}
+		named[m] = true
+		if m == noneArm {
+			none = true
+			continue
+		}
+		present = append(present, tag.v+space+opText[ir.OpEq]+space+t.label(typ, m))
+	}
+	return caseHead(optionalCond(tag.ok, present, none))
+}
+
+// optionalCond is the condition of an arm naming the members whose tests are present, and `none` when none: absent, or present and one of them.
+func optionalCond(ok string, present []string, none bool) string {
+	cond := lparen + strings.Join(present, orSep) + rparen
+	switch {
+	case none && len(present) == 0:
+		return not + ok
+	case none:
+		return not + ok + orSep + cond
+	}
+	return ok + andSep + cond
+}
+
+// namesValue reports an arm that names a present member: only then is the value of the scrutinee read.
+func namesValue(arms []*ir.MatchArm) bool {
+	for _, a := range arms {
+		for _, m := range a.Members {
+			if m != noneArm {
+				return true
+			}
+		}
+	}
+	return false
+}

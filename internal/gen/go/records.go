@@ -19,10 +19,11 @@ type body struct {
 	slots      []*slot
 	finite     []*finiteMethod
 	translated []*ir.ExportFn
-	idType     string     // "" unless a table holds the record
-	pkg        string     // the Canon package of the class
-	foreign    bool       // another package's class, its slots as its make hook takes them (CODEGEN.md §5.14)
-	hook       []hookItem // a foreign class's hook parameters, in order
+	idType     string      // "" unless a table holds the record
+	pkg        string      // the Canon package of the class
+	foreign    bool        // another package's class, its slots as its make hook takes them (CODEGEN.md §5.14)
+	hook       []hookItem  // a foreign class's hook parameters, in order
+	variant    *ir.Variant // the variant a case body belongs to, nil for a record
 }
 
 // hookItem is one parameter group of a make hook: a stored field's or precomputed fn's slot, or a lookup's cells.
@@ -167,7 +168,7 @@ func (g *gen) caseBody(v *ir.Variant, c *ir.Case) *body {
 		return g.foreignCaseBody(v, c)
 	}
 	b := g.recordBody(c, v.QName()+dot+c.Name, g.names.CaseName(v, c), c.Fields, c.Methods)
-	b.canon = v.Name + dot + c.Name
+	b.canon, b.variant = v.Name+dot+c.Name, v
 	g.bodies[c] = b
 	return b
 }

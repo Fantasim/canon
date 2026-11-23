@@ -18,7 +18,7 @@ func (t *tr) stmt(st ir.Stmt, b *lines) {
 	case *ir.ForRange:
 		t.forRange(s, b)
 	case *ir.ForList:
-		t.g.failf(ErrMalformed, forListFormat, t.g.at)
+		t.forList(s, b)
 	case *ir.BreakStmt:
 		t.breakStmt(b)
 	case *ir.ContinueStmt:
@@ -35,6 +35,10 @@ func (t *tr) assignStmt(s *ir.AssignStmt, b *lines) {
 	target := t.binding(s.Name)
 	if target == nil {
 		t.g.failf(ErrMalformed, noLocalFormat, s.Name, t.g.at)
+		return
+	}
+	if pairOptional(s.T) && target.okLocal != "" {
+		t.assignOptional(s, target, b)
 		return
 	}
 	v := t.g.storeChecks(s.T, t.expr(s.Value, b))
