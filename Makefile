@@ -53,8 +53,14 @@ stress-short:
 # A data-mode example's own top-level *.json (examples/<ex>/expected/*.json, e.g. pipeline's
 # potions.json) is copied into the smoke module's data/ too, so the smoke test loads the real
 # golden instead of a hand-kept copy; a baked example's data already sits inside its module.
+# The GOAMD64=v3 run below is DECISIONS 545 (D-CONFRUN): fused products only show at v3.
 goldens-vet:
-	@for m in $(GOLDEN_MODS); do \
+	@v3=0; if [ "$$(go env GOARCH)" = amd64 ] && [ -r /proc/cpuinfo ]; then v3=1; \
+	  for f in avx avx2 bmi1 bmi2 f16c fma abm movbe; do \
+	    grep -m1 '^flags' /proc/cpuinfo | grep -qw "$$f" || v3=0; \
+	  done; fi; \
+	[ $$v3 -eq 1 ] || echo "goldens-vet: this CPU lacks GOAMD64=v3: its run is skipped"; \
+	for m in $(GOLDEN_MODS); do \
 	  echo "golden module $$m"; \
 	  smoke="internal/testkit/golden/testdata/smoke/$$(basename $$(dirname $$(dirname $$m)))"; \
 	  if [ -d "$$smoke" ]; then \
@@ -63,11 +69,11 @@ goldens-vet:
 	      for j in $$(find "$$(dirname $$m)" -maxdepth 1 -name '*.json'); do \
 	        mkdir -p "$$tmp/smoke/data" && cp "$$j" "$$tmp/smoke/data/"; \
 	      done && \
-	      (cd "$$tmp" && go vet ./... && go test -race ./...); \
+	      (cd "$$tmp" && go vet ./... && go test -race ./... && { [ $$v3 -eq 0 ] || GOAMD64=v3 go test -race ./...; }); \
 	    status=$$?; rm -rf "$$tmp"; trap - EXIT; \
 	    [ $$status -eq 0 ] || exit $$status; \
 	  else \
-	    (cd $$m && go vet ./... && go test -race ./...) || exit 1; \
+	    (cd $$m && go vet ./... && go test -race ./... && { [ $$v3 -eq 0 ] || GOAMD64=v3 go test -race ./...; }) || exit 1; \
 	  fi; \
 	done
 
