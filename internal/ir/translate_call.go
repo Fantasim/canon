@@ -7,13 +7,32 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// builtinSpec is a built-in function or conversion of the portable subset: its IR function, its
-// arity (the least when variadic) and the kinds every argument may have.
+// builtinSpec is a built-in function or conversion of the portable subset: its IR function, its arity (the least when
+// variadic) and the kinds of all its arguments, of one kind, or of each position (pow's Float and Int, its arity their
+// count); realRow: arguments all Float choose a build-time row, E9001 `realExponent` (DECISIONS 532 (D-POWINT)).
 type builtinSpec struct {
 	fn       Builtin
 	arity    int
 	variadic bool
 	kinds    map[types.Kind]bool
+	pos      []map[types.Kind]bool
+	realRow  bool
+}
+
+// argFits reports a kind the spec takes at argument position i.
+func (spec builtinSpec) argFits(i int, k types.Kind) bool {
+	if spec.pos != nil {
+		return i < len(spec.pos) && spec.pos[i][k]
+	}
+	return spec.kinds[k]
+}
+
+// arityOf is the spec's arity: its positions' count when it has them.
+func (spec builtinSpec) arityOf() int {
+	if spec.pos != nil {
+		return len(spec.pos)
+	}
+	return spec.arity
 }
 
 // call is a precomputed method of self (a read), a key test (keyTest, DECISIONS 531 (D-KEYREAD)), an export fn of the package, a built-in, `Float(x)`, `Float32(x)` or `Int(f)` (CONFORMANCE.md §2.2); any other call is refused.
@@ -119,8 +138,11 @@ func (t *translator) argsAs(x *syntax.CallExpr, params []*Param) []PExpr {
 func (t *translator) builtin(x *syntax.CallExpr, spec builtinSpec) PExpr {
 	if !t.builtinFits(x, spec) {
 		at := diag.E9001.AtConstruct
-		if t.listOperand(argValues(x)...) { // `min(xs)`: a loop's (DECISIONS 526 (D-LISTPARAM))
+		switch {
+		case t.listOperand(argValues(x)...): // `min(xs)`: a loop's (DECISIONS 526 (D-LISTPARAM))
 			at = diag.E9001.AtList
+		case spec.realRow && t.allFloat(x): // pow(x, 2.0): the build-time row (DECISIONS 532 (D-POWINT))
+			at = diag.E9001.AtRealExponent
 		}
 		t.refuseScanAs(x, at, argValues(x)...)
 		return nil
@@ -132,20 +154,31 @@ func (t *translator) builtin(x *syntax.CallExpr, spec builtinSpec) PExpr {
 	return &Call{T: t.computed(t.typ(x)), Fn: spec.fn, Args: args}
 }
 
+// builtinFits reports positional arguments of the spec's arity and kinds, all of one kind unless the spec gives each position its own.
 func (t *translator) builtinFits(x *syntax.CallExpr, spec builtinSpec) bool {
-	n := len(x.Args)
-	if spec.kinds == nil || n < spec.arity || (!spec.variadic && n != spec.arity) {
+	n, arity := len(x.Args), spec.arityOf()
+	if spec.kinds == nil && spec.pos == nil || n < arity || (!spec.variadic && n != arity) {
 		return false
 	}
 	var first types.Kind
 	for i, a := range x.Args {
 		k := t.kind(a.Value)
-		if a.Name != nil || !spec.kinds[k] || (i > 0 && k != first) {
+		if a.Name != nil || !spec.argFits(i, k) || (spec.pos == nil && i > 0 && k != first) {
 			return false
 		}
 		first = k
 	}
 	return true
+}
+
+// allFloat reports a call whose arguments are all floats, pow's Float row by any naming of its arguments.
+func (t *translator) allFloat(x *syntax.CallExpr) bool {
+	for _, a := range x.Args {
+		if t.kind(a.Value) != types.Float {
+			return false
+		}
+	}
+	return len(x.Args) > 0
 }
 
 // argValues are a call's argument expressions, in written order.

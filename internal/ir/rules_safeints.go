@@ -9,7 +9,7 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// checkSafeInts is E8101: every integer a TypeScript emit writes fits a number, unless its field has @ts(bigint) (CODEGEN.md §4.1, DECISIONS 279(d)): values with the stored results of the records they hold, constants, ref keys, and the package's precomputed fn results and lookup tables, whose finding (variant `result`) names the fn, which cannot be bigint. A fn or value the mode already refuses gets none, one finding per cause: no value's own data in `types` mode, which emits none (decision 194; selectedValues), nothing in a refused mode (decision 213), no package fn in data mode (E8013) or types mode (E8014), no method table keyed by a ref in data mode (E8013).
+// checkSafeInts is E8101: every integer a TypeScript emit writes fits a number, unless its field or fn has @ts(bigint) (CODEGEN.md §4.1, DECISIONS 279(d), 540 (D-TSBIGFN)): values with the stored results of the records they hold, constants, ref keys, and the package's precomputed fn results and lookup tables, whose finding (variant `result`) names the fn. A fn or value the mode already refuses gets none, one finding per cause: no value's own data in `types` mode, which emits none (decision 194; selectedValues), nothing in a refused mode (decision 213), no package fn in data mode (E8013) or types mode (E8014), no method table keyed by a ref in data mode (E8013).
 func (s *stage) checkSafeInts(u *unit, es *emitSite) {
 	c := &safeInts{s: s, u: u, mode: es.e.Mode, byRecv: map[*ExportFn]map[*value.Record]*Instance{}, seen: map[*value.Record]bool{}, walked: map[intWalk]bool{}}
 	if !modeRefused(es.e) {
@@ -59,7 +59,7 @@ func (c *safeInts) first(v value.Value, site intSite) bool {
 	return true
 }
 
-// intSite is what holds an integer: a field (with its @ts(bigint)), or, at a fn result's own positions, the fn.
+// intSite is what holds an integer: a field, or, at a fn result's own positions, the fn, each with its @ts(bigint).
 type intSite struct {
 	field, fn string
 	big       bool
@@ -71,9 +71,9 @@ func (c *safeInts) check(v value.Value, site intSite, span source.Span) {
 	c.walk(v, site)
 }
 
-// results reports the unsafe integers of a stored fn result and of its lookup cells.
+// results reports the unsafe integers of a stored fn result and of its lookup cells, none at the fn's own positions when it has @ts(bigint); a record's fields keep their own flags (DECISIONS 540 (D-TSBIGFN), 581).
 func (c *safeInts) results(fn *ExportFn, result value.Value, table *LookupTable) {
-	site := intSite{fn: c.fnLabel(fn)}
+	site := intSite{fn: c.fnLabel(fn), big: fn.BigInt}
 	if result != nil {
 		c.walk(result, site)
 	}
@@ -84,7 +84,7 @@ func (c *safeInts) results(fn *ExportFn, result value.Value, table *LookupTable)
 func (c *safeInts) walk(v value.Value, site intSite) {
 	switch x := v.(type) {
 	case *value.Int:
-		if !site.big && (x.V > maxSafeInt || x.V < -maxSafeInt) {
+		if !site.big && outsideSafe(x.V) {
 			c.report(x, site)
 		}
 	case *value.Ref:
@@ -204,7 +204,7 @@ func unsafeRefKey(x *value.Ref) (string, bool) {
 	if bigField(leaf) {
 		return "", false
 	}
-	return leaf.Name, x.Key.I > maxSafeInt || x.Key.I < -maxSafeInt
+	return leaf.Name, outsideSafe(x.Key.I)
 }
 
 // refKeyedLookup reports a finite-parameter fn with a ref parameter: data files hold no table of one (E8013, CODEGEN.md §5.10).

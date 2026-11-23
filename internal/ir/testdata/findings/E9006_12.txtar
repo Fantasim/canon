@@ -1,0 +1,45 @@
+DECISIONS 540 (D-TSBIGFN), 581: a translated function that reads a @ts(bigint) field, of self or through a record
+parameter, a list field included, is E9006 `bigintRead`, which names the way out: @ts(bigint) on the function, with which
+the same reads translate.
+-- a/a.canon --
+package a
+
+/// A wallet.
+record Wallet {
+  /// Its balance.
+  balance: UInt64 @ts(bigint)
+  /// Its history.
+  history: [Int] @ts(bigint)
+
+  /// Whether n fits.
+  export fn fits(self, n: Int) -> Bool { return balance >= n }
+
+  /// Whether n fits, in bigints.
+  @ts(bigint)
+  export fn fitsBig(self, n: Int) -> Bool { return balance >= n }
+}
+
+/// Whether w had n entries.
+export fn had(w: Wallet, n: Int) -> Bool { return w.history.len() == n }
+
+/// Whether w had n entries, in bigints.
+@ts(bigint)
+export fn hadBig(w: Wallet, n: Int) -> Bool { return w.history.len() == n and w.balance > 0 }
+
+test "wallet" {
+  let w: Wallet = { balance: 1, history: [1] }
+  expect w.fits(1)
+  expect w.fitsBig(1)
+  expect had(w, 1)
+  expect hadBig(w, 1)
+}
+
+emit ts { out: "@features/a/a.ts" }
+-- findings.txt --
+error[E9006]  a/a.canon:11:49
+  Wallet.fits uses self.balance, a @ts(bigint) field: add @ts(bigint) to Wallet.fits, so that TypeScript computes its integers as bigints
+
+error[E9006]  a/a.canon:19:51
+  had uses w.history, a @ts(bigint) field: add @ts(bigint) to had, so that TypeScript computes its integers as bigints
+
+2 errors, 0 warnings in 1 package (…)

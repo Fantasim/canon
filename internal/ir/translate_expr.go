@@ -171,6 +171,7 @@ func (t *translator) literal(e syntax.Expr) PExpr {
 		t.broken = true
 		return nil
 	}
+	t.tsLiteral(e, v)
 	return &Lit{T: t.typ(e), V: v}
 }
 

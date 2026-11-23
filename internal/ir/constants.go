@@ -62,7 +62,7 @@ const (
 	OpGe
 )
 
-// The built-in functions of the portable subset (CONFORMANCE.md §2.2).
+// The built-in functions of the portable subset (CONFORMANCE.md §2.2; DECISIONS 532 (D-POWINT), 537 (D-BITS)).
 const (
 	BuiltinFloat Builtin = iota
 	BuiltinInt
@@ -74,6 +74,14 @@ const (
 	BuiltinCeil
 	BuiltinRound
 	BuiltinFloat32
+	BuiltinSqrt
+	BuiltinPow
+	BuiltinBitAnd
+	BuiltinBitOr
+	BuiltinBitXor
+	BuiltinBitNot
+	BuiltinShiftLeft
+	BuiltinShiftRight
 )
 
 // The built-in functions and conversions of the portable subset, by name (CONFORMANCE.md §2.2).
@@ -202,11 +210,7 @@ const (
 	cppKey           = "Key"
 	cppKeys          = "Keys"
 	CppLoad          = "Load" // static Load of records, containers, the snapshot; detail's Load<V>
-	cppRefSuffix     = "ref_"
 	cppByPrefix      = "by"
-	cppAccessSuffix  = "Access"
-	cppRunPrefix     = "Run"
-	cppVectorSuffix  = "Vector"
 	cppShow          = "Show"   // the conformance file's printer of an optional input
 	CppDecode        = "Decode" // detail's decoder overloads (CODEGEN.md §7.2), Decode<Alias>
 	CppParse         = "Parse"  // types mode's public static Parse (CODEGEN.md §5.13, DECISIONS 361)
@@ -315,8 +319,6 @@ const (
 	goInputPatternSuffix = "_Pattern"
 	goInputsLoaded       = "inputsLoaded_"
 	goInputErrs          = "errs"
-	cppInputsSuffix      = "Inputs"
-	cppInputsLoaded      = "InputsLoaded"
 	branchWord           = "Branch" // dependent types (§5.6): TBranch, Go's Branch, C++'s GetBranch
 	goBranchStore        = "branch"
 	asValueSuffix        = "Value"       // As<Branch>Value of a ref into a load.defines table
@@ -379,8 +381,6 @@ const (
 	goConformanceSuffix = "Conformance"
 	goOKSuffix          = "Ok"
 	goTestingLocal      = "t"
-	goCanonCatch        = "canonCatch"
-	goCanonShow         = "canonShow"
 	goWant              = "want" // a vector's expected value, and a loader's local
 )
 

@@ -38,6 +38,7 @@ func kindSet(kinds ...types.Kind) map[types.Kind]bool {
 var (
 	numericKinds = kindSet(types.Int, types.Float, types.Duration)
 	floatKinds   = kindSet(types.Float)
+	intKinds     = kindSet(types.Int)
 	scalarKinds  = kindSet(types.Bool, types.Int, types.Float, types.String, types.Duration,
 		types.Enum)
 	resultKinds = kindSet(types.Bool, types.Int, types.Float, types.String, types.Duration,
@@ -49,16 +50,27 @@ var (
 	recordValueKinds = kindSet(types.Record, types.Variant, types.Case, types.Ref)
 )
 
-// portableBuiltins are the portable built-ins and their argument kinds (CONFORMANCE.md §2.2).
+// portableBuiltins are the portable built-ins and their argument kinds (CONFORMANCE.md §2.2): pow takes a Float and an Int exponent, its Float-exponent row E9001 `realExponent`; bitAnd, bitOr and bitXor take two or more, like min and max (DECISIONS 532 (D-POWINT), 537 (D-BITS)).
 var portableBuiltins = map[string]builtinSpec{
-	fnMin:   {fn: BuiltinMin, arity: minMinMax, variadic: true, kinds: numericKinds},
-	fnMax:   {fn: BuiltinMax, arity: minMinMax, variadic: true, kinds: numericKinds},
-	"abs":   {fn: BuiltinAbs, arity: 1, kinds: numericKinds},
-	"clamp": {fn: BuiltinClamp, arity: clampArity, kinds: numericKinds},
-	"floor": {fn: BuiltinFloor, arity: 1, kinds: floatKinds},
-	"ceil":  {fn: BuiltinCeil, arity: 1, kinds: floatKinds},
-	"round": {fn: BuiltinRound, arity: 1, kinds: floatKinds},
+	fnMin:        {fn: BuiltinMin, arity: minMinMax, variadic: true, kinds: numericKinds},
+	fnMax:        {fn: BuiltinMax, arity: minMinMax, variadic: true, kinds: numericKinds},
+	"abs":        {fn: BuiltinAbs, arity: 1, kinds: numericKinds},
+	"clamp":      {fn: BuiltinClamp, arity: clampArity, kinds: numericKinds},
+	"floor":      {fn: BuiltinFloor, arity: 1, kinds: floatKinds},
+	"ceil":       {fn: BuiltinCeil, arity: 1, kinds: floatKinds},
+	"round":      {fn: BuiltinRound, arity: 1, kinds: floatKinds},
+	"sqrt":       {fn: BuiltinSqrt, arity: 1, kinds: floatKinds},
+	"pow":        {fn: BuiltinPow, pos: []map[types.Kind]bool{floatKinds, intKinds}, realRow: true},
+	"bitAnd":     {fn: BuiltinBitAnd, arity: minMinMax, variadic: true, kinds: intKinds},
+	"bitOr":      {fn: BuiltinBitOr, arity: minMinMax, variadic: true, kinds: intKinds},
+	"bitXor":     {fn: BuiltinBitXor, arity: minMinMax, variadic: true, kinds: intKinds},
+	"bitNot":     {fn: BuiltinBitNot, arity: 1, kinds: intKinds},
+	"shiftLeft":  {fn: BuiltinShiftLeft, pos: intPair},
+	"shiftRight": {fn: BuiltinShiftRight, pos: intPair},
 }
+
+// intPair is the argument kinds of a shift: the value and the count, both integers (STDLIB.md §2.5).
+var intPair = []map[types.Kind]bool{intKinds, intKinds}
 
 // keyMethods are the methods that read a value by key, with the collections that read by key through each (STDLIB.md §5, §6; DECISIONS 317, 531 (D-KEYREAD)): `contains` on a table or keyed list tests an element.
 var keyMethods = map[string]keyMethod{

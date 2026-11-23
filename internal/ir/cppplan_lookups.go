@@ -93,12 +93,12 @@ func (pl *CppNamePlan) StoredGetter(fn *ExportFn) (getter, resolved string) {
 }
 
 // RefMember is the member holding a resolved ref's entry, f_ref_, beside the key's f_ (CODEGEN.md §5.8, §7.2).
-func (pl *CppNamePlan) RefMember(canon string) string { return pl.Member(canon) + cppRefSuffix }
+func (pl *CppNamePlan) RefMember(canon string) string { return pl.Member(canon) + "ref_" }
 
 // Vector is fn's vector struct and table; owner is its class's name, "" for a package fn (CONFORMANCE.md §7.2).
 func (pl *CppNamePlan) Vector(owner string, fn *ExportFn) CppVector {
 	base := owner + cppUpperCamel(fn.Name)
-	return CppVector{Struct: base + cppVectorSuffix, Table: cppConstPrefix + base}
+	return CppVector{Struct: base + "Vector", Table: cppConstPrefix + base}
 }
 
 // Pool is the constexpr pool of a list input's elements, k<Fn><Input>Pool: <Fn> the stem of fn's vector table, <Input> the input's vector field with its first letter upper-cased (CONFORMANCE.md §7.2; DECISIONS 528 (D-STRUCTVEC)).
@@ -191,7 +191,7 @@ func (pl *CppNamePlan) declareTables(detail *nameScope, name, origin string, ite
 }
 
 // AccessName is detail's access struct, <P>Access (CODEGEN.md §3.3, §7.6).
-func (pl *CppNamePlan) AccessName() string { return pl.Upper() + cppAccessSuffix }
+func (pl *CppNamePlan) AccessName() string { return pl.Upper() + "Access" }
 
 // AccessLoader is the access struct's loader of value v, Load<V> (CODEGEN.md §7.6).
 func (pl *CppNamePlan) AccessLoader(v *Value) string { return CppLoad + cppUpperCamel(v.Name) }
@@ -207,7 +207,7 @@ func (pl *CppNamePlan) StoreName() string { return pl.Upper() + goStoreSuffix }
 
 // RunConformanceName is conformance's entry point, Run<P>Conformance (CODEGEN.md §3.3).
 func (pl *CppNamePlan) RunConformanceName() string {
-	return cppRunPrefix + pl.Upper() + goConformanceSuffix
+	return "Run" + pl.Upper() + goConformanceSuffix
 }
 
 // CppDependent are a dependent type's C++ names (CODEGEN.md §3.3, §5.6): its class, its branch enum TBranch, GetBranch, the class's std::variant, detail's Decode<Alias>, and each branch's names in arm order.
@@ -262,7 +262,7 @@ func (pl *CppNamePlan) Inputs() CppInputs {
 	if patterned {
 		helpers = append(helpers, CppMatchPattern)
 	}
-	return CppInputs{Func: loadInputs, Namespace: pl.Upper() + cppInputsSuffix, Loaded: pl.Upper() + cppInputsLoaded, Helpers: helpers}
+	return CppInputs{Func: loadInputs, Namespace: pl.Upper() + "Inputs", Loaded: pl.Upper() + "InputsLoaded", Helpers: helpers}
 }
 
 // InputParser is the §7.7 parser of an input of type t; "" for an enum, read by <E>FromWire.

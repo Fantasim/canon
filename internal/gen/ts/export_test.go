@@ -11,8 +11,8 @@ func DocCommentText(doc string) string { return docComment("", doc) }
 // PureCall is the bundler directive that precedes a top-level construction (CODEGEN.md §2.5 T22).
 const PureCall = pureCall
 
-// ErrNotFinite is a float written at a slot that holds no such value, for the external tests.
-var ErrNotFinite = errNotFinite
+// ErrNotFinite is a float written at a slot that holds no such value, ErrUnsupported a construct this generator does not emit, for the external tests.
+var ErrNotFinite, ErrUnsupported = errNotFinite, errUnsupported
 
 // NotFiniteAt is the item a notFiniteError in err names, and whether err holds one.
 func NotFiniteAt(err error) (at string, ok bool) {

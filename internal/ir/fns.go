@@ -72,6 +72,7 @@ func (s *stage) exportFn(obj check.Object, d *syntax.FnDecl, sig *types.FuncType
 	}
 	n := nameOverrides(d.Annotations)
 	fn.Go, fn.Cpp, fn.TS = n.goName, n.cpp, n.ts
+	fn.BigInt = hasFlag(annotation(d.Annotations, syntax.AnnTS), syntax.ArgBigint) // DECISIONS 540 (D-TSBIGFN)
 	site := &fnSite{fn: fn, obj: obj, decl: d, sig: sig, label: obj.Name(), pkg: obj.Pkg()}
 	s.fnObjs[fn] = site
 	s.fnByObj[obj] = site

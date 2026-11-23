@@ -42,6 +42,7 @@ func (t *translator) unary(e syntax.Expr) PExpr {
 // binary is arithmetic, a comparison, `and`, `or`, `??` on the kinds CONFORMANCE.md §2.2 allows, or `k in m` on a map read by key (keyIn, DECISIONS 531 (D-KEYREAD)); any other refuses the whole expression.
 func (t *translator) binary(e syntax.Expr) PExpr {
 	x := e.(*syntax.BinaryExpr)
+	t.markCompared(x)
 	if x.Op == syntax.TokCoalesce {
 		return t.coalesce(x)
 	}

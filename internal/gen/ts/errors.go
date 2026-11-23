@@ -72,6 +72,7 @@ const (
 	malformedRead        = "a read of %s that the type does not hold, at %s"
 	malformedVariant     = "a variant value that is no case, at %s"
 	malformedVectorValue = "a vector value %T for a %s, at %s"
+	unsupportedBigintFn  = "%w: the @ts(bigint) fn %s, whose bigint form is not written yet"
 	unsupportedKeyRead   = "a key read of a @ts(bigint) key or field, at %s"
 	unsupportedFinite    = "a finite parameter that is not an enum, a Bool or a ref into a table whose ids the file knows, at %s"
 )

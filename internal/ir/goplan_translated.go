@@ -249,9 +249,9 @@ func (pl *GoNamePlan) declareConformance(top *nameScope) {
 		pl.declareFrom(top, pl.pures[fn].origin, fn, pl.pures[fn].test)
 		show = show || showsOptionalInput(fn)
 	}
-	pl.declare(top, goCanonCatch, pl.p.Name, nil)
+	pl.declare(top, "canonCatch", pl.p.Name, nil)
 	if show {
-		pl.declare(top, goCanonShow, pl.p.Name, nil)
+		pl.declare(top, "canonShow", pl.p.Name, nil)
 	}
 	pl.declareConformanceImports(fns, show)
 }

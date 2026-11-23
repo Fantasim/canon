@@ -1,0 +1,115 @@
+DECISIONS 595, 540 (D-TSBIGFN), 531 (D-KEYREAD): a translated function without @ts(bigint) that uses a @ts(bigint) field
+in any form is E9006 `bigintRead`: a record copied whole that holds one (`return h.w`, `return self.w`), a record literal
+storing into one, a key read stepping through one (`rows[k].big`), and a key read into a keyed list keyed by one
+(`krows[k].v`, `krows.hasKey(k)`). The same uses in a function with @ts(bigint) translate.
+-- a/a.canon --
+package a
+
+/// A wallet.
+record Wallet {
+  /// Its balance.
+  balance: UInt64 @ts(bigint)
+  /// Its count.
+  count: Int
+}
+
+/// A holder.
+record Holder {
+  /// Its wallet.
+  w: Wallet
+
+  /// A copy of its wallet.
+  export fn mine(self, n: Int) -> Wallet { return if n > 0 { w } else { self.w } }
+
+  /// A copy of its wallet, in bigints.
+  @ts(bigint)
+  export fn mineBig(self, n: Int) -> Wallet { return if n > 0 { w } else { self.w } }
+}
+
+/// A copy of h's wallet.
+export fn copy(h: Holder) -> Wallet { return h.w }
+
+/// A copy of h's wallet, in bigints.
+@ts(bigint)
+export fn copyBig(h: Holder) -> Wallet { return h.w }
+
+/// A wallet holding n.
+export fn make(n: Int) -> Wallet { return { balance: n, count: 1 } }
+
+/// A wallet holding n, in bigints.
+@ts(bigint)
+export fn makeBig(n: Int) -> Wallet { return { balance: n, count: 1 } }
+
+/// A row.
+record Row {
+  /// Its big value.
+  big: UInt64 @ts(bigint)
+  /// Its small value.
+  small: Int
+}
+
+/// A keyed row.
+record KRow {
+  /// Its key.
+  id: Int @ts(bigint)
+  /// Its value.
+  v: Int
+}
+
+/// The rows.
+let rows: table Row = {
+  one { big: 1, small: 2 }
+}
+
+/// The keyed rows.
+let krows: [KRow] keyed by id = [{ id: 1, v: 2 }]
+
+/// Reads by key.
+export fn byKey(k: String, n: Int) -> Int {
+  if krows.hasKey(n) {
+    return krows[n].v
+  }
+  return rows[k].big
+}
+
+/// Reads by key, in bigints.
+@ts(bigint)
+export fn byKeyBig(k: String, n: Int) -> Int {
+  if krows.hasKey(n) {
+    return krows[n].v
+  }
+  return rows[k].big + rows[k].small
+}
+
+test "uses" {
+  let h: Holder = { w: { balance: 1, count: 1 } }
+  expect h.mine(1).count == 1
+  expect h.mineBig(1).count == 1
+  expect copy(h).count == 1
+  expect copyBig(h).count == 1
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9006]  a/a.canon:17:62
+  Holder.mine uses self.w.balance, a @ts(bigint) field: add @ts(bigint) to Holder.mine, so that TypeScript computes its integers as bigints
+
+error[E9006]  a/a.canon:17:73
+  Holder.mine uses self.w.balance, a @ts(bigint) field: add @ts(bigint) to Holder.mine, so that TypeScript computes its integers as bigints
+
+error[E9006]  a/a.canon:25:46
+  copy uses h.w.balance, a @ts(bigint) field: add @ts(bigint) to copy, so that TypeScript computes its integers as bigints
+
+error[E9006]  a/a.canon:32:45
+  make uses Wallet.balance, a @ts(bigint) field: add @ts(bigint) to make, so that TypeScript computes its integers as bigints
+
+error[E9006]  a/a.canon:64:6
+  byKey uses krows.id, a @ts(bigint) field: add @ts(bigint) to byKey, so that TypeScript computes its integers as bigints
+
+error[E9006]  a/a.canon:65:12
+  byKey uses krows.id, a @ts(bigint) field: add @ts(bigint) to byKey, so that TypeScript computes its integers as bigints
+
+error[E9006]  a/a.canon:67:10
+  byKey uses rows.big, a @ts(bigint) field: add @ts(bigint) to byKey, so that TypeScript computes its integers as bigints
+
+7 errors, 0 warnings in 1 package (…)

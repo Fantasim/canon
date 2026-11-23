@@ -1,0 +1,14 @@
+DECISIONS 541 (D-TSLIT), 213: an unsafe Int literal of a translated body is not E8101 `literal` when the package's ts emit
+has a refused mode: the emit's E8009 is the one finding of that cause.
+-- a/a.canon --
+package a
+
+/// An operand.
+export fn operand(x: Int) -> Int { return x + 9007199254740993 }
+
+emit ts { out: "@features/a.ts", mode: zzmode }
+-- findings.txt --
+error[E8009]  a/a.canon:6:40
+  invalid mode zzmode for emit ts: expected one of baked, embedded, data, types
+
+1 error, 0 warnings in 1 package (…)

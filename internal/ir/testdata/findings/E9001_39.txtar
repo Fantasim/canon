@@ -1,0 +1,30 @@
+DECISIONS 532 (D-POWINT): pow with a Float exponent stays build-time only; in a translated function it is E9001
+`realExponent`, which names the Int-exponent way out and the build-time lookup, whether the exponent is a float literal, a
+Float parameter, or a Float32 one widened; an integer exponent, a literal or an Int8, translates.
+-- a/a.canon --
+package a
+
+/// A literal real exponent.
+export fn literal(x: Float) -> Float { return pow(x, 2.0) }
+
+/// A Float exponent.
+export fn param(x: Float, y: Float) -> Float { return pow(x, y) }
+
+/// A Float32 exponent, widened.
+export fn narrow(x: Float, y: Float32) -> Float { return pow(x, y) }
+
+/// Integer exponents translate.
+export fn integral(x: Float, n: Int8) -> Float { return pow(x, 2) + pow(x, n) }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:4:47
+  pow(x, 2.0) is not allowed in translated function literal: pow with a Float exponent has no portable definition; give it an Int exponent, pow(x, n), or compute it at build time, in an export fn over finite parameters that this function calls
+
+error[E9001]  a/a.canon:7:55
+  pow(x, y) is not allowed in translated function param: pow with a Float exponent has no portable definition; give it an Int exponent, pow(x, n), or compute it at build time, in an export fn over finite parameters that this function calls
+
+error[E9001]  a/a.canon:10:58
+  pow(x, y) is not allowed in translated function narrow: pow with a Float exponent has no portable definition; give it an Int exponent, pow(x, n), or compute it at build time, in an export fn over finite parameters that this function calls
+
+3 errors, 0 warnings in 1 package (…)

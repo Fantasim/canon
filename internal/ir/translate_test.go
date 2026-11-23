@@ -193,7 +193,7 @@ func appendOwned(out []ownedFn, owner string, fns []*ir.ExportFn) []ownedFn {
 
 var (
 	opNames      = []string{"+", "-", "*", "/", "%", "neg", "not", "and", "or", "==", "!=", "<", "<=", ">", ">="}
-	builtinNames = []string{"Float", "Int", "min", "max", "abs", "clamp", "floor", "ceil", "round", "Float32"}
+	builtinNames = []string{"Float", "Int", "min", "max", "abs", "clamp", "floor", "ceil", "round", "Float32", "sqrt", "pow", "bitAnd", "bitOr", "bitXor", "bitNot", "shiftLeft", "shiftRight"}
 	keyFormNames = []string{ir.KeyIndex: "at", ir.KeyGet: "get", ir.KeyHas: "has"}
 )
 

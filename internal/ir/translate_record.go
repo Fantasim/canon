@@ -118,6 +118,10 @@ func (t *translator) recordItem(item syntax.BraceItem, rec *types.RecordType) *R
 		t.broken = true
 		return nil
 	}
+	if t.bigintUse(it, bigField(f), rec.Name+qnameSep+f.Name) { // a store into the field (DECISIONS 595)
+		t.within(func() { t.expr(it.Value) })
+		return nil
+	}
 	want := t.s.ref(f.Type)
 	var x PExpr
 	if inner, _ := unwrapOptional(f.Type); structuredRecord(inner) != nil {
@@ -203,6 +207,8 @@ func (t *translator) copyField(leaf *pendingRead, at syntax.Expr) PExpr {
 		return nil
 	case t.unreadable(leaf):
 		t.badRead(at, leaf.shown, leaf.elem)
+		return nil
+	case t.bigintUse(at, bigField(leaf.field), leaf.shown): // a copy uses each field it copies (DECISIONS 595)
 		return nil
 	}
 	p := t.register(leaf, at)

@@ -2,6 +2,7 @@ package ir
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/diag"
@@ -16,11 +17,12 @@ type keyMethod struct {
 	keyed, mapped bool
 }
 
-// keyColl is the let a key read reads: its object, its key and element types, mapped for a map.
+// keyColl is the let a key read reads: its object, its key and element types, mapped for a map, keyField a keyed list's key field.
 type keyColl struct {
 	obj       check.Object
 	key, elem types.Type
 	mapped    bool
+	keyField  *types.Field
 }
 
 // keyChain is a key read as written: its key, its form, and its `.f` or `?.f` steps from the element, in order.
@@ -55,7 +57,7 @@ func (t *translator) keyCollOf(e syntax.Expr) (keyColl, bool) {
 		if x.KeyedBy == nil {
 			return keyColl{}, false
 		}
-		c.key, c.elem = x.KeyedBy.Type, x.Elem
+		c.key, c.elem, c.keyField = x.KeyedBy.Type, x.Elem, x.KeyedBy
 	case *types.MapType:
 		c.key, c.elem, c.mapped = x.Key, x.Value, true
 	default:
@@ -179,11 +181,30 @@ func (t *translator) keyRead(e syntax.Expr, ch keyChain, c keyColl) PExpr {
 		t.refuseScanAs(e, at, ch.key)
 		return nil
 	}
+	if t.keyBigint(e, c, path) {
+		t.within(func() { t.expr(ch.key) })
+		return nil
+	}
 	key := t.exprWith(ch.key, false) // at its own type: `k in m` checks k as an optional key
 	if !present(key) {
 		return nil
 	}
 	return &KeyRead{T: t.typ(e), Value: v, Form: ch.form, Key: key, Path: path}
+}
+
+// keyBigint is E9006 `bigintRead` at e for a key read into a list keyed by a @ts(bigint) field, or stepping through one, outside a fn with @ts(bigint) (DECISIONS 595); the field is named after the let.
+func (t *translator) keyBigint(e syntax.Expr, c keyColl, path []*Field) bool {
+	if c.keyField != nil && t.bigintUse(e, bigField(c.keyField), c.obj.Name()+qnameSep+c.keyField.Name) {
+		return true
+	}
+	names := []string{c.obj.Name()}
+	for _, f := range path {
+		names = append(names, f.Name)
+		if t.bigintUse(e, f.BigInt, strings.Join(names, qnameSep)) {
+			return true
+		}
+	}
+	return false
 }
 
 // keyValue is the IR of c's let, a public let of the package; another package's let or a local one is E9001 `value`, no generated code of the package holding it; false when refused or broken.

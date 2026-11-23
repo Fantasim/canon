@@ -295,7 +295,7 @@ func methodIndex(ty types.Type, name string) int {
 	return slices.IndexFunc(ms, func(m *types.Method) bool { return m.Name == name })
 }
 
-// use records a read where CONFORMANCE.md §2.2 allows it: a variant only left of `is` (its case kind), a list of scalars with no optional step, else a scalar, optional or not, an Optional read the checker narrowed present unwrapped (DECISIONS 524-526); a ref, a map, a list of anything else, a list through an optional step or a case, narrowed or not (named by its optional type, DECISIONS 526, 590), and a `@ts(bigint)` field are E9006 `read`, a record or variant value E9001 `record`.
+// use records a read where CONFORMANCE.md §2.2 allows it: a variant only left of `is` (its case kind), a list of scalars with no optional step, else a scalar, optional or not, an Optional read the checker narrowed present unwrapped (DECISIONS 524-526); a ref, a map, a list of anything else, a list through an optional step or a case, narrowed or not (named by its optional type, DECISIONS 526, 590), are E9006 `read`, a `@ts(bigint)` field outside a fn with @ts(bigint) E9006 `bigintRead` (DECISIONS 540 (D-TSBIGFN)), a record or variant value E9001 `record`.
 func (t *translator) use(e syntax.Expr, pr *pendingRead, ctx readCtx) PExpr {
 	switch k := pr.elem.Base().Kind(); {
 	case t.unreadable(pr):
@@ -313,12 +313,23 @@ func (t *translator) use(e syntax.Expr, pr *pendingRead, ctx readCtx) PExpr {
 	case k != types.Variant && k != types.List && !scalarKinds[k]:
 		t.refuse(e)
 		return nil
+	case pr.field != nil && t.bigintUse(e, bigField(pr.field), pr.shown):
+		return nil
 	}
 	ref := t.readRef(t.register(pr, e))
 	if pr.read.Optional && !optionalType(t.s.info.Types[e]) {
 		return &Unwrap{T: pr.read.Type, X: ref} // narrowed present (TYPES.md §6.6)
 	}
 	return ref
+}
+
+// bigintUse is E9006 `bigintRead` at e when big, the field used being @ts(bigint), and the fn has no @ts(bigint), naming the field as shown; false when the use is allowed (DECISIONS 540 (D-TSBIGFN), 595).
+func (t *translator) bigintUse(e syntax.Node, big bool, shown string) bool {
+	if !big || t.site.fn.BigInt {
+		return false
+	}
+	t.report(t.file.Span(e), func(sp source.Span) *diag.Builder { return diag.E9006.AtBigintRead(sp, shown, t.site.label) })
+	return true
 }
 
 // readRef refers to the registered read pr, of its type made optional when the read is: an optional value (a Coalesce's X included; optionalOperand gives a read changing width under its Convert the read's own type).
@@ -332,7 +343,7 @@ func (t *translator) readRef(pr *pendingRead) *ReadRef {
 	return ref
 }
 
-// unreadable reports a read no pure function takes: a ref, a map, a list but of scalars, a `@ts(bigint)` field (CONFORMANCE.md §2.3, §4).
+// unreadable reports a read no pure function takes: a ref, a map, a list but of scalars (CONFORMANCE.md §2.3).
 func (t *translator) unreadable(pr *pendingRead) bool {
 	switch x := pr.elem.Base().(type) {
 	case *types.RefType, *types.MapType, *types.DepMapType, *types.TableType:
@@ -340,8 +351,7 @@ func (t *translator) unreadable(pr *pendingRead) bool {
 	case *types.ListType:
 		return !portableScalar(x.Elem)
 	}
-	f := pr.field
-	return f != nil && hasFlag(annotation(f.Annotations, syntax.AnnTS), syntax.ArgBigint)
+	return false
 }
 
 // optionalType reports an optional type, nil being none.

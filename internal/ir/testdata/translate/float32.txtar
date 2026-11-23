@@ -3,9 +3,10 @@ body is at binary32 in the IR. Two Float32 operands give a Float32 node; a Float
 Float and the operation is a Float, a comparison too; unary minus keeps the width; a float or integer literal beside a
 Float32 is a Float32 literal, and a Float without one. Float32(x) of an Int or a Float is the built-in Float32, of a Float32
 or a literal the value itself; Float(x) of a Float32 is a widening Convert. abs, min, max and clamp of Float32s are Float32s,
-of mixed widths Floats over widened arguments; floor, ceil, round and Int widen a Float32; sqrt and pow stay outside the
-subset. Every position that expects the other width converts: an if, match or ?? branch, a let, var or assignment, a
-compound assignment's store (its Binary typed from both operands, rounded once to the var), a return, a call's argument
+of mixed widths Floats over widened arguments; floor, ceil, round and Int widen a Float32; sqrt of a Float32 is a
+Float32, and pow has no Float32 form, its Float exponent E9001 `realExponent` (DECISIONS 532 (D-POWINT)). Every
+position that expects the other width converts: an if, match or ?? branch, a let, var or assignment, a compound
+assignment's store (its Binary typed from both operands, rounded once to the var), a return, a call's argument
 (the Float y / 3.0 is rounded before half). A Float32 refinement's bounds are binary32 and read in binary32 digits.
 -- a/a.canon --
 package a
@@ -165,12 +166,12 @@ export fn widen(x: Float32) -> Float {
   return x
 }
 
-/// sqrt stays outside the subset.
+/// sqrt keeps its argument's width.
 export fn root(x: Float32) -> Float32 {
   return sqrt(x)
 }
 
-/// pow has no Float32 form and stays outside the subset.
+/// pow has no Float32 form, and a Float exponent is build-time only.
 export fn power(x: Float32) -> Float {
   return pow(x, 2.0)
 }
@@ -284,13 +285,10 @@ fn narrow file=a.canon order=19 kind=translated
 fn widen file=a.canon order=20 kind=translated
   body (convert:Float param0:Float32)
 fn root file=a.canon order=21 kind=translated
-  body none
+  body (sqrt:Float32 param0:Float32)
 fn power file=a.canon order=22 kind=translated
   body none
-error[E9001]  a/a.canon:160:10
-  sqrt(x) is not allowed in translated function root: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
-
 error[E9001]  a/a.canon:165:10
-  pow(x, 2.0) is not allowed in translated function power: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+  pow(x, 2.0) is not allowed in translated function power: pow with a Float exponent has no portable definition; give it an Int exponent, pow(x, n), or compute it at build time, in an export fn over finite parameters that this function calls
 
-2 errors, 0 warnings in 1 package (…)
+1 error, 0 warnings in 1 package (…)

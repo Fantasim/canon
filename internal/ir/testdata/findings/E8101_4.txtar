@@ -1,0 +1,65 @@
+DECISIONS 541 (D-TSLIT): in a package with a ts emit, an Int literal of a translated body outside ±(2^53−1) is E8101
+`literal` at the literal, once each: returned, an operand, a built-in's argument, the negated -2^53, a loop's bounds and a
+let a loop reads as its bound. Not refused: ±(2^53−1) itself, a literal compared with a value that is no such literal
+(either side), a literal adopting a Float, a parameter's refinement bound, and every literal of a fn with @ts(bigint)
+(DECISIONS 540 (D-TSBIGFN)).
+-- a/a.canon --
+package a
+
+/// Returned.
+export fn returned(x: Int) -> Int {
+  if x > 0 {
+    return 9_007_199_254_740_993
+  }
+  return x
+}
+
+/// An operand and an argument.
+export fn operand(x: Int) -> Int { return max(x + 9007199254740993, -9007199254740992) }
+
+/// The bounds of a loop, one through a let.
+export fn bounds(x: Int) -> Int {
+  var t = x
+  for i in 9007199254740993..9007199254740995 {
+    t += 1
+  }
+  let hi = 9007199254740999
+  for j in 9007199254740997..=hi {
+    t += 1
+  }
+  return t
+}
+
+/// Safe.
+export fn safe(x: Int, f: Float, y: Int(0..=9007199254740993)) -> Bool {
+  return x + 9007199254740991 > -9007199254740991 and x < 9007199254740993 and 9007199254740993 >= y and f < 9007199254740993
+}
+
+/// Bigint.
+@ts(bigint)
+export fn wide(x: Int) -> Int { return x + 9007199254740993 }
+
+emit ts { out: "out/a.ts" }
+-- findings.txt --
+error[E8101]  a/a.canon:6:12
+  9007199254740993 does not fit a TypeScript number, which would round it, in translated function returned; add @ts(bigint) to returned, so that TypeScript computes its integers as bigints
+
+error[E8101]  a/a.canon:12:51
+  9007199254740993 does not fit a TypeScript number, which would round it, in translated function operand; add @ts(bigint) to operand, so that TypeScript computes its integers as bigints
+
+error[E8101]  a/a.canon:12:69
+  -9007199254740992 does not fit a TypeScript number, which would round it, in translated function operand; add @ts(bigint) to operand, so that TypeScript computes its integers as bigints
+
+error[E8101]  a/a.canon:17:12
+  9007199254740993 does not fit a TypeScript number, which would round it, in translated function bounds; add @ts(bigint) to bounds, so that TypeScript computes its integers as bigints
+
+error[E8101]  a/a.canon:17:30
+  9007199254740995 does not fit a TypeScript number, which would round it, in translated function bounds; add @ts(bigint) to bounds, so that TypeScript computes its integers as bigints
+
+error[E8101]  a/a.canon:20:12
+  9007199254740999 does not fit a TypeScript number, which would round it, in translated function bounds; add @ts(bigint) to bounds, so that TypeScript computes its integers as bigints
+
+error[E8101]  a/a.canon:21:12
+  9007199254740997 does not fit a TypeScript number, which would round it, in translated function bounds; add @ts(bigint) to bounds, so that TypeScript computes its integers as bigints
+
+7 errors, 0 warnings in 1 package (…)
