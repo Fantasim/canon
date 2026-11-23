@@ -17,7 +17,7 @@ other unlanded units. The orchestrator integrates. Report `git rev-parse HEAD` a
 Never commit; leave your changes uncommitted in the worktree (the orchestrator commits them).
 
 RULINGS. Rulings are the orchestrator's. Rulings made in the log and the DECISIONS items reserved there (572,
-573, 587, 588; next free 589) bind you. A question the ADR, the spec, DECISIONS and the log do not answer: STOP
+573, 587-591; next free 592) bind you. A question the ADR, the spec, DECISIONS and the log do not answer: STOP
 that part and report it with both passages.
 
 THE MACHINE. Run heavy work through /var/tmp/canon-v040/heavy.sh (three slots shared by every agent; waiting
