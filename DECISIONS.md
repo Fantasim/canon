@@ -7039,3 +7039,17 @@ round 2", "PS1 review", "PS2 round 2"):
      re-check (E18, E19), which `Apply` cannot run. Reason (v0.4 run, EDIT-VALUEDROUTE): a
      2,880-row Remove-then-Undo sweep found 239 dead Undos and internal errors on 0.3, and the
      reviews found ways out that following did not make pass (462, W5).
+
+592. **The `[T]` row's copies are bounded; test lists, numeric `T` and `E9008` `param`
+     (CONFORMANCE.md §6.1, §6.2; ERRORS.md E9008; follows 526, 528, 542).** The lists of
+     b−1, b and b+1 copies of `T`'s zero are written only when b + 1 ≤ 64; past it the count's
+     edge is not sampled by copies (the count check is still exercised by the test lists and
+     the one-element lists), and no allocation ever depends on a bound alone. A test list's
+     elements are not `T`'s test values: the row already holds the test lists. "A numeric
+     `T`" is an integer type, `Float` or `Float32`; a `Duration` gets no `[lo, lo]` or
+     `[hi, hi]`. `E9008` `param` names the first structured parameter no test passes, in
+     declaration order, at the function's name, as `receiver` does. Reason (v0.4 run,
+     CNF-STRUCT): the row allocated b+1 copies with no bound, so `[Int](..=MaxInt64)`
+     panicked, `..=1e9` was killed out of memory and `..=1e6` gave `E9009` on an admitted
+     function with 6 MB of output, where 542 bounds the vectors; the other three were open
+     readings of the row and of §6.1.
