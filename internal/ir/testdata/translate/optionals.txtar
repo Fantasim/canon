@@ -66,6 +66,9 @@ export fn pick(x: Int?, n: Int) -> Int? {
   return x
 }
 
+/// `x ?? none` is optional (DECISIONS 525): x's value, or none.
+export fn sameOr(x: Int?, n: Int) -> Int? { return x ?? none }
+
 /// Narrowed uses, an optional local and var, and an optional argument.
 export fn narrowed(x: Int?, n: Int) -> Int {
   let y = x
@@ -238,7 +241,12 @@ fn pick file=a.canon order=4 kind=translated
     } else none
     return param0:opt(Int)
   }
-fn narrowed file=a.canon order=5 kind=translated
+fn sameOr file=a.canon order=5 kind=translated
+  param 0 x opt(Int)
+  column wantOk [] Bool presence=true opt=false
+  column want [] Int presence=false opt=false
+  body (??:opt(Int) param0:opt(Int) none:opt(Int))
+fn narrowed file=a.canon order=6 kind=translated
   param 0 x opt(Int)
   body {:Int
     let y = param0:opt(Int)
@@ -251,7 +259,7 @@ fn narrowed file=a.canon order=5 kind=translated
     } else none
     return (+:Int (??:Int z:opt(Int) 0:Int) (unwrap:Int param0:opt(Int)))
   }
-fn either file=a.canon order=6 kind=translated
+fn either file=a.canon order=7 kind=translated
   param 0 x opt(Int)
   param 1 y opt(Int)
   column wantOk [] Bool presence=true opt=false
@@ -259,7 +267,7 @@ fn either file=a.canon order=6 kind=translated
   body (if:opt(Int) (>:Bool param2:Int 0:Int)
     then none:opt(Int)
     else (??:opt(Int) param0:opt(Int) param1:opt(Int)))
-fn folded file=a.canon order=7 kind=translated
+fn folded file=a.canon order=8 kind=translated
   param 0 x opt(Int)
   body {:Int
     if (not:Bool (isnone param0:opt(Int))) then {:Int
@@ -267,7 +275,7 @@ fn folded file=a.canon order=7 kind=translated
     } else none
     return param1:Int
   }
-fn flag file=a.canon order=8 kind=translated
+fn flag file=a.canon order=9 kind=translated
   param 0 b opt(Bool)
   body {:Int
     if (isnone param0:opt(Bool)) then {:Int
@@ -280,12 +288,12 @@ fn flag file=a.canon order=8 kind=translated
       }
     }
   }
-fn toned file=a.canon order=9 kind=translated
+fn toned file=a.canon order=10 kind=translated
   param 0 t opt(a.Tone)
   body (match:Int param0:opt(a.Tone)
       case [0] => 1:Int
       default => param1:Int)
-fn shaped file=a.canon order=10 kind=translated
+fn shaped file=a.canon order=11 kind=translated
   read 0 v [] a.Shape opt=false param=0
   read 1 v_box_side [box side] Int opt=true param=0
   param 0 v a.Shape
@@ -299,7 +307,7 @@ fn shaped file=a.canon order=10 kind=translated
       }
       default E8304
   }
-fn half file=a.canon order=11 kind=translated
+fn half file=a.canon order=12 kind=translated
   column wantOk [] Bool presence=true opt=false
   column want [] Float32 presence=false opt=false
   body {:opt(Float32)
@@ -308,17 +316,17 @@ fn half file=a.canon order=11 kind=translated
     } else none
     return (wrap:opt(Float32) (/:Float32 (Float32:Float32 param0:Int) 2:Float32))
   }
-fn widenedOr file=a.canon order=12 kind=translated
+fn widenedOr file=a.canon order=13 kind=translated
   param 0 x opt(Float32)
   body (if:Float (isnone param0:opt(Float32))
     then param1:Float
     else (convert:Float (unwrap:Float32 param0:opt(Float32))))
-fn halfOr file=a.canon order=13 kind=translated
+fn halfOr file=a.canon order=14 kind=translated
   body (let opt2 = (call half:opt(Float32) param0:Int)
     in (if:Float (isnone opt2:opt(Float32))
       then param1:Float
       else (convert:Float (unwrap:Float32 opt2:opt(Float32)))))
-fn eitherWide file=a.canon order=14 kind=translated
+fn eitherWide file=a.canon order=15 kind=translated
   param 0 x opt(Float32)
   param 1 y opt(Float)
   column wantOk [] Bool presence=true opt=false
@@ -326,12 +334,12 @@ fn eitherWide file=a.canon order=14 kind=translated
   body (if:opt(Float) (isnone param0:opt(Float32))
     then param1:opt(Float)
     else (wrap:opt(Float) (convert:Float (unwrap:Float32 param0:opt(Float32)))))
-fn wider file=a.canon order=15 kind=translated
+fn wider file=a.canon order=16 kind=translated
   param 0 z opt(Float)
   column wantOk [] Bool presence=true opt=false
   column want [] Float presence=false opt=false
   body param0:opt(Float)
-fn widened file=a.canon order=16 kind=translated
+fn widened file=a.canon order=17 kind=translated
   param 0 x opt(Float32)
   column wantOk [] Bool presence=true opt=false
   column want [] Float presence=false opt=false
@@ -352,11 +360,11 @@ fn widened file=a.canon order=16 kind=translated
         then none:opt(Float)
         else (wrap:opt(Float) (convert:Float (unwrap:Float32 param0:opt(Float32))))) param1:Int)
   }
-fn rounded file=a.canon order=17 kind=translated
+fn rounded file=a.canon order=18 kind=translated
   column wantOk [] Bool presence=true opt=false
   column want [] Float32 presence=false opt=false
   body (wrap:opt(Float32) (convert:Float32 param0:Float))
-fn sign file=a.canon order=18 kind=translated
+fn sign file=a.canon order=19 kind=translated
   column wantOk [] Bool presence=true opt=false
   column want [] Bool presence=false opt=false
   body {:opt(Bool)
@@ -365,7 +373,7 @@ fn sign file=a.canon order=18 kind=translated
     } else none
     return (wrap:opt(Bool) (>:Bool param0:Int 0:Int))
   }
-fn signed file=a.canon order=19 kind=translated
+fn signed file=a.canon order=20 kind=translated
   body {:Int
     let opt1 = (call sign:opt(Bool) param0:Int)
     if (isnone opt1:opt(Bool)) then {:Int
@@ -378,7 +386,7 @@ fn signed file=a.canon order=19 kind=translated
       }
     }
   }
-fn counted file=a.canon order=20 kind=translated
+fn counted file=a.canon order=21 kind=translated
   body {:Int
     let hi = (let opt1 = (call sign:opt(Bool) param0:Int(0..=10))
       in (if:Int (isnone opt1:opt(Bool))
@@ -392,7 +400,7 @@ fn counted file=a.canon order=20 kind=translated
     }
     return t:Int
   }
-fn toneOf file=a.canon order=21 kind=translated
+fn toneOf file=a.canon order=22 kind=translated
   column wantOk [] Bool presence=true opt=false
   column want [] a.Tone presence=false opt=false
   body {:opt(a.Tone)
@@ -401,7 +409,7 @@ fn toneOf file=a.canon order=21 kind=translated
     } else none
     return (wrap:opt(a.Tone) soft:a.Tone)
   }
-fn tonedOf file=a.canon order=22 kind=translated
+fn tonedOf file=a.canon order=23 kind=translated
   body (match:Int (call toneOf:opt(a.Tone) param0:Int)
       case [0] => 1:Int
       case [-1] => 2:Int
@@ -412,7 +420,7 @@ warning[W3401]  a/a.canon:38:51
 warning[W3401]  a/a.canon:41:50
   level is never none: == has no effect
 
-warning[W3401]  a/a.canon:76:12
+warning[W3401]  a/a.canon:79:12
   x is never none: ?? has no effect
 
 0 errors, 3 warnings in 1 package (…)

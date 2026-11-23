@@ -114,7 +114,7 @@ var float32Facts = []float32Fact{
 	{"arithBindingAll", "min(r.a, if c { 0.5 } else { 1.0 / 3.0 })", "Float32", ""},
 	{"noneLit", "none ?? 0.1", "Float32", ""},
 	{"noneLit", "0.1", "Float32", ""},
-	{"ctxNone32", "o ?? none", "Float32", "Wrap"},
+	{"ctxNone32", "o ?? none", "Float32?", ""},
 	{"brMixedRev", "0.5", "Float", ""},
 	{"brConcat", "[r.a] + [if c { f } else { f }]", "[Float]", ""},
 	{"brConcat", "f", "Float", ""},

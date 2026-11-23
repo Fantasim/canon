@@ -19,17 +19,18 @@ func (c *checker) coalesce(env *env, e *syntax.BinaryExpr, want types.Type) type
 	}
 	if want != nil {
 		elem := unwrapOptional(want)
-		if tb := c.expr(env.carry(e, e.Y), e.Y, want); tb.Base().Kind() == types.Optional {
-			return optionalOf(elem)
-		}
-		return elem
+		return coalesced(c.expr(env.carry(e, e.Y), e.Y, want), elem)
 	}
 	if ta.Kind() == types.None {
 		return c.synth(env, e.Y)
 	}
 	elem := optElem(ta)
-	tb := c.fallback(env, e.Y, elem)
-	if tb.Base().Kind() == types.Optional {
+	return coalesced(c.fallback(env, e.Y, elem), elem)
+}
+
+// coalesced is the type of `x ?? y` for y of type tb: T? when y is optional or `none`, else T (TYPES.md §5.1, §7.1).
+func coalesced(tb, elem types.Type) types.Type {
+	if k := tb.Base().Kind(); k == types.Optional || k == types.None {
 		return optionalOf(elem)
 	}
 	return elem

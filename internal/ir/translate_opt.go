@@ -129,11 +129,6 @@ func (t *translator) presenceRef(pr *pendingRead, at syntax.Expr) PExpr {
 // coalesce is `x ?? y` on any optional x, y evaluated only when x is none (DECISIONS 525 (D-OPTPARAM)): `none ?? y` is y, and a left the checker knows present (W3401) is that left, so no target meets a `??` it refuses (TypeScript TS2871, TS2869); y is still translated, each finding in it reported, and reads nothing. A left whose present value changes float width is widthCoalesce's, but a read (optionalOperand).
 func (t *translator) coalesce(x *syntax.BinaryExpr) PExpr {
 	left, ty := syntax.Unparen(x.X), t.typ(x)
-	if _, isNone := syntax.Unparen(x.Y).(*syntax.NoneLit); isNone && !optionalType(t.s.info.Types[x]) {
-		// The checker types `x ?? none` T, though it is none when x is: refused until CHECK-COALNONE (internal/check) types it T? and removes this guard.
-		t.refuseScan(x, x.X)
-		return nil
-	}
 	if _, isNone := left.(*syntax.NoneLit); isNone {
 		return t.fallback(x, ty)
 	}

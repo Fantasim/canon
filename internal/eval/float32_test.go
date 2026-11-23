@@ -213,6 +213,10 @@ local let ois: [Int?] = [none]
 
 local let ctxNone: Bool = ois == [oi ?? none]
 
+local let oiSet: Int? = 5
+
+local let ctxSome: Bool = [oiSet] == [oiSet ?? none]
+
 local let noneLit: Bool = xs32 == [none ?? 0.1]
 
 local let no: Bool = r.one < 0.0
@@ -320,6 +324,7 @@ var float32Values = []struct {
 	{"ctxRef", "true", 0, nil},
 	{"ctxRecord", "true", 0, nil},
 	{"ctxNone", "true", 0, nil},
+	{"ctxSome", "true", 0, nil},
 	{"noneLit", "true", 0, nil},
 	{"bindLit", "0.1", 0.1, types.FloatType},
 	{"bindLitRev", "0.1", 0.1, types.FloatType},
