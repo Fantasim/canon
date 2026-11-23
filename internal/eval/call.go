@@ -133,7 +133,7 @@ func (r *run) invokeFn(c fnCall) value.Value {
 		return nil
 	}
 	fr := r.calleeFrame(c)
-	if fr.ts && !r.tsEntry(fr, d) || !r.storeArgs(fr, d, ft, c.args) {
+	if fr.ts && !r.tsEntry(fr, d, c.args) || !r.storeArgs(fr, d, ft, c.args) {
 		return nil
 	}
 	r.ev.record(c)

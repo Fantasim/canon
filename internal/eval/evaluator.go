@@ -61,7 +61,7 @@ type Evaluator struct {
 	pkgs       map[string]*check.Package
 	stable     []StableAmendment
 	bugs       []error
-	selfReads  map[*syntax.FnDecl][]syntax.Expr
+	entryReads map[*syntax.FnDecl][]entryPath
 	bound      map[*value.Record]map[*types.Param]value.Value // fact, copied: each applied record instance's arguments (params.go)
 	loading    *loadSite                                      // the load being decoded, and the run forcing it (decode.go)
 	reads      map[*types.Field][]int                         // the fields each default reads (Reads)
@@ -152,7 +152,7 @@ func newEvaluator(bags check.Bags, opt Options) *Evaluator {
 		clean:      map[cleanKey]bool{},
 		origin:     map[*value.Record]*value.Record{},
 		sites:      map[*types.Field]site{},
-		selfReads:  map[*syntax.FnDecl][]syntax.Expr{},
+		entryReads: map[*syntax.FnDecl][]entryPath{},
 		bound:      map[*value.Record]map[*types.Param]value.Value{},
 		reads:      map[*types.Field][]int{},
 		written:    map[value.Value]bool{},

@@ -472,6 +472,11 @@ expectation is computed in TS mode (§4). Both are written into the test files.
 **Step cap.** These evaluations never spend the project budget (EVALUATION.md §2.3). Each vector has
 its own budget of **1 000 000 steps**, counted as EVALUATION.md §12.1 says, and the call-depth limit
 of EVALUATION.md §3.3; a value first forced during a vector's evaluation is charged to that vector.
+The TypeScript-mode evaluation of a vector (§4) reads each path of the receiver and of a structured
+parameter once, on entry, and rereads it in the body for free: where it completes it may spend more
+steps than the native one (a path under a branch not taken) or fewer (a path reread in a loop). A
+link only a narrowed use takes (a `.` past `none`, a case the value does not hold) ends the entry
+read there, unchecked. The native evaluation runs first, and a vector it cannot finish is `E9009`.
 A vector that exhausts either (a loop nest whose iterations spend more than the cap, §2.5, or a
 lookup or precomputed method whose evaluation nests past the depth limit) is not an expected
 outcome: it is `E9009` at the function, and `canon check` and `canon build` fail, because the

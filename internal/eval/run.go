@@ -82,7 +82,7 @@ type frame struct {
 	cached bool
 	decl   bool                         // an implicit frame: a field default or a where run (DECISIONS 210)
 	ts     bool                         // a translated fn's frame in a TS-mode vector (CONFORMANCE.md §4)
-	reads  map[syntax.Expr]selfRead     // its paths of self, read on entry in TS mode
+	reads  map[syntax.Expr]entryRead    // its paths of self and of structured parameters, read on entry in TS mode
 	owns   map[check.Object]value.Value // the vars' collections no one else holds (owned.go)
 }
 
