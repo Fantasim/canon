@@ -6300,7 +6300,8 @@ round 2", "PS1 review", "PS2 round 2"):
      Reason: legacy C++ formulas compute in `float` per operation. L-0148's `(int)(nMin *
      fAttackRate)` gives 21 for nMin = 20, rate 1.05f, where binary64 gives 20; 13,263 of
      1,100,000 inputs differ.
-     [amended by 572: a numeric binding joins its arguments' own types]
+     [amended by 572: a numeric binding joins its arguments' own types; clarified by 587: a float
+     argument converts at the argument]
 
 535. **The bounds of a `Float32` refinement are `Float32` constants** (TYPES.md §5.1, §7.4;
      CODEGEN.md §5.15; amends 399, 400, 412).
@@ -6960,6 +6961,28 @@ round 2", "PS1 review", "PS2 round 2"):
      `for i in t..=1700000000100` with `t` out of range ran 1.7e12 iterations, in the generated
      conformance test and in any host whose handler logs and returns. Go and TypeScript stop at
      the error.
+
+587. **A float argument converts to its parameter's width where it is written (TYPES.md §6.2;
+     EVALUATION.md §4.3; CONFORMANCE.md §2.3, §6.1, §6.2, §6.4; clarifies 534's "rounded
+     before the call"; follows 311).** A float argument converts to its parameter's width
+     where it is written: each argument of a call of a user function, method or function value
+     is evaluated, then converted to its parameter's float width (a `Float` rounds to
+     binary32, `E3202` on overflow, at the argument), the floats inside it included (list
+     elements, map keys and values, a present optional), before the next argument is
+     evaluated and before the call's step and depth check; the callee's entry then checks,
+     parameter by parameter (311), everything else the storage point checks. The conversion
+     costs no step. Every call made while running tests is a test call and counts for
+     `E9008`; a call whose argument at a `Float32` parameter, or whose receiver's projected
+     `Float32` read, holds a float that is no binary32 value gives no test vector, and such a
+     receiver no tuple, decided by the value. Reason (v0.4 run, F32-GO, EVAL-ARGCONV):
+     generated code rounds such an argument at the argument, in evaluation order, where the
+     IR's `Convert` places it, while the evaluator rounded it at the callee's entry, after
+     every argument; vectors disagreed whenever a later argument, or an earlier parameter's
+     refinement, also failed (210 vectors in the review's probes; the generated conformance
+     test of a two-line valid program was red), and no target can do otherwise (a callee
+     cannot check parameter 1's refinement between the roundings of arguments 1 and 2). And
+     `E3202` is soft at build time, so a call made with the overflowed argument was recorded
+     as a test call with input +Inf, and the build died on generated Go that does not format.
 
 591. **A valued edit never writes a file the load cannot read back, and every way out it gives
      makes the op pass (API.md N1, N2, N4, E11, E22, W5; amends 462, 474, 508).** On a `let`

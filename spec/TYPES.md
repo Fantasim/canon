@@ -535,7 +535,9 @@ A float converts to the width of every position that expects one, storage point 
 refinements are checked at evaluation (TYP-04): annotated `let` and `var` (each assignment
 too), record and case fields (literal, default, loaded, spread override), elements, keys and
 values of a list or map whose type is declared, function arguments, function results, amend
-values, and loaded values. EVALUATION.md §4.3 specifies the check.
+values, and loaded values. EVALUATION.md §4.3 specifies the check. At a function argument the
+float width converts where the argument is written, before the next argument is evaluated; every
+other conversion and check runs at the callee's entry (DECISIONS 587).
 
 ### 6.3 Identity of entries (TYP-02)
 

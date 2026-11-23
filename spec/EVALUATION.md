@@ -250,6 +250,13 @@ These findings are **soft** (§7.1): they are reported at the value's own locati
 related location at the declared type, and the offending value is marked **invalid**. The
 conversion costs no step, except the nodes of `where` predicates (§12).
 
+At a call of a user function, method or function value, each argument is evaluated, then
+converted to its parameter's float width (step 1's `Float32` rounding, `E3202` on overflow, and
+`Float` widening), the floats inside it included (list elements, map keys and values, a present
+optional), before the next argument is evaluated and before the call's step and depth check
+(§3.3, §12). The callee's entry then runs every other conversion and check of the storage point,
+parameter by parameter (DECISIONS 311, 587).
+
 A value converted several times to the same refined type is checked each time, except that
 within one conversion a list, map or pair met again at the same declared type is not walked again
 when its earlier visit reported nothing, ran no `where` and spent no step, and no value has been

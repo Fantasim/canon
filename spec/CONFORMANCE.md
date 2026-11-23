@@ -148,7 +148,7 @@ evaluator's TS mode (§4) all follow it (DECISIONS 311).
 are checked; a `Float` value returned as a `Float32` result is rounded to nearest-even binary32, and one that overflows is `E3202`; a `Float32` value is returned as it is; a sized result is narrowed after the check. The public method converts its arguments to the pure types (sized integers widen, Go `time.Duration`
 becomes `rt.DurationToMs(d)`) and converts the result back.
 
-**Width conversions.** A float passed, returned or bound where the other width is expected converts as TYPES.md §6.2 says, at that point, in evaluation order: a `Float` argument of a `Float32` parameter of a called translated or lookup function is rounded (`ToFloat32`, `E3202`) before the call, as the evaluator's storage point does; a `Float32` widens explicitly (`float64(x)`, `static_cast<double>(x)`, nothing in TypeScript).
+**Width conversions.** A float passed, returned or bound where the other width is expected converts as TYPES.md §6.2 says, at that point, in evaluation order: a `Float` argument of a `Float32` parameter of a called translated or lookup function is rounded (`ToFloat32`, `E3202`) at the argument, before the next argument is evaluated and before the call, and the callee's entry checks the rest (DECISIONS 587); a `Float32` widens explicitly (`float64(x)`, `static_cast<double>(x)`, nothing in TypeScript).
 
 **Evaluation order.** Left to right, operands before their operator; `and`, `or`, `??` and `if`
 evaluate only the branch taken. Go and TypeScript evaluate call arguments left to right. C++ does
@@ -384,7 +384,7 @@ by value (floats by bit pattern).
 
 ### 6.1 Structured inputs
 
-The **structured inputs** of `F` are its receiver (methods) and its structured parameters (§2.1). Each call of `F` made while running the package's `test` blocks, outside the worlds of package subjects, which are not built here (EVALUATION.md §10.5), in evaluation order, gives one **tuple**: its receiver and each structured argument, each **projected** on the paths the body reads of it (§2.3). Distinct tuples are kept in first-seen order; none is synthesised. A function with no structured input (no receiver and no structured parameter) has one tuple, the empty one, whether or not a test calls it. Structured parameters have no candidates. A method, or a function with a structured parameter, that no test calls is `E9008` (`receiver`, else `param`). A function another code refuses (§2.2, §2.5) has no body and no vectors, so it gets no `E9008` either (DECISIONS 571). `canon check` and `canon build` both run the tests to collect these calls, and only for that. Each package's tests run as `canon test <pkg>` runs them: values forced afresh, never reusing stage A's, per-package counters of `project.budget` steps (EVALUATION.md §12.2), in declaration order. None of their findings is reported, and the calls made before any stop are kept (EVALUATION.md §1). A call whose tuple reads a precomputed method that fails there (an error code or a limit, on a value built only in a test) gives no tuple and no vector, but still counts as a call for `E9008`; `canon test` reports the failure.
+The **structured inputs** of `F` are its receiver (methods) and its structured parameters (§2.1). Each call of `F` made while running the package's `test` blocks, outside the worlds of package subjects, which are not built here (EVALUATION.md §10.5), in evaluation order, gives one **tuple**: its receiver and each structured argument, each **projected** on the paths the body reads of it (§2.3). Distinct tuples are kept in first-seen order; none is synthesised. A function with no structured input (no receiver and no structured parameter) has one tuple, the empty one, whether or not a test calls it. Structured parameters have no candidates. A method, or a function with a structured parameter, that no test calls is `E9008` (`receiver`, else `param`). A function another code refuses (§2.2, §2.5) has no body and no vectors, so it gets no `E9008` either (DECISIONS 571). `canon check` and `canon build` both run the tests to collect these calls, and only for that. Each package's tests run as `canon test <pkg>` runs them: values forced afresh, never reusing stage A's, per-package counters of `project.budget` steps (EVALUATION.md §12.2), in declaration order. None of their findings is reported, and the calls made before any stop are kept (EVALUATION.md §1). A call whose tuple reads a precomputed method that fails there (an error code or a limit, on a value built only in a test) gives no tuple and no vector, but still counts as a call for `E9008`; `canon test` reports the failure. Likewise, decided by the value, a call whose receiver's projected `Float32` read holds a float that is no binary32 value gives no tuple, and a call whose argument at a `Float32` parameter holds one gives no test vector (§6.4); both still count as calls for `E9008` (DECISIONS 587).
 
 ### 6.2 Candidate values of one parameter, for one tuple `r`
 
@@ -413,7 +413,7 @@ Then:
    declaration order, false before true; lists by length then element by element, deduplicated by
    elements (floats by bits).
 
-**Test values.** A parameter's test values are its distinct test arguments, sorted as step 2 sorts; past 16, keep the values at positions ⌊i·(d−1)/15⌋ for i = 0..15. Every test call still gives its own vector (§6.4). A structured parameter has no candidates: its values are the tuple's (§6.1).
+**Test values.** A parameter's test values are its distinct test arguments, sorted as step 2 sorts, those of a call that gives no test vector (§6.1) included, step 1 dropping the ones outside `[lo, hi]` (DECISIONS 587); past 16, keep the values at positions ⌊i·(d−1)/15⌋ for i = 0..15. Every test call still gives its own vector (§6.4). A structured parameter has no candidates: its values are the tuple's (§6.1).
 
 ### 6.2.1 Operation edges
 
@@ -463,7 +463,7 @@ For each `x*y+z`, `z+x*y`, `x*y−z` or `z−x*y` on `Float` or `Float32` operan
 
 ### 6.4 Order and deduplication
 
-1. **Test vectors**: every test call of `F`, in evaluation order, as (projected structured inputs, arguments).
+1. **Test vectors**: every test call of `F`, in evaluation order, as (projected structured inputs, arguments), but a call whose argument at a `Float32` parameter, or whose receiver's projected `Float32` read, holds a float that is no binary32 value: it gives no vector, and still counts for `E9008` (§6.1; DECISIONS 587).
 2. Then, for each tuple in §6.1 order, its generated vectors (§6.3).
 3. A vector equal to an earlier one (same projected structured inputs, same arguments) is dropped.
 4. Then the fusion vectors, in body order; rule 3 applies to them.
