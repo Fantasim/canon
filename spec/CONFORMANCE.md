@@ -290,6 +290,11 @@ expected to agree with this table.
 | `-a`, `abs(a)` (Float32) | exact | none | `rt.NegF32` `AbsF32` | `canon::NegFloat` `AbsFloat` on widened operands, then `static_cast<float>(…)` | `-a`, `Math.abs` |
 | `min`, `max` (Float32) | `-0.0 < +0.0` | none | `rt.MinF32` `MaxF32` | `canon::MinFloat` `MaxFloat` on widened operands, then `static_cast<float>(…)` | `canonMinF` `canonMaxF` |
 | `clamp` (Float32) | as for `Float` | `E4108` if `lo > hi` | `rt.ClampF32` | `canon::ClampFloat` on widened operands, then `static_cast<float>(…)` | `canonClampF` |
+| `sqrt(f)` (Float) | IEEE 754 square root, correctly rounded | `E4104` if `f < 0` | `rt.SqrtFloat` | `canon::SqrtFloat` | `canonSqrt` |
+| `sqrt(f)` (Float32) | the binary64 root rounded once to binary32 (STDLIB.md §2.2) | `E4104` if `f < 0` | `float32(rt.SqrtFloat(float64(x)))` | `static_cast<float>(canon::SqrtFloat(x))` | `Math.fround(canonSqrt(x))` |
+| `pow(f, n)` (`Int` `n`) | STDLIB.md §2.2's right-to-left powering | `E4104` if the result is infinite | `rt.PowFloat` | `canon::PowFloat` | `canonPow` |
+| `bitAnd`, `bitOr`, `bitXor`, `bitNot` | two's complement over 64 bits; Go and C++ nest the two-argument helpers left to right, TypeScript makes one variadic call checked once (596) | none (TS: `E8303` when not safe) | `rt.BitAnd` `BitOr` `BitXor` `BitNot` | `canon::BitAnd` `BitOr` `BitXor` `BitNot` | `canonBitAnd` `canonBitOr` `canonBitXor` `canonBitNot`, or JS `&` `\|` `^` `~` (§4) |
+| `shiftLeft(x, n)`, `shiftRight(x, n)` | STDLIB.md §2.5 | `E4109` unless `0 ≤ n ≤ 63` | `rt.ShiftLeft` `ShiftRight` | `canon::ShiftLeft` `ShiftRight` | `canonShiftLeft` `canonShiftRight`, or JS `<<` `>>` (§4) |
 | `Float32(i)` | nearest binary32, ties to even, rounded once | none | `float32(i)` | `static_cast<float>(i)` | `Math.fround(i)` |
 | `Float32(f)` (a `Float`) | nearest binary32, ties to even | `E4104` if it rounds to an infinity | `rt.Float32Of` | `canon::Float32Of` | `canonFround` |
 | `Float(x)` of a `Float32`, a `Float32` operand of a mixed operation | exact | none | `float64(x)` | `static_cast<double>(x)` | `x` |
