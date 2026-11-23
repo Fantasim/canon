@@ -3,6 +3,8 @@ package ir
 import (
 	"maps"
 	"slices"
+
+	"github.com/fantasim/canonlang/internal/types"
 )
 
 // declareDetail declares detail's access struct with its loaders and resolvers (a baked emit's Data, Build, Get and constexpr cells), the @codes enums' ordinals, the closed, kind and id enums' name, wire and order tables and the opened enums' wire tables (§5.2, §5.3), the make struct (§5.14), the decoders when a class is decoded and the readers of other packages' classes (§2.8), each dependent type's Decode<Alias>, each translated method's pure function <Class>_<fn> (CODEGEN.md §2.7 step 4, §3.3, §5.6, §7.6), and the input namespace (§7.7).
@@ -29,6 +31,7 @@ func (pl *CppNamePlan) declareDetail() {
 	for _, m := range pl.methods() {
 		pl.innerOwn(sc, m, meetsNever, func() string { return pl.PureName(pl.className(m.class), m.fn) })
 	}
+	pl.declareSplitPures(sc)
 	for _, d := range emitDefineRefs(pl.p, pl.e) {
 		pl.noteDeclared(sc, pl.DefinesName(d), foreignNote{derived: true}, func() { pl.declareInner(sc, pl.DefinesName(d), d.Pkg+qnameSep+d.Value, d) })
 	}
@@ -144,7 +147,7 @@ func (pl *CppNamePlan) declareConformance() {
 	}
 }
 
-// declareVectors declares a fn's vector struct, its fields and table, built on its class's name (CONFORMANCE.md §7.2).
+// declareVectors declares a fn's vector struct, its fields and table, built on its class's name, and the pool of each list input (CONFORMANCE.md §7.2; DECISIONS 527 (D-RECRESULT), 528 (D-STRUCTVEC)): an input taking a column's name or the code's is escaped with `_`.
 func (pl *CppNamePlan) declareVectors(sc *nameScope, m cppMethod) {
 	fn, origin := m.fn, m.origin
 	vec := pl.Vector(pl.ownerName(m), fn)
@@ -152,31 +155,45 @@ func (pl *CppNamePlan) declareVectors(sc *nameScope, m cppMethod) {
 	pl.innerOwn(sc, m, meetsLocal, func() string { return pl.Vector(pl.ownerName(m), fn).Table })
 	fields := pl.scope(vec.Struct)
 	fields.hidden = pl.signatureTypes(fn)
-	var inputs []string
-	for _, r := range fn.Reads {
-		inputs = append(inputs, r.Name)
-	}
-	for _, p := range fn.Params {
-		inputs = append(inputs, p.Name)
-	}
-	for _, in := range inputs {
-		field := cppVerbatim(in)
-		if slices.Contains(goVectorOwn, in) {
-			field = in + underscore
+	own := vectorOwn(fn, "")
+	for _, in := range vectorInputs(fn) {
+		field := cppVerbatim(in.name)
+		if slices.Contains(own, in.name) {
+			field = in.name + underscore
 		}
-		pl.declareOwn(fields, field, origin+qnameSep+in, fn)
+		pl.declareOwn(fields, field, origin+qnameSep+in.name, fn)
+		if in.t.Kind == types.List {
+			pl.innerOwn(sc, m, meetsLocal, func() string { return pl.Pool(pl.ownerName(m), fn, field) })
+		}
 	}
-	for _, n := range goVectorOwn {
+	for _, n := range own {
 		pl.declare(fields, n, origin, fn)
 	}
 }
 
-// showsOptional reports a translated fn reading an optional path of self: the conformance file then writes Show (CONFORMANCE.md §7.2).
-func (pl *CppNamePlan) showsOptional(methods []cppMethod, fns []*ExportFn) bool {
-	optional := func(fn *ExportFn) bool {
-		return slices.ContainsFunc(fn.Reads, func(r *Read) bool { return r.Optional })
+// vectorInput is one input column of a vector: a read, or a declared parameter that is not structured (its reads are its columns, CONFORMANCE.md §7.2).
+type vectorInput struct {
+	name string
+	t    TypeRef
+}
+
+// vectorInputs are fn's input columns, the reads then the parameters.
+func vectorInputs(fn *ExportFn) []vectorInput {
+	var out []vectorInput
+	for _, r := range fn.Reads {
+		out = append(out, vectorInput{r.Name, r.Type})
 	}
-	return slices.ContainsFunc(methods, func(m cppMethod) bool { return optional(m.fn) }) || slices.ContainsFunc(fns, optional)
+	for _, p := range fn.Params {
+		if !structured(p.Type) {
+			out = append(out, vectorInput{p.Name, p.Type})
+		}
+	}
+	return out
+}
+
+// showsOptional reports a translated fn with an optional input, a read or a scalar parameter: the conformance file then writes Show (CONFORMANCE.md §7.2; DECISIONS 525 (D-OPTPARAM)).
+func (pl *CppNamePlan) showsOptional(methods []cppMethod, fns []*ExportFn) bool {
+	return slices.ContainsFunc(methods, func(m cppMethod) bool { return showsOptionalInput(m.fn) }) || slices.ContainsFunc(fns, showsOptionalInput)
 }
 
 // declareAccess declares the access struct's members (CODEGEN.md §7.6): Load<V> per value, LoadSnapshot with @reload values, Resolve when a class resolves a ref at load.
@@ -192,4 +209,14 @@ func (pl *CppNamePlan) declareAccess(access string) *nameScope {
 		pl.declare(sc, CppResolve, pl.p.Name, nil)
 	}
 	return sc
+}
+
+// declareSplitPures declares in detail the pure function `<fn>` of each package-level translated fn with a structured parameter, whose public function is apart (CODEGEN.md §5.10; DECISIONS 524 (D-STRUCTPARAM)): built on the fn's Canon name, which @cpp(name:) does not change.
+func (pl *CppNamePlan) declareSplitPures(sc *nameScope) {
+	for _, fn := range pl.p.Fns {
+		if name := pl.SplitPureName(fn); name != "" {
+			origin := pl.fnOrigin(fn)
+			pl.noteDeclared(sc, name, foreignNote{derived: true}, func() { pl.localInner(sc, name, origin, fn, meetsNever) })
+		}
+	}
 }

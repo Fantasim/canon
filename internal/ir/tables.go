@@ -34,7 +34,7 @@ func kindSet(kinds ...types.Kind) map[types.Kind]bool {
 	return s
 }
 
-// The portable subset's kinds: arithmetic, scalar, result, template (CONFORMANCE.md §2.1, §2.2).
+// The portable subset's kinds: arithmetic, scalar, result, a checked range, template (CONFORMANCE.md §2.1, §2.2).
 var (
 	numericKinds = kindSet(types.Int, types.Float, types.Duration)
 	floatKinds   = kindSet(types.Float)
@@ -42,6 +42,7 @@ var (
 		types.Enum)
 	resultKinds = kindSet(types.Bool, types.Int, types.Float, types.String, types.Duration,
 		types.Enum, types.Ref)
+	checkedRanges = kindSet(types.Int, types.Float, types.Duration)
 	templateKinds = kindSet(types.String, types.Int, types.Enum)
 	untemplated   = kindSet(types.Float, types.Duration) // E9005 in a template, else E9001
 )
@@ -205,7 +206,7 @@ var (
 		"ok", "bad", goWant, "dst", "n", "lo", "hi", "v", "kr", "vr", "hasK", "hasV", "first",
 		"empty", "marker", "a", "m", "af", "mf", "at", "disc", "unit",
 	}
-	goVectorOwn        = []string{goWant, "code"}
+	goVectorCode       = "code"
 	goCheckedOps       = map[Op]bool{OpAdd: true, OpSub: true, OpMul: true, OpDiv: true, OpMod: true}
 	goVariantMembers   = []string{GoKindStore, GoCaseStore, GoKind}
 	goIDEnumMethods    = []string{GoString, goMarshalText, goUnmarshalText, GoRetired} // CODEGEN.md §5.2, §5.3 (DECISIONS 379)

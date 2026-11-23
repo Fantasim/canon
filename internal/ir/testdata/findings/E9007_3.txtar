@@ -1,0 +1,39 @@
+CONFORMANCE.md §2.6, DECISIONS 527 (D-RECRESULT): a field of a returned record, nested or optional, refined other than by a range or a sized type cannot be checked when written: a `where`, a regex and a String length are each E9007 `field`; a range, a sized type and a Float32 build.
+-- a/a.canon --
+package a
+
+/// Inner text.
+record Inner {
+  /// A short tag.
+  tag: String(..8)?
+  /// A sized count.
+  n: Int16(0..=9)
+}
+
+/// An outer record.
+record Outer {
+  /// The inner one.
+  inner: Inner
+  /// An even number.
+  even: Int where it % 2 == 0
+  /// A word.
+  word: String(/^[a-z]+$/)
+  /// A ratio.
+  r: Float32(0.0..=1.0)
+}
+
+/// An outer record, returned.
+export fn mk(o: Outer) -> Outer { return o }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9007]  a/a.canon:24:27
+  refinement (..8) of field inner.tag of a.Outer, which mk returns, cannot be checked at run time
+
+error[E9007]  a/a.canon:24:27
+  refinement (/^[a-z]+$/) of field word of a.Outer, which mk returns, cannot be checked at run time
+
+error[E9007]  a/a.canon:24:27
+  refinement it % 2 == 0 of field even of a.Outer, which mk returns, cannot be checked at run time
+
+3 errors, 0 warnings in 1 package (…)

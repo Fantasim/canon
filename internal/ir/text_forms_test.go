@@ -113,7 +113,7 @@ func TestTextResultTextTypesVerbatim(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §2.9, DECISIONS 308: a `@text` that check judged misplaced (E8021 position) is not a `@text` fn for stage E: the fn stays API (E9003 on its optional parameter) and gets no E8151.
+// CODEGEN.md §2.9, DECISIONS 308: a `@text` that check judged misplaced (E8021 position) is not a `@text` fn for stage E: the fn stays API (E9004 on its Range result; its optional parameter is admitted, DECISIONS 525 (D-OPTPARAM)) and gets no E8151.
 func TestMisplacedTextIsNotAFile(t *testing.T) {
 	w := newWorld(t)
 	w.add(t, "a/a.canon", []byte(misplace))
@@ -123,7 +123,7 @@ func TestMisplacedTextIsNotAFile(t *testing.T) {
 	}
 	w.build(t)
 	out := w.findings(t)
-	for _, want := range []diag.Code{diag.E8021.Def().Code, diag.E9003.Def().Code} {
+	for _, want := range []diag.Code{diag.E8021.Def().Code, diag.E9004.Def().Code} {
 		if !strings.Contains(out, "["+string(want)+"]") {
 			t.Errorf("want %s:\n%s", want, out)
 		}

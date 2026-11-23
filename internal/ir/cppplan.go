@@ -150,6 +150,14 @@ func (pl *CppNamePlan) PureName(class string, fn *ExportFn) string {
 	return class + underscore + fn.Name
 }
 
+// SplitPureName is the pure function in detail of a package-level translated fn with a structured parameter, its Canon name verbatim (CODEGEN.md §3.4, §5.10; DECISIONS 524 (D-STRUCTPARAM)); "" for any other fn, whose public function is its pure one.
+func (pl *CppNamePlan) SplitPureName(fn *ExportFn) string {
+	if fn.Kind != FnTranslated || !hasStructured(fn) {
+		return ""
+	}
+	return cppVerbatim(fn.Name)
+}
+
 // Upper is P, the UpperCamel of the package's last segment, which the snapshot, store, access struct and conformance entry point are named after (CODEGEN.md §3.3).
 func (pl *CppNamePlan) Upper() string {
 	segs := strings.Split(pl.p.Name, qnameSep)

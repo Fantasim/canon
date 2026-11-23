@@ -1,6 +1,12 @@
-CONFORMANCE.md §2.1, DECISIONS 414: a translated function takes no record parameter.
+CONFORMANCE.md §2.1, DECISIONS 524 (D-STRUCTPARAM): a translated function takes a variant but no optional variant: `V?` is E9006 `param`; an optional record is admitted.
 -- a/a.canon --
 package a
+
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot
+}
 
 /// A point.
 record Point {
@@ -8,12 +14,12 @@ record Point {
   x: Int
 }
 
-/// x of a point.
-export fn xOf(p: Point) -> Int { return 1 }
+/// n, whatever s and p.
+export fn pick(s: Shape?, p: Point?, n: Int) -> Int { return n }
 
 emit go { out: "@features/a", package: "a" }
 -- findings.txt --
-error[E9006]  a/a.canon:10:15
-  parameter p of xOf has type a.Point: a translated function takes Bool, integers, Float, Float32, String, Duration and enums, lists and optionals of these, records, optional records and variants; pass the values the body reads as parameters of those types
+error[E9006]  a/a.canon:16:16
+  parameter s of pick has type a.Shape?: a translated function takes Bool, integers, Float, Float32, String, Duration and enums, lists and optionals of these, records, optional records and variants; pass the values the body reads as parameters of those types
 
 1 error, 0 warnings in 1 package (…)

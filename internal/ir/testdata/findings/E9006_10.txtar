@@ -1,0 +1,37 @@
+CONFORMANCE.md §2.1, DECISIONS 531 (D-KEYREAD): a translated function takes no ref, optional or not, and no list of refs: the ref is E9006 `ref` (take the entry's record, or its key), the list E9006 `list`.
+-- a/a.canon --
+package a
+
+/// A tier.
+record Tier {
+  /// Its rank.
+  rank: Int
+}
+
+/// The tiers.
+let tiers: table Tier = {
+  low { rank: 1 }
+  high { rank: 2 }
+}
+
+/// n, whatever t.
+export fn f(t: ref tiers, n: Int) -> Int { return n }
+
+/// n, whatever o.
+export fn g(o: (ref tiers)?, n: Int) -> Int { return n }
+
+/// n, whatever ts.
+export fn h(ts: [ref tiers], n: Int) -> Int { return n }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9006]  a/a.canon:16:13
+  parameter t of f has type ref a.tiers: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
+
+error[E9006]  a/a.canon:19:13
+  parameter o of g has type ref a.tiers?: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
+
+error[E9006]  a/a.canon:22:13
+  parameter ts of h has type [ref a.tiers]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+3 errors, 0 warnings in 1 package (…)

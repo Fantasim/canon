@@ -77,9 +77,9 @@ export fn named(t: Tone, x: Float) -> String {
 /// x with two decimals.
 export fn decimals(x: Float) -> String { return "{x:.2}" }
 
-/// Maybe n, through a local.
-export fn maybe(n: Int) -> Int? {
-  let y: Int? = n
+/// Maybe l, through a local (a variant result stays E9004, DECISIONS 524 (D-STRUCTPARAM)).
+export fn maybe(l: Loot) -> Loot? {
+  let y: Loot? = l
   return y
 }
 
@@ -103,6 +103,7 @@ fn named file=a.canon order=6 kind=translated
 fn decimals file=a.canon order=7 kind=translated
   body none
 fn maybe file=a.canon order=8 kind=translated
+  param 0 l a.Loot
   body none
 error[E9001]  a/a.canon:30:49
   self.items[0] is not allowed in translated function Bag.first: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
@@ -140,7 +141,7 @@ error[E9001]  a/a.canon:70:51
 error[E9005]  a/a.canon:70:51
   x has type Float: translated templates may only interpolate String, integer and enum values
 
-error[E9004]  a/a.canon:73:28
-  translated function maybe returns Int?: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
+error[E9004]  a/a.canon:73:29
+  translated function maybe returns a.Loot?: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
 
 13 errors, 0 warnings in 1 package (…)

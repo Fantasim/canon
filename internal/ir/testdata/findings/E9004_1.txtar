@@ -1,13 +1,13 @@
-CONFORMANCE.md §2.1: a translated function returns an optional; its body is not refused for the conversion that result asks for.
+CONFORMANCE.md §2.1, DECISIONS 527 (D-RECRESULT): a translated function returns a list, which is no scalar, ref, buildable record or optional of these; the list parameter it returns is admitted (DECISIONS 526 (D-LISTPARAM)) and its body is not refused.
 -- a/a.canon --
 package a
 
-/// Maybe n.
-export fn maybe(n: Int) -> Int? { return n }
+/// The same list.
+export fn same(xs: [Int]) -> [Int] { return xs }
 
 emit go { out: "@features/a", package: "a" }
 -- findings.txt --
-error[E9004]  a/a.canon:4:28
-  translated function maybe returns Int?: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
+error[E9004]  a/a.canon:4:30
+  translated function same returns [Int]: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
 
 1 error, 0 warnings in 1 package (…)

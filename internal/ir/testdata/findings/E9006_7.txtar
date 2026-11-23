@@ -1,0 +1,19 @@
+CONFORMANCE.md §2.1, DECISIONS 526 (D-LISTPARAM): a translated function takes no map, optional or not: E9006 `map`, its way out the values looked up or two lists.
+-- a/a.canon --
+package a
+
+/// n, whatever m.
+export fn pick(m: {String: Int}, n: Int) -> Int { return n }
+
+/// n, whatever o.
+export fn other(o: {Int: Bool}?, n: Int) -> Int { return n }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9006]  a/a.canon:4:16
+  parameter m of pick has type {String: Int}: a translated function takes no map; pass the values the body looks up as parameters, or the keys and the values as two lists
+
+error[E9006]  a/a.canon:7:17
+  parameter o of other has type {Int: Bool}?: a translated function takes no map; pass the values the body looks up as parameters, or the keys and the values as two lists
+
+2 errors, 0 warnings in 1 package (…)

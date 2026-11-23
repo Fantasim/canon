@@ -1,0 +1,28 @@
+DECISIONS 365, 524 (D-STRUCTPARAM): the go types emit opens Dst. An opened enum is judged on what a translated fn reads of a structured parameter, never on its whole type: holds takes a Pick holding a Dst it does not read and is translated. maybe takes an optional Dst, a parameter of its own, and is E8019 `OpenEnumFn`.
+-- a/a.canon --
+/// A.
+package a
+
+/// A destination.
+enum Dst { str, sta }
+
+/// A pick.
+record Pick {
+  /// Its destination.
+  d: Dst
+  /// Its weight.
+  w: Int
+}
+
+/// n, whatever p.
+export fn holds(p: Pick, n: Int) -> Int { return n }
+
+/// n, whatever d.
+export fn maybe(d: Dst?, n: Int) -> Int { return n }
+
+emit go { out: "@features/a/go", package: "a", mode: types, open: [Dst] }
+-- findings.txt --
+error[E8019]  a/a.canon:19:11
+  emit go in types mode cannot generate a translated function that takes or reads an enum its package's emit of this target opens; decide on the member's Known check in your own code, or take the enum out of open
+
+1 error, 0 warnings in 1 package (…)

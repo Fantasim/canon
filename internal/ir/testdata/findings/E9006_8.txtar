@@ -1,0 +1,37 @@
+CONFORMANCE.md §2.1, DECISIONS 526 (D-LISTPARAM): a translated function takes lists of scalars only: a list of records, a keyed list of records included, of optionals or of lists is E9006 `list`, its way out one list per field the body reads.
+-- a/a.canon --
+package a
+
+/// A point.
+record Point {
+  /// Its x.
+  x: Int
+}
+
+/// n, whatever ps.
+export fn pick(ps: [Point], n: Int) -> Int { return n }
+
+/// n, whatever os.
+export fn opts(os: [Int?], n: Int) -> Int { return n }
+
+/// n, whatever ls.
+export fn lists(ls: [[Int]], n: Int) -> Int { return n }
+
+/// n, whatever ks.
+export fn keyed(ks: [Point] keyed by x, n: Int) -> Int { return n }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9006]  a/a.canon:10:16
+  parameter ps of pick has type [a.Point]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+error[E9006]  a/a.canon:13:16
+  parameter os of opts has type [Int?]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+error[E9006]  a/a.canon:16:17
+  parameter ls of lists has type [[Int]]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+error[E9006]  a/a.canon:19:17
+  parameter ks of keyed has type [a.Point] keyed by x: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+4 errors, 0 warnings in 1 package (…)

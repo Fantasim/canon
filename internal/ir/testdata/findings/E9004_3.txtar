@@ -1,0 +1,68 @@
+CONFORMANCE.md §2.6, DECISIONS 527 (D-RECRESULT): a returned record is buildable only when each field is a scalar, an optional scalar or a buildable record, at any depth: a list field of a nested record, a ref field, a variant field and a field reaching the record again are each E9004 `field`, the cycle at the field that closes it.
+-- a/a.canon --
+package a
+
+/// A tier.
+record Tier {
+  /// Its rank.
+  rank: Int
+}
+
+/// The tiers.
+let tiers: table Tier = {
+  low { rank: 1 }
+}
+
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot
+}
+
+/// Inner numbers.
+record Inner {
+  /// Some tags.
+  tags: [Int]
+  /// A count.
+  n: Int
+}
+
+/// A node.
+record Node {
+  /// Its value.
+  v: Int
+  /// The next node.
+  next: Node?
+}
+
+/// An outer record.
+record Outer {
+  /// The inner one.
+  inner: Inner
+  /// Its tier.
+  tier: ref Tier
+  /// Its shape.
+  shape: Shape
+}
+
+/// An outer record, returned.
+export fn mk(o: Outer) -> Outer { return o }
+
+/// A node, returned.
+export fn nodeOf(x: Node) -> Node? { return x }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9004]  a/a.canon:47:27
+  translated function mk returns a.Outer, whose field inner.tags has type [Int]: a record built at run time holds only Bool, integers, Float, Float32, String, Duration, enums, records built of these and optionals of them; return the values separately, or compute the record at build time
+
+error[E9004]  a/a.canon:47:27
+  translated function mk returns a.Outer, whose field shape has type a.Shape: a record built at run time holds only Bool, integers, Float, Float32, String, Duration, enums, records built of these and optionals of them; return the values separately, or compute the record at build time
+
+error[E9004]  a/a.canon:47:27
+  translated function mk returns a.Outer, whose field tier has type ref a.tiers: a record built at run time holds only Bool, integers, Float, Float32, String, Duration, enums, records built of these and optionals of them; return the values separately, or compute the record at build time
+
+error[E9004]  a/a.canon:50:30
+  translated function nodeOf returns a.Node?, whose field next has type a.Node?: a record built at run time holds only Bool, integers, Float, Float32, String, Duration, enums, records built of these and optionals of them; return the values separately, or compute the record at build time
+
+4 errors, 0 warnings in 1 package (…)

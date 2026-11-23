@@ -193,8 +193,7 @@ func (s *stage) declOf(t types.Type) any {
 	return nil
 }
 
-// computable reports a stored fn whose signature stage E accepts: no optional parameter
-// (E9003) and at most maxCells cells (E9002).
+// computable reports a stored fn whose signature stage E accepts: at most maxCells cells (E9002).
 func (s *stage) computable(site *fnSite) bool {
 	if site.fn.Kind == FnPrecomputed {
 		return true

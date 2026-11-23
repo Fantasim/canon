@@ -326,10 +326,14 @@ func (pl *tsNamePlan) declareValue(mod *nameScope, v *Value) {
 	pl.declare(mod, tsParsePrefix+cppUpperCamel(eff), org, v)
 }
 
-// declareFn declares a package-level fn: its function, and the table or frozen value it reads.
+// declareFn declares a package-level fn: its function, a translated one's pure `$` function when a structured parameter sets it apart (CODEGEN.md §5.10; DECISIONS 524 (D-STRUCTPARAM)), and the table or frozen value it reads.
 func (pl *tsNamePlan) declareFn(mod *nameScope, fn *ExportFn) {
 	org := pl.fnOrigin(fn)
-	pl.declare(mod, tsEscape(tsEffective(fn.TS, tsLowerCamel(fn.Name))), org, fn)
+	public := tsEscape(tsEffective(fn.TS, tsLowerCamel(fn.Name)))
+	pl.declare(mod, public, org, fn)
+	if fn.Kind == FnTranslated && hasStructured(fn) {
+		pl.declare(mod, tsPureMark+public, org, fn)
+	}
 	if fn.Kind == FnLookup || fn.Kind == FnPrecomputed && tsComposite(fn.Result) {
 		pl.declare(mod, strings.ToUpper(strings.Join(words(fn.Name), underscore)), org, fn)
 	}

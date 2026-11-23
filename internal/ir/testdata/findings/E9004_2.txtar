@@ -1,25 +1,36 @@
-CONFORMANCE.md §2.1: under a refused result no conversion to that result type is judged, so neither the branches of an `if` nor a `??` fallback the optional result wraps is also E9001.
+CONFORMANCE.md §2.1, DECISIONS 524 (D-STRUCTPARAM): a variant result, and an optional one, is refused; under a refused result no conversion to that result type is judged, so neither the wrap of a returned variant parameter nor an `if`'s branches is also E9001.
 -- a/a.canon --
 package a
 
-/// Maybe n.
-export fn maybe(n: Int) -> Int? { return if n > 0 { n } else { 0 } }
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot
+  /// A box.
+  box {
+    /// Its side.
+    side: Int
+  }
+}
+
+/// Maybe v.
+export fn maybe(v: Shape) -> Shape? { return v }
 
 /// A box.
 record Box {
-  /// Maybe a value.
-  o: Int?
+  /// Its size.
+  size: Int
 
-  /// Maybe o, else n.
-  export fn either(self, n: Int) -> Int? { return if n > 0 { o ?? n } else { n } }
+  /// v, whatever n.
+  export fn either(self, v: Shape, n: Int) -> Shape { return if n > size { v } else { v } }
 }
 
 emit go { out: "@features/a", package: "a" }
 -- findings.txt --
-error[E9004]  a/a.canon:4:28
-  translated function maybe returns Int?: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
+error[E9004]  a/a.canon:15:30
+  translated function maybe returns a.Shape?: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
 
-error[E9004]  a/a.canon:12:37
-  translated function Box.either returns Int?: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
+error[E9004]  a/a.canon:23:47
+  translated function Box.either returns a.Shape: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
 
 2 errors, 0 warnings in 1 package (…)

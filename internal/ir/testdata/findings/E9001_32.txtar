@@ -1,0 +1,26 @@
+CONFORMANCE.md §2.2, DECISIONS 575: a `var`, and a `let` with a written type, whose list type carries an element count no translation checks is E9001 at its declaration; only a list parameter's own count is checked (§2.1, §2.3), so the parameters are admitted.
+-- a/a.canon --
+package a
+
+/// n, through a var of a counted list.
+export fn f(ys: [Int](..9), n: Int) -> Int {
+  var xs: [Int](..3) = ys
+  xs = ys
+  return n
+}
+
+/// n, through a typed let of a counted list.
+export fn g(ys: [Int](..9), n: Int) -> Int {
+  let xs: [Int](..3) = ys
+  return n
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:5:3
+  var xs: [Int](..3) = ys is not allowed in translated function f: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:12:3
+  let xs: [Int](..3) = ys is not allowed in translated function g: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+2 errors, 0 warnings in 1 package (…)

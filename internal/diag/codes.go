@@ -2644,8 +2644,8 @@ var Registry = []Def{
 		Variants: []Variant{
 			{Name: "type", Args: []Arg{{Name: "fn", Type: ArgTypeName}, {Name: "typ", Type: ArgTypeType}}, Template: "translated function {fn} returns {typ}: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time"},
 			{Name: "field", Args: []Arg{{Name: "fn", Type: ArgTypeName}, {Name: "typ", Type: ArgTypeType}, {Name: "field", Type: ArgTypeName}, {Name: "fieldType", Type: ArgTypeType}}, Template: "translated function {fn} returns {typ}, whose field {field} has type {fieldType}: a record built at run time holds only Bool, integers, Float, Float32, String, Duration, enums, records built of these and optionals of them; return the values separately, or compute the record at build time"},
-			{Name: "stored", Args: []Arg{{Name: "fn", Type: ArgTypeName}, {Name: "typ", Type: ArgTypeType}, {Name: "method", Type: ArgTypeName}}, Template: "translated function {fn} returns {typ}, whose export fn {method} is stored: a record built at run time has no precomputed results; make {method} a package-level export fn that takes the values it reads"},
-			{Name: "check", Args: []Arg{{Name: "fn", Type: ArgTypeName}, {Name: "typ", Type: ArgTypeType}}, Template: "translated function {fn} returns {typ}, which declares a check: a record built at run time is never checked; return a record without checks, or compute it at build time"},
+			{Name: "stored", Args: []Arg{{Name: "fn", Type: ArgTypeName}, {Name: "typ", Type: ArgTypeType}, {Name: "owner", Type: ArgTypeType}, {Name: "method", Type: ArgTypeName}}, Template: "translated function {fn} returns {typ}, and export fn {method} of {owner} is stored: a record built at run time has no precomputed results; make {method} a package-level export fn that takes the values it reads"},
+			{Name: "check", Args: []Arg{{Name: "fn", Type: ArgTypeName}, {Name: "typ", Type: ArgTypeType}, {Name: "owner", Type: ArgTypeType}}, Template: "translated function {fn} returns {typ}, and {owner} declares a check: a record built at run time is never checked; return a record without checks, or compute it at build time"},
 			{Name: "input", Args: []Arg{{Name: "fn", Type: ArgTypeName}, {Name: "typ", Type: ArgTypeType}, {Name: "field", Type: ArgTypeName}}, Template: "translated function {fn} returns {typ}, whose field {field} is a runtime input: a record built at run time has no input; return a record without inputs"},
 		},
 	},
@@ -8242,14 +8242,14 @@ func (codeE9004) AtField(span source.Span, fn string, typ TypeArg, field string,
 	return newBuilder(&Registry[306], 1, span, fn, typ, field, fieldType)
 }
 
-// AtStored reports: translated function {fn} returns {typ}, whose export fn {method} is stored: a record built at run time has no precomputed results; make {method} a package-level export fn that takes the values it reads
-func (codeE9004) AtStored(span source.Span, fn string, typ TypeArg, method string) *Builder {
-	return newBuilder(&Registry[306], 2, span, fn, typ, method)
+// AtStored reports: translated function {fn} returns {typ}, and export fn {method} of {owner} is stored: a record built at run time has no precomputed results; make {method} a package-level export fn that takes the values it reads
+func (codeE9004) AtStored(span source.Span, fn string, typ TypeArg, owner TypeArg, method string) *Builder {
+	return newBuilder(&Registry[306], 2, span, fn, typ, owner, method)
 }
 
-// AtCheck reports: translated function {fn} returns {typ}, which declares a check: a record built at run time is never checked; return a record without checks, or compute it at build time
-func (codeE9004) AtCheck(span source.Span, fn string, typ TypeArg) *Builder {
-	return newBuilder(&Registry[306], 3, span, fn, typ)
+// AtCheck reports: translated function {fn} returns {typ}, and {owner} declares a check: a record built at run time is never checked; return a record without checks, or compute it at build time
+func (codeE9004) AtCheck(span source.Span, fn string, typ TypeArg, owner TypeArg) *Builder {
+	return newBuilder(&Registry[306], 3, span, fn, typ, owner)
 }
 
 // AtInput reports: translated function {fn} returns {typ}, whose field {field} is a runtime input: a record built at run time has no input; return a record without inputs

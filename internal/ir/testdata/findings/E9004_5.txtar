@@ -1,0 +1,31 @@
+CONFORMANCE.md §2.6, DECISIONS 527 (D-RECRESULT): a record built at run time is never checked, so a returned record declaring a check, at any depth, is E9004 `check`; a `warn` builds.
+-- a/a.canon --
+package a
+
+/// Inner numbers.
+record Inner {
+  /// A count.
+  n: Int
+  /// Positive.
+  check n > 0 else "positive"
+}
+
+/// An outer record.
+record Outer {
+  /// The inner one.
+  inner: Inner?
+  /// A value.
+  v: Int
+  /// Small.
+  warn v < 100 else "large"
+}
+
+/// An outer record, returned.
+export fn mk(o: Outer) -> Outer { return o }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9004]  a/a.canon:22:27
+  translated function mk returns a.Outer, and a.Inner declares a check: a record built at run time is never checked; return a record without checks, or compute it at build time
+
+1 error, 0 warnings in 1 package (…)

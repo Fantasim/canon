@@ -1,0 +1,24 @@
+CONFORMANCE.md §2.6, DECISIONS 527 (D-RECRESULT): a record built at run time has no runtime input, so a returned record holding an input field is E9004 `input`.
+-- a/a.canon --
+package a
+
+/// A config.
+record Config {
+  /// A key.
+  key: input String? from env "KEY"
+  /// A value.
+  v: Int
+}
+
+/// The config.
+let config: Config = { v: 1 }
+
+/// A config, returned.
+export fn mk(c: Config) -> Config { return c }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9004]  a/a.canon:15:28
+  translated function mk returns a.Config, whose field key is a runtime input: a record built at run time has no input; return a record without inputs
+
+1 error, 0 warnings in 1 package (…)

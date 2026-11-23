@@ -1,6 +1,8 @@
 package ir
 
 import (
+	"slices"
+
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
@@ -49,13 +51,18 @@ type LookupTable struct {
 	Cells   []value.Value
 }
 
-// Read is a path of self a translated method reads (fields, or one precomputed method of self), Name its Path joined with `_` (CONFORMANCE.md §2.3); Type excludes the `?` Optional keeps.
+// Read is a path a translated fn reads of self or of a structured parameter (fields, cases, or one precomputed method), Name its Path joined with `_` (CONFORMANCE.md §2.3; DECISIONS 524 (D-STRUCTPARAM)); Type excludes the `?` Optional keeps. Param is the 1-based position of the structured parameter it is rooted at, so a Read built with no Param reads self; Root decodes it. A Presence read is the Bool presence of an optional record path, its Path that record's (DECISIONS 525 (D-OPTPARAM)).
 type Read struct {
 	Name     string
 	Path     []string
 	Type     TypeRef
 	Optional bool
+	Param    int
+	Presence bool
 }
+
+// Root is the index in Params of the structured parameter r is rooted at, and true; false for a read of self.
+func (r *Read) Root() (param int, ok bool) { return r.Param - 1, r.Param > 0 }
 
 // Vector is a conformance vector (CNF-01): a result or an error code, and TypeScript's.
 type Vector struct {
@@ -65,4 +72,17 @@ type Vector struct {
 	Code   diag.Code
 	TSWant value.Value
 	TSCode diag.Code
+}
+
+// structured reports a structured parameter's type, read through its paths: a record, an optional record or a variant (CONFORMANCE.md §2.1, §2.3; DECISIONS 524 (D-STRUCTPARAM)).
+func structured(t TypeRef) bool {
+	if t.Kind == types.Optional && t.Elem != nil {
+		return t.Elem.Kind == types.Record
+	}
+	return t.Kind == types.Record || t.Kind == types.Variant
+}
+
+// hasStructured reports a fn with a structured parameter, whose public function is apart from its pure one (CODEGEN.md §5.10).
+func hasStructured(fn *ExportFn) bool {
+	return slices.ContainsFunc(fn.Params, func(p *Param) bool { return structured(p.Type) })
 }

@@ -1,0 +1,43 @@
+CONFORMANCE.md §2.6, DECISIONS 527 (D-RECRESULT): a record whose make hook takes stored results is not built at run time: each precomputed or finite-parameter export fn of a returned record, nested ones included, is E9004 `stored`; a translated method and an unexported fn are not.
+-- a/a.canon --
+package a
+
+/// A grade.
+enum Grade { low, high }
+
+/// Inner numbers.
+record Inner {
+  /// A count.
+  n: Int
+
+  /// Whether it is big.
+  export fn big(self) -> Bool { return n > 10 }
+}
+
+/// An outer record.
+record Outer {
+  /// The inner one.
+  inner: Inner
+  /// A value.
+  v: Int
+
+  /// Scaled by a grade.
+  export fn scaled(self, g: Grade) -> Int { return if g == Grade.high { v * 2 } else { v } }
+  /// Plus k, translated.
+  export fn plus(self, k: Int) -> Int { return v + k }
+  /// Unexported.
+  fn twice(self) -> Int { return v * 2 }
+}
+
+/// An outer record, returned.
+export fn mk(o: Outer) -> Outer { return o }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9004]  a/a.canon:31:27
+  translated function mk returns a.Outer, and export fn big of a.Inner is stored: a record built at run time has no precomputed results; make big a package-level export fn that takes the values it reads
+
+error[E9004]  a/a.canon:31:27
+  translated function mk returns a.Outer, and export fn scaled of a.Outer is stored: a record built at run time has no precomputed results; make scaled a package-level export fn that takes the values it reads
+
+2 errors, 0 warnings in 1 package (…)

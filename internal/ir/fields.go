@@ -14,10 +14,7 @@ import (
 func (s *stage) fields(fs []*types.Field, items []syntax.RecordItem, owner check.Object, params map[check.Object]bool) []*Field {
 	out := make([]*Field, 0, len(fs))
 	for _, f := range fs {
-		t, opt := f.Type, false
-		if o, ok := t.Base().(*types.OptionalType); ok {
-			t, opt = o.Elem, true
-		}
+		t, opt := unwrapOptional(f.Type)
 		fd := &Field{
 			Name: f.Name, Doc: f.Doc, Type: s.ref(t), Optional: opt, NoneWire: f.NoneWire, Unit: f.Unit,
 			Enc: f.Enc, Inline: f.Inline, Pairs: f.Pairs, Stable: f.Stable, Deprecated: f.Deprecated != nil, Input: f.Input,

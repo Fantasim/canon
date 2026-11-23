@@ -92,15 +92,9 @@ func (t *translator) ordered(e syntax.Expr) bool {
 	return ok && en.Ordered
 }
 
-// coalesce is `x ?? y` on an optional path of self (CONFORMANCE.md §2.2); an optional parameter there is E9003's.
+// coalesce is `x ?? y` on an optional path of self (CONFORMANCE.md §2.2); any other left side, an optional parameter included, is refused (E9003 retired, DECISIONS 525 (D-OPTPARAM)).
 func (t *translator) coalesce(x *syntax.BinaryExpr) PExpr {
 	left := syntax.Unparen(x.X)
-	if id, ok := left.(*syntax.IdentExpr); ok {
-		if o := t.s.info.Uses[id]; o != nil && o.Kind() == check.ObjParam && o.Type().Base().Kind() == types.Optional {
-			t.broken = true
-			return nil
-		}
-	}
 	read, isRead := t.selfRead(left, ctxCoalesce)
 	if !isRead {
 		t.refuseScan(x, x.X, x.Y)

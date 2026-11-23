@@ -2,6 +2,7 @@ package ir
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -98,6 +99,14 @@ func (pl *CppNamePlan) RefMember(canon string) string { return pl.Member(canon) 
 func (pl *CppNamePlan) Vector(owner string, fn *ExportFn) CppVector {
 	base := owner + cppUpperCamel(fn.Name)
 	return CppVector{Struct: base + cppVectorSuffix, Table: cppConstPrefix + base}
+}
+
+// Pool is the constexpr pool of a list input's elements, k<Fn><Input>Pool: <Fn> the stem of fn's vector table, <Input> the input's vector field with its first letter upper-cased (CONFORMANCE.md §7.2; DECISIONS 528 (D-STRUCTVEC)).
+func (pl *CppNamePlan) Pool(owner string, fn *ExportFn, field string) string {
+	if field == "" {
+		return ""
+	}
+	return pl.Vector(owner, fn).Table + strings.ToUpper(field[:1]) + field[1:] + cppPool
 }
 
 // EnumHelpers are the helpers of the enum or kind enum named enum (CODEGEN.md §5.2, §5.5).

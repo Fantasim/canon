@@ -30,9 +30,17 @@ func (t *translator) forStmt(st syntax.Stmt) Stmt {
 	return nil
 }
 
-// listSource reports a list parameter or a read of self, the lists a loop iterates (CONFORMANCE.md §2.5); a list local is not one.
+// listSource reports a list parameter or a read of self or of a structured parameter, the lists a loop iterates (CONFORMANCE.md §2.5; DECISIONS 524 (D-STRUCTPARAM), 526 (D-LISTPARAM)); a list local is not one.
 func (t *translator) listSource(e syntax.Expr) bool {
-	if id, isName := syntax.Unparen(e).(*syntax.IdentExpr); isName {
+	root := syntax.Unparen(e)
+	for {
+		sel, isSel := root.(*syntax.SelectorExpr)
+		if !isSel || sel.X == nil {
+			break
+		}
+		root = syntax.Unparen(sel.X)
+	}
+	if id, isName := root.(*syntax.IdentExpr); isName {
 		if o := t.s.info.Uses[id]; o != nil && o.Kind() == check.ObjParam {
 			return true
 		}

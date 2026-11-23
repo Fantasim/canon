@@ -90,11 +90,48 @@ func dumpFns(b *strings.Builder, p *ir.Package) {
 	for _, f := range fns {
 		fmt.Fprintf(b, "fn %s file=%s order=%d kind=%s\n", f.label, f.fn.File, f.fn.Order, kindNames[f.fn.Kind])
 		for i, r := range f.fn.Reads {
-			fmt.Fprintf(b, "  read %d %s %v %s opt=%v\n", i, r.Name, r.Path, typeText(&r.Type), r.Optional)
+			fmt.Fprintf(b, "  read %d %s %v %s opt=%v%s\n", i, r.Name, r.Path, typeText(&r.Type), r.Optional, readRoot(r))
 		}
+		dumpParams(b, f.fn)
+		dumpColumns(b, f.fn)
 		if f.fn.Kind == ir.FnTranslated {
 			fmt.Fprintf(b, "  body %s\n", pexprText(f.fn.Body, "  "))
 		}
+	}
+}
+
+// readRoot is a read's root when it is a structured parameter, and its presence mark (DECISIONS 524 (D-STRUCTPARAM), 525 (D-OPTPARAM)); "" for a value read of self, the line every earlier case holds.
+func readRoot(r *ir.Read) string {
+	out := ""
+	if i, ok := r.Root(); ok {
+		out += fmt.Sprintf(" param=%d", i)
+	}
+	if r.Presence {
+		out += " presence"
+	}
+	return out
+}
+
+// dumpParams prints a translated fn's parameters that are no scalar, whose types its body may never show: optionals, lists and structured parameters (DECISIONS 524 (D-STRUCTPARAM), 525 (D-OPTPARAM), 526 (D-LISTPARAM)).
+func dumpParams(b *strings.Builder, fn *ir.ExportFn) {
+	if fn.Kind != ir.FnTranslated {
+		return
+	}
+	for i, p := range fn.Params {
+		switch p.Type.Kind {
+		case types.Optional, types.List, types.Record, types.Variant:
+			fmt.Fprintf(b, "  param %d %s %s\n", i, p.Name, typeText(&p.Type))
+		}
+	}
+}
+
+// dumpColumns prints the expected-value columns of a translated fn whose result is optional or a record, the one sequence plans, generators and conform walk (DECISIONS 527 (D-RECRESULT), 528 (D-STRUCTVEC)); a scalar result's one `want` column, the line every earlier case would hold, is not printed.
+func dumpColumns(b *strings.Builder, fn *ir.ExportFn) {
+	if fn.Kind != ir.FnTranslated || fn.Body == nil || fn.Result.Kind != types.Optional && fn.Result.Kind != types.Record {
+		return
+	}
+	for _, c := range ir.ResultColumns(fn) {
+		fmt.Fprintf(b, "  column %s %v %s presence=%v opt=%v\n", c.Name, c.Path, typeText(&c.Type), c.Presence, c.Optional)
 	}
 }
 

@@ -1,13 +1,13 @@
-CONFORMANCE.md §2.1: a translated function takes a list.
+CONFORMANCE.md §2.1, DECISIONS 526 (D-LISTPARAM): a translated function takes no optional list: `[T]?` is E9006 `list`.
 -- a/a.canon --
 package a
 
 /// n, whatever xs.
-export fn pick(xs: [Int], n: Int) -> Int { return n }
+export fn pick(xs: [Int]?, n: Int) -> Int { return n }
 
 emit go { out: "@features/a", package: "a" }
 -- findings.txt --
 error[E9006]  a/a.canon:4:16
-  parameter xs of pick has type [Int]: a translated function takes Bool, integers, Float, Float32, String, Duration and enums, lists and optionals of these, records, optional records and variants; pass the values the body reads as parameters of those types
+  parameter xs of pick has type [Int]?: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
 
 1 error, 0 warnings in 1 package (…)

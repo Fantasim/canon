@@ -291,3 +291,20 @@ emit go { out: "@features/a", package: "a" }
 		t.Errorf("a receiver whose call failed must have no Instance")
 	}
 }
+
+// TestReadRoot is DECISIONS 524 (D-STRUCTPARAM): a Read built with no Param reads self; Param n reads through the structured parameter Params[n-1].
+func TestReadRoot(t *testing.T) {
+	for _, c := range []struct {
+		r    ir.Read
+		want int
+		ok   bool
+	}{
+		{ir.Read{Name: "heal"}, -1, false},
+		{ir.Read{Name: "p_x", Param: 1}, 0, true},
+		{ir.Read{Name: "q_y", Param: 3}, 2, true},
+	} {
+		if got, ok := c.r.Root(); ok != c.ok || ok && got != c.want {
+			t.Errorf("%s: Root() = %d, %v, want %d, %v", c.r.Name, got, ok, c.want, c.ok)
+		}
+	}
+}

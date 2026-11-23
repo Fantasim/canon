@@ -25,9 +25,9 @@ export fn pick(x: ref rows, b: Bool) -> Int { return if b { 1 } else { 0 } }
 emit go { out: "@features/a", package: "a" }
 -- findings.txt --
 error[E9006]  a/a.canon:17:22
-  parameter x of Holder.at has type ref a.rows: a translated function takes Bool, integers, Float, Float32, String, Duration and enums, lists and optionals of these, records, optional records and variants; pass the values the body reads as parameters of those types
+  parameter x of Holder.at has type ref a.rows: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
 
 error[E9006]  a/a.canon:21:16
-  parameter x of pick has type ref a.rows: a translated function takes Bool, integers, Float, Float32, String, Duration and enums, lists and optionals of these, records, optional records and variants; pass the values the body reads as parameters of those types
+  parameter x of pick has type ref a.rows: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
 
 2 errors, 0 warnings in 1 package (…)

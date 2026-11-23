@@ -9,13 +9,16 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// GoPure is a translated fn's Go names (CODEGEN.md §3.3, §5.10; CONFORMANCE.md §2.3, §7): its public method or function, its pure function (the public one at package level), its conformance test, the local of each read, parameter, `let`, `var` and loop variable by Canon name, each read's ok local ("" when not optional), and the vector struct's field of each read then parameter with each read's ok field.
+// GoPure is a translated fn's Go names (CODEGEN.md §3.3, §5.10; CONFORMANCE.md §2.3, §7): its public method or function, its pure function (the public one at package level, unless a structured parameter splits them), its conformance test, the local of each read, parameter, `let`, `var` and loop variable by Canon name, the ok local of each read, then of each parameter ("" when not an optional scalar), and of each optional `let` or `var` by Canon name, and the vector struct's field of each read then parameter ("" for a structured parameter, which has no column) with the ok field of each read, then of each parameter.
 type GoPure struct {
 	Public, Pure, Test string
 	Locals             map[string]string
-	OKs                []string
+	OKs, ParamOKs      []string
+	LocalOKs           map[string]string
 	Fields, FieldOKs   []string
-	TestLocal          string // the test's *testing.T
+	ParamFieldOKs      []string
+	Wants, WantOKs     []string // the vector struct's field of each ResultColumns column, and the ok field of an optional scalar field's column ("" else)
+	TestLocal          string   // the test's *testing.T
 	fn                 *ExportFn
 	origin             string
 	test               derivation // the test's name, built on the struct's (decision 213)
@@ -24,20 +27,43 @@ type GoPure struct {
 // Pure is a translated fn's names, nil for another fn or one the emit does not write.
 func (pl *GoNamePlan) Pure(fn *ExportFn) *GoPure { return pl.pures[fn] }
 
-// declarePure names a translated fn of the struct st (zero at package level): its pure function lowerCamel(st) + the public name and its test, both built on st's name (decision 213), then its locals and vector fields, each escaped once (CODEGEN.md §3.4; log-2026-09-24 "gen/go translated fns").
+// declarePure names a translated fn of the struct st (zero at package level): its pure function lowerCamel(st) + the public name and its test, both built on st's name (decision 213), then its locals and vector fields, each escaped once (CODEGEN.md §3.4; log-2026-09-24 "gen/go translated fns"). A package fn with a structured parameter has a public function apart from its pure goLowerFirst(public), escaped like a local (CODEGEN.md §5.10, DECISIONS 524 (D-STRUCTPARAM)).
 func (pl *GoNamePlan) declarePure(top *nameScope, origin string, fn *ExportFn, st goStruct) {
 	public := goExported(fn.Go, fn.Name)
+	split := st.goName() == "" && hasStructured(fn)
 	pure := derivation{st.self, func() string {
 		if owner := st.goName(); owner != "" {
 			return goLowerFirst(owner) + public
 		}
+		if split {
+			return pl.splitPure(public)
+		}
 		return public
 	}}
 	test := derivation{st.self, func() string { return goTestPrefix + st.goName() + public + goConformanceSuffix }}
-	p := &GoPure{Public: public, Pure: pure.build(), Test: test.build(), Locals: map[string]string{}, fn: fn, origin: origin, test: test}
+	p := &GoPure{Public: public, Pure: pure.build(), Test: test.build(), Locals: map[string]string{}, LocalOKs: map[string]string{}, fn: fn, origin: origin, test: test}
+	if split {
+		pl.declare(top, public, origin, fn)
+	}
 	pl.declareFrom(top, origin, fn, pure)
 	pl.pures[fn] = p
-	sc := pl.scope(origin + goParamsSuffix)
+	pl.declareLocals(p)
+	pl.declareVectorFields(p)
+}
+
+// splitPure is a package fn's pure function goLowerFirst(public), with `_` when Go or an import reserves it (`select_`, CODEGEN.md §3.4, §5.10).
+func (pl *GoNamePlan) splitPure(public string) string {
+	pure := goLowerFirst(public)
+	if _, imported := pl.imports[pure]; imported || goReserved(pure) {
+		return pure + underscore
+	}
+	return pure
+}
+
+// declareLocals names the pure function's locals: each read, parameter and bound name once, then the ok local of each optional read, each optional scalar parameter (`x T, xOk bool`) and each optional `let` or `var` (DECISIONS 525 (D-OPTPARAM): an optional local is two locals in Go).
+func (pl *GoNamePlan) declareLocals(p *GoPure) {
+	fn := p.fn
+	sc := pl.scope(p.origin + goParamsSuffix)
 	names := make([]string, 0, len(fn.Reads)+len(fn.Params))
 	for _, r := range fn.Reads {
 		names = append(names, r.Name)
@@ -50,14 +76,52 @@ func (pl *GoNamePlan) declarePure(top *nameScope, origin string, fn *ExportFn, s
 			p.Locals[n] = pl.pureLocal(sc, p, n)
 		}
 	}
-	for _, r := range fn.Reads {
-		ok := ""
-		if r.Optional {
-			ok = pl.pureLocal(sc, p, p.Locals[r.Name]+goOKSuffix)
+	ok := func(optional bool, name string) string {
+		if !optional {
+			return ""
 		}
-		p.OKs = append(p.OKs, ok)
+		return pl.pureLocal(sc, p, p.Locals[name]+goOKSuffix)
 	}
-	pl.declareVectorFields(p)
+	for _, r := range fn.Reads {
+		p.OKs = append(p.OKs, ok(r.Optional, r.Name))
+	}
+	for _, prm := range fn.Params {
+		p.ParamOKs = append(p.ParamOKs, ok(optionalScalar(prm.Type), prm.Name))
+	}
+	for _, n := range optionalBound(fn.Body) {
+		if _, done := p.LocalOKs[n]; !done {
+			p.LocalOKs[n] = ok(true, n)
+		}
+	}
+}
+
+// optionalScalar reports `T?` of a scalar T, passed as a value and its presence (CONFORMANCE.md §2.3); an optional record is structured.
+func optionalScalar(t TypeRef) bool { return t.Kind == types.Optional && !structured(t) }
+
+// optionalBound are the names a body's `let`s and `var`s bind to an optional value, in order, each once.
+func optionalBound(body PExpr) []string {
+	var out []string
+	add := func(name string, t TypeRef) {
+		if t.Kind == types.Optional && !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	walkAll(nodes(body), func(n PExpr) bool {
+		if l, isLet := n.(*Let); isLet && l.Value != nil {
+			add(l.Name, l.Value.Type()) // T is the body's type
+		}
+		return true
+	}, func(st Stmt) {
+		switch x := st.(type) {
+		case *LetStmt:
+			if x.Value != nil {
+				add(x.Name, x.Value.Type())
+			}
+		case *VarStmt:
+			add(x.Name, x.T)
+		}
+	})
+	return out
 }
 
 // goLowerFirst is a Go type name with its first word lower-cased: Potion, potion (CODEGEN.md §5.10).
@@ -127,11 +191,19 @@ func (pl *GoNamePlan) memberNames(t Type) {
 // declareVectorFields names the test's vector struct fields: each input's local, with `_` when it is want or code, the template's own fields (CONFORMANCE.md §7.2), and the test's *testing.T, escaped once against the imported Canon packages.
 func (pl *GoNamePlan) declareVectorFields(p *GoPure) {
 	sc, fn := pl.scope(p.Test+goVectorsScope), p.fn
-	for _, n := range goVectorOwn {
+	own := vectorOwn(fn, goOKSuffix)
+	for _, n := range own {
 		pl.declare(sc, n, p.Test, fn)
 	}
+	for _, c := range ResultColumns(fn) {
+		ok := ""
+		if c.Optional {
+			ok = c.Name + goOKSuffix
+		}
+		p.Wants, p.WantOKs = append(p.Wants, c.Name), append(p.WantOKs, ok)
+	}
 	field := func(canon, local string) string {
-		if slices.Contains(goVectorOwn, local) {
+		if slices.Contains(own, local) {
 			local += underscore
 		}
 		pl.declare(sc, local, p.origin+qnameSep+canon, fn)
@@ -145,8 +217,16 @@ func (pl *GoNamePlan) declareVectorFields(p *GoPure) {
 		}
 		p.FieldOKs = append(p.FieldOKs, ok)
 	}
-	for _, prm := range fn.Params {
-		p.Fields = append(p.Fields, field(prm.Name, p.Locals[prm.Name]))
+	for i, prm := range fn.Params {
+		col, ok := "", ""
+		switch {
+		case structured(prm.Type): // its reads are its columns (CONFORMANCE.md §7.2)
+		case p.ParamOKs[i] != "":
+			col, ok = field(prm.Name, p.Locals[prm.Name]), field(p.Locals[prm.Name]+goOKSuffix, p.ParamOKs[i])
+		default:
+			col = field(prm.Name, p.Locals[prm.Name])
+		}
+		p.Fields, p.ParamFieldOKs = append(p.Fields, col), append(p.ParamFieldOKs, ok)
 	}
 	local, ok := pl.local(goTestingLocal)
 	if !ok {
@@ -164,7 +244,7 @@ func (pl *GoNamePlan) declareConformance(top *nameScope) {
 	show := false
 	for _, fn := range fns {
 		pl.declareFrom(top, pl.pures[fn].origin, fn, pl.pures[fn].test)
-		show = show || slices.ContainsFunc(fn.Reads, func(r *Read) bool { return r.Optional })
+		show = show || showsOptionalInput(fn)
 	}
 	pl.declare(top, goCanonCatch, pl.p.Name, nil)
 	if show {
@@ -176,23 +256,39 @@ func (pl *GoNamePlan) declareConformance(top *nameScope) {
 // byOrder sorts export fns by their declaration rank (CONFORMANCE.md §7.2).
 func byOrder(a, b *ExportFn) int { return cmp.Compare(a.Order, b.Order) }
 
-// declareConformanceImports declares what the conformance file imports: rt and testing, fmt for canonShow, math for an int64 limit or a float (CONFORMANCE.md §5, §7.2), and each Canon package an input's or result's enum or key belongs to.
+// declareConformanceImports declares what the conformance file imports: rt and testing, fmt for canonShow, math for an int64 limit or a float (CONFORMANCE.md §5, §7.2), and each Canon package an input's, the result's or a result column's enum or key belongs to.
 func (pl *GoNamePlan) declareConformanceImports(fns []*ExportFn, show bool) {
 	u := &goImportUse{own: pl.p.Name, std: map[string]bool{GoRT: true, goTesting: true, goFmt: show}, pkgs: map[string]bool{}}
 	for _, fn := range fns {
-		u.std[goMath] = u.std[goMath] || fn.Result.Kind == types.Float || slices.ContainsFunc(fn.Params, conformanceMath)
+		u.std[goMath] = u.std[goMath] || slices.ContainsFunc(fn.Params, conformanceMath)
 		for _, r := range fn.Reads {
 			u.pkgRef(&r.Type)
 		}
 		for _, prm := range fn.Params {
-			u.pkgRef(&prm.Type)
+			if !structured(prm.Type) { // a structured parameter is its reads (CONFORMANCE.md §7.2)
+				u.pkgRef(&prm.Type)
+			}
 		}
 		u.pkgRef(&fn.Result)
+		for _, c := range ResultColumns(fn) { // what each expected-value column writes (DECISIONS 527 (D-RECRESULT))
+			u.pkgRef(&c.Type)
+			u.std[goMath] = u.std[goMath] || c.Type.Kind == types.Float
+		}
 	}
 	pl.declareUsed(pl.scope(goScopeConformance), u)
 }
 
-// conformanceMath reports a parameter whose candidates include an int64 limit or -0.0, which the test writes through math (CONFORMANCE.md §6.2): an Int or a Float.
+// conformanceMath reports a parameter whose candidates include an int64 limit or -0.0, which the test writes through math (CONFORMANCE.md §6.2): an Int or a Float, or an optional or a list of one, whose candidates hold T's.
 func conformanceMath(p *Param) bool {
-	return p.Type.Kind == types.Float || p.Type.Kind == types.Int && p.Type.Bits == goInt64Bits && p.Type.Signed
+	t := p.Type
+	if (t.Kind == types.Optional || t.Kind == types.List) && t.Elem != nil {
+		t = *t.Elem
+	}
+	return t.Kind == types.Float || t.Kind == types.Int && t.Bits == goInt64Bits && t.Signed
+}
+
+// showsOptionalInput reports a translated fn the conformance file shows an optional input of: an optional read, or an optional scalar parameter (CONFORMANCE.md §7.2; DECISIONS 525 (D-OPTPARAM)).
+func showsOptionalInput(fn *ExportFn) bool {
+	return slices.ContainsFunc(fn.Reads, func(r *Read) bool { return r.Optional }) ||
+		slices.ContainsFunc(fn.Params, func(p *Param) bool { return optionalScalar(p.Type) })
 }

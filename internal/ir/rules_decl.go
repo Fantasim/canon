@@ -56,14 +56,9 @@ func eachField(owner string, fields []*Field, f func(owner string, fd *Field)) {
 	}
 }
 
-// checkFnSignatures is E9003 (an optional parameter) and E9002 (a lookup table over maxCells cells) on u's export fns (CONFORMANCE.md §2.1, CODEGEN.md §5.10).
+// checkFnSignatures is E9002 (a lookup table over maxCells cells) on u's export fns (CODEGEN.md §5.10); an optional parameter is admitted, E9003 retired (DECISIONS 525 (D-OPTPARAM)).
 func (s *stage) checkFnSignatures(u *unit) {
 	for _, site := range s.ownFns(u) {
-		for i, p := range site.sig.Params {
-			if p.Base().Kind() == types.Optional && i < len(site.decl.Params) {
-				u.report(diag.E9003.At(site.obj.File().Span(site.decl.Params[i].Name), site.fn.Params[i].Name, site.label))
-			}
-		}
 		if site.fn.Kind != FnLookup {
 			continue
 		}
