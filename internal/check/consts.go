@@ -55,11 +55,11 @@ func (c *checker) foldConst(env *env, e syntax.Expr) (value.Value, bool) {
 	return v, ok
 }
 
-// foldReported folds e, its findings in the owner's bag; a fold reporting one, a storage finding of a value it builds included, fails and breaks the owner, silent is a failure without (DECISIONS 150, 454).
+// foldReported folds e, its findings in any package's bag (a fold of another package's constant writes there); a fold reporting one, a storage finding of a value it builds included, fails and breaks the owner, silent is a failure without (DECISIONS 150, 454).
 func (c *checker) foldReported(env *env, e syntax.Expr) (v value.Value, ok, silent bool) {
-	before := env.pkg.bag.ErrorCount()
+	before := c.errorTotal()
 	v, ok = c.fold.Fold(c.ctx, env.owner, e, c.info)
-	reported := env.pkg.bag.ErrorCount() != before
+	reported := c.errorTotal() != before
 	if ok && !reported {
 		return v, true, false
 	}
@@ -69,6 +69,15 @@ func (c *checker) foldReported(env *env, e syntax.Expr) (v value.Value, ok, sile
 	}
 	c.breakFolded(env.owner)
 	return nil, false, false
+}
+
+// errorTotal counts the errors of every package's bag, a fold's findings landing in the bag of the package they concern (DECISIONS 454).
+func (c *checker) errorTotal() int {
+	n := 0
+	for _, p := range c.sorted {
+		n += p.bag.ErrorCount()
+	}
+	return n
 }
 
 // breakFolded breaks the owner of a fold that failed with a finding (DECISIONS 150); a session
