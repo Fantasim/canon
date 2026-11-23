@@ -541,6 +541,49 @@ type ExportFn struct {
     Vectors []Vector         // Translated: from internal/conform
 }
 type PExpr interface{ pexpr() }   // Lit, ParamRef, ReadRef, LocalRef, Unary, Binary, Call, CallFn, If, Let, Template, Coalesce, IsCase, Match, NoneLit, Wrap, Unwrap, IsNone, RecordLit, Index, Len, KeyRead, Convert, Block; statements LetStmt, VarStmt, AssignStmt, IfStmt, MatchStmt, ForRange, ForList, BreakStmt, ContinueStmt, ReturnStmt (520, 521, 522, 523, 524, 531, 534; §4 review rule)
+// Float widths (DECISIONS 534, 587; §4 review rule): TypeRef.Bits is 32 or 64 on every float node (Lit, ParamRef, ReadRef, LocalRef, Unary,
+//   Binary, Call, CallFn, If, Match, Coalesce, Convert) and on Param.Type, Read.Type, ExportFn.Result, VarStmt.T, AssignStmt.T, LetStmt.Check.
+// Convert{T, X}: X at the other float width T, the only node that changes a width: to 32 rounds to nearest-even (E3202 on overflow, the value
+//   a binary32 one), to 64 is exact; never optional (under a Coalesce, below). A Binary's X, Y and T share one width (32: one binary32
+//   operation); a comparison's X and Y share one; unary minus keeps its operand's; abs, min, max, clamp: T and every argument at one width.
+//   Stores never change width: a let, var or assignment value, a returned value and a CallFn argument are already at their destination's
+//   (a compound assignment rounds once, in the IR); a Float32 store or result exit checks the range only.
+// Builtin gains BuiltinFloat32: `Float32(x)` of an Int, or of a binary64 Float (E4104 past binary32); `Float32(x)` of a Float32, or of
+//   float-literal arithmetic, is the operand, and `Float(x)` of a Float32 a widening Convert. floor, ceil, round and Int take a widened
+//   argument; sqrt and pow stay E9001. A Lit at 32 holds the binary32 value, -0.0 kept; a Float32 bound (Param.Range, a BoundConst) holds
+//   binary32 values written with binary64 digits, RangeText prints binary32 digits (CODEGEN.md §5.15).
+// Translated bodies (DECISIONS 520, 524-527, 534, 590; §4 review rule):
+// NoneLit{T}: `none` at the optional type T its place gives; never untyped.
+// Wrap{T, X}: the present optional T holding X, of T's element type; X may be a Convert (a width conversion, rounding with E3202 there).
+// Unwrap{T, X}: the value of the optional X where present (narrowed, under an IsNone's else, a case field under `is`/a match arm); T is X's element type.
+// IsNone{T Bool, X}: X is none; `x != none` is Unary(OpNot, IsNone(x)); an optional record path compared with none is a Read with Presence instead.
+//   `x == none` on a value never none folds to a Lit when x evaluates nothing (a ParamRef, LocalRef or ReadRef, or an Unwrap of one; it reads
+//   nothing), else is E9001.
+// RecordLit{T, Fields []RecordField{Index, X}, Copy}: fields in written order, each checked when written; Copy: every field in declaration order, leaves are reads, nothing checked.
+// Index{T, X, I}: xs[i] on a list parameter or read, a negative i counting from the end (E4002); Len{T Int, X}: xs.len().
+// Let{T, Name, Value, Body}: Value evaluated once, first; may stand wherever an expression does. The translator binds so an operand that is no
+//   ParamRef/LocalRef/ReadRef and that the lowering tests then reads (an optional changing float width, an optional-Bool match scrutinee);
+//   Name is opt<N>, no other name of the fn. The statement form is a LetStmt the enclosing Block holds just before the statement.
+// Coalesce{T, X, Y}: Y evaluated only when X is none; X's type is optional (a ReadRef's T included), its present value of T's type up to
+//   refinements, except an Optional read changing float width: Convert{T elem at the result's width, X: ReadRef of the read's own Type}.
+//   X is never a NoneLit or a value never none (those fold to Y, to X; the dropped part reads nothing).
+// Any other optional x changing float width: If(IsNone(x), y, Convert(Unwrap(x))) for `x ?? y` (the Convert wrapped when T is optional),
+//   and If(IsNone(x), NoneLit, Wrap(Convert(Unwrap(x)))) where returned, bound or passed; x a leaf or a Let's LocalRef. A Convert is never optional.
+// ReadRef.T: the read's Type, made optional for an Optional read, wherever it stands (but under a Coalesce's Convert, above).
+// Match on an optional enum: Match.X optional and evaluated once; presence tested first; an arm's Members hold -1 (check.NoneIndex) for `none`.
+// Match on an optional Bool: If(IsNone(x), noneArm, If(Unwrap(x), trueArm, falseArm)) (IfStmt likewise), x a leaf or bound; an arm covering several values is shared.
+// ExportFn gains Reads []*Read, the paths a translated fn reads, in its pure function's parameter order (CONFORMANCE.md §2.3; DECISIONS 524, 525; §4 review rule):
+type Read struct {
+    Name     string          // Path joined with `_`
+    Path     []string        // fields, cases, or one precomputed method
+    Type     TypeRef         // without the `?` Optional keeps
+    Optional bool            // the read may be absent: an optional leaf, or a path through an optional step or a case
+    Param    int             // the 1-based position in Params of the structured parameter the read is rooted at; zero reads self
+    Presence bool            // the Bool presence of an optional record path, Path that record's
+}
+func (r *Read) Root() (param int, ok bool)   // the index in Params of r's structured parameter, and true; false for a read of self
+type ResultColumn struct { Name string; Path []string; Type TypeRef; Presence, Optional bool }
+func ResultColumns(fn *ExportFn) []ResultColumn   // the one sequence of a translated fn's expected-value columns (CONFORMANCE.md §7.2; DECISIONS 527, 528): every consumer walks it, none rebuilds it
 type Emit struct {
     Target Target; Out string              // Out as written, or a root name's expansion (CODEGEN.md §2.1): a resolvable path, for messages and build's checks
     Dir      string                        // output directory (a ts emit's: its file's), project-relative through the declared roots
