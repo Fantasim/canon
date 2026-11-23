@@ -1,0 +1,31 @@
+MATH GENERATORS + LK-EX BRIEF (v0.4 run, 2026-11-23). Read after the common brief
+(meta/handoff/2026-11-16-v040-common-brief.txt) and the resume brief (meta/handoff/2026-11-22-v040-resume-brief.txt:
+its TYPESCRIPT TESTS IN A WORKTREE paragraph binds you; NO merge, rebase or commit). Paths are in the main checkout.
+
+YOUR BASE. A fresh worktree on `main`, which now holds IR-MATH (sqrt, pow with an integer exponent, bitAnd/bitOr/bitXor
+with two or more arguments, bitNot, shiftLeft, shiftRight as ir.Builtin calls; each generator stops loudly on them
+today: "malformed IR: built-in N" / "the expression *ir.Call") and the whole LK stack.
+
+THE LAW. ADR-0027 (meta/decisions/0027-v04-formulas.md) §7 (l.2501-2786: D-POWINT, the right-to-left powering
+steps, sqrt) and §9 (l.3427-3828: D-BITS, D-BITS-TS, E4109, the per-target helper text, the Units table at l.3766 with
+your unit's row); IMPLEMENTATION-PLAN §4.5's Builtin lines (pow's Args a Float and an Int; the bit fns nest left to
+right); STDLIB.md §2.2 (the algorithms, bit for bit); CONFORMANCE §3, §5 (no fused products: a Go product written
+`float64(a * b)`, .claude/rules/go.md §4); CODEGEN §6.3 (Go rt), §7.4 (C++ runtime, already holding CPP-RT-FORMULAS'
+text: check what exists before adding), §8.2 (TS helper block). The run log meta/decisions/log-2026-11-23.md.
+
+SPEC TEXT. You never edit spec/ or DECISIONS.md. The ADR says some spec rows land "in the same commit" (CONFORMANCE §3's
+sqrt/pow/bit rows with GO-MATH; CODEGEN §8.2's helper listing with TS-MATH, byte-equal to the helper unit, tested by
+TestHelperBlockIs*). Write your code to the ADR's text, and REPORT the exact spec passages to paste (the orchestrator
+writes them on your branch before the gate). A spec-fence test that fails only for want of that text: say so.
+
+TESTS (failing first, each citing its rule): the ADR's tests for your unit; run tests that execute the generated code
+on the edge values STDLIB §2.2 names (pow with y = 0, negative y, |y| large, a subnormal on the way; sqrt(-0.0),
+sqrt of a negative = E4104; shift counts 0, 31, 32, 63, 64 and negative = E4109 where the ADR says; bitNot of 0 and -1).
+Goldens regenerated with -update, every hunk explained.
+
+VERIFY (node_modules linked, CANON_REQUIRE_TS=1 CANON_REQUIRE_CXX=1, link removed before you report): your gen
+package (heavy via /var/tmp/canon-v040/heavy.sh), -race on its run tests, internal/build, internal/testkit/golden,
+internal/cli TestCommands, make diag-check, build + vet, the audit with its exit code (MemoryMax=6G). Never
+`pkill -f`/`pgrep -f` a pattern: kill only your own pids. Stage nothing with `git add -A` (the node_modules link).
+
+REPORT as the common brief says; send it, do not stop without it.
