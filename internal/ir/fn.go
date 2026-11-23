@@ -23,7 +23,7 @@ type ExportFn struct {
 	Instances   []*Instance // one per receiver, in traversal order (EVL-02)
 	Value       value.Value
 	Table       *LookupTable
-	Domains     [][]value.Value // a lookup's parameter domains in CODEGEN.md §5.10 order, whatever receivers exist (a ref's: its table's entries); nil when one is not finite (log-2026-10-06 "U5 review FAIL" 2)
+	Domains     [][]value.Value // a lookup's parameter domains in CODEGEN.md §5.10 order, whatever receivers exist (a ref's: its table's entries; an integer's: its values ascending); nil when one is not finite or the cells pass types.MaxLookupCells; an integer's entry nil when its own count does, in a table of no cell (log-2026-10-06 "U5 review FAIL" 2; DECISIONS 530, 593)
 	Body        PExpr
 	Reads       []*Read
 	Vectors     []*Vector

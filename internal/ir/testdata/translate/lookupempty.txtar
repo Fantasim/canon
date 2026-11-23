@@ -1,0 +1,30 @@
+DECISIONS 529 (D-ONE-RULE), 530 (D-INTLOOKUP): an empty enum × Int32 and an empty table ref × UInt64 are lookups of no cell; their wide integer is never listed, so stage E finishes at once with no finding.
+-- a/a.canon --
+package a
+
+/// No member.
+enum Nothing {}
+
+/// A tier.
+record Tier {
+  /// Its rank.
+  rank: Int
+}
+
+/// No tier.
+let tiers: table Tier = {}
+
+/// A rank, of no member.
+export fn byMember(e: Nothing, step: Int32) -> Int { return 0 }
+
+/// A rank, of no tier.
+export fn byTier(t: ref tiers, step: UInt64) -> Int { return 0 }
+
+emit json { out: "@features/a/a.json", values: [tiers] }
+-- a.tiers.json --
+{}
+-- bodies.txt --
+package a dir=a
+fn byMember file=a.canon order=0 kind=lookup
+fn byTier file=a.canon order=1 kind=lookup
+0 errors, 0 warnings in 1 package (…)

@@ -95,7 +95,7 @@ func (s *stage) assembleFn(u *unit, obj check.Object, d *syntax.FnDecl) {
 	if !ok || !exported(d) {
 		return
 	}
-	site := s.exportFn(obj, d, sig)
+	site := s.exportFn(obj, d, sig, false)
 	u.fns = append(u.fns, site)
 	if annotation(d.Annotations, syntax.AnnText) != nil && check.TextPlaced(d, sig) {
 		site.text = true

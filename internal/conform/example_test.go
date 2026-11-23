@@ -33,8 +33,9 @@ func (o oneShot) Evaluate(ctx context.Context, c conform.Call, m conform.Mode) c
 	return conform.Outcome{Value: v}
 }
 
-// A package fn with a refined parameter, in a package with a code emit: its vectors are its
-// type range, 0, 1, -1 and each bound's neighbours, and the evaluator says what each gives.
+// A package fn with a parameter refined on one side, so translated (a bounded one is a lookup),
+// in a package with a code emit: its vectors are its type range, 0, 1, -1 and its bound's
+// neighbours, and the evaluator says what each gives.
 func Example() {
 	ctx := context.Background()
 	fs := &source.FileSet{}
@@ -42,7 +43,7 @@ func Example() {
 package a
 
 /// Half of a level.
-export fn half(n: Int(0..=10)) -> Int { return n / 2 }
+export fn half(n: Int(0..)) -> Int { return n / 2 }
 
 emit cpp { out: "out/a" }
 `))
@@ -65,5 +66,5 @@ emit cpp { out: "out/a" }
 		line = append(line, v.Args[0].CanonText()+" -> "+textOf(v.Want)+" "+string(v.Code))
 	}
 	fmt.Println(strings.Join(line, ", "))
-	// Output: -9223372036854775808 -> - E3204, -1 -> - E3204, 0 -> 0 , 1 -> 0 , 9 -> 4 , 10 -> 5 , 11 -> - E3204, 9223372036854775807 -> - E3204
+	// Output: -9223372036854775808 -> - E3204, -1 -> - E3204, 0 -> 0 , 1 -> 0 , 9223372036854775807 -> 4611686018427387903
 }

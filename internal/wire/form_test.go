@@ -178,25 +178,3 @@ func TestFieldFormsSteps(t *testing.T) {
 		}
 	}
 }
-
-// WIRE.md §5.11, SPEC §9.4: a fn is stored when every parameter is finite (ir's kindOf reads it).
-func TestStored(t *testing.T) {
-	flag := enum("p", "Flag", "a")
-	table := &types.RefType{Target: &types.Collection{}}
-	keyed := &types.RefType{Target: &types.Collection{KeyedBy: field("id", types.StringType)}}
-	for _, c := range []struct {
-		name   string
-		params []types.Type
-		want   bool
-	}{
-		{"no parameter", nil, true},
-		{"Bool, an enum, a table ref", []types.Type{types.BoolType, flag, table}, true},
-		{"an Int", []types.Type{types.BoolType, types.IntType}, false},
-		{"a keyed-list ref", []types.Type{keyed}, false},
-		{"a dangling ref", []types.Type{&types.RefType{}}, false},
-	} {
-		if got := wire.Stored(&types.FuncType{Params: c.params, Result: types.IntType}); got != c.want {
-			t.Errorf("%s: Stored %v, want %v", c.name, got, c.want)
-		}
-	}
-}

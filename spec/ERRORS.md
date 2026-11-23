@@ -402,7 +402,7 @@ func (codeE2103) AtSeveral(span source.Span, typ string, colls []string) *Builde
 
 ---
 
-The catalogue holds 346 codes: 308 errors, 34 warnings and 4 run-time codes, with 641 messages.
+The catalogue holds 346 codes: 308 errors, 34 warnings and 4 run-time codes, with 643 messages.
 
 ## W00xx: Lints
 
@@ -1510,6 +1510,8 @@ Owner: CONFORMANCE.md.
 | E9001 | realExponent | construct:Expr, fn:Name | `{construct} is not allowed in translated function {fn}: pow with a Float exponent has no portable definition; give it an Int exponent, pow(x, n), or compute it at build time, in an export fn over finite parameters that this function calls` |
 | E9002 | cells | fn:Name, n:Int | `lookup table of {fn} would have {n} cells (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry` |
 | E9002 | translated | fn:Name, n:Int | `{fn} takes {n} combinations of finite inputs, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset` |
+| E9002 | cellsHuge | fn:Name | `lookup table of {fn} would have more cells than a 64-bit count holds (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry` |
+| E9002 | translatedHuge | fn:Name | `{fn} takes more combinations of finite inputs than a 64-bit count holds, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset` |
 | E9004 | type | fn:Name, typ:Type | `translated function {fn} returns {typ}: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time` |
 | E9004 | field | fn:Name, typ:Type, field:Name, fieldType:Type | `translated function {fn} returns {typ}, whose field {field} has type {fieldType}: a record built at run time holds only Bool, integers, Float, Float32, String, Duration, enums, records built of these and optionals of them; return the values separately, or compute the record at build time` |
 | E9004 | stored | fn:Name, typ:Type, owner:Type, method:Name | `translated function {fn} returns {typ}, and export fn {method} of {owner} is stored: a record built at run time has no precomputed results; make {method} a package-level export fn that takes the values it reads` |

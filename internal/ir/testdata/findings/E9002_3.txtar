@@ -1,0 +1,27 @@
+DECISIONS 529 (D-ONE-RULE), 530 (D-INTLOOKUP): beside a ref, UInt64 is finite with 2^63 values, so two tiers give a count past int64: E9002 `cellsHuge`, which prints no count.
+-- a/a.canon --
+package a
+
+/// A tier.
+record Tier {
+  /// Its rank.
+  rank: Int
+}
+
+/// The tiers.
+let tiers: table Tier = {
+  low { rank: 1 }
+  high { rank: 2 }
+}
+
+/// A rank at step.
+export fn rankAt(t: ref tiers, step: UInt64) -> Int { return 0 }
+
+emit go { out: "@features/a", package: "a" }
+-- a.tiers.json --
+{ "low": { "rank": 1 }, "high": { "rank": 2 } }
+-- findings.txt --
+error[E9002]  a/a.canon:16:11
+  lookup table of rankAt would have more cells than a 64-bit count holds (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry
+
+1 error, 0 warnings in 1 package (…)

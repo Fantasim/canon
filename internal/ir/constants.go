@@ -160,7 +160,6 @@ const (
 // Limits and fixed spellings stage E composes.
 const (
 	NoBranch   = -1        // marks a discriminant member whose arm is Never
-	maxCells   = 65_536    // the largest lookup table (CODEGEN.md §5.10, E9002)
 	maxSafeInt = 1<<53 - 1 // Number.MAX_SAFE_INTEGER (CODEGEN.md §4.1, E8101)
 	JSONExt    = ".json"   // a file-mode JSON out's and every directory-mode file name's end (WIRE.md §8.1)
 	underscore = "_"

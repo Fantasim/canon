@@ -56,6 +56,7 @@ func (s *stage) translateFns(u *unit) {
 	capWork(all)
 	for _, tr := range all {
 		tr.finish()
+		tr.refusedOverCells()
 	}
 }
 
@@ -83,6 +84,39 @@ func (tr *translation) finish() {
 	}
 	site.fn.Body = tr.body
 	site.fn.Reads = t.finishReads()
+}
+
+// refusedOverCells is E9002 `translated` (`translatedHuge` past int64) beside the findings that refuse a fn whose finite parameters hold more than types.MaxLookupCells combinations, so its signature alone made it translated (SPEC §9.4, CONFORMANCE.md §8, DECISIONS 529); a fn the checker broke gets none.
+func (tr *translation) refusedOverCells() {
+	t := tr.t
+	if t.site.fn.Body != nil || !t.refused && tr.paramsOK && tr.resultOK {
+		return
+	}
+	c, finite := finiteCombinations(t.site)
+	switch {
+	case !finite || c.n <= types.MaxLookupCells:
+	case c.huge:
+		t.u.report(diag.E9002.AtTranslatedHuge(t.site.span(), t.site.label))
+	default:
+		t.u.report(diag.E9002.AtTranslated(t.site.span(), t.site.label, c.n))
+	}
+}
+
+// finiteCombinations is the product of the value counts of a fn's parameters, when each one is finite (SPEC §9.4, DECISIONS 529, 530).
+func finiteCombinations(site *fnSite) (cellCount, bool) {
+	method, total := site.recv != nil, cellCount{n: 1}
+	for _, p := range site.sig.Params {
+		c, isInt := intCount(p, method)
+		if !isInt {
+			k, ok := types.DomainSize(p, method)
+			if !ok {
+				return cellCount{}, false
+			}
+			c = cellCount{n: k}
+		}
+		total = total.times(c)
+	}
+	return total, true
 }
 
 // errorless reports that no bag holds an error: a fn the checker left untranslatable then breaks an invariant (decision 196).

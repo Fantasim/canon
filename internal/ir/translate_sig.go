@@ -203,7 +203,7 @@ func (w *buildWalk) record(r *types.RecordType, path []string) {
 		w.refuse(diag.E9004.AtCheck(w.at, w.site.label, w.res, r))
 	}
 	for _, m := range r.Methods {
-		if m.Export && kindOf(m.Type) != FnTranslated {
+		if m.Export && kindOf(m.Type, true) != FnTranslated {
 			w.refuse(diag.E9004.AtStored(w.at, w.site.label, w.res, r, m.Name))
 		}
 	}

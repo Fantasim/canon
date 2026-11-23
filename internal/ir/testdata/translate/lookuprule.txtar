@@ -1,0 +1,54 @@
+SPEC §9.4, CONFORMANCE.md §8, DECISIONS 529 (D-ONE-RULE): a function whose finite parameters hold more than 8,192 combinations is translated; 91 × 91 enum members (8,281) returning a list is refused (E9004, and E9001 for its list literal), so E9002 `translated` stands beside them, where a code emit translates it. A method over the same members with a portable body translates with no finding. In a json-only package the same refused function gets no finding: only a code emit translates (DECISIONS 289 as amended by 529).
+-- a/a.canon --
+package a
+
+/// A wide enum.
+enum Wide { m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24, m25, m26, m27, m28, m29, m30, m31, m32, m33, m34, m35, m36, m37, m38, m39, m40, m41, m42, m43, m44, m45, m46, m47, m48, m49, m50, m51, m52, m53, m54, m55, m56, m57, m58, m59, m60, m61, m62, m63, m64, m65, m66, m67, m68, m69, m70, m71, m72, m73, m74, m75, m76, m77, m78, m79, m80, m81, m82, m83, m84, m85, m86, m87, m88, m89, m90 }
+
+/// A pair of members.
+record Pair {
+  /// Its first.
+  x: Wide
+
+  /// Whether x is one of two members.
+  export fn either(self, y: Wide, z: Wide) -> Bool { return x == y or x == z }
+}
+
+/// Both members.
+export fn both(x: Wide, y: Wide) -> [Wide] { return [x, y] }
+
+emit go { out: "@features/a", package: "a" }
+-- b/b.canon --
+package b
+
+import a { Wide }
+
+/// Both members, in data.
+export fn both(x: Wide, y: Wide) -> [Wide] { return [x, y] }
+
+/// A count.
+let count: Int = 2
+
+emit json { out: "@features/b/b.json" }
+-- b.count.json --
+2
+-- bodies.txt --
+package a dir=a
+fn Pair.either file=a.canon order=0 kind=translated
+  read 0 x [x] a.Wide opt=false
+  body (or:Bool (==:Bool read0:a.Wide param0:a.Wide) (==:Bool read0:a.Wide param1:a.Wide))
+fn both file=a.canon order=1 kind=translated
+  body none
+package b dir=b
+fn both file=b.canon order=0 kind=translated
+  body none
+error[E9002]  a/a.canon:16:11
+  both takes 8281 combinations of finite inputs, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset
+
+error[E9004]  a/a.canon:16:37
+  translated function both returns [a.Wide]: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
+
+error[E9001]  a/a.canon:16:53
+  [x, y] is not allowed in translated function both: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+3 errors, 0 warnings in 2 packages (…)

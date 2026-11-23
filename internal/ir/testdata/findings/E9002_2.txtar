@@ -1,0 +1,27 @@
+SPEC §9.4, DECISIONS 529 (D-ONE-RULE), 530 (D-INTLOOKUP): beside a ref, a package-level Int32 is finite, bounded by its sized type, so two tiers × 2^32 values are a lookup over the 8,192-cell limit: E9002 `cells` with the count, its values never enumerated.
+-- a/a.canon --
+package a
+
+/// A tier.
+record Tier {
+  /// Its rank.
+  rank: Int
+}
+
+/// The tiers.
+let tiers: table Tier = {
+  low { rank: 1 }
+  high { rank: 2 }
+}
+
+/// A rank at step.
+export fn rankAt(t: ref tiers, step: Int32) -> Int { return 0 }
+
+emit go { out: "@features/a", package: "a" }
+-- a.tiers.json --
+{ "low": { "rank": 1 }, "high": { "rank": 2 } }
+-- findings.txt --
+error[E9002]  a/a.canon:16:11
+  lookup table of rankAt would have 8589934592 cells (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry
+
+1 error, 0 warnings in 1 package (…)

@@ -56,13 +56,18 @@ func eachField(owner string, fields []*Field, f func(owner string, fd *Field)) {
 	}
 }
 
-// checkFnSignatures is E9002 (a lookup table over maxCells cells) on u's export fns (CODEGEN.md §5.10); an optional parameter is admitted, E9003 retired (DECISIONS 525 (D-OPTPARAM)).
+// checkFnSignatures is E9002 `cells` (`cellsHuge` past int64) on u's export fns, at any emit: a lookup over types.MaxLookupCells cells takes a ref, which no translation takes (SPEC §9.4, CODEGEN.md §5.10, DECISIONS 529); an optional parameter is admitted, E9003 retired (DECISIONS 525 (D-OPTPARAM)).
 func (s *stage) checkFnSignatures(u *unit) {
 	for _, site := range s.ownFns(u) {
 		if site.fn.Kind != FnLookup {
 			continue
 		}
-		if _, n, ok := s.domains(site); ok && n > maxCells {
+		_, n, ok := s.domains(site)
+		switch {
+		case !ok || n <= types.MaxLookupCells:
+		case s.domainsOf[site.fn].cells.huge:
+			u.report(diag.E9002.AtCellsHuge(site.span(), site.label))
+		default:
 			u.report(diag.E9002.AtCells(site.span(), site.label, n))
 		}
 	}

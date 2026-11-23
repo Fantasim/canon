@@ -6,7 +6,6 @@ import (
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
-	"github.com/fantasim/canonlang/internal/wire"
 )
 
 // fnSite is an export fn with what stage E needs to compute and judge it.
@@ -36,7 +35,7 @@ func (s *stage) methods(ms []*types.Method, items []syntax.RecordItem, owner str
 		if obj == nil || s.info.Broken[obj] {
 			continue
 		}
-		site := s.exportFn(obj, d, m.Type)
+		site := s.exportFn(obj, d, m.Type, true)
 		site.label, site.recv = owner+qnameSep+m.Name, recv
 		out = append(out, site.fn)
 	}
@@ -52,9 +51,9 @@ func methodDecl(items []syntax.RecordItem, name string) *syntax.FnDecl {
 	return nil
 }
 
-// exportFn is the static IR of an export fn: signature, kind and name overrides (SPEC §9.4).
-func (s *stage) exportFn(obj check.Object, d *syntax.FnDecl, sig *types.FuncType) *fnSite {
-	fn := &ExportFn{Name: obj.Name(), Result: s.ref(sig.Result), Kind: kindOf(sig)}
+// exportFn is the static IR of an export fn, a method's when method is set: signature, kind and name overrides (SPEC §9.4).
+func (s *stage) exportFn(obj check.Object, d *syntax.FnDecl, sig *types.FuncType, method bool) *fnSite {
+	fn := &ExportFn{Name: obj.Name(), Result: s.ref(sig.Result), Kind: kindOf(sig, method)}
 	if d.Doc != nil {
 		fn.Doc = d.Doc.Text
 	}
@@ -124,12 +123,12 @@ func bodyFns(items []syntax.RecordItem) []*syntax.FnDecl {
 	return out
 }
 
-// kindOf is how an export fn is emitted (SPEC §9.4): no parameter, only finite ones (wire.Stored, WIRE.md §5.11), else translated.
-func kindOf(sig *types.FuncType) FnKind {
+// kindOf is how an export fn, a method's when method is set, is emitted, read from its signature alone (SPEC §9.4, DECISIONS 529): no parameter, a lookup's finite ones (types.FnStored), else translated.
+func kindOf(sig *types.FuncType, method bool) FnKind {
 	switch {
 	case len(sig.Params) == 0:
 		return FnPrecomputed
-	case wire.Stored(sig):
+	case types.FnStored(sig, method):
 		return FnLookup
 	}
 	return FnTranslated

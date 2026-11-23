@@ -190,8 +190,3 @@ func bitsFinding(member string) func(source.Span, diag.ValueArg, string) *diag.B
 		return diag.E8102.AtBits(span, v, field, member)
 	}
 }
-
-// Stored reports an untranslated export fn, read from its signature as a package fn (§5.11, DECISIONS 529).
-func Stored(sig *types.FuncType) bool {
-	return types.FnStored(sig, false)
-}

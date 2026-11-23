@@ -3,7 +3,7 @@ CONFORMANCE.md §2.5 (DECISIONS 522 (D-CTLFOR)): an open range `a..` (parenthesi
 package a
 
 /// Sums the integers below n, counting up.
-export fn upTo(n: Int(0..=10)) -> Int {
+export fn upTo(n: Int) -> Int {
   var total = 0
   for i in (0..) {
     if i >= n {

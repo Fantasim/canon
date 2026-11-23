@@ -175,5 +175,5 @@ func appendDeclaredFn(fns []*ExportFn, obj check.Object, d *syntax.FnDecl) []*Ex
 		return fns
 	}
 	n := nameOverrides(d.Annotations)
-	return append(fns, &ExportFn{Name: obj.Name(), Kind: kindOf(sig), Go: n.goName, Cpp: n.cpp, TS: n.ts})
+	return append(fns, &ExportFn{Name: obj.Name(), Kind: kindOf(sig, false), Go: n.goName, Cpp: n.cpp, TS: n.ts})
 }

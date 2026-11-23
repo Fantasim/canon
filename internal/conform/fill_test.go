@@ -117,16 +117,16 @@ func TestReceiversInOrder(t *testing.T) {
 	}
 }
 
-// CONFORMANCE.md §6.2: a package fn needs no test; its type and refinement give its candidates.
+// CONFORMANCE.md §6.2: a package fn needs no test; its type and refinement give its candidates. Its range is open, so it is translated (SPEC §9.4: a bounded one is a lookup, DECISIONS 530 (D-INTLOOKUP)).
 func TestPackageFn(t *testing.T) {
-	w := newWorld(t, "a/a.canon", "/// A.\npackage a\n\n/// Half.\nexport fn half(n: Int(0..=10)) -> Int { return n / 2 }\n\nemit cpp { out: \"@features/a\" }\n")
+	w := newWorld(t, "a/a.canon", "/// A.\npackage a\n\n/// Half.\nexport fn half(n: Int(0..)) -> Int { return n / 2 }\n\nemit cpp { out: \"@features/a\" }\n")
 	if err := conform.Fill(context.Background(), w.prog, w.pkgs, &reference{w: w}, w.bags); err != nil {
 		t.Fatal(err)
 	}
 	half, _ := w.fn(t, "a", "", "half")
 	want := []row{
 		{0, intMin, 0, 0, codeRange, ""}, {0, -1, 0, 0, codeRange, ""}, {0, 0, 0, 0, "", ""}, {0, 1, 0, 0, "", ""},
-		{0, 9, 4, 0, "", ""}, {0, 10, 5, 0, "", ""}, {0, 11, 0, 0, codeRange, ""}, {0, intMax, 0, 0, codeRange, ""},
+		{0, intMax, intMax / 2, 0, "", ""},
 	}
 	if len(half.Vectors) != len(want) {
 		t.Fatalf("half: %s", text(half.Vectors))

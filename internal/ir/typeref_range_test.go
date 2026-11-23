@@ -88,7 +88,10 @@ let lv: Int(1..=9) = 3
 let gen: Gen = {}
 
 /// Half of n.
-export fn half(n: Int(-10..=10)) -> Int(-5..=5) { return n / 2 }
+export fn half(n: Int(-10..)) -> Int(-5..) { return n / 2 }
+
+/// A third of n, a lookup over its 21 values (SPEC §9.4).
+export fn third(n: Int(-10..=10)) -> Int(-3..=3) { return n / 3 }
 
 emit go { out: "@features/a", package: "a" }
 `
@@ -183,7 +186,10 @@ func TestTypeRefRange(t *testing.T) {
 		{"input", f("limit"), incl(1, 50)},
 		{"fn param", &probe.Methods[0].Params[0].Type, incl(0, 10)},
 		{"fn result", &probe.Methods[0].Result, incl(0, 20)},
-		{"package fn negative bound", &p.Fns[0].Params[0].Type, incl(-10, 10)},
+		{"package fn negative bound", &p.Fns[0].Params[0].Type, &types.Bound{Lo: types.Limit{I: -10}, HasLo: true}},
+		{"package fn result", &p.Fns[0].Result, &types.Bound{Lo: types.Limit{I: -5}, HasLo: true}},
+		{"lookup param", &p.Fns[1].Params[0].Type, incl(-10, 10)},
+		{"lookup result", &p.Fns[1].Result, incl(-3, 3)},
 		{"top-level let", &p.Values[1].Type, incl(1, 9)},
 		{"no refinement", f("k"), nil},
 	}
@@ -191,6 +197,9 @@ func TestTypeRefRange(t *testing.T) {
 		if !reflect.DeepEqual(c.got.Range, c.want) {
 			t.Errorf("%s: Range = %+v, want %+v", c.name, c.got.Range, c.want)
 		}
+	}
+	if p.Fns[0].Kind != ir.FnTranslated || p.Fns[1].Kind != ir.FnLookup {
+		t.Errorf("half %s, third %s: an open range is translated, a bounded one a lookup (SPEC §9.4, DECISIONS 530 (D-INTLOOKUP))", kindNames[p.Fns[0].Kind], kindNames[p.Fns[1].Kind])
 	}
 	if r := f("ratio").Range; r == nil || r.Hi.F != float64(float32(0.1)) {
 		t.Errorf("Float32(..=0.1): Hi.F = %+v, want 0.1's binary32 value (DECISIONS 535 (D-F32BOUND))", r)

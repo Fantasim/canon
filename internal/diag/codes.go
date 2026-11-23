@@ -2631,6 +2631,8 @@ var Registry = []Def{
 		Variants: []Variant{
 			{Name: "cells", Args: []Arg{{Name: "fn", Type: ArgTypeName}, {Name: "n", Type: ArgTypeInt}}, Template: "lookup table of {fn} would have {n} cells (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry"},
 			{Name: "translated", Args: []Arg{{Name: "fn", Type: ArgTypeName}, {Name: "n", Type: ArgTypeInt}}, Template: "{fn} takes {n} combinations of finite inputs, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset"},
+			{Name: "cellsHuge", Args: []Arg{{Name: "fn", Type: ArgTypeName}}, Template: "lookup table of {fn} would have more cells than a 64-bit count holds (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry"},
+			{Name: "translatedHuge", Args: []Arg{{Name: "fn", Type: ArgTypeName}}, Template: "{fn} takes more combinations of finite inputs than a 64-bit count holds, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset"},
 		},
 	},
 	{
@@ -8203,6 +8205,16 @@ func (codeE9002) AtCells(span source.Span, fn string, n int64) *Builder {
 // AtTranslated reports: {fn} takes {n} combinations of finite inputs, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset
 func (codeE9002) AtTranslated(span source.Span, fn string, n int64) *Builder {
 	return newBuilder(&Registry[304], 1, span, fn, n)
+}
+
+// AtCellsHuge reports: lookup table of {fn} would have more cells than a 64-bit count holds (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry
+func (codeE9002) AtCellsHuge(span source.Span, fn string) *Builder {
+	return newBuilder(&Registry[304], 2, span, fn)
+}
+
+// AtTranslatedHuge reports: {fn} takes more combinations of finite inputs than a 64-bit count holds, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset
+func (codeE9002) AtTranslatedHuge(span source.Span, fn string) *Builder {
+	return newBuilder(&Registry[304], 3, span, fn)
 }
 
 // E9004: a translated function returns a type that is not allowed (CONFORMANCE.md §2.1).

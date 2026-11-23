@@ -172,8 +172,8 @@ export fn signed(n: Int) -> Int {
   }
 }
 
-/// A match expression on a call's optional Bool bounds a loop.
-export fn counted(n: Int(0..=10)) -> Int {
+/// A match expression on a call's optional Bool bounds a loop; x keeps it translated (SPEC §9.4).
+export fn counted(n: Int(0..=10), x: Int) -> Int {
   let hi = match sign(n) {
     true => 1
     false => 2
@@ -183,7 +183,7 @@ export fn counted(n: Int(0..=10)) -> Int {
   for i in 0..hi {
     t += i
   }
-  return t
+  return t + x
 }
 
 /// A tone for n, or none.
@@ -398,7 +398,7 @@ fn counted file=a.canon order=21 kind=translated
     for i in 0:Int..hi:Int inclusive=false {:Int
       t:Int := (+:Int t:Int i:Int)
     }
-    return t:Int
+    return (+:Int t:Int param1:Int)
   }
 fn toneOf file=a.canon order=22 kind=translated
   column wantOk [] Bool presence=true opt=false

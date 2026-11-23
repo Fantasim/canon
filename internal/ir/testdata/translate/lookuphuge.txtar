@@ -1,0 +1,50 @@
+DECISIONS 529 (D-ONE-RULE), 530 (D-INTLOOKUP): Int32 × Int32 holds 2^64 combinations, past int64, and a full-range Int(min..=max) 2^64 values: each function is translated, its list result refused (E9004, E9001), so E9002 `translatedHuge` stands beside them and prints no count. UInt8 × Int32 (2^40) keeps the counted `translated`.
+-- a/a.canon --
+package a
+
+/// Both values.
+export fn both(a: Int32, b: Int32) -> [Int] { return [a, b] }
+
+/// Every value.
+export fn every(n: Int(-9223372036854775808..=9223372036854775807)) -> [Int] { return [n] }
+
+/// Some values.
+export fn some(a: UInt8, b: Int32) -> [Int] { return [a, b] }
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package a dir=a
+fn both file=a.canon order=0 kind=translated
+  body none
+fn every file=a.canon order=1 kind=translated
+  body none
+fn some file=a.canon order=2 kind=translated
+  body none
+error[E9002]  a/a.canon:4:11
+  both takes more combinations of finite inputs than a 64-bit count holds, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset
+
+error[E9004]  a/a.canon:4:39
+  translated function both returns [Int]: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
+
+error[E9001]  a/a.canon:4:54
+  [a, b] is not allowed in translated function both: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9002]  a/a.canon:7:11
+  every takes more combinations of finite inputs than a 64-bit count holds, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset
+
+error[E9004]  a/a.canon:7:72
+  translated function every returns [Int]: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
+
+error[E9001]  a/a.canon:7:87
+  [n] is not allowed in translated function every: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9002]  a/a.canon:10:11
+  some takes 1099511627776 combinations of finite inputs, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset
+
+error[E9004]  a/a.canon:10:39
+  translated function some returns [Int]: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
+
+error[E9001]  a/a.canon:10:54
+  [a, b] is not allowed in translated function some: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+9 errors, 0 warnings in 1 package (…)
