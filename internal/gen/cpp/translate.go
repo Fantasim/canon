@@ -276,7 +276,7 @@ func (t *tr) binary(x *ir.Binary, b *block) string {
 	return fmt.Sprintf(helper2Format, helper, unparen(ops[0]), unparen(ops[1]))
 }
 
-// call is a built-in of the portable subset; min and max of three or more nest left to right.
+// call is a built-in of the portable subset; the variadic ones (nestedBuiltin: min, max, bitAnd, bitOr, bitXor) nest left to right.
 func (t *tr) call(x *ir.Call, b *block) string {
 	args := t.operands(x.Args, b)
 	for i := range args {
@@ -296,10 +296,13 @@ func (t *tr) call(x *ir.Call, b *block) string {
 	case !ok || len(args) == 0:
 		t.g.fail(fmt.Errorf("%w: built-in %d in %s", ErrMalformed, x.Fn, t.g.at))
 		return cppInvalid
-	case x.Fn == ir.BuiltinMin || x.Fn == ir.BuiltinMax:
+	case isNested(x.Fn):
+		if nestedBuiltin[x.Fn] {
+			name += suffix
+		}
 		acc := args[0]
 		for _, a := range args[1:] {
-			acc = fmt.Sprintf(helper2Format, name+suffix, acc, a)
+			acc = fmt.Sprintf(helper2Format, name, acc, a)
 		}
 		return atWidth(x.T, acc)
 	case x.Fn == ir.BuiltinAbs || x.Fn == ir.BuiltinClamp:
@@ -308,7 +311,13 @@ func (t *tr) call(x *ir.Call, b *block) string {
 	return atWidth(x.T, fmt.Sprintf(helperFormat, name, strings.Join(args, listSep)))
 }
 
-// atWidth is a built-in's binary64 result v at its type t: a Float32's abs, min, max and clamp are exact in binary64 and narrowed back (CONFORMANCE.md §3).
+// isNested reports a variadic built-in that nests left to right: min, max, bitAnd, bitOr, bitXor.
+func isNested(fn ir.Builtin) bool {
+	_, ok := nestedBuiltin[fn]
+	return ok
+}
+
+// atWidth is a built-in's binary64 result v at its type t: a Float32's abs, min, max and clamp are exact in binary64 and narrowed back (CONFORMANCE.md §3); a sqrt of a Float32 is its binary64 root rounded once to binary32, which equals the binary32 square root (STDLIB.md §2.2 sqrt row).
 func atWidth(t ir.TypeRef, v string) string {
 	if f32(t) {
 		return narrowed(v)

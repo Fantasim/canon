@@ -17,5 +17,13 @@ var (
 		ir.BuiltinFloat: "canon::IntToFloat", ir.BuiltinInt: "canon::FloatToInt", ir.BuiltinMin: "canon::Min",
 		ir.BuiltinMax: "canon::Max", ir.BuiltinAbs: "canon::Abs", ir.BuiltinClamp: "canon::Clamp",
 		ir.BuiltinFloor: "canon::FloorFloat", ir.BuiltinCeil: "canon::CeilFloat", ir.BuiltinRound: "canon::RoundFloat",
+		ir.BuiltinSqrt: "canon::SqrtFloat", ir.BuiltinPow: "canon::PowFloat",
+		ir.BuiltinBitAnd: "canon::BitAnd", ir.BuiltinBitOr: "canon::BitOr", ir.BuiltinBitXor: "canon::BitXor",
+		ir.BuiltinBitNot: "canon::BitNot", ir.BuiltinShiftLeft: "canon::ShiftLeft", ir.BuiltinShiftRight: "canon::ShiftRight",
+	}
+	// nestedBuiltin are the variadic built-ins that nest left to right; the value tells whether the helper's name takes the operand-kind suffix (min and max: MinInt, MinFloat; the bit helpers are Int only) (IMPLEMENTATION-PLAN.md §4.5, STDLIB.md §2.5; ADR-0027 §9).
+	nestedBuiltin = map[ir.Builtin]bool{
+		ir.BuiltinMin: true, ir.BuiltinMax: true,
+		ir.BuiltinBitAnd: false, ir.BuiltinBitOr: false, ir.BuiltinBitXor: false,
 	}
 )

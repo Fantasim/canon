@@ -102,10 +102,11 @@ func templateSignals(x *ir.Template) bool {
 	return false
 }
 
-// callSignals reports a built-in that can fail by itself: Int(f), floor, ceil, round, clamp, an integer abs, Float32 of a Float (E4104).
+// callSignals reports a built-in that can fail by itself: Int(f), floor, ceil, round, clamp, an integer abs, Float32 of a Float, sqrt, pow (E4104), shiftLeft, shiftRight (E4109).
 func callSignals(c *ir.Call) bool {
 	switch c.Fn {
-	case ir.BuiltinInt, ir.BuiltinFloor, ir.BuiltinCeil, ir.BuiltinRound, ir.BuiltinClamp:
+	case ir.BuiltinInt, ir.BuiltinFloor, ir.BuiltinCeil, ir.BuiltinRound, ir.BuiltinClamp,
+		ir.BuiltinSqrt, ir.BuiltinPow, ir.BuiltinShiftLeft, ir.BuiltinShiftRight:
 		return true
 	case ir.BuiltinFloat32:
 		return len(c.Args) == 1 && c.Args[0].Type().Kind == types.Float
