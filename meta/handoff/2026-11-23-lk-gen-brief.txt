@@ -1,0 +1,37 @@
+LK GENERATORS BRIEF (LK-GO, LK-CPP, LK-TS; v0.4 run, 2026-11-23). Read after the common brief
+(meta/handoff/2026-11-16-v040-common-brief.txt) and the resume brief (meta/handoff/2026-11-22-v040-resume-brief.txt:
+no merge, no rebase, no commit; its TYPESCRIPT TESTS IN A WORKTREE paragraph binds you). Paths are in the main checkout.
+
+YOUR BASE. Your worktree's HEAD is `lk-main`: main (with the STRUCT generators landed) + the whole LK stack (LK-WIRE,
+LK-IR-CLASS, LK-EVAL, LK-IR-KEY, LK-CONFORM), not yet landed. Today a bounded-integer package lookup and a KeyRead
+stop `canon build` loudly for go, cpp and ts. Your unit makes your target write them.
+
+THE LAW. ADR-0027 (meta/decisions/0027-v04-formulas.md) item 4, lines 2125-2490: Decision (D-ONE-RULE, D-INTLOOKUP,
+D-KEYREAD), Code (the runtime helpers verbatim, l.2294-2303), Spec text, Tests (l.2388-2423, the LK-GO/CPP/TS bullet),
+Units (l.2445-2447: your files). The spec as it now stands: SPEC §9.4, CODEGEN §5.10, CONFORMANCE §2.2-§2.4, §3, §4,
+§6, §7.2. The run log meta/decisions/log-2026-11-23.md, entries naming LK-* (rulings bind you), in particular:
+- the key helpers `keyAt_/keyGet_/keyHas_<value>[_<field>…]`, one per distinct key read, named by
+  `ir.KeyHelperName`; the list is `ir.keyHelpers` in internal/ir/keyhelpers.go: YOU ARE GRANTED exactly one edit
+  outside your package, renaming it to the exported `KeyHelpers` (with its one caller in that file and its doc's
+  first word). The three LK builders make the same rename; the orchestrator merges it.
+- keys are never narrowed; a parameter or read spelled like a helper its body calls is already E8005 `derived`.
+- TypeScript: declare the key helpers before the bodies, or add them to `moduleTaken`.
+- DECISIONS 594 (reserved): a lookup with a `ref` parameter gets no conformance vectors.
+- Ruling (c): lookup results of any type (SPEC §9.4) need test-file forms: write a lookup's conformance cases with
+  the same §7.2 forms as a translated fn of the same result type, and REPORT the forms you used (the orchestrator
+  writes the spec text). Conformance vectors come from internal/conform (LK-CONFORM: an in-domain vector expects its
+  stage-E cell; an out-of-domain one the entry check's code; TS E8303 for an unsafe argument).
+
+SPEC TEXT. You never edit spec/ or DECISIONS.md. The CONFORMANCE §3 key-read row and CODEGEN §5.10 text your code
+needs are the orchestrator's at landing: report each passage the code relies on, and any gap (STOP that part).
+
+TESTS (failing first, each citing its rule): ADR l.2409-2413 for your target; goldens regenerated with -update and
+every hunk explained; new gen fixtures small. Every example golden that moves: explain it (the ADR expects only
+examples/features/lookup, which is LK-EX's later; say if anything else moves).
+
+VERIFY (node_modules linked, CANON_REQUIRE_TS=1 CANON_REQUIRE_CXX=1, link removed before you report): your gen
+package (heavy, 1200 s), internal/build (heavy), internal/testkit/golden, internal/cli TestCommands, internal/conform,
+`go test -race` on your package's run tests, make diag-check, build + vet, the audit (MemoryMax=6G). Heavy work through
+/var/tmp/canon-v040/heavy.sh; temp dirs under /var/tmp/canon-v040/<UNIT>/, deleted when done.
+
+REPORT as the common brief says; send it, do not stop without it.
