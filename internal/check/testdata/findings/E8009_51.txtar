@@ -1,0 +1,10 @@
+DECISIONS 565 (D-EMITOPTTWICE): an option given twice in one emit is E8009 optionTwice at the second occurrence, and the repeat is not read: `out` twice, the second one, is reported once.
+-- a/a.canon --
+package a
+
+emit go { out: "@sovcommon/a", out: "@sovcommon/b" }
+-- findings.txt --
+error[E8009]  a/a.canon:3:32
+  option out of emit go is given twice: keep one
+
+1 error, 0 warnings in 1 package (…)

@@ -1,0 +1,13 @@
+DECISIONS 565 (D-EMITOPTTWICE): an option other than `out` repeated is the same finding, and one per extra occurrence (as a `project.canon` key given twice is E1005 each time): `package` three times is two.
+-- a/a.canon --
+package a
+
+emit go { out: "@sovcommon/a", package: "x", package: "y", package: "z" }
+-- findings.txt --
+error[E8009]  a/a.canon:3:46
+  option package of emit go is given twice: keep one
+
+error[E8009]  a/a.canon:3:60
+  option package of emit go is given twice: keep one
+
+2 errors, 0 warnings in 1 package (…)

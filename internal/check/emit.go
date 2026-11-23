@@ -55,10 +55,14 @@ func (c *checker) checkEmit(env *env, e *syntax.EmitDecl, seen map[string]bool) 
 	values := -1
 	var out outOption
 	c.emitRequired(env, e, target)
+	given := map[string]bool{}
 	for _, it := range e.Options.Items {
 		fi, isField := it.(*syntax.FieldItem)
 		if !isField || !slices.Contains(spec.options, fi.Name.Name) {
 			c.report(env, diag.E8003.AtOption(env.span(it), itemName(it), target))
+			continue
+		}
+		if c.optionTwice(env, fi, target, given) {
 			continue
 		}
 		switch fi.Name.Name {
@@ -83,6 +87,17 @@ func (c *checker) checkEmit(env *env, e *syntax.EmitDecl, seen map[string]bool) 
 	case target == TargetCpp && !hasOption(e, OptNamespace):
 		c.defaultCppNamespace(env, e)
 	}
+}
+
+// optionTwice is E8009 `optionTwice` at an option already given in this emit, which is then not read again: one finding per extra occurrence (CODEGEN.md §2.1, DECISIONS 565).
+func (c *checker) optionTwice(env *env, fi *syntax.FieldItem, target string, given map[string]bool) bool {
+	name := fi.Name.Name
+	if !given[name] {
+		given[name] = true
+		return false
+	}
+	c.report(env, diag.E8009.AtOptionTwice(env.span(fi.Name), name, target))
+	return true
 }
 
 // emitRequired is E8009 `missing`: every target's `out` is required, with no default (CODEGEN.md §2.1, WIRE.md §8.1).

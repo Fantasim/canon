@@ -85,7 +85,7 @@ in [§12](#12-diagnostics).
 | `text` | directory | — | — | none ([§2.9](#29-text-files), DECISIONS 294) |
 
 - A package has at most one `emit` per target (`E8002`). A target word not in this table, or an
-  unknown option, is `E8003`. An invalid option value is `E8009`: a mode the target does not
+  unknown option, is `E8003`. An invalid option value is `E8009`: an option given twice in one emit (`E8009` `optionTwice`, at the second; keep one, as a `project.canon` key given twice is `E1005`, DECISIONS 565); a mode the target does not
   have, a `package` that is not a Go identifier or is a Go keyword, a `namespace` that is not
   `ident{::ident}` or uses a C++ keyword, a `namespace` with a segment `canon`, `std` or
   `nlohmann` (reserved: the runtime's and the libraries' namespaces), a `namespace` whose first
