@@ -7074,7 +7074,9 @@ round 2", "PS1 review", "PS2 round 2"):
      generator writes a lookup's test exactly when it has vectors, through the lookup's public
      function, and a vector inside the domain expects its stage-E cell, never re-evaluated. A translated
      function holding a `c[k]` read of an enum with no member, or calling one, gets no vectors:
-     every call signals `E4002`, after which C++ has no value to carry on with and aborts.
+     every call signals `E4002`, after which C++ has no value to carry on with and aborts. A function
+     without vectors, of any kind, is written all the same and has no conformance test; a package
+     none of whose functions has vectors writes no conformance file.
      Reason (v0.4 run, LK-CONFORM, LK-TS, LK-GO): a lookup may return any type (SPEC §9.4),
      unlike a translated function (527); with a predicate per generator, TypeScript wrote tests
      for list and literal-union results that did not compile, and Go for ref fields.
