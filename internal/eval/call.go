@@ -161,13 +161,13 @@ func (r *run) invokeFn(c fnCall) value.Value {
 	return v
 }
 
-// storeArgs takes each argument in turn: safe in TS mode, then its sized type and range (DECISIONS 311).
+// storeArgs takes each argument in turn: safe when TS-mode code calls, a lookup too, then its sized type and range (CONFORMANCE.md §4, DECISIONS 311, 530).
 func (r *run) storeArgs(fr *frame, d *syntax.FnDecl, ft *types.FuncType, args []value.Value) bool {
 	for i, p := range d.Params {
 		if args[i] == nil {
 			continue
 		}
-		if fr.ts && unsafeInt(args[i]) {
+		if r.fr.ts && unsafeInt(args[i]) {
 			r.tsFail()
 			return false
 		}
@@ -176,14 +176,14 @@ func (r *run) storeArgs(fr *frame, d *syntax.FnDecl, ft *types.FuncType, args []
 	return true
 }
 
-// calleeFrame is a call's frame, TS-mode code when the caller's is and fn is translated (CONFORMANCE.md §4).
+// calleeFrame is a call's frame, TS-mode code when the caller's is and fn, a method's when it has a receiver, is translated (CONFORMANCE.md §4, DECISIONS 529).
 func (r *run) calleeFrame(c fnCall) *frame {
 	name := c.name
 	if name == "" {
 		name = fnName(c.obj, c.self)
 	}
 	fr := &frame{self: c.self, file: c.obj.File(), pkg: c.obj.Pkg(), fn: name, call: c.site}
-	fr.ts = r.fr.ts && runtimeInput(c.obj)
+	fr.ts = r.fr.ts && translated(c.obj, c.self != nil)
 	r.noteCode(fr.file)
 	return fr.under(r.fr)
 }

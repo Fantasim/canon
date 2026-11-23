@@ -57,3 +57,9 @@ func (e *Evaluator) BoundArgs(rec *value.Record) map[*types.Param]value.Value {
 func (e *Evaluator) BoundCount() int {
 	return len(e.bound)
 }
+
+// TranslatedInTS reports fn run as TS-mode code when called from TS-mode code, a method's when
+// method is set, for the tests of eval_test.
+func TranslatedInTS(fn check.Object, method bool) bool {
+	return translated(fn, method)
+}

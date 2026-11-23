@@ -13,10 +13,10 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// runtimeInput reports a translated fn: a parameter not Bool, an enum or a ref to an unkeyed collection (SPEC §9.4).
-func runtimeInput(obj check.Object) bool {
-	ft, ok := obj.Type().(*types.FuncType)
-	return ok && slices.ContainsFunc(ft.Params, types.Infinite)
+// translated reports fn translated, read from its signature as ir reads it, a method's when method is set (SPEC §9.4, DECISIONS 529).
+func translated(fn check.Object, method bool) bool {
+	ft, ok := fn.Type().(*types.FuncType)
+	return ok && !types.FnStored(ft, method)
 }
 
 // tsEntry checks each integer read of self and of structured parameters is safe, E8303 (DECISIONS 524).
