@@ -508,13 +508,21 @@ on its kind-enum member (§5.5). Undocumented items get no comment (the build wa
   are dense); (3) a forward declaration `class <T>;` of every class of
   the header, in declaration order; (4) `namespace detail {`: `struct <P>Access;`, `struct
   <P>Make;`, the decoder declarations (one per class of the package decoded from JSON,
-  declaration order), then the pure translated functions (T3, declaration order), `}  //
-  namespace detail`; (5) the classes: records, variants and rows of other packages' records
-  (topologically sorted, above), then `namespace detail {` with the definition of `<P>Make`
+  declaration order), then the pure translated functions (T3): the translated methods' in
+  declaration order, then those of the package-level fns with a structured parameter
+  ([§5.10](#510-exported-functions)), each defined here, but one whose result is a record or an
+  optional record, which is only declared (`inline R f(…);`), `}  // namespace detail`; (5) the
+  classes: records, variants and rows of other packages' records (topologically sorted, above; a
+  translated method whose signature names a record, a variant or a ref is only declared in its
+  class, `R f(…) const;`), then `namespace detail {` with the definition of `<P>Make`
   ([§5.14](#514-make-hooks)) `}  // namespace detail`, containers, value accessors, the free
   `Load<V>` of values of other packages' records ([§5.9](#59-values-containers-and-accessors)),
   the inline definitions of the hooks that fill resolved refs (declared in `<P>Make`, defined
-  here since they read the value accessors), package-level export fns, snapshot and store, inputs; (6) `namespace conformance {` with the entry point declaration
+  here since they read the value accessors), then, in `namespace detail {` … `}  // namespace
+  detail`, the definitions of the pure functions (4) declares, in its order, then the definitions
+  of the translated methods declared in their class (`inline R C::f(…) const { … }`, declaration
+  order), package-level export fns (one with a structured parameter as its public function, its
+  pure one being (4)'s), snapshot and store, inputs; (6) `namespace conformance {` with the entry point declaration
   (T10), when the package has translated functions. The `.gen.cpp` holds, inside `namespace
   detail`, the decoder definitions, an unnamed namespace of the `kBulk<N>` arrays `Build` reads
   (numbered in emission order, DECISIONS 392), then the `<P>Access` definition; (a decoder cut into parts, §2.11, is
