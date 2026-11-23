@@ -18,6 +18,8 @@ const (
 	maxGenerated  = 4096
 	maxTestValues = 16
 	rankSpan      = maxTestValues - 1
+	// maxCopies is the longest list of a count bound's zeros in the [T] row: lists of b−1, b, b+1 copies only when b+1 ≤ maxCopies (DECISIONS 592).
+	maxCopies = 64
 	// half and huge are the fractional and large float candidates of CONFORMANCE.md §6.2.
 	half = 0.5
 	huge = 1e300
@@ -51,6 +53,7 @@ const (
 	keyMember = "m"
 	keyCase   = "c"
 	keyNone   = "n"
+	keyList   = "l"
 	keyLen    = ":"
 	keyEnd    = ";"
 	hexBase   = 16

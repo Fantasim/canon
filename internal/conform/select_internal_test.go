@@ -151,12 +151,12 @@ func TestProject(t *testing.T) {
 		}}
 	}
 	reads := []*ir.Read{{Path: []string{"reward"}}, {Path: []string{"bonus", "n"}}}
-	_, k1, err1 := project(chest(1), reads, noSelfFn)
-	_, k2, err2 := project(chest(2), reads, noSelfFn)
+	_, k1, err1 := project(roots{recv: chest(1)}, reads, noSelfFn)
+	_, k2, err2 := project(roots{recv: chest(2)}, reads, noSelfFn)
 	if err1 != nil || err2 != nil || k1 != k2 || k1 != keyCase+"1"+keyEnd+keyNone+keyEnd {
 		t.Errorf("projections %q, %q (%v, %v): want one key, the case then none", k1, k2, err1, err2)
 	}
-	if _, _, err := project(chest(1), []*ir.Read{{Path: []string{"key"}}}, noSelfFn); !errors.Is(err, ErrUnsupported) {
+	if _, _, err := project(roots{recv: chest(1)}, []*ir.Read{{Path: []string{"key"}}}, noSelfFn); !errors.Is(err, ErrUnsupported) {
 		t.Errorf("an input read gives %v, want ErrUnsupported (DECISIONS 204: ir refuses it)", err)
 	}
 }
@@ -174,14 +174,14 @@ func TestProjectSelfMethod(t *testing.T) {
 		}
 		return &value.Int{V: 1000}, nil
 	}
-	got, key, err := project(recv, []*ir.Read{{Path: []string{"heal"}}, {Path: []string{"potency"}}}, method)
+	got, key, err := project(roots{recv: recv}, []*ir.Read{{Path: []string{"heal"}}, {Path: []string{"potency"}}}, method)
 	if err != nil || len(got) != 2 || got[1].CanonText() != "1000" || key != keyInt+"500"+keyEnd+keyInt+"1000"+keyEnd {
 		t.Errorf("heal, potency: %v %q %v, want 500 then 1000", got, key, err)
 	}
-	if _, _, err := project(recv, []*ir.Read{{Path: []string{"scaled"}}}, method); !errors.Is(err, ErrUnsupported) {
+	if _, _, err := project(roots{recv: recv}, []*ir.Read{{Path: []string{"scaled"}}}, method); !errors.Is(err, ErrUnsupported) {
 		t.Errorf("a method that is not precomputed gives %v, want ErrUnsupported", err)
 	}
-	if _, _, err := project(recv, []*ir.Read{{Path: []string{"potency"}}}, func(value.Value, string) (value.Value, error) { return nil, ErrNoOutcome }); !errors.Is(err, ErrNoOutcome) {
+	if _, _, err := project(roots{recv: recv}, []*ir.Read{{Path: []string{"potency"}}}, func(value.Value, string) (value.Value, error) { return nil, ErrNoOutcome }); !errors.Is(err, ErrNoOutcome) {
 		t.Errorf("a failed method read gives %v, want its error", err)
 	}
 }

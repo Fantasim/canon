@@ -43,6 +43,12 @@ type world struct {
 // newWorld parses files (name, content pairs) under the examples' project and runs stage E.
 func newWorld(t *testing.T, files ...string) *world {
 	t.Helper()
+	return selectedWorld(t, nil, files...)
+}
+
+// selectedWorld is newWorld with stage E building the packages selected, every one when nil, as build selects them.
+func selectedWorld(t *testing.T, selected []string, files ...string) *world {
+	t.Helper()
 	w := &world{fs: &source.FileSet{}, bags: check.Bags{}}
 	w.parse = diag.NewBag(w.fs, "")
 	data, err := os.ReadFile(filepath.Join("..", "..", "examples", projectFile))
@@ -66,7 +72,7 @@ func newWorld(t *testing.T, files ...string) *world {
 	ctx := context.Background()
 	w.prog = check.Check(ctx, w.proj, w.files, w.bags, eval.NewFolder(w.bags, eval.Options{}))
 	w.ev = eval.New(w.prog, served{}, w.bags, eval.Options{})
-	w.pkgs = ir.Build(ctx, ir.Input{Program: w.prog, Project: w.proj, Bags: w.bags, Host: stageE{w.ev}, Fold: eval.NewFolder(w.bags, eval.Options{})})
+	w.pkgs = ir.Build(ctx, ir.Input{Program: w.prog, Project: w.proj, Selected: selected, Bags: w.bags, Host: stageE{w.ev}, Fold: eval.NewFolder(w.bags, eval.Options{})})
 	return w
 }
 

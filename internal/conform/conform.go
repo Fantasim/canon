@@ -45,7 +45,7 @@ type Limit uint8
 // Fill fills the Vectors of each translated fn of pkgs with a code emit, reports E9008 and E9009
 // to bags; build calls it in stage E, once the IR is built, before any generator.
 func Fill(ctx context.Context, prog *check.Program, pkgs []*ir.Package, ev Evaluator, bags check.Bags) error {
-	base := filler{ev: ev, errored: hasError(bags)}
+	base := filler{ev: ev, errored: hasError(bags), methods: newMethodTable(prog)}
 	for _, p := range pkgs {
 		if err := ctx.Err(); err != nil {
 			return fmt.Errorf(fmtCanceled, err)

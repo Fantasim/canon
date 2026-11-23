@@ -4,11 +4,12 @@ import (
 	"math"
 	"slices"
 
+	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// candidates is parameter i's sorted candidates for a receiver's reads and the fn's test calls, nil for a type ir refuses (CONFORMANCE.md §6.2).
+// candidates is parameter i's sorted candidates for a tuple's reads and the fn's test calls, nil for a type ir refuses or a structured one (CONFORMANCE.md §6.2).
 func (s *site) candidates(i int, reads []value.Value, calls []Call) []value.Value {
 	args := make([]value.Value, 0, len(calls))
 	for _, c := range calls {
@@ -16,11 +17,27 @@ func (s *site) candidates(i int, reads []value.Value, calls []Call) []value.Valu
 			args = append(args, c.Args[i])
 		}
 	}
-	rng := s.fn.Params[i].Range
-	switch t := s.sig.Params[i].Base().(type) {
+	p := s.fn.Params[i]
+	return candidatesOf(s.sig.Params[i], p.Type, p.Range, testValues(args), elements(reads))
+}
+
+// candidatesOf is the candidates of a parameter of type ty, ref its IR form, refined by rng; T? is none then T's (CONFORMANCE.md §6.2; DECISIONS 525, 526).
+func candidatesOf(ty types.Type, ref ir.TypeRef, rng *types.Bound, tests, reads []value.Value) []value.Value {
+	switch t := ty.Base().(type) {
+	case *types.OptionalType:
+		return append([]value.Value{&value.None{T: ty}}, scalarCandidates(t.Elem, elemRange(ref), tests, reads)...)
+	case *types.ListType:
+		return listCandidates(t, elemRange(ref), rng, tests, reads)
+	}
+	return scalarCandidates(ty, rng, tests, reads)
+}
+
+// scalarCandidates are a scalar's candidates, nil for any other type.
+func scalarCandidates(ty types.Type, rng *types.Bound, tests, reads []value.Value) []value.Value {
+	switch t := ty.Base().(type) {
 	case types.Basic:
 		if rule := basicRules[t.K]; rule != nil {
-			return rule(t, rng, testValues(args), reads)
+			return rule(t, rng, tests, reads)
 		}
 	case *types.EnumType:
 		out := make([]value.Value, len(t.Members))
@@ -30,6 +47,38 @@ func (s *site) candidates(i int, reads []value.Value, calls []Call) []value.Valu
 		return out
 	}
 	return nil
+}
+
+// hasCandidates reports a parameter type with candidates: a scalar, or an optional or a list of one (CONFORMANCE.md §6.2).
+func hasCandidates(ty types.Type) bool {
+	switch t := ty.Base().(type) {
+	case *types.OptionalType:
+		ty = t.Elem
+	case *types.ListType:
+		ty = t.Elem
+	}
+	return len(scalarCandidates(ty, nil, nil, nil)) > 0
+}
+
+// elemRange is the refinement of ref's element, an optional's value or a list's element.
+func elemRange(ref ir.TypeRef) *types.Bound {
+	if ref.Elem == nil {
+		return nil
+	}
+	return ref.Elem.Range
+}
+
+// elements is the values read, a read list's elements included (CONFORMANCE.md §6.2).
+func elements(reads []value.Value) []value.Value {
+	var out []value.Value
+	for _, r := range reads {
+		if l, ok := r.(*value.List); ok {
+			out = append(out, l.Elems...)
+			continue
+		}
+		out = append(out, r)
+	}
+	return out
 }
 
 // candidateRule is the candidates of a scalar parameter of type t.

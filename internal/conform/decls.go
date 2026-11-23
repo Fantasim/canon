@@ -2,27 +2,34 @@ package conform
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/source"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
 )
 
 // site is a translated fn with its declaration. owner names its record or case as messages
 // do (`Potion`, `Reward.item`), "" for a package fn; label names the fn (`Potion.healFor`);
-// selfFns is the owner's precomputed methods without parameters, by name.
+// structured marks each structured parameter.
 type site struct {
-	fn      *ir.ExportFn
-	obj     check.Object
-	sig     *types.FuncType
-	decl    *syntax.FnDecl
-	owner   string
-	label   string
-	pkg     string
-	method  bool
-	selfFns map[string]check.Object
+	fn         *ir.ExportFn
+	obj        check.Object
+	sig        *types.FuncType
+	decl       *syntax.FnDecl
+	owner      string
+	label      string
+	pkg        string
+	method     bool
+	structured []bool
+}
+
+// hasInputs reports structured inputs, a receiver or a structured parameter, whose values only test calls give (CONFORMANCE.md §6.1).
+func (s *site) hasInputs() bool {
+	return s.method || slices.Contains(s.structured, true)
 }
 
 // span is the fn's name in its declaration, where E9008 and E9009 point.
@@ -41,12 +48,12 @@ func translated(prog *check.Program, p *ir.Package) ([]*site, error) {
 	c := &collector{defs: declared(prog, p.Name), info: prog.Info, pkg: p.Name, reach: refusedReach{}}
 	for _, t := range p.Types {
 		for _, m := range ownMethods(p.Name, t) {
-			if err := c.add(m.owner, m.fns, c.selfFns(m)); err != nil {
+			if err := c.add(m.owner, m.fns); err != nil {
 				return nil, err
 			}
 		}
 	}
-	if err := c.add("", p.Fns, nil); err != nil {
+	if err := c.add("", p.Fns); err != nil {
 		return nil, err
 	}
 	return c.sites, nil
@@ -61,8 +68,8 @@ type collector struct {
 	reach refusedReach
 }
 
-// add adds the translated fns among fns, declared under owner, whose precomputed methods are selfFns.
-func (c *collector) add(owner string, fns []*ir.ExportFn, selfFns map[string]check.Object) error {
+// add adds the translated fns among fns, declared under owner.
+func (c *collector) add(owner string, fns []*ir.ExportFn) error {
 	for _, fn := range fns {
 		if fn.Kind != ir.FnTranslated {
 			continue
@@ -72,26 +79,10 @@ func (c *collector) add(owner string, fns []*ir.ExportFn, selfFns map[string]che
 			return err
 		}
 		if s != nil && !c.reach.reaches(fn) { // a refused fn, or one reaching one, gets no vector (CONFORMANCE.md §6.5, DECISIONS 523 (D-CTLREC), 579)
-			s.selfFns = selfFns
 			c.sites = append(c.sites, s)
 		}
 	}
 	return nil
-}
-
-// selfFns is the declared object of each precomputed method of m without parameters, which a translated method reads like a field (CONFORMANCE.md §2.2).
-func (c *collector) selfFns(m methodSet) map[string]check.Object {
-	out := map[string]check.Object{}
-	for _, fn := range m.fns {
-		d := c.defs[fnKey{m.owner, fn.Name}]
-		if fn.Kind != ir.FnPrecomputed || len(fn.Params) != 0 || d == nil {
-			continue
-		}
-		if obj := c.info.Defs[d.Name]; obj != nil && !c.info.Broken[obj] {
-			out[fn.Name] = obj
-		}
-	}
-	return out
 }
 
 // methodSet is the export methods of one record or case.
@@ -139,7 +130,20 @@ func newSite(defs map[fnKey]*syntax.FnDecl, info *check.Info, pkg, owner string,
 		return nil, nil
 	}
 	s.sig = sig
+	s.structured = make([]bool, len(sig.Params))
+	for i, p := range sig.Params {
+		s.structured[i] = structuredType(p)
+	}
 	return s, nil
+}
+
+// structuredType reports a structured parameter's type: a record, an optional record or a variant (CONFORMANCE.md §2.1).
+func structuredType(t types.Type) bool {
+	b := t.Base()
+	if o, isOpt := b.(*types.OptionalType); isOpt {
+		return o.Elem.Base().Kind() == types.Record
+	}
+	return b.Kind() == types.Record || b.Kind() == types.Variant
 }
 
 // declared is every fn declaration of package pkg: top level, and in record and case bodies.
@@ -208,4 +212,63 @@ func objects(sites []*site) []check.Object {
 		out[i] = s.obj
 	}
 	return out
+}
+
+// methodTable finds the precomputed methods (export, no parameter) of any record or case of the program, read like fields of self or a structured parameter (CONFORMANCE.md §2.2).
+type methodTable struct {
+	prog  *check.Program
+	decls map[string]map[fnKey]*syntax.FnDecl
+}
+
+// ownerKey is a record or case by package and owner name (`Potion`, `Reward.item`).
+type ownerKey struct {
+	pkg, owner string
+}
+
+// newMethodTable is the table over the checked program, whose declarations it indexes per package when first asked.
+func newMethodTable(prog *check.Program) *methodTable {
+	return &methodTable{prog: prog, decls: map[string]map[fnKey]*syntax.FnDecl{}}
+}
+
+// of is root's precomputed method name, nil when root is no record or case value, its type has no such method, or the checker left it broken.
+func (m *methodTable) of(root value.Value, name string) check.Object {
+	k, methods, ok := ownerOf(root)
+	if !ok || !slices.ContainsFunc(methods, func(x *types.Method) bool { return x.Name == name && precomputedMethod(x) }) {
+		return nil
+	}
+	defs, known := m.decls[k.pkg]
+	if !known {
+		defs = declared(m.prog, k.pkg)
+		m.decls[k.pkg] = defs
+	}
+	d := defs[fnKey{k.owner, name}]
+	if d == nil {
+		return nil
+	}
+	if obj := m.prog.Info.Defs[d.Name]; obj != nil && !m.prog.Info.Broken[obj] {
+		return obj
+	}
+	return nil
+}
+
+// precomputedMethod reports an export method without parameters, which the build computes per receiver (SPEC §9.4).
+func precomputedMethod(x *types.Method) bool {
+	return x.Export && x.Type != nil && len(x.Type.Params) == 0
+}
+
+// ownerOf is the record or case of a value as declared keys its methods, and its methods.
+func ownerOf(v value.Value) (ownerKey, []*types.Method, bool) {
+	rec, ok := v.(*value.Record)
+	if !ok || rec.T == nil {
+		return ownerKey{}, nil, false
+	}
+	switch t := rec.T.Base().(type) {
+	case *types.RecordType:
+		return ownerKey{t.Pkg, t.Name}, t.Methods, true
+	case *types.AppliedRecord:
+		return ownerKey{t.Rec.Pkg, t.Rec.Name}, t.Rec.Methods, true
+	case *types.CaseType:
+		return ownerKey{t.Variant.Pkg, t.Variant.Name + ownerSep + t.Name}, t.Methods, true
+	}
+	return ownerKey{}, nil, false
 }

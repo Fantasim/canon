@@ -40,7 +40,7 @@ func (f *filler) expect(ctx context.Context, s *site, inputs []input) ([]*ir.Vec
 
 // vector is vector number n's expectations; false when an evaluation of it was cut.
 func (f *filler) vector(ctx context.Context, s *site, in input, n int) (*ir.Vector, bool, error) {
-	c := Call{Fn: s.obj, Recv: in.full, Args: in.args}
+	c := Call{Fn: s.obj, Recv: in.full, Args: in.call()}
 	v := &ir.Vector{Recv: in.recv, Args: in.args}
 	native, err := f.evaluate(ctx, c, Mode{Steps: stepCap})
 	if err != nil || f.cut(s, native, n, in) {
@@ -80,9 +80,15 @@ func (f *filler) cut(s *site, o Outcome, n int, in input) bool {
 	return false
 }
 
-// all is the vector's inputs in order: the projected structured inputs, then the arguments.
+// all is the vector's inputs in order: the projected structured inputs, then the other arguments.
 func (in input) all() []value.Value {
-	return append(append([]value.Value(nil), in.recv...), in.args...)
+	out := append([]value.Value(nil), in.recv...)
+	for _, a := range in.args {
+		if a != nil {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 // list is all as a list value, which E9009 shows as its `inputs` (CONFORMANCE.md §6.5, ERRORS.md E9009).
@@ -109,14 +115,14 @@ func (f *filler) noOutcome(label string) error {
 	return fmt.Errorf(fmtNamed, ErrNoOutcome, label)
 }
 
-// selfFn reads a precomputed method of s's owner on its own cap: a code or a limit skips the call (meta/decisions/log-2026-09-24.md, conform N1), no outcome is internal (DECISIONS 204).
+// selfFn reads a precomputed method of self's or a structured parameter's record or case on its own cap: a code or a limit skips the call (meta/decisions/log-2026-09-24.md, conform N1; DECISIONS 528 (D-STRUCTVEC)), no outcome is internal (DECISIONS 204).
 func (f *filler) selfFn(ctx context.Context, s *site) selfFn {
-	return func(recv value.Value, name string) (value.Value, error) {
-		obj := s.selfFns[name]
+	return func(root value.Value, name string) (value.Value, error) {
+		obj := f.methods.of(root, name)
 		if obj == nil {
 			return nil, nil
 		}
-		o, err := f.evaluate(ctx, Call{Fn: obj, Recv: recv}, Mode{Steps: stepCap})
+		o, err := f.evaluate(ctx, Call{Fn: obj, Recv: root}, Mode{Steps: stepCap})
 		if err != nil {
 			return nil, err
 		}

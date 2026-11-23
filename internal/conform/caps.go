@@ -59,8 +59,11 @@ func testValues(args []value.Value) []value.Value {
 	return out
 }
 
-// compareArg orders test values as §6.2's step 2 does: numbers ascending (-0.0 first), strings by bytes.
+// compareArg orders test values as §6.2's step 2 does: none first, numbers ascending (-0.0 first), strings by bytes, false first, members, lists.
 func compareArg(a, b value.Value) int {
+	if c := cmp.Compare(noneRank(b), noneRank(a)); c != 0 {
+		return c
+	}
 	switch x := a.(type) {
 	case *value.Int:
 		if y, ok := b.(*value.Int); ok {
@@ -79,5 +82,30 @@ func compareArg(a, b value.Value) int {
 			return strings.Compare(x.V, y.V)
 		}
 	}
+	return compareOther(a, b)
+}
+
+// compareOther is compareArg on Bools, members and lists; 0 for values of two kinds.
+func compareOther(a, b value.Value) int {
+	switch x := a.(type) {
+	case *value.Bool:
+		if y, ok := b.(*value.Bool); ok {
+			return cmp.Compare(boolRank(x.V), boolRank(y.V))
+		}
+	case *value.Member:
+		if y, ok := b.(*value.Member); ok {
+			return cmp.Compare(x.Index, y.Index)
+		}
+	case *value.List:
+		if y, ok := b.(*value.List); ok {
+			return compareList(x, y)
+		}
+	}
 	return 0
+}
+
+// noneRank is 1 for none, which sorts first.
+func noneRank(v value.Value) int {
+	_, none := v.(*value.None)
+	return boolRank(none)
 }
