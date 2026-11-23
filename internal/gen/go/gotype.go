@@ -125,14 +125,14 @@ func (g *gen) keyType(t ir.TypeRef) string {
 	return g.goType(*t.Key)
 }
 
-// isTableRef reports a ref into a public table value: its key is that table's id enum (§5.3).
+// isTableRef reports a ref into a public table value: its key is that table's id enum (§5.3); a let path names a table field, never a value of its own.
 func isTableRef(r *ir.RefTarget) bool {
-	return r != nil && r.Coll == types.CollLet && !r.Local && !r.Keyed
+	return r != nil && r.Coll == types.CollLet && !r.Local && !r.Keyed && len(r.Path) == 0
 }
 
-// isFieldRef reports a ref into a table field: its key is that field's id type (§4.2, §5.8, DECISIONS 288).
+// isFieldRef reports a ref into a table field, found by its enclosing record or by a let path (DECISIONS 315, 567): its key is that field's id type (§4.2, §5.8, DECISIONS 288).
 func isFieldRef(r *ir.RefTarget) bool {
-	if r == nil || r.Coll != types.CollField || r.Keyed {
+	if r == nil || r.Keyed || (r.Coll != types.CollField && (r.Coll != types.CollLet || len(r.Path) == 0)) {
 		return false
 	}
 	_, ok := r.Elem.(*ir.Record)

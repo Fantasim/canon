@@ -1,0 +1,336 @@
+DECISIONS 315, 481, 567: a `ref` through a let path (`ref h.bag.subs`) is a key that names an entry of one instance's collection; the Go emit holds it as that key in every mode that supports refs, as the C++ and TypeScript emits do, and the evaluator is the oracle for what each key is. The fixture holds the String-keyed list, the Int-keyed list and the table, a ref as a value, a list of refs and a row field (plain, optional, listed), in a table and in a keyed list, beside a dependent map over the path, a map of refs and a ref to a top-level table. Package demo is a baked emit (the golden), dat a data emit, typ a types emit, both compiled and run.
+-- project.canon --
+project demo {
+  canon: "0.1"
+  roots {
+    gen: "gen"
+  }
+  go_module {
+    gen: "example.com/gen"
+  }
+}
+-- demo/demo.canon --
+/// Baked.
+package demo
+
+/// A sub with a text key.
+record T {
+  /// Its key.
+  id: String
+  /// A number.
+  w: Int
+}
+
+/// A sub with a number key.
+record N {
+  /// Its key.
+  id: Int
+  /// A number.
+  w: Int
+}
+
+/// A top-level row.
+record R {
+  /// A number.
+  w: Int
+}
+
+/// A row of the table field.
+record Q {
+  /// A number.
+  w: Int
+}
+
+/// The collections.
+record Bag {
+  /// Table rows.
+  rows: table Q
+  /// Text keys.
+  subs: [T] keyed by id
+  /// Number keys.
+  nums: [N] keyed by id
+}
+
+/// The holder.
+record Holder {
+  /// Its bag.
+  bag: Bag
+}
+
+/// The holder, the let every path starts from.
+let h: Holder = Holder {
+  bag: Bag {
+    rows: { x { w: 1 }, y { w: 2 } }
+    subs: [T { id: "a", w: 1 }, T { id: "b", w: 2 }]
+    nums: [N { id: 7, w: 1 }, N { id: 9, w: 2 }]
+  }
+}
+
+/// A top-level table.
+let top: table R = { p { w: 5 }, q { w: 6 } }
+
+/// A ref to a text key.
+let c1: ref h.bag.subs = b
+/// A list of refs.
+let c2: [ref h.bag.subs] = [a, b]
+/// Every key.
+let c3: [ref h.bag.subs] = h.bag.subs.keys()
+/// A ref to a number key.
+let n1: ref h.bag.nums = 9
+/// A ref to a table row.
+let t1: ref h.bag.rows = y
+/// A list of table rows.
+let t2: [ref h.bag.rows] = [y, x]
+/// A ref to a top-level table row.
+let p1: ref top = q
+
+/// A row holding refs.
+record Row {
+  /// A text key.
+  s: ref h.bag.subs
+  /// An optional one.
+  o: ref h.bag.subs?
+  /// A list of them.
+  l: [ref h.bag.subs]
+  /// A number key.
+  n: ref h.bag.nums
+  /// A table row.
+  t: ref h.bag.rows
+  /// An optional table row.
+  u: ref h.bag.rows?
+  /// A top-level row.
+  p: ref top
+  /// A map of them.
+  m: {String: ref h.bag.subs}
+}
+
+/// A table of rows.
+let rows: table Row = {
+  r1 { s: a, o: b, l: [b, a], n: 7, t: x, u: y, p: p, m: { "k": b } }
+  r2 { s: b, l: [], n: 9, t: y, p: q, m: {} }
+}
+
+/// A keyed list of rows.
+record KRow {
+  /// Its key.
+  id: String
+  /// A ref.
+  s: ref h.bag.subs
+  /// An optional ref.
+  o: ref h.bag.subs?
+  /// A table row.
+  t: ref h.bag.rows
+}
+
+/// The keyed list.
+let krows: [KRow] keyed by id = [KRow { id: "k1", s: b, t: y }, KRow { id: "k2", s: a, o: a, t: x }]
+
+/// A dependent map over the path.
+let depth: {t in h.bag.subs: Int} = { a: 10, b: 20 }
+/// A dependent map over the table path.
+let depthRows: {t in h.bag.rows: Int} = { x: 30, y: 40 }
+
+/// A ref a precomputed fn returns.
+export fn pick() -> ref h.bag.subs { return c1 }
+
+emit go { out: "@gen/demo", package: "demo" }
+-- dat/dat.canon --
+/// Data.
+package dat
+
+/// A sub with a text key.
+record T {
+  /// Its key.
+  id: String
+  /// A number.
+  w: Int
+}
+
+/// A sub with a number key.
+record N {
+  /// Its key.
+  id: Int
+  /// A number.
+  w: Int
+}
+
+/// A top-level row.
+record R {
+  /// A number.
+  w: Int
+}
+
+/// A row of the table field.
+record Q {
+  /// A number.
+  w: Int
+}
+
+/// The collections.
+record Bag {
+  /// Table rows.
+  rows: table Q
+  /// Text keys.
+  subs: [T] keyed by id
+  /// Number keys.
+  nums: [N] keyed by id
+}
+
+/// The holder.
+record Holder {
+  /// Its bag.
+  bag: Bag
+}
+
+/// The holder, the let every path starts from.
+let h: Holder = Holder {
+  bag: Bag {
+    rows: { x { w: 1 }, y { w: 2 } }
+    subs: [T { id: "a", w: 1 }, T { id: "b", w: 2 }]
+    nums: [N { id: 7, w: 1 }, N { id: 9, w: 2 }]
+  }
+}
+
+/// A top-level table.
+let top: table R = { p { w: 5 }, q { w: 6 } }
+
+/// A row holding refs.
+record Row {
+  /// A text key.
+  s: ref h.bag.subs
+  /// An optional one.
+  o: ref h.bag.subs?
+  /// A list of them.
+  l: [ref h.bag.subs]
+  /// A number key.
+  n: ref h.bag.nums
+  /// A table row.
+  t: ref h.bag.rows
+  /// An optional table row.
+  u: ref h.bag.rows?
+  /// A top-level row.
+  p: ref top
+  /// A map of them.
+  m: {String: ref h.bag.subs}
+}
+
+/// A table of rows.
+let rows: table Row = {
+  r1 { s: a, o: b, l: [b, a], n: 7, t: x, u: y, p: p, m: { "k": b } }
+  r2 { s: b, l: [], n: 9, t: y, p: q, m: {} }
+}
+
+/// A keyed list of rows.
+record KRow {
+  /// Its key.
+  id: String
+  /// A ref.
+  s: ref h.bag.subs
+  /// An optional ref.
+  o: ref h.bag.subs?
+  /// A table row.
+  t: ref h.bag.rows
+}
+
+/// The keyed list.
+let krows: [KRow] keyed by id = [KRow { id: "k1", s: b, t: y }, KRow { id: "k2", s: a, o: a, t: x }]
+
+emit json { out: "@gen/json" }
+emit go { out: "@gen/dat", package: "dat", mode: data }
+-- typ/typ.canon --
+/// Types.
+package typ
+
+/// A sub with a text key.
+record T {
+  /// Its key.
+  id: String
+  /// A number.
+  w: Int
+}
+
+/// A sub with a number key.
+record N {
+  /// Its key.
+  id: Int
+  /// A number.
+  w: Int
+}
+
+/// A row of the table field.
+record Q {
+  /// A number.
+  w: Int
+}
+
+/// The collections.
+record Bag {
+  /// Table rows.
+  rows: table Q
+  /// Text keys.
+  subs: [T] keyed by id
+  /// Number keys.
+  nums: [N] keyed by id
+}
+
+/// The holder.
+record Holder {
+  /// Its bag.
+  bag: Bag
+}
+
+/// The holder, the let every path starts from.
+let h: Holder = Holder {
+  bag: Bag {
+    rows: { x { w: 1 }, y { w: 2 } }
+    subs: [T { id: "a", w: 1 }, T { id: "b", w: 2 }]
+    nums: [N { id: 7, w: 1 }, N { id: 9, w: 2 }]
+  }
+}
+
+/// A row holding refs.
+record Row {
+  /// A text key.
+  s: ref h.bag.subs
+  /// An optional one.
+  o: ref h.bag.subs?
+  /// A list of them.
+  l: [ref h.bag.subs]
+  /// A number key.
+  n: ref h.bag.nums
+  /// A table row.
+  t: ref h.bag.rows
+  /// An optional table row.
+  u: ref h.bag.rows?
+  /// A map of them.
+  m: {String: ref h.bag.subs}
+}
+
+emit go { out: "@gen/typ", package: "typ", mode: types }
+-- answers/answers.canon --
+/// The evaluator's answers, one line each, in the order every generated runtime prints them (letpath_test.go).
+package answers
+
+import demo { c1, c2, c3, n1, t1, t2, p1, pick, rows, krows }
+
+/// A printed line.
+record Line {
+  /// Its text.
+  text: String
+}
+
+/// The lines.
+let lines: table Line = {
+  l00 { text: "c1 {c1.id}" }
+  l01 { text: "c2 {c2.len()} {c2[0].id} {c2[1].id}" }
+  l02 { text: "c3 {c3.len()} {c3[0].id} {c3[1].id}" }
+  l03 { text: "n1 {n1.id}" }
+  l04 { text: "t1 {t1.id}" }
+  l05 { text: "t2 {t2.len()} {t2[0].id} {t2[1].id}" }
+  l06 { text: "p1 {p1.id}" }
+  l07 { text: "pick {pick().id}" }
+  l08 { text: "r1 {rows.r1.s.id} {rows.r1.o!.id} {rows.r1.l.len()} {rows.r1.l[0].id} {rows.r1.n.id} {rows.r1.t.id} {rows.r1.u!.id} {rows.r1.p.id} {rows.r1.m.len()}" }
+  l09 { text: "r2 {rows.r2.s.id} {rows.r2.o == none} {rows.r2.l.len()} {rows.r2.n.id} {rows.r2.t.id} {rows.r2.u == none} {rows.r2.p.id} {rows.r2.m.len()}" }
+  l10 { text: "k1 {krows.at(0).s.id} {krows.at(0).o == none} {krows.at(0).t.id}" }
+  l11 { text: "k2 {krows.at(1).s.id} {krows.at(1).o!.id} {krows.at(1).t.id}" }
+}

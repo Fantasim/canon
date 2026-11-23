@@ -342,9 +342,9 @@ func (pl *GoNamePlan) declareDefines(top *nameScope) {
 	}
 }
 
-// resolvable reports a ref into an emitted value of this package: its getter returns the entry (CODEGEN.md §5.8).
+// resolvable reports a ref into an emitted value of this package: its getter returns the entry (CODEGEN.md §5.8); a ref through a let path names a field of one instance, so it holds its key alone, as in C++ and TypeScript (TYPES.md §10.2; DECISIONS 315, 481, 567).
 func (pl *GoNamePlan) resolvable(r *RefTarget) bool {
-	return r.Coll == types.CollLet && !r.Local && r.Pkg == pl.p.Name && pl.byValue[r.Value] != nil
+	return r.Coll == types.CollLet && len(r.Path) == 0 && !r.Local && r.Pkg == pl.p.Name && pl.byValue[r.Value] != nil
 }
 
 // GoImportName is the name a generated Go file imports another Canon package's go emit under: its Go package name, or for a Go predeclared identifier `<name>pkg` (`maxpkg`), as `<gopkg>rt` is built, so that it never shadows the builtin nor meets §3.4's escape of a field `max` (CODEGEN.md §3.4). The plan's imports hold it, so a user name equal to it is escaped as any import's.

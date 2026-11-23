@@ -1552,6 +1552,7 @@ returns the entry itself (CG-03, RES-03). A field `f: ref T` gets:
 | in `baked` or `embedded` mode, any public value of the same package and emit | yes | yes |
 | any other value, a value of another package, a `local` collection | no | yes |
 | a collection-typed field of an enclosing record (RES-03 case 1) | no | yes |
+| a collection a `let` path reaches (`ref v.f.g`, TYPES.md §10.2), in any mode | no | yes |
 | a `load.defines` table | no | yes, plus the define value getter |
 
 Resolved getters return what a record getter returns (Go `*T`, C++ `const T&`); for `ref T?`,
