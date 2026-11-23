@@ -34,6 +34,10 @@ const (
 	minReaderValid, minReaderTokens, minReaderOrders = 5000, 1000, 1000
 	// readerSettings are the driver's: text with key orders and without, data with and without.
 	readerSettings = 4
+	// readerManyElements is how many unsorted objects a seed's array holds: past several reallocations of its buffer.
+	readerManyElements = 40
+	// readerUnsorted is an object whose keys are out of byte order.
+	readerUnsorted = `{"b": 1, "a": 2}`
 )
 
 // readerOracleFiles are the oracle's headers: name, sha256 and size of v0.2.0's.
@@ -65,11 +69,20 @@ func readerNest(n int, object bool) string {
 	return strings.Repeat("[", n) + "1" + strings.Repeat("]", n)
 }
 
-// readerExtraSeeds are the texts where the one-pass reader could part from v0.2.0's (DECISIONS 431): a BOM nlohmann
-// skips once, a NUL it reads as the end, numbers it refuses or keeps a token of, keys a pointer escapes.
+// readerExtraSeeds are the texts where the one-pass reader could part from v0.2.0's (DECISIONS 431): a BOM, a NUL,
+// numbers it refuses or keeps a token of (exponent signs included), keys a pointer escapes; and orders by node
+// (DECISIONS 548 (D-ORDERNODE)): elements across reallocations, arrays in arrays, the document's own order.
 func readerExtraSeeds() []string {
 	nines := strings.Repeat("9", 400)
+	many := strings.Repeat(readerUnsorted+", ", readerManyElements-1) + readerUnsorted
 	seeds := []string{
+		`[` + many + `]`,
+		`[[{"d": 1, "c": 2}, {"d": 3, "c": 4}], [{"f": 5, "e": 6}]]`,
+		`{"z": [{"y": 1, "x": 2}, {"y": 3, "x": 4}, {"y": 5, "x": 6}], "a": {"c": [{"q": 1, "p": 2}], "b": 1}}`,
+		`{"a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "f": 6, "g": 7, "h": 8, "i": 9, "j": 10, "k": 11, "a0": 12}`,
+		`{"z": 1, "a": 2, "b": 3}`,
+		readerData(`"rows": [{"y": 1, "x": 2}, {"y": 3, "x": 4}], "value": {"z": {"y": 1, "x": 2}}`),
+		`[1e+5, 2E-3]`,
 		"\xef\xbb\xbf\xef\xbb\xbf" + `{"mode":"auto"}`,
 		"\xef\xbb\xbf\xef\xbb\xbf" + readerData(`"rows": []`),
 		"\xef\xbb\xbf" + `{"zz": 1e400, "mode": "auto"}`,
