@@ -1887,7 +1887,12 @@ every loop and each arm ends the function, else `break;`; TypeScript `canonFail(
 from `[&]() -> T { switch … }()`, TypeScript from `(($<N>m: X): T => { switch ($<N>m) { … } })(x)`.
 A `match` on a `Bool` is an `if`. A `match` on an optional first tests presence (Go `if !xOk`, C++
 `if (!x)`, TypeScript `if (x === null)`), runs the arm covering `none` or `_` when absent, and
-otherwise switches on the value (C++ `*x`). TypeScript temporaries are `$<N><role>` (`$1m`, `$1lo`,
+otherwise switches on the value (C++ `*x`; TypeScript the subject written `x as T`, unless
+TypeScript already types it T). TypeScript writes a `Let` in expression position (IMPLEMENTATION-PLAN
+§4.5) as an arrow function called with the value, `((opt1: T): R => body)(value)`, and the checks of
+a stored optional value that is not an identifier through one too, `(($0v: T | null): T | null =>
+$0v === null ? null : <checks of $0v>)(value)`, so the value is evaluated once and checked only when
+present. TypeScript temporaries are `$<N><role>` (`$1m`, `$1lo`,
 `$1hi`): a `$` followed by a digit, which neither a Canon name nor a pure function's `$<name>`
 holds.
 
