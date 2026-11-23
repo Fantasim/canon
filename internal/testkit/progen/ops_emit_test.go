@@ -60,7 +60,6 @@ func emitOperators() []operator {
 		op(diag.E8202.Def().Code, "CODEGEN.md §5.11 (@reload on baked)", reloadBaked),
 		op(diag.E9001.Def().Code, "CONFORMANCE.md §2.5 (while in a translated function)", withEmit("go", "/// Sums.\nexport fn zzBelow(n: Int) -> Int {\n  var total = 0\n  ", "while total < 3", " {\n    total += 1\n  }\n  return total + n\n}")),
 		e9002,
-		op(diag.E9003.Def().Code, "CONFORMANCE.md §2.1 (optional parameter)", withEmit("go", "/// A bonus.\nexport fn zzBonus(", "level", ": Int?) -> Int { return level ?? 0 }")),
 		e9004,
 		op(diag.E9005.Def().Code, "CONFORMANCE.md §2.2 (Float in a template)", withEmit("go", "/// A label.\nexport fn zzLabel(x: Float) -> String { return \"x = {", "x", "}\" }")),
 		op(diag.E9006.Def().Code, "DECISIONS 526 (D-LISTPARAM), CONFORMANCE.md §2.1 (map parameter)", withEmit("go", "/// Pick.\nexport fn zzPick(", "m", ": {String: Int}, n: Int) -> Int { return n }")),

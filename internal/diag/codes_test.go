@@ -577,7 +577,6 @@ var constructed = []*Builder{
 	E9001.AtRealExponent(sampleSpan, sampleExpr, sampleName),
 	E9002.AtCells(sampleSpan, sampleName, sampleInt),
 	E9002.AtTranslated(sampleSpan, sampleName, sampleInt),
-	E9003.At(sampleSpan, sampleName, sampleName),
 	E9004.AtType(sampleSpan, sampleName, sampleType),
 	E9004.AtField(sampleSpan, sampleName, sampleType, sampleName, sampleType),
 	E9004.AtStored(sampleSpan, sampleName, sampleType, sampleType, sampleName),

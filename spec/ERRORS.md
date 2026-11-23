@@ -26,7 +26,8 @@ other file declares a code or holds message text.
   (an internal safety net, EVALUATION.md §4.5).
 - **Retired numbers** are never reused: `E1624` and `E1625` (the view `row` item, removed by
   DECISIONS 21), `E8016` (merged into `E8153`), `E8018` (decoders across packages, removed by
-  DECISIONS 323: a package reads another package's classes with its own readers). `E3014` and `E3319` were referenced once but never
+  DECISIONS 323: a package reads another package's classes with its own readers), `E9003` (an
+  optional parameter, admitted by DECISIONS 525). `E3014` and `E3319` were referenced once but never
   defined; their cases are `E6003` and `E3316`.
 
 ---
@@ -401,7 +402,7 @@ func (codeE2103) AtSeveral(span source.Span, typ string, colls []string) *Builde
 
 ---
 
-The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 642 messages.
+The catalogue holds 346 codes: 308 errors, 34 warnings and 4 run-time codes, with 641 messages.
 
 ## W00xx: Lints
 
@@ -1489,7 +1490,6 @@ Owner: CONFORMANCE.md.
 |---|---|---|---|---|
 | E9001 | error | ir | CONFORMANCE.md §2.2 | a construct outside the portable subset in a translated function |
 | E9002 | error | ir | CONFORMANCE.md §8 (CODEGEN.md §5.10) | an export fn over finite parameters with more than 8 192 combinations that cannot be translated |
-| E9003 | error | ir | CONFORMANCE.md §2.1 | an optional parameter in an export fn with parameters |
 | E9004 | error | ir | CONFORMANCE.md §2.1 | a translated function returns a type that is not allowed |
 | E9005 | error | ir | CONFORMANCE.md §2.2 | a `Float` or `Duration` interpolated in a translated template |
 | E9006 | error | ir | CONFORMANCE.md §2.1 | a translated function parameter of a type that is not allowed |
@@ -1510,7 +1510,6 @@ Owner: CONFORMANCE.md.
 | E9001 | realExponent | construct:Expr, fn:Name | `{construct} is not allowed in translated function {fn}: pow with a Float exponent has no portable definition; give it an Int exponent, pow(x, n), or compute it at build time, in an export fn over finite parameters that this function calls` |
 | E9002 | cells | fn:Name, n:Int | `lookup table of {fn} would have {n} cells (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry` |
 | E9002 | translated | fn:Name, n:Int | `{fn} takes {n} combinations of finite inputs, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset` |
-| E9003 | - | param:Name, fn:Name | `parameter {param} of export fn {fn} is optional` |
 | E9004 | type | fn:Name, typ:Type | `translated function {fn} returns {typ}: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time` |
 | E9004 | field | fn:Name, typ:Type, field:Name, fieldType:Type | `translated function {fn} returns {typ}, whose field {field} has type {fieldType}: a record built at run time holds only Bool, integers, Float, Float32, String, Duration, enums, records built of these and optionals of them; return the values separately, or compute the record at build time` |
 | E9004 | stored | fn:Name, typ:Type, owner:Type, method:Name | `translated function {fn} returns {typ}, and export fn {method} of {owner} is stored: a record built at run time has no precomputed results; make {method} a package-level export fn that takes the values it reads` |

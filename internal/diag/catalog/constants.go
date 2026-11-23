@@ -80,7 +80,7 @@ var severities = []string{severityError, severityWarning, severityRuntime}
 
 // retiredCodes are the numbers ERRORS.md says are never reused, and the two it says were
 // referenced but never defined.
-var retiredCodes = []string{"E1624", "E1625", "E8016", "E3014", "E3319"}
+var retiredCodes = []string{"E1624", "E1625", "E8016", "E9003", "E3014", "E3319"}
 
 // reservedNames are Go keywords and predeclared identifiers, which no argument may be named,
 // and span, the constructors' first parameter.
