@@ -1,4 +1,4 @@
-TYPES.md §5.1: arithmetic whose operands are both context-dependent (numeric literals, `-` of one) is itself context-dependent: it takes the other operand's type, or the expected type, as a literal would; §7.2, §7.3: a sized integer is Int and a Float32 is Float in expressions, so a literal operand is never judged against the stored range; §5.3: an integer literal stands for a Float.
+TYPES.md §5.1: arithmetic whose operands are both context-dependent (numeric literals, `-` of one) is itself context-dependent: it takes the other operand's type, or the expected type, as a literal would; §7.2: a sized integer is Int in expressions, so a literal operand is never judged against the stored range; §5.3, §7.3: an integer literal stands for a float of the other operand's width, so `f32 != 1 / 2` divides two Float32s in binary32 (DECISIONS 534).
 -- a/a.canon --
 package a
 

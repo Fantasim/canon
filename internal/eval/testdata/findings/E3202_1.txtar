@@ -1,0 +1,32 @@
+EVALUATION.md §4.3, §6.2, TYPES.md §6.2, §7.3: a Float rounded to Float32 where one is expected, at a storage point or not (a `??` operand, a built-in's bound parameter), is E3202 when it overflows binary32, reported once at the value; a value that fits is rounded and nothing is reported.
+-- a/a.canon --
+/// A.
+package a
+
+local record R {
+  a: Float32
+  o: Float32?
+}
+
+local let r: R = { a: 1.5 }
+
+local let f: Float = 1e38
+
+local let stored: Float32 = f * 10.0
+
+local let coalesced: Bool = (r.o ?? f * 20.0) > 0.0
+
+local let listed: Bool = [r.a].contains(f * 30.0)
+
+local let fits: Float32 = f * 3.0
+-- findings.txt --
+error[E3202]  a/a.canon:13:29
+  stored: 1e+39 overflows Float32
+
+error[E3202]  a/a.canon:15:37
+  2e+39 overflows Float32
+
+error[E3202]  a/a.canon:17:41
+  3e+39 overflows Float32
+
+3 errors, 0 warnings in 1 package (…)

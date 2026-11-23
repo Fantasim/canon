@@ -75,14 +75,13 @@ func (c *checker) refineRange(env *env, base types.Type, r *syntax.RangeExpr) (t
 	return &types.Refined{Of: base, Range: b}, true
 }
 
-// boundType is the type of a range's bounds on base: the scalar for a value range, Int for a
-// length; false for a type no range refines.
+// boundType is the type of a range's bounds on base, a float at its width, Int for a length (TYPES.md §7.4).
 func boundType(base types.Type) (types.Type, bool) {
 	switch base.Base().Kind() {
 	case types.Int:
 		return types.IntType, true
 	case types.Float:
-		return types.FloatType, true
+		return floatWidth(base), true
 	case types.Duration:
 		return types.DurationType, true
 	case types.String, types.List, types.Map, types.DepMap:

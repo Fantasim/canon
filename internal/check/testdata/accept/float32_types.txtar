@@ -1,0 +1,287 @@
+TYPES.md §5.3, §6.2, §6.4, §7.1, §7.3, §7.4; STDLIB.md §1.1, §2.1, §2.2 (DECISIONS 534, 535): a float's width is part of its static type. Two Float32 operands compute a Float32, a Float32 with a Float a Float; a literal takes the Float32 of its position, of the other operand, of the other branches or of a built-in's bound parameter; Float32(x) rounds and Float(x) widens; a Float32 bound is a Float32 constant, so `Float32(..=0.1) = 0.1` holds.
+-- a/a.canon --
+package a
+
+local record R {
+  a: Float32
+  b: Float32
+  capped: Float32(..=0.1) = 0.1
+}
+
+local let r: R = { a: 0.1, b: 0.2 }
+
+local let f: Float = 1.5
+
+local let n: Int = 3
+
+local let c: Bool = true
+
+local let k = 0.1
+
+local let add = r.a + r.b
+
+local let mixed = r.a + f
+
+local let neg = -r.a
+
+local let eqLit = r.a == 0.1
+
+local let joinLit = if c { r.a } else { 0.5 }
+
+local let joinMixed = if c { r.a } else { f }
+
+local let minMixed = min(r.a, f)
+
+local let minLit = min(r.a, 0.5)
+
+local let clamped = clamp(r.a, 0.0, 1.0)
+
+local let conv32 = Float32(n)
+
+local let conv32Lit = Float32(0.1)
+
+local let widen = Float(r.a)
+
+local let lists = [r.a] + [f]
+
+local let xs: [Float32] = [r.a, r.b]
+
+local let ys: [Float] = [f]
+
+local let names = xs + ys
+
+local let has = xs.contains(0.1)
+
+local let member = f in xs
+
+local let o: Float32? = none
+
+local let coalesced = o ?? 0.5
+
+local let divLit = r.a < 1.0 / 3.0
+
+local let nested = r.a * (1.0 / 3.0)
+
+local let constMul = r.a * k
+
+local let intLit = r.a * 3
+
+local let copied: Float = r.a
+
+local let rounded: Float32 = f
+
+local let root = sqrt(r.a)
+
+local let rootInt = sqrt(2)
+
+local let ints = min(1, 2)
+
+local let total = [r.a, r.b].sum()
+
+local let magnitude = abs(r.a)
+
+local let power = pow(r.a, 2.0)
+
+local let floored = floor(r.a)
+
+local let bounded: Float32(..=0.1) = 0.1
+
+local let half: Float32(0.0..=0.05) = 0.05
+
+local type Unit = Float32(0.0..1.0)
+
+local let unit: Unit(..=0.1) = 0.1
+
+local let litList = [r.a] + [0.1]
+
+local let eqLists = [r.a] == [f]
+
+local let eqListsRev = [f] == [r.a]
+
+local let eqMaps = {"k": r.a} == {"k": f}
+
+local let eqMapsRev = {"k": f} == {"k": r.a}
+
+local let minIf = min(r.a, if c { f } else { 0.5 })
+
+local let minIfLit = min(f, if c { 0 } else { 1 })
+
+local let minIfLit32 = min(r.a, if c { 0.25 } else { 1 })
+
+local let negJoin = if c { r.b } else { -(0.5) }
+
+local let named32 = Float32(x: 1.5)
+
+local let named64 = Float(x: 1.5)
+
+local enum Letter { x, y }
+
+local record Gem {
+  w: Int
+}
+
+local let gems: table Gem = {
+  ruby { w: 1 }
+}
+
+local let s: String = "k"
+
+local let nestedEq = [[r.a]] == [[f]]
+
+local let nestedEqRev = [[f]] == [[r.a]]
+
+local let oo: [Float32?] = [r.a]
+
+local let optional = oo == [f]
+
+local let me: {Letter: Float32} = { x: r.a }
+
+local let enumKeyed = me == { x: f }
+
+local let mi: {Int: Float32} = { 1: r.a }
+
+local let intKeyed = mi == { 1: f }
+
+local let mk: {String: Float32} = { "k": r.a }
+
+local let parenKey = mk == { (s): f }
+
+local let mr: {ref gems: Float32} = { ruby: r.a }
+
+local let refKeyed = mr == { ruby: f }
+
+local let mixedElems = [r.a, f] == [r.b]
+
+local let fo: Float? = 1.5
+
+local let brIf = xs == [if c { f } else { f }]
+
+local let brIfRev = [if c { f } else { f }] == xs
+
+local let brCoalesce = xs == [fo ?? f]
+
+local let brCoalesceRev = [fo ?? f] == xs
+
+local let brMatch = xs == [match c { true => f, false => f }]
+
+local let brMatchRev = [match c { true => f, false => f }] == xs
+
+local let brMixed = [r.a] == [if c { f } else { 0.5 }]
+
+local let brMixedRev = [if c { f } else { 0.5 }] == [r.a]
+
+local let brConcat = [r.a] + [if c { f } else { f }]
+
+local let brConcatRev = [if c { f } else { f }] + [r.a]
+
+local let brNestedIf = xs == [match c { true => if c { f } else { f }, false => f }]
+
+local let brNestedIfRev = [match c { true => if c { f } else { f }, false => f }] == xs
+
+local let brNestedCoalesce = xs == [if c { fo ?? f } else { f }]
+
+local let brNestedCoalesceRev = [if c { fo ?? f } else { f }] == xs
+
+local let brLiteral = xs == [if c { 0.1 } else { 0.2 }]
+
+local let brLiteralRev = [if c { 0.1 } else { 0.2 }] == xs
+
+local let brInList = [xs] == [[if c { f } else { f }]]
+
+local let brInListRev = [[if c { f } else { f }]] == [xs]
+
+local let brInMap = mk == { "k": if c { f } else { f } }
+
+local let brInMapRev = { "k": if c { f } else { f } } == mk
+
+local enum Temp { hot, cold }
+
+local let t: Temp = hot
+
+local let o2: Temp? = none
+
+local let ts: [Temp] = [t]
+
+local let mt: {String: Temp} = { "a": t }
+
+local let ctxIf = ts == [if c { t } else { cold }]
+
+local let ctxCoalesce = ts == [o2 ?? cold]
+
+local let ctxMap = mt == { "a": if c { t } else { cold } }
+
+local let ctxParen = ts == [(if c { t } else { cold })]
+
+local let ctxConcat = ts + [if c { t } else { cold }] == ts
+
+local let g: ref gems = "ruby"
+
+local let o3: (ref gems)? = none
+
+local let rs: [ref gems] = [g]
+
+local let ctxRef = rs == [if c { g } else { "ruby" }]
+
+local let ctxRefCoalesce = rs == [o3 ?? "ruby"]
+
+local let p: Gem = { w: 1 }
+
+local let o4: Gem? = none
+
+local let ps: [Gem] = [p]
+
+local let ctxRecord = ps == [if c { p } else { { w: 2 } }]
+
+local let ctxRecordCoalesce = ps == [o4 ?? { w: 3 }]
+
+local let oi: Int? = none
+
+local let os: [Int?] = [1]
+
+local let ctxNone = os == [oi ?? none]
+
+local let ctxNone32 = oo == [o ?? none]
+
+local let noneLit = xs == [none ?? 0.1]
+
+local let bindCtxEnum = ts.contains(if c { t } else { cold })
+
+local let bindCtxNone = oo.contains(if c { o } else { none })
+
+local let bindCtxArith = min(n, if c { n } else { 1 + 2 })
+
+local let bindCtxNeg = max(f, if c { f } else { -(1.0 + 2.0) })
+
+local let bindCtxMatch = min(n, match c { true => n, false => 2 * 3 })
+
+local let bindLit = min(r.a, if c { f } else { 0.1 })
+
+local let bindLitRev = min(if c { f } else { 0.1 }, r.a)
+
+local let brSibling = [r.a] + [if c { f } else { 0.1 }]
+
+local let litSibling = [r.a] + [0.1, f]
+
+local let litSibling32 = xs == [0.1, r.a]
+
+local let litSibling64 = ys == [0.1, r.a]
+
+local let xss: [[Float32]] = [[r.a]]
+
+local let litNested = xss == [[0.1], [f]]
+
+local let bigMirror = xs == [1e39, f]
+
+local let bigBinding = min(r.a, if c { f } else { 1e39 })
+
+local let rfs: [Float32(..=1.0)] = [r.a]
+
+local let fitNarrow = rfs == [1.00000001, r.a]
+
+local let arithSibling = [r.a] + [1.0 / 3.0, f]
+
+local let arithAll = [r.a] + [1.0 / 3.0]
+
+local let arithBinding = min(r.a, if c { f } else { 1.0 / 3.0 })
+
+local let arithBindingAll = min(r.a, if c { 0.5 } else { 1.0 / 3.0 })

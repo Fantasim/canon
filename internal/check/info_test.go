@@ -62,7 +62,8 @@ func TestKindNamesFollowThePlan(t *testing.T) {
 			check.ObjTypeName, check.ObjPackage, check.ObjLayer, check.ObjCheck, check.ObjTest, check.ObjWidget)},
 		{"SelKind", names(check.SelField, check.SelEntry, check.SelBuiltinMember, check.SelMethod)},
 		{"ConvKind", names(check.ConvWrap, check.ConvDeref, check.ConvEntryToRef, check.ConvIntLitToFloat,
-			check.ConvCaseToVariant, check.ConvToList, check.ConvElements, check.ConvPresent)},
+			check.ConvCaseToVariant, check.ConvToList, check.ConvElements, check.ConvPresent, check.ConvFloatWiden,
+			check.ConvFloatRound)},
 		{"CalleeKind", names(check.CalleeFn, check.CalleeMethod, check.CalleeBuiltin, check.CalleeConvert, check.CalleeLambda)},
 		{"LitKind", names(check.LitRecord, check.LitTable, check.LitMap, check.LitMapComp, check.LitError)},
 	} {

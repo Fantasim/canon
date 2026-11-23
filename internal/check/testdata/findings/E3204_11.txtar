@@ -1,0 +1,27 @@
+TYPES.md §5.3, §7.4, DECISIONS 534, 535: a numeric literal in an operand beside refined Float32 elements is judged against their refinement at the width it settles to: 5.0 is outside ..=1.0 at either width; 1.00000001 is outside it as a Float, beside a Float, and is the bound 1.0 as a Float32, beside a Float32.
+-- a/a.canon --
+package a
+
+local record R {
+  a: Float32
+}
+
+local let r: R = { a: 0.5 }
+
+local let f: Float = 0.5
+
+local let rs: [Float32(..=1.0)] = [r.a, r.a]
+
+local let over = rs == [5.0, f]
+
+local let overWide = rs == [1.00000001, f]
+
+local let fitsNarrow = rs == [1.00000001, r.a]
+-- findings.txt --
+error[E3204]  a/a.canon:13:25
+  5 is outside ..=1.0
+
+error[E3204]  a/a.canon:15:29
+  1.00000001 is outside ..=1.0
+
+2 errors, 0 warnings in 1 package (…)

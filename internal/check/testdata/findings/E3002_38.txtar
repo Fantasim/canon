@@ -1,0 +1,29 @@
+DECISIONS 573: a function type's float widths are part of what a function value is checked against: a function whose result or parameter is a Float32 where the expected type has a Float (or the reverse) is E3002, and no function value is converted; a lambda is the way out.
+-- a/a.canon --
+package a
+
+local fn g(x: Float) -> Float32 {
+  return x
+}
+
+local fn k(x: Float32) -> Float {
+  return x
+}
+
+local fn apply(h: fn(Float) -> Float, v: Float) -> Float {
+  return h(v)
+}
+
+local let viaResult: Float = apply(g, 1.0)
+
+local let viaParam: Float = apply(k, 1.0)
+
+local let wayOut: Float = apply(x => g(x), 1.0)
+-- findings.txt --
+error[E3002]  a/a.canon:15:36
+  expected fn(Float) -> Float, found fn(Float) -> Float32
+
+error[E3002]  a/a.canon:17:35
+  expected fn(Float) -> Float, found fn(Float32) -> Float
+
+2 errors, 0 warnings in 1 package (…)

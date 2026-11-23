@@ -28,7 +28,7 @@ func evalUnary(r *run, e syntax.Expr, _ *vpath) value.Value {
 		return &value.Bool{V: !b.V, P: r.prov(e, value.ProvComputed)}
 	}
 	r.site = r.span(e)
-	neg := r.std(std.Neg(r.host(), v, r.provMarked(e, value.ProvComputed, value.IsPosition(v))))
+	neg := r.std(std.Neg(r.host(), v, r.typeOf(e), r.provMarked(e, value.ProvComputed, value.IsPosition(v))))
 	if _, isLit := x.X.(*syntax.IntLit); isLit {
 		return r.literal(neg) // a literal token with a leading - (TYPES.md §5.3)
 	}
@@ -95,7 +95,7 @@ func (r *run) logic(x *syntax.BinaryExpr) value.Value {
 	return &value.Bool{V: b, P: r.prov(x, value.ProvComputed)}
 }
 
-// binop applies a binary operator; t types a list concatenation (TYPES.md §7.1, §7.5).
+// binop applies a binary operator; t types a list concatenation and gives an arithmetic its width (TYPES.md §7.1, §7.3, §7.5).
 func (r *run) binop(op syntax.TokenKind, a, b value.Value, n syntax.Node, t types.Type) value.Value {
 	marked := !comparisons[op] && (value.IsPosition(a) || value.IsPosition(b)) // EVALUATION.md §13.1
 	p := r.provMarked(n, value.ProvComputed, marked)
@@ -127,7 +127,7 @@ func (r *run) binop(op syntax.TokenKind, a, b value.Value, n syntax.Node, t type
 		r.tsFail()
 		return nil
 	}
-	return r.std(std.Arith(r.host(), aop, a, b, p))
+	return r.std(r.arithAt(n, t)(r.host(), aop, a, b, p))
 }
 
 // comparisons are the operators compare applies.

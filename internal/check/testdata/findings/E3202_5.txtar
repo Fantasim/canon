@@ -1,0 +1,48 @@
+TYPES.md §5.3; DECISIONS 460: a float literal past binary64 on the left of `??` is E3202 there, once; a negated one is judged once, at the negation, by its negated value, alone, as a join branch, or as the branch of a join that fails (E3308).
+-- a/a.canon --
+package a
+
+local let c: Bool = true
+
+local let f: Float = 1.5
+
+local let coalesced = 1e400 ?? 1.0
+
+local let negBranch = [f, -(1e400)]
+
+local let negIf = if c { -(1e400) } else { f }
+
+local let negAlone = -(1e400)
+
+local let broken = if c { 1e400 } else { "s" }
+
+local let negBroken = if c { -(1e400) } else { "s" }
+-- findings.txt --
+error[E3202]  a/a.canon:7:23
+  1e400 is not a finite number
+
+warning[W3401]  a/a.canon:7:23
+  1e400 is never none: ?? has no effect
+
+error[E3202]  a/a.canon:9:27
+  -1e400 is not a finite number
+
+error[E3202]  a/a.canon:11:26
+  -1e400 is not a finite number
+
+error[E3202]  a/a.canon:13:22
+  -1e400 is not a finite number
+
+error[E3202]  a/a.canon:15:27
+  1e400 is not a finite number
+
+error[E3308]  a/a.canon:15:42
+  branches have incompatible types Float and String
+
+error[E3202]  a/a.canon:17:30
+  -1e400 is not a finite number
+
+error[E3308]  a/a.canon:17:48
+  branches have incompatible types Float and String
+
+8 errors, 1 warning in 1 package (…)

@@ -64,6 +64,7 @@ let mStrPlus: String = "row " + s1
 let mStrPlusRight: String = s1 + " row"
 let mInt: Int = Int(i1)
 let mFloat: Float = Float(i1)
+let mFloat32: Float32 = Float32(i1)
 let mString: String = String(i1)
 let mJoin: String = ["a", s1].join(",")
 let mPassed: Int = i1

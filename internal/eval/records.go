@@ -127,7 +127,7 @@ func (r *run) fieldItem(b *building, i int, it *syntax.FieldItem) bool {
 	}
 	fat, outer := b.at.field(f.Name), r.dep
 	r.dep = outer.forField(f, it.Value)
-	v := r.evalAt(it.Value, fat)
+	v := r.evalStored(it.Value, fat)
 	r.dep = outer
 	v = r.store(v, f.Type, r.ev.fieldSite(f, rec.T), fat)
 	if v == nil {
@@ -225,7 +225,7 @@ func (r *run) defaultValue(rec *value.Record, f *types.Field, at *vpath, via *va
 	if !r.nest(r.span(f.Default)) {
 		return nil
 	}
-	v := r.evalAt(f.Default, at)
+	v := r.evalStored(f.Default, at)
 	r.unnest()
 	if v != nil {
 		p := &value.Prov{Kind: value.ProvDefault, Span: r.span(f.Default), Via: via, Ext: value.NewProvExt(value.ProvExt{Layer: r.fr.layer})}

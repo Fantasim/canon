@@ -2,6 +2,7 @@ package check
 
 import (
 	"regexp"
+	"slices"
 
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/syntax"
@@ -89,19 +90,97 @@ func (c *checker) tsBigint(env *env, f *types.Field, fd *syntax.FieldDecl, typeE
 	}
 }
 
-// holdsInt reports an integer position of t outside a ref and a named type: t itself, an optional's content, a list's elements, a map's keys and values, a dependent map's values (DECISIONS 279(a)).
+// checkBigintFns judges `@ts(bigint)` on the package's fns and methods once every type is complete (CODEGEN.md §4.1).
+func (c *checker) checkBigintFns(p *pkgState) {
+	for _, o := range p.all {
+		fn, isFn := o.decl.(*syntax.FnDecl)
+		ft, typed := o.typ.(*types.FuncType)
+		if isFn && typed && (o.kind == ObjFn || o.kind == ObjMethod) {
+			c.fnBigint(c.declEnv(o), o, fn, ft)
+		}
+	}
+}
+
+// fnBigint is `@ts(bigint)` on a fn: an export method, or an export fn holding an integer or Duration position (bigintPosition), else E1118 (CODEGEN.md §4.1, DECISIONS 540, 581).
+func (c *checker) fnBigint(env *env, o *object, fn *syntax.FnDecl, ft *types.FuncType) {
+	arg := flagArg(annotation(fn.Annotations, syntax.AnnTS), syntax.ArgBigint)
+	if arg == nil {
+		return
+	}
+	method := o.kind == ObjMethod
+	seen := map[types.Type]bool{}
+	held := func(t types.Type) bool { return c.bigintPosition(t, seen) }
+	if fn.Mods != nil && fn.Mods.Export.Valid() && (method || held(ft.Result) || slices.ContainsFunc(ft.Params, held)) {
+		return
+	}
+	kind := diag.KindTopLevelDeclaration
+	if method {
+		kind = diag.KindMethodOrCheck
+	}
+	c.report(env, diag.E1118.At(env.span(arg), syntax.AnnTS, kind))
+}
+
+// holdsInt reports an integer position of t outside a ref and a named type (DECISIONS 279(a)).
 func holdsInt(t types.Type) bool {
+	return holdsKind(t, func(u types.Type) bool { return u.Base().Kind() == types.Int })
+}
+
+// bigintPosition reports an integer or Duration position of t, through its records' and variants' fields and dependent types' branches at any depth, a ref aside; one in error is not judged (CODEGEN.md §4.1, DECISIONS 581).
+func (c *checker) bigintPosition(t types.Type, seen map[types.Type]bool) bool {
+	return holdsKind(t, func(u types.Type) bool {
+		if k := u.Base().Kind(); k == types.Int || k == types.Duration || k == types.Error {
+			return true
+		}
+		if fn := depFunc(u); fn != nil && !seen[u.Base()] {
+			seen[u.Base()] = true
+			return slices.ContainsFunc(branches(fn), func(b types.Type) bool { return c.bigintPosition(b, seen) })
+		}
+		return slices.ContainsFunc(c.structFields(u, seen), func(f *types.Field) bool { return c.bigintPosition(c.fieldType(f), seen) })
+	})
+}
+
+// structFields are the fields of a record, an applied record, a variant's cases or a case, each type once, completed first.
+func (c *checker) structFields(t types.Type, seen map[types.Type]bool) []*types.Field {
+	b := t.Base()
+	if a, applied := b.(*types.AppliedRecord); applied {
+		b = a.Rec
+	}
+	if seen[b] {
+		return nil
+	}
+	seen[b] = true
+	switch x := b.(type) {
+	case *types.RecordType:
+		c.completeRecord(x)
+		return x.Fields
+	case *types.CaseType:
+		c.completeCaseType(x)
+		return x.Fields
+	case *types.VariantType:
+		c.completeVariant(x)
+		var out []*types.Field
+		for _, ct := range x.Cases {
+			out = append(out, c.structFields(ct, seen)...)
+		}
+		return out
+	}
+	return nil
+}
+
+// holdsKind reports a position of t, outside a ref and a named type, whose type satisfies is: t itself, an optional's content,
+// a list's elements, a map's keys and values, a dependent map's values.
+func holdsKind(t types.Type, is func(types.Type) bool) bool {
 	switch x := t.Base().(type) {
 	case *types.OptionalType:
-		return holdsInt(x.Elem)
+		return holdsKind(x.Elem, is)
 	case *types.ListType:
-		return holdsInt(x.Elem)
+		return holdsKind(x.Elem, is)
 	case *types.MapType:
-		return holdsInt(x.Key) || holdsInt(x.Value)
+		return holdsKind(x.Key, is) || holdsKind(x.Value, is)
 	case *types.DepMapType:
-		return holdsInt(x.Value)
+		return holdsKind(x.Value, is)
 	}
-	return t.Base().Kind() == types.Int
+	return is(t)
 }
 
 // dependsOn lists the earlier fields a field type's arguments read (TYPES.md §11).

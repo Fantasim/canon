@@ -1,0 +1,382 @@
+GRAMMAR.md §8.3; CODEGEN.md §4.1; DECISIONS 540, 581, 279: `@ts(bigint)` stands on an export fn, top-level or a method; on a fn that is not exported (plain, local, or a method), or on a package-level export fn whose parameters and result hold no integer or Duration position, directly or through the fields of a record or variant parameter at any depth, a ref aside, it is E1118. The accepted ones hold an Int, a Duration, an optional within a list, a sized map value, an integer or a Duration result, a record's Int or @ts(bigint) field, one two records deep, an optional record's, a variant case's, a list's or a map's record, a record's dependent field with an Int branch, or are export methods; a record holding only a ref, a dependent field with no integer branch or itself through an optional is E1118, and the walk ends; one whose parameter's type is in error is not judged. Also accepted: a self-referential record with an Int, a map whose key is the only Int, a Duration?, a variant with the Int two records down, a record result, an optional dependent field through an alias with a Duration branch; one whose record parameter holds a field type in error is not judged; mutually recursive records with no integer, a Float32 and an enum alone are E1118. A variant whose case holds a variant whose case holds an Int is accepted.
+-- a/a.canon --
+package a
+
+local record K {
+  id: Int
+  n: Int @ts(bigint)
+
+  /// scaled.
+  @ts(bigint)
+  export fn scaled(self, k: Int) -> Int { return n * k }
+
+  /// positive.
+  @ts(bigint)
+  export fn positive(self) -> Bool { return n > 0 }
+
+  @ts(bigint)
+  fn hidden(self) -> Int { return n }
+}
+
+local let ks: [K] keyed by id = [ { id: 1, n: 2 } ]
+
+/// big.
+@ts(bigint)
+export fn big(n: Int) -> Bool { return n > 0 }
+
+/// longer.
+@ts(bigint)
+export fn longer(d: Duration) -> Bool { return d > 1s }
+
+/// some.
+@ts(bigint)
+export fn some(xs: [Int?]) -> Bool { return xs.len() > 0 }
+
+/// valued.
+@ts(bigint)
+export fn valued(m: {String: UInt64}) -> Bool { return m.len() > 0 }
+
+/// counted.
+@ts(bigint)
+export fn counted(s: String) -> Int { return s.len() }
+
+/// wait.
+@ts(bigint)
+export fn wait(b: Bool) -> Duration { return if b { 1s } else { 2s } }
+
+/// broken: its parameter's type is in error, so its positions are not judged.
+@ts(bigint)
+export fn broken(x: Nope) -> Bool { return true }
+
+/// flag.
+@ts(bigint)
+export fn flag(b: Bool) -> Bool { return b }
+
+/// keyOnly.
+@ts(bigint)
+export fn keyOnly(k: ref ks) -> Bool { return k.id > 0 }
+
+/// half.
+@ts(bigint)
+export fn half(x: Float) -> Float { return x / 2.0 }
+
+@ts(bigint)
+fn plain(n: Int) -> Int { return n }
+
+@ts(bigint)
+local fn inner(n: Int) -> Int { return n }
+
+/// Inner.
+record Inner {
+  /// N.
+  n: Int
+}
+
+/// Outer.
+record Outer {
+  /// Inside.
+  inside: Inner
+}
+
+/// Wide.
+record Wide {
+  /// V.
+  v: Int @ts(bigint)
+}
+
+/// Plain.
+record Plain {
+  /// Label.
+  label: String
+  /// On.
+  on: Bool
+  /// Kept.
+  kept: ref ks
+}
+
+/// Shape.
+variant Shape {
+  /// Dot.
+  dot
+  /// Sized.
+  sized {
+    /// N.
+    n: Int
+  }
+}
+
+/// Named.
+variant Named {
+  /// A.
+  a {
+    /// S.
+    s: String
+  }
+  /// B.
+  b
+}
+
+/// counts.
+@ts(bigint)
+export fn counts(p: Inner) -> Bool { return p.n > 0 }
+
+/// wide.
+@ts(bigint)
+export fn wide(w: Wide) -> Bool { return w.v > 0 }
+
+/// deep.
+@ts(bigint)
+export fn deep(o: Outer) -> Bool { return o.inside.n > 0 }
+
+/// maybe.
+@ts(bigint)
+export fn maybe(o: Inner?) -> Bool { return o != none }
+
+/// shaped.
+@ts(bigint)
+export fn shaped(s: Shape) -> Bool { return s is dot }
+
+/// labelled.
+@ts(bigint)
+export fn labelled(p: Plain) -> Bool { return p.on }
+
+/// named.
+@ts(bigint)
+export fn named(v: Named) -> Bool { return v is b }
+
+/// Unit.
+enum Unit {
+  /// Count.
+  count
+  /// Label.
+  label
+}
+
+/// Amount.
+type Amount(u: Unit) = match u { count => Int, label => String }
+
+/// Words.
+type Words(u: Unit) = match u { count => String, label => Bool }
+
+/// Measured.
+record Measured {
+  /// Unit.
+  unit: Unit
+  /// Amount.
+  amount: Amount(unit)
+}
+
+/// Worded.
+record Worded {
+  /// Unit.
+  unit: Unit
+  /// Words.
+  words: Words(unit)
+}
+
+/// Chain.
+record Chain {
+  /// Label.
+  label: String
+  /// Next.
+  next: Chain?
+}
+
+/// Pointing.
+record Pointing {
+  /// Target.
+  target: ref ks
+}
+
+/// measured.
+@ts(bigint)
+export fn measured(m: Measured) -> Bool { return m.unit == count }
+
+/// listed.
+@ts(bigint)
+export fn listed(xs: [Inner]) -> Bool { return xs.len() > 0 }
+
+/// mapped.
+@ts(bigint)
+export fn mapped(m: {String: Inner}) -> Bool { return m.len() > 0 }
+
+/// worded.
+@ts(bigint)
+export fn worded(w: Worded) -> Bool { return w.unit == count }
+
+/// chained.
+@ts(bigint)
+export fn chained(ch: Chain) -> Bool { return ch.next != none }
+
+/// pointing.
+@ts(bigint)
+export fn pointing(p: Pointing) -> Bool { return p.target.id > 0 }
+
+/// Node.
+record Node {
+  /// N.
+  n: Int
+  /// Next.
+  next: Node?
+}
+
+/// Ping.
+record Ping {
+  /// Label.
+  label: String
+  /// Pong.
+  pong: Pong?
+}
+
+/// Pong.
+record Pong {
+  /// Ping.
+  ping: Ping?
+}
+
+/// Pack.
+variant Pack {
+  /// Packed.
+  packed {
+    /// Item.
+    item: Outer
+  }
+  /// Empty.
+  empty
+}
+
+/// Faulty.
+record Faulty {
+  /// Bad.
+  bad: [Missing]
+}
+
+/// Span.
+type Span(u: Unit) = match u { count => Duration, label => String }
+
+/// Delay.
+type Delay(u: Unit) = Span(u)
+
+/// Timed.
+record Timed {
+  /// Unit.
+  unit: Unit
+  /// Delay.
+  delay: Delay(unit)?
+}
+
+/// nodes.
+@ts(bigint)
+export fn nodes(nd: Node) -> Bool { return nd.next != none }
+
+/// pinged.
+@ts(bigint)
+export fn pinged(p: Ping) -> Bool { return p.pong != none }
+
+/// keyed.
+@ts(bigint)
+export fn keyed(m: {Int: String}) -> Bool { return m.len() > 0 }
+
+/// waits.
+@ts(bigint)
+export fn waits(d: Duration?) -> Bool { return d != none }
+
+/// packed.
+@ts(bigint)
+export fn packed(p: Pack) -> Bool { return p is empty }
+
+/// made.
+@ts(bigint)
+export fn made(b: Bool) -> Inner { return { n: if b { 1 } else { 2 } } }
+
+/// faulty.
+@ts(bigint)
+export fn faulty(fl: Faulty) -> Bool { return true }
+
+/// narrow.
+@ts(bigint)
+export fn narrow(x: Float32) -> Float32 { return x }
+
+/// unitOnly.
+@ts(bigint)
+export fn unitOnly(u: Unit) -> Bool { return u == count }
+
+/// timed.
+@ts(bigint)
+export fn timed(t: Timed) -> Bool { return t.unit == count }
+
+/// Inner variant.
+variant V2 {
+  /// Counted.
+  counted {
+    /// N.
+    n: Int
+  }
+  /// None.
+  zero
+}
+
+/// Outer variant.
+variant V1 {
+  /// Wrapped.
+  wrapped {
+    /// Inside.
+    inside: V2
+  }
+  /// Bare.
+  bare
+}
+
+/// nested.
+@ts(bigint)
+export fn nested(v: V1) -> Bool { return v is bare }
+-- findings.txt --
+error[E1118]  a/a.canon:15:7
+  @ts is not allowed on this method or check
+
+error[E2102]  a/a.canon:47:21
+  unknown name Nope (did you mean Node?)
+
+error[E1118]  a/a.canon:50:5
+  @ts is not allowed on this top-level declaration
+
+error[E1118]  a/a.canon:54:5
+  @ts is not allowed on this top-level declaration
+
+error[E1118]  a/a.canon:58:5
+  @ts is not allowed on this top-level declaration
+
+error[E1118]  a/a.canon:61:5
+  @ts is not allowed on this top-level declaration
+
+error[E1118]  a/a.canon:64:5
+  @ts is not allowed on this top-level declaration
+
+error[E1118]  a/a.canon:138:5
+  @ts is not allowed on this top-level declaration
+
+error[E1118]  a/a.canon:142:5
+  @ts is not allowed on this top-level declaration
+
+error[E1118]  a/a.canon:202:5
+  @ts is not allowed on this top-level declaration
+
+error[E1118]  a/a.canon:206:5
+  @ts is not allowed on this top-level declaration
+
+error[E1118]  a/a.canon:210:5
+  @ts is not allowed on this top-level declaration
+
+error[E2102]  a/a.canon:249:9
+  unknown name Missing
+
+error[E1118]  a/a.canon:271:5
+  @ts is not allowed on this top-level declaration
+
+error[E1118]  a/a.canon:295:5
+  @ts is not allowed on this top-level declaration
+
+error[E1118]  a/a.canon:299:5
+  @ts is not allowed on this top-level declaration
+
+16 errors, 0 warnings in 1 package (…)

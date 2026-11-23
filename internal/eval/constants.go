@@ -109,7 +109,6 @@ const (
 const (
 	exponent    = "e"
 	decimalBase = 10
-	floatBits   = 64
 	pairNames   = 2
 	indexFrom   = 16
 )

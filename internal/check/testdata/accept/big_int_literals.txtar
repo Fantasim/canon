@@ -1,0 +1,75 @@
+TYPES.md §5.3 (TYP-10): an integer literal where a Float or a Float32 is expected becomes that float, rounded once to its width, past 64 bits too: a let, pow's x, a Float32 (rounded once from the exact value, not through binary64), a refined Float, a list element beside a Float32 sibling, an if branch beside a Float one, an operand and an optional; negated (DECISIONS 582): both widths, the single-rounding Float32 case, a refined Float, a list operand and a built-in's argument. Each check states the evaluated value.
+-- a/a.canon --
+package a
+
+local record R {
+  a: Float32
+}
+
+local let r: R = { a: 0.5 }
+
+local let f: Float = 1.5
+
+local let n: Int = 3
+
+local let c: Bool = false
+
+local let z1: Float = 99999999999999999999
+
+local let z2: Float = pow(99999999999999999999, n)
+
+local let z3: Float32 = 1180591691086155481089
+
+local let z4: Float(..1e21) = 99999999999999999999
+
+local let z5 = [r.a, 99999999999999999999]
+
+local let z6 = if c { f } else { 99999999999999999999 }
+
+local let z7: Float = f + 99999999999999999999
+
+local let z8: Float? = 99999999999999999999
+
+local let z9: Float32 = 99999999999999999999
+
+local let xs: [Float] = [-100000000000000000000.0, f]
+
+local let n1: Float = -99999999999999999999
+
+local let n2: Float32 = -1180591691086155481089
+
+local let n3: Float(-1e21..) = -99999999999999999999
+
+local let n4 = xs == [-99999999999999999999, f]
+
+local let n5 = min(f, -99999999999999999999)
+
+check z1 == 100000000000000000000.0 else "z1"
+
+check z2 == pow(100000000000000000000.0, 3) else "z2"
+
+check z3 == 1180591761454899658752 else "z3"
+
+check z3 > 1180591620717411303424 else "z3"
+
+check z4 == 100000000000000000000.0 else "z4"
+
+check z5[1] == 100000000000000000000.0 else "z5"
+
+check z6 == 100000000000000000000.0 else "z6"
+
+check z7 == 100000000000000000000.0 else "z7"
+
+check (z8 ?? 0.0) == 100000000000000000000.0 else "z8"
+
+check z9 == 100000002004087734272 else "z9"
+
+check n1 == -100000000000000000000.0 else "n1"
+
+check n2 == -1180591761454899658752 else "n2"
+
+check n3 == -100000000000000000000.0 else "n3"
+
+check n4 else "n4"
+
+check n5 == -100000000000000000000.0 else "n5"

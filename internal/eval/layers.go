@@ -112,7 +112,7 @@ func (r *run) amend(obj check.Object, blk *syntax.AmendBlock, a *syntax.Amendmen
 func (r *run) rhs(m *amending) value.Value {
 	outer := r.dep
 	r.dep = m.dep
-	v := r.evalAt(m.a.Value, m.located())
+	v := r.evalStored(m.a.Value, m.located())
 	r.dep = outer
 	if v == nil {
 		return nil

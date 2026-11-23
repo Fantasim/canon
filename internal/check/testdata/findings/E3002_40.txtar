@@ -1,0 +1,40 @@
+TYPES.md §7.5, DECISIONS 534: a list literal compared with a value that is no list is E3002, whatever its elements; the operand's settling of float widths applies only to a list or map literal against a list or map.
+-- a/a.canon --
+package a
+
+local record R {
+  a: Float32
+}
+
+local let r: R = { a: 0.5 }
+
+local let c: Bool = true
+
+local let f: Float = 1.5
+
+local let xs: [Float32] = [r.a]
+
+local let bools = c == [true]
+
+local let floats = f == [1.0]
+
+local let narrow = r.a == [0.5]
+
+local let chained = xs == [r.a] == [true]
+-- findings.txt --
+error[E3002]  a/a.canon:15:24
+  expected Bool, found [Bool]
+
+error[E3002]  a/a.canon:17:25
+  expected Float, found [Float]
+
+error[E3002]  a/a.canon:19:27
+  expected Float32, found [Float]
+
+error[E1128]  a/a.canon:21:33
+  comparisons do not chain: write "a < b and b < c"
+
+error[E3002]  a/a.canon:21:36
+  expected Bool, found [Bool]
+
+5 errors, 0 warnings in 1 package (…)

@@ -1,0 +1,12 @@
+TYPES.md §5.3, STDLIB.md §2.2: an Int variable given to sqrt, whose parameter takes a float of either width, is E3311 naming Float(n), the way out.
+-- a/a.canon --
+package a
+
+local let n: Int = 4
+
+local let root = sqrt(n)
+-- findings.txt --
+error[E3311]  a/a.canon:5:23
+  n is an Int; write Float(n)
+
+1 error, 0 warnings in 1 package (…)

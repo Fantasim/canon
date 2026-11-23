@@ -164,7 +164,7 @@ func (c *checker) contextOperand(env *env, e syntax.Expr, w types.Type) types.Ty
 	return t
 }
 
-// exprType is what a context-dependent operand takes from t: Int, Float, or t's list; nil otherwise (TYPES.md §7.2, §7.3).
+// exprType is what a context-dependent operand takes from t: Int, a float of t's width, or t's list; nil otherwise (TYPES.md §5.1, §7.2, §7.3).
 func exprType(t types.Type) types.Type {
 	u := unwrap(t)
 	if u == nil {
@@ -174,7 +174,7 @@ func exprType(t types.Type) types.Type {
 	case types.Int:
 		return types.IntType
 	case types.Float:
-		return types.FloatType
+		return floatWidth(u)
 	case types.List:
 		return u
 	default:
@@ -210,8 +210,7 @@ func (c *checker) comparedOperand(env *env, b *syntax.BinaryExpr, e syntax.Expr,
 	return c.operand(env, e, other)
 }
 
-// operand types the checked operand from the other's type: a name, `[]` or `{}` against it,
-// `none` as None, a numeric literal as a Float where the other is one.
+// operand types the checked operand from the other's: a name, `[]`, `{}`, `none`, a literal of its float width (TYPES.md §5.3).
 func (c *checker) operand(env *env, e syntax.Expr, other types.Type) types.Type {
 	switch inner(e).(type) {
 	case *syntax.NoneLit:
@@ -222,17 +221,14 @@ func (c *checker) operand(env *env, e syntax.Expr, other types.Type) types.Type 
 			}
 		}
 		return types.NoneType
-	case *syntax.IntLit:
+	case *syntax.IntLit, *syntax.FloatLit:
 		if unwrap(other).Kind() == types.Float {
 			c.expr(env, e, unwrap(other))
 			return unwrap(other)
 		}
 		return c.synth(env, e)
 	case *syntax.IdentExpr, *syntax.ListLit, *syntax.BraceLit, *syntax.LambdaExpr:
-		if other.Kind() == types.Error {
-			return c.synth(env, e)
-		}
-		return c.checkedOperand(env, e, other)
+		return c.typedOperand(env, e, other)
 	case *syntax.StringLit, *syntax.RawStringLit:
 		if _, isUnion := unwrap(other).(*types.LitUnionType); isUnion {
 			return c.checkedOperand(env, e, other)
@@ -253,11 +249,12 @@ func (c *checker) checkedOperand(env *env, e syntax.Expr, other types.Type) type
 		want = &types.OptionalType{Elem: want}
 		in = env.with()
 		in.mode |= modeCompared
+	} else {
+		in = env.with()
+		in.mode |= modeOperand // a collection literal's elements keep their widths (DECISIONS 534)
+		in = in.operandOf(inner(e), want)
 	}
-	t := c.exprNode(in, inner(e), want)
-	if t == nil {
-		t = types.ErrorType
-	}
+	t := c.operandNode(in, inner(e), want)
 	for x := e; ; x = x.(*syntax.ParenExpr).X { // a paren has its operand's type (TYPES.md §5.1)
 		c.info.Types[x] = t
 		if _, isParen := x.(*syntax.ParenExpr); !isParen {
@@ -447,12 +444,12 @@ func (c *checker) arithmetic(env *env, e *syntax.BinaryExpr, tx, ty types.Type) 
 	return types.ErrorType
 }
 
-// arithResult is the result of op on two scalar operands, nil when the table has no row.
+// arithResult is the result of op on two scalar operands at their width, nil when the table has no row.
 func arithResult(op syntax.TokenKind, a, b types.Type) types.Type {
 	ka, kb := a.Kind(), b.Kind()
 	for _, row := range arithRows {
 		if row.ka == ka && row.kb == kb && row.ops[op] {
-			return row.result
+			return arithWidth(row.result, a, b)
 		}
 	}
 	return nil

@@ -58,6 +58,7 @@ func (c *checker) joinAll(env *env, at syntax.Node, branches []syntax.Expr) (typ
 // joinTypes joins already typed branches; an erroneous branch makes it the error type, silently.
 func (c *checker) joinTypes(env *env, at syntax.Node, branches []syntax.Expr, ts []types.Type) (types.Type, bool) {
 	if slices.ContainsFunc(ts, c.erroneous) {
+		c.literalBranches(env, branches, ts)
 		return types.ErrorType, false
 	}
 	j := ts[0]
@@ -65,6 +66,7 @@ func (c *checker) joinTypes(env *env, at syntax.Node, branches []syntax.Expr, ts
 		next, ok := c.join2(j, ts[i], branches[:i], branches[i])
 		if !ok {
 			c.report(env, diag.E3308.At(env.span(branches[i]), j, ts[i]))
+			c.literalBranches(env, branches, ts)
 			return types.ErrorType, false
 		}
 		j = next
@@ -84,16 +86,30 @@ func (c *checker) joinTypes(env *env, at syntax.Node, branches []syntax.Expr, ts
 	return j, true
 }
 
-// join2 joins two branch types with the literal rows of §6.4.
+// literalBranches judges the numeric literal branches of a join that failed, which their synthesis left to it, at their own type: E3201 or E3202 (TYPES.md §5.3).
+func (c *checker) literalBranches(env *env, branches []syntax.Expr, ts []types.Type) {
+	for i, b := range branches {
+		if ts[i].Kind() == types.Error || !isNumValue(b) {
+			continue
+		}
+		if isFloatLiteral(b) {
+			c.checkLiteral(env, b, types.FloatType)
+		} else {
+			c.checkLiteral(env, b, types.IntType)
+		}
+	}
+}
+
+// join2 joins two branch types with the literal rows of §6.4: a numeric literal takes the float of the other branches.
 func (c *checker) join2(a, b types.Type, before []syntax.Expr, next syntax.Expr) (types.Type, bool) {
 	switch {
 	case a == emptyList && b.Base().Kind() == types.List, a == emptyMap && anyMap(b):
 		return b, true
 	case b == emptyList && a.Base().Kind() == types.List, b == emptyMap && anyMap(a):
 		return a, true
-	case a.Base().Kind() == types.Float && isIntLiteral(next):
+	case a.Base().Kind() == types.Float && isNumLiteral(next):
 		return a, true
-	case b.Base().Kind() == types.Float && allIntLiterals(before):
+	case b.Base().Kind() == types.Float && allNumLiterals(before):
 		return b, true
 	case c.sameKept(a, b):
 		return a, true
@@ -113,9 +129,9 @@ func (c *checker) sameKept(a, b types.Type) bool {
 	return isDep && c.keptDepMap(d) && types.Identical(a, b)
 }
 
-func allIntLiterals(es []syntax.Expr) bool {
+func allNumLiterals(es []syntax.Expr) bool {
 	for _, e := range es {
-		if !isIntLiteral(e) {
+		if !isNumLiteral(e) {
 			return false
 		}
 	}

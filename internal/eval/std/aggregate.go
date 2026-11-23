@@ -202,14 +202,18 @@ func seqCount(h Host, c *Call) (value.Value, bool) {
 	return c.intv(int64(n)), true
 }
 
-// seqSum adds left to right: E4101 for Int and Duration, E4104 for Float (STDLIB.md §4.3).
+// seqSum adds left to right, a Float32 list in binary32: E4101 for Int and Duration, E4104 for floats (STDLIB.md §4.3).
 func seqSum(h Host, c *Call) (value.Value, bool) {
 	acc := zeroOf(c.Result, c.Prov)
+	step := add
+	if isFloat32(c.Result) {
+		step = add32
+	}
 	for _, x := range Elems(c.Recv) {
 		if !h.Charge(1) {
 			return nil, false
 		}
-		next, ok := add(h, acc, x, c.Prov)
+		next, ok := step(h, acc, x, c.Prov)
 		if !ok {
 			return nil, false
 		}
@@ -218,11 +222,11 @@ func seqSum(h Host, c *Call) (value.Value, bool) {
 	return acc, true
 }
 
-// zeroOf is 0, 0.0 or 0s of a numeric type.
+// zeroOf is 0, 0.0 at the float's width, or 0s of a numeric type.
 func zeroOf(t types.Type, p *value.Prov) value.Value {
 	switch t.Base().Kind() {
 	case types.Float:
-		return &value.Float{T: types.FloatType, P: p}
+		return &value.Float{T: floatType(t), P: p}
 	case types.Duration:
 		return &value.Dur{P: p}
 	default:

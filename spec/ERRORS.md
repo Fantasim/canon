@@ -83,7 +83,7 @@ The rendered message is `Finding.Message` (API.md §4.1); the path prefix, the l
 | `Chain` | `[]string` | the elements as `Name`, joined by ` -> ` (a cycle lists its first element again at the end) |
 | `Type` | `diag.TypeArg` | the canonical type text (`types.Type.String()`, API.md `TypeInfo.Expr`) |
 | `Types` | `[]diag.TypeArg` | the elements as `Type`, joined by `, ` |
-| `Value` | `diag.ValueArg` | the canonical text form (STDLIB.md §9): strings quoted, durations as `1m30s` |
+| `Value` | `diag.ValueArg` | the canonical text form (STDLIB.md §9): strings quoted, durations as `1m30s`; a literal prints its value's canonical text, never its spelling (`1_000` is `1000`, `0xFF` is `255`), in full; only a float literal no binary64 holds prints as written, with its value's sign (DECISIONS 585) |
 | `Expr` | `source.Span` | the source text of the span, each run of whitespace (line breaks included) replaced by one space |
 | `Int` | `int64` | decimal, `-` for a negative number, no separators |
 | `Rune` | `rune` | `U+` and at least four upper-case hexadecimal digits (`U+001F`) |
@@ -550,7 +550,7 @@ Owner: GRAMMAR.md.
 | E1115 | error | syntax | GRAMMAR.md §2.7 | a regular expression outside a type refinement or `matches()` |
 | E1116 | error | syntax | GRAMMAR.md §12 | any other syntax error ("expected …, found …") |
 | E1117 | error | syntax | GRAMMAR.md §3.1 | two items on one line without a separator |
-| E1118 | error | syntax | GRAMMAR.md §8.1 | an annotation in a position it does not allow (the checker judges `@ts(bigint)`'s integer-position site and on an export fn (540), DECISIONS 279) |
+| E1118 | error | syntax | GRAMMAR.md §8.1 | an annotation in a position it does not allow (the checker judges `@ts(bigint)`'s integer-position site and on an export fn (540, 581), DECISIONS 279) |
 | E1119 | error | syntax | GRAMMAR.md §8.2 | an annotation argument of the wrong kind or value, missing, or exclusive with another (the checker judges a `@files` template's segment types and methods, GRAMMAR.md §8.4, DECISIONS 570) |
 | E1120 | error | syntax | GRAMMAR.md §8.1 | the same annotation twice at one position |
 | E1121 | error | syntax | GRAMMAR.md §6.7 | a positional argument after a named one, or an argument given twice |

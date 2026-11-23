@@ -214,7 +214,7 @@ func (r *run) substitution(obj check.Object, e syntax.Expr) value.Value {
 		r.coll = &collHint{c: c, at: at}
 	}
 	r.dep, r.sub = &depCtx{field: obj.Type(), at: e}, obj
-	v := r.evalAt(e, at)
+	v := r.evalStored(e, at)
 	r.coll, r.dep, r.sub = coll, dep, sub
 	return v
 }

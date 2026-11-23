@@ -1,0 +1,16 @@
+STDLIB.md §2.2; TYPES.md §6.4, §12.2; DECISIONS 532: pow's row is chosen by the static type of its exponent; an if whose branches are an Int and a Float has none, which is E3308 at the if, and no second finding.
+-- a/a.canon --
+package a
+
+local let f: Float = 1.5
+
+local let n: Int = 3
+
+local let c: Bool = true
+
+local let p = pow(f, if c { n } else { 2.5 })
+-- findings.txt --
+error[E3308]  a/a.canon:9:40
+  branches have incompatible types Int and Float
+
+1 error, 0 warnings in 1 package (…)

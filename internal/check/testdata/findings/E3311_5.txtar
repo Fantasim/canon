@@ -1,0 +1,26 @@
+TYPES.md §5.3, §7.2; DECISIONS 460: where a Float is expected, a parenthesised or doubly negated integer literal is not a literal token, so it is an Int expression (E3311), as -(2) is; its operand past 64 bits is still E3201 on the operand.
+-- a/a.canon --
+package a
+
+local let small: Float = -(2)
+
+local let paren: Float = -(99999999999999999999)
+
+local let twice: Float = -(-99999999999999999999)
+-- findings.txt --
+error[E3311]  a/a.canon:3:26
+  -(2) is an Int; write Float(-(2))
+
+error[E3311]  a/a.canon:5:26
+  -(99999999999999999999) is an Int; write Float(-(99999999999999999999))
+
+error[E3201]  a/a.canon:5:28
+  99999999999999999999 does not fit Int
+
+error[E3311]  a/a.canon:7:26
+  -(-99999999999999999999) is an Int; write Float(-(-99999999999999999999))
+
+error[E3201]  a/a.canon:7:28
+  -99999999999999999999 does not fit Int
+
+5 errors, 0 warnings in 1 package (…)

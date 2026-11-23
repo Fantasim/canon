@@ -1,0 +1,33 @@
+TYPES.md §5.3, DECISIONS 534, 572: a numeric literal in an operand is statically checked once, at the width it settles to: beside a Float32 non-literal it is a Float32 literal, and one that overflows binary32 is E3202, in a collection operand and in a numeric binding's argument; beside a Float one it is a Float and fits.
+-- a/a.canon --
+package a
+
+local record R {
+  a: Float32
+}
+
+local let r: R = { a: 1.0 }
+
+local let f: Float = 1.5
+
+local let c: Bool = true
+
+local let ys: [Float] = [f, f]
+
+local let xs: [Float32] = [r.a, r.a]
+
+local let wide = ys == [1e39, r.a]
+
+local let viaBinding = min(f, if c { r.a } else { 1e39 })
+
+local let fits = xs == [1e39, f]
+
+local let fitsBinding = min(r.a, if c { f } else { 1e39 })
+-- findings.txt --
+error[E3202]  a/a.canon:17:25
+  1e+39 overflows Float32
+
+error[E3202]  a/a.canon:19:51
+  1e+39 overflows Float32
+
+2 errors, 0 warnings in 1 package (…)

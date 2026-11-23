@@ -1,0 +1,58 @@
+STDLIB.md §2.2, §2.5; TYPES.md §6.2, §12.2; DECISIONS 532, 537: pow's exponent of a type that is neither an integer nor a float is E3002 against Float, as before the Int row; a bit function given a Float (variable or literal), a Duration or a Bool is E3002 against Int, a float count included (and then no E4109).
+-- a/a.canon --
+package a
+
+local let f: Float = 1.5
+
+local let s: String = "x"
+
+local let d: Duration = 1s
+
+local let c: Bool = true
+
+local let p1 = pow(f, s)
+
+local let p2 = pow(f, d)
+
+local let p3 = pow(f, c)
+
+local let b1 = bitAnd(f, 1)
+
+local let b2 = bitOr(1, 2.5)
+
+local let b3 = bitXor(d, 1)
+
+local let b4 = bitNot(c)
+
+local let b5 = shiftLeft(f, 1)
+
+local let b6 = shiftRight(1, 70.0)
+-- findings.txt --
+error[E3002]  a/a.canon:11:23
+  expected Float, found String
+
+error[E3002]  a/a.canon:13:23
+  expected Float, found Duration
+
+error[E3002]  a/a.canon:15:23
+  expected Float, found Bool
+
+error[E3002]  a/a.canon:17:23
+  expected Int, found Float
+
+error[E3002]  a/a.canon:19:25
+  expected Int, found Float
+
+error[E3002]  a/a.canon:21:23
+  expected Int, found Duration
+
+error[E3002]  a/a.canon:23:23
+  expected Int, found Bool
+
+error[E3002]  a/a.canon:25:26
+  expected Int, found Float
+
+error[E3002]  a/a.canon:27:30
+  expected Int, found Float
+
+9 errors, 0 warnings in 1 package (…)

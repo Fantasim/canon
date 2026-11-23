@@ -12,7 +12,7 @@ func (c *checker) coalesce(env *env, e *syntax.BinaryExpr, want types.Type) type
 	if want != nil {
 		ta = c.expr(env.carry(e, e.X), e.X, optionalOf(want))
 	} else {
-		ta = c.expr(env.join(), e.X, nil)
+		ta = c.expr(leftEnv(env, e.X), e.X, nil)
 	}
 	if k := ta.Base().Kind(); k != types.Optional && k != types.None && k != types.Error && !c.unsureRead(e.X) {
 		c.warn(env, diag.W3401.At(env.span(e.X), env.span(e.X), e.Op.String()))
@@ -33,6 +33,14 @@ func (c *checker) coalesce(env *env, e *syntax.BinaryExpr, want types.Type) type
 		return optionalOf(elem)
 	}
 	return elem
+}
+
+// leftEnv is the env `??` synthesizes its left side in: a join, so `none` and `[]` type, but never for a numeric literal, which no join judges afterwards (TYPES.md §5.3).
+func leftEnv(env *env, x syntax.Expr) *env {
+	if isNumValue(x) {
+		return env
+	}
+	return env.join()
 }
 
 // fallback types the right side of `??` against T, or T? when it is itself optional.

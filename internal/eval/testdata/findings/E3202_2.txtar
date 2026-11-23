@@ -1,0 +1,80 @@
+EVALUATION.md §4.3, TYPES.md §6.2, API.md F12, DECISIONS 464, 534: a Float that overflows binary32 where a storage point takes it as a Float32 is reported once, at the value, naming its holder: an argument, a return annotation, a typed local let, an element of a returned list, a field of a record built in a function, an assigned var.
+-- a/a.canon --
+/// A.
+package a
+
+local record P {
+  w: Float32
+}
+
+local let f: Float = 1e38
+
+local fn take(x: Float32) -> Bool {
+  return x > 0.0
+}
+
+local fn give(y: Float) -> Float32 {
+  return y * 20.0
+}
+
+local fn inLet(y: Float) -> Bool {
+  let z: Float32 = y * 30.0
+  return z > 0.0
+}
+
+local fn listed(y: Float) -> [Float32] {
+  return [y * 40.0]
+}
+
+local fn built(y: Float) -> P {
+  return P { w: y * 50.0 }
+}
+
+local fn assigned(y: Float) -> Bool {
+  var v: Float32 = 0.0
+  v = y * 60.0
+  return v > 0.0
+}
+
+local let a: Bool = take(f * 10.0)
+
+local let b: Float32 = give(f)
+
+local let c: Bool = inLet(f)
+
+local let d: [Float32] = listed(f)
+
+local let e: P = built(f)
+
+local let g: Bool = assigned(f)
+-- findings.txt --
+error[E3202]  a/a.canon:15:10
+  2e+39 overflows Float32
+  expected by a/a.canon:14 (Float32)
+  in give (a/a.canon:39)
+
+error[E3202]  a/a.canon:19:20
+  3e+39 overflows Float32
+  expected by a/a.canon:19 (z: Float32)
+  in inLet (a/a.canon:41)
+
+error[E3202]  a/a.canon:24:11
+  4e+39 overflows Float32
+  expected by a/a.canon:23 ([Float32])
+  in listed (a/a.canon:43)
+
+error[E3202]  a/a.canon:28:17
+  5e+39 overflows Float32
+  expected by a/a.canon:5 (w: Float32)
+  in built (a/a.canon:45)
+
+error[E3202]  a/a.canon:33:7
+  6e+39 overflows Float32
+  expected by a/a.canon:32 (v: Float32)
+  in assigned (a/a.canon:47)
+
+error[E3202]  a/a.canon:37:26
+  1e+39 overflows Float32
+  expected by a/a.canon:10 (x: Float32)
+
+6 errors, 0 warnings in 1 package (…)

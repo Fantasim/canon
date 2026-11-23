@@ -1,0 +1,14 @@
+STDLIB.md §1.1, DECISIONS 572: a numeric binding whose arguments are all ifs, each with a result that needs a type, reports E3008 once, at the first; the later ones are checked against its error, as an argument checked after a failed binding is.
+-- a/a.canon --
+package a
+
+local let c: Bool = true
+
+local let n: Int = 3
+
+local let m = min(if c { n } else { 1 + 2 }, if c { n } else { 3 * 4 })
+-- findings.txt --
+error[E3008]  a/a.canon:7:37
+  cannot infer the type of this expression; add a type
+
+1 error, 0 warnings in 1 package (…)

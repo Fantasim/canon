@@ -269,6 +269,8 @@ func satisfies(t types.Type, k constraint) bool {
 		return mapKey(t)
 	case consString:
 		return t.Base().Kind() == types.String
+	case consFlt:
+		return t.Base().Kind() == types.Float
 	default:
 	}
 	return true

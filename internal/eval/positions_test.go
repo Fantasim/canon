@@ -63,12 +63,12 @@ func TestEntryPositions(t *testing.T) {
 	expectMarks(t, b, []string{"uPlain", "uPlainIndexOf", "uMapped", "uRange"}, false)
 }
 
-// EVALUATION.md §13.1: each carrying rule keeps the mark; nothing else carries it.
+// EVALUATION.md §13.1: each carrying rule keeps the mark, Float32(x) as Float(x) (DECISIONS 534); nothing else carries it.
 func TestPositionCarried(t *testing.T) {
 	b := positionsBuild(t)
 	expectMarks(t, b, []string{
 		"i1", "s1", "mAdd", "mAddRight", "mSub", "mMul", "mDiv", "mMod", "mNeg", "mTemplate", "mSpec",
-		"mStrPlus", "mStrPlusRight", "mInt", "mFloat", "mString", "mJoin", "mPassed", "mRec",
+		"mStrPlus", "mStrPlusRight", "mInt", "mFloat", "mFloat32", "mString", "mJoin", "mPassed", "mRec",
 		"mSpread", "mLayered", "mInFn", "mDefault",
 	}, true)
 	expectMarks(t, b, []string{

@@ -1,0 +1,40 @@
+EVALUATION.md §6.2, TYPES.md §7.3, STDLIB.md §2.1, §4.3: a binary32 operation that rounds to an infinity, a Float32 zero divisor, Float32(x) of a Float beyond binary32 and a Float32 sum that overflows are E4104.
+-- a/a.canon --
+/// A.
+package a
+
+local record R {
+  m: Float32
+  a: Float32
+}
+
+local let r: R = { m: 3e38, a: 1.5 }
+
+local let wide: Float = 3.4028235677973366e38
+
+local let product: Float32 = r.m * r.m
+
+local let quotient: Float32 = r.a / 0.0
+
+local let negQuotient: Float32 = r.a / -0.0
+
+local let converted: Float32 = Float32(wide)
+
+local let total: Float32 = [r.m, r.m].sum()
+-- findings.txt --
+error[E4104]  a/a.canon:13:30
+  product: r.m * r.m is not a finite number
+
+error[E4104]  a/a.canon:15:31
+  quotient: r.a / 0.0 is not a finite number
+
+error[E4104]  a/a.canon:17:34
+  negQuotient: r.a / -0.0 is not a finite number
+
+error[E4104]  a/a.canon:19:32
+  converted: Float32(wide) is not a finite number
+
+error[E4104]  a/a.canon:21:28
+  total: [r.m, r.m].sum() is not a finite number
+
+5 errors, 0 warnings in 1 package (…)

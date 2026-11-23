@@ -19,7 +19,7 @@ func (c *checker) expr(env *env, e syntax.Expr, want types.Type) types.Type {
 	if env.joining() && !joinable(e) {
 		env = env.noJoin()
 	}
-	t := c.exprNode(env, e, want)
+	t := c.exprNode(env.operandOf(e, want), e, want)
 	if t == nil {
 		t = types.ErrorType
 	}
@@ -49,11 +49,13 @@ func (env *env) written(n syntax.Node) string {
 	return writtenIn(env.file, n)
 }
 
-// joinable is a branch a join types: `none`, `[]`, `{}`, an if or a match (TYPES.md §6.4).
+// joinable is a branch a join types: `none`, `[]`, `{}`, an if, a match, or a numeric literal, negated or not, which joinTypes judges (TYPES.md §6.4).
 func joinable(e syntax.Expr) bool {
 	switch x := e.(type) {
-	case *syntax.NoneLit, *syntax.IfExpr, *syntax.MatchExpr:
+	case *syntax.NoneLit, *syntax.IfExpr, *syntax.MatchExpr, *syntax.IntLit, *syntax.FloatLit:
 		return true
+	case *syntax.UnaryExpr:
+		return isNumValue(x)
 	case *syntax.ListLit:
 		return len(x.Elems) == 0
 	case *syntax.BraceLit:
@@ -109,7 +111,7 @@ func (c *checker) literalNode(env *env, e syntax.Expr, want types.Type) types.Ty
 	case *syntax.IntLit:
 		return c.intLit(env, e, want)
 	case *syntax.FloatLit:
-		return types.FloatType
+		return c.floatLit(env, e, want)
 	case *syntax.DurationLit:
 		return types.DurationType
 	case *syntax.StringLit:
@@ -159,7 +161,7 @@ func cmpType(want types.Type) types.Type {
 
 // intLit is an integer literal: Int, E3201 alone past 64 bits (a negation's operand is negationRange's), or a key when the expected type is a ref (TYPES.md §4.1, §7.2; DECISIONS 460).
 func (c *checker) intLit(env *env, e *syntax.IntLit, want types.Type) types.Type {
-	if want == nil && !e.Value.IsInt64() && syntax.Expr(e) != env.negand {
+	if want == nil && !e.Value.IsInt64() && syntax.Expr(e) != env.negand && !env.joining() { // a branch is judged at its join's type (TYPES.md §5.3)
 		c.limitFinding(env, e, types.IntType, e.Value.String())
 	}
 	if coll := c.keyTarget(want); coll != nil && c.keyedByInt(coll) {

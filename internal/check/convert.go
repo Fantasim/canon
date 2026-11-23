@@ -10,6 +10,8 @@ import (
 
 // accept is `e ⇐ want` once e is typed s (TYPES.md §6.2).
 func (c *checker) accept(env *env, e syntax.Expr, s, want types.Type) {
+	s = c.adoptLiteral(e, s, want)
+	want = operandWant(env, e, s, want)
 	e = inner(e)
 	if s.Kind() == types.Error || want.Kind() == types.Error || c.refusedNow(want) || c.dependentLiteral(env, e, s, want) {
 		return
@@ -25,11 +27,13 @@ func (c *checker) accept(env *env, e syntax.Expr, s, want types.Type) {
 	if conv != nil {
 		c.info.Conv[e] = conv
 	}
-	c.checkLiteral(env, e, want)
+	if !c.deferLiteral(env, e, want) {
+		c.checkLiteral(env, e, want)
+	}
 }
 
 // mismatch reports why s is not assignable to want: E3403 for an optional (or none) where its
-// present form would do, E3311 for an Int where a Float is expected, else E3002.
+// present form would do, E3311 for an Int where a float is expected, else E3002.
 func (c *checker) mismatch(env *env, e syntax.Expr, s, want types.Type) {
 	sb := s.Base()
 	switch {
@@ -39,6 +43,8 @@ func (c *checker) mismatch(env *env, e syntax.Expr, s, want types.Type) {
 		c.report(env, diag.E3403.At(env.span(e), want, foundOptional(s, want)))
 	case sb.Kind() == types.Optional && c.assignable(sb.(*types.OptionalType).Elem, want):
 		c.report(env, diag.E3403.At(env.span(e), want, foundOptional(s, want)))
+	case sb.Kind() == types.Int && isFloat32(want):
+		c.report(env, diag.E3311.AtFloat32(env.span(e), env.span(e)))
 	case sb.Kind() == types.Int && want.Base().Kind() == types.Float:
 		c.report(env, diag.E3311.AtFloat(env.span(e), env.span(e)))
 	default:
@@ -175,12 +181,12 @@ func isIntLiteral(e syntax.Expr) bool {
 	}
 }
 
-// floatTarget reports Float or Float? as an expected type.
+// floatTarget reports a float of either width, optional or not, as an expected type.
 func floatTarget(want types.Type) bool {
 	return unwrap(want).Kind() == types.Float
 }
 
-// intToFloat is the conversion of an integer literal to Float, wrapped when want is Float?.
+// intToFloat is the conversion of an integer literal to the float want expects, at its width, wrapped when want is optional (TYPES.md §5.3).
 func intToFloat(s, want types.Type) *Conversion {
 	f := &Conversion{Kind: ConvIntLitToFloat, From: s, To: unwrap(want)}
 	if want.Base().Kind() == types.Optional {
@@ -205,7 +211,7 @@ func (c *checker) convert(s, want types.Type) (*Conversion, bool) {
 	case sb.Kind() == types.DepMap && wb.Kind() != types.DepMap:
 		return c.convert(erasedView(sb), want)
 	case types.Identical(sb, wb):
-		return nil, true
+		return c.identicalConv(s, sb, want, wb)
 	case wb.Kind() == types.Optional:
 		return c.convertOptional(s, sb, want, wb.(*types.OptionalType))
 	case sb.Kind() == types.Optional || sb.Kind() == types.None:
@@ -259,7 +265,7 @@ func (c *checker) convertComposite(s, sb, want, wb types.Type) (*Conversion, boo
 		return c.convert(s, w.Of)
 	case *types.FuncType:
 		f, ok := sb.(*types.FuncType)
-		return nil, ok && slices.EqualFunc(f.Params, w.Params, alike) && c.assignable(f.Result, w.Result)
+		return nil, ok && slices.EqualFunc(f.Params, w.Params, alike) && c.assignable(f.Result, w.Result) && widthsAgree(f, w)
 	}
 	return nil, false
 }

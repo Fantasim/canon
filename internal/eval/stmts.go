@@ -63,11 +63,12 @@ func execLocal(r *run, s syntax.Stmt) flow {
 	case *syntax.VarStmt:
 		name, t, x = d.Name, d.Type, d.Value
 	}
-	v := r.eval(x)
-	if t != nil {
-		if obj := r.ev.info.Defs[name]; obj != nil {
-			v = r.store(v, obj.Type(), declSite(r.fr.file, name, t), nil)
-		}
+	obj := r.ev.info.Defs[name]
+	var v value.Value
+	if t != nil && obj != nil {
+		v = r.store(r.evalStored(x, nil), obj.Type(), declSite(r.fr.file, name, t), nil)
+	} else {
+		v = r.eval(x)
 	}
 	if v == nil || !r.bind(name, v) {
 		return flowAbort
@@ -144,7 +145,7 @@ func execContinue(*run, syntax.Stmt) flow { return flowContinue }
 // execReturn sets the frame's result; a bare return belongs to a test or a check.
 func execReturn(r *run, s syntax.Stmt) flow {
 	if x := s.(*syntax.ReturnStmt).Value; x != nil {
-		if r.fr.ret = r.eval(x); r.fr.ret == nil {
+		if r.fr.ret = r.evalStored(x, nil); r.fr.ret == nil {
 			return flowAbort
 		}
 	}

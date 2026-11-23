@@ -1,0 +1,93 @@
+TYPES.md §5.3: a float literal past binary64 is E3202 at the literal once, wherever its type is decided: synthesized alone (an untyped let, a list with no expected type, an interpolation, String(…), a negated one, inside a translated function), against a Float parameter, as a list element checked against [Float] or a built-in's bound argument; where a Float32 is expected, alone or through a join with a Float32, the binary32 check reports it (overflows Float32), never both.
+-- a/a.canon --
+package a
+
+emit go { out: "out/go/", package: "a" }
+
+local record R {
+  a: Float32
+}
+
+local let r: R = { a: 0.5 }
+
+local let f: Float = 1.5
+
+local let xs: [Float] = [f]
+
+local fn take(x: Float) -> Float { return x }
+
+local let untyped = 1e400
+
+local let argument = take(1e400)
+
+local let list = [1e400, f]
+
+local let text = "{1e400}"
+
+local let negated = -1e400
+
+local let paren = -(1e400)
+
+local let shown = String(1e400)
+
+local let narrow: Float32 = 1e400
+
+local let compared = xs == [1e400, f]
+
+local let least = min(f, 1e400)
+
+local let joined = [r.a, 1e400]
+
+local let branch = if f > 1.0 { 1e400 } else { r.a }
+
+/// Scaled.
+export fn scaled(x: Float) -> Float {
+  let big = 1e400
+  return x * 1e400 + big
+}
+-- findings.txt --
+error[E3202]  a/a.canon:17:21
+  1e400 is not a finite number
+
+error[E3202]  a/a.canon:19:27
+  1e400 is not a finite number
+  expected by a/a.canon:15 (x: Float)
+
+error[E3202]  a/a.canon:21:19
+  1e400 is not a finite number
+
+error[E3202]  a/a.canon:23:20
+  1e400 is not a finite number
+
+error[E3202]  a/a.canon:25:21
+  -1e400 is not a finite number
+
+error[E3202]  a/a.canon:27:19
+  -1e400 is not a finite number
+
+error[E3202]  a/a.canon:29:26
+  1e400 is not a finite number
+
+error[E3202]  a/a.canon:31:29
+  1e400 overflows Float32
+  expected by a/a.canon:31 (narrow: Float32)
+
+error[E3202]  a/a.canon:33:29
+  1e400 is not a finite number
+
+error[E3202]  a/a.canon:35:26
+  1e400 is not a finite number
+
+error[E3202]  a/a.canon:37:26
+  1e400 overflows Float32
+
+error[E3202]  a/a.canon:39:33
+  1e400 overflows Float32
+
+error[E3202]  a/a.canon:43:13
+  1e400 is not a finite number
+
+error[E3202]  a/a.canon:44:14
+  1e400 is not a finite number
+
+14 errors, 0 warnings in 1 package (…)

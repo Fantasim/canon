@@ -1,0 +1,29 @@
+TYPES.md §7.2, §7.4; STDLIB.md §9; DECISIONS 585: a range finding prints a literal value in its canonical text form, never as written: grouped digits and a hexadecimal literal read as their decimal digits, against a refinement (E3204) and a sized integer (E3201).
+-- a/a.canon --
+package a
+
+local let grouped: Int(0..10) = 1_000
+
+local let hex: Int(0..10) = 0xFF
+
+local let small: Int8 = 1_000
+
+local let byte: UInt8 = 0x1_00
+-- findings.txt --
+error[E3204]  a/a.canon:3:33
+  1000 is outside 0..10
+  expected by a/a.canon:3 (grouped: Int(0..10))
+
+error[E3204]  a/a.canon:5:29
+  255 is outside 0..10
+  expected by a/a.canon:5 (hex: Int(0..10))
+
+error[E3201]  a/a.canon:7:25
+  1000 does not fit Int8
+  expected by a/a.canon:7 (small: Int8)
+
+error[E3201]  a/a.canon:9:25
+  256 does not fit UInt8
+  expected by a/a.canon:9 (byte: UInt8)
+
+4 errors, 0 warnings in 1 package (…)

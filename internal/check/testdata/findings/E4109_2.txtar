@@ -1,0 +1,59 @@
+STDLIB.md §2.5; DECISIONS 537, 460: a shift count written as an integer literal, parenthesised or negated, outside 0..63 is E4109 at the count, statically; 0 and 63, a named constant, a variable and arithmetic of literals are not judged here (evaluation judges them). A user declaration named shiftLeft shadows the builtin and gets no finding.
+-- a/a.canon --
+package a
+
+const SHIFT = 64
+
+local let x: Int = 5
+
+local let a = shiftLeft(x, 64)
+
+local let b = shiftRight(x, -1)
+
+local let c = shiftLeft(x, (64))
+
+local let d = shiftRight(x, -(70))
+
+local let e = shiftLeft(n: 9223372036854775807, x: 1)
+
+local let ok1 = shiftLeft(x, 63)
+
+local let ok2 = shiftRight(x, 0)
+
+local let ok3 = shiftLeft(x, SHIFT)
+
+local let ok4 = shiftLeft(x, x)
+
+local let ok5 = shiftLeft(x, 60 + 4)
+
+local let ok6 = shiftRight(x, -(-63))
+
+local fn shifted(v: Int) -> Int {
+  return shiftLeft(v, 100) + shiftRight(v, 63)
+}
+-- b/b.canon --
+package b
+
+local fn shiftLeft(x: Int, n: Int) -> Int { return x + n }
+
+local let mine = shiftLeft(1, 64)
+-- findings.txt --
+error[E4109]  a/a.canon:7:28
+  shiftLeft: shift count 64 is outside 0..63; test or clamp the count before shifting
+
+error[E4109]  a/a.canon:9:29
+  shiftRight: shift count -1 is outside 0..63; test or clamp the count before shifting
+
+error[E4109]  a/a.canon:11:28
+  shiftLeft: shift count 64 is outside 0..63; test or clamp the count before shifting
+
+error[E4109]  a/a.canon:13:29
+  shiftRight: shift count -70 is outside 0..63; test or clamp the count before shifting
+
+error[E4109]  a/a.canon:15:28
+  shiftLeft: shift count 9223372036854775807 is outside 0..63; test or clamp the count before shifting
+
+error[E4109]  a/a.canon:30:23
+  shiftLeft: shift count 100 is outside 0..63; test or clamp the count before shifting
+
+6 errors, 0 warnings in 2 packages (…)

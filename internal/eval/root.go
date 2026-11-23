@@ -17,7 +17,7 @@ func (r *run) letValue(st *rootState, d *syntax.LetDecl) value.Value {
 	}
 	outer := r.dep
 	r.dep = &depCtx{field: obj.Type(), at: d.Value}
-	v := r.evalAt(d.Value, at)
+	v := r.evalStored(d.Value, at)
 	r.coll, r.dep = nil, outer
 	if v = r.addEntries(st, v, coll, at); v == nil {
 		return nil

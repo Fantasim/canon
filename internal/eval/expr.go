@@ -3,6 +3,7 @@ package eval
 import (
 	"strconv"
 
+	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
@@ -98,24 +99,43 @@ func (r *run) typeOf(e syntax.Expr) types.Type {
 func evalInt(r *run, e syntax.Expr, _ *vpath) value.Value {
 	x := e.(*syntax.IntLit)
 	if !x.Value.IsInt64() {
-		r.bug(e)
-		return nil
+		return r.bigLiteral(x)
 	}
 	return r.literal(&value.Int{V: x.Value.Int64(), T: types.IntType, P: r.prov(e, value.ProvLiteral)})
 }
 
-// evalFloat rounds the literal's exact decimal value to the nearest binary64.
+// bigLiteral is an integer literal past 64 bits the checker converted to a float: its exact value rounded once to that width (TYPES.md §5.3).
+func (r *run) bigLiteral(x *syntax.IntLit) value.Value {
+	c := r.ev.info.Conv[x]
+	for c != nil && c.Kind == check.ConvWrap {
+		c = c.Inner
+	}
+	if c == nil || c.Kind != check.ConvIntLitToFloat {
+		r.bug(x) // past 64 bits an Int is the checker's E3201 (TYPES.md §7.2)
+		return nil
+	}
+	t := floatOfWidth(c.To)
+	f, err := strconv.ParseFloat(x.Value.String(), t.Bits)
+	if err != nil {
+		r.bug(x) // an overflowing literal is the checker's E3202 (TYPES.md §5.3)
+		return nil
+	}
+	return r.literal(&value.Float{V: f, T: t, P: r.prov(x, value.ProvLiteral)})
+}
+
+// evalFloat rounds the literal's exact value once to its static width, never through binary64 (TYPES.md §5.3).
 func evalFloat(r *run, e syntax.Expr, _ *vpath) value.Value {
 	x := e.(*syntax.FloatLit)
-	f, err := strconv.ParseFloat(x.Coef.String()+exponent+strconv.FormatInt(x.Exp, decimalBase), floatBits)
+	t := floatOfWidth(r.typeOf(e))
+	f, err := strconv.ParseFloat(x.Coef.String()+exponent+strconv.FormatInt(x.Exp, decimalBase), t.Bits)
 	if err != nil {
-		r.bug(e)
+		r.bug(e) // an overflowing literal is the checker's E3202 (TYPES.md §5.3)
 		return nil
 	}
 	if x.Neg {
 		f = -f
 	}
-	return &value.Float{V: f, T: types.FloatType, P: r.prov(e, value.ProvLiteral)}
+	return &value.Float{V: f, T: t, P: r.prov(e, value.ProvLiteral)}
 }
 
 func evalDuration(r *run, e syntax.Expr, _ *vpath) value.Value {

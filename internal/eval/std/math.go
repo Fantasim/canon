@@ -10,10 +10,11 @@ import (
 
 // freeFunctions are STDLIB.md §2.
 var freeFunctions = map[string]builtin{
-	bInt: convInt, bFloat: convFloat, bString: convString, bAbs: mathAbs, bMin: mathMin,
+	bInt: convInt, bFloat: convFloat, bFloat32: convFloat32, bString: convString, bAbs: mathAbs, bMin: mathMin,
 	bMax: mathMax, bClamp: mathClamp, bFloor: mathFloor, bCeil: mathCeil, bRound: mathRound,
 	bSqrt: mathSqrt, bPow: mathPow, bReachable: graphReachable, bCycles: graphCycles,
-	bTopoSort: graphTopoSort, bPositional: positional,
+	bTopoSort: graphTopoSort, bPositional: positional, bBitAnd: bitFold(bitAnd), bBitOr: bitFold(bitOr),
+	bBitXor: bitFold(bitXor), bBitNot: bitNot, bShiftLeft: shift(shiftLeft), bShiftRight: shift(shiftRight),
 }
 
 // convInt is Int(x): a Float truncated (E4103), an integer of any width as Int.
@@ -86,14 +87,14 @@ func parts(v value.Value) []value.Value {
 	return out
 }
 
-// mathAbs is E4101 for the smallest Int or Duration.
+// mathAbs is E4101 for the smallest Int or Duration; a float keeps its width (TYPES.md §7.3).
 func mathAbs(h Host, c *Call) (value.Value, bool) {
 	x := c.arg(0)
 	if Less(x, zeroOf(x.Type(), nil)) {
-		return Neg(h, x, c.Prov)
+		return Neg(h, x, c.Result, c.Prov)
 	}
 	if f, ok := x.(*value.Float); ok {
-		return &value.Float{V: math.Abs(f.V), T: types.FloatType, P: c.Prov}, true
+		return &value.Float{V: math.Abs(f.V), T: floatType(c.Result), P: c.Prov}, true
 	}
 	return unmarked(c, x), true
 }
@@ -144,12 +145,7 @@ func mathRound(h Host, c *Call) (value.Value, bool) {
 	return toInt(h, math.Round(x), x, c.Prov)
 }
 
-// mathSqrt is E4104 for a negative argument.
+// mathSqrt is E4104 for a negative argument; a Float32's is rounded once to binary32 (STDLIB.md §2.2).
 func mathSqrt(h Host, c *Call) (value.Value, bool) {
-	return floatResult(h, math.Sqrt(floatOf(c.arg(0))), c.Prov)
-}
-
-// mathPow is E4104 when the result is NaN or infinite.
-func mathPow(h Host, c *Call) (value.Value, bool) {
-	return floatResult(h, math.Pow(floatOf(c.arg(0)), floatOf(c.arg(1))), c.Prov)
+	return widthResult(h, math.Sqrt(floatOf(c.arg(0))), c.Result, c.Prov)
 }

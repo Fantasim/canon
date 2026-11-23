@@ -8,6 +8,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/syntax"
+	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 )
 
@@ -75,7 +76,7 @@ func negate(x *syntax.UnaryExpr, info *check.Info) (value.Value, bool) {
 	case *syntax.IntLit:
 		return literal(&syntax.IntLit{Value: new(big.Int).Neg(v.Value)}, info)
 	case *syntax.FloatLit:
-		return literal(&syntax.FloatLit{Neg: !v.Neg, Coef: v.Coef, Exp: v.Exp}, info)
+		return floatValue(v, !v.Neg, info.Types[v])
 	default:
 	}
 	return nil, false
@@ -87,11 +88,7 @@ func literal(e syntax.Expr, info *check.Info) (value.Value, bool) {
 	case *syntax.IntLit:
 		return &value.Int{V: x.Value.Int64(), T: t}, x.Value.IsInt64()
 	case *syntax.FloatLit:
-		f, err := strconv.ParseFloat(x.Coef.String()+"e"+strconv.FormatInt(x.Exp, 10), 64)
-		if x.Neg {
-			f = -f
-		}
-		return &value.Float{V: f, T: t}, err == nil
+		return floatValue(x, x.Neg, t)
 	case *syntax.DurationLit:
 		return &value.Dur{Ms: x.Millis}, true
 	case *syntax.BoolLit:
@@ -110,6 +107,19 @@ func literal(e syntax.Expr, info *check.Info) (value.Value, bool) {
 	default:
 	}
 	return nil, false
+}
+
+// floatValue is a float literal's value at the width of its type t, rounded once (TYPES.md §5.3).
+func floatValue(x *syntax.FloatLit, neg bool, t types.Type) (value.Value, bool) {
+	bits := types.FloatType.Bits
+	if t != nil && t.Base() == types.Type(types.Float32Type) {
+		bits = types.Float32Type.Bits
+	}
+	f, err := strconv.ParseFloat(x.Coef.String()+"e"+strconv.FormatInt(x.Exp, 10), bits)
+	if neg {
+		f = -f
+	}
+	return &value.Float{V: f, T: t}, err == nil
 }
 
 // foldIf folds e when ok.

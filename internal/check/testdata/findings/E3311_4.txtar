@@ -1,0 +1,29 @@
+STDLIB.md §2.2; TYPES.md §5.3; DECISIONS 532: pow's x is a Float whichever row the exponent chooses: an Int variable there is E3311 naming Float(n), with an integer exponent (the Int row, no finding on y) or a float one.
+-- a/a.canon --
+package a
+
+local let n: Int = 4
+
+local let m: Int = 2
+
+local let p1 = pow(n, 2)
+
+local let p2 = pow(n, 2.0)
+
+local let p3 = pow(n, m)
+
+local let p4 = pow(y: m, x: n)
+-- findings.txt --
+error[E3311]  a/a.canon:7:20
+  n is an Int; write Float(n)
+
+error[E3311]  a/a.canon:9:20
+  n is an Int; write Float(n)
+
+error[E3311]  a/a.canon:11:20
+  n is an Int; write Float(n)
+
+error[E3311]  a/a.canon:13:29
+  n is an Int; write Float(n)
+
+4 errors, 0 warnings in 1 package (…)

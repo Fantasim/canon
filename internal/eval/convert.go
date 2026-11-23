@@ -27,10 +27,8 @@ func (r *run) convert(v value.Value, c *check.Conversion, e syntax.Expr, at *vpa
 		return r.deref(v, e)
 	case check.ConvEntryToRef:
 		return r.entryToRef(v, c.To, at, e)
-	case check.ConvIntLitToFloat:
-		if i, ok := v.(*value.Int); ok {
-			return r.ev.carry(v, &value.Float{V: float64(i.V), T: types.FloatType, P: i.P})
-		}
+	case check.ConvIntLitToFloat, check.ConvFloatWiden, check.ConvFloatRound:
+		return r.widthConv(v, c, e, at)
 	case check.ConvToList:
 		return r.ev.carry(v, &value.List{T: c.To, Elems: std.Elems(v), P: v.Prov()})
 	case check.ConvElements:

@@ -28,6 +28,7 @@ func (c *checker) resolvePackage(p *pkgState) {
 	c.checkOptionals(p)
 	c.checkUnions(p)
 	c.checkSelfContaining(p)
+	c.checkBigintFns(p)
 	c.checkExposure(p)
 }
 

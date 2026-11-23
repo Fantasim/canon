@@ -1,0 +1,145 @@
+GRAMMAR.md §6.7; TYPES.md §12.2; STDLIB.md §2.1, §2.2, §2.5; DECISIONS 584: an argument given twice by name is E1121; the call is judged with its first occurrence (row, arity, binding), and each later one is checked against its parameter in that row with the binding that call selected, so it may get a finding it would not get were it the one kept. Built-in free functions and conversions behave as built-in methods, user functions and user methods do.
+-- a/a.canon --
+package a
+
+local let f: Float = 1.5
+
+local let n: Int = 2
+
+local let xs: [Int] = [1]
+
+local record Box {
+  size: Int
+
+  fn scaled(self, k: Int, by: Int) -> Int { return size * k * by }
+}
+
+local let box: Box = { size: 2 }
+
+local fn g(x: Int, y: Int) -> Int { return x + y }
+
+local let a = Int(x: 1, x: 2.5)
+
+local let b = Float(x: 1, x: n)
+
+local let c = Float32(x: 1.5, x: 2)
+
+local let d = Float32(x: n, x: 2.5)
+
+local let e = pow(x: f, x: 2, y: n)
+
+local let h = pow(y: n, y: 2.0, x: f)
+
+local let i = pow(x: f, x: f, y: n)
+
+local let j = pow(x: f, y: 2, y: none)
+
+local let k = Int(x: 1, x: nope)
+
+local let l = shiftLeft(x: 1, n: 64, n: 3)
+
+local let m = shiftLeft(x: 1, n: 3, n: 64)
+
+local let o = min(a: 1, b: 2, b: "s")
+
+local let p = xs.contains(x: 1, x: "s")
+
+local let q = g(x: 1, y: 2, y: "s")
+
+local let r = box.scaled(k: 1, by: 2, by: "s")
+
+local let s = xs.map(f: x => x + 1, f: x => x + "s")
+
+local let t = reachable(from: n, next: x => [x], next: x => [x + "s"])
+-- findings.txt --
+error[E1121]  a/a.canon:19:25
+  argument "x" given twice
+
+error[E3002]  a/a.canon:19:28
+  expected Int, found Float
+
+error[E1121]  a/a.canon:21:27
+  argument "x" given twice
+
+error[E1121]  a/a.canon:23:31
+  argument "x" given twice
+
+error[E1121]  a/a.canon:25:29
+  argument "x" given twice
+
+error[E3002]  a/a.canon:25:32
+  expected Int, found Float
+
+error[E1121]  a/a.canon:27:25
+  argument "x" given twice
+
+error[E1121]  a/a.canon:29:25
+  argument "y" given twice
+
+error[E3002]  a/a.canon:29:28
+  expected Int, found Float
+
+error[E1121]  a/a.canon:31:25
+  argument "x" given twice
+
+error[E1121]  a/a.canon:33:31
+  argument "y" given twice
+
+error[E3403]  a/a.canon:33:34
+  expected Int, found Int?: prove it is present (!= none, !, ??)
+
+error[E1121]  a/a.canon:35:25
+  argument "x" given twice
+
+error[E2102]  a/a.canon:35:28
+  unknown name nope
+
+error[E4109]  a/a.canon:37:34
+  shiftLeft: shift count 64 is outside 0..63; test or clamp the count before shifting
+
+error[E1121]  a/a.canon:37:38
+  argument "n" given twice
+
+error[E1121]  a/a.canon:39:37
+  argument "n" given twice
+
+error[E4109]  a/a.canon:39:40
+  shiftLeft: shift count 64 is outside 0..63; test or clamp the count before shifting
+
+error[E1121]  a/a.canon:41:31
+  argument "b" given twice
+
+error[E3002]  a/a.canon:41:34
+  expected Int, found String
+
+error[E1121]  a/a.canon:43:33
+  argument "x" given twice
+
+error[E3002]  a/a.canon:43:36
+  expected Int, found String
+
+error[E1121]  a/a.canon:45:29
+  argument "y" given twice
+
+error[E3002]  a/a.canon:45:32
+  expected Int, found String
+
+error[E1121]  a/a.canon:47:39
+  argument "by" given twice
+
+error[E3002]  a/a.canon:47:43
+  expected Int, found String
+
+error[E1121]  a/a.canon:49:37
+  argument "f" given twice
+
+error[E3007]  a/a.canon:49:45
+  operator + is not defined for Int and String
+
+error[E1121]  a/a.canon:51:50
+  argument "next" given twice
+
+error[E3007]  a/a.canon:51:62
+  operator + is not defined for Int and String
+
+30 errors, 0 warnings in 1 package (…)

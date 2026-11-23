@@ -130,6 +130,7 @@ type checker struct {
 	badLits      map[syntax.Node]bool        // literal tokens holding a lexer error (DECISIONS 215)
 	unmatchable  map[syntax.Node]bool        // members and cases named by an E1126 word
 	layout       *project.Layout             // the roots as written, no --root override (DECISIONS 215)
+	litChecks    []map[syntax.Expr]litCheck  // per operand being checked, its numeric literals' deferred static checks (operandlits.go)
 
 	views       map[viewKey]*viewCtx       // the first view of each target (VIEWMODEL.md §3.2)
 	messageEnvs map[*syntax.CheckDecl]*env // the scope of each one-line check's message (I18N.md T1)

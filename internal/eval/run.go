@@ -52,6 +52,8 @@ type run struct {
 	sub        check.Object     // the let a substitution value is evaluated for (world.go)
 	stage      *StageB          // the verification a stage-B or where re-run serves (stageb.go)
 	conv       conversion       // the storage conversion in progress (walk.go)
+
+	stored map[syntax.Expr]int
 }
 
 // frame is one call frame, or a root's own frame (fn empty).

@@ -1,0 +1,86 @@
+TYPES.md §5.3, §6.2: a numeric literal whose value, rounded once to the float width its context expects, is an infinity is E3202 at the literal: an integer literal past Float32 (overflows Float32; the largest that rounds to a finite Float32 is accepted), one past binary64 and a float literal past binary64 against Float (not a finite number), an integer literal beside a Float32 sibling and a negated one; the same literal against Float is finite. The message prints an integer literal's canonical digits in full and a float literal past binary64, which has no canonical text, as written with the sign of its value (1.5e400, -1.5e400; DECISIONS 585).
+-- a/a.canon --
+package a
+
+local record R {
+  a: Float32
+}
+
+local let r: R = { a: 0.5 }
+
+local let f32: Float32 = 10000000000000000000000000000000000000000
+
+local let edge: Float32 = 340282356779733661637539395458142568448
+
+local let below: Float32 = 340282356779733661637539395458142568447
+
+local let wide: Float = 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+local let wideFloat: Float = 1e400
+
+local let xs = [r.a, 10000000000000000000000000000000000000000]
+
+local let big: Float = 10000000000000000000000000000000000000000
+
+local let negative: Float32 = -10000000000000000000000000000000000000000
+
+local let fortyDigits: Float32 = -1000000000000000000000000000000000000000
+
+local let grouped: Float32 = 100_000_000_000_000_000_000_000_000_000_000_000_000_000
+
+local let ragged: Float32 = 10000000000000000000000000000000000000001
+
+local let fraction: Float = 1.5e400
+
+local let negFraction: Float = -(1.5e400)
+
+local let longFloat: Float = 1.0000000000000000000000000000000000000000e400
+-- findings.txt --
+error[E3202]  a/a.canon:9:26
+  10000000000000000000000000000000000000000 overflows Float32
+  expected by a/a.canon:9 (f32: Float32)
+
+error[E3202]  a/a.canon:11:27
+  340282356779733661637539395458142568448 overflows Float32
+  expected by a/a.canon:11 (edge: Float32)
+
+error[E3202]  a/a.canon:15:25
+  10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 is not a finite number
+  expected by a/a.canon:15 (wide: Float)
+
+error[E3202]  a/a.canon:17:30
+  1e400 is not a finite number
+  expected by a/a.canon:17 (wideFloat: Float)
+
+error[E3202]  a/a.canon:19:22
+  10000000000000000000000000000000000000000 overflows Float32
+
+error[E3202]  a/a.canon:23:31
+  -10000000000000000000000000000000000000000 overflows Float32
+  expected by a/a.canon:23 (negative: Float32)
+
+error[E3202]  a/a.canon:25:34
+  -1000000000000000000000000000000000000000 overflows Float32
+  expected by a/a.canon:25 (fortyDigits: Float32)
+
+error[E3202]  a/a.canon:27:30
+  100000000000000000000000000000000000000000 overflows Float32
+  expected by a/a.canon:27 (grouped: Float32)
+
+error[E3202]  a/a.canon:29:29
+  10000000000000000000000000000000000000001 overflows Float32
+  expected by a/a.canon:29 (ragged: Float32)
+
+error[E3202]  a/a.canon:31:29
+  1.5e400 is not a finite number
+  expected by a/a.canon:31 (fraction: Float)
+
+error[E3202]  a/a.canon:33:32
+  -1.5e400 is not a finite number
+  expected by a/a.canon:33 (negFraction: Float)
+
+error[E3202]  a/a.canon:35:30
+  1.0000000000000000000000000000000000000000e400 is not a finite number
+  expected by a/a.canon:35 (longFloat: Float)
+
+12 errors, 0 warnings in 1 package (…)

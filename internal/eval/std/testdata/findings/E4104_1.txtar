@@ -1,0 +1,36 @@
+STDLIB.md §2.2, DECISIONS 533 (D-REALPOW): pow with a Float exponent is E4104 for a negative base under a non-integral exponent, a pole at zero, an overflow, and an integral exponent past 2^63 that grows; pow(-0.0, 0.5) is +0.0, no error (x = 0 comes before y = 0.5).
+-- a/a.canon --
+/// A.
+package a
+
+local let neg: Float = -8.0
+
+local let zero: Float = 0.0
+
+local let big: Float = 1e300
+
+local let half: Float = 0.5
+
+local let root: Float = pow(neg, half)
+
+local let pole: Float = pow(zero, -half)
+
+local let over: Float = pow(big, 2.5)
+
+local let far: Float = pow(half, -1e19)
+
+local let signed: Float = pow(-zero, half)
+-- findings.txt --
+error[E4104]  a/a.canon:12:25
+  root: pow(neg, half) is not a finite number
+
+error[E4104]  a/a.canon:14:25
+  pole: pow(zero, -half) is not a finite number
+
+error[E4104]  a/a.canon:16:25
+  over: pow(big, 2.5) is not a finite number
+
+error[E4104]  a/a.canon:18:24
+  far: pow(half, -1e19) is not a finite number
+
+4 errors, 0 warnings in 1 package (…)

@@ -79,7 +79,7 @@ func (r *run) callUser(x *syntax.CallExpr, obj check.Object, self value.Value) v
 		if a.Name != nil {
 			j = paramIndex(d.Params, a.Name.Name)
 		}
-		v := r.eval(a.Value)
+		v := r.evalStored(a.Value, nil)
 		if v == nil || j < 0 || j >= len(args) {
 			r.bug(x)
 			return nil
@@ -224,7 +224,7 @@ func (r *run) params(d *syntax.FnDecl, ft *types.FuncType, args []value.Value) b
 	for i, p := range d.Params {
 		v := args[i]
 		if v == nil && p.Default != nil {
-			v = r.store(r.eval(p.Default), ft.Params[i], declSite(r.fr.file, p.Name, p.Type), nil)
+			v = r.store(r.evalStored(p.Default, nil), ft.Params[i], declSite(r.fr.file, p.Name, p.Type), nil)
 		}
 		obj := r.ev.info.Defs[p.Name]
 		if v == nil || obj == nil {

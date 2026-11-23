@@ -1,0 +1,116 @@
+STDLIB.md §2.2, §2.5; TYPES.md §12.2 (DECISIONS 532, 537): pow's row is chosen by the static type of its exponent, an integer type or an integer literal choosing pow(x: Float, y: Int) and a float the Float row, x checked against Float either way; the bit functions take every integer type as Int and return an Int, checked where it is stored; a shift count that is a variable or an integer literal within 0..63 has no static finding.
+-- a/a.canon --
+package a
+
+local record R {
+  a: Float32
+  w: Float32
+}
+
+local let r: R = { a: 0.5, w: 2.0 }
+
+local let f: Float = 1.5
+
+local let n: Int = 3
+
+local let i8: Int8 = 3
+
+local let u64: UInt64 = 3
+
+local let c: Bool = true
+
+local let o: Int? = 3
+
+local let span: Int(0..=63) = 5
+
+local let pFN = pow(f, n)
+
+local let pFL = pow(f, 2)
+
+local let pFNeg = pow(f, -2)
+
+local let pFF = pow(f, f)
+
+local let pFFL = pow(f, 2.0)
+
+local let pF32 = pow(f, r.a)
+
+local let pFArithInt = pow(f, 2 + 1)
+
+local let pFArithFloat = pow(f, 2 * 1.5)
+
+local let pFIfVar = pow(f, if c { 1 } else { n })
+
+local let pFIfLits = pow(f, if c { 1 } else { 2 })
+
+local let pFIfMixedLits = pow(f, if c { 1 } else { 2.5 })
+
+local let pFIfFloat = pow(f, if c { f } else { 2 })
+
+local let pFI8 = pow(f, i8)
+
+local let pFU64 = pow(f, u64)
+
+local let pFCoalesce = pow(f, o ?? 2)
+
+local let pFRefined = pow(f, span)
+
+local let p32N = pow(r.a, n)
+
+local let p32L = pow(r.a, 2)
+
+local let p32F = pow(r.a, 2.0)
+
+local let p32W = pow(r.a, r.w)
+
+local let pLN = pow(2, n)
+
+local let pLL = pow(2, 3)
+
+local let pLF = pow(2, 0.5)
+
+local let pLNeg = pow(2.0, -1)
+
+local let pArithN = pow(1.5 * 2, n)
+
+local let pNamed = pow(y: n, x: f)
+
+local let pNamedF = pow(y: 2.0, x: f)
+
+local let pNamedL = pow(y: 2, x: 2)
+
+local let bAnd = bitAnd(n, 255)
+
+local let bOr3 = bitOr(n, i8, u64)
+
+local let bXor = bitXor(1, 2)
+
+local let bNot = bitNot(i8)
+
+local let bNotNeg = bitNot(-1)
+
+local let sLeft = shiftLeft(1, 63)
+
+local let sRight = shiftRight(n, span)
+
+local let sZero = shiftRight(-1, 0)
+
+local let sVar = shiftLeft(n, n)
+
+local let sParen = shiftLeft(1, (63))
+
+local let sNegNeg = shiftLeft(1, -(-3))
+
+local let sNamed = shiftLeft(n: 3, x: 1)
+
+local let stored: UInt8 = bitAnd(n, 255)
+
+local let nested = bitOr(shiftLeft(bitAnd(n, 15), 4), bitNot(0))
+
+local fn field(x: Int, p: Int(0..=63), w: Int(0..=63)) -> Int {
+  return bitAnd(shiftRight(x, p), bitNot(shiftLeft(-1, w)))
+}
+
+local fn power(x: Float, k: Int) -> Float {
+  return pow(x, k) + pow(x, 2) + pow(x, 0.5)
+}

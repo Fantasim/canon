@@ -7,10 +7,10 @@ import (
 
 // positionCarriers test the operands of a built-in whose result carries a position mark (EVALUATION.md §13.1).
 var positionCarriers = map[string]func(c *Call) bool{
-	bInt: firstMarked, bFloat: firstMarked, bString: firstMarked, bJoin: elementMarked,
+	bInt: firstMarked, bFloat: firstMarked, bFloat32: firstMarked, bString: firstMarked, bJoin: elementMarked,
 }
 
-// CarriesPosition reports an Int, Float, String or join call over a marked operand: the caller marks c.Prov.
+// CarriesPosition reports an Int, Float, Float32, String or join call over a marked operand: the caller marks c.Prov.
 func CarriesPosition(c *Call) bool {
 	test := positionCarriers[c.Name]
 	return test != nil && test(c)

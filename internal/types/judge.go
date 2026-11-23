@@ -100,6 +100,8 @@ func Join(a, b Type) (Type, bool) {
 		return joinLists(a.(*ListType), b.(*ListType))
 	case a.Kind() == Map && b.Kind() == Map:
 		return joinMaps(a.(*MapType), b.(*MapType))
+	case a.Kind() == Float && b.Kind() == Float && a != b: // Float32 ⊔ Float (TYPES.md §6.4, DECISIONS 534)
+		return FloatType, true
 	case Identical(a, b):
 		return a, true
 	}

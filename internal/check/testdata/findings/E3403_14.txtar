@@ -1,0 +1,36 @@
+STDLIB.md §2.2, §2.5; TYPES.md §6.5, §12.2; DECISIONS 532, 537: an optional exponent chooses pow's row by its content and is E3403 against it (Int for an Int?, Float for a Float?); an optional argument of a bit function is E3403 against Int.
+-- a/a.canon --
+package a
+
+local let f: Float = 1.5
+
+local let o: Int? = 2
+
+local let of: Float? = 2.0
+
+local let p1 = pow(f, o)
+
+local let p2 = pow(f, of)
+
+local let p3 = pow(f, if f > 1.0 { 2 } else { none })
+
+local let b1 = bitAnd(o, 1)
+
+local let b2 = shiftLeft(1, o)
+-- findings.txt --
+error[E3403]  a/a.canon:9:23
+  expected Int, found Int?: prove it is present (!= none, !, ??)
+
+error[E3403]  a/a.canon:11:23
+  expected Float, found Float?: prove it is present (!= none, !, ??)
+
+error[E3403]  a/a.canon:13:23
+  expected Int, found Int?: prove it is present (!= none, !, ??)
+
+error[E3403]  a/a.canon:15:23
+  expected Int, found Int?: prove it is present (!= none, !, ??)
+
+error[E3403]  a/a.canon:17:29
+  expected Int, found Int?: prove it is present (!= none, !, ??)
+
+5 errors, 0 warnings in 1 package (…)

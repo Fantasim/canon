@@ -3626,7 +3626,7 @@ func (codeE1117) At(span source.Span) *Builder {
 	return newBuilder(&Registry[34], 0, span)
 }
 
-// E1118: an annotation in a position it does not allow (the checker judges `@ts(bigint)`'s integer-position site and on an export fn (540), DECISIONS 279) (GRAMMAR.md §8.1).
+// E1118: an annotation in a position it does not allow (the checker judges `@ts(bigint)`'s integer-position site and on an export fn (540, 581), DECISIONS 279) (GRAMMAR.md §8.1).
 var E1118 codeE1118
 
 type codeE1118 struct{}

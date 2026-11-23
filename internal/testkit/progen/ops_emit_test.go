@@ -70,6 +70,7 @@ func emitOperators() []operator {
 		{code: diag.E9009.Def().Code, rule: "CONFORMANCE.md §6.5 (vector past the step cap, under the work cap)", many: true, sites: withEmit("go",
 			"/// Deep.\nexport fn ", "zzDeep", "(n: Int) -> Int {\n  var total = 0\n  for i in 0..1000 {\n    for j in 0..999 {\n      total += i * j\n    }\n  }\n  return total + n\n}")},
 		op(diag.E9010.Def().Code, "CONFORMANCE.md §2.5 (for past the work cap)", withEmit("go", "/// Sums.\nexport fn zzSum(n: Int) -> Int {\n  var total = 0\n  ", "for i in 0..n", " {\n    total += i\n  }\n  return total\n}")),
+		op(diag.E4109.Def().Code, "STDLIB.md §2.5 (a literal count past 63)", appendSite("local let zzShifted: Int = shiftLeft(1, ", "64", ")")),
 	}
 }
 

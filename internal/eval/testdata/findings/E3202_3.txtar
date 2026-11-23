@@ -1,0 +1,30 @@
+EVALUATION.md §4.3, §6.2, TYPES.md §6.2, §7.1, DECISIONS 534: the right-hand side of a compound assignment is an operand, not a stored value: a Float rounded to Float32 inside it (a `??` operand) that overflows is E3202 there, then the binary32 sum overflows (E4104).
+-- a/a.canon --
+/// A.
+package a
+
+local record Q {
+  o: Float32?
+}
+
+local let q: Q = {}
+
+local let f: Float = 1e38
+
+local fn compounded(y: Float) -> Float32 {
+  var x: Float32 = 1.0
+  x += q.o ?? y * 70.0
+  return x
+}
+
+local let h: Float32 = compounded(f)
+-- findings.txt --
+error[E4104]  a/a.canon:14:3
+  h: x += q.o ?? y * 70.0 is not a finite number
+  in compounded (a/a.canon:18)
+
+error[E3202]  a/a.canon:14:15
+  7e+39 overflows Float32
+  in compounded (a/a.canon:18)
+
+2 errors, 0 warnings in 1 package (…)

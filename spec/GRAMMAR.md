@@ -1090,7 +1090,9 @@ map type followed by `typeArgs` is always a length refinement.
   `v is Reward.item`.
 - `ref` takes a `qualifiedIdent` only (GRM-04): `ref items`, `ref Status`, `ref vocab.items`.
 - A named argument is recognized by `IDENT ":"` at the start of an argument. Positional arguments
-  after named ones, and duplicate names, are `E1121`.
+  after named ones, and duplicate names, are `E1121`. Of a name given twice the first argument is
+  kept: the call is judged as if the later ones were absent, and each later one is checked
+  against its parameter in the row and binding that call selected (DECISIONS 584).
 - A `.` followed by a `WORD` is always member access; after `.`, reserved words are names
   (`flags.blocking.retired`).
 - A typed literal requires the `{` on the same line as its name (a line break there is a

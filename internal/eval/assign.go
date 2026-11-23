@@ -61,6 +61,14 @@ func (r *run) rebind(obj check.Object, v value.Value, owned bool) {
 	r.fr.disown(obj)
 }
 
+// assignedValue evaluates an assignment's right-hand side: the stored value, or a compound one's operand (TYPES.md §6.2).
+func (r *run) assignedValue(e syntax.Expr, compound bool) value.Value {
+	if compound {
+		return r.eval(e)
+	}
+	return r.evalStored(e, nil)
+}
+
 // assigned is e, or `old op e` with old read before e is evaluated (EVALUATION.md §2.2).
 func (r *run) assigned(x *syntax.AssignStmt, cur value.Value, keys []value.Value, t types.Type) value.Value {
 	op, isCompound := compound[x.Op]
@@ -70,7 +78,7 @@ func (r *run) assigned(x *syntax.AssignStmt, cur value.Value, keys []value.Value
 			return nil
 		}
 	}
-	rhs := r.eval(x.Value)
+	rhs := r.assignedValue(x.Value, isCompound)
 	if rhs == nil {
 		return nil
 	}

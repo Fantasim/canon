@@ -1,0 +1,66 @@
+TYPES.md §5.3, §7.2: an integer literal past 64 bits on the left of `??` has no float context and is not a join branch (only the right side is judged against the left's type), so it is E3201 there in every position: a let, an if branch, a list element, a map value, an interpolation, under parentheses; an integer branch of a join that fails (E3308) keeps its own E3201.
+-- a/a.canon --
+package a
+
+local let c: Bool = true
+
+local let inLet = 99999999999999999999 ?? 1
+
+local let inIf = if c { 99999999999999999999 ?? 1 } else { 2 }
+
+local let inList = [99999999999999999999 ?? 1]
+
+local let inMap = { "a": 99999999999999999999 ?? 1 }
+
+local let inText = "{99999999999999999999 ?? 1}"
+
+local let paren = (99999999999999999999) ?? 2.5
+
+local let broken = if c { 99999999999999999999 } else { "s" }
+-- findings.txt --
+error[E3201]  a/a.canon:5:19
+  99999999999999999999 does not fit Int
+
+warning[W3401]  a/a.canon:5:19
+  99999999999999999999 is never none: ?? has no effect
+
+error[E3201]  a/a.canon:7:25
+  99999999999999999999 does not fit Int
+
+warning[W3401]  a/a.canon:7:25
+  99999999999999999999 is never none: ?? has no effect
+
+error[E3201]  a/a.canon:9:21
+  99999999999999999999 does not fit Int
+
+warning[W3401]  a/a.canon:9:21
+  99999999999999999999 is never none: ?? has no effect
+
+error[E3201]  a/a.canon:11:26
+  99999999999999999999 does not fit Int
+
+warning[W3401]  a/a.canon:11:26
+  99999999999999999999 is never none: ?? has no effect
+
+error[E3201]  a/a.canon:13:22
+  99999999999999999999 does not fit Int
+
+warning[W3401]  a/a.canon:13:22
+  99999999999999999999 is never none: ?? has no effect
+
+warning[W3401]  a/a.canon:15:19
+  (99999999999999999999) is never none: ?? has no effect
+
+error[E3201]  a/a.canon:15:20
+  99999999999999999999 does not fit Int
+
+error[E3002]  a/a.canon:15:45
+  expected Int, found Float
+
+error[E3201]  a/a.canon:17:27
+  99999999999999999999 does not fit Int
+
+error[E3308]  a/a.canon:17:57
+  branches have incompatible types Int and String
+
+9 errors, 6 warnings in 1 package (…)

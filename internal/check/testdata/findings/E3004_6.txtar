@@ -1,0 +1,57 @@
+STDLIB.md §2.2, §2.5; TYPES.md §12.2; DECISIONS 532, 537: bitAnd, bitOr and bitXor take two or more arguments, bitNot one, shiftLeft and shiftRight two (x and n), pow two (x and y) whichever its row: too few, too many or an unknown name is E3004.
+-- a/a.canon --
+package a
+
+local let f: Float = 1.5
+
+local let a = bitAnd(1)
+
+local let b = bitOr()
+
+local let c = bitNot()
+
+local let d = bitNot(1, 2)
+
+local let e = shiftLeft(1)
+
+local let g = shiftRight(1, 2, 3)
+
+local let h = shiftLeft(x: 1, count: 2)
+
+local let i = pow(f)
+
+local let j = pow(f, 2, 3)
+
+local let k = pow(x: f, z: 2)
+-- findings.txt --
+error[E3004]  a/a.canon:5:15
+  missing argument b in call to bitAnd
+
+error[E3004]  a/a.canon:7:15
+  missing argument a in call to bitOr
+
+error[E3004]  a/a.canon:9:15
+  missing argument x in call to bitNot
+
+error[E3004]  a/a.canon:11:15
+  too many arguments in call to bitNot
+
+error[E3004]  a/a.canon:13:15
+  missing argument n in call to shiftLeft
+
+error[E3004]  a/a.canon:15:15
+  too many arguments in call to shiftRight
+
+error[E3004]  a/a.canon:17:31
+  unknown argument count in call to shiftLeft
+
+error[E3004]  a/a.canon:19:15
+  missing argument y in call to pow
+
+error[E3004]  a/a.canon:21:15
+  too many arguments in call to pow
+
+error[E3004]  a/a.canon:23:25
+  unknown argument z in call to pow
+
+10 errors, 0 warnings in 1 package (…)

@@ -152,13 +152,13 @@ func durResult(h Host, f func(a, b int64) (int64, bool), a, b int64, p *value.Pr
 	return &value.Dur{Ms: r, P: p}, true
 }
 
-// Neg is unary minus: E4101 on the smallest Int or Duration.
-func Neg(h Host, v value.Value, p *value.Prov) (value.Value, bool) {
+// Neg is unary minus of static type t: E4101 on the smallest Int or Duration; a float at t's width (TYPES.md §7.1).
+func Neg(h Host, v value.Value, t types.Type, p *value.Prov) (value.Value, bool) {
 	switch x := v.(type) {
 	case *value.Int:
 		return intArith(h, OpSub, 0, x.V, p)
 	case *value.Float:
-		return &value.Float{V: -x.V, T: types.FloatType, P: p}, true
+		return &value.Float{V: -x.V, T: floatType(t), P: p}, true
 	case *value.Dur:
 		return durResult(h, subInt, 0, x.Ms, p)
 	}

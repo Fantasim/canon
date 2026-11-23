@@ -28,6 +28,7 @@ func rowsNamed(table []bsig, name string) []row {
 // builtinCall is one call of a built-in being checked.
 type builtinCall struct {
 	x    *syntax.CallExpr
+	node *syntax.CallExpr // the call as written, which Info keys: x without what E1121 refused, nil when the same
 	fun  syntax.Expr
 	name string
 	kind CalleeKind
@@ -46,21 +47,69 @@ func (c *checker) callBuiltin(env *env, x *syntax.CallExpr, id *syntax.IdentExpr
 	if c.misplacedArgs(env, x) {
 		return types.ErrorType
 	}
-	bc := &builtinCall{x: x, fun: id, name: id.Name, kind: CalleeBuiltin, b: newBinding(c.unbroken), want: want}
+	kept, later := firstArgs(x)
+	bc := &builtinCall{x: kept, node: x, fun: id, name: id.Name, kind: CalleeBuiltin, b: newBinding(c.unbroken), want: want}
+	var t types.Type
 	if _, isType := builtinTypes[id.Name]; isType {
 		bc.kind = CalleeConvert
-		return c.conversion(env, bc, rows)
+		t = c.conversion(env, bc, rows)
+	} else {
+		t = c.applyRows(env, bc, rows)
 	}
-	return c.applyRows(env, bc, rows)
+	c.laterArgs(env, bc, rows, later)
+	return t
 }
 
-// conversion is `Int(x)`, `Float(x)`, `String(x)` (STDLIB.md §2.1); E3804 on a dependent value (DECISIONS 156).
+// firstArgs is x with only the first occurrence of each argument, and the later ones E1121 refused as given twice (DECISIONS 584).
+func firstArgs(x *syntax.CallExpr) (*syntax.CallExpr, []*syntax.Arg) {
+	refused, _ := refusedArgs(x.Args)
+	if !slices.Contains(refused, true) {
+		return x, nil
+	}
+	kept := *x
+	kept.Args = nil
+	var later []*syntax.Arg
+	for i, a := range x.Args {
+		if refused[i] {
+			later = append(later, a)
+		} else {
+			kept.Args = append(kept.Args, a)
+		}
+	}
+	return &kept, later
+}
+
+// laterArgs checks each argument given again against its parameter in the row the call selected, as the first one is; alone when no row was (DECISIONS 584).
+func (c *checker) laterArgs(env *env, bc *builtinCall, rows []row, later []*syntax.Arg) {
+	callee := c.info.Calls[bc.node]
+	for _, a := range later {
+		j := -1
+		if callee != nil {
+			j = bparamIndex(rows[callee.Overload].sig.params, a.Name.Name)
+		}
+		if j < 0 {
+			c.argAlone(env, a.Value)
+			continue
+		}
+		p := rows[callee.Overload].sig.params[j]
+		if isLambda(a.Value) {
+			c.lambdaArg(env, bc, a.Value, p.t)
+		} else {
+			c.bindArg(env, bc, a.Value, p.t)
+		}
+		if rows[callee.Overload].sig.shift && p.name == paramN {
+			c.shiftLiteral(env, bc.name, a.Value)
+		}
+	}
+}
+
+// conversion is `Int(x)`, `Float(x)`, `Float32(x)`, `String(x)` (STDLIB.md §2.1); E3804 on a dependent value (DECISIONS 156).
 func (c *checker) conversion(env *env, bc *builtinCall, rows []row) types.Type {
-	if len(bc.x.Args) != 1 || bc.x.Args[0].Name != nil {
+	if len(bc.x.Args) != 1 || bc.x.Args[0].Name != nil && bc.x.Args[0].Name.Name != paramX { // `x:` names the one parameter (STDLIB.md §1.1)
 		return c.applyRows(env, bc, rows)
 	}
 	arg := bc.x.Args[0].Value
-	at := c.synth(env, arg)
+	at := c.convertedArg(env, bc.name, arg)
 	for _, r := range rows {
 		p := r.sig.params[0].t
 		if tv, ok := p.(*tvar); ok {
@@ -71,6 +120,7 @@ func (c *checker) conversion(env *env, bc *builtinCall, rows []row) types.Type {
 			return c.finishBuiltin(bc, r)
 		}
 		if types.Identical(at, p) || (isIntLiteral(arg) && p.Kind() == types.Int) {
+			c.widenArg(bc.name, arg, at, p)
 			return c.finishBuiltin(bc, r)
 		}
 	}
@@ -82,7 +132,11 @@ func (c *checker) conversion(env *env, bc *builtinCall, rows []row) types.Type {
 
 // finishBuiltin records the callee of a built-in call and returns its result.
 func (c *checker) finishBuiltin(bc *builtinCall, r row) types.Type {
-	c.info.Calls[bc.x] = &Callee{Kind: bc.kind, Builtin: bc.name, Overload: r.overload, TypeArgs: bc.b.typeArgs()}
+	call := bc.x
+	if bc.node != nil {
+		call = bc.node
+	}
+	c.info.Calls[call] = &Callee{Kind: bc.kind, Builtin: bc.name, Overload: r.overload, TypeArgs: bc.b.typeArgs()}
 	ft := &types.FuncType{Result: concrete(bc.b.subst(r.sig.result))}
 	for _, p := range r.sig.params {
 		ft.Params = append(ft.Params, concrete(bc.b.subst(p.t)))
@@ -94,7 +148,8 @@ func (c *checker) finishBuiltin(bc *builtinCall, r row) types.Type {
 }
 
 // applyRows picks the rows whose parameters the arguments fit (E3004 when none does), then
-// applies it; the graph functions choose their `next` form from the function's result type.
+// applies it; pow chooses its row from its exponent's type, the graph functions their `next`
+// form from the function's result type.
 func (c *checker) applyRows(env *env, bc *builtinCall, rows []row) types.Type {
 	var fit []row
 	var maps [][]int
@@ -110,6 +165,9 @@ func (c *checker) applyRows(env *env, bc *builtinCall, rows []row) types.Type {
 		return types.ErrorType
 	case 1:
 		return c.applyRow(env, bc, fit[0], maps[0])
+	}
+	if p := scalarParam(fit); p >= 0 {
+		return c.applyScalarRow(env, bc, fit, maps, p)
 	}
 	return c.applyNextForm(env, bc, fit, maps[0])
 }
@@ -169,11 +227,16 @@ func (c *checker) arityError(env *env, bc *builtinCall, s bsig) {
 	c.report(env, diag.E3004.AtMissing(env.span(bc.x), missing, bc.name))
 }
 
-// applyRow checks a call against one row (TYPES.md §12.2).
+// applyRow checks a call against one row: numeric parameters, other arguments, literals, then lambdas (TYPES.md §12.2).
 func (c *checker) applyRow(env *env, bc *builtinCall, r row, m []int) types.Type {
-	for _, pass := range []func(syntax.Expr) bool{isPlainArg, isIntLiteral} {
+	done, ordered := c.bindNumeric(env, bc, r, m)
+	passes := []func(syntax.Expr) bool{isPlainArg, isFloatLiteral, isIntLiteral}
+	if ordered {
+		passes = []func(syntax.Expr) bool{isOrderedArg, isIntLiteral}
+	}
+	for _, pass := range passes {
 		for i, a := range bc.x.Args {
-			if pass(a.Value) {
+			if !done[i] && pass(a.Value) {
 				c.bindArg(env, bc, a.Value, r.sig.params[m[i]].t)
 			}
 		}
@@ -183,11 +246,14 @@ func (c *checker) applyRow(env *env, bc *builtinCall, r row, m []int) types.Type
 			c.lambdaArg(env, bc, a.Value, r.sig.params[m[i]].t)
 		}
 	}
+	if r.sig.shift {
+		c.shiftCount(env, bc, r, m)
+	}
 	return c.builtinResult(env, bc, r)
 }
 
-// isPlainArg is an argument bound first: neither a lambda nor an integer literal.
-func isPlainArg(e syntax.Expr) bool { return !isLambda(e) && !isIntLiteral(e) }
+// isPlainArg is an argument bound first: neither a lambda nor a numeric literal.
+func isPlainArg(e syntax.Expr) bool { return !isLambda(e) && !isNumLiteral(e) }
 
 // bindArg checks a non-lambda argument: against its parameter when that is bound, else
 // synthesized and unified (E3002 when it does not fit).
@@ -225,9 +291,9 @@ func (c *checker) argMismatch(env *env, bc *builtinCall, e syntax.Expr, pat, t t
 	bc.b.poison(pat)
 }
 
-// literalHint is the type an integer literal takes when its parameter is bound to Float.
+// literalHint is the type a numeric literal takes when its parameter is bound to a float (TYPES.md §5.3).
 func (c *checker) literalHint(e syntax.Expr, b *binding, pat types.Type) types.Type {
-	if !isIntLiteral(e) {
+	if !isNumLiteral(e) {
 		return nil
 	}
 	if t := b.subst(pat); !b.free(t) && t.Base().Kind() == types.Float {

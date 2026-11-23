@@ -1,0 +1,165 @@
+STDLIB.md §1.1, DECISIONS 572: when an argument of `min`, `max`, `clamp` or `abs` is no number, the binding follows the arguments' order, so the findings blame the wrong argument, never a correct literal, in either order.
+-- a/a.canon --
+package a
+
+local let c: Bool = true
+
+local let xs: [Float] = [1.0]
+
+local record R {
+  a: Float32
+}
+
+local let r: R = { a: 0.5 }
+
+local let f: Float = 1.5
+
+local let n: Int = 2
+
+local let oi: Int? = none
+
+local let boolAfter = min(1.0, c) > 0.0
+
+local let boolBefore = min(c, 1.0) > 0.0
+
+local let listAfter = min(1.0, xs) > 0.0
+
+local let listBefore = min(xs, 1.0) > 0.0
+
+local let ifAfter = min(1.0, if c { [1.0] } else { [2.0] }) > 0.0
+
+local let ifBefore = min(if c { [1.0] } else { [2.0] }, 1.0) > 0.0
+
+local let intString = min(1, "a")
+
+local let stringInt = min("a", 1)
+
+local let absList = abs(xs)
+
+local let sqrtBool = sqrt(c)
+
+local let sqrtString = sqrt("a")
+
+local let ifBool = min(if c { f } else { r.a }, c)
+
+local let boolIf = min(c, if c { f } else { r.a })
+
+local let ifLitBool = min(if c { 1.0 } else { r.a }, c)
+
+local let boolIfLit = min(c, if c { 1.0 } else { r.a })
+
+local let ifBigBool = min(if c { 1e39 } else { r.a }, c)
+
+local let boolIfBig = min(c, if c { 1e39 } else { r.a })
+
+local let ifOptional = min(if c { n } else { 1 }, oi)
+
+local let optionalIf = min(oi, if c { n } else { 1 })
+
+local let litNone = min(1.0, none)
+
+local let noneLit = min(none, 1.0)
+-- findings.txt --
+error[E3002]  a/a.canon:19:32
+  expected Float, found Bool
+
+error[E3002]  a/a.canon:21:28
+  expected Int, found Bool
+
+error[E3002]  a/a.canon:21:31
+  expected Bool, found Float
+
+error[E3002]  a/a.canon:23:32
+  expected Float, found [Float]
+
+error[E3002]  a/a.canon:25:28
+  expected Int, found [Float]
+
+error[E3002]  a/a.canon:25:32
+  expected [Float], found Float
+
+error[E3002]  a/a.canon:27:37
+  expected Float, found [Float]
+
+error[E3002]  a/a.canon:27:52
+  expected Float, found [Float]
+
+error[E3002]  a/a.canon:29:26
+  expected Int, found [Float]
+
+error[E3002]  a/a.canon:29:57
+  expected [Float], found Float
+
+error[E3002]  a/a.canon:31:27
+  expected String, found Int
+
+error[E3002]  a/a.canon:31:30
+  expected Int, found String
+
+error[E3002]  a/a.canon:33:27
+  expected Int, found String
+
+error[E3002]  a/a.canon:33:32
+  expected String, found Int
+
+error[E3002]  a/a.canon:35:25
+  expected Int, found [Float]
+
+error[E3002]  a/a.canon:37:27
+  expected Float, found Bool
+
+error[E3002]  a/a.canon:39:29
+  expected Float, found String
+
+error[E3002]  a/a.canon:41:49
+  expected Float, found Bool
+
+error[E3002]  a/a.canon:43:24
+  expected Int, found Bool
+
+error[E3002]  a/a.canon:43:34
+  expected Bool, found Float
+
+error[E3002]  a/a.canon:43:45
+  expected Bool, found Float32
+
+error[E3002]  a/a.canon:45:54
+  expected Float32, found Bool
+
+error[E3002]  a/a.canon:47:27
+  expected Int, found Bool
+
+error[E3002]  a/a.canon:47:37
+  expected Bool, found Float
+
+error[E3002]  a/a.canon:47:50
+  expected Bool, found Float32
+
+error[E3202]  a/a.canon:49:34
+  1e+39 overflows Float32
+
+error[E3002]  a/a.canon:49:55
+  expected Float32, found Bool
+
+error[E3002]  a/a.canon:51:27
+  expected Int, found Bool
+
+error[E3002]  a/a.canon:51:37
+  expected Bool, found Float
+
+error[E3002]  a/a.canon:51:51
+  expected Bool, found Float32
+
+error[E3403]  a/a.canon:53:51
+  expected Int, found Int?: prove it is present (!= none, !, ??)
+
+error[E3403]  a/a.canon:55:28
+  expected Int, found Int?: prove it is present (!= none, !, ??)
+
+error[E3403]  a/a.canon:57:30
+  expected Float, found Float?: prove it is present (!= none, !, ??)
+
+error[E3008]  a/a.canon:59:25
+  cannot infer the type of this expression; add a type
+
+34 errors, 0 warnings in 1 package (…)

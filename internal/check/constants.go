@@ -45,9 +45,11 @@ const (
 	ConvToList                        // table T or a keyed list to [T], identities kept
 	ConvElements                      // per element of a list, map or pair: Key and Inner
 	ConvPresent                       // S? to T?: Inner on a present value
+	ConvFloatWiden                    // Float32 to Float, exact
+	ConvFloatRound                    // Float to Float32, nearest-even binary32; E3202 deferred on overflow
 )
 
-// What a call calls; CalleeConvert is `Int(f)` (STDLIB.md §2.1), CalleeLambda a function value.
+// What a call calls; CalleeConvert is `Int(f)` or `Float32(x)` (STDLIB.md §2.1), CalleeLambda a function value.
 const (
 	CalleeFn CalleeKind = iota
 	CalleeMethod
@@ -118,6 +120,7 @@ var selNames = [...]string{
 var convNames = [...]string{
 	ConvWrap: "Wrap", ConvDeref: "Deref", ConvEntryToRef: "EntryToRef", ConvIntLitToFloat: "IntLitToFloat",
 	ConvCaseToVariant: "CaseToVariant", ConvToList: "ToList", ConvElements: "Elements", ConvPresent: "Present",
+	ConvFloatWiden: "FloatWiden", ConvFloatRound: "FloatRound",
 }
 
 var calleeNames = [...]string{
@@ -145,12 +148,13 @@ const (
 	stateDone
 )
 
-// The flags of an env: modeJoin types a branch a join may still type (TYPES.md §6.4); modeSelfRecv a default's `self` receiver, modeSelfCase its `is` operand (§15); modeCompared a name checked against the other operand's type (§7.5).
+// The flags of an env: modeJoin types a branch a join may still type (TYPES.md §6.4); modeSelfRecv a default's `self` receiver, modeSelfCase its `is` operand (§15); modeCompared a name checked against the other operand's type (§7.5); modeOperand a collection literal operand's elements (DECISIONS 534).
 const (
 	modeJoin mode = 1 << iota
 	modeSelfRecv
 	modeSelfCase
 	modeCompared
+	modeOperand
 )
 
 // What a type position allows: a function type, `_`, `stable table`, a string literal as String.
@@ -170,6 +174,7 @@ const (
 	consEq
 	consKey
 	consString
+	consFlt
 )
 
 // The states of the import cycle walk.
@@ -382,6 +387,12 @@ const (
 	fnCycles     = "cycles"
 	fnTopoSort   = "topoSort"
 	fnPositional = "positional"
+	fnBitAnd     = "bitAnd"
+	fnBitOr      = "bitOr"
+	fnBitXor     = "bitXor"
+	fnBitNot     = "bitNot"
+	fnShiftLeft  = "shiftLeft"
+	fnShiftRight = "shiftRight"
 	fnFail       = "fail"
 	fnWarn       = "warn"
 )
@@ -460,6 +471,7 @@ const (
 	paramXs      = "xs"
 	paramAt      = methodAt
 	paramMessage = "message"
+	paramN       = "n"
 )
 
 const (
@@ -468,6 +480,7 @@ const (
 	newline        = "\n"
 	manyPaths      = 2 // E1903 needs to know only "more than one"
 	maxLiteralText = 40
+	maxShift       = 63 // the largest shift count (STDLIB.md §2.5)
 
 	elidedLiteral sourceText = "{ … }"
 )

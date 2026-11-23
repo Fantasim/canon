@@ -1,0 +1,24 @@
+STDLIB.md §2.5, DECISIONS 537 (D-BITS): a shift count outside 0..63 that is no integer literal is E4109 at evaluation, located at the call, naming the function and the count; a count of 63 shifts.
+-- a/a.canon --
+/// A.
+package a
+
+local let n: Int = 64
+
+local let m: Int = -1
+
+local let top: Int = 63
+
+local let x: Int = shiftLeft(1, n)
+
+local let y: Int = shiftRight(-8, m)
+
+local let z: Int = shiftLeft(1, top)
+-- findings.txt --
+error[E4109]  a/a.canon:10:20
+  x: shiftLeft: shift count 64 is outside 0..63; test or clamp the count before shifting
+
+error[E4109]  a/a.canon:12:20
+  y: shiftRight: shift count -1 is outside 0..63; test or clamp the count before shifting
+
+2 errors, 0 warnings in 1 package (…)

@@ -4767,6 +4767,7 @@ round 2", "PS1 review", "PS2 round 2"):
      `-(128)` is no key literal. Reason: v0.3 run (RELATED-NOTE, CHECK-LEAFLIT): the checker judged
      the operand against the stored type (a false `-(128)` finding, `300` reported for `-(300)`), and
      the first fix let `-(2^63)` reach evaluation as an internal error.
+     [amended by 582: where a float is expected, a negated integer literal is the negated float literal]
 
 461. **A literal union refused by `E3002` is the error type, judged only from a conclusive read (TYPES.md
      §1, §5.3, §13.2).** A string literal that is none of a union's literals is an `A` (§13.2), so §5.3
@@ -6251,7 +6252,7 @@ round 2", "PS1 review", "PS2 round 2"):
      finite parameters. There is no `pow` of two `Int`s. Reason: formulas such as `1.05^level`
      need an integer power at run time; `Math.pow` and libm's `pow` are not specified bit for
      bit, while a fixed sequence of multiplications is, and right-to-left equals Go's
-     `math.Pow` except where a value on the way is subnormal or `|y| > 2^53`.
+     `math.Pow` except where a value on the way is subnormal or infinite, or `|y| > 2^53`.
 
 533. **Build-time `pow` with a `Float` exponent gives the same bits on every host (STDLIB.md
      §2.2; DOCTRINE §5).** `pow(x: Float, y: Float)` computes an integral `y` by 532's steps
@@ -6262,6 +6263,7 @@ round 2", "PS1 review", "PS2 round 2"):
      amd64 CPUs with FMA and FMADD assembly on arm64, so one source built lookup cells and
      stored values with different bits on two machines (15,568 of 200,000 random `pow(x, y)`
      differ between FMA and non-FMA runs of one amd64 binary).
+     [amended by 580: the non-integral case is correctly rounded]
 
 534. **`Float32` is binary32 in expressions** (TYPES.md §2, §5.1, §5.3, §6.2, §6.4, §7.1, §7.3,
      §7.5; STDLIB.md §1.1, §2.1, §2.2, §4.3; EVALUATION.md §4.3, §6.2; CONFORMANCE.md §2.2,
@@ -6374,6 +6376,7 @@ round 2", "PS1 review", "PS2 round 2"):
      Conformance writes its TypeScript vectors with `n` literals. Reason: money, ids and
      timestamps past 2^53 need exact integers in TypeScript; fields have had `@ts(bigint)`
      since 278, and `E8101` `result` had no way out (305).
+     [amended by 581: a position reached through a record parameter counts]
 
 541. **An integer literal TypeScript cannot hold is refused in a translated body
      (CONFORMANCE.md §4; CODEGEN.md §4.1; ERRORS.md E8101).** In a package with a `ts` emit, an
@@ -6827,6 +6830,47 @@ round 2", "PS1 review", "PS2 round 2"):
      or 1,000,000 steps) beside the real finding; the build stops on that finding anyway, and
      the caller is judged once its callee is fixed.
 
+580. **Build-time `pow` with a non-integral `Float` exponent is correctly rounded (STDLIB.md
+     §2.2; amends 533).** For `x > 0` and a non-integral `y`, `pow(x, y)` is the binary64 value
+     nearest the exact real number `x^y` by IEEE 754 roundTiesToEven, subnormal results
+     included; an exact value of `2^1024 − 2^970` or more rounds to an infinity, so `E4104`. `y = 0.5` is therefore `sqrt(x)`; `y = -0.5` is rounded once from
+     the exact value, not `1.0 / sqrt(x)`. An integral `y` keeps 532's steps. The rule names
+     the value, not a method. Reason (v0.4 run, EVAL-POW): 533's "`exp(y × ln x)` at 128 bits,
+     rounded once" does not fix the bits: it leaves the choice of the reduction, the recurrence
+     and the cut-off open, and its approximation error decides exact ties, so a reviewer's
+     oracle found 45 of 108 exact binary64 midpoints rounded the wrong way (one ulp) and
+     `1.0 / sqrt(x)` off by one ulp and not monotonic (`pow(1.5, -0.5)` above
+     `pow(1.5, -0.4999999999999999)`); a second implementation could not have matched it. The
+     evaluator finds every binary64 value and every midpoint (a binary fraction `c^p × 2^n`
+     narrow enough to be one) by integer arithmetic and rounds every other value by Ziv's
+     method with a proven error bound; a real exponent is never
+     translated (`E9001`), so no target has to match.
+
+581. **`@ts(bigint)` on an export fn counts the positions its structured parameters reach
+     (CODEGEN.md §4.1; amends 540).** A package-level `export fn` may carry `@ts(bigint)` when
+     an integer or `Duration` position is its parameter's or result's own, or is reached
+     through the fields of a record, an applied record, a variant or a case, at any depth and
+     through lists, maps, optionals and the branches of a dependent field (`F(args)`, `F(*)`).
+     A `ref` is no integer position (279(a)); a fn without `export`, and one with no such
+     position, stay `E1118`. The annotation changes the fn's own parameter and result positions
+     and its body's arithmetic; a field of a record it reaches is a `bigint` only by its own
+     `@ts(bigint)` (279(a)). Reason (v0.4 run, CHECK-MATH): 540
+     read strictly left no way out (305): `E9006` `bigintRead` tells the user to add
+     `@ts(bigint)` to a fn that reads a `@ts(bigint)` field through a record parameter, and
+     `E1118` then refused the annotation.
+
+582. **An integer literal that adopts a float has no 64-bit limit, negated or not (TYPES.md
+     §5.3; amends 460).** Where a `Float` or a `Float32` is expected, an integer literal is that
+     float value, rounded once to its width from its exact decimal, with the float literal's
+     static checks (`E3202`, a refinement's `E3204`); a negated integer literal is the negated
+     float literal. 460's "the operand is still a 64-bit `Int`" stands where no float is
+     expected, and for `-(e)`, which stays an `Int` expression (`E3311`). A float literal that
+     rounds to an infinity is `E3202` wherever it stands. Reason (v0.4 run, CHECK-MATH):
+     `let z: Float = 99999999999999999999` and `let a = 1e400` were internal errors in the
+     evaluator on 0.3 (TYPES §5.3 already made the first a float, with no limit, and the
+     checker let both through), and without the amendment `B` would be a float and `-B` an
+     error.
+
 583. **A `load.dir` below the root of a `let`, or one whose elements no key names, takes no `Remove`,
      `Add` or `AddEntry` (API.md N1, N4, W5; amends N1's "for `load.dir`, always"; follows 466, 562).** N1 creates a
      file for a `load.dir` only when it is the `let`'s whole value and each element's file is named
@@ -6840,6 +6884,26 @@ round 2", "PS1 review", "PS2 round 2"):
      `@files`, unless its old value is held in error. A new table entry whose key the glob's last
      segment does not match is `order` with no way out. E4 is judged first. 0.3 applied these
      Removes and returned a dead Undo.
+
+584. **Of an argument given twice the first is kept (GRAMMAR.md §6.7, `E1121`).** The call is
+     judged as if the later occurrences were absent: row and overload selection, arity and the
+     binding of type parameters. Each later occurrence is `E1121` and is then checked against
+     its parameter in the row and binding the kept call selected (its expected type, and the
+     literal checks made per argument such as `E4109`), so it may get a finding it would not
+     get were it the one kept: `min(a: 1, b: 2, b: 2.5)` reports the `2.5` against `Int`. User
+     functions, methods and built-in methods did this already; built-in functions and
+     conversions chose a row by the argument count, so `pow(x: f, x: f, y: n)` blamed its valid
+     `Int` exponent (`E3311`). Reason (v0.4 run, CHECK-MATH): one rule for every call kind, and
+     the kept arguments never get a finding the call without the duplicates would not get.
+
+585. **A literal in a message is its value's canonical text (ERRORS.md §2 `Value`; `E3201`,
+     `E3202`, `E3204`).** An integer literal prints its decimal digits, in full, never its
+     spelling (`1_000` reads `1000`, `0xFF` reads `255`) and never shortened; a float literal
+     binary64 holds prints its canonical text (STDLIB.md §9). Only a float literal no binary64
+     holds, which has no canonical text, prints as written, with the sign of its value (460):
+     `-(1.5e400)` reads `-1.5e400`. Reason (v0.4 run, CHECK-MATH): 582 lets an integer literal
+     of any length adopt a float, and three messages were about to print three different
+     texts for one literal.
 
 586. **In generated C++, a call that has signalled starts no loop (CONFORMANCE.md §2.4, §2.5;
      CODEGEN.md §5.10, §7.4; amends 19's "carries on").** When a check or an operation signals

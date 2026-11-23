@@ -1,0 +1,33 @@
+STDLIB.md §2.2, §2.5; TYPES.md §5.3, §7.2; DECISIONS 532, 460: an integer-literal exponent chooses pow's Int row and is checked against Int, so one past 64 bits is E3201; a shift count past 64 bits is E3201 alone, never E4109 as well; a negated integer literal past 64 bits where an Int is expected, or none, is E3201 on its value.
+-- a/a.canon --
+package a
+
+local let f: Float = 1.5
+
+local let p = pow(f, 99999999999999999999)
+
+local let s = shiftLeft(1, 99999999999999999999)
+
+local let t = shiftRight(1, -(9223372036854775808))
+
+local let i: Int = -99999999999999999999
+
+local let u = -99999999999999999999
+-- findings.txt --
+error[E3201]  a/a.canon:5:22
+  99999999999999999999 does not fit Int
+
+error[E3201]  a/a.canon:7:28
+  99999999999999999999 does not fit Int
+
+error[E3201]  a/a.canon:9:31
+  9223372036854775808 does not fit Int
+
+error[E3201]  a/a.canon:11:20
+  -99999999999999999999 does not fit Int
+  expected by a/a.canon:11 (i: Int)
+
+error[E3201]  a/a.canon:13:15
+  -99999999999999999999 does not fit Int
+
+5 errors, 0 warnings in 1 package (…)

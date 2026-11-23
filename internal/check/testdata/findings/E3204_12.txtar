@@ -1,0 +1,47 @@
+TYPES.md §5.3, §7.4: an integer literal past 64 bits against a refined float is checked against the refinement at its float value: past the bound it is E3204 for Float and Float32; within it, none; a negated one is judged by its negated value. Its message prints the literal's canonical digits in full: 1_000 is 1000 (DECISIONS 585).
+-- a/a.canon --
+package a
+
+local let over: Float(..1e19) = 99999999999999999999
+
+local let over32: Float32(..1e19) = 99999999999999999999
+
+local let within: Float(..=1e20) = 99999999999999999999
+
+local let within32: Float32(..=1e20) = 99999999999999999999
+
+local let under: Float(-1e19..) = -99999999999999999999
+
+local let under32: Float32(-1e19..) = -99999999999999999999
+
+local let above: Float(-1e21..) = -99999999999999999999
+
+local let long: Float(..1.0) = 20000000000000000000000000000000000000000
+
+local let grouped: Float(..1.0) = 1_000
+-- findings.txt --
+error[E3204]  a/a.canon:3:33
+  99999999999999999999 is outside ..1e19
+  expected by a/a.canon:3 (over: Float(..1e19))
+
+error[E3204]  a/a.canon:5:37
+  99999999999999999999 is outside ..1e19
+  expected by a/a.canon:5 (over32: Float32(..1e19))
+
+error[E3204]  a/a.canon:11:35
+  -99999999999999999999 is outside -1e19..
+  expected by a/a.canon:11 (under: Float(-1e19..))
+
+error[E3204]  a/a.canon:13:39
+  -99999999999999999999 is outside -1e19..
+  expected by a/a.canon:13 (under32: Float32(-1e19..))
+
+error[E3204]  a/a.canon:17:32
+  20000000000000000000000000000000000000000 is outside ..1.0
+  expected by a/a.canon:17 (long: Float(..1.0))
+
+error[E3204]  a/a.canon:19:35
+  1000 is outside ..1.0
+  expected by a/a.canon:19 (grouped: Float(..1.0))
+
+6 errors, 0 warnings in 1 package (…)

@@ -42,6 +42,7 @@ var (
 	tKOrd = &tvar{name: nameK, cons: consOrd}
 	tKKey = &tvar{name: nameK, cons: consKey}
 	tNum  = &tvar{name: nameT, cons: consNumD}
+	tFlt  = &tvar{name: nameT, cons: consFlt}
 	tEq   = &tvar{name: nameT, cons: consEq}
 	keyT  = &tvar{name: nameKT, hidden: true}
 	refT  = &tvar{name: nameRefT, hidden: true}
@@ -52,7 +53,8 @@ type bsig struct {
 	name     string
 	params   []bparam
 	result   types.Type
-	variadic bool // min and max: two or more arguments of the last parameter's type
+	variadic bool // min, max, bitAnd, bitOr and bitXor: two or more arguments of the last parameter's type
+	shift    bool // shiftLeft and shiftRight: a count literal outside 0..maxShift is E4109 (STDLIB.md §2.5)
 	elemCons constraint
 }
 
@@ -79,6 +81,8 @@ var (
 	sepS   = bp(paramSep, types.StringType)
 	strS   = bp(paramS, types.StringType)
 	mapKV  = &types.MapType{Key: tK, Value: tV}
+	intAB  = []bparam{bp(paramA, types.IntType), bp(paramB, types.IntType)}
+	intXN  = []bparam{bp(paramX, types.IntType), bp(paramN, types.IntType)}
 )
 
 // seqMethods are STDLIB.md §4, in its order: every method of Seq(T).
@@ -173,12 +177,14 @@ var rangeMethods = []bsig{
 	{name: methodContains, params: []bparam{bp(paramX, types.IntType)}, result: types.BoolType},
 }
 
-// freeFunctions are STDLIB.md §2 and §10: conversions, math, graphs, positions, fail and warn.
+// freeFunctions are STDLIB.md §2 and §10: conversions, math, graphs, positions, bits, fail and warn.
 var freeFunctions = []bsig{
 	{name: typeInt, params: []bparam{bp(paramX, types.FloatType)}, result: types.IntType},
 	{name: typeInt, params: []bparam{bp(paramX, types.IntType)}, result: types.IntType},
 	{name: typeFloat, params: []bparam{bp(paramX, types.IntType)}, result: types.FloatType},
 	{name: typeFloat, params: []bparam{bp(paramX, types.FloatType)}, result: types.FloatType},
+	{name: typeFloat32, params: []bparam{bp(paramX, types.IntType)}, result: types.Float32Type},
+	{name: typeFloat32, params: []bparam{bp(paramX, types.FloatType)}, result: types.Float32Type},
 	{name: typeString, params: []bparam{bp(paramX, tEq)}, result: types.StringType},
 	{name: fnAbs, params: []bparam{bp(paramX, tNum)}, result: tNum},
 	{name: fnMin, params: []bparam{bp(paramA, tNum), bp(paramB, tNum)}, result: tNum, variadic: true},
@@ -187,8 +193,9 @@ var freeFunctions = []bsig{
 	{name: fnFloor, params: []bparam{bp(paramX, types.FloatType)}, result: types.IntType},
 	{name: fnCeil, params: []bparam{bp(paramX, types.FloatType)}, result: types.IntType},
 	{name: fnRound, params: []bparam{bp(paramX, types.FloatType)}, result: types.IntType},
-	{name: fnSqrt, params: []bparam{bp(paramX, types.FloatType)}, result: types.FloatType},
+	{name: fnSqrt, params: []bparam{bp(paramX, tFlt)}, result: tFlt},
 	{name: fnPow, params: []bparam{bp(paramX, types.FloatType), bp(paramY, types.FloatType)}, result: types.FloatType},
+	{name: fnPow, params: []bparam{bp(paramX, types.FloatType), bp(paramY, types.IntType)}, result: types.FloatType}, // overload 1, chosen by y (applyScalarRow)
 	{name: fnReachable, params: []bparam{bp(paramFrom, tEq), bp(paramNext, fnOf(listT(tEq), tEq))}, result: listT(tEq)},
 	{name: fnReachable, params: []bparam{bp(paramFrom, tEq), bp(paramNext, fnOf(opt(tEq), tEq))}, result: listT(tEq)},
 	{name: fnCycles, params: []bparam{bp(paramXs, &seqOf{elem: tEq}), bp(paramNext, fnOf(listT(tEq), tEq))}, result: listT(tEq)},
@@ -196,6 +203,12 @@ var freeFunctions = []bsig{
 	{name: fnTopoSort, params: []bparam{bp(paramXs, &seqOf{elem: tEq}), bp(paramNext, fnOf(listT(tEq), tEq))}, result: listT(tEq)},
 	{name: fnTopoSort, params: []bparam{bp(paramXs, &seqOf{elem: tEq}), bp(paramNext, fnOf(opt(tEq), tEq))}, result: listT(tEq)},
 	{name: fnPositional, params: []bparam{bp(paramX, types.IntType)}, result: types.IntType},
+	{name: fnBitAnd, params: intAB, result: types.IntType, variadic: true},
+	{name: fnBitOr, params: intAB, result: types.IntType, variadic: true},
+	{name: fnBitXor, params: intAB, result: types.IntType, variadic: true},
+	{name: fnBitNot, params: []bparam{bp(paramX, types.IntType)}, result: types.IntType},
+	{name: fnShiftLeft, params: intXN, result: types.IntType, shift: true},
+	{name: fnShiftRight, params: intXN, result: types.IntType, shift: true},
 	{name: fnFail, params: []bparam{bp(paramAt, types.AnyType), bp(paramMessage, types.StringType)}, result: types.NoneType},
 	{name: fnWarn, params: []bparam{bp(paramAt, types.AnyType), bp(paramMessage, types.StringType)}, result: types.NoneType},
 }

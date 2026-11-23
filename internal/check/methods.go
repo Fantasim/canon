@@ -135,6 +135,8 @@ func consExample(k constraint) types.Type {
 		return types.StringType
 	case consEq:
 		return types.AnyType
+	case consFlt:
+		return types.FloatType
 	default:
 		return types.IntType
 	}

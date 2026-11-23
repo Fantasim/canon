@@ -1,0 +1,36 @@
+TYPES.md §5.3, §6.2, §7.3: a float literal checked against Float32 is rounded once to binary32, and one that rounds to an infinity is a static E3202 in every context: an operand beside a Float32, the argument of Float32(…), an annotated let, a branch joined with a Float32. The largest literal below the rounding threshold reads as the largest binary32 value.
+-- a/a.canon --
+package a
+
+local record R {
+  a: Float32
+}
+
+local let r: R = { a: 1.0 }
+
+local let c: Bool = true
+
+local let operand: Bool = r.a < 1e39
+
+local let converted: Float32 = Float32(1e39)
+
+local let annotated: Float32 = 1e39
+
+local let joined = if c { r.a } else { -1e39 }
+
+local let largest: Float32 = 3.4028235677973366e38
+-- findings.txt --
+error[E3202]  a/a.canon:11:33
+  1e+39 overflows Float32
+
+error[E3202]  a/a.canon:13:40
+  1e+39 overflows Float32
+
+error[E3202]  a/a.canon:15:32
+  1e+39 overflows Float32
+  expected by a/a.canon:15 (annotated: Float32)
+
+error[E3202]  a/a.canon:17:40
+  -1e+39 overflows Float32
+
+4 errors, 0 warnings in 1 package (…)

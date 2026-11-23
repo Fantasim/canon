@@ -93,11 +93,16 @@ func (r *run) scalar(v value.Value, b types.Basic, s site, at *vpath) value.Valu
 			r.soft(r.related(diag.E3201.At(located(v, s.decl), v, b), s), v, at)
 		}
 	case *value.Float:
-		if b.Bits == types.Float32Type.Bits {
+		if b.Bits == types.Float32Type.Bits && !r.roundedAlready(x) {
 			return r.round32(x, b, s, at)
 		}
 	}
 	return v
+}
+
+// roundedAlready reports an overflow its FloatRound conversion already reported as E3202 (TYPES.md §6.2).
+func (r *run) roundedAlready(x *value.Float) bool {
+	return math.Abs(x.V) >= float32Max && r.ev.Invalid(x)
 }
 
 // round32 rounds x to binary32, E3202 on overflow, keeping a rounded Float32 of b (DECISIONS 513).

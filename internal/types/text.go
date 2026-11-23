@@ -135,7 +135,7 @@ func argList(args []*Arg) string {
 func refineArgs(r *Refined) string {
 	var parts []string
 	if r.Range != nil {
-		parts = append(parts, boundText(r.Range, r.Of.Base().Kind()))
+		parts = append(parts, boundText(r.Range, r.Of.Base()))
 	}
 	if r.Pattern != nil {
 		parts = append(parts, textSlash+r.Pattern.String()+textSlash)
@@ -143,7 +143,7 @@ func refineArgs(r *Refined) string {
 	return strings.Join(parts, textSep)
 }
 
-func boundText(b *Bound, base Kind) string {
+func boundText(b *Bound, base Type) string {
 	s := ""
 	if b.HasLo {
 		s = limitText(b.Lo, base)
@@ -157,10 +157,11 @@ func boundText(b *Bound, base Kind) string {
 	return s + textRange + limitText(b.Hi, base)
 }
 
-func limitText(l Limit, base Kind) string {
-	switch base {
+// limitText writes a bound of base: a Float32 bound with binary32 digits (DECISIONS 535).
+func limitText(l Limit, base Type) string {
+	switch base.Kind() {
 	case Float:
-		return FloatText(l.F, bitsDefault)
+		return FloatText(l.F, floatBits(base))
 	case Duration:
 		return DurationText(l.I)
 	default:
@@ -181,4 +182,12 @@ func assetText(a *AssetSpec) string {
 		s += textExt + strings.Join(exts, textSep) + textCloseList
 	}
 	return s + textClose
+}
+
+// floatBits is a float type's width: 32 for Float32, 64 otherwise.
+func floatBits(t Type) int {
+	if b, ok := t.(Basic); ok && b.Bits != 0 {
+		return b.Bits
+	}
+	return bitsDefault
 }

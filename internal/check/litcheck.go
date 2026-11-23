@@ -95,6 +95,10 @@ func (c *checker) negationRange(env *env, e *syntax.UnaryExpr, want types.Type) 
 		if n := new(big.Int).Neg(v.Value); !n.IsInt64() {
 			c.limitFinding(storedAs(env, e, want, types.IntType), e, types.IntType, n.String())
 		}
+	case *syntax.FloatLit:
+		if want == nil && !env.joining() && syntax.Expr(e) != env.negand { // synthesized alone: judged at the outermost negation, by its value
+			c.floatOverflow(env, e, negated(v), types.FloatType)
+		}
 	case *syntax.DurationLit:
 		if v.Millis == math.MinInt64 { // types.DurationText takes an int64, which 2^63 ms is not: -2^63 ms's text without its sign is its magnitude's
 			c.limitFinding(storedAs(env, e, want, types.DurationType), e, types.DurationType, strings.TrimPrefix(types.DurationText(v.Millis), hyphen))
@@ -174,10 +178,11 @@ func declaredAs(d syntax.Node) (*syntax.Ident, syntax.Type) {
 	return nil, nil
 }
 
-// literalLimits is E3201 at at for the literal value lit outside its sized type or the Duration range (TYPES.md §7.2).
+// literalLimits is E3201 at at for the literal value lit outside its sized type or the Duration range, E3202 for a Float32 literal that overflows (TYPES.md §5.3, §7.2).
 func (c *checker) literalLimits(env *env, at, lit syntax.Expr, b types.Basic) {
 	lo, hi, ok := b.Limits()
 	if !ok {
+		c.floatOverflow(env, at, lit, b)
 		return
 	}
 	switch l := lit.(type) {
@@ -236,7 +241,7 @@ func (c *checker) literalRefinement(env *env, at, lit syntax.Expr, r *types.Refi
 	if r.Range == nil {
 		return true
 	}
-	v, text, ok := measure(lit, r.Of.Base().Kind())
+	v, text, ok := measureAt(lit, r.Of)
 	v.F = stored(r.Of, v.F)
 	if !ok || inBound(v, r.Range, r.Of.Base().Kind()) {
 		return true
@@ -259,7 +264,11 @@ func stringLiteral(lit syntax.Expr) (string, bool) {
 func measure(lit syntax.Expr, k types.Kind) (types.Limit, string, bool) {
 	switch l := lit.(type) {
 	case *syntax.IntLit:
-		if !l.Value.IsInt64() || (k != types.Int && k != types.Float) {
+		if k == types.Float { // an integer literal where a float is expected is that float, past 64 bits too (TYPES.md §5.3)
+			f, text, _ := literalFloat(l, bits64)
+			return types.Limit{F: f}, text, !math.IsInf(f, 0)
+		}
+		if !l.Value.IsInt64() || k != types.Int {
 			return types.Limit{}, "", false
 		}
 		return types.Limit{I: l.Value.Int64(), F: float64(l.Value.Int64())}, l.Value.String(), true
