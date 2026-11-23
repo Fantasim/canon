@@ -32,7 +32,7 @@ func rangeErr(root, path, message string) string {
 // probeErr is rangeErr of Probe.
 func probeErr(path, message string) string { return rangeErr(rangeProbe, path, message) }
 
-// numberCases are the integer, float, Float32 and Duration positions of rangeCases.
+// numberCases are the integer, float, Float32 and Duration positions of rangeCases; DECISIONS 535 (D-F32BOUND): a Float32 bound is binary32, so the stored 0.1 passes `..=0.1` (`f32-tenth`).
 func numberCases() []rangeCase {
 	return []rangeCase{
 		{"int-lo-in", `"n":5`, `"n":1`, rangeOK}, {"int-hi-in", `"n":5`, `"n":120`, rangeOK},
@@ -44,7 +44,7 @@ func numberCases() []rangeCase {
 		{"end-in", `"ex":4`, `"ex":-9`, rangeOK}, {"end-out", `"ex":4`, `"ex":5`, probeErr("ex", valueIn+"..5")},
 		{"float-lo-in", `"f":0.5`, `"f":0`, rangeOK}, {"float-hi-out", `"f":0.5`, `"f":1`, probeErr("f", valueIn+"0..1")},
 		{"float-lo-out", `"f":0.5`, `"f":-0.25`, probeErr("f", valueIn+"0..1")},
-		{"f32-tenth", `"f32":0.0625`, `"f32":0.1`, probeErr("f32", valueIn+"..=0.1")}, {"f32-below", `"f32":0.0625`, `"f32":0.09999`, rangeOK},
+		{"f32-tenth", `"f32":0.0625`, `"f32":0.1`, rangeOK}, {"f32-below", `"f32":0.0625`, `"f32":0.09999`, rangeOK},
 		{"dur-lo-in", `"d":2000`, `"d":1000`, rangeOK}, {"dur-lo-out", `"d":2000`, `"d":999`, probeErr("d", valueIn+"1s..=1h")},
 		{"dur-hi-in", `"d":2000`, `"d":3600000`, rangeOK}, {"dur-hi-out", `"d":2000`, `"d":3600001`, probeErr("d", valueIn+"1s..=1h")},
 	}

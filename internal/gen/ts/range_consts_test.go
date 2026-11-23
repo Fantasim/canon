@@ -25,7 +25,7 @@ var boundLines = []string{
 	"/** The exclusive upper bound of each element of bigs, from its refinement ..5. */\nexport const Bounds_BigsElemEnd: bigint = 5n;\n",
 	"/** The upper bound of each key of bigk, from its refinement 0..=5. */\nexport const Bounds_BigkKeyMax: bigint = 5n;\n",
 	"/** The lower bound of f, from its refinement -1.5..=1.5. */\nexport const Bounds_FMin: number = -1.5;\n",
-	"/** The upper bound of f32, from its refinement ..=0.1. */\nexport const Bounds_F32Max: number = 0.1;\n",
+	"/** The upper bound of f32, from its refinement ..=0.1. */\nexport const Bounds_F32Max: number = 0.10000000149011612;\n",
 	"/** The upper bound of d, from its refinement 1s..=1h. */\nexport const Bounds_DMax: number = 3600000;\n",
 	"/** The lower bound of the byte length of s, from its refinement 1..=4. */\nexport const Bounds_SLenMin: number = 1;\n",
 	"/** The upper bound of the element count of tags, from its refinement ..=3. */\nexport const Bounds_TagsLenMax: number = 3;\n",
@@ -53,7 +53,7 @@ func readFile(t *testing.T, path string) string {
 	return string(body)
 }
 
-// CODEGEN.md §5.15, §3.3, T19, DECISIONS 400: each finite side of a field's refinement is an exported constant of its type's name after its interface; a bigint at a @ts(bigint) position, a number elsewhere, and none for a number bound past 2^53, whose name stays reserved.
+// CODEGEN.md §5.15, §3.3, T19, DECISIONS 400, 535 (a Float32 bound is its binary32 value, in binary64 digits): each finite side of a field's refinement is an exported constant of its type's name after its interface; a bigint at a @ts(bigint) position, a number elsewhere, and none for a number bound past 2^53, whose name stays reserved.
 func TestTSBoundConstants(t *testing.T) {
 	tc := tsc.Find(t)
 	dir := t.TempDir()

@@ -322,7 +322,7 @@ export const Probe_FMin: number = 0;
 /** The exclusive upper bound of f, from its refinement 0..1. */
 export const Probe_FEnd: number = 1;
 /** The upper bound of f32, from its refinement ..=0.1. */
-export const Probe_F32Max: number = 0.1;
+export const Probe_F32Max: number = 0.10000000149011612;
 /** The lower bound of d, from its refinement 1s..=1h. */
 export const Probe_DMin: number = 1000;
 /** The upper bound of d, from its refinement 1s..=1h. */
@@ -928,7 +928,7 @@ function readProbe($raw: unknown, $path: string): Probe {
   const $v3: number = decIn(decInt(decGet($o, "i8", $path + ".i8"), $path + ".i8", -128, 127), $path + ".i8", 0, Infinity, true, "0..=300");
   const $v4: number = decIn(decInt(decGet($o, "ex", $path + ".ex"), $path + ".ex", -9223372036854776000, 9223372036854776000), $path + ".ex", -Infinity, 5, false, "..5");
   const $v5: number = decIn(decFloat(decGet($o, "f", $path + ".f"), $path + ".f"), $path + ".f", 0, 1, false, "0..1");
-  const $v6: number = decIn(decF32(decGet($o, "f32", $path + ".f32"), $path + ".f32"), $path + ".f32", -Infinity, 0.1, true, "..=0.1");
+  const $v6: number = decIn(decF32(decGet($o, "f32", $path + ".f32"), $path + ".f32"), $path + ".f32", -Infinity, 0.10000000149011612, true, "..=0.1");
   const $v7: number = decIn(decDuration(decGet($o, "d", $path + ".d"), $path + ".d", 1), $path + ".d", 1000, 3600000, true, "1s..=1h");
   const $v8: string = decStrIn(decString(decGet($o, "s", $path + ".s"), $path + ".s"), $path + ".s", 1, 4, true, "1..=4");
   const $v9: ReadonlyArray<number> = decCountIn(decList(decGet($o, "tags", $path + ".tags"), $path + ".tags", ($x, $p) => decIn(decInt($x, $p, -9223372036854776000, 9223372036854776000), $p, 0, 5, true, "0..=5")), $path + ".tags", -Infinity, 3, true, "..=3");

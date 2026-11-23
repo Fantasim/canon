@@ -92,6 +92,11 @@ function canonF32(v: number): number {
   if (!Number.isFinite(f)) canonFail("E3202", "value overflows Float32");
   return f;
 }
+function canonFround(x: number): number {
+  const f = Math.fround(x);
+  if (!Number.isFinite(f)) canonFail("E4104", "float result is not finite");
+  return f;
+}
 
 /** A read-only Map: set, delete and clear throw. */
 class CanonMap<K, V> extends Map<K, V> {

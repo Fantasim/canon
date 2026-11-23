@@ -35,7 +35,7 @@ func (g *gen) lit(t ir.TypeRef, v value.Value, big bool) string {
 	case types.Int:
 		return g.intLit(as[value.Int](g, v).V, big)
 	case types.Float:
-		return floatText(as[value.Float](g, v).V)
+		return g.exactFloat(as[value.Float](g, v).V, t.Bits)
 	case types.String:
 		return quote(as[value.Str](g, v).V)
 	case types.LitUnion:

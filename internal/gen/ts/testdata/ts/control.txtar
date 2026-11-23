@@ -1587,6 +1587,11 @@ function canonF32(v: number): number {
   if (!Number.isFinite(f)) canonFail("E3202", "value overflows Float32");
   return f;
 }
+function canonFround(x: number): number {
+  const f = Math.fround(x);
+  if (!Number.isFinite(f)) canonFail("E4104", "float result is not finite");
+  return f;
+}
 
 /** A table or keyed list: entries in source order, lookup by key. */
 export interface CanonTable<K, T> {
@@ -1814,7 +1819,7 @@ export function stored(f: number, n: number): number {
   f = canonF(f);
   n = canonInt(n);
   let g: number = canonF32(f);
-  g = canonF32(canonF(g * 2));
+  g = canonFround(g * 2);
   let k: number = canonCheckRange(n, 0, 9);
   k = canonCheckRange(canonAdd(k, 1), 0, 9);
   return k;

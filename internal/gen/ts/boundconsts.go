@@ -16,7 +16,7 @@ func (g *gen) boundConsts(owner string, fields []*ir.Field) {
 			continue
 		}
 		for _, b := range ir.FieldBounds(f) {
-			typ, val, ok := boundValue(b)
+			typ, val, ok := g.boundValue(b)
 			if !ok {
 				continue
 			}
@@ -29,10 +29,10 @@ func (g *gen) boundConsts(owner string, fields []*ir.Field) {
 }
 
 // boundValue is the type and the literal of a bound constant: a bigint at a @ts(bigint) position, a number otherwise (a Duration in milliseconds); not written (false) for an integer past ±(2^53 − 1) at a number position (CODEGEN.md §5.15).
-func boundValue(b ir.BoundConst) (typ, val string, ok bool) {
+func (g *gen) boundValue(b ir.BoundConst) (typ, val string, ok bool) {
 	switch {
 	case b.Kind == types.Float:
-		return tsNumber, floatText(b.Limit.F), true
+		return tsNumber, g.exactFloat(b.Limit.F, b.Level.Bits), true
 	case b.Big:
 		return tsBigint, bigText(b.Limit.I), true
 	}

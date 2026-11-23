@@ -19,7 +19,7 @@ func (g *gen) checked(t ir.TypeRef, read, path string, big bool) string {
 		return read
 	}
 	big = big && base.Kind == types.Int
-	lo, hi, inclusive := rangeSides(base, big)
+	lo, hi, inclusive := g.rangeSides(base, big)
 	args := []string{read, path, lo, hi, strconv.FormatBool(inclusive), quote(ir.RangeText(&base))}
 	if len(literals) > 0 {
 		args = append(args, literalList(literals))
@@ -47,26 +47,26 @@ func rangeHelper(t ir.TypeRef, big bool) string {
 }
 
 // rangeSides are the lower and upper bounds a check compares and whether the upper one is inclusive: a side the stored type implies, or the refinement lacks, is open, ±Infinity (null for a bigint).
-func rangeSides(t ir.TypeRef, big bool) (lo, hi string, inclusive bool) {
+func (g *gen) rangeSides(t ir.TypeRef, big bool) (lo, hi string, inclusive bool) {
 	r := t.Range
 	lo, hi, inclusive = tsNegInfinity, tsInfinity, true
 	if big {
 		lo, hi = tsNull, tsNull
 	}
 	if r.HasLo && !ir.Implied(&t, false) {
-		lo = limitText(t, r.Lo, big)
+		lo = g.limitText(t, r.Lo, big)
 	}
 	if r.HasHi && !ir.Implied(&t, true) {
-		hi, inclusive = limitText(t, r.Hi, big), r.HiIncluded
+		hi, inclusive = g.limitText(t, r.Hi, big), r.HiIncluded
 	}
 	return lo, hi, inclusive
 }
 
 // limitText is one bound of t as a literal: a binary64 for a Float, a bigint at a bigint position, else a number.
-func limitText(t ir.TypeRef, l types.Limit, big bool) string {
+func (g *gen) limitText(t ir.TypeRef, l types.Limit, big bool) string {
 	switch {
 	case t.Kind == types.Float:
-		return floatText(l.F)
+		return g.exactFloat(l.F, t.Bits)
 	case big:
 		return bigText(l.I)
 	}

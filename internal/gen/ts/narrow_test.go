@@ -2,6 +2,7 @@ package tsgen_test
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -91,6 +92,7 @@ var narrowTypes = []narrowType{
 	{"Bool", "true", "false", nil},
 	{"Tone", "Tone.soft", "Tone.loud", []string{"soft", "loud", "mid"}},
 	{"Float", "1.5", "2.5", nil},
+	{"Float32", "1.5", "2.5", nil},
 	{"String", `"a"`, `"b"`, nil},
 	{"Duration", "1s", "2s", nil},
 }
@@ -112,6 +114,33 @@ var narrowKinds = []narrowKind{
 	{"assigned", "var a = {1}\na = {2}\n", "a"},
 	{"letlit", "let a = {1}\n", "a"},
 	{"typedletlit", "let a: {T} = {1}\n", "a"},
+}
+
+// narrowFloat32Kinds are the operands only a Float32 makes: a width conversion of a local TypeScript types as a literal (a Float32 widened, a Float rounded by Float32(...)) and of a parameter (DECISIONS 534 (D-F32ARITH)).
+var narrowFloat32Kinds = []narrowKind{
+	{"widenedlit", "let a: Float32 = {1}\n", "Float(a)"},
+	{"widenedvar", "var a: Float32 = {1}\n", "Float(a)"},
+	{"widenedparam", "", "Float(p)"},
+	{"roundedlit", "let a: Float = {1}\n", "Float32(a)"},
+	{"roundedparam", "let a: Float = p\n", "Float32(a)"},
+}
+
+// narrowFloat32Lines are the comparisons only Float32 literals make: a Float32 literal against another, bare and in a mixed pair with a Float, where the literal stays bare (DECISIONS 534 (D-F32ARITH));
+var narrowFloat32Lines = []string{
+	"if Float32({1}) == {2} { return 21 }",
+	"if Float32({1}) != Float32({2}) { return 22 }",
+	"if Float32(0.1) == Float32(0.2) { return 23 }",
+	"if Float32(0.1) == Float(p) { return 24 }",
+	"if Float(p) != Float32(0.1) { return 25 }",
+	"if (Float32(0.1) + Float32(0.2)) == Float32({1}) { return 26 }",
+}
+
+// narrowKindsOf are the operand kinds of a type: the common ones, and a Float32's own.
+func narrowKindsOf(ty narrowType) []narrowKind {
+	if ty.name == "Float32" {
+		return append(slices.Clone(narrowKinds), narrowFloat32Kinds...)
+	}
+	return narrowKinds
 }
 
 // narrowLiteralLine is a comparison where a literal meets another literal, or an expression whose every result is a literal ({1}, {2} the type's literals, t a Tone parameter); numbers marks a line that is valid for Int and Float too, whose two untyped literals compared are E3008 (TYPES.md §5.3).
@@ -145,7 +174,7 @@ func narrowSource() string {
 	b.WriteString(narrowHead)
 	for _, ty := range narrowTypes {
 		fmt.Fprintf(&b, "/// Returns its argument.\nexport fn same%[1]s(v: %[1]s, x: Int) -> %[1]s { return v }\n\n", ty.name)
-		for _, k := range narrowKinds {
+		for _, k := range narrowKindsOf(ty) {
 			for _, c := range narrowContexts {
 				b.WriteString(narrowFn(ty, k, c.name, c.body))
 			}
@@ -266,7 +295,7 @@ func narrowFiles() []txtar.File {
 	return []txtar.File{{Name: "a/a.canon", Data: []byte(narrowSource())}}
 }
 
-// DECISIONS 520 (D-CTLMATCH), 521 (D-CTLVAR), 522 (D-CTLFOR); CONFORMANCE.md §2.2, §2.5, CODEGEN.md §5.10: no valid Canon becomes TypeScript tsc refuses. Every operand kind (parameter, let, var, typed and untyped, literal, a let holding a literal, call result, assigned) of every type (Int, Bool, an enum, Float, String, Duration) is compared with `==` and `!=`, after an early return and inside a branch of the same comparison; a literal meets the other literal of its type, bare, parenthesised, nested, and as every result of an `if` or a `match`; `not`, `and`, `or` over literals, `Float` of a literal, negated literals, one-part templates, variant tests after an early return, `??` and a match on a literal; locals take the names the module's code reads; the enum and a variant kind are matched after an early-returning match and inside an arm; both compilers, every strict flag, and the evaluator's vectors under node.
+// DECISIONS 520 (D-CTLMATCH), 521 (D-CTLVAR), 522 (D-CTLFOR), 534 (D-F32ARITH: a Float32 row, whose Convert and binary32 operations are `number` calls); CONFORMANCE.md §2.2, §2.5, CODEGEN.md §5.10: no valid Canon becomes TypeScript tsc refuses. Every operand kind (parameter, let, var, typed and untyped, literal, a let holding a literal, call result, assigned) of every type (Int, Bool, an enum, Float, String, Duration) is compared with `==` and `!=`, after an early return and inside a branch of the same comparison; a literal meets the other literal of its type, bare, parenthesised, nested, and as every result of an `if` or a `match`; `not`, `and`, `or` over literals, `Float` of a literal, negated literals, one-part templates, variant tests after an early return, `??` and a match on a literal; locals take the names the module's code reads; the enum and a variant kind are matched after an early-returning match and inside an arm; both compilers, every strict flag, and the evaluator's vectors under node.
 func TestNarrowingSweep(t *testing.T) {
 	tc := tsc.Find(t)
 	w := buildWorld(t, narrowFiles())
@@ -296,8 +325,13 @@ func narrowLiterals(ty narrowType) string {
 	fill := strings.NewReplacer("{T}", ty.name, "{1}", ty.one, "{2}", ty.two)
 	var body strings.Builder
 	for _, l := range narrowLiteralLines {
-		if l.numbers || (ty.name != "Int" && ty.name != "Float") {
+		if l.numbers || (ty.name != "Int" && ty.name != "Float" && ty.name != "Float32") {
 			body.WriteString(fill.Replace(l.line) + "\n")
+		}
+	}
+	if ty.name == "Float32" {
+		for _, l := range narrowFloat32Lines {
+			body.WriteString(fill.Replace(l) + "\n")
 		}
 	}
 	return fmt.Sprintf("/// %s literals compared with literals.\nexport fn %sLiterals(p: %s, t: Tone, x: Int) -> Int {\n%s  return x\n}\n\n",

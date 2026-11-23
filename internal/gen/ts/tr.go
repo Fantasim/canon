@@ -36,7 +36,9 @@ func (t *tr) expr(n ir.PExpr) string {
 	case *ir.IsCase:
 		return t.isCase(x)
 	case *ir.Coalesce:
-		return t.operand(x.X) + coalesceOp + t.operand(x.Y)
+		return t.coalesce(x)
+	case *ir.Convert:
+		return t.convert(x)
 	case *ir.Match:
 		return t.matchExpr(x)
 	}
@@ -46,6 +48,9 @@ func (t *tr) expr(n ir.PExpr) string {
 
 // operand is expr, parenthesized when the node is a compound expression of native operators.
 func (t *tr) operand(n ir.PExpr) string {
+	if c, ok := n.(*ir.Convert); ok && !rounds(c) {
+		return t.operand(c.X)
+	}
 	text := t.expr(n)
 	switch x := n.(type) {
 	case *ir.Binary:
@@ -131,7 +136,11 @@ func (t *tr) floatOp(x *ir.Binary) string {
 		t.g.failf(ErrMalformed, malformedExpr, x, t.g.at)
 		return tsUndefined
 	}
-	return fmt.Sprintf(callFormat, t.g.helper(canonFName), t.operand(x.X)+space+op+space+t.operand(x.Y))
+	helper := canonFName
+	if x.T.Bits == float32Bits {
+		helper = canonFroundName // one binary32 operation: rounded once, E4104 when not finite (DECISIONS 534, CONFORMANCE.md §3)
+	}
+	return fmt.Sprintf(callFormat, t.g.helper(helper), t.operand(x.X)+space+op+space+t.operand(x.Y))
 }
 
 // ordered reports a comparison of two enum values, which TypeScript compares through their private index.
@@ -164,6 +173,8 @@ func (t *tr) call(x *ir.Call) string {
 	switch {
 	case x.Fn == ir.BuiltinFloat:
 		return args[0]
+	case x.Fn == ir.BuiltinFloat32:
+		return t.float32Of(x.Args[0], args[0])
 	case (x.Fn == ir.BuiltinMin || x.Fn == ir.BuiltinMax) && float:
 		return t.foldFloat(builtinFloat[x.Fn], args)
 	case x.Fn == ir.BuiltinMin || x.Fn == ir.BuiltinMax:
@@ -283,6 +294,8 @@ func keepsType(n ir.PExpr) bool {
 	switch x := n.(type) {
 	case *ir.CallFn, *ir.Match, *ir.IsCase:
 		return true
+	case *ir.Convert:
+		return rounds(x) || keepsType(x.X)
 	case *ir.Call:
 		return x.Fn != ir.BuiltinFloat
 	case *ir.Unary:
@@ -296,6 +309,9 @@ func keepsType(n ir.PExpr) bool {
 
 // isLit reports a literal.
 func isLit(n ir.PExpr) bool {
+	if c, ok := n.(*ir.Convert); ok && !rounds(c) {
+		return isLit(c.X)
+	}
 	_, ok := n.(*ir.Lit)
 	return ok
 }

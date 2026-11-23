@@ -92,7 +92,7 @@ func controlCases() []controlRun {
 		fails("a typed var checks its range on the declaration", "stored", diag.E3204.Def().Code, 1.5, 10),
 		fails("and on a compound store", "stored", diag.E3204.Def().Code, 1.5, 9),
 		fails("a Float32 var rounds on the declaration", "stored", diag.E3202.Def().Code, 1e39, 3),
-		fails("and on every store", "stored", diag.E3202.Def().Code, 3e38, 3),
+		fails("a binary32 product that overflows is not finite, not a store's rounding (DECISIONS 534)", "stored", diag.E4104.Def().Code, 3e38, 3),
 		ok("compound assignment on a Float", "compound", 0.5, 1.0, 2),
 		fails("a Float store that overflows", "compound", diag.E4104.Def().Code, 1.7e308, 1),
 		ok("an unread let", "spare", 5, 5),

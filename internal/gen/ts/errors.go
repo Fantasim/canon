@@ -14,7 +14,24 @@ var (
 	ErrMalformed = errors.New("tsgen: malformed IR")
 	// errCollision is two generated names equal in the module: stage E reports E8005 first (malformed IR).
 	errCollision = fmt.Errorf("%w: generated name collision", ErrMalformed)
+	// errNotFinite is a float written at a slot that holds no such value: a NaN, an infinity, or at a Float32 slot a number that is no binary32 value (malformed IR).
+	errNotFinite = fmt.Errorf("%w: a float slot", ErrMalformed)
 )
+
+// notFiniteError is errNotFinite for one float: its value, the width of its slot and the item being written.
+type notFiniteError struct {
+	f    float64
+	bits int
+	at   string
+}
+
+// Error names the float, the width it is not a finite value of, and the item.
+func (e *notFiniteError) Error() string {
+	return fmt.Sprintf(malformedNonFinite, errNotFinite, e.f, e.bits, e.at)
+}
+
+// Unwrap is errNotFinite, so errors.Is finds it and ErrMalformed.
+func (e *notFiniteError) Unwrap() error { return errNotFinite }
 
 // What this generator refuses or finds malformed.
 const (
@@ -28,6 +45,7 @@ const (
 	malformedKeyField    = "a keyed list without its key field, at %s"
 	malformedNoImport    = "package %s is used but has no ts emit"
 	malformedFn          = "translated fn %s without its body, plan or vectors"
+	malformedNonFinite   = "%v: %v is not a finite binary%d value, at %s"
 	malformedVector      = "a vector of %s does not match its signature"
 	malformedExpr        = "the expression %T in %s"
 	malformedBranch      = "a dependent value of %s whose discriminant selects no branch"

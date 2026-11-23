@@ -227,7 +227,11 @@ func (g *gen) entryChecks(in input) string {
 	case types.Int, types.Duration:
 		set(g.optionalCall(in, g.helper(canonIntName)))
 	case types.Float:
-		set(g.optionalCall(in, g.helper(canonFName)))
+		helper := canonFName
+		if in.t.Bits == float32Bits {
+			helper = canonFroundName // a host passes any number: a Float32 parameter is rounded to binary32 on entry, E4104 when not finite (DECISIONS 588)
+		}
+		set(g.optionalCall(in, g.helper(helper)))
 	default:
 	}
 	if in.param == nil {
@@ -272,7 +276,7 @@ func (g *gen) rangeCheck(t ir.TypeRef, b *types.Bound, v string) string {
 	}
 	lo, hi := intBounds(b)
 	if t.Kind == types.Float {
-		lo, hi = floatBounds(b)
+		lo, hi = g.floatBounds(b, t.Bits == float32Bits)
 	}
 	return fmt.Sprintf(checkFormat, g.helper(canonCheckRangeName), v, lo, hi)
 }
@@ -291,35 +295,45 @@ func intBounds(b *types.Bound) (lo, hi string) {
 	return intText(l), intText(h)
 }
 
-func floatBounds(b *types.Bound) (lo, hi string) {
-	l, h := -math.MaxFloat64, math.MaxFloat64
+// floatBounds are the two sides of a Float range check; a side the range sets is judged at the slot's width (an exclusive one before the value below it is taken), an open one is the binary64 extreme.
+func (g *gen) floatBounds(b *types.Bound, binary32 bool) (lo, hi string) {
+	bits := float64Bits
+	if binary32 {
+		bits = float32Bits
+	}
+	lo, hi = g.exactFloat(-math.MaxFloat64, float64Bits), g.exactFloat(math.MaxFloat64, float64Bits)
 	if b.HasLo {
-		l = b.Lo.F
+		lo = g.exactFloat(b.Lo.F, bits)
 	}
 	if b.HasHi {
-		h = b.Hi.F
+		hi = g.exactFloat(b.Hi.F, bits)
 		if !b.HiIncluded {
-			h = math.Nextafter(h, math.Inf(-1))
+			hi = g.exactFloat(below(b.Hi.F, binary32), bits)
 		}
 	}
-	return floatText(l), floatText(h)
+	return lo, hi
 }
 
-// exitChecks wrap a result: its sized type or Duration range, a Float32 rounding, its range refinement (CONFORMANCE.md §2.3).
+// exitChecks wrap a result: its sized type or Duration range, its range refinement (CONFORMANCE.md §2.3).
 func (g *gen) exitChecks(fn *ir.ExportFn, v string) string {
 	return g.storeChecks(fn.Result, fn.ResultRange, v)
 }
 
-// storeChecks wrap a value stored as t, in the evaluator's order: its sized type or Duration range (E3201), a Float32 rounding (E3202), its range refinement r (E3204) (CONFORMANCE.md §2.2, DECISIONS 521).
+// storeChecks wrap a value stored as t, in the evaluator's order: its sized type or Duration range (E3201), its range refinement r (E3204); a Float32 is stored as it is, a Convert having rounded it (E3202) (CONFORMANCE.md §2.2, DECISIONS 521).
 func (g *gen) storeChecks(t ir.TypeRef, r *types.Bound, v string) string {
 	if w := g.widthCheck(t, v); w != "" {
 		v = w
-	}
-	if t.Kind == types.Float && t.Bits == float32Bits {
-		v = fmt.Sprintf(callFormat, g.helper(canonF32Name), v)
 	}
 	if c := g.rangeCheck(t, r, v); c != "" {
 		v = c
 	}
 	return v
+}
+
+// below is the float of the width just under h: the largest value an exclusive bound admits.
+func below(h float64, binary32 bool) float64 {
+	if binary32 {
+		return float64(math.Nextafter32(float32(h), float32(math.Inf(-1))))
+	}
+	return math.Nextafter(h, math.Inf(-1))
 }

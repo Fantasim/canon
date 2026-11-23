@@ -149,7 +149,7 @@ export const Bounds_FMin: number = -1.5;
 /** The upper bound of f, from its refinement -1.5..=1.5. */
 export const Bounds_FMax: number = 1.5;
 /** The upper bound of f32, from its refinement ..=0.1. */
-export const Bounds_F32Max: number = 0.1;
+export const Bounds_F32Max: number = 0.10000000149011612;
 /** The lower bound of d, from its refinement 1s..=1h. */
 export const Bounds_DMin: number = 1000;
 /** The upper bound of d, from its refinement 1s..=1h. */
@@ -584,7 +584,7 @@ function readBounds($raw: unknown, $path: string): Bounds {
   const $r5 = decGet($o, "bytes", $path + ".bytes", true);
   const $v5: ReadonlyMap<number, number> = $r5 === undefined ? /*#__PURE__*/ new CanonMap<number, number>([]) : decMap($r5, $path + ".bytes", ($k, $p) => decInt(decIntKey($k, $p), $p, 0, 255), ($x, $p) => decInt($x, $p, -9223372036854776000, 9223372036854776000));
   const $v6: number = decIn(decFloat(decGet($o, "f", $path + ".f"), $path + ".f"), $path + ".f", -1.5, 1.5, true, "-1.5..=1.5");
-  const $v7: number = decIn(decF32(decGet($o, "f32", $path + ".f32"), $path + ".f32"), $path + ".f32", -Infinity, 0.1, true, "..=0.1");
+  const $v7: number = decIn(decF32(decGet($o, "f32", $path + ".f32"), $path + ".f32"), $path + ".f32", -Infinity, 0.10000000149011612, true, "..=0.1");
   const $v8: number = decIn(decDuration(decGet($o, "d", $path + ".d"), $path + ".d", 1), $path + ".d", 1000, 3600000, true, "1s..=1h");
   const $v9: string = decStrIn(decString(decGet($o, "s", $path + ".s"), $path + ".s"), $path + ".s", 1, 4, true, "1..=4");
   const $v10: ReadonlyArray<number> = decCountIn(decList(decGet($o, "tags", $path + ".tags"), $path + ".tags", ($x, $p) => decIn(decInt($x, $p, -9223372036854776000, 9223372036854776000), $p, 0, 5, true, "0..=5")), $path + ".tags", -Infinity, 3, true, "..=3");

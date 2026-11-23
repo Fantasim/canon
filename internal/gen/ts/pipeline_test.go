@@ -37,6 +37,7 @@ type world struct {
 	parse *diag.Bag
 	bags  check.Bags
 	proj  *project.Project
+	prog  *check.Program
 	pkgs  []*ir.Package
 }
 
@@ -59,6 +60,7 @@ func buildWorld(t *testing.T, files []txtar.File) *world {
 		parsed = append(parsed, syntax.Parse(src, syntax.FileSource, w.parse))
 	}
 	prog := check.Check(ctx, w.proj, parsed, w.bags, eval.NewFolder(w.bags, eval.Options{}))
+	w.prog = prog
 	host := &verifying{}
 	ev := eval.New(prog, host, w.bags, eval.Options{})
 	host.ev, host.verifier = ev, verify.NewShared(verify.NewIndex(prog), ev, w.bags, noAssets{})
