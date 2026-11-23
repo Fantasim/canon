@@ -289,7 +289,7 @@ export fn rounded(f: Float, n: Int) -> Float32? { return f }
 export fn eitherWide(x: Float32?, y: Float?) -> Float? { return x ?? y }
 
 /// A match expression on a call's optional Bool bounds a loop.
-export fn counted2(n: Int(0..=10)) -> Int {
+export fn counted2(n: Int(0..=10), pad: Int) -> Int {
   let hi = match sign(n) {
     true => 1
     false => 2
@@ -481,7 +481,7 @@ test "structured values" {
   expect widened(none, 0) == none
   expect rounded(0.1, 1) == 0.1
   expect eitherWide(none, none) == none
-  expect counted2(1) == 0
+  expect counted2(1, 0) == 0
   expect sizes([], a, 1) fails E4002
   expect power(a, 1) == 9
   expect power(b, 2) == 21
@@ -1720,20 +1720,52 @@ test("eitherWide conformance", () => {
 });
 
 test("counted2 conformance", () => {
-  const vectors: ReadonlyArray<readonly [number, number, string]> = [
-    [1, 0, ""],
-    [-9223372036854776000, 0, "E8303"],
-    [-1, 0, "E3204"],
-    [0, 0, ""],
-    [9, 0, ""],
-    [10, 0, ""],
-    [11, 0, "E3204"],
-    [9223372036854776000, 0, "E8303"],
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [1, 0, 0, ""],
+    [-9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, -1, 0, "E8303"],
+    [-9223372036854776000, 0, 0, "E8303"],
+    [-9223372036854776000, 1, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [-1, -9223372036854776000, 0, "E3204"],
+    [-1, -1, 0, "E3204"],
+    [-1, 0, 0, "E3204"],
+    [-1, 1, 0, "E3204"],
+    [-1, 9223372036854776000, 0, "E3204"],
+    [0, -9223372036854776000, 0, "E8303"],
+    [0, -1, 0, ""],
+    [0, 0, 0, ""],
+    [0, 1, 0, ""],
+    [0, 9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, 0, "E8303"],
+    [1, -1, 0, ""],
+    [1, 1, 0, ""],
+    [1, 9223372036854776000, 0, "E8303"],
+    [9, -9223372036854776000, 0, "E8303"],
+    [9, -1, 0, ""],
+    [9, 0, 0, ""],
+    [9, 1, 0, ""],
+    [9, 9223372036854776000, 0, "E8303"],
+    [10, -9223372036854776000, 0, "E8303"],
+    [10, -1, 0, ""],
+    [10, 0, 0, ""],
+    [10, 1, 0, ""],
+    [10, 9223372036854776000, 0, "E8303"],
+    [11, -9223372036854776000, 0, "E3204"],
+    [11, -1, 0, "E3204"],
+    [11, 0, 0, "E3204"],
+    [11, 1, 0, "E3204"],
+    [11, 9223372036854776000, 0, "E3204"],
+    [9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [9223372036854776000, -1, 0, "E8303"],
+    [9223372036854776000, 0, 0, "E8303"],
+    [9223372036854776000, 1, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, 0, "E8303"],
   ];
-  for (const [n, want, code] of vectors) {
-    const [got, gotCode] = canonCatch(() => counted2(n));
-    assert.equal(gotCode, code, `counted2(n=${n})`);
-    if (code === "") assert.ok(Object.is(got, want), `counted2(n=${n}) = ${got}, canon says ${want}`);
+  for (const [n, pad, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => counted2(n, pad));
+    assert.equal(gotCode, code, `counted2(n=${n}, pad=${pad})`);
+    if (code === "") assert.ok(Object.is(got, want), `counted2(n=${n}, pad=${pad}) = ${got}, canon says ${want}`);
   }
 });
 
@@ -3047,9 +3079,10 @@ export function eitherWide(x: number | null, y: number | null): number | null {
 }
 
 /** A match expression on a call's optional Bool bounds a loop. */
-export function counted2(n: number): number {
+export function counted2(n: number, pad: number): number {
   n = canonInt(n);
   n = canonCheckRange(n, 0, 10);
+  pad = canonInt(pad);
   const hi = ((opt1: boolean | null): number => (opt1 === null) ? n : (opt1! ? 1 : 2))(sign(n));
   let t: number = 0;
   const $1hi = hi;

@@ -231,7 +231,9 @@ const (
 	findersTypeFormat    = " & { %s }"
 	findersArgFormat     = ", { %s }"
 	findSep              = "; "
-	lookupFormat         = "export function %s(%s): %s {\n  return %s[%s];\n}\n"
+	lookupBodyFormat     = "  return %s[%s];\n"
+	offsetFormat         = "(%s - %s)"
+	offsetUpFormat       = "(%s + %s)"
 	strideFormat         = "%s * %d"
 	boolOrdinalFormat    = "(%s ? 1 : 0)"
 	indexOfFormat        = "%s[%s]"
@@ -471,3 +473,19 @@ const (
 
 // noneMember is the member index of a match arm naming `none` (the IR contract of ir.MatchArm; a test holds it equal to check.NoneIndex).
 const noneMember = -1
+
+// Key reads of translated fns, one private helper each (CODEGEN.md §5.10; DECISIONS 531 (D-KEYREAD)).
+const (
+	canonKeyNotFoundName = "canonKeyNotFound"
+	keyFnFormat          = "function %s(" + lambdaKey + ": %s): %s {\n%s}\n"
+	keyBindFormat        = "  const " + keyElem + " = %s;\n"
+	keyGuardFormat       = "  if (" + keyElem + " === %s) %s();\n"
+	keyReturnFormat      = "  return %s;\n"
+	keyMissFormat        = keyElem + " === %s ? null : %s"
+	keyFindFormat        = "%s.find(" + lambdaKey + "%s)"
+	keyGetFormat         = "%s.get(" + lambdaKey + ")"
+	keyHasFormat         = "%s.has(" + lambdaKey + ")"
+	keyCastFormat        = " as %s"
+	keyElem              = "$e"
+	optChain             = "?."
+)

@@ -19,6 +19,8 @@ func (t *tr) structExpr(n ir.PExpr) string {
 		return t.index(x)
 	case *ir.Len:
 		return t.length(x)
+	case *ir.KeyRead:
+		return fmt.Sprintf(callFormat, ir.KeyHelperName(x), t.expr(x.Key))
 	}
 	if text, ok := t.optionalNode(n); ok {
 		return text

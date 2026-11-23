@@ -196,7 +196,7 @@ func (g *gen) sections() []func() {
 	case ir.ModeTypes:
 		return []func(){g.constants, g.enums, g.kindEnums, g.branchEnums, g.records, g.fns, g.decoders}
 	default:
-		return []func(){g.constants, g.enums, g.kindEnums, g.branchEnums, g.idTypes, g.records, g.values, g.fns}
+		return []func(){g.constants, g.enums, g.kindEnums, g.branchEnums, g.idTypes, g.records, g.values, g.keyHelpers, g.fns}
 	}
 }
 

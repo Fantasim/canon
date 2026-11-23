@@ -14,8 +14,8 @@ func KeyHelperName(n *KeyRead) string {
 	return strings.Join(parts, underscore)
 }
 
-// keyHelpers are the distinct key reads of p's translated fns, one per value, path and form, in the order first met: package fns, then each class's methods, in declaration order; two of them may share a KeyHelperName, which the plans report (E8005).
-func keyHelpers(p *Package) []*KeyRead {
+// KeyHelpers are the distinct key reads of p's translated fns, one per value, path and form, in the order first met: package fns, then each class's methods, in declaration order; two of them may share a KeyHelperName, which the plans report (E8005).
+func KeyHelpers(p *Package) []*KeyRead {
 	var out []*KeyRead
 	for _, fn := range translatedFns(p) {
 		Inspect(fn.Body, func(n PExpr) bool {
@@ -47,7 +47,7 @@ func (pl *GoNamePlan) keyHelperReads() []*KeyRead {
 	if pl.e.Mode != ModeBaked {
 		return nil
 	}
-	return keyHelpers(pl.p)
+	return KeyHelpers(pl.p)
 }
 
 // declareKeyHelpers reserves, at package level, the helper of each key read a baked go emit writes, a name built on Canon names (E8005 `derived`); a local or parameter spelled like one is escaped (packageNames).
@@ -59,7 +59,7 @@ func (pl *GoNamePlan) declareKeyHelpers(top *nameScope) {
 
 // declareKeyHelpers reserves, in detail, the helper of each key read a baked cpp emit writes, which no other package of the namespace may declare there.
 func (pl *CppNamePlan) declareKeyHelpers(sc *nameScope) {
-	for _, k := range keyHelpers(pl.p) {
+	for _, k := range KeyHelpers(pl.p) {
 		name := KeyHelperName(k)
 		pl.noteDeclared(sc, name, foreignNote{derived: true}, func() { pl.shareInner(sc, name, keyOrigin(pl.p.Name, k), k.Value) })
 	}
@@ -70,7 +70,7 @@ func (pl *tsNamePlan) declareKeyHelpers(mod *nameScope) {
 	if pl.e.Mode != ModeBaked && pl.e.Mode != ModeEmbedded {
 		return
 	}
-	for _, k := range keyHelpers(pl.p) {
+	for _, k := range KeyHelpers(pl.p) {
 		name := KeyHelperName(k)
 		pl.noteDeclared(mod, name, foreignNote{derived: true}, func() { pl.declare(mod, name, keyOrigin(pl.p.Name, k), k.Value) })
 	}

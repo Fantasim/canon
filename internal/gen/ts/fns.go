@@ -3,6 +3,7 @@ package tsgen
 import (
 	"cmp"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 
@@ -65,7 +66,7 @@ func (g *gen) fn(s fnSite) {
 	case ir.FnTranslated:
 		g.translated(s)
 	case ir.FnLookup:
-		g.lookup(s.fn)
+		g.lookup(s)
 	default:
 		g.precomputed(s.fn)
 	}
@@ -97,8 +98,9 @@ func (g *gen) precomputed(fn *ir.ExportFn) {
 	}
 }
 
-// lookup is a function over a dense table of every answer, indexed by the parameters' ordinals, the first varying slowest (CODEGEN.md §5.10).
-func (g *gen) lookup(fn *ir.ExportFn) {
+// lookup is a function over a dense table of every answer, indexed by the parameters' ordinals, the first varying slowest: an integer parameter is checked on entry, E8303, E3201, E3204 in that order and parameter by parameter, then read at x − lo (CODEGEN.md §5.10, DECISIONS 530 (D-INTLOOKUP)).
+func (g *gen) lookup(s fnSite) {
+	fn := s.fn
 	name := g.declare(fnName(fn), fn.Name)
 	tab := fn.Table
 	if tab == nil || len(tab.Domains) != len(fn.Params) {
@@ -114,12 +116,18 @@ func (g *gen) lookup(fn *ir.ExportFn) {
 	g.add(fmt.Sprintf(arrayConstFormat, table, typ, g.cellsFrozen(typ, cells, tab, fn.Result)))
 	params := make([]string, len(fn.Params))
 	index := make([]string, len(fn.Params))
+	var body strings.Builder
 	for i, p := range fn.Params {
 		pn := g.bind(p.Name)
 		params[i] = pn + keyValueSep + g.argType(p.Type)
-		index[i] = g.indexTerm(p.Type, pn, tab.Domains[i+1:])
+		body.WriteString(g.entryChecks(input{canon: p.Name, name: pn, t: p.Type, param: p}))
+		index[i] = g.indexTerm(p.Type, pn, tab.Domains[i], tab.Domains[i+1:])
 	}
-	g.add(docComment("", fn.Doc) + fmt.Sprintf(lookupFormat, name, strings.Join(params, listSep), typ, table, strings.Join(index, plusSep)))
+	fmt.Fprintf(&body, lookupBodyFormat, table, strings.Join(index, plusSep))
+	g.add(docComment("", fn.Doc) + fmt.Sprintf(functionFormat, name, strings.Join(params, listSep), typ, body.String()))
+	if len(fn.Vectors) > 0 {
+		g.pures = append(g.pures, &pureFn{site: s, public: name, pure: name, inputs: g.inputsOf(fn)})
+	}
 }
 
 // cellsFrozen is the cells deep-frozen; a composite result goes through canonList, a cell at a time (DECISIONS 370).
@@ -146,24 +154,40 @@ func (g *gen) cellLines(cells []string, tab *ir.LookupTable, result ir.TypeRef) 
 	return strings.Join(lines, newline)
 }
 
-// indexTerm is a parameter's ordinal times the number of cells it strides over: Bool as `(x ? 1 : 0)`, an enum or a table's ids through a private index (CODEGEN.md §5.10).
-func (g *gen) indexTerm(t ir.TypeRef, param string, later [][]value.Value) string {
-	stride := 1
+// indexTerm is a parameter's ordinal times the number of cells it strides over: Bool as `(x ? 1 : 0)`, an enum or a table's ids through a private index, an integer as x − lo (CODEGEN.md §5.10).
+func (g *gen) indexTerm(t ir.TypeRef, param string, own []value.Value, later [][]value.Value) string {
+	stride := int64(1)
 	for _, d := range later {
-		stride *= len(d)
+		stride = satMul(stride, int64(len(d)))
 	}
-	term := g.ordinal(t, param)
+	term := g.ordinal(t, param, own)
 	if stride == 1 {
 		return term
 	}
 	return fmt.Sprintf(strideFormat, term, stride)
 }
 
-// ordinal is the position of a parameter value in its domain.
-func (g *gen) ordinal(t ir.TypeRef, param string) string {
+// satMul is a × b, saturating at the largest int64 (a table past it has no cell to read).
+func satMul(a, b int64) int64 {
+	if a != 0 && b > math.MaxInt64/a {
+		return math.MaxInt64
+	}
+	return a * b
+}
+
+// ordinal is the position of a parameter value in its domain; own is its domain, an integer's ascending from its lower bound.
+func (g *gen) ordinal(t ir.TypeRef, param string, own []value.Value) string {
 	switch {
 	case t.Kind == types.Bool:
 		return fmt.Sprintf(boolOrdinalFormat, param)
+	case t.Kind == types.Int:
+		if len(own) == 0 {
+			return param
+		}
+		if lo := as[value.Int](g, own[0]).V; lo != 0 {
+			return g.offset(param, lo)
+		}
+		return param
 	case t.Kind == types.Enum:
 		return fmt.Sprintf(indexOfFormat, g.indexConst(t.Named), param)
 	case t.Kind == types.Ref && isTableRef(t.Ref) && t.Ref.Elem != nil:
@@ -171,6 +195,14 @@ func (g *gen) ordinal(t ir.TypeRef, param string) string {
 	}
 	g.failf(ErrMalformed, malformedDomainType, g.at)
 	return param
+}
+
+// offset is x − lo, written x + |lo| for a negative lower bound whose negation fits.
+func (g *gen) offset(param string, lo int64) string {
+	if lo < 0 && lo != math.MinInt64 {
+		return fmt.Sprintf(offsetUpFormat, param, intText(-lo))
+	}
+	return fmt.Sprintf(offsetFormat, param, intText(lo))
 }
 
 // indexConst is the private index of an enum: this file's own, or the one it builds from the owner's Members (CODEGEN.md §5.2, DECISIONS 402).

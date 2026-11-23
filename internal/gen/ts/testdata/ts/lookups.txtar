@@ -1,0 +1,1299 @@
+DECISIONS 530 (D-INTLOOKUP), 531 (D-KEYREAD), CODEGEN.md §5.10, CONFORMANCE.md §2.2, §2.4, §3, §6, §7.2: package fns over a bounded integer are lookups (the entry checks E8303, E3201, E3204 in parameter order, then the cell at x - lo); translated fns read a table, a keyed list and a map by key through one private helper per distinct read; each is compiled by both compilers and run against the evaluator's vectors.
+-- a/a.canon --
+/// Integer lookups and key reads.
+package a
+
+/// A pick.
+record Pick {
+  /// Its rate.
+  rate: ref rates
+  /// Its weight.
+  w: Int
+}
+
+/// A tone.
+enum Tone { soft, loud }
+
+/// A scale.
+record Scale {
+  /// Its factor.
+  factor: Float
+  /// Its narrow factor.
+  narrow: Float32
+}
+
+/// A note.
+record Note {
+  /// Its weight.
+  weight: Int
+}
+
+/// A rate row.
+record Rate {
+  /// Its bonus.
+  bonus: Int(0..=500)
+  /// Its scale.
+  scale: Scale
+  /// Its note, if any.
+  note: Note?
+}
+
+/// A level row.
+record Level {
+  /// Its level.
+  level: Int
+  /// Its exp.
+  exp: Int
+}
+
+/// A row.
+record Row {
+  /// Its n.
+  n: Int
+}
+
+/// A map named like a helper's parameter.
+let k: {String: Int} = { "a": 4 }
+
+/// A table named like a helper's local.
+let e: table Row = {
+  one { n: 7 }
+}
+
+/// A map with optional values.
+let opts: {String: Int?} = { "a": none, "b": 2 }
+
+/// Nothing.
+enum Nothing {}
+
+/// The rates.
+let rates: table Rate = {
+  basic { bonus: 1, scale: { factor: 1.0, narrow: 1.5 }, note: none }
+  rare { bonus: 5, scale: { factor: 2.5, narrow: 0.5 }, note: { weight: 3 } }
+}
+
+/// The levels.
+let levels: [Level] keyed by level = [{ level: 1, exp: 0 }, { level: 2, exp: 10 }]
+
+/// Bonus by name.
+let bonusOf: {String: Int} = { "a": 1, "b": 2 }
+
+/// Bonus by tone.
+let byTone: {Tone: Int} = { soft: 1, loud: 2 }
+
+/// A real-exponent bonus per upgrade.
+export fn upgradeBonus(upgrade: Int(0..=20)) -> Int { return floor(pow(Float(upgrade), 1.2)) }
+
+/// A negative lower bound and an enum, the first varying slowest.
+export fn shifted(n: Int(-3..=3), t: Tone) -> Int { return n * 10 + (if t == soft { 1 } else { 2 }) }
+
+/// A sized integer with a range: E3201 before E3204.
+export fn sized(n: Int8(-5..=5)) -> Bool { return n > 0 }
+
+/// A byte.
+export fn evenByte(b: UInt8) -> Bool { return b % 2 == 0 }
+
+/// A tone result.
+export fn toneOf(n: Int(0..=3)) -> Tone { return if n > 1 { loud } else { soft } }
+
+/// A record result.
+export fn scaleOf(n: Int(0..=2)) -> Scale { return { factor: Float(n), narrow: 1.5 } }
+
+/// A lookup called by a translated fn.
+export fn plan(k: String, n: Int) -> Int { return bonusOf.get(k) ?? upgradeBonus(n) }
+
+/// A read of a value named k.
+export fn viaK(s: String) -> Int { return k[s] }
+
+/// A read of a value named e.
+export fn viaE(s: String) -> Int { return e[s].n }
+
+/// Membership of a key whose value is none.
+export fn hasOpt(s: String) -> Bool { return s in opts }
+
+/// The same through contains.
+export fn containsOpt(s: String) -> Bool { return opts.contains(s) }
+
+/// A lookup at the bottom of Int64.
+export fn bottom(n: Int(-9223372036854775808..=-9223372036854775806)) -> Int { return 1 }
+
+/// A zero-cell lookup beside large integer dimensions.
+export fn none5(e: Nothing, a: Int(0..=8000), b: Int(0..=8000), c: Int(0..=8000), d: Int(0..=8000), f: Int(0..=8000)) -> Int { return 0 }
+
+/// A ref result.
+export fn rateOf(n: Int(0..=1)) -> ref rates { return if n > 0 { rare } else { basic } }
+
+/// An optional ref result.
+export fn maybeRate(n: Int(0..=1)) -> ref rates? { return if n > 0 { rare } else { none } }
+
+/// A record with a ref field.
+export fn pickOf(n: Int(0..=1)) -> Pick { return { rate: if n > 0 { rare } else { basic }, w: n } }
+
+/// Index form.
+export fn bonus(k: String) -> Int { return rates[k].bonus }
+
+/// The same read twice.
+export fn bonusTwice(k: String, j: String) -> Int { return rates[k].bonus + rates[j].bonus }
+
+/// Index with two steps.
+export fn factor(k: String) -> Float { return rates[k].scale.factor }
+
+/// Keyed list index.
+export fn expAt(n: Int) -> Int { return levels[n].exp }
+
+/// Map index.
+export fn mapped(k: String) -> Int { return bonusOf[k] }
+
+/// Enum-keyed map.
+export fn tiered(t: Tone, n: Int) -> Int { return byTone[t] + n }
+
+/// Get form.
+export fn bonusOr(k: String) -> Int { return rates.get(k)?.bonus ?? 100 }
+
+/// Find form through an optional step.
+export fn weightOr(k: String) -> Int { return rates.find(k)?.note?.weight ?? 0 }
+
+/// Map get.
+export fn mapOr(k: String) -> Int { return bonusOf.get(k) ?? 7 }
+
+/// Keyed list get.
+export fn expOr(n: Int) -> Int { return levels.get(n)?.exp ?? -1 }
+
+/// A Float32 read closed by a Float.
+export fn narrowOr(k: String, d: Float) -> Float { return rates.get(k)?.scale.narrow ?? d }
+
+/// Has.
+export fn has(k: String) -> Bool { return rates.hasKey(k) }
+
+/// Keyed list has.
+export fn hasLevel(n: Int) -> Bool { return levels.hasKey(n) }
+
+/// In.
+export fn inMapped(k: String) -> Bool { return k in bonusOf }
+
+/// A key read inside a statement body.
+export fn computed(n: Int) -> Int {
+  let m = n + 1
+  if levels.hasKey(m) {
+    return levels[m].exp
+  }
+  return 0
+}
+
+test "lookups and key reads" {
+  expect upgradeBonus(4) == 5
+  expect bonus("rare") == 5
+  expect expOr(2) == 10
+}
+
+emit ts { out: "@features/a/a.ts" }
+-- ts.out --
+=== features/a/a.conformance.test.ts ===
+// GENERATED by canon from a/. DO NOT EDIT.
+// Conformance vectors of package a, computed by the Canon evaluator.
+import { test } from "node:test";
+import * as assert from "node:assert/strict";
+import { CanonEvalError, bonus, bonusOr, bonusTwice, bottom, computed, containsOpt, evenByte, expAt, expOr, factor, has, hasLevel, hasOpt, inMapped, mapOr, mapped, maybeRate, narrowOr, pickOf, plan, rateOf, scaleOf, shifted, sized, tiered, toneOf, upgradeBonus, viaE, viaK, weightOr } from "./a.js";
+
+function canonCatch<T>(f: () => T): [T | undefined, string] {
+  try {
+    return [f(), ""];
+  } catch (e) {
+    if (e instanceof CanonEvalError) return [undefined, e.code];
+    throw e;
+  }
+}
+
+test("upgradeBonus conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [4, 5, ""],
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 0, "E3204"],
+    [0, 0, ""],
+    [1, 1, ""],
+    [19, 34, ""],
+    [20, 36, ""],
+    [21, 0, "E3204"],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [upgrade, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => upgradeBonus(upgrade));
+    assert.equal(gotCode, code, `upgradeBonus(upgrade=${upgrade})`);
+    if (code === "") assert.ok(Object.is(got, want), `upgradeBonus(upgrade=${upgrade}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("shifted conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, Parameters<typeof shifted>[1], number, string]> = [
+    [-9223372036854776000, "soft", 0, "E8303"],
+    [-9223372036854776000, "loud", 0, "E8303"],
+    [-4, "soft", 0, "E3204"],
+    [-4, "loud", 0, "E3204"],
+    [-3, "soft", -29, ""],
+    [-3, "loud", -28, ""],
+    [-2, "soft", -19, ""],
+    [-2, "loud", -18, ""],
+    [-1, "soft", -9, ""],
+    [-1, "loud", -8, ""],
+    [0, "soft", 1, ""],
+    [0, "loud", 2, ""],
+    [1, "soft", 11, ""],
+    [1, "loud", 12, ""],
+    [2, "soft", 21, ""],
+    [2, "loud", 22, ""],
+    [3, "soft", 31, ""],
+    [3, "loud", 32, ""],
+    [4, "soft", 0, "E3204"],
+    [4, "loud", 0, "E3204"],
+    [9223372036854776000, "soft", 0, "E8303"],
+    [9223372036854776000, "loud", 0, "E8303"],
+  ];
+  for (const [n, t, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => shifted(n, t));
+    assert.equal(gotCode, code, `shifted(n=${n}, t=${t})`);
+    if (code === "") assert.ok(Object.is(got, want), `shifted(n=${n}, t=${t}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("sized conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, boolean, string]> = [
+    [-128, false, "E3204"],
+    [-6, false, "E3204"],
+    [-5, false, ""],
+    [-4, false, ""],
+    [-1, false, ""],
+    [0, false, ""],
+    [1, true, ""],
+    [4, true, ""],
+    [5, true, ""],
+    [6, false, "E3204"],
+    [127, false, "E3204"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => sized(n));
+    assert.equal(gotCode, code, `sized(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `sized(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("evenByte conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, boolean, string]> = [
+    [0, true, ""],
+    [1, false, ""],
+    [255, false, ""],
+  ];
+  for (const [b, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => evenByte(b));
+    assert.equal(gotCode, code, `evenByte(b=${b})`);
+    if (code === "") assert.ok(Object.is(got, want), `evenByte(b=${b}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("toneOf conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, ReturnType<typeof toneOf> | undefined, string]> = [
+    [-9223372036854776000, undefined, "E8303"],
+    [-1, undefined, "E3204"],
+    [0, "soft", ""],
+    [1, "soft", ""],
+    [2, "loud", ""],
+    [3, "loud", ""],
+    [4, undefined, "E3204"],
+    [9223372036854776000, undefined, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => toneOf(n));
+    assert.equal(gotCode, code, `toneOf(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `toneOf(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("scaleOf conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [-9223372036854776000, 0, 0, "E8303"],
+    [-1, 0, 0, "E3204"],
+    [0, 0, 1.5, ""],
+    [1, 1, 1.5, ""],
+    [2, 2, 1.5, ""],
+    [3, 0, 0, "E3204"],
+    [9223372036854776000, 0, 0, "E8303"],
+  ];
+  for (const [n, want1, want2, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => scaleOf(n));
+    assert.equal(gotCode, code, `scaleOf(n=${n})`);
+    if (code === "") {
+      assert.ok(Object.is(got!.factor, want1), `scaleOf(n=${n}).factor = ${got!.factor}, canon says ${want1}`);
+      assert.ok(Object.is(got!.narrow, want2), `scaleOf(n=${n}).narrow = ${got!.narrow}, canon says ${want2}`);
+    }
+  }
+});
+
+test("plan conformance", () => {
+  const vectors: ReadonlyArray<readonly [string, number, number, string]> = [
+    ["", -9223372036854776000, 0, "E8303"],
+    ["", -1, 0, "E3204"],
+    ["", 0, 0, ""],
+    ["", 1, 1, ""],
+    ["", 9223372036854776000, 0, "E8303"],
+    ["a", -9223372036854776000, 0, "E8303"],
+    ["a", -1, 1, ""],
+    ["a", 0, 1, ""],
+    ["a", 1, 1, ""],
+    ["a", 9223372036854776000, 0, "E8303"],
+    ["b", -9223372036854776000, 0, "E8303"],
+    ["b", -1, 2, ""],
+    ["b", 0, 2, ""],
+    ["b", 1, 2, ""],
+    ["b", 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [k, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => plan(k, n));
+    assert.equal(gotCode, code, `plan(k=${k}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `plan(k=${k}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("viaK conformance", () => {
+  const vectors: ReadonlyArray<readonly [string, number, string]> = [
+    ["", 0, "E4002"],
+    ["a", 4, ""],
+  ];
+  for (const [s, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => viaK(s));
+    assert.equal(gotCode, code, `viaK(s=${s})`);
+    if (code === "") assert.ok(Object.is(got, want), `viaK(s=${s}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("viaE conformance", () => {
+  const vectors: ReadonlyArray<readonly [string, number, string]> = [
+    ["", 0, "E4002"],
+    ["one", 7, ""],
+  ];
+  for (const [s, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => viaE(s));
+    assert.equal(gotCode, code, `viaE(s=${s})`);
+    if (code === "") assert.ok(Object.is(got, want), `viaE(s=${s}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("hasOpt conformance", () => {
+  const vectors: ReadonlyArray<readonly [string, boolean, string]> = [
+    ["", false, ""],
+    ["a", true, ""],
+    ["b", true, ""],
+  ];
+  for (const [s, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => hasOpt(s));
+    assert.equal(gotCode, code, `hasOpt(s=${s})`);
+    if (code === "") assert.ok(Object.is(got, want), `hasOpt(s=${s}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("containsOpt conformance", () => {
+  const vectors: ReadonlyArray<readonly [string, boolean, string]> = [
+    ["", false, ""],
+    ["a", true, ""],
+    ["b", true, ""],
+  ];
+  for (const [s, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => containsOpt(s));
+    assert.equal(gotCode, code, `containsOpt(s=${s})`);
+    if (code === "") assert.ok(Object.is(got, want), `containsOpt(s=${s}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("bottom conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [-9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 0, "E3204"],
+    [0, 0, "E3204"],
+    [1, 0, "E3204"],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => bottom(n));
+    assert.equal(gotCode, code, `bottom(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `bottom(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("rateOf conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, ReturnType<typeof rateOf> | undefined, string]> = [
+    [-9223372036854776000, undefined, "E8303"],
+    [-1, undefined, "E3204"],
+    [0, "basic", ""],
+    [1, "rare", ""],
+    [2, undefined, "E3204"],
+    [9223372036854776000, undefined, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => rateOf(n));
+    assert.equal(gotCode, code, `rateOf(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `rateOf(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("maybeRate conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, boolean, NonNullable<ReturnType<typeof maybeRate>> | undefined, string]> = [
+    [-9223372036854776000, false, undefined, "E8303"],
+    [-1, false, undefined, "E3204"],
+    [0, false, undefined, ""],
+    [1, true, "rare", ""],
+    [2, false, undefined, "E3204"],
+    [9223372036854776000, false, undefined, "E8303"],
+  ];
+  for (const [n, wantOk, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => maybeRate(n));
+    assert.equal(gotCode, code, `maybeRate(n=${n})`);
+    if (code === "") {
+      assert.ok(Object.is(got !== null, wantOk), `maybeRate(n=${n}) = ${got !== null}, canon says ${wantOk}`);
+      if (wantOk) assert.ok(Object.is(got, want), `maybeRate(n=${n}) = ${got}, canon says ${want}`);
+    }
+  }
+});
+
+test("pickOf conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, NonNullable<ReturnType<typeof pickOf>>["rate"] | undefined, number, string]> = [
+    [-9223372036854776000, undefined, 0, "E8303"],
+    [-1, undefined, 0, "E3204"],
+    [0, "basic", 0, ""],
+    [1, "rare", 1, ""],
+    [2, undefined, 0, "E3204"],
+    [9223372036854776000, undefined, 0, "E8303"],
+  ];
+  for (const [n, want1, want2, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => pickOf(n));
+    assert.equal(gotCode, code, `pickOf(n=${n})`);
+    if (code === "") {
+      assert.ok(Object.is(got!.rate, want1), `pickOf(n=${n}).rate = ${got!.rate}, canon says ${want1}`);
+      assert.ok(Object.is(got!.w, want2), `pickOf(n=${n}).w = ${got!.w}, canon says ${want2}`);
+    }
+  }
+});
+
+test("bonus conformance", () => {
+  const vectors: ReadonlyArray<readonly [string, number, string]> = [
+    ["rare", 5, ""],
+    ["", 0, "E4002"],
+    ["basic", 1, ""],
+  ];
+  for (const [k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => bonus(k));
+    assert.equal(gotCode, code, `bonus(k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `bonus(k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("bonusTwice conformance", () => {
+  const vectors: ReadonlyArray<readonly [string, string, number, string]> = [
+    ["", "", 0, "E4002"],
+    ["", "basic", 0, "E4002"],
+    ["", "rare", 0, "E4002"],
+    ["basic", "", 0, "E4002"],
+    ["basic", "basic", 2, ""],
+    ["basic", "rare", 6, ""],
+    ["rare", "", 0, "E4002"],
+    ["rare", "basic", 6, ""],
+    ["rare", "rare", 10, ""],
+  ];
+  for (const [k, j, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => bonusTwice(k, j));
+    assert.equal(gotCode, code, `bonusTwice(k=${k}, j=${j})`);
+    if (code === "") assert.ok(Object.is(got, want), `bonusTwice(k=${k}, j=${j}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("factor conformance", () => {
+  const vectors: ReadonlyArray<readonly [string, number, string]> = [
+    ["", 0, "E4002"],
+    ["basic", 1, ""],
+    ["rare", 2.5, ""],
+  ];
+  for (const [k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => factor(k));
+    assert.equal(gotCode, code, `factor(k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `factor(k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("expAt conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 0, "E4002"],
+    [0, 0, "E4002"],
+    [1, 0, ""],
+    [2, 10, ""],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => expAt(n));
+    assert.equal(gotCode, code, `expAt(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `expAt(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("mapped conformance", () => {
+  const vectors: ReadonlyArray<readonly [string, number, string]> = [
+    ["", 0, "E4002"],
+    ["a", 1, ""],
+    ["b", 2, ""],
+  ];
+  for (const [k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => mapped(k));
+    assert.equal(gotCode, code, `mapped(k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `mapped(k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("tiered conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof tiered>[0], number, number, string]> = [
+    ["soft", -9223372036854776000, 0, "E8303"],
+    ["soft", -1, 0, ""],
+    ["soft", 0, 1, ""],
+    ["soft", 1, 2, ""],
+    ["soft", 9223372036854776000, 0, "E8303"],
+    ["loud", -9223372036854776000, 0, "E8303"],
+    ["loud", -1, 1, ""],
+    ["loud", 0, 2, ""],
+    ["loud", 1, 3, ""],
+    ["loud", 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [t, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => tiered(t, n));
+    assert.equal(gotCode, code, `tiered(t=${t}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `tiered(t=${t}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("bonusOr conformance", () => {
+  const vectors: ReadonlyArray<readonly [string, number, string]> = [
+    ["", 100, ""],
+    ["basic", 1, ""],
+    ["rare", 5, ""],
+  ];
+  for (const [k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => bonusOr(k));
+    assert.equal(gotCode, code, `bonusOr(k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `bonusOr(k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("weightOr conformance", () => {
+  const vectors: ReadonlyArray<readonly [string, number, string]> = [
+    ["", 0, ""],
+    ["basic", 0, ""],
+    ["rare", 3, ""],
+  ];
+  for (const [k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => weightOr(k));
+    assert.equal(gotCode, code, `weightOr(k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `weightOr(k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("mapOr conformance", () => {
+  const vectors: ReadonlyArray<readonly [string, number, string]> = [
+    ["", 7, ""],
+    ["a", 1, ""],
+    ["b", 2, ""],
+  ];
+  for (const [k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => mapOr(k));
+    assert.equal(gotCode, code, `mapOr(k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `mapOr(k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("expOr conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [2, 10, ""],
+    [-9223372036854776000, 0, "E8303"],
+    [-1, -1, ""],
+    [0, -1, ""],
+    [1, 0, ""],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => expOr(n));
+    assert.equal(gotCode, code, `expOr(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `expOr(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("narrowOr conformance", () => {
+  const vectors: ReadonlyArray<readonly [string, number, number, string]> = [
+    ["", -1.7976931348623157e+308, -1.7976931348623157e+308, ""],
+    ["", -1e+300, -1e+300, ""],
+    ["", -1, -1, ""],
+    ["", -0.5, -0.5, ""],
+    ["", -0, -0, ""],
+    ["", 0, 0, ""],
+    ["", 0.5, 0.5, ""],
+    ["", 1, 1, ""],
+    ["", 1e+300, 1e+300, ""],
+    ["", 1.7976931348623157e+308, 1.7976931348623157e+308, ""],
+    ["basic", -1.7976931348623157e+308, 1.5, ""],
+    ["basic", -1e+300, 1.5, ""],
+    ["basic", -1, 1.5, ""],
+    ["basic", -0.5, 1.5, ""],
+    ["basic", -0, 1.5, ""],
+    ["basic", 0, 1.5, ""],
+    ["basic", 0.5, 1.5, ""],
+    ["basic", 1, 1.5, ""],
+    ["basic", 1e+300, 1.5, ""],
+    ["basic", 1.7976931348623157e+308, 1.5, ""],
+    ["rare", -1.7976931348623157e+308, 0.5, ""],
+    ["rare", -1e+300, 0.5, ""],
+    ["rare", -1, 0.5, ""],
+    ["rare", -0.5, 0.5, ""],
+    ["rare", -0, 0.5, ""],
+    ["rare", 0, 0.5, ""],
+    ["rare", 0.5, 0.5, ""],
+    ["rare", 1, 0.5, ""],
+    ["rare", 1e+300, 0.5, ""],
+    ["rare", 1.7976931348623157e+308, 0.5, ""],
+  ];
+  for (const [k, d, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => narrowOr(k, d));
+    assert.equal(gotCode, code, `narrowOr(k=${k}, d=${d})`);
+    if (code === "") assert.ok(Object.is(got, want), `narrowOr(k=${k}, d=${d}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("has conformance", () => {
+  const vectors: ReadonlyArray<readonly [string, boolean, string]> = [
+    ["", false, ""],
+    ["basic", true, ""],
+    ["rare", true, ""],
+  ];
+  for (const [k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => has(k));
+    assert.equal(gotCode, code, `has(k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `has(k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("hasLevel conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, boolean, string]> = [
+    [-9223372036854776000, false, "E8303"],
+    [-1, false, ""],
+    [0, false, ""],
+    [1, true, ""],
+    [2, true, ""],
+    [9223372036854776000, false, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => hasLevel(n));
+    assert.equal(gotCode, code, `hasLevel(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `hasLevel(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("inMapped conformance", () => {
+  const vectors: ReadonlyArray<readonly [string, boolean, string]> = [
+    ["", false, ""],
+    ["a", true, ""],
+    ["b", true, ""],
+  ];
+  for (const [k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => inMapped(k));
+    assert.equal(gotCode, code, `inMapped(k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `inMapped(k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("computed conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 0, ""],
+    [0, 0, ""],
+    [1, 10, ""],
+    [2, 0, ""],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => computed(n));
+    assert.equal(gotCode, code, `computed(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `computed(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+=== features/a/a.ts ===
+// GENERATED by canon from a/. DO NOT EDIT.
+
+// ---------------------------------------------------------------------------
+// canon runtime, TypeScript v1 (CODEGEN.md §8.2). Identical in every generated file.
+// ---------------------------------------------------------------------------
+
+/** An error the Canon evaluator would also report, with its code ("E4101"); `instanceof` is true for one any generated file throws. */
+export class CanonEvalError extends Error {
+  readonly code: string;
+  constructor(code: string, message: string) {
+    super(code + ": " + message);
+    this.name = "CanonEvalError";
+    this.code = code;
+    Object.defineProperty(this, Symbol.for("canon.evalError"), { value: true });
+  }
+  static [Symbol.hasInstance](x: unknown): x is CanonEvalError {
+    return typeof x === "object" && x !== null && Reflect.get(x, Symbol.for("canon.evalError")) === true;
+  }
+}
+
+function canonFail(code: string, message: string): never {
+  throw new CanonEvalError(code, message);
+}
+
+/** Every Int crossing a translated function is a safe integer; -0 becomes 0. */
+function canonInt(x: number): number {
+  if (!Number.isSafeInteger(x)) canonFail("E8303", "integer outside the TypeScript safe range");
+  return x === 0 ? 0 : x;
+}
+
+function canonAdd(a: number, b: number): number { return canonInt(a + b); }
+
+/** Any Float operation whose result is NaN or infinite is E4104. */
+function canonF(x: number): number {
+  if (!Number.isFinite(x)) canonFail("E4104", "float result is not finite");
+  return x;
+}
+/** Range refinement of a parameter or a result: E3204. */
+function canonCheckRange(v: number, lo: number, hi: number): number {
+  if (v < lo || v > hi) canonFail("E3204", "value outside its refinement range");
+  return v;
+}
+/** Range of a sized integer type: E3201. */
+function canonCheckWidth(v: number, lo: number, hi: number): number {
+  if (v < lo || v > hi) canonFail("E3201", "value does not fit its sized integer type");
+  return v;
+}
+/** A key read of a value with no element at the key: E4002. */
+function canonKeyNotFound(): never { canonFail("E4002", "no element at that index or key"); }
+
+/** A read-only Map: set, delete and clear throw. */
+class CanonMap<K, V> extends Map<K, V> {
+  constructor(entries: ReadonlyArray<readonly [K, V]>) {
+    super();
+    for (const [k, v] of entries) super.set(k, v);
+    Object.freeze(this);
+  }
+  override set(_k: K, _v: V): this { throw new TypeError("canon: read-only map"); }
+  override delete(_k: K): boolean { throw new TypeError("canon: read-only map"); }
+  override clear(): void { throw new TypeError("canon: read-only map"); }
+}
+
+/** A table or keyed list: entries in source order, lookup by key. */
+export interface CanonTable<K, T> {
+  readonly length: number;
+  readonly all: ReadonlyArray<T>;
+  at(i: number): T;
+  find(key: K): T | null;
+}
+
+/** A row of a table: its record, with this table's id and retired flag present. */
+export type CanonRow<T, K> = Omit<T, "id" | "retired"> & { readonly id: K; readonly retired: boolean };
+
+/** A table or keyed list, and a lookup per @stable field (`by`: the method name to the field's property): each an index built once, never a scan (CODEGEN.md §5.9). */
+function canonTable<K, T, B extends Record<string, keyof T> = {}>(rows: ReadonlyArray<T>, keyOf: (row: T) => K, by?: B): CanonTable<K, T> & { readonly [P in keyof B]: (value: T[B[P]]) => T | null } {
+  const index = new Map<K, number>();
+  rows.forEach((row, i) => index.set(keyOf(row), i));
+  const table: CanonTable<K, T> = {
+    length: rows.length,
+    all: rows,
+    at: (i: number): T => rows[i],
+    find: (key: K): T | null => {
+      const i = index.get(key);
+      return i === undefined ? null : rows[i];
+    },
+  };
+  const lookups: Record<string, (value: unknown) => T | null> = {};
+  for (const [name, prop] of Object.entries((by ?? {}) as Record<string, keyof T>)) {
+    const at = new Map<unknown, number>();
+    rows.forEach((row, i) => at.set(row[prop], i));
+    lookups[name] = (value: unknown): T | null => {
+      const i = at.get(value);
+      return i === undefined ? null : rows[i];
+    };
+  }
+  return Object.freeze({ ...table, ...lookups }) as CanonTable<K, T> & { readonly [P in keyof B]: (value: T[B[P]]) => T | null };
+}
+
+/** Deep-freezes plain objects and arrays (CanonMaps are already read-only). */
+function canonFreeze<T>(x: T): T {
+  if (typeof x === "object" && x !== null && !Object.isFrozen(x)) {
+    Object.freeze(x);
+    for (const v of Object.values(x)) canonFreeze(v);
+  }
+  return x;
+}
+
+/** A list of composites, each element typed as T on its own: no union of literal element types (DECISIONS 370). */
+function canonList<T>(build: ($r: (x: T) => T) => ReadonlyArray<T>): ReadonlyArray<T> {
+  return build((x) => x);
+}
+
+/** Each key's position, for this file's own lookups and checks: positions are not ids, so no file exports one. */
+function canonIndex<K extends string>(members: ReadonlyArray<K>): Readonly<Record<K, number>> {
+  const index = Object.create(null) as Record<K, number>;
+  members.forEach((m, i) => { index[m] = i; });
+  return Object.freeze(index);
+}
+// ---------------------------------------------------------------------------
+
+/** A tone. */
+export type Tone = "soft" | "loud";
+export const ToneMembers: ReadonlyArray<Tone> = /*#__PURE__*/ Object.freeze(["soft", "loud"]);
+export const ToneLiveMembers: ReadonlyArray<Tone> = /*#__PURE__*/ Object.freeze(["soft", "loud"]);
+export const ToneNames: Readonly<Record<Tone, string>> = /*#__PURE__*/ Object.freeze({ soft: "soft", loud: "loud" });
+const ToneIndex = /*#__PURE__*/ canonIndex(ToneMembers);
+
+/** Nothing. */
+export type Nothing = never;
+export const NothingMembers: ReadonlyArray<Nothing> = /*#__PURE__*/ Object.freeze([]);
+export const NothingLiveMembers: ReadonlyArray<Nothing> = /*#__PURE__*/ Object.freeze([]);
+export const NothingNames: Readonly<Record<Nothing, string>> = /*#__PURE__*/ Object.freeze({  });
+const NothingIndex = /*#__PURE__*/ canonIndex(NothingMembers);
+
+export type RowId = "one";
+export const RowIdMembers: ReadonlyArray<RowId> = /*#__PURE__*/ Object.freeze(["one"]);
+export const RowIdLiveMembers: ReadonlyArray<RowId> = /*#__PURE__*/ Object.freeze(["one"]);
+
+export type RateId = "basic" | "rare";
+export const RateIdMembers: ReadonlyArray<RateId> = /*#__PURE__*/ Object.freeze(["basic", "rare"]);
+export const RateIdLiveMembers: ReadonlyArray<RateId> = /*#__PURE__*/ Object.freeze(["basic", "rare"]);
+
+/** A pick. */
+export interface Pick {
+  /** Its rate. */
+  readonly rate: RateId;
+  /** Its weight. */
+  readonly w: number;
+}
+
+/** A scale. */
+export interface Scale {
+  /** Its factor. */
+  readonly factor: number;
+  /** Its narrow factor. */
+  readonly narrow: number;
+}
+
+/** A note. */
+export interface Note {
+  /** Its weight. */
+  readonly weight: number;
+}
+
+/** A rate row. */
+export interface Rate {
+  readonly id?: RateId;
+  readonly retired?: boolean;
+  /** Its bonus. */
+  readonly bonus: number;
+  /** Its scale. */
+  readonly scale: Scale;
+  /** Its note, if any. */
+  readonly note: Note | null;
+}
+
+/** The lower bound of bonus, from its refinement 0..=500. */
+export const Rate_BonusMin: number = 0;
+/** The upper bound of bonus, from its refinement 0..=500. */
+export const Rate_BonusMax: number = 500;
+
+/** A level row. */
+export interface Level {
+  /** Its level. */
+  readonly level: number;
+  /** Its exp. */
+  readonly exp: number;
+}
+
+/** A row. */
+export interface Row {
+  readonly id?: RowId;
+  readonly retired?: boolean;
+  /** Its n. */
+  readonly n: number;
+}
+
+/** A map named like a helper's parameter. */
+export const k: ReadonlyMap<string, number> = /*#__PURE__*/ new CanonMap<string, number>(/*#__PURE__*/ canonList<readonly [string, number]>(($r) => [$r(["a", 4])]));
+
+/** A table named like a helper's local. */
+export const e: CanonTable<RowId, CanonRow<Row, RowId>> = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Row, RowId>>(($r) => [
+  $r({ id: "one", retired: false, n: 7 }),
+])), ($e) => $e.id);
+
+/** A map with optional values. */
+export const opts: ReadonlyMap<string, number | null> = /*#__PURE__*/ new CanonMap<string, number | null>(/*#__PURE__*/ canonList<readonly [string, number | null]>(($r) => [$r(["a", null]), $r(["b", 2])]));
+
+/** The rates. */
+export const rates: CanonTable<RateId, CanonRow<Rate, RateId>> = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Rate, RateId>>(($r) => [
+  $r({ id: "basic", retired: false, bonus: 1, scale: { factor: 1, narrow: 1.5 }, note: null }),
+  $r({ id: "rare", retired: false, bonus: 5, scale: { factor: 2.5, narrow: 0.5 }, note: { weight: 3 } }),
+])), ($e) => $e.id);
+
+/** The levels. */
+export const levels: CanonTable<number, Level> = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<Level>(($r) => [
+  $r({ level: 1, exp: 0 }),
+  $r({ level: 2, exp: 10 }),
+])), ($e) => $e.level);
+
+/** Bonus by name. */
+export const bonusOf: ReadonlyMap<string, number> = /*#__PURE__*/ new CanonMap<string, number>(/*#__PURE__*/ canonList<readonly [string, number]>(($r) => [$r(["a", 1]), $r(["b", 2])]));
+
+/** Bonus by tone. */
+export const byTone: ReadonlyMap<Tone, number> = /*#__PURE__*/ new CanonMap<Tone, number>(/*#__PURE__*/ canonList<readonly [Tone, number]>(($r) => [$r(["soft", 1]), $r(["loud", 2])]));
+
+function keyGet_bonusOf($k: string): number | null {
+  const $e = bonusOf.get($k);
+  return $e === undefined ? null : $e;
+}
+
+function keyAt_k($k: string): number {
+  const $e = k.get($k);
+  if ($e === undefined) canonKeyNotFound();
+  return $e;
+}
+
+function keyAt_e_n($k: string): number {
+  const $e = e.find($k as RowId);
+  if ($e === null) canonKeyNotFound();
+  return $e.n;
+}
+
+function keyHas_opts($k: string): boolean {
+  return opts.has($k);
+}
+
+function keyAt_rates_bonus($k: string): number {
+  const $e = rates.find($k as RateId);
+  if ($e === null) canonKeyNotFound();
+  return $e.bonus;
+}
+
+function keyAt_rates_scale_factor($k: string): number {
+  const $e = rates.find($k as RateId);
+  if ($e === null) canonKeyNotFound();
+  return $e.scale.factor;
+}
+
+function keyAt_levels_exp($k: number): number {
+  const $e = levels.find($k);
+  if ($e === null) canonKeyNotFound();
+  return $e.exp;
+}
+
+function keyAt_bonusOf($k: string): number {
+  const $e = bonusOf.get($k);
+  if ($e === undefined) canonKeyNotFound();
+  return $e;
+}
+
+function keyAt_byTone($k: Tone): number {
+  const $e = byTone.get($k);
+  if ($e === undefined) canonKeyNotFound();
+  return $e;
+}
+
+function keyGet_rates_bonus($k: string): number | null {
+  const $e = rates.find($k as RateId);
+  return $e === null ? null : $e.bonus;
+}
+
+function keyGet_rates_note_weight($k: string): number | null {
+  const $e = rates.find($k as RateId);
+  return $e === null ? null : $e.note?.weight ?? null;
+}
+
+function keyGet_levels_exp($k: number): number | null {
+  const $e = levels.find($k);
+  return $e === null ? null : $e.exp;
+}
+
+function keyGet_rates_scale_narrow($k: string): number | null {
+  const $e = rates.find($k as RateId);
+  return $e === null ? null : $e.scale.narrow;
+}
+
+function keyHas_rates($k: string): boolean {
+  return rates.find($k as RateId) !== null;
+}
+
+function keyHas_levels($k: number): boolean {
+  return levels.find($k) !== null;
+}
+
+function keyHas_bonusOf($k: string): boolean {
+  return bonusOf.has($k);
+}
+
+const UPGRADE_BONUS: ReadonlyArray<number> = /*#__PURE__*/ canonFreeze<ReadonlyArray<number>>([
+  0, 1, 2, 3, 5, 6, 8, 10, 12, 13, 15, 17, 19, 21, 23, 25,
+  27, 29, 32, 34, 36,
+]);
+
+/** A real-exponent bonus per upgrade. */
+export function upgradeBonus(upgrade: number): number {
+  upgrade = canonInt(upgrade);
+  upgrade = canonCheckRange(upgrade, 0, 20);
+  return UPGRADE_BONUS[upgrade];
+}
+
+const SHIFTED: ReadonlyArray<number> = /*#__PURE__*/ canonFreeze<ReadonlyArray<number>>([
+  -29, -28,
+  -19, -18,
+  -9, -8,
+  1, 2,
+  11, 12,
+  21, 22,
+  31, 32,
+]);
+
+/** A negative lower bound and an enum, the first varying slowest. */
+export function shifted(n: number, t: Tone): number {
+  n = canonInt(n);
+  n = canonCheckRange(n, -3, 3);
+  return SHIFTED[(n + 3) * 2 + ToneIndex[t]];
+}
+
+const SIZED: ReadonlyArray<boolean> = /*#__PURE__*/ canonFreeze<ReadonlyArray<boolean>>([
+  false, false, false, false, false, false, true, true, true, true, true,
+]);
+
+/** A sized integer with a range: E3201 before E3204. */
+export function sized(n: number): boolean {
+  n = canonInt(n);
+  n = canonCheckWidth(n, -128, 127);
+  n = canonCheckRange(n, -5, 5);
+  return SIZED[(n + 5)];
+}
+
+const EVEN_BYTE: ReadonlyArray<boolean> = /*#__PURE__*/ canonFreeze<ReadonlyArray<boolean>>([
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+  true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false,
+]);
+
+/** A byte. */
+export function evenByte(b: number): boolean {
+  b = canonInt(b);
+  b = canonCheckWidth(b, 0, 255);
+  return EVEN_BYTE[b];
+}
+
+const TONE_OF: ReadonlyArray<Tone> = /*#__PURE__*/ canonFreeze<ReadonlyArray<Tone>>([
+  "soft", "soft", "loud", "loud",
+]);
+
+/** A tone result. */
+export function toneOf(n: number): Tone {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 3);
+  return TONE_OF[n];
+}
+
+const SCALE_OF: ReadonlyArray<Scale> = /*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<Scale>(($r) => [
+  $r({ factor: 0, narrow: 1.5 }),
+  $r({ factor: 1, narrow: 1.5 }),
+  $r({ factor: 2, narrow: 1.5 }),
+]));
+
+/** A record result. */
+export function scaleOf(n: number): Scale {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 2);
+  return SCALE_OF[n];
+}
+
+/** A lookup called by a translated fn. */
+export function plan(k: string, n: number): number {
+  n = canonInt(n);
+  return keyGet_bonusOf(k) ?? upgradeBonus(n);
+}
+
+/** A read of a value named k. */
+export function viaK(s: string): number {
+  return keyAt_k(s);
+}
+
+/** A read of a value named e. */
+export function viaE(s: string): number {
+  return keyAt_e_n(s);
+}
+
+/** Membership of a key whose value is none. */
+export function hasOpt(s: string): boolean {
+  return keyHas_opts(s);
+}
+
+/** The same through contains. */
+export function containsOpt(s: string): boolean {
+  return keyHas_opts(s);
+}
+
+const BOTTOM: ReadonlyArray<number> = /*#__PURE__*/ canonFreeze<ReadonlyArray<number>>([
+  1, 1, 1,
+]);
+
+/** A lookup at the bottom of Int64. */
+export function bottom(n: number): number {
+  n = canonInt(n);
+  n = canonCheckRange(n, -9223372036854776000, -9223372036854776000);
+  return BOTTOM[(n - -9223372036854776000)];
+}
+
+const NONE_5: ReadonlyArray<number> = /*#__PURE__*/ canonFreeze<ReadonlyArray<number>>([]);
+
+/** A zero-cell lookup beside large integer dimensions. */
+export function none5(e: Nothing, a: number, b: number, c: number, d: number, f: number): number {
+  a = canonInt(a);
+  a = canonCheckRange(a, 0, 8000);
+  b = canonInt(b);
+  b = canonCheckRange(b, 0, 8000);
+  c = canonInt(c);
+  c = canonCheckRange(c, 0, 8000);
+  d = canonInt(d);
+  d = canonCheckRange(d, 0, 8000);
+  f = canonInt(f);
+  f = canonCheckRange(f, 0, 8000);
+  return NONE_5[NothingIndex[e] * 9223372036854775807 + a * 4098048384032001 + b * 512192024001 + c * 64016001 + d * 8001 + f];
+}
+
+const RATE_OF: ReadonlyArray<RateId> = /*#__PURE__*/ canonFreeze<ReadonlyArray<RateId>>([
+  "basic", "rare",
+]);
+
+/** A ref result. */
+export function rateOf(n: number): RateId {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 1);
+  return RATE_OF[n];
+}
+
+const MAYBE_RATE: ReadonlyArray<RateId | null> = /*#__PURE__*/ canonFreeze<ReadonlyArray<RateId | null>>([
+  null, "rare",
+]);
+
+/** An optional ref result. */
+export function maybeRate(n: number): RateId | null {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 1);
+  return MAYBE_RATE[n];
+}
+
+const PICK_OF: ReadonlyArray<Pick> = /*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<Pick>(($r) => [
+  $r({ rate: "basic", w: 0 }),
+  $r({ rate: "rare", w: 1 }),
+]));
+
+/** A record with a ref field. */
+export function pickOf(n: number): Pick {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 1);
+  return PICK_OF[n];
+}
+
+/** Index form. */
+export function bonus(k: string): number {
+  return keyAt_rates_bonus(k);
+}
+
+/** The same read twice. */
+export function bonusTwice(k: string, j: string): number {
+  return canonAdd(keyAt_rates_bonus(k), keyAt_rates_bonus(j));
+}
+
+/** Index with two steps. */
+export function factor(k: string): number {
+  return keyAt_rates_scale_factor(k);
+}
+
+/** Keyed list index. */
+export function expAt(n: number): number {
+  n = canonInt(n);
+  return keyAt_levels_exp(n);
+}
+
+/** Map index. */
+export function mapped(k: string): number {
+  return keyAt_bonusOf(k);
+}
+
+/** Enum-keyed map. */
+export function tiered(t: Tone, n: number): number {
+  n = canonInt(n);
+  return canonAdd(keyAt_byTone(t), n);
+}
+
+/** Get form. */
+export function bonusOr(k: string): number {
+  return keyGet_rates_bonus(k) ?? 100;
+}
+
+/** Find form through an optional step. */
+export function weightOr(k: string): number {
+  return keyGet_rates_note_weight(k) ?? 0;
+}
+
+/** Map get. */
+export function mapOr(k: string): number {
+  return keyGet_bonusOf(k) ?? 7;
+}
+
+/** Keyed list get. */
+export function expOr(n: number): number {
+  n = canonInt(n);
+  return keyGet_levels_exp(n) ?? -1;
+}
+
+/** A Float32 read closed by a Float. */
+export function narrowOr(k: string, d: number): number {
+  d = canonF(d);
+  const opt1 = keyGet_rates_scale_narrow(k);
+  if (opt1 === null) {
+    return d;
+  }
+  return opt1!;
+}
+
+/** Has. */
+export function has(k: string): boolean {
+  return keyHas_rates(k);
+}
+
+/** Keyed list has. */
+export function hasLevel(n: number): boolean {
+  n = canonInt(n);
+  return keyHas_levels(n);
+}
+
+/** In. */
+export function inMapped(k: string): boolean {
+  return keyHas_bonusOf(k);
+}
+
+/** A key read inside a statement body. */
+export function computed(n: number): number {
+  n = canonInt(n);
+  const m = canonAdd(n, 1);
+  if (keyHas_levels(m)) {
+    return keyAt_levels_exp(m);
+  }
+  return 0;
+}
