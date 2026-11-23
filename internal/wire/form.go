@@ -156,7 +156,7 @@ func emptyRecord(r *value.Record) bool {
 	return !exportsMethods(r.T)
 }
 
-// exportsMethods reports a record type with a stored export fn, which writes a `$` key (§5.11).
+// exportsMethods reports a record type with a stored export method, which writes a `$` key (§5.11, DECISIONS 529).
 func exportsMethods(t types.Type) bool {
 	var methods []*types.Method
 	switch d := t.Base().(type) {
@@ -166,7 +166,7 @@ func exportsMethods(t types.Type) bool {
 		methods = d.Rec.Methods
 	}
 	for _, m := range methods {
-		if m.Export && Stored(m.Type) {
+		if m.Export && types.FnStored(m.Type, true) {
 			return true
 		}
 	}
@@ -191,7 +191,7 @@ func bitsFinding(member string) func(source.Span, diag.ValueArg, string) *diag.B
 	}
 }
 
-// Stored reports an untranslated export fn: its parameters are all finite, Bool, enum or non-keyed ref (§5.11).
+// Stored reports an untranslated export fn, read from its signature as a package fn (§5.11, DECISIONS 529).
 func Stored(sig *types.FuncType) bool {
-	return sig == nil || !slices.ContainsFunc(sig.Params, types.Infinite)
+	return types.FnStored(sig, false)
 }

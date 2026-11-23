@@ -3,6 +3,7 @@ package wire_test
 import (
 	"errors"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/source"
@@ -55,6 +56,10 @@ func formCases() []formCase {
 	exported.Methods = []*types.Method{{Name: "isFree", Export: true}}
 	translated := record("p", "Translated")
 	translated.Methods = []*types.Method{{Name: "twice", Export: true, Type: &types.FuncType{Params: []types.Type{types.IntType}, Result: types.IntType}}}
+	big := record("p", "Big")
+	big.Methods = []*types.Method{{Name: "pick", Export: true, Type: &types.FuncType{Params: []types.Type{wide(), wide()}, Result: types.IntType}}}
+	small := record("p", "Small")
+	small.Methods = []*types.Method{{Name: "pick", Export: true, Type: &types.FuncType{Params: []types.Type{wide()}, Result: types.IntType}}}
 	free := func(*value.Record) []wire.Fn { return []wire.Fn{{Name: "isFree", Result: boolean(true)}} }
 	input := unitField(types.DurationType, types.UnitS)
 	input.Input = &types.Input{Env: "WAIT"}
@@ -79,6 +84,9 @@ func formCases() []formCase {
 		{name: "empty record marker", f: markerField(empty, "{}"), v: rec(empty), sites: []int{-1}},
 		{name: "a $ key fills the record", f: markerField(exported, "{}"), v: rec(exported), methods: free},
 		{name: "a translated fn writes no $ key", f: markerField(translated, "{}"), v: rec(translated), sites: []int{-1}},
+		// DECISIONS 529: a method over 91x91 enum members (8,281 cells) is translated, over 91 (stored) is not.
+		{name: "a method over 91x91 members writes no $ key", f: markerField(big, "{}"), v: rec(big), sites: []int{-1}},
+		{name: "a method over 91 members writes a $ key", f: markerField(small, "{}"), v: rec(small), methods: free},
 		{name: "empty bits marker", f: bitsField(flags, "0"), v: list(flag), sites: []int{-1}},
 		// WIRE.md §5.3: a bits list holds each member once.
 		{name: "repeated member", f: bitsField(flags, ""), v: list(flag, member(flag, 0), member(flag, 2), member(flag, 0), member(flag, 0)), sites: []int{2}},
@@ -107,6 +115,16 @@ func TestFieldForms(t *testing.T) {
 			}
 		})
 	}
+}
+
+// wide is an enum of 91 members.
+func wide() *types.EnumType {
+	const members = 91
+	wires := make([]string, members)
+	for i := range wires {
+		wires[i] = "m" + strconv.Itoa(i)
+	}
+	return enum("p", "Wide", wires...)
 }
 
 // siteAt is element i of a list or map value, v itself for -1.
