@@ -1,0 +1,32 @@
+STRUCT BRIEF (GO-STRUCT, CPP-STRUCT, TS-STRUCT; v0.4 run, 2026-11-23). Read after the common brief and the resume brief.
+
+BASE. Your worktree starts from `gate-f32`'s tip: main + the F32 units + IR-SIG + IR-BODY + EVAL-STRUCT + EVAL-ARGCONV +
+CNF-STRUCT + F32-GO/CPP/TS + SPEC-F32's spec texts. That gate's `make check` may still be running when you start; if it
+fails, the orchestrator tells you what changes. Its IMPLEMENTATION-PLAN §4.5 already holds the IR you consume (IR-SIG's
+`Read.Param`/`Root()`/`ResultColumns`, IR-BODY's NoneLit/Wrap/Unwrap/IsNone/RecordLit/Index/Len/Let, F32-IR's widths).
+
+THE LAW. ADR-0027 (meta/decisions/0027-v04-formulas.md) §5 whole (lines 1349-1983: §5.2 record parameters, §5.3
+optionals, §5.4 lists, §5.6 variants, §5.7 record results with each target's generated code, §5.9 conformance, Spec
+text, Units rows 1907-1909, §22.2's row 7476), spec/CONFORMANCE.md §2.1-§2.6, §3 (the `xs[i]` row lands with GO-STRUCT),
+§6.1, §7.2 (pools), CODEGEN.md §5.10 and your target's sections, DECISIONS 524-528, 587, 590, 592.
+
+WHAT EVERY STRUCT UNIT MUST HANDLE (from the rulings):
+- `Let` now stands in EXPRESSION position (IR-BODY binds a non-leaf `??` left or optional-Bool scrutinee once); today the
+  generators accept it only at a body's top. A `LetStmt` the enclosing Block holds just before a statement binds a
+  statement `match`'s operand.
+- An optional-Bool `match` is nested If/IsNone/Unwrap; an optional enum `match` keeps `Match.X` optional with a `-1`
+  (check.NoneIndex) arm for `none`; presence tested first.
+- `Coalesce.X` is optional in every case except an Optional read changing float width (F32-IR's `Convert{elem, ReadRef}`);
+  any other width change is If(IsNone(x), y, Convert(Unwrap(x))) / If(IsNone, NoneLit, Wrap(Convert(Unwrap))).
+- `Read.Presence` reads (an optional record path compared with none) are Bool; a read through an optional step or a case
+  is optional.
+- Conformance vectors (CNF-STRUCT): `Vector.Args[i]` is nil at a structured parameter's position; the tuple (receiver and
+  structured arguments, projected to their reads) is the vector's input; take Recv plus the non-nil Args.
+- A name the three targets must spell alike belongs in internal/ir (the CONTROL lesson): if you need one, STOP and report
+  it rather than inventing a local spelling.
+- KeyRead (LK-IR-KEY) is not on your base and is not yours.
+- Generators stop loudly ("malformed IR") on a shape they cannot write; never silent code, never a panic.
+
+VERIFY adds, for every STRUCT unit: the target's conformance runs of a fixture with record, optional, list and variant
+parameters and record results (node_modules linked, CANON_REQUIRE_TS=1 CANON_REQUIRE_CXX=1, link removed after), and
+`./internal/build/...` and internal/testkit/golden (examples may gain structured shapes later: none moves now).
