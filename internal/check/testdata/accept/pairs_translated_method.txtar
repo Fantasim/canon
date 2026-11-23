@@ -1,0 +1,26 @@
+DECISIONS 529 (D-ONE-RULE): a method whose parameters make more than 8,192 cells is translated, not stored: it writes no `$` key (WIRE.md §5.11) and its record is a `pairs:` element (WIRE.md §4.1); 91 x 91 enum members and 14 Bools both count 8,281 and 16,384 cells.
+-- a/a.canon --
+package a
+
+local enum Big { m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24, m25, m26, m27, m28, m29, m30, m31, m32, m33, m34, m35, m36, m37, m38, m39, m40, m41, m42, m43, m44, m45, m46, m47, m48, m49, m50, m51, m52, m53, m54, m55, m56, m57, m58, m59, m60, m61, m62, m63, m64, m65, m66, m67, m68, m69, m70, m71, m72, m73, m74, m75, m76, m77, m78, m79, m80, m81, m82, m83, m84, m85, m86, m87, m88, m89, m90 }
+
+local record Wide {
+  a: Int
+  b: Int
+
+  /// Two enums.
+  export fn over(self, x: Big, y: Big) -> Int { return a }
+}
+
+local record Flags {
+  a: Int
+  b: Int
+
+  /// Fourteen Bools.
+  export fn flags(self, a0: Bool, a1: Bool, a2: Bool, a3: Bool, a4: Bool, a5: Bool, a6: Bool, a7: Bool, a8: Bool, a9: Bool, a10: Bool, a11: Bool, a12: Bool, a13: Bool) -> Int { return a }
+}
+
+local record Holder {
+  wide: [Wide](..=2) @json(pairs: ["a{i}", "b{i}"])
+  flags: [Flags](..=2) @json(pairs: ["c{i}", "d{i}"])
+}

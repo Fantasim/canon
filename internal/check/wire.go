@@ -295,7 +295,7 @@ func (c *checker) pairsElem(list types.Type) bool {
 			return false
 		}
 	}
-	return !slices.ContainsFunc(rec.Methods, func(m *types.Method) bool { return m.Export && !c.translated(m) })
+	return !slices.ContainsFunc(rec.Methods, func(m *types.Method) bool { return m.Export && c.stored(m) })
 }
 
 // scalarWire reports a type whose wire form is one JSON scalar, an optional excluded, the error type included (TYPES.md §1).
@@ -309,14 +309,14 @@ func scalarWire(t types.Type) bool {
 	}
 }
 
-// translated reports an export fn with a non-finite parameter, which has no `$` key (WIRE.md §5.11).
-func (c *checker) translated(m *types.Method) bool {
-	return slices.ContainsFunc(m.Type.Params, func(p types.Type) bool {
+// stored reports an export fn that carries a `$` key: its class is the one rule of SPEC §9.4, read from its signature (WIRE.md §5.11; DECISIONS 529).
+func (c *checker) stored(m *types.Method) bool {
+	for _, p := range m.Type.Params {
 		if r, ok := p.Base().(*types.RefType); ok {
 			c.coll(r) // the target resolves first (TYPES.md §10.2)
 		}
-		return types.Infinite(p)
-	})
+	}
+	return types.FnStored(m.Type, true)
 }
 
 // pairSlots is the upper bound of a plain list's length refinement: N slots.
