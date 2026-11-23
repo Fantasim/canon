@@ -92,7 +92,8 @@ SPEC §9.4 lists the constructs. Precisely:
 - **Templates:** `"…{x}…"` where every `x` is a `String`, an integer, an enum (written by its Canon name), a `Float`, a `Float32` or a `Duration`, written in its canonical text (STDLIB.md §9.1–§9.3; a `Float32` by its static type, with binary32 digits); an integer or a float of either width may carry any format spec of STDLIB.md §9.5. Every step of that text is defined on the exact value, so each target writes the evaluator's bytes (§3).
 - **Reads:** paths of `self` and of each structured parameter through record fields, optional records
   and cases, ending on a scalar, a list of scalars or a variant; a precomputed method read like a
-  field; an optional record path compared with `none` is read as its presence; enum members. A list
+  field; an optional record path compared with `none` is read as its presence (`false` where an optional step
+  is none or a case step does not hold, §2.3); enum members. A list
   is read only with no optional step: one read through an optional step or a case, narrowed or not,
   is `E9006` `read` (DECISIONS 526, 590).
 - **Lists:** `xs.len()` and `xs[i]` (§3) on a list parameter or read; `for x in xs` (§2.5)
@@ -129,8 +130,9 @@ Types: every integer is `int64` / `int64_t` / `number`; `Float` is `float64` / `
 `string` / `std::string_view` / `string`; enums are the enum type. An optional read `T?` is `(x T,
 xOk bool)` in Go, `std::optional<T>` in C++, `T | null` in TS. `[T]` is `rt.List[T]` /
 `const std::vector<T>&` / `ReadonlyArray<T>`, `T` the getter element type; `T?` is `(x T, xOk bool)`
-/ `std::optional<T>` / `T | null`; a presence read is `bool`/`bool`/`boolean`; a read through an
-optional step or a case is optional.
+/ `std::optional<T>` / `T | null`; a presence read is `bool`/`bool`/`boolean`, `false` where an
+optional step is none or a case step does not hold; a read through an optional step or a case is
+optional.
 
 **On entry**, for each parameter in order:
 
