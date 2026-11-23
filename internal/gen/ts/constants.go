@@ -75,9 +75,6 @@ const (
 	vectorWant        = "want"
 	vectorCode        = "code"
 	vectorTail        = 2
-
-	// binary32Overflow is the least magnitude a binary64 rounds from to an infinity in binary32: the largest binary32 plus half its last unit, a tie that rounds to even, upward (ADR-0027 §8.4's Float32Of threshold).
-	binary32Overflow = 3.4028235677973366e38
 )
 
 // Doc comments (CODEGEN.md §2.6).

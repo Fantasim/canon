@@ -17,6 +17,49 @@ var (
 	errName = fmt.Errorf("%w: not a C++ identifier", ErrMalformed)
 	// errNameCollision is two generated names equal in one C++ scope: stage E reports it first (malformed IR).
 	errNameCollision = fmt.Errorf("%w: generated name collision", ErrMalformed)
+	// errNotFinite is a float written at a slot that holds no such value: a NaN, an infinity, or at a Float32 slot a number that is no binary32 value (malformed IR, DECISIONS 534, 535).
+	errNotFinite = fmt.Errorf("%w: a float slot", ErrMalformed)
+	// errWidth is a float at the other width than its position's outside a Convert (malformed IR, DECISIONS 534).
+	errWidth = fmt.Errorf("%w: a float width", ErrMalformed)
+	// errFloatNode is a float node the IR never builds: `%` at binary32 (E3007), a Convert or a `??` width change that is not float to float (DECISIONS 534).
+	errFloatNode = fmt.Errorf("%w: a float node", ErrMalformed)
+)
+
+// notFiniteError is errNotFinite for one float: its value, the width of its slot and the item being written.
+type notFiniteError struct {
+	f    float64
+	bits int
+	at   string
+}
+
+// Error names the float, the width it is no finite value of, and the item.
+func (e *notFiniteError) Error() string {
+	return fmt.Sprintf(notFiniteFormat, errNotFinite, e.f, e.bits, e.at)
+}
+
+// Unwrap is errNotFinite, so errors.Is finds it and ErrMalformed.
+func (e *notFiniteError) Unwrap() error { return errNotFinite }
+
+// widthError is errWidth for one value: its width, the width its position expects, and the item being written.
+type widthError struct {
+	got, want int
+	at        string
+}
+
+// Error names both widths and the item.
+func (e *widthError) Error() string {
+	return fmt.Sprintf(widthMismatchFormat, errWidth, e.got, e.want, e.at)
+}
+
+// Unwrap is errWidth, so errors.Is finds it and ErrMalformed.
+func (e *widthError) Unwrap() error { return errWidth }
+
+// The float slots this generator refuses (DECISIONS 534, 535).
+const (
+	notFiniteFormat     = "%v: %v is no finite value of binary%d, at %s"
+	widthMismatchFormat = "%v: a binary%d float where a binary%d one is expected, at %s"
+	floatNodeFormat     = "%w: expression %T in %s"
+	floatOpFormat       = "%w: binary32 operator %d in %s"
 )
 
 // What this generator finds malformed (ErrMalformed): stage E refuses every construct it does not write first (DECISIONS 320).

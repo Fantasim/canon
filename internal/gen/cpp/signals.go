@@ -27,7 +27,9 @@ func signals(n ir.PExpr) bool {
 	case *ir.Let:
 		return anySignals(x.Value, x.Body)
 	case *ir.Coalesce:
-		return signals(x.Y)
+		return anySignals(x.X, x.Y)
+	case *ir.Convert:
+		return f32(x.T) || signals(x.X) // rounding to Float32 signals E3202 (DECISIONS 534)
 	case *ir.Match:
 		return true // its default signals E8304 (CONFORMANCE.md §2.3)
 	default:
@@ -80,11 +82,13 @@ func templateSignals(x *ir.Template) bool {
 	return false
 }
 
-// callSignals reports a built-in that can fail by itself: Int(f), floor, ceil, round, clamp, an integer abs.
+// callSignals reports a built-in that can fail by itself: Int(f), floor, ceil, round, clamp, an integer abs, Float32 of a Float (E4104).
 func callSignals(c *ir.Call) bool {
 	switch c.Fn {
 	case ir.BuiltinInt, ir.BuiltinFloor, ir.BuiltinCeil, ir.BuiltinRound, ir.BuiltinClamp:
 		return true
+	case ir.BuiltinFloat32:
+		return len(c.Args) == 1 && c.Args[0].Type().Kind == types.Float
 	case ir.BuiltinAbs:
 		return c.T.Kind != types.Float
 	default:

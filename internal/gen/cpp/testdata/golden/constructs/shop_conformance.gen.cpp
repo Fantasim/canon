@@ -230,13 +230,13 @@ constexpr AroundVector kAround[] = {
 
 struct ShrinkVector {
     double x;
-    double want;
+    float want;
     const char* code;  // expected error code; empty when `want` is expected
 };
 
 constexpr ShrinkVector kShrink[] = {
     {1.0, 0.33333334f, ""},
-    {1e+300, 0.0, "E3202"},
+    {1e+300, 0.0f, "E3202"},
     {-0.0, -0.0f, ""},
 };
 
@@ -578,7 +578,7 @@ int RunShopConformance() {
     }
     for (const ShrinkVector& v : kShrink) {
         g_code = std::string_view();
-        const double got = Shrink(v.x);
+        const float got = Shrink(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && std::memcmp(&got, &v.want, sizeof got) != 0)) {
             std::fprintf(stderr,
                          "demo.shop: shrink(x=%.17g) = %.17g [%.*s], canon says %.17g [%s]\n",

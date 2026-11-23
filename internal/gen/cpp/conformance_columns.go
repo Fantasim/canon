@@ -119,7 +119,7 @@ func zeroLit(t ir.TypeRef) string {
 	case types.Int, types.Duration:
 		return zeroInt
 	case types.Float:
-		return zeroFloat
+		return atWidthZero(t)
 	case types.Ref:
 		if t.Key != nil {
 			return zeroLit(*t.Key)
@@ -127,6 +127,14 @@ func zeroLit(t ir.TypeRef) string {
 	default:
 	}
 	return initBraces
+}
+
+// atWidthZero is a float's placeholder: 0.0f in a float member, 0.0 in a double.
+func atWidthZero(t ir.TypeRef) string {
+	if f32(t) {
+		return zeroFloat + float32Suffix
+	}
+	return zeroFloat
 }
 
 // argument is the value the call passes for an input, or the result compared: a view built

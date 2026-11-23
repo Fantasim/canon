@@ -1,0 +1,67 @@
+/// Legacy binary32 shapes in translated C++: DECISIONS 534 (D-F32ARITH); ADR-0027 §3.2, §8.
+package l
+
+/// The rarity formula of L-0148: legacy C++ writes (int)(nMin * fAttackRate), an int times a float.
+export fn rarity(n: Int(0..=100000), rate: Float32) -> Int { return Int(Float32(n) * rate) }
+
+/// A product into a sum at binary32: GCC fuses this shape after a range check unless the product is stored first.
+export fn fused32(x: Float32(0.0..=100.0)) -> Float32 { return x * 1.1 + 0.3 }
+
+/// The same shape at binary64.
+export fn fused64(x: Float(0.0..=100.0)) -> Float { return x * 1.1 + 0.3 }
+
+/// Takes a refined Float32 and another.
+export fn pair(a: Float32(..=1.0), b: Float32) -> Float32 { return a + b }
+
+/// The smaller of a refined Float32 and another.
+export fn lowest(a: Float32(..=1.0), b: Float32) -> Float32 { return min(a, b) }
+
+/// b clamped to 0.0..=a: E4108 when a is negative.
+export fn bounded(a: Float32(..=1.0), b: Float32) -> Float32 { return clamp(b, 0.0, a) }
+
+/// The sum of three Float32s.
+export fn tri(a: Float32, b: Float32, c: Float32) -> Float32 { return a + b + c }
+
+/// A Float rounded at its Float32 argument, then an argument that overflows for a large y: the rounding comes first (DECISIONS 587).
+export fn byRound(f: Float, y: Float32) -> Float32 { return pair(f, y * y) }
+
+/// The same with the rounded argument second.
+export fn byRoundLate(y: Float32, f: Float) -> Float32 { return pair(y * y, f) }
+
+/// Float32(f), a rounded g, then y / y: three arguments that can each signal, in order.
+export fn three(f: Float, g: Float, y: Float32) -> Float32 { return tri(Float32(f), g, y / y) }
+
+/// A rounded argument of a callee computing min.
+export fn byMin(f: Float, y: Float32) -> Float32 { return lowest(f, y * y) }
+
+/// A rounded argument of a callee computing clamp.
+export fn byClamp(f: Float, y: Float32) -> Float32 { return bounded(f, y * y) }
+
+/// Float32 of an Int: one rounding, never through binary64.
+export fn fromInt(i: Int) -> Float32 { return Float32(i) }
+
+test "legacy" {
+  expect rarity(20, 1.05) == 21
+  expect rarity(100000, 1.5) == 150000
+  expect fused32(0.3) == 0.63
+  expect fused32(0.4) == 0.74
+  expect fused64(0.4) == 0.74
+}
+
+test "argument order" {
+  expect pair(0.5, 0.25) == 0.75
+  expect byRound(0.1, 2.0) == 4.1
+  expect byRound(1.0e39, 3.0e38) fails E3202
+  expect byRoundLate(3.0e38, 1.0e39) fails E4104
+  expect three(0.5, 0.25, 2.0) == 1.75
+  expect three(1.0e39, 1.0e39, 0.0) fails E4104
+  expect byMin(0.5, 2.0) == 0.5
+  expect byClamp(0.5, 2.0) == 0.5
+  expect byClamp(-0.5, 2.0) fails E4108
+}
+
+test "single rounding" {
+  expect fromInt(9007199791611905) == 9007200328482816.0
+}
+
+emit cpp { out: "@out/cpp/l", namespace: "f32::l", mode: types }

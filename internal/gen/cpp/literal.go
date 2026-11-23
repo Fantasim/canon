@@ -48,10 +48,9 @@ func intLit(v int64) string {
 	return strconv.FormatInt(v, decimalBase)
 }
 
-// floatLit is ECMAScript's shortest text, `.0` on an integral value, `-0.0` and `f` (CONFORMANCE.md §5).
+// floatLit is ECMAScript's shortest text at its width, `.0` on an integral value, `-0.0` and `f` (CONFORMANCE.md §5); a float that is no finite value of that width is malformed IR (DECISIONS 534).
 func (g *gen) floatLit(f float64, bits int) string {
-	if math.IsNaN(f) || math.IsInf(f, 0) {
-		g.fail(fmt.Errorf("%w: non-finite float at %s", ErrMalformed, g.at))
+	if !g.exact(f, bits) {
 		return cppInvalid
 	}
 	text := types.FloatText(f, bits)

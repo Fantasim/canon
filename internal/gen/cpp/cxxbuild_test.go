@@ -100,20 +100,24 @@ func objectOf(cc, include string, mode []string, dir, src string) (string, error
 	return o.path, o.err
 }
 
-// build is one compiler and mode's build of sources in dir into bin.
+// build is one compiler and mode's build of sources in dir into bin; plain sources are compiled without the mode (cxx.Flags alone), so builds of several modes share their objects.
 type build struct {
 	cc, include, bin, dir string
-	mode, sources         []string
+	mode, sources, plain  []string
 }
 
 // buildOne compiles each source (concurrently, sharing identical builds), links them into one
 // binary and runs it with args; its output, or what failed.
 func buildOne(b build, args []string) (string, error) {
-	cc, include, mode, bin, dir, sources := b.cc, b.include, b.mode, b.bin, b.dir, b.sources
+	cc, include, mode, bin, dir, sources := b.cc, b.include, b.mode, b.bin, b.dir, append(slices.Clone(b.sources), b.plain...)
 	objs, errs := make([]string, len(sources)), make([]error, len(sources))
 	var wg sync.WaitGroup
 	for i, s := range sources {
-		wg.Go(func() { objs[i], errs[i] = objectOf(cc, include, mode, dir, s) })
+		m := mode
+		if i >= len(b.sources) {
+			m = nil
+		}
+		wg.Go(func() { objs[i], errs[i] = objectOf(cc, include, m, dir, s) })
 	}
 	wg.Wait()
 	if err := joinErrs(errs); err != nil {

@@ -14,7 +14,7 @@ var boundLines = []string{
 	"    /// Upper bound of u8, from its refinement 0..=255.\n    static constexpr int64_t kU8Max = 255;\n",
 	"    /// Upper bound of i8, from its refinement 0..=300.\n    static constexpr int64_t kI8Max = 300;\n",
 	"    /// Exclusive upper bound of ex, from its refinement ..5.\n    static constexpr int64_t kExEnd = 5;\n",
-	"    /// Upper bound of f32, from its refinement ..=0.1.\n    static constexpr double kF32Max = 0.1;\n",
+	"    /// Upper bound of f32, from its refinement ..=0.1.\n    static constexpr double kF32Max = 0.10000000149011612;\n",
 	"    /// Lower bound of d, from its refinement 1s..=1h.\n    static constexpr std::chrono::milliseconds kDMin = std::chrono::milliseconds{1000};\n",
 	"    /// Upper bound of the byte length of s, from its refinement 1..=4.\n    static constexpr int64_t kSLenMax = 4;\n",
 	"    /// Upper bound of the element count of tags, from its refinement ..=3.\n    static constexpr int64_t kTagsLenMax = 3;\n",

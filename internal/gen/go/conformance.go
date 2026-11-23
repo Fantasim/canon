@@ -226,7 +226,7 @@ func (g *gen) floatVector(f float64, bits int) string {
 
 // widthVector refuses a float vector value that is not a finite value of its slot's width t: stage E records a finite Float (EVALUATION.md §6.2), a Float32 slot's as binary32 (DECISIONS 534), so another is malformed input, named by its input and fn. Its text would be +Inf, or the digits of another binary32 than the evaluator's (CONFORMANCE.md §5).
 func (g *gen) widthVector(name string, t ir.TypeRef, v value.Value) {
-	if f, ok := v.(*value.Float); ok && !exactAt(f.V, floatWidth(t)) {
+	if f, ok := v.(*value.Float); ok && !ir.ExactAt(f.V, floatWidth(t)) {
 		g.failf(ErrMalformed, "the vector value %v of %s is not a finite binary%d value, in %s", f.V, name, floatWidth(t), g.at)
 	}
 }

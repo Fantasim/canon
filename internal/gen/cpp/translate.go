@@ -175,6 +175,8 @@ func (t *tr) expr(n ir.PExpr, b *block) string {
 		return t.isCase(x, b)
 	case *ir.Coalesce:
 		return t.coalesce(x)
+	case *ir.Convert:
+		return t.convert(x, b)
 	case *ir.Match:
 		return t.matchExpr(x, b)
 	default:
@@ -205,6 +207,8 @@ func (t *tr) unary(x *ir.Unary, b *block) string {
 	switch {
 	case x.Op == ir.OpNot:
 		return fmt.Sprintf(notFormat, v)
+	case x.Op == ir.OpNeg && f32(x.T):
+		return narrowed(fmt.Sprintf(helperFormat, negFloat, unparen(v)))
 	case x.Op == ir.OpNeg && x.T.Kind == types.Float:
 		return fmt.Sprintf(helperFormat, negFloat, unparen(v))
 	case x.Op == ir.OpNeg:
@@ -225,13 +229,11 @@ func (t *tr) binary(x *ir.Binary, b *block) string {
 	if !arithmetic(x.Op) {
 		return fmt.Sprintf(nativeFormat, ops[0], opText[x.Op], ops[1])
 	}
-	xk, yk := x.X.Type().Kind, x.Y.Type().Kind
-	helper := opHelper[x.Op] + intSuffix
-	switch {
-	case x.Op == ir.OpDiv && xk == types.Duration && yk == types.Duration:
-		helper = divDuration
-	case xk == types.Float || yk == types.Float:
-		helper = opHelper[x.Op] + floatSuffix
+	t.g.sameWidth(x.T, x.X, x.Y)
+	helper, ok := arithHelper(x)
+	if !ok {
+		t.g.fail(fmt.Errorf(floatOpFormat, errFloatNode, x.Op, t.g.at))
+		return cppInvalid
 	}
 	return fmt.Sprintf(helper2Format, helper, unparen(ops[0]), unparen(ops[1]))
 }
@@ -246,8 +248,13 @@ func (t *tr) call(x *ir.Call, b *block) string {
 	if len(x.Args) > 0 && x.Args[0].Type().Kind == types.Float {
 		suffix = floatSuffix
 	}
+	if x.Fn != ir.BuiltinFloat32 {
+		t.g.sameWidth(x.T, x.Args...) // abs, min, max, clamp: the result's width (Float, Int, floor, ceil and round give no float)
+	}
 	name, ok := builtinHelper[x.Fn]
 	switch {
+	case x.Fn == ir.BuiltinFloat32 && len(args) == 1:
+		return float32Of(x.Args[0], args[0])
 	case !ok || len(args) == 0:
 		t.g.fail(fmt.Errorf("%w: built-in %d in %s", ErrMalformed, x.Fn, t.g.at))
 		return cppInvalid
@@ -256,11 +263,19 @@ func (t *tr) call(x *ir.Call, b *block) string {
 		for _, a := range args[1:] {
 			acc = fmt.Sprintf(helper2Format, name+suffix, acc, a)
 		}
-		return acc
+		return atWidth(x.T, acc)
 	case x.Fn == ir.BuiltinAbs || x.Fn == ir.BuiltinClamp:
 		name += suffix
 	}
-	return fmt.Sprintf(helperFormat, name, strings.Join(args, listSep))
+	return atWidth(x.T, fmt.Sprintf(helperFormat, name, strings.Join(args, listSep)))
+}
+
+// atWidth is a built-in's binary64 result v at its type t: a Float32's abs, min, max and clamp are exact in binary64 and narrowed back (CONFORMANCE.md §3).
+func atWidth(t ir.TypeRef, v string) string {
+	if f32(t) {
+		return narrowed(v)
+	}
+	return v
 }
 
 // callFn calls a package-level translated fn, or a baked lookup converted to the pure type; a method call is not emitted yet.
@@ -270,6 +285,11 @@ func (t *tr) callFn(x *ir.CallFn, b *block) string {
 		// ir's CallFn holds package fns only, and a stored one is E8013 in data mode: unreachable.
 		t.g.malformed(methodCalls, t.g.at)
 		return cppInvalid
+	}
+	for i, a := range x.Args {
+		if i < len(x.Fn.Params) {
+			t.g.sameWidth(x.Fn.Params[i].Type, a)
+		}
 	}
 	args := t.operands(x.Args, b)
 	for i := range args {
@@ -291,6 +311,7 @@ func (t *tr) callFn(x *ir.CallFn, b *block) string {
 
 // ifExpr is a conditional; a String branch is a std::string, so no view outlives its string.
 func (t *tr) ifExpr(x *ir.If, b *block) string {
+	t.g.sameWidth(x.T, x.Then, x.Else)
 	c := t.expr(x.Cond, b)
 	a, e := t.sub(x.Then), t.sub(x.Else)
 	if x.T.Kind == types.String {
@@ -299,15 +320,23 @@ func (t *tr) ifExpr(x *ir.If, b *block) string {
 	return fmt.Sprintf(ternaryFormat, c, a, e)
 }
 
-// coalesce is `x ?? y` on an optional read of self: y is evaluated only when x is none.
+// coalesce is `x ?? y` on an optional read of self: y is evaluated only when x is none; a width change converts the present value only, in the branch taken (DECISIONS 534).
 func (t *tr) coalesce(x *ir.Coalesce) string {
-	r, ok := x.X.(*ir.ReadRef)
-	if !ok || r.Index < 0 || r.Index >= len(t.fn.Reads) || !t.fn.Reads[r.Index].Optional {
+	r, conv := presentRead(x.X)
+	if r == nil || r.Index < 0 || r.Index >= len(t.fn.Reads) || !t.fn.Reads[r.Index].Optional {
 		t.g.fail(fmt.Errorf("%w: ?? on something else than an optional read in %s", ErrMalformed, t.g.at))
 		return cppInvalid
 	}
 	v, y := t.read(r.Index), t.sub(x.Y)
 	some := fmt.Sprintf(derefFormat, v)
+	if conv != nil && (conv.T.Kind != types.Float || t.fn.Reads[r.Index].Type.Kind != types.Float) {
+		t.g.fail(fmt.Errorf(floatNodeFormat, errFloatNode, conv, t.g.at))
+		return cppInvalid
+	}
+	if conv != nil {
+		some = widthChange(conv, some)
+	}
+	t.g.sameWidth(x.T, x.Y, presentValue(t.fn.Reads[r.Index], conv))
 	if x.T.Kind == types.String {
 		some, y = fmt.Sprintf(stringOfFormat, unparen(some)), fmt.Sprintf(stringOfFormat, unparen(y))
 	}

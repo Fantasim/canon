@@ -2,14 +2,13 @@ package cppgen
 
 import (
 	"fmt"
-	"math"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// pureType is the type a pure function takes (CONFORMANCE.md §2.3); a variant read is its kind.
+// pureType is the type a pure function takes (CONFORMANCE.md §2.3): a Float is a double, a Float32 a float (DECISIONS 534); a variant read is its kind.
 func (g *gen) pureType(t ir.TypeRef) string {
 	switch t.Kind {
 	case types.Bool:
@@ -17,7 +16,7 @@ func (g *gen) pureType(t ir.TypeRef) string {
 	case types.Int, types.Duration:
 		return cppInt64
 	case types.Float:
-		return cppDouble
+		return floatType(t)
 	case types.String:
 		return cppStringView
 	case types.Enum:
@@ -114,12 +113,15 @@ func refersTo(i int, read bool) func(ir.PExpr) bool {
 	}
 }
 
-// entryChecks are the checks of one declared parameter, in order: a Float's finiteness
-// (E4104), the sized type or Duration range (E3201), the range refinement (E3204).
+// entryChecks are the checks of one declared parameter, in order: a Float's or a Float32's
+// finiteness (E4104), the sized type or Duration range (E3201), the range refinement (E3204).
 func (g *gen) entryChecks(p *ir.Param) []string {
 	var out []string
 	name := verbatim(p.Name)
-	if p.Type.Kind == types.Float {
+	switch {
+	case f32(p.Type):
+		out = append(out, fmt.Sprintf(helperFormat, checkF32Arg, name))
+	case p.Type.Kind == types.Float:
 		out = append(out, fmt.Sprintf(helperFormat, checkFloatArg, name))
 	}
 	if w := widthCheck(p.Type, name); w != "" {
@@ -131,21 +133,18 @@ func (g *gen) entryChecks(p *ir.Param) []string {
 	return out
 }
 
-// inclusiveHi is the upper bound CheckFloatRange takes: for `..b`, the largest double below b.
-func inclusiveHi(b *types.Bound) float64 {
-	if b.HiIncluded {
+// inclusiveHi is the upper bound CheckFloatRange takes, a value of the slot's width: b's own, or for `..b` the largest value of the width below b, b judged a value of the width first (DECISIONS 535).
+func (g *gen) inclusiveHi(b *types.Bound, bits int) float64 {
+	if !g.exact(b.Hi.F, bits) || b.HiIncluded {
 		return b.Hi.F
 	}
-	return math.Nextafter(b.Hi.F, math.Inf(-1))
+	return below(b.Hi.F, bits)
 }
 
-// exitChecks wraps a result: its sized type or Duration range, a Float32 rounding, then its range refinement.
+// exitChecks wraps a result: its sized type or Duration range, then its range refinement; a Float32 is binary32 already (a Convert rounded it, DECISIONS 534).
 func (g *gen) exitChecks(t ir.TypeRef, bound *types.Bound, v string) string {
 	if w := widthCheck(t, v); w != "" {
 		v = w
-	}
-	if t.Kind == types.Float && t.Bits == float32Bits {
-		v = fmt.Sprintf(helperFormat, toFloat32, v)
 	}
 	if r := g.rangeCheck(t, bound, v); r != "" {
 		v = r
@@ -168,27 +167,27 @@ func widthCheck(t ir.TypeRef, v string) string {
 	return fmt.Sprintf(helper3Format, checkIntWidth, v, intLit(lo), intLit(hi))
 }
 
-// rangeCheck is CheckIntRange or CheckFloatRange with inclusive bounds (for `a..b`, b − 1), or "".
+// rangeCheck is CheckIntRange or CheckFloatRange with inclusive bounds (for `a..b`, b − 1), or ""; a Float32's is compared in binary64 and narrowed back (DECISIONS 535).
 func (g *gen) rangeCheck(t ir.TypeRef, b *types.Bound, v string) string {
 	if b == nil || !b.HasLo && !b.HasHi {
 		return ""
 	}
 	if t.Kind == types.Float {
-		lo, hi := g.floatBounds(b)
-		return fmt.Sprintf(helper3Format, checkFloatRange, v, lo, hi)
+		lo, hi := g.floatBounds(b, floatWidth(t))
+		return atWidth(t, fmt.Sprintf(helper3Format, checkFloatRange, v, lo, hi))
 	}
 	lo, hi := intBounds(b)
 	return fmt.Sprintf(helper3Format, checkIntRange, v, lo, hi)
 }
 
-// floatBounds are a Float range's inclusive bounds as C++ literals, the double limits for an open end.
-func (g *gen) floatBounds(b *types.Bound) (lo, hi string) {
+// floatBounds are a float range's inclusive bounds as C++ double literals, each a value of the slot's width bits, the double limits for an open end.
+func (g *gen) floatBounds(b *types.Bound, bits int) (lo, hi string) {
 	lo, hi = floatMinText, floatMaxText
 	if b.HasLo {
-		lo = g.floatLit(b.Lo.F, bits64)
+		lo = g.boundText(b.Lo.F, bits)
 	}
 	if b.HasHi {
-		hi = g.floatLit(inclusiveHi(b), bits64)
+		hi = g.boundText(g.inclusiveHi(b, bits), bits)
 	}
 	return lo, hi
 }

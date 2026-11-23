@@ -144,6 +144,7 @@ func (t *tr) armValue(result ir.TypeRef, a *ir.MatchArm) string {
 		t.g.malformed(stmtNilText, t.g.at)
 		return cppInvalid
 	}
+	t.g.sameWidth(result, a.X)
 	var inner block
 	v := unparen(t.expr(a.X, &inner))
 	if result.Kind == types.String && !ownsString(a.X) {

@@ -84,7 +84,7 @@ func (a *armory) scalarStores() []*ir.LetStmt {
 		typed("i8", tInt8, x), typed("i16", tInt16, x), typed("i32", tInt32, x), typed("u8", sized(8, false), x),
 		typed("u16", tUInt16, x), typed("u32", sized(32, false), x), typed("u64", tUInt64, x),
 		typed("ranged", within(tInt, bound(0, 100)), x),
-		typed("f64", tFloat, param(1, tFloat)), typed("f32", tFloat32, param(1, tFloat)),
+		typed("f64", tFloat, param(1, tFloat)), typed("f32", tFloat32, &ir.Convert{T: tFloat32, X: param(1, tFloat)}),
 		typed("wait", tDuration, param(2, tDuration)), typed("flag", tBool, param(5, tBool)), typed("which", a.kindT, param(4, a.kindT)),
 		{Name: "label", Value: param(3, tString)},
 	}

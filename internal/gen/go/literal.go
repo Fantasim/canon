@@ -77,7 +77,7 @@ func (g *gen) floatLit(f float64, bits int) string {
 
 // exactLit refuses a float written for a slot of that width (a literal, a bound) that is not a finite value of the width: stage E holds a finite float, a Float32's as its binary32 value (EVALUATION.md §6.2, DECISIONS 534, 535), so another is malformed input, whose text would be +Inf, NaN or the digits of another binary32.
 func (g *gen) exactLit(f float64, bits int) {
-	if !exactAt(f, bits) {
+	if !ir.ExactAt(f, bits) {
 		g.failf(ErrMalformed, "the float %v is not a finite binary%d value, in %s", f, bits, g.at)
 	}
 }

@@ -32,14 +32,22 @@ func (g *gen) boundType(b ir.BoundConst) string {
 	}
 }
 
-// boundValue is the folded bound as it is, never shifted or clamped.
+// boundValue is the folded bound as it is, never shifted or clamped; a float one a value of its level's width, written with binary64 digits (CODEGEN.md §5.15, DECISIONS 535).
 func (g *gen) boundValue(b ir.BoundConst) string {
 	switch b.Kind {
 	case types.Float:
-		return g.floatLit(b.Limit.F, bits64)
+		return g.boundText(b.Limit.F, levelWidth(b))
 	case types.Duration:
 		return fmt.Sprintf(boundMillisFormat, intLit(b.Limit.I))
 	default:
 		return intLit(b.Limit.I)
 	}
+}
+
+// levelWidth is the float width of a bound constant's level, binary64 when it names none.
+func levelWidth(b ir.BoundConst) int {
+	if b.Level == nil {
+		return bits64
+	}
+	return floatWidth(*b.Level)
 }

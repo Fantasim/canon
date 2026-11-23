@@ -340,6 +340,8 @@ const (
 	intSuffix        = "Int"
 	floatSuffix      = "Float"
 	checkFloatArg    = "canon::CheckFloatArg"
+	checkF32Arg      = "canon::CheckF32Arg"
+	float32OfHelper  = "canon::Float32Of"
 	checkIntWidth    = "canon::CheckIntWidth"
 	checkIntRange    = "canon::CheckIntRange"
 	checkFloatRange  = "canon::CheckFloatRange"

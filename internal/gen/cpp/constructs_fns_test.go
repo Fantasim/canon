@@ -164,7 +164,7 @@ func logicFns(s *shop) []fnSpec {
 	return []fnSpec{
 		{
 			name: "shrink", params: params(tFloat, "x"), result: tFloat32,
-			body: bin(ir.OpDiv, tFloat, param(0, tFloat), lit(tFloat, flt(3))),
+			body: &ir.Convert{T: tFloat32, X: bin(ir.OpDiv, tFloat, param(0, tFloat), lit(tFloat, flt(3)))}, // a Float returned as a Float32 rounds (DECISIONS 534)
 			vectors: [][]value.Value{
 				vals(flt(1), flt(float64(float32(1.0/3.0)))), vals(flt(1e300), nil),
 				vals(flt(math.Copysign(0, -1)), flt(math.Copysign(0, -1))),

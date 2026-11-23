@@ -246,7 +246,7 @@ inline int64_t Half(int64_t d);
 inline int64_t Pick(bool flag, int64_t a, int64_t b);
 inline bool Safe(int64_t a, int64_t b);
 inline int64_t Around(int64_t x);
-inline double Shrink(double x);
+inline float Shrink(double x);
 inline int64_t Rounded(double x);
 inline int64_t ClampTo(int64_t x, int64_t hi);
 inline int64_t MinOf(int64_t a, int64_t b, int64_t c);
@@ -805,7 +805,7 @@ inline int64_t Around(int64_t x) {
     return canon::MulInt(y, y);
 }
 
-inline double Shrink(double x) {
+inline float Shrink(double x) {
     x = canon::CheckFloatArg(x);
     return canon::ToFloat32(canon::DivFloat(x, 3.0));
 }

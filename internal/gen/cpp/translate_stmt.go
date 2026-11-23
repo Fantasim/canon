@@ -31,6 +31,7 @@ func (t *tr) stmts(n ir.PExpr, b *block) {
 		b.add(closeBrace)
 		t.stmts(x.Else, b)
 	default:
+		t.g.sameWidth(t.fn.Result, n)
 		v := unparen(t.expr(n, b))
 		if t.fn.Result.Kind == types.String && !ownsString(n) {
 			v = fmt.Sprintf(stringOfFormat, v)
@@ -132,6 +133,7 @@ func (t *tr) letStmt(s *ir.LetStmt, b *block) {
 	}
 	ty, v := s.Value.Type(), unparen(t.expr(s.Value, b))
 	if s.Check != nil {
+		t.g.sameWidth(*s.Check, s.Value)
 		ty, v = *s.Check, t.g.storeChecks(*s.Check, v)
 	}
 	name := t.declName(s.Name, s.Value)
@@ -145,6 +147,7 @@ func (t *tr) varStmt(s *ir.VarStmt, b *block) {
 		t.g.malformed(stmtNilText, t.g.at)
 		return
 	}
+	t.g.sameWidth(s.T, s.Value)
 	v := unparen(t.expr(s.Value, b))
 	if s.Check != nil {
 		v = t.g.storeChecks(*s.Check, v)
@@ -160,6 +163,7 @@ func (t *tr) assignStmt(s *ir.AssignStmt, b *block) {
 		t.g.malformed(stmtNilText, t.g.at)
 		return
 	}
+	t.g.sameWidth(s.T, s.Value)
 	v := unparen(t.expr(s.Value, b))
 	if s.T.Kind == types.String && !ownsString(s.Value) {
 		v = fmt.Sprintf(stringOfFormat, v)

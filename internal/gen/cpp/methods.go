@@ -211,12 +211,12 @@ func toPure(t ir.TypeRef, name string) string {
 	return name
 }
 
-// fromPure converts the pure result back: milliseconds, then narrowing a sized result.
+// fromPure converts the pure result back: milliseconds, then narrowing a sized result; a Float32 is a float already (DECISIONS 534).
 func (g *gen) fromPure(t ir.TypeRef, call string) string {
 	switch {
 	case t.Kind == types.Duration:
 		return fmt.Sprintf(millisFormat, call)
-	case t.Kind == types.Int && (t.Bits != bits64 || !t.Signed), t.Kind == types.Float && t.Bits == float32Bits:
+	case t.Kind == types.Int && (t.Bits != bits64 || !t.Signed):
 		return fmt.Sprintf(staticCastFormat, g.storage(t), call)
 	default:
 		return call

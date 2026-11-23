@@ -1,6 +1,7 @@
 package cppgen
 
 import (
+	"errors"
 	"regexp"
 	"slices"
 
@@ -64,3 +65,36 @@ func GenerateWithTaken(p *ir.Package, e *ir.Emit, taken map[string]bool) ([]ir.F
 	files := g.files()
 	return files, g.err
 }
+
+// ErrNotFinite is the malformed IR of a float slot holding no finite value of its width (DECISIONS 534, 535).
+var ErrNotFinite = errNotFinite
+
+// NotFiniteAt is the item a float slot error names, and whether err is one.
+func NotFiniteAt(err error) (string, bool) {
+	var nf *notFiniteError
+	if !errors.As(err, &nf) {
+		return "", false
+	}
+	return nf.at, true
+}
+
+// ErrWidth is the malformed IR of a float at the other width than its position's outside a Convert (DECISIONS 534).
+var ErrWidth = errWidth
+
+// Width is what a width error names: the value's width, the width its position expects, the item.
+type Width struct {
+	Got, Want int
+	At        string
+}
+
+// WidthAt is the Width err names, and whether err is a width error.
+func WidthAt(err error) (Width, bool) {
+	var we *widthError
+	if !errors.As(err, &we) {
+		return Width{}, false
+	}
+	return Width{Got: we.got, Want: we.want, At: we.at}, true
+}
+
+// ErrFloatNode is the malformed IR of a float node the IR never builds (DECISIONS 534).
+var ErrFloatNode = errFloatNode

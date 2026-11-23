@@ -37,7 +37,7 @@ func (g *gen) readFloat(f *ir.Field) inputRead {
 		r.stored = fmt.Sprintf(staticCastFormat, cppFloat, valVar)
 	}
 	if b := f.Range; b != nil && (b.HasLo || b.HasHi) {
-		lo, hi := g.floatBounds(b)
+		lo, hi := g.floatBounds(b, floatWidth(f.Type))
 		r.checks = append(r.checks, outside(r.stored, lo, hi))
 	}
 	return r

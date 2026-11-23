@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
 
@@ -53,19 +54,11 @@ func intText(n int64) string {
 
 // exactFloat is f as floatText writes it, if f is a finite value of its slot's width: a NaN or an infinity is no Canon value, and a Float32 slot holds exactly a binary32 value (DECISIONS 534, 535, TYPES.md §7.3), so another is malformed IR and nothing is written.
 func (g *gen) exactFloat(f float64, bits int) string {
-	if !exactAt(f, bits) {
+	if !ir.ExactAt(f, bits) {
 		g.fail(&notFiniteError{f: f, bits: bits, at: g.at})
 		return tsUndefined
 	}
 	return floatText(f)
-}
-
-// exactAt reports f a finite value of that width; beyond binary32 is decided by the threshold before any narrowing, since Go leaves float32 of an out-of-range value to the implementation (ADR-0027 §8.4).
-func exactAt(f float64, bits int) bool {
-	if bits == float32Bits {
-		return math.Abs(f) < binary32Overflow && float64(float32(f)) == f
-	}
-	return !math.IsNaN(f) && !math.IsInf(f, 0)
 }
 
 // floatText is a double as ECMAScript's Number::toString gives it; negative zero is `-0` (CONFORMANCE.md §5).

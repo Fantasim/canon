@@ -19,11 +19,6 @@ func floatWidth(t ir.TypeRef) int {
 	return float64Bits
 }
 
-// exactAt reports f a finite value of its width (EVALUATION.md §6.2: a float is finite): at binary32, one that narrowing keeps (-0.0 and subnormals included), which no value past the largest binary32 is (DECISIONS 534).
-func exactAt(f float64, bits int) bool {
-	return !math.IsInf(f, 0) && !math.IsNaN(f) && (bits != float32Bits || float64(float32(f)) == f)
-}
-
 // typedLit is the Go text v of a Float32 literal x as a typed float32 constant: Go folds two untyped constants exactly, never at binary32 (DECISIONS 535); any other operand is v.
 func typedLit(x ir.PExpr, v string) string {
 	l, ok := x.(*ir.Lit)

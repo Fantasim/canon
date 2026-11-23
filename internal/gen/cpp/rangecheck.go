@@ -79,10 +79,10 @@ func (g *gen) measure(t ir.TypeRef, dst string) string {
 	return fmt.Sprintf(staticCastFormat, cppInt64, fmt.Sprintf(valueLenFormat, dst))
 }
 
-// boundLit is one bound of t as a C++ literal: a binary64 for a Float, else an integer.
+// boundLit is one bound of t as a C++ literal: a binary64 for a Float or a Float32, a value of t's width (DECISIONS 535), else an integer.
 func (g *gen) boundLit(t ir.TypeRef, l types.Limit) string {
 	if t.Kind == types.Float {
-		return g.floatLit(l.F, bits64)
+		return g.boundText(l.F, floatWidth(t))
 	}
 	return intLit(l.I)
 }

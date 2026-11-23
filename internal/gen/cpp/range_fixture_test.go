@@ -65,7 +65,7 @@ func rangeFields(sub, shape, slot ir.TypeRef, flag *ir.Enum) []*ir.Field {
 	return []*ir.Field{
 		field("n", "n", "", within(tInt, bound(1, 120))), field("u8", "u8", "", within(tU8, bound(0, 255))),
 		field("i8", "i8", "", within(tInt8, bound(0, 300))), field("ex", "ex", "", within(tInt, below(5))),
-		field("f", "f", "", within(tFloat, floatBetween(0, 1))), field("f32", "f32", "", within(tFloat32, floatUpTo(0.1))), d,
+		field("f", "f", "", within(tFloat, floatBetween(0, 1))), field("f32", "f32", "", within(tFloat32, floatUpTo(float64(float32(0.1))))), d,
 		field("s", "s", "", tStr), field("tags", "tags", "", tags), field("m", "m", "", mapStrInt), field("mi", "mi", "", mapIntStr),
 		field("opts", "opts", "", optElem), optional("opt", within(tInt, bound(0, 5)), ""), optional("mk", within(tInt, bound(0, 5)), "-1"),
 		field("lit", "lit", "", union), dfl, field("sub", "sub", "", sub), field("shape", "shape", "", shape), flags, slots,
