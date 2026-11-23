@@ -1,0 +1,204 @@
+DECISIONS 531 (D-KEYREAD): a translated body reads a public top-level let of its package by key: a table, a keyed list or a map
+with String, integer or enum keys. `c[k]` then `.f` steps through fields neither optional, refs nor collections; `c.get(k)` or
+`c.find(k)` then `?.f` and `.f` steps, closed by `?? d` (a `??` chain is right-associative, so its inner `??` closes the second
+read); `c.hasKey(k)`, `c.contains(k)` and `k in c`, a Bool. Each read is one KeyRead, named by the helper its value, path and
+form share (bonus and bonusTwice share keyAt_rates_bonus); a left of `??` whose present value changes float width is bound
+once, as any other optional left (DECISIONS 534 (D-F32ARITH)). An integer key keeps its own type, never converted to the key
+type (smallOr, smallAt: an Int into Int8 keys), so a key outside it has no element, as the evaluator gives.
+-- a/a.canon --
+/// Upgrades.
+package a
+
+/// A tier.
+enum Tier { low, high }
+
+/// A scale.
+record Scale {
+  /// Its factor.
+  factor: Float
+  /// Its narrow factor.
+  narrow: Float32
+}
+
+/// A note.
+record Note {
+  /// Its weight.
+  weight: Int
+}
+
+/// A rate row.
+record Rate {
+  /// Its bonus.
+  bonus: Int(0..=500)
+  /// Its scale.
+  scale: Scale
+  /// Its note, if any.
+  note: Note?
+}
+
+/// A level row.
+record Level {
+  /// Its level.
+  level: Int
+  /// Its exp.
+  exp: Int
+}
+
+/// A small row.
+record Small {
+  /// Its key.
+  n: Int8
+  /// Its exp.
+  exp: Int
+}
+
+/// Rows keyed by an Int8.
+let smalls: [Small] keyed by n = [{ n: 1, exp: 10 }]
+
+/// The rates.
+let rates: table Rate = {
+  basic { bonus: 1, scale: { factor: 1.0, narrow: 1.5 }, note: none }
+  rare { bonus: 5, scale: { factor: 2.5, narrow: 0.5 }, note: { weight: 3 } }
+}
+
+/// The levels.
+let levels: [Level] keyed by level = [{ level: 1, exp: 0 }, { level: 2, exp: 10 }]
+
+/// Bonus by name.
+let bonusOf: {String: Int} = { "a": 1, "b": 2 }
+
+/// Bonus by tier.
+let byTier: {Tier: Int} = { low: 1, high: 2 }
+
+/// Scales by name.
+let scales: {String: Scale} = { "x": { factor: 3.0, narrow: 2.0 } }
+
+/// Index form.
+export fn bonus(k: String) -> Int { return rates[k].bonus }
+
+/// The same read twice.
+export fn bonusTwice(k: String, j: String) -> Int { return rates[k].bonus + rates[j].bonus }
+
+/// Index with two steps.
+export fn factor(k: String) -> Float { return rates[k].scale.factor }
+
+/// Keyed list index.
+export fn expAt(n: Int) -> Int { return levels[n].exp }
+
+/// Map index.
+export fn mapped(k: String) -> Int { return bonusOf[k] }
+
+/// Enum-keyed map.
+export fn tiered(t: Tier, n: Int) -> Int { return byTier[t] + n }
+
+/// Map of records, a step.
+export fn scaled(k: String) -> Float { return scales[k].factor }
+
+/// Get form.
+export fn bonusOr(k: String) -> Int { return rates.get(k)?.bonus ?? 100 }
+
+/// Find form through an optional step.
+export fn weightOr(k: String) -> Int { return rates.find(k)?.note?.weight ?? 0 }
+
+/// Get, then a plain step after `?.`.
+export fn factorOr(k: String) -> Float { return rates.get(k)?.scale.factor ?? 1.0 }
+
+/// Map get.
+export fn mapOr(k: String) -> Int { return bonusOf.get(k) ?? 7 }
+
+/// Keyed list get.
+export fn expOr(n: Int) -> Int { return levels.get(n)?.exp ?? -1 }
+
+/// A chain of two reads.
+export fn either(a: String, b: String) -> Int { return bonusOf.get(a) ?? bonusOf.get(b) ?? 0 }
+
+/// A Float32 read closed by a Float.
+export fn narrowOr(k: String, d: Float) -> Float { return rates.get(k)?.scale.narrow ?? d }
+
+/// A Float32 read at its own width.
+export fn narrowAt(k: String) -> Float32 { return rates[k].scale.narrow }
+
+/// Has.
+export fn has(k: String) -> Bool { return rates.hasKey(k) }
+
+/// Keyed list has.
+export fn hasLevel(n: Int) -> Bool { return levels.hasKey(n) }
+
+/// Contains.
+export fn hasMapped(k: String) -> Bool { return bonusOf.contains(k) }
+
+/// In.
+export fn inMapped(k: String) -> Bool { return k in bonusOf }
+
+/// A key computed from a parameter, in a statement body.
+export fn computed(n: Int) -> Int {
+  let m = n + 1
+  if levels.hasKey(m) {
+    return levels[m].exp
+  }
+  return 0
+}
+
+/// An Int key into Int8 keys, never narrowed: 257 has no element.
+export fn smallOr(k: Int) -> Int { return smalls.get(k)?.exp ?? 7 }
+
+/// The same key read by index.
+export fn smallAt(k: Int) -> Int { return smalls[k].exp }
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package a dir=a
+fn bonus file=a.canon order=0 kind=translated
+  body (keyat:Int(0..=500) rates[bonus] helper=keyAt_rates_bonus param0:String)
+fn bonusTwice file=a.canon order=1 kind=translated
+  body (+:Int (keyat:Int(0..=500) rates[bonus] helper=keyAt_rates_bonus param0:String) (keyat:Int(0..=500) rates[bonus] helper=keyAt_rates_bonus param1:String))
+fn factor file=a.canon order=2 kind=translated
+  body (keyat:Float rates[scale factor] helper=keyAt_rates_scale_factor param0:String)
+fn expAt file=a.canon order=3 kind=translated
+  body (keyat:Int levels[exp] helper=keyAt_levels_exp param0:Int)
+fn mapped file=a.canon order=4 kind=translated
+  body (keyat:Int bonusOf[] helper=keyAt_bonusOf param0:String)
+fn tiered file=a.canon order=5 kind=translated
+  body (+:Int (keyat:Int byTier[] helper=keyAt_byTier param0:a.Tier) param1:Int)
+fn scaled file=a.canon order=6 kind=translated
+  body (keyat:Float scales[factor] helper=keyAt_scales_factor param0:String)
+fn bonusOr file=a.canon order=7 kind=translated
+  body (??:Int (keyget:opt(Int(0..=500)) rates[bonus] helper=keyGet_rates_bonus param0:String) 100:Int)
+fn weightOr file=a.canon order=8 kind=translated
+  body (??:Int (keyget:opt(Int) rates[note weight] helper=keyGet_rates_note_weight param0:String) 0:Int)
+fn factorOr file=a.canon order=9 kind=translated
+  body (??:Float (keyget:opt(Float) rates[scale factor] helper=keyGet_rates_scale_factor param0:String) 1:Float)
+fn mapOr file=a.canon order=10 kind=translated
+  body (??:Int (keyget:opt(Int) bonusOf[] helper=keyGet_bonusOf param0:String) 7:Int)
+fn expOr file=a.canon order=11 kind=translated
+  body (??:Int (keyget:opt(Int) levels[exp] helper=keyGet_levels_exp param0:Int) -1:Int)
+fn either file=a.canon order=12 kind=translated
+  body (??:Int (keyget:opt(Int) bonusOf[] helper=keyGet_bonusOf param0:String) (??:Int (keyget:opt(Int) bonusOf[] helper=keyGet_bonusOf param1:String) 0:Int))
+fn narrowOr file=a.canon order=13 kind=translated
+  body (let opt1 = (keyget:opt(Float32) rates[scale narrow] helper=keyGet_rates_scale_narrow param0:String)
+    in (if:Float (isnone opt1:opt(Float32))
+      then param1:Float
+      else (convert:Float (unwrap:Float32 opt1:opt(Float32)))))
+fn narrowAt file=a.canon order=14 kind=translated
+  body (keyat:Float32 rates[scale narrow] helper=keyAt_rates_scale_narrow param0:String)
+fn has file=a.canon order=15 kind=translated
+  body (keyhas:Bool rates[] helper=keyHas_rates param0:String)
+fn hasLevel file=a.canon order=16 kind=translated
+  body (keyhas:Bool levels[] helper=keyHas_levels param0:Int)
+fn hasMapped file=a.canon order=17 kind=translated
+  body (keyhas:Bool bonusOf[] helper=keyHas_bonusOf param0:String)
+fn inMapped file=a.canon order=18 kind=translated
+  body (keyhas:Bool bonusOf[] helper=keyHas_bonusOf param0:String)
+fn computed file=a.canon order=19 kind=translated
+  body {:Int
+    let m = (+:Int param0:Int 1:Int)
+    if (keyhas:Bool levels[] helper=keyHas_levels m:Int) then {:Int
+      return (keyat:Int levels[exp] helper=keyAt_levels_exp m:Int)
+    } else none
+    return 0:Int
+  }
+fn smallOr file=a.canon order=20 kind=translated
+  body (??:Int (keyget:opt(Int) smalls[exp] helper=keyGet_smalls_exp param0:Int) 7:Int)
+fn smallAt file=a.canon order=21 kind=translated
+  body (keyat:Int smalls[exp] helper=keyAt_smalls_exp param0:Int)
+0 errors, 0 warnings in 1 package (…)

@@ -48,7 +48,7 @@ func presentAt(to, from TypeRef, y PExpr) PExpr {
 	return &If{T: to, Cond: &IsNone{T: TypeRef{Kind: types.Bool}, X: x}, Then: y, Else: &Convert{T: to, X: &Unwrap{T: from, X: x}}}
 }
 
-// CONFORMANCE.md §2.6, §3 (DECISIONS 525-527): rt for an index (rt.Index, E4002) and for a record literal's field whose store checks, none for a copy, a length, a wrap or an absence test; a built record of another package, and the enum of a none, import that package, and a node of this package's types imports none.
+// CONFORMANCE.md §2.6, §3 (DECISIONS 525-527): rt for an index (rt.Index, E4002) and for a record literal's field whose store checks, none for a copy, a length, a wrap or an absence test; a built record of another package, and the enum of a none, import that package, and a node of this package's types imports none. DECISIONS 531 (D-KEYREAD): rt for `c[k]` (rt.KeyNotFound, E4002), none for a get or a key test, and the package of its result's enum.
 func TestStructuredNodesImports(t *testing.T) {
 	i64 := TypeRef{Kind: types.Int, Bits: types.IntType.Bits, Signed: true}
 	i8 := TypeRef{Kind: types.Int, Bits: 8, Signed: true}
@@ -58,6 +58,7 @@ func TestStructuredNodesImports(t *testing.T) {
 	tone := TypeRef{Kind: types.Optional, Elem: &TypeRef{Kind: types.Enum, Named: &Enum{Pkg: "c", Name: "Tone"}}}
 	ownT, foreignT := TypeRef{Kind: types.Record, Named: own}, TypeRef{Kind: types.Record, Named: foreign}
 	read := &ReadRef{T: i64}
+	rates := &Value{Name: "rates"}
 	for _, c := range []struct {
 		name string
 		body PExpr
@@ -72,6 +73,10 @@ func TestStructuredNodesImports(t *testing.T) {
 		{"foreign record", &RecordLit{T: foreignT, Fields: []RecordField{{Index: 0, X: read}}}, false, "b"},
 		{"none of a foreign enum", &NoneLit{T: tone}, false, "c"},
 		{"wrap and absence", &IsNone{T: TypeRef{Kind: types.Bool}, X: &Wrap{T: TypeRef{Kind: types.Optional, Elem: &i64}, X: read}}, false, ""},
+		{"key index", &KeyRead{T: i64, Value: rates, Form: KeyIndex, Key: read}, true, ""},
+		{"key get", &KeyRead{T: TypeRef{Kind: types.Optional, Elem: &i64}, Value: rates, Form: KeyGet, Key: read}, false, ""},
+		{"key test", &KeyRead{T: TypeRef{Kind: types.Bool}, Value: rates, Form: KeyHas, Key: read}, false, ""},
+		{"key index of a foreign enum", &KeyRead{T: *tone.Elem, Value: rates, Form: KeyIndex, Key: read}, true, "c"},
 	} {
 		u := &goImportUse{own: "a", std: map[string]bool{}, pkgs: map[string]bool{}}
 		u.pexpr(c.body)

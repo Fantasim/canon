@@ -16,7 +16,7 @@ type builtinSpec struct {
 	kinds    map[types.Kind]bool
 }
 
-// call is a precomputed method of self (a read), an export fn of the package, a built-in, `Float(x)`, `Float32(x)` or `Int(f)` (CONFORMANCE.md §2.2); any other call is refused.
+// call is a precomputed method of self (a read), a key test (keyTest, DECISIONS 531 (D-KEYREAD)), an export fn of the package, a built-in, `Float(x)`, `Float32(x)` or `Int(f)` (CONFORMANCE.md §2.2); any other call is refused.
 func (t *translator) call(e syntax.Expr) PExpr {
 	x := e.(*syntax.CallExpr)
 	c := t.s.info.Calls[x]
@@ -25,6 +25,9 @@ func (t *translator) call(e syntax.Expr) PExpr {
 		return nil
 	}
 	if n, isRead := t.rootRead(x, ctxValue); isRead {
+		return n
+	}
+	if n, isKey := t.keyTest(x); isKey {
 		return n
 	}
 	if n, isList := t.listMethod(x, c); isList {

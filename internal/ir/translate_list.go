@@ -9,9 +9,12 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// index is `xs[i]` on a list parameter or read, i an Int (STDLIB.md §4.1; DECISIONS 526 (D-LISTPARAM)): a slice is E9001 `list`, an index of anything else (a list local, a map, a table) E9001.
+// index is `xs[i]` on a list parameter or read, i an Int (STDLIB.md §4.1; DECISIONS 526 (D-LISTPARAM)), or a key read `c[k]` (keyIndex, 531 (D-KEYREAD)): a slice is E9001 `list`, an index of anything else (a list local, a map, a table not read by key) E9001.
 func (t *translator) index(e syntax.Expr) PExpr {
 	x := e.(*syntax.IndexExpr)
+	if n, isKey := t.keyIndex(x); isKey {
+		return n
+	}
 	if t.kind(x.X) != types.List {
 		t.refuseScan(x, x.X, x.Index)
 		return nil

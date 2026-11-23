@@ -1,0 +1,58 @@
+DECISIONS 531 (D-KEYREAD): each distinct key read is one private helper, its name spelled alike in every target and reserved by
+the go, cpp and ts plans of a baked emit: two reads of one value by different paths that name one helper (`keyAt_rates_x_y`,
+from the field `x_y` and the path `x.y`) collide in each target, named by value and path, as a constant spelled like a helper
+does in TypeScript and C++.
+-- a/a.canon --
+package a
+
+/// An inner row.
+record Inner {
+  /// Its y.
+  y: Int
+}
+
+/// A row.
+record Row {
+  /// A field with an underscore.
+  x_y: Int
+  /// A nested row.
+  x: Inner
+}
+
+/// The rows.
+let rates: table Row = {
+  one { x_y: 1, x: { y: 2 } }
+}
+
+/// Spelled like a helper.
+const keyHas_rates = 3
+
+/// Reads rates by the field.
+export fn first(k: String) -> Int { return rates[k].x_y }
+
+/// Reads rates by the path.
+export fn second(k: String) -> Int { return rates[k].x.y }
+
+/// Tests rates.
+export fn third(k: String) -> Bool { return rates.hasKey(k) }
+
+emit go { out: "@features/a", package: "a" }
+emit cpp { out: "@features/a/cpp", namespace: "a" }
+emit ts { out: "@features/a/a.ts" }
+-- findings.txt --
+error[E8005]  a/a.canon:18:5
+  cpp: keyAt_rates_x_y is generated for both a.rates.x_y and a.rates.x.y, and @cpp(name:) renames neither; rename one of them in Canon
+
+error[E8005]  a/a.canon:18:5
+  go: keyAt_rates_x_y is generated for both a.rates.x_y and a.rates.x.y, and @go(name:) renames neither; rename one of them in Canon
+
+error[E8005]  a/a.canon:18:5
+  ts: keyAt_rates_x_y is generated for both a.rates.x_y and a.rates.x.y, and @ts(name:) renames neither; rename one of them in Canon
+
+error[E8005]  a/a.canon:18:5
+  ts: keyHas_rates is generated for both a.keyHas_rates and a.rates; rename one of them with @ts(name:)
+
+error[E8005]  a/a.canon:23:7
+  cpp: keyHas_rates is generated for both a.keyHas_rates and a.rates; rename one of them with @cpp(name:)
+
+5 errors, 0 warnings in 1 package (…)

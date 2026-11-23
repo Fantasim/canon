@@ -76,7 +76,7 @@ func pexprChildren(n PExpr) []PExpr {
 	return structChildren(n)
 }
 
-// structChildren are the operands of the nodes of structured values (DECISIONS 524-527): optionals, lists and records; nil for a leaf.
+// structChildren are the operands of the nodes of structured values (DECISIONS 524-527): optionals, lists and records, and a key read's key (531 (D-KEYREAD)); nil for a leaf.
 func structChildren(n PExpr) []PExpr {
 	switch x := n.(type) {
 	case *Wrap:
@@ -89,6 +89,8 @@ func structChildren(n PExpr) []PExpr {
 		return nodes(x.X, x.I)
 	case *Len:
 		return nodes(x.X)
+	case *KeyRead:
+		return nodes(x.Key)
 	case *RecordLit:
 		out := make([]PExpr, 0, len(x.Fields))
 		for _, f := range x.Fields {

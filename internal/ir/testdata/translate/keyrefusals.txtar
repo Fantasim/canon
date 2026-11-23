@@ -1,0 +1,200 @@
+DECISIONS 531 (D-KEYREAD): what stays outside the key reads, E9001. After `c[k]`, a step through an optional field or a `?.`
+(W3401 too), a step through a ref, a collection or a record left whole (`record`); a `get` no `??` closes, returned or
+compared with none; an entry method; a nested collection (cfg.lists[k]); a plain list's let; an optional key of `in`. A key
+naming an entry by its bare name (`rates[basic]`, recorded as a key by the checker) is refused at the key, as any such name;
+a String literal key is a value of the key type, read (`rates["basic"]`). The key of a refused read is still translated, so
+its own finding of another cause is reported (DECISIONS 194: E9001 `list` for the list method in noisy's key). DECISIONS
+317: `contains` on a table tests an element, never a key (holds).
+-- a/a.canon --
+/// Refusals.
+package a
+
+/// A tier.
+record Tier {
+  /// Its rank.
+  rank: Int
+}
+
+/// The tiers.
+let tiers: table Tier = {
+  low { rank: 1 }
+}
+
+/// A note.
+record Note {
+  /// Its weight.
+  weight: Int
+}
+
+/// A rate row.
+record Rate {
+  /// Its bonus.
+  bonus: Int
+  /// Its note, if any.
+  note: Note?
+  /// Its tier.
+  tier: ref tiers
+  /// Its tags.
+  tags: [Int]
+  /// Its note, always.
+  sure: Note
+
+  /// The bonus, doubled.
+  export fn doubled(self) -> Int { return bonus * 2 }
+}
+
+/// A config.
+record Config {
+  /// Lists by name.
+  lists: {String: Int}
+}
+
+/// The rates.
+let rates: table Rate = {
+  basic { bonus: 1, note: none, tier: low, tags: [], sure: { weight: 1 } }
+}
+
+/// The config.
+let cfg: Config = { lists: { "a": 1 } }
+
+/// A plain list.
+let xs: [Int] = [1, 2]
+
+/// Bonus by name.
+let bonusOf: {String: Int} = { "a": 1 }
+
+/// An optional step after an index.
+export fn weight(k: String) -> Int { return rates[k].note?.weight ?? 0 }
+
+/// A redundant `?.` after an index.
+export fn redundant(k: String) -> Int { return rates[k]?.bonus ?? 0 }
+
+/// A ref step.
+export fn rank(k: String) -> Int { return rates[k].tier.rank }
+
+/// A ref left whole.
+export fn tierOf(k: String) -> ref Tier { return rates[k].tier }
+
+/// A collection step.
+export fn tagCount(k: String) -> Int { return rates[k].tags.len() }
+
+/// A record left whole.
+export fn sureOf(k: String) -> Note { return rates[k].sure }
+
+/// A get no `??` closes.
+export fn maybe(k: String) -> Int? { return rates.get(k)?.bonus }
+
+/// A get compared with none.
+export fn known(k: String) -> Bool { return bonusOf.get(k) != none }
+
+/// An entry method.
+export fn doubledOf(k: String) -> Int { return rates[k].doubled() }
+
+/// A nested collection.
+export fn nested(k: String) -> Int { return cfg.lists[k] }
+
+/// A plain list's let.
+export fn listed(i: Int) -> Int { return xs[i] }
+
+/// A ref key.
+export fn byRef(n: Int) -> Int { return rates[basic].bonus + n }
+
+/// A literal key.
+export fn byName(n: Int) -> Int { return rates["basic"].bonus + n }
+
+/// An optional key.
+export fn optIn(k: String?) -> Bool { return k in bonusOf }
+
+/// An element's membership.
+export fn holds(k: String) -> Bool { return rates.contains(rates[k]) }
+
+/// A key whose own translation is refused.
+export fn noisy(ks: [String]) -> Int { return rates[ks.first() ?? ""].bonus }
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package a dir=a
+fn Rate.doubled file=a.canon order=0 kind=precomputed
+fn weight file=a.canon order=1 kind=translated
+  body none
+fn redundant file=a.canon order=2 kind=translated
+  body none
+fn rank file=a.canon order=3 kind=translated
+  body none
+fn tierOf file=a.canon order=4 kind=translated
+  body none
+fn tagCount file=a.canon order=5 kind=translated
+  body none
+fn sureOf file=a.canon order=6 kind=translated
+  body none
+fn maybe file=a.canon order=7 kind=translated
+  body none
+fn known file=a.canon order=8 kind=translated
+  body none
+fn doubledOf file=a.canon order=9 kind=translated
+  body none
+fn nested file=a.canon order=10 kind=translated
+  body none
+fn listed file=a.canon order=11 kind=translated
+  body none
+fn byRef file=a.canon order=12 kind=translated
+  body none
+fn byName file=a.canon order=13 kind=translated
+  body (+:Int (keyat:Int rates[bonus] helper=keyAt_rates_bonus basic:String) param0:Int)
+fn optIn file=a.canon order=14 kind=translated
+  param 0 k opt(String)
+  body none
+fn holds file=a.canon order=15 kind=translated
+  body none
+fn noisy file=a.canon order=16 kind=translated
+  param 0 ks list(String)
+  body none
+error[E9001]  a/a.canon:59:45
+  rates[k].note?.weight is not allowed in translated function weight: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:62:48
+  rates[k]?.bonus is not allowed in translated function redundant: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+warning[W3401]  a/a.canon:62:48
+  rates[k] is never none: ?. has no effect
+
+error[E9001]  a/a.canon:65:43
+  rates[k].tier.rank is not allowed in translated function rank: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:68:50
+  rates[k].tier is not allowed in translated function tierOf: a record, variant or ref value is read through its fields, and a record is only returned or copied into a returned record; pass the fields the computation needs
+
+error[E9001]  a/a.canon:71:47
+  rates[k].tags.len() is not allowed in translated function tagCount: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:74:46
+  rates[k].sure is not allowed in translated function sureOf: a record, variant or ref value is read through its fields, and a record is only returned or copied into a returned record; pass the fields the computation needs
+
+error[E9001]  a/a.canon:77:45
+  rates.get(k)?.bonus is not allowed in translated function maybe: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:80:45
+  bonusOf.get(k) is not allowed in translated function known: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:83:48
+  rates[k].doubled() is not allowed in translated function doubledOf: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:86:45
+  cfg.lists[k] is not allowed in translated function nested: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:89:42
+  xs[i] is not allowed in translated function listed: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:92:47
+  basic is not allowed in translated function byRef: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:98:46
+  k in bonusOf is not allowed in translated function optIn: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:101:45
+  rates.contains(rates[k]) is not allowed in translated function holds: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:104:53
+  ks.first() is not allowed in translated function noisy: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+15 errors, 1 warning in 1 package (…)

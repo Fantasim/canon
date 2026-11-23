@@ -1,0 +1,34 @@
+DECISIONS 442, 531 (D-KEYREAD): C++ and TypeScript keep a translated fn's parameter under its Canon name, which would hide a
+key-read helper its body calls: a parameter spelled like one is E8005 `derived` in each, at the parameter, renamed in Canon (Go
+escapes it, keyAt_rates_bonus_, with no finding); a parameter spelled like a helper the body does not call is no finding.
+-- a/a.canon --
+package a
+
+/// A rate.
+record Rate {
+  /// Its bonus.
+  bonus: Int
+}
+
+/// The rates.
+let rates: table Rate = {
+  basic { bonus: 1 }
+}
+
+/// A parameter spelled like the helper its body calls.
+export fn shadow(keyAt_rates_bonus: String) -> Int { return rates[keyAt_rates_bonus].bonus }
+
+/// A parameter spelled like a helper another fn calls.
+export fn apart(keyAt_rates_bonus: String, n: Int) -> Int { return n }
+
+emit go { out: "@features/a", package: "a" }
+emit cpp { out: "@features/a/cpp", namespace: "a" }
+emit ts { out: "@features/a/a.ts" }
+-- findings.txt --
+error[E8005]  a/a.canon:15:18
+  cpp: keyAt_rates_bonus is generated for both a.rates.bonus and a.shadow.keyAt_rates_bonus, and @cpp(name:) renames neither; rename one of them in Canon
+
+error[E8005]  a/a.canon:15:18
+  ts: keyAt_rates_bonus is generated for both a.rates.bonus and a.shadow.keyAt_rates_bonus, and @ts(name:) renames neither; rename one of them in Canon
+
+2 errors, 0 warnings in 1 package (…)

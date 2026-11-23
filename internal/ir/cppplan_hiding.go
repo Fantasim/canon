@@ -159,8 +159,11 @@ func (pl *CppNamePlan) checkSignatures() {
 	}
 }
 
-// checkSignature is E8005 at a parameter of fn named like a type its signature names (CODEGEN.md §3.5), but at one E8011 already reported (checkParamIdents): its name is no identifier, whatever it collides with.
+// checkSignature is E8005 at a parameter of fn named like a type its signature names (CODEGEN.md §3.5), but at one E8011 already reported (checkParamIdents): its name is no identifier, whatever it collides with; in a baked emit, at a translated fn's input named like a key-read helper its body calls (keyInputs).
 func (pl *CppNamePlan) checkSignature(origin string, fn *ExportFn) {
+	if pl.baked() && fn.Kind == FnTranslated {
+		pl.keyInputs(origin, fn, cppVerbatim)
+	}
 	unusable := pl.checkParamIdents(origin, fn)
 	named := pl.signatureTypes(fn)
 	params := &nameScope{what: origin + goParamsSuffix}

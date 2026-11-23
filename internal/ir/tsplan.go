@@ -185,7 +185,7 @@ func walkTypeRef(t TypeRef, visit func(TypeRef)) {
 
 func (pl *tsNamePlan) origin(name string) string { return pl.p.Name + qnameSep + name }
 
-// declareAll declares every name in gen/ts's order: helpers, the names it may import, constants, enums, kind and branch unions, id types, types, values, fns, then each interface's properties.
+// declareAll declares every name in gen/ts's order: helpers, the names it may import, constants, enums, kind and branch unions, id types, types, values, fns and their key-read helpers, then each interface's properties.
 func (pl *tsNamePlan) declareAll() {
 	mod := pl.scope(tsModuleScope)
 	for _, h := range tsHelpers { // every helper name, used or not (DECISIONS 278)
@@ -210,6 +210,7 @@ func (pl *tsNamePlan) declareAll() {
 	for _, fn := range pl.p.Fns {
 		pl.declareFn(mod, fn)
 	}
+	pl.declareKeyHelpers(mod)
 	pl.declareBranchTables(mod)
 	pl.declareTextDecoders(mod)
 	pl.declareMethods(mod)
@@ -331,6 +332,7 @@ func (pl *tsNamePlan) declareFn(mod *nameScope, fn *ExportFn) {
 	org := pl.fnOrigin(fn)
 	public := tsEscape(tsEffective(fn.TS, tsLowerCamel(fn.Name)))
 	pl.declare(mod, public, org, fn)
+	pl.keyedInputs(org, fn)
 	if fn.Kind == FnTranslated && hasStructured(fn) {
 		pl.declare(mod, tsPureMark+public, org, fn)
 	}
@@ -370,6 +372,7 @@ func (pl *tsNamePlan) declareMethodNames(mod *nameScope, owner string, fns []*Ex
 		}
 		public := tsEscape(tsEffective(fn.TS, tsLowerCamel(owner)+cppUpperCamel(fn.Name)))
 		pl.declare(mod, public, org+qnameSep+fn.Name, fn)
+		pl.keyedInputs(org+qnameSep+fn.Name, fn)
 		pl.declare(mod, tsPureMark+public, org+qnameSep+fn.Name, fn)
 	}
 }

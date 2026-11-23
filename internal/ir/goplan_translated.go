@@ -133,7 +133,7 @@ func goLowerFirst(goName string) string {
 	return strings.ToLower(ws[0]) + strings.Join(ws[1:], "")
 }
 
-// pureLocal is a Canon name as a local of the pure function, escaped once when reserved there: a keyword, a predeclared identifier, a standard package (unconditionally, log-2026-09-24), an imported Canon package, `self`, a package-level name the body may use, or the pure function itself (CODEGEN.md §3.4); an escaped name reserved too is E8005 like an escaped import (decision 182).
+// pureLocal is a Canon name as a local of the pure function, escaped once when reserved there: a keyword, a predeclared identifier, a standard package (unconditionally, log-2026-09-24), an imported Canon package, `self`, a package-level name the body may use, or the pure function itself (CODEGEN.md §3.4); an escaped name reserved too is E8005 like an escaped import (decision 182). No @go(name:) renames a parameter, a read or a body local, so two that meet are E8005 `derived` (DECISIONS 305, 442).
 func (pl *GoNamePlan) pureLocal(sc *nameScope, p *GoPure, name string) string {
 	local := name
 	if pl.pureReserved(p, name) {
@@ -142,7 +142,7 @@ func (pl *GoNamePlan) pureLocal(sc *nameScope, p *GoPure, name string) string {
 			pl.problems = append(pl.problems, GoNameProblem{Kind: GoCollision, Scope: sc.what, Name: local, First: local, Origin: p.origin + qnameSep + name, Item: p.fn})
 		}
 	}
-	pl.declare(sc, local, p.origin+qnameSep+name, p.fn)
+	pl.noteDeclared(sc, local, foreignNote{derived: true}, func() { pl.declare(sc, local, p.origin+qnameSep+name, p.fn) })
 	return local
 }
 
@@ -151,7 +151,7 @@ func (pl *GoNamePlan) pureReserved(p *GoPure, name string) bool {
 	return goReserved(name) || imported || name == p.Pure || pl.packageNames()[name]
 }
 
-// packageNames are the package-level names a translated body or method may name unqualified: types, enum and kind members, table ids, package fns.
+// packageNames are the package-level names a translated body or method may name unqualified: types, enum and kind members, table ids, package fns, and a baked emit's key-read helpers (DECISIONS 531 (D-KEYREAD)).
 func (pl *GoNamePlan) packageNames() map[string]bool {
 	if pl.pkgNames != nil {
 		return pl.pkgNames
@@ -170,6 +170,9 @@ func (pl *GoNamePlan) packageNames() map[string]bool {
 	}
 	for _, fn := range pl.p.Fns {
 		pl.pkgNames[goExported(fn.Go, fn.Name)] = true
+	}
+	for _, k := range pl.keyHelperReads() {
+		pl.pkgNames[KeyHelperName(k)] = true
 	}
 	return pl.pkgNames
 }

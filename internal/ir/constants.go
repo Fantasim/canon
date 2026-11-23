@@ -37,6 +37,12 @@ const (
 	FnTranslated
 )
 
+const (
+	KeyIndex KeyForm = iota
+	KeyGet
+	KeyHas
+)
+
 // The operators of the portable subset (CONFORMANCE.md §2.2).
 const (
 	OpAdd Op = iota
@@ -251,26 +257,22 @@ const (
 
 // Generated Go names and the reference layout's own names (CODEGEN.md §3.3, §5.2–§6.2).
 const (
-	goAsPrefix         = "As"
-	goParsePrefix      = "Parse"
-	goMembersSuffix    = "Members"
-	liveMembersSuffix  = "LiveMembers"
-	goFromCodeSuffix   = "FromCode"
-	goFindByPrefix     = "FindBy"
-	goIndexSuffix      = "Index"
-	goTableSuffix      = "Table"
-	goDataSuffix       = "Data"
-	goValuesSuffix     = "Values"
-	goBuildPrefix      = "build"
-	goDataLocal        = "d"
-	goKeyStoreSuffix   = "_id"
-	goKeysStoreSuffix  = "_ids"
-	goOKStoreSuffix    = "_ok"
-	goIndexLocalSuffix = "_i"
-	goPluralSuffix     = "s"
-	goSelf             = "self"
-	goScopePackage     = "package"
-	goParamsSuffix     = "()"
+	goAsPrefix        = "As"
+	goParsePrefix     = "Parse"
+	goMembersSuffix   = "Members"
+	liveMembersSuffix = "LiveMembers"
+	goFromCodeSuffix  = "FromCode"
+	goFindByPrefix    = "FindBy"
+	goIndexSuffix     = "Index"
+	goTableSuffix     = "Table"
+	goDataSuffix      = "Data"
+	goValuesSuffix    = "Values"
+	goBuildPrefix     = "build"
+	goDataLocal       = "d"
+	goPluralSuffix    = "s"
+	goSelf            = "self"
+	goScopePackage    = "package"
+	goParamsSuffix    = "()"
 	// The package-level tables an enum's methods read, by role; the type's name follows after an underscore (DECISIONS 393).
 	GoTableNames, GoTableWires, GoTableKeys, GoTableByWire      = "enumNames", "enumWires", "enumKeys", "enumByWire"
 	GoTableCodes, GoTableMembers, GoTableNumbers, GoTableByCode = "enumCodes", "enumMembers", "enumNumbers", "enumByCode"
@@ -320,7 +322,6 @@ const (
 	asValueSuffix        = "Value"       // As<Branch>Value of a ref into a load.defines table
 	defineValueSuffix    = asValueSuffix // a define ref's value getter, <F>Value (CODEGEN.md §5.8)
 	goDefinesPrefix      = "defines"
-	goDefineStoreSuffix  = "_value"
 	goJSONDefine         = "jsonDefine"
 	cppDefinesSuffix     = "Defines"
 	cppBranchesSuffix    = "Branches" // detail::k<T><F>Branches (CODEGEN.md §5.6, DECISIONS 350)

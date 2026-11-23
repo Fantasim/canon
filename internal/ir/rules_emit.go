@@ -32,11 +32,11 @@ func (s *stage) validate(u *unit) {
 		s.checkRepresentable(u)
 		s.checkBranches(u)
 		s.checkOverrideNames(u)
+		s.translateFns(u) // before the name plans: each reserves the helpers of the bodies' key reads (DECISIONS 531 (D-KEYREAD))
 		s.checkGoNames(u)
 		s.checkCppNames(u)
 		s.checkCppDefines(u)
 		s.checkTSNames(u)
-		s.translateFns(u)
 	}
 	for _, es := range u.emits {
 		s.checkCopies(u, es)
@@ -156,7 +156,7 @@ func dataContainer(t TypeRef) bool {
 	return t.Kind == types.Table || t.Kind == types.Record || t.Kind == types.List && t.KeyedBy != nil
 }
 
-// checkDataFns is E8013: data files hold no package fn and no method table keyed by a ref (CODEGEN.md §5.10); the message names, once per package, a mode that builds in every target the package emits (DECISIONS 320): baked or embedded when its only code emits are ts, baked as soon as it has a go or cpp one (their embedded mode is not built yet).
+// checkDataFns is E8013: data files hold no package fn and no method table keyed by a ref (CODEGEN.md §5.10), and give a translated fn no value to read by key (`tableRead`, once per value it reads, DECISIONS 531 (D-KEYREAD)); the message names, once per package, a mode that builds in every target the package emits (DECISIONS 320): baked or embedded when its only code emits are ts, baked as soon as it has a go or cpp one (their embedded mode is not built yet).
 func (s *stage) checkDataFns(u *unit, _ *emitSite) {
 	modes := diag.KindBakedOrEmbeddedMode
 	if slices.ContainsFunc(u.emits, func(es *emitSite) bool { return es.e.Target == TargetGo || es.e.Target == TargetCpp }) {
@@ -165,6 +165,9 @@ func (s *stage) checkDataFns(u *unit, _ *emitSite) {
 	for _, site := range s.ownFns(u) {
 		switch {
 		case site.fn.Kind == FnTranslated:
+			for _, v := range keyValues(site.fn) {
+				u.report(diag.E8013.AtTableRead(site.span(), site.label, modes, v.Name))
+			}
 		case site.recv == nil:
 			u.report(diag.E8013.AtPackage(site.span(), site.label, modes))
 		case refKeyedLookup(site.fn):
@@ -173,7 +176,7 @@ func (s *stage) checkDataFns(u *unit, _ *emitSite) {
 	}
 }
 
-// checkTypesMode is E8014: types mode has no data for stored fns or computed defaults (§5.13), on its own records and on another package's it reads (checkForeignTypesMode).
+// checkTypesMode is E8014: types mode has no data for stored fns, computed defaults (§5.13) or a translated fn's key reads (`TableRead`, DECISIONS 531 (D-KEYREAD)), on its own records and on another package's it reads (checkForeignTypesMode).
 func (s *stage) checkTypesMode(u *unit, es *emitSite) {
 	s.checkForeignTypesMode(u, es)
 	for _, site := range s.ownFns(u) {
@@ -183,6 +186,9 @@ func (s *stage) checkTypesMode(u *unit, es *emitSite) {
 		case FnLookup:
 			u.report(diag.E8014.At(site.span(), diag.KindLookupFunction, site.label))
 		case FnTranslated:
+			if len(keyValues(site.fn)) > 0 {
+				u.report(diag.E8014.At(site.span(), diag.KindTableRead, site.label))
+			}
 		}
 	}
 	s.eachOwnField(u, func(owner string, f *Field) {

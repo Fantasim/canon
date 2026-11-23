@@ -1,0 +1,44 @@
+DECISIONS 305, 442: a translated fn's body locals are Go names built on Canon names no @go(name:) renames: a body local
+escaped where it meets a package-level name (`len` → `len_`), colliding with another written `len_`, is E8005 `derived`,
+renamed in Canon; so are two body locals meeting once one spelled like a key-read helper is escaped (DECISIONS 531
+(D-KEYREAD): `keyHas_rates` → `keyHas_rates_`).
+-- a/a.canon --
+package a
+
+/// A rate.
+record Rate {
+  /// Its bonus.
+  bonus: Int
+}
+
+/// The rates.
+let rates: table Rate = {
+  basic { bonus: 1 }
+}
+
+/// Two locals meeting once escaped.
+export fn twice(n: Int) -> Int {
+  let len = n + 1
+  let len_ = n + 2
+  return len + len_
+}
+
+/// Two locals meeting once one spelled like a helper is escaped.
+export fn shadow(k: String) -> Int {
+  let keyHas_rates = 1
+  let keyHas_rates_ = 2
+  return rates[k].bonus + keyHas_rates + keyHas_rates_
+}
+
+/// Tests rates.
+export fn has(k: String) -> Bool { return rates.hasKey(k) }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E8005]  a/a.canon:15:11
+  go: len_ is generated for both a.twice.len and a.twice.len_, and @go(name:) renames neither; rename one of them in Canon
+
+error[E8005]  a/a.canon:22:11
+  go: keyHas_rates_ is generated for both a.shadow.keyHas_rates and a.shadow.keyHas_rates_, and @go(name:) renames neither; rename one of them in Canon
+
+2 errors, 0 warnings in 1 package (…)

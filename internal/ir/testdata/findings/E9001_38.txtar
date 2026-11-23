@@ -1,0 +1,57 @@
+DECISIONS 531 (D-KEYREAD): a translated body reads by key only a public let of its own package; another package's value (read
+qualified or imported by name, and by `get` and `in`) and a `local` one are E9001 `value`, naming the value, since no
+generated code of this package holds it.
+-- b/b.canon --
+package b
+
+/// A rate.
+record Rate {
+  /// Its bonus.
+  bonus: Int
+}
+
+/// The rates.
+let rates: table Rate = {
+  basic { bonus: 1 }
+}
+
+/// Bonus by name.
+let bonusOf: {String: Int} = { "a": 1 }
+
+emit go { out: "@features/b", package: "b" }
+-- a/a.canon --
+package a
+
+import b
+import b { bonusOf }
+
+/// Kept here.
+local let mine: {String: Int} = { "a": 2 }
+
+/// Another package's table.
+export fn theirs(k: String) -> Int { return b.rates[k].bonus }
+
+/// Another package's map, imported by name.
+export fn named(k: String) -> Int { return bonusOf.get(k) ?? 0 }
+
+/// Another package's map, tested.
+export fn known(k: String) -> Bool { return k in b.bonusOf }
+
+/// A local map.
+export fn ours(k: String) -> Int { return mine[k] }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:10:45
+  b.rates[k].bonus reads b.rates in translated function theirs, and no generated code of this package holds it: read a public value of the package, pass what it reads as a parameter, or compute it at build time, in an export fn over finite parameters that this function calls
+
+error[E9001]  a/a.canon:13:44
+  bonusOf.get(k) reads b.bonusOf in translated function named, and no generated code of this package holds it: read a public value of the package, pass what it reads as a parameter, or compute it at build time, in an export fn over finite parameters that this function calls
+
+error[E9001]  a/a.canon:16:45
+  k in b.bonusOf reads b.bonusOf in translated function known, and no generated code of this package holds it: read a public value of the package, pass what it reads as a parameter, or compute it at build time, in an export fn over finite parameters that this function calls
+
+error[E9001]  a/a.canon:19:43
+  mine[k] reads mine in translated function ours, and no generated code of this package holds it: read a public value of the package, pass what it reads as a parameter, or compute it at build time, in an export fn over finite parameters that this function calls
+
+4 errors, 0 warnings in 2 packages (…)

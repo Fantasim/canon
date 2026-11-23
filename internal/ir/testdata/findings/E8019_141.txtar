@@ -1,0 +1,40 @@
+DECISIONS 531 (D-KEYREAD): a baked emit whose `values` leaves out a value a translated fn reads by key is E8019
+`UnselectedTableRead`, once per fn and target (TypeScript's embedded mode is baked); a fn reading only selected values is
+written.
+-- a/a.canon --
+package a
+
+/// A rate.
+record Rate {
+  /// Its bonus.
+  bonus: Int
+}
+
+/// The rates.
+let rates: table Rate = {
+  basic { bonus: 1 }
+}
+
+/// Bonus by name.
+let bonusOf: {String: Int} = { "a": 1 }
+
+/// Reads the left-out map.
+export fn named(k: String) -> Int { return rates[k].bonus + bonusOf[k] }
+
+/// Reads only the selected table.
+export fn kept(k: String) -> Bool { return rates.hasKey(k) }
+
+emit go { out: "@features/a", package: "a", values: [rates] }
+emit cpp { out: "@features/a/cpp", namespace: "a", values: [rates] }
+emit ts { out: "@features/a/a.ts", mode: embedded, values: [rates] }
+-- findings.txt --
+error[E8019]  a/a.canon:18:11
+  emit cpp in baked mode cannot generate a translated function that reads a value this emit does not select; add the value to the emit's `values`, or remove `values` to emit every value
+
+error[E8019]  a/a.canon:18:11
+  emit go in baked mode cannot generate a translated function that reads a value this emit does not select; add the value to the emit's `values`, or remove `values` to emit every value
+
+error[E8019]  a/a.canon:18:11
+  emit ts in embedded mode cannot generate a translated function that reads a value this emit does not select; add the value to the emit's `values`, or remove `values` to emit every value
+
+3 errors, 0 warnings in 1 package (…)

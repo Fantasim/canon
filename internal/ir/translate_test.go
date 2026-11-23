@@ -32,6 +32,7 @@ func TestTranslatedBodies(t *testing.T) {
 		for _, p := range w.build(t) {
 			dumpFns(&b, p)
 			convertsChangeWidth(t, p)
+			keyGetsClosed(t, p)
 			coalescesShaped(t, p)
 		}
 		b.WriteString(w.findings(t))
@@ -39,8 +40,8 @@ func TestTranslatedBodies(t *testing.T) {
 	}, golden.Expected(bodiesFile))
 }
 
-// packageFns are p's export fns: its records' methods, its cases' methods, then its top-level fns.
-func packageFns(p *ir.Package) []*ir.ExportFn {
+// exportFns are p's export fns: each class's methods, then the package fns.
+func exportFns(p *ir.Package) []*ir.ExportFn {
 	var fns []*ir.ExportFn
 	for _, ty := range p.Types {
 		switch x := ty.(type) {
@@ -58,7 +59,7 @@ func packageFns(p *ir.Package) []*ir.ExportFn {
 // coalescesShaped is DECISIONS 320, 525 (D-OPTPARAM)'s Coalesce as every generator reads it: its fallback is optional exactly when the Coalesce is, never wrapped to an optional the Coalesce is not.
 func coalescesShaped(t *testing.T, p *ir.Package) {
 	t.Helper()
-	for _, fn := range packageFns(p) {
+	for _, fn := range exportFns(p) {
 		ir.Inspect(fn.Body, func(n ir.PExpr) bool {
 			if c, ok := n.(*ir.Coalesce); ok {
 				to, from := c.T, c.Y.Type()
@@ -71,10 +72,36 @@ func coalescesShaped(t *testing.T, p *ir.Package) {
 	}
 }
 
+// keyGetsClosed is DECISIONS 531 (D-KEYREAD)'s KeyGet: its optional never escapes as a value, so each one is the X of a Coalesce, or the Value of the Let binding such an X whose present value changes float width (If(IsNone(x), y, Convert(Unwrap(x)))).
+func keyGetsClosed(t *testing.T, p *ir.Package) {
+	t.Helper()
+	for _, fn := range exportFns(p) {
+		closed := map[ir.PExpr]bool{}
+		ir.Inspect(fn.Body, func(n ir.PExpr) bool {
+			switch x := n.(type) {
+			case *ir.Coalesce:
+				closed[x.X] = true
+			case *ir.Let:
+				if body, isIf := x.Body.(*ir.If); isIf {
+					_, tested := body.Cond.(*ir.IsNone)
+					closed[x.Value] = tested
+				}
+			}
+			return true
+		})
+		ir.Inspect(fn.Body, func(n ir.PExpr) bool {
+			if k, isKey := n.(*ir.KeyRead); isKey && k.Form == ir.KeyGet && !closed[n] {
+				t.Errorf("%s: a key read by get stands outside the ?? closing it", fn.Name)
+			}
+			return true
+		})
+	}
+}
+
 // convertsChangeWidth is DECISIONS 534 (D-F32ARITH)'s Convert: every one changes a float's width, and neither side is optional.
 func convertsChangeWidth(t *testing.T, p *ir.Package) {
 	t.Helper()
-	for _, fn := range packageFns(p) {
+	for _, fn := range exportFns(p) {
 		ir.Inspect(fn.Body, func(n ir.PExpr) bool {
 			if c, ok := n.(*ir.Convert); ok {
 				to, from := c.T, c.X.Type()
@@ -167,6 +194,7 @@ func appendOwned(out []ownedFn, owner string, fns []*ir.ExportFn) []ownedFn {
 var (
 	opNames      = []string{"+", "-", "*", "/", "%", "neg", "not", "and", "or", "==", "!=", "<", "<=", ">", ">="}
 	builtinNames = []string{"Float", "Int", "min", "max", "abs", "clamp", "floor", "ceil", "round", "Float32"}
+	keyFormNames = []string{ir.KeyIndex: "at", ir.KeyGet: "get", ir.KeyHas: "has"}
 )
 
 // pexprText prints a body as an s-expression, each node with its type; `let` and `if` break lines.
@@ -234,6 +262,8 @@ func structText(n ir.PExpr, indent string) string {
 		return fmt.Sprintf("(index:%s %s %s)", typeText(&x.T), pexprText(x.X, in), pexprText(x.I, in))
 	case *ir.Len:
 		return fmt.Sprintf("(len:%s %s)", typeText(&x.T), pexprText(x.X, in))
+	case *ir.KeyRead:
+		return keyReadText(x, in)
 	case *ir.RecordLit:
 		head := "record"
 		if x.Copy {
@@ -246,6 +276,15 @@ func structText(n ir.PExpr, indent string) string {
 		return out + ")"
 	}
 	return fmt.Sprintf("?%T", n)
+}
+
+// keyReadText prints a key read (DECISIONS 531 (D-KEYREAD)): its form, value, path from the element, helper and key.
+func keyReadText(x *ir.KeyRead, indent string) string {
+	path := make([]string, len(x.Path))
+	for i, f := range x.Path {
+		path[i] = f.Name
+	}
+	return fmt.Sprintf("(key%s:%s %s%v helper=%s %s)", keyFormNames[x.Form], typeText(&x.T), x.Value.Name, path, ir.KeyHelperName(x), pexprText(x.Key, indent))
 }
 
 // blockText prints a Block one statement a line, a branch's block indented under its `if`.

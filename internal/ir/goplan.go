@@ -225,7 +225,7 @@ func (pl *GoNamePlan) Slot(f *Field) GoSlot {
 func defineSlot(s *GoSlot, f *Field) {
 	if DefineTarget(f.Type) != nil && f.Input == nil {
 		s.Define, s.ValueGetter = true, s.Getter+defineSuffix(s.List)
-		s.ValueStore = s.Store + goDefineStoreSuffix
+		s.ValueStore = s.Store + "_value"
 		if s.List {
 			s.ValueStore += goPluralSuffix
 		}
@@ -266,7 +266,7 @@ func (pl *GoNamePlan) Finite(fn *ExportFn) GoFinite {
 // indexLocal is the local a table read computes its index into (decision 122): local_i for a Bool or an enum with @codes, "" for a parameter that indexes itself.
 func indexLocal(local string, t TypeRef) string {
 	if e, ok := t.Named.(*Enum); t.Kind == types.Bool || ok && t.Kind == types.Enum && e.Codes != nil {
-		return local + goIndexLocalSuffix
+		return local + "_i"
 	}
 	return ""
 }
@@ -298,10 +298,10 @@ func slotWith(t TypeRef, opt bool, getter, store string, resolves func(*RefTarge
 	s.Key = s.Ref != nil && (!s.Resolved || s.List)
 	pointer := s.Ref == nil && GoPointerKind(t.Kind) || s.Ref != nil && !s.List
 	s.OK = opt && (!s.Main || s.Key || !pointer)
-	s.Getter, s.Store, s.OKStore = getter, store, store+goOKStoreSuffix
-	s.KeyGetter, s.KeyStore = getter+GoID, store+goKeyStoreSuffix
+	s.Getter, s.Store, s.OKStore = getter, store, store+"_ok"
+	s.KeyGetter, s.KeyStore = getter+GoID, store+"_id"
 	if s.List {
-		s.KeyGetter, s.KeyStore = s.KeyGetter+goPluralSuffix, store+goKeysStoreSuffix
+		s.KeyGetter, s.KeyStore = s.KeyGetter+goPluralSuffix, store+"_ids"
 	}
 	return s
 }

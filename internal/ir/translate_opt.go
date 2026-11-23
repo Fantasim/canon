@@ -126,7 +126,7 @@ func (t *translator) presenceRef(pr *pendingRead, at syntax.Expr) PExpr {
 	return t.readRef(t.register(p, at))
 }
 
-// coalesce is `x ?? y` on any optional x, y evaluated only when x is none (DECISIONS 525 (D-OPTPARAM)): `none ?? y` is y, and a left the checker knows present (W3401) is that left, so no target meets a `??` it refuses (TypeScript TS2871, TS2869); y is still translated, each finding in it reported, and reads nothing. A left whose present value changes float width is widthCoalesce's, but a read (optionalOperand).
+// coalesce is `x ?? y` on any optional x, y evaluated only when x is none (DECISIONS 525 (D-OPTPARAM)): `none ?? y` is y, and a left the checker knows present (W3401) is that left, so no target meets a `??` it refuses (TypeScript TS2871, TS2869); y is still translated, each finding in it reported, and reads nothing. A left whose present value changes float width is widthCoalesce's, but a read (optionalOperand). A left `c.get(k)` or `c.find(k)` with its steps is the key read it closes (keyGet, 531 (D-KEYREAD)).
 func (t *translator) coalesce(x *syntax.BinaryExpr) PExpr {
 	left, ty := syntax.Unparen(x.X), t.typ(x)
 	if _, isNone := left.(*syntax.NoneLit); isNone {
@@ -136,7 +136,7 @@ func (t *translator) coalesce(x *syntax.BinaryExpr) PExpr {
 		t.folded(func() { t.fallback(x, ty) })
 		return t.withoutWrap(left)
 	}
-	l, width := t.optionalOperand(left)
+	l, width := t.coalesceLeft(left)
 	y := t.fallback(x, ty)
 	switch {
 	case !present(l, y):
@@ -177,7 +177,19 @@ func (t *translator) withoutWrap(e syntax.Expr) PExpr {
 
 // optionalOperand is the left of `??`, an optional value of its own type, without the checker's conversion of its present value, and that conversion when it changes the float's width (TYPES.md §6.2, DECISIONS 534), else nil; any other conversion is refused. A read changing width keeps F32-IR's form, a Convert of its ReadRef at the read's own type (log-2026-11-15, 10:06).
 func (t *translator) optionalOperand(left syntax.Expr) (PExpr, *check.Conversion) {
-	n := t.exprWith(left, false)
+	return t.leftConv(left, t.exprWith(left, false))
+}
+
+// coalesceLeft is the left of `??`: the key read it closes (keyGet), else optionalOperand's, each with its width conversion.
+func (t *translator) coalesceLeft(left syntax.Expr) (PExpr, *check.Conversion) {
+	if n, isKey := t.keyGet(left); isKey {
+		return t.leftConv(left, n)
+	}
+	return t.optionalOperand(left)
+}
+
+// leftConv is n, the left of `??` translated without the checker's conversion of its present value, and that conversion when it changes the float's width, else nil; any other conversion is refused (optionalOperand).
+func (t *translator) leftConv(left syntax.Expr, n PExpr) (PExpr, *check.Conversion) {
 	conv := t.s.info.Conv[left]
 	switch {
 	case n == nil || conv == nil:

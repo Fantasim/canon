@@ -1,0 +1,250 @@
+package ir
+
+import (
+	"slices"
+
+	"github.com/fantasim/canonlang/internal/check"
+	"github.com/fantasim/canonlang/internal/diag"
+	"github.com/fantasim/canonlang/internal/source"
+	"github.com/fantasim/canonlang/internal/syntax"
+	"github.com/fantasim/canonlang/internal/types"
+)
+
+// keyMethod is a method that reads a value by key: its form, and whether a table or keyed list (keyed), a map (mapped) reads by key through it.
+type keyMethod struct {
+	form          KeyForm
+	keyed, mapped bool
+}
+
+// keyColl is the let a key read reads: its object, its key and element types, mapped for a map.
+type keyColl struct {
+	obj       check.Object
+	key, elem types.Type
+	mapped    bool
+}
+
+// keyChain is a key read as written: its key, its form, and its `.f` or `?.f` steps from the element, in order.
+type keyChain struct {
+	key   syntax.Expr
+	form  KeyForm
+	steps []*syntax.SelectorExpr
+}
+
+// e9001At builds an E9001 finding in one variant.
+type e9001At = func(span, construct source.Span, fn string) *diag.Builder
+
+// keyCollOf is the let e names when its type is a table, a keyed list or a map, which a translated body reads by key (DECISIONS 531 (D-KEYREAD)); false for any other expression.
+func (t *translator) keyCollOf(e syntax.Expr) (keyColl, bool) {
+	var o check.Object
+	switch x := syntax.Unparen(e).(type) {
+	case *syntax.IdentExpr:
+		o = t.s.info.Uses[x]
+	case *syntax.SelectorExpr:
+		if x.Name != nil {
+			o = t.s.info.NameUses[x.Name]
+		}
+	}
+	if o == nil || o.Kind() != check.ObjLet || o.Type() == nil {
+		return keyColl{}, false
+	}
+	c := keyColl{obj: o}
+	switch x := o.Type().Base().(type) {
+	case *types.TableType:
+		c.key, c.elem = types.StringType, x.Elem
+	case *types.ListType:
+		if x.KeyedBy == nil {
+			return keyColl{}, false
+		}
+		c.key, c.elem = x.KeyedBy.Type, x.Elem
+	case *types.MapType:
+		c.key, c.elem, c.mapped = x.Key, x.Value, true
+	default:
+		return keyColl{}, false
+	}
+	return c, true
+}
+
+// keyCall is the key method x calls with one positional argument on a let read by key, when that let's collection reads by key through it (keyMethods); false for any other call.
+func (t *translator) keyCall(x *syntax.CallExpr) (keyMethod, keyColl, bool) {
+	sel, isSel := x.Fun.(*syntax.SelectorExpr)
+	c := t.s.info.Calls[x]
+	if !isSel || sel.X == nil || c == nil || c.Kind != check.CalleeBuiltin || len(x.Args) != 1 || x.Args[0].Name != nil {
+		return keyMethod{}, keyColl{}, false
+	}
+	m, isKey := keyMethods[c.Builtin]
+	coll, isColl := t.keyCollOf(sel.X)
+	if !isKey || !isColl || coll.mapped && !m.mapped || !coll.mapped && !m.keyed {
+		return keyMethod{}, keyColl{}, false
+	}
+	return m, coll, true
+}
+
+// keyChainOf is e as `c[k]`, `c.get(k)` or `c.find(k)` on a let read by key, then its `.f` and `?.f` steps; false for any other expression.
+func (t *translator) keyChainOf(e syntax.Expr) (keyChain, keyColl, bool) {
+	var ch keyChain
+	e = syntax.Unparen(e)
+	for sel, isSel := e.(*syntax.SelectorExpr); isSel && sel.X != nil && sel.Name != nil; sel, isSel = e.(*syntax.SelectorExpr) {
+		ch.steps = append(ch.steps, sel)
+		e = syntax.Unparen(sel.X)
+	}
+	slices.Reverse(ch.steps)
+	switch x := e.(type) {
+	case *syntax.IndexExpr:
+		c, ok := t.keyCollOf(x.X)
+		ch.key = x.Index
+		return ch, c, ok
+	case *syntax.CallExpr:
+		m, c, ok := t.keyCall(x)
+		ch.form = m.form
+		if ok {
+			ch.key = x.Args[0].Value
+		}
+		return ch, c, ok && m.form == KeyGet
+	}
+	return keyChain{}, keyColl{}, false
+}
+
+// keyIndex is `c[k]` on a let read by key, no step after it (KeyIndex); false for any other index, a list's or a slice.
+func (t *translator) keyIndex(x *syntax.IndexExpr) (PExpr, bool) {
+	c, ok := t.keyCollOf(x.X)
+	if _, isRange := syntax.Unparen(x.Index).(*syntax.RangeExpr); !ok || isRange {
+		return nil, false
+	}
+	return t.keyRead(x, keyChain{key: x.Index, form: KeyIndex}, c), true
+}
+
+// keyStep is `c[k]` with its `.f` steps, or `c.get(k)?.f` outside the `??` that would close it (E9001); false for any other selector.
+func (t *translator) keyStep(x *syntax.SelectorExpr) (PExpr, bool) {
+	ch, c, ok := t.keyChainOf(x)
+	switch {
+	case !ok:
+		return nil, false
+	case ch.form == KeyGet:
+		t.unclosed(x, ch, c)
+		return nil, true
+	}
+	return t.keyRead(x, ch, c), true
+}
+
+// keyTest is `c.hasKey(k)` or `c.contains(k)` (KeyHas), or `c.get(k)` and `c.find(k)` outside the `??` that would close them (E9001); false for any other call.
+func (t *translator) keyTest(x *syntax.CallExpr) (PExpr, bool) {
+	m, c, ok := t.keyCall(x)
+	if !ok {
+		return nil, false
+	}
+	ch := keyChain{key: x.Args[0].Value, form: m.form}
+	if m.form == KeyGet {
+		t.unclosed(x, ch, c)
+		return nil, true
+	}
+	return t.keyRead(x, ch, c), true
+}
+
+// keyIn is `k in c` on a map read by key (KeyHas); false for any other `in`, an element's membership included (DECISIONS 317).
+func (t *translator) keyIn(x *syntax.BinaryExpr) (PExpr, bool) {
+	c, ok := t.keyCollOf(x.Y)
+	if x.Op != syntax.KwIn || !ok || !c.mapped {
+		return nil, false
+	}
+	return t.keyRead(x, keyChain{key: x.X, form: KeyHas}, c), true
+}
+
+// keyGet is the left of the `??` closing `c.get(k)` or `c.find(k)` and its steps (KeyGet); false for any other left.
+func (t *translator) keyGet(left syntax.Expr) (PExpr, bool) {
+	ch, c, ok := t.keyChainOf(left)
+	if !ok || ch.form != KeyGet {
+		return nil, false
+	}
+	return t.keyRead(left, ch, c), true
+}
+
+// unclosed refuses a `get` or `find` no `??` closes: its optional never escapes as a value (E9001; `value` first for a let no generated code holds).
+func (t *translator) unclosed(e syntax.Expr, ch keyChain, c keyColl) {
+	if _, ok := t.keyValue(e, ch, c); ok {
+		t.refuseScan(e, ch.key)
+	}
+}
+
+// keyRead is the key read ch of c written e (CONFORMANCE.md §2.2; DECISIONS 531 (D-KEYREAD)): its steps, its key, of the let's key type and no ref, and its value, a public let of the package; nil, reported, when refused or broken.
+func (t *translator) keyRead(e syntax.Expr, ch keyChain, c keyColl) PExpr {
+	v, ok := t.keyValue(e, ch, c)
+	if !ok {
+		return nil
+	}
+	path, at := t.keyPath(ch, c.elem)
+	if at == nil && !t.keyTyped(ch.key, c.key) {
+		at = diag.E9001.AtConstruct
+	}
+	if at != nil {
+		t.refuseScanAs(e, at, ch.key)
+		return nil
+	}
+	key := t.exprWith(ch.key, false) // at its own type: `k in m` checks k as an optional key
+	if !present(key) {
+		return nil
+	}
+	return &KeyRead{T: t.typ(e), Value: v, Form: ch.form, Key: key, Path: path}
+}
+
+// keyValue is the IR of c's let, a public let of the package; another package's let or a local one is E9001 `value`, no generated code of the package holding it; false when refused or broken.
+func (t *translator) keyValue(e syntax.Expr, ch keyChain, c keyColl) (*Value, bool) {
+	o := c.obj
+	switch {
+	case t.s.info.Broken[o]:
+		t.broken = true
+		return nil, false
+	case o.Pkg() != t.site.pkg || isLocalDecl(o.Decl()):
+		name := o.Name()
+		if o.Pkg() != t.site.pkg {
+			name = o.Pkg() + qnameSep + name
+		}
+		t.refuseScanAs(e, func(sp, construct source.Span, fn string) *diag.Builder {
+			return diag.E9001.AtValue(sp, construct, name, fn)
+		}, ch.key)
+		return nil, false
+	}
+	for _, vs := range t.u.values {
+		if vs.obj == o {
+			return vs.v, true
+		}
+	}
+	t.broken = true
+	return nil, false
+}
+
+// keyPath are the fields ch steps through from elem, none for a key test, or the E9001 variant refusing it: a step through anything but a plain record's field, an input field or, after `c[k]`, an optional field or `?.`; an end that is no scalar, a record or a ref left whole being `record`.
+func (t *translator) keyPath(ch keyChain, elem types.Type) ([]*Field, e9001At) {
+	if ch.form == KeyHas {
+		return nil, nil
+	}
+	ty, path := elem, make([]*Field, 0, len(ch.steps))
+	for _, st := range ch.steps {
+		rec := structuredRecord(ty)
+		var f *types.Field
+		if rec != nil {
+			f = fieldNamed(rec.Fields, st.Name.Name)
+		}
+		if f == nil || f.Input != nil || st.Optional && ch.form == KeyIndex {
+			return nil, diag.E9001.AtConstruct
+		}
+		inner, optional := unwrapOptional(f.Type)
+		if optional && ch.form == KeyIndex {
+			return nil, diag.E9001.AtConstruct
+		}
+		path, ty = append(path, t.s.record(rec).Fields[f.Index]), inner
+	}
+	switch {
+	case portableScalar(ty):
+		return path, nil
+	case recordValueKinds[ty.Base().Kind()]:
+		return nil, diag.E9001.AtRecord
+	}
+	return nil, diag.E9001.AtConstruct
+}
+
+// keyTyped reports a key read whose key type is a String, an integer or an enum, written as a value of one, converted at most into the optional `k in m` checks it as: never a ref into the collection, an optional or `none` (STDLIB.md §5, §6; DECISIONS 531 (D-KEYREAD)).
+func (t *translator) keyTyped(key syntax.Expr, keyType types.Type) bool {
+	key = syntax.Unparen(key)
+	ty, conv := t.s.info.Types[key], t.s.info.Conv[key]
+	return keyKinds[keyType.Base().Kind()] && (ty == nil || keyKinds[ty.Base().Kind()]) && (conv == nil || conv.Kind == check.ConvWrap && conv.Inner == nil)
+}

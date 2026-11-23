@@ -60,6 +60,18 @@ var portableBuiltins = map[string]builtinSpec{
 	"round": {fn: BuiltinRound, arity: 1, kinds: floatKinds},
 }
 
+// keyMethods are the methods that read a value by key, with the collections that read by key through each (STDLIB.md §5, §6; DECISIONS 317, 531 (D-KEYREAD)): `contains` on a table or keyed list tests an element.
+var keyMethods = map[string]keyMethod{
+	"get": {form: KeyGet, keyed: true, mapped: true}, "find": {form: KeyGet, keyed: true},
+	"hasKey": {form: KeyHas, keyed: true}, "contains": {form: KeyHas, mapped: true},
+}
+
+// keyHelperPrefixes start each key read's helper name, by form (KeyHelperName); keyKinds are the kinds of key a key read takes.
+var (
+	keyHelperPrefixes = [...]string{KeyIndex: "keyAt", KeyGet: "keyGet", KeyHas: "keyHas"}
+	keyKinds          = kindSet(types.String, types.Int, types.Enum)
+)
+
 // portableConversions are `Float(i)`, `Float32(x)` and `Int(f)` with the kinds each reads (CONFORMANCE.md §3); widthConversion takes a Float32 argument.
 var portableConversions = map[string]builtinSpec{
 	convFloat:                  {fn: BuiltinFloat, arity: 1, kinds: kindSet(types.Int)},

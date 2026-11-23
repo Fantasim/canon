@@ -227,6 +227,20 @@ type Len struct {
 
 func (n *Len) Type() TypeRef { return n.T }
 
+// KeyForm is how a translated body reads a value by key (DECISIONS 531 (D-KEYREAD)): KeyIndex `c[k]`, KeyGet `c.get(k)` or `c.find(k)`, KeyHas a key test.
+type KeyForm uint8
+
+// KeyRead reads Value, a public top-level let of the package typed a table, a keyed list or a map with String, integer or enum keys, at Key, a String, integer or enum value at its own type, never converted to the key type (an integer is never narrowed: a key outside the key type matches no element), then each field of Path from the element, in order (CONFORMANCE.md §2.2; DECISIONS 531 (D-KEYREAD)). KeyIndex is `c[k]` then `.f` steps through fields neither optional, refs nor collections, of the scalar T, E4002 when no element has Key; KeyGet is `c.get(k)` or `c.find(k)` then `?.f` and `.f` steps, of the optional T, none when no element has Key or an optional step is none: it stands only as the X of the Coalesce its `??` closes, or as the Value of the Let that binds such an X changing float width (If(IsNone(x), y, Convert(Unwrap(x)))); KeyHas is `c.hasKey(k)`, `c.contains(k)` or `k in c`, a Bool, Path empty. Each distinct Value, Path and Form is one private helper of a baked emit, KeyHelperName.
+type KeyRead struct {
+	T     TypeRef
+	Value *Value
+	Form  KeyForm
+	Key   PExpr
+	Path  []*Field
+}
+
+func (n *KeyRead) Type() TypeRef { return n.T }
+
 // Block is statements run in order in a scope of their own, each local bound for the rest of it, a branch that does not end
 // (Terminates) falling through; every path of a fn's Body returns. It keeps the IR linear.
 type Block struct {

@@ -1,0 +1,28 @@
+DECISIONS 531 (D-KEYREAD): types mode writes no value, so a translated fn reading one by key is E8014 `TableRead`, once per
+fn, however many reads it holds.
+-- a/a.canon --
+package a
+
+/// A rate.
+record Rate {
+  /// Its bonus.
+  bonus: Int
+}
+
+/// The rates.
+let rates: table Rate = {
+  basic { bonus: 1 }
+}
+
+/// Bonus by key, or none.
+export fn bonus(k: String, j: String) -> Int { return rates[k].bonus + (rates.get(j)?.bonus ?? 0) }
+
+/// No key read.
+export fn twice(n: Int) -> Int { return n * 2 }
+
+emit ts { out: "@features/a/a.ts", mode: types }
+-- findings.txt --
+error[E8014]  a/a.canon:15:11
+  types mode cannot emit the table read of bonus: there is no data to read it from
+
+1 error, 0 warnings in 1 package (…)

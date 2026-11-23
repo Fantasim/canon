@@ -1,0 +1,46 @@
+DECISIONS 531 (D-KEYREAD): a data emit gives generated code no value to read, so a translated fn reading a value by key needs
+baked mode, `tableRead`, once per value it reads (a method included); the message names the mode that builds in every target.
+-- a/a.canon --
+package a
+
+/// A rate.
+record Rate {
+  /// Its bonus.
+  bonus: Int
+
+  /// Its bonus plus a level's exp.
+  export fn plus(self, n: Int) -> Int { return bonus + (levels.get(n)?.exp ?? 0) }
+}
+
+/// The rates.
+let rates: table Rate = {
+  basic { bonus: 1 }
+}
+
+/// A level.
+record Level {
+  /// Its number.
+  n: Int
+  /// Its exp.
+  exp: Int
+}
+
+/// The levels.
+let levels: [Level] keyed by n = [{ n: 1, exp: 0 }]
+
+/// Two values read.
+export fn both(k: String, n: Int) -> Int { return rates[k].bonus + levels[n].exp + rates[k].bonus }
+
+emit go { out: "@features/a", package: "a", mode: data }
+emit json { out: "out/" }
+-- findings.txt --
+error[E8013]  a/a.canon:9:13
+  Rate.plus needs baked mode: it reads levels by key, and a data emit gives generated code no value to read; pass what it reads as a parameter, or read it through a precomputed method of self
+
+error[E8013]  a/a.canon:29:11
+  both needs baked mode: it reads levels by key, and a data emit gives generated code no value to read; pass what it reads as a parameter, or read it through a precomputed method of self
+
+error[E8013]  a/a.canon:29:11
+  both needs baked mode: it reads rates by key, and a data emit gives generated code no value to read; pass what it reads as a parameter, or read it through a precomputed method of self
+
+3 errors, 0 warnings in 1 package (…)

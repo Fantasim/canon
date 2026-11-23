@@ -249,7 +249,7 @@ func (t *translator) entry(e syntax.Expr, o check.Object) PExpr {
 	return &Lit{T: t.s.ref(ty), V: &value.Ref{T: ty, Key: value.Key{S: o.Name()}}}
 }
 
-// selector is an enum member `E.m`, a table entry named statically (`tiers.high`, its key as a ref, meta/decisions/log-2026-09-24.md "gen/go translated fns") or a path of self; anything else (a package member, a ref dereference, a built-in member) is outside the subset.
+// selector is an enum member `E.m`, a table entry named statically (`tiers.high`, its key as a ref, meta/decisions/log-2026-09-24.md "gen/go translated fns"), a path of self or a key read's step (keyStep, DECISIONS 531 (D-KEYREAD)); anything else (a package member, a ref dereference, a built-in member) is outside the subset.
 func (t *translator) selector(e syntax.Expr) PExpr {
 	x := e.(*syntax.SelectorExpr)
 	switch o := t.s.info.NameUses[x.Name]; {
@@ -259,6 +259,9 @@ func (t *translator) selector(e syntax.Expr) PExpr {
 		return t.entry(x, o)
 	}
 	if n, isRead := t.rootRead(x, ctxValue); isRead {
+		return n
+	}
+	if n, isKey := t.keyStep(x); isKey {
 		return n
 	}
 	switch syntax.Unparen(x.X).(type) {

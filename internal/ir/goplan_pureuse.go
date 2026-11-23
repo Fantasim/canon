@@ -100,11 +100,14 @@ func (u *goImportUse) node(n PExpr) {
 	}
 }
 
-// structNode marks what a node of structured values writes (DECISIONS 525-527): rt.Index for an index (E4002), a none's or a built record's package, and the store checks of each field a record literal writes (CONFORMANCE.md §2.6; a copy checks nothing).
+// structNode marks what a node of structured values writes (DECISIONS 525-527): rt.Index for an index (E4002), rt.KeyNotFound and the result's package for a key read (531), a none's or a built record's package, and the store checks of each field a record literal writes (CONFORMANCE.md §2.6; a copy checks nothing).
 func (u *goImportUse) structNode(n PExpr) {
 	switch x := n.(type) {
 	case *Index:
 		u.std[GoRT] = true
+	case *KeyRead: // rt.KeyNotFound when no element has the key (DECISIONS 531 (D-KEYREAD))
+		u.std[GoRT] = u.std[GoRT] || x.Form == KeyIndex
+		u.pkgRef(&x.T)
 	case *NoneLit:
 		u.pkgRef(&x.T)
 	case *RecordLit:

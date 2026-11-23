@@ -172,6 +172,7 @@ func (pl *GoNamePlan) declareAll() {
 		pl.declareValues(top)
 	}
 	pl.declareFns(top)
+	pl.declareKeyHelpers(top)
 	pl.declareLookupTables(top)
 	pl.declareDefines(top)
 	pl.declareInputs(top)

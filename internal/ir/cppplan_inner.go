@@ -7,7 +7,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// declareDetail declares detail's access struct with its loaders and resolvers (a baked emit's Data, Build, Get and constexpr cells), the @codes enums' ordinals, the closed, kind and id enums' name, wire and order tables and the opened enums' wire tables (§5.2, §5.3), the make struct (§5.14), the decoders when a class is decoded and the readers of other packages' classes (§2.8), each dependent type's Decode<Alias>, each translated method's pure function <Class>_<fn> (CODEGEN.md §2.7 step 4, §3.3, §5.6, §7.6), and the input namespace (§7.7).
+// declareDetail declares detail's access struct with its loaders and resolvers (a baked emit's Data, Build, Get and constexpr cells), the @codes enums' ordinals, the closed, kind and id enums' name, wire and order tables and the opened enums' wire tables (§5.2, §5.3), the make struct (§5.14), the decoders when a class is decoded and the readers of other packages' classes (§2.8), each dependent type's Decode<Alias>, each translated method's pure function <Class>_<fn>, a baked emit's key-read helpers (CODEGEN.md §2.7 step 4, §3.3, §5.6, §5.10, §7.6; DECISIONS 531 (D-KEYREAD)), and the input namespace (§7.7).
 func (pl *CppNamePlan) declareDetail() {
 	sc := pl.scope(cppDetail)
 	access := pl.AccessName()
@@ -21,6 +21,7 @@ func (pl *CppNamePlan) declareDetail() {
 	if pl.baked() {
 		pl.declareBakedDetail(sc, pl.accessScope(access))
 		pl.declareFindTables(sc)
+		pl.declareKeyHelpers(sc)
 		pl.reserveBulk()
 	} else {
 		members = pl.declareAccess(access)

@@ -184,3 +184,21 @@ func TestInspect(t *testing.T) {
 	ir.Inspect(nil, func(ir.PExpr) bool { t.Error("Inspect(nil) visits a node"); return true })
 	ir.Inspect((*ir.Block)(nil), func(ir.PExpr) bool { t.Error("Inspect of a nil Block visits a node"); return true })
 }
+
+// CONFORMANCE.md §2.2 (DECISIONS 531 (D-KEYREAD)): a key read's key is its operand: Inspect visits it, so a let used only as a key is read (Unread) and an enum key's package is imported.
+func TestKeyReadWalksItsKey(t *testing.T) {
+	key := &ir.LetStmt{Name: "k", Value: wLit(1)}
+	read := &ir.KeyRead{T: walkInt, Value: &ir.Value{Name: "rates"}, Form: ir.KeyIndex, Key: wLocal("k")}
+	body := wBlock(key, wRet(read))
+	if ir.Unread(body)[key] {
+		t.Errorf("the let read only as a key is reported unread")
+	}
+	var seen []string
+	ir.Inspect(read, func(n ir.PExpr) bool {
+		seen = append(seen, fmt.Sprintf("%T", n))
+		return true
+	})
+	if want := []string{"*ir.KeyRead", "*ir.LocalRef"}; !slices.Equal(seen, want) {
+		t.Errorf("Inspect visits %v, want %v", seen, want)
+	}
+}
