@@ -6984,6 +6984,12 @@ round 2", "PS1 review", "PS2 round 2"):
      `E3202` is soft at build time, so a call made with the overflowed argument was recorded
      as a test call with input +Inf, and the build died on generated Go that does not format.
 
+588. **A TypeScript `Float32` parameter is rounded to binary32 on entry (CONFORMANCE.md §2.3;
+     follows 534).** A TypeScript `Float32` parameter is rounded to binary32 on entry
+     (`canonFround`, `E4104` when not finite), before its range check. Reason (v0.4 run,
+     F32-TS): TypeScript has one number type, so a host can pass `0.1`, a value Go and C++
+     cannot pass; without it a `Float32` result could return a value that is no binary32.
+
 591. **A valued edit never writes a file the load cannot read back, and every way out it gives
      makes the op pass (API.md N1, N2, N4, E11, E22, W5; amends 462, 474, 508).** On a `let`
      whose value a `load` or `load.dir` reads, an op whose new file, or whose `Remove`'s Undo would

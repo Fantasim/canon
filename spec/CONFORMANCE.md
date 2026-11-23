@@ -130,7 +130,10 @@ optional step or a case is optional.
 
 1. representability: in TypeScript, every integer parameter, integer read (of `self` or of a
    structured parameter) and integer element of a list parameter must be a safe integer (`E8303`,
-   §4); in every target a `Float` or `Float32` parameter or list element must be finite (`E4104`);
+   §4); in every target a `Float` or `Float32` parameter or list element must be finite (`E4104`); in
+   TypeScript, which has one number type, a `Float32` parameter of the pure function, a read
+   included, is first rounded to binary32 (`canonFround`), and is `E4104` when that is not finite
+   (DECISIONS 588);
 2. the declared parameter's sized type (`E3201`; for a `Duration`, the range ±9 223 372 036 854 ms
    of TYPES.md §7.2, also `E3201`), then its range refinement (`E3204`), the order in which
    EVALUATION.md §4.3 checks a stored value. A list parameter is checked element by element, each
