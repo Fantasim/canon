@@ -21,14 +21,17 @@ func TestDocBackslashCompiles(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §2.6, CG-06, DECISIONS 423: in no generated file does a line end in a backslash outside a block comment, and a block comment ends only at its own ` */`.
+// CODEGEN.md §2.6, CG-06, DECISIONS 423: in no generated file does a line end in a backslash outside a block comment and outside a preprocessor directive (the runtime's float guards continue an `#if`, CONFORMANCE.md §5), and a block comment ends only at its own ` */`.
 func TestDocNoSpliceOutsideBlock(t *testing.T) {
 	t.Parallel()
 	for _, f := range generate(t, docSplicePackage()) {
-		inBlock := false
+		inBlock, inDirective := false, false
 		for n, l := range strings.Split(string(f.Content), "\n") {
 			trimmed := strings.TrimSpace(l)
 			switch {
+			case !inBlock && (inDirective || strings.HasPrefix(trimmed, "#")):
+				// A preprocessor directive is the generator's own text, never a doc's: it may continue on the next line.
+				inDirective = strings.HasSuffix(trimmed, `\`)
 			case inBlock && trimmed == "*/":
 				inBlock = false
 			case !inBlock && trimmed == "/**":

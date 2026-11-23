@@ -363,6 +363,12 @@ Results must be **bit-identical** to the evaluator's (CNF-03):
   (GCC's `-funsafe-math-optimizations` and its parts), `_M_FP_FAST` (MSVC `/fp:fast`), and excess
   precision (`FLT_EVAL_METHOD` other than 0 or 1; MSVC `_M_IX86_FP` below 2: a 32-bit x86 build uses
   `-msse2 -mfpmath=sse` or `/arch:SSE2`).
+- **What no macro announces is checked at run time.** Linking with `-ffast-math` or
+  `-funsafe-math-optimizations` makes some toolchains flush subnormal numbers for the whole
+  program, and a program can change the rounding mode. `canon::FloatEnvironmentFault()` detects
+  both, and a product fused into a sum, and every C++ conformance run calls it first (§7.2). A
+  conformance test proves only the program it runs in: link the production program with the same
+  floating-point options.
 - Float literals in vectors are written as ECMAScript `Number::toString` gives them (the shortest
   text that reads back exactly), with `.0` appended to an integral value in C++ and Go, and
   `-0.0` for negative zero. All three compilers read decimal literals correctly rounded.
@@ -558,6 +564,8 @@ that calls the **pure** function on each vector:
   runner, which names the package;
 - C++ installs a capturing handler with `canon::SetEvalErrorHandler` for the duration of the run
   and restores the previous one; integer limits are written `canon::kIntMin` / `canon::kIntMax`;
+- C++ first calls `canon::FloatEnvironmentFault()`, after installing its handler; a fault counts as
+  one failure, printed `<package>: float environment: <fault>` (§5).
 - C++ declares each table `constexpr`, its rows holding only members that initialize as constants at no cost: integers, `double`, `float`, `bool`, enum members, the expected code as a `const char*`, a `String` input or an expected `String` as a `const char*` and its byte length, an optional input as a presence `bool` and its value, and a list input as the offset and length of its elements in a per-input `constexpr` array `k<Fn><Input>Pool` (a `std::string_view` built from a literal measures it in the constant evaluation, and clang stops past about 56,000 rows); the loop builds each view and list before the call.
 - A list input is Go `rt.MakeList([]T{…})`, C++ a `std::vector<T>` the loop builds from its pool, TypeScript `[…]`, printed `[e1, e2]` in messages.
 - A record result is compared field by field: one column per scalar field, depth first in declaration order, an optional sub-record as its presence then its fields, read through its getters (TypeScript: properties), floats bitwise (§5); an optional result is its presence then its value; the failure message is `<T>.<fn>(<name>=<value>, …).<field> = <got>, canon says <want>`.

@@ -1790,6 +1790,7 @@ export function areasVisibleTo(role: sovcommon_roles.Role): ReadonlyArray<AreaId
   A parameter with no instances (a table without entries) has an empty domain: the result table
   has no cell, and a hook takes its cells as an empty array (§5.14); a TypeScript reader writes a
   domain as a literal array of its keys, so an empty one is `[]` and type-checks. A function taking a `ref` with more than 8 192 cells is `E9002`, since a translation takes no `ref`; any other function over 8 192 combinations is translated (SPEC §9.4).
+- **Integer parameters** (package-level lookups only, SPEC §9.4; 530). The function takes `int64` / `int64_t` / `number`, as a translated function does, and checks the argument on entry as CONFORMANCE.md §2.3 checks a declared parameter, in parameter order: in TypeScript a safe integer (`E8303`), then its sized type (`E3201`), then its range (`E3204`); it reads its cells at `x − lo` (`x` when `lo` is 0). Go uses `rt.CheckIntWidth` and `rt.CheckIntRange`, TypeScript `canonInt`, `canonCheckWidth` and `canonCheckRange`; C++ writes the comparison in the function, `if (x < lo || x > hi) { canon::RangeFault(); x = lo; }` (`canon::WidthFault()` first for the sized type), so a `constexpr` lookup stays one: a call on the error path keeps `constexpr`, a constant evaluation outside the domain does not compile, and at run time a handler that returns reads the lower bound's cell.
 - Results are returned like field getters of the return type; list results are read-only views.
 - A method with finite parameters stores one small table per entry. In `data` mode it is read
   from `"$<fn>": {<wire of arg>: result}` (WIR-09); only enum and `Bool` parameters are
@@ -2358,7 +2359,7 @@ members no array holds keep per-row statements), and a body longer than 1,000 li
 
 ### 7.4 `canon_runtime.h`
 
-Written to every C++ output directory. Its names are in the inline namespace `rt_v1_<stamp>` of namespace `canon`, so code uses `canon::FlatMap`. It holds the evaluation-error handler of DECISIONS 19, the checked arithmetic of CONFORMANCE.md §3, the read-only containers and the atomic snapshot pointer.
+Written to every C++ output directory. Its names are in the inline namespace `rt_v1_<stamp>` of namespace `canon`, so code uses `canon::FlatMap`. It holds the evaluation-error handler of DECISIONS 19, the checked arithmetic of CONFORMANCE.md §3, the float-exactness guards and environment check of CONFORMANCE.md §5, the template text of STDLIB.md §9, the read-only containers and the atomic snapshot pointer.
 
 **Stamp** (DECISIONS 436). The listing below, like the embedded text of `canon_runtime_json.h` (§7.5), writes `@CANON_STAMP@` where the stamp goes; `canon` writes both with each `@CANON_STAMP@` replaced by the stamp: the first 12 lowercase hexadecimal digits of the SHA-256 of the two texts as embedded, `canon_runtime.h`'s bytes then `canon_runtime_json.h`'s. Every copy one compiler writes holds the same stamp; any change to either text, additive or not, gives another.
 - Identical copies from two output directories meet in one translation unit: the guard keeps the first.
@@ -2377,6 +2378,8 @@ Written to every C++ output directory. Its names are in the inline namespace `rt
 
 #include <algorithm>
 #include <atomic>
+#include <cfloat>
+#include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -2390,8 +2393,21 @@ Written to every C++ output directory. Its names are in the inline namespace `rt
 #include <utility>
 #include <vector>
 
+// Float exactness (CONFORMANCE.md §5): a build option that relaxes IEEE arithmetic changes results.
+#if defined(__FAST_MATH__) || (defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__) || \
+    defined(__ASSOCIATIVE_MATH__) || defined(__RECIPROCAL_MATH__) || defined(__NO_SIGNED_ZEROS__) || \
+    defined(_M_FP_FAST)
+#error "canon: generated code needs IEEE floating point (CONFORMANCE.md, Float exactness): build it without -ffast-math, -Ofast, -funsafe-math-optimizations, -ffinite-math-only, -fassociative-math, -freciprocal-math, -fno-signed-zeros or /fp:fast"
+#endif
+#if (defined(FLT_EVAL_METHOD) && (FLT_EVAL_METHOD < 0 || FLT_EVAL_METHOD > 1)) || (defined(_M_IX86_FP) && _M_IX86_FP < 2)
+#error "canon: generated code needs double arithmetic without excess precision (CONFORMANCE.md, Float exactness): on 32-bit x86, build with -msse2 -mfpmath=sse or /arch:SSE2"
+#endif
+
 namespace canon {
 inline namespace rt_v1_@CANON_STAMP@ {
+#if defined(__clang__)
+#pragma float_control(precise, on, push)  // CONFORMANCE.md §5: no unannounced relaxation reaches these helpers
+#endif
 
 namespace json {
 class Decoder;  // canon_runtime_json.h
@@ -2534,8 +2550,19 @@ inline double CheckFloat(double x) {
 
 inline double AddFloat(double a, double b) { return CheckFloat(a + b); }
 inline double SubFloat(double a, double b) { return CheckFloat(a - b); }
-inline double MulFloat(double a, double b) { return CheckFloat(a * b); }
-inline double DivFloat(double a, double b) { return CheckFloat(a / b); }
+/// The product is stored before any other use, so no compiler or flag can fuse it into a sum (CONFORMANCE.md §5).
+inline double MulFloat(double a, double b) {
+    volatile double product = a * b;
+    return CheckFloat(product);
+}
+/// A zero divisor is E4104 before the division, which C++ leaves undefined.
+inline double DivFloat(double a, double b) {
+    if (b == 0.0) {
+        OnEvalError("E4104", "float result is not finite");
+        return 0.0;
+    }
+    return CheckFloat(a / b);
+}
 inline double ModFloat(double a, double b) { return CheckFloat(std::fmod(a, b)); }
 inline double NegFloat(double a) { return -a; }
 inline double AbsFloat(double a) { return std::fabs(a); }
@@ -2577,6 +2604,64 @@ inline int64_t CeilFloat(double f) { return FloatToInt(std::ceil(f)); }
 /// Rounds half away from zero.
 inline int64_t RoundFloat(double f) { return FloatToInt(std::round(f)); }
 
+/// The square root, correctly rounded; a negative argument is E4104.
+inline double SqrtFloat(double x) { return CheckFloat(std::sqrt(x)); }
+
+/// pow(x, n) with an Int exponent (STDLIB.md §2.2): over the bits of |n| from the lowest,
+/// r *= b on a set bit and b *= b while bits remain, then 1 / r when n < 0; E4104 when the
+/// result is not finite.
+inline double PowFloat(double x, int64_t n) {
+    uint64_t m = n < 0 ? 0 - static_cast<uint64_t>(n) : static_cast<uint64_t>(n);
+    volatile double r = 1.0;
+    volatile double b = x;
+    while (m != 0) {
+        if ((m & 1) != 0) r = r * b;
+        m >>= 1;
+        if (m != 0) b = b * b;
+    }
+    if (n < 0) {
+        if (r == 0.0) {
+            OnEvalError("E4104", "float result is not finite");
+            return 0.0;
+        }
+        r = 1.0 / r;
+    }
+    return CheckFloat(r);
+}
+
+namespace detail {
+/// The int64_t whose two's complement pattern is u: defined for every u in C++17, which a cast is not.
+inline int64_t FromBits(uint64_t u) {
+    return u <= static_cast<uint64_t>(kIntMax) ? static_cast<int64_t>(u) : -static_cast<int64_t>(~u) - 1;
+}
+/// A shift count outside 0..63 is E4109.
+inline bool ShiftCount(int64_t n) {
+    if (n < 0 || n > 63) {
+        OnEvalError("E4109", "shift count outside 0..63");
+        return false;
+    }
+    return true;
+}
+}  // namespace detail
+
+/// Bit operations on the 64-bit two's complement pattern (STDLIB.md §2.5), through uint64_t:
+/// no undefined or implementation-defined behaviour in C++17.
+inline int64_t BitAnd(int64_t a, int64_t b) { return detail::FromBits(static_cast<uint64_t>(a) & static_cast<uint64_t>(b)); }
+inline int64_t BitOr(int64_t a, int64_t b) { return detail::FromBits(static_cast<uint64_t>(a) | static_cast<uint64_t>(b)); }
+inline int64_t BitXor(int64_t a, int64_t b) { return detail::FromBits(static_cast<uint64_t>(a) ^ static_cast<uint64_t>(b)); }
+inline int64_t BitNot(int64_t a) { return detail::FromBits(~static_cast<uint64_t>(a)); }
+/// Drops the bits moved past bit 63.
+inline int64_t ShiftLeft(int64_t a, int64_t n) {
+    if (!detail::ShiftCount(n)) return 0;
+    return detail::FromBits(static_cast<uint64_t>(a) << n);
+}
+/// Arithmetic: copies of bit 63 enter at the top.
+inline int64_t ShiftRight(int64_t a, int64_t n) {
+    if (!detail::ShiftCount(n)) return 0;
+    const uint64_t u = static_cast<uint64_t>(a);
+    return a < 0 ? detail::FromBits(~(~u >> n)) : static_cast<int64_t>(u >> n);
+}
+
 /// Duration / Duration is a Float; a zero divisor is E4102.
 inline double DivDuration(int64_t a, int64_t b) {
     if (b == 0) {
@@ -2612,6 +2697,24 @@ inline int64_t CheckIntWidth(int64_t v, int64_t lo, int64_t hi) {
     return v;
 }
 
+inline void KeyNotFound() { OnEvalError("E4002", "no element at that index or key"); }
+inline void RangeFault() { OnEvalError("E3204", "value outside its refinement range"); }
+inline void WidthFault() { OnEvalError("E3201", "value does not fit its sized integer type"); }
+
+/// xs[i] (STDLIB.md §4.1): element i, counted from the end when i < 0; E4002 unless -len <= i < len,
+/// and then, if the handler returns, a value-initialised element. A `const T&`, or a `bool` for a
+/// std::vector<bool>, whose elements are bits.
+template <class T>
+std::conditional_t<std::is_same_v<T, bool>, bool, const T&> At(const std::vector<T>& xs, int64_t i) {
+    const int64_t n = static_cast<int64_t>(xs.size());
+    if (i < -n || i >= n) {
+        KeyNotFound();
+        static const T zero{};
+        return zero;
+    }
+    return xs[static_cast<size_t>(i < 0 ? i + n : i)];
+}
+
 /// Stores a Float into a Float32, rounding to nearest-even; overflow is E3202.
 inline float ToFloat32(double v) {
     if (std::fabs(v) >= 3.4028235677973366e+38) {
@@ -2621,8 +2724,173 @@ inline float ToFloat32(double v) {
     return static_cast<float>(v);
 }
 
+inline float Float32Of(double x) {
+    if (!(std::fabs(x) < 3.4028235677973366e+38)) {
+        OnEvalError("E4104", "float result is not finite");
+        return 0.0f;
+    }
+    return static_cast<float>(x);
+}
+inline float AddF32(float a, float b) { return Float32Of(static_cast<double>(a) + static_cast<double>(b)); }
+inline float SubF32(float a, float b) { return Float32Of(static_cast<double>(a) - static_cast<double>(b)); }
+/// The product is stored before any other use, so no compiler or flag can fuse it into a sum (CONFORMANCE.md §5).
+inline float MulF32(float a, float b) {
+    volatile double product = static_cast<double>(a) * static_cast<double>(b);
+    return Float32Of(product);
+}
+inline float DivF32(float a, float b) {
+    if (b == 0.0f) {
+        OnEvalError("E4104", "float result is not finite");
+        return 0.0f;
+    }
+    return Float32Of(static_cast<double>(a) / static_cast<double>(b));
+}
+inline float CheckF32Arg(float v) {
+    if (!std::isfinite(v)) {
+        OnEvalError("E4104", "float result is not finite");
+        return 0.0f;
+    }
+    return v;
+}
+
 /// A Float argument that is NaN or infinite is E4104 on entry.
 inline double CheckFloatArg(double v) { return CheckFloat(v); }
+
+/// The first way the floating-point environment of this program breaks Canon's exactness (CONFORMANCE.md §5), or
+/// nullptr. Every C++ conformance run calls it first.
+inline const char* FloatEnvironmentFault() {
+    volatile double one = 1.0, halfUlp = 0x1p-53, threeQuarterUlp = 0x1.8p-53, smallest = 0x1p-1074, x = 0.4;
+    if (one + halfUlp != 1.0 || one + threeQuarterUlp != 0x1.0000000000001p0) return "rounding is not to nearest, ties to even";
+    if (smallest * 2.0 == 0.0) return "subnormal numbers are flushed to zero";
+    // A parameter's entry checks, then a product into a sum: the shape a compiler most readily fuses.
+    if (AddFloat(MulFloat(CheckFloatRange(CheckFloatArg(x), 0.0, 100.0), 1.1), 0.3) != 0.74) return "a product is fused into a sum";
+    return nullptr;
+}
+
+// ---------------------------------------------------------------------------
+// Template text (STDLIB.md §9). The function templates are instantiated only where a translated template
+// writes a Float: they need floating-point std::to_chars.
+// ---------------------------------------------------------------------------
+
+namespace detail {
+/// Places the digits d of a value d × 10^(n − |d|) as ECMAScript Number::toString does (STDLIB.md §9.2).
+inline std::string FloatLayout(std::string_view d, int n) {
+    const int k = static_cast<int>(d.size());
+    std::string out;
+    if (k <= n && n <= 21) return out.append(d).append(static_cast<size_t>(n - k), '0');
+    if (0 < n && n <= 21) return out.append(d.substr(0, static_cast<size_t>(n))).append(1, '.').append(d.substr(static_cast<size_t>(n)));
+    if (-6 < n && n <= 0) return out.append("0.").append(static_cast<size_t>(-n), '0').append(d);
+    out.append(d.substr(0, 1));
+    if (k > 1) out.append(1, '.').append(d.substr(1));
+    const int e = n - 1;
+    return out.append(e < 0 ? "e-" : "e+").append(std::to_string(e < 0 ? -e : e));
+}
+/// a > 0 is an odd multiple of 2^-(n+1): its n-decimal rounding is an exact tie.
+inline bool FixedTie(double a, int n) {
+    int e = 0;
+    uint64_t m = static_cast<uint64_t>(std::ldexp(std::frexp(a, &e), 53));
+    e -= 53;
+    while (m % 2 == 0) { m /= 2; ++e; }
+    return e == -(n + 1);
+}
+/// Adds one unit in the last place of the decimal magnitude s.
+inline void RoundUp(std::string& s) {
+    for (size_t i = s.size(); i-- > 0;) {
+        if (s[i] == '.') continue;
+        if (s[i] != '9') { ++s[i]; return; }
+        s[i] = '0';
+    }
+    s.insert(0, 1, '1');
+}
+inline bool AllZero(std::string_view s) { return s.find_first_not_of("0.,") == std::string_view::npos; }
+}  // namespace detail
+
+#if defined(__cpp_lib_to_chars) || (defined(_LIBCPP_VERSION) && _LIBCPP_VERSION >= 14000) || (defined(_MSC_VER) && _MSC_VER >= 1924)
+inline constexpr bool kFloatToChars = true;
+/// The canonical text of a Float (F double) or a Float32 (F float): shortest digits, ECMAScript layout (§9.1, §9.2).
+template <class F>
+std::string FloatText(F x) {
+    if (x == 0) return "0";
+    char buf[64];
+    const auto r = std::to_chars(buf, buf + sizeof buf, x < 0 ? -x : x, std::chars_format::scientific);
+    const std::string_view s(buf, static_cast<size_t>(r.ptr - buf));
+    const size_t ep = s.find('e');
+    std::string digits(s.substr(0, 1));
+    if (ep > 1) digits.append(s.substr(2, ep - 2));
+    int e = 0;
+    std::from_chars(s.data() + ep + (s[ep + 1] == '+' ? 2 : 1), s.data() + s.size(), e);
+    return (x < 0 ? "-" : "") + detail::FloatLayout(digits, e + 1);
+}
+
+/// x with exactly n decimals, rounded from its exact binary value, ties away from zero (§9.5).
+template <class F>
+std::string FixedText(F x, int n) {
+    const F a = std::fabs(x);          // fabs: to_chars prints -0's sign
+    char buf[400];                      // MaxFloat64 with 21 decimals is 331 chars
+    std::string s;
+    if (a != 0 && detail::FixedTie(static_cast<double>(a), n)) {
+        const auto r = std::to_chars(buf, buf + sizeof buf, a, std::chars_format::fixed, n + 1);
+        s.assign(buf, static_cast<size_t>(r.ptr - buf) - (n == 0 ? 2 : 1));
+        detail::RoundUp(s);
+    } else {
+        const auto r = std::to_chars(buf, buf + sizeof buf, a, std::chars_format::fixed, n);
+        s.assign(buf, static_cast<size_t>(r.ptr - buf));
+    }
+    return x < 0 && !detail::AllZero(s) ? "-" + s : s;
+}
+#else
+inline constexpr bool kFloatToChars = false;
+template <class F> std::string FloatText(F) {
+    static_assert(sizeof(F) == 0, "canon: a Float in a translated template needs floating-point std::to_chars (libstdc++ 11, libc++ 14, MSVC 19.24): use a newer standard library, or keep Floats out of translated templates");
+    return {};
+}
+template <class F> std::string FixedText(F, int) {
+    static_assert(sizeof(F) == 0, "canon: a Float in a translated template needs floating-point std::to_chars (libstdc++ 11, libc++ 14, MSVC 19.24): use a newer standard library, or keep Floats out of translated templates");
+    return {};
+}
+#endif
+
+/// An Int with n decimals (STDLIB.md §9.5): its decimal digits, then `.` and n zeros when n > 0.
+inline std::string IntText(int64_t v, int n) {
+    std::string s = std::to_string(v);
+    if (n > 0) s.append(1, '.').append(static_cast<size_t>(n), '0');
+    return s;
+}
+/// The sign and the hexadecimal magnitude of an Int, never a two's complement (STDLIB.md §9.5).
+inline std::string HexText(int64_t v, bool upper) {
+    char buf[24];
+    const auto r = std::to_chars(buf, buf + sizeof buf, v, 16);
+    std::string s(buf, static_cast<size_t>(r.ptr - buf));
+    for (size_t i = 0; upper ? i < s.size() : false; ++i)
+        if (s[i] >= 'a' ? s[i] <= 'f' : false) s[i] = static_cast<char>(s[i] - 'a' + 'A');
+    return s;
+}
+/// Steps 2-4 of STDLIB.md §9.5 on a digits text: `,`, the sign (`+` when plus), then padding to width.
+inline std::string FormatSpec(std::string text, bool plus, bool comma, bool zero, int width) {
+    const bool neg = !text.empty() ? text[0] == '-' : false;
+    std::string digits = neg ? text.substr(1) : text;
+    if (comma ? digits.find('e') == std::string::npos : false) {
+        const size_t dot = (std::min)(digits.find('.'), digits.size());
+        for (size_t i = dot; i > 3; i -= 3) digits.insert(i - 3, 1, ',');
+    }
+    const std::string sign = (neg ? !detail::AllZero(digits) : false) ? "-" : (plus ? "+" : "");
+    const size_t len = sign.size() + digits.size();
+    const size_t pad = static_cast<size_t>(width) > len ? static_cast<size_t>(width) - len : 0;
+    return zero ? sign + std::string(pad, '0') + digits : std::string(pad, ' ') + sign + digits;
+}
+/// The canonical text of a Duration of ms milliseconds (STDLIB.md §9.3): 1m30s, -250ms, 0s.
+inline std::string DurationText(int64_t ms) {
+    if (ms == 0) return "0s";
+    static constexpr int64_t kUnitMs[] = {86400000, 3600000, 60000, 1000, 1};
+    static constexpr const char* kUnitNames[] = {"d", "h", "m", "s", "ms"};
+    std::string out = ms < 0 ? "-" : "";
+    for (int i = 0; i < 5; ++i) {
+        const int64_t q = ms / kUnitMs[i];
+        ms -= q * kUnitMs[i];
+        if (q != 0) out.append(std::to_string(q < 0 ? -q : q)).append(kUnitNames[i]);
+    }
+    return out;
+}
 
 // ---------------------------------------------------------------------------
 // Read-only containers
@@ -2774,6 +3042,9 @@ private:
 #endif
 };
 
+#if defined(__clang__)
+#pragma float_control(pop)
+#endif
 }  // namespace rt_v1_@CANON_STAMP@
 }  // namespace canon
 
