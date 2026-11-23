@@ -564,8 +564,9 @@ type PExpr interface{ pexpr() }   // Lit, ParamRef, ReadRef, LocalRef, Unary, Bi
 // Let{T, Name, Value, Body}: Value evaluated once, first; may stand wherever an expression does. The translator binds so an operand that is no
 //   ParamRef/LocalRef/ReadRef and that the lowering tests then reads (an optional changing float width, an optional-Bool match scrutinee);
 //   Name is opt<N>, no other name of the fn. The statement form is a LetStmt the enclosing Block holds just before the statement.
-// Coalesce{T, X, Y}: Y evaluated only when X is none; X's type is optional (a ReadRef's T included), its present value of T's type up to
-//   refinements, except an Optional read changing float width: Convert{T elem at the result's width, X: ReadRef of the read's own Type}.
+// Coalesce{T, X, Y}: Y evaluated only when X is none, Y of T's type (the place's wrap is outside); X's type is optional (a ReadRef's
+//   T included), its present value of T's type up to refinements, except an Optional read changing float width: Convert{T elem at
+//   the result's width, X: ReadRef of the read's own Type}.
 //   X is never a NoneLit or a value never none (those fold to Y, to X; the dropped part reads nothing).
 // Any other optional x changing float width: If(IsNone(x), y, Convert(Unwrap(x))) for `x ?? y` (the Convert wrapped when T is optional),
 //   and If(IsNone(x), NoneLit, Wrap(Convert(Unwrap(x)))) where returned, bound or passed; x a leaf or a Let's LocalRef. A Convert is never optional.
