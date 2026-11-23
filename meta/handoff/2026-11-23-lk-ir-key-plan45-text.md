@@ -18,3 +18,18 @@ Proposed by the LK-IR-KEY builder (2026-11-23). Check against the code and the r
 //   leaves Value out is E8019 UnselectedTableRead.
 // KeyForm: KeyIndex, KeyGet, KeyHas.
 ```
+
+## Corrections after review (round 2)
+
+Replace KeyRead's first line with:
+
+```
+// KeyRead{T, Value *Value, Form KeyForm, Key PExpr, Path []*Field}: Value is a public top-level let of the package typed a table,
+//   a keyed list or a map with String, integer or enum keys, read at Key, a String, integer or enum value at its own type, never
+//   converted to the key type (an integer is never narrowed: a key outside the key type matches no element, so E4002 for KeyIndex,
+//   none for KeyGet, false for KeyHas, as the evaluator gives), never a ref, an optional or none; then each field of Path from the
+//   element, in order.
+```
+
+Add to the helper line: "a translated fn's read or parameter spelled like a helper its body calls is E8005 `derived` in cpp and
+ts; go escapes it, and every local, like any package-level name".
