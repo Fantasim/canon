@@ -233,11 +233,17 @@ func reportNames(u *unit, r nameReport, problems []GoNameProblem, refused map[an
 	}
 }
 
-// collisionFinding is E8005 with the way out its pair has (DECISIONS 305): `reached` for two packages a go emit reaches giving it one reader or rt name, a distinct package option on one of their emits; `idType` for two table holders whose records' id types are the colliding name, one held in a keyed list (log-2026-10-06 "Own table Badge beside table base.Badge", "U5 review FAIL" 4); `derived` for two names, or a pair with one such name among several it collides in, that no single @<target>(name:) renames without the other, the way out a Canon rename (DECISIONS 442, 458); `both` otherwise.
+// collisionFinding is E8005 with the way out its pair has (DECISIONS 305): `reached` for two imports a go emit reaches giving it one name, a distinct package option on either of their emits; `reachedImport` for an import's Go name meeting a name its importer declares, which only a distinct package option on the import's emit renames (DECISIONS 442); `idType` for two table holders whose records' id types are the colliding name, one held in a keyed list (log-2026-10-06 "Own table Badge beside table base.Badge", "U5 review FAIL" 4); `derived` for two names, or a pair with one such name among several it collides in, that no single @<target>(name:) renames without the other, the way out a Canon rename (DECISIONS 442, 458); `both` otherwise.
 func (r nameReport) collisionFinding(pr GoNameProblem) *diag.Builder {
 	span := r.span(pr.Item)
 	switch {
-	case r.target == check.TargetGo && reachedPair(pr):
+	case r.target == check.TargetGo && isImportItem(pr.Item) && pr.Item == pr.FirstItem: // the import is First; Origin is the package's own generated code
+		return diag.E8005.AtReachedImport(span, r.target, pr.Name, pr.Origin, pr.First)
+	case r.target == check.TargetGo && isImportItem(pr.Item) && !isImportItem(pr.FirstItem):
+		return diag.E8005.AtReachedImport(span, r.target, pr.Name, pr.First, pr.Origin)
+	case r.target == check.TargetGo && isImportItem(pr.FirstItem) && !isImportItem(pr.Item):
+		return diag.E8005.AtReachedImport(span, r.target, pr.Name, pr.Origin, pr.First)
+	case r.target == check.TargetGo && isImportItem(pr.Item) && isImportItem(pr.FirstItem):
 		return diag.E8005.AtReached(span, r.target, pr.Name, pr.First, pr.Origin)
 	case strings.HasPrefix(pr.Scope, tsContainerScope): // two @stable fields' lookups (DECISIONS 369)
 		return diag.E8005.AtFinder(span, r.target, pr.Name, pr.First, pr.Origin)
@@ -260,11 +266,10 @@ func (r nameReport) isIDType(name string, item any) bool {
 	return slices.ContainsFunc(recs, func(rec *Record) bool { return r.idOf(rec) == name })
 }
 
-// reachedPair reports a collision where an import's Go package name is one of the names: a distinct package option on that import's emit is the way out (CODEGEN.md §2.8, §3.5; DECISIONS 305).
-func reachedPair(pr GoNameProblem) bool {
-	_, item := pr.Item.(*PackageRef)
-	_, first := pr.FirstItem.(*PackageRef)
-	return item || first
+// isImportItem reports item a package's import: the Go package name of that import's emit is the name, so a distinct package option on that emit is a way out (CODEGEN.md §2.8, §3.5; DECISIONS 305).
+func isImportItem(item any) bool {
+	_, ok := item.(*PackageRef)
+	return ok
 }
 
 // heldTableRecords are the records the tables of a table value or a field hold (CODEGEN.md §5.3, §5.9).

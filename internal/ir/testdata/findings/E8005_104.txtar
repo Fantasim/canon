@@ -25,6 +25,6 @@ export fn weigh(e: Tone) -> Int { return 1 }
 emit go { out: "@features/a", package: "a", mode: baked }
 -- findings.txt --
 error[E8005]  a/a.canon:3:1
-  go: lookupKeys_Tone is generated for both a.weigh and example.com/features/b; give one of their emits a distinct package option
+  go: lookupKeys_Tone is generated for both a.weigh and example.com/features/b; give the emit of example.com/features/b's package a distinct package option
 
 1 error, 0 warnings in 2 packages (…)
