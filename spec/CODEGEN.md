@@ -526,7 +526,7 @@ on its kind-enum member (§5.5). Undocumented items get no comment (the build wa
   (T10), when the package has translated functions or a lookup with vectors (CONFORMANCE.md §6). The `.gen.cpp` holds, inside `namespace
   detail`, the decoder definitions, an unnamed namespace of the `kBulk<N>` arrays `Build` reads
   (numbered in emission order, DECISIONS 392), then the `<P>Access` definition; (a decoder cut into parts, §2.11, is
-  defined after the `<P>Access` definition that declares them), then the key-read helpers' definitions after the stored package fns then, in the package namespace,
+  defined after the `<P>Access` definition that declares them), then, last, after the stored package fns, the key-read helpers' definitions then, in the package namespace,
   the enum helper definitions (§5.2; enums in the order of (2), each enum's tables, an opened enum's one
   sorted wire table included, in an unnamed namespace of `detail` before its helpers), each table's
   id-enum tables, `ToWire` and `<Rec>IdFromWire` (§5.3), then the out-of-line member definitions in class order (DECISIONS 383). The readers of other packages' classes (§2.8) are in the `.gen.cpp`
@@ -1908,7 +1908,7 @@ holds.
 | `R?` result | `*R` | `std::optional<R>` | `R \| null` |
 
 A method, or a function with a structured parameter, has a public function apart from its pure one
-(Go pure `goLowerFirst(name)`, C++ `detail::<fn>`, TS `$<name>`).
+(Go pure `goLowerFirst(name)`, escaped with `_` like a local and also when it equals a name the Go conformance test binds around its call: `v`, `vectors`, `got`, `code`, `t`, `testing`; C++ `detail::<fn>`, TS `$<name>`).
 
 ### 5.11 Reloadable values: snapshot and store
 
