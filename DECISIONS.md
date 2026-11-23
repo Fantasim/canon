@@ -7002,6 +7002,20 @@ round 2", "PS1 review", "PS2 round 2"):
      §7.4 already makes a refinement on a named type add to its own (`Penya(..=1000)` with
      `Penya = Int(0..)` means `0..=1000`).
 
+590. **The refusals of a translated body made exact (CONFORMANCE.md §2.2, §2.6; ERRORS.md
+     E9001, E9006; follows 526, 527).** A list read through an optional step or a case is
+     `E9006` `read`, narrowed or not, named by its optional list type (`[Int]?`): 526 reads
+     lists "with no optional step", which outranks §2.2's general sentence on reads. `== none`
+     or `!= none` on a value never none (`W3401`) is `E9001` `construct`, except on a
+     parameter, a local or a read, which evaluates nothing and folds to its constant: folding
+     any other operand would drop its own errors (`abs`'s `E4101`), and evaluating it for them
+     alone is an expression statement, which §2.2 refuses. A call's record result is not
+     returned through, nor a `match` arm holding a record (`E9001` `record`): 527 lists the
+     forms a returned record takes, a literal or a copy, as the returned value, a branch of a
+     returned `if` or a field of such a literal, and these are neither. Reason (v0.4 run,
+     IR-BODY): its review found these shapes decided by no sentence of CONFORMANCE.md; each is
+     refused by the item it cites, and the codes name the way out that item gives.
+
 591. **A valued edit never writes a file the load cannot read back, and every way out it gives
      makes the op pass (API.md N1, N2, N4, E11, E22, W5; amends 462, 474, 508).** On a `let`
      whose value a `load` or `load.dir` reads, an op whose new file, or whose `Remove`'s Undo would

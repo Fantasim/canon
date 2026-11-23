@@ -76,7 +76,9 @@ SPEC §9.4 lists the constructs. Precisely:
   without a written type stores nothing and is never refused for its type (DECISIONS 575).
 - **Expressions:** literals of the allowed types (a duration literal is its millisecond count); `if
   … else …` expressions; `and`, `or`, `not`; `none`; `??` on any optional value; `== none` and `!=
-  none`; an optional local; `match` expressions (§2.5).
+  none` (on a value never none, a parameter, a local or a read folds to its constant, and any other
+  operand is `E9001` `construct`: folding it would drop its own errors; DECISIONS 590); an optional
+  local; `match` expressions (§2.5).
 - **Arithmetic:** `+ - * /` and unary `-` on integers, `Float`, `Float32` and `Duration`, and `%` on integers, as typed by
   TYPES.md (`Duration * Int`, `Int * Duration`, `Duration / Int`, `Duration / Duration → Float`; two `Float32`s compute in binary32, a mixed pair in `Float`, TYPES.md §7.3);
   every integer type computes as `Int` (TYP-03).
@@ -88,7 +90,9 @@ SPEC §9.4 lists the constructs. Precisely:
 - **Templates:** `"…{x}…"` where every `x` is a `String`, an integer, an enum (written by its Canon name), a `Float`, a `Float32` or a `Duration`, written in its canonical text (STDLIB.md §9.1–§9.3; a `Float32` by its static type, with binary32 digits); an integer or a float of either width may carry any format spec of STDLIB.md §9.5. Every step of that text is defined on the exact value, so each target writes the evaluator's bytes (§3).
 - **Reads:** paths of `self` and of each structured parameter through record fields, optional records
   and cases, ending on a scalar, a list of scalars or a variant; a precomputed method read like a
-  field; an optional record path compared with `none` is read as its presence; enum members.
+  field; an optional record path compared with `none` is read as its presence; enum members. A list
+  is read only with no optional step: one read through an optional step or a case, narrowed or not,
+  is `E9006` `read` (DECISIONS 526, 590).
 - **Lists:** `xs.len()` and `xs[i]` (§3) on a list parameter or read; `for x in xs` (§2.5)
 - **Records:** a record literal or a record path of `self` or of a structured parameter, as the
   returned value or a field of one (§2.6)
@@ -248,7 +252,8 @@ A translated function returns a buildable record, or an optional one, written as
 returned value, a branch of a returned `if` expression, or a field of such a literal. A copy is
 field by field: its leaves are reads, an optional sub-record is its presence then its fields, and it
 checks nothing. A record bound by `let`, passed, compared, spread or selected from a literal is
-`E9001` `record`; a literal omitting a field whose default is computed is `E9001` `default`.
+`E9001` `record`, and so is a call's record result or a `match` arm holding a record where a record
+is returned: neither is a literal nor a copy (DECISIONS 590); a literal omitting a field whose default is computed is `E9001` `default`.
 
 The written fields are computed in the order written, each checked when written as a storage point
 (EVALUATION.md §4.3): sized type or `Duration` range (`E3201`), `Float32` rounding (`E3202`), range
