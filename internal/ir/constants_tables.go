@@ -33,6 +33,9 @@ var (
 	tsHelpers    = strings.Fields("CanonEvalError canonFail canonInt canonAdd canonSub canonMul canonDiv canonMod canonNeg canonAbs canonClamp canonF canonMinF canonMaxF canonClampF canonToInt canonFloor canonCeil canonRound canonDivDuration canonCheckRange canonCheckWidth canonF32 canonFround canonAt canonKeyNotFound CanonMap CanonTable canonTable CanonRow canonFreeze canonList canonIndex canonEnvelope decOrder decTokenKey decToken decText decDecimal decSame decKeys decFail decEntry decGet decIsObject decObject decArray decAt decEmptyObject decEmptyArray decBool decBit decInt decBig decIn decInBig decStrIn decCountIn decUnique decFloat decCompare decHalf decF32 decString decDuration decEnum decCode decBits decKeyed decList decTable decIntKey decBigKey decMap decPairs decParse")
 )
 
+// goTestBinds are the names gen/go's conformance test binds around a split pure's call (gen/go text/conformance.txt): its vectors and loop variable, got and code, its *testing.T and the testing import (CODEGEN.md §5.10).
+var goTestBinds = append(strings.Fields("v vectors got code"), goTestingLocal, goTesting)
+
 // The valid modes of the go, ts and cpp targets: under a refused mode, a collision is reported only when the plan of each has it (decision 213, log-2026-11-01).
 var (
 	goModes  = []Mode{ModeBaked, ModeData, ModeTypes}

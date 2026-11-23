@@ -1,0 +1,48 @@
+/// Split pures named like what the Go conformance test binds.
+package a
+
+/// A point.
+record Point {
+  /// Its x.
+  x: Int
+}
+
+/// n, whatever p.
+@go(name: "V")
+export fn pv(p: Point, n: Int) -> Int { return n }
+
+/// n, whatever p.
+@go(name: "T")
+export fn pt(p: Point, n: Int) -> Int { return n }
+
+/// n, whatever p.
+@go(name: "Vectors")
+export fn pvectors(p: Point, n: Int) -> Int { return n }
+
+/// n, whatever p.
+@go(name: "Testing")
+export fn ptesting(p: Point, n: Int) -> Int { return n }
+
+/// n, whatever p.
+@go(name: "Got")
+export fn pgot(p: Point, n: Int) -> Int { return n }
+
+/// n, whatever p.
+@go(name: "Code")
+export fn pcode(p: Point, n: Int) -> Int { return n }
+
+/// n, whatever p.
+@go(name: "Sum")
+export fn psum(p: Point, n: Int) -> Int { return n }
+
+test "pures" {
+  expect pv({ x: 1 }, 2) == 2
+  expect pt({ x: 1 }, 3) == 3
+  expect pvectors({ x: 1 }, 4) == 4
+  expect ptesting({ x: 1 }, 5) == 5
+  expect pgot({ x: 1 }, 6) == 6
+  expect pcode({ x: 1 }, 7) == 7
+  expect psum({ x: 1 }, 8) == 8
+}
+
+emit go { out: "@out/go/a", package: "a" }

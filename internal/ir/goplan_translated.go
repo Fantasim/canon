@@ -51,10 +51,10 @@ func (pl *GoNamePlan) declarePure(top *nameScope, origin string, fn *ExportFn, s
 	pl.declareVectorFields(p)
 }
 
-// splitPure is a package fn's pure function goLowerFirst(public), with `_` when Go or an import reserves it (`select_`, CODEGEN.md §3.4, §5.10).
+// splitPure is a package fn's pure function goLowerFirst(public), with `_` when Go, an import or the conformance test around its call reserves it (`select_`, `v_`, CODEGEN.md §3.4, §5.10).
 func (pl *GoNamePlan) splitPure(public string) string {
 	pure := goLowerFirst(public)
-	if _, imported := pl.imports[pure]; imported || goReserved(pure) {
+	if _, imported := pl.imports[pure]; imported || goReserved(pure) || slices.Contains(goTestBinds, pure) {
 		return pure + underscore
 	}
 	return pure

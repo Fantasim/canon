@@ -134,6 +134,71 @@ func TestGoPlanSplitsStructuredFns(t *testing.T) {
 	}
 }
 
+// pureNamesSource holds package fns with a structured parameter renamed to each name gen/go's conformance test binds around its call, lowered, and one it does not.
+const pureNamesSource = `package a
+
+/// A point.
+record Point {
+  /// Its x.
+  x: Int
+}
+
+/// n, whatever p.
+@go(name: "V")
+export fn pv(p: Point, n: Int) -> Int { return n }
+
+/// n, whatever p.
+@go(name: "T")
+export fn pt(p: Point, n: Int) -> Int { return n }
+
+/// n, whatever p.
+@go(name: "Vectors")
+export fn pvectors(p: Point, n: Int) -> Int { return n }
+
+/// n, whatever p.
+@go(name: "Testing")
+export fn ptesting(p: Point, n: Int) -> Int { return n }
+
+/// n, whatever p.
+@go(name: "Got")
+export fn pgot(p: Point, n: Int) -> Int { return n }
+
+/// n, whatever p.
+@go(name: "Code")
+export fn pcode(p: Point, n: Int) -> Int { return n }
+
+/// n, whatever p.
+@go(name: "Sum")
+export fn psum(p: Point, n: Int) -> Int { return n }
+
+emit go { out: "@features/a", package: "a" }
+`
+
+// TestGoPlanEscapesTestBoundPures is CODEGEN.md §3.4, §5.10 and DECISIONS 524 (D-STRUCTPARAM): a split pure equal to a name the Go conformance test binds around its call (`v`, `vectors`, its *testing.T `t`, the `testing` import, `got`, `code`) is escaped with `_`; another keeps goLowerFirst(public).
+func TestGoPlanEscapesTestBoundPures(t *testing.T) {
+	w := newWorld(t)
+	w.add(t, "a/a.canon", []byte(pureNamesSource))
+	w.calls = w.fixtureCalls
+	pkgs := w.build(t)
+	if len(pkgs) != 1 {
+		t.Fatalf("%d packages:\n%s", len(pkgs), w.findings(t))
+	}
+	pl := ir.PlanGoNames(pkgs[0], pkgs[0].Emits[0])
+	if probs := pl.Problems(); len(probs) > 0 {
+		t.Fatalf("problems: %v", probs)
+	}
+	want := map[string]string{"pv": "v_", "pt": "t_", "pvectors": "vectors_", "ptesting": "testing_", "pgot": "got_", "pcode": "code_", "psum": "sum"}
+	for _, fn := range pkgs[0].Fns {
+		g := pl.Pure(fn)
+		if g == nil {
+			t.Fatalf("%s has no Go names:\n%s", fn.Name, w.findings(t))
+		}
+		if g.Pure != want[fn.Name] {
+			t.Errorf("%s: pure %q, want %q", fn.Name, g.Pure, want[fn.Name])
+		}
+	}
+}
+
 // TestGoPlanNamesOptionalLocals is DECISIONS 525 (D-OPTPARAM): an optional `let` (a statement or an expression, judged by its value's type, never its body's) or `var` is two Go locals, its value and its ok, the ok escaped once like any local; a non-optional one has none.
 func TestGoPlanNamesOptionalLocals(t *testing.T) {
 	optInt := ir.TypeRef{Kind: types.Optional, Elem: &ir.TypeRef{Kind: types.Int, Bits: 64, Signed: true}}
