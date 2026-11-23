@@ -58,6 +58,7 @@ func (t *translator) binary(e syntax.Expr) PExpr {
 	if arithmetic(op) {
 		ty = t.computed(ty)
 	}
+	a, b = t.widened(a, b)
 	return &Binary{T: ty, Op: op, X: a, Y: b}
 }
 
@@ -105,6 +106,7 @@ func (t *translator) coalesce(x *syntax.BinaryExpr) PExpr {
 		t.refuseScan(x, x.X, x.Y)
 		return nil
 	}
+	read = t.presentWidth(left, read)
 	fallback := t.expr(x.Y)
 	if !present(read, fallback) {
 		return nil

@@ -25,7 +25,7 @@ func ints(lo, hi int64, hasLo, hasHi, incl bool) *types.Bound {
 	return &types.Bound{Lo: types.Limit{I: lo}, Hi: types.Limit{I: hi}, HasLo: hasLo, HasHi: hasHi, HiIncluded: incl}
 }
 
-// CODEGEN.md §5.15 `<R>`: the folded range in Canon's text, ints decimal, floats as binary64 (FloatText), Durations as literals, lengths decimal.
+// CODEGEN.md §5.15 `<R>`: the folded range in Canon's text, ints decimal, Floats as binary64 (FloatText), a Float32's binary32 bounds in binary32 digits (DECISIONS 535 (D-F32BOUND)), Durations as literals, lengths decimal.
 func TestRangeText(t *testing.T) {
 	for _, c := range []struct {
 		t    *ir.TypeRef
@@ -40,7 +40,10 @@ func TestRangeText(t *testing.T) {
 		{level(types.Duration, 0, false, ints(1000, 3600000, true, true, true)), "1s..=1h"},
 		{level(types.Duration, 0, false, ints(-250, 90000, true, true, false)), "-250ms..1m30s"},
 		{level(types.Float, 64, true, floats(0, 1, true, true, false)), "0..1"},
-		{level(types.Float, 32, true, floats(0, 0.1, false, true, true)), "..=0.1"},
+		{level(types.Float, 32, true, floats(0, float64(float32(0.1)), false, true, true)), "..=0.1"},
+		{level(types.Float, 32, true, floats(0, float64(float32(0.05)), true, true, true)), "0..=0.05"},
+		{level(types.Float, 32, true, floats(float64(float32(-0.001)), float64(float32(64)), true, true, false)), "-0.001..64"},
+		{level(types.Float, 64, true, floats(0, float64(float32(0.05)), true, true, true)), "0..=0.05000000074505806"},
 		{level(types.Float, 64, true, floats(-2.5, 1e21, true, true, true)), "-2.5..=1e+21"},
 		{level(types.String, 0, false, ints(0, 16, false, true, true)), "..=16"},
 		{level(types.List, 0, false, ints(1, 0, true, false, false)), "1.."},
@@ -52,7 +55,7 @@ func TestRangeText(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §5.15, DECISIONS 399 (Decision 5): a value, a String's byte length or a collection's element count, then <R>, the same bytes in every target.
+// CODEGEN.md §5.15, DECISIONS 399 (Decision 5): a value, a String's byte length or a collection's element count, then <R>, the same bytes in every target; a Float32's binary32 bound reads as written (DECISIONS 535 (D-F32BOUND): messages do not change).
 func TestRangeFailure(t *testing.T) {
 	for _, c := range []struct {
 		t    *ir.TypeRef
@@ -61,6 +64,7 @@ func TestRangeFailure(t *testing.T) {
 		{intLevel(ints(0, 5, true, true, true)), "expected a value in 0..=5"},
 		{intLevel(ints(-5, 0, true, false, false)), "expected a value in -5.."},
 		{level(types.Float, 64, true, floats(0, 1, true, true, false)), "expected a value in 0..1"},
+		{level(types.Float, 32, true, floats(float64(float32(0.01)), 64, true, true, true)), "expected a value in 0.01..=64"},
 		{level(types.Duration, 0, false, ints(1000, 3600000, true, true, true)), "expected a value in 1s..=1h"},
 		{level(types.String, 0, false, ints(1, 8, true, true, true)), "expected a byte length in 1..=8"},
 		{level(types.List, 0, false, ints(0, 500, false, true, true)), "expected an element count in ..=500"},

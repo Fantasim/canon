@@ -82,6 +82,14 @@ type CallFn struct {
 
 func (n *CallFn) Type() TypeRef { return n.T }
 
+// Convert is X at the other float width T (TYPES.md §6.2; DECISIONS 534): to Float32 rounding, E3202 on overflow, to Float exact; neither is optional: under a Coalesce, X is the optional read's ReadRef and T the element type at the result's width.
+type Convert struct {
+	T TypeRef
+	X PExpr
+}
+
+func (n *Convert) Type() TypeRef { return n.T }
+
 // If evaluates Then or Else as Cond says.
 type If struct {
 	T                TypeRef
@@ -171,7 +179,7 @@ type Stmt interface {
 	stmtNode()
 }
 
-// LetStmt binds Name to Value; Check is a written type whose store checks Value, which converts it (EVALUATION.md §4.3).
+// LetStmt binds Name to Value, already at its width (a Convert); Check is a written type whose store checks Value's range and size (EVALUATION.md §4.3).
 type LetStmt struct {
 	Name  string
 	Value PExpr
@@ -190,7 +198,7 @@ type VarStmt struct {
 
 func (*VarStmt) stmtNode() {}
 
-// AssignStmt stores Value, converted to the var's type T, into Name; `x op= e` is Binary(op, x, e) (EVALUATION.md §4.1).
+// AssignStmt stores Value, already at its width (a Convert), into Name, checked at the var's type T; `x op= e` is Binary(op, x, e) (EVALUATION.md §4.1).
 type AssignStmt struct {
 	Name  string
 	T     TypeRef

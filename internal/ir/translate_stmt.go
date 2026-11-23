@@ -84,17 +84,18 @@ func (t *translator) assignStmt(st syntax.Stmt) Stmt {
 		t.broken = true
 		return nil
 	}
+	ty := t.s.ref(o.Type())
 	var value PExpr
 	if op, isCompound := compoundOps[x.Op]; isCompound {
-		value = t.compound(x, target, op)
+		value = t.compound(x, target, op, ty)
 	} else {
 		value = t.expr(x.Value)
 	}
-	return &AssignStmt{Name: o.Name(), T: t.s.ref(o.Type()), Value: value}
+	return &AssignStmt{Name: o.Name(), T: ty, Value: value}
 }
 
-// compound is `x op e`, x read first (EVALUATION.md §4.1); an operator the subset lacks there (a String `+=`) is refused.
-func (t *translator) compound(x *syntax.AssignStmt, target *syntax.IdentExpr, op Op) PExpr {
+// compound is `x op e`, x read first (EVALUATION.md §4.1), typed from both operands, converted once to the var's width (DECISIONS 534); an operator the subset lacks there (a String `+=`) is refused.
+func (t *translator) compound(x *syntax.AssignStmt, target *syntax.IdentExpr, op Op, store TypeRef) PExpr {
 	if !t.operandsFit(op, target, x.Value) {
 		t.refuseScan(x, x.Value)
 		return nil
@@ -103,7 +104,12 @@ func (t *translator) compound(x *syntax.AssignStmt, target *syntax.IdentExpr, op
 	if !present(old, v) {
 		return nil
 	}
-	return &Binary{T: t.computed(t.typ(target)), Op: op, X: old, Y: v}
+	old, v = t.widened(old, v)
+	ty := t.computed(t.typ(target))
+	if ty.Kind == types.Float {
+		ty = t.computed(old.Type())
+	}
+	return t.toWidth(&Binary{T: ty, Op: op, X: old, Y: v}, store)
 }
 
 func (t *translator) ifStmt(st syntax.Stmt) Stmt {

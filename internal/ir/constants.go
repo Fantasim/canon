@@ -67,6 +67,7 @@ const (
 	BuiltinFloor
 	BuiltinCeil
 	BuiltinRound
+	BuiltinFloat32
 )
 
 // The built-in functions and conversions of the portable subset, by name (CONFORMANCE.md §2.2).
@@ -356,7 +357,6 @@ const (
 	goScopeLocals      = "locals"
 	goScopeConformance = "conformance imports"
 	goInt64Bits        = 64
-	goFloat32Bits      = 32
 )
 
 // Make hooks, rows and readers of other packages' classes (CODEGEN.md §2.8, §5.9, §5.14; DECISIONS 323).
@@ -483,7 +483,7 @@ const (
 	SideEnd
 )
 
-// The words of bound constants and range texts, a bound's float width (binary64, a Float32's too), and the decoders' refinement failures, the same bytes in every target (CODEGEN.md §5.15).
+// The words of bound constants and range texts, a Float bound's width, and the decoders' refinement failures, the same bytes in every target (CODEGEN.md §5.15).
 const (
 	boundElem                                = "Elem"
 	boundKey                                 = "Key"

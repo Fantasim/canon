@@ -50,6 +50,8 @@ func pexprChildren(n PExpr) []PExpr {
 	switch x := n.(type) {
 	case *Unary:
 		return nodes(x.X)
+	case *Convert:
+		return nodes(x.X)
 	case *Binary:
 		return nodes(x.X, x.Y)
 	case *Call:

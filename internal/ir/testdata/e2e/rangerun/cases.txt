@@ -35,7 +35,8 @@ float-exponent ~~ "f":0.5 ~~ "f":5e-1 ~~ ok
 float-minus-zero ~~ "f":0.5 ~~ "f":-0.0 ~~ ok
 f32-overflow ~~ "f32":0.0625 ~~ "f32":1e40 ~~ f32: expected a number that fits Float32
 dur-negative ~~ "d":2000 ~~ "d":-5 ~~ d: expected a value in 1s..=1h
-f32-tenth ~~ "f32":0.0625 ~~ "f32":0.1 ~~ f32: expected a value in ..=0.1
+f32-tenth ~~ "f32":0.0625 ~~ "f32":0.1 ~~ ok
+f32-above ~~ "f32":0.0625 ~~ "f32":0.1000001 ~~ f32: expected a value in ..=0.1
 f32-below ~~ "f32":0.0625 ~~ "f32":0.09999 ~~ ok
 dur-lo-in ~~ "d":2000 ~~ "d":1000 ~~ ok
 dur-lo-out ~~ "d":2000 ~~ "d":999 ~~ d: expected a value in 1s..=1h

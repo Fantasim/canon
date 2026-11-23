@@ -57,10 +57,11 @@ var portableBuiltins = map[string]builtinSpec{
 	"round": {fn: BuiltinRound, arity: 1, kinds: floatKinds},
 }
 
-// portableConversions are `Float(i)` and `Int(f)` with the kind each reads (CONFORMANCE.md §3).
+// portableConversions are `Float(i)`, `Float32(x)` and `Int(f)` with the kinds each reads (CONFORMANCE.md §3); widthConversion takes a Float32 argument.
 var portableConversions = map[string]builtinSpec{
-	convFloat: {fn: BuiltinFloat, arity: 1, kinds: kindSet(types.Int)},
-	convInt:   {fn: BuiltinInt, arity: 1, kinds: floatKinds},
+	convFloat:                  {fn: BuiltinFloat, arity: 1, kinds: kindSet(types.Int)},
+	types.Float32Type.String(): {fn: BuiltinFloat32, arity: 1, kinds: kindSet(types.Int, types.Float)},
+	convInt:                    {fn: BuiltinInt, arity: 1, kinds: floatKinds},
 }
 
 // binaryOps are the portable binary operators by token (CONFORMANCE.md §2.2).

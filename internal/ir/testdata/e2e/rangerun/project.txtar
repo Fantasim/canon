@@ -58,7 +58,7 @@ record Probe {
   ex: Int(..5)
   /// A float.
   f: Float(0.0..1.0)
-  /// A Float32, judged in binary64.
+  /// A Float32, judged in binary32.
   f32: Float32(..=0.1)
   /// A Duration read in milliseconds.
   d: Duration(1s..=1h) @json(unit: ms)

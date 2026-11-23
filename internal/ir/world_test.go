@@ -274,7 +274,11 @@ func fold(e syntax.Expr, info *check.Info) (value.Value, bool) {
 	case *syntax.IntLit:
 		return &value.Int{V: x.Value.Int64(), T: t}, x.Value.IsInt64()
 	case *syntax.FloatLit:
-		f, err := strconv.ParseFloat(x.Coef.String()+"e"+strconv.FormatInt(x.Exp, 10), 64)
+		bits := 64
+		if t != nil && t.Base() == types.Type(types.Float32Type) {
+			bits = 32 // a Float32 literal rounds once to binary32, as the evaluator's (TYPES.md §5.3)
+		}
+		f, err := strconv.ParseFloat(x.Coef.String()+"e"+strconv.FormatInt(x.Exp, 10), bits)
 		if x.Neg {
 			f = -f
 		}

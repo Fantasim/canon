@@ -8,7 +8,7 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// translated marks what gen/go writes for a translated fn (CODEGEN.md §5.10; CONFORMANCE.md §2.3, §3): rt for the entry and exit checks, a public method's Duration conversions and every checked operation, time for a method's Duration, strconv for an integer in a template, math for a -0.0, and the package of each enum and key it names.
+// translated marks what gen/go writes for a translated fn (CODEGEN.md §5.10; CONFORMANCE.md §2.3, §3): rt for the entry and exit checks (a Float32 result rounds nothing: a Convert rounds the value returned, DECISIONS 534 (D-F32ARITH)), a public method's Duration conversions and every checked operation, time for a method's Duration, strconv for an integer in a template, math for a -0.0, and the package of each enum and key it names.
 func (u *goImportUse) translated(fn *ExportFn, method bool) {
 	for _, p := range fn.Params {
 		u.pureSig(p.Type, method)
@@ -16,9 +16,8 @@ func (u *goImportUse) translated(fn *ExportFn, method bool) {
 		u.std[GoRT] = u.std[GoRT] || p.Type.Kind == types.Float || goChecksWidth(p.Type) || bound
 	}
 	u.pureSig(fn.Result, method)
-	f32 := fn.Result.Kind == types.Float && fn.Result.Bits == goFloat32Bits
 	bound := u.bound(fn.ResultRange)
-	u.std[GoRT] = u.std[GoRT] || goChecksWidth(fn.Result) || f32 || bound
+	u.std[GoRT] = u.std[GoRT] || goChecksWidth(fn.Result) || bound
 	for _, r := range fn.Reads {
 		u.pkgRef(&r.Type)
 		u.std[GoRT] = u.std[GoRT] || method && r.Type.Kind == types.Duration
@@ -77,6 +76,8 @@ func (u *goImportUse) node(n PExpr) {
 		u.std[goMath] = u.std[goMath] || isFloat && negZero(f.V)
 	case *Unary:
 		u.std[GoRT] = u.std[GoRT] || x.Op == OpNeg
+	case *Convert:
+		u.std[GoRT] = u.std[GoRT] || rounds(x)
 	case *Binary:
 		u.std[GoRT] = u.std[GoRT] || goCheckedOps[x.Op]
 	case *Call:
@@ -111,13 +112,13 @@ func (u *goImportUse) stmt(s Stmt) {
 	}
 }
 
-// storeChecks marks the checks storing into t writes, as a result's exit (CONFORMANCE.md §2.2, §2.3): rt for a sized type, a Duration, a Float32 rounding or a range refinement, math for a -0.0 bound.
+// storeChecks marks the checks storing into t writes, as a result's exit (CONFORMANCE.md §2.2, §2.3): rt for a sized type, a Duration or a range refinement, math for a -0.0 bound; a Float32 store rounds nothing, the stored value being a Float32 already (a Convert rounds it, DECISIONS 534 (D-F32ARITH)).
 func (u *goImportUse) storeChecks(t *TypeRef) {
 	if t == nil {
 		return
 	}
 	bound := u.bound(t.Range)
-	u.std[GoRT] = u.std[GoRT] || bound || goChecksWidth(*t) || t.Kind == types.Float && t.Bits == goFloat32Bits
+	u.std[GoRT] = u.std[GoRT] || bound || goChecksWidth(*t)
 }
 
 // match marks a switch: the package of the enum or variant its labels name, and rt for the default a match without `_` signals E8304 from (CODEGEN.md §5.10).
@@ -129,7 +130,14 @@ func (u *goImportUse) match(x PExpr, arms []*MatchArm) {
 	u.std[GoRT] = u.std[GoRT] || !HasDefault(arms)
 }
 
-// nativeCall reports a built-in gen/go writes as Go's own: min and max of integers.
+// nativeCall reports a built-in gen/go writes as Go's own: min and max of integers, Float32 of an integer (float32(i), CONFORMANCE.md §3).
 func nativeCall(x *Call) bool {
-	return (x.Fn == BuiltinMin || x.Fn == BuiltinMax) && len(x.Args) > 0 && x.Args[0].Type().Kind != types.Float
+	if len(x.Args) == 0 {
+		return false
+	}
+	k := x.Args[0].Type().Kind
+	return (x.Fn == BuiltinMin || x.Fn == BuiltinMax) && k != types.Float || x.Fn == BuiltinFloat32 && k == types.Int
 }
+
+// rounds reports a Convert to Float32, rt.ToFloat32's (E3202); a widening is float64(x).
+func rounds(x *Convert) bool { return binary32(x.T) }

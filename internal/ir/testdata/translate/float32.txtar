@@ -1,0 +1,296 @@
+CONFORMANCE.md §2.2, §2.3 (DECISIONS 534 (D-F32ARITH), 535 (D-F32BOUND), 536 (D-F32FIX)): every Float32 operation of a translated
+body is at binary32 in the IR. Two Float32 operands give a Float32 node; a Float32 beside a Float is widened by a Convert to
+Float and the operation is a Float, a comparison too; unary minus keeps the width; a float or integer literal beside a
+Float32 is a Float32 literal, and a Float without one. Float32(x) of an Int or a Float is the built-in Float32, of a Float32
+or a literal the value itself; Float(x) of a Float32 is a widening Convert. abs, min, max and clamp of Float32s are Float32s,
+of mixed widths Floats over widened arguments; floor, ceil, round and Int widen a Float32; sqrt and pow stay outside the
+subset. Every position that expects the other width converts: an if, match or ?? branch, a let, var or assignment, a
+compound assignment's store (its Binary typed from both operands, rounded once to the var), a return, a call's argument
+(the Float y / 3.0 is rounded before half). A Float32 refinement's bounds are binary32 and read in binary32 digits.
+-- a/a.canon --
+package a
+
+/// A tone.
+enum Tone { soft, loud, mid }
+
+/// A record of Float32s.
+record Gauge {
+  /// A level.
+  level: Float32
+  /// A scale.
+  scale: Float32
+  /// An optional reading.
+  reading: Float32?
+  /// An optional Float.
+  wide: Float?
+
+  /// The level times k, in binary32.
+  export fn scaled(self, k: Float32) -> Float32 {
+    return level * scale * k
+  }
+
+  /// A ?? whose literal fallback is a Float32.
+  export fn orHalf(self, k: Float32) -> Float32 {
+    return (reading ?? 0.5) * k
+  }
+
+  /// A ?? joined at Float: the read's value widens.
+  export fn orWide(self, f: Float) -> Float {
+    return reading ?? f
+  }
+
+  /// A ?? at a Float32 position: the Float read's value rounds.
+  export fn orRound(self, k: Float32) -> Float32 {
+    let r: Float32 = wide ?? 0.25
+    return r * k
+  }
+}
+
+/// Binary32 operations and unary minus.
+export fn ops(x: Float32, y: Float32) -> Float32 {
+  return -(x * y + x / y - 1.5)
+}
+
+/// Mixed widths: the Float32 operand widens.
+export fn mixed(x: Float32, f: Float) -> Float {
+  return x + f * x
+}
+
+/// Comparisons at binary32, or after widening.
+export fn compare(x: Float32, f: Float) -> Bool {
+  return x < f and x == 0.1 and f >= x and x != 1
+}
+
+/// Literals beside a Float32 adopt it.
+export fn lits(x: Float32) -> Float32 {
+  return x * 3 + 0.1 - -0.5
+}
+
+/// A named Float beside a Float32: the operation is a Float.
+export fn lits64(x: Float32) -> Float {
+  let k = 0.1
+  return x * k
+}
+
+/// Explicit conversions.
+export fn convs(n: Int, f: Float, x: Float32) -> Float {
+  let a = Float32(n)
+  let b = Float32(f)
+  let c = Float32(0.1)
+  let d = Float32(x)
+  let e = Float(x)
+  let g = Float32(3)
+  return Float(a + b + c + d + g) + e + Float(n)
+}
+
+/// Built-ins at binary32.
+export fn builtins(x: Float32, y: Float32) -> Float32 {
+  return clamp(abs(min(x, y) - max(x, 0.5, y)), 0.0, 1.0)
+}
+
+/// Built-ins over mixed widths.
+export fn builtinsMixed(x: Float32, f: Float) -> Float {
+  return min(x, f) + max(f, x) + clamp(x, 0.0, f)
+}
+
+/// Roundings widen a Float32.
+export fn roundings(x: Float32) -> Int {
+  return floor(x) + ceil(x) + round(x) + Int(x)
+}
+
+/// Joins of if and match.
+export fn joins(c: Bool, x: Float32, f: Float, t: Tone) -> Float {
+  let lit = if c { x } else { 0.5 }
+  let wide = if c { x } else { f }
+  let m = match t {
+    soft => x
+    loud => f
+    mid => 0.25
+  }
+  let m32 = match t {
+    soft => x
+    _ => 2
+  }
+  return lit + wide + m + m32
+}
+
+/// Locals of each width, assignments and compound assignments.
+export fn locals(x: Float32, f: Float) -> Float32 {
+  let a: Float32 = f
+  let b: Float = x
+  let c = x
+  var s: Float32 = 0.0
+  var w: Float = 0
+  s += x
+  s += f
+  s -= 1
+  s = f
+  w += x
+  w *= f
+  w = s
+  return s + a + Float32(b) + c + Float32(w)
+}
+
+/// A binary32 loop accumulator.
+export fn accumulate(x: Float32, n: Int(0..=10)) -> Float32 {
+  var total: Float32 = 0.0
+  for i in 0..n {
+    total += x * Float32(i)
+  }
+  return total
+}
+
+/// Halves x in binary32.
+export fn half(x: Float32) -> Float32 {
+  return x / 2.0
+}
+
+/// Calls half with a Float: the argument rounds first.
+export fn caller(y: Float) -> Float {
+  return half(y / 3.0)
+}
+
+/// A refined Float32 parameter and result.
+export fn refined(x: Float32(0.0..=0.05)) -> Float32(..=0.1) {
+  return x
+}
+
+/// A Float result rounded to Float32, a Float32 widened to Float.
+export fn narrow(f: Float) -> Float32 {
+  return f
+}
+
+/// Widens x.
+export fn widen(x: Float32) -> Float {
+  return x
+}
+
+/// sqrt stays outside the subset.
+export fn root(x: Float32) -> Float32 {
+  return sqrt(x)
+}
+
+/// pow has no Float32 form and stays outside the subset.
+export fn power(x: Float32) -> Float {
+  return pow(x, 2.0)
+}
+
+test "gauge" {
+  let g: Gauge = { level: 0.5, scale: 2.0, reading: none, wide: none }
+  expect g.scaled(1.0) == 1.0
+  expect g.orHalf(1.0) == 0.5
+  expect g.orWide(1.0) == 1.0
+  expect g.orRound(1.0) == 0.25
+}
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package a dir=a
+fn Gauge.scaled file=a.canon order=0 kind=translated
+  read 0 level [level] Float32 opt=false
+  read 1 scale [scale] Float32 opt=false
+  body (*:Float32 (*:Float32 read0:Float32 read1:Float32) param0:Float32)
+fn Gauge.orHalf file=a.canon order=1 kind=translated
+  read 0 reading [reading] Float32 opt=true
+  body (*:Float32 (??:Float32 read0:Float32 0.5:Float32) param0:Float32)
+fn Gauge.orWide file=a.canon order=2 kind=translated
+  read 0 reading [reading] Float32 opt=true
+  body (??:Float (convert:Float read0:Float32) param0:Float)
+fn Gauge.orRound file=a.canon order=3 kind=translated
+  read 0 wide [wide] Float opt=true
+  body {:Float32
+    let r check Float32 = (??:Float32 (convert:Float32 read0:Float) 0.25:Float32)
+    return (*:Float32 r:Float32 param0:Float32)
+  }
+fn ops file=a.canon order=4 kind=translated
+  body (neg:Float32 (-:Float32 (+:Float32 (*:Float32 param0:Float32 param1:Float32) (/:Float32 param0:Float32 param1:Float32)) 1.5:Float32))
+fn mixed file=a.canon order=5 kind=translated
+  body (+:Float (convert:Float param0:Float32) (*:Float param1:Float (convert:Float param0:Float32)))
+fn compare file=a.canon order=6 kind=translated
+  body (and:Bool (and:Bool (and:Bool (<:Bool (convert:Float param0:Float32) param1:Float) (==:Bool param0:Float32 0.1:Float32)) (>=:Bool param1:Float (convert:Float param0:Float32))) (!=:Bool param0:Float32 1:Float32))
+fn lits file=a.canon order=7 kind=translated
+  body (-:Float32 (+:Float32 (*:Float32 param0:Float32 3:Float32) 0.1:Float32) -0.5:Float32)
+fn lits64 file=a.canon order=8 kind=translated
+  body {:Float
+    let k = 0.1:Float
+    return (*:Float (convert:Float param0:Float32) k:Float)
+  }
+fn convs file=a.canon order=9 kind=translated
+  body {:Float
+    let a = (Float32:Float32 param0:Int)
+    let b = (Float32:Float32 param1:Float)
+    let c = 0.1:Float32
+    let d = param2:Float32
+    let e = (convert:Float param2:Float32)
+    let g = (Float32:Float32 3:Int)
+    return (+:Float (+:Float (convert:Float (+:Float32 (+:Float32 (+:Float32 (+:Float32 a:Float32 b:Float32) c:Float32) d:Float32) g:Float32)) e:Float) (Float:Float param0:Int))
+  }
+fn builtins file=a.canon order=10 kind=translated
+  body (clamp:Float32 (abs:Float32 (-:Float32 (min:Float32 param0:Float32 param1:Float32) (max:Float32 param0:Float32 0.5:Float32 param1:Float32))) 0:Float32 1:Float32)
+fn builtinsMixed file=a.canon order=11 kind=translated
+  body (+:Float (+:Float (min:Float (convert:Float param0:Float32) param1:Float) (max:Float param1:Float (convert:Float param0:Float32))) (clamp:Float (convert:Float param0:Float32) 0:Float param1:Float))
+fn roundings file=a.canon order=12 kind=translated
+  body (+:Int (+:Int (+:Int (floor:Int (convert:Float param0:Float32)) (ceil:Int (convert:Float param0:Float32))) (round:Int (convert:Float param0:Float32))) (Int:Int (convert:Float param0:Float32)))
+fn joins file=a.canon order=13 kind=translated
+  body {:Float
+    let lit = (if:Float32 param0:Bool
+      then param1:Float32
+      else 0.5:Float32)
+    let wide = (if:Float param0:Bool
+      then (convert:Float param1:Float32)
+      else param2:Float)
+    let m = (match:Float param3:a.Tone
+        case [0] => (convert:Float param1:Float32)
+        case [1] => param2:Float
+        case [2] => 0.25:Float
+        default E8304)
+    let m32 = (match:Float32 param3:a.Tone
+        case [0] => param1:Float32
+        default => 2:Float32)
+    return (+:Float (+:Float (+:Float (convert:Float lit:Float32) wide:Float) m:Float) (convert:Float m32:Float32))
+  }
+fn locals file=a.canon order=14 kind=translated
+  body {:Float32
+    let a check Float32 = (convert:Float32 param1:Float)
+    let b = (convert:Float param0:Float32)
+    let c = param0:Float32
+    var s:Float32 check Float32 = 0:Float32
+    var w:Float = 0:Float
+    s:Float32 := (+:Float32 s:Float32 param0:Float32)
+    s:Float32 := (convert:Float32 (+:Float (convert:Float s:Float32) param1:Float))
+    s:Float32 := (-:Float32 s:Float32 1:Float32)
+    s:Float32 := (convert:Float32 param1:Float)
+    w:Float := (+:Float w:Float (convert:Float param0:Float32))
+    w:Float := (*:Float w:Float param1:Float)
+    w:Float := (convert:Float s:Float32)
+    return (+:Float32 (+:Float32 (+:Float32 (+:Float32 s:Float32 a:Float32) (Float32:Float32 b:Float)) c:Float32) (Float32:Float32 w:Float))
+  }
+fn accumulate file=a.canon order=15 kind=translated
+  body {:Float32
+    var total:Float32 check Float32 = 0:Float32
+    for i in 0:Int..param1:Int(0..=10) inclusive=false {:Float32
+      total:Float32 := (+:Float32 total:Float32 (*:Float32 param0:Float32 (Float32:Float32 i:Int)))
+    }
+    return total:Float32
+  }
+fn half file=a.canon order=16 kind=translated
+  body (/:Float32 param0:Float32 2:Float32)
+fn caller file=a.canon order=17 kind=translated
+  body (convert:Float (call half:Float32 (convert:Float32 (/:Float param0:Float 3:Float))))
+fn refined file=a.canon order=18 kind=translated
+  body param0:Float32(0..=0.05)
+fn narrow file=a.canon order=19 kind=translated
+  body (convert:Float32 param0:Float)
+fn widen file=a.canon order=20 kind=translated
+  body (convert:Float param0:Float32)
+fn root file=a.canon order=21 kind=translated
+  body none
+fn power file=a.canon order=22 kind=translated
+  body none
+error[E9001]  a/a.canon:160:10
+  sqrt(x) is not allowed in translated function root: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:165:10
+  pow(x, 2.0) is not allowed in translated function power: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+2 errors, 0 warnings in 1 package (…)

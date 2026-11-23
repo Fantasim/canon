@@ -23,6 +23,8 @@ var (
 	lwHugeArg = &ParamRef{T: lwHuge, Index: 3}
 	lwCond    = &ParamRef{T: TypeRef{Kind: types.Bool}, Index: 4}
 	lwHeavy   = &ExportFn{Name: "heavy", Kind: FnTranslated}
+	lwF32     = TypeRef{Kind: types.Float, Bits: types.Float32Type.Bits} // a Convert's call is work too (DECISIONS 534 (D-F32ARITH))
+	lwF64     = TypeRef{Kind: types.Float, Bits: types.FloatType.Bits}
 )
 
 func lwLit(n int64) PExpr { return &Lit{T: lwAny, V: &value.Int{V: n, T: types.IntType}} }
@@ -81,6 +83,7 @@ func TestLoopWork(t *testing.T) {
 		{"inclusive, equal", lwBlk(lwIncl(lwLit(3), lwLit(3))), 1},
 		{"open range", lwBlk(open), math.MaxUint64},
 		{"translated call", lwBlk(lwUpto(lwLit(0), lwLit(2), &AssignStmt{Name: "t", T: lwAny, Value: &CallFn{T: lwAny, Fn: lwHeavy}})), 2 * (1 + 600_000)},
+		{"translated call under a Convert", lwBlk(lwUpto(lwLit(0), lwLit(2), &AssignStmt{Name: "t", T: lwF32, Value: &Convert{T: lwF32, X: &CallFn{T: lwF64, Fn: lwHeavy}}})), 2 * (1 + 600_000)},
 		{"if takes its larger branch", lwBlk(lwUpto(lwLit(0), lwLit(4), &IfStmt{Cond: lwCond, Then: lwBlk(lwInner(lwLit(0), lwLit(3))), Else: lwBlk(lwInner(lwLit(0), lwLit(7)))})), 4 * (1 + 7)},
 		{"match takes its larger arm", lwBlk(lwUpto(lwLit(0), lwLit(4), &MatchStmt{X: lwCond, Arms: arms})), 4 * (1 + 6)},
 		{"list counts one", lwBlk(&ForList{Var: "x", List: list, Body: lwBlk(lwInner(lwLit(0), lwLit(9)))}), 1 + 9},

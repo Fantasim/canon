@@ -66,7 +66,7 @@ record Probe {
   p: P(k)
   /// A ref.
   item: ref items
-  /// A Float32 bound, binary64.
+  /// A Float32 bound, binary32.
   ratio: Float32(..=0.1)
   /// A Duration, in ms.
   wait: Duration(1s..=1h)
@@ -140,7 +140,7 @@ func upTo(hi int64) *types.Bound {
 	return &types.Bound{Hi: types.Limit{I: hi}, HasHi: true, HiIncluded: true}
 }
 
-// TYPES.md §7.4, CODEGEN.md §5.15, DECISIONS 399: each TypeRef level carries its own range or length refinement, an alias chain's ranges intersected, folded; nil where the level has none and on a ref's key.
+// TYPES.md §7.4, CODEGEN.md §5.15, DECISIONS 399, 535: each TypeRef level carries its own range or length refinement, an alias chain's ranges intersected, folded (a Float32's in binary32); nil where the level has none and on a ref's key.
 func TestTypeRefRange(t *testing.T) {
 	p := rangePackage(t)
 	f := func(name string) *ir.TypeRef { return &probeField(t, p, name).Type }
@@ -178,7 +178,7 @@ func TestTypeRefRange(t *testing.T) {
 		{"dependent branch", &dep.Branches[0].Type, incl(1, 3)},
 		{"ref", f("item"), nil},
 		{"ref key", f("item").Key, nil},
-		{"Float32 in binary64", f("ratio"), &types.Bound{Hi: types.Limit{F: 0.1}, HasHi: true, HiIncluded: true}},
+		{"Float32 in binary32", f("ratio"), &types.Bound{Hi: types.Limit{F: float64(float32(0.1))}, HasHi: true, HiIncluded: true}},
 		{"Duration in ms", f("wait"), incl(1000, 3600000)},
 		{"input", f("limit"), incl(1, 50)},
 		{"fn param", &probe.Methods[0].Params[0].Type, incl(0, 10)},
@@ -192,8 +192,8 @@ func TestTypeRefRange(t *testing.T) {
 			t.Errorf("%s: Range = %+v, want %+v", c.name, c.got.Range, c.want)
 		}
 	}
-	if r := f("ratio").Range; r == nil || r.Hi.F != 0.1 {
-		t.Errorf("Float32(..=0.1): Hi.F = %+v, want 0.1 exactly", r)
+	if r := f("ratio").Range; r == nil || r.Hi.F != float64(float32(0.1)) {
+		t.Errorf("Float32(..=0.1): Hi.F = %+v, want 0.1's binary32 value (DECISIONS 535 (D-F32BOUND))", r)
 	}
 }
 

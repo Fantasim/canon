@@ -15,7 +15,7 @@ type builtinSpec struct {
 	kinds    map[types.Kind]bool
 }
 
-// call is a precomputed method of self (a read), an export fn of the package, a built-in, `Float(i)` or `Int(f)` (CONFORMANCE.md §2.2); any other call is refused.
+// call is a precomputed method of self (a read), an export fn of the package, a built-in, `Float(x)`, `Float32(x)` or `Int(f)` (CONFORMANCE.md §2.2); any other call is refused.
 func (t *translator) call(e syntax.Expr) PExpr {
 	x := e.(*syntax.CallExpr)
 	c := t.s.info.Calls[x]
@@ -36,7 +36,11 @@ func (t *translator) call(e syntax.Expr) PExpr {
 	case c.Kind == check.CalleeBuiltin && byName:
 		return t.builtin(x, portableBuiltins[c.Builtin])
 	case c.Kind == check.CalleeConvert && byName:
-		return t.builtin(x, portableConversions[c.Builtin])
+		spec := portableConversions[c.Builtin]
+		if n, isWidth := t.widthConversion(x, spec); isWidth {
+			return n
+		}
+		return t.builtin(x, spec)
 	}
 	operands := argValues(x)
 	if sel, ok := x.Fun.(*syntax.SelectorExpr); ok {

@@ -46,11 +46,14 @@ func (t *translator) expr(e syntax.Expr) PExpr {
 	return n
 }
 
-// convert applies e's conversion: only an integer literal read as a Float is portable; a refused one names its `let`; one to a refused result type (E9004) is not judged.
+// convert applies e's conversion: an integer literal read as a float or a float's width (DECISIONS 534) is portable; a refused one names its `let`; one to a refused result type (E9004) is not judged.
 func (t *translator) convert(e syntax.Expr, n PExpr) PExpr {
 	conv := t.s.info.Conv[e]
 	if conv == nil || (t.badRes && types.Identical(conv.To, t.site.sig.Result)) {
 		return n
+	}
+	if isWidthConv(conv) {
+		return t.widthConv(n, conv)
 	}
 	lit, isLit := n.(*Lit)
 	if isLit && conv.Kind == check.ConvEntryToRef && isRefLit(lit) {
@@ -64,10 +67,7 @@ func (t *translator) convert(e syntax.Expr, n PExpr) PExpr {
 		}
 		return nil
 	}
-	if i, isInt := lit.V.(*value.Int); isInt {
-		return &Lit{T: t.s.ref(conv.To), V: &value.Float{V: float64(i.V), T: types.FloatType}}
-	}
-	return &Lit{T: t.s.ref(conv.To), V: lit.V}
+	return &Lit{T: t.s.ref(conv.To), V: floatAt(lit.V, widthOf(conv.To))}
 }
 
 // isRefLit reports a literal holding a ref's key, what entry builds.
@@ -115,13 +115,13 @@ func (t *translator) typ(e syntax.Expr) TypeRef {
 	return t.s.ref(ty)
 }
 
-// computed is the type an operation computes in: every integer is Int, every float Float (TYP-03, CONFORMANCE.md §2.3).
+// computed is the type an operation computes in: every integer is Int (TYP-03, CONFORMANCE.md §2.3), a float at its width (DECISIONS 534).
 func (t *translator) computed(tr TypeRef) TypeRef {
 	switch tr.Kind {
 	case types.Int:
 		return t.s.ref(types.IntType)
 	case types.Float:
-		return t.s.ref(types.FloatType)
+		return t.floatRef(tr)
 	default:
 		return tr
 	}

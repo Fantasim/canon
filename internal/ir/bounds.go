@@ -115,21 +115,24 @@ func RangeText(t *TypeRef) string {
 	}
 	r, s := t.Range, ""
 	if r.HasLo {
-		s = limitText(r.Lo, t.Kind)
+		s = limitText(r.Lo, t)
 	}
 	switch {
 	case !r.HasHi:
 		return s + rangeExclusive
 	case r.HiIncluded:
-		return s + rangeInclusive + limitText(r.Hi, t.Kind)
+		return s + rangeInclusive + limitText(r.Hi, t)
 	}
-	return s + rangeExclusive + limitText(r.Hi, t.Kind)
+	return s + rangeExclusive + limitText(r.Hi, t)
 }
 
-// limitText is one bound: a binary64 float (also of Float32, TYPES.md §7.3), a Duration literal, else a decimal integer.
-func limitText(l types.Limit, k types.Kind) string {
-	switch k {
+// limitText is one bound of t: a Float's in binary64 digits, a Float32's in binary32 digits (DECISIONS 535), a Duration literal, else a decimal integer.
+func limitText(l types.Limit, t *TypeRef) string {
+	switch t.Kind {
 	case types.Float:
+		if binary32(*t) {
+			return types.FloatText(l.F, t.Bits)
+		}
 		return types.FloatText(l.F, rangeFloatBits)
 	case types.Duration:
 		return types.DurationText(l.I)

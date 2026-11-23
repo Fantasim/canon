@@ -232,8 +232,8 @@ fn shared file=a.canon order=6 kind=translated
   }
 fn stored file=a.canon order=7 kind=translated
   body {:Int
-    var g:Float32 check Float32 = param0:Float
-    g:Float32 := (*:Float g:Float32 2:Float)
+    var g:Float32 check Float32 = (convert:Float32 param0:Float)
+    g:Float32 := (*:Float32 g:Float32 2:Float32)
     var k:Int(0..=9) check Int(0..=9) = param1:Int
     k:Int(0..=9) := (+:Int k:Int(0..=9) 1:Int)
     return k:Int(0..=9)

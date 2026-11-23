@@ -31,10 +31,38 @@ func TestTranslatedBodies(t *testing.T) {
 		var b strings.Builder
 		for _, p := range w.build(t) {
 			dumpFns(&b, p)
+			convertsChangeWidth(t, p)
 		}
 		b.WriteString(w.findings(t))
 		return []byte(b.String())
 	}, golden.Expected(bodiesFile))
+}
+
+// convertsChangeWidth is DECISIONS 534 (D-F32ARITH)'s Convert: every one changes a float's width, and neither side is optional.
+func convertsChangeWidth(t *testing.T, p *ir.Package) {
+	t.Helper()
+	var fns []*ir.ExportFn
+	for _, ty := range p.Types {
+		switch x := ty.(type) {
+		case *ir.Record:
+			fns = append(fns, x.Methods...)
+		case *ir.Variant:
+			for _, c := range x.Cases {
+				fns = append(fns, c.Methods...)
+			}
+		}
+	}
+	for _, fn := range append(fns, p.Fns...) {
+		ir.Inspect(fn.Body, func(n ir.PExpr) bool {
+			if c, ok := n.(*ir.Convert); ok {
+				to, from := c.T, c.X.Type()
+				if to.Kind != types.Float || from.Kind != types.Float || to.Bits == from.Bits {
+					t.Errorf("%s: Convert from %s to %s changes no float width", fn.Name, typeText(&from), typeText(&to))
+				}
+			}
+			return true
+		})
+	}
 }
 
 // ownedFn is an export fn with the name messages give it.
@@ -79,7 +107,7 @@ func appendOwned(out []ownedFn, owner string, fns []*ir.ExportFn) []ownedFn {
 
 var (
 	opNames      = []string{"+", "-", "*", "/", "%", "neg", "not", "and", "or", "==", "!=", "<", "<=", ">", ">="}
-	builtinNames = []string{"Float", "Int", "min", "max", "abs", "clamp", "floor", "ceil", "round"}
+	builtinNames = []string{"Float", "Int", "min", "max", "abs", "clamp", "floor", "ceil", "round", "Float32"}
 )
 
 // pexprText prints a body as an s-expression, each node with its type; `let` and `if` break lines.
@@ -98,6 +126,8 @@ func pexprText(n ir.PExpr, indent string) string {
 		return fmt.Sprintf("%s:%s", x.Name, typeText(&x.T))
 	case *ir.Unary:
 		return fmt.Sprintf("(%s:%s %s)", opNames[x.Op], typeText(&x.T), pexprText(x.X, in))
+	case *ir.Convert:
+		return fmt.Sprintf("(convert:%s %s)", typeText(&x.T), pexprText(x.X, in))
 	case *ir.Binary:
 		return fmt.Sprintf("(%s:%s %s %s)", opNames[x.Op], typeText(&x.T), pexprText(x.X, in), pexprText(x.Y, in))
 	case *ir.Call:
