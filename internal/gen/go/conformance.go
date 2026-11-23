@@ -88,7 +88,7 @@ func (g *gen) testView(p *pure) (view testView, optional bool) {
 		Name: p.plan.Test, T: p.plan.TestLocal, Testing: g.use(testingPkg, testingPkg),
 		Result: g.pureType(p.fn.Result), Fields: parts.fields,
 	}
-	view.Call = p.plan.Pure + lparen + strings.Join(parts.args, listSep) + rparen
+	view.Call = g.callOf(p, fieldArgs(parts))
 	if p.fn.Result.Kind == types.Float {
 		view.Math = g.use(mathPkg, mathPkg)
 		view.Bits = bitsFn(p.fn.Result)

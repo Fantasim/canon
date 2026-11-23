@@ -1,0 +1,37 @@
+/// Values another package's lookups refer to.
+package other
+
+/// A row.
+record Row {
+  /// Its value.
+  v: Int
+}
+
+/// The rows.
+let rows: table Row = {
+  r1 { v: 1 }
+  r2 { v: 2 }
+}
+
+/// A level row.
+record Lv {
+  /// Its key.
+  n: Int
+  /// Its exp.
+  exp: Int
+}
+
+/// The levels.
+let lvs: [Lv] keyed by n = [{ n: 1, exp: 0 }, { n: 2, exp: 5 }]
+
+/// A record of this package holding refs into its own values, which its go emit resolves.
+record Hold {
+  /// A row.
+  r: ref rows
+  /// A maybe row.
+  o: ref rows?
+  /// A maybe level.
+  l: ref lvs?
+}
+
+emit go { out: "@out/go/other", package: "other" }

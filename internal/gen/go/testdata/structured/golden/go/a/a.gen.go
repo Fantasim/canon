@@ -1265,7 +1265,7 @@ func Signed(n int64) int64 {
 }
 
 // Counted: A match expression on a call's optional Bool bounds a loop.
-func Counted(n int64) int64 {
+func Counted(n int64, pad int64) int64 {
 	n = rt.CheckIntRange(n, 0, 10)
 	t1, t2 := Sign(n)
 	var opt1 bool

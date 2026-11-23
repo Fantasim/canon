@@ -1,0 +1,322 @@
+/// Integer lookups and key reads in Go.
+package a
+
+import other { rows, lvs, Hold }
+
+/// A tier.
+enum Tier { low, high }
+
+/// No member.
+enum Nothing {}
+
+/// A scale.
+record Scale {
+  /// Its factor.
+  factor: Float
+  /// Its narrow factor.
+  narrow: Float32
+}
+
+/// A note.
+record Note {
+  /// Its weight.
+  weight: Int
+}
+
+/// A rate row.
+record Rate {
+  /// Its bonus.
+  bonus: Int(0..=500)
+  /// Its scale.
+  scale: Scale
+  /// Its note, if any.
+  note: Note?
+  /// Its level, if any.
+  level: Int?
+  /// Its tier.
+  tier: Tier
+}
+
+/// A level row.
+record Level {
+  /// Its level.
+  level: Int
+  /// Its exp.
+  exp: Int
+}
+
+/// A small row.
+record Small {
+  /// Its key.
+  n: Int8
+  /// Its exp.
+  exp: Int
+}
+
+/// Rows keyed by an Int8.
+let smalls: [Small] keyed by n = [{ n: 1, exp: 10 }, { n: 100, exp: 20 }]
+
+/// The rates.
+let rates: table Rate = {
+  basic { bonus: 1, scale: { factor: 1.0, narrow: 1.5 }, note: none, level: none, tier: low }
+  rare { bonus: 5, scale: { factor: 2.5, narrow: 0.5 }, note: { weight: 3 }, level: 4, tier: high }
+}
+
+/// The levels.
+let levels: [Level] keyed by level = [{ level: 1, exp: 0 }, { level: 2, exp: 10 }]
+
+/// Bonus by name.
+let bonusOf: {String: Int} = { "a": 1, "b": 2 }
+
+/// Bonus by tier.
+let byTier: {Tier: Int} = { low: 1, high: 2 }
+
+/// Scales by name.
+let scales: {String: Scale} = { "x": { factor: 3.0, narrow: 2.0 } }
+
+/// Values named like the locals of a key helper.
+let e: {String: Int} = { "a": 1 }
+/// Named like a helper parameter.
+let k: {String: Int} = { "a": 2 }
+/// Named like a helper local.
+let ok: {String: Int} = { "a": 3 }
+/// Named like a helper step.
+let n1: {String: Int} = { "a": 4 }
+/// Named like a helper pair local.
+let x: {String: Int} = { "a": 5 }
+
+/// A map of optional values: a key present with none is present.
+let opts: {String: Int?} = { "a": 1, "b": none }
+/// A map of optional records.
+let notes: {String: Note?} = { "a": { weight: 1 }, "b": none }
+
+/// A bonus that grows with the upgrade level.
+export fn upgradeBonus(upgrade: Int(0..=20)) -> Int { return floor(pow(Float(upgrade), 1.2)) }
+
+/// A lookup over a negative range and a tier.
+export fn shifted(n: Int(-3..=3), t: Tier) -> Int {
+  return match t {
+    low => n * 2
+    high => n * 3
+  }
+}
+
+/// A lookup over a sized integer with a range.
+export fn byte(b: UInt8(0..=3)) -> Bool { return b >= 2 }
+
+/// A lookup over a sized integer with a narrower range.
+export fn narrow(b: Int8(-2..=2)) -> Float { return Float(b) / 2.0 }
+
+/// An optional result over an integer.
+export fn maybe(n: Int(0..=3)) -> Int8? { return if n == 2 { none } else { n } }
+
+/// A duration result over an integer.
+export fn wait(n: Int(0..=2)) -> Duration { return n * 1s }
+
+/// A record result over an integer.
+export fn scaleOf(n: Int(0..=2)) -> Scale { return { factor: Float(n), narrow: 0.5 } }
+
+/// A tier result over an integer.
+export fn tierAt(n: Int(0..=1)) -> Tier { return if n == 0 { low } else { high } }
+
+/// A lookup of no cell: an empty enum and a wide integer, which is never listed.
+export fn ofNothing(e: Nothing, step: Int32) -> Int { return 0 }
+
+/// The same with a 64-bit unsigned integer, whose array type would pass the address space.
+export fn ofNothingBig(e: Nothing, step: UInt64) -> Int { return 0 }
+
+/// Reads of values named like helper locals.
+export fn shadows(key: String) -> Int {
+  return e[key] + k[key] + ok[key] + (n1.get(key) ?? 0) + (x.get(key) ?? 0) + (if e.contains(key) { 0 } else { 1 })
+}
+
+/// A ref result over an integer.
+export fn rateAt(n: Int(0..=1)) -> ref rates { return if n == 0 { basic } else { rare } }
+
+/// An optional ref result over an integer.
+export fn rateMaybe(n: Int(0..=2)) -> ref rates? { return if n == 0 { basic } else { if n == 1 { rare } else { none } } }
+
+/// A ref result into a keyed list.
+export fn levelRef(n: Int(0..=1)) -> ref levels { return if n == 0 { levels[1] } else { levels[2] } }
+
+/// An optional ref into a keyed list.
+export fn levelMaybe(n: Int(0..=1)) -> ref levels? { return if n == 0 { levels[1] } else { none } }
+
+/// A record holding refs.
+record Pick {
+  /// A rate.
+  rate: ref rates
+  /// A maybe rate.
+  maybe: ref rates?
+  /// A level.
+  level: ref levels?
+}
+
+/// A record result with ref fields.
+export fn pickOf(n: Int(0..=1)) -> Pick {
+  return { rate: if n == 0 { basic } else { rare }, maybe: if n == 0 { none } else { basic }, level: if n == 0 { levels[2] } else { none } }
+}
+
+/// A record holding refs into another package, whose go emit keeps their keys.
+record Far {
+  /// A row.
+  fr: ref rows
+  /// A maybe row.
+  fo: ref rows?
+  /// A maybe level.
+  fl: ref lvs?
+}
+
+/// A record result whose ref fields point into another package.
+export fn farOf(n: Int(0..=1)) -> Far {
+  return { fr: if n == 0 { rows.r1 } else { rows.r2 }, fo: if n == 0 { none } else { rows.r1 }, fl: if n == 0 { lvs[2] } else { none } }
+}
+
+/// Another package's record holding refs its own package resolves.
+export fn holdOf(n: Int(0..=1)) -> Hold {
+  return { r: if n == 0 { rows.r1 } else { rows.r2 }, o: if n == 0 { none } else { rows.r2 }, l: if n == 0 { none } else { lvs[1] } }
+}
+
+/// Key tests on maps of optional values.
+export fn hasOpt(k: String) -> Bool { return k in opts }
+
+/// The same through contains.
+export fn hasNote(k: String) -> Bool { return notes.contains(k) }
+
+/// The least int64 as a lower bound.
+export fn z6(n: Int(-9223372036854775808..=-9223372036854775806)) -> Int { return 7 }
+
+/// A lookup of no cell whose dimensions would pass the address space.
+export fn ofNothingMany(e: Nothing, a: Int(0..=8000), b: Int(0..=8000), c: Int(0..=8000), d: Int(0..=8000), f: Int(0..=8000)) -> Int { return 0 }
+
+/// A translated fn calling lookups.
+export fn both(n: Int, t: Tier) -> Int { return upgradeBonus(n) + shifted(n, t) }
+
+/// Index form.
+export fn bonus(k: String) -> Int { return rates[k].bonus }
+
+/// The same read twice.
+export fn bonusTwice(k: String, j: String) -> Int { return rates[k].bonus + rates[j].bonus }
+
+/// Index with two steps.
+export fn factor(k: String) -> Float { return rates[k].scale.factor }
+
+/// A tier read by index.
+export fn tierOf(k: String) -> Tier { return rates[k].tier }
+
+/// Keyed list index.
+export fn expAt(n: Int) -> Int { return levels[n].exp }
+
+/// Map index.
+export fn mapped(k: String) -> Int { return bonusOf[k] }
+
+/// Enum-keyed map.
+export fn tiered(t: Tier, n: Int) -> Int { return byTier[t] + n }
+
+/// Map of records, a step.
+export fn scaled(k: String) -> Float { return scales[k].factor }
+
+/// Get form.
+export fn bonusOr(k: String) -> Int { return rates.get(k)?.bonus ?? 100 }
+
+/// Find form through an optional step.
+export fn weightOr(k: String) -> Int { return rates.find(k)?.note?.weight ?? 0 }
+
+/// An optional scalar field.
+export fn levelOr(k: String) -> Int { return rates.get(k)?.level ?? -1 }
+
+/// Get, then a plain step after `?.`.
+export fn factorOr(k: String) -> Float { return rates.get(k)?.scale.factor ?? 1.0 }
+
+/// Map get.
+export fn mapOr(k: String) -> Int { return bonusOf.get(k) ?? 7 }
+
+/// Keyed list get.
+export fn expOr(n: Int) -> Int { return levels.get(n)?.exp ?? -1 }
+
+/// A chain of two reads.
+export fn either(a: String, b: String) -> Int { return bonusOf.get(a) ?? bonusOf.get(b) ?? 0 }
+
+/// A Float32 read closed by a Float.
+export fn narrowOr(k: String, d: Float) -> Float { return rates.get(k)?.scale.narrow ?? d }
+
+/// A Float32 read at its own width.
+export fn narrowAt(k: String) -> Float32 { return rates[k].scale.narrow }
+
+/// Has.
+export fn has(k: String) -> Bool { return rates.hasKey(k) }
+
+/// Keyed list has.
+export fn hasLevel(n: Int) -> Bool { return levels.hasKey(n) }
+
+/// Contains.
+export fn hasMapped(k: String) -> Bool { return bonusOf.contains(k) }
+
+/// In.
+export fn inMapped(k: String) -> Bool { return k in bonusOf }
+
+/// A key computed from a parameter, in a statement body.
+export fn computed(n: Int) -> Int {
+  let m = n + 1
+  if levels.hasKey(m) {
+    return levels[m].exp
+  }
+  return 0
+}
+
+/// An Int key into Int8 keys, never narrowed: 257 has no element.
+export fn smallOr(k: Int) -> Int { return smalls.get(k)?.exp ?? 7 }
+
+/// The same key read by index.
+export fn smallAt(k: Int) -> Int { return smalls[k].exp }
+
+/// An Int key into Int8 keys, tested.
+export fn smallHas(k: Int) -> Bool { return smalls.hasKey(k) }
+
+test "lookups and key reads" {
+  expect upgradeBonus(4) == 5
+  expect upgradeBonus(0) == 0
+  expect shifted(-3, low) == -6
+  expect byte(3) == true
+  expect narrow(-2) == -1.0
+  expect maybe(1) == 1
+  expect maybe(2) == none
+  expect wait(2) == 2s
+  expect scaleOf(1).factor == 1.0
+  expect tierAt(1) == high
+  expect rateAt(1) == rare
+  expect rateMaybe(2) == none
+  expect rateMaybe(0) == basic
+  expect levelRef(1) == levels[2]
+  expect levelMaybe(1) == none
+  expect pickOf(1).maybe == basic
+  expect farOf(1).fo == rows.r1
+  expect farOf(0).fl == lvs[2]
+  expect holdOf(1).l == lvs[1]
+  expect holdOf(0).o == none
+  expect both(2, high) == 8
+  expect both(21, low) fails E3204
+  expect bonus("rare") == 5
+  expect bonus("nope") fails E4002
+  expect bonusOr("nope") == 100
+  expect weightOr("rare") == 3
+  expect weightOr("basic") == 0
+  expect levelOr("rare") == 4
+  expect levelOr("basic") == -1
+  expect smallOr(1) == 10
+  expect smallOr(257) == 7
+  expect smallAt(257) fails E4002
+  expect smallHas(100) == true
+  expect smallHas(-129) == false
+  expect has("basic") == true
+  expect mapped("zz") fails E4002
+  expect hasOpt("b") == true
+  expect hasOpt("c") == false
+  expect hasNote("b") == true
+  expect z6(-9223372036854775807) == 7
+  expect either("q", "b") == 2
+  expect shadows("a") == 15
+  expect computed(1) == 10
+}
+
+emit go { out: "@out/go/a", package: "a" }

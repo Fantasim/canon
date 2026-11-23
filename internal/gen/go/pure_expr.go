@@ -75,6 +75,8 @@ func (t *tr) structExpr(n ir.PExpr, b *lines) string {
 		return t.index(x, b)
 	case *ir.Len:
 		return t.length(x, b)
+	case *ir.KeyRead:
+		return t.keyRead(x, b)
 	case *ir.Let:
 		t.bindLet(x, b)
 		return t.expr(x.Body, b)

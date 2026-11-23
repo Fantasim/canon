@@ -185,7 +185,7 @@ func negativeZero() float64 {
 	return -z
 }
 
-// CODEGEN.md §5.3, §5.10: an empty table's id enum and a lookup over it still format.
+// CODEGEN.md §5.3, §5.10, DECISIONS 593: an empty table's id enum and a lookup over it still format; a table of no cell writes every non-zero dimension as one.
 func TestEmptyDomain(t *testing.T) {
 	status := record("Status", "open")
 	table := ir.TypeRef{Kind: types.Table, Elem: &ir.TypeRef{Kind: types.Record, Named: status}}
@@ -198,7 +198,7 @@ func TestEmptyDomain(t *testing.T) {
 		Table:  &ir.LookupTable{Domains: [][]value.Value{nil, {&value.Bool{}, &value.Bool{V: true}}}},
 	}}
 	files, err := gogen.Generate(p, p.Emits[0])
-	if err != nil || !strings.Contains(string(files[1].Content), "var fTable = [0][2]bool{}") {
+	if err != nil || !strings.Contains(string(files[1].Content), "var fTable = [0][1]bool{}") {
 		t.Errorf("err = %v", err)
 	}
 }

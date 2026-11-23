@@ -51,7 +51,7 @@ func (g *gen) columnsView(p *pure) (view columnsView, optional bool) {
 // columnsRun is the loop body: the call, its error code, then each column of the result against its expected value.
 func (g *gen) columnsRun(p *pure, cols []ir.ResultColumn, parts inputPieces) string {
 	var b lines
-	call := p.plan.Pure + lparen + strings.Join(parts.args, listSep) + rparen
+	call := g.callOf(p, fieldArgs(parts))
 	res := p.fn.Result
 	if pairOptional(res) {
 		b.add(columnPairFormat, gotOK, g.pureType(*res.Elem), call)
@@ -139,13 +139,13 @@ func (g *gen) columnRead(p *pure, c ir.ResultColumn) colRead {
 			r.guards = append(r.guards, gotOK)
 		}
 	default:
-		g.pathRead(&r, g.getterSteps(res, c.Path), c)
+		g.pathRead(&r, g.getterSteps(res, c.Path), c, p.lookup)
 	}
 	return r
 }
 
 // pathRead walks a column's steps from got: an optional step above the column is a guard, the last step the column itself.
-func (g *gen) pathRead(r *colRead, steps []getStep, c ir.ResultColumn) {
+func (g *gen) pathRead(r *colRead, steps []getStep, c ir.ResultColumn, lookup bool) {
 	cur := gotName
 	for j, st := range steps {
 		last := j == len(steps)-1
@@ -153,9 +153,9 @@ func (g *gen) pathRead(r *colRead, steps []getStep, c ir.ResultColumn) {
 		case last && c.Presence:
 			r.value = lparen + cur + st.call + nilTest + rparen
 		case last && c.Optional:
-			r.pair = cur + st.call
+			r.pair = columnPair(cur, st, lookup)
 		case last:
-			r.value = g.toPure(c.Type, cur+st.call)
+			r.value = g.stepValue(c.Type, cur, st, lookup)
 		case st.kind == stepNilable:
 			r.guards = append(r.guards, cur+st.call+nilTest)
 		}
@@ -233,4 +233,26 @@ func unwrapOptional(t ir.TypeRef) ir.TypeRef {
 		return *t.Elem
 	}
 	return t
+}
+
+// stepValue is the column a step reads: its pure value, or for a lookup's ref its key, through the key getter the record writes (CONFORMANCE.md §2.1: `ref T` as its key; CODEGEN.md §5.8).
+func (g *gen) stepValue(t ir.TypeRef, cur string, st getStep, lookup bool) string {
+	if lookup && st.key != "" {
+		return cur + st.key
+	}
+	return g.toPure(t, cur+st.call)
+}
+
+// columnPair is an optional column as its value and presence: a lookup's optional ref is its key getter's pair, the zero key and false for none (CODEGEN.md §5.8).
+func columnPair(cur string, st getStep, lookup bool) string {
+	if lookup && st.key != "" {
+		return cur + st.key
+	}
+	return cur + st.call
+}
+
+// optRefPair is a call returning an optional ref's entry as the pair of its key and its presence.
+func (g *gen) optRefPair(call string, t ir.TypeRef, ref *ir.RefTarget) string {
+	key := t
+	return fmt.Sprintf(lookupOptRefFormat, g.pureType(key), call, keyStepValue, g.zeroOf(key), keyStepValue+dot+g.targetKey(ref))
 }

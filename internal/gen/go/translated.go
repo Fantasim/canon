@@ -14,11 +14,12 @@ import (
 
 // pure is a translated fn as written: the plan's names (ir.GoPure), and the numbered temps the plan does not name (CODEGEN.md §5.10).
 type pure struct {
-	fn    *ir.ExportFn
-	label string          // <T>.<fn>, or <fn> at package level: the Canon name failures print
-	plan  *ir.GoPure      // the pure function, the public method, the test, the locals (ir's plan)
-	taken map[string]bool // the plan's locals and ok parameters, which a fresh temp must not repeat
-	temps int
+	fn     *ir.ExportFn
+	label  string          // <T>.<fn>, or <fn> at package level: the Canon name failures print
+	plan   *ir.GoPure      // the pure function, the public method, the test, the locals (ir's plan)
+	taken  map[string]bool // the plan's locals and ok parameters, which a fresh temp must not repeat
+	temps  int
+	lookup bool // a package-level lookup the conformance file tests, which has no pure function: its public one is called
 }
 
 // methodView and pureView are the shapes of text/translated.txt.

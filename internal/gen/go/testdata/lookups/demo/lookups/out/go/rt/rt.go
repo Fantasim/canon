@@ -166,6 +166,9 @@ func (e *EvalError) Error() string { return e.Code + ": " + e.Message }
 // Fail panics with an *EvalError.
 func Fail(code, message string) { panic(&EvalError{Code: code, Message: message}) }
 
+// KeyNotFound signals E4002 for a key read of a table, keyed list or map that no element answers (CONFORMANCE.md §3).
+func KeyNotFound() { Fail("E4002", "no element at that index or key") }
+
 // ---------------------------------------------------------------------------
 // Checked arithmetic (CONFORMANCE.md §3). Int is int64, Float is float64,
 // Duration is int64 milliseconds.

@@ -248,3 +248,50 @@ const (
 	codesSearchFormat    = "%[1]s := -1\nif k, found := %[2]s.BinarySearch(%[3]s[:], %[4]s); found {\n%[1]s = int(%[5]s[k])\n}\n"
 	noLookupTablesFormat = "enum %s without the tables its lookups search, at %s"
 )
+
+// What a key read finds malformed (ErrMalformed: stage E refuses it first, DECISIONS 531 (D-KEYREAD)).
+const (
+	keyOptionalElem = "%s: a map of optional values read by index or get (ir refuses it)"
+	keyNotOptional  = "%s: a get key read that is not optional"
+	keyStepFormat   = "%s: a step of a key read that its form does not admit"
+	keyNotGetForm   = "a get key read outside a ?? in %s"
+)
+
+// The private helper of a key read (CODEGEN.md §5.10; DECISIONS 531 (D-KEYREAD)): its locals, the runtime function it signals through, and the lines it is made of.
+const (
+	keyParam        = "k"
+	keyEntry        = "e"
+	keyOK           = "ok"
+	keyStep         = "n"
+	keyStepValue    = "x"
+	keyStepOK       = "xok"
+	keyStepName     = "%s%d"
+	keyNotFound     = "KeyNotFound"
+	keyFuncFormat   = "func %s(%s %s) %s {\n%s}\n\n"
+	keyFindFormat   = "%s, %s := %s\n"
+	keyHasFormat    = "_, ok := %s\nreturn ok\n"
+	keyGuardFormat  = "if %s {\n%s}\n"
+	keyPresentLine  = "return %s, true\n"
+	keyPairLine     = "return %s, %s\n"
+	keyAbsentFormat = "return %s, false\n"
+	keyConvertCall  = "%s(%s)"
+	keyCompareLo    = "%s < %s"
+	keyCompareHi    = "%s > %s"
+	keyDocIndex     = "%s reads %s at a key and fails as a missing key does when no entry has it (CODEGEN.md §5.10)."
+	keyDocGet       = "%s reads %s at a key, absent when no entry has it or an optional step is none (CODEGEN.md §5.10)."
+	keyDocHas       = "%s reports whether %s has an entry at a key (CODEGEN.md §5.10)."
+)
+
+// The conformance test of a package-level lookup over a bounded integer (CONFORMANCE.md §6, §7.2; DECISIONS 530 (D-INTLOOKUP)): the plan names the tests of translated fns only, so its names are derived here.
+const (
+	lookupTestPrefix   = "Test"
+	lookupTestSuffix   = "Conformance"
+	lookupTestLocal    = "t"
+	lookupCodeField    = "code"
+	lookupOKSuffix     = "Ok"
+	lookupPairFormat   = "func() (%[1]s, bool) {\n%[4]s, %[5]s := %[2]s\nreturn %[3]s, %[5]s\n}()"
+	lookupOptRefFormat = "func() (%[1]s, bool) {\n%[3]s := %[2]s\nif %[3]s == nil {\nreturn %[4]s, false\n}\nreturn %[5]s, true\n}()"
+)
+
+// intIndexSuffix names the local a lookup binds the index of an integer parameter to.
+const intIndexSuffix = "_i"

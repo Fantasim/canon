@@ -17,6 +17,7 @@ type getStep struct {
 	kind    stepKind
 	t       ir.TypeRef // what the step reads
 	foreign bool       // another package's class: its list is of that package's rt (CODEGEN.md §6.3)
+	key     string     // a single ref's key getter call, which a lookup's test compares: written for every ref, resolved or not, of this package or another (CODEGEN.md §5.8)
 }
 
 // getterSteps resolves path from root, the type a structured parameter (or self) holds: a record field or precomputed method, a variant's case, then a case's field (CONFORMANCE.md §2.3; DECISIONS 524 (D-STRUCTPARAM)).
@@ -48,7 +49,7 @@ func (g *gen) getterStep(cur ir.TypeRef, seg string) (getStep, bool) {
 		}
 		for _, c := range v.Cases {
 			if c.Name == seg {
-				return getStep{dot + g.names.AsName(c) + callSuffix, stepCase, ir.TypeRef{Kind: types.Case, Named: v, Case: c}, false}, true
+				return getStep{call: dot + g.names.AsName(c) + callSuffix, kind: stepCase, t: ir.TypeRef{Kind: types.Case, Named: v, Case: c}}, true
 			}
 		}
 	}
@@ -75,7 +76,11 @@ func slotStep(slots []ir.GoHookSlot, seg string, foreign bool) (getStep, bool) {
 		case hs.Slot.Optional:
 			kind = stepNilable
 		}
-		return getStep{dot + hs.Slot.Getter + callSuffix, kind, hs.Slot.T, foreign}, true
+		st := getStep{call: dot + hs.Slot.Getter + callSuffix, kind: kind, t: hs.Slot.T, foreign: foreign}
+		if hs.Slot.Ref != nil && !hs.Slot.List {
+			st.key = dot + hs.Slot.KeyGetter + callSuffix
+		}
+		return st, true
 	}
 	return getStep{}, false
 }

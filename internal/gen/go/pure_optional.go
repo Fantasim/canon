@@ -48,6 +48,8 @@ func (t *tr) optional(n ir.PExpr, b *lines) optVal {
 		return t.coalesce(x, b)
 	case *ir.CallFn:
 		return t.callOptional(x, b)
+	case *ir.KeyRead:
+		return t.keyGetCall(x, b)
 	case *ir.Let:
 		t.bindLet(x, b)
 		return t.optional(x.Body, b)

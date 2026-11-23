@@ -2,6 +2,7 @@ package gogen
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -44,6 +45,25 @@ func (g *gen) newFiniteFrom(origin string, fn *ir.ExportFn, names ir.GoFinite) *
 	return f
 }
 
+// cells is how many cells the table holds, saturating at the largest int.
+func (f *finiteMethod) cells() int {
+	n := 1
+	for _, d := range f.dims {
+		switch {
+		case d == 0:
+			return 0
+		case n > math.MaxInt/d:
+			n = math.MaxInt
+		default:
+			n *= d
+		}
+	}
+	return n
+}
+
+// wide reports dimension i an integer's count past a lookup table, which stage E never enumerates (DECISIONS 593).
+func (f *finiteMethod) wide(i int) bool { return f.dims[i] > types.MaxLookupCells }
+
 // setPair makes the cells {v, ok} pairs when the result is optional and nil cannot mark none.
 func (g *gen) setPair(f *finiteMethod) {
 	f.pair = f.res.Optional && !strings.HasPrefix(g.cellType(f), pointer)
@@ -58,6 +78,8 @@ func (g *gen) domainSize(origin string, fn *ir.ExportFn, i int, t ir.TypeRef) in
 		if e, ok := t.Named.(*ir.Enum); ok {
 			return len(e.Members)
 		}
+	case t.Kind == types.Int && i < len(fn.Params):
+		return intCount(paramBounds(fn.Params[i]))
 	case t.Kind == types.Ref && isTableRef(t.Ref) && t.Ref.Pkg == g.p.Name:
 		for _, v := range g.p.Values {
 			if v.Name == t.Ref.Value {
@@ -69,8 +91,8 @@ func (g *gen) domainSize(origin string, fn *ir.ExportFn, i int, t ir.TypeRef) in
 			return len(d)
 		}
 	}
-	// a lookup's parameters are finite (a Bool, an enum, a table ref), and a foreign table's without an id enum is E8019 ForeignTableLookupParam.
-	g.failf(ErrMalformed, "a parameter of %s that is not a Bool, an enum or a table with an id enum", origin)
+	// a lookup's parameters are finite (a Bool, an enum, a table ref, a package fn's bounded integer), and a foreign table's without an id enum is E8019 ForeignTableLookupParam.
+	g.failf(ErrMalformed, "a parameter of %s that is not a Bool, an enum, an integer or a table with an id enum", origin)
 	return 0
 }
 
@@ -102,6 +124,9 @@ func (g *gen) keyStorageType(f *finiteMethod) string {
 func (g *gen) dims(f *finiteMethod) string {
 	var b strings.Builder
 	for _, n := range f.dims {
+		if n != 0 && f.cells() == 0 { // a table of no cell: no index is reachable, and its dimensions might pass the address space
+			n = 1
+		}
 		b.WriteString(lbracket + strconv.Itoa(n) + rbracket)
 	}
 	return b.String()
@@ -122,6 +147,9 @@ func (g *gen) cellArray(f *finiteMethod, t *ir.LookupTable) (lit string, typed b
 		return nilLit, false
 	}
 	cell := func(v value.Value) string { return g.cell(f, v) }
+	if f.cells() == 0 { // a table of no cell, whatever its integer dimensions count (DECISIONS 593)
+		return g.storageType(f) + emptyBraces, true
+	}
 	if len(f.dims) == 0 && !f.pair {
 		return g.nest(f, t.Cells, 0, cell), false
 	}
@@ -160,16 +188,13 @@ func (g *gen) cellZero(f *finiteMethod) string {
 
 // checkTable refuses a lookup table whose cells or domains do not match f's dimensions.
 func (g *gen) checkTable(f *finiteMethod, t *ir.LookupTable) bool {
-	want := 1
-	for _, n := range f.dims {
-		want *= n
-	}
+	want := f.cells()
 	if t == nil || len(t.Cells) != want || len(t.Domains) != len(f.dims) {
 		g.failf(ErrMalformed, "the lookup table of %s does not have %d cells", f.origin, want)
 		return false
 	}
 	for i, d := range t.Domains {
-		if len(d) != f.dims[i] {
+		if len(d) != f.dims[i] && (want > 0 || !f.wide(i)) {
 			g.failf(ErrMalformed, "domain %d of %s has %d values, not %d", i, f.origin, len(d), f.dims[i])
 		}
 	}
@@ -222,7 +247,11 @@ func (g *gen) writeFinite(prefix string, f *finiteMethod) {
 	for i, p := range f.fn.Params {
 		name := f.params[i]
 		sig[i] = name + space + g.paramType(p.Type)
-		index.WriteString(lbracket + g.paramIndex(&prelude, name, f.indexes[i], p.Type) + rbracket)
+		local := f.indexes[i]
+		if p.Type.Kind == types.Int {
+			local = f.fresh(name + intIndexSuffix)
+		}
+		index.WriteString(lbracket + g.paramIndex(&prelude, name, local, p) + rbracket)
 	}
 	h := finiteHead{prefix: prefix, params: strings.Join(sig, listSep), prelude: prelude.String()}
 	cell := f.read + index.String()
@@ -233,17 +262,24 @@ func (g *gen) writeFinite(prefix string, f *finiteMethod) {
 	g.writeFiniteFunc(h, f.name, f.fn.Doc, results(g.cellType(f), f.pair), pairBody(cell, f.pair))
 }
 
+// paramType is a lookup parameter's Go type: a ref its key, an integer int64 whatever its sized type (a package-level lookup takes what a translated fn does, CODEGEN.md §5.10; DECISIONS 530 (D-INTLOOKUP)).
 func (g *gen) paramType(t ir.TypeRef) string {
 	if t.Kind == types.Ref {
 		return g.keyType(t)
 	}
+	if t.Kind == types.Int {
+		return goInt64
+	}
 	return g.goType(t)
 }
 
-// paramIndex is the array index of a parameter: its Position for an enum without @codes or a table id, else the
+// paramIndex is the array index of a parameter: an integer's checked x − lo, its Position for an enum without @codes or a table id, else the
 // plan's local the prelude computes (a Bool, or an enum whose values are @codes).
-func (g *gen) paramIndex(prelude *strings.Builder, name, local string, t ir.TypeRef) string {
+func (g *gen) paramIndex(prelude *strings.Builder, name, local string, p *ir.Param) string {
+	t := p.Type
 	switch {
+	case t.Kind == types.Int:
+		return g.intIndex(prelude, p, name, local)
 	case t.Kind == types.Bool:
 		prelude.WriteString(fmtBoolIndex(local, name))
 	case t.Kind == types.Enum && isCodes(t.Named):
@@ -300,6 +336,8 @@ func (g *gen) fns() {
 			g.translatedFn(fn)
 		}
 	}
+	g.keyHelpers()
+	g.lookupTests()
 }
 
 // packageTable is a lookup's table, built once by pointer when a cell reads d (decision 183).

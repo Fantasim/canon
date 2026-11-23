@@ -2131,24 +2131,61 @@ func TestSignedConformance(t *testing.T) {
 func TestCountedConformance(t *testing.T) {
 	vectors := []struct {
 		n    int64
+		pad  int64
 		want int64
 		code string // expected error code; empty when want is expected
 	}{
-		{3, 0, ""},
-		{math.MinInt64, 0, "E3204"},
-		{-1, 0, "E3204"},
-		{0, 0, ""},
-		{1, 0, ""},
-		{9, 0, ""},
-		{10, 0, ""},
-		{11, 0, "E3204"},
-		{math.MaxInt64, 0, "E3204"},
+		{3, 0, 0, ""},
+		{math.MinInt64, math.MinInt64, 0, "E3204"},
+		{math.MinInt64, -1, 0, "E3204"},
+		{math.MinInt64, 0, 0, "E3204"},
+		{math.MinInt64, 1, 0, "E3204"},
+		{math.MinInt64, math.MaxInt64, 0, "E3204"},
+		{-1, math.MinInt64, 0, "E3204"},
+		{-1, -1, 0, "E3204"},
+		{-1, 0, 0, "E3204"},
+		{-1, 1, 0, "E3204"},
+		{-1, math.MaxInt64, 0, "E3204"},
+		{0, math.MinInt64, 0, ""},
+		{0, -1, 0, ""},
+		{0, 0, 0, ""},
+		{0, 1, 0, ""},
+		{0, math.MaxInt64, 0, ""},
+		{1, math.MinInt64, 0, ""},
+		{1, -1, 0, ""},
+		{1, 0, 0, ""},
+		{1, 1, 0, ""},
+		{1, math.MaxInt64, 0, ""},
+		{3, math.MinInt64, 0, ""},
+		{3, -1, 0, ""},
+		{3, 1, 0, ""},
+		{3, math.MaxInt64, 0, ""},
+		{9, math.MinInt64, 0, ""},
+		{9, -1, 0, ""},
+		{9, 0, 0, ""},
+		{9, 1, 0, ""},
+		{9, math.MaxInt64, 0, ""},
+		{10, math.MinInt64, 0, ""},
+		{10, -1, 0, ""},
+		{10, 0, 0, ""},
+		{10, 1, 0, ""},
+		{10, math.MaxInt64, 0, ""},
+		{11, math.MinInt64, 0, "E3204"},
+		{11, -1, 0, "E3204"},
+		{11, 0, 0, "E3204"},
+		{11, 1, 0, "E3204"},
+		{11, math.MaxInt64, 0, "E3204"},
+		{math.MaxInt64, math.MinInt64, 0, "E3204"},
+		{math.MaxInt64, -1, 0, "E3204"},
+		{math.MaxInt64, 0, 0, "E3204"},
+		{math.MaxInt64, 1, 0, "E3204"},
+		{math.MaxInt64, math.MaxInt64, 0, "E3204"},
 	}
 	for _, v := range vectors {
-		got, code := canonCatch(func() int64 { return Counted(v.n) })
+		got, code := canonCatch(func() int64 { return Counted(v.n, v.pad) })
 		if code != v.code || (v.code == "" && got != v.want) {
-			t.Errorf("counted(n=%d) = %d [%s], canon says %d [%s]",
-				v.n, got, code, v.want, v.code)
+			t.Errorf("counted(n=%d, pad=%d) = %d [%s], canon says %d [%s]",
+				v.n, v.pad, got, code, v.want, v.code)
 		}
 	}
 }
