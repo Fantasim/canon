@@ -536,9 +536,10 @@ type ExportFn struct {
     Kind    FnKind           // Precomputed | Lookup | Translated (SPEC §9.4)
     Results []value.Value    // Precomputed: one per receiver value, in value order
     Table   *LookupTable     // Lookup: dense, in CODEGEN.md §5.10 domain order (CG-08)
-    Domains [][]value.Value  // Lookup: each parameter's domain in §5.10 order (an integer's values ascending; 530), receivers or not (DECISIONS 323, §4 review rule)
+    Domains [][]value.Value  // Lookup: each parameter's domain in §5.10 order (an integer's values ascending; 530), receivers or not; an integer's nil when its own count passes 8,192 or the product passes the cap, which leaves the table no cell (593) (DECISIONS 323, §4 review rule)
     Body    PExpr            // Translated: portable-subset expression tree, typed
-    Vectors []Vector         // Translated: from internal/conform
+    Vectors []Vector         // Translated, and a lookup with an integer parameter whose result has a §7.2 form (594): from internal/conform
+    BigInt  bool             // @ts(bigint) on the fn: TypeScript holds its own integer and Duration positions as bigints, whatever its Kind; its own stored results get no E8101, a record it holds keeps its fields' flags (DECISIONS 540, 581; §4 review rule)
 }
 type PExpr interface{ pexpr() }   // Lit, ParamRef, ReadRef, LocalRef, Unary, Binary, Call, CallFn, If, Let, Template, Coalesce, IsCase, Match, NoneLit, Wrap, Unwrap, IsNone, RecordLit, Index, Len, KeyRead, Convert, Block; statements LetStmt, VarStmt, AssignStmt, IfStmt, MatchStmt, ForRange, ForList, BreakStmt, ContinueStmt, ReturnStmt (520, 521, 522, 523, 524, 531, 534; §4 review rule)
 // Float widths (DECISIONS 534, 587; §4 review rule): TypeRef.Bits is 32 or 64 on every float node (Lit, ParamRef, ReadRef, LocalRef, Unary,
@@ -550,8 +551,11 @@ type PExpr interface{ pexpr() }   // Lit, ParamRef, ReadRef, LocalRef, Unary, Bi
 //   (a compound assignment rounds once, in the IR); a Float32 store or result exit checks the range only.
 // Builtin gains BuiltinFloat32: `Float32(x)` of an Int, or of a binary64 Float (E4104 past binary32); `Float32(x)` of a Float32, or of
 //   float-literal arithmetic, is the operand, and `Float(x)` of a Float32 a widening Convert. floor, ceil, round and Int take a widened
-//   argument; sqrt and pow stay E9001. A Lit at 32 holds the binary32 value, -0.0 kept; a Float32 bound (Param.Range, a BoundConst) holds
+//   argument; sqrt has T and its argument at one width; pow widens a Float32 x. A Lit at 32 holds the binary32 value, -0.0 kept; a Float32 bound (Param.Range, a BoundConst) holds
 //   binary32 values written with binary64 digits, RangeText prints binary32 digits (CODEGEN.md §5.15).
+// Builtin gains BuiltinSqrt, BuiltinPow, BuiltinBitAnd, BuiltinBitOr, BuiltinBitXor, BuiltinBitNot, BuiltinShiftLeft, BuiltinShiftRight
+//   (DECISIONS 532, 537; §4 review rule): pow's Args are a Float and an Int, T Float (a Float exponent is E9001 realExponent, never a Call);
+//   the bit functions take Int arguments to an Int T; bitAnd, bitOr and bitXor two or more, which each generator nests left to right.
 // Translated bodies (DECISIONS 520, 524-527, 534, 590; §4 review rule):
 // NoneLit{T}: `none` at the optional type T its place gives; never untyped.
 // Wrap{T, X}: the present optional T holding X, of T's element type; X may be a Convert (a width conversion, rounding with E3202 there).
@@ -573,6 +577,23 @@ type PExpr interface{ pexpr() }   // Lit, ParamRef, ReadRef, LocalRef, Unary, Bi
 // ReadRef.T: the read's Type, made optional for an Optional read, wherever it stands (but under a Coalesce's Convert, above).
 // Match on an optional enum: Match.X optional and evaluated once; presence tested first; an arm's Members hold -1 (check.NoneIndex) for `none`.
 // Match on an optional Bool: If(IsNone(x), noneArm, If(Unwrap(x), trueArm, falseArm)) (IfStmt likewise), x a leaf or bound; an arm covering several values is shared.
+// Key reads (DECISIONS 531, 595; §4 review rule):
+// KeyRead{T, Value *Value, Form KeyForm, Key PExpr, Path []*Field}: Value is a public top-level let of the package typed a table,
+//   a keyed list or a map with String, integer or enum keys, read at Key, a String, integer or enum value at its own type, never
+//   converted to the key type (an integer is never narrowed: a key outside the key type matches no element, so E4002 for KeyIndex,
+//   none for KeyGet, false for KeyHas, as the evaluator gives), never a ref, an optional or none; then each field of Path from the
+//   element, in order. Outside a @ts(bigint) fn no field of Path, nor a keyed list's key field, is @ts(bigint) (E9006 bigintRead, 595).
+//   KeyIndex `c[k]`: Path's fields are neither optional, refs nor collections; T is the scalar it ends on; E4002 when no element has Key.
+//   KeyGet `c.get(k)` / `c.find(k)` then `?.f` / `.f` steps: T optional, none when no element has Key or an optional field of Path is
+//     none; it stands only as the X of the Coalesce its `??` closes, or, when that `??` changes the present value's float width, as the
+//     Value of the Let binding that X (If(IsNone(x), y, Convert(Unwrap(x))), G-l).
+//   KeyHas `c.hasKey(k)` (table, keyed list), `c.contains(k)`, `k in c` (map, its values optional or not): T Bool, Path empty.
+//   Each distinct (Value, Path, Form) is one private helper of a baked emit (TypeScript embedded too), named ir.KeyHelperName
+//   (keyAt_ / keyGet_ / keyHas_ + value + path fields, `_`-joined), listed by ir.KeyHelpers, reserved by the go (package scope), cpp
+//   (detail) and ts (module) plans, E8005 on a collision; a translated fn's read or parameter spelled like a helper its body calls is
+//   E8005 `derived` in cpp and ts; go escapes it, and every local, like any package-level name; data and types emits refuse key reads
+//   (E8013 tableRead, E8014 TableRead), a baked emit whose values leaves Value out is E8019 UnselectedTableRead.
+// KeyForm: KeyIndex, KeyGet, KeyHas.
 // ExportFn gains Reads []*Read, the paths a translated fn reads, in its pure function's parameter order (CONFORMANCE.md §2.3; DECISIONS 524, 525; §4 review rule):
 type Read struct {
     Name     string          // Path joined with `_`
