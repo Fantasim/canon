@@ -29,7 +29,7 @@ const boundBlock = `const (
 	// Probe_FEnd is the exclusive upper bound of f, from its refinement 0..1.
 	Probe_FEnd float64 = 1
 	// Probe_F32Max is the upper bound of f32, from its refinement ..=0.1.
-	Probe_F32Max float64 = 0.1
+	Probe_F32Max float64 = 0.10000000149011612
 	// Probe_DMin is the lower bound of d, from its refinement 1s..=1h.
 	Probe_DMin = 1000 * time.Millisecond
 	// Probe_DMax is the upper bound of d, from its refinement 1s..=1h.

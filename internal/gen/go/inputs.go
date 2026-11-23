@@ -233,7 +233,7 @@ func (g *gen) inputFloatBody(rec *ir.Record, f *ir.Field, raw, env string) {
 	value, ok := g.inputVars(rec, f)
 	parsed, errv := g.temp(tempValue), g.temp(localErr)
 	var checks []inputCheck
-	if c, has := g.floatRangeCheck(f.Range, parsed); has {
+	if c, has := g.floatRangeCheck(f.Range, parsed, float64Bits); has {
 		checks = append(checks, c)
 	}
 	g.writeInputLiteral(inputSpec{
@@ -261,7 +261,7 @@ func (g *gen) inputFloat32Body(rec *ir.Record, f *ir.Field, raw, env string) {
 // inputFloat32Range writes the rounded value's own range check, or a bare assignment when the
 // field has no explicit range.
 func (g *gen) inputFloat32Range(r *types.Bound, rounded, value, ok, env string) {
-	check, has := g.floatRangeCheck(r, goFloat64+lparen+rounded+rparen)
+	check, has := g.floatRangeCheck(r, goFloat64+lparen+rounded+rparen, float32Bits)
 	if !has {
 		g.body.WriteString(assignStmt(value, ok, rounded))
 		return
@@ -354,13 +354,14 @@ func (g *gen) intChecks(f *ir.Field, expr string) []inputCheck {
 	return []inputCheck{{cond: cond, reason: g.inputReason(ir.InputOutsideRange, ir.TypeRef{})}}
 }
 
-// floatRangeCheck is a Float or Float32 input's own explicit range.
-func (g *gen) floatRangeCheck(r *types.Bound, expr string) (inputCheck, bool) {
+// floatRangeCheck is a Float or Float32 input's own explicit range, its bounds values of the input's width (DECISIONS 535) compared in binary64.
+func (g *gen) floatRangeCheck(r *types.Bound, expr string, bits int) (inputCheck, bool) {
 	if r == nil {
 		return inputCheck{}, false
 	}
 	var parts []string
 	if r.HasLo {
+		g.exactLit(r.Lo.F, bits)
 		parts = append(parts, fmt.Sprintf(condFormat, expr, opText[ir.OpLt], g.floatLit(r.Lo.F, int64Bits)))
 	}
 	if r.HasHi {
@@ -368,6 +369,7 @@ func (g *gen) floatRangeCheck(r *types.Bound, expr string) (inputCheck, bool) {
 		if r.HiIncluded {
 			op = opText[ir.OpGt]
 		}
+		g.exactLit(r.Hi.F, bits)
 		parts = append(parts, fmt.Sprintf(condFormat, expr, op, g.floatLit(r.Hi.F, int64Bits)))
 	}
 	if len(parts) == 0 {

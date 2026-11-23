@@ -22,8 +22,8 @@ type headView struct {
 }
 
 type testView struct {
-	Name, T, Testing, Result, Call, Math, Format, Shown string
-	Fields, Rows                                        []string
+	Name, T, Testing, Result, Call, Math, Bits, Format, Shown string
+	Fields, Rows                                              []string
 }
 
 // input is one field of a vector: its Canon name, its struct field, its type, its ok field.
@@ -94,6 +94,7 @@ func (g *gen) testView(p *pure) (view testView, optional bool) {
 	view.Call = p.plan.Pure + lparen + strings.Join(args, listSep) + rparen
 	if p.fn.Result.Kind == types.Float {
 		view.Math = g.use(mathPkg, mathPkg)
+		view.Bits = bitsFn(p.fn.Result)
 	}
 	res := verb(g, p.fn.Result)
 	view.Format = strconv.Quote(fmt.Sprintf(failureFormat, p.label, strings.Join(names, listSep), res, res))
@@ -148,6 +149,7 @@ func (g *gen) row(p *pure, inputs []input, v *ir.Vector) string {
 	}
 	var cells []string
 	for i, in := range inputs {
+		g.widthVector(in.canon, in.t, vals[i])
 		_, none := vals[i].(*value.None)
 		switch {
 		case in.ok != "" && none:
@@ -160,6 +162,7 @@ func (g *gen) row(p *pure, inputs []input, v *ir.Vector) string {
 	}
 	want := g.zeroOf(p.fn.Result)
 	if v.Code == "" {
+		g.widthVector(resultName, p.fn.Result, v.Want)
 		want = g.vectorLit(p.fn.Result, v.Want)
 	}
 	return lbrace + strings.Join(append(cells, want, strconv.Quote(string(v.Code))), listSep) + rbrace
@@ -173,7 +176,7 @@ func (g *gen) vectorLit(t ir.TypeRef, v value.Value) string {
 	case *value.Dur:
 		return g.int64Lit(x.Ms)
 	case *value.Float:
-		return g.floatVector(x.V)
+		return g.floatVector(x.V, floatWidth(t))
 	case *value.CaseKind:
 		return g.kindLit(t.Named, x.Index)
 	case *value.Record:
@@ -209,16 +212,31 @@ func (g *gen) int64Lit(n int64) string {
 	return intText(n)
 }
 
-// floatVector is ECMAScript's text of f, an integral one written with one decimal (CONFORMANCE.md §5).
-func (g *gen) floatVector(f float64) string {
+// floatVector is ECMAScript's text of f at its width (the shortest digits that read back as that width), an integral one written with one decimal (CONFORMANCE.md §5).
+func (g *gen) floatVector(f float64, bits int) string {
 	if f == 0 && math.Signbit(f) {
-		return g.use(mathPkg, mathPkg) + negativeZero
+		return g.floatLit(f, bits)
 	}
-	text := types.FloatText(f, int64Bits)
+	text := types.FloatText(f, bits)
 	if strings.IndexFunc(strings.TrimPrefix(text, minus), notDigit) < 0 {
-		return strconv.FormatFloat(f, fixedFormat, 1, int64Bits)
+		return text + dot + zeroLit
 	}
 	return text
+}
+
+// widthVector refuses a float vector value that is not a finite value of its slot's width t: stage E records a finite Float (EVALUATION.md §6.2), a Float32 slot's as binary32 (DECISIONS 534), so another is malformed input, named by its input and fn. Its text would be +Inf, or the digits of another binary32 than the evaluator's (CONFORMANCE.md §5).
+func (g *gen) widthVector(name string, t ir.TypeRef, v value.Value) {
+	if f, ok := v.(*value.Float); ok && !exactAt(f.V, floatWidth(t)) {
+		g.failf(ErrMalformed, "the vector value %v of %s is not a finite binary%d value, in %s", f.V, name, floatWidth(t), g.at)
+	}
+}
+
+// bitsFn is the math function that reads a float's bits at its width.
+func bitsFn(t ir.TypeRef) string {
+	if f32(t) {
+		return float32BitsFn
+	}
+	return floatBitsFn
 }
 
 func notDigit(r rune) bool { return !unicode.IsDigit(r) }
@@ -229,7 +247,7 @@ func (g *gen) zeroOf(t ir.TypeRef) string {
 	case t.Kind == types.Bool:
 		return strconv.FormatBool(false)
 	case t.Kind == types.Float:
-		return g.floatVector(0)
+		return g.floatVector(0, float64Bits)
 	case t.Kind == types.String, t.Kind == types.LitUnion:
 		return emptyString
 	case t.Kind == types.Ref && isTableRef(t.Ref) && g.enumIDs(t.Ref.Pkg):

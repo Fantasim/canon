@@ -161,13 +161,21 @@ func (t *tr) let(name string, value ir.PExpr, check *ir.TypeRef, b *lines) {
 		return
 	}
 	v := t.expr(value, b)
-	if check != nil {
-		b.add(defineFormat, local, t.g.storeChecks(*check, v))
+	if checked := t.checked(check, v); checked != v {
+		b.add(defineFormat, local, checked)
 	} else {
 		b.put(t.decl(local, value, v))
 	}
 	sc := t.scopes[len(t.scopes)-1]
 	sc.lets = append(sc.lets, &binding{canon: name, local: local, at: len(b.l)})
+}
+
+// checked is v as the store checks of a written type make it, v itself when there are none.
+func (t *tr) checked(check *ir.TypeRef, v string) string {
+	if check == nil {
+		return v
+	}
+	return t.g.storeChecks(*check, v)
 }
 
 // decl declares local as v: `local := v`, or `var local T = v` for an untyped constant.

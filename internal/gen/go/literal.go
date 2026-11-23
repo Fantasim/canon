@@ -64,6 +64,7 @@ func as[T any](g *gen, v value.Value) *T {
 
 // floatLit is the shortest literal that reads back at its width; -0.0 is Copysign (decision 181).
 func (g *gen) floatLit(f float64, bits int) string {
+	g.exactLit(f, bits)
 	if f == 0 && math.Signbit(f) {
 		z := g.use(mathPkg, mathPkg) + negativeZero
 		if bits == float32Bits {
@@ -72,6 +73,13 @@ func (g *gen) floatLit(f float64, bits int) string {
 		return z
 	}
 	return shortestFloat(f, bits)
+}
+
+// exactLit refuses a float written for a slot of that width (a literal, a bound) that is not a finite value of the width: stage E holds a finite float, a Float32's as its binary32 value (EVALUATION.md §6.2, DECISIONS 534, 535), so another is malformed input, whose text would be +Inf, NaN or the digits of another binary32.
+func (g *gen) exactLit(f float64, bits int) {
+	if !exactAt(f, bits) {
+		g.failf(ErrMalformed, "the float %v is not a finite binary%d value, in %s", f, bits, g.at)
+	}
 }
 
 // shortestFloat is the shortest literal of f that reads back at its width.

@@ -88,7 +88,9 @@ func goTest(t *testing.T, files map[string][]byte, env ...string) ([]byte, error
 		t.Skip("compiles generated code")
 	}
 	dir := t.TempDir()
-	files["go.mod"] = []byte("module " + calcModule + "\n\ngo " + goVersion(t) + "\n")
+	if _, own := files["go.mod"]; !own {
+		files["go.mod"] = []byte("module " + calcModule + "\n\ngo " + goVersion(t) + "\n")
+	}
 	for _, p := range sortedPaths(files) {
 		path := filepath.Join(dir, filepath.FromSlash(p))
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

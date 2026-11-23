@@ -382,15 +382,13 @@ func potionHeavier(weight int64, d int64) int64 {
 }
 
 // Light: Translated light.
-func (self *Potion) Light(f float32) float32 {
-	return float32(potionLight(float64(self.ratio), float64(f)))
-}
+func (self *Potion) Light(f float32) float32 { return potionLight(self.ratio, f) }
 
 // potionLight is translated from calc/calc.canon (Potion.light). The method
 // and the conformance test both call it, so the test checks the code that runs.
-func potionLight(ratio float64, f float64) float64 {
-	f = rt.CheckFloatArg(f)
-	return float64(rt.ToFloat32(rt.MulFloat(ratio, f)))
+func potionLight(ratio float32, f float32) float32 {
+	f = rt.CheckF32Arg(f)
+	return rt.MulF32(ratio, f)
 }
 
 // Label: Translated label.
@@ -648,9 +646,9 @@ func Floors(f float64) int64 {
 }
 
 // ToF32: Translated toF32.
-func ToF32(x float64) float64 {
+func ToF32(x float64) float32 {
 	x = rt.CheckFloatArg(x)
-	return float64(rt.ToFloat32(x))
+	return rt.ToFloat32(x)
 }
 
 // Mixed: Translated mixed.

@@ -68,9 +68,9 @@ func (c *calc) methods() []spec {
 		{
 			name: "light", params: params(f32T, "f"), result: f32T,
 			reads: []*ir.Read{{Name: "ratio", Path: []string{"ratio"}, Type: f32T}},
-			body:  bin(ir.OpMul, fltT, rd(0, f32T), prm(0, f32T)),
+			body:  bin(ir.OpMul, f32T, rd(0, f32T), prm(0, f32T)),
 			vecs: []vec{
-				ok(vals(flt(0.5)), flt(1), flt(2)), fails(vals(flt(float64(float32(3e38)))), eF32, flt(2)),
+				ok(vals(flt(0.5)), flt(1), flt(2)), fails(vals(flt(float64(float32(3e38)))), eNotFinite, flt(2)),
 				ok(vals(flt(0.5)), flt(float64(float32(0.1))*0.5), flt(float64(float32(0.1)))),
 			},
 		},
@@ -203,7 +203,7 @@ func floatFns() []spec {
 			vecs: []vec{ok(nil, num(-1), flt(1.5)), ok(nil, num(0), flt(-2))},
 		},
 		{
-			name: "toF32", params: params(fltT, "x"), result: f32T, body: x,
+			name: "toF32", params: params(fltT, "x"), result: f32T, body: &ir.Convert{T: f32T, X: x},
 			vecs: []vec{ok(nil, flt(float64(float32(0.1))), flt(0.1)), fails(nil, eF32, flt(1e39))},
 		},
 		{

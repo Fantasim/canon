@@ -193,7 +193,7 @@ const (
 var (
 	signedTypes   = map[int]string{8: "int8", 16: "int16", 32: "int32", 64: goInt64}
 	unsignedTypes = map[int]string{8: goUint8, 16: goUint16, 32: goUint32, 64: goUint64}
-	floatTypes    = map[int]string{32: "float32", 64: "float64"}
+	floatTypes    = map[int]string{float32Bits: goFloat32, float64Bits: goFloat64}
 )
 
 // Data mode's generated names (CODEGEN.md §3.3, §5.9, §5.11, §6.1) and its templates.
@@ -390,6 +390,7 @@ const (
 	pathSep          = "/"
 	tempLocal        = "t"
 	goFloat64        = "float64"
+	goFloat32        = "float32"
 	int64Bits        = 64
 	defineFormat     = "%s := %s\n"
 	varFormat        = "var %s %s\n"
@@ -412,6 +413,13 @@ const (
 	checkIntRange    = "CheckIntRange"
 	checkFloatRange  = "CheckFloatRange"
 	toFloat32        = "ToFloat32"
+	checkF32Arg      = "CheckF32Arg"
+	checkF32Range    = "CheckF32Range"
+	float32Of        = "Float32Of"
+	negF32           = "NegF32"
+	floatBitsFn      = "Float64bits"
+	float32BitsFn    = "Float32bits"
+	resultName       = "the result"
 	durationToMs     = "DurationToMs"
 )
 

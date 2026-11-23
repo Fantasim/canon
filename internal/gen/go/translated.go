@@ -186,7 +186,7 @@ func (g *gen) writePure(p *pure, doc string) {
 	})
 }
 
-// pureType is the type a pure function takes and returns (CONFORMANCE.md §2.3): every integer and a Duration's milliseconds are int64, a variant read its kind, a ref result its key.
+// pureType is the type a pure function takes and returns (CONFORMANCE.md §2.3): every integer and a Duration's milliseconds are int64, a Float float64 and a Float32 float32 (DECISIONS 534), a variant read its kind, a ref result its key.
 func (g *gen) pureType(t ir.TypeRef) string {
 	switch t.Kind {
 	case types.Bool:
@@ -194,7 +194,7 @@ func (g *gen) pureType(t ir.TypeRef) string {
 	case types.Int, types.Duration:
 		return goInt64
 	case types.Float:
-		return goFloat64
+		return g.sized(floatTypes, floatWidth(t))
 	case types.String, types.LitUnion:
 		return goString
 	case types.Enum, types.Ref:
@@ -207,7 +207,7 @@ func (g *gen) pureType(t ir.TypeRef) string {
 	}
 }
 
-// toPure converts what a public method holds to the pure type: sized numbers widen, a
+// toPure converts what a public method holds to the pure type: sized integers widen, a
 // Duration is its milliseconds, a variant its kind.
 func (g *gen) toPure(t ir.TypeRef, x string) string {
 	switch {
@@ -215,8 +215,6 @@ func (g *gen) toPure(t ir.TypeRef, x string) string {
 		return g.rt() + dot + durationToMs + lparen + x + rparen
 	case sized(t):
 		return goInt64 + lparen + x + rparen
-	case t.Kind == types.Float && t.Bits == float32Bits:
-		return goFloat64 + lparen + x + rparen
 	case t.Kind == types.Variant:
 		return x + dot + ir.GoKind + callSuffix
 	default:
@@ -229,7 +227,7 @@ func (g *gen) fromPure(t ir.TypeRef, call string) string {
 	switch {
 	case t.Kind == types.Duration:
 		return g.rt() + durationFromMs + call + rparen
-	case sized(t), t.Kind == types.Float && t.Bits == float32Bits:
+	case sized(t):
 		return g.goType(t) + lparen + call + rparen
 	default:
 		return call
@@ -244,7 +242,9 @@ func sized(t ir.TypeRef) bool {
 // entryChecks are one parameter's checks in order: a Float's finiteness (E4104), the sized type or Duration range (E3201), the range refinement (E3204) (CONFORMANCE.md §2.3).
 func (g *gen) entryChecks(p *ir.Param, local string) []string {
 	var out []string
-	if p.Type.Kind == types.Float {
+	if f32(p.Type) {
+		out = append(out, g.rtCall(checkF32Arg, local))
+	} else if p.Type.Kind == types.Float {
 		out = append(out, g.rtCall(checkFloatArg, local))
 	}
 	if w := g.widthCheck(p.Type, local); w != "" {
@@ -256,13 +256,10 @@ func (g *gen) entryChecks(p *ir.Param, local string) []string {
 	return out
 }
 
-// exitChecks wrap a result: its sized type or Duration range, a Float32 rounding, its range refinement.
+// exitChecks wrap a result: its sized type or Duration range, its range refinement; a Float32 is binary32 already (a Convert rounded it, DECISIONS 534).
 func (g *gen) exitChecks(t ir.TypeRef, bound *types.Bound, v string) string {
 	if w := g.widthCheck(t, v); w != "" {
 		v = w
-	}
-	if t.Kind == types.Float && t.Bits == float32Bits {
-		v = goFloat64 + lparen + g.rtCall(toFloat32, v) + rparen
 	}
 	if r := g.rangeCheck(t, bound, v); r != "" {
 		v = r
@@ -291,17 +288,7 @@ func (g *gen) rangeCheck(t ir.TypeRef, b *types.Bound, v string) string {
 		return ""
 	}
 	if t.Kind == types.Float {
-		lo, hi := -math.MaxFloat64, math.MaxFloat64
-		if b.HasLo {
-			lo = b.Lo.F
-		}
-		if b.HasHi {
-			hi = b.Hi.F
-			if !b.HiIncluded {
-				hi = math.Nextafter(hi, math.Inf(-1))
-			}
-		}
-		return g.rtCall(checkFloatRange, v, g.floatLit(lo, int64Bits), g.floatLit(hi, int64Bits))
+		return g.floatRangeCall(t, b, v)
 	}
 	lo, hi := int64(math.MinInt64), int64(math.MaxInt64)
 	if b.HasLo {
@@ -314,6 +301,36 @@ func (g *gen) rangeCheck(t ir.TypeRef, b *types.Bound, v string) string {
 		}
 	}
 	return g.rtCall(checkIntRange, v, intText(lo), intText(hi))
+}
+
+// floatRangeCall is rt.CheckFloatRange or, for a Float32, rt.CheckF32Range, with inclusive bounds: `..b` checks the value just below b at the type's own width (DECISIONS 535).
+func (g *gen) floatRangeCall(t ir.TypeRef, b *types.Bound, v string) string {
+	bits := floatWidth(t)
+	lo, hi, helper := -math.MaxFloat64, math.MaxFloat64, checkFloatRange
+	if bits == float32Bits {
+		lo, hi, helper = -math.MaxFloat32, math.MaxFloat32, checkF32Range
+	}
+	if b.HasLo {
+		lo = b.Lo.F
+	}
+	if b.HasHi {
+		hi = b.Hi.F
+		if !b.HiIncluded {
+			hi = below(hi, bits)
+			if math.IsInf(hi, 0) {
+				g.failf(ErrMalformed, "an exclusive upper bound with no float below it, in %s", g.at)
+			}
+		}
+	}
+	return g.rtCall(helper, v, g.floatLit(lo, bits), g.floatLit(hi, bits))
+}
+
+// below is the largest float of that width under f.
+func below(f float64, bits int) float64 {
+	if bits == float32Bits {
+		return float64(math.Nextafter32(float32(f), float32(math.Inf(-1))))
+	}
+	return math.Nextafter(f, math.Inf(-1))
 }
 
 // rtCall is a call of an rt helper.

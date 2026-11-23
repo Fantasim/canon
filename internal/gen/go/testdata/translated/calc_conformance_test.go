@@ -176,18 +176,18 @@ func TestPotionHeavierConformance(t *testing.T) {
 
 func TestPotionLightConformance(t *testing.T) {
 	vectors := []struct {
-		ratio float64
-		f     float64
-		want  float64
+		ratio float32
+		f     float32
+		want  float32
 		code  string // expected error code; empty when want is expected
 	}{
 		{0.5, 2.0, 1.0, ""},
-		{3.0000000054977558e+38, 2.0, 0.0, "E3202"},
-		{0.5, 0.10000000149011612, 0.05000000074505806, ""},
+		{3e+38, 2.0, 0.0, "E4104"},
+		{0.5, 0.1, 0.05, ""},
 	}
 	for _, v := range vectors {
-		got, code := canonCatch(func() float64 { return potionLight(v.ratio, v.f) })
-		if code != v.code || (v.code == "" && math.Float64bits(got) != math.Float64bits(v.want)) {
+		got, code := canonCatch(func() float32 { return potionLight(v.ratio, v.f) })
+		if code != v.code || (v.code == "" && math.Float32bits(got) != math.Float32bits(v.want)) {
 			t.Errorf("Potion.light(ratio=%v, f=%v) = %v [%s], canon says %v [%s]",
 				v.ratio, v.f, got, code, v.want, v.code)
 		}
@@ -498,15 +498,15 @@ func TestFloorsConformance(t *testing.T) {
 func TestToF32Conformance(t *testing.T) {
 	vectors := []struct {
 		x    float64
-		want float64
+		want float32
 		code string // expected error code; empty when want is expected
 	}{
-		{0.1, 0.10000000149011612, ""},
+		{0.1, 0.1, ""},
 		{1e+39, 0.0, "E3202"},
 	}
 	for _, v := range vectors {
-		got, code := canonCatch(func() float64 { return ToF32(v.x) })
-		if code != v.code || (v.code == "" && math.Float64bits(got) != math.Float64bits(v.want)) {
+		got, code := canonCatch(func() float32 { return ToF32(v.x) })
+		if code != v.code || (v.code == "" && math.Float32bits(got) != math.Float32bits(v.want)) {
 			t.Errorf("toF32(x=%v) = %v [%s], canon says %v [%s]",
 				v.x, got, code, v.want, v.code)
 		}

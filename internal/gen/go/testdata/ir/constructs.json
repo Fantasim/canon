@@ -10,7 +10,7 @@
       "consts": [
         {"name": "MAX_HEAL", "doc": "The largest heal.", "type": "Int", "value": 9000},
         {"name": "RATE", "doc": "A rate.", "type": "Float", "value": 0.25},
-        {"name": "SMALL_RATE", "type": "Float32", "value": 0.1},
+        {"name": "SMALL_RATE", "type": "Float32", "value": 0.10000000149011612},
         {"name": "GREETING", "doc": "A greeting \"quoted\".", "type": "String", "value": "héllo\n\"world\""},
         {"name": "ENABLED", "type": "Bool", "value": true},
         {"name": "TICK", "doc": "A tick.", "type": "Duration", "value": 90000},

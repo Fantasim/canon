@@ -36,7 +36,7 @@ func TestGoRangeImpliedSidesWriteNoCompare(t *testing.T) {
 	cases := []struct{ message, guard string }{
 		{"expected a value in 0..=255", ""},
 		{"expected a value in 0..=300", "if !(int64(v) >= 0) {"},
-		{"expected a value in ..=0.1", "if !(float64(v) <= 0.1) {"},
+		{"expected a value in ..=0.1", "if !(float64(v) <= 0.10000000149011612) {"},
 		{"expected a value in 0..1", "if !(v >= 0 && v < 1) {"},
 		{"expected a value in 1s..=1h", "if !(v.Milliseconds() >= 1000 && v.Milliseconds() <= 3600000) {"},
 		{"expected a value in 1s..=2s", "if !(v.Milliseconds() >= 1000 && v.Milliseconds() <= 2000) {"},

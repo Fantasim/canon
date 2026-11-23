@@ -362,6 +362,55 @@ func Float32Overflows(v float64) bool {
 // CheckFloatArg: a Float argument that is NaN or infinite is E4104 on entry.
 func CheckFloatArg(v float64) float64 { return CheckFloat(v) }
 
+// Float32Of narrows an exact binary64 result to binary32, rounding once to nearest-even (DECISIONS 534, 535); a result that is not finite at binary32 is E4104. It also is Float32(f).
+func Float32Of(x float64) float32 {
+	if !(math.Abs(x) < 3.4028235677973366e+38) {
+		failNotFinite()
+	}
+	return float32(x)
+}
+
+// The binary32 operations: binary64 holds a binary32 sum, difference, product or quotient exactly enough that one rounding gives binary32's own result (CONFORMANCE.md §3, §5).
+func AddF32(a, b float32) float32 { return Float32Of(float64(a) + float64(b)) }
+func SubF32(a, b float32) float32 { return Float32Of(float64(a) - float64(b)) }
+
+// MulF32: the conversion rounds the product, so no target fuses it into a later sum (CONFORMANCE.md §5).
+func MulF32(a, b float32) float32 { return Float32Of(float64(float64(a) * float64(b))) }
+
+// DivF32: a zero divisor is E4104 before the division.
+func DivF32(a, b float32) float32 {
+	if b == 0 {
+		failNotFinite()
+	}
+	return Float32Of(float64(a) / float64(b))
+}
+
+func NegF32(a float32) float32 { return -a }
+func AbsF32(a float32) float32 { return float32(math.Abs(float64(a))) }
+
+// MinF32, MaxF32 and ClampF32 are the Float ones on exactly widened operands; the result is one of them.
+func MinF32(a, b float32) float32 { return float32(MinFloat(float64(a), float64(b))) }
+func MaxF32(a, b float32) float32 { return float32(MaxFloat(float64(a), float64(b))) }
+func ClampF32(x, lo, hi float32) float32 {
+	return float32(ClampFloat(float64(x), float64(lo), float64(hi)))
+}
+
+// CheckF32Arg: a Float32 argument that is NaN or infinite is E4104 on entry.
+func CheckF32Arg(v float32) float32 {
+	if math.IsNaN(float64(v)) || math.IsInf(float64(v), 0) {
+		failNotFinite()
+	}
+	return v
+}
+
+// CheckF32Range checks the range refinement of a Float32 parameter or result: E3204; its bounds are binary32 values (DECISIONS 535).
+func CheckF32Range(v, lo, hi float32) float32 {
+	if v < lo || v > hi {
+		Fail("E3204", "value outside its refinement range")
+	}
+	return v
+}
+
 // DurationToMs converts a runtime argument to Canon's millisecond count; any
 // sub-millisecond part is truncated toward zero.
 func DurationToMs(d time.Duration) int64 { return d.Milliseconds() }

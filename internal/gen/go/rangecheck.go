@@ -81,16 +81,17 @@ func (g *gen) measure(t ir.TypeRef, v string) string {
 	return goInt64 + lparen + v + dot + ir.GoLen + callSuffix + rparen
 }
 
-// boundLit is one bound of t as a Go literal: a binary64 for a Float (an untyped constant, compared with a float64), else an integer.
+// boundLit is one bound of t as a Go literal: a binary64 for a Float or a Float32 (an untyped constant, compared with a float64), else an integer.
 func (g *gen) boundLit(t ir.TypeRef, l types.Limit) string {
 	if t.Kind == types.Float {
-		return floatBound(l.F)
+		return g.floatBound(l.F, floatWidth(t))
 	}
 	return intLit(l.I)
 }
 
-// floatBound is floatLit(f, 64) except a zero: a bound is an untyped constant, and Copysign is none, so a negative zero is 0.
-func floatBound(f float64) string {
+// floatBound is a bound of a float slot of that width: a value of the width (a Float32 bound is a binary32 value, DECISIONS 535), written as floatLit(f, 64) except a zero: a bound is an untyped constant, and Copysign is none, so a negative zero is 0.
+func (g *gen) floatBound(f float64, bits int) string {
+	g.exactLit(f, bits)
 	if f == 0 {
 		return zeroLit
 	}

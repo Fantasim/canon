@@ -1,0 +1,263 @@
+/// Float32 is binary32 in translated Go: DECISIONS 534, 535, 536.
+package a
+
+/// A tone.
+enum Tone { soft, loud, mid }
+
+/// A record of Float32s.
+record Gauge {
+  /// A level.
+  level: Float32
+  /// A scale.
+  scale: Float32
+  /// An optional reading.
+  reading: Float32?
+  /// An optional Float.
+  wide: Float?
+
+  /// The level times k, in binary32.
+  export fn scaled(self, k: Float32) -> Float32 {
+    return level * scale * k
+  }
+
+  /// A ?? whose literal fallback is a Float32.
+  export fn orHalf(self, k: Float32) -> Float32 {
+    return (reading ?? 0.5) * k
+  }
+
+  /// A ?? joined at Float: the read's value widens.
+  export fn orWide(self, f: Float) -> Float {
+    return reading ?? f
+  }
+
+  /// A ?? at a Float32 position: the Float read's value rounds.
+  export fn orRound(self, k: Float32) -> Float32 {
+    let r: Float32 = wide ?? 0.25
+    return r * k
+  }
+
+  /// A ?? of two Float32s.
+  export fn orSame(self, k: Float32) -> Float32 {
+    return (reading ?? k) + level
+  }
+
+  /// A ?? operand checked against a refined parameter, then a second argument that fails for a large y.
+  export fn byCoalesce(self, y: Float32) -> Float32 {
+    return pair(reading ?? y, y * y)
+  }
+}
+
+/// x + y in binary32.
+export fn add(x: Float32, y: Float32) -> Float32 { return x + y }
+
+/// x - y in binary32.
+export fn sub(x: Float32, y: Float32) -> Float32 { return x - y }
+
+/// x * y in binary32.
+export fn mul(x: Float32, y: Float32) -> Float32 { return x * y }
+
+/// x / y in binary32.
+export fn div(x: Float32, y: Float32) -> Float32 { return x / y }
+
+/// -x keeps the width.
+export fn neg(x: Float32) -> Float32 { return -x }
+
+/// A Float32 beside a Float is a Float operation, either way round.
+export fn mixed(x: Float32, f: Float) -> Float { return x + f * x - f / x }
+
+/// A literal on the right is a Float32 literal.
+export fn litRight(x: Float32) -> Float32 { return x * 0.1 + 3 }
+
+/// A literal on the left too.
+export fn litLeft(x: Float32) -> Float32 { return 0.1 * x - 3 / x }
+
+/// Literal arithmetic in a Float32 context divides in binary32.
+export fn litArith(x: Float32) -> Float32 { return x * (1.0 / 3.0) }
+
+/// A named Float beside a Float32 is a Float.
+export fn named(x: Float32) -> Float {
+  let k = 0.1
+  return x * k
+}
+
+/// x < y.
+export fn lt(x: Float32, y: Float32) -> Bool { return x < y }
+
+/// x <= y.
+export fn le(x: Float32, y: Float32) -> Bool { return x <= y }
+
+/// x > y.
+export fn gt(x: Float32, y: Float32) -> Bool { return x > y }
+
+/// x >= y.
+export fn ge(x: Float32, y: Float32) -> Bool { return x >= y }
+
+/// x == y.
+export fn eq(x: Float32, y: Float32) -> Bool { return x == y }
+
+/// x != y.
+export fn ne(x: Float32, y: Float32) -> Bool { return x != y }
+
+/// A Float32 against a literal: the literal is binary32.
+export fn tenth(x: Float32) -> Bool { return x == 0.1 and x <= 0.1 and 0.1 >= x }
+
+/// A Float32 against a Float: widened exactly.
+export fn wider(x: Float32, f: Float) -> Bool { return x < f or x == f }
+
+/// abs, min, max and clamp at binary32.
+export fn builtins(x: Float32, y: Float32) -> Float32 {
+  return clamp(abs(min(x, y) - max(x, 0.5, y)), 0.0, 1.0)
+}
+
+/// Built-ins over mixed widths are Floats.
+export fn builtinsMixed(x: Float32, f: Float) -> Float {
+  return min(x, f) + max(f, x) + clamp(x, 0.0, f)
+}
+
+/// Float32 of an Int: one rounding, past 2^24 and 2^53.
+export fn fromInt(n: Int) -> Float32 { return Float32(n) }
+
+/// Float32 of a Float: one rounding, E4104 past the largest binary32.
+export fn fromFloat(f: Float) -> Float32 { return Float32(f) }
+
+/// Float of a Float32 is exact.
+export fn widen(x: Float32) -> Float { return Float(x) }
+
+/// A Float returned as a Float32 rounds, E3202 past the largest binary32.
+export fn narrow(f: Float) -> Float32 { return f }
+
+/// A Float32 returned as a Float.
+export fn asFloat(x: Float32) -> Float { return x }
+
+/// Roundings widen a Float32.
+export fn roundings(x: Float32) -> Int {
+  return floor(x) + ceil(x) + round(x) + Int(x)
+}
+
+/// Typed and untyped lets, vars, assignments and compound assignments.
+export fn locals(x: Float32, f: Float) -> Float32 {
+  let a: Float32 = f
+  let b: Float = x
+  let c = x
+  var s: Float32 = 0.0
+  var w: Float = 0
+  s += x
+  s += f
+  s -= 1
+  s = f
+  w += x
+  w *= f
+  w = s
+  return s + a + Float32(b) + c + Float32(w)
+}
+
+/// Joins of if and match.
+export fn joins(c: Bool, x: Float32, f: Float, t: Tone) -> Float {
+  let lit = if c { x } else { 0.5 }
+  let wide = if c { x } else { f }
+  let m = match t {
+    soft => x
+    loud => f
+    mid => 0.25
+  }
+  let m32 = match t {
+    soft => x
+    _ => 2
+  }
+  return lit + wide + m + m32
+}
+
+/// Halves x in binary32.
+export fn half(x: Float32) -> Float32 { return x / 2.0 }
+
+/// A Float passed to a Float32 parameter rounds first; the Float32 result widens back.
+export fn caller(y: Float) -> Float { return half(y / 3.0) }
+
+/// A Float32 passed to a Float32 parameter and back.
+export fn twice(x: Float32) -> Float32 { return half(half(x) + x) }
+
+/// A refined Float32 parameter and result: the bounds are binary32.
+export fn refined(x: Float32(0.0..=0.05)) -> Float32(..=0.1) { return x * 2.0 }
+
+/// An exclusive upper bound is the binary32 just below it.
+export fn below(x: Float32(0.0..0.7)) -> Float32 { return x }
+
+/// A refined Float32 let and var: the store checks the range.
+export fn stored(x: Float32, f: Float) -> Float32 {
+  let a: Float32(0.0..=1.0) = x
+  var b: Float32(0.0..=1.0) = a
+  b = f
+  return b
+}
+
+/// A binary32 loop accumulator.
+export fn accumulate(x: Float32, n: Int(0..=10)) -> Float32 {
+  var total: Float32 = 0.0
+  for i in 0..n {
+    total += x * Float32(i)
+  }
+  return total
+}
+
+/// Takes a refined Float32 and another.
+export fn pair(a: Float32(..=1.0), b: Float32) -> Float32 { return a + b }
+
+/// A branch result checked against a refined parameter, then a second argument that fails for a large y.
+export fn byBranch(c: Bool, x: Float32, y: Float32) -> Float32 {
+  return pair(if c { x } else { y }, y * y)
+}
+
+/// A call argument checked against a refined parameter, then a second argument that fails for a large y.
+export fn byArgument(x: Float32, y: Float32) -> Float32 {
+  return pair(x, y * y)
+}
+
+test "arithmetic" {
+  expect add(0.1, 0.2) == 0.3
+  expect mul(16777216.0, 1.0000001) == 16777218.0
+  expect div(1.0, 3.0) == 0.33333334
+  expect sub(1.0e-45, 1.0e-45) == 0.0
+  expect add(3.4028235e38, 1.0e30) == 3.4028235e38
+}
+
+test "conversions" {
+  expect fromInt(16777217) == 16777216.0
+  expect fromInt(9007199254740993) == 9007199254740992.0
+  expect fromInt(9223372036854775807) == 9223372036854775807.0
+  expect fromFloat(16777217.0) == 16777216.0
+  expect fromFloat(16777219.0) == 16777220.0
+  expect fromFloat(3.4028235677973362e38) == 3.4028235e38
+  expect widen(0.1) == 0.10000000149011612
+  expect narrow(0.1) == 0.1
+  expect narrow(1.0e300 / 1.0e300) == 1.0
+}
+
+test "gauge" {
+  let g: Gauge = { level: 0.5, scale: 2.0, reading: none, wide: none }
+  expect g.scaled(1.0) == 1.0
+  expect g.orHalf(1.0) == 0.5
+  expect g.orWide(1.0) == 1.0
+  expect g.orRound(1.0) == 0.25
+  expect g.orSame(0.25) == 0.75
+  let h: Gauge = { level: 0.5, scale: 2.0, reading: 0.1, wide: 0.1 }
+  expect h.orWide(1.0) == 0.10000000149011612
+  expect h.orRound(2.0) == 0.2
+  let k: Gauge = { level: 0.5, scale: 2.0, reading: 0.5, wide: none }
+  expect k.byCoalesce(2.0) == 4.5
+  let m: Gauge = { level: 0.5, scale: 2.0, reading: none, wide: none }
+  expect m.byCoalesce(2.0) fails E3204
+}
+
+test "first errors" {
+  expect byBranch(true, 0.5, 2.0) == 4.5
+  expect byArgument(0.5, 2.0) == 4.5
+}
+
+test "ranges" {
+  expect refined(0.05) == 0.1
+  expect below(0.6999999) == 0.6999999
+  expect stored(0.5, 0.25) == 0.25
+  expect accumulate(0.1, 10) == 4.5
+}
+
+emit go { out: "@out/go/a", package: "a" }

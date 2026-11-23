@@ -50,6 +50,8 @@ func (t *tr) expr(n ir.PExpr, b *lines) string {
 		return t.isCase(x)
 	case *ir.Coalesce:
 		return t.coalesce(x, b)
+	case *ir.Convert:
+		return t.convert(x, b)
 	case *ir.Match:
 		return t.matchExpr(x, b)
 	}
@@ -58,14 +60,14 @@ func (t *tr) expr(n ir.PExpr, b *lines) string {
 	return nilLit
 }
 
-// pureLit is a literal of the pure types: a Duration its milliseconds, a float at float64 width
-// (a Float32 value is exact there), a ref its key.
+// pureLit is a literal of the pure types: a Duration its milliseconds, a float at its own width
+// (a Float32 literal is the binary32 value, DECISIONS 535), a ref its key.
 func (g *gen) pureLit(t ir.TypeRef, v value.Value) string {
 	switch t.Kind {
 	case types.Duration:
 		return intText(as[value.Dur](g, v).Ms)
 	case types.Float:
-		return g.floatLit(as[value.Float](g, v).V, int64Bits)
+		return g.floatLit(as[value.Float](g, v).V, floatWidth(t))
 	case types.Ref:
 		return g.pureKey(t, as[value.Ref](g, v).Key)
 	default:
@@ -105,7 +107,7 @@ func (t *tr) unary(x *ir.Unary, b *lines) string {
 	case ir.OpNot:
 		return not + nativeOperand(ir.OpNot, x.X, v, true)
 	case ir.OpNeg:
-		return t.g.rtCall(negHelper.of(x.T.Kind == types.Float), v)
+		return t.g.rtCall(negName(x.T), v)
 	default:
 		t.g.failf(ErrMalformed, "unary operator %d in %s", x.Op, t.g.at)
 		return nilLit
@@ -117,7 +119,7 @@ func (t *tr) binary(x *ir.Binary, b *lines) string {
 	if x.Op == ir.OpAnd || x.Op == ir.OpOr {
 		return t.logic(x, b)
 	}
-	ops := t.operands([]ir.PExpr{x.X, x.Y}, b)
+	ops := comparable32(x, t.operands([]ir.PExpr{x.X, x.Y}, b))
 	helper, arithmetic := opHelper[x.Op]
 	text, native := opText[x.Op]
 	xk, yk := x.X.Type().Kind, x.Y.Type().Kind
@@ -132,7 +134,7 @@ func (t *tr) binary(x *ir.Binary, b *lines) string {
 	case x.Op == ir.OpDiv && xk == types.Duration && yk == types.Duration:
 		return t.g.rtCall(divDuration, ops...)
 	}
-	return t.g.rtCall(helper.of(xk == types.Float || yk == types.Float), ops...)
+	return t.g.rtCall(arithName(x, helper), ops...)
 }
 
 // logic is `x && y` or `x || y`; a right side that needs statements runs only when it decides.
@@ -199,6 +201,9 @@ func (t *tr) operands(xs []ir.PExpr, b *lines) []string {
 // call is a built-in of the portable subset: Int min and max are Go's, Float ones nest left to right.
 func (t *tr) call(x *ir.Call, b *lines) string {
 	args := t.operands(x.Args, b)
+	if text, ok := t.float32Call(x, args); ok {
+		return text
+	}
 	name, ok := builtinHelper[x.Fn]
 	if !ok || len(args) == 0 {
 		t.g.failf(ErrMalformed, "built-in %d in %s", x.Fn, t.g.at)
@@ -270,10 +275,13 @@ func (t *tr) assign(tmp string, x ir.PExpr, b *lines) {
 
 // coalesce is `x ?? y` on an optional read of self: y is evaluated only when x is none.
 func (t *tr) coalesce(x *ir.Coalesce, b *lines) string {
-	r, ok := x.X.(*ir.ReadRef)
-	if !ok {
+	r, conv := presentRead(x.X)
+	if r == nil {
 		t.g.failf(ErrMalformed, "?? on something else than a read of self in %s", t.g.at)
 		return nilLit
+	}
+	if conv != nil {
+		return t.coalesceConverted(x, r, conv, b)
 	}
 	v := t.read(r.Index, true)
 	tmp := t.p.temp(t.g, tempLocal)

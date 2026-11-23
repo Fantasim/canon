@@ -1,0 +1,21 @@
+/// A package whose only translated fn reads a Float32 and returns it: nothing rounds, nothing needs rt.
+package b
+
+/// A level.
+record Level {
+  /// The level.
+  level: Float32
+
+  /// The level, or a half: a Float32 exit writes no rounding and no rt call.
+  export fn pick(self, n: Int) -> Float32 {
+    return if n > 0 { level } else { 0.5 }
+  }
+}
+
+test "level" {
+  let l: Level = { level: 0.1 }
+  expect l.pick(1) == 0.1
+  expect l.pick(0) == 0.5
+}
+
+emit go { out: "@out/go/b", package: "b" }

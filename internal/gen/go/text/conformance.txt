@@ -32,7 +32,7 @@ func {{.Name}}({{.T}} *{{.Testing}}.T) {
 {{end}}	}
 	for _, v := range vectors {
 		got, code := canonCatch(func() {{.Result}} { return {{.Call}} })
-		if code != v.code || (v.code == "" && {{if .Math}}{{.Math}}.Float64bits(got) != {{.Math}}.Float64bits(v.want){{else}}got != v.want{{end}}) {
+		if code != v.code || (v.code == "" && {{if .Math}}{{.Math}}.{{.Bits}}(got) != {{.Math}}.{{.Bits}}(v.want){{else}}got != v.want{{end}}) {
 			{{.T}}.Errorf({{.Format}},
 				{{.Shown}}, got, code, v.want, v.code)
 		}

@@ -81,7 +81,7 @@ func rangeFields(sub, shape, slot ir.TypeRef, flag *ir.Enum) []*ir.Field {
 	return []*ir.Field{
 		wired("n", "n", "", within(intT, between(1, 120))), wired("u8", "u8", "", within(u8T, between(0, 255))),
 		wired("i8", "i8", "", within(i8T, between(0, 300))), wired("ex", "ex", "", within(intT, below(5))),
-		wired("f", "f", "", within(fltT, floatBetween(0, 1))), wired("f32", "f32", "", within(f32T, floatUpTo(0.1))), d,
+		wired("f", "f", "", within(fltT, floatBetween(0, 1))), wired("f32", "f32", "", within(f32T, floatUpTo(float64(float32(0.1))))), d,
 		wired("s", "s", "", within(strT, between(1, 4))), wired("tags", "tags", "", tags), wired("m", "m", "", mapStrInt),
 		wired("mi", "mi", "", mapIntStr), wired("opts", "opts", "", optElem),
 		optional("opt", within(intT, between(0, 5)), ""), optional("mk", within(intT, between(0, 5)), "-1"),

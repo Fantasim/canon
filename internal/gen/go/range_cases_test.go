@@ -32,7 +32,7 @@ func numberCases() []rangeCase {
 		{"end-in", `"ex":4`, `"ex":-9`, rangeOK}, {"end-out", `"ex":4`, `"ex":5`, rangeErr("ex", valueIn+"..5")},
 		{"float-lo-in", `"f":0.5`, `"f":0`, rangeOK}, {"float-hi-out", `"f":0.5`, `"f":1`, rangeErr("f", valueIn+"0..1")},
 		{"float-lo-out", `"f":0.5`, `"f":-0.25`, rangeErr("f", valueIn+"0..1")},
-		{"f32-tenth", `"f32":0.0625`, `"f32":0.1`, rangeErr("f32", valueIn+"..=0.1")}, {"f32-below", `"f32":0.0625`, `"f32":0.09999`, rangeOK},
+		{"f32-tenth", `"f32":0.0625`, `"f32":0.1`, rangeOK}, {"f32-above", `"f32":0.0625`, `"f32":0.10000001`, rangeErr("f32", valueIn+"..=0.1")}, {"f32-below", `"f32":0.0625`, `"f32":0.09999`, rangeOK},
 		{"dur-lo-in", `"d":2000`, `"d":1000`, rangeOK}, {"dur-lo-out", `"d":2000`, `"d":999`, rangeErr("d", valueIn+"1s..=1h")},
 		{"dur-hi-in", `"d":2000`, `"d":3600000`, rangeOK}, {"dur-hi-out", `"d":2000`, `"d":3600001`, rangeErr("d", valueIn+"1s..=1h")},
 	}

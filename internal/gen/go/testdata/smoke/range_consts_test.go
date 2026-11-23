@@ -18,11 +18,11 @@ func TestBoundConstants(t *testing.T) {
 		t.Errorf("tags: %d", Probe_TagsLenMax)
 	}
 	f32 := float32(0.1)
-	if float64(f32) <= Probe_F32Max {
-		t.Errorf("float32(0.1) must exceed the binary64 bound %v in binary64", Probe_F32Max)
+	if float64(f32) != Probe_F32Max {
+		t.Errorf("a Float32 bound is its binary32 value (DECISIONS 535): float32(0.1) must equal the bound %v in binary64", Probe_F32Max)
 	}
 	var top float64 = Probe_F32Max
-	if top != 0.1 || Probe_FMin != 0 || Probe_FEnd != 1 {
+	if top != 0.10000000149011612 || Probe_FMin != 0 || Probe_FEnd != 1 {
 		t.Errorf("f32 %v, f %v..%v", top, Probe_FMin, Probe_FEnd)
 	}
 	var lo, hi time.Duration = Probe_DMin, Probe_DMax
