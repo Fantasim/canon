@@ -168,3 +168,14 @@ func TestLookupsForeignRefsRun(t *testing.T) {
 	strictCheck(t, tc, paths)
 	runTests(t, tc, compile(t, tc, root, paths...))
 }
+
+// CODEGEN.md §3.3, §7.2: a lookup, and a translated package fn, renamed with @ts(name:) to a name the conformance file declares (or imports) is still called by that name: both modules type-check under both compilers and each conformance file passes under node.
+func TestRenamedFnsRun(t *testing.T) {
+	tc := tsc.Find(t)
+	for _, name := range []string{"lookups_renamed", "translated_renamed"} {
+		root := t.TempDir()
+		paths := writeOutputs(t, root, rangeWorld(t, name).generate(t))
+		strictCheck(t, tc, paths)
+		runTests(t, tc, compile(t, tc, root, paths...))
+	}
+}

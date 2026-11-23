@@ -1,6 +1,8 @@
 package tsgen
 
 import (
+	"regexp"
+
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -12,6 +14,7 @@ const (
 	importTypeFormat          = "import type * as %s from \"%s\";"
 	importValueFormat         = "import * as %s from \"%s\";"
 	importPureFormat          = "import { %s } from \"%s\";\n"
+	importAliasFormat         = "%s as %s"
 	importNodeTest            = "import { test } from \"node:test\";"
 	importNodeAssert          = "import * as assert from \"node:assert/strict\";"
 	helperOrigin              = "the helper block"
@@ -407,7 +410,10 @@ var (
 )
 
 // reservedLoop are the names of a conformance test's own variables.
-var reservedLoop = []string{"got", "want", "code", "gotCode", "vectors", "test", "assert"}
+var reservedLoop = []string{"got", "want", "code", "gotCode", "vectors", "test", "assert", "canonCatch"}
+
+// wantColumn matches the expected-value columns of a record or optional result, which a loop declares.
+var wantColumn = regexp.MustCompile(`^want(Ok|[0-9]*)$`)
 
 // reservedWords are the names a top-level binding or a parameter may not take (CODEGEN.md §3.4): stage E's list.
 var reservedWords = ir.TSReservedWords()

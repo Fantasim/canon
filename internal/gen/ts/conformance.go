@@ -23,8 +23,10 @@ func (g *gen) conformance() string {
 		return ""
 	}
 	names := map[string]bool{canonEvalErrorName: true}
+	imported := map[string]bool{canonEvalErrorName: true}
 	for _, p := range g.pures {
-		names[p.pure] = true
+		names[testName(p.pure)] = true
+		imported[importText(p.pure)] = true
 	}
 	var tests []string
 	for _, p := range g.pures {
@@ -34,12 +36,28 @@ func (g *gen) conformance() string {
 	fmt.Fprintf(&b, markerFormat, g.p.Dir)
 	fmt.Fprintf(&b, conformanceDocFormat, g.p.Name)
 	b.WriteString(importNodeTest + newline + importNodeAssert + newline)
-	fmt.Fprintf(&b, importPureFormat, strings.Join(slices.Sorted(maps.Keys(names)), listSep), "./"+strings.TrimSuffix(g.e.FileName, path.Ext(g.e.FileName))+jsExt)
+	fmt.Fprintf(&b, importPureFormat, strings.Join(slices.Sorted(maps.Keys(imported)), listSep), "./"+strings.TrimSuffix(g.e.FileName, path.Ext(g.e.FileName))+jsExt)
 	b.WriteString(newline + canonCatchText)
 	for _, t := range tests {
 		b.WriteString(newline + t)
 	}
 	return b.String()
+}
+
+// testName is the name a conformance file calls the pure function by: its own, unless the file declares it (a loop's local, a column, `test`, `assert`, `canonCatch`), when it is imported under a `$`-suffixed alias (CODEGEN.md §3.4).
+func testName(pure string) string {
+	if slices.Contains(reservedLoop, pure) || wantColumn.MatchString(pure) {
+		return pure + escapeMark
+	}
+	return pure
+}
+
+// importText is the import specifier of a pure function: `name`, or `name as alias` when the file calls it by another.
+func importText(pure string) string {
+	if alias := testName(pure); alias != pure {
+		return fmt.Sprintf(importAliasFormat, pure, alias)
+	}
+	return pure
 }
 
 // conformanceTest is one fn's test (CONFORMANCE.md §7.2); taken are the names the loop variables must not shadow.
@@ -57,7 +75,7 @@ func (g *gen) conformanceTest(p *pureFn, taken map[string]bool) string {
 		shown[i] = shownText(in, locals[i])
 	}
 	label := p.site.label
-	call := fmt.Sprintf(callFormat, p.pure, strings.Join(locals, listSep))
+	call := fmt.Sprintf(callFormat, testName(p.pure), strings.Join(locals, listSep))
 	args := strings.Join(shown, listSep)
 	if cols != nil {
 		names := append(slices.Clone(locals), columnNames(cols)...)
