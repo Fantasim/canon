@@ -16,6 +16,8 @@ type conversion struct {
 	root value.Value          // the value being stored, never met again inside itself
 	done map[convKey]convDone // nil until a container is kept
 	busy int                  // the findings reported and where predicates run so far
+	// widths: a float's width alone, at a call's argument; the callee's entry checks the rest (DECISIONS 587)
+	widths bool
 }
 
 // convKey is a container and the declared type it is converted to.
@@ -141,32 +143,46 @@ func (r *run) walkPair(v value.Value, pt *types.PairType, s site, at *vpath) val
 // needsCheck reports a type a stored value must be walked against: a refinement, a sized
 // integer, a Duration or a Float32 somewhere in its optionals, lists, maps and pairs.
 func (e *Evaluator) needsCheck(t types.Type) bool {
+	return reaches(t, checked)
+}
+
+// holdsFloat32 reports a type with a Float32 somewhere in its optionals, lists, maps and pairs.
+func holdsFloat32(t types.Type) bool {
+	return reaches(t, isFloat32)
+}
+
+// reaches reports t, or a type its aliases, refinements, optionals, literal unions, lists, maps
+// and pairs hold, that leaf accepts.
+func reaches(t types.Type, leaf func(types.Type) bool) bool {
+	if leaf(t) {
+		return true
+	}
 	switch x := t.(type) {
 	case *types.Alias:
-		return e.needsCheck(x.Def)
+		return reaches(x.Def, leaf)
+	case *types.Refined:
+		return reaches(x.Of, leaf)
+	case *types.OptionalType:
+		return reaches(x.Elem, leaf)
+	case *types.LitUnionType:
+		return reaches(x.Of, leaf)
+	case *types.ListType:
+		return reaches(x.Elem, leaf)
+	case *types.MapType:
+		return reaches(x.Key, leaf) || reaches(x.Value, leaf)
+	case *types.PairType:
+		return reaches(x.A, leaf) || reaches(x.B, leaf)
+	}
+	return false
+}
+
+// checked reports what a storage point checks itself: a refinement, a sized integer, a Duration or a Float32.
+func checked(t types.Type) bool {
+	switch x := t.(type) {
 	case *types.Refined:
 		return true
 	case types.Basic:
-		switch x.K {
-		case types.Duration:
-			return true
-		case types.Int:
-			return x != types.IntType
-		case types.Float:
-			return x.Bits == types.Float32Type.Bits
-		default:
-		}
-		return false
-	case *types.OptionalType:
-		return e.needsCheck(x.Elem)
-	case *types.LitUnionType:
-		return e.needsCheck(x.Of)
-	case *types.ListType:
-		return e.needsCheck(x.Elem)
-	case *types.MapType:
-		return e.needsCheck(x.Key) || e.needsCheck(x.Value)
-	case *types.PairType:
-		return e.needsCheck(x.A) || e.needsCheck(x.B)
+		return x.K == types.Duration || x.K == types.Int && x != types.IntType || isFloat32(x)
 	}
 	return false
 }

@@ -1,0 +1,37 @@
+DECISIONS 534, 587; CONFORMANCE.md §2.3; EVALUATION.md §2.2, §4.3: a call converts each argument to its parameter's width before the next is evaluated: a Float overflowing a Float32 parameter is E3202 at the argument, naming the parameter, even when a later argument then divides by zero (E4104), and next to an earlier parameter's refinement the callee's entry checks (E3204).
+-- a/a.canon --
+/// A.
+package a
+
+local fn two(a: Float32, b: Float) -> Float32 {
+  return a
+}
+
+local fn p(a: Float32(..=1.0), b: Float32) -> Float32 {
+  return a + b
+}
+
+local let f: Float = 1e38
+
+local let big: Float32 = 3.0e38
+
+local let first: Float32 = two(f * 10.0, f / 0.0)
+
+local let refined: Float32 = p(big, f * 20.0)
+-- findings.txt --
+error[E3204]  a/a.canon:14:26
+  3e+38 is outside ..=1.0
+  expected by a/a.canon:8 (a: Float32(..=1.0))
+
+error[E3202]  a/a.canon:16:32
+  1e+39 overflows Float32
+  expected by a/a.canon:4 (a: Float32)
+
+error[E4104]  a/a.canon:16:42
+  first: f / 0.0 is not a finite number
+
+error[E3202]  a/a.canon:18:37
+  2e+39 overflows Float32
+  expected by a/a.canon:8 (b: Float32)
+
+4 errors, 0 warnings in 1 package (…)

@@ -44,6 +44,7 @@ func (f *filler) fill(ctx context.Context, s *site) error {
 	if err != nil {
 		return err
 	}
+	// every call counts, one that gives no tuple or vector included (CONFORMANCE.md §6.1, DECISIONS 587)
 	if s.method && len(calls) == 0 {
 		if !f.unknown { // no cascade: a broken test's error is reported already (meta/decisions/log-2026-09-24.md, build wiring)
 			diag.E9008.AtReceiver(s.span(), s.owner, s.fn.Name, s.pkg).Report(f.bag)
@@ -91,20 +92,23 @@ func ownCalls(calls []Call, fn check.Object) []Call {
 	return out
 }
 
-// receivers is each test call as a vector, and the distinct projected receivers in first-seen order, but a call skipped by conform N1 (CONFORMANCE.md §6.1).
+// receivers is each test call as a vector and the distinct projected receivers, first seen first; a failed read or
+// a Float32 leaf or argument that is no binary32 value gives no vector, and the read no receiver (DECISIONS 587).
 func (s *site) receivers(calls []Call, method selfFn) ([]input, []receiver, error) {
 	tests := make([]input, 0, len(calls))
 	var recvs []receiver
 	seen := map[string]bool{}
 	for _, c := range calls {
 		reads, key, err := project(c.Recv, s.fn.Reads, method)
-		if errors.Is(err, errFailedRead) {
+		if errors.Is(err, errFailedRead) || err == nil && !readsAtWidth(reads, s.fn.Reads) {
 			continue
 		}
 		if err != nil {
 			return nil, nil, fmt.Errorf(fmtNamed, err, s.label)
 		}
-		tests = append(tests, input{full: c.Recv, recv: reads, args: c.Args})
+		if argsAtWidth(c.Args, s.sig.Params) {
+			tests = append(tests, input{full: c.Recv, recv: reads, args: c.Args})
+		}
 		if s.method && !seen[key] {
 			seen[key] = true
 			recvs = append(recvs, receiver{full: c.Recv, reads: reads})

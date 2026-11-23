@@ -63,13 +63,15 @@ func (r *run) callMethod(x *syntax.CallExpr, obj check.Object) value.Value {
 	return r.callUser(x, obj, self)
 }
 
-// callUser evaluates the arguments of a user function or method, then invokes it.
+// callUser evaluates the arguments of a user function or method, each converted to its
+// parameter's float width before the next (DECISIONS 587), then invokes it.
 func (r *run) callUser(x *syntax.CallExpr, obj check.Object, self value.Value) value.Value {
 	d, ok := obj.Decl().(*syntax.FnDecl)
 	if r.nonConstant() {
 		return nil
 	}
-	if !ok {
+	ft, isFt := obj.Type().(*types.FuncType)
+	if !ok || !isFt || len(ft.Params) != len(d.Params) {
 		r.bug(x)
 		return nil
 	}
@@ -84,7 +86,10 @@ func (r *run) callUser(x *syntax.CallExpr, obj check.Object, self value.Value) v
 			r.bug(x)
 			return nil
 		}
-		args[j] = v
+		p := d.Params[j]
+		if args[j] = r.narrowArg(v, ft.Params[j], declSite(obj.File(), p.Name, p.Type)); args[j] == nil {
+			return nil
+		}
 	}
 	return r.invokeFn(fnCall{obj: obj, self: self, args: args, site: r.span(x)})
 }

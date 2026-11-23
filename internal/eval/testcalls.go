@@ -70,7 +70,7 @@ func (e *Evaluator) fresh() bool {
 	return true
 }
 
-// record keeps a call of a recorded fn once its arguments are converted.
+// record keeps a call of a recorded fn once its arguments are converted; conform judges whether it gives a vector (DECISIONS 587).
 func (e *Evaluator) record(c fnCall) {
 	rec := e.recording
 	if rec == nil || !rec.fns[c.obj] || slices.Contains(c.args, nil) {

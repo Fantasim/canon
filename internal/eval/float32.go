@@ -47,9 +47,21 @@ func (r *run) round(v value.Value, e syntax.Expr, at *vpath) value.Value {
 	case !ok:
 		return v
 	case r.stored[e] > 0 && math.Abs(f.V) >= float32Max:
-		return v // store reports it, naming the holder (DECISIONS 464)
+		return v // its storage point reports it, naming the holder (DECISIONS 464): an argument's before the next (587)
 	}
 	return r.round32(f, types.Float32Type, site{}, at)
+}
+
+// narrowArg gives an argument its parameter's float width before the next is evaluated; entry checks the rest (DECISIONS 587).
+func (r *run) narrowArg(v value.Value, t types.Type, s site) value.Value {
+	if v == nil || !holdsFloat32(t) {
+		return v
+	}
+	outer := r.conv
+	r.conv = conversion{root: v, widths: true}
+	w := r.walk(v, t, s, nil)
+	r.conv = outer
+	return w
 }
 
 // evalStored evaluates e, the value of a storage point: an overflowing rounding inside it is store's to report (API.md F12).

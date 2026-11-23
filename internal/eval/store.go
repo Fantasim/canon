@@ -61,11 +61,14 @@ func (r *run) walk(v value.Value, t types.Type, s site, at *vpath) value.Value {
 	case *types.Alias:
 		return r.walk(v, x.Def, s, at)
 	case *types.Refined:
-		if v = r.walk(v, x.Of, s, at); v == nil {
-			return nil
+		if v = r.walk(v, x.Of, s, at); v == nil || r.conv.widths {
+			return v
 		}
 		return r.refine(v, x, s, at)
 	case types.Basic:
+		if r.conv.widths && x.K != types.Float {
+			return v
+		}
 		return r.scalar(v, x, s, at)
 	case *types.OptionalType:
 		return r.walk(v, x.Elem, s, at)
