@@ -284,21 +284,30 @@ expected to agree with this table.
 | `-a`, `abs(a)` (Float) | exact | none | `rt.NegFloat` `AbsFloat` | `canon::NegFloat` `AbsFloat` | `-a`, `Math.abs` |
 | `min`, `max` (Float) | `-0.0 < +0.0` | none | `rt.MinFloat` `MaxFloat` | `canon::MinFloat` `MaxFloat` | `canonMinF` `canonMaxF` |
 | `clamp` (Float) | `min(max(x, lo), hi)` with the rule above | `E4108` if `lo > hi` | `rt.ClampFloat` | `canon::ClampFloat` | `canonClampF` |
+| `a + b`, `a - b`, `a * b`, `a / b` (two `Float32`s) | the binary32 operation: computed in binary64 from the operands and rounded once to nearest-even binary32 (§5) | `E4104` if the result is NaN or rounds to an infinity, a zero divisor included | `rt.AddF32` `SubF32` `MulF32` `DivF32` | `canon::AddF32` `SubF32` `MulF32` `DivF32` | `canonFround(a + b)` … |
+| `-a`, `abs(a)` (Float32) | exact | none | `rt.NegF32` `AbsF32` | `canon::NegFloat` `AbsFloat` on widened operands, then `static_cast<float>(…)` | `-a`, `Math.abs` |
+| `min`, `max` (Float32) | `-0.0 < +0.0` | none | `rt.MinF32` `MaxF32` | `canon::MinFloat` `MaxFloat` on widened operands, then `static_cast<float>(…)` | `canonMinF` `canonMaxF` |
+| `clamp` (Float32) | as for `Float` | `E4108` if `lo > hi` | `rt.ClampF32` | `canon::ClampFloat` on widened operands, then `static_cast<float>(…)` | `canonClampF` |
+| `Float32(i)` | nearest binary32, ties to even, rounded once | none | `float32(i)` | `static_cast<float>(i)` | `Math.fround(i)` |
+| `Float32(f)` (a `Float`) | nearest binary32, ties to even | `E4104` if it rounds to an infinity | `rt.Float32Of` | `canon::Float32Of` | `canonFround` |
+| `Float(x)` of a `Float32`, a `Float32` operand of a mixed operation | exact | none | `float64(x)` | `static_cast<double>(x)` | `x` |
 | `Float(i)` | nearest double (ties to even) | none | `rt.IntToFloat` | `canon::IntToFloat` | the number itself |
 | `Int(f)` | truncated toward zero | `E4103` unless `-2^63 <= f < 2^63` | `rt.FloatToInt` | `canon::FloatToInt` | `canonToInt` |
 | `floor(f)`, `ceil(f)` | | `E4103` as `Int(f)` | `rt.FloorFloat` `CeilFloat` | `canon::FloorFloat` `CeilFloat` | `canonFloor` `canonCeil` |
 | `round(f)` | half away from zero | `E4103` as `Int(f)` | `rt.RoundFloat` | `canon::RoundFloat` | `canonRound` |
 | `d1 / d2` (Duration) | `Float(d1) / Float(d2)` | `E4102` if `d2 == 0`; `E4104` | `rt.DivDuration` | `canon::DivDuration` | `canonDivDuration` |
-| comparisons | IEEE for Float (`-0.0 == 0.0`); enum order by declaration | none | native; an `ordered` enum without `@codes` compares `Position()` | native | native (enums through the file's private `<E>Index`, CODEGEN.md §5.2) |
+| comparisons | IEEE for Float, and for two `Float32`s on their binary32 values (`-0.0 == 0.0`); enum order by declaration | none | native; an `ordered` enum without `@codes` compares `Position()` | native | native (enums through the file's private `<E>Index`, CODEGEN.md §5.2) |
 | `x ?? y`, `and`, `or`, `not`, `if` | short-circuit | none | native | native | native |
 | template | concatenation; integers in decimal, enums by Canon name | none | `strconv.FormatInt`, `String()` | `std::to_string`, `ToName` | `String(n)`, `<E>Names` |
 | sized type or `Duration` range of a parameter or result | | `E3201` | `rt.CheckIntWidth` | `canon::CheckIntWidth` | `canonCheckWidth` |
 | range refinement of a parameter or result | | `E3204` | `rt.CheckIntRange` `CheckFloatRange` | `canon::CheckIntRange` `CheckFloatRange` | `canonCheckRange` |
+| range refinement of a `Float32` parameter or result | its bounds binary32 values (TYPES.md §7.4), `..b` checking the binary32 just below `b` | `E3204` | `rt.CheckF32Range` | `static_cast<float>(canon::CheckFloatRange(x, lo, hi))`, the bounds written with binary64 digits | `canonCheckRange`, the bounds written with binary64 digits |
 | `xs.len()` | the element count | none | `int64(xs.Len())` | `static_cast<int64_t>(xs.size())` | `xs.length` |
 | a field of a returned record (§2.6) | checked as a parameter is | `E3201`, `E3202`, `E3204` | `rt.CheckIntWidth`, `rt.ToFloat32`, `rt.CheckIntRange` `CheckFloatRange` | `canon::CheckIntWidth`, `canon::ToFloat32`, `canon::CheckIntRange` `CheckFloatRange` | `canonCheckWidth`, `canonF32`, `canonCheckRange` |
 | a list's element count | | `E3204` | `rt.CheckIntRange` on the length | `canon::CheckIntRange` on the length | `canonCheckRange` on the length |
-| store into `Float32` | nearest-even binary32 | `E3202` on overflow | `rt.ToFloat32` | `canon::ToFloat32` | `canonF32` |
+| a `Float` where a `Float32` is expected (a store, an argument, a result, a branch) | nearest-even binary32 | `E3202` on overflow | `rt.ToFloat32` | `canon::ToFloat32` | `canonF32` |
 | `Float` argument | | `E4104` if not finite | `rt.CheckFloatArg` | `canon::CheckFloatArg` | `canonF` |
+| `Float32` argument | in TypeScript, first rounded to binary32 (§2.3) | `E4104` if not finite | `rt.CheckF32Arg` | `canon::CheckF32Arg` | `canonFround` |
 
 Notes:
 
