@@ -9,7 +9,7 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// candidates is parameter i's sorted candidates for a tuple's reads and the fn's test calls, nil for a type ir refuses or a structured one (CONFORMANCE.md §6.2).
+// candidates is parameter i's sorted candidates for a tuple's reads, the fn's test calls and the keys its body reads by, nil for a type ir refuses or a structured one (CONFORMANCE.md §6.2).
 func (s *site) candidates(i int, reads []value.Value, calls []Call) []value.Value {
 	args := make([]value.Value, 0, len(calls))
 	for _, c := range calls {
@@ -18,18 +18,28 @@ func (s *site) candidates(i int, reads []value.Value, calls []Call) []value.Valu
 		}
 	}
 	p := s.fn.Params[i]
-	return candidatesOf(s.sig.Params[i], p.Type, p.Range, testValues(args), elements(reads))
+	return candidatesOf(s.sig.Params[i], p.Type, p.Range, seeds{tests: testValues(args), reads: elements(reads), keys: s.keys})
+}
+
+// seeds are what a parameter's candidates take besides its type: its test values, the values a tuple's reads give (each with its neighbours) and the first and last keys of the values the body reads by key, as they are (CONFORMANCE.md §6.2; DECISIONS 531 (D-KEYREAD)).
+type seeds struct {
+	tests, reads, keys []value.Value
+}
+
+// exact is the test values and the keys, which a scalar takes as they are.
+func (sd seeds) exact() []value.Value {
+	return slices.Concat(sd.tests, sd.keys)
 }
 
 // candidatesOf is the candidates of a parameter of type ty, ref its IR form, refined by rng; T? is none then T's (CONFORMANCE.md §6.2; DECISIONS 525, 526).
-func candidatesOf(ty types.Type, ref ir.TypeRef, rng *types.Bound, tests, reads []value.Value) []value.Value {
+func candidatesOf(ty types.Type, ref ir.TypeRef, rng *types.Bound, sd seeds) []value.Value {
 	switch t := ty.Base().(type) {
 	case *types.OptionalType:
-		return append([]value.Value{&value.None{T: ty}}, scalarCandidates(t.Elem, elemRange(ref), tests, reads)...)
+		return append([]value.Value{&value.None{T: ty}}, scalarCandidates(t.Elem, elemRange(ref), sd.exact(), sd.reads)...)
 	case *types.ListType:
-		return listCandidates(t, elemRange(ref), rng, tests, reads)
+		return listCandidates(t, elemRange(ref), rng, sd)
 	}
-	return scalarCandidates(ty, rng, tests, reads)
+	return scalarCandidates(ty, rng, sd.exact(), sd.reads)
 }
 
 // scalarCandidates are a scalar's candidates, nil for any other type.
@@ -81,7 +91,7 @@ func elements(reads []value.Value) []value.Value {
 	return out
 }
 
-// candidateRule is the candidates of a scalar parameter of type t.
+// candidateRule is the candidates of a scalar parameter of type t: args taken as they are (test values and keys, those of t's kind), reads with their neighbours.
 type candidateRule func(t types.Basic, rng *types.Bound, args, reads []value.Value) []value.Value
 
 // boolCandidates are false and true.
@@ -220,7 +230,7 @@ func adjacent(b float64, narrow bool) []float64 {
 	return []float64{math.Nextafter(b, math.Inf(toLower)), b, math.Nextafter(b, math.Inf(toUpper))}
 }
 
-// stringCandidates are a String parameter's: "" and the test values, by bytes.
+// stringCandidates are a String parameter's: "", the test values and the keys read by, by bytes.
 func stringCandidates(t types.Basic, _ *types.Bound, args, _ []value.Value) []value.Value {
 	set := []string{""}
 	for _, a := range args {

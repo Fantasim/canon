@@ -12,9 +12,9 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// site is a translated fn with its declaration. owner names its record or case as messages
-// do (`Potion`, `Reward.item`), "" for a package fn; label names the fn (`Potion.healFor`);
-// structured marks each structured parameter.
+// site is a fn that gets vectors, with its declaration. owner names its record or case as messages do (`Potion`, `Reward.item`),
+// "" for a package fn; label names the fn (`Potion.healFor`); structured marks each structured parameter; keys are the ends of
+// the values its body reads by key (DECISIONS 531); table is a lookup's, nil for a translated fn (DECISIONS 530).
 type site struct {
 	fn         *ir.ExportFn
 	obj        check.Object
@@ -25,6 +25,8 @@ type site struct {
 	pkg        string
 	method     bool
 	structured []bool
+	keys       []value.Value
+	table      *ir.LookupTable
 }
 
 // hasInputs reports structured inputs, a receiver or a structured parameter, whose values only test calls give (CONFORMANCE.md §6.1).
@@ -42,8 +44,7 @@ type fnKey struct {
 	owner, name string
 }
 
-// translated is every translated fn of p: methods of its own types in order, then package fns.
-// A fn the checker left broken is skipped: its findings are already reported.
+// translated is every fn of p that gets vectors, translated fns and package lookups over a bounded integer (CONFORMANCE.md §6): methods of its own types in order, then package fns; one the checker left broken is skipped, its findings reported.
 func translated(prog *check.Program, p *ir.Package) ([]*site, error) {
 	c := &collector{defs: declared(prog, p.Name), info: prog.Info, pkg: p.Name, reach: refusedReach{}}
 	for _, t := range p.Types {
@@ -68,17 +69,24 @@ type collector struct {
 	reach refusedReach
 }
 
-// add adds the translated fns among fns, declared under owner.
+// add adds the fns among fns, declared under owner, that get vectors: translated fns, and package lookups over a bounded integer, whose entry checks and index are generated code (CONFORMANCE.md §6, DECISIONS 530 (D-INTLOOKUP)).
 func (c *collector) add(owner string, fns []*ir.ExportFn) error {
 	for _, fn := range fns {
-		if fn.Kind != ir.FnTranslated {
+		lookup := intLookup(owner, fn)
+		if fn.Kind != ir.FnTranslated && !lookup {
 			continue
 		}
 		s, err := newSite(c.defs, c.info, c.pkg, owner, fn)
 		if err != nil {
 			return err
 		}
-		if s != nil && !c.reach.reaches(fn) { // a refused fn, or one reaching one, gets no vector (CONFORMANCE.md §6.5, DECISIONS 523 (D-CTLREC), 579)
+		switch {
+		case s == nil:
+		case lookup: // a lookup is data: its vectors read its table (DECISIONS 530)
+			s.table = fn.Table
+			c.sites = append(c.sites, s)
+		case !c.reach.reaches(fn): // a refused fn, or one reaching one, gets no vector (CONFORMANCE.md §6.5, DECISIONS 523 (D-CTLREC), 579)
+			s.keys = readKeys(fn.Body)
 			c.sites = append(c.sites, s)
 		}
 	}

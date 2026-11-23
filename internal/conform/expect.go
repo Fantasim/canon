@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
@@ -42,19 +43,27 @@ func (f *filler) expect(ctx context.Context, s *site, inputs []input) ([]*ir.Vec
 func (f *filler) vector(ctx context.Context, s *site, in input, n int) (*ir.Vector, bool, error) {
 	c := Call{Fn: s.obj, Recv: in.full, Args: in.call()}
 	v := &ir.Vector{Recv: in.recv, Args: in.args}
-	native, err := f.evaluate(ctx, c, Mode{Steps: stepCap})
+	native, err := f.outcome(ctx, s, c, Mode{Steps: stepCap})
 	if err != nil || f.cut(s, native, n, in) {
 		return nil, false, err
 	}
 	if v.Want, v.Code, err = f.settle(native, s); err != nil || !f.ts {
 		return v, true, err
 	}
-	ts, err := f.evaluate(ctx, c, Mode{Steps: stepCap, TS: true})
+	ts, err := f.outcome(ctx, s, c, Mode{Steps: stepCap, TS: true})
 	if err != nil || f.cut(s, ts, n, in) {
 		return nil, false, err
 	}
 	v.TSWant, v.TSCode, err = f.settle(ts, s)
 	return v, true, err
+}
+
+// outcome is call c's outcome in mode m: a lookup's stage-E cell when every argument lies in its domain (in TypeScript mode, and is a safe integer), else the evaluator's, which a lookup gives as its entry check's code (CONFORMANCE.md §6, DECISIONS 530 (D-INTLOOKUP)).
+func (f *filler) outcome(ctx context.Context, s *site, c Call, m Mode) (Outcome, error) {
+	if cell, ok := cellAt(s.table, c.Args); ok && (!m.TS || !slices.ContainsFunc(c.Args, tsUnsafe)) {
+		return Outcome{Value: cell}, nil
+	}
+	return f.evaluate(ctx, c, m)
 }
 
 // evaluate is c's outcome in mode m, or the context's error when it ended during the evaluation.

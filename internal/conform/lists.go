@@ -9,11 +9,11 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// listCandidates are a [T] parameter's candidates, T's own taking the tuple's reads and no test value (CONFORMANCE.md §6.2's [T] row; DECISIONS 526 (D-LISTPARAM)).
-func listCandidates(lt *types.ListType, elemRng, count *types.Bound, tests, reads []value.Value) []value.Value {
-	set := testLists(lt, tests)
+// listCandidates are a [T] parameter's candidates, T's own taking the tuple's reads and the keys read by, no test value (CONFORMANCE.md §6.2's [T] row; DECISIONS 526 (D-LISTPARAM), 531, 592).
+func listCandidates(lt *types.ListType, elemRng, count *types.Bound, sd seeds) []value.Value {
+	set := testLists(lt, sd.tests)
 	set = append(set, &value.List{T: lt})
-	for _, e := range scalarCandidates(lt.Elem, elemRng, nil, reads) {
+	for _, e := range scalarCandidates(lt.Elem, elemRng, sd.keys, sd.reads) {
 		set = append(set, &value.List{T: lt, Elems: []value.Value{e}})
 	}
 	set = append(set, edgeLists(lt)...)

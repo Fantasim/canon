@@ -1,0 +1,82 @@
+CONFORMANCE.md §6, §6.2 (DECISIONS 530 (D-INTLOOKUP), 531 (D-KEYREAD), 593): check runs the real evaluator over the vectors of
+package lookups over a bounded integer and of translated fns reading values by key. An in-domain vector reads its stage-E cell,
+so heavy's cells, each costing more steps than a vector's cap, give no E9009; out of the domain the evaluator gives the entry
+check's code; a lookup of no cell over an Int32 has no vector; a key outside an Int8 key type finds no element. A pin of the
+cell read: evaluating heavy's in-domain vectors instead reports E9009 here.
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// No member.
+enum Nothing {}
+
+/// A level row.
+record Level {
+  /// Its level.
+  level: Int
+  /// Its exp.
+  exp: Int
+}
+
+/// A small row.
+record Small {
+  /// Its key.
+  n: Int8
+  /// Its exp.
+  exp: Int
+}
+
+/// Rows keyed by level.
+let levels: [Level] keyed by level = [{ level: 5, exp: 50 }, { level: 12, exp: 120 }]
+
+/// Bonus by name.
+let bonusOf: {String: Int} = { "x": 1, "c": 3 }
+
+/// Scores by id.
+let scores: {Int: Int} = { 40: 4, 30: 3 }
+
+/// Rows keyed by an Int8.
+let smalls: [Small] keyed by n = [{ n: -100, exp: 1 }, { n: 100, exp: 2 }]
+
+/// A bonus per level.
+export fn bonus(n: Int(0..=20)) -> Int { return n * 3 }
+
+/// A sum costing more steps than a vector's cap, per cell.
+export fn heavy(n: Int(0..=1)) -> Int {
+  var s = 0
+  for i in 0..600_000 {
+    s += n
+  }
+  return s
+}
+
+/// A rank, of no member.
+export fn byMember(e: Nothing, step: Int32) -> Int { return 0 }
+
+/// Keyed list index.
+export fn expAt(n: Int) -> Int { return levels[n].exp }
+
+/// Map get.
+export fn mapOr(k: String) -> Int { return bonusOf.get(k) ?? 7 }
+
+/// Map membership.
+export fn scored(n: Int) -> Bool { return n in scores }
+
+/// An Int8 key read at Int.
+export fn smallAt(n: Int) -> Int { return smalls[n].exp }
+
+test "lookups and key reads" {
+  expect bonus(7) == 21
+  expect heavy(1) == 600_000
+  expect expAt(5) == 50
+}
+
+emit cpp { out: "out/", namespace: "acme::gen", mode: baked }
+emit ts { out: "out/a.ts" }
+-- check-only --
+-- build.txt --
+0 errors, 0 warnings in 1 package (…)

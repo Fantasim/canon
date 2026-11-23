@@ -10,8 +10,9 @@ const (
 )
 
 const (
-	// stepCap is each vector's own step budget (CONFORMANCE.md §6.5).
-	stepCap int64 = 1_000_000
+	// stepCap is each vector's own step budget (CONFORMANCE.md §6.5); tsSafeInt is TypeScript's largest exact integer (§4).
+	stepCap   int64 = 1_000_000
+	tsSafeInt int64 = 1<<53 - 1
 	// maxProduct is the largest cartesian product kept whole (CONFORMANCE.md §6.3).
 	maxProduct = 256
 	// maxGenerated and maxTestValues are the caps of CONFORMANCE.md §6.3 and §6.2; rankSpan is d−1's divisor.
@@ -67,3 +68,6 @@ const (
 	fmtCanceled = "conform: %w"
 	fmtNamed    = "%w: %s"
 )
+
+// columnKinds are the kinds of a §7.2 expected-value column besides a ref (CONFORMANCE.md §7.2).
+var columnKinds = []types.Kind{types.Bool, types.Int, types.Float, types.String, types.Duration, types.Enum}
