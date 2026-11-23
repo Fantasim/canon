@@ -285,6 +285,7 @@ const (
 	caseSep          = " "
 	switchDefault    = "default:"
 	iifeFormat       = "((%[1]s: %[2]s): %[3]s => { switch (%[1]s) { %[4]s} })(%[5]s)"
+	iifeOptFormat    = "((%[1]s: %[2]s): %[3]s => { if (%[1]s === null) { return %[6]s; } switch (%[1]s) { %[4]s} })(%[5]s)"
 	fnQNameFormat    = "%s.%s"
 )
 
@@ -417,3 +418,56 @@ const (
 	readRequired
 	readDefaulted
 )
+
+// Structured parameters, optionals, lists and record results of translated functions (CONFORMANCE.md §2.3, §2.4, §2.6, §7.2; DECISIONS 524 (D-STRUCTPARAM), 525 (D-OPTPARAM), 526 (D-LISTPARAM), 527 (D-RECRESULT), 528 (D-STRUCTVEC)).
+const (
+	canonAtName      = "canonAt"
+	elemVar          = "$0e"
+	valueVar         = "$0v"
+	notNullOp        = " !== null"
+	lengthProp       = ".length"
+	isNullFormat     = "%s === null"
+	unwrapFormat     = "%s!"
+	absentNoneFormat = "(%s ?? null) !== null"
+	falseText        = "false"
+	mapFormat        = "%s.map(%s)"
+	mapStmtFormat    = "%s%s = %s.map((%s) => %s);\n"
+	statementFormat  = "%s%s;\n"
+	listShownFormat  = "[${%s.join(\", \")}]"
+	atFormat         = "%s(%s, %s)"
+	objectFormat     = "{ %s }"
+	propInitFormat   = "%s: %s"
+	freezeObjFormat  = "%s<%s>(%s)"
+	nullableFormat   = "%s | null"
+	optIIFEFormat    = "((%[1]s: %[2]s): %[2]s => %[3]s)(%[4]s)"
+	letIIFEFormat    = "((%[1]s: %[2]s): %[3]s => %[4]s)(%[5]s)"
+	forOfFormat      = "%s%sfor (const %s of %s) {\n"
+	vectorGot        = "got"
+)
+
+// The conformance file's columns for a structured result (CONFORMANCE.md §7.2).
+const (
+	testColumnsFormat = `test("%[1]s conformance", () => {
+  const vectors: ReadonlyArray<readonly [%[2]s]> = [
+%[3]s
+  ];
+  for (const [%[4]s] of vectors) {
+    const [got, gotCode] = canonCatch(() => %[5]s);
+    assert.equal(gotCode, code, %[6]s);
+    if (code === "") {
+%[7]s    }
+  }
+});
+`
+	columnCheckFormat   = "      %sassert.ok(Object.is(%s, %s), %s);\n"
+	columnIfFormat      = "if (%s) "
+	columnMessageFormat = "`%s%s = ${%s}, canon says ${%s}`"
+	columnTypeFormat    = "%s | undefined"
+	returnedType        = "NonNullable<ReturnType<typeof %s>>"
+	indexedTypeFormat   = "%s[%q]"
+	nonNullableFormat   = "NonNullable<%s>"
+	andSep              = " && "
+)
+
+// noneMember is the member index of a match arm naming `none` (the IR contract of ir.MatchArm; a test holds it equal to check.NoneIndex).
+const noneMember = -1

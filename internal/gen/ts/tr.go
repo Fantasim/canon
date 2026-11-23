@@ -16,7 +16,7 @@ func (t *tr) expr(n ir.PExpr) string {
 	case *ir.Lit:
 		return t.lit(x)
 	case *ir.ParamRef:
-		return t.input(len(t.fn.Reads) + x.Index)
+		return t.paramInput(x.Index)
 	case *ir.ReadRef:
 		return t.input(x.Index)
 	case *ir.LocalRef:
@@ -42,13 +42,17 @@ func (t *tr) expr(n ir.PExpr) string {
 	case *ir.Match:
 		return t.matchExpr(x)
 	}
-	t.g.failf(ErrMalformed, malformedExpr, n, t.g.at)
-	return tsUndefined
+	return t.structExpr(n)
 }
 
 // operand is expr, parenthesized when the node is a compound expression of native operators.
 func (t *tr) operand(n ir.PExpr) string {
-	if c, ok := n.(*ir.Convert); ok && !rounds(c) {
+	switch c := n.(type) {
+	case *ir.Convert:
+		if !rounds(c) {
+			return t.operand(c.X)
+		}
+	case *ir.Wrap:
 		return t.operand(c.X)
 	}
 	text := t.expr(n)
@@ -57,7 +61,7 @@ func (t *tr) operand(n ir.PExpr) string {
 		if _, native := nativeOps[x.Op]; native {
 			return lparen + text + rparen
 		}
-	case *ir.If, *ir.Coalesce, *ir.Template, *ir.IsCase:
+	case *ir.If, *ir.Coalesce, *ir.Template, *ir.IsCase, *ir.IsNone:
 		return lparen + text + rparen
 	case *ir.Unary:
 		if x.Op == ir.OpNot {
@@ -268,7 +272,7 @@ func (g *gen) namesConst(e ir.Type) string {
 
 // isCase compares the kind the pure function receives with the case (CONFORMANCE.md §2.2).
 func (t *tr) isCase(x *ir.IsCase) string {
-	v, ok := x.X.Type().Named.(*ir.Variant)
+	v, ok := t.g.unoptional(x.X.Type()).Named.(*ir.Variant)
 	if !ok || x.Case < 0 || x.Case >= len(v.Cases) {
 		t.g.failf(ErrMalformed, malformedExpr, x, t.g.at)
 		return tsUndefined

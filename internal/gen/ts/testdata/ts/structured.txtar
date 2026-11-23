@@ -1,0 +1,3351 @@
+DECISIONS 524 (D-STRUCTPARAM), 525 (D-OPTPARAM), 526 (D-LISTPARAM), 527 (D-RECRESULT), 528 (D-STRUCTVEC), CONFORMANCE.md §2.1-§2.6, §3, §7.2: translated fns take a record, an optional record, a variant, an optional scalar and a list of scalars, read a path of self through an optional record and a case, return an optional and a record they build; each is compiled by both compilers and run against the evaluator's vectors.
+-- b/b.canon --
+/// A foreign point.
+package b
+
+/// A foreign point.
+record Spot {
+  /// Its x.
+  x: Int
+  /// Its tag.
+  tag: String?
+}
+
+emit ts { out: "@features/b/b.ts" }
+-- a/a.canon --
+/// Structured parameters and results in translated functions.
+package a
+
+import b { Spot }
+
+/// A tone.
+enum Tone { soft, loud, mid }
+
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot
+  /// A box.
+  box {
+    /// Its side.
+    side: Int
+    /// Its extra stats, maybe.
+    extra: Stats?
+  }
+}
+
+/// Stats.
+record Stats {
+  /// Attack.
+  atk: Int16(0..=100)
+  /// Speed.
+  speed: Float32
+}
+
+/// A view.
+record View {
+  /// The stats.
+  stats: Stats
+  /// A bonus, maybe.
+  bonus: Stats?
+  /// A label.
+  label: String = "plain"
+  /// A level, maybe.
+  level: Int?
+  /// A tone.
+  tone: Tone = Tone.soft
+  /// A score, maybe.
+  score: Int(0..=99)?
+}
+
+/// An inner record.
+record Inner {
+  /// Its depth.
+  depth: Int
+}
+
+/// A deep record.
+record Deep {
+  /// Its inner record, maybe.
+  inner: Inner?
+  /// Its tone, maybe.
+  tone: Tone?
+}
+
+/// Optional numbers of both widths.
+record Pair {
+  /// A bonus, maybe.
+  bonus: Int?
+  /// A ratio, maybe.
+  ratio: Float32?
+  /// A level.
+  level: Int
+
+  /// The bonus, or n.
+  export fn bonusOr(self, n: Int) -> Int { return bonus ?? n }
+
+  /// Whether no bonus is set, and the ratio widened, or x.
+  export fn ratioOr(self, x: Float) -> Float {
+    if bonus == none {
+      return ratio ?? x
+    }
+    return x
+  }
+}
+
+/// A bag of counts.
+record Bag {
+  /// Its counts.
+  counts: [Int8]
+}
+
+/// An item.
+record Item {
+  /// Its stats.
+  stats: Stats
+  /// Its bonus.
+  bonus: Stats?
+  /// Its weight.
+  weight: Int
+  /// Its tone.
+  tone: Tone
+  /// Its shape.
+  shape: Shape
+  /// Its bag.
+  bag: Bag
+  /// Its note.
+  note: Int?
+  /// Its deep record, maybe.
+  deep: Deep?
+
+  /// Twice the weight, precomputed.
+  export fn heavy(self) -> Int { return weight * 2 }
+
+  /// A view of the item, the level given.
+  export fn shown(self, level: Int) -> View { return { stats: stats, bonus: bonus, level: level } }
+
+  /// Whether the bonus is missing, then the note or n, then the box side.
+  export fn probe(self, n: Int) -> Int {
+    if bonus == none {
+      return note ?? n
+    }
+    return bonus.atk + n
+  }
+
+  /// A match on the shape the item holds, a case field read in its arm.
+  export fn sided(self, n: Int) -> Int {
+    match shape {
+      box => { return shape.side + n }
+      dot => { return n }
+    }
+  }
+}
+
+/// A presence through an optional step, an optional enum of an optional record.
+export fn deepest(i: Item, n: Int) -> Int {
+  if i.deep?.inner == none {
+    return n
+  }
+  let t = match i.deep.tone {
+    soft => 1
+    none => 2
+    _ => 3
+  }
+  return i.deep.inner.depth + t
+}
+
+/// A foreign record parameter, and a foreign record built.
+export fn far(s: Spot, n: Int) -> Spot { return { x: s.x + n, tag: "t" } }
+
+/// Reads of a record parameter: nested, optional, a precomputed method, and the same path twice.
+export fn power(i: Item, n: Int) -> Int {
+  return i.stats.atk + (i.bonus?.atk ?? 0) + i.heavy() + i.stats.atk + n
+}
+
+/// The case kind of a variant parameter, then a field of the case it is narrowed to.
+export fn side(v: Shape, n: Int) -> Int {
+  if v is box {
+    return v.side + n
+  }
+  return n
+}
+
+/// A presence read through a case step: false where the case does not hold.
+export fn boxed(v: Shape, n: Int) -> Int {
+  if v is box {
+    if v.extra != none {
+      return n + 1
+    }
+  }
+  return n
+}
+
+/// A tone for n, or none.
+export fn toneOf(n: Int) -> Tone? {
+  if n == 0 {
+    return none
+  }
+  return Tone.soft
+}
+
+/// A match on a call's optional enum: the call is bound once, a none arm, a `_` arm.
+export fn tonedOf(n: Int) -> Int {
+  match toneOf(n) {
+    soft => { return 1 }
+    none => { return 2 }
+    _ => { return n }
+  }
+}
+
+/// A match expression on a call's optional enum, with only `_` for none.
+export fn tonedAs(n: Int) -> Int {
+  return match toneOf(n) {
+    soft => 1
+    _ => n
+  }
+}
+
+/// A match on a variant parameter.
+export fn sided(v: Shape, n: Int) -> Int {
+  match v {
+    box => { return v.side }
+    dot => { return n }
+  }
+}
+
+/// An optional record parameter: its presence, its fields through `?.`, then narrowed.
+export fn opt(q: Stats?, n: Int) -> Int {
+  if q != none {
+    return q.atk + n
+  }
+  return q?.atk ?? n
+}
+
+/// An optional scalar passed back, wrapped, or none.
+export fn pick(x: Int?, n: Int) -> Int? {
+  if n > 0 {
+    return n
+  }
+  if n < 0 {
+    return none
+  }
+  return x
+}
+
+/// Narrowed uses, an optional local and var, and an optional argument.
+export fn narrowed(x: Int?, n: Int) -> Int {
+  let y = x
+  var z: Int? = none
+  if y != none {
+    z = y + n
+  }
+  if x == none {
+    return pick(none, n) ?? n
+  }
+  return (z ?? 0) + x
+}
+
+/// An if expression of optionals.
+export fn either(x: Int?, y: Int?, n: Int) -> Int? {
+  return if n > 0 { none } else { x ?? y }
+}
+
+/// An optional with a sized type and one with a range, checked when present.
+export fn limits(x: Int8?, y: Int(0..=9)?, n: Int) -> Int { return (x ?? 0) + (y ?? n) }
+
+/// An optional result of a sized type, checked when present, and an optional passed back.
+export fn small(x: Int8?, n: Int) -> Int8? {
+  if n > 100 {
+    return x
+  }
+  return n
+}
+
+/// A field of a built record that is optional and ranged, given an optional.
+export fn scored(o: Int?, s: Stats) -> View { return { stats: s, score: o } }
+
+/// A field given a call's optional: checked once the call is bound.
+export fn scoredCall(o: Int?, s: Stats) -> View { return { stats: s, score: pick(o, 1) } }
+
+/// x widened, kept optional: bound, returned, passed, and a call's result returned.
+export fn widened(x: Float32?, n: Int) -> Float? {
+  let z: Float? = x
+  if n > 0 {
+    return z
+  }
+  if n < 0 {
+    return half(n)
+  }
+  return wider(x, n)
+}
+
+/// z, kept optional.
+export fn wider(z: Float?, n: Int) -> Float? { return z }
+
+/// f rounded into an optional Float32.
+export fn rounded(f: Float, n: Int) -> Float32? { return f }
+
+/// x widened, or the optional y.
+export fn eitherWide(x: Float32?, y: Float?) -> Float? { return x ?? y }
+
+/// A match expression on a call's optional Bool bounds a loop.
+export fn counted2(n: Int(0..=10)) -> Int {
+  let hi = match sign(n) {
+    true => 1
+    false => 2
+    none => n
+  }
+  var t = 0
+  for i in 0..hi {
+    t += i
+  }
+  return t
+}
+
+/// A match on an optional Bool parameter, with a none arm.
+export fn flag(b: Bool?, n: Int) -> Int {
+  match b {
+    true => { return 1 }
+    none => { return 2 }
+    _ => { return n }
+  }
+}
+
+/// A match expression on an optional enum, with `_`, and a statement match with a none arm.
+export fn toned(t: Tone?, n: Int) -> Int {
+  let a = match t {
+    soft => 1
+    _ => n
+  }
+  match t {
+    loud => { return a + 10 }
+    none => { return a + 20 }
+    _ => { return a }
+  }
+}
+
+/// A var given a member in a branch, then a match on it: TypeScript narrows the local, so the switch subject is widened.
+export fn vz(n: Int) -> Int {
+  var z: Tone? = none
+  if n > 3 {
+    z = Tone.loud
+  }
+  match z {
+    soft => { return 1 }
+    _ => { return n }
+  }
+}
+
+/// A let of a member, then a match on it with a none arm.
+export fn vy(n: Int) -> Int {
+  let y: Tone? = Tone.soft
+  match y {
+    loud => { return 1 }
+    none => { return 2 }
+    _ => { return n }
+  }
+}
+
+/// A match on an optional enum inside an arm of a match on the same value.
+export fn nestedTone(t: Tone?, n: Int) -> Int {
+  match t {
+    soft => {
+      match t {
+        loud => { return 1 }
+        _ => { return n }
+      }
+    }
+    _ => { return 2 }
+  }
+}
+
+/// A Float32 half of n, or none.
+export fn half(n: Int) -> Float32? {
+  if n == 0 {
+    return none
+  }
+  return Float32(n) / 2.0
+}
+
+/// half(n) widened, or opt1: the call is bound once, by a name the fn does not hold.
+export fn halfOr(n: Int, opt1: Float) -> Float { return half(n) ?? opt1 }
+
+/// An optional Float32 widened, or a Float.
+export fn widenedOr(x: Float32?, y: Float) -> Float { return x ?? y }
+
+/// A match on a call's optional Bool is a let before a statement.
+export fn sign(n: Int) -> Bool? {
+  if n == 0 {
+    return none
+  }
+  return n > 0
+}
+
+/// A match statement on a call's optional Bool.
+export fn signed(n: Int) -> Int {
+  match sign(n) {
+    true => { return 1 }
+    false => { return 2 }
+    none => { return n }
+  }
+}
+
+/// The length of a list parameter and of a list read through a structured parameter, and the last element.
+export fn sizes(xs: [Int8](..10), h: Item, n: Int) -> Int {
+  return xs.len() + h.bag.counts.len() + xs[-1] + n
+}
+
+/// A loop bounded by an element count, then a loop over the elements.
+export fn upTo(xs: [Int](..10), n: Int) -> Int {
+  var t = n
+  for i in 0..xs.len() {
+    t += xs[i]
+  }
+  for x in xs {
+    t += x
+  }
+  return t
+}
+
+/// A loop over a list read through a structured parameter, and a list of Floats.
+export fn summed(h: Item, ws: [Float32], n: Int) -> Float {
+  var t = 0.0
+  for c in h.bag.counts {
+    t += Float(c)
+  }
+  for w in ws {
+    t += Float(w)
+  }
+  return t + Float(n)
+}
+
+/// A blank loop binder, a list of enums.
+export fn counted(ts: [Tone], n: Int) -> Int {
+  var t = n
+  for _ in ts {
+    t += 1
+  }
+  return t
+}
+
+/// A copy of a parameter's record path and of its optional one, in a returned if.
+export fn picked(i: Item, n: Int) -> View {
+  return if n > 0 { { stats: i.stats, bonus: none, level: n } } else { { stats: { atk: n, speed: 1.0 }, bonus: i.bonus, level: none } }
+}
+
+/// A typed literal, its fields written out of order, a nested literal and a Float32 field given a Float.
+export fn built(n: Int, x: Float) -> View {
+  return View { level: none, stats: Stats { speed: x * 2.0, atk: n }, label: "x" }
+}
+
+/// An optional result: none, a literal, or a copy of an optional path.
+export fn maybe(i: Item, n: Int) -> Stats? {
+  if n > 1 {
+    return none
+  }
+  if n > 0 {
+    return { atk: n, speed: 0.5 }
+  }
+  return i.bonus
+}
+
+test "structured values" {
+  let s: Stats = { atk: 1, speed: 1.0 }
+  let t: Stats = { atk: 2, speed: 0.5 }
+  let bag: Bag = { counts: [1, 2] }
+  let emptyBag: Bag = { counts: [] }
+  let a: Item = { stats: s, bonus: none, weight: 3, tone: Tone.soft, shape: box { side: 4 }, bag: bag, note: 5, deep: none }
+  let b: Item = { stats: t, bonus: s, weight: 7, tone: Tone.loud, shape: dot, bag: emptyBag, note: none, deep: none }
+  let d: Deep = { inner: { depth: 4 }, tone: Tone.loud }
+  let e: Deep = { inner: none, tone: none }
+  let c: Item = { stats: s, bonus: none, weight: 1, tone: Tone.mid, shape: dot, bag: bag, note: none, deep: d }
+  let f: Item = { stats: s, bonus: none, weight: 1, tone: Tone.mid, shape: dot, bag: bag, note: none, deep: e }
+  expect deepest(a, 1) == 1
+  expect deepest(c, 1) == 7
+  expect deepest(f, 1) == 1
+  expect far({ x: 1, tag: none }, 2).x == 3
+  let p: Pair = { bonus: 1, ratio: 0.5, level: 3 }
+  let q: Pair = { bonus: none, ratio: none, level: 4 }
+  expect p.bonusOr(2) == 1
+  expect q.bonusOr(2) == 2
+  expect p.ratioOr(2.0) == 2.0
+  expect q.ratioOr(2.0) == 2.0
+  expect limits(none, none, 1) == 1
+  expect limits(2, 3, 1) == 5
+  expect small(none, 1) == 1
+  expect small(3, 200) == 3
+  expect scored(none, s).stats.atk == 1
+  expect scored(5, s).stats.atk == 1
+  expect scoredCall(none, s).stats.atk == 1
+  expect widened(0.5, 1) == 0.5
+  expect widened(none, 0) == none
+  expect rounded(0.1, 1) == 0.1
+  expect eitherWide(none, none) == none
+  expect counted2(1) == 0
+  expect sizes([], a, 1) fails E4002
+  expect power(a, 1) == 9
+  expect power(b, 2) == 21
+  expect a.probe(1) == 5
+  expect b.probe(1) == 2
+  expect a.sided(1) == 5
+  expect b.sided(1) == 1
+  expect a.shown(2).level == 2
+  expect b.shown(3).level == 3
+  expect side(box { side: 2 }, 1) == 3
+  expect side(dot, 1) == 1
+  expect boxed(box { side: 1, extra: s }, 1) == 2
+  expect boxed(box { side: 1, extra: none }, 1) == 1
+  expect boxed(dot, 1) == 1
+  expect tonedOf(0) == 2
+  expect tonedOf(1) == 1
+  expect tonedAs(0) == 0
+  expect tonedAs(1) == 1
+  expect sided(box { side: 2 }, 1) == 2
+  expect sided(dot, 1) == 1
+  expect opt(s, 1) == 2
+  expect opt(none, 1) == 1
+  expect pick(none, 1) == 1
+  expect narrowed(none, 1) == 1
+  expect narrowed(2, 3) == 7
+  expect either(none, 1, 0) == 1
+  expect flag(none, 1) == 2
+  expect toned(none, 1) == 21
+  expect toned(Tone.loud, 1) == 11
+  expect vz(1) == 1
+  expect vz(5) == 5
+  expect vy(4) == 4
+  expect nestedTone(Tone.soft, 3) == 3
+  expect nestedTone(Tone.loud, 3) == 2
+  expect nestedTone(none, 3) == 2
+  expect halfOr(2, 1.0) == 1.0
+  expect widenedOr(none, 1.5) == 1.5
+  expect signed(1) == 1
+  expect sizes([1, 2, 3], a, 1) == 9
+  expect upTo([1, 2], 1) == 7
+  expect summed(a, [0.5], 1) == 4.5
+  expect counted([Tone.soft], 1) == 2
+  expect picked(a, 1).level == 1
+  expect built(2, 1.0).stats.atk == 2
+  expect maybe(b, 0) == s
+  expect maybe(a, 1) == { atk: 1, speed: 0.5 }
+}
+
+emit ts { out: "@features/a/a.ts" }
+-- ts.out --
+=== features/a/a.conformance.test.ts ===
+// GENERATED by canon from a/. DO NOT EDIT.
+// Conformance vectors of package a, computed by the Canon evaluator.
+import { test } from "node:test";
+import * as assert from "node:assert/strict";
+import { $boxed, $deepest, $far, $itemProbe, $itemShown, $itemSided, $maybe, $opt, $pairBonusOr, $pairRatioOr, $picked, $power, $scored, $scoredCall, $side, $sided, $sizes, $summed, CanonEvalError, built, counted, counted2, either, eitherWide, flag, half, halfOr, limits, narrowed, nestedTone, pick, rounded, sign, signed, small, toneOf, toned, tonedAs, tonedOf, upTo, vy, vz, widened, widenedOr, wider } from "./a.js";
+
+function canonCatch<T>(f: () => T): [T | undefined, string] {
+  try {
+    return [f(), ""];
+  } catch (e) {
+    if (e instanceof CanonEvalError) return [undefined, e.code];
+    throw e;
+  }
+}
+
+test("Pair.bonusOr conformance", () => {
+  const vectors: ReadonlyArray<readonly [number | null, number, number, string]> = [
+    [1, 2, 1, ""],
+    [null, 2, 2, ""],
+    [1, -9223372036854776000, 0, "E8303"],
+    [1, -1, 1, ""],
+    [1, 0, 1, ""],
+    [1, 1, 1, ""],
+    [1, 9223372036854776000, 0, "E8303"],
+    [null, -9223372036854776000, 0, "E8303"],
+    [null, -1, -1, ""],
+    [null, 0, 0, ""],
+    [null, 1, 1, ""],
+    [null, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [bonus, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $pairBonusOr(bonus, n));
+    assert.equal(gotCode, code, `Pair.bonusOr(bonus=${bonus}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `Pair.bonusOr(bonus=${bonus}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("Pair.ratioOr conformance", () => {
+  const vectors: ReadonlyArray<readonly [number | null, number | null, number, number, string]> = [
+    [1, 0.5, 2, 2, ""],
+    [null, null, 2, 2, ""],
+    [1, 0.5, -1.7976931348623157e+308, -1.7976931348623157e+308, ""],
+    [1, 0.5, -1e+300, -1e+300, ""],
+    [1, 0.5, -1, -1, ""],
+    [1, 0.5, -0.5, -0.5, ""],
+    [1, 0.5, -0, -0, ""],
+    [1, 0.5, 0, 0, ""],
+    [1, 0.5, 0.5, 0.5, ""],
+    [1, 0.5, 1, 1, ""],
+    [1, 0.5, 1.5, 1.5, ""],
+    [1, 0.5, 1e+300, 1e+300, ""],
+    [1, 0.5, 1.7976931348623157e+308, 1.7976931348623157e+308, ""],
+    [null, null, -1.7976931348623157e+308, -1.7976931348623157e+308, ""],
+    [null, null, -1e+300, -1e+300, ""],
+    [null, null, -1, -1, ""],
+    [null, null, -0.5, -0.5, ""],
+    [null, null, -0, -0, ""],
+    [null, null, 0, 0, ""],
+    [null, null, 0.5, 0.5, ""],
+    [null, null, 1, 1, ""],
+    [null, null, 1e+300, 1e+300, ""],
+    [null, null, 1.7976931348623157e+308, 1.7976931348623157e+308, ""],
+  ];
+  for (const [bonus, ratio, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $pairRatioOr(bonus, ratio, x));
+    assert.equal(gotCode, code, `Pair.ratioOr(bonus=${bonus}, ratio=${ratio}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `Pair.ratioOr(bonus=${bonus}, ratio=${ratio}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("Item.shown conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, boolean, number | null, number | null, number, number, number, boolean, number, number, string, number | null, NonNullable<ReturnType<typeof $itemShown>>["tone"] | undefined, number | null, string]> = [
+    [1, 1, false, null, null, 2, 1, 1, false, 0, 0, "plain", 2, "soft", null, ""],
+    [2, 0.5, true, 1, 1, 3, 2, 0.5, true, 1, 1, "plain", 3, "soft", null, ""],
+    [1, 1, false, null, null, -9223372036854776000, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [1, 1, false, null, null, -1, 1, 1, false, 0, 0, "plain", -1, "soft", null, ""],
+    [1, 1, false, null, null, 0, 1, 1, false, 0, 0, "plain", 0, "soft", null, ""],
+    [1, 1, false, null, null, 1, 1, 1, false, 0, 0, "plain", 1, "soft", null, ""],
+    [1, 1, false, null, null, 3, 1, 1, false, 0, 0, "plain", 3, "soft", null, ""],
+    [1, 1, false, null, null, 9223372036854776000, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [2, 0.5, true, 1, 1, -9223372036854776000, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [2, 0.5, true, 1, 1, -1, 2, 0.5, true, 1, 1, "plain", -1, "soft", null, ""],
+    [2, 0.5, true, 1, 1, 0, 2, 0.5, true, 1, 1, "plain", 0, "soft", null, ""],
+    [2, 0.5, true, 1, 1, 1, 2, 0.5, true, 1, 1, "plain", 1, "soft", null, ""],
+    [2, 0.5, true, 1, 1, 2, 2, 0.5, true, 1, 1, "plain", 2, "soft", null, ""],
+    [2, 0.5, true, 1, 1, 9223372036854776000, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+  ];
+  for (const [stats_atk, stats_speed, bonus, bonus_atk, bonus_speed, level, want1, want2, want3, want4, want5, want6, want7, want8, want9, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $itemShown(stats_atk, stats_speed, bonus, bonus_atk, bonus_speed, level));
+    assert.equal(gotCode, code, `Item.shown(stats_atk=${stats_atk}, stats_speed=${stats_speed}, bonus=${bonus}, bonus_atk=${bonus_atk}, bonus_speed=${bonus_speed}, level=${level})`);
+    if (code === "") {
+      assert.ok(Object.is(got!.stats.atk, want1), `Item.shown(stats_atk=${stats_atk}, stats_speed=${stats_speed}, bonus=${bonus}, bonus_atk=${bonus_atk}, bonus_speed=${bonus_speed}, level=${level}).stats.atk = ${got!.stats.atk}, canon says ${want1}`);
+      assert.ok(Object.is(got!.stats.speed, want2), `Item.shown(stats_atk=${stats_atk}, stats_speed=${stats_speed}, bonus=${bonus}, bonus_atk=${bonus_atk}, bonus_speed=${bonus_speed}, level=${level}).stats.speed = ${got!.stats.speed}, canon says ${want2}`);
+      assert.ok(Object.is(got!.bonus !== null, want3), `Item.shown(stats_atk=${stats_atk}, stats_speed=${stats_speed}, bonus=${bonus}, bonus_atk=${bonus_atk}, bonus_speed=${bonus_speed}, level=${level}).bonus = ${got!.bonus !== null}, canon says ${want3}`);
+      if (want3) assert.ok(Object.is(got!.bonus!.atk, want4), `Item.shown(stats_atk=${stats_atk}, stats_speed=${stats_speed}, bonus=${bonus}, bonus_atk=${bonus_atk}, bonus_speed=${bonus_speed}, level=${level}).bonus.atk = ${got!.bonus!.atk}, canon says ${want4}`);
+      if (want3) assert.ok(Object.is(got!.bonus!.speed, want5), `Item.shown(stats_atk=${stats_atk}, stats_speed=${stats_speed}, bonus=${bonus}, bonus_atk=${bonus_atk}, bonus_speed=${bonus_speed}, level=${level}).bonus.speed = ${got!.bonus!.speed}, canon says ${want5}`);
+      assert.ok(Object.is(got!.label, want6), `Item.shown(stats_atk=${stats_atk}, stats_speed=${stats_speed}, bonus=${bonus}, bonus_atk=${bonus_atk}, bonus_speed=${bonus_speed}, level=${level}).label = ${got!.label}, canon says ${want6}`);
+      assert.ok(Object.is(got!.level, want7), `Item.shown(stats_atk=${stats_atk}, stats_speed=${stats_speed}, bonus=${bonus}, bonus_atk=${bonus_atk}, bonus_speed=${bonus_speed}, level=${level}).level = ${got!.level}, canon says ${want7}`);
+      assert.ok(Object.is(got!.tone, want8), `Item.shown(stats_atk=${stats_atk}, stats_speed=${stats_speed}, bonus=${bonus}, bonus_atk=${bonus_atk}, bonus_speed=${bonus_speed}, level=${level}).tone = ${got!.tone}, canon says ${want8}`);
+      assert.ok(Object.is(got!.score, want9), `Item.shown(stats_atk=${stats_atk}, stats_speed=${stats_speed}, bonus=${bonus}, bonus_atk=${bonus_atk}, bonus_speed=${bonus_speed}, level=${level}).score = ${got!.score}, canon says ${want9}`);
+    }
+  }
+});
+
+test("Item.probe conformance", () => {
+  const vectors: ReadonlyArray<readonly [boolean, number | null, number | null, number, number, string]> = [
+    [false, null, 5, 1, 5, ""],
+    [true, 1, null, 1, 2, ""],
+    [false, null, 5, -9223372036854776000, 0, "E8303"],
+    [false, null, 5, -1, 5, ""],
+    [false, null, 5, 0, 5, ""],
+    [false, null, 5, 4, 5, ""],
+    [false, null, 5, 5, 5, ""],
+    [false, null, 5, 6, 5, ""],
+    [false, null, 5, 9223372036854776000, 0, "E8303"],
+    [true, 1, null, -9223372036854776000, 0, "E8303"],
+    [true, 1, null, -1, 0, ""],
+    [true, 1, null, 0, 1, ""],
+    [true, 1, null, 2, 3, ""],
+    [true, 1, null, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [bonus, bonus_atk, note, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $itemProbe(bonus, bonus_atk, note, n));
+    assert.equal(gotCode, code, `Item.probe(bonus=${bonus}, bonus_atk=${bonus_atk}, note=${note}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `Item.probe(bonus=${bonus}, bonus_atk=${bonus_atk}, note=${note}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("Item.sided conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof $itemSided>[0], number | null, number, number, string]> = [
+    ["box", 4, 1, 5, ""],
+    ["dot", null, 1, 1, ""],
+    ["box", 4, -9223372036854776000, 0, "E8303"],
+    ["box", 4, -1, 3, ""],
+    ["box", 4, 0, 4, ""],
+    ["box", 4, 3, 7, ""],
+    ["box", 4, 4, 8, ""],
+    ["box", 4, 5, 9, ""],
+    ["box", 4, 9223372036854776000, 0, "E8303"],
+    ["dot", null, -9223372036854776000, 0, "E8303"],
+    ["dot", null, -1, -1, ""],
+    ["dot", null, 0, 0, ""],
+    ["dot", null, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [shape, shape_box_side, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $itemSided(shape, shape_box_side, n));
+    assert.equal(gotCode, code, `Item.sided(shape=${shape}, shape_box_side=${shape_box_side}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `Item.sided(shape=${shape}, shape_box_side=${shape_box_side}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("deepest conformance", () => {
+  const vectors: ReadonlyArray<readonly [boolean, number | null, Parameters<typeof $deepest>[2], number, number, string]> = [
+    [false, null, null, 1, 1, ""],
+    [true, 4, "loud", 1, 7, ""],
+    [false, null, null, -9223372036854776000, 0, "E8303"],
+    [false, null, null, -1, -1, ""],
+    [false, null, null, 0, 0, ""],
+    [false, null, null, 9223372036854776000, 0, "E8303"],
+    [true, 4, "loud", -9223372036854776000, 0, "E8303"],
+    [true, 4, "loud", -1, 7, ""],
+    [true, 4, "loud", 0, 7, ""],
+    [true, 4, "loud", 3, 7, ""],
+    [true, 4, "loud", 4, 7, ""],
+    [true, 4, "loud", 5, 7, ""],
+    [true, 4, "loud", 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [i_deep_inner, i_deep_inner_depth, i_deep_tone, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $deepest(i_deep_inner, i_deep_inner_depth, i_deep_tone, n));
+    assert.equal(gotCode, code, `deepest(i_deep_inner=${i_deep_inner}, i_deep_inner_depth=${i_deep_inner_depth}, i_deep_tone=${i_deep_tone}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `deepest(i_deep_inner=${i_deep_inner}, i_deep_inner_depth=${i_deep_inner_depth}, i_deep_tone=${i_deep_tone}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("far conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string | null, string]> = [
+    [1, 2, 3, "t", ""],
+    [1, -9223372036854776000, 0, null, "E8303"],
+    [1, -1, 0, "t", ""],
+    [1, 0, 1, "t", ""],
+    [1, 1, 2, "t", ""],
+    [1, 9223372036854776000, 0, null, "E8303"],
+  ];
+  for (const [s_x, n, want1, want2, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $far(s_x, n));
+    assert.equal(gotCode, code, `far(s_x=${s_x}, n=${n})`);
+    if (code === "") {
+      assert.ok(Object.is(got!.x, want1), `far(s_x=${s_x}, n=${n}).x = ${got!.x}, canon says ${want1}`);
+      assert.ok(Object.is(got!.tag, want2), `far(s_x=${s_x}, n=${n}).tag = ${got!.tag}, canon says ${want2}`);
+    }
+  }
+});
+
+test("power conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number | null, number, number, number, string]> = [
+    [1, null, 6, 1, 9, ""],
+    [2, 1, 14, 2, 21, ""],
+    [1, null, 6, -9223372036854776000, 0, "E8303"],
+    [1, null, 6, -1, 7, ""],
+    [1, null, 6, 0, 8, ""],
+    [1, null, 6, 2, 10, ""],
+    [1, null, 6, 5, 13, ""],
+    [1, null, 6, 6, 14, ""],
+    [1, null, 6, 7, 15, ""],
+    [1, null, 6, 9223372036854776000, 0, "E8303"],
+    [2, 1, 14, -9223372036854776000, 0, "E8303"],
+    [2, 1, 14, -1, 18, ""],
+    [2, 1, 14, 0, 19, ""],
+    [2, 1, 14, 1, 20, ""],
+    [2, 1, 14, 3, 22, ""],
+    [2, 1, 14, 13, 32, ""],
+    [2, 1, 14, 14, 33, ""],
+    [2, 1, 14, 15, 34, ""],
+    [2, 1, 14, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [i_stats_atk, i_bonus_atk, i_heavy, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $power(i_stats_atk, i_bonus_atk, i_heavy, n));
+    assert.equal(gotCode, code, `power(i_stats_atk=${i_stats_atk}, i_bonus_atk=${i_bonus_atk}, i_heavy=${i_heavy}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `power(i_stats_atk=${i_stats_atk}, i_bonus_atk=${i_bonus_atk}, i_heavy=${i_heavy}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("side conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof $side>[0], number | null, number, number, string]> = [
+    ["box", 2, 1, 3, ""],
+    ["dot", null, 1, 1, ""],
+    ["box", 2, -9223372036854776000, 0, "E8303"],
+    ["box", 2, -1, 1, ""],
+    ["box", 2, 0, 2, ""],
+    ["box", 2, 2, 4, ""],
+    ["box", 2, 3, 5, ""],
+    ["box", 2, 9223372036854776000, 0, "E8303"],
+    ["dot", null, -9223372036854776000, 0, "E8303"],
+    ["dot", null, -1, -1, ""],
+    ["dot", null, 0, 0, ""],
+    ["dot", null, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [v, v_box_side, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $side(v, v_box_side, n));
+    assert.equal(gotCode, code, `side(v=${v}, v_box_side=${v_box_side}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `side(v=${v}, v_box_side=${v_box_side}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("boxed conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof $boxed>[0], boolean, number, number, string]> = [
+    ["box", true, 1, 2, ""],
+    ["box", false, 1, 1, ""],
+    ["dot", false, 1, 1, ""],
+    ["box", true, -9223372036854776000, 0, "E8303"],
+    ["box", true, -1, 0, ""],
+    ["box", true, 0, 1, ""],
+    ["box", true, 9223372036854776000, 0, "E8303"],
+    ["box", false, -9223372036854776000, 0, "E8303"],
+    ["box", false, -1, -1, ""],
+    ["box", false, 0, 0, ""],
+    ["box", false, 9223372036854776000, 0, "E8303"],
+    ["dot", false, -9223372036854776000, 0, "E8303"],
+    ["dot", false, -1, -1, ""],
+    ["dot", false, 0, 0, ""],
+    ["dot", false, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [v, v_box_extra, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $boxed(v, v_box_extra, n));
+    assert.equal(gotCode, code, `boxed(v=${v}, v_box_extra=${v_box_extra}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `boxed(v=${v}, v_box_extra=${v_box_extra}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("toneOf conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, boolean, NonNullable<ReturnType<typeof toneOf>> | undefined, string]> = [
+    [0, false, undefined, ""],
+    [1, true, "soft", ""],
+    [-9223372036854776000, false, undefined, "E8303"],
+    [-1, true, "soft", ""],
+    [9223372036854776000, false, undefined, "E8303"],
+  ];
+  for (const [n, wantOk, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => toneOf(n));
+    assert.equal(gotCode, code, `toneOf(n=${n})`);
+    if (code === "") {
+      assert.ok(Object.is(got !== null, wantOk), `toneOf(n=${n}) = ${got !== null}, canon says ${wantOk}`);
+      if (wantOk) assert.ok(Object.is(got, want), `toneOf(n=${n}) = ${got}, canon says ${want}`);
+    }
+  }
+});
+
+test("tonedOf conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [0, 2, ""],
+    [1, 1, ""],
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 1, ""],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => tonedOf(n));
+    assert.equal(gotCode, code, `tonedOf(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `tonedOf(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("tonedAs conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [0, 0, ""],
+    [1, 1, ""],
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 1, ""],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => tonedAs(n));
+    assert.equal(gotCode, code, `tonedAs(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `tonedAs(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("sided conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof $sided>[0], number | null, number, number, string]> = [
+    ["box", 2, 1, 2, ""],
+    ["dot", null, 1, 1, ""],
+    ["box", 2, -9223372036854776000, 0, "E8303"],
+    ["box", 2, -1, 2, ""],
+    ["box", 2, 0, 2, ""],
+    ["box", 2, 2, 2, ""],
+    ["box", 2, 3, 2, ""],
+    ["box", 2, 9223372036854776000, 0, "E8303"],
+    ["dot", null, -9223372036854776000, 0, "E8303"],
+    ["dot", null, -1, -1, ""],
+    ["dot", null, 0, 0, ""],
+    ["dot", null, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [v, v_box_side, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $sided(v, v_box_side, n));
+    assert.equal(gotCode, code, `sided(v=${v}, v_box_side=${v_box_side}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `sided(v=${v}, v_box_side=${v_box_side}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("opt conformance", () => {
+  const vectors: ReadonlyArray<readonly [boolean, number | null, number, number, string]> = [
+    [true, 1, 1, 2, ""],
+    [false, null, 1, 1, ""],
+    [true, 1, -9223372036854776000, 0, "E8303"],
+    [true, 1, -1, 0, ""],
+    [true, 1, 0, 1, ""],
+    [true, 1, 2, 3, ""],
+    [true, 1, 9223372036854776000, 0, "E8303"],
+    [false, null, -9223372036854776000, 0, "E8303"],
+    [false, null, -1, -1, ""],
+    [false, null, 0, 0, ""],
+    [false, null, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [q, q_atk, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $opt(q, q_atk, n));
+    assert.equal(gotCode, code, `opt(q=${q}, q_atk=${q_atk}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `opt(q=${q}, q_atk=${q_atk}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("pick conformance", () => {
+  const vectors: ReadonlyArray<readonly [number | null, number, boolean, number, string]> = [
+    [null, 1, true, 1, ""],
+    [null, -9223372036854776000, false, 0, "E8303"],
+    [null, -1, false, 0, ""],
+    [null, 0, false, 0, ""],
+    [null, 9223372036854776000, false, 0, "E8303"],
+    [-9223372036854776000, -9223372036854776000, false, 0, "E8303"],
+    [-9223372036854776000, -1, false, 0, "E8303"],
+    [-9223372036854776000, 0, false, 0, "E8303"],
+    [-9223372036854776000, 1, false, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, false, 0, "E8303"],
+    [-1, -9223372036854776000, false, 0, "E8303"],
+    [-1, -1, false, 0, ""],
+    [-1, 0, true, -1, ""],
+    [-1, 1, true, 1, ""],
+    [-1, 9223372036854776000, false, 0, "E8303"],
+    [0, -9223372036854776000, false, 0, "E8303"],
+    [0, -1, false, 0, ""],
+    [0, 0, true, 0, ""],
+    [0, 1, true, 1, ""],
+    [0, 9223372036854776000, false, 0, "E8303"],
+    [1, -9223372036854776000, false, 0, "E8303"],
+    [1, -1, false, 0, ""],
+    [1, 0, true, 1, ""],
+    [1, 1, true, 1, ""],
+    [1, 9223372036854776000, false, 0, "E8303"],
+    [9223372036854776000, -9223372036854776000, false, 0, "E8303"],
+    [9223372036854776000, -1, false, 0, "E8303"],
+    [9223372036854776000, 0, false, 0, "E8303"],
+    [9223372036854776000, 1, false, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, false, 0, "E8303"],
+  ];
+  for (const [x, n, wantOk, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => pick(x, n));
+    assert.equal(gotCode, code, `pick(x=${x}, n=${n})`);
+    if (code === "") {
+      assert.ok(Object.is(got !== null, wantOk), `pick(x=${x}, n=${n}) = ${got !== null}, canon says ${wantOk}`);
+      if (wantOk) assert.ok(Object.is(got, want), `pick(x=${x}, n=${n}) = ${got}, canon says ${want}`);
+    }
+  }
+});
+
+test("narrowed conformance", () => {
+  const vectors: ReadonlyArray<readonly [number | null, number, number, string]> = [
+    [null, 1, 1, ""],
+    [2, 3, 7, ""],
+    [null, -9223372036854776000, 0, "E8303"],
+    [null, -1, -1, ""],
+    [null, 0, 0, ""],
+    [null, 3, 3, ""],
+    [null, 9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, -1, 0, "E8303"],
+    [-9223372036854776000, 0, 0, "E8303"],
+    [-9223372036854776000, 1, 0, "E8303"],
+    [-9223372036854776000, 3, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [-1, -9223372036854776000, 0, "E8303"],
+    [-1, -1, -3, ""],
+    [-1, 0, -2, ""],
+    [-1, 1, -1, ""],
+    [-1, 3, 1, ""],
+    [-1, 9223372036854776000, 0, "E8303"],
+    [0, -9223372036854776000, 0, "E8303"],
+    [0, -1, -1, ""],
+    [0, 0, 0, ""],
+    [0, 1, 1, ""],
+    [0, 3, 3, ""],
+    [0, 9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, 0, "E8303"],
+    [1, -1, 1, ""],
+    [1, 0, 2, ""],
+    [1, 1, 3, ""],
+    [1, 3, 5, ""],
+    [1, 9223372036854776000, 0, "E8303"],
+    [2, -9223372036854776000, 0, "E8303"],
+    [2, -1, 3, ""],
+    [2, 0, 4, ""],
+    [2, 1, 5, ""],
+    [2, 9223372036854776000, 0, "E8303"],
+    [9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [9223372036854776000, -1, 0, "E8303"],
+    [9223372036854776000, 0, 0, "E8303"],
+    [9223372036854776000, 1, 0, "E8303"],
+    [9223372036854776000, 3, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [x, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => narrowed(x, n));
+    assert.equal(gotCode, code, `narrowed(x=${x}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `narrowed(x=${x}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("either conformance", () => {
+  const vectors: ReadonlyArray<readonly [number | null, number | null, number, boolean, number, string]> = [
+    [null, 1, 0, true, 1, ""],
+    [null, null, -9223372036854776000, false, 0, "E8303"],
+    [null, null, -1, false, 0, ""],
+    [null, null, 0, false, 0, ""],
+    [null, null, 1, false, 0, ""],
+    [null, null, 9223372036854776000, false, 0, "E8303"],
+    [null, -9223372036854776000, -9223372036854776000, false, 0, "E8303"],
+    [null, -9223372036854776000, -1, false, 0, "E8303"],
+    [null, -9223372036854776000, 0, false, 0, "E8303"],
+    [null, -9223372036854776000, 1, false, 0, "E8303"],
+    [null, -9223372036854776000, 9223372036854776000, false, 0, "E8303"],
+    [null, -1, -9223372036854776000, false, 0, "E8303"],
+    [null, -1, -1, true, -1, ""],
+    [null, -1, 0, true, -1, ""],
+    [null, -1, 1, false, 0, ""],
+    [null, -1, 9223372036854776000, false, 0, "E8303"],
+    [null, 0, -9223372036854776000, false, 0, "E8303"],
+    [null, 0, -1, true, 0, ""],
+    [null, 0, 0, true, 0, ""],
+    [null, 0, 1, false, 0, ""],
+    [null, 0, 9223372036854776000, false, 0, "E8303"],
+    [null, 1, -9223372036854776000, false, 0, "E8303"],
+    [null, 1, -1, true, 1, ""],
+    [null, 1, 1, false, 0, ""],
+    [null, 1, 9223372036854776000, false, 0, "E8303"],
+    [null, 9223372036854776000, -9223372036854776000, false, 0, "E8303"],
+    [null, 9223372036854776000, -1, false, 0, "E8303"],
+    [null, 9223372036854776000, 0, false, 0, "E8303"],
+    [null, 9223372036854776000, 1, false, 0, "E8303"],
+    [null, 9223372036854776000, 9223372036854776000, false, 0, "E8303"],
+    [-9223372036854776000, null, -9223372036854776000, false, 0, "E8303"],
+    [-9223372036854776000, null, -1, false, 0, "E8303"],
+    [-9223372036854776000, null, 0, false, 0, "E8303"],
+    [-9223372036854776000, null, 1, false, 0, "E8303"],
+    [-9223372036854776000, null, 9223372036854776000, false, 0, "E8303"],
+    [-9223372036854776000, -9223372036854776000, -9223372036854776000, false, 0, "E8303"],
+    [-9223372036854776000, -9223372036854776000, -1, false, 0, "E8303"],
+    [-9223372036854776000, -9223372036854776000, 0, false, 0, "E8303"],
+    [-9223372036854776000, -9223372036854776000, 1, false, 0, "E8303"],
+    [-9223372036854776000, -9223372036854776000, 9223372036854776000, false, 0, "E8303"],
+    [-9223372036854776000, -1, -9223372036854776000, false, 0, "E8303"],
+    [-9223372036854776000, -1, -1, false, 0, "E8303"],
+    [-9223372036854776000, -1, 0, false, 0, "E8303"],
+    [-9223372036854776000, -1, 1, false, 0, "E8303"],
+    [-9223372036854776000, -1, 9223372036854776000, false, 0, "E8303"],
+    [-9223372036854776000, 0, -9223372036854776000, false, 0, "E8303"],
+    [-9223372036854776000, 0, -1, false, 0, "E8303"],
+    [-9223372036854776000, 0, 0, false, 0, "E8303"],
+    [-9223372036854776000, 0, 1, false, 0, "E8303"],
+    [-9223372036854776000, 0, 9223372036854776000, false, 0, "E8303"],
+    [-9223372036854776000, 1, -9223372036854776000, false, 0, "E8303"],
+    [-9223372036854776000, 1, -1, false, 0, "E8303"],
+    [-9223372036854776000, 1, 0, false, 0, "E8303"],
+    [-9223372036854776000, 1, 1, false, 0, "E8303"],
+    [-9223372036854776000, 1, 9223372036854776000, false, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, -9223372036854776000, false, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, -1, false, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, 0, false, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, 1, false, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, 9223372036854776000, false, 0, "E8303"],
+    [-1, null, -9223372036854776000, false, 0, "E8303"],
+    [-1, null, -1, true, -1, ""],
+    [-1, null, 0, true, -1, ""],
+    [-1, null, 1, false, 0, ""],
+    [-1, null, 9223372036854776000, false, 0, "E8303"],
+    [-1, -9223372036854776000, -9223372036854776000, false, 0, "E8303"],
+    [-1, -9223372036854776000, -1, false, 0, "E8303"],
+    [-1, -9223372036854776000, 0, false, 0, "E8303"],
+    [-1, -9223372036854776000, 1, false, 0, "E8303"],
+    [-1, -9223372036854776000, 9223372036854776000, false, 0, "E8303"],
+    [-1, -1, -9223372036854776000, false, 0, "E8303"],
+    [-1, -1, -1, true, -1, ""],
+    [-1, -1, 0, true, -1, ""],
+    [-1, -1, 1, false, 0, ""],
+    [-1, -1, 9223372036854776000, false, 0, "E8303"],
+    [-1, 0, -9223372036854776000, false, 0, "E8303"],
+    [-1, 0, -1, true, -1, ""],
+    [-1, 0, 0, true, -1, ""],
+    [-1, 0, 1, false, 0, ""],
+    [-1, 0, 9223372036854776000, false, 0, "E8303"],
+    [-1, 1, -9223372036854776000, false, 0, "E8303"],
+    [-1, 1, -1, true, -1, ""],
+    [-1, 1, 0, true, -1, ""],
+    [-1, 1, 1, false, 0, ""],
+    [-1, 1, 9223372036854776000, false, 0, "E8303"],
+    [-1, 9223372036854776000, -9223372036854776000, false, 0, "E8303"],
+    [-1, 9223372036854776000, -1, false, 0, "E8303"],
+    [-1, 9223372036854776000, 0, false, 0, "E8303"],
+    [-1, 9223372036854776000, 1, false, 0, "E8303"],
+    [-1, 9223372036854776000, 9223372036854776000, false, 0, "E8303"],
+    [0, null, -9223372036854776000, false, 0, "E8303"],
+    [0, null, -1, true, 0, ""],
+    [0, null, 0, true, 0, ""],
+    [0, null, 1, false, 0, ""],
+    [0, null, 9223372036854776000, false, 0, "E8303"],
+    [0, -9223372036854776000, -9223372036854776000, false, 0, "E8303"],
+    [0, -9223372036854776000, -1, false, 0, "E8303"],
+    [0, -9223372036854776000, 0, false, 0, "E8303"],
+    [0, -9223372036854776000, 1, false, 0, "E8303"],
+    [0, -9223372036854776000, 9223372036854776000, false, 0, "E8303"],
+    [0, -1, -9223372036854776000, false, 0, "E8303"],
+    [0, -1, -1, true, 0, ""],
+    [0, -1, 0, true, 0, ""],
+    [0, -1, 1, false, 0, ""],
+    [0, -1, 9223372036854776000, false, 0, "E8303"],
+    [0, 0, -9223372036854776000, false, 0, "E8303"],
+    [0, 0, -1, true, 0, ""],
+    [0, 0, 0, true, 0, ""],
+    [0, 0, 1, false, 0, ""],
+    [0, 0, 9223372036854776000, false, 0, "E8303"],
+    [0, 1, -9223372036854776000, false, 0, "E8303"],
+    [0, 1, -1, true, 0, ""],
+    [0, 1, 0, true, 0, ""],
+    [0, 1, 1, false, 0, ""],
+    [0, 1, 9223372036854776000, false, 0, "E8303"],
+    [0, 9223372036854776000, -9223372036854776000, false, 0, "E8303"],
+    [0, 9223372036854776000, -1, false, 0, "E8303"],
+    [0, 9223372036854776000, 0, false, 0, "E8303"],
+    [0, 9223372036854776000, 1, false, 0, "E8303"],
+    [0, 9223372036854776000, 9223372036854776000, false, 0, "E8303"],
+    [1, null, -9223372036854776000, false, 0, "E8303"],
+    [1, null, -1, true, 1, ""],
+    [1, null, 0, true, 1, ""],
+    [1, null, 1, false, 0, ""],
+    [1, null, 9223372036854776000, false, 0, "E8303"],
+    [1, -9223372036854776000, -9223372036854776000, false, 0, "E8303"],
+    [1, -9223372036854776000, -1, false, 0, "E8303"],
+    [1, -9223372036854776000, 0, false, 0, "E8303"],
+    [1, -9223372036854776000, 1, false, 0, "E8303"],
+    [1, -9223372036854776000, 9223372036854776000, false, 0, "E8303"],
+    [1, -1, -9223372036854776000, false, 0, "E8303"],
+    [1, -1, -1, true, 1, ""],
+    [1, -1, 0, true, 1, ""],
+    [1, -1, 1, false, 0, ""],
+    [1, -1, 9223372036854776000, false, 0, "E8303"],
+    [1, 0, -9223372036854776000, false, 0, "E8303"],
+    [1, 0, -1, true, 1, ""],
+    [1, 0, 0, true, 1, ""],
+    [1, 0, 1, false, 0, ""],
+    [1, 0, 9223372036854776000, false, 0, "E8303"],
+    [1, 1, -9223372036854776000, false, 0, "E8303"],
+    [1, 1, -1, true, 1, ""],
+    [1, 1, 0, true, 1, ""],
+    [1, 1, 1, false, 0, ""],
+    [1, 1, 9223372036854776000, false, 0, "E8303"],
+    [1, 9223372036854776000, -9223372036854776000, false, 0, "E8303"],
+    [1, 9223372036854776000, -1, false, 0, "E8303"],
+    [1, 9223372036854776000, 0, false, 0, "E8303"],
+    [1, 9223372036854776000, 1, false, 0, "E8303"],
+    [1, 9223372036854776000, 9223372036854776000, false, 0, "E8303"],
+    [9223372036854776000, null, -9223372036854776000, false, 0, "E8303"],
+    [9223372036854776000, null, -1, false, 0, "E8303"],
+    [9223372036854776000, null, 0, false, 0, "E8303"],
+    [9223372036854776000, null, 1, false, 0, "E8303"],
+    [9223372036854776000, null, 9223372036854776000, false, 0, "E8303"],
+    [9223372036854776000, -9223372036854776000, -9223372036854776000, false, 0, "E8303"],
+    [9223372036854776000, -9223372036854776000, -1, false, 0, "E8303"],
+    [9223372036854776000, -9223372036854776000, 0, false, 0, "E8303"],
+    [9223372036854776000, -9223372036854776000, 1, false, 0, "E8303"],
+    [9223372036854776000, -9223372036854776000, 9223372036854776000, false, 0, "E8303"],
+    [9223372036854776000, -1, -9223372036854776000, false, 0, "E8303"],
+    [9223372036854776000, -1, -1, false, 0, "E8303"],
+    [9223372036854776000, -1, 0, false, 0, "E8303"],
+    [9223372036854776000, -1, 1, false, 0, "E8303"],
+    [9223372036854776000, -1, 9223372036854776000, false, 0, "E8303"],
+    [9223372036854776000, 0, -9223372036854776000, false, 0, "E8303"],
+    [9223372036854776000, 0, -1, false, 0, "E8303"],
+    [9223372036854776000, 0, 0, false, 0, "E8303"],
+    [9223372036854776000, 0, 1, false, 0, "E8303"],
+    [9223372036854776000, 0, 9223372036854776000, false, 0, "E8303"],
+    [9223372036854776000, 1, -9223372036854776000, false, 0, "E8303"],
+    [9223372036854776000, 1, -1, false, 0, "E8303"],
+    [9223372036854776000, 1, 0, false, 0, "E8303"],
+    [9223372036854776000, 1, 1, false, 0, "E8303"],
+    [9223372036854776000, 1, 9223372036854776000, false, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, -9223372036854776000, false, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, -1, false, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, 0, false, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, 1, false, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, 9223372036854776000, false, 0, "E8303"],
+  ];
+  for (const [x, y, n, wantOk, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => either(x, y, n));
+    assert.equal(gotCode, code, `either(x=${x}, y=${y}, n=${n})`);
+    if (code === "") {
+      assert.ok(Object.is(got !== null, wantOk), `either(x=${x}, y=${y}, n=${n}) = ${got !== null}, canon says ${wantOk}`);
+      if (wantOk) assert.ok(Object.is(got, want), `either(x=${x}, y=${y}, n=${n}) = ${got}, canon says ${want}`);
+    }
+  }
+});
+
+test("limits conformance", () => {
+  const vectors: ReadonlyArray<readonly [number | null, number | null, number, number, string]> = [
+    [null, null, 1, 1, ""],
+    [2, 3, 1, 5, ""],
+    [null, null, -9223372036854776000, 0, "E8303"],
+    [null, null, -1, -1, ""],
+    [null, -9223372036854776000, -1, 0, "E8303"],
+    [null, -9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [null, -1, 0, 0, "E3204"],
+    [null, 0, 0, 0, ""],
+    [null, 0, 1, 0, ""],
+    [null, 1, 9223372036854776000, 0, "E8303"],
+    [null, 3, -9223372036854776000, 0, "E8303"],
+    [null, 3, 0, 3, ""],
+    [null, 8, -1, 8, ""],
+    [null, 9, -9223372036854776000, 0, "E8303"],
+    [null, 9, 0, 9, ""],
+    [null, 10, 1, 0, "E3204"],
+    [null, 10, 9223372036854776000, 0, "E3204"],
+    [null, 9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [-128, null, -9223372036854776000, 0, "E8303"],
+    [-128, null, 0, -128, ""],
+    [-128, -9223372036854776000, -1, 0, "E8303"],
+    [-128, -1, -9223372036854776000, 0, "E3204"],
+    [-128, -1, 0, 0, "E3204"],
+    [-128, 0, 1, -128, ""],
+    [-128, 0, 9223372036854776000, 0, "E8303"],
+    [-128, 1, 9223372036854776000, 0, "E8303"],
+    [-128, 3, -9223372036854776000, 0, "E8303"],
+    [-128, 3, 1, -125, ""],
+    [-128, 8, -1, -120, ""],
+    [-128, 9, -1, -119, ""],
+    [-128, 9, 0, -119, ""],
+    [-128, 10, 1, 0, "E3204"],
+    [-128, 9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [-128, 9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [-1, null, -9223372036854776000, 0, "E8303"],
+    [-1, null, 1, 0, ""],
+    [-1, -9223372036854776000, -1, 0, "E8303"],
+    [-1, -1, -1, 0, "E3204"],
+    [-1, -1, 0, 0, "E3204"],
+    [-1, 0, 1, -1, ""],
+    [-1, 1, -9223372036854776000, 0, "E8303"],
+    [-1, 1, 9223372036854776000, 0, "E8303"],
+    [-1, 3, -9223372036854776000, 0, "E8303"],
+    [-1, 3, 9223372036854776000, 0, "E8303"],
+    [-1, 8, -1, 7, ""],
+    [-1, 9, 0, 8, ""],
+    [-1, 9, 1, 8, ""],
+    [-1, 10, 1, 0, "E3204"],
+    [-1, 9223372036854776000, -1, 0, "E8303"],
+    [-1, 9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [0, null, -9223372036854776000, 0, "E8303"],
+    [0, null, 9223372036854776000, 0, "E8303"],
+    [0, -9223372036854776000, -1, 0, "E8303"],
+    [0, -1, 0, 0, "E3204"],
+    [0, -1, 1, 0, "E3204"],
+    [0, 0, 1, 0, ""],
+    [0, 1, -1, 1, ""],
+    [0, 1, 9223372036854776000, 0, "E8303"],
+    [0, 3, -9223372036854776000, 0, "E8303"],
+    [0, 8, -9223372036854776000, 0, "E8303"],
+    [0, 8, -1, 8, ""],
+    [0, 9, 0, 9, ""],
+    [0, 9, 9223372036854776000, 0, "E8303"],
+    [0, 10, 1, 0, "E3204"],
+    [0, 9223372036854776000, 0, 0, "E8303"],
+    [0, 9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [1, null, -9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, -1, 0, "E8303"],
+    [1, -1, 0, 0, "E3204"],
+    [1, -1, 9223372036854776000, 0, "E3204"],
+    [1, 0, 1, 1, ""],
+    [1, 1, 0, 2, ""],
+    [1, 1, 9223372036854776000, 0, "E8303"],
+    [1, 3, -9223372036854776000, 0, "E8303"],
+    [1, 8, -1, 9, ""],
+    [1, 8, 0, 9, ""],
+    [1, 9, 0, 10, ""],
+    [1, 10, -9223372036854776000, 0, "E3204"],
+    [1, 10, 1, 0, "E3204"],
+    [1, 9223372036854776000, 1, 0, "E8303"],
+    [1, 9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [2, null, -9223372036854776000, 0, "E8303"],
+    [2, -9223372036854776000, -1, 0, "E8303"],
+    [2, -9223372036854776000, 0, 0, "E8303"],
+    [2, -1, 0, 0, "E3204"],
+    [2, 0, -9223372036854776000, 0, "E8303"],
+    [2, 0, 1, 2, ""],
+    [2, 1, 1, 3, ""],
+    [2, 1, 9223372036854776000, 0, "E8303"],
+    [2, 3, -9223372036854776000, 0, "E8303"],
+    [2, 8, -1, 10, ""],
+    [2, 8, 1, 10, ""],
+    [2, 9, 0, 11, ""],
+    [2, 10, -1, 0, "E3204"],
+    [2, 10, 1, 0, "E3204"],
+    [2, 9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [127, null, -9223372036854776000, 0, "E8303"],
+    [127, -9223372036854776000, -1, 0, "E8303"],
+    [127, -9223372036854776000, 1, 0, "E8303"],
+    [127, -1, 0, 0, "E3204"],
+    [127, 0, -1, 127, ""],
+    [127, 0, 1, 127, ""],
+    [127, 1, 9223372036854776000, 0, "E8303"],
+    [127, 3, -9223372036854776000, 0, "E8303"],
+    [127, 3, -1, 130, ""],
+    [127, 8, -1, 135, ""],
+    [127, 8, 9223372036854776000, 0, "E8303"],
+    [127, 9, 0, 136, ""],
+    [127, 10, 0, 0, "E3204"],
+    [127, 10, 1, 0, "E3204"],
+    [127, 9223372036854776000, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [x, y, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => limits(x, y, n));
+    assert.equal(gotCode, code, `limits(x=${x}, y=${y}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `limits(x=${x}, y=${y}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("small conformance", () => {
+  const vectors: ReadonlyArray<readonly [number | null, number, boolean, number, string]> = [
+    [null, 1, true, 1, ""],
+    [3, 200, true, 3, ""],
+    [null, -9223372036854776000, false, 0, "E8303"],
+    [null, -1, true, -1, ""],
+    [null, 0, true, 0, ""],
+    [null, 200, false, 0, ""],
+    [null, 9223372036854776000, false, 0, "E8303"],
+    [-128, -9223372036854776000, false, 0, "E8303"],
+    [-128, -1, true, -1, ""],
+    [-128, 0, true, 0, ""],
+    [-128, 1, true, 1, ""],
+    [-128, 200, true, -128, ""],
+    [-128, 9223372036854776000, false, 0, "E8303"],
+    [-1, -9223372036854776000, false, 0, "E8303"],
+    [-1, -1, true, -1, ""],
+    [-1, 0, true, 0, ""],
+    [-1, 1, true, 1, ""],
+    [-1, 200, true, -1, ""],
+    [-1, 9223372036854776000, false, 0, "E8303"],
+    [0, -9223372036854776000, false, 0, "E8303"],
+    [0, -1, true, -1, ""],
+    [0, 0, true, 0, ""],
+    [0, 1, true, 1, ""],
+    [0, 200, true, 0, ""],
+    [0, 9223372036854776000, false, 0, "E8303"],
+    [1, -9223372036854776000, false, 0, "E8303"],
+    [1, -1, true, -1, ""],
+    [1, 0, true, 0, ""],
+    [1, 1, true, 1, ""],
+    [1, 200, true, 1, ""],
+    [1, 9223372036854776000, false, 0, "E8303"],
+    [3, -9223372036854776000, false, 0, "E8303"],
+    [3, -1, true, -1, ""],
+    [3, 0, true, 0, ""],
+    [3, 1, true, 1, ""],
+    [3, 9223372036854776000, false, 0, "E8303"],
+    [127, -9223372036854776000, false, 0, "E8303"],
+    [127, -1, true, -1, ""],
+    [127, 0, true, 0, ""],
+    [127, 1, true, 1, ""],
+    [127, 200, true, 127, ""],
+    [127, 9223372036854776000, false, 0, "E8303"],
+  ];
+  for (const [x, n, wantOk, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => small(x, n));
+    assert.equal(gotCode, code, `small(x=${x}, n=${n})`);
+    if (code === "") {
+      assert.ok(Object.is(got !== null, wantOk), `small(x=${x}, n=${n}) = ${got !== null}, canon says ${wantOk}`);
+      if (wantOk) assert.ok(Object.is(got, want), `small(x=${x}, n=${n}) = ${got}, canon says ${want}`);
+    }
+  }
+});
+
+test("scored conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number | null, number, number, boolean, number, number, string, number | null, NonNullable<ReturnType<typeof $scored>>["tone"] | undefined, number | null, string]> = [
+    [1, 1, null, 1, 1, false, 0, 0, "plain", null, "soft", null, ""],
+    [1, 1, 5, 1, 1, false, 0, 0, "plain", null, "soft", 5, ""],
+    [1, 1, -9223372036854776000, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [1, 1, -1, 0, 0, false, 0, 0, "", null, undefined, null, "E3204"],
+    [1, 1, 0, 1, 1, false, 0, 0, "plain", null, "soft", 0, ""],
+    [1, 1, 1, 1, 1, false, 0, 0, "plain", null, "soft", 1, ""],
+    [1, 1, 2, 1, 1, false, 0, 0, "plain", null, "soft", 2, ""],
+    [1, 1, 9223372036854776000, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+  ];
+  for (const [s_atk, s_speed, o, want1, want2, want3, want4, want5, want6, want7, want8, want9, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $scored(s_atk, s_speed, o));
+    assert.equal(gotCode, code, `scored(s_atk=${s_atk}, s_speed=${s_speed}, o=${o})`);
+    if (code === "") {
+      assert.ok(Object.is(got!.stats.atk, want1), `scored(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).stats.atk = ${got!.stats.atk}, canon says ${want1}`);
+      assert.ok(Object.is(got!.stats.speed, want2), `scored(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).stats.speed = ${got!.stats.speed}, canon says ${want2}`);
+      assert.ok(Object.is(got!.bonus !== null, want3), `scored(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).bonus = ${got!.bonus !== null}, canon says ${want3}`);
+      if (want3) assert.ok(Object.is(got!.bonus!.atk, want4), `scored(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).bonus.atk = ${got!.bonus!.atk}, canon says ${want4}`);
+      if (want3) assert.ok(Object.is(got!.bonus!.speed, want5), `scored(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).bonus.speed = ${got!.bonus!.speed}, canon says ${want5}`);
+      assert.ok(Object.is(got!.label, want6), `scored(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).label = ${got!.label}, canon says ${want6}`);
+      assert.ok(Object.is(got!.level, want7), `scored(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).level = ${got!.level}, canon says ${want7}`);
+      assert.ok(Object.is(got!.tone, want8), `scored(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).tone = ${got!.tone}, canon says ${want8}`);
+      assert.ok(Object.is(got!.score, want9), `scored(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).score = ${got!.score}, canon says ${want9}`);
+    }
+  }
+});
+
+test("scoredCall conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number | null, number, number, boolean, number, number, string, number | null, NonNullable<ReturnType<typeof $scoredCall>>["tone"] | undefined, number | null, string]> = [
+    [1, 1, null, 1, 1, false, 0, 0, "plain", null, "soft", 1, ""],
+    [1, 1, -9223372036854776000, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [1, 1, -1, 1, 1, false, 0, 0, "plain", null, "soft", 1, ""],
+    [1, 1, 0, 1, 1, false, 0, 0, "plain", null, "soft", 1, ""],
+    [1, 1, 1, 1, 1, false, 0, 0, "plain", null, "soft", 1, ""],
+    [1, 1, 2, 1, 1, false, 0, 0, "plain", null, "soft", 1, ""],
+    [1, 1, 9223372036854776000, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+  ];
+  for (const [s_atk, s_speed, o, want1, want2, want3, want4, want5, want6, want7, want8, want9, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $scoredCall(s_atk, s_speed, o));
+    assert.equal(gotCode, code, `scoredCall(s_atk=${s_atk}, s_speed=${s_speed}, o=${o})`);
+    if (code === "") {
+      assert.ok(Object.is(got!.stats.atk, want1), `scoredCall(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).stats.atk = ${got!.stats.atk}, canon says ${want1}`);
+      assert.ok(Object.is(got!.stats.speed, want2), `scoredCall(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).stats.speed = ${got!.stats.speed}, canon says ${want2}`);
+      assert.ok(Object.is(got!.bonus !== null, want3), `scoredCall(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).bonus = ${got!.bonus !== null}, canon says ${want3}`);
+      if (want3) assert.ok(Object.is(got!.bonus!.atk, want4), `scoredCall(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).bonus.atk = ${got!.bonus!.atk}, canon says ${want4}`);
+      if (want3) assert.ok(Object.is(got!.bonus!.speed, want5), `scoredCall(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).bonus.speed = ${got!.bonus!.speed}, canon says ${want5}`);
+      assert.ok(Object.is(got!.label, want6), `scoredCall(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).label = ${got!.label}, canon says ${want6}`);
+      assert.ok(Object.is(got!.level, want7), `scoredCall(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).level = ${got!.level}, canon says ${want7}`);
+      assert.ok(Object.is(got!.tone, want8), `scoredCall(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).tone = ${got!.tone}, canon says ${want8}`);
+      assert.ok(Object.is(got!.score, want9), `scoredCall(s_atk=${s_atk}, s_speed=${s_speed}, o=${o}).score = ${got!.score}, canon says ${want9}`);
+    }
+  }
+});
+
+test("widened conformance", () => {
+  const vectors: ReadonlyArray<readonly [number | null, number, boolean, number, string]> = [
+    [0.5, 1, true, 0.5, ""],
+    [null, 0, false, 0, ""],
+    [null, -9223372036854776000, false, 0, "E8303"],
+    [null, -1, true, -0.5, ""],
+    [null, 1, false, 0, ""],
+    [null, 9223372036854776000, false, 0, "E8303"],
+    [-3.4028234663852886e+38, -9223372036854776000, false, 0, "E8303"],
+    [-3.4028234663852886e+38, -1, true, -0.5, ""],
+    [-3.4028234663852886e+38, 0, true, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, 1, true, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, 9223372036854776000, false, 0, "E8303"],
+    [-1, -9223372036854776000, false, 0, "E8303"],
+    [-1, -1, true, -0.5, ""],
+    [-1, 0, true, -1, ""],
+    [-1, 1, true, -1, ""],
+    [-1, 9223372036854776000, false, 0, "E8303"],
+    [-0.5, -9223372036854776000, false, 0, "E8303"],
+    [-0.5, -1, true, -0.5, ""],
+    [-0.5, 0, true, -0.5, ""],
+    [-0.5, 1, true, -0.5, ""],
+    [-0.5, 9223372036854776000, false, 0, "E8303"],
+    [-0, -9223372036854776000, false, 0, "E8303"],
+    [-0, -1, true, -0.5, ""],
+    [-0, 0, true, -0, ""],
+    [-0, 1, true, -0, ""],
+    [-0, 9223372036854776000, false, 0, "E8303"],
+    [0, -9223372036854776000, false, 0, "E8303"],
+    [0, -1, true, -0.5, ""],
+    [0, 0, true, 0, ""],
+    [0, 1, true, 0, ""],
+    [0, 9223372036854776000, false, 0, "E8303"],
+    [0.5, -9223372036854776000, false, 0, "E8303"],
+    [0.5, -1, true, -0.5, ""],
+    [0.5, 0, true, 0.5, ""],
+    [0.5, 9223372036854776000, false, 0, "E8303"],
+    [1, -9223372036854776000, false, 0, "E8303"],
+    [1, -1, true, -0.5, ""],
+    [1, 0, true, 1, ""],
+    [1, 1, true, 1, ""],
+    [1, 9223372036854776000, false, 0, "E8303"],
+    [3.4028234663852886e+38, -9223372036854776000, false, 0, "E8303"],
+    [3.4028234663852886e+38, -1, true, -0.5, ""],
+    [3.4028234663852886e+38, 0, true, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, 1, true, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, 9223372036854776000, false, 0, "E8303"],
+  ];
+  for (const [x, n, wantOk, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => widened(x, n));
+    assert.equal(gotCode, code, `widened(x=${x}, n=${n})`);
+    if (code === "") {
+      assert.ok(Object.is(got !== null, wantOk), `widened(x=${x}, n=${n}) = ${got !== null}, canon says ${wantOk}`);
+      if (wantOk) assert.ok(Object.is(got, want), `widened(x=${x}, n=${n}) = ${got}, canon says ${want}`);
+    }
+  }
+});
+
+test("wider conformance", () => {
+  const vectors: ReadonlyArray<readonly [number | null, number, boolean, number, string]> = [
+    [null, 0, false, 0, ""],
+    [null, -9223372036854776000, false, 0, "E8303"],
+    [null, -1, false, 0, ""],
+    [null, 1, false, 0, ""],
+    [null, 9223372036854776000, false, 0, "E8303"],
+    [-1.7976931348623157e+308, -9223372036854776000, false, 0, "E8303"],
+    [-1.7976931348623157e+308, -1, true, -1.7976931348623157e+308, ""],
+    [-1.7976931348623157e+308, 0, true, -1.7976931348623157e+308, ""],
+    [-1.7976931348623157e+308, 1, true, -1.7976931348623157e+308, ""],
+    [-1.7976931348623157e+308, 9223372036854776000, false, 0, "E8303"],
+    [-1e+300, -9223372036854776000, false, 0, "E8303"],
+    [-1e+300, -1, true, -1e+300, ""],
+    [-1e+300, 0, true, -1e+300, ""],
+    [-1e+300, 1, true, -1e+300, ""],
+    [-1e+300, 9223372036854776000, false, 0, "E8303"],
+    [-1, -9223372036854776000, false, 0, "E8303"],
+    [-1, -1, true, -1, ""],
+    [-1, 0, true, -1, ""],
+    [-1, 1, true, -1, ""],
+    [-1, 9223372036854776000, false, 0, "E8303"],
+    [-0.5, -9223372036854776000, false, 0, "E8303"],
+    [-0.5, -1, true, -0.5, ""],
+    [-0.5, 0, true, -0.5, ""],
+    [-0.5, 1, true, -0.5, ""],
+    [-0.5, 9223372036854776000, false, 0, "E8303"],
+    [-0, -9223372036854776000, false, 0, "E8303"],
+    [-0, -1, true, -0, ""],
+    [-0, 0, true, -0, ""],
+    [-0, 1, true, -0, ""],
+    [-0, 9223372036854776000, false, 0, "E8303"],
+    [0, -9223372036854776000, false, 0, "E8303"],
+    [0, -1, true, 0, ""],
+    [0, 0, true, 0, ""],
+    [0, 1, true, 0, ""],
+    [0, 9223372036854776000, false, 0, "E8303"],
+    [0.5, -9223372036854776000, false, 0, "E8303"],
+    [0.5, -1, true, 0.5, ""],
+    [0.5, 0, true, 0.5, ""],
+    [0.5, 1, true, 0.5, ""],
+    [0.5, 9223372036854776000, false, 0, "E8303"],
+    [1, -9223372036854776000, false, 0, "E8303"],
+    [1, -1, true, 1, ""],
+    [1, 0, true, 1, ""],
+    [1, 1, true, 1, ""],
+    [1, 9223372036854776000, false, 0, "E8303"],
+    [1e+300, -9223372036854776000, false, 0, "E8303"],
+    [1e+300, -1, true, 1e+300, ""],
+    [1e+300, 0, true, 1e+300, ""],
+    [1e+300, 1, true, 1e+300, ""],
+    [1e+300, 9223372036854776000, false, 0, "E8303"],
+    [1.7976931348623157e+308, -9223372036854776000, false, 0, "E8303"],
+    [1.7976931348623157e+308, -1, true, 1.7976931348623157e+308, ""],
+    [1.7976931348623157e+308, 0, true, 1.7976931348623157e+308, ""],
+    [1.7976931348623157e+308, 1, true, 1.7976931348623157e+308, ""],
+    [1.7976931348623157e+308, 9223372036854776000, false, 0, "E8303"],
+  ];
+  for (const [z, n, wantOk, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => wider(z, n));
+    assert.equal(gotCode, code, `wider(z=${z}, n=${n})`);
+    if (code === "") {
+      assert.ok(Object.is(got !== null, wantOk), `wider(z=${z}, n=${n}) = ${got !== null}, canon says ${wantOk}`);
+      if (wantOk) assert.ok(Object.is(got, want), `wider(z=${z}, n=${n}) = ${got}, canon says ${want}`);
+    }
+  }
+});
+
+test("rounded conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, boolean, number, string]> = [
+    [0.1, 1, true, 0.10000000149011612, ""],
+    [-1.7976931348623157e+308, -9223372036854776000, false, 0, "E8303"],
+    [-1.7976931348623157e+308, -1, false, 0, "E3202"],
+    [-1.7976931348623157e+308, 0, false, 0, "E3202"],
+    [-1.7976931348623157e+308, 1, false, 0, "E3202"],
+    [-1.7976931348623157e+308, 9223372036854776000, false, 0, "E8303"],
+    [-1e+300, -9223372036854776000, false, 0, "E8303"],
+    [-1e+300, -1, false, 0, "E3202"],
+    [-1e+300, 0, false, 0, "E3202"],
+    [-1e+300, 1, false, 0, "E3202"],
+    [-1e+300, 9223372036854776000, false, 0, "E8303"],
+    [-1, -9223372036854776000, false, 0, "E8303"],
+    [-1, -1, true, -1, ""],
+    [-1, 0, true, -1, ""],
+    [-1, 1, true, -1, ""],
+    [-1, 9223372036854776000, false, 0, "E8303"],
+    [-0.5, -9223372036854776000, false, 0, "E8303"],
+    [-0.5, -1, true, -0.5, ""],
+    [-0.5, 0, true, -0.5, ""],
+    [-0.5, 1, true, -0.5, ""],
+    [-0.5, 9223372036854776000, false, 0, "E8303"],
+    [-0, -9223372036854776000, false, 0, "E8303"],
+    [-0, -1, true, -0, ""],
+    [-0, 0, true, -0, ""],
+    [-0, 1, true, -0, ""],
+    [-0, 9223372036854776000, false, 0, "E8303"],
+    [0, -9223372036854776000, false, 0, "E8303"],
+    [0, -1, true, 0, ""],
+    [0, 0, true, 0, ""],
+    [0, 1, true, 0, ""],
+    [0, 9223372036854776000, false, 0, "E8303"],
+    [0.1, -9223372036854776000, false, 0, "E8303"],
+    [0.1, -1, true, 0.10000000149011612, ""],
+    [0.1, 0, true, 0.10000000149011612, ""],
+    [0.1, 9223372036854776000, false, 0, "E8303"],
+    [0.5, -9223372036854776000, false, 0, "E8303"],
+    [0.5, -1, true, 0.5, ""],
+    [0.5, 0, true, 0.5, ""],
+    [0.5, 1, true, 0.5, ""],
+    [0.5, 9223372036854776000, false, 0, "E8303"],
+    [1, -9223372036854776000, false, 0, "E8303"],
+    [1, -1, true, 1, ""],
+    [1, 0, true, 1, ""],
+    [1, 1, true, 1, ""],
+    [1, 9223372036854776000, false, 0, "E8303"],
+    [1e+300, -9223372036854776000, false, 0, "E8303"],
+    [1e+300, -1, false, 0, "E3202"],
+    [1e+300, 0, false, 0, "E3202"],
+    [1e+300, 1, false, 0, "E3202"],
+    [1e+300, 9223372036854776000, false, 0, "E8303"],
+    [1.7976931348623157e+308, -9223372036854776000, false, 0, "E8303"],
+    [1.7976931348623157e+308, -1, false, 0, "E3202"],
+    [1.7976931348623157e+308, 0, false, 0, "E3202"],
+    [1.7976931348623157e+308, 1, false, 0, "E3202"],
+    [1.7976931348623157e+308, 9223372036854776000, false, 0, "E8303"],
+  ];
+  for (const [f, n, wantOk, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => rounded(f, n));
+    assert.equal(gotCode, code, `rounded(f=${f}, n=${n})`);
+    if (code === "") {
+      assert.ok(Object.is(got !== null, wantOk), `rounded(f=${f}, n=${n}) = ${got !== null}, canon says ${wantOk}`);
+      if (wantOk) assert.ok(Object.is(got, want), `rounded(f=${f}, n=${n}) = ${got}, canon says ${want}`);
+    }
+  }
+});
+
+test("eitherWide conformance", () => {
+  const vectors: ReadonlyArray<readonly [number | null, number | null, boolean, number, string]> = [
+    [null, null, false, 0, ""],
+    [null, -1.7976931348623157e+308, true, -1.7976931348623157e+308, ""],
+    [null, -1e+300, true, -1e+300, ""],
+    [null, -1, true, -1, ""],
+    [null, -0.5, true, -0.5, ""],
+    [null, -0, true, -0, ""],
+    [null, 0, true, 0, ""],
+    [null, 0.5, true, 0.5, ""],
+    [null, 1, true, 1, ""],
+    [null, 1e+300, true, 1e+300, ""],
+    [null, 1.7976931348623157e+308, true, 1.7976931348623157e+308, ""],
+    [-3.4028234663852886e+38, null, true, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, -1.7976931348623157e+308, true, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, -1e+300, true, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, -1, true, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, -0.5, true, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, -0, true, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, 0, true, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, 0.5, true, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, 1, true, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, 1e+300, true, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, 1.7976931348623157e+308, true, -3.4028234663852886e+38, ""],
+    [-1, null, true, -1, ""],
+    [-1, -1.7976931348623157e+308, true, -1, ""],
+    [-1, -1e+300, true, -1, ""],
+    [-1, -1, true, -1, ""],
+    [-1, -0.5, true, -1, ""],
+    [-1, -0, true, -1, ""],
+    [-1, 0, true, -1, ""],
+    [-1, 0.5, true, -1, ""],
+    [-1, 1, true, -1, ""],
+    [-1, 1e+300, true, -1, ""],
+    [-1, 1.7976931348623157e+308, true, -1, ""],
+    [-0.5, null, true, -0.5, ""],
+    [-0.5, -1.7976931348623157e+308, true, -0.5, ""],
+    [-0.5, -1e+300, true, -0.5, ""],
+    [-0.5, -1, true, -0.5, ""],
+    [-0.5, -0.5, true, -0.5, ""],
+    [-0.5, -0, true, -0.5, ""],
+    [-0.5, 0, true, -0.5, ""],
+    [-0.5, 0.5, true, -0.5, ""],
+    [-0.5, 1, true, -0.5, ""],
+    [-0.5, 1e+300, true, -0.5, ""],
+    [-0.5, 1.7976931348623157e+308, true, -0.5, ""],
+    [-0, null, true, -0, ""],
+    [-0, -1.7976931348623157e+308, true, -0, ""],
+    [-0, -1e+300, true, -0, ""],
+    [-0, -1, true, -0, ""],
+    [-0, -0.5, true, -0, ""],
+    [-0, -0, true, -0, ""],
+    [-0, 0, true, -0, ""],
+    [-0, 0.5, true, -0, ""],
+    [-0, 1, true, -0, ""],
+    [-0, 1e+300, true, -0, ""],
+    [-0, 1.7976931348623157e+308, true, -0, ""],
+    [0, null, true, 0, ""],
+    [0, -1.7976931348623157e+308, true, 0, ""],
+    [0, -1e+300, true, 0, ""],
+    [0, -1, true, 0, ""],
+    [0, -0.5, true, 0, ""],
+    [0, -0, true, 0, ""],
+    [0, 0, true, 0, ""],
+    [0, 0.5, true, 0, ""],
+    [0, 1, true, 0, ""],
+    [0, 1e+300, true, 0, ""],
+    [0, 1.7976931348623157e+308, true, 0, ""],
+    [0.5, null, true, 0.5, ""],
+    [0.5, -1.7976931348623157e+308, true, 0.5, ""],
+    [0.5, -1e+300, true, 0.5, ""],
+    [0.5, -1, true, 0.5, ""],
+    [0.5, -0.5, true, 0.5, ""],
+    [0.5, -0, true, 0.5, ""],
+    [0.5, 0, true, 0.5, ""],
+    [0.5, 0.5, true, 0.5, ""],
+    [0.5, 1, true, 0.5, ""],
+    [0.5, 1e+300, true, 0.5, ""],
+    [0.5, 1.7976931348623157e+308, true, 0.5, ""],
+    [1, null, true, 1, ""],
+    [1, -1.7976931348623157e+308, true, 1, ""],
+    [1, -1e+300, true, 1, ""],
+    [1, -1, true, 1, ""],
+    [1, -0.5, true, 1, ""],
+    [1, -0, true, 1, ""],
+    [1, 0, true, 1, ""],
+    [1, 0.5, true, 1, ""],
+    [1, 1, true, 1, ""],
+    [1, 1e+300, true, 1, ""],
+    [1, 1.7976931348623157e+308, true, 1, ""],
+    [3.4028234663852886e+38, null, true, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, -1.7976931348623157e+308, true, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, -1e+300, true, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, -1, true, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, -0.5, true, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, -0, true, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, 0, true, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, 0.5, true, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, 1, true, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, 1e+300, true, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, 1.7976931348623157e+308, true, 3.4028234663852886e+38, ""],
+  ];
+  for (const [x, y, wantOk, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => eitherWide(x, y));
+    assert.equal(gotCode, code, `eitherWide(x=${x}, y=${y})`);
+    if (code === "") {
+      assert.ok(Object.is(got !== null, wantOk), `eitherWide(x=${x}, y=${y}) = ${got !== null}, canon says ${wantOk}`);
+      if (wantOk) assert.ok(Object.is(got, want), `eitherWide(x=${x}, y=${y}) = ${got}, canon says ${want}`);
+    }
+  }
+});
+
+test("counted2 conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [1, 0, ""],
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 0, "E3204"],
+    [0, 0, ""],
+    [9, 0, ""],
+    [10, 0, ""],
+    [11, 0, "E3204"],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => counted2(n));
+    assert.equal(gotCode, code, `counted2(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `counted2(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("flag conformance", () => {
+  const vectors: ReadonlyArray<readonly [boolean | null, number, number, string]> = [
+    [null, 1, 2, ""],
+    [null, -9223372036854776000, 0, "E8303"],
+    [null, -1, 2, ""],
+    [null, 0, 2, ""],
+    [null, 9223372036854776000, 0, "E8303"],
+    [false, -9223372036854776000, 0, "E8303"],
+    [false, -1, -1, ""],
+    [false, 0, 0, ""],
+    [false, 1, 1, ""],
+    [false, 9223372036854776000, 0, "E8303"],
+    [true, -9223372036854776000, 0, "E8303"],
+    [true, -1, 1, ""],
+    [true, 0, 1, ""],
+    [true, 1, 1, ""],
+    [true, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [b$, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => flag(b$, n));
+    assert.equal(gotCode, code, `flag(b=${b$}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `flag(b=${b$}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("toned conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof toned>[0], number, number, string]> = [
+    [null, 1, 21, ""],
+    ["loud", 1, 11, ""],
+    [null, -9223372036854776000, 0, "E8303"],
+    [null, -1, 19, ""],
+    [null, 0, 20, ""],
+    [null, 9223372036854776000, 0, "E8303"],
+    ["soft", -9223372036854776000, 0, "E8303"],
+    ["soft", -1, 1, ""],
+    ["soft", 0, 1, ""],
+    ["soft", 1, 1, ""],
+    ["soft", 9223372036854776000, 0, "E8303"],
+    ["loud", -9223372036854776000, 0, "E8303"],
+    ["loud", -1, 9, ""],
+    ["loud", 0, 10, ""],
+    ["loud", 9223372036854776000, 0, "E8303"],
+    ["mid", -9223372036854776000, 0, "E8303"],
+    ["mid", -1, -1, ""],
+    ["mid", 0, 0, ""],
+    ["mid", 1, 1, ""],
+    ["mid", 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [t, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => toned(t, n));
+    assert.equal(gotCode, code, `toned(t=${t}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `toned(t=${t}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("vz conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [1, 1, ""],
+    [5, 5, ""],
+    [-9223372036854776000, 0, "E8303"],
+    [-1, -1, ""],
+    [0, 0, ""],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => vz(n));
+    assert.equal(gotCode, code, `vz(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `vz(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("vy conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [4, 4, ""],
+    [-9223372036854776000, 0, "E8303"],
+    [-1, -1, ""],
+    [0, 0, ""],
+    [1, 1, ""],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => vy(n));
+    assert.equal(gotCode, code, `vy(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `vy(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("nestedTone conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof nestedTone>[0], number, number, string]> = [
+    ["soft", 3, 3, ""],
+    ["loud", 3, 2, ""],
+    [null, 3, 2, ""],
+    [null, -9223372036854776000, 0, "E8303"],
+    [null, -1, 2, ""],
+    [null, 0, 2, ""],
+    [null, 1, 2, ""],
+    [null, 9223372036854776000, 0, "E8303"],
+    ["soft", -9223372036854776000, 0, "E8303"],
+    ["soft", -1, -1, ""],
+    ["soft", 0, 0, ""],
+    ["soft", 1, 1, ""],
+    ["soft", 9223372036854776000, 0, "E8303"],
+    ["loud", -9223372036854776000, 0, "E8303"],
+    ["loud", -1, 2, ""],
+    ["loud", 0, 2, ""],
+    ["loud", 1, 2, ""],
+    ["loud", 9223372036854776000, 0, "E8303"],
+    ["mid", -9223372036854776000, 0, "E8303"],
+    ["mid", -1, 2, ""],
+    ["mid", 0, 2, ""],
+    ["mid", 1, 2, ""],
+    ["mid", 3, 2, ""],
+    ["mid", 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [t, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => nestedTone(t, n));
+    assert.equal(gotCode, code, `nestedTone(t=${t}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `nestedTone(t=${t}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("half conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, boolean, number, string]> = [
+    [2, true, 1, ""],
+    [-9223372036854776000, false, 0, "E8303"],
+    [-1, true, -0.5, ""],
+    [0, false, 0, ""],
+    [1, true, 0.5, ""],
+    [9223372036854776000, false, 0, "E8303"],
+  ];
+  for (const [n, wantOk, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => half(n));
+    assert.equal(gotCode, code, `half(n=${n})`);
+    if (code === "") {
+      assert.ok(Object.is(got !== null, wantOk), `half(n=${n}) = ${got !== null}, canon says ${wantOk}`);
+      if (wantOk) assert.ok(Object.is(got, want), `half(n=${n}) = ${got}, canon says ${want}`);
+    }
+  }
+});
+
+test("halfOr conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [2, 1, 1, ""],
+    [-9223372036854776000, -1.7976931348623157e+308, 0, "E8303"],
+    [-9223372036854776000, -1e+300, 0, "E8303"],
+    [-9223372036854776000, -1, 0, "E8303"],
+    [-9223372036854776000, -0.5, 0, "E8303"],
+    [-9223372036854776000, -0, 0, "E8303"],
+    [-9223372036854776000, 0, 0, "E8303"],
+    [-9223372036854776000, 0.5, 0, "E8303"],
+    [-9223372036854776000, 1, 0, "E8303"],
+    [-9223372036854776000, 1e+300, 0, "E8303"],
+    [-9223372036854776000, 1.7976931348623157e+308, 0, "E8303"],
+    [-1, -1.7976931348623157e+308, -0.5, ""],
+    [-1, -1e+300, -0.5, ""],
+    [-1, -1, -0.5, ""],
+    [-1, -0.5, -0.5, ""],
+    [-1, -0, -0.5, ""],
+    [-1, 0, -0.5, ""],
+    [-1, 0.5, -0.5, ""],
+    [-1, 1, -0.5, ""],
+    [-1, 1e+300, -0.5, ""],
+    [-1, 1.7976931348623157e+308, -0.5, ""],
+    [0, -1.7976931348623157e+308, -1.7976931348623157e+308, ""],
+    [0, -1e+300, -1e+300, ""],
+    [0, -1, -1, ""],
+    [0, -0.5, -0.5, ""],
+    [0, -0, -0, ""],
+    [0, 0, 0, ""],
+    [0, 0.5, 0.5, ""],
+    [0, 1, 1, ""],
+    [0, 1e+300, 1e+300, ""],
+    [0, 1.7976931348623157e+308, 1.7976931348623157e+308, ""],
+    [1, -1.7976931348623157e+308, 0.5, ""],
+    [1, -1e+300, 0.5, ""],
+    [1, -1, 0.5, ""],
+    [1, -0.5, 0.5, ""],
+    [1, -0, 0.5, ""],
+    [1, 0, 0.5, ""],
+    [1, 0.5, 0.5, ""],
+    [1, 1, 0.5, ""],
+    [1, 1e+300, 0.5, ""],
+    [1, 1.7976931348623157e+308, 0.5, ""],
+    [2, -1.7976931348623157e+308, 1, ""],
+    [2, -1e+300, 1, ""],
+    [2, -1, 1, ""],
+    [2, -0.5, 1, ""],
+    [2, -0, 1, ""],
+    [2, 0, 1, ""],
+    [2, 0.5, 1, ""],
+    [2, 1e+300, 1, ""],
+    [2, 1.7976931348623157e+308, 1, ""],
+    [9223372036854776000, -1.7976931348623157e+308, 0, "E8303"],
+    [9223372036854776000, -1e+300, 0, "E8303"],
+    [9223372036854776000, -1, 0, "E8303"],
+    [9223372036854776000, -0.5, 0, "E8303"],
+    [9223372036854776000, -0, 0, "E8303"],
+    [9223372036854776000, 0, 0, "E8303"],
+    [9223372036854776000, 0.5, 0, "E8303"],
+    [9223372036854776000, 1, 0, "E8303"],
+    [9223372036854776000, 1e+300, 0, "E8303"],
+    [9223372036854776000, 1.7976931348623157e+308, 0, "E8303"],
+  ];
+  for (const [n, opt1, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => halfOr(n, opt1));
+    assert.equal(gotCode, code, `halfOr(n=${n}, opt1=${opt1})`);
+    if (code === "") assert.ok(Object.is(got, want), `halfOr(n=${n}, opt1=${opt1}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("widenedOr conformance", () => {
+  const vectors: ReadonlyArray<readonly [number | null, number, number, string]> = [
+    [null, 1.5, 1.5, ""],
+    [null, -1.7976931348623157e+308, -1.7976931348623157e+308, ""],
+    [null, -1e+300, -1e+300, ""],
+    [null, -1, -1, ""],
+    [null, -0.5, -0.5, ""],
+    [null, -0, -0, ""],
+    [null, 0, 0, ""],
+    [null, 0.5, 0.5, ""],
+    [null, 1, 1, ""],
+    [null, 1e+300, 1e+300, ""],
+    [null, 1.7976931348623157e+308, 1.7976931348623157e+308, ""],
+    [-3.4028234663852886e+38, -1.7976931348623157e+308, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, -1e+300, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, -1, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, -0.5, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, -0, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, 0, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, 0.5, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, 1, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, 1.5, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, 1e+300, -3.4028234663852886e+38, ""],
+    [-3.4028234663852886e+38, 1.7976931348623157e+308, -3.4028234663852886e+38, ""],
+    [-1, -1.7976931348623157e+308, -1, ""],
+    [-1, -1e+300, -1, ""],
+    [-1, -1, -1, ""],
+    [-1, -0.5, -1, ""],
+    [-1, -0, -1, ""],
+    [-1, 0, -1, ""],
+    [-1, 0.5, -1, ""],
+    [-1, 1, -1, ""],
+    [-1, 1.5, -1, ""],
+    [-1, 1e+300, -1, ""],
+    [-1, 1.7976931348623157e+308, -1, ""],
+    [-0.5, -1.7976931348623157e+308, -0.5, ""],
+    [-0.5, -1e+300, -0.5, ""],
+    [-0.5, -1, -0.5, ""],
+    [-0.5, -0.5, -0.5, ""],
+    [-0.5, -0, -0.5, ""],
+    [-0.5, 0, -0.5, ""],
+    [-0.5, 0.5, -0.5, ""],
+    [-0.5, 1, -0.5, ""],
+    [-0.5, 1.5, -0.5, ""],
+    [-0.5, 1e+300, -0.5, ""],
+    [-0.5, 1.7976931348623157e+308, -0.5, ""],
+    [-0, -1.7976931348623157e+308, -0, ""],
+    [-0, -1e+300, -0, ""],
+    [-0, -1, -0, ""],
+    [-0, -0.5, -0, ""],
+    [-0, -0, -0, ""],
+    [-0, 0, -0, ""],
+    [-0, 0.5, -0, ""],
+    [-0, 1, -0, ""],
+    [-0, 1.5, -0, ""],
+    [-0, 1e+300, -0, ""],
+    [-0, 1.7976931348623157e+308, -0, ""],
+    [0, -1.7976931348623157e+308, 0, ""],
+    [0, -1e+300, 0, ""],
+    [0, -1, 0, ""],
+    [0, -0.5, 0, ""],
+    [0, -0, 0, ""],
+    [0, 0, 0, ""],
+    [0, 0.5, 0, ""],
+    [0, 1, 0, ""],
+    [0, 1.5, 0, ""],
+    [0, 1e+300, 0, ""],
+    [0, 1.7976931348623157e+308, 0, ""],
+    [0.5, -1.7976931348623157e+308, 0.5, ""],
+    [0.5, -1e+300, 0.5, ""],
+    [0.5, -1, 0.5, ""],
+    [0.5, -0.5, 0.5, ""],
+    [0.5, -0, 0.5, ""],
+    [0.5, 0, 0.5, ""],
+    [0.5, 0.5, 0.5, ""],
+    [0.5, 1, 0.5, ""],
+    [0.5, 1.5, 0.5, ""],
+    [0.5, 1e+300, 0.5, ""],
+    [0.5, 1.7976931348623157e+308, 0.5, ""],
+    [1, -1.7976931348623157e+308, 1, ""],
+    [1, -1e+300, 1, ""],
+    [1, -1, 1, ""],
+    [1, -0.5, 1, ""],
+    [1, -0, 1, ""],
+    [1, 0, 1, ""],
+    [1, 0.5, 1, ""],
+    [1, 1, 1, ""],
+    [1, 1.5, 1, ""],
+    [1, 1e+300, 1, ""],
+    [1, 1.7976931348623157e+308, 1, ""],
+    [3.4028234663852886e+38, -1.7976931348623157e+308, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, -1e+300, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, -1, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, -0.5, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, -0, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, 0, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, 0.5, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, 1, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, 1.5, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, 1e+300, 3.4028234663852886e+38, ""],
+    [3.4028234663852886e+38, 1.7976931348623157e+308, 3.4028234663852886e+38, ""],
+  ];
+  for (const [x, y, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => widenedOr(x, y));
+    assert.equal(gotCode, code, `widenedOr(x=${x}, y=${y})`);
+    if (code === "") assert.ok(Object.is(got, want), `widenedOr(x=${x}, y=${y}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("sign conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, boolean, boolean, string]> = [
+    [1, true, true, ""],
+    [-9223372036854776000, false, false, "E8303"],
+    [-1, true, false, ""],
+    [0, false, false, ""],
+    [9223372036854776000, false, false, "E8303"],
+  ];
+  for (const [n, wantOk, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => sign(n));
+    assert.equal(gotCode, code, `sign(n=${n})`);
+    if (code === "") {
+      assert.ok(Object.is(got !== null, wantOk), `sign(n=${n}) = ${got !== null}, canon says ${wantOk}`);
+      if (wantOk) assert.ok(Object.is(got, want), `sign(n=${n}) = ${got}, canon says ${want}`);
+    }
+  }
+});
+
+test("signed conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [1, 1, ""],
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 2, ""],
+    [0, 0, ""],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => signed(n));
+    assert.equal(gotCode, code, `signed(n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `signed(n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("sizes conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof $sizes>[0], Parameters<typeof $sizes>[1], number, number, string]> = [
+    [[1, 2], [], 1, 0, "E4002"],
+    [[1, 2], [1, 2, 3], 1, 9, ""],
+    [[1, 2], [], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [], -1, 0, "E4002"],
+    [[1, 2], [], 0, 0, "E4002"],
+    [[1, 2], [], 2, 0, "E4002"],
+    [[1, 2], [], 3, 0, "E4002"],
+    [[1, 2], [], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [-128], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [-128], -1, -126, ""],
+    [[1, 2], [-128], 0, -125, ""],
+    [[1, 2], [-128], 1, -124, ""],
+    [[1, 2], [-128], 2, -123, ""],
+    [[1, 2], [-128], 3, -122, ""],
+    [[1, 2], [-128], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [-1], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [-1], -1, 1, ""],
+    [[1, 2], [-1], 0, 2, ""],
+    [[1, 2], [-1], 1, 3, ""],
+    [[1, 2], [-1], 2, 4, ""],
+    [[1, 2], [-1], 3, 5, ""],
+    [[1, 2], [-1], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [0], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [0], -1, 2, ""],
+    [[1, 2], [0], 0, 3, ""],
+    [[1, 2], [0], 1, 4, ""],
+    [[1, 2], [0], 2, 5, ""],
+    [[1, 2], [0], 3, 6, ""],
+    [[1, 2], [0], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [1], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [1], -1, 3, ""],
+    [[1, 2], [1], 0, 4, ""],
+    [[1, 2], [1], 1, 5, ""],
+    [[1, 2], [1], 2, 6, ""],
+    [[1, 2], [1], 3, 7, ""],
+    [[1, 2], [1], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [2], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [2], -1, 4, ""],
+    [[1, 2], [2], 0, 5, ""],
+    [[1, 2], [2], 1, 6, ""],
+    [[1, 2], [2], 2, 7, ""],
+    [[1, 2], [2], 3, 8, ""],
+    [[1, 2], [2], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [3], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [3], -1, 5, ""],
+    [[1, 2], [3], 0, 6, ""],
+    [[1, 2], [3], 1, 7, ""],
+    [[1, 2], [3], 2, 8, ""],
+    [[1, 2], [3], 3, 9, ""],
+    [[1, 2], [3], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [127], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [127], -1, 129, ""],
+    [[1, 2], [127], 0, 130, ""],
+    [[1, 2], [127], 1, 131, ""],
+    [[1, 2], [127], 2, 132, ""],
+    [[1, 2], [127], 3, 133, ""],
+    [[1, 2], [127], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [-128, -128], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [-128, -128], -1, -125, ""],
+    [[1, 2], [-128, -128], 0, -124, ""],
+    [[1, 2], [-128, -128], 1, -123, ""],
+    [[1, 2], [-128, -128], 2, -122, ""],
+    [[1, 2], [-128, -128], 3, -121, ""],
+    [[1, 2], [-128, -128], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [127, 127], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [127, 127], -1, 130, ""],
+    [[1, 2], [127, 127], 0, 131, ""],
+    [[1, 2], [127, 127], 1, 132, ""],
+    [[1, 2], [127, 127], 2, 133, ""],
+    [[1, 2], [127, 127], 3, 134, ""],
+    [[1, 2], [127, 127], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [1, 2, 3], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [1, 2, 3], -1, 7, ""],
+    [[1, 2], [1, 2, 3], 0, 8, ""],
+    [[1, 2], [1, 2, 3], 2, 10, ""],
+    [[1, 2], [1, 2, 3], 3, 11, ""],
+    [[1, 2], [1, 2, 3], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0], -1, 9, ""],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0], 0, 10, ""],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0], 1, 11, ""],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0], 2, 12, ""],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0], 3, 13, ""],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0], -1, 10, ""],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0], 0, 11, ""],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0], 1, 12, ""],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0], 2, 13, ""],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0], 3, 14, ""],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], -9223372036854776000, 0, "E3204"],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], -1, 0, "E3204"],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0, 0, "E3204"],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, 0, "E3204"],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 2, 0, "E3204"],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 3, 0, "E3204"],
+    [[1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 9223372036854776000, 0, "E3204"],
+  ];
+  for (const [h_bag_counts, xs, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $sizes(h_bag_counts, xs, n));
+    assert.equal(gotCode, code, `sizes(h_bag_counts=[${h_bag_counts.join(", ")}], xs=[${xs.join(", ")}], n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `sizes(h_bag_counts=[${h_bag_counts.join(", ")}], xs=[${xs.join(", ")}], n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("upTo conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof upTo>[0], number, number, string]> = [
+    [[1, 2], 1, 7, ""],
+    [[], -9223372036854776000, 0, "E8303"],
+    [[], -1, -1, ""],
+    [[], 0, 0, ""],
+    [[], 1, 1, ""],
+    [[], 9223372036854776000, 0, "E8303"],
+    [[-9223372036854776000], -9223372036854776000, 0, "E8303"],
+    [[-9223372036854776000], -1, 0, "E8303"],
+    [[-9223372036854776000], 0, 0, "E8303"],
+    [[-9223372036854776000], 1, 0, "E8303"],
+    [[-9223372036854776000], 9223372036854776000, 0, "E8303"],
+    [[-1], -9223372036854776000, 0, "E8303"],
+    [[-1], -1, -3, ""],
+    [[-1], 0, -2, ""],
+    [[-1], 1, -1, ""],
+    [[-1], 9223372036854776000, 0, "E8303"],
+    [[0], -9223372036854776000, 0, "E8303"],
+    [[0], -1, -1, ""],
+    [[0], 0, 0, ""],
+    [[0], 1, 1, ""],
+    [[0], 9223372036854776000, 0, "E8303"],
+    [[1], -9223372036854776000, 0, "E8303"],
+    [[1], -1, 1, ""],
+    [[1], 0, 2, ""],
+    [[1], 1, 3, ""],
+    [[1], 9223372036854776000, 0, "E8303"],
+    [[9223372036854776000], -9223372036854776000, 0, "E8303"],
+    [[9223372036854776000], -1, 0, "E8303"],
+    [[9223372036854776000], 0, 0, "E8303"],
+    [[9223372036854776000], 1, 0, "E8303"],
+    [[9223372036854776000], 9223372036854776000, 0, "E8303"],
+    [[-9223372036854776000, -9223372036854776000], -9223372036854776000, 0, "E8303"],
+    [[-9223372036854776000, -9223372036854776000], -1, 0, "E8303"],
+    [[-9223372036854776000, -9223372036854776000], 0, 0, "E8303"],
+    [[-9223372036854776000, -9223372036854776000], 1, 0, "E8303"],
+    [[-9223372036854776000, -9223372036854776000], 9223372036854776000, 0, "E8303"],
+    [[1, 2], -9223372036854776000, 0, "E8303"],
+    [[1, 2], -1, 5, ""],
+    [[1, 2], 0, 6, ""],
+    [[1, 2], 9223372036854776000, 0, "E8303"],
+    [[9223372036854776000, 9223372036854776000], -9223372036854776000, 0, "E8303"],
+    [[9223372036854776000, 9223372036854776000], -1, 0, "E8303"],
+    [[9223372036854776000, 9223372036854776000], 0, 0, "E8303"],
+    [[9223372036854776000, 9223372036854776000], 1, 0, "E8303"],
+    [[9223372036854776000, 9223372036854776000], 9223372036854776000, 0, "E8303"],
+    [[0, 0, 0, 0, 0, 0, 0, 0], -9223372036854776000, 0, "E8303"],
+    [[0, 0, 0, 0, 0, 0, 0, 0], -1, -1, ""],
+    [[0, 0, 0, 0, 0, 0, 0, 0], 0, 0, ""],
+    [[0, 0, 0, 0, 0, 0, 0, 0], 1, 1, ""],
+    [[0, 0, 0, 0, 0, 0, 0, 0], 9223372036854776000, 0, "E8303"],
+    [[0, 0, 0, 0, 0, 0, 0, 0, 0], -9223372036854776000, 0, "E8303"],
+    [[0, 0, 0, 0, 0, 0, 0, 0, 0], -1, -1, ""],
+    [[0, 0, 0, 0, 0, 0, 0, 0, 0], 0, 0, ""],
+    [[0, 0, 0, 0, 0, 0, 0, 0, 0], 1, 1, ""],
+    [[0, 0, 0, 0, 0, 0, 0, 0, 0], 9223372036854776000, 0, "E8303"],
+    [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0], -9223372036854776000, 0, "E3204"],
+    [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0], -1, 0, "E3204"],
+    [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0, 0, "E3204"],
+    [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, 0, "E3204"],
+    [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 9223372036854776000, 0, "E3204"],
+  ];
+  for (const [xs, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => upTo(xs, n));
+    assert.equal(gotCode, code, `upTo(xs=[${xs.join(", ")}], n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `upTo(xs=[${xs.join(", ")}], n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("summed conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof $summed>[0], Parameters<typeof $summed>[1], number, number, string]> = [
+    [[1, 2], [0.5], 1, 4.5, ""],
+    [[1, 2], [], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [], -1, 2, ""],
+    [[1, 2], [], 0, 3, ""],
+    [[1, 2], [], 1, 4, ""],
+    [[1, 2], [], 2, 5, ""],
+    [[1, 2], [], 3, 6, ""],
+    [[1, 2], [], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [-3.4028234663852886e+38], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [-3.4028234663852886e+38], -1, -3.4028234663852886e+38, ""],
+    [[1, 2], [-3.4028234663852886e+38], 0, -3.4028234663852886e+38, ""],
+    [[1, 2], [-3.4028234663852886e+38], 1, -3.4028234663852886e+38, ""],
+    [[1, 2], [-3.4028234663852886e+38], 2, -3.4028234663852886e+38, ""],
+    [[1, 2], [-3.4028234663852886e+38], 3, -3.4028234663852886e+38, ""],
+    [[1, 2], [-3.4028234663852886e+38], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [-1], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [-1], -1, 1, ""],
+    [[1, 2], [-1], 0, 2, ""],
+    [[1, 2], [-1], 1, 3, ""],
+    [[1, 2], [-1], 2, 4, ""],
+    [[1, 2], [-1], 3, 5, ""],
+    [[1, 2], [-1], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [-0.5], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [-0.5], -1, 1.5, ""],
+    [[1, 2], [-0.5], 0, 2.5, ""],
+    [[1, 2], [-0.5], 1, 3.5, ""],
+    [[1, 2], [-0.5], 2, 4.5, ""],
+    [[1, 2], [-0.5], 3, 5.5, ""],
+    [[1, 2], [-0.5], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [-0], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [-0], -1, 2, ""],
+    [[1, 2], [-0], 0, 3, ""],
+    [[1, 2], [-0], 1, 4, ""],
+    [[1, 2], [-0], 2, 5, ""],
+    [[1, 2], [-0], 3, 6, ""],
+    [[1, 2], [-0], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [0], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [0], -1, 2, ""],
+    [[1, 2], [0], 0, 3, ""],
+    [[1, 2], [0], 1, 4, ""],
+    [[1, 2], [0], 2, 5, ""],
+    [[1, 2], [0], 3, 6, ""],
+    [[1, 2], [0], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [0.5], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [0.5], -1, 2.5, ""],
+    [[1, 2], [0.5], 0, 3.5, ""],
+    [[1, 2], [0.5], 2, 5.5, ""],
+    [[1, 2], [0.5], 3, 6.5, ""],
+    [[1, 2], [0.5], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [1], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [1], -1, 3, ""],
+    [[1, 2], [1], 0, 4, ""],
+    [[1, 2], [1], 1, 5, ""],
+    [[1, 2], [1], 2, 6, ""],
+    [[1, 2], [1], 3, 7, ""],
+    [[1, 2], [1], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [3.4028234663852886e+38], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [3.4028234663852886e+38], -1, 3.4028234663852886e+38, ""],
+    [[1, 2], [3.4028234663852886e+38], 0, 3.4028234663852886e+38, ""],
+    [[1, 2], [3.4028234663852886e+38], 1, 3.4028234663852886e+38, ""],
+    [[1, 2], [3.4028234663852886e+38], 2, 3.4028234663852886e+38, ""],
+    [[1, 2], [3.4028234663852886e+38], 3, 3.4028234663852886e+38, ""],
+    [[1, 2], [3.4028234663852886e+38], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [-3.4028234663852886e+38, -3.4028234663852886e+38], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [-3.4028234663852886e+38, -3.4028234663852886e+38], -1, -6.805646932770577e+38, ""],
+    [[1, 2], [-3.4028234663852886e+38, -3.4028234663852886e+38], 0, -6.805646932770577e+38, ""],
+    [[1, 2], [-3.4028234663852886e+38, -3.4028234663852886e+38], 1, -6.805646932770577e+38, ""],
+    [[1, 2], [-3.4028234663852886e+38, -3.4028234663852886e+38], 2, -6.805646932770577e+38, ""],
+    [[1, 2], [-3.4028234663852886e+38, -3.4028234663852886e+38], 3, -6.805646932770577e+38, ""],
+    [[1, 2], [-3.4028234663852886e+38, -3.4028234663852886e+38], 9223372036854776000, 0, "E8303"],
+    [[1, 2], [3.4028234663852886e+38, 3.4028234663852886e+38], -9223372036854776000, 0, "E8303"],
+    [[1, 2], [3.4028234663852886e+38, 3.4028234663852886e+38], -1, 6.805646932770577e+38, ""],
+    [[1, 2], [3.4028234663852886e+38, 3.4028234663852886e+38], 0, 6.805646932770577e+38, ""],
+    [[1, 2], [3.4028234663852886e+38, 3.4028234663852886e+38], 1, 6.805646932770577e+38, ""],
+    [[1, 2], [3.4028234663852886e+38, 3.4028234663852886e+38], 2, 6.805646932770577e+38, ""],
+    [[1, 2], [3.4028234663852886e+38, 3.4028234663852886e+38], 3, 6.805646932770577e+38, ""],
+    [[1, 2], [3.4028234663852886e+38, 3.4028234663852886e+38], 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [h_bag_counts, ws, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $summed(h_bag_counts, ws, n));
+    assert.equal(gotCode, code, `summed(h_bag_counts=[${h_bag_counts.join(", ")}], ws=[${ws.join(", ")}], n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `summed(h_bag_counts=[${h_bag_counts.join(", ")}], ws=[${ws.join(", ")}], n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("counted conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof counted>[0], number, number, string]> = [
+    [["soft"], 1, 2, ""],
+    [[], -9223372036854776000, 0, "E8303"],
+    [[], -1, -1, ""],
+    [[], 0, 0, ""],
+    [[], 1, 1, ""],
+    [[], 9223372036854776000, 0, "E8303"],
+    [["soft"], -9223372036854776000, 0, "E8303"],
+    [["soft"], -1, 0, ""],
+    [["soft"], 0, 1, ""],
+    [["soft"], 9223372036854776000, 0, "E8303"],
+    [["loud"], -9223372036854776000, 0, "E8303"],
+    [["loud"], -1, 0, ""],
+    [["loud"], 0, 1, ""],
+    [["loud"], 1, 2, ""],
+    [["loud"], 9223372036854776000, 0, "E8303"],
+    [["mid"], -9223372036854776000, 0, "E8303"],
+    [["mid"], -1, 0, ""],
+    [["mid"], 0, 1, ""],
+    [["mid"], 1, 2, ""],
+    [["mid"], 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [ts, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => counted(ts, n));
+    assert.equal(gotCode, code, `counted(ts=[${ts.join(", ")}], n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `counted(ts=[${ts.join(", ")}], n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("picked conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, boolean, number | null, number | null, number, number, number, boolean, number, number, string, number | null, NonNullable<ReturnType<typeof $picked>>["tone"] | undefined, number | null, string]> = [
+    [1, 1, false, null, null, 1, 1, 1, false, 0, 0, "plain", 1, "soft", null, ""],
+    [1, 1, false, null, null, -9223372036854776000, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [1, 1, false, null, null, -1, 0, 0, false, 0, 0, "", null, undefined, null, "E3204"],
+    [1, 1, false, null, null, 0, 0, 1, false, 0, 0, "plain", null, "soft", null, ""],
+    [1, 1, false, null, null, 2, 1, 1, false, 0, 0, "plain", 2, "soft", null, ""],
+    [1, 1, false, null, null, 9223372036854776000, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+  ];
+  for (const [i_stats_atk, i_stats_speed, i_bonus, i_bonus_atk, i_bonus_speed, n, want1, want2, want3, want4, want5, want6, want7, want8, want9, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $picked(i_stats_atk, i_stats_speed, i_bonus, i_bonus_atk, i_bonus_speed, n));
+    assert.equal(gotCode, code, `picked(i_stats_atk=${i_stats_atk}, i_stats_speed=${i_stats_speed}, i_bonus=${i_bonus}, i_bonus_atk=${i_bonus_atk}, i_bonus_speed=${i_bonus_speed}, n=${n})`);
+    if (code === "") {
+      assert.ok(Object.is(got!.stats.atk, want1), `picked(i_stats_atk=${i_stats_atk}, i_stats_speed=${i_stats_speed}, i_bonus=${i_bonus}, i_bonus_atk=${i_bonus_atk}, i_bonus_speed=${i_bonus_speed}, n=${n}).stats.atk = ${got!.stats.atk}, canon says ${want1}`);
+      assert.ok(Object.is(got!.stats.speed, want2), `picked(i_stats_atk=${i_stats_atk}, i_stats_speed=${i_stats_speed}, i_bonus=${i_bonus}, i_bonus_atk=${i_bonus_atk}, i_bonus_speed=${i_bonus_speed}, n=${n}).stats.speed = ${got!.stats.speed}, canon says ${want2}`);
+      assert.ok(Object.is(got!.bonus !== null, want3), `picked(i_stats_atk=${i_stats_atk}, i_stats_speed=${i_stats_speed}, i_bonus=${i_bonus}, i_bonus_atk=${i_bonus_atk}, i_bonus_speed=${i_bonus_speed}, n=${n}).bonus = ${got!.bonus !== null}, canon says ${want3}`);
+      if (want3) assert.ok(Object.is(got!.bonus!.atk, want4), `picked(i_stats_atk=${i_stats_atk}, i_stats_speed=${i_stats_speed}, i_bonus=${i_bonus}, i_bonus_atk=${i_bonus_atk}, i_bonus_speed=${i_bonus_speed}, n=${n}).bonus.atk = ${got!.bonus!.atk}, canon says ${want4}`);
+      if (want3) assert.ok(Object.is(got!.bonus!.speed, want5), `picked(i_stats_atk=${i_stats_atk}, i_stats_speed=${i_stats_speed}, i_bonus=${i_bonus}, i_bonus_atk=${i_bonus_atk}, i_bonus_speed=${i_bonus_speed}, n=${n}).bonus.speed = ${got!.bonus!.speed}, canon says ${want5}`);
+      assert.ok(Object.is(got!.label, want6), `picked(i_stats_atk=${i_stats_atk}, i_stats_speed=${i_stats_speed}, i_bonus=${i_bonus}, i_bonus_atk=${i_bonus_atk}, i_bonus_speed=${i_bonus_speed}, n=${n}).label = ${got!.label}, canon says ${want6}`);
+      assert.ok(Object.is(got!.level, want7), `picked(i_stats_atk=${i_stats_atk}, i_stats_speed=${i_stats_speed}, i_bonus=${i_bonus}, i_bonus_atk=${i_bonus_atk}, i_bonus_speed=${i_bonus_speed}, n=${n}).level = ${got!.level}, canon says ${want7}`);
+      assert.ok(Object.is(got!.tone, want8), `picked(i_stats_atk=${i_stats_atk}, i_stats_speed=${i_stats_speed}, i_bonus=${i_bonus}, i_bonus_atk=${i_bonus_atk}, i_bonus_speed=${i_bonus_speed}, n=${n}).tone = ${got!.tone}, canon says ${want8}`);
+      assert.ok(Object.is(got!.score, want9), `picked(i_stats_atk=${i_stats_atk}, i_stats_speed=${i_stats_speed}, i_bonus=${i_bonus}, i_bonus_atk=${i_bonus_atk}, i_bonus_speed=${i_bonus_speed}, n=${n}).score = ${got!.score}, canon says ${want9}`);
+    }
+  }
+});
+
+test("built conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, number, boolean, number, number, string, number | null, NonNullable<ReturnType<typeof built>>["tone"] | undefined, number | null, string]> = [
+    [2, 1, 2, 2, false, 0, 0, "x", null, "soft", null, ""],
+    [-9223372036854776000, -1.7976931348623157e+308, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [-9223372036854776000, -1e+300, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [-9223372036854776000, -1, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [-9223372036854776000, -0.5, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [-9223372036854776000, -0, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [-9223372036854776000, 0, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [-9223372036854776000, 0.5, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [-9223372036854776000, 1, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [-9223372036854776000, 1e+300, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [-9223372036854776000, 1.7976931348623157e+308, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [-1, -1.7976931348623157e+308, 0, 0, false, 0, 0, "", null, undefined, null, "E4104"],
+    [-1, -1e+300, 0, 0, false, 0, 0, "", null, undefined, null, "E3202"],
+    [-1, -1, 0, 0, false, 0, 0, "", null, undefined, null, "E3204"],
+    [-1, -0.5, 0, 0, false, 0, 0, "", null, undefined, null, "E3204"],
+    [-1, -0, 0, 0, false, 0, 0, "", null, undefined, null, "E3204"],
+    [-1, 0, 0, 0, false, 0, 0, "", null, undefined, null, "E3204"],
+    [-1, 0.5, 0, 0, false, 0, 0, "", null, undefined, null, "E3204"],
+    [-1, 1, 0, 0, false, 0, 0, "", null, undefined, null, "E3204"],
+    [-1, 1e+300, 0, 0, false, 0, 0, "", null, undefined, null, "E3202"],
+    [-1, 1.7976931348623157e+308, 0, 0, false, 0, 0, "", null, undefined, null, "E4104"],
+    [0, -1.7976931348623157e+308, 0, 0, false, 0, 0, "", null, undefined, null, "E4104"],
+    [0, -1e+300, 0, 0, false, 0, 0, "", null, undefined, null, "E3202"],
+    [0, -1, 0, -2, false, 0, 0, "x", null, "soft", null, ""],
+    [0, -0.5, 0, -1, false, 0, 0, "x", null, "soft", null, ""],
+    [0, -0, 0, -0, false, 0, 0, "x", null, "soft", null, ""],
+    [0, 0, 0, 0, false, 0, 0, "x", null, "soft", null, ""],
+    [0, 0.5, 0, 1, false, 0, 0, "x", null, "soft", null, ""],
+    [0, 1, 0, 2, false, 0, 0, "x", null, "soft", null, ""],
+    [0, 1e+300, 0, 0, false, 0, 0, "", null, undefined, null, "E3202"],
+    [0, 1.7976931348623157e+308, 0, 0, false, 0, 0, "", null, undefined, null, "E4104"],
+    [1, -1.7976931348623157e+308, 0, 0, false, 0, 0, "", null, undefined, null, "E4104"],
+    [1, -1e+300, 0, 0, false, 0, 0, "", null, undefined, null, "E3202"],
+    [1, -1, 1, -2, false, 0, 0, "x", null, "soft", null, ""],
+    [1, -0.5, 1, -1, false, 0, 0, "x", null, "soft", null, ""],
+    [1, -0, 1, -0, false, 0, 0, "x", null, "soft", null, ""],
+    [1, 0, 1, 0, false, 0, 0, "x", null, "soft", null, ""],
+    [1, 0.5, 1, 1, false, 0, 0, "x", null, "soft", null, ""],
+    [1, 1, 1, 2, false, 0, 0, "x", null, "soft", null, ""],
+    [1, 1e+300, 0, 0, false, 0, 0, "", null, undefined, null, "E3202"],
+    [1, 1.7976931348623157e+308, 0, 0, false, 0, 0, "", null, undefined, null, "E4104"],
+    [2, -1.7976931348623157e+308, 0, 0, false, 0, 0, "", null, undefined, null, "E4104"],
+    [2, -1e+300, 0, 0, false, 0, 0, "", null, undefined, null, "E3202"],
+    [2, -1, 2, -2, false, 0, 0, "x", null, "soft", null, ""],
+    [2, -0.5, 2, -1, false, 0, 0, "x", null, "soft", null, ""],
+    [2, -0, 2, -0, false, 0, 0, "x", null, "soft", null, ""],
+    [2, 0, 2, 0, false, 0, 0, "x", null, "soft", null, ""],
+    [2, 0.5, 2, 1, false, 0, 0, "x", null, "soft", null, ""],
+    [2, 1e+300, 0, 0, false, 0, 0, "", null, undefined, null, "E3202"],
+    [2, 1.7976931348623157e+308, 0, 0, false, 0, 0, "", null, undefined, null, "E4104"],
+    [9223372036854776000, -1.7976931348623157e+308, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [9223372036854776000, -1e+300, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [9223372036854776000, -1, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [9223372036854776000, -0.5, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [9223372036854776000, -0, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [9223372036854776000, 0, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [9223372036854776000, 0.5, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [9223372036854776000, 1, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [9223372036854776000, 1e+300, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+    [9223372036854776000, 1.7976931348623157e+308, 0, 0, false, 0, 0, "", null, undefined, null, "E8303"],
+  ];
+  for (const [n, x, want1, want2, want3, want4, want5, want6, want7, want8, want9, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => built(n, x));
+    assert.equal(gotCode, code, `built(n=${n}, x=${x})`);
+    if (code === "") {
+      assert.ok(Object.is(got!.stats.atk, want1), `built(n=${n}, x=${x}).stats.atk = ${got!.stats.atk}, canon says ${want1}`);
+      assert.ok(Object.is(got!.stats.speed, want2), `built(n=${n}, x=${x}).stats.speed = ${got!.stats.speed}, canon says ${want2}`);
+      assert.ok(Object.is(got!.bonus !== null, want3), `built(n=${n}, x=${x}).bonus = ${got!.bonus !== null}, canon says ${want3}`);
+      if (want3) assert.ok(Object.is(got!.bonus!.atk, want4), `built(n=${n}, x=${x}).bonus.atk = ${got!.bonus!.atk}, canon says ${want4}`);
+      if (want3) assert.ok(Object.is(got!.bonus!.speed, want5), `built(n=${n}, x=${x}).bonus.speed = ${got!.bonus!.speed}, canon says ${want5}`);
+      assert.ok(Object.is(got!.label, want6), `built(n=${n}, x=${x}).label = ${got!.label}, canon says ${want6}`);
+      assert.ok(Object.is(got!.level, want7), `built(n=${n}, x=${x}).level = ${got!.level}, canon says ${want7}`);
+      assert.ok(Object.is(got!.tone, want8), `built(n=${n}, x=${x}).tone = ${got!.tone}, canon says ${want8}`);
+      assert.ok(Object.is(got!.score, want9), `built(n=${n}, x=${x}).score = ${got!.score}, canon says ${want9}`);
+    }
+  }
+});
+
+test("maybe conformance", () => {
+  const vectors: ReadonlyArray<readonly [boolean, number | null, number | null, number, boolean, number, number, string]> = [
+    [true, 1, 1, 0, true, 1, 1, ""],
+    [false, null, null, 1, true, 1, 0.5, ""],
+    [true, 1, 1, -9223372036854776000, false, 0, 0, "E8303"],
+    [true, 1, 1, -1, true, 1, 1, ""],
+    [true, 1, 1, 1, true, 1, 0.5, ""],
+    [true, 1, 1, 2, false, 0, 0, ""],
+    [true, 1, 1, 9223372036854776000, false, 0, 0, "E8303"],
+    [false, null, null, -9223372036854776000, false, 0, 0, "E8303"],
+    [false, null, null, -1, false, 0, 0, ""],
+    [false, null, null, 0, false, 0, 0, ""],
+    [false, null, null, 9223372036854776000, false, 0, 0, "E8303"],
+  ];
+  for (const [i_bonus, i_bonus_atk, i_bonus_speed, n, wantOk, want1, want2, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $maybe(i_bonus, i_bonus_atk, i_bonus_speed, n));
+    assert.equal(gotCode, code, `maybe(i_bonus=${i_bonus}, i_bonus_atk=${i_bonus_atk}, i_bonus_speed=${i_bonus_speed}, n=${n})`);
+    if (code === "") {
+      assert.ok(Object.is(got !== null, wantOk), `maybe(i_bonus=${i_bonus}, i_bonus_atk=${i_bonus_atk}, i_bonus_speed=${i_bonus_speed}, n=${n}) = ${got !== null}, canon says ${wantOk}`);
+      if (wantOk) assert.ok(Object.is(got!.atk, want1), `maybe(i_bonus=${i_bonus}, i_bonus_atk=${i_bonus_atk}, i_bonus_speed=${i_bonus_speed}, n=${n}).atk = ${got!.atk}, canon says ${want1}`);
+      if (wantOk) assert.ok(Object.is(got!.speed, want2), `maybe(i_bonus=${i_bonus}, i_bonus_atk=${i_bonus_atk}, i_bonus_speed=${i_bonus_speed}, n=${n}).speed = ${got!.speed}, canon says ${want2}`);
+    }
+  }
+});
+=== features/a/a.ts ===
+// GENERATED by canon from a/. DO NOT EDIT.
+import type * as b from "../b/b.js";
+
+// ---------------------------------------------------------------------------
+// canon runtime, TypeScript v1 (CODEGEN.md §8.2). Identical in every generated file.
+// ---------------------------------------------------------------------------
+
+/** An error the Canon evaluator would also report, with its code ("E4101"); `instanceof` is true for one any generated file throws. */
+export class CanonEvalError extends Error {
+  readonly code: string;
+  constructor(code: string, message: string) {
+    super(code + ": " + message);
+    this.name = "CanonEvalError";
+    this.code = code;
+    Object.defineProperty(this, Symbol.for("canon.evalError"), { value: true });
+  }
+  static [Symbol.hasInstance](x: unknown): x is CanonEvalError {
+    return typeof x === "object" && x !== null && Reflect.get(x, Symbol.for("canon.evalError")) === true;
+  }
+}
+
+function canonFail(code: string, message: string): never {
+  throw new CanonEvalError(code, message);
+}
+
+/** Every Int crossing a translated function is a safe integer; -0 becomes 0. */
+function canonInt(x: number): number {
+  if (!Number.isSafeInteger(x)) canonFail("E8303", "integer outside the TypeScript safe range");
+  return x === 0 ? 0 : x;
+}
+
+function canonAdd(a: number, b: number): number { return canonInt(a + b); }
+
+/** Any Float operation whose result is NaN or infinite is E4104. */
+function canonF(x: number): number {
+  if (!Number.isFinite(x)) canonFail("E4104", "float result is not finite");
+  return x;
+}
+/** Range refinement of a parameter or a result: E3204. */
+function canonCheckRange(v: number, lo: number, hi: number): number {
+  if (v < lo || v > hi) canonFail("E3204", "value outside its refinement range");
+  return v;
+}
+/** Range of a sized integer type: E3201. */
+function canonCheckWidth(v: number, lo: number, hi: number): number {
+  if (v < lo || v > hi) canonFail("E3201", "value does not fit its sized integer type");
+  return v;
+}
+/** Stores a Float into a Float32 (nearest-even); overflow is E3202. */
+function canonF32(v: number): number {
+  const f = Math.fround(v);
+  if (!Number.isFinite(f)) canonFail("E3202", "value overflows Float32");
+  return f;
+}
+function canonFround(x: number): number {
+  const f = Math.fround(x);
+  if (!Number.isFinite(f)) canonFail("E4104", "float result is not finite");
+  return f;
+}
+/** `xs[i]`: element i, counted from the end when negative; any other index is E4002. */
+function canonAt<T>(xs: ReadonlyArray<T>, i: number): T {
+  const n = xs.length;
+  if (i < -n || i >= n) canonFail("E4002", "no element at that index or key");
+  return xs[i < 0 ? i + n : i];
+}
+
+/** A table or keyed list: entries in source order, lookup by key. */
+export interface CanonTable<K, T> {
+  readonly length: number;
+  readonly all: ReadonlyArray<T>;
+  at(i: number): T;
+  find(key: K): T | null;
+}
+
+/** Deep-freezes plain objects and arrays (CanonMaps are already read-only). */
+function canonFreeze<T>(x: T): T {
+  if (typeof x === "object" && x !== null && !Object.isFrozen(x)) {
+    Object.freeze(x);
+    for (const v of Object.values(x)) canonFreeze(v);
+  }
+  return x;
+}
+// ---------------------------------------------------------------------------
+
+/** A tone. */
+export type Tone = "soft" | "loud" | "mid";
+export const ToneMembers: ReadonlyArray<Tone> = /*#__PURE__*/ Object.freeze(["soft", "loud", "mid"]);
+export const ToneLiveMembers: ReadonlyArray<Tone> = /*#__PURE__*/ Object.freeze(["soft", "loud", "mid"]);
+export const ToneNames: Readonly<Record<Tone, string>> = /*#__PURE__*/ Object.freeze({ soft: "soft", loud: "loud", mid: "mid" });
+
+export type ShapeKind =
+  /** A dot. */
+  | "dot"
+  | "box";
+
+/** A box. */
+export interface ShapeBox {
+  readonly kind: "box";
+  /** Its side. */
+  readonly side: number;
+  /** Its extra stats, maybe. */
+  readonly extra: Stats | null;
+}
+
+/** A shape. */
+export type Shape = { readonly kind: "dot" } | ShapeBox;
+
+/** Stats. */
+export interface Stats {
+  /** Attack. */
+  readonly atk: number;
+  /** Speed. */
+  readonly speed: number;
+}
+
+/** The lower bound of atk, from its refinement 0..=100. */
+export const Stats_AtkMin: number = 0;
+/** The upper bound of atk, from its refinement 0..=100. */
+export const Stats_AtkMax: number = 100;
+
+/** A view. */
+export interface View {
+  /** The stats. */
+  readonly stats: Stats;
+  /** A bonus, maybe. */
+  readonly bonus: Stats | null;
+  /** A label. */
+  readonly label: string;
+  /** A level, maybe. */
+  readonly level: number | null;
+  /** A tone. */
+  readonly tone: Tone;
+  /** A score, maybe. */
+  readonly score: number | null;
+}
+
+/** The lower bound of score, from its refinement 0..=99. */
+export const View_ScoreMin: number = 0;
+/** The upper bound of score, from its refinement 0..=99. */
+export const View_ScoreMax: number = 99;
+
+/** An inner record. */
+export interface Inner {
+  /** Its depth. */
+  readonly depth: number;
+}
+
+/** A deep record. */
+export interface Deep {
+  /** Its inner record, maybe. */
+  readonly inner: Inner | null;
+  /** Its tone, maybe. */
+  readonly tone: Tone | null;
+}
+
+/** Optional numbers of both widths. */
+export interface Pair {
+  /** A bonus, maybe. */
+  readonly bonus: number | null;
+  /** A ratio, maybe. */
+  readonly ratio: number | null;
+  /** A level. */
+  readonly level: number;
+}
+
+/** A bag of counts. */
+export interface Bag {
+  /** Its counts. */
+  readonly counts: ReadonlyArray<number>;
+}
+
+/** An item. */
+export interface Item {
+  /** Its stats. */
+  readonly stats: Stats;
+  /** Its bonus. */
+  readonly bonus: Stats | null;
+  /** Its weight. */
+  readonly weight: number;
+  /** Its tone. */
+  readonly tone: Tone;
+  /** Its shape. */
+  readonly shape: Shape;
+  /** Its bag. */
+  readonly bag: Bag;
+  /** Its note. */
+  readonly note: number | null;
+  /** Its deep record, maybe. */
+  readonly deep: Deep | null;
+  /** Twice the weight, precomputed. */
+  readonly heavy: number;
+}
+
+/** The bonus, or n. */
+export function pairBonusOr(self: Pair, n: number): number {
+  return $pairBonusOr(self.bonus, n);
+}
+
+export function $pairBonusOr(bonus: number | null, n: number): number {
+  bonus = bonus === null ? null : canonInt(bonus);
+  n = canonInt(n);
+  return bonus ?? n;
+}
+
+/** Whether no bonus is set, and the ratio widened, or x. */
+export function pairRatioOr(self: Pair, x: number): number {
+  return $pairRatioOr(self.bonus, self.ratio, x);
+}
+
+export function $pairRatioOr(bonus: number | null, ratio: number | null, x: number): number {
+  bonus = bonus === null ? null : canonInt(bonus);
+  ratio = ratio === null ? null : canonFround(ratio);
+  x = canonF(x);
+  if (bonus === null) {
+    return ratio ?? x;
+  }
+  return x;
+}
+
+/** A view of the item, the level given. */
+export function itemShown(self: Item, level: number): View {
+  return $itemShown(self.stats.atk, self.stats.speed, self.bonus !== null, self.bonus?.atk ?? null, self.bonus?.speed ?? null, level);
+}
+
+export function $itemShown(stats_atk: number, stats_speed: number, bonus: boolean, bonus_atk: number | null, bonus_speed: number | null, level: number): View {
+  stats_atk = canonInt(stats_atk);
+  stats_speed = canonFround(stats_speed);
+  bonus_atk = bonus_atk === null ? null : canonInt(bonus_atk);
+  bonus_speed = bonus_speed === null ? null : canonFround(bonus_speed);
+  level = canonInt(level);
+  return canonFreeze<View>({ stats: canonFreeze<Stats>({ atk: stats_atk, speed: stats_speed }), bonus: bonus ? canonFreeze<Stats>({ atk: bonus_atk!, speed: bonus_speed! }) : null, level: level, label: "plain", tone: "soft", score: null });
+}
+
+/** Whether the bonus is missing, then the note or n, then the box side. */
+export function itemProbe(self: Item, n: number): number {
+  return $itemProbe(self.bonus !== null, self.bonus?.atk ?? null, self.note, n);
+}
+
+export function $itemProbe(bonus: boolean, bonus_atk: number | null, note: number | null, n: number): number {
+  bonus_atk = bonus_atk === null ? null : canonInt(bonus_atk);
+  note = note === null ? null : canonInt(note);
+  n = canonInt(n);
+  if (!bonus) {
+    return note ?? n;
+  }
+  return canonAdd(bonus_atk!, n);
+}
+
+/** A match on the shape the item holds, a case field read in its arm. */
+export function itemSided(self: Item, n: number): number {
+  return $itemSided(self.shape.kind, self.shape.kind === "box" ? self.shape.side : null, n);
+}
+
+export function $itemSided(shape: ShapeKind, shape_box_side: number | null, n: number): number {
+  shape_box_side = shape_box_side === null ? null : canonInt(shape_box_side);
+  n = canonInt(n);
+  switch (shape as ShapeKind) {
+    case "box": {
+      return canonAdd(shape_box_side!, n);
+    }
+    case "dot": {
+      return n;
+    }
+    default: {
+      canonFail("E8304", "the match of translated function a.Item.sided met a Kind(a.Shape) value that is no member: only a cast or a conversion outside Canon makes one");
+    }
+  }
+}
+
+/** A presence through an optional step, an optional enum of an optional record. */
+export function deepest(i: Item, n: number): number {
+  return $deepest((i.deep?.inner ?? null) !== null, i.deep?.inner?.depth ?? null, i.deep?.tone ?? null, n);
+}
+
+export function $deepest(i_deep_inner: boolean, i_deep_inner_depth: number | null, i_deep_tone: Tone | null, n: number): number {
+  i_deep_inner_depth = i_deep_inner_depth === null ? null : canonInt(i_deep_inner_depth);
+  n = canonInt(n);
+  if (!i_deep_inner) {
+    return n;
+  }
+  const t = (($1m: Tone | null): number => { if ($1m === null) { return 2; } switch ($1m) { case "soft": return 1; default: return 3; } })(i_deep_tone);
+  return canonAdd(i_deep_inner_depth!, t);
+}
+
+/** A foreign record parameter, and a foreign record built. */
+export function far(s: b.Spot, n: number): b.Spot {
+  return $far(s.x, n);
+}
+
+export function $far(s_x: number, n: number): b.Spot {
+  s_x = canonInt(s_x);
+  n = canonInt(n);
+  return canonFreeze<b.Spot>({ x: canonAdd(s_x, n), tag: "t" });
+}
+
+/** Reads of a record parameter: nested, optional, a precomputed method, and the same path twice. */
+export function power(i: Item, n: number): number {
+  return $power(i.stats.atk, i.bonus?.atk ?? null, i.heavy, n);
+}
+
+export function $power(i_stats_atk: number, i_bonus_atk: number | null, i_heavy: number, n: number): number {
+  i_stats_atk = canonInt(i_stats_atk);
+  i_bonus_atk = i_bonus_atk === null ? null : canonInt(i_bonus_atk);
+  i_heavy = canonInt(i_heavy);
+  n = canonInt(n);
+  return canonAdd(canonAdd(canonAdd(canonAdd(i_stats_atk, i_bonus_atk ?? 0), i_heavy), i_stats_atk), n);
+}
+
+/** The case kind of a variant parameter, then a field of the case it is narrowed to. */
+export function side(v: Shape, n: number): number {
+  return $side(v.kind, v.kind === "box" ? v.side : null, n);
+}
+
+export function $side(v: ShapeKind, v_box_side: number | null, n: number): number {
+  v_box_side = v_box_side === null ? null : canonInt(v_box_side);
+  n = canonInt(n);
+  if ((v as ShapeKind) === "box") {
+    return canonAdd(v_box_side!, n);
+  }
+  return n;
+}
+
+/** A presence read through a case step: false where the case does not hold. */
+export function boxed(v: Shape, n: number): number {
+  return $boxed(v.kind, v.kind === "box" ? v.extra !== null : false, n);
+}
+
+export function $boxed(v: ShapeKind, v_box_extra: boolean, n: number): number {
+  n = canonInt(n);
+  if ((v as ShapeKind) === "box") {
+    if (v_box_extra) {
+      return canonAdd(n, 1);
+    }
+  }
+  return n;
+}
+
+/** A tone for n, or none. */
+export function toneOf(n: number): Tone | null {
+  n = canonInt(n);
+  if ((n as number) === 0) {
+    return null;
+  }
+  return "soft";
+}
+
+/** A match on a call's optional enum: the call is bound once, a none arm, a `_` arm. */
+export function tonedOf(n: number): number {
+  n = canonInt(n);
+  const $1m = toneOf(n);
+  if ($1m === null) {
+    return 2;
+  } else {
+    switch ($1m) {
+      case "soft": {
+        return 1;
+      }
+      default: {
+        return n;
+      }
+    }
+  }
+}
+
+/** A match expression on a call's optional enum, with only `_` for none. */
+export function tonedAs(n: number): number {
+  n = canonInt(n);
+  return (($1m: Tone | null): number => { if ($1m === null) { return n; } switch ($1m) { case "soft": return 1; default: return n; } })(toneOf(n));
+}
+
+/** A match on a variant parameter. */
+export function sided(v: Shape, n: number): number {
+  return $sided(v.kind, v.kind === "box" ? v.side : null, n);
+}
+
+export function $sided(v: ShapeKind, v_box_side: number | null, n: number): number {
+  v_box_side = v_box_side === null ? null : canonInt(v_box_side);
+  n = canonInt(n);
+  switch (v as ShapeKind) {
+    case "box": {
+      return v_box_side!;
+    }
+    case "dot": {
+      return n;
+    }
+    default: {
+      canonFail("E8304", "the match of translated function a.sided met a Kind(a.Shape) value that is no member: only a cast or a conversion outside Canon makes one");
+    }
+  }
+}
+
+/** An optional record parameter: its presence, its fields through `?.`, then narrowed. */
+export function opt(q: Stats | null, n: number): number {
+  return $opt(q !== null, q?.atk ?? null, n);
+}
+
+export function $opt(q: boolean, q_atk: number | null, n: number): number {
+  q_atk = q_atk === null ? null : canonInt(q_atk);
+  n = canonInt(n);
+  if (q) {
+    return canonAdd(q_atk!, n);
+  }
+  return q_atk ?? n;
+}
+
+/** An optional scalar passed back, wrapped, or none. */
+export function pick(x: number | null, n: number): number | null {
+  x = x === null ? null : canonInt(x);
+  n = canonInt(n);
+  if (n > 0) {
+    return n;
+  }
+  if (n < 0) {
+    return null;
+  }
+  return x;
+}
+
+/** Narrowed uses, an optional local and var, and an optional argument. */
+export function narrowed(x: number | null, n: number): number {
+  x = x === null ? null : canonInt(x);
+  n = canonInt(n);
+  const y = x;
+  let z: number | null = null;
+  if (!(y === null)) {
+    z = canonAdd(y!, n);
+  }
+  if (x === null) {
+    return pick(null, n) ?? n;
+  }
+  return canonAdd(z ?? 0, x!);
+}
+
+/** An if expression of optionals. */
+export function either(x: number | null, y: number | null, n: number): number | null {
+  x = x === null ? null : canonInt(x);
+  y = y === null ? null : canonInt(y);
+  n = canonInt(n);
+  if (n > 0) {
+    return null;
+  }
+  return x ?? y;
+}
+
+/** An optional with a sized type and one with a range, checked when present. */
+export function limits(x: number | null, y: number | null, n: number): number {
+  x = x === null ? null : canonInt(x);
+  x = x === null ? null : canonCheckWidth(x, -128, 127);
+  y = y === null ? null : canonInt(y);
+  y = y === null ? null : canonCheckRange(y, 0, 9);
+  n = canonInt(n);
+  return canonAdd(x ?? 0, y ?? n);
+}
+
+/** An optional result of a sized type, checked when present, and an optional passed back. */
+export function small(x: number | null, n: number): number | null {
+  x = x === null ? null : canonInt(x);
+  x = x === null ? null : canonCheckWidth(x, -128, 127);
+  n = canonInt(n);
+  if (n > 100) {
+    return x === null ? null : canonCheckWidth(x, -128, 127);
+  }
+  return canonCheckWidth(n, -128, 127);
+}
+
+/** A field of a built record that is optional and ranged, given an optional. */
+export function scored(o: number | null, s: Stats): View {
+  return $scored(s.atk, s.speed, o);
+}
+
+export function $scored(s_atk: number, s_speed: number, o: number | null): View {
+  s_atk = canonInt(s_atk);
+  s_speed = canonFround(s_speed);
+  o = o === null ? null : canonInt(o);
+  return canonFreeze<View>({ stats: canonFreeze<Stats>({ atk: s_atk, speed: s_speed }), score: o === null ? null : canonCheckRange(o, 0, 99), bonus: null, label: "plain", level: null, tone: "soft" });
+}
+
+/** A field given a call's optional: checked once the call is bound. */
+export function scoredCall(o: number | null, s: Stats): View {
+  return $scoredCall(s.atk, s.speed, o);
+}
+
+export function $scoredCall(s_atk: number, s_speed: number, o: number | null): View {
+  s_atk = canonInt(s_atk);
+  s_speed = canonFround(s_speed);
+  o = o === null ? null : canonInt(o);
+  return canonFreeze<View>({ stats: canonFreeze<Stats>({ atk: s_atk, speed: s_speed }), score: (($0v: number | null): number | null => $0v === null ? null : canonCheckRange($0v, 0, 99))(pick(o, 1)), bonus: null, label: "plain", level: null, tone: "soft" });
+}
+
+/** x widened, kept optional: bound, returned, passed, and a call's result returned. */
+export function widened(x: number | null, n: number): number | null {
+  x = x === null ? null : canonFround(x);
+  n = canonInt(n);
+  const z = (x === null) ? null : x!;
+  if (n > 0) {
+    return z;
+  }
+  if (n < 0) {
+    const opt1 = half(n);
+    if (opt1 === null) {
+      return null;
+    }
+    return opt1!;
+  }
+  return wider((x === null) ? null : x!, n);
+}
+
+/** z, kept optional. */
+export function wider(z: number | null, n: number): number | null {
+  z = z === null ? null : canonF(z);
+  n = canonInt(n);
+  return z;
+}
+
+/** f rounded into an optional Float32. */
+export function rounded(f: number, n: number): number | null {
+  f = canonF(f);
+  n = canonInt(n);
+  return canonF32(f);
+}
+
+/** x widened, or the optional y. */
+export function eitherWide(x: number | null, y: number | null): number | null {
+  x = x === null ? null : canonFround(x);
+  y = y === null ? null : canonF(y);
+  if (x === null) {
+    return y;
+  }
+  return x!;
+}
+
+/** A match expression on a call's optional Bool bounds a loop. */
+export function counted2(n: number): number {
+  n = canonInt(n);
+  n = canonCheckRange(n, 0, 10);
+  const hi = ((opt1: boolean | null): number => (opt1 === null) ? n : (opt1! ? 1 : 2))(sign(n));
+  let t: number = 0;
+  const $1hi = hi;
+  for (let i = 0; i < $1hi; i++) {
+    t = canonAdd(t, i);
+  }
+  return t;
+}
+
+/** A match on an optional Bool parameter, with a none arm. */
+export function flag(b$: boolean | null, n: number): number {
+  n = canonInt(n);
+  if (b$ === null) {
+    return 2;
+  } else if (b$!) {
+    return 1;
+  } else {
+    return n;
+  }
+}
+
+/** A match expression on an optional enum, with `_`, and a statement match with a none arm. */
+export function toned(t: Tone | null, n: number): number {
+  n = canonInt(n);
+  const a = (($1m: Tone | null): number => { if ($1m === null) { return n; } switch ($1m) { case "soft": return 1; default: return n; } })(t);
+  if (t === null) {
+    return canonAdd(a, 20);
+  } else {
+    switch (t as Tone) {
+      case "loud": {
+        return canonAdd(a, 10);
+      }
+      default: {
+        return a;
+      }
+    }
+  }
+}
+
+/** A var given a member in a branch, then a match on it: TypeScript narrows the local, so the switch subject is widened. */
+export function vz(n: number): number {
+  n = canonInt(n);
+  let z: Tone | null = null;
+  if (n > 3) {
+    z = "loud";
+  }
+  if (z === null) {
+    return n;
+  } else {
+    switch (z as Tone) {
+      case "soft": {
+        return 1;
+      }
+      default: {
+        return n;
+      }
+    }
+  }
+}
+
+/** A let of a member, then a match on it with a none arm. */
+export function vy(n: number): number {
+  n = canonInt(n);
+  const y = "soft";
+  if (y === null) {
+    return 2;
+  } else {
+    switch (y as Tone) {
+      case "loud": {
+        return 1;
+      }
+      default: {
+        return n;
+      }
+    }
+  }
+}
+
+/** A match on an optional enum inside an arm of a match on the same value. */
+export function nestedTone(t: Tone | null, n: number): number {
+  n = canonInt(n);
+  if (t === null) {
+    return 2;
+  } else {
+    switch (t as Tone) {
+      case "soft": {
+        if (t === null) {
+          return n;
+        } else {
+          switch (t as Tone) {
+            case "loud": {
+              return 1;
+            }
+            default: {
+              return n;
+            }
+          }
+        }
+      }
+      default: {
+        return 2;
+      }
+    }
+  }
+}
+
+/** A Float32 half of n, or none. */
+export function half(n: number): number | null {
+  n = canonInt(n);
+  if ((n as number) === 0) {
+    return null;
+  }
+  return canonFround(Math.fround(n) / 2);
+}
+
+/** half(n) widened, or opt1: the call is bound once, by a name the fn does not hold. */
+export function halfOr(n: number, opt1: number): number {
+  n = canonInt(n);
+  opt1 = canonF(opt1);
+  const opt2 = half(n);
+  if (opt2 === null) {
+    return opt1;
+  }
+  return opt2!;
+}
+
+/** An optional Float32 widened, or a Float. */
+export function widenedOr(x: number | null, y: number): number {
+  x = x === null ? null : canonFround(x);
+  y = canonF(y);
+  if (x === null) {
+    return y;
+  }
+  return x!;
+}
+
+/** A match on a call's optional Bool is a let before a statement. */
+export function sign(n: number): boolean | null {
+  n = canonInt(n);
+  if ((n as number) === 0) {
+    return null;
+  }
+  return n > 0;
+}
+
+/** A match statement on a call's optional Bool. */
+export function signed(n: number): number {
+  n = canonInt(n);
+  const opt1 = sign(n);
+  if (opt1 === null) {
+    return n;
+  } else if (opt1!) {
+    return 1;
+  } else {
+    return 2;
+  }
+}
+
+/** The length of a list parameter and of a list read through a structured parameter, and the last element. */
+export function sizes(xs: ReadonlyArray<number>, h: Item, n: number): number {
+  return $sizes(h.bag.counts, xs, n);
+}
+
+export function $sizes(h_bag_counts: ReadonlyArray<number>, xs: ReadonlyArray<number>, n: number): number {
+  h_bag_counts = h_bag_counts.map(canonInt);
+  xs = xs.map(canonInt);
+  xs = xs.map(($0e) => canonCheckWidth($0e, -128, 127));
+  canonCheckRange(xs.length, -9223372036854776000, 9);
+  n = canonInt(n);
+  return canonAdd(canonAdd(canonAdd(xs.length, h_bag_counts.length), canonAt(xs, -1)), n);
+}
+
+/** A loop bounded by an element count, then a loop over the elements. */
+export function upTo(xs: ReadonlyArray<number>, n: number): number {
+  xs = xs.map(canonInt);
+  canonCheckRange(xs.length, -9223372036854776000, 9);
+  n = canonInt(n);
+  let t: number = n;
+  const $1hi = xs.length;
+  for (let i = 0; i < $1hi; i++) {
+    t = canonAdd(t, canonAt(xs, i));
+  }
+  for (const x of xs) {
+    t = canonAdd(t, x);
+  }
+  return t;
+}
+
+/** A loop over a list read through a structured parameter, and a list of Floats. */
+export function summed(h: Item, ws: ReadonlyArray<number>, n: number): number {
+  return $summed(h.bag.counts, ws, n);
+}
+
+export function $summed(h_bag_counts: ReadonlyArray<number>, ws: ReadonlyArray<number>, n: number): number {
+  h_bag_counts = h_bag_counts.map(canonInt);
+  ws = ws.map(canonFround);
+  n = canonInt(n);
+  let t: number = 0;
+  for (const c of h_bag_counts) {
+    t = canonF(t + c);
+  }
+  for (const w of ws) {
+    t = canonF(t + w);
+  }
+  return canonF(t + n);
+}
+
+/** A blank loop binder, a list of enums. */
+export function counted(ts: ReadonlyArray<Tone>, n: number): number {
+  n = canonInt(n);
+  let t: number = n;
+  for (const $1i of ts) {
+    void $1i;
+    t = canonAdd(t, 1);
+  }
+  return t;
+}
+
+/** A copy of a parameter's record path and of its optional one, in a returned if. */
+export function picked(i: Item, n: number): View {
+  return $picked(i.stats.atk, i.stats.speed, i.bonus !== null, i.bonus?.atk ?? null, i.bonus?.speed ?? null, n);
+}
+
+export function $picked(i_stats_atk: number, i_stats_speed: number, i_bonus: boolean, i_bonus_atk: number | null, i_bonus_speed: number | null, n: number): View {
+  i_stats_atk = canonInt(i_stats_atk);
+  i_stats_speed = canonFround(i_stats_speed);
+  i_bonus_atk = i_bonus_atk === null ? null : canonInt(i_bonus_atk);
+  i_bonus_speed = i_bonus_speed === null ? null : canonFround(i_bonus_speed);
+  n = canonInt(n);
+  if (n > 0) {
+    return canonFreeze<View>({ stats: canonFreeze<Stats>({ atk: i_stats_atk, speed: i_stats_speed }), bonus: null, level: n, label: "plain", tone: "soft", score: null });
+  }
+  return canonFreeze<View>({ stats: canonFreeze<Stats>({ atk: canonCheckRange(canonCheckWidth(n, -32768, 32767), 0, 100), speed: 1 }), bonus: i_bonus ? canonFreeze<Stats>({ atk: i_bonus_atk!, speed: i_bonus_speed! }) : null, level: null, label: "plain", tone: "soft", score: null });
+}
+
+/** A typed literal, its fields written out of order, a nested literal and a Float32 field given a Float. */
+export function built(n: number, x: number): View {
+  n = canonInt(n);
+  x = canonF(x);
+  return canonFreeze<View>({ level: null, stats: canonFreeze<Stats>({ speed: canonF32(canonF(x * 2)), atk: canonCheckRange(canonCheckWidth(n, -32768, 32767), 0, 100) }), label: "x", bonus: null, tone: "soft", score: null });
+}
+
+/** An optional result: none, a literal, or a copy of an optional path. */
+export function maybe(i: Item, n: number): Stats | null {
+  return $maybe(i.bonus !== null, i.bonus?.atk ?? null, i.bonus?.speed ?? null, n);
+}
+
+export function $maybe(i_bonus: boolean, i_bonus_atk: number | null, i_bonus_speed: number | null, n: number): Stats | null {
+  i_bonus_atk = i_bonus_atk === null ? null : canonInt(i_bonus_atk);
+  i_bonus_speed = i_bonus_speed === null ? null : canonFround(i_bonus_speed);
+  n = canonInt(n);
+  if (n > 1) {
+    return null;
+  }
+  if (n > 0) {
+    return canonFreeze<Stats>({ atk: canonCheckRange(canonCheckWidth(n, -32768, 32767), 0, 100), speed: 0.5 });
+  }
+  if (i_bonus) {
+    return canonFreeze<Stats>({ atk: i_bonus_atk!, speed: i_bonus_speed! });
+  }
+  return null;
+}
+=== features/b/b.ts ===
+// GENERATED by canon from b/. DO NOT EDIT.
+
+// ---------------------------------------------------------------------------
+// canon runtime, TypeScript v1 (CODEGEN.md §8.2). Identical in every generated file.
+// ---------------------------------------------------------------------------
+
+/** An error the Canon evaluator would also report, with its code ("E4101"); `instanceof` is true for one any generated file throws. */
+export class CanonEvalError extends Error {
+  readonly code: string;
+  constructor(code: string, message: string) {
+    super(code + ": " + message);
+    this.name = "CanonEvalError";
+    this.code = code;
+    Object.defineProperty(this, Symbol.for("canon.evalError"), { value: true });
+  }
+  static [Symbol.hasInstance](x: unknown): x is CanonEvalError {
+    return typeof x === "object" && x !== null && Reflect.get(x, Symbol.for("canon.evalError")) === true;
+  }
+}
+
+/** A table or keyed list: entries in source order, lookup by key. */
+export interface CanonTable<K, T> {
+  readonly length: number;
+  readonly all: ReadonlyArray<T>;
+  at(i: number): T;
+  find(key: K): T | null;
+}
+// ---------------------------------------------------------------------------
+
+/** A foreign point. */
+export interface Spot {
+  /** Its x. */
+  readonly x: number;
+  /** Its tag. */
+  readonly tag: string | null;
+}

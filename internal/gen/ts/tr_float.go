@@ -20,6 +20,12 @@ func (t *tr) convert(x *ir.Convert) string {
 
 // coalesce is `x ?? y`; a rounding Convert of the optional read converts the present value only (`r === null ? null : canonF32(r)`), a widening is the read itself (IR invariant 2, DECISIONS 534).
 func (t *tr) coalesce(x *ir.Coalesce) string {
+	switch l := x.X.(type) {
+	case *ir.NoneLit: // TypeScript refuses `null ?? y` (TS2871): the IR folds it, a hand-built one is folded here
+		return t.expr(x.Y)
+	case *ir.Wrap: // and a value it types never null (TS2869)
+		return t.expr(l.X)
+	}
 	if c, ok := x.X.(*ir.Convert); ok && rounds(c) {
 		read := t.operand(c.X)
 		return lparen + fmt.Sprintf(nullGuardFormat, read, t.g.helper(canonF32Name), read) + rparen + coalesceOp + t.operand(x.Y)

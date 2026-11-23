@@ -64,7 +64,7 @@ func (t *tr) stmts(n ir.PExpr, b *strings.Builder, depth int) {
 		b.WriteString(pad + rbrace + newline)
 		t.stmts(x.Else, b, depth)
 	default:
-		fmt.Fprintf(b, returnFormat, pad, t.g.exitChecks(t.fn, t.expr(n)))
+		fmt.Fprintf(b, returnFormat, pad, t.stored(t.fn.Result, t.fn.ResultRange, n))
 	}
 }
 
@@ -86,13 +86,15 @@ func (t *tr) stmt(st ir.Stmt, b *strings.Builder, depth int) {
 	case *ir.VarStmt:
 		t.local(local{stmt: s, name: s.Name, typ: t.g.pureType(s.T), value: s.Value, check: s.Check}, b, depth)
 	case *ir.AssignStmt:
-		fmt.Fprintf(b, assignFormat, pad, t.localName(s.Name), t.g.storeChecks(s.T, s.T.Range, t.expr(s.Value)))
+		fmt.Fprintf(b, assignFormat, pad, t.localName(s.Name), t.stored(s.T, s.T.Range, s.Value))
 	case *ir.IfStmt:
 		t.ifStmt(s, b, depth)
 	case *ir.MatchStmt:
 		t.matchStmt(s, b, depth)
 	case *ir.ForRange:
 		t.forRange(s, b, depth)
+	case *ir.ForList:
+		t.forList(s, b, depth)
 	case *ir.BreakStmt:
 		t.breakStmt(b, pad)
 	case *ir.ContinueStmt:
@@ -107,9 +109,11 @@ func (t *tr) stmt(st ir.Stmt, b *strings.Builder, depth int) {
 // local writes a let (`const`) or a var (`let`, annotated: its initializer's type may be a literal's) with its store checks, then `void x;` when nothing reads it (DECISIONS 521).
 func (t *tr) local(d local, b *strings.Builder, depth int) {
 	pad := strings.Repeat(indent, depth)
-	v := t.expr(d.value)
+	var v string
 	if d.check != nil {
-		v = t.g.storeChecks(*d.check, d.check.Range, v)
+		v = t.stored(*d.check, d.check.Range, d.value)
+	} else {
+		v = t.expr(d.value)
 	}
 	name := t.declare(d.name)
 	if d.typ == "" {

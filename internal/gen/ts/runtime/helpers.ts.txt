@@ -97,6 +97,12 @@ function canonFround(x: number): number {
   if (!Number.isFinite(f)) canonFail("E4104", "float result is not finite");
   return f;
 }
+/** `xs[i]`: element i, counted from the end when negative; any other index is E4002. */
+function canonAt<T>(xs: ReadonlyArray<T>, i: number): T {
+  const n = xs.length;
+  if (i < -n || i >= n) canonFail("E4002", "no element at that index or key");
+  return xs[i < 0 ? i + n : i];
+}
 
 /** A read-only Map: set, delete and clear throw. */
 class CanonMap<K, V> extends Map<K, V> {

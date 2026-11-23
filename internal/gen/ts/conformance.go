@@ -45,28 +45,45 @@ func (g *gen) conformance() string {
 // conformanceTest is one fn's test (CONFORMANCE.md §7.2); taken are the names the loop variables must not shadow.
 func (g *gen) conformanceTest(p *pureFn, taken map[string]bool) string {
 	defer g.enter(p.site.label)()
-	locals := loopNames(p.inputs, taken)
-	types := g.tupleTypes(p)
+	cols := g.resultColumns(p)
+	locals := loopNames(p.inputs, taken, cols)
+	types := g.tupleTypes(p, cols)
 	rows := make([]string, len(p.site.fn.Vectors))
 	for i, v := range p.site.fn.Vectors {
-		rows[i] = indent + indent + g.vectorRow(p, v)
+		rows[i] = indent + indent + g.vectorRow(p, v, cols)
 	}
 	shown := make([]string, len(locals))
 	for i, in := range p.inputs {
-		shown[i] = fmt.Sprintf(shownFormat, in.canon, locals[i])
+		shown[i] = shownText(in, locals[i])
 	}
 	label := p.site.label
 	call := fmt.Sprintf(callFormat, p.pure, strings.Join(locals, listSep))
 	args := strings.Join(shown, listSep)
+	if cols != nil {
+		names := append(slices.Clone(locals), columnNames(cols)...)
+		return fmt.Sprintf(testColumnsFormat, label, strings.Join(types, listSep), strings.Join(rows, newline),
+			strings.Join(append(names, vectorCode), listSep), call, fmt.Sprintf(messageFormat, label, args), g.columnChecks(p, cols, label, args))
+	}
 	return fmt.Sprintf(testFormat, label, strings.Join(types, listSep), strings.Join(rows, newline),
 		strings.Join(append(locals, vectorWant, vectorCode), listSep), call, fmt.Sprintf(messageFormat, label, args), fmt.Sprintf(failureFormat, label, args))
 }
 
-// loopNames are the loop variables of a test: the inputs' names, `$`-suffixed while they would shadow another name of the file (CODEGEN.md §3.4).
-func loopNames(inputs []input, taken map[string]bool) []string {
+// shownText is `name=${local}` in a failure message, a list `[e1, e2]` (CONFORMANCE.md §7.2).
+func shownText(in input, local string) string {
+	if in.t.Kind == types.List {
+		return in.canon + "=" + fmt.Sprintf(listShownFormat, local)
+	}
+	return fmt.Sprintf(shownFormat, in.canon, local)
+}
+
+// loopNames are the loop variables of a test: the inputs' names, `$`-suffixed while they would shadow another name of the file or one of the expected-value columns (CODEGEN.md §3.4).
+func loopNames(inputs []input, taken map[string]bool, cols []ir.ResultColumn) []string {
 	used := maps.Clone(taken)
 	for _, k := range reservedLoop {
 		used[k] = true
+	}
+	for _, c := range cols {
+		used[c.Name] = true
 	}
 	out := make([]string, len(inputs))
 	for i, in := range inputs {
@@ -79,9 +96,9 @@ func loopNames(inputs []input, taken map[string]bool) []string {
 	return out
 }
 
-// tupleTypes are the element types of a vector: the inputs, the expected value, the expected code; a primitive is spelled out, anything else is read off the function's own signature.
-func (g *gen) tupleTypes(p *pureFn) []string {
-	out := make([]string, 0, len(p.inputs)+vectorTail)
+// tupleTypes are the element types of a vector: the inputs, the expected value or each expected-value column, the expected code; a primitive is spelled out, anything else is read off the function's own signature.
+func (g *gen) tupleTypes(p *pureFn, cols []ir.ResultColumn) []string {
+	out := make([]string, 0, len(p.inputs)+len(cols)+vectorTail)
 	for i, in := range p.inputs {
 		if prim, ok := primitive(in.t, in.optional); ok {
 			out = append(out, prim)
@@ -89,10 +106,17 @@ func (g *gen) tupleTypes(p *pureFn) []string {
 		}
 		out = append(out, fmt.Sprintf(paramTypeFormat, p.pure, i))
 	}
-	if prim, ok := primitive(p.site.fn.Result, false); ok {
-		out = append(out, prim)
-	} else {
-		out = append(out, fmt.Sprintf(returnTypeFormat, p.pure))
+	switch {
+	case cols != nil:
+		for _, c := range cols {
+			out = append(out, g.columnType(p, c))
+		}
+	default:
+		if prim, ok := primitive(p.site.fn.Result, false); ok {
+			out = append(out, prim)
+		} else {
+			out = append(out, fmt.Sprintf(returnTypeFormat, p.pure))
+		}
 	}
 	return append(out, tsString)
 }
@@ -104,30 +128,40 @@ func primitive(t ir.TypeRef, optional bool) (string, bool) {
 		s, ok = tsNumber, true
 	}
 	if ok && optional {
-		s += unionSep + tsNull
+		s = fmt.Sprintf(nullableFormat, s)
 	}
 	return s, ok
 }
 
-// vectorRow is `[inputs..., want, code]`: the TS expectation of the vector (CONFORMANCE.md §4).
-func (g *gen) vectorRow(p *pureFn, v *ir.Vector) string {
-	vals := append(slices.Clone(v.Recv), v.Args...)
+// vectorRow is `[inputs..., want, code]`, or the expected-value columns for want: the TS expectation of the vector (CONFORMANCE.md §4); its inputs are the reads of self and of the structured parameters, then the arguments a structured parameter does not hold (DECISIONS 528 (D-STRUCTVEC)).
+func (g *gen) vectorRow(p *pureFn, v *ir.Vector, cols []ir.ResultColumn) string {
+	vals := slices.Clone(v.Recv)
+	for _, a := range v.Args {
+		if a != nil {
+			vals = append(vals, a)
+		}
+	}
 	if len(vals) != len(p.inputs) {
 		g.failf(ErrMalformed, malformedVector, g.at)
 		return tsUndefined
 	}
-	cells := make([]string, 0, len(vals)+vectorTail)
+	cells := make([]string, 0, len(vals)+len(cols)+vectorTail)
 	for i, in := range p.inputs {
 		cells = append(cells, g.vectorLit(in.t, vals[i]))
 	}
-	want := g.placeholder(p.site.fn.Result)
-	if v.TSCode == "" {
-		want = g.vectorLit(p.site.fn.Result, v.TSWant)
+	if cols != nil {
+		cells = append(cells, g.columnCells(p.site.fn, cols, v)...)
+	} else {
+		want := g.placeholder(p.site.fn.Result)
+		if v.TSCode == "" {
+			want = g.vectorLit(p.site.fn.Result, v.TSWant)
+		}
+		cells = append(cells, want)
 	}
-	return lbracket + strings.Join(append(cells, want, quote(string(v.TSCode))), listSep) + rbracket + comma
+	return lbracket + strings.Join(append(cells, quote(string(v.TSCode))), listSep) + rbracket + comma
 }
 
-// vectorLit is a vector value (CONFORMANCE.md §4, §5, §7.2): an integer outside the safe range as its nearest double, a float in ECMAScript form, a variant read as its kind.
+// vectorLit is a vector value (CONFORMANCE.md §4, §5, §7.2): an integer outside the safe range as its nearest double, a float in ECMAScript form, a variant read as its kind, a list as an array, an absent optional as null.
 func (g *gen) vectorLit(t ir.TypeRef, v value.Value) string {
 	switch x := v.(type) {
 	case *value.Int:
@@ -142,12 +176,28 @@ func (g *gen) vectorLit(t ir.TypeRef, v value.Value) string {
 		}
 	case *value.None:
 		return tsNull
+	case *value.List:
+		return g.vectorList(t, x)
 	case nil:
 	default:
 		return g.lit(t, v, false)
 	}
 	g.failf(ErrMalformed, malformedVectorValue, v, kindText(t.Kind), g.at)
 	return tsUndefined
+}
+
+// vectorList is `[e1, e2]`, each element a vector value of the list's element type.
+func (g *gen) vectorList(t ir.TypeRef, l *value.List) string {
+	if t.Kind != types.List {
+		g.failf(ErrMalformed, malformedVectorValue, l, kindText(t.Kind), g.at)
+		return tsUndefined
+	}
+	elem := g.elem(t)
+	out := make([]string, len(l.Elems))
+	for i, e := range l.Elems {
+		out[i] = g.vectorLit(elem, e)
+	}
+	return lbracket + strings.Join(out, listSep) + rbracket
 }
 
 // caseOf is the case a variant value is.

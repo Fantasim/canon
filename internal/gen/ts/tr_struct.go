@@ -1,0 +1,183 @@
+package tsgen
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/types"
+)
+
+// structExpr is the expression of a node of ADR-0027 §5: a Let in expression position, a record literal, an index, a length, an optional's node; any other is malformed.
+func (t *tr) structExpr(n ir.PExpr) string {
+	switch x := n.(type) {
+	case *ir.Let:
+		return t.letExpr(x)
+	case *ir.RecordLit:
+		return t.recordLit(x)
+	case *ir.Index:
+		return t.index(x)
+	case *ir.Len:
+		return t.length(x)
+	}
+	if text, ok := t.optionalNode(n); ok {
+		return text
+	}
+	t.g.failf(ErrMalformed, malformedExpr, n, t.g.at)
+	return tsUndefined
+}
+
+// optionalNode is the text of the optional nodes: none is `null`; a wrap is its value, TypeScript holding `T | null` where T is stored; an unwrap is `x!`, the narrowing the checker proved (CONFORMANCE.md §2.2; DECISIONS 525 (D-OPTPARAM)).
+func (t *tr) optionalNode(n ir.PExpr) (string, bool) {
+	switch x := n.(type) {
+	case *ir.NoneLit:
+		return tsNull, true
+	case *ir.Wrap:
+		return t.expr(x.X), true
+	case *ir.Unwrap:
+		return fmt.Sprintf(unwrapFormat, t.operand(x.X)), true
+	case *ir.IsNone:
+		return fmt.Sprintf(isNullFormat, t.operand(x.X)), true
+	}
+	return "", false
+}
+
+// paramInput is the pure function's input for the declared parameter i: a structured parameter has none, its reads being the inputs.
+func (t *tr) paramInput(i int) string {
+	if i < 0 || i >= len(t.fn.Params) {
+		t.g.failf(ErrMalformed, malformedExpr, i, t.g.at)
+		return tsUndefined
+	}
+	for _, in := range t.inputs {
+		if in.param == t.fn.Params[i] {
+			return in.name
+		}
+	}
+	t.g.failf(ErrMalformed, malformedExpr, t.fn.Params[i], t.g.at)
+	return tsUndefined
+}
+
+// letExpr is a Let in expression position: an immediately called arrow function binding the value once, `((opt1: T): R => body)(value)` (DECISIONS 525 (D-OPTPARAM)).
+func (t *tr) letExpr(x *ir.Let) string {
+	v := t.expr(x.Value)
+	t.scopes = append(t.scopes, nil)
+	defer func() { t.scopes = t.scopes[:len(t.scopes)-1] }()
+	name := t.declare(x.Name)
+	return fmt.Sprintf(letIIFEFormat, name, t.g.pureType(x.Value.Type()), t.g.pureType(x.T), t.expr(x.Body), v)
+}
+
+// index is `canonAt(xs, i)`: element i, from the end when negative, E4002 outside the list (STDLIB.md §4.1; DECISIONS 526 (D-LISTPARAM)).
+func (t *tr) index(x *ir.Index) string {
+	return fmt.Sprintf(atFormat, t.g.helper(canonAtName), t.expr(x.X), t.expr(x.I))
+}
+
+// length is `xs.length`.
+func (t *tr) length(x *ir.Len) string { return t.operand(x.X) + lengthProp }
+
+// recordLit is `canonFreeze<R>({ f: v, … })`: each written field computed then stored in the order written, then the fields it leaves out at their constant default or none (CONFORMANCE.md §2.6; DECISIONS 527 (D-RECRESULT)).
+func (t *tr) recordLit(x *ir.RecordLit) string {
+	rec, ok := x.T.Named.(*ir.Record)
+	if !ok || x.T.Kind != types.Record {
+		t.g.failf(ErrMalformed, malformedExpr, x, t.g.at)
+		return tsUndefined
+	}
+	written := make([]bool, len(rec.Fields))
+	props := make([]string, 0, len(rec.Fields))
+	for _, f := range x.Fields {
+		if f.Index < 0 || f.Index >= len(rec.Fields) || written[f.Index] {
+			t.g.failf(ErrMalformed, malformedExpr, x, t.g.at)
+			return tsUndefined
+		}
+		written[f.Index] = true
+		fd := rec.Fields[f.Index]
+		props = append(props, fmt.Sprintf(propInitFormat, fieldProp(fd), t.fieldValue(fd, f.X, x.Copy)))
+	}
+	for i, fd := range rec.Fields {
+		if !written[i] {
+			props = append(props, fmt.Sprintf(propInitFormat, fieldProp(fd), t.omitted(fd)))
+		}
+	}
+	return fmt.Sprintf(freezeObjFormat, t.g.helper(canonFreezeName), t.g.named(rec), fmt.Sprintf(objectFormat, strings.Join(props, listSep)))
+}
+
+// omitted is a field the literal leaves out: its constant default, else none.
+func (t *tr) omitted(f *ir.Field) string {
+	switch {
+	case f.Default != nil:
+		return t.g.lit(f.Type, f.Default, f.BigInt)
+	case f.Optional:
+		return tsNull
+	}
+	t.g.failf(ErrMalformed, malformedNoValue, f.Name, t.g.at)
+	return tsUndefined
+}
+
+// fieldValue is a written field's value stored at the field's type, checked before the next field is computed; a copy checks nothing (the evaluator checks none).
+func (t *tr) fieldValue(f *ir.Field, n ir.PExpr, copied bool) string {
+	if copied {
+		return t.expr(n)
+	}
+	typ := f.Type
+	if f.Optional {
+		typ = ir.TypeRef{Kind: types.Optional, Elem: &f.Type}
+	}
+	return t.stored(typ, f.Type.Range, n)
+}
+
+// stored is n stored as type typ with range rng: its sized type or Duration range (E3201), then its range refinement (E3204), an optional only when it is present.
+func (t *tr) stored(typ ir.TypeRef, rng *types.Bound, n ir.PExpr) string {
+	if typ.Kind != types.Optional || typ.Elem == nil {
+		return t.g.storeChecks(typ, rng, t.expr(n))
+	}
+	elem := *typ.Elem
+	if rng == nil {
+		rng = elem.Range
+	}
+	if t.g.storeChecks(elem, rng, valueVar) == valueVar {
+		return t.expr(n)
+	}
+	switch x := n.(type) {
+	case *ir.NoneLit:
+		return tsNull
+	case *ir.Wrap:
+		return t.g.storeChecks(elem, rng, t.expr(x.X))
+	}
+	text := t.expr(n)
+	if identifier.MatchString(text) {
+		return fmt.Sprintf(nullOrFormat, text, t.g.storeChecks(elem, rng, text))
+	}
+	checks := fmt.Sprintf(nullOrFormat, valueVar, t.g.storeChecks(elem, rng, valueVar))
+	return fmt.Sprintf(optIIFEFormat, valueVar, t.g.pureType(typ), checks, text)
+}
+
+// forList is `for (const x of xs) {`: the list evaluated once, in order; a variable nothing reads is marked read (CONFORMANCE.md §2.5; DECISIONS 526 (D-LISTPARAM)).
+func (t *tr) forList(s *ir.ForList, b *strings.Builder, depth int) {
+	if s.List == nil || s.List.Type().Kind != types.List || s.Body == nil {
+		t.g.failf(ErrMalformed, malformedExpr, s, t.g.at)
+		return
+	}
+	pad := strings.Repeat(indent, depth)
+	t.temps++
+	name := fmt.Sprintf(tempFormat, t.temps, tempIndex)
+	list := t.expr(s.List)
+	t.scopes = append(t.scopes, nil)
+	defer func() { t.scopes = t.scopes[:len(t.scopes)-1] }()
+	if s.Var != "" {
+		name = t.declare(s.Var)
+	}
+	loop := &loopCtx{label: t.loopLabel(s.Body)}
+	t.loops = append(t.loops, loop)
+	prefix := ""
+	if loop.label != "" {
+		prefix = loop.label + labelSep
+	}
+	fmt.Fprintf(b, forOfFormat, pad, prefix, name, list)
+	var body strings.Builder
+	t.stmtList(s.Body, &body, depth+1)
+	if !mentions(body.String(), name) {
+		fmt.Fprintf(b, voidFormat, pad+indent, name)
+	}
+	b.WriteString(body.String())
+	t.loops = t.loops[:len(t.loops)-1]
+	b.WriteString(pad + rbrace + newline)
+}

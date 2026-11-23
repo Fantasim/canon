@@ -10,7 +10,7 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// CONFORMANCE.md §2.5: a `for` over a list needs the list inputs of ADR-0027 §5 (IR-BODY, TS-STRUCT), which no translated fn has yet; until then the generator refuses it loudly (ErrMalformed), as it refuses a `break` outside a loop, never writing a loop it cannot check.
+// CONFORMANCE.md §2.5: the generator refuses a loop it cannot write loudly (ErrMalformed), never writing it: a `for` over something that is no list (DECISIONS 526 (D-LISTPARAM)), a `break` outside a loop, a statement of no kind.
 func TestUnreachableLoopsAreMalformed(t *testing.T) {
 	intT := ir.TypeRef{Kind: types.Int, Bits: 64, Signed: true}
 	one := &value.Int{V: 1, T: types.IntType}
@@ -18,7 +18,7 @@ func TestUnreachableLoopsAreMalformed(t *testing.T) {
 		name string
 		body []ir.Stmt
 	}{
-		{"for over a list", []ir.Stmt{&ir.ForList{Var: "x", List: &ir.ParamRef{T: intT}, Body: &ir.Block{T: intT}}}},
+		{"for over an Int", []ir.Stmt{&ir.ForList{Var: "x", List: &ir.ParamRef{T: intT}, Body: &ir.Block{T: intT}}}},
 		{"break outside a loop", []ir.Stmt{&ir.BreakStmt{}}},
 		{"a statement of no kind", []ir.Stmt{nil}},
 	} {
