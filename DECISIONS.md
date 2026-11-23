@@ -6643,7 +6643,7 @@ round 2", "PS1 review", "PS2 round 2"):
 568. **Compiler 0.4 reads language 0.2, and only it** (SPEC §3.1; GRAMMAR.md §7.1; CLI.md
      §3.14; VIEWMODEL.md; ERRORS.md E1001; amends 422, 452).
 
-     v0.4 changes the meaning of existing source (534, 535, 536, 557). `canon: "0.1"` is
+     v0.4 changes the meaning of existing source (534, 535, 536, 557, 572, 573, 589). `canon: "0.1"` is
      `E1001` `retired`, naming `canon guide changes` and the edit; any other version is `E1001`
      `newer`. One semantics, no 0.1 mode: every rule a version changes would exist twice in the
      checker, the evaluator and three generators; an alias without a mode would reinterpret
