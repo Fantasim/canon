@@ -425,17 +425,7 @@ var duExcept = map[string]func(string) string{
 	"file at items, stable/addEntry":         neverLocked,
 	"dir, stable/addEntry":                   neverLocked,
 	"dir at t, data beside, stable/addEntry": neverLocked,
-	// The valued path fails with ErrInternal on c.JSON (a bug outside DECISIONS 562, reported);
-	// with no value, 474's Undo check meets that file's `format` refusal first.
-	"dir named .JSON/addEntry": func(string) string { return "NotEditable format \"\"" },
-	// The valued path writes a Remove of a key no AddEntry takes (not a word) with an Undo that
-	// fails ErrBadValue (a bug outside DECISIONS 562, reported); with no value, 474 refuses it.
-	"file, key a/b/remove": badKey,
-	"file, key é/remove":   badKey,
 }
-
-// badKey is the refusal of an edit whose Undo would re-add a key that is no word (DECISIONS 474).
-func badKey(string) string { return "refused: " + canon.ErrBadValue.Error() }
 
 // neverLocked is an AddEntry's outcome with its Retire inverse a Remove (API.md E23).
 func neverLocked(o string) string { return strings.Replace(o, `"op":"retire"`, `"op":"remove"`, 1) }

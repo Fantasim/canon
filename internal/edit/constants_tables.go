@@ -57,7 +57,7 @@ var literalOps = [...]func(*judge) bool{
 var fsErrors = [...]error{fs.ErrInvalid, fs.ErrPermission, fs.ErrExist, fs.ErrNotExist, fs.ErrClosed}
 
 // placeWays are placeWay's ops, each judged by its own (DECISIONS 562); no other op gets one.
-var placeWays = [...]func(*judge) string{OpAdd: (*judge).addWay, OpAddEntry: (*judge).addWay, OpRemove: (*judge).removeWay}
+var placeWays = [...]func(*judge) placing{OpAdd: (*judge).addWay, OpAddEntry: (*judge).addWay, OpRemove: (*judge).removeWay}
 
 // jsonUnparsed are the failures that make a JSON source a file that does not parse (M9).
 var jsonUnparsed = [...]error{jsonsrc.ErrSyntax, jsonsrc.ErrDuplicateKey, jsonsrc.ErrEncoding}

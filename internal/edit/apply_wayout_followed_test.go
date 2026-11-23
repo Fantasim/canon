@@ -103,13 +103,13 @@ func afterWay(fsys mapFS, f followed) (mapFS, string) {
 	return out, f.layer
 }
 
-// API.md 7.2, W11, W11a (DECISIONS 305, 462): each row is refused
-// with its way out, and once the way is followed the same op passes, Editable and Apply alike.
+// API.md 7.2, W11, W11a (DECISIONS 305, 462, 591): each row is refused with its way out (editableWay),
+// and once the way is followed the same op passes, Editable and Apply alike.
 func TestWayOutFollowed(t *testing.T) {
 	for _, c := range followRows {
 		for _, layers := range c.in.sessions(c.layer) {
 			t.Run(c.layer+"/"+c.op.Path, func(t *testing.T) {
-				if got := askWay(t, wayLaw, layers, c.layer, c.op); got.applyWay != c.way || got.editWay != c.way {
+				if got := askWay(t, wayLaw, layers, c.layer, c.op); got.applyWay != editableWay(c.way) || got.editWay != editableWay(c.way) || allowedWay(t, wayLaw, layers, c.layer, c.op) != c.way {
 					t.Fatalf("layers %v: %d %s: way %q / %q before, want %q", layers, c.op.Kind, c.op.Path, got.editWay, got.applyWay, c.way)
 				}
 				fsys, layer := afterWay(wayLaw, c.follow)

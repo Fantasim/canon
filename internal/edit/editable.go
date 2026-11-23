@@ -117,6 +117,7 @@ type judge struct {
 	gone    bool                  // the path's lines are out, as when an Undo writes them back (undoSetReason)
 	blocker string                // layered by an Undo's Set: the layer that blocks it (undoSetReason)
 	at      *lineSpot             // the path's spot in the edit layer's line, once computed
+	noLayer func() bool           // Apply's: the op itself passing without the edit layer (noLayerPasses)
 	// starAt and starErr cache besideData once starDone
 	starDone bool
 	starAt   string
@@ -367,7 +368,27 @@ func (j *judge) blockedBy() string {
 	return j.last().layer
 }
 
-func formatRow(j *judge) Reason { return onState(j, stFormat, ReasonFormat) }
+// formatRow is a source no edit writes (7.2), and a base Add or AddEntry into a root load.dir whose
+// glob's last segment has a literal extension no `.json`: every file it reads is one (foreignExt).
+func formatRow(j *judge) Reason {
+	if onState(j, stFormat, ReasonFormat) == ReasonFormat || j.foreignAdd() {
+		return ReasonFormat
+	}
+	return ReasonNone
+}
+
+// foreignAdd reports a base Add or AddEntry into a root load.dir whose glob matches no `.json` name.
+func (j *judge) foreignAdd() bool {
+	if j.op != OpAdd && j.op != OpAddEntry || j.layer != "" || len(j.res.Steps) > 0 || !dirCursor(j.cur[0]) {
+		return false
+	}
+	e, isDir := dirLoad(j.res.root)
+	if !isDir {
+		return false
+	}
+	_, last, _ := globDir(e)
+	return foreignExt(last)
+}
 
 // onState is r when the walk ends in st, for an edit of the base or inside the active edit
 // layer's amendment: a new line, or a line the session does not show, is judged by what it writes,
@@ -411,7 +432,7 @@ func orderRow(j *judge) Reason {
 	switch {
 	case j.op == OpInsert && !j.cur[n].ordersLiteral(cursor{}), j.op == OpMove && n > 0 && !j.cur[n-1].ordersLiteral(j.cur[n]):
 		return ReasonOrder
-	case j.op == OpSet && j.layer == "" && j.cur[n].files, j.placeWay() != "":
+	case j.op == OpSet && j.layer == "" && j.cur[n].files, j.placeWay().refused:
 		return ReasonOrder
 	}
 	return ReasonNone

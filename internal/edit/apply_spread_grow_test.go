@@ -255,9 +255,9 @@ func TestSpreadMoveRefused(t *testing.T) {
 	}
 }
 
-// DECISIONS 462, 466, API.md W5: under an edit layer an Add is `layer`; "make the edit without an
-// edit layer" prints only when the base Add passes: with no layer active, not with hot amending the
-// spread's source, where the base Add is `layered`.
+// DECISIONS 462, 466, 591, API.md W5: under an edit layer an Add is `layer`; Apply with AllowErrors prints
+// "make the edit without an edit layer" only when the base Add passes: with no layer active, not with hot
+// amending the spread's source, where it is `layered`; Editable and Apply without AllowErrors never do.
 func TestSpreadGrowWayOut(t *testing.T) {
 	op := edit.Operation{Kind: edit.OpAdd, Path: "d:derived.tags", Value: edit.Str("n")}
 	for _, c := range []struct {
@@ -265,8 +265,14 @@ func TestSpreadGrowWayOut(t *testing.T) {
 		way    string
 	}{{nil, edit.WayNoLayer}, {[]string{"hot"}, ""}} {
 		e, ne, _ := spreadGrowVerdicts(t, open(t, spreadGrowFS(), c.layers, "dev", spreadGrowPkgs...), op)
-		if e.Reason != edit.ReasonLayer || e.Way() != c.way || ne == nil || ne.Reason != edit.ReasonLayer || ne.Detail != c.way {
-			t.Errorf("Add derived.tags under %v, edit layer dev: Editable %v (%q), Apply %+v; want both layer, way out %q", c.layers, e.Reason, e.Way(), ne, c.way)
+		s := open(t, spreadGrowFS(), c.layers, "dev", spreadGrowPkgs...)
+		_, err := edit.Apply(context.Background(), s.env, s.snap, edit.Request{Ops: []edit.Operation{op}, AllowErrors: true})
+		way := ""
+		if allowed := (*edit.NotEditableError)(nil); errors.As(err, &allowed) {
+			way = allowed.Detail
+		}
+		if e.Reason != edit.ReasonLayer || e.Way() != "" || ne == nil || ne.Reason != edit.ReasonLayer || ne.Detail != "" || way != c.way {
+			t.Errorf("Add derived.tags under %v, edit layer dev: Editable %v (%q), Apply %+v, with AllowErrors %q; want layer, way out %q", c.layers, e.Reason, e.Way(), ne, way, c.way)
 		}
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/format"
+	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/jsonsrc"
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/source"
@@ -30,6 +31,11 @@ func (x *opCtx) newEntryFile(rec *value.Record, key value.Value) error {
 	display, err := x.entryPath(let, load, rec, key)
 	if err != nil {
 		return err
+	}
+	if isLoad {
+		if err := readBack(x.res.root, load, display, key); err != nil {
+			return err // its Remove, the Undo, would find no such element (DECISIONS 583)
+		}
 	}
 	if err := x.a.free(display); err != nil {
 		return err
@@ -53,16 +59,16 @@ func (x *opCtx) newEntryFile(rec *value.Record, key value.Value) error {
 // glob's directory (N4).
 func (x *opCtx) entryPath(let *syntax.LetDecl, load *syntax.LoadExpr, rec *value.Record, key value.Value) (string, error) {
 	dir := packageDir(x.res.root.pkg)
-	keyText, err := templateText(key)
-	if err != nil {
-		return "", err
-	}
 	if tpl, ok := filesTemplate(let); ok {
-		rel, err := x.expand(tpl, rec, keyText)
+		rel, err := x.expand(tpl, rec, key)
 		if err != nil {
 			return "", err
 		}
 		return path.Join(dir, rel), nil
+	}
+	keyText, err := templateText(key)
+	if err != nil {
+		return "", err
 	}
 	if load == nil {
 		return path.Join(dir, x.res.root.obj.Name(), keyText+project.SourceExt), nil
@@ -86,11 +92,7 @@ func (p *Placer) Path(pkg *check.Package, let *syntax.LetDecl, rec *value.Record
 	if !ok || rec.Ident == nil || rec.Ident.Coll == nil {
 		return "", errTemplate
 	}
-	key, err := templateText(entryKeyValue(rec))
-	if err != nil {
-		return "", err
-	}
-	rel, err := (&opCtx{a: p.a}).expand(tpl, rec, key)
+	rel, err := (&opCtx{a: p.a}).expand(tpl, rec, entryKeyValue(rec))
 	if err != nil {
 		return "", err
 	}
@@ -161,8 +163,9 @@ func namePath(e syntax.Expr) (string, bool) {
 	return "", false
 }
 
-// expand fills a template's `{id}`, `{f}` and `{f.g}` from the new entry (API.md N2).
-func (x *opCtx) expand(tpl string, rec *value.Record, key string) (string, error) {
+// expand fills a template's `{id}` with key, `{f}` and `{f.g}` from the new entry (API.md N2): a
+// value only the template writes is judged, so a key no `{id}` names is never refused.
+func (x *opCtx) expand(tpl string, rec *value.Record, key value.Value) (string, error) {
 	var b strings.Builder
 	for {
 		open := strings.IndexByte(tpl, tplOpen)
@@ -174,20 +177,25 @@ func (x *opCtx) expand(tpl string, rec *value.Record, key string) (string, error
 		if end < 0 {
 			return "", errTemplate
 		}
-		name := tpl[open+1 : open+end]
-		text := key
-		if name != pseudoID {
-			v, err := x.templateField(rec, strings.Split(name, string(fieldMark)))
-			if err != nil {
-				return "", err
-			}
-			if text, err = templateText(v); err != nil {
-				return "", err
-			}
+		v, err := x.segmentValue(rec, tpl[open+1:open+end], key)
+		if err != nil {
+			return "", err
+		}
+		text, err := templateText(v)
+		if err != nil {
+			return "", err
 		}
 		b.WriteString(tpl[:open] + text)
 		tpl = tpl[open+end+1:]
 	}
+}
+
+// segmentValue is the value a template's segment name writes: the key for `{id}`, else rec's field.
+func (x *opCtx) segmentValue(rec *value.Record, name string, key value.Value) (value.Value, error) {
+	if name == pseudoID {
+		return key, nil
+	}
+	return x.templateField(rec, strings.Split(name, string(fieldMark)))
 }
 
 // templateField is the value at a template's field path through records and the current case
@@ -253,13 +261,16 @@ func badTemplate(v value.Value) error {
 	return &ValueError{Expected: pathSegment, Got: got, Detail: errTemplate.Error()}
 }
 
-// globPlace is where a new load.dir element goes without @files (API.md N4): the glob's
-// directory, when only its last segment has a wildcard, as <key> and the glob's extension,
-// which the last segment must match; else order, with W5's way out where @files places it.
+// globPlace is where a new load.dir element goes without @files (API.md N4): <key>.json in the glob's
+// directory, when only its last segment has a wildcard and matches it; else `order` (W5's way out where
+// @files places it), or `format` for a last segment whose extension is no `.json` (foreignExt, 7.2).
 func globPlace(f *syntax.File, load *syntax.LoadExpr, key string, keyed bool) (string, error) {
 	dir, last, ok := globDir(load)
-	name := key + path.Ext(last)
-	if !ok {
+	name := key + ir.JSONExt
+	switch {
+	case foreignExt(last):
+		return "", &NotEditableError{Reason: ReasonFormat}
+	case !ok:
 		return "", unplacedErr()
 	}
 	if match, err := path.Match(last, name); err != nil || !match {
@@ -269,6 +280,13 @@ func globPlace(f *syntax.File, load *syntax.LoadExpr, key string, keyed bool) (s
 		return path.Join(dir, name), nil
 	}
 	return path.Join(path.Dir(f.Src.Path), dir, name), nil
+}
+
+// foreignExt reports a glob's last segment whose extension is literal and no `.json`: every file
+// it matches is a JSON source not named `.json`, which no edit writes (API.md 7.2 format).
+func foreignExt(last string) bool {
+	ext := path.Ext(last)
+	return ext != "" && ext != ir.JSONExt && !strings.ContainsAny(ext, globMagic)
 }
 
 // loadPattern is the literal pattern of a load.dir.

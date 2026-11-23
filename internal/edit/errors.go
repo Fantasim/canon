@@ -152,6 +152,24 @@ var ErrNameClash = errors.New("rename changes what another name refers to")
 const detailUnreachable = "%s cannot name a table key, it would be unreachable in value position; " +
 	"name the entry otherwise, and keep the word in a String field"
 
+// The ways out of a NotEditableError (API.md W5; DECISIONS 305): wayFiles that of a Remove whose Undo, or
+// an Add or AddEntry, N4 could not place (562), wayFix one whose Undo the @files template could not (570);
+// the last five those of DECISIONS 591, wayPathOrder saying why the API has none.
+const (
+	wayData      = "edit the data file directly"
+	wayLoad      = "edit the data file directly, or replace the load(…) with a literal"
+	wayLiteral   = "replace the expression with a literal"
+	wayNoLayer   = "make the edit without an edit layer"
+	wayLine      = "remove that line first"
+	wayFiles     = "give the let a @files template, so a re-added entry has a path"
+	wayFix       = "fix the fields its @files template reads, its methods or the template, so a re-added entry has a path"
+	wayOneFile   = "remove @files from the let: a single-file load holds every element in its one file"
+	wayGlob      = "make the template's paths match the glob"
+	wayStem      = "name the file {id}.json in the template"
+	wayRenameKey = "choose a key whose file the glob reads, or widen the glob"
+	wayPathOrder = "none through the API: a load.dir orders its elements by their files' paths, and the Undo would re-add this one at another place"
+)
+
 // fmtRefsGap is a rename's refusal whose refs could not all be listed: the root with no value (API.md E12, R7).
 const fmtRefsGap = "refs not listed: %s could not be computed"
 

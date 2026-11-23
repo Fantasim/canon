@@ -1,6 +1,7 @@
 package edit
 
 import (
+	"errors"
 	"path"
 
 	"github.com/fantasim/canonlang/internal/format"
@@ -19,7 +20,7 @@ func (r *renaming) key(parent value.Value) error {
 	x := r.x
 	c, pc := x.j.last(), x.j.holder()
 	switch {
-	case pc.files && c.mode == ModeJSON:
+	case wholeFiles(pc):
 		return r.fileKey(parent)
 	case c.mode == ModeJSON:
 		return r.jsonKey(parent)
@@ -155,31 +156,45 @@ func (r *renaming) renameFile(c cursor) error {
 	return r.moveByTemplate(tpl, rec, c.file.Src.Path)
 }
 
-// moveByTemplate renames file when the template names it after the old key.
+// moveByTemplate renames file when the template names it after the old key; under a load.dir, to a
+// path the load reads the renamed element at (API.md N4; DECISIONS 583).
 func (r *renaming) moveByTemplate(tpl string, rec *value.Record, file string) error {
 	x := r.x
 	dir := packageDir(x.res.root.pkg)
 	if !r.namedBy(tpl, rec, file) {
 		return nil
 	}
-	newKey, err := templateText(r.to)
+	newRel, err := x.expand(tpl, r.renamed(rec), r.to)
 	if err != nil {
 		return err
 	}
-	newRel, err := x.expand(tpl, r.renamed(rec), newKey)
-	if err != nil {
+	dest := path.Join(dir, newRel)
+	if err := r.readAt(dest); err != nil {
 		return err
 	}
-	return r.move(file, path.Join(dir, newRel), dir)
+	return r.move(file, dest, dir)
+}
+
+// readAt is readBack of the renamed element's file at dest, for a root a load.dir reads, the way out
+// of an `order` refusal the new key's (API.md E11; DECISIONS 591); nil for any other root, whose
+// entry files no glob selects.
+func (r *renaming) readAt(dest string) error {
+	root := r.x.res.root
+	e, isDir := dirLoad(root)
+	if !isDir {
+		return nil
+	}
+	err := readBack(root, e, dest, r.to)
+	var ne *NotEditableError
+	if errors.As(err, &ne) && ne.Reason == ReasonOrder {
+		ne.Detail = wayRenameKey
+	}
+	return err
 }
 
 // namedBy reports a file whose path is the template expanded for the old entry (API.md E11).
 func (r *renaming) namedBy(tpl string, rec *value.Record, file string) bool {
-	oldKey, keyErr := templateText(r.from)
-	if keyErr != nil {
-		return false
-	}
-	oldRel, tplErr := r.x.expand(tpl, rec, oldKey)
+	oldRel, tplErr := r.x.expand(tpl, rec, r.from)
 	return tplErr == nil && path.Join(packageDir(r.x.res.root.pkg), oldRel) == file
 }
 
@@ -207,11 +222,15 @@ func (r *renaming) move(file, dest, stop string) error {
 }
 
 // fileKey renames a load.dir element: a table's file, whose stem is the key; a keyed list's
-// key field, and its file when an @files template names it.
+// key field, and its file when an @files template names it; `order` when the load would not read
+// the renamed file (readAt), whose Undo could not rename it back.
 func (r *renaming) fileKey(parent value.Value) error {
 	file := r.x.jsonFileOf()
 	if _, isTable := parent.(*value.Table); isTable {
 		dest := path.Join(path.Dir(file), r.to.CanonText()+path.Ext(file))
+		if err := r.readAt(dest); err != nil {
+			return err
+		}
 		return r.move(file, dest, packageDir(r.x.res.root.pkg))
 	}
 	if err := r.jsonKey(parent); err != nil {

@@ -979,12 +979,15 @@ source and where the edit goes.
   load, "edit the data file directly, or replace the load(…) with a literal", for a `Set`, a `Reset`
   whose base value has a literal form, an `AddEntry` into a table or map, and a `Remove` of a table
   or map entry the layer states (not in a `@stable` table); "make the edit without an edit layer",
-  for a `layer` refusal only (never a `computed` one), when the same op passes with no edit layer
-  and its target takes it; "remove that line first" for a `Rename` that exactly one layer line
-  blocks; without an edit layer, "give the let a @files template, so a re-added entry has a path" for a `Remove` of a `load.dir` element its Undo could not place and for an `AddEntry` or `Add` whose glob names no directory, or for an `Add` to a keyed list whose key the glob's last segment does not match (N4), and "edit the data file directly, or replace the load(…) with a literal" for an element N1 gives no file to (N4). When both a literal way out and "make the edit without an edit layer" would make the op
+  for a `layer` refusal only (never a `computed` one), given by `Apply` alone and only on a request
+  with `AllowErrors`, when the same op, made without the edit layer in the same session with
+  `AllowErrors`, passes `Apply` (its key, value and Undo included): `Editable`, which judges a path,
+  never gives it, nor does a request without `AllowErrors`, whose re-check (E18, E19) that op could
+  fail (DECISIONS 591); "remove that line first" for a `Rename` that exactly one layer line
+  blocks; without an edit layer, "give the let a @files template, so a re-added entry has a path" for a `Remove` of a `load.dir` element its Undo could not place and for an `AddEntry` or `Add` whose glob names no directory, or for an `Add` to a keyed list whose key the glob's last segment does not match (N4), and "edit the data file directly, or replace the load(…) with a literal" for an element N1 gives no file to (N4); "remove @files from the let: a single-file load holds every element in its one file" (N1), "name the file {id}.json in the template" and "make the template's paths match the glob" (N2), "choose a key whose file the glob reads, or widen the glob" for an E11 `Rename`; the N4 path-order refusal's `Detail` says why the API has no way out (DECISIONS 591). When both a literal way out and "make the edit without an edit layer" would make the op
   pass, the literal one prints: it keeps the layer's intent. Apart from these, "edit the data file
   directly" alone, an action outside Canon, prints for every other `layer` refusal at or below a
-  load in a layer, except a `Rename` or `Move` of the load's own node. Nothing else gives one. `Editable` and `Apply` give the same reason and `Detail`; so do an active and an inactive edit
+  load in a layer, except a `Rename` or `Move` of the load's own node. Nothing else gives one. `Editable` and `Apply` give the same reason and `Detail`, except that only `Apply` gives "make the edit without an edit layer"; so do an active and an inactive edit
   layer, except for "make the edit without an edit layer", whose base verdict depends on the layer,
   and the inactive-layer limits DECISIONS 273 decides: an `AddEntry`, and the `Remove` of a list
   element inside a line, are `layer` (no path reaches the entry to undo it), and an edit inside a
@@ -1212,7 +1215,9 @@ type expected at the path **before** anything is written (CLI.md §5.3 "values, 
     equals the template instantiated for the old entry: the file is renamed to the template
     instantiated for the new entry (§10.2); a file placed by N4's default path, without `@files`,
     keeps its name (DECISIONS 256); the file of a `load.dir` table's entry, whose key is the file's
-    stem (WIRE.md §6.5), is renamed to the new key with the same extension, in its directory;
+    stem (WIRE.md §6.5), is renamed to the new key with the same extension, in its directory, and a rename whose new file
+    the glob would not read is `ErrNotEditable` `order`, way out "choose a key whose file the glob
+    reads, or widen the glob" (DECISIONS 591);
   - a reference that is the key field of a keyed-list element (DECISIONS 310): that key is
     rewritten, and the element's path moves (`z.spawns[wolf]` → `z.spawns[timber]`) with every ref
     and path into it; its `@files` file follows the template rule above; a keyed list keyed by a
@@ -1383,7 +1388,10 @@ inside the same edit and reports it, so every client behaves the same.
   or `load.dir` source, that a finding inside it leaves no value (a static typing error giving a
   node no type, or a hard load or decode finding, EVALUATION.md §7.1; never a soft finding, a
   check, `E3302` or `E3317`): its `Remove` or `Set` applies, and the Undo leaves that inverse out
-  (DECISIONS 508). When the edit's own result leaves a compared root
+  (DECISIONS 508). So is an entry whose own key or file stem the load refuses (`E7114`): it is in no
+  table. Its `Remove` deletes its file, or its member of a single file, with `AllowErrors` or
+  without, and the Undo leaves the `AddEntry` out; an `AddEntry` of a key that is no word is
+  `ErrBadValue`, `Detail` "a table key is a name: choose one" (DECISIONS 591). When the edit's own result leaves a compared root
   uncomputable (only with `AllowErrors`), the plain Undo is returned unverified. When no verified
   Undo is found within the repair rounds, `Edit` fails with an `*InternalError` (`ErrInternal`) and
   writes nothing (DECISIONS 273).
@@ -1655,7 +1663,12 @@ comments, and a trailing comment on its last line.
 - **N1.** `AddEntry` on a table, or `Add`/`Insert` on a keyed list, creates a new **file** when the
   value's `let` has a `@files` annotation, or when at least one existing entry is declared with
   `entry` in a file other than the `let`'s (or, for a `load.dir` that is the `let`'s whole value, always; a `load.dir` below the root gives no file, and an unkeyed `load.dir` list takes no `Add`, N4, DECISIONS 583). Otherwise the entry is
-  added to the literal, and `entry` declarations in the `let`'s own file do not order it.
+  added to the literal, and `entry` declarations in the `let`'s own file do not order it. A let with
+  `@files` whose value is a single-file `load` takes no `Add`, `AddEntry` or `Remove` of a root
+  element: the file N1 would create, or a `Remove`'s Undo would recreate, is one the load never
+  reads. Each is `ErrNotEditable` `order`, way out "remove @files from the let: a single-file load
+  holds every element in its one file"; a `Rename` of such a member renames it inside its file
+  (E11; DECISIONS 591).
 - **N2.** The template of `@files("items/{itemKind1}/{id}.canon")` is expanded with the new entry's
   value: `{id}` is the key; `{f}` and `{f.g}` are fields (nested through records and the current
   case of variants, and through a dependent field's current branch); `{m}` is a method of the
@@ -1677,7 +1690,15 @@ comments, and a trailing comment on its last line.
   template cannot place (its Undo would re-add it, E23), is `ErrNotEditable` `order`, before
   anything is written, with `AllowErrors` or without, not the inverse's `ErrBadValue` (amends
   DECISIONS 466, 474), unless its old value is held in error (E22). The refusal depends on the
-  entry's value, so `Editable`, which judges a path, does not give it. A Draft (V13) is not refused
+  entry's value, so `Editable`, which judges a path, does not give it, unless the template reads
+  only `{id}`: the key the path names then decides it, and `Editable` gives `Apply`'s reason and
+  `Detail` (W5). A template whose path for a new `load.dir` element the load would not read refuses
+  that `Add` or `AddEntry`, and a `Remove` whose Undo would re-add the element there:
+  `ErrNotEditable` `order`. For a table, whose entry's file stem is its key (WIRE.md §6.5): no way out
+  when the glob's last segment does not match `<key>.json` (as N4); "name the file {id}.json in the
+  template" when the stem is not the key and `<key>.json` in that directory would be read; "make
+  the template's paths match the glob" when only the directory lies outside the glob; none when
+  both are wrong. For a keyed list, "make the template's paths match the glob" (DECISIONS 591). A Draft (V13) is not refused
   by it (DECISIONS 474, 570).
 - **N3.** The expanded path is relative to the directory of the package that declares the value.
   Missing directories are created. An existing file at that path is `ErrPathCollision`, naming the
@@ -1686,7 +1707,7 @@ comments, and a trailing comment on its last line.
 - **N4.** Without `@files`: a `.canon` entry goes to `<package dir>/<value name>/<key>.canon`
   (SPEC §4.3); a `load.dir` element goes to the directory of the glob's first wildcard segment,
   named `<key>.json`, and a glob where that is not determined (`**` before the file name, several
-  wildcard directories) requires `@files`, else `ErrNotEditable` with reason `order`. So does a `Remove` of such an element whose Undo would re-add it (E23, DECISIONS 466), before anything is written, unless its old value is held in error (E22). A `Remove`, `Add` or `AddEntry` of an element N1 gives no file to (an element of a list a `load.dir` reads that no key names a file of, or of a `load.dir` below the root) is `ErrNotEditable` `order` as well: no op could add it, or re-add it after a `Remove` (DECISIONS 583). A new table entry whose key the glob's last segment does not match is `order` with no way out: its file's stem is its key, and the load would not read it; a keyed list's key is a field, so `@files` can place it. On a root that has a value, `Editable` gives each refusal that the path alone decides, with `Apply`'s Detail; one that depends on the new key is `Apply`'s only. A stable id is judged first (E4), ids the same request locks included.
+  wildcard directories) requires `@files`, else `ErrNotEditable` with reason `order`. So does a `Remove` of such an element whose Undo would re-add it (E23, DECISIONS 466), before anything is written, unless its old value is held in error (E22). A `Remove`, `Add` or `AddEntry` of an element N1 gives no file to (an element of a list a `load.dir` reads that no key names a file of, or of a `load.dir` below the root) is `ErrNotEditable` `order` as well: no op could add it, or re-add it after a `Remove` (DECISIONS 583). A new table entry whose key the glob's last segment does not match is `order` with no way out, with `@files` or without (N2): its file's stem is its key, and the load would not read it; a keyed list's key is a field, so `@files` can place it. A `Remove` whose Undo would re-add its element (by N4 or a template) at a path that puts it at another place in the walk's path order is `ErrNotEditable` `order`; the API has no way out, and the `Detail` says the order is the files' path order; a path that keeps its place is accepted, the entry counting as recreated (E22). These Undo-placement checks (here, N1, N2) concern a `Remove` made without an `EditLayer`: under one, its inverse puts the layer's line back (E23; DECISIONS 273, 591). On a root that has a value, `Editable` gives each refusal that the path alone decides, with `Apply`'s Detail; one that depends on the new key is `Apply`'s only. A stable id is judged first (E4), ids the same request locks included.
 - **N5.** A new `.canon` entry file contains exactly: the `package` line, a blank line, and the
   `entry <value>.<key> { … }` declaration printed canonically, ending with one `\n`. A new JSON element file contains the element's wire form in canonical source layout; under a `load.dir` with `at:`, nested in a one-member object per name segment of the path and a one-element array per `[0]` segment, so the load reads it back; an `at:` path with any other index is `ErrNotEditable` `format` (DECISIONS 562).
 - **N6.** `Remove` of an entry declared in its own file deletes the file when the entry is the

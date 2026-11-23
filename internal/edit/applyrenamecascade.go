@@ -82,7 +82,7 @@ func (r *renaming) moveElement(el resolution) error {
 // line and @files file, or a load.dir element's file.
 func (r *renaming) elementKey(l *value.List) error {
 	c, pc := r.x.j.last(), r.x.j.holder()
-	if pc.files && c.mode == ModeJSON {
+	if wholeFiles(pc) {
 		return r.fileKey(l)
 	}
 	if _, isDecl := c.node.(*syntax.EntryDecl); !isDecl {

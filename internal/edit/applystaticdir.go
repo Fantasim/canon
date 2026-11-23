@@ -173,7 +173,7 @@ func (t *dirTable) write(d *jsonDiff, raw []byte) {
 
 // removeDir deletes the entry's file, whatever it holds, E4 judged first (API.md N6; DECISIONS 309);
 // data beside its `at:` object is `format` (7.2). Its inverse adds the entry back, retired again
-// when it was (E23); one N4 could not place refuses it, unless held in error (DECISIONS 562).
+// when it was (E23); one it could not add back refuses it, unless held in error (addBack).
 func removeDir(t *dirTable, p Path) error {
 	if err := t.entry(p); err != nil {
 		return err
@@ -184,11 +184,7 @@ func removeDir(t *dirTable, p Path) error {
 	if heldID(t.x, t.tt, t.key) {
 		return ErrStableKey
 	}
-	carried, err := t.addBack(false)
-	if err == nil && carried {
-		err = unplaced(t.x.res.root, t.key)
-	}
-	if err != nil {
+	if err := t.addBack(false); err != nil {
 		return err
 	}
 	return t.x.removeFile(t.display(), packageDir(t.x.res.root.pkg))

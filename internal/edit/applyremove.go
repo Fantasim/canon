@@ -30,7 +30,7 @@ func removeOp(x *opCtx) error {
 	}
 	c, pc := x.j.last(), x.j.holder()
 	switch {
-	case pc.files && c.mode == ModeJSON:
+	case wholeFiles(pc):
 		return x.removeFile(x.jsonFileOf(), packageDir(x.res.root.pkg))
 	case c.state != stTree:
 		return x.change(without(parent, pos))
@@ -175,6 +175,9 @@ func (x *opCtx) undoRemove(parent value.Value, pos int) error {
 		if _, err := x.newFileText(entryWord, rec); err != nil {
 			return err // the inverse recreates the file, which no import lets name its type (E22; DECISIONS 466, 474)
 		}
+	}
+	if err := x.placedBackAt(parent, pos); err != nil {
+		return err
 	}
 	pp := x.parentPath()
 	switch p := parent.(type) {

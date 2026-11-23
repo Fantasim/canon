@@ -39,6 +39,38 @@ func newPlanner(ctx context.Context, env Env, base *Snapshot) (*applier, error) 
 	return a, nil
 }
 
+// judged is op's judge on res and its W5 refusal, Apply trying the no-layer way out itself; the third
+// result is an error that trial meets, a cancellation or the file system's, returned as it is.
+func (a *applier) judged(res resolution, op Operation) (*judge, error, error) {
+	j := a.judgeOp(res, op.Kind)
+	var trial error
+	j.noLayer = func() bool {
+		ok, err := a.passesWithoutLayer(op)
+		if trial == nil {
+			trial = err
+		}
+		return ok
+	}
+	refused := a.editable(j)
+	return j, refused, trial
+}
+
+// passesWithoutLayer reports op, made alone without the edit layer, with AllowErrors, from the state the
+// edit has reached, passing, its Undo checked (W5; DECISIONS 462, 591); never without AllowErrors, which
+// the re-check (E18, E19), the workspace's, may refuse. A cancellation or an I/O error is returned.
+func (a *applier) passesWithoutLayer(op Operation) (bool, error) {
+	if !a.allowErrors {
+		return false, nil
+	}
+	env := a.env
+	env.EditLayer, env.Project = "", env.Project.Over(a.overlay())
+	_, err := Apply(a.ctx, env, a.snap, Request{Ops: []Operation{op}, AllowErrors: true})
+	if fatal(err) {
+		return false, err
+	}
+	return err == nil, nil
+}
+
 // sessionNow is the session's analysis of the current state, analyzed again once the files change.
 func (a *applier) sessionNow() (*sessionView, error) {
 	v := a.session

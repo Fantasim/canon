@@ -318,9 +318,12 @@ func (a *applier) plan(op Operation, h func(*opCtx) error) (*work, error) {
 	if res.root.enum != nil {
 		return a.memberOp(op, res)
 	}
-	j := a.judgeOp(res, op.Kind)
-	if err := a.editable(j); err != nil {
-		return nil, a.gateRefs(op, p, err)
+	j, refused, err := a.judged(res, op)
+	switch {
+	case err != nil:
+		return nil, err
+	case refused != nil:
+		return nil, a.gateRefs(op, p, refused)
 	}
 	x := &opCtx{a: a, op: op, res: res, j: j, w: newWork()}
 	a.outer, a.names = x.frameAt(len(res.Steps)).outer(), x.naming()

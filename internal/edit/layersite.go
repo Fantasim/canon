@@ -168,12 +168,16 @@ func (j *judge) blind() bool {
 	return j.writesLine() && !j.s.layerActive(j.layer) && holdsDependent(j.res.root.obj.Type())
 }
 
-// noLayerPasses reports the same op passing without an edit layer: the rows, and its target
-// taking it (fits), as Apply would make it (DECISIONS 462).
+// noLayerPasses reports the same op passing without an edit layer (W5; DECISIONS 462, 591): Apply's
+// alone, which makes the op itself (noLayer), the rows and its target taking it (fits) judged first;
+// never Editable's, whose path does not tell the key, value or Undo the verdict depends on.
 func (j *judge) noLayerPasses() bool {
+	if j.noLayer == nil {
+		return false
+	}
 	b := j.s.judge(j.res, j.op, "")
 	b.ctx = j.ctx
-	return b.reason() == ReasonNone && b.starErr == nil && j.s.fits(j.op, j.res)
+	return b.reason() == ReasonNone && b.starErr == nil && j.s.fits(j.op, j.res) && j.noLayer()
 }
 
 // opaqueIn counts the nodes of n no Source states, none below one: loads, expressions, spreads.

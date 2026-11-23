@@ -6853,3 +6853,27 @@ round 2", "PS1 review", "PS2 round 2"):
      `for i in t..=1700000000100` with `t` out of range ran 1.7e12 iterations, in the generated
      conformance test and in any host whose handler logs and returns. Go and TypeScript stop at
      the error.
+
+591. **A valued edit never writes a file the load cannot read back, and every way out it gives
+     makes the op pass (API.md N1, N2, N4, E11, E22, W5; amends 462, 474, 508).** On a `let`
+     whose value a `load` or `load.dir` reads, an op whose new file, or whose `Remove`'s Undo would
+     recreate a file, the load would not read is `ErrNotEditable` `order` before anything is
+     written: `@files` on a single-file `load` (way out "remove @files from the let: a single-file
+     load holds every element in its one file"); a template placing a `load.dir` element outside the
+     glob (for a table, whose file stem is its key: none when the glob's last segment misses
+     `<key>.json`, "name the file {id}.json in the template" when only the stem is wrong, "make the
+     template's paths match the glob" when only the directory is; for a keyed list, the last); an
+     E11 `Rename` to a key whose file the glob misses ("choose a key whose file the glob reads, or
+     widen the glob"); an Undo that would re-add the element at another place in the walk's path
+     order (no way out through the API, and the `Detail` says why). A glob whose literal extension
+     is not `.json` is `format` (§7.2). These Undo-placement checks concern a `Remove` made without
+     an `EditLayer`; under one, its inverse puts the layer's line back (273). A member of a
+     single-file `load` is renamed inside its file. An entry whose own key or file stem the load
+     refuses (`E7114`) is in no table: its old value is held in error (508), so its `Remove` deletes
+     the file (or the member) and the Undo leaves that inverse out; 474 holds, since no inverse is
+     refused. "Make the edit without an edit layer" is given by `Apply` alone, and only on a request
+     with `AllowErrors`, once the same op made without the edit layer passed `Apply`: `Editable`
+     judges a path and cannot know, and a request without `AllowErrors` could fail the workspace's
+     re-check (E18, E19), which `Apply` cannot run. Reason (v0.4 run, EDIT-VALUEDROUTE): a
+     2,880-row Remove-then-Undo sweep found 239 dead Undos and internal errors on 0.3, and the
+     reviews found ways out that following did not make pass (462, W5).

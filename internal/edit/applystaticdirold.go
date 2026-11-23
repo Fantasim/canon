@@ -66,25 +66,25 @@ func (t *dirTable) oldEntry() (oldValue, bool, error) {
 	return old, retired, nil
 }
 
-// carryBack records op carrying back old, printed as the valued path prints it (API.md E23);
-// none for a value an error finding inside it holds in error (E22; DECISIONS 273, 508), the
-// root's refusal for any other it cannot carry (E19). True when it carried.
-func (x *opCtx) carryBack(op Operation, old oldValue, ty types.Type, scope *types.Field) (bool, error) {
+// carryBack records op carrying back old, printed as the valued path prints it (API.md E23), and
+// returns the value it carried; none for a value an error finding inside it holds in error (E22;
+// DECISIONS 273, 508), the root's refusal for any other it cannot carry (E19).
+func (x *opCtx) carryBack(op Operation, old oldValue, ty types.Type, scope *types.Field) (value.Value, error) {
 	if old.text != nil {
 		if v, ok := fitted(x, FromJSON(slices.Clone(old.text)), ty, scope); ok {
 			lit, err := x.a.sourceLit(v, ty, scope, stated{})
 			if err != nil {
-				return false, err
+				return nil, err
 			}
 			op.Value = lit
 			x.inverse(op)
-			return true, nil
+			return v, nil
 		}
 	}
 	if x.a.snap.heldInError(x.res.root.pkg.Path, old.display, old.at.Start, old.at.End) {
-		return false, nil
+		return nil, nil
 	}
-	return false, old.cause
+	return nil, old.cause
 }
 
 // holder is the node at the load's `at:` path in the named entry's file as edited so far: the

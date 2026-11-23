@@ -84,6 +84,19 @@ func askWay(t *testing.T, fsys mapFS, layers []string, layer string, op edit.Ope
 	return ans
 }
 
+// allowedWay is the way out Apply gives op's refusal with AllowErrors, the one request that may get
+// "make the edit without an edit layer" (W5, E19; DECISIONS 591); "" for none.
+func allowedWay(t *testing.T, fsys mapFS, layers []string, layer string, op edit.Operation) string {
+	t.Helper()
+	pkg, _, _ := strings.Cut(op.Path, ":")
+	s := open(t, fsys, layers, layer, pkg)
+	_, err := edit.Apply(context.Background(), s.env, s.snap, edit.Request{Ops: []edit.Operation{op}, AllowErrors: true})
+	if ne := (*edit.NotEditableError)(nil); errors.As(err, &ne) {
+		return ne.Detail
+	}
+	return ""
+}
+
 // states are the sessions a row is asked in: the edit layer active, not active, or both.
 type states uint8
 
@@ -127,6 +140,16 @@ func setTo(path, src string) edit.Operation {
 	return edit.Operation{Kind: edit.OpSet, Path: path, Value: edit.Source(src)}
 }
 
+// editableWay is the way out Editable, and Apply without AllowErrors, give where Apply with AllowErrors
+// gives way: "make the edit without an edit layer" is that Apply's alone, once the op itself passes
+// without one, the re-check unable to refuse it (W5, E19; DECISIONS 591).
+func editableWay(way string) string {
+	if way == edit.WayNoLayer {
+		return ""
+	}
+	return way
+}
+
 // wayRow is an op under an edit layer, the states it is asked in, and the reason and way out
 // Editable and Apply both give it there.
 type wayRow struct {
@@ -138,16 +161,19 @@ type wayRow struct {
 	way    string
 }
 
-// API.md 7.2, W11, W11a (DECISIONS 273, 305, 411, 462): a refusal names its way out only where
-// following it makes the op pass; Editable and Apply agree, and the edit layer active or not, but
-// for a way the base verdict itself gives in one state only.
+// API.md 7.2, W11, W11a (DECISIONS 273, 305, 411, 462, 591): a refusal names its way out only where
+// following it makes the op pass; Editable, Apply and Apply with AllowErrors agree (editableWay), the
+// edit layer active or not, but for a way the base verdict itself gives in one state only.
 func TestWayOutRefusals(t *testing.T) {
 	for _, c := range wayRows {
 		for _, layers := range c.in.sessions(c.layer) {
 			t.Run(c.name, func(t *testing.T) {
 				got := askWay(t, wayLaw, layers, c.layer, c.op)
-				if want := (wayAnswer{c.reason, c.reason, c.way, c.way}); got != want {
+				if want := (wayAnswer{c.reason, c.reason, editableWay(c.way), editableWay(c.way)}); got != want {
 					t.Errorf("layers %v: %s: Editable %d %q, Apply %d %q, want %d %q", layers, c.name, got.editReason, got.editWay, got.applyReason, got.applyWay, c.reason, c.way)
+				}
+				if way := allowedWay(t, wayLaw, layers, c.layer, c.op); way != c.way {
+					t.Errorf("layers %v: %s: Apply with AllowErrors %q, want %q", layers, c.name, way, c.way)
 				}
 			})
 		}

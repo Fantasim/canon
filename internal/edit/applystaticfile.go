@@ -197,18 +197,24 @@ func stems(files []load.File) []string {
 // stated reports key the key of an entry the table's files state.
 func (t *dirTable) stated(key string) bool { return slices.Contains(t.keys, key) }
 
-// addBack records the inverse of removing the named entry: an AddEntry carrying its old value,
-// a Move back to its place when its member moves (API.md E23), and a Retire when it was retired;
-// none for an old value held in error (E22; DECISIONS 508). True when it recorded them.
-func (t *dirTable) addBack(move bool) (bool, error) {
+// addBack records the inverse of removing the named entry (API.md E23): an AddEntry of its old value,
+// a Move back when its member moves, a Retire when it was retired; none for one held in error (E22;
+// DECISIONS 508, 591). One that could not add it back as it was refuses the Remove (placedBack).
+func (t *dirTable) addBack(move bool) error {
+	if !value.IsWord(t.key) {
+		return nil // E7114 refuses its key: in no table, its old value is held in error (DECISIONS 508, 591)
+	}
 	old, retired, err := t.oldEntry()
 	if err != nil {
-		return false, err
+		return err
 	}
 	add := Operation{Kind: OpAddEntry, Path: t.x.res.root.qualified(), Key: Key(t.key)}
-	carried, err := t.x.carryBack(add, old, t.tt.Elem, nil)
-	if err != nil || !carried {
-		return false, err
+	v, err := t.x.carryBack(add, old, t.tt.Elem, nil)
+	if err != nil || v == nil {
+		return err
+	}
+	if err := t.placedBack(v); err != nil {
+		return err
 	}
 	if move {
 		t.x.inverse(Operation{Kind: OpMove, Path: t.x.res.Canonical, Index: t.pos})
@@ -216,7 +222,21 @@ func (t *dirTable) addBack(move bool) (bool, error) {
 	if retired {
 		t.x.inverse(Operation{Kind: OpRetire, Path: t.x.res.Canonical})
 	}
-	return true, nil
+	return nil
+}
+
+// placedBack is placedBack of the named entry, v, its old value as carryBack carried it: in its file,
+// one of the walk's in path order, or a member of the single file.
+func (t *dirTable) placedBack(v value.Value) error {
+	rec, isRec := v.(*value.Record)
+	if !isRec {
+		return nil
+	}
+	var files []string
+	for _, f := range t.files {
+		files = append(files, f.Display)
+	}
+	return t.x.placedBack(rec, &value.Str{V: t.key}, removed{t.display(), files})
 }
 
 // removeMember deletes the entry's member, whatever it holds, E4 judged first (API.md E4, M4).
@@ -229,7 +249,7 @@ func removeMember(t *dirTable, p Path) error {
 	if heldID(t.x, t.tt, t.key) {
 		return ErrStableKey
 	}
-	if _, err := t.addBack(t.pos < len(t.keys)-1); err != nil {
+	if err := t.addBack(t.pos < len(t.keys)-1); err != nil {
 		return err
 	}
 	raw, err := t.raw()
@@ -248,6 +268,9 @@ func removeMember(t *dirTable, p Path) error {
 func addMember(t *dirTable, _ Path) error {
 	if err := unwrittenFile(t.display()); err != nil {
 		return err
+	}
+	if t.x.a.snap.singleFiles(t.x.res.root) {
+		return oneFileErr() // N1 would file it where the load never reads (placeWay)
 	}
 	return addStated(t.x, t.tt, t.stated, t.putMember, true)
 }

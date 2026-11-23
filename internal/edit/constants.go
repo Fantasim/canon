@@ -246,6 +246,7 @@ const (
 	pointerSep   = "/"
 	globMagic    = "*?[{"
 	globBraces   = "{"
+	dirMethod    = "dir" // load.dir's method, whose elements are each a whole file (WIRE.md 6.5)
 	tplOpen      = '{'
 	tplClose     = '}'
 )
@@ -294,8 +295,7 @@ const (
 // holderBack is how far from a walk's end the cursor of the target's container is.
 const holderBack = 2
 
-// slotBack is how far from a pairs list element's cursor the record whose object writes its
-// slot keys is (WIRE.md 5.14).
+// slotBack is how far a pairs list element's cursor lies from the record writing its slot keys (WIRE.md 5.14).
 const slotBack = 2
 
 // parentStepBack is how far from a path's end the step whose value holds the last one is.
@@ -311,8 +311,7 @@ const (
 	regionAny, regionNode, regionGone, regionItem, regionMoved, regionComma regionKind = 0, 1, 2, 3, 4, 5
 )
 
-// cascadeStep is the operation index of the writes a cascade makes once every operation is
-// applied (API.md E15).
+// cascadeStep is the operation index of a cascade's writes, made once every operation is applied (API.md E15).
 const cascadeStep = -1
 
 // pathMarks start a step inside a value in a finding's path (API.md §6.1).
@@ -350,15 +349,8 @@ const (
 	dirMode  = 0o755
 )
 
-// Texts of an edit's errors, the first six the ways out of a NotEditableError (DECISIONS 305);
-// wayFiles that of a Remove whose Undo, or an Add or AddEntry, N4 could not place (562).
+// Texts of an edit's errors; the ways out of a NotEditableError are in errors.go.
 const (
-	wayData        = "edit the data file directly"
-	wayLoad        = "edit the data file directly, or replace the load(…) with a literal"
-	wayLiteral     = "replace the expression with a literal"
-	wayNoLayer     = "make the edit without an edit layer"
-	wayLine        = "remove that line first"
-	wayFiles       = "give the let a @files template, so a re-added entry has a path"
 	fmtNotEditable = "%v: reason %s"
 	fmtCollision   = "%v: %s"
 	fmtOpError     = "operation %d (%s): %v"
@@ -367,7 +359,7 @@ const (
 	fmtWrapped     = "%w: %w"
 	fmtUnprinted   = "%w: %T"
 	pathSegment    = "a value a path segment can hold"
-	detailNotWord  = "a table key is a name"
+	detailNotWord  = "a table key is a name: choose one"
 	detailNotUTF8  = "text that is not UTF-8"
 	detailNoEntry  = "names no entry of its collection"
 )

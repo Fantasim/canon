@@ -232,12 +232,12 @@ func (c *undoCheck) samePlace(path string, x, y *value.Record) bool {
 	return c.a.base.display(x.P.Span.File) == got
 }
 
-// recreatedAt tells the files the Undo may recreate entry y at path in: the request removed it
-// (and maybe added it back), or the edit's result lacks it, and no Rename gives it back its name;
-// false otherwise (E22; log-2026-10-01 M4.1 ruling a).
+// recreatedAt tells the files the Undo may recreate entry y at path in: the request removed it, or the
+// result lacks it, and no Rename names it back; false otherwise and under an EditLayer, whose Undo puts
+// its line back in the layer's file (E22, E23; DECISIONS 273; log-2026-10-01 M4.1 ruling a).
 func (c *undoCheck) recreatedAt(path string, y *value.Record) (func(string) bool, bool) {
 	p, err := Parse(path)
-	if err != nil || len(p.Segs) != 1 || !c.recreates(path, p) {
+	if err != nil || len(p.Segs) != 1 || c.a.env.EditLayer != "" || !c.recreates(path, p) {
 		return nil, false
 	}
 	res, err := c.last.open(Path{Package: p.Package, Root: p.Root})

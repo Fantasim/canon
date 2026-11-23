@@ -34,7 +34,7 @@ func wayoutOpen(t *testing.T, layers []string, layer string) *canon.Project {
 	return p
 }
 
-// API.md §7.2, DECISIONS 305: a refusal names its way out only where following it makes the op pass.
+// API.md §7.2, W5, DECISIONS 305, 591: a refusal names its way out only where following it makes the op pass.
 func TestEditRefusalNamesWayOut(t *testing.T) {
 	const (
 		load    = "edit the data file directly, or replace the load(…) with a literal"
@@ -62,7 +62,7 @@ func TestEditRefusalNamesWayOut(t *testing.T) {
 		{"an Insert at a table entry, which no edit takes", nil, "zz", canon.Insert("p:tb[one]", 0, canon.Obj{"v": canon.Int(3)}), "op 0: p:tb[one]: value is not editable: layer"},
 		{"a Set of the load line itself", []string{"dev"}, "dev", canon.Set("p:r.sub", canon.Source("{ }")), "op 0: p:r.sub: value is not editable: computed: " + literal},
 		{"a Reset of the CSV load line itself", []string{"ct"}, "ct", canon.Reset("p:r.sub"), "op 0: p:r.sub: value is not editable: computed: " + literal},
-		{"a Remove of a base entry the layer does not state", nil, "zz", canon.Remove("p:tb[one]"), "op 0: p:tb[one]: value is not editable: layer: " + noLayer},
+		{"a Remove of a base entry the layer does not state, without AllowErrors", nil, "zz", canon.Remove("p:tb[one]"), "op 0: p:tb[one]: value is not editable: layer"},
 		{"a Remove in a CSV base, which the base edit refuses too", nil, "zz", canon.Remove("p:bt[two]"), "op 0: p:bt[two]: value is not editable: layer"},
 		{"a RenameName under an edit layer, which has no known way out", nil, "zz", canon.RenameName("p:R", "Q"), "op 0: p:R: value is not editable: layer"},
 		{"a Retire of an enum member under an edit layer", nil, "zz", canon.Retire("p:Color.green"), "op 0: p:Color.green: value is not editable: layer: " + noLayer},
@@ -74,6 +74,10 @@ func TestEditRefusalNamesWayOut(t *testing.T) {
 		if !errors.As(err, &ne) || err.Error() != c.want {
 			t.Errorf("API.md §7.2, DECISIONS 305: %s: %v, want %q", c.name, err, c.want)
 		}
+	}
+	_, err := wayoutOpen(t, nil, "zz").Edit(context.Background(), canon.Edit{AllowErrors: true, Ops: []canon.Op{canon.Remove("p:tb[one]")}})
+	if want := "op 0: p:tb[one]: value is not editable: layer: " + noLayer; err == nil || err.Error() != want {
+		t.Errorf("API.md W5, DECISIONS 591: a Remove of a base entry with AllowErrors: %v, want %q", err, want)
 	}
 }
 
