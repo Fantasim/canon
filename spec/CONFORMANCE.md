@@ -45,7 +45,7 @@ conformance tests, and the test files themselves. Names, files and the pure-func
 
 | | Allowed | Otherwise |
 |---|---|---|
-| parameters | scalars (`Bool`, every integer type, `Float`, `Float32`, `String`, `Duration`, enums); `T?` and `[T]` of a scalar `T`; a record, `R?` or a variant (*structured*, read as `self` is, §2.3) | `E9006`: a map (`map`); `[T]?` or a list of anything else (`list`); a `ref` (`ref`); `V?`, assets, keyed lists, tables, dependent types (`param`) |
+| parameters | scalars (`Bool`, every integer type, `Float`, `Float32`, `String`, `Duration`, enums); `T?` and `[T]` of a scalar `T`; a record, `R?` or a variant (*structured*, read as `self` is, §2.3) | `E9006`: a map or a dependent map (`map`); `[T]?` or a list of anything else, keyed lists included (`list`, DECISIONS 526); a `ref` (`ref`); `V?`, assets, tables, other dependent types (`param`) |
 | return type | scalars and `ref T` (as its key), a record of §2.6, and optionals of these | `E9004` |
 | refinements | ranges on numbers and durations; sized integers; `Float32`; a list parameter's element count; the same on a returned record's fields | `E9007` (`where`, regex, `String` length) |
 
@@ -72,7 +72,9 @@ SPEC §9.4 lists the constructs. Precisely:
   `Float32` rounding (`E3202`), its range refinement (`E3204`). A `var` without a written type has
   its initializer's type, refinement included (TYPES.md §12.7): after `var x = n` with `n:
   Int(0..=10)`, `x = x + 100` is `E3204`. A `var`, or a `let` with a written type, whose type carries a
-  refinement no translation checks (`where`, a regex, a length, an asset) is `E9001`; a `let`
+  refinement no translation checks (`where`, a regex, a length, an asset) is `E9001`, and so is one
+  whose type is a list with a refined or sized element type (`let xs: [Int(0..=9)] = ys`, `var xs:
+  [Int8] = ys`): elements are checked only for a list parameter, on entry (§2.3); a `let`
   without a written type stores nothing and is never refused for its type (DECISIONS 575).
 - **Expressions:** literals of the allowed types (a duration literal is its millisecond count); `if
   … else …` expressions; `and`, `or`, `not`; `none`; `??` on any optional value; `== none` and `!=
@@ -242,7 +244,7 @@ recurses, and it has no `while`.
 
 A record type `R`, of this package or another, is **buildable** when every field is a scalar of
 §2.1, an optional scalar, or a buildable record or an optional one, and no field reaches `R` again;
-any other field type is `E9004` `field`. A field refined other than by a range or a sized type is
+any other field type, an asset included, is `E9004` `field`. A field refined other than by a range or a sized type is
 `E9007` `field`; a runtime input field is `E9004` `input`; a stored export fn (precomputed or over
 finite parameters) is `E9004` `stored`, since the make hook takes its results; a `check` is `E9004`
 `check`, since a record built at run time is never checked (a `warn` is allowed).
@@ -574,7 +576,7 @@ that calls the **pure** function on each vector:
   and restores the previous one; integer limits are written `canon::kIntMin` / `canon::kIntMax`;
 - C++ first calls `canon::FloatEnvironmentFault()`, after installing its handler; a fault counts as
   one failure, printed `<package>: float environment: <fault>` (§5).
-- C++ declares each table `constexpr`, its rows holding only members that initialize as constants at no cost: integers, `double`, `float`, `bool`, enum members, the expected code as a `const char*`, a `String` input or an expected `String` as a `const char*` and its byte length, an optional input as a presence `bool` and its value, and a list input as the offset and length of its elements in a per-input `constexpr` array `k<Fn><Input>Pool` (a `std::string_view` built from a literal measures it in the constant evaluation, and clang stops past about 56,000 rows); the loop builds each view and list before the call.
+- C++ declares each table `constexpr`, its rows holding only members that initialize as constants at no cost: integers, `double`, `float`, `bool`, enum members, the expected code as a `const char*`, a `String` input or an expected `String` as a `const char*` and its byte length, an optional input as a presence `bool` and its value, and a list input as the offset and length of its elements in a per-input `constexpr` array `k<Fn><Input>Pool` (`<Fn>` the stem of the function's vector table: the class's name then the function's in upper camel case for a method (`PotionHealFor`), the function's alone for a package function; `<Input>` the input's field of the vector struct, first letter upper-cased) (a `std::string_view` built from a literal measures it in the constant evaluation, and clang stops past about 56,000 rows); the loop builds each view and list before the call.
 - A list input is Go `rt.MakeList([]T{…})`, C++ a `std::vector<T>` the loop builds from its pool, TypeScript `[…]`, printed `[e1, e2]` in messages.
 - A record result is compared field by field: one column per scalar field, depth first in declaration order, an optional sub-record as its presence then its fields, read through its getters (TypeScript: properties), floats bitwise (§5); an optional result is its presence then its value; the failure message is `<T>.<fn>(<name>=<value>, …).<field> = <got>, canon says <want>`.
 - Go catches the panic with a generated `canonCatch` helper; limits are `math.MinInt64` /
