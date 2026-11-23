@@ -2659,7 +2659,7 @@ var Registry = []Def{
 			{Name: "list", Args: []Arg{{Name: "param", Type: ArgTypeName}, {Name: "fn", Type: ArgTypeName}, {Name: "typ", Type: ArgTypeType}}, Template: "parameter {param} of {fn} has type {typ}: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads"},
 			{Name: "read", Args: []Arg{{Name: "param", Type: ArgTypeName}, {Name: "fn", Type: ArgTypeName}, {Name: "typ", Type: ArgTypeType}}, Template: "{fn} reads {param} of type {typ}: a translated function reads Bool, integers, Float, Float32, String, Duration, enums, lists of these and variants through self and its record parameters, never a ref, a map or a list of records; pass the value the body needs as a parameter"},
 			{Name: "ref", Args: []Arg{{Name: "param", Type: ArgTypeName}, {Name: "fn", Type: ArgTypeName}, {Name: "typ", Type: ArgTypeType}}, Template: "parameter {param} of {fn} has type {typ}: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key"},
-			{Name: "bigintRead", Args: []Arg{{Name: "param", Type: ArgTypeName}, {Name: "fn", Type: ArgTypeName}}, Template: "{fn} reads {param}, a @ts(bigint) field: add @ts(bigint) to {fn}, so that TypeScript computes its integers as bigints"},
+			{Name: "bigintRead", Args: []Arg{{Name: "param", Type: ArgTypeName}, {Name: "fn", Type: ArgTypeName}}, Template: "{fn} uses {param}, a @ts(bigint) field: add @ts(bigint) to {fn}, so that TypeScript computes its integers as bigints"},
 		},
 	},
 	{
@@ -8296,7 +8296,7 @@ func (codeE9006) AtRef(span source.Span, param string, fn string, typ TypeArg) *
 	return newBuilder(&Registry[307], 4, span, param, fn, typ)
 }
 
-// AtBigintRead reports: {fn} reads {param}, a @ts(bigint) field: add @ts(bigint) to {fn}, so that TypeScript computes its integers as bigints
+// AtBigintRead reports: {fn} uses {param}, a @ts(bigint) field: add @ts(bigint) to {fn}, so that TypeScript computes its integers as bigints
 func (codeE9006) AtBigintRead(span source.Span, param string, fn string) *Builder {
 	return newBuilder(&Registry[307], 5, span, param, fn)
 }

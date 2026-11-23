@@ -1523,7 +1523,7 @@ Owner: CONFORMANCE.md.
 | E9006 | list | param:Name, fn:Name, typ:Type | `parameter {param} of {fn} has type {typ}: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads` |
 | E9006 | read | param:Name, fn:Name, typ:Type | `{fn} reads {param} of type {typ}: a translated function reads Bool, integers, Float, Float32, String, Duration, enums, lists of these and variants through self and its record parameters, never a ref, a map or a list of records; pass the value the body needs as a parameter` |
 | E9006 | ref | param:Name, fn:Name, typ:Type | `parameter {param} of {fn} has type {typ}: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key` |
-| E9006 | bigintRead | param:Name, fn:Name | `{fn} reads {param}, a @ts(bigint) field: add @ts(bigint) to {fn}, so that TypeScript computes its integers as bigints` |
+| E9006 | bigintRead | param:Name, fn:Name | `{fn} uses {param}, a @ts(bigint) field: add @ts(bigint) to {fn}, so that TypeScript computes its integers as bigints` |
 | E9007 | param | refinement:Expr, param:Name, fn:Name | `refinement {refinement} of parameter {param} of {fn} cannot be checked at run time` |
 | E9007 | result | refinement:Expr, fn:Name | `refinement {refinement} of the result of {fn} cannot be checked at run time` |
 | E9007 | field | refinement:Expr, field:Name, typ:Type, fn:Name | `refinement {refinement} of field {field} of {typ}, which {fn} returns, cannot be checked at run time` |

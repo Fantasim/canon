@@ -592,7 +592,7 @@ E9006 map: parameter resource.vocab.items of resource.vocab.items has type Int: 
 E9006 list: parameter resource.vocab.items of resource.vocab.items has type Int: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
 E9006 read: resource.vocab.items reads resource.vocab.items of type Int: a translated function reads Bool, integers, Float, Float32, String, Duration, enums, lists of these and variants through self and its record parameters, never a ref, a map or a list of records; pass the value the body needs as a parameter
 E9006 ref: parameter resource.vocab.items of resource.vocab.items has type Int: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
-E9006 bigintRead: resource.vocab.items reads resource.vocab.items, a @ts(bigint) field: add @ts(bigint) to resource.vocab.items, so that TypeScript computes its integers as bigints
+E9006 bigintRead: resource.vocab.items uses resource.vocab.items, a @ts(bigint) field: add @ts(bigint) to resource.vocab.items, so that TypeScript computes its integers as bigints
 E9007 param: refinement a b of parameter resource.vocab.items of resource.vocab.items cannot be checked at run time
 E9007 result: refinement a b of the result of resource.vocab.items cannot be checked at run time
 E9007 field: refinement a b of field resource.vocab.items of Int, which resource.vocab.items returns, cannot be checked at run time
