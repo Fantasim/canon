@@ -105,7 +105,7 @@ SPEC §9.4 lists the constructs. Precisely:
   field: a vector takes it from the evaluator, as it takes the fields), a lookup function
   (called; it is baked data; an integer argument is checked as its parameter declares, CODEGEN.md §5.10);
   arguments of the allowed scalar, optional and list types; never a record, variant or ref value.
-- **Key reads** of a public top-level `let` of the same package whose type is a `table`, a keyed list or a map with `String`, integer or enum keys (531): `c[k]` followed by `.f` steps through fields that are neither optional, refs nor collections, ending in a value of the allowed types (a missing key is `E4002`, STDLIB.md §5, §6); `c.get(k)`, or `c.find(k)` on a table or keyed list, followed by `?.f` and `.f` steps and closed by `?? d`, which is `d` when the key or a step is absent; `c.hasKey(k)` on a table or keyed list, `c.contains(k)` and `k in c` on a map. `k` is an expression of the key type. Only a `baked` emit holds the value (TypeScript `embedded` too): a `data` emit is `E8013`, a `types` emit `E8014`, a baked emit whose `values` leaves `c` out `E8019` (CODEGEN.md §5.10). Another package's value, or a `local` one, is `E9001`.
+- **Key reads** of a public top-level `let` of the same package whose type is a `table`, a keyed list or a map with `String`, integer or enum keys (531): `c[k]` followed by `.f` steps through fields that are neither optional, refs nor collections, ending in a value of the allowed types (a missing key is `E4002`, STDLIB.md §5, §6); `c.get(k)`, or `c.find(k)` on a table or keyed list, followed by `?.f` and `.f` steps and closed by `?? d`, which is `d` when the key or a step is absent; `c.hasKey(k)` on a table or keyed list, `c.contains(k)` and `k in c` on a map. `k` is an expression of the key type. Only a `baked` emit holds the value (TypeScript `embedded` too): a `data` emit is `E8013`, a `types` emit `E8014`, a baked emit whose `values` leaves `c` out `E8019` (CODEGEN.md §5.10). Another package's value, or a `local` one, is `E9001`. A key read whose path steps through a `@ts(bigint)` field, or into a keyed list whose key field is `@ts(bigint)`, is `E9006` `bigintRead` outside a `@ts(bigint)` function (595).
 
 Everything else is `E9001`, naming the construct: `while`, a `for` over anything but a range written
 in its header or a list parameter or read, element assignment (`x[i] = e`), an expression statement
@@ -255,7 +255,7 @@ A translated function returns a buildable record, or an optional one, written as
 (typed or not) or copied from a record path of `self` or of a structured parameter, only as the
 returned value, a branch of a returned `if` expression, or a field of such a literal. A copy is
 field by field: its leaves are reads, an optional sub-record is its presence then its fields, and it
-checks nothing. A record bound by `let`, passed, compared, spread or selected from a literal is
+checks nothing. Outside a `@ts(bigint)` function, a copied leaf or a written field that is `@ts(bigint)` is `E9006` `bigintRead`, as its read is (540, 595). A record bound by `let`, passed, compared, spread or selected from a literal is
 `E9001` `record`, and so is a call's record result or a `match` arm holding a record where a record
 is returned: neither is a literal nor a copy (DECISIONS 590); a literal omitting a field whose default is computed is `E9001` `default`.
 
@@ -305,6 +305,7 @@ expected to agree with this table.
 | range refinement of a parameter or result | | `E3204` | `rt.CheckIntRange` `CheckFloatRange` | `canon::CheckIntRange` `CheckFloatRange` | `canonCheckRange` |
 | range refinement of a `Float32` parameter or result | its bounds binary32 values (TYPES.md §7.4), `..b` checking the binary32 just below `b` | `E3204` | `rt.CheckF32Range` | `static_cast<float>(canon::CheckFloatRange(x, lo, hi))`, the bounds written with binary64 digits | `canonCheckRange`, the bounds written with binary64 digits |
 | `xs[i]` | element `i`; negative counts from the end (STDLIB.md §4.1) | `E4002` unless `-len ≤ i < len` | `rt.Index(xs, i)`, the element then `int64(…)` for a sized integer, `rt.DurationToMs(…)` for a `Duration` | `canon::At(xs, i)`, the element widened (`static_cast<int64_t>(…)` for a sized integer, `.count()` for a `Duration`) | `canonAt(xs, i)` |
+| key read, key absent | | `E4002` | `rt.KeyNotFound` | `canon::KeyNotFound` | `canonKeyNotFound` |
 | `xs.len()` | the element count | none | `int64(xs.Len())` | `static_cast<int64_t>(xs.size())` | `xs.length` |
 | a field of a returned record (§2.6) | checked as a parameter is | `E3201`, `E3202`, `E3204` | `rt.CheckIntWidth`, `rt.ToFloat32`, `rt.CheckIntRange` `CheckFloatRange` | `canon::CheckIntWidth`, `canon::ToFloat32`, `canon::CheckIntRange` `CheckFloatRange` | `canonCheckWidth`, `canonF32`, `canonCheckRange` |
 | a list's element count | | `E3204` | `rt.CheckIntRange` on the length | `canon::CheckIntRange` on the length | `canonCheckRange` on the length |
@@ -401,7 +402,7 @@ Results must be **bit-identical** to the evaluator's (CNF-03):
 
 ## 6. Vector selection
 
-For each translated function `F`, and each lookup with an integer parameter (its entry checks and its index are generated code: a vector inside its domain expects its stage-E cell, one outside it its entry check's code; 530), with parameters `p1 … pn` (CNF-01). All sets are deduplicated
+For each translated function `F`, and each lookup with an integer parameter (its entry checks and its index are generated code: a vector inside its domain expects its stage-E cell, one outside it its entry check's code; 530) whose parameters include no `ref` and whose result has a §7.2 form: a scalar, an enum, a `ref` (compared as its key, §2.1), an optional of these, or a record of such fields, none `@ts(bigint)`; a lookup returning a list, map, table, variant, case or literal union, or a record holding one, gets no vectors and no conformance test, though it is still written (594), with parameters `p1 … pn` (CNF-01). All sets are deduplicated
 by value (floats by bit pattern).
 
 ### 6.1 Structured inputs
@@ -494,7 +495,7 @@ A list's key is its length then its elements' keys; a projection's key is its re
 
 ### 6.5 Expected results
 
-Each vector is evaluated by the evaluator: the result, or the code of the first error. The TS
+Each vector is evaluated by the evaluator: the result, or the code of the first error; a lookup's vector inside its domain takes its stage-E cell instead, never re-evaluated (§6, 530). The TS
 expectation is computed in TS mode (§4). Both are written into the test files.
 
 **Step cap.** These evaluations never spend the project budget (EVALUATION.md §2.3). Each vector has
@@ -591,6 +592,7 @@ that calls the **pure** function on each vector:
 - C++ declares each table `constexpr`, its rows holding only members that initialize as constants at no cost: integers, `double`, `float`, `bool`, enum members, the expected code as a `const char*`, a `String` input or an expected `String` as a `const char*` and its byte length, an optional input as a presence `bool` and its value, and a list input as the offset and length of its elements in a per-input `constexpr` array `k<Fn><Input>Pool` (`<Fn>` the stem of the function's vector table: the class's name then the function's in upper camel case for a method (`PotionHealFor`), the function's alone for a package function; `<Input>` the input's field of the vector struct, first letter upper-cased), its elements written as a vector's members are (a `String` as its `const char*` and length), one placeholder when every list is empty; the loop builds from it a `std::vector` of the getter element type (a `String` element copied into a `std::string`) (a `std::string_view` built from a literal measures it in the constant evaluation, and clang stops past about 56,000 rows); the loop builds each view and list before the call.
 - A list input is Go `rt.MakeList([]T{…})`, C++ a `std::vector<T>` the loop builds from its pool, TypeScript `[…]`, printed `[e1, e2]` in messages, each element as the target prints that scalar elsewhere.
 - A record result is compared field by field: one column per scalar field, depth first in declaration order, an optional sub-record as its presence then its fields, read through its getters (TypeScript: properties), floats bitwise (§5); an optional result is its presence then its value; the failure message is `<T>.<fn>(<name>=<value>, …).<field> = <got>, canon says <want>`. Two messages are each target's, as built (their alignment is owed): a code that differs is Go `<T>.<fn>(…) fails with "<got>", canon says "<want>"`, C++ `<package>: <T>.<fn>(…) [<got>], canon says [<want>]`, TypeScript `assert.equal` on the codes with the message `<T>.<fn>(…)`; a presence that differs (an optional sub-record, or an optional result) is Go `<T>.<fn>(…).<field> is present = <got>, canon says <want>`, C++ and TypeScript the message above with `true` or `false`, and the fields under an optional sub-record are compared only where it is present: Go where the result's is, C++ where both are, TypeScript where the expected one is (its first failed assertion ends the test).
+- A lookup with vectors (§6, 594) is called through its public function, not a pure one, and its result taken as a translated function's of the same type would return it: a `String` as a string, a `Duration` in milliseconds, as its key (§2.1; another package's ref through its key getter), an optional as its presence then its value, a record column by column as above, a `ref` field as its key and an optional `ref` field as its presence then its key.
 - Go catches the panic with a generated `canonCatch` helper; limits are `math.MinInt64` /
   `math.MaxInt64`;
 - TS catches `CanonEvalError` and uses the TS expectation.

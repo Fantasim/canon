@@ -7053,3 +7053,35 @@ round 2", "PS1 review", "PS2 round 2"):
      panicked, `..=1e9` was killed out of memory and `..=1e6` gave `E9009` on an admitted
      function with 6 MB of output, where 542 bounds the vectors; the other three were open
      readings of the row and of §6.1.
+
+593. **An integer lookup's values are listed only when they are few; a lookup with no cell
+     (CODEGEN.md §5.10; IMPLEMENTATION-PLAN §4.5; ERRORS.md E9002; follows 529, 530).** An
+     integer parameter of a package-level lookup lists its values only when its own count is at
+     most 8,192 and the product of every parameter's count is at most `types.MaxLookupCells`;
+     otherwise its `Domains` entry is nil. That happens only beside an empty enum or table, so
+     the lookup has no cell: its table is written empty and never indexed, its entry check takes
+     its bounds from the type, and it lists no wide integer. A count that passes int64 is never
+     printed: `E9002` `cellsHuge` and `translatedHuge` say "more … than a 64-bit count holds".
+     Reason (v0.4 run, LK-IR-CLASS): `(empty enum) × Int32` is a valid zero-cell lookup, and
+     listing its 2^32 integers ran out of memory; Go's array type for it did not compile.
+
+594. **Which lookups get conformance vectors (CONFORMANCE.md §6, §6.5, §7.2; follows 530,
+     542).** A lookup with an integer parameter gets vectors only when no parameter is a `ref`
+     and its result has a §7.2 form: a scalar, an enum, a `ref` (compared as its key), an
+     optional of these, or a record whose fields are such values or such records, none
+     `@ts(bigint)`. A lookup returning a list, map, table, variant, case or literal union, or a
+     record holding one, gets none; it is still written. Vectors are the one source: each
+     generator writes a lookup's test exactly when it has vectors, through the lookup's public
+     function, and a vector inside the domain expects its stage-E cell, never re-evaluated.
+     Reason (v0.4 run, LK-CONFORM, LK-TS, LK-GO): a lookup may return any type (SPEC §9.4),
+     unlike a translated function (527); with a predicate per generator, TypeScript wrote tests
+     for list and literal-union results that did not compile, and Go for ref fields.
+
+595. **A `@ts(bigint)` field is used only by a `@ts(bigint)` function (CONFORMANCE.md §2.2,
+     §2.6; ERRORS.md E9006; follows 540, 581).** Outside a `@ts(bigint)` function, a translated
+     function that uses a `@ts(bigint)` field is `E9006` `bigintRead`, in every form: a read, a
+     copied record's leaf, a written field of a record literal, and a key read whose path steps
+     through such a field or into a keyed list whose key field is one. Inside a `@ts(bigint)`
+     function the same uses translate. Reason (v0.4 run, IR-MATH and LK-TS reviews): only the
+     read was refused, so a copy, a store or a key read wrote a `number` where TypeScript holds
+     a `bigint`, which did not compile or silently rounded.

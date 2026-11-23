@@ -508,7 +508,7 @@ on its kind-enum member (§5.5). Undocumented items get no comment (the build wa
   are dense); (3) a forward declaration `class <T>;` of every class of
   the header, in declaration order; (4) `namespace detail {`: `struct <P>Access;`, `struct
   <P>Make;`, the decoder declarations (one per class of the package decoded from JSON,
-  declaration order), then the pure translated functions (T3): the translated methods' in
+  declaration order), the key-read helpers' declarations (§5.10, first met order), then the pure translated functions (T3): the translated methods' in
   declaration order, then those of the package-level fns with a structured parameter
   ([§5.10](#510-exported-functions)), each defined here, but one whose result is a record or an
   optional record, which is only declared (`inline R f(…);`), `}  // namespace detail`; (5) the
@@ -523,10 +523,10 @@ on its kind-enum member (§5.5). Undocumented items get no comment (the build wa
   of the translated methods declared in their class (`inline R C::f(…) const { … }`, declaration
   order), package-level export fns (one with a structured parameter as its public function, its
   pure one being (4)'s), snapshot and store, inputs; (6) `namespace conformance {` with the entry point declaration
-  (T10), when the package has translated functions. The `.gen.cpp` holds, inside `namespace
+  (T10), when the package has translated functions or a lookup with vectors (CONFORMANCE.md §6). The `.gen.cpp` holds, inside `namespace
   detail`, the decoder definitions, an unnamed namespace of the `kBulk<N>` arrays `Build` reads
   (numbered in emission order, DECISIONS 392), then the `<P>Access` definition; (a decoder cut into parts, §2.11, is
-  defined after the `<P>Access` definition that declares them) then, in the package namespace,
+  defined after the `<P>Access` definition that declares them), then the key-read helpers' definitions after the stored package fns then, in the package namespace,
   the enum helper definitions (§5.2; enums in the order of (2), each enum's tables, an opened enum's one
   sorted wire table included, in an unnamed namespace of `detail` before its helpers), each table's
   id-enum tables, `ToWire` and `<Rec>IdFromWire` (§5.3), then the out-of-line member definitions in class order (DECISIONS 383). The readers of other packages' classes (§2.8) are in the `.gen.cpp`
@@ -1798,7 +1798,7 @@ export function areasVisibleTo(role: sovcommon_roles.Role): ReadonlyArray<AreaId
   A parameter with no instances (a table without entries) has an empty domain: the result table
   has no cell, and a hook takes its cells as an empty array (§5.14); a TypeScript reader writes a
   domain as a literal array of its keys, so an empty one is `[]` and type-checks. A function taking a `ref` with more than 8 192 cells is `E9002`, since a translation takes no `ref`; any other function over 8 192 combinations is translated (SPEC §9.4).
-- **Integer parameters** (package-level lookups only, SPEC §9.4; 530). The function takes `int64` / `int64_t` / `number`, as a translated function does, and checks the argument on entry as CONFORMANCE.md §2.3 checks a declared parameter, in parameter order: in TypeScript a safe integer (`E8303`), then its sized type (`E3201`), then its range (`E3204`); it reads its cells at `x − lo` (`x` when `lo` is 0). Go uses `rt.CheckIntWidth` and `rt.CheckIntRange`, TypeScript `canonInt`, `canonCheckWidth` and `canonCheckRange`; C++ writes the comparison in the function, `if (x < lo || x > hi) { canon::RangeFault(); x = lo; }` (`canon::WidthFault()` first for the sized type), so a `constexpr` lookup stays one: a call on the error path keeps `constexpr`, a constant evaluation outside the domain does not compile, and at run time a handler that returns reads the lower bound's cell.
+- **Integer parameters** (package-level lookups only, SPEC §9.4; 530). The function takes `int64` / `int64_t` / `number`, as a translated function does, and checks the argument on entry as CONFORMANCE.md §2.3 checks a declared parameter, in parameter order: in TypeScript a safe integer (`E8303`), then its sized type (`E3201`), then its range (`E3204`); it reads its cells at `x − lo` (`x` when `lo` is 0). Go uses `rt.CheckIntWidth` and `rt.CheckIntRange`, TypeScript `canonInt`, `canonCheckWidth` and `canonCheckRange`; C++ writes the comparison in the function, `if (x < lo || x > hi) { canon::RangeFault(); x = lo; }` (`canon::WidthFault()` first for the sized type), so a `constexpr` lookup stays one: a call on the error path keeps `constexpr`, a constant evaluation outside the domain does not compile, and at run time a handler that returns reads the lower bound's cell. An integer parameter lists its values only when its own count is at most 8,192 and the product of every parameter's count is at most the cap (`types.MaxLookupCells`); otherwise its `Domains` entry is nil, which happens only beside an empty enum or table, so the lookup has no cell: its table is written empty and never indexed (Go writes each non-zero dimension `[1]`, `[0][1]T{}`), and its entry check takes its bounds from the type (593).
 - Results are returned like field getters of the return type; list results are read-only views.
 - A method with finite parameters stores one small table per entry. In `data` mode it is read
   from `"$<fn>": {<wire of arg>: result}` (WIR-09); only enum and `Bool` parameters are
