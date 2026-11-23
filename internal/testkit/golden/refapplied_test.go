@@ -1,6 +1,7 @@
 package golden
 
 import (
+	"context"
 	"path"
 	"path/filepath"
 	"slices"
@@ -76,6 +77,18 @@ func TestRefAppliedGoldens(t *testing.T) {
 	listed := compareManifest(t, refAppliedExpected, dir, roots, &own)
 	checkNothingUnlisted(t, &own, listed)
 	checkNothingUnwritten(t, &own, listed)
+}
+
+// DECISIONS 567 (D-REFAPPLIED): the evaluator's own `test` of the project passes, so the answers the generated code is compared with are the evaluator's.
+func TestRefAppliedEvaluatorIsTheOracle(t *testing.T) {
+	_, p := openProject(t, refAppliedProject)
+	res, err := p.Test(context.Background(), canon.TestOptions{})
+	if err != nil || res.Check.Summary.Errors > 0 {
+		t.Fatalf("test: %v, %+v", err, res.Check.Findings)
+	}
+	if res.Failed > 0 || res.Passed == 0 {
+		t.Fatalf("evaluator tests: %d passed, %d failed: %+v", res.Passed, res.Failed, res.Tests)
+	}
 }
 
 // DECISIONS 567 (D-REFAPPLIED): the generated C++ compiles with every compiler and mode, and prints the evaluator's lines.

@@ -1,8 +1,12 @@
-TYPES.md §9.4, §10.2, §11.4, DECISIONS 567 (D-REFAPPLIED), 481: a type function that is no `match` stands for its expansion in a let path (`ref h.sa.subs`, `ref h.m` are clean), and nothing more: declared optional, a record that is no collection, an element of its keyed list, or a `match` type function's dependent field stays E3504.
+TYPES.md §9.4, §10.2, §11.4, DECISIONS 567 (D-REFAPPLIED), 481: a variant-typed field is no step (`ref h.v.subs`), and a type function that is no `match` stands for its expansion in a let path (`ref h.sa.subs`, `ref h.m` are clean), and nothing more: declared optional, a record that is no collection, an element of its keyed list, or a `match` type function's dependent field stays E3504.
 -- a/a.canon --
 package a
 
 local enum K { x, y }
+
+local variant V {
+  dot
+}
 
 local record T {
   id: String
@@ -33,9 +37,10 @@ local record Holder {
   m: M(k)
   om: M(k)?
   dep: Picked(k)
+  v: V
 }
 
-local let h: Holder = { k: x, sa: { subs: [{ id: "s" }] }, m: [{ id: "q" }], dep: { subs: [] } }
+local let h: Holder = { k: x, sa: { subs: [{ id: "s" }] }, m: [{ id: "q" }], dep: { subs: [] }, v: dot }
 
 local record Pick {
   fine: ref h.sa.subs
@@ -45,21 +50,25 @@ local record Pick {
   whole: ref h.sa
   element: ref h.m.q.id
   dependent: ref h.dep.subs
+  variantField: ref h.v.subs
 }
 -- findings.txt --
-error[E3504]  a/a.canon:41:17
+error[E3504]  a/a.canon:46:17
   ref h.osa.subs: h.osa.subs is not a collection or a record type
 
-error[E3504]  a/a.canon:42:21
+error[E3504]  a/a.canon:47:21
   ref h.om: h.om is not a collection or a record type
 
-error[E3504]  a/a.canon:43:14
+error[E3504]  a/a.canon:48:14
   ref h.sa: h.sa is not a collection or a record type
 
-error[E3504]  a/a.canon:44:16
+error[E3504]  a/a.canon:49:16
   ref h.m.q.id: h.m.q.id is not a collection or a record type
 
-error[E3504]  a/a.canon:45:18
+error[E3504]  a/a.canon:50:18
   ref h.dep.subs: h.dep.subs is not a collection or a record type
 
-5 errors, 0 warnings in 1 package (…)
+error[E3504]  a/a.canon:51:21
+  ref h.v.subs: h.v.subs is not a collection or a record type
+
+6 errors, 0 warnings in 1 package (…)

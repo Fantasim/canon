@@ -286,3 +286,17 @@ func TestRefThroughAppliedRecordOnBuild(t *testing.T) {
 		}
 	}
 }
+
+// DECISIONS 567 (D-REFAPPLIED); TYPES.md §3.5, §10.2: an unknown field in a ref path through a plain alias names the step's static view, the alias `HB`, as an expression read does.
+func TestUnknownFieldThroughPlainAliasNamesTheAlias(t *testing.T) {
+	const decls = "package a\n\nlocal record T {\n  id: String\n}\n\nlocal record Bag {\n  subs: [T] keyed by id\n}\n\nlocal type HB = Bag\n\nlocal let x: HB = { subs: [] }\n"
+	for _, tc := range []struct{ name, use string }{
+		{"in a ref", "local fn f(r: ref x.nope) -> Bool {\n  return true\n}\n"},
+		{"in an expression", "local fn f() -> Bool {\n  return x.nope\n}\n"},
+	} {
+		_, _, out := checkSet(t, [][2]string{{builtFile, decls + "\n" + tc.use}})
+		if codes := renderedErrorCodes(out); !slices.Equal(codes, []diag.Code{diag.E3003.Def().Code}) || !strings.Contains(out, "a.HB") {
+			t.Errorf("%s: gives %v, want %s naming a.HB:\n%s", tc.name, codes, diag.E3003.Def().Code, out)
+		}
+	}
+}
