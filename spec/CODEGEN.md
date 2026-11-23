@@ -526,13 +526,14 @@ on its kind-enum member (§5.5). Undocumented items get no comment (the build wa
   (T10), when the package has translated functions or a lookup with vectors (CONFORMANCE.md §6). The `.gen.cpp` holds, inside `namespace
   detail`, the decoder definitions, an unnamed namespace of the `kBulk<N>` arrays `Build` reads
   (numbered in emission order, DECISIONS 392), then the `<P>Access` definition; (a decoder cut into parts, §2.11, is
-  defined after the `<P>Access` definition that declares them), then, last, after the stored package fns, the key-read helpers' definitions then, in the package namespace,
+  defined after the `<P>Access` definition that declares them) then, in the package namespace,
   the enum helper definitions (§5.2; enums in the order of (2), each enum's tables, an opened enum's one
   sorted wire table included, in an unnamed namespace of `detail` before its helpers), each table's
   id-enum tables, `ToWire` and `<Rec>IdFromWire` (§5.3), then the out-of-line member definitions in class order (DECISIONS 383). The readers of other packages' classes (§2.8) are in the `.gen.cpp`
   only, in an unnamed namespace inside `namespace detail` (internal linkage): declared before the
   decoder definitions, which call them, and defined between the decoder definitions and the
-  `<P>Access` definition.
+  `<P>Access` definition. The key-read helpers (§5.10) are defined last, in `namespace detail`, after the
+  out-of-line definitions of the stored package functions.
 - **C++ includes**, in three groups separated by one blank line, each sorted bytewise:
   - a `.gen.cpp` or `_conformance.gen.cpp` first includes its own header `"<last>.gen.h"`, alone
     in its group;
