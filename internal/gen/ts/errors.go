@@ -44,7 +44,7 @@ const (
 	malformedDecl        = "a record, variant or enum kind without its declaration, at %s"
 	malformedKeyField    = "a keyed list without its key field, at %s"
 	malformedNoImport    = "package %s is used but has no ts emit"
-	malformedFn          = "translated fn %s without its body, plan or vectors"
+	malformedFn          = "translated fn %s without its body or plan"
 	malformedNonFinite   = "%v: %v is not a finite binary%d value, at %s"
 	malformedVector      = "a vector of %s does not match its signature"
 	malformedExpr        = "the expression %T in %s"

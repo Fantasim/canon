@@ -23,7 +23,9 @@ const (
 	lkGolden = "testdata/lookups/golden"
 	lkMain   = "#include \"k/k.gen.h\"\n#include \"ext/ext.gen.h\"\n#include <cstdio>\nint main() {\n" +
 		"    std::printf(\"failures: %d\\n\", lk::k::conformance::RunKConformance() + lk::ext::conformance::RunExtConformance());\n    return 0;\n}\n"
-	lkAbortSrc = "testdata/lookups_abort/src"
+	lkAbortSrc  = "testdata/lookups_abort/src"
+	lkAbortMain = "#include \"a/a.gen.h\"\n#include <cstdio>\nint main() {\n" +
+		"    std::printf(\"failures: %d\\n\", lk::a::conformance::RunAConformance());\n    return 0;\n}\n"
 	// lkOverflow is in g++'s diagnostic of a signed overflow in a constant expression: no entry check or index may overflow, z's full-width integer included (DECISIONS 593).
 	lkOverflow    = "overflow"
 	lkHandlerMain = "lookups_handler_main.cpp"
@@ -275,7 +277,7 @@ func TestLookupsWithoutVectors(t *testing.T) {
 	}
 }
 
-// CONFORMANCE.md §2.4, CODEGEN.md §5.10 (DECISIONS 296, 531 (D-KEYREAD)): c[k] into values of an empty enum, which has no zero, signals E4002 then aborts once a handler returns, as a lookup over an empty enum does; the build writes it (before, it stopped at "enum member 0") and the source compiles on every compiler.
+// CONFORMANCE.md §2.4, §6, CODEGEN.md §5.10 (DECISIONS 296, 531 (D-KEYREAD), 594): c[k] into values of an empty enum, which has no zero, signals E4002 then aborts once a handler returns, as a lookup over an empty enum does; the build writes it and its caller (before, it stopped at "enum member 0", then at "without vectors"); internal/conform gives them no vectors, so the conformance file tests twice alone, and the source compiles and the conformance run passes on every compiler and mode.
 func TestLookupsEmptyEnumKeyRead(t *testing.T) {
 	t.Parallel()
 	files, err := buildFixture(lkAbortSrc, lkBaked)
@@ -286,13 +288,36 @@ func TestLookupsEmptyEnumKeyRead(t *testing.T) {
 	if !strings.Contains(string(files["a/a.gen.cpp"]), want) {
 		t.Fatalf("a.gen.cpp lacks:\n%s", want)
 	}
-	dir, _ := stLayout(t, files, "")
-	for _, cc := range cxx.Compilers(t) {
-		for _, src := range []string{"a/a.gen.cpp", "a/a_conformance.gen.cpp"} {
-			args := append(append([]string(nil), cxx.Flags...), syntaxOnly, "-I", dir, filepath.Join(dir, filepath.FromSlash(src)))
-			if out, err := compile(cc, args, dir); err != nil {
-				t.Errorf("%s: %s: %v\n%s", filepath.Base(cc), src, err, out)
-			}
+	header, conf := string(files["a/a.gen.h"]), string(files["a/a_conformance.gen.cpp"])
+	for _, want := range []string{"inline Nothing NothingAt(std::string_view s) {", "inline Nothing CallsNothing(std::string_view s) {"} {
+		if !strings.Contains(header, want) {
+			t.Errorf("a.gen.h lacks %q", want)
+		}
+	}
+	if !strings.Contains(conf, "TwiceVector") || strings.Contains(conf, "NothingAt") || strings.Contains(conf, "CallsNothing") {
+		t.Errorf("the conformance file is not twice's alone:\n%s", conf)
+	}
+	dir, sources := stLayout(t, files, lkAbortMain)
+	for _, got := range buildAndRun(t, dir, sources) {
+		if got != f32Failures {
+			t.Errorf("conformance run: %s", got)
+		}
+	}
+}
+
+// DECISIONS 594, CONFORMANCE.md §6, §7.1: a translated fn without vectors is written, untested, and a package whose fns all lack vectors writes no conformance file nor declares its entry point (before, the fn was malformed IR).
+func TestNoVectorsNoConformanceFile(t *testing.T) {
+	t.Parallel()
+	p := bakedPackage()
+	for _, fn := range p.Fns {
+		fn.Vectors = nil
+	}
+	for _, f := range generate(t, p) {
+		if strings.HasSuffix(f.Path, "_conformance.gen.cpp") {
+			t.Errorf("%s is written", f.Path)
+		}
+		if strings.HasSuffix(f.Path, ".gen.h") && (!strings.Contains(string(f.Content), "inline int64_t Doubled(Element e, int64_t n) {") || strings.Contains(string(f.Content), "Conformance()")) {
+			t.Errorf("%s: doubled is not written, or the entry point is declared", f.Path)
 		}
 	}
 }

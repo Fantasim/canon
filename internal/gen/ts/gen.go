@@ -26,7 +26,7 @@ type gen struct {
 	loose        map[*ir.Record]bool // rows also held as plain values: `id` and `retired` are optional (CODEGEN.md §5.4)
 	rowSites     map[*ir.Record]int  // the table types holding a record as rows: its id is its table's id type only when one does
 	variantOf    map[*ir.Case]*ir.Variant
-	pures        []*pureFn // translated fns written, in declaration order: the conformance file tests them
+	pures        []*pureFn // translated fns written that have vectors, in declaration order: the conformance file tests them (DECISIONS 594)
 	decoded      map[any]bool
 	branches     []ir.NamedBranches // the build-time branch tables the readers read, in first-read order (DECISIONS 350)
 	tables       []ir.NamedBranches // every table the readers may read (ir.TSBranchTables), computed once

@@ -16,17 +16,16 @@ func twice() *ir.ExportFn {
 		vecs: []vec{ok(nil, num(4), num(2))}}.build(0)
 }
 
-// A translated fn stage E left without a body, a source file or vectors, or with its internal error, is a stage E defect (CONFORMANCE.md §6, CODEGEN.md §2.5 T3, decision 196).
+// A translated fn stage E left without a body or a source file, or with its internal error, is a stage E defect (CONFORMANCE.md §6, CODEGEN.md §2.5 T3, decision 196); one without vectors is no defect: it is written, untested, and a package whose fns all lack vectors writes no conformance file (DECISIONS 594).
 func TestTranslatedMalformed(t *testing.T) {
 	cases := map[string]func(*ir.ExportFn){
 		"no body":    func(fn *ir.ExportFn) { fn.Body = nil },
 		"no file":    func(fn *ir.ExportFn) { fn.File = "" },
-		"no vectors": func(fn *ir.ExportFn) { fn.Vectors = nil },
 		"its error":  func(fn *ir.ExportFn) { fn.Err = fmt.Errorf("%w: twice", ir.ErrInternal) },
 		"a bad read": func(fn *ir.ExportFn) { fn.Body = rd(0, intT) },
 		"a bad let":  func(fn *ir.ExportFn) { fn.Body = lcl("z") },
 	}
-	for _, name := range []string{"no body", "no file", "no vectors", "its error", "a bad read", "a bad let"} {
+	for _, name := range []string{"no body", "no file", "its error", "a bad read", "a bad let"} {
 		fn := twice()
 		cases[name](fn)
 		p := pkg()
@@ -35,9 +34,22 @@ func TestTranslatedMalformed(t *testing.T) {
 			t.Errorf("%s: got %v, want ErrMalformed", name, err)
 		}
 	}
+	untested := twice()
+	untested.Vectors = nil
+	p := pkg()
+	p.Fns = []*ir.ExportFn{untested}
+	files, err := gogen.Generate(p, p.Emits[0])
+	if err != nil {
+		t.Errorf("no vectors: %v, want the fn written", err)
+	}
+	for _, f := range files {
+		if strings.HasSuffix(f.Path, "_conformance_test.go") {
+			t.Errorf("no vectors: %s is written", f.Path)
+		}
+	}
 	fn := twice()
 	fn.Err = fmt.Errorf("%w: twice", ir.ErrInternal)
-	p := pkg()
+	p = pkg()
 	p.Fns = []*ir.ExportFn{fn}
 	if err := generateErr(p, nil); !errors.Is(err, ir.ErrInternal) {
 		t.Errorf("stage E's error is not kept: %v", err)

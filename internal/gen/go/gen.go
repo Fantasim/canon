@@ -37,7 +37,7 @@ type gen struct {
 	temps     int             // the last numbered local of the function being written
 	walkClass any             // the class whose resolver is being written
 	walkSnap  bool            // that resolver finds entries in the snapshot, else its holder
-	pures     []*pure         // the translated fns written, which the conformance file tests
+	pures     []*pure         // the translated fns written that have vectors, which the conformance file tests (DECISIONS 594)
 	pkgNames  map[string]bool // package-level names a translated fn's locals avoid, built once
 	rtPkg     string          // the Canon package whose rt types the code being written holds: "" for this one (CODEGEN.md §2.8)
 	called    map[string]bool // the loader helpers the decoders written so far call

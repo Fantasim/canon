@@ -27,7 +27,7 @@ type input struct {
 // translated writes a translated fn: the pure function, and for a method or a fn with a structured parameter the public function calling it (CODEGEN.md §5.10).
 func (g *gen) translated(s fnSite) {
 	fn := s.fn
-	if fn.Err != nil || fn.Body == nil || len(fn.Vectors) == 0 {
+	if fn.Err != nil || fn.Body == nil {
 		g.failf(ErrMalformed, malformedFn, s.label)
 		return
 	}
@@ -38,7 +38,9 @@ func (g *gen) translated(s fnSite) {
 		g.declare(p.pure, s.label)
 	}
 	p.inputs = g.inputsOf(fn)
-	g.pures = append(g.pures, p)
+	if len(fn.Vectors) > 0 { // the conformance file tests a fn exactly when it has vectors; one without is written all the same (DECISIONS 594)
+		g.pures = append(g.pures, p)
+	}
 	if p.pure != p.public {
 		g.add(g.publicFn(p))
 	}

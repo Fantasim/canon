@@ -64,14 +64,14 @@ func (g *gen) conformance() []byte {
 	return w.bytes()
 }
 
-// vectorSets are the translated methods in declaration order, then the package-level fns with vectors, each called by its qualified name, ::<namespace>::<Name>.
+// vectorSets are the translated methods with vectors in declaration order, then the package-level fns with vectors, each called by its qualified name, ::<namespace>::<Name>.
 func (g *gen) vectorSets() []vectorSet {
 	sc := newScope(conformanceNS)
 	for _, n := range []string{codeGlobal, captureFunc, showFunc} {
 		g.fail(sc.add(n, conformanceNS))
 	}
 	var out []vectorSet
-	for _, m := range g.methods {
+	for _, m := range g.vectoredMethods() {
 		owner := g.className(m.class)
 		label := m.class.canonName() + qnameSep + m.fn.Name
 		out = append(out, g.vectorSet(sc, m.fn, label, owner, g.own()+detailPrefix+g.pl.PureName(owner, m.fn)))
@@ -115,9 +115,6 @@ func (g *gen) vectorSet(sc *scope, fn *ir.ExportFn, label, owner, call string) v
 		g.fail(fields.add(in.field, label))
 	}
 	g.fail(fields.add(codeField, label))
-	if len(fn.Vectors) == 0 {
-		g.fail(fmt.Errorf("%w: translated fn %s without vectors", ErrMalformed, label))
-	}
 	return s
 }
 

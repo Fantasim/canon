@@ -58,7 +58,7 @@ func (g *gen) translatedFn(fn *ir.ExportFn) {
 	g.writePure(p, fmt.Sprintf(pureDocFormat, p.plan.Pure, g.p.Dir+pathSep+fn.File, p.label))
 }
 
-// translatable refuses a translated fn stage E left without a body, a source file or vectors.
+// translatable refuses a translated fn stage E left without a body or a source file; one without vectors is written all the same, untested (DECISIONS 594).
 func (g *gen) translatable(fn *ir.ExportFn) bool {
 	switch {
 	case fn.Err != nil:
@@ -67,8 +67,6 @@ func (g *gen) translatable(fn *ir.ExportFn) bool {
 		g.failf(ErrMalformed, "translated fn %s without a body", g.at)
 	case fn.File == "":
 		g.failf(ErrMalformed, "translated fn %s without its source file", g.at)
-	case len(fn.Vectors) == 0:
-		g.failf(ErrMalformed, "translated fn %s without conformance vectors", g.at)
 	default:
 		return true
 	}
@@ -94,7 +92,9 @@ func (g *gen) newPure(fn *ir.ExportFn, label string) *pure {
 			p.taken[ok] = true
 		}
 	}
-	g.pures = append(g.pures, p)
+	if len(fn.Vectors) > 0 { // the conformance file tests a fn exactly when it has vectors (DECISIONS 594)
+		g.pures = append(g.pures, p)
+	}
 	return p
 }
 

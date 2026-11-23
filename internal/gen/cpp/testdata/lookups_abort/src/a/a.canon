@@ -1,4 +1,4 @@
-/// A key read into values of an empty enum, which has no zero: DECISIONS 531 (D-KEYREAD).
+/// A key read into values of an empty enum, which has no zero, and its caller get no vectors; a fn beside them keeps its own: DECISIONS 531 (D-KEYREAD), 594.
 package a
 
 /// No member.
@@ -9,5 +9,11 @@ let nothings: {String: Nothing} = {}
 
 /// Every call signals E4002; with a handler that returns, it aborts.
 export fn nothingAt(s: String) -> Nothing { return nothings[s] }
+
+/// Calls nothingAt: every call is E4002 too.
+export fn callsNothing(s: String) -> Nothing { return nothingAt(s) }
+
+/// A fn with vectors.
+export fn twice(n: Int) -> Int { return n * 2 }
 
 emit cpp { out: "@out/cpp/a", namespace: "lk::a", mode: baked }

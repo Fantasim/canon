@@ -191,14 +191,25 @@ func (g *gen) files() []ir.File {
 }
 
 // translated reports a function with conformance vectors: the package then has a conformance file.
-func (g *gen) translated() bool { return len(g.vectored())+len(g.methods) > 0 }
+func (g *gen) translated() bool { return len(g.vectored())+len(g.vectoredMethods()) > 0 }
 
-// vectored are the package-level fns with conformance vectors, in declaration order: the translated ones, and the baked lookups internal/conform gave vectors, over an integer, whose entry checks and index are generated code (CONFORMANCE.md §6; DECISIONS 530 (D-INTLOOKUP)); it gives none to a lookup whose result has no §7.2 form or that takes a ref (DECISIONS 594).
+// vectored are the package-level fns with conformance vectors, in declaration order: the translated ones, and the baked lookups over an integer, whose entry checks and index are generated code (CONFORMANCE.md §6; DECISIONS 530 (D-INTLOOKUP)). A fn is tested exactly when internal/conform gave it vectors: none to a lookup whose result has no §7.2 form or that takes a ref, nor to a fn reading c[k] of an empty enum or calling one, which is written all the same (DECISIONS 594).
 func (g *gen) vectored() []*ir.ExportFn {
 	var out []*ir.ExportFn
 	for _, fn := range g.p.Fns {
-		if fn.Kind == ir.FnTranslated || fn.Kind == ir.FnLookup && g.baked() && len(fn.Vectors) > 0 {
+		if len(fn.Vectors) > 0 && (fn.Kind == ir.FnTranslated || fn.Kind == ir.FnLookup && g.baked()) {
 			out = append(out, fn)
+		}
+	}
+	return out
+}
+
+// vectoredMethods are the translated methods with conformance vectors, in declaration order (DECISIONS 594).
+func (g *gen) vectoredMethods() []*method {
+	var out []*method
+	for _, m := range g.methods {
+		if len(m.fn.Vectors) > 0 {
+			out = append(out, m)
 		}
 	}
 	return out
