@@ -487,3 +487,14 @@ const (
 	lineSplice, spliceBlanks, escapedQuestion, trigraphSlash, trigraphSlashSafe = `\`, " \t", `\?`, "??/", `?\?/`
 	slashByte, starByte, questionByte                                           = '/', '*', '?'
 )
+
+// Structured inputs and results of translated functions (CODEGEN.md §2.7, §5.10; CONFORMANCE.md §2.3, §2.6, §7.2; DECISIONS 524-528).
+const (
+	elemLoopVar        = slotElem
+	forEachFormat      = "for (const auto& %s : %s) {"
+	noHookText         = "a record built at run time without its make hook"
+	hasValueFormat     = "%s.has_value()"
+	notNullFormat      = "(%s != nullptr)"
+	okFormat           = "%s.ok"
+	showOptionalFormat = "(%s ? %s : std::string(\"none\")).c_str()"
+)

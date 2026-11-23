@@ -198,7 +198,7 @@ func (g *gen) header() []byte {
 	g.h, g.afterNS = writer{}, writer{}
 	sections := []func(){
 		g.constants, g.schemaConstants, g.enums, g.enumConstants, g.forwards,
-		g.detailDecls, g.classDecls, g.makeStructDef, g.containers, g.accessors, g.foreignLoaderDecls, g.lateHooks, g.textDeclarations,
+		g.detailDecls, g.classDecls, g.makeStructDef, g.containers, g.accessors, g.foreignLoaderDecls, g.lateHooks, g.deferredDefs, g.textDeclarations,
 		g.packageFns, g.snapshot, g.inputsDecl,
 		g.conformanceDecl,
 	}

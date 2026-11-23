@@ -98,12 +98,25 @@ func presentRead(x ir.PExpr) (read *ir.ReadRef, conv *ir.Convert) {
 
 // sameWidth records malformed IR when a v, stored, passed or returned as dst, an operand of an operation of type dst, or a branch or arm of a join of type dst, is a float of the other width: the IR converts a width only in a Convert, so every store, return, argument, operand and branch is at its destination's width (IR invariants 1 and 3, DECISIONS 534), and C++ would narrow a double silently.
 func (g *gen) sameWidth(dst ir.TypeRef, vs ...ir.PExpr) {
+	dst = presentType(dst)
 	for _, v := range vs {
-		if v == nil || dst.Kind != types.Float || v.Type().Kind != types.Float || floatWidth(dst) == floatWidth(v.Type()) {
+		if v == nil {
 			continue
 		}
-		g.fail(&widthError{got: floatWidth(v.Type()), want: floatWidth(dst), at: g.at})
+		vt := presentType(v.Type())
+		if dst.Kind != types.Float || vt.Kind != types.Float || floatWidth(dst) == floatWidth(vt) {
+			continue
+		}
+		g.fail(&widthError{got: floatWidth(vt), want: floatWidth(dst), at: g.at})
 	}
+}
+
+// presentType is an optional type's element, the type itself otherwise: an optional is stored and passed at its element's width (DECISIONS 534).
+func presentType(t ir.TypeRef) ir.TypeRef {
+	if t.Kind == types.Optional && t.Elem != nil {
+		return *t.Elem
+	}
+	return t
 }
 
 // presentValue is a `??` left side's present value, the expression whose width the join's must equal: the Convert over the read, else the read at its own type.

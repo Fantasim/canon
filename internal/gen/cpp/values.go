@@ -30,6 +30,7 @@ func (g *gen) detailDecls() {
 		for _, fn := range g.p.Fns {
 			leave := g.enter(fn.Name)
 			switch {
+			case g.pl.SplitPureName(fn) != "": // no translated body calls a fn taking a record (CONFORMANCE.md §2.2)
 			case fn.Kind == ir.FnTranslated:
 				g.h.printf(protoFormat, g.pureSignature(g.pl.FnName(fn), fn))
 			case g.pl.Constexpr(fn):
@@ -56,16 +57,7 @@ func (g *gen) detailDecls() {
 			g.h.printf(decodeDeclFormat, g.className(c))
 		}
 	}
-	for _, m := range g.methods {
-		leave := g.enter(m.class.canonName() + qnameSep + m.fn.Name)
-		if m.fn.File == "" {
-			g.fail(fmt.Errorf("%w: translated fn %s without its source file", ErrMalformed, g.at))
-		}
-		g.h.blank()
-		g.h.printf(translatedDocText, g.p.Dir+pathSep+m.fn.File, m.class.canonName(), m.fn.Name)
-		g.pureFn(g.pl.PureName(g.className(m.class), m.fn), m.fn)
-		leave()
-	}
+	g.pureDecls()
 	g.inputSlots()
 	g.h.line(detailClose)
 	g.h.blank()
@@ -76,6 +68,9 @@ func (g *gen) packageFns() {
 	for _, fn := range g.p.Fns {
 		leave := g.enter(fn.Name)
 		switch {
+		case g.pl.SplitPureName(fn) != "":
+			g.doc(0, fn.Doc)
+			g.splitFn(fn)
 		case fn.Kind == ir.FnTranslated:
 			g.doc(0, fn.Doc)
 			g.pureFn(g.pl.FnName(fn), fn)

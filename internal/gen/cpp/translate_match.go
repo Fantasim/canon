@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -19,7 +20,7 @@ func (t *tr) caseLabels(scrutinee ir.TypeRef, arms []*ir.MatchArm) [][]string {
 			continue
 		}
 		for _, m := range a.Members {
-			if !seen[m] && !a.Default {
+			if m != check.NoneIndex && !seen[m] && !a.Default {
 				seen[m] = true
 				out[i] = append(out[i], t.caseLabel(scrutinee, m))
 			}
@@ -68,14 +69,32 @@ func (t *tr) noMember(scrutinee ir.TypeRef) string {
 	return fmt.Sprintf(evalErrorFormat, quote(code), quote(message))
 }
 
-// matchStmt is a `switch` on the scrutinee, evaluated once, each arm's body in braces and closed by `break;` when it can complete; a match without `_` ends with E8304's default (CODEGEN.md §5.10).
+// matchStmt is a `switch` on the scrutinee, evaluated once, each arm's body in braces and closed by `break;` when it can complete; a match without `_` ends with E8304's default (CODEGEN.md §5.10). On an optional, presence is tested first: absent, the arm naming `none`, else `_`, runs (CONFORMANCE.md §2.5).
 func (t *tr) matchStmt(s *ir.MatchStmt, b *block) {
 	if s.X == nil {
 		t.g.malformed(stmtNilText, t.g.at)
 		return
 	}
 	scrutinee := s.X.Type()
-	b.add(switchFormat, unparen(t.expr(s.X, b)))
+	if scrutinee.Kind != types.Optional {
+		t.switchStmt(s, scrutinee, unparen(t.expr(s.X, b)), b)
+		return
+	}
+	x := t.operand(s.X, b)
+	b.add(ifOpenFormat, unparen(fmt.Sprintf(notFormat, x)))
+	if a := noneArm(s.Arms); a != nil {
+		t.nested(a.Body, b)
+	}
+	b.add(elseOpen)
+	var inner block
+	t.switchStmt(s, t.elemOf(scrutinee), unparen(fmt.Sprintf(derefFormat, x)), &inner)
+	indent(inner.lines, b)
+	b.add(closeBrace)
+}
+
+// switchStmt is a statement match's `switch` on x, of type scrutinee.
+func (t *tr) switchStmt(s *ir.MatchStmt, scrutinee ir.TypeRef, x string, b *block) {
+	b.add(switchFormat, x)
 	labels := t.caseLabels(scrutinee, s.Arms)
 	t.frame().switches++
 	for i, a := range s.Arms {
@@ -85,10 +104,25 @@ func (t *tr) matchStmt(s *ir.MatchStmt, b *block) {
 		t.armStmt(a, labels[i], b)
 	}
 	if !ir.HasDefault(s.Arms) {
-		t.noMemberArm(s, b)
+		t.noMemberArm(s, scrutinee, b)
 	}
 	t.frame().switches--
 	b.add(closeBrace)
+}
+
+// noneArm is the arm an absent optional runs: the one naming `none`, else `_` (CONFORMANCE.md §2.5).
+func noneArm(arms []*ir.MatchArm) *ir.MatchArm {
+	for _, a := range arms {
+		if a != nil && slices.Contains(a.Members, check.NoneIndex) {
+			return a
+		}
+	}
+	for _, a := range arms {
+		if a != nil && a.Default {
+			return a
+		}
+	}
+	return nil
 }
 
 // armStmt is one arm of a statement match.
@@ -104,9 +138,9 @@ func (t *tr) armStmt(a *ir.MatchArm, labels []string, b *block) {
 }
 
 // noMemberArm is the default of a statement match without `_`: after the handler returns, `return {};` when the switch is outside every loop and each arm ends the function, else `break;` (DECISIONS 19).
-func (t *tr) noMemberArm(s *ir.MatchStmt, b *block) {
+func (t *tr) noMemberArm(s *ir.MatchStmt, scrutinee ir.TypeRef, b *block) {
 	b.add(defaultOpen)
-	b.add(indentedFormat, t.noMember(s.X.Type()))
+	b.add(indentedFormat, t.noMember(scrutinee))
 	ends := !t.inLoop() && !slices.ContainsFunc(s.Arms, func(a *ir.MatchArm) bool { return a != nil && !t.blockEnds(a.Body) })
 	if ends {
 		b.add(indentedFormat, returnZeroStmt)
@@ -116,14 +150,23 @@ func (t *tr) noMemberArm(s *ir.MatchStmt, b *block) {
 	b.add(closeBrace)
 }
 
-// matchExpr is `[&]() -> T { switch (x) { case A: { return <a>; } … } }()`: the scrutinee is evaluated once, each arm returns its value, and a match without `_` returns after E8304's handler does (CODEGEN.md §5.10).
+// matchExpr is `[&]() -> T { switch (x) { case A: { return <a>; } … } }()`: the scrutinee is evaluated once, each arm returns its value, and a match without `_` returns after E8304's handler does (CODEGEN.md §5.10); on an optional, `if (!x) { return <none arm>; }` comes first (CONFORMANCE.md §2.5).
 func (t *tr) matchExpr(x *ir.Match, b *block) string {
 	if x.X == nil {
 		t.g.malformed(stmtNilText, t.g.at)
 		return cppInvalid
 	}
 	scrutinee := x.X.Type()
-	parts := []string{fmt.Sprintf(switchFormat, unparen(t.expr(x.X, b)))}
+	var parts []string
+	var v string
+	if scrutinee.Kind == types.Optional {
+		v = t.operand(x.X, b)
+		parts = append(parts, fmt.Sprintf(ifOpenFormat, unparen(fmt.Sprintf(notFormat, v))), t.noneValue(x), closeBrace)
+		scrutinee, v = t.elemOf(scrutinee), unparen(fmt.Sprintf(derefFormat, v))
+	} else {
+		v = unparen(t.expr(x.X, b))
+	}
+	parts = append(parts, fmt.Sprintf(switchFormat, v))
 	labels := t.caseLabels(scrutinee, x.Arms)
 	for i, a := range x.Arms {
 		if a == nil || !a.Default && len(labels[i]) == 0 {
@@ -138,6 +181,16 @@ func (t *tr) matchExpr(x *ir.Match, b *block) string {
 	return fmt.Sprintf(matchLambdaFormat, t.localType(x.T), strings.Join(parts, space))
 }
 
+// noneValue is what a match expression on an absent optional returns: its `none` arm's, else its `_` arm's.
+func (t *tr) noneValue(x *ir.Match) string {
+	a := noneArm(x.Arms)
+	if a == nil {
+		t.g.malformed(noScrutineeText, t.g.at)
+		return cppInvalid
+	}
+	return t.armValue(x.T, a)
+}
+
 // armValue is an expression arm's statements and `return v;`; a String arm returns an owned string.
 func (t *tr) armValue(result ir.TypeRef, a *ir.MatchArm) string {
 	if a.X == nil {
@@ -150,6 +203,7 @@ func (t *tr) armValue(result ir.TypeRef, a *ir.MatchArm) string {
 	if result.Kind == types.String && !ownsString(a.X) {
 		v = fmt.Sprintf(stringOfFormat, v)
 	}
+	v = t.owned(result, a.X, v)
 	return strings.Join(append(inner.lines, fmt.Sprintf(returnFormat, v)), space)
 }
 

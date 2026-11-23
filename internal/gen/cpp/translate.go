@@ -92,18 +92,28 @@ func (t *tr) temp() string {
 
 // local declares a const local: a String owns its bytes and is built explicitly from a view.
 func (t *tr) local(b *block, ty ir.TypeRef, name, v string) {
-	if ty.Kind == types.String {
+	switch ty.Kind {
+	case types.String:
 		b.add(stringLocalFormat, name, v)
 		return
+	case types.List:
+		b.add(constLocalFormat, t.g.listOf(ty)+addressOf, name, v) // a list is read where it stands, never copied
+		return
+	default:
 	}
 	b.add(constLocalFormat, t.localType(ty), name, v)
 }
 
 // variable declares a mutable local, a String owning its bytes.
 func (t *tr) variable(b *block, ty ir.TypeRef, name, v string) {
-	if ty.Kind == types.String {
+	switch ty.Kind {
+	case types.String:
 		b.add(stringVarFormat, name, v)
 		return
+	case types.List:
+		b.add(varLocalFormat, t.g.listOf(ty), name, v)
+		return
+	default:
 	}
 	b.add(varLocalFormat, t.localType(ty), name, v)
 }
@@ -145,6 +155,7 @@ func (t *tr) sub(x ir.PExpr) string {
 	if len(inner.lines) == 0 {
 		return code
 	}
+	code = t.owned(x.Type(), x, code)
 	return fmt.Sprintf(lambdaFormat, t.localType(x.Type()), strings.Join(inner.lines, space), unparen(code))
 }
 
@@ -174,13 +185,38 @@ func (t *tr) expr(n ir.PExpr, b *block) string {
 	case *ir.IsCase:
 		return t.isCase(x, b)
 	case *ir.Coalesce:
-		return t.coalesce(x)
+		return t.coalesce(x, b)
 	case *ir.Convert:
 		return t.convert(x, b)
 	case *ir.Match:
 		return t.matchExpr(x, b)
 	default:
-		// ir writes a Let or a Block only as a body, and nothing else outside this switch.
+		return t.structuredExpr(n, b)
+	}
+}
+
+// structuredExpr is an expression of the optionals, lists and records a translated body holds (CONFORMANCE.md §2.2, §2.6; DECISIONS 524-527).
+func (t *tr) structuredExpr(n ir.PExpr, b *block) string {
+	switch x := n.(type) {
+	case *ir.NoneLit:
+		return fmt.Sprintf(optionalFormat, t.localType(t.elemOf(x.T))) + callSuffix
+	case *ir.Wrap:
+		t.g.sameWidth(x.T, x.X)
+		return fmt.Sprintf(helperFormat, fmt.Sprintf(optionalFormat, t.localType(t.elemOf(x.T))), unparen(t.expr(x.X, b)))
+	case *ir.Unwrap:
+		return fmt.Sprintf(derefFormat, t.operand(x.X, b))
+	case *ir.IsNone:
+		return fmt.Sprintf(notFormat, fmt.Sprintf(hasValueFormat, t.operand(x.X, b)))
+	case *ir.Let:
+		return t.letExpr(x, b)
+	case *ir.Index:
+		return t.index(x, b)
+	case *ir.Len:
+		return fmt.Sprintf(sizeFormat, t.operand(x.X, b))
+	case *ir.RecordLit:
+		return t.recordLit(x, b)
+	default:
+		// a Block stands only as a body, and nothing else outside these switches.
 		t.g.malformed(fmt.Sprintf(exprFormat, n), t.g.at)
 		return cppInvalid
 	}
@@ -309,37 +345,62 @@ func (t *tr) callFn(x *ir.CallFn, b *block) string {
 	return call
 }
 
-// ifExpr is a conditional; a String branch is a std::string, so no view outlives its string.
+// ifExpr is a conditional; a String branch is a std::string, so no view outlives its string, and an optional String one owns its bytes too.
 func (t *tr) ifExpr(x *ir.If, b *block) string {
 	t.g.sameWidth(x.T, x.Then, x.Else)
 	c := t.expr(x.Cond, b)
 	a, e := t.sub(x.Then), t.sub(x.Else)
-	if x.T.Kind == types.String {
+	switch x.T.Kind {
+	case types.String:
 		a, e = fmt.Sprintf(stringOfFormat, unparen(a)), fmt.Sprintf(stringOfFormat, unparen(e))
+	case types.Optional:
+		a, e = t.owned(x.T, x.Then, a), t.owned(x.T, x.Else, e)
+	default:
 	}
 	return fmt.Sprintf(ternaryFormat, c, a, e)
 }
 
-// coalesce is `x ?? y` on an optional read of self: y is evaluated only when x is none; a width change converts the present value only, in the branch taken (DECISIONS 534).
-func (t *tr) coalesce(x *ir.Coalesce) string {
-	r, conv := presentRead(x.X)
-	if r == nil || r.Index < 0 || r.Index >= len(t.fn.Reads) || !t.fn.Reads[r.Index].Optional {
+// coalesce is `x ?? y`: y is evaluated only when x is none, x once (DECISIONS 525 (D-OPTPARAM)); an Optional read changing width converts the present value only, in the branch taken (DECISIONS 534).
+func (t *tr) coalesce(x *ir.Coalesce, b *block) string {
+	if r, conv := presentRead(x.X); r != nil && conv != nil {
+		return t.coalesceRead(x, r, conv)
+	}
+	if x.X == nil || x.Y == nil || !t.optionalValue(x.X) || x.T.Kind != types.Optional && x.Y.Type().Kind == types.Optional {
+		t.g.fail(fmt.Errorf("%w: ?? on something else than an optional, or with an optional fallback of a value never none, in %s", ErrMalformed, t.g.at))
+		return cppInvalid
+	}
+	t.g.sameWidth(x.T, x.X, x.Y)
+	v := t.operand(x.X, b)
+	some, y := fmt.Sprintf(derefFormat, v), t.sub(x.Y)
+	switch x.T.Kind {
+	case types.Optional:
+		some, y = t.owned(x.T, x.X, v), t.owned(x.T, x.Y, y)
+	case types.String:
+		some, y = fmt.Sprintf(stringOfFormat, unparen(some)), fmt.Sprintf(stringOfFormat, unparen(y))
+	default:
+	}
+	return fmt.Sprintf(ternaryFormat, v, some, y)
+}
+
+// optionalValue reports an optional value: of an optional type, or an Optional read, whose ReadRef held the read's own type before IR-BODY (IMPLEMENTATION-PLAN §4.5).
+func (t *tr) optionalValue(n ir.PExpr) bool {
+	r, isRead := n.(*ir.ReadRef)
+	return n.Type().Kind == types.Optional || isRead && r.Index >= 0 && r.Index < len(t.fn.Reads) && t.fn.Reads[r.Index].Optional
+}
+
+// coalesceRead is `x ?? y` on an Optional read whose present value a Convert widens or rounds (IR invariant 2, DECISIONS 534).
+func (t *tr) coalesceRead(x *ir.Coalesce, r *ir.ReadRef, conv *ir.Convert) string {
+	if r.Index < 0 || r.Index >= len(t.fn.Reads) || !t.fn.Reads[r.Index].Optional {
 		t.g.fail(fmt.Errorf("%w: ?? on something else than an optional read in %s", ErrMalformed, t.g.at))
 		return cppInvalid
 	}
 	v, y := t.read(r.Index), t.sub(x.Y)
-	some := fmt.Sprintf(derefFormat, v)
-	if conv != nil && (conv.T.Kind != types.Float || t.fn.Reads[r.Index].Type.Kind != types.Float) {
+	if conv.T.Kind != types.Float || t.fn.Reads[r.Index].Type.Kind != types.Float {
 		t.g.fail(fmt.Errorf(floatNodeFormat, errFloatNode, conv, t.g.at))
 		return cppInvalid
 	}
-	if conv != nil {
-		some = widthChange(conv, some)
-	}
+	some := widthChange(conv, fmt.Sprintf(derefFormat, v))
 	t.g.sameWidth(x.T, x.Y, presentValue(t.fn.Reads[r.Index], conv))
-	if x.T.Kind == types.String {
-		some, y = fmt.Sprintf(stringOfFormat, unparen(some)), fmt.Sprintf(stringOfFormat, unparen(y))
-	}
 	return fmt.Sprintf(ternaryFormat, v, some, y)
 }
 

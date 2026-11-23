@@ -24,17 +24,20 @@ type vectorSet struct {
 	fn         *ir.ExportFn
 	label      string // <T>.<fn> or <fn>, as failures name it
 	call       string // the pure function
+	owner      string // the class whose method it is, "" for a package fn
 	structName string
 	arrayName  string
-	inputs     []input // receiver paths, then parameters
-	want       input   // the expected result
+	inputs     []input   // the reads, then the parameters that are not structured
+	want       input     // the expected result
+	cols       []wantCol // a record or optional result's expected columns (ir.ResultColumns), nil for any other result
 }
 
-// input is one input of a vector, or its expected result: its Canon name, its C++ field, its type.
+// input is one input of a vector, or its expected result: its Canon name, its C++ field, its type; a list's pool of elements.
 type input struct {
 	name, field string
 	t           ir.TypeRef
 	optional    bool
+	pool        string
 }
 
 // conformance is <last>_conformance.gen.cpp (CONFORMANCE.md §7, CPP-06, decision 192).
@@ -74,80 +77,141 @@ func (g *gen) vectorSets() []vectorSet {
 		out = append(out, g.vectorSet(sc, m.fn, label, owner, detailPrefix+g.pl.PureName(owner, m.fn)))
 	}
 	for _, fn := range g.pkgFns {
-		out = append(out, g.vectorSet(sc, fn, fn.Name, "", g.pl.FnName(fn)))
+		call := g.pl.FnName(fn)
+		if pure := g.pl.SplitPureName(fn); pure != "" {
+			call = detailPrefix + pure // the conformance test calls the pure function (CODEGEN.md §5.10)
+		}
+		out = append(out, g.vectorSet(sc, fn, fn.Name, "", call))
 	}
 	return out
 }
 
 func (g *gen) vectorSet(sc *scope, fn *ir.ExportFn, label, owner, call string) vectorSet {
 	vec := g.pl.Vector(owner, fn)
-	s := vectorSet{fn: fn, label: label, call: call, structName: vec.Struct, arrayName: vec.Table}
+	s := vectorSet{fn: fn, label: label, call: call, owner: owner, structName: vec.Struct, arrayName: vec.Table}
 	for _, n := range []string{s.structName, s.arrayName} {
 		g.fail(sc.add(n, label))
 	}
+	own := []string{codeField}
+	for _, c := range ir.ResultColumns(fn) {
+		own = append(own, c.Name)
+	}
 	for _, r := range fn.Reads {
-		s.inputs = append(s.inputs, input{name: r.Name, field: vectorField(r.Name), t: r.Type, optional: r.Optional})
+		s.inputs = append(s.inputs, g.newInput(s, own, r.Name, r.Type, r.Optional))
 	}
 	for _, p := range fn.Params {
-		s.inputs = append(s.inputs, input{name: p.Name, field: vectorField(p.Name), t: p.Type})
+		switch {
+		case structured(p.Type):
+		case p.Type.Kind == types.Optional && p.Type.Elem != nil:
+			s.inputs = append(s.inputs, g.newInput(s, own, p.Name, *p.Type.Elem, true))
+		default:
+			s.inputs = append(s.inputs, g.newInput(s, own, p.Name, p.Type, false))
+		}
 	}
 	s.want = input{name: wantField, field: wantField, t: fn.Result}
+	s.cols = g.resultColumns(fn)
 	fields := newScope(s.structName)
-	for _, in := range append(slices.Clip(s.inputs), s.want, input{field: codeField}) {
+	for _, in := range append(slices.Clip(s.inputs), s.wants()...) {
 		g.fail(fields.add(in.field, label))
 	}
+	g.fail(fields.add(codeField, label))
 	if len(fn.Vectors) == 0 {
 		g.fail(fmt.Errorf("%w: translated fn %s without vectors", ErrMalformed, label))
 	}
 	return s
 }
 
-// vectorField is an input's field: escaped, and `_` added to the struct's own `want` and `code`.
-func vectorField(name string) string {
-	if name == wantField || name == codeField {
-		return name + underscore
+// newInput is an input column: its field escaped with `_` when it takes an expected column's name or the code's (CONFORMANCE.md §7.2), a list's pool named by the plan.
+func (g *gen) newInput(s vectorSet, own []string, name string, t ir.TypeRef, optional bool) input {
+	in := input{name: name, field: verbatim(name), t: t, optional: optional}
+	if slices.Contains(own, name) {
+		in.field = name + underscore
 	}
-	return verbatim(name)
+	if t.Kind == types.List {
+		in.pool = g.pl.Pool(s.owner, s.fn, in.field)
+	}
+	return in
 }
 
-// vectorTable is one function's vector struct, its members free constants, and its constexpr array (DECISIONS 543).
+// wants are the vector's expected members: the result, or its columns.
+func (s vectorSet) wants() []input {
+	if s.cols == nil {
+		return []input{s.want}
+	}
+	out := make([]input, len(s.cols))
+	for i, c := range s.cols {
+		out[i] = c.input
+	}
+	return out
+}
+
+// vectorTable is one function's vector struct, its members free constants, its list pools, and its constexpr array (DECISIONS 543).
 func (g *gen) vectorTable(w *writer, s vectorSet) {
 	leave := g.enter(s.label)
 	defer leave()
+	pools := map[string]*pool{}
+	var rows []string
+	for _, v := range s.fn.Vectors {
+		rows = append(rows, strings.Join(g.vectorCells(s, v, pools), listSep))
+	}
 	w.printf(structOpenFormat, s.structName)
-	for _, in := range append(slices.Clip(s.inputs), s.want) {
+	for _, in := range append(slices.Clip(s.inputs), s.wants()...) {
 		w.linef(1, fieldDeclFormat, g.vectorMember(in), in.field)
 	}
 	w.linef(1, codeFieldLine)
 	w.line(closeClass)
 	w.blank()
+	for _, in := range s.inputs {
+		if in.pool != "" {
+			g.writePool(w, in, pools[in.pool])
+		}
+	}
 	w.printf(arrayOpenFormat, s.structName, s.arrayName)
-	for _, v := range s.fn.Vectors {
-		w.linef(1, vectorRowFormat, strings.Join(g.vectorCells(s, v), listSep))
+	for _, r := range rows {
+		w.linef(1, vectorRowFormat, r)
 	}
 	w.line(closeClass)
 	w.blank()
 }
 
-// vectorCells are one vector's initializers: the inputs, the result, the code.
-func (g *gen) vectorCells(s vectorSet, v *ir.Vector) []string {
-	if len(v.Recv)+len(v.Args) != len(s.inputs) {
+// vectorCells are one vector's initializers: the inputs (the receiver's and structured parameters' reads, then the other arguments), the result, the code.
+func (g *gen) vectorCells(s vectorSet, v *ir.Vector, pools map[string]*pool) []string {
+	values := slices.Clone(v.Recv)
+	for i, a := range v.Args {
+		if i >= len(s.fn.Params) || !structured(s.fn.Params[i].Type) {
+			values = append(values, a)
+		}
+	}
+	if len(values) != len(s.inputs) {
 		g.fail(fmt.Errorf("%w: a vector of %s does not match its signature", ErrMalformed, g.at))
 		return []string{cppInvalid}
 	}
 	var cells []string
-	for i, x := range slices.Concat(v.Recv, v.Args) {
-		if x == nil && !s.inputs[i].optional {
-			g.fail(fmt.Errorf("%w: a vector of %s without a value for %s", ErrMalformed, g.at, s.inputs[i].name))
+	for i, x := range values {
+		in := s.inputs[i]
+		switch {
+		case x == nil && !in.optional:
+			g.fail(fmt.Errorf("%w: a vector of %s without a value for %s", ErrMalformed, g.at, in.name))
 			return []string{cppInvalid}
+		case in.pool != "":
+			cells = append(cells, g.poolCell(in, x, pools))
+		default:
+			cells = append(cells, g.cell(in, x))
 		}
-		cells = append(cells, g.cell(s.inputs[i], x))
 	}
-	want := g.cell(s.want, nil)
-	if v.Code == "" {
-		want = g.cell(s.want, v.Want)
+	return append(append(cells, g.wantCells(s, v)...), quote(string(v.Code)))
+}
+
+// wantCells are a vector's expected members: placeholders under an expected code.
+func (g *gen) wantCells(s vectorSet, v *ir.Vector) []string {
+	want := v.Want
+	if v.Code != "" {
+		want = nil
 	}
-	return append(cells, want, quote(string(v.Code)))
+	if s.cols == nil {
+		return []string{g.cell(s.want, want)}
+	}
+	return g.columnCells(s.cols, want)
 }
 
 // vectorLoop runs one table, the call building each view and optional: the code, then the value, floats bitwise (CONFORMANCE.md §5, §7.2).
@@ -161,6 +225,11 @@ func (g *gen) vectorLoop(w *writer, s vectorSet) {
 	w.linef(1, loopOpenFormat, s.structName, s.arrayName)
 	w.linef(depthTwo, resetCodeLine)
 	w.linef(depthTwo, gotFormat, g.pureResult(s.fn.Result), s.call, strings.Join(args, listSep))
+	if s.cols != nil {
+		g.columnChecks(w, s)
+		w.linef(1, closeBrace)
+		return
+	}
 	differs := fmt.Sprintf(differsFormat, gotVar, g.argument(s.want))
 	if s.fn.Result.Kind == types.Float {
 		differs = fmt.Sprintf(memcmpFormat, gotVar, vectorPrefix+wantField, gotVar)

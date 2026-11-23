@@ -13,6 +13,8 @@ import (
 // `const char*` and length, an optional as one of its presence and value (DECISIONS 543).
 func (g *gen) vectorMember(in input) string {
 	switch text := g.text(in.t); {
+	case in.pool != "":
+		return "struct { std::size_t at; std::size_t n; }"
 	case in.optional && text:
 		return optionalTextStruct
 	case in.optional:
@@ -140,6 +142,9 @@ func atWidthZero(t ir.TypeRef) string {
 // argument is the value the call passes for an input, or the result compared: a view built
 // from its pointer and length, an optional from its presence and value.
 func (g *gen) argument(in input) string {
+	if in.pool != "" {
+		return g.listArgument(in)
+	}
 	m := vectorPrefix + in.field
 	v := m
 	switch {
@@ -160,6 +165,8 @@ func (g *gen) printInput(in input) (spec, arg string) {
 	m := vectorPrefix + in.field
 	text := g.text(in.t)
 	switch {
+	case in.pool != "":
+		return specString, g.listText(in)
 	case in.optional && text:
 		return specString, fmt.Sprintf(showTextCallFormat, m)
 	case in.optional:

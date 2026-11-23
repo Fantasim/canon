@@ -33,6 +33,24 @@ func signals(n ir.PExpr) bool {
 	case *ir.Match:
 		return true // its default signals E8304 (CONFORMANCE.md §2.3)
 	default:
+		return structuredSignals(n)
+	}
+}
+
+// structuredSignals reports an optional, list or record node that can signal: an index (E4002), a record literal (its fields' checks), or one over an operand that can.
+func structuredSignals(n ir.PExpr) bool {
+	switch x := n.(type) {
+	case *ir.Index, *ir.RecordLit:
+		return true
+	case *ir.Wrap:
+		return signals(x.X)
+	case *ir.Unwrap:
+		return signals(x.X)
+	case *ir.IsNone:
+		return signals(x.X)
+	case *ir.Len:
+		return signals(x.X)
+	default:
 		return false
 	}
 }

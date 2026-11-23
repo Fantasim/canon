@@ -1,0 +1,453 @@
+/// Structured inputs and results in translated C++: DECISIONS 524-528 (D-STRUCTPARAM, D-OPTPARAM, D-LISTPARAM, D-RECRESULT, D-STRUCTVEC).
+package s
+
+import f { Spot, Badge }
+
+/// A tone.
+enum Tone { soft, loud, mid }
+
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot
+  /// A box.
+  box {
+    /// Its side.
+    side: Int
+    /// Its tone, maybe.
+    tone: Tone?
+  }
+}
+
+/// Stats.
+record Stats {
+  /// Attack.
+  atk: Int16(0..=100)
+  /// Speed.
+  speed: Float32
+  /// A wait.
+  wait: Duration
+}
+
+/// An item.
+record Item {
+  /// Its stats.
+  stats: Stats
+  /// A bonus, maybe.
+  bonus: Stats?
+  /// Its weight.
+  weight: Int
+  /// Its counts.
+  counts: [Int8]
+  /// Its name.
+  name: String
+  /// Its tags.
+  tags: [String]
+  /// A note, maybe.
+  note: String?
+
+  /// Twice the weight, stored.
+  export fn heavy(self) -> Int { return weight * 2 }
+
+  /// The weight plus another item's: a method with a record parameter.
+  export fn plus(self, o: Item, n: Int) -> Int { return weight + o.weight + n }
+
+  /// A method with an optional Duration result.
+  export fn od(self, k: Int) -> Duration? {
+    if k > 0 {
+      return none
+    }
+    return 5ms
+  }
+
+  /// A view of the item: a method with a record result.
+  export fn seen(self, k: Int) -> View { return { stats: stats, bonus: bonus, level: k } }
+}
+
+/// A holder of an item, maybe.
+record Holder {
+  /// The item, maybe.
+  item: Item?
+  /// A shape.
+  shape: Shape
+}
+
+/// A view.
+record View {
+  /// The stats.
+  stats: Stats
+  /// A bonus, maybe.
+  bonus: Stats?
+  /// A label.
+  label: String = "plain"
+  /// A level, maybe.
+  level: Int?
+  /// A ratio.
+  ratio: Float32 = 0.5
+  /// A wait, maybe.
+  when: Duration?
+}
+
+/// A tag.
+record Tg {
+  /// Its x.
+  x: Int
+  /// Its tag, maybe.
+  tag: String?
+  /// Its name.
+  nm: String
+}
+
+/// A pair of tags.
+record H {
+  /// A tag.
+  t: Tg
+  /// A tag, maybe.
+  o: Tg?
+}
+
+/// A record whose UInt64 field takes its default.
+record D {
+  /// Its g.
+  g: UInt64 = 7
+  /// Its n.
+  n: Int
+}
+
+/// A record whose record fields take record defaults.
+record W {
+  /// Its stats.
+  s: Stats = { atk: 3, speed: 0.25, wait: 4ms }
+  /// Its bonus, maybe.
+  b: Stats? = { atk: 5, speed: 0.5, wait: 6ms }
+  /// Its n.
+  n: Int
+}
+
+/// An optional Duration result of a package fn.
+export fn odur(k: Int) -> Duration? {
+  if k > 0 {
+    return none
+  }
+  return 1ms * k
+}
+
+/// A copy of a record path holding an optional String.
+export fn copyT(h: H) -> Tg { return h.t }
+
+/// A copy of an optional record path holding an optional String.
+export fn copyO(h: H) -> Tg? { return h.o }
+
+/// A literal of copies.
+export fn copyH(h: H) -> H { return { t: h.t, o: h.o } }
+
+/// A UInt64 field from its default.
+export fn dd(n: Int) -> D { return { n: n } }
+
+/// Record fields from their record defaults.
+export fn ww(n: Int) -> W { return { n: n } }
+
+/// Reads of a record parameter: nested, through an optional, a precomputed method, a list and a String (DECISIONS 524).
+export fn power(i: Item, n: Int) -> Int {
+  var t = i.stats.atk + (i.bonus?.atk ?? 0) + i.heavy() + i.counts.len() + n
+  if i.name == "b" {
+    t += 100
+  }
+  return t + i.counts[0]
+}
+
+/// An optional record parameter: its presence, then its fields narrowed.
+export fn opt(q: Stats?, n: Int) -> Int {
+  if q != none {
+    return q.atk + n
+  }
+  return q?.atk ?? n
+}
+
+/// A variant parameter: its case kind, a case field, a match.
+export fn side(v: Shape, n: Int) -> Int {
+  if v is dot {
+    return n
+  }
+  match v {
+    box => { return v.side + n }
+    dot => { return 0 }
+  }
+}
+
+/// A match on an optional enum read through a case.
+export fn boxTone(v: Shape, n: Int) -> Int {
+  match v {
+    box => {
+      return match v.tone {
+        loud => 1
+        none => 2
+        _ => n
+      }
+    }
+    dot => { return n }
+  }
+}
+
+/// A variant read through a record parameter, and a case field through it.
+export fn shaped(h: Holder, n: Int) -> Int {
+  match h.shape {
+    box => { return h.shape.side + n }
+    dot => { return n }
+  }
+}
+
+/// A chain through an optional record: its presence and a field.
+export fn deep(h: Holder, n: Int) -> Int {
+  if h.item == none {
+    return n
+  }
+  return h.item.stats.atk + n
+}
+
+/// A foreign record parameter, read through its getters.
+export fn badged(b: Badge, n: Int) -> Int {
+  if b.note == "x" {
+    return n
+  }
+  return b.level + n
+}
+
+/// Optional scalars: a parameter passed back, wrapped, or none.
+export fn pick(x: Int8?, s: String?, n: Int) -> Int? {
+  if n > 0 {
+    return n
+  }
+  if s == none {
+    return none
+  }
+  return x
+}
+
+/// An optional String result: none, or the parameter passed back.
+export fn label(s: String?, n: Int) -> String? {
+  if n > 0 {
+    return none
+  }
+  return s
+}
+
+/// `??` on an optional String.
+export fn labelOr(s: String?, t: String) -> String { return s ?? t }
+
+/// A checked optional Float32, used only when present.
+export fn ratio(r: Float32(0.0..=1.0)?, n: Int) -> Float32 {
+  return r ?? Float32(n)
+}
+
+/// A match expression on an optional enum, with a none arm.
+export fn toned(t: Tone?, n: Int) -> Int {
+  return match t {
+    soft => 1
+    none => 2
+    _ => n
+  }
+}
+
+/// A match statement on an optional enum, `none` by its default.
+export fn tonedStmt(t: Tone?, n: Int) -> Int {
+  match t {
+    loud => { return 10 }
+    _ => { return n }
+  }
+}
+
+/// A match on an optional Bool.
+export fn flag(b: Bool?, n: Int) -> Int {
+  match b {
+    true => { return 1 }
+    none => { return 2 }
+    _ => { return n }
+  }
+}
+
+/// Narrowed uses, an optional local and var, and an optional argument.
+export fn narrowed(x: Int?, n: Int) -> Int {
+  let y = x
+  var z: Int? = none
+  if y != none {
+    z = y + n
+  }
+  if x == none {
+    return pick(none, none, n) ?? n
+  }
+  return (z ?? 0) + x
+}
+
+/// A Float32 half of n, or none.
+export fn half(n: Int) -> Float32? {
+  if n == 0 {
+    return none
+  }
+  return Float32(n) / 2.0
+}
+
+/// half(n) widened, or y: the call bound once.
+export fn halfOr(n: Int, y: Float) -> Float { return half(n) ?? y }
+
+/// x widened, kept optional.
+export fn widened(x: Float32?, n: Int) -> Float? {
+  let z: Float? = x
+  if n > 0 {
+    return z
+  }
+  return half(n)
+}
+
+/// Whether n is positive, or none.
+export fn sign(n: Int) -> Bool? {
+  if n == 0 {
+    return none
+  }
+  return n > 0
+}
+
+/// A match statement on a call's optional Bool.
+export fn signed(n: Int) -> Int {
+  match sign(n) {
+    true => { return 1 }
+    false => { return 2 }
+    none => { return n }
+  }
+}
+
+/// A match expression on a call's optional Bool bounds a loop: the call is bound once, in expression position.
+export fn counted(n: Int(0..=10)) -> Int {
+  let hi = match sign(n) {
+    true => 1
+    false => 2
+    none => n
+  }
+  var t = 0
+  for i in 0..hi {
+    t += i
+  }
+  return t
+}
+
+/// Lists: their length, a loop, a negative index, an element count refinement.
+export fn sizes(xs: [Int](..4), ws: [Float32], n: Int) -> Int {
+  var t = xs.len() + n
+  for w in ws {
+    t += Int(w)
+  }
+  return t + xs[-1]
+}
+
+/// A list of durations and one of sized, refined elements.
+export fn waits(ds: [Duration], cs: [Int8(0..=9)]) -> Int {
+  var t = 0
+  for d in ds {
+    t += Int(d / 1ms)
+  }
+  for c in cs {
+    t += c
+  }
+  return t
+}
+
+/// A String list, indexed.
+export fn names(ss: [String], i: Int) -> String { return ss[i] }
+
+/// Bool and enum lists.
+export fn tally(bs: [Bool], ts: [Tone]) -> Int {
+  var t = 0
+  for b in bs {
+    if b {
+      t += 1
+    }
+  }
+  for x in ts {
+    if x == Tone.loud {
+      t += 10
+    }
+  }
+  return t
+}
+
+/// A list passed whole.
+export fn passed(xs: [Int](..4), ws: [Float32], n: Int) -> Int { return sizes(xs, ws, n) }
+
+/// A record literal: a nested literal, a Float32 field given a Float, defaults and none.
+export fn built(n: Int, x: Float) -> View {
+  return View { level: none, stats: Stats { speed: x * 2.0, atk: n, wait: 5ms }, label: "x" }
+}
+
+/// The first field's check fails before the second is computed: its code wins.
+export fn ordered(n: Int) -> Stats {
+  return { atk: n, speed: 1.0, wait: 1000ms / (n - 200) }
+}
+
+/// A copy of a parameter's record paths, an optional one included.
+export fn shown(i: Item, n: Int) -> View { return { stats: i.stats, bonus: i.bonus, level: n, when: 2ms } }
+
+/// A returned if with record branches.
+export fn picked(i: Item, n: Int) -> View {
+  return if n > 0 { { stats: i.stats, bonus: none, level: n } } else { { stats: { atk: n, speed: 1.0, wait: 0ms }, bonus: i.bonus, level: none } }
+}
+
+/// An optional record result: none, a literal, or a copy of an optional path.
+export fn maybe(i: Item, n: Int) -> Stats? {
+  if n > 1 {
+    return none
+  }
+  if n > 0 {
+    return { atk: n, speed: 0.5, wait: 1ms }
+  }
+  return i.bonus
+}
+
+/// A foreign record, built.
+export fn spot(n: Int) -> Spot { return { x: n, tag: "t" } }
+
+test "structured" {
+  let s: Stats = { atk: 1, speed: 1.0, wait: 2ms }
+  let i: Item = { stats: s, bonus: none, weight: 3, counts: [1, 2], name: "a", tags: ["x"], note: none }
+  let j: Item = { stats: s, bonus: s, weight: 4, counts: [], name: "b", tags: [], note: "n" }
+  let b: Badge = { level: 3, note: "y" }
+  let h: Holder = { item: i, shape: Shape.dot }
+  let e: Holder = { item: none, shape: Shape.box { side: 2, tone: Tone.loud } }
+  expect power(i, 1) == 12
+  expect power(j, 1) fails E4002
+  expect i.plus(j, 1) == 8
+  expect i.seen(2).level == 2
+  expect j.seen(2).level == 2
+  expect opt(s, 1) == 2
+  expect opt(none, 1) == 1
+  expect side(Shape.box { side: 2, tone: none }, 1) == 3
+  expect side(Shape.dot, 1) == 1
+  expect boxTone(Shape.box { side: 2, tone: Tone.loud }, 5) == 1
+  expect boxTone(Shape.box { side: 2, tone: none }, 5) == 2
+  expect boxTone(Shape.box { side: 2, tone: Tone.mid }, 5) == 5
+  expect boxTone(Shape.dot, 5) == 5
+  expect shaped(h, 1) == 1
+  expect shaped(e, 1) == 3
+  expect deep(h, 1) == 2
+  expect deep(e, 1) == 1
+  expect badged(b, 1) == 4
+  expect shown(i, 1).level == 1
+  expect shown(j, 1).level == 1
+  expect picked(i, 1).level == 1
+  expect picked(j, 0).level == none
+  expect maybe(j, 0)?.atk == 1
+  expect maybe(i, 0) == none
+  expect i.od(1) == none
+  expect i.od(0) == 5ms
+  let tg: Tg = { x: 1, tag: "a", nm: "n" }
+  let tn: Tg = { x: 2, tag: none, nm: "m" }
+  let hh: H = { t: tg, o: tn }
+  let hn: H = { t: tn, o: none }
+  expect copyT(hh).x == 1
+  expect copyT(hn).x == 2
+  expect copyO(hh)?.x == 2
+  expect copyO(hn) == none
+  expect copyH(hh).t.x == 1
+  expect copyH(hn).t.x == 2
+}
+
+emit cpp { out: "@out/cpp/s", namespace: "st::s", mode: baked }

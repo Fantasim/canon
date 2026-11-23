@@ -8,7 +8,7 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
-// CONFORMANCE.md §2.5 (DECISIONS 522): a list loop (IR-BODY's), a `break` outside a loop and a `for` without its body are malformed IR, never written.
+// CONFORMANCE.md §2.5 (DECISIONS 522): a list loop over a value that is no list, a `break` outside a loop and a `for` without its body are malformed IR, never written.
 func TestControlMalformedIR(t *testing.T) {
 	cases := []struct {
 		name string

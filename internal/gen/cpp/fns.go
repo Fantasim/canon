@@ -25,21 +25,40 @@ func (g *gen) pureType(t ir.TypeRef) string {
 		if v, ok := t.Named.(*ir.Variant); ok {
 			return g.kindName(v)
 		}
+	case types.List, types.Optional:
+		return g.composite(t)
 	default:
 	}
-	// ir translates only scalar parameters and reads (E9006), a variant read left of `is`, and
-	// scalar or ref results (E9004): unreachable.
+	// ir translates only the parameters, reads and results of CONFORMANCE.md §2.1 (E9006, E9004): unreachable.
 	g.malformed(kindText(t.Kind), g.at)
 	return cppInvalid
 }
 
-// pureResult is what a pure function returns: a String is built, a ref is its key (§2.1).
+// composite is the pure type of a list, `const std::vector<T>&` with T the getter element type, or of an optional scalar, `std::optional<T>` (CONFORMANCE.md §2.3; DECISIONS 525, 526).
+func (g *gen) composite(t ir.TypeRef) string {
+	if t.Elem == nil {
+		g.malformed(noElem, g.at)
+		return cppInvalid
+	}
+	if t.Kind == types.List {
+		return fmt.Sprintf(constRefFormat, fmt.Sprintf(vectorFormat, g.storage(*t.Elem)))
+	}
+	return fmt.Sprintf(optionalFormat, g.pureType(*t.Elem))
+}
+
+// pureResult is what a pure function returns: a String is built, a ref is its key (§2.1), a record is built by value, an optional holds its element's (CONFORMANCE.md §2.6).
 func (g *gen) pureResult(t ir.TypeRef) string {
 	switch t.Kind {
 	case types.String:
 		return cppString
-	case types.Ref:
+	case types.Ref, types.Record:
 		return g.storage(t)
+	case types.Optional:
+		if t.Elem == nil {
+			g.malformed(noElem, g.at)
+			return cppInvalid
+		}
+		return fmt.Sprintf(optionalFormat, g.pureResult(*t.Elem))
 	default:
 		return g.pureType(t)
 	}
@@ -48,8 +67,11 @@ func (g *gen) pureResult(t ir.TypeRef) string {
 // localType is a temporary's or a let's type: a String owns its bytes.
 func (t *tr) localType(ty ir.TypeRef) string { return t.g.pureResult(ty) }
 
-// readType is a read's pure type: std::optional when its path goes through an optional.
+// readType is a read's pure type: std::optional when its path goes through an optional, a bool for a presence read.
 func (g *gen) readType(r *ir.Read) string {
+	if r.Presence {
+		return cppBool
+	}
 	if r.Optional {
 		return fmt.Sprintf(optionalFormat, g.pureType(r.Type))
 	}
@@ -63,7 +85,9 @@ func (g *gen) pureSignature(name string, fn *ir.ExportFn) string {
 		params = append(params, g.readType(r)+space+verbatim(r.Name))
 	}
 	for _, p := range fn.Params {
-		params = append(params, g.pureType(p.Type)+space+verbatim(p.Name))
+		if !structured(p.Type) {
+			params = append(params, g.pureType(p.Type)+space+verbatim(p.Name))
+		}
 	}
 	return fmt.Sprintf(signatureFormat, g.pureResult(fn.Result), name, strings.Join(params, listSep))
 }
@@ -85,9 +109,12 @@ func (g *gen) pureFn(name string, fn *ir.ExportFn) {
 		}
 	}
 	for i, p := range fn.Params {
-		checks := g.entryChecks(p)
+		if structured(p.Type) {
+			continue // the pure function takes its reads (CONFORMANCE.md §2.3)
+		}
+		checks := g.paramChecks(p)
 		for _, c := range checks {
-			g.h.linef(1, assignFormat, verbatim(p.Name), c)
+			g.h.lineAt(1, c)
 		}
 		if len(checks) == 0 && !anyNode(fn.Body, refersTo(i, false)) {
 			g.h.linef(1, unusedFormat, verbatim(p.Name)) // -Wunused-parameter under -Werror (CODEGEN.md §9)
@@ -113,21 +140,20 @@ func refersTo(i int, read bool) func(ir.PExpr) bool {
 	}
 }
 
-// entryChecks are the checks of one declared parameter, in order: a Float's or a Float32's
+// entryChecks are the checks of a value v of type t refined by bound, in order: a Float's or a Float32's
 // finiteness (E4104), the sized type or Duration range (E3201), the range refinement (E3204).
-func (g *gen) entryChecks(p *ir.Param) []string {
+func (g *gen) entryChecks(t ir.TypeRef, bound *types.Bound, v string) []string {
 	var out []string
-	name := verbatim(p.Name)
 	switch {
-	case f32(p.Type):
-		out = append(out, fmt.Sprintf(helperFormat, checkF32Arg, name))
-	case p.Type.Kind == types.Float:
-		out = append(out, fmt.Sprintf(helperFormat, checkFloatArg, name))
+	case f32(t):
+		out = append(out, fmt.Sprintf(helperFormat, checkF32Arg, v))
+	case t.Kind == types.Float:
+		out = append(out, fmt.Sprintf(helperFormat, checkFloatArg, v))
 	}
-	if w := widthCheck(p.Type, name); w != "" {
+	if w := widthCheck(t, v); w != "" {
 		out = append(out, w)
 	}
-	if r := g.rangeCheck(p.Type, p.Range, name); r != "" {
+	if r := g.rangeCheck(t, bound, v); r != "" {
 		out = append(out, r)
 	}
 	return out
@@ -205,6 +231,3 @@ func intBounds(b *types.Bound) (lo, hi string) {
 	}
 	return lo, hi
 }
-
-// storeChecks wraps a value stored into a local of type t: the checks of an exit, with t's own range (CONFORMANCE.md §2.2, DECISIONS 521).
-func (g *gen) storeChecks(t ir.TypeRef, v string) string { return g.exitChecks(t, t.Range, v) }

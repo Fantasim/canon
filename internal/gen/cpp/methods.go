@@ -91,18 +91,33 @@ func resultType(t ir.TypeRef) (ir.TypeRef, bool) {
 	return t, false
 }
 
-// publicMethod calls the pure function on self's paths and converted arguments (CONFORMANCE.md §2.3).
+// publicMethod calls the pure function on self's paths, the structured parameters' paths and converted arguments (CONFORMANCE.md §2.3); it is declared in its class and defined after the hooks when its signature names a record, variant or ref (CODEGEN.md §2.7).
 func (g *gen) publicMethod(owner string, fields []*ir.Field, fn *ir.ExportFn, name string) string {
-	var params, args []string
+	params, body := g.publicCall(fields, fn, detailPrefix+g.pl.PureName(owner, fn))
+	if namesClass(fn) {
+		return fmt.Sprintf("%s %s(%s) const;", g.storage(fn.Result), name, params)
+	}
+	return fmt.Sprintf(methodFormat, g.storage(fn.Result), name, params, body)
+}
+
+// publicCall is a public function's parameter list and the value it returns: the pure function pure called on the reads of self (fields) and of the structured parameters, then the other parameters converted.
+func (g *gen) publicCall(fields []*ir.Field, fn *ir.ExportFn, pure string) (params, result string) {
+	var decls, args []string
 	for _, r := range fn.Reads {
-		args = append(args, g.readExpr(fields, r))
+		if _, ok := r.Root(); ok {
+			args = append(args, g.paramRead(fn, r))
+		} else {
+			args = append(args, g.readExpr(fields, r))
+		}
 	}
 	for _, p := range fn.Params {
-		params = append(params, g.publicParam(p.Type)+space+verbatim(p.Name))
-		args = append(args, toPure(p.Type, verbatim(p.Name)))
+		decls = append(decls, g.publicParam(p.Type)+space+verbatim(p.Name))
+		if !structured(p.Type) {
+			args = append(args, toPure(p.Type, verbatim(p.Name)))
+		}
 	}
-	call := fmt.Sprintf(pureCallFormat, g.pl.PureName(owner, fn), strings.Join(args, listSep))
-	return fmt.Sprintf(methodFormat, g.storage(fn.Result), name, strings.Join(params, listSep), g.fromPure(fn.Result, call))
+	call := fmt.Sprintf(helperFormat, pure, strings.Join(args, listSep))
+	return strings.Join(decls, listSep), g.fromPure(fn.Result, call)
 }
 
 // hop is one step of a path of self: the member or getter call reaching it, its field.
@@ -113,6 +128,9 @@ type hop struct {
 
 // readExpr is the pure argument of a path of self, none when an optional step is (CONFORMANCE.md §2.3).
 func (g *gen) readExpr(fields []*ir.Field, r *ir.Read) string {
+	if r.Presence {
+		return g.selfPresence(fields, r)
+	}
 	hops := g.hops(fields, r.Path)
 	if hops == nil {
 		return cppInvalid
@@ -196,28 +214,43 @@ func readToPure(t ir.TypeRef, expr string) string {
 	}
 }
 
-// publicParam is a declared parameter's public type: the getter type, a string_view for String.
+// publicParam is a declared parameter's public type (CODEGEN.md §5.10): the getter type, a string_view for String, `const R&` for a record or variant, `const R*` for an optional record, `std::optional<T>` for an optional scalar, the pure `const std::vector<T>&` for a list.
 func (g *gen) publicParam(t ir.TypeRef) string {
-	if t.Kind == types.String {
+	switch {
+	case t.Kind == types.String:
 		return cppStringView
+	case t.Kind == types.Record || t.Kind == types.Variant:
+		return fmt.Sprintf(constRefFormat, g.storage(t))
+	case structured(t):
+		return fmt.Sprintf(constPtrFormat, g.storage(*t.Elem))
+	case t.Kind == types.List:
+		return g.pureType(t)
+	case t.Kind == types.Optional && t.Elem != nil && t.Elem.Kind == types.String:
+		return fmt.Sprintf(optionalFormat, cppStringView)
 	}
 	return g.storage(t)
 }
 
+// toPure converts a public argument to the pure type: a Duration's count, of a present optional too; an optional sized integer widens by itself.
 func toPure(t ir.TypeRef, name string) string {
-	if t.Kind == types.Duration {
+	switch {
+	case t.Kind == types.Duration:
 		return name + countCall
+	case t.Kind == types.Optional && t.Elem != nil && t.Elem.Kind == types.Duration:
+		return fmt.Sprintf("%[1]s ? std::optional<int64_t>(%[1]s->count()) : std::nullopt", name)
 	}
 	return name
 }
 
-// fromPure converts the pure result back: milliseconds, then narrowing a sized result; a Float32 is a float already (DECISIONS 534).
+// fromPure converts the pure result back: milliseconds, then narrowing a sized result; a Float32 is a float already (DECISIONS 534); an optional result is built from the pure one.
 func (g *gen) fromPure(t ir.TypeRef, call string) string {
 	switch {
 	case t.Kind == types.Duration:
 		return fmt.Sprintf(millisFormat, call)
 	case t.Kind == types.Int && (t.Bits != bits64 || !t.Signed):
 		return fmt.Sprintf(staticCastFormat, g.storage(t), call)
+	case t.Kind == types.Optional && t.Elem != nil && g.storage(t) != g.pureResult(t):
+		return fmt.Sprintf(helperFormat, g.storage(t), call)
 	default:
 		return call
 	}

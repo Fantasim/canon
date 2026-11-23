@@ -92,13 +92,7 @@ func (t *tr) forRange(s *ir.ForRange, b *block) {
 	loop.add(closeBrace)
 	t.leaveLoop()
 	t.scopes = t.scopes[:len(t.scopes)-1]
-	if len(head.lines) == 0 {
-		b.lines = append(b.lines, loop.lines...)
-	} else {
-		b.add(openBrace)
-		indent(append(head.lines, loop.lines...), b)
-		b.add(closeBrace)
-	}
+	t.close(head, loop, b)
 	if f.used {
 		b.add(labelLineFormat, f.label)
 	}

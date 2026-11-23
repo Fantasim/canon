@@ -1,0 +1,20 @@
+/// A foreign package: a record built by another package's translated fn, and one read through its getters (DECISIONS 524 (D-STRUCTPARAM), 527 (D-RECRESULT)).
+package f
+
+/// A foreign point.
+record Spot {
+  /// Its x.
+  x: Int
+  /// Its tag, maybe.
+  tag: String?
+}
+
+/// A foreign badge.
+record Badge {
+  /// Its level.
+  level: Int8
+  /// Its note.
+  note: String
+}
+
+emit cpp { out: "@out/cpp/f", namespace: "st::f", mode: baked }

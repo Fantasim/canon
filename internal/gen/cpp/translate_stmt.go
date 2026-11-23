@@ -36,7 +36,7 @@ func (t *tr) stmts(n ir.PExpr, b *block) {
 		if t.fn.Result.Kind == types.String && !ownsString(n) {
 			v = fmt.Sprintf(stringOfFormat, v)
 		}
-		b.add(returnFormat, t.g.exitChecks(t.fn.Result, t.fn.ResultRange, v))
+		b.add(returnFormat, unparen(t.store(t.fn.Result, t.fn.ResultRange, n, v, b)))
 	}
 }
 
@@ -119,8 +119,9 @@ func (t *tr) control(st ir.Stmt, b *block) {
 		t.breakStmt(b)
 	case *ir.ContinueStmt:
 		t.continueStmt(b)
+	case *ir.ForList:
+		t.forList(s, b)
 	default:
-		// a ForList reaches here until IR-BODY admits a list parameter (CODEGEN.md §5.10 gives `for (const auto& x : xs)`, whose list type is not written yet).
 		t.g.fail(fmt.Errorf("%w: statement %T in %s", ErrMalformed, st, t.g.at))
 	}
 }
@@ -134,7 +135,13 @@ func (t *tr) letStmt(s *ir.LetStmt, b *block) {
 	ty, v := s.Value.Type(), unparen(t.expr(s.Value, b))
 	if s.Check != nil {
 		t.g.sameWidth(*s.Check, s.Value)
-		ty, v = *s.Check, t.g.storeChecks(*s.Check, v)
+		ty = *s.Check
+	}
+	switch {
+	case s.Check != nil:
+		v = unparen(t.store(ty, ty.Range, s.Value, v, b))
+	case ty.Kind == types.Optional:
+		v = t.owned(ty, s.Value, v)
 	}
 	name := t.declName(s.Name, s.Value)
 	t.local(b, ty, name, v)
@@ -149,8 +156,11 @@ func (t *tr) varStmt(s *ir.VarStmt, b *block) {
 	}
 	t.g.sameWidth(s.T, s.Value)
 	v := unparen(t.expr(s.Value, b))
-	if s.Check != nil {
-		v = t.g.storeChecks(*s.Check, v)
+	switch {
+	case s.Check != nil:
+		v = unparen(t.store(*s.Check, s.Check.Range, s.Value, v, b))
+	case s.T.Kind == types.Optional:
+		v = t.owned(s.T, s.Value, v)
 	}
 	name := t.declName(s.Name, s.Value)
 	t.variable(b, s.T, name, v)
@@ -168,7 +178,7 @@ func (t *tr) assignStmt(s *ir.AssignStmt, b *block) {
 	if s.T.Kind == types.String && !ownsString(s.Value) {
 		v = fmt.Sprintf(stringOfFormat, v)
 	}
-	b.add(assignFormat, t.refName(s.Name), t.g.storeChecks(s.T, v))
+	b.add(assignFormat, t.refName(s.Name), unparen(t.store(s.T, s.T.Range, s.Value, v, b)))
 }
 
 // markRead writes `static_cast<void>(x);` after a local nothing reads (CODEGEN.md §5.10).
