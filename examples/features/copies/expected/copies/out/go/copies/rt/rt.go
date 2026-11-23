@@ -329,6 +329,56 @@ func CeilFloat(f float64) int64  { return FloatToInt(math.Ceil(f)) }
 // RoundFloat rounds half away from zero.
 func RoundFloat(f float64) int64 { return FloatToInt(math.Round(f)) }
 
+// SqrtFloat is the square root, correctly rounded; a negative argument is E4104.
+func SqrtFloat(x float64) float64 { return CheckFloat(math.Sqrt(x)) }
+
+// PowFloat is pow(x, n) with an Int exponent (STDLIB.md §2.2): over the bits of |n| from the
+// lowest, r *= b on a set bit and b *= b while bits remain, then 1 / r when n < 0; E4104 when the
+// result is not finite.
+func PowFloat(x float64, n int64) float64 {
+	m := uint64(n)
+	if n < 0 {
+		m = -m
+	}
+	r, b := 1.0, x
+	for m != 0 {
+		if m&1 == 1 {
+			r = float64(r * b)
+		}
+		m >>= 1
+		if m != 0 {
+			b = float64(b * b)
+		}
+	}
+	if n < 0 {
+		r = 1 / r
+	}
+	return CheckFloat(r)
+}
+
+// BitAnd, BitOr, BitXor and BitNot act on the 64-bit two's complement pattern (STDLIB.md §2.5).
+func BitAnd(a, b int64) int64 { return a & b }
+func BitOr(a, b int64) int64  { return a | b }
+func BitXor(a, b int64) int64 { return a ^ b }
+func BitNot(a int64) int64    { return ^a }
+
+// ShiftLeft drops the bits moved past bit 63; ShiftRight is arithmetic. A count outside 0..63 is E4109.
+func ShiftLeft(a, n int64) int64 {
+	shiftCount(n)
+	return a << uint(n)
+}
+
+func ShiftRight(a, n int64) int64 {
+	shiftCount(n)
+	return a >> uint(n)
+}
+
+func shiftCount(n int64) {
+	if n < 0 || n > 63 {
+		Fail("E4109", "shift count outside 0..63")
+	}
+}
+
 // DivDuration is Duration / Duration, a Float; a zero divisor is E4102.
 func DivDuration(a, b int64) float64 {
 	if b == 0 {

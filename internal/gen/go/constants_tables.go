@@ -9,6 +9,13 @@ import (
 var (
 	opHelper  = map[ir.Op]helperPair{ir.OpAdd: {"AddInt", "AddFloat"}, ir.OpSub: {"SubInt", "SubFloat"}, ir.OpMul: {"MulInt", "MulFloat"}, ir.OpDiv: {"DivInt", "DivFloat"}, ir.OpMod: {"ModInt", "ModFloat"}}
 	negHelper = helperPair{"NegInt", "NegFloat"}
+	// mathHelper are the rt helpers of the math built-ins: sqrt, pow with an Int exponent and the bit functions (STDLIB.md §2.2, §2.5; CONFORMANCE.md §3).
+	mathHelper = map[ir.Builtin]helperPair{
+		ir.BuiltinSqrt: both("SqrtFloat"), ir.BuiltinPow: both("PowFloat"), ir.BuiltinBitAnd: both("BitAnd"), ir.BuiltinBitOr: both("BitOr"),
+		ir.BuiltinBitXor: both("BitXor"), ir.BuiltinBitNot: both("BitNot"), ir.BuiltinShiftLeft: both("ShiftLeft"), ir.BuiltinShiftRight: both("ShiftRight"),
+	}
+	// leftFold are the built-ins of two or more arguments, nested left to right (IMPLEMENTATION-PLAN.md §4.5, Builtin; CONFORMANCE.md §3).
+	leftFold = map[ir.Builtin]bool{ir.BuiltinMin: true, ir.BuiltinMax: true, ir.BuiltinBitAnd: true, ir.BuiltinBitOr: true, ir.BuiltinBitXor: true}
 	// opHelper32 and builtinHelper32 are the rt helpers of binary32 operands (DECISIONS 534; CONFORMANCE.md §3).
 	opHelper32      = map[ir.Op]string{ir.OpAdd: "AddF32", ir.OpSub: "SubF32", ir.OpMul: "MulF32", ir.OpDiv: "DivF32"}
 	builtinHelper32 = map[ir.Builtin]string{ir.BuiltinMin: "MinF32", ir.BuiltinMax: "MaxF32", ir.BuiltinAbs: "AbsF32", ir.BuiltinClamp: "ClampF32"}

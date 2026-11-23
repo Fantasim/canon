@@ -1,0 +1,86 @@
+/// The math built-ins in translated Go: STDLIB.md §2.2, §2.5; DECISIONS 532 (D-POWINT), 537 (D-BITS).
+package m
+
+/// The square root of a Float.
+export fn root(x: Float) -> Float { return sqrt(x) }
+
+/// The square root of a Float32, the binary64 root rounded once to binary32.
+export fn root32(x: Float32) -> Float32 { return sqrt(x) }
+
+/// x to the integer power n.
+export fn power(x: Float, n: Int) -> Float { return pow(x, n) }
+
+/// x squared, by a literal exponent.
+export fn square(x: Float) -> Float { return pow(x, 2) }
+
+/// Two and three arguments of bitAnd, nested left to right.
+export fn andAll(a: Int, b: Int, c: Int) -> Int { return bitAnd(bitAnd(a, b), c) + bitAnd(a, b, c) }
+
+/// bitOr of three arguments.
+export fn orAll(a: Int, b: Int, c: Int) -> Int { return bitOr(a, b, c) }
+
+/// bitXor of three arguments.
+export fn xorAll(a: Int, b: Int, c: Int) -> Int { return bitXor(a, b, c) }
+
+/// bitNot.
+export fn flip(a: Int) -> Int { return bitNot(a) }
+
+/// shiftLeft.
+export fn shl(a: Int, n: Int) -> Int { return shiftLeft(a, n) }
+
+/// shiftRight.
+export fn shr(a: Int, n: Int) -> Int { return shiftRight(a, n) }
+
+/// A field of w bits at p: a mask built from a shifted -1.
+export fn field(x: Int, p: Int, w: Int) -> Int {
+  return bitAnd(shiftRight(x, p), bitNot(shiftLeft(-1, w)))
+}
+
+test "sqrt" {
+  expect root(4.0) == 2.0
+  expect root(0.0) == 0.0
+  expect root(-0.0) == -0.0
+  expect root(-1.0) fails E4104
+  expect root32(4.0) == 2.0
+  expect root32(2.0) == 1.4142135
+  expect root32(-1.0) fails E4104
+}
+
+test "pow" {
+  expect power(2.0, 10) == 1024.0
+  expect power(2.0, -2) == 0.25
+  expect power(7.5, 0) == 1.0
+  expect power(0.0, 0) == 1.0
+  expect power(-2.0, 3) == -8.0
+  expect power(1.0e200, -2) == 0.0
+  expect power(0.5, 1074) == 5.0e-324
+  expect power(2.0, -1074) == 0.0
+  expect power(0.0, -1) fails E4104
+  expect power(10.0, 309) fails E4104
+  expect power(-1.0, 9223372036854775807) == -1.0
+  expect power(2.0, -9223372036854775807 - 1) == 0.0
+  expect square(1.5) == 2.25
+}
+
+test "bits" {
+  expect andAll(12, 10, 6) == 0
+  expect orAll(1, 2, 4) == 7
+  expect xorAll(7, 2, 1) == 4
+  expect flip(0) == -1
+  expect flip(-1) == 0
+  expect shl(1, 0) == 1
+  expect shl(1, 31) == 2147483648
+  expect shl(1, 63) == -9223372036854775807 - 1
+  expect shl(3, 63) == -9223372036854775807 - 1
+  expect shr(-8, 1) == -4
+  expect shr(-1, 63) == -1
+  expect shr(9223372036854775807, 63) == 0
+  expect shl(1, 32) == 4294967296
+  expect shl(1, 64) fails E4109
+  expect shr(1, 64) fails E4109
+  expect shl(1, -1) fails E4109
+  expect shr(1, -1) fails E4109
+  expect field(255, 4, 4) == 15
+}
+
+emit go { out: "@out/go/m", package: "m" }

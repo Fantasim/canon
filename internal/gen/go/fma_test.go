@@ -106,6 +106,7 @@ func fmaPkg() *ir.Package {
 	}}
 	ratio := bin(ir.OpAdd, fltT, mul(bin(ir.OpDiv, fltT, prm(0, durT), prm(1, durT)), prm(2, fltT)), unit(0.5))
 	specs := []spec{
+		{name: "powAdd", params: params(fltT, "a", "c"), result: fltT, body: bin(ir.OpAdd, fltT, builtin(ir.BuiltinPow, fltT, a, lit(intT, num(3))), prm(1, fltT)), vecs: []vec{ok(nil, flt(9), flt(2), flt(1))}},
 		{name: "mulAdd", params: params(fltT, "a", "b", "c"), result: fltT, body: bin(ir.OpAdd, fltT, mul(a, b), c), vecs: []vec{ok(nil, flt(7), flt(2), flt(3), flt(1))}},
 		{name: "mulSub", params: params(fltT, "a", "b", "c"), result: fltT, body: bin(ir.OpSub, fltT, mul(a, b), c), vecs: []vec{ok(nil, flt(1), flt(0.5), flt(4), flt(1))}},
 		{name: "subMul", params: params(fltT, "a", "b", "c"), result: fltT, body: bin(ir.OpSub, fltT, c, mul(a, b)), vecs: []vec{ok(nil, flt(1), flt(2), flt(2), flt(5))}},

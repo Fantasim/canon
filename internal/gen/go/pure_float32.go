@@ -84,19 +84,21 @@ func (t *tr) float32Call(x *ir.Call, args []string) (text string, ok bool) {
 		return goFloat32 + lparen + args[0] + rparen, true
 	case x.Fn == ir.BuiltinFloat32 && len(args) == 1:
 		return t.g.rtCall(float32Of, args[0]), true
+	case x.Fn == ir.BuiltinSqrt && f32(x.T):
+		return goFloat32 + lparen + t.g.rtCall(mathHelper[x.Fn].float, goFloat64+lparen+args[0]+rparen) + rparen, true
 	case f32(x.T):
 		name, found := builtinHelper32[x.Fn]
 		if !found {
 			return "", false
 		}
-		return t.foldMinMax(x, name, args), true
+		return t.foldLeft(x, name, args), true
 	}
 	return "", false
 }
 
-// foldMinMax is min or max nesting left to right, any other helper one call.
-func (t *tr) foldMinMax(x *ir.Call, name string, args []string) string {
-	if x.Fn != ir.BuiltinMin && x.Fn != ir.BuiltinMax {
+// foldLeft is min, max, bitAnd, bitOr or bitXor nesting left to right, any other helper one call.
+func (t *tr) foldLeft(x *ir.Call, name string, args []string) string {
+	if !leftFold[x.Fn] {
 		return t.g.rtCall(name, args...)
 	}
 	acc := args[0]

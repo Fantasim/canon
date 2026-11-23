@@ -15,6 +15,18 @@ import (
 // helperPair is an rt helper's name for Int operands, then for Float ones.
 type helperPair struct{ int, float string }
 
+// both is the helper of one name for Int and Float operands.
+func both(name string) helperPair { return helperPair{name, name} }
+
+// helperOf is the rt helper of a built-in of the portable subset.
+func helperOf(fn ir.Builtin) (helperPair, bool) {
+	if h, ok := builtinHelper[fn]; ok {
+		return h, true
+	}
+	h, ok := mathHelper[fn]
+	return h, ok
+}
+
 func (h helperPair) of(float bool) string {
 	if float {
 		return h.float
@@ -227,30 +239,22 @@ func (t *tr) operands(xs []ir.PExpr, b *lines) []string {
 	return out
 }
 
-// call is a built-in of the portable subset: Int min and max are Go's, Float ones nest left to right.
+// call is a built-in of the portable subset: Int min and max are Go's; Float min and max and the bit and/or/xor nest left to right.
 func (t *tr) call(x *ir.Call, b *lines) string {
 	args := t.operands(x.Args, b)
 	if text, ok := t.float32Call(x, args); ok {
 		return text
 	}
-	name, ok := builtinHelper[x.Fn]
+	name, ok := helperOf(x.Fn)
 	if !ok || len(args) == 0 {
 		t.g.failf(ErrMalformed, "built-in %d in %s", x.Fn, t.g.at)
 		return nilLit
 	}
 	float := x.Args[0].Type().Kind == types.Float
-	minMax := x.Fn == ir.BuiltinMin || x.Fn == ir.BuiltinMax
-	switch {
-	case minMax && !float:
+	if (x.Fn == ir.BuiltinMin || x.Fn == ir.BuiltinMax) && !float {
 		return name.int + lparen + strings.Join(args, listSep) + rparen
-	case minMax:
-		acc := args[0]
-		for _, a := range args[1:] {
-			acc = t.g.rtCall(name.float, acc, a)
-		}
-		return acc
 	}
-	return t.g.rtCall(name.of(float), args...)
+	return t.foldLeft(x, name.of(float), args)
 }
 
 // callFn calls a package fn: a translated one's pure function, or a lookup function read as a pure value.
