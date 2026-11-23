@@ -402,6 +402,18 @@ spelling in scope as a hint) and the operator reports nothing more (§1, DECISIO
 Duration = 2 * 3`, an untyped `let n = 1 + 2` or `const WEEK = 7 * 1440` is `E3008` (`const
 WEEK = 7 * DAY`, with `const DAY = 1440`, is an `Int`). `f32 == 0.1` reads `0.1` as a `Float32` literal (§5.3).
 
+An operand that is a list literal, or a brace literal beside a map (one checked against a map
+type), is checked against the other operand's type, so its keys and its context-typed parts
+(`none`, `[]`, enum members, ref-key strings, record literals) take it; record literals stay
+outside this rule (DECISIONS 572). A **float position** is the path of list-element and
+map-value steps from the operand, through `if`, `match` and `??` results at any depth; all values
+at one path share it. At each float position a non-literal keeps its own width, and a numeric
+literal (negated, parenthesised, or arithmetic of literals only) takes the join of the
+non-literal floats at that position, or the other operand's width when there is none. Its static
+checks (`E3202`, refinements) apply at that width; a map key's checks run at the type it was
+checked against. The operand's type is built from those widths (§6.4), so an operator never
+rounds an operand's own value.
+
 ### 5.2 Brace literals (GRM-10)
 
 The parser produces one brace-literal node. The checker classifies it from its items and the
@@ -511,7 +523,7 @@ Two types are **the same** when, after expanding aliases:
 | `"lit" ≤ A \| "lit"`; `S ≤ A \| "lits"` if `S ≤ A` | | |
 | string literal `≤ String`-based `LitUnion` alternatives | | |
 | `S ≤ DepUnion` or `TypeApp` | the value is kept | `E3802` against the computed type (§11) |
-| `Func(P) -> R ≤ Func(P') -> R'` if `P` same as `P'` and `R ≤ R'` | | |
+| `Func(P) -> R ≤ Func(P') -> R'` if `P` same as `P'` and `R ≤ R'`, and every float in `P` and `R` has the width of its counterpart in `P'` and `R'`, through one `?` on either side (DECISIONS 573) | never converted: `fn(Float) -> Float32` is not a `fn(Float) -> Float` (`E3002`; the way out is a lambda) | |
 | integer literal `≤ Float` or `Float32`; float literal `≤ Float32` | the literal's value at that width, rounded once (§5.3) | static `E3202` if a `Float32` literal overflows |
 
 Anything else is `E3002`. Notably there is no conversion between `Int` and `Float` (except
@@ -1215,7 +1227,7 @@ above.
   bound parameter types. A type parameter that appears only in a lambda's result is taken from
   the lambda body. If a type parameter is still unbound, the expected type of the call is used,
   else `E3008`. Refinements are dropped when binding (`[Int(1..)]` binds `T = Int`). Refs bind
-  as refs: `reachable(from: initialStatus, next: .next)` binds `T = ref Status`. A `Num`, `NumD` or `Flt` type parameter is bound to the join (§6.4) of the types of its arguments that are not literals, or, when every argument is a literal, of the literals' types (an integer literal is `Int`, `Float` for `Flt`), and every argument is then checked against it (STDLIB.md §1.1).
+  as refs: `reachable(from: initialStatus, next: .next)` binds `T = ref Status`. A `Num`, `NumD` or `Flt` type parameter is bound to the join (§6.4) of its arguments, typed as follows (STDLIB.md §1.1; DECISIONS 572). Literals, and `if`, `match` or `??` arguments whose every result is a literal, are left out of the join; when every argument is a literal, the binding is the join of the literals' types (an integer literal is `Int`, `Float` for `Flt`). Every other argument that is not an `if`, `match` or `??` is synthesized first. Then each `if`, `match` or `??` argument is checked, left to right, against the join so far, so its context-typed results (`none`, `[]`, enum members, ref-key strings, record literals) take that join; in it, each non-literal float result keeps its own width, and each numeric-literal result (a literal, negated or parenthesised, or arithmetic of literals only) takes the join of its non-literal float sibling results. Its type, the join of its results, joins the binding; with no join so far it is synthesized. Every argument is then checked against the binding. When an argument's type fails the parameter's constraint, the binding is the first argument's type, so the finding lands on the argument at fault.
 - The only overloads are those listed in STDLIB.md (arity overloads such as `first()` /
   `first(pred)`, `next:` accepting `fn(T) -> [T]` or `fn(T) -> T?`, and `pow`'s exponent: `Int` or `Float`, chosen by its static type (STDLIB.md §2.2)).
 

@@ -6300,6 +6300,7 @@ round 2", "PS1 review", "PS2 round 2"):
      Reason: legacy C++ formulas compute in `float` per operation. L-0148's `(int)(nMin *
      fAttackRate)` gives 21 for nMin = 20, rate 1.05f, where binary64 gives 20; 13,263 of
      1,100,000 inputs differ.
+     [amended by 572: a numeric binding joins its arguments' own types]
 
 535. **The bounds of a `Float32` refinement are `Float32` constants** (TYPES.md §5.1, §7.4;
      CODEGEN.md §5.15; amends 399, 400, 412).
@@ -6733,6 +6734,48 @@ round 2", "PS1 review", "PS2 round 2"):
      (v0.4 run, CONFORM-REFUSED): once `conform` skipped refused functions, a refused method no
      test calls lost the `E9008` it used to report beside its `E9001`; the finding was a
      cascade, with no conformance test to feed, as `E9006`'s early return already was.
+
+572. **A numeric type parameter binds to the join of its arguments' own types, and an operand's
+     floats keep their own width (STDLIB.md §1.1; TYPES.md §5.1, §12.2; amends 534's binding
+     sentence).**
+
+     A `Num`, `NumD` or `Flt` type parameter is bound to the join of its arguments, typed as
+     follows. Literals, and `if`, `match` or `??` arguments whose every result is a literal,
+     are left out of the join. Every other argument that is not an `if`, `match` or `??` is
+     synthesized first. Then each `if`, `match` or `??` argument is checked, left to right,
+     against the join so far, so its context-typed results (`none`, `[]`, enum members,
+     ref-key strings, record literals) take that join; in it, each non-literal float result
+     keeps its own width, and each numeric-literal result (a literal, negated or
+     parenthesised, or arithmetic of literals only) takes the join of its non-literal float
+     sibling results (TYPES.md §6.4). Its type, the join of its results, joins the binding;
+     with no join so far it is synthesized. Every argument is then checked against the
+     binding. When an argument's type fails the parameter's constraint, the binding is the
+     first argument's as before v0.4, so the finding lands on the argument at fault.
+     Consequence accepted: `min(1.0 / 3.0, 2.0)` binds `Float` (0.3 gave `E3008`).
+
+     The operand rule. An operand that is a list literal, or a brace literal beside a map, is
+     checked against the other operand's type, so its keys and its context-typed parts
+     (`none`, `[]`, enum members, ref-key strings, record literals) take it. A float position
+     is the path of list-element and map-value steps from the operand, through `if`, `match`
+     and `??` results at any depth; all values at one path share it. At each float position a
+     non-literal keeps its own width, and a numeric literal (negated, parenthesised, or
+     arithmetic of literals only) takes the join of the non-literal floats at that position,
+     or the other operand's width when there is none. Its static checks (`E3202`,
+     refinements) apply at that width. The operand's type is built from those widths
+     (TYPES.md §6.4), so an operator never rounds an operand's own value. A brace literal
+     beside a map means one checked against a map type; record literals stay outside this
+     rule; a map key's checks run at the type it was checked against.
+
+     Reason for both (v0.4 run, F32-CHECK, the run's ruling of 2026-11-16): an operand's own
+     value must not depend on the other side unless the operand gives no width of its own
+     (compositionality; what synthesizing the operand alone gives, TYPES.md §6.4, R3(c)).
+
+573. **A function type's float widths are compared (TYPES.md §6.2, the `Func` row; ERRORS.md
+     E3002; follows 534).** `fn(Float) -> Float32` is not `fn(Float) -> Float`, through one
+     `?` on either side: such a function value where the other is expected is `E3002`. Way
+     out: a lambda. It refuses programs 0.3 accepted. Reason (v0.4 run, F32-CHECK): a
+     `fn(Float) -> Float32` passed as `fn(Float) -> Float` got no conversion and stored a
+     wrongly tagged value.
 
 574. **An entry a layer line replaced in place also stands for the entry it replaced (API.md R7,
      R11, E11; closes 506's second known limit; follows 489, 491, 494, 500).** Under an active

@@ -875,8 +875,8 @@ a plain list, an enum's `.index`, a `Range` counter (`0..t.len()` included), `le
 position in a list derived from a table by `map` carry none.
 
 The mark is carried by `+`, `-`, `*`, `/`, `%`, unary `-`, string `+`, a template with a marked
-part (format specs included), `Int(x)`, `Float(x)`, `String(x)`, `join` over a marked element,
-spreads and layer amends; a value passed along keeps it. Nothing else carries it: a `Bool`,
+part (format specs included), `Int(x)`, `Float(x)`, `Float32(x)`, `String(x)`, `join` over a
+marked element, spreads and layer amends; a value passed along keeps it. Nothing else carries it: a `Bool`,
 `at(i)`, `len`. `positional(x)` (STDLIB.md §2.4) returns `x` without it.
 
 A marked value written to an output (CODEGEN.md §2.10) warns `W8031`. The mark belongs to the

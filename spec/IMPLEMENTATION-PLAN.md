@@ -667,7 +667,8 @@ type Selection struct { Kind SelKind; Obj Object; Recv types.Type; Deref bool } 
 type ConvKind uint8  // Wrap (T to T?), Deref (ref T to T), EntryToRef (T to ref T; E3503 deferred),
                      // IntLitToFloat, CaseToVariant, ToList (table T or keyed list to [T], identities kept),
                      // Elements (lists, maps, pairs: Key and Inner per element),
-                     // Present (S? to T?: Inner applied to a present value)
+                     // Present (S? to T?: Inner applied to a present value),
+                     // FloatWiden (Float32 to Float, exact), FloatRound (Float to Float32, nearest-even binary32; E3202 on overflow)
 type Conversion struct { Kind ConvKind; From, To types.Type; Inner, Key *Conversion }  // Key: map keys, a pair's first
 
 type CalleeKind uint8   // Fn, Method, Builtin (STDLIB.md), Convert (`Int(f)`, STDLIB.md §2.1), Lambda
