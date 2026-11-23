@@ -3552,6 +3552,8 @@ function canonAt<T>(xs: ReadonlyArray<T>, i: number): T {
   if (i < -n || i >= n) canonFail("E4002", "no element at that index or key");
   return xs[i < 0 ? i + n : i];
 }
+/** A key read of a value with no element at the key: E4002. */
+function canonKeyNotFound(): never { canonFail("E4002", "no element at that index or key"); }
 
 /** A read-only Map: set, delete and clear throw. */
 class CanonMap<K, V> extends Map<K, V> {
