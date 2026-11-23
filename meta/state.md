@@ -32,8 +32,7 @@ re-check, JSON repairs) and the owed speed debt (`canon check` about -72% CPU on
 F32 gate); status: [v040-status](handoff/2026-11-23-v040-status.md); logs: [11-22](decisions/log-2026-11-22.md),
 [11-23](decisions/log-2026-11-23.md). In flight: the STRUCT generators, the LK stack.
 **Next:** Louis pushes and publishes 0.3.0; Resource and Scripts move their pin. Louis answers ADR-0027 §0's four calls
-when he likes ([questions](handoff/2026-11-08-louis-questions-v040.md); defaults as written); the v0.4 run starts from
-[the start prompt](handoff/2026-11-08-v040-start-prompt.md) at high effort. v0.5 binary data and v0.6 runtime values
+when he likes ([questions](handoff/2026-11-08-louis-questions-v040.md); defaults as written). v0.5 binary data and v0.6 runtime values
 are direction ([roadmap](handoff/2026-10-31-canon-roadmap-v02-v04.md)); the on-disk cache (Q3) and N1 parked.
 [Plan](plan.md); [handoffs](handoff/README.md).
 `RD_PATCH` applies a diff before `make realdata-compile` (required before every tag, 394).
