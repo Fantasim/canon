@@ -185,10 +185,15 @@ func (t *tr) call(x *ir.Call) string {
 		return mathCall(builtinInt[x.Fn], args)
 	case x.Fn == ir.BuiltinAbs && float:
 		return mathCall(mathAbs, args)
+	case x.Fn == ir.BuiltinSqrt && x.Args[0].Type().Bits == float32Bits:
+		return mathCall(mathFround, []string{fmt.Sprintf(callFormat, t.g.helper(builtinMath[x.Fn]), args[0])}) // the binary64 root rounded once to binary32 (STDLIB.md §2.2)
 	}
 	name := builtinInt[x.Fn]
 	if float && builtinFloat[x.Fn] != "" {
 		name = builtinFloat[x.Fn]
+	}
+	if m := builtinMath[x.Fn]; m != "" {
+		name = m
 	}
 	if name == "" {
 		t.g.failf(ErrMalformed, malformedExpr, x, t.g.at)
