@@ -3,7 +3,6 @@ package gogen_test
 import (
 	"bytes"
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,7 +10,6 @@ import (
 
 	"github.com/fantasim/canonlang/internal/build"
 	"github.com/fantasim/canonlang/internal/diag"
-	gogen "github.com/fantasim/canonlang/internal/gen/go"
 )
 
 const (
@@ -140,7 +138,7 @@ func TestFloat32VectorCodes(t *testing.T) {
 	}
 }
 
-// overflowArg is a project whose test passes a Float past the largest binary32 to a Float32 parameter: the call records a vector of two whose Float32 input is 1e39.
+// overflowArg is a project whose test passes a Float past the largest binary32 to a Float32 parameter: only's call of two holds 1e39 where two takes a Float32.
 var overflowArg = [][2]string{
 	{"project.canon", "project r {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n  }\n  go_module {\n    out: \"example.com/r\"\n  }\n}\n"},
 	{"r/r.canon", "/// A Float past binary32 at a Float32 parameter.\npackage r\n\n/// a.\nexport fn two(a: Float32, b: Float) -> Float32 { return a }\n\n" +
@@ -148,8 +146,8 @@ var overflowArg = [][2]string{
 		"test \"t\" { expect only(1.0e39) fails " + string(eF32) + " }\n\nemit go { out: \"@out/go/r\", package: \"r\" }\n"},
 }
 
-// DECISIONS 534, CONFORMANCE.md §5: a vector whose Float32 input is no binary32 value stops the build with the malformed-IR error naming the input and the fn, never a formatting error of the generated Go. The evaluator of this tree records two's call with a = 1e39; DECISIONS 587 (reserved, run log 2026-11-16 12:15) gives that call no vector, and this test then fails.
-func TestFloat32VectorPastBinary32Stops(t *testing.T) {
+// DECISIONS 587, CONFORMANCE.md §6.1, §6.4: only(1.0e39) converts its argument to two's Float32 width at the argument, E3202 there; the call of two it still makes holds a value no binary32 holds, so it gives no vector and the build succeeds. two keeps its generated vectors, none at 1e39; only's first vector is its test call, with the code the evaluator reports; the module passes `go test`.
+func TestFloat32ArgumentPastBinary32GivesNoVector(t *testing.T) {
 	dir := t.TempDir()
 	for _, file := range overflowArg {
 		path := filepath.Join(dir, filepath.FromSlash(file[0]))
@@ -164,14 +162,43 @@ func TestFloat32VectorPastBinary32Stops(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = p.Build(context.Background(), build.BuildOptions{Check: true})
-	want := gogen.ErrMalformed.Error() + ": the vector value 1e+39 of a is not a finite binary32 value, in two"
-	if !errors.Is(err, gogen.ErrMalformed) || !strings.HasSuffix(err.Error(), want) {
-		t.Errorf("got %v, want an error ending %q", err, want)
+	res, err := p.Build(context.Background(), build.BuildOptions{Check: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range res.Findings.List {
+		t.Errorf("%s %s", f.Code, f.Message)
+	}
+	files := map[string][]byte{}
+	for _, o := range res.Outputs {
+		files[strings.TrimPrefix(o.Path, float32Root)] = o.Content
+	}
+	conf := string(files["go/r/r_conformance_test.go"])
+	if two := fnBlock(t, conf, "TestTwoConformance"); strings.Contains(two, "1e+39") {
+		t.Errorf("two has a vector at 1e+39:\n%s", two)
+	}
+	only := fnBlock(t, conf, "TestOnlyConformance")
+	if first := "}{\n\t\t{1e+39, 0.0, \"" + string(eF32) + "\"},\n"; !strings.Contains(only, first) {
+		t.Errorf("only's vectors do not start with its test call %q:\n%s", first, only)
+	}
+	files["go.mod"] = []byte("module example.com/r\n\ngo " + goVersion(t) + "\n")
+	if out, err := goTest(t, files); err != nil {
+		t.Fatalf("%v\n%s", err, out)
 	}
 }
 
-// DECISIONS 534, 587 (reserved, run log 2026-11-16 12:15), CONFORMANCE.md §6.1, §6.4: the test call m.byCoalesce(2.0) with the reading absent reaches the `??` fallback, so Gauge.byCoalesce's vectors start with its two test calls in evaluation order (present, then absent: 2.0 fails only pair's refinement, E3204) and hold absent vectors on every outcome: y at the bound passes (1.0 + 1.0 * 1.0), a negative y passes (-0.5 + 0.25), and the largest y fails the refinement and overflows the second argument, which is evaluated before the callee's entry checks (E4104).
+// fnBlock is the conformance test function named name, up to its closing brace.
+func fnBlock(t *testing.T, conf, name string) string {
+	t.Helper()
+	start := strings.Index(conf, "func "+name+"(t *testing.T) {")
+	if start < 0 {
+		t.Fatalf("the conformance file has no %s:\n%s", name, conf)
+	}
+	block, _, _ := strings.Cut(conf[start:], "\n}\n")
+	return block
+}
+
+// DECISIONS 534, 587, CONFORMANCE.md §6.1, §6.4: the test call m.byCoalesce(2.0) with the reading absent reaches the `??` fallback, so Gauge.byCoalesce's vectors start with its two test calls in evaluation order (present, then absent: 2.0 fails only pair's refinement, E3204) and hold absent vectors on every outcome: y at the bound passes (1.0 + 1.0 * 1.0), a negative y passes (-0.5 + 0.25), and the largest y fails the refinement and overflows the second argument, which is evaluated before the callee's entry checks (E4104).
 func TestFloat32CoalesceAbsentVectors(t *testing.T) {
 	conf := string(float32Files(t)["go/a/a_conformance_test.go"])
 	const head = "func TestGaugeByCoalesceConformance(t *testing.T) {"
