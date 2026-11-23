@@ -1,0 +1,53 @@
+DECISIONS 589: float range refinements judged at the type's own width; an empty range is E3023 (TYPES.md section 7.4).
+-- a/a.canon --
+package a
+
+/// T.
+type A1 = Float(5.0..=1.0)
+/// T.
+type A2 = Float32(5.0..=1.0)
+/// T.
+type B1 = Float(2.0..2.0)
+/// T.
+type B2 = Float32(2.0..2.0)
+/// T.
+type B3 = Float32(-0.0..0.0)
+/// T.
+type C1 = Float(..-1.7976931348623157e308)
+/// T.
+type C2 = Float32(..-3.4028235e38)
+/// T.
+type Ok1 = Float32(0.5..=0.5)
+/// T.
+type Ok3 = Float32(-3.4028235e38..=3.4028235e38)
+/// T.
+type Ok4 = Float(-1.7976931348623157e308..=1.7976931348623157e308)
+/// T.
+type Ok5 = Float32(..=-3.4028235e38)
+/// T.
+type Ok6 = Float32(1.0..1.0000001)
+/// T.
+type Ok7 = Float32(..3.4028235e38)
+-- findings.txt --
+error[E3023]  a/a.canon:4:17
+  range 5.0..=1.0 is empty
+
+error[E3023]  a/a.canon:6:19
+  range 5.0..=1.0 is empty
+
+error[E3023]  a/a.canon:8:17
+  range 2.0..2.0 is empty
+
+error[E3023]  a/a.canon:10:19
+  range 2.0..2.0 is empty
+
+error[E3023]  a/a.canon:12:19
+  range -0.0..0.0 is empty
+
+error[E3023]  a/a.canon:14:17
+  range ..-1.7976931348623157e308 is empty
+
+error[E3023]  a/a.canon:16:19
+  range ..-3.4028235e38 is empty
+
+7 errors, 0 warnings in 1 package (…)

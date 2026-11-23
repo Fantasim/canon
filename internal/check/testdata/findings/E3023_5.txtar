@@ -1,0 +1,74 @@
+DECISIONS 589 and TYPES.md section 7.4: a named type's own refinements narrow the values a range on it is judged against, through aliases.
+-- a/a.canon --
+package a
+
+/// T.
+type P = Int(0..)
+/// T.
+type P8 = Int8(0..)
+/// T.
+type PF = Float(0.0..)
+/// T.
+type PD = Duration(0ms..)
+/// T.
+type PS = String(1..)
+/// T.
+type Q = P
+/// T.
+type A1 = P(-5..-1)
+/// T.
+type A2 = P(..0)
+/// T.
+type A3 = P8(..=-1)
+/// T.
+type A4 = PF(..-1.0)
+/// T.
+type A5 = PD(..-1ms)
+/// T.
+type A6 = PS(..1)
+/// T.
+type A7 = Q(..0)
+/// T.
+type A9 = P(..=-1)
+/// T.
+type Ok1 = P(0..=0)
+/// T.
+type Ok2 = P(..=0)
+/// T.
+type Ok3 = P8(-5..=0)
+/// T.
+type Ok4 = PF(..=0.0)
+/// T.
+type Ok5 = PD(..=0ms)
+/// T.
+type Ok6 = PS(..=1)
+/// T.
+type Ok7 = Q(..=0)
+/// T.
+type Ok8 = P(..=1000)
+-- findings.txt --
+error[E3023]  a/a.canon:16:13
+  range -5..-1 is empty
+
+error[E3023]  a/a.canon:18:13
+  range ..0 is empty
+
+error[E3023]  a/a.canon:20:14
+  range ..=-1 is empty
+
+error[E3023]  a/a.canon:22:14
+  range ..-1.0 is empty
+
+error[E3023]  a/a.canon:24:14
+  range ..-1ms is empty
+
+error[E3023]  a/a.canon:26:14
+  range ..1 is empty
+
+error[E3023]  a/a.canon:28:13
+  range ..0 is empty
+
+error[E3023]  a/a.canon:30:13
+  range ..=-1 is empty
+
+8 errors, 0 warnings in 1 package (…)

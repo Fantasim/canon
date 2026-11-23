@@ -1,6 +1,7 @@
 package check
 
 import (
+	"math"
 	"regexp"
 	"slices"
 	"strings"
@@ -52,7 +53,7 @@ func (c *checker) refineRegex(env *env, base types.Type, re *syntax.RegexLit) (t
 	return &types.Refined{Of: base, Pattern: pattern}, true
 }
 
-// refineRange folds the bounds (constant expressions of the base type, §15) and builds the range; `lo > hi` is E3023.
+// refineRange folds the bounds (constant expressions of the base type, §15) and builds the range; an empty one is E3023.
 func (c *checker) refineRange(env *env, base types.Type, r *syntax.RangeExpr) (types.Type, bool) {
 	bound, ok := boundType(base)
 	c.info.Types[r] = types.RangeType
@@ -67,7 +68,7 @@ func (c *checker) refineRange(env *env, base types.Type, r *syntax.RangeExpr) (t
 	}
 	b := &types.Bound{HasLo: lo != nil, HasHi: hi != nil, HiIncluded: r.Op == syntax.TokRangeIncl}
 	b.Lo, b.Hi = limitOf(lo, bound), limitOf(hi, bound)
-	if b.HasLo && b.HasHi && emptyBound(b, bound) {
+	if emptyBound(b, bound, base) {
 		c.report(env, diag.E3023.AtEmpty(env.span(r), env.span(r)))
 		return base, false
 	}
@@ -135,12 +136,86 @@ func limitOf(v value.Value, t types.Type) types.Limit {
 	return types.Limit{}
 }
 
-// emptyBound reports a range with no value: lo > hi, or lo >= hi when hi is excluded.
-func emptyBound(b *types.Bound, t types.Type) bool {
+// emptyBound reports a range holding no value of its type: the type's own value set, narrowed by a named type's refinements, meets the range's ends as written (TYPES.md §7.4, DECISIONS 589).
+func emptyBound(b *types.Bound, t, base types.Type) bool {
+	bounds := append(ownRanges(base), b)
 	if t.Kind() == types.Float {
-		return b.Lo.F > b.Hi.F || (!b.HiIncluded && b.Lo.F >= b.Hi.F)
+		return emptyFloatBound(bounds, t)
 	}
-	return b.Lo.I > b.Hi.I || (!b.HiIncluded && b.Lo.I >= b.Hi.I)
+	lo, hi := intDomain(base)
+	for _, r := range bounds {
+		if r.HasLo {
+			lo = max(lo, r.Lo.I)
+		}
+		if !r.HasHi {
+			continue
+		}
+		top := r.Hi.I
+		if !r.HiIncluded {
+			if top == math.MinInt64 {
+				return true
+			}
+			top--
+		}
+		hi = min(hi, top)
+	}
+	return lo > hi
+}
+
+// ownRanges are the range refinements base already carries through its named types, outermost last (TYPES.md §7.4).
+func ownRanges(base types.Type) []*types.Bound {
+	var out []*types.Bound
+	for {
+		switch x := base.(type) {
+		case *types.Refined:
+			if x.Range != nil {
+				out = append(out, x.Range)
+			}
+			base = x.Of
+		case *types.Alias:
+			base = x.Def
+		default:
+			return out
+		}
+	}
+}
+
+// intDomain is the least and greatest value base admits: its type's own limits, or 0.. for a length or count (TYPES.md §7.2).
+func intDomain(base types.Type) (lo, hi int64) {
+	if b, ok := base.Base().(types.Basic); ok {
+		if lo, hi, sized := b.Limits(); sized {
+			return lo, hi
+		}
+	}
+	return 0, math.MaxInt64
+}
+
+// emptyFloatBound is emptyBound at a float's width: every finite value is a candidate, a lower end is always included (GRAMMAR range form).
+func emptyFloatBound(bounds []*types.Bound, t types.Type) bool {
+	lo, hi, hiIncluded := -maxFinite(t), maxFinite(t), true
+	for _, r := range bounds {
+		if r.HasLo {
+			lo = max(lo, r.Lo.F)
+		}
+		if !r.HasHi {
+			continue
+		}
+		switch {
+		case r.Hi.F < hi:
+			hi, hiIncluded = r.Hi.F, r.HiIncluded
+		case r.Hi.F == hi:
+			hiIncluded = hiIncluded && r.HiIncluded
+		}
+	}
+	return lo > hi || (lo == hi && !hiIncluded)
+}
+
+// maxFinite is the largest finite value of t's width; its negation is the lowest.
+func maxFinite(t types.Type) float64 {
+	if isFloat32(t) {
+		return math.MaxFloat32
+	}
+	return math.MaxFloat64
 }
 
 // resolveWhere is `T where p`; p is checked later, `it` of type T, never optional (TYPES.md §7.4).

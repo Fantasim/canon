@@ -1,0 +1,121 @@
+DECISIONS 589 and TYPES.md section 7.4: an empty range over each sized integer, Duration, string length, list and map count, and a float at its width; an excluded upper bound at the type's lowest value, a bound beyond the type's limits, and the edges that stay accepted.
+-- a/a.canon --
+package a
+
+/// T.
+type A1 = Int(..-9223372036854775808)
+/// T.
+type A2 = Int8(..-128)
+/// T.
+type A3 = UInt8(..0)
+/// T.
+type A4 = UInt64(..0)
+/// T.
+type A5 = Int8(-200..-128)
+/// T.
+type A6 = Duration(..-9223372036854ms)
+/// T.
+type A7 = String(..0)
+/// T.
+type A8 = [Int](..0)
+/// T.
+type A9 = {String: Int}(..0)
+/// T.
+type Ok1 = Int8(..=-128)
+/// T.
+type Ok2 = UInt8(..1)
+/// T.
+type Ok3 = String(..1)
+/// T.
+type Ok4 = [Int](..=0)
+/// T.
+type Ok5 = Int8(..-127)
+/// T.
+type Ok6 = Int(..-9223372036854775807)
+/// T.
+type B0 = Int8(..=-129)
+/// T.
+type B1 = Int8(200..)
+/// T.
+type B2 = UInt8(256..=300)
+/// T.
+type B3 = Int8(300..400)
+/// T.
+type B4 = String(..=-1)
+/// T.
+type B5 = [Int](..=-1)
+/// T.
+type B6 = UInt8(..=-1)
+/// T.
+type B7 = Float32(-3.4028235e38..-3.4028235e38)
+/// T.
+type C0 = Int8(-128..=-128)
+/// T.
+type C1 = Int8(127..)
+/// T.
+type C2 = UInt8(255..=300)
+/// T.
+type C3 = Int8(-129..)
+/// T.
+type C4 = UInt8(-1..=0)
+/// T.
+type C5 = Int8(..200)
+/// T.
+type C6 = Int(9223372036854775807..)
+/// T.
+type C7 = Float32(3.4028235e38..)
+/// T.
+type C8 = Float(1.7976931348623157e308..)
+-- findings.txt --
+error[E3023]  a/a.canon:4:15
+  range ..-9223372036854775808 is empty
+
+error[E3023]  a/a.canon:6:16
+  range ..-128 is empty
+
+error[E3023]  a/a.canon:8:17
+  range ..0 is empty
+
+error[E3023]  a/a.canon:10:18
+  range ..0 is empty
+
+error[E3023]  a/a.canon:12:16
+  range -200..-128 is empty
+
+error[E3023]  a/a.canon:14:20
+  range ..-9223372036854ms is empty
+
+error[E3023]  a/a.canon:16:18
+  range ..0 is empty
+
+error[E3023]  a/a.canon:18:17
+  range ..0 is empty
+
+error[E3023]  a/a.canon:20:25
+  range ..0 is empty
+
+error[E3023]  a/a.canon:34:16
+  range ..=-129 is empty
+
+error[E3023]  a/a.canon:36:16
+  range 200.. is empty
+
+error[E3023]  a/a.canon:38:17
+  range 256..=300 is empty
+
+error[E3023]  a/a.canon:40:16
+  range 300..400 is empty
+
+error[E3023]  a/a.canon:42:18
+  range ..=-1 is empty
+
+error[E3023]  a/a.canon:44:17
+  range ..=-1 is empty
+
+error[E3023]  a/a.canon:46:17
+  range ..=-1 is empty
+
+error[E3023]  a/a.canon:48:19
+  range -3.4028235e38..-3.4028235e38 is empty
+
+17 errors, 0 warnings in 1 package (…)

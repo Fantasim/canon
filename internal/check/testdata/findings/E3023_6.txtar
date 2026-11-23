@@ -1,0 +1,43 @@
+DECISIONS 589 and TYPES.md section 7.4: an empty count range on a dependent map and on a keyed list.
+-- a/a.canon --
+package a
+
+/// T.
+record Item {
+  /// Id.
+  id: String
+}
+
+local let items: [Item] keyed by id = []
+
+/// T.
+type V(k: ref items) = Int
+
+/// T.
+type D1 = {k in items: V(k)}(..0)
+/// T.
+type D2 = {k in items: V(k)}(..=-1)
+/// T.
+type DOk = {k in items: V(k)}(..=0)
+/// T.
+type L1 = [Item](..0)
+/// T.
+type LOk = [Item](..1)
+/// T.
+type K1 = [Item](..0) keyed by id
+/// T.
+type KOk = [Item](..1) keyed by id
+-- findings.txt --
+error[E3023]  a/a.canon:15:30
+  range ..0 is empty
+
+error[E3023]  a/a.canon:17:30
+  range ..=-1 is empty
+
+error[E3023]  a/a.canon:21:18
+  range ..0 is empty
+
+error[E3023]  a/a.canon:25:18
+  range ..0 is empty
+
+4 errors, 0 warnings in 1 package (…)
