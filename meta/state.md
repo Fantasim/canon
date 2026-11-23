@@ -1,6 +1,6 @@
 # State — Canon compiler
 
-Updated: 2026-11-16 (v0.4 run paused, 36 units landed; v0.4 decided whole: [ADR-0027](decisions/0027-v04-formulas.md); v0.3.0 tagged locally, not pushed). **v0.3.0, lean generated code** ([ADR-0026](decisions/0026-v03-lean-generated-code.md)):
+Updated: 2026-11-23 (v0.4 run resumed, about 63 units landed; v0.4 decided whole: [ADR-0027](decisions/0027-v04-formulas.md); v0.3.0 tagged locally, not pushed). **v0.3.0, lean generated code** ([ADR-0026](decisions/0026-v03-lean-generated-code.md)):
 every §18 step passed ([final acceptance](decisions/log-2026-11-06.md#final-acceptance-adr-0026-18-step-8-2026-11-07)),
 DECISIONS 430-516, [reply](handoff/2026-11-07-canon-reply-v030.md), release notes for `gh release create --notes-file`
 in [handoff/2026-11-07-release-notes-v030.md](handoff/2026-11-07-release-notes-v030.md). **Louis pushes** `main` and
@@ -28,8 +28,9 @@ re-check, JSON repairs) and the owed speed debt (`canon check` about -72% CPU on
 **Added (2026-11-15): ADR-0027 §26**, two of Sovereign's [generator asks](handoff/2026-11-13-sovereign-emit-asks.md):
 `emit cpp { mode: defines }` (569) and `@files` methods (570, with a dead-Undo Remove fix); asks 2-3 answered with
 `canon.outputs` ([reply](handoff/2026-11-15-canon-reply-emit-asks.md)).
-**Paused (2026-11-16, Louis): the v0.4 run.** 36 of about 120 units on `main` (green, not releasable: C++ stops on
-translated loops); the rest on branches. Resume from [v040-pause](handoff/2026-11-16-v040-pause.md); log: [log 11-15](decisions/log-2026-11-15.md).
+**Resumed (2026-11-22): the v0.4 run.** About 63 of about 120 units on `main` (2026-11-23: batches 10-12 and the
+F32 gate); status: [v040-status](handoff/2026-11-23-v040-status.md); logs: [11-22](decisions/log-2026-11-22.md),
+[11-23](decisions/log-2026-11-23.md). In flight: the STRUCT generators, the LK stack.
 **Next:** Louis pushes and publishes 0.3.0; Resource and Scripts move their pin. Louis answers ADR-0027 §0's four calls
 when he likes ([questions](handoff/2026-11-08-louis-questions-v040.md); defaults as written); the v0.4 run starts from
 [the start prompt](handoff/2026-11-08-v040-start-prompt.md) at high effort. v0.5 binary data and v0.6 runtime values
