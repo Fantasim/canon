@@ -54,14 +54,23 @@ func typeSpan(t TypeRef) span {
 		return wholeInt()
 	}
 	lo, hi, _ := types.Basic{K: t.Kind, Bits: t.Bits, Signed: t.Signed}.Limits()
-	s := span{lo: lo, hi: hi}
-	if r := t.Range; r != nil && r.HasLo {
+	return refined(span{lo: lo, hi: hi}, t.Range)
+}
+
+// refined is s within the integer range refinement r, if any.
+func refined(s span, r *types.Bound) span {
+	if r != nil && r.HasLo {
 		s.lo = max(s.lo, r.Lo.I)
 	}
-	if r := t.Range; r != nil && r.HasHi {
+	if r != nil && r.HasHi {
 		s = meet(s, upTo(r.Hi.I, r.HiIncluded))
 	}
 	return s
+}
+
+// lenSpan is the span of a list's length (CONFORMANCE.md §2.5): its element-count refinement, else 0 to int64's largest.
+func lenSpan(t TypeRef) span {
+	return refined(span{hi: math.MaxInt64}, t.Range)
 }
 
 // upTo is the span of the integers up to end, end included when included.
@@ -375,8 +384,26 @@ func (w *workWalk) spanOf(n PExpr) span {
 		return w.armSpans(x.Arms)
 	case *Coalesce:
 		return union(w.spanOf(x.X), w.spanOf(x.Y))
+	case *Let:
+		return w.letBodySpan(x)
+	case *Unwrap:
+		return w.spanOf(x.X)
+	case *Wrap:
+		return w.spanOf(x.X)
+	case *Len:
+		return lenSpan(x.X.Type())
+	case *NoneLit:
+		return noValue()
 	}
 	return typeSpan(n.Type())
+}
+
+// letBodySpan is the span of a Let's Body, its Name bound to its Value's span.
+func (w *workWalk) letBodySpan(x *Let) span {
+	w.scopes = append(w.scopes, map[string]span{x.Name: w.spanOf(x.Value)})
+	s := w.spanOf(x.Body)
+	w.scopes = w.scopes[:len(w.scopes)-1]
+	return s
 }
 
 // joined is the span of a value of a or of b, a node both share (a match on a Bool whose one arm

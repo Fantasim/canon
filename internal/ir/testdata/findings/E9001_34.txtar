@@ -1,0 +1,76 @@
+CONFORMANCE.md §2.2, §2.6 (DECISIONS 524 (D-STRUCTPARAM), 527 (D-RECRESULT)): a record, variant or ref value is read through its fields, and a record is only returned or copied into a returned record: one bound by `let`, passed, compared, spread, selected from a literal, or returned by a call is E9001 `record`.
+-- a/a.canon --
+package a
+
+/// Stats.
+record Stats {
+  /// Attack.
+  atk: Int
+}
+
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot
+}
+
+/// Stats of n.
+export fn mk(n: Int) -> Stats { return { atk: n } }
+
+/// Bound by a let.
+export fn bound(s: Stats, n: Int) -> Int {
+  let t = s
+  return n
+}
+
+/// Passed.
+export fn passed(s: Stats, n: Int) -> Int { return far(s, n) }
+
+/// Takes stats.
+export fn far(s: Stats, n: Int) -> Int { return s.atk + n }
+
+/// Compared.
+export fn same(s: Stats, t: Stats, v: Shape, w: Shape) -> Bool { return s == t or v == w }
+
+/// Spread.
+export fn spread(s: Stats, n: Int) -> Stats { return { ...s, atk: n } }
+
+/// Selected from a literal.
+export fn picked(n: Int) -> Int { return Stats { atk: n }.atk }
+
+/// A record a call returns.
+export fn called(n: Int) -> Stats { return mk(n) }
+
+test "stats" {
+  let s: Stats = { atk: 1 }
+  expect bound(s, 1) == 1
+  expect passed(s, 1) == 2
+  expect far(s, 1) == 2
+  expect same(s, s, Shape.dot, Shape.dot)
+  expect spread(s, 1).atk == 1
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:20:11
+  s is not allowed in translated function bound: a record, variant or ref value is read through its fields, and a record is only returned or copied into a returned record; pass the fields the computation needs
+
+error[E9001]  a/a.canon:25:56
+  s is not allowed in translated function passed: a record, variant or ref value is read through its fields, and a record is only returned or copied into a returned record; pass the fields the computation needs
+
+error[E9001]  a/a.canon:31:73
+  s == t is not allowed in translated function same: a record, variant or ref value is read through its fields, and a record is only returned or copied into a returned record; pass the fields the computation needs
+
+error[E9001]  a/a.canon:31:83
+  v == w is not allowed in translated function same: a record, variant or ref value is read through its fields, and a record is only returned or copied into a returned record; pass the fields the computation needs
+
+error[E9001]  a/a.canon:34:56
+  ...s is not allowed in translated function spread: a record, variant or ref value is read through its fields, and a record is only returned or copied into a returned record; pass the fields the computation needs
+
+error[E9001]  a/a.canon:37:42
+  Stats { atk: n }.atk is not allowed in translated function picked: a record, variant or ref value is read through its fields, and a record is only returned or copied into a returned record; pass the fields the computation needs
+
+error[E9001]  a/a.canon:40:44
+  mk(n) is not allowed in translated function called: a record, variant or ref value is read through its fields, and a record is only returned or copied into a returned record; pass the fields the computation needs
+
+7 errors, 0 warnings in 1 package (…)

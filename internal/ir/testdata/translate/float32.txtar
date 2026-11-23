@@ -192,7 +192,7 @@ fn Gauge.scaled file=a.canon order=0 kind=translated
   body (*:Float32 (*:Float32 read0:Float32 read1:Float32) param0:Float32)
 fn Gauge.orHalf file=a.canon order=1 kind=translated
   read 0 reading [reading] Float32 opt=true
-  body (*:Float32 (??:Float32 read0:Float32 0.5:Float32) param0:Float32)
+  body (*:Float32 (??:Float32 read0:opt(Float32) 0.5:Float32) param0:Float32)
 fn Gauge.orWide file=a.canon order=2 kind=translated
   read 0 reading [reading] Float32 opt=true
   body (??:Float (convert:Float read0:Float32) param0:Float)

@@ -24,8 +24,11 @@ type translator struct {
 	loopAt   map[Stmt]source.Span        // each loop's head, where E9010 reports
 	callAt   map[*CallFn]source.Span     // each call of an export fn outside a refused construct, where E9001 `recursion` reports
 	open     map[*ForRange]bool          // the loops over an open range `a..`, whose count is unbounded
+	names    map[string]bool             // the names a bound operand must not take (fnNames), filled at the first
+	pre      []Stmt                      // the LetStmts binding a statement's operands, which its block writes first (bindStmt)
 	inside   int                         // > 0 while scanning inside a refused construct: no further E9001 (decision 194)
 	loops    int                         // > 0 inside a loop's body, where `break` and `continue` belong
+	binds    int                         // the bound operands named so far (bindName)
 	badRes   bool
 	refused  bool
 	broken   bool
@@ -64,7 +67,9 @@ func (s *stage) translateFn(u *unit, site *fnSite) *translation {
 		reads: map[string]*pendingRead{}, reported: map[source.Span]bool{}, letOf: map[syntax.Expr]syntax.Stmt{},
 		loopAt: map[Stmt]source.Span{}, callAt: map[*CallFn]source.Span{}, open: map[*ForRange]bool{}, badRes: !resultOK,
 	}
-	return &translation{t: t, body: t.body(site.decl.Body.Stmts), paramsOK: paramsOK, resultOK: resultOK}
+	body := t.body(site.decl.Body.Stmts)
+	t.broken = t.broken || untypedNone(body) // a `none` no place typed: no target writes it (decision 196)
+	return &translation{t: t, body: body, paramsOK: paramsOK, resultOK: resultOK}
 }
 
 // finish gives the fn its Body and Reads, unless something refused or broke it.
@@ -140,17 +145,19 @@ func (t *translator) body(stmts []syntax.Stmt) PExpr {
 	return b
 }
 
-// block is stmts as IR statements, one per source statement, up to the first that never completes (Terminates): the IR stays linear in the source. Every statement is translated, dead ones included, so each finding is reported.
+// block is stmts as IR statements, one per source statement (after the LetStmts binding its operands, bindStmt), up to the first that never completes (Terminates): the IR stays linear in the source. Every statement is translated, dead ones included, so each finding is reported.
 func (t *translator) block(stmts []syntax.Stmt) *Block {
 	b := &Block{T: t.site.fn.Result}
-	done := false
+	outer, done := t.pre, false
 	for _, st := range stmts {
+		t.pre = nil
 		s := t.stmt(st)
 		if s != nil && !done {
-			b.Stmts = append(b.Stmts, s)
+			b.Stmts = append(append(b.Stmts, t.pre...), s)
 			done = terminates(s)
 		}
 	}
+	t.pre = outer
 	return b
 }
 

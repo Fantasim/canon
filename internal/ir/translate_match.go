@@ -3,6 +3,7 @@ package ir
 import (
 	"slices"
 
+	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -27,14 +28,28 @@ func (t *translator) matchExpr(e syntax.Expr) PExpr {
 	if !present(scrut) || slices.ContainsFunc(live, func(a *MatchArm) bool { return !present(a.X) }) {
 		return nil
 	}
+	ty := t.typ(x)
+	for _, a := range live {
+		a.X = t.typedNone(a.X, ty)
+	}
 	if kind != types.Bool {
-		return &Match{T: t.typ(x), X: scrut, Arms: live}
+		return &Match{T: ty, X: scrut, Arms: live}
 	}
 	then, els := t.boolArms(live)
 	if then == nil || els == nil {
 		return nil
 	}
-	return &If{T: t.typ(x), Cond: scrut, Then: then.X, Else: els.X}
+	if !optionalType(t.s.info.Types[syntax.Unparen(x.Scrutinee)]) {
+		return &If{T: ty, Cond: scrut, Then: then.X, Else: els.X}
+	}
+	absent := covering(live, check.NoneIndex)
+	if absent == nil {
+		t.broken = true
+		return nil
+	}
+	return t.bindOnce(scrut, func(v PExpr) PExpr {
+		return &If{T: ty, Cond: t.isNone(v), Then: absent.X, Else: &If{T: ty, Cond: presentValue(v), Then: then.X, Else: els.X}}
+	})
 }
 
 // matchStmt is a `match` statement (CONFORMANCE.md §2.5): a MatchStmt, an IfStmt on a Bool.
@@ -61,16 +76,34 @@ func (t *translator) matchStmt(st syntax.Stmt) Stmt {
 	if then == nil || els == nil {
 		return nil
 	}
-	return &IfStmt{Cond: scrut, Then: then.Body, Else: els.Body}
+	if !optionalType(t.s.info.Types[syntax.Unparen(x.Scrutinee)]) {
+		return &IfStmt{Cond: scrut, Then: then.Body, Else: els.Body}
+	}
+	absent := covering(live, check.NoneIndex)
+	if absent == nil || scrut == nil {
+		t.broken = t.broken || absent == nil
+		return nil
+	}
+	v := t.bindStmt(scrut)
+	inner := &IfStmt{Cond: presentValue(v), Then: then.Body, Else: els.Body}
+	return &IfStmt{Cond: t.isNone(v), Then: absent.Body, Else: &Block{T: t.site.fn.Result, Stmts: []Stmt{inner}}}
 }
 
-// scrutinee is an enum, a Bool or a variant read of self (its case kind, as `is` reads it; DECISIONS 438), and its kind; false refuses the match.
+// scrutinee is an enum, a Bool, an optional of these, or a variant read of self or of a structured parameter (its case kind, as `is` reads it; DECISIONS 438, 520 (D-CTLMATCH)), and its kind, an optional's value's; false refuses the match. An optional Bool, tested then read, is bound once unless a leaf (bindOnce, bindStmt; DECISIONS 525 (D-OPTPARAM)).
 func (t *translator) scrutinee(e syntax.Expr) (PExpr, types.Kind, bool) {
-	switch k := t.kind(e); k {
+	k := t.kind(e)
+	if k == types.Optional {
+		inner, _ := unwrapOptional(t.checked(e))
+		if k = inner.Base().Kind(); k != types.Enum && k != types.Bool {
+			return nil, k, false
+		}
+		return t.expr(e), k, true
+	}
+	switch k {
 	case types.Enum, types.Bool, types.VariantKind: // a Kind is refused at its `.kind`
 		return t.expr(e), k, true
 	case types.Variant:
-		n, isRead := t.selfRead(syntax.Unparen(e), ctxIs)
+		n, isRead := t.rootRead(syntax.Unparen(e), ctxIs)
 		return n, k, isRead
 	case types.Error:
 		t.broken = true // the checker reported it

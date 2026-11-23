@@ -45,9 +45,12 @@ func (t *translator) binary(e syntax.Expr) PExpr {
 	if x.Op == syntax.TokCoalesce {
 		return t.coalesce(x)
 	}
+	if n, isNone := t.noneCompare(x); isNone {
+		return n
+	}
 	op, ok := binaryOps[x.Op]
 	if !ok || !t.operandsFit(op, x.X, x.Y) {
-		t.refuseScan(x, x.X, x.Y)
+		t.refuseScanAs(x, t.operandsRefusal(x.X, x.Y), x.X, x.Y)
 		return nil
 	}
 	a, b := t.expr(x.X), t.expr(x.Y)
@@ -79,6 +82,27 @@ func (t *translator) operandsFit(op Op, x, y syntax.Expr) bool {
 	return kx == types.Enum && ky == types.Enum && t.ordered(x) && t.ordered(y)
 }
 
+// operandsRefusal is the E9001 variant an operator's refusal takes: `list` on a list (`xs + ys`, `x in xs`), `record` on a record, variant or ref value compared (DECISIONS 524 (D-STRUCTPARAM), 526 (D-LISTPARAM)), else `construct`.
+func (t *translator) operandsRefusal(x, y syntax.Expr) func(span, construct source.Span, fn string) *diag.Builder {
+	switch {
+	case t.listOperand(x, y):
+		return diag.E9001.AtList
+	case t.valueOperand(x) || t.valueOperand(y):
+		return diag.E9001.AtRecord
+	}
+	return diag.E9001.AtConstruct
+}
+
+// valueOperand reports an operand that is a record, variant or ref value, read only through its fields.
+func (t *translator) valueOperand(e syntax.Expr) bool {
+	ty := t.s.info.Types[syntax.Unparen(e)]
+	if ty == nil {
+		return false
+	}
+	inner, _ := unwrapOptional(ty)
+	return recordValueKinds[inner.Base().Kind()]
+}
+
 // arithmetic reports `+ - * / %`, the operators before OpNeg.
 func arithmetic(op Op) bool { return op < OpNeg }
 
@@ -92,22 +116,6 @@ func (t *translator) ordered(e syntax.Expr) bool {
 	return ok && en.Ordered
 }
 
-// coalesce is `x ?? y` on an optional path of self (CONFORMANCE.md §2.2); any other left side, an optional parameter included, is refused (E9003 retired, DECISIONS 525 (D-OPTPARAM)).
-func (t *translator) coalesce(x *syntax.BinaryExpr) PExpr {
-	left := syntax.Unparen(x.X)
-	read, isRead := t.selfRead(left, ctxCoalesce)
-	if !isRead {
-		t.refuseScan(x, x.X, x.Y)
-		return nil
-	}
-	read = t.presentWidth(left, read)
-	fallback := t.expr(x.Y)
-	if !present(read, fallback) {
-		return nil
-	}
-	return &Coalesce{T: t.typ(x), X: read, Y: fallback}
-}
-
 // isExpr is `x is c` on a variant-typed path of self: the pure function receives its case kind (CONFORMANCE.md §2.2).
 func (t *translator) isExpr(e syntax.Expr) PExpr {
 	x := e.(*syntax.IsExpr)
@@ -116,7 +124,7 @@ func (t *translator) isExpr(e syntax.Expr) PExpr {
 		t.refuseScan(x, x.X)
 		return nil
 	}
-	read, isRead := t.selfRead(syntax.Unparen(x.X), ctxIs)
+	read, isRead := t.rootRead(syntax.Unparen(x.X), ctxIs)
 	if !isRead {
 		t.refuseScan(x, x.X)
 		return nil

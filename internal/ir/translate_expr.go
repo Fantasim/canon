@@ -2,6 +2,8 @@ package ir
 
 import (
 	"github.com/fantasim/canonlang/internal/check"
+	"github.com/fantasim/canonlang/internal/diag"
+	"github.com/fantasim/canonlang/internal/source"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
@@ -22,12 +24,19 @@ func init() {
 		syntax.KindBinaryExpr: (*translator).binary, syntax.KindIsExpr: (*translator).isExpr,
 		syntax.KindSelectorExpr: (*translator).selector, syntax.KindCallExpr: (*translator).call,
 		syntax.KindIfExpr: (*translator).ifExpr, syntax.KindBadExpr: (*translator).bad,
-		syntax.KindMatchExpr: (*translator).matchExpr,
+		syntax.KindMatchExpr: (*translator).matchExpr, syntax.KindNoneLit: (*translator).none,
+		syntax.KindIndexExpr: (*translator).index, syntax.KindBraceLit: (*translator).literalRecord,
+		syntax.KindTypedLit: (*translator).literalRecord, syntax.KindListComp: (*translator).listComp,
 	}
 }
 
 // expr translates e once, then its conversion; the result is kept for fold.
 func (t *translator) expr(e syntax.Expr) PExpr {
+	return t.exprWith(e, true)
+}
+
+// exprWith translates e once, then, when converted, its conversion; the left of `??` is translated without it (optionalOperand).
+func (t *translator) exprWith(e syntax.Expr, converted bool) PExpr {
 	e = syntax.Unparen(e)
 	if n, done := t.exprs[e]; done {
 		return n
@@ -39,35 +48,55 @@ func (t *translator) expr(e syntax.Expr) PExpr {
 		t.refuse(e)
 		t.scanChildren(e)
 	}
-	if n != nil {
+	if n != nil && converted {
 		n = t.convert(e, n)
 	}
 	t.exprs[e] = n
 	return n
 }
 
-// convert applies e's conversion: an integer literal read as a float or a float's width (DECISIONS 534) is portable; a refused one names its `let`; one to a refused result type (E9004) is not judged.
+// convert applies e's conversion where the subset has it (applyConv); a refused one names its `let`; one to a refused result type (E9004) is not judged.
 func (t *translator) convert(e syntax.Expr, n PExpr) PExpr {
 	conv := t.s.info.Conv[e]
 	if conv == nil || (t.badRes && types.Identical(conv.To, t.site.sig.Result)) {
 		return n
 	}
-	if isWidthConv(conv) {
-		return t.widthConv(n, conv)
+	if out, ok := t.applyConv(n, conv); ok {
+		return out
+	}
+	if l := t.letOf[e]; l != nil {
+		t.refuse(l)
+	} else {
+		t.refuse(e)
+	}
+	return nil
+}
+
+// applyConv is n under conv when portable: a float's width (DECISIONS 534), an optional's present value's (presentWidth), an integer literal read as a float, a statically named entry's key, and the wrap of a value into an optional, its inner conversion first, a width one included (CONFORMANCE.md §2.3; DECISIONS 525 (D-OPTPARAM)); false for any other.
+func (t *translator) applyConv(n PExpr, conv *check.Conversion) (PExpr, bool) {
+	switch {
+	case isWidthConv(conv):
+		return t.widthConv(n, conv), true
+	case conv.Kind == check.ConvPresent && isWidthConv(conv.Inner):
+		return t.presentWidth(n, conv), true
+	case conv.Kind == check.ConvWrap:
+		inner := n
+		if conv.Inner != nil {
+			var ok bool
+			if inner, ok = t.applyConv(n, conv.Inner); !ok {
+				return nil, false
+			}
+		}
+		return &Wrap{T: t.s.ref(conv.To), X: inner}, true
 	}
 	lit, isLit := n.(*Lit)
-	if isLit && conv.Kind == check.ConvEntryToRef && isRefLit(lit) {
-		return n // a statically named entry (selector) already holds its key as a ref
+	switch {
+	case isLit && conv.Kind == check.ConvEntryToRef && isRefLit(lit):
+		return n, true // a statically named entry (selector) already holds its key as a ref
+	case isLit && conv.Kind == check.ConvIntLitToFloat:
+		return &Lit{T: t.s.ref(conv.To), V: floatAt(lit.V, widthOf(conv.To))}, true
 	}
-	if conv.Kind != check.ConvIntLitToFloat || !isLit {
-		if l := t.letOf[e]; l != nil {
-			t.refuse(l)
-		} else {
-			t.refuse(e)
-		}
-		return nil
-	}
-	return &Lit{T: t.s.ref(conv.To), V: floatAt(lit.V, widthOf(conv.To))}
+	return nil, false
 }
 
 // isRefLit reports a literal holding a ref's key, what entry builds.
@@ -163,9 +192,12 @@ func (t *translator) ident(e syntax.Expr) PExpr {
 	case check.ObjParam:
 		return t.param(x, o)
 	case check.ObjLocal:
+		if optionalType(o.Type()) {
+			return t.narrowed(x, o.Type(), &LocalRef{T: t.s.ref(o.Type()), Name: o.Name()})
+		}
 		return &LocalRef{T: t.typ(x), Name: o.Name()}
 	case check.ObjField:
-		n, _ := t.selfRead(x, ctxValue)
+		n, _ := t.rootRead(x, ctxValue)
 		return n
 	case check.ObjMember:
 		return t.member(o)
@@ -177,15 +209,18 @@ func (t *translator) ident(e syntax.Expr) PExpr {
 	}
 }
 
-// param is a declared parameter of the fn.
+// param is a declared parameter of the fn, unwrapped where narrowed present; a structured one's value is E9001 `record`, read only through its paths (DECISIONS 524 (D-STRUCTPARAM)).
 func (t *translator) param(x *syntax.IdentExpr, o check.Object) PExpr {
-	for i, p := range t.site.decl.Params {
-		if p.Name != nil && t.s.info.Defs[p.Name] == o && i < len(t.site.fn.Params) {
-			return &ParamRef{T: t.site.fn.Params[i].Type, Index: i}
-		}
+	i := t.paramIndex(o)
+	switch {
+	case i < 0:
+		t.refuse(x)
+		return nil
+	case structured(t.site.fn.Params[i].Type):
+		n, _ := t.rootRead(x, ctxValue)
+		return n
 	}
-	t.refuse(x)
-	return nil
+	return t.narrowed(x, t.site.sig.Params[i], &ParamRef{T: t.site.fn.Params[i].Type, Index: i})
 }
 
 // member is an enum member, by its index in declaration order.
@@ -223,10 +258,15 @@ func (t *translator) selector(e syntax.Expr) PExpr {
 	case o != nil && o.Kind() == check.ObjEntry:
 		return t.entry(x, o)
 	}
-	if n, isRead := t.selfRead(x, ctxValue); isRead {
+	if n, isRead := t.rootRead(x, ctxValue); isRead {
 		return n
 	}
-	t.refuseScan(x, x.X)
+	switch syntax.Unparen(x.X).(type) {
+	case *syntax.BraceLit, *syntax.TypedLit: // a field selected from a literal (CONFORMANCE.md §2.6)
+		t.refuseScanAs(x, diag.E9001.AtRecord, x.X)
+	default:
+		t.refuseScan(x, x.X)
+	}
 	return nil
 }
 
@@ -239,13 +279,13 @@ func (t *translator) ifChain(x *syntax.IfExpr, ty TypeRef) PExpr {
 	cond := t.expr(x.Cond)
 	var then, els PExpr
 	if x.Then != nil {
-		then = t.expr(x.Then.X)
+		then = t.exprAs(x.Then.X, ty)
 	}
 	switch {
 	case x.ElseIf != nil:
 		els = t.ifChain(x.ElseIf, ty)
 	case x.Else != nil:
-		els = t.expr(x.Else.X)
+		els = t.exprAs(x.Else.X, ty)
 	}
 	if !present(cond, then, els) {
 		return nil
@@ -253,7 +293,7 @@ func (t *translator) ifChain(x *syntax.IfExpr, ty TypeRef) PExpr {
 	return &If{T: ty, Cond: cond, Then: then, Else: els}
 }
 
-// scanChildren translates the operands and match-arm values of a refused construct (decision 194); a lambda's or comprehension's names are not the fn's.
+// scanChildren translates the operands and match-arm values of a refused construct (decision 194); a lambda's names are not the fn's (a comprehension's operands are compOperands').
 func (t *translator) scanChildren(e syntax.Expr) {
 	switch e.(type) {
 	case *syntax.LambdaExpr, *syntax.ShorthandLambda, *syntax.ListComp:
@@ -271,34 +311,25 @@ func (t *translator) scanChildren(e syntax.Expr) {
 	})
 }
 
-// refuseScan refuses n, then still translates its operands, a path of self excepted: it is part of n (decision 194).
+// refuseScan refuses n, then still translates its operands, a path of self or of a structured parameter excepted: it is part of n (decision 194).
 func (t *translator) refuseScan(n syntax.Node, operands ...syntax.Expr) {
-	t.refuse(n)
+	t.refuseScanAs(n, diag.E9001.AtConstruct, operands...)
+}
+
+// refuseScanAs is refuseScan in the variant at builds.
+func (t *translator) refuseScanAs(n syntax.Node, at func(span, construct source.Span, fn string) *diag.Builder, operands ...syntax.Expr) {
+	t.refuseAs(n, at)
 	t.within(func() {
 		for _, x := range operands {
-			if x != nil && !t.selfRooted(x) {
+			if x != nil && !t.rooted(x) {
 				t.expr(x)
 			}
 		}
 	})
 }
 
-// selfRooted reports a chain of `.f` rooted at self or at a field named bare.
-func (t *translator) selfRooted(e syntax.Expr) bool {
-	for {
-		switch x := syntax.Unparen(e).(type) {
-		case *syntax.SelfExpr:
-			return true
-		case *syntax.IdentExpr:
-			o := t.s.info.Uses[x]
-			return o != nil && o.Kind() == check.ObjField
-		case *syntax.SelectorExpr:
-			if x.X == nil {
-				return false
-			}
-			e = x.X
-		default:
-			return false
-		}
-	}
+// rooted reports a chain of `.f` rooted at self, at a field named bare or at a structured parameter.
+func (t *translator) rooted(e syntax.Expr) bool {
+	_, ok := t.pathOf(syntax.Unparen(e))
+	return ok
 }

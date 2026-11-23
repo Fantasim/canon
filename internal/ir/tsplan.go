@@ -189,7 +189,7 @@ func (pl *tsNamePlan) origin(name string) string { return pl.p.Name + qnameSep +
 func (pl *tsNamePlan) declareAll() {
 	mod := pl.scope(tsModuleScope)
 	for _, h := range tsHelpers { // every helper name, used or not (DECISIONS 278)
-		pl.declare(mod, h, tsHelperOrigin, nil)
+		pl.declare(mod, h, "the TypeScript helper block", nil)
 	}
 	pl.declareImports(mod)
 	for _, c := range pl.p.Consts {

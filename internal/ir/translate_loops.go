@@ -30,22 +30,14 @@ func (t *translator) forStmt(st syntax.Stmt) Stmt {
 	return nil
 }
 
-// listSource reports a list parameter or a read of self or of a structured parameter, the lists a loop iterates (CONFORMANCE.md §2.5; DECISIONS 524 (D-STRUCTPARAM), 526 (D-LISTPARAM)); a list local is not one.
+// listSource reports a list parameter or a read of self or of a structured parameter, the lists a loop iterates and `len()` and an index read (CONFORMANCE.md §2.2, §2.5; DECISIONS 524 (D-STRUCTPARAM), 526 (D-LISTPARAM)); a list local is not one.
 func (t *translator) listSource(e syntax.Expr) bool {
-	root := syntax.Unparen(e)
-	for {
-		sel, isSel := root.(*syntax.SelectorExpr)
-		if !isSel || sel.X == nil {
-			break
-		}
-		root = syntax.Unparen(sel.X)
-	}
-	if id, isName := root.(*syntax.IdentExpr); isName {
+	if id, isName := syntax.Unparen(e).(*syntax.IdentExpr); isName {
 		if o := t.s.info.Uses[id]; o != nil && o.Kind() == check.ObjParam {
 			return true
 		}
 	}
-	return t.selfRooted(e)
+	return t.rooted(e)
 }
 
 // scanLoop translates the header and body of a loop left out, the body inside the loop (decision 194).

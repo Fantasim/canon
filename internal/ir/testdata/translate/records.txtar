@@ -1,0 +1,186 @@
+CONFORMANCE.md §2.6 (DECISIONS 527 (D-RECRESULT)): a translated function returns a record it builds. A record literal, typed or
+not, is a RecordLit of its written fields in the order written, each at its field's type (an optional field wrapped or none, a
+Float32 field given a Float a Convert; a field with a constant default left out), a record field a nested literal or a copy;
+a record path of self or of a structured parameter is a copy, every field in declaration order, an optional sub-record an `if` on
+its presence; a returned `if` has record branches; an optional result takes `none`, a literal wrapped or a copy of an optional
+path. A record of another package is built alike.
+-- b/b.canon --
+package b
+
+/// A foreign point.
+record Spot {
+  /// Its x.
+  x: Int
+  /// Its tag.
+  tag: String?
+}
+
+emit go { out: "@features/b", package: "b" }
+-- a/a.canon --
+package a
+
+import b { Spot }
+
+/// Stats.
+record Stats {
+  /// Attack.
+  atk: Int16(0..=100)
+  /// Speed.
+  speed: Float32
+}
+
+/// A view.
+record View {
+  /// The stats.
+  stats: Stats
+  /// A bonus, maybe.
+  bonus: Stats?
+  /// A label.
+  label: String = "plain"
+  /// A level, maybe.
+  level: Int?
+}
+
+/// An item.
+record Item {
+  /// Its stats.
+  stats: Stats
+  /// Its bonus.
+  bonus: Stats?
+
+  /// A view of the item, the level given.
+  export fn shown(self, level: Int) -> View { return { stats: stats, bonus: bonus, level: level } }
+}
+
+/// A typed literal, its fields written out of order, a nested literal and a Float32 field given a Float.
+export fn built(n: Int, x: Float) -> View {
+  return View { level: none, stats: Stats { speed: x * 2.0, atk: n }, label: "x" }
+}
+
+/// A copy of a parameter's record path and of its optional one, in a returned if.
+export fn picked(i: Item, n: Int) -> View {
+  return if n > 0 { { stats: i.stats, bonus: none, level: n } } else { { stats: { atk: n, speed: 1.0 }, bonus: i.bonus, level: none } }
+}
+
+/// An optional result: none, a literal, or a copy of an optional path.
+export fn maybe(i: Item, n: Int) -> Stats? {
+  if n > 1 {
+    return none
+  }
+  if n > 0 {
+    return { atk: n, speed: 0.5 }
+  }
+  return i.bonus
+}
+
+/// A foreign record, built.
+export fn spot(n: Int) -> Spot { return { x: n, tag: "t" } }
+
+test "items" {
+  let s: Stats = { atk: 1, speed: 1.0 }
+  let i: Item = { stats: s, bonus: none }
+  expect i.shown(1).level == 1
+}
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package b dir=b
+package a dir=a
+fn Item.shown file=a.canon order=0 kind=translated
+  read 0 stats_atk [stats atk] Int16(0..=100) opt=false
+  read 1 stats_speed [stats speed] Float32 opt=false
+  read 2 bonus [bonus] Bool opt=false presence
+  read 3 bonus_atk [bonus atk] Int16(0..=100) opt=true
+  read 4 bonus_speed [bonus speed] Float32 opt=true
+  column want1 [stats atk] Int16(0..=100) presence=false opt=false
+  column want2 [stats speed] Float32 presence=false opt=false
+  column want3 [bonus] Bool presence=true opt=false
+  column want4 [bonus atk] Int16(0..=100) presence=false opt=false
+  column want5 [bonus speed] Float32 presence=false opt=false
+  column want6 [label] String presence=false opt=false
+  column want7 [level] Int presence=false opt=true
+  body (record:a.View
+    field0 (copy:a.Stats
+      field0 read0:Int16(0..=100)
+      field1 read1:Float32)
+    field1 (if:opt(a.Stats) read2:Bool
+      then (wrap:opt(a.Stats) (copy:a.Stats
+          field0 (unwrap:Int16(0..=100) read3:opt(Int16(0..=100)))
+          field1 (unwrap:Float32 read4:opt(Float32))))
+      else none:opt(a.Stats))
+    field3 (wrap:opt(Int) param0:Int))
+fn built file=a.canon order=1 kind=translated
+  column want1 [stats atk] Int16(0..=100) presence=false opt=false
+  column want2 [stats speed] Float32 presence=false opt=false
+  column want3 [bonus] Bool presence=true opt=false
+  column want4 [bonus atk] Int16(0..=100) presence=false opt=false
+  column want5 [bonus speed] Float32 presence=false opt=false
+  column want6 [label] String presence=false opt=false
+  column want7 [level] Int presence=false opt=true
+  body (record:a.View
+    field3 none:opt(Int)
+    field0 (record:a.Stats
+      field1 (convert:Float32 (*:Float param1:Float 2:Float))
+      field0 param0:Int)
+    field2 x:String)
+fn picked file=a.canon order=2 kind=translated
+  read 0 i_stats_atk [stats atk] Int16(0..=100) opt=false param=0
+  read 1 i_stats_speed [stats speed] Float32 opt=false param=0
+  read 2 i_bonus [bonus] Bool opt=false param=0 presence
+  read 3 i_bonus_atk [bonus atk] Int16(0..=100) opt=true param=0
+  read 4 i_bonus_speed [bonus speed] Float32 opt=true param=0
+  param 0 i a.Item
+  column want1 [stats atk] Int16(0..=100) presence=false opt=false
+  column want2 [stats speed] Float32 presence=false opt=false
+  column want3 [bonus] Bool presence=true opt=false
+  column want4 [bonus atk] Int16(0..=100) presence=false opt=false
+  column want5 [bonus speed] Float32 presence=false opt=false
+  column want6 [label] String presence=false opt=false
+  column want7 [level] Int presence=false opt=true
+  body (if:a.View (>:Bool param1:Int 0:Int)
+    then (record:a.View
+      field0 (copy:a.Stats
+        field0 read0:Int16(0..=100)
+        field1 read1:Float32)
+      field1 none:opt(a.Stats)
+      field3 (wrap:opt(Int) param1:Int))
+    else (record:a.View
+      field0 (record:a.Stats
+        field0 param1:Int
+        field1 1:Float32)
+      field1 (if:opt(a.Stats) read2:Bool
+        then (wrap:opt(a.Stats) (copy:a.Stats
+            field0 (unwrap:Int16(0..=100) read3:opt(Int16(0..=100)))
+            field1 (unwrap:Float32 read4:opt(Float32))))
+        else none:opt(a.Stats))
+      field3 none:opt(Int)))
+fn maybe file=a.canon order=3 kind=translated
+  read 0 i_bonus [bonus] Bool opt=false param=0 presence
+  read 1 i_bonus_atk [bonus atk] Int16(0..=100) opt=true param=0
+  read 2 i_bonus_speed [bonus speed] Float32 opt=true param=0
+  param 0 i a.Item
+  column wantOk [] Bool presence=true opt=false
+  column want1 [atk] Int16(0..=100) presence=false opt=false
+  column want2 [speed] Float32 presence=false opt=false
+  body {:opt(a.Stats)
+    if (>:Bool param1:Int 1:Int) then {:opt(a.Stats)
+      return none:opt(a.Stats)
+    } else none
+    if (>:Bool param1:Int 0:Int) then {:opt(a.Stats)
+      return (wrap:opt(a.Stats) (record:a.Stats
+          field0 param1:Int
+          field1 0.5:Float32))
+    } else none
+    return (if:opt(a.Stats) read0:Bool
+      then (wrap:opt(a.Stats) (copy:a.Stats
+          field0 (unwrap:Int16(0..=100) read1:opt(Int16(0..=100)))
+          field1 (unwrap:Float32 read2:opt(Float32))))
+      else none:opt(a.Stats))
+  }
+fn spot file=a.canon order=4 kind=translated
+  column want1 [x] Int presence=false opt=false
+  column want2 [tag] String presence=false opt=true
+  body (record:b.Spot
+    field0 param0:Int
+    field1 (wrap:opt(String) t:String))
+0 errors, 0 warnings in 2 packages (…)

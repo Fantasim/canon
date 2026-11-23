@@ -206,7 +206,7 @@ func (pl *GoNamePlan) declareLoads(top *nameScope) {
 
 // declareDataLocals declares the fixed locals of data mode's loaders, each escaped once (CODEGEN.md §3.4, decision 182): an escaped name that is an import too is E8005.
 func (pl *GoNamePlan) declareDataLocals() {
-	sc := pl.scope(goScopeLocals)
+	sc := pl.scope("locals")
 	for _, n := range goDataLocals {
 		pl.declareFixedLocal(sc, n)
 	}

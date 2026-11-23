@@ -12,7 +12,7 @@ import (
 
 // sigPlanSource holds package fns and methods with record, optional, list and reserved-name
 // parameters and record and optional results whose inputs take their columns' names; no body
-// reads a parameter.
+// reads a structured parameter (rows builds its record of a scalar one).
 const sigPlanSource = `package a
 
 /// A point.
@@ -41,8 +41,8 @@ record Pair {
   b: Int?
 }
 
-/// o, whatever want1 and wantOk.
-export fn rows(o: Pair, want1: Int, wantOk: Bool) -> Pair { return o }
+/// A pair of want1, whatever o and wantOk.
+export fn rows(o: Pair, want1: Int, wantOk: Bool) -> Pair { return { a: want1, b: none } }
 
 /// level, whatever wantOk.
 export fn maybe(level: Int?, wantOk: Int) -> Int? { return level }

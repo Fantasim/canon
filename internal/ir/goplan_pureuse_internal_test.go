@@ -25,6 +25,8 @@ func TestFloat32ImportsRT(t *testing.T) {
 		{"widen", &Convert{T: f64, X: read32}, f64, false},
 		{"present round", &Coalesce{T: f32, X: &Convert{T: f32, X: &ReadRef{T: f64}}, Y: read32}, f32, true},
 		{"present widen", &Coalesce{T: f64, X: &Convert{T: f64, X: read32}, Y: &ReadRef{T: f64}}, f64, false},
+		{"optional round", presentAt(f32, f64, read32), f32, true},
+		{"optional widen", presentAt(f64, f32, &ReadRef{T: f64}), f64, false},
 		{"Float32 of an Int", &Call{T: f32, Fn: BuiltinFloat32, Args: []PExpr{&ReadRef{T: i64}}}, f32, false},
 		{"Float32 of a Float", &Call{T: f32, Fn: BuiltinFloat32, Args: []PExpr{&ReadRef{T: f64}}}, f32, true},
 		{"binary32 product", &Binary{T: f32, Op: OpMul, X: read32, Y: read32}, f32, true},
@@ -36,6 +38,45 @@ func TestFloat32ImportsRT(t *testing.T) {
 		u.translated(&ExportFn{Name: c.name, Kind: FnTranslated, Result: c.res, Body: c.body}, false)
 		if u.std[GoRT] != c.rt {
 			t.Errorf("%s: rt imported = %v, want %v", c.name, u.std[GoRT], c.rt)
+		}
+	}
+}
+
+// presentAt is `x ?? y`, x an optional parameter of width from changing to the width to (CONFORMANCE.md §2.3): If(IsNone(x), y, Convert(Unwrap(x))).
+func presentAt(to, from TypeRef, y PExpr) PExpr {
+	x := &ParamRef{T: TypeRef{Kind: types.Optional, Elem: &from}}
+	return &If{T: to, Cond: &IsNone{T: TypeRef{Kind: types.Bool}, X: x}, Then: y, Else: &Convert{T: to, X: &Unwrap{T: from, X: x}}}
+}
+
+// CONFORMANCE.md §2.6, §3 (DECISIONS 525-527): rt for an index (rt.Index, E4002) and for a record literal's field whose store checks, none for a copy, a length, a wrap or an absence test; a built record of another package, and the enum of a none, import that package, and a node of this package's types imports none.
+func TestStructuredNodesImports(t *testing.T) {
+	i64 := TypeRef{Kind: types.Int, Bits: types.IntType.Bits, Signed: true}
+	i8 := TypeRef{Kind: types.Int, Bits: 8, Signed: true}
+	list := TypeRef{Kind: types.List, Elem: &i64}
+	own := &Record{Pkg: "a", Name: "Plain", Fields: []*Field{{Name: "n", Type: i64}, {Name: "s", Type: i8}}}
+	foreign := &Record{Pkg: "b", Name: "Spot", Fields: []*Field{{Name: "x", Type: i64}}}
+	tone := TypeRef{Kind: types.Optional, Elem: &TypeRef{Kind: types.Enum, Named: &Enum{Pkg: "c", Name: "Tone"}}}
+	ownT, foreignT := TypeRef{Kind: types.Record, Named: own}, TypeRef{Kind: types.Record, Named: foreign}
+	read := &ReadRef{T: i64}
+	for _, c := range []struct {
+		name string
+		body PExpr
+		rt   bool
+		pkg  string
+	}{
+		{"index", &Index{T: i64, X: &ReadRef{T: list}, I: read}, true, ""},
+		{"length", &Len{T: i64, X: &ReadRef{T: list}}, false, ""},
+		{"unchecked field", &RecordLit{T: ownT, Fields: []RecordField{{Index: 0, X: read}}}, false, ""},
+		{"sized field", &RecordLit{T: ownT, Fields: []RecordField{{Index: 1, X: read}}}, true, ""},
+		{"copy", &RecordLit{T: ownT, Copy: true, Fields: []RecordField{{Index: 1, X: read}}}, false, ""},
+		{"foreign record", &RecordLit{T: foreignT, Fields: []RecordField{{Index: 0, X: read}}}, false, "b"},
+		{"none of a foreign enum", &NoneLit{T: tone}, false, "c"},
+		{"wrap and absence", &IsNone{T: TypeRef{Kind: types.Bool}, X: &Wrap{T: TypeRef{Kind: types.Optional, Elem: &i64}, X: read}}, false, ""},
+	} {
+		u := &goImportUse{own: "a", std: map[string]bool{}, pkgs: map[string]bool{}}
+		u.pexpr(c.body)
+		if u.std[GoRT] != c.rt || c.pkg != "" && !u.pkgs[c.pkg] || c.pkg == "" && len(u.pkgs) > 0 {
+			t.Errorf("%s: rt imported = %v, packages %v; want rt %v and package %q", c.name, u.std[GoRT], u.pkgs, c.rt, c.pkg)
 		}
 	}
 }

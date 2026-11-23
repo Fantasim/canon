@@ -100,7 +100,7 @@ fn Potion.score file=potion.canon order=3 kind=translated
   read 3 bonus_grade [bonus grade] pipeline.Grade opt=true
   read 4 isStrong [isStrong] Bool opt=false
   body {:Int
-    let base = (??:Int read2:Int 0:Int)
+    let base = (??:Int read2:opt(Int) 0:Int)
     if read4:Bool then {:Int
       return (+:Int base:Int param0:Int)
     } else {:Int
@@ -108,7 +108,7 @@ fn Potion.score file=potion.canon order=3 kind=translated
         return (neg:Int param0:Int)
       } else none
     }
-    if (>:Bool (??:pipeline.Grade read3:pipeline.Grade low:pipeline.Grade) mid:pipeline.Grade) then {:Int
+    if (>:Bool (??:pipeline.Grade read3:opt(pipeline.Grade) low:pipeline.Grade) mid:pipeline.Grade) then {:Int
       if (>:Bool param0:Int 0:Int) then {:Int
         return param1:Int
       } else none

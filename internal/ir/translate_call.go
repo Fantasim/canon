@@ -2,6 +2,7 @@ package ir
 
 import (
 	"github.com/fantasim/canonlang/internal/check"
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -23,7 +24,10 @@ func (t *translator) call(e syntax.Expr) PExpr {
 		t.broken = true
 		return nil
 	}
-	if n, isRead := t.selfRead(x, ctxValue); isRead {
+	if n, isRead := t.rootRead(x, ctxValue); isRead {
+		return n
+	}
+	if n, isList := t.listMethod(x, c); isList {
 		return n
 	}
 	if t.variantCall(x, c) {
@@ -58,7 +62,11 @@ func (t *translator) callFn(x *syntax.CallExpr, obj check.Object) PExpr {
 		t.refuseScan(x, argValues(x)...)
 		return nil
 	}
-	args := t.args(x)
+	if res, _ := unwrapOptional(site.sig.Result); structuredRecord(res) != nil { // a call's record is neither a literal nor a copy, so nothing returns it (CONFORMANCE.md §2.6; DECISIONS 527, 590)
+		t.refuseScanAs(x, diag.E9001.AtRecord, argValues(x)...)
+		return nil
+	}
+	args := t.argsAs(x, site.fn.Params)
 	if args == nil {
 		return nil
 	}
@@ -85,9 +93,18 @@ func inOrder(x *syntax.CallExpr, d *syntax.FnDecl) bool {
 
 // args translates a call's arguments; nil when one is missing.
 func (t *translator) args(x *syntax.CallExpr) []PExpr {
+	return t.argsAs(x, nil)
+}
+
+// argsAs translates a call's arguments, a `none` taking its parameter's type; nil when one is missing.
+func (t *translator) argsAs(x *syntax.CallExpr, params []*Param) []PExpr {
 	out := make([]PExpr, len(x.Args))
 	for i, a := range x.Args {
-		out[i] = t.expr(a.Value)
+		if i < len(params) {
+			out[i] = t.exprAs(a.Value, params[i].Type)
+		} else {
+			out[i] = t.expr(a.Value)
+		}
 	}
 	if !present(out...) {
 		return nil
@@ -98,7 +115,11 @@ func (t *translator) args(x *syntax.CallExpr) []PExpr {
 // builtin calls the built-in or conversion spec describes, positional arguments of its kinds (CONFORMANCE.md §3); a zero spec is refused.
 func (t *translator) builtin(x *syntax.CallExpr, spec builtinSpec) PExpr {
 	if !t.builtinFits(x, spec) {
-		t.refuseScan(x, argValues(x)...)
+		at := diag.E9001.AtConstruct
+		if t.listOperand(argValues(x)...) { // `min(xs)`: a loop's (DECISIONS 526 (D-LISTPARAM))
+			at = diag.E9001.AtList
+		}
+		t.refuseScanAs(x, at, argValues(x)...)
 		return nil
 	}
 	args := t.args(x)

@@ -190,7 +190,7 @@ func (pl *GoNamePlan) memberNames(t Type) {
 
 // declareVectorFields names the test's vector struct fields: each input's local, with `_` when it is want or code, the template's own fields (CONFORMANCE.md §7.2), and the test's *testing.T, escaped once against the imported Canon packages.
 func (pl *GoNamePlan) declareVectorFields(p *GoPure) {
-	sc, fn := pl.scope(p.Test+goVectorsScope), p.fn
+	sc, fn := pl.scope(p.Test+" vectors"), p.fn
 	own := vectorOwn(fn, goOKSuffix)
 	for _, n := range own {
 		pl.declare(sc, n, p.Test, fn)
@@ -275,7 +275,7 @@ func (pl *GoNamePlan) declareConformanceImports(fns []*ExportFn, show bool) {
 			u.std[goMath] = u.std[goMath] || c.Type.Kind == types.Float
 		}
 	}
-	pl.declareUsed(pl.scope(goScopeConformance), u)
+	pl.declareUsed(pl.scope("conformance imports"), u)
 }
 
 // conformanceMath reports a parameter whose candidates include an int64 limit or -0.0, which the test writes through math (CONFORMANCE.md §6.2): an Int or a Float, or an optional or a list of one, whose candidates hold T's.

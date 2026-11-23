@@ -1,0 +1,62 @@
+CONFORMANCE.md §2.2, §2.5 (DECISIONS 522 (D-CTLFOR), 526 (D-LISTPARAM), 590): a list read through an optional step (here narrowed present) or through a case is E9006 `read`, named by its optional type; the `for` over it is refused with it and leaves its variable no value, so a loop bounded by it reports no E9010 beside the E9006.
+-- a/a.canon --
+package a
+
+/// Counts.
+record Counts {
+  /// Its counts.
+  counts: [Int]
+}
+
+/// A bag.
+record Bag {
+  /// Its counts, maybe.
+  extra: Counts?
+
+  /// Sums below each count.
+  export fn spread(self, n: Int) -> Int {
+    var t = n
+    if extra != none {
+      for c in extra.counts {
+        for j in 0..c {
+          t += j
+        }
+      }
+    }
+    return t
+  }
+}
+
+/// A load.
+variant Load {
+  /// None.
+  empty
+  /// A box.
+  box {
+    /// Its weights.
+    weights: [Int]
+  }
+}
+
+/// The weights of a box, counted.
+export fn weighed(l: Load, n: Int) -> Int {
+  if l is box {
+    return l.weights.len() + n
+  }
+  return n
+}
+
+test "bag" {
+  let b: Bag = { extra: { counts: [1] } }
+  expect b.spread(1) == 1
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9006]  a/a.canon:18:16
+  Bag.spread reads self.extra.counts of type [Int]?: a translated function reads Bool, integers, Float, Float32, String, Duration, enums, lists of these and variants through self and its record parameters, never a ref, a map or a list of records; pass the value the body needs as a parameter
+
+error[E9006]  a/a.canon:42:12
+  weighed reads l.weights of type [Int]?: a translated function reads Bool, integers, Float, Float32, String, Duration, enums, lists of these and variants through self and its record parameters, never a ref, a map or a list of records; pass the value the body needs as a parameter
+
+2 errors, 0 warnings in 1 package (…)

@@ -89,15 +89,6 @@ func isWidthConv(conv *check.Conversion) bool {
 	return conv != nil && (conv.Kind == check.ConvFloatWiden || conv.Kind == check.ConvFloatRound)
 }
 
-// presentWidth is a ?? operand's read under Present of a width conversion: a Convert of the read's present value, T its element at the new width (TYPES.md §6.2).
-func (t *translator) presentWidth(left syntax.Expr, read PExpr) PExpr {
-	conv := t.s.info.Conv[left]
-	if read == nil || conv == nil || conv.Kind != check.ConvPresent || !isWidthConv(conv.Inner) {
-		return read
-	}
-	return &Convert{T: t.s.ref(widthOf(conv.Inner.To)), X: read}
-}
-
 // widthConversion is `Float(x)` of a Float32 x, its widening, or `Float32(x)` of one, x itself (STDLIB.md §2.1); false for any other call, a built-in.
 func (t *translator) widthConversion(x *syntax.CallExpr, spec builtinSpec) (PExpr, bool) {
 	toFloat32 := spec.fn == BuiltinFloat32

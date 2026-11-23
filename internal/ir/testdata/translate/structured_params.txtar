@@ -1,0 +1,147 @@
+CONFORMANCE.md §2.1, §2.3 (DECISIONS 524 (D-STRUCTPARAM)): a structured parameter is read through its paths, as self is. Each read
+is named `<param>_<path>` (the parameter itself `<param>`: a variant's case kind), self's reads come first, then each structured
+parameter's in parameter order, each by field declaration order, depth first, a precomputed method after the fields; a self read
+named like a structured read takes `self_`. A path goes through records, optional records (the read is then optional) and a case
+the checker narrowed the variant to (`v_box_side`, optional, unwrapped where narrowed); a foreign record is read through its
+fields alike, and a precomputed method of the parameter's record is read like a field. Two record parameters each have their
+own prefix, and a path read twice is one read.
+-- b/b.canon --
+package b
+
+/// A foreign point.
+record Spot {
+  /// Its x.
+  x: Int
+  /// Its y.
+  y: Int
+}
+
+emit go { out: "@features/b", package: "b" }
+-- a/a.canon --
+package a
+
+import b { Spot }
+
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot
+  /// A box.
+  box {
+    /// Its side.
+    side: Int
+  }
+}
+
+/// Stats.
+record Stats {
+  /// Attack.
+  atk: Int
+  /// Defence.
+  def: Int16(0..=100)
+}
+
+/// An item.
+record Item {
+  /// Its stats.
+  stats: Stats
+  /// A bonus, maybe.
+  bonus: Stats?
+  /// Its weight.
+  weight: Int
+
+  /// Twice the weight, stored.
+  export fn heavy(self) -> Int { return weight * 2 }
+}
+
+/// A holder whose own field is named like a structured read.
+record Holder {
+  /// Clashes with i_weight.
+  i_weight: Int
+  /// Its level.
+  level: Int
+
+  /// The level, the clashing field, then the item's weight.
+  export fn sum(self, i: Item, n: Int) -> Int { return level + i_weight + i.weight + n }
+}
+
+/// Reads of a record parameter: nested, optional, a precomputed method, and the same path twice.
+export fn power(i: Item, n: Int) -> Int {
+  return i.stats.def + i.stats.atk + (i.bonus?.atk ?? 0) + i.heavy() + i.stats.atk + n
+}
+
+/// Two record parameters and a foreign one, each with its own prefix, in parameter order.
+export fn far(s: Spot, j: Item, k: Item, n: Int) -> Int { return k.weight + j.weight + s.y + s.x + n }
+
+/// The case kind of a variant parameter, then a field of the case it is narrowed to.
+export fn side(v: Shape, n: Int) -> Int {
+  if v is box {
+    return v.side + n
+  }
+  return n
+}
+
+/// An optional record parameter: its fields through `?.`, then narrowed.
+export fn opt(q: Stats?, n: Int) -> Int {
+  if q != none {
+    return q.atk + n
+  }
+  return q?.def ?? n
+}
+
+test "reads" {
+  let s: Stats = { atk: 1, def: 2 }
+  let i: Item = { stats: s, bonus: none, weight: 3 }
+  let h: Holder = { i_weight: 1, level: 2 }
+  expect h.sum(i, 1) == 7
+}
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package b dir=b
+package a dir=a
+fn Item.heavy file=a.canon order=0 kind=precomputed
+fn Holder.sum file=a.canon order=1 kind=translated
+  read 0 self_i_weight [i_weight] Int opt=false
+  read 1 level [level] Int opt=false
+  read 2 i_weight [weight] Int opt=false param=0
+  param 0 i a.Item
+  body (+:Int (+:Int (+:Int read1:Int read0:Int) read2:Int) param1:Int)
+fn power file=a.canon order=2 kind=translated
+  read 0 i_stats_atk [stats atk] Int opt=false param=0
+  read 1 i_stats_def [stats def] Int16(0..=100) opt=false param=0
+  read 2 i_bonus_atk [bonus atk] Int opt=true param=0
+  read 3 i_heavy [heavy] Int opt=false param=0
+  param 0 i a.Item
+  body (+:Int (+:Int (+:Int (+:Int (+:Int read1:Int16(0..=100) read0:Int) (??:Int read2:opt(Int) 0:Int)) read3:Int) read0:Int) param1:Int)
+fn far file=a.canon order=3 kind=translated
+  read 0 s_x [x] Int opt=false param=0
+  read 1 s_y [y] Int opt=false param=0
+  read 2 j_weight [weight] Int opt=false param=1
+  read 3 k_weight [weight] Int opt=false param=2
+  param 0 s b.Spot
+  param 1 j a.Item
+  param 2 k a.Item
+  body (+:Int (+:Int (+:Int (+:Int read3:Int read2:Int) read1:Int) read0:Int) param3:Int)
+fn side file=a.canon order=4 kind=translated
+  read 0 v [] a.Shape opt=false param=0
+  read 1 v_box_side [box side] Int opt=true param=0
+  param 0 v a.Shape
+  body {:Int
+    if (is case1 read0:a.Shape) then {:Int
+      return (+:Int (unwrap:Int read1:opt(Int)) param1:Int)
+    } else none
+    return param1:Int
+  }
+fn opt file=a.canon order=5 kind=translated
+  read 0 q [] Bool opt=false param=0 presence
+  read 1 q_atk [atk] Int opt=true param=0
+  read 2 q_def [def] Int16(0..=100) opt=true param=0
+  param 0 q opt(a.Stats)
+  body {:Int
+    if read0:Bool then {:Int
+      return (+:Int (unwrap:Int read1:opt(Int)) param1:Int)
+    } else none
+    return (??:Int read2:opt(Int16(0..=100)) param1:Int)
+  }
+0 errors, 0 warnings in 2 packages (…)

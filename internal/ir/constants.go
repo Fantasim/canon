@@ -72,19 +72,19 @@ const (
 
 // The built-in functions and conversions of the portable subset, by name (CONFORMANCE.md §2.2).
 const (
-	fnMin      = "min"
-	fnMax      = "max"
-	convFloat  = "Float"
-	convInt    = "Int"
-	minMinMax  = 2
-	clampArity = 3
-	workCap    = 1_000_000 // the most work of a translated loop no other encloses (CONFORMANCE.md §2.5)
+	fnMin         = "min"
+	fnMax         = "max"
+	listLenMethod = "len"
+	convFloat     = "Float"
+	convInt       = "Int"
+	minMinMax     = 2
+	clampArity    = 3
+	workCap       = 1_000_000 // the most work of a translated loop no other encloses (CONFORMANCE.md §2.5)
 )
 
-// Where a path of self is read.
+// Where a path is read.
 const (
 	ctxValue readCtx = iota
-	ctxCoalesce
 	ctxIs
 )
 
@@ -151,6 +151,10 @@ const (
 	boolFalse      = "false"
 	boolTrue       = "true"
 	cppReservedRun = "__"
+	canonSelf      = "self"
+	selfPrefix     = canonSelf + underscore
+	presenceMark   = "?"
+	boundStem      = "opt"
 )
 
 // Limits and fixed spellings stage E composes.
@@ -337,26 +341,24 @@ const inputFieldPlaceholder = "{%s}"
 
 // Data mode's generated names and its loaders' fixed locals (CODEGEN.md §3.3, §5.9–§6.1).
 const (
-	goSchemaSuffix     = "Schema"
-	goLoadPrefix       = "Load"
-	goLoadLocalPrefix  = "load"
-	goDecodePrefix     = "decode"
-	branchesPrefix     = "branches" // a build-time branch table, Go and TS (CODEGEN.md §5.6, DECISIONS 350)
-	goResolvePrefix    = "resolve"
-	goSnapshotSuffix   = "Snapshot"
-	goStoreSuffix      = "Store" // also the store variable
-	goJSONRowID        = "jsonRowID"
-	goJSONTable        = "jsonTable"
-	goJSONMap          = "jsonMap"
-	goJSONKeyPath      = "jsonKeyPath"
-	goPublicDecode     = CppDecode // types mode's public Decode<T> (CODEGEN.md §5.13)
-	goTextFileSuffix   = "File"    // a @text fn's types-mode Decode<Fn>File (DECISIONS 340)
-	goJSONDocument     = "jsonDocument"
-	goPkgSuffix        = "pkg" // the alias of an import Go-named like a predeclared identifier, maxpkg (CODEGEN.md §3.4)
-	goJSONDuration     = "jsonDuration"
-	goScopeLocals      = "locals"
-	goScopeConformance = "conformance imports"
-	goInt64Bits        = 64
+	goSchemaSuffix    = "Schema"
+	goLoadPrefix      = "Load"
+	goLoadLocalPrefix = "load"
+	goDecodePrefix    = "decode"
+	branchesPrefix    = "branches" // a build-time branch table, Go and TS (CODEGEN.md §5.6, DECISIONS 350)
+	goResolvePrefix   = "resolve"
+	goSnapshotSuffix  = "Snapshot"
+	goStoreSuffix     = "Store" // also the store variable
+	goJSONRowID       = "jsonRowID"
+	goJSONTable       = "jsonTable"
+	goJSONMap         = "jsonMap"
+	goJSONKeyPath     = "jsonKeyPath"
+	goPublicDecode    = CppDecode // types mode's public Decode<T> (CODEGEN.md §5.13)
+	goTextFileSuffix  = "File"    // a @text fn's types-mode Decode<Fn>File (DECISIONS 340)
+	goJSONDocument    = "jsonDocument"
+	goPkgSuffix       = "pkg" // the alias of an import Go-named like a predeclared identifier, maxpkg (CODEGEN.md §3.4)
+	goJSONDuration    = "jsonDuration"
+	goInt64Bits       = 64
 )
 
 // Make hooks, rows and readers of other packages' classes (CODEGEN.md §2.8, §5.9, §5.14; DECISIONS 323).
@@ -376,7 +378,6 @@ const (
 	goTestPrefix        = "Test"
 	goConformanceSuffix = "Conformance"
 	goOKSuffix          = "Ok"
-	goVectorsScope      = " vectors"
 	goTestingLocal      = "t"
 	goCanonCatch        = "canonCatch"
 	goCanonShow         = "canonShow"
@@ -415,7 +416,6 @@ const (
 var tsIdentPattern = regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$]*$`)
 
 const (
-	tsHelperOrigin   = "the TypeScript helper block"
 	tsModuleScope    = "module"
 	tsPureMark       = "$"
 	tsIDSuffix       = "Id"

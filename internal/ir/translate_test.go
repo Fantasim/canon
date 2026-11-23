@@ -193,6 +193,36 @@ func pexprText(n ir.PExpr, indent string) string {
 	case *ir.Block:
 		return blockText(x, indent)
 	}
+	return structText(n, indent)
+}
+
+// structText prints the nodes of structured values (DECISIONS 524-527): optionals, lists and records; a record literal one field a line, `copy` marking a copy.
+func structText(n ir.PExpr, indent string) string {
+	in := indent + "  "
+	switch x := n.(type) {
+	case *ir.NoneLit:
+		return fmt.Sprintf("none:%s", typeText(&x.T))
+	case *ir.Wrap:
+		return fmt.Sprintf("(wrap:%s %s)", typeText(&x.T), pexprText(x.X, in))
+	case *ir.Unwrap:
+		return fmt.Sprintf("(unwrap:%s %s)", typeText(&x.T), pexprText(x.X, in))
+	case *ir.IsNone:
+		return fmt.Sprintf("(isnone %s)", pexprText(x.X, in))
+	case *ir.Index:
+		return fmt.Sprintf("(index:%s %s %s)", typeText(&x.T), pexprText(x.X, in), pexprText(x.I, in))
+	case *ir.Len:
+		return fmt.Sprintf("(len:%s %s)", typeText(&x.T), pexprText(x.X, in))
+	case *ir.RecordLit:
+		head := "record"
+		if x.Copy {
+			head = "copy"
+		}
+		out := fmt.Sprintf("(%s:%s", head, typeText(&x.T))
+		for _, f := range x.Fields {
+			out += fmt.Sprintf("\n%sfield%d %s", in, f.Index, pexprText(f.X, in))
+		}
+		return out + ")"
+	}
 	return fmt.Sprintf("?%T", n)
 }
 

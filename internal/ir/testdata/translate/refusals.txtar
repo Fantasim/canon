@@ -1,10 +1,13 @@
 CONFORMANCE.md §2.2, decision 194: a refused comparison still has its operands translated, so the Float its template interpolates is E9005 too; a `let` whose value needs a conversion outside the subset is named by the `let`.
 Round 3 (decision 194 without cascades): inside a refused construct, only codes of another cause
 (E9005 here) are reported, never a second E9001; a receiver, arguments and match-arm values are
-still translated. Under E9004 only returned values skip their conversion: the `let` keeps its E9001.
-DECISIONS 520: a `match` on an optional read is refused at its head until optionals translate, its
-arm values still translated (Bag.named's E9005); one on a Kind is refused at its `.kind`; `named`'s
-match on an enum translates, so only its E9005 stays.
+still translated. Under E9004 only returned values skip their conversion: the `let` binding a variant keeps its
+E9001, `record` (DECISIONS 524 (D-STRUCTPARAM)). DECISIONS 520, 525 (D-OPTPARAM): a `match` on an optional read
+translates, so only Bag.named's E9005 stays; one on a Kind is refused at its `.kind`; `named`'s match on an enum
+translates, so only its E9005 stays; an optional local translates (`kept`). DECISIONS 526 (D-LISTPARAM): a list method
+but `len()` is E9001 `list` (Bag.first). DECISIONS 194: a comprehension's operands are translated, so the ref read in its
+element is E9006 beside its E9001 (Member.lows). DECISIONS 590: a value never none compared with none is E9001 unless a leaf
+(absent): folding it would drop abs's own E4101, and evaluating it for that alone is an expression statement.
 -- a/a.canon --
 package a
 
@@ -35,7 +38,7 @@ record Bag {
   loot: Loot
 
   /// The first item, plus n.
-  export fn first(self, n: Int) -> Int { return self.items[0] + n }
+  export fn first(self, n: Int) -> Int { return (self.items.first() ?? 0) + n }
 
   /// A label per tone.
   export fn named(self, x: Float) -> String {
@@ -83,6 +86,33 @@ export fn maybe(l: Loot) -> Loot? {
   return y
 }
 
+/// A tier.
+record Tier {
+  /// Its rank.
+  rank: Int
+}
+
+/// The tiers.
+let tiers: table Tier = {
+  low { rank: 1 }
+  high { rank: 2 }
+}
+
+/// A member.
+record Member {
+  /// Its tier.
+  tier: ref Tier
+
+  /// The items, through tiers.
+  export fn lows(self, xs: [Int]) -> Int {
+    let ys = [self.tier for x in xs if x > 0]
+    return xs.len()
+  }
+}
+
+/// Whether |n| is none.
+export fn absent(n: Int) -> Bool { return abs(n) == none }
+
 emit go { out: "@features/a", package: "a" }
 -- bodies.txt --
 package a dir=a
@@ -95,7 +125,10 @@ fn Bag.ranked file=a.canon order=2 kind=translated
 fn first file=a.canon order=3 kind=translated
   body none
 fn kept file=a.canon order=4 kind=translated
-  body none
+  body {:Int
+    let y = (wrap:opt(Int) param0:Int)
+    return param0:Int
+  }
 fn prefixed file=a.canon order=5 kind=translated
   body none
 fn named file=a.canon order=6 kind=translated
@@ -105,11 +138,13 @@ fn decimals file=a.canon order=7 kind=translated
 fn maybe file=a.canon order=8 kind=translated
   param 0 l a.Loot
   body none
-error[E9001]  a/a.canon:30:49
-  self.items[0] is not allowed in translated function Bag.first: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
-
-error[E9001]  a/a.canon:34:12
-  match tone is not allowed in translated function Bag.named: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+fn Member.lows file=a.canon order=9 kind=translated
+  param 0 xs list(Int)
+  body none
+fn absent file=a.canon order=10 kind=translated
+  body none
+error[E9001]  a/a.canon:30:50
+  self.items.first() is not allowed in translated function Bag.first: a translated function reads a list only through len(), an index and for; write the computation as a for loop
 
 error[E9005]  a/a.canon:35:17
   x has type Float: translated templates may only interpolate String, integer and enum values
@@ -122,9 +157,6 @@ error[E9001]  a/a.canon:50:44
 
 error[E9005]  a/a.canon:50:46
   x has type Float: translated templates may only interpolate String, integer and enum values
-
-error[E9001]  a/a.canon:54:3
-  let y: Int? = n is not allowed in translated function kept: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
 error[E9001]  a/a.canon:59:58
   s.startsWith("{x}") is not allowed in translated function prefixed: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
@@ -144,4 +176,19 @@ error[E9005]  a/a.canon:70:51
 error[E9004]  a/a.canon:73:29
   translated function maybe returns a.Loot?: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
 
-13 errors, 0 warnings in 1 package (…)
+error[E9001]  a/a.canon:74:18
+  l is not allowed in translated function maybe: a record, variant or ref value is read through its fields, and a record is only returned or copied into a returned record; pass the fields the computation needs
+
+error[E9001]  a/a.canon:97:14
+  [self.tier for x in xs if x > 0] is not allowed in translated function Member.lows: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+error[E9006]  a/a.canon:97:15
+  Member.lows reads self.tier of type ref a.tiers: a translated function reads Bool, integers, Float, Float32, String, Duration, enums, lists of these and variants through self and its record parameters, never a ref, a map or a list of records; pass the value the body needs as a parameter
+
+error[E9001]  a/a.canon:103:43
+  abs(n) is not allowed in translated function absent: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+warning[W3401]  a/a.canon:103:43
+  abs(n) is never none: == has no effect
+
+15 errors, 1 warning in 1 package (…)

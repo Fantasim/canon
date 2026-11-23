@@ -1,0 +1,25 @@
+CONFORMANCE.md §2.2, §2.3 (DECISIONS 524 (D-STRUCTPARAM), 526 (D-LISTPARAM)): a list of records read through a structured parameter, as through self, is E9006 `read`, named by its dotted path; its way out is one list per field the body reads.
+-- a/a.canon --
+package a
+
+/// A point.
+record Point {
+  /// Its x.
+  x: Int
+}
+
+/// A path.
+record Path {
+  /// Its points.
+  points: [Point]
+}
+
+/// The number of points.
+export fn count(p: Path, n: Int) -> Int { return p.points.len() + n }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9006]  a/a.canon:16:50
+  count reads p.points of type [a.Point]: a translated function reads Bool, integers, Float, Float32, String, Duration, enums, lists of these and variants through self and its record parameters, never a ref, a map or a list of records; pass the value the body needs as a parameter
+
+1 error, 0 warnings in 1 package (…)

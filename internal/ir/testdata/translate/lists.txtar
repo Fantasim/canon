@@ -1,0 +1,95 @@
+CONFORMANCE.md §2.2, §2.5, §3 (DECISIONS 526 (D-LISTPARAM)): a list of scalars is a parameter or a read of self or of a structured
+parameter (Read.Type a list), used through `len()` (Len, an Int), `xs[i]` (Index, of the element type, its width and size kept)
+and `for`; it is passed whole to a list parameter. Its element count bounds a loop over `len()` (CONFORMANCE.md §2.5).
+-- a/a.canon --
+package a
+
+/// A bag.
+record Bag {
+  /// Its counts.
+  counts: [Int8]
+  /// Its weights.
+  weights: [Float32]
+
+  /// The first count, plus n.
+  export fn first(self, n: Int) -> Int { return self.counts[0] + n }
+
+  /// A weight, widened.
+  export fn weightAt(self, i: Int, x: Float) -> Float { return weights[i] + x }
+}
+
+/// A holder.
+record Holder {
+  /// Its bag.
+  bag: Bag
+}
+
+/// The length of a list parameter and of a list read through a structured parameter, and the last element.
+export fn sizes(xs: [Int](..10), h: Holder, n: Int) -> Int {
+  return xs.len() + h.bag.counts.len() + xs[-1] + n
+}
+
+/// A loop bounded by an element count.
+export fn upTo(xs: [Int](..10), n: Int) -> Int {
+  var t = n
+  for i in 0..xs.len() {
+    t += xs[i]
+  }
+  return t
+}
+
+/// A list parameter passed whole.
+export fn passed(xs: [Int](..10), n: Int) -> Int { return upTo(xs, n) }
+
+/// A loop over a list read through a structured parameter.
+export fn summed(h: Holder, n: Int) -> Int {
+  var t = n
+  for c in h.bag.counts {
+    t += c
+  }
+  return t
+}
+
+test "bags" {
+  let b: Bag = { counts: [1], weights: [1.0] }
+  expect b.first(1) == 2
+  expect b.weightAt(0, 1.0) == 2.0
+}
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package a dir=a
+fn Bag.first file=a.canon order=0 kind=translated
+  read 0 counts [counts] list(Int8) opt=false
+  body (+:Int (index:Int8 read0:list(Int8) 0:Int) param0:Int)
+fn Bag.weightAt file=a.canon order=1 kind=translated
+  read 0 weights [weights] list(Float32) opt=false
+  body (+:Float (convert:Float (index:Float32 read0:list(Float32) param0:Int)) param1:Float)
+fn sizes file=a.canon order=2 kind=translated
+  read 0 h_bag_counts [bag counts] list(Int8) opt=false param=1
+  param 0 xs list(Int)(..10)
+  param 1 h a.Holder
+  body (+:Int (+:Int (+:Int (len:Int param0:list(Int)(..10)) (len:Int read0:list(Int8))) (index:Int param0:list(Int)(..10) -1:Int)) param2:Int)
+fn upTo file=a.canon order=3 kind=translated
+  param 0 xs list(Int)(..10)
+  body {:Int
+    var t:Int = param1:Int
+    for i in 0:Int..(len:Int param0:list(Int)(..10)) inclusive=false {:Int
+      t:Int := (+:Int t:Int (index:Int param0:list(Int)(..10) i:Int))
+    }
+    return t:Int
+  }
+fn passed file=a.canon order=4 kind=translated
+  param 0 xs list(Int)(..10)
+  body (call upTo:Int param0:list(Int)(..10) param1:Int)
+fn summed file=a.canon order=5 kind=translated
+  read 0 h_bag_counts [bag counts] list(Int8) opt=false param=0
+  param 0 h a.Holder
+  body {:Int
+    var t:Int = param1:Int
+    for c in read0:list(Int8) {:Int
+      t:Int := (+:Int t:Int c:Int8)
+    }
+    return t:Int
+  }
+0 errors, 0 warnings in 1 package (…)

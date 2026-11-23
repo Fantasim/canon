@@ -73,6 +73,29 @@ func pexprChildren(n PExpr) []PExpr {
 	case *Block:
 		return blockChildren(x)
 	}
+	return structChildren(n)
+}
+
+// structChildren are the operands of the nodes of structured values (DECISIONS 524-527): optionals, lists and records; nil for a leaf.
+func structChildren(n PExpr) []PExpr {
+	switch x := n.(type) {
+	case *Wrap:
+		return nodes(x.X)
+	case *Unwrap:
+		return nodes(x.X)
+	case *IsNone:
+		return nodes(x.X)
+	case *Index:
+		return nodes(x.X, x.I)
+	case *Len:
+		return nodes(x.X)
+	case *RecordLit:
+		out := make([]PExpr, 0, len(x.Fields))
+		for _, f := range x.Fields {
+			out = append(out, nodes(f.X)...)
+		}
+		return out
+	}
 	return nil
 }
 

@@ -95,6 +95,29 @@ func (u *goImportUse) node(n PExpr) {
 		for _, s := range x.Stmts {
 			u.stmt(s)
 		}
+	default:
+		u.structNode(n)
+	}
+}
+
+// structNode marks what a node of structured values writes (DECISIONS 525-527): rt.Index for an index (E4002), a none's or a built record's package, and the store checks of each field a record literal writes (CONFORMANCE.md §2.6; a copy checks nothing).
+func (u *goImportUse) structNode(n PExpr) {
+	switch x := n.(type) {
+	case *Index:
+		u.std[GoRT] = true
+	case *NoneLit:
+		u.pkgRef(&x.T)
+	case *RecordLit:
+		u.pkgRef(&x.T)
+		rec, isRec := x.T.Named.(*Record)
+		if x.Copy || !isRec {
+			return
+		}
+		for _, f := range x.Fields {
+			if f.Index >= 0 && f.Index < len(rec.Fields) {
+				u.storeChecks(&rec.Fields[f.Index].Type)
+			}
+		}
 	}
 }
 

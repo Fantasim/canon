@@ -1,0 +1,54 @@
+CONFORMANCE.md §2.2 (DECISIONS 526 (D-LISTPARAM)): a list is read only through `len()`, an index and `for`: any other list method, a slice, an operator or a built-in taking a list, and a comprehension over a list are E9001 `list`, whose way out is a for loop.
+-- a/a.canon --
+package a
+
+/// A bag.
+record Bag {
+  /// Its items.
+  items: [Int]
+
+  /// The first item, or n.
+  export fn first(self, n: Int) -> Int { return self.items.first() ?? n }
+}
+
+/// Whether n is in xs.
+export fn has(xs: [Int], n: Int) -> Bool { return n in xs }
+
+/// n, after a slice.
+export fn head(xs: [Int], n: Int) -> Int {
+  let s = xs[0..2]
+  return n
+}
+
+/// Whether xs holds n.
+export fn holds(xs: [Int], n: Int) -> Bool { return xs.contains(n) }
+
+/// n, after a comprehension.
+export fn doubled(xs: [Int], n: Int) -> Int {
+  let d = [x * 2 for x in xs]
+  return n
+}
+
+test "bag" {
+  let b: Bag = { items: [1] }
+  expect b.first(2) == 1
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:9:49
+  self.items.first() is not allowed in translated function Bag.first: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+error[E9001]  a/a.canon:13:51
+  n in xs is not allowed in translated function has: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+error[E9001]  a/a.canon:17:11
+  xs[0..2] is not allowed in translated function head: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+error[E9001]  a/a.canon:22:53
+  xs.contains(n) is not allowed in translated function holds: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+error[E9001]  a/a.canon:26:11
+  [x * 2 for x in xs] is not allowed in translated function doubled: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+5 errors, 0 warnings in 1 package (…)

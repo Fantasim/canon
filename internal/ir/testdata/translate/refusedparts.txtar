@@ -1,9 +1,9 @@
 CONFORMANCE.md §2.5 (DECISIONS 578): code the function never runs, or that sits inside a construct E9001 refused, counts
 for neither the work cap nor the recursion check. A refused binder arm that returns still ends its match, so the tail
 after a match whose arms all return stays dead (allReturn: no E9010); one that does not leaves the tail live and judged
-(tailLive: E9010). A `for` whose bound or list E9001 refused is itself refused: its body's loops and calls count for
-neither rule (g: no E9001 `recursion` at g(n); spread: no E9010), while a construct its body may not hold is still E9001
-(spread's `while`).
+(tailLive: E9010). A `for` whose bound or list is refused (E9001, or E9006 for a list read through an optional step,
+DECISIONS 590) is itself refused: its body's loops and calls count for neither rule (g: no E9001 `recursion` at g(n);
+spread: no E9010), while a construct its body may not hold is still E9001 (spread's `while`).
 -- a/a.canon --
 package a
 
@@ -61,20 +61,28 @@ record Chest {
   }
 }
 
-/// A bag.
-record Bag {
+/// Counts.
+record Counts {
   /// Its counts.
   counts: [Int]
+}
 
-  /// Loops over a refused read.
+/// A bag.
+record Bag {
+  /// Its counts, maybe.
+  extra: Counts?
+
+  /// Loops over a refused read: a list read through an optional step (DECISIONS 526 (D-LISTPARAM)).
   export fn spread(self, n: Int) -> Int {
     var t = n
-    for c in counts {
-      while t < c {
-        t += 1
-      }
-      for j in 0..n {
-        t += j
+    if extra != none {
+      for c in extra.counts {
+        while t < c {
+          t += 1
+        }
+        for j in 0..n {
+          t += j
+        }
       }
     }
     return t
@@ -116,13 +124,13 @@ error[E9001]  a/a.canon:43:7
 error[E9010]  a/a.canon:50:5
   for i in 0..n can run its body more than 1000000 times in translated function Chest.tailLive, counting the loops it nests and the translated functions it calls; bound it by integer literals or refined values, or compute it at build time in an export fn over finite parameters
 
-error[E9001]  a/a.canon:65:14
-  counts is not allowed in translated function Bag.spread: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+error[E9006]  a/a.canon:72:16
+  Bag.spread reads self.extra.counts of type [Int]?: a translated function reads Bool, integers, Float, Float32, String, Duration, enums, lists of these and variants through self and its record parameters, never a ref, a map or a list of records; pass the value the body needs as a parameter
 
-error[E9001]  a/a.canon:66:7
+error[E9001]  a/a.canon:73:9
   while t < c is not allowed in translated function Bag.spread: generated code has no step budget, so its loops must end by construction; write it as a for over a range whose bounds are integer literals or refined values, or compute it at build time in an export fn over finite parameters
 
-error[E9001]  a/a.canon:83:15
+error[E9001]  a/a.canon:91:15
   helper(n) is not allowed in translated function g: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
 6 errors, 0 warnings in 1 package (…)

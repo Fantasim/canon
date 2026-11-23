@@ -48,18 +48,18 @@ func (t *translator) varStmt(st syntax.Stmt) Stmt {
 	return &VarStmt{Name: x.Name.Name, T: ty, Value: value, Check: written}
 }
 
-// local is a declaration's value, type and written type when its store checks; a storing one (a var, a typed let) of an uncheckable refinement is refused (DECISIONS 575).
+// local is a declaration's value, type and written type when its store checks; a storing one (a var, a typed let) of an uncheckable refinement, an optional's value's included, or of a list whose elements a store would check, is refused (DECISIONS 575; CONFORMANCE.md §2.2: element checks are a list parameter's, on entry).
 func (t *translator) local(decl syntax.Stmt, name *syntax.Ident, written syntax.Type, value syntax.Expr) (PExpr, TypeRef, *TypeRef) {
 	t.letOf[syntax.Unparen(value)] = decl
-	v := t.expr(value)
 	obj := t.s.info.Defs[name]
 	if obj == nil || obj.Type() == nil {
 		t.broken = true
-		return v, TypeRef{Kind: types.Error}, nil
+		return t.expr(value), TypeRef{Kind: types.Error}, nil
 	}
 	ty := obj.Type()
+	v := t.exprAs(value, t.s.ref(ty))
 	_, isLet := decl.(*syntax.LetStmt)
-	if (written != nil || !isLet) && (uncheckable(ty) != nil || isAsset(ty)) {
+	if (written != nil || !isLet) && uncheckedLocal(ty) {
 		t.refuse(decl)
 		v = nil // the value is inside the refused declaration (DECISIONS 578)
 	}
@@ -68,6 +68,12 @@ func (t *translator) local(decl syntax.Stmt, name *syntax.Ident, written syntax.
 		return v, ref, nil
 	}
 	return v, ref, &ref
+}
+
+// uncheckedLocal reports a local type whose store no translation checks: an uncheckable refinement or an asset, on the value or on an optional's value, or a list whose elements a store would check (CONFORMANCE.md §2.2).
+func uncheckedLocal(ty types.Type) bool {
+	inner, _ := unwrapOptional(ty)
+	return uncheckable(ty) != nil || isAsset(ty) || uncheckable(inner) != nil || isAsset(inner) || checkedElements(inner)
 }
 
 // assignStmt is `x = e` or `x op= e`, stored at x's type; an element assignment is refused (CONFORMANCE.md §2.2).
@@ -89,7 +95,7 @@ func (t *translator) assignStmt(st syntax.Stmt) Stmt {
 	if op, isCompound := compoundOps[x.Op]; isCompound {
 		value = t.compound(x, target, op, ty)
 	} else {
-		value = t.expr(x.Value)
+		value = t.exprAs(x.Value, ty)
 	}
 	return &AssignStmt{Name: o.Name(), T: ty, Value: value}
 }
@@ -137,7 +143,16 @@ func (t *translator) returnStmt(st syntax.Stmt) Stmt {
 		t.broken = true // E3019
 		return nil
 	}
-	return &ReturnStmt{X: t.expr(x.Value)}
+	res := t.site.fn.Result
+	switch inner, _ := unwrapOptional(t.site.sig.Result); {
+	case t.badRes && t.valueOperand(x.Value): // a value of the refused result type (E9004) is not judged
+		var n PExpr
+		t.within(func() { n = t.expr(x.Value) })
+		return &ReturnStmt{X: n}
+	case structuredRecord(inner) != nil: // a record result is built (CONFORMANCE.md §2.6)
+		return &ReturnStmt{X: t.typedNone(t.recordValue(x.Value, true), res)}
+	}
+	return &ReturnStmt{X: t.exprAs(x.Value, res)}
 }
 
 // whileStmt is refused, naming `for`: a translated loop ends by construction (CONFORMANCE.md §2.5).

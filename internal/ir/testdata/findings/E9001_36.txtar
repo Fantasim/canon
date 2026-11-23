@@ -1,0 +1,36 @@
+CONFORMANCE.md §2.2, §2.3: a `var`, and a `let` with a written type, of a list whose elements a store would check (a range refinement, a sized integer) is E9001 at its declaration: element checks are a list parameter's, on entry; a `let` without a written type stores nothing (DECISIONS 575). A local of an optional whose value carries an uncheckable refinement is refused alike.
+-- a/a.canon --
+package a
+
+/// n, through a typed let of refined elements.
+export fn f(ys: [Int(0..=9)], n: Int) -> Int {
+  let xs: [Int(0..=9)] = ys
+  let kept = ys
+  return n
+}
+
+/// n, through a var of sized elements.
+export fn g(ys: [Int8], n: Int) -> Int {
+  var xs = ys
+  xs = ys
+  return n
+}
+
+/// n, through a var of an optional with a length.
+export fn h(s: String, n: Int) -> Int {
+  var t: String(1..)? = none
+  return n
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:5:3
+  let xs: [Int(0..=9)] = ys is not allowed in translated function f: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:12:3
+  var xs = ys is not allowed in translated function g: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:19:3
+  var t: String(1..)? = none is not allowed in translated function h: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+3 errors, 0 warnings in 1 package (…)

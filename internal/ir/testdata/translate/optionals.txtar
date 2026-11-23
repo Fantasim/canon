@@ -1,0 +1,418 @@
+CONFORMANCE.md §2.2, §2.3, §2.5 (DECISIONS 520 (D-CTLMATCH), 525 (D-OPTPARAM)): optional values are first-class in a translated body.
+`none` takes the optional type its place gives it (a result, an if branch, a match arm, an argument, a local); a value stored as an
+optional is wrapped; `x == none` is IsNone (`!=` its `not`), an optional record path compared with none is its presence read; a
+use the checker narrowed present is an Unwrap of the parameter, local or read; `??` takes any optional on its left, of its optional
+type; `none ?? y` is y and a left the checker knows present (W3401) is that left, so no target meets a `??` TypeScript refuses, and
+what such a fold drops reads nothing (levelOr, unset). An optional changing float width converts its present value: a `??` left
+read is a Convert of its ReadRef (ratioOr, DECISIONS 534), any other If(IsNone(x), y, Convert(Unwrap(x))); an optional returned,
+bound or passed is If(IsNone(x), None, Wrap(Convert(Unwrap(x)))); x is bound once by a Let when it is no parameter, local or read
+(halfOr, whose own opt1 makes the name opt2; widened). A `match` on an
+optional enum keeps a `none` arm (case [-1]) or a default, the Match reading its scrutinee once whatever it is (tonedOf); one on
+an optional Bool is an absence test, then an `if` on its value, a scrutinee that is no leaf bound once (a let before a statement,
+signed; a Let in an expression, counted, whose loop spans the arms). A match on a variant read of a structured parameter switches
+on its case kind.
+-- a/a.canon --
+package a
+
+/// A tone.
+enum Tone { soft, loud, mid }
+
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot
+  /// A box.
+  box {
+    /// Its side.
+    side: Int
+  }
+}
+
+/// A bag.
+record Bag {
+  /// A bonus, maybe.
+  bonus: Int?
+  /// A ratio, maybe.
+  ratio: Float32?
+  /// A level.
+  level: Int
+
+  /// The bonus, or n.
+  export fn bonusOr(self, n: Int) -> Int { return bonus ?? n }
+
+  /// Whether no bonus is set, and the ratio widened, or x.
+  export fn ratioOr(self, x: Float) -> Float {
+    if bonus == none {
+      return ratio ?? x
+    }
+    return x
+  }
+
+  /// A left never none folds to itself: the fallback reads nothing.
+  export fn levelOr(self, n: Int) -> Int { return n ?? level }
+
+  /// A leaf never none compared with none folds: nothing is read.
+  export fn unset(self, n: Int) -> Bool { return level == none }
+}
+
+/// The optional passed back, wrapped, or none.
+export fn pick(x: Int?, n: Int) -> Int? {
+  if n > 0 {
+    return n
+  }
+  if n < 0 {
+    return none
+  }
+  return x
+}
+
+/// Narrowed uses, an optional local and var, and an optional argument.
+export fn narrowed(x: Int?, n: Int) -> Int {
+  let y = x
+  var z: Int? = none
+  if y != none {
+    z = y + n
+  }
+  if x == none {
+    return pick(none, n) ?? n
+  }
+  return (z ?? 0) + x
+}
+
+/// An if expression of optionals, and a fallback that is optional.
+export fn either(x: Int?, y: Int?, n: Int) -> Int? {
+  return if n > 0 { none } else { x ?? y }
+}
+
+/// `none ?? n` is n; a narrowed left of `??` is that left.
+export fn folded(x: Int?, n: Int) -> Int {
+  if x != none {
+    return x ?? n
+  }
+  return none ?? n
+}
+
+/// A match on an optional Bool parameter, with a none arm.
+export fn flag(b: Bool?, n: Int) -> Int {
+  match b {
+    true => { return 1 }
+    none => { return 2 }
+    _ => { return n }
+  }
+}
+
+/// A match expression on an optional enum, with `_`.
+export fn toned(t: Tone?, n: Int) -> Int {
+  return match t {
+    soft => 1
+    _ => n
+  }
+}
+
+/// A match on a variant read of a structured parameter, the case field read in its arm.
+export fn shaped(v: Shape, n: Int) -> Int {
+  match v {
+    box => { return v.side }
+    dot => { return n }
+  }
+}
+
+/// A Float32 half of n, or none.
+export fn half(n: Int) -> Float32? {
+  if n == 0 {
+    return none
+  }
+  return Float32(n) / 2.0
+}
+
+/// x widened, or y.
+export fn widenedOr(x: Float32?, y: Float) -> Float { return x ?? y }
+
+/// half(n) widened, or opt1: the call is bound once, by a name the fn does not hold.
+export fn halfOr(n: Int, opt1: Float) -> Float { return half(n) ?? opt1 }
+
+/// x widened, or the optional y.
+export fn eitherWide(x: Float32?, y: Float?) -> Float? { return x ?? y }
+
+/// z, kept optional.
+export fn wider(z: Float?, n: Int) -> Float? { return z }
+
+/// x widened, kept optional: bound, returned, passed, and a call's result returned.
+export fn widened(x: Float32?, n: Int) -> Float? {
+  let z: Float? = x
+  if n > 0 {
+    return z
+  }
+  if n < 0 {
+    return half(n)
+  }
+  return wider(x, n)
+}
+
+/// f rounded into an optional Float32.
+export fn rounded(f: Float, n: Int) -> Float32? { return f }
+
+/// Whether n is positive, or none.
+export fn sign(n: Int) -> Bool? {
+  if n == 0 {
+    return none
+  }
+  return n > 0
+}
+
+/// A match statement on a call's optional Bool.
+export fn signed(n: Int) -> Int {
+  match sign(n) {
+    true => { return 1 }
+    false => { return 2 }
+    none => { return n }
+  }
+}
+
+/// A match expression on a call's optional Bool bounds a loop.
+export fn counted(n: Int(0..=10)) -> Int {
+  let hi = match sign(n) {
+    true => 1
+    false => 2
+    none => n
+  }
+  var t = 0
+  for i in 0..hi {
+    t += i
+  }
+  return t
+}
+
+/// A tone for n, or none.
+export fn toneOf(n: Int) -> Tone? {
+  if n == 0 {
+    return none
+  }
+  return Tone.soft
+}
+
+/// A match on a call's optional enum.
+export fn tonedOf(n: Int) -> Int {
+  return match toneOf(n) {
+    soft => 1
+    none => 2
+    _ => n
+  }
+}
+
+test "bags" {
+  let b: Bag = { bonus: 1, ratio: none, level: 3 }
+  expect b.bonusOr(2) == 1
+  expect b.ratioOr(2.0) == 2.0
+}
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package a dir=a
+fn Bag.bonusOr file=a.canon order=0 kind=translated
+  read 0 bonus [bonus] Int opt=true
+  body (??:Int read0:opt(Int) param0:Int)
+fn Bag.ratioOr file=a.canon order=1 kind=translated
+  read 0 bonus [bonus] Int opt=true
+  read 1 ratio [ratio] Float32 opt=true
+  body {:Float
+    if (isnone read0:opt(Int)) then {:Float
+      return (??:Float (convert:Float read1:Float32) param0:Float)
+    } else none
+    return param0:Float
+  }
+fn Bag.levelOr file=a.canon order=2 kind=translated
+  body param0:Int
+fn Bag.unset file=a.canon order=3 kind=translated
+  body false:Bool
+fn pick file=a.canon order=4 kind=translated
+  param 0 x opt(Int)
+  column wantOk [] Bool presence=true opt=false
+  column want [] Int presence=false opt=false
+  body {:opt(Int)
+    if (>:Bool param1:Int 0:Int) then {:opt(Int)
+      return (wrap:opt(Int) param1:Int)
+    } else none
+    if (<:Bool param1:Int 0:Int) then {:opt(Int)
+      return none:opt(Int)
+    } else none
+    return param0:opt(Int)
+  }
+fn narrowed file=a.canon order=5 kind=translated
+  param 0 x opt(Int)
+  body {:Int
+    let y = param0:opt(Int)
+    var z:opt(Int) = none:opt(Int)
+    if (not:Bool (isnone y:opt(Int))) then {:Int
+      z:opt(Int) := (wrap:opt(Int) (+:Int (unwrap:Int y:opt(Int)) param1:Int))
+    } else none
+    if (isnone param0:opt(Int)) then {:Int
+      return (??:Int (call pick:opt(Int) none:opt(Int) param1:Int) param1:Int)
+    } else none
+    return (+:Int (??:Int z:opt(Int) 0:Int) (unwrap:Int param0:opt(Int)))
+  }
+fn either file=a.canon order=6 kind=translated
+  param 0 x opt(Int)
+  param 1 y opt(Int)
+  column wantOk [] Bool presence=true opt=false
+  column want [] Int presence=false opt=false
+  body (if:opt(Int) (>:Bool param2:Int 0:Int)
+    then none:opt(Int)
+    else (??:opt(Int) param0:opt(Int) param1:opt(Int)))
+fn folded file=a.canon order=7 kind=translated
+  param 0 x opt(Int)
+  body {:Int
+    if (not:Bool (isnone param0:opt(Int))) then {:Int
+      return (unwrap:Int param0:opt(Int))
+    } else none
+    return param1:Int
+  }
+fn flag file=a.canon order=8 kind=translated
+  param 0 b opt(Bool)
+  body {:Int
+    if (isnone param0:opt(Bool)) then {:Int
+      return 2:Int
+    } else {:Int
+      if (unwrap:Bool param0:opt(Bool)) then {:Int
+        return 1:Int
+      } else {:Int
+        return param1:Int
+      }
+    }
+  }
+fn toned file=a.canon order=9 kind=translated
+  param 0 t opt(a.Tone)
+  body (match:Int param0:opt(a.Tone)
+      case [0] => 1:Int
+      default => param1:Int)
+fn shaped file=a.canon order=10 kind=translated
+  read 0 v [] a.Shape opt=false param=0
+  read 1 v_box_side [box side] Int opt=true param=0
+  param 0 v a.Shape
+  body {:Int
+    match read0:a.Shape
+      case [1] {:Int
+        return (unwrap:Int read1:opt(Int))
+      }
+      case [0] {:Int
+        return param1:Int
+      }
+      default E8304
+  }
+fn half file=a.canon order=11 kind=translated
+  column wantOk [] Bool presence=true opt=false
+  column want [] Float32 presence=false opt=false
+  body {:opt(Float32)
+    if (==:Bool param0:Int 0:Int) then {:opt(Float32)
+      return none:opt(Float32)
+    } else none
+    return (wrap:opt(Float32) (/:Float32 (Float32:Float32 param0:Int) 2:Float32))
+  }
+fn widenedOr file=a.canon order=12 kind=translated
+  param 0 x opt(Float32)
+  body (if:Float (isnone param0:opt(Float32))
+    then param1:Float
+    else (convert:Float (unwrap:Float32 param0:opt(Float32))))
+fn halfOr file=a.canon order=13 kind=translated
+  body (let opt2 = (call half:opt(Float32) param0:Int)
+    in (if:Float (isnone opt2:opt(Float32))
+      then param1:Float
+      else (convert:Float (unwrap:Float32 opt2:opt(Float32)))))
+fn eitherWide file=a.canon order=14 kind=translated
+  param 0 x opt(Float32)
+  param 1 y opt(Float)
+  column wantOk [] Bool presence=true opt=false
+  column want [] Float presence=false opt=false
+  body (if:opt(Float) (isnone param0:opt(Float32))
+    then param1:opt(Float)
+    else (wrap:opt(Float) (convert:Float (unwrap:Float32 param0:opt(Float32)))))
+fn wider file=a.canon order=15 kind=translated
+  param 0 z opt(Float)
+  column wantOk [] Bool presence=true opt=false
+  column want [] Float presence=false opt=false
+  body param0:opt(Float)
+fn widened file=a.canon order=16 kind=translated
+  param 0 x opt(Float32)
+  column wantOk [] Bool presence=true opt=false
+  column want [] Float presence=false opt=false
+  body {:opt(Float)
+    let z = (if:opt(Float) (isnone param0:opt(Float32))
+      then none:opt(Float)
+      else (wrap:opt(Float) (convert:Float (unwrap:Float32 param0:opt(Float32)))))
+    if (>:Bool param1:Int 0:Int) then {:opt(Float)
+      return z:opt(Float)
+    } else none
+    if (<:Bool param1:Int 0:Int) then {:opt(Float)
+      return (let opt1 = (call half:opt(Float32) param1:Int)
+        in (if:opt(Float) (isnone opt1:opt(Float32))
+          then none:opt(Float)
+          else (wrap:opt(Float) (convert:Float (unwrap:Float32 opt1:opt(Float32))))))
+    } else none
+    return (call wider:opt(Float) (if:opt(Float) (isnone param0:opt(Float32))
+        then none:opt(Float)
+        else (wrap:opt(Float) (convert:Float (unwrap:Float32 param0:opt(Float32))))) param1:Int)
+  }
+fn rounded file=a.canon order=17 kind=translated
+  column wantOk [] Bool presence=true opt=false
+  column want [] Float32 presence=false opt=false
+  body (wrap:opt(Float32) (convert:Float32 param0:Float))
+fn sign file=a.canon order=18 kind=translated
+  column wantOk [] Bool presence=true opt=false
+  column want [] Bool presence=false opt=false
+  body {:opt(Bool)
+    if (==:Bool param0:Int 0:Int) then {:opt(Bool)
+      return none:opt(Bool)
+    } else none
+    return (wrap:opt(Bool) (>:Bool param0:Int 0:Int))
+  }
+fn signed file=a.canon order=19 kind=translated
+  body {:Int
+    let opt1 = (call sign:opt(Bool) param0:Int)
+    if (isnone opt1:opt(Bool)) then {:Int
+      return param0:Int
+    } else {:Int
+      if (unwrap:Bool opt1:opt(Bool)) then {:Int
+        return 1:Int
+      } else {:Int
+        return 2:Int
+      }
+    }
+  }
+fn counted file=a.canon order=20 kind=translated
+  body {:Int
+    let hi = (let opt1 = (call sign:opt(Bool) param0:Int(0..=10))
+      in (if:Int (isnone opt1:opt(Bool))
+        then param0:Int(0..=10)
+        else (if:Int (unwrap:Bool opt1:opt(Bool))
+          then 1:Int
+          else 2:Int)))
+    var t:Int = 0:Int
+    for i in 0:Int..hi:Int inclusive=false {:Int
+      t:Int := (+:Int t:Int i:Int)
+    }
+    return t:Int
+  }
+fn toneOf file=a.canon order=21 kind=translated
+  column wantOk [] Bool presence=true opt=false
+  column want [] a.Tone presence=false opt=false
+  body {:opt(a.Tone)
+    if (==:Bool param0:Int 0:Int) then {:opt(a.Tone)
+      return none:opt(a.Tone)
+    } else none
+    return (wrap:opt(a.Tone) soft:a.Tone)
+  }
+fn tonedOf file=a.canon order=22 kind=translated
+  body (match:Int (call toneOf:opt(a.Tone) param0:Int)
+      case [0] => 1:Int
+      case [-1] => 2:Int
+      default => param0:Int)
+warning[W3401]  a/a.canon:38:51
+  n is never none: ?? has no effect
+
+warning[W3401]  a/a.canon:41:50
+  level is never none: == has no effect
+
+warning[W3401]  a/a.canon:76:12
+  x is never none: ?? has no effect
+
+0 errors, 3 warnings in 1 package (…)

@@ -45,6 +45,8 @@ var (
 	checkedRanges = kindSet(types.Int, types.Float, types.Duration)
 	templateKinds = kindSet(types.String, types.Int, types.Enum)
 	untemplated   = kindSet(types.Float, types.Duration) // E9005 in a template, else E9001
+	// recordValueKinds are the values read only through their fields: E9001 `record` when used whole (DECISIONS 524 (D-STRUCTPARAM)).
+	recordValueKinds = kindSet(types.Record, types.Variant, types.Case, types.Ref)
 )
 
 // portableBuiltins are the portable built-ins and their argument kinds (CONFORMANCE.md §2.2).

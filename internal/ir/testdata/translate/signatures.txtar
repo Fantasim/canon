@@ -4,8 +4,8 @@ and element ranges, an enum list, a record of this package and of another, an op
 bodies here read none of them, so each fn translates with its declared parameters, and none of them is E9003, E9006 or E9007.
 Results: an optional scalar or ref, a record of records, optional records and optional scalars (a nested record met twice is judged
 once, a `warn` builds, a translated method and an unexported fn are no stored fn), an optional record, and a record of another
-package are admitted; returning a parameter of the result's type needs no conversion, so those fns translate.
-A list read through a structured parameter is a loop's list: the loop is not refused at its head.
+package are admitted; a parameter of the result's type returned is copied (DECISIONS 527 (D-RECRESULT)), so those fns
+translate. A list read through a structured parameter is a loop's list (DECISIONS 526 (D-LISTPARAM)).
 -- b/b.canon --
 package b
 
@@ -91,7 +91,7 @@ export fn structs(p: Outer, q: Inner?, s: Spot, v: Shape, n: Int) -> Int { retur
 /// An optional result.
 export fn same(level: Int?) -> Int? { return level }
 
-/// An optional ref result (`none` translates with IR-BODY, ADR-0027 §5.3).
+/// An optional ref result, none.
 export fn tierOf(n: Int) -> (ref tiers)? { return none }
 
 /// A record result.
@@ -109,7 +109,7 @@ record Bag {
   counts: [Int]
 }
 
-/// The sum of a bag's counts: a list read through a structured parameter is a loop's list (its read translates with IR-BODY, ADR-0027 §5.2).
+/// The sum of a bag's counts: a list read through a structured parameter is a loop's list.
 export fn total(b: Bag) -> Int {
   var s = 0
   for c in b.counts {
@@ -145,8 +145,21 @@ fn same file=a.canon order=4 kind=translated
   column want [] Int presence=false opt=false
   body param0:opt(Int)
 fn tierOf file=a.canon order=5 kind=translated
-  body none
+  column wantOk [] Bool presence=true opt=false
+  column want [] ref(String coll=0 a.tiers[] keyed=false local=false) presence=false opt=false
+  body none:opt(ref(String coll=0 a.tiers[] keyed=false local=false))
 fn outerOf file=a.canon order=6 kind=translated
+  read 0 o_inner_n [inner n] Int16(0..=9) opt=false param=0
+  read 1 o_inner_r [inner r] Float32(0..=1) opt=false param=0
+  read 2 o_inner_d [inner d] Duration opt=true param=0
+  read 3 o_inner_tone [inner tone] a.Tone opt=false param=0
+  read 4 o_other [other] Bool opt=false param=0 presence
+  read 5 o_other_n [other n] Int16(0..=9) opt=true param=0
+  read 6 o_other_r [other r] Float32(0..=1) opt=true param=0
+  read 7 o_other_d [other d] Duration opt=true param=0
+  read 8 o_other_tone [other tone] a.Tone opt=true param=0
+  read 9 o_label [label] String opt=true param=0
+  read 10 o_on [on] Bool opt=false param=0
   param 0 o a.Outer
   column want1 [inner n] Int16(0..=9) presence=false opt=false
   column want2 [inner r] Float32(0..=1) presence=false opt=false
@@ -159,27 +172,57 @@ fn outerOf file=a.canon order=6 kind=translated
   column want9 [other tone] a.Tone presence=false opt=false
   column want10 [label] String presence=false opt=true
   column want11 [on] Bool presence=false opt=false
-  body param0:a.Outer
+  body (copy:a.Outer
+    field0 (copy:a.Inner
+      field0 read0:Int16(0..=9)
+      field1 read1:Float32(0..=1)
+      field2 read2:opt(Duration)
+      field3 read3:a.Tone)
+    field1 (if:opt(a.Inner) read4:Bool
+      then (wrap:opt(a.Inner) (copy:a.Inner
+          field0 (unwrap:Int16(0..=9) read5:opt(Int16(0..=9)))
+          field1 (unwrap:Float32(0..=1) read6:opt(Float32(0..=1)))
+          field2 read7:opt(Duration)
+          field3 (unwrap:a.Tone read8:opt(a.Tone))))
+      else none:opt(a.Inner))
+    field2 read9:opt(String)
+    field3 read10:Bool)
 fn innerOf file=a.canon order=7 kind=translated
+  read 0 i [] Bool opt=false param=0 presence
+  read 1 i_n [n] Int16(0..=9) opt=true param=0
+  read 2 i_r [r] Float32(0..=1) opt=true param=0
+  read 3 i_d [d] Duration opt=true param=0
+  read 4 i_tone [tone] a.Tone opt=true param=0
   param 0 i opt(a.Inner)
   column wantOk [] Bool presence=true opt=false
   column want1 [n] Int16(0..=9) presence=false opt=false
   column want2 [r] Float32(0..=1) presence=false opt=false
   column want3 [d] Duration presence=false opt=true
   column want4 [tone] a.Tone presence=false opt=false
-  body param0:opt(a.Inner)
+  body (if:opt(a.Inner) read0:Bool
+    then (wrap:opt(a.Inner) (copy:a.Inner
+        field0 (unwrap:Int16(0..=9) read1:opt(Int16(0..=9)))
+        field1 (unwrap:Float32(0..=1) read2:opt(Float32(0..=1)))
+        field2 read3:opt(Duration)
+        field3 (unwrap:a.Tone read4:opt(a.Tone))))
+    else none:opt(a.Inner))
 fn spotOf file=a.canon order=8 kind=translated
+  read 0 s_x [x] Int opt=false param=0
+  read 1 s_tag [tag] String opt=true param=0
   param 0 s b.Spot
   column want1 [x] Int presence=false opt=false
   column want2 [tag] String presence=false opt=true
-  body param0:b.Spot
+  body (copy:b.Spot
+    field0 read0:Int
+    field1 read1:opt(String))
 fn total file=a.canon order=9 kind=translated
+  read 0 b_counts [counts] list(Int) opt=false param=0
   param 0 b a.Bag
-  body none
-error[E9001]  a/a.canon:74:51
-  none is not allowed in translated function tierOf: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
-
-error[E9001]  a/a.canon:94:12
-  b.counts is not allowed in translated function total: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
-
-2 errors, 0 warnings in 2 packages (…)
+  body {:Int
+    var s:Int = 0:Int
+    for c in read0:list(Int) {:Int
+      s:Int := (+:Int s:Int c:Int)
+    }
+    return s:Int
+  }
+0 errors, 0 warnings in 2 packages (…)
