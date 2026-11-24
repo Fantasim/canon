@@ -95,13 +95,13 @@ func TestListCandidates(t *testing.T) {
 		{"Duration: no [lo, lo]", listParam(types.DurationType, durRef, nil, nil),
 			[]string{"[]", "[-106751d23h47m16s854ms]", "[-1ms]", "[0s]", "[1ms]", "[106751d23h47m16s854ms]"}},
 		{"Float(1.0..=2.0)(1..=1): zeros clamped to 1.0", listParam(types.FloatType, floatRef, oneToTwo, exactly1), []string{
-			"[]", "[-1.7976931348623157e+308]", "[-1e+300]", "[-1]", "[-0.5]", "[0]", "[0]", "[0.5]", "[0.9999999999999999]", "[1]",
+			"[]", "[-1.7976931348623157e+308]", "[-1e+300]", "[-1]", "[-0.5]", "[-0.1]", "[0]", "[0]", "[0.1]", "[0.5]", "[0.9999999999999999]", "[1]",
 			"[1.0000000000000002]", "[1.9999999999999998]", "[2]", "[2.0000000000000004]", "[1e+300]", "[1.7976931348623157e+308]",
 			"[-1.7976931348623157e+308, -1.7976931348623157e+308]", "[1, 1]", "[1.7976931348623157e+308, 1.7976931348623157e+308]",
 		}},
-		{"Float(..-1.0): a zero clamped below an exclusive bound", window(listParam(types.FloatType, floatRef, below, exactly1), 14, 15), []string{"[-1.0000000000000002, -1.0000000000000002]"}},
+		{"Float(..-1.0): a zero clamped below an exclusive bound", window(listParam(types.FloatType, floatRef, below, exactly1), 16, 17), []string{"[-1.0000000000000002, -1.0000000000000002]"}},
 		{"Float32 test lists: 0.1 rounded, 1e39 dropped", window(listParam(types.Float32Type, f32Ref, nil, nil,
-			listOf(types.Float32Type, floats(types.Float32Type, 0.1)...), listOf(types.Float32Type, floats(types.Float32Type, 1e39)...)), 5, 7),
+			listOf(types.Float32Type, floats(types.Float32Type, 0.1)...), listOf(types.Float32Type, floats(types.Float32Type, 1e39)...)), 6, 8),
 			[]string{"[0]", "[0.1]"}},
 	} {
 		if !slices.Equal(c.got, c.want) {
@@ -109,8 +109,8 @@ func TestListCandidates(t *testing.T) {
 		}
 	}
 	got := listParam(types.Float32Type, f32Ref, nil, nil, listOf(types.Float32Type, floats(types.Float32Type, 0.1)...))
-	if len(got) != 12 {
-		t.Errorf("Float32 with one test list: %q, want 12 lists, the test list rounded among the singletons", got)
+	if len(got) != 13 {
+		t.Errorf("Float32 with one test list: %q, want 13 lists, the test list rounded among the singletons", got)
 	}
 }
 

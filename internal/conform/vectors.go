@@ -131,7 +131,7 @@ func (s *site) split(c Call, reads []value.Value) input {
 	return in
 }
 
-// selectVectors is the test vectors, then each tuple's, without repeats, the generated ones stopping at maxGenerated (CONFORMANCE.md §6.3, §6.4).
+// selectVectors is the test vectors, then each tuple's, then the fusion vectors, without repeats, the generated ones stopping at maxGenerated (CONFORMANCE.md §6.3, §6.3.1, §6.4).
 func (s *site) selectVectors(tests []input, tuples []tuple, calls []Call) ([]input, error) {
 	var out []input
 	seen := map[string]bool{}
@@ -159,6 +159,11 @@ func (s *site) selectVectors(tests []input, tuples []tuple, calls []Call) ([]inp
 			break
 		}
 		if err := room.fill(s.generated(t, calls), keep); err != nil {
+			return nil, err
+		}
+	}
+	for _, in := range s.fusionVectors(tests, tuples, calls) { // CONFORMANCE.md §6.4 rule 4: not counted, rule 3 applies
+		if _, err := keep(in); err != nil {
 			return nil, err
 		}
 	}

@@ -88,24 +88,24 @@ func TestCandidates(t *testing.T) {
 		{"Duration 0s..=10m", intCandidates(types.DurationType, &types.Bound{HasLo: true, HasHi: true, HiIncluded: true, Hi: types.Limit{I: 600_000}}, []value.Value{&value.Dur{Ms: 2000}}, nil),
 			[]string{"-106751d23h47m16s854ms", "-1ms", "0s", "1ms", "2s", "9m59s999ms", "10m", "10m1ms", "106751d23h47m16s854ms"}, false},
 		{"Float with a test argument", floatCandidates(types.FloatType, nil, []value.Value{&value.Float{V: 2.5}}, nil),
-			[]string{"-1.7976931348623157e+308", "-1e+300", "-1", "-0.5", "0", "0", "0.5", "1", "2.5", "1e+300", "1.7976931348623157e+308"}, true},
+			[]string{"-1.7976931348623157e+308", "-1e+300", "-1", "-0.5", "-0.1", "0", "0", "0.1", "0.5", "1", "2.5", "1e+300", "1.7976931348623157e+308"}, true},
 		{"Float32 rounds and drops 1e300", floatCandidates(types.Float32Type, nil, []value.Value{&value.Float{V: 0.1}}, nil),
-			[]string{"-3.4028235e+38", "-1", "-0.5", "0", "0", "0.1", "0.5", "1", "3.4028235e+38"}, true},
+			[]string{"-3.4028235e+38", "-1", "-0.5", "-0.1", "0", "0", "0.1", "0.5", "1", "3.4028235e+38"}, true},
 		{"String", stringCandidates(types.StringType, nil, []value.Value{&value.Str{V: "b"}, &value.Str{V: "a"}, &value.Str{V: "b"}}, nil),
 			[]string{"", "a", "b"}, false},
 		{"Bool", basicRules[types.Bool](types.BoolType, nil, nil, nil), []string{"false", "true"}, false},
 		{"enum: every member in declaration order, retired included", paramCandidates(doorState(), nil),
 			[]string{"open", "jammed", "closed"}, false},
 		{"DECISIONS 204: Float(0.0..=0.5), each bound's adjacent values", paramCandidates(types.FloatType, &types.Bound{HasLo: true, HasHi: true, HiIncluded: true, Hi: types.Limit{F: 0.5}}),
-			[]string{"-1.7976931348623157e+308", "-1e+300", "-1", "-0.5", "-5e-324", "0", "0", "5e-324", "0.49999999999999994", "0.5", "0.5000000000000001", "1", "1e+300", "1.7976931348623157e+308"}, true},
+			[]string{"-1.7976931348623157e+308", "-1e+300", "-1", "-0.5", "-0.1", "-5e-324", "0", "0", "5e-324", "0.1", "0.49999999999999994", "0.5", "0.5000000000000001", "1", "1e+300", "1.7976931348623157e+308"}, true},
 		{"DECISIONS 204: Float ..2.0, an exclusive bound's neighbours and itself", paramCandidates(types.FloatType, &types.Bound{HasHi: true, Hi: types.Limit{F: 2}}),
-			[]string{"-1.7976931348623157e+308", "-1e+300", "-1", "-0.5", "0", "0", "0.5", "1", "1.9999999999999998", "2", "2.0000000000000004", "1e+300", "1.7976931348623157e+308"}, true},
+			[]string{"-1.7976931348623157e+308", "-1e+300", "-1", "-0.5", "-0.1", "0", "0", "0.1", "0.5", "1", "1.9999999999999998", "2", "2.0000000000000004", "1e+300", "1.7976931348623157e+308"}, true},
 		{"DECISIONS 204: Float bound 1e20, where b ± 1 is b", floatCandidates(types.FloatType, &types.Bound{HasLo: true, Lo: types.Limit{F: 1e20}}, nil, nil),
-			[]string{"-1.7976931348623157e+308", "-1e+300", "-1", "-0.5", "0", "0", "0.5", "1", "99999999999999980000", "100000000000000000000", "100000000000000020000", "1e+300", "1.7976931348623157e+308"}, true},
+			[]string{"-1.7976931348623157e+308", "-1e+300", "-1", "-0.5", "-0.1", "0", "0", "0.1", "0.5", "1", "99999999999999980000", "100000000000000000000", "100000000000000020000", "1e+300", "1.7976931348623157e+308"}, true},
 		{"DECISIONS 204 (Float32 in binary32, meta/decisions/log-2026-09-24.md): Float32(0.1..)", paramCandidates(types.Float32Type, &types.Bound{HasLo: true, Lo: types.Limit{F: 0.1}}),
-			[]string{"-3.4028235e+38", "-1", "-0.5", "0", "0", "0.099999994", "0.1", "0.10000001", "0.5", "1", "3.4028235e+38"}, true},
+			[]string{"-3.4028235e+38", "-1", "-0.5", "-0.1", "0", "0", "0.099999994", "0.1", "0.10000001", "0.5", "1", "3.4028235e+38"}, true},
 		{"CONFORMANCE.md §6.2 (meta/decisions/log-2026-09-24.md): a Float read keeps v-1, v, v+1", floatCandidates(types.FloatType, nil, nil, []value.Value{&value.Float{V: 1e20}, &value.Float{V: 2.5}}),
-			[]string{"-1.7976931348623157e+308", "-1e+300", "-1", "-0.5", "0", "0", "0.5", "1", "1.5", "2.5", "3.5", "100000000000000000000", "1e+300", "1.7976931348623157e+308"}, true},
+			[]string{"-1.7976931348623157e+308", "-1e+300", "-1", "-0.5", "-0.1", "0", "0", "0.1", "0.5", "1", "1.5", "2.5", "3.5", "100000000000000000000", "1e+300", "1.7976931348623157e+308"}, true},
 	}
 	for _, c := range cases {
 		var got []string
@@ -119,7 +119,7 @@ func TestCandidates(t *testing.T) {
 			t.Errorf("%s: -0.0 is not just before 0.0", c.name)
 		}
 	}
-	if f := floatCandidates(types.Float32Type, nil, []value.Value{&value.Float{V: 0.1}}, nil)[5].(*value.Float).V; f != float64(float32(0.1)) {
+	if f := floatCandidates(types.Float32Type, nil, []value.Value{&value.Float{V: 0.1}}, nil)[6].(*value.Float).V; f != float64(float32(0.1)) {
 		t.Errorf("Float32 candidate 0.1 is %v, want it rounded to binary32", f)
 	}
 }

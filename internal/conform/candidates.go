@@ -18,17 +18,18 @@ func (s *site) candidates(i int, reads []value.Value, calls []Call) []value.Valu
 		}
 	}
 	p := s.fn.Params[i]
-	return candidatesOf(s.sig.Params[i], p.Type, p.Range, seeds{tests: testValues(args), reads: elements(reads), keys: s.keys})
+	sd := seeds{tests: testValues(args), reads: elements(reads), keys: s.keys, edges: s.edges[classOf(s.sig.Params[i])]}
+	return candidatesOf(s.sig.Params[i], p.Type, p.Range, sd)
 }
 
-// seeds are what a parameter's candidates take besides its type: its test values, the values a tuple's reads give (each with its neighbours) and the first and last keys of the values the body reads by key, as they are (CONFORMANCE.md §6.2; DECISIONS 531 (D-KEYREAD)).
+// seeds are what a parameter's candidates take besides its type: its test values, the values a tuple's reads give (each with its neighbours), the first and last keys of the values the body reads by key and its operation edges, as they are (CONFORMANCE.md §6.2, §6.2.1; DECISIONS 531 (D-KEYREAD), 544 (D-OPEDGES)).
 type seeds struct {
-	tests, reads, keys []value.Value
+	tests, reads, keys, edges []value.Value
 }
 
-// exact is the test values and the keys, which a scalar takes as they are.
+// exact is the test values, the keys and the edges, which a scalar takes as they are.
 func (sd seeds) exact() []value.Value {
-	return slices.Concat(sd.tests, sd.keys)
+	return slices.Concat(sd.tests, sd.keys, sd.edges)
 }
 
 // candidatesOf is the candidates of a parameter of type ty, ref its IR form, refined by rng; T? is none then T's (CONFORMANCE.md §6.2; DECISIONS 525, 526).

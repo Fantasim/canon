@@ -13,8 +13,8 @@ import (
 )
 
 // site is a fn that gets vectors, with its declaration. owner names its record or case as messages do (`Potion`, `Reward.item`),
-// "" for a package fn; label names the fn (`Potion.healFor`); structured marks each structured parameter; keys are the ends of
-// the values its body reads by key (DECISIONS 531); table is a lookup's, nil for a translated fn (DECISIONS 530).
+// "" for a package fn; label names the fn (`Potion.healFor`); structured marks each structured parameter; keys, edges and fusions
+// are what its body adds (DECISIONS 531, 544); table is a lookup's, nil for a translated fn (DECISIONS 530).
 type site struct {
 	fn         *ir.ExportFn
 	obj        check.Object
@@ -26,6 +26,8 @@ type site struct {
 	method     bool
 	structured []bool
 	keys       []value.Value
+	edges      edgeSet
+	fusions    []fusionShape
 	table      *ir.LookupTable
 }
 
@@ -86,7 +88,7 @@ func (c *collector) add(owner string, fns []*ir.ExportFn) error {
 			s.table = fn.Table
 			c.sites = append(c.sites, s)
 		case !c.reach.reaches(fn): // a refused fn, or one reaching one, gets no vector (CONFORMANCE.md §6.5, DECISIONS 523 (D-CTLREC), 579)
-			s.keys = readKeys(fn.Body)
+			s.readBody(fn.Body)
 			c.sites = append(c.sites, s)
 		}
 	}
