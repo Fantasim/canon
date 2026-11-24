@@ -6511,8 +6511,9 @@ round 2", "PS1 review", "PS2 round 2"):
 
 554. **An entry's provenance starts at its key token (EVALUATION.md §8.3, §13; API.md R11).**
      An entry written in a table literal or declared with `entry t.k { … }` is located from its
-     key token to the end of its body; `retired`, annotations and the `entry t.` head lie
-     outside, where the checker's entry findings already were. `Origin`, `canon explain`, a
+     key token to the end of its body; `retired`, the annotations before the key and the `entry t.` head lie
+     outside, where the checker's entry findings already were (a table literal's annotations,
+     written after the key, lie inside). `Origin`, `canon explain`, a
      Graph node's span and the findings located at the instance (`E5001`, `W5001`) move to the
      key token; nothing else changes. Reason: v0.3 run (EVAL-ENTRYSPAN): `entry cs.one {}` and
      `retired three {}` were located at column 1 and at `retired`.
