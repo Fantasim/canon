@@ -450,13 +450,13 @@ A function's body adds candidates at the edges of the operations it holds, found
 | Body contains | Added to | Values |
 |---|---|---|
 | a bit builtin | every integer parameter | −2³², −2³¹−1, −2³¹, 2³¹−1, 2³¹, 2³²−1, 2³², and 31, 32, 63, 64 (shift counts; JavaScript's 32-bit traps) |
-| `Float(i)` / `Float32(i)` on an integer | every integer parameter | ±(2²⁴+1), ±(2⁵³+1) |
+| `Float(i)` / `Float32(i)` on an integer | every integer parameter | ±(2²⁴+1), ±(2⁵³+1), ±(2⁵³+2²⁹+1) (it rounds once to binary32 as 2⁵³+2³⁰, but through binary64 first as 2⁵³: a toolchain rounding twice is caught) |
 | `Float32` arithmetic | every `Float32` parameter | ±1.401298464324817e−45, ±1.1754943508222875e−38, ±16777216, ±16777218, ±0.3333333432674408 |
 | `pow` with an `Int` exponent | every integer parameter | 2, 3 |
 | `sqrt` | every `Float` parameter | 2.0 |
 | a `Float` interpolated in a template | every `Float` and `Float32` parameter | ±0.125, ±2.5, ±2.675, ±1e−6, ±1e−7, ±1e21, ±1.5e21, ±999999999999999900000 |
 
-Values outside `[lo, hi]` are dropped by §6.2's step 1.
+Values outside `[lo, hi]` are dropped by §6.2's step 1. A lookup's body adds nothing: its candidates take no read, key or edge of it, and it has no fusion vector (§6.3.1); its vectors read its table (§6).
 
 ### 6.3 Combining parameters
 
