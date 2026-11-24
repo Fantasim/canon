@@ -7099,3 +7099,18 @@ round 2", "PS1 review", "PS2 round 2"):
      nested two-argument helpers each checked their own result, so `bitXor(1, -(2^53-1), -1)`
      threw `E8303` on the intermediate `-2^53` where the evaluator gives `2^53-1`, and an
      intermediate past 2^53 is not even exact as a number.
+
+597. **A `@ts(bigint)` function's crossings in TypeScript (CONFORMANCE.md §2.6, §4; follows 540,
+     581, 587, 595).** A TS number cannot hold an unsafe integer exactly, so in TS mode every
+     integer that enters or leaves a `@ts(bigint)` function through a number is checked
+     (`E8303` unless safe): a read of a number field (of `self`, a structured parameter, or a
+     copied record's leaf), a number function's, lookup's or precomputed result entering it; an
+     argument to a number function, checked where it is evaluated (before the next argument and
+     the call, as a float width is, 587); an integer it writes to a number field of a record it
+     builds or copies, before that field's `E3201`/`E3204`; its result returned to a number
+     caller. Its own operations are exact (`E4101` on int64 overflow). A key read with a bigint key
+     crosses nothing: an unsafe key matches no safe key. In every function, a copied record's
+     integer leaves are reads checked on entry; a record compared only with `none` is a presence
+     read. Reason (v0.4 run, EVAL-TSBIG): an exact expectation for an unsafe number read is one no
+     target can meet, and a plain function copying a record with a 2^60 leaf already threw
+     `E8303` in TypeScript where the evaluator expected the record.
