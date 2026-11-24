@@ -26,10 +26,11 @@ type loopCtx struct {
 	switches int
 }
 
-// binding is a local's Canon name, the TypeScript name it is written as, and a let's bound (none for a var or a loop variable, CONFORMANCE.md §4).
+// binding is a local's Canon name, the TypeScript name it is written as, a let's bound (none for a var or a loop variable, CONFORMANCE.md §4), and whether it holds numbers in a @ts(bigint) fn (a loop variable over a number list).
 type binding struct {
 	canon, emitted string
 	bound          bound
+	number         bool
 }
 
 // local is a let or var as the statement writes it: an annotation (a var's), its value, and the written type whose store checks it.
@@ -87,7 +88,7 @@ func (t *tr) stmt(st ir.Stmt, b *strings.Builder, depth int) {
 	case *ir.LetStmt:
 		t.local(local{stmt: s, name: s.Name, value: s.Value, check: s.Check}, b, depth)
 	case *ir.VarStmt:
-		t.local(local{stmt: s, name: s.Name, typ: t.g.pureType(s.T), value: s.Value, check: s.Check}, b, depth)
+		t.local(local{stmt: s, name: s.Name, typ: t.typeOf(s.T), value: s.Value, check: s.Check}, b, depth)
 	case *ir.AssignStmt:
 		fmt.Fprintf(b, assignFormat, pad, t.localName(s.Name), t.stored(s.T, s.T.Range, s.Value))
 	case *ir.IfStmt:

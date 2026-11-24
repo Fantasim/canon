@@ -100,9 +100,9 @@ func (g *gen) fieldType(f *ir.Field) string {
 	return t
 }
 
-// fnType is the type of a precomputed fn's property, or of a finite fn's frozen table (CODEGEN.md §5.10).
+// fnType is the type of a precomputed fn's property, or of a finite fn's frozen table, its integers and Durations bigints with @ts(bigint) (CODEGEN.md §4.1, §5.10).
 func (g *gen) fnType(fn *ir.ExportFn) string {
-	t := g.tsType(fn.Result, false)
+	t := g.posType(fn.Result, fn.BigInt)
 	for _, p := range slices.Backward(fn.Params) {
 		t = fmt.Sprintf(readonlyRecordFormat, g.domainType(p.Type), t)
 	}

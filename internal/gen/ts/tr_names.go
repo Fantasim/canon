@@ -29,6 +29,12 @@ func (t *tr) declareLet(name string, value ir.PExpr) string {
 	return emitted
 }
 
+// holdNumbers marks the local declared last as holding numbers where the fn holds bigints, when number is set.
+func (t *tr) holdNumbers(number bool) {
+	sc := t.scopes[len(t.scopes)-1]
+	sc[len(sc)-1].number = number
+}
+
 // holds reports a TypeScript name an input, a local of an enclosing scope or the module already takes.
 func (t *tr) holds(emitted string) bool {
 	for _, in := range t.inputs {
@@ -44,9 +50,9 @@ func (t *tr) holds(emitted string) bool {
 	return t.g.moduleTaken(emitted)
 }
 
-// moduleTaken reports a module-level name a local would hide from the body: one the module has declared so far (every helper included) or imports, a global the bodies write (Math, String), or one declared later that a body reads: a package fn, an enum's private index (the name plan reserves it; it is written on first use). Another package's enum index is recognised by its form, `<alias>_<E>Index`, a superset of the plan's reservation, since which foreign enums a later body orders is not known yet.
+// moduleTaken reports a module-level name a local would hide from the body: one the module has declared so far (every helper included) or imports, a global the bodies write (Math, String, Number, BigInt), or one declared later that a body reads: a package fn, an enum's private index (the name plan reserves it; it is written on first use). Another package's enum index is recognised by its form, `<alias>_<E>Index`, a superset of the plan's reservation, since which foreign enums a later body orders is not known yet.
 func (g *gen) moduleTaken(name string) bool {
-	if _, declared := g.names[name]; declared || g.aliases[name] || name == mathObject || name == stringFn {
+	if _, declared := g.names[name]; declared || g.aliases[name] || name == mathObject || name == stringFn || name == numberFn || name == bigintFn {
 		return true
 	}
 	if slices.ContainsFunc(g.p.Fns, func(fn *ir.ExportFn) bool { return fnName(fn) == name }) {

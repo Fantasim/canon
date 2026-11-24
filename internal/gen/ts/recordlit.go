@@ -162,7 +162,7 @@ func boolIndex(b bool) int {
 func (g *gen) methodLit(fn *ir.ExportFn, r *value.Record) string {
 	in := g.instanceOf(fn, r)
 	if len(fn.Params) == 0 {
-		return g.lit(fn.Result, in.Result, false)
+		return g.posLit(fn.Result, in.Result, fn.BigInt)
 	}
 	if in.Table == nil {
 		g.failf(ErrMalformed, malformedNoTable, fn.Name, g.at)
@@ -174,7 +174,7 @@ func (g *gen) methodLit(fn *ir.ExportFn, r *value.Record) string {
 // cellsLit is the nested object of a lookup's cells from parameter dim on, the cells starting at offset.
 func (g *gen) cellsLit(fn *ir.ExportFn, tab *ir.LookupTable, dim, offset int) string {
 	if dim == len(fn.Params) {
-		return g.lit(fn.Result, tab.Cells[offset], false)
+		return g.posLit(fn.Result, tab.Cells[offset], fn.BigInt)
 	}
 	stride := 1
 	for _, d := range tab.Domains[dim+1:] {

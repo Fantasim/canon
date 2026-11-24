@@ -113,6 +113,85 @@ function canonCheckWidth(v: number, lo: number, hi: number): number {
   if (v < lo || v > hi) canonFail("E3201", "value does not fit its sized integer type");
   return v;
 }
+/** A @ts(bigint) function computes its integers and Durations as exact bigints: whether x fits Int, whose overflow is E4101 (CONFORMANCE.md §4). */
+function canonBig(x: bigint): boolean { return x >= -9223372036854775808n && x <= 9223372036854775807n; }
+function canonAddBig(a: bigint, b: bigint): bigint { const r = a + b; if (!canonBig(r)) canonFail("E4101", "integer overflow in +"); return r; }
+function canonSubBig(a: bigint, b: bigint): bigint { const r = a - b; if (!canonBig(r)) canonFail("E4101", "integer overflow in -"); return r; }
+function canonMulBig(a: bigint, b: bigint): bigint { const r = a * b; if (!canonBig(r)) canonFail("E4101", "integer overflow in *"); return r; }
+function canonDivBig(a: bigint, b: bigint): bigint {
+  if (b === 0n) canonFail("E4102", "integer division by zero");
+  const r = a / b;
+  if (!canonBig(r)) canonFail("E4101", "integer overflow in /");
+  return r;
+}
+function canonModBig(a: bigint, b: bigint): bigint {
+  if (b === 0n) canonFail("E4102", "integer division by zero in %");
+  return a % b;
+}
+function canonNegBig(a: bigint): bigint { if (!canonBig(-a)) canonFail("E4101", "integer overflow in unary -"); return -a; }
+function canonAbsBig(a: bigint): bigint { const r = a < 0n ? -a : a; if (!canonBig(r)) canonFail("E4101", "integer overflow in abs"); return r; }
+function canonMinBig(...xs: bigint[]): bigint { let r = xs[0]; for (let i = 1; i < xs.length; i++) if (xs[i] < r) r = xs[i]; return r; }
+function canonMaxBig(...xs: bigint[]): bigint { let r = xs[0]; for (let i = 1; i < xs.length; i++) if (xs[i] > r) r = xs[i]; return r; }
+function canonClampBig(x: bigint, lo: bigint, hi: bigint): bigint {
+  if (lo > hi) canonFail("E4108", "clamp with lo > hi");
+  return x < lo ? lo : x > hi ? hi : x;
+}
+/** Int(f) in a @ts(bigint) function: E4103 outside the Int range, then exact. */
+function canonToIntBig(f: number): bigint {
+  if (!(f >= -9223372036854775808 && f < 9223372036854775808)) canonFail("E4103", "float out of the Int range");
+  return BigInt(Math.trunc(f));
+}
+function canonFloorBig(f: number): bigint { return canonToIntBig(Math.floor(f)); }
+function canonCeilBig(f: number): bigint { return canonToIntBig(Math.ceil(f)); }
+function canonRoundBig(f: number): bigint { return canonToIntBig(Math.sign(f) * Math.round(Math.abs(f))); }
+function canonDivDurationBig(a: bigint, b: bigint): number {
+  if (b === 0n) canonFail("E4102", "duration division by zero");
+  return canonF(Number(a) / Number(b));
+}
+/** Float32(i) of a bigint, rounded once: rounded to odd at 53 bits, which a number holds exactly, then to the nearest binary32. */
+function canonF32OfBig(i: bigint): number {
+  const a = i < 0n ? -i : i;
+  const k = Math.max(a.toString(2).length - 53, 0);
+  let t = a >> BigInt(k);
+  if (t << BigInt(k) !== a) t |= 1n;
+  const f = Math.fround(Number(t) * 2 ** k);
+  return i < 0n ? -f : f;
+}
+function canonPowBig(x: number, n: bigint): number {
+  let m = n < 0n ? -n : n;
+  let r = 1;
+  let b = x;
+  while (m > 0n) {
+    if (m % 2n === 1n) r = r * b;
+    m = m / 2n;
+    if (m > 0n) b = b * b;
+  }
+  if (n < 0n) r = 1 / r;
+  return canonF(r);
+}
+function canonShiftCountBig(n: bigint): bigint {
+  if (n < 0n || n > 63n) canonFail("E4109", "shift count outside 0..63");
+  return n;
+}
+function canonShiftLeftBig(a: bigint, n: bigint): bigint { const c = canonShiftCountBig(n); return BigInt.asIntN(64, a << c); }
+function canonShiftRightBig(a: bigint, n: bigint): bigint { const c = canonShiftCountBig(n); return a >> c; }
+/** A @ts(bigint) function's entry and exit checks: its refinement (E3204), its sized type or Duration range, plain Int's range (E3201). */
+function canonCheckRangeBig(v: bigint, lo: bigint, hi: bigint): bigint {
+  if (v < lo || v > hi) canonFail("E3204", "value outside its refinement range");
+  return v;
+}
+function canonCheckWidthBig(v: bigint, lo: bigint, hi: bigint): bigint {
+  if (v < lo || v > hi) canonFail("E3201", "value does not fit its sized integer type");
+  return v;
+}
+function canonCheckIntBig(v: bigint): bigint {
+  if (!canonBig(v)) canonFail("E3201", "value does not fit Int");
+  return v;
+}
+/** An integer leaving a @ts(bigint) function for a number: E8303 unless it is safe. */
+function canonNum(x: bigint): number { return canonInt(Number(x)); }
+/** An optional integer entering a @ts(bigint) function from a number: E8303 unless it is safe. */
+function canonBigOf(x: number | null): bigint | null { return x === null ? null : BigInt(canonInt(x)); }
 /** Stores a Float into a Float32 (nearest-even); overflow is E3202. */
 function canonF32(v: number): number {
   const f = Math.fround(v);

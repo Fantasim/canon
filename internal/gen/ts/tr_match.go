@@ -40,7 +40,7 @@ func (t *tr) presentSubject(x ir.PExpr, name string) string {
 	if keepsType(x) {
 		return name
 	}
-	return name + asKw + t.g.pureType(t.g.unoptional(x.Type()))
+	return name + asKw + t.typeOf(t.g.unoptional(x.Type()))
 }
 
 // noneArm is the arm that runs for a none scrutinee: the one naming it, else the `_` arm, nil when no arm covers it.
@@ -161,9 +161,9 @@ func (t *tr) matchExpr(x *ir.Match) string {
 		arms.WriteString(switchDefault + caseSep + inline(returnFormat, t.noMember(x.X.Type())) + caseSep)
 	}
 	if typ.Kind != types.Optional {
-		return fmt.Sprintf(iifeFormat, param, t.g.pureType(typ), t.g.pureType(x.T), arms.String(), t.expr(x.X))
+		return fmt.Sprintf(iifeFormat, param, t.typeOf(typ), t.typeOf(x.T), arms.String(), t.expr(x.X))
 	}
-	return fmt.Sprintf(iifeOptFormat, param, t.g.pureType(typ), t.g.pureType(x.T), arms.String(), t.expr(x.X), t.noneResult(x))
+	return fmt.Sprintf(iifeOptFormat, param, t.typeOf(typ), t.typeOf(x.T), arms.String(), t.expr(x.X), t.noneResult(x))
 }
 
 // unoptional is t without its optional: the type a match's members name.

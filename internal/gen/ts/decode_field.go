@@ -203,7 +203,7 @@ func (g *gen) fnRead(rd *reading, fn *ir.ExportFn) {
 	}
 	var read string
 	if len(fn.Params) == 0 {
-		read = g.dec(fn.Result, raw, path, decCtx{})
+		read = g.dec(fn.Result, raw, path, decCtx{big: fn.BigInt, dur: fn.BigInt})
 	} else {
 		read = g.finiteRead(fn, 0, raw, path)
 	}
@@ -218,7 +218,7 @@ func (g *gen) finiteRead(fn *ir.ExportFn, level int, raw, path string) string {
 	var inner string
 	last := level+1 == len(fn.Params)
 	if last {
-		inner = g.dec(fn.Result, lambdaRaw, lambdaPath, decCtx{})
+		inner = g.dec(fn.Result, lambdaRaw, lambdaPath, decCtx{big: fn.BigInt, dur: fn.BigInt})
 	} else {
 		inner = g.finiteRead(fn, level+1, lambdaRaw, lambdaPath)
 	}
@@ -232,7 +232,7 @@ func (g *gen) finiteRead(fn *ir.ExportFn, level int, raw, path string) string {
 
 // levelType is the type of what a level of a finite fn's object holds: the result wrapped by the parameters after level.
 func (g *gen) levelType(fn *ir.ExportFn, level int) string {
-	t := g.tsType(fn.Result, false)
+	t := g.posType(fn.Result, fn.BigInt)
 	for _, p := range slices.Backward(fn.Params[level:]) {
 		t = fmt.Sprintf(readonlyRecordFormat, g.domainType(p.Type), t)
 	}

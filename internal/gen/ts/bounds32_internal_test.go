@@ -129,7 +129,7 @@ func boundsFn() *ir.ExportFn {
 func boundsTr() *tr {
 	g := &gen{p: &ir.Package{}, used: map[string]bool{}, names: map[string]string{}}
 	fn := boundsFn()
-	return &tr{g: g, fn: fn, inputs: g.inputsOf(fn), scopes: [][]binding{nil}}
+	return &tr{g: g, fn: fn, inputs: g.inputsOf(fnSite{fn: fn}), scopes: [][]binding{nil}}
 }
 
 func bLit(v int64) ir.PExpr { return &ir.Lit{T: intT, V: &value.Int{V: v}} }

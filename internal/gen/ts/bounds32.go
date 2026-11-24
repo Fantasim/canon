@@ -37,14 +37,19 @@ func (t *tr) bits32(x *ir.Call) (string, bool) {
 	if !ok || t.fn.BigInt || !t.int32Operands(x) {
 		return "", false
 	}
+	return t.bitForm(x, op), true
+}
+
+// bitForm is a bit function written with JavaScript's operator op over its operands, parenthesized: `(a & b & c)`, `(~a)`, `(a << n)`.
+func (t *tr) bitForm(x *ir.Call, op string) string {
 	operands := make([]string, len(x.Args))
 	for i, a := range x.Args {
 		operands[i] = t.operand(a)
 	}
 	if x.Fn == ir.BuiltinBitNot {
-		return lparen + op + operands[0] + rparen, true
+		return lparen + op + operands[0] + rparen
 	}
-	return lparen + strings.Join(operands, space+op+space) + rparen, true
+	return lparen + strings.Join(operands, space+op+space) + rparen
 }
 
 // int32Operands reports every argument within int32, a shift's count within 0..31, and a left shift's rule 9 bound within int32.

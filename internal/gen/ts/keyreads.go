@@ -15,21 +15,17 @@ func (g *gen) keyHelpers() {
 	}
 }
 
-// keyHelper is `function keyAt_<value>(k: K): T`: the element at k, E4002 through canonKeyNotFound when none, then the fields of the path; keyGet_ gives null for an absent key or step; keyHas_ tells whether the key is there.
+// keyHelper is `function keyAt_<value>(k: K): T`: the element at k, E4002 through canonKeyNotFound when none, then the fields of the path; keyGet_ gives null for an absent key or step; keyHas_ tells whether the key is there. A keyed list whose key field is @ts(bigint) takes a bigint key, a path ending on a @ts(bigint) field returns a bigint: only a @ts(bigint) fn reads them (DECISIONS 595).
 func (g *gen) keyHelper(k *ir.KeyRead) {
 	name := ir.KeyHelperName(k)
 	defer g.enter(name)()
 	g.declare(name, k.Value.Name)
-	if g.keyUnsupported(k) {
-		g.failf(errUnsupported, unsupportedKeyRead, g.at)
-		return
-	}
 	src := escape(effective(k.Value.TS, k.Value.Name))
-	kt, cast := g.pureType(k.Key.Type()), ""
+	kt, cast := g.pureTypeAs(k.Key.Type(), g.keyBig(k)), ""
 	if ck := g.collectionKey(k.Value); ck != kt {
 		cast = fmt.Sprintf(keyCastFormat, ck)
 	}
-	g.add(fmt.Sprintf(keyFnFormat, name, kt, g.pureType(k.T), g.keyBody(k, src, cast)))
+	g.add(fmt.Sprintf(keyFnFormat, name, kt, g.pureTypeAs(k.T, keyResultBig(k)), g.keyBody(k, src, cast)))
 }
 
 // keyBody is the statements of a key helper's body: a map is read through get (undefined when absent) and has, a table or keyed list through find (null).
@@ -79,26 +75,11 @@ func (g *gen) collectionKey(v *ir.Value) string {
 		return idName(g.tableElem(v))
 	case v.Type.Kind == types.List && v.Type.KeyedBy != nil:
 		key := g.keyField(v.Type, g.recordOf(g.elem(v.Type).Named))
-		return g.tsType(key.Type, false)
+		return g.tsType(key.Type, key.BigInt)
 	}
 	if v.Type.Key == nil {
 		g.failf(ErrMalformed, malformedNoKey, g.at)
 		return tsUnknown
 	}
 	return g.keyType(*v.Type.Key, false)
-}
-
-// keyUnsupported reports a read this generator cannot write: a @ts(bigint) key or field on its path.
-func (g *gen) keyUnsupported(k *ir.KeyRead) bool {
-	if k.Value.Type.Kind == types.List && k.Value.Type.KeyedBy != nil {
-		if g.keyField(k.Value.Type, g.recordOf(g.elem(k.Value.Type).Named)).BigInt {
-			return true
-		}
-	}
-	for _, f := range k.Path {
-		if f.BigInt {
-			return true
-		}
-	}
-	return false
 }

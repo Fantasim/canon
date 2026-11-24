@@ -54,9 +54,6 @@ func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	if e.FileName == "" || p.Dir == "" || p.Name == "" {
 		return nil, fmt.Errorf("%w: ts emit %s without a file name or a package directory", ErrMalformed, e.Out)
 	}
-	if name := bigintFn(p); name != "" {
-		return nil, fmt.Errorf(unsupportedBigintFn, errUnsupported, name)
-	}
 	g := newGen(p, e)
 	src := g.source()
 	test := g.conformance()
@@ -68,25 +65,6 @@ func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 		files = append(files, ir.File{Path: last(p.Name) + conformanceSuffix, Content: []byte(test)})
 	}
 	return files, nil
-}
-
-// bigintFn is the first export fn of p, a package fn or a record's or case's method, with @ts(bigint), whose bigint form this generator does not write yet: it stops rather than write numbers (DECISIONS 540 (D-TSBIGFN), 320); "" when none.
-func bigintFn(p *ir.Package) string {
-	fns := slices.Clone(p.Fns)
-	for _, ty := range p.Types {
-		switch x := ty.(type) {
-		case *ir.Record:
-			fns = append(fns, x.Methods...)
-		case *ir.Variant:
-			for _, c := range x.Cases {
-				fns = append(fns, c.Methods...)
-			}
-		}
-	}
-	if i := slices.IndexFunc(fns, func(fn *ir.ExportFn) bool { return fn.BigInt }); i >= 0 {
-		return fns[i].Name
-	}
-	return ""
 }
 
 // last is the last segment of a Canon package path: the stem of the conformance file.

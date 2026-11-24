@@ -118,7 +118,7 @@ func loopNames(inputs []input, taken map[string]bool, cols []ir.ResultColumn) []
 func (g *gen) tupleTypes(p *pureFn, cols []ir.ResultColumn) []string {
 	out := make([]string, 0, len(p.inputs)+len(cols)+vectorTail)
 	for i, in := range p.inputs {
-		if prim, ok := primitive(in.t, in.optional); ok {
+		if prim, ok := primitive(in.t, in.optional, in.big); ok {
 			out = append(out, prim)
 			continue
 		}
@@ -130,7 +130,7 @@ func (g *gen) tupleTypes(p *pureFn, cols []ir.ResultColumn) []string {
 			out = append(out, g.columnType(p, c))
 		}
 	default:
-		if prim, ok := primitive(p.site.fn.Result, false); ok {
+		if prim, ok := primitive(p.site.fn.Result, false, p.site.fn.BigInt); ok {
 			out = append(out, prim)
 		} else {
 			out = append(out, fmt.Sprintf(returnTypeFormat, p.pure))
@@ -139,10 +139,13 @@ func (g *gen) tupleTypes(p *pureFn, cols []ir.ResultColumn) []string {
 	return append(out, tsString)
 }
 
-// primitive is the TypeScript type of a number, boolean or string input.
-func primitive(t ir.TypeRef, optional bool) (string, bool) {
+// primitive is the TypeScript type of a number, bigint (an integer or a Duration held as one, big), boolean or string input.
+func primitive(t ir.TypeRef, optional, big bool) (string, bool) {
 	s, ok := scalarTypes[t.Kind]
-	if t.Kind == types.Int {
+	switch {
+	case big && (t.Kind == types.Int || t.Kind == types.Duration):
+		s, ok = tsBigint, true
+	case t.Kind == types.Int:
 		s, ok = tsNumber, true
 	}
 	if ok && optional {
@@ -165,27 +168,28 @@ func (g *gen) vectorRow(p *pureFn, v *ir.Vector, cols []ir.ResultColumn) string 
 	}
 	cells := make([]string, 0, len(vals)+len(cols)+vectorTail)
 	for i, in := range p.inputs {
-		cells = append(cells, g.vectorLit(in.t, vals[i]))
+		cells = append(cells, g.vectorLit(in.t, vals[i], in.big))
 	}
 	if cols != nil {
 		cells = append(cells, g.columnCells(p.site.fn, cols, v)...)
 	} else {
-		want := g.placeholder(p.site.fn.Result)
+		big := p.site.fn.BigInt
+		want := g.placeholder(p.site.fn.Result, big)
 		if v.TSCode == "" {
-			want = g.vectorLit(p.site.fn.Result, v.TSWant)
+			want = g.vectorLit(p.site.fn.Result, v.TSWant, big)
 		}
 		cells = append(cells, want)
 	}
 	return lbracket + strings.Join(append(cells, quote(string(v.TSCode))), listSep) + rbracket + comma
 }
 
-// vectorLit is a vector value (CONFORMANCE.md §4, §5, §7.2): an integer outside the safe range as its nearest double, a float in ECMAScript form, a variant read as its kind, a list as an array, an absent optional as null.
-func (g *gen) vectorLit(t ir.TypeRef, v value.Value) string {
+// vectorLit is a vector value (CONFORMANCE.md §4, §5, §7.2): an integer outside the safe range as its nearest double, or held as a bigint (big) its exact bigint literal (`-9223372036854775808n`), a float in ECMAScript form, a variant read as its kind, a list as an array, an absent optional as null.
+func (g *gen) vectorLit(t ir.TypeRef, v value.Value, big bool) string {
 	switch x := v.(type) {
 	case *value.Int:
-		return intText(x.V)
+		return g.intLit(x.V, big)
 	case *value.Dur:
-		return intText(x.Ms)
+		return g.intLit(x.Ms, big)
 	case *value.CaseKind:
 		return quote(g.caseWire(t.Named, x.Index))
 	case *value.Record:
@@ -195,7 +199,7 @@ func (g *gen) vectorLit(t ir.TypeRef, v value.Value) string {
 	case *value.None:
 		return tsNull
 	case *value.List:
-		return g.vectorList(t, x)
+		return g.vectorList(t, x, big)
 	case nil:
 	default:
 		return g.lit(t, v, false)
@@ -205,7 +209,7 @@ func (g *gen) vectorLit(t ir.TypeRef, v value.Value) string {
 }
 
 // vectorList is `[e1, e2]`, each element a vector value of the list's element type.
-func (g *gen) vectorList(t ir.TypeRef, l *value.List) string {
+func (g *gen) vectorList(t ir.TypeRef, l *value.List, big bool) string {
 	if t.Kind != types.List {
 		g.failf(ErrMalformed, malformedVectorValue, l, kindText(t.Kind), g.at)
 		return tsUndefined
@@ -213,7 +217,7 @@ func (g *gen) vectorList(t ir.TypeRef, l *value.List) string {
 	elem := g.elem(t)
 	out := make([]string, len(l.Elems))
 	for i, e := range l.Elems {
-		out[i] = g.vectorLit(elem, e)
+		out[i] = g.vectorLit(elem, e, big)
 	}
 	return lbracket + strings.Join(out, listSep) + rbracket
 }
@@ -227,14 +231,16 @@ func caseOf(r *value.Record) (*types.CaseType, bool) {
 	return c, ok
 }
 
-// placeholder is the value a row holds when an error code is expected: false, "", 0 or undefined.
-func (g *gen) placeholder(t ir.TypeRef) string {
+// placeholder is the value a row holds when an error code is expected: false, "", 0, 0n for a bigint (big) or undefined.
+func (g *gen) placeholder(t ir.TypeRef, big bool) string {
 	switch t.Kind {
 	case types.Bool:
 		return strconv.FormatBool(false)
 	case types.String, types.LitUnion:
 		return emptyString
-	case types.Int, types.Float, types.Duration:
+	case types.Int, types.Duration:
+		return g.intLit(0, big)
+	case types.Float:
 		return zeroLit
 	default:
 		return tsUndefined

@@ -43,7 +43,7 @@ func (g *gen) columnType(p *pureFn, c ir.ResultColumn) string {
 	if c.Presence {
 		return tsBoolean
 	}
-	if prim, ok := primitive(c.Type, c.Optional); ok {
+	if prim, ok := primitive(c.Type, c.Optional, columnBig(p.site.fn, c)); ok {
 		return prim
 	}
 	typ := fmt.Sprintf(returnedType, p.pure)
@@ -61,6 +61,26 @@ func (g *gen) columnType(p *pureFn, c ir.ResultColumn) string {
 		rec, _ = f.Type.Named.(*ir.Record)
 	}
 	return fmt.Sprintf(columnTypeFormat, typ)
+}
+
+// columnBig reports a column whose integers are bigints: the result's own of a fn with @ts(bigint), a field's by its own @ts(bigint) (DECISIONS 540, 581).
+func columnBig(fn *ir.ExportFn, c ir.ResultColumn) bool {
+	if len(c.Path) == 0 {
+		return fn.BigInt
+	}
+	rec := resultRecord(fn)
+	var f *ir.Field
+	for _, name := range c.Path {
+		if rec == nil {
+			return false
+		}
+		f = fieldByName(rec.Fields, name)
+		if f == nil {
+			return false
+		}
+		rec, _ = f.Type.Named.(*ir.Record)
+	}
+	return f.BigInt
 }
 
 // columnCells are a vector's expected-value cells, one per column: the evaluator's values, or the placeholders when TypeScript expects an error code.
@@ -107,9 +127,9 @@ func (g *gen) columnCell(fn *ir.ExportFn, c ir.ResultColumn, want value.Value) s
 	case !present && c.Optional:
 		return tsNull
 	case !present:
-		return g.placeholder(c.Type)
+		return g.placeholder(c.Type, columnBig(fn, c))
 	}
-	return g.vectorLit(c.Type, v)
+	return g.vectorLit(c.Type, v, columnBig(fn, c))
 }
 
 // fieldIndex is the position of the field called name in rec, -1 when it has none.

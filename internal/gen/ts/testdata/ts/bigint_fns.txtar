@@ -1,0 +1,2613 @@
+DECISIONS 540 (D-TSBIGFN), 581, 597: @ts(bigint) fns of every kind (translated package fns and methods, precomputed, lookups, finite methods, record results) hold their integers and Durations as bigints, exact past 2^53; values cross to and from number code only at their edges.
+-- a/a.canon --
+/// Bigint fns of every kind, and their crossings with number code.
+package a
+
+/// A tier.
+enum Tier { low, high }
+
+/// A ledger line: number fields and a bigint field.
+record Line {
+  /// A number amount, never negative.
+  amount: Int(0..)
+  /// A bigint amount.
+  cents: Int @ts(bigint)
+  /// A number wait.
+  wait: Duration = 0s
+}
+
+/// A spare: a bigint and a bigint precomputed method.
+record Spare {
+  /// Its cents.
+  cents: Int @ts(bigint)
+
+  /// Twice the cents, precomputed as a bigint.
+  @ts(bigint)
+  export fn twiceCents(self) -> Int { return cents * 2 }
+}
+
+/// A rate, keyed by a number id.
+record Rate {
+  /// Its id.
+  id: Int
+  /// Its rate.
+  r: Int
+}
+
+/// A vault, keyed by a bigint id.
+record Vault {
+  /// Its id.
+  key: Int @ts(bigint)
+  /// Its bigint value.
+  v: Int @ts(bigint)
+}
+
+/// The rates.
+let rates: [Rate] keyed by id = [ { id: 1, r: 7 }, { id: 2, r: 9 } ]
+
+/// The vaults.
+let vaults: [Vault] keyed by key = [ { key: 9_007_199_254_740_993, v: 4_611_686_018_427_387_904 } ]
+
+/// An account.
+record Account {
+  /// A number balance.
+  balance: Int
+  /// A bigint balance.
+  cents: Int @ts(bigint)
+  /// A number bonus, maybe.
+  bonus: Int?
+  /// Number marks.
+  marks: [Int] = []
+  /// A grace period.
+  grace: Duration = 1s
+  /// A line.
+  line: Line
+  /// A spare, maybe.
+  spare: Spare? = none
+
+  /// cents times k, past 2^53, divided by 1000, then the balance and the bonus: number reads cross in.
+  @ts(bigint)
+  export fn scaled(self, k: Int) -> Int { return cents * k / 1000 + balance + (bonus ?? 0) }
+
+  /// Twice the cents, precomputed.
+  @ts(bigint)
+  export fn doubled(self) -> Int { return cents * 2 }
+
+  /// Twice the balance, precomputed for numbers.
+  export fn twice(self) -> Int { return balance * 2 }
+
+  /// The cents, or twice them, by tier.
+  @ts(bigint)
+  export fn per(self, t: Tier) -> Int { return if t == Tier.high { cents * 2 } else { cents } }
+
+  /// A number method reading the bigint doubled: it crosses into numbers.
+  export fn viaDoubled(self, x: Int) -> Int { return doubled() + x }
+
+  /// The bonus as a bigint, or none.
+  @ts(bigint)
+  export fn ow(self) -> Int? { return if bonus != none { bonus ?? 0 } else { none } }
+
+  /// The grace tripled, a bigint Duration.
+  @ts(bigint)
+  export fn slow(self) -> Duration { return grace * 3 }
+
+  /// The cents and the balance, bigints.
+  @ts(bigint)
+  export fn pairs(self) -> [Int] { return [cents, balance] }
+
+  /// A number method reading the optional bigint ow: none stays none.
+  export fn orFive(self, k: Int) -> Int { return (ow() ?? 5) * k }
+
+  /// A number method reading the bigint Duration slow.
+  export fn viaSlow(self, k: Int) -> Duration { return slow() * k }
+
+  /// A number method reading the bigint list pairs.
+  export fn viaPairs(self, i: Int) -> Int { return total(pairs()) + i }
+
+  /// A bigint method reading the number twice.
+  @ts(bigint)
+  export fn viaTwice(self, x: Int) -> Int { return twice() * x }
+
+  /// A line built: number fields stored through canonNum before their own checks.
+  @ts(bigint)
+  export fn lineOf(self, k: Int) -> Line { return { amount: balance * k, cents: cents * k, wait: grace * k } }
+
+  /// The line copied when k is positive, else built.
+  @ts(bigint)
+  export fn copied(self, k: Int) -> Line { return if k > 0 { line } else { { amount: 0, cents: k } } }
+
+  /// The marks: indexed, counted and summed, past 2^53 with k.
+  @ts(bigint)
+  export fn marked(self, i: Int, k: Int) -> Int {
+    var s = marks.len()
+    for m in marks {
+      s += m * k
+    }
+    return s + marks[i]
+  }
+}
+
+/// A number fn over a list.
+export fn total(xs: [Int]) -> Int {
+  var s = 0
+  for x in xs {
+    s += x
+  }
+  return s
+}
+
+/// A number fn reading a bigint method through an optional record parameter.
+export fn spareTwice(s: Spare?, k: Int) -> Int { return (s?.twiceCents() ?? 7) * k }
+
+/// x times y divided by z: the product passes 2^53.
+@ts(bigint)
+export fn mulDiv(x: Int, y: Int, z: Int) -> Int { return x * y / z }
+
+/// A precomputed bigint.
+@ts(bigint)
+export fn limit() -> Int { return 9_007_199_254_740_993 }
+
+/// A precomputed bigint list and an optional.
+@ts(bigint)
+export fn limits() -> [Int?] { return [9_007_199_254_740_995, none] }
+
+/// A bigint lookup over a refined Int with a negative lower bound.
+@ts(bigint)
+export fn tierCap(level: Int(-2..=3)) -> Int { return 4_611_686_018_427_387_904 + level }
+
+/// A number lookup.
+export fn small(level: Int(0..=3)) -> Int { return level * 10 }
+
+/// A number fn.
+export fn keep(x: Int) -> Int { return x }
+
+/// a plus b, a an Int8.
+export fn narrow(a: Int8, b: Int) -> Int { return a + b }
+
+/// keep of x: a bigint argument into a number fn, checked at the argument.
+@ts(bigint)
+export fn keepOf(x: Int) -> Int { return keep(x) }
+
+/// narrow of a and b times b: each argument crosses where it is written.
+@ts(bigint)
+export fn viaNarrow(a: Int, b: Int) -> Int { return narrow(a, b * b) }
+
+/// x times 1024 in bigints.
+@ts(bigint)
+export fn grow(x: Int) -> Int { return x * 1024 }
+
+/// grow of x from a number fn: the result crosses back through canonNum.
+export fn growBack(x: Int) -> Int { return grow(x) + 1 }
+
+/// A number lookup's result entering bigints, its argument leaving them.
+@ts(bigint)
+export fn viaSmall(l: Int) -> Int { return small(l) * l }
+
+/// A bigint lookup called from numbers.
+export fn viaCap(l: Int) -> Int { return tierCap(l) }
+
+/// A number key read with a bigint key: an unsafe key matches no safe key.
+@ts(bigint)
+export fn rateOf(id: Int) -> Int { return rates.get(id)?.r ?? -1 }
+
+/// A bigint key read of a bigint-keyed list.
+@ts(bigint)
+export fn vaultOf(k: Int) -> Int { return vaults.get(k)?.v ?? 0 }
+
+/// Durations in bigints: d times k past 2^53 milliseconds, divided back.
+@ts(bigint)
+export fn later(d: Duration, k: Int) -> Duration { return d * k / 1000 }
+
+/// Two Durations' ratio.
+@ts(bigint)
+export fn ratio(a: Duration, b: Duration) -> Float { return a / b }
+
+/// The built-ins of a bigint fn.
+@ts(bigint)
+export fn mixed(a: Int, b: Int, f: Float) -> Int {
+  let m = min(a, b) + max(a, b, 0) + abs(a) + clamp(a, -5, 5)
+  let bits = bitAnd(a, b) + bitOr(a, b, 1) + bitXor(a, b) + bitNot(a) + shiftLeft(a, 3) + shiftRight(b, 2)
+  let r = Int(f) + floor(f) + ceil(f) + round(f)
+  let p = pow(2.0, a % 5)
+  return m + bits + r + Int(p + Float(b))
+}
+
+/// A sized result and parameter, a refined one, a template.
+@ts(bigint)
+export fn sized(a: Int16, b: Int(0..=9)) -> UInt8 { return a + b }
+
+/// A template of bigints.
+@ts(bigint)
+export fn shown(a: Int, b: Int) -> String { return "{a * b}!" }
+
+/// A list parameter summed in bigints.
+@ts(bigint)
+export fn sumAll(xs: [Int]) -> Int {
+  var s = 0
+  for x in xs {
+    s += x
+  }
+  return s
+}
+
+/// A range loop in bigints, its products past 2^53 with k.
+@ts(bigint)
+export fn upTo(n: Int(0..=10), k: Int) -> Int {
+  var s = 0
+  for i in 0..=n {
+    s += i * k
+  }
+  return s
+}
+
+/// An optional result.
+@ts(bigint)
+export fn maybe(x: Int) -> Int? { return if x > 0 { x * x } else { none } }
+
+/// The spares.
+let spares: [Spare] = [ { cents: 3 }, { cents: 1_152_921_504_606_846_976 } ]
+
+/// The accounts.
+let accounts: [Account] = [
+  { balance: 3, cents: 1_152_921_504_606_846_976, bonus: 2, marks: [1, 2, 3], line: { amount: 1, cents: 1_152_921_504_606_846_976 } },
+  { balance: 1_099_511_627_776, cents: 5, marks: [9_007_199_254_740_991], line: { amount: 5, cents: 7 } },
+]
+
+test "methods" {
+  let a = accounts[0]
+  expect a.scaled(7) == 8_070_450_532_247_933
+  expect a.viaDoubled(1) > 0
+  expect a.viaTwice(2) == 12
+  expect a.lineOf(1).cents == 1_152_921_504_606_846_976
+  expect a.copied(1).amount == 1
+  expect a.marked(0, 1) == 10
+  expect accounts[1].scaled(1) == 1_099_511_627_776
+  expect accounts[1].orFive(2) == 10
+  expect accounts[1].viaSlow(1) == 3s
+  expect accounts[1].viaPairs(0) == 1_099_511_627_781
+  expect spareTwice(none, 1) == 7
+  expect spareTwice(spares[0], 2) == 12
+}
+
+emit ts { out: "@features/a/a.ts" }
+-- ts.out --
+=== features/a/a.conformance.test.ts ===
+// GENERATED by canon from a/. DO NOT EDIT.
+// Conformance vectors of package a, computed by the Canon evaluator.
+import { test } from "node:test";
+import * as assert from "node:assert/strict";
+import { $accountCopied, $accountLineOf, $accountMarked, $accountOrFive, $accountScaled, $accountViaDoubled, $accountViaPairs, $accountViaSlow, $accountViaTwice, $spareTwice, CanonEvalError, grow, growBack, keep, keepOf, later, maybe, mixed, mulDiv, narrow, rateOf, ratio, shown, sized, small, sumAll, tierCap, total, upTo, vaultOf, viaCap, viaNarrow, viaSmall } from "./a.js";
+
+function canonCatch<T>(f: () => T): [T | undefined, string] {
+  try {
+    return [f(), ""];
+  } catch (e) {
+    if (e instanceof CanonEvalError) return [undefined, e.code];
+    throw e;
+  }
+}
+
+test("Account.scaled conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, bigint, number | null, bigint, bigint, string]> = [
+    [3, 1152921504606846976n, 2, 7n, 8070450532247933n, ""],
+    [1099511627776, 5n, null, 1n, 1099511627776n, ""],
+    [3, 1152921504606846976n, 2, -9223372036854775808n, 0n, "E4101"],
+    [3, 1152921504606846976n, 2, -1n, -1152921504606841n, ""],
+    [3, 1152921504606846976n, 2, 0n, 5n, ""],
+    [3, 1152921504606846976n, 2, 1n, 1152921504606851n, ""],
+    [3, 1152921504606846976n, 2, 2n, 2305843009213698n, ""],
+    [3, 1152921504606846976n, 2, 3n, 3458764513820545n, ""],
+    [3, 1152921504606846976n, 2, 4n, 4611686018427392n, ""],
+    [3, 1152921504606846976n, 2, 1152921504606846975n, 0n, "E4101"],
+    [3, 1152921504606846976n, 2, 1152921504606846976n, 0n, "E4101"],
+    [3, 1152921504606846976n, 2, 1152921504606846977n, 0n, "E4101"],
+    [3, 1152921504606846976n, 2, 9223372036854775807n, 0n, "E4101"],
+    [1099511627776, 5n, null, -9223372036854775808n, 0n, "E4101"],
+    [1099511627776, 5n, null, -1n, 1099511627776n, ""],
+    [1099511627776, 5n, null, 0n, 1099511627776n, ""],
+    [1099511627776, 5n, null, 4n, 1099511627776n, ""],
+    [1099511627776, 5n, null, 5n, 1099511627776n, ""],
+    [1099511627776, 5n, null, 6n, 1099511627776n, ""],
+    [1099511627776, 5n, null, 7n, 1099511627776n, ""],
+    [1099511627776, 5n, null, 1099511627775n, 1105009185914n, ""],
+    [1099511627776, 5n, null, 1099511627776n, 1105009185914n, ""],
+    [1099511627776, 5n, null, 1099511627777n, 1105009185914n, ""],
+    [1099511627776, 5n, null, 9223372036854775807n, 0n, "E4101"],
+  ];
+  for (const [balance, cents, bonus, k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $accountScaled(balance, cents, bonus, k));
+    assert.equal(gotCode, code, `Account.scaled(balance=${balance}, cents=${cents}, bonus=${bonus}, k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `Account.scaled(balance=${balance}, cents=${cents}, bonus=${bonus}, k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("Account.viaDoubled conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [2305843009213694000, 1, 0, "E8303"],
+    [2305843009213694000, -9223372036854776000, 0, "E8303"],
+    [2305843009213694000, -1, 0, "E8303"],
+    [2305843009213694000, 0, 0, "E8303"],
+    [2305843009213694000, 2305843009213694000, 0, "E8303"],
+    [2305843009213694000, 2305843009213694000, 0, "E8303"],
+    [2305843009213694000, 2305843009213694000, 0, "E8303"],
+    [2305843009213694000, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [doubled, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $accountViaDoubled(doubled, x));
+    assert.equal(gotCode, code, `Account.viaDoubled(doubled=${doubled}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `Account.viaDoubled(doubled=${doubled}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("Account.orFive conformance", () => {
+  const vectors: ReadonlyArray<readonly [number | null, number, number, string]> = [
+    [null, 2, 10, ""],
+    [null, -9223372036854776000, 0, "E8303"],
+    [null, -1, -5, ""],
+    [null, 0, 0, ""],
+    [null, 1, 5, ""],
+    [null, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [ow, k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $accountOrFive(ow, k));
+    assert.equal(gotCode, code, `Account.orFive(ow=${ow}, k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `Account.orFive(ow=${ow}, k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("Account.viaSlow conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [3000, 1, 3000, ""],
+    [3000, -9223372036854776000, 0, "E8303"],
+    [3000, -1, -3000, ""],
+    [3000, 0, 0, ""],
+    [3000, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [slow, k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $accountViaSlow(slow, k));
+    assert.equal(gotCode, code, `Account.viaSlow(slow=${slow}, k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `Account.viaSlow(slow=${slow}, k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("Account.viaPairs conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof $accountViaPairs>[0], number, number, string]> = [
+    [[5, 1099511627776], 0, 1099511627781, ""],
+    [[5, 1099511627776], -9223372036854776000, 0, "E8303"],
+    [[5, 1099511627776], -1, 1099511627780, ""],
+    [[5, 1099511627776], 1, 1099511627782, ""],
+    [[5, 1099511627776], 4, 1099511627785, ""],
+    [[5, 1099511627776], 5, 1099511627786, ""],
+    [[5, 1099511627776], 6, 1099511627787, ""],
+    [[5, 1099511627776], 1099511627775, 2199023255556, ""],
+    [[5, 1099511627776], 1099511627776, 2199023255557, ""],
+    [[5, 1099511627776], 1099511627777, 2199023255558, ""],
+    [[5, 1099511627776], 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [pairs, i, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $accountViaPairs(pairs, i));
+    assert.equal(gotCode, code, `Account.viaPairs(pairs=[${pairs.join(", ")}], i=${i})`);
+    if (code === "") assert.ok(Object.is(got, want), `Account.viaPairs(pairs=[${pairs.join(", ")}], i=${i}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("Account.viaTwice conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, bigint, bigint, string]> = [
+    [6, 2n, 12n, ""],
+    [6, -9223372036854775808n, 0n, "E4101"],
+    [6, -1n, -6n, ""],
+    [6, 0n, 0n, ""],
+    [6, 1n, 6n, ""],
+    [6, 5n, 30n, ""],
+    [6, 6n, 36n, ""],
+    [6, 7n, 42n, ""],
+    [6, 9223372036854775807n, 0n, "E4101"],
+  ];
+  for (const [twice, x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $accountViaTwice(twice, x));
+    assert.equal(gotCode, code, `Account.viaTwice(twice=${twice}, x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `Account.viaTwice(twice=${twice}, x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("Account.lineOf conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, bigint, number, bigint, number, bigint, number, string]> = [
+    [3, 1152921504606846976n, 1000, 1n, 3, 1152921504606846976n, 1000, ""],
+    [3, 1152921504606846976n, 1000, -9223372036854775808n, 0, 0n, 0, "E4101"],
+    [3, 1152921504606846976n, 1000, -1n, 0, 0n, 0, "E3204"],
+    [3, 1152921504606846976n, 1000, 0n, 0, 0n, 0, ""],
+    [3, 1152921504606846976n, 1000, 2n, 6, 2305843009213693952n, 2000, ""],
+    [3, 1152921504606846976n, 1000, 3n, 9, 3458764513820540928n, 3000, ""],
+    [3, 1152921504606846976n, 1000, 4n, 12, 4611686018427387904n, 4000, ""],
+    [3, 1152921504606846976n, 1000, 1152921504606846975n, 0, 0n, 0, "E8303"],
+    [3, 1152921504606846976n, 1000, 1152921504606846976n, 0, 0n, 0, "E8303"],
+    [3, 1152921504606846976n, 1000, 1152921504606846977n, 0, 0n, 0, "E8303"],
+    [3, 1152921504606846976n, 1000, 9223372036854775807n, 0, 0n, 0, "E4101"],
+  ];
+  for (const [balance, cents, grace, k, want1, want2, want3, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $accountLineOf(balance, cents, grace, k));
+    assert.equal(gotCode, code, `Account.lineOf(balance=${balance}, cents=${cents}, grace=${grace}, k=${k})`);
+    if (code === "") {
+      assert.ok(Object.is(got!.amount, want1), `Account.lineOf(balance=${balance}, cents=${cents}, grace=${grace}, k=${k}).amount = ${got!.amount}, canon says ${want1}`);
+      assert.ok(Object.is(got!.cents, want2), `Account.lineOf(balance=${balance}, cents=${cents}, grace=${grace}, k=${k}).cents = ${got!.cents}, canon says ${want2}`);
+      assert.ok(Object.is(got!.wait, want3), `Account.lineOf(balance=${balance}, cents=${cents}, grace=${grace}, k=${k}).wait = ${got!.wait}, canon says ${want3}`);
+    }
+  }
+});
+
+test("Account.copied conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, bigint, number, bigint, number, bigint, number, string]> = [
+    [1, 1152921504606846976n, 0, 1n, 1, 1152921504606846976n, 0, ""],
+    [1, 1152921504606846976n, 0, -9223372036854775808n, 0, -9223372036854775808n, 0, ""],
+    [1, 1152921504606846976n, 0, -1n, 0, -1n, 0, ""],
+    [1, 1152921504606846976n, 0, 0n, 0, 0n, 0, ""],
+    [1, 1152921504606846976n, 0, 2n, 1, 1152921504606846976n, 0, ""],
+    [1, 1152921504606846976n, 0, 1152921504606846975n, 1, 1152921504606846976n, 0, ""],
+    [1, 1152921504606846976n, 0, 1152921504606846976n, 1, 1152921504606846976n, 0, ""],
+    [1, 1152921504606846976n, 0, 1152921504606846977n, 1, 1152921504606846976n, 0, ""],
+    [1, 1152921504606846976n, 0, 9223372036854775807n, 1, 1152921504606846976n, 0, ""],
+  ];
+  for (const [line_amount, line_cents, line_wait, k, want1, want2, want3, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $accountCopied(line_amount, line_cents, line_wait, k));
+    assert.equal(gotCode, code, `Account.copied(line_amount=${line_amount}, line_cents=${line_cents}, line_wait=${line_wait}, k=${k})`);
+    if (code === "") {
+      assert.ok(Object.is(got!.amount, want1), `Account.copied(line_amount=${line_amount}, line_cents=${line_cents}, line_wait=${line_wait}, k=${k}).amount = ${got!.amount}, canon says ${want1}`);
+      assert.ok(Object.is(got!.cents, want2), `Account.copied(line_amount=${line_amount}, line_cents=${line_cents}, line_wait=${line_wait}, k=${k}).cents = ${got!.cents}, canon says ${want2}`);
+      assert.ok(Object.is(got!.wait, want3), `Account.copied(line_amount=${line_amount}, line_cents=${line_cents}, line_wait=${line_wait}, k=${k}).wait = ${got!.wait}, canon says ${want3}`);
+    }
+  }
+});
+
+test("Account.marked conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof $accountMarked>[0], bigint, bigint, bigint, string]> = [
+    [[1, 2, 3], 0n, 1n, 10n, ""],
+    [[1, 2, 3], -9223372036854775808n, -9223372036854775808n, 0n, "E4101"],
+    [[1, 2, 3], -9223372036854775808n, -1n, 0n, "E4002"],
+    [[1, 2, 3], -9223372036854775808n, 0n, 0n, "E4002"],
+    [[1, 2, 3], -9223372036854775808n, 1n, 0n, "E4002"],
+    [[1, 2, 3], -9223372036854775808n, 2n, 0n, "E4002"],
+    [[1, 2, 3], -9223372036854775808n, 3n, 0n, "E4002"],
+    [[1, 2, 3], -9223372036854775808n, 4n, 0n, "E4002"],
+    [[1, 2, 3], -9223372036854775808n, 9223372036854775807n, 0n, "E4101"],
+    [[1, 2, 3], -1n, -9223372036854775808n, 0n, "E4101"],
+    [[1, 2, 3], -1n, -1n, 0n, ""],
+    [[1, 2, 3], -1n, 0n, 6n, ""],
+    [[1, 2, 3], -1n, 1n, 12n, ""],
+    [[1, 2, 3], -1n, 2n, 18n, ""],
+    [[1, 2, 3], -1n, 3n, 24n, ""],
+    [[1, 2, 3], -1n, 4n, 30n, ""],
+    [[1, 2, 3], -1n, 9223372036854775807n, 0n, "E4101"],
+    [[1, 2, 3], 0n, -9223372036854775808n, 0n, "E4101"],
+    [[1, 2, 3], 0n, -1n, -2n, ""],
+    [[1, 2, 3], 0n, 0n, 4n, ""],
+    [[1, 2, 3], 0n, 2n, 16n, ""],
+    [[1, 2, 3], 0n, 3n, 22n, ""],
+    [[1, 2, 3], 0n, 4n, 28n, ""],
+    [[1, 2, 3], 0n, 9223372036854775807n, 0n, "E4101"],
+    [[1, 2, 3], 1n, -9223372036854775808n, 0n, "E4101"],
+    [[1, 2, 3], 1n, -1n, -1n, ""],
+    [[1, 2, 3], 1n, 0n, 5n, ""],
+    [[1, 2, 3], 1n, 1n, 11n, ""],
+    [[1, 2, 3], 1n, 2n, 17n, ""],
+    [[1, 2, 3], 1n, 3n, 23n, ""],
+    [[1, 2, 3], 1n, 4n, 29n, ""],
+    [[1, 2, 3], 1n, 9223372036854775807n, 0n, "E4101"],
+    [[1, 2, 3], 2n, -9223372036854775808n, 0n, "E4101"],
+    [[1, 2, 3], 2n, -1n, 0n, ""],
+    [[1, 2, 3], 2n, 0n, 6n, ""],
+    [[1, 2, 3], 2n, 1n, 12n, ""],
+    [[1, 2, 3], 2n, 2n, 18n, ""],
+    [[1, 2, 3], 2n, 3n, 24n, ""],
+    [[1, 2, 3], 2n, 4n, 30n, ""],
+    [[1, 2, 3], 2n, 9223372036854775807n, 0n, "E4101"],
+    [[1, 2, 3], 3n, -9223372036854775808n, 0n, "E4101"],
+    [[1, 2, 3], 3n, -1n, 0n, "E4002"],
+    [[1, 2, 3], 3n, 0n, 0n, "E4002"],
+    [[1, 2, 3], 3n, 1n, 0n, "E4002"],
+    [[1, 2, 3], 3n, 2n, 0n, "E4002"],
+    [[1, 2, 3], 3n, 3n, 0n, "E4002"],
+    [[1, 2, 3], 3n, 4n, 0n, "E4002"],
+    [[1, 2, 3], 3n, 9223372036854775807n, 0n, "E4101"],
+    [[1, 2, 3], 4n, -9223372036854775808n, 0n, "E4101"],
+    [[1, 2, 3], 4n, -1n, 0n, "E4002"],
+    [[1, 2, 3], 4n, 0n, 0n, "E4002"],
+    [[1, 2, 3], 4n, 1n, 0n, "E4002"],
+    [[1, 2, 3], 4n, 2n, 0n, "E4002"],
+    [[1, 2, 3], 4n, 3n, 0n, "E4002"],
+    [[1, 2, 3], 4n, 4n, 0n, "E4002"],
+    [[1, 2, 3], 4n, 9223372036854775807n, 0n, "E4101"],
+    [[1, 2, 3], 9223372036854775807n, -9223372036854775808n, 0n, "E4101"],
+    [[1, 2, 3], 9223372036854775807n, -1n, 0n, "E4002"],
+    [[1, 2, 3], 9223372036854775807n, 0n, 0n, "E4002"],
+    [[1, 2, 3], 9223372036854775807n, 1n, 0n, "E4002"],
+    [[1, 2, 3], 9223372036854775807n, 2n, 0n, "E4002"],
+    [[1, 2, 3], 9223372036854775807n, 3n, 0n, "E4002"],
+    [[1, 2, 3], 9223372036854775807n, 4n, 0n, "E4002"],
+    [[1, 2, 3], 9223372036854775807n, 9223372036854775807n, 0n, "E4101"],
+  ];
+  for (const [marks, i, k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $accountMarked(marks, i, k));
+    assert.equal(gotCode, code, `Account.marked(marks=[${marks.join(", ")}], i=${i}, k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `Account.marked(marks=[${marks.join(", ")}], i=${i}, k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("total conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof total>[0], number, string]> = [
+    [[5, 1099511627776], 1099511627781, ""],
+    [[], 0, ""],
+    [[-9223372036854776000], 0, "E8303"],
+    [[-1], -1, ""],
+    [[0], 0, ""],
+    [[1], 1, ""],
+    [[9223372036854776000], 0, "E8303"],
+    [[-9223372036854776000, -9223372036854776000], 0, "E8303"],
+    [[9223372036854776000, 9223372036854776000], 0, "E8303"],
+  ];
+  for (const [xs, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => total(xs));
+    assert.equal(gotCode, code, `total(xs=[${xs.join(", ")}])`);
+    if (code === "") assert.ok(Object.is(got, want), `total(xs=[${xs.join(", ")}]) = ${got}, canon says ${want}`);
+  }
+});
+
+test("spareTwice conformance", () => {
+  const vectors: ReadonlyArray<readonly [number | null, number, number, string]> = [
+    [null, 1, 7, ""],
+    [6, 2, 12, ""],
+    [null, -9223372036854776000, 0, "E8303"],
+    [null, -1, -7, ""],
+    [null, 0, 0, ""],
+    [null, 2, 14, ""],
+    [null, 9223372036854776000, 0, "E8303"],
+    [6, -9223372036854776000, 0, "E8303"],
+    [6, -1, -6, ""],
+    [6, 0, 0, ""],
+    [6, 1, 6, ""],
+    [6, 5, 30, ""],
+    [6, 6, 36, ""],
+    [6, 7, 42, ""],
+    [6, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [s_twiceCents, k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => $spareTwice(s_twiceCents, k));
+    assert.equal(gotCode, code, `spareTwice(s_twiceCents=${s_twiceCents}, k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `spareTwice(s_twiceCents=${s_twiceCents}, k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("mulDiv conformance", () => {
+  const vectors: ReadonlyArray<readonly [bigint, bigint, bigint, bigint, string]> = [
+    [-9223372036854775808n, -9223372036854775808n, -9223372036854775808n, 0n, "E4101"],
+    [-9223372036854775808n, -9223372036854775808n, -1n, 0n, "E4101"],
+    [-9223372036854775808n, -9223372036854775808n, 0n, 0n, "E4101"],
+    [-9223372036854775808n, -9223372036854775808n, 1n, 0n, "E4101"],
+    [-9223372036854775808n, -9223372036854775808n, 9223372036854775807n, 0n, "E4101"],
+    [-9223372036854775808n, -1n, -9223372036854775808n, 0n, "E4101"],
+    [-9223372036854775808n, -1n, -1n, 0n, "E4101"],
+    [-9223372036854775808n, -1n, 0n, 0n, "E4101"],
+    [-9223372036854775808n, -1n, 1n, 0n, "E4101"],
+    [-9223372036854775808n, -1n, 9223372036854775807n, 0n, "E4101"],
+    [-9223372036854775808n, 0n, -9223372036854775808n, 0n, ""],
+    [-9223372036854775808n, 0n, -1n, 0n, ""],
+    [-9223372036854775808n, 0n, 0n, 0n, "E4102"],
+    [-9223372036854775808n, 0n, 1n, 0n, ""],
+    [-9223372036854775808n, 0n, 9223372036854775807n, 0n, ""],
+    [-9223372036854775808n, 1n, -9223372036854775808n, 1n, ""],
+    [-9223372036854775808n, 1n, -1n, 0n, "E4101"],
+    [-9223372036854775808n, 1n, 0n, 0n, "E4102"],
+    [-9223372036854775808n, 1n, 1n, -9223372036854775808n, ""],
+    [-9223372036854775808n, 1n, 9223372036854775807n, -1n, ""],
+    [-9223372036854775808n, 9223372036854775807n, -9223372036854775808n, 0n, "E4101"],
+    [-9223372036854775808n, 9223372036854775807n, -1n, 0n, "E4101"],
+    [-9223372036854775808n, 9223372036854775807n, 0n, 0n, "E4101"],
+    [-9223372036854775808n, 9223372036854775807n, 1n, 0n, "E4101"],
+    [-9223372036854775808n, 9223372036854775807n, 9223372036854775807n, 0n, "E4101"],
+    [-1n, -9223372036854775808n, -9223372036854775808n, 0n, "E4101"],
+    [-1n, -9223372036854775808n, -1n, 0n, "E4101"],
+    [-1n, -9223372036854775808n, 0n, 0n, "E4101"],
+    [-1n, -9223372036854775808n, 1n, 0n, "E4101"],
+    [-1n, -9223372036854775808n, 9223372036854775807n, 0n, "E4101"],
+    [-1n, -1n, -9223372036854775808n, 0n, ""],
+    [-1n, -1n, -1n, -1n, ""],
+    [-1n, -1n, 0n, 0n, "E4102"],
+    [-1n, -1n, 1n, 1n, ""],
+    [-1n, -1n, 9223372036854775807n, 0n, ""],
+    [-1n, 0n, -9223372036854775808n, 0n, ""],
+    [-1n, 0n, -1n, 0n, ""],
+    [-1n, 0n, 0n, 0n, "E4102"],
+    [-1n, 0n, 1n, 0n, ""],
+    [-1n, 0n, 9223372036854775807n, 0n, ""],
+    [-1n, 1n, -9223372036854775808n, 0n, ""],
+    [-1n, 1n, -1n, 1n, ""],
+    [-1n, 1n, 0n, 0n, "E4102"],
+    [-1n, 1n, 1n, -1n, ""],
+    [-1n, 1n, 9223372036854775807n, 0n, ""],
+    [-1n, 9223372036854775807n, -9223372036854775808n, 0n, ""],
+    [-1n, 9223372036854775807n, -1n, 9223372036854775807n, ""],
+    [-1n, 9223372036854775807n, 0n, 0n, "E4102"],
+    [-1n, 9223372036854775807n, 1n, -9223372036854775807n, ""],
+    [-1n, 9223372036854775807n, 9223372036854775807n, -1n, ""],
+    [0n, -9223372036854775808n, -9223372036854775808n, 0n, ""],
+    [0n, -9223372036854775808n, -1n, 0n, ""],
+    [0n, -9223372036854775808n, 0n, 0n, "E4102"],
+    [0n, -9223372036854775808n, 1n, 0n, ""],
+    [0n, -9223372036854775808n, 9223372036854775807n, 0n, ""],
+    [0n, -1n, -9223372036854775808n, 0n, ""],
+    [0n, -1n, -1n, 0n, ""],
+    [0n, -1n, 0n, 0n, "E4102"],
+    [0n, -1n, 1n, 0n, ""],
+    [0n, -1n, 9223372036854775807n, 0n, ""],
+    [0n, 0n, -9223372036854775808n, 0n, ""],
+    [0n, 0n, -1n, 0n, ""],
+    [0n, 0n, 0n, 0n, "E4102"],
+    [0n, 0n, 1n, 0n, ""],
+    [0n, 0n, 9223372036854775807n, 0n, ""],
+    [0n, 1n, -9223372036854775808n, 0n, ""],
+    [0n, 1n, -1n, 0n, ""],
+    [0n, 1n, 0n, 0n, "E4102"],
+    [0n, 1n, 1n, 0n, ""],
+    [0n, 1n, 9223372036854775807n, 0n, ""],
+    [0n, 9223372036854775807n, -9223372036854775808n, 0n, ""],
+    [0n, 9223372036854775807n, -1n, 0n, ""],
+    [0n, 9223372036854775807n, 0n, 0n, "E4102"],
+    [0n, 9223372036854775807n, 1n, 0n, ""],
+    [0n, 9223372036854775807n, 9223372036854775807n, 0n, ""],
+    [1n, -9223372036854775808n, -9223372036854775808n, 1n, ""],
+    [1n, -9223372036854775808n, -1n, 0n, "E4101"],
+    [1n, -9223372036854775808n, 0n, 0n, "E4102"],
+    [1n, -9223372036854775808n, 1n, -9223372036854775808n, ""],
+    [1n, -9223372036854775808n, 9223372036854775807n, -1n, ""],
+    [1n, -1n, -9223372036854775808n, 0n, ""],
+    [1n, -1n, -1n, 1n, ""],
+    [1n, -1n, 0n, 0n, "E4102"],
+    [1n, -1n, 1n, -1n, ""],
+    [1n, -1n, 9223372036854775807n, 0n, ""],
+    [1n, 0n, -9223372036854775808n, 0n, ""],
+    [1n, 0n, -1n, 0n, ""],
+    [1n, 0n, 0n, 0n, "E4102"],
+    [1n, 0n, 1n, 0n, ""],
+    [1n, 0n, 9223372036854775807n, 0n, ""],
+    [1n, 1n, -9223372036854775808n, 0n, ""],
+    [1n, 1n, -1n, -1n, ""],
+    [1n, 1n, 0n, 0n, "E4102"],
+    [1n, 1n, 1n, 1n, ""],
+    [1n, 1n, 9223372036854775807n, 0n, ""],
+    [1n, 9223372036854775807n, -9223372036854775808n, 0n, ""],
+    [1n, 9223372036854775807n, -1n, -9223372036854775807n, ""],
+    [1n, 9223372036854775807n, 0n, 0n, "E4102"],
+    [1n, 9223372036854775807n, 1n, 9223372036854775807n, ""],
+    [1n, 9223372036854775807n, 9223372036854775807n, 1n, ""],
+    [9223372036854775807n, -9223372036854775808n, -9223372036854775808n, 0n, "E4101"],
+    [9223372036854775807n, -9223372036854775808n, -1n, 0n, "E4101"],
+    [9223372036854775807n, -9223372036854775808n, 0n, 0n, "E4101"],
+    [9223372036854775807n, -9223372036854775808n, 1n, 0n, "E4101"],
+    [9223372036854775807n, -9223372036854775808n, 9223372036854775807n, 0n, "E4101"],
+    [9223372036854775807n, -1n, -9223372036854775808n, 0n, ""],
+    [9223372036854775807n, -1n, -1n, 9223372036854775807n, ""],
+    [9223372036854775807n, -1n, 0n, 0n, "E4102"],
+    [9223372036854775807n, -1n, 1n, -9223372036854775807n, ""],
+    [9223372036854775807n, -1n, 9223372036854775807n, -1n, ""],
+    [9223372036854775807n, 0n, -9223372036854775808n, 0n, ""],
+    [9223372036854775807n, 0n, -1n, 0n, ""],
+    [9223372036854775807n, 0n, 0n, 0n, "E4102"],
+    [9223372036854775807n, 0n, 1n, 0n, ""],
+    [9223372036854775807n, 0n, 9223372036854775807n, 0n, ""],
+    [9223372036854775807n, 1n, -9223372036854775808n, 0n, ""],
+    [9223372036854775807n, 1n, -1n, -9223372036854775807n, ""],
+    [9223372036854775807n, 1n, 0n, 0n, "E4102"],
+    [9223372036854775807n, 1n, 1n, 9223372036854775807n, ""],
+    [9223372036854775807n, 1n, 9223372036854775807n, 1n, ""],
+    [9223372036854775807n, 9223372036854775807n, -9223372036854775808n, 0n, "E4101"],
+    [9223372036854775807n, 9223372036854775807n, -1n, 0n, "E4101"],
+    [9223372036854775807n, 9223372036854775807n, 0n, 0n, "E4101"],
+    [9223372036854775807n, 9223372036854775807n, 1n, 0n, "E4101"],
+    [9223372036854775807n, 9223372036854775807n, 9223372036854775807n, 0n, "E4101"],
+  ];
+  for (const [x, y, z, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => mulDiv(x, y, z));
+    assert.equal(gotCode, code, `mulDiv(x=${x}, y=${y}, z=${z})`);
+    if (code === "") assert.ok(Object.is(got, want), `mulDiv(x=${x}, y=${y}, z=${z}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("tierCap conformance", () => {
+  const vectors: ReadonlyArray<readonly [bigint, bigint, string]> = [
+    [-9223372036854775808n, 0n, "E3204"],
+    [-3n, 0n, "E3204"],
+    [-2n, 4611686018427387902n, ""],
+    [-1n, 4611686018427387903n, ""],
+    [0n, 4611686018427387904n, ""],
+    [1n, 4611686018427387905n, ""],
+    [2n, 4611686018427387906n, ""],
+    [3n, 4611686018427387907n, ""],
+    [4n, 0n, "E3204"],
+    [9223372036854775807n, 0n, "E3204"],
+  ];
+  for (const [level, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => tierCap(level));
+    assert.equal(gotCode, code, `tierCap(level=${level})`);
+    if (code === "") assert.ok(Object.is(got, want), `tierCap(level=${level}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("small conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 0, "E3204"],
+    [0, 0, ""],
+    [1, 10, ""],
+    [2, 20, ""],
+    [3, 30, ""],
+    [4, 0, "E3204"],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [level, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => small(level));
+    assert.equal(gotCode, code, `small(level=${level})`);
+    if (code === "") assert.ok(Object.is(got, want), `small(level=${level}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("keep conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [-9223372036854776000, 0, "E8303"],
+    [-1, -1, ""],
+    [0, 0, ""],
+    [1, 1, ""],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => keep(x));
+    assert.equal(gotCode, code, `keep(x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `keep(x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("narrow conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [-128, -9223372036854776000, 0, "E8303"],
+    [-128, -1, -129, ""],
+    [-128, 0, -128, ""],
+    [-128, 1, -127, ""],
+    [-128, 9223372036854776000, 0, "E8303"],
+    [-1, -9223372036854776000, 0, "E8303"],
+    [-1, -1, -2, ""],
+    [-1, 0, -1, ""],
+    [-1, 1, 0, ""],
+    [-1, 9223372036854776000, 0, "E8303"],
+    [0, -9223372036854776000, 0, "E8303"],
+    [0, -1, -1, ""],
+    [0, 0, 0, ""],
+    [0, 1, 1, ""],
+    [0, 9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, 0, "E8303"],
+    [1, -1, 0, ""],
+    [1, 0, 1, ""],
+    [1, 1, 2, ""],
+    [1, 9223372036854776000, 0, "E8303"],
+    [127, -9223372036854776000, 0, "E8303"],
+    [127, -1, 126, ""],
+    [127, 0, 127, ""],
+    [127, 1, 128, ""],
+    [127, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [a, b, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => narrow(a, b));
+    assert.equal(gotCode, code, `narrow(a=${a}, b=${b})`);
+    if (code === "") assert.ok(Object.is(got, want), `narrow(a=${a}, b=${b}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("keepOf conformance", () => {
+  const vectors: ReadonlyArray<readonly [bigint, bigint, string]> = [
+    [-9223372036854775808n, 0n, "E8303"],
+    [-1n, -1n, ""],
+    [0n, 0n, ""],
+    [1n, 1n, ""],
+    [9223372036854775807n, 0n, "E8303"],
+  ];
+  for (const [x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => keepOf(x));
+    assert.equal(gotCode, code, `keepOf(x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `keepOf(x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("viaNarrow conformance", () => {
+  const vectors: ReadonlyArray<readonly [bigint, bigint, bigint, string]> = [
+    [-9223372036854775808n, -9223372036854775808n, 0n, "E8303"],
+    [-9223372036854775808n, -1n, 0n, "E8303"],
+    [-9223372036854775808n, 0n, 0n, "E8303"],
+    [-9223372036854775808n, 1n, 0n, "E8303"],
+    [-9223372036854775808n, 9223372036854775807n, 0n, "E8303"],
+    [-1n, -9223372036854775808n, 0n, "E4101"],
+    [-1n, -1n, 0n, ""],
+    [-1n, 0n, -1n, ""],
+    [-1n, 1n, 0n, ""],
+    [-1n, 9223372036854775807n, 0n, "E4101"],
+    [0n, -9223372036854775808n, 0n, "E4101"],
+    [0n, -1n, 1n, ""],
+    [0n, 0n, 0n, ""],
+    [0n, 1n, 1n, ""],
+    [0n, 9223372036854775807n, 0n, "E4101"],
+    [1n, -9223372036854775808n, 0n, "E4101"],
+    [1n, -1n, 2n, ""],
+    [1n, 0n, 1n, ""],
+    [1n, 1n, 2n, ""],
+    [1n, 9223372036854775807n, 0n, "E4101"],
+    [9223372036854775807n, -9223372036854775808n, 0n, "E8303"],
+    [9223372036854775807n, -1n, 0n, "E8303"],
+    [9223372036854775807n, 0n, 0n, "E8303"],
+    [9223372036854775807n, 1n, 0n, "E8303"],
+    [9223372036854775807n, 9223372036854775807n, 0n, "E8303"],
+  ];
+  for (const [a, b, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => viaNarrow(a, b));
+    assert.equal(gotCode, code, `viaNarrow(a=${a}, b=${b})`);
+    if (code === "") assert.ok(Object.is(got, want), `viaNarrow(a=${a}, b=${b}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("grow conformance", () => {
+  const vectors: ReadonlyArray<readonly [bigint, bigint, string]> = [
+    [-9223372036854775808n, 0n, "E4101"],
+    [-1n, -1024n, ""],
+    [0n, 0n, ""],
+    [1n, 1024n, ""],
+    [9223372036854775807n, 0n, "E4101"],
+  ];
+  for (const [x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => grow(x));
+    assert.equal(gotCode, code, `grow(x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `grow(x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("growBack conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [-9223372036854776000, 0, "E8303"],
+    [-1, -1023, ""],
+    [0, 1, ""],
+    [1, 1025, ""],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [x, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => growBack(x));
+    assert.equal(gotCode, code, `growBack(x=${x})`);
+    if (code === "") assert.ok(Object.is(got, want), `growBack(x=${x}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("viaSmall conformance", () => {
+  const vectors: ReadonlyArray<readonly [bigint, bigint, string]> = [
+    [-9223372036854775808n, 0n, "E8303"],
+    [-1n, 0n, "E3204"],
+    [0n, 0n, ""],
+    [1n, 10n, ""],
+    [9223372036854775807n, 0n, "E8303"],
+  ];
+  for (const [l, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => viaSmall(l));
+    assert.equal(gotCode, code, `viaSmall(l=${l})`);
+    if (code === "") assert.ok(Object.is(got, want), `viaSmall(l=${l}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("viaCap conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, string]> = [
+    [-9223372036854776000, 0, "E8303"],
+    [-1, 0, "E8303"],
+    [0, 0, "E8303"],
+    [1, 0, "E8303"],
+    [9223372036854776000, 0, "E8303"],
+  ];
+  for (const [l, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => viaCap(l));
+    assert.equal(gotCode, code, `viaCap(l=${l})`);
+    if (code === "") assert.ok(Object.is(got, want), `viaCap(l=${l}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("rateOf conformance", () => {
+  const vectors: ReadonlyArray<readonly [bigint, bigint, string]> = [
+    [-9223372036854775808n, -1n, ""],
+    [-1n, -1n, ""],
+    [0n, -1n, ""],
+    [1n, 7n, ""],
+    [2n, 9n, ""],
+    [9223372036854775807n, -1n, ""],
+  ];
+  for (const [id, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => rateOf(id));
+    assert.equal(gotCode, code, `rateOf(id=${id})`);
+    if (code === "") assert.ok(Object.is(got, want), `rateOf(id=${id}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("vaultOf conformance", () => {
+  const vectors: ReadonlyArray<readonly [bigint, bigint, string]> = [
+    [-9223372036854775808n, 0n, ""],
+    [-1n, 0n, ""],
+    [0n, 0n, ""],
+    [1n, 0n, ""],
+    [9007199254740993n, 4611686018427387904n, ""],
+    [9223372036854775807n, 0n, ""],
+  ];
+  for (const [k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => vaultOf(k));
+    assert.equal(gotCode, code, `vaultOf(k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `vaultOf(k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("later conformance", () => {
+  const vectors: ReadonlyArray<readonly [bigint, bigint, bigint, string]> = [
+    [-9223372036854n, -9223372036854775808n, 0n, "E4101"],
+    [-9223372036854n, -1n, 9223372036n, ""],
+    [-9223372036854n, 0n, 0n, ""],
+    [-9223372036854n, 1n, -9223372036n, ""],
+    [-9223372036854n, 9223372036854775807n, 0n, "E4101"],
+    [-1n, -9223372036854775808n, 0n, "E4101"],
+    [-1n, -1n, 0n, ""],
+    [-1n, 0n, 0n, ""],
+    [-1n, 1n, 0n, ""],
+    [-1n, 9223372036854775807n, 0n, "E3201"],
+    [0n, -9223372036854775808n, 0n, ""],
+    [0n, -1n, 0n, ""],
+    [0n, 0n, 0n, ""],
+    [0n, 1n, 0n, ""],
+    [0n, 9223372036854775807n, 0n, ""],
+    [1n, -9223372036854775808n, 0n, "E3201"],
+    [1n, -1n, 0n, ""],
+    [1n, 0n, 0n, ""],
+    [1n, 1n, 0n, ""],
+    [1n, 9223372036854775807n, 0n, "E3201"],
+    [9223372036854n, -9223372036854775808n, 0n, "E4101"],
+    [9223372036854n, -1n, -9223372036n, ""],
+    [9223372036854n, 0n, 0n, ""],
+    [9223372036854n, 1n, 9223372036n, ""],
+    [9223372036854n, 9223372036854775807n, 0n, "E4101"],
+  ];
+  for (const [d, k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => later(d, k));
+    assert.equal(gotCode, code, `later(d=${d}, k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `later(d=${d}, k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("ratio conformance", () => {
+  const vectors: ReadonlyArray<readonly [bigint, bigint, number, string]> = [
+    [-9223372036854n, -9223372036854n, 1, ""],
+    [-9223372036854n, -1n, 9223372036854, ""],
+    [-9223372036854n, 0n, 0, "E4102"],
+    [-9223372036854n, 1n, -9223372036854, ""],
+    [-9223372036854n, 9223372036854n, -1, ""],
+    [-1n, -9223372036854n, 1.0842021724855957e-13, ""],
+    [-1n, -1n, 1, ""],
+    [-1n, 0n, 0, "E4102"],
+    [-1n, 1n, -1, ""],
+    [-1n, 9223372036854n, -1.0842021724855957e-13, ""],
+    [0n, -9223372036854n, -0, ""],
+    [0n, -1n, -0, ""],
+    [0n, 0n, 0, "E4102"],
+    [0n, 1n, 0, ""],
+    [0n, 9223372036854n, 0, ""],
+    [1n, -9223372036854n, -1.0842021724855957e-13, ""],
+    [1n, -1n, -1, ""],
+    [1n, 0n, 0, "E4102"],
+    [1n, 1n, 1, ""],
+    [1n, 9223372036854n, 1.0842021724855957e-13, ""],
+    [9223372036854n, -9223372036854n, -1, ""],
+    [9223372036854n, -1n, -9223372036854, ""],
+    [9223372036854n, 0n, 0, "E4102"],
+    [9223372036854n, 1n, 9223372036854, ""],
+    [9223372036854n, 9223372036854n, 1, ""],
+  ];
+  for (const [a, b, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => ratio(a, b));
+    assert.equal(gotCode, code, `ratio(a=${a}, b=${b})`);
+    if (code === "") assert.ok(Object.is(got, want), `ratio(a=${a}, b=${b}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("mixed conformance", () => {
+  const vectors: ReadonlyArray<readonly [bigint, bigint, number, bigint, string]> = [
+    [-9223372036854775808n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [-9223372036854775808n, -9223372036854775808n, -1e+300, 0n, "E4101"],
+    [-9223372036854775808n, -9007199791611905n, -1e+300, 0n, "E4101"],
+    [-9223372036854775808n, -9007199254740993n, -1, 0n, "E4101"],
+    [-9223372036854775808n, -9007199254740993n, -0.5, 0n, "E4101"],
+    [-9223372036854775808n, -4294967296n, -0.5, 0n, "E4101"],
+    [-9223372036854775808n, -2147483649n, -0.1, 0n, "E4101"],
+    [-9223372036854775808n, -2147483649n, -0, 0n, "E4101"],
+    [-9223372036854775808n, -2147483648n, -0, 0n, "E4101"],
+    [-9223372036854775808n, -16777217n, 0, 0n, "E4101"],
+    [-9223372036854775808n, -16777217n, 0.1, 0n, "E4101"],
+    [-9223372036854775808n, -1n, 0.1, 0n, "E4101"],
+    [-9223372036854775808n, 0n, 0.5, 0n, "E4101"],
+    [-9223372036854775808n, 0n, 1, 0n, "E4101"],
+    [-9223372036854775808n, 1n, 1, 0n, "E4101"],
+    [-9223372036854775808n, 2n, 1e+300, 0n, "E4101"],
+    [-9223372036854775808n, 2n, 1.7976931348623157e+308, 0n, "E4101"],
+    [-9223372036854775808n, 3n, 1.7976931348623157e+308, 0n, "E4101"],
+    [-9223372036854775808n, 31n, -1.7976931348623157e+308, 0n, "E4101"],
+    [-9223372036854775808n, 32n, -1e+300, 0n, "E4101"],
+    [-9223372036854775808n, 32n, -1, 0n, "E4101"],
+    [-9223372036854775808n, 63n, -1, 0n, "E4101"],
+    [-9223372036854775808n, 64n, -0.5, 0n, "E4101"],
+    [-9223372036854775808n, 64n, -0.1, 0n, "E4101"],
+    [-9223372036854775808n, 16777217n, -0.1, 0n, "E4101"],
+    [-9223372036854775808n, 2147483647n, -0, 0n, "E4101"],
+    [-9223372036854775808n, 2147483647n, 0, 0n, "E4101"],
+    [-9223372036854775808n, 2147483648n, 0, 0n, "E4101"],
+    [-9223372036854775808n, 4294967295n, 0.1, 0n, "E4101"],
+    [-9223372036854775808n, 4294967295n, 0.5, 0n, "E4101"],
+    [-9223372036854775808n, 4294967296n, 0.5, 0n, "E4101"],
+    [-9223372036854775808n, 9007199254740993n, 1, 0n, "E4101"],
+    [-9223372036854775808n, 9007199254740993n, 1e+300, 0n, "E4101"],
+    [-9223372036854775808n, 9007199791611905n, 1e+300, 0n, "E4101"],
+    [-9223372036854775808n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [-9007199791611905n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [-9007199791611905n, -9223372036854775808n, -1, 0n, "E4101"],
+    [-9007199791611905n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [-9007199791611905n, -9007199254740993n, -1, -92323796119191571n, ""],
+    [-9007199791611905n, -9007199254740993n, -0.1, -92323796119191568n, ""],
+    [-9007199791611905n, -4294967296n, -0.5, -63050404983734288n, ""],
+    [-9007199791611905n, -2147483649n, -0.1, -63050401225637905n, ""],
+    [-9007199791611905n, -2147483649n, 0, -63050401225637904n, ""],
+    [-9007199791611905n, -2147483648n, -0, -63050402299379726n, ""],
+    [-9007199791611905n, -16777217n, 0, -63050398562254864n, ""],
+    [-9007199791611905n, -16777217n, 0.5, -63050398562254862n, ""],
+    [-9007199791611905n, -1n, 0.1, -63050398541283343n, ""],
+    [-9007199791611905n, 0n, 0.5, -81064798124507148n, ""],
+    [-9007199791611905n, 0n, 1e+300, 0n, "E4103"],
+    [-9007199791611905n, 1n, 1, -81064798124507144n, ""],
+    [-9007199791611905n, 2n, 1e+300, 0n, "E4103"],
+    [-9007199791611905n, 3n, -1.7976931348623157e+308, 0n, "E4103"],
+    [-9007199791611905n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-9007199791611905n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [-9007199791611905n, 32n, -1e+300, 0n, "E4103"],
+    [-9007199791611905n, 32n, -0.5, -81064798124507080n, ""],
+    [-9007199791611905n, 63n, -1, -81064798124507013n, ""],
+    [-9007199791611905n, 64n, -0.5, -81064798124507008n, ""],
+    [-9007199791611905n, 64n, -0, -81064798124507006n, ""],
+    [-9007199791611905n, 16777217n, -0.1, -81064798086758413n, ""],
+    [-9007199791611905n, 2147483647n, -0, -81064792218927121n, ""],
+    [-9007199791611905n, 2147483647n, 0.1, -81064792218927120n, ""],
+    [-9007199791611905n, 2147483648n, 0, -81064793292668942n, ""],
+    [-9007199791611905n, 4294967295n, 0.1, -81064787387088912n, ""],
+    [-9007199791611905n, 4294967295n, 1, -81064787387088909n, ""],
+    [-9007199791611905n, 4294967296n, 0.5, -81064788460830732n, ""],
+    [-9007199791611905n, 9007199254740993n, 1, -42784201291857930n, ""],
+    [-9007199791611905n, 9007199254740993n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-9007199791611905n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [-9007199791611905n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-9007199254740993n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [-9007199254740993n, -9223372036854775808n, -0.5, 0n, "E4101"],
+    [-9007199254740993n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [-9007199254740993n, -9007199254740993n, -1, -92323792361095188n, ""],
+    [-9007199254740993n, -9007199254740993n, -0, -92323792361095184n, ""],
+    [-9007199254740993n, -4294967296n, -0.5, -63050400151896080n, ""],
+    [-9007199254740993n, -2147483649n, -0.1, -63050397467541521n, ""],
+    [-9007199254740993n, -2147483649n, 0.1, -63050397467541519n, ""],
+    [-9007199254740993n, -2147483648n, -0, -63050397467541518n, ""],
+    [-9007199254740993n, -16777217n, 0, -63050394804158480n, ""],
+    [-9007199254740993n, -16777217n, 1, -63050394804158476n, ""],
+    [-9007199254740993n, -1n, 0.1, -63050394783186959n, ""],
+    [-9007199254740993n, 0n, 0.5, -81064793292668941n, ""],
+    [-9007199254740993n, 0n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-9007199254740993n, 1n, 1, -81064793292668937n, ""],
+    [-9007199254740993n, 2n, 1e+300, 0n, "E4103"],
+    [-9007199254740993n, 3n, -1e+300, 0n, "E4103"],
+    [-9007199254740993n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-9007199254740993n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [-9007199254740993n, 32n, -1e+300, 0n, "E4103"],
+    [-9007199254740993n, 32n, -0.1, -81064793292668872n, ""],
+    [-9007199254740993n, 63n, -1, -81064793292668806n, ""],
+    [-9007199254740993n, 64n, -0.5, -81064793292668801n, ""],
+    [-9007199254740993n, 64n, 0, -81064793292668799n, ""],
+    [-9007199254740993n, 16777217n, -0.1, -81064793254920206n, ""],
+    [-9007199254740993n, 2147483647n, -0, -81064788460830738n, ""],
+    [-9007199254740993n, 2147483647n, 0.5, -81064788460830736n, ""],
+    [-9007199254740993n, 2147483648n, 0, -81064788460830735n, ""],
+    [-9007199254740993n, 4294967295n, 0.1, -81064783628992529n, ""],
+    [-9007199254740993n, 4294967295n, 1e+300, 0n, "E4103"],
+    [-9007199254740993n, 4294967296n, 0.5, -81064783628992525n, ""],
+    [-9007199254740993n, 9007199254740993n, 1, -42784196460019722n, ""],
+    [-9007199254740993n, 9007199791611905n, -1.7976931348623157e+308, 0n, "E4103"],
+    [-9007199254740993n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [-9007199254740993n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-4294967296n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [-4294967296n, -9223372036854775808n, -0.1, 0n, "E4101"],
+    [-4294967296n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [-4294967296n, -9007199254740993n, -1, -20266224092971022n, ""],
+    [-4294967296n, -9007199254740993n, 0, -20266224092971018n, ""],
+    [-4294967296n, -4294967296n, -0.5, -44023414790n, ""],
+    [-4294967296n, -2147483649n, -0.1, -37044092938n, ""],
+    [-4294967296n, -2147483649n, 0.5, -37044092935n, ""],
+    [-4294967296n, -2147483648n, -0, -37044092932n, ""],
+    [-4294967296n, -16777217n, 0, -30119297033n, ""],
+    [-4294967296n, -16777217n, 1e+300, 0n, "E4103"],
+    [-4294967296n, -1n, 0.1, -30064771080n, ""],
+    [-4294967296n, 0n, 0.5, -38654705667n, ""],
+    [-4294967296n, 1n, -1.7976931348623157e+308, 0n, "E4103"],
+    [-4294967296n, 1n, 1, -38654705662n, ""],
+    [-4294967296n, 2n, 1e+300, 0n, "E4103"],
+    [-4294967296n, 3n, -1, -38654705662n, ""],
+    [-4294967296n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-4294967296n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [-4294967296n, 32n, -1e+300, 0n, "E4103"],
+    [-4294967296n, 32n, -0, -38654705533n, ""],
+    [-4294967296n, 63n, -1, -38654705407n, ""],
+    [-4294967296n, 64n, -0.5, -38654705399n, ""],
+    [-4294967296n, 64n, 0.1, -38654705396n, ""],
+    [-4294967296n, 16777217n, -0.1, -38583402499n, ""],
+    [-4294967296n, 2147483647n, -0, -29527900171n, ""],
+    [-4294967296n, 2147483647n, 1, -29527900167n, ""],
+    [-4294967296n, 2147483648n, 0, -29527900165n, ""],
+    [-4294967296n, 4294967295n, 0.1, -20401094666n, ""],
+    [-4294967296n, 4294967295n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-4294967296n, 4294967296n, 0.5, -28991029251n, ""],
+    [-4294967296n, 9007199254740993n, 1, 20266159668461569n, ""],
+    [-4294967296n, 9007199791611905n, -1e+300, 0n, "E4103"],
+    [-4294967296n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [-4294967296n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-2147483649n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [-2147483649n, -9223372036854775808n, -0, 0n, "E4101"],
+    [-2147483649n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [-2147483649n, -9007199254740993n, -1, -20266211208069140n, ""],
+    [-2147483649n, -9007199254740993n, 0.1, -20266211208069135n, ""],
+    [-2147483649n, -4294967296n, -0.5, -26843545615n, ""],
+    [-2147483649n, -2147483649n, -0.1, -22011707409n, ""],
+    [-2147483649n, -2147483649n, 1, -22011707404n, ""],
+    [-2147483649n, -2147483648n, -0, -17716740110n, ""],
+    [-2147483649n, -16777217n, 0, -15053357072n, ""],
+    [-2147483649n, -16777217n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-2147483649n, -1n, 0.1, -15032385551n, ""],
+    [-2147483649n, 0n, 0.5, -19327352845n, ""],
+    [-2147483649n, 1n, -1e+300, 0n, "E4103"],
+    [-2147483649n, 1n, 1, -19327352841n, ""],
+    [-2147483649n, 2n, 1e+300, 0n, "E4103"],
+    [-2147483649n, 3n, -0.5, -19327352843n, ""],
+    [-2147483649n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-2147483649n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [-2147483649n, 32n, -1e+300, 0n, "E4103"],
+    [-2147483649n, 32n, 0, -19327352775n, ""],
+    [-2147483649n, 63n, -1, -19327352710n, ""],
+    [-2147483649n, 64n, -0.5, -19327352705n, ""],
+    [-2147483649n, 64n, 0.5, -19327352701n, ""],
+    [-2147483649n, 16777217n, -0.1, -19289604110n, ""],
+    [-2147483649n, 2147483647n, -0, -14495514642n, ""],
+    [-2147483649n, 2147483647n, 1e+300, 0n, "E4103"],
+    [-2147483649n, 2147483648n, 0, -10200547343n, ""],
+    [-2147483649n, 4294967295n, 0.1, -5368709137n, ""],
+    [-2147483649n, 4294967296n, -1.7976931348623157e+308, 0n, "E4103"],
+    [-2147483649n, 4294967296n, 0.5, -9663676429n, ""],
+    [-2147483649n, 9007199254740993n, 1, 20266178995814390n, ""],
+    [-2147483649n, 9007199791611905n, -1, 20266180203773934n, ""],
+    [-2147483649n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [-2147483649n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-2147483648n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [-2147483648n, -9223372036854775808n, 0, 0n, "E4101"],
+    [-2147483648n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [-2147483648n, -9007199254740993n, -1, -20266211208069134n, ""],
+    [-2147483648n, -9007199254740993n, 0.5, -20266211208069128n, ""],
+    [-2147483648n, -4294967296n, -0.5, -26843545606n, ""],
+    [-2147483648n, -2147483649n, -0.1, -17716740107n, ""],
+    [-2147483648n, -2147483649n, 1e+300, 0n, "E4103"],
+    [-2147483648n, -2147483648n, -0, -22011707396n, ""],
+    [-2147483648n, -16777217n, 0, -15086911497n, ""],
+    [-2147483648n, -1n, -1.7976931348623157e+308, 0n, "E4103"],
+    [-2147483648n, -1n, 0.1, -15032385544n, ""],
+    [-2147483648n, 0n, 0.5, -19327352835n, ""],
+    [-2147483648n, 1n, -1, -19327352838n, ""],
+    [-2147483648n, 1n, 1, -19327352830n, ""],
+    [-2147483648n, 2n, 1e+300, 0n, "E4103"],
+    [-2147483648n, 3n, -0.1, -19327352827n, ""],
+    [-2147483648n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-2147483648n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [-2147483648n, 32n, -1e+300, 0n, "E4103"],
+    [-2147483648n, 32n, 0.1, -19327352700n, ""],
+    [-2147483648n, 63n, -1, -19327352575n, ""],
+    [-2147483648n, 64n, -0.5, -19327352567n, ""],
+    [-2147483648n, 64n, 1, -19327352561n, ""],
+    [-2147483648n, 16777217n, -0.1, -19256049667n, ""],
+    [-2147483648n, 2147483647n, -0, -10200547339n, ""],
+    [-2147483648n, 2147483647n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-2147483648n, 2147483648n, 0, -14495514629n, ""],
+    [-2147483648n, 4294967295n, 0.1, -5368709130n, ""],
+    [-2147483648n, 4294967296n, -1e+300, 0n, "E4103"],
+    [-2147483648n, 4294967296n, 0.5, -9663676419n, ""],
+    [-2147483648n, 9007199254740993n, 1, 20266178995814401n, ""],
+    [-2147483648n, 9007199791611905n, -0.5, 20266181277515771n, ""],
+    [-2147483648n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [-2147483648n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-16777217n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [-16777217n, -9223372036854775808n, 0.1, 0n, "E4101"],
+    [-16777217n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [-16777217n, -9007199254740993n, -1, -20266198423830548n, ""],
+    [-16777217n, -9007199254740993n, 1, -20266198423830540n, ""],
+    [-16777217n, -4294967296n, -0.5, -9797894159n, ""],
+    [-16777217n, -2147483649n, -0.1, -4932501521n, ""],
+    [-16777217n, -2147483649n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-16777217n, -2147483648n, -0, -4966055949n, ""],
+    [-16777217n, -16777217n, 0, -171966480n, ""],
+    [-16777217n, -1n, -1e+300, 0n, "E4103"],
+    [-16777217n, -1n, 0.1, -117440527n, ""],
+    [-16777217n, 0n, 0.5, -150994957n, ""],
+    [-16777217n, 1n, -0.5, -150994959n, ""],
+    [-16777217n, 1n, 1, -150994953n, ""],
+    [-16777217n, 2n, 1e+300, 0n, "E4103"],
+    [-16777217n, 3n, -0, -150994953n, ""],
+    [-16777217n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-16777217n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [-16777217n, 32n, -1e+300, 0n, "E4103"],
+    [-16777217n, 32n, 0.5, -150994885n, ""],
+    [-16777217n, 63n, -1, -150994822n, ""],
+    [-16777217n, 64n, -0.5, -150994817n, ""],
+    [-16777217n, 64n, 1e+300, 0n, "E4103"],
+    [-16777217n, 16777217n, -0.1, -79691790n, ""],
+    [-16777217n, 2147483647n, -0, 4714397678n, ""],
+    [-16777217n, 2147483648n, -1.7976931348623157e+308, 0n, "E4103"],
+    [-16777217n, 2147483648n, 0, 4680843249n, ""],
+    [-16777217n, 4294967295n, 0.1, 9546235887n, ""],
+    [-16777217n, 4294967296n, -1, 9512681453n, ""],
+    [-16777217n, 4294967296n, 0.5, 9512681459n, ""],
+    [-16777217n, 9007199254740993n, 1, 20266198172172278n, ""],
+    [-16777217n, 9007199791611905n, -0.1, 20266199380131825n, ""],
+    [-16777217n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [-16777217n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-1n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [-1n, -9223372036854775808n, 0.5, 0n, "E4101"],
+    [-1n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [-1n, -9007199254740993n, -1, -20266198323167248n, ""],
+    [-1n, -9007199254740993n, 1e+300, 0n, "E4103"],
+    [-1n, -4294967296n, -0.5, -9663676427n, ""],
+    [-1n, -2147483649n, -0.1, -4831838221n, ""],
+    [-1n, -2147483648n, -1.7976931348623157e+308, 0n, "E4103"],
+    [-1n, -2147483648n, -0, -4831838217n, ""],
+    [-1n, -16777217n, 0, -37748748n, ""],
+    [-1n, -1n, -1, -16n, ""],
+    [-1n, -1n, 0.1, -11n, ""],
+    [-1n, 0n, 0.5, -9n, ""],
+    [-1n, 1n, -0.1, -10n, ""],
+    [-1n, 1n, 1, -5n, ""],
+    [-1n, 2n, 1e+300, 0n, "E4103"],
+    [-1n, 3n, 0, -5n, ""],
+    [-1n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-1n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [-1n, 32n, -1e+300, 0n, "E4103"],
+    [-1n, 32n, 1, 65n, ""],
+    [-1n, 63n, -1, 126n, ""],
+    [-1n, 64n, -0.5, 131n, ""],
+    [-1n, 64n, 1.7976931348623157e+308, 0n, "E4103"],
+    [-1n, 16777217n, -0.1, 37748726n, ""],
+    [-1n, 2147483647n, -0, 4831838194n, ""],
+    [-1n, 2147483648n, -1e+300, 0n, "E4103"],
+    [-1n, 2147483648n, 0, 4831838197n, ""],
+    [-1n, 4294967295n, 0.1, 9663676403n, ""],
+    [-1n, 4294967296n, -0.5, 9663676403n, ""],
+    [-1n, 4294967296n, 0.5, 9663676407n, ""],
+    [-1n, 9007199254740993n, 1, 20266198323167226n, ""],
+    [-1n, 9007199791611905n, -0, 20266199531126774n, ""],
+    [-1n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [-1n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4103"],
+    [0n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [0n, -9223372036854775808n, 1, 0n, "E4101"],
+    [0n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [0n, -9007199254740993n, -1, -38280596832649224n, ""],
+    [0n, -9007199254740993n, 1.7976931348623157e+308, 0n, "E4103"],
+    [0n, -4294967296n, -0.5, -18253611009n, ""],
+    [0n, -2147483649n, -0.1, -9126805510n, ""],
+    [0n, -2147483648n, -1e+300, 0n, "E4103"],
+    [0n, -2147483648n, -0, -9126805503n, ""],
+    [0n, -16777217n, 0, -71303173n, ""],
+    [0n, -1n, -0.5, -7n, ""],
+    [0n, -1n, 0.1, -4n, ""],
+    [0n, 0n, 0.5, 3n, ""],
+    [0n, 1n, -0, 4n, ""],
+    [0n, 1n, 1, 8n, ""],
+    [0n, 2n, 1e+300, 0n, "E4103"],
+    [0n, 3n, 0.1, 13n, ""],
+    [0n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [0n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [0n, 32n, -1e+300, 0n, "E4103"],
+    [0n, 32n, 1e+300, 0n, "E4103"],
+    [0n, 63n, -1, 263n, ""],
+    [0n, 64n, -0.5, 271n, ""],
+    [0n, 16777217n, -1.7976931348623157e+308, 0n, "E4103"],
+    [0n, 16777217n, -0.1, 71303171n, ""],
+    [0n, 2147483647n, -0, 9126805499n, ""],
+    [0n, 2147483648n, -1, 9126805501n, ""],
+    [0n, 2147483648n, 0, 9126805505n, ""],
+    [0n, 4294967295n, 0.1, 18253611004n, ""],
+    [0n, 4294967296n, -0.1, 18253611008n, ""],
+    [0n, 4294967296n, 0.5, 18253611011n, ""],
+    [0n, 9007199254740993n, 1, 38280596832649222n, ""],
+    [0n, 9007199791611905n, 0, 38280599114350594n, ""],
+    [0n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [0n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [1n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [1n, -9223372036854775808n, 1e+300, 0n, "E4101"],
+    [1n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [1n, -9007199254740993n, -1, -38280596832649213n, ""],
+    [1n, -4294967296n, -1.7976931348623157e+308, 0n, "E4103"],
+    [1n, -4294967296n, -0.5, -18253610997n, ""],
+    [1n, -2147483649n, -0.1, -9126805499n, ""],
+    [1n, -2147483648n, -1, -9126805495n, ""],
+    [1n, -2147483648n, -0, -9126805491n, ""],
+    [1n, -16777217n, 0, -71303162n, ""],
+    [1n, -1n, -0.1, 5n, ""],
+    [1n, -1n, 0.1, 7n, ""],
+    [1n, 0n, 0.5, 15n, ""],
+    [1n, 1n, 0, 15n, ""],
+    [1n, 1n, 1, 19n, ""],
+    [1n, 2n, 1e+300, 0n, "E4103"],
+    [1n, 3n, 0.5, 25n, ""],
+    [1n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [1n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [1n, 32n, -1e+300, 0n, "E4103"],
+    [1n, 32n, 1.7976931348623157e+308, 0n, "E4103"],
+    [1n, 63n, -1, 274n, ""],
+    [1n, 64n, -0.5, 283n, ""],
+    [1n, 16777217n, -1e+300, 0n, "E4103"],
+    [1n, 16777217n, -0.1, 71303182n, ""],
+    [1n, 2147483647n, -0, 9126805510n, ""],
+    [1n, 2147483648n, -0.5, 9126805515n, ""],
+    [1n, 2147483648n, 0, 9126805517n, ""],
+    [1n, 4294967295n, 0.1, 18253611015n, ""],
+    [1n, 4294967296n, -0, 18253611021n, ""],
+    [1n, 4294967296n, 0.5, 18253611023n, ""],
+    [1n, 9007199254740993n, 1, 38280596832649234n, ""],
+    [1n, 9007199791611905n, 0.1, 38280599114350607n, ""],
+    [1n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [1n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [2n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [2n, -9223372036854775808n, 1.7976931348623157e+308, 0n, "E4101"],
+    [2n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [2n, -9007199254740993n, -1, -38280596832649201n, ""],
+    [2n, -4294967296n, -1e+300, 0n, "E4103"],
+    [2n, -4294967296n, -0.5, -18253610982n, ""],
+    [2n, -2147483649n, -0.1, -9126805487n, ""],
+    [2n, -2147483648n, -0.5, -9126805478n, ""],
+    [2n, -2147483648n, -0, -9126805476n, ""],
+    [2n, -16777217n, 0, -71303150n, ""],
+    [2n, -1n, -0, 18n, ""],
+    [2n, -1n, 0.1, 19n, ""],
+    [2n, 0n, 0.5, 30n, ""],
+    [2n, 1n, 0.1, 32n, ""],
+    [2n, 1n, 1, 35n, ""],
+    [2n, 2n, 1e+300, 0n, "E4103"],
+    [2n, 3n, 1, 39n, ""],
+    [2n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [2n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [2n, 32n, -1e+300, 0n, "E4103"],
+    [2n, 63n, -1.7976931348623157e+308, 0n, "E4103"],
+    [2n, 63n, -1, 286n, ""],
+    [2n, 64n, -0.5, 298n, ""],
+    [2n, 16777217n, -1, 71303195n, ""],
+    [2n, 16777217n, -0.1, 71303198n, ""],
+    [2n, 2147483647n, -0, 9126805522n, ""],
+    [2n, 2147483648n, -0.1, 9126805531n, ""],
+    [2n, 2147483648n, 0, 9126805532n, ""],
+    [2n, 4294967295n, 0.1, 18253611027n, ""],
+    [2n, 4294967296n, 0, 18253611036n, ""],
+    [2n, 4294967296n, 0.5, 18253611038n, ""],
+    [2n, 9007199254740993n, 1, 38280596832649250n, ""],
+    [2n, 9007199791611905n, 0.5, 38280599114350624n, ""],
+    [2n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [2n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [3n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [3n, -9007199791611905n, -1.7976931348623157e+308, 0n, "E4103"],
+    [3n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [3n, -9007199254740993n, -1, -38280596832649187n, ""],
+    [3n, -4294967296n, -1, -18253610969n, ""],
+    [3n, -4294967296n, -0.5, -18253610967n, ""],
+    [3n, -2147483649n, -0.1, -9126805473n, ""],
+    [3n, -2147483648n, -0.1, -9126805462n, ""],
+    [3n, -2147483648n, -0, -9126805461n, ""],
+    [3n, -16777217n, 0, -71303136n, ""],
+    [3n, -1n, 0, 32n, ""],
+    [3n, -1n, 0.1, 33n, ""],
+    [3n, 0n, 0.5, 45n, ""],
+    [3n, 1n, 0.5, 47n, ""],
+    [3n, 1n, 1, 49n, ""],
+    [3n, 2n, 1e+300, 0n, "E4103"],
+    [3n, 3n, 1e+300, 0n, "E4103"],
+    [3n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [3n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [3n, 32n, -1e+300, 0n, "E4103"],
+    [3n, 63n, -1e+300, 0n, "E4103"],
+    [3n, 63n, -1, 300n, ""],
+    [3n, 64n, -0.5, 313n, ""],
+    [3n, 16777217n, -0.5, 71303211n, ""],
+    [3n, 16777217n, -0.1, 71303212n, ""],
+    [3n, 2147483647n, -0, 9126805536n, ""],
+    [3n, 2147483648n, -0, 9126805547n, ""],
+    [3n, 2147483648n, 0, 9126805547n, ""],
+    [3n, 4294967295n, 0.1, 18253611041n, ""],
+    [3n, 4294967296n, 0.1, 18253611052n, ""],
+    [3n, 4294967296n, 0.5, 18253611053n, ""],
+    [3n, 9007199254740993n, 1, 38280596832649264n, ""],
+    [3n, 9007199791611905n, 1, 38280599114350640n, ""],
+    [3n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [3n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [31n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [31n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [31n, -9007199791611905n, -1, -38280599114350315n, ""],
+    [31n, -9007199254740993n, -1, -38280596832648939n, ""],
+    [31n, -4294967296n, -0.5, -18253610663n, ""],
+    [31n, -4294967296n, -0.1, -18253610662n, ""],
+    [31n, -2147483649n, -0.1, -9126805225n, ""],
+    [31n, -2147483648n, -0, -9126805157n, ""],
+    [31n, -2147483648n, 0, -9126805157n, ""],
+    [31n, -16777217n, 0, -71302888n, ""],
+    [31n, -1n, 0.1, 281n, ""],
+    [31n, -1n, 0.5, 282n, ""],
+    [31n, 0n, 0.5, 349n, ""],
+    [31n, 1n, 1, 353n, ""],
+    [31n, 1n, 1e+300, 0n, "E4103"],
+    [31n, 2n, 1e+300, 0n, "E4103"],
+    [31n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [31n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [31n, 31n, -1e+300, 0n, "E4103"],
+    [31n, 32n, -1e+300, 0n, "E4103"],
+    [31n, 63n, -1, 548n, ""],
+    [31n, 63n, -0.5, 550n, ""],
+    [31n, 64n, -0.5, 617n, ""],
+    [31n, 16777217n, -0.1, 71303516n, ""],
+    [31n, 16777217n, -0, 71303517n, ""],
+    [31n, 2147483647n, -0, 9126805784n, ""],
+    [31n, 2147483648n, 0, 9126805851n, ""],
+    [31n, 2147483648n, 0.1, 9126805852n, ""],
+    [31n, 4294967295n, 0.1, 18253611289n, ""],
+    [31n, 4294967296n, 0.5, 18253611357n, ""],
+    [31n, 4294967296n, 1, 18253611359n, ""],
+    [31n, 9007199254740993n, 1, 38280596832649568n, ""],
+    [31n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [31n, 9007199791611905n, 1.7976931348623157e+308, 0n, "E4103"],
+    [31n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [32n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [32n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [32n, -9007199791611905n, -0.5, -38280599114350302n, ""],
+    [32n, -9007199254740993n, -1, -38280596832648928n, ""],
+    [32n, -4294967296n, -0.5, -18253610649n, ""],
+    [32n, -4294967296n, -0, -18253610647n, ""],
+    [32n, -2147483649n, -0.1, -9126805214n, ""],
+    [32n, -2147483648n, -0, -9126805143n, ""],
+    [32n, -2147483648n, 0.1, -9126805142n, ""],
+    [32n, -16777217n, 0, -71302877n, ""],
+    [32n, -1n, 0.1, 292n, ""],
+    [32n, -1n, 1, 295n, ""],
+    [32n, 0n, 0.5, 363n, ""],
+    [32n, 1n, 1, 368n, ""],
+    [32n, 1n, 1.7976931348623157e+308, 0n, "E4103"],
+    [32n, 2n, 1e+300, 0n, "E4103"],
+    [32n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [32n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [32n, 31n, -1, 487n, ""],
+    [32n, 32n, -1e+300, 0n, "E4103"],
+    [32n, 63n, -1, 559n, ""],
+    [32n, 63n, -0.1, 562n, ""],
+    [32n, 64n, -0.5, 631n, ""],
+    [32n, 16777217n, -0.1, 71303531n, ""],
+    [32n, 16777217n, 0, 71303532n, ""],
+    [32n, 2147483647n, -0, 9126805795n, ""],
+    [32n, 2147483648n, 0, 9126805865n, ""],
+    [32n, 2147483648n, 0.5, 9126805867n, ""],
+    [32n, 4294967295n, 0.1, 18253611300n, ""],
+    [32n, 4294967296n, 0.5, 18253611371n, ""],
+    [32n, 4294967296n, 1e+300, 0n, "E4103"],
+    [32n, 9007199254740993n, 1, 38280596832649583n, ""],
+    [32n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [32n, 9223372036854775807n, -1.7976931348623157e+308, 0n, "E4101"],
+    [32n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [63n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [63n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [63n, -9007199791611905n, -0.1, -38280599114350018n, ""],
+    [63n, -9007199254740993n, -1, -38280596832648645n, ""],
+    [63n, -4294967296n, -0.5, -18253610305n, ""],
+    [63n, -4294967296n, 0, -18253610303n, ""],
+    [63n, -2147483649n, -0.1, -9126804931n, ""],
+    [63n, -2147483648n, -0, -9126804799n, ""],
+    [63n, -2147483648n, 0.5, -9126804797n, ""],
+    [63n, -16777217n, 0, -71302594n, ""],
+    [63n, -1n, 0.1, 575n, ""],
+    [63n, -1n, 1e+300, 0n, "E4103"],
+    [63n, 0n, 0.5, 707n, ""],
+    [63n, 1n, 1, 711n, ""],
+    [63n, 2n, -1.7976931348623157e+308, 0n, "E4103"],
+    [63n, 2n, 1e+300, 0n, "E4103"],
+    [63n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [63n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [63n, 31n, -0.5, 772n, ""],
+    [63n, 32n, -1e+300, 0n, "E4103"],
+    [63n, 63n, -1, 842n, ""],
+    [63n, 63n, -0, 846n, ""],
+    [63n, 64n, -0.5, 975n, ""],
+    [63n, 16777217n, -0.1, 71303874n, ""],
+    [63n, 16777217n, 0.1, 71303876n, ""],
+    [63n, 2147483647n, -0, 9126806078n, ""],
+    [63n, 2147483648n, 0, 9126806209n, ""],
+    [63n, 2147483648n, 1, 9126806213n, ""],
+    [63n, 4294967295n, 0.1, 18253611583n, ""],
+    [63n, 4294967296n, 0.5, 18253611715n, ""],
+    [63n, 4294967296n, 1.7976931348623157e+308, 0n, "E4103"],
+    [63n, 9007199254740993n, 1, 38280596832649926n, ""],
+    [63n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [63n, 9223372036854775807n, -1e+300, 0n, "E4101"],
+    [63n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [64n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [64n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [64n, -9007199791611905n, -0, -38280599114350000n, ""],
+    [64n, -9007199254740993n, -1, -38280596832648628n, ""],
+    [64n, -4294967296n, -0.5, -18253610285n, ""],
+    [64n, -4294967296n, 0.1, -18253610282n, ""],
+    [64n, -2147483649n, -0.1, -9126804914n, ""],
+    [64n, -2147483648n, -0, -9126804779n, ""],
+    [64n, -2147483648n, 1, -9126804775n, ""],
+    [64n, -16777217n, 0, -71302577n, ""],
+    [64n, -1n, 0.1, 592n, ""],
+    [64n, -1n, 1.7976931348623157e+308, 0n, "E4103"],
+    [64n, 0n, 0.5, 727n, ""],
+    [64n, 1n, 1, 732n, ""],
+    [64n, 2n, -1e+300, 0n, "E4103"],
+    [64n, 2n, 1e+300, 0n, "E4103"],
+    [64n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [64n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [64n, 31n, -0.1, 854n, ""],
+    [64n, 32n, -1e+300, 0n, "E4103"],
+    [64n, 63n, -1, 987n, ""],
+    [64n, 63n, 0, 991n, ""],
+    [64n, 64n, -0.5, 867n, ""],
+    [64n, 16777217n, -0.1, 71303895n, ""],
+    [64n, 16777217n, 0.5, 71303898n, ""],
+    [64n, 2147483647n, -0, 9126806095n, ""],
+    [64n, 2147483648n, 0, 9126806229n, ""],
+    [64n, 2147483648n, 1e+300, 0n, "E4103"],
+    [64n, 4294967295n, 0.1, 18253611600n, ""],
+    [64n, 4294967296n, 0.5, 18253611735n, ""],
+    [64n, 9007199254740993n, -1.7976931348623157e+308, 0n, "E4103"],
+    [64n, 9007199254740993n, 1, 38280596832649947n, ""],
+    [64n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [64n, 9223372036854775807n, -1, 0n, "E4101"],
+    [64n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [16777217n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [16777217n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [16777217n, -9007199791611905n, 0, -38280598963355635n, ""],
+    [16777217n, -9007199254740993n, -1, -38280596681654263n, ""],
+    [16777217n, -4294967296n, -0.5, -18069061615n, ""],
+    [16777217n, -4294967296n, 0.5, -18069061611n, ""],
+    [16777217n, -2147483649n, -0.1, -8975810549n, ""],
+    [16777217n, -2147483648n, -0, -8942256109n, ""],
+    [16777217n, -2147483648n, 1e+300, 0n, "E4103"],
+    [16777217n, -16777217n, 0, 113246220n, ""],
+    [16777217n, -1n, 0.1, 150994957n, ""],
+    [16777217n, 0n, -1.7976931348623157e+308, 0n, "E4103"],
+    [16777217n, 0n, 0.5, 184549397n, ""],
+    [16777217n, 1n, 1, 184549401n, ""],
+    [16777217n, 2n, -1, 184549399n, ""],
+    [16777217n, 2n, 1e+300, 0n, "E4103"],
+    [16777217n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [16777217n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [16777217n, 31n, -0, 184549524n, ""],
+    [16777217n, 32n, -1e+300, 0n, "E4103"],
+    [16777217n, 63n, -1, 184549656n, ""],
+    [16777217n, 63n, 0.1, 184549661n, ""],
+    [16777217n, 64n, -0.5, 184549665n, ""],
+    [16777217n, 16777217n, -0.1, 222298132n, ""],
+    [16777217n, 16777217n, 1, 222298137n, ""],
+    [16777217n, 2147483647n, -0, 9277800460n, ""],
+    [16777217n, 2147483648n, 0, 9311354899n, ""],
+    [16777217n, 2147483648n, 1.7976931348623157e+308, 0n, "E4103"],
+    [16777217n, 4294967295n, 0.1, 18404605965n, ""],
+    [16777217n, 4294967296n, 0.5, 18438160405n, ""],
+    [16777217n, 9007199254740993n, -1e+300, 0n, "E4103"],
+    [16777217n, 9007199254740993n, 1, 38280597017198616n, ""],
+    [16777217n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [16777217n, 9223372036854775807n, -0.5, 0n, "E4101"],
+    [16777217n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [2147483647n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [2147483647n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [2147483647n, -9007199791611905n, 0.1, -38280578713255940n, ""],
+    [2147483647n, -9007199254740993n, -1, -38280577505296393n, ""],
+    [2147483647n, -4294967296n, -0.5, 5368709115n, ""],
+    [2147483647n, -4294967296n, 1, 5368709121n, ""],
+    [2147483647n, -2147483649n, -0.1, 10200547321n, ""],
+    [2147483647n, -2147483648n, -0, 14495514621n, ""],
+    [2147483647n, -2147483648n, 1.7976931348623157e+308, 0n, "E4103"],
+    [2147483647n, -16777217n, 0, 19289604090n, ""],
+    [2147483647n, -1n, 0.1, 19327352827n, ""],
+    [2147483647n, 0n, -1e+300, 0n, "E4103"],
+    [2147483647n, 0n, 0.5, 23622320127n, ""],
+    [2147483647n, 1n, 1, 23622320131n, ""],
+    [2147483647n, 2n, -0.5, 23622320127n, ""],
+    [2147483647n, 2n, 1e+300, 0n, "E4103"],
+    [2147483647n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [2147483647n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [2147483647n, 31n, 0, 23622320194n, ""],
+    [2147483647n, 32n, -1e+300, 0n, "E4103"],
+    [2147483647n, 63n, -1, 23622320262n, ""],
+    [2147483647n, 63n, 0.5, 23622320268n, ""],
+    [2147483647n, 64n, -0.5, 23622320267n, ""],
+    [2147483647n, 16777217n, -0.1, 23660068862n, ""],
+    [2147483647n, 16777217n, 1e+300, 0n, "E4103"],
+    [2147483647n, 2147483647n, -0, 28454158330n, ""],
+    [2147483647n, 2147483648n, 0, 32749125629n, ""],
+    [2147483647n, 4294967295n, -1.7976931348623157e+308, 0n, "E4103"],
+    [2147483647n, 4294967295n, 0.1, 37580963835n, ""],
+    [2147483647n, 4294967296n, 0.5, 41875931135n, ""],
+    [2147483647n, 9007199254740993n, -1, 38280620454969338n, ""],
+    [2147483647n, 9007199254740993n, 1, 38280620454969346n, ""],
+    [2147483647n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [2147483647n, 9223372036854775807n, -0.1, 0n, "E4101"],
+    [2147483647n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [2147483648n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [2147483648n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [2147483648n, -9007199791611905n, 0.5, -38280579786997750n, ""],
+    [2147483648n, -9007199254740993n, -1, -38280577505296380n, ""],
+    [2147483648n, -4294967296n, -0.5, 5368709131n, ""],
+    [2147483648n, -4294967296n, 1e+300, 0n, "E4103"],
+    [2147483648n, -2147483649n, -0.1, 14495514630n, ""],
+    [2147483648n, -2147483648n, -0, 10200547341n, ""],
+    [2147483648n, -16777217n, -1.7976931348623157e+308, 0n, "E4103"],
+    [2147483648n, -16777217n, 0, 19256049671n, ""],
+    [2147483648n, -1n, 0.1, 19327352840n, ""],
+    [2147483648n, 0n, -1, 23622320137n, ""],
+    [2147483648n, 0n, 0.5, 23622320143n, ""],
+    [2147483648n, 1n, 1, 23622320148n, ""],
+    [2147483648n, 2n, -0.1, 23622320148n, ""],
+    [2147483648n, 2n, 1e+300, 0n, "E4103"],
+    [2147483648n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [2147483648n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [2147483648n, 31n, 0.1, 23622320272n, ""],
+    [2147483648n, 32n, -1e+300, 0n, "E4103"],
+    [2147483648n, 63n, -1, 23622320403n, ""],
+    [2147483648n, 63n, 1, 23622320411n, ""],
+    [2147483648n, 64n, -0.5, 23622320411n, ""],
+    [2147483648n, 16777217n, -0.1, 23693623311n, ""],
+    [2147483648n, 16777217n, 1.7976931348623157e+308, 0n, "E4103"],
+    [2147483648n, 2147483647n, -0, 32749125639n, ""],
+    [2147483648n, 2147483648n, 0, 28454158349n, ""],
+    [2147483648n, 4294967295n, -1e+300, 0n, "E4103"],
+    [2147483648n, 4294967295n, 0.1, 37580963848n, ""],
+    [2147483648n, 4294967296n, 0.5, 41875931151n, ""],
+    [2147483648n, 9007199254740993n, -0.5, 38280620454969357n, ""],
+    [2147483648n, 9007199254740993n, 1, 38280620454969363n, ""],
+    [2147483648n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [2147483648n, 9223372036854775807n, -0, 0n, "E4101"],
+    [2147483648n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [4294967295n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [4294967295n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [4294967295n, -9007199791611905n, 1, -38280559385903109n, ""],
+    [4294967295n, -9007199254740993n, -1, -38280558177943564n, ""],
+    [4294967295n, -4294967296n, -0.5, 28991029240n, ""],
+    [4294967295n, -4294967296n, 1.7976931348623157e+308, 0n, "E4103"],
+    [4294967295n, -2147483649n, -0.1, 33822867446n, ""],
+    [4294967295n, -2147483648n, -0, 33822867450n, ""],
+    [4294967295n, -16777217n, -1e+300, 0n, "E4103"],
+    [4294967295n, -16777217n, 0, 38616956919n, ""],
+    [4294967295n, -1n, 0.1, 38654705656n, ""],
+    [4294967295n, 0n, -0.5, 47244640248n, ""],
+    [4294967295n, 0n, 0.5, 47244640252n, ""],
+    [4294967295n, 1n, 1, 47244640256n, ""],
+    [4294967295n, 2n, -0, 47244640254n, ""],
+    [4294967295n, 2n, 1e+300, 0n, "E4103"],
+    [4294967295n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [4294967295n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [4294967295n, 31n, 0.5, 47244640321n, ""],
+    [4294967295n, 32n, -1e+300, 0n, "E4103"],
+    [4294967295n, 63n, -1, 47244640387n, ""],
+    [4294967295n, 63n, 1e+300, 0n, "E4103"],
+    [4294967295n, 64n, -0.5, 47244640392n, ""],
+    [4294967295n, 16777217n, -0.1, 47282388987n, ""],
+    [4294967295n, 2147483647n, -1.7976931348623157e+308, 0n, "E4103"],
+    [4294967295n, 2147483647n, -0, 52076478455n, ""],
+    [4294967295n, 2147483648n, 0, 52076478458n, ""],
+    [4294967295n, 4294967295n, -1, 56908316659n, ""],
+    [4294967295n, 4294967295n, 0.1, 56908316664n, ""],
+    [4294967295n, 4294967296n, 0.5, 65498251260n, ""],
+    [4294967295n, 9007199254740993n, -0.1, 38280644077289465n, ""],
+    [4294967295n, 9007199254740993n, 1, 38280644077289470n, ""],
+    [4294967295n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [4294967295n, 9223372036854775807n, 0, 0n, "E4101"],
+    [4294967295n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [4294967296n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [4294967296n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [4294967296n, -9007199791611905n, 1e+300, 0n, "E4103"],
+    [4294967296n, -9007199254740993n, -1, -38280558177943554n, ""],
+    [4294967296n, -4294967296n, -0.5, 20401094661n, ""],
+    [4294967296n, -2147483649n, -1.7976931348623157e+308, 0n, "E4103"],
+    [4294967296n, -2147483649n, -0.1, 29527900160n, ""],
+    [4294967296n, -2147483648n, -0, 29527900167n, ""],
+    [4294967296n, -16777217n, -1, 38583402493n, ""],
+    [4294967296n, -16777217n, 0, 38583402497n, ""],
+    [4294967296n, -1n, 0.1, 38654705666n, ""],
+    [4294967296n, 0n, -0.1, 47244640262n, ""],
+    [4294967296n, 0n, 0.5, 47244640265n, ""],
+    [4294967296n, 1n, 1, 47244640270n, ""],
+    [4294967296n, 2n, 0, 47244640271n, ""],
+    [4294967296n, 2n, 1e+300, 0n, "E4103"],
+    [4294967296n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [4294967296n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [4294967296n, 31n, 1, 47244640397n, ""],
+    [4294967296n, 32n, -1e+300, 0n, "E4103"],
+    [4294967296n, 63n, -1, 47244640525n, ""],
+    [4294967296n, 63n, 1.7976931348623157e+308, 0n, "E4103"],
+    [4294967296n, 64n, -0.5, 47244640533n, ""],
+    [4294967296n, 16777217n, -0.1, 47315943433n, ""],
+    [4294967296n, 2147483647n, -1e+300, 0n, "E4103"],
+    [4294967296n, 2147483647n, -0, 56371445761n, ""],
+    [4294967296n, 2147483648n, 0, 56371445767n, ""],
+    [4294967296n, 4294967295n, -0.5, 65498251263n, ""],
+    [4294967296n, 4294967295n, 0.1, 65498251266n, ""],
+    [4294967296n, 4294967296n, 0.5, 56908316681n, ""],
+    [4294967296n, 9007199254740993n, -0, 38280644077289481n, ""],
+    [4294967296n, 9007199254740993n, 1, 38280644077289485n, ""],
+    [4294967296n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [4294967296n, 9223372036854775807n, 0.1, 0n, "E4101"],
+    [4294967296n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [9007199254740993n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [9007199254740993n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [9007199254740993n, -9007199791611905n, 1.7976931348623157e+308, 0n, "E4103"],
+    [9007199254740993n, -9007199254740993n, -1, 60798594969501709n, ""],
+    [9007199254740993n, -4294967296n, -0.5, 81064775039057941n, ""],
+    [9007199254740993n, -2147483649n, -1e+300, 0n, "E4103"],
+    [9007199254740993n, -2147483649n, -0.1, 81064784165863439n, ""],
+    [9007199254740993n, -2147483648n, -0, 81064784165863447n, ""],
+    [9007199254740993n, -16777217n, -0.5, 81064793221365774n, ""],
+    [9007199254740993n, -16777217n, 0, 81064793221365776n, ""],
+    [9007199254740993n, -1n, 0.1, 81064793292668945n, ""],
+    [9007199254740993n, 0n, -0, 99079191802150935n, ""],
+    [9007199254740993n, 0n, 0.5, 99079191802150937n, ""],
+    [9007199254740993n, 1n, 1, 99079191802150941n, ""],
+    [9007199254740993n, 2n, 0.1, 99079191802150944n, ""],
+    [9007199254740993n, 2n, 1e+300, 0n, "E4103"],
+    [9007199254740993n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [9007199254740993n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [9007199254740993n, 31n, 1e+300, 0n, "E4103"],
+    [9007199254740993n, 32n, -1e+300, 0n, "E4103"],
+    [9007199254740993n, 63n, -1, 99079191802151196n, ""],
+    [9007199254740993n, 64n, -1.7976931348623157e+308, 0n, "E4103"],
+    [9007199254740993n, 64n, -0.5, 99079191802151205n, ""],
+    [9007199254740993n, 16777217n, -0.1, 99079191873454104n, ""],
+    [9007199254740993n, 2147483647n, -1, 99079200928956428n, ""],
+    [9007199254740993n, 2147483647n, -0, 99079200928956432n, ""],
+    [9007199254740993n, 2147483648n, 0, 99079200928956439n, ""],
+    [9007199254740993n, 4294967295n, -0.1, 99079210055761935n, ""],
+    [9007199254740993n, 4294967295n, 0.1, 99079210055761937n, ""],
+    [9007199254740993n, 4294967296n, 0.5, 99079210055761945n, ""],
+    [9007199254740993n, 9007199254740993n, 0, 119345390125318168n, ""],
+    [9007199254740993n, 9007199254740993n, 1, 119345390125318172n, ""],
+    [9007199254740993n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [9007199254740993n, 9223372036854775807n, 0.5, 0n, "E4101"],
+    [9007199254740993n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [9007199791611905n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [9007199791611905n, -9007199791611905n, -1e+300, 0n, "E4103"],
+    [9007199791611905n, -9007199254740993n, -1.7976931348623157e+308, 0n, "E4103"],
+    [9007199791611905n, -9007199254740993n, -1, 60798599801339910n, ""],
+    [9007199791611905n, -4294967296n, -0.5, 81064780944637966n, ""],
+    [9007199791611905n, -2147483649n, -1, 81064788997701637n, ""],
+    [9007199791611905n, -2147483649n, -0.1, 81064788997701640n, ""],
+    [9007199791611905n, -2147483648n, -0, 81064790071443472n, ""],
+    [9007199791611905n, -16777217n, -0.1, 81064798053203976n, ""],
+    [9007199791611905n, -16777217n, 0, 81064798053203977n, ""],
+    [9007199791611905n, -1n, 0.1, 81064798124507146n, ""],
+    [9007199791611905n, 0n, 0, 99079197707730960n, ""],
+    [9007199791611905n, 0n, 0.5, 99079197707730962n, ""],
+    [9007199791611905n, 1n, 1, 99079197707730966n, ""],
+    [9007199791611905n, 2n, 0.5, 99079197707730970n, ""],
+    [9007199791611905n, 2n, 1e+300, 0n, "E4103"],
+    [9007199791611905n, 3n, 1.7976931348623157e+308, 0n, "E4103"],
+    [9007199791611905n, 31n, -1.7976931348623157e+308, 0n, "E4103"],
+    [9007199791611905n, 31n, 1.7976931348623157e+308, 0n, "E4103"],
+    [9007199791611905n, 32n, -1e+300, 0n, "E4103"],
+    [9007199791611905n, 63n, -1, 99079197707731221n, ""],
+    [9007199791611905n, 64n, -1e+300, 0n, "E4103"],
+    [9007199791611905n, 64n, -0.5, 99079197707731230n, ""],
+    [9007199791611905n, 16777217n, -0.1, 99079197779034129n, ""],
+    [9007199791611905n, 2147483647n, -0.5, 99079205760794631n, ""],
+    [9007199791611905n, 2147483647n, -0, 99079205760794633n, ""],
+    [9007199791611905n, 2147483648n, 0, 99079206834536464n, ""],
+    [9007199791611905n, 4294967295n, -0, 99079214887600137n, ""],
+    [9007199791611905n, 4294967295n, 0.1, 99079214887600138n, ""],
+    [9007199791611905n, 4294967296n, 0.5, 99079215961341970n, ""],
+    [9007199791611905n, 9007199254740993n, 0.1, 119345396030898193n, ""],
+    [9007199791611905n, 9007199254740993n, 1, 119345396030898196n, ""],
+    [9007199791611905n, 9007199791611905n, 1e+300, 0n, "E4103"],
+    [9007199791611905n, 9223372036854775807n, 1, 0n, "E4101"],
+    [9007199791611905n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+    [9223372036854775807n, -9223372036854775808n, -1.7976931348623157e+308, 0n, "E4101"],
+    [9223372036854775807n, -9007199791611905n, -1e+300, 0n, "E4101"],
+    [9223372036854775807n, -9007199254740993n, -1e+300, 0n, "E4101"],
+    [9223372036854775807n, -9007199254740993n, -1, 0n, "E4101"],
+    [9223372036854775807n, -4294967296n, -0.5, 0n, "E4101"],
+    [9223372036854775807n, -2147483649n, -0.5, 0n, "E4101"],
+    [9223372036854775807n, -2147483649n, -0.1, 0n, "E4101"],
+    [9223372036854775807n, -2147483648n, -0, 0n, "E4101"],
+    [9223372036854775807n, -16777217n, -0, 0n, "E4101"],
+    [9223372036854775807n, -16777217n, 0, 0n, "E4101"],
+    [9223372036854775807n, -1n, 0.1, 0n, "E4101"],
+    [9223372036854775807n, 0n, 0.1, 0n, "E4101"],
+    [9223372036854775807n, 0n, 0.5, 0n, "E4101"],
+    [9223372036854775807n, 1n, 1, 0n, "E4101"],
+    [9223372036854775807n, 2n, 1, 0n, "E4101"],
+    [9223372036854775807n, 2n, 1e+300, 0n, "E4101"],
+    [9223372036854775807n, 3n, 1.7976931348623157e+308, 0n, "E4101"],
+    [9223372036854775807n, 31n, -1.7976931348623157e+308, 0n, "E4101"],
+    [9223372036854775807n, 32n, -1.7976931348623157e+308, 0n, "E4101"],
+    [9223372036854775807n, 32n, -1e+300, 0n, "E4101"],
+    [9223372036854775807n, 63n, -1, 0n, "E4101"],
+    [9223372036854775807n, 64n, -1, 0n, "E4101"],
+    [9223372036854775807n, 64n, -0.5, 0n, "E4101"],
+    [9223372036854775807n, 16777217n, -0.1, 0n, "E4101"],
+    [9223372036854775807n, 2147483647n, -0.1, 0n, "E4101"],
+    [9223372036854775807n, 2147483647n, -0, 0n, "E4101"],
+    [9223372036854775807n, 2147483648n, 0, 0n, "E4101"],
+    [9223372036854775807n, 4294967295n, 0, 0n, "E4101"],
+    [9223372036854775807n, 4294967295n, 0.1, 0n, "E4101"],
+    [9223372036854775807n, 4294967296n, 0.5, 0n, "E4101"],
+    [9223372036854775807n, 9007199254740993n, 0.5, 0n, "E4101"],
+    [9223372036854775807n, 9007199254740993n, 1, 0n, "E4101"],
+    [9223372036854775807n, 9007199791611905n, 1e+300, 0n, "E4101"],
+    [9223372036854775807n, 9223372036854775807n, 1e+300, 0n, "E4101"],
+    [9223372036854775807n, 9223372036854775807n, 1.7976931348623157e+308, 0n, "E4101"],
+  ];
+  for (const [a, b, f, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => mixed(a, b, f));
+    assert.equal(gotCode, code, `mixed(a=${a}, b=${b}, f=${f})`);
+    if (code === "") assert.ok(Object.is(got, want), `mixed(a=${a}, b=${b}, f=${f}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("sized conformance", () => {
+  const vectors: ReadonlyArray<readonly [bigint, bigint, bigint, string]> = [
+    [-32768n, -9223372036854775808n, 0n, "E3204"],
+    [-32768n, -1n, 0n, "E3204"],
+    [-32768n, 0n, 0n, "E3201"],
+    [-32768n, 1n, 0n, "E3201"],
+    [-32768n, 8n, 0n, "E3201"],
+    [-32768n, 9n, 0n, "E3201"],
+    [-32768n, 10n, 0n, "E3204"],
+    [-32768n, 9223372036854775807n, 0n, "E3204"],
+    [-1n, -9223372036854775808n, 0n, "E3204"],
+    [-1n, -1n, 0n, "E3204"],
+    [-1n, 0n, 0n, "E3201"],
+    [-1n, 1n, 0n, ""],
+    [-1n, 8n, 7n, ""],
+    [-1n, 9n, 8n, ""],
+    [-1n, 10n, 0n, "E3204"],
+    [-1n, 9223372036854775807n, 0n, "E3204"],
+    [0n, -9223372036854775808n, 0n, "E3204"],
+    [0n, -1n, 0n, "E3204"],
+    [0n, 0n, 0n, ""],
+    [0n, 1n, 1n, ""],
+    [0n, 8n, 8n, ""],
+    [0n, 9n, 9n, ""],
+    [0n, 10n, 0n, "E3204"],
+    [0n, 9223372036854775807n, 0n, "E3204"],
+    [1n, -9223372036854775808n, 0n, "E3204"],
+    [1n, -1n, 0n, "E3204"],
+    [1n, 0n, 1n, ""],
+    [1n, 1n, 2n, ""],
+    [1n, 8n, 9n, ""],
+    [1n, 9n, 10n, ""],
+    [1n, 10n, 0n, "E3204"],
+    [1n, 9223372036854775807n, 0n, "E3204"],
+    [32767n, -9223372036854775808n, 0n, "E3204"],
+    [32767n, -1n, 0n, "E3204"],
+    [32767n, 0n, 0n, "E3201"],
+    [32767n, 1n, 0n, "E3201"],
+    [32767n, 8n, 0n, "E3201"],
+    [32767n, 9n, 0n, "E3201"],
+    [32767n, 10n, 0n, "E3204"],
+    [32767n, 9223372036854775807n, 0n, "E3204"],
+  ];
+  for (const [a, b, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => sized(a, b));
+    assert.equal(gotCode, code, `sized(a=${a}, b=${b})`);
+    if (code === "") assert.ok(Object.is(got, want), `sized(a=${a}, b=${b}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("shown conformance", () => {
+  const vectors: ReadonlyArray<readonly [bigint, bigint, string, string]> = [
+    [-9223372036854775808n, -9223372036854775808n, "", "E4101"],
+    [-9223372036854775808n, -1n, "", "E4101"],
+    [-9223372036854775808n, 0n, "0!", ""],
+    [-9223372036854775808n, 1n, "-9223372036854775808!", ""],
+    [-9223372036854775808n, 9223372036854775807n, "", "E4101"],
+    [-1n, -9223372036854775808n, "", "E4101"],
+    [-1n, -1n, "1!", ""],
+    [-1n, 0n, "0!", ""],
+    [-1n, 1n, "-1!", ""],
+    [-1n, 9223372036854775807n, "-9223372036854775807!", ""],
+    [0n, -9223372036854775808n, "0!", ""],
+    [0n, -1n, "0!", ""],
+    [0n, 0n, "0!", ""],
+    [0n, 1n, "0!", ""],
+    [0n, 9223372036854775807n, "0!", ""],
+    [1n, -9223372036854775808n, "-9223372036854775808!", ""],
+    [1n, -1n, "-1!", ""],
+    [1n, 0n, "0!", ""],
+    [1n, 1n, "1!", ""],
+    [1n, 9223372036854775807n, "9223372036854775807!", ""],
+    [9223372036854775807n, -9223372036854775808n, "", "E4101"],
+    [9223372036854775807n, -1n, "-9223372036854775807!", ""],
+    [9223372036854775807n, 0n, "0!", ""],
+    [9223372036854775807n, 1n, "9223372036854775807!", ""],
+    [9223372036854775807n, 9223372036854775807n, "", "E4101"],
+  ];
+  for (const [a, b, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => shown(a, b));
+    assert.equal(gotCode, code, `shown(a=${a}, b=${b})`);
+    if (code === "") assert.ok(Object.is(got, want), `shown(a=${a}, b=${b}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("sumAll conformance", () => {
+  const vectors: ReadonlyArray<readonly [Parameters<typeof sumAll>[0], bigint, string]> = [
+    [[], 0n, ""],
+    [[-9223372036854775808n], -9223372036854775808n, ""],
+    [[-1n], -1n, ""],
+    [[0n], 0n, ""],
+    [[1n], 1n, ""],
+    [[9223372036854775807n], 9223372036854775807n, ""],
+    [[-9223372036854775808n, -9223372036854775808n], 0n, "E4101"],
+    [[9223372036854775807n, 9223372036854775807n], 0n, "E4101"],
+  ];
+  for (const [xs, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => sumAll(xs));
+    assert.equal(gotCode, code, `sumAll(xs=[${xs.join(", ")}])`);
+    if (code === "") assert.ok(Object.is(got, want), `sumAll(xs=[${xs.join(", ")}]) = ${got}, canon says ${want}`);
+  }
+});
+
+test("upTo conformance", () => {
+  const vectors: ReadonlyArray<readonly [bigint, bigint, bigint, string]> = [
+    [-9223372036854775808n, -9223372036854775808n, 0n, "E3204"],
+    [-9223372036854775808n, -1n, 0n, "E3204"],
+    [-9223372036854775808n, 0n, 0n, "E3204"],
+    [-9223372036854775808n, 1n, 0n, "E3204"],
+    [-9223372036854775808n, 9223372036854775807n, 0n, "E3204"],
+    [-1n, -9223372036854775808n, 0n, "E3204"],
+    [-1n, -1n, 0n, "E3204"],
+    [-1n, 0n, 0n, "E3204"],
+    [-1n, 1n, 0n, "E3204"],
+    [-1n, 9223372036854775807n, 0n, "E3204"],
+    [0n, -9223372036854775808n, 0n, ""],
+    [0n, -1n, 0n, ""],
+    [0n, 0n, 0n, ""],
+    [0n, 1n, 0n, ""],
+    [0n, 9223372036854775807n, 0n, ""],
+    [1n, -9223372036854775808n, -9223372036854775808n, ""],
+    [1n, -1n, -1n, ""],
+    [1n, 0n, 0n, ""],
+    [1n, 1n, 1n, ""],
+    [1n, 9223372036854775807n, 9223372036854775807n, ""],
+    [9n, -9223372036854775808n, 0n, "E4101"],
+    [9n, -1n, -45n, ""],
+    [9n, 0n, 0n, ""],
+    [9n, 1n, 45n, ""],
+    [9n, 9223372036854775807n, 0n, "E4101"],
+    [10n, -9223372036854775808n, 0n, "E4101"],
+    [10n, -1n, -55n, ""],
+    [10n, 0n, 0n, ""],
+    [10n, 1n, 55n, ""],
+    [10n, 9223372036854775807n, 0n, "E4101"],
+    [11n, -9223372036854775808n, 0n, "E3204"],
+    [11n, -1n, 0n, "E3204"],
+    [11n, 0n, 0n, "E3204"],
+    [11n, 1n, 0n, "E3204"],
+    [11n, 9223372036854775807n, 0n, "E3204"],
+    [9223372036854775807n, -9223372036854775808n, 0n, "E3204"],
+    [9223372036854775807n, -1n, 0n, "E3204"],
+    [9223372036854775807n, 0n, 0n, "E3204"],
+    [9223372036854775807n, 1n, 0n, "E3204"],
+    [9223372036854775807n, 9223372036854775807n, 0n, "E3204"],
+  ];
+  for (const [n, k, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => upTo(n, k));
+    assert.equal(gotCode, code, `upTo(n=${n}, k=${k})`);
+    if (code === "") assert.ok(Object.is(got, want), `upTo(n=${n}, k=${k}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("maybe conformance", () => {
+  const vectors: ReadonlyArray<readonly [bigint, boolean, bigint, string]> = [
+    [-9223372036854775808n, false, 0n, ""],
+    [-1n, false, 0n, ""],
+    [0n, false, 0n, ""],
+    [1n, true, 1n, ""],
+    [9223372036854775807n, false, 0n, "E4101"],
+  ];
+  for (const [x, wantOk, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => maybe(x));
+    assert.equal(gotCode, code, `maybe(x=${x})`);
+    if (code === "") {
+      assert.ok(Object.is(got !== null, wantOk), `maybe(x=${x}) = ${got !== null}, canon says ${wantOk}`);
+      if (wantOk) assert.ok(Object.is(got, want), `maybe(x=${x}) = ${got}, canon says ${want}`);
+    }
+  }
+});
+=== features/a/a.ts ===
+// GENERATED by canon from a/. DO NOT EDIT.
+
+// ---------------------------------------------------------------------------
+// canon runtime, TypeScript v1 (CODEGEN.md §8.2). Identical in every generated file.
+// ---------------------------------------------------------------------------
+
+/** An error the Canon evaluator would also report, with its code ("E4101"); `instanceof` is true for one any generated file throws. */
+export class CanonEvalError extends Error {
+  readonly code: string;
+  constructor(code: string, message: string) {
+    super(code + ": " + message);
+    this.name = "CanonEvalError";
+    this.code = code;
+    Object.defineProperty(this, Symbol.for("canon.evalError"), { value: true });
+  }
+  static [Symbol.hasInstance](x: unknown): x is CanonEvalError {
+    return typeof x === "object" && x !== null && Reflect.get(x, Symbol.for("canon.evalError")) === true;
+  }
+}
+
+function canonFail(code: string, message: string): never {
+  throw new CanonEvalError(code, message);
+}
+
+/** Every Int crossing a translated function is a safe integer; -0 becomes 0. */
+function canonInt(x: number): number {
+  if (!Number.isSafeInteger(x)) canonFail("E8303", "integer outside the TypeScript safe range");
+  return x === 0 ? 0 : x;
+}
+
+function canonAdd(a: number, b: number): number { return canonInt(a + b); }
+function canonMul(a: number, b: number): number { return canonInt(a * b); }
+
+/** Any Float operation whose result is NaN or infinite is E4104. */
+function canonF(x: number): number {
+  if (!Number.isFinite(x)) canonFail("E4104", "float result is not finite");
+  return x;
+}
+/** Range refinement of a parameter or a result: E3204. */
+function canonCheckRange(v: number, lo: number, hi: number): number {
+  if (v < lo || v > hi) canonFail("E3204", "value outside its refinement range");
+  return v;
+}
+/** Range of a sized integer type: E3201. */
+function canonCheckWidth(v: number, lo: number, hi: number): number {
+  if (v < lo || v > hi) canonFail("E3201", "value does not fit its sized integer type");
+  return v;
+}
+/** A @ts(bigint) function computes its integers and Durations as exact bigints: whether x fits Int, whose overflow is E4101 (CONFORMANCE.md §4). */
+function canonBig(x: bigint): boolean { return x >= -9223372036854775808n && x <= 9223372036854775807n; }
+function canonAddBig(a: bigint, b: bigint): bigint { const r = a + b; if (!canonBig(r)) canonFail("E4101", "integer overflow in +"); return r; }
+function canonMulBig(a: bigint, b: bigint): bigint { const r = a * b; if (!canonBig(r)) canonFail("E4101", "integer overflow in *"); return r; }
+function canonDivBig(a: bigint, b: bigint): bigint {
+  if (b === 0n) canonFail("E4102", "integer division by zero");
+  const r = a / b;
+  if (!canonBig(r)) canonFail("E4101", "integer overflow in /");
+  return r;
+}
+function canonModBig(a: bigint, b: bigint): bigint {
+  if (b === 0n) canonFail("E4102", "integer division by zero in %");
+  return a % b;
+}
+function canonAbsBig(a: bigint): bigint { const r = a < 0n ? -a : a; if (!canonBig(r)) canonFail("E4101", "integer overflow in abs"); return r; }
+function canonMinBig(...xs: bigint[]): bigint { let r = xs[0]; for (let i = 1; i < xs.length; i++) if (xs[i] < r) r = xs[i]; return r; }
+function canonMaxBig(...xs: bigint[]): bigint { let r = xs[0]; for (let i = 1; i < xs.length; i++) if (xs[i] > r) r = xs[i]; return r; }
+function canonClampBig(x: bigint, lo: bigint, hi: bigint): bigint {
+  if (lo > hi) canonFail("E4108", "clamp with lo > hi");
+  return x < lo ? lo : x > hi ? hi : x;
+}
+/** Int(f) in a @ts(bigint) function: E4103 outside the Int range, then exact. */
+function canonToIntBig(f: number): bigint {
+  if (!(f >= -9223372036854775808 && f < 9223372036854775808)) canonFail("E4103", "float out of the Int range");
+  return BigInt(Math.trunc(f));
+}
+function canonFloorBig(f: number): bigint { return canonToIntBig(Math.floor(f)); }
+function canonCeilBig(f: number): bigint { return canonToIntBig(Math.ceil(f)); }
+function canonRoundBig(f: number): bigint { return canonToIntBig(Math.sign(f) * Math.round(Math.abs(f))); }
+function canonDivDurationBig(a: bigint, b: bigint): number {
+  if (b === 0n) canonFail("E4102", "duration division by zero");
+  return canonF(Number(a) / Number(b));
+}
+function canonPowBig(x: number, n: bigint): number {
+  let m = n < 0n ? -n : n;
+  let r = 1;
+  let b = x;
+  while (m > 0n) {
+    if (m % 2n === 1n) r = r * b;
+    m = m / 2n;
+    if (m > 0n) b = b * b;
+  }
+  if (n < 0n) r = 1 / r;
+  return canonF(r);
+}
+function canonShiftCountBig(n: bigint): bigint {
+  if (n < 0n || n > 63n) canonFail("E4109", "shift count outside 0..63");
+  return n;
+}
+function canonShiftLeftBig(a: bigint, n: bigint): bigint { const c = canonShiftCountBig(n); return BigInt.asIntN(64, a << c); }
+function canonShiftRightBig(a: bigint, n: bigint): bigint { const c = canonShiftCountBig(n); return a >> c; }
+/** A @ts(bigint) function's entry and exit checks: its refinement (E3204), its sized type or Duration range, plain Int's range (E3201). */
+function canonCheckRangeBig(v: bigint, lo: bigint, hi: bigint): bigint {
+  if (v < lo || v > hi) canonFail("E3204", "value outside its refinement range");
+  return v;
+}
+function canonCheckWidthBig(v: bigint, lo: bigint, hi: bigint): bigint {
+  if (v < lo || v > hi) canonFail("E3201", "value does not fit its sized integer type");
+  return v;
+}
+function canonCheckIntBig(v: bigint): bigint {
+  if (!canonBig(v)) canonFail("E3201", "value does not fit Int");
+  return v;
+}
+/** An integer leaving a @ts(bigint) function for a number: E8303 unless it is safe. */
+function canonNum(x: bigint): number { return canonInt(Number(x)); }
+/** An optional integer entering a @ts(bigint) function from a number: E8303 unless it is safe. */
+function canonBigOf(x: number | null): bigint | null { return x === null ? null : BigInt(canonInt(x)); }
+/** `xs[i]`: element i, counted from the end when negative; any other index is E4002. */
+function canonAt<T>(xs: ReadonlyArray<T>, i: number): T {
+  const n = xs.length;
+  if (i < -n || i >= n) canonFail("E4002", "no element at that index or key");
+  return xs[i < 0 ? i + n : i];
+}
+
+/** A table or keyed list: entries in source order, lookup by key. */
+export interface CanonTable<K, T> {
+  readonly length: number;
+  readonly all: ReadonlyArray<T>;
+  at(i: number): T;
+  find(key: K): T | null;
+}
+
+/** A table or keyed list, and a lookup per @stable field (`by`: the method name to the field's property): each an index built once, never a scan (CODEGEN.md §5.9). */
+function canonTable<K, T, B extends Record<string, keyof T> = {}>(rows: ReadonlyArray<T>, keyOf: (row: T) => K, by?: B): CanonTable<K, T> & { readonly [P in keyof B]: (value: T[B[P]]) => T | null } {
+  const index = new Map<K, number>();
+  rows.forEach((row, i) => index.set(keyOf(row), i));
+  const table: CanonTable<K, T> = {
+    length: rows.length,
+    all: rows,
+    at: (i: number): T => rows[i],
+    find: (key: K): T | null => {
+      const i = index.get(key);
+      return i === undefined ? null : rows[i];
+    },
+  };
+  const lookups: Record<string, (value: unknown) => T | null> = {};
+  for (const [name, prop] of Object.entries((by ?? {}) as Record<string, keyof T>)) {
+    const at = new Map<unknown, number>();
+    rows.forEach((row, i) => at.set(row[prop], i));
+    lookups[name] = (value: unknown): T | null => {
+      const i = at.get(value);
+      return i === undefined ? null : rows[i];
+    };
+  }
+  return Object.freeze({ ...table, ...lookups }) as CanonTable<K, T> & { readonly [P in keyof B]: (value: T[B[P]]) => T | null };
+}
+
+/** Deep-freezes plain objects and arrays (CanonMaps are already read-only). */
+function canonFreeze<T>(x: T): T {
+  if (typeof x === "object" && x !== null && !Object.isFrozen(x)) {
+    Object.freeze(x);
+    for (const v of Object.values(x)) canonFreeze(v);
+  }
+  return x;
+}
+
+/** A list of composites, each element typed as T on its own: no union of literal element types (DECISIONS 370). */
+function canonList<T>(build: ($r: (x: T) => T) => ReadonlyArray<T>): ReadonlyArray<T> {
+  return build((x) => x);
+}
+// ---------------------------------------------------------------------------
+
+/** A tier. */
+export type Tier = "low" | "high";
+export const TierMembers: ReadonlyArray<Tier> = /*#__PURE__*/ Object.freeze(["low", "high"]);
+export const TierLiveMembers: ReadonlyArray<Tier> = /*#__PURE__*/ Object.freeze(["low", "high"]);
+export const TierNames: Readonly<Record<Tier, string>> = /*#__PURE__*/ Object.freeze({ low: "low", high: "high" });
+
+/** A ledger line: number fields and a bigint field. */
+export interface Line {
+  /** A number amount, never negative. */
+  readonly amount: number;
+  /** A bigint amount. */
+  readonly cents: bigint;
+  /** A number wait. */
+  readonly wait: number;
+}
+
+/** The lower bound of amount, from its refinement 0... */
+export const Line_AmountMin: number = 0;
+
+/** A spare: a bigint and a bigint precomputed method. */
+export interface Spare {
+  /** Its cents. */
+  readonly cents: bigint;
+  /** Twice the cents, precomputed as a bigint. */
+  readonly twiceCents: bigint;
+}
+
+/** A rate, keyed by a number id. */
+export interface Rate {
+  /** Its id. */
+  readonly id: number;
+  /** Its rate. */
+  readonly r: number;
+}
+
+/** A vault, keyed by a bigint id. */
+export interface Vault {
+  /** Its id. */
+  readonly key: bigint;
+  /** Its bigint value. */
+  readonly v: bigint;
+}
+
+/** An account. */
+export interface Account {
+  /** A number balance. */
+  readonly balance: number;
+  /** A bigint balance. */
+  readonly cents: bigint;
+  /** A number bonus, maybe. */
+  readonly bonus: number | null;
+  /** Number marks. */
+  readonly marks: ReadonlyArray<number>;
+  /** A grace period. */
+  readonly grace: number;
+  /** A line. */
+  readonly line: Line;
+  /** A spare, maybe. */
+  readonly spare: Spare | null;
+  /** Twice the cents, precomputed. */
+  readonly doubled: bigint;
+  /** Twice the balance, precomputed for numbers. */
+  readonly twice: number;
+  /** The cents, or twice them, by tier. */
+  readonly per: Readonly<Record<Tier, bigint>>;
+  /** The bonus as a bigint, or none. */
+  readonly ow: bigint | null;
+  /** The grace tripled, a bigint Duration. */
+  readonly slow: bigint;
+  /** The cents and the balance, bigints. */
+  readonly pairs: ReadonlyArray<bigint>;
+}
+
+/** The rates. */
+export const rates: CanonTable<number, Rate> = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<Rate>(($r) => [
+  $r({ id: 1, r: 7 }),
+  $r({ id: 2, r: 9 }),
+])), ($e) => $e.id);
+
+/** The vaults. */
+export const vaults: CanonTable<bigint, Vault> = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<Vault>(($r) => [
+  $r({ key: 9007199254740993n, v: 4611686018427387904n }),
+])), ($e) => $e.key);
+
+/** The spares. */
+export const spares: ReadonlyArray<Spare> = /*#__PURE__*/ canonFreeze<ReadonlyArray<Spare>>(/*#__PURE__*/ canonList<Spare>(($r) => [$r({ cents: 3n, twiceCents: 6n }), $r({ cents: 1152921504606846976n, twiceCents: 2305843009213693952n })]));
+
+/** The accounts. */
+export const accounts: ReadonlyArray<Account> = /*#__PURE__*/ canonFreeze<ReadonlyArray<Account>>(/*#__PURE__*/ canonList<Account>(($r) => [$r({ balance: 3, cents: 1152921504606846976n, bonus: 2, marks: [1, 2, 3], grace: 1000, line: { amount: 1, cents: 1152921504606846976n, wait: 0 }, spare: null, doubled: 2305843009213693952n, twice: 6, per: { low: 1152921504606846976n, high: 2305843009213693952n }, ow: 2n, slow: 3000n, pairs: [1152921504606846976n, 3n] }), $r({ balance: 1099511627776, cents: 5n, bonus: null, marks: [9007199254740991], grace: 1000, line: { amount: 5, cents: 7n, wait: 0 }, spare: null, doubled: 10n, twice: 2199023255552, per: { low: 5n, high: 10n }, ow: null, slow: 3000n, pairs: [5n, 1099511627776n] })]));
+
+function keyGet_rates_r($k: number): number | null {
+  const $e = rates.find($k);
+  return $e === null ? null : $e.r;
+}
+
+function keyGet_vaults_v($k: bigint): bigint | null {
+  const $e = vaults.find($k);
+  return $e === null ? null : $e.v;
+}
+
+/** cents times k, past 2^53, divided by 1000, then the balance and the bonus: number reads cross in. */
+export function accountScaled(self: Account, k: bigint): bigint {
+  return $accountScaled(self.balance, self.cents, self.bonus, k);
+}
+
+export function $accountScaled(balance: number, cents: bigint, bonus: number | null, k: bigint): bigint {
+  balance = canonInt(balance);
+  bonus = bonus === null ? null : canonInt(bonus);
+  k = canonCheckIntBig(k);
+  return canonAddBig(canonAddBig(canonDivBig(canonMulBig(cents, k), 1000n), BigInt(canonInt(balance))), canonBigOf(bonus) ?? 0n);
+}
+
+/** A number method reading the bigint doubled: it crosses into numbers. */
+export function accountViaDoubled(self: Account, x: number): number {
+  return $accountViaDoubled(Number(self.doubled), x);
+}
+
+export function $accountViaDoubled(doubled: number, x: number): number {
+  doubled = canonInt(doubled);
+  x = canonInt(x);
+  return canonAdd(doubled, x);
+}
+
+/** A number method reading the optional bigint ow: none stays none. */
+export function accountOrFive(self: Account, k: number): number {
+  return $accountOrFive((($0v: bigint | null): number | null => $0v === null ? null : Number($0v))(self.ow), k);
+}
+
+export function $accountOrFive(ow: number | null, k: number): number {
+  ow = ow === null ? null : canonInt(ow);
+  k = canonInt(k);
+  return canonMul(ow ?? 5, k);
+}
+
+/** A number method reading the bigint Duration slow. */
+export function accountViaSlow(self: Account, k: number): number {
+  return $accountViaSlow(Number(self.slow), k);
+}
+
+export function $accountViaSlow(slow: number, k: number): number {
+  slow = canonInt(slow);
+  k = canonInt(k);
+  return canonCheckWidth(canonMul(slow, k), -9223372036854, 9223372036854);
+}
+
+/** A number method reading the bigint list pairs. */
+export function accountViaPairs(self: Account, i: number): number {
+  return $accountViaPairs(self.pairs.map(Number), i);
+}
+
+export function $accountViaPairs(pairs: ReadonlyArray<number>, i: number): number {
+  pairs = pairs.map(canonInt);
+  i = canonInt(i);
+  return canonAdd(total(pairs), i);
+}
+
+/** A bigint method reading the number twice. */
+export function accountViaTwice(self: Account, x: bigint): bigint {
+  return $accountViaTwice(self.twice, x);
+}
+
+export function $accountViaTwice(twice: number, x: bigint): bigint {
+  twice = canonInt(twice);
+  x = canonCheckIntBig(x);
+  return canonMulBig(BigInt(canonInt(twice)), x);
+}
+
+/** A line built: number fields stored through canonNum before their own checks. */
+export function accountLineOf(self: Account, k: bigint): Line {
+  return $accountLineOf(self.balance, self.cents, self.grace, k);
+}
+
+export function $accountLineOf(balance: number, cents: bigint, grace: number, k: bigint): Line {
+  balance = canonInt(balance);
+  grace = canonInt(grace);
+  k = canonCheckIntBig(k);
+  return canonFreeze<Line>({ amount: canonCheckRange(canonNum(canonMulBig(BigInt(canonInt(balance)), k)), 0, 9223372036854776000), cents: canonMulBig(cents, k), wait: canonCheckWidth(canonNum(canonMulBig(BigInt(canonInt(grace)), k)), -9223372036854, 9223372036854) });
+}
+
+/** The line copied when k is positive, else built. */
+export function accountCopied(self: Account, k: bigint): Line {
+  return $accountCopied(self.line.amount, self.line.cents, self.line.wait, k);
+}
+
+export function $accountCopied(line_amount: number, line_cents: bigint, line_wait: number, k: bigint): Line {
+  line_amount = canonInt(line_amount);
+  line_wait = canonInt(line_wait);
+  k = canonCheckIntBig(k);
+  if (k > 0n) {
+    return canonFreeze<Line>({ amount: line_amount, cents: line_cents, wait: line_wait });
+  }
+  return canonFreeze<Line>({ amount: canonCheckRange(0, 0, 9223372036854776000), cents: k, wait: 0 });
+}
+
+/** The marks: indexed, counted and summed, past 2^53 with k. */
+export function accountMarked(self: Account, i: bigint, k: bigint): bigint {
+  return $accountMarked(self.marks, i, k);
+}
+
+export function $accountMarked(marks: ReadonlyArray<number>, i: bigint, k: bigint): bigint {
+  marks = marks.map(canonInt);
+  i = canonCheckIntBig(i);
+  k = canonCheckIntBig(k);
+  let s: bigint = BigInt(marks.length);
+  for (const m of marks) {
+    s = canonAddBig(s, canonMulBig(BigInt(canonInt(m)), k));
+  }
+  return canonAddBig(s, BigInt(canonInt(canonAt(marks, Number(i)))));
+}
+
+/** A number fn over a list. */
+export function total(xs: ReadonlyArray<number>): number {
+  xs = xs.map(canonInt);
+  let s: number = 0;
+  for (const x of xs) {
+    s = canonAdd(s, x);
+  }
+  return s;
+}
+
+/** A number fn reading a bigint method through an optional record parameter. */
+export function spareTwice(s: Spare | null, k: number): number {
+  return $spareTwice((($0v: bigint | null): number | null => $0v === null ? null : Number($0v))(s?.twiceCents ?? null), k);
+}
+
+export function $spareTwice(s_twiceCents: number | null, k: number): number {
+  s_twiceCents = s_twiceCents === null ? null : canonInt(s_twiceCents);
+  k = canonInt(k);
+  return canonMul(s_twiceCents ?? 7, k);
+}
+
+/** x times y divided by z: the product passes 2^53. */
+export function mulDiv(x: bigint, y: bigint, z: bigint): bigint {
+  x = canonCheckIntBig(x);
+  y = canonCheckIntBig(y);
+  z = canonCheckIntBig(z);
+  return canonDivBig(canonMulBig(x, y), z);
+}
+
+/** A precomputed bigint. */
+export function limit(): bigint {
+  return 9007199254740993n;
+}
+
+const LIMITS: ReadonlyArray<bigint | null> = /*#__PURE__*/ canonFreeze<ReadonlyArray<bigint | null>>([9007199254740995n, null]);
+
+/** A precomputed bigint list and an optional. */
+export function limits(): ReadonlyArray<bigint | null> {
+  return LIMITS;
+}
+
+const TIER_CAP: ReadonlyArray<bigint> = /*#__PURE__*/ canonFreeze<ReadonlyArray<bigint>>([
+  4611686018427387902n, 4611686018427387903n, 4611686018427387904n, 4611686018427387905n, 4611686018427387906n, 4611686018427387907n,
+]);
+
+/** A bigint lookup over a refined Int with a negative lower bound. */
+export function tierCap(level: bigint): bigint {
+  level = canonCheckIntBig(level);
+  level = canonCheckRangeBig(level, -2n, 3n);
+  return TIER_CAP[Number((level + 2n))];
+}
+
+const SMALL: ReadonlyArray<number> = /*#__PURE__*/ canonFreeze<ReadonlyArray<number>>([
+  0, 10, 20, 30,
+]);
+
+/** A number lookup. */
+export function small(level: number): number {
+  level = canonInt(level);
+  level = canonCheckRange(level, 0, 3);
+  return SMALL[level];
+}
+
+/** A number fn. */
+export function keep(x: number): number {
+  x = canonInt(x);
+  return x;
+}
+
+/** a plus b, a an Int8. */
+export function narrow(a: number, b: number): number {
+  a = canonInt(a);
+  a = canonCheckWidth(a, -128, 127);
+  b = canonInt(b);
+  return canonAdd(a, b);
+}
+
+/** keep of x: a bigint argument into a number fn, checked at the argument. */
+export function keepOf(x: bigint): bigint {
+  x = canonCheckIntBig(x);
+  return BigInt(canonInt(keep(canonNum(x))));
+}
+
+/** narrow of a and b times b: each argument crosses where it is written. */
+export function viaNarrow(a: bigint, b: bigint): bigint {
+  a = canonCheckIntBig(a);
+  b = canonCheckIntBig(b);
+  return BigInt(canonInt(narrow(canonNum(a), canonNum(canonMulBig(b, b)))));
+}
+
+/** x times 1024 in bigints. */
+export function grow(x: bigint): bigint {
+  x = canonCheckIntBig(x);
+  return canonMulBig(x, 1024n);
+}
+
+/** grow of x from a number fn: the result crosses back through canonNum. */
+export function growBack(x: number): number {
+  x = canonInt(x);
+  return canonAdd(canonNum(grow(BigInt(canonInt(x)))), 1);
+}
+
+/** A number lookup's result entering bigints, its argument leaving them. */
+export function viaSmall(l: bigint): bigint {
+  l = canonCheckIntBig(l);
+  return canonMulBig(BigInt(canonInt(small(canonNum(l)))), l);
+}
+
+/** A bigint lookup called from numbers. */
+export function viaCap(l: number): number {
+  l = canonInt(l);
+  return canonNum(tierCap(BigInt(canonInt(l))));
+}
+
+/** A number key read with a bigint key: an unsafe key matches no safe key. */
+export function rateOf(id: bigint): bigint {
+  id = canonCheckIntBig(id);
+  return canonBigOf(keyGet_rates_r(Number(id))) ?? -1n;
+}
+
+/** A bigint key read of a bigint-keyed list. */
+export function vaultOf(k: bigint): bigint {
+  k = canonCheckIntBig(k);
+  return keyGet_vaults_v(k) ?? 0n;
+}
+
+/** Durations in bigints: d times k past 2^53 milliseconds, divided back. */
+export function later(d: bigint, k: bigint): bigint {
+  d = canonCheckWidthBig(d, -9223372036854n, 9223372036854n);
+  k = canonCheckIntBig(k);
+  return canonCheckWidthBig(canonDivBig(canonMulBig(d, k), 1000n), -9223372036854n, 9223372036854n);
+}
+
+/** Two Durations' ratio. */
+export function ratio(a: bigint, b: bigint): number {
+  a = canonCheckWidthBig(a, -9223372036854n, 9223372036854n);
+  b = canonCheckWidthBig(b, -9223372036854n, 9223372036854n);
+  return canonDivDurationBig(a, b);
+}
+
+/** The built-ins of a bigint fn. */
+export function mixed(a: bigint, b: bigint, f: number): bigint {
+  a = canonCheckIntBig(a);
+  b = canonCheckIntBig(b);
+  f = canonF(f);
+  const m = canonAddBig(canonAddBig(canonAddBig(canonMinBig(a, b), canonMaxBig(a, b, 0n)), canonAbsBig(a)), canonClampBig(a, -5n, 5n));
+  const bits = canonAddBig(canonAddBig(canonAddBig(canonAddBig(canonAddBig((a & b), (a | b | 1n)), (a ^ b)), (~a)), canonShiftLeftBig(a, 3n)), canonShiftRightBig(b, 2n));
+  const r = canonAddBig(canonAddBig(canonAddBig(canonToIntBig(f), canonFloorBig(f)), canonCeilBig(f)), canonRoundBig(f));
+  const p = canonPowBig(2, canonModBig(a, 5n));
+  return canonAddBig(canonAddBig(canonAddBig(m, bits), r), canonToIntBig(canonF(p + Number(b))));
+}
+
+/** A sized result and parameter, a refined one, a template. */
+export function sized(a: bigint, b: bigint): bigint {
+  a = canonCheckWidthBig(a, -32768n, 32767n);
+  b = canonCheckIntBig(b);
+  b = canonCheckRangeBig(b, 0n, 9n);
+  return canonCheckWidthBig(canonAddBig(a, b), 0n, 255n);
+}
+
+/** A template of bigints. */
+export function shown(a: bigint, b: bigint): string {
+  a = canonCheckIntBig(a);
+  b = canonCheckIntBig(b);
+  return String(canonMulBig(a, b)) + "!";
+}
+
+/** A list parameter summed in bigints. */
+export function sumAll(xs: ReadonlyArray<bigint>): bigint {
+  xs = xs.map(($0e) => canonCheckIntBig($0e));
+  let s: bigint = 0n;
+  for (const x of xs) {
+    s = canonAddBig(s, x);
+  }
+  return s;
+}
+
+/** A range loop in bigints, its products past 2^53 with k. */
+export function upTo(n: bigint, k: bigint): bigint {
+  n = canonCheckIntBig(n);
+  n = canonCheckRangeBig(n, 0n, 10n);
+  k = canonCheckIntBig(k);
+  let s: bigint = 0n;
+  const $1hi = canonAddBig(n, 1n);
+  for (let i = 0n; i < $1hi; i++) {
+    s = canonAddBig(s, canonMulBig(i, k));
+  }
+  return s;
+}
+
+/** An optional result. */
+export function maybe(x: bigint): bigint | null {
+  x = canonCheckIntBig(x);
+  if (x > 0n) {
+    return canonMulBig(x, x);
+  }
+  return null;
+}

@@ -8,18 +8,23 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// decCtx is what a field adds to how its value is read: its unit, its encoding, @ts(bigint), and a dependent type's discriminant (WIRE.md §4, CODEGEN.md §5.6).
+// decCtx is what a field adds to how its value is read: its unit, its encoding, @ts(bigint), a @ts(bigint) fn's Durations held as bigints (dur), and a dependent type's discriminant (WIRE.md §4, CODEGEN.md §4.1, §5.6).
 type decCtx struct {
 	unit types.Unit
 	enc  types.Enc
 	big  bool
+	dur  bool
 	disc string
 }
 
-// dec is the expression decoding raw, found at path, as a value of type t, then held to t's range or length refinement (WIRE.md §5, CODEGEN.md §5.15).
+// dec is the expression decoding raw, found at path, as a value of type t, then held to t's range or length refinement (WIRE.md §5, CODEGEN.md §5.15); a Duration of a @ts(bigint) fn's result is then a bigint, exact since every Duration is a safe integer of milliseconds (TYPES.md §7.2).
 func (g *gen) dec(t ir.TypeRef, raw, path string, c decCtx) string {
 	c.big = bigAt(t, c.big)
-	return g.checked(t, g.decKind(t, raw, path, c), path, c.big)
+	read := g.checked(t, g.decKind(t, raw, path, c), path, c.big)
+	if c.dur && t.Kind == types.Duration {
+		return fmt.Sprintf(callFormat, bigintFn, read)
+	}
+	return read
 }
 
 // decKind is the expression decoding raw as a value of t's kind, the refinement aside.
@@ -224,7 +229,7 @@ func (g *gen) decList(t ir.TypeRef, raw, path string, c decCtx) string {
 		}
 		return g.call(decBitsName, raw, path, g.membersConst(e), g.codesConst(e))
 	}
-	inner := decCtx{unit: c.unit, big: c.big, disc: c.disc}
+	inner := decCtx{unit: c.unit, big: c.big, dur: c.dur, disc: c.disc}
 	list := g.call(decListName, raw, path, fmt.Sprintf(lambdaFormat, g.dec(et, lambdaRaw, lambdaPath, inner)))
 	if t.KeyedBy == nil {
 		return list
@@ -254,7 +259,7 @@ func (g *gen) decMap(t ir.TypeRef, raw, path string, c decCtx) string {
 		g.failf(ErrMalformed, malformedNoKey, g.at)
 		return tsUndefined
 	}
-	inner := decCtx{unit: c.unit, big: c.big}
+	inner := decCtx{unit: c.unit, big: c.big, dur: c.dur}
 	key := fmt.Sprintf(keyLambdaFormat, g.decMapKey(*t.Key, lambdaKey, lambdaPath, c.big))
 	return g.call(decMapName, raw, path, key, fmt.Sprintf(lambdaFormat, g.dec(g.elem(t), lambdaRaw, lambdaPath, inner)))
 }

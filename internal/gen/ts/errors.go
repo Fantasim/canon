@@ -79,7 +79,26 @@ const (
 	malformedRead        = "a read of %s that the type does not hold, at %s"
 	malformedVariant     = "a variant value that is no case, at %s"
 	malformedVectorValue = "a vector value %T for a %s, at %s"
-	unsupportedBigintFn  = "%w: the @ts(bigint) fn %s, whose bigint form is not written yet"
-	unsupportedKeyRead   = "a key read of a @ts(bigint) key or field, at %s"
 	unsupportedFinite    = "a finite parameter that is not an enum, a Bool or a ref into a table whose ids the file knows, at %s"
+)
+
+// A @ts(bigint) fn in TypeScript: the helpers the generator names, the conversions at its edges, its own forms (CONFORMANCE.md §4; DECISIONS 540 (D-TSBIGFN), 597; ADR-0027 §22.1, constants room).
+const (
+	canonNumName            = "canonNum"
+	canonBigOfName          = "canonBigOf"
+	canonAddBigName         = "canonAddBig"
+	canonNegBigName         = "canonNegBig"
+	canonDivDurationBigName = "canonDivDurationBig"
+	canonCheckRangeBigName  = "canonCheckRangeBig"
+	canonCheckWidthBigName  = "canonCheckWidthBig"
+	canonCheckIntBigName    = "canonCheckIntBig"
+	numberFn                = "Number"
+	bigintFn                = "BigInt"
+	toBigFormat             = bigintFn + "(%s(%s))"
+	toNumberFormat          = numberFn + "(%s)"
+	listToBigFormat         = "(" + elemVar + ") => " + bigintFn + "(%s(" + elemVar + "))"
+	optToNumFormat          = "((%[1]s: %[2]s): %[3]s => %[1]s === null ? null : %[4]s(%[1]s))(%[5]s)"
+	bigLengthFormat         = bigintFn + "(%s.length)"
+	nextOneBig              = "1n"
+	canonF32OfBigName       = "canonF32OfBig"
 )

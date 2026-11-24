@@ -26,7 +26,7 @@ func hasStructured(fn *ir.ExportFn) bool {
 	return false
 }
 
-// publicFn is the public function: self first for a method, then the declared parameters, a structured one whole; it calls the pure function on the paths of self and of the structured parameters (CODEGEN.md §3.3, §5.10).
+// publicFn is the public function: self first for a method, then the declared parameters, a structured one whole; it calls the pure function on the paths of self and of the structured parameters, a number fn taking a @ts(bigint) method's result as a number its pure function's entry checks (CODEGEN.md §3.3, §5.10; CONFORMANCE.md §4, DECISIONS 597).
 func (g *gen) publicFn(p *pureFn) string {
 	fn := p.site.fn
 	var params []string
@@ -34,8 +34,12 @@ func (g *gen) publicFn(p *pureFn) string {
 		params = append(params, selfParam+keyValueSep+g.selfType(p.site))
 	}
 	args := make([]string, 0, len(p.inputs))
-	for _, r := range fn.Reads {
-		args = append(args, g.readOf(p.site, r))
+	for i, r := range fn.Reads {
+		arg := g.readOf(p.site, r)
+		if !p.inputs[i].big && g.readBig(p.site, r) {
+			arg = g.toNumber(arg, p.inputs[i])
+		}
+		args = append(args, arg)
 	}
 	next := len(fn.Reads)
 	for _, prm := range fn.Params {
@@ -48,7 +52,7 @@ func (g *gen) publicFn(p *pureFn) string {
 		next++
 	}
 	call := fmt.Sprintf(callFormat, p.pure, strings.Join(args, listSep))
-	return docComment("", fn.Doc) + fmt.Sprintf(functionFormat, p.public, strings.Join(params, listSep), g.pureType(fn.Result), fmt.Sprintf(returnFormat, indent, call))
+	return docComment("", fn.Doc) + fmt.Sprintf(functionFormat, p.public, strings.Join(params, listSep), g.pureTypeAs(fn.Result, fn.BigInt), fmt.Sprintf(returnFormat, indent, call))
 }
 
 // selfType is the type of a method's receiver.

@@ -10,11 +10,11 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// expr is the TypeScript expression of n.
-func (t *tr) expr(n ir.PExpr) string {
+// node is the TypeScript expression of n as n holds its integers (holdsBig).
+func (t *tr) node(n ir.PExpr) string {
 	switch x := n.(type) {
 	case *ir.Lit:
-		return t.lit(x)
+		return t.lit(x, t.fn.BigInt)
 	case *ir.ParamRef:
 		return t.paramInput(x.Index)
 	case *ir.ReadRef:
@@ -80,15 +80,15 @@ func (t *tr) input(i int) string {
 	return t.inputs[i].name
 }
 
-// lit is a literal of the pure types: a Duration its milliseconds, an enum member its wire, a ref its key.
-func (t *tr) lit(x *ir.Lit) string {
+// lit is a literal of the pure types: a Duration its milliseconds, an enum member its wire, a ref its key; an integer or a Duration a bigint literal with big (`5n`, ADR-0027 §11.1).
+func (t *tr) lit(x *ir.Lit, big bool) string {
 	switch x.T.Kind {
 	case types.Duration:
-		return intText(as[value.Dur](t.g, x.V).Ms)
+		return t.g.intLit(as[value.Dur](t.g, x.V).Ms, big)
 	case types.Ref:
 		return t.g.keyLit(x.T, as[value.Ref](t.g, x.V).Key, bigAt(x.T, false))
 	default:
-		return t.g.lit(x.T, x.V, false)
+		return t.g.lit(x.T, x.V, big)
 	}
 }
 
@@ -100,7 +100,11 @@ func (t *tr) unary(x *ir.Unary) string {
 		if x.T.Kind == types.Float {
 			return minus + t.operand(x.X)
 		}
-		return fmt.Sprintf(callFormat, t.g.helper(canonNegName), t.expr(x.X))
+		neg := canonNegName
+		if t.fn.BigInt {
+			neg = canonNegBigName
+		}
+		return fmt.Sprintf(callFormat, t.g.helper(neg), t.expr(x.X))
 	default:
 		t.g.failf(ErrMalformed, malformedExpr, x, t.g.at)
 		return tsUndefined
@@ -122,9 +126,12 @@ func (t *tr) binary(x *ir.Binary) string {
 	if xk == types.Float || yk == types.Float {
 		return t.floatOp(x)
 	}
-	name := intOps[x.Op]
+	name, durations := intOps[x.Op], canonDivDurationName
+	if t.fn.BigInt {
+		name, durations = intOpsBig[x.Op], canonDivDurationBigName
+	}
 	if x.Op == ir.OpDiv && xk == types.Duration && yk == types.Duration {
-		name = canonDivDurationName
+		name = durations
 	}
 	if name == "" {
 		t.g.failf(ErrMalformed, malformedExpr, x, t.g.at)
@@ -170,6 +177,9 @@ func (t *tr) call(x *ir.Call) string {
 		return tsUndefined
 	}
 	if text, ok := t.bits32(x); ok {
+		return text
+	}
+	if text, ok := t.bigCall(x); ok {
 		return text
 	}
 	float := x.Args[0].Type().Kind == types.Float
@@ -218,7 +228,7 @@ func mathCall(name string, args []string) string {
 	return mathObject + dot + name + lparen + strings.Join(args, listSep) + rparen
 }
 
-// callFn calls a package fn: a translated one's pure function, or a lookup function (CONFORMANCE.md §2.2).
+// callFn calls a package fn: a translated one's pure function, or a lookup function (CONFORMANCE.md §2.2); each argument is converted to the callee's integers where it is written, before the next one: canonNum (E8303 unless safe) into a number fn from a @ts(bigint) one, BigInt into a @ts(bigint) fn from number code (CONFORMANCE.md §4; DECISIONS 587, 597).
 func (t *tr) callFn(x *ir.CallFn) string {
 	fn := x.Fn
 	if fn == nil || !t.g.isPackageFn(fn) {
@@ -227,7 +237,7 @@ func (t *tr) callFn(x *ir.CallFn) string {
 	}
 	args := make([]string, len(x.Args))
 	for i, a := range x.Args {
-		args[i] = t.expr(a)
+		args[i] = t.exprAs(a, fn.BigInt)
 	}
 	return fmt.Sprintf(callFormat, fnName(fn), strings.Join(args, listSep))
 }
@@ -294,7 +304,7 @@ func (t *tr) widened(n ir.PExpr, paren, lit bool) string {
 	if keepsType(n) || (isLit(n) && !lit) {
 		return text
 	}
-	text += asKw + t.g.pureType(n.Type())
+	text += asKw + t.typeOf(n.Type())
 	if paren {
 		return lparen + text + rparen
 	}

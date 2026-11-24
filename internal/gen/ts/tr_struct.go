@@ -20,7 +20,7 @@ func (t *tr) structExpr(n ir.PExpr) string {
 	case *ir.Len:
 		return t.length(x)
 	case *ir.KeyRead:
-		return fmt.Sprintf(callFormat, ir.KeyHelperName(x), t.expr(x.Key))
+		return fmt.Sprintf(callFormat, ir.KeyHelperName(x), t.keyText(x))
 	}
 	if text, ok := t.optionalNode(n); ok {
 		return text
@@ -76,16 +76,21 @@ func (t *tr) letExpr(x *ir.Let) string {
 	t.scopes = append(t.scopes, nil)
 	defer func() { t.scopes = t.scopes[:len(t.scopes)-1] }()
 	name := t.declareLet(x.Name, x.Value)
-	return fmt.Sprintf(letIIFEFormat, name, t.g.pureType(x.Value.Type()), t.g.pureType(x.T), t.expr(x.Body), v)
+	return fmt.Sprintf(letIIFEFormat, name, t.typeOf(x.Value.Type()), t.typeOf(x.T), t.expr(x.Body), v)
 }
 
-// index is `canonAt(xs, i)`: element i, from the end when negative, E4002 outside the list (STDLIB.md §4.1; DECISIONS 526 (D-LISTPARAM)).
+// index is `canonAt(xs, i)`: element i, from the end when negative, E4002 outside the list (STDLIB.md §4.1; DECISIONS 526 (D-LISTPARAM)); the list as it is held, its element converted by exprAs.
 func (t *tr) index(x *ir.Index) string {
-	return fmt.Sprintf(atFormat, t.g.helper(canonAtName), t.expr(x.X), t.expr(x.I))
+	return fmt.Sprintf(atFormat, t.g.helper(canonAtName), t.node(x.X), t.indexText(x.I))
 }
 
-// length is `xs.length`.
-func (t *tr) length(x *ir.Len) string { return t.operand(x.X) + lengthProp }
+// length is `xs.length`, `BigInt(xs.length)` in a @ts(bigint) fn.
+func (t *tr) length(x *ir.Len) string {
+	if t.fn.BigInt {
+		return fmt.Sprintf(bigLengthFormat, t.node(x.X))
+	}
+	return t.operand(x.X) + lengthProp
+}
 
 // recordLit is `canonFreeze<R>({ f: v, … })`: each written field computed then stored in the order written, then the fields it leaves out at their constant default or none (CONFORMANCE.md §2.6; DECISIONS 527 (D-RECRESULT)).
 func (t *tr) recordLit(x *ir.RecordLit) string {
@@ -125,45 +130,50 @@ func (t *tr) omitted(f *ir.Field) string {
 	return tsUndefined
 }
 
-// fieldValue is a written field's value stored at the field's type, checked before the next field is computed; a copy checks nothing (the evaluator checks none).
+// fieldValue is a written field's value stored at the field's type, held as the field holds it (a number unless the field is @ts(bigint): a @ts(bigint) fn's value leaves through canonNum before the field's own checks) and checked before the next field is computed; a copy checks nothing (the evaluator checks none) (CONFORMANCE.md §2.6, §4; DECISIONS 581, 597).
 func (t *tr) fieldValue(f *ir.Field, n ir.PExpr, copied bool) string {
 	if copied {
-		return t.expr(n)
+		return t.exprAs(n, f.BigInt)
 	}
 	typ := f.Type
 	if f.Optional {
 		typ = ir.TypeRef{Kind: types.Optional, Elem: &f.Type}
 	}
-	return t.stored(typ, f.Type.Range, n)
+	return t.storedAs(typ, f.Type.Range, n, f.BigInt)
 }
 
-// stored is n stored as type typ with range rng: its sized type or Duration range (E3201), then its range refinement (E3204), an optional only when it is present.
+// stored is n stored as type typ with range rng, as this fn holds its integers.
 func (t *tr) stored(typ ir.TypeRef, rng *types.Bound, n ir.PExpr) string {
+	return t.storedAs(typ, rng, n, t.fn.BigInt)
+}
+
+// storedAs is n held as big says and stored as type typ with range rng: its sized type or Duration range (E3201), then its range refinement (E3204), an optional only when it is present.
+func (t *tr) storedAs(typ ir.TypeRef, rng *types.Bound, n ir.PExpr, big bool) string {
 	if typ.Kind != types.Optional || typ.Elem == nil {
-		return t.g.storeChecks(typ, rng, t.expr(n))
+		return t.g.storeChecks(typ, rng, t.exprAs(n, big), big)
 	}
 	elem := *typ.Elem
 	if rng == nil {
 		rng = elem.Range
 	}
-	if t.g.storeChecks(elem, rng, valueVar) == valueVar {
-		return t.expr(n)
+	if t.g.storeChecks(elem, rng, valueVar, big) == valueVar {
+		return t.exprAs(n, big)
 	}
 	switch x := n.(type) {
 	case *ir.NoneLit:
 		return tsNull
 	case *ir.Wrap:
-		return t.g.storeChecks(elem, rng, t.expr(x.X))
+		return t.g.storeChecks(elem, rng, t.exprAs(x.X, big), big)
 	}
-	text := t.expr(n)
+	text := t.exprAs(n, big)
 	if identifier.MatchString(text) {
-		return fmt.Sprintf(nullOrFormat, text, t.g.storeChecks(elem, rng, text))
+		return fmt.Sprintf(nullOrFormat, text, t.g.storeChecks(elem, rng, text, big))
 	}
-	checks := fmt.Sprintf(nullOrFormat, valueVar, t.g.storeChecks(elem, rng, valueVar))
-	return fmt.Sprintf(optIIFEFormat, valueVar, t.g.pureType(typ), checks, text)
+	checks := fmt.Sprintf(nullOrFormat, valueVar, t.g.storeChecks(elem, rng, valueVar, big))
+	return fmt.Sprintf(optIIFEFormat, valueVar, t.g.pureTypeAs(typ, big), checks, text)
 }
 
-// forList is `for (const x of xs) {`: the list evaluated once, in order; a variable nothing reads is marked read (CONFORMANCE.md §2.5; DECISIONS 526 (D-LISTPARAM)).
+// forList is `for (const x of xs) {`: the list evaluated once, in order, as it is held; a variable nothing reads is marked read, one over a number list in a @ts(bigint) fn converted where it is read (CONFORMANCE.md §2.5, §4; DECISIONS 526 (D-LISTPARAM), 597).
 func (t *tr) forList(s *ir.ForList, b *strings.Builder, depth int) {
 	if s.List == nil || s.List.Type().Kind != types.List || s.Body == nil {
 		t.g.failf(ErrMalformed, malformedExpr, s, t.g.at)
@@ -172,11 +182,12 @@ func (t *tr) forList(s *ir.ForList, b *strings.Builder, depth int) {
 	pad := strings.Repeat(indent, depth)
 	t.temps++
 	name := fmt.Sprintf(tempFormat, t.temps, tempIndex)
-	list := t.expr(s.List)
+	list := t.node(s.List)
 	t.scopes = append(t.scopes, nil)
 	defer func() { t.scopes = t.scopes[:len(t.scopes)-1] }()
 	if s.Var != "" {
 		name = t.declare(s.Var)
+		t.holdNumbers(t.fn.BigInt && !t.holdsBig(s.List))
 	}
 	loop := &loopCtx{label: t.loopLabel(s.Body)}
 	t.loops = append(t.loops, loop)

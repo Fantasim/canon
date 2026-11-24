@@ -7,7 +7,7 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
-// forRange is `for (let i = lo; i < hi; i++)` over bounds evaluated once, `lo` first, in temporaries; `a..=b` is `b + 1`, exact because every Int a number function holds is a safe integer and a bound literal past ±(2^53 − 1) is refused (E8101 `literal`, DECISIONS 541); a `@ts(bigint)` loop is TS-BIG's (CONFORMANCE.md §2.5, CODEGEN.md §5.10, DECISIONS 522 (D-CTLFOR)).
+// forRange is `for (let i = lo; i < hi; i++)` over bounds evaluated once, `lo` first, in temporaries; `a..=b` is `b + 1`, exact because every Int a number function holds is a safe integer and a bound literal past ±(2^53 − 1) is refused (E8101 `literal`, DECISIONS 541); a `@ts(bigint)` fn's bounds are bigints and `b + 1` is `canonAddBig(b, 1n)`, E4101 as Go and C++ (CONFORMANCE.md §2.5, CODEGEN.md §5.10, DECISIONS 522 (D-CTLFOR), 540).
 func (t *tr) forRange(s *ir.ForRange, b *strings.Builder, depth int) {
 	pad := strings.Repeat(indent, depth)
 	t.temps++
@@ -38,7 +38,10 @@ func (t *tr) bound(x ir.PExpr, temp string, inclusive bool, b *strings.Builder, 
 		return t.expr(x)
 	}
 	v := t.expr(x)
-	if inclusive {
+	switch {
+	case inclusive && t.fn.BigInt:
+		v = fmt.Sprintf(call2Format, t.g.helper(canonAddBigName), v, nextOneBig)
+	case inclusive:
 		v = t.operand(x) + nextOne
 	}
 	fmt.Fprintf(b, letFormat, pad, temp, v)

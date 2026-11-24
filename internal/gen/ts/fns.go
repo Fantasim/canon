@@ -82,7 +82,7 @@ func (g *gen) precomputed(fn *ir.ExportFn) {
 		g.failf(ErrMalformed, malformedNoValue, fn.Name, g.at)
 		return
 	}
-	typ, text := g.tsType(fn.Result, false), g.lit(fn.Result, fn.Value, false)
+	typ, text := g.posType(fn.Result, fn.BigInt), g.posLit(fn.Result, fn.Value, fn.BigInt)
 	doc := docComment("", fn.Doc)
 	switch fn.Result.Kind {
 	case types.Record, types.Variant, types.Case, types.List, types.Table:
@@ -108,10 +108,10 @@ func (g *gen) lookup(s fnSite) {
 		return
 	}
 	table := g.declare(upperSnake(fn.Name), fn.Name)
-	typ := g.tsType(fn.Result, false)
+	typ := g.posType(fn.Result, fn.BigInt)
 	cells := make([]string, len(tab.Cells))
 	for i, c := range tab.Cells {
-		cells[i] = g.lit(fn.Result, c, false)
+		cells[i] = g.posLit(fn.Result, c, fn.BigInt)
 	}
 	g.add(fmt.Sprintf(arrayConstFormat, table, typ, g.cellsFrozen(typ, cells, tab, fn.Result)))
 	params := make([]string, len(fn.Params))
@@ -119,14 +119,14 @@ func (g *gen) lookup(s fnSite) {
 	var body strings.Builder
 	for i, p := range fn.Params {
 		pn := g.bind(p.Name)
-		params[i] = pn + keyValueSep + g.argType(p.Type)
-		body.WriteString(g.entryChecks(input{canon: p.Name, name: pn, t: p.Type, param: p}))
-		index[i] = g.indexTerm(p.Type, pn, tab.Domains[i], tab.Domains[i+1:])
+		params[i] = pn + keyValueSep + g.argType(p.Type, fn.BigInt)
+		body.WriteString(g.entryChecks(input{canon: p.Name, name: pn, t: p.Type, big: fn.BigInt, param: p}))
+		index[i] = g.indexTerm(p.Type, pn, tab.Domains[i], tab.Domains[i+1:], fn.BigInt)
 	}
 	fmt.Fprintf(&body, lookupBodyFormat, table, strings.Join(index, plusSep))
 	g.add(docComment("", fn.Doc) + fmt.Sprintf(functionFormat, name, strings.Join(params, listSep), typ, body.String()))
 	if len(fn.Vectors) > 0 {
-		g.pures = append(g.pures, &pureFn{site: s, public: name, pure: name, inputs: g.inputsOf(fn)})
+		g.pures = append(g.pures, &pureFn{site: s, public: name, pure: name, inputs: g.inputsOf(s)})
 	}
 }
 
@@ -154,13 +154,13 @@ func (g *gen) cellLines(cells []string, tab *ir.LookupTable, result ir.TypeRef) 
 	return strings.Join(lines, newline)
 }
 
-// indexTerm is a parameter's ordinal times the number of cells it strides over: Bool as `(x ? 1 : 0)`, an enum or a table's ids through a private index, an integer as x − lo (CODEGEN.md §5.10).
-func (g *gen) indexTerm(t ir.TypeRef, param string, own []value.Value, later [][]value.Value) string {
+// indexTerm is a parameter's ordinal times the number of cells it strides over: Bool as `(x ? 1 : 0)`, an enum or a table's ids through a private index, an integer as x − lo, `Number(x − lo)` for a bigint (CODEGEN.md §5.10; ADR-0027 §11.1).
+func (g *gen) indexTerm(t ir.TypeRef, param string, own []value.Value, later [][]value.Value, big bool) string {
 	stride := int64(1)
 	for _, d := range later {
 		stride = satMul(stride, int64(len(d)))
 	}
-	term := g.ordinal(t, param, own)
+	term := g.ordinal(t, param, own, big)
 	if stride == 1 {
 		return term
 	}
@@ -175,19 +175,15 @@ func satMul(a, b int64) int64 {
 	return a * b
 }
 
-// ordinal is the position of a parameter value in its domain; own is its domain, an integer's ascending from its lower bound.
-func (g *gen) ordinal(t ir.TypeRef, param string, own []value.Value) string {
+// ordinal is the position of a parameter value in its domain; own is its domain, an integer's ascending from its lower bound, a bigint one made a number once its range is checked.
+func (g *gen) ordinal(t ir.TypeRef, param string, own []value.Value, big bool) string {
 	switch {
 	case t.Kind == types.Bool:
 		return fmt.Sprintf(boolOrdinalFormat, param)
+	case t.Kind == types.Int && big:
+		return fmt.Sprintf(toNumberFormat, g.intOrdinal(param, own, big))
 	case t.Kind == types.Int:
-		if len(own) == 0 {
-			return param
-		}
-		if lo := as[value.Int](g, own[0]).V; lo != 0 {
-			return g.offset(param, lo)
-		}
-		return param
+		return g.intOrdinal(param, own, big)
 	case t.Kind == types.Enum:
 		return fmt.Sprintf(indexOfFormat, g.indexConst(t.Named), param)
 	case t.Kind == types.Ref && isTableRef(t.Ref) && t.Ref.Elem != nil:
@@ -197,12 +193,23 @@ func (g *gen) ordinal(t ir.TypeRef, param string, own []value.Value) string {
 	return param
 }
 
-// offset is x − lo, written x + |lo| for a negative lower bound whose negation fits.
-func (g *gen) offset(param string, lo int64) string {
-	if lo < 0 && lo != math.MinInt64 {
-		return fmt.Sprintf(offsetUpFormat, param, intText(-lo))
+// intOrdinal is an integer parameter's x − lo, x itself when lo is 0 or the domain is unknown.
+func (g *gen) intOrdinal(param string, own []value.Value, big bool) string {
+	if len(own) == 0 {
+		return param
 	}
-	return fmt.Sprintf(offsetFormat, param, intText(lo))
+	if lo := as[value.Int](g, own[0]).V; lo != 0 {
+		return g.offset(param, lo, big)
+	}
+	return param
+}
+
+// offset is x − lo, written x + |lo| for a negative lower bound whose negation fits; its literal a bigint with big.
+func (g *gen) offset(param string, lo int64, big bool) string {
+	if lo < 0 && lo != math.MinInt64 {
+		return fmt.Sprintf(offsetUpFormat, param, g.intLit(-lo, big))
+	}
+	return fmt.Sprintf(offsetFormat, param, g.intLit(lo, big))
 }
 
 // indexConst is the private index of an enum: this file's own, or the one it builds from the owner's Members (CODEGEN.md §5.2, DECISIONS 402).
@@ -234,10 +241,13 @@ func scalarResult(t ir.TypeRef) bool {
 	}
 }
 
-// argType is the type of a lookup function's parameter: a Bool is boolean, an enum or a ref its own type.
-func (g *gen) argType(t ir.TypeRef) string {
+// argType is the type of a lookup function's parameter: a Bool is boolean, an integer a number or with big a bigint, an enum or a ref its own type.
+func (g *gen) argType(t ir.TypeRef, big bool) string {
 	if t.Kind == types.Bool {
 		return tsBoolean
+	}
+	if t.Kind == types.Int {
+		return g.posType(t, big)
 	}
 	return g.keyType(t, false)
 }
