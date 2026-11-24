@@ -135,7 +135,8 @@ func (r *run) tableLit(lit *syntax.BraceLit, at *vpath) value.Value {
 		}
 		k := value.Key{S: ent.Key.Name}
 		ident := &value.Identity{Coll: coll, Key: k, Retired: ent.Mods != nil && ent.Mods.Retired.Valid()}
-		rec, isRec := r.recordLit(ent.Value, ent, tt.Elem, ident, at.entry(k)).(*value.Record)
+		blank := r.newRecord(tt.Elem, ident, r.entryProv(ent.Key, ent.Value))
+		rec, isRec := r.fillRecord(blank, tt.Elem, ent.Value, ent, at.entry(k)).(*value.Record)
 		if !isRec {
 			return nil
 		}

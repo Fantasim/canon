@@ -1,0 +1,106 @@
+EVALUATION.md §13 (EVL-07), §8.3 (CHK-01, CHK-02); DECISIONS 554 (D-ENTRYSPAN): a table or
+keyed-list entry, in a literal or declared with `entry t.k { … }`, is located from its key token
+to the end of its body; `retired`, a prefix annotation and the `entry t.` head lie outside it. The
+findings located at the instance (E5001, W5001) are at its key token, and so is the `via` of a
+default it fills. A table-literal entry's annotations follow its key (GRAMMAR.md TE): inside it.
+-- paths --
+a:cs.one
+a:cs.two
+a:cs.four
+a:ts.three
+a:ts.five
+a:ts.six
+a:ks[k1]
+a:ks[k1].n
+a:ks[k1].w
+-- a/a.canon --
+/// A.
+package a
+
+/// C.
+record C {
+  /// W.
+  w: Int = 1
+  check w < 5 else "w too big"
+  warn w != 3 else "w is three"
+}
+
+/// K.
+record K {
+  /// N.
+  n: String
+  /// W.
+  w: Int = 1
+}
+
+/// Cs.
+let cs: table C = {
+  /// Zero.
+  zero { w: 1 }
+}
+
+/// Ks.
+let ks: [K] keyed by n = []
+
+/// Ts.
+let ts: table C = {
+  /// Three.
+  retired three { w: 2 }
+  /// Five.
+  five { w: 9 }
+  /// Six.
+  six @deprecated("gone") { w: 4 }
+}
+-- a/one.canon --
+package a
+
+entry cs.one { w: 7 }
+-- a/two.canon --
+package a
+
+retired entry cs.two { w: 3 }
+-- a/four.canon --
+package a
+
+@deprecated("old") entry cs.four { w: 3 }
+-- a/k1.canon --
+package a
+
+entry ks.k1 {}
+-- provenance.txt --
+a:cs.one = C{w: 7}
+  literal a/one.canon:3:10-3:22
+a:cs.two = C{w: 3}
+  literal a/two.canon:3:18-3:30
+a:cs.four = C{w: 3}
+  literal a/four.canon:3:29-3:42
+a:ts.three = C{w: 2}
+  literal a/a.canon:32:11-32:25
+a:ts.five = C{w: 9}
+  literal a/a.canon:34:3-34:16
+a:ts.six = C{w: 4}
+  literal a/a.canon:36:3-36:35
+a:ks[k1] = K{n: "k1", w: 1}
+  literal a/k1.canon:3:10-3:15
+a:ks[k1].n = k1
+  literal a/k1.canon:3:10-3:12
+a:ks[k1].w = 1
+  default a/a.canon:17:12-17:13 via (literal a/k1.canon:3:10-3:15)
+
+error[E5001]  a/a.canon:34:3
+  ts.five: w too big
+  expected by a/a.canon:8 (check)
+
+warning[W5001]  a/four.canon:3:29
+  cs.four: w is three
+  expected by a/a.canon:9 (check)
+
+error[E5001]  a/one.canon:3:10
+  cs.one: w too big
+  expected by a/a.canon:8 (check)
+
+warning[W5001]  a/two.canon:3:18
+  cs.two: w is three
+  expected by a/a.canon:9 (check)
+
+2 errors, 2 warnings in 1 package (…)

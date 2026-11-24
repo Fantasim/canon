@@ -15,7 +15,7 @@ type declIndex struct {
 	once    sync.Once
 	roots   map[string][]rootRef      // every let, const and enum by name, package then declaration order
 	entries map[check.Object][]item   // each collection's entry declarations, in that order (W2)
-	sites   map[source.Span]entrySite // each entry declaration by its span
+	sites   map[source.Span]entrySite // each entry declaration by its provenance span
 }
 
 // entrySite is an entry declaration and the collection it adds to.
@@ -44,15 +44,29 @@ func (s *Snapshot) buildIndex() {
 			}
 			it, table := item{d, obj.File()}, s.info.NameUses[d.Table]
 			x.entries[table] = append(x.entries[table], it)
-			x.sites[it.file.Span(d)] = entrySite{it, table}
+			x.sites[it.provSpan()] = entrySite{it, table}
 		}
 	}
 }
 
-// entryAt is the entry declaration of table whose span is at.
+// entryAt is the entry declaration of table whose provenance span is at.
 func (s *Snapshot) entryAt(table check.Object, at source.Span) (item, bool) {
 	site, ok := s.decls().sites[at]
 	return site.it, ok && site.table == table
+}
+
+// provSpan is where the value it states is located: an entry's key token to its body's end, else the node (EVALUATION.md §13).
+func (it item) provSpan() source.Span {
+	var key, body syntax.Node
+	switch n := it.node.(type) {
+	case *syntax.EntryDecl:
+		key, body = n.Key, n.Value
+	case *syntax.EntryItem:
+		key, body = n.Key, n.Value
+	default:
+		return it.file.Span(it.node)
+	}
+	return it.file.Span(key).Cover(it.file.Span(body))
 }
 
 // tableKeys is, per table read, the index of its first entry under each string key, built at

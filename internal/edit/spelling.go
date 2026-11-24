@@ -135,7 +135,7 @@ func (n noter) value(v value.Value, it item, more []item) {
 func (n noter) matched(vs []value.Value, its []item, do func(value.Value, item, []item)) {
 	bySpan := make(map[source.Span]item, len(its))
 	for _, c := range its {
-		bySpan[c.file.Span(c.node)] = c
+		bySpan[c.provSpan()] = c
 	}
 	for _, v := range vs {
 		if p := provOf(v); p != nil {

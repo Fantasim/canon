@@ -14,7 +14,7 @@ func evalBrace(r *run, e syntax.Expr, at *vpath) value.Value {
 	lit := e.(*syntax.BraceLit)
 	switch r.ev.info.Literals[lit] {
 	case check.LitRecord:
-		return r.recordLit(lit, lit, r.typeOf(lit), nil, at)
+		return r.recordLit(lit, lit, r.typeOf(lit), at)
 	case check.LitTable:
 		return r.tableLit(lit, at)
 	case check.LitMap:
@@ -30,17 +30,23 @@ func evalBrace(r *run, e syntax.Expr, at *vpath) value.Value {
 // evalTyped is `Name { … }`: one node, located at its name (EVALUATION.md §8.3).
 func evalTyped(r *run, e syntax.Expr, at *vpath) value.Value {
 	x := e.(*syntax.TypedLit)
-	return r.recordLit(x.Lit, x, r.typeOf(x.Lit), nil, at)
+	return r.recordLit(x.Lit, x, r.typeOf(x.Lit), at)
 }
 
-// recordLit builds a record or case instance, an application R(args) binding its arguments (TYPES.md §11.1).
-func (r *run) recordLit(lit *syntax.BraceLit, loc syntax.Node, t types.Type, ident *value.Identity, at *vpath) value.Value {
-	fields := fieldsOf(t)
+// recordLit builds a record or case instance located at loc, an application R(args) binding its arguments (TYPES.md §11.1).
+func (r *run) recordLit(lit *syntax.BraceLit, loc syntax.Node, t types.Type, at *vpath) value.Value {
+	return r.fillRecord(r.newRecord(t, nil, r.prov(loc, value.ProvLiteral)), t, lit, loc, at)
+}
+
+// newRecord is an instance of t with no field set yet, its identity and provenance given.
+func (r *run) newRecord(t types.Type, ident *value.Identity, p *value.Prov) *value.Record {
+	n := len(fieldsOf(t))
+	return &value.Record{T: t.Base(), Fields: make([]value.Value, n), Set: make([]bool, n), Ident: ident, P: p}
+}
+
+// fillRecord evaluates lit's fields into rec, then its defaults; loc is the node its fields' dependent reads are at.
+func (r *run) fillRecord(rec *value.Record, t types.Type, lit *syntax.BraceLit, loc syntax.Node, at *vpath) value.Value {
 	r.noteType(t)
-	rec := &value.Record{
-		T: t.Base(), Fields: make([]value.Value, len(fields)), Set: make([]bool, len(fields)),
-		Ident: ident, P: r.prov(loc, value.ProvLiteral),
-	}
 	outer := r.dep
 	if !r.applyRecord(rec, t, outer) {
 		return nil
@@ -240,7 +246,7 @@ func (r *run) defaultValue(rec *value.Record, f *types.Field, at *vpath, via *va
 
 // bareCase is a case written without fields: its defaults (TYPES.md §8.2).
 func (r *run) bareCase(ct *types.CaseType, at syntax.Expr) value.Value {
-	return r.recordLit(&syntax.BraceLit{}, at, ct, nil, nil)
+	return r.recordLit(&syntax.BraceLit{}, at, ct, nil)
 }
 
 // declFile is the file declaring a record or a case's variant.

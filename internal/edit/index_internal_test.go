@@ -10,6 +10,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/build"
 	"github.com/fantasim/canonlang/internal/check"
+	"github.com/fantasim/canonlang/internal/source"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/value"
 )
@@ -106,7 +107,7 @@ func TestDeclIndex(t *testing.T) {
 	}
 }
 
-// API.md W2: a value of a collection matches the entry declared for it, of that collection only.
+// API.md W2, EVALUATION.md §13: an entry's value matches its declaration, in its collection only, by its key-to-body provenance.
 func TestEntryAt(t *testing.T) {
 	s := indexSnapshot(t)
 	items, err1 := s.lookup(Path{Package: "t", Root: "items"})
@@ -115,27 +116,44 @@ func TestEntryAt(t *testing.T) {
 		t.Fatal(err1, err2)
 	}
 	for _, c := range []struct {
-		of, at rootRef
-		n      int
-	}{{items, items, 2}, {others, others, 1}} {
+		of, other rootRef
+		n         int
+	}{{items, others, 2}, {others, items, 1}} {
 		decls := s.entryDecls(c.of)
 		if len(decls) != c.n {
 			t.Fatalf("W2 %s: %d entries, want %d", c.of.qualified(), len(decls), c.n)
 		}
 		for _, it := range decls {
-			span := it.file.Span(it.node)
-			if got, ok := s.entryAt(c.at.obj, span); !ok || got != it {
+			span := entryProvSpan(t, s, c.of, it)
+			if got, ok := s.entryAt(c.of.obj, span); !ok || got != it {
 				t.Errorf("W2 %s: entry at %v not found", c.of.qualified(), span)
 			}
-			other := items
-			if c.of == items {
-				other = others
+			if _, ok := s.entryAt(c.of.obj, it.file.Span(it.node)); ok {
+				t.Errorf("§13 %s: an entry matches at its declaration's span", c.of.qualified())
 			}
-			if _, ok := s.entryAt(other.obj, span); ok {
-				t.Errorf("W2: an entry of %s matches in %s", c.of.qualified(), other.qualified())
+			if _, ok := s.entryAt(c.other.obj, span); ok {
+				t.Errorf("W2: an entry of %s matches in %s", c.of.qualified(), c.other.qualified())
 			}
 		}
 	}
+}
+
+// entryProvSpan is the provenance span of the record root's value holds for the entry it declares.
+func entryProvSpan(t *testing.T, s *Snapshot, root rootRef, it item) source.Span {
+	t.Helper()
+	v, err := s.force(root)
+	table, ok := v.(*value.Table)
+	if err != nil || !ok {
+		t.Fatalf("%s: %v, %v", root.qualified(), v, err)
+	}
+	name := it.node.(*syntax.EntryDecl).Key.(*syntax.Ident).Name
+	for _, e := range table.Entries {
+		if e.Ident.Key.S == name {
+			return e.P.Span
+		}
+	}
+	t.Fatalf("%s: no entry %s", root.qualified(), name)
+	return source.Span{}
 }
 
 // API.md W2: every entry of a large table (API.md 6.2) resolves, and judges editable, by the

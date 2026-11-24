@@ -114,10 +114,10 @@ func (j *judge) itemCursor(c cursor, it item, v value.Value) cursor {
 		return next
 	}
 	p := provOf(v)
-	if p == nil || p.Kind != value.ProvLiteral || p.Span != it.file.Span(it.node) {
+	if p == nil || p.Kind != value.ProvLiteral || p.Span != it.provSpan() {
 		return c.to(stComputed)
 	}
-	return cursor{state: stTree, mode: ModeCanon, node: it.node, file: it.file, span: p.Span, layer: c.layer}
+	return cursor{state: stTree, mode: ModeCanon, node: it.node, file: it.file, span: it.file.Span(it.node), layer: c.layer}
 }
 
 // matchItem is the item of the current literal (or root entry) whose node v's provenance names;
@@ -128,7 +128,7 @@ func (j *judge) matchItem(c cursor, v value.Value) (item, bool) {
 		return item{}, false
 	}
 	for _, it := range items(c.node, c.file) {
-		if it.file.Span(it.node) == p.Span {
+		if it.provSpan() == p.Span {
 			return it, true
 		}
 	}

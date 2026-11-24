@@ -77,7 +77,8 @@ func (r *run) buildEntry(d *syntax.EntryDecl, t types.Type, coll *types.Collecti
 	elem, keyed, _ := collectionOf(t)
 	k := entryKey(d.Key)
 	ident := &value.Identity{Coll: coll, Key: k, Retired: d.Mods != nil && d.Mods.Retired.Valid()}
-	rec, ok := r.recordLit(d.Value, d, elem, ident, at.entry(k)).(*value.Record)
+	blank := r.newRecord(elem, ident, r.entryProv(d.Key, d.Value))
+	rec, ok := r.fillRecord(blank, elem, d.Value, d, at.entry(k)).(*value.Record)
 	if !ok {
 		return nil
 	}

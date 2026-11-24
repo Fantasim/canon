@@ -53,7 +53,7 @@ let pick: ref statuses = choose(flag)
 {"node":{"id":"r:statuses","kind":"root","package":"r","type":"table r.Status","file":"r/r.canon","line":16,"col":5}}
 {"node":{"id":"r:statuses.open","kind":"entry","package":"r","type":"r.Status","file":"r/r.canon","line":17,"col":3}}
 {"node":{"id":"r:statuses.done","kind":"entry","package":"r","type":"r.Status","file":"r/r.canon","line":18,"col":3}}
-{"node":{"id":"r:statuses.closed","kind":"entry","package":"r","type":"r.Status","retired":true,"file":"r/r.canon","line":19,"col":3}}
+{"node":{"id":"r:statuses.closed","kind":"entry","package":"r","type":"r.Status","retired":true,"file":"r/r.canon","line":19,"col":11}}
 {"node":{"id":"r:m","kind":"root","package":"r","type":"{ref r.statuses: ref r.statuses}","file":"r/r.canon","line":23,"col":5}}
 {"node":{"id":"r:weights","kind":"root","package":"r","type":"{ref r.statuses: Int}","file":"r/r.canon","line":26,"col":5}}
 {"node":{"id":"r:flag","kind":"root","package":"r","type":"Bool","file":"r/r.canon","line":34,"col":5}}

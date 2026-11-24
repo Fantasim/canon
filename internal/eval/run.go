@@ -366,8 +366,8 @@ func (r *run) withStack(b *diag.Builder) *diag.Builder {
 	return b.Stack(stack).MoreFrames(more)
 }
 
-// layeredProv is provMarked under an amendment: never shared, its layer with the frame's own stack (EVALUATION.md §13).
-func (r *run) layeredProv(n syntax.Node, kind value.ProvKind, position bool) *value.Prov {
+// layeredProv is provSpan under an amendment: never shared, its layer with the frame's own stack (EVALUATION.md §13).
+func (r *run) layeredProv(sp source.Span, kind value.ProvKind, position bool) *value.Prov {
 	f := r.fr
 	root := f.fn == "" && f.caller == nil
 	if f.lext == nil {
@@ -379,25 +379,35 @@ func (r *run) layeredProv(n syntax.Node, kind value.ProvKind, position bool) *va
 	if kind == value.ProvLiteral && !root && !f.decl {
 		kind = value.ProvComputed
 	}
-	return &value.Prov{Kind: kind, Position: position, Span: r.span(n), Ext: f.lext}
+	return &value.Prov{Kind: kind, Position: position, Span: sp, Ext: f.lext}
 }
 
 // prov is the provenance of a value node n builds, a literal in a default one, shared by site (EVALUATION.md §13; DECISIONS 373).
 func (r *run) prov(n syntax.Node, kind value.ProvKind) *value.Prov {
-	return r.provMarked(n, kind, false)
+	return r.provSpan(r.span(n), kind, false)
 }
 
 // provMarked is prov, carrying an entry position's mark when position (EVALUATION.md §13.1).
 func (r *run) provMarked(n syntax.Node, kind value.ProvKind, position bool) *value.Prov {
+	return r.provSpan(r.span(n), kind, position)
+}
+
+// entryProv is an entry's provenance, from its key token to the end of its body (EVALUATION.md §13; DECISIONS 554).
+func (r *run) entryProv(key, body syntax.Node) *value.Prov {
+	return r.provSpan(r.span(key).Cover(r.span(body)), value.ProvLiteral, false)
+}
+
+// provSpan is the provenance of a value located at sp (EVALUATION.md §13).
+func (r *run) provSpan(sp source.Span, kind value.ProvKind, position bool) *value.Prov {
 	f := r.fr
 	if f.layer != "" {
-		return r.layeredProv(n, kind, position)
+		return r.layeredProv(sp, kind, position)
 	}
 	switch {
 	case f.fn == "" && f.caller == nil && !position:
-		return &value.Prov{Kind: kind, Span: r.span(n)}
+		return &value.Prov{Kind: kind, Span: sp}
 	case f.fn == "" && f.caller == nil, f.decl && kind == value.ProvLiteral:
-		return r.ev.sharedProv(siteKey{kind: kind, position: position, span: r.span(n)})
+		return r.ev.sharedProv(siteKey{kind: kind, position: position, span: sp})
 	case !f.cached:
 		r.cacheStack(f)
 	}
@@ -405,7 +415,7 @@ func (r *run) provMarked(n syntax.Node, kind value.ProvKind, position bool) *val
 		kind = value.ProvComputed
 	}
 	if f.ext == nil {
-		return r.ev.sharedProv(siteKey{kind: kind, position: position, span: r.span(n)})
+		return r.ev.sharedProv(siteKey{kind: kind, position: position, span: sp})
 	}
-	return &value.Prov{Kind: kind, Position: position, Span: r.span(n), Ext: f.ext}
+	return &value.Prov{Kind: kind, Position: position, Span: sp, Ext: f.ext}
 }

@@ -27,11 +27,11 @@ let ta: table Row = {
 /// Keyed by code, holding the row.
 let ks: [Row] keyed by code = [ta.old]
 -- build.txt --
-error[E5001]  a/a.canon:16:3
+error[E5001]  a/a.canon:16:11
   ks[z]: z has id z
   expected by a/a.canon:9 (check isOld)
 
-error[E5001]  a/a.canon:16:3
+error[E5001]  a/a.canon:16:11
   ks[z]: z is live
   expected by a/a.canon:11 (check isRetired)
 
