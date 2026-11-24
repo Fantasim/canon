@@ -1454,7 +1454,7 @@ Owner: CODEGEN.md, WIRE.md.
 | W8030 | - | path:Path, pkg:Name | `{path} carries the generated marker of {pkg}, but no emit of this build writes it: delete it` |
 | W8031 | - | output:Name | `a number or text made from an entry position is written to {output}; positions change when entry files move: write the entry's key or a @stable field, or wrap the position in positional(…) to write it on purpose` |
 | E8101 | field | value:Value, field:Name | `{value} does not fit a TypeScript number; add @ts(bigint) to {field}` |
-| E8101 | result | value:Value, fn:Name | `{value} does not fit a TypeScript number; {fn} is precomputed for TypeScript and cannot be bigint` |
+| E8101 | result | value:Value, fn:Name | `{value} does not fit a TypeScript number; add @ts(bigint) to {fn}` |
 | E8101 | literal | value:Value, fn:Name | `{value} does not fit a TypeScript number, which would round it, in translated function {fn}; add @ts(bigint) to {fn}, so that TypeScript computes its integers as bigints` |
 | E8102 | unit | value:Value, field:Name, unit:Name | `{value} has no wire form for {field}: not a whole number of {unit}` |
 | E8102 | none | value:Value, field:Name, marker:Text | `{value} has no wire form for {field}: it equals the none marker {marker}` |

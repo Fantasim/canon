@@ -542,7 +542,7 @@ E8028 change: build --only-root resource.vocab.items would change @resource/Serv
 E8028 outside: build --only-root resource.vocab.items would write @resource/Server/Item/propItem.json outside @resource.vocab.items: this machine places @resource.vocab.items elsewhere; place it inside @resource.vocab.items as project.canon does
 E8029 -: @resource/Server/Item/propItem.json carries the generated marker of resource.vocab.items, but no emit of this build writes it: delete it
 E8101 field: "II_SYS_SYS_SCR_FARM3" does not fit a TypeScript number; add @ts(bigint) to resource.vocab.items
-E8101 result: "II_SYS_SYS_SCR_FARM3" does not fit a TypeScript number; resource.vocab.items is precomputed for TypeScript and cannot be bigint
+E8101 result: "II_SYS_SYS_SCR_FARM3" does not fit a TypeScript number; add @ts(bigint) to resource.vocab.items
 E8101 literal: "II_SYS_SYS_SCR_FARM3" does not fit a TypeScript number, which would round it, in translated function resource.vocab.items; add @ts(bigint) to resource.vocab.items, so that TypeScript computes its integers as bigints
 E8102 unit: "II_SYS_SYS_SCR_FARM3" has no wire form for resource.vocab.items: not a whole number of resource.vocab.items
 E8102 none: "II_SYS_SYS_SCR_FARM3" has no wire form for resource.vocab.items: it equals the none marker 0.9

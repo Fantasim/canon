@@ -2499,7 +2499,7 @@ var Registry = []Def{
 		Code: "E8101", Severity: Error, Package: "ir",
 		Variants: []Variant{
 			{Name: "field", Args: []Arg{{Name: "value", Type: ArgTypeValue}, {Name: "field", Type: ArgTypeName}}, Template: "{value} does not fit a TypeScript number; add @ts(bigint) to {field}"},
-			{Name: "result", Args: []Arg{{Name: "value", Type: ArgTypeValue}, {Name: "fn", Type: ArgTypeName}}, Template: "{value} does not fit a TypeScript number; {fn} is precomputed for TypeScript and cannot be bigint"},
+			{Name: "result", Args: []Arg{{Name: "value", Type: ArgTypeValue}, {Name: "fn", Type: ArgTypeName}}, Template: "{value} does not fit a TypeScript number; add @ts(bigint) to {fn}"},
 			{Name: "literal", Args: []Arg{{Name: "value", Type: ArgTypeValue}, {Name: "fn", Type: ArgTypeName}}, Template: "{value} does not fit a TypeScript number, which would round it, in translated function {fn}; add @ts(bigint) to {fn}, so that TypeScript computes its integers as bigints"},
 		},
 	},
@@ -7890,7 +7890,7 @@ func (codeE8101) AtField(span source.Span, value ValueArg, field string) *Builde
 	return newBuilder(&Registry[285], 0, span, value, field)
 }
 
-// AtResult reports: {value} does not fit a TypeScript number; {fn} is precomputed for TypeScript and cannot be bigint
+// AtResult reports: {value} does not fit a TypeScript number; add @ts(bigint) to {fn}
 func (codeE8101) AtResult(span source.Span, value ValueArg, fn string) *Builder {
 	return newBuilder(&Registry[285], 1, span, value, fn)
 }
