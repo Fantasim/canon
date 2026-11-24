@@ -48,7 +48,7 @@ func (e *Evaluator) Vector(ctx context.Context, c Call, m VectorMode) Outcome {
 	}
 	ve := e.vectorEvaluator(m.Steps)
 	r := ve.newRun(ctx, charge{pkg: c.Fn.Pkg(), name: c.Fn.Name()}, c.Fn.File())
-	r.fr.ts, r.lits = m.TS, ve.callScope()
+	r.fr.ts, r.lits = rootRep(m.TS, c.Fn), ve.callScope()
 	v := r.invokeFn(fnCall{obj: c.Fn, self: c.Recv, args: padded(c.Args, len(d.Params)), site: c.Fn.File().Span(d.Name)})
 	if v != nil && !r.failed { // TYPES.md §11.5: its kept literals, a first error among them its outcome
 		ve.judgeScope(r.lits, ve.hostJudge(ctx, Root{Pkg: c.Fn.Pkg(), Name: c.Fn.Name()}))

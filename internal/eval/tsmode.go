@@ -42,9 +42,9 @@ func (r *run) bindStructured(d *syntax.FnDecl, args []value.Value) {
 	}
 }
 
-// tsReads reads each path d's body reads once, on entry, paying there what it costs; the body reuses
-// it for free (decisions log, round 2). A structured parameter given no argument is left to the body,
-// which no vector reaches: record keeps no call with a nil argument, a translated call passes all.
+// tsReads reads each path d's body reads once, on entry, paying there what it costs, checked as tsEntryRead says; the body reuses
+// it for free. A structured parameter given no argument is left to the body, which no vector
+// reaches: record keeps no call with a nil argument, a translated call passes all.
 func (r *run) tsReads(d *syntax.FnDecl, args []value.Value) bool {
 	r.fr.reads = map[syntax.Expr]entryRead{}
 	for _, p := range r.ev.readsOf(d) {
@@ -56,7 +56,7 @@ func (r *run) tsReads(d *syntax.FnDecl, args []value.Value) bool {
 			return false
 		}
 		r.fr.reads[p.x] = read
-		if !read.none && r.tsRead(read.v) == nil {
+		if !read.none && !r.tsEntryRead(p, read.v) {
 			return false
 		}
 	}
@@ -189,10 +189,12 @@ func overflows(op std.Op, a, b value.Value) bool {
 	return false
 }
 
-// entryPath is a maximal path a body reads on entry, and its root: 0 for self, i+1 for parameter i.
+// entryPath is a maximal path a body reads on entry, its root (0 for self, i+1 for parameter i), and
+// whether only its presence is read: an operand of `== none` or `!= none`.
 type entryPath struct {
-	x    syntax.Expr
-	root int
+	x        syntax.Expr
+	root     int
+	presence bool
 }
 
 // readsOf is each maximal path d's body reads, self's then each structured parameter's, in source order (CONFORMANCE.md §2.3).
@@ -202,15 +204,17 @@ func (e *Evaluator) readsOf(d *syntax.FnDecl) []entryPath {
 	}
 	roots := e.structuredParams(d)
 	var ps []entryPath
+	presence := map[syntax.Expr]bool{}
 	if d.Body != nil {
 		syntax.Inspect(d.Body, func(n syntax.Node) bool {
 			x, isExpr := n.(syntax.Expr)
 			if !isExpr {
 				return true
 			}
+			markPresence(x, presence)
 			root, isPath := e.pathRoot(x, roots)
 			if isPath {
-				ps = append(ps, entryPath{x: syntax.Unparen(x), root: root})
+				ps = append(ps, entryPath{x: syntax.Unparen(x), root: root, presence: presence[syntax.Unparen(x)]})
 			}
 			return !isPath
 		})

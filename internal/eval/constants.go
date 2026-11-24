@@ -198,3 +198,10 @@ const nilSlot slot = 0
 
 // pairParts is how many parts a pair has in a kept graph: A, then B.
 const pairParts = 2
+
+// tsRep's values (tsrep.go).
+const (
+	tsOff tsRep = iota
+	tsNumber
+	tsBigint
+)

@@ -129,6 +129,10 @@ func (r *run) fieldItem(b *building, i int, it *syntax.FieldItem) bool {
 	r.dep = outer.forField(f, it.Value)
 	v := r.evalStored(it.Value, fat)
 	r.dep = outer
+	if r.fr.ts == tsBigint && unsafeStored(f, v) { // a number field of a bigint frame's record (DECISIONS 540, 581)
+		r.tsFail()
+		return false
+	}
 	v = r.store(v, f.Type, r.ev.fieldSite(f, rec.T), fat)
 	if v == nil {
 		return false

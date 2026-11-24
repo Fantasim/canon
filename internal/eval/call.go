@@ -81,7 +81,7 @@ func (r *run) callUser(x *syntax.CallExpr, obj check.Object, self value.Value) v
 		if a.Name != nil {
 			j = paramIndex(d.Params, a.Name.Name)
 		}
-		v := r.evalStored(a.Value, nil)
+		v := r.tsArg(obj, r.evalStored(a.Value, nil)) // nil once it failed: bug is then a no-op
 		if v == nil || j < 0 || j >= len(args) {
 			r.bug(x)
 			return nil
@@ -137,8 +137,9 @@ func (r *run) invokeFn(c fnCall) value.Value {
 	if !r.enter(c.site) {
 		return nil
 	}
-	fr := r.calleeFrame(c)
-	if fr.ts && !r.tsEntry(fr, d, c.args) || !r.storeArgs(fr, d, ft, c.args) {
+	edge := tsEdge(r.fr.ts, c.obj)
+	fr := r.calleeFrame(c, edge)
+	if fr.ts != tsOff && !r.tsEntry(fr, d, c.args) || !r.storeArgs(fr, d, ft, c.args, edge) {
 		return nil
 	}
 	r.ev.record(c)
@@ -154,20 +155,16 @@ func (r *run) invokeFn(c fnCall) value.Value {
 		r.bug(c.obj.Decl())
 		return nil
 	}
-	v := r.store(fr.ret, ft.Result, declSite(fr.file, nil, d.Result), nil)
-	if r.fr.ts && !fr.ts {
-		return r.tsRead(v) // CONFORMANCE.md §2.2: a precomputed or lookup result is read like a field
-	}
-	return v
+	return r.tsReturn(fr, r.store(fr.ret, ft.Result, declSite(fr.file, nil, d.Result), nil))
 }
 
-// storeArgs takes each argument in turn: safe when TS-mode code calls, a lookup too, then its sized type and range (CONFORMANCE.md §4, DECISIONS 311, 530).
-func (r *run) storeArgs(fr *frame, d *syntax.FnDecl, ft *types.FuncType, args []value.Value) bool {
+// storeArgs takes each argument in turn: a vector's own input safe when its fn takes numbers (edge; a caller's were checked at their site, tsArg), then its sized type and range (DECISIONS 311, 530, 540).
+func (r *run) storeArgs(fr *frame, d *syntax.FnDecl, ft *types.FuncType, args []value.Value, edge tsRep) bool {
 	for i, p := range d.Params {
 		if args[i] == nil {
 			continue
 		}
-		if r.fr.ts && unsafeInt(args[i]) {
+		if edge == tsNumber && unsafeInt(args[i]) {
 			r.tsFail()
 			return false
 		}
@@ -176,14 +173,16 @@ func (r *run) storeArgs(fr *frame, d *syntax.FnDecl, ft *types.FuncType, args []
 	return true
 }
 
-// calleeFrame is a call's frame, TS-mode code when the caller's is and fn, a method's when it has a receiver, is translated (CONFORMANCE.md §4, DECISIONS 529).
-func (r *run) calleeFrame(c fnCall) *frame {
+// calleeFrame is a call's frame, holding its integers as edge says when fn, a method's when it has a receiver, is translated, else natively (CONFORMANCE.md §4, DECISIONS 529, 540).
+func (r *run) calleeFrame(c fnCall, edge tsRep) *frame {
 	name := c.name
 	if name == "" {
 		name = fnName(c.obj, c.self)
 	}
 	fr := &frame{self: c.self, file: c.obj.File(), pkg: c.obj.Pkg(), fn: name, call: c.site}
-	fr.ts = r.fr.ts && translated(c.obj, c.self != nil)
+	if translated(c.obj, c.self != nil) {
+		fr.ts = edge
+	}
 	r.noteCode(fr.file)
 	return fr.under(r.fr)
 }

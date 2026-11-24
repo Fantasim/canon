@@ -81,7 +81,7 @@ type frame struct {
 	lext   *value.ProvExt // layer and stack as the values it builds carry them, nil until one is built
 	cached bool
 	decl   bool                         // an implicit frame: a field default or a where run (DECISIONS 210)
-	ts     bool                         // a translated fn's frame in a TS-mode vector (CONFORMANCE.md §4)
+	ts     tsRep                        // how a TS-mode vector holds its integers: off outside a translated fn (CONFORMANCE.md §4)
 	reads  map[syntax.Expr]entryRead    // its paths of self and of structured parameters, read on entry in TS mode
 	owns   map[check.Object]value.Value // the vars' collections no one else holds (owned.go)
 }

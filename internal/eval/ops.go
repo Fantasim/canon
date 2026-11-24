@@ -123,7 +123,7 @@ func (r *run) binop(op syntax.TokenKind, a, b value.Value, n syntax.Node, t type
 		return nil
 	}
 	r.site = r.span(n)
-	if r.fr.ts && overflows(aop, a, b) {
+	if r.fr.ts == tsNumber && overflows(aop, a, b) {
 		r.tsFail()
 		return nil
 	}
