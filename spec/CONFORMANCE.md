@@ -456,7 +456,7 @@ A function's body adds candidates at the edges of the operations it holds, found
 | `sqrt` | every `Float` parameter | 2.0 |
 | a `Float` interpolated in a template | every `Float` and `Float32` parameter | ±0.125, ±2.5, ±2.675, ±1e−6, ±1e−7, ±1e21, ±1.5e21, ±999999999999999900000 |
 
-Values outside `[lo, hi]` are dropped by §6.2's step 1. A lookup's body adds nothing: its candidates take no read, key or edge of it, and it has no fusion vector (§6.3.1); its vectors read its table (§6).
+Values outside `[lo, hi]` are dropped by §6.2's step 1. "Integer parameter" means a parameter of an integer type (not `Int?`, `[Int]` or `Duration`), "`Float`" binary64 only; a row holds when the function's own body contains the operation (a called function's body adds to that function); `Float32` arithmetic is `+`, `−`, `*`, `/` and unary `−` on two `Float32`s. A lookup's body adds nothing: its candidates take no read, key or edge of it, and it has no fusion vector (§6.3.1); its vectors read its table (§6).
 
 ### 6.3 Combining parameters
 
@@ -487,7 +487,7 @@ A function's generated vectors, all tuples together, stop at 4,096: each tuple's
 
 ### 6.3.1 Fusion vectors
 
-For each `x*y+z`, `z+x*y`, `x*y−z` or `z−x*y` on `Float` or `Float32` operands whose `x`, `y`, `z` are declared parameters, a vector sets `x = y = s` and `z = −t` (for `+`) or `+t` (for `−`): binary64 `s = 1+2^−30`, `t = 1+2^−29`; binary32 `s = 1+2^−13`, `t = 1+2^−12`; other parameters from the first test vector, else the candidate closest to 0 (first member, `false`, `""`); not capped.
+For each `x*y+z`, `z+x*y`, `x*y−z` or `z−x*y` on `Float` or `Float32` operands whose `x`, `y`, `z` are declared parameters, a vector sets `x = y = s` and `z = −t` (for `+`) or `+t` (for `−`): binary64 `s = 1+2^−30`, `t = 1+2^−29`; binary32 `s = 1+2^−13`, `t = 1+2^−12`; other parameters (the receiver and structured parameters included) from the first test vector, else from the first generated tuple's, else the candidate closest to 0 (+0.0 before −0.0, −1 before 1; an optional takes its closest number, `none` for a non-number; first member, `false`, `""`); not capped. "Declared parameters" are direct reads of three parameters at the operation's width (not a `let` holding a product); a shape whose `z` is `x` or `y` gets no vector.
 
 ### 6.4 Order and deduplication
 
