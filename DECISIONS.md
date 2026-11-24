@@ -6611,7 +6611,7 @@ round 2", "PS1 review", "PS2 round 2"):
      `**` glob was written with an Undo that could not apply.
 
 563. **An amend path may start with a key or a position (GRAMMAR.md §5.7; EVALUATION.md §9.2;
-     API.md §6.4, §7.2; amends 450, 484; follows 305, 422).** `amendPath` starts with a word,
+     API.md §6.4, §7.2, W5; amends 450, 462, 484; follows 305, 422).** `amendPath` starts with a word,
      `[k]` or `[#n]`, so every entry of a top-level keyed list, list, table or map can be
      amended, and an edit writes a first key that cannot start a line bare as a key segment
      instead of refusing `layer`. Added syntax needs no language version of its own (422); it
