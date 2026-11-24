@@ -844,7 +844,8 @@ Rules:
 
 - A literal in Canon source: the span of the literal. A table or keyed-list entry, in a literal
   or declared with `entry t.k { … }`: from its key token to the end of its body; a `retired`
-  modifier, annotations and the `entry t.` head lie outside it (DECISIONS 554). A map key: the
+  modifier, the annotations before the key and the `entry t.` head lie outside it (a table
+  literal's annotations, written after the key, lie inside; DECISIONS 554). A map key: the
   key token.
 - A value read from a file: the first byte of the value (`{` for an object), with its pointer;
   a JSON object key: the first byte of the key string. CSV: the cell. `load.defines`: the `NAME`
