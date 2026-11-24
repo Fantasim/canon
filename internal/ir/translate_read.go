@@ -316,9 +316,10 @@ func (t *translator) use(e syntax.Expr, pr *pendingRead, ctx readCtx) PExpr {
 	case pr.field != nil && t.bigintUse(e, bigField(pr.field), pr.shown):
 		return nil
 	}
-	ref := t.readRef(t.register(pr, e))
-	if pr.read.Optional && !optionalType(t.s.info.Types[e]) {
-		return &Unwrap{T: pr.read.Type, X: ref} // narrowed present (TYPES.md §6.6)
+	known := t.register(pr, e) // the path's first read: pr itself is typed only when it is that read
+	ref := t.readRef(known)
+	if known.read.Optional && !optionalType(t.s.info.Types[e]) {
+		return &Unwrap{T: known.read.Type, X: ref} // narrowed present (TYPES.md §6.6)
 	}
 	return ref
 }

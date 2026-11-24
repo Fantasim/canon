@@ -34,6 +34,7 @@ func TestTranslatedBodies(t *testing.T) {
 			convertsChangeWidth(t, p)
 			keyGetsClosed(t, p)
 			coalescesShaped(t, p)
+			unwrapsTyped(t, p, map[string][]string{})
 		}
 		b.WriteString(w.findings(t))
 		return []byte(b.String())

@@ -1,0 +1,318 @@
+IMPLEMENTATION-PLAN §4.5 (Unwrap{T, X}: T is X's element type), TYPES.md §6.6, CONFORMANCE.md §2.3 (DECISIONS 525 (D-OPTPARAM)):
+an optional read the checker narrowed present is an Unwrap of its ReadRef whose T is the read's own Type, also where the path was
+registered first by another use (its presence test, an earlier narrowed use, an early return), so a second use never takes the zero
+TypeRef: every kind (Int8, Int, Float, Float32 widened, String, enum, Duration) in arithmetic, a bit function, a comparison, a call
+argument, a template, a return, a let and a match, on self and on a structured parameter; and a path through an optional record (its
+presence read first, or an optional field's own test) or a narrowed case, on self and through a structured parameter.
+-- a/a.canon --
+package a
+
+/// A tone.
+enum Tone { soft, loud }
+
+/// A record held optionally.
+record Sub {
+  /// Always set.
+  x: Int
+  /// Maybe set.
+  y: Int?
+}
+
+/// A variant narrowed by `is`.
+variant V {
+  /// A case with an optional field.
+  a {
+    /// Maybe set.
+    k: Int?
+  }
+  /// A bare case.
+  b
+}
+
+/// Optionals of every scalar kind.
+record R {
+  /// An Int8.
+  i8: Int8?
+  /// An Int.
+  n: Int?
+  /// A Float.
+  f: Float?
+  /// A Float32.
+  f32: Float32?
+  /// A String.
+  s: String?
+  /// A tone.
+  tone: Tone?
+  /// A duration.
+  d: Duration?
+  /// A record, maybe.
+  o: Sub?
+  /// A variant.
+  v: V = b
+
+  /// A bit function on an Int8 tested first.
+  export fn bits(self, z: Int) -> Int {
+    if i8 != none { return bitAnd(i8, 7) + z }
+    return -1
+  }
+
+  /// Int arithmetic, a let and a call argument.
+  export fn ints(self, z: Int) -> Int {
+    if n != none {
+      let m = n
+      return twice(n) + m * z
+    }
+    return 0
+  }
+
+  /// Float arithmetic and a comparison.
+  export fn floats(self, z: Float) -> Bool {
+    if f != none { return f * z > f }
+    return false
+  }
+
+  /// A Float32 widened, and returned.
+  export fn widened(self, z: Float) -> Float {
+    if f32 != none {
+      let g = f32
+      return Float(g) + Float(f32) + z
+    }
+    return z
+  }
+
+  /// A String compared and in a template.
+  export fn text(self, z: Int) -> String {
+    if s != none {
+      if s == "x" { return "{s}!{z}" }
+      return s
+    }
+    return "-"
+  }
+
+  /// An enum in a template and matched.
+  export fn toned(self, z: Int) -> String {
+    if tone != none {
+      match tone {
+        soft => { return "{tone}{z}" }
+        loud => { return "L" }
+      }
+    }
+    return "-"
+  }
+
+  /// A Duration narrowed by an early return.
+  export fn later(self, z: Duration) -> Duration {
+    if d == none { return z }
+    let k = d
+    return k + d
+  }
+
+  /// A field of an optional record, its presence read first.
+  export fn nested(self, z: Int) -> Int {
+    if o != none {
+      let a = o.x
+      return a + o.x + z
+    }
+    return 0
+  }
+
+  /// An optional field of an optional record, tested first.
+  export fn nested2(self, z: Int) -> Int {
+    if o != none and o.y != none {
+      let a = o.y
+      return a + o.y + z
+    }
+    return 0
+  }
+
+  /// An optional field of a narrowed case.
+  export fn cased(self, z: Int) -> Int {
+    if v is a {
+      if v.k != none {
+        let c = v.k
+        return c + v.k + z
+      }
+    }
+    return 0
+  }
+}
+
+/// Doubles.
+export fn twice(x: Int) -> Int { return x * 2 }
+
+/// A structured parameter read twice, narrowed.
+export fn sbits(r: R, z: Int) -> Int {
+  if r.i8 != none and r.tone != none { return bitOr(r.i8, z) + r.i8 }
+  return 0
+}
+
+/// A field of a structured parameter's optional record.
+export fn snested(r: R, z: Int) -> Int {
+  if r.o != none {
+    let a = r.o.x
+    return a + r.o.x + z
+  }
+  return 0
+}
+
+/// A structured parameter's enum in a template.
+export fn stoned(r: R) -> String {
+  if r.s != none and r.tone != none { return "{r.s}/{r.tone}" }
+  return "-"
+}
+
+test "uses" {
+  let full = R { i8: 5, n: 3, f: 1.5, f32: 2.5, s: "x", tone: soft, d: 3s, o: { x: 4, y: 5 }, v: a { k: 6 } }
+  expect full.bits(1) == 6
+  expect full.ints(2) == 12
+  expect full.floats(2.0)
+  expect full.widened(1.0) == 6.0
+  expect full.text(4) == "x!4"
+  expect full.toned(1) == "soft1"
+  expect full.later(1s) == 6s
+  expect sbits(full, 2) == 12
+  expect stoned(full) == "x/soft"
+  expect full.nested(1) == 9
+  expect full.nested2(1) == 11
+  expect full.cased(1) == 13
+  expect snested(full, 1) == 9
+}
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package a dir=a
+fn R.bits file=a.canon order=0 kind=translated
+  read 0 i8 [i8] Int8 opt=true
+  body {:Int
+    if (not:Bool (isnone read0:opt(Int8))) then {:Int
+      return (+:Int (bitAnd:Int (unwrap:Int8 read0:opt(Int8)) 7:Int) param0:Int)
+    } else none
+    return -1:Int
+  }
+fn R.ints file=a.canon order=1 kind=translated
+  read 0 n [n] Int opt=true
+  body {:Int
+    if (not:Bool (isnone read0:opt(Int))) then {:Int
+      let m = (unwrap:Int read0:opt(Int))
+      return (+:Int (call twice:Int (unwrap:Int read0:opt(Int))) (*:Int m:Int param0:Int))
+    } else none
+    return 0:Int
+  }
+fn R.floats file=a.canon order=2 kind=translated
+  read 0 f [f] Float opt=true
+  body {:Bool
+    if (not:Bool (isnone read0:opt(Float))) then {:Bool
+      return (>:Bool (*:Float (unwrap:Float read0:opt(Float)) param0:Float) (unwrap:Float read0:opt(Float)))
+    } else none
+    return false:Bool
+  }
+fn R.widened file=a.canon order=3 kind=translated
+  read 0 f32 [f32] Float32 opt=true
+  body {:Float
+    if (not:Bool (isnone read0:opt(Float32))) then {:Float
+      let g = (unwrap:Float32 read0:opt(Float32))
+      return (+:Float (+:Float (convert:Float g:Float32) (convert:Float (unwrap:Float32 read0:opt(Float32)))) param0:Float)
+    } else none
+    return param0:Float
+  }
+fn R.text file=a.canon order=4 kind=translated
+  read 0 s [s] String opt=true
+  body {:String
+    if (not:Bool (isnone read0:opt(String))) then {:String
+      if (==:Bool (unwrap:String read0:opt(String)) x:String) then {:String
+        return (template:String "" (unwrap:String read0:opt(String)) "!" param0:Int)
+      } else none
+      return (unwrap:String read0:opt(String))
+    } else none
+    return -:String
+  }
+fn R.toned file=a.canon order=5 kind=translated
+  read 0 tone [tone] a.Tone opt=true
+  body {:String
+    if (not:Bool (isnone read0:opt(a.Tone))) then {:String
+      match (unwrap:a.Tone read0:opt(a.Tone))
+        case [0] {:String
+          return (template:String "" (unwrap:a.Tone read0:opt(a.Tone)) "" param0:Int)
+        }
+        case [1] {:String
+          return L:String
+        }
+        default E8304
+    } else none
+    return -:String
+  }
+fn R.later file=a.canon order=6 kind=translated
+  read 0 d [d] Duration opt=true
+  body {:Duration
+    if (isnone read0:opt(Duration)) then {:Duration
+      return param0:Duration
+    } else none
+    let k = (unwrap:Duration read0:opt(Duration))
+    return (+:Duration k:Duration (unwrap:Duration read0:opt(Duration)))
+  }
+fn R.nested file=a.canon order=7 kind=translated
+  read 0 o [o] Bool opt=false presence
+  read 1 o_x [o x] Int opt=true
+  body {:Int
+    if read0:Bool then {:Int
+      let a = (unwrap:Int read1:opt(Int))
+      return (+:Int (+:Int a:Int (unwrap:Int read1:opt(Int))) param0:Int)
+    } else none
+    return 0:Int
+  }
+fn R.nested2 file=a.canon order=8 kind=translated
+  read 0 o [o] Bool opt=false presence
+  read 1 o_y [o y] Int opt=true
+  body {:Int
+    if (and:Bool read0:Bool (not:Bool (isnone read1:opt(Int)))) then {:Int
+      let a = (unwrap:Int read1:opt(Int))
+      return (+:Int (+:Int a:Int (unwrap:Int read1:opt(Int))) param0:Int)
+    } else none
+    return 0:Int
+  }
+fn R.cased file=a.canon order=9 kind=translated
+  read 0 v [v] a.V opt=false
+  read 1 v_a_k [v a k] Int opt=true
+  body {:Int
+    if (is case0 read0:a.V) then {:Int
+      if (not:Bool (isnone read1:opt(Int))) then {:Int
+        let c = (unwrap:Int read1:opt(Int))
+        return (+:Int (+:Int c:Int (unwrap:Int read1:opt(Int))) param0:Int)
+      } else none
+    } else none
+    return 0:Int
+  }
+fn twice file=a.canon order=10 kind=translated
+  body (*:Int param0:Int 2:Int)
+fn sbits file=a.canon order=11 kind=translated
+  read 0 r_i8 [i8] Int8 opt=true param=0
+  read 1 r_tone [tone] a.Tone opt=true param=0
+  param 0 r a.R
+  body {:Int
+    if (and:Bool (not:Bool (isnone read0:opt(Int8))) (not:Bool (isnone read1:opt(a.Tone)))) then {:Int
+      return (+:Int (bitOr:Int (unwrap:Int8 read0:opt(Int8)) param1:Int) (unwrap:Int8 read0:opt(Int8)))
+    } else none
+    return 0:Int
+  }
+fn snested file=a.canon order=12 kind=translated
+  read 0 r_o [o] Bool opt=false param=0 presence
+  read 1 r_o_x [o x] Int opt=true param=0
+  param 0 r a.R
+  body {:Int
+    if read0:Bool then {:Int
+      let a = (unwrap:Int read1:opt(Int))
+      return (+:Int (+:Int a:Int (unwrap:Int read1:opt(Int))) param1:Int)
+    } else none
+    return 0:Int
+  }
+fn stoned file=a.canon order=13 kind=translated
+  read 0 r_s [s] String opt=true param=0
+  read 1 r_tone [tone] a.Tone opt=true param=0
+  param 0 r a.R
+  body {:String
+    if (and:Bool (not:Bool (isnone read0:opt(String))) (not:Bool (isnone read1:opt(a.Tone)))) then {:String
+      return (template:String "" (unwrap:String read0:opt(String)) "/" (unwrap:a.Tone read1:opt(a.Tone)))
+    } else none
+    return -:String
+  }
+0 errors, 0 warnings in 1 package (…)

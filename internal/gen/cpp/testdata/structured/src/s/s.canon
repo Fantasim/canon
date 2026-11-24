@@ -402,6 +402,21 @@ export fn maybe(i: Item, n: Int) -> Stats? {
   return i.bonus
 }
 
+/// An optional Int narrowed present and bound by a let keeps its value, 300 past any bool (DECISIONS 525 (D-OPTPARAM)).
+record Kept {
+  /// A count, maybe.
+  n: Int?
+
+  /// The count plus z, bound first.
+  export fn bound(self, z: Int) -> Int {
+    if n != none {
+      let a = n
+      return a + z
+    }
+    return 0
+  }
+}
+
 /// A foreign record, built.
 export fn spot(n: Int) -> Spot { return { x: n, tag: "t" } }
 
@@ -448,6 +463,10 @@ test "structured" {
   expect copyO(hn) == none
   expect copyH(hh).t.x == 1
   expect copyH(hn).t.x == 2
+  let k: Kept = { n: 300 }
+  let kn: Kept = { n: none }
+  expect k.bound(1) == 301
+  expect kn.bound(1) == 0
 }
 
 emit cpp { out: "@out/cpp/s", namespace: "st::s", mode: baked }

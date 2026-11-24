@@ -199,6 +199,15 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, W& out) {
     return dec.Ok();
 }
 
+bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Kept& out) {
+    if (!canon::json::detail::Keys(v, dec, {"n"})) return false;
+    if (const nlohmann::json* x1 = dec.Optional(v, "n")) {
+        auto& o1 = out.n_.emplace();
+        dec.AsInt((*x1), "n", o1);
+    }
+    return dec.Ok();
+}
+
 struct SAccess {
 };
 

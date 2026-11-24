@@ -65,6 +65,7 @@ class Tg;
 class H;
 class D;
 class W;
+class Kept;
 
 inline std::optional<int64_t> Odur(int64_t k);
 inline D Dd(int64_t n);
@@ -105,6 +106,7 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Tg& out);
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, H& out);
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, D& out);
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, W& out);
+bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Kept& out);
 
 // Translated from s/s.canon (Item.plus). The method and the
 // conformance test both call it, so the test checks the code that runs.
@@ -124,6 +126,16 @@ inline std::optional<int64_t> Item_od(int64_t k) {
 }
 
 inline View Item_seen(int64_t stats_atk, float stats_speed, int64_t stats_wait, bool bonus, std::optional<int64_t> bonus_atk, std::optional<float> bonus_speed, std::optional<int64_t> bonus_wait, int64_t k);
+
+// Translated from s/s.canon (Kept.bound). The method and the
+// conformance test both call it, so the test checks the code that runs.
+inline int64_t Kept_bound(std::optional<int64_t> n, int64_t z) {
+    if (!(!n.has_value())) {
+        const int64_t a = *n;
+        return canon::AddInt(a, z);
+    }
+    return 0;
+}
 
 inline Tg copyT(int64_t h_t_x, std::optional<std::string_view> h_t_tag, std::string_view h_t_nm);
 
@@ -449,6 +461,23 @@ private:
     int64_t n_ = 0;
 };
 
+/// An optional Int narrowed present and bound by a let keeps its value, 300 past any bool (DECISIONS 525 (D-OPTPARAM)).
+class Kept {
+public:
+    /// A count, maybe.
+    std::optional<int64_t> GetN() const { return n_; }
+
+    /// The count plus z, bound first.
+    int64_t Bound(int64_t z) const { return detail::Kept_bound([&]() -> std::optional<int64_t> { const auto& s0 = n_; if (!s0) return std::nullopt; return (*s0); }(), z); }
+
+private:
+    friend struct detail::SAccess;
+    friend struct detail::SMake;
+    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Kept&);
+
+    std::optional<int64_t> n_;
+};
+
 namespace detail {
 struct SMake {
     static ::st::s::Shape Shape_Dot() {
@@ -535,6 +564,12 @@ struct SMake {
         ::st::s::W out;
         out.s_ = std::move(s_);
         out.b_ = std::move(b_);
+        out.n_ = std::move(n_);
+        return out;
+    }
+
+    static ::st::s::Kept Kept(std::optional<int64_t> n_) {
+        ::st::s::Kept out;
         out.n_ = std::move(n_);
         return out;
     }

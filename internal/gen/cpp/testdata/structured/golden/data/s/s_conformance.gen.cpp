@@ -110,6 +110,29 @@ constexpr ItemSeenVector kItemSeen[] = {
     {1, 1.0f, 2, true, {true, 1}, {true, 1.0f}, {true, 2}, canon::kIntMax, 1, 1.0f, 2, true, 1, 1.0f, 2, {"plain", 5}, {true, canon::kIntMax}, 0.5f, {false, 0}, ""},
 };
 
+struct KeptBoundVector {
+    struct { bool ok; int64_t v; } n;
+    int64_t z;
+    int64_t want;
+    const char* code;  // expected error code; empty when `want` is expected
+};
+
+constexpr KeptBoundVector kKeptBound[] = {
+    {{true, 300}, 1, 301, ""},
+    {{false, 0}, 1, 0, ""},
+    {{true, 300}, canon::kIntMin, -9223372036854775508, ""},
+    {{true, 300}, -1, 299, ""},
+    {{true, 300}, 0, 300, ""},
+    {{true, 300}, 299, 599, ""},
+    {{true, 300}, 300, 600, ""},
+    {{true, 300}, 301, 601, ""},
+    {{true, 300}, canon::kIntMax, 0, "E4101"},
+    {{false, 0}, canon::kIntMin, 0, ""},
+    {{false, 0}, -1, 0, ""},
+    {{false, 0}, 0, 0, ""},
+    {{false, 0}, canon::kIntMax, 0, ""},
+};
+
 struct OdurVector {
     int64_t k;
     bool wantOk;
@@ -1916,6 +1939,17 @@ int RunSConformance() {
                          Show(v.bonus_wait.ok, v.bonus_wait.v).c_str(), static_cast<long long>(v.k),
                          (got.GetWhen().has_value() ? std::to_string(static_cast<long long>((*got.GetWhen()).count())) : std::string("none")).c_str(),
                          (v.want11.ok ? std::to_string(static_cast<long long>(v.want11.v)) : std::string("none")).c_str());
+            ++failures;
+        }
+    }
+    for (const KeptBoundVector& v : kKeptBound) {
+        g_code = std::string_view();
+        const int64_t got = ::st::s::detail::Kept_bound(v.n.ok ? std::optional<int64_t>(v.n.v) : std::nullopt, v.z);
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
+            std::fprintf(stderr,
+                         "s: Kept.bound(n=%s, z=%lld) = %lld [%.*s], canon says %lld [%s]\n",
+                         Show(v.n.ok, v.n.v).c_str(), static_cast<long long>(v.z), static_cast<long long>(got),
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
     }
