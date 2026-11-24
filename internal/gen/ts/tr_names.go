@@ -16,7 +16,16 @@ func (t *tr) declare(name string) string {
 		emitted = fmt.Sprintf(tempFormat, t.temps, emitted)
 	}
 	last := len(t.scopes) - 1
-	t.scopes[last] = append(t.scopes[last], binding{name, emitted})
+	t.scopes[last] = append(t.scopes[last], binding{canon: name, emitted: emitted})
+	return emitted
+}
+
+// declareLet is declare for a let, which keeps its value's bound, taken where the value is written (CONFORMANCE.md §4, Bit functions rule 4).
+func (t *tr) declareLet(name string, value ir.PExpr) string {
+	b := t.exprBound(value)
+	emitted := t.declare(name)
+	sc := t.scopes[len(t.scopes)-1]
+	sc[len(sc)-1].bound = b
 	return emitted
 }
 
@@ -70,12 +79,20 @@ func (g *gen) foreignIndexForm(name string) bool {
 
 // localName is the TypeScript name of the local name reads: the innermost binding's.
 func (t *tr) localName(name string) string {
+	if b, ok := t.lookup(name); ok {
+		return b.emitted
+	}
+	return t.g.bind(name)
+}
+
+// lookup is the innermost binding of the local name; false when no enclosing scope binds it.
+func (t *tr) lookup(name string) (binding, bool) {
 	for _, sc := range slices.Backward(t.scopes) {
 		for _, b := range slices.Backward(sc) {
 			if b.canon == name {
-				return b.emitted
+				return b, true
 			}
 		}
 	}
-	return t.g.bind(name)
+	return binding{}, false
 }

@@ -50,13 +50,24 @@ func (t *tr) paramInput(i int) string {
 		t.g.failf(ErrMalformed, malformedExpr, i, t.g.at)
 		return tsUndefined
 	}
-	for _, in := range t.inputs {
-		if in.param == t.fn.Params[i] {
-			return in.name
-		}
+	if in, ok := t.paramIn(i); ok {
+		return in.name
 	}
 	t.g.failf(ErrMalformed, malformedExpr, t.fn.Params[i], t.g.at)
 	return tsUndefined
+}
+
+// paramIn is the pure function's input for the declared parameter i; false for none.
+func (t *tr) paramIn(i int) (input, bool) {
+	if i < 0 || i >= len(t.fn.Params) {
+		return input{}, false
+	}
+	for _, in := range t.inputs {
+		if in.param == t.fn.Params[i] {
+			return in, true
+		}
+	}
+	return input{}, false
 }
 
 // letExpr is a Let in expression position: an immediately called arrow function binding the value once, `((opt1: T): R => body)(value)` (DECISIONS 525 (D-OPTPARAM)).
@@ -64,7 +75,7 @@ func (t *tr) letExpr(x *ir.Let) string {
 	v := t.expr(x.Value)
 	t.scopes = append(t.scopes, nil)
 	defer func() { t.scopes = t.scopes[:len(t.scopes)-1] }()
-	name := t.declare(x.Name)
+	name := t.declareLet(x.Name, x.Value)
 	return fmt.Sprintf(letIIFEFormat, name, t.g.pureType(x.Value.Type()), t.g.pureType(x.T), t.expr(x.Body), v)
 }
 

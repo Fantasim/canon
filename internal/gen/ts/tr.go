@@ -169,6 +169,9 @@ func (t *tr) call(x *ir.Call) string {
 		t.g.failf(ErrMalformed, malformedExpr, x, t.g.at)
 		return tsUndefined
 	}
+	if text, ok := t.bits32(x); ok {
+		return text
+	}
 	float := x.Args[0].Type().Kind == types.Float
 	args := make([]string, len(x.Args))
 	for i, a := range x.Args {

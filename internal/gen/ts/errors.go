@@ -33,6 +33,13 @@ func (e *notFiniteError) Error() string {
 // Unwrap is errNotFinite, so errors.Is finds it and ErrMalformed.
 func (e *notFiniteError) Unwrap() error { return errNotFinite }
 
+// The int32 forms of the bit functions (CONFORMANCE.md §4, Bit functions): a shift's argument count, the counts JavaScript's 32-bit shifts and Canon's 64-bit ones take (ADR-0027 §22.1, constants room).
+const (
+	shiftArgs  = 2
+	maxShift32 = 31
+	maxShift64 = 63
+)
+
 // What this generator refuses or finds malformed.
 const (
 	unsupportedKind      = "the type kind %s of %s"

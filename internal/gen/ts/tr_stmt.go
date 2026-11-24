@@ -26,8 +26,11 @@ type loopCtx struct {
 	switches int
 }
 
-// binding is a local's Canon name and the TypeScript name it is written as.
-type binding struct{ canon, emitted string }
+// binding is a local's Canon name, the TypeScript name it is written as, and a let's bound (none for a var or a loop variable, CONFORMANCE.md §4).
+type binding struct {
+	canon, emitted string
+	bound          bound
+}
 
 // local is a let or var as the statement writes it: an annotation (a var's), its value, and the written type whose store checks it.
 type local struct {
@@ -55,7 +58,7 @@ func (t *tr) stmts(n ir.PExpr, b *strings.Builder, depth int) {
 	case *ir.Let:
 		v := t.expr(x.Value)
 		t.scopes = append(t.scopes, nil)
-		fmt.Fprintf(b, letFormat, pad, t.declare(x.Name), v)
+		fmt.Fprintf(b, letFormat, pad, t.declareLet(x.Name, x.Value), v)
 		t.stmts(x.Body, b, depth)
 		t.scopes = t.scopes[:len(t.scopes)-1]
 	case *ir.If:
@@ -115,7 +118,12 @@ func (t *tr) local(d local, b *strings.Builder, depth int) {
 	} else {
 		v = t.expr(d.value)
 	}
-	name := t.declare(d.name)
+	var name string
+	if _, let := d.stmt.(*ir.LetStmt); let {
+		name = t.declareLet(d.name, d.value)
+	} else {
+		name = t.declare(d.name)
+	}
 	if d.typ == "" {
 		fmt.Fprintf(b, letFormat, pad, name, v)
 	} else {
