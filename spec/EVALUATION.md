@@ -522,9 +522,9 @@ amend config {
 
 - `amend v` names a top-level `let` of the layer's own package, public or `local`. A name of
   another package is `E1909`; a `const`, function or type is `E1902`; an unknown name `E2102`.
-- A path is `amendPath` of GRAMMAR.md §5.7, `WORD { "." WORD | "[" expr "]" | "[" "#" INT "]" }`
+- A path is `amendPath` of GRAMMAR.md §5.7, `( WORD | "[" expr "]" | "[" "#" INT "]" ) { "." WORD | "[" expr "]" | "[" "#" INT "]" }`
   (`[` and `#` are two tokens), relative to
-  `v`. Segments are resolved against the static type:
+  `v`. A path that starts with `[` names a key, element or position of `v` itself, so a layer amends an entry of any top-level keyed list, list, table or map (DECISIONS 563). A `let` holding a scalar has no path: hold the value in a record let's field to amend it. Segments are resolved against the static type:
 
 | Segment | On | Means |
 |---|---|---|

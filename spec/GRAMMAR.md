@@ -764,7 +764,7 @@ view Task {
 ```ebnf
 amendDecl       = { DOC } "amend" IDENT BraceList( amendItem ) ;
 amendItem       = { DOC } amendPath ":" expr ;
-amendPath       = WORD { "." WORD | "[" expr "]" | "[" "#" INT "]" } ;
+amendPath       = ( WORD | "[" expr "]" | "[" "#" INT "]" ) { "." WORD | "[" expr "]" | "[" "#" INT "]" } ;
 
 translationEntry = { DOC } translationKey stringLit ;
 translationKey  = WORD { "." WORD } ;
