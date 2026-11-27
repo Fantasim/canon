@@ -28,11 +28,35 @@ export fn upgradeCost(grade: Grade) -> Int {
   }
 }
 
+/// Bonus of an upgrade level: 21 cells computed at build time, with a real (Float
+/// exponent) `pow`; generated code only reads the table (D-INTLOOKUP).
+export fn upgradeBonus(upgrade: Int(0..=20)) -> Int {
+  return floor(pow(Float(upgrade), 1.2))
+}
+
+/// Success rate in percent by upgrade level; a level not listed is 100.
+let upgradeRates: {Int: Int} = { 0: 100, 5: 80, 10: 50, 15: 25, 20: 5 }
+
+/// Translated (the level is unbounded, so no table): a key read of `upgradeRates` closed
+/// by `??`, and an index into the build-time lookup (D-KEYREAD).
+export fn upgradeScore(level: Int) -> Int {
+  return (upgradeRates.get(level) ?? 100) * upgradeBonus(level)
+}
+
 test "masters upgrade everything" {
   expect canUpgrade(ultimate, master) == true
   expect canUpgrade(unique, expert) == false
   expect upgradeCost(unique) == 500_000
 }
 
+test "upgrade bonus and score" {
+  expect upgradeBonus(0) == 0
+  expect upgradeBonus(10) == 15
+  expect upgradeBonus(20) == 36
+  expect upgradeScore(10) == 750
+  expect upgradeScore(7) == 100 * upgradeBonus(7)
+}
+
 emit go { out: "out/go/", package: "lookup", mode: baked }
 emit ts { out: "out/lookup.generated.ts" }
+emit cpp { out: "out/cpp/", namespace: "lookup", mode: baked }

@@ -18,7 +18,7 @@ var exampleTargets = map[string][]canon.Target{
 	"pipeline":           {canon.TargetGo, canon.TargetCpp, canon.TargetJSON, canon.TargetView},
 	"features.dependent": {canon.TargetGo, canon.TargetCpp, canon.TargetJSON},
 	"features.copies":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON},
-	"features.lookup":    {canon.TargetGo, canon.TargetTS},
+	"features.lookup":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.shared":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON},
 	"features.embedded":  {canon.TargetTS},
 	"features.textemit":  {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetText},

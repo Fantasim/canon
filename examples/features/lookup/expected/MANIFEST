@@ -1,3 +1,9 @@
+features/lookup/out/cpp/canon_runtime.h lookup/out/cpp/canon_runtime.h
+features/lookup/out/cpp/lookup.gen.cpp lookup/out/cpp/lookup.gen.cpp
+features/lookup/out/cpp/lookup.gen.h lookup/out/cpp/lookup.gen.h
+features/lookup/out/cpp/lookup_conformance.gen.cpp lookup/out/cpp/lookup_conformance.gen.cpp
 features/lookup/out/go/lookup.gen.go lookup/out/go/lookup.gen.go
+features/lookup/out/go/lookup_conformance_test.go lookup/out/go/lookup_conformance_test.go
 features/lookup/out/go/rt/rt.go lookup/out/go/rt/rt.go
+features/lookup/out/lookup.conformance.test.ts lookup/out/lookup.conformance.test.ts
 features/lookup/out/lookup.generated.ts lookup/out/lookup.generated.ts

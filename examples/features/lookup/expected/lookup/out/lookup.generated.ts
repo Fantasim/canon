@@ -18,6 +18,36 @@ export class CanonEvalError extends Error {
   }
 }
 
+function canonFail(code: string, message: string): never {
+  throw new CanonEvalError(code, message);
+}
+
+/** Every Int crossing a translated function is a safe integer; -0 becomes 0. */
+function canonInt(x: number): number {
+  if (!Number.isSafeInteger(x)) canonFail("E8303", "integer outside the TypeScript safe range");
+  return x === 0 ? 0 : x;
+}
+
+function canonMul(a: number, b: number): number { return canonInt(a * b); }
+
+/** Range refinement of a parameter or a result: E3204. */
+function canonCheckRange(v: number, lo: number, hi: number): number {
+  if (v < lo || v > hi) canonFail("E3204", "value outside its refinement range");
+  return v;
+}
+
+/** A read-only Map: set, delete and clear throw. */
+class CanonMap<K, V> extends Map<K, V> {
+  constructor(entries: ReadonlyArray<readonly [K, V]>) {
+    super();
+    for (const [k, v] of entries) super.set(k, v);
+    Object.freeze(this);
+  }
+  override set(_k: K, _v: V): this { throw new TypeError("canon: read-only map"); }
+  override delete(_k: K): boolean { throw new TypeError("canon: read-only map"); }
+  override clear(): void { throw new TypeError("canon: read-only map"); }
+}
+
 /** A table or keyed list: entries in source order, lookup by key. */
 export interface CanonTable<K, T> {
   readonly length: number;
@@ -33,6 +63,11 @@ function canonFreeze<T>(x: T): T {
     for (const v of Object.values(x)) canonFreeze(v);
   }
   return x;
+}
+
+/** A list of composites, each element typed as T on its own: no union of literal element types (DECISIONS 370). */
+function canonList<T>(build: ($r: (x: T) => T) => ReadonlyArray<T>): ReadonlyArray<T> {
+  return build((x) => x);
 }
 
 /** Each key's position, for this file's own lookups and checks: positions are not ids, so no file exports one. */
@@ -57,6 +92,14 @@ export const TierLiveMembers: ReadonlyArray<Tier> = /*#__PURE__*/ Object.freeze(
 export const TierNames: Readonly<Record<Tier, string>> = /*#__PURE__*/ Object.freeze({ vagrant: "vagrant", expert: "expert", pro: "pro", master: "master", hero: "hero" });
 const TierIndex = /*#__PURE__*/ canonIndex(TierMembers);
 
+/** Success rate in percent by upgrade level; a level not listed is 100. */
+export const upgradeRates: ReadonlyMap<number, number> = /*#__PURE__*/ new CanonMap<number, number>(/*#__PURE__*/ canonList<readonly [number, number]>(($r) => [$r([0, 100]), $r([5, 80]), $r([10, 50]), $r([15, 25]), $r([20, 5])]));
+
+function keyGet_upgradeRates($k: number): number | null {
+  const $e = upgradeRates.get($k);
+  return $e === undefined ? null : $e;
+}
+
 const CAN_UPGRADE: ReadonlyArray<boolean> = /*#__PURE__*/ canonFreeze<ReadonlyArray<boolean>>([
   true, true, true, true, true,
   false, false, true, true, true,
@@ -78,4 +121,28 @@ const UPGRADE_COST: ReadonlyArray<number> = /*#__PURE__*/ canonFreeze<ReadonlyAr
 /** Penya an upgrade costs: a 3-entry table. */
 export function upgradeCost(grade: Grade): number {
   return UPGRADE_COST[GradeIndex[grade]];
+}
+
+const UPGRADE_BONUS: ReadonlyArray<number> = /*#__PURE__*/ canonFreeze<ReadonlyArray<number>>([
+  0, 1, 2, 3, 5, 6, 8, 10, 12, 13, 15, 17, 19, 21, 23, 25,
+  27, 29, 32, 34, 36,
+]);
+
+/**
+ * Bonus of an upgrade level: 21 cells computed at build time, with a real (Float
+ * exponent) `pow`; generated code only reads the table (D-INTLOOKUP).
+ */
+export function upgradeBonus(upgrade: number): number {
+  upgrade = canonInt(upgrade);
+  upgrade = canonCheckRange(upgrade, 0, 20);
+  return UPGRADE_BONUS[upgrade];
+}
+
+/**
+ * Translated (the level is unbounded, so no table): a key read of `upgradeRates` closed
+ * by `??`, and an index into the build-time lookup (D-KEYREAD).
+ */
+export function upgradeScore(level: number): number {
+  level = canonInt(level);
+  return canonMul(keyGet_upgradeRates(level) ?? 100, upgradeBonus(level));
 }

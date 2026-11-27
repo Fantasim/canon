@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-39:1
+File: File FileKind=source @1:1-63:1
   Doc: DocComment "Finite-input `export fn` (SPEC §9.4): every input is an enum, a Bool or a ref, so\n`canon build` computes every answer and generated code only looks it up. No logic\nreaches the runtime. (teamboard/taxonomy.canon has the same with refs.)" @1:1-3:76
   Package: QualifiedName features.lookup @4:9-4:24
   Decls[0]: EnumDecl Ordered="ordered" @7:1-7:48
@@ -83,55 +83,191 @@ File: File FileKind=source @1:1-39:1
             Patterns[0]: Pattern @27:5-27:13
               Name: QualifiedName ultimate @27:5-27:13
             Body: IntLit Value=20000000 @27:17-27:27
-  Decls[4]: TestDecl @31:1-35:2
-    Name: StringLit @31:6-31:34
+  Decls[4]: FnDecl @33:1-35:2
+    Doc: DocComment "Bonus of an upgrade level: 21 cells computed at build time, with a real (Float\nexponent) `pow`; generated code only reads the table (D-INTLOOKUP)." @31:1-32:72
+    Mods: Modifiers Export="export" @33:1-33:7
+    Name: Ident upgradeBonus @33:11-33:23
+    Params[0]: Param @33:24-33:44
+      Name: Ident upgrade @33:24-33:31
+      Type: NamedType @33:33-33:44
+        Name: QualifiedName Int @33:33-33:36
+        Args: TypeArgs @33:36-33:44
+          Args[0]: RangeExpr Op=..= @33:37-33:43
+            Lo: IntLit Value=0 @33:37-33:38
+            Hi: IntLit Value=20 @33:41-33:43
+    Result: NamedType @33:49-33:52
+      Name: QualifiedName Int @33:49-33:52
+    Body: Block @33:53-35:2
+      Stmts[0]: ReturnStmt @34:3-34:41
+        Value: CallExpr @34:10-34:41
+          Fun: IdentExpr floor @34:10-34:15
+          Args[0]: Arg @34:16-34:40
+            Value: CallExpr @34:16-34:40
+              Fun: IdentExpr pow @34:16-34:19
+              Args[0]: Arg @34:20-34:34
+                Value: CallExpr @34:20-34:34
+                  Fun: IdentExpr Float @34:20-34:25
+                  Args[0]: Arg @34:26-34:33
+                    Value: IdentExpr upgrade @34:26-34:33
+              Args[1]: Arg @34:36-34:39
+                Value: FloatLit Coef=12 Exp=-1 @34:36-34:39
+  Decls[5]: LetDecl @38:1-38:72
+    Doc: DocComment "Success rate in percent by upgrade level; a level not listed is 100." @37:1-37:73
+    Name: Ident upgradeRates @38:5-38:17
+    Type: MapType @38:19-38:29
+      Key: NamedType @38:20-38:23
+        Name: QualifiedName Int @38:20-38:23
+      Value: NamedType @38:25-38:28
+        Name: QualifiedName Int @38:25-38:28
+    Value: BraceLit @38:32-38:72
+      Items[0]: MapItem @38:34-38:40
+        Key: IntLit Value=0 @38:34-38:35
+        Value: IntLit Value=100 @38:37-38:40
+      Items[1]: MapItem @38:42-38:47
+        Key: IntLit Value=5 @38:42-38:43
+        Value: IntLit Value=80 @38:45-38:47
+      Items[2]: MapItem @38:49-38:55
+        Key: IntLit Value=10 @38:49-38:51
+        Value: IntLit Value=50 @38:53-38:55
+      Items[3]: MapItem @38:57-38:63
+        Key: IntLit Value=15 @38:57-38:59
+        Value: IntLit Value=25 @38:61-38:63
+      Items[4]: MapItem @38:65-38:70
+        Key: IntLit Value=20 @38:65-38:67
+        Value: IntLit Value=5 @38:69-38:70
+  Decls[6]: FnDecl @42:1-44:2
+    Doc: DocComment "Translated (the level is unbounded, so no table): a key read of `upgradeRates` closed\nby `??`, and an index into the build-time lookup (D-KEYREAD)." @40:1-41:66
+    Mods: Modifiers Export="export" @42:1-42:7
+    Name: Ident upgradeScore @42:11-42:23
+    Params[0]: Param @42:24-42:34
+      Name: Ident level @42:24-42:29
+      Type: NamedType @42:31-42:34
+        Name: QualifiedName Int @42:31-42:34
+    Result: NamedType @42:39-42:42
+      Name: QualifiedName Int @42:39-42:42
+    Body: Block @42:43-44:2
+      Stmts[0]: ReturnStmt @43:3-43:64
+        Value: BinaryExpr Op=* @43:10-43:64
+          X: ParenExpr @43:10-43:42
+            X: BinaryExpr Op=?? @43:11-43:41
+              X: CallExpr @43:11-43:34
+                Fun: SelectorExpr @43:11-43:27
+                  X: IdentExpr upgradeRates @43:11-43:23
+                  Name: Ident get @43:24-43:27
+                Args[0]: Arg @43:28-43:33
+                  Value: IdentExpr level @43:28-43:33
+              Y: IntLit Value=100 @43:38-43:41
+          Y: CallExpr @43:45-43:64
+            Fun: IdentExpr upgradeBonus @43:45-43:57
+            Args[0]: Arg @43:58-43:63
+              Value: IdentExpr level @43:58-43:63
+  Decls[7]: TestDecl @46:1-50:2
+    Name: StringLit @46:6-46:34
       Parts[0]: text "masters upgrade everything"
-    Body: Block @31:35-35:2
-      Stmts[0]: ExpectStmt @32:3-32:46
-        X: BinaryExpr Op=== @32:10-32:46
-          X: CallExpr @32:10-32:38
-            Fun: IdentExpr canUpgrade @32:10-32:20
-            Args[0]: Arg @32:21-32:29
-              Value: IdentExpr ultimate @32:21-32:29
-            Args[1]: Arg @32:31-32:37
-              Value: IdentExpr master @32:31-32:37
-          Y: BoolLit Value @32:42-32:46
-      Stmts[1]: ExpectStmt @33:3-33:45
-        X: BinaryExpr Op=== @33:10-33:45
-          X: CallExpr @33:10-33:36
-            Fun: IdentExpr canUpgrade @33:10-33:20
-            Args[0]: Arg @33:21-33:27
-              Value: IdentExpr unique @33:21-33:27
-            Args[1]: Arg @33:29-33:35
-              Value: IdentExpr expert @33:29-33:35
-          Y: BoolLit @33:40-33:45
-      Stmts[2]: ExpectStmt @34:3-34:40
-        X: BinaryExpr Op=== @34:10-34:40
-          X: CallExpr @34:10-34:29
-            Fun: IdentExpr upgradeCost @34:10-34:21
-            Args[0]: Arg @34:22-34:28
-              Value: IdentExpr unique @34:22-34:28
-          Y: IntLit Value=500000 @34:33-34:40
-  Decls[5]: EmitDecl @37:1-37:59
-    Target: Ident go @37:6-37:8
-    Options: BraceLit @37:9-37:59
-      Items[0]: FieldItem @37:11-37:25
-        Name: Ident out @37:11-37:14
-        Value: StringLit @37:16-37:25
+    Body: Block @46:35-50:2
+      Stmts[0]: ExpectStmt @47:3-47:46
+        X: BinaryExpr Op=== @47:10-47:46
+          X: CallExpr @47:10-47:38
+            Fun: IdentExpr canUpgrade @47:10-47:20
+            Args[0]: Arg @47:21-47:29
+              Value: IdentExpr ultimate @47:21-47:29
+            Args[1]: Arg @47:31-47:37
+              Value: IdentExpr master @47:31-47:37
+          Y: BoolLit Value @47:42-47:46
+      Stmts[1]: ExpectStmt @48:3-48:45
+        X: BinaryExpr Op=== @48:10-48:45
+          X: CallExpr @48:10-48:36
+            Fun: IdentExpr canUpgrade @48:10-48:20
+            Args[0]: Arg @48:21-48:27
+              Value: IdentExpr unique @48:21-48:27
+            Args[1]: Arg @48:29-48:35
+              Value: IdentExpr expert @48:29-48:35
+          Y: BoolLit @48:40-48:45
+      Stmts[2]: ExpectStmt @49:3-49:40
+        X: BinaryExpr Op=== @49:10-49:40
+          X: CallExpr @49:10-49:29
+            Fun: IdentExpr upgradeCost @49:10-49:21
+            Args[0]: Arg @49:22-49:28
+              Value: IdentExpr unique @49:22-49:28
+          Y: IntLit Value=500000 @49:33-49:40
+  Decls[8]: TestDecl @52:1-58:2
+    Name: StringLit @52:6-52:31
+      Parts[0]: text "upgrade bonus and score"
+    Body: Block @52:32-58:2
+      Stmts[0]: ExpectStmt @53:3-53:30
+        X: BinaryExpr Op=== @53:10-53:30
+          X: CallExpr @53:10-53:25
+            Fun: IdentExpr upgradeBonus @53:10-53:22
+            Args[0]: Arg @53:23-53:24
+              Value: IntLit Value=0 @53:23-53:24
+          Y: IntLit Value=0 @53:29-53:30
+      Stmts[1]: ExpectStmt @54:3-54:32
+        X: BinaryExpr Op=== @54:10-54:32
+          X: CallExpr @54:10-54:26
+            Fun: IdentExpr upgradeBonus @54:10-54:22
+            Args[0]: Arg @54:23-54:25
+              Value: IntLit Value=10 @54:23-54:25
+          Y: IntLit Value=15 @54:30-54:32
+      Stmts[2]: ExpectStmt @55:3-55:32
+        X: BinaryExpr Op=== @55:10-55:32
+          X: CallExpr @55:10-55:26
+            Fun: IdentExpr upgradeBonus @55:10-55:22
+            Args[0]: Arg @55:23-55:25
+              Value: IntLit Value=20 @55:23-55:25
+          Y: IntLit Value=36 @55:30-55:32
+      Stmts[3]: ExpectStmt @56:3-56:33
+        X: BinaryExpr Op=== @56:10-56:33
+          X: CallExpr @56:10-56:26
+            Fun: IdentExpr upgradeScore @56:10-56:22
+            Args[0]: Arg @56:23-56:25
+              Value: IntLit Value=10 @56:23-56:25
+          Y: IntLit Value=750 @56:30-56:33
+      Stmts[4]: ExpectStmt @57:3-57:50
+        X: BinaryExpr Op=== @57:10-57:50
+          X: CallExpr @57:10-57:25
+            Fun: IdentExpr upgradeScore @57:10-57:22
+            Args[0]: Arg @57:23-57:24
+              Value: IntLit Value=7 @57:23-57:24
+          Y: BinaryExpr Op=* @57:29-57:50
+            X: IntLit Value=100 @57:29-57:32
+            Y: CallExpr @57:35-57:50
+              Fun: IdentExpr upgradeBonus @57:35-57:47
+              Args[0]: Arg @57:48-57:49
+                Value: IntLit Value=7 @57:48-57:49
+  Decls[9]: EmitDecl @60:1-60:59
+    Target: Ident go @60:6-60:8
+    Options: BraceLit @60:9-60:59
+      Items[0]: FieldItem @60:11-60:25
+        Name: Ident out @60:11-60:14
+        Value: StringLit @60:16-60:25
           Parts[0]: text "out/go/"
-      Items[1]: FieldItem @37:27-37:44
-        Name: Ident package @37:27-37:34
-        Value: StringLit @37:36-37:44
+      Items[1]: FieldItem @60:27-60:44
+        Name: Ident package @60:27-60:34
+        Value: StringLit @60:36-60:44
           Parts[0]: text "lookup"
-      Items[2]: FieldItem @37:46-37:57
-        Name: Ident mode @37:46-37:50
-        Value: IdentExpr baked @37:52-37:57
-  Decls[6]: EmitDecl @38:1-38:43
-    Target: Ident ts @38:6-38:8
-    Options: BraceLit @38:9-38:43
-      Items[0]: FieldItem @38:11-38:41
-        Name: Ident out @38:11-38:14
-        Value: StringLit @38:16-38:41
+      Items[2]: FieldItem @60:46-60:57
+        Name: Ident mode @60:46-60:50
+        Value: IdentExpr baked @60:52-60:57
+  Decls[10]: EmitDecl @61:1-61:43
+    Target: Ident ts @61:6-61:8
+    Options: BraceLit @61:9-61:43
+      Items[0]: FieldItem @61:11-61:41
+        Name: Ident out @61:11-61:14
+        Value: StringLit @61:16-61:41
           Parts[0]: text "out/lookup.generated.ts"
+  Decls[11]: EmitDecl @62:1-62:63
+    Target: Ident cpp @62:6-62:9
+    Options: BraceLit @62:10-62:63
+      Items[0]: FieldItem @62:12-62:27
+        Name: Ident out @62:12-62:15
+        Value: StringLit @62:17-62:27
+          Parts[0]: text "out/cpp/"
+      Items[1]: FieldItem @62:29-62:48
+        Name: Ident namespace @62:29-62:38
+        Value: StringLit @62:40-62:48
+          Parts[0]: text "lookup"
+      Items[2]: FieldItem @62:50-62:61
+        Name: Ident mode @62:50-62:54
+        Value: IdentExpr baked @62:56-62:61
 == findings
 0 errors, 0 warnings in 1 package (…)

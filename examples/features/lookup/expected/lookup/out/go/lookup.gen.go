@@ -9,6 +9,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
+
+	"example.com/features/lookup/out/go/rt"
 )
 
 // Grade: Upgrade grades of a weapon, lowest first.
@@ -198,6 +201,21 @@ func (self *Tier) UnmarshalText(text []byte) error {
 	return nil
 }
 
+type lookupData struct {
+	upgradeRates rt.Map[int64, int64]
+}
+
+var lookupValues = sync.OnceValue(buildLookup)
+
+func buildLookup() *lookupData {
+	d := &lookupData{}
+	d.upgradeRates = rt.MakeMap([]int64{0, 5, 10, 15, 20}, []int64{100, 80, 50, 25, 5})
+	return d
+}
+
+// GetUpgradeRates: Success rate in percent by upgrade level; a level not listed is 100.
+func GetUpgradeRates() rt.Map[int64, int64] { return lookupValues().upgradeRates }
+
 var canUpgradeTable = [3][5]bool{
 	{true, true, true, true, true},
 	{false, false, true, true, true},
@@ -215,4 +233,33 @@ var upgradeCostTable = [3]int64{10000, 500000, 20000000}
 // UpgradeCost: Penya an upgrade costs: a 3-entry table.
 func UpgradeCost(grade Grade) int64 {
 	return upgradeCostTable[grade.Position()]
+}
+
+var upgradeBonusTable = [21]int64{0, 1, 2, 3, 5, 6, 8, 10, 12, 13, 15, 17, 19, 21, 23, 25, 27, 29, 32, 34, 36}
+
+// UpgradeBonus: Bonus of an upgrade level: 21 cells computed at build time, with a real (Float
+// exponent) `pow`; generated code only reads the table (D-INTLOOKUP).
+func UpgradeBonus(upgrade int64) int64 {
+	upgrade_i := rt.CheckIntRange(upgrade, 0, 20)
+	return upgradeBonusTable[upgrade_i]
+}
+
+// UpgradeScore: Translated (the level is unbounded, so no table): a key read of `upgradeRates` closed
+// by `??`, and an index into the build-time lookup (D-KEYREAD).
+func UpgradeScore(level int64) int64 {
+	t1, t2 := keyGet_upgradeRates(level)
+	t3 := t1
+	if !t2 {
+		t3 = 100
+	}
+	return rt.MulInt(t3, UpgradeBonus(level))
+}
+
+// keyGet_upgradeRates reads upgradeRates at a key, absent when no entry has it or an optional step is none (CODEGEN.md §5.10).
+func keyGet_upgradeRates(k int64) (int64, bool) {
+	e, ok := GetUpgradeRates().Get(k)
+	if !ok {
+		return 0, false
+	}
+	return e, true
 }
