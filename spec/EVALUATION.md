@@ -329,7 +329,7 @@ value being verified.
 - `/` truncates toward zero; `%` has the sign of the left operand (`-7 % 2 == -1`). A zero
   divisor is `E4102`. `MIN / -1` is `E4101`; `MIN % -1` is `0`.
 - `a..=b` with `b` the largest `Int` is `E4101`, and iterating `a..` is `E4101` at the step that
-  would pass the largest `Int` (DECISIONS 560).
+  would pass the largest `Int`, located at the loop's iterable expression (DECISIONS 560).
 - The bit functions (STDLIB.md §2.5) act on the two's-complement pattern and never overflow; a shift count outside 0..63 is `E4109`.
 
 ### 6.2 Floats (EVL-08)

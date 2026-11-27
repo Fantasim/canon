@@ -1331,7 +1331,8 @@ only be passed on. Its text form is `(a, b)` (STDLIB.md).
 ### 13.3 `Range` (TYP-12)
 
 - A `Range` value is an **integer** range: `start`, `end` (exclusive) and whether the end is
-  open. `a..=b` stores `end = b + 1` (`E4101` if `b` is the largest `Int`). `a..` is open.
+  open. `a..=b` stores `end = b + 1` (`E4101` if `b` is the largest `Int`). `a..` is open;
+  iterating it past the largest `Int` is `E4101` (EVALUATION.md §6.1).
 - `r.start: Int`; `r.end: Int` (`E4002` on an open range at evaluation).
 - Ranges of `Float` or `Duration` exist only inside refinements; as values they are `E3025`
   (this narrows TYP-12, which allowed `Duration` range values).

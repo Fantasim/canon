@@ -6586,7 +6586,11 @@ round 2", "PS1 review", "PS2 round 2"):
 
 560. **An open range stops with `E4101` before it passes the largest `Int` (EVALUATION.md §6.1;
      TYPES.md §13.3).** Iterating `a..` signals `E4101` when the next value would exceed the
-     largest `Int`, instead of wrapping to the smallest. Reason: v0.4 planning (P1): the
+     largest `Int`, instead of wrapping to the smallest, located at the loop's iterable
+     expression (its parentheses stripped) in the iterating frame, not where the range was
+     built: a range held in a let, returned by a function or from another package is reported
+     where it is iterated, and two loops over one range are two findings (EVAL-OPENRANGE
+     review). Reason: v0.4 planning (P1): the
      iterator's unchecked increment wrapped, giving wrong values until the step budget stopped
      the loop.
 
