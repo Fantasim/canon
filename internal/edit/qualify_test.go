@@ -75,6 +75,16 @@ func TestReservedMemberRecheck(t *testing.T) {
 		{"reserved_ref_enum_key", nil},
 		{"reserved_ref_enum_key_reset", nil},
 		{"reserved_rename_map_key", nil},
+		// API.md M7, DECISIONS 496 and 334 (ADR-0027 S-17): a rename to a name in scope re-checks clean on dynamic keys.
+		{"builtin_name_min", nil},
+		{"builtin_name_Bool", nil},
+		{"builtin_name_it", nil},
+		{"builtin_name_id", nil},
+		{"builtin_name_label", nil},
+		{"builtin_name_self", nil},
+		{"builtin_name_value", nil},
+		{"builtin_name_case_radius", nil},
+		{"builtin_name_case_hub", nil},
 		{"bits_repeated_canon", []diag.Code{diag.E3206.Def().Code, diag.E8102.Def().Code, diag.E8102.Def().Code}},
 	}
 	for _, c := range cases {

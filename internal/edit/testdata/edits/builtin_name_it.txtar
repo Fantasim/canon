@@ -1,0 +1,180 @@
+API.md M7 (DECISIONS 496, 334; ADR-0027 S-17): a rename of an entry of a collection with dynamic keys
+to `it`, never the symbolic key outside a predicate either (DECISIONS 334) writes every ref to it as a string, wherever the name is in scope: a field default, a map
+key, a refinement predicate, a method body, a view title, a free function, a top-level let, a layer
+amend value and path segment; the files re-check clean, and the quoted key reads as the same entry.
+-- options --
+pkgs: g
+layers: dev
+-- edit.json --
+{"ops": [
+  {"op": "rename", "path": "slots.a", "key": "it"}
+]}
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- g/g.canon --
+package g
+
+/// A slot.
+record Slot {
+  /// Its name.
+  name: String
+  /// Its weight.
+  w: Int = 0
+}
+
+/// Slots, keyed by name: the keys are dynamic.
+let slots: [Slot] keyed by name = [{ name: "a" }, { name: "b" }]
+
+/// A use of a slot.
+record Use {
+  /// Its slot.
+  s: ref slots
+  /// Its weight.
+  w: Int = 0
+}
+
+/// Uses, keyed by slot.
+let us: [Use] keyed by s = [{ s: a }, { s: b }]
+
+/// A node.
+record Node {
+  /// Its label.
+  label: Int = 0
+  /// Its slot.
+  pick: ref slots = a
+  /// Weights by slot.
+  weights: {ref slots: Int} = { a: 1 }
+  /// Slots holding a.
+  ok: [ref slots] where it.contains(a) = [a]
+
+  /// Whether the slot a exists.
+  fn hasA(self) -> Bool { return slots.hasKey(a) }
+}
+
+view Node {
+  title "{slots.hasKey(a)}"
+}
+
+/// Whether the slot a exists.
+fn firstSlot() -> Bool { return slots.hasKey(a) }
+
+/// Nodes.
+let nodes: table Node = {
+  n {}
+}
+
+/// A slot at top level.
+let top: ref slots = a
+
+/// Whether the method finds it.
+let found: Bool = nodes.n.hasA()
+
+/// The function's slot.
+let first: Bool = firstSlot()
+-- g/dev.layer.canon --
+package g
+layer dev
+
+amend nodes {
+  n.pick: a
+}
+
+amend us {
+  a.w: 5
+}
+-- result.json --
+{
+  "changes": [
+    {
+      "kind": "modified",
+      "path": "g/dev.layer.canon"
+    },
+    {
+      "kind": "modified",
+      "path": "g/g.canon"
+    }
+  ],
+  "undo": [
+    {
+      "op": "rename",
+      "path": "g:slots[it]",
+      "key": "a"
+    }
+  ],
+  "touched": [
+    "g"
+  ]
+}
+-- after/g/dev.layer.canon --
+package g
+layer dev
+
+amend nodes {
+  n.pick: "it"
+}
+
+amend us {
+  it.w: 5
+}
+-- after/g/g.canon --
+package g
+
+/// A slot.
+record Slot {
+  /// Its name.
+  name: String
+  /// Its weight.
+  w: Int = 0
+}
+
+/// Slots, keyed by name: the keys are dynamic.
+let slots: [Slot] keyed by name = [{ name: "it" }, { name: "b" }]
+
+/// A use of a slot.
+record Use {
+  /// Its slot.
+  s: ref slots
+  /// Its weight.
+  w: Int = 0
+}
+
+/// Uses, keyed by slot.
+let us: [Use] keyed by s = [{ s: "it" }, { s: b }]
+
+/// A node.
+record Node {
+  /// Its label.
+  label: Int = 0
+  /// Its slot.
+  pick: ref slots = "it"
+  /// Weights by slot.
+  weights: {ref slots: Int} = { "it": 1 }
+  /// Slots holding a.
+  ok: [ref slots] where it.contains("it") = ["it"]
+
+  /// Whether the slot a exists.
+  fn hasA(self) -> Bool { return slots.hasKey("it") }
+}
+
+view Node {
+  title "{slots.hasKey("it")}"
+}
+
+/// Whether the slot a exists.
+fn firstSlot() -> Bool { return slots.hasKey("it") }
+
+/// Nodes.
+let nodes: table Node = {
+  n {}
+}
+
+/// A slot at top level.
+let top: ref slots = "it"
+
+/// Whether the method finds it.
+let found: Bool = nodes.n.hasA()
+
+/// The function's slot.
+let first: Bool = firstSlot()

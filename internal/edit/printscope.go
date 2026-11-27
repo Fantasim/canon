@@ -50,10 +50,34 @@ func (ws writeScope) readsName(t types.Type, word string) bool {
 	return isRef && ws.names(word)
 }
 
-// names reports word a name in scope at ws: a declaration of the package, a name an import binds, or
-// a parameter, local, field or method of an enclosing body (steps 2 to 5).
+// names reports word in scope at ws: a declaration, import, enclosing name, built-in name, `it`, or a view's (API.md M7).
 func (ws writeScope) names(word string) bool {
-	return ws.s != nil && (ws.s.declares(ws.pkg, word) || ws.imports(word) || ws.encloses(word))
+	return ws.s != nil && (ws.s.declares(ws.pkg, word) || ws.imports(word) || ws.encloses(word) || ws.brought(word) ||
+		check.IsBuiltinName(word))
+}
+
+// brought reports word `it` anywhere, or in a view a name it brings or its target defines (DECISIONS 334, 496).
+func (ws writeScope) brought(word string) bool {
+	if check.IsRefinementName(word) {
+		return true
+	}
+	if ws.file == nil || ws.at == nil {
+		return false
+	}
+	for _, n := range chainTo(ws.file, ws.file, ws.file.Span(ws.at)) {
+		if vd, isView := n.(*syntax.ViewDecl); isView {
+			return check.IsViewName(word) || ws.s.targetDefines(ws.pkg, vd, word)
+		}
+	}
+	return false
+}
+
+// targetDefines reports view vd's target defining a field or method word.
+func (s *Snapshot) targetDefines(pkg string, vd *syntax.ViewDecl, word string) bool {
+	p := s.byPath[pkg]
+	return p != nil && vd.Type != nil && slices.ContainsFunc(p.Decls, func(o check.Object) bool {
+		return o.Name() == vd.Type.Name && o.Decl() != nil && s.definesIn(o.Decl(), word)
+	})
 }
 
 // declares reports package pkg of s declaring a name word, of any kind but an entry (step 4).
@@ -87,7 +111,7 @@ func (ws writeScope) encloses(word string) bool {
 	}
 	for _, n := range chainTo(ws.file, ws.file, ws.file.Span(ws.at)) {
 		switch n.(type) {
-		case *syntax.FnDecl, *syntax.LambdaExpr, *syntax.RecordDecl:
+		case *syntax.FnDecl, *syntax.LambdaExpr, *syntax.RecordDecl, *syntax.VariantCase:
 			if ws.s.definesIn(n, word) {
 				return true
 			}

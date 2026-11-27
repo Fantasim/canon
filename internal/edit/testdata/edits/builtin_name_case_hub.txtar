@@ -1,0 +1,73 @@
+API.md M7 (DECISIONS 496, 334; TYPES.md 3.3 step 3): a rename of an entry of a collection with dynamic keys
+to a field of the variant case whose body holds the ref writes the ref as a string there.
+-- options --
+pkgs: g
+-- edit.json --
+{"ops": [
+  {"op": "rename", "path": "items.a", "key": "hub"}
+]}
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- g/g.canon --
+package g
+
+/// An item.
+record Item {
+  /// Its name.
+  name: String
+}
+
+/// Items, keyed by name: the keys are dynamic.
+let items: [Item] keyed by name = [{ name: "a" }, { name: "b" }]
+
+/// A shape.
+variant Shape {
+  circle {
+    /// Its radius.
+    radius: Int = 0
+    /// Its hub.
+    hub: ref items = a
+  }
+}
+-- result.json --
+{
+  "changes": [
+    {
+      "kind": "modified",
+      "path": "g/g.canon"
+    }
+  ],
+  "undo": [
+    {
+      "op": "rename",
+      "path": "g:items[hub]",
+      "key": "a"
+    }
+  ],
+  "touched": [
+    "g"
+  ]
+}
+-- after/g/g.canon --
+package g
+
+/// An item.
+record Item {
+  /// Its name.
+  name: String
+}
+
+/// Items, keyed by name: the keys are dynamic.
+let items: [Item] keyed by name = [{ name: "hub" }, { name: "b" }]
+
+/// A shape.
+variant Shape {
+  circle {
+    /// Its radius.
+    radius: Int = 0
+    /// Its hub.
+    hub: ref items = "hub"
+  }
+}
