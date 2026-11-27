@@ -652,7 +652,9 @@ When `p` is written as an optional chain of stable segments (`w?.item != none`),
 covers every prefix of the chain (`w` and `w.item`).
 
 Facts apply as follows. A fact `{p}` gives `p` the type `T` instead of `T?`. A fact `p is c`
-gives `p` the case type `V.c`.
+gives `p` the case type `V.c`. The facts of one path on the two sides of a ∪ join: the path is
+present when either side proves it present, and of case `c` when either side proves it
+(`{p, p is c} ∪ {p}` is `{p, p is c}`).
 
 | Construct | Facts that hold |
 |---|---|
@@ -697,12 +699,16 @@ case of `p is c` names none (`E3605`), and then, when `p`'s type (an optional un
 variant `V`, `p` of *some case* of `V`. A condition in error that is no row gives no facts. An
 unsure fact narrows `T?` to `T`, never to a case, and silences only the findings on that path's
 presence (`E3402`, `E3403`, `W3401`, a missing `none` arm, a `none` pattern) and, for a path of
-some case of `V`, those that some case of `V` avoids: a field of `p` that a case of `V` declares is
-no `E3003`, and has that field's type when every case declaring it gives the same type, else the
-error type; a method that one case of `V` declares is called as that case's, and one that several
-declare has the error type, its arguments checked alone; `p` where a case type of `V` is expected
-is no `E3002`. A member no case of `V` declares stays `E3003`, and every other use of `p` is judged
-at `V`. A local with no type annotation that an unsure read initialises keeps its `T?`, or its
+some case of `V`, those that some case of `V` avoids. Such a fact holds the set of cases of `V` a
+reading may prove `p` is: every case, from `p is c`. Under ∪ the sets join, and a case fact either
+side gives wins; under ∩ they intersect, a fact `p is c` counting as `{c}`, and an empty set leaves
+no such fact. A field of `p` that a case in the set declares is no `E3003`, and has that field's
+type when every case in the set declaring it gives the same type, else the error type; such a read
+is a stable path. A method that one case in the set declares is called as that case's, and one
+that several declare has the error type, its arguments checked alone. `p` where the case type of a
+case in the set is expected is no `E3002`. What every reading reports stays: a member no case in
+the set declares is `E3003`, a field every declaring case in the set marks input is `E3313`, one
+every such case deprecates is `W3301`, and every other use of `p` is judged at `V`. A local with no type annotation that an unsure read initialises keeps its `T?`, or its
 some-case fact, under an unsure fact, which kills remove. The facts after a statement keep no
 unsure fact that both sides of its own condition added (DECISIONS 516, 555).
 

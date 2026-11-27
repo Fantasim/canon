@@ -6529,7 +6529,13 @@ round 2", "PS1 review", "PS2 round 2"):
      checked alone. `p` where a case type of `V` is expected is no `E3002`. A member no case
      declares stays `E3003`, `is` on a non-variant gives no such fact, and everything else is
      judged at `V` (364). An unannotated local an unsure read initialises keeps the fact until
-     killed. This replaces 516's known limit. Reason: v0.3 run (CHECK-E2102CASCADE review): `if
+     killed. The fact holds the set of cases a reading may prove: ∪ joins the sets, a case fact
+     winning; ∩ intersects them, a case counting as itself; only members a case in the set
+     declares are silenced, and a field read so is a stable path; `E3313` and `W3301` stay when
+     every declaring case in the set gives them (CHECK-SOMECASE reviews: a typo case met with
+     another case hid an `E3003` every reading reports). The facts of one path join under ∪
+     keeping a case either side proves: `if v is a { if v is a or v is b { v.x } }` gave a
+     false `E3003` before v0.4. This replaces 516's known limit. Reason: v0.3 run (CHECK-E2102CASCADE review): `if
      reward is itme { total += reward.count }` reported `E3003 … has no field count`, with the
      hint to narrow, under a condition some reading narrows.
 
