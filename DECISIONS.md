@@ -6542,12 +6542,20 @@ round 2", "PS1 review", "PS2 round 2"):
      refused (EVALUATION.md §4.2; TYPES.md §6.3, §9.1; ERRORS.md E4004; follows 315, 510,
      512).** A record that becomes an element of a keyed list through a list literal or a
      conversion (a comprehension, a function result, a plain list stored as a keyed list) is
-     keyed by its key field. An entry whose key is that key keeps its own identity, as an
-     assigned entry does (510); an entry whose key is another is `E4004` (`literal`), hard at
-     the element, the root aborting as for 512; any other record takes an identity by its key
-     field, in the let's collection for a let's literal, else in one of the list's own. A let
-     or a field holding the list re-adopts its entries as before (315). The way out: a copy `{
-     ...e }`, or the key field written. This closes 512's known limit. Reason: v0.3 run
+     keyed by its key field; storing a keyed list as a list keyed by another field, passing an
+     argument to a keyed-list parameter and an amend line's literal are such conversions. An
+     entry whose key is that key keeps its own identity, as an assigned entry does (510); an
+     entry whose key is another is `E4004` (`literal`), hard at the element (the literal's
+     item, the converted expression or the argument), the root aborting as for 512; any other
+     record takes an identity by its key field, in the let's collection for a let's literal,
+     else in one of the list's own. A top-level let or a record field holding the list
+     re-adopts its entries as before (315); re-adopted into a keyed list, an entry is live
+     there, since a keyed list has no retirement (TYPES.md §9.3, LOCK.md §1), so a `ref` to it
+     is no `E3502`, 512's function result stored in a let included; a table adopting keeps
+     `retired`. A list no let or field owns (a `var`, a function's result, a local let in a
+     function or test, a map value, list element or case field, 558) keeps the entry as it
+     is, retired included. The way out: a copy `{ ...e }`, or the key field written. This
+     closes 512's known limit. Reason: v0.3 run
      (EVAL-KEYEDSLOTKEY): `var xs: [V] keyed by n = [tv.z]` re-keyed tv.z silently where an
      assignment refused it, and `[uu.x]` lost the identity an assignment keeps, so
      `xs.contains(uu.x)` was false by a literal and true by an assignment.
