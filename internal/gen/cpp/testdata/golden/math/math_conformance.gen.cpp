@@ -171,6 +171,10 @@ constexpr RootPlusVector kRootPlus[] = {
 int RunMathConformance() {
     int failures = 0;
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
+    if (const char* fault = canon::FloatEnvironmentFault()) {
+        std::fprintf(stderr, "demo.math: float environment: %s\n", fault);
+        ++failures;
+    }
     for (const RootVector& v : kRoot) {
         g_code = std::string_view();
         const double got = ::demo::math::Root(v.x);

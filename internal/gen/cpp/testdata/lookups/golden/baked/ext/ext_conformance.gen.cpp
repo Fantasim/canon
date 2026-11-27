@@ -53,6 +53,10 @@ constexpr HasKindVector kHasKind[] = {
 int RunExtConformance() {
     int failures = 0;
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
+    if (const char* fault = canon::FloatEnvironmentFault()) {
+        std::fprintf(stderr, "ext: float environment: %s\n", fault);
+        ++failures;
+    }
     for (const MaybeVector& v : kMaybe) {
         g_code = std::string_view();
         const std::optional<int64_t> got = [&]() -> std::optional<int64_t> { const auto& e = ::lk::ext::e(v.n); if (!e) return std::nullopt; return (*e); }();

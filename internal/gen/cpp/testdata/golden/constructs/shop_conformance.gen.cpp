@@ -393,6 +393,10 @@ constexpr IncTwiceVector kIncTwice[] = {
 int RunShopConformance() {
     int failures = 0;
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
+    if (const char* fault = canon::FloatEnvironmentFault()) {
+        std::fprintf(stderr, "demo.shop: float environment: %s\n", fault);
+        ++failures;
+    }
     for (const RewardItemTotalVector& v : kRewardItemTotal) {
         g_code = std::string_view();
         const int64_t got = ::demo::shop::detail::RewardItem_total(v.count, v.times);

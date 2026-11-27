@@ -56,6 +56,10 @@ constexpr PickColumnVector kPickColumn[] = {
 int RunBoardConformance() {
     int failures = 0;
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
+    if (const char* fault = canon::FloatEnvironmentFault()) {
+        std::fprintf(stderr, "demo.board: float environment: %s\n", fault);
+        ++failures;
+    }
     for (const DoubledVector& v : kDoubled) {
         g_code = std::string_view();
         const int64_t got = ::demo::board::Doubled(v.e, v.n);

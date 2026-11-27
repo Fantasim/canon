@@ -42,6 +42,10 @@ constexpr PotionHealForVector kPotionHealFor[] = {
 int RunPipelineConformance() {
     int failures = 0;
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
+    if (const char* fault = canon::FloatEnvironmentFault()) {
+        std::fprintf(stderr, "pipeline: float environment: %s\n", fault);
+        ++failures;
+    }
     for (const PotionHealForVector& v : kPotionHealFor) {
         g_code = std::string_view();
         const int64_t got = ::sov::gen::detail::Potion_healFor(v.heal, v.missingHp);

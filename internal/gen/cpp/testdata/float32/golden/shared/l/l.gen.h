@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 
 #include "canon_runtime.h"
 
@@ -20,6 +21,9 @@ inline float Three(double f, double g, float y);
 inline float ByMin(double f, float y);
 inline float ByClamp(double f, float y);
 inline float FromInt(int64_t i);
+inline std::string Hexed(int64_t n);
+inline std::string Twice(float x);
+inline std::string Spans(int64_t d, double f);
 
 namespace detail {
 struct LAccess;
@@ -134,6 +138,24 @@ inline float ByClamp(double f, float y) {
 /// Float32 of an Int: one rounding, never through binary64.
 inline float FromInt(int64_t i) {
     return static_cast<float>(i);
+}
+
+/// Hex with a sign and zero padding, and `+x`.
+inline std::string Hexed(int64_t n) {
+    return std::string("<") + canon::FormatSpec(canon::HexText(n, false), true, false, false, 0) + "|" + canon::FormatSpec(canon::HexText(n, false), true, false, true, 8) + "|" + canon::HexText(n, true) + "|" + canon::FormatSpec(canon::IntText(n, 2), false, false, false, 12) + ">";
+}
+
+/// A Float32 parameter by its static type, and its sum (also Float32).
+inline std::string Twice(float x) {
+    x = canon::CheckF32Arg(x);
+    return std::string("<") + canon::FloatText(static_cast<float>(x)) + "|" + canon::FloatText(static_cast<float>(canon::AddF32(x, x))) + "|" + canon::FixedText(static_cast<float>(x), 2) + "|" + canon::FormatSpec(canon::FloatText(static_cast<float>(x)), false, true, false, 0) + ">";
+}
+
+/// A Duration and a Float.
+inline std::string Spans(int64_t d, double f) {
+    d = canon::CheckIntWidth(d, -9223372036854, 9223372036854);
+    f = canon::CheckFloatArg(f);
+    return std::string("<") + canon::DurationText(d) + "|" + canon::FloatText(f) + "|" + canon::FixedText(f, 0) + "|" + canon::FormatSpec(canon::FixedText(f, 2), true, true, false, 0) + ">";
 }
 
 namespace conformance {

@@ -50,6 +50,7 @@ func (g *gen) conformance() []byte {
 		g.vectorTable(&body, s)
 	}
 	body.printf(runOpenText, g.pl.RunConformanceName())
+	g.floatCanary(&body)
 	for _, s := range sets {
 		g.vectorLoop(&body, s)
 	}
@@ -62,6 +63,14 @@ func (g *gen) conformance() []byte {
 	includes(&w, body.String(), nil)
 	g.namespaceBody(&w, g.emit.Namespace+scopeSep+conformanceNS, body.String(), "")
 	return w.bytes()
+}
+
+// floatCanary is the run's first check after its handler: a fault of the floating-point environment is one failure (CONFORMANCE.md §5, §7.2).
+func (g *gen) floatCanary(w *writer) {
+	w.linef(1, floatCanaryFmt)
+	w.linef(depthTwo, canaryPrintFmt, quote(fmt.Sprintf(canaryMsgFmt, g.p.Name)))
+	w.linef(depthTwo, failuresIncrement)
+	w.linef(1, closeBrace)
 }
 
 // vectorSets are the translated methods with vectors in declaration order, then the package-level fns with vectors, each called by its qualified name, ::<namespace>::<Name>.

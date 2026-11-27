@@ -421,7 +421,7 @@ func (t *tr) coalesceRead(x *ir.Coalesce, r *ir.ReadRef, conv *ir.Convert) strin
 	return fmt.Sprintf(ternaryFormat, v, some, y)
 }
 
-// template concatenates text and interpolations: strings, integers in decimal, enums by Canon name.
+// template concatenates text and interpolations: strings, integers, enums by Canon name, Floats, Float32s and Durations in their canonical text, each with its format spec (CONFORMANCE.md §2.2, §3).
 func (t *tr) template(x *ir.Template, b *block) string {
 	var xs []ir.PExpr
 	for _, p := range x.Parts {
@@ -437,7 +437,7 @@ func (t *tr) template(x *ir.Template, b *block) string {
 			terms = append(terms, stringLit(p.Text))
 		}
 		if p.X != nil {
-			terms = append(terms, stringOf(p.X.Type(), unparen(vals[k])))
+			terms = append(terms, stringOf(p, unparen(vals[k])))
 			k++
 		}
 	}
@@ -448,18 +448,6 @@ func (t *tr) template(x *ir.Template, b *block) string {
 		terms[0] = fmt.Sprintf(stringOfFormat, terms[0])
 	}
 	return fmt.Sprintf(parenFormat, strings.Join(terms, concat))
-}
-
-// stringOf is an interpolated value as a std::string (CONFORMANCE.md §3, template).
-func stringOf(ty ir.TypeRef, v string) string {
-	switch ty.Kind {
-	case types.Int:
-		return fmt.Sprintf(toStringFormat, v)
-	case types.Enum:
-		return fmt.Sprintf(stringOfFormat, fmt.Sprintf(helperFormat, ir.CppToName, v))
-	default:
-		return fmt.Sprintf(stringOfFormat, v)
-	}
 }
 
 // isCase compares the kind the pure function receives with the case (CONFORMANCE.md §2.2).

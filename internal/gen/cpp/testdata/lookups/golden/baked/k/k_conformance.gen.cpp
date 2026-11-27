@@ -800,6 +800,10 @@ constexpr TotalVector kTotal[] = {
 int RunKConformance() {
     int failures = 0;
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
+    if (const char* fault = canon::FloatEnvironmentFault()) {
+        std::fprintf(stderr, "k: float environment: %s\n", fault);
+        ++failures;
+    }
     for (const ItemPriceVector& v : kItemPrice) {
         g_code = std::string_view();
         const int64_t got = ::lk::k::detail::Item_price(v.base, std::string_view(v.k.p, v.k.n));

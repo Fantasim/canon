@@ -6039,6 +6039,10 @@ constexpr ByArgumentVector kByArgument[] = {
 int RunAConformance() {
     int failures = 0;
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
+    if (const char* fault = canon::FloatEnvironmentFault()) {
+        std::fprintf(stderr, "a: float environment: %s\n", fault);
+        ++failures;
+    }
     for (const GaugeScaledVector& v : kGaugeScaled) {
         g_code = std::string_view();
         const float got = ::f32::a::detail::Gauge_scaled(v.level, v.scale, v.k);

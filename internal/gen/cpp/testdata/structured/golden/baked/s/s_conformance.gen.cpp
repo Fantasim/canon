@@ -1777,6 +1777,10 @@ constexpr SpotVector kSpot[] = {
 int RunSConformance() {
     int failures = 0;
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
+    if (const char* fault = canon::FloatEnvironmentFault()) {
+        std::fprintf(stderr, "s: float environment: %s\n", fault);
+        ++failures;
+    }
     for (const ItemPlusVector& v : kItemPlus) {
         g_code = std::string_view();
         const int64_t got = ::st::s::detail::Item_plus(v.weight, v.o_weight, v.n);

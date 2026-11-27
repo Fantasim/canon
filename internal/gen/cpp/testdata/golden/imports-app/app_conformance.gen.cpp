@@ -31,6 +31,10 @@ constexpr WarmVector kWarm[] = {
 int RunAppConformance() {
     int failures = 0;
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
+    if (const char* fault = canon::FloatEnvironmentFault()) {
+        std::fprintf(stderr, "demo.app: float environment: %s\n", fault);
+        ++failures;
+    }
     for (const WarmVector& v : kWarm) {
         g_code = std::string_view();
         const bool got = ::demo::app::Warm(v.c);

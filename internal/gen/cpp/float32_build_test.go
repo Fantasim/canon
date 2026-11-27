@@ -80,6 +80,7 @@ func f32Sources(name string) (map[string][]byte, error) {
 			rel := p
 			if src == f32OwnSrc {
 				rel = path.Join("l", p)
+				data = withoutPending(data)
 			}
 			tree[rel] = cppEmits(data, "f32", path.Dir(rel))
 			return err

@@ -40,6 +40,51 @@ export fn byClamp(f: Float, y: Float32) -> Float32 { return bounded(f, y * y) }
 /// Float32 of an Int: one rounding, never through binary64.
 export fn fromInt(i: Int) -> Float32 { return Float32(i) }
 
+/// Hex with a sign and zero padding, and `+x`.
+export fn hexed(n: Int) -> String { return "<{n:+x}|{n:+08x}|{n:X}|{n:12.2}>" }
+
+/// A Float32 parameter by its static type, and its sum (also Float32).
+export fn twice(x: Float32) -> String { return "<{x}|{x + x}|{x:.2}|{x:,}>" }
+
+/// A Duration and a Float.
+export fn spans(d: Duration, f: Float) -> String { return "<{d}|{f}|{f:.0}|{f:+,.2}>" }
+
+// pending EVAL-F32OPT begin
+/// An optional Float32 parameter through `??`: binary32 digits by the static type (its evaluator vectors carry binary64 digits until EVAL-F32OPT: the C++ build leaves this block out).
+export fn optCoal(oa: Float32?, k: Float32) -> String { return "{oa ?? k}" }
+
+/// An optional Float32 held by a let, then coalesced.
+export fn optLet(oa: Float32?, k: Float32) -> String {
+  let v: Float32? = oa
+  return "{v ?? k}"
+}
+
+/// A record whose optional Float32 field is coalesced.
+record Holder {
+  /// An optional Float32.
+  oa: Float32?
+
+  /// The field or the fallback, as text.
+  export fn fieldCoal(self, k: Float32) -> String { return "{oa ?? k}" }
+}
+
+test "optional float32 text" {
+  let h: Holder = { oa: 0.1 }
+  expect h.fieldCoal(0.5) == "0.1"
+  expect optCoal(0.1, 0.5) == "0.1"
+  expect optCoal(none, 0.5) == "0.5"
+  expect optLet(0.1, 0.5) == "0.1"
+  expect optLet(none, 0.5) == "0.5"
+}
+// pending EVAL-F32OPT end
+
+test "templates" {
+  expect hexed(-255) == "<-ff|-00000ff|-FF|     -255.00>"
+  expect hexed(255) == "<+ff|+00000ff|FF|      255.00>"
+  expect twice(0.1) == "<0.1|0.2|0.10|0.1>"
+  expect spans(90s, 0.1 + 0.2) == "<1m30s|0.30000000000000004|0|+0.30>"
+}
+
 test "legacy" {
   expect rarity(20, 1.05) == 21
   expect rarity(100000, 1.5) == 150000

@@ -37,6 +37,10 @@ constexpr LevelPickVector kLevelPick[] = {
 int RunBConformance() {
     int failures = 0;
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
+    if (const char* fault = canon::FloatEnvironmentFault()) {
+        std::fprintf(stderr, "b: float environment: %s\n", fault);
+        ++failures;
+    }
     for (const LevelPickVector& v : kLevelPick) {
         g_code = std::string_view();
         const float got = ::f32::b::detail::Level_pick(v.level, v.n);

@@ -5195,6 +5195,10 @@ constexpr BelowVector kBelow[] = {
 int RunAConformance() {
     int failures = 0;
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
+    if (const char* fault = canon::FloatEnvironmentFault()) {
+        std::fprintf(stderr, "a: float environment: %s\n", fault);
+        ++failures;
+    }
     for (const PairSameVector& v : kPairSame) {
         g_code = std::string_view();
         const float got = ::f32ts::a::detail::Pair_same(v.a, v.oa.ok ? std::optional<float>(v.oa.v) : std::nullopt, v.k);
