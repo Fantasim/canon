@@ -3653,6 +3653,105 @@ function canonFround(x: number): number {
   if (!Number.isFinite(f)) canonFail("E4104", "float result is not finite");
   return f;
 }
+/** No `-` before a number whose digits are all zero (STDLIB.md §9.5). */
+function canonAllZero(s: string): boolean { return /^-?[0.,]*$/.test(s); }
+/** x with exactly n decimals, rounded from its exact binary value, ties away from zero (STDLIB.md §9.5). */
+function canonFixed(x: number, n: number): string {
+  const a = Math.abs(x);
+  const s = a < 1e21 ? a.toFixed(n) : BigInt(a).toString() + (n > 0 ? "." + "0".repeat(n) : "");
+  return x < 0 && !canonAllZero(s) ? "-" + s : s;
+}
+/** An Int with n decimals (STDLIB.md §9.5). */
+function canonIntFixed(v: number, n: number): string { return String(v) + (n > 0 ? "." + "0".repeat(n) : ""); }
+/** The sign and the hexadecimal magnitude of an Int (STDLIB.md §9.5). */
+function canonHex(v: number, upper: boolean): string {
+  const s = (v < 0 ? "-" : "") + Math.abs(v).toString(16);
+  return upper ? s.toUpperCase() : s;
+}
+/** Steps 2-4 of STDLIB.md §9.5 on a digits text: `,`, the sign, then padding to width. */
+function canonSpec(text: string, plus: boolean, comma: boolean, zero: boolean, width: number): string {
+  const neg = text.startsWith("-");
+  let digits = neg ? text.slice(1) : text;
+  if (comma && !digits.includes("e")) {
+    const dot = digits.indexOf(".");
+    digits = (dot < 0 ? digits : digits.slice(0, dot)).replace(/\B(?=(\d{3})+$)/g, ",") + (dot < 0 ? "" : digits.slice(dot));
+  }
+  const sign = neg && !canonAllZero(digits) ? "-" : plus ? "+" : "";
+  const pad = Math.max(width - sign.length - digits.length, 0);
+  return zero ? sign + "0".repeat(pad) + digits : " ".repeat(pad) + sign + digits;
+}
+/** The canonical text of a Duration of ms milliseconds (STDLIB.md §9.3). */
+function canonDurationText(ms: number): string {
+  if (ms === 0) return "0s";
+  let out = ms < 0 ? "-" : "";
+  let rest = Math.abs(ms);
+  for (const [unit, name] of [[86400000, "d"], [3600000, "h"], [60000, "m"], [1000, "s"], [1, "ms"]] as const) {
+    const r = rest % unit;
+    const q = (rest - r) / unit;
+    rest = r;
+    if (q !== 0) out += String(q) + name;
+  }
+  return out;
+}
+/** An Int of a @ts(bigint) function with n decimals (STDLIB.md §9.5). */
+function canonIntFixedBig(v: bigint, n: number): string { return String(v) + (n > 0 ? "." + "0".repeat(n) : ""); }
+/** The sign and the hexadecimal magnitude of an Int of a @ts(bigint) function (STDLIB.md §9.5). */
+function canonHexBig(v: bigint, upper: boolean): string {
+  const s = (v < 0n ? "-" : "") + (v < 0n ? -v : v).toString(16);
+  return upper ? s.toUpperCase() : s;
+}
+/** The canonical text of a Duration of ms milliseconds, of a @ts(bigint) function (STDLIB.md §9.3). */
+function canonDurationTextBig(ms: bigint): string {
+  if (ms === 0n) return "0s";
+  let out = ms < 0n ? "-" : "";
+  let rest = ms < 0n ? -ms : ms;
+  for (const [unit, name] of [[86400000n, "d"], [3600000n, "h"], [60000n, "m"], [1000n, "s"], [1n, "ms"]] as const) {
+    const q = rest / unit;
+    rest = rest % unit;
+    if (q !== 0n) out += String(q) + name;
+  }
+  return out;
+}
+/** Places the digits d of d × 10^(n − d.length) as Number::toString does (STDLIB.md §9.2). */
+function canonLayout(d: string, n: number): string {
+  const k = d.length;
+  if (k <= n && n <= 21) return d + "0".repeat(n - k);
+  if (0 < n && n <= 21) return d.slice(0, n) + "." + d.slice(n);
+  if (-6 < n && n <= 0) return "0." + "0".repeat(-n) + d;
+  return d[0] + (k > 1 ? "." + d.slice(1) : "") + "e" + (n > 0 ? "+" : "-") + Math.abs(n - 1);
+}
+function canonCeilDiv(a: bigint, b: bigint): bigint {
+  const q = a / b;
+  return q * b < a ? q + 1n : q;
+}
+/** A Float32 value's canonical text: the shortest digits that round to it as binary32, the closest, of two the even (STDLIB.md §9.1, §9.2). */
+function canonF32Text(x: number): string {
+  if (x === 0) return "0";
+  const a = Math.abs(x);
+  let e = Math.floor(Math.log2(a));
+  if (2 ** e > a) e--;
+  else if (2 ** (e + 1) <= a) e++;
+  const q = Math.max(e, -126) - 23;
+  const m = BigInt(a / 2 ** q); // a = m × 2^q exactly
+  const p = BigInt(q - 2);      // a = 4m × 2^p
+  const lo = 4n * m - (m === 8388608n && e > -126 ? 1n : 2n);
+  const hi = 4n * m + 2n;
+  const open = m % 2n === 1n;
+  for (let k = Math.floor(Math.log10(a)) + 1; ; k--) { // candidates D × 10^k
+    const num = (p >= 0n ? 2n ** p : 1n) * (k < 0 ? 10n ** BigInt(-k) : 1n);
+    const den = (p < 0n ? 2n ** -p : 1n) * (k >= 0 ? 10n ** BigInt(k) : 1n);
+    let dLo = canonCeilDiv(lo * num, den);
+    let dHi = (hi * num) / den;
+    if (open && dLo * den === lo * num) dLo++;
+    if (open && dHi * den === hi * num) dHi--;
+    if (dLo > dHi) continue;
+    const f = (4n * m * num) / den;
+    const r2 = 2n * (4n * m * num - f * den);
+    let d = r2 > den || (r2 === den && f % 2n === 1n) ? f + 1n : f;
+    d = d < dLo ? dLo : d > dHi ? dHi : d;
+    return (x < 0 ? "-" : "") + canonLayout(d.toString().replace(/0+$/, ""), k + d.toString().length);
+  }
+}
 /** `xs[i]`: element i, counted from the end when negative; any other index is E4002. */
 function canonAt<T>(xs: ReadonlyArray<T>, i: number): T {
   const n = xs.length;
