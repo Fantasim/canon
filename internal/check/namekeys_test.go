@@ -172,6 +172,17 @@ local record Bag {
 }
 
 local let bag: Bag = { v: c { items: [{ name: "x" }] }, m: { "k": [{ name: "x" }] }, ls: [[{ name: "x" }], [{ name: "x" }]], rm: { "k": { name: "y" } } }
+
+local fn readItems(v: V) -> Int {
+  if v is c {
+    return v.items.x.w
+  }
+  return 0
+}
+
+local let viaMap: Int = bag.m["k"].x.w
+
+local let viaList: Int = bag.ls[0].x.w
 `
 
 // exemptLayer amends an entry of each by its `.x`, and a field `.w` right after a `[k]`, which is recorded.
@@ -187,7 +198,7 @@ amend bag {
 }
 `
 
-// IMPLEMENTATION-PLAN §4.7, DECISIONS 470: the known exemption, unrecorded and passed by the oracle; a fix flips it.
+// IMPLEMENTATION-PLAN §4.7, DECISIONS 470, 558 (D-COLLOUT): the exemption, amend and value forms, unrecorded; a fix flips it.
 func TestNameKeysKnownExemption(t *testing.T) {
 	prog, files, out := checkSet(t, [][2]string{{"a/a.canon", exemptBase}, {"a/dev.layer.canon", exemptLayer}})
 	if !strings.HasPrefix(out, noFindings) {
@@ -213,6 +224,31 @@ func TestNameKeysKnownExemption(t *testing.T) {
 			t.Errorf("%s: %s is recorded now: drop it from uncollectedKeys and this test", tc.name, id.Name)
 		}
 	}
+	for _, tc := range []struct {
+		name      string
+		line, col int
+	}{
+		{"value form: a variant case's field after v is c", 26, 20},
+		{"value form: a map's value", 31, 36},
+		{"value form: a list's element", 33, 36},
+	} {
+		id := identAt(t, files[0], tc.line, tc.col)
+		if prog.Info.NameKeys[id] != nil || prog.Info.ObjectOf(id) != nil || prog.Info.Keys[valueSelector(t, files[0], id)] != nil {
+			t.Errorf("%s: %s is recorded now: drop it from the SelectorExpr exemption and this test", tc.name, id.Name)
+		}
+	}
+}
+
+// valueSelector is the selector of f whose name is id.
+func valueSelector(t *testing.T, f *syntax.File, id *syntax.Ident) *syntax.SelectorExpr {
+	t.Helper()
+	for _, s := range nodesOf[*syntax.SelectorExpr](f) {
+		if s.Name == id {
+			return s
+		}
+	}
+	t.Fatalf("no selector named by %s", id.Name)
+	return nil
 }
 
 // optionalBase holds a keyed list in an optional record field, read after an entry as a value.

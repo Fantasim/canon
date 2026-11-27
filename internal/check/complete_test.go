@@ -93,7 +93,8 @@ func namesNoObject(info *check.Info, n syntax.Node) []*syntax.Ident {
 			out = append(out, id)
 		}
 	case *syntax.SelectorExpr:
-		if info.Keys[n] != nil {
+		sel := info.Selections[n]
+		if info.Keys[n] != nil || uncollectedEntry(sel) {
 			out = []*syntax.Ident{n.Name}
 		}
 	case *syntax.Import:
@@ -110,6 +111,11 @@ func namesNoObject(info *check.Info, n syntax.Node) []*syntax.Ident {
 		out = presentationNoObject(n)
 	}
 	return out
+}
+
+// uncollectedEntry: IMPLEMENTATION-PLAN §4.7, DECISIONS 558 (D-COLLOUT): a value `.k` into a keyed list no Collection names.
+func uncollectedEntry(sel *check.Selection) bool {
+	return sel != nil && sel.Kind == check.SelEntry && sel.Obj == nil && keyedOn(sel.Recv)
 }
 
 // uncollectedKeys are DECISIONS 470's exemption: an unrecorded `.k` into a keyed list no Collection names.
