@@ -35,10 +35,10 @@ func (r *run) store(v value.Value, t types.Type, s site, at *vpath) value.Value 
 	if w == nil {
 		return nil
 	}
-	return r.ev.carry(w, retype(w, t))
+	return r.ev.carry(w, retype(w, unwrapOptional(t)))
 }
 
-// retype gives a scalar the declared type it is stored as (value.Int, Float and Str keep it).
+// retype gives a scalar the type it is stored as, an optional's element when present (value.Int and Float carry it; EVALUATION.md §4.3, STDLIB.md §9.1).
 func retype(v value.Value, t types.Type) value.Value {
 	switch x := v.(type) {
 	case *value.Int:

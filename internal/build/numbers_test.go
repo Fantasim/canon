@@ -43,6 +43,12 @@ func (f *flipFS) ReadFile(name string) ([]byte, error) {
 // xText is the text NumberTexts gives the token of x.json at display, "" for none.
 func xText(t *testing.T, fsys project.FS, display string) string {
 	t.Helper()
+	return tokenText(t, fsys, display, "1.0")
+}
+
+// tokenText is the text NumberTexts gives the number token tok of the file at display, "" for none.
+func tokenText(t *testing.T, fsys project.FS, display, tok string) string {
+	t.Helper()
 	p, err := build.Open(fsys, "/law", build.Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -53,7 +59,7 @@ func xText(t *testing.T, fsys project.FS, display string) string {
 	}
 	content, texts := a.NumberTexts(display)
 	for span, text := range texts { //canon:unordered one number
-		if string(content[span.Start:span.End]) == "1.0" {
+		if string(content[span.Start:span.End]) == tok {
 			return text
 		}
 	}
@@ -86,6 +92,26 @@ func TestNumbersPerFile(t *testing.T) {
 		kept := !slices.ContainsFunc(srcs, func(s build.JSONSource) bool { return len(s.Numbers) > 0 })
 		if kept != (c.want == "1.0") {
 			t.Errorf("JSONSources with %s: %+v", c.second, srcs)
+		}
+	}
+}
+
+// FORMATTER.md 14.1, API.md M9, WIRE.md 7.2: a number loaded into a present Float32 optional has its binary32 canonical text.
+func TestNumbersOptionalFloat32(t *testing.T) {
+	for _, c := range []struct{ typ, decls, tok string }{
+		{"Float32", "", "0.10000000149011612"},
+		{"Float32?", "", "0.10000000149011612"},
+		{"Float32?", "", "0.1000000015"},
+		{"Rate", "type Rate = Float32?\n\n", "0.10000000149011612"},
+		{"Float32(0.0..1.0)?", "", "0.1000000015"},
+	} {
+		fsys := mapFS{
+			"law/project.canon": file("project acme {\n  canon: \"0.1\"\n\n  roots {\n    a: \"data\"\n  }\n}\n"),
+			"law/d/d.canon":     file("package d\n\n" + c.decls + "let v: " + c.typ + " = load(\"@a/x.json\", at: \"x\")\n"),
+			"law/data/x.json":   file("{\"x\": " + c.tok + "}\n"),
+		}
+		if got := tokenText(t, fsys, "@a/x.json", c.tok); got != "0.1" {
+			t.Errorf("NumberTexts of %s read as %s: %q, want 0.1", c.tok, c.typ, got)
 		}
 	}
 }
