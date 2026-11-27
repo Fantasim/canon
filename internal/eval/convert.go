@@ -103,29 +103,62 @@ func (r *run) convertList(x *value.List, c *check.Conversion, e syntax.Expr, at 
 		}
 	}
 	if lt != nil && lt.KeyedBy != nil { // its elements are another value's: none is fresh
-		elems = r.keyedElems(elems, nil, lt, nil, at)
+		if elems = r.keyedElems(elems, lt, keySource{whole: e}, at); elems == nil {
+			return nil
+		}
 	}
 	return r.ev.carry(x, &value.List{T: c.To, Elems: elems, P: x.P})
 }
 
-// keyedElems gives records lt's identities, in place where fresh says, E3102 on a repeated key (TYPES.md §9.1).
-func (r *run) keyedElems(elems []value.Value, fresh []bool, lt *types.ListType, coll *types.Collection, at *vpath) []value.Value {
+// keySource is where a keyed list's elements come from: fresh ones, the let's collection, their sites (DECISIONS 557).
+type keySource struct {
+	fresh []bool
+	coll  *types.Collection
+	items []syntax.Expr
+	whole syntax.Expr
+}
+
+// site is where element i lies.
+func (s keySource) site(i int) syntax.Node {
+	if i < len(s.items) {
+		return s.items[i]
+	}
+	return s.whole
+}
+
+// keyedElems keys lt's records by key field, an entry keeping its own identity or E4004 (EVALUATION.md §4.2).
+func (r *run) keyedElems(elems []value.Value, lt *types.ListType, src keySource, at *vpath) []value.Value {
+	coll := src.coll
 	if coll == nil {
 		coll = &types.Collection{Kind: types.CollLet, Elem: lt.Elem, KeyedBy: lt.KeyedBy}
 	}
-	first := map[value.Key]value.Value{}
+	keys, keyed := r.elemKeys(elems, lt, at)
 	out := make([]value.Value, len(elems))
 	for i, el := range elems {
 		out[i] = el
 		rec, ok := el.(*value.Record)
-		if !ok {
-			continue
-		}
-		if k, keyed := r.repeatedKey(first, rec, lt, at); keyed {
-			out[i] = r.ev.withIdentity(rec, &value.Identity{Coll: coll, Key: k}, i < len(fresh) && fresh[i])
+		switch {
+		case !ok || !keyed[i]:
+		case rec.Ident == nil:
+			out[i] = r.ev.withIdentity(rec, &value.Identity{Coll: coll, Key: keys[i]}, i < len(src.fresh) && src.fresh[i])
+		case rec.Ident.Key != keys[i]: // it would answer to two keys
+			r.fail(diag.E4004.AtLiteral(r.span(src.site(i)), keyArg(keys[i]), keyArg(rec.Ident.Key)))
+			return nil
 		}
 	}
 	return out
+}
+
+// elemKeys are each record's key in keyed list type lt and whether it has one, E3102 on a repeat (TYPES.md §9.1).
+func (r *run) elemKeys(elems []value.Value, lt *types.ListType, at *vpath) ([]value.Key, []bool) {
+	first := map[value.Key]value.Value{}
+	keys, keyed := make([]value.Key, len(elems)), make([]bool, len(elems))
+	for i, el := range elems {
+		if rec, ok := el.(*value.Record); ok {
+			keys[i], keyed[i] = r.repeatedKey(first, rec, lt, at)
+		}
+	}
+	return keys, keyed
 }
 
 // repeatedKey is the key of rec, an element of keyed list type lt at at, E3102 when first holds it already; false: rec has none.

@@ -1,0 +1,137 @@
+EVALUATION.md §4.2, TYPES.md §9.1, DECISIONS 557 (follows 315, 510, 512): an entry that becomes an
+element of a keyed list through a list literal or a conversion, its key field its own key, keeps
+its identity, retirement included, as an assigned entry does: `contains`, `==`, `indexOf` and `in`
+find it in a var's literal, a test's let, a function's result, a map's value, a conversion of a
+plain list and a comprehension; a local let owns no collection and keeps it like a var
+(log-2026-11-27 "EVAL-LITKEY review" ruling 3). A top-level let or a record field holding the list
+re-adopts its entries (DECISIONS 315; live, readopted.txtar), and a spread copy, which has no
+identity, takes one by its key field: those three pins hold before and after 557. Every expect
+below passes.
+-- a/a.canon --
+package a
+
+record V {
+  n: String
+  w: Int = 0
+}
+
+record R {
+  items: [V] keyed by n
+}
+
+let tv: table V = {
+  z { n: "q" }
+  retired r { n: "r" }
+}
+
+let uu: [V] keyed by n = [{ n: "x" }, { n: "y" }]
+
+fn pl(v: V) -> [V] {
+  return [v]
+}
+
+fn varLit() -> [V] keyed by n {
+  var xs: [V] keyed by n = [uu.x, { n: "w" }]
+  return xs
+}
+
+fn assigned() -> [V] keyed by n {
+  var xs: [V] keyed by n = [{ n: "x" }]
+  xs["x"] = uu.x
+  return xs
+}
+
+fn result() -> [V] keyed by n {
+  return [uu.y, uu.x]
+}
+
+fn converted() -> [V] keyed by n {
+  var xs: [V] keyed by n = pl(uu.x)
+  return xs
+}
+
+fn resultConverted() -> [V] keyed by n {
+  return pl(uu.x)
+}
+
+fn comp() -> [V] keyed by n {
+  var cs: [V] keyed by n = [v for v in uu]
+  return cs
+}
+
+fn mapped() -> {String: [V] keyed by n} {
+  let m: {String: [V] keyed by n} = { "k": [uu.x] }
+  return m
+}
+
+fn retiredKept() -> [V] keyed by n {
+  return [tv.r]
+}
+
+let ls: [V] keyed by n = [uu.x]
+
+let rr: R = { items: [uu.x] }
+
+test "a var's literal keeps the entry's identity, as an assignment does" {
+  expect varLit().contains(uu.x)
+  expect uu.x in varLit()
+  expect varLit().at(0) == uu.x
+  expect varLit()["x"] == uu.x
+  expect varLit().indexOf(uu.x) == 0
+  expect assigned().contains(uu.x)
+  expect varLit().contains(uu.x) == assigned().contains(uu.x)
+}
+
+test "a test's let literal keeps the entry's identity" {
+  let xs: [V] keyed by n = [uu.x]
+  expect xs.contains(uu.x)
+  expect xs.at(0) == uu.x
+  expect xs.indexOf(uu.x) == 0
+}
+
+test "a function's result literal keeps the entries' identities" {
+  expect result().contains(uu.x)
+  expect result().at(1) == uu.x
+  expect result().indexOf(uu.x) == 1
+  expect result().indexOf(uu.y) == 0
+}
+
+test "a plain list converted to a keyed list keeps the entry's identity" {
+  expect converted().contains(uu.x)
+  expect converted().at(0) == uu.x
+  expect converted().indexOf(uu.x) == 0
+  expect resultConverted().contains(uu.x)
+}
+
+test "a comprehension converted to a keyed list keeps the entries' identities" {
+  expect comp().contains(uu.x)
+  expect comp().at(1) == uu.y
+  expect comp().indexOf(uu.y) == 1
+}
+
+test "a map's value literal keeps the entry's identity" {
+  expect mapped()["k"].contains(uu.x)
+  expect mapped()["k"].at(0) == uu.x
+  expect mapped()["k"].indexOf(uu.x) == 0
+}
+
+test "a retired entry kept keeps its retirement" {
+  expect retiredKept().at(0).retired
+  expect retiredKept().at(0) == tv.r
+  expect retiredKept().contains(tv.r)
+}
+
+test "a top-level let and a record field re-adopt their entries (pins)" {
+  expect not ls.contains(uu.x)
+  expect ls.hasKey("x")
+  expect ls.at(0) != uu.x
+  expect not rr.items.contains(uu.x)
+  expect rr.items.hasKey("x")
+}
+
+test "a spread copy has no identity and takes one by its key field (pin)" {
+  let xs: [V] keyed by n = [{ ...uu.x }]
+  expect not xs.contains(uu.x)
+  expect xs.hasKey("x")
+  expect xs.at(0).id == "x"
+}

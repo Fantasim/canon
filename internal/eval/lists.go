@@ -33,7 +33,9 @@ func evalList(r *run, e syntax.Expr, at *vpath) value.Value {
 	}
 	p := r.prov(e, value.ProvLiteral)
 	if fresh != nil {
-		elems = r.keyedElems(elems, fresh, lt, r.hint(at), at)
+		if elems = r.keyedElems(elems, lt, keySource{fresh: fresh, coll: r.hint(at), items: x.Elems}, at); elems == nil {
+			return nil
+		}
 	}
 	return &value.List{T: t, Elems: elems, P: p}
 }

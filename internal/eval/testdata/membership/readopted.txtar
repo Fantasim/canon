@@ -1,0 +1,129 @@
+EVALUATION.md §4.2, TYPES.md §6.3, §9.3, LOCK.md §1, DECISIONS 557 (log-2026-11-27 "EVAL-LITKEY
+review", rulings 1 and 3; follows 315, 512): a retired table entry kept in a keyed list keeps its
+retirement only where nothing re-adopts it. A top-level let or a record field holding the list
+re-adopts its entries into the list's own collection, and a keyed list has no retirement, so the
+re-adopted entry is live: a ref to it is no E3502, whether the list came from a literal or from a
+function's result built by assignment (512). A var, a function's result and a local let (in a test
+or a function) own no collection: the entry they keep stays retired and stays the table's member.
+A copy of a record re-owns its field's entries, live (a spread copy, a record nested in another,
+a record copied into another's field). A keyed list no let or field owns, a map's value, keeps the
+entry retired (DECISIONS 558, D-COLLOUT). A table re-adopting a table keeps the retirement, a fact
+of tables. No finding, every expect passes.
+-- a/a.canon --
+package a
+
+record Row {
+  code: String
+}
+
+record Holder {
+  items: [Row] keyed by code
+}
+
+record Outer {
+  inner: Holder
+}
+
+let ta: table Row = {
+  retired old { code: "old" }
+  live { code: "live" }
+}
+
+fn assigned() -> [Row] keyed by code {
+  var xs: [Row] keyed by code = [{ code: "old" }]
+  xs["old"] = ta.old
+  return xs
+}
+
+fn literal() -> [Row] keyed by code {
+  return [ta.live, ta.old]
+}
+
+fn inVar() -> Bool {
+  var xs: [Row] keyed by code = [ta.live, ta.old]
+  return xs["old"].retired and xs.contains(ta.old)
+}
+
+fn inLocalLet() -> Bool {
+  let xs: [Row] keyed by code = [ta.old]
+  return xs.at(0).retired and xs.contains(ta.old)
+}
+
+let ks: [Row] keyed by code = [ta.live, ta.old]
+
+let picks: [ref ks] = [ks.old]
+
+let byFn: [Row] keyed by code = assigned()
+
+let fnPicks: [ref byFn] = [byFn.old]
+
+let held: Holder = { items: [ta.old] }
+
+let heldPick: ref held.items = held.items.old
+
+let h2: Holder = { ...held }
+
+let nested: Outer = { inner: { items: [ta.old] } }
+
+let nestedCopy: Outer = { inner: held }
+
+let m: {String: [Row] keyed by code} = { "k": [ta.old] }
+
+let tb: table Row = ta
+
+test "a top-level let re-adopts a kept entry, live" {
+  expect not ks.old.retired
+  expect not ks["old"].retired
+  expect ks.hasKey("old")
+  expect not ks.contains(ta.old)
+  expect picks[0] == ks.old
+}
+
+test "a top-level let holding a function's result built by assignment re-adopts it, live" {
+  expect not byFn.old.retired
+  expect not byFn.contains(ta.old)
+  expect fnPicks[0] == byFn.old
+}
+
+test "a record field re-adopts a kept entry, live" {
+  expect not held.items.old.retired
+  expect not held.items.contains(ta.old)
+  expect heldPick == held.items.old
+}
+
+test "a record's copies re-own the entry, live" {
+  expect not h2.items.old.retired
+  expect not h2.items.contains(ta.old)
+  expect h2.items.hasKey("old")
+  expect not nested.inner.items.old.retired
+  expect not nested.inner.items.contains(ta.old)
+  expect not nestedCopy.inner.items.old.retired
+  expect not nestedCopy.inner.items.contains(ta.old)
+}
+
+test "a map's value owns no collection and keeps the entry retired" {
+  expect m["k"].at(0).retired
+  expect m["k"].contains(ta.old)
+}
+
+test "a function's result keeps the entry retired" {
+  expect literal()["old"].retired
+  expect literal().contains(ta.old)
+  expect assigned()["old"].retired
+}
+
+test "a var keeps the entry retired" {
+  expect inVar()
+}
+
+test "a local let keeps the entry retired, in a function and in a test" {
+  expect inLocalLet()
+  let xs: [Row] keyed by code = [ta.live, ta.old]
+  expect xs["old"].retired
+  expect xs.contains(ta.old)
+}
+
+test "a table re-adopting a table keeps the retirement" {
+  expect tb.old.retired
+  expect not tb.live.retired
+}

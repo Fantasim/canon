@@ -106,7 +106,7 @@ func (e *Evaluator) adoptInto(rec, from *value.Record, mv *moves) {
 		}
 		for _, el := range std.Elems(rec.Fields[i]) {
 			if en, ok := el.(*value.Record); ok && mv.isFresh(en) && en.Ident != nil {
-				en.Ident = &value.Identity{Coll: c, Owner: rec, Key: en.Ident.Key, Retired: en.Ident.Retired}
+				en.Ident = adoptedIdent(en.Ident, c, rec)
 			}
 		}
 		old := rec.Fields[i]

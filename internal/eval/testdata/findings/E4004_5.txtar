@@ -1,0 +1,103 @@
+EVALUATION.md §4.2, §4.3 (E4004 literal; DECISIONS 557): an entry put in a keyed list by a conversion, a plain list stored as a keyed list, a function's result, a comprehension or an argument passed to a keyed-list parameter, whose key field is not its identity key is a hard error at the converted expression (for an argument, the argument), the root aborted; entries whose key is their key field convert.
+-- a/a.canon --
+/// A.
+package a
+
+/// V.
+record V {
+  /// N.
+  n: String
+  /// W.
+  w: Int = 0
+}
+
+/// Tv.
+let tv: table V = {
+  /// Z.
+  z { n: "q" }
+}
+
+/// Uu.
+let uu: [V] keyed by n = [{ n: "x" }, { n: "y" }]
+
+/// A plain list.
+fn pl(v: V) -> [V] {
+  return [v]
+}
+
+/// Takes a keyed list.
+fn takes(xs: [V] keyed by n) -> Int {
+  return xs.len()
+}
+
+/// A var holding a converted plain list.
+fn inVar() -> Bool {
+  var xs: [V] keyed by n = pl(tv.z)
+  return xs.hasKey("q")
+}
+
+/// A result converted.
+fn inResult() -> [V] keyed by n {
+  return pl(tv.z)
+}
+
+/// A comprehension.
+fn inComp() -> Bool {
+  var cs: [V] keyed by n = [tv.z for i in [1]]
+  return cs.hasKey("q")
+}
+
+/// A comprehension over a table.
+fn overTable() -> [V] keyed by n {
+  return [v for v in tv]
+}
+
+/// Entries whose key is their key field.
+fn kept() -> [V] keyed by n {
+  return [v for v in uu]
+}
+
+/// A var.
+local let a: Bool = inVar()
+
+/// A result.
+local let b: [V] keyed by n = inResult()
+
+/// A comprehension.
+local let c: Bool = inComp()
+
+/// A comprehension over a table.
+local let d: [V] keyed by n = overTable()
+
+/// A let converting a plain list.
+local let e: [V] keyed by n = pl(tv.z)
+
+/// Kept.
+local let f: [V] keyed by n = kept()
+
+/// An argument converted to its parameter.
+local let g: Int = takes(pl(tv.z))
+-- findings.txt --
+error[E4004]  a/a.canon:33:28
+  a: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  in inVar (a/a.canon:59)
+
+error[E4004]  a/a.canon:39:10
+  b: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  in inResult (a/a.canon:62)
+
+error[E4004]  a/a.canon:44:28
+  c: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  in inComp (a/a.canon:65)
+
+error[E4004]  a/a.canon:50:10
+  d: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  in overTable (a/a.canon:68)
+
+error[E4004]  a/a.canon:71:31
+  e: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+
+error[E4004]  a/a.canon:77:26
+  g: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+
+6 errors, 0 warnings in 1 package (…)

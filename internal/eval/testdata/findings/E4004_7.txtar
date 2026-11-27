@@ -1,0 +1,39 @@
+EVALUATION.md §4.2, §9.3 (E4004 literal; DECISIONS 557): under an active layer, an amend line's keyed-list literal holding an entry whose key field is not its identity key is a hard error at the literal's item, in the layer's file, the root aborted.
+-- layers --
+dev
+-- a/a.canon --
+/// A.
+package a
+
+/// V.
+record V {
+  /// N.
+  n: String
+}
+
+/// H.
+record H {
+  /// Items.
+  items: [V] keyed by n = []
+}
+
+/// Tv.
+let tv: table V = {
+  /// Z.
+  z { n: "q" }
+}
+
+/// Holder.
+let h: H = {}
+-- a/dev.canon --
+package a
+layer dev
+
+amend h {
+  items: [tv.z]
+}
+-- findings.txt --
+error[E4004]  a/dev.canon:5:11
+  h.items: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+
+1 error, 0 warnings in 1 package (…)

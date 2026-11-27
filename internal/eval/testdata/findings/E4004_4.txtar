@@ -1,0 +1,113 @@
+EVALUATION.md §4.2, TYPES.md §9.1 (E4004 literal; DECISIONS 557): an entry put in a keyed list by a list literal whose key field is not its identity key, a table's entry or an entry of a list keyed by another field, is a hard error at the literal's item, in a var's literal, a top-level let's, a record field's, a function's result and a map's value, the root aborted; a repeated key is still E3102, judged first; a copy is the way out.
+-- a/a.canon --
+/// A.
+package a
+
+/// V.
+record V {
+  /// N.
+  n: String
+  /// W.
+  w: Int = 0
+}
+
+/// R.
+record R {
+  /// Items.
+  items: [V] keyed by n
+}
+
+/// W2.
+record W2 {
+  /// A.
+  a: String
+  /// B.
+  b: String
+}
+
+/// Tv.
+let tv: table V = {
+  /// Z.
+  z { n: "q" }
+}
+
+/// Uu.
+let uu: [V] keyed by n = [{ n: "x" }, { n: "y" }]
+
+/// Ws.
+let ws: [W2] keyed by a = [{ a: "x", b: "y" }]
+
+/// A var's literal.
+fn inVar() -> Bool {
+  var xs: [V] keyed by n = [uu.x, tv.z]
+  return xs.hasKey("q")
+}
+
+/// A result literal.
+fn inResult() -> [V] keyed by n {
+  return [tv.z]
+}
+
+/// A map value's literal.
+fn inMap() -> {String: [V] keyed by n} {
+  let m: {String: [V] keyed by n} = { "k": [tv.z] }
+  return m
+}
+
+/// The way out: a copy.
+fn copied() -> [V] keyed by n {
+  return [{ ...tv.z }]
+}
+
+/// A var.
+local let a: Bool = inVar()
+
+/// A let's literal.
+local let b: [V] keyed by n = [tv.z]
+
+/// A field's literal.
+local let c: R = { items: [uu.y, tv.z] }
+
+/// A result.
+local let d: [V] keyed by n = inResult()
+
+/// A map value.
+local let e: {String: [V] keyed by n} = inMap()
+
+/// An entry of a list keyed by another field.
+local let f: [W2] keyed by b = [ws.x]
+
+/// A repeated key, judged first.
+local let g: [V] keyed by n = [tv.z, { n: "q" }]
+
+/// A copy.
+local let h: [V] keyed by n = copied()
+-- findings.txt --
+error[E4004]  a/a.canon:40:35
+  a: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  in inVar (a/a.canon:61)
+
+error[E4004]  a/a.canon:46:11
+  d: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  in inResult (a/a.canon:70)
+
+error[E4004]  a/a.canon:51:45
+  e: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  in inMap (a/a.canon:73)
+
+error[E4004]  a/a.canon:64:32
+  b: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+
+error[E4004]  a/a.canon:67:34
+  c.items: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+
+error[E4004]  a/a.canon:76:33
+  f: keyed-list element: the entry's key x is not y, its key field; write { ...e } for a copy keyed y
+
+error[E4004]  a/a.canon:79:32
+  g: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+
+error[E3102]  a/a.canon:79:43
+  g[q].n: key q is used twice (first at a/a.canon:29)
+
+8 errors, 0 warnings in 1 package (…)

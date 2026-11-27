@@ -1,0 +1,43 @@
+EVALUATION.md §4.2, §4.3, TYPES.md §9.1 (E4004 literal; DECISIONS 557, log-2026-11-27 "EVAL-LITKEY review" ruling 2): storing a keyed list as a list keyed by another field is a conversion: an entry whose new key field is not its identity key is a hard error at the converted expression, the root aborted, in a let and in a function's result; the way out, a comprehension of copies, converts.
+-- a/a.canon --
+/// A.
+package a
+
+/// W2.
+record W2 {
+  /// A.
+  a: String
+  /// B.
+  b: String
+}
+
+/// Ws.
+let ws: [W2] keyed by a = [{ a: "x", b: "y" }]
+
+/// Re-keyed in a result.
+fn rekeyed() -> [W2] keyed by b {
+  return ws
+}
+
+/// The way out: copies.
+fn copies() -> [W2] keyed by b {
+  return [{ ...e } for e in ws]
+}
+
+/// Re-keyed in a let.
+local let byB: [W2] keyed by b = ws
+
+/// Re-keyed by a function.
+local let byFn: [W2] keyed by b = rekeyed()
+
+/// Copied.
+local let copied: [W2] keyed by b = copies()
+-- findings.txt --
+error[E4004]  a/a.canon:17:10
+  byFn: keyed-list element: the entry's key x is not y, its key field; write { ...e } for a copy keyed y
+  in rekeyed (a/a.canon:29)
+
+error[E4004]  a/a.canon:26:34
+  byB: keyed-list element: the entry's key x is not y, its key field; write { ...e } for a copy keyed y
+
+2 errors, 0 warnings in 1 package (…)

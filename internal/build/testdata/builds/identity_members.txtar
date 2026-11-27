@@ -1,6 +1,8 @@
-TYPES.md §9.3, §6.3, log-2026-11-01 "EVAL-OWED re-review FAIL": `self.id` and `self.retired` are entry
-members, which read identity, not fields: ta.old is retired with id old, its copy in ks is live with id z,
-so each check fails at ks[z] alone.
+TYPES.md §9.3, §6.3, log-2026-11-01 "EVAL-OWED re-review FAIL": a check reading bare `self`
+observes identity, not fields: the let ks re-adopts ta.old (DECISIONS 315), so ks's old is a copy
+sharing ta.old's instance under another identity, and the check runs once per identity: it fails at
+ks[old] alone. The row's code equals its key only because DECISIONS 557 refuses, with E4004, the
+former data (key old, code z) in a keyed-list literal; this case does not pin 557.
 -- project.canon --
 project acme {
   canon: "0.1"
@@ -14,25 +16,19 @@ record Row {
   /// Its code.
   code: String
 
-  check isOld: self.id == "old" else "{code} has id {self.id}"
-
-  check isRetired: self.retired else "{code} is live"
+  check same: self == ta.old else "{code} is another row than ta.old"
 }
 
 /// The rows.
 let ta: table Row = {
-  retired old { code: "z" }
+  old { code: "old" }
 }
 
 /// Keyed by code, holding the row.
 let ks: [Row] keyed by code = [ta.old]
 -- build.txt --
-error[E5001]  a/a.canon:16:11
-  ks[z]: z has id z
-  expected by a/a.canon:9 (check isOld)
+error[E5001]  a/a.canon:14:3
+  ks[old]: old is another row than ta.old
+  expected by a/a.canon:9 (check same)
 
-error[E5001]  a/a.canon:16:11
-  ks[z]: z is live
-  expected by a/a.canon:11 (check isRetired)
-
-2 errors, 0 warnings in 1 package (…)
+1 error, 0 warnings in 1 package (…)

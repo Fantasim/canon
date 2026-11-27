@@ -95,7 +95,7 @@ func (h *heldWalk) in(v value.Value) value.Value {
 func (h *heldWalk) walk(v value.Value) value.Value {
 	if en, ok := v.(*value.Record); ok && en.Ident != nil && en.Ident.Owner != nil && en.Ident.Owner != h.rec {
 		if to := h.moved(en.Ident.Coll); to != nil && h.holds.has(en) {
-			return h.e.withIdentity(en, &value.Identity{Coll: to, Owner: h.rec, Key: en.Ident.Key, Retired: en.Ident.Retired}, false)
+			return h.e.withIdentity(en, adoptedIdent(en.Ident, to, h.rec), false)
 		}
 	}
 	parts := components(v)

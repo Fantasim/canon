@@ -219,7 +219,12 @@ func (e *Evaluator) adoptEntry(en *value.Record, c *types.Collection, owner *val
 	if en.Ident == nil || en.Ident.Coll == c && en.Ident.Owner == owner || !holds.has(en) {
 		return en
 	}
-	return e.withIdentity(en, &value.Identity{Coll: c, Owner: owner, Key: en.Ident.Key, Retired: en.Ident.Retired}, false)
+	return e.withIdentity(en, adoptedIdent(en.Ident, c, owner), false)
+}
+
+// adoptedIdent is id re-adopted into c, owned by owner, retired only in a table (TYPES.md §9.3).
+func adoptedIdent(id *value.Identity, c *types.Collection, owner *value.Record) *value.Identity {
+	return &value.Identity{Coll: c, Owner: owner, Key: id.Key, Retired: id.Retired && c.KeyedBy == nil}
 }
 
 // withIdentity is rec as an element: a fresh rec takes id in place, any other is a marked copy (EVALUATION.md §4.1).
