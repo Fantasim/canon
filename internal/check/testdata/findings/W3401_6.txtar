@@ -1,0 +1,27 @@
+TYPES.md §6.6, §8.3: in `p is c and p != none`, the presence test after the case is W3401 (p is already narrowed to `V.c`), and the facts join to {p, p is c}: the case survives, so `p.x` is no E3003, whichever order the two tests come in.
+-- a/a.canon --
+package a
+
+local variant V {
+  a { x: Int }
+  b
+}
+
+local fn caseThenPresent(v: V?) -> Int {
+  if v is a and v != none {
+    return v.x
+  }
+  return 0
+}
+
+local fn presentThenCase(v: V?) -> Int {
+  if v != none and v is a {
+    return v.x
+  }
+  return 0
+}
+-- findings.txt --
+warning[W3401]  a/a.canon:9:17
+  v is never none: != has no effect
+
+0 errors, 1 warning in 1 package (…)

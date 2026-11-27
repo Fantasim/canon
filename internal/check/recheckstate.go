@@ -110,6 +110,8 @@ func (c *checker) forget(f *syntax.File, shared map[syntax.Node]bool) {
 		delete(c.unmatchable, n)
 		delete(c.unrefined, n)
 		delete(c.unsure, n)
+		delete(c.someCase, n)
+		delete(c.someFields, n)
 		return true
 	})
 }

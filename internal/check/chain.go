@@ -67,6 +67,7 @@ func (c *checker) optionalRecv(env *env, x syntax.Expr, t types.Type, optDot boo
 
 // selector is `x.name` or `x?.name` (TYPES.md §3.5).
 func (c *checker) selector(env *env, s *syntax.SelectorExpr) (types.Type, bool) {
+	delete(c.someFields, s)
 	if x, isCall := s.X.(*syntax.CallExpr); isCall && !s.Optional {
 		if fn := c.typeFuncCallee(env, x); fn != nil {
 			return c.typeFuncReflection(env, s, x, fn), false
@@ -105,6 +106,9 @@ func (c *checker) memberOf(env *env, s *syntax.SelectorExpr, t types.Type) types
 	name := s.Name.Name
 	sel, typ := c.selectOn(recv, name)
 	if sel == nil && recv.Kind() != types.Error {
+		if some, ok := c.someCaseField(env, s, recv); ok { // TYPES.md §6.6, DECISIONS 555
+			return some
+		}
 		c.unknownMember(env, s, recv)
 	}
 	if sel == nil {

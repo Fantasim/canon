@@ -11,18 +11,20 @@ import (
 // facts are what holds about stable paths (TYPES.md §6.6).
 type facts map[string]fact
 
-// fact is what is known of one path; kase is nil unless `p is c` holds. An unsure fact (DECISIONS
-// 516) came from side of condition cond, an operand in error in it; pat when it covers a pattern.
+// fact is what is known of one path; kase is nil unless `p is c` holds, some empty unless p is of
+// some case of a variant (DECISIONS 555). An unsure fact (516) came from side of condition cond, an
+// operand in error in it; pat when it covers a pattern.
 type fact struct {
 	root   int
 	kase   *types.CaseType
+	some   anyCase
 	unsure bool
 	cond   int
 	side   bool
 	pat    *pattern
 }
 
-// union is a ∪ b; a case fact of b wins, and a path either side is sure of is sure.
+// union is a ∪ b: each path either side holds, joined when both do.
 func (a facts) union(b facts) facts {
 	if len(b) == 0 {
 		return a
@@ -30,12 +32,29 @@ func (a facts) union(b facts) facts {
 	out := make(facts, len(a)+len(b))
 	maps.Copy(out, a)
 	for k, w := range b { //canon:unordered builds a map
-		if v, ok := a[k]; ok && w.unsure && !v.unsure {
-			continue
+		if v, ok := a[k]; ok {
+			w = v.join(w)
 		}
 		out[k] = w
 	}
 	return out
+}
+
+// join is the fact of a path v and w both prove: sure if either is, a case either proves (w's
+// first), else the some cases either allows (DECISIONS 555).
+func (v fact) join(w fact) fact {
+	r, other := w, v
+	if w.unsure && !v.unsure {
+		r, other = v, w
+	}
+	if r.kase == nil {
+		r.kase = other.kase
+	}
+	r.some = r.some.join(other.some)
+	if r.kase != nil {
+		r.some = anyCase{}
+	}
+	return r
 }
 
 // intersect is a ∩ b: the paths both hold, a case only when both know the same one, sure only when
@@ -70,6 +89,7 @@ func (a facts) meet(b facts, out facts) {
 
 // meet is the fact of a path both v and w hold: a case both know, unsure if either is.
 func (v fact) meet(w fact) fact {
+	v.some = someMet(v, w)
 	if w.kase != v.kase {
 		v.kase = nil
 	}
@@ -79,7 +99,24 @@ func (v fact) meet(w fact) fact {
 	if v.unsure {
 		v.kase = nil
 	}
+	if v.kase != nil {
+		v.some = anyCase{}
+	}
 	return v
+}
+
+// someMet is the some cases two facts of one path keep: those both allow, a case c counting as {c};
+// none when either allows none, so two different cases meet to no case (DECISIONS 555).
+func someMet(v, w fact) anyCase {
+	return v.caseSet().meet(w.caseSet())
+}
+
+// caseSet is the cases v allows: its case alone, else its some cases.
+func (v fact) caseSet() anyCase {
+	if v.kase != nil {
+		return anyCase{v: v.kase.Variant, set: []*types.CaseType{v.kase}}
+	}
+	return v.some
 }
 
 // kill removes every fact rooted at the object id (§6.6 kills), and the root from each pattern.
@@ -97,9 +134,11 @@ func (a facts) kill(id int) facts {
 	return out
 }
 
-// narrowed applies the facts to a path's type: an unsure fact narrows T? only (DECISIONS 516).
+// narrowed applies the facts to a path's type: an unsure fact narrows T? only (DECISIONS 516); a
+// path of some case of V is recorded for the reads 555 judges on V's cases.
 func (c *checker) narrowed(env *env, e syntax.Expr, t types.Type) types.Type {
 	delete(c.unsure, e)
+	delete(c.someCase, e)
 	if len(env.facts) == 0 || t == nil {
 		return t
 	}
@@ -113,6 +152,8 @@ func (c *checker) narrowed(env *env, e syntax.Expr, t types.Type) types.Type {
 		return t
 	case f.kase != nil && !f.unsure:
 		return f.kase
+	case f.some.v != nil:
+		c.someCase[e] = f.some
 	}
 	if o, isOpt := t.Base().(*types.OptionalType); isOpt {
 		if f.unsure {
@@ -141,14 +182,22 @@ func (c *checker) pathKey(env *env, e syntax.Expr) (string, int, bool) {
 		if x.X == nil {
 			return "", 0, false
 		}
-		sel := c.info.Selections[x]
-		if sel == nil || (sel.Kind != SelField && sel.Kind != SelEntry) {
+		if !c.pathSegment(x) {
 			return "", 0, false
 		}
 		key, root, ok := c.pathKey(env, x.X)
 		return key + dot + x.Name.Name, root, ok
 	}
 	return "", 0, false
+}
+
+// pathSegment reports a selector a stable path goes through: a field or an entry, or a field of some
+// case (DECISIONS 555).
+func (c *checker) pathSegment(x *syntax.SelectorExpr) bool {
+	if sel := c.info.Selections[x]; sel != nil {
+		return sel.Kind == SelField || sel.Kind == SelEntry
+	}
+	return c.someFields[x]
 }
 
 // stableRoot reports the objects a stable path may start from (TYPES.md §6.6).
@@ -268,7 +317,7 @@ func chainHasOpt(sel *syntax.SelectorExpr) bool {
 }
 
 // isFacts is T(p is c): p is present and of case c; unsure, with no case, when p is in error or
-// c names no case (DECISIONS 516).
+// c names no case (DECISIONS 516), then of some case of p's variant, if it has one (555).
 func (c *checker) isFacts(env *env, x *syntax.IsExpr) facts {
 	key, root, ok := c.pathKey(env, x.X)
 	o, isCase := c.info.NameUses[x.Target.Parts[len(x.Target.Parts)-1]].(*object)
@@ -280,7 +329,7 @@ func (c *checker) isFacts(env *env, x *syntax.IsExpr) facts {
 		return nil
 	case !isCase || o.kind != ObjCase:
 		c.conds++
-		return facts{key: {root: root, unsure: true, cond: c.conds, side: true}}
+		return facts{key: {root: root, some: anyCase{v: someOf(c.info.Types[x.X])}, unsure: true, cond: c.conds, side: true}}
 	}
 	return facts{key: {root: root, kase: o.typ.(*types.CaseType)}}
 }

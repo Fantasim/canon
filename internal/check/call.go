@@ -343,6 +343,9 @@ func (c *checker) methodOn(env *env, x *syntax.CallExpr, s *syntax.SelectorExpr,
 		c.dependsOn(env, m) // DECISIONS 209: a broken method breaks its callers
 		return c.callUser(env, x, m)
 	}
+	if res, ok := c.someCaseMethod(env, x, s, recv); ok { // TYPES.md §6.6, DECISIONS 555
+		return res
+	}
 	sel := &Selection{Kind: SelMethod, Recv: t, Deref: deref}
 	c.info.Selections[s] = sel
 	if bo := c.builtins[s.Name.Name]; bo != nil {

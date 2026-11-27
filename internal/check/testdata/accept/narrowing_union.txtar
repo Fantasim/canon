@@ -1,0 +1,40 @@
+TYPES.md §6.6, §8.3: in `C1 and C2`, and inside a branch, the facts of one path join: {p, p is c} ∪ {p} is p is c, whichever side each fact is on, so a case an outer or earlier `is` proves survives a test that only proves presence or a case among several.
+-- a/a.canon --
+package a
+
+local variant V {
+  a { x: Int }
+  b { y: Int = 1 }
+}
+
+local fn inner(v: V) -> Int {
+  if v is a {
+    if v is a or v is b {
+      return v.x
+    }
+  }
+  return 0
+}
+
+local fn caseThenEqual(v: V, w: V) -> Int {
+  if v is a {
+    if v == w {
+      return v.x
+    }
+  }
+  return 0
+}
+
+local fn caseAndEqual(v: V, w: V) -> Int {
+  if v is a and v == w {
+    return v.x
+  }
+  return 0
+}
+
+local fn presentThenCase(v: V?) -> Int {
+  if v != none and v is a {
+    return v.x
+  }
+  return 0
+}

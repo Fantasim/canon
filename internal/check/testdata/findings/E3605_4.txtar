@@ -1,0 +1,1004 @@
+TYPES.md §6.6, §8.3; DECISIONS 516, 555 (D-SOMECASE): after `p is c` where c names no case of p's variant V (E3605), the true side holds an unsure fact that p is of some case of V. Silent: a field one case declares, typed as declared (`readX`, `sameCond`, `optPath`, `total`), a field cases type differently, the error type (`twoTypes`, `twoTypesStr`), a method one case declares (`method`) or several do, the error type with its arguments alone (`methodTwo`, `methodTwoStr`), p where a case type is expected, an optional one included (`passCase`, `passOptCase`), a read inside a lambda written under the fact (`lambda`), a local an unsure read initialised until killed (`letCopy`, `varCopy`, `optCopy`), the facts after an early exit (`earlyExit`), a some-case fact met with a case of V that declares the member, or with another some-case fact (`orCase`, `elseIfCase`, `elseIfSome`), a fact of the path on either side of a ∪, sure or unsure, in either order, keeping the other's some (`sureFirst`, `sureSecond`, `sureOuter`, `unsureBoth`, `unsureBothSwapped`, `unsureNested`, `unsureNestedSwapped`, `sureBoth`, `sureBothSwapped`), a field some declaring case does not deprecate (`depMix`), a some-case fact holding the set of cases a reading may prove, joined by ∪ in either order (`andOr`, `andOrSwapped`, `nestedOr`, `nestedOrSwapped`, `letOr`, `letOrSwapped`, `twoOr`, `twoOrSwapped`), and a field of some case read as a stable path that a presence test narrows (`optField`, `optFieldNested`). Reported: a member no case declares (`readNone`, `methodNone`, and `otherVariantField`, which only another variant's case declares), a member the case c a some-case fact met lacks, since that fact is of c only (`orOther`, `orOtherSwapped`, `elseIfOther`, `notOr`, `orThree`), c's field, method and case type as c declares them (`orOtherField`, `orOtherMethod`, `orOtherPass`), W3301 when every declaring case deprecates the field, as the sure read does (`depOne`, `depBoth`, `depSure`), and E3313 when every declaring case marks it input (`inputField`), a set every reading of which lacks the member (`twoOrB`), a sure case met by ∪ (`andCase`), an optional field of some case no test proves present (`optFieldUnproved`, `optFieldAfter`), the declared field's type where it does not fit (`wrongUse`, `nested`), the one case's method as declared (`methodArgs`, `methodType`), the arguments of a method several cases declare (`methodTwoArgs`), a declared local (`declaredLocal`), a var assigned since (`varKill`, and `loopKill` in a loop), the facts after a statement whose condition filled one side (`afterIf`, `afterBoth`), `is` on a non-variant (`notVariant`), another variant or its case where p is passed (`otherVariant`, `otherCase`), and every other use of p, judged at V (`atV`).
+-- a/a.canon --
+package a
+
+local variant V {
+  a {
+    x: Int
+    y: String = "s"
+
+    fn dbl(self) -> Int { return x * 2 }
+
+    fn f(self) -> Int { return x }
+  }
+  b {
+    y: Int = 1
+
+    fn f(self) -> String { return "b" }
+  }
+  d
+}
+
+local variant W {
+  p
+  q
+}
+
+local variant Reward {
+  item { count: Int }
+  gold { amount: Int }
+  nothing
+}
+
+local record C {
+  w: V?
+}
+
+local record R {
+  n: Int
+}
+
+local fn need(n: Int) -> Int {
+  return n
+}
+
+local fn takeA(a: V.a) -> Int {
+  return 0
+}
+
+local fn takeW(w: W) -> Int {
+  return 0
+}
+
+local fn takeP(w: W.p) -> Int {
+  return 0
+}
+
+local fn other() -> V {
+  return d
+}
+
+local fn total(reward: Reward) -> Int {
+  var total = 0
+  if reward is itme {
+    total += reward.count
+  }
+  return total
+}
+
+local fn readX(v: V) -> Int {
+  if v is zz {
+    return v.x
+  }
+  return 0
+}
+
+local fn sameCond(v: V) -> Bool {
+  return v is zz and v.x > 0
+}
+
+local fn optPath(c: C) -> Int {
+  if c.w is zz {
+    return c.w.x
+  }
+  return 0
+}
+
+local fn method(v: V) -> Int {
+  if v is zz {
+    return v.dbl()
+  }
+  return 0
+}
+
+local fn methodTwo(v: V) -> Int {
+  if v is zz {
+    return need(v.f())
+  }
+  return 0
+}
+
+local fn twoTypes(v: V) -> Int {
+  if v is zz {
+    return need(v.y)
+  }
+  return 0
+}
+
+local fn passCase(v: V) -> Int {
+  if v is zz {
+    return takeA(v)
+  }
+  return 0
+}
+
+local fn letCopy(v: V) -> Int {
+  if v is zz {
+    let q = v
+    return q.x
+  }
+  return 0
+}
+
+local fn varCopy(v: V) -> Int {
+  if v is zz {
+    var q = v
+    return q.x
+  }
+  return 0
+}
+
+local fn optCopy(c: C) -> Int {
+  if c.w is zz {
+    let q = c.w
+    return q.x
+  }
+  return 0
+}
+
+local fn earlyExit(v: V) -> Int {
+  if not (v is zz) {
+    return 0
+  }
+  return v.x
+}
+
+local fn orCase(v: V) -> Int {
+  if v is zz or v is a {
+    return v.x
+  }
+  return 0
+}
+
+local fn elseIfCase(v: V) -> Int {
+  if v is zz {
+    need(0)
+  } else if v is a {
+    need(1)
+  } else {
+    return 0
+  }
+  return v.x
+}
+
+local fn elseIfSome(v: V) -> Int {
+  if v is zz {
+    need(0)
+  } else if v is yy {
+    need(1)
+  } else {
+    return 0
+  }
+  return v.x
+}
+
+local fn sureFirst(c: C) -> Int {
+  if c.w != none and c.w is zz {
+    return c.w.x
+  }
+  return 0
+}
+
+local fn sureSecond(c: C) -> Int {
+  if c.w is zz and c.w != none {
+    return c.w.x
+  }
+  return 0
+}
+
+local fn sureOuter(c: C) -> Int {
+  if c.w != none {
+    if c.w is zz {
+      return c.w.x
+    }
+  }
+  return 0
+}
+
+local fn readNone(v: V) -> Int {
+  if v is zz {
+    return v.nothere
+  }
+  return 0
+}
+
+local fn methodNone(v: V) -> Int {
+  if v is zz {
+    return v.nomethod()
+  }
+  return 0
+}
+
+local fn wrongUse(v: V) -> String {
+  if v is zz {
+    return v.x
+  }
+  return ""
+}
+
+local fn nested(v: V) -> String {
+  if v is zz {
+    if v is b {
+      return v.y
+    }
+  }
+  return ""
+}
+
+local fn methodArgs(v: V) -> Int {
+  if v is zz {
+    return v.dbl(1)
+  }
+  return 0
+}
+
+local fn methodType(v: V) -> String {
+  if v is zz {
+    return v.dbl()
+  }
+  return ""
+}
+
+local fn methodTwoArgs(v: V) -> Int {
+  if v is zz {
+    return need(v.f(zzarg))
+  }
+  return 0
+}
+
+local fn declaredLocal(v: V) -> Int {
+  if v is zz {
+    let q: V = v
+    return q.x
+  }
+  return 0
+}
+
+local fn varKill(v: V) -> Int {
+  if v is zz {
+    var q = v
+    q = other()
+    return q.x
+  }
+  return 0
+}
+
+local fn afterIf(v: V) -> Int {
+  if v is zz {
+    return 0
+  }
+  return v.x
+}
+
+local fn afterBoth(v: V) -> Int {
+  if v is zz {
+    need(0)
+  } else {
+    need(1)
+  }
+  return v.x
+}
+
+local fn notVariant(r: R) -> Int {
+  if r is zz {
+    return r.x
+  }
+  return 0
+}
+
+local fn otherVariant(v: V) -> Int {
+  if v is zz {
+    return takeW(v)
+  }
+  return 0
+}
+
+local fn otherCase(v: V) -> Int {
+  if v is zz {
+    return takeP(v)
+  }
+  return 0
+}
+
+local fn atV(v: V) -> Int {
+  if v is zz {
+    return v
+  }
+  return 0
+}
+
+local fn takeOptA(a: V.a?) -> Int {
+  return 0
+}
+
+local fn twoTypesStr(v: V) -> String {
+  if v is zz {
+    return v.y
+  }
+  return ""
+}
+
+local fn methodTwoStr(v: V) -> String {
+  if v is zz {
+    return v.f()
+  }
+  return ""
+}
+
+local fn passOptCase(v: V) -> Int {
+  if v is zz {
+    return takeOptA(v)
+  }
+  return 0
+}
+
+local fn lambda(v: V) -> Int {
+  if v is zz {
+    return [1].map(n => v.x).sum()
+  }
+  return 0
+}
+
+local fn otherVariantField(v: V) -> Int {
+  if v is zz {
+    return v.amount
+  }
+  return 0
+}
+
+local fn loopKill(v: V) -> Int {
+  if v is zz {
+    var q = v
+    while need(0) > 0 {
+      q = other()
+    }
+    return q.x
+  }
+  return 0
+}
+
+local variant D {
+  a {
+    dep: Int = 0 @deprecated("old")
+    both: Int = 0 @deprecated("old")
+    mix: Int = 0 @deprecated("old")
+  }
+  b {
+    both: Int = 1 @deprecated("older")
+    mix: Int = 1
+  }
+}
+
+local fn orOther(v: V) -> Int {
+  if v is zz or v is b {
+    return v.x
+  }
+  return 0
+}
+
+local fn orOtherSwapped(v: V) -> Int {
+  if v is b or v is zz {
+    return v.x
+  }
+  return 0
+}
+
+local fn elseIfOther(v: V) -> Int {
+  if v is zz {
+    need(0)
+  } else if v is b {
+    need(1)
+  } else {
+    return 0
+  }
+  return v.x
+}
+
+local fn notOr(v: V) -> Int {
+  if not (v is zz or v is b) {
+    return 0
+  }
+  return v.x
+}
+
+local fn orThree(v: V) -> Int {
+  if v is zz or v is a or v is b {
+    return v.x
+  }
+  return 0
+}
+
+local fn orOtherField(v: V) -> String {
+  if v is zz or v is b {
+    return v.y
+  }
+  return ""
+}
+
+local fn orOtherMethod(v: V) -> Int {
+  if v is zz or v is b {
+    return v.f()
+  }
+  return 0
+}
+
+local fn orOtherPass(v: V) -> Int {
+  if v is zz or v is b {
+    return takeA(v)
+  }
+  return 0
+}
+
+local fn depOne(d: D) -> Int {
+  if d is zz {
+    return d.dep
+  }
+  return 0
+}
+
+local fn depBoth(d: D) -> Int {
+  if d is zz {
+    return d.both
+  }
+  return 0
+}
+
+local fn depMix(d: D) -> Int {
+  if d is zz {
+    return d.mix
+  }
+  return 0
+}
+
+local fn depSure(d: D) -> Int {
+  if d is a {
+    return d.dep
+  }
+  return 0
+}
+
+local fn unsureBoth(c: C) -> Int {
+  if c.w is zz and c.w == nnone {
+    return c.w.x
+  }
+  return 0
+}
+
+local fn unsureBothSwapped(c: C) -> Int {
+  if c.w == nnone and c.w is zz {
+    return c.w.x
+  }
+  return 0
+}
+
+local fn unsureNested(c: C) -> Int {
+  if c.w is zz {
+    if c.w != nnone {
+      return c.w.x
+    }
+  }
+  return 0
+}
+
+local fn unsureNestedSwapped(c: C) -> Int {
+  if c.w != nnone {
+    if c.w is zz {
+      return c.w.x
+    }
+  }
+  return 0
+}
+
+local fn sureBoth(c: C) -> Int {
+  if c.w != none and c.w is zz {
+    if c.w != none {
+      return c.w.x
+    }
+  }
+  return 0
+}
+
+local fn sureBothSwapped(c: C) -> Int {
+  if c.w is zz and c.w != none {
+    if c.w != none {
+      return c.w.x
+    }
+  }
+  return 0
+}
+
+local variant P {
+  a { o: Int? }
+  b
+}
+
+local variant K {
+  a { k: input String? from env "K" }
+  b { k: input String? from env "KB" }
+}
+
+local fn andOr(v: V) -> Int {
+  if v is zz and (v is yy or v is b) {
+    return v.x
+  }
+  return 0
+}
+
+local fn andOrSwapped(v: V) -> Int {
+  if (v is yy or v is b) and v is zz {
+    return v.x
+  }
+  return 0
+}
+
+local fn nestedOr(v: V) -> Int {
+  if v is yy {
+    if v is zz or v is b {
+      return v.x
+    }
+  }
+  return 0
+}
+
+local fn nestedOrSwapped(v: V) -> Int {
+  if v is zz or v is b {
+    if v is yy {
+      return v.x
+    }
+  }
+  return 0
+}
+
+local fn letOr(v: V) -> Int {
+  if v is zz {
+    let q = v
+    if q is yy or q is b {
+      return q.x
+    }
+  }
+  return 0
+}
+
+local fn letOrSwapped(v: V) -> Int {
+  if v is zz or v is b {
+    let q = v
+    if q is yy {
+      return q.x
+    }
+  }
+  return 0
+}
+
+local fn twoOr(v: V) -> Int {
+  if (v is zz or v is a) and (v is yy or v is b) {
+    return v.x
+  }
+  return 0
+}
+
+local fn twoOrSwapped(v: V) -> Int {
+  if (v is yy or v is b) and (v is zz or v is a) {
+    return v.x
+  }
+  return 0
+}
+
+local fn twoOrB(v: V) -> Int {
+  if (v is zz or v is b) and (v is yy or v is b) {
+    return v.x
+  }
+  return 0
+}
+
+local fn andCase(v: V) -> Int {
+  if v is zz and v is b {
+    return v.x
+  }
+  return 0
+}
+
+local fn optField(p: P) -> Int {
+  if p is zz and p.o != none {
+    return need(p.o)
+  }
+  return 0
+}
+
+local fn optFieldNested(p: P) -> Int {
+  if p is zz {
+    if p.o != none {
+      return need(p.o)
+    }
+  }
+  return 0
+}
+
+local fn optFieldUnproved(p: P) -> Int {
+  if p is zz {
+    return need(p.o)
+  }
+  return 0
+}
+
+local fn optFieldAfter(p: P) -> Int {
+  if p is zz and p.o != none {
+    need(0)
+  }
+  return need(p.o)
+}
+
+local fn inputField(kv: K) -> String {
+  if kv is zz {
+    return kv.k ?? ""
+  }
+  return ""
+}
+
+-- findings.txt --
+error[E3605]  a/a.canon:61:16
+  itme is not a case of a.Reward
+
+error[E3605]  a/a.canon:68:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:75:15
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:79:13
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:86:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:93:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:100:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:107:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:114:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:122:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:130:13
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:138:16
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:145:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:152:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:163:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:165:18
+  yy is not a case of a.V
+
+error[E3605]  a/a.canon:174:29
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:181:13
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:189:15
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:197:11
+  zz is not a case of a.V
+
+error[E3003]  a/a.canon:198:14
+  a.V has no field nothere
+
+error[E3605]  a/a.canon:204:11
+  zz is not a case of a.V
+
+error[E3003]  a/a.canon:205:14
+  a.V has no method nomethod
+
+error[E3605]  a/a.canon:211:11
+  zz is not a case of a.V
+
+error[E3002]  a/a.canon:212:12
+  expected String, found Int
+
+error[E3605]  a/a.canon:218:11
+  zz is not a case of a.V
+
+error[E3002]  a/a.canon:220:14
+  expected String, found Int
+
+error[E3605]  a/a.canon:227:11
+  zz is not a case of a.V
+
+error[E3004]  a/a.canon:228:18
+  too many arguments in call to dbl
+
+error[E3605]  a/a.canon:234:11
+  zz is not a case of a.V
+
+error[E3002]  a/a.canon:235:12
+  expected String, found Int
+
+error[E3605]  a/a.canon:241:11
+  zz is not a case of a.V
+
+error[E2102]  a/a.canon:242:21
+  unknown name zzarg
+
+error[E3605]  a/a.canon:248:11
+  zz is not a case of a.V
+
+error[E3003]  a/a.canon:250:14
+  a.V has no field x
+
+error[E3605]  a/a.canon:256:11
+  zz is not a case of a.V
+
+error[E3003]  a/a.canon:259:14
+  a.V has no field x
+
+error[E3605]  a/a.canon:265:11
+  zz is not a case of a.V
+
+error[E3003]  a/a.canon:268:12
+  a.V has no field x
+
+error[E3605]  a/a.canon:272:11
+  zz is not a case of a.V
+
+error[E3003]  a/a.canon:277:12
+  a.V has no field x
+
+error[E3605]  a/a.canon:281:6
+  is needs a variant, found a.R
+
+error[E3003]  a/a.canon:282:14
+  a.R has no field x
+
+error[E3605]  a/a.canon:288:11
+  zz is not a case of a.V
+
+error[E3002]  a/a.canon:289:18
+  expected a.W, found a.V
+
+error[E3605]  a/a.canon:295:11
+  zz is not a case of a.V
+
+error[E3002]  a/a.canon:296:18
+  expected a.W.p, found a.V
+
+error[E3605]  a/a.canon:302:11
+  zz is not a case of a.V
+
+error[E3002]  a/a.canon:303:12
+  expected Int, found a.V
+
+error[E3605]  a/a.canon:313:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:320:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:327:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:334:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:341:11
+  zz is not a case of a.V
+
+error[E3003]  a/a.canon:342:14
+  a.V has no field amount
+
+error[E3605]  a/a.canon:348:11
+  zz is not a case of a.V
+
+error[E3003]  a/a.canon:353:14
+  a.V has no field x
+
+error[E3605]  a/a.canon:371:11
+  zz is not a case of a.V
+
+error[E3003]  a/a.canon:372:14
+  a.V has no field x
+
+error[E3605]  a/a.canon:378:21
+  zz is not a case of a.V
+
+error[E3003]  a/a.canon:379:14
+  a.V has no field x
+
+error[E3605]  a/a.canon:385:11
+  zz is not a case of a.V
+
+error[E3003]  a/a.canon:392:12
+  a.V has no field x
+
+error[E3605]  a/a.canon:396:16
+  zz is not a case of a.V
+
+error[E3003]  a/a.canon:399:12
+  a.V has no field x
+
+error[E3605]  a/a.canon:403:11
+  zz is not a case of a.V
+
+error[E3003]  a/a.canon:404:14
+  a.V has no field x
+
+error[E3605]  a/a.canon:410:11
+  zz is not a case of a.V
+
+error[E3002]  a/a.canon:411:12
+  expected String, found Int
+
+error[E3605]  a/a.canon:417:11
+  zz is not a case of a.V
+
+error[E3002]  a/a.canon:418:12
+  expected Int, found String
+
+error[E3605]  a/a.canon:424:11
+  zz is not a case of a.V
+
+error[E3002]  a/a.canon:425:18
+  expected a.V.a, found a.V
+
+error[E3605]  a/a.canon:431:11
+  zz is not a case of a.D
+
+warning[W3301]  a/a.canon:432:14
+  dep is deprecated: old
+
+error[E3605]  a/a.canon:438:11
+  zz is not a case of a.D
+
+warning[W3301]  a/a.canon:439:14
+  both is deprecated: old
+
+error[E3605]  a/a.canon:445:11
+  zz is not a case of a.D
+
+warning[W3301]  a/a.canon:453:14
+  dep is deprecated: old
+
+error[E3605]  a/a.canon:459:13
+  zz is not a case of a.V
+
+error[E2102]  a/a.canon:459:27
+  unknown name nnone
+
+error[E2102]  a/a.canon:466:13
+  unknown name nnone
+
+error[E3605]  a/a.canon:466:30
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:473:13
+  zz is not a case of a.V
+
+error[E2102]  a/a.canon:474:15
+  unknown name nnone
+
+error[E2102]  a/a.canon:482:13
+  unknown name nnone
+
+error[E3605]  a/a.canon:483:15
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:491:29
+  zz is not a case of a.V
+
+warning[W3401]  a/a.canon:492:8
+  c.w is never none: != has no effect
+
+error[E3605]  a/a.canon:500:13
+  zz is not a case of a.V
+
+warning[W3401]  a/a.canon:501:8
+  c.w is never none: != has no effect
+
+error[E1903]  a/a.canon:514:3
+  variant case K.a declares an input field: input fields are allowed only in records
+
+error[E1903]  a/a.canon:515:3
+  variant case K.b declares an input field: input fields are allowed only in records
+
+error[E3605]  a/a.canon:519:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:519:24
+  yy is not a case of a.V
+
+error[E3605]  a/a.canon:526:12
+  yy is not a case of a.V
+
+error[E3605]  a/a.canon:526:35
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:533:11
+  yy is not a case of a.V
+
+error[E3605]  a/a.canon:534:13
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:542:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:543:13
+  yy is not a case of a.V
+
+error[E3605]  a/a.canon:551:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:553:13
+  yy is not a case of a.V
+
+error[E3605]  a/a.canon:561:11
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:563:13
+  yy is not a case of a.V
+
+error[E3605]  a/a.canon:571:12
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:571:36
+  yy is not a case of a.V
+
+error[E3605]  a/a.canon:578:12
+  yy is not a case of a.V
+
+error[E3605]  a/a.canon:578:36
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:585:12
+  zz is not a case of a.V
+
+error[E3605]  a/a.canon:585:36
+  yy is not a case of a.V
+
+error[E3003]  a/a.canon:586:14
+  a.V has no field x
+
+error[E3605]  a/a.canon:592:11
+  zz is not a case of a.V
+
+error[E3003]  a/a.canon:593:14
+  a.V.b has no field x
+
+error[E3605]  a/a.canon:599:11
+  zz is not a case of a.P
+
+error[E3605]  a/a.canon:606:11
+  zz is not a case of a.P
+
+error[E3605]  a/a.canon:615:11
+  zz is not a case of a.P
+
+error[E3403]  a/a.canon:616:17
+  expected Int, found Int?: prove it is present (!= none, !, ??)
+
+error[E3605]  a/a.canon:622:11
+  zz is not a case of a.P
+
+error[E3003]  a/a.canon:625:17
+  a.P has no field o
+
+error[E3605]  a/a.canon:629:12
+  zz is not a case of a.K
+
+error[E3313]  a/a.canon:630:15
+  k is an input: it has no value at build time
+
+117 errors, 5 warnings in 1 package (…)

@@ -21,7 +21,9 @@ func (c *checker) accept(env *env, e syntax.Expr, s, want types.Type) {
 		conv, ok = intToFloat(s, want), true
 	}
 	if !ok {
-		c.mismatch(env, e, s, want)
+		if !c.someCaseFits(e, want) { // TYPES.md §6.6, DECISIONS 555
+			c.mismatch(env, e, s, want)
+		}
 		return
 	}
 	if conv != nil {

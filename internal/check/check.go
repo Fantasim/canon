@@ -188,7 +188,7 @@ func newChecker(ctx context.Context, proj *project.Project, bags Bags, fold Fold
 		syntaxHeld:   map[syntax.Node]bool{},
 		badLits:      map[syntax.Node]bool{},
 		unrefined:    map[syntax.Node]bool{},
-		unsureState:  unsureState{unsure: map[syntax.Node]types.Type{}},
+		unsureState:  newUnsureState(),
 		refused:      map[*types.Param]types.Type{},
 		unionsOut:    map[*types.LitUnionType]bool{},
 		unionsDue:    map[*types.LitUnionType]unionJob{},
