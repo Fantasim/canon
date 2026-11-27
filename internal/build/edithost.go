@@ -3,6 +3,7 @@ package build
 import (
 	"context"
 
+	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 	"github.com/fantasim/canonlang/internal/wire"
@@ -44,6 +45,13 @@ func (e editHost) Cycle(ctx context.Context, r *value.Ref) {
 	e.a.mu.Lock()
 	defer e.a.mu.Unlock()
 	e.h.ev.Cycle(ctx, r)
+}
+
+// Method runs a @files template's method on self, free, under a's lock (API.md N2).
+func (e editHost) Method(ctx context.Context, fn check.Object, self *value.Record) (value.Value, string, error) {
+	e.a.mu.Lock()
+	defer e.a.mu.Unlock()
+	return e.h.ev.Method(ctx, fn, self)
 }
 
 func (e editHost) Reads(f *types.Field, fields []*types.Field) []int {

@@ -15,3 +15,11 @@ var ErrNoPackage = errors.New("eval: no such package")
 // errNoWorld is an `expect package` whose world could not be built: the test's Builder is no
 // PackageBuilder, its host serves no world, or a value holds a node no let holds.
 var errNoWorld = errors.New("eval: expect package built no world")
+
+// Why Method gave no value (API.md N2, X2); a cancelled run gives the context's error.
+var (
+	ErrNotRunnable    = errors.New("eval: not a sound method without parameters on a record")
+	ErrMethodBudget   = errors.New("eval: the method's free run reached the budget's size")
+	ErrMethodFailed   = errors.New("eval: the method's run stopped at a finding or a poisoned value")
+	ErrMethodInternal = errors.New("eval: the method's run met an internal error")
+)
