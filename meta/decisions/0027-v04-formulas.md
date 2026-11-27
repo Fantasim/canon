@@ -3839,7 +3839,7 @@ helper set per target against it (`/var/tmp/canon-040-plan/P6/cxxtext/text.h`, `
 - [reading] **The evaluator.**
   - `internal/types/format.go:8-43` (`FloatText`: `strconv.FormatFloat(x,'e',-1,bits)` plus the layout) and `45-63` (`DurationText`).
   - `internal/eval/std/format.go:83-101` (`roundAway`, exact through `big.Rat`).
-  - The text follows the static type [probe: Float32 parameter, field or let `0.1` → `"0.1"`; `x + x` (static type Float, TYPES §7.3) → `"0.20000000298023224"`].
+  - The text follows the static type [probe: Float32 parameter, field or let `0.1` → `"0.1"`; `x + x` (static type Float, TYPES §7.3) → `"0.20000000298023224"`]. (Corrected 2026-11-27: `x + x` on a `Float32` has static type `Float32`, so its text is `"0.2"`; the checker, the IR and the evaluator agree. The probe predates F32-CHECK.)
 - [probe] **Corpus of 130,797 doubles:** ±0, subnormals, every power of 2 and 10 with its neighbours, the 1e21 and 1e−7 boundaries, exact ties at each N (odd multiples of 2⁻⁽ᴺ⁺¹⁾), 60 k random bit patterns, 40 k short decimals, 20 k float32 values.
   - node `String(x)` equals the evaluator's canonical text: **0 mismatches**.
   - The evaluator's `.N` (N ∈ {0,1,2,3,5,10,15,17,20}) equals an exact BigInt ties-away reference: **0 of 1,177,173**.

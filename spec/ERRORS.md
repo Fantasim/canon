@@ -27,7 +27,8 @@ other file declares a code or holds message text.
 - **Retired numbers** are never reused: `E1624` and `E1625` (the view `row` item, removed by
   DECISIONS 21), `E8016` (merged into `E8153`), `E8018` (decoders across packages, removed by
   DECISIONS 323: a package reads another package's classes with its own readers), `E9003` (an
-  optional parameter, admitted by DECISIONS 525). `E3014` and `E3319` were referenced once but never
+  optional parameter, admitted by DECISIONS 525), `E9005` (a `Float` or `Duration` in a translated
+  template, admitted by DECISIONS 539). `E3014` and `E3319` were referenced once but never
   defined; their cases are `E6003` and `E3316`.
 
 ---
@@ -1491,7 +1492,6 @@ Owner: CONFORMANCE.md.
 | E9001 | error | ir | CONFORMANCE.md §2.2 | a construct outside the portable subset in a translated function |
 | E9002 | error | ir | CONFORMANCE.md §8 (CODEGEN.md §5.10) | an export fn over finite parameters with more than 8 192 combinations that cannot be translated |
 | E9004 | error | ir | CONFORMANCE.md §2.1 | a translated function returns a type that is not allowed |
-| E9005 | error | ir | CONFORMANCE.md §2.2 | a `Float` or `Duration` interpolated in a translated template |
 | E9006 | error | ir | CONFORMANCE.md §2.1 | a translated function parameter of a type that is not allowed |
 | E9007 | error | ir | CONFORMANCE.md §2.1 | a refinement on a translated parameter or result that cannot be checked at run time |
 | E9008 | error | conform | CONFORMANCE.md §6.1 | a translated method, or a translated function with a structured parameter, that no test of its package calls |
@@ -1517,7 +1517,6 @@ Owner: CONFORMANCE.md.
 | E9004 | stored | fn:Name, typ:Type, owner:Type, method:Name | `translated function {fn} returns {typ}, and export fn {method} of {owner} is stored: a record built at run time has no precomputed results; make {method} a package-level export fn that takes the values it reads` |
 | E9004 | check | fn:Name, typ:Type, owner:Type | `translated function {fn} returns {typ}, and {owner} declares a check: a record built at run time is never checked; return a record without checks, or compute it at build time` |
 | E9004 | input | fn:Name, typ:Type, field:Name | `translated function {fn} returns {typ}, whose field {field} is a runtime input: a record built at run time has no input; return a record without inputs` |
-| E9005 | - | expr:Expr, typ:Type | `{expr} has type {typ}: translated templates may only interpolate String, integer and enum values` |
 | E9006 | param | param:Name, fn:Name, typ:Type | `parameter {param} of {fn} has type {typ}: a translated function takes Bool, integers, Float, Float32, String, Duration and enums, lists and optionals of these, records, optional records and variants; pass the values the body reads as parameters of those types` |
 | E9006 | map | param:Name, fn:Name, typ:Type | `parameter {param} of {fn} has type {typ}: a translated function takes no map; pass the values the body looks up as parameters, or the keys and the values as two lists` |
 | E9006 | list | param:Name, fn:Name, typ:Type | `parameter {param} of {fn} has type {typ}: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads` |
