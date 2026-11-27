@@ -321,7 +321,7 @@ func TestW11aInactiveEditLayer(t *testing.T) {
 		{in: "a:items[b].n", layer: "stage", mode: edit.ModeCanon, file: "a/stage.layer.canon", text: "9"},
 		{in: "a:items[a].n", layer: "stage", mode: edit.ModeCanon, file: "a/stage.layer.canon", text: "3"},
 		{in: "a:items[a]", layer: "stage", mode: edit.ModeCanon, file: "a/stage.layer.canon", text: `{ id: "a", n: 3 }`},
-		{in: "a:rows[7].label", layer: "stage", reason: edit.ReasonLayer}, // §6.4: an amend path starts with a name
+		{in: "a:rows[7].label", layer: "stage", mode: edit.ModeCanon, file: "a/stage.layer.canon"}, // §6.4, DECISIONS 563: `[7].label`
 	})
 	checkEdits(t, lawFixture(t, nil, "a"), []editCase{
 		{in: "a:holder.data.n", layer: "lc", reason: edit.ReasonComputed},
@@ -375,19 +375,19 @@ func TestStackedLayers(t *testing.T) {
 	})
 }
 
-// API.md W11: AddEntry on a root table is an amendment, on a root map none (API.md 6.4: an amend
-// path starts with a name, or a String-keyed keyed list's word key, DECISIONS 450); Set or Reset of
-// a root is not; an enum member has none; a new layer file goes in the package's own directory.
+// API.md W11: AddEntry on a root table or map is an amendment (API.md 6.4: an amend path may start
+// with a key segment, DECISIONS 563); Set or Reset of a root is not; an enum member has none; a new
+// layer file goes in the package's own directory.
 func TestW11RootsMembersAndNewFiles(t *testing.T) {
 	checkEdits(t, lawFixture(t, []string{"dev"}, "a"), []editCase{
 		{in: "a:entries", op: edit.OpAddEntry, layer: "dev", mode: edit.ModeCanon, file: "a/dev.layer.canon"},
-		{in: "a:byColor", op: edit.OpAddEntry, layer: "dev", reason: edit.ReasonLayer},
+		{in: "a:byColor", op: edit.OpAddEntry, layer: "dev", mode: edit.ModeCanon, file: "a/dev.layer.canon"},
 		{in: "a:entries", layer: "dev", reason: edit.ReasonLayer},
 		{in: "a:entries", op: edit.OpReset, layer: "dev", reason: edit.ReasonLayer},
 		{in: "a:Color.red", op: edit.OpRetire, layer: "dev", reason: edit.ReasonLayer},
 		{in: "a:bag.xs[1]", layer: "work", mode: edit.ModeCanon, file: "a/work.layer.canon"},
 		{in: "a:items[b].n", layer: "work", mode: edit.ModeCanon, file: "a/work.layer.canon"},
-		{in: "a:rows[7].label", layer: "work", reason: edit.ReasonLayer},
+		{in: "a:rows[7].label", layer: "work", mode: edit.ModeCanon, file: "a/work.layer.canon"},
 	})
 }
 

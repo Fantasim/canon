@@ -237,29 +237,38 @@ func (x *opCtx) newLayerFile(root, item string) error {
 	return nil
 }
 
-// amendPathText is the path of steps as an amend path, which starts with a name (startsLine), a
-// first key bare; each later key is a Canon key of its container's key type (API.md 6.4).
+// amendPathText is the path of steps as an amend path: a first step bare when a line starts with it
+// (startsLine), else a key segment, as every later key, a Canon key of its container's key type
+// (API.md 6.4; DECISIONS 563); a table entry's key is a String there.
 func amendPathText(steps []Step) (string, bool) {
-	if len(steps) == 0 || !startsLine(steps[0]) {
+	if len(steps) == 0 {
 		return "", false
 	}
 	var b strings.Builder
 	for i, st := range steps {
+		bare := i == 0 && startsLine(st)
 		switch {
+		case i == 0 && !bare && st.Seg.Kind == SegField:
+			b.WriteString(keySegment(KeyLit{Kind: KeyWord, Text: st.Seg.Name, Raw: st.Seg.Name}, types.StringType))
 		case st.Seg.Kind != SegKey:
 			b.WriteString(Path{Segs: []Seg{st.Seg}}.String())
-		case i == 0:
+		case bare:
 			b.WriteString(st.Seg.Key.Text)
 		default:
-			b.WriteString(string(bracketOpen) + amendKeyText(st.Seg.Key, keyTypeIn(st.Container)) + bracketClose)
+			b.WriteString(keySegment(st.Seg.Key, keyTypeIn(st.Container)))
 		}
 	}
 	return strings.TrimPrefix(b.String(), string(fieldMark)), true
 }
 
-// startsLine reports st a step an amend line can start with (API.md 6.4): a field, a table entry, or
-// a keyed list's key whose ref chain ends at a String or a table id, as check's `.k` (DECISIONS 450,
-// 456; EVALUATION.md 9.2), its name a lineWord.
+// keySegment is `[k]`, key lit of type kt as an amend key (API.md 6.4).
+func keySegment(lit KeyLit, kt types.Type) string {
+	return string(bracketOpen) + amendKeyText(lit, kt) + bracketClose
+}
+
+// startsLine reports st a step an amend line starts with bare (API.md 6.4): a field, a table entry,
+// or a keyed list's key whose ref chain ends at a String or a table id, as check's `.k` (DECISIONS
+// 450, 456; EVALUATION.md 9.2), its name a lineWord.
 func startsLine(st Step) bool {
 	if st.Seg.Kind == SegField {
 		return lineWord(st.Seg.Name)

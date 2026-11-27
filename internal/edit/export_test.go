@@ -170,8 +170,8 @@ func TreeOf(s *Snapshot, display string) *syntax.File { return s.tree(display) }
 
 // The ways out of a refusal (DECISIONS 305), as the tests name them.
 const (
-	WayData, WayLoad, WayLiteral, WayNoLayer, WayLine = wayData, wayLoad, wayLiteral, wayNoLayer, wayLine
-	WayFiles, WayOneFile, WayPathOrder                = wayFiles, wayOneFile, wayPathOrder
+	WayData, WayLoad, WayLiteral, WayNoLayer = wayData, wayLoad, wayLiteral, wayNoLayer
+	WayFiles, WayOneFile, WayPathOrder       = wayFiles, wayOneFile, wayPathOrder
 )
 
 // Way is the way out Editable gives a refusal, "" for none (DECISIONS 305).

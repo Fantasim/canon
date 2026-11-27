@@ -164,21 +164,21 @@ func fileText(fsys mapFS, name string) string {
 	return ""
 }
 
-// API.md 6.4 (DECISIONS 450, 456; GRAMMAR.md 3.1): Editable and Apply keep `layer` for a first key no
-// word or no String (an enum); a String word key, a reserved one (`type`, `if`) too, first or below a
-// field, is written, and so is a ref key into a table, whose chain ends at a table id.
+// API.md 6.4 (DECISIONS 450, 456, 563; GRAMMAR.md 3.1): Editable and Apply agree that every first key
+// is written: a String word key, a reserved one (`type`, `if`) too, first or below a field, and a ref
+// key into a table, whose chain ends at a table id, bare; a key no word or no String, as a key segment.
 func TestDecisions450KeyedLineRefusals(t *testing.T) {
 	cases := []struct {
 		editLayer string
 		op        edit.Operation
 		want      edit.Reason
 	}{
-		{"dev", edit.Operation{Kind: edit.OpSet, Path: `k:items["a b"].n`, Value: edit.Int(5)}, edit.ReasonLayer},
+		{"dev", edit.Operation{Kind: edit.OpSet, Path: `k:items["a b"].n`, Value: edit.Int(5)}, edit.ReasonNone},
 		{"dev", edit.Operation{Kind: edit.OpSet, Path: "k:items[type].n", Value: edit.Int(5)}, edit.ReasonNone},
 		{"dev", edit.Operation{Kind: edit.OpSet, Path: "k:items[if].n", Value: edit.Int(5)}, edit.ReasonNone},
-		{"dev", edit.Operation{Kind: edit.OpSet, Path: "k:tones[red].n", Value: edit.Int(5)}, edit.ReasonLayer},
+		{"dev", edit.Operation{Kind: edit.OpSet, Path: "k:tones[red].n", Value: edit.Int(5)}, edit.ReasonNone},
 		{"dev", edit.Operation{Kind: edit.OpSet, Path: "k:links[a].n", Value: edit.Int(5)}, edit.ReasonNone}, // DECISIONS 456
-		{"dev", edit.Operation{Kind: edit.OpSet, Path: `k:items["a b"]`, Value: edit.Source(`{ id: "a b", n: 5 }`)}, edit.ReasonLayer},
+		{"dev", edit.Operation{Kind: edit.OpSet, Path: `k:items["a b"]`, Value: edit.Source(`{ id: "a b", n: 5 }`)}, edit.ReasonNone},
 		{"dev", edit.Operation{Kind: edit.OpSet, Path: "k:items[a].n", Value: edit.Int(5)}, edit.ReasonNone},
 		{"dev", edit.Operation{Kind: edit.OpSet, Path: "k:box.items[a].n", Value: edit.Int(5)}, edit.ReasonNone},
 	}

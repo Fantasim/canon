@@ -1,0 +1,52 @@
+EVALUATION.md §9.2, DECISIONS 563 (D-AMENDHEAD): a first `[#n]` on a top-level keyed list, table or map warns W1912 at the segment, as a later one does; on a plain list it is accepted.
+-- a/a.canon --
+package a
+
+local enum Kind { a, b }
+
+local record E {
+  k: Kind
+  w: Int = 0
+}
+
+local record T {
+  w: Int = 0
+}
+
+local let es: [E] keyed by k = [{ k: a }]
+
+local let tb: table T = { x {} }
+
+local let m: {String: Int} = { "k": 1 }
+
+local let xs: [Int] = [1]
+-- a/dev.layer.canon --
+package a
+layer dev
+
+amend es {
+  [#0].w: 1
+}
+
+amend tb {
+  [#0].w: 2
+}
+
+amend m {
+  [#0]: 3
+}
+
+amend xs {
+  [#0]: 4
+}
+-- findings.txt --
+warning[W1912]  a/dev.layer.canon:5:3
+  amend path [#0] selects an entry by position, and the entry at a position changes when entries are added or entry files move: select it by key
+
+warning[W1912]  a/dev.layer.canon:9:3
+  amend path [#0] selects an entry by position, and the entry at a position changes when entries are added or entry files move: select it by key
+
+warning[W1912]  a/dev.layer.canon:13:3
+  amend path [#0] selects an entry by position, and the entry at a position changes when entries are added or entry files move: select it by key
+
+0 errors, 3 warnings in 1 package (…)

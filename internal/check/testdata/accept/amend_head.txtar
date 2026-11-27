@@ -1,0 +1,83 @@
+EVALUATION.md §9.2, GRAMMAR.md §5.7, DECISIONS 563 (D-AMENDHEAD): an amend path that starts with `[` names a key, element or position of the let itself: an entry of a top-level enum-, Int- or String-keyed list, list, table or map is amended.
+-- a/a.canon --
+package a
+
+local enum Kind { a, b }
+
+local record E {
+  k: Kind
+  w: Int = 0
+}
+
+local record N {
+  n: Int
+  w: Int = 0
+}
+
+local record S {
+  id: String
+  w: Int = 0
+}
+
+local record T {
+  w: Int = 0
+}
+
+local let es: [E] keyed by k = [{ k: a }, { k: b }]
+
+local let ns: [N] keyed by n = [{ n: 1 }, { n: -1 }]
+
+local let ss: [S] keyed by id = [{ id: "and" }, { id: "a b" }]
+
+local let xs: [T] = [{}, {}]
+
+local let ints: [Int] = [1, 2, 3]
+
+local let tb: table T = { x {}, and {} }
+
+local let m: {String: Int} = { "k": 1 }
+
+local let byKind: {Kind: T} = { a: {} }
+-- a/dev.layer.canon --
+package a
+layer dev
+
+amend es {
+  [a].w: 1
+  [Kind.b].w: 2
+}
+
+amend ns {
+  [1].w: 3
+  [-1].w: 4
+}
+
+amend ss {
+  ["and"].w: 5
+  ["a b"]: { id: "a b", w: 6 }
+}
+
+amend xs {
+  [0].w: 7
+  [-1].w: 8
+}
+
+amend ints {
+  [#0]: 9
+  [1]: 10
+}
+
+amend tb {
+  [x].w: 11
+  ["and"].w: 12
+}
+
+amend m {
+  ["k"]: 13
+  ["new"]: 14
+}
+
+amend byKind {
+  [a].w: 15
+  [b]: { w: 16 }
+}

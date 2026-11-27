@@ -1,0 +1,44 @@
+EVALUATION.md §9.2, DECISIONS 563 (D-AMENDHEAD), 564 (D-AMENDTABLEKEY): a path that starts with `[` names a key, element or position of the let itself, so it is E1905 at the segment on a let that holds no collection (a scalar's let has no path; a record's let is amended by field), and a first `[k]` on a table names a Canon word.
+-- a/a.canon --
+package a
+
+local record T {
+  w: Int = 0
+}
+
+local let n: Int = 1
+
+local let r: T = {}
+
+local let tb: table T = { x {} }
+-- a/dev.layer.canon --
+package a
+layer dev
+
+amend n {
+  [0]: 2
+}
+
+amend r {
+  ["w"]: 3
+  [#0]: 4
+}
+
+amend tb {
+  ["a b"]: { w: 5 }
+  ["y"]: { w: 6 }
+}
+-- findings.txt --
+error[E1905]  a/dev.layer.canon:5:3
+  amend path [0]: no such field
+
+error[E1905]  a/dev.layer.canon:9:3
+  amend path ["w"]: no such field
+
+error[E1905]  a/dev.layer.canon:10:3
+  amend path [#0]: no such field
+
+error[E1905]  a/dev.layer.canon:14:3
+  amend path ["a b"]: a b is not a valid table key (a Canon word)
+
+4 errors, 0 warnings in 1 package (…)

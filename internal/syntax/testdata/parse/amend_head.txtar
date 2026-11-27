@@ -1,0 +1,110 @@
+GRAMMAR.md §5.7, DECISIONS 563 (D-AMENDHEAD): an amend path starts with a word, a key `[k]` or a position `[#n]`; a line starting with `[` starts a new item (GRAMMAR.md §3.1 rule 3).
+-- a/dev.layer.canon --
+package a
+layer dev
+
+amend es {
+  [a].w: 1
+  [Kind.b].w: 2
+}
+
+amend ns {
+  [1].w: 3
+  [-1]: { n: -1, w: 0 }
+}
+
+amend xs {
+  [#0].w: 4
+  [0].w: 5
+}
+
+amend tb {
+  ["and"].w: 6
+  x.w: 7
+}
+
+amend m {
+  ["k"]: 8
+  [#1]: 9
+}
+-- ast --
+== a/dev.layer.canon
+File: File FileKind=layer @1:1-28:1
+  Package: QualifiedName a @1:9-1:10
+  Layer: Ident dev @2:7-2:10
+  Amends[0]: AmendBlock @4:1-7:2
+    Target: Ident es @4:7-4:9
+    Items[0]: Amendment @5:3-5:11
+      Path[0]: AmendSegment @5:3-5:6
+        Key: IdentExpr a @5:4-5:5
+      Path[1]: AmendSegment @5:6-5:8
+        Name: Ident w @5:7-5:8
+      Value: IntLit Value=1 @5:10-5:11
+    Items[1]: Amendment @6:3-6:16
+      Path[0]: AmendSegment @6:3-6:11
+        Key: SelectorExpr @6:4-6:10
+          X: IdentExpr Kind @6:4-6:8
+          Name: Ident b @6:9-6:10
+      Path[1]: AmendSegment @6:11-6:13
+        Name: Ident w @6:12-6:13
+      Value: IntLit Value=2 @6:15-6:16
+  Amends[1]: AmendBlock @9:1-12:2
+    Target: Ident ns @9:7-9:9
+    Items[0]: Amendment @10:3-10:11
+      Path[0]: AmendSegment @10:3-10:6
+        Key: IntLit Value=1 @10:4-10:5
+      Path[1]: AmendSegment @10:6-10:8
+        Name: Ident w @10:7-10:8
+      Value: IntLit Value=3 @10:10-10:11
+    Items[1]: Amendment @11:3-11:24
+      Path[0]: AmendSegment @11:3-11:7
+        Key: IntLit Value=-1 @11:4-11:6
+      Value: BraceLit @11:9-11:24
+        Items[0]: FieldItem @11:11-11:16
+          Name: Ident n @11:11-11:12
+          Value: IntLit Value=-1 @11:14-11:16
+        Items[1]: FieldItem @11:18-11:22
+          Name: Ident w @11:18-11:19
+          Value: IntLit Value=0 @11:21-11:22
+  Amends[2]: AmendBlock @14:1-17:2
+    Target: Ident xs @14:7-14:9
+    Items[0]: Amendment @15:3-15:12
+      Path[0]: AmendSegment @15:3-15:7
+        Position: IntLit Value=0 @15:5-15:6
+      Path[1]: AmendSegment @15:7-15:9
+        Name: Ident w @15:8-15:9
+      Value: IntLit Value=4 @15:11-15:12
+    Items[1]: Amendment @16:3-16:11
+      Path[0]: AmendSegment @16:3-16:6
+        Key: IntLit Value=0 @16:4-16:5
+      Path[1]: AmendSegment @16:6-16:8
+        Name: Ident w @16:7-16:8
+      Value: IntLit Value=5 @16:10-16:11
+  Amends[3]: AmendBlock @19:1-22:2
+    Target: Ident tb @19:7-19:9
+    Items[0]: Amendment @20:3-20:15
+      Path[0]: AmendSegment @20:3-20:10
+        Key: StringLit @20:4-20:9
+          Parts[0]: text "and"
+      Path[1]: AmendSegment @20:10-20:12
+        Name: Ident w @20:11-20:12
+      Value: IntLit Value=6 @20:14-20:15
+    Items[1]: Amendment @21:3-21:9
+      Path[0]: AmendSegment @21:3-21:4
+        Name: Ident x @21:3-21:4
+      Path[1]: AmendSegment @21:4-21:6
+        Name: Ident w @21:5-21:6
+      Value: IntLit Value=7 @21:8-21:9
+  Amends[4]: AmendBlock @24:1-27:2
+    Target: Ident m @24:7-24:8
+    Items[0]: Amendment @25:3-25:11
+      Path[0]: AmendSegment @25:3-25:8
+        Key: StringLit @25:4-25:7
+          Parts[0]: text "k"
+      Value: IntLit Value=8 @25:10-25:11
+    Items[1]: Amendment @26:3-26:10
+      Path[0]: AmendSegment @26:3-26:7
+        Position: IntLit Value=1 @26:5-26:6
+      Value: IntLit Value=9 @26:9-26:10
+== findings
+0 errors, 0 warnings in 1 package (…)

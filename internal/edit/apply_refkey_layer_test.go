@@ -226,9 +226,9 @@ func TestDecisions456RefKeyStartsLine(t *testing.T) {
 	}
 }
 
-// API.md 6.4 (DECISIONS 450, 456): Editable and Apply agree: a word key of a list keyed by a ref
-// whose chain ends at a String or a table id starts a line; one whose chain ends at an enum,
-// one level down or two, stays `layer`.
+// API.md 6.4 (DECISIONS 450, 456, 563): Editable and Apply agree: a word key of a list keyed by a ref
+// whose chain ends at a String or a table id starts a line bare; one whose chain ends at an enum,
+// one level down or two, starts it as a key segment.
 func TestDecisions456RefKeyLineRefusals(t *testing.T) {
 	cases := []struct {
 		path string
@@ -238,9 +238,9 @@ func TestDecisions456RefKeyLineRefusals(t *testing.T) {
 		{"a:ts[x].w", edit.ReasonNone},
 		{"a:vs[x].w", edit.ReasonNone},
 		{"a:ws[x].w", edit.ReasonNone},
-		{"a:ds[x].w", edit.ReasonLayer},
-		{"a:dds[x].w", edit.ReasonLayer},
-		{"a:cs[x].w", edit.ReasonLayer},
+		{"a:ds[x].w", edit.ReasonNone},
+		{"a:dds[x].w", edit.ReasonNone},
+		{"a:cs[x].w", edit.ReasonNone},
 	}
 	for _, c := range cases {
 		t.Run(c.path, func(t *testing.T) {
@@ -302,30 +302,36 @@ func TestDecisions310RenameRewritesLayerKeys(t *testing.T) {
 	}
 }
 
-// API.md 6.4, W11 (DECISIONS 305, 310; GRAMMAR.md 3.1 rule 3): a Rename leaving a line that starts
-// with a key no amend line can spell (no word, or a word continuing the line above) is `layer`,
-// naming the line, its file and layer; under an edit layer every Rename is `layer`.
+// API.md 6.4, W11, E11 (DECISIONS 310, 563; GRAMMAR.md 3.1 rule 3): a Rename to a key no amend line
+// starts with bare (no word, or a word continuing the line above) writes the line's first key as a key
+// segment, a layer active or not; under an edit layer every Rename is `layer`.
 func TestDecisions310RenameLayerRefusals(t *testing.T) {
 	cases := []struct {
 		key, editLayer string
 		layers         []string
-		line           bool // the refusal names dev's line
+		line           string // dev's line after the Rename; none when it is refused
 	}{
-		{"z z", "", nil, true},
-		{"z z", "", []string{"dev"}, true},
-		{"in", "", nil, true},
-		{"where", "", []string{"dev"}, true},
-		{"z", "dev", nil, false},
-		{"z", "dev", []string{"dev"}, false},
+		{"z z", "", nil, `["z z"].w: 3`},
+		{"z z", "", []string{"dev"}, `["z z"].w: 3`},
+		{"in", "", nil, `["in"].w: 3`},
+		{"where", "", []string{"dev"}, `["where"].w: 3`},
+		{"z", "dev", nil, ""},
+		{"z", "dev", []string{"dev"}, ""},
 	}
 	for _, c := range cases {
 		t.Run(c.key+" "+c.editLayer+" layers="+strings.Join(c.layers, ","), func(t *testing.T) {
 			s := open(t, ssAlone, c.layers, c.editLayer, "a")
 			op := edit.Operation{Kind: edit.OpRename, Path: "a:ss[x]", Key: edit.Key(c.key)}
-			_, err := edit.Apply(context.Background(), s.env, s.snap, edit.Request{Ops: []edit.Operation{op}})
-			ne := checkReason(t, err, edit.ReasonLayer)
-			if c.line && (ne == nil || ne.Layer != "dev" || ne.File != "a/dev.layer.canon" || !slices.Equal(ne.Refs, []string{"a:ss.x.w"})) {
-				t.Errorf("refusal %+v, want it to name dev's line a:ss.x.w in a/dev.layer.canon (DECISIONS 305)", ne)
+			plan, err := edit.Apply(context.Background(), s.env, s.snap, edit.Request{Ops: []edit.Operation{op}})
+			if c.line == "" {
+				checkReason(t, err, edit.ReasonLayer)
+				return
+			}
+			if err != nil {
+				t.Fatalf("Rename a:ss[x] to %q: %v, want it written (DECISIONS 563)", c.key, err)
+			}
+			if got := fileText(written(ssAlone, plan), refKeyLayerFile); !strings.Contains(got, "\n  "+c.line+"\n") {
+				t.Errorf("%s holds:\n%s\nwant the line %s", refKeyLayerFile, got, c.line)
 			}
 		})
 	}
@@ -349,9 +355,9 @@ func checkReason(t *testing.T, err error, want edit.Reason) *edit.NotEditableErr
 	return ne
 }
 
-// API.md 6.4, W11 (DECISIONS 310, 450; GRAMMAR.md 2.3, 3.1 rule 3, 5.7): every reserved word starts
-// an amend line, of a table or a String-keyed list, written by a Set or a Rename, except the six that
-// continue the line above (`and or in is else where`), which are `layer`; what is written checks clean.
+// API.md 6.4, W11, E11 (DECISIONS 310, 450, 484, 563; GRAMMAR.md 3.1 rule 3): every reserved word starts
+// a table's or String-keyed list's amend line by a Set or a Rename; the six that continue the line
+// above start it as a key segment, `["and"]`; what is written checks clean, and its Undo applies.
 func TestReservedWordsStartLines(t *testing.T) {
 	for k := syntax.KwAnd; k < syntax.TokenKindCount; k++ {
 		w := k.String()
@@ -364,14 +370,17 @@ func TestReservedWordsStartLines(t *testing.T) {
 			t.Run(w+" "+c.name, func(t *testing.T) {
 				s := open(t, c.fsys, nil, c.editLayer, "a")
 				plan, err := edit.Apply(context.Background(), s.env, s.snap, edit.Request{Ops: []edit.Operation{c.op}})
-				if continues {
-					checkReason(t, err, edit.ReasonLayer)
-					return
-				}
 				if err != nil {
 					t.Fatalf("%v: %v, want it written", c.op, err)
 				}
-				checkRefKeyClean(t, written(c.fsys, plan))
+				after := written(c.fsys, plan)
+				if seg := `["` + w + `"].w: ` + c.w; continues && !strings.Contains(fileText(after, refKeyLayerFile), seg) {
+					t.Errorf("%s holds:\n%s\nwant the line %s (DECISIONS 563)", refKeyLayerFile, fileText(after, refKeyLayerFile), seg)
+				}
+				checkRefKeyClean(t, after)
+				if continues {
+					checkUndo(t, goldenCase{fsys: c.fsys, pkgs: []string{"a"}, editLayer: c.editLayer}, []edit.Operation{c.op}, plan)
+				}
 			})
 		}
 	}
@@ -380,6 +389,7 @@ func TestReservedWordsStartLines(t *testing.T) {
 // wordCase is an op that writes word w at the start of a second line of dev.
 type wordCase struct {
 	name, editLayer string
+	w               string // the value of the line w starts
 	fsys            mapFS
 	op              edit.Operation
 }
@@ -398,10 +408,10 @@ func wordCases(w string) []wordCase {
 	renamedList := strings.Replace(list, `, { id: "`+w+`" }`, "", 1)
 	renamedTable := strings.Replace(table, "\n\n/// Its last entry.\nentry tb."+w+" {}", "", 1)
 	return []wordCase{
-		{"list Set", "dev", law(list, "ss", "k.w: 1"), edit.Operation{Kind: edit.OpSet, Path: "a:ss[" + w + "].w", Value: edit.Int(5)}},
-		{"list Rename", "", law(renamedList, "ss", "k.w: 1", "x.w: 3"), edit.Operation{Kind: edit.OpRename, Path: "a:ss[x]", Key: edit.Key(w)}},
-		{"table Set", "dev", law(table, "tb", "k.w: 1"), edit.Operation{Kind: edit.OpSet, Path: "a:tb." + w + ".w", Value: edit.Int(5)}},
-		{"table Rename", "", law(renamedTable, "tb", "k.w: 1", "x.w: 3"), edit.Operation{Kind: edit.OpRename, Path: "a:tb.x", Key: edit.Key(w)}},
+		{"list Set", "dev", "5", law(list, "ss", "k.w: 1"), edit.Operation{Kind: edit.OpSet, Path: "a:ss[" + w + "].w", Value: edit.Int(5)}},
+		{"list Rename", "", "3", law(renamedList, "ss", "k.w: 1", "x.w: 3"), edit.Operation{Kind: edit.OpRename, Path: "a:ss[x]", Key: edit.Key(w)}},
+		{"table Set", "dev", "5", law(table, "tb", "k.w: 1"), edit.Operation{Kind: edit.OpSet, Path: "a:tb." + w + ".w", Value: edit.Int(5)}},
+		{"table Rename", "", "3", law(renamedTable, "tb", "k.w: 1", "x.w: 3"), edit.Operation{Kind: edit.OpRename, Path: "a:tb.x", Key: edit.Key(w)}},
 	}
 }
 

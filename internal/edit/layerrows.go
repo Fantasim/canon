@@ -36,7 +36,7 @@ func layerRow(j *judge) Reason {
 	}
 	amendable := j.op == OpSet || j.op == OpReset || j.op == OpAddEntry || j.op == OpRemove && j.removable()
 	rootValue := len(j.res.Steps) == 0 && j.op != OpAddEntry // an entry added to a root table is an amendment (EVALUATION.md §9.3)
-	if !amendable || rootValue || j.res.root.obj.Kind() != check.ObjLet || j.siteRefuses() || j.noAmendForm() || j.unseenEntry() || j.unseenLine() {
+	if !amendable || rootValue || j.res.root.obj.Kind() != check.ObjLet || j.siteRefuses() || j.unseenEntry() || j.unseenLine() {
 		return ReasonLayer
 	}
 	return ReasonNone
@@ -156,12 +156,9 @@ func dropsOut(res resolution) bool {
 }
 
 // undoSetReason is the reason the Undo's Set writing the path's line back gets once its value is
-// base, judged by j's rows: a new line no amend path names when its first step starts none (API.md
-// E22, 6.4; startsLine), `layered` where another layer amends it (log-2026-11-01 EDIT-OWED round 7).
+// base, judged by j's rows (API.md E22): `layered` where another layer amends it (log-2026-11-01
+// EDIT-OWED round 7).
 func (j *judge) undoSetReason(res resolution, base value.Value) Reason {
-	if !startsLine(res.Steps[0]) {
-		return ReasonLayer
-	}
 	res.Steps = slices.Clone(res.Steps)
 	res.Steps[len(res.Steps)-1].Value = base
 	res.Target = base
@@ -197,18 +194,4 @@ func (j *judge) newLine() bool {
 // apply: no path reaches the entry to undo it (API.md W11a; DECISIONS 273).
 func (j *judge) unseenEntry() bool {
 	return j.op == OpAddEntry && !j.s.layerActive(j.layer) && j.newLine()
-}
-
-// noAmendForm reports a Set or AddEntry that writes a new amendment line whose path cannot start
-// with a name (startsLine): below a root map or list (except a String-keyed list's word key,
-// DECISIONS 450), or an entry of a root map (API.md 6.4, GRAMMAR.md 5.7).
-func (j *judge) noAmendForm() bool {
-	if (j.op != OpSet && j.op != OpAddEntry) || !j.newLine() {
-		return false
-	}
-	if len(j.res.Steps) > 0 {
-		return !startsLine(j.res.Steps[0])
-	}
-	_, isMap := j.res.Target.(*value.Map)
-	return isMap
 }

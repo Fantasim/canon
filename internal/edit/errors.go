@@ -160,7 +160,6 @@ const (
 	wayLoad      = "edit the data file directly, or replace the load(…) with a literal"
 	wayLiteral   = "replace the expression with a literal"
 	wayNoLayer   = "make the edit without an edit layer"
-	wayLine      = "remove that line first"
 	wayFiles     = "give the let a @files template, so a re-added entry has a path"
 	wayFix       = "fix the fields its @files template reads, its methods or the template, so a re-added entry has a path"
 	wayOneFile   = "remove @files from the let: a single-file load holds every element in its one file"

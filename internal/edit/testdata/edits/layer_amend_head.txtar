@@ -1,0 +1,164 @@
+API.md §6.4, W11 (DECISIONS 563, D-AMENDHEAD; GRAMMAR.md §5.7): a first step whose key cannot
+start a line bare is written as a key segment, `["and"]`, `[a]`, `[3]`, instead of refusing
+`layer`: an element of a top-level enum-, Int- or String-keyed list, a plain list's element, an
+entry of a top-level table or map, and a new map entry; a String-keyed list's word key that
+starts a line stays bare (DECISIONS 450).
+-- options --
+pkgs: p
+layers: dev
+editLayer: dev
+-- edit.json --
+{"ops": [
+  {"op": "set", "path": "es[a].w", "value": 1},
+  {"op": "set", "path": "ns[3].w", "value": 2},
+  {"op": "set", "path": "ns[-1].w", "value": 3},
+  {"op": "set", "path": "xs[0].w", "value": 4},
+  {"op": "set", "path": "ss[and].w", "value": 5},
+  {"op": "set", "path": "ss[\"a b\"].w", "value": 6},
+  {"op": "set", "path": "ss[k].w", "value": 7},
+  {"op": "set", "path": "tb.and.w", "value": 8},
+  {"op": "set", "path": "m[\"a b\"]", "value": 9},
+  {"op": "addEntry", "path": "m", "key": "new", "value": 10},
+  {"op": "addEntry", "path": "tb", "key": "or", "source": "{ w: 11 }"}
+]}
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- p/p.canon --
+package p
+
+/// A kind.
+enum Kind { a, b }
+
+/// By kind.
+record E {
+  /// Its kind.
+  k: Kind
+  /// A weight.
+  w: Int = 0
+}
+
+/// By number.
+record N {
+  /// Its number.
+  n: Int
+  /// A weight.
+  w: Int = 0
+}
+
+/// By name.
+record S {
+  /// Its name.
+  id: String
+  /// A weight.
+  w: Int = 0
+}
+
+/// A weight alone.
+record T {
+  /// A weight.
+  w: Int = 0
+}
+
+/// By kind.
+let es: [E] keyed by k = [{ k: a }, { k: b }]
+
+/// By number.
+let ns: [N] keyed by n = [{ n: 3 }, { n: -1 }]
+
+/// Plain.
+let xs: [T] = [{}, {}]
+
+/// By name.
+let ss: [S] keyed by id = [{ id: "and" }, { id: "a b" }, { id: "k" }]
+
+/// A table.
+let tb: table T = { x {}, and {} }
+
+/// A map.
+let m: {String: Int} = { "a b": 1 }
+-- p/dev.layer.canon --
+package p
+layer dev
+
+amend tb {
+  x.w: 1
+}
+-- result.json --
+{
+  "changes": [
+    {
+      "kind": "modified",
+      "path": "p/dev.layer.canon"
+    }
+  ],
+  "undo": [
+    {
+      "op": "remove",
+      "path": "p:tb.or"
+    },
+    {
+      "op": "remove",
+      "path": "p:m[new]"
+    },
+    {
+      "op": "reset",
+      "path": "p:m[\"a b\"]"
+    },
+    {
+      "op": "reset",
+      "path": "p:tb.and.w"
+    },
+    {
+      "op": "reset",
+      "path": "p:ss[k].w"
+    },
+    {
+      "op": "reset",
+      "path": "p:ss[\"a b\"].w"
+    },
+    {
+      "op": "reset",
+      "path": "p:ss[and].w"
+    },
+    {
+      "op": "reset",
+      "path": "p:xs[0].w"
+    },
+    {
+      "op": "reset",
+      "path": "p:ns[-1].w"
+    },
+    {
+      "op": "reset",
+      "path": "p:ns[3].w"
+    },
+    {
+      "op": "reset",
+      "path": "p:es[a].w"
+    }
+  ],
+  "touched": [
+    "p"
+  ]
+}
+-- after/p/dev.layer.canon --
+package p
+layer dev
+
+amend tb {
+  x.w: 1
+  ["and"].w: 8
+  ["or"]: { w: 11 }
+}
+
+amend es { [a].w: 1 }
+
+amend ns { [3].w: 2, [-1].w: 3 }
+
+amend xs { [0].w: 4 }
+
+amend ss { ["and"].w: 5, ["a b"].w: 6, k.w: 7 }
+
+amend m { ["a b"]: 9, ["new"]: 10 }

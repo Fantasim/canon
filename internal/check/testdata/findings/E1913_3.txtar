@@ -1,0 +1,42 @@
+EVALUATION.md §9.3 (E1913, static form), DECISIONS 563 (D-AMENDHEAD): a line whose first segment names an element of a top-level keyed list keeps its key, whole or alone, as a later segment's line does.
+-- a/a.canon --
+package a
+
+local enum Kind { a, b, c }
+
+local record E {
+  k: Kind
+  w: Int = 0
+}
+
+local record N {
+  n: Int
+  w: Int = 0
+}
+
+local let es: [E] keyed by k = [{ k: a }, { k: b }]
+
+local let ns: [N] keyed by n = [{ n: 1 }]
+-- a/dev.layer.canon --
+package a
+layer dev
+
+amend es {
+  [a]: { k: c, w: 1 }
+  [b].k: c
+}
+
+amend ns {
+  [1]: { n: 2 }
+}
+-- findings.txt --
+error[E1913]  a/dev.layer.canon:5:13
+  amend path [a]: the element's key c is not a, the key its path names
+
+error[E1913]  a/dev.layer.canon:6:10
+  amend path [b].k: the element's key c is not b, the key its path names
+
+error[E1913]  a/dev.layer.canon:10:13
+  amend path [1]: the element's key 2 is not 1, the key its path names
+
+3 errors, 0 warnings in 1 package (…)

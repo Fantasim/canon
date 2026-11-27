@@ -1,0 +1,47 @@
+EVALUATION.md §9.2, DECISIONS 563 (D-AMENDHEAD): a first segment is compared by its canonical form as any later one, so a word and a key naming one entry of a top-level table or String-keyed list are one path.
+-- a/a.canon --
+package a
+
+local record S {
+  id: String
+  w: Int = 0
+}
+
+local record T {
+  w: Int = 0
+}
+
+local let ss: [S] keyed by id = [{ id: "a" }]
+
+local let tb: table T = { x {} }
+
+local let xs: [Int] = [1, 2]
+-- a/dev.layer.canon --
+package a
+layer dev
+
+amend ss {
+  a.w: 1
+  ["a"].w: 2
+}
+
+amend tb {
+  x.w: 3
+  [x]: { w: 4 }
+}
+
+amend xs {
+  [0]: 5
+  [#0]: 6
+}
+-- findings.txt --
+error[E1908]  a/dev.layer.canon:6:3
+  amend path ["a"].w is set twice in layer dev
+
+error[E1908]  a/dev.layer.canon:11:3
+  amend path [x] overlaps x.w in layer dev
+
+error[E1908]  a/dev.layer.canon:16:3
+  amend path [#0] is set twice in layer dev
+
+3 errors, 0 warnings in 1 package (…)

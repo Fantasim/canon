@@ -1,0 +1,120 @@
+API.md §6.4, W11, W11a (DECISIONS 563, D-AMENDHEAD; EVALUATION.md §9.2): a line of the edit layer
+whose path starts with a key or a position names its path as any line does: a Set of that path,
+or of a path inside its literal, edits the line in place, and a Reset removes it (its block with it
+when it is the block's only line).
+-- options --
+pkgs: p
+layers: dev
+editLayer: dev
+-- edit.json --
+{"ops": [
+  {"op": "set", "path": "ns[3].w", "value": 5},
+  {"op": "set", "path": "es[b].w", "value": 6},
+  {"op": "reset", "path": "xs[0]"},
+  {"op": "set", "path": "m[\"a b\"]", "value": 7}
+]}
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- p/p.canon --
+package p
+
+/// A kind.
+enum Kind { a, b }
+
+/// By kind.
+record E {
+  /// Its kind.
+  k: Kind
+  /// A weight.
+  w: Int = 0
+}
+
+/// By number.
+record N {
+  /// Its number.
+  n: Int
+  /// A weight.
+  w: Int = 0
+}
+
+/// By kind.
+let es: [E] keyed by k = [{ k: a }, { k: b }]
+
+/// By number.
+let ns: [N] keyed by n = [{ n: 3 }, { n: -1 }]
+
+/// Plain.
+let xs: [Int] = [1, 2]
+
+/// A map.
+let m: {String: Int} = { "a b": 1 }
+-- p/dev.layer.canon --
+package p
+layer dev
+
+amend ns {
+  [3].w: 1
+}
+
+amend es {
+  [b]: { k: b, w: 2 }
+}
+
+amend xs {
+  [#0]: 3
+}
+
+amend m {
+  ["a b"]: 4
+}
+-- result.json --
+{
+  "changes": [
+    {
+      "kind": "modified",
+      "path": "p/dev.layer.canon"
+    }
+  ],
+  "undo": [
+    {
+      "op": "set",
+      "path": "p:m[\"a b\"]",
+      "source": "4"
+    },
+    {
+      "op": "set",
+      "path": "p:xs[0]",
+      "source": "3"
+    },
+    {
+      "op": "set",
+      "path": "p:es[b].w",
+      "source": "2"
+    },
+    {
+      "op": "set",
+      "path": "p:ns[3].w",
+      "source": "1"
+    }
+  ],
+  "touched": [
+    "p"
+  ]
+}
+-- after/p/dev.layer.canon --
+package p
+layer dev
+
+amend ns {
+  [3].w: 5
+}
+
+amend es {
+  [b]: { k: b, w: 6 }
+}
+
+amend m {
+  ["a b"]: 7
+}

@@ -24,16 +24,16 @@ func (p *parser) amendBlock() *AmendBlock {
 	return a
 }
 
-// amendment is { DOC } amendPath ":" expr, amendPath being WORD { "." WORD | "[" expr "]" |
-// "[" "#" INT "]" }.
+// amendment is { DOC } amendPath ":" expr, amendPath being ( WORD | "[" expr "]" | "[" "#" INT
+// "]" ) { "." WORD | "[" expr "]" | "[" "#" INT "]" } (DECISIONS 563).
 func (p *parser) amendment() *Amendment {
 	start := p.pos
 	m := &Amendment{Doc: p.doc(start)}
-	first := p.word()
+	first := p.amendHead()
 	if first == nil {
 		return nil
 	}
-	m.Path = append(m.Path, &AmendSegment{Bounds: first.Bounds, Name: first})
+	m.Path = append(m.Path, first)
 	for p.at(TokDot) || p.at(TokLBrack) {
 		seg := p.amendSegment()
 		if seg == nil {
@@ -47,6 +47,18 @@ func (p *parser) amendment() *Amendment {
 	m.Value = p.expr()
 	m.Bounds = p.from(start)
 	return m
+}
+
+// amendHead is an amend path's first segment: a WORD, or a key or position of the let itself (DECISIONS 563).
+func (p *parser) amendHead() *AmendSegment {
+	if p.at(TokLBrack) {
+		return p.amendSegment()
+	}
+	first := p.word()
+	if first == nil {
+		return nil
+	}
+	return &AmendSegment{Bounds: first.Bounds, Name: first}
 }
 
 func (p *parser) amendSegment() *AmendSegment {
