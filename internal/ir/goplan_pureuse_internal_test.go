@@ -85,3 +85,34 @@ func TestStructuredNodesImports(t *testing.T) {
 		}
 	}
 }
+
+// CONFORMANCE.md §3 (template), ADR-0027 §10.1: rt for a template part that is a Float of either width or a Duration or has a spec, strconv for an Int part written by strconv.FormatInt, neither for a String or an enum part.
+func TestTemplatePartsImports(t *testing.T) {
+	i64 := TypeRef{Kind: types.Int, Bits: types.IntType.Bits, Signed: true}
+	f32 := TypeRef{Kind: types.Float, Bits: types.Float32Type.Bits}
+	f64 := TypeRef{Kind: types.Float, Bits: types.FloatType.Bits}
+	str := TypeRef{Kind: types.String}
+	for _, c := range []struct {
+		name         string
+		x            TypeRef
+		spec         *FormatSpec
+		rt, strconv_ bool
+	}{
+		{"string", str, nil, false, false},
+		{"int", i64, nil, false, true},
+		{"int hex", i64, &FormatSpec{Hex: true, Decimals: NoDecimals}, true, false},
+		{"int decimals", i64, &FormatSpec{Decimals: 2}, true, false},
+		{"int width", i64, &FormatSpec{Width: 5, Decimals: NoDecimals}, true, true},
+		{"int plus hex", i64, &FormatSpec{Plus: true, Hex: true, Decimals: NoDecimals}, true, false},
+		{"float", f64, nil, true, false},
+		{"float32", f32, nil, true, false},
+		{"float32 decimals", f32, &FormatSpec{Decimals: 1}, true, false},
+		{"duration", TypeRef{Kind: types.Duration}, nil, true, false},
+	} {
+		u := &goImportUse{std: map[string]bool{}, pkgs: map[string]bool{}}
+		u.pexpr(&Template{T: str, Parts: []TemplatePart{{X: &ReadRef{T: c.x}, Spec: c.spec}}})
+		if u.std[GoRT] != c.rt || u.std[goStrconv] != c.strconv_ {
+			t.Errorf("%s: rt %v, strconv %v; want %v, %v", c.name, u.std[GoRT], u.std[goStrconv], c.rt, c.strconv_)
+		}
+	}
+}

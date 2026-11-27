@@ -486,15 +486,14 @@ const (
 	maxInt64             = ".MaxInt64"
 )
 
-// The build-time branch table of a dependent field decided through a ref (CODEGEN.md §5.6, DECISIONS 350).
+// Refinements at run time and bound constants (CODEGEN.md §2.5 T19, §5.15), then the build-time branch table of a dependent field decided through a ref (CODEGEN.md §5.6, DECISIONS 350).
 const (
 	branchTableOpenFormat = "var %s = map[%s]%s{\n"
 	branchEntryFormat     = "%s: %s,\n"
+	boundBlockFormat      = "const (\n%s)\n\n"
+	boundDocFormat        = "// %s is the %s of %s, from its refinement %s.\n"
+	boundDeclFormat       = "%s%s = %s\n"
 )
 
-// Refinements at run time and bound constants (CODEGEN.md §2.5 T19, §5.15).
-const (
-	boundBlockFormat = "const (\n%s)\n\n"
-	boundDocFormat   = "// %s is the %s of %s, from its refinement %s.\n"
-	boundDeclFormat  = "%s%s = %s\n"
-)
+// textHelper names the rt helpers of a template part's text (CONFORMANCE.md §3, template).
+var textHelper = struct{ spec, hex, ints, fixed, float32, float, duration string }{"FormatSpec", "HexText", "IntText", "FixedText", "Float32Text", "FloatText", "DurationText"}

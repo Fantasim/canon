@@ -1,7 +1,6 @@
 package gogen
 
 import (
-	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -312,7 +311,7 @@ func (t *tr) coalesce(x *ir.Coalesce, b *lines) optVal {
 	return dst
 }
 
-// template concatenates text and interpolations: strings, integers in decimal, enums by Canon name.
+// template concatenates text and interpolations: strings, integers, enums by Canon name, floats, Float32s and Durations in canonical text, format specs (CONFORMANCE.md §2.2, §3).
 func (t *tr) template(x *ir.Template, b *lines) string {
 	var xs []ir.PExpr
 	for _, p := range x.Parts {
@@ -328,7 +327,7 @@ func (t *tr) template(x *ir.Template, b *lines) string {
 			terms = append(terms, strconv.Quote(p.Text))
 		}
 		if p.X != nil {
-			terms = append(terms, t.g.stringOf(p.X.Type(), vals[k]))
+			terms = append(terms, t.g.stringOf(p, vals[k]))
 			k++
 		}
 	}
@@ -336,18 +335,6 @@ func (t *tr) template(x *ir.Template, b *lines) string {
 		return emptyString
 	}
 	return strings.Join(terms, concat)
-}
-
-// stringOf is an interpolated value as a string (CONFORMANCE.md §3, template).
-func (g *gen) stringOf(t ir.TypeRef, v string) string {
-	switch t.Kind {
-	case types.Int:
-		return fmt.Sprintf(formatIntFormat, g.use(strconvPkg, strconvPkg), v)
-	case types.Enum:
-		return v + dot + ir.GoString + callSuffix
-	default:
-		return v
-	}
 }
 
 // isCase compares the kind the pure function receives with the case (CONFORMANCE.md §2.2).

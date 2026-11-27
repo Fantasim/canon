@@ -2,7 +2,6 @@ package ir
 
 import (
 	"math"
-	"slices"
 
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
@@ -86,9 +85,9 @@ func (u *goImportUse) node(n PExpr) {
 		u.std[GoRT] = u.std[GoRT] || x.Fn != nil && x.Fn.Kind == FnLookup && x.Fn.Result.Kind == types.Duration
 		u.pkgRef(&x.T)
 	case *Template:
-		u.std[goStrconv] = u.std[goStrconv] || slices.ContainsFunc(x.Parts, func(p TemplatePart) bool {
-			return p.X != nil && p.X.Type().Kind == types.Int
-		})
+		for _, p := range x.Parts {
+			u.part(p)
+		}
 	case *Match:
 		u.match(x.X, x.Arms)
 	case *Block:
@@ -98,6 +97,18 @@ func (u *goImportUse) node(n PExpr) {
 	default:
 		u.structNode(n)
 	}
+}
+
+// part marks what an interpolation writes (CONFORMANCE.md §3, template): strconv for an integer in plain decimal, rt for a float, a Duration and every spec that is not a plain integer's.
+func (u *goImportUse) part(p TemplatePart) {
+	if p.X == nil {
+		return
+	}
+	s, kind := p.Spec, p.X.Type().Kind
+	text := s != nil && (s.Hex || s.Decimals >= 0)
+	u.std[goStrconv] = u.std[goStrconv] || kind == types.Int && !text
+	u.std[GoRT] = u.std[GoRT] || kind == types.Float || kind == types.Duration || text ||
+		s != nil && (s.Plus || s.Comma || s.Width > 0)
 }
 
 // structNode marks what a node of structured values writes (DECISIONS 525-527): rt.Index for an index (E4002), rt.KeyNotFound and the result's package for a key read (531), a none's or a built record's package, and the store checks of each field a record literal writes (CONFORMANCE.md §2.6; a copy checks nothing).

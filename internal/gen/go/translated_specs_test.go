@@ -75,6 +75,12 @@ func (c *calc) methods() []spec {
 			},
 		},
 		{
+			name: "ratioLabel", params: params(strT, "rt"), result: strT,
+			reads: []*ir.Read{{Name: "ratio", Path: []string{"ratio"}, Type: f32T}},
+			body:  &ir.Template{T: strT, Parts: []ir.TemplatePart{{X: prm(0, strT)}, {Text: "=", X: rd(0, f32T)}}},
+			vecs:  []vec{ok(vals(flt(float64(float32(0.1)))), str("r=0.1"), str("r"))},
+		},
+		{
 			name: "label", params: params(intT, "n"), result: strT,
 			reads: []*ir.Read{{Name: "name", Path: []string{"name"}, Type: strT}, {Name: "tone", Path: []string{"tone"}, Type: c.toneT}},
 			body: &ir.Template{T: strT, Parts: []ir.TemplatePart{
@@ -170,7 +176,8 @@ func (c *calc) packageFns() []spec {
 	}
 	out = append(out, floatFns()...)
 	out = append(out, checkedFns()...)
-	return append(out, c.stmtFns()...)
+	out = append(out, c.stmtFns()...)
+	return append(out, c.textFns()...)
 }
 
 // quo is a / b in float64 at run time; a constant expression would be exact, then rounded once.

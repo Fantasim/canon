@@ -81,16 +81,10 @@ func TestTranslatedConformanceFails(t *testing.T) {
 	}
 }
 
-// goTest writes files into a module of the installed Go, then runs gofmt -s -l, go vet and go test -race.
-func goTest(t *testing.T, files map[string][]byte, env ...string) ([]byte, error) {
+// writeTree writes files into a fresh temporary directory, creating folders, and returns it.
+func writeTree(t *testing.T, files map[string][]byte) string {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("compiles generated code")
-	}
 	dir := t.TempDir()
-	if _, own := files["go.mod"]; !own {
-		files["go.mod"] = []byte("module " + calcModule + "\n\ngo " + goVersion(t) + "\n")
-	}
 	for _, p := range sortedPaths(files) {
 		path := filepath.Join(dir, filepath.FromSlash(p))
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -100,6 +94,19 @@ func goTest(t *testing.T, files map[string][]byte, env ...string) ([]byte, error
 			t.Fatal(err)
 		}
 	}
+	return dir
+}
+
+// goTest writes files into a module of the installed Go, then runs gofmt -s -l, go vet and go test -race.
+func goTest(t *testing.T, files map[string][]byte, env ...string) ([]byte, error) {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("compiles generated code")
+	}
+	if _, own := files["go.mod"]; !own {
+		files["go.mod"] = []byte("module " + calcModule + "\n\ngo " + goVersion(t) + "\n")
+	}
+	dir := writeTree(t, files)
 	if out := run(t, dir, exec.Command("gofmt", "-s", "-l", ".")); len(out) > 0 {
 		t.Errorf("gofmt -s would change:\n%s", out)
 	}

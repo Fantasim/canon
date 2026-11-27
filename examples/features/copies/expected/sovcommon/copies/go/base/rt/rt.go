@@ -11,6 +11,7 @@ import (
 	"io"
 	"iter"
 	"math"
+	"math/bits"
 	"os"
 	"strconv"
 	"strings"
@@ -904,6 +905,171 @@ func ParseDurationLiteral(s string) (time.Duration, error) {
 		total = -total
 	}
 	return DurationFromMs(total), nil
+}
+
+// ---------------------------------------------------------------------------
+// Text of numbers in templates (STDLIB.md §9.2, §9.3, §9.5; CONFORMANCE.md §3)
+// ---------------------------------------------------------------------------
+
+// FloatText is the canonical text of a Float (STDLIB.md §9.2): ECMAScript Number::toString.
+func FloatText(x float64) string { return floatText(x, 64) }
+
+// Float32Text is the canonical text of a Float32: the shortest digits that round-trip as binary32 (STDLIB.md §9.1).
+func Float32Text(x float32) string { return floatText(float64(x), 32) }
+
+func floatText(x float64, size int) string {
+	if x == 0 {
+		return "0"
+	}
+	sign := ""
+	if x < 0 {
+		sign, x = "-", -x
+	}
+	mant, exp, _ := strings.Cut(strconv.FormatFloat(x, 'e', -1, size), "e")
+	e, _ := strconv.Atoi(exp)
+	return sign + floatLayout(strings.Replace(mant, ".", "", 1), e+1)
+}
+
+// floatLayout places the digits d of a value d × 10^(n−len(d)) as ECMAScript does.
+func floatLayout(d string, n int) string {
+	k := len(d)
+	switch {
+	case k <= n && n <= 21:
+		return d + strings.Repeat("0", n-k)
+	case 0 < n && n <= 21:
+		return d[:n] + "." + d[n:]
+	case -6 < n && n <= 0:
+		return "0." + strings.Repeat("0", -n) + d
+	}
+	e, sign := n-1, "+"
+	if e < 0 {
+		e, sign = -e, "-"
+	}
+	m := d[:1]
+	if k > 1 {
+		m += "." + d[1:]
+	}
+	return m + "e" + sign + strconv.Itoa(e)
+}
+
+// FixedText is x with exactly n decimals, rounded from its exact binary value, ties away from zero (STDLIB.md §9.5).
+func FixedText(x float64, n int) string {
+	a := math.Abs(x)
+	var s string
+	if fixedTie(a, n) {
+		s = strconv.FormatFloat(a, 'f', n+1, 64) // exact: it ends in 5
+		s = roundUp(strings.TrimSuffix(s[:len(s)-1], "."))
+	} else {
+		s = strconv.FormatFloat(a, 'f', n, 64) // correctly rounded, and no tie
+	}
+	if x < 0 && strings.Trim(s, "0.") != "" {
+		return "-" + s
+	}
+	return s
+}
+
+// fixedTie reports an a that is an odd multiple of 2^-(n+1): its n-decimal rounding is an exact tie.
+func fixedTie(a float64, n int) bool {
+	b := math.Float64bits(a)
+	m, e := b&(1<<52-1), int(b>>52)
+	if e == 0 {
+		e = 1
+	} else {
+		m |= 1 << 52
+	}
+	return m != 0 && e-1075+bits.TrailingZeros64(m) == -(n+1)
+}
+
+// roundUp adds one unit in the last place of the decimal magnitude s.
+func roundUp(s string) string {
+	b := []byte(s)
+	for i := len(b) - 1; i >= 0; i-- {
+		switch b[i] {
+		case '.':
+			continue
+		case '9':
+			b[i] = '0'
+			continue
+		}
+		b[i]++
+		return string(b)
+	}
+	return "1" + string(b)
+}
+
+// IntText is an Int with n decimals (STDLIB.md §9.5 step 1).
+func IntText(v int64, n int) string {
+	s := strconv.FormatInt(v, 10)
+	if n > 0 {
+		s += "." + strings.Repeat("0", n)
+	}
+	return s
+}
+
+// HexText is the sign and the hexadecimal magnitude of v (STDLIB.md §9.5 step 1).
+func HexText(v int64, upper bool) string {
+	s := strconv.FormatInt(v, 16)
+	if upper {
+		return strings.ToUpper(s)
+	}
+	return s
+}
+
+// FormatSpec applies `,`, the sign and the width to the digits text (STDLIB.md §9.5 steps 2-4).
+func FormatSpec(text string, plus, comma, zero bool, width int) string {
+	digits, neg := strings.CutPrefix(text, "-")
+	if comma && !strings.Contains(digits, "e") {
+		digits = groupDigits(digits)
+	}
+	sign := ""
+	if neg && strings.Trim(digits, "0.,") != "" {
+		sign = "-"
+	} else if plus {
+		sign = "+"
+	}
+	pad := max(width-len(sign)-len(digits), 0)
+	if zero {
+		return sign + strings.Repeat("0", pad) + digits
+	}
+	return strings.Repeat(" ", pad) + sign + digits
+}
+
+// groupDigits puts `,` between groups of three digits of the integer part.
+func groupDigits(digits string) string {
+	ip, frac, hasFrac := strings.Cut(digits, ".")
+	var b strings.Builder
+	for i := range len(ip) {
+		if i > 0 && (len(ip)-i)%3 == 0 {
+			b.WriteByte(',')
+		}
+		b.WriteByte(ip[i])
+	}
+	if hasFrac {
+		b.WriteString("." + frac)
+	}
+	return b.String()
+}
+
+// DurationText is the canonical text of a Duration of ms milliseconds (STDLIB.md §9.3).
+func DurationText(ms int64) string {
+	if ms == 0 {
+		return "0s"
+	}
+	var b strings.Builder
+	if ms < 0 {
+		b.WriteByte('-')
+	}
+	for _, u := range [...]struct {
+		ms   int64
+		name string
+	}{{86400000, "d"}, {3600000, "h"}, {60000, "m"}, {1000, "s"}, {1, "ms"}} {
+		q := ms / u.ms
+		ms -= q * u.ms
+		if q != 0 {
+			b.WriteString(strconv.FormatInt(max(q, -q), 10) + u.name)
+		}
+	}
+	return b.String()
 }
 
 // InputError is the error of a runtime input that is missing or invalid.

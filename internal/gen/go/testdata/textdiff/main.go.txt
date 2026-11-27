@@ -1,0 +1,59 @@
+// Command textdiff writes, for each line of standard input, the text the generated code of a template part writes through rt.
+// A line is: kind value plus comma zero width decimals hex upper; kind f, g (Float32), i or d (Duration); a float value is its bits in hexadecimal.
+package main
+
+import (
+	"bufio"
+	"fmt"
+	"math"
+	"os"
+	"strconv"
+
+	"example.com/textdiff/rt"
+)
+
+func main() {
+	in := bufio.NewScanner(os.Stdin)
+	in.Buffer(make([]byte, 1<<20), 1<<20)
+	out := bufio.NewWriter(os.Stdout)
+	defer out.Flush()
+	for in.Scan() {
+		var kind, val string
+		var plus, comma, zero, hex, upper bool
+		var width, dec int
+		if _, err := fmt.Sscan(in.Text(), &kind, &val, &plus, &comma, &zero, &width, &dec, &hex, &upper); err != nil {
+			fmt.Fprintln(out, "bad line:", err)
+			continue
+		}
+		text := digits(kind, val, dec, hex, upper)
+		if kind != "d" && (plus || comma || width > 0) {
+			text = rt.FormatSpec(text, plus, comma, zero, width)
+		}
+		fmt.Fprintln(out, text)
+	}
+}
+
+func digits(kind, val string, dec int, hex, upper bool) string {
+	switch kind {
+	case "f", "g":
+		bits, _ := strconv.ParseUint(val, 16, 64)
+		x := math.Float64frombits(bits)
+		switch {
+		case dec >= 0:
+			return rt.FixedText(x, dec)
+		case kind == "g":
+			return rt.Float32Text(float32(x))
+		}
+		return rt.FloatText(x)
+	}
+	n, _ := strconv.ParseInt(val, 10, 64)
+	switch {
+	case kind == "d":
+		return rt.DurationText(n)
+	case hex:
+		return rt.HexText(n, upper)
+	case dec >= 0:
+		return rt.IntText(n, dec)
+	}
+	return strconv.FormatInt(n, 10)
+}
