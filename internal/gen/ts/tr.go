@@ -245,40 +245,6 @@ func (t *tr) callFn(x *ir.CallFn) string {
 // isPackageFn reports a package-level fn of this package.
 func (g *gen) isPackageFn(fn *ir.ExportFn) bool { return slices.Contains(g.p.Fns, fn) }
 
-// template concatenates text and interpolations: strings, integers in decimal, enums by Canon name (CONFORMANCE.md §3).
-func (t *tr) template(x *ir.Template) string {
-	var terms []string
-	for _, p := range x.Parts {
-		if p.Text != "" {
-			terms = append(terms, quote(p.Text))
-		}
-		if p.X != nil {
-			terms = append(terms, t.interpolation(p.X))
-		}
-	}
-	if len(terms) == 0 {
-		return emptyString
-	}
-	return strings.Join(terms, plusSep)
-}
-
-// interpolation is a value as a string: an integer through String, an enum through its Names.
-func (t *tr) interpolation(x ir.PExpr) string {
-	switch x.Type().Kind {
-	case types.Int:
-		return fmt.Sprintf(callFormat, stringFn, t.expr(x))
-	case types.Enum:
-		e, _ := x.Type().Named.(*ir.Enum)
-		if e == nil || t.g.open(e) { // E8019 OpenEnumFn refuses a translated fn that reads an opened enum (DECISIONS 365)
-			t.g.failf(ErrMalformed, malformedDecl, t.g.at)
-			return tsUndefined
-		}
-		return fmt.Sprintf(indexOfFormat, t.g.namesConst(e), t.expr(x))
-	default:
-		return t.operand(x)
-	}
-}
-
 // namesConst is the Names table of an enum, imported when another package's.
 func (g *gen) namesConst(e ir.Type) string {
 	name := typeName(e) + namesSuffix
