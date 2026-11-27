@@ -556,6 +556,10 @@ type PExpr interface{ pexpr() }   // Lit, ParamRef, ReadRef, LocalRef, Unary, Bi
 // Builtin gains BuiltinSqrt, BuiltinPow, BuiltinBitAnd, BuiltinBitOr, BuiltinBitXor, BuiltinBitNot, BuiltinShiftLeft, BuiltinShiftRight
 //   (DECISIONS 532, 537; §4 review rule): pow's Args are a Float and an Int, T Float (a Float exponent is E9001 realExponent, never a Call);
 //   the bit functions take Int arguments to an Int T; bitAnd, bitOr and bitXor two or more, which Go and C++ nest left to right and TypeScript writes as one variadic call (596).
+// Templates (DECISIONS 539 (D-FPTEXT); §4 review rule): TemplatePart{Text string; X PExpr; Spec *FormatSpec}: X is a String, an integer,
+//   an enum, a Float of either width (X's TypeRef.Bits, its static type) or a Duration, or nil; Spec is X's `:spec`, nil without one.
+//   FormatSpec{Plus, Comma, Zero, Hex, Upper bool; Width, Decimals int} as written (STDLIB.md §9.5): Upper implies Hex, Width 0 without
+//   a width, Decimals NoDecimals (-1) without `.N`. E9005 is retired: every target writes the text STDLIB.md §9 gives.
 // Translated bodies (DECISIONS 520, 524-527, 534, 590; §4 review rule):
 // NoneLit{T}: `none` at the optional type T its place gives; never untyped.
 // Wrap{T, X}: the present optional T holding X, of T's element type; X may be a Convert (a width conversion, rounding with E3202 there).
