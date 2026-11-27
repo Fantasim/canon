@@ -1684,7 +1684,8 @@ comments, and a trailing comment on its last line.
   character, or starts with `.` (it would name a hidden path, which the journal refuses, §10.3), is
   `ErrBadValue`, a method's value naming the method as `Got` (`<m>() = "<value>"`); so is a
   method's run that reports a finding or reaches that count, a `*ValueError` whose `Got` is `<m>()`
-  and whose `Detail` names the first finding's code, or `budget`; and a broken method's, never run,
+  and whose `Detail` names the first finding's code (the first in source order, F2), or `budget`; an
+  internal error met by the run is `ErrInternal` (X2); and a broken method's, never run,
   whose `Detail` is `broken`. A cancelled run returns the context's error. For E11, a run that
   fails on the old entry means the file is not at its template path and keeps its name (DECISIONS
   256); a run that fails on the renamed entry refuses the `Rename` with `ErrBadValue`. An edit
