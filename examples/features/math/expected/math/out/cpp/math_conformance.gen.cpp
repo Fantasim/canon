@@ -3424,6 +3424,10 @@ constexpr MulAdd32Vector kMulAdd32[] = {
 int RunMathConformance() {
     int failures = 0;
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
+    if (const char* fault = canon::FloatEnvironmentFault()) {
+        std::fprintf(stderr, "features.math: float environment: %s\n", fault);
+        ++failures;
+    }
     for (const RootVector& v : kRoot) {
         g_code = std::string_view();
         const double got = ::features::math::Root(v.x);

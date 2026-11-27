@@ -148,6 +148,12 @@ func tplRows() []tplRow {
 	for _, v := range tplDurations {
 		rows = append(rows, tplRow{"durBig", []any{strconv.FormatInt(v, 10)}, types.DurationText(v)})
 	}
+	for _, v := range tplFloats32() {
+		want := types.FloatText(v, float32Width)
+		rows = append(rows, tplRow{"optCoal", []any{v, 0.5}, want}, tplRow{"optCoal", []any{nil, v}, want},
+			tplRow{"optLet", []any{v, 0.5}, want}, tplRow{"optLet", []any{nil, v}, want},
+			tplRow{"holderFieldCoal", []any{map[string]any{"oa": v}, 0.5}, want})
+	}
 	return append(rows, tplRow{"mixed", []any{0.30000000000000004, 0.1, -1234567, 5400000}, "x=0.30000000000000004 y=0.10 n=-1,234,567 d=1h30m!"})
 }
 
@@ -218,7 +224,7 @@ func TestTemplatesGenerated(t *testing.T) {
 	}
 }
 
-// coalesceSource is a Float32 through `??`, whose evaluator vectors are wrong until EVAL-F32OPT: the evaluator texts a present optional Float32 with binary64 digits, against STDLIB.md §9.1 and CONFORMANCE.md §2.2 (the static type decides). Its conformance test is left out through pendingF32Opt (pending_test.go, one line to clear), and the module is checked against types.FloatText at 32.
+// coalesceSource is a Float32 through `??`: the text is binary32 by the static type (STDLIB.md §9.1, CONFORMANCE.md §2.2), and the module is checked against types.FloatText at 32.
 const coalesceSource = `/// A Float32 through ??.
 package a
 

@@ -134,15 +134,11 @@ func writeOutputs(t *testing.T, dir string, outs []output) []string {
 	t.Helper()
 	var paths []string
 	for _, o := range outs {
-		content, kept := withoutPending(o.Path, o.Content)
-		if !kept {
-			continue
-		}
 		p := filepath.Join(dir, filepath.FromSlash(o.Path))
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(p, content, 0o644); err != nil {
+		if err := os.WriteFile(p, o.Content, 0o644); err != nil {
 			t.Fatal(err)
 		}
 		paths = append(paths, p)

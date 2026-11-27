@@ -584,7 +584,6 @@ var constructed = []*Builder{
 	E9004.AtStored(sampleSpan, sampleName, sampleType, sampleType, sampleName),
 	E9004.AtCheck(sampleSpan, sampleName, sampleType, sampleType),
 	E9004.AtInput(sampleSpan, sampleName, sampleType, sampleName),
-	E9005.At(sampleSpan, sampleExpr, sampleType),
 	E9006.AtParam(sampleSpan, sampleName, sampleName, sampleType),
 	E9006.AtMap(sampleSpan, sampleName, sampleName, sampleType),
 	E9006.AtList(sampleSpan, sampleName, sampleName, sampleType),

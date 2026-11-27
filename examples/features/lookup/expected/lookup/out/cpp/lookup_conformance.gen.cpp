@@ -57,6 +57,10 @@ constexpr UpgradeScoreVector kUpgradeScore[] = {
 int RunLookupConformance() {
     int failures = 0;
     const canon::EvalErrorHandler previous = canon::SetEvalErrorHandler(&Capture);
+    if (const char* fault = canon::FloatEnvironmentFault()) {
+        std::fprintf(stderr, "features.lookup: float environment: %s\n", fault);
+        ++failures;
+    }
     for (const UpgradeBonusVector& v : kUpgradeBonus) {
         g_code = std::string_view();
         const int64_t got = ::lookup::UpgradeBonus(v.upgrade);

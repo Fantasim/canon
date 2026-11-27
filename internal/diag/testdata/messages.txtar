@@ -586,7 +586,6 @@ E9004 field: translated function resource.vocab.items returns Int, whose field r
 E9004 stored: translated function resource.vocab.items returns Int, and export fn resource.vocab.items of Int is stored: a record built at run time has no precomputed results; make resource.vocab.items a package-level export fn that takes the values it reads
 E9004 check: translated function resource.vocab.items returns Int, and Int declares a check: a record built at run time is never checked; return a record without checks, or compute it at build time
 E9004 input: translated function resource.vocab.items returns Int, whose field resource.vocab.items is a runtime input: a record built at run time has no input; return a record without inputs
-E9005 -: a b has type Int: translated templates may only interpolate String, integer and enum values
 E9006 param: parameter resource.vocab.items of resource.vocab.items has type Int: a translated function takes Bool, integers, Float, Float32, String, Duration and enums, lists and optionals of these, records, optional records and variants; pass the values the body reads as parameters of those types
 E9006 map: parameter resource.vocab.items of resource.vocab.items has type Int: a translated function takes no map; pass the values the body looks up as parameters, or the keys and the values as two lists
 E9006 list: parameter resource.vocab.items of resource.vocab.items has type Int: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads

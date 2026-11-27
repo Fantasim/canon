@@ -15,7 +15,7 @@ const coalesceBits = 32
 
 const coalesceMain = "#include \"coal.gen.h\"\n#include <cstdio>\nint main() {\n    std::printf(\"failures: %d\\n\", demo::coal::conformance::RunCoalConformance());\n    return 0;\n}\n"
 
-// coalescePackage is demo.coal: a method writing `{x ?? k}` of an optional Float32 field and a Float32 fallback. Its vectors are written by hand from types.FloatText at 32 bits, STDLIB.md §9.1's text by the static type: the real evaluator still gives a present optional Float32 binary64 digits (a known defect, unit EVAL-F32OPT), so no evaluator vector can pin this yet; the C++ follows STDLIB.md §9.1 and DECISIONS 539.
+// coalescePackage is demo.coal: a method writing `{x ?? k}` of an optional Float32 field and a Float32 fallback. Its vectors are written by hand from types.FloatText at 32 bits, STDLIB.md §9.1's text by the static type: the evaluator's own text agrees since EVAL-F32OPT fixed a present optional Float32 (binary32 digits by the static type); the C++ follows STDLIB.md §9.1 and DECISIONS 539.
 func coalescePackage() *ir.Package {
 	f32 := func(x float32) value.Value { return &value.Float{V: float64(x), T: types.Float32Type} }
 	text := func(x float32) value.Value { return str("<" + types.FloatText(float64(x), coalesceBits) + ">") }

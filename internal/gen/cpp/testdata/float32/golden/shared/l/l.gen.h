@@ -2,11 +2,18 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
+#include <string_view>
+#include <utility>
+
+#include <nlohmann/json_fwd.hpp>
 
 #include "canon_runtime.h"
 
 namespace f32::l {
+
+class Holder;
 
 inline int64_t Rarity(int64_t n, float rate);
 inline float Fused32(float x);
@@ -24,14 +31,49 @@ inline float FromInt(int64_t i);
 inline std::string Hexed(int64_t n);
 inline std::string Twice(float x);
 inline std::string Spans(int64_t d, double f);
+inline std::string OptCoal(std::optional<float> oa, float k);
+inline std::string OptLet(std::optional<float> oa, float k);
 
 namespace detail {
 struct LAccess;
 struct LMake;
+bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Holder& out);
+
+// Translated from l/l.canon (Holder.fieldCoal). The method and the
+// conformance test both call it, so the test checks the code that runs.
+inline std::string Holder_fieldCoal(std::optional<float> oa, float k) {
+    k = canon::CheckF32Arg(k);
+    return canon::FloatText(static_cast<float>(oa ? (*oa) : k));
+}
 }  // namespace detail
+
+/// A record whose optional Float32 field is coalesced.
+class Holder {
+public:
+    static std::optional<Holder> Decode(const nlohmann::json& v, std::string& error);
+    static std::optional<Holder> Decode(const nlohmann::ordered_json& v, std::string& error);
+    static std::optional<Holder> Parse(std::string_view text, std::string& error);
+    /// An optional Float32.
+    std::optional<float> GetOa() const { return oa_; }
+
+    /// The field or the fallback, as text.
+    std::string FieldCoal(float k) const { return detail::Holder_fieldCoal([&]() -> std::optional<float> { const auto& s0 = oa_; if (!s0) return std::nullopt; return (*s0); }(), k); }
+
+private:
+    friend struct detail::LAccess;
+    friend struct detail::LMake;
+    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Holder&);
+
+    std::optional<float> oa_;
+};
 
 namespace detail {
 struct LMake {
+    static ::f32::l::Holder Holder(std::optional<float> oa_) {
+        ::f32::l::Holder out;
+        out.oa_ = std::move(oa_);
+        return out;
+    }
 };
 }  // namespace detail
 
@@ -156,6 +198,25 @@ inline std::string Spans(int64_t d, double f) {
     d = canon::CheckIntWidth(d, -9223372036854, 9223372036854);
     f = canon::CheckFloatArg(f);
     return std::string("<") + canon::DurationText(d) + "|" + canon::FloatText(f) + "|" + canon::FixedText(f, 0) + "|" + canon::FormatSpec(canon::FixedText(f, 2), true, true, false, 0) + ">";
+}
+
+/// An optional Float32 parameter through `??`: binary32 digits by the static type.
+inline std::string OptCoal(std::optional<float> oa, float k) {
+    if (oa) {
+        *oa = canon::CheckF32Arg(*oa);
+    }
+    k = canon::CheckF32Arg(k);
+    return canon::FloatText(static_cast<float>(oa ? (*oa) : k));
+}
+
+/// An optional Float32 held by a let, then coalesced.
+inline std::string OptLet(std::optional<float> oa, float k) {
+    if (oa) {
+        *oa = canon::CheckF32Arg(*oa);
+    }
+    k = canon::CheckF32Arg(k);
+    const std::optional<float> v = oa;
+    return canon::FloatText(static_cast<float>(v ? (*v) : k));
 }
 
 namespace conformance {

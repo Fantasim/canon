@@ -49,8 +49,7 @@ export fn twice(x: Float32) -> String { return "<{x}|{x + x}|{x:.2}|{x:,}>" }
 /// A Duration and a Float.
 export fn spans(d: Duration, f: Float) -> String { return "<{d}|{f}|{f:.0}|{f:+,.2}>" }
 
-// pending EVAL-F32OPT begin
-/// An optional Float32 parameter through `??`: binary32 digits by the static type (its evaluator vectors carry binary64 digits until EVAL-F32OPT: the C++ build leaves this block out).
+/// An optional Float32 parameter through `??`: binary32 digits by the static type.
 export fn optCoal(oa: Float32?, k: Float32) -> String { return "{oa ?? k}" }
 
 /// An optional Float32 held by a let, then coalesced.
@@ -76,7 +75,6 @@ test "optional float32 text" {
   expect optLet(0.1, 0.5) == "0.1"
   expect optLet(none, 0.5) == "0.5"
 }
-// pending EVAL-F32OPT end
 
 test "templates" {
   expect hexed(-255) == "<-ff|-00000ff|-FF|     -255.00>"
