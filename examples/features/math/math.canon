@@ -1,0 +1,114 @@
+/// Math built-ins (STDLIB §2.2, §2.5), translated for every target: `sqrt`, `pow`, the bit
+/// functions, a `@ts(bigint)` function, and a product-plus-sum that a fused multiply-add would
+/// get wrong (CONFORMANCE §5). Each `export fn` here gets conformance vectors in Go, C++ and
+/// TypeScript, so the three targets agree bit for bit with the evaluator.
+package features.math
+
+/// `sqrt` of a `Float`: one correctly rounded operation. A negative argument is `E4104`.
+export fn root(x: Float) -> Float { return sqrt(x) }
+
+/// `sqrt` of a `Float32`: the binary64 square root rounded once to binary32.
+export fn root32(x: Float32) -> Float32 { return sqrt(x) }
+
+/// `pow` with an `Int` exponent: the fixed square-and-multiply steps (STDLIB §2.2), the same
+/// bits everywhere. `pow(0.0, -1)` and an infinite result are `E4104`.
+export fn power(x: Float, n: Int) -> Float { return pow(x, n) }
+
+/// Bit `n` of `x` (0 or 1). `n` is refined to 0..63, so the shift counts the checker knows
+/// are in range need no `E4109` check at run time.
+export fn bitAt(x: Int, n: Int(0..=63)) -> Int { return bitAnd(shiftRight(x, n), 1) }
+
+/// `x` with bit `n` set; `n` is refined, as in `bitAt`.
+export fn setBit(x: Int, n: Int(0..=63)) -> Int { return bitOr(x, shiftLeft(1, n)) }
+
+/// `shiftLeft` with an unrefined count: a count outside 0..63 is `E4109` in the evaluator and in
+/// every translation (C++ would leave it undefined, JavaScript masks it, Go gives 0).
+export fn shiftUp(x: Int, n: Int) -> Int { return shiftLeft(x, n) }
+
+/// `shiftRight` (arithmetic) with an unrefined count, `E4109` outside 0..63.
+export fn shiftDown(x: Int, n: Int) -> Int { return shiftRight(x, n) }
+
+/// Three arguments to `bitAnd`: every argument is combined, left to right.
+export fn commonBits(a: Int, b: Int, c: Int) -> Int { return bitAnd(a, b, c) }
+
+/// `bitXor` and `bitNot`: the complement is `-x - 1`, and never overflows.
+export fn flipDiff(a: Int, b: Int) -> Int { return bitNot(bitXor(a, b)) }
+
+/// Two 32-bit halves packed into one `Int`. The result reaches 2^63 - 1, past 2^53, so a
+/// TypeScript build needs `@ts(bigint)`: the function computes every integer as a `bigint`.
+@ts(bigint)
+export fn pack(hi: Int(0..=2147483647), lo: Int(0..=4294967295)) -> Int {
+  return bitOr(shiftLeft(hi, 32), lo)
+}
+
+/// The high half of a 64-bit `Int`, as a `bigint` in TypeScript.
+@ts(bigint)
+export fn highWord(x: Int) -> Int { return shiftRight(x, 32) }
+
+/// A sum past 2^53 that overflows only at 2^63 (`E4101`), never at 2^53 as a plain TypeScript
+/// number would.
+@ts(bigint)
+export fn wideSum(a: Int, b: Int) -> Int { return a + b }
+
+/// `x * y + z` on `Float`. A fused multiply-add keeps the exact product and gives 2^-54 for the
+/// test's inputs; Canon rounds the product first (CONFORMANCE §5), so the answer is 0.0 in
+/// every target. Go (`float64(a * b)`) and C++ (a `volatile` product) guard against fusing.
+export fn mulAdd(x: Float, y: Float, z: Float) -> Float { return x * y + z }
+
+/// The same on `Float32`: the product rounds to binary32 before the sum.
+export fn mulAdd32(x: Float32, y: Float32, z: Float32) -> Float32 { return x * y + z }
+
+test "sqrt and pow" {
+  expect root(2.25) == 1.5
+  expect root(0.0) == 0.0
+  expect root(2.0) == 1.4142135623730951
+  expect root32(2.0) == 1.4142135
+  expect power(2.0, 10) == 1024.0
+  expect power(2.0, -2) == 0.25
+  expect power(1.5, 3) == 3.375
+  expect power(3.0, 0) == 1.0
+  expect power(10.0, -3) == 0.001
+}
+
+test "bit functions on refined counts" {
+  expect bitAt(5, 2) == 1
+  expect bitAt(5, 1) == 0
+  expect bitAt(-1, 63) == 1
+  expect setBit(0, 3) == 8
+  expect setBit(8, 3) == 8
+}
+
+test "bit functions on unrefined counts" {
+  expect shiftUp(1, 10) == 1024
+  expect shiftUp(1, 0) == 1
+  expect shiftDown(1024, 10) == 1
+  expect shiftDown(-8, 1) == -4
+  expect shiftDown(-1, 63) == -1
+  expect commonBits(12, 10, 14) == 8
+  expect flipDiff(6, 3) == -6
+  expect flipDiff(0, 0) == -1
+}
+
+test "bigint functions past 2^53" {
+  expect pack(2147483647, 4294967295) == 9_223_372_036_854_775_807
+  expect pack(1, 2) == 4_294_967_298
+  expect highWord(9_223_372_036_854_775_807) == 2_147_483_647
+  expect highWord(-1) == -1
+  expect wideSum(9_007_199_254_740_992, 1) == 9_007_199_254_740_993
+}
+
+test "a product is rounded before the sum" {
+  expect mulAdd(
+    1.000000007450580596923828125,
+    1.000000007450580596923828125,
+    -1.00000001490116119384765625,
+  ) ==
+    0.0
+  expect mulAdd(2.0, 3.0, 1.0) == 7.0
+  expect mulAdd32(1.0001220703125, 1.0001220703125, -1.000244140625) == 0.0
+  expect mulAdd32(2.0, 3.0, 1.0) == 7.0
+}
+
+emit go { out: "out/go/", package: "mathex", mode: data }
+emit cpp { out: "out/cpp/", mode: data }
+emit ts { out: "out/math.generated.ts", mode: data }

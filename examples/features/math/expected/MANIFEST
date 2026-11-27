@@ -1,0 +1,10 @@
+features/math/out/cpp/canon_runtime.h math/out/cpp/canon_runtime.h
+features/math/out/cpp/canon_runtime_json.h math/out/cpp/canon_runtime_json.h
+features/math/out/cpp/math.gen.cpp math/out/cpp/math.gen.cpp
+features/math/out/cpp/math.gen.h math/out/cpp/math.gen.h
+features/math/out/cpp/math_conformance.gen.cpp math/out/cpp/math_conformance.gen.cpp
+features/math/out/go/mathex.gen.go math/out/go/mathex.gen.go
+features/math/out/go/mathex_conformance_test.go math/out/go/mathex_conformance_test.go
+features/math/out/go/rt/rt.go math/out/go/rt/rt.go
+features/math/out/math.conformance.test.ts math/out/math.conformance.test.ts
+features/math/out/math.generated.ts math/out/math.generated.ts

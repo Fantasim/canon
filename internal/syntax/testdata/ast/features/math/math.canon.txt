@@ -1,0 +1,683 @@
+File: File FileKind=source @1:1-115:1
+  Doc: DocComment "Math built-ins (STDLIB §2.2, §2.5), translated for every target: `sqrt`, `pow`, the bit\nfunctions, a `@ts(bigint)` function, and a product-plus-sum that a fused multiply-add would\nget wrong (CONFORMANCE §5). Each `export fn` here gets conformance vectors in Go, C++ and\nTypeScript, so the three targets agree bit for bit with the evaluator." @1:1-4:75
+  Package: QualifiedName features.math @5:9-5:22
+  Decls[0]: FnDecl @8:1-8:53
+    Doc: DocComment "`sqrt` of a `Float`: one correctly rounded operation. A negative argument is `E4104`." @7:1-7:90
+    Mods: Modifiers Export="export" @8:1-8:7
+    Name: Ident root @8:11-8:15
+    Params[0]: Param @8:16-8:24
+      Name: Ident x @8:16-8:17
+      Type: NamedType @8:19-8:24
+        Name: QualifiedName Float @8:19-8:24
+    Result: NamedType @8:29-8:34
+      Name: QualifiedName Float @8:29-8:34
+    Body: Block @8:35-8:53
+      Stmts[0]: ReturnStmt @8:37-8:51
+        Value: CallExpr @8:44-8:51
+          Fun: IdentExpr sqrt @8:44-8:48
+          Args[0]: Arg @8:49-8:50
+            Value: IdentExpr x @8:49-8:50
+  Decls[1]: FnDecl @11:1-11:59
+    Doc: DocComment "`sqrt` of a `Float32`: the binary64 square root rounded once to binary32." @10:1-10:78
+    Mods: Modifiers Export="export" @11:1-11:7
+    Name: Ident root32 @11:11-11:17
+    Params[0]: Param @11:18-11:28
+      Name: Ident x @11:18-11:19
+      Type: NamedType @11:21-11:28
+        Name: QualifiedName Float32 @11:21-11:28
+    Result: NamedType @11:33-11:40
+      Name: QualifiedName Float32 @11:33-11:40
+    Body: Block @11:41-11:59
+      Stmts[0]: ReturnStmt @11:43-11:57
+        Value: CallExpr @11:50-11:57
+          Fun: IdentExpr sqrt @11:50-11:54
+          Args[0]: Arg @11:55-11:56
+            Value: IdentExpr x @11:55-11:56
+  Decls[2]: FnDecl @15:1-15:64
+    Doc: DocComment "`pow` with an `Int` exponent: the fixed square-and-multiply steps (STDLIB §2.2), the same\nbits everywhere. `pow(0.0, -1)` and an infinite result are `E4104`." @13:1-14:72
+    Mods: Modifiers Export="export" @15:1-15:7
+    Name: Ident power @15:11-15:16
+    Params[0]: Param @15:17-15:25
+      Name: Ident x @15:17-15:18
+      Type: NamedType @15:20-15:25
+        Name: QualifiedName Float @15:20-15:25
+    Params[1]: Param @15:27-15:33
+      Name: Ident n @15:27-15:28
+      Type: NamedType @15:30-15:33
+        Name: QualifiedName Int @15:30-15:33
+    Result: NamedType @15:38-15:43
+      Name: QualifiedName Float @15:38-15:43
+    Body: Block @15:44-15:64
+      Stmts[0]: ReturnStmt @15:46-15:62
+        Value: CallExpr @15:53-15:62
+          Fun: IdentExpr pow @15:53-15:56
+          Args[0]: Arg @15:57-15:58
+            Value: IdentExpr x @15:57-15:58
+          Args[1]: Arg @15:60-15:61
+            Value: IdentExpr n @15:60-15:61
+  Decls[3]: FnDecl @19:1-19:86
+    Doc: DocComment "Bit `n` of `x` (0 or 1). `n` is refined to 0..63, so the shift counts the checker knows\nare in range need no `E4109` check at run time." @17:1-18:52
+    Mods: Modifiers Export="export" @19:1-19:7
+    Name: Ident bitAt @19:11-19:16
+    Params[0]: Param @19:17-19:23
+      Name: Ident x @19:17-19:18
+      Type: NamedType @19:20-19:23
+        Name: QualifiedName Int @19:20-19:23
+    Params[1]: Param @19:25-19:39
+      Name: Ident n @19:25-19:26
+      Type: NamedType @19:28-19:39
+        Name: QualifiedName Int @19:28-19:31
+        Args: TypeArgs @19:31-19:39
+          Args[0]: RangeExpr Op=..= @19:32-19:38
+            Lo: IntLit Value=0 @19:32-19:33
+            Hi: IntLit Value=63 @19:36-19:38
+    Result: NamedType @19:44-19:47
+      Name: QualifiedName Int @19:44-19:47
+    Body: Block @19:48-19:86
+      Stmts[0]: ReturnStmt @19:50-19:84
+        Value: CallExpr @19:57-19:84
+          Fun: IdentExpr bitAnd @19:57-19:63
+          Args[0]: Arg @19:64-19:80
+            Value: CallExpr @19:64-19:80
+              Fun: IdentExpr shiftRight @19:64-19:74
+              Args[0]: Arg @19:75-19:76
+                Value: IdentExpr x @19:75-19:76
+              Args[1]: Arg @19:78-19:79
+                Value: IdentExpr n @19:78-19:79
+          Args[1]: Arg @19:82-19:83
+            Value: IntLit Value=1 @19:82-19:83
+  Decls[4]: FnDecl @22:1-22:85
+    Doc: DocComment "`x` with bit `n` set; `n` is refined, as in `bitAt`." @21:1-21:57
+    Mods: Modifiers Export="export" @22:1-22:7
+    Name: Ident setBit @22:11-22:17
+    Params[0]: Param @22:18-22:24
+      Name: Ident x @22:18-22:19
+      Type: NamedType @22:21-22:24
+        Name: QualifiedName Int @22:21-22:24
+    Params[1]: Param @22:26-22:40
+      Name: Ident n @22:26-22:27
+      Type: NamedType @22:29-22:40
+        Name: QualifiedName Int @22:29-22:32
+        Args: TypeArgs @22:32-22:40
+          Args[0]: RangeExpr Op=..= @22:33-22:39
+            Lo: IntLit Value=0 @22:33-22:34
+            Hi: IntLit Value=63 @22:37-22:39
+    Result: NamedType @22:45-22:48
+      Name: QualifiedName Int @22:45-22:48
+    Body: Block @22:49-22:85
+      Stmts[0]: ReturnStmt @22:51-22:83
+        Value: CallExpr @22:58-22:83
+          Fun: IdentExpr bitOr @22:58-22:63
+          Args[0]: Arg @22:64-22:65
+            Value: IdentExpr x @22:64-22:65
+          Args[1]: Arg @22:67-22:82
+            Value: CallExpr @22:67-22:82
+              Fun: IdentExpr shiftLeft @22:67-22:76
+              Args[0]: Arg @22:77-22:78
+                Value: IntLit Value=1 @22:77-22:78
+              Args[1]: Arg @22:80-22:81
+                Value: IdentExpr n @22:80-22:81
+  Decls[5]: FnDecl @26:1-26:68
+    Doc: DocComment "`shiftLeft` with an unrefined count: a count outside 0..63 is `E4109` in the evaluator and in\nevery translation (C++ would leave it undefined, JavaScript masks it, Go gives 0)." @24:1-25:87
+    Mods: Modifiers Export="export" @26:1-26:7
+    Name: Ident shiftUp @26:11-26:18
+    Params[0]: Param @26:19-26:25
+      Name: Ident x @26:19-26:20
+      Type: NamedType @26:22-26:25
+        Name: QualifiedName Int @26:22-26:25
+    Params[1]: Param @26:27-26:33
+      Name: Ident n @26:27-26:28
+      Type: NamedType @26:30-26:33
+        Name: QualifiedName Int @26:30-26:33
+    Result: NamedType @26:38-26:41
+      Name: QualifiedName Int @26:38-26:41
+    Body: Block @26:42-26:68
+      Stmts[0]: ReturnStmt @26:44-26:66
+        Value: CallExpr @26:51-26:66
+          Fun: IdentExpr shiftLeft @26:51-26:60
+          Args[0]: Arg @26:61-26:62
+            Value: IdentExpr x @26:61-26:62
+          Args[1]: Arg @26:64-26:65
+            Value: IdentExpr n @26:64-26:65
+  Decls[6]: FnDecl @29:1-29:71
+    Doc: DocComment "`shiftRight` (arithmetic) with an unrefined count, `E4109` outside 0..63." @28:1-28:78
+    Mods: Modifiers Export="export" @29:1-29:7
+    Name: Ident shiftDown @29:11-29:20
+    Params[0]: Param @29:21-29:27
+      Name: Ident x @29:21-29:22
+      Type: NamedType @29:24-29:27
+        Name: QualifiedName Int @29:24-29:27
+    Params[1]: Param @29:29-29:35
+      Name: Ident n @29:29-29:30
+      Type: NamedType @29:32-29:35
+        Name: QualifiedName Int @29:32-29:35
+    Result: NamedType @29:40-29:43
+      Name: QualifiedName Int @29:40-29:43
+    Body: Block @29:44-29:71
+      Stmts[0]: ReturnStmt @29:46-29:69
+        Value: CallExpr @29:53-29:69
+          Fun: IdentExpr shiftRight @29:53-29:63
+          Args[0]: Arg @29:64-29:65
+            Value: IdentExpr x @29:64-29:65
+          Args[1]: Arg @29:67-29:68
+            Value: IdentExpr n @29:67-29:68
+  Decls[7]: FnDecl @32:1-32:79
+    Doc: DocComment "Three arguments to `bitAnd`: every argument is combined, left to right." @31:1-31:76
+    Mods: Modifiers Export="export" @32:1-32:7
+    Name: Ident commonBits @32:11-32:21
+    Params[0]: Param @32:22-32:28
+      Name: Ident a @32:22-32:23
+      Type: NamedType @32:25-32:28
+        Name: QualifiedName Int @32:25-32:28
+    Params[1]: Param @32:30-32:36
+      Name: Ident b @32:30-32:31
+      Type: NamedType @32:33-32:36
+        Name: QualifiedName Int @32:33-32:36
+    Params[2]: Param @32:38-32:44
+      Name: Ident c @32:38-32:39
+      Type: NamedType @32:41-32:44
+        Name: QualifiedName Int @32:41-32:44
+    Result: NamedType @32:49-32:52
+      Name: QualifiedName Int @32:49-32:52
+    Body: Block @32:53-32:79
+      Stmts[0]: ReturnStmt @32:55-32:77
+        Value: CallExpr @32:62-32:77
+          Fun: IdentExpr bitAnd @32:62-32:68
+          Args[0]: Arg @32:69-32:70
+            Value: IdentExpr a @32:69-32:70
+          Args[1]: Arg @32:72-32:73
+            Value: IdentExpr b @32:72-32:73
+          Args[2]: Arg @32:75-32:76
+            Value: IdentExpr c @32:75-32:76
+  Decls[8]: FnDecl @35:1-35:74
+    Doc: DocComment "`bitXor` and `bitNot`: the complement is `-x - 1`, and never overflows." @34:1-34:76
+    Mods: Modifiers Export="export" @35:1-35:7
+    Name: Ident flipDiff @35:11-35:19
+    Params[0]: Param @35:20-35:26
+      Name: Ident a @35:20-35:21
+      Type: NamedType @35:23-35:26
+        Name: QualifiedName Int @35:23-35:26
+    Params[1]: Param @35:28-35:34
+      Name: Ident b @35:28-35:29
+      Type: NamedType @35:31-35:34
+        Name: QualifiedName Int @35:31-35:34
+    Result: NamedType @35:39-35:42
+      Name: QualifiedName Int @35:39-35:42
+    Body: Block @35:43-35:74
+      Stmts[0]: ReturnStmt @35:45-35:72
+        Value: CallExpr @35:52-35:72
+          Fun: IdentExpr bitNot @35:52-35:58
+          Args[0]: Arg @35:59-35:71
+            Value: CallExpr @35:59-35:71
+              Fun: IdentExpr bitXor @35:59-35:65
+              Args[0]: Arg @35:66-35:67
+                Value: IdentExpr a @35:66-35:67
+              Args[1]: Arg @35:69-35:70
+                Value: IdentExpr b @35:69-35:70
+  Decls[9]: FnDecl @39:1-42:2
+    Doc: DocComment "Two 32-bit halves packed into one `Int`. The result reaches 2^63 - 1, past 2^53, so a\nTypeScript build needs `@ts(bigint)`: the function computes every integer as a `bigint`." @37:1-38:93
+    Annotations[0]: Annotation @39:1-39:12
+      Name: Ident ts @39:2-39:4
+      Args[0]: AnnotationArg @39:5-39:11
+        Value: QualifiedName bigint @39:5-39:11
+    Mods: Modifiers Export="export" @40:1-40:7
+    Name: Ident pack @40:11-40:15
+    Params[0]: Param @40:16-40:39
+      Name: Ident hi @40:16-40:18
+      Type: NamedType @40:20-40:39
+        Name: QualifiedName Int @40:20-40:23
+        Args: TypeArgs @40:23-40:39
+          Args[0]: RangeExpr Op=..= @40:24-40:38
+            Lo: IntLit Value=0 @40:24-40:25
+            Hi: IntLit Value=2147483647 @40:28-40:38
+    Params[1]: Param @40:41-40:64
+      Name: Ident lo @40:41-40:43
+      Type: NamedType @40:45-40:64
+        Name: QualifiedName Int @40:45-40:48
+        Args: TypeArgs @40:48-40:64
+          Args[0]: RangeExpr Op=..= @40:49-40:63
+            Lo: IntLit Value=0 @40:49-40:50
+            Hi: IntLit Value=4294967295 @40:53-40:63
+    Result: NamedType @40:69-40:72
+      Name: QualifiedName Int @40:69-40:72
+    Body: Block @40:73-42:2
+      Stmts[0]: ReturnStmt @41:3-41:38
+        Value: CallExpr @41:10-41:38
+          Fun: IdentExpr bitOr @41:10-41:15
+          Args[0]: Arg @41:16-41:33
+            Value: CallExpr @41:16-41:33
+              Fun: IdentExpr shiftLeft @41:16-41:25
+              Args[0]: Arg @41:26-41:28
+                Value: IdentExpr hi @41:26-41:28
+              Args[1]: Arg @41:30-41:32
+                Value: IntLit Value=32 @41:30-41:32
+          Args[1]: Arg @41:35-41:37
+            Value: IdentExpr lo @41:35-41:37
+  Decls[10]: FnDecl @45:1-46:63
+    Doc: DocComment "The high half of a 64-bit `Int`, as a `bigint` in TypeScript." @44:1-44:66
+    Annotations[0]: Annotation @45:1-45:12
+      Name: Ident ts @45:2-45:4
+      Args[0]: AnnotationArg @45:5-45:11
+        Value: QualifiedName bigint @45:5-45:11
+    Mods: Modifiers Export="export" @46:1-46:7
+    Name: Ident highWord @46:11-46:19
+    Params[0]: Param @46:20-46:26
+      Name: Ident x @46:20-46:21
+      Type: NamedType @46:23-46:26
+        Name: QualifiedName Int @46:23-46:26
+    Result: NamedType @46:31-46:34
+      Name: QualifiedName Int @46:31-46:34
+    Body: Block @46:35-46:63
+      Stmts[0]: ReturnStmt @46:37-46:61
+        Value: CallExpr @46:44-46:61
+          Fun: IdentExpr shiftRight @46:44-46:54
+          Args[0]: Arg @46:55-46:56
+            Value: IdentExpr x @46:55-46:56
+          Args[1]: Arg @46:58-46:60
+            Value: IntLit Value=32 @46:58-46:60
+  Decls[11]: FnDecl @50:1-51:58
+    Doc: DocComment "A sum past 2^53 that overflows only at 2^63 (`E4101`), never at 2^53 as a plain TypeScript\nnumber would." @48:1-49:18
+    Annotations[0]: Annotation @50:1-50:12
+      Name: Ident ts @50:2-50:4
+      Args[0]: AnnotationArg @50:5-50:11
+        Value: QualifiedName bigint @50:5-50:11
+    Mods: Modifiers Export="export" @51:1-51:7
+    Name: Ident wideSum @51:11-51:18
+    Params[0]: Param @51:19-51:25
+      Name: Ident a @51:19-51:20
+      Type: NamedType @51:22-51:25
+        Name: QualifiedName Int @51:22-51:25
+    Params[1]: Param @51:27-51:33
+      Name: Ident b @51:27-51:28
+      Type: NamedType @51:30-51:33
+        Name: QualifiedName Int @51:30-51:33
+    Result: NamedType @51:38-51:41
+      Name: QualifiedName Int @51:38-51:41
+    Body: Block @51:42-51:58
+      Stmts[0]: ReturnStmt @51:44-51:56
+        Value: BinaryExpr Op=+ @51:51-51:56
+          X: IdentExpr a @51:51-51:52
+          Y: IdentExpr b @51:55-51:56
+  Decls[12]: FnDecl @56:1-56:77
+    Doc: DocComment "`x * y + z` on `Float`. A fused multiply-add keeps the exact product and gives 2^-54 for the\ntest's inputs; Canon rounds the product first (CONFORMANCE §5), so the answer is 0.0 in\nevery target. Go (`float64(a * b)`) and C++ (a `volatile` product) guard against fusing." @53:1-55:93
+    Mods: Modifiers Export="export" @56:1-56:7
+    Name: Ident mulAdd @56:11-56:17
+    Params[0]: Param @56:18-56:26
+      Name: Ident x @56:18-56:19
+      Type: NamedType @56:21-56:26
+        Name: QualifiedName Float @56:21-56:26
+    Params[1]: Param @56:28-56:36
+      Name: Ident y @56:28-56:29
+      Type: NamedType @56:31-56:36
+        Name: QualifiedName Float @56:31-56:36
+    Params[2]: Param @56:38-56:46
+      Name: Ident z @56:38-56:39
+      Type: NamedType @56:41-56:46
+        Name: QualifiedName Float @56:41-56:46
+    Result: NamedType @56:51-56:56
+      Name: QualifiedName Float @56:51-56:56
+    Body: Block @56:57-56:77
+      Stmts[0]: ReturnStmt @56:59-56:75
+        Value: BinaryExpr Op=+ @56:66-56:75
+          X: BinaryExpr Op=* @56:66-56:71
+            X: IdentExpr x @56:66-56:67
+            Y: IdentExpr y @56:70-56:71
+          Y: IdentExpr z @56:74-56:75
+  Decls[13]: FnDecl @59:1-59:87
+    Doc: DocComment "The same on `Float32`: the product rounds to binary32 before the sum." @58:1-58:74
+    Mods: Modifiers Export="export" @59:1-59:7
+    Name: Ident mulAdd32 @59:11-59:19
+    Params[0]: Param @59:20-59:30
+      Name: Ident x @59:20-59:21
+      Type: NamedType @59:23-59:30
+        Name: QualifiedName Float32 @59:23-59:30
+    Params[1]: Param @59:32-59:42
+      Name: Ident y @59:32-59:33
+      Type: NamedType @59:35-59:42
+        Name: QualifiedName Float32 @59:35-59:42
+    Params[2]: Param @59:44-59:54
+      Name: Ident z @59:44-59:45
+      Type: NamedType @59:47-59:54
+        Name: QualifiedName Float32 @59:47-59:54
+    Result: NamedType @59:59-59:66
+      Name: QualifiedName Float32 @59:59-59:66
+    Body: Block @59:67-59:87
+      Stmts[0]: ReturnStmt @59:69-59:85
+        Value: BinaryExpr Op=+ @59:76-59:85
+          X: BinaryExpr Op=* @59:76-59:81
+            X: IdentExpr x @59:76-59:77
+            Y: IdentExpr y @59:80-59:81
+          Y: IdentExpr z @59:84-59:85
+  Decls[14]: TestDecl @61:1-71:2
+    Name: StringLit @61:6-61:20
+      Parts[0]: text "sqrt and pow"
+    Body: Block @61:21-71:2
+      Stmts[0]: ExpectStmt @62:3-62:27
+        X: BinaryExpr Op=== @62:10-62:27
+          X: CallExpr @62:10-62:20
+            Fun: IdentExpr root @62:10-62:14
+            Args[0]: Arg @62:15-62:19
+              Value: FloatLit Coef=225 Exp=-2 @62:15-62:19
+          Y: FloatLit Coef=15 Exp=-1 @62:24-62:27
+      Stmts[1]: ExpectStmt @63:3-63:26
+        X: BinaryExpr Op=== @63:10-63:26
+          X: CallExpr @63:10-63:19
+            Fun: IdentExpr root @63:10-63:14
+            Args[0]: Arg @63:15-63:18
+              Value: FloatLit Coef=0 Exp=-1 @63:15-63:18
+          Y: FloatLit Coef=0 Exp=-1 @63:23-63:26
+      Stmts[2]: ExpectStmt @64:3-64:41
+        X: BinaryExpr Op=== @64:10-64:41
+          X: CallExpr @64:10-64:19
+            Fun: IdentExpr root @64:10-64:14
+            Args[0]: Arg @64:15-64:18
+              Value: FloatLit Coef=20 Exp=-1 @64:15-64:18
+          Y: FloatLit Coef=14142135623730951 Exp=-16 @64:23-64:41
+      Stmts[3]: ExpectStmt @65:3-65:34
+        X: BinaryExpr Op=== @65:10-65:34
+          X: CallExpr @65:10-65:21
+            Fun: IdentExpr root32 @65:10-65:16
+            Args[0]: Arg @65:17-65:20
+              Value: FloatLit Coef=20 Exp=-1 @65:17-65:20
+          Y: FloatLit Coef=14142135 Exp=-7 @65:25-65:34
+      Stmts[4]: ExpectStmt @66:3-66:34
+        X: BinaryExpr Op=== @66:10-66:34
+          X: CallExpr @66:10-66:24
+            Fun: IdentExpr power @66:10-66:15
+            Args[0]: Arg @66:16-66:19
+              Value: FloatLit Coef=20 Exp=-1 @66:16-66:19
+            Args[1]: Arg @66:21-66:23
+              Value: IntLit Value=10 @66:21-66:23
+          Y: FloatLit Coef=10240 Exp=-1 @66:28-66:34
+      Stmts[5]: ExpectStmt @67:3-67:32
+        X: BinaryExpr Op=== @67:10-67:32
+          X: CallExpr @67:10-67:24
+            Fun: IdentExpr power @67:10-67:15
+            Args[0]: Arg @67:16-67:19
+              Value: FloatLit Coef=20 Exp=-1 @67:16-67:19
+            Args[1]: Arg @67:21-67:23
+              Value: IntLit Value=-2 @67:21-67:23
+          Y: FloatLit Coef=25 Exp=-2 @67:28-67:32
+      Stmts[6]: ExpectStmt @68:3-68:32
+        X: BinaryExpr Op=== @68:10-68:32
+          X: CallExpr @68:10-68:23
+            Fun: IdentExpr power @68:10-68:15
+            Args[0]: Arg @68:16-68:19
+              Value: FloatLit Coef=15 Exp=-1 @68:16-68:19
+            Args[1]: Arg @68:21-68:22
+              Value: IntLit Value=3 @68:21-68:22
+          Y: FloatLit Coef=3375 Exp=-3 @68:27-68:32
+      Stmts[7]: ExpectStmt @69:3-69:30
+        X: BinaryExpr Op=== @69:10-69:30
+          X: CallExpr @69:10-69:23
+            Fun: IdentExpr power @69:10-69:15
+            Args[0]: Arg @69:16-69:19
+              Value: FloatLit Coef=30 Exp=-1 @69:16-69:19
+            Args[1]: Arg @69:21-69:22
+              Value: IntLit Value=0 @69:21-69:22
+          Y: FloatLit Coef=10 Exp=-1 @69:27-69:30
+      Stmts[8]: ExpectStmt @70:3-70:34
+        X: BinaryExpr Op=== @70:10-70:34
+          X: CallExpr @70:10-70:25
+            Fun: IdentExpr power @70:10-70:15
+            Args[0]: Arg @70:16-70:20
+              Value: FloatLit Coef=100 Exp=-1 @70:16-70:20
+            Args[1]: Arg @70:22-70:24
+              Value: IntLit Value=-3 @70:22-70:24
+          Y: FloatLit Coef=1 Exp=-3 @70:29-70:34
+  Decls[15]: TestDecl @73:1-79:2
+    Name: StringLit @73:6-73:39
+      Parts[0]: text "bit functions on refined counts"
+    Body: Block @73:40-79:2
+      Stmts[0]: ExpectStmt @74:3-74:26
+        X: BinaryExpr Op=== @74:10-74:26
+          X: CallExpr @74:10-74:21
+            Fun: IdentExpr bitAt @74:10-74:15
+            Args[0]: Arg @74:16-74:17
+              Value: IntLit Value=5 @74:16-74:17
+            Args[1]: Arg @74:19-74:20
+              Value: IntLit Value=2 @74:19-74:20
+          Y: IntLit Value=1 @74:25-74:26
+      Stmts[1]: ExpectStmt @75:3-75:26
+        X: BinaryExpr Op=== @75:10-75:26
+          X: CallExpr @75:10-75:21
+            Fun: IdentExpr bitAt @75:10-75:15
+            Args[0]: Arg @75:16-75:17
+              Value: IntLit Value=5 @75:16-75:17
+            Args[1]: Arg @75:19-75:20
+              Value: IntLit Value=1 @75:19-75:20
+          Y: IntLit Value=0 @75:25-75:26
+      Stmts[2]: ExpectStmt @76:3-76:28
+        X: BinaryExpr Op=== @76:10-76:28
+          X: CallExpr @76:10-76:23
+            Fun: IdentExpr bitAt @76:10-76:15
+            Args[0]: Arg @76:16-76:18
+              Value: IntLit Value=-1 @76:16-76:18
+            Args[1]: Arg @76:20-76:22
+              Value: IntLit Value=63 @76:20-76:22
+          Y: IntLit Value=1 @76:27-76:28
+      Stmts[3]: ExpectStmt @77:3-77:27
+        X: BinaryExpr Op=== @77:10-77:27
+          X: CallExpr @77:10-77:22
+            Fun: IdentExpr setBit @77:10-77:16
+            Args[0]: Arg @77:17-77:18
+              Value: IntLit Value=0 @77:17-77:18
+            Args[1]: Arg @77:20-77:21
+              Value: IntLit Value=3 @77:20-77:21
+          Y: IntLit Value=8 @77:26-77:27
+      Stmts[4]: ExpectStmt @78:3-78:27
+        X: BinaryExpr Op=== @78:10-78:27
+          X: CallExpr @78:10-78:22
+            Fun: IdentExpr setBit @78:10-78:16
+            Args[0]: Arg @78:17-78:18
+              Value: IntLit Value=8 @78:17-78:18
+            Args[1]: Arg @78:20-78:21
+              Value: IntLit Value=3 @78:20-78:21
+          Y: IntLit Value=8 @78:26-78:27
+  Decls[16]: TestDecl @81:1-90:2
+    Name: StringLit @81:6-81:41
+      Parts[0]: text "bit functions on unrefined counts"
+    Body: Block @81:42-90:2
+      Stmts[0]: ExpectStmt @82:3-82:32
+        X: BinaryExpr Op=== @82:10-82:32
+          X: CallExpr @82:10-82:24
+            Fun: IdentExpr shiftUp @82:10-82:17
+            Args[0]: Arg @82:18-82:19
+              Value: IntLit Value=1 @82:18-82:19
+            Args[1]: Arg @82:21-82:23
+              Value: IntLit Value=10 @82:21-82:23
+          Y: IntLit Value=1024 @82:28-82:32
+      Stmts[1]: ExpectStmt @83:3-83:28
+        X: BinaryExpr Op=== @83:10-83:28
+          X: CallExpr @83:10-83:23
+            Fun: IdentExpr shiftUp @83:10-83:17
+            Args[0]: Arg @83:18-83:19
+              Value: IntLit Value=1 @83:18-83:19
+            Args[1]: Arg @83:21-83:22
+              Value: IntLit Value=0 @83:21-83:22
+          Y: IntLit Value=1 @83:27-83:28
+      Stmts[2]: ExpectStmt @84:3-84:34
+        X: BinaryExpr Op=== @84:10-84:34
+          X: CallExpr @84:10-84:29
+            Fun: IdentExpr shiftDown @84:10-84:19
+            Args[0]: Arg @84:20-84:24
+              Value: IntLit Value=1024 @84:20-84:24
+            Args[1]: Arg @84:26-84:28
+              Value: IntLit Value=10 @84:26-84:28
+          Y: IntLit Value=1 @84:33-84:34
+      Stmts[3]: ExpectStmt @85:3-85:32
+        X: BinaryExpr Op=== @85:10-85:32
+          X: CallExpr @85:10-85:26
+            Fun: IdentExpr shiftDown @85:10-85:19
+            Args[0]: Arg @85:20-85:22
+              Value: IntLit Value=-8 @85:20-85:22
+            Args[1]: Arg @85:24-85:25
+              Value: IntLit Value=1 @85:24-85:25
+          Y: IntLit Value=-4 @85:30-85:32
+      Stmts[4]: ExpectStmt @86:3-86:33
+        X: BinaryExpr Op=== @86:10-86:33
+          X: CallExpr @86:10-86:27
+            Fun: IdentExpr shiftDown @86:10-86:19
+            Args[0]: Arg @86:20-86:22
+              Value: IntLit Value=-1 @86:20-86:22
+            Args[1]: Arg @86:24-86:26
+              Value: IntLit Value=63 @86:24-86:26
+          Y: IntLit Value=-1 @86:31-86:33
+      Stmts[5]: ExpectStmt @87:3-87:37
+        X: BinaryExpr Op=== @87:10-87:37
+          X: CallExpr @87:10-87:32
+            Fun: IdentExpr commonBits @87:10-87:20
+            Args[0]: Arg @87:21-87:23
+              Value: IntLit Value=12 @87:21-87:23
+            Args[1]: Arg @87:25-87:27
+              Value: IntLit Value=10 @87:25-87:27
+            Args[2]: Arg @87:29-87:31
+              Value: IntLit Value=14 @87:29-87:31
+          Y: IntLit Value=8 @87:36-87:37
+      Stmts[6]: ExpectStmt @88:3-88:30
+        X: BinaryExpr Op=== @88:10-88:30
+          X: CallExpr @88:10-88:24
+            Fun: IdentExpr flipDiff @88:10-88:18
+            Args[0]: Arg @88:19-88:20
+              Value: IntLit Value=6 @88:19-88:20
+            Args[1]: Arg @88:22-88:23
+              Value: IntLit Value=3 @88:22-88:23
+          Y: IntLit Value=-6 @88:28-88:30
+      Stmts[7]: ExpectStmt @89:3-89:30
+        X: BinaryExpr Op=== @89:10-89:30
+          X: CallExpr @89:10-89:24
+            Fun: IdentExpr flipDiff @89:10-89:18
+            Args[0]: Arg @89:19-89:20
+              Value: IntLit Value=0 @89:19-89:20
+            Args[1]: Arg @89:22-89:23
+              Value: IntLit Value=0 @89:22-89:23
+          Y: IntLit Value=-1 @89:28-89:30
+  Decls[17]: TestDecl @92:1-98:2
+    Name: StringLit @92:6-92:34
+      Parts[0]: text "bigint functions past 2^53"
+    Body: Block @92:35-98:2
+      Stmts[0]: ExpectStmt @93:3-93:67
+        X: BinaryExpr Op=== @93:10-93:67
+          X: CallExpr @93:10-93:38
+            Fun: IdentExpr pack @93:10-93:14
+            Args[0]: Arg @93:15-93:25
+              Value: IntLit Value=2147483647 @93:15-93:25
+            Args[1]: Arg @93:27-93:37
+              Value: IntLit Value=4294967295 @93:27-93:37
+          Y: IntLit Value=9223372036854775807 @93:42-93:67
+      Stmts[1]: ExpectStmt @94:3-94:37
+        X: BinaryExpr Op=== @94:10-94:37
+          X: CallExpr @94:10-94:20
+            Fun: IdentExpr pack @94:10-94:14
+            Args[0]: Arg @94:15-94:16
+              Value: IntLit Value=1 @94:15-94:16
+            Args[1]: Arg @94:18-94:19
+              Value: IntLit Value=2 @94:18-94:19
+          Y: IntLit Value=4294967298 @94:24-94:37
+      Stmts[2]: ExpectStmt @95:3-95:62
+        X: BinaryExpr Op=== @95:10-95:62
+          X: CallExpr @95:10-95:45
+            Fun: IdentExpr highWord @95:10-95:18
+            Args[0]: Arg @95:19-95:44
+              Value: IntLit Value=9223372036854775807 @95:19-95:44
+          Y: IntLit Value=2147483647 @95:49-95:62
+      Stmts[3]: ExpectStmt @96:3-96:28
+        X: BinaryExpr Op=== @96:10-96:28
+          X: CallExpr @96:10-96:22
+            Fun: IdentExpr highWord @96:10-96:18
+            Args[0]: Arg @96:19-96:21
+              Value: IntLit Value=-1 @96:19-96:21
+          Y: IntLit Value=-1 @96:26-96:28
+      Stmts[4]: ExpectStmt @97:3-97:68
+        X: BinaryExpr Op=== @97:10-97:68
+          X: CallExpr @97:10-97:43
+            Fun: IdentExpr wideSum @97:10-97:17
+            Args[0]: Arg @97:18-97:39
+              Value: IntLit Value=9007199254740992 @97:18-97:39
+            Args[1]: Arg @97:41-97:42
+              Value: IntLit Value=1 @97:41-97:42
+          Y: IntLit Value=9007199254740993 @97:47-97:68
+  Decls[18]: TestDecl @100:1-110:2
+    Name: StringLit @100:6-100:43
+      Parts[0]: text "a product is rounded before the sum"
+    Body: Block @100:44-110:2
+      Stmts[0]: ExpectStmt @101:3-106:8
+        X: BinaryExpr Op=== @101:10-106:8
+          X: CallExpr @101:10-105:4
+            Fun: IdentExpr mulAdd @101:10-101:16
+            Args[0]: Arg @102:5-102:34
+              Value: FloatLit Coef=1000000007450580596923828125 Exp=-27 @102:5-102:34
+            Args[1]: Arg @103:5-103:34
+              Value: FloatLit Coef=1000000007450580596923828125 Exp=-27 @103:5-103:34
+            Args[2]: Arg @104:5-104:34
+              Value: FloatLit Neg Coef=100000001490116119384765625 Exp=-26 @104:5-104:34
+          Y: FloatLit Coef=0 Exp=-1 @106:5-106:8
+      Stmts[1]: ExpectStmt @107:3-107:38
+        X: BinaryExpr Op=== @107:10-107:38
+          X: CallExpr @107:10-107:31
+            Fun: IdentExpr mulAdd @107:10-107:16
+            Args[0]: Arg @107:17-107:20
+              Value: FloatLit Coef=20 Exp=-1 @107:17-107:20
+            Args[1]: Arg @107:22-107:25
+              Value: FloatLit Coef=30 Exp=-1 @107:22-107:25
+            Args[2]: Arg @107:27-107:30
+              Value: FloatLit Coef=10 Exp=-1 @107:27-107:30
+          Y: FloatLit Coef=70 Exp=-1 @107:35-107:38
+      Stmts[2]: ExpectStmt @108:3-108:76
+        X: BinaryExpr Op=== @108:10-108:76
+          X: CallExpr @108:10-108:69
+            Fun: IdentExpr mulAdd32 @108:10-108:18
+            Args[0]: Arg @108:19-108:34
+              Value: FloatLit Coef=10001220703125 Exp=-13 @108:19-108:34
+            Args[1]: Arg @108:36-108:51
+              Value: FloatLit Coef=10001220703125 Exp=-13 @108:36-108:51
+            Args[2]: Arg @108:53-108:68
+              Value: FloatLit Neg Coef=1000244140625 Exp=-12 @108:53-108:68
+          Y: FloatLit Coef=0 Exp=-1 @108:73-108:76
+      Stmts[3]: ExpectStmt @109:3-109:40
+        X: BinaryExpr Op=== @109:10-109:40
+          X: CallExpr @109:10-109:33
+            Fun: IdentExpr mulAdd32 @109:10-109:18
+            Args[0]: Arg @109:19-109:22
+              Value: FloatLit Coef=20 Exp=-1 @109:19-109:22
+            Args[1]: Arg @109:24-109:27
+              Value: FloatLit Coef=30 Exp=-1 @109:24-109:27
+            Args[2]: Arg @109:29-109:32
+              Value: FloatLit Coef=10 Exp=-1 @109:29-109:32
+          Y: FloatLit Coef=70 Exp=-1 @109:37-109:40
+  Decls[19]: EmitDecl @112:1-112:58
+    Target: Ident go @112:6-112:8
+    Options: BraceLit @112:9-112:58
+      Items[0]: FieldItem @112:11-112:25
+        Name: Ident out @112:11-112:14
+        Value: StringLit @112:16-112:25
+          Parts[0]: text "out/go/"
+      Items[1]: FieldItem @112:27-112:44
+        Name: Ident package @112:27-112:34
+        Value: StringLit @112:36-112:44
+          Parts[0]: text "mathex"
+      Items[2]: FieldItem @112:46-112:56
+        Name: Ident mode @112:46-112:50
+        Value: IdentExpr data @112:52-112:56
+  Decls[20]: EmitDecl @113:1-113:41
+    Target: Ident cpp @113:6-113:9
+    Options: BraceLit @113:10-113:41
+      Items[0]: FieldItem @113:12-113:27
+        Name: Ident out @113:12-113:15
+        Value: StringLit @113:17-113:27
+          Parts[0]: text "out/cpp/"
+      Items[1]: FieldItem @113:29-113:39
+        Name: Ident mode @113:29-113:33
+        Value: IdentExpr data @113:35-113:39
+  Decls[21]: EmitDecl @114:1-114:53
+    Target: Ident ts @114:6-114:8
+    Options: BraceLit @114:9-114:53
+      Items[0]: FieldItem @114:11-114:39
+        Name: Ident out @114:11-114:14
+        Value: StringLit @114:16-114:39
+          Parts[0]: text "out/math.generated.ts"
+      Items[1]: FieldItem @114:41-114:51
+        Name: Ident mode @114:41-114:45
+        Value: IdentExpr data @114:47-114:51
+== findings
+0 errors, 0 warnings in 1 package (…)
