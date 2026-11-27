@@ -1,0 +1,95 @@
+CONFORMANCE.md §2.2, STDLIB.md §9.1-§9.3, §9.5 (DECISIONS 539 (D-FPTEXT)): a translated template interpolates a String, an
+integer, an enum, a Float, a Float32 or a Duration, each in its canonical text, and an integer or a float of either width
+carries any format spec, kept as written on its part: `x`, `X`, `.N`, `,`, `+`, a width, `0`. A Float32 is written by
+its static type, the node's Bits: a parameter, a read, binary32 arithmetic and a literal beside a Float32 are 32, a
+widened one 64. A Duration and a Float read through self translate too. A Bool, an optional or a ref interpolated stays
+E9001, as before; E9005 is retired.
+-- a/a.canon --
+package a
+
+/// A tone.
+enum Tone { soft, loud }
+
+/// A gauge.
+record Gauge {
+  /// Its level, binary32.
+  level: Float32
+  /// Its ratio.
+  ratio: Float
+  /// Its wait.
+  wait: Duration
+  /// Its tone.
+  tone: Tone
+
+  /// Its fields in canonical text; the Float32 read by its static type.
+  export fn label(self, n: Int) -> String { return "{tone} {n}: {level} {ratio} {wait}" }
+
+  /// Its fields with specs.
+  export fn padded(self, n: Int) -> String { return "{level:08.2}|{ratio:+,}|{n:04X}" }
+}
+
+/// A Float, canonical.
+export fn float(x: Float) -> String { return "x = {x}" }
+
+/// A Float32, binary32 arithmetic and a literal beside it by their static type, and a widened one.
+export fn narrow(x: Float32) -> String { return "{x} {x + x} {x * 3.0} {Float(x)}" }
+
+/// A Duration, canonical, a parameter and arithmetic.
+export fn wait(d: Duration, k: Int) -> String { return "{d}, then {d * k}" }
+
+/// Every spec on integers: x, X, a zero width and hex, .N, `,`, `+`, a width, `+` and a zero width, a sized integer.
+export fn ints(n: Int, b: Int8) -> String { return "{n:x} {n:X} {n:08x} {n:.2} {n:,} {n:+} {n:5} {n:+05} {b:+,.3}" }
+
+/// Every spec on floats of either width.
+export fn floats(x: Float, y: Float32) -> String { return "{x:.0} {x:.20} {x:,} {x:+} {x:12} {x:+012.3} {x:+10,.1} {y:.3} {y:,}" }
+
+/// A Float ?? a fallback, and a String and an enum beside it.
+export fn either(o: Float?, s: String, t: Tone) -> String { return "{o ?? 0.5} {s} {t}" }
+
+/// A Bool stays outside templates.
+export fn flag(b: Bool, n: Int) -> String { return "{b} {n}" }
+
+/// An optional stays outside templates.
+export fn maybe(o: Float?) -> String { return "{o}" }
+
+/// The gauges.
+let gauges: [Gauge] = [{ level: 0.1, ratio: 0.5, wait: 90s, tone: soft }]
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package a dir=a
+fn Gauge.label file=a.canon order=0 kind=translated
+  read 0 level [level] Float32 opt=false
+  read 1 ratio [ratio] Float opt=false
+  read 2 wait [wait] Duration opt=false
+  read 3 tone [tone] a.Tone opt=false
+  body (template:String "" read3:a.Tone " " param0:Int ": " read0:Float32 " " read1:Float " " read2:Duration)
+fn Gauge.padded file=a.canon order=1 kind=translated
+  read 0 level [level] Float32 opt=false
+  read 1 ratio [ratio] Float opt=false
+  body (template:String "" read0:Float32{spec zero width=8 decimals=2} "|" read1:Float{spec plus comma} "|" param0:Int{spec zero hex upper width=4})
+fn float file=a.canon order=2 kind=translated
+  body (template:String "x = " param0:Float)
+fn narrow file=a.canon order=3 kind=translated
+  body (template:String "" param0:Float32 " " (+:Float32 param0:Float32 param0:Float32) " " (*:Float32 param0:Float32 3:Float32) " " (convert:Float param0:Float32))
+fn wait file=a.canon order=4 kind=translated
+  body (template:String "" param0:Duration ", then " (*:Duration param0:Duration param1:Int))
+fn ints file=a.canon order=5 kind=translated
+  body (template:String "" param0:Int{spec hex} " " param0:Int{spec hex upper} " " param0:Int{spec zero hex width=8} " " param0:Int{spec decimals=2} " " param0:Int{spec comma} " " param0:Int{spec plus} " " param0:Int{spec width=5} " " param0:Int{spec plus zero width=5} " " param1:Int8{spec plus comma decimals=3})
+fn floats file=a.canon order=6 kind=translated
+  body (template:String "" param0:Float{spec decimals=0} " " param0:Float{spec decimals=20} " " param0:Float{spec comma} " " param0:Float{spec plus} " " param0:Float{spec width=12} " " param0:Float{spec plus zero width=12 decimals=3} " " param0:Float{spec plus comma width=10 decimals=1} " " param1:Float32{spec decimals=3} " " param1:Float32{spec comma})
+fn either file=a.canon order=7 kind=translated
+  param 0 o opt(Float)
+  body (template:String "" (??:Float param0:opt(Float) 0.5:Float) " " param1:String " " param2:a.Tone)
+fn flag file=a.canon order=8 kind=translated
+  body none
+fn maybe file=a.canon order=9 kind=translated
+  param 0 o opt(Float)
+  body none
+error[E9001]  a/a.canon:43:54
+  b is not allowed in translated function flag: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:46:49
+  o is not allowed in translated function maybe: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+2 errors, 0 warnings in 1 package (…)

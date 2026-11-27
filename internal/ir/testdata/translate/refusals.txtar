@@ -1,10 +1,11 @@
-CONFORMANCE.md §2.2, decision 194: a refused comparison still has its operands translated, so the Float its template interpolates is E9005 too; a `let` whose value needs a conversion outside the subset is named by the `let`.
+CONFORMANCE.md §2.2, decision 194: a refused comparison still has its operands translated (the Float its template interpolates
+translates, DECISIONS 539 (D-FPTEXT)); a `let` whose value needs a conversion outside the subset is named by the `let`.
 Round 3 (decision 194 without cascades): inside a refused construct, only codes of another cause
-(E9005 here) are reported, never a second E9001; a receiver, arguments and match-arm values are
+(E9006 here, Member.lows) are reported, never a second E9001; a receiver, arguments and match-arm values are
 still translated. Under E9004 only returned values skip their conversion: the `let` binding a variant keeps its
 E9001, `record` (DECISIONS 524 (D-STRUCTPARAM)). DECISIONS 520, 525 (D-OPTPARAM): a `match` on an optional read
-translates, so only Bag.named's E9005 stays; one on a Kind is refused at its `.kind`; `named`'s match on an enum
-translates, so only its E9005 stays; an optional local translates (`kept`). DECISIONS 526 (D-LISTPARAM): a list method
+translates (Bag.named); one on a Kind is refused at its `.kind`; `named`'s match on an enum translates; a format spec
+translates (`decimals`, DECISIONS 539 (D-FPTEXT)); an optional local translates (`kept`). DECISIONS 526 (D-LISTPARAM): a list method
 but `len()` is E9001 `list` (Bag.first). DECISIONS 194: a comprehension's operands are translated, so the ref read in its
 element is E9006 beside its E9001 (Member.lows). DECISIONS 590: a value never none compared with none is E9001 unless a leaf
 (absent): folding it would drop abs's own E4101, and evaluating it for that alone is an expression statement.
@@ -119,7 +120,10 @@ package a dir=a
 fn Bag.first file=a.canon order=0 kind=translated
   body none
 fn Bag.named file=a.canon order=1 kind=translated
-  body none
+  read 0 tone [tone] a.Tone opt=true
+  body (match:String read0:opt(a.Tone)
+      case [0] => (template:String "" param0:Float)
+      default => b:String)
 fn Bag.ranked file=a.canon order=2 kind=translated
   body none
 fn first file=a.canon order=3 kind=translated
@@ -132,9 +136,12 @@ fn kept file=a.canon order=4 kind=translated
 fn prefixed file=a.canon order=5 kind=translated
   body none
 fn named file=a.canon order=6 kind=translated
-  body none
+  body (match:String param0:a.Tone
+      case [0] => (template:String "" param1:Float)
+      case [1] => b:String
+      default E8304)
 fn decimals file=a.canon order=7 kind=translated
-  body none
+  body (template:String "" param0:Float{spec decimals=2})
 fn maybe file=a.canon order=8 kind=translated
   param 0 l a.Loot
   body none
@@ -146,32 +153,14 @@ fn absent file=a.canon order=10 kind=translated
 error[E9001]  a/a.canon:30:50
   self.items.first() is not allowed in translated function Bag.first: a translated function reads a list only through len(), an index and for; write the computation as a for loop
 
-error[E9005]  a/a.canon:35:17
-  x has type Float: translated templates may only interpolate String, integer and enum values
-
 error[E9001]  a/a.canon:42:18
   loot.kind is not allowed in translated function Bag.ranked: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
 error[E9001]  a/a.canon:50:44
   "{x}" < "b" is not allowed in translated function first: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
-error[E9005]  a/a.canon:50:46
-  x has type Float: translated templates may only interpolate String, integer and enum values
-
 error[E9001]  a/a.canon:59:58
   s.startsWith("{x}") is not allowed in translated function prefixed: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
-
-error[E9005]  a/a.canon:59:73
-  x has type Float: translated templates may only interpolate String, integer and enum values
-
-error[E9005]  a/a.canon:64:15
-  x has type Float: translated templates may only interpolate String, integer and enum values
-
-error[E9001]  a/a.canon:70:51
-  x:.2 is not allowed in translated function decimals: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
-
-error[E9005]  a/a.canon:70:51
-  x has type Float: translated templates may only interpolate String, integer and enum values
 
 error[E9004]  a/a.canon:73:29
   translated function maybe returns a.Loot?: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
@@ -191,4 +180,4 @@ error[E9001]  a/a.canon:103:43
 warning[W3401]  a/a.canon:103:43
   abs(n) is never none: == has no effect
 
-15 errors, 1 warning in 1 package (…)
+9 errors, 1 warning in 1 package (…)

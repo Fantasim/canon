@@ -1,4 +1,4 @@
-CONFORMANCE.md §2.2, DECISIONS 358, 359: `duplicates` and a format spec with a width, zero padding or hexadecimal are outside the portable subset.
+CONFORMANCE.md §2.2, DECISIONS 358, 359: `duplicates` is outside the portable subset; a format spec with a width, zero padding or hexadecimal translates (DECISIONS 539 (D-FPTEXT)).
 -- a/a.canon --
 package a
 
@@ -16,10 +16,4 @@ emit go { out: "@features/a", package: "a" }
 error[E9001]  a/a.canon:4:43
   [n, n].duplicates().len() is not allowed in translated function repeats: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
-error[E9001]  a/a.canon:7:48
-  n:08x is not allowed in translated function hexed: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
-
-error[E9001]  a/a.canon:10:47
-  n:5 is not allowed in translated function padded: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
-
-3 errors, 0 warnings in 1 package (…)
+1 error, 0 warnings in 1 package (…)

@@ -44,8 +44,7 @@ var (
 	resultKinds = kindSet(types.Bool, types.Int, types.Float, types.String, types.Duration,
 		types.Enum, types.Ref)
 	checkedRanges = kindSet(types.Int, types.Float, types.Duration)
-	templateKinds = kindSet(types.String, types.Int, types.Enum)
-	untemplated   = kindSet(types.Float, types.Duration) // E9005 in a template, else E9001
+	templateKinds = kindSet(types.String, types.Int, types.Enum, types.Float, types.Duration) // DECISIONS 539 (D-FPTEXT)
 	// recordValueKinds are the values read only through their fields: E9001 `record` when used whole (DECISIONS 524 (D-STRUCTPARAM)).
 	recordValueKinds = kindSet(types.Record, types.Variant, types.Case, types.Ref)
 )

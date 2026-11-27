@@ -173,12 +173,12 @@ const (
 
 // Limits and fixed spellings stage E composes.
 const (
-	NoBranch   = -1        // marks a discriminant member whose arm is Never
-	maxSafeInt = 1<<53 - 1 // Number.MAX_SAFE_INTEGER (CODEGEN.md §4.1, E8101)
-	JSONExt    = ".json"   // a file-mode JSON out's and every directory-mode file name's end (WIRE.md §8.1)
-	underscore = "_"
-	pairsOpen  = "{" // a pairs: key template's slot index, {i} (WIRE.md §5.14)
-	pairsClose = "}"
+	NoBranch, NoDecimals = -1, -1    // a discriminant member whose arm is Never; FormatSpec.Decimals without `.N` (syntax.NoDecimals)
+	maxSafeInt           = 1<<53 - 1 // Number.MAX_SAFE_INTEGER (CODEGEN.md §4.1, E8101)
+	JSONExt              = ".json"   // a file-mode JSON out's and every directory-mode file name's end (WIRE.md §8.1)
+	underscore           = "_"
+	pairsOpen            = "{" // a pairs: key template's slot index, {i} (WIRE.md §5.14)
+	pairsClose           = "}"
 )
 
 // The states of a class in classGraph's depth-first order.

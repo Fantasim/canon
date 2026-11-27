@@ -115,10 +115,17 @@ type Template struct {
 
 func (n *Template) Type() TypeRef { return n.T }
 
-// TemplatePart is literal text followed by an interpolated String, integer or enum, or nil.
+// TemplatePart is literal text followed by an interpolated String, integer, enum, Float of either width (X's Bits, its static type) or Duration, or nil; Spec is X's format spec, nil without one (CONFORMANCE.md §2.2; DECISIONS 539 (D-FPTEXT)).
 type TemplatePart struct {
 	Text string
 	X    PExpr
+	Spec *FormatSpec
+}
+
+// FormatSpec is an interpolation's `:spec` on an integer or a float, as written (STDLIB.md §9.5): Hex for `x` or `X` (Upper, which implies Hex), Width 0 without a width, Decimals NoDecimals without `.N`.
+type FormatSpec struct {
+	Plus, Comma, Zero, Hex, Upper bool
+	Width, Decimals               int
 }
 
 // Coalesce is `x ?? y`, Y evaluated only when the optional X is none (DECISIONS 525 (D-OPTPARAM)); X's type is optional, its present value of T's type but for refinements, except a read changing float width, a Convert of its ReadRef (any other left changing width is an If, Convert); X is never a NoneLit or a value the checker types present (TypeScript refuses both, TS2871, TS2869): those fold to Y and to X.

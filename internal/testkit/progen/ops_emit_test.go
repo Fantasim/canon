@@ -61,7 +61,6 @@ func emitOperators() []operator {
 		op(diag.E9001.Def().Code, "CONFORMANCE.md §2.5 (while in a translated function)", withEmit("go", "/// Sums.\nexport fn zzBelow(n: Int) -> Int {\n  var total = 0\n  ", "while total < 3", " {\n    total += 1\n  }\n  return total + n\n}")),
 		e9002,
 		e9004,
-		op(diag.E9005.Def().Code, "CONFORMANCE.md §2.2 (Float in a template)", withEmit("go", "/// A label.\nexport fn zzLabel(x: Float) -> String { return \"x = {", "x", "}\" }")),
 		op(diag.E9006.Def().Code, "DECISIONS 526 (D-LISTPARAM), CONFORMANCE.md §2.1 (map parameter)", withEmit("go", "/// Pick.\nexport fn zzPick(", "m", ": {String: Int}, n: Int) -> Int { return n }")),
 		op(diag.E9007.Def().Code, "CONFORMANCE.md §2.1 (where on a parameter)", withEmit("go", "/// Half.\nexport fn zzHalf(", "n", ": Int where it % 2 == 0) -> Int { return n / 2 }")),
 		op(diag.E9008.Def().Code, "CONFORMANCE.md §6.1 (translated method no test calls)", withEmit("go",

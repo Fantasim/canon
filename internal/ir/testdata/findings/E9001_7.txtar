@@ -1,4 +1,4 @@
-CONFORMANCE.md §2.2, §2.5 (DECISIONS 520): a `match` expression is admitted, but a pattern binding a name is refused at the pattern; a format spec by its interpolation.
+CONFORMANCE.md §2.2, §2.5 (DECISIONS 520): a `match` expression is admitted, but a pattern binding a name is refused at the pattern; a format spec translates (DECISIONS 539 (D-FPTEXT)).
 -- a/a.canon --
 package a
 
@@ -43,7 +43,4 @@ emit go { out: "@features/a", package: "a" }
 error[E9001]  a/a.canon:25:7
   item(r) is not allowed in translated function Chest.level: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
-error[E9001]  a/a.canon:32:47
-  n:, is not allowed in translated function padded: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
-
-2 errors, 0 warnings in 1 package (…)
+1 error, 0 warnings in 1 package (…)

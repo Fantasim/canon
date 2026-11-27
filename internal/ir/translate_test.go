@@ -227,14 +227,7 @@ func pexprText(n ir.PExpr, indent string) string {
 	case *ir.Let:
 		return fmt.Sprintf("(let %s = %s\n%sin %s)", x.Name, pexprText(x.Value, in), in, pexprText(x.Body, in))
 	case *ir.Template:
-		parts := make([]string, 0, len(x.Parts))
-		for _, p := range x.Parts {
-			parts = append(parts, fmt.Sprintf("%q", p.Text))
-			if p.X != nil {
-				parts = append(parts, pexprText(p.X, in))
-			}
-		}
-		return fmt.Sprintf("(template:%s %s)", typeText(&x.T), strings.Join(parts, " "))
+		return templateText(x, in)
 	case *ir.Coalesce:
 		return fmt.Sprintf("(??:%s %s %s)", typeText(&x.T), pexprText(x.X, in), pexprText(x.Y, in))
 	case *ir.IsCase:
@@ -245,6 +238,41 @@ func pexprText(n ir.PExpr, indent string) string {
 		return blockText(x, indent)
 	}
 	return structText(n, indent)
+}
+
+// templateText prints a template: each part's text, then its value and, after `:`, its format spec's fields as set (DECISIONS 539 (D-FPTEXT)).
+func templateText(x *ir.Template, in string) string {
+	parts := make([]string, 0, len(x.Parts))
+	for _, p := range x.Parts {
+		parts = append(parts, fmt.Sprintf("%q", p.Text))
+		if p.X != nil {
+			parts = append(parts, pexprText(p.X, in)+specText(p.Spec))
+		}
+	}
+	return fmt.Sprintf("(template:%s %s)", typeText(&x.T), strings.Join(parts, " "))
+}
+
+// specText is a format spec's fields, each named when set, Decimals when not NoDecimals; "" without a spec.
+func specText(s *ir.FormatSpec) string {
+	if s == nil {
+		return ""
+	}
+	var f []string
+	for _, flag := range []struct {
+		on   bool
+		name string
+	}{{s.Plus, "plus"}, {s.Comma, "comma"}, {s.Zero, "zero"}, {s.Hex, "hex"}, {s.Upper, "upper"}} {
+		if flag.on {
+			f = append(f, flag.name)
+		}
+	}
+	if s.Width != 0 {
+		f = append(f, fmt.Sprintf("width=%d", s.Width))
+	}
+	if s.Decimals != ir.NoDecimals {
+		f = append(f, fmt.Sprintf("decimals=%d", s.Decimals))
+	}
+	return "{spec " + strings.Join(f, " ") + "}"
 }
 
 // structText prints the nodes of structured values (DECISIONS 524-527): optionals, lists and records; a record literal one field a line, `copy` marking a copy.

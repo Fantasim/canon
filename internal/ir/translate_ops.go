@@ -152,7 +152,7 @@ func (t *translator) caseOf(x *syntax.IsExpr) *types.CaseType {
 	return c
 }
 
-// stringLit is a constant string, or a template of Strings, integers and enums without format spec, a Float or Duration there E9005 (CONFORMANCE.md §2.2).
+// stringLit is a constant string, or a template of Strings, integers, enums, Floats of either width and Durations, each with its format spec (CONFORMANCE.md §2.2; DECISIONS 539 (D-FPTEXT)).
 func (t *translator) stringLit(e syntax.Expr) PExpr {
 	x := e.(*syntax.StringLit)
 	if !hasInterp(x) {
@@ -167,7 +167,7 @@ func (t *translator) stringLit(e syntax.Expr) PExpr {
 		}
 		n := t.interpolated(p.Interp)
 		ok = ok && n != nil
-		out.Parts = append(out.Parts, TemplatePart{Text: text, X: n})
+		out.Parts = append(out.Parts, TemplatePart{Text: text, X: n, Spec: formatSpec(p.Interp.Spec)})
 		text = ""
 	}
 	if text != "" {
@@ -188,24 +188,26 @@ func hasInterp(x *syntax.StringLit) bool {
 	return false
 }
 
-// interpolated is one `{x}` of a template; a format spec is refused, its value still judged.
+// interpolated is one `{x}` of a template: a value of a template kind, any other E9001 (CONFORMANCE.md §2.2).
 func (t *translator) interpolated(in *syntax.Interp) PExpr {
 	ty := t.checked(in.X)
 	switch {
 	case ty == nil:
-		return nil
-	case in.Spec != nil:
-		t.refuseScan(in, in.X)
-		if untemplated[ty.Base().Kind()] {
-			t.report(t.file.Span(in.X), func(sp source.Span) *diag.Builder { return diag.E9005.At(sp, sp, ty) })
-		}
-		return nil
-	case untemplated[ty.Base().Kind()]:
-		t.report(t.file.Span(in.X), func(sp source.Span) *diag.Builder { return diag.E9005.At(sp, sp, ty) })
 		return nil
 	case !templateKinds[ty.Base().Kind()]:
 		t.refuse(in.X)
 		return nil
 	}
 	return t.expr(in.X)
+}
+
+// formatSpec is an interpolation's spec as written, nil without one (STDLIB.md §9.5); the checker admits one only on an integer or a float.
+func formatSpec(s *syntax.FormatSpec) *FormatSpec {
+	if s == nil {
+		return nil
+	}
+	return &FormatSpec{
+		Plus: s.Plus, Comma: s.Comma, Zero: s.Zero, Hex: s.Hex != 0, Upper: s.Hex == syntax.HexUpper,
+		Width: s.Width, Decimals: s.Decimals,
+	}
 }
