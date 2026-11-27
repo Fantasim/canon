@@ -1,0 +1,60 @@
+EVALUATION.md §6.1, §14, DECISIONS 560 (D-OPENRANGE; orchestrator ruling EVAL-OPENRANGE round 2): E4101 for an open range is at the loop's iterable expression, its parentheses stripped, in the iterating frame, wherever the range was built: a range held in a let and iterated in a fn, one a fn returns iterated in a comprehension, one from another package, and two loops over a range built at one site give two findings.
+-- b/b.canon --
+/// B.
+package b
+
+/// An open range just below the largest Int.
+let r: Range = 9223372036854775806..
+-- a/a.canon --
+/// A.
+package a
+
+import b
+
+local let r: Range = 9223372036854775806..
+
+local fn fromLet() -> [Int] {
+  var out: [Int] = []
+  for x in r { out += [x] }
+  return out
+}
+
+local let viaLet: [Int] = fromLet()
+
+local fn make(s: Int) -> Range {
+  let q = s..
+  return q
+}
+
+local let viaReturn: [Int] = [x for x in make(9223372036854775807)]
+
+local fn fromPkg() -> [Int] {
+  var out: [Int] = []
+  for x in (b.r) { out += [x] }
+  return out
+}
+
+local let viaPkg: [Int] = fromPkg()
+
+local let twiceA: [Int] = [x for x in r]
+
+local let twiceB: [Int] = [x + 0 for x in r]
+-- findings.txt --
+error[E4101]  a/a.canon:10:12
+  viaLet: integer overflow in r
+  in fromLet (a/a.canon:14)
+
+error[E4101]  a/a.canon:21:42
+  viaReturn: integer overflow in make(9223372036854775807)
+
+error[E4101]  a/a.canon:25:13
+  viaPkg: integer overflow in b.r
+  in fromPkg (a/a.canon:29)
+
+error[E4101]  a/a.canon:31:39
+  twiceA: integer overflow in r
+
+error[E4101]  a/a.canon:33:43
+  twiceB: integer overflow in r
+
+5 errors, 0 warnings in 2 packages (…)

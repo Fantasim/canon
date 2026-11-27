@@ -1,0 +1,53 @@
+EVALUATION.md §6.1, TYPES.md §13.3, DECISIONS 560 (D-OPENRANGE): iterating an open range `a..` is E4101 at the range expression at the step that would pass the largest Int, before binding it, never a wrap to the smallest: `three` binds the two values below it and stops at the third, in a `for` and in a comprehension; a loop that breaks at the largest Int, and a closed range `..=` ending below it, give no finding; `..=` ending at it stays E4101 before its first iteration. Each list holds only values from the range's start up, so a wrapped value would be E3204; the budget keeps an unstopped comprehension short.
+-- budget --
+1000
+-- a/a.canon --
+/// A.
+package a
+
+local fn three() -> [Int] {
+  var out: [Int] = []
+  for x in (9223372036854775806..) {
+    out += [x]
+    if out.len() == 3 { break }
+  }
+  return out
+}
+
+local let third: [Int(9223372036854775806..)] = three()
+
+local let viaComprehension: [Int(9223372036854775806..)] = [x for x in (9223372036854775806)..]
+
+local fn upToMax() -> [Int] {
+  var out: [Int] = []
+  for x in (9223372036854775806..) {
+    out += [x]
+    if x == 9223372036854775807 { break }
+  }
+  return out
+}
+
+local let atMax: [Int(9223372036854775806..)] = upToMax()
+
+local fn closed(hi: Int) -> [Int] {
+  var out: [Int] = []
+  for x in (9223372036854775805)..=hi { out += [x] }
+  return out
+}
+
+local let belowMax: [Int(9223372036854775805..)] = closed(9223372036854775806)
+
+local let toMax: [Int(9223372036854775805..)] = closed(9223372036854775807)
+-- findings.txt --
+error[E4101]  a/a.canon:6:13
+  third: integer overflow in 9223372036854775806..
+  in three (a/a.canon:13)
+
+error[E4101]  a/a.canon:15:72
+  viaComprehension: integer overflow in (9223372036854775806)..
+
+error[E4101]  a/a.canon:30:12
+  toMax: integer overflow in (9223372036854775805)..=hi
+  in closed (a/a.canon:36)
+
+3 errors, 0 warnings in 1 package (…)

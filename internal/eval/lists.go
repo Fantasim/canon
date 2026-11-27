@@ -1,6 +1,8 @@
 package eval
 
 import (
+	"math"
+
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/eval/std"
@@ -292,7 +294,7 @@ func (r *run) each(n syntax.Node, coll value.Value, names []*syntax.Ident, body 
 	for {
 		vals, more := next()
 		if !more {
-			return flowNext
+			return r.exhausted(n, coll)
 		}
 		if !r.step(n) || !r.bindAll(names, vals) {
 			return flowAbort
@@ -304,6 +306,24 @@ func (r *run) each(n syntax.Node, coll value.Value, names []*syntax.Ident, body 
 			return flowBreak
 		}
 	}
+}
+
+// exhausted ends loop n; an open range stops only past the largest Int: E4101 at the loop's iterable (EVALUATION.md §6.1).
+func (r *run) exhausted(n syntax.Node, coll value.Value) flow {
+	if rg, isRange := coll.(*value.Range); !isRange || rg.HasEnd {
+		return flowNext
+	}
+	at := r.span(syntax.Unparen(iterable(n)))
+	r.fail(diag.E4101.AtInteger(at, at))
+	return flowAbort
+}
+
+// iterable is the expression loop n iterates: a for statement's or a comprehension's for clause's.
+func iterable(n syntax.Node) syntax.Expr {
+	if c, isClause := n.(*syntax.CompClause); isClause {
+		return c.X
+	}
+	return n.(*syntax.ForStmt).Iter
 }
 
 // bindAll binds the names of a loop: one value, or the two halves of a pair.
@@ -338,14 +358,7 @@ func iterator(coll value.Value) func() ([]value.Value, bool) {
 			return []value.Value{c.Keys[i-1], c.Vals[i-1]}, true
 		}
 	case *value.Range:
-		n := c.Start
-		return func() ([]value.Value, bool) {
-			if c.HasEnd && n >= c.End {
-				return nil, false
-			}
-			n++
-			return []value.Value{&value.Int{V: n - 1, T: types.IntType, P: c.P}}, true
-		}
+		return rangeIterator(c)
 	}
 	elems := std.Elems(coll)
 	return func() ([]value.Value, bool) {
@@ -354,5 +367,22 @@ func iterator(coll value.Value) func() ([]value.Value, bool) {
 		}
 		i++
 		return []value.Value{elems[i-1]}, true
+	}
+}
+
+// rangeIterator steps from a range's start up to its end; an open range stops after the largest
+// Int instead of wrapping to the smallest (DECISIONS 560).
+func rangeIterator(c *value.Range) func() ([]value.Value, bool) {
+	n, past := c.Start, false
+	return func() ([]value.Value, bool) {
+		if past || c.HasEnd && n >= c.End {
+			return nil, false
+		}
+		v := &value.Int{V: n, T: types.IntType, P: c.P}
+		past = n == math.MaxInt64
+		if !past {
+			n++
+		}
+		return []value.Value{v}, true
 	}
 }
