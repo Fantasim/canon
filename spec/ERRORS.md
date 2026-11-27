@@ -403,7 +403,7 @@ func (codeE2103) AtSeveral(span source.Span, typ string, colls []string) *Builde
 
 ---
 
-The catalogue holds 346 codes: 308 errors, 34 warnings and 4 run-time codes, with 643 messages.
+The catalogue holds 345 codes: 307 errors, 34 warnings and 4 run-time codes, with 642 messages.
 
 ## W00xx: Lints
 
