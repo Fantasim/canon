@@ -1,0 +1,11 @@
+features/control/out/control.conformance.test.ts control/out/control.conformance.test.ts
+features/control/out/control.generated.ts control/out/control.generated.ts
+features/control/out/cpp/canon_runtime.h control/out/cpp/canon_runtime.h
+features/control/out/cpp/canon_runtime_json.h control/out/cpp/canon_runtime_json.h
+features/control/out/cpp/control.gen.cpp control/out/cpp/control.gen.cpp
+features/control/out/cpp/control.gen.h control/out/cpp/control.gen.h
+features/control/out/cpp/control_conformance.gen.cpp control/out/cpp/control_conformance.gen.cpp
+features/control/out/go/control.gen.go control/out/go/control.gen.go
+features/control/out/go/control_conformance_test.go control/out/go/control_conformance_test.go
+features/control/out/go/rt/rt.go control/out/go/rt/rt.go
+features/control/canon.lock control/canon.lock

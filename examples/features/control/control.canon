@@ -1,0 +1,250 @@
+/// Control flow in translated functions (CONFORMANCE §2.2, §2.5): `match` as a statement and as
+/// an expression, `var` and assignment, bounded `for`, `break` and `continue`. There is no
+/// `while` and no recursion; a loop's range is written in its header, so generated code
+/// always ends. Every `export fn` keeps an unrefined `Int` parameter, which keeps it translated
+/// (a function over finite inputs only is computed at build time instead). Each gets
+/// conformance vectors in Go, C++ and TypeScript, so every lowering must agree with the evaluator.
+package features.control
+
+/// Tones of a sound.
+enum Tone { soft, loud, mid }
+
+/// Grades with wire codes: a Go `Grade(9)` converts, so a `match` without `_` needs its
+/// `E8304` default (CODEGEN §5.10).
+enum Grade @codes(UInt8) {
+  /// The lowest.
+  bronze = 1
+  /// The middle.
+  silver = 2
+  /// The highest.
+  gold = 3
+}
+
+/// What a chest holds.
+variant Loot {
+  /// Coins.
+  coin {
+    /// How many.
+    amount: Int
+  }
+  /// A gem.
+  gem {
+    /// Its carats.
+    carats: Int
+  }
+  /// A key.
+  key {
+    /// The door it opens.
+    door: Int
+  }
+}
+
+/// A chest of loot; `level` bounds the loop of its method.
+record Chest {
+  /// Its loot.
+  loot: Loot
+  /// How many rounds `bonus` runs.
+  level: Int(1..=20)
+
+  /// A `match` on a variant field of `self` (the pure function receives the case kind), then a
+  /// `for` bounded by the refined `level` (at most 20 rounds). The test receivers cover every case.
+  export fn bonus(self, x: Int) -> Int {
+    let per = match loot {
+      coin(_) => 1
+      gem(_) => 3
+      key(_) => 5
+    }
+    var total = x
+    for i in 0..level {
+      total += per + i
+    }
+    return total
+  }
+}
+
+/// A statement `match` inside a `for`, with `continue` and `break` in its arms. The `break` of
+/// `loud` must leave the loop, not just the `switch` (Go and TypeScript label the loop, C++ uses
+/// `goto`): a switch-only `break` gives 372 for `score(loud, 20, 1)`, not 22. Then a `match`
+/// expression on an enum, and one on a `Bool`.
+export fn score(t: Tone, n: Int(0..=20), x: Int) -> Int {
+  var total = 0
+  for i in 0..n {
+    match t {
+      soft => {
+        if i == 3 {
+          continue
+        }
+        total += i
+      }
+      loud => {
+        if i == 5 {
+          break
+        }
+        total += i * 2
+      }
+      mid => {
+        total -= 1
+      }
+    }
+  }
+  let bonus = match t {
+    soft => 1
+    _ => 2
+  }
+  let sign = match x > 0 {
+    true => 1
+    false => -1
+  }
+  return total + bonus * sign
+}
+
+/// A `match` whose arms all return, with no `_`: each target ends it with the `E8304` default.
+/// Before it, a nest whose inner range depends on the outer variable and an inclusive range:
+/// the sum of `j` over `0 <= j < i`, for `i` in `1..=k`.
+export fn graded(g: Grade, k: Int(0..=10), x: Int) -> Int {
+  var acc = 0
+  for i in 1..=k {
+    for j in 0..i {
+      acc += j
+    }
+  }
+  match g {
+    bronze => {
+      return x + acc
+    }
+    silver => {
+      return x * 2 + acc
+    }
+    gold => {
+      return x * 3 - acc
+    }
+  }
+}
+
+/// A `var` keeps its initializer's range: after `var x = n`, `x = x + d` is a checked store,
+/// `E3204` when the sum leaves `0..=10`.
+export fn narrowed(n: Int(0..=10), d: Int) -> Int {
+  var x = n
+  x = x + d
+  return x
+}
+
+/// A typed `let` stores its value at its type: `E3201` when `n + 1` does not fit an `Int8`.
+/// `spare` is assigned and never read: C++ and TypeScript mark it read so that the build
+/// stays warning-free.
+export fn typed(n: Int) -> Int {
+  let small: Int8 = n + 1
+  var spare = n
+  spare = spare * 2
+  return small
+}
+
+/// `break` out of a plain `for` (no `match`, so the target's own `break`) at the first square
+/// that reaches `target`; `cap` when there is none.
+export fn firstSquare(target: Int, cap: Int(0..=50)) -> Int {
+  var found = cap
+  for i in 0..cap {
+    if i * i >= target {
+      found = i
+      break
+    }
+  }
+  return found
+}
+
+/// `/=` on an `Int` truncates; the loop variable `_` binds nothing. The count of halvings from
+/// `n` down to 1 is the integer log2 of `n`.
+export fn log2(n: Int) -> Int {
+  var v = n
+  var steps = 0
+  for _ in 0..64 {
+    if v <= 1 {
+      break
+    }
+    v /= 2
+    steps += 1
+  }
+  return steps
+}
+
+/// `*=` in a loop: `seed * 2^k`, with the checked overflow of `Int` (`E4101` at 2^63).
+export fn scaled(k: Int(0..=62), seed: Int) -> Int {
+  var r = seed
+  for _ in 0..k {
+    r *= 2
+  }
+  return r
+}
+
+test "a break inside a match arm leaves the loop" {
+  expect score(loud, 20, 1) == 22
+  expect score(loud, 3, 1) == 8
+  expect score(loud, 5, 1) == 22
+  expect score(loud, 6, 1) == 22
+}
+
+test "continue skips one iteration" {
+  expect score(soft, 10, -4) == 41
+  expect score(soft, 20, 1) == 188
+  expect score(soft, 0, 5) == 1
+  expect score(soft, 3, 0) == 2
+}
+
+test "an arm without a loop variable" {
+  expect score(mid, 4, 0) == -6
+  expect score(mid, 20, 7) == -18
+}
+
+test "a nest, an inclusive range and a terminating match" {
+  expect graded(bronze, 10, 0) == 165
+  expect graded(silver, 3, 7) == 18
+  expect graded(gold, 4, 5) == 5
+  expect graded(bronze, 0, 9) == 9
+  expect graded(gold, 1, 2) == 6
+}
+
+test "a var keeps its range" {
+  expect narrowed(3, 4) == 7
+  expect narrowed(10, 0) == 10
+  expect narrowed(10, -10) == 0
+  expect narrowed(3, 100) fails E3204
+  expect narrowed(0, -1) fails E3204
+}
+
+test "a typed let stores at its type" {
+  expect typed(100) == 101
+  expect typed(126) == 127
+  expect typed(-129) == -128
+  expect typed(127) fails E3201
+  expect typed(-130) fails E3201
+}
+
+test "loops that end early or run to the cap" {
+  expect firstSquare(10, 50) == 4
+  expect firstSquare(0, 50) == 0
+  expect firstSquare(100, 5) == 5
+  expect firstSquare(2401, 50) == 49
+  expect firstSquare(2402, 50) == 50
+  expect log2(1000) == 9
+  expect log2(1) == 0
+  expect log2(0) == 0
+  expect log2(-5) == 0
+  expect log2(1_000_000) == 19
+  expect scaled(3, 5) == 40
+  expect scaled(0, 7) == 7
+  expect scaled(62, 1) == 4_611_686_018_427_387_904
+  expect scaled(62, 2) fails E4101
+}
+
+test "a match on a variant field of self, and a loop bounded by a field" {
+  let coins: Chest = { loot: coin { amount: 5 }, level: 4 }
+  let gems: Chest = { loot: gem { carats: 2 }, level: 7 }
+  let keys: Chest = { loot: key { door: 9 }, level: 20 }
+  expect coins.bonus(10) == 20
+  expect gems.bonus(0) == 42
+  expect keys.bonus(-5) == 285
+}
+
+emit go { out: "out/go/", package: "control", mode: data }
+emit cpp { out: "out/cpp/", mode: data }
+emit ts { out: "out/control.generated.ts", mode: data }

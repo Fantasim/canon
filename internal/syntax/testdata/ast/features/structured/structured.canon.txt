@@ -1,0 +1,1079 @@
+File: File FileKind=source @1:1-226:1
+  Doc: DocComment "Structured inputs and record results in translated functions (CONFORMANCE §2.1, §2.3, §2.6):\na record, an optional, a variant and a list as parameters, a `match` on an optional, and\nfunctions that build a record. The pure function receives only the leaves the body reads of\na structured parameter; its values come from this file's test calls, so a function with\none must be called by a `test`. Optional and list parameters get generated candidates\ninstead, `none` among them, so the conformance vectors of every target meet the absent case.\nEach `export fn` here gets conformance vectors in Go, C++ and TypeScript." @1:1-7:78
+  Package: QualifiedName features.structured @8:9-8:28
+  Decls[0]: EnumDecl @11:1-11:30
+    Doc: DocComment "Tones of a sound." @10:1-10:22
+    Name: Ident Tone @11:6-11:10
+    Members[0]: EnumMember @11:13-11:17
+      Name: Ident soft @11:13-11:17
+    Members[1]: EnumMember @11:19-11:23
+      Name: Ident loud @11:19-11:23
+    Members[2]: EnumMember @11:25-11:28
+      Name: Ident mid @11:25-11:28
+  Decls[1]: VariantDecl @14:1-27:2
+    Doc: DocComment "A shape, read as a parameter by its case kind and the fields of that case." @13:1-13:79
+    Name: Ident Shape @14:9-14:14
+    Items[0]: VariantCase @16:3-16:6
+      Doc: DocComment "A point." @15:3-15:15
+      Name: Ident dot @16:3-16:6
+    Items[1]: VariantCase @18:3-21:4
+      Doc: DocComment "A box." @17:3-17:13
+      Name: Ident box @18:3-18:6
+      Body: RecordBody @18:7-21:4
+        Items[0]: FieldDecl @20:5-20:14
+          Doc: DocComment "Its side." @19:5-19:18
+          Name: Ident side @20:5-20:9
+          Type: NamedType @20:11-20:14
+            Name: QualifiedName Int @20:11-20:14
+    Items[2]: VariantCase @23:3-26:4
+      Doc: DocComment "A ring." @22:3-22:14
+      Name: Ident ring @23:3-23:7
+      Body: RecordBody @23:8-26:4
+        Items[0]: FieldDecl @25:5-25:16
+          Doc: DocComment "Its radius." @24:5-24:20
+          Name: Ident radius @25:5-25:11
+          Type: NamedType @25:13-25:16
+            Name: QualifiedName Int @25:13-25:16
+  Decls[2]: RecordDecl @30:1-35:2
+    Doc: DocComment "Combat statistics." @29:1-29:23
+    Name: Ident Stats @30:8-30:13
+    Body: RecordBody @30:14-35:2
+      Items[0]: FieldDecl @32:3-32:22
+        Doc: DocComment "Attack." @31:3-31:14
+        Name: Ident atk @32:3-32:6
+        Type: NamedType @32:8-32:22
+          Name: QualifiedName Int16 @32:8-32:13
+          Args: TypeArgs @32:13-32:22
+            Args[0]: RangeExpr Op=..= @32:14-32:21
+              Lo: IntLit Value=0 @32:14-32:15
+              Hi: IntLit Value=100 @32:18-32:21
+      Items[1]: FieldDecl @34:3-34:17
+        Doc: DocComment "Speed, rounded to binary32 when stored." @33:3-33:46
+        Name: Ident speed @34:3-34:8
+        Type: NamedType @34:10-34:17
+          Name: QualifiedName Float32 @34:10-34:17
+  Decls[3]: RecordDecl @38:1-49:2
+    Doc: DocComment "An item." @37:1-37:13
+    Name: Ident Item @38:8-38:12
+    Body: RecordBody @38:13-49:2
+      Items[0]: FieldDecl @40:3-40:15
+        Doc: DocComment "Its statistics." @39:3-39:22
+        Name: Ident stats @40:3-40:8
+        Type: NamedType @40:10-40:15
+          Name: QualifiedName Stats @40:10-40:15
+      Items[1]: FieldDecl @42:3-42:16
+        Doc: DocComment "A bonus, maybe." @41:3-41:22
+        Name: Ident bonus @42:3-42:8
+        Type: OptionalType @42:10-42:16
+          Elem: NamedType @42:10-42:15
+            Name: QualifiedName Stats @42:10-42:15
+      Items[2]: FieldDecl @44:3-44:14
+        Doc: DocComment "Its weight." @43:3-43:18
+        Name: Ident weight @44:3-44:9
+        Type: NamedType @44:11-44:14
+          Name: QualifiedName Int @44:11-44:14
+      Items[3]: FnDecl Self="self" @48:3-48:55
+        Doc: DocComment "Computed at build time and shipped as a value; a body that reads it as `i.heavy()` reads it\nlike a field." @46:3-47:20
+        Mods: Modifiers Export="export" @48:3-48:9
+        Name: Ident heavy @48:13-48:18
+        Result: NamedType @48:28-48:32
+          Name: QualifiedName Bool @48:28-48:32
+        Body: Block @48:33-48:55
+          Stmts[0]: ReturnStmt @48:35-48:53
+            Value: BinaryExpr Op=> @48:42-48:53
+              X: IdentExpr weight @48:42-48:48
+              Y: IntLit Value=10 @48:51-48:53
+  Decls[4]: RecordDecl @52:1-61:2
+    Doc: DocComment "What a client shows of an item: buildable, so a translated function may return it." @51:1-51:87
+    Name: Ident View @52:8-52:12
+    Body: RecordBody @52:13-61:2
+      Items[0]: FieldDecl @54:3-54:15
+        Doc: DocComment "The statistics." @53:3-53:22
+        Name: Ident stats @54:3-54:8
+        Type: NamedType @54:10-54:15
+          Name: QualifiedName Stats @54:10-54:15
+      Items[1]: FieldDecl @56:3-56:16
+        Doc: DocComment "The bonus, maybe." @55:3-55:24
+        Name: Ident bonus @56:3-56:8
+        Type: OptionalType @56:10-56:16
+          Elem: NamedType @56:10-56:15
+            Name: QualifiedName Stats @56:10-56:15
+      Items[2]: FieldDecl @58:3-58:26
+        Doc: DocComment "A label, \"plain\" unless written." @57:3-57:39
+        Name: Ident label @58:3-58:8
+        Type: NamedType @58:10-58:16
+          Name: QualifiedName String @58:10-58:16
+        Default: StringLit @58:19-58:26
+          Parts[0]: text "plain"
+      Items[3]: FieldDecl @60:3-60:14
+        Doc: DocComment "A level, maybe." @59:3-59:22
+        Name: Ident level @60:3-60:8
+        Type: OptionalType @60:10-60:14
+          Elem: NamedType @60:10-60:13
+            Name: QualifiedName Int @60:10-60:13
+  Decls[5]: FnDecl @65:1-68:2
+    Doc: DocComment "A record parameter read through a nested path, an optional path closed by `??`, and a\nprecomputed method of the record." @63:1-64:38
+    Mods: Modifiers Export="export" @65:1-65:7
+    Name: Ident power @65:11-65:16
+    Params[0]: Param @65:17-65:24
+      Name: Ident i @65:17-65:18
+      Type: NamedType @65:20-65:24
+        Name: QualifiedName Item @65:20-65:24
+    Params[1]: Param @65:26-65:32
+      Name: Ident n @65:26-65:27
+      Type: NamedType @65:29-65:32
+        Name: QualifiedName Int @65:29-65:32
+    Result: NamedType @65:37-65:40
+      Name: QualifiedName Int @65:37-65:40
+    Body: Block @65:41-68:2
+      Stmts[0]: LetStmt @66:3-66:32
+        Name: Ident extra @66:7-66:12
+        Value: BinaryExpr Op=?? @66:15-66:32
+          X: SelectorExpr Optional @66:15-66:27
+            X: SelectorExpr @66:15-66:22
+              X: IdentExpr i @66:15-66:16
+              Name: Ident bonus @66:17-66:22
+            Name: Ident atk @66:24-66:27
+          Y: IntLit Value=0 @66:31-66:32
+      Stmts[1]: ReturnStmt @67:3-67:67
+        Value: BinaryExpr Op=+ @67:10-67:67
+          X: BinaryExpr Op=+ @67:10-67:29
+            X: SelectorExpr @67:10-67:21
+              X: SelectorExpr @67:10-67:17
+                X: IdentExpr i @67:10-67:11
+                Name: Ident stats @67:12-67:17
+              Name: Ident atk @67:18-67:21
+            Y: IdentExpr extra @67:24-67:29
+          Y: ParenExpr @67:32-67:67
+            X: IfExpr @67:33-67:66
+              Cond: CallExpr @67:36-67:45
+                Fun: SelectorExpr @67:36-67:43
+                  X: IdentExpr i @67:36-67:37
+                  Name: Ident heavy @67:38-67:43
+              Then: ExprBody @67:46-67:55
+                X: BinaryExpr Op=* @67:48-67:53
+                  X: IdentExpr n @67:48-67:49
+                  Y: IntLit Value=2 @67:52-67:53
+              Else: ExprBody @67:61-67:66
+                X: IdentExpr n @67:63-67:64
+  Decls[6]: FnDecl @72:1-84:2
+    Doc: DocComment "A `match` on a variant parameter: the pure function receives the case kind, and an arm reads\nthe field of its case." @70:1-71:27
+    Mods: Modifiers Export="export" @72:1-72:7
+    Name: Ident sizeOf @72:11-72:17
+    Params[0]: Param @72:18-72:26
+      Name: Ident v @72:18-72:19
+      Type: NamedType @72:21-72:26
+        Name: QualifiedName Shape @72:21-72:26
+    Params[1]: Param @72:28-72:34
+      Name: Ident n @72:28-72:29
+      Type: NamedType @72:31-72:34
+        Name: QualifiedName Int @72:31-72:34
+    Result: NamedType @72:39-72:42
+      Name: QualifiedName Int @72:39-72:42
+    Body: Block @72:43-84:2
+      Stmts[0]: MatchStmt @73:3-83:4
+        Scrutinee: IdentExpr v @73:9-73:10
+        Arms[0]: StmtArm @74:5-76:6
+          Patterns[0]: Pattern @74:5-74:8
+            Name: QualifiedName dot @74:5-74:8
+          Block: Block @74:12-76:6
+            Stmts[0]: ReturnStmt @75:7-75:15
+              Value: IdentExpr n @75:14-75:15
+        Arms[1]: StmtArm @77:5-79:6
+          Patterns[0]: Pattern @77:5-77:8
+            Name: QualifiedName box @77:5-77:8
+          Block: Block @77:12-79:6
+            Stmts[0]: ReturnStmt @78:7-78:24
+              Value: BinaryExpr Op=* @78:14-78:24
+                X: SelectorExpr @78:14-78:20
+                  X: IdentExpr v @78:14-78:15
+                  Name: Ident side @78:16-78:20
+                Y: IdentExpr n @78:23-78:24
+        Arms[2]: StmtArm @80:5-82:6
+          Patterns[0]: Pattern @80:5-80:9
+            Name: QualifiedName ring @80:5-80:9
+          Block: Block @80:13-82:6
+            Stmts[0]: ReturnStmt @81:7-81:26
+              Value: BinaryExpr Op=+ @81:14-81:26
+                X: SelectorExpr @81:14-81:22
+                  X: IdentExpr v @81:14-81:15
+                  Name: Ident radius @81:16-81:22
+                Y: IdentExpr n @81:25-81:26
+  Decls[7]: FnDecl @88:1-95:2
+    Doc: DocComment "A `match` on an optional enum with an arm for `none`: the presence is tested first\n(Go `if !tOk`, C++ `if (!t)`, TypeScript `if (t === null)`), then the value is switched on." @86:1-87:96
+    Mods: Modifiers Export="export" @88:1-88:7
+    Name: Ident tier @88:11-88:15
+    Params[0]: Param @88:16-88:24
+      Name: Ident t @88:16-88:17
+      Type: OptionalType @88:19-88:24
+        Elem: NamedType @88:19-88:23
+          Name: QualifiedName Tone @88:19-88:23
+    Params[1]: Param @88:26-88:32
+      Name: Ident n @88:26-88:27
+      Type: NamedType @88:29-88:32
+        Name: QualifiedName Int @88:29-88:32
+    Result: NamedType @88:37-88:40
+      Name: QualifiedName Int @88:37-88:40
+    Body: Block @88:41-95:2
+      Stmts[0]: ReturnStmt @89:3-94:4
+        Value: MatchExpr @89:10-94:4
+          Scrutinee: IdentExpr t @89:16-89:17
+          Arms[0]: MatchArm @90:5-90:14
+            Patterns[0]: Pattern @90:5-90:9
+              Name: QualifiedName soft @90:5-90:9
+            Body: IdentExpr n @90:13-90:14
+          Arms[1]: MatchArm @91:5-91:18
+            Patterns[0]: Pattern @91:5-91:9
+              Name: QualifiedName loud @91:5-91:9
+            Body: BinaryExpr Op=* @91:13-91:18
+              X: IdentExpr n @91:13-91:14
+              Y: IntLit Value=2 @91:17-91:18
+          Arms[2]: MatchArm @92:5-92:15
+            Patterns[0]: Pattern Keyword=none @92:5-92:9
+            Body: IntLit Value=-1 @92:13-92:15
+          Arms[3]: MatchArm @93:5-93:13
+            Patterns[0]: Pattern @93:5-93:8
+              Name: QualifiedName mid @93:5-93:8
+            Body: IntLit Value=0 @93:12-93:13
+  Decls[8]: FnDecl @98:1-103:2
+    Doc: DocComment "A `match` on an optional `Bool` whose `_` covers both `false` and `none`." @97:1-97:78
+    Mods: Modifiers Export="export" @98:1-98:7
+    Name: Ident flagged @98:11-98:18
+    Params[0]: Param @98:19-98:27
+      Name: Ident b @98:19-98:20
+      Type: OptionalType @98:22-98:27
+        Elem: NamedType @98:22-98:26
+          Name: QualifiedName Bool @98:22-98:26
+    Params[1]: Param @98:29-98:35
+      Name: Ident n @98:29-98:30
+      Type: NamedType @98:32-98:35
+        Name: QualifiedName Int @98:32-98:35
+    Result: NamedType @98:40-98:43
+      Name: QualifiedName Int @98:40-98:43
+    Body: Block @98:44-103:2
+      Stmts[0]: ReturnStmt @99:3-102:4
+        Value: MatchExpr @99:10-102:4
+          Scrutinee: IdentExpr b @99:16-99:17
+          Arms[0]: MatchArm @100:5-100:14
+            Patterns[0]: Pattern @100:5-100:9
+              Name: QualifiedName true @100:5-100:9
+            Body: IntLit Value=1 @100:13-100:14
+          Arms[1]: MatchArm @101:5-101:11
+            Patterns[0]: Pattern Keyword=_ @101:5-101:6
+            Body: IdentExpr n @101:10-101:11
+  Decls[9]: FnDecl @106:1-106:60
+    Doc: DocComment "`??` on an optional parameter: the fallback is evaluated only when it is absent." @105:1-105:85
+    Mods: Modifiers Export="export" @106:1-106:7
+    Name: Ident bonusOr @106:11-106:18
+    Params[0]: Param @106:19-106:26
+      Name: Ident x @106:19-106:20
+      Type: OptionalType @106:22-106:26
+        Elem: NamedType @106:22-106:25
+          Name: QualifiedName Int @106:22-106:25
+    Params[1]: Param @106:28-106:34
+      Name: Ident n @106:28-106:29
+      Type: NamedType @106:31-106:34
+        Name: QualifiedName Int @106:31-106:34
+    Result: NamedType @106:39-106:42
+      Name: QualifiedName Int @106:39-106:42
+    Body: Block @106:43-106:60
+      Stmts[0]: ReturnStmt @106:45-106:58
+        Value: BinaryExpr Op=?? @106:52-106:58
+          X: IdentExpr x @106:52-106:53
+          Y: IdentExpr n @106:57-106:58
+  Decls[10]: FnDecl @109:1-114:2
+    Doc: DocComment "An optional narrowed by `== none`: after the early return, `x` is an `Int`." @108:1-108:80
+    Mods: Modifiers Export="export" @109:1-109:7
+    Name: Ident narrowed @109:11-109:19
+    Params[0]: Param @109:20-109:27
+      Name: Ident x @109:20-109:21
+      Type: OptionalType @109:23-109:27
+        Elem: NamedType @109:23-109:26
+          Name: QualifiedName Int @109:23-109:26
+    Params[1]: Param @109:29-109:35
+      Name: Ident n @109:29-109:30
+      Type: NamedType @109:32-109:35
+        Name: QualifiedName Int @109:32-109:35
+    Result: NamedType @109:40-109:43
+      Name: QualifiedName Int @109:40-109:43
+    Body: Block @109:44-114:2
+      Stmts[0]: IfStmt @110:3-112:4
+        Cond: BinaryExpr Op=== @110:6-110:15
+          X: IdentExpr x @110:6-110:7
+          Y: NoneLit @110:11-110:15
+        Then: Block @110:16-112:4
+          Stmts[0]: ReturnStmt @111:5-111:13
+            Value: IdentExpr n @111:12-111:13
+      Stmts[1]: ReturnStmt @113:3-113:19
+        Value: BinaryExpr Op=+ @113:10-113:19
+          X: IdentExpr x @113:10-113:11
+          Y: BinaryExpr Op=* @113:14-113:19
+            X: IdentExpr n @113:14-113:15
+            Y: IntLit Value=2 @113:18-113:19
+  Decls[11]: FnDecl @117:1-123:2
+    Doc: DocComment "A list parameter, summed with a `for`; its elements are checked on entry (`0..=100`)." @116:1-116:90
+    Mods: Modifiers Export="export" @117:1-117:7
+    Name: Ident total @117:11-117:16
+    Params[0]: Param @117:17-117:35
+      Name: Ident xs @117:17-117:19
+      Type: ListType @117:21-117:35
+        Elem: NamedType @117:22-117:34
+          Name: QualifiedName Int @117:22-117:25
+          Args: TypeArgs @117:25-117:34
+            Args[0]: RangeExpr Op=..= @117:26-117:33
+              Lo: IntLit Value=0 @117:26-117:27
+              Hi: IntLit Value=100 @117:30-117:33
+    Params[1]: Param @117:37-117:43
+      Name: Ident n @117:37-117:38
+      Type: NamedType @117:40-117:43
+        Name: QualifiedName Int @117:40-117:43
+    Result: NamedType @117:48-117:51
+      Name: QualifiedName Int @117:48-117:51
+    Body: Block @117:52-123:2
+      Stmts[0]: VarStmt @118:3-118:12
+        Name: Ident t @118:7-118:8
+        Value: IdentExpr n @118:11-118:12
+      Stmts[1]: ForStmt @119:3-121:4
+        Vars[0]: Ident x @119:7-119:8
+        Iter: IdentExpr xs @119:12-119:14
+        Body: Block @119:15-121:4
+          Stmts[0]: AssignStmt Op=+= @120:5-120:11
+            Target: IdentExpr t @120:5-120:6
+            Value: IdentExpr x @120:10-120:11
+      Stmts[2]: ReturnStmt @122:3-122:11
+        Value: IdentExpr t @122:10-122:11
+  Decls[12]: FnDecl @127:1-132:2
+    Doc: DocComment "`xs.len()` and `xs[i]`: a negative index counts from the end, and an index out of range is\n`E4002` in every target." @125:1-126:29
+    Mods: Modifiers Export="export" @127:1-127:7
+    Name: Ident pick @127:11-127:15
+    Params[0]: Param @127:16-127:34
+      Name: Ident xs @127:16-127:18
+      Type: ListType @127:20-127:34
+        Elem: NamedType @127:21-127:33
+          Name: QualifiedName Int @127:21-127:24
+          Args: TypeArgs @127:24-127:33
+            Args[0]: RangeExpr Op=..= @127:25-127:32
+              Lo: IntLit Value=0 @127:25-127:26
+              Hi: IntLit Value=100 @127:29-127:32
+    Params[1]: Param @127:36-127:42
+      Name: Ident i @127:36-127:37
+      Type: NamedType @127:39-127:42
+        Name: QualifiedName Int @127:39-127:42
+    Result: NamedType @127:47-127:50
+      Name: QualifiedName Int @127:47-127:50
+    Body: Block @127:51-132:2
+      Stmts[0]: IfStmt @128:3-130:4
+        Cond: BinaryExpr Op=== @128:6-128:19
+          X: CallExpr @128:6-128:14
+            Fun: SelectorExpr @128:6-128:12
+              X: IdentExpr xs @128:6-128:8
+              Name: Ident len @128:9-128:12
+          Y: IntLit Value=0 @128:18-128:19
+        Then: Block @128:20-130:4
+          Stmts[0]: ReturnStmt @129:5-129:14
+            Value: IntLit Value=-1 @129:12-129:14
+      Stmts[1]: ReturnStmt @131:3-131:15
+        Value: IndexExpr @131:10-131:15
+          X: IdentExpr xs @131:10-131:12
+          Index: IdentExpr i @131:13-131:14
+  Decls[13]: FnDecl @136:1-138:2
+    Doc: DocComment "A record result that copies two paths of a record parameter and writes the rest. The copy\nwrites no check; an optional sub-record is copied when it is present." @134:1-135:74
+    Mods: Modifiers Export="export" @136:1-136:7
+    Name: Ident summary @136:11-136:18
+    Params[0]: Param @136:19-136:26
+      Name: Ident i @136:19-136:20
+      Type: NamedType @136:22-136:26
+        Name: QualifiedName Item @136:22-136:26
+    Params[1]: Param @136:28-136:38
+      Name: Ident level @136:28-136:33
+      Type: NamedType @136:35-136:38
+        Name: QualifiedName Int @136:35-136:38
+    Result: NamedType @136:43-136:47
+      Name: QualifiedName View @136:43-136:47
+    Body: Block @136:48-138:2
+      Stmts[0]: ReturnStmt @137:3-137:58
+        Value: BraceLit @137:10-137:58
+          Items[0]: FieldItem @137:12-137:26
+            Name: Ident stats @137:12-137:17
+            Value: SelectorExpr @137:19-137:26
+              X: IdentExpr i @137:19-137:20
+              Name: Ident stats @137:21-137:26
+          Items[1]: FieldItem @137:28-137:42
+            Name: Ident bonus @137:28-137:33
+            Value: SelectorExpr @137:35-137:42
+              X: IdentExpr i @137:35-137:36
+              Name: Ident bonus @137:37-137:42
+          Items[2]: FieldItem @137:44-137:56
+            Name: Ident level @137:44-137:49
+            Value: IdentExpr level @137:51-137:56
+  Decls[14]: FnDecl @141:1-149:2
+    Doc: DocComment "An optional record result: `none`, a literal or a copy of an optional path." @140:1-140:80
+    Mods: Modifiers Export="export" @141:1-141:7
+    Name: Ident maybe @141:11-141:16
+    Params[0]: Param @141:17-141:24
+      Name: Ident i @141:17-141:18
+      Type: NamedType @141:20-141:24
+        Name: QualifiedName Item @141:20-141:24
+    Params[1]: Param @141:26-141:32
+      Name: Ident n @141:26-141:27
+      Type: NamedType @141:29-141:32
+        Name: QualifiedName Int @141:29-141:32
+    Result: OptionalType @141:37-141:43
+      Elem: NamedType @141:37-141:42
+        Name: QualifiedName Stats @141:37-141:42
+    Body: Block @141:44-149:2
+      Stmts[0]: IfStmt @142:3-144:4
+        Cond: BinaryExpr Op=> @142:6-142:11
+          X: IdentExpr n @142:6-142:7
+          Y: IntLit Value=1 @142:10-142:11
+        Then: Block @142:12-144:4
+          Stmts[0]: ReturnStmt @143:5-143:16
+            Value: NoneLit @143:12-143:16
+      Stmts[1]: IfStmt @145:3-147:4
+        Cond: BinaryExpr Op=> @145:6-145:11
+          X: IdentExpr n @145:6-145:7
+          Y: IntLit Value=0 @145:10-145:11
+        Then: Block @145:12-147:4
+          Stmts[0]: ReturnStmt @146:5-146:34
+            Value: BraceLit @146:12-146:34
+              Items[0]: FieldItem @146:14-146:20
+                Name: Ident atk @146:14-146:17
+                Value: IdentExpr n @146:19-146:20
+              Items[1]: FieldItem @146:22-146:32
+                Name: Ident speed @146:22-146:27
+                Value: FloatLit Coef=5 Exp=-1 @146:29-146:32
+      Stmts[2]: ReturnStmt @148:3-148:17
+        Value: SelectorExpr @148:10-148:17
+          X: IdentExpr i @148:10-148:11
+          Name: Ident bonus @148:12-148:17
+  Decls[15]: FnDecl @154:1-156:2
+    Doc: DocComment "A typed literal with its fields written out of order, a nested literal and a default left\nout. Each field is checked when written, in written order: `speed` is rounded to binary32\n(`E3202`) before `atk` is checked against 0..=100 (`E3204`), so the first failure wins." @151:1-153:92
+    Mods: Modifiers Export="export" @154:1-154:7
+    Name: Ident built @154:11-154:16
+    Params[0]: Param @154:17-154:23
+      Name: Ident n @154:17-154:18
+      Type: NamedType @154:20-154:23
+        Name: QualifiedName Int @154:20-154:23
+    Params[1]: Param @154:25-154:33
+      Name: Ident x @154:25-154:26
+      Type: NamedType @154:28-154:33
+        Name: QualifiedName Float @154:28-154:33
+    Result: NamedType @154:38-154:42
+      Name: QualifiedName View @154:38-154:42
+    Body: Block @154:43-156:2
+      Stmts[0]: ReturnStmt @155:3-155:83
+        Value: TypedLit @155:10-155:83
+          Type: QualifiedName View @155:10-155:14
+          Lit: BraceLit @155:15-155:83
+            Items[0]: FieldItem @155:17-155:28
+              Name: Ident level @155:17-155:22
+              Value: NoneLit @155:24-155:28
+            Items[1]: FieldItem @155:30-155:69
+              Name: Ident stats @155:30-155:35
+              Value: TypedLit @155:37-155:69
+                Type: QualifiedName Stats @155:37-155:42
+                Lit: BraceLit @155:43-155:69
+                  Items[0]: FieldItem @155:45-155:59
+                    Name: Ident speed @155:45-155:50
+                    Value: BinaryExpr Op=* @155:52-155:59
+                      X: IdentExpr x @155:52-155:53
+                      Y: FloatLit Coef=20 Exp=-1 @155:56-155:59
+                  Items[1]: FieldItem @155:61-155:67
+                    Name: Ident atk @155:61-155:64
+                    Value: IdentExpr n @155:66-155:67
+            Items[2]: FieldItem @155:71-155:81
+              Name: Ident label @155:71-155:76
+              Value: StringLit @155:78-155:81
+                Parts[0]: text "x"
+  Decls[16]: TestDecl @158:1-164:2
+    Name: StringLit @158:6-158:48
+      Parts[0]: text "a record parameter and its optional path"
+    Body: Block @158:49-164:2
+      Stmts[0]: LetStmt @159:3-159:79
+        Name: Ident plain @159:7-159:12
+        Type: NamedType @159:14-159:18
+          Name: QualifiedName Item @159:14-159:18
+        Value: BraceLit @159:21-159:79
+          Items[0]: FieldItem @159:23-159:53
+            Name: Ident stats @159:23-159:28
+            Value: BraceLit @159:30-159:53
+              Items[0]: FieldItem @159:32-159:39
+                Name: Ident atk @159:32-159:35
+                Value: IntLit Value=10 @159:37-159:39
+              Items[1]: FieldItem @159:41-159:51
+                Name: Ident speed @159:41-159:46
+                Value: FloatLit Coef=10 Exp=-1 @159:48-159:51
+          Items[1]: FieldItem @159:55-159:66
+            Name: Ident bonus @159:55-159:60
+            Value: NoneLit @159:62-159:66
+          Items[2]: FieldItem @159:68-159:77
+            Name: Ident weight @159:68-159:74
+            Value: IntLit Value=5 @159:76-159:77
+      Stmts[1]: LetStmt @160:3-160:98
+        Name: Ident heavy @160:7-160:12
+        Type: NamedType @160:14-160:18
+          Name: QualifiedName Item @160:14-160:18
+        Value: BraceLit @160:21-160:98
+          Items[0]: FieldItem @160:23-160:53
+            Name: Ident stats @160:23-160:28
+            Value: BraceLit @160:30-160:53
+              Items[0]: FieldItem @160:32-160:39
+                Name: Ident atk @160:32-160:35
+                Value: IntLit Value=40 @160:37-160:39
+              Items[1]: FieldItem @160:41-160:51
+                Name: Ident speed @160:41-160:46
+                Value: FloatLit Coef=20 Exp=-1 @160:48-160:51
+          Items[1]: FieldItem @160:55-160:84
+            Name: Ident bonus @160:55-160:60
+            Value: BraceLit @160:62-160:84
+              Items[0]: FieldItem @160:64-160:70
+                Name: Ident atk @160:64-160:67
+                Value: IntLit Value=7 @160:69-160:70
+              Items[1]: FieldItem @160:72-160:82
+                Name: Ident speed @160:72-160:77
+                Value: FloatLit Coef=5 Exp=-1 @160:79-160:82
+          Items[2]: FieldItem @160:86-160:96
+            Name: Ident weight @160:86-160:92
+            Value: IntLit Value=20 @160:94-160:96
+      Stmts[2]: ExpectStmt @161:3-161:31
+        X: BinaryExpr Op=== @161:10-161:31
+          X: CallExpr @161:10-161:25
+            Fun: IdentExpr power @161:10-161:15
+            Args[0]: Arg @161:16-161:21
+              Value: IdentExpr plain @161:16-161:21
+            Args[1]: Arg @161:23-161:24
+              Value: IntLit Value=3 @161:23-161:24
+          Y: IntLit Value=13 @161:29-161:31
+      Stmts[3]: ExpectStmt @162:3-162:31
+        X: BinaryExpr Op=== @162:10-162:31
+          X: CallExpr @162:10-162:25
+            Fun: IdentExpr power @162:10-162:15
+            Args[0]: Arg @162:16-162:21
+              Value: IdentExpr heavy @162:16-162:21
+            Args[1]: Arg @162:23-162:24
+              Value: IntLit Value=3 @162:23-162:24
+          Y: IntLit Value=53 @162:29-162:31
+      Stmts[4]: ExpectStmt @163:3-163:31
+        X: BinaryExpr Op=== @163:10-163:31
+          X: CallExpr @163:10-163:25
+            Fun: IdentExpr power @163:10-163:15
+            Args[0]: Arg @163:16-163:21
+              Value: IdentExpr heavy @163:16-163:21
+            Args[1]: Arg @163:23-163:24
+              Value: IntLit Value=0 @163:23-163:24
+          Y: IntLit Value=47 @163:29-163:31
+  Decls[17]: TestDecl @166:1-172:2
+    Name: StringLit @166:6-166:38
+      Parts[0]: text "a match on a variant parameter"
+    Body: Block @166:39-172:2
+      Stmts[0]: LetStmt @167:3-167:36
+        Name: Ident wide @167:7-167:11
+        Type: NamedType @167:13-167:18
+          Name: QualifiedName Shape @167:13-167:18
+        Value: TypedLit @167:21-167:36
+          Type: QualifiedName box @167:21-167:24
+          Lit: BraceLit @167:25-167:36
+            Items[0]: FieldItem @167:27-167:34
+              Name: Ident side @167:27-167:31
+              Value: IntLit Value=4 @167:33-167:34
+      Stmts[1]: LetStmt @168:3-168:40
+        Name: Ident round @168:7-168:12
+        Type: NamedType @168:14-168:19
+          Name: QualifiedName Shape @168:14-168:19
+        Value: TypedLit @168:22-168:40
+          Type: QualifiedName ring @168:22-168:26
+          Lit: BraceLit @168:27-168:40
+            Items[0]: FieldItem @168:29-168:38
+              Name: Ident radius @168:29-168:35
+              Value: IntLit Value=9 @168:37-168:38
+      Stmts[2]: ExpectStmt @169:3-169:29
+        X: BinaryExpr Op=== @169:10-169:29
+          X: CallExpr @169:10-169:24
+            Fun: IdentExpr sizeOf @169:10-169:16
+            Args[0]: Arg @169:17-169:20
+              Value: IdentExpr dot @169:17-169:20
+            Args[1]: Arg @169:22-169:23
+              Value: IntLit Value=3 @169:22-169:23
+          Y: IntLit Value=3 @169:28-169:29
+      Stmts[3]: ExpectStmt @170:3-170:31
+        X: BinaryExpr Op=== @170:10-170:31
+          X: CallExpr @170:10-170:25
+            Fun: IdentExpr sizeOf @170:10-170:16
+            Args[0]: Arg @170:17-170:21
+              Value: IdentExpr wide @170:17-170:21
+            Args[1]: Arg @170:23-170:24
+              Value: IntLit Value=3 @170:23-170:24
+          Y: IntLit Value=12 @170:29-170:31
+      Stmts[4]: ExpectStmt @171:3-171:32
+        X: BinaryExpr Op=== @171:10-171:32
+          X: CallExpr @171:10-171:26
+            Fun: IdentExpr sizeOf @171:10-171:16
+            Args[0]: Arg @171:17-171:22
+              Value: IdentExpr round @171:17-171:22
+            Args[1]: Arg @171:24-171:25
+              Value: IntLit Value=5 @171:24-171:25
+          Y: IntLit Value=14 @171:30-171:32
+  Decls[18]: TestDecl @174:1-182:2
+    Name: StringLit @174:6-174:45
+      Parts[0]: text "a match on an optional, none included"
+    Body: Block @174:46-182:2
+      Stmts[0]: ExpectStmt @175:3-175:28
+        X: BinaryExpr Op=== @175:10-175:28
+          X: CallExpr @175:10-175:23
+            Fun: IdentExpr tier @175:10-175:14
+            Args[0]: Arg @175:15-175:19
+              Value: IdentExpr soft @175:15-175:19
+            Args[1]: Arg @175:21-175:22
+              Value: IntLit Value=7 @175:21-175:22
+          Y: IntLit Value=7 @175:27-175:28
+      Stmts[1]: ExpectStmt @176:3-176:29
+        X: BinaryExpr Op=== @176:10-176:29
+          X: CallExpr @176:10-176:23
+            Fun: IdentExpr tier @176:10-176:14
+            Args[0]: Arg @176:15-176:19
+              Value: IdentExpr loud @176:15-176:19
+            Args[1]: Arg @176:21-176:22
+              Value: IntLit Value=7 @176:21-176:22
+          Y: IntLit Value=14 @176:27-176:29
+      Stmts[2]: ExpectStmt @177:3-177:27
+        X: BinaryExpr Op=== @177:10-177:27
+          X: CallExpr @177:10-177:22
+            Fun: IdentExpr tier @177:10-177:14
+            Args[0]: Arg @177:15-177:18
+              Value: IdentExpr mid @177:15-177:18
+            Args[1]: Arg @177:20-177:21
+              Value: IntLit Value=7 @177:20-177:21
+          Y: IntLit Value=0 @177:26-177:27
+      Stmts[3]: ExpectStmt @178:3-178:29
+        X: BinaryExpr Op=== @178:10-178:29
+          X: CallExpr @178:10-178:23
+            Fun: IdentExpr tier @178:10-178:14
+            Args[0]: Arg @178:15-178:19
+              Value: NoneLit @178:15-178:19
+            Args[1]: Arg @178:21-178:22
+              Value: IntLit Value=7 @178:21-178:22
+          Y: IntLit Value=-1 @178:27-178:29
+      Stmts[4]: ExpectStmt @179:3-179:31
+        X: BinaryExpr Op=== @179:10-179:31
+          X: CallExpr @179:10-179:26
+            Fun: IdentExpr flagged @179:10-179:17
+            Args[0]: Arg @179:18-179:22
+              Value: BoolLit Value @179:18-179:22
+            Args[1]: Arg @179:24-179:25
+              Value: IntLit Value=9 @179:24-179:25
+          Y: IntLit Value=1 @179:30-179:31
+      Stmts[5]: ExpectStmt @180:3-180:32
+        X: BinaryExpr Op=== @180:10-180:32
+          X: CallExpr @180:10-180:27
+            Fun: IdentExpr flagged @180:10-180:17
+            Args[0]: Arg @180:18-180:23
+              Value: BoolLit @180:18-180:23
+            Args[1]: Arg @180:25-180:26
+              Value: IntLit Value=9 @180:25-180:26
+          Y: IntLit Value=9 @180:31-180:32
+      Stmts[6]: ExpectStmt @181:3-181:31
+        X: BinaryExpr Op=== @181:10-181:31
+          X: CallExpr @181:10-181:26
+            Fun: IdentExpr flagged @181:10-181:17
+            Args[0]: Arg @181:18-181:22
+              Value: NoneLit @181:18-181:22
+            Args[1]: Arg @181:24-181:25
+              Value: IntLit Value=9 @181:24-181:25
+          Y: IntLit Value=9 @181:30-181:31
+  Decls[19]: TestDecl @184:1-189:2
+    Name: StringLit @184:6-184:25
+      Parts[0]: text "optional integers"
+    Body: Block @184:26-189:2
+      Stmts[0]: ExpectStmt @185:3-185:28
+        X: BinaryExpr Op=== @185:10-185:28
+          X: CallExpr @185:10-185:23
+            Fun: IdentExpr bonusOr @185:10-185:17
+            Args[0]: Arg @185:18-185:19
+              Value: IntLit Value=5 @185:18-185:19
+            Args[1]: Arg @185:21-185:22
+              Value: IntLit Value=2 @185:21-185:22
+          Y: IntLit Value=5 @185:27-185:28
+      Stmts[1]: ExpectStmt @186:3-186:31
+        X: BinaryExpr Op=== @186:10-186:31
+          X: CallExpr @186:10-186:26
+            Fun: IdentExpr bonusOr @186:10-186:17
+            Args[0]: Arg @186:18-186:22
+              Value: NoneLit @186:18-186:22
+            Args[1]: Arg @186:24-186:25
+              Value: IntLit Value=2 @186:24-186:25
+          Y: IntLit Value=2 @186:30-186:31
+      Stmts[2]: ExpectStmt @187:3-187:30
+        X: BinaryExpr Op=== @187:10-187:30
+          X: CallExpr @187:10-187:24
+            Fun: IdentExpr narrowed @187:10-187:18
+            Args[0]: Arg @187:19-187:20
+              Value: IntLit Value=3 @187:19-187:20
+            Args[1]: Arg @187:22-187:23
+              Value: IntLit Value=4 @187:22-187:23
+          Y: IntLit Value=11 @187:28-187:30
+      Stmts[3]: ExpectStmt @188:3-188:32
+        X: BinaryExpr Op=== @188:10-188:32
+          X: CallExpr @188:10-188:27
+            Fun: IdentExpr narrowed @188:10-188:18
+            Args[0]: Arg @188:19-188:23
+              Value: NoneLit @188:19-188:23
+            Args[1]: Arg @188:25-188:26
+              Value: IntLit Value=4 @188:25-188:26
+          Y: IntLit Value=4 @188:31-188:32
+  Decls[20]: TestDecl @191:1-199:2
+    Name: StringLit @191:6-191:24
+      Parts[0]: text "lists of scalars"
+    Body: Block @191:25-199:2
+      Stmts[0]: ExpectStmt @192:3-192:35
+        X: BinaryExpr Op=== @192:10-192:35
+          X: CallExpr @192:10-192:29
+            Fun: IdentExpr total @192:10-192:15
+            Args[0]: Arg @192:16-192:25
+              Value: ListLit @192:16-192:25
+                Elems[0]: IntLit Value=5 @192:17-192:18
+                Elems[1]: IntLit Value=6 @192:20-192:21
+                Elems[2]: IntLit Value=7 @192:23-192:24
+            Args[1]: Arg @192:27-192:28
+              Value: IntLit Value=1 @192:27-192:28
+          Y: IntLit Value=19 @192:33-192:35
+      Stmts[1]: ExpectStmt @193:3-193:27
+        X: BinaryExpr Op=== @193:10-193:27
+          X: CallExpr @193:10-193:22
+            Fun: IdentExpr total @193:10-193:15
+            Args[0]: Arg @193:16-193:18
+              Value: ListLit @193:16-193:18
+            Args[1]: Arg @193:20-193:21
+              Value: IntLit Value=4 @193:20-193:21
+          Y: IntLit Value=4 @193:26-193:27
+      Stmts[2]: ExpectStmt @194:3-194:33
+        X: BinaryExpr Op=== @194:10-194:33
+          X: CallExpr @194:10-194:28
+            Fun: IdentExpr pick @194:10-194:14
+            Args[0]: Arg @194:15-194:24
+              Value: ListLit @194:15-194:24
+                Elems[0]: IntLit Value=5 @194:16-194:17
+                Elems[1]: IntLit Value=6 @194:19-194:20
+                Elems[2]: IntLit Value=7 @194:22-194:23
+            Args[1]: Arg @194:26-194:27
+              Value: IntLit Value=0 @194:26-194:27
+          Y: IntLit Value=5 @194:32-194:33
+      Stmts[3]: ExpectStmt @195:3-195:34
+        X: BinaryExpr Op=== @195:10-195:34
+          X: CallExpr @195:10-195:29
+            Fun: IdentExpr pick @195:10-195:14
+            Args[0]: Arg @195:15-195:24
+              Value: ListLit @195:15-195:24
+                Elems[0]: IntLit Value=5 @195:16-195:17
+                Elems[1]: IntLit Value=6 @195:19-195:20
+                Elems[2]: IntLit Value=7 @195:22-195:23
+            Args[1]: Arg @195:26-195:28
+              Value: IntLit Value=-1 @195:26-195:28
+          Y: IntLit Value=7 @195:33-195:34
+      Stmts[4]: ExpectStmt @196:3-196:40
+        X: CallExpr @196:10-196:28
+          Fun: IdentExpr pick @196:10-196:14
+          Args[0]: Arg @196:15-196:24
+            Value: ListLit @196:15-196:24
+              Elems[0]: IntLit Value=5 @196:16-196:17
+              Elems[1]: IntLit Value=6 @196:19-196:20
+              Elems[2]: IntLit Value=7 @196:22-196:23
+          Args[1]: Arg @196:26-196:27
+            Value: IntLit Value=3 @196:26-196:27
+        Outcome: Ident fails @196:29-196:34
+        Message: Ident E4002 @196:35-196:40
+      Stmts[5]: ExpectStmt @197:3-197:41
+        X: CallExpr @197:10-197:29
+          Fun: IdentExpr pick @197:10-197:14
+          Args[0]: Arg @197:15-197:24
+            Value: ListLit @197:15-197:24
+              Elems[0]: IntLit Value=5 @197:16-197:17
+              Elems[1]: IntLit Value=6 @197:19-197:20
+              Elems[2]: IntLit Value=7 @197:22-197:23
+          Args[1]: Arg @197:26-197:28
+            Value: IntLit Value=-4 @197:26-197:28
+        Outcome: Ident fails @197:30-197:35
+        Message: Ident E4002 @197:36-197:41
+      Stmts[6]: ExpectStmt @198:3-198:27
+        X: BinaryExpr Op=== @198:10-198:27
+          X: CallExpr @198:10-198:21
+            Fun: IdentExpr pick @198:10-198:14
+            Args[0]: Arg @198:15-198:17
+              Value: ListLit @198:15-198:17
+            Args[1]: Arg @198:19-198:20
+              Value: IntLit Value=0 @198:19-198:20
+          Y: IntLit Value=-1 @198:25-198:27
+  Decls[21]: TestDecl @201:1-221:2
+    Name: StringLit @201:6-201:22
+      Parts[0]: text "record results"
+    Body: Block @201:23-221:2
+      Stmts[0]: LetStmt @202:3-202:79
+        Name: Ident plain @202:7-202:12
+        Type: NamedType @202:14-202:18
+          Name: QualifiedName Item @202:14-202:18
+        Value: BraceLit @202:21-202:79
+          Items[0]: FieldItem @202:23-202:53
+            Name: Ident stats @202:23-202:28
+            Value: BraceLit @202:30-202:53
+              Items[0]: FieldItem @202:32-202:39
+                Name: Ident atk @202:32-202:35
+                Value: IntLit Value=10 @202:37-202:39
+              Items[1]: FieldItem @202:41-202:51
+                Name: Ident speed @202:41-202:46
+                Value: FloatLit Coef=10 Exp=-1 @202:48-202:51
+          Items[1]: FieldItem @202:55-202:66
+            Name: Ident bonus @202:55-202:60
+            Value: NoneLit @202:62-202:66
+          Items[2]: FieldItem @202:68-202:77
+            Name: Ident weight @202:68-202:74
+            Value: IntLit Value=5 @202:76-202:77
+      Stmts[1]: LetStmt @203:3-203:98
+        Name: Ident heavy @203:7-203:12
+        Type: NamedType @203:14-203:18
+          Name: QualifiedName Item @203:14-203:18
+        Value: BraceLit @203:21-203:98
+          Items[0]: FieldItem @203:23-203:53
+            Name: Ident stats @203:23-203:28
+            Value: BraceLit @203:30-203:53
+              Items[0]: FieldItem @203:32-203:39
+                Name: Ident atk @203:32-203:35
+                Value: IntLit Value=40 @203:37-203:39
+              Items[1]: FieldItem @203:41-203:51
+                Name: Ident speed @203:41-203:46
+                Value: FloatLit Coef=20 Exp=-1 @203:48-203:51
+          Items[1]: FieldItem @203:55-203:84
+            Name: Ident bonus @203:55-203:60
+            Value: BraceLit @203:62-203:84
+              Items[0]: FieldItem @203:64-203:70
+                Name: Ident atk @203:64-203:67
+                Value: IntLit Value=7 @203:69-203:70
+              Items[1]: FieldItem @203:72-203:82
+                Name: Ident speed @203:72-203:77
+                Value: FloatLit Coef=5 Exp=-1 @203:79-203:82
+          Items[2]: FieldItem @203:86-203:96
+            Name: Ident weight @203:86-203:92
+            Value: IntLit Value=20 @203:94-203:96
+      Stmts[2]: ExpectStmt @204:3-204:43
+        X: BinaryExpr Op=== @204:10-204:43
+          X: SelectorExpr @204:10-204:37
+            X: SelectorExpr @204:10-204:33
+              X: CallExpr @204:10-204:27
+                Fun: IdentExpr summary @204:10-204:17
+                Args[0]: Arg @204:18-204:23
+                  Value: IdentExpr plain @204:18-204:23
+                Args[1]: Arg @204:25-204:26
+                  Value: IntLit Value=1 @204:25-204:26
+              Name: Ident stats @204:28-204:33
+            Name: Ident atk @204:34-204:37
+          Y: IntLit Value=10 @204:41-204:43
+      Stmts[3]: ExpectStmt @205:3-205:41
+        X: BinaryExpr Op=== @205:10-205:41
+          X: SelectorExpr @205:10-205:33
+            X: CallExpr @205:10-205:27
+              Fun: IdentExpr summary @205:10-205:17
+              Args[0]: Arg @205:18-205:23
+                Value: IdentExpr plain @205:18-205:23
+              Args[1]: Arg @205:25-205:26
+                Value: IntLit Value=1 @205:25-205:26
+            Name: Ident bonus @205:28-205:33
+          Y: NoneLit @205:37-205:41
+      Stmts[4]: ExpectStmt @206:3-206:38
+        X: BinaryExpr Op=== @206:10-206:38
+          X: SelectorExpr @206:10-206:33
+            X: CallExpr @206:10-206:27
+              Fun: IdentExpr summary @206:10-206:17
+              Args[0]: Arg @206:18-206:23
+                Value: IdentExpr plain @206:18-206:23
+              Args[1]: Arg @206:25-206:26
+                Value: IntLit Value=1 @206:25-206:26
+            Name: Ident level @206:28-206:33
+          Y: IntLit Value=1 @206:37-206:38
+      Stmts[5]: ExpectStmt @207:3-207:44
+        X: BinaryExpr Op=== @207:10-207:44
+          X: SelectorExpr @207:10-207:33
+            X: CallExpr @207:10-207:27
+              Fun: IdentExpr summary @207:10-207:17
+              Args[0]: Arg @207:18-207:23
+                Value: IdentExpr plain @207:18-207:23
+              Args[1]: Arg @207:25-207:26
+                Value: IntLit Value=1 @207:25-207:26
+            Name: Ident label @207:28-207:33
+          Y: StringLit @207:37-207:44
+            Parts[0]: text "plain"
+      Stmts[6]: ExpectStmt @208:3-208:43
+        X: BinaryExpr Op=== @208:10-208:43
+          X: SelectorExpr Optional @208:10-208:38
+            X: SelectorExpr @208:10-208:33
+              X: CallExpr @208:10-208:27
+                Fun: IdentExpr summary @208:10-208:17
+                Args[0]: Arg @208:18-208:23
+                  Value: IdentExpr heavy @208:18-208:23
+                Args[1]: Arg @208:25-208:26
+                  Value: IntLit Value=2 @208:25-208:26
+              Name: Ident bonus @208:28-208:33
+            Name: Ident atk @208:35-208:38
+          Y: IntLit Value=7 @208:42-208:43
+      Stmts[7]: ExpectStmt @209:3-209:46
+        X: BinaryExpr Op=== @209:10-209:46
+          X: SelectorExpr @209:10-209:39
+            X: SelectorExpr @209:10-209:33
+              X: CallExpr @209:10-209:27
+                Fun: IdentExpr summary @209:10-209:17
+                Args[0]: Arg @209:18-209:23
+                  Value: IdentExpr heavy @209:18-209:23
+                Args[1]: Arg @209:25-209:26
+                  Value: IntLit Value=2 @209:25-209:26
+              Name: Ident stats @209:28-209:33
+            Name: Ident speed @209:34-209:39
+          Y: FloatLit Coef=20 Exp=-1 @209:43-209:46
+      Stmts[8]: ExpectStmt @210:3-210:33
+        X: BinaryExpr Op=== @210:10-210:33
+          X: CallExpr @210:10-210:25
+            Fun: IdentExpr maybe @210:10-210:15
+            Args[0]: Arg @210:16-210:21
+              Value: IdentExpr plain @210:16-210:21
+            Args[1]: Arg @210:23-210:24
+              Value: IntLit Value=2 @210:23-210:24
+          Y: NoneLit @210:29-210:33
+      Stmts[9]: ExpectStmt @211:3-211:35
+        X: BinaryExpr Op=== @211:10-211:35
+          X: SelectorExpr Optional @211:10-211:30
+            X: CallExpr @211:10-211:25
+              Fun: IdentExpr maybe @211:10-211:15
+              Args[0]: Arg @211:16-211:21
+                Value: IdentExpr plain @211:16-211:21
+              Args[1]: Arg @211:23-211:24
+                Value: IntLit Value=1 @211:23-211:24
+            Name: Ident atk @211:27-211:30
+          Y: IntLit Value=1 @211:34-211:35
+      Stmts[10]: ExpectStmt @212:3-212:33
+        X: BinaryExpr Op=== @212:10-212:33
+          X: CallExpr @212:10-212:25
+            Fun: IdentExpr maybe @212:10-212:15
+            Args[0]: Arg @212:16-212:21
+              Value: IdentExpr plain @212:16-212:21
+            Args[1]: Arg @212:23-212:24
+              Value: IntLit Value=0 @212:23-212:24
+          Y: NoneLit @212:29-212:33
+      Stmts[11]: ExpectStmt @213:3-213:35
+        X: BinaryExpr Op=== @213:10-213:35
+          X: SelectorExpr Optional @213:10-213:30
+            X: CallExpr @213:10-213:25
+              Fun: IdentExpr maybe @213:10-213:15
+              Args[0]: Arg @213:16-213:21
+                Value: IdentExpr heavy @213:16-213:21
+              Args[1]: Arg @213:23-213:24
+                Value: IntLit Value=0 @213:23-213:24
+            Name: Ident atk @213:27-213:30
+          Y: IntLit Value=7 @213:34-213:35
+      Stmts[12]: ExpectStmt @214:3-214:42
+        X: BinaryExpr Op=== @214:10-214:42
+          X: SelectorExpr @214:10-214:35
+            X: SelectorExpr @214:10-214:29
+              X: CallExpr @214:10-214:23
+                Fun: IdentExpr built @214:10-214:15
+                Args[0]: Arg @214:16-214:17
+                  Value: IntLit Value=5 @214:16-214:17
+                Args[1]: Arg @214:19-214:22
+                  Value: FloatLit Coef=15 Exp=-1 @214:19-214:22
+              Name: Ident stats @214:24-214:29
+            Name: Ident speed @214:30-214:35
+          Y: FloatLit Coef=30 Exp=-1 @214:39-214:42
+      Stmts[13]: ExpectStmt @215:3-215:38
+        X: BinaryExpr Op=== @215:10-215:38
+          X: SelectorExpr @215:10-215:33
+            X: SelectorExpr @215:10-215:29
+              X: CallExpr @215:10-215:23
+                Fun: IdentExpr built @215:10-215:15
+                Args[0]: Arg @215:16-215:17
+                  Value: IntLit Value=5 @215:16-215:17
+                Args[1]: Arg @215:19-215:22
+                  Value: FloatLit Coef=15 Exp=-1 @215:19-215:22
+              Name: Ident stats @215:24-215:29
+            Name: Ident atk @215:30-215:33
+          Y: IntLit Value=5 @215:37-215:38
+      Stmts[14]: ExpectStmt @216:3-216:36
+        X: BinaryExpr Op=== @216:10-216:36
+          X: SelectorExpr @216:10-216:29
+            X: CallExpr @216:10-216:23
+              Fun: IdentExpr built @216:10-216:15
+              Args[0]: Arg @216:16-216:17
+                Value: IntLit Value=5 @216:16-216:17
+              Args[1]: Arg @216:19-216:22
+                Value: FloatLit Coef=15 Exp=-1 @216:19-216:22
+            Name: Ident label @216:24-216:29
+          Y: StringLit @216:33-216:36
+            Parts[0]: text "x"
+      Stmts[15]: ExpectStmt @217:3-217:37
+        X: BinaryExpr Op=== @217:10-217:37
+          X: SelectorExpr @217:10-217:29
+            X: CallExpr @217:10-217:23
+              Fun: IdentExpr built @217:10-217:15
+              Args[0]: Arg @217:16-217:17
+                Value: IntLit Value=5 @217:16-217:17
+              Args[1]: Arg @217:19-217:22
+                Value: FloatLit Coef=15 Exp=-1 @217:19-217:22
+            Name: Ident level @217:24-217:29
+          Y: NoneLit @217:33-217:37
+      Stmts[16]: ExpectStmt @218:3-218:37
+        X: CallExpr @218:10-218:25
+          Fun: IdentExpr built @218:10-218:15
+          Args[0]: Arg @218:16-218:19
+            Value: IntLit Value=101 @218:16-218:19
+          Args[1]: Arg @218:21-218:24
+            Value: FloatLit Coef=10 Exp=-1 @218:21-218:24
+        Outcome: Ident fails @218:26-218:31
+        Message: Ident E3204 @218:32-218:37
+      Stmts[17]: ExpectStmt @219:3-219:40
+        X: CallExpr @219:10-219:28
+          Fun: IdentExpr built @219:10-219:15
+          Args[0]: Arg @219:16-219:19
+            Value: IntLit Value=101 @219:16-219:19
+          Args[1]: Arg @219:21-219:27
+            Value: FloatLit Coef=10 Exp=38 @219:21-219:27
+        Outcome: Ident fails @219:29-219:34
+        Message: Ident E3202 @219:35-219:40
+      Stmts[18]: ExpectStmt @220:3-220:38
+        X: CallExpr @220:10-220:26
+          Fun: IdentExpr built @220:10-220:15
+          Args[0]: Arg @220:16-220:17
+            Value: IntLit Value=5 @220:16-220:17
+          Args[1]: Arg @220:19-220:25
+            Value: FloatLit Coef=10 Exp=38 @220:19-220:25
+        Outcome: Ident fails @220:27-220:32
+        Message: Ident E3202 @220:33-220:38
+  Decls[22]: EmitDecl @223:1-223:62
+    Target: Ident go @223:6-223:8
+    Options: BraceLit @223:9-223:62
+      Items[0]: FieldItem @223:11-223:25
+        Name: Ident out @223:11-223:14
+        Value: StringLit @223:16-223:25
+          Parts[0]: text "out/go/"
+      Items[1]: FieldItem @223:27-223:48
+        Name: Ident package @223:27-223:34
+        Value: StringLit @223:36-223:48
+          Parts[0]: text "structured"
+      Items[2]: FieldItem @223:50-223:60
+        Name: Ident mode @223:50-223:54
+        Value: IdentExpr data @223:56-223:60
+  Decls[23]: EmitDecl @224:1-224:41
+    Target: Ident cpp @224:6-224:9
+    Options: BraceLit @224:10-224:41
+      Items[0]: FieldItem @224:12-224:27
+        Name: Ident out @224:12-224:15
+        Value: StringLit @224:17-224:27
+          Parts[0]: text "out/cpp/"
+      Items[1]: FieldItem @224:29-224:39
+        Name: Ident mode @224:29-224:33
+        Value: IdentExpr data @224:35-224:39
+  Decls[24]: EmitDecl @225:1-225:59
+    Target: Ident ts @225:6-225:8
+    Options: BraceLit @225:9-225:59
+      Items[0]: FieldItem @225:11-225:45
+        Name: Ident out @225:11-225:14
+        Value: StringLit @225:16-225:45
+          Parts[0]: text "out/structured.generated.ts"
+      Items[1]: FieldItem @225:47-225:57
+        Name: Ident mode @225:47-225:51
+        Value: IdentExpr data @225:53-225:57
+== findings
+0 errors, 0 warnings in 1 package (…)

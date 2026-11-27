@@ -1,0 +1,10 @@
+features/structured/out/cpp/canon_runtime.h structured/out/cpp/canon_runtime.h
+features/structured/out/cpp/canon_runtime_json.h structured/out/cpp/canon_runtime_json.h
+features/structured/out/cpp/structured.gen.cpp structured/out/cpp/structured.gen.cpp
+features/structured/out/cpp/structured.gen.h structured/out/cpp/structured.gen.h
+features/structured/out/cpp/structured_conformance.gen.cpp structured/out/cpp/structured_conformance.gen.cpp
+features/structured/out/go/rt/rt.go structured/out/go/rt/rt.go
+features/structured/out/go/structured.gen.go structured/out/go/structured.gen.go
+features/structured/out/go/structured_conformance_test.go structured/out/go/structured_conformance_test.go
+features/structured/out/structured.conformance.test.ts structured/out/structured.conformance.test.ts
+features/structured/out/structured.generated.ts structured/out/structured.generated.ts

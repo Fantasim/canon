@@ -1,0 +1,4 @@
+# canon.lock v1
+enum   features.control.Grade  1  bronze
+enum   features.control.Grade  2  silver
+enum   features.control.Grade  3  gold

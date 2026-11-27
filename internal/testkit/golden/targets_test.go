@@ -15,20 +15,22 @@ var defaultTargets = []canon.Target{canon.TargetGo, canon.TargetTS, canon.Target
 
 // exampleTargets overrides defaultTargets; an example with a row must have expected/MANIFEST (embedded: no Go emit, Go embedded mode is owed for v0.2, DECISIONS 320).
 var exampleTargets = map[string][]canon.Target{
-	"pipeline":           {canon.TargetGo, canon.TargetCpp, canon.TargetJSON, canon.TargetView},
-	"features.dependent": {canon.TargetGo, canon.TargetCpp, canon.TargetJSON},
-	"features.copies":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON},
-	"features.lookup":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
-	"features.math":      {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
-	"features.shared":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON},
-	"features.embedded":  {canon.TargetTS},
-	"features.textemit":  {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetText},
-	"features.gotypes":   {canon.TargetGo, canon.TargetText},
-	"guide.legacyport":   {canon.TargetJSON, canon.TargetText},
-	"resource.farm":      {canon.TargetGo, canon.TargetJSON, canon.TargetView},
-	"resource.events":    {canon.TargetGo, canon.TargetJSON, canon.TargetView},
-	"resource.vocab":     {canon.TargetCpp, canon.TargetView},
-	"telemetry":          {canon.TargetGo, canon.TargetCpp, canon.TargetText},
+	"pipeline":            {canon.TargetGo, canon.TargetCpp, canon.TargetJSON, canon.TargetView},
+	"features.dependent":  {canon.TargetGo, canon.TargetCpp, canon.TargetJSON},
+	"features.copies":     {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON},
+	"features.lookup":     {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
+	"features.control":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
+	"features.math":       {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
+	"features.shared":     {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON},
+	"features.structured": {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
+	"features.embedded":   {canon.TargetTS},
+	"features.textemit":   {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetText},
+	"features.gotypes":    {canon.TargetGo, canon.TargetText},
+	"guide.legacyport":    {canon.TargetJSON, canon.TargetText},
+	"resource.farm":       {canon.TargetGo, canon.TargetJSON, canon.TargetView},
+	"resource.events":     {canon.TargetGo, canon.TargetJSON, canon.TargetView},
+	"resource.vocab":      {canon.TargetCpp, canon.TargetView},
+	"telemetry":           {canon.TargetGo, canon.TargetCpp, canon.TargetText},
 }
 
 // targetsFor is exampleTargets[name], or defaultTargets without a row.

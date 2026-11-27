@@ -1,0 +1,225 @@
+/// Structured inputs and record results in translated functions (CONFORMANCE §2.1, §2.3, §2.6):
+/// a record, an optional, a variant and a list as parameters, a `match` on an optional, and
+/// functions that build a record. The pure function receives only the leaves the body reads of
+/// a structured parameter; its values come from this file's test calls, so a function with
+/// one must be called by a `test`. Optional and list parameters get generated candidates
+/// instead, `none` among them, so the conformance vectors of every target meet the absent case.
+/// Each `export fn` here gets conformance vectors in Go, C++ and TypeScript.
+package features.structured
+
+/// Tones of a sound.
+enum Tone { soft, loud, mid }
+
+/// A shape, read as a parameter by its case kind and the fields of that case.
+variant Shape {
+  /// A point.
+  dot
+  /// A box.
+  box {
+    /// Its side.
+    side: Int
+  }
+  /// A ring.
+  ring {
+    /// Its radius.
+    radius: Int
+  }
+}
+
+/// Combat statistics.
+record Stats {
+  /// Attack.
+  atk: Int16(0..=100)
+  /// Speed, rounded to binary32 when stored.
+  speed: Float32
+}
+
+/// An item.
+record Item {
+  /// Its statistics.
+  stats: Stats
+  /// A bonus, maybe.
+  bonus: Stats?
+  /// Its weight.
+  weight: Int
+
+  /// Computed at build time and shipped as a value; a body that reads it as `i.heavy()` reads it
+  /// like a field.
+  export fn heavy(self) -> Bool { return weight > 10 }
+}
+
+/// What a client shows of an item: buildable, so a translated function may return it.
+record View {
+  /// The statistics.
+  stats: Stats
+  /// The bonus, maybe.
+  bonus: Stats?
+  /// A label, "plain" unless written.
+  label: String = "plain"
+  /// A level, maybe.
+  level: Int?
+}
+
+/// A record parameter read through a nested path, an optional path closed by `??`, and a
+/// precomputed method of the record.
+export fn power(i: Item, n: Int) -> Int {
+  let extra = i.bonus?.atk ?? 0
+  return i.stats.atk + extra + (if i.heavy() { n * 2 } else { n })
+}
+
+/// A `match` on a variant parameter: the pure function receives the case kind, and an arm reads
+/// the field of its case.
+export fn sizeOf(v: Shape, n: Int) -> Int {
+  match v {
+    dot => {
+      return n
+    }
+    box => {
+      return v.side * n
+    }
+    ring => {
+      return v.radius + n
+    }
+  }
+}
+
+/// A `match` on an optional enum with an arm for `none`: the presence is tested first
+/// (Go `if !tOk`, C++ `if (!t)`, TypeScript `if (t === null)`), then the value is switched on.
+export fn tier(t: Tone?, n: Int) -> Int {
+  return match t {
+    soft => n
+    loud => n * 2
+    none => -1
+    mid => 0
+  }
+}
+
+/// A `match` on an optional `Bool` whose `_` covers both `false` and `none`.
+export fn flagged(b: Bool?, n: Int) -> Int {
+  return match b {
+    true => 1
+    _ => n
+  }
+}
+
+/// `??` on an optional parameter: the fallback is evaluated only when it is absent.
+export fn bonusOr(x: Int?, n: Int) -> Int { return x ?? n }
+
+/// An optional narrowed by `== none`: after the early return, `x` is an `Int`.
+export fn narrowed(x: Int?, n: Int) -> Int {
+  if x == none {
+    return n
+  }
+  return x + n * 2
+}
+
+/// A list parameter, summed with a `for`; its elements are checked on entry (`0..=100`).
+export fn total(xs: [Int(0..=100)], n: Int) -> Int {
+  var t = n
+  for x in xs {
+    t += x
+  }
+  return t
+}
+
+/// `xs.len()` and `xs[i]`: a negative index counts from the end, and an index out of range is
+/// `E4002` in every target.
+export fn pick(xs: [Int(0..=100)], i: Int) -> Int {
+  if xs.len() == 0 {
+    return -1
+  }
+  return xs[i]
+}
+
+/// A record result that copies two paths of a record parameter and writes the rest. The copy
+/// writes no check; an optional sub-record is copied when it is present.
+export fn summary(i: Item, level: Int) -> View {
+  return { stats: i.stats, bonus: i.bonus, level: level }
+}
+
+/// An optional record result: `none`, a literal or a copy of an optional path.
+export fn maybe(i: Item, n: Int) -> Stats? {
+  if n > 1 {
+    return none
+  }
+  if n > 0 {
+    return { atk: n, speed: 0.5 }
+  }
+  return i.bonus
+}
+
+/// A typed literal with its fields written out of order, a nested literal and a default left
+/// out. Each field is checked when written, in written order: `speed` is rounded to binary32
+/// (`E3202`) before `atk` is checked against 0..=100 (`E3204`), so the first failure wins.
+export fn built(n: Int, x: Float) -> View {
+  return View { level: none, stats: Stats { speed: x * 2.0, atk: n }, label: "x" }
+}
+
+test "a record parameter and its optional path" {
+  let plain: Item = { stats: { atk: 10, speed: 1.0 }, bonus: none, weight: 5 }
+  let heavy: Item = { stats: { atk: 40, speed: 2.0 }, bonus: { atk: 7, speed: 0.5 }, weight: 20 }
+  expect power(plain, 3) == 13
+  expect power(heavy, 3) == 53
+  expect power(heavy, 0) == 47
+}
+
+test "a match on a variant parameter" {
+  let wide: Shape = box { side: 4 }
+  let round: Shape = ring { radius: 9 }
+  expect sizeOf(dot, 3) == 3
+  expect sizeOf(wide, 3) == 12
+  expect sizeOf(round, 5) == 14
+}
+
+test "a match on an optional, none included" {
+  expect tier(soft, 7) == 7
+  expect tier(loud, 7) == 14
+  expect tier(mid, 7) == 0
+  expect tier(none, 7) == -1
+  expect flagged(true, 9) == 1
+  expect flagged(false, 9) == 9
+  expect flagged(none, 9) == 9
+}
+
+test "optional integers" {
+  expect bonusOr(5, 2) == 5
+  expect bonusOr(none, 2) == 2
+  expect narrowed(3, 4) == 11
+  expect narrowed(none, 4) == 4
+}
+
+test "lists of scalars" {
+  expect total([5, 6, 7], 1) == 19
+  expect total([], 4) == 4
+  expect pick([5, 6, 7], 0) == 5
+  expect pick([5, 6, 7], -1) == 7
+  expect pick([5, 6, 7], 3) fails E4002
+  expect pick([5, 6, 7], -4) fails E4002
+  expect pick([], 0) == -1
+}
+
+test "record results" {
+  let plain: Item = { stats: { atk: 10, speed: 1.0 }, bonus: none, weight: 5 }
+  let heavy: Item = { stats: { atk: 40, speed: 2.0 }, bonus: { atk: 7, speed: 0.5 }, weight: 20 }
+  expect summary(plain, 1).stats.atk == 10
+  expect summary(plain, 1).bonus == none
+  expect summary(plain, 1).level == 1
+  expect summary(plain, 1).label == "plain"
+  expect summary(heavy, 2).bonus?.atk == 7
+  expect summary(heavy, 2).stats.speed == 2.0
+  expect maybe(plain, 2) == none
+  expect maybe(plain, 1)?.atk == 1
+  expect maybe(plain, 0) == none
+  expect maybe(heavy, 0)?.atk == 7
+  expect built(5, 1.5).stats.speed == 3.0
+  expect built(5, 1.5).stats.atk == 5
+  expect built(5, 1.5).label == "x"
+  expect built(5, 1.5).level == none
+  expect built(101, 1.0) fails E3204
+  expect built(101, 1.0e39) fails E3202
+  expect built(5, 1.0e39) fails E3202
+}
+
+emit go { out: "out/go/", package: "structured", mode: data }
+emit cpp { out: "out/cpp/", mode: data }
+emit ts { out: "out/structured.generated.ts", mode: data }
