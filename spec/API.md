@@ -1609,7 +1609,12 @@ comments, and a trailing comment on its last line.
   quoted (`` `return` ``, GRAMMAR.md §2.3), the same text in every file whatever its imports; a
   member or case is never printed qualified, and a map key is the WORD before `:` (DECISIONS 378).
   A ref's word key is printed as a string (`"shield"`, `["shield"]`) where a name of that word is
-  in scope at the position written (DECISIONS 496).
+  in scope at the position written (DECISIONS 496). A name in scope there is a declaration of the
+  package other than an entry, a name the file's imports bind, a parameter, local, field or method
+  of an enclosing function, lambda, record or case body, a built-in name (TYPES.md §3.3 step 6:
+  built-in types and functions), a name a view brings (VIEWMODEL.md §3.4 steps 1-2 and G7: `id`,
+  `key`, `index`, `self`, the target's or case's fields and methods, `value` in a define-table
+  view); `it` is always printed as a string (DECISIONS 334, 496).
   A record whose dependent position computes a branch other than the one DECISIONS 171 reads a bare
   brace as is printed as a typed record literal `R { … }`, R named as the file written names it
   (bare in R's package or where a selective import brings it, else `alias.R` or `last-segment.R`);

@@ -5495,8 +5495,10 @@ round 2", "PS1 review", "PS2 round 2"):
      literal on a receiver that statically reaches the target's collection is a `code` ref of the
      entry it reads, judged by identity, so the rename rewrites it and its Undo applies. This covers
      `xs["k"]`, through a field or a let of it, and `xs.hasKey("k")`, `get` and `find` where the
-     target's home field holds no such key test. A dynamic receiver gives no ref. Known limits,
-     v0.3: a built-in name in scope (`min`), `it` inside a `where` predicate, and the names a view
+     target's home field holds no such key test. A dynamic receiver gives no ref. (Amended
+     2026-11-27: its known limit is closed, wider than written: every built-in name, `it`
+     everywhere, the names a view brings and a case body's fields are names in scope; API.md M7,
+     EDIT-QUOTEBUILTINS.) Known limits, v0.3: a built-in name in scope (`min`), `it` inside a `where` predicate, and the names a view
      brings (VIEWMODEL.md G11) are not quoted, because check exports none of them; the re-check
      refuses an edit that a built-in breaks, and nothing is written. Reason: v0.3 run
      (EDIT-SHADOWQUOTE rounds 1-3): with `let shield: ref items = axe` in scope, edits wrote
