@@ -20,10 +20,10 @@ func (s *stage) checkForeignTableLookups(u *unit, es *emitSite) {
 	}
 }
 
-// noIDEnum reports a ref into a public table of another package than p whose emit of target t, as p imports it, gives the table no id enum: neither baked nor embedded, or no emit p imports (CODEGEN.md §5.3, §5.10).
+// noIDEnum reports a ref into a public table of another package than p whose emit of target t, as p imports it, gives the table no id enum: neither baked nor embedded, or no emit p imports (CODEGEN.md §5.3, §5.10); a cpp emit in defines mode is E8004 `definesOnly`'s alone (§2.8, DECISIONS 569 (D-CPPDEFINESONLY)).
 func noIDEnum(p *Package, t Target, ref TypeRef) bool {
 	r := ref.Ref
-	if ref.Kind != types.Ref || r == nil || r.Coll != types.CollLet || r.Local || r.Keyed || r.Pkg == p.Name {
+	if ref.Kind != types.Ref || r == nil || r.Coll != types.CollLet || r.Local || r.Keyed || r.Pkg == p.Name || definesOwner(p, r.Pkg, t) {
 		return false
 	}
 	e := ownerEmit(p, r.Pkg, t)

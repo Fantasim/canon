@@ -53,6 +53,6 @@ error[E8005]  a/a.canon:31:3
   cpp: GetByEv is generated for both a.Reward.by_ev and a.Reward.byEv; rename one of them with @cpp(name:)
 
 error[E8009]  a/a.canon:43:54
-  invalid mode zzmode for emit cpp: expected one of baked, embedded, data, types
+  invalid mode zzmode for emit cpp: expected one of baked, embedded, data, types, defines
 
 2 errors, 0 warnings in 1 package (…)

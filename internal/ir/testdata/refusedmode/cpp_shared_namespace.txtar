@@ -21,7 +21,7 @@ record X {
 emit cpp { out: "@features/b", namespace: "sov::gen", mode: baked }
 -- findings.txt --
 error[E8009]  a/a.canon:9:61
-  invalid mode zzmode for emit cpp: expected one of baked, embedded, data, types
+  invalid mode zzmode for emit cpp: expected one of baked, embedded, data, types, defines
 
 error[E8005]  b/b.canon:9:6
   cpp: X is generated for both a.X and b.X; rename one of them with @cpp(name:)

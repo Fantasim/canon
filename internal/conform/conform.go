@@ -50,7 +50,7 @@ func Fill(ctx context.Context, prog *check.Program, pkgs []*ir.Package, ev Evalu
 		if err := ctx.Err(); err != nil {
 			return fmt.Errorf(fmtCanceled, err)
 		}
-		if !hasTarget(p, isCode) { // CONFORMANCE.md §7.1: only a code emit translates (meta/decisions/log-2026-09-24.md)
+		if !writesCode(p) { // CONFORMANCE.md §7.1: only a code emit translates (meta/decisions/log-2026-09-24.md); a defines emit writes no code (DECISIONS 569)
 			continue
 		}
 		base.bag = bags[p.Name]
@@ -96,6 +96,16 @@ func hasError(bags check.Bags) bool {
 // isCode reports a target that translates export fns: go, cpp or ts.
 func isCode(t ir.Target) bool {
 	return t == ir.TargetGo || t == ir.TargetCpp || t == ir.TargetTS
+}
+
+// writesCode reports an emit of p that translates export fns: a go, cpp or ts emit, a cpp emit in defines mode excepted (DECISIONS 569 (D-CPPDEFINESONLY)).
+func writesCode(p *ir.Package) bool {
+	for _, e := range p.Emits {
+		if isCode(e.Target) && e.Mode != ir.ModeDefines {
+			return true
+		}
+	}
+	return false
 }
 
 // isTS reports the TypeScript target.

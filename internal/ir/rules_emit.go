@@ -11,7 +11,7 @@ import (
 var emitRules [targetCount][]func(*stage, *unit, *emitSite)
 
 // modeRules are the rules of a code emit's mode (CODEGEN.md §2.2, §2.8).
-var modeRules [ModeTypes + 1][]func(*stage, *unit, *emitSite)
+var modeRules [len(modeWords)][]func(*stage, *unit, *emitSite)
 
 func init() {
 	code := []func(*stage, *unit, *emitSite){(*stage).checkImports, (*stage).checkUnbuilt, (*stage).checkMode, (*stage).checkGenSupport}
@@ -24,25 +24,29 @@ func init() {
 	modeRules[ModeTypes] = []func(*stage, *unit, *emitSite){(*stage).checkTypesMode}
 }
 
-// validate reports every emit rule of one package, writing nothing (EVALUATION.md §1 phase 7).
+// validate reports every emit rule of one package, writing nothing (EVALUATION.md §1 phase 7). A cpp emit in defines mode is judged by §7.9's define rules, the out rules and @cpp(name:)'s validity alone: for every other rule the package has no cpp emit (CODEGEN.md §2.2, DECISIONS 569 (D-CPPDEFINESONLY)).
 func (s *stage) validate(u *unit) {
-	s.checkFnSignatures(u)
+	if slices.ContainsFunc(u.emits, func(es *emitSite) bool { return es.e.Mode != ModeDefines }) { // a defines emit does not count: alone, it judges no fn signature (DECISIONS 529, 569)
+		s.checkFnSignatures(u)
+	}
+	if hasCodeEmit(u) || hasTarget(u, TargetCpp) {
+		s.checkOverrideNames(u)
+	}
 	if hasCodeEmit(u) {
 		s.checkOrderedCodes(u)
 		s.checkRepresentable(u)
 		s.checkBranches(u)
-		s.checkOverrideNames(u)
 		s.translateFns(u) // before the name plans: each reserves the helpers of the bodies' key reads (DECISIONS 531 (D-KEYREAD))
 		s.checkGoNames(u)
 		s.checkCppNames(u)
-		s.checkCppDefines(u)
 		s.checkTSNames(u)
 	}
+	s.checkCppDefines(u)
 	for _, es := range u.emits {
 		s.checkCopies(u, es)
 		s.checkAboveProject(u, es)
-		if es.index > 0 {
-			continue // a further copy: the same options, judged once (CODEGEN.md §2.1)
+		if es.index > 0 || es.e.Mode == ModeDefines {
+			continue // a further copy: the same options, judged once (CODEGEN.md §2.1); a defines emit has no emit rule but its out's
 		}
 		for _, rule := range emitRules[es.e.Target] {
 			rule(s, u, es)
@@ -54,13 +58,21 @@ func (s *stage) validate(u *unit) {
 
 func isCode(t Target) bool { return t == TargetGo || t == TargetCpp || t == TargetTS }
 
+// writesCode reports a code emit that writes code: every one but a cpp emit in defines mode, which writes only its #define header (CODEGEN.md §2.2, DECISIONS 569 (D-CPPDEFINESONLY)).
+func writesCode(e *Emit) bool { return isCode(e.Target) && e.Mode != ModeDefines }
+
 func hasCodeEmit(u *unit) bool {
-	return slices.ContainsFunc(u.emits, func(es *emitSite) bool { return isCode(es.e.Target) })
+	return slices.ContainsFunc(u.emits, func(es *emitSite) bool { return writesCode(es.e) })
 }
 
-// selectedValues are the value sites an emit selects, in its order; none in types mode, which writes no value (CODEGEN.md §2.2).
+// definesOnly reports a package, by its emits, whose emit of target t is in defines mode: a cpp emit that writes no type another package could use (CODEGEN.md §2.8, DECISIONS 569 (D-CPPDEFINESONLY)).
+func definesOnly(emits []*Emit, t Target) bool {
+	return slices.ContainsFunc(emits, func(e *Emit) bool { return e.Target == t && e.Mode == ModeDefines })
+}
+
+// selectedValues are the value sites an emit selects, in its order; none in types or defines mode, which write no value (CODEGEN.md §2.2).
 func selectedValues(u *unit, e *Emit) []*valueSite {
-	if e.Mode == ModeTypes {
+	if e.Mode == ModeTypes || e.Mode == ModeDefines {
 		return nil
 	}
 	var out []*valueSite
@@ -96,11 +108,16 @@ func emittedValues(u *unit) []*valueSite {
 
 func (v *valueSite) span() declSite { return declSite{file: v.obj.File(), node: v.decl.Name} }
 
-// checkImports is E8004 `noEmit`: a package whose types this code emit uses has an emit of its target (CODEGEN.md §2.8), the packages it reaches through other packages' types included (DECISIONS 279(b), 323).
+// checkImports is E8004: a package whose types this code emit uses has an emit of its target, `noEmit` otherwise, and for cpp one that writes code, `definesOnly` otherwise (CODEGEN.md §2.8, DECISIONS 569 (D-CPPDEFINESONLY)), the packages it reaches through other packages' types included (DECISIONS 279(b), 323).
 func (s *stage) checkImports(u *unit, es *emitSite) {
 	for _, imp := range u.p.Imports {
-		if first, used := u.importUse(imp.Name, es.e.Target); used && countTarget(imp.Emits, es.e.Target) == 0 {
+		first, used := u.importUse(imp.Name, es.e.Target)
+		switch {
+		case !used:
+		case countTarget(imp.Emits, es.e.Target) == 0:
 			u.report(diag.E8004.AtNoEmit(es.span(), first, imp.Name, targetWords[es.e.Target]))
+		case definesOnly(imp.Emits, es.e.Target):
+			u.report(diag.E8004.AtDefinesOnly(es.span(), first, imp.Name))
 		}
 	}
 	if es.e.Target == TargetGo {
@@ -156,10 +173,10 @@ func dataContainer(t TypeRef) bool {
 	return t.Kind == types.Table || t.Kind == types.Record || t.Kind == types.List && t.KeyedBy != nil
 }
 
-// checkDataFns is E8013: data files hold no package fn and no method table keyed by a ref (CODEGEN.md §5.10), and give a translated fn no value to read by key (`tableRead`, once per value it reads, DECISIONS 531 (D-KEYREAD)); the message names, once per package, a mode that builds in every target the package emits (DECISIONS 320): baked or embedded when its only code emits are ts, baked as soon as it has a go or cpp one (their embedded mode is not built yet).
+// checkDataFns is E8013: data files hold no package fn and no method table keyed by a ref (CODEGEN.md §5.10), and give a translated fn no value to read by key (`tableRead`, once per value it reads, DECISIONS 531 (D-KEYREAD)); the message names, once per package, a mode that builds in every target the package emits (DECISIONS 320): baked or embedded when its only code emits are ts, baked as soon as it has a go or cpp one that writes code (their embedded mode is not built yet; a cpp emit in defines mode writes none, DECISIONS 569 (D-CPPDEFINESONLY)).
 func (s *stage) checkDataFns(u *unit, _ *emitSite) {
 	modes := diag.KindBakedOrEmbeddedMode
-	if slices.ContainsFunc(u.emits, func(es *emitSite) bool { return es.e.Target == TargetGo || es.e.Target == TargetCpp }) {
+	if slices.ContainsFunc(u.emits, func(es *emitSite) bool { return es.e.Target != TargetTS && writesCode(es.e) }) {
 		modes = diag.KindBakedMode
 	}
 	for _, site := range s.ownFns(u) {

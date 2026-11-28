@@ -1,0 +1,125 @@
+CODEGEN.md §2.1, §2.2, DECISIONS 569 (D-CPPDEFINESONLY): `mode: defines` is a cpp-only mode that writes the #define header alone. namespace and values are E8009 definesOption at the first of each word and their values are not judged (no reservedNamespace, valuesEmpty); a repeat is optionTwice; open is openMode naming defines; the default namespace is not judged (x::std, fma::x accepted, the baked controls refused); go and ts refuse defines as an invalid mode.
+-- both/both.canon --
+package both
+
+/// Kinds.
+enum Kind @cpp(defines: "") {
+  one
+}
+
+let nums: [Int] = []
+
+emit cpp { out: "@a/both", mode: defines, namespace: "x", values: nums }
+-- empty/empty.canon --
+package empty
+
+/// Kinds.
+enum Kind @cpp(defines: "") {
+  one
+}
+
+emit cpp { out: "@a/empty", mode: defines, namespace: "std", values: [] }
+-- twice/twice.canon --
+package twice
+
+/// Kinds.
+enum Kind @cpp(defines: "") {
+  one
+}
+
+emit cpp { out: "@a/twice", mode: defines, namespace: "x", namespace: "y" }
+-- open/open.canon --
+package open
+
+/// Kinds.
+enum Kind @cpp(defines: "") {
+  one
+}
+
+emit cpp { out: "@a/open", mode: defines, open: [Kind] }
+-- ctl/ctl.canon --
+package ctl
+
+/// Kinds.
+enum Kind @cpp(defines: "") {
+  one
+}
+
+emit cpp { out: "@a/ctl", mode: defines }
+-- x/std/std.canon --
+package x.std
+
+/// Kinds.
+enum Kind @cpp(defines: "") {
+  one
+}
+
+emit cpp { out: "@a/xstd", mode: defines }
+-- y/std/std.canon --
+package y.std
+
+/// Kinds.
+enum Kind @cpp(defines: "") {
+  one
+}
+
+emit cpp { out: "@a/ystd", mode: baked }
+-- fma/x/x.canon --
+package fma.x
+
+/// Kinds.
+enum Kind @cpp(defines: "") {
+  one
+}
+
+emit cpp { out: "@a/fmax", mode: defines }
+-- fma/y/y.canon --
+package fma.y
+
+/// Kinds.
+enum Kind @cpp(defines: "") {
+  one
+}
+
+emit cpp { out: "@a/fmay", mode: baked }
+-- gots/gots.canon --
+package gots
+
+emit go { out: "@a/gots", mode: defines }
+
+emit ts { out: "@a/gots.ts", mode: defines }
+-- findings.txt --
+error[E8009]  both/both.canon:10:43
+  option namespace of emit cpp is not written in defines mode, which writes only the #define header: remove it
+
+error[E8009]  both/both.canon:10:59
+  option values of emit cpp is not written in defines mode, which writes only the #define header: remove it
+
+error[E8009]  empty/empty.canon:8:44
+  option namespace of emit cpp is not written in defines mode, which writes only the #define header: remove it
+
+error[E8009]  empty/empty.canon:8:62
+  option values of emit cpp is not written in defines mode, which writes only the #define header: remove it
+
+error[E8009]  fma/y/y.canon:8:6
+  invalid namespace "fma::y" for emit cpp: its first segment fma is a global name of the C library, which generated C++ includes; give the emit another namespace, or rename the package
+
+error[E8009]  gots/gots.canon:3:33
+  invalid mode defines for emit go: expected one of baked, embedded, data, types
+
+error[E8009]  gots/gots.canon:5:36
+  invalid mode defines for emit ts: expected one of baked, embedded, data, types
+
+error[E8009]  open/open.canon:8:43
+  open of emit cpp needs mode types, not defines
+
+error[E8009]  twice/twice.canon:8:44
+  option namespace of emit cpp is not written in defines mode, which writes only the #define header: remove it
+
+error[E8009]  twice/twice.canon:8:60
+  option namespace of emit cpp is given twice: keep one
+
+error[E8009]  y/std/std.canon:8:6
+  invalid namespace "y::std" for emit cpp: canon, std and nlohmann are reserved
+
+11 errors, 0 warnings in 10 packages (…)

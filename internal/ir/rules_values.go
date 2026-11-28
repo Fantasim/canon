@@ -58,14 +58,14 @@ func dataModeNames(u *unit) map[string]bool {
 	return need
 }
 
-// checkReload is E8202: a go or cpp emit of an @reload value has a file to reload, data mode. E8201 (an @reload value held by a legacy struct in fields or both access) has no case before M6: every legacy struct is E8019 `LegacyStruct` first (checkLegacyStructs, DECISIONS 320).
+// checkReload is E8202: a go or cpp emit of an @reload value has a file to reload, data mode; a cpp emit in defines mode writes no value (DECISIONS 569 (D-CPPDEFINESONLY)). E8201 (an @reload value held by a legacy struct in fields or both access) has no case before M6: every legacy struct is E8019 `LegacyStruct` first (checkLegacyStructs, DECISIONS 320).
 func (s *stage) checkReload(u *unit) {
 	for _, v := range u.values {
 		if !v.v.Reload {
 			continue
 		}
 		for _, es := range u.emits {
-			if es.index > 0 || es.e.Target != TargetGo && es.e.Target != TargetCpp || es.e.Mode == ModeData || modeRefused(es.e) || !selects(u, es.e, v.v.Name) {
+			if es.index > 0 || es.e.Target == TargetTS || !writesCode(es.e) || es.e.Mode == ModeData || modeRefused(es.e) || !selects(u, es.e, v.v.Name) {
 				continue
 			}
 			u.report(diag.E8202.At(v.span().span(), v.v.Name, targetWords[es.e.Target], modeWords[es.e.Mode]))

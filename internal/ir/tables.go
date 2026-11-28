@@ -125,7 +125,7 @@ var (
 	}
 	modeWords = [...]string{
 		ModeNone: "", ModeBaked: check.ModeBaked, ModeEmbedded: check.ModeEmbedded,
-		ModeData: check.ModeData, ModeTypes: check.ModeTypes,
+		ModeData: check.ModeData, ModeTypes: check.ModeTypes, ModeDefines: check.ModeDefines,
 	}
 	accessWords = append([]string{""}, syntax.AccessModes()...) // indexed by Access
 )
@@ -149,7 +149,7 @@ var wayOf = map[diag.Kind]diag.Kind{
 }
 
 // unbuiltAlt is, for each mode a target's generator does not write yet, the mode an E8019 `unbuilt` finding offers instead (DECISIONS 320; owed for v0.2): baked, the one mode that always holds (CODEGEN.md §2.2); ModeNone for a mode that is built.
-var unbuiltAlt = [...][ModeTypes + 1]Mode{
+var unbuiltAlt = [...][len(modeWords)]Mode{
 	TargetGo:  {ModeEmbedded: ModeBaked},
 	TargetCpp: {ModeEmbedded: ModeBaked},
 }
@@ -172,7 +172,7 @@ var goPredeclared = nameSet("any", "append", "bool", "byte", "cap", "clear", "cl
 	boolTrue, "uint", "uint8", "uint16", "uint32", "uint64", "uintptr")
 
 // goImportNames are the package names generated Go files import (CODEGEN.md §3.4).
-var goImportNames = nameSet(GoRT, goJSON, goFmt, goIter, "os", goFilepath, goAtomic, goSync,
+var goImportNames = nameSet(GoRT, goJSON, goFmt, goIter, "os", "filepath", goAtomic, goSync,
 	goTime, goErrors, goStrconv, goStrings, goMath, goRegexp, "embed", goSlices, goUTF8)
 
 // cppOwnNames are the namespaces generated C++ declares itself, beside check's (CODEGEN.md §3.4).

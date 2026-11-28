@@ -14,6 +14,8 @@ import (
 
 const (
 	foreignEmitData     = "emit cpp { out: \"@features/p\", mode: data }\n"
+	foreignEmitDefines  = "emit cpp { out: \"@features/p\", mode: defines }\n"
+	foreignEmitRefused  = "emit cpp { out: \"@features/p\", mode: zzmode }\n"
 	foreignEmitDefault  = "emit cpp { out: \"@features/p\" }\n"
 	foreignEmitEmbedded = "emit cpp { out: \"@features/p\", mode: embedded }\n"
 	foreignEmitTypes    = "emit cpp { out: \"@features/p\", mode: types }\n"
@@ -57,7 +59,7 @@ func foreignStage(t *testing.T, pkgs []foreignPkg, units bool) *stage {
 	return &stage{in: in, info: &check.Info{}, units: map[string]*unit{"p": {}, "q": {}}}
 }
 
-// CODEGEN.md §7.9, DECISIONS 403: the project's defines come from declarations alone, by the prefix rule of the defines header; only a package whose first cpp emit is baked, data or types writes any; a local declaration writes none; a name keeps its first source in package-name order; Units nil reads the program's packages.
+// CODEGEN.md §7.9, DECISIONS 403, 429, 569 (D-CPPDEFINESONLY): the project's defines come from declarations alone, by the prefix rule of the defines header; only a package whose first cpp emit is baked, data, types or defines writes any, or one in a mode check refused; a local declaration writes none; a name keeps its first source in package-name order; Units nil reads the program's packages; a package whose first cpp emit is in defines mode is flagged defines-only (foreignDefinesOnly).
 func TestProjectDefines(t *testing.T) {
 	kind := defineSource{Pkg: "p", Origin: "p.Kind.A"}
 	for _, c := range []struct {
@@ -65,25 +67,36 @@ func TestProjectDefines(t *testing.T) {
 		pkgs  []foreignPkg
 		units bool
 		want  map[string]defineSource
+		only  []string
 	}{
 		{"prefix rule, retired member included", []foreignPkg{{"p", foreignKinds + foreignEmitDefault}}, true, map[string]defineSource{
 			"K_A": kind, "K_B": {"p", "p.Kind.K_B"}, "K_C": {"p", "p.Kind.C"},
-		}},
-		{"constants", []foreignPkg{{"p", "package p\n\n" + foreignLimit + foreignEmitData}}, true, map[string]defineSource{"MAX": {"p", "p.MAX"}}},
-		{"a constant without defines", []foreignPkg{{"p", "package p\n\n/// A limit.\nconst MAX = 3\n\n" + foreignEmitData}}, true, map[string]defineSource{}},
-		{"local enum and local constant", []foreignPkg{{"p", "package p\n\n/// Kinds.\nlocal enum Kind @cpp(defines: \"K_\") {\n  /// One.\n  A\n}\n\n/// A limit.\n@cpp(defines: \"\")\nlocal const MAX = 3\n\n" + foreignEmitData}}, true, map[string]defineSource{}},
-		{"types mode", []foreignPkg{{"p", foreignKinds + foreignEmitTypes}}, true, map[string]defineSource{"K_A": kind, "K_B": {"p", "p.Kind.K_B"}, "K_C": {"p", "p.Kind.C"}}},
-		{"embedded writes none", []foreignPkg{{"p", foreignKinds + foreignEmitEmbedded}}, true, map[string]defineSource{}},
-		{"the first cpp emit decides", []foreignPkg{{"p", foreignKinds + foreignEmitEmbedded + foreignEmitData}}, true, map[string]defineSource{}},
-		{"no cpp emit", []foreignPkg{{"p", foreignKinds + foreignEmitGo}}, true, map[string]defineSource{}},
-		{"no emit", []foreignPkg{{"p", foreignKinds}}, true, map[string]defineSource{}},
+		}, nil},
+		{"constants", []foreignPkg{{"p", "package p\n\n" + foreignLimit + foreignEmitData}}, true, map[string]defineSource{"MAX": {"p", "p.MAX"}}, nil},
+		{"a constant without defines", []foreignPkg{{"p", "package p\n\n/// A limit.\nconst MAX = 3\n\n" + foreignEmitData}}, true, map[string]defineSource{}, nil},
+		{"local enum and local constant", []foreignPkg{{"p", "package p\n\n/// Kinds.\nlocal enum Kind @cpp(defines: \"K_\") {\n  /// One.\n  A\n}\n\n/// A limit.\n@cpp(defines: \"\")\nlocal const MAX = 3\n\n" + foreignEmitData}}, true, map[string]defineSource{}, nil},
+		{"types mode", []foreignPkg{{"p", foreignKinds + foreignEmitTypes}}, true, map[string]defineSource{"K_A": kind, "K_B": {"p", "p.Kind.K_B"}, "K_C": {"p", "p.Kind.C"}}, nil},
+		{"embedded writes none", []foreignPkg{{"p", foreignKinds + foreignEmitEmbedded}}, true, map[string]defineSource{}, nil},
+		{"the first cpp emit decides", []foreignPkg{{"p", foreignKinds + foreignEmitEmbedded + foreignEmitData}}, true, map[string]defineSource{}, nil},
+		{"no cpp emit", []foreignPkg{{"p", foreignKinds + foreignEmitGo}}, true, map[string]defineSource{}, nil},
+		{"no emit", []foreignPkg{{"p", foreignKinds}}, true, map[string]defineSource{}, nil},
 		{"first source in package-name order", []foreignPkg{
 			{"q", "package q\n\n/// Kinds.\nenum Kind @cpp(defines: \"\") {\n  /// One.\n  X\n}\n\n" + foreignEmitData},
 			{"p", "package p\n\n/// Kinds.\nenum Kind @cpp(defines: \"\") {\n  /// One.\n  X\n}\n\n" + foreignEmitData},
-		}, true, map[string]defineSource{"X": {"p", "p.Kind.X"}}},
+		}, true, map[string]defineSource{"X": {"p", "p.Kind.X"}}, nil},
 		{"Units nil reads the program's packages", []foreignPkg{{"p", foreignKinds + foreignEmitDefault}}, false, map[string]defineSource{
 			"K_A": kind, "K_B": {"p", "p.Kind.K_B"}, "K_C": {"p", "p.Kind.C"},
-		}},
+		}, nil},
+		{"defines mode writes defines", []foreignPkg{{"p", foreignKinds + foreignEmitDefines}}, true, map[string]defineSource{
+			"K_A": kind, "K_B": {"p", "p.Kind.K_B"}, "K_C": {"p", "p.Kind.C"},
+		}, []string{"p"}},
+		{"defines-only flag: the first cpp emit decides", []foreignPkg{
+			{"q", "package q\n\n/// Kinds.\nenum Kind @cpp(defines: \"\") {\n  /// One.\n  X\n}\n\n" + foreignEmitDefines + foreignEmitData},
+			{"p", foreignKinds + foreignEmitData + foreignEmitDefines},
+		}, true, map[string]defineSource{"K_A": kind, "K_B": {"p", "p.Kind.K_B"}, "K_C": {"p", "p.Kind.C"}, "X": {"q", "q.Kind.X"}}, []string{"q"}},
+		{"refused mode still writes", []foreignPkg{{"p", foreignKinds + foreignEmitRefused}}, true, map[string]defineSource{
+			"K_A": kind, "K_B": {"p", "p.Kind.K_B"}, "K_C": {"p", "p.Kind.C"},
+		}, nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			s := foreignStage(t, c.pkgs, c.units)
@@ -93,6 +106,9 @@ func TestProjectDefines(t *testing.T) {
 			}
 			if again := s.projectDefines(); !maps.Equal(again, got) {
 				t.Errorf("second call %v, want the first's %v", again, got)
+			}
+			if only := slices.Sorted(maps.Keys(s.projDefinesOnly)); !slices.Equal(only, c.only) {
+				t.Errorf("defines-only packages %v, want %v", only, c.only)
 			}
 		})
 	}

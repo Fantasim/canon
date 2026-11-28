@@ -1,0 +1,102 @@
+CODEGEN.md §7.9, DECISIONS 569: when the defining package's first cpp emit is in defines mode, no package can read it, so a name met in any way is E8005 `foreignDefinesOnly`, once per name and declaration. x: the enumerator K_ONE, met one way. x2: the container vv and its Data member vv, two ways of one declaration (x2.vv) at one span, give one finding. x3: the id enum RecId of record Rec, declared for x3.Rec by each of its two tables, is met at two spans and gives one finding, at the first (the dedup's own case: findings at two spans are never merged); the second table's own RecId collision is its separate E8005 `idType`. y, against b's types-mode defines, keeps foreignDefine (control).
+-- d/d.canon --
+package d
+
+/// Kinds the legacy code includes.
+enum Kind @cpp(defines: "K_") {
+  /// One.
+  ONE
+}
+
+/// Words; the defines keep the names.
+enum Word @cpp(defines: "") {
+  /// Spelled like x2's container and its Data member.
+  vv
+  /// Spelled like x3's id enum.
+  RecId
+}
+
+emit cpp { out: "@features/d", mode: defines }
+-- x/x.canon --
+package x
+
+/// Others.
+enum Other {
+  /// Spelled like d's define.
+  K_ONE
+}
+
+emit cpp { out: "@features/x", namespace: "x" }
+-- x2/x2.canon --
+package x2
+
+/// The values.
+@cpp(name: "vv")
+let vv: [Int] = [1, 2]
+
+emit cpp { out: "@features/x2", namespace: "x2", mode: baked }
+emit json { out: "out/" }
+-- x2.vv.json --
+[1, 2]
+-- x3/x3.canon --
+package x3
+
+/// A rec.
+record Rec {
+  /// Its v.
+  v: Int
+}
+
+/// The recs.
+let recs: table Rec = {
+  a { v: 1 }
+}
+
+/// More recs: a second table of Rec.
+let more: table Rec = {
+  b { v: 2 }
+}
+
+emit cpp { out: "@features/x3", namespace: "x3" }
+emit json { out: "out/" }
+-- x3.recs.json --
+{"a": {"v": 1}}
+-- x3.more.json --
+{"b": {"v": 2}}
+-- b/b.canon --
+package b
+
+/// Tones.
+enum Tone @cpp(defines: "T_") {
+  /// One.
+  ONE
+}
+
+emit cpp { out: "@features/b", namespace: "b", mode: types }
+-- y/y.canon --
+package y
+
+/// Ys.
+enum Ys {
+  /// Spelled like b's define.
+  T_ONE
+}
+
+emit cpp { out: "@features/y", namespace: "y", mode: types }
+-- findings.txt --
+error[E8005]  x/x.canon:6:3
+  K_ONE is declared for x.Other.K_ONE and written as a #define for d.Kind.ONE by a package whose cpp emit writes only its defines, which no package can read, so no header of this one can guard it; change the @cpp(defines:) prefix that writes d.Kind.ONE, or give that package a baked, data or types cpp emit and use a type of it here
+
+error[E8005]  x2/x2.canon:5:5
+  vv is declared for x2.vv and written as a #define for d.Word.vv by a package whose cpp emit writes only its defines, which no package can read, so no header of this one can guard it; change the @cpp(defines:) prefix that writes d.Word.vv, or give that package a baked, data or types cpp emit and use a type of it here
+
+error[E8005]  x3/x3.canon:10:5
+  RecId is declared for x3.Rec and written as a #define for d.Word.RecId by a package whose cpp emit writes only its defines, which no package can read, so no header of this one can guard it; change the @cpp(defines:) prefix that writes d.Word.RecId, or give that package a baked, data or types cpp emit and use a type of it here
+
+error[E8005]  x3/x3.canon:15:5
+  cpp: RecId is generated for both x3.recs and x3.more; hold one of them in a keyed list
+
+error[E8005]  y/y.canon:6:3
+  T_ONE is declared for y.Ys.T_ONE and written as a #define for b.Tone.ONE, in a package this one does not read, so its headers cannot guard it; rename y.Ys.T_ONE with @cpp(name:), or use a type of that package here
+
+5 errors, 0 warnings in 6 packages (…)

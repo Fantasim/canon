@@ -76,9 +76,9 @@ func countTarget(emits []*Emit, t Target) int {
 	return n
 }
 
-// checkCopies is E8004 at a placed copy of a code emit that finds no copy it can use in an import it uses: `noCopy` when the import has several and none under its owning root, `consumerCopy` when the import's only copy lies under another consumer root (CODEGEN.md §2.8, DECISIONS 229, 269, 347).
+// checkCopies is E8004 at a placed copy of a code emit that finds no copy it can use in an import it uses: `noCopy` when the import has several and none under its owning root, `consumerCopy` when the import's only copy lies under another consumer root (CODEGEN.md §2.8, DECISIONS 229, 269, 347). A cpp emit in defines mode names no other package, and an import whose cpp emit is is `definesOnly` alone (DECISIONS 569 (D-CPPDEFINESONLY)).
 func (s *stage) checkCopies(u *unit, es *emitSite) {
-	if !isCode(es.e.Target) || es.e.Dir == "" {
+	if !writesCode(es.e) || es.e.Dir == "" {
 		return
 	}
 	proj, target := s.in.Project, es.e.Target
@@ -87,7 +87,7 @@ func (s *stage) checkCopies(u *unit, es *emitSite) {
 		first, used := u.importUse(imp.Name, target)
 		n := countTarget(imp.Emits, target)
 		switch {
-		case !used || n == 0 || copyFor(proj, imp.Emits, es.e) != nil:
+		case !used || n == 0 || definesOnly(imp.Emits, target) || copyFor(proj, imp.Emits, es.e) != nil:
 		case n >= severalCopies:
 			u.report(diag.E8004.AtNoCopy(es.outSpan, first, imp.Name, targetWords[target], root))
 		default:
@@ -116,13 +116,13 @@ func dirSegments(dir string) []string {
 	return strings.Split(dir, pathSep)
 }
 
-// checkAboveProject is E8025: a cpp or ts copy that reaches the copy of an imported package it uses by a relative path climbing above the project (CODEGEN.md §2.8, DECISIONS 332), whatever machine builds it. A copy under no usable root is E8004's.
+// checkAboveProject is E8025: a cpp or ts copy that reaches the copy of an imported package it uses by a relative path climbing above the project (CODEGEN.md §2.8, DECISIONS 332), whatever machine builds it. A copy under no usable root is E8004's; a cpp copy in defines mode reaches none, and an import whose cpp emit is in defines mode is `definesOnly`'s alone (DECISIONS 569 (D-CPPDEFINESONLY)).
 func (s *stage) checkAboveProject(u *unit, es *emitSite) {
-	if es.e.Target != TargetCpp && es.e.Target != TargetTS || es.e.Dir == "" {
+	if es.e.Target != TargetCpp && es.e.Target != TargetTS || es.e.Dir == "" || es.e.Mode == ModeDefines {
 		return
 	}
 	for _, imp := range u.p.Imports {
-		if _, used := u.importUse(imp.Name, es.e.Target); !used {
+		if _, used := u.importUse(imp.Name, es.e.Target); !used || definesOnly(imp.Emits, es.e.Target) {
 			continue
 		}
 		o := copyFor(s.in.Project, imp.Emits, es.e)

@@ -70,6 +70,6 @@ error[E8005]  a/a.canon:51:6
   #define K_one is written for both a.First.one and a.Second.one; change one prefix, or rename one declaration
 
 error[E8009]  a/a.canon:56:54
-  invalid mode zzmode for emit cpp: expected one of baked, embedded, data, types
+  invalid mode zzmode for emit cpp: expected one of baked, embedded, data, types, defines
 
 5 errors, 0 warnings in 1 package (…)

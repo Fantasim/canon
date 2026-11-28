@@ -10,6 +10,7 @@ import (
 
 // TestRefusedModeNames is DECISIONS 213: an emit whose mode check refused (E8009) skips only the
 // mode-dependent name problems; each case's golden holds the E8009 and what holds in every mode.
+// The cpp cases pin 429 as 569 keeps it (cppModes: baked, data, types; defines has no plan): cppModes = {baked} turns cpp_override_clash red.
 func TestRefusedModeNames(t *testing.T) {
 	golden.Run(t, "testdata/refusedmode/*.txtar", func(t *testing.T, c golden.Case) []byte {
 		t.Helper()

@@ -18,18 +18,21 @@ type scannedPackage struct {
 	files []*syntax.File
 }
 
-// projectDefines are the macros the defines headers of the project write, by name, each with its first source in package-name order (CODEGEN.md §7.9, DECISIONS 403): read from declarations alone, never evaluated, for every scanned package whose first cpp emit is baked, data or types; computed once.
+// projectDefines are the macros the defines headers of the project write, by name, each with its first source in package-name order (CODEGEN.md §7.9, DECISIONS 403): read from declarations alone, never evaluated, for every scanned package whose first cpp emit is baked, data, types or defines (DECISIONS 569 (D-CPPDEFINESONLY)); computed once, with the packages whose first cpp emit is in defines mode (projDefinesOnly).
 func (s *stage) projectDefines() map[string]defineSource {
 	if s.projDefines != nil {
 		return s.projDefines
 	}
-	s.projDefines = map[string]defineSource{}
+	s.projDefines, s.projDefinesOnly = map[string]defineSource{}, map[string]bool{}
 	pkgs := s.scanned()
 	slices.SortStableFunc(pkgs, func(a, b scannedPackage) int { return strings.Compare(a.name, b.name) })
 	for _, sp := range pkgs {
 		files := sourceOnly(sp.files)
 		if !writesDefines(files) {
 			continue
+		}
+		if definesOnlyFiles(files) {
+			s.projDefinesOnly[sp.name] = true
 		}
 		for _, f := range files {
 			for _, d := range f.Decls {
@@ -55,8 +58,20 @@ func (s *stage) scanned() []scannedPackage {
 	return out
 }
 
-// writesDefines reports a package whose first cpp emit, in file order, is in a mode gen/cpp writes names for: only then is a defines header written (CODEGEN.md §7.9).
+// writesDefines reports a package whose first cpp emit, in file order, is in a mode gen/cpp writes names for, or in defines mode: only then is a defines header written (CODEGEN.md §7.9, DECISIONS 569 (D-CPPDEFINESONLY)).
 func writesDefines(files []*syntax.File) bool {
+	m, ok := firstCppMode(files)
+	return ok && (plannedMode(m) || m == ModeNone || m == ModeDefines) // a mode check refused writes them in every mode (DECISIONS 429)
+}
+
+// definesOnlyFiles reports a package whose first cpp emit, in file order, is in defines mode: it writes defines that no package can read (CODEGEN.md §7.9, E8005 `foreignDefinesOnly`).
+func definesOnlyFiles(files []*syntax.File) bool {
+	m, ok := firstCppMode(files)
+	return ok && m == ModeDefines
+}
+
+// firstCppMode is the declared mode of the first cpp emit of files, in file order, and whether there is one.
+func firstCppMode(files []*syntax.File) (Mode, bool) {
 	for _, f := range files {
 		for _, d := range f.Decls {
 			ed, ok := d.(*syntax.EmitDecl)
@@ -64,12 +79,11 @@ func writesDefines(files []*syntax.File) bool {
 				continue
 			}
 			if t, known := wordIndex[Target](targetWords[:], ed.Target.Name); known && t == TargetCpp {
-				m := declaredMode(ed)
-				return plannedMode(m) || m == ModeNone // a mode check refused writes them in every mode (DECISIONS 429)
+				return declaredMode(ed), true
 			}
 		}
 	}
-	return false
+	return ModeNone, false
 }
 
 // declaredMode is the mode an emit of a code target is written with: baked unless a `mode:` option says otherwise, the last one counting as readOptions reads it.

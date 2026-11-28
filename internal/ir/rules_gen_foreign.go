@@ -12,7 +12,7 @@ import (
 type foreignJudge func(s *stage, u *unit, e *Emit, c any) (diag.Kind, bool)
 
 // foreignReadJudges are the limits of each target's readers on another package's classes, by mode, those its readers have on the package's own (checkGoDecoded, checkCppDecoded, checkTSDecoded and their dependents' rules): Q reads P's classes with its own readers, whatever P's mode (DECISIONS 323).
-var foreignReadJudges [targetCount][ModeTypes + 1][]foreignJudge
+var foreignReadJudges [targetCount][len(modeWords)][]foreignJudge
 
 func init() {
 	foreignReadJudges[TargetGo][ModeData] = []foreignJudge{judgeDependents, judgeCaseReads, judgeInlineFolds, judgeLookupParams}
@@ -23,7 +23,7 @@ func init() {
 	foreignReadJudges[TargetTS][ModeData], foreignReadJudges[TargetTS][ModeTypes] = ts, ts
 }
 
-// foreignReaches calls visit with each class of another package each root of emit es reaches (foreignRoots, the walk ForeignUses makes), with the root's span, in root order, then in first-reach order: a root is a value, constant, export fn or, in types mode, a field or dependent type of u, so a finding on another package's class sits at the site of this package that builds it. readOnly keeps the roots readers read.
+// foreignReaches calls visit with each class of another package each root of emit es reaches (foreignRoots, the walk ForeignUses makes), with the root's span, in root order, then in first-reach order: a root is a value, constant, export fn or, in types mode, a field or dependent type of u, so a finding on another package's class sits at the site of this package that builds it. readOnly keeps the roots readers read. A class of a package whose emit of es's target is in defines mode is none: E8004 `definesOnly` stands alone for that import (CODEGEN.md §2.8, DECISIONS 569 (D-CPPDEFINESONLY)).
 func (s *stage) foreignReaches(u *unit, es *emitSite, readOnly bool, visit func(at source.Span, use *ForeignUse, c any)) {
 	for _, r := range foreignRoots(s.view(u, es), es.e) {
 		if readOnly && !r.read {
@@ -34,9 +34,17 @@ func (s *stage) foreignReaches(u *unit, es *emitSite, readOnly bool, visit func(
 		w.root(r)
 		at := s.itemSpan(r.item, es.span())
 		for _, c := range w.out {
-			visit(at, use, c)
+			if !definesOwner(u.p, use.classPkg(c), es.e.Target) {
+				visit(at, use, c)
+			}
 		}
 	}
+}
+
+// definesOwner reports a package pkg whose emit of target t, as p imports it, is in defines mode: it writes no type, so E8004 `definesOnly` is the one finding on its import (CODEGEN.md §2.8, DECISIONS 569 (D-CPPDEFINESONLY)).
+func definesOwner(p *Package, pkg string, t Target) bool {
+	e := ownerEmit(p, pkg, t)
+	return e != nil && e.Mode == ModeDefines
 }
 
 // checkForeignReads is E8019 at each site of u whose readers read a class of another package that the emit's readers cannot read (foreignReadJudges), in data and types mode.
@@ -83,14 +91,14 @@ func (s *stage) hookWritten(t Target, use *ForeignUse, c any) bool {
 	return true
 }
 
-// ownerWrites is the owner's Written for a record (cs nil) or a case of target k.t, from its own plan, built once per stage: from its IR when it is selected, else from its declarations (declaredOnly); nil without an emit of that target, or with one whose mode is refused (E8009, or E8019 `unbuilt`: its own finding stands, log-2026-10-06 "U5 review FAIL").
+// ownerWrites is the owner's Written for a record (cs nil) or a case of target k.t, from its own plan, built once per stage: from its IR when it is selected, else from its declarations (declaredOnly); nil without an emit of that target, with one whose mode is refused (E8009, or E8019 `unbuilt`: its own finding stands, log-2026-10-06 "U5 review FAIL"), or with a cpp emit in defines mode, which has no plan (E8004 `definesOnly` stands alone, DECISIONS 569 (D-CPPDEFINESONLY)).
 func (s *stage) ownerWrites(k ownerKey) func(class Type, cs *Case) bool {
 	if f, ok := s.owners[k]; ok {
 		return f
 	}
 	u := s.units[k.pkg]
 	var f func(Type, *Case) bool
-	if es := ownerEmitSite(u, k.t); es != nil && !modeRefused(es.e) {
+	if es := ownerEmitSite(u, k.t); es != nil && !modeRefused(es.e) && es.e.Mode != ModeDefines {
 		f = planWrites(s.ownerIR(u), es.e)
 	}
 	s.owners[k] = f

@@ -19,7 +19,7 @@ type emitSpec struct {
 // target (E8002), known targets and options (E8003), valid values (E8009, E8150), and p's
 // `@text` fns (E8021). Nothing in an emit is an expression or is resolved in scope.
 func (c *checker) checkEmits(p *pkgState) {
-	texts := c.checkTexts(p)
+	texts, empty := c.checkTexts(p), false
 	seen := map[string]bool{}
 	for _, f := range p.files {
 		for _, d := range f.Decls {
@@ -27,6 +27,7 @@ func (c *checker) checkEmits(p *pkgState) {
 				env := c.fileEnv(p, f, nil)
 				c.checkEmit(env, e, seen)
 				texts = c.emitTextEmpty(env, e, texts)
+				empty = c.emitDefinesEmpty(env, p, e, empty)
 			}
 		}
 	}
@@ -62,7 +63,7 @@ func (c *checker) checkEmit(env *env, e *syntax.EmitDecl, seen map[string]bool) 
 			c.report(env, diag.E8003.AtOption(env.span(it), itemName(it), target))
 			continue
 		}
-		if c.optionTwice(env, fi, target, given) {
+		if c.optionTwice(env, fi, target, given) || (definesMode(e, target) && definesUnwritten(fi.Name.Name)) {
 			continue
 		}
 		switch fi.Name.Name {
@@ -78,13 +79,14 @@ func (c *checker) checkEmit(env *env, e *syntax.EmitDecl, seen map[string]bool) 
 			c.emitString(env, fi, target)
 		}
 	}
+	c.emitDefinesOptions(env, e, target)
 	c.emitFileMode(env, e, target, out, values)
 	c.emitRoots(env, target, out)
 	c.emitConsumer(env, target, out)
 	switch {
 	case target == TargetGo && !hasOption(e, OptPackage):
 		c.defaultGoPackage(env, e, out)
-	case target == TargetCpp && !hasOption(e, OptNamespace):
+	case target == TargetCpp && !hasOption(e, OptNamespace) && !definesMode(e, target):
 		c.defaultCppNamespace(env, e)
 	}
 }

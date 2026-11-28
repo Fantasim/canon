@@ -1,0 +1,70 @@
+CODEGEN.md §2.1, §2.2, DECISIONS 569 (D-CPPDEFINESONLY): a defines emit in a package with no public enum or const carrying @cpp(defines:) writes nothing: E8009 definesEmpty at the target word. A local enum's annotation does not count, a package with no annotation is refused, a member-less enum writes nothing (refused), two defines emits report once per package (E8002 on the second), and a const with @cpp(defines: "") is the control.
+-- loc/loc.canon --
+package loc
+
+/// Kinds.
+local enum Kind @cpp(defines: "") {
+  one
+}
+
+emit cpp { out: "@a/loc", mode: defines }
+-- bare/bare.canon --
+package bare
+
+/// Kinds.
+enum Kind {
+  one
+}
+
+emit cpp { out: "@a/bare", mode: defines }
+-- bare2/bare2.canon --
+package bare2
+
+/// Kinds.
+enum Kind @cpp(defines: "DK_") {
+}
+
+emit cpp { out: "@a/bare2", mode: defines }
+-- twice/twice.canon --
+package twice
+
+emit cpp { out: "@a/twice", mode: defines }
+
+emit cpp { out: "@a/twice2", mode: defines }
+-- vals/vals.canon --
+package vals
+
+@cpp(defines: "")
+const answer = 1
+
+/// Numbers.
+let nums: Int = 1
+
+emit cpp { out: "@a/vals", mode: defines, values: [nums] }
+-- ctl/ctl.canon --
+package ctl
+
+@cpp(defines: "")
+const answer = 1
+
+emit cpp { out: "@a/ctl", mode: defines }
+-- findings.txt --
+error[E8009]  bare/bare.canon:8:6
+  emit cpp in defines mode writes nothing: no public enum or constant of this package has @cpp(defines:)
+
+error[E8009]  bare2/bare2.canon:7:6
+  emit cpp in defines mode writes nothing: no public enum or constant of this package has @cpp(defines:)
+
+error[E8009]  loc/loc.canon:8:6
+  emit cpp in defines mode writes nothing: no public enum or constant of this package has @cpp(defines:)
+
+error[E8009]  twice/twice.canon:3:6
+  emit cpp in defines mode writes nothing: no public enum or constant of this package has @cpp(defines:)
+
+error[E8002]  twice/twice.canon:5:6
+  package twice has two emits for target cpp
+
+error[E8009]  vals/vals.canon:9:43
+  option values of emit cpp is not written in defines mode, which writes only the #define header: remove it
+
+6 errors, 0 warnings in 6 packages (…)

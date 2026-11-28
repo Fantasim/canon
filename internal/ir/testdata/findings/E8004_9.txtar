@@ -1,0 +1,130 @@
+CODEGEN.md §2.8, DECISIONS 569: a cpp emit in defines mode writes no type, so a cpp emit that uses a type of its package is E8004 `definesOnly`, at the emit, and that finding stands alone for the import: r holds d's enum; r2's copy under services finds no copy of d there and gets no noCopy; r4 holds a record of d whose ref d's own table resolves and gets no E8019 ForeignResolvedRef. r5's baked lookup taking a ref into d's table gets no E8019 ForeignTableLookupParam, and r6's types emit holding d's record with a computed default no E8014. r3's @text result reaching d has no decoder and no finding; g's go emit using d, which has no go emit, keeps noEmit.
+-- d/d.canon --
+package d
+
+/// Kinds the legacy code includes.
+enum Kind @cpp(defines: "DK_") {
+  /// One.
+  one
+}
+
+/// A thing.
+record Thing {
+  /// Its label.
+  label: String
+  /// The next thing.
+  next: ref things?
+}
+
+/// The things.
+let things: table Thing = {
+  a { label: "a" }
+  b { label: "b", next: a }
+}
+
+/// A gauge.
+record Gauge {
+  /// Its label.
+  label: String
+  /// Its size, computed.
+  size: Int = label.len()
+}
+
+emit cpp { out: ["@features/d/", "@sovcommon/d/"], mode: defines }
+-- r/r.canon --
+package r
+
+import d { Kind }
+
+/// A holder.
+record Holder {
+  /// Its kind.
+  kind: Kind
+}
+
+emit cpp { out: "@features/r/" }
+-- r2/r2.canon --
+package r2
+
+import d { Kind }
+
+/// A holder.
+record Holder {
+  /// Its kind.
+  kind: Kind
+}
+
+emit cpp { out: ["@features/r2/", "@services/r2/"] }
+-- r3/r3.canon --
+package r3
+
+import d { Kind }
+
+/// Counts by kind.
+@text("counts.json")
+export fn counts() -> {Kind: Int} { return { one: 1 } }
+
+emit cpp { out: "@features/r3/", mode: types }
+emit text { out: "out/r3" }
+-- r4/r4.canon --
+package r4
+
+import d { Thing }
+
+/// The chosen thing.
+let chosen: Thing = { label: "c" }
+
+emit cpp { out: "@features/r4/" }
+-- r5/r5.canon --
+package r5
+
+import d { things }
+
+/// A thing's cost.
+export fn cost(t: ref things) -> Int { return 2 }
+
+emit cpp { out: "@features/r5/" }
+-- r6/r6.canon --
+package r6
+
+import d { Gauge }
+
+/// A holder.
+record Holder {
+  /// Its gauge.
+  gauge: Gauge
+}
+
+emit cpp { out: "@features/r6/", mode: types }
+-- g/g.canon --
+package g
+
+import d { Kind }
+
+/// A badge.
+record Badge {
+  /// Its kind.
+  kind: Kind
+}
+
+emit go { out: "@features/g", package: "g" }
+-- findings.txt --
+error[E8004]  g/g.canon:11:6
+  d.Kind of package d is used by this go emit, but d has no go emit
+
+error[E8004]  r/r.canon:11:6
+  d.Kind of package d is used by this cpp emit, but the cpp emit of d is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit
+
+error[E8004]  r2/r2.canon:11:6
+  d.Kind of package d is used by this cpp emit, but the cpp emit of d is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit
+
+error[E8004]  r4/r4.canon:8:6
+  d.Thing of package d is used by this cpp emit, but the cpp emit of d is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit
+
+error[E8004]  r5/r5.canon:8:6
+  d.things of package d is used by this cpp emit, but the cpp emit of d is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit
+
+error[E8004]  r6/r6.canon:11:6
+  d.Gauge of package d is used by this cpp emit, but the cpp emit of d is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit
+
+6 errors, 0 warnings in 8 packages (…)

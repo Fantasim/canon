@@ -116,7 +116,7 @@ func unbuiltMode(e *Emit) bool {
 	return int(e.Target) < len(unbuiltAlt) && unbuiltAlt[e.Target][e.Mode] != ModeNone
 }
 
-// readOptions types the options check validated (E8003, E8009): out, mode (ModeNone when check refused it), values, package, namespace, a go emit's open (only a go emit has it: E8003 elsewhere); an absent `values` and an explicit `values: []` both read as nil, so selectedNames expands either to every public value (decision 127).
+// readOptions types the options check validated (E8003, E8009): out, mode (ModeNone when check refused it, `defines` on a go or ts emit included: DECISIONS 213, 429, 569 (D-CPPDEFINESONLY)), values, package, namespace, a go emit's open (only a go emit has it: E8003 elsewhere); an absent `values` and an explicit `values: []` both read as nil, so selectedNames expands either to every public value (decision 127).
 func (s *stage) readOptions(u *unit, es *emitSite) {
 	e := es.e
 	if e.Target == TargetGo || e.Target == TargetCpp || e.Target == TargetTS {
@@ -131,7 +131,7 @@ func (s *stage) readOptions(u *unit, es *emitSite) {
 		case check.OptOut:
 			es.outSpan, es.outs = es.file.Span(fi.Value), check.OutTexts(s.in.Project, u.cp.Path, es.decl.Target.Name, fi.Value)
 		case check.OptMode:
-			e.Mode, es.modeSpan = modeOption(fi.Value), es.file.Span(fi.Value)
+			e.Mode, es.modeSpan = targetMode(e.Target, modeOption(fi.Value)), es.file.Span(fi.Value)
 		case check.OptValues:
 			e.Values = valueNames(fi.Value)
 		case check.OptOpen:
@@ -155,6 +155,14 @@ func modeOption(x syntax.Expr) Mode {
 		return m
 	}
 	return ModeNone
+}
+
+// targetMode is mode m as an emit of target t reads it: `defines` is a mode of the cpp target only, so on another target it is the refused ModeNone, as any word check refused (E8009 `mode`; CODEGEN.md §2.1, DECISIONS 569 (D-CPPDEFINESONLY)).
+func targetMode(t Target, m Mode) Mode {
+	if m == ModeDefines && t != TargetCpp {
+		return ModeNone
+	}
+	return m
 }
 
 // constString is a string literal's text, or "" for an interpolation (E1132, E1119) or another kind.

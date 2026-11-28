@@ -1,0 +1,16 @@
+DECISIONS 213, 429, 569 (D-CPPDEFINESONLY), CODEGEN.md §2.1: `defines` is a mode of the cpp target only, so `emit ts { mode: defines }` is E8009 `mode` and stage E reads it as refused, exactly as any other invalid word: what holds in every mode stays, E8010 on an ordered enum whose codes decrease among it.
+-- a/a.canon --
+package a
+
+/// A rank.
+enum Rank ordered @codes(UInt8) { low = 2, high = 1 }
+
+emit ts { out: "@features/a/a.ts", mode: defines }
+-- findings.txt --
+error[E8010]  a/a.canon:4:6
+  ordered enum Rank has codes that do not increase in declaration order
+
+error[E8009]  a/a.canon:6:42
+  invalid mode defines for emit ts: expected one of baked, embedded, data, types
+
+2 errors, 0 warnings in 1 package (…)

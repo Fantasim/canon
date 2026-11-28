@@ -1,6 +1,8 @@
 package check
 
 import (
+	"slices"
+
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
@@ -336,6 +338,7 @@ const (
 	ModeEmbedded = "embedded"
 	ModeData     = "data"
 	ModeTypes    = "types"
+	ModeDefines  = "defines"
 )
 
 var codeModes = []string{ModeBaked, ModeEmbedded, ModeData, ModeTypes}
@@ -343,7 +346,7 @@ var codeModes = []string{ModeBaked, ModeEmbedded, ModeData, ModeTypes}
 // emitSpecs are the targets of CODEGEN.md §2.1 with their options and modes.
 var emitSpecs = map[string]emitSpec{
 	TargetGo:   {options: []string{OptOut, OptMode, OptPackage, OptValues, OptOpen}, modes: codeModes},
-	TargetCpp:  {options: []string{OptOut, OptMode, OptNamespace, OptValues, OptOpen}, modes: codeModes},
+	TargetCpp:  {options: []string{OptOut, OptMode, OptNamespace, OptValues, OptOpen}, modes: append(slices.Clone(codeModes), ModeDefines)},
 	TargetTS:   {options: []string{OptOut, OptMode, OptValues, OptOpen}, modes: codeModes},
 	TargetJSON: {options: []string{OptOut, OptValues}},
 	TargetView: {options: []string{OptOut}},

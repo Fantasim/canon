@@ -19,7 +19,7 @@ error[E8009]  a/a.canon:10:38
   option mode of emit go must be a mode name
 
 error[E8009]  a/a.canon:12:39
-  invalid mode bogus for emit cpp: expected one of baked, embedded, data, types
+  invalid mode bogus for emit cpp: expected one of baked, embedded, data, types, defines
 
 error[E8009]  a/a.canon:14:43
   option values of emit ts must be a list of value names

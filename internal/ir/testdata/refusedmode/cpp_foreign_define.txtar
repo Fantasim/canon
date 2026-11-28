@@ -44,12 +44,12 @@ error[E8005]  b/b.canon:6:3
   alpha is declared for b.Tone.alpha and written as a #define for a.Kind.alpha, in a package this one does not read, so its headers cannot guard it; rename b.Tone.alpha with @cpp(name:), or use a type of that package here
 
 error[E8009]  b/b.canon:9:54
-  invalid mode zzmode for emit cpp: expected one of baked, embedded, data, types
+  invalid mode zzmode for emit cpp: expected one of baked, embedded, data, types, defines
 
 error[E8005]  c/c.canon:6:3
   delta is declared for c.Hue.delta and written as a #define for d.Sign.delta, in a package this one does not read, so its headers cannot guard it; rename c.Hue.delta with @cpp(name:), or use a type of that package here
 
 error[E8009]  d/d.canon:9:54
-  invalid mode zzmode for emit cpp: expected one of baked, embedded, data, types
+  invalid mode zzmode for emit cpp: expected one of baked, embedded, data, types, defines
 
 4 errors, 0 warnings in 4 packages (…)

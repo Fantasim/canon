@@ -13,13 +13,14 @@ const (
 	targetCount
 )
 
-// The modes of a code target; json and view emits have none.
+// The modes of a code target; json and view emits have none. ModeDefines is the cpp target's alone (DECISIONS 569 (D-CPPDEFINESONLY)).
 const (
 	ModeNone Mode = iota
 	ModeBaked
 	ModeEmbedded
 	ModeData
 	ModeTypes
+	ModeDefines
 )
 
 // The @cpp(access:) modes of a legacy struct (CPP-01); AccessNone is a generated class.
@@ -284,22 +285,21 @@ const (
 
 // The standard packages generated Go imports, by the name code uses; GoRT names the runtime's directory too (CODEGEN.md §2.3, §2.8).
 const (
-	GoRT       = "rt"
-	goTime     = "time"
-	goIter     = "iter"
-	goSync     = "sync"
-	goStrconv  = "strconv"
-	goMath     = "math"
-	goJSON     = "json"
-	goFmt      = "fmt"
-	goErrors   = "errors"
-	goStrings  = "strings"
-	goFilepath = "filepath"
-	goAtomic   = "atomic"
-	goTesting  = "testing"
-	goSlices   = "slices"
-	goRegexp   = "regexp"
-	goUTF8     = "utf8" // unicode/utf8: a types-mode decoder's document is UTF-8 (WIRE.md §3.1)
+	GoRT      = "rt"
+	goTime    = "time"
+	goIter    = "iter"
+	goSync    = "sync"
+	goStrconv = "strconv"
+	goMath    = "math"
+	goJSON    = "json"
+	goFmt     = "fmt"
+	goErrors  = "errors"
+	goStrings = "strings"
+	goAtomic  = "atomic"
+	goTesting = "testing"
+	goSlices  = "slices"
+	goRegexp  = "regexp"
+	goUTF8    = "utf8" // unicode/utf8: a types-mode decoder's document is UTF-8 (WIRE.md §3.1)
 )
 
 // Names both generators' stores and loaders write (CODEGEN.md §5.11, §6.1).

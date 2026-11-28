@@ -114,7 +114,7 @@ const (
 
 // modeNames and kindNames name a mode and a kind in messages.
 var (
-	modeNames = [...]string{ir.ModeNone: "none", ir.ModeBaked: "baked", ir.ModeEmbedded: "embedded", ir.ModeData: "data", ir.ModeTypes: "types"}
+	modeNames = [...]string{ir.ModeNone: "none", ir.ModeBaked: "baked", ir.ModeEmbedded: "embedded", ir.ModeData: "data", ir.ModeTypes: "types", ir.ModeDefines: "defines"}
 	kindNames = [...]string{
 		types.Case: "case type", types.VariantKind: "variant kind", types.Optional: "optional",
 		types.Map: "map", types.DepMap: "dependent map", types.Table: "table-typed field",

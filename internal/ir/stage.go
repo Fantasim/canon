@@ -69,31 +69,32 @@ func Build(ctx context.Context, in Input) []*Package {
 // VariantType or TypeFunc) to its IR type, shared by every package that reaches it; decls,
 // fieldSites, fnObjs and nodeSites locate the IR nodes findings point at; fnByObj is fnObjs reversed.
 type stage struct {
-	ctx           context.Context
-	in            Input
-	info          *check.Info
-	layout        *project.Layout
-	named         map[any]Type
-	units         map[string]*unit
-	order         []*unit
-	decls         map[Type]declSite
-	fnObjs        map[*ExportFn]*fnSite
-	fnByObj       map[check.Object]*fnSite
-	nodeSites     map[any]declSite // enum members, cases, parameters, constants and values
-	domainsOf     map[*ExportFn]*fnDomains
-	fieldSites    map[*Field]*fieldSite
-	depFns        map[*Dependent]*types.TypeFunc
-	branchTypes   map[*Branch]types.Type
-	members       map[*Variant][]source.Span // a variant's export fns written outside its cases (TYPES.md §12.1)
-	variantFns    map[*syntax.FnDecl]bool    // every fn written in a variant body outside its cases
-	cyclic        map[*ExportFn]bool         // cyclicFn's verdicts (DECISIONS 284)
-	cycleReported map[cycleReport]bool
-	owners        map[ownerKey]func(Type, *Case) bool // each owner's Written of its hooks, per target (hookWritten)
-	lets          map[value.Value]bool                // the composites of every let, collected once (letComposites)
-	targets       map[defineKey][]*value.Record       // the entries of each let a dependent field's ref path reads, by key (branchTables)
-	defineNames   map[string][]string                 // per package, the macros its defines header writes (cppDefinesOf)
-	projDefines   map[string]defineSource             // the project's defines by macro name, scanned once (projectDefines)
-	projNames     []string                            // their names sorted, once (sortedDefines)
+	ctx             context.Context
+	in              Input
+	info            *check.Info
+	layout          *project.Layout
+	named           map[any]Type
+	units           map[string]*unit
+	order           []*unit
+	decls           map[Type]declSite
+	fnObjs          map[*ExportFn]*fnSite
+	fnByObj         map[check.Object]*fnSite
+	nodeSites       map[any]declSite // enum members, cases, parameters, constants and values
+	domainsOf       map[*ExportFn]*fnDomains
+	fieldSites      map[*Field]*fieldSite
+	depFns          map[*Dependent]*types.TypeFunc
+	branchTypes     map[*Branch]types.Type
+	members         map[*Variant][]source.Span // a variant's export fns written outside its cases (TYPES.md §12.1)
+	variantFns      map[*syntax.FnDecl]bool    // every fn written in a variant body outside its cases
+	cyclic          map[*ExportFn]bool         // cyclicFn's verdicts (DECISIONS 284)
+	cycleReported   map[cycleReport]bool
+	owners          map[ownerKey]func(Type, *Case) bool // each owner's Written of its hooks, per target (hookWritten)
+	lets            map[value.Value]bool                // the composites of every let, collected once (letComposites)
+	targets         map[defineKey][]*value.Record       // the entries of each let a dependent field's ref path reads, by key (branchTables)
+	defineNames     map[string][]string                 // per package, the macros its defines header writes (cppDefinesOf)
+	projDefines     map[string]defineSource             // the project's defines by macro name, scanned once (projectDefines)
+	projDefinesOnly map[string]bool                     // the packages among their sources whose first cpp emit is in defines mode (projectDefines, DECISIONS 569 (D-CPPDEFINESONLY))
+	projNames       []string                            // their names sorted, once (sortedDefines)
 }
 
 // unit is one checked package on its way to IR; firstUse is the first type of each imported

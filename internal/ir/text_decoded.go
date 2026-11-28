@@ -84,12 +84,12 @@ func hookName(use *ForeignUse, class any) string {
 	return ""
 }
 
-// usableEmit reports the emit of target t of pkg as p imports it, narrowed to the copy the emit uses (CopyOf): one copy, and for go one under a go_module root. Several left means none fits that copy (E8004 noCopy for an ordinary use), an empty import path a root go_module does not map (E8007), none a package without an emit of t (E8004) or a copy under another consumer root (E8004 consumerCopy).
+// usableEmit reports the emit of target t of pkg as p imports it, narrowed to the copy the emit uses (CopyOf): one copy, and for go one under a go_module root; a cpp emit in defines mode writes no type to decode (DECISIONS 340, 569 (D-CPPDEFINESONLY)). Several left means none fits that copy (E8004 noCopy for an ordinary use), an empty import path a root go_module does not map (E8007), none a package without an emit of t (E8004) or a copy under another consumer root (E8004 consumerCopy).
 func usableEmit(p *Package, pkg string, t Target) bool {
 	i := slices.IndexFunc(p.Imports, func(r *PackageRef) bool { return r.Name == pkg })
 	if i < 0 || countTarget(p.Imports[i].Emits, t) != 1 {
 		return false
 	}
 	e := ownerEmit(p, pkg, t)
-	return e != nil && (t != TargetGo || e.GoImport != "")
+	return e != nil && e.Mode != ModeDefines && (t != TargetGo || e.GoImport != "")
 }

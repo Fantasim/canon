@@ -147,10 +147,10 @@ func ownDefaults(p *Package) []value.Value {
 	return out
 }
 
-// hasDataEmit reports an emit other than view.
+// hasDataEmit reports an emit other than view that may write values: a cpp emit in defines mode writes none, so a package with no other is not precomputed nor walked for entry positions (CODEGEN.md §2.2, §2.10; DECISIONS 569 (D-CPPDEFINESONLY)).
 func hasDataEmit(u *unit) bool {
 	for _, es := range u.emits {
-		if es.e.Target != TargetView {
+		if es.e.Target != TargetView && es.e.Mode != ModeDefines {
 			return true
 		}
 	}

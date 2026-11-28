@@ -121,9 +121,9 @@ func reachedClasses(u *unit) []any {
 	return out
 }
 
-// carriesResults reports an emit that writes stored results: json, and a code emit in any mode but types, where E8014 refuses them (DECISIONS 284).
+// carriesResults reports an emit that writes stored results: json, and a code emit that writes code (writesCode: not cpp defines, DECISIONS 569 (D-CPPDEFINESONLY)) in any mode but types, where E8014 refuses them (DECISIONS 284).
 func carriesResults(e *Emit) bool {
-	return e.Target == TargetJSON || isCode(e.Target) && e.Mode != ModeTypes
+	return e.Target == TargetJSON || writesCode(e) && e.Mode != ModeTypes
 }
 
 // checkMethodCycles is E8019 `RecordCycleThroughMethod` (DECISIONS 284): every cyclic stored method an emit of u writes, at the fn, in its own package's findings; the json variant for `emit json`, which has no mode.

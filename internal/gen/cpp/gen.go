@@ -83,6 +83,9 @@ func generate(p *ir.Package, e *ir.Emit, partLines int) ([]ir.File, error) {
 		// stage E refuses both first: embedded is E8019 `unbuilt` (DECISIONS 320), none is check's E8009.
 		return nil, fmt.Errorf("%w: mode %s of %s", ErrMalformed, modeText(e.Mode), e.Out)
 	}
+	if e.Mode == ir.ModeDefines {
+		return definesOnly(p, e)
+	}
 	if e.Namespace == "" || p.Dir == "" || p.Name == "" {
 		return nil, fmt.Errorf("%w: cpp emit %s without a namespace or a package directory", ErrMalformed, e.Out)
 	}
@@ -97,6 +100,22 @@ func generate(p *ir.Package, e *ir.Emit, partLines int) ([]ir.File, error) {
 		return nil, g.err
 	}
 	return files, nil
+}
+
+// definesOnly is the whole output of a defines emit: the defines header alone, nothing planned, no namespace (CODEGEN.md §2.2, §7.9, DECISIONS 569 (D-CPPDEFINESONLY)).
+func definesOnly(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
+	if p.Dir == "" || p.Name == "" {
+		return nil, fmt.Errorf("%w: cpp emit %s without a package directory", ErrMalformed, e.Out)
+	}
+	g := newGen(p, e)
+	defines := g.definesFile()
+	if g.err != nil {
+		return nil, g.err
+	}
+	if defines == nil { // check's definesEmpty refuses a package without a define first
+		return nil, fmt.Errorf("%w: defines emit %s of a package with no define", ErrMalformed, e.Out)
+	}
+	return []ir.File{{Path: g.last + definesSuffix, Content: defines}}, nil
 }
 
 func newGen(p *ir.Package, e *ir.Emit) *gen {

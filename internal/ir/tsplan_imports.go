@@ -118,7 +118,7 @@ func (s *stage) reachImports(u *unit) []*PackageRef {
 	u.reach = map[string]string{}
 	code := map[Target]bool{}
 	for _, es := range u.emits {
-		code[es.e.Target] = isCode(es.e.Target)
+		code[es.e.Target] = code[es.e.Target] || writesCode(es.e) // a cpp emit in defines mode reads no other package (DECISIONS 569 (D-CPPDEFINESONLY))
 	}
 	if !code[TargetGo] && !code[TargetCpp] && !code[TargetTS] {
 		return nil

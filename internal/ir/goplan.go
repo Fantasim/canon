@@ -104,7 +104,7 @@ func PlanGoNames(p *Package, e *Emit) *GoNamePlan {
 		pl.data = newGoData(pl)
 	case ModeTypes:
 		pl.data = newGoTypesData(pl)
-	case ModeNone, ModeBaked, ModeEmbedded: // baked's layout; none and embedded are refused before generation
+	case ModeNone, ModeBaked, ModeEmbedded, ModeDefines: // baked's layout; none and embedded are refused before generation, and a go emit reads defines as none (DECISIONS 569 (D-CPPDEFINESONLY))
 	}
 	pl.problems = goOverrideProblems(p)
 	pl.declareAll()
