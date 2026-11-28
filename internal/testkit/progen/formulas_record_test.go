@@ -26,11 +26,11 @@ type ffield struct {
 	shape fshape
 }
 
-// genFields gives the package its record: scalar and optional fields, now and then a nested
-// record and a variant, and with pre precomputed methods, read like fields (gen/cpp refuses
-// that read, E8019 SelfReadNotAPath, so such a package has no cpp emit).
-func (g *fgen) genFields(pre bool) {
-	hasSub, hasVar := g.r.OneIn(2), g.r.OneIn(2)
+// genFields gives the package its record: scalar and optional fields, a nested record and a
+// variant now and then or when needs asks, and with pre precomputed methods, read like fields
+// (gen/cpp refuses that read, E8019 SelfReadNotAPath, so such a package has no cpp emit).
+func (g *fgen) genFields(pre bool, needs fneeds) {
+	hasSub, hasVar := g.r.OneIn(2) || needs.sub, g.r.OneIn(2) || needs.variant
 	n := minFields + g.r.Intn(maxFields-minFields+1)
 	for k := range n {
 		f := ffield{name: fmt.Sprintf("%s%d", formulaField, k), ty: g.genType()}
@@ -45,7 +45,10 @@ func (g *fgen) genFields(pre bool) {
 		g.p.fields = append(g.p.fields, f)
 	}
 	if pre && !slices.ContainsFunc(g.p.fields, func(f ffield) bool { return f.shape == shapePlain }) {
-		g.p.fields = append(g.p.fields, ffield{name: fmt.Sprintf("%s%d", formulaField, n), ty: g.genType()})
+		g.p.fields = append(g.p.fields, ffield{name: fmt.Sprintf("%s%d", formulaField, len(g.p.fields)), ty: g.genType()})
+	}
+	if needs.optional && !slices.ContainsFunc(g.p.fields, func(f ffield) bool { return f.shape == shapeOptional }) {
+		g.p.fields = append(g.p.fields, ffield{name: fmt.Sprintf("%s%d", formulaField, len(g.p.fields)), ty: g.genType(), shape: shapeOptional})
 	}
 	for j := range len(g.p.fields) {
 		if g.p.fields[j].shape == shapeSub {
@@ -97,7 +100,15 @@ func (g *fgen) receiver() []string {
 // reads of self: scalar fields and nested paths in scope, optional fields for ??, the variant
 // for is, and the precomputed methods but from one of them.
 func (g *fgen) enter(f *ffn, self bool) {
-	g.fn, g.safe, g.scope, g.letNum, g.opts, g.variant = f, f.lookup, slices.Clone(f.params), 0, nil, ""
+	g.fn, g.safe, g.letNum, g.varNum, g.binderNum, g.loops, g.opts, g.variant = f, f.lookup, 0, 0, 0, 0, nil, ""
+	g.scope, g.lists, g.vars = nil, nil, nil
+	for _, v := range f.params {
+		if v.ty.list {
+			g.lists = append(g.lists, v)
+		} else {
+			g.scope = append(g.scope, v)
+		}
+	}
 	if !self {
 		return
 	}
@@ -140,7 +151,9 @@ func prodOptional(g *fgen, t ftype, depth int) *fnode {
 	if dt.lo > dt.hi {
 		dt = v.ty
 	}
-	return typed(g.node(t, tagOptional, "("+v.name+" ?? %s)", g.expr(dt, depth-1)), dt)
+	n := g.node(t, tagOptional, "("+v.name+" ?? %s)", g.expr(dt, depth-1))
+	n.dflt = n.kids[0]
+	return typed(n, dt)
 }
 
 // prodIs tests the case of self's variant field (`self.f is alpha`), a bound of the field
@@ -223,12 +236,12 @@ func (p *fpkg) constructs() map[string]int {
 		if !f.pre {
 			got[tagResult+typeTag(f.result)]++
 		}
-		for _, s := range append(slices.Clone(f.body), f.last) {
+		eachStmt(stmtsOf(f), func(s fstmt) {
 			got[s.tag]++
-			for _, n := range []*fnode{s.cond, s.expr, s.other, s.cond2, s.expr2} {
+			for _, n := range s.nodes() {
 				n.count(got)
 			}
-		}
+		})
 	}
 	delete(got, "")
 	return got
@@ -240,6 +253,9 @@ func (n *fnode) count(got map[string]int) {
 		return
 	}
 	got[n.tag]++
+	for _, tag := range n.more {
+		got[tag]++
+	}
 	for _, k := range n.kids {
 		k.count(got)
 	}
@@ -248,6 +264,8 @@ func (n *fnode) count(got map[string]int) {
 // typeTag is a parameter's or result's type as a construct.
 func typeTag(t ftype) string {
 	switch {
+	case t.list:
+		return tagList
 	case t.sized != "":
 		return tagSized
 	case t.ranged:

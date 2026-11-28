@@ -42,13 +42,17 @@ func shrinkFormula(c fcase, key string) fcase {
 	}
 	p := c.pkgs[0]
 	c.keep = p.all()
+	findings := strings.HasPrefix(key, kindFormulaFindings+" ")
 	for i := range p.fns {
+		if findings {
+			break // a finding may come from a call no fn's closure holds (E9008, a test that stops)
+		}
 		if one := (fcase{pkgs: c.pkgs, only: closure(p, i), keep: c.keep, tg: c.tg, plant: c.plant}); one.fails(key) {
 			c.only = one.only
 			break
 		}
 	}
-	ids := p.unitsOf(c.only)
+	ids := p.unitsOf(c.only, !findings)
 	kept := progen.Shrink(len(ids), make([]bool, len(ids)), func(keep []bool) bool {
 		trial := c
 		trial.keep = p.mask(ids, keep)
@@ -73,29 +77,30 @@ func closure(p *fpkg, i int) map[int]bool {
 	return only
 }
 
-// unitsOf are the units of the fns only names (all when nil) and of their test calls.
-func (p *fpkg) unitsOf(only map[int]bool) []int {
+// unitsOf are the units of the fns only names (all when nil), and with calls those of their test
+// calls and the fns themselves.
+func (p *fpkg) unitsOf(only map[int]bool, calls bool) []int {
 	var ids []int
 	for k, f := range p.fns {
 		if only != nil && !only[k] {
 			continue
 		}
-		for _, s := range append(slices.Clone(f.body), f.last) {
+		eachStmt(stmtsOf(f), func(s fstmt) {
 			if s.unit >= 0 {
 				ids = append(ids, s.unit)
 			}
-			for _, n := range []*fnode{s.cond, s.expr, s.other, s.cond2, s.expr2} {
+			for _, n := range s.nodes() {
 				ids = n.units(ids)
 			}
-		}
+		})
 	}
 	for _, c := range p.calls {
-		if only == nil || only[c.fn] {
+		if calls && (only == nil || only[c.fn]) {
 			ids = append(ids, c.unit)
 		}
 	}
 	for k := range p.fns {
-		if only == nil || only[k] {
+		if calls && (only == nil || only[k]) {
 			ids = append(ids, p.fnUnits[k])
 		}
 	}

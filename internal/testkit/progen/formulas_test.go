@@ -135,20 +135,46 @@ func clip(s string) string {
 	return s[:detailLimit] + "…\n"
 }
 
-// judgeCoverage fails a run none of whose cases holds one of formulaConstructs (DECISIONS 261's
+// judgeCoverage fails a run none of whose cases holds one of formulaCoverage (DECISIONS 261's
 // judge): the generator draws every construct of its table.
 func judgeCoverage(t *testing.T, n int) {
 	t.Helper()
+	for _, c := range missingConstructs(caseSeed(suiteFormulas, 0), n) {
+		t.Errorf("coverage: no case of this run generates %s", c)
+	}
+}
+
+// missingConstructs are the rows of formulaCoverage that none of cases 0..n-1 holds, case 0's
+// seed being first.
+func missingConstructs(first uint64, n int) []string {
 	got := map[string]int{}
 	for i := range n {
-		for tag, k := range genFormulaPkg(caseSeed(suiteFormulas, i), i).constructs() { //canon:unordered sums
+		for tag, k := range genFormulaPkg(first+uint64(i), i).constructs() { //canon:unordered sums
 			got[tag] += k
 		}
 	}
-	for _, c := range formulaConstructs {
+	var missing []string
+	for _, c := range formulaCoverage {
 		if got[c] == 0 {
-			t.Errorf("coverage: no case of this run generates %s", c)
+			missing = append(missing, c)
 		}
+	}
+	return missing
+}
+
+// TestFormulaCoverage is DECISIONS 261's judge on the short run of this seed and of the release
+// gate's, toolchains or not: its cases hold every row of the coverage table, the v0.4 constructs of
+// DECISIONS 546 (D-FUZZFORMULAS) included, and no row is listed twice.
+func TestFormulaCoverage(t *testing.T) {
+	for _, seed := range append([]uint64{*flagSeed}, formulaGateSeeds...) {
+		first := caseSeed(suiteFormulas, 0) - *flagSeed + seed
+		if missing := missingConstructs(first, shortFormulas); len(missing) > 0 {
+			t.Errorf("seed %d: the first %d cases generate none of %v", seed, shortFormulas, missing)
+		}
+	}
+	sorted := slices.Sorted(slices.Values(formulaCoverage))
+	if len(slices.Compact(sorted)) != len(formulaCoverage) {
+		t.Errorf("the coverage table lists a row twice: %v", formulaCoverage)
 	}
 }
 
@@ -156,4 +182,101 @@ func judgeCoverage(t *testing.T, n int) {
 func formulaCrashCase(k int, seed uint64) crashCase {
 	c := fcase{pkgs: []*fpkg{genFormulaPkg(seed, k)}}
 	return crashCase{c: formulaArchive(c, fverdict{})}
+}
+
+// wellTypedCases are cases that once failed to build clean: (seed, case) pairs a test replays.
+var wellTypedCases = []struct {
+	seed uint64
+	i    int
+}{
+	{wellTypedSeed, wellTypedCase}, // a loop bounded by a refined parameter its caller fed unchecked (E4401, then E9008)
+}
+
+// TestFormulasWellTyped pins DECISIONS 546 (D-FUZZFORMULAS)'s "well-typed by construction" on cases
+// that once broke it: each builds with no finding, its test block included, toolchains or not.
+func TestFormulasWellTyped(t *testing.T) {
+	for _, c := range wellTypedCases {
+		p := genFormulaPkg(c.seed, c.i)
+		if v := judgeFormulas(formulaFiles([]*fpkg{p}, nil, nil), nil, nil); v.Kind != "" {
+			t.Errorf("seed %d case %d: %s\n%s", c.seed, c.i, v.Text, p.source(nil, p.all()))
+		}
+	}
+}
+
+// TestFormulaRangedArguments pins, over many cases, that every argument a translated fn passes to
+// a range-refined parameter stays in its range: a test-block call past it reports and carries on,
+// its out-of-range bound reaching a loop.
+func TestFormulaRangedArguments(t *testing.T) {
+	for i := range rangedCases {
+		p := genFormulaPkg(caseSeed(suiteFormulas, i), i)
+		for _, f := range p.fns {
+			eachStmt(stmtsOf(f), func(s fstmt) {
+				for _, n := range s.nodes() {
+					n.walk(func(c *fnode) {
+						if bad := unranged(c); bad != "" {
+							t.Errorf("case %d %s: %s gets %s", i, f.name, c.callee.name, bad)
+						}
+					})
+				}
+			})
+		}
+	}
+}
+
+// unranged is the text of an argument of call c to a range-refined parameter that may leave its
+// range, or "".
+func unranged(c *fnode) string {
+	if c.callee == nil || c.callee.lookup {
+		return ""
+	}
+	for i, p := range c.callee.params {
+		a := c.kids[i]
+		inside := refined(a.decl) && a.decl.lo >= p.ty.lo && a.decl.hi <= p.ty.hi
+		if p.ty.ranged && !inside && (len(a.kids) > 0 || a.anchored) {
+			return a.format
+		}
+	}
+	return ""
+}
+
+// walk calls visit on n and every node below it.
+func (n *fnode) walk(visit func(*fnode)) {
+	if n == nil {
+		return
+	}
+	visit(n)
+	for _, k := range n.kids {
+		k.walk(visit)
+	}
+}
+
+// TestFormulaWorkCap pins that fnWorkCap caps every fn's work (CONFORMANCE.md §2.5).
+func TestFormulaWorkCap(t *testing.T) {
+	for i := range rangedCases {
+		for _, f := range genFormulaPkg(caseSeed(suiteFormulas, i), i).fns {
+			if f.work > fnWorkCap {
+				t.Errorf("case %d %s: work %d, cap %d", i, f.name, f.work, fnWorkCap)
+			}
+		}
+	}
+}
+
+// TestFormulaFindingsShrink pins that shrinking a findings verdict never drops a test call or a fn
+// (DECISIONS 546 (D-FUZZFORMULAS)): an E9008 then keeps the call it came from, not an empty method.
+func TestFormulaFindingsShrink(t *testing.T) {
+	p := genFormulaPkg(caseSeed(suiteFormulas, 0), 0)
+	ids := p.unitsOf(nil, false)
+	for _, c := range p.calls {
+		if slices.Contains(ids, c.unit) {
+			t.Errorf("a findings shrink may drop the call of fn %d", c.fn)
+		}
+	}
+	for k, u := range p.fnUnits {
+		if slices.Contains(ids, u) {
+			t.Errorf("a findings shrink may drop fn %d", k)
+		}
+	}
+	if all := p.unitsOf(nil, true); len(all) <= len(ids) {
+		t.Errorf("a differential shrink keeps the calls and fns too: %d units of %d", len(all), len(ids))
+	}
 }

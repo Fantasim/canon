@@ -25,7 +25,12 @@ func (g *fgen) literal(t ftype) string {
 		}
 		return strconv.FormatInt(lo+int64(g.r.Intn(int(hi-lo+1))), decimalBase)
 	case fkFloat:
+		if g.in32 {
+			return floatText(progen.Pick(g.r, bodyFloats32))
+		}
 		return floatText(progen.Pick(g.r, bodyFloats))
+	case fkF32:
+		return float32Text(progen.Pick(g.r, bodyFloat32s))
 	case fkDur:
 		return durText(int64(g.r.Intn(2*bodyDurMax+1) - bodyDurMax))
 	}
@@ -47,15 +52,41 @@ func (g *fgen) plain(t ftype) string {
 // value is a test argument or a receiver's field (DECISIONS 546 (D-FUZZFORMULAS)): refinement
 // ranges, ±2^62, random doubles, k/100 decimals, near-integers and binary32-exact values.
 func (g *fgen) value(t ftype) string {
+	if t.list {
+		return g.listValue(t)
+	}
 	switch t.kind {
 	case fkInt:
 		return strconv.FormatInt(g.intValue(t), decimalBase)
 	case fkFloat:
 		return floatText(g.floatValue())
+	case fkF32:
+		return g.float32Value()
 	case fkDur:
 		return durText(g.durValue())
 	}
 	return g.plain(t)
+}
+
+// float32Value is a Float32 test argument: random binary32 bits, k/100 decimals (which the
+// literal rounds to binary32), near-integers and binary32-exact values, none past binary32.
+func (g *fgen) float32Value() string {
+	switch g.r.Intn(floatValueForms) {
+	case 0:
+		f := math.Float32frombits(uint32(g.draw()))
+		if math.IsNaN(float64(f)) || math.IsInf(float64(f), 0) {
+			return float32Text(0)
+		}
+		return float32Text(f)
+	case 1:
+		return floatText(float64(g.r.Intn(2*hundredths+1)-hundredths) / percent)
+	case 2:
+		n := float32(g.r.Intn(2*smallValue+1) - smallValue)
+		return float32Text(math.Nextafter32(n, progen.Pick(g.r, []float32{math.MaxFloat32, -math.MaxFloat32})))
+	case 3:
+		return float32Text(float32(float64(g.r.Intn(2*hundredths+1)-hundredths) / percent))
+	}
+	return float32Text(progen.Pick(g.r, bodyFloat32s))
 }
 
 func (g *fgen) intValue(t ftype) int64 {
@@ -105,8 +136,14 @@ func (g *fgen) draw() uint64 {
 }
 
 // floatText is a Float literal: the shortest round-trip digits, with a fraction or an exponent.
-func floatText(f float64) string {
-	s := strconv.FormatFloat(f, 'g', -1, floatBits)
+func floatText(f float64) string { return floatDigits(f, floatBits) }
+
+// float32Text is a Float32 literal: the shortest digits that round-trip as binary32 (CONFORMANCE.md §5).
+func float32Text(f float32) string { return floatDigits(float64(f), float32Bits) }
+
+// floatDigits is f's shortest round-trip digits at a width, with a fraction or an exponent.
+func floatDigits(f float64, bits int) string {
+	s := strconv.FormatFloat(f, 'g', -1, bits)
 	if !strings.ContainsAny(s, ".e") {
 		s += ".0"
 	}

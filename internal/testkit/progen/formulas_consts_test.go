@@ -2,6 +2,7 @@ package progen_test
 
 import (
 	"math"
+	"slices"
 	"time"
 
 	"github.com/fantasim/canonlang/internal/ir"
@@ -222,7 +223,7 @@ type resultChoice struct {
 
 // resultChoices are the result types a package's round holds: plain, sized and refined Int, and
 // every other kind.
-var resultChoices = []resultChoice{{fkInt, refineChoices - 1}, {fkInt, 0}, {fkInt, 1}, {fkFloat, -1}, {fkBool, -1}, {fkDur, -1}, {fkString, -1}, {fkEnum, -1}}
+var resultChoices = []resultChoice{{fkInt, refineChoices - 1}, {fkInt, 0}, {fkInt, 1}, {fkFloat, -1}, {fkF32, -1}, {fkBool, -1}, {fkDur, -1}, {fkString, -1}, {fkEnum, -1}}
 
 // arithOp is a binary operator: its construct and its text between two operands.
 type arithOp struct{ tag, format string }
@@ -235,18 +236,19 @@ type sizedInt struct {
 
 var (
 	codeTargets   = []ir.Target{ir.TargetGo, ir.TargetCpp, ir.TargetTS}
-	typeKinds     = []fkind{fkInt, fkInt, fkInt, fkFloat, fkFloat, fkBool, fkDur, fkString, fkEnum}
-	openKinds     = []fkind{fkInt, fkFloat, fkDur, fkString}
-	templateKinds = []fkind{fkInt, fkString, fkEnum, fkDur}
+	typeKinds     = []fkind{fkInt, fkInt, fkInt, fkFloat, fkFloat, fkF32, fkF32, fkBool, fkDur, fkString, fkEnum}
+	openKinds     = []fkind{fkInt, fkFloat, fkF32, fkDur, fkString}
+	templateKinds = []fkind{fkInt, fkString, fkEnum, fkDur, fkFloat, fkF32}
 	paramNames    = []string{"a", "b", "c"}
 	memberNames   = []string{"alpha", "beta", "gamma", "delta"}
 	varCases      = []string{"alpha", "beta", "gamma"}
 	varFields     = []string{"g0", "g1"}
 	sizedInts     = []sizedInt{{"Int8", math.MinInt8, math.MaxInt8}, {"Int16", math.MinInt16, math.MaxInt16}, {"Int32", math.MinInt32, math.MaxInt32}, {"UInt8", 0, math.MaxUint8}, {"UInt16", 0, math.MaxUint16}, {"UInt32", 0, math.MaxUint32}}
-	kindTags      = map[fkind]string{fkInt: "Int", fkFloat: "Float", fkBool: "Bool", fkDur: "Duration", fkString: "String", fkEnum: "Enum"}
+	kindTags      = map[fkind]string{fkInt: "Int", fkFloat: "Float", fkBool: "Bool", fkDur: "Duration", fkString: "String", fkEnum: "Enum", fkF32: "Float32"}
 	arithOps      = map[fkind][]arithOp{
 		fkInt:   {{"add", "%s + %s"}, {"sub", "%s - %s"}, {"mul", "%s * %s"}, {"div", "%s / %s"}, {"mod", "%s %% %s"}},
 		fkFloat: {{"add", "%s + %s"}, {"sub", "%s - %s"}, {"mul", "%s * %s"}, {"div", "%s / %s"}},
+		fkF32:   {{"add", "%s + %s"}, {"sub", "%s - %s"}, {"mul", "%s * %s"}, {"div", "%s / %s"}},
 		fkDur:   {{"add", "%s + %s"}, {"sub", "%s - %s"}},
 	}
 	intConversions = []string{"Int", "floor", "ceil", "round"}
@@ -266,8 +268,8 @@ var failMarks = []string{"FAIL", "--- ", canonSays, "error"}
 // opWords are the tokens a signature names as operations, callWords those it names when called
 // (formulaSig): `Int(f)`, not the type of a parameter.
 var (
-	opWords   = []string{"+", "-", "*", "/", "%", "<", "<=", ">", ">=", "==", "!=", "and", "or", "not", "if", tagTemplate}
-	callWords = []string{"min", "max", "abs", "clamp", "Int", "Float", "floor", "ceil", "round"}
+	opWords   = []string{"+", "-", "*", "/", "%", "<", "<=", ">", ">=", "==", "!=", "and", "or", "not", "if", tagTemplate, "match", "for", tagIn, "??", "+=", "-=", "*=", "/=", tagBreak, tagContinue}
+	callWords = []string{"min", "max", "abs", "clamp", "Int", "Float", "floor", "ceil", "round", "Float32", tagSqrt, tagPow, "bitAnd", "bitOr", "bitXor", tagBitNot, tagShiftLeft, tagShiftRight, "len", methodGet, methodFind, "hasKey", tagContains}
 )
 
 // formulaConstructs is the coverage table: every construct of the v0.3 portable subset the
@@ -282,3 +284,6 @@ var formulaConstructs = []string{
 	tagResult + "Int", tagResult + tagSized, tagResult + tagRanged, tagResult + "Float", tagResult + "Bool",
 	tagResult + "Enum", tagResult + "Duration", tagResult + "String",
 }
+
+// formulaCoverage is the whole coverage table: the v0.3 subset's constructs, then v0.4's.
+var formulaCoverage = append(slices.Clone(formulaConstructs), v04Constructs...)

@@ -19,12 +19,16 @@ var formulaProds, safeProds map[fkind][]fprod
 
 func init() {
 	formulaProds = map[fkind][]fprod{
-		fkInt:    {prodLeaf, prodArith, prodArith, prodNeg, prodAbs, prodMinMax, prodClamp, prodToInt, prodIf, prodCall, prodOptional},
-		fkFloat:  {prodLeaf, prodArith, prodArith, prodNeg, prodAbs, prodMinMax, prodClamp, prodToFloat, prodRatio, prodIf, prodCall, prodOptional},
-		fkBool:   {prodLeaf, prodCompare, prodCompare, prodLogic, prodNot, prodCall, prodOptional, prodIs, prodRange},
-		fkDur:    {prodLeaf, prodArith, prodScale, prodNeg, prodAbs, prodMinMax, prodClamp, prodIf, prodCall, prodOptional},
-		fkString: {prodLeaf, prodTemplate, prodTemplate, prodIf, prodCall, prodOptional},
-		fkEnum:   {prodLeaf, prodIf, prodCall, prodOptional},
+		fkInt: {prodLeaf, prodArith, prodArith, prodNeg, prodAbs, prodMinMax, prodClamp, prodToInt, prodIf, prodCall, prodOptional,
+			prodBits, prodBitNot, prodShift, prodMatch, prodKeyRead, prodListLen, prodListIndex},
+		fkFloat: {prodLeaf, prodArith, prodArith, prodNeg, prodAbs, prodMinMax, prodClamp, prodToFloat, prodRatio, prodIf, prodCall, prodOptional,
+			prodSqrt, prodPow, prodWiden, prodMixed, prodMatch, prodKeyRead, prodListIndex},
+		fkF32: {prodLeaf, prodArith, prodArith, prodNeg, prodAbs, prodMinMax, prodClamp, prodToF32, prodSqrt, prodIf, prodCall, prodOptional,
+			prodMatch, prodKeyRead, prodListIndex},
+		fkBool:   {prodLeaf, prodCompare, prodCompare, prodLogic, prodNot, prodCall, prodOptional, prodIs, prodRange, prodKeyHas, prodMatch, prodListIndex},
+		fkDur:    {prodLeaf, prodArith, prodScale, prodNeg, prodAbs, prodMinMax, prodClamp, prodIf, prodCall, prodOptional, prodMatch, prodKeyRead, prodListIndex},
+		fkString: {prodLeaf, prodTemplate, prodTemplate, prodIf, prodCall, prodOptional, prodMatch, prodKeyRead, prodListIndex},
+		fkEnum:   {prodLeaf, prodIf, prodCall, prodOptional, prodMatch, prodKeyRead, prodListIndex},
 	}
 	safeProds = map[fkind][]fprod{
 		fkInt:  {prodLeaf, prodSafeArith, prodAbs, prodMinMax, prodIf},
@@ -34,7 +38,11 @@ func init() {
 }
 
 // expr is an expression of t's kind; a literal at its top, or in a branch, fits t's refinement.
+// A list is a list variable of its type, nil without one: a translated body has no list literal.
 func (g *fgen) expr(t ftype, depth int) *fnode {
+	if t.list {
+		return g.listOf(t)
+	}
 	prods := formulaProds[t.kind]
 	if g.safe {
 		prods = safeProds[t.kind]
@@ -160,6 +168,9 @@ func (g *fgen) anchor(n *fnode) *fnode {
 	if v := g.varOf(n.ty); v != nil {
 		return v
 	}
+	if n.ty.kind == fkF32 {
+		return leaf(n.ty, f32Call+g.literal(n.ty)+")", true)
+	}
 	v := progen.Pick(g.r, g.scope)
 	cond := leaf(boolType, v.name, true)
 	if v.ty.kind != fkBool {
@@ -175,14 +186,18 @@ func prodLeaf(g *fgen, t ftype, _ int) *fnode {
 	return leaf(t, g.literal(t), false)
 }
 
-// prodArith is a binary operator on two operands of t's kind, one of them typed by itself.
+// prodArith is a binary operator on two operands of t's kind, one of them typed by itself: on two
+// Float32s it computes in binary32.
 func prodArith(g *fgen, t ftype, depth int) *fnode {
-	op := progen.Pick(g.r, arithOps[t.kind])
+	return g.arithOf(t, progen.Pick(g.r, arithOps[t.kind]), depth)
+}
+
+func (g *fgen) arithOf(t ftype, op arithOp, depth int) *fnode {
 	a, b := g.expr(t.base(), depth-1), g.expr(t.base(), depth-1)
 	if !a.anchored && !b.anchored {
 		b = g.anchor(b)
 	}
-	return g.node(t, op.tag, "("+op.format+")", a, b)
+	return g.node(t, suffixed(op.tag, t), "("+op.format+")", a, b)
 }
 
 // prodSafeArith is + - * only, for a lookup's body.
@@ -215,30 +230,41 @@ func prodRatio(g *fgen, t ftype, depth int) *fnode {
 // prodNeg and prodAbs keep their operand's declared type, as unary `-` does (TYPES.md §7.1).
 func prodNeg(g *fgen, t ftype, depth int) *fnode {
 	kid := g.anchor(g.expr(t.base(), depth-1))
-	return typed(g.node(t, tagNeg, "(-%s)", kid), kid.decl)
+	return typed(g.node(t, suffixed(tagNeg, t), "(-%s)", kid), kid.decl)
 }
 
 func prodAbs(g *fgen, t ftype, depth int) *fnode {
 	kid := g.anchor(g.expr(t.base(), depth-1))
-	return typed(g.node(t, tagAbs, "abs(%s)", kid), kid.decl)
+	return typed(g.node(t, suffixed(tagAbs, t), "abs(%s)", kid), kid.decl)
 }
 
 // prodMinMax is min or max of two or three operands, the first typed by itself.
 func prodMinMax(g *fgen, t ftype, depth int) *fnode {
-	name := progen.Pick(g.r, []string{tagMin, tagMax})
+	return g.minMaxOf(t, progen.Pick(g.r, []string{tagMin, tagMax}), depth)
+}
+
+func (g *fgen) minMaxOf(t ftype, name string, depth int) *fnode {
 	kids, jt := g.joined(t, depth, 2+g.r.Intn(2), true)
-	return join(g.node(t, name, name+"("+strings.Repeat("%s, ", len(kids)-1)+"%s)", kids...), 0, jt)
+	return join(g.node(t, suffixed(name, t), name+"("+strings.Repeat("%s, ", len(kids)-1)+"%s)", kids...), 0, jt)
 }
 
 func prodClamp(g *fgen, t ftype, depth int) *fnode {
 	kids, jt := g.joined(t, depth, 3, true)
-	return join(g.node(t, tagClamp, "clamp(%s, %s, %s)", kids...), 0, jt)
+	return join(g.node(t, suffixed(tagClamp, t), "clamp(%s, %s, %s)", kids...), 0, jt)
 }
 
-// prodToInt is Int(f), floor, ceil or round of a Float.
+// prodToInt is Int(f), floor, ceil or round of a Float, or of a Float32, widened.
 func prodToInt(g *fgen, t ftype, depth int) *fnode {
 	name := progen.Pick(g.r, intConversions)
-	return g.node(t, name, name+"(%s)", g.anchor(g.expr(floatType, depth-1)))
+	from := floatType
+	if g.r.OneIn(f32SourceOneIn) {
+		from = ftype{kind: fkF32}
+	}
+	return g.toIntOf(t, name, from, depth)
+}
+
+func (g *fgen) toIntOf(t ftype, name string, from ftype, depth int) *fnode {
+	return g.node(t, name, name+"(%s)", g.anchor(g.expr(from, depth-1)))
 }
 
 func prodToFloat(g *fgen, t ftype, depth int) *fnode {
@@ -248,7 +274,7 @@ func prodToFloat(g *fgen, t ftype, depth int) *fnode {
 // prodIf is an if-expression; both branches meet t, its refinement included.
 func prodIf(g *fgen, t ftype, depth int) *fnode {
 	cond := g.expr(boolType, depth-1)
-	kids, jt := g.joined(t, depth, 2, false)
+	kids, jt := g.joined(t, depth, 2, t.kind == fkF32)
 	return join(g.node(t, tagIfExpr, "(if %s { %s } else { %s })", append([]*fnode{cond}, kids...)...), 1, jt)
 }
 
@@ -265,7 +291,7 @@ func prodCompare(g *fgen, t ftype, depth int) *fnode {
 // compareOf compares two operands of v's kind, the first typed by itself.
 func (g *fgen) compareOf(t ftype, v fvar, depth int) *fnode {
 	ops := equalityOps
-	if v.ty.kind == fkInt || v.ty.kind == fkFloat || v.ty.kind == fkDur || v.ty.kind == fkEnum && g.p.enums[v.ty.enum].ordered {
+	if numeric(v.ty) || v.ty.kind == fkEnum && g.p.enums[v.ty.enum].ordered {
 		ops = cmpOps
 	}
 	a, b := g.anchor(g.expr(v.ty.base(), depth-1)), g.expr(v.ty.base(), depth-1)
@@ -311,7 +337,7 @@ func (g *fgen) compareBools(t ftype, depth int) *fnode {
 func prodRange(g *fgen, t ftype, _ int) *fnode {
 	var nums []fvar
 	for _, v := range g.scope {
-		if v.ty.kind == fkInt || v.ty.kind == fkFloat || v.ty.kind == fkDur {
+		if numeric(v.ty) {
 			nums = append(nums, v)
 		}
 	}
@@ -383,35 +409,6 @@ func prodNot(g *fgen, t ftype, depth int) *fnode {
 	return n
 }
 
-// prodTemplate interpolates one to three values of the scope (String, integer, enum,
-// Duration) between fixed fragments.
-func prodTemplate(g *fgen, t ftype, depth int) *fnode {
-	var kids []*fnode
-	format := progen.Pick(g.r, templateFrags)
-	for range 1 + g.r.Intn(maxInterpolations) {
-		k := progen.Pick(g.r, templateKinds)
-		if k == fkEnum && len(g.p.enums) == 0 {
-			continue
-		}
-		pt := ftype{kind: k}
-		if k == fkEnum {
-			pt.enum = g.r.Intn(len(g.p.enums))
-		}
-		part := g.varOf(pt)
-		if part == nil && k != fkString {
-			part = g.anchor(g.expr(pt, depth-1))
-		}
-		if part != nil {
-			kids = append(kids, part)
-			format += "{%s}" + progen.Pick(g.r, templateFrags)
-		}
-	}
-	if len(kids) == 0 {
-		return nil
-	}
-	return g.node(t, tagTemplate, `"`+format+`"`, kids...)
-}
-
 // prodCall calls an earlier package-level fn returning t's kind: the calls form a DAG, since a
 // translated fn may not recurse (E9001).
 func prodCall(g *fgen, t ftype, depth int) *fnode {
@@ -424,16 +421,53 @@ func prodCall(g *fgen, t ftype, depth int) *fnode {
 	if len(cands) == 0 {
 		return nil
 	}
-	k := progen.Pick(g.r, cands)
+	return g.callOf(progen.Pick(g.r, cands), t, depth)
+}
+
+// callOf calls fn k, of t's kind, its arguments at its parameters' types; nil when its work is
+// past the budget, or when no list variable can stand for a list parameter.
+func (g *fgen) callOf(k int, t ftype, depth int) *fnode {
 	f := g.p.fns[k]
+	if f.work > g.budget {
+		return nil
+	}
+	g.budget -= f.work // reserved first: the arguments' own calls spend the rest
 	args := make([]*fnode, len(f.params))
 	for i, p := range f.params {
-		args[i] = g.expr(p.ty, depth-1)
+		if args[i] = g.storeExpr(p.ty, depth-1); args[i] == nil {
+			g.budget += f.work
+			return nil
+		}
+		if p.ty.ranged && !f.lookup {
+			args[i] = g.within(args[i], p.ty)
+		}
 	}
 	g.fn.callees = append(g.fn.callees, k)
 	tag := tagCall
 	if f.lookup {
 		tag = tagLookupCall
 	}
-	return typed(g.node(t, tag, f.name+"("+strings.TrimSuffix(strings.Repeat("%s, ", len(args)), ", ")+")", args...), f.result)
+	n := g.node(t, tag, f.name+"("+strings.TrimSuffix(strings.Repeat("%s, ", len(args)), ", ")+")", args...)
+	n.callee = f
+	return typed(n, f.result)
+}
+
+// numeric tells an ordered number: an integer, a float of either width, a Duration.
+func numeric(t ftype) bool {
+	return t.kind == fkInt || t.kind == fkFloat || t.kind == fkF32 || t.kind == fkDur
+}
+
+// within is argument a kept inside pt's range, which the callee's loops and work rely on: a
+// literal is drawn inside already, a value whose type fits is kept, any other is clamped.
+func (g *fgen) within(a *fnode, pt ftype) *fnode {
+	r := narrow(pt, a.decl)
+	switch {
+	case len(a.kids) == 0 && !a.anchored, refined(a.decl) && a.decl.lo >= pt.lo && a.decl.hi <= pt.hi:
+		return a
+	case r.lo > r.hi:
+		return leaf(pt, g.literal(pt), false)
+	}
+	n := &fnode{unit: -1, ty: intType, format: fmt.Sprintf("clamp(%%s, %d, %d)", r.lo, r.hi), kids: []*fnode{a}, anchored: true}
+	n.decl = r
+	return n
 }

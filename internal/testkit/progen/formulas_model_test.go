@@ -15,20 +15,30 @@ const (
 	fkDur
 	fkString
 	fkEnum
+	fkF32
 )
 
 // ftype is a declared type: its kind, its enum, and the sized type or range refinement an
-// integer carries, which a storage point checks.
+// integer carries, which a storage point checks; a list parameter's is its element's, with the
+// element count refinement cnt (clo..=chi).
 type ftype struct {
-	kind   fkind
-	enum   int
-	sized  string
-	ranged bool
-	lo, hi int64
+	kind     fkind
+	enum     int
+	sized    string
+	ranged   bool
+	lo, hi   int64
+	list     bool
+	cnt      bool
+	clo, chi int64
 }
 
 // base is the type an expression computes in: a refinement is checked only where it is stored.
-func (t ftype) base() ftype { return ftype{kind: t.kind, enum: t.enum} }
+func (t ftype) base() ftype { return ftype{kind: t.kind, enum: t.enum, list: t.list} }
+
+// elem is a list type's element type, its refinement included.
+func (t ftype) elem() ftype {
+	return ftype{kind: t.kind, enum: t.enum, sized: t.sized, ranged: t.ranged, lo: t.lo, hi: t.hi}
+}
 
 // fvar is a name in scope, a parameter, a field read (`self.f`) or a let, and its type; tag is
 // the construct a read of it is (a nested path, a precomputed method).
@@ -42,7 +52,10 @@ type fvar struct {
 // alt. format holds one %s per kid; a leaf's format is its text.
 type fnode struct {
 	unit     int
-	tag      string // the construct it is, counted by the coverage judge
+	tag      string   // the construct it is, counted by the coverage judge
+	more     []string // the other constructs it holds (a template's parts and specs)
+	dflt     *fnode   // a ??'s default
+	callee   *ffn     // the fn a call calls
 	ty       ftype
 	format   string
 	kids     []*fnode
@@ -69,16 +82,36 @@ func (n *fnode) text(keep []bool) string {
 	return fmt.Sprintf(n.format, args...)
 }
 
-// fstmt is a body statement: a let (bound), an early return (cond, expr), or the final return
-// (expr; other when it is an if/else, cond2 and expr2 when an else if comes between).
+// fstmt is a body statement: a let or a var (bound), an assignment (target, op, expr), an early
+// return (cond, expr), a guarded break or continue (cond, jump), a for (loop), a match (scrut,
+// arms), or the final return (expr; other when an if/else, cond2 and expr2 when an else if).
 type fstmt struct {
 	unit        int
 	tag         string
 	bound       *fvar
 	typed       bool
+	isVar       bool
+	target      string
+	op          string
+	jump        string
+	loop        *floop
+	scrut       string
+	arms        []farm
 	cond, cond2 *fnode
 	expr, expr2 *fnode
 	other       *fnode
+}
+
+// floop is a for: its binder, its header after `in`, its body.
+type floop struct {
+	binder, head string
+	body         []fstmt
+}
+
+// farm is an arm of a match statement: its patterns as written, its block.
+type farm struct {
+	pats string
+	body []fstmt
 }
 
 // ffn is an export fn: a package-level function, a method of the record, or a lookup (every
@@ -93,6 +126,7 @@ type ffn struct {
 	body    []fstmt
 	last    fstmt
 	callees []int
+	work    int // an upper bound of CONFORMANCE.md §2.5's work, which a caller's loop multiplies
 }
 
 type fenum struct {
@@ -119,16 +153,23 @@ type fpkg struct {
 	sub       []fvar     // the fields of the nested record, when a field holds one
 	pre       []*ffn     // the record's precomputed methods
 	recvs     [][]string // each test receiver's field values, in field order ("" leaves one out)
+	rows      []fvar     // the fields of the table's record
+	items     []fvar     // the fields of the keyed list's record, its key first
+	colls     []fcoll
 	fns       []*ffn
 	calls     []fcall
 	units     int
-	declUnits []int // a unit per enum, then the record's and its receivers', which shrinking may drop
+	declUnits []int // a unit per enum, the record's and its receivers', then the collections', which shrinking may drop
 	fnUnits   []int // a unit per fn, which shrinking may drop
 }
 
 // typeText is t as Canon writes it.
 func (p *fpkg) typeText(t ftype) string {
 	switch {
+	case t.list && t.cnt:
+		return fmt.Sprintf("[%s](%d..=%d)", p.typeText(t.elem()), t.clo, t.chi)
+	case t.list:
+		return "[" + p.typeText(t.elem()) + "]"
 	case t.kind == fkEnum:
 		return p.enums[t.enum].name
 	case t.sized != "":
@@ -140,7 +181,7 @@ func (p *fpkg) typeText(t ftype) string {
 }
 
 // fkindNames are the Canon names of the kinds but enums.
-var fkindNames = map[fkind]string{fkInt: "Int", fkFloat: "Float", fkBool: "Bool", fkDur: "Duration", fkString: "String"}
+var fkindNames = map[fkind]string{fkInt: "Int", fkFloat: "Float", fkBool: "Bool", fkDur: "Duration", fkString: "String", fkF32: "Float32"}
 
 // source renders the package, keeping the fns only lists (all when nil) and the units keep
 // marks.
@@ -159,6 +200,9 @@ func (p *fpkg) source(only map[int]bool, keep []bool) []byte {
 	}
 	if len(p.fields) > 0 && keep[p.declUnits[len(p.enums)]] {
 		p.writeRecord(&b, only, keep)
+	}
+	if keep[p.declUnits[len(p.enums)+1]] {
+		p.writeColls(&b)
 	}
 	for i, f := range p.fns {
 		if !f.method && p.written(i, only, keep) {
@@ -183,30 +227,9 @@ func (p *fpkg) writeFn(b *strings.Builder, f *ffn, in string, keep []bool) {
 		params = append(params, v.name+": "+p.typeText(v.ty))
 	}
 	fmt.Fprintf(b, "\n%s/// %s.\n%sexport fn %s(%s) -> %s {\n", in, f.name, in, f.name, strings.Join(params, ", "), p.typeText(f.result))
-	for _, s := range f.body {
-		if keep[s.unit] {
-			b.WriteString(p.stmtText(s, in+"  ", keep))
-		}
-	}
+	b.WriteString(p.blockText(f.body, in+"  ", keep))
 	b.WriteString(p.stmtText(f.last, in+"  ", keep))
 	b.WriteString(in + "}\n")
-}
-
-// stmtText is one statement and its line break.
-func (p *fpkg) stmtText(s fstmt, in string, keep []bool) string {
-	switch {
-	case s.cond2 != nil:
-		return fmt.Sprintf("%sif %s {\n%s  return %s\n%s} else if %s {\n%s  return %s\n%s} else {\n%s  return %s\n%s}\n", in, s.cond.text(keep), in, s.expr.text(keep), in, s.cond2.text(keep), in, s.expr2.text(keep), in, in, s.other.text(keep), in)
-	case s.bound != nil && s.typed:
-		return fmt.Sprintf("%slet %s: %s = %s\n", in, s.bound.name, p.typeText(s.bound.ty), s.expr.text(keep))
-	case s.bound != nil:
-		return fmt.Sprintf("%slet %s = %s\n", in, s.bound.name, s.expr.text(keep))
-	case s.cond != nil && s.other != nil:
-		return fmt.Sprintf("%sif %s {\n%s  return %s\n%s} else {\n%s  return %s\n%s}\n", in, s.cond.text(keep), in, s.expr.text(keep), in, in, s.other.text(keep), in)
-	case s.cond != nil:
-		return fmt.Sprintf("%sif %s { return %s }\n", in, s.cond.text(keep), s.expr.text(keep))
-	}
-	return fmt.Sprintf("%sreturn %s\n", in, s.expr.text(keep))
 }
 
 // writeTest writes the test block: the receivers, then each kept call of a written fn as an

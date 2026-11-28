@@ -10,38 +10,57 @@ import (
 // fgen generates one package: its source of draws, the package, and the scope of the fn being
 // written (its parameters, the fields of self, its lets), with the fns it may call.
 type fgen struct {
-	r       *progen.Rand
-	p       *fpkg
-	scope   []fvar
-	opts    []fvar // the optional fields of self, read through ??
-	variant string // the variant-typed field of self, tested by is
-	fn      *ffn
-	safe    bool    // a lookup's body: no operation that can fail over its whole domain (SPEC §9.4)
-	results []ftype // the round of result types resultType draws from
-	letNum  int
+	r         *progen.Rand
+	p         *fpkg
+	scope     []fvar
+	lists     []fvar // the list parameters, which only a list position reads
+	vars      []fvar // the vars in scope, which an assignment writes
+	opts      []fvar // the optional fields of self, read through ??
+	variant   string // the variant-typed field of self, tested by is
+	fn        *ffn
+	safe      bool    // a lookup's body: no operation that can fail over its whole domain (SPEC §9.4)
+	results   []ftype // the round of result types resultType draws from
+	letNum    int
+	varNum    int
+	binderNum int
+	loops     int    // the fors enclosing the statement being written
+	in32      bool   // a Float expression where a Float32 is expected: no literal past binary32
+	last      string // the final return a focus asks for: tagIfElse, tagElseIf or any
+	budget    int    // the work the rest of the block may still do (genFor)
 }
 
 // genFormulaPkg is case i's package, from its seed alone (DECISIONS 546 (D-FUZZFORMULAS)).
 func genFormulaPkg(seed uint64, i int) *fpkg {
 	g := &fgen{r: progen.NewRand(seed), p: &fpkg{name: fmt.Sprintf("%s%d", formulaPkgPrefix, i), num: i, seed: seed}}
-	for k := range g.r.Intn(maxFormulaEnums + 1) {
+	for k := range 1 + g.r.Intn(maxFormulaEnums) {
 		g.genEnum(k)
 	}
-	if g.r.Intn(recordOneIn) != 0 || i%preEvery == preCase {
-		g.genFields(i%preEvery == preCase)
+	needs := needsOf(i)
+	if g.r.Intn(recordOneIn) != 0 || i%preEvery == preCase || needs.record {
+		g.genFields(i%preEvery == preCase, needs)
+	}
+	g.genColls()
+	if needs.lookup {
+		g.genFn(&ffocus{tag: tagLookup})
 	}
 	n := minFormulaFns + g.r.Intn(maxFormulaFns-minFormulaFns+1)
-	for range n {
-		g.genFn()
+	for k := range n {
+		g.genFn(focusOf(i, k))
 	}
 	g.genCalls()
-	for range len(g.p.enums) + 1 {
+	for range len(g.p.enums) + 2 {
 		g.p.declUnits = append(g.p.declUnits, g.unit())
 	}
 	for range g.p.fns {
 		g.p.fnUnits = append(g.p.fnUnits, g.unit())
 	}
 	return g.p
+}
+
+// letName is the next local's name.
+func (g *fgen) letName() string {
+	g.letNum++
+	return fmt.Sprintf("%s%d", formulaLet, g.letNum-1)
 }
 
 func (g *fgen) unit() int {
@@ -57,18 +76,22 @@ func (g *fgen) genEnum(k int) {
 
 // genType is a parameter's, field's, let's or result's type.
 func (g *fgen) genType() ftype {
-	for {
-		t := ftype{kind: progen.Pick(g.r, typeKinds)}
-		switch {
-		case t.kind == fkEnum && len(g.p.enums) == 0:
-			continue
-		case t.kind == fkEnum:
-			t.enum = g.r.Intn(len(g.p.enums))
-		case t.kind == fkInt:
-			g.refine(&t)
-		}
-		return t
+	t := ftype{kind: progen.Pick(g.r, typeKinds)}
+	switch t.kind {
+	case fkEnum:
+		t.enum = g.r.Intn(len(g.p.enums))
+	case fkInt:
+		g.refine(&t)
 	}
+	return t
+}
+
+// paramType is a translated fn's parameter type: genType's, or a list now and then.
+func (g *fgen) paramType() ftype {
+	if g.r.OneIn(listParamOneIn) {
+		return g.listType()
+	}
+	return g.genType()
 }
 
 // resultType is the next result type of a shuffled round of every kind, sized and range-refined
@@ -78,8 +101,6 @@ func (g *fgen) resultType() ftype {
 		for _, choice := range resultChoices {
 			t := ftype{kind: choice.kind}
 			switch {
-			case choice.kind == fkEnum && len(g.p.enums) == 0:
-				continue
 			case choice.kind == fkEnum:
 				t.enum = g.r.Intn(len(g.p.enums))
 			case choice.refine >= 0:
@@ -87,10 +108,7 @@ func (g *fgen) resultType() ftype {
 			}
 			g.results = append(g.results, t)
 		}
-		for i := len(g.results) - 1; i > 0; i-- {
-			j := g.r.Intn(i + 1)
-			g.results[i], g.results[j] = g.results[j], g.results[i]
-		}
+		shuffle(g, g.results)
 	}
 	t := g.results[0]
 	g.results = g.results[1:]
@@ -116,40 +134,67 @@ func (g *fgen) refineAs(t *ftype, choice int) {
 
 // finite tells a parameter type whose values a signature lists (SPEC §9.4).
 func finite(t ftype) bool {
-	return t.kind == fkBool || t.kind == fkEnum || t.kind == fkInt && (t.sized != "" || t.ranged)
+	return !t.list && (t.kind == fkBool || t.kind == fkEnum || t.kind == fkInt && (t.sized != "" || t.ranged))
 }
 
 // genFn adds a fn: a lookup now and then, a method when the package has a record, else a
-// package-level translated fn, which always takes a parameter no signature bounds.
-func (g *fgen) genFn() {
+// package-level translated fn, which always takes a parameter no signature bounds. A focus
+// (focusOf) makes it hold its construct first.
+func (g *fgen) genFn(focus *ffocus) {
 	k := len(g.p.fns)
 	f := &ffn{name: fmt.Sprintf("%s%d", formulaFn, k)}
 	switch {
-	case g.r.OneIn(lookupOneIn):
+	case focus != nil && focus.tag == tagLookup || focus == nil && g.r.OneIn(lookupOneIn):
 		g.genLookup(f)
-	case len(g.p.fields) > 0 && g.r.OneIn(methodOneIn):
+	case len(g.p.fields) > 0 && (focus != nil && focus.method || focus == nil && g.r.OneIn(methodOneIn)):
 		f.name = fmt.Sprintf("%s%d", formulaMethod, k)
 		f.method = true
 	}
 	if !f.lookup {
-		g.genParams(f)
+		g.genParams(f, focus)
 		f.result = g.resultType()
 	}
 	g.enter(f, f.method)
+	g.budget = fnWorkCap - 1 // the final return's own step
+	g.last = ""
+	if focus != nil {
+		g.last = focus.last
+	}
+	if focus != nil && focus.force != nil {
+		f.body = focus.force(g, maxFormulaDepth)
+	}
 	g.genBody(f)
+	if f.lookup {
+		f.work = 0
+	}
 	g.p.fns = append(g.p.fns, f)
 }
 
-func (g *fgen) genParams(f *ffn) {
+// genParams gives f one to three parameters, the first of the type a focus asks for.
+func (g *fgen) genParams(f *ffn, focus *ffocus) {
 	n := 1 + g.r.Intn(maxFormulaParams)
+	forced := focus != nil && focus.param != nil
+	if forced {
+		n = max(n, 2)
+	}
 	for k := range n {
-		t := g.genType()
-		if k == n-1 && !slices.ContainsFunc(f.params, func(v fvar) bool { return !finite(v.ty) }) && finite(t) {
+		t := g.paramType()
+		if k == 0 && forced {
+			t = focus.param(g)
+		}
+		ps := append(slices.Clone(f.params), fvar{ty: t})
+		if k == n-1 && (forced || !slices.ContainsFunc(ps, open) || !slices.ContainsFunc(ps, scalar)) {
 			t = ftype{kind: progen.Pick(g.r, openKinds)}
 		}
 		f.params = append(f.params, fvar{name: paramNames[k], ty: t})
 	}
 }
+
+// open tells a parameter no signature bounds, a list included: a translated fn takes one.
+func open(v fvar) bool { return !finite(v.ty) }
+
+// scalar tells a parameter the scope of the body holds: every fn takes one.
+func scalar(v fvar) bool { return !v.ty.list }
 
 // genLookup makes f a lookup: one or two finite parameters, few cells, an Int or enum result.
 func (g *fgen) genLookup(f *ffn) {
@@ -158,7 +203,7 @@ func (g *fgen) genLookup(f *ffn) {
 	for k := range 1 + g.r.Intn(maxLookupParams) {
 		t := ftype{kind: fkInt, ranged: true, hi: int64(g.r.Intn(lookupSpan) + 1)}
 		switch {
-		case g.r.OneIn(2) && len(g.p.enums) > 0:
+		case g.r.OneIn(2):
 			t = ftype{kind: fkEnum, enum: g.r.Intn(len(g.p.enums))}
 		case g.r.OneIn(2):
 			t = ftype{kind: fkBool}
@@ -166,12 +211,13 @@ func (g *fgen) genLookup(f *ffn) {
 		f.params = append(f.params, fvar{name: paramNames[k], ty: t})
 	}
 	f.result = ftype{kind: fkInt}
-	if len(g.p.enums) > 0 && g.r.OneIn(2) {
+	if g.r.OneIn(2) {
 		f.result = ftype{kind: fkEnum, enum: g.r.Intn(len(g.p.enums))}
 	}
 }
 
-// genBody writes lets and early returns, then the final return: a plain one or an if/else.
+// genBody writes its statements (bodyStmts), then the final return: a plain one or an if/else.
+// f's work is what the body spent of fnWorkCap.
 func (g *fgen) genBody(f *ffn) {
 	depth := maxFormulaDepth
 	if g.safe {
@@ -181,35 +227,36 @@ func (g *fgen) genBody(f *ffn) {
 		if g.safe {
 			break
 		}
-		if g.r.OneIn(2) {
-			f.body = append(f.body, g.genLet(depth))
-			continue
-		}
-		f.body = append(f.body, fstmt{unit: g.unit(), tag: tagEarlyReturn, cond: g.expr(boolType, depth), expr: g.expr(f.result, depth)})
+		f.body = append(f.body, g.genStmt(bodyStmts, depth)...)
 	}
-	f.last = fstmt{unit: -1, expr: g.expr(f.result, depth)}
-	if !g.safe && g.r.OneIn(ifElseOneIn) {
+	f.last = fstmt{unit: -1, expr: g.storeExpr(f.result, depth)}
+	if !g.safe && (g.last != "" || g.r.OneIn(ifElseOneIn)) {
 		f.last.tag = tagIfElse
-		f.last.cond, f.last.other = g.expr(boolType, depth), g.expr(f.result, depth)
-		if g.r.OneIn(2) {
+		f.last.cond, f.last.other = g.expr(boolType, depth), g.storeExpr(f.result, depth)
+		if g.last == tagElseIf || g.last == "" && g.r.OneIn(2) {
 			f.last.tag = tagElseIf
-			f.last.cond2, f.last.expr2 = g.expr(boolType, depth), g.expr(f.result, depth)
+			f.last.cond2, f.last.expr2 = g.expr(boolType, depth), g.storeExpr(f.result, depth)
 		}
 	}
+	f.work = fnWorkCap - g.budget
 }
 
 // genLet binds a new local: untyped, or typed with its type's refinement (a storage point).
-func (g *fgen) genLet(depth int) fstmt {
-	t := g.genType()
-	s := fstmt{unit: g.unit(), bound: &fvar{name: fmt.Sprintf("%s%d", formulaLet, g.letNum), ty: t}}
-	g.letNum++
+func (g *fgen) genLet(depth int) fstmt { return g.genLetOf(g.genType(), depth) }
+
+// genLetOf is genLet of a local of type t.
+func (g *fgen) genLetOf(t ftype, depth int) fstmt {
+	s := fstmt{unit: g.unit(), bound: &fvar{name: g.letName(), ty: t}}
 	s.typed = t.kind == fkEnum || t.sized != "" || t.ranged || g.r.OneIn(2)
-	et := t
 	s.tag = tagLetTyped
-	if !s.typed {
-		s.tag, et = tagLet, t.base()
+	switch {
+	case s.typed:
+		s.expr = g.storeExpr(t, depth)
+	case t.kind == fkF32:
+		s.tag, s.expr = tagLet, g.anchor(g.expr(t.base(), depth))
+	default:
+		s.tag, s.expr = tagLet, g.expr(t.base(), depth)
 	}
-	s.expr = g.expr(et, depth)
 	if !s.typed {
 		s.bound.ty = s.expr.decl
 		if !refined(s.expr.decl) {

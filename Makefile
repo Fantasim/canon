@@ -177,15 +177,17 @@ progen-nightly:
 	done; exit $$status
 
 # DECISIONS 546 (D-FUZZFORMULAS), a release gate: progen-nightly restricted to TestFormulas, the
-# differential suite (IMPLEMENTATION-PLAN.md §7.7 item 5), FORMULAS_N cases a seed of PROGEN_SEEDS,
+# differential suite (IMPLEMENTATION-PLAN.md §7.7 item 5), FORMULAS_N cases a seed of FORMULAS_SEEDS,
 # 8 packages a batch, each batch built for Go, C++ and TypeScript and every target's conformance
 # files run; a missing C++ or TypeScript toolchain fails it. Must be clean on three seeds before a
 # tag. -progen.keep writes the shrunk counterexamples. Measured on 24 cores at load 10-20: about
 # 12 s a batch, so about 50 min a seed at N=2000, plus a few minutes per failure it shrinks.
+# FORMULAS_SEEDS are far apart: case i of seed s is case i+d of seed s-d, so nearby seeds share cases.
 FORMULAS_N ?= 2000
+FORMULAS_SEEDS ?= 1 1000003 2000029
 .PHONY: fuzz-formulas
 fuzz-formulas:
-	@status=0; for seed in $(PROGEN_SEEDS); do \
+	@status=0; for seed in $(FORMULAS_SEEDS); do \
 	  echo "fuzz-formulas: seed $$seed"; \
 	  systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local \
 	    CANON_REQUIRE_CXX=1 CANON_REQUIRE_TS=1 go test -count=1 -timeout 0 \
