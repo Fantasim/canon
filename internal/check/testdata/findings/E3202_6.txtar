@@ -1,4 +1,5 @@
 TYPES.md §7.3, §7.4: a value that overflows Float32 is storage's E3202, never compared with a range: a folded default reading a constant past binary32 is not E3204, as the literal default written in its place is not.
+The fixture Folder gives a folded value no provenance, so its E3202 lands at the default, not at the constant as the evaluator places it (TestSharedFailedFoldForms pins that location).
 -- a/a.canon --
 package a
 
@@ -20,4 +21,10 @@ error[E3202]  a/a.canon:6:24
   1e+39 overflows Float32
   expected by a/a.canon:6 (a: Float32(..=0.1))
 
-1 error, 0 warnings in 1 package (…)
+error[E3202]  a/a.canon:10:24
+  1e+39 overflows Float32
+
+error[E3202]  a/a.canon:14:24
+  1e+39 overflows Float32
+
+3 errors, 0 warnings in 1 package (…)

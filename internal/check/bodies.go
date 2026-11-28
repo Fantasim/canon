@@ -230,7 +230,7 @@ func (c *checker) fieldDefaults(o *object, body *recordCtx) {
 		env.fields = fo.field.Index
 		de := env.storing(fo, d.Default)
 		de.bind = inRecord(o.typ).forField(fo.field.Type)
-		before := c.reported
+		before := c.mark()
 		got := c.expr(de, d.Default, fo.field.Type)
 		c.foldedDefault(de, d.Default, got, fo.field.Type, before)
 		c.noneDefault(env, d, fo.field)

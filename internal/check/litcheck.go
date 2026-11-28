@@ -204,11 +204,13 @@ func (c *checker) limitFinding(env *env, at syntax.Expr, b types.Basic, text str
 
 // patternFinding is E3205 at at: the quoted text breaks r's pattern.
 func (c *checker) patternFinding(env *env, at syntax.Expr, r *types.Refined, text string) {
+	c.refined++
 	c.report(env, c.related(env, at, diag.E3205.At(env.span(at), rawValue(text), r.Pattern.String())))
 }
 
 // rangeFinding is E3204 at at: text outside r's range.
 func (c *checker) rangeFinding(env *env, at syntax.Expr, r *types.Refined, text string) {
+	c.refined++
 	c.report(env, c.related(env, at, diag.E3204.At(env.span(at), rawValue(text), c.boundSpans[r.Range].span())))
 }
 

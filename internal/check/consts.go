@@ -55,11 +55,17 @@ func (c *checker) foldConst(env *env, e syntax.Expr) (value.Value, bool) {
 	return v, ok
 }
 
-// foldReported folds e, its findings in any package's bag (a fold of another package's constant writes there); a fold reporting one, a storage finding of a value it builds included, fails and breaks the owner, silent is a failure without (DECISIONS 150, 454).
+// foldReported folds e, its findings in any package's bag (a fold of another package's constant writes there); a fold reporting one, a storage finding of a value it builds included, fails and breaks the owner, silent is a failure without (DECISIONS 150, 454). A value past binary32 at a Float32 of its converted type is its E3202, reported here whether or not the evaluator did (TYPES.md §7.4).
 func (c *checker) foldReported(env *env, e syntax.Expr) (v value.Value, ok, silent bool) {
+	return c.foldStored(env, e, c.foldedType(e))
+}
+
+// foldStored is foldReported for a value stored at t.
+func (c *checker) foldStored(env *env, e syntax.Expr, t types.Type) (v value.Value, ok, silent bool) {
 	before := c.errorTotal()
 	v, ok = c.fold.Fold(c.ctx, env.owner, e, c.info)
 	reported := c.errorTotal() != before
+	reported = ok && c.foldOverflow(env, e, v, t) || reported
 	if ok && !reported {
 		return v, true, false
 	}

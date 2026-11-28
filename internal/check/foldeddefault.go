@@ -9,20 +9,26 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// foldedDefault checks a field default that is a constant expression, and not itself a literal, as the value it folds to: at the default, whether or not a value takes it (TYPES.md §7.4; DECISIONS 412).
-func (c *checker) foldedDefault(env *env, e syntax.Expr, got, want types.Type, before int) {
-	if literalOf(e) != nil || c.reported != before || got.Kind() == types.Error || !foldable(want) {
+// foldedDefault checks a field default that is a constant expression, and not itself a literal, as the value it folds to: at the default, whether or not a value takes it; a list or map literal holding a constant is folded whole (TYPES.md §7.3, §7.4; DECISIONS 412).
+func (c *checker) foldedDefault(env *env, e syntax.Expr, got, want types.Type, before findingMark) {
+	whole := c.holdsConstantLit(e)
+	if !c.foldsDefault(e, whole, before) || got.Kind() == types.Error || !foldable(want) {
 		return
 	}
-	if !c.constantDefault(e) || c.readsBroken(e) || c.spentNow(env.pkg) {
+	if !c.constantDefault(e) || c.readsBroken(e) || c.spentNow(env.pkg) || c.syntaxIn(env.owner, e) {
 		return
 	}
 	if c.buildsOf(e, env.file).done() {
 		return // a record it builds is broken, or not yet buildable: the storage-time check stands (EVALUATION.md §1)
 	}
-	// A silent failure (a read of a const whose own fold failed with a finding) breaks no record: that const is broken, not this default (DECISIONS 150; log-2026-10-31, CHECK-OWED opus choice 1).
-	if v, ok, _ := c.foldReported(env, e); ok {
+	v, ok, silent := c.foldStored(env, e, want)
+	switch {
+	case ok && whole:
+		c.foldedLit(env, e, e, v, want)
+	case ok:
 		c.checkFolded(env, e, v, want)
+	case silent && c.readsFailed(e):
+		c.breakFolded(env.owner) // a read of a const whose fold failed with a finding: its owner breaks with that error as the one finding (DECISIONS 150)
 	}
 }
 
@@ -77,7 +83,7 @@ func foldable(t types.Type) bool {
 		return foldable(x.Elem)
 	case *types.Refined:
 		return foldable(x.Of)
-	case types.Basic:
+	case types.Basic, *types.EnumType:
 		return true
 	case *types.ListType:
 		return foldable(x.Elem)
@@ -88,8 +94,14 @@ func foldable(t types.Type) bool {
 	}
 }
 
+// constantObject reports o a constant, a built-in or an enum member, a literal (TYPES.md §15).
 func constantObject(o Object) bool {
-	return o != nil && (o.Kind() == ObjConst || o.Kind() == ObjBuiltin)
+	return o != nil && (o.Kind() == ObjConst || o.Kind() == ObjBuiltin || o.Kind() == ObjMember)
+}
+
+// syntaxIn reports a syntax error in owner's declaration or a lexer error in e: neither is folded, the evaluator cannot read it (DECISIONS 214, 215, 320).
+func (c *checker) syntaxIn(owner *object, e syntax.Expr) bool {
+	return owner != nil && c.syntaxHeld[owner.decl] || c.lexIn(e)
 }
 
 // checkFolded is the static check of a folded value v against want, a literal's check on a value: the first refinement or limit v breaks is reported at at, and reports true (TYPES.md §7.2, §7.4).

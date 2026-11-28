@@ -14,15 +14,15 @@ type Even = Int where it % 2 == 0
 /// Config.
 record Config {
   /// Vs.
-  vs: [Small] = [5 * 4]
+  vs: [Small] = [5]
   /// By name.
-  by: {String: Even} = { "a": 1 + 2 }
+  by: {String: Even} = { "a": 2 }
   /// One.
   one: Small = 1
 }
 
 /// Config.
-let config: Config = {}
+let config: Config = { vs: [5 * 4], by: { "a": 1 + 2 } }
 
 /// A scalar.
 let s: Small = 5 * 5
@@ -36,11 +36,11 @@ amend config {
   one: 5 * 7
 }
 -- findings.txt --
-error[E3204]  a/a.canon:13:18
+error[E3204]  a/a.canon:21:29
   config.vs[0]: 20 is outside 0..10
   expected by a/a.canon:13 (vs: [Small])
 
-error[E3206]  a/a.canon:15:31
+error[E3206]  a/a.canon:21:48
   config.by[a]: 3 fails where it % 2 == 0
   expected by a/a.canon:15 (by: {String: Even})
 

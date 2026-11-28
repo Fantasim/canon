@@ -55,8 +55,7 @@ func (c *checker) run(files []*syntax.File) {
 	c.finish()
 }
 
-// finish breaks the readers of broken declarations, then marks the views naming one; a session
-// keeps both sets as they stood before, for Recheck to redo the step.
+// finish breaks the readers of broken declarations, then marks the views naming one; a session keeps both sets as they stood, for Recheck to redo the step.
 func (c *checker) finish() {
 	if c.journal != nil {
 		c.journal.direct = maps.Clone(c.info.Broken)
@@ -121,6 +120,7 @@ type checker struct {
 	funcDepth    map[*object]int             // records being completed when a type function began
 	syntaxHeld   map[syntax.Node]bool        // declarations holding a syntax error (DECISIONS 214)
 	reported     int                         // the errors report added so far
+	refined      int                         // the refinement findings (E3204, E3205) among them, which a container literal default still folds after (TYPES.md §7.4)
 	unbuilt      int                         // the literals typed so far of a record or case whose fields are still being resolved
 	spent        map[string]bool             // the packages whose step counter a fold spent (DECISIONS 263)
 	exhausted    int                         // the E4401 findings the bags held at the last failed fold

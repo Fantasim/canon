@@ -132,12 +132,14 @@ func (c *checker) lexError(n syntax.Node) bool {
 
 // holdsSyntaxError reports a syntax or lexical error inside d, truncation-proof (syntaxHeld, badLits).
 func (c *checker) holdsSyntaxError(d *syntax.ViewDecl) bool {
-	if c.syntaxHeld[d] {
-		return true
-	}
+	return c.syntaxHeld[d] || c.lexIn(d)
+}
+
+// lexIn reports a literal token inside n holding a lexer error (DECISIONS 215).
+func (c *checker) lexIn(n syntax.Node) bool {
 	found := false
-	syntax.Inspect(d, func(n syntax.Node) bool {
-		if leafLiteral(n) && c.badLits[n] {
+	syntax.Inspect(n, func(x syntax.Node) bool {
+		if leafLiteral(x) && c.badLits[x] {
 			found = true
 		}
 		return !found
