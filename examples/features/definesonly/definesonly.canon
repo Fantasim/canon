@@ -1,0 +1,40 @@
+/// `emit cpp { mode: defines }` (CODEGEN.md §2.1): the package's only C++ output is its
+/// `#define` header, `<last>.defines.gen.h`, for legacy code that still includes the macros.
+/// No type, table id, make hook, runtime header or conformance file is written, so the
+/// table and the export fn below exist for the studio and for other targets, not in C++.
+package features.definesonly
+
+import studio
+
+/// Window ids the legacy code includes as DO_ macros.
+enum WindowId @codes(UInt8) @cpp(defines: "DO_") {
+  /// The main window.
+  MAIN = 1
+  /// The settings window.
+  SETTINGS = 2
+}
+
+/// The largest window id, a macro with no prefix.
+@cpp(defines: "")
+const DEFINESONLY_MAX_WINDOW = 2
+
+/// A window's title.
+record Window {
+  /// Its title.
+  title: String
+}
+
+/// Every window, shown by the studio.
+@menu(system)
+let windows: table Window = {
+  main { title: "Main" }
+  settings { title: "Settings" }
+}
+
+/// Whether id names a window (translated for other targets, never written in C++).
+export fn isWindow(id: Int) -> Bool {
+  return id >= 1 and id <= DEFINESONLY_MAX_WINDOW
+}
+
+emit cpp { out: "out/", mode: defines }
+emit view { out: "out/definesonly.view.json" }

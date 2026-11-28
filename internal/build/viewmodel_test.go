@@ -225,7 +225,7 @@ func TestExampleViewModels(t *testing.T) {
 		}
 		runs[i] = res
 	}
-	const emitViews = 9 // the examples' `emit view` declarations
+	const emitViews = 10 // the examples' `emit view` declarations
 	if len(runs[0].Outputs) != emitViews || len(runs[1].Outputs) != emitViews {
 		t.Fatalf("%d and %d view models, want %d", len(runs[0].Outputs), len(runs[1].Outputs), emitViews)
 	}

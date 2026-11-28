@@ -10,9 +10,9 @@ import (
 	"github.com/fantasim/canonlang/internal/source"
 )
 
-// crossRoots is E8022: an import of copy e of p under a root placed otherwise relative to e's than declared (CODEGEN.md §2.8).
+// crossRoots is E8022: an import of copy e of p under a root placed otherwise relative to e's than declared (CODEGEN.md §2.8); a defines copy includes nothing, so none (DECISIONS 569).
 func (r *run) crossRoots(p *ir.Package, e *ir.Emit) {
-	if e.Target != ir.TargetCpp && e.Target != ir.TargetTS || e.Dir == "" {
+	if e.Target != ir.TargetCpp && e.Target != ir.TargetTS || e.Dir == "" || e.Mode == ir.ModeDefines {
 		return
 	}
 	at, ok := r.outPath(e)

@@ -1,0 +1,91 @@
+1:0-89 "/// `emit cpp { mode: defines }` (CODEGEN.md §2.1): the package's only C++ output is its" comment.line.documentation.canon
+2:0-93 "/// `#define` header, `<last>.defines.gen.h`, for legacy code that still includes the macros." comment.line.documentation.canon
+3:0-87 "/// No type, table id, make hook, runtime header or conformance file is written, so the" comment.line.documentation.canon
+4:0-89 "/// table and the export fn below exist for the studio and for other targets, not in C++." comment.line.documentation.canon
+5:0-7 "package" keyword.other.canon
+5:8-28 "features.definesonly" entity.name.namespace.canon
+7:0-6 "import" keyword.other.canon
+9:0-54 "/// Window ids the legacy code includes as DO_ macros." comment.line.documentation.canon
+10:0-4 "enum" storage.type.canon
+10:5-13 "WindowId" entity.name.type.canon
+10:14-15 "@" meta.annotation.canon punctuation.definition.annotation.canon
+10:15-20 "codes" meta.annotation.canon entity.name.function.decorator.canon
+10:20-27 "(UInt8)" meta.annotation.canon
+10:28-29 "@" meta.annotation.canon punctuation.definition.annotation.canon
+10:29-32 "cpp" meta.annotation.canon entity.name.function.decorator.canon
+10:32-33 "(" meta.annotation.canon
+10:33-40 "defines" meta.annotation.canon variable.parameter.canon
+10:40-41 ":" meta.annotation.canon punctuation.separator.key.canon
+10:41-42 " " meta.annotation.canon
+10:42-47 "\"DO_\"" meta.annotation.canon string.quoted.double.canon
+10:47-48 ")" meta.annotation.canon
+11:0-22 "  /// The main window." comment.line.documentation.canon
+12:2-6 "MAIN" constant.other.canon
+12:7-8 "=" keyword.operator.canon
+12:9-10 "1" constant.numeric.integer.canon
+13:0-26 "  /// The settings window." comment.line.documentation.canon
+14:2-10 "SETTINGS" constant.other.canon
+14:11-12 "=" keyword.operator.canon
+14:13-14 "2" constant.numeric.integer.canon
+17:0-50 "/// The largest window id, a macro with no prefix." comment.line.documentation.canon
+18:0-1 "@" meta.annotation.canon punctuation.definition.annotation.canon
+18:1-4 "cpp" meta.annotation.canon entity.name.function.decorator.canon
+18:4-5 "(" meta.annotation.canon
+18:5-12 "defines" meta.annotation.canon variable.parameter.canon
+18:12-13 ":" meta.annotation.canon punctuation.separator.key.canon
+18:13-14 " " meta.annotation.canon
+18:14-16 "\"\"" meta.annotation.canon string.quoted.double.canon
+18:16-17 ")" meta.annotation.canon
+19:0-5 "const" storage.type.canon
+19:6-28 "DEFINESONLY_MAX_WINDOW" constant.other.canon
+19:29-30 "=" keyword.operator.canon
+19:31-32 "2" constant.numeric.integer.canon
+21:0-21 "/// A window's title." comment.line.documentation.canon
+22:0-6 "record" storage.type.canon
+22:7-13 "Window" entity.name.type.canon
+23:0-16 "  /// Its title." comment.line.documentation.canon
+24:2-7 "title" variable.other.property.canon
+24:7-8 ":" punctuation.separator.key.canon
+24:9-15 "String" entity.name.type.canon
+27:0-38 "/// Every window, shown by the studio." comment.line.documentation.canon
+28:0-1 "@" meta.annotation.canon punctuation.definition.annotation.canon
+28:1-5 "menu" meta.annotation.canon entity.name.function.decorator.canon
+28:5-13 "(system)" meta.annotation.canon
+29:0-3 "let" storage.type.canon
+29:4-11 "windows" variable.other.property.canon
+29:11-12 ":" punctuation.separator.key.canon
+29:13-18 "table" storage.type.canon
+29:19-25 "Window" entity.name.type.canon
+29:26-27 "=" keyword.operator.canon
+30:9-14 "title" variable.other.property.canon
+30:14-15 ":" punctuation.separator.key.canon
+30:16-22 "\"Main\"" string.quoted.double.canon
+31:13-18 "title" variable.other.property.canon
+31:18-19 ":" punctuation.separator.key.canon
+31:20-30 "\"Settings\"" string.quoted.double.canon
+34:0-83 "/// Whether id names a window (translated for other targets, never written in C++)." comment.line.documentation.canon
+35:0-6 "export" storage.modifier.canon
+35:7-9 "fn" storage.type.function.canon
+35:10-18 "isWindow" entity.name.function.canon
+35:19-21 "id" variable.other.property.canon
+35:21-22 ":" punctuation.separator.key.canon
+35:23-26 "Int" entity.name.type.canon
+35:28-30 "->" keyword.operator.canon
+35:31-35 "Bool" entity.name.type.canon
+36:2-8 "return" keyword.control.canon
+36:12-14 ">=" keyword.operator.canon
+36:15-16 "1" constant.numeric.integer.canon
+36:17-20 "and" keyword.operator.word.canon
+36:24-26 "<=" keyword.operator.canon
+36:27-49 "DEFINESONLY_MAX_WINDOW" constant.other.canon
+39:0-4 "emit" keyword.other.canon
+39:11-14 "out" variable.other.property.canon
+39:14-15 ":" punctuation.separator.key.canon
+39:16-22 "\"out/\"" string.quoted.double.canon
+39:24-28 "mode" variable.other.property.canon
+39:28-29 ":" punctuation.separator.key.canon
+40:0-4 "emit" keyword.other.canon
+40:5-9 "view" keyword.other.canon
+40:12-15 "out" variable.other.property.canon
+40:15-16 ":" punctuation.separator.key.canon
+40:17-44 "\"out/definesonly.view.json\"" string.quoted.double.canon

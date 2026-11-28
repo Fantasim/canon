@@ -43,13 +43,9 @@ func (r *run) strays(ctx context.Context, opt BuildOptions, outputs []*output) e
 			written[strings.ToLower(o.Abs)] = true
 		}
 	}
-	into := map[string]bool{}
-	for key := range written { //canon:unordered a set
-		into[project.DirOf(key)] = true
-	}
 	var found []stray
 	for _, d := range r.strayDirs(opt) {
-		got, err := r.straysIn(d, written, into[strings.ToLower(d.abs)])
+		got, err := r.straysIn(d, written)
 		if err != nil {
 			return err
 		}
@@ -105,8 +101,8 @@ func (r *run) emitStrayDirs(p *ir.Package, e *ir.Emit, only string) []strayDir {
 }
 
 // straysIn are the marked files of d no emit of the build writes, in name order; written holds
-// the files the build's emits write, filled tells whether any of them lies in d.
-func (r *run) straysIn(d strayDir, written map[string]bool, filled bool) ([]stray, error) {
+// the files the build's emits write.
+func (r *run) straysIn(d strayDir, written map[string]bool) ([]stray, error) {
 	entries, err := r.p.fs.ReadDir(d.abs)
 	switch {
 	case cannotExist(err):
@@ -126,7 +122,7 @@ func (r *run) straysIn(d strayDir, written map[string]bool, filled bool) ([]stra
 		switch {
 		case err != nil:
 			return nil, DisplayError(shown, err)
-		case ok && r.flagged(m, filled):
+		case ok && r.flagged(m):
 			out = append(out, stray{d: d, abs: abs, shown: shown, m: m})
 		}
 	}
@@ -134,10 +130,10 @@ func (r *run) straysIn(d strayDir, written map[string]bool, filled bool) ([]stra
 }
 
 // flagged reports a marker a stray file is reported for: a selected package's, or one naming no
-// package of the project, a runtime's only in a directory no file of the build lands in.
-func (r *run) flagged(m marker, filled bool) bool {
+// package of the project, a runtime's whether or not the build writes into its directory (DECISIONS 569).
+func (r *run) flagged(m marker) bool {
 	if m.runtime {
-		return !filled
+		return true
 	}
 	return r.selects(m.name) || !r.inProject(m.name)
 }

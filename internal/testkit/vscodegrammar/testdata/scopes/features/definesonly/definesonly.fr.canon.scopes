@@ -1,0 +1,46 @@
+1:0-87 "// French for the studio texts of definesonly.canon, keyed by path as in farm.fr.canon." comment.line.double-slash.canon
+2:0-7 "package" keyword.other.canon
+2:8-28 "features.definesonly" entity.name.namespace.canon
+3:0-11 "translation" keyword.other.canon
+5:0-6 "Window" entity.name.type.canon
+5:6-7 "." punctuation.accessor.canon
+5:7-11 "help" variable.other.property.canon
+5:12-38 "\"Le titre d'une fenêtre.\"" string.quoted.double.canon
+6:0-6 "Window" entity.name.type.canon
+6:6-7 "." punctuation.accessor.canon
+6:7-12 "field" variable.other.property.canon
+6:12-13 "." punctuation.accessor.canon
+6:13-18 "title" variable.other.property.canon
+6:19-26 "\"Titre\"" string.quoted.double.canon
+7:0-6 "Window" entity.name.type.canon
+7:6-7 "." punctuation.accessor.canon
+7:7-12 "field" variable.other.property.canon
+7:12-13 "." punctuation.accessor.canon
+7:13-18 "title" variable.other.property.canon
+7:18-19 "." punctuation.accessor.canon
+7:19-23 "help" variable.other.property.canon
+7:24-36 "\"Son titre.\"" string.quoted.double.canon
+8:0-8 "WindowId" entity.name.type.canon
+8:8-9 "." punctuation.accessor.canon
+8:9-13 "help" variable.other.property.canon
+8:14-92 "\"Les identifiants de fenêtre que le code historique inclut comme macros DO_.\"" string.quoted.double.canon
+9:0-8 "WindowId" entity.name.type.canon
+9:9-13 "MAIN" constant.other.canon
+9:14-26 "\"Principale\"" string.quoted.double.canon
+10:0-8 "WindowId" entity.name.type.canon
+10:9-13 "MAIN" constant.other.canon
+10:13-14 "." punctuation.accessor.canon
+10:14-18 "help" variable.other.property.canon
+10:19-44 "\"La fenêtre principale.\"" string.quoted.double.canon
+11:0-8 "WindowId" entity.name.type.canon
+11:9-17 "SETTINGS" constant.other.canon
+11:18-29 "\"Réglages\"" string.quoted.double.canon
+12:0-8 "WindowId" entity.name.type.canon
+12:9-17 "SETTINGS" constant.other.canon
+12:17-18 "." punctuation.accessor.canon
+12:18-22 "help" variable.other.property.canon
+12:23-51 "\"La fenêtre des réglages.\"" string.quoted.double.canon
+13:8-19 "\"Fenêtres\"" string.quoted.double.canon
+14:7-8 "." punctuation.accessor.canon
+14:8-12 "help" variable.other.property.canon
+14:13-62 "\"Toutes les fenêtres, affichées par le studio.\"" string.quoted.double.canon

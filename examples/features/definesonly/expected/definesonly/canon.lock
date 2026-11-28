@@ -1,0 +1,3 @@
+# canon.lock v1
+enum   features.definesonly.WindowId  1  MAIN
+enum   features.definesonly.WindowId  2  SETTINGS

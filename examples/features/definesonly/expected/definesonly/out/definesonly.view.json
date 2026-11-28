@@ -1,0 +1,196 @@
+{
+  "$schema": "canon-vm/1",
+  "package": "features.definesonly",
+  "language": "0.1",
+  "requires": [
+    "studio"
+  ],
+  "types": {
+    "features.definesonly.Window": {
+      "kind": "record",
+      "name": "Window",
+      "help": "features.definesonly:Window.help",
+      "fields": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "required": true,
+          "help": "features.definesonly:Window.field.title.help",
+          "wire": {
+            "name": "title"
+          }
+        }
+      ]
+    },
+    "features.definesonly.WindowId": {
+      "kind": "enum",
+      "name": "WindowId",
+      "help": "features.definesonly:WindowId.help",
+      "codes": "UInt8",
+      "members": [
+        {
+          "name": "MAIN",
+          "wire": "MAIN",
+          "index": 0,
+          "code": 1,
+          "label": "features.definesonly:WindowId.MAIN",
+          "help": "features.definesonly:WindowId.MAIN.help"
+        },
+        {
+          "name": "SETTINGS",
+          "wire": "SETTINGS",
+          "index": 1,
+          "code": 2,
+          "label": "features.definesonly:WindowId.SETTINGS",
+          "help": "features.definesonly:WindowId.SETTINGS.help"
+        }
+      ]
+    }
+  },
+  "views": {
+    "features.definesonly.Window": {
+      "kind": "record",
+      "sections": [
+        {
+          "kind": "other",
+          "fields": [
+            "title"
+          ]
+        },
+        {
+          "kind": "more"
+        },
+        {
+          "kind": "unused"
+        }
+      ],
+      "fields": {
+        "title": {
+          "label": "features.definesonly:Window.field.title",
+          "help": "features.definesonly:Window.field.title.help",
+          "control": {
+            "kind": "input"
+          }
+        }
+      }
+    }
+  },
+  "values": {
+    "features.definesonly:windows": {
+      "name": "windows",
+      "order": 0,
+      "type": {
+        "kind": "table",
+        "of": {
+          "kind": "record",
+          "ref": "features.definesonly.Window"
+        }
+      },
+      "label": "features.definesonly:windows",
+      "help": "features.definesonly:windows.help",
+      "menu": {
+        "menu": "system"
+      },
+      "control": {
+        "kind": "table",
+        "of": "features.definesonly.Window",
+        "key": "$id",
+        "orderable": true,
+        "columns": [
+          {
+            "field": "$entry",
+            "mode": "entry"
+          },
+          {
+            "field": "title",
+            "mode": "edit",
+            "cell": {
+              "kind": "input"
+            }
+          }
+        ],
+        "search": "features.definesonly:windows"
+      },
+      "editable": "canon",
+      "sources": {
+        "files": [
+          "features/definesonly/definesonly.canon"
+        ]
+      }
+    }
+  },
+  "usage": {
+    "features.definesonly.Window": {
+      "shapes": {
+        "": {
+          "count": 2,
+          "fields": {
+            "title": 2
+          },
+          "main": [
+            "title"
+          ]
+        }
+      }
+    }
+  },
+  "search": {
+    "features.definesonly:windows": {
+      "type": "features.definesonly.Window",
+      "keyType": "string",
+      "count": 2,
+      "active": 2,
+      "rows": [
+        {
+          "key": "main"
+        },
+        {
+          "key": "settings"
+        }
+      ]
+    }
+  },
+  "assets": {},
+  "units": {},
+  "widgets": {},
+  "i18n": {
+    "source": "en",
+    "languages": {
+      "en": {
+        "texts": {
+          "Window.field.title": "Title",
+          "Window.field.title.help": "Its title.",
+          "Window.help": "A window's title.",
+          "WindowId.MAIN": "MAIN",
+          "WindowId.MAIN.help": "The main window.",
+          "WindowId.SETTINGS": "SETTINGS",
+          "WindowId.SETTINGS.help": "The settings window.",
+          "WindowId.help": "Window ids the legacy code includes as DO_ macros.",
+          "windows": "Windows",
+          "windows.help": "Every window, shown by the studio."
+        }
+      },
+      "fr": {
+        "files": [
+          "features/definesonly/definesonly.fr.canon"
+        ],
+        "missing": 0,
+        "texts": {
+          "Window.field.title": "Titre",
+          "Window.field.title.help": "Son titre.",
+          "Window.help": "Le titre d'une fenêtre.",
+          "WindowId.MAIN": "Principale",
+          "WindowId.MAIN.help": "La fenêtre principale.",
+          "WindowId.SETTINGS": "Réglages",
+          "WindowId.SETTINGS.help": "La fenêtre des réglages.",
+          "WindowId.help": "Les identifiants de fenêtre que le code historique inclut comme macros DO_.",
+          "windows": "Fenêtres",
+          "windows.help": "Toutes les fenêtres, affichées par le studio."
+        }
+      }
+    }
+  },
+  "findings": []
+}

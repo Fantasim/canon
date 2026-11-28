@@ -1,0 +1,106 @@
+File: File FileKind=source @1:1-41:1
+  Doc: DocComment "`emit cpp { mode: defines }` (CODEGEN.md §2.1): the package's only C++ output is its\n`#define` header, `<last>.defines.gen.h`, for legacy code that still includes the macros.\nNo type, table id, make hook, runtime header or conformance file is written, so the\ntable and the export fn below exist for the studio and for other targets, not in C++." @1:1-4:90
+  Package: QualifiedName features.definesonly @5:9-5:29
+  Imports[0]: Import @7:1-7:14
+    Path: QualifiedName studio @7:8-7:14
+  Decls[0]: EnumDecl @10:1-15:2
+    Doc: DocComment "Window ids the legacy code includes as DO_ macros." @9:1-9:55
+    Name: Ident WindowId @10:6-10:14
+    Annotations[0]: Annotation @10:15-10:28
+      Name: Ident codes @10:16-10:21
+      Args[0]: AnnotationArg @10:22-10:27
+        Value: QualifiedName UInt8 @10:22-10:27
+    Annotations[1]: Annotation @10:29-10:49
+      Name: Ident cpp @10:30-10:33
+      Args[0]: AnnotationArg @10:34-10:48
+        Name: Ident defines @10:34-10:41
+        Value: StringLit @10:43-10:48
+          Parts[0]: text "DO_"
+    Members[0]: EnumMember @12:3-12:11
+      Doc: DocComment "The main window." @11:3-11:23
+      Name: Ident MAIN @12:3-12:7
+      Value: IntLit Value=1 @12:10-12:11
+    Members[1]: EnumMember @14:3-14:15
+      Doc: DocComment "The settings window." @13:3-13:27
+      Name: Ident SETTINGS @14:3-14:11
+      Value: IntLit Value=2 @14:14-14:15
+  Decls[1]: ConstDecl @18:1-19:33
+    Doc: DocComment "The largest window id, a macro with no prefix." @17:1-17:51
+    Annotations[0]: Annotation @18:1-18:18
+      Name: Ident cpp @18:2-18:5
+      Args[0]: AnnotationArg @18:6-18:17
+        Name: Ident defines @18:6-18:13
+        Value: StringLit @18:15-18:17
+    Name: Ident DEFINESONLY_MAX_WINDOW @19:7-19:29
+    Value: IntLit Value=2 @19:32-19:33
+  Decls[2]: RecordDecl @22:1-25:2
+    Doc: DocComment "A window's title." @21:1-21:22
+    Name: Ident Window @22:8-22:14
+    Body: RecordBody @22:15-25:2
+      Items[0]: FieldDecl @24:3-24:16
+        Doc: DocComment "Its title." @23:3-23:17
+        Name: Ident title @24:3-24:8
+        Type: NamedType @24:10-24:16
+          Name: QualifiedName String @24:10-24:16
+  Decls[3]: LetDecl @28:1-32:2
+    Doc: DocComment "Every window, shown by the studio." @27:1-27:39
+    Annotations[0]: Annotation @28:1-28:14
+      Name: Ident menu @28:2-28:6
+      Args[0]: AnnotationArg @28:7-28:13
+        Value: QualifiedName system @28:7-28:13
+    Name: Ident windows @29:5-29:12
+    Type: TableType @29:14-29:26
+      Name: QualifiedName Window @29:20-29:26
+    Value: BraceLit @29:29-32:2
+      Items[0]: EntryItem @30:3-30:25
+        Key: Ident main @30:3-30:7
+        Value: BraceLit @30:8-30:25
+          Items[0]: FieldItem @30:10-30:23
+            Name: Ident title @30:10-30:15
+            Value: StringLit @30:17-30:23
+              Parts[0]: text "Main"
+      Items[1]: EntryItem @31:3-31:33
+        Key: Ident settings @31:3-31:11
+        Value: BraceLit @31:12-31:33
+          Items[0]: FieldItem @31:14-31:31
+            Name: Ident title @31:14-31:19
+            Value: StringLit @31:21-31:31
+              Parts[0]: text "Settings"
+  Decls[4]: FnDecl @35:1-37:2
+    Doc: DocComment "Whether id names a window (translated for other targets, never written in C++)." @34:1-34:84
+    Mods: Modifiers Export="export" @35:1-35:7
+    Name: Ident isWindow @35:11-35:19
+    Params[0]: Param @35:20-35:27
+      Name: Ident id @35:20-35:22
+      Type: NamedType @35:24-35:27
+        Name: QualifiedName Int @35:24-35:27
+    Result: NamedType @35:32-35:36
+      Name: QualifiedName Bool @35:32-35:36
+    Body: Block @35:37-37:2
+      Stmts[0]: ReturnStmt @36:3-36:50
+        Value: BinaryExpr Op=and @36:10-36:50
+          X: BinaryExpr Op=>= @36:10-36:17
+            X: IdentExpr id @36:10-36:12
+            Y: IntLit Value=1 @36:16-36:17
+          Y: BinaryExpr Op=<= @36:22-36:50
+            X: IdentExpr id @36:22-36:24
+            Y: IdentExpr DEFINESONLY_MAX_WINDOW @36:28-36:50
+  Decls[5]: EmitDecl @39:1-39:40
+    Target: Ident cpp @39:6-39:9
+    Options: BraceLit @39:10-39:40
+      Items[0]: FieldItem @39:12-39:23
+        Name: Ident out @39:12-39:15
+        Value: StringLit @39:17-39:23
+          Parts[0]: text "out/"
+      Items[1]: FieldItem @39:25-39:38
+        Name: Ident mode @39:25-39:29
+        Value: IdentExpr defines @39:31-39:38
+  Decls[6]: EmitDecl @40:1-40:47
+    Target: Ident view @40:6-40:10
+    Options: BraceLit @40:11-40:47
+      Items[0]: FieldItem @40:13-40:45
+        Name: Ident out @40:13-40:16
+        Value: StringLit @40:18-40:45
+          Parts[0]: text "out/definesonly.view.json"
+== findings
+0 errors, 0 warnings in 1 package (…)
