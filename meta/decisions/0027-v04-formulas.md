@@ -4978,7 +4978,7 @@ Sections of `formulas.md`:
    - Float `expect` uses IEEE `==`, so −0.0 equals 0.0.
 7. Scale:
    - every captured call stays a vector;
-   - generated vectors are capped at 16 values per parameter and 4,096 per function;
+   - generated vectors are capped at 16 values per parameter and 4,096 per function; (Corrected 2026-11-28: DECISIONS 542 caps a parameter's 16 test arguments, not every candidate; see EX-GUIDE's review.)
    - 5,000 captured calls add about 0.4 s to `check`, `build` and `test`;
    - test calls spend `project.budget` (EVALUATION §12.2).
 
