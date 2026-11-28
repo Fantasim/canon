@@ -3,6 +3,7 @@ package gogen_test
 import (
 	"errors"
 	"math"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -118,6 +119,18 @@ func TestFloat32ExclusiveBoundBelowLowest(t *testing.T) {
 		want := gogen.ErrMalformed.Error() + ": an exclusive upper bound with no float below it, in pass"
 		if !errors.Is(err, gogen.ErrMalformed) || err.Error() != want {
 			t.Errorf("%s: got %v, want %s", c.name, err, want)
+		}
+	}
+}
+
+// DECISIONS 534, 535, CONFORMANCE.md §3: an exclusive Float32 upper bound that is no binary32 (0.1 as binary64, 1e39) is refused as malformed before the bound just below it is computed, never narrowed first (1e39 would otherwise narrow to +Inf and silently become the largest binary32).
+func TestFloat32ExclusiveBoundChecksBeforeNarrowing(t *testing.T) {
+	for _, hi := range []float64{0.1, 1e39} {
+		rng := &types.Bound{HasHi: true, Hi: types.Limit{F: hi}}
+		err := generateErr(withFn(pass(f32T, rng, flt(0), flt(0))), nil)
+		want := gogen.ErrMalformed.Error() + ": the float " + strconv.FormatFloat(hi, 'g', -1, 64) + " is not a finite binary32 value, in pass"
+		if !errors.Is(err, gogen.ErrMalformed) || err.Error() != want {
+			t.Errorf("..%v: got %v, want %s", hi, err, want)
 		}
 	}
 }
