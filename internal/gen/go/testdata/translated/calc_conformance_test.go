@@ -718,6 +718,178 @@ func TestClampFConformance(t *testing.T) {
 	}
 }
 
+func TestSqrtTinyConformance(t *testing.T) {
+	vectors := []struct {
+		n    int64
+		want float32
+		code string // expected error code; empty when want is expected
+	}{
+		{0, 3.743392e-23, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() float32 { return SqrtTiny(v.n) })
+		if code != v.code || (v.code == "" && math.Float32bits(got) != math.Float32bits(v.want)) {
+			t.Errorf("sqrtTiny(n=%d) = %v [%s], canon says %v [%s]",
+				v.n, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestPowTinyConformance(t *testing.T) {
+	vectors := []struct {
+		n    int64
+		want float64
+		code string // expected error code; empty when want is expected
+	}{
+		{0, 1.9636373861190906e-90, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() float64 { return PowTiny(v.n) })
+		if code != v.code || (v.code == "" && math.Float64bits(got) != math.Float64bits(v.want)) {
+			t.Errorf("powTiny(n=%d) = %v [%s], canon says %v [%s]",
+				v.n, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestWidenTinyConformance(t *testing.T) {
+	vectors := []struct {
+		n    int64
+		want float64
+		code string // expected error code; empty when want is expected
+	}{
+		{0, 1.401298464324817e-45, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() float64 { return WidenTiny(v.n) })
+		if code != v.code || (v.code == "" && math.Float64bits(got) != math.Float64bits(v.want)) {
+			t.Errorf("widenTiny(n=%d) = %v [%s], canon says %v [%s]",
+				v.n, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestMixedTinyConformance(t *testing.T) {
+	vectors := []struct {
+		y    float64
+		want float64
+		code string // expected error code; empty when want is expected
+	}{
+		{1.0, 1.0, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() float64 { return MixedTiny(v.y) })
+		if code != v.code || (v.code == "" && math.Float64bits(got) != math.Float64bits(v.want)) {
+			t.Errorf("mixedTiny(y=%v) = %v [%s], canon says %v [%s]",
+				v.y, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestCmpTinyConformance(t *testing.T) {
+	vectors := []struct {
+		y    float64
+		want bool
+		code string // expected error code; empty when want is expected
+	}{
+		{1.401298464324817e-45, true, ""},
+		{1e-45, false, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() bool { return CmpTiny(v.y) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("cmpTiny(y=%v) = %v [%s], canon says %v [%s]",
+				v.y, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestSqrtTenthConformance(t *testing.T) {
+	vectors := []struct {
+		n    int64
+		want float32
+		code string // expected error code; empty when want is expected
+	}{
+		{0, 0.31622776, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() float32 { return SqrtTenth(v.n) })
+		if code != v.code || (v.code == "" && math.Float32bits(got) != math.Float32bits(v.want)) {
+			t.Errorf("sqrtTenth(n=%d) = %v [%s], canon says %v [%s]",
+				v.n, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestPowTenthConformance(t *testing.T) {
+	vectors := []struct {
+		n    int64
+		want float64
+		code string // expected error code; empty when want is expected
+	}{
+		{0, 0.010000000298023226, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() float64 { return PowTenth(v.n) })
+		if code != v.code || (v.code == "" && math.Float64bits(got) != math.Float64bits(v.want)) {
+			t.Errorf("powTenth(n=%d) = %v [%s], canon says %v [%s]",
+				v.n, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestWidenTenthConformance(t *testing.T) {
+	vectors := []struct {
+		n    int64
+		want float64
+		code string // expected error code; empty when want is expected
+	}{
+		{0, 0.10000000149011612, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() float64 { return WidenTenth(v.n) })
+		if code != v.code || (v.code == "" && math.Float64bits(got) != math.Float64bits(v.want)) {
+			t.Errorf("widenTenth(n=%d) = %v [%s], canon says %v [%s]",
+				v.n, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestMixedTenthConformance(t *testing.T) {
+	vectors := []struct {
+		y    float64
+		want float64
+		code string // expected error code; empty when want is expected
+	}{
+		{1.0, 1.1000000014901161, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() float64 { return MixedTenth(v.y) })
+		if code != v.code || (v.code == "" && math.Float64bits(got) != math.Float64bits(v.want)) {
+			t.Errorf("mixedTenth(y=%v) = %v [%s], canon says %v [%s]",
+				v.y, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestCmpTenthConformance(t *testing.T) {
+	vectors := []struct {
+		y    float64
+		want bool
+		code string // expected error code; empty when want is expected
+	}{
+		{0.10000000149011612, true, ""},
+		{0.1, false, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() bool { return CmpTenth(v.y) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("cmpTenth(y=%v) = %v [%s], canon says %v [%s]",
+				v.y, got, code, v.want, v.code)
+		}
+	}
+}
+
 func TestGrowConformance(t *testing.T) {
 	vectors := []struct {
 		x    int64

@@ -725,6 +725,60 @@ func ClampF(x float64, lo float64, hi float64) float64 {
 	return rt.ClampFloat(x, lo, hi)
 }
 
+// SqrtTiny: Translated sqrtTiny.
+func SqrtTiny(n int64) float32 {
+	return float32(rt.SqrtFloat(float64(float32(1e-45))))
+}
+
+// PowTiny: Translated powTiny.
+func PowTiny(n int64) float64 {
+	return rt.PowFloat(float64(float32(1e-45)), 2)
+}
+
+// WidenTiny: Translated widenTiny.
+func WidenTiny(n int64) float64 {
+	return float64(float32(1e-45))
+}
+
+// MixedTiny: Translated mixedTiny.
+func MixedTiny(y float64) float64 {
+	y = rt.CheckFloatArg(y)
+	return rt.AddFloat(float64(float32(1e-45)), y)
+}
+
+// CmpTiny: Translated cmpTiny.
+func CmpTiny(y float64) bool {
+	y = rt.CheckFloatArg(y)
+	return float64(float32(1e-45)) == y
+}
+
+// SqrtTenth: Translated sqrtTenth.
+func SqrtTenth(n int64) float32 {
+	return float32(rt.SqrtFloat(float64(float32(0.1))))
+}
+
+// PowTenth: Translated powTenth.
+func PowTenth(n int64) float64 {
+	return rt.PowFloat(float64(float32(0.1)), 2)
+}
+
+// WidenTenth: Translated widenTenth.
+func WidenTenth(n int64) float64 {
+	return float64(float32(0.1))
+}
+
+// MixedTenth: Translated mixedTenth.
+func MixedTenth(y float64) float64 {
+	y = rt.CheckFloatArg(y)
+	return rt.AddFloat(float64(float32(0.1)), y)
+}
+
+// CmpTenth: Translated cmpTenth.
+func CmpTenth(y float64) bool {
+	y = rt.CheckFloatArg(y)
+	return float64(float32(0.1)) == y
+}
+
 // Grow: Translated grow.
 func Grow(x int64) int64 {
 	x = rt.CheckIntWidth(x, -128, 127)

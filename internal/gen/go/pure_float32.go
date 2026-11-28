@@ -85,7 +85,7 @@ func (t *tr) float32Call(x *ir.Call, args []string) (text string, ok bool) {
 	case x.Fn == ir.BuiltinFloat32 && len(args) == 1:
 		return t.g.rtCall(float32Of, args[0]), true
 	case x.Fn == ir.BuiltinSqrt && f32(x.T):
-		return goFloat32 + lparen + t.g.rtCall(mathHelper[x.Fn].float, goFloat64+lparen+args[0]+rparen) + rparen, true
+		return goFloat32 + lparen + t.g.rtCall(mathHelper[x.Fn].float, widened(x.Args[0], args[0])) + rparen, true
 	case f32(x.T):
 		name, found := builtinHelper32[x.Fn]
 		if !found {

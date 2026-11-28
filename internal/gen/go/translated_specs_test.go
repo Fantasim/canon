@@ -176,6 +176,7 @@ func (c *calc) packageFns() []spec {
 	}
 	out = append(out, logicFns()...)
 	out = append(out, floatFns()...)
+	out = append(out, f32ConstFns()...)
 	out = append(out, checkedFns()...)
 	out = append(out, c.stmtFns()...)
 	return append(out, c.textFns()...)
