@@ -217,7 +217,7 @@ func (g *fgen) hasOf(c fcoll, in bool, depth int) *fnode {
 	switch {
 	case c.kind != collMap:
 		return g.node(boolType, tagHas+c.kind, c.name+".hasKey(%s)", k)
-	case in && !branchy(k):
+	case in:
 		return g.node(boolType, tagIn, "(%s in "+c.name+")", k)
 	}
 	return g.node(boolType, tagContains, c.name+".contains(%s)", k)
@@ -239,16 +239,4 @@ func shuffle[T any](g *fgen, xs []T) {
 		j := g.r.Intn(i + 1)
 		xs[i], xs[j] = xs[j], xs[i]
 	}
-}
-
-// branchy tells an if or match expression, or a ?? whose default is one, which the translator
-// refuses as the key of `k in m` though `m.contains(k)` takes it. K1: remove when IR-FUZZV04 lands.
-func branchy(n *fnode) bool {
-	switch {
-	case n.tag == tagIfExpr || n.tag == tagMatchExpr || n.tag == tagMatchWildExpr:
-		return true
-	case n.dflt != nil:
-		return branchy(n.dflt)
-	}
-	return false
 }
