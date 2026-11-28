@@ -7,6 +7,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/build"
 	"github.com/fantasim/canonlang/internal/diag"
+	"github.com/fantasim/canonlang/internal/source"
 )
 
 const (
@@ -32,8 +33,12 @@ func TestDefinesModeSwitch(t *testing.T) {
 	before := string(fsys[definesHeader].Data)
 	fsys["p/a/a.canon"] = file(definesOnly)
 	want := []diag.Code{diag.W8030.Def().Code, diag.W8030.Def().Code, diag.W8030.Def().Code}
-	if got := definesCodes(t, fsys, false); !slices.Equal(got, want) {
+	res := buildTree(t, fsys, build.BuildOptions{})
+	if got := codes(res.List); !slices.Equal(got, want) {
 		t.Errorf("DECISIONS 569: switched build: %v, want three strays", got)
+	}
+	if got := statusOf(t, res, "@out/cpp/a.defines.gen.h"); got != build.StatusUnchanged {
+		t.Errorf("DECISIONS 569: the defines header is %v, want unchanged", got)
 	}
 	stale := []string{"p/out/cpp/a.gen.h", "p/out/cpp/a.gen.cpp", "p/out/cpp/canon_runtime.h"}
 	for _, name := range stale {
@@ -69,12 +74,18 @@ func TestDefinesImporterFindings(t *testing.T) {
 		t.Fatal(err)
 	}
 	built := buildTree(t, fsys, build.BuildOptions{})
-	want := []diag.Code{diag.E8004.Def().Code}
-	if got := codes(checked.List); !slices.Equal(got, want) {
-		t.Errorf("DECISIONS 569: check: %v, want one finding", got)
+	bag := diag.NewBag(&source.FileSet{}, "b")
+	diag.E8004.AtDefinesOnly(source.Span{}, "a.Kind", "a").Report(bag)
+	text := bag.Findings()[0].Message
+	if len(checked.List) != 1 || len(built.List) != 1 {
+		t.Fatalf("DECISIONS 569: check %d findings, build %d, want one each", len(checked.List), len(built.List))
 	}
-	if got := codes(built.List); !slices.Equal(got, want) {
-		t.Errorf("DECISIONS 569: build: %v, want one finding", got)
+	c, b := checked.List[0], built.List[0]
+	if c.Code != b.Code || c.Message != b.Message {
+		t.Errorf("DECISIONS 569: check %s %q, build %s %q", c.Code, c.Message, b.Code, b.Message)
+	}
+	if b.Code != diag.E8004.Def().Code || b.Message != text {
+		t.Errorf("DECISIONS 569: finding %s %q, want definesOnly %q", b.Code, b.Message, text)
 	}
 }
 

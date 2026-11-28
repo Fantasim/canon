@@ -1,4 +1,4 @@
-CODEGEN.md §2.4 "Stray generated files", DECISIONS 356: a runtime file names no package; it is a stray in a directory an emit writes into but no file of the build lands in (a text emit whose one file is none).
+CODEGEN.md §2.4 "Stray generated files", DECISIONS 356: a runtime file names no package: it is a stray wherever no emit writes it (DECISIONS 569; a text emit whose one file is none).
 -- project.canon --
 project acme {
   canon: "0.1"

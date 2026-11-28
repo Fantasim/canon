@@ -23,10 +23,11 @@ func TestDefinesOnlyCppCompiles(t *testing.T) {
 	}
 	dir := t.TempDir()
 	unit := filepath.Join(dir, "unit.cpp")
-	for name, text := range map[string][]byte{"definesonly.defines.gen.h": data, "unit.cpp": []byte(definesOnlyUnit)} { //canon:unordered files written one by one
-		if err := os.WriteFile(filepath.Join(dir, name), text, filePerm); err != nil {
-			t.Fatal(err)
-		}
+	if err := os.WriteFile(filepath.Join(dir, "definesonly.defines.gen.h"), data, filePerm); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(unit, []byte(definesOnlyUnit), filePerm); err != nil {
+		t.Fatal(err)
 	}
 	compilers, include := cxx.Toolchain(t)
 	obj := filepath.Join(dir, "out.o")
