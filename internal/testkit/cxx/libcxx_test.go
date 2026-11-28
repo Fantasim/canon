@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync"
 	"testing"
 )
 
@@ -79,4 +80,43 @@ func findLibcxxRow(t *testing.T, compilers []string) string {
 		}
 	}
 	return ""
+}
+
+const (
+	// wrapperWriters is how many goroutines write the wrapper at once.
+	wrapperWriters = 64
+	// wrapperRounds is how many times the race is repeated in fresh directories.
+	wrapperRounds = 20
+)
+
+// TestLibcxxWrapperConcurrentWriters proves writers sharing one TMPDIR never fail or tear (DOCTRINE §5).
+func TestLibcxxWrapperConcurrentWriters(t *testing.T) {
+	for round := 0; round < wrapperRounds; round++ {
+		t.Setenv("TMPDIR", t.TempDir())
+		var wg sync.WaitGroup
+		errs := make(chan error, wrapperWriters)
+		for i := 0; i < wrapperWriters; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				path, err := libcxxWrapper("/usr/bin/clang++")
+				if err != nil {
+					errs <- err
+					return
+				}
+				got, err := os.ReadFile(path)
+				if err == nil && !bytes.HasPrefix(got, []byte(wrapperShebang)) {
+					err = os.ErrInvalid
+				}
+				errs <- err
+			}()
+		}
+		wg.Wait()
+		close(errs)
+		for err := range errs {
+			if err != nil {
+				t.Fatalf("round %d: %v", round, err)
+			}
+		}
+	}
 }

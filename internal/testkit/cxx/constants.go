@@ -22,12 +22,12 @@ const (
 	osDarwin  = "darwin"
 	osLinux   = "linux"
 
-	libcxxFlag       = "-stdlib=libc++"
-	wrapperDirName   = "canon-cxx-libcxx"
-	wrapperName      = "clang++-libcxx"
-	wrapperTmpSuffix = ".tmp"
-	wrapperPerm      = 0o755
-	wrapperShebang   = "#!/bin/sh\n"
+	libcxxFlag        = "-stdlib=libc++"
+	wrapperDirName    = "canon-cxx-libcxx"
+	wrapperName       = "clang++-libcxx"
+	wrapperTmpPattern = ".*.tmp"
+	wrapperPerm       = 0o755
+	wrapperShebang    = "#!/bin/sh\n"
 
 	clExe = "cl.exe"
 

@@ -1,6 +1,7 @@
 package cxx
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -68,8 +69,8 @@ func libcxxHeadersFound() bool {
 }
 
 // libcxxWrapper is the absolute path of a POSIX shell shim that runs clangxx with libcxxFlag
-// prepended to its own arguments, written once under os.TempDir() (an atomic rename guards
-// against two test binaries writing it at once).
+// prepended to its own arguments, written under os.TempDir() through a per-call unique temp
+// file and an atomic rename, so concurrent test binaries sharing one TMPDIR never interfere.
 func libcxxWrapper(clangxx string) (string, error) {
 	dir := filepath.Join(os.TempDir(), wrapperDirName)
 	if err := os.MkdirAll(dir, wrapperPerm); err != nil {
@@ -77,14 +78,29 @@ func libcxxWrapper(clangxx string) (string, error) {
 	}
 	path := filepath.Join(dir, wrapperName)
 	script := wrapperShebang + "exec " + shellQuote(clangxx) + " " + libcxxFlag + " \"$@\"\n"
-	tmp := path + wrapperTmpSuffix
-	if err := os.WriteFile(tmp, []byte(script), wrapperPerm); err != nil {
-		return "", fmt.Errorf("libc++ wrapper write: %w", err)
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		return "", fmt.Errorf("libc++ wrapper rename: %w", err)
+	if err := writeAtomic(dir, path, script); err != nil {
+		return "", err
 	}
 	return path, nil
+}
+
+// writeAtomic writes script to path through a unique temp file in dir, then renames it into place:
+// readers see the old or the new complete file, never a partial one, and writers never collide.
+func writeAtomic(dir, path, script string) error {
+	f, err := os.CreateTemp(dir, wrapperName+wrapperTmpPattern)
+	if err != nil {
+		return fmt.Errorf("libc++ wrapper write: %w", err)
+	}
+	tmp := f.Name()
+	_, werr := f.WriteString(script)
+	cerr := f.Close()
+	if err := errors.Join(werr, cerr, os.Chmod(tmp, wrapperPerm)); err != nil {
+		return errors.Join(fmt.Errorf("libc++ wrapper write: %w", err), os.Remove(tmp))
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		return errors.Join(fmt.Errorf("libc++ wrapper rename: %w", err), os.Remove(tmp))
+	}
+	return nil
 }
 
 // shellQuote wraps s in single quotes for a POSIX shell, escaping any single quote it contains.
