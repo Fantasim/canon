@@ -15,7 +15,7 @@ type nameFamily struct {
 	note           foreignNote
 }
 
-// families are the numbered families pl's generator can write, whatever the data's size (CODEGEN.md §3.5, §7.9, DECISIONS 566): Build<N> and kBulk<N> of a baked emit, Decode<N> where a class is decoded, and k<NAME>Elems<N> of each constant whose type NestedArrays takes.
+// families are the numbered families pl's generator can write, whatever the data's size (CODEGEN.md §3.5, §7.9, DECISIONS 566): Build<N> and kBulk<N> of a baked emit, Decode<N> where a class is decoded, k<NAME>Elems<N> of each constant whose type NestedArrays takes, n<N>, the loop indices of those constants' initializer lambdas (IR-DEFINETEMPS) and of a baked Build's nested arrays, and t<N>, the temporaries of a translated body in a header (R1 of CPP-OWED).
 func (pl *CppNamePlan) families() []nameFamily {
 	var out []nameFamily
 	switch {
@@ -24,13 +24,32 @@ func (pl *CppNamePlan) families() []nameFamily {
 	case len(pl.classes()) > 0:
 		out = append(out, nameFamily{prefix: CppDecode, origin: pl.p.Name})
 	}
+	nested := false
 	for _, c := range pl.p.Consts {
 		if pl.NestedArrays(c.Type) {
+			nested = true
 			out = append(out, nameFamily{prefix: pl.ElemsName(c, 0), origin: pl.p.Name + qnameSep + c.Name, first: 1, item: c, note: foreignNote{renamed: true}})
 		}
 	}
+	if nested || pl.baked() {
+		out = append(out, nameFamily{prefix: cppNestedIndex, origin: pl.p.Name}) // loop indices in a lambda body or in Build, whatever the data's size
+	}
+	if pl.writesBodies() {
+		out = append(out, nameFamily{prefix: cppTempPrefix, origin: pl.p.Name, first: 1})
+	}
 	return out
 }
+
+// writesBodies reports an emit that writes a translated body into a header: a translated package fn or method, whose temporaries are t1, t2, … (CODEGEN.md §5.10).
+func (pl *CppNamePlan) writesBodies() bool {
+	return len(pl.methods()) > 0 || slices.ContainsFunc(pl.p.Fns, func(fn *ExportFn) bool { return fn.Kind == FnTranslated })
+}
+
+// CppNestedIndex is the loop index n<depth> of a nested array's lambda or of Build (CODEGEN.md §7.9, DECISIONS 566).
+func CppNestedIndex(depth int) string { return cppNestedIndex + strconv.Itoa(depth) }
+
+// CppTemp is the temporary t<n> of a translated body (CODEGEN.md §5.10, §7.9).
+func CppTemp(n int) string { return cppTempPrefix + strconv.Itoa(n) }
 
 // familyDeclared are the project's #define names that spell a name of one of pl's numbered families, in family then name order: the generator may write any of them, so each is a fixed name pl declares (DECISIONS 566).
 func (s *stage) familyDeclared(pl *CppNamePlan) []declaredName {

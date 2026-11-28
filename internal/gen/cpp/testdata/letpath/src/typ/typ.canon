@@ -1,0 +1,18 @@
+/// Another package reading the owner's let path, in types mode.
+package typ
+
+import lib
+
+/// A row holding refs into another package's let path.
+record Row {
+  /// A text key.
+  s: ref lib.h.bag.subs
+  /// A table row.
+  t: ref lib.h.bag.rows
+  /// An optional table row.
+  u: ref lib.h.bag.rows?
+  /// A list of table rows.
+  l: [ref lib.h.bag.rows]
+}
+
+emit cpp { out: "@out/cpp/typ", namespace: "lp::typ", mode: types }

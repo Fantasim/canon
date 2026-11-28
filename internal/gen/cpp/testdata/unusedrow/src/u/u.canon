@@ -1,0 +1,40 @@
+/// Baked values whose elements write nothing: CODEGEN.md §9 (-Werror).
+package u
+
+/// An option, its only field absent.
+record Opt {
+  /// A number, maybe.
+  a: Int?
+}
+
+/// A shape; the circle's only field is absent.
+variant Shape {
+  /// A circle.
+  circle {
+    /// Its radius, maybe.
+    r: Int?
+  }
+  /// A dot.
+  dot
+}
+
+/// A record holding a list of options and a shape and a list of shapes.
+record Holder {
+  /// Options.
+  xs: [Opt]
+  /// A shape.
+  shape: Shape
+  /// Shapes.
+  shapes: [Shape]
+}
+
+/// A list of options of nothing.
+let opts: [Opt] = [Opt {}, Opt {}]
+
+/// A list of shapes of nothing.
+let shapes: [Shape] = [Shape.circle {}, Shape.dot]
+
+/// A holder.
+let holder: Holder = Holder { xs: [Opt {}], shape: Shape.circle {}, shapes: [Shape.circle {}] }
+
+emit cpp { out: "@out/cpp/u", namespace: "ur::u", mode: baked }

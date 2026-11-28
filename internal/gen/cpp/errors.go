@@ -272,7 +272,6 @@ const (
 	nulText               = "\x00"
 	// sizedTableMin is the fewest entries of an enum table written as sized views (DECISIONS 392).
 	sizedTableMin     = 1024
-	nestedIndexFormat = "n%d"
 	nestedOuter       = "[]"
 	nestedInner       = "[&]"
 	sliceRangeFormat  = "%s(%s + %s, %s + %s)"
@@ -470,7 +469,7 @@ const (
 // Control flow of a translated function (CONFORMANCE.md §2.5; CODEGEN.md §5.10).
 const (
 	varLocalFormat      = "%s %s = %s;"
-	stringVarFormat     = "std::string %s(%s);"
+	stringVarFormat     = "std::string %s = std::string(%s);"
 	defaultOpen         = "default: {"
 	breakStmt           = "break;"
 	continueStmt        = "continue;"
@@ -492,9 +491,3 @@ const (
 	gotoWord        = "goto"
 	labelMark       = ":"
 )
-
-// The identifiers generated code writes unqualified in a translated body, beside the plan's names (CODEGEN.md §3.4).
-var fixedIdents = []string{
-	"int8_t", "int16_t", "int32_t", "int64_t", "uint8_t", "uint16_t", "uint32_t", "uint64_t", "size_t", "double", "float", "bool",
-	ir.CppToName, ir.CppToWire, ir.CppIsRetired, ir.CppIsKnown, ir.CppToCode,
-}

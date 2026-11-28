@@ -1,0 +1,32 @@
+DECISIONS 566 (D-DEFINEFAMILIES), IR-DEFINETEMPS: the loop indices n<N> the generator writes in a header, in the body of the initializer lambda of a constant of two container levels, are names of the generated code a foreign #define breaks (`#define n0` rewrites the loop index), so a #define spelled n<N> met by a package whose emit holds such a constant is E8005 foreignFixed whatever the constant's size, as the numbered families are; a flat constant has no lambda, so a package holding only one is no finding.
+-- a/a.canon --
+package a
+
+/// Words; the defines keep the names.
+enum Word @cpp(defines: "") {
+  /// Spelled like a lambda's loop index.
+  n0
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: types }
+-- b/b.canon --
+package b
+
+/// Nested, two elements: no arrays at this size, the family is judged by the type.
+const PRIMES = [[2], [3]]
+
+emit cpp { out: "@features/b", namespace: "b", mode: types }
+-- c/c.canon --
+package c
+
+/// Flat: no initializer lambda.
+const FLAT = [1, 2, 3]
+
+emit cpp { out: "@features/c", namespace: "c", mode: types }
+-- selected.txt --
+a b c
+-- findings.txt --
+error[E8005]  b/b.canon:6:6
+  n0 is declared by the generator for b and written as a #define for a.Word.n0, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
+
+1 error, 0 warnings in 3 packages (…)

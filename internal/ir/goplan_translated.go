@@ -80,7 +80,7 @@ func (pl *GoNamePlan) declareLocals(p *GoPure) {
 		if !optional {
 			return ""
 		}
-		return pl.pureLocal(sc, p, p.Locals[name]+goOKSuffix)
+		return pl.pureLocalOf(sc, p, p.Locals[name]+goOKSuffix, name)
 	}
 	for _, r := range fn.Reads {
 		p.OKs = append(p.OKs, ok(r.Optional, r.Name))
@@ -135,14 +135,19 @@ func goLowerFirst(goName string) string {
 
 // pureLocal is a Canon name as a local of the pure function, escaped once when reserved there: a keyword, a predeclared identifier, a standard package (unconditionally, log-2026-09-24), an imported Canon package, `self`, a package-level name the body may use, or the pure function itself (CODEGEN.md §3.4); an escaped name reserved too is E8005 like an escaped import (decision 182). No @go(name:) renames a parameter, a read or a body local, so two that meet are E8005 `derived` (DECISIONS 305, 442).
 func (pl *GoNamePlan) pureLocal(sc *nameScope, p *GoPure, name string) string {
+	return pl.pureLocalOf(sc, p, name, name)
+}
+
+// pureLocalOf is pureLocal for a name built on the Canon name of another local, an optional's presence local `xOk` on `x`: the E8005 it meets names that declaration, so a parameter spelled `xOk` is a pair of two names, never one name twice.
+func (pl *GoNamePlan) pureLocalOf(sc *nameScope, p *GoPure, name, canon string) string {
 	local := name
 	if pl.pureReserved(p, name) {
 		local = name + underscore
 		if pl.pureReserved(p, local) {
-			pl.problems = append(pl.problems, GoNameProblem{Kind: GoCollision, Scope: sc.what, Name: local, First: local, Origin: p.origin + qnameSep + name, Item: p.fn})
+			pl.problems = append(pl.problems, GoNameProblem{Kind: GoCollision, Scope: sc.what, Name: local, First: local, Origin: p.origin + qnameSep + canon, Item: p.fn})
 		}
 	}
-	pl.noteDeclared(sc, local, foreignNote{derived: true}, func() { pl.declare(sc, local, p.origin+qnameSep+name, p.fn) })
+	pl.noteDeclared(sc, local, foreignNote{derived: true}, func() { pl.declare(sc, local, p.origin+qnameSep+canon, p.fn) })
 	return local
 }
 
@@ -191,6 +196,14 @@ func (pl *GoNamePlan) memberNames(t Type) {
 	}
 }
 
+// okField is the vector field of a presence local, "" when there is none, declared for the Canon name it belongs to.
+func okField(field func(canon, local string) string, canon, local string) string {
+	if local == "" {
+		return ""
+	}
+	return field(canon, local)
+}
+
 // declareVectorFields names the test's vector struct fields: each input's local, with `_` when it is want or code, the template's own fields (CONFORMANCE.md §7.2), and the test's *testing.T, escaped once against the imported Canon packages.
 func (pl *GoNamePlan) declareVectorFields(p *GoPure) {
 	sc, fn := pl.scope(p.Test+" vectors"), p.fn
@@ -212,24 +225,22 @@ func (pl *GoNamePlan) declareVectorFields(p *GoPure) {
 		pl.declare(sc, local, p.origin+qnameSep+canon, fn)
 		return local
 	}
-	for i, r := range fn.Reads {
+	for _, r := range fn.Reads {
 		p.Fields = append(p.Fields, field(r.Name, p.Locals[r.Name]))
-		ok := ""
-		if p.OKs[i] != "" {
-			ok = field(p.Locals[r.Name]+goOKSuffix, p.OKs[i])
-		}
-		p.FieldOKs = append(p.FieldOKs, ok)
 	}
-	for i, prm := range fn.Params {
-		col, ok := "", ""
-		switch {
-		case structured(prm.Type): // its reads are its columns (CONFORMANCE.md §7.2)
-		case p.ParamOKs[i] != "":
-			col, ok = field(prm.Name, p.Locals[prm.Name]), field(p.Locals[prm.Name]+goOKSuffix, p.ParamOKs[i])
-		default:
+	for _, prm := range fn.Params {
+		col := ""
+		if !structured(prm.Type) { // its reads are its columns (CONFORMANCE.md §7.2)
 			col = field(prm.Name, p.Locals[prm.Name])
 		}
-		p.Fields, p.ParamFieldOKs = append(p.Fields, col), append(p.ParamFieldOKs, ok)
+		p.Fields = append(p.Fields, col)
+	}
+	// the presence columns follow, reads then parameters, as declareLocals declares the presence locals, so a pair meeting in both scopes is one finding (decision 203)
+	for i, r := range fn.Reads {
+		p.FieldOKs = append(p.FieldOKs, okField(field, r.Name, p.OKs[i]))
+	}
+	for i, prm := range fn.Params {
+		p.ParamFieldOKs = append(p.ParamFieldOKs, okField(field, prm.Name, p.ParamOKs[i]))
 	}
 	local, ok := pl.local(goTestingLocal)
 	if !ok {

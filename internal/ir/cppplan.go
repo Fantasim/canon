@@ -1,6 +1,7 @@
 package ir
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -9,6 +10,7 @@ import (
 
 // CppNamePlan is every C++ name gen/cpp declares for a package and its cpp emit in data or types mode, per scope (CODEGEN.md §3.3–§3.5, §5, §7.2, §7.7): the namespace, detail, conformance, the input namespace, each class and enum; stage E reports E8005 and E8011 from its problems (decision 37), and across the packages emitted into one namespace; gen/cpp writes its names from the lookups.
 type CppNamePlan struct {
+	fns     map[string]bool // fnNames, once built
 	p       *Package
 	e       *Emit
 	values  []*Value
@@ -72,6 +74,18 @@ func cppVerbatim(name string) string {
 	return name
 }
 
+// cppParamName is a parameter or read of a translated fn or lookup as C++ spells it: verbatim, with `_` added when generated code writes the name bare beside it, an integer type, `size_t` or a helper (CODEGEN.md §3.4). gen/cpp spells a parameter, a read and a vector field so; a `@cpp(name:)` renames none of them.
+func cppParamName(name string) string {
+	out := cppVerbatim(name)
+	if cppWrittenIdents[name] && out == name {
+		out += underscore
+	}
+	return out
+}
+
+// CppWrittenIdents are the identifiers generated C++ writes unqualified beside the plan's names, sorted: the names a parameter, a read, a local and a constant are escaped against (CODEGEN.md §3.4).
+func CppWrittenIdents() []string { return slices.Sorted(maps.Keys(cppWrittenIdents)) }
+
 func cppOverride(n NameOptions, derived string) string {
 	if n.Name != "" {
 		return n.Name
@@ -118,7 +132,9 @@ func (pl *CppNamePlan) KindMember(c *Case) string {
 }
 
 // ConstName is a constant, verbatim or its @cpp(name:) (CODEGEN.md §3.3).
-func (pl *CppNamePlan) ConstName(c *Const) string { return cppOverride(c.Cpp, cppVerbatim(c.Name)) }
+func (pl *CppNamePlan) ConstName(c *Const) string {
+	return cppOverride(c.Cpp, cppParamName(c.Name))
+}
 
 // valueOrigin is value v as messages name it, qualified by the package.
 func (pl *CppNamePlan) valueOrigin(v *Value) string { return pl.p.Name + qnameSep + v.Name }

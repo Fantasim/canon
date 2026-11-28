@@ -1,0 +1,26 @@
+DECISIONS 305, 442 (IR-ESCAPECLASH): a parameter escaped where Go reserves it (`len` → `len_`, `rt` → `rt_`) meeting a body local spelled like
+the escape is E8005 `derived`, renamed in Canon, never a malformed IR at the generator: no @go(name:) renames a parameter or a local.
+-- a/a.canon --
+package a
+
+/// A parameter named like a Go builtin, a local named like its escape.
+export fn esc(len: Int, x: Int) -> Int {
+  let len_ = len + 1
+  return len_ + x
+}
+
+/// The same for the runtime package's name.
+export fn esr(rt: Int, x: Int) -> Int {
+  let rt_ = rt + 1
+  return rt_ + x
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E8005]  a/a.canon:4:11
+  go: len_ is generated for both a.esc.len and a.esc.len_, and @go(name:) renames neither; rename one of them in Canon
+
+error[E8005]  a/a.canon:10:11
+  go: rt_ is generated for both a.esr.rt and a.esr.rt_, and @go(name:) renames neither; rename one of them in Canon
+
+2 errors, 0 warnings in 1 package (…)

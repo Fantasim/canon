@@ -1,0 +1,22 @@
+DECISIONS 442 (IR-ESCAPECLASH), CODEGEN.md §3.4 ruling of CPP-OWED: a record method that is a lookup is spelled as a package fn is: parameters `size_t` and `size_t_` meet after the escape, E8005 `derived`, in every mode (here baked).
+-- a/a.canon --
+package a
+
+/// A grade.
+enum Grade { low, high }
+
+/// A record with a lookup method.
+record Item {
+  /// Its grade.
+  g: Grade
+
+  /// A lookup over a grade and a Bool.
+  export fn pick(size_t: Grade, size_t_: Bool) -> Int { return match size_t { low => 1, high => 2 } }
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: baked }
+-- findings.txt --
+error[E8005]  a/a.canon:12:13
+  cpp: size_t_ is generated for both a.Item.pick.size_t and a.Item.pick.size_t_, and @cpp(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 1 package (…)

@@ -1,0 +1,25 @@
+DECISIONS 525 (D-OPTPARAM), 442 (IR-ESCAPECLASH): an optional read `o` is two Go locals, `o` and its presence `oOk`; a parameter spelled `oOk`
+meets the second: E8005 `derived`, naming the read and the parameter, never a malformed IR at the generator.
+-- a/a.canon --
+package a
+
+/// A record with an optional field.
+record R {
+  /// The optional.
+  o: Int?
+
+  /// Reads o beside a parameter named like its presence local.
+  export fn f(self, oOk: Int) -> Int { return (o ?? 0) + oOk }
+}
+
+/// A value of it.
+let v: R = { o: 1 }
+
+test "f" { expect v.f(2) == 3 }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E8005]  a/a.canon:9:13
+  go: oOk is generated for both a.R.f.oOk and a.R.f.o, and @go(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 1 package (…)

@@ -2,6 +2,7 @@ package ir
 
 import (
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/fantasim/canonlang/internal/check"
@@ -177,6 +178,9 @@ var goImportNames = nameSet(GoRT, goJSON, goFmt, goIter, "os", "filepath", goAto
 
 // cppOwnNames are the namespaces generated C++ declares itself, beside check's (CODEGEN.md §3.4).
 var cppOwnNames = nameSet(cppDetail, cppConformance)
+
+// cppWrittenIdents are the identifiers generated C++ writes unqualified beside the plan's names, an integer type or a helper: a constant named so is escaped (CODEGEN.md §3.4), as gen/cpp escapes a parameter of that name.
+var cppWrittenIdents = nameSet(append(strings.Fields("int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t uint64_t size_t double float bool"), CppToName, CppToWire, CppIsRetired, CppIsKnown, CppToCode)...)
 
 // The fixed members of gen/cpp's classes and conformance namespace (CODEGEN.md §5, §7.2).
 var (

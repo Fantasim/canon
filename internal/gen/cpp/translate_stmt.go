@@ -60,19 +60,26 @@ func (t *tr) refName(name string) string {
 			return n
 		}
 	}
-	return verbatim(name)
+	return t.g.fnParam(name)
 }
 
 // declName is the C++ name of a local declared with init: its own, unless init reads a name it shadows (`let n = n + 1`, whose C++ form would read the new variable) or the name is one the body writes bare or the file declares, then a fresh temporary (CODEGEN.md §3.4).
 func (t *tr) declName(name string, init ir.PExpr) string {
 	out := verbatim(name)
-	if t.probing || t.mentions(init, name) || t.written[out] || t.g.takenNames()[out] {
+	if t.probing || t.mentions(init, name) || t.written[out] || t.g.takenNames()[out] || t.spelledByParam(out, name) {
 		out = t.temp()
 	}
 	if len(t.scopes) > 0 {
 		t.scopes[len(t.scopes)-1][name] = out
 	}
 	return out
+}
+
+// spelledByParam reports a parameter or read of another Canon name that C++ spells out: an escaped one (`int` is `int_`) is no name the body writes bare, so a local `int_` would redeclare it.
+func (t *tr) spelledByParam(out, name string) bool {
+	same := func(canon string) bool { return canon != name && t.g.fnParam(canon) == out }
+	return slices.ContainsFunc(t.fn.Params, func(p *ir.Param) bool { return same(p.Name) }) ||
+		slices.ContainsFunc(t.fn.Reads, func(r *ir.Read) bool { return same(r.Name) })
 }
 
 // mentions reports a read of name, a local, a parameter or a read of self, in n.

@@ -1,0 +1,22 @@
+/// A String local that is one interpolation: C++'s most vexing parse.
+package v
+
+/// A `let` of one interpolation.
+export fn letOne(a: String) -> String {
+  let x1: String = "{a}"
+  return x1
+}
+
+/// A `var` of one interpolation.
+export fn varOne(a: String) -> String {
+  var y: String = "{a}"
+  y = "{y}"
+  return y
+}
+
+test "one interpolation" {
+  expect letOne("hi") == "hi"
+  expect varOne("yo") == "yo"
+}
+
+emit cpp { out: "@out/cpp/v", namespace: "vx::v", mode: baked }

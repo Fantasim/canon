@@ -35,7 +35,7 @@ func (g *gen) paramRead(fn *ir.ExportFn, r *ir.Read) string {
 		return cppInvalid
 	}
 	p := fn.Params[i]
-	w := &walk{g: g, fn: fn, cur: verbatim(p.Name), leaf: p.Type}
+	w := &walk{g: g, fn: fn, cur: g.fnParam(p.Name), leaf: p.Type}
 	if p.Type.Kind == types.Optional {
 		w.leaf, w.pending = *p.Type.Elem, true
 	}
@@ -175,7 +175,7 @@ func (w *walk) freeStep() string {
 	for {
 		name := fmt.Sprintf(stepVarFormat, w.n)
 		w.n++
-		if w.fn == nil || !slices.ContainsFunc(w.fn.Params, func(p *ir.Param) bool { return verbatim(p.Name) == name }) {
+		if w.fn == nil || !slices.ContainsFunc(w.fn.Params, func(p *ir.Param) bool { return w.g.fnParam(p.Name) == name }) {
 			return name
 		}
 	}

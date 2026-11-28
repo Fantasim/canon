@@ -2387,6 +2387,7 @@ var Registry = []Def{
 		Code: "E8011", Severity: Error, Package: "ir",
 		Variants: []Variant{
 			{Name: "override", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "target", Type: ArgTypeName}}, Template: "{name} is not a valid {target} identifier for @{target}(name:)"},
+			{Name: "written", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "target", Type: ArgTypeName}}, Template: "{name} is a name the generated {target} code writes bare: choose another @{target}(name:)"},
 			{Name: "unexported", Args: []Arg{{Name: "name", Type: ArgTypeText}}, Template: "{name} is not exported: an @go(name:) override starts with an upper-case letter"},
 			{Name: "derived", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "{name}, the {target} name derived for {origin}, is not a valid identifier"},
 			{Name: "reserved", Args: []Arg{{Name: "name", Type: ArgTypeText}, {Name: "origin", Type: ArgTypeName}}, Template: "{name}, the C++ name derived for {origin}, is a keyword or a reserved name"},
@@ -7596,24 +7597,29 @@ func (codeE8011) AtOverride(span source.Span, name string, target string) *Build
 	return newBuilder(&Registry[269], 0, span, name, target)
 }
 
+// AtWritten reports: {name} is a name the generated {target} code writes bare: choose another @{target}(name:)
+func (codeE8011) AtWritten(span source.Span, name string, target string) *Builder {
+	return newBuilder(&Registry[269], 1, span, name, target)
+}
+
 // AtUnexported reports: {name} is not exported: an @go(name:) override starts with an upper-case letter
 func (codeE8011) AtUnexported(span source.Span, name string) *Builder {
-	return newBuilder(&Registry[269], 1, span, name)
+	return newBuilder(&Registry[269], 2, span, name)
 }
 
 // AtDerived reports: {name}, the {target} name derived for {origin}, is not a valid identifier
 func (codeE8011) AtDerived(span source.Span, name string, origin string, target string) *Builder {
-	return newBuilder(&Registry[269], 2, span, name, origin, target)
+	return newBuilder(&Registry[269], 3, span, name, origin, target)
 }
 
 // AtReserved reports: {name}, the C++ name derived for {origin}, is a keyword or a reserved name
 func (codeE8011) AtReserved(span source.Span, name string, origin string) *Builder {
-	return newBuilder(&Registry[269], 3, span, name, origin)
+	return newBuilder(&Registry[269], 4, span, name, origin)
 }
 
 // AtMacro reports: {name}, the C++ name derived for {origin}, is a macro of the C++ standard library
 func (codeE8011) AtMacro(span source.Span, name string, origin string) *Builder {
-	return newBuilder(&Registry[269], 4, span, name, origin)
+	return newBuilder(&Registry[269], 5, span, name, origin)
 }
 
 // E8012: an emitted type or value with no representation in generated code (CODEGEN.md §4.4).

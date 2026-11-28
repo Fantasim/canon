@@ -41,10 +41,10 @@ func (g *gen) translateBody(fn *ir.ExportFn) (*tr, block) {
 func (g *gen) translator(fn *ir.ExportFn, unread map[ir.Stmt]bool) *tr {
 	t := &tr{g: g, fn: fn, used: map[string]bool{}, unread: unread, frames: []*frame{{}}}
 	for _, r := range fn.Reads {
-		t.used[verbatim(r.Name)] = true
+		t.used[t.g.fnParam(r.Name)] = true
 	}
 	for _, p := range fn.Params {
-		t.used[verbatim(p.Name)] = true
+		t.used[t.g.fnParam(p.Name)] = true
 	}
 	for _, n := range ir.Bound(fn.Body) {
 		t.used[verbatim(n)] = true
@@ -56,10 +56,10 @@ func (g *gen) translator(fn *ir.ExportFn, unread map[ir.Stmt]bool) *tr {
 func (t *tr) writtenBare(lines []string) map[string]bool {
 	out := bareNames(lines)
 	for _, r := range t.fn.Reads {
-		delete(out, verbatim(r.Name))
+		delete(out, t.g.fnParam(r.Name))
 	}
 	for _, p := range t.fn.Params {
-		delete(out, verbatim(p.Name))
+		delete(out, t.g.fnParam(p.Name))
 	}
 	return out
 }
@@ -83,7 +83,7 @@ func (t *tr) temp() string {
 		if t.probing {
 			return fmt.Sprintf(probeTempFormat, t.temps)
 		}
-		name := fmt.Sprintf(tempFormat, t.temps)
+		name := ir.CppTemp(t.temps)
 		if !t.used[name] && !t.g.takenNames()[name] && !t.written[name] {
 			return name
 		}
@@ -229,7 +229,7 @@ func (t *tr) param(i int) string {
 		t.g.fail(fmt.Errorf("%w: parameter %d of %s", ErrMalformed, i, t.g.at))
 		return cppInvalid
 	}
-	return verbatim(t.fn.Params[i].Name)
+	return t.g.fnParam(t.fn.Params[i].Name)
 }
 
 func (t *tr) read(i int) string {
@@ -237,7 +237,7 @@ func (t *tr) read(i int) string {
 		t.g.fail(fmt.Errorf("%w: read %d of %s", ErrMalformed, i, t.g.at))
 		return cppInvalid
 	}
-	return verbatim(t.fn.Reads[i].Name)
+	return t.g.fnParam(t.fn.Reads[i].Name)
 }
 
 func (t *tr) unary(x *ir.Unary, b *block) string {

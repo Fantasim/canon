@@ -158,7 +158,7 @@ func (pl *CppNamePlan) declareVectors(sc *nameScope, m cppMethod) {
 	fields.hidden = pl.signatureTypes(fn)
 	own := vectorOwn(fn, "")
 	for _, in := range vectorInputs(fn) {
-		field := cppVerbatim(in.name)
+		field := pl.FnParam(in.name)
 		if slices.Contains(own, in.name) {
 			field = in.name + underscore
 		}
@@ -170,6 +170,62 @@ func (pl *CppNamePlan) declareVectors(sc *nameScope, m cppMethod) {
 	for _, n := range own {
 		pl.declare(fields, n, origin, fn)
 	}
+}
+
+// declareAllParams declares the parameters of every lookup and translated fn, the methods' and the package's, in every mode (CODEGEN.md §3.4).
+func (pl *CppNamePlan) declareAllParams() {
+	for _, c := range pl.classes() {
+		_, fns := classBody(c)
+		for _, fn := range fns {
+			if fn.Kind != FnPrecomputed {
+				pl.declareParams(cppMethod{fn: fn, class: c, origin: pl.classOrigin(c) + qnameSep + fn.Name})
+			}
+		}
+	}
+	for _, fn := range pl.p.Fns {
+		if fn.Kind != FnPrecomputed {
+			pl.declareParams(cppMethod{fn: fn, origin: pl.fnOrigin(fn)})
+		}
+	}
+}
+
+// declareParams declares fn's reads and parameters as the function spells them (FnParam), a structured parameter by its reads: two that meet are E8005 `derived`, rename one of them in Canon (CODEGEN.md §3.4; DECISIONS 442). The scope is no scope of the generated files and checks no identifier: the parameter's own name is judged where it is declared.
+func (pl *CppNamePlan) declareParams(m cppMethod) {
+	sc := &nameScope{what: m.origin + goParamsSuffix, names: map[string]string{}, items: map[string]any{}}
+	for _, in := range vectorInputs(m.fn) {
+		name, origin := pl.FnParam(in.name), m.origin+qnameSep+in.name
+		pl.noteDeclared(sc, name, foreignNote{derived: true}, func() {
+			if first, ok := sc.names[name]; ok {
+				pl.collide(sc, name, first, origin, m.fn)
+				return
+			}
+			sc.names[name], sc.items[name] = origin, m.fn
+		})
+	}
+}
+
+// FnParam is a parameter or read of a translated fn or lookup as its body and signature spell it: cppParamName's, and `_` more when it is the C++ name of a package fn or the pure name of a translated method, called or not, which the body may name (`Helper(Helper)`) (CODEGEN.md §3.4).
+func (pl *CppNamePlan) FnParam(name string) string {
+	out := cppParamName(name)
+	if pl.fnNames()[out] {
+		return out + underscore
+	}
+	return out
+}
+
+// fnNames are the C++ names of the package fns and the pure names of the translated methods.
+func (pl *CppNamePlan) fnNames() map[string]bool {
+	if pl.fns != nil {
+		return pl.fns
+	}
+	pl.fns = map[string]bool{}
+	for _, fn := range pl.p.Fns {
+		pl.fns[pl.FnName(fn)] = true
+	}
+	for _, m := range pl.methods() {
+		pl.fns[pl.PureName(pl.ownerName(m), m.fn)] = true
+	}
+	return pl.fns
 }
 
 // vectorInput is one input column of a vector: a read, or a declared parameter that is not structured (its reads are its columns, CONFORMANCE.md §7.2).

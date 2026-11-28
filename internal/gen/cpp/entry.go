@@ -17,7 +17,7 @@ func structured(t ir.TypeRef) bool {
 
 // paramChecks are one declared parameter's entry checks as statements, in order (CONFORMANCE.md §2.3): a scalar's assignments, an optional's only when present, a list's elements and then its element count.
 func (g *gen) paramChecks(p *ir.Param) []string {
-	name := verbatim(p.Name)
+	name := g.fnParam(p.Name)
 	switch {
 	case p.Type.Kind == types.Optional && p.Type.Elem != nil:
 		return g.presentChecks(*p.Type.Elem, name)

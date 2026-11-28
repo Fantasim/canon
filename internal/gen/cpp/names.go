@@ -15,6 +15,9 @@ func verbatim(name string) string {
 	return name
 }
 
+// fnParam is a parameter or read of a translated fn as its body and signature spell it: the plan's (CODEGEN.md §3.4).
+func (g *gen) fnParam(name string) string { return g.pl.FnParam(name) }
+
 // member is the storage `f_` of a field or stored fn; `f__` is reserved (CODEGEN.md §3.4, §7.2).
 func (g *gen) member(name string) (string, error) {
 	if strings.HasSuffix(name, underscore) || strings.Contains(name, reservedRun) {

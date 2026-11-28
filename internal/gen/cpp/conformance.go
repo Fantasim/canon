@@ -129,7 +129,7 @@ func (g *gen) vectorSet(sc *scope, fn *ir.ExportFn, label, owner, call string) v
 
 // newInput is an input column: its field escaped with `_` when it takes an expected column's name or the code's (CONFORMANCE.md §7.2), a list's pool named by the plan.
 func (g *gen) newInput(s vectorSet, own []string, name string, t ir.TypeRef, optional bool) input {
-	in := input{name: name, field: verbatim(name), t: t, optional: optional}
+	in := input{name: name, field: g.fnParam(name), t: t, optional: optional}
 	if slices.Contains(own, name) {
 		in.field = name + underscore
 	}

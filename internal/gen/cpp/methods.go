@@ -114,9 +114,9 @@ func (g *gen) publicCall(fields []*ir.Field, fn *ir.ExportFn, pure string) (para
 		}
 	}
 	for _, p := range fn.Params {
-		decls = append(decls, g.publicParam(p.Type)+space+verbatim(p.Name))
+		decls = append(decls, g.publicParam(p.Type)+space+g.fnParam(p.Name))
 		if !structured(p.Type) {
-			args = append(args, toPure(p.Type, verbatim(p.Name)))
+			args = append(args, toPure(p.Type, g.fnParam(p.Name)))
 		}
 	}
 	call := fmt.Sprintf(helperFormat, pure, strings.Join(args, listSep))

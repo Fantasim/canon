@@ -12,7 +12,7 @@ func (g *gen) takenNames() map[string]bool {
 		return g.taken
 	}
 	m := map[string]bool{}
-	for _, n := range fixedIdents {
+	for _, n := range ir.CppWrittenIdents() {
 		m[n] = true
 	}
 	for _, t := range g.p.Types {

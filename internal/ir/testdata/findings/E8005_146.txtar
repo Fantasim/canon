@@ -1,0 +1,15 @@
+DECISIONS 442 (IR-ESCAPECLASH), CODEGEN.md §3.4 ruling of CPP-OWED: a C++ parameter named like an identifier generated code writes bare (size_t) is spelled `size_t_`; a parameter named `size_t_` meets it: E8005 `derived`, never a malformed IR at the generator.
+-- a/a.canon --
+package a
+
+/// Two parameters that meet after the escape.
+export fn f(size_t: Int(0..=9), size_t_: Int(0..=9)) -> Int { return size_t + size_t_ }
+
+test "f" { expect f(1, 2) == 3 }
+
+emit cpp { out: "@features/a", namespace: "a", mode: baked }
+-- findings.txt --
+error[E8005]  a/a.canon:4:11
+  cpp: size_t_ is generated for both a.f.size_t and a.f.size_t_, and @cpp(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 1 package (…)

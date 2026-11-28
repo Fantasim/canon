@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/check"
+	"github.com/fantasim/canonlang/internal/ir"
 )
 
 var (
@@ -90,12 +91,12 @@ func unqualified(format string) []string {
 	return out
 }
 
-// CODEGEN.md §3.4, §5.10 (DECISIONS 521): every identifier a format of the emitter writes bare is a keyword or in fixedIdents, so a local of that name is renamed; a format that writes a new one fails here.
+// CODEGEN.md §3.4, §5.10 (DECISIONS 521): every identifier a format of the emitter writes bare is a keyword or in ir.CppWrittenIdents, so a local of that name is renamed; a format that writes a new one fails here.
 func TestFixedIdentsCoverTheEmitter(t *testing.T) {
 	for _, f := range formatConsts(t) {
 		for _, id := range unqualified(f.text) {
-			if !check.IsCppKeyword(id) && !slices.Contains(fixedIdents, id) {
-				t.Errorf("%s writes %q bare: add it to fixedIdents", f.name, id)
+			if !check.IsCppKeyword(id) && !slices.Contains(ir.CppWrittenIdents(), id) {
+				t.Errorf("%s writes %q bare: add it to ir.cppWrittenIdents", f.name, id)
 			}
 		}
 	}

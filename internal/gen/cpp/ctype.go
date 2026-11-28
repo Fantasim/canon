@@ -149,7 +149,7 @@ func (g *gen) byValue(t ir.TypeRef) bool {
 	}
 }
 
-// idEnum is the id enum keying a ref: a table of this package in a baked emit, a table of another package whose cpp emit is baked in any emit of this one (CODEGEN.md §5.3, §5.8, DECISIONS 312), qualified when imported; in another package's class, as its owner lays it out (§5.14).
+// idEnum is the id enum keying a ref: a table of this package in a baked emit, a table of another package whose cpp emit is baked in any emit of this one (CODEGEN.md §5.3, §5.8, DECISIONS 312), qualified when imported; in another package's class, as its owner lays it out (§5.14); none for a ref through a let path, which ir's IDTable refuses, held by its key (the key field's type, a String for a table field).
 func (g *gen) idEnum(t ir.TypeRef) (string, bool) {
 	if g.view != "" && g.view != g.p.Name {
 		return g.viewIDEnum(t)

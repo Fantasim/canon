@@ -15,6 +15,8 @@ func (s *stage) checkOverrideNames(u *unit) {
 	for _, site := range overrideSites(u.p).sites {
 		if ok, _ := cppValidIdent(site.cpp); cpp && site.cpp != "" && !ok {
 			u.report(diag.E8011.AtOverride(s.itemSpan(site.item, source.Span{}), site.cpp, check.TargetCpp))
+		} else if cpp && cppWrittenIdents[site.cpp] { // an explicit name equal to one generated code writes bare is refused, never escaped (CODEGEN.md §3.4)
+			u.report(diag.E8011.AtWritten(s.itemSpan(site.item, source.Span{}), site.cpp, check.TargetCpp))
 		}
 		if ts && site.tsName != "" && !tsValidOverride(site) {
 			u.report(diag.E8011.AtOverride(s.itemSpan(site.item, source.Span{}), site.tsName, check.TargetTS))

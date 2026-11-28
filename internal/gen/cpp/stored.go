@@ -95,13 +95,13 @@ func (g *gen) lookupAccess(fn *ir.ExportFn, doms []domain) access {
 	index := ""
 	for i, d := range doms {
 		p := fn.Params[i]
-		arg := verbatim(p.Name)
+		arg := g.fnParam(p.Name)
 		typ := g.storage(p.Type)
 		if d.num != nil {
 			typ = cppInt64 // the translated pure type, so the parameter keeps it if the fn is ever translated (DECISIONS 530 (D-INTLOOKUP))
 		}
 		params = append(params, typ+space+arg)
-		ord := freeName(fmt.Sprintf(indexVarFormat, i), fn)
+		ord := g.freeName(fmt.Sprintf(indexVarFormat, i), fn)
 		lines = append(lines, g.ordinalLines(d, arg, ord)...)
 		index = rowMajor(index, len(d.keys), ord)
 	}
@@ -127,11 +127,11 @@ func (g *gen) ordinalLines(d domain, arg, ord string) []string {
 }
 
 // freeName is name, with `_` added until no parameter of fn is called so.
-func freeName(name string, fn *ir.ExportFn) string {
+func (g *gen) freeName(name string, fn *ir.ExportFn) string {
 	for {
 		taken := false
 		for _, p := range fn.Params {
-			taken = taken || verbatim(p.Name) == name
+			taken = taken || g.fnParam(p.Name) == name
 		}
 		if !taken {
 			return name

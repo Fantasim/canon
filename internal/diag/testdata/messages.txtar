@@ -510,6 +510,7 @@ E8009 definesEmpty: emit cpp in defines mode writes nothing: no public enum or c
 E8009 optionTwice: option resource.vocab.items of emit resource.vocab.items is given twice: keep one
 E8010 -: ordered enum resource.vocab.items has codes that do not increase in declaration order
 E8011 override: 0.9 is not a valid resource.vocab.items identifier for @resource.vocab.items(name:)
+E8011 written: 0.9 is a name the generated resource.vocab.items code writes bare: choose another @resource.vocab.items(name:)
 E8011 unexported: 0.9 is not exported: an @go(name:) override starts with an upper-case letter
 E8011 derived: 0.9, the resource.vocab.items name derived for resource.vocab.items, is not a valid identifier
 E8011 reserved: 0.9, the C++ name derived for resource.vocab.items, is a keyword or a reserved name

@@ -1,0 +1,26 @@
+DECISIONS 442 (IR-ESCAPECLASH), CODEGEN.md §3.4 ruling of CPP-OWED: the same meeting of `int` and `int_` in a data-mode emit (with emit json), which a lookup method of a record also spells.
+-- a/a.canon --
+package a
+
+/// A grade.
+enum Grade { low, high }
+
+/// A record with a lookup method.
+record Item {
+  /// Its grade.
+  g: Grade
+
+  /// A lookup over a grade and a Bool.
+  export fn pick(int: Grade, int_: Bool) -> Int { return match int { low => 1, high => 2 } }
+}
+
+/// An item.
+let it: Item = Item { g: low }
+
+emit json { out: "@features/a/json" }
+emit cpp { out: "@features/a", namespace: "a", mode: data }
+-- findings.txt --
+error[E8005]  a/a.canon:12:13
+  cpp: int_ is generated for both a.Item.pick.int and a.Item.pick.int_, and @cpp(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 1 package (…)

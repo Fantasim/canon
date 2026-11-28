@@ -982,7 +982,7 @@ inline int64_t Rescoped(int64_t x) {
 }
 
 inline std::string Echo(std::string_view s) {
-    const std::string copy(s);
+    const std::string copy = std::string(s);
     return copy;
 }
 

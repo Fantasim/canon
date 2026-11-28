@@ -512,6 +512,7 @@ var constructed = []*Builder{
 	E8009.AtOptionTwice(sampleSpan, sampleName, sampleName),
 	E8010.At(sampleSpan, sampleName),
 	E8011.AtOverride(sampleSpan, sampleText, sampleName),
+	E8011.AtWritten(sampleSpan, sampleText, sampleName),
 	E8011.AtUnexported(sampleSpan, sampleText),
 	E8011.AtDerived(sampleSpan, sampleText, sampleName, sampleName),
 	E8011.AtReserved(sampleSpan, sampleText, sampleName),

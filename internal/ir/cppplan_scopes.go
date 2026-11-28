@@ -40,6 +40,7 @@ func (pl *CppNamePlan) declareAll() {
 	pl.checkSignatures()
 	pl.declareDetail()
 	pl.declareConformance()
+	pl.declareAllParams()
 }
 
 // declareNamespaceTypes declares the enums with their helpers, ToName and ToWire once for them all (overloads, CODEGEN.md §5.2), the dependent types (§5.6), then the classes with the kind enums of variants.

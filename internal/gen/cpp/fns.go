@@ -82,11 +82,11 @@ func (g *gen) readType(r *ir.Read) string {
 func (g *gen) pureSignature(name string, fn *ir.ExportFn) string {
 	var params []string
 	for _, r := range fn.Reads {
-		params = append(params, g.readType(r)+space+verbatim(r.Name))
+		params = append(params, g.readType(r)+space+g.fnParam(r.Name))
 	}
 	for _, p := range fn.Params {
 		if !structured(p.Type) {
-			params = append(params, g.pureType(p.Type)+space+verbatim(p.Name))
+			params = append(params, g.pureType(p.Type)+space+g.fnParam(p.Name))
 		}
 	}
 	return fmt.Sprintf(signatureFormat, g.pureResult(fn.Result), name, strings.Join(params, listSep))
@@ -105,7 +105,7 @@ func (g *gen) pureFn(name string, fn *ir.ExportFn) {
 	}
 	for i, r := range fn.Reads {
 		if !anyNode(fn.Body, refersTo(i, true)) {
-			g.h.linef(1, unusedFormat, verbatim(r.Name))
+			g.h.linef(1, unusedFormat, g.fnParam(r.Name))
 		}
 	}
 	for i, p := range fn.Params {
@@ -117,7 +117,7 @@ func (g *gen) pureFn(name string, fn *ir.ExportFn) {
 			g.h.lineAt(1, c)
 		}
 		if len(checks) == 0 && !anyNode(fn.Body, refersTo(i, false)) {
-			g.h.linef(1, unusedFormat, verbatim(p.Name)) // -Wunused-parameter under -Werror (CODEGEN.md §9)
+			g.h.linef(1, unusedFormat, g.fnParam(p.Name)) // -Wunused-parameter under -Werror (CODEGEN.md §9)
 		}
 	}
 	for _, l := range b.lines {

@@ -221,7 +221,7 @@ func (g *gen) fillData(w *writer, v *ir.Value) {
 		} else {
 			g.fillRecordExcept(at{&block, depthTwo}, rowVar(depthTwo), class{rec: rec}, r, done)
 		}
-		if block.size() > head || done == nil { // a row the columns wrote whole needs no block
+		if block.size() > head { // a row the columns wrote whole, or one with nothing to write, needs no block
 			block.linef(1, closeBrace)
 			w.write(block.String())
 		}

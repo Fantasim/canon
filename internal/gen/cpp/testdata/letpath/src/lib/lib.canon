@@ -1,0 +1,93 @@
+/// A let path in C++: DECISIONS 315, 481, 567; CODEGEN.md §5.8 (a collection a let path reaches is held by its key alone, a String). Baked owner.
+package lib
+
+/// A sub with a text key.
+record T {
+  /// Its key.
+  id: String
+  /// A number.
+  w: Int
+}
+
+/// A row of the table field.
+record Q {
+  /// A number.
+  w: Int
+}
+
+/// The collections.
+record Bag {
+  /// Table rows.
+  rows: table Q
+  /// Text keys.
+  subs: [T] keyed by id
+}
+
+/// The holder.
+record Holder {
+  /// Its bag.
+  bag: Bag
+}
+
+/// The holder, the let every path starts from.
+let h: Holder = Holder {
+  bag: Bag {
+    rows: { x { w: 1 }, y { w: 2 } }
+    subs: [T { id: "a", w: 1 }, T { id: "b", w: 2 }]
+  }
+}
+
+/// A row holding refs.
+record Row {
+  /// A text key.
+  s: ref h.bag.subs
+  /// A table row.
+  t: ref h.bag.rows
+  /// An optional table row.
+  u: ref h.bag.rows?
+}
+
+/// A table of rows.
+let rows: table Row = {
+  r1 { s: a, t: x, u: y }
+  r2 { s: b, t: y }
+}
+
+/// A second row type, for rows enough to be written through arrays.
+record Big {
+  /// A text key.
+  s: ref h.bag.subs
+  /// A table row.
+  t: ref h.bag.rows
+}
+
+/// Rows enough to be written through arrays.
+let many: table Big = {
+  b0 { s: b, t: y }
+  b1 { s: a, t: x }
+  b2 { s: b, t: y }
+  b3 { s: a, t: x }
+  b4 { s: b, t: y }
+  b5 { s: a, t: x }
+  b6 { s: b, t: y }
+  b7 { s: a, t: x }
+  b8 { s: b, t: y }
+}
+
+/// A list of table rows enough to be written through an array.
+let ks: [ref h.bag.rows] = [x, y, x, y, x, y, x, y, x]
+
+/// A table row of the path.
+let c1: ref h.bag.rows = y
+
+/// A ref a precomputed fn returns.
+export fn pick() -> ref h.bag.rows { return c1 }
+
+/// A fn with vectors, so the package has a conformance run.
+export fn twice(n: Int) -> Int { return n * 2 }
+
+test "twice" {
+  expect twice(2) == 4
+}
+
+emit cpp { out: "@out/cpp/lib", namespace: "lp::lib", mode: baked }

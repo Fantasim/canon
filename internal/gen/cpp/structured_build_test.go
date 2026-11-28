@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	canonbuild "github.com/fantasim/canonlang/internal/build"
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 )
 
@@ -46,6 +47,11 @@ func stGenerate(mode string) (map[string][]byte, error) { return buildFixture(st
 
 // buildFixture builds the Canon sources under src through the real pipeline, each `mode: baked` made mode, and returns the C++ outputs by path under @out/cpp/.
 func buildFixture(src, mode string) (map[string][]byte, error) {
+	return buildFixtureAccepting(src, mode)
+}
+
+// buildFixtureAccepting is buildFixture for a fixture that holds findings of the codes given, warnings it means to have: a parameter named like a C++ type is not lowerCamel (W1003).
+func buildFixtureAccepting(src, mode string, accept ...diag.Code) (map[string][]byte, error) {
 	dir, err := os.MkdirTemp("", "cppgen-st-")
 	if err != nil {
 		return nil, err
@@ -81,6 +87,9 @@ func buildFixture(src, mode string) (map[string][]byte, error) {
 		return nil, err
 	}
 	for _, f := range res.Findings.List {
+		if slices.Contains(accept, f.Code) {
+			continue
+		}
 		return nil, fmt.Errorf("%s %s", f.Code, f.Message)
 	}
 	files := map[string][]byte{}

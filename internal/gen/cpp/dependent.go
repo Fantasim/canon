@@ -166,7 +166,7 @@ func (g *gen) dependentCase(labels []string, i int, dep *ir.Dependent, defineVal
 		}
 		g.c.linef(1, caseOpenFormat, labels[last])
 	}
-	tmp := fmt.Sprintf(tempFormat, depthTwo)
+	tmp := ir.CppTemp(depthTwo)
 	g.c.linef(depthTwo, localFormat, g.global(b.Type), tmp, g.elemInit(b.Type))
 	g.decodeValue(depthTwo, sourceVar, keyParam, leaf{t: b.Type, dst: tmp, nested: true})
 	reader := dep.Pkg != g.p.Name

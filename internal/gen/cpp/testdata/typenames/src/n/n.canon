@@ -1,0 +1,54 @@
+/// Parameters named like what generated code writes bare: CODEGEN.md §3.4, DECISIONS 442 (IR-ESCAPECLASH).
+package n
+
+/// A grade.
+enum Grade { low, high }
+
+/// A lookup over enum parameters named like unqualified types.
+export fn pick(size_t: Grade, int64_t: Grade) -> Int {
+  return match size_t {
+    low => 1
+    high => match int64_t { low => 2, high => 3 }
+  }
+}
+
+/// A lookup over a bounded integer parameter named like a type.
+export fn level(uint8_t: Int(0..=9)) -> Int { return uint8_t * 2 }
+
+/// A translated fn whose parameters are named like types.
+export fn total(int64_t: Int(0..=9), size_t: Int(0..=9), uint64_t: Int(0..=9)) -> Int {
+  var s = 0
+  for i in 0..int64_t { s = s + i * size_t + uint64_t }
+  return s
+}
+
+/// A translated fn over a list parameter named like a type.
+export fn sum(int32_t: [Int(0..=9)](..=8), size_t: Int(0..=9)) -> Int {
+  var s = 0
+  for x in int32_t { s = s + x + size_t }
+  return s
+}
+
+/// A translated fn a body calls.
+export fn helper(x: Int) -> Int { return x + 1 }
+
+/// A parameter named like the package fn its body calls: written `Helper_`.
+export fn callsHelper(Helper: Int) -> Int { return helper(Helper) * 2 }
+
+/// A parameter whose escape is a local's spelling: the local gets a temporary.
+export fn escapedLocal(int: Int, x: Int) -> Int {
+  let int_ = int + 1
+  return int_ + x
+}
+
+test "named like types" {
+  expect callsHelper(3) == 8
+  expect escapedLocal(1, 5) == 7
+  expect pick(low, high) == 2
+  expect pick(high, high) == 3
+  expect level(4) == 8
+  expect total(3, 2, 1) == 9
+  expect sum([1, 2, 3], 1) == 9
+}
+
+emit cpp { out: "@out/cpp/n", namespace: "tn::n", mode: baked }

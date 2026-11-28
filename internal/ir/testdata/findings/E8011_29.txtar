@@ -1,0 +1,16 @@
+DECISIONS 442 (IR-ESCAPECLASH), CODEGEN.md §3.4 ruling of CPP-OWED: a @cpp(name:) override equal to an identifier generated code writes bare (size_t) is refused, never escaped silently; the header would not compile.
+-- a/a.canon --
+package a
+
+/// A constant.
+@cpp(name: "size_t") const MAX = 1
+
+/// A function.
+export fn f(x: Int(0..=3)) -> Int { return x }
+
+emit cpp { out: "@features/a", namespace: "a", mode: baked }
+-- findings.txt --
+error[E8011]  a/a.canon:4:28
+  size_t is a name the generated cpp code writes bare: choose another @cpp(name:)
+
+1 error, 0 warnings in 1 package (…)

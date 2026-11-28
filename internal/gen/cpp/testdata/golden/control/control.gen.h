@@ -567,7 +567,7 @@ inline Tone Next(Tone t) {
 }
 
 inline std::string Label(Tone t, int64_t n) {
-    const std::string name([&]() -> std::string { switch (t) { case Tone::soft: { return std::string("quiet"); } default: { return std::string("tone ") + std::to_string(n); } } }());
+    const std::string name = std::string([&]() -> std::string { switch (t) { case Tone::soft: { return std::string("quiet"); } default: { return std::string("tone ") + std::to_string(n); } } }());
     return std::string(name) + "!";
 }
 

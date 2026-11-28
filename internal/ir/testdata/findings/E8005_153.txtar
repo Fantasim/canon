@@ -1,0 +1,18 @@
+DECISIONS 442 (IR-ESCAPECLASH), CODEGEN.md §3.4 ruling of CPP-OWED: a parameter named like a package fn is spelled `Helper_` (called or not); a parameter named `Helper_` meets it, E8005 `derived`.
+-- a/a.canon --
+package a
+
+/// A translated fn.
+export fn helper(x: Int) -> Int { return x + 1 }
+
+/// Two parameters that meet after the fn-name escape.
+export fn f(Helper: Int, Helper_: Int) -> Int { return helper(Helper) + Helper_ }
+
+test "f" { expect f(1, 2) == 4 }
+
+emit cpp { out: "@features/a", namespace: "a", mode: baked }
+-- findings.txt --
+error[E8005]  a/a.canon:7:11
+  cpp: Helper_ is generated for both a.f.Helper and a.f.Helper_, and @cpp(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 1 package (…)

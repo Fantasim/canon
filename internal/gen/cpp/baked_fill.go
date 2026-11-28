@@ -278,9 +278,28 @@ func (g *gen) fillVariant(a at, lhs string, t ir.TypeRef, v value.Value) {
 		return
 	}
 	local := rowVar(a.depth + 1)
+	var body writer
+	g.fillRecord(at{&body, a.depth + 1}, local, class{variant: vt, cs: cs}, r)
+	if body.size() == 0 { // every field is absent: the alternative alone
+		a.line(emplaceCaseFormat, lhs, ct.Index)
+		return
+	}
 	a.line(openBrace)
 	a.in().line(caseRefFormat, local, lhs, ct.Index)
-	g.fillRecord(a.in(), local, class{variant: vt, cs: cs}, r)
+	a.w.write(body.String())
+	a.line(closeBrace)
+}
+
+// aliased writes what fill writes of an element under a local naming it, in a block; an element that writes nothing gets no block, so no local is left unused under -Werror (CODEGEN.md §9).
+func (a at) aliased(local, elem string, fill func(at)) {
+	var body writer
+	fill(at{&body, a.depth + 1})
+	if body.size() == 0 {
+		return
+	}
+	a.line(openBrace)
+	a.in().line(rowAliasFormat, local, elem)
+	a.w.write(body.String())
 	a.line(closeBrace)
 }
 
@@ -292,10 +311,10 @@ func (g *gen) fillList(a at, lhs string, t ir.TypeRef, v value.Value) {
 		return
 	}
 	elem := g.storage(*t.Elem)
-	at := func(i int) string { return fmt.Sprintf(indexFormat, lhs, strconv.Itoa(i)) }
+	elemAt := func(i int) string { return fmt.Sprintf(indexFormat, lhs, strconv.Itoa(i)) }
 	if t.KeyedBy != nil {
 		g.keyedRows(a, lhs, t, l)
-		at = func(i int) string { return fmt.Sprintf(keyedElemFormat, elem, lhs, strconv.Itoa(i)) }
+		elemAt = func(i int) string { return fmt.Sprintf(keyedElemFormat, elem, lhs, strconv.Itoa(i)) }
 	} else {
 		a.line(resizeFormat, lhs, len(l.Elems))
 	}
@@ -304,10 +323,7 @@ func (g *gen) fillList(a at, lhs string, t ir.TypeRef, v value.Value) {
 			continue
 		}
 		local := rowVar(a.depth + 1)
-		a.line(openBrace)
-		a.in().line(rowAliasFormat, local, at(i))
-		g.fillValue(a.in(), local, *t.Elem, false, e)
-		a.line(closeBrace)
+		a.aliased(local, elemAt(i), func(in at) { g.fillValue(in, local, *t.Elem, false, e) })
 	}
 }
 

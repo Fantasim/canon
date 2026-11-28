@@ -128,7 +128,7 @@ func (n *nestedArrays) build(depth int, lo, hi string) string {
 	if depth == 0 {
 		capture = nestedOuter // a namespace-scope initializer's lambda captures nothing
 	}
-	idx := fmt.Sprintf(nestedIndexFormat, depth)
+	idx := ir.CppNestedIndex(depth)
 	last := depth == len(n.tr.levels)-1
 	if l.t.Kind == types.List && last {
 		return fmt.Sprintf(sliceRangeFormat, storage, n.leaves, lo, n.leaves, hi)
