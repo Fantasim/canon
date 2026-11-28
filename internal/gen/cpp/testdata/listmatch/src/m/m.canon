@@ -1,0 +1,31 @@
+/// A list chosen by a match, an if and a match under a for: CODEGEN.md §5.10, §9 (-Werror), CONFORMANCE.md §2.4.
+package m
+
+/// A tone.
+enum T { low, high }
+
+/// Sums a list.
+export fn sumInt(xs: [Int(0..=9)](..=8)) -> Int {
+  var s = 0
+  for x in xs { s = s + x }
+  return s
+}
+
+/// A match expression whose arms are lists.
+export fn viaMatch(t: T, xs: [Int(0..=9)](..=8), ys: [Int(0..=9)](..=8)) -> Int {
+  return sumInt(match t { low => xs, high => ys })
+}
+
+/// An if expression whose branches are lists.
+export fn viaIf(b: Bool, xs: [Int(0..=9)](..=8), ys: [Int(0..=9)](..=8)) -> Int {
+  return sumInt(if b { xs } else { ys })
+}
+
+test "list arms" {
+  expect viaMatch(low, [1, 2], [5]) == 3
+  expect viaMatch(high, [1, 2], [5]) == 5
+  expect viaIf(true, [4], [6, 6]) == 4
+  expect viaIf(false, [4], [6, 6]) == 12
+}
+
+emit cpp { out: "@out/cpp/m", namespace: "lm::m", mode: baked }

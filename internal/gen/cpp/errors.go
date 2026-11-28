@@ -480,7 +480,7 @@ const (
 	qualifiedFormat     = "%s.%s"
 	forOpenFormat       = "for (int64_t %s = %s; %s < %s; ++%s) {"
 	matchLambdaFormat   = "[&]() -> %s { %s }()"
-	lambdaDefaultFormat = "default: { %s return {}; }"
+	lambdaDefaultFormat = "default: { %s %s }"
 	signalsFormat       = "const std::uint64_t %s = canon::EvalSignals();"
 	guardOpenFormat     = "if (canon::EvalSignals() == %s) {"
 )

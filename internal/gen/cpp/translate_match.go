@@ -175,10 +175,19 @@ func (t *tr) matchExpr(x *ir.Match, b *block) string {
 		parts = append(parts, strings.Join(armOpen(a, labels[i]), space)+space+t.armValue(x.T, a)+space+closeBrace)
 	}
 	if !ir.HasDefault(x.Arms) {
-		parts = append(parts, fmt.Sprintf(lambdaDefaultFormat, t.noMember(scrutinee)))
+		parts = append(parts, fmt.Sprintf(lambdaDefaultFormat, t.noMember(scrutinee), t.zeroReturn(x.T)))
 	}
 	parts = append(parts, closeBrace)
 	return fmt.Sprintf(matchLambdaFormat, t.localType(x.T), strings.Join(parts, space))
+}
+
+// zeroReturn is the return a match lambda makes once E8304's handler has returned: `return {};` for a value, and for a list, whose lambda returns `const std::vector<T>&` so the arms copy nothing, a reference to a function-local `static const` empty vector, never to a temporary (CODEGEN.md §5.10; -Wreturn-local-addr).
+func (t *tr) zeroReturn(result ir.TypeRef) string {
+	if result.Kind != types.List {
+		return returnZeroStmt
+	}
+	name := t.temp()
+	return fmt.Sprintf(openMemberFormat, t.g.listOf(result), name) + space + fmt.Sprintf(returnFormat, name)
 }
 
 // noneValue is what a match expression on an absent optional returns: its `none` arm's, else its `_` arm's.
