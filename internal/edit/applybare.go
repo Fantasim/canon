@@ -98,7 +98,7 @@ func (a *applier) sessionVerdict(op Operation, p Path) error {
 		return a.prefixVerdict(v.snap, p, op)
 	}
 	j := v.snap.judge(res, op.Kind, "")
-	j.ctx = a.ctx
+	j.ctx, j.draft = a.ctx, a.draft // a Draft's Undo-only rows judged on the session too (V13; DECISIONS 474)
 	return a.editable(j)
 }
 

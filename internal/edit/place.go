@@ -241,14 +241,15 @@ func (x *opCtx) segmentValue(rec *value.Record, name string, key value.Value) (v
 // of variants, a field left out taking its default.
 func (x *opCtx) templateField(rec *value.Record, names []string) (value.Value, error) {
 	var cur value.Value = rec
+	seg := string(tplOpen) + strings.Join(names, string(fieldMark)) + string(tplClose) // a refusal names the segment (N2)
 	for _, name := range names {
 		r, ok := cur.(*value.Record)
 		if !ok {
-			return nil, &ValueError{Expected: pathSegment, Got: name, Detail: errTemplate.Error()}
+			return nil, &ValueError{Expected: pathSegment, Got: seg, Detail: errTemplate.Error()}
 		}
 		i := fieldIndex(fieldsOf(r.T), name)
 		if i < 0 {
-			return nil, errTemplate
+			return nil, &ValueError{Expected: pathSegment, Got: seg, Detail: detailCaseLacks} // the current case lacks it
 		}
 		cur = r.Fields[i]
 		if cur == nil {

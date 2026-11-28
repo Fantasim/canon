@@ -97,20 +97,31 @@ func retireSource(t *srcTable, p Path) error {
 }
 
 // setRootSource writes the whole of a root with no value that is no table: its initializer
-// replaced by the op's value; its inverse sets the old text back, which must be a literal
-// (API.md E19, E23).
+// replaced by the op's value; its inverse sets the old text back (rootBack).
 func setRootSource(x *opCtx, cause error) error {
 	let := x.res.root.obj.Decl().(*syntax.LetDecl)
 	f, ty := x.res.root.obj.File(), x.res.root.obj.Type()
-	old, ok := literalText(x, item{let.Value, f}, ty, nil)
-	if !ok {
-		return cause
+	if err := rootBack(x, item{let.Value, f}, ty, cause); err != nil {
+		return err
 	}
 	_, text, err := typedText(x, x.op.Value, ty, nil)
 	if err != nil {
 		return err
 	}
-	x.inverse(Operation{Kind: OpSet, Path: x.res.Canonical, Value: old})
 	x.w.addCanon(f.Src.Path, x.res.root.pkg.Path, []format.Change{{Kind: format.Replace, Node: let.Value, Text: text}})
+	return nil
+}
+
+// rootBack records the inverse of rewriting it, a root's initializer of type ty: a Set of its old text,
+// which must be a literal, else cause (API.md E19, E23); none in a Draft, which has no Undo (V13; DECISIONS 474).
+func rootBack(x *opCtx, it item, ty types.Type, cause error) error {
+	if x.a.draft {
+		return nil
+	}
+	old, ok := literalText(x, it, ty, nil)
+	if !ok {
+		return cause
+	}
+	x.inverse(Operation{Kind: OpSet, Path: x.res.Canonical, Value: old})
 	return nil
 }

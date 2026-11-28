@@ -39,16 +39,18 @@ func setCaseOp(x *opCtx) error {
 		return err
 	}
 	for j := range given.Fields {
-		if given.Set[j] && given.Fields[j] != nil {
+		if givenAt(given, j) {
 			nw.Fields[j], nw.Set[j] = given.Fields[j], true
 			x.keptFields = slices.DeleteFunc(x.keptFields, func(name string) bool { return name == nc.Fields[j].Name })
 		}
 	}
-	lit, err := x.a.sourceLit(old, x.declaredAt(len(x.res.Steps)), x.scopeAt(len(x.res.Steps), true), x.statedAt(len(x.res.Steps)))
-	if err != nil {
+	if err := x.caseHides(old, nc, given); err != nil {
 		return err
 	}
-	x.inverse(Operation{Kind: OpSet, Path: x.res.Canonical, Value: lit})
+	k := len(x.res.Steps)
+	if err := x.setBack(x.res.Canonical, old, k, x.statedAt(k)); err != nil {
+		return err
+	}
 	x.nw = nw
 	x.w.kept = x.keptCase(old, nc)
 	return x.change(nw)

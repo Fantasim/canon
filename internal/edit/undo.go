@@ -43,8 +43,11 @@ func (x *opCtx) resetUndoes() bool {
 
 // undoSet is the inverse of a Set or Reset of the path (E23): a Set of the field the edit layer's
 // literal leaves out (layerAbsent); Reset when the field was left to its default and a Reset can
-// edit it; else Set to the old value.
+// edit it; else Set to the old value. A Draft builds none, so none refuses it (V13; DECISIONS 474).
 func (x *opCtx) undoSet() error {
+	if x.a.draft {
+		return nil
+	}
 	if k, ok := x.layerAbsent(); ok && x.undoAt(k) == nil {
 		return nil
 	}
@@ -103,11 +106,20 @@ func (x *opCtx) layerAbsent() (int, bool) {
 
 // undoAt is the inverse Set of the value at cursor k as it was (E23).
 func (x *opCtx) undoAt(k int) error {
-	lit, err := x.a.sourceLit(x.valueAt(k), x.declaredAt(k), x.scopeAt(k, true), stated{})
+	return x.setBack(x.pathAt(k), x.valueAt(k), k, stated{})
+}
+
+// setBack records the inverse Set of path to v, the value at cursor k, its tokens at written as they
+// were (E23); none in a Draft, which builds no Undo (V13; DECISIONS 474).
+func (x *opCtx) setBack(path string, v value.Value, k int, at stated) error {
+	if x.a.draft {
+		return nil
+	}
+	lit, err := x.a.sourceLit(v, x.declaredAt(k), x.scopeAt(k, true), at)
 	if err != nil {
 		return err
 	}
-	x.inverse(Operation{Kind: OpSet, Path: x.pathAt(k), Value: lit})
+	x.inverse(Operation{Kind: OpSet, Path: path, Value: lit})
 	return nil
 }
 
@@ -151,6 +163,9 @@ func (x *opCtx) addInverse(seg Seg) {
 // wholeInverse is the inverse of adding an item to a collection its JSON source writes whole,
 // which keeps no position: Set of the collection as it was (E23; WIRE.md 5.3).
 func (x *opCtx) wholeInverse() error {
+	if x.a.draft {
+		return nil // no Undo (V13; DECISIONS 474)
+	}
 	k := len(x.res.Steps)
 	lit, err := x.a.sourceLit(x.res.Target, x.declaredAt(k), x.scopeAt(k, true), x.statedAt(k))
 	if err != nil {

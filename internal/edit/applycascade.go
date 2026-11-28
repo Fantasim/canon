@@ -202,14 +202,9 @@ func (a *applier) dropResolved(c fieldCheck, res resolution) error {
 	if err != nil {
 		return err
 	}
-	j := a.snap.judge(res, OpSet, a.env.EditLayer)
-	a.unread = nil
-	back, err := a.sourceLit(res.Target, c.f.Type, fieldRules(c.f), statedBy(j.last())) // as E23 carries it, in the scope the inverse reads
+	back, err := a.dropInverse(c, res)
 	if err != nil {
 		return err
-	}
-	if err := a.takeUnread(j.editable().Mode); err != nil {
-		return &cascadeError{record: c.t.path, drivers: c.drivers(), err: err} // an inverse no operation applies (DECISIONS 466, 474)
 	}
 	if err := a.run(dropOp(c)); err != nil {
 		if errors.Is(err, ErrNotEditable) {
@@ -219,6 +214,24 @@ func (a *applier) dropResolved(c fieldCheck, res resolution) error {
 	}
 	a.reportDrop(c, raw, back)
 	return nil
+}
+
+// dropInverse is the value the inverse of dropping c's field, at res, sets back, as E23 carries it in the
+// scope the inverse reads; none in a Draft, which builds no Undo (V13; DECISIONS 474).
+func (a *applier) dropInverse(c fieldCheck, res resolution) (Lit, error) {
+	if a.draft {
+		return nil, nil
+	}
+	j := a.snap.judge(res, OpSet, a.env.EditLayer)
+	a.unread = nil
+	back, err := a.sourceLit(res.Target, c.f.Type, fieldRules(c.f), statedBy(j.last()))
+	if err != nil {
+		return nil, err
+	}
+	if err := a.takeUnread(j.editable().Mode); err != nil {
+		return nil, &cascadeError{record: c.t.path, drivers: c.drivers(), err: err} // an inverse no operation applies (DECISIONS 466, 474)
+	}
+	return back, nil
 }
 
 // reportDrop reports c's value as Dropped, raw its wire; its inverse gives back, after the

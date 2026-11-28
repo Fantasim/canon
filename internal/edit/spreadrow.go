@@ -10,9 +10,9 @@ import (
 
 // spreadRow is a base op writing a field a spread supplies or into it, or a base Set, Reset or SetCase of a
 // whole record or case beside a spread, when an active layer amends such a field on the spread's source or below it: the
-// write and its E23 inverse make it explicit, hiding the layer's value (API.md E22, W9, W10; DECISIONS 466).
+// write and its E23 inverse hide the layer's value (API.md E22, W9, W10; DECISIONS 466); a Draft's SetCase, caseHides' (474).
 func spreadRow(j *judge) Reason {
-	if j.layer != "" || len(j.s.a.Layers()) == 0 {
+	if j.layer != "" || len(j.s.a.Layers()) == 0 || j.draft && j.op == OpSetCase {
 		return ReasonNone
 	}
 	layer, hit := j.spreadFieldLayer()
@@ -34,7 +34,7 @@ func (j *judge) spreadFieldLayer() (string, bool) {
 	if n == 0 || j.last().state != stSpread {
 		return "", false
 	}
-	return j.s.spreadsAmend(braceOf(j.cur[n-1].node), []Seg{j.res.Steps[n-1].Seg})
+	return j.s.spreadsAmend(braceOf(j.cur[n-1].node), [][]Seg{{j.res.Steps[n-1].Seg}})
 }
 
 // spreadRecordLayer is the layer amending a field a spread supplies to the record at the path, for
@@ -45,17 +45,17 @@ func (j *judge) spreadRecordLayer() (string, bool) {
 	if j.op != OpSet && j.op != OpReset && j.op != OpSetCase || !ok || c.state != stTree || c.mode != ModeCanon || !hasSpread(c.node) {
 		return "", false
 	}
-	var fields []Seg
+	var fields [][]Seg
 	for _, f := range fieldsOf(rec.T) {
 		if f.Input == nil && fieldItem(c.node, f.Name) == nil {
-			fields = append(fields, Seg{Kind: SegField, Name: f.Name})
+			fields = append(fields, []Seg{{Kind: SegField, Name: f.Name}})
 		}
 	}
 	return j.s.spreadsAmend(braceOf(c.node), fields)
 }
 
-// spreadsAmend is the active layer amending one of fields on the source of a spread of lit.
-func (s *Snapshot) spreadsAmend(lit *syntax.BraceLit, fields []Seg) (string, bool) {
+// spreadsAmend is the active layer amending one of field paths fields on the source of a spread of lit.
+func (s *Snapshot) spreadsAmend(lit *syntax.BraceLit, fields [][]Seg) (string, bool) {
 	if lit == nil {
 		return "", false
 	}
@@ -65,7 +65,7 @@ func (s *Snapshot) spreadsAmend(lit *syntax.BraceLit, fields []Seg) (string, boo
 			continue
 		}
 		for _, f := range fields {
-			if layer, amended := s.amendsBelow(sp.X, f); amended {
+			if layer, amended := s.amendsBelow(sp.X, f...); amended {
 				return layer, true
 			}
 		}
@@ -73,14 +73,14 @@ func (s *Snapshot) spreadsAmend(lit *syntax.BraceLit, fields []Seg) (string, boo
 	return "", false
 }
 
-// amendsBelow is the active layer whose line can change field of the value spread expression e
-// names, following that field through every spread and let the base reads it from (spreadLayer).
-func (s *Snapshot) amendsBelow(e syntax.Expr, field Seg) (string, bool) {
+// amendsBelow is the active layer whose line can change the field at path of the value spread expression
+// e names, following that field through every spread and let the base reads it from (spreadLayer).
+func (s *Snapshot) amendsBelow(e syntax.Expr, path ...Seg) (string, bool) {
 	r, segs, ok := s.spreadSource(syntax.Unparen(e))
 	if !ok {
 		return "", false
 	}
-	return s.spreadLayer(r, append(segs, field), map[string]bool{})
+	return s.spreadLayer(r, append(segs, path...), map[string]bool{})
 }
 
 // spreadLayer is the active layer with a line on, above or below field path segs of root r, or on

@@ -22,9 +22,12 @@ func (t *srcTable) write(ch format.Change) {
 }
 
 // oldText is the text of n in the named entry's file, which an inverse carries back: none for a
-// value the analysis holds in error, which no op can write (API.md E22; DECISIONS 273, 309); the
-// root's refusal for any other text an inverse cannot carry (E19).
+// value the analysis holds in error, which no op can write (API.md E22; DECISIONS 273, 309), nor in a
+// Draft (V13; 474); the root's refusal for any other text an inverse cannot carry (E19).
 func (t *srcTable) oldText(n syntax.Node, ty types.Type, scope *types.Field) (Source, error) {
+	if t.x.a.draft {
+		return "", nil
+	}
 	it := item{n, t.node().file}
 	text, ok := literalText(t.x, it, ty, scope)
 	sp := it.file.Span(n)

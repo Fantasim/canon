@@ -226,7 +226,7 @@ func (j *judge) editable() Editability {
 	switch {
 	case j.layer == "":
 		return Editability{Mode: c.mode, File: j.s.display(c.span.File), Span: c.span}
-	case c.layer == j.layer && j.removeUnrestored(): // never inside a JSON file the amendment loads (layerRow)
+	case c.layer == j.layer && !j.draft && j.removeUnrestored(): // never inside a JSON file the amendment loads (layerRow)
 		return Editability{Reason: ReasonComputed, way: j.wayOut(ReasonComputed)}
 	case c.layer == j.layer:
 		return Editability{Mode: ModeCanon, File: j.s.display(c.span.File), Span: c.span}
@@ -262,7 +262,7 @@ func (j *judge) removeUnrestored() bool {
 
 // staticVerdict is e, as Apply reads the edit layer's line the session does not show: `computed`
 // when no Source states the line's part the edit rewrites (W11a; DECISIONS 273, 462), `layer` for
-// a Remove of a list element inside it, which a line names no entry of (API.md W11).
+// a Remove inside it of no entry (W11), of a list element but in a Draft (W5; DECISIONS 273, 474).
 func (j *judge) staticVerdict(e Editability) Editability {
 	if e.Mode == ModeNone {
 		return e
@@ -280,6 +280,10 @@ func (j *judge) staticVerdict(e Editability) Editability {
 	switch j.res.parent(k - 1).(type) {
 	case *value.Table, *value.Map:
 		return e
+	case *value.List:
+		if j.draft {
+			return e
+		}
 	}
 	return Editability{Reason: ReasonLayer}
 }
@@ -343,9 +347,10 @@ func isKeyOf(coll value.Value, f *types.Field) bool {
 }
 
 // computedRow is a walk that left the source tree; at an expression node of the edit layer's line,
-// an op that does not replace or remove it is layerRow's (DECISIONS 462).
+// an op that does not replace or remove it is layerRow's (DECISIONS 462), and a Draft's Set of it is
+// not refused: only its Undo cannot write the node back (7.2; DECISIONS 273, 474).
 func computedRow(j *judge) Reason {
-	if j.site() == siteExprNode && !replaces(j.op) {
+	if j.site() == siteExprNode && (!replaces(j.op) || j.draft && j.op == OpSet) {
 		return ReasonNone
 	}
 	return onState(j, stComputed, ReasonComputed)

@@ -63,14 +63,14 @@ func (j *judge) noLiteral(f *syntax.File, line *syntax.Amendment) bool {
 
 // lineRow is computed for an edit whose Undo would write back an edit-layer line no Source states
 // (DECISIONS 273): a Set, Reset or Remove of the path's own line or of a load nested in a line's
-// literal (DECISIONS 462), a Set replacing one below it, an edit beside an active line's spread.
+// literal (DECISIONS 462), a Set replacing one below it, an edit beside an active line's spread; 474 lifts some.
 func lineRow(j *judge) Reason {
 	if !j.writesLine() {
 		return ReasonNone
 	}
 	f, line, n := j.s.layerLine(j.res, j.layer)
 	switch {
-	case line == nil && j.op == OpSet && j.s.computedBelow(j.ctx, j.res, j.layer):
+	case line == nil && j.op == OpSet && !j.draft && j.s.computedBelow(j.ctx, j.res, j.layer):
 		return ReasonComputed
 	case line == nil:
 		return ReasonNone
@@ -78,10 +78,15 @@ func lineRow(j *judge) Reason {
 		return ReasonComputed
 	case n < len(j.res.Steps) && j.op != OpAddEntry && j.site() == siteLoadNode:
 		return ReasonComputed
-	case n < len(j.res.Steps) && j.last().state == stSpread && j.inEditLayer():
+	case n < len(j.res.Steps) && j.last().state == stSpread && j.inEditLayer() && !j.writesBeside():
 		return ReasonComputed
 	}
 	return ReasonNone
+}
+
+// writesBeside reports a Draft's Set, AddEntry or Reset beside the edit layer's line's spread, refused for its Undo alone (474).
+func (j *judge) writesBeside() bool {
+	return j.draft && j.op != OpRemove
 }
 
 // undoRow is, under an edit layer, the refusal a Set its Undo writes would get (log-2026-11-01
@@ -93,7 +98,7 @@ func undoRow(j *judge) Reason {
 		return ReasonNone
 	case j.op == OpReset:
 		return resetReason(j)
-	case j.op == OpSet && j.newLine():
+	case j.op == OpSet && j.newLine() && !j.draft: // its Undo's alone, never built in a Draft (V13; DECISIONS 474)
 		return j.belowReason()
 	}
 	return ReasonNone
@@ -130,6 +135,8 @@ func resetReason(j *judge) Reason {
 	k := len(j.res.Steps)
 	base, kept := j.s.withoutLayer(j.res, j.layer)
 	switch {
+	case n == k && kept && j.draft:
+		return ReasonNone // the Set its Undo writes is the only one refused (7.2 layered; DECISIONS 474)
 	case n == k && kept:
 		return j.undoSetReason(j.res, base)
 	case kept && !printable(base):
@@ -173,9 +180,9 @@ func (j *judge) undoSetReason(res resolution, base value.Value) Reason {
 
 // unseenLine reports a Set under an edit layer the session does not apply that replaces a line
 // below the path naming an entry the session does not show: its Undo needs an AddEntry no path
-// reaches (API.md W11a; log-2026-11-01 EDIT-OWED review).
+// reaches (API.md W11a; log-2026-11-01 EDIT-OWED review), which a Draft never builds (V13; DECISIONS 474).
 func (j *judge) unseenLine() bool {
-	return j.op == OpSet && !j.gone && !j.s.layerActive(j.layer) && j.newLine() && j.s.unseenBelow(j.res, j.layer)
+	return j.op == OpSet && !j.gone && !j.draft && !j.s.layerActive(j.layer) && j.newLine() && j.s.unseenBelow(j.res, j.layer)
 }
 
 // newLine reports an edit the edit layer holds no amendment for: it writes a line of its own.
@@ -191,7 +198,7 @@ func (j *judge) newLine() bool {
 }
 
 // unseenEntry reports an AddEntry writing a new line of an edit layer the session does not
-// apply: no path reaches the entry to undo it (API.md W11a; DECISIONS 273).
+// apply: no path reaches the entry to undo it (API.md W11a; DECISIONS 273); a Draft builds no Undo (474).
 func (j *judge) unseenEntry() bool {
-	return j.op == OpAddEntry && !j.s.layerActive(j.layer) && j.newLine()
+	return j.op == OpAddEntry && !j.draft && !j.s.layerActive(j.layer) && j.newLine()
 }

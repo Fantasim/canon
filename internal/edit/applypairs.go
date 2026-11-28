@@ -62,6 +62,9 @@ func (x *opCtx) pairsOp(k int, nw value.Value) error {
 // pairsInverse is the Undo of an operation on the pairs list at cursor k, which keeps no
 // position: Set of the list as it was, or Reset of a defaulted field with no slot (E22, E23).
 func (x *opCtx) pairsInverse(k int) error {
+	if x.a.draft {
+		return nil // no Undo (V13; DECISIONS 474)
+	}
 	path := x.pathAt(k)
 	f := x.fieldAt(k)
 	if rec, ok := x.valueAt(k - 1).(*value.Record); ok && hasDefault(f) && !rec.Set[f.Index] {

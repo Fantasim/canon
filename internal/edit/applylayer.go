@@ -151,21 +151,28 @@ func isEntryOf(parent value.Value) bool {
 
 // removeLine removes the path's own amendment line; its inverse sets the value it gave again.
 func (x *opCtx) removeLine(at staticSite) error {
-	old := x.res.Target
+	if err := x.lineBack(at); err != nil {
+		return err
+	}
+	x.w.addCanon(at.f.Src.Path, x.res.root.pkg.Path, []format.Change{lineRemoval(at.f, at.line)})
+	return nil
+}
+
+// lineBack is the inverse of removing the path's own line at: a Set of the value it gave; none in a
+// Draft, which builds no Undo (V13; DECISIONS 474).
+func (x *opCtx) lineBack(at staticSite) error {
+	if x.a.draft {
+		return nil
+	}
+	k, old := len(x.res.Steps), x.res.Target
 	if !x.inAmendment() {
-		part, err := x.lineValue(at, len(x.res.Steps))
+		part, err := x.lineValue(at, k)
 		if err != nil {
 			return err
 		}
 		old = part.old
 	}
-	lit, err := x.a.sourceLit(old, x.declaredAt(len(x.res.Steps)), x.scopeAt(len(x.res.Steps), true), x.statedAt(len(x.res.Steps)))
-	if err != nil {
-		return err
-	}
-	x.inverse(Operation{Kind: OpSet, Path: x.res.Canonical, Value: lit})
-	x.w.addCanon(at.f.Src.Path, x.res.root.pkg.Path, []format.Change{lineRemoval(at.f, at.line)})
-	return nil
+	return x.setBack(x.res.Canonical, old, k, x.statedAt(k))
 }
 
 // layerAddEntry adds an entry through the edit layer (W11, LAY-02): into the amendment that

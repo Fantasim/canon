@@ -60,7 +60,7 @@ func (g givenValue) holds(v value.Value) bool {
 // operation, it held data before the edit (DECISIONS 175): retyped back, the Undo's own E15 would
 // drop it (E22; log-2026-09-29 M4 B10).
 func (a *applier) keepHeld(c fieldCheck) error {
-	if _, _, written := a.lastWrite(c); written || c.t.file == "" {
+	if _, _, written := a.lastWrite(c); written || c.t.file == "" || a.draft { // a Draft has no Undo (V13; DECISIONS 474)
 		return nil // an operation that wrote it gives it back itself
 	}
 	v := a.baseValue(c)
@@ -86,6 +86,9 @@ func (a *applier) baseLit(v value.Value, pos types.Type, scope *types.Field, at 
 // before the edit as E23 carries it, whose Durations read back whatever their unit, when no
 // operation wrote the field; else raw (log-2026-09-29 M4 B10).
 func (a *applier) dropBack(c fieldCheck, raw []byte) (Lit, error) {
+	if a.draft {
+		return nil, nil // no Undo (V13; DECISIONS 474)
+	}
 	if _, _, written := a.lastWrite(c); written {
 		return FromJSON(raw), nil
 	}

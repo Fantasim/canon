@@ -45,16 +45,14 @@ func (x *opCtx) fillLeftOut(cur value.Value, seg Seg) bool {
 // partInverse is the inverse of an edit of part (E23): below a field its literal left out, a Set of
 // that field to its default, which leaves it out again (E6), as layerAbsent; else undoStatic.
 func (x *opCtx) partInverse(part linePart, cur value.Value, upto int) error {
-	if part.fillAt == 0 || part.fillAt == len(part.steps) {
+	switch {
+	case x.a.draft:
+		return nil // no Undo (V13; DECISIONS 474)
+	case part.fillAt == 0 || part.fillAt == len(part.steps):
 		return x.undoStatic(cur, upto)
 	}
 	k := part.depth + part.fillAt
-	lit, err := x.a.sourceLit(part.steps[part.fillAt-1].Value, x.declaredAt(k), x.scopeAt(k, true), stated{})
-	if err != nil {
-		return err
-	}
-	x.inverse(Operation{Kind: OpSet, Path: x.pathAt(k), Value: lit})
-	return nil
+	return x.setBack(x.pathAt(k), part.steps[part.fillAt-1].Value, k, stated{})
 }
 
 // literalDefault is the default of field name of the record at depth d of the path, one a literal
@@ -88,11 +86,9 @@ func (x *opCtx) fieldInsert(at staticSite, part linePart, mutate func(value.Valu
 	if nf == nil || x.a.sameDefault(nf, part.old) {
 		return nil
 	}
-	lit, err := x.a.sourceLit(part.old, x.declaredAt(part.depth+1), x.scopeAt(part.depth+1, true), stated{})
-	if err != nil {
+	if err := x.setBack(x.pathAt(part.depth+1), part.old, part.depth+1, stated{}); err != nil {
 		return err
 	}
-	x.inverse(Operation{Kind: OpSet, Path: x.pathAt(part.depth + 1), Value: lit})
 	rt := present(x.typeAt(part.depth))
 	fields := fieldsOf(rt)
 	rec := &value.Record{T: rt, Fields: make([]value.Value, len(fields)), Set: make([]bool, len(fields))}

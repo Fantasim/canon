@@ -1,7 +1,6 @@
 package edit
 
 import (
-	"errors"
 	"path"
 	"slices"
 	"strings"
@@ -136,13 +135,12 @@ func placeAmong(files []string, file, display string) int {
 	return n
 }
 
-// backErr is the refusal of a Remove whose Undo's path the template or N4 cannot give (err): a value
-// the template cannot write is `order` with 570's way out, one N4 cannot is N4's `order` (W5's way
-// out for a keyed list's field key, none for a table's), any other refusal as it is.
+// backErr is the refusal of a Remove whose Undo's path the template or N4 cannot give (err): a value the
+// template cannot write (unplaced) is `order` with 570's way out, one N4 cannot is N4's `order` (W5's way out
+// for a keyed list's field key, none for a table's), any other refusal as it is (API.md N2, N4).
 func backErr(err error, templated, keyed bool) error {
-	var ve *ValueError
 	switch {
-	case !errors.As(err, &ve):
+	case !unplaced(err):
 		return err
 	case templated:
 		return &NotEditableError{Reason: ReasonOrder, Detail: wayFix}

@@ -157,7 +157,7 @@ func fieldOf(root value.Value, steps []Step) (*value.Record, int, bool) {
 	return rec, i, i >= 0
 }
 
-// withoutSeg is table or map cur without the item seg names.
+// withoutSeg is table or map cur without the item seg names, or list cur, which only a Draft reaches.
 func (x *opCtx) withoutSeg(cur value.Value, st Step) (value.Value, error) {
 	w := walk{cur: cur, typ: st.Container}
 	if err := w.next(st.Seg); err != nil {
@@ -168,7 +168,7 @@ func (x *opCtx) withoutSeg(cur value.Value, st Step) (value.Value, error) {
 		return nil, &NotEditableError{Reason: ReasonLayer}
 	}
 	switch cur.(type) {
-	case *value.Table, *value.Map:
+	case *value.Table, *value.Map, *value.List:
 		return without(cur, pos), nil
 	}
 	return nil, &NotEditableError{Reason: ReasonLayer}

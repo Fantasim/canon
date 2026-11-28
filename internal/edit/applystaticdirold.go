@@ -68,8 +68,11 @@ func (t *dirTable) oldEntry() (oldValue, bool, error) {
 
 // carryBack records op carrying back old, printed as the valued path prints it (API.md E23), and
 // returns the value it carried; none for a value an error finding inside it holds in error (E22;
-// DECISIONS 273, 508), the root's refusal for any other it cannot carry (E19).
+// DECISIONS 273, 508), nor in a Draft (V13; 474), the root's refusal for any other it cannot carry (E19).
 func (x *opCtx) carryBack(op Operation, old oldValue, ty types.Type, scope *types.Field) (value.Value, error) {
+	if x.a.draft {
+		return nil, nil
+	}
 	if old.text != nil {
 		if v, ok := fitted(x, FromJSON(slices.Clone(old.text)), ty, scope); ok {
 			lit, err := x.a.sourceLit(v, ty, scope, stated{})

@@ -316,3 +316,6 @@ type cascadeError struct {
 func (e *cascadeError) Error() string { return e.err.Error() }
 
 func (e *cascadeError) Unwrap() error { return e.err }
+
+// detailCaseLacks is the Detail of a template segment naming a field the value's current case lacks (API.md N2).
+const detailCaseLacks = "the value's current case has no such field"
