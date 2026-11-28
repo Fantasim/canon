@@ -100,9 +100,10 @@ in [§12](#12-diagnostics).
   or `values` in one is `E8009` `definesOption`, at the option, once per option word, and stands
   alone for it: the option's value is not judged (no `namespace`, `reservedNamespace`, `cName`,
   `values`, `valuesTwice`, `valuesEmpty` or `kind`), though `optionTwice` still judges a repeat; its
-  default namespace, which nothing writes, is not judged; a `defines` emit of a package where no
-  public enum or constant has `@cpp(defines:)` writes nothing and is `E8009` `definesEmpty`, at the
-  target word (DECISIONS 569).
+  default namespace, which nothing writes, is not judged; a `defines` emit of a package that would
+  write no `#define` (no public enum with `@cpp(defines:)` and at least one member, and no public
+  constant with it) is `E8009` `definesEmpty`, at the target word, once per package; a `values`
+  name in a `defines` emit is still recorded in the name index, unjudged (DECISIONS 275, 569).
   `out` is required for every target (`E8009` `missing` without it).
   Every segment of the project-relative path an `out` resolves to (its root's path included; for
   an unrooted `out`, the directory of the file that holds the emit) uses only the portable
@@ -563,7 +564,7 @@ A generated type may use a type of an imported package (EMT-06). The imported pa
 an emit for the same target, else `E8004`. For C++ that emit must write code: a cpp emit in
 `defines` mode writes no type, so a cpp emit that uses a type of its package, directly or through
 other packages' types, is `E8004` `definesOnly`, which stands alone for that import (no `noCopy`,
-`consumerCopy`, `E8022`, `E8025` or `E8019` on it); a `@text` result reaching it has no decoder
+`consumerCopy`, `E8014`, `E8022`, `E8025` or `E8019` on it); a `@text` result reaching it has no decoder
 (DECISIONS 340, 569). A `defines` emit itself names no other package. An imported type is
 referenced, never re-emitted.
 Every package an emit's types reach (fields, cases, export fns, dependent branches, followed
@@ -784,7 +785,8 @@ emit text { out: "@source/Tools/telemetry" }
 
 ### 2.10 Entry positions in outputs
 
-Stage E walks every value it precomputes for a package with an emit other than `view`: the
+Stage E walks every value it precomputes for a package with an emit other than `view` or a cpp
+`defines` emit (no data emit, §2.2): the
 emitted values, the stored results of `export fn`s (lookup cells, method instances, and the `$`
 keys and `$fns` they feed), `@text` results and a TypeScript `data` emit's constant field defaults,
 each record once, in stage E's order: fns, then values, then defaults, stored method results

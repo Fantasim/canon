@@ -615,7 +615,7 @@ type Emit struct {
     Dir      string                        // output directory (a ts emit's: its file's), project-relative through the declared roots
     FileName string                        // ts: the file name in Dir
     GoImport string                        // go: the import path of Dir (CODEGEN.md §2.8)
-    Mode Mode; Values []string; GoPackage, Namespace string   // typed options (DECISIONS 80)
+    Mode Mode; Values []string; GoPackage, Namespace string   // typed options (DECISIONS 80); Mode ModeDefines: a cpp emit writing only <pkg>.defines.gen.h, no data emit and no translation (DECISIONS 569)
     Open []string                          // go, cpp, ts types: the opened enums (DECISIONS 339, 362, §4 review rule)
     NoHook []string                        // go, cpp data: records and cases (V.Case) whose make hook this emit does not write (DECISIONS 363); filled only for packages a selected package imports, the only ones an importer reads
 }

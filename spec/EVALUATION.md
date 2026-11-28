@@ -112,7 +112,8 @@ Evaluation is eager and strictly left to right as written:
 
 ### 2.3 Precomputed export fns (stage E)
 
-For each selected package that has at least one `emit` other than `view`, every `export fn`
+For each selected package that has at least one `emit` other than `view` or a cpp `defines` emit
+(which writes no value, CODEGEN.md §2.2), every `export fn`
 without runtime inputs is evaluated as CODEGEN.md requires:
 
 - a method without parameters: once per receiver instance, for every instance of its record or
