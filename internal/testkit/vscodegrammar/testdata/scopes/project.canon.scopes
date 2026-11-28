@@ -35,65 +35,71 @@
 21:4-13 "generated" variable.other.property.canon
 21:13-14 ":" punctuation.separator.key.canon
 21:15-47 "\"../../resourcestudio/generated\"" string.quoted.double.canon
-22:4-80 "// Go code written inside this project, by the pipeline and by two features." comment.line.double-slash.canon
+22:4-100 "// Go code written inside this project, by the pipeline, by two features and by a guide example." comment.line.double-slash.canon
 23:4-15 "pipeline_go" variable.other.property.canon
 23:15-16 ":" punctuation.separator.key.canon
 23:17-34 "\"pipeline/out/go\"" string.quoted.double.canon
 24:4-12 "features" variable.other.property.canon
 24:12-13 ":" punctuation.separator.key.canon
 24:14-24 "\"features\"" string.quoted.double.canon
-27:2-11 "languages" variable.other.property.canon
-27:11-12 ":" punctuation.separator.key.canon
-28:2-8 "studio" variable.other.property.canon
-28:8-9 ":" punctuation.separator.key.canon
-29:2-8 "budget" variable.other.property.canon
+25:4-12 "guide_go" variable.other.property.canon
+25:12-13 ":" punctuation.separator.key.canon
+25:14-42 "\"guide/legacyformula/out/go\"" string.quoted.double.canon
+28:2-11 "languages" variable.other.property.canon
+28:11-12 ":" punctuation.separator.key.canon
+29:2-8 "studio" variable.other.property.canon
 29:8-9 ":" punctuation.separator.key.canon
-29:10-21 "100_000_000" constant.numeric.integer.canon
-31:0-93 "  /// Go module path of each root that receives Go code (CODEGEN §2.8). A Go output's import" comment.line.documentation.canon
-32:0-90 "  /// path is the module path of its closest mapped root plus the directories below it, so" comment.line.documentation.canon
-33:0-51 "  /// `@services/resourcestudio/internal/config` is" comment.line.documentation.canon
-34:0-91 "  /// gitlab.com/sovereign15/resourcestudio/internal/config, as in resourcestudio's go.mod." comment.line.documentation.canon
-36:4-12 "services" variable.other.property.canon
-36:12-13 ":" punctuation.separator.key.canon
-36:14-38 "\"gitlab.com/sovereign15\"" string.quoted.double.canon
-37:4-13 "sovcommon" variable.other.property.canon
-37:13-14 ":" punctuation.separator.key.canon
-37:15-49 "\"gitlab.com/sovereign15/sovcommon\"" string.quoted.double.canon
-38:4-15 "pipeline_go" variable.other.property.canon
-38:15-16 ":" punctuation.separator.key.canon
-38:17-38 "\"example.com/potions\"" string.quoted.double.canon
-39:4-12 "features" variable.other.property.canon
-39:12-13 ":" punctuation.separator.key.canon
-39:14-36 "\"example.com/features\"" string.quoted.double.canon
-42:0-94 "  /// Where an emit that names a root instead of a path writes (CODEGEN §2.1): telemetry's Go" comment.line.documentation.canon
-43:0-97 "  /// output goes to @services/monitoring/gen/telemetry, `{dir}` being the package path with `/`." comment.line.documentation.canon
-45:4-6 "go" variable.other.property.canon
-45:6-7 ":" punctuation.separator.key.canon
-45:10-18 "services" variable.other.property.canon
-45:18-19 ":" punctuation.separator.key.canon
-45:20-36 "\"monitoring/gen/" string.quoted.double.canon
-45:36-37 "{" string.quoted.double.canon meta.interpolation.canon punctuation.section.interpolation.begin.canon
-45:37-40 "dir" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon
-45:40-41 "}" string.quoted.double.canon meta.interpolation.canon punctuation.section.interpolation.end.canon
-45:41-42 "\"" string.quoted.double.canon
-48:0-101 "  /// Allowed import directions, lowest tier first (TYPES §3.1): a package imports only from its own" comment.line.documentation.canon
-49:0-95 "  /// tier and the tiers listed before it, and a longer path wins, so `features.tiers.ids` sits" comment.line.documentation.canon
-50:0-35 "  /// below the rest of `features`." comment.line.documentation.canon
-52:0-38 "    /// Helpers every package may use." comment.line.documentation.canon
-53:4-10 "shared" variable.other.property.canon
-53:10-11 ":" punctuation.separator.key.canon
-54:0-30 "    /// The studio view model." comment.line.documentation.canon
-55:4-10 "studio" variable.other.property.canon
+30:2-8 "budget" variable.other.property.canon
+30:8-9 ":" punctuation.separator.key.canon
+30:10-21 "100_000_000" constant.numeric.integer.canon
+32:0-93 "  /// Go module path of each root that receives Go code (CODEGEN §2.8). A Go output's import" comment.line.documentation.canon
+33:0-90 "  /// path is the module path of its closest mapped root plus the directories below it, so" comment.line.documentation.canon
+34:0-51 "  /// `@services/resourcestudio/internal/config` is" comment.line.documentation.canon
+35:0-91 "  /// gitlab.com/sovereign15/resourcestudio/internal/config, as in resourcestudio's go.mod." comment.line.documentation.canon
+37:4-12 "services" variable.other.property.canon
+37:12-13 ":" punctuation.separator.key.canon
+37:14-38 "\"gitlab.com/sovereign15\"" string.quoted.double.canon
+38:4-13 "sovcommon" variable.other.property.canon
+38:13-14 ":" punctuation.separator.key.canon
+38:15-49 "\"gitlab.com/sovereign15/sovcommon\"" string.quoted.double.canon
+39:4-15 "pipeline_go" variable.other.property.canon
+39:15-16 ":" punctuation.separator.key.canon
+39:17-38 "\"example.com/potions\"" string.quoted.double.canon
+40:4-12 "features" variable.other.property.canon
+40:12-13 ":" punctuation.separator.key.canon
+40:14-36 "\"example.com/features\"" string.quoted.double.canon
+41:4-12 "guide_go" variable.other.property.canon
+41:12-13 ":" punctuation.separator.key.canon
+41:14-41 "\"example.com/legacyformula\"" string.quoted.double.canon
+44:0-94 "  /// Where an emit that names a root instead of a path writes (CODEGEN §2.1): telemetry's Go" comment.line.documentation.canon
+45:0-97 "  /// output goes to @services/monitoring/gen/telemetry, `{dir}` being the package path with `/`." comment.line.documentation.canon
+47:4-6 "go" variable.other.property.canon
+47:6-7 ":" punctuation.separator.key.canon
+47:10-18 "services" variable.other.property.canon
+47:18-19 ":" punctuation.separator.key.canon
+47:20-36 "\"monitoring/gen/" string.quoted.double.canon
+47:36-37 "{" string.quoted.double.canon meta.interpolation.canon punctuation.section.interpolation.begin.canon
+47:37-40 "dir" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon
+47:40-41 "}" string.quoted.double.canon meta.interpolation.canon punctuation.section.interpolation.end.canon
+47:41-42 "\"" string.quoted.double.canon
+50:0-101 "  /// Allowed import directions, lowest tier first (TYPES §3.1): a package imports only from its own" comment.line.documentation.canon
+51:0-95 "  /// tier and the tiers listed before it, and a longer path wins, so `features.tiers.ids` sits" comment.line.documentation.canon
+52:0-35 "  /// below the rest of `features`." comment.line.documentation.canon
+54:0-38 "    /// Helpers every package may use." comment.line.documentation.canon
+55:4-10 "shared" variable.other.property.canon
 55:10-11 ":" punctuation.separator.key.canon
-56:0-50 "    /// Identifier vocabularies, imported by data." comment.line.documentation.canon
-57:4-7 "ids" variable.other.property.canon
-57:7-8 ":" punctuation.separator.key.canon
-57:18-19 "." punctuation.accessor.canon
-57:19-24 "tiers" variable.other.property.canon
-57:24-25 "." punctuation.accessor.canon
-57:25-28 "ids" variable.other.property.canon
-57:38-39 "." punctuation.accessor.canon
-57:39-44 "vocab" variable.other.property.canon
-58:0-22 "    /// Data packages." comment.line.documentation.canon
-59:4-8 "data" variable.other.property.canon
-59:8-9 ":" punctuation.separator.key.canon
+56:0-30 "    /// The studio view model." comment.line.documentation.canon
+57:4-10 "studio" variable.other.property.canon
+57:10-11 ":" punctuation.separator.key.canon
+58:0-50 "    /// Identifier vocabularies, imported by data." comment.line.documentation.canon
+59:4-7 "ids" variable.other.property.canon
+59:7-8 ":" punctuation.separator.key.canon
+59:18-19 "." punctuation.accessor.canon
+59:19-24 "tiers" variable.other.property.canon
+59:24-25 "." punctuation.accessor.canon
+59:25-28 "ids" variable.other.property.canon
+59:38-39 "." punctuation.accessor.canon
+59:39-44 "vocab" variable.other.property.canon
+60:0-22 "    /// Data packages." comment.line.documentation.canon
+61:4-8 "data" variable.other.property.canon
+61:8-9 ":" punctuation.separator.key.canon

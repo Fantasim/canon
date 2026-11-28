@@ -1,0 +1,24 @@
+/// Two formulas of a legacy client, ported: an upgrade's price and an effect's scale. Each is
+/// written in the precision of the legacy code, so every target gives the legacy's answer.
+/// `canon guide formulas` walks through it.
+package guide.legacyformula
+
+/// The price of an upgraded item. Every operation is binary32 (`float` in the legacy), which
+/// matters: `upgradedPrice(45, 9)` is 252, where binary64 arithmetic gives 251.
+export fn upgradedPrice(price: Int(0..=4_294_967_294), upgrade: Int(0..=10)) -> Int {
+  if upgrade == 0 { return price }
+  let p = Float32(price)
+  return Int(p + p * (0.1 + Float32(upgrade * upgrade) / 18.0))
+}
+
+/// An effect scaled by `effect` percent, rounded half away from zero; effect 0 and the sentinel
+/// -1 pass unchanged. Integer only: the domain keeps the C++'s 32-bit product exact.
+export fn scaleEffect(value: Int(-6_000_000..=6_000_000), effect: Int(0..=255)) -> Int {
+  if effect == 0 or value == -1 { return value }
+  let scaled = value * (100 + effect)
+  return (scaled + (if scaled >= 0 { 50 } else { -50 })) / 100
+}
+
+emit go { out: "out/go/", package: "legacyformula", mode: baked }
+emit cpp { out: "out/cpp/", mode: baked }
+emit ts { out: "out/legacyformula.generated.ts" }

@@ -19,9 +19,10 @@ project sovereign {
     web: "../../sovcommon/web/src/lib"
     parity: "../../balance/parity"
     generated: "../../resourcestudio/generated"
-    // Go code written inside this project, by the pipeline and by two features.
+    // Go code written inside this project, by the pipeline, by two features and by a guide example.
     pipeline_go: "pipeline/out/go"
     features: "features"
+    guide_go: "guide/legacyformula/out/go"
   }
 
   languages: [en, fr]
@@ -37,6 +38,7 @@ project sovereign {
     sovcommon: "gitlab.com/sovereign15/sovcommon"
     pipeline_go: "example.com/potions"
     features: "example.com/features"
+    guide_go: "example.com/legacyformula"
   }
 
   /// Where an emit that names a root instead of a path writes (CODEGEN §2.1): telemetry's Go

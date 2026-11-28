@@ -1,0 +1,33 @@
+// A selection of the lines printed by examples/features/formulas/legacy/capture.cpp, reordered
+// by function: never edited by hand.
+package guide.legacyformula
+
+test "upgradedPrice matches the legacy client" {
+  expect upgradedPrice(0, 1) == 0
+  expect upgradedPrice(1, 2) == 1
+  expect upgradedPrice(45, 9) == 252
+  expect upgradedPrice(100, 4) == 198
+  expect upgradedPrice(16777215, 5) == 41756624
+  expect upgradedPrice(16777216, 6) == 52009368
+  expect upgradedPrice(16777217, 7) == 64126248
+  expect upgradedPrice(4294967294, 8) == 19995459584
+  expect upgradedPrice(900, 1) == 1040
+  expect upgradedPrice(2491543792, 0) == 2491543792
+  expect upgradedPrice(498, 8) == 2318
+  expect upgradedPrice(6722, 10) == 44738
+}
+
+test "scaleEffect matches the legacy client" {
+  expect scaleEffect(0, 0) == 0
+  expect scaleEffect(1, 40) == 1
+  expect scaleEffect(-1, 80) == -1
+  expect scaleEffect(50, 0) == 50
+  expect scaleEffect(-50, 160) == -130
+  expect scaleEffect(1234, 200) == 3702
+  expect scaleEffect(6000000, 207) == 18420000
+  expect scaleEffect(-6000000, 66) == -9960000
+  expect scaleEffect(99, 3) == 102
+  expect scaleEffect(-99, 119) == -217
+  expect scaleEffect(-2730409, 225) == -8873829
+  expect scaleEffect(3499300, 250) == 12247550
+}

@@ -1,0 +1,9 @@
+guide/legacyformula/out/cpp/canon_runtime.h legacyformula/out/cpp/canon_runtime.h
+guide/legacyformula/out/cpp/legacyformula.gen.cpp legacyformula/out/cpp/legacyformula.gen.cpp
+guide/legacyformula/out/cpp/legacyformula.gen.h legacyformula/out/cpp/legacyformula.gen.h
+guide/legacyformula/out/cpp/legacyformula_conformance.gen.cpp legacyformula/out/cpp/legacyformula_conformance.gen.cpp
+guide/legacyformula/out/go/legacyformula.gen.go legacyformula/out/go/legacyformula.gen.go
+guide/legacyformula/out/go/legacyformula_conformance_test.go legacyformula/out/go/legacyformula_conformance_test.go
+guide/legacyformula/out/go/rt/rt.go legacyformula/out/go/rt/rt.go
+guide/legacyformula/out/legacyformula.conformance.test.ts legacyformula/out/legacyformula.conformance.test.ts
+guide/legacyformula/out/legacyformula.generated.ts legacyformula/out/legacyformula.generated.ts

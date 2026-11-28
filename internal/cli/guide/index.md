@@ -27,6 +27,7 @@ length. A project is the directory holding `project.canon`.
 | `assets` | asset types: files that must exist, exact letter case, roots, the studio's picker |
 | `logic` | functions, methods, expressions, `match`, standard library, checks, tests, `expect package` for package checks |
 | `emit` | `emit` targets and modes, what is generated, checked decoders and bound constants, opaque enums, TypeScript in a bundle, C++ `#define`s, `export fn`, text files (`emit text`, `@text`) |
+| `formulas` | translated `export fn` in depth: what translates, lookups, `Float32`, conformance tests, porting a legacy formula with captured vectors |
 | `views-i18n` | views, the studio package, the JSON of the `tags` `positional` `enumRow` `cards` controls, translation files |
 | `layers` | `amend`, layer files, `--layer`, runtime `input` fields |
 | `cli` | commands, value paths, the JSON of `check`, `explain`, `refs`, `graph`, `edit`, `rename` |
