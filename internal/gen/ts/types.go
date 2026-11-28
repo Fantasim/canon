@@ -129,9 +129,9 @@ func (g *gen) tableID(r *ir.RefTarget) string {
 	return g.importType(r.Pkg, idName(r.Elem))
 }
 
-// isTableRef reports a ref into a public table value: its key is that table's id type.
+// isTableRef reports a ref into a public table value: its key is that table's id type; never one through a let path, whose collection has no id type and is held by its key (CODEGEN.md §5.8, TYPES.md §10.2).
 func isTableRef(r *ir.RefTarget) bool {
-	return r != nil && r.Coll == types.CollLet && !r.Local && !r.Keyed
+	return r != nil && r.Coll == types.CollLet && !r.Local && !r.Keyed && len(r.Path) == 0
 }
 
 // named is a named type's name, imported when another package declares it.

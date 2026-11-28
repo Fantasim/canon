@@ -2,6 +2,7 @@ package tsgen
 
 import (
 	"fmt"
+	"unicode"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
@@ -100,13 +101,23 @@ func (g *gen) cross(text string, t ir.TypeRef, big bool) string {
 	case t.Kind == types.Optional:
 		return fmt.Sprintf(optToNumFormat, valueVar, fmt.Sprintf(nullableFormat, tsBigint), fmt.Sprintf(nullableFormat, tsNumber), g.helper(canonNumName), text)
 	case t.Kind == types.List && big:
-		return fmt.Sprintf(mapFormat, text, fmt.Sprintf(listToBigFormat, g.helper(canonIntName)))
+		return fmt.Sprintf(mapFormat, listOperand(text), fmt.Sprintf(listToBigFormat, g.helper(canonIntName)))
 	case t.Kind == types.List:
-		return fmt.Sprintf(mapFormat, text, g.helper(canonNumName))
+		return fmt.Sprintf(mapFormat, listOperand(text), g.helper(canonNumName))
 	case big:
 		return fmt.Sprintf(toBigFormat, g.helper(canonIntName), text)
 	}
 	return fmt.Sprintf(callFormat, g.helper(canonNumName), text)
+}
+
+// listOperand is text as the object of `.map`: parenthesized unless it is a name or a property path, so a conditional list stays whole.
+func listOperand(text string) string {
+	for _, r := range text {
+		if !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '_' && r != '$' && r != '.' {
+			return lparen + text + rparen
+		}
+	}
+	return text
 }
 
 // toNumber is text, the bigint value of input in, as a number without a check: a read of a @ts(bigint) precomputed method a number fn takes, which its pure function's entry checks (E8303, CONFORMANCE.md §2.3). An optional read (in.optional, its type the element's) stays null when none, a list is converted element by element (DECISIONS 597).

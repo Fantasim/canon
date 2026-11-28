@@ -54,6 +54,10 @@ func (t *tr) operand(n ir.PExpr) string {
 		}
 	case *ir.Wrap:
 		return t.operand(c.X)
+	case *ir.Call: // before the text is built: it is written as its argument (CONFORMANCE.md §2.2), so as that operand, once
+		if c.Fn == ir.BuiltinFloat && len(c.Args) > 0 && (!t.fn.BigInt || c.Args[0].Type().Kind == types.Float) {
+			return t.operand(c.Args[0])
+		}
 	}
 	text := t.expr(n)
 	switch x := n.(type) {
@@ -98,7 +102,7 @@ func (t *tr) unary(x *ir.Unary) string {
 		return notOp + t.operand(x.X)
 	case ir.OpNeg:
 		if x.T.Kind == types.Float {
-			return minus + t.operand(x.X)
+			return t.floatNeg(x.X)
 		}
 		neg := canonNegName
 		if t.fn.BigInt {
@@ -109,6 +113,15 @@ func (t *tr) unary(x *ir.Unary) string {
 		t.g.failf(ErrMalformed, malformedExpr, x, t.g.at)
 		return tsUndefined
 	}
+}
+
+// floatNeg is `-x` for a Float; an operand that itself starts with a minus is parenthesized, never `--x` (a decrement, CODEGEN.md §8, CONFORMANCE.md §2.2).
+func (t *tr) floatNeg(n ir.PExpr) string {
+	text := t.operand(n)
+	if strings.HasPrefix(text, minus) {
+		return minus + lparen + text + rparen
+	}
+	return minus + text
 }
 
 // binary is a checked helper or a native comparison; `and`, `or` short-circuit natively (CONFORMANCE.md §3).
