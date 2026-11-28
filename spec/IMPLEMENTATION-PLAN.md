@@ -1238,7 +1238,9 @@ suites, each under a memory cap:
    inputs drawn at random besides the candidates, built for Go, C++ and TypeScript; every target's
    conformance file passes (g++ and clang++ at `-O2 -march=x86-64-v3`, each compiler's default
    contraction, Clang also `-ffp-contract=fast`; Go at `GOAMD64` v1 and v3; node). It gates every
-   release (`make fuzz-formulas`, DECISIONS 546).
+   release: `make fuzz-formulas` must be clean on its three seeds (`FORMULAS_SEEDS`, by default 1,
+   1000003 and 2000029: case i of seed s is case i+d of seed s−d, so nearby seeds would share
+   cases), 2,000 cases each (DECISIONS 546).
 
 A counterexample is shrunk and kept as a txtar case.
 
