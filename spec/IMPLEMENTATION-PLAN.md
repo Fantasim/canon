@@ -1223,7 +1223,7 @@ The edit fuzz (`make fuzz-edit`) fails when it never leaves its baseline or fall
 throughput floor (§7.6): a fuzz run that does not fuzz is not a pass. The C++ reader's coverage-guided fuzz (`make fuzz-reader`) drives TestReaderMatchesV020's differential driver (v0.2.0's reader against this compiler's) with clang's libFuzzer under AddressSanitizer and UndefinedBehaviorSanitizer; it fails on a difference, a sanitizer report (in either reader), or a run that never leaves its seeds' coverage or falls under its execution floor, and it requires clang's libFuzzer: where a piece is missing the target fails, while the bare test skips. The other targets have no
 such judge yet (DECISIONS 261).
 
-A program generator in `internal/testkit` (M1.5, DECISIONS 200) drives four nightly property
+A program generator in `internal/testkit` (M1.5, DECISIONS 200) drives five nightly property
 suites, each under a memory cap:
 
 1. **Rule mutation** of the examples: one operator per ERRORS.md rule; each mutant gets exactly
@@ -1234,6 +1234,11 @@ suites, each under a memory cap:
    generated Go compiles, and its answers equal the evaluator's.
 4. **Metamorphic variants**: renames, reordering, comments and whitespace change no finding and
    no output.
+5. **Differential formulas**: random well-typed translated functions in the portable subset,
+   inputs drawn at random besides the candidates, built for Go, C++ and TypeScript; every target's
+   conformance file passes (g++ and clang++ at `-O2 -march=x86-64-v3`, each compiler's default
+   contraction, Clang also `-ffp-contract=fast`; Go at `GOAMD64` v1 and v3; node). It gates every
+   release (`make fuzz-formulas`, DECISIONS 546).
 
 A counterexample is shrunk and kept as a txtar case.
 
