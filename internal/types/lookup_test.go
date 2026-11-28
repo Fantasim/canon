@@ -15,6 +15,7 @@ var (
 	tierRef   = &types.RefType{Target: tiers}
 	keyedRef  = &types.RefType{Target: &types.Collection{Kind: types.CollLet, Pkg: "shop", Name: "lanes", KeyedBy: &types.Field{Name: "id", Type: types.IntType}}}
 	localRef  = &types.RefType{Target: &types.Collection{Kind: types.CollLet, Pkg: "shop", Name: "rows", Local: true}}
+	pathRef   = &types.RefType{Target: &types.Collection{Kind: types.CollLet, Pkg: "shop", Name: "h", FieldPath: []string{"sub", "rows"}}}
 	brokenRef = &types.RefType{}
 	upgrade   = intRange(types.IntType, 0, 20, true)
 	inclusive = intRange(types.IntType, -5, 5, false)
@@ -71,6 +72,8 @@ func TestFnStored(t *testing.T) {
 		{"a ref into a table at any count (DECISIONS 529)", params(14, types.BoolType, tierRef), false, true},
 		{"a ref into a keyed list (SPEC §9.4)", []types.Type{keyedRef}, false, false},
 		{"a ref into a local let table (SPEC §9.4)", []types.Type{localRef}, false, false},
+		{"a ref into a table a let path reaches: key-only, not finite (CODEGEN §5.8; TYPES §10.2)", []types.Type{pathRef}, false, false},
+		{"a method's ref into a let-path table (CODEGEN §5.8; TYPES §10.2)", []types.Type{pathRef, types.BoolType}, true, false},
 		{"a ref with no target (SPEC §9.4)", []types.Type{brokenRef}, false, false},
 		{"package Int(0..=20): 21 cells (DECISIONS 530)", []types.Type{upgrade}, false, true},
 		{"method Int(0..=20): never finite (DECISIONS 530)", []types.Type{upgrade}, true, false},

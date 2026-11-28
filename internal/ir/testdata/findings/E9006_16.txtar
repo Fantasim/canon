@@ -1,0 +1,91 @@
+CODEGEN.md §5.8, §5.10, TYPES.md §10.2, DECISIONS 320: in a ts emit, a ref into a table a let path reaches is key-only, not finite, so a fn taking one is E9006 at check, never a ts generator error; the top-level table control is a lookup.
+-- a/a.canon --
+package a
+
+/// A row.
+record Row {
+  /// Its weight.
+  w: Int
+}
+
+/// What holds the rows.
+record Sub {
+  /// Its rows.
+  rows: table Row
+}
+
+/// A holder.
+record Holder {
+  /// Its rows.
+  rows: table Row
+  /// A nested holder.
+  sub: Sub
+  /// Its weight.
+  w: Int
+
+  /// A method over a ref into a let-path table.
+  export fn at(self, q: ref h.rows, b: Bool) -> Int { return if b { self.w } else { 0 } }
+}
+
+/// The holder.
+let h: Holder = {
+  rows: {
+    x { w: 1 }
+    y { w: 2 }
+  }
+  sub: {
+    rows: {
+      z { w: 3 }
+    }
+  }
+  w: 4
+}
+
+/// A tier.
+record Tier {
+  /// Its rank.
+  rank: Int
+}
+
+/// The tiers.
+let tiers: table Tier = {
+  low { rank: 1 }
+  high { rank: 2 }
+}
+
+/// A lane.
+record Lane {
+  /// Its key.
+  id: String
+}
+
+/// The lanes.
+let lanes: [Lane] keyed by id = [ { id: "x" } ]
+
+/// The weight of a row, whatever q.
+export fn wOf(q: ref h.rows) -> Int { return 1 }
+
+/// Through a nested record.
+export fn deepOf(q: ref h.sub.rows, b: Bool) -> Int { return if b { 1 } else { 0 } }
+
+/// Control: a ref into a top-level table is finite, a lookup.
+export fn rankOf(t: ref tiers) -> Int { return 1 }
+
+/// Control: a ref into a keyed list is not finite.
+export fn laneOf(l: ref lanes) -> Int { return 1 }
+
+emit ts { out: "@features/a/a.ts" }
+-- findings.txt --
+error[E9006]  a/a.canon:25:22
+  parameter q of Holder.at has type ref a.h.rows: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
+
+error[E9006]  a/a.canon:64:15
+  parameter q of wOf has type ref a.h.rows: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
+
+error[E9006]  a/a.canon:67:18
+  parameter q of deepOf has type ref a.h.sub.rows: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
+
+error[E9006]  a/a.canon:73:18
+  parameter l of laneOf has type ref a.lanes: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
+
+4 errors, 0 warnings in 1 package (…)

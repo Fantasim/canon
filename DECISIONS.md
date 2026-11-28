@@ -6202,6 +6202,9 @@ round 2", "PS1 review", "PS2 round 2"):
      translates it. Reason: the 14-`Bool` `verdictOf` wrote 292 KB of TypeScript and 781 KB of
      Go for a ten-line body; a body-dependent rule would move about thirty C++ `constexpr`
      lookups Source reads at compile time as v0.4 widens the subset.
+     Note (log 2026-11-28): a `ref` into a table a `let` path reaches (`ref h.rows`) is not finite,
+     as a keyed list's is not: its key is a string in every mode (CODEGEN.md §5.8), so a function
+     taking one is translated and refused by `E9006`.
 
 530. **A package-level lookup over a bounded integer checks its argument and reads `x − lo`
      (SPEC §9.4; CODEGEN.md §5.10; CONFORMANCE.md §2.4, §4, §6; WIRE.md §5.11).** In a

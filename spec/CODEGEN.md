@@ -1763,7 +1763,8 @@ In `data` mode, precomputed methods read their `$<fn>` key (WIR-09).
 
 **Lookup** (SPEC §9.4: every parameter finite, with a `ref` into a table among them or at most 8 192 combinations) (CG-08). A `ref` into a keyed
 list is not finite (a keyed list has no id enum to index by), nor is a `ref` into a `local let`
-table (§5.3 gives id enums to public tables only; DECISIONS 296): a function taking one is translated,
+table (§5.3 gives id enums to public tables only; DECISIONS 296) or into a table a `let` path reaches
+(its key is a string in every mode, §5.8: no id enum to index by): a function taking one is translated,
 and a translated function takes no `ref`, so it is `E9006` (CONFORMANCE.md §2.1). A `ref` into a
 table of another package is indexed by that package's id enum, which exists only when its emit for
 the same target is `baked` or `embedded` (§5.3); otherwise the lookup is `E8019`

@@ -107,10 +107,10 @@ func (d *intBounds) sized(b Basic) (lo, hi int64, ok bool) {
 	return d.lo, d.hi, true
 }
 
-// tableRef reports a ref into a table: not a keyed list, not a `local let` table (SPEC §9.4, DECISIONS 36, 296).
+// tableRef reports a ref into a table: not a keyed list, not a `local let` table (SPEC §9.4, DECISIONS 36, 296), not a table a let path reaches, whose key is a string in every mode (CODEGEN.md §5.8).
 func tableRef(r *RefType) bool {
 	c := r.Target
-	return c != nil && c.KeyedBy == nil && (!c.Local || c.Kind != CollLet)
+	return c != nil && c.KeyedBy == nil && (!c.Local || c.Kind != CollLet) && len(c.FieldPath) == 0
 }
 
 // domainCount is hi − lo + 1 for lo ≤ hi, saturating at the largest int64 (DECISIONS 530).

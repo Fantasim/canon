@@ -210,3 +210,70 @@ func declaredParam(t *testing.T, w *world, name string) types.Type {
 	t.Fatalf("no fn %s", name)
 	return nil
 }
+
+// letPathRefs declares fns over a ref into a table a let path reaches, a package fn and a method, beside a top-level table's lookup, in a json-only package.
+const letPathRefs = `/// Let-path refs.
+package lp
+
+/// A row.
+record Row {
+  /// Its weight.
+  w: Int
+}
+
+/// A holder.
+record Holder {
+  /// Its rows.
+  rows: table Row
+  /// Its weight.
+  w: Int
+
+  /// A method over a ref into a let-path table.
+  export fn at(self, q: ref h.rows, b: Bool) -> Int { return if b { self.w } else { 0 } }
+}
+
+/// The holder.
+let h: Holder = {
+  rows: {
+    x { w: 1 }
+  }
+  w: 4
+}
+
+/// The tiers.
+let tiers: table Row = {
+  low { w: 1 }
+}
+
+/// A weight, whatever q.
+export fn wOf(q: ref h.rows) -> Int { return 1 }
+
+/// A weight, whatever t.
+export fn rankOf(t: ref tiers) -> Int { return 1 }
+
+emit json { out: "@features/lp/lp.json", values: [h] }
+`
+
+// SPEC §9.4, CODEGEN.md §5.8, §5.10, TYPES.md §10.2, DECISIONS 320: a ref into a table a let path reaches is key-only, so not finite: a fn taking one, a package fn or a method, is translated (no table; only a code emit gives it a body, CONFORMANCE.md §2.1), so a json emit stores no result of it (jsongen used to stop on the method); a top-level table's ref stays a lookup.
+func TestLetPathRefIsNotFinite(t *testing.T) {
+	w := newWorld(t)
+	w.add(t, "lp/lp.canon", []byte(letPathRefs))
+	pkgs := w.build(t, "lp")
+	if out := w.findings(t); !strings.HasPrefix(out, "0 errors") {
+		t.Fatalf("findings:\n%s", out)
+	}
+	cases := []struct {
+		owner, name string
+		kind        ir.FnKind
+	}{
+		{"", "wOf", ir.FnTranslated},
+		{"Holder", "at", ir.FnTranslated},
+		{"", "rankOf", ir.FnLookup},
+	}
+	for _, c := range cases {
+		fn := fnNamed(t, pkgs[0], c.owner, c.name)
+		if fn.Kind != c.kind || c.kind == ir.FnTranslated && fn.Table != nil {
+			t.Errorf("%s: kind %s, table %v, want %s", c.name, kindNames[fn.Kind], fn.Table != nil, kindNames[c.kind])
+		}
+	}
+}
