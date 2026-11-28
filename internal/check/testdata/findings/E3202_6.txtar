@@ -1,0 +1,23 @@
+TYPES.md §7.3, §7.4: a value that overflows Float32 is storage's E3202, never compared with a range: a folded default reading a constant past binary32 is not E3204, as the literal default written in its place is not.
+-- a/a.canon --
+package a
+
+local const BIG = 1e39
+
+local record Literal {
+  a: Float32(..=0.1) = 1e39
+}
+
+local record Folded {
+  b: Float32(..=0.1) = BIG
+}
+
+local record Again {
+  c: Float32(..=0.2) = BIG
+}
+-- findings.txt --
+error[E3202]  a/a.canon:6:24
+  1e+39 overflows Float32
+  expected by a/a.canon:6 (a: Float32(..=0.1))
+
+1 error, 0 warnings in 1 package (…)

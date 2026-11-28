@@ -1,0 +1,51 @@
+TYPES.md §7.3, §7.4, STDLIB.md §9.1, §9.2, DECISIONS 535: a default folded from a constant is printed as the value stored at the field's type: at a Float32, the binary32 value 0.30000001 rounds to, in its shortest binary32 digits (0.3), through a named type and an optional; at a Float, its binary64 digits.
+-- a/a.canon --
+package a
+
+local const K = 0.30000001
+
+local type F = Float32(..=0.1)
+
+local type G = Float32(0..)
+
+local record Plain {
+  b: Float32(..=0.1) = K
+}
+
+local record Named {
+  f: F = K
+}
+
+local record Narrowed {
+  g: G(..=0.1) = K
+}
+
+local record Optional {
+  h: Float32(..=0.1)? = K
+}
+
+local record Wide {
+  w: Float(..=0.1) = K
+}
+-- findings.txt --
+error[E3204]  a/a.canon:10:24
+  0.3 is outside ..=0.1
+  expected by a/a.canon:10 (b: Float32(..=0.1))
+
+error[E3204]  a/a.canon:14:10
+  0.3 is outside ..=0.1
+  expected by a/a.canon:14 (f: F)
+
+error[E3204]  a/a.canon:18:18
+  0.3 is outside ..=0.1
+  expected by a/a.canon:18 (g: G(..=0.1))
+
+error[E3204]  a/a.canon:22:25
+  0.3 is outside ..=0.1
+  expected by a/a.canon:22 (h: Float32(..=0.1)?)
+
+error[E3204]  a/a.canon:26:22
+  0.30000001 is outside ..=0.1
+  expected by a/a.canon:26 (w: Float(..=0.1))
+
+5 errors, 0 warnings in 1 package (…)

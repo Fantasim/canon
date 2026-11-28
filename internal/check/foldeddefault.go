@@ -127,6 +127,12 @@ func (c *checker) foldedRefinement(env *env, at syntax.Expr, v value.Value, r *t
 	k := r.Of.Base().Kind()
 	m, text, ok := measureValue(v, k)
 	m.F = stored(r.Of, m.F)
+	if _, isFloat := v.(*value.Float); isFloat {
+		if isFloat32(r.Of) && float64(float32(m.F)) != m.F {
+			return false // past binary32: storage's E3202, never compared with a range (TYPES.md §7.3)
+		}
+		text = storedText(r.Of, m.F)
+	}
 	if !ok || inBound(m, r.Range, k) {
 		return false
 	}
@@ -173,4 +179,12 @@ func measureValue(v value.Value, k types.Kind) (types.Limit, string, bool) {
 	default:
 		return types.Limit{}, "", false
 	}
+}
+
+// storedText is the canonical text of f, a float stored at t: its shortest binary32 digits at a Float32, else binary64's (STDLIB.md §9.1, §9.2; DECISIONS 535).
+func storedText(t types.Type, f float64) string {
+	if isFloat32(t) {
+		return types.FloatText(f, types.Float32Type.Bits)
+	}
+	return types.FloatText(f, bits64)
 }

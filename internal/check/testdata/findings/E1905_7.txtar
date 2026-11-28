@@ -1,0 +1,36 @@
+EVALUATION.md §9.2, TYPES.md §3.6, DECISIONS 564 (D-AMENDTABLEKEY): a `[k]` naming a constant whose value is no literal, here a parenthesized one, is judged statically by its folded value under an inactive layer, as a literal key: no Canon word is E1905 tableKey at the segment, through another constant too; a word is the entry's.
+-- a/a.canon --
+package a
+
+local record Node {
+  n: Int = 0
+}
+
+local record Cfg {
+  inner: table Node = { a { n: 1 } }
+}
+
+local const K = ("a b")
+
+local const J = K
+
+local const W = ("w")
+
+local let h: Cfg = {}
+-- a/dev.layer.canon --
+package a
+layer dev
+
+amend h {
+  inner[K]: { n: 6 }
+  inner[J]: { n: 7 }
+  inner[W]: { n: 8 }
+}
+-- findings.txt --
+error[E1905]  a/dev.layer.canon:5:8
+  amend path inner[K]: a b is not a valid table key (a Canon word)
+
+error[E1905]  a/dev.layer.canon:6:8
+  amend path inner[J]: a b is not a valid table key (a Canon word)
+
+2 errors, 0 warnings in 1 package (…)

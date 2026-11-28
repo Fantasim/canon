@@ -140,8 +140,9 @@ func (c *checker) amendSegment(env *env, w *amendWalk, seg *syntax.AmendSegment)
 		c.info.Types[seg.Position] = types.IntType
 		next, ok = c.atPosition(env, w, t, seg)
 	default:
+		before := c.reported
 		next, ok = c.amendKey(env, w, t, seg.Key)
-		c.tableKeyWord(env, w, t, seg)
+		c.tableKeyWord(env, w, t, seg, c.reported == before)
 	}
 	if !ok {
 		c.report(env, diag.E1905.AtField(env.span(seg), w.path()))
@@ -281,14 +282,35 @@ func (c *checker) amendKey(env *env, w *amendWalk, t types.Type, k syntax.Expr) 
 	return nil, false
 }
 
-// tableKeyWord is E1905 `tableKey` at an amend key that is a string literal, or a const naming one, that is no Canon word: every table key is one (TYPES.md §3.6, DECISIONS 564); any other computed key is judged when applied.
-func (c *checker) tableKeyWord(env *env, w *amendWalk, t types.Type, seg *syntax.AmendSegment) {
+// tableKeyWord is E1905 `tableKey` at an amend key that is a string literal or names a const, its value no Canon word: every table key is one (TYPES.md §3.6, DECISIONS 564); typed tells the key typed with no finding; any other computed key is judged when applied.
+func (c *checker) tableKeyWord(env *env, w *amendWalk, t types.Type, seg *syntax.AmendSegment, typed bool) {
 	if _, isTable := t.Base().(*types.TableType); !isTable {
 		return
 	}
-	if text, ok := c.constKeyText(seg.Key, 0); ok && !value.IsWord(text) {
+	text, ok := c.constKeyText(seg.Key, 0)
+	if !ok && typed {
+		text, ok = c.foldedKeyText(env, seg.Key)
+	}
+	if ok && !value.IsWord(text) {
 		c.report(env, diag.E1905.AtTableKey(env.span(seg), w.path(), &value.Str{V: text, T: types.StringType}))
 	}
+}
+
+// foldedKeyText is the value of a key naming a const whose value is no literal, folded as a bound folds a const: a failure is the const's finding, once, and breaks the layer (DECISIONS 150, 564); a silent failure, a spent budget or a read of a broken or unbuildable declaration leaves the key to application.
+func (c *checker) foldedKeyText(env *env, k syntax.Expr) (string, bool) {
+	id, isName := k.(*syntax.IdentExpr)
+	if !isName {
+		return "", false
+	}
+	if o := c.info.Uses[id]; o == nil || o.Kind() != ObjConst || c.readsBroken(k) || c.spentNow(env.pkg) || c.buildsOf(k, env.file).done() {
+		return "", false
+	}
+	v, ok, _ := c.foldReported(env, k)
+	s, isStr := v.(*value.Str)
+	if !ok || !isStr {
+		return "", false
+	}
+	return s.V, true
 }
 
 // constKeyText is the text of a key that is an interpolation-free string literal, or a name of a const whose initializer is one such, through other consts; no fold runs, so nothing is reported twice (DECISIONS 564).
