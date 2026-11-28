@@ -55,9 +55,9 @@ func vrLayerRows(r vrRoot, variant vrVariant) []vrRow {
 	return rows
 }
 
-// API.md E22, E23, W5, W11, W11a; DECISIONS 273, 570, 591: under an EditLayer, AllowErrors or not, each
-// edit of a load's root on each entry class is refused writing nothing, its no-layer way out followed
-// applying, or its Undo gives every byte and value back; none is ErrInternal; a layer-added Remove applies.
+// API.md E22, E23, W5, W11; DECISIONS 273, 474, 570, 591: under an EditLayer, AllowErrors or not, each edit is
+// refused writing nothing or undone byte for byte, never ErrInternal; a `layer` refusal gives the no-layer way
+// out exactly when the op made without the edit layer applies (the lines are literals: no other way out).
 func TestEditValuedRouteLayerSweep(t *testing.T) {
 	var rows []vrRow
 	for _, r := range vrTables {
@@ -81,12 +81,16 @@ func TestEditValuedRouteLayerSweep(t *testing.T) {
 		if problem == "" && row.applies && verdict != "applied" {
 			problem = verdict + ", want it applied"
 		}
-		if problem == "" && verdict == vrNoLayerVerdict {
+		switch {
+		case problem != "":
+		case verdict == vrNoLayerVerdict:
 			problem = vrFollowed(t, row)
+		case verdict == vrNoWayVerdict:
+			problem = vrWithheld(t, row)
 		}
 		if problem != "" {
 			failed++
-			t.Errorf("API.md E22, %s %s: %s", row.name, row.op.Path, problem)
+			t.Errorf("API.md E22, W5, %s %s, AllowErrors %v: %s", row.name, row.op.Path, !row.strict, problem)
 		}
 	}
 	t.Logf("%d rows, %d failed", len(rows), failed)
@@ -97,6 +101,20 @@ func TestEditValuedRouteLayerSweep(t *testing.T) {
 
 // vrNoLayerVerdict is a refusal under an edit layer whose way out is to make the edit without one.
 const vrNoLayerVerdict = `NotEditable layer "make the edit without an edit layer"`
+
+// vrNoWayVerdict is a `layer` refusal under an edit layer with no way out.
+const vrNoWayVerdict = `NotEditable layer ""`
+
+// vrWithheld is "" when row's op, made without the edit layer in the same session and with the row's
+// AllowErrors, does not apply: W5 withholds the no-layer way out only from an op that following it would
+// not make pass, the re-check and the Undo check included (DECISIONS 474, 591); else what it gave.
+func vrWithheld(t *testing.T, row vrRow) string {
+	row.editLayer = ""
+	if verdict, _ := vrOutcome(t, row); verdict == "applied" {
+		return "the way out was withheld, yet without the edit layer the op applies"
+	}
+	return ""
+}
 
 // vrFollowed is "" when row's op, made without the edit layer in the same session and with the row's
 // AllowErrors, applies: W5 gives a way out only where following it makes the same op pass, the

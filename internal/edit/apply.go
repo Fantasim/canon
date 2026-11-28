@@ -24,6 +24,7 @@ type Env struct {
 	Host      func(*build.Analysis) wire.Host
 	Verdicts  Verdicts
 	Scope     []string // the packages each state is analyzed again over (E17a); nil: base's selection
+	Recheck   Recheck
 }
 
 // Request is an edit's operations, applied in order to the state the previous ones left (API.md
@@ -85,10 +86,11 @@ func Apply(ctx context.Context, env Env, base *Snapshot, req Request) (*Plan, er
 		return nil, refusal(err)
 	}
 	a.multi, a.allowErrors, a.draft = len(req.Ops) > 1, req.AllowErrors, req.Draft
+	a.recheck, a.env.Recheck = env.Recheck, nil
 	for i, op := range req.Ops {
 		a.step = i
 		if err := a.operation(op); err != nil {
-			return nil, &OpError{Index: i, Path: op.Path, Err: refusal(err)}
+			return nil, opRefusal(i, op, err)
 		}
 	}
 	a.step = cascadeStep
@@ -179,6 +181,15 @@ func (q asked) lineOp(line string) int {
 	return len(q.ops) - 1
 }
 
+// opRefusal is operation i's err as Apply returns it: a failure Env.Recheck met as it is, else an *OpError.
+func opRefusal(i int, op Operation, err error) error {
+	var re *recheckError
+	if errors.As(err, &re) {
+		return re.err
+	}
+	return &OpError{Index: i, Path: op.Path, Err: refusal(err)}
+}
+
 // refusal is err as Apply returns it: a refusal this package names or a failure to read the
 // project as it is, any other failure wrapped in ErrInternal (API.md X2).
 func refusal(err error) error {
@@ -232,6 +243,7 @@ type applier struct {
 	multi, dependent, renamed bool           // what verifiedUndo needs of the request (noteUndo)
 	allowErrors               bool           // the request's AllowErrors: an id it adds may stay unlocked (E20)
 	draft                     bool           // the request's Draft: no inverse is built (V13; DECISIONS 474, 570)
+	recheck                   Recheck        // Env.Recheck, the request's alone: no applier made inside Apply asks it
 	named                     []Path         // the roots its operations name
 	opPaths                   map[int]string // each operation's canonical path (undoRefusal)
 	nameClash                 string         // Plan.NameClash
@@ -324,7 +336,7 @@ func (a *applier) plan(op Operation, h func(*opCtx) error) (*work, error) {
 	if res.root.enum != nil {
 		return a.memberOp(op, res)
 	}
-	j, refused, err := a.judged(res, op)
+	j, refused, err := a.judged(res, op, h == nil)
 	switch {
 	case err != nil:
 		return nil, err
@@ -374,7 +386,7 @@ func (a *applier) memberOp(op Operation, res resolution) (*work, error) {
 	case op.Kind != OpRetire:
 		return nil, ErrBadOp
 	case a.env.EditLayer != "":
-		return nil, &NotEditableError{Reason: ReasonLayer, Detail: memberWay(op.Kind, res)}
+		return nil, a.memberRefusal(op, res)
 	}
 	return retireMember(res)
 }
@@ -394,14 +406,7 @@ type opCtx struct {
 // finish is the plan: the files that changed, the inverses last operation first (E23).
 func (a *applier) finish() (*Plan, error) {
 	p := &Plan{Dropped: a.dropped, NameClash: a.nameClash, NameEdits: a.nameEdits, writes: map[string][]writeStep{}}
-	for _, display := range slices.Sorted(maps.Keys(a.files)) {
-		if a.files[display].normalized {
-			p.NotCanonical = append(p.NotCanonical, display)
-		}
-		if bad := a.files[display].bad; bad != nil {
-			p.Unparsed = append(p.Unparsed, bad)
-		}
-	}
+	p.NotCanonical, p.Unparsed = a.layoutFlags()
 	p.Changes = a.netChanges(p.writes)
 	for _, ops := range slices.Backward(a.undo) {
 		p.Undo = append(p.Undo, ops...)
@@ -418,8 +423,7 @@ func (a *applier) finish() (*Plan, error) {
 	return p, nil
 }
 
-// unparsedChanges are the files that do not parse as the changes they would have been, whose
-// packages the plan touches all the same (E17).
+// unparsedChanges are the files that do not parse as the changes they would be, their packages touched (E17).
 func unparsedChanges(bad []*UnparsedError) []Change {
 	out := make([]Change, 0, len(bad))
 	for _, u := range bad {

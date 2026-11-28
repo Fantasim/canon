@@ -65,7 +65,7 @@ func (s *Snapshot) draft(ctx context.Context, base *build.Analysis, c Changes) (
 		return nil, err
 	}
 	c.Draft = true
-	plan, err := s.apply(ctx, base, nil, c, false)
+	plan, err := s.apply(ctx, base, c)
 	if err != nil {
 		return nil, err
 	}
@@ -87,11 +87,17 @@ func (s *Snapshot) draft(ctx context.Context, base *build.Analysis, c Changes) (
 	return &Drafted{Plan: plan, Owners: owners, Snapshot: after, Analysis: a}, nil
 }
 
-// apply is c computed in memory against s, whose analysis is base, each operation's state
-// analyzed again over scope, nil for base's selection (API.md E1, E17a).
-func (s *Snapshot) apply(ctx context.Context, base *build.Analysis, scope []string, c Changes, allowErrors bool) (*edit.Plan, error) {
-	env := edit.Env{Project: s.b, EditLayer: c.EditLayer, Host: c.Host, Verdicts: &s.p.verdicts, Scope: scope}
-	return edit.Apply(ctx, env, edit.NewSnapshot(base), edit.Request{Ops: c.Ops, AllowErrors: allowErrors, Draft: c.Draft})
+// apply is c computed in memory against s, whose analysis is base, each operation's state analyzed
+// again over base's selection, W5's no-layer way out judged as the edit's (API.md E1, E17a, V13, W5).
+func (s *Snapshot) apply(ctx context.Context, base *build.Analysis, c Changes) (*edit.Plan, error) {
+	env := s.editEnv(c, nil)
+	env.Recheck = s.trial(EditRequest{Changes: c}, base)
+	return edit.Apply(ctx, env, edit.NewSnapshot(base), edit.Request{Ops: c.Ops, Draft: c.Draft})
+}
+
+// editEnv is the Env of c's operations on s, each state analyzed again over scope (API.md E1, E17a).
+func (s *Snapshot) editEnv(c Changes, scope []string) edit.Env {
+	return edit.Env{Project: s.b, EditLayer: c.EditLayer, Host: c.Host, Verdicts: &s.p.verdicts, Scope: scope}
 }
 
 // analyze is the analysis of the packages selectors name on s (Analyze).

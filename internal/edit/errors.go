@@ -233,6 +233,15 @@ func (e *ioError) Error() string { return e.err.Error() }
 
 func (e *ioError) Unwrap() error { return e.err }
 
+// recheckError is a failure Env.Recheck met in W5's trial, no refusal: Apply returns err as it is (opRefusal).
+type recheckError struct {
+	err error
+}
+
+func (e *recheckError) Error() string { return e.err.Error() }
+
+func (e *recheckError) Unwrap() error { return e.err }
+
 // asIO is err as an *ioError when the file system reported it (an *fs.PathError or an fs
 // sentinel), else err, which Apply reports as an internal failure.
 func asIO(err error) error {

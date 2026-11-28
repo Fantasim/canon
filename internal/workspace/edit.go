@@ -35,6 +35,7 @@ type EditOutcome struct {
 	Before  *Snapshot
 	After   *Snapshot
 	aliases map[string]string // the other names packages read a written file by (owners)
+	owners  []string          // the packages it affects, whose writer locks its commit takes (E17)
 
 	wroteLocks []build.Lock // the canon.lock files it writes (E20), whose packages it locks (J7)
 
@@ -80,10 +81,27 @@ func (s *Snapshot) edit(ctx context.Context, req EditRequest) (*EditOutcome, err
 	if err != nil {
 		return nil, err
 	}
-	plan, err := s.apply(ctx, a, scope, req.Changes, req.AllowErrors)
+	env := s.editEnv(req.Changes, scope)
+	env.Recheck = s.trial(req, a)
+	plan, err := edit.Apply(ctx, env, edit.NewSnapshot(a), edit.Request{Ops: req.Ops, AllowErrors: req.AllowErrors, Draft: req.Draft})
 	if err != nil {
 		return nil, err
 	}
+	out, err := s.judged(ctx, req, a, plan)
+	if err != nil || req.DryRun || len(out.Changes) == 0 {
+		return out, err
+	}
+	if err := s.commit(ctx, out, out.writers(a, out.owners)); err != nil {
+		return nil, err
+	}
+	out.Applied = true
+	return out, nil
+}
+
+// judged is plan, made on s whose scope's analysis is a, judged in E21's order after the ops: the
+// overlays, staleness and layout (refuse), the re-check, the Undo check, E19's verdict, then E35's; an
+// outcome refused for its errors comes with ErrRejected (API.md E17-E21, E35).
+func (s *Snapshot) judged(ctx context.Context, req EditRequest, a *build.Analysis, plan *edit.Plan) (*EditOutcome, error) {
 	owners, aliases, err := s.owners(ctx, plan)
 	if err != nil {
 		return nil, err
@@ -91,7 +109,7 @@ func (s *Snapshot) edit(ctx context.Context, req EditRequest) (*EditOutcome, err
 	if err := s.refuse(ctx, req, a, plan, owners); err != nil {
 		return nil, err
 	}
-	out := &EditOutcome{Plan: plan, Changes: slices.Clone(plan.Changes), Before: s, After: s.planned(plan.Changes, aliases), aliases: aliases}
+	out := &EditOutcome{Plan: plan, Changes: slices.Clone(plan.Changes), Before: s, After: s.planned(plan.Changes, aliases), aliases: aliases, owners: owners}
 	if err := out.recheck(ctx, a, owners, req.Lang); err != nil {
 		return nil, err
 	}
@@ -107,14 +125,31 @@ func (s *Snapshot) edit(ctx context.Context, req EditRequest) (*EditOutcome, err
 	if err := out.preserved(req, a); err != nil {
 		return nil, err
 	}
-	if req.DryRun || len(out.Changes) == 0 {
-		return out, nil
-	}
-	if err := s.commit(ctx, out, out.writers(a, owners)); err != nil {
-		return nil, err
-	}
-	out.Applied = true
 	return out, nil
+}
+
+// trial is the Recheck through which Apply judges W5's way out "make the edit without an edit layer":
+// the op's plan judged as req made without the edit layer would be (judged), written nowhere; a refusal
+// withholds it, any other error is returned as Edit would (API.md W5, E21, X2; DECISIONS 474, 591).
+func (s *Snapshot) trial(req EditRequest, a *build.Analysis) edit.Recheck {
+	req.EditLayer, req.DryRun, req.Draft = "", true, false
+	return func(ctx context.Context, plan *edit.Plan) (bool, error) {
+		_, err := s.judged(ctx, req, a, plan)
+		if err == nil || trialRefused(err) {
+			return err == nil, nil
+		}
+		return false, err
+	}
+}
+
+// trialRefused reports err a refusal of the edit judged (E19, E21, E22, E35, S5, S12, M9), not a failure:
+// the file system's, a closed project, an internal one or a cancellation.
+func trialRefused(err error) bool {
+	var oe *edit.OpError
+	if errors.Is(err, edit.ErrInternal) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return false
+	}
+	return errors.As(err, &oe) || slices.ContainsFunc(trialRefusals[:], func(r error) bool { return errors.Is(err, r) })
 }
 
 // written are the absolute names of the files the edit changed, a renamed one's two included.

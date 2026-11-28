@@ -40,7 +40,7 @@ func (s *Snapshot) Editable(r Resolved, op Op, editLayer string) (Editability, e
 	case err != nil:
 		return Editability{}, err
 	case res.root.enum != nil && editLayer != "":
-		return Editability{Reason: ReasonLayer, way: memberWay(op, res)}, nil // W11: a member has no amendment form
+		return Editability{Reason: ReasonLayer}, nil // W11: a member has no amendment form; W5: a path gives no trial
 	case res.root.enum != nil:
 		return s.memberEditability(res), nil
 	}

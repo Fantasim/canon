@@ -3,6 +3,8 @@ package workspace
 import (
 	"errors"
 	"strings"
+
+	"github.com/fantasim/canonlang/internal/edit"
 )
 
 var (
@@ -21,6 +23,9 @@ var (
 	errNoLinks      = errors.New("the file system under the snapshot reads no link")
 	errMeeting      = errors.New("an unfinished edit of a package it locks is still there")
 )
+
+// trialRefusals are the refusals Edit gives after the ops besides an *edit.OpError: E19, S5, S12, M9 (trialRefused).
+var trialRefusals = [...]error{ErrRejected, ErrStale, errOverlay, errNotCanonical, edit.ErrUnparsed}
 
 // StaleError is ErrStale with the display paths of the files that changed, in byte order; none
 // when the base revision is not one this project remembers (API.md S4, S5).

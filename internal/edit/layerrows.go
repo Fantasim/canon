@@ -42,12 +42,20 @@ func layerRow(j *judge) Reason {
 	return ReasonNone
 }
 
-// memberWay is the way out of an enum member's Retire under an edit layer: the Retire without it.
-func memberWay(op Op, res resolution) string {
-	if _, err := retireMember(res); op != OpRetire || err != nil {
-		return ""
+// memberRefusal is an enum member's Retire under an edit layer, `layer` (W11: no amendment form), its
+// way out the Retire without the layer where Apply's trial passes it, as for any op (W5; DECISIONS 591).
+func (a *applier) memberRefusal(op Operation, res resolution) error {
+	if _, err := retireMember(res); err != nil {
+		return &NotEditableError{Reason: ReasonLayer}
 	}
-	return wayNoLayer
+	ok, err := a.passesWithoutLayer(op)
+	switch {
+	case err != nil:
+		return err
+	case !ok:
+		return &NotEditableError{Reason: ReasonLayer}
+	}
+	return &NotEditableError{Reason: ReasonLayer, Detail: wayNoLayer}
 }
 
 // writesLine reports an op that could write back an edit-layer line: a Set, Reset, AddEntry or Remove.

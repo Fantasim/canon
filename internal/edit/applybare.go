@@ -9,6 +9,10 @@ import (
 	"github.com/fantasim/canonlang/internal/wire"
 )
 
+// Recheck reports a plan of W5's no-layer trial passing what Apply's caller checks after it (API.md E21);
+// its error is a failure, no refusal (I/O, a closed project, an internal one, a cancellation), returned as it is.
+type Recheck func(context.Context, *Plan) (bool, error)
+
 // sessionView is the session's own view of the state a base edit plans on with no layer: its
 // project, layers active, and its analysis of the state at generation gen (API.md W10).
 type sessionView struct {
@@ -39,10 +43,13 @@ func newPlanner(ctx context.Context, env Env, base *Snapshot) (*applier, error) 
 	return a, nil
 }
 
-// judged is op's judge on res and its W5 refusal, Apply trying the no-layer way out itself; the third
-// result is an error that trial meets, a cancellation or the file system's, returned as it is.
-func (a *applier) judged(res resolution, op Operation) (*judge, error, error) {
+// judged is op's judge on res and its W5 refusal, Apply trying the no-layer way out itself for an op whose
+// refusal it reports (asked; a cascade's own drop is not); the third result is a failure that trial meets.
+func (a *applier) judged(res resolution, op Operation, asked bool) (*judge, error, error) {
 	j := a.judgeOp(res, op.Kind)
+	if !asked {
+		return j, a.editable(j), nil
+	}
 	var trial error
 	j.noLayer = func() bool {
 		ok, err := a.passesWithoutLayer(op)
@@ -55,20 +62,30 @@ func (a *applier) judged(res resolution, op Operation) (*judge, error, error) {
 	return j, refused, trial
 }
 
-// passesWithoutLayer reports op, made alone without the edit layer, with AllowErrors, from the state the
-// edit has reached, passing, its Undo checked (W5; DECISIONS 462, 591); never without AllowErrors, which
-// the re-check (E18, E19), the workspace's, may refuse. A cancellation or an I/O error is returned.
+// passesWithoutLayer reports op, made alone without the edit layer from the state reached, with the request's
+// AllowErrors, passing Apply, then Env.Recheck on the whole request's files (reached); without Recheck, never
+// without AllowErrors (W5; DECISIONS 462, 474, 591). A failure the trial meets is returned (recheckError).
 func (a *applier) passesWithoutLayer(op Operation) (bool, error) {
-	if !a.allowErrors {
+	if a.recheck == nil && !a.allowErrors {
 		return false, nil
 	}
 	env := a.env
 	env.EditLayer, env.Project = "", env.Project.Over(a.overlay())
-	_, err := Apply(a.ctx, env, a.snap, Request{Ops: []Operation{op}, AllowErrors: true})
+	plan, err := Apply(a.ctx, env, a.snap, Request{Ops: []Operation{op}, AllowErrors: a.allowErrors})
 	if fatal(err) {
 		return false, err
 	}
-	return err == nil, nil
+	if passed := err == nil; !passed || a.recheck == nil {
+		return passed, nil
+	}
+	if plan, err = a.reached(plan); err != nil {
+		return false, err
+	}
+	ok, err := a.recheck(a.ctx, plan)
+	if err != nil {
+		return false, &recheckError{err: err}
+	}
+	return ok, nil
 }
 
 // sessionNow is the session's analysis of the current state, analyzed again once the files change.
