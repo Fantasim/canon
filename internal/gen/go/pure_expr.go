@@ -201,14 +201,25 @@ func (t *tr) logic(x *ir.Binary, b *lines) string {
 // nativeOperand parenthesizes a comparison or a short-circuit operand of parent that Go would
 // otherwise group differently: one binding less tightly, or as tightly on the right.
 func nativeOperand(parent ir.Op, x ir.PExpr, v string, right bool) string {
-	n, ok := x.(*ir.Binary)
-	if !ok || inert(v) || opPrecedence[n.Op] == 0 {
+	c := nodePrecedence(x)
+	if c == 0 || inert(v) {
 		return v
 	}
-	if p, c := opPrecedence[parent], opPrecedence[n.Op]; c < p || c == p && right {
+	if p := opPrecedence[parent]; c < p || c == p && right {
 		return lparen + v + rparen
 	}
 	return v
+}
+
+// nodePrecedence is the Go binding of the native operator x prints as: a binary's own, an `is` test's `==`; 0 for any other node.
+func nodePrecedence(x ir.PExpr) int {
+	switch n := x.(type) {
+	case *ir.Binary:
+		return opPrecedence[n.Op]
+	case *ir.IsCase:
+		return opPrecedence[ir.OpEq]
+	}
+	return 0
 }
 
 // inert reports Go text that cannot fail when evaluated: a name, a qualified name or a number.

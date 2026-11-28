@@ -52,6 +52,45 @@ func TestIncrConformance(t *testing.T) {
 	}
 }
 
+func TestPotionNotRoundConformance(t *testing.T) {
+	vectors := []struct {
+		shape ShapeKind
+		n     int64
+		want  bool
+		code  string // expected error code; empty when want is expected
+	}{
+		{ShapeKindCircle, 1, false, ""},
+		{ShapeKindDot, 1, true, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() bool { return potionNotRound(v.shape, v.n) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("Potion.notRound(shape=%v, n=%d) = %v [%s], canon says %v [%s]",
+				v.shape, v.n, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestPotionSameShapeConformance(t *testing.T) {
+	vectors := []struct {
+		shape ShapeKind
+		b     bool
+		want  bool
+		code  string // expected error code; empty when want is expected
+	}{
+		{ShapeKindCircle, true, true, ""},
+		{ShapeKindDot, true, false, ""},
+		{ShapeKindDot, false, true, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() bool { return potionSameShape(v.shape, v.b) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("Potion.sameShape(shape=%v, b=%v) = %v [%s], canon says %v [%s]",
+				v.shape, v.b, got, code, v.want, v.code)
+		}
+	}
+}
+
 func TestPotionHealForConformance(t *testing.T) {
 	vectors := []struct {
 		heal      int64
@@ -430,6 +469,117 @@ func TestPickUpConformance(t *testing.T) {
 		if code != v.code || (v.code == "" && got != v.want) {
 			t.Errorf("pickUp(c=%v, n=%d) = %v [%s], canon says %v [%s]",
 				v.c, v.n, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestNotEqConformance(t *testing.T) {
+	vectors := []struct {
+		a    int64
+		b    int64
+		want bool
+		code string // expected error code; empty when want is expected
+	}{
+		{1, 1, false, ""},
+		{1, 2, true, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() bool { return NotEq(v.a, v.b) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("notEq(a=%d, b=%d) = %v [%s], canon says %v [%s]",
+				v.a, v.b, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestNotLtConformance(t *testing.T) {
+	vectors := []struct {
+		a    int64
+		b    int64
+		want bool
+		code string // expected error code; empty when want is expected
+	}{
+		{2, 1, true, ""},
+		{1, 2, false, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() bool { return NotLt(v.a, v.b) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("notLt(a=%d, b=%d) = %v [%s], canon says %v [%s]",
+				v.a, v.b, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestNotAndConformance(t *testing.T) {
+	vectors := []struct {
+		b    bool
+		c    bool
+		want bool
+		code string // expected error code; empty when want is expected
+	}{
+		{true, true, false, ""},
+		{true, false, true, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() bool { return NotAnd(v.b, v.c) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("notAnd(b=%v, c=%v) = %v [%s], canon says %v [%s]",
+				v.b, v.c, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestNegNegIntConformance(t *testing.T) {
+	vectors := []struct {
+		a    int64
+		want int64
+		code string // expected error code; empty when want is expected
+	}{
+		{5, 5, ""},
+		{-3, -3, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() int64 { return NegNegInt(v.a) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("negNegInt(a=%d) = %d [%s], canon says %d [%s]",
+				v.a, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestNegNegFloatConformance(t *testing.T) {
+	vectors := []struct {
+		x    float64
+		want float64
+		code string // expected error code; empty when want is expected
+	}{
+		{2.5, 2.5, ""},
+		{-1.5, -1.5, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() float64 { return NegNegFloat(v.x) })
+		if code != v.code || (v.code == "" && math.Float64bits(got) != math.Float64bits(v.want)) {
+			t.Errorf("negNegFloat(x=%v) = %v [%s], canon says %v [%s]",
+				v.x, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestNegSumConformance(t *testing.T) {
+	vectors := []struct {
+		x    float64
+		y    float64
+		want float64
+		code string // expected error code; empty when want is expected
+	}{
+		{1.0, 2.0, -3.0, ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() float64 { return NegSum(v.x, v.y) })
+		if code != v.code || (v.code == "" && math.Float64bits(got) != math.Float64bits(v.want)) {
+			t.Errorf("negSum(x=%v, y=%v) = %v [%s], canon says %v [%s]",
+				v.x, v.y, got, code, v.want, v.code)
 		}
 	}
 }

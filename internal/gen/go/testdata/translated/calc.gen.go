@@ -307,6 +307,24 @@ func (self *Potion) Shape() *Shape { return self.shape }
 // Tenth: A tenth.
 func (self *Potion) Tenth() int64 { return self.tenth }
 
+// NotRound: Translated notRound.
+func (self *Potion) NotRound(n int64) bool { return potionNotRound(self.shape.Kind(), n) }
+
+// potionNotRound is translated from calc/calc.canon (Potion.notRound). The method
+// and the conformance test both call it, so the test checks the code that runs.
+func potionNotRound(shape ShapeKind, n int64) bool {
+	return !(shape == ShapeKindCircle)
+}
+
+// SameShape: Translated sameShape.
+func (self *Potion) SameShape(b bool) bool { return potionSameShape(self.shape.Kind(), b) }
+
+// potionSameShape is translated from calc/calc.canon (Potion.sameShape). The method
+// and the conformance test both call it, so the test checks the code that runs.
+func potionSameShape(shape ShapeKind, b bool) bool {
+	return b == (shape == ShapeKindCircle)
+}
+
 // HealFor: Translated healFor.
 func (self *Potion) HealFor(missingHp int64) int64 { return potionHealFor(self.heal, missingHp) }
 
@@ -626,6 +644,39 @@ func PickUp(c bool, n int64) bool {
 		t2 = t1 > 3
 	}
 	return t2
+}
+
+// NotEq: Translated notEq.
+func NotEq(a int64, b int64) bool {
+	return !(a == b)
+}
+
+// NotLt: Translated notLt.
+func NotLt(a int64, b int64) bool {
+	return !(a < b)
+}
+
+// NotAnd: Translated notAnd.
+func NotAnd(b bool, c bool) bool {
+	return !(b && c)
+}
+
+// NegNegInt: Translated negNegInt.
+func NegNegInt(a int64) int64 {
+	return rt.NegInt(rt.NegInt(a))
+}
+
+// NegNegFloat: Translated negNegFloat.
+func NegNegFloat(x float64) float64 {
+	x = rt.CheckFloatArg(x)
+	return rt.NegFloat(rt.NegFloat(x))
+}
+
+// NegSum: Translated negSum.
+func NegSum(x float64, y float64) float64 {
+	x = rt.CheckFloatArg(x)
+	y = rt.CheckFloatArg(y)
+	return rt.NegFloat(rt.AddFloat(x, y))
 }
 
 // Ratio: Translated ratio.

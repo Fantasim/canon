@@ -15,7 +15,7 @@ const guardCount = 22
 func (c *calc) methods() []spec {
 	heal, n := rd(0, intT), prm(0, intT)
 	none := &value.None{}
-	return []spec{
+	return append(c.notMethods(), []spec{
 		{
 			name: "healFor", params: params(intT, "missingHp"), result: intT,
 			reads: []*ir.Read{{Name: "heal", Path: []string{"heal"}, Type: intT}},
@@ -88,7 +88,7 @@ func (c *calc) methods() []spec {
 			}},
 			vecs: []vec{ok(vals(str("p"), &value.Member{Index: 0}), str("p x3 (soft)"), num(3))},
 		},
-	}
+	}...)
 }
 
 // caseMethod is a method of a case, which reads the case's fields.
@@ -174,6 +174,7 @@ func (c *calc) packageFns() []spec {
 			},
 		},
 	}
+	out = append(out, logicFns()...)
 	out = append(out, floatFns()...)
 	out = append(out, checkedFns()...)
 	out = append(out, c.stmtFns()...)
