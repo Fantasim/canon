@@ -5005,6 +5005,15 @@ round 2", "PS1 review", "PS2 round 2"):
      with a way out, not with that refusal (`ErrBadValue`), with `AllowErrors` or without; a
      Draft is still never refused for its Undo, now for every Undo refusal made while the edit is
      applied too, 570.)
+     (Note, log 2026-11-28, DRAFT-UNDOALL: the Draft keeps the edit's `computed` refusal only where
+     its own write cannot be computed faithfully: a `Set`, `Reset` or `Remove` at a non-literal node
+     of an edit layer's line (a load of any form, a call or any expression, the line's own value or
+     nested in its literal), and a `Reset` or `Remove` of an expression nested in an active edit
+     layer's line, and a `Remove` of an entry its spread supplies: no write path rewrites such a
+     node in the layer file, and one writing the load's data instead would break W11. A refusal of
+     the edit's own forward text (a branch Canon would read otherwise) and 466's hiding of a layer
+     by the edit's own override, a `SetCase`'s given fields included, are no Undo refusals and
+     refuse a Draft too.)
 
 475. **A value for an applied or dependent type is typed against the branch its record computes
      (API.md V1, V2; TYPES.md §11.4-§11.6; WIRE.md §5.9; follows 171, 307, 411, 471).** A list,

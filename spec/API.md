@@ -1686,7 +1686,11 @@ comments, and a trailing comment on its last line.
   method's run that reports a finding or reaches that count, a `*ValueError` whose `Got` is `<m>()`
   and whose `Detail` names the first finding's code (the first in source order, F2), or `budget`; an
   internal error met by the run is `ErrInternal` (X2); and a broken method's, never run,
-  whose `Detail` is `broken`. A cancelled run returns the context's error. For E11, a run that
+  whose `Detail` is `broken`. A cancelled run returns the context's error. A `{f.g}` whose path
+  meets a field the value's current case (or a dependent field's current branch) lacks is
+  `ErrBadValue`: a `*ValueError` whose `Got` is the template segment (`{sh.r}`) and whose `Detail`
+  is "the value's current case has no such field"; for a `Remove` whose old value it cannot place,
+  this is the `ErrNotEditable` `order` refusal with its way out (DECISIONS 474, 2026-11-15). For E11, a run that
   fails on the old entry means the file is not at its template path and keeps its name (DECISIONS
   256); a run that fails on the renamed entry refuses the `Rename` with `ErrBadValue`. An edit
   moves or places a file only as N1 and E11 say: an edit that changes a field a template reads,
