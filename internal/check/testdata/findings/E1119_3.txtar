@@ -1,0 +1,283 @@
+GRAMMAR.md §8.4 `filesRead`, DECISIONS 570: a `@files` template's method reads only its entry; each let below names one method that reads more, and each is E1119 `filesRead` at the template name, naming the first refused read a walk in source order meets (a called method's body entered at the call, each method once): a let, an entry's value, a package function, `load`, the built-in `id` and `retired` of `self` and of a local holding it, `id` read in a called method, a field through a ref, an implicit dereference, a shorthand over refs, a ref compared with an entry's value, a let, a conditional and a call converted to a ref, a field's record method reading a let, a read through a called self method, both methods of a mutual recursion, and a method of an imported package's record, the finding at this template.
+-- a/a.canon --
+package a
+
+import b
+
+local record Shop {
+  town: String
+}
+
+local let shops: table Shop = {
+  bank { town: "Flaris" }
+  vault { town: "Saint" }
+}
+
+local let favorite: Shop = shops.bank
+
+local let tag: String = "t"
+
+local fn helper() -> String {
+  return "h"
+}
+
+local record Part {
+  name: String
+
+  fn leaky(self) -> String {
+    return tag
+  }
+}
+
+local record Item {
+  name: String
+  shop: ref shops?
+  stores: [ref shops] = []
+  part: Part
+
+  fn readsLet(self) -> String {
+    return tag
+  }
+
+  fn readsEntry(self) -> String {
+    return shops.bank.town
+  }
+
+  fn callsFn(self) -> String {
+    return helper()
+  }
+
+  fn loads(self) -> String {
+    let v: String = load("@resource/x.json")
+    return v
+  }
+
+  fn readsId(self) -> String {
+    return self.id
+  }
+
+  fn readsRetired(self) -> String {
+    return if self.retired { "r" } else { "n" }
+  }
+
+  fn aliasId(self) -> String {
+    let s = self
+    return s.id
+  }
+
+  fn aliasRetired(self) -> String {
+    let s = self
+    return if s.retired { "r" } else { "n" }
+  }
+
+  fn keyOf(self, x: Item) -> String {
+    return x.id
+  }
+
+  fn keyOfSelf(self) -> String {
+    return self.keyOf(self)
+  }
+
+  fn throughRef(self) -> String {
+    return self.shop!.town
+  }
+
+  fn townOf(self, s: Shop) -> String {
+    return s.town
+  }
+
+  fn implicitDeref(self) -> String {
+    return townOf(self.stores[0])
+  }
+
+  fn shorthandRefs(self) -> String {
+    return self.stores.map(.town).join("-")
+  }
+
+  fn comparesEntry(self) -> Bool {
+    return self.stores[0] == shops.bank
+  }
+
+  fn isSame(self, r: ref shops) -> Bool {
+    return r == shop
+  }
+
+  fn letBehindRef(self) -> Bool {
+    return self.isSame(favorite)
+  }
+
+  fn condBehindRef(self) -> Bool {
+    return self.isSame(if shops.bank.town == "Flaris" { shops.vault } else { shops.bank })
+  }
+
+  fn pickShop(self) -> Shop {
+    return shops.bank
+  }
+
+  fn callBehindRef(self) -> Bool {
+    return self.isSame(self.pickShop())
+  }
+
+  fn partLeaky(self) -> String {
+    return self.part.leaky()
+  }
+
+  fn inner(self) -> String {
+    return name + tag
+  }
+
+  fn throughInner(self) -> String {
+    return self.inner()
+  }
+
+  fn mutA(self) -> String {
+    return if name == "" { mutB() } else { name }
+  }
+
+  fn mutB(self) -> String {
+    return if name == "" { mutA() } else { tag }
+  }
+}
+
+@files("{readsLet}/{id}.canon")
+local let i1: table Item = {}
+
+@files("{readsEntry}/{id}.canon")
+local let i2: table Item = {}
+
+@files("{callsFn}/{id}.canon")
+local let i3: table Item = {}
+
+@files("{loads}/{id}.canon")
+local let i4: table Item = {}
+
+@files("{readsId}/{id}.canon")
+local let i5: table Item = {}
+
+@files("{readsRetired}/{id}.canon")
+local let i6: table Item = {}
+
+@files("{aliasId}/{id}.canon")
+local let i7: table Item = {}
+
+@files("{aliasRetired}/{id}.canon")
+local let i8: table Item = {}
+
+@files("{keyOfSelf}/{id}.canon")
+local let i9: table Item = {}
+
+@files("{throughRef}/{id}.canon")
+local let i10: table Item = {}
+
+@files("{implicitDeref}/{id}.canon")
+local let i11: table Item = {}
+
+@files("{shorthandRefs}/{id}.canon")
+local let i12: table Item = {}
+
+@files("{comparesEntry}/{id}.canon")
+local let i13: table Item = {}
+
+@files("{letBehindRef}/{id}.canon")
+local let i14: table Item = {}
+
+@files("{condBehindRef}/{id}.canon")
+local let i15: table Item = {}
+
+@files("{callBehindRef}/{id}.canon")
+local let i16: table Item = {}
+
+@files("{partLeaky}/{id}.canon")
+local let i17: table Item = {}
+
+@files("{throughInner}/{id}.canon")
+local let i18: table Item = {}
+
+@files("{mutA}/{id}.canon")
+local let i19: table Item = {}
+
+@files("{mutB}/{id}.canon")
+local let i20: table Item = {}
+
+@files("{folder}/{id}.canon")
+local let i21: table b.Other = {}
+-- b/b.canon --
+package b
+
+local let prefix: String = "o"
+
+/// A record of another package.
+record Other {
+  /// Its name.
+  name: String
+
+  /// Its folder.
+  fn folder(self) -> String {
+    return prefix + name
+  }
+}
+-- findings.txt --
+error[E1119]  a/a.canon:140:10
+  @files: readsLet reads tag at a/a.canon:37; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:143:10
+  @files: readsEntry reads shops.bank at a/a.canon:41; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:146:10
+  @files: callsFn reads helper at a/a.canon:45; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:149:10
+  @files: loads reads load("@resource/x.json") at a/a.canon:49; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:152:10
+  @files: readsId reads self.id at a/a.canon:54; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:155:10
+  @files: readsRetired reads self.retired at a/a.canon:58; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:158:10
+  @files: aliasId reads s.id at a/a.canon:63; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:161:10
+  @files: aliasRetired reads s.retired at a/a.canon:68; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:164:10
+  @files: keyOfSelf reads x.id at a/a.canon:72; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:167:10
+  @files: throughRef reads self.shop!.town at a/a.canon:80; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:170:10
+  @files: implicitDeref reads self.stores[0] at a/a.canon:88; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:173:10
+  @files: shorthandRefs reads .town at a/a.canon:92; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:176:10
+  @files: comparesEntry reads self.stores[0] at a/a.canon:96; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:179:10
+  @files: letBehindRef reads favorite at a/a.canon:104; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:182:10
+  @files: condBehindRef reads shops.bank at a/a.canon:108; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:185:10
+  @files: callBehindRef reads self.pickShop() at a/a.canon:116; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:188:10
+  @files: partLeaky reads tag at a/a.canon:26; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:191:10
+  @files: throughInner reads tag at a/a.canon:124; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:194:10
+  @files: mutA reads tag at a/a.canon:136; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:197:10
+  @files: mutB reads tag at a/a.canon:136; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:200:10
+  @files: folder reads prefix at b/b.canon:12; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+21 errors, 0 warnings in 2 packages (…)

@@ -157,6 +157,10 @@ func TestRecheckEqualsCold(t *testing.T) {
 			{"f/rows.canon", `name: "x"`, `name: "y"`, true},
 			{"f/rows.canon", `name: "y"`, `name: 7`, true},
 		}},
+		{"a @files template naming methods (DECISIONS 570)", filesMethodTpl, []step{
+			{"f/rows.canon", `name: "x"`, `name: "y"`, true},
+			{"f/rows.canon", `name: "y"`, `name: 7`, true},
+		}},
 		{"a top-level check reading a let whose record has a broken check", brokenCheck, []step{
 			{"b/lets.canon", "", "", true},
 			{"b/lets.canon", "n: 1", "n: 2", true},

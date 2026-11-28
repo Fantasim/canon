@@ -3,19 +3,20 @@ package check
 import (
 	"slices"
 
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// recordFilesVars records the fields each `@files` template of p names: `{f}` in Uses, each
-// `.g` of `{f.g}` in NameUses; `{id}` is the key and names nothing (API.md N2, DECISIONS 275).
+// recordFilesVars records each `@files` template name of p: `{f}` and `{m}` in Uses, each `.g`
+// of `{f.g}` in NameUses; `{id}` is the key and names nothing (API.md N2, DECISIONS 275, 570).
 func (c *checker) recordFilesVars(p *pkgState) {
 	for _, o := range p.all {
 		c.filesVars(o)
 	}
 }
 
-// filesVars records o's `@files` names; E2102 at a name out of scope (DECISIONS 277).
+// filesVars records o's `@files` names; E2102 (DECISIONS 277) and E1119 (GRAMMAR.md §8.4).
 func (c *checker) filesVars(o *object) {
 	d, isLet := o.decl.(*syntax.LetDecl)
 	if !isLet || o.typ == nil {
@@ -26,34 +27,50 @@ func (c *checker) filesVars(o *object) {
 	if !isStr || !isColl {
 		return
 	}
+	env := c.declEnv(o)
 	for _, part := range tpl.Parts {
-		if part.Interp == nil {
+		if part.Interp == nil || c.filesMethod(env, part.Interp.X, elem) {
 			continue
 		}
-		if n, scope := c.templatePath(templatePath(part.Interp.X), []types.Type{elem}); n != nil {
-			c.unknownHinted(c.declEnv(o), n, nameText(n), nearest(nameText(n), scope))
+		if n, scope := c.templatePath(env, templatePath(part.Interp.X), elem); n != nil {
+			c.unknownHinted(env, n, nameText(n), nearest(nameText(n), scope))
 		}
 	}
 }
 
-// templatePath records path's names read on ts, then the first name no candidate declares and
-// the names in scope there; a name several cases declare is recorded nowhere.
-func (c *checker) templatePath(path []syntax.Node, ts []types.Type) (syntax.Node, []string) {
-	if len(path) > 1 && nameText(path[0]) == idMember {
-		return path[1], nil // DECISIONS 280: the key has no fields, `x` of `{id.x}` is outside
+// templatePath records path's names read on elem, judges the type its last name reaches, and
+// returns the first name no candidate declares and the names in scope there; a name several
+// cases declare is recorded nowhere.
+func (c *checker) templatePath(env *env, path []syntax.Node, elem types.Type) (syntax.Node, []string) {
+	if len(path) > 1 && (nameText(path[0]) == idMember || c.templateMethod(elem, nameText(path[0])) != nil) {
+		return path[1], nil // DECISIONS 280, 570: the key and a method's value have no fields
 	}
+	ts := []types.Type{elem}
 	for i, n := range path {
 		if !fieldsListed(ts) {
 			return nil, nil
 		}
 		fields := pathFields(ts, nameText(n), fieldSets)
 		if len(fields) == 0 {
-			return n, scopeNames(ts, i == 0)
+			return n, c.scopeNames(ts, i == 0)
 		}
 		c.recordTemplateName(n, fields)
 		ts = fieldTypes(fields)
 	}
+	if len(path) > 0 {
+		c.fieldSegment(env, path[len(path)-1], ts)
+	}
 	return nil, nil
+}
+
+// fieldSegment is E1119 filesField at n for the first of ts no segment holds (DECISIONS 280).
+func (c *checker) fieldSegment(env *env, n syntax.Node, ts []types.Type) {
+	for _, t := range ts {
+		if !segmentPlaceable(t, map[*types.TypeFunc]bool{}) {
+			c.report(env, diag.E1119.AtFilesField(env.span(n), nameText(n), t))
+			return
+		}
+	}
 }
 
 // recordTemplateName records n under the field it names, when it names one.
@@ -92,9 +109,8 @@ func brokenBranch(t types.Type, seen map[*types.TypeFunc]bool) bool {
 	})
 }
 
-// scopeNames are the names a template variable may use on a value of any of ts: their fields,
-// and the key `id` first (API.md N2).
-func scopeNames(ts []types.Type, first bool) []string {
+// scopeNames are a template name's candidates on ts: `id`, the fields, the methods (API.md N2).
+func (c *checker) scopeNames(ts []types.Type, first bool) []string {
 	var out []string
 	if first {
 		out = append(out, idMember)
@@ -105,6 +121,9 @@ func scopeNames(ts []types.Type, first bool) []string {
 				out = append(out, f.Name)
 			}
 		}
+	}
+	if first && len(ts) == 1 {
+		out = appendKeys(out, c.elemMethods(unwrapOptional(ts[0])))
 	}
 	return out
 }

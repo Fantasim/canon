@@ -1,0 +1,178 @@
+GRAMMAR.md §8.4, DECISIONS 280, 570: `@files` template methods and field segments that read only the entry check clean: fields and nested paths, a field's record parameter, another package's constant, an enum's `.name`, slices, `lower`/`upper` and `match` over an optional enum, a comprehension over a list field, a called self method with a parameter, a field's record method, a shorthand over records, `ref == none`, a ref compared with an entry's name and an entry named for a ref parameter; method results of type enum, ref, variant, `Int32(0..)`, `Bool`, `String`, a `String` alias and a string-literal union; field segments of type optional enum, variant, optional ref, `String`, `Int32`, `Bool`, a nested `{part.name}`, `{dep.x}` through a dependent field's branches, a string-literal union (`Kind | "any"`, written as a String) and a dependent field one of whose branches is `Never`, an alias of it or an optional of it (it holds no value, so only the other branches are judged).
+-- a/a.canon --
+package a
+
+import b
+
+local enum Job { JOB_KNIGHT, JOB_BILLPOSTER }
+
+local enum Kind { IK_WEAPON, IK_ARMOR }
+
+local enum K { p, q }
+
+local record P1 {
+  x: Int
+}
+
+local record P2 {
+  x: Int
+}
+
+local type Pick(k: K) = match k {
+  p => P1
+  q => P2
+}
+
+local variant Prize {
+  gold {
+    amount: Int
+  }
+  gem
+}
+
+local type Word = String
+
+local type Mode = Kind | "any"
+
+local type Opt(k: K) = match k {
+  p => String
+  q => Never
+}
+
+local type Nothing = Never
+
+local type Opt2(k: K) = match k {
+  p => String
+  q => Nothing
+}
+
+local type Opt3(k: K) = match k {
+  p => String
+  q => Never?
+}
+
+local record Shop {
+  town: String
+}
+
+local let shops: table Shop = {
+  bank { town: "Flaris" }
+}
+
+local record Gear(k: Kind) {
+  name: String
+
+  fn kindWord(self) -> String {
+    return k.name
+  }
+}
+
+local record Part {
+  name: String
+
+  fn label(self) -> String {
+    return name.upper()
+  }
+}
+
+local record Item {
+  name: String
+  job: Job?
+  kind: Kind
+  gear: Gear(kind)
+  part: Part
+  parts: [Part] = []
+  prize: Prize
+  shop: ref shops?
+  stores: [ref shops] = []
+  level: Int32 = 1
+  on: Bool = true
+  k: K
+  dep: Pick(k)
+  mode: Mode = "any"
+  opt: Opt(k)
+  opt2: Opt2(k)
+  opt3: Opt3(k)
+
+  fn jobFolder(self) -> String {
+    return match job {
+      none => "Common"
+      JOB_BILLPOSTER => "BillPoster"
+      _ => folderWord(job.name[4..])
+    }
+  }
+
+  fn folderWord(self, word: String) -> String {
+    return word[0..1].upper() + word[1..].lower()
+  }
+
+  fn kindFolder(self) -> String {
+    return folderWord(kind.name[3..]) + b.SEP + part.name
+  }
+
+  fn gearFolder(self) -> String {
+    return gear.kindWord()
+  }
+
+  fn partsFolder(self) -> String {
+    return [p.name for p in parts].join("-") + self.parts.map(.name).join("-")
+  }
+
+  fn labelFolder(self) -> String {
+    return self.part.label()
+  }
+
+  fn shopFolder(self) -> String {
+    return if shop == none { "none" } else { "some" }
+  }
+
+  fn bankFolder(self) -> Bool {
+    return self.stores.len() > 0 and self.stores[0] == bank or shop == bank
+  }
+
+  fn isSame(self, r: ref shops) -> Bool {
+    return r == shop
+  }
+
+  fn sameFolder(self) -> Bool {
+    return self.isSame(shops.bank)
+  }
+
+  fn kindOf(self) -> Kind {
+    return kind
+  }
+
+  fn shopOf(self) -> ref shops {
+    return shops.bank
+  }
+
+  fn prizeOf(self) -> Prize {
+    return prize
+  }
+
+  fn levelOf(self) -> Int32(0..) {
+    return 1
+  }
+
+  fn wordOf(self) -> Word {
+    return name
+  }
+
+  fn modeOf(self) -> Mode {
+    return mode
+  }
+}
+
+@files("{jobFolder}/{kindFolder}/{gearFolder}/{partsFolder}/{labelFolder}/{shopFolder}/{bankFolder}/{sameFolder}/{id}.canon")
+local let items: table Item = {}
+
+@files("{kindOf}/{shopOf}/{prizeOf}/{levelOf}/{wordOf}/{modeOf}/{id}.canon")
+local let results: table Item = {}
+
+@files("{job}/{prize}/{shop}/{name}/{level}/{on}/{part.name}/{dep.x}/{mode}/{opt}/{opt2}/{opt3}/{id}.canon")
+local let fields: [Item] keyed by name = []
+-- b/b.canon --
+package b
+
+/// The separator of folder words.
+const SEP = "_"

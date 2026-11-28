@@ -1,0 +1,73 @@
+GRAMMAR.md §8.4 `filesRead`, DECISIONS 570: a template's method that converts an entry value to a ref, where the converted expression is not an entry's name, reads that entry's identity (its key) without `{id}`, so each is E1119 `filesRead` at the conversion: a returned `self` (`ref items` result), `self` passed to a `ref` parameter, `self` stored in a record literal's `ref` field, and a method reaching one of these through a call. A `ref` compared with `self` converts no entry value: the ref is dereferenced (an implicit dereference, refused at it).
+-- a/a.canon --
+package a
+
+local record Link {
+  to: ref items
+}
+
+local record Item {
+  name: String
+  next: ref items?
+
+  fn selfRef(self) -> ref items {
+    return self
+  }
+
+  fn same(self, r: ref items) -> Bool {
+    return r == e1
+  }
+
+  fn viaParam(self) -> Bool {
+    return same(self)
+  }
+
+  fn viaField(self) -> Bool {
+    let l = Link { to: self }
+    return l.to == e1
+  }
+
+  fn viaCompare(self) -> Bool {
+    return next == self
+  }
+
+  fn keyText(self) -> String {
+    return if viaParam() { "one" } else { "other" }
+  }
+}
+
+local let items: table Item = {
+  e1 { name: "a" }
+}
+
+@files("{selfRef}/{id}.canon")
+local let i1: table Item = {}
+
+@files("{viaParam}/{id}.canon")
+local let i2: table Item = {}
+
+@files("{viaField}/{id}.canon")
+local let i3: table Item = {}
+
+@files("{viaCompare}/{id}.canon")
+local let i4: table Item = {}
+
+@files("{keyText}/{id}.canon")
+local let i5: table Item = {}
+-- findings.txt --
+error[E1119]  a/a.canon:41:10
+  @files: selfRef reads self at a/a.canon:12; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:44:10
+  @files: viaParam reads self at a/a.canon:20; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:47:10
+  @files: viaField reads self at a/a.canon:24; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:50:10
+  @files: viaCompare reads next at a/a.canon:29; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:53:10
+  @files: keyText reads self at a/a.canon:20; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+5 errors, 0 warnings in 1 package (…)

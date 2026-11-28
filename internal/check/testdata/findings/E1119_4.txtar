@@ -1,0 +1,91 @@
+GRAMMAR.md §8.4 `filesField`, DECISIONS 280, 570: a `@files` field segment's type, the last field of its path, any branch of a dependent field counting, is an enum, a ref, a variant, an integer, a Bool or a String, or an optional of one; a `Float`, a `Float32`, a `Duration`, a record, a `[String]`, a `{String: Int}`, a `Float?`, a dependent field whose branches are records and a nested `{part.w}` of type `Float` are each E1119 `filesField` at the name.
+-- a/a.canon --
+package a
+
+local enum K { p, q }
+
+local record P1 {
+  x: Int
+}
+
+local record P2 {
+  y: Int
+}
+
+local type Pick(k: K) = match k {
+  p => P1
+  q => P2
+}
+
+local record Part {
+  name: String
+  w: Float
+}
+
+local record Item {
+  f: Float = 0.5
+  f32: Float32 = 0.5
+  d: Duration = 1s
+  part: Part
+  words: [String] = []
+  counts: {String: Int} = {}
+  maybe: Float?
+  k: K
+  dep: Pick(k)
+}
+
+@files("{f}/{id}.canon")
+local let a: table Item = {}
+
+@files("{f32}/{id}.canon")
+local let b: table Item = {}
+
+@files("{d}/{id}.canon")
+local let c: table Item = {}
+
+@files("{part}/{id}.canon")
+local let e: table Item = {}
+
+@files("{words}/{id}.canon")
+local let g: table Item = {}
+
+@files("{counts}/{id}.canon")
+local let h: table Item = {}
+
+@files("{maybe}/{id}.canon")
+local let i: table Item = {}
+
+@files("{dep}/{id}.canon")
+local let j: table Item = {}
+
+@files("{part.w}/{id}.canon")
+local let l: table Item = {}
+-- findings.txt --
+error[E1119]  a/a.canon:35:10
+  @files: f is Float; a template segment is an enum, a ref, a variant, an integer, a Bool or a String, or an optional of one: name a method that returns its text, or use an enum, integer or String field
+
+error[E1119]  a/a.canon:38:10
+  @files: f32 is Float32; a template segment is an enum, a ref, a variant, an integer, a Bool or a String, or an optional of one: name a method that returns its text, or use an enum, integer or String field
+
+error[E1119]  a/a.canon:41:10
+  @files: d is Duration; a template segment is an enum, a ref, a variant, an integer, a Bool or a String, or an optional of one: name a method that returns its text, or use an enum, integer or String field
+
+error[E1119]  a/a.canon:44:10
+  @files: part is a.Part; a template segment is an enum, a ref, a variant, an integer, a Bool or a String, or an optional of one: name a method that returns its text, or use an enum, integer or String field
+
+error[E1119]  a/a.canon:47:10
+  @files: words is [String]; a template segment is an enum, a ref, a variant, an integer, a Bool or a String, or an optional of one: name a method that returns its text, or use an enum, integer or String field
+
+error[E1119]  a/a.canon:50:10
+  @files: counts is {String: Int}; a template segment is an enum, a ref, a variant, an integer, a Bool or a String, or an optional of one: name a method that returns its text, or use an enum, integer or String field
+
+error[E1119]  a/a.canon:53:10
+  @files: maybe is Float?; a template segment is an enum, a ref, a variant, an integer, a Bool or a String, or an optional of one: name a method that returns its text, or use an enum, integer or String field
+
+error[E1119]  a/a.canon:56:10
+  @files: dep is a.Pick(k); a template segment is an enum, a ref, a variant, an integer, a Bool or a String, or an optional of one: name a method that returns its text, or use an enum, integer or String field
+
+error[E1119]  a/a.canon:59:15
+  @files: w is Float; a template segment is an enum, a ref, a variant, an integer, a Bool or a String, or an optional of one: name a method that returns its text, or use an enum, integer or String field
+
+9 errors, 0 warnings in 1 package (…)

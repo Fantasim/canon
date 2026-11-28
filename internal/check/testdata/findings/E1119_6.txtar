@@ -1,0 +1,136 @@
+GRAMMAR.md §8.4 `filesRead`, TYPES.md §7.4, DECISIONS 570: a `where` predicate runs where a value is stored, so a template's method also reads what the predicates of the types its run stores into read: its result type, a local's annotation, and a called method's parameter type, transitively, through the field types of a record it stores and a type declared in another package, and the fields of a record literal it builds (TYPES.md §6.2), its type written or taken from a comparison, a list or `+`; each predicate below reads a let, and each is E1119 `filesRead` naming the predicate's read at its location.
+-- a/a.canon --
+package a
+
+import b
+
+local let names: [String] = ["a"]
+
+local fn known(s: String) -> Bool {
+  return s in names
+}
+
+local type Tag = String where known(it)
+
+local record Holder {
+  t: Tag
+}
+
+local record Part {
+  name: Tag
+}
+
+local record Item {
+  name: String
+  part: Part
+  parts: [Part] = []
+
+  fn tagResult(self) -> Tag {
+    return name
+  }
+
+  fn tagLocal(self) -> String {
+    let t: Tag = name
+    return t
+  }
+
+  fn tagged(self, t: Tag) -> String {
+    return t
+  }
+
+  fn tagParam(self) -> String {
+    return tagged(name)
+  }
+
+  fn held(self, h: Holder) -> String {
+    return name
+  }
+
+  fn holderParam(self) -> String {
+    return held(Holder { t: "a" })
+  }
+
+  fn otherResult(self) -> b.Code {
+    return name
+  }
+
+  fn typedLit(self) -> String {
+    let p = Part { name: "a" }
+    return name
+  }
+
+  fn comparedLit(self) -> Bool {
+    return self.part == { name: "a" }
+  }
+
+  fn listedLit(self) -> Bool {
+    return self.parts == [{ name: "a" }]
+  }
+
+  fn addedLit(self) -> Int {
+    return (self.parts + [{ name: "a" }]).len()
+  }
+}
+
+@files("{tagResult}/{id}.canon")
+local let i1: table Item = {}
+
+@files("{tagLocal}/{id}.canon")
+local let i2: table Item = {}
+
+@files("{tagParam}/{id}.canon")
+local let i3: table Item = {}
+
+@files("{holderParam}/{id}.canon")
+local let i4: table Item = {}
+
+@files("{otherResult}/{id}.canon")
+local let i5: table Item = {}
+
+@files("{typedLit}/{id}.canon")
+local let i6: table Item = {}
+
+@files("{comparedLit}/{id}.canon")
+local let i7: table Item = {}
+
+@files("{listedLit}/{id}.canon")
+local let i8: table Item = {}
+
+@files("{addedLit}/{id}.canon")
+local let i9: table Item = {}
+-- b/b.canon --
+package b
+
+local let codes: [String] = ["a"]
+
+/// A code some list holds.
+type Code = String where it in codes
+-- findings.txt --
+error[E1119]  a/a.canon:73:10
+  @files: tagResult reads known at a/a.canon:11; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:76:10
+  @files: tagLocal reads known at a/a.canon:11; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:79:10
+  @files: tagParam reads known at a/a.canon:11; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:82:10
+  @files: holderParam reads known at a/a.canon:11; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:85:10
+  @files: otherResult reads codes at b/b.canon:6; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:88:10
+  @files: typedLit reads known at a/a.canon:11; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:91:10
+  @files: comparedLit reads known at a/a.canon:11; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:94:10
+  @files: listedLit reads known at a/a.canon:11; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+error[E1119]  a/a.canon:97:10
+  @files: addedLit reads known at a/a.canon:11; a template's path is a function of the entry alone: put that value in a field of the entry, write a ref's key as {r} and the key as {id}
+
+9 errors, 0 warnings in 2 packages (…)

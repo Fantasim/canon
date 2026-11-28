@@ -18,11 +18,11 @@ func (c *checker) checkPackage(p *pkgState) {
 	c.checkConstExposure(p)
 	c.checkListKeys(p)
 	c.checkEmits(p)
-	c.recordFilesVars(p)
 	c.checkLayers(p)
 	c.checkDocs(p)
 	c.checkInputs(p)
 	drainPkgJobs(&c.wheres, p, func(j whereJob) *pkgState { return j.env.pkg }, c.checkWhere)
+	c.recordFilesVars(p) // GRAMMAR.md §8.4: after the predicates a template's method may store through
 }
 
 // markBodyTables records the elements of tables written in bodies first, so E2105 is order-free (TYPES.md §3.6).

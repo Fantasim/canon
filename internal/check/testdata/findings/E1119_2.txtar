@@ -1,0 +1,53 @@
+GRAMMAR.md §8.4 `filesResult`, DECISIONS 570: a `@files` template's method returns an enum, a ref, a variant, an integer, a Bool or a String, never an optional; a `Float`, a `String?`, a record and a `[String]` result are each E1119 `filesResult` at the template name.
+-- a/a.canon --
+package a
+
+local record Pos {
+  x: Int
+}
+
+local record Item {
+  name: String
+
+  fn ratio(self) -> Float {
+    return 1.5
+  }
+
+  fn maybe(self) -> String? {
+    return none
+  }
+
+  fn spot(self) -> Pos {
+    return Pos { x: 1 }
+  }
+
+  fn words(self) -> [String] {
+    return [name]
+  }
+}
+
+@files("{ratio}/{id}.canon")
+local let a: table Item = {}
+
+@files("{maybe}/{id}.canon")
+local let b: table Item = {}
+
+@files("{spot}/{id}.canon")
+local let c: table Item = {}
+
+@files("{words}/{id}.canon")
+local let d: table Item = {}
+-- findings.txt --
+error[E1119]  a/a.canon:27:10
+  @files: ratio returns Float; a template's method returns an enum, a ref, a variant, an integer, a Bool or a String, never an optional
+
+error[E1119]  a/a.canon:30:10
+  @files: maybe returns String?; a template's method returns an enum, a ref, a variant, an integer, a Bool or a String, never an optional
+
+error[E1119]  a/a.canon:33:10
+  @files: spot returns a.Pos; a template's method returns an enum, a ref, a variant, an integer, a Bool or a String, never an optional
+
+error[E1119]  a/a.canon:36:10
+  @files: words returns [String]; a template's method returns an enum, a ref, a variant, an integer, a Bool or a String, never an optional
+
+4 errors, 0 warnings in 1 package (…)

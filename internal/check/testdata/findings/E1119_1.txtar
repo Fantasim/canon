@@ -1,0 +1,39 @@
+GRAMMAR.md §8.4 `filesParams`, DECISIONS 570: a `@files` template name may name a method of the element's record that takes no parameter besides `self`; a method with a parameter, or with a defaulted one, is E1119 `filesParams` at the template name, and the let holding it is broken. A broken method adds no E1119 (its own finding already fails the check; DECISIONS 570), with a parameter or not.
+-- a/a.canon --
+package a
+
+local record Item {
+  name: String
+
+  fn withArg(self, n: Int) -> String {
+    return name
+  }
+
+  fn withDefault(self, n: Int = 1) -> String {
+    return name
+  }
+
+  fn broken(self, n: Int) -> String {
+    return n
+  }
+}
+
+@files("{withArg}/{id}.canon")
+local let a: table Item = {}
+
+@files("{withDefault}/{id}.canon")
+local let b: table Item = {}
+
+@files("{broken}/{id}.canon")
+local let c: table Item = {}
+-- findings.txt --
+error[E3002]  a/a.canon:15:12
+  expected String, found Int
+
+error[E1119]  a/a.canon:19:10
+  @files: withArg takes parameters; a template names a method that takes none besides self: move the value into a field of the entry
+
+error[E1119]  a/a.canon:22:10
+  @files: withDefault takes parameters; a template names a method that takes none besides self: move the value into a field of the entry
+
+3 errors, 0 warnings in 1 package (…)

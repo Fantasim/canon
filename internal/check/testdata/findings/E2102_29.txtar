@@ -1,0 +1,25 @@
+GRAMMAR.md §8.3 `@files`, §8.4, DECISIONS 277, 570: a template method is one segment that nothing follows, so `{m.x}` is the unknown-name finding at `x`, as `{id.x}` is; a misspelt name's hint lists the element's methods after its fields (`jobFolder` for `{jobFoldr}`).
+-- a/a.canon --
+package a
+
+local record Item {
+  name: String
+
+  fn jobFolder(self) -> String {
+    return name
+  }
+}
+
+@files("{jobFolder.x}/{id}.canon")
+local let a: table Item = {}
+
+@files("{jobFoldr}/{id}.canon")
+local let b: table Item = {}
+-- findings.txt --
+error[E2102]  a/a.canon:11:20
+  unknown name x
+
+error[E2102]  a/a.canon:14:10
+  unknown name jobFoldr (did you mean jobFolder?)
+
+2 errors, 0 warnings in 1 package (…)
