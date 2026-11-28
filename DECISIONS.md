@@ -4993,7 +4993,7 @@ round 2", "PS1 review", "PS2 round 2"):
      record let, a whole root table, a `load.dir` table), returned as it is (`errors.Is`). Without
      `AllowErrors`, a root the edit leaves without a value, or a layer line it breaks, is the
      re-check's: E19 refuses with the result and the findings (the layer's `E1905` names it). A
-     Draft (V13) is never written and is never refused for its Undo. The check for an active
+     Draft (V13) is never written and is never refused for its Undo (clarified 2026-11-28: wherever the refusal is decided, Apply's checks of its inverses and the path verdicts that exist only because a Remove's Undo could not re-add the element, API.md N1, N4, DECISIONS 583, 591; `Editable`, which knows no Draft, and the same op made as an edit still give them; FILES-EDIT). The check for an active
      layer's line near an inverse runs in `Apply`; the no-value check runs after the re-check, on
      its own analysis, and replays the Undo only when an inverse lands on a root that analysis has
      no value of, so a clean edit adds no analysis (E17a, NFR-01); it relies on an amendment never
