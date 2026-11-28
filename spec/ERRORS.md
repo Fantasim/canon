@@ -80,12 +80,12 @@ The rendered message is `Finding.Message` (API.md §4.1); the path prefix, the l
 
 | Type | Go parameter | Rendering |
 |---|---|---|
-| `Name` | `string` | verbatim: an identifier, a qualified name (`resource.vocab.Element`, qualified when it belongs to another package than the finding's), a value path (API.md §6.5), a keyword, an annotation or option name, a key as a name |
+| `Name` | `string` | verbatim: an identifier, a qualified name (`resource.vocab.Element`, qualified when it belongs to another package than the finding's), a value path (API.md §6.5), a keyword, an annotation or option name |
 | `Names` | `[]string` | the elements as `Name`, joined by `, ` |
 | `Chain` | `[]string` | the elements as `Name`, joined by ` -> ` (a cycle lists its first element again at the end) |
 | `Type` | `diag.TypeArg` | the canonical type text (`types.Type.String()`, API.md `TypeInfo.Expr`) |
 | `Types` | `[]diag.TypeArg` | the elements as `Type`, joined by `, ` |
-| `Value` | `diag.ValueArg` | the canonical text form (STDLIB.md §9): strings quoted, durations as `1m30s`; a literal prints its value's canonical text, never its spelling (`1_000` is `1000`, `0xFF` is `255`), in full; only a float literal no binary64 holds prints as written, with its value's sign (DECISIONS 585) |
+| `Value` | `diag.ValueArg` | the canonical text form (STDLIB.md §9): strings quoted, durations as `1m30s`; a literal prints its value's canonical text, never its spelling (`1_000` is `1000`, `0xFF` is `255`), in full; only a float literal no binary64 holds prints as written, with its value's sign (DECISIONS 585); a key (a collection key, a ref's target, an amend segment or selector written as a word) prints by its key type: a `String` key or a table key quoted, an enum key as its member name, an integer as its decimal (DECISIONS 31) |
 | `Expr` | `source.Span` | the source text of the span, each run of whitespace (line breaks included) replaced by one space |
 | `Int` | `int64` | decimal, `-` for a negative number, no separators |
 | `Rune` | `rune` | `U+` and at least four upper-case hexadecimal digits (`U+001F`) |

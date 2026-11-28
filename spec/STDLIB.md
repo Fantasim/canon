@@ -419,7 +419,7 @@ messages, finding messages that quote values, `canon explain`, and the text of a
 | `String` | the string itself; **quoted** when nested in a composite (§9.4) | `Heal` / `"Heal"` |
 | enum member | its Canon name (not the wire value) | `series_1` |
 | `Kind` value | the case name | `spawn_item` |
-| `ref` | its key: a table key as written, a keyed-list key in its text form without quotes | `open`, `II_POT_HEAL_L`, `3` |
+| `ref` | its key: a table key as written, a keyed-list key in its text form without quotes (a finding quotes a `String` or table key, ERRORS.md §1.3) | `open`, `II_POT_HEAL_L`, `3` |
 | `none` | `none` | |
 | optional holding a value | the value | |
 | list, keyed list | `[` elements separated by `, ` `]` | `[1, 2]`, `[]` |
