@@ -63,7 +63,7 @@ func (t *tr) stmts(n ir.PExpr, b *strings.Builder, depth int) {
 		t.stmts(x.Body, b, depth)
 		t.scopes = t.scopes[:len(t.scopes)-1]
 	case *ir.If:
-		fmt.Fprintf(b, ifOpenFormat, pad, t.expr(x.Cond))
+		fmt.Fprintf(b, ifOpenFormat, pad, t.cond(x.Cond))
 		t.stmts(x.Then, b, depth+1)
 		b.WriteString(pad + rbrace + newline)
 		t.stmts(x.Else, b, depth)
@@ -152,11 +152,11 @@ func (t *tr) breakStmt(b *strings.Builder, pad string) {
 // ifStmt is `if (c) { ... } else { ... }`; an else holding one if is `else if`.
 func (t *tr) ifStmt(s *ir.IfStmt, b *strings.Builder, depth int) {
 	pad := strings.Repeat(indent, depth)
-	fmt.Fprintf(b, ifOpenFormat, pad, t.expr(s.Cond))
+	fmt.Fprintf(b, ifOpenFormat, pad, t.cond(s.Cond))
 	t.branch(s.Then, b, depth)
 	for s.Else != nil {
 		if next := soleIf(s.Else); next != nil {
-			fmt.Fprintf(b, elseIfFormat, pad, t.expr(next.Cond))
+			fmt.Fprintf(b, elseIfFormat, pad, t.cond(next.Cond))
 			t.branch(next.Then, b, depth)
 			s = next
 			continue

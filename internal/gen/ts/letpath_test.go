@@ -25,3 +25,12 @@ func TestBigintConditionalList(t *testing.T) {
 	strictCheck(t, tc, paths)
 	runTests(t, tc, compile(t, tc, src, paths...))
 }
+
+// CODEGEN.md §6, DECISIONS 320 (what check accepts, build must not break): a condition holding a Bool literal is cast to boolean, so strict tsc does not type the code after `if true { return … }` as never (TS2339 on type never); the module type-checks under both compilers and runs.
+func TestConstantConditionKeepsCodeReachable(t *testing.T) {
+	tc := tsc.Find(t)
+	src := t.TempDir()
+	paths := writeOutputs(t, src, rangeWorld(t, "const_cond").generate(t))
+	strictCheck(t, tc, paths)
+	runTests(t, tc, compile(t, tc, src, paths...))
+}
