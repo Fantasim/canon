@@ -1,0 +1,10 @@
+features/formulas/out/cpp/canon_runtime.h formulas/out/cpp/canon_runtime.h
+features/formulas/out/cpp/formulas.gen.cpp formulas/out/cpp/formulas.gen.cpp
+features/formulas/out/cpp/formulas.gen.h formulas/out/cpp/formulas.gen.h
+features/formulas/out/cpp/formulas_conformance.gen.cpp formulas/out/cpp/formulas_conformance.gen.cpp
+features/formulas/out/formulas.conformance.test.ts formulas/out/formulas.conformance.test.ts
+features/formulas/out/formulas.generated.ts formulas/out/formulas.generated.ts
+features/formulas/out/go/formulas.gen.go formulas/out/go/formulas.gen.go
+features/formulas/out/go/formulas_conformance_test.go formulas/out/go/formulas_conformance_test.go
+features/formulas/out/go/rt/rt.go formulas/out/go/rt/rt.go
+features/formulas/canon.lock formulas/canon.lock

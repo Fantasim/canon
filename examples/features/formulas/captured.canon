@@ -1,0 +1,772 @@
+// Printed by legacy/capture.cpp from legacy/gear_legacy.h: never edited by hand.
+// TestFormulasCapturedFromLegacy rebuilds it (-O2 -ffp-contract=off) and compares.
+package features.formulas
+
+test "upgradeMultiplier matches the legacy client" {
+  expect upgradeMultiplier(0, weapon, 0) == 1.0
+  expect upgradeMultiplier(1, helmet, 1) == 0.0
+  expect upgradeMultiplier(0, armor, 2) == 1.03999996
+  expect upgradeMultiplier(1, gloves, 3) == 0.0
+  expect upgradeMultiplier(0, boots, 4) == 1.08000004
+  expect upgradeMultiplier(1, shield, 5) == 0.0
+  expect upgradeMultiplier(215, weapon, 6) == 0.0
+  expect upgradeMultiplier(81, helmet, 7) == 0.0
+  expect upgradeMultiplier(241, armor, 8) == 0.0
+  expect upgradeMultiplier(141, gloves, 9) == 0.0
+  expect upgradeMultiplier(98, boots, 10) == 1.20000005
+  expect upgradeMultiplier(83, shield, 0) == 0.0
+  expect upgradeMultiplier(204, armor, 3) == 1.05999994
+  expect upgradeMultiplier(64, gloves, 6) == 1.12
+  expect upgradeMultiplier(85, armor, 1) == 0.0
+  expect upgradeMultiplier(172, helmet, 8) == 1.15999997
+  expect upgradeMultiplier(61, boots, 6) == 0.0
+  expect upgradeMultiplier(14, shield, 4) == 1.08000004
+  expect upgradeMultiplier(220, shield, 4) == 1.08000004
+  expect upgradeMultiplier(24, helmet, 7) == 1.13999999
+  expect upgradeMultiplier(169, boots, 7) == 0.0
+  expect upgradeMultiplier(152, helmet, 8) == 1.15999997
+  expect upgradeMultiplier(120, weapon, 9) == 1.21000004
+  expect upgradeMultiplier(227, gloves, 10) == 0.0
+  expect upgradeMultiplier(214, shield, 10) == 1.20000005
+  expect upgradeMultiplier(225, gloves, 3) == 0.0
+  expect upgradeMultiplier(131, gloves, 10) == 0.0
+  expect upgradeMultiplier(183, gloves, 3) == 0.0
+  expect upgradeMultiplier(17, shield, 9) == 0.0
+  expect upgradeMultiplier(22, gloves, 2) == 1.03999996
+  expect upgradeMultiplier(157, weapon, 5) == 0.0
+  expect upgradeMultiplier(35, armor, 8) == 0.0
+  expect upgradeMultiplier(175, helmet, 1) == 0.0
+  expect upgradeMultiplier(9, helmet, 3) == 0.0
+  expect upgradeMultiplier(50, gloves, 6) == 1.12
+  expect upgradeMultiplier(30, helmet, 3) == 1.05999994
+  expect upgradeMultiplier(143, boots, 9) == 0.0
+  expect upgradeMultiplier(181, helmet, 1) == 0.0
+  expect upgradeMultiplier(241, helmet, 10) == 0.0
+  expect upgradeMultiplier(136, weapon, 9) == 1.21000004
+}
+
+test "upgradeFlat matches the legacy client" {
+  expect upgradeFlat(0) == 0
+  expect upgradeFlat(1) == 1
+  expect upgradeFlat(2) == 2
+  expect upgradeFlat(3) == 3
+  expect upgradeFlat(4) == 5
+  expect upgradeFlat(5) == 6
+  expect upgradeFlat(6) == 8
+  expect upgradeFlat(7) == 10
+  expect upgradeFlat(8) == 12
+  expect upgradeFlat(9) == 13
+  expect upgradeFlat(10) == 15
+}
+
+test "rarityRate matches the legacy client" {
+  expect rarityRate(common) == 1.0
+  expect rarityRate(fine) == 1.10000002
+  expect rarityRate(rare) == 1.20000005
+  expect rarityRate(epic) == 1.35000002
+  expect rarityRate(mythic) == 1.5
+}
+
+test "ascensionRate matches the legacy client" {
+  expect ascensionRate(1) == 1.04999995
+  expect ascensionRate(2) == 1.10000002
+  expect ascensionRate(3) == 1.14999998
+  expect ascensionRate(4) == 1.20000005
+  expect ascensionRate(5) == 1.29999995
+  expect ascensionRate(6) == 1.5
+}
+
+test "attackAfter matches the legacy client" {
+  expect attackAfter(
+    {
+      attackLow: 20
+      attackHigh: 393
+      slot: weapon
+      upgrade: 5
+      rarity: mythic
+      ascension: 0
+      flags: 244
+    },
+    0,
+  ) ==
+    6
+  expect attackAfter(
+    {
+      attackLow: 20
+      attackHigh: 27
+      slot: weapon
+      upgrade: 0
+      rarity: fine
+      ascension: 5
+      flags: 218
+    },
+    1,
+  ) ==
+    1
+  expect attackAfter(
+    {
+      attackLow: 20
+      attackHigh: 905
+      slot: boots
+      upgrade: 0
+      rarity: common
+      ascension: 0
+      flags: 106
+    },
+    20,
+  ) ==
+    20
+  expect attackAfter(
+    {
+      attackLow: 20
+      attackHigh: 248
+      slot: weapon
+      upgrade: 4
+      rarity: mythic
+      ascension: 0
+      flags: 174
+    },
+    25,
+  ) ==
+    45
+  expect attackAfter(
+    {
+      attackLow: 20
+      attackHigh: 916
+      slot: weapon
+      upgrade: 3
+      rarity: rare
+      ascension: 0
+      flags: 0
+    },
+    100,
+  ) ==
+    129
+  expect attackAfter(
+    {
+      attackLow: 20
+      attackHigh: 444
+      slot: boots
+      upgrade: 7
+      rarity: epic
+      ascension: 6
+      flags: 1
+    },
+    999,
+  ) ==
+    10
+  expect attackAfter(
+    {
+      attackLow: 20
+      attackHigh: 90
+      slot: weapon
+      upgrade: 8
+      rarity: epic
+      ascension: 0
+      flags: 220
+    },
+    1000000,
+  ) ==
+    1606512
+  expect attackAfter(
+    {
+      attackLow: 934743
+      attackHigh: 934920
+      slot: weapon
+      upgrade: 6
+      rarity: epic
+      ascension: 0
+      flags: 174
+    },
+    886870,
+  ) ==
+    1352928
+  expect attackAfter(
+    {
+      attackLow: 598684
+      attackHigh: 599464
+      slot: gloves
+      upgrade: 10
+      rarity: rare
+      ascension: 0
+      flags: 218
+    },
+    865643,
+  ) ==
+    1038786
+  expect attackAfter(
+    {
+      attackLow: 763956
+      attackHigh: 764020
+      slot: weapon
+      upgrade: 0
+      rarity: epic
+      ascension: 3
+      flags: 110
+    },
+    246223,
+  ) ==
+    283156
+  expect attackAfter(
+    {
+      attackLow: 491621
+      attackHigh: 491690
+      slot: weapon
+      upgrade: 3
+      rarity: common
+      ascension: 0
+      flags: 214
+    },
+    818716,
+  ) ==
+    867841
+  expect attackAfter(
+    {
+      attackLow: 628803
+      attackHigh: 628983
+      slot: armor
+      upgrade: 9
+      rarity: fine
+      ascension: 0
+      flags: 152
+    },
+    363813,
+  ) ==
+    429312
+  expect attackAfter(
+    {
+      attackLow: 201605
+      attackHigh: 201847
+      slot: weapon
+      upgrade: 8
+      rarity: fine
+      ascension: 0
+      flags: 196
+    },
+    340576,
+  ) ==
+    445825
+  expect attackAfter(
+    {
+      attackLow: 602584
+      attackHigh: 603219
+      slot: weapon
+      upgrade: 1
+      rarity: mythic
+      ascension: 5
+      flags: 240
+    },
+    577004,
+  ) ==
+    765108
+  expect attackAfter(
+    {
+      attackLow: 593083
+      attackHigh: 594007
+      slot: armor
+      upgrade: 6
+      rarity: common
+      ascension: 0
+      flags: 6
+    },
+    698498,
+  ) ==
+    782325
+  expect attackAfter(
+    {
+      attackLow: 319948
+      attackHigh: 320141
+      slot: weapon
+      upgrade: 2
+      rarity: rare
+      ascension: 0
+      flags: 62
+    },
+    330208,
+  ) ==
+    412101
+  expect attackAfter(
+    {
+      attackLow: 6953
+      attackHigh: 7629
+      slot: weapon
+      upgrade: 8
+      rarity: epic
+      ascension: 0
+      flags: 56
+    },
+    460184,
+  ) ==
+    739297
+  expect attackAfter(
+    {
+      attackLow: 846328
+      attackHigh: 846598
+      slot: gloves
+      upgrade: 6
+      rarity: common
+      ascension: 5
+      flags: 218
+    },
+    406607,
+  ) ==
+    455407
+  expect attackAfter(
+    {
+      attackLow: 248985
+      attackHigh: 249447
+      slot: weapon
+      upgrade: 7
+      rarity: rare
+      ascension: 0
+      flags: 1
+    },
+    332996,
+  ) ==
+    10
+  expect attackAfter(
+    {
+      attackLow: 772110
+      attackHigh: 772729
+      slot: weapon
+      upgrade: 0
+      rarity: common
+      ascension: 0
+      flags: 136
+    },
+    76968,
+  ) ==
+    76968
+  expect attackAfter(
+    {
+      attackLow: 486294
+      attackHigh: 486337
+      slot: armor
+      upgrade: 3
+      rarity: fine
+      ascension: 0
+      flags: 52
+    },
+    189495,
+  ) ==
+    200867
+  expect attackAfter(
+    {
+      attackLow: 946957
+      attackHigh: 947097
+      slot: weapon
+      upgrade: 6
+      rarity: mythic
+      ascension: 4
+      flags: 8
+    },
+    354535,
+  ) ==
+    480756
+  expect attackAfter(
+    {
+      attackLow: 238507
+      attackHigh: 238638
+      slot: weapon
+      upgrade: 4
+      rarity: common
+      ascension: 0
+      flags: 218
+    },
+    641119,
+  ) ==
+    692413
+  expect attackAfter(
+    {
+      attackLow: 750120
+      attackHigh: 750628
+      slot: gloves
+      upgrade: 5
+      rarity: epic
+      ascension: 0
+      flags: 122
+    },
+    671116,
+  ) ==
+    738233
+  expect attackAfter(
+    {
+      attackLow: 748588
+      attackHigh: 749075
+      slot: weapon
+      upgrade: 6
+      rarity: epic
+      ascension: 0
+      flags: 182
+    },
+    655285,
+  ) ==
+    999645
+  expect attackAfter(
+    {
+      attackLow: 251063
+      attackHigh: 251452
+      slot: weapon
+      upgrade: 4
+      rarity: fine
+      ascension: 2
+      flags: 220
+    },
+    452177,
+  ) ==
+    537191
+  expect attackAfter(
+    {
+      attackLow: 203517
+      attackHigh: 203666
+      slot: boots
+      upgrade: 0
+      rarity: mythic
+      ascension: 0
+      flags: 24
+    },
+    698725,
+  ) ==
+    698725
+  expect attackAfter(
+    {
+      attackLow: 897074
+      attackHigh: 897297
+      slot: weapon
+      upgrade: 8
+      rarity: epic
+      ascension: 0
+      flags: 246
+    },
+    454783,
+  ) ==
+    730619
+  expect attackAfter(
+    {
+      attackLow: 320548
+      attackHigh: 321045
+      slot: weapon
+      upgrade: 0
+      rarity: fine
+      ascension: 0
+      flags: 86
+    },
+    132678,
+  ) ==
+    145945
+  expect attackAfter(
+    {
+      attackLow: 182008
+      attackHigh: 182631
+      slot: helmet
+      upgrade: 3
+      rarity: epic
+      ascension: 4
+      flags: 172
+    },
+    291678,
+  ) ==
+    309181
+  expect attackAfter(
+    {
+      attackLow: 62533
+      attackHigh: 63394
+      slot: weapon
+      upgrade: 4
+      rarity: rare
+      ascension: 0
+      flags: 84
+    },
+    462530,
+  ) ==
+    599443
+  expect attackAfter(
+    {
+      attackLow: 436597
+      attackHigh: 436801
+      slot: weapon
+      upgrade: 2
+      rarity: rare
+      ascension: 0
+      flags: 1
+    },
+    430848,
+  ) ==
+    2
+  expect attackAfter(
+    {
+      attackLow: 929736
+      attackHigh: 929809
+      slot: boots
+      upgrade: 8
+      rarity: common
+      ascension: 0
+      flags: 234
+    },
+    546585,
+  ) ==
+    634050
+  expect attackAfter(
+    {
+      attackLow: 143220
+      attackHigh: 143751
+      slot: weapon
+      upgrade: 8
+      rarity: epic
+      ascension: 5
+      flags: 72
+    },
+    257232,
+  ) ==
+    397949
+  expect attackAfter(
+    {
+      attackLow: 583241
+      attackHigh: 584009
+      slot: weapon
+      upgrade: 5
+      rarity: mythic
+      ascension: 0
+      flags: 28
+    },
+    55388,
+  ) ==
+    91395
+  expect attackAfter(
+    {
+      attackLow: 228921
+      attackHigh: 229239
+      slot: gloves
+      upgrade: 9
+      rarity: epic
+      ascension: 0
+      flags: 2
+    },
+    219092,
+  ) ==
+    258541
+  expect attackAfter(
+    {
+      attackLow: 158798
+      attackHigh: 159622
+      slot: weapon
+      upgrade: 10
+      rarity: mythic
+      ascension: 0
+      flags: 176
+    },
+    883135,
+  ) ==
+    1642645
+  expect attackAfter(
+    {
+      attackLow: 278289
+      attackHigh: 278557
+      slot: weapon
+      upgrade: 3
+      rarity: epic
+      ascension: 6
+      flags: 106
+    },
+    236853,
+  ) ==
+    376599
+  expect attackAfter(
+    {
+      attackLow: 326964
+      attackHigh: 327526
+      slot: helmet
+      upgrade: 10
+      rarity: mythic
+      ascension: 0
+      flags: 150
+    },
+    421506,
+  ) ==
+    505822
+  expect attackAfter(
+    {
+      attackLow: 518760
+      attackHigh: 519118
+      slot: weapon
+      upgrade: 0
+      rarity: epic
+      ascension: 0
+      flags: 88
+    },
+    367780,
+  ) ==
+    496503
+}
+
+test "scaleEffect matches the legacy client" {
+  expect scaleEffect(0, 0) == 0
+  expect scaleEffect(1, 40) == 1
+  expect scaleEffect(-1, 80) == -1
+  expect scaleEffect(50, 0) == 50
+  expect scaleEffect(-50, 160) == -130
+  expect scaleEffect(1234, 200) == 3702
+  expect scaleEffect(-1234, 246) == -4270
+  expect scaleEffect(6000000, 207) == 18420000
+  expect scaleEffect(-6000000, 66) == -9960000
+  expect scaleEffect(99, 3) == 102
+  expect scaleEffect(-99, 119) == -217
+  expect scaleEffect(-2730409, 225) == -8873829
+  expect scaleEffect(3499300, 250) == 12247550
+  expect scaleEffect(165000, 59) == 262350
+  expect scaleEffect(3174255, 20) == 3809106
+  expect scaleEffect(5368905, 250) == 18791168
+  expect scaleEffect(5388805, 161) == 14064781
+  expect scaleEffect(-1899223, 77) == -3361625
+  expect scaleEffect(-1445675, 70) == -2457648
+  expect scaleEffect(3367261, 109) == 7037575
+  expect scaleEffect(-1500035, 239) == -5085119
+  expect scaleEffect(-266856, 26) == -336239
+  expect scaleEffect(3374336, 81) == 6107548
+  expect scaleEffect(1431210, 30) == 1860573
+  expect scaleEffect(-3971261, 104) == -8101372
+  expect scaleEffect(-1409159, 200) == -4227477
+  expect scaleEffect(-717619, 249) == -2504490
+  expect scaleEffect(2100357, 113) == 4473760
+  expect scaleEffect(-1310529, 16) == -1520214
+  expect scaleEffect(-2498461, 249) == -8719629
+  expect scaleEffect(1231490, 130) == 2832427
+  expect scaleEffect(-2013665, 74) == -3503777
+  expect scaleEffect(-3281863, 107) == -6793456
+  expect scaleEffect(3760917, 211) == 11696452
+  expect scaleEffect(5572898, 176) == 15381198
+  expect scaleEffect(3258694, 13) == 3682324
+  expect scaleEffect(2890534, 126) == 6532607
+  expect scaleEffect(1346052, 249) == 4697721
+  expect scaleEffect(-1966059, 200) == -5898177
+  expect scaleEffect(-4691155, 158) == -12103180
+}
+
+test "requiredLevel matches the legacy client" {
+  expect requiredLevel(0, whole) == 0
+  expect requiredLevel(1, minus5) == 0
+  expect requiredLevel(5, minus10) == 0
+  expect requiredLevel(10, whole) == 10
+  expect requiredLevel(11, minus5) == 6
+  expect requiredLevel(100, minus10) == 90
+  expect requiredLevel(999, whole) == 999
+  expect requiredLevel(1000, minus5) == 995
+  expect requiredLevel(1001, minus10) == 1001
+  expect requiredLevel(none, whole) == none
+  expect requiredLevel(1010, minus5) == 1010
+  expect requiredLevel(703, minus10) == 693
+  expect requiredLevel(934, minus10) == 924
+  expect requiredLevel(336, whole) == 336
+  expect requiredLevel(228, minus10) == 218
+  expect requiredLevel(387, minus5) == 382
+  expect requiredLevel(912, minus10) == 902
+  expect requiredLevel(863, whole) == 863
+  expect requiredLevel(616, minus5) == 611
+  expect requiredLevel(none, minus10) == none
+  expect requiredLevel(108, minus10) == 98
+  expect requiredLevel(676, whole) == 676
+  expect requiredLevel(344, minus5) == 339
+  expect requiredLevel(149, minus10) == 139
+  expect requiredLevel(270, minus10) == 260
+  expect requiredLevel(457, minus10) == 447
+  expect requiredLevel(118, whole) == 118
+  expect requiredLevel(907, minus10) == 897
+  expect requiredLevel(41, minus5) == 36
+  expect requiredLevel(none, minus5) == none
+  expect requiredLevel(813, whole) == 813
+  expect requiredLevel(166, whole) == 166
+  expect requiredLevel(605, minus5) == 600
+  expect requiredLevel(216, minus10) == 206
+  expect requiredLevel(492, whole) == 492
+  expect requiredLevel(170, minus5) == 165
+  expect requiredLevel(166, minus5) == 161
+  expect requiredLevel(919, minus10) == 909
+  expect requiredLevel(659, whole) == 659
+  expect requiredLevel(none, minus10) == none
+}
+
+test "upgradedPrice matches the legacy client" {
+  expect upgradedPrice(0, 1) == 0
+  expect upgradedPrice(1, 2) == 1
+  expect upgradedPrice(45, 9) == 252
+  expect upgradedPrice(100, 4) == 198
+  expect upgradedPrice(16777215, 5) == 41756624
+  expect upgradedPrice(16777216, 6) == 52009368
+  expect upgradedPrice(16777217, 7) == 64126248
+  expect upgradedPrice(4294967294, 8) == 19995459584
+  expect upgradedPrice(900, 1) == 1040
+  expect upgradedPrice(2491543792, 0) == 2491543792
+  expect upgradedPrice(498, 8) == 2318
+  expect upgradedPrice(97, 3) == 155
+  expect upgradedPrice(122180823, 4) == 243004096
+  expect upgradedPrice(133002, 5) == 331027
+  expect upgradedPrice(53241, 9) == 298149
+  expect upgradedPrice(3981060941, 4) == 7917887488
+  expect upgradedPrice(23767, 3) == 38027
+  expect upgradedPrice(10058, 6) == 31179
+  expect upgradedPrice(1509191539, 1) == 1743954688
+  expect upgradedPrice(2262, 2) == 2990
+  expect upgradedPrice(3862, 4) == 7681
+  expect upgradedPrice(2264543821, 7) == 8655589376
+  expect upgradedPrice(746, 5) == 1856
+  expect upgradedPrice(490, 7) == 1872
+  expect upgradedPrice(419013364, 7) == 1601562240
+  expect upgradedPrice(291979, 0) == 291979
+  expect upgradedPrice(191220, 5) == 475925
+  expect upgradedPrice(4030211807, 2) == 5328835584
+  expect upgradedPrice(36966, 8) == 172097
+  expect upgradedPrice(6722, 10) == 44738
+  expect upgradedPrice(4109745578, 1) == 4749039616
+  expect upgradedPrice(3843, 0) == 3843
+  expect upgradedPrice(3297, 8) == 15349
+  expect upgradedPrice(2437982851, 7) == 9318512640
+  expect upgradedPrice(301, 2) == 397
+  expect upgradedPrice(481, 7) == 1838
+  expect upgradedPrice(2624845312, 6) == 8137020416
+  expect upgradedPrice(335437, 3) == 536699
+  expect upgradedPrice(26319, 4) == 52345
+  expect upgradedPrice(3173561125, 0) == 3173561125
+}
+
+test "expText matches the legacy client" {
+  expect expText(1, 1) == "MAX"
+  expect expText(10000, 10000) == "MAX"
+  expect expText(900000000000, 900000000000) == "MAX"
+  expect expText(9998, 9999) == "99.98%"
+  expect expText(259698, 665956) == "38.99%"
+  expect expText(744388411881, 744537319343) == "99.98%"
+  expect expText(463021, 972808) == "47.59%"
+  expect expText(38817346957, 415413120474) == "9.34%"
+  expect expText(822, 95991) == "0.85%"
+  expect expText(17076087376, 42335282382) == "40.33%"
+  expect expText(915173, 915264) == "MAX"
+  expect expText(872174819035, 889406250129) == "98.06%"
+  expect expText(417378, 527804) == "79.07%"
+  expect expText(486187015610, 783908693101) == "62.02%"
+  expect expText(311446, 650764) == "47.85%"
+  expect expText(190451232632, 190451232632) == "MAX"
+  expect expText(511161, 617944) == "82.71%"
+  expect expText(33305783099, 258693191951) == "12.87%"
+  expect expText(98682, 893457) == "11.04%"
+  expect expText(409731330193, 661135397205) == "61.97%"
+  expect expText(249470, 249518) == "99.98%"
+  expect expText(39486605463, 70749116856) == "55.81%"
+  expect expText(507252, 899249) == "56.40%"
+  expect expText(182925273553, 453314875755) == "40.35%"
+  expect expText(3438, 466338) == "0.73%"
+  expect expText(169255456742, 169272383980) == "MAX"
+  expect expText(57707, 83153) == "69.39%"
+  expect expText(43722816871, 134703561598) == "32.45%"
+  expect expText(84135, 372632) == "22.57%"
+  expect expText(43833516129, 46705582511) == "93.85%"
+  expect expText(351446, 351446) == "MAX"
+  expect expText(98946625719, 892933896147) == "11.08%"
+  expect expText(19075, 24820) == "76.85%"
+  expect expText(205443586198, 285008936325) == "72.08%"
+  expect expText(737458, 820451) == "89.88%"
+  expect expText(803535285160, 803696024364) == "99.98%"
+  expect expText(258181, 982362) == "26.28%"
+  expect expText(448422298756, 452355446387) == "99.13%"
+  expect expText(44585, 61788) == "72.15%"
+  expect expText(247237091536, 361439483599) == "68.40%"
+}

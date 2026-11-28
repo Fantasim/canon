@@ -21,6 +21,7 @@ var exampleTargets = map[string][]canon.Target{
 	"features.lookup":     {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.control":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.math":       {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
+	"features.formulas":   {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.shared":     {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON},
 	"features.structured": {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.embedded":   {canon.TargetTS},

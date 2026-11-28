@@ -88,7 +88,7 @@ goldens-check:
 	  for g in $$(awk 'NF != 2 { print "BAD:" NR; next } { print $$2 }' $$m); do \
 	    if [ ! -f "$$d/$$g" ]; then echo "goldens-check: $$m names $$g, which does not exist"; status=1; fi; \
 	  done; \
-	  for f in $$(cd $$d && find . -type f ! -name findings.txt ! -name MANIFEST ! -name go.mod | sed 's|^\./||' | sort); do \
+	  for f in $$(cd $$d && find . -type f ! -name findings.txt ! -name tests.txt ! -name MANIFEST ! -name go.mod | sed 's|^\./||' | sort); do \
 	    if ! awk '{ print $$2 }' $$m | grep -qx "$$f"; then echo "goldens-check: $$d/$$f is not listed in $$m"; status=1; fi; \
 	  done; \
 	done; \

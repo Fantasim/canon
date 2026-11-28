@@ -1,0 +1,4 @@
+# canon.lock v1
+enum   features.formulas.LevelCut  0  whole
+enum   features.formulas.LevelCut  1  minus5
+enum   features.formulas.LevelCut  2  minus10

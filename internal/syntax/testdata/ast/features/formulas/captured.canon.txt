@@ -1,0 +1,3314 @@
+File: File FileKind=source @1:1-773:1
+  Package: QualifiedName features.formulas @3:9-3:26
+  Decls[0]: TestDecl @5:1-46:2
+    Name: StringLit @5:6-5:51
+      Parts[0]: text "upgradeMultiplier matches the legacy client"
+    Body: Block @5:52-46:2
+      Stmts[0]: ExpectStmt @6:3-6:48
+        X: BinaryExpr Op=== @6:10-6:48
+          X: CallExpr @6:10-6:41
+            Fun: IdentExpr upgradeMultiplier @6:10-6:27
+            Args[0]: Arg @6:28-6:29
+              Value: IntLit Value=0 @6:28-6:29
+            Args[1]: Arg @6:31-6:37
+              Value: IdentExpr weapon @6:31-6:37
+            Args[2]: Arg @6:39-6:40
+              Value: IntLit Value=0 @6:39-6:40
+          Y: FloatLit Coef=10 Exp=-1 @6:45-6:48
+      Stmts[1]: ExpectStmt @7:3-7:48
+        X: BinaryExpr Op=== @7:10-7:48
+          X: CallExpr @7:10-7:41
+            Fun: IdentExpr upgradeMultiplier @7:10-7:27
+            Args[0]: Arg @7:28-7:29
+              Value: IntLit Value=1 @7:28-7:29
+            Args[1]: Arg @7:31-7:37
+              Value: IdentExpr helmet @7:31-7:37
+            Args[2]: Arg @7:39-7:40
+              Value: IntLit Value=1 @7:39-7:40
+          Y: FloatLit Coef=0 Exp=-1 @7:45-7:48
+      Stmts[2]: ExpectStmt @8:3-8:54
+        X: BinaryExpr Op=== @8:10-8:54
+          X: CallExpr @8:10-8:40
+            Fun: IdentExpr upgradeMultiplier @8:10-8:27
+            Args[0]: Arg @8:28-8:29
+              Value: IntLit Value=0 @8:28-8:29
+            Args[1]: Arg @8:31-8:36
+              Value: IdentExpr armor @8:31-8:36
+            Args[2]: Arg @8:38-8:39
+              Value: IntLit Value=2 @8:38-8:39
+          Y: FloatLit Coef=103999996 Exp=-8 @8:44-8:54
+      Stmts[3]: ExpectStmt @9:3-9:48
+        X: BinaryExpr Op=== @9:10-9:48
+          X: CallExpr @9:10-9:41
+            Fun: IdentExpr upgradeMultiplier @9:10-9:27
+            Args[0]: Arg @9:28-9:29
+              Value: IntLit Value=1 @9:28-9:29
+            Args[1]: Arg @9:31-9:37
+              Value: IdentExpr gloves @9:31-9:37
+            Args[2]: Arg @9:39-9:40
+              Value: IntLit Value=3 @9:39-9:40
+          Y: FloatLit Coef=0 Exp=-1 @9:45-9:48
+      Stmts[4]: ExpectStmt @10:3-10:54
+        X: BinaryExpr Op=== @10:10-10:54
+          X: CallExpr @10:10-10:40
+            Fun: IdentExpr upgradeMultiplier @10:10-10:27
+            Args[0]: Arg @10:28-10:29
+              Value: IntLit Value=0 @10:28-10:29
+            Args[1]: Arg @10:31-10:36
+              Value: IdentExpr boots @10:31-10:36
+            Args[2]: Arg @10:38-10:39
+              Value: IntLit Value=4 @10:38-10:39
+          Y: FloatLit Coef=108000004 Exp=-8 @10:44-10:54
+      Stmts[5]: ExpectStmt @11:3-11:48
+        X: BinaryExpr Op=== @11:10-11:48
+          X: CallExpr @11:10-11:41
+            Fun: IdentExpr upgradeMultiplier @11:10-11:27
+            Args[0]: Arg @11:28-11:29
+              Value: IntLit Value=1 @11:28-11:29
+            Args[1]: Arg @11:31-11:37
+              Value: IdentExpr shield @11:31-11:37
+            Args[2]: Arg @11:39-11:40
+              Value: IntLit Value=5 @11:39-11:40
+          Y: FloatLit Coef=0 Exp=-1 @11:45-11:48
+      Stmts[6]: ExpectStmt @12:3-12:50
+        X: BinaryExpr Op=== @12:10-12:50
+          X: CallExpr @12:10-12:43
+            Fun: IdentExpr upgradeMultiplier @12:10-12:27
+            Args[0]: Arg @12:28-12:31
+              Value: IntLit Value=215 @12:28-12:31
+            Args[1]: Arg @12:33-12:39
+              Value: IdentExpr weapon @12:33-12:39
+            Args[2]: Arg @12:41-12:42
+              Value: IntLit Value=6 @12:41-12:42
+          Y: FloatLit Coef=0 Exp=-1 @12:47-12:50
+      Stmts[7]: ExpectStmt @13:3-13:49
+        X: BinaryExpr Op=== @13:10-13:49
+          X: CallExpr @13:10-13:42
+            Fun: IdentExpr upgradeMultiplier @13:10-13:27
+            Args[0]: Arg @13:28-13:30
+              Value: IntLit Value=81 @13:28-13:30
+            Args[1]: Arg @13:32-13:38
+              Value: IdentExpr helmet @13:32-13:38
+            Args[2]: Arg @13:40-13:41
+              Value: IntLit Value=7 @13:40-13:41
+          Y: FloatLit Coef=0 Exp=-1 @13:46-13:49
+      Stmts[8]: ExpectStmt @14:3-14:49
+        X: BinaryExpr Op=== @14:10-14:49
+          X: CallExpr @14:10-14:42
+            Fun: IdentExpr upgradeMultiplier @14:10-14:27
+            Args[0]: Arg @14:28-14:31
+              Value: IntLit Value=241 @14:28-14:31
+            Args[1]: Arg @14:33-14:38
+              Value: IdentExpr armor @14:33-14:38
+            Args[2]: Arg @14:40-14:41
+              Value: IntLit Value=8 @14:40-14:41
+          Y: FloatLit Coef=0 Exp=-1 @14:46-14:49
+      Stmts[9]: ExpectStmt @15:3-15:50
+        X: BinaryExpr Op=== @15:10-15:50
+          X: CallExpr @15:10-15:43
+            Fun: IdentExpr upgradeMultiplier @15:10-15:27
+            Args[0]: Arg @15:28-15:31
+              Value: IntLit Value=141 @15:28-15:31
+            Args[1]: Arg @15:33-15:39
+              Value: IdentExpr gloves @15:33-15:39
+            Args[2]: Arg @15:41-15:42
+              Value: IntLit Value=9 @15:41-15:42
+          Y: FloatLit Coef=0 Exp=-1 @15:47-15:50
+      Stmts[10]: ExpectStmt @16:3-16:56
+        X: BinaryExpr Op=== @16:10-16:56
+          X: CallExpr @16:10-16:42
+            Fun: IdentExpr upgradeMultiplier @16:10-16:27
+            Args[0]: Arg @16:28-16:30
+              Value: IntLit Value=98 @16:28-16:30
+            Args[1]: Arg @16:32-16:37
+              Value: IdentExpr boots @16:32-16:37
+            Args[2]: Arg @16:39-16:41
+              Value: IntLit Value=10 @16:39-16:41
+          Y: FloatLit Coef=120000005 Exp=-8 @16:46-16:56
+      Stmts[11]: ExpectStmt @17:3-17:49
+        X: BinaryExpr Op=== @17:10-17:49
+          X: CallExpr @17:10-17:42
+            Fun: IdentExpr upgradeMultiplier @17:10-17:27
+            Args[0]: Arg @17:28-17:30
+              Value: IntLit Value=83 @17:28-17:30
+            Args[1]: Arg @17:32-17:38
+              Value: IdentExpr shield @17:32-17:38
+            Args[2]: Arg @17:40-17:41
+              Value: IntLit Value=0 @17:40-17:41
+          Y: FloatLit Coef=0 Exp=-1 @17:46-17:49
+      Stmts[12]: ExpectStmt @18:3-18:56
+        X: BinaryExpr Op=== @18:10-18:56
+          X: CallExpr @18:10-18:42
+            Fun: IdentExpr upgradeMultiplier @18:10-18:27
+            Args[0]: Arg @18:28-18:31
+              Value: IntLit Value=204 @18:28-18:31
+            Args[1]: Arg @18:33-18:38
+              Value: IdentExpr armor @18:33-18:38
+            Args[2]: Arg @18:40-18:41
+              Value: IntLit Value=3 @18:40-18:41
+          Y: FloatLit Coef=105999994 Exp=-8 @18:46-18:56
+      Stmts[13]: ExpectStmt @19:3-19:50
+        X: BinaryExpr Op=== @19:10-19:50
+          X: CallExpr @19:10-19:42
+            Fun: IdentExpr upgradeMultiplier @19:10-19:27
+            Args[0]: Arg @19:28-19:30
+              Value: IntLit Value=64 @19:28-19:30
+            Args[1]: Arg @19:32-19:38
+              Value: IdentExpr gloves @19:32-19:38
+            Args[2]: Arg @19:40-19:41
+              Value: IntLit Value=6 @19:40-19:41
+          Y: FloatLit Coef=112 Exp=-2 @19:46-19:50
+      Stmts[14]: ExpectStmt @20:3-20:48
+        X: BinaryExpr Op=== @20:10-20:48
+          X: CallExpr @20:10-20:41
+            Fun: IdentExpr upgradeMultiplier @20:10-20:27
+            Args[0]: Arg @20:28-20:30
+              Value: IntLit Value=85 @20:28-20:30
+            Args[1]: Arg @20:32-20:37
+              Value: IdentExpr armor @20:32-20:37
+            Args[2]: Arg @20:39-20:40
+              Value: IntLit Value=1 @20:39-20:40
+          Y: FloatLit Coef=0 Exp=-1 @20:45-20:48
+      Stmts[15]: ExpectStmt @21:3-21:57
+        X: BinaryExpr Op=== @21:10-21:57
+          X: CallExpr @21:10-21:43
+            Fun: IdentExpr upgradeMultiplier @21:10-21:27
+            Args[0]: Arg @21:28-21:31
+              Value: IntLit Value=172 @21:28-21:31
+            Args[1]: Arg @21:33-21:39
+              Value: IdentExpr helmet @21:33-21:39
+            Args[2]: Arg @21:41-21:42
+              Value: IntLit Value=8 @21:41-21:42
+          Y: FloatLit Coef=115999997 Exp=-8 @21:47-21:57
+      Stmts[16]: ExpectStmt @22:3-22:48
+        X: BinaryExpr Op=== @22:10-22:48
+          X: CallExpr @22:10-22:41
+            Fun: IdentExpr upgradeMultiplier @22:10-22:27
+            Args[0]: Arg @22:28-22:30
+              Value: IntLit Value=61 @22:28-22:30
+            Args[1]: Arg @22:32-22:37
+              Value: IdentExpr boots @22:32-22:37
+            Args[2]: Arg @22:39-22:40
+              Value: IntLit Value=6 @22:39-22:40
+          Y: FloatLit Coef=0 Exp=-1 @22:45-22:48
+      Stmts[17]: ExpectStmt @23:3-23:56
+        X: BinaryExpr Op=== @23:10-23:56
+          X: CallExpr @23:10-23:42
+            Fun: IdentExpr upgradeMultiplier @23:10-23:27
+            Args[0]: Arg @23:28-23:30
+              Value: IntLit Value=14 @23:28-23:30
+            Args[1]: Arg @23:32-23:38
+              Value: IdentExpr shield @23:32-23:38
+            Args[2]: Arg @23:40-23:41
+              Value: IntLit Value=4 @23:40-23:41
+          Y: FloatLit Coef=108000004 Exp=-8 @23:46-23:56
+      Stmts[18]: ExpectStmt @24:3-24:57
+        X: BinaryExpr Op=== @24:10-24:57
+          X: CallExpr @24:10-24:43
+            Fun: IdentExpr upgradeMultiplier @24:10-24:27
+            Args[0]: Arg @24:28-24:31
+              Value: IntLit Value=220 @24:28-24:31
+            Args[1]: Arg @24:33-24:39
+              Value: IdentExpr shield @24:33-24:39
+            Args[2]: Arg @24:41-24:42
+              Value: IntLit Value=4 @24:41-24:42
+          Y: FloatLit Coef=108000004 Exp=-8 @24:47-24:57
+      Stmts[19]: ExpectStmt @25:3-25:56
+        X: BinaryExpr Op=== @25:10-25:56
+          X: CallExpr @25:10-25:42
+            Fun: IdentExpr upgradeMultiplier @25:10-25:27
+            Args[0]: Arg @25:28-25:30
+              Value: IntLit Value=24 @25:28-25:30
+            Args[1]: Arg @25:32-25:38
+              Value: IdentExpr helmet @25:32-25:38
+            Args[2]: Arg @25:40-25:41
+              Value: IntLit Value=7 @25:40-25:41
+          Y: FloatLit Coef=113999999 Exp=-8 @25:46-25:56
+      Stmts[20]: ExpectStmt @26:3-26:49
+        X: BinaryExpr Op=== @26:10-26:49
+          X: CallExpr @26:10-26:42
+            Fun: IdentExpr upgradeMultiplier @26:10-26:27
+            Args[0]: Arg @26:28-26:31
+              Value: IntLit Value=169 @26:28-26:31
+            Args[1]: Arg @26:33-26:38
+              Value: IdentExpr boots @26:33-26:38
+            Args[2]: Arg @26:40-26:41
+              Value: IntLit Value=7 @26:40-26:41
+          Y: FloatLit Coef=0 Exp=-1 @26:46-26:49
+      Stmts[21]: ExpectStmt @27:3-27:57
+        X: BinaryExpr Op=== @27:10-27:57
+          X: CallExpr @27:10-27:43
+            Fun: IdentExpr upgradeMultiplier @27:10-27:27
+            Args[0]: Arg @27:28-27:31
+              Value: IntLit Value=152 @27:28-27:31
+            Args[1]: Arg @27:33-27:39
+              Value: IdentExpr helmet @27:33-27:39
+            Args[2]: Arg @27:41-27:42
+              Value: IntLit Value=8 @27:41-27:42
+          Y: FloatLit Coef=115999997 Exp=-8 @27:47-27:57
+      Stmts[22]: ExpectStmt @28:3-28:57
+        X: BinaryExpr Op=== @28:10-28:57
+          X: CallExpr @28:10-28:43
+            Fun: IdentExpr upgradeMultiplier @28:10-28:27
+            Args[0]: Arg @28:28-28:31
+              Value: IntLit Value=120 @28:28-28:31
+            Args[1]: Arg @28:33-28:39
+              Value: IdentExpr weapon @28:33-28:39
+            Args[2]: Arg @28:41-28:42
+              Value: IntLit Value=9 @28:41-28:42
+          Y: FloatLit Coef=121000004 Exp=-8 @28:47-28:57
+      Stmts[23]: ExpectStmt @29:3-29:51
+        X: BinaryExpr Op=== @29:10-29:51
+          X: CallExpr @29:10-29:44
+            Fun: IdentExpr upgradeMultiplier @29:10-29:27
+            Args[0]: Arg @29:28-29:31
+              Value: IntLit Value=227 @29:28-29:31
+            Args[1]: Arg @29:33-29:39
+              Value: IdentExpr gloves @29:33-29:39
+            Args[2]: Arg @29:41-29:43
+              Value: IntLit Value=10 @29:41-29:43
+          Y: FloatLit Coef=0 Exp=-1 @29:48-29:51
+      Stmts[24]: ExpectStmt @30:3-30:58
+        X: BinaryExpr Op=== @30:10-30:58
+          X: CallExpr @30:10-30:44
+            Fun: IdentExpr upgradeMultiplier @30:10-30:27
+            Args[0]: Arg @30:28-30:31
+              Value: IntLit Value=214 @30:28-30:31
+            Args[1]: Arg @30:33-30:39
+              Value: IdentExpr shield @30:33-30:39
+            Args[2]: Arg @30:41-30:43
+              Value: IntLit Value=10 @30:41-30:43
+          Y: FloatLit Coef=120000005 Exp=-8 @30:48-30:58
+      Stmts[25]: ExpectStmt @31:3-31:50
+        X: BinaryExpr Op=== @31:10-31:50
+          X: CallExpr @31:10-31:43
+            Fun: IdentExpr upgradeMultiplier @31:10-31:27
+            Args[0]: Arg @31:28-31:31
+              Value: IntLit Value=225 @31:28-31:31
+            Args[1]: Arg @31:33-31:39
+              Value: IdentExpr gloves @31:33-31:39
+            Args[2]: Arg @31:41-31:42
+              Value: IntLit Value=3 @31:41-31:42
+          Y: FloatLit Coef=0 Exp=-1 @31:47-31:50
+      Stmts[26]: ExpectStmt @32:3-32:51
+        X: BinaryExpr Op=== @32:10-32:51
+          X: CallExpr @32:10-32:44
+            Fun: IdentExpr upgradeMultiplier @32:10-32:27
+            Args[0]: Arg @32:28-32:31
+              Value: IntLit Value=131 @32:28-32:31
+            Args[1]: Arg @32:33-32:39
+              Value: IdentExpr gloves @32:33-32:39
+            Args[2]: Arg @32:41-32:43
+              Value: IntLit Value=10 @32:41-32:43
+          Y: FloatLit Coef=0 Exp=-1 @32:48-32:51
+      Stmts[27]: ExpectStmt @33:3-33:50
+        X: BinaryExpr Op=== @33:10-33:50
+          X: CallExpr @33:10-33:43
+            Fun: IdentExpr upgradeMultiplier @33:10-33:27
+            Args[0]: Arg @33:28-33:31
+              Value: IntLit Value=183 @33:28-33:31
+            Args[1]: Arg @33:33-33:39
+              Value: IdentExpr gloves @33:33-33:39
+            Args[2]: Arg @33:41-33:42
+              Value: IntLit Value=3 @33:41-33:42
+          Y: FloatLit Coef=0 Exp=-1 @33:47-33:50
+      Stmts[28]: ExpectStmt @34:3-34:49
+        X: BinaryExpr Op=== @34:10-34:49
+          X: CallExpr @34:10-34:42
+            Fun: IdentExpr upgradeMultiplier @34:10-34:27
+            Args[0]: Arg @34:28-34:30
+              Value: IntLit Value=17 @34:28-34:30
+            Args[1]: Arg @34:32-34:38
+              Value: IdentExpr shield @34:32-34:38
+            Args[2]: Arg @34:40-34:41
+              Value: IntLit Value=9 @34:40-34:41
+          Y: FloatLit Coef=0 Exp=-1 @34:46-34:49
+      Stmts[29]: ExpectStmt @35:3-35:56
+        X: BinaryExpr Op=== @35:10-35:56
+          X: CallExpr @35:10-35:42
+            Fun: IdentExpr upgradeMultiplier @35:10-35:27
+            Args[0]: Arg @35:28-35:30
+              Value: IntLit Value=22 @35:28-35:30
+            Args[1]: Arg @35:32-35:38
+              Value: IdentExpr gloves @35:32-35:38
+            Args[2]: Arg @35:40-35:41
+              Value: IntLit Value=2 @35:40-35:41
+          Y: FloatLit Coef=103999996 Exp=-8 @35:46-35:56
+      Stmts[30]: ExpectStmt @36:3-36:50
+        X: BinaryExpr Op=== @36:10-36:50
+          X: CallExpr @36:10-36:43
+            Fun: IdentExpr upgradeMultiplier @36:10-36:27
+            Args[0]: Arg @36:28-36:31
+              Value: IntLit Value=157 @36:28-36:31
+            Args[1]: Arg @36:33-36:39
+              Value: IdentExpr weapon @36:33-36:39
+            Args[2]: Arg @36:41-36:42
+              Value: IntLit Value=5 @36:41-36:42
+          Y: FloatLit Coef=0 Exp=-1 @36:47-36:50
+      Stmts[31]: ExpectStmt @37:3-37:48
+        X: BinaryExpr Op=== @37:10-37:48
+          X: CallExpr @37:10-37:41
+            Fun: IdentExpr upgradeMultiplier @37:10-37:27
+            Args[0]: Arg @37:28-37:30
+              Value: IntLit Value=35 @37:28-37:30
+            Args[1]: Arg @37:32-37:37
+              Value: IdentExpr armor @37:32-37:37
+            Args[2]: Arg @37:39-37:40
+              Value: IntLit Value=8 @37:39-37:40
+          Y: FloatLit Coef=0 Exp=-1 @37:45-37:48
+      Stmts[32]: ExpectStmt @38:3-38:50
+        X: BinaryExpr Op=== @38:10-38:50
+          X: CallExpr @38:10-38:43
+            Fun: IdentExpr upgradeMultiplier @38:10-38:27
+            Args[0]: Arg @38:28-38:31
+              Value: IntLit Value=175 @38:28-38:31
+            Args[1]: Arg @38:33-38:39
+              Value: IdentExpr helmet @38:33-38:39
+            Args[2]: Arg @38:41-38:42
+              Value: IntLit Value=1 @38:41-38:42
+          Y: FloatLit Coef=0 Exp=-1 @38:47-38:50
+      Stmts[33]: ExpectStmt @39:3-39:48
+        X: BinaryExpr Op=== @39:10-39:48
+          X: CallExpr @39:10-39:41
+            Fun: IdentExpr upgradeMultiplier @39:10-39:27
+            Args[0]: Arg @39:28-39:29
+              Value: IntLit Value=9 @39:28-39:29
+            Args[1]: Arg @39:31-39:37
+              Value: IdentExpr helmet @39:31-39:37
+            Args[2]: Arg @39:39-39:40
+              Value: IntLit Value=3 @39:39-39:40
+          Y: FloatLit Coef=0 Exp=-1 @39:45-39:48
+      Stmts[34]: ExpectStmt @40:3-40:50
+        X: BinaryExpr Op=== @40:10-40:50
+          X: CallExpr @40:10-40:42
+            Fun: IdentExpr upgradeMultiplier @40:10-40:27
+            Args[0]: Arg @40:28-40:30
+              Value: IntLit Value=50 @40:28-40:30
+            Args[1]: Arg @40:32-40:38
+              Value: IdentExpr gloves @40:32-40:38
+            Args[2]: Arg @40:40-40:41
+              Value: IntLit Value=6 @40:40-40:41
+          Y: FloatLit Coef=112 Exp=-2 @40:46-40:50
+      Stmts[35]: ExpectStmt @41:3-41:56
+        X: BinaryExpr Op=== @41:10-41:56
+          X: CallExpr @41:10-41:42
+            Fun: IdentExpr upgradeMultiplier @41:10-41:27
+            Args[0]: Arg @41:28-41:30
+              Value: IntLit Value=30 @41:28-41:30
+            Args[1]: Arg @41:32-41:38
+              Value: IdentExpr helmet @41:32-41:38
+            Args[2]: Arg @41:40-41:41
+              Value: IntLit Value=3 @41:40-41:41
+          Y: FloatLit Coef=105999994 Exp=-8 @41:46-41:56
+      Stmts[36]: ExpectStmt @42:3-42:49
+        X: BinaryExpr Op=== @42:10-42:49
+          X: CallExpr @42:10-42:42
+            Fun: IdentExpr upgradeMultiplier @42:10-42:27
+            Args[0]: Arg @42:28-42:31
+              Value: IntLit Value=143 @42:28-42:31
+            Args[1]: Arg @42:33-42:38
+              Value: IdentExpr boots @42:33-42:38
+            Args[2]: Arg @42:40-42:41
+              Value: IntLit Value=9 @42:40-42:41
+          Y: FloatLit Coef=0 Exp=-1 @42:46-42:49
+      Stmts[37]: ExpectStmt @43:3-43:50
+        X: BinaryExpr Op=== @43:10-43:50
+          X: CallExpr @43:10-43:43
+            Fun: IdentExpr upgradeMultiplier @43:10-43:27
+            Args[0]: Arg @43:28-43:31
+              Value: IntLit Value=181 @43:28-43:31
+            Args[1]: Arg @43:33-43:39
+              Value: IdentExpr helmet @43:33-43:39
+            Args[2]: Arg @43:41-43:42
+              Value: IntLit Value=1 @43:41-43:42
+          Y: FloatLit Coef=0 Exp=-1 @43:47-43:50
+      Stmts[38]: ExpectStmt @44:3-44:51
+        X: BinaryExpr Op=== @44:10-44:51
+          X: CallExpr @44:10-44:44
+            Fun: IdentExpr upgradeMultiplier @44:10-44:27
+            Args[0]: Arg @44:28-44:31
+              Value: IntLit Value=241 @44:28-44:31
+            Args[1]: Arg @44:33-44:39
+              Value: IdentExpr helmet @44:33-44:39
+            Args[2]: Arg @44:41-44:43
+              Value: IntLit Value=10 @44:41-44:43
+          Y: FloatLit Coef=0 Exp=-1 @44:48-44:51
+      Stmts[39]: ExpectStmt @45:3-45:57
+        X: BinaryExpr Op=== @45:10-45:57
+          X: CallExpr @45:10-45:43
+            Fun: IdentExpr upgradeMultiplier @45:10-45:27
+            Args[0]: Arg @45:28-45:31
+              Value: IntLit Value=136 @45:28-45:31
+            Args[1]: Arg @45:33-45:39
+              Value: IdentExpr weapon @45:33-45:39
+            Args[2]: Arg @45:41-45:42
+              Value: IntLit Value=9 @45:41-45:42
+          Y: FloatLit Coef=121000004 Exp=-8 @45:47-45:57
+  Decls[1]: TestDecl @48:1-60:2
+    Name: StringLit @48:6-48:45
+      Parts[0]: text "upgradeFlat matches the legacy client"
+    Body: Block @48:46-60:2
+      Stmts[0]: ExpectStmt @49:3-49:29
+        X: BinaryExpr Op=== @49:10-49:29
+          X: CallExpr @49:10-49:24
+            Fun: IdentExpr upgradeFlat @49:10-49:21
+            Args[0]: Arg @49:22-49:23
+              Value: IntLit Value=0 @49:22-49:23
+          Y: IntLit Value=0 @49:28-49:29
+      Stmts[1]: ExpectStmt @50:3-50:29
+        X: BinaryExpr Op=== @50:10-50:29
+          X: CallExpr @50:10-50:24
+            Fun: IdentExpr upgradeFlat @50:10-50:21
+            Args[0]: Arg @50:22-50:23
+              Value: IntLit Value=1 @50:22-50:23
+          Y: IntLit Value=1 @50:28-50:29
+      Stmts[2]: ExpectStmt @51:3-51:29
+        X: BinaryExpr Op=== @51:10-51:29
+          X: CallExpr @51:10-51:24
+            Fun: IdentExpr upgradeFlat @51:10-51:21
+            Args[0]: Arg @51:22-51:23
+              Value: IntLit Value=2 @51:22-51:23
+          Y: IntLit Value=2 @51:28-51:29
+      Stmts[3]: ExpectStmt @52:3-52:29
+        X: BinaryExpr Op=== @52:10-52:29
+          X: CallExpr @52:10-52:24
+            Fun: IdentExpr upgradeFlat @52:10-52:21
+            Args[0]: Arg @52:22-52:23
+              Value: IntLit Value=3 @52:22-52:23
+          Y: IntLit Value=3 @52:28-52:29
+      Stmts[4]: ExpectStmt @53:3-53:29
+        X: BinaryExpr Op=== @53:10-53:29
+          X: CallExpr @53:10-53:24
+            Fun: IdentExpr upgradeFlat @53:10-53:21
+            Args[0]: Arg @53:22-53:23
+              Value: IntLit Value=4 @53:22-53:23
+          Y: IntLit Value=5 @53:28-53:29
+      Stmts[5]: ExpectStmt @54:3-54:29
+        X: BinaryExpr Op=== @54:10-54:29
+          X: CallExpr @54:10-54:24
+            Fun: IdentExpr upgradeFlat @54:10-54:21
+            Args[0]: Arg @54:22-54:23
+              Value: IntLit Value=5 @54:22-54:23
+          Y: IntLit Value=6 @54:28-54:29
+      Stmts[6]: ExpectStmt @55:3-55:29
+        X: BinaryExpr Op=== @55:10-55:29
+          X: CallExpr @55:10-55:24
+            Fun: IdentExpr upgradeFlat @55:10-55:21
+            Args[0]: Arg @55:22-55:23
+              Value: IntLit Value=6 @55:22-55:23
+          Y: IntLit Value=8 @55:28-55:29
+      Stmts[7]: ExpectStmt @56:3-56:30
+        X: BinaryExpr Op=== @56:10-56:30
+          X: CallExpr @56:10-56:24
+            Fun: IdentExpr upgradeFlat @56:10-56:21
+            Args[0]: Arg @56:22-56:23
+              Value: IntLit Value=7 @56:22-56:23
+          Y: IntLit Value=10 @56:28-56:30
+      Stmts[8]: ExpectStmt @57:3-57:30
+        X: BinaryExpr Op=== @57:10-57:30
+          X: CallExpr @57:10-57:24
+            Fun: IdentExpr upgradeFlat @57:10-57:21
+            Args[0]: Arg @57:22-57:23
+              Value: IntLit Value=8 @57:22-57:23
+          Y: IntLit Value=12 @57:28-57:30
+      Stmts[9]: ExpectStmt @58:3-58:30
+        X: BinaryExpr Op=== @58:10-58:30
+          X: CallExpr @58:10-58:24
+            Fun: IdentExpr upgradeFlat @58:10-58:21
+            Args[0]: Arg @58:22-58:23
+              Value: IntLit Value=9 @58:22-58:23
+          Y: IntLit Value=13 @58:28-58:30
+      Stmts[10]: ExpectStmt @59:3-59:31
+        X: BinaryExpr Op=== @59:10-59:31
+          X: CallExpr @59:10-59:25
+            Fun: IdentExpr upgradeFlat @59:10-59:21
+            Args[0]: Arg @59:22-59:24
+              Value: IntLit Value=10 @59:22-59:24
+          Y: IntLit Value=15 @59:29-59:31
+  Decls[2]: TestDecl @62:1-68:2
+    Name: StringLit @62:6-62:44
+      Parts[0]: text "rarityRate matches the legacy client"
+    Body: Block @62:45-68:2
+      Stmts[0]: ExpectStmt @63:3-63:35
+        X: BinaryExpr Op=== @63:10-63:35
+          X: CallExpr @63:10-63:28
+            Fun: IdentExpr rarityRate @63:10-63:20
+            Args[0]: Arg @63:21-63:27
+              Value: IdentExpr common @63:21-63:27
+          Y: FloatLit Coef=10 Exp=-1 @63:32-63:35
+      Stmts[1]: ExpectStmt @64:3-64:40
+        X: BinaryExpr Op=== @64:10-64:40
+          X: CallExpr @64:10-64:26
+            Fun: IdentExpr rarityRate @64:10-64:20
+            Args[0]: Arg @64:21-64:25
+              Value: IdentExpr fine @64:21-64:25
+          Y: FloatLit Coef=110000002 Exp=-8 @64:30-64:40
+      Stmts[2]: ExpectStmt @65:3-65:40
+        X: BinaryExpr Op=== @65:10-65:40
+          X: CallExpr @65:10-65:26
+            Fun: IdentExpr rarityRate @65:10-65:20
+            Args[0]: Arg @65:21-65:25
+              Value: IdentExpr rare @65:21-65:25
+          Y: FloatLit Coef=120000005 Exp=-8 @65:30-65:40
+      Stmts[3]: ExpectStmt @66:3-66:40
+        X: BinaryExpr Op=== @66:10-66:40
+          X: CallExpr @66:10-66:26
+            Fun: IdentExpr rarityRate @66:10-66:20
+            Args[0]: Arg @66:21-66:25
+              Value: IdentExpr epic @66:21-66:25
+          Y: FloatLit Coef=135000002 Exp=-8 @66:30-66:40
+      Stmts[4]: ExpectStmt @67:3-67:35
+        X: BinaryExpr Op=== @67:10-67:35
+          X: CallExpr @67:10-67:28
+            Fun: IdentExpr rarityRate @67:10-67:20
+            Args[0]: Arg @67:21-67:27
+              Value: IdentExpr mythic @67:21-67:27
+          Y: FloatLit Coef=15 Exp=-1 @67:32-67:35
+  Decls[3]: TestDecl @70:1-77:2
+    Name: StringLit @70:6-70:47
+      Parts[0]: text "ascensionRate matches the legacy client"
+    Body: Block @70:48-77:2
+      Stmts[0]: ExpectStmt @71:3-71:40
+        X: BinaryExpr Op=== @71:10-71:40
+          X: CallExpr @71:10-71:26
+            Fun: IdentExpr ascensionRate @71:10-71:23
+            Args[0]: Arg @71:24-71:25
+              Value: IntLit Value=1 @71:24-71:25
+          Y: FloatLit Coef=104999995 Exp=-8 @71:30-71:40
+      Stmts[1]: ExpectStmt @72:3-72:40
+        X: BinaryExpr Op=== @72:10-72:40
+          X: CallExpr @72:10-72:26
+            Fun: IdentExpr ascensionRate @72:10-72:23
+            Args[0]: Arg @72:24-72:25
+              Value: IntLit Value=2 @72:24-72:25
+          Y: FloatLit Coef=110000002 Exp=-8 @72:30-72:40
+      Stmts[2]: ExpectStmt @73:3-73:40
+        X: BinaryExpr Op=== @73:10-73:40
+          X: CallExpr @73:10-73:26
+            Fun: IdentExpr ascensionRate @73:10-73:23
+            Args[0]: Arg @73:24-73:25
+              Value: IntLit Value=3 @73:24-73:25
+          Y: FloatLit Coef=114999998 Exp=-8 @73:30-73:40
+      Stmts[3]: ExpectStmt @74:3-74:40
+        X: BinaryExpr Op=== @74:10-74:40
+          X: CallExpr @74:10-74:26
+            Fun: IdentExpr ascensionRate @74:10-74:23
+            Args[0]: Arg @74:24-74:25
+              Value: IntLit Value=4 @74:24-74:25
+          Y: FloatLit Coef=120000005 Exp=-8 @74:30-74:40
+      Stmts[4]: ExpectStmt @75:3-75:40
+        X: BinaryExpr Op=== @75:10-75:40
+          X: CallExpr @75:10-75:26
+            Fun: IdentExpr ascensionRate @75:10-75:23
+            Args[0]: Arg @75:24-75:25
+              Value: IntLit Value=5 @75:24-75:25
+          Y: FloatLit Coef=129999995 Exp=-8 @75:30-75:40
+      Stmts[5]: ExpectStmt @76:3-76:33
+        X: BinaryExpr Op=== @76:10-76:33
+          X: CallExpr @76:10-76:26
+            Fun: IdentExpr ascensionRate @76:10-76:23
+            Args[0]: Arg @76:24-76:25
+              Value: IntLit Value=6 @76:24-76:25
+          Y: FloatLit Coef=15 Exp=-1 @76:30-76:33
+  Decls[4]: TestDecl @79:1-600:2
+    Name: StringLit @79:6-79:45
+      Parts[0]: text "attackAfter matches the legacy client"
+    Body: Block @79:46-600:2
+      Stmts[0]: ExpectStmt @80:3-92:6
+        X: BinaryExpr Op=== @80:10-92:6
+          X: CallExpr @80:10-91:4
+            Fun: IdentExpr attackAfter @80:10-80:21
+            Args[0]: Arg @81:5-89:6
+              Value: BraceLit @81:5-89:6
+                Items[0]: FieldItem @82:7-82:20
+                  Name: Ident attackLow @82:7-82:16
+                  Value: IntLit Value=20 @82:18-82:20
+                Items[1]: FieldItem @83:7-83:22
+                  Name: Ident attackHigh @83:7-83:17
+                  Value: IntLit Value=393 @83:19-83:22
+                Items[2]: FieldItem @84:7-84:19
+                  Name: Ident slot @84:7-84:11
+                  Value: IdentExpr weapon @84:13-84:19
+                Items[3]: FieldItem @85:7-85:17
+                  Name: Ident upgrade @85:7-85:14
+                  Value: IntLit Value=5 @85:16-85:17
+                Items[4]: FieldItem @86:7-86:21
+                  Name: Ident rarity @86:7-86:13
+                  Value: IdentExpr mythic @86:15-86:21
+                Items[5]: FieldItem @87:7-87:19
+                  Name: Ident ascension @87:7-87:16
+                  Value: IntLit Value=0 @87:18-87:19
+                Items[6]: FieldItem @88:7-88:17
+                  Name: Ident flags @88:7-88:12
+                  Value: IntLit Value=244 @88:14-88:17
+            Args[1]: Arg @90:5-90:6
+              Value: IntLit Value=0 @90:5-90:6
+          Y: IntLit Value=6 @92:5-92:6
+      Stmts[1]: ExpectStmt @93:3-105:6
+        X: BinaryExpr Op=== @93:10-105:6
+          X: CallExpr @93:10-104:4
+            Fun: IdentExpr attackAfter @93:10-93:21
+            Args[0]: Arg @94:5-102:6
+              Value: BraceLit @94:5-102:6
+                Items[0]: FieldItem @95:7-95:20
+                  Name: Ident attackLow @95:7-95:16
+                  Value: IntLit Value=20 @95:18-95:20
+                Items[1]: FieldItem @96:7-96:21
+                  Name: Ident attackHigh @96:7-96:17
+                  Value: IntLit Value=27 @96:19-96:21
+                Items[2]: FieldItem @97:7-97:19
+                  Name: Ident slot @97:7-97:11
+                  Value: IdentExpr weapon @97:13-97:19
+                Items[3]: FieldItem @98:7-98:17
+                  Name: Ident upgrade @98:7-98:14
+                  Value: IntLit Value=0 @98:16-98:17
+                Items[4]: FieldItem @99:7-99:19
+                  Name: Ident rarity @99:7-99:13
+                  Value: IdentExpr fine @99:15-99:19
+                Items[5]: FieldItem @100:7-100:19
+                  Name: Ident ascension @100:7-100:16
+                  Value: IntLit Value=5 @100:18-100:19
+                Items[6]: FieldItem @101:7-101:17
+                  Name: Ident flags @101:7-101:12
+                  Value: IntLit Value=218 @101:14-101:17
+            Args[1]: Arg @103:5-103:6
+              Value: IntLit Value=1 @103:5-103:6
+          Y: IntLit Value=1 @105:5-105:6
+      Stmts[2]: ExpectStmt @106:3-118:7
+        X: BinaryExpr Op=== @106:10-118:7
+          X: CallExpr @106:10-117:4
+            Fun: IdentExpr attackAfter @106:10-106:21
+            Args[0]: Arg @107:5-115:6
+              Value: BraceLit @107:5-115:6
+                Items[0]: FieldItem @108:7-108:20
+                  Name: Ident attackLow @108:7-108:16
+                  Value: IntLit Value=20 @108:18-108:20
+                Items[1]: FieldItem @109:7-109:22
+                  Name: Ident attackHigh @109:7-109:17
+                  Value: IntLit Value=905 @109:19-109:22
+                Items[2]: FieldItem @110:7-110:18
+                  Name: Ident slot @110:7-110:11
+                  Value: IdentExpr boots @110:13-110:18
+                Items[3]: FieldItem @111:7-111:17
+                  Name: Ident upgrade @111:7-111:14
+                  Value: IntLit Value=0 @111:16-111:17
+                Items[4]: FieldItem @112:7-112:21
+                  Name: Ident rarity @112:7-112:13
+                  Value: IdentExpr common @112:15-112:21
+                Items[5]: FieldItem @113:7-113:19
+                  Name: Ident ascension @113:7-113:16
+                  Value: IntLit Value=0 @113:18-113:19
+                Items[6]: FieldItem @114:7-114:17
+                  Name: Ident flags @114:7-114:12
+                  Value: IntLit Value=106 @114:14-114:17
+            Args[1]: Arg @116:5-116:7
+              Value: IntLit Value=20 @116:5-116:7
+          Y: IntLit Value=20 @118:5-118:7
+      Stmts[3]: ExpectStmt @119:3-131:7
+        X: BinaryExpr Op=== @119:10-131:7
+          X: CallExpr @119:10-130:4
+            Fun: IdentExpr attackAfter @119:10-119:21
+            Args[0]: Arg @120:5-128:6
+              Value: BraceLit @120:5-128:6
+                Items[0]: FieldItem @121:7-121:20
+                  Name: Ident attackLow @121:7-121:16
+                  Value: IntLit Value=20 @121:18-121:20
+                Items[1]: FieldItem @122:7-122:22
+                  Name: Ident attackHigh @122:7-122:17
+                  Value: IntLit Value=248 @122:19-122:22
+                Items[2]: FieldItem @123:7-123:19
+                  Name: Ident slot @123:7-123:11
+                  Value: IdentExpr weapon @123:13-123:19
+                Items[3]: FieldItem @124:7-124:17
+                  Name: Ident upgrade @124:7-124:14
+                  Value: IntLit Value=4 @124:16-124:17
+                Items[4]: FieldItem @125:7-125:21
+                  Name: Ident rarity @125:7-125:13
+                  Value: IdentExpr mythic @125:15-125:21
+                Items[5]: FieldItem @126:7-126:19
+                  Name: Ident ascension @126:7-126:16
+                  Value: IntLit Value=0 @126:18-126:19
+                Items[6]: FieldItem @127:7-127:17
+                  Name: Ident flags @127:7-127:12
+                  Value: IntLit Value=174 @127:14-127:17
+            Args[1]: Arg @129:5-129:7
+              Value: IntLit Value=25 @129:5-129:7
+          Y: IntLit Value=45 @131:5-131:7
+      Stmts[4]: ExpectStmt @132:3-144:8
+        X: BinaryExpr Op=== @132:10-144:8
+          X: CallExpr @132:10-143:4
+            Fun: IdentExpr attackAfter @132:10-132:21
+            Args[0]: Arg @133:5-141:6
+              Value: BraceLit @133:5-141:6
+                Items[0]: FieldItem @134:7-134:20
+                  Name: Ident attackLow @134:7-134:16
+                  Value: IntLit Value=20 @134:18-134:20
+                Items[1]: FieldItem @135:7-135:22
+                  Name: Ident attackHigh @135:7-135:17
+                  Value: IntLit Value=916 @135:19-135:22
+                Items[2]: FieldItem @136:7-136:19
+                  Name: Ident slot @136:7-136:11
+                  Value: IdentExpr weapon @136:13-136:19
+                Items[3]: FieldItem @137:7-137:17
+                  Name: Ident upgrade @137:7-137:14
+                  Value: IntLit Value=3 @137:16-137:17
+                Items[4]: FieldItem @138:7-138:19
+                  Name: Ident rarity @138:7-138:13
+                  Value: IdentExpr rare @138:15-138:19
+                Items[5]: FieldItem @139:7-139:19
+                  Name: Ident ascension @139:7-139:16
+                  Value: IntLit Value=0 @139:18-139:19
+                Items[6]: FieldItem @140:7-140:15
+                  Name: Ident flags @140:7-140:12
+                  Value: IntLit Value=0 @140:14-140:15
+            Args[1]: Arg @142:5-142:8
+              Value: IntLit Value=100 @142:5-142:8
+          Y: IntLit Value=129 @144:5-144:8
+      Stmts[5]: ExpectStmt @145:3-157:7
+        X: BinaryExpr Op=== @145:10-157:7
+          X: CallExpr @145:10-156:4
+            Fun: IdentExpr attackAfter @145:10-145:21
+            Args[0]: Arg @146:5-154:6
+              Value: BraceLit @146:5-154:6
+                Items[0]: FieldItem @147:7-147:20
+                  Name: Ident attackLow @147:7-147:16
+                  Value: IntLit Value=20 @147:18-147:20
+                Items[1]: FieldItem @148:7-148:22
+                  Name: Ident attackHigh @148:7-148:17
+                  Value: IntLit Value=444 @148:19-148:22
+                Items[2]: FieldItem @149:7-149:18
+                  Name: Ident slot @149:7-149:11
+                  Value: IdentExpr boots @149:13-149:18
+                Items[3]: FieldItem @150:7-150:17
+                  Name: Ident upgrade @150:7-150:14
+                  Value: IntLit Value=7 @150:16-150:17
+                Items[4]: FieldItem @151:7-151:19
+                  Name: Ident rarity @151:7-151:13
+                  Value: IdentExpr epic @151:15-151:19
+                Items[5]: FieldItem @152:7-152:19
+                  Name: Ident ascension @152:7-152:16
+                  Value: IntLit Value=6 @152:18-152:19
+                Items[6]: FieldItem @153:7-153:15
+                  Name: Ident flags @153:7-153:12
+                  Value: IntLit Value=1 @153:14-153:15
+            Args[1]: Arg @155:5-155:8
+              Value: IntLit Value=999 @155:5-155:8
+          Y: IntLit Value=10 @157:5-157:7
+      Stmts[6]: ExpectStmt @158:3-170:12
+        X: BinaryExpr Op=== @158:10-170:12
+          X: CallExpr @158:10-169:4
+            Fun: IdentExpr attackAfter @158:10-158:21
+            Args[0]: Arg @159:5-167:6
+              Value: BraceLit @159:5-167:6
+                Items[0]: FieldItem @160:7-160:20
+                  Name: Ident attackLow @160:7-160:16
+                  Value: IntLit Value=20 @160:18-160:20
+                Items[1]: FieldItem @161:7-161:21
+                  Name: Ident attackHigh @161:7-161:17
+                  Value: IntLit Value=90 @161:19-161:21
+                Items[2]: FieldItem @162:7-162:19
+                  Name: Ident slot @162:7-162:11
+                  Value: IdentExpr weapon @162:13-162:19
+                Items[3]: FieldItem @163:7-163:17
+                  Name: Ident upgrade @163:7-163:14
+                  Value: IntLit Value=8 @163:16-163:17
+                Items[4]: FieldItem @164:7-164:19
+                  Name: Ident rarity @164:7-164:13
+                  Value: IdentExpr epic @164:15-164:19
+                Items[5]: FieldItem @165:7-165:19
+                  Name: Ident ascension @165:7-165:16
+                  Value: IntLit Value=0 @165:18-165:19
+                Items[6]: FieldItem @166:7-166:17
+                  Name: Ident flags @166:7-166:12
+                  Value: IntLit Value=220 @166:14-166:17
+            Args[1]: Arg @168:5-168:12
+              Value: IntLit Value=1000000 @168:5-168:12
+          Y: IntLit Value=1606512 @170:5-170:12
+      Stmts[7]: ExpectStmt @171:3-183:12
+        X: BinaryExpr Op=== @171:10-183:12
+          X: CallExpr @171:10-182:4
+            Fun: IdentExpr attackAfter @171:10-171:21
+            Args[0]: Arg @172:5-180:6
+              Value: BraceLit @172:5-180:6
+                Items[0]: FieldItem @173:7-173:24
+                  Name: Ident attackLow @173:7-173:16
+                  Value: IntLit Value=934743 @173:18-173:24
+                Items[1]: FieldItem @174:7-174:25
+                  Name: Ident attackHigh @174:7-174:17
+                  Value: IntLit Value=934920 @174:19-174:25
+                Items[2]: FieldItem @175:7-175:19
+                  Name: Ident slot @175:7-175:11
+                  Value: IdentExpr weapon @175:13-175:19
+                Items[3]: FieldItem @176:7-176:17
+                  Name: Ident upgrade @176:7-176:14
+                  Value: IntLit Value=6 @176:16-176:17
+                Items[4]: FieldItem @177:7-177:19
+                  Name: Ident rarity @177:7-177:13
+                  Value: IdentExpr epic @177:15-177:19
+                Items[5]: FieldItem @178:7-178:19
+                  Name: Ident ascension @178:7-178:16
+                  Value: IntLit Value=0 @178:18-178:19
+                Items[6]: FieldItem @179:7-179:17
+                  Name: Ident flags @179:7-179:12
+                  Value: IntLit Value=174 @179:14-179:17
+            Args[1]: Arg @181:5-181:11
+              Value: IntLit Value=886870 @181:5-181:11
+          Y: IntLit Value=1352928 @183:5-183:12
+      Stmts[8]: ExpectStmt @184:3-196:12
+        X: BinaryExpr Op=== @184:10-196:12
+          X: CallExpr @184:10-195:4
+            Fun: IdentExpr attackAfter @184:10-184:21
+            Args[0]: Arg @185:5-193:6
+              Value: BraceLit @185:5-193:6
+                Items[0]: FieldItem @186:7-186:24
+                  Name: Ident attackLow @186:7-186:16
+                  Value: IntLit Value=598684 @186:18-186:24
+                Items[1]: FieldItem @187:7-187:25
+                  Name: Ident attackHigh @187:7-187:17
+                  Value: IntLit Value=599464 @187:19-187:25
+                Items[2]: FieldItem @188:7-188:19
+                  Name: Ident slot @188:7-188:11
+                  Value: IdentExpr gloves @188:13-188:19
+                Items[3]: FieldItem @189:7-189:18
+                  Name: Ident upgrade @189:7-189:14
+                  Value: IntLit Value=10 @189:16-189:18
+                Items[4]: FieldItem @190:7-190:19
+                  Name: Ident rarity @190:7-190:13
+                  Value: IdentExpr rare @190:15-190:19
+                Items[5]: FieldItem @191:7-191:19
+                  Name: Ident ascension @191:7-191:16
+                  Value: IntLit Value=0 @191:18-191:19
+                Items[6]: FieldItem @192:7-192:17
+                  Name: Ident flags @192:7-192:12
+                  Value: IntLit Value=218 @192:14-192:17
+            Args[1]: Arg @194:5-194:11
+              Value: IntLit Value=865643 @194:5-194:11
+          Y: IntLit Value=1038786 @196:5-196:12
+      Stmts[9]: ExpectStmt @197:3-209:11
+        X: BinaryExpr Op=== @197:10-209:11
+          X: CallExpr @197:10-208:4
+            Fun: IdentExpr attackAfter @197:10-197:21
+            Args[0]: Arg @198:5-206:6
+              Value: BraceLit @198:5-206:6
+                Items[0]: FieldItem @199:7-199:24
+                  Name: Ident attackLow @199:7-199:16
+                  Value: IntLit Value=763956 @199:18-199:24
+                Items[1]: FieldItem @200:7-200:25
+                  Name: Ident attackHigh @200:7-200:17
+                  Value: IntLit Value=764020 @200:19-200:25
+                Items[2]: FieldItem @201:7-201:19
+                  Name: Ident slot @201:7-201:11
+                  Value: IdentExpr weapon @201:13-201:19
+                Items[3]: FieldItem @202:7-202:17
+                  Name: Ident upgrade @202:7-202:14
+                  Value: IntLit Value=0 @202:16-202:17
+                Items[4]: FieldItem @203:7-203:19
+                  Name: Ident rarity @203:7-203:13
+                  Value: IdentExpr epic @203:15-203:19
+                Items[5]: FieldItem @204:7-204:19
+                  Name: Ident ascension @204:7-204:16
+                  Value: IntLit Value=3 @204:18-204:19
+                Items[6]: FieldItem @205:7-205:17
+                  Name: Ident flags @205:7-205:12
+                  Value: IntLit Value=110 @205:14-205:17
+            Args[1]: Arg @207:5-207:11
+              Value: IntLit Value=246223 @207:5-207:11
+          Y: IntLit Value=283156 @209:5-209:11
+      Stmts[10]: ExpectStmt @210:3-222:11
+        X: BinaryExpr Op=== @210:10-222:11
+          X: CallExpr @210:10-221:4
+            Fun: IdentExpr attackAfter @210:10-210:21
+            Args[0]: Arg @211:5-219:6
+              Value: BraceLit @211:5-219:6
+                Items[0]: FieldItem @212:7-212:24
+                  Name: Ident attackLow @212:7-212:16
+                  Value: IntLit Value=491621 @212:18-212:24
+                Items[1]: FieldItem @213:7-213:25
+                  Name: Ident attackHigh @213:7-213:17
+                  Value: IntLit Value=491690 @213:19-213:25
+                Items[2]: FieldItem @214:7-214:19
+                  Name: Ident slot @214:7-214:11
+                  Value: IdentExpr weapon @214:13-214:19
+                Items[3]: FieldItem @215:7-215:17
+                  Name: Ident upgrade @215:7-215:14
+                  Value: IntLit Value=3 @215:16-215:17
+                Items[4]: FieldItem @216:7-216:21
+                  Name: Ident rarity @216:7-216:13
+                  Value: IdentExpr common @216:15-216:21
+                Items[5]: FieldItem @217:7-217:19
+                  Name: Ident ascension @217:7-217:16
+                  Value: IntLit Value=0 @217:18-217:19
+                Items[6]: FieldItem @218:7-218:17
+                  Name: Ident flags @218:7-218:12
+                  Value: IntLit Value=214 @218:14-218:17
+            Args[1]: Arg @220:5-220:11
+              Value: IntLit Value=818716 @220:5-220:11
+          Y: IntLit Value=867841 @222:5-222:11
+      Stmts[11]: ExpectStmt @223:3-235:11
+        X: BinaryExpr Op=== @223:10-235:11
+          X: CallExpr @223:10-234:4
+            Fun: IdentExpr attackAfter @223:10-223:21
+            Args[0]: Arg @224:5-232:6
+              Value: BraceLit @224:5-232:6
+                Items[0]: FieldItem @225:7-225:24
+                  Name: Ident attackLow @225:7-225:16
+                  Value: IntLit Value=628803 @225:18-225:24
+                Items[1]: FieldItem @226:7-226:25
+                  Name: Ident attackHigh @226:7-226:17
+                  Value: IntLit Value=628983 @226:19-226:25
+                Items[2]: FieldItem @227:7-227:18
+                  Name: Ident slot @227:7-227:11
+                  Value: IdentExpr armor @227:13-227:18
+                Items[3]: FieldItem @228:7-228:17
+                  Name: Ident upgrade @228:7-228:14
+                  Value: IntLit Value=9 @228:16-228:17
+                Items[4]: FieldItem @229:7-229:19
+                  Name: Ident rarity @229:7-229:13
+                  Value: IdentExpr fine @229:15-229:19
+                Items[5]: FieldItem @230:7-230:19
+                  Name: Ident ascension @230:7-230:16
+                  Value: IntLit Value=0 @230:18-230:19
+                Items[6]: FieldItem @231:7-231:17
+                  Name: Ident flags @231:7-231:12
+                  Value: IntLit Value=152 @231:14-231:17
+            Args[1]: Arg @233:5-233:11
+              Value: IntLit Value=363813 @233:5-233:11
+          Y: IntLit Value=429312 @235:5-235:11
+      Stmts[12]: ExpectStmt @236:3-248:11
+        X: BinaryExpr Op=== @236:10-248:11
+          X: CallExpr @236:10-247:4
+            Fun: IdentExpr attackAfter @236:10-236:21
+            Args[0]: Arg @237:5-245:6
+              Value: BraceLit @237:5-245:6
+                Items[0]: FieldItem @238:7-238:24
+                  Name: Ident attackLow @238:7-238:16
+                  Value: IntLit Value=201605 @238:18-238:24
+                Items[1]: FieldItem @239:7-239:25
+                  Name: Ident attackHigh @239:7-239:17
+                  Value: IntLit Value=201847 @239:19-239:25
+                Items[2]: FieldItem @240:7-240:19
+                  Name: Ident slot @240:7-240:11
+                  Value: IdentExpr weapon @240:13-240:19
+                Items[3]: FieldItem @241:7-241:17
+                  Name: Ident upgrade @241:7-241:14
+                  Value: IntLit Value=8 @241:16-241:17
+                Items[4]: FieldItem @242:7-242:19
+                  Name: Ident rarity @242:7-242:13
+                  Value: IdentExpr fine @242:15-242:19
+                Items[5]: FieldItem @243:7-243:19
+                  Name: Ident ascension @243:7-243:16
+                  Value: IntLit Value=0 @243:18-243:19
+                Items[6]: FieldItem @244:7-244:17
+                  Name: Ident flags @244:7-244:12
+                  Value: IntLit Value=196 @244:14-244:17
+            Args[1]: Arg @246:5-246:11
+              Value: IntLit Value=340576 @246:5-246:11
+          Y: IntLit Value=445825 @248:5-248:11
+      Stmts[13]: ExpectStmt @249:3-261:11
+        X: BinaryExpr Op=== @249:10-261:11
+          X: CallExpr @249:10-260:4
+            Fun: IdentExpr attackAfter @249:10-249:21
+            Args[0]: Arg @250:5-258:6
+              Value: BraceLit @250:5-258:6
+                Items[0]: FieldItem @251:7-251:24
+                  Name: Ident attackLow @251:7-251:16
+                  Value: IntLit Value=602584 @251:18-251:24
+                Items[1]: FieldItem @252:7-252:25
+                  Name: Ident attackHigh @252:7-252:17
+                  Value: IntLit Value=603219 @252:19-252:25
+                Items[2]: FieldItem @253:7-253:19
+                  Name: Ident slot @253:7-253:11
+                  Value: IdentExpr weapon @253:13-253:19
+                Items[3]: FieldItem @254:7-254:17
+                  Name: Ident upgrade @254:7-254:14
+                  Value: IntLit Value=1 @254:16-254:17
+                Items[4]: FieldItem @255:7-255:21
+                  Name: Ident rarity @255:7-255:13
+                  Value: IdentExpr mythic @255:15-255:21
+                Items[5]: FieldItem @256:7-256:19
+                  Name: Ident ascension @256:7-256:16
+                  Value: IntLit Value=5 @256:18-256:19
+                Items[6]: FieldItem @257:7-257:17
+                  Name: Ident flags @257:7-257:12
+                  Value: IntLit Value=240 @257:14-257:17
+            Args[1]: Arg @259:5-259:11
+              Value: IntLit Value=577004 @259:5-259:11
+          Y: IntLit Value=765108 @261:5-261:11
+      Stmts[14]: ExpectStmt @262:3-274:11
+        X: BinaryExpr Op=== @262:10-274:11
+          X: CallExpr @262:10-273:4
+            Fun: IdentExpr attackAfter @262:10-262:21
+            Args[0]: Arg @263:5-271:6
+              Value: BraceLit @263:5-271:6
+                Items[0]: FieldItem @264:7-264:24
+                  Name: Ident attackLow @264:7-264:16
+                  Value: IntLit Value=593083 @264:18-264:24
+                Items[1]: FieldItem @265:7-265:25
+                  Name: Ident attackHigh @265:7-265:17
+                  Value: IntLit Value=594007 @265:19-265:25
+                Items[2]: FieldItem @266:7-266:18
+                  Name: Ident slot @266:7-266:11
+                  Value: IdentExpr armor @266:13-266:18
+                Items[3]: FieldItem @267:7-267:17
+                  Name: Ident upgrade @267:7-267:14
+                  Value: IntLit Value=6 @267:16-267:17
+                Items[4]: FieldItem @268:7-268:21
+                  Name: Ident rarity @268:7-268:13
+                  Value: IdentExpr common @268:15-268:21
+                Items[5]: FieldItem @269:7-269:19
+                  Name: Ident ascension @269:7-269:16
+                  Value: IntLit Value=0 @269:18-269:19
+                Items[6]: FieldItem @270:7-270:15
+                  Name: Ident flags @270:7-270:12
+                  Value: IntLit Value=6 @270:14-270:15
+            Args[1]: Arg @272:5-272:11
+              Value: IntLit Value=698498 @272:5-272:11
+          Y: IntLit Value=782325 @274:5-274:11
+      Stmts[15]: ExpectStmt @275:3-287:11
+        X: BinaryExpr Op=== @275:10-287:11
+          X: CallExpr @275:10-286:4
+            Fun: IdentExpr attackAfter @275:10-275:21
+            Args[0]: Arg @276:5-284:6
+              Value: BraceLit @276:5-284:6
+                Items[0]: FieldItem @277:7-277:24
+                  Name: Ident attackLow @277:7-277:16
+                  Value: IntLit Value=319948 @277:18-277:24
+                Items[1]: FieldItem @278:7-278:25
+                  Name: Ident attackHigh @278:7-278:17
+                  Value: IntLit Value=320141 @278:19-278:25
+                Items[2]: FieldItem @279:7-279:19
+                  Name: Ident slot @279:7-279:11
+                  Value: IdentExpr weapon @279:13-279:19
+                Items[3]: FieldItem @280:7-280:17
+                  Name: Ident upgrade @280:7-280:14
+                  Value: IntLit Value=2 @280:16-280:17
+                Items[4]: FieldItem @281:7-281:19
+                  Name: Ident rarity @281:7-281:13
+                  Value: IdentExpr rare @281:15-281:19
+                Items[5]: FieldItem @282:7-282:19
+                  Name: Ident ascension @282:7-282:16
+                  Value: IntLit Value=0 @282:18-282:19
+                Items[6]: FieldItem @283:7-283:16
+                  Name: Ident flags @283:7-283:12
+                  Value: IntLit Value=62 @283:14-283:16
+            Args[1]: Arg @285:5-285:11
+              Value: IntLit Value=330208 @285:5-285:11
+          Y: IntLit Value=412101 @287:5-287:11
+      Stmts[16]: ExpectStmt @288:3-300:11
+        X: BinaryExpr Op=== @288:10-300:11
+          X: CallExpr @288:10-299:4
+            Fun: IdentExpr attackAfter @288:10-288:21
+            Args[0]: Arg @289:5-297:6
+              Value: BraceLit @289:5-297:6
+                Items[0]: FieldItem @290:7-290:22
+                  Name: Ident attackLow @290:7-290:16
+                  Value: IntLit Value=6953 @290:18-290:22
+                Items[1]: FieldItem @291:7-291:23
+                  Name: Ident attackHigh @291:7-291:17
+                  Value: IntLit Value=7629 @291:19-291:23
+                Items[2]: FieldItem @292:7-292:19
+                  Name: Ident slot @292:7-292:11
+                  Value: IdentExpr weapon @292:13-292:19
+                Items[3]: FieldItem @293:7-293:17
+                  Name: Ident upgrade @293:7-293:14
+                  Value: IntLit Value=8 @293:16-293:17
+                Items[4]: FieldItem @294:7-294:19
+                  Name: Ident rarity @294:7-294:13
+                  Value: IdentExpr epic @294:15-294:19
+                Items[5]: FieldItem @295:7-295:19
+                  Name: Ident ascension @295:7-295:16
+                  Value: IntLit Value=0 @295:18-295:19
+                Items[6]: FieldItem @296:7-296:16
+                  Name: Ident flags @296:7-296:12
+                  Value: IntLit Value=56 @296:14-296:16
+            Args[1]: Arg @298:5-298:11
+              Value: IntLit Value=460184 @298:5-298:11
+          Y: IntLit Value=739297 @300:5-300:11
+      Stmts[17]: ExpectStmt @301:3-313:11
+        X: BinaryExpr Op=== @301:10-313:11
+          X: CallExpr @301:10-312:4
+            Fun: IdentExpr attackAfter @301:10-301:21
+            Args[0]: Arg @302:5-310:6
+              Value: BraceLit @302:5-310:6
+                Items[0]: FieldItem @303:7-303:24
+                  Name: Ident attackLow @303:7-303:16
+                  Value: IntLit Value=846328 @303:18-303:24
+                Items[1]: FieldItem @304:7-304:25
+                  Name: Ident attackHigh @304:7-304:17
+                  Value: IntLit Value=846598 @304:19-304:25
+                Items[2]: FieldItem @305:7-305:19
+                  Name: Ident slot @305:7-305:11
+                  Value: IdentExpr gloves @305:13-305:19
+                Items[3]: FieldItem @306:7-306:17
+                  Name: Ident upgrade @306:7-306:14
+                  Value: IntLit Value=6 @306:16-306:17
+                Items[4]: FieldItem @307:7-307:21
+                  Name: Ident rarity @307:7-307:13
+                  Value: IdentExpr common @307:15-307:21
+                Items[5]: FieldItem @308:7-308:19
+                  Name: Ident ascension @308:7-308:16
+                  Value: IntLit Value=5 @308:18-308:19
+                Items[6]: FieldItem @309:7-309:17
+                  Name: Ident flags @309:7-309:12
+                  Value: IntLit Value=218 @309:14-309:17
+            Args[1]: Arg @311:5-311:11
+              Value: IntLit Value=406607 @311:5-311:11
+          Y: IntLit Value=455407 @313:5-313:11
+      Stmts[18]: ExpectStmt @314:3-326:7
+        X: BinaryExpr Op=== @314:10-326:7
+          X: CallExpr @314:10-325:4
+            Fun: IdentExpr attackAfter @314:10-314:21
+            Args[0]: Arg @315:5-323:6
+              Value: BraceLit @315:5-323:6
+                Items[0]: FieldItem @316:7-316:24
+                  Name: Ident attackLow @316:7-316:16
+                  Value: IntLit Value=248985 @316:18-316:24
+                Items[1]: FieldItem @317:7-317:25
+                  Name: Ident attackHigh @317:7-317:17
+                  Value: IntLit Value=249447 @317:19-317:25
+                Items[2]: FieldItem @318:7-318:19
+                  Name: Ident slot @318:7-318:11
+                  Value: IdentExpr weapon @318:13-318:19
+                Items[3]: FieldItem @319:7-319:17
+                  Name: Ident upgrade @319:7-319:14
+                  Value: IntLit Value=7 @319:16-319:17
+                Items[4]: FieldItem @320:7-320:19
+                  Name: Ident rarity @320:7-320:13
+                  Value: IdentExpr rare @320:15-320:19
+                Items[5]: FieldItem @321:7-321:19
+                  Name: Ident ascension @321:7-321:16
+                  Value: IntLit Value=0 @321:18-321:19
+                Items[6]: FieldItem @322:7-322:15
+                  Name: Ident flags @322:7-322:12
+                  Value: IntLit Value=1 @322:14-322:15
+            Args[1]: Arg @324:5-324:11
+              Value: IntLit Value=332996 @324:5-324:11
+          Y: IntLit Value=10 @326:5-326:7
+      Stmts[19]: ExpectStmt @327:3-339:10
+        X: BinaryExpr Op=== @327:10-339:10
+          X: CallExpr @327:10-338:4
+            Fun: IdentExpr attackAfter @327:10-327:21
+            Args[0]: Arg @328:5-336:6
+              Value: BraceLit @328:5-336:6
+                Items[0]: FieldItem @329:7-329:24
+                  Name: Ident attackLow @329:7-329:16
+                  Value: IntLit Value=772110 @329:18-329:24
+                Items[1]: FieldItem @330:7-330:25
+                  Name: Ident attackHigh @330:7-330:17
+                  Value: IntLit Value=772729 @330:19-330:25
+                Items[2]: FieldItem @331:7-331:19
+                  Name: Ident slot @331:7-331:11
+                  Value: IdentExpr weapon @331:13-331:19
+                Items[3]: FieldItem @332:7-332:17
+                  Name: Ident upgrade @332:7-332:14
+                  Value: IntLit Value=0 @332:16-332:17
+                Items[4]: FieldItem @333:7-333:21
+                  Name: Ident rarity @333:7-333:13
+                  Value: IdentExpr common @333:15-333:21
+                Items[5]: FieldItem @334:7-334:19
+                  Name: Ident ascension @334:7-334:16
+                  Value: IntLit Value=0 @334:18-334:19
+                Items[6]: FieldItem @335:7-335:17
+                  Name: Ident flags @335:7-335:12
+                  Value: IntLit Value=136 @335:14-335:17
+            Args[1]: Arg @337:5-337:10
+              Value: IntLit Value=76968 @337:5-337:10
+          Y: IntLit Value=76968 @339:5-339:10
+      Stmts[20]: ExpectStmt @340:3-352:11
+        X: BinaryExpr Op=== @340:10-352:11
+          X: CallExpr @340:10-351:4
+            Fun: IdentExpr attackAfter @340:10-340:21
+            Args[0]: Arg @341:5-349:6
+              Value: BraceLit @341:5-349:6
+                Items[0]: FieldItem @342:7-342:24
+                  Name: Ident attackLow @342:7-342:16
+                  Value: IntLit Value=486294 @342:18-342:24
+                Items[1]: FieldItem @343:7-343:25
+                  Name: Ident attackHigh @343:7-343:17
+                  Value: IntLit Value=486337 @343:19-343:25
+                Items[2]: FieldItem @344:7-344:18
+                  Name: Ident slot @344:7-344:11
+                  Value: IdentExpr armor @344:13-344:18
+                Items[3]: FieldItem @345:7-345:17
+                  Name: Ident upgrade @345:7-345:14
+                  Value: IntLit Value=3 @345:16-345:17
+                Items[4]: FieldItem @346:7-346:19
+                  Name: Ident rarity @346:7-346:13
+                  Value: IdentExpr fine @346:15-346:19
+                Items[5]: FieldItem @347:7-347:19
+                  Name: Ident ascension @347:7-347:16
+                  Value: IntLit Value=0 @347:18-347:19
+                Items[6]: FieldItem @348:7-348:16
+                  Name: Ident flags @348:7-348:12
+                  Value: IntLit Value=52 @348:14-348:16
+            Args[1]: Arg @350:5-350:11
+              Value: IntLit Value=189495 @350:5-350:11
+          Y: IntLit Value=200867 @352:5-352:11
+      Stmts[21]: ExpectStmt @353:3-365:11
+        X: BinaryExpr Op=== @353:10-365:11
+          X: CallExpr @353:10-364:4
+            Fun: IdentExpr attackAfter @353:10-353:21
+            Args[0]: Arg @354:5-362:6
+              Value: BraceLit @354:5-362:6
+                Items[0]: FieldItem @355:7-355:24
+                  Name: Ident attackLow @355:7-355:16
+                  Value: IntLit Value=946957 @355:18-355:24
+                Items[1]: FieldItem @356:7-356:25
+                  Name: Ident attackHigh @356:7-356:17
+                  Value: IntLit Value=947097 @356:19-356:25
+                Items[2]: FieldItem @357:7-357:19
+                  Name: Ident slot @357:7-357:11
+                  Value: IdentExpr weapon @357:13-357:19
+                Items[3]: FieldItem @358:7-358:17
+                  Name: Ident upgrade @358:7-358:14
+                  Value: IntLit Value=6 @358:16-358:17
+                Items[4]: FieldItem @359:7-359:21
+                  Name: Ident rarity @359:7-359:13
+                  Value: IdentExpr mythic @359:15-359:21
+                Items[5]: FieldItem @360:7-360:19
+                  Name: Ident ascension @360:7-360:16
+                  Value: IntLit Value=4 @360:18-360:19
+                Items[6]: FieldItem @361:7-361:15
+                  Name: Ident flags @361:7-361:12
+                  Value: IntLit Value=8 @361:14-361:15
+            Args[1]: Arg @363:5-363:11
+              Value: IntLit Value=354535 @363:5-363:11
+          Y: IntLit Value=480756 @365:5-365:11
+      Stmts[22]: ExpectStmt @366:3-378:11
+        X: BinaryExpr Op=== @366:10-378:11
+          X: CallExpr @366:10-377:4
+            Fun: IdentExpr attackAfter @366:10-366:21
+            Args[0]: Arg @367:5-375:6
+              Value: BraceLit @367:5-375:6
+                Items[0]: FieldItem @368:7-368:24
+                  Name: Ident attackLow @368:7-368:16
+                  Value: IntLit Value=238507 @368:18-368:24
+                Items[1]: FieldItem @369:7-369:25
+                  Name: Ident attackHigh @369:7-369:17
+                  Value: IntLit Value=238638 @369:19-369:25
+                Items[2]: FieldItem @370:7-370:19
+                  Name: Ident slot @370:7-370:11
+                  Value: IdentExpr weapon @370:13-370:19
+                Items[3]: FieldItem @371:7-371:17
+                  Name: Ident upgrade @371:7-371:14
+                  Value: IntLit Value=4 @371:16-371:17
+                Items[4]: FieldItem @372:7-372:21
+                  Name: Ident rarity @372:7-372:13
+                  Value: IdentExpr common @372:15-372:21
+                Items[5]: FieldItem @373:7-373:19
+                  Name: Ident ascension @373:7-373:16
+                  Value: IntLit Value=0 @373:18-373:19
+                Items[6]: FieldItem @374:7-374:17
+                  Name: Ident flags @374:7-374:12
+                  Value: IntLit Value=218 @374:14-374:17
+            Args[1]: Arg @376:5-376:11
+              Value: IntLit Value=641119 @376:5-376:11
+          Y: IntLit Value=692413 @378:5-378:11
+      Stmts[23]: ExpectStmt @379:3-391:11
+        X: BinaryExpr Op=== @379:10-391:11
+          X: CallExpr @379:10-390:4
+            Fun: IdentExpr attackAfter @379:10-379:21
+            Args[0]: Arg @380:5-388:6
+              Value: BraceLit @380:5-388:6
+                Items[0]: FieldItem @381:7-381:24
+                  Name: Ident attackLow @381:7-381:16
+                  Value: IntLit Value=750120 @381:18-381:24
+                Items[1]: FieldItem @382:7-382:25
+                  Name: Ident attackHigh @382:7-382:17
+                  Value: IntLit Value=750628 @382:19-382:25
+                Items[2]: FieldItem @383:7-383:19
+                  Name: Ident slot @383:7-383:11
+                  Value: IdentExpr gloves @383:13-383:19
+                Items[3]: FieldItem @384:7-384:17
+                  Name: Ident upgrade @384:7-384:14
+                  Value: IntLit Value=5 @384:16-384:17
+                Items[4]: FieldItem @385:7-385:19
+                  Name: Ident rarity @385:7-385:13
+                  Value: IdentExpr epic @385:15-385:19
+                Items[5]: FieldItem @386:7-386:19
+                  Name: Ident ascension @386:7-386:16
+                  Value: IntLit Value=0 @386:18-386:19
+                Items[6]: FieldItem @387:7-387:17
+                  Name: Ident flags @387:7-387:12
+                  Value: IntLit Value=122 @387:14-387:17
+            Args[1]: Arg @389:5-389:11
+              Value: IntLit Value=671116 @389:5-389:11
+          Y: IntLit Value=738233 @391:5-391:11
+      Stmts[24]: ExpectStmt @392:3-404:11
+        X: BinaryExpr Op=== @392:10-404:11
+          X: CallExpr @392:10-403:4
+            Fun: IdentExpr attackAfter @392:10-392:21
+            Args[0]: Arg @393:5-401:6
+              Value: BraceLit @393:5-401:6
+                Items[0]: FieldItem @394:7-394:24
+                  Name: Ident attackLow @394:7-394:16
+                  Value: IntLit Value=748588 @394:18-394:24
+                Items[1]: FieldItem @395:7-395:25
+                  Name: Ident attackHigh @395:7-395:17
+                  Value: IntLit Value=749075 @395:19-395:25
+                Items[2]: FieldItem @396:7-396:19
+                  Name: Ident slot @396:7-396:11
+                  Value: IdentExpr weapon @396:13-396:19
+                Items[3]: FieldItem @397:7-397:17
+                  Name: Ident upgrade @397:7-397:14
+                  Value: IntLit Value=6 @397:16-397:17
+                Items[4]: FieldItem @398:7-398:19
+                  Name: Ident rarity @398:7-398:13
+                  Value: IdentExpr epic @398:15-398:19
+                Items[5]: FieldItem @399:7-399:19
+                  Name: Ident ascension @399:7-399:16
+                  Value: IntLit Value=0 @399:18-399:19
+                Items[6]: FieldItem @400:7-400:17
+                  Name: Ident flags @400:7-400:12
+                  Value: IntLit Value=182 @400:14-400:17
+            Args[1]: Arg @402:5-402:11
+              Value: IntLit Value=655285 @402:5-402:11
+          Y: IntLit Value=999645 @404:5-404:11
+      Stmts[25]: ExpectStmt @405:3-417:11
+        X: BinaryExpr Op=== @405:10-417:11
+          X: CallExpr @405:10-416:4
+            Fun: IdentExpr attackAfter @405:10-405:21
+            Args[0]: Arg @406:5-414:6
+              Value: BraceLit @406:5-414:6
+                Items[0]: FieldItem @407:7-407:24
+                  Name: Ident attackLow @407:7-407:16
+                  Value: IntLit Value=251063 @407:18-407:24
+                Items[1]: FieldItem @408:7-408:25
+                  Name: Ident attackHigh @408:7-408:17
+                  Value: IntLit Value=251452 @408:19-408:25
+                Items[2]: FieldItem @409:7-409:19
+                  Name: Ident slot @409:7-409:11
+                  Value: IdentExpr weapon @409:13-409:19
+                Items[3]: FieldItem @410:7-410:17
+                  Name: Ident upgrade @410:7-410:14
+                  Value: IntLit Value=4 @410:16-410:17
+                Items[4]: FieldItem @411:7-411:19
+                  Name: Ident rarity @411:7-411:13
+                  Value: IdentExpr fine @411:15-411:19
+                Items[5]: FieldItem @412:7-412:19
+                  Name: Ident ascension @412:7-412:16
+                  Value: IntLit Value=2 @412:18-412:19
+                Items[6]: FieldItem @413:7-413:17
+                  Name: Ident flags @413:7-413:12
+                  Value: IntLit Value=220 @413:14-413:17
+            Args[1]: Arg @415:5-415:11
+              Value: IntLit Value=452177 @415:5-415:11
+          Y: IntLit Value=537191 @417:5-417:11
+      Stmts[26]: ExpectStmt @418:3-430:11
+        X: BinaryExpr Op=== @418:10-430:11
+          X: CallExpr @418:10-429:4
+            Fun: IdentExpr attackAfter @418:10-418:21
+            Args[0]: Arg @419:5-427:6
+              Value: BraceLit @419:5-427:6
+                Items[0]: FieldItem @420:7-420:24
+                  Name: Ident attackLow @420:7-420:16
+                  Value: IntLit Value=203517 @420:18-420:24
+                Items[1]: FieldItem @421:7-421:25
+                  Name: Ident attackHigh @421:7-421:17
+                  Value: IntLit Value=203666 @421:19-421:25
+                Items[2]: FieldItem @422:7-422:18
+                  Name: Ident slot @422:7-422:11
+                  Value: IdentExpr boots @422:13-422:18
+                Items[3]: FieldItem @423:7-423:17
+                  Name: Ident upgrade @423:7-423:14
+                  Value: IntLit Value=0 @423:16-423:17
+                Items[4]: FieldItem @424:7-424:21
+                  Name: Ident rarity @424:7-424:13
+                  Value: IdentExpr mythic @424:15-424:21
+                Items[5]: FieldItem @425:7-425:19
+                  Name: Ident ascension @425:7-425:16
+                  Value: IntLit Value=0 @425:18-425:19
+                Items[6]: FieldItem @426:7-426:16
+                  Name: Ident flags @426:7-426:12
+                  Value: IntLit Value=24 @426:14-426:16
+            Args[1]: Arg @428:5-428:11
+              Value: IntLit Value=698725 @428:5-428:11
+          Y: IntLit Value=698725 @430:5-430:11
+      Stmts[27]: ExpectStmt @431:3-443:11
+        X: BinaryExpr Op=== @431:10-443:11
+          X: CallExpr @431:10-442:4
+            Fun: IdentExpr attackAfter @431:10-431:21
+            Args[0]: Arg @432:5-440:6
+              Value: BraceLit @432:5-440:6
+                Items[0]: FieldItem @433:7-433:24
+                  Name: Ident attackLow @433:7-433:16
+                  Value: IntLit Value=897074 @433:18-433:24
+                Items[1]: FieldItem @434:7-434:25
+                  Name: Ident attackHigh @434:7-434:17
+                  Value: IntLit Value=897297 @434:19-434:25
+                Items[2]: FieldItem @435:7-435:19
+                  Name: Ident slot @435:7-435:11
+                  Value: IdentExpr weapon @435:13-435:19
+                Items[3]: FieldItem @436:7-436:17
+                  Name: Ident upgrade @436:7-436:14
+                  Value: IntLit Value=8 @436:16-436:17
+                Items[4]: FieldItem @437:7-437:19
+                  Name: Ident rarity @437:7-437:13
+                  Value: IdentExpr epic @437:15-437:19
+                Items[5]: FieldItem @438:7-438:19
+                  Name: Ident ascension @438:7-438:16
+                  Value: IntLit Value=0 @438:18-438:19
+                Items[6]: FieldItem @439:7-439:17
+                  Name: Ident flags @439:7-439:12
+                  Value: IntLit Value=246 @439:14-439:17
+            Args[1]: Arg @441:5-441:11
+              Value: IntLit Value=454783 @441:5-441:11
+          Y: IntLit Value=730619 @443:5-443:11
+      Stmts[28]: ExpectStmt @444:3-456:11
+        X: BinaryExpr Op=== @444:10-456:11
+          X: CallExpr @444:10-455:4
+            Fun: IdentExpr attackAfter @444:10-444:21
+            Args[0]: Arg @445:5-453:6
+              Value: BraceLit @445:5-453:6
+                Items[0]: FieldItem @446:7-446:24
+                  Name: Ident attackLow @446:7-446:16
+                  Value: IntLit Value=320548 @446:18-446:24
+                Items[1]: FieldItem @447:7-447:25
+                  Name: Ident attackHigh @447:7-447:17
+                  Value: IntLit Value=321045 @447:19-447:25
+                Items[2]: FieldItem @448:7-448:19
+                  Name: Ident slot @448:7-448:11
+                  Value: IdentExpr weapon @448:13-448:19
+                Items[3]: FieldItem @449:7-449:17
+                  Name: Ident upgrade @449:7-449:14
+                  Value: IntLit Value=0 @449:16-449:17
+                Items[4]: FieldItem @450:7-450:19
+                  Name: Ident rarity @450:7-450:13
+                  Value: IdentExpr fine @450:15-450:19
+                Items[5]: FieldItem @451:7-451:19
+                  Name: Ident ascension @451:7-451:16
+                  Value: IntLit Value=0 @451:18-451:19
+                Items[6]: FieldItem @452:7-452:16
+                  Name: Ident flags @452:7-452:12
+                  Value: IntLit Value=86 @452:14-452:16
+            Args[1]: Arg @454:5-454:11
+              Value: IntLit Value=132678 @454:5-454:11
+          Y: IntLit Value=145945 @456:5-456:11
+      Stmts[29]: ExpectStmt @457:3-469:11
+        X: BinaryExpr Op=== @457:10-469:11
+          X: CallExpr @457:10-468:4
+            Fun: IdentExpr attackAfter @457:10-457:21
+            Args[0]: Arg @458:5-466:6
+              Value: BraceLit @458:5-466:6
+                Items[0]: FieldItem @459:7-459:24
+                  Name: Ident attackLow @459:7-459:16
+                  Value: IntLit Value=182008 @459:18-459:24
+                Items[1]: FieldItem @460:7-460:25
+                  Name: Ident attackHigh @460:7-460:17
+                  Value: IntLit Value=182631 @460:19-460:25
+                Items[2]: FieldItem @461:7-461:19
+                  Name: Ident slot @461:7-461:11
+                  Value: IdentExpr helmet @461:13-461:19
+                Items[3]: FieldItem @462:7-462:17
+                  Name: Ident upgrade @462:7-462:14
+                  Value: IntLit Value=3 @462:16-462:17
+                Items[4]: FieldItem @463:7-463:19
+                  Name: Ident rarity @463:7-463:13
+                  Value: IdentExpr epic @463:15-463:19
+                Items[5]: FieldItem @464:7-464:19
+                  Name: Ident ascension @464:7-464:16
+                  Value: IntLit Value=4 @464:18-464:19
+                Items[6]: FieldItem @465:7-465:17
+                  Name: Ident flags @465:7-465:12
+                  Value: IntLit Value=172 @465:14-465:17
+            Args[1]: Arg @467:5-467:11
+              Value: IntLit Value=291678 @467:5-467:11
+          Y: IntLit Value=309181 @469:5-469:11
+      Stmts[30]: ExpectStmt @470:3-482:11
+        X: BinaryExpr Op=== @470:10-482:11
+          X: CallExpr @470:10-481:4
+            Fun: IdentExpr attackAfter @470:10-470:21
+            Args[0]: Arg @471:5-479:6
+              Value: BraceLit @471:5-479:6
+                Items[0]: FieldItem @472:7-472:23
+                  Name: Ident attackLow @472:7-472:16
+                  Value: IntLit Value=62533 @472:18-472:23
+                Items[1]: FieldItem @473:7-473:24
+                  Name: Ident attackHigh @473:7-473:17
+                  Value: IntLit Value=63394 @473:19-473:24
+                Items[2]: FieldItem @474:7-474:19
+                  Name: Ident slot @474:7-474:11
+                  Value: IdentExpr weapon @474:13-474:19
+                Items[3]: FieldItem @475:7-475:17
+                  Name: Ident upgrade @475:7-475:14
+                  Value: IntLit Value=4 @475:16-475:17
+                Items[4]: FieldItem @476:7-476:19
+                  Name: Ident rarity @476:7-476:13
+                  Value: IdentExpr rare @476:15-476:19
+                Items[5]: FieldItem @477:7-477:19
+                  Name: Ident ascension @477:7-477:16
+                  Value: IntLit Value=0 @477:18-477:19
+                Items[6]: FieldItem @478:7-478:16
+                  Name: Ident flags @478:7-478:12
+                  Value: IntLit Value=84 @478:14-478:16
+            Args[1]: Arg @480:5-480:11
+              Value: IntLit Value=462530 @480:5-480:11
+          Y: IntLit Value=599443 @482:5-482:11
+      Stmts[31]: ExpectStmt @483:3-495:6
+        X: BinaryExpr Op=== @483:10-495:6
+          X: CallExpr @483:10-494:4
+            Fun: IdentExpr attackAfter @483:10-483:21
+            Args[0]: Arg @484:5-492:6
+              Value: BraceLit @484:5-492:6
+                Items[0]: FieldItem @485:7-485:24
+                  Name: Ident attackLow @485:7-485:16
+                  Value: IntLit Value=436597 @485:18-485:24
+                Items[1]: FieldItem @486:7-486:25
+                  Name: Ident attackHigh @486:7-486:17
+                  Value: IntLit Value=436801 @486:19-486:25
+                Items[2]: FieldItem @487:7-487:19
+                  Name: Ident slot @487:7-487:11
+                  Value: IdentExpr weapon @487:13-487:19
+                Items[3]: FieldItem @488:7-488:17
+                  Name: Ident upgrade @488:7-488:14
+                  Value: IntLit Value=2 @488:16-488:17
+                Items[4]: FieldItem @489:7-489:19
+                  Name: Ident rarity @489:7-489:13
+                  Value: IdentExpr rare @489:15-489:19
+                Items[5]: FieldItem @490:7-490:19
+                  Name: Ident ascension @490:7-490:16
+                  Value: IntLit Value=0 @490:18-490:19
+                Items[6]: FieldItem @491:7-491:15
+                  Name: Ident flags @491:7-491:12
+                  Value: IntLit Value=1 @491:14-491:15
+            Args[1]: Arg @493:5-493:11
+              Value: IntLit Value=430848 @493:5-493:11
+          Y: IntLit Value=2 @495:5-495:6
+      Stmts[32]: ExpectStmt @496:3-508:11
+        X: BinaryExpr Op=== @496:10-508:11
+          X: CallExpr @496:10-507:4
+            Fun: IdentExpr attackAfter @496:10-496:21
+            Args[0]: Arg @497:5-505:6
+              Value: BraceLit @497:5-505:6
+                Items[0]: FieldItem @498:7-498:24
+                  Name: Ident attackLow @498:7-498:16
+                  Value: IntLit Value=929736 @498:18-498:24
+                Items[1]: FieldItem @499:7-499:25
+                  Name: Ident attackHigh @499:7-499:17
+                  Value: IntLit Value=929809 @499:19-499:25
+                Items[2]: FieldItem @500:7-500:18
+                  Name: Ident slot @500:7-500:11
+                  Value: IdentExpr boots @500:13-500:18
+                Items[3]: FieldItem @501:7-501:17
+                  Name: Ident upgrade @501:7-501:14
+                  Value: IntLit Value=8 @501:16-501:17
+                Items[4]: FieldItem @502:7-502:21
+                  Name: Ident rarity @502:7-502:13
+                  Value: IdentExpr common @502:15-502:21
+                Items[5]: FieldItem @503:7-503:19
+                  Name: Ident ascension @503:7-503:16
+                  Value: IntLit Value=0 @503:18-503:19
+                Items[6]: FieldItem @504:7-504:17
+                  Name: Ident flags @504:7-504:12
+                  Value: IntLit Value=234 @504:14-504:17
+            Args[1]: Arg @506:5-506:11
+              Value: IntLit Value=546585 @506:5-506:11
+          Y: IntLit Value=634050 @508:5-508:11
+      Stmts[33]: ExpectStmt @509:3-521:11
+        X: BinaryExpr Op=== @509:10-521:11
+          X: CallExpr @509:10-520:4
+            Fun: IdentExpr attackAfter @509:10-509:21
+            Args[0]: Arg @510:5-518:6
+              Value: BraceLit @510:5-518:6
+                Items[0]: FieldItem @511:7-511:24
+                  Name: Ident attackLow @511:7-511:16
+                  Value: IntLit Value=143220 @511:18-511:24
+                Items[1]: FieldItem @512:7-512:25
+                  Name: Ident attackHigh @512:7-512:17
+                  Value: IntLit Value=143751 @512:19-512:25
+                Items[2]: FieldItem @513:7-513:19
+                  Name: Ident slot @513:7-513:11
+                  Value: IdentExpr weapon @513:13-513:19
+                Items[3]: FieldItem @514:7-514:17
+                  Name: Ident upgrade @514:7-514:14
+                  Value: IntLit Value=8 @514:16-514:17
+                Items[4]: FieldItem @515:7-515:19
+                  Name: Ident rarity @515:7-515:13
+                  Value: IdentExpr epic @515:15-515:19
+                Items[5]: FieldItem @516:7-516:19
+                  Name: Ident ascension @516:7-516:16
+                  Value: IntLit Value=5 @516:18-516:19
+                Items[6]: FieldItem @517:7-517:16
+                  Name: Ident flags @517:7-517:12
+                  Value: IntLit Value=72 @517:14-517:16
+            Args[1]: Arg @519:5-519:11
+              Value: IntLit Value=257232 @519:5-519:11
+          Y: IntLit Value=397949 @521:5-521:11
+      Stmts[34]: ExpectStmt @522:3-534:10
+        X: BinaryExpr Op=== @522:10-534:10
+          X: CallExpr @522:10-533:4
+            Fun: IdentExpr attackAfter @522:10-522:21
+            Args[0]: Arg @523:5-531:6
+              Value: BraceLit @523:5-531:6
+                Items[0]: FieldItem @524:7-524:24
+                  Name: Ident attackLow @524:7-524:16
+                  Value: IntLit Value=583241 @524:18-524:24
+                Items[1]: FieldItem @525:7-525:25
+                  Name: Ident attackHigh @525:7-525:17
+                  Value: IntLit Value=584009 @525:19-525:25
+                Items[2]: FieldItem @526:7-526:19
+                  Name: Ident slot @526:7-526:11
+                  Value: IdentExpr weapon @526:13-526:19
+                Items[3]: FieldItem @527:7-527:17
+                  Name: Ident upgrade @527:7-527:14
+                  Value: IntLit Value=5 @527:16-527:17
+                Items[4]: FieldItem @528:7-528:21
+                  Name: Ident rarity @528:7-528:13
+                  Value: IdentExpr mythic @528:15-528:21
+                Items[5]: FieldItem @529:7-529:19
+                  Name: Ident ascension @529:7-529:16
+                  Value: IntLit Value=0 @529:18-529:19
+                Items[6]: FieldItem @530:7-530:16
+                  Name: Ident flags @530:7-530:12
+                  Value: IntLit Value=28 @530:14-530:16
+            Args[1]: Arg @532:5-532:10
+              Value: IntLit Value=55388 @532:5-532:10
+          Y: IntLit Value=91395 @534:5-534:10
+      Stmts[35]: ExpectStmt @535:3-547:11
+        X: BinaryExpr Op=== @535:10-547:11
+          X: CallExpr @535:10-546:4
+            Fun: IdentExpr attackAfter @535:10-535:21
+            Args[0]: Arg @536:5-544:6
+              Value: BraceLit @536:5-544:6
+                Items[0]: FieldItem @537:7-537:24
+                  Name: Ident attackLow @537:7-537:16
+                  Value: IntLit Value=228921 @537:18-537:24
+                Items[1]: FieldItem @538:7-538:25
+                  Name: Ident attackHigh @538:7-538:17
+                  Value: IntLit Value=229239 @538:19-538:25
+                Items[2]: FieldItem @539:7-539:19
+                  Name: Ident slot @539:7-539:11
+                  Value: IdentExpr gloves @539:13-539:19
+                Items[3]: FieldItem @540:7-540:17
+                  Name: Ident upgrade @540:7-540:14
+                  Value: IntLit Value=9 @540:16-540:17
+                Items[4]: FieldItem @541:7-541:19
+                  Name: Ident rarity @541:7-541:13
+                  Value: IdentExpr epic @541:15-541:19
+                Items[5]: FieldItem @542:7-542:19
+                  Name: Ident ascension @542:7-542:16
+                  Value: IntLit Value=0 @542:18-542:19
+                Items[6]: FieldItem @543:7-543:15
+                  Name: Ident flags @543:7-543:12
+                  Value: IntLit Value=2 @543:14-543:15
+            Args[1]: Arg @545:5-545:11
+              Value: IntLit Value=219092 @545:5-545:11
+          Y: IntLit Value=258541 @547:5-547:11
+      Stmts[36]: ExpectStmt @548:3-560:12
+        X: BinaryExpr Op=== @548:10-560:12
+          X: CallExpr @548:10-559:4
+            Fun: IdentExpr attackAfter @548:10-548:21
+            Args[0]: Arg @549:5-557:6
+              Value: BraceLit @549:5-557:6
+                Items[0]: FieldItem @550:7-550:24
+                  Name: Ident attackLow @550:7-550:16
+                  Value: IntLit Value=158798 @550:18-550:24
+                Items[1]: FieldItem @551:7-551:25
+                  Name: Ident attackHigh @551:7-551:17
+                  Value: IntLit Value=159622 @551:19-551:25
+                Items[2]: FieldItem @552:7-552:19
+                  Name: Ident slot @552:7-552:11
+                  Value: IdentExpr weapon @552:13-552:19
+                Items[3]: FieldItem @553:7-553:18
+                  Name: Ident upgrade @553:7-553:14
+                  Value: IntLit Value=10 @553:16-553:18
+                Items[4]: FieldItem @554:7-554:21
+                  Name: Ident rarity @554:7-554:13
+                  Value: IdentExpr mythic @554:15-554:21
+                Items[5]: FieldItem @555:7-555:19
+                  Name: Ident ascension @555:7-555:16
+                  Value: IntLit Value=0 @555:18-555:19
+                Items[6]: FieldItem @556:7-556:17
+                  Name: Ident flags @556:7-556:12
+                  Value: IntLit Value=176 @556:14-556:17
+            Args[1]: Arg @558:5-558:11
+              Value: IntLit Value=883135 @558:5-558:11
+          Y: IntLit Value=1642645 @560:5-560:12
+      Stmts[37]: ExpectStmt @561:3-573:11
+        X: BinaryExpr Op=== @561:10-573:11
+          X: CallExpr @561:10-572:4
+            Fun: IdentExpr attackAfter @561:10-561:21
+            Args[0]: Arg @562:5-570:6
+              Value: BraceLit @562:5-570:6
+                Items[0]: FieldItem @563:7-563:24
+                  Name: Ident attackLow @563:7-563:16
+                  Value: IntLit Value=278289 @563:18-563:24
+                Items[1]: FieldItem @564:7-564:25
+                  Name: Ident attackHigh @564:7-564:17
+                  Value: IntLit Value=278557 @564:19-564:25
+                Items[2]: FieldItem @565:7-565:19
+                  Name: Ident slot @565:7-565:11
+                  Value: IdentExpr weapon @565:13-565:19
+                Items[3]: FieldItem @566:7-566:17
+                  Name: Ident upgrade @566:7-566:14
+                  Value: IntLit Value=3 @566:16-566:17
+                Items[4]: FieldItem @567:7-567:19
+                  Name: Ident rarity @567:7-567:13
+                  Value: IdentExpr epic @567:15-567:19
+                Items[5]: FieldItem @568:7-568:19
+                  Name: Ident ascension @568:7-568:16
+                  Value: IntLit Value=6 @568:18-568:19
+                Items[6]: FieldItem @569:7-569:17
+                  Name: Ident flags @569:7-569:12
+                  Value: IntLit Value=106 @569:14-569:17
+            Args[1]: Arg @571:5-571:11
+              Value: IntLit Value=236853 @571:5-571:11
+          Y: IntLit Value=376599 @573:5-573:11
+      Stmts[38]: ExpectStmt @574:3-586:11
+        X: BinaryExpr Op=== @574:10-586:11
+          X: CallExpr @574:10-585:4
+            Fun: IdentExpr attackAfter @574:10-574:21
+            Args[0]: Arg @575:5-583:6
+              Value: BraceLit @575:5-583:6
+                Items[0]: FieldItem @576:7-576:24
+                  Name: Ident attackLow @576:7-576:16
+                  Value: IntLit Value=326964 @576:18-576:24
+                Items[1]: FieldItem @577:7-577:25
+                  Name: Ident attackHigh @577:7-577:17
+                  Value: IntLit Value=327526 @577:19-577:25
+                Items[2]: FieldItem @578:7-578:19
+                  Name: Ident slot @578:7-578:11
+                  Value: IdentExpr helmet @578:13-578:19
+                Items[3]: FieldItem @579:7-579:18
+                  Name: Ident upgrade @579:7-579:14
+                  Value: IntLit Value=10 @579:16-579:18
+                Items[4]: FieldItem @580:7-580:21
+                  Name: Ident rarity @580:7-580:13
+                  Value: IdentExpr mythic @580:15-580:21
+                Items[5]: FieldItem @581:7-581:19
+                  Name: Ident ascension @581:7-581:16
+                  Value: IntLit Value=0 @581:18-581:19
+                Items[6]: FieldItem @582:7-582:17
+                  Name: Ident flags @582:7-582:12
+                  Value: IntLit Value=150 @582:14-582:17
+            Args[1]: Arg @584:5-584:11
+              Value: IntLit Value=421506 @584:5-584:11
+          Y: IntLit Value=505822 @586:5-586:11
+      Stmts[39]: ExpectStmt @587:3-599:11
+        X: BinaryExpr Op=== @587:10-599:11
+          X: CallExpr @587:10-598:4
+            Fun: IdentExpr attackAfter @587:10-587:21
+            Args[0]: Arg @588:5-596:6
+              Value: BraceLit @588:5-596:6
+                Items[0]: FieldItem @589:7-589:24
+                  Name: Ident attackLow @589:7-589:16
+                  Value: IntLit Value=518760 @589:18-589:24
+                Items[1]: FieldItem @590:7-590:25
+                  Name: Ident attackHigh @590:7-590:17
+                  Value: IntLit Value=519118 @590:19-590:25
+                Items[2]: FieldItem @591:7-591:19
+                  Name: Ident slot @591:7-591:11
+                  Value: IdentExpr weapon @591:13-591:19
+                Items[3]: FieldItem @592:7-592:17
+                  Name: Ident upgrade @592:7-592:14
+                  Value: IntLit Value=0 @592:16-592:17
+                Items[4]: FieldItem @593:7-593:19
+                  Name: Ident rarity @593:7-593:13
+                  Value: IdentExpr epic @593:15-593:19
+                Items[5]: FieldItem @594:7-594:19
+                  Name: Ident ascension @594:7-594:16
+                  Value: IntLit Value=0 @594:18-594:19
+                Items[6]: FieldItem @595:7-595:16
+                  Name: Ident flags @595:7-595:12
+                  Value: IntLit Value=88 @595:14-595:16
+            Args[1]: Arg @597:5-597:11
+              Value: IntLit Value=367780 @597:5-597:11
+          Y: IntLit Value=496503 @599:5-599:11
+  Decls[5]: TestDecl @602:1-643:2
+    Name: StringLit @602:6-602:45
+      Parts[0]: text "scaleEffect matches the legacy client"
+    Body: Block @602:46-643:2
+      Stmts[0]: ExpectStmt @603:3-603:32
+        X: BinaryExpr Op=== @603:10-603:32
+          X: CallExpr @603:10-603:27
+            Fun: IdentExpr scaleEffect @603:10-603:21
+            Args[0]: Arg @603:22-603:23
+              Value: IntLit Value=0 @603:22-603:23
+            Args[1]: Arg @603:25-603:26
+              Value: IntLit Value=0 @603:25-603:26
+          Y: IntLit Value=0 @603:31-603:32
+      Stmts[1]: ExpectStmt @604:3-604:33
+        X: BinaryExpr Op=== @604:10-604:33
+          X: CallExpr @604:10-604:28
+            Fun: IdentExpr scaleEffect @604:10-604:21
+            Args[0]: Arg @604:22-604:23
+              Value: IntLit Value=1 @604:22-604:23
+            Args[1]: Arg @604:25-604:27
+              Value: IntLit Value=40 @604:25-604:27
+          Y: IntLit Value=1 @604:32-604:33
+      Stmts[2]: ExpectStmt @605:3-605:35
+        X: BinaryExpr Op=== @605:10-605:35
+          X: CallExpr @605:10-605:29
+            Fun: IdentExpr scaleEffect @605:10-605:21
+            Args[0]: Arg @605:22-605:24
+              Value: IntLit Value=-1 @605:22-605:24
+            Args[1]: Arg @605:26-605:28
+              Value: IntLit Value=80 @605:26-605:28
+          Y: IntLit Value=-1 @605:33-605:35
+      Stmts[3]: ExpectStmt @606:3-606:34
+        X: BinaryExpr Op=== @606:10-606:34
+          X: CallExpr @606:10-606:28
+            Fun: IdentExpr scaleEffect @606:10-606:21
+            Args[0]: Arg @606:22-606:24
+              Value: IntLit Value=50 @606:22-606:24
+            Args[1]: Arg @606:26-606:27
+              Value: IntLit Value=0 @606:26-606:27
+          Y: IntLit Value=50 @606:32-606:34
+      Stmts[4]: ExpectStmt @607:3-607:39
+        X: BinaryExpr Op=== @607:10-607:39
+          X: CallExpr @607:10-607:31
+            Fun: IdentExpr scaleEffect @607:10-607:21
+            Args[0]: Arg @607:22-607:25
+              Value: IntLit Value=-50 @607:22-607:25
+            Args[1]: Arg @607:27-607:30
+              Value: IntLit Value=160 @607:27-607:30
+          Y: IntLit Value=-130 @607:35-607:39
+      Stmts[5]: ExpectStmt @608:3-608:40
+        X: BinaryExpr Op=== @608:10-608:40
+          X: CallExpr @608:10-608:32
+            Fun: IdentExpr scaleEffect @608:10-608:21
+            Args[0]: Arg @608:22-608:26
+              Value: IntLit Value=1234 @608:22-608:26
+            Args[1]: Arg @608:28-608:31
+              Value: IntLit Value=200 @608:28-608:31
+          Y: IntLit Value=3702 @608:36-608:40
+      Stmts[6]: ExpectStmt @609:3-609:42
+        X: BinaryExpr Op=== @609:10-609:42
+          X: CallExpr @609:10-609:33
+            Fun: IdentExpr scaleEffect @609:10-609:21
+            Args[0]: Arg @609:22-609:27
+              Value: IntLit Value=-1234 @609:22-609:27
+            Args[1]: Arg @609:29-609:32
+              Value: IntLit Value=246 @609:29-609:32
+          Y: IntLit Value=-4270 @609:37-609:42
+      Stmts[7]: ExpectStmt @610:3-610:47
+        X: BinaryExpr Op=== @610:10-610:47
+          X: CallExpr @610:10-610:35
+            Fun: IdentExpr scaleEffect @610:10-610:21
+            Args[0]: Arg @610:22-610:29
+              Value: IntLit Value=6000000 @610:22-610:29
+            Args[1]: Arg @610:31-610:34
+              Value: IntLit Value=207 @610:31-610:34
+          Y: IntLit Value=18420000 @610:39-610:47
+      Stmts[8]: ExpectStmt @611:3-611:47
+        X: BinaryExpr Op=== @611:10-611:47
+          X: CallExpr @611:10-611:35
+            Fun: IdentExpr scaleEffect @611:10-611:21
+            Args[0]: Arg @611:22-611:30
+              Value: IntLit Value=-6000000 @611:22-611:30
+            Args[1]: Arg @611:32-611:34
+              Value: IntLit Value=66 @611:32-611:34
+          Y: IntLit Value=-9960000 @611:39-611:47
+      Stmts[9]: ExpectStmt @612:3-612:35
+        X: BinaryExpr Op=== @612:10-612:35
+          X: CallExpr @612:10-612:28
+            Fun: IdentExpr scaleEffect @612:10-612:21
+            Args[0]: Arg @612:22-612:24
+              Value: IntLit Value=99 @612:22-612:24
+            Args[1]: Arg @612:26-612:27
+              Value: IntLit Value=3 @612:26-612:27
+          Y: IntLit Value=102 @612:32-612:35
+      Stmts[10]: ExpectStmt @613:3-613:39
+        X: BinaryExpr Op=== @613:10-613:39
+          X: CallExpr @613:10-613:31
+            Fun: IdentExpr scaleEffect @613:10-613:21
+            Args[0]: Arg @613:22-613:25
+              Value: IntLit Value=-99 @613:22-613:25
+            Args[1]: Arg @613:27-613:30
+              Value: IntLit Value=119 @613:27-613:30
+          Y: IntLit Value=-217 @613:35-613:39
+      Stmts[11]: ExpectStmt @614:3-614:48
+        X: BinaryExpr Op=== @614:10-614:48
+          X: CallExpr @614:10-614:36
+            Fun: IdentExpr scaleEffect @614:10-614:21
+            Args[0]: Arg @614:22-614:30
+              Value: IntLit Value=-2730409 @614:22-614:30
+            Args[1]: Arg @614:32-614:35
+              Value: IntLit Value=225 @614:32-614:35
+          Y: IntLit Value=-8873829 @614:40-614:48
+      Stmts[12]: ExpectStmt @615:3-615:47
+        X: BinaryExpr Op=== @615:10-615:47
+          X: CallExpr @615:10-615:35
+            Fun: IdentExpr scaleEffect @615:10-615:21
+            Args[0]: Arg @615:22-615:29
+              Value: IntLit Value=3499300 @615:22-615:29
+            Args[1]: Arg @615:31-615:34
+              Value: IntLit Value=250 @615:31-615:34
+          Y: IntLit Value=12247550 @615:39-615:47
+      Stmts[13]: ExpectStmt @616:3-616:43
+        X: BinaryExpr Op=== @616:10-616:43
+          X: CallExpr @616:10-616:33
+            Fun: IdentExpr scaleEffect @616:10-616:21
+            Args[0]: Arg @616:22-616:28
+              Value: IntLit Value=165000 @616:22-616:28
+            Args[1]: Arg @616:30-616:32
+              Value: IntLit Value=59 @616:30-616:32
+          Y: IntLit Value=262350 @616:37-616:43
+      Stmts[14]: ExpectStmt @617:3-617:45
+        X: BinaryExpr Op=== @617:10-617:45
+          X: CallExpr @617:10-617:34
+            Fun: IdentExpr scaleEffect @617:10-617:21
+            Args[0]: Arg @617:22-617:29
+              Value: IntLit Value=3174255 @617:22-617:29
+            Args[1]: Arg @617:31-617:33
+              Value: IntLit Value=20 @617:31-617:33
+          Y: IntLit Value=3809106 @617:38-617:45
+      Stmts[15]: ExpectStmt @618:3-618:47
+        X: BinaryExpr Op=== @618:10-618:47
+          X: CallExpr @618:10-618:35
+            Fun: IdentExpr scaleEffect @618:10-618:21
+            Args[0]: Arg @618:22-618:29
+              Value: IntLit Value=5368905 @618:22-618:29
+            Args[1]: Arg @618:31-618:34
+              Value: IntLit Value=250 @618:31-618:34
+          Y: IntLit Value=18791168 @618:39-618:47
+      Stmts[16]: ExpectStmt @619:3-619:47
+        X: BinaryExpr Op=== @619:10-619:47
+          X: CallExpr @619:10-619:35
+            Fun: IdentExpr scaleEffect @619:10-619:21
+            Args[0]: Arg @619:22-619:29
+              Value: IntLit Value=5388805 @619:22-619:29
+            Args[1]: Arg @619:31-619:34
+              Value: IntLit Value=161 @619:31-619:34
+          Y: IntLit Value=14064781 @619:39-619:47
+      Stmts[17]: ExpectStmt @620:3-620:47
+        X: BinaryExpr Op=== @620:10-620:47
+          X: CallExpr @620:10-620:35
+            Fun: IdentExpr scaleEffect @620:10-620:21
+            Args[0]: Arg @620:22-620:30
+              Value: IntLit Value=-1899223 @620:22-620:30
+            Args[1]: Arg @620:32-620:34
+              Value: IntLit Value=77 @620:32-620:34
+          Y: IntLit Value=-3361625 @620:39-620:47
+      Stmts[18]: ExpectStmt @621:3-621:47
+        X: BinaryExpr Op=== @621:10-621:47
+          X: CallExpr @621:10-621:35
+            Fun: IdentExpr scaleEffect @621:10-621:21
+            Args[0]: Arg @621:22-621:30
+              Value: IntLit Value=-1445675 @621:22-621:30
+            Args[1]: Arg @621:32-621:34
+              Value: IntLit Value=70 @621:32-621:34
+          Y: IntLit Value=-2457648 @621:39-621:47
+      Stmts[19]: ExpectStmt @622:3-622:46
+        X: BinaryExpr Op=== @622:10-622:46
+          X: CallExpr @622:10-622:35
+            Fun: IdentExpr scaleEffect @622:10-622:21
+            Args[0]: Arg @622:22-622:29
+              Value: IntLit Value=3367261 @622:22-622:29
+            Args[1]: Arg @622:31-622:34
+              Value: IntLit Value=109 @622:31-622:34
+          Y: IntLit Value=7037575 @622:39-622:46
+      Stmts[20]: ExpectStmt @623:3-623:48
+        X: BinaryExpr Op=== @623:10-623:48
+          X: CallExpr @623:10-623:36
+            Fun: IdentExpr scaleEffect @623:10-623:21
+            Args[0]: Arg @623:22-623:30
+              Value: IntLit Value=-1500035 @623:22-623:30
+            Args[1]: Arg @623:32-623:35
+              Value: IntLit Value=239 @623:32-623:35
+          Y: IntLit Value=-5085119 @623:40-623:48
+      Stmts[21]: ExpectStmt @624:3-624:45
+        X: BinaryExpr Op=== @624:10-624:45
+          X: CallExpr @624:10-624:34
+            Fun: IdentExpr scaleEffect @624:10-624:21
+            Args[0]: Arg @624:22-624:29
+              Value: IntLit Value=-266856 @624:22-624:29
+            Args[1]: Arg @624:31-624:33
+              Value: IntLit Value=26 @624:31-624:33
+          Y: IntLit Value=-336239 @624:38-624:45
+      Stmts[22]: ExpectStmt @625:3-625:45
+        X: BinaryExpr Op=== @625:10-625:45
+          X: CallExpr @625:10-625:34
+            Fun: IdentExpr scaleEffect @625:10-625:21
+            Args[0]: Arg @625:22-625:29
+              Value: IntLit Value=3374336 @625:22-625:29
+            Args[1]: Arg @625:31-625:33
+              Value: IntLit Value=81 @625:31-625:33
+          Y: IntLit Value=6107548 @625:38-625:45
+      Stmts[23]: ExpectStmt @626:3-626:45
+        X: BinaryExpr Op=== @626:10-626:45
+          X: CallExpr @626:10-626:34
+            Fun: IdentExpr scaleEffect @626:10-626:21
+            Args[0]: Arg @626:22-626:29
+              Value: IntLit Value=1431210 @626:22-626:29
+            Args[1]: Arg @626:31-626:33
+              Value: IntLit Value=30 @626:31-626:33
+          Y: IntLit Value=1860573 @626:38-626:45
+      Stmts[24]: ExpectStmt @627:3-627:48
+        X: BinaryExpr Op=== @627:10-627:48
+          X: CallExpr @627:10-627:36
+            Fun: IdentExpr scaleEffect @627:10-627:21
+            Args[0]: Arg @627:22-627:30
+              Value: IntLit Value=-3971261 @627:22-627:30
+            Args[1]: Arg @627:32-627:35
+              Value: IntLit Value=104 @627:32-627:35
+          Y: IntLit Value=-8101372 @627:40-627:48
+      Stmts[25]: ExpectStmt @628:3-628:48
+        X: BinaryExpr Op=== @628:10-628:48
+          X: CallExpr @628:10-628:36
+            Fun: IdentExpr scaleEffect @628:10-628:21
+            Args[0]: Arg @628:22-628:30
+              Value: IntLit Value=-1409159 @628:22-628:30
+            Args[1]: Arg @628:32-628:35
+              Value: IntLit Value=200 @628:32-628:35
+          Y: IntLit Value=-4227477 @628:40-628:48
+      Stmts[26]: ExpectStmt @629:3-629:47
+        X: BinaryExpr Op=== @629:10-629:47
+          X: CallExpr @629:10-629:35
+            Fun: IdentExpr scaleEffect @629:10-629:21
+            Args[0]: Arg @629:22-629:29
+              Value: IntLit Value=-717619 @629:22-629:29
+            Args[1]: Arg @629:31-629:34
+              Value: IntLit Value=249 @629:31-629:34
+          Y: IntLit Value=-2504490 @629:39-629:47
+      Stmts[27]: ExpectStmt @630:3-630:46
+        X: BinaryExpr Op=== @630:10-630:46
+          X: CallExpr @630:10-630:35
+            Fun: IdentExpr scaleEffect @630:10-630:21
+            Args[0]: Arg @630:22-630:29
+              Value: IntLit Value=2100357 @630:22-630:29
+            Args[1]: Arg @630:31-630:34
+              Value: IntLit Value=113 @630:31-630:34
+          Y: IntLit Value=4473760 @630:39-630:46
+      Stmts[28]: ExpectStmt @631:3-631:47
+        X: BinaryExpr Op=== @631:10-631:47
+          X: CallExpr @631:10-631:35
+            Fun: IdentExpr scaleEffect @631:10-631:21
+            Args[0]: Arg @631:22-631:30
+              Value: IntLit Value=-1310529 @631:22-631:30
+            Args[1]: Arg @631:32-631:34
+              Value: IntLit Value=16 @631:32-631:34
+          Y: IntLit Value=-1520214 @631:39-631:47
+      Stmts[29]: ExpectStmt @632:3-632:48
+        X: BinaryExpr Op=== @632:10-632:48
+          X: CallExpr @632:10-632:36
+            Fun: IdentExpr scaleEffect @632:10-632:21
+            Args[0]: Arg @632:22-632:30
+              Value: IntLit Value=-2498461 @632:22-632:30
+            Args[1]: Arg @632:32-632:35
+              Value: IntLit Value=249 @632:32-632:35
+          Y: IntLit Value=-8719629 @632:40-632:48
+      Stmts[30]: ExpectStmt @633:3-633:46
+        X: BinaryExpr Op=== @633:10-633:46
+          X: CallExpr @633:10-633:35
+            Fun: IdentExpr scaleEffect @633:10-633:21
+            Args[0]: Arg @633:22-633:29
+              Value: IntLit Value=1231490 @633:22-633:29
+            Args[1]: Arg @633:31-633:34
+              Value: IntLit Value=130 @633:31-633:34
+          Y: IntLit Value=2832427 @633:39-633:46
+      Stmts[31]: ExpectStmt @634:3-634:47
+        X: BinaryExpr Op=== @634:10-634:47
+          X: CallExpr @634:10-634:35
+            Fun: IdentExpr scaleEffect @634:10-634:21
+            Args[0]: Arg @634:22-634:30
+              Value: IntLit Value=-2013665 @634:22-634:30
+            Args[1]: Arg @634:32-634:34
+              Value: IntLit Value=74 @634:32-634:34
+          Y: IntLit Value=-3503777 @634:39-634:47
+      Stmts[32]: ExpectStmt @635:3-635:48
+        X: BinaryExpr Op=== @635:10-635:48
+          X: CallExpr @635:10-635:36
+            Fun: IdentExpr scaleEffect @635:10-635:21
+            Args[0]: Arg @635:22-635:30
+              Value: IntLit Value=-3281863 @635:22-635:30
+            Args[1]: Arg @635:32-635:35
+              Value: IntLit Value=107 @635:32-635:35
+          Y: IntLit Value=-6793456 @635:40-635:48
+      Stmts[33]: ExpectStmt @636:3-636:47
+        X: BinaryExpr Op=== @636:10-636:47
+          X: CallExpr @636:10-636:35
+            Fun: IdentExpr scaleEffect @636:10-636:21
+            Args[0]: Arg @636:22-636:29
+              Value: IntLit Value=3760917 @636:22-636:29
+            Args[1]: Arg @636:31-636:34
+              Value: IntLit Value=211 @636:31-636:34
+          Y: IntLit Value=11696452 @636:39-636:47
+      Stmts[34]: ExpectStmt @637:3-637:47
+        X: BinaryExpr Op=== @637:10-637:47
+          X: CallExpr @637:10-637:35
+            Fun: IdentExpr scaleEffect @637:10-637:21
+            Args[0]: Arg @637:22-637:29
+              Value: IntLit Value=5572898 @637:22-637:29
+            Args[1]: Arg @637:31-637:34
+              Value: IntLit Value=176 @637:31-637:34
+          Y: IntLit Value=15381198 @637:39-637:47
+      Stmts[35]: ExpectStmt @638:3-638:45
+        X: BinaryExpr Op=== @638:10-638:45
+          X: CallExpr @638:10-638:34
+            Fun: IdentExpr scaleEffect @638:10-638:21
+            Args[0]: Arg @638:22-638:29
+              Value: IntLit Value=3258694 @638:22-638:29
+            Args[1]: Arg @638:31-638:33
+              Value: IntLit Value=13 @638:31-638:33
+          Y: IntLit Value=3682324 @638:38-638:45
+      Stmts[36]: ExpectStmt @639:3-639:46
+        X: BinaryExpr Op=== @639:10-639:46
+          X: CallExpr @639:10-639:35
+            Fun: IdentExpr scaleEffect @639:10-639:21
+            Args[0]: Arg @639:22-639:29
+              Value: IntLit Value=2890534 @639:22-639:29
+            Args[1]: Arg @639:31-639:34
+              Value: IntLit Value=126 @639:31-639:34
+          Y: IntLit Value=6532607 @639:39-639:46
+      Stmts[37]: ExpectStmt @640:3-640:46
+        X: BinaryExpr Op=== @640:10-640:46
+          X: CallExpr @640:10-640:35
+            Fun: IdentExpr scaleEffect @640:10-640:21
+            Args[0]: Arg @640:22-640:29
+              Value: IntLit Value=1346052 @640:22-640:29
+            Args[1]: Arg @640:31-640:34
+              Value: IntLit Value=249 @640:31-640:34
+          Y: IntLit Value=4697721 @640:39-640:46
+      Stmts[38]: ExpectStmt @641:3-641:48
+        X: BinaryExpr Op=== @641:10-641:48
+          X: CallExpr @641:10-641:36
+            Fun: IdentExpr scaleEffect @641:10-641:21
+            Args[0]: Arg @641:22-641:30
+              Value: IntLit Value=-1966059 @641:22-641:30
+            Args[1]: Arg @641:32-641:35
+              Value: IntLit Value=200 @641:32-641:35
+          Y: IntLit Value=-5898177 @641:40-641:48
+      Stmts[39]: ExpectStmt @642:3-642:49
+        X: BinaryExpr Op=== @642:10-642:49
+          X: CallExpr @642:10-642:36
+            Fun: IdentExpr scaleEffect @642:10-642:21
+            Args[0]: Arg @642:22-642:30
+              Value: IntLit Value=-4691155 @642:22-642:30
+            Args[1]: Arg @642:32-642:35
+              Value: IntLit Value=158 @642:32-642:35
+          Y: IntLit Value=-12103180 @642:40-642:49
+  Decls[6]: TestDecl @645:1-686:2
+    Name: StringLit @645:6-645:47
+      Parts[0]: text "requiredLevel matches the legacy client"
+    Body: Block @645:48-686:2
+      Stmts[0]: ExpectStmt @646:3-646:38
+        X: BinaryExpr Op=== @646:10-646:38
+          X: CallExpr @646:10-646:33
+            Fun: IdentExpr requiredLevel @646:10-646:23
+            Args[0]: Arg @646:24-646:25
+              Value: IntLit Value=0 @646:24-646:25
+            Args[1]: Arg @646:27-646:32
+              Value: IdentExpr whole @646:27-646:32
+          Y: IntLit Value=0 @646:37-646:38
+      Stmts[1]: ExpectStmt @647:3-647:39
+        X: BinaryExpr Op=== @647:10-647:39
+          X: CallExpr @647:10-647:34
+            Fun: IdentExpr requiredLevel @647:10-647:23
+            Args[0]: Arg @647:24-647:25
+              Value: IntLit Value=1 @647:24-647:25
+            Args[1]: Arg @647:27-647:33
+              Value: IdentExpr minus5 @647:27-647:33
+          Y: IntLit Value=0 @647:38-647:39
+      Stmts[2]: ExpectStmt @648:3-648:40
+        X: BinaryExpr Op=== @648:10-648:40
+          X: CallExpr @648:10-648:35
+            Fun: IdentExpr requiredLevel @648:10-648:23
+            Args[0]: Arg @648:24-648:25
+              Value: IntLit Value=5 @648:24-648:25
+            Args[1]: Arg @648:27-648:34
+              Value: IdentExpr minus10 @648:27-648:34
+          Y: IntLit Value=0 @648:39-648:40
+      Stmts[3]: ExpectStmt @649:3-649:40
+        X: BinaryExpr Op=== @649:10-649:40
+          X: CallExpr @649:10-649:34
+            Fun: IdentExpr requiredLevel @649:10-649:23
+            Args[0]: Arg @649:24-649:26
+              Value: IntLit Value=10 @649:24-649:26
+            Args[1]: Arg @649:28-649:33
+              Value: IdentExpr whole @649:28-649:33
+          Y: IntLit Value=10 @649:38-649:40
+      Stmts[4]: ExpectStmt @650:3-650:40
+        X: BinaryExpr Op=== @650:10-650:40
+          X: CallExpr @650:10-650:35
+            Fun: IdentExpr requiredLevel @650:10-650:23
+            Args[0]: Arg @650:24-650:26
+              Value: IntLit Value=11 @650:24-650:26
+            Args[1]: Arg @650:28-650:34
+              Value: IdentExpr minus5 @650:28-650:34
+          Y: IntLit Value=6 @650:39-650:40
+      Stmts[5]: ExpectStmt @651:3-651:43
+        X: BinaryExpr Op=== @651:10-651:43
+          X: CallExpr @651:10-651:37
+            Fun: IdentExpr requiredLevel @651:10-651:23
+            Args[0]: Arg @651:24-651:27
+              Value: IntLit Value=100 @651:24-651:27
+            Args[1]: Arg @651:29-651:36
+              Value: IdentExpr minus10 @651:29-651:36
+          Y: IntLit Value=90 @651:41-651:43
+      Stmts[6]: ExpectStmt @652:3-652:42
+        X: BinaryExpr Op=== @652:10-652:42
+          X: CallExpr @652:10-652:35
+            Fun: IdentExpr requiredLevel @652:10-652:23
+            Args[0]: Arg @652:24-652:27
+              Value: IntLit Value=999 @652:24-652:27
+            Args[1]: Arg @652:29-652:34
+              Value: IdentExpr whole @652:29-652:34
+          Y: IntLit Value=999 @652:39-652:42
+      Stmts[7]: ExpectStmt @653:3-653:44
+        X: BinaryExpr Op=== @653:10-653:44
+          X: CallExpr @653:10-653:37
+            Fun: IdentExpr requiredLevel @653:10-653:23
+            Args[0]: Arg @653:24-653:28
+              Value: IntLit Value=1000 @653:24-653:28
+            Args[1]: Arg @653:30-653:36
+              Value: IdentExpr minus5 @653:30-653:36
+          Y: IntLit Value=995 @653:41-653:44
+      Stmts[8]: ExpectStmt @654:3-654:46
+        X: BinaryExpr Op=== @654:10-654:46
+          X: CallExpr @654:10-654:38
+            Fun: IdentExpr requiredLevel @654:10-654:23
+            Args[0]: Arg @654:24-654:28
+              Value: IntLit Value=1001 @654:24-654:28
+            Args[1]: Arg @654:30-654:37
+              Value: IdentExpr minus10 @654:30-654:37
+          Y: IntLit Value=1001 @654:42-654:46
+      Stmts[9]: ExpectStmt @655:3-655:44
+        X: BinaryExpr Op=== @655:10-655:44
+          X: CallExpr @655:10-655:36
+            Fun: IdentExpr requiredLevel @655:10-655:23
+            Args[0]: Arg @655:24-655:28
+              Value: NoneLit @655:24-655:28
+            Args[1]: Arg @655:30-655:35
+              Value: IdentExpr whole @655:30-655:35
+          Y: NoneLit @655:40-655:44
+      Stmts[10]: ExpectStmt @656:3-656:45
+        X: BinaryExpr Op=== @656:10-656:45
+          X: CallExpr @656:10-656:37
+            Fun: IdentExpr requiredLevel @656:10-656:23
+            Args[0]: Arg @656:24-656:28
+              Value: IntLit Value=1010 @656:24-656:28
+            Args[1]: Arg @656:30-656:36
+              Value: IdentExpr minus5 @656:30-656:36
+          Y: IntLit Value=1010 @656:41-656:45
+      Stmts[11]: ExpectStmt @657:3-657:44
+        X: BinaryExpr Op=== @657:10-657:44
+          X: CallExpr @657:10-657:37
+            Fun: IdentExpr requiredLevel @657:10-657:23
+            Args[0]: Arg @657:24-657:27
+              Value: IntLit Value=703 @657:24-657:27
+            Args[1]: Arg @657:29-657:36
+              Value: IdentExpr minus10 @657:29-657:36
+          Y: IntLit Value=693 @657:41-657:44
+      Stmts[12]: ExpectStmt @658:3-658:44
+        X: BinaryExpr Op=== @658:10-658:44
+          X: CallExpr @658:10-658:37
+            Fun: IdentExpr requiredLevel @658:10-658:23
+            Args[0]: Arg @658:24-658:27
+              Value: IntLit Value=934 @658:24-658:27
+            Args[1]: Arg @658:29-658:36
+              Value: IdentExpr minus10 @658:29-658:36
+          Y: IntLit Value=924 @658:41-658:44
+      Stmts[13]: ExpectStmt @659:3-659:42
+        X: BinaryExpr Op=== @659:10-659:42
+          X: CallExpr @659:10-659:35
+            Fun: IdentExpr requiredLevel @659:10-659:23
+            Args[0]: Arg @659:24-659:27
+              Value: IntLit Value=336 @659:24-659:27
+            Args[1]: Arg @659:29-659:34
+              Value: IdentExpr whole @659:29-659:34
+          Y: IntLit Value=336 @659:39-659:42
+      Stmts[14]: ExpectStmt @660:3-660:44
+        X: BinaryExpr Op=== @660:10-660:44
+          X: CallExpr @660:10-660:37
+            Fun: IdentExpr requiredLevel @660:10-660:23
+            Args[0]: Arg @660:24-660:27
+              Value: IntLit Value=228 @660:24-660:27
+            Args[1]: Arg @660:29-660:36
+              Value: IdentExpr minus10 @660:29-660:36
+          Y: IntLit Value=218 @660:41-660:44
+      Stmts[15]: ExpectStmt @661:3-661:43
+        X: BinaryExpr Op=== @661:10-661:43
+          X: CallExpr @661:10-661:36
+            Fun: IdentExpr requiredLevel @661:10-661:23
+            Args[0]: Arg @661:24-661:27
+              Value: IntLit Value=387 @661:24-661:27
+            Args[1]: Arg @661:29-661:35
+              Value: IdentExpr minus5 @661:29-661:35
+          Y: IntLit Value=382 @661:40-661:43
+      Stmts[16]: ExpectStmt @662:3-662:44
+        X: BinaryExpr Op=== @662:10-662:44
+          X: CallExpr @662:10-662:37
+            Fun: IdentExpr requiredLevel @662:10-662:23
+            Args[0]: Arg @662:24-662:27
+              Value: IntLit Value=912 @662:24-662:27
+            Args[1]: Arg @662:29-662:36
+              Value: IdentExpr minus10 @662:29-662:36
+          Y: IntLit Value=902 @662:41-662:44
+      Stmts[17]: ExpectStmt @663:3-663:42
+        X: BinaryExpr Op=== @663:10-663:42
+          X: CallExpr @663:10-663:35
+            Fun: IdentExpr requiredLevel @663:10-663:23
+            Args[0]: Arg @663:24-663:27
+              Value: IntLit Value=863 @663:24-663:27
+            Args[1]: Arg @663:29-663:34
+              Value: IdentExpr whole @663:29-663:34
+          Y: IntLit Value=863 @663:39-663:42
+      Stmts[18]: ExpectStmt @664:3-664:43
+        X: BinaryExpr Op=== @664:10-664:43
+          X: CallExpr @664:10-664:36
+            Fun: IdentExpr requiredLevel @664:10-664:23
+            Args[0]: Arg @664:24-664:27
+              Value: IntLit Value=616 @664:24-664:27
+            Args[1]: Arg @664:29-664:35
+              Value: IdentExpr minus5 @664:29-664:35
+          Y: IntLit Value=611 @664:40-664:43
+      Stmts[19]: ExpectStmt @665:3-665:46
+        X: BinaryExpr Op=== @665:10-665:46
+          X: CallExpr @665:10-665:38
+            Fun: IdentExpr requiredLevel @665:10-665:23
+            Args[0]: Arg @665:24-665:28
+              Value: NoneLit @665:24-665:28
+            Args[1]: Arg @665:30-665:37
+              Value: IdentExpr minus10 @665:30-665:37
+          Y: NoneLit @665:42-665:46
+      Stmts[20]: ExpectStmt @666:3-666:43
+        X: BinaryExpr Op=== @666:10-666:43
+          X: CallExpr @666:10-666:37
+            Fun: IdentExpr requiredLevel @666:10-666:23
+            Args[0]: Arg @666:24-666:27
+              Value: IntLit Value=108 @666:24-666:27
+            Args[1]: Arg @666:29-666:36
+              Value: IdentExpr minus10 @666:29-666:36
+          Y: IntLit Value=98 @666:41-666:43
+      Stmts[21]: ExpectStmt @667:3-667:42
+        X: BinaryExpr Op=== @667:10-667:42
+          X: CallExpr @667:10-667:35
+            Fun: IdentExpr requiredLevel @667:10-667:23
+            Args[0]: Arg @667:24-667:27
+              Value: IntLit Value=676 @667:24-667:27
+            Args[1]: Arg @667:29-667:34
+              Value: IdentExpr whole @667:29-667:34
+          Y: IntLit Value=676 @667:39-667:42
+      Stmts[22]: ExpectStmt @668:3-668:43
+        X: BinaryExpr Op=== @668:10-668:43
+          X: CallExpr @668:10-668:36
+            Fun: IdentExpr requiredLevel @668:10-668:23
+            Args[0]: Arg @668:24-668:27
+              Value: IntLit Value=344 @668:24-668:27
+            Args[1]: Arg @668:29-668:35
+              Value: IdentExpr minus5 @668:29-668:35
+          Y: IntLit Value=339 @668:40-668:43
+      Stmts[23]: ExpectStmt @669:3-669:44
+        X: BinaryExpr Op=== @669:10-669:44
+          X: CallExpr @669:10-669:37
+            Fun: IdentExpr requiredLevel @669:10-669:23
+            Args[0]: Arg @669:24-669:27
+              Value: IntLit Value=149 @669:24-669:27
+            Args[1]: Arg @669:29-669:36
+              Value: IdentExpr minus10 @669:29-669:36
+          Y: IntLit Value=139 @669:41-669:44
+      Stmts[24]: ExpectStmt @670:3-670:44
+        X: BinaryExpr Op=== @670:10-670:44
+          X: CallExpr @670:10-670:37
+            Fun: IdentExpr requiredLevel @670:10-670:23
+            Args[0]: Arg @670:24-670:27
+              Value: IntLit Value=270 @670:24-670:27
+            Args[1]: Arg @670:29-670:36
+              Value: IdentExpr minus10 @670:29-670:36
+          Y: IntLit Value=260 @670:41-670:44
+      Stmts[25]: ExpectStmt @671:3-671:44
+        X: BinaryExpr Op=== @671:10-671:44
+          X: CallExpr @671:10-671:37
+            Fun: IdentExpr requiredLevel @671:10-671:23
+            Args[0]: Arg @671:24-671:27
+              Value: IntLit Value=457 @671:24-671:27
+            Args[1]: Arg @671:29-671:36
+              Value: IdentExpr minus10 @671:29-671:36
+          Y: IntLit Value=447 @671:41-671:44
+      Stmts[26]: ExpectStmt @672:3-672:42
+        X: BinaryExpr Op=== @672:10-672:42
+          X: CallExpr @672:10-672:35
+            Fun: IdentExpr requiredLevel @672:10-672:23
+            Args[0]: Arg @672:24-672:27
+              Value: IntLit Value=118 @672:24-672:27
+            Args[1]: Arg @672:29-672:34
+              Value: IdentExpr whole @672:29-672:34
+          Y: IntLit Value=118 @672:39-672:42
+      Stmts[27]: ExpectStmt @673:3-673:44
+        X: BinaryExpr Op=== @673:10-673:44
+          X: CallExpr @673:10-673:37
+            Fun: IdentExpr requiredLevel @673:10-673:23
+            Args[0]: Arg @673:24-673:27
+              Value: IntLit Value=907 @673:24-673:27
+            Args[1]: Arg @673:29-673:36
+              Value: IdentExpr minus10 @673:29-673:36
+          Y: IntLit Value=897 @673:41-673:44
+      Stmts[28]: ExpectStmt @674:3-674:41
+        X: BinaryExpr Op=== @674:10-674:41
+          X: CallExpr @674:10-674:35
+            Fun: IdentExpr requiredLevel @674:10-674:23
+            Args[0]: Arg @674:24-674:26
+              Value: IntLit Value=41 @674:24-674:26
+            Args[1]: Arg @674:28-674:34
+              Value: IdentExpr minus5 @674:28-674:34
+          Y: IntLit Value=36 @674:39-674:41
+      Stmts[29]: ExpectStmt @675:3-675:45
+        X: BinaryExpr Op=== @675:10-675:45
+          X: CallExpr @675:10-675:37
+            Fun: IdentExpr requiredLevel @675:10-675:23
+            Args[0]: Arg @675:24-675:28
+              Value: NoneLit @675:24-675:28
+            Args[1]: Arg @675:30-675:36
+              Value: IdentExpr minus5 @675:30-675:36
+          Y: NoneLit @675:41-675:45
+      Stmts[30]: ExpectStmt @676:3-676:42
+        X: BinaryExpr Op=== @676:10-676:42
+          X: CallExpr @676:10-676:35
+            Fun: IdentExpr requiredLevel @676:10-676:23
+            Args[0]: Arg @676:24-676:27
+              Value: IntLit Value=813 @676:24-676:27
+            Args[1]: Arg @676:29-676:34
+              Value: IdentExpr whole @676:29-676:34
+          Y: IntLit Value=813 @676:39-676:42
+      Stmts[31]: ExpectStmt @677:3-677:42
+        X: BinaryExpr Op=== @677:10-677:42
+          X: CallExpr @677:10-677:35
+            Fun: IdentExpr requiredLevel @677:10-677:23
+            Args[0]: Arg @677:24-677:27
+              Value: IntLit Value=166 @677:24-677:27
+            Args[1]: Arg @677:29-677:34
+              Value: IdentExpr whole @677:29-677:34
+          Y: IntLit Value=166 @677:39-677:42
+      Stmts[32]: ExpectStmt @678:3-678:43
+        X: BinaryExpr Op=== @678:10-678:43
+          X: CallExpr @678:10-678:36
+            Fun: IdentExpr requiredLevel @678:10-678:23
+            Args[0]: Arg @678:24-678:27
+              Value: IntLit Value=605 @678:24-678:27
+            Args[1]: Arg @678:29-678:35
+              Value: IdentExpr minus5 @678:29-678:35
+          Y: IntLit Value=600 @678:40-678:43
+      Stmts[33]: ExpectStmt @679:3-679:44
+        X: BinaryExpr Op=== @679:10-679:44
+          X: CallExpr @679:10-679:37
+            Fun: IdentExpr requiredLevel @679:10-679:23
+            Args[0]: Arg @679:24-679:27
+              Value: IntLit Value=216 @679:24-679:27
+            Args[1]: Arg @679:29-679:36
+              Value: IdentExpr minus10 @679:29-679:36
+          Y: IntLit Value=206 @679:41-679:44
+      Stmts[34]: ExpectStmt @680:3-680:42
+        X: BinaryExpr Op=== @680:10-680:42
+          X: CallExpr @680:10-680:35
+            Fun: IdentExpr requiredLevel @680:10-680:23
+            Args[0]: Arg @680:24-680:27
+              Value: IntLit Value=492 @680:24-680:27
+            Args[1]: Arg @680:29-680:34
+              Value: IdentExpr whole @680:29-680:34
+          Y: IntLit Value=492 @680:39-680:42
+      Stmts[35]: ExpectStmt @681:3-681:43
+        X: BinaryExpr Op=== @681:10-681:43
+          X: CallExpr @681:10-681:36
+            Fun: IdentExpr requiredLevel @681:10-681:23
+            Args[0]: Arg @681:24-681:27
+              Value: IntLit Value=170 @681:24-681:27
+            Args[1]: Arg @681:29-681:35
+              Value: IdentExpr minus5 @681:29-681:35
+          Y: IntLit Value=165 @681:40-681:43
+      Stmts[36]: ExpectStmt @682:3-682:43
+        X: BinaryExpr Op=== @682:10-682:43
+          X: CallExpr @682:10-682:36
+            Fun: IdentExpr requiredLevel @682:10-682:23
+            Args[0]: Arg @682:24-682:27
+              Value: IntLit Value=166 @682:24-682:27
+            Args[1]: Arg @682:29-682:35
+              Value: IdentExpr minus5 @682:29-682:35
+          Y: IntLit Value=161 @682:40-682:43
+      Stmts[37]: ExpectStmt @683:3-683:44
+        X: BinaryExpr Op=== @683:10-683:44
+          X: CallExpr @683:10-683:37
+            Fun: IdentExpr requiredLevel @683:10-683:23
+            Args[0]: Arg @683:24-683:27
+              Value: IntLit Value=919 @683:24-683:27
+            Args[1]: Arg @683:29-683:36
+              Value: IdentExpr minus10 @683:29-683:36
+          Y: IntLit Value=909 @683:41-683:44
+      Stmts[38]: ExpectStmt @684:3-684:42
+        X: BinaryExpr Op=== @684:10-684:42
+          X: CallExpr @684:10-684:35
+            Fun: IdentExpr requiredLevel @684:10-684:23
+            Args[0]: Arg @684:24-684:27
+              Value: IntLit Value=659 @684:24-684:27
+            Args[1]: Arg @684:29-684:34
+              Value: IdentExpr whole @684:29-684:34
+          Y: IntLit Value=659 @684:39-684:42
+      Stmts[39]: ExpectStmt @685:3-685:46
+        X: BinaryExpr Op=== @685:10-685:46
+          X: CallExpr @685:10-685:38
+            Fun: IdentExpr requiredLevel @685:10-685:23
+            Args[0]: Arg @685:24-685:28
+              Value: NoneLit @685:24-685:28
+            Args[1]: Arg @685:30-685:37
+              Value: IdentExpr minus10 @685:30-685:37
+          Y: NoneLit @685:42-685:46
+  Decls[7]: TestDecl @688:1-729:2
+    Name: StringLit @688:6-688:47
+      Parts[0]: text "upgradedPrice matches the legacy client"
+    Body: Block @688:48-729:2
+      Stmts[0]: ExpectStmt @689:3-689:34
+        X: BinaryExpr Op=== @689:10-689:34
+          X: CallExpr @689:10-689:29
+            Fun: IdentExpr upgradedPrice @689:10-689:23
+            Args[0]: Arg @689:24-689:25
+              Value: IntLit Value=0 @689:24-689:25
+            Args[1]: Arg @689:27-689:28
+              Value: IntLit Value=1 @689:27-689:28
+          Y: IntLit Value=0 @689:33-689:34
+      Stmts[1]: ExpectStmt @690:3-690:34
+        X: BinaryExpr Op=== @690:10-690:34
+          X: CallExpr @690:10-690:29
+            Fun: IdentExpr upgradedPrice @690:10-690:23
+            Args[0]: Arg @690:24-690:25
+              Value: IntLit Value=1 @690:24-690:25
+            Args[1]: Arg @690:27-690:28
+              Value: IntLit Value=2 @690:27-690:28
+          Y: IntLit Value=1 @690:33-690:34
+      Stmts[2]: ExpectStmt @691:3-691:37
+        X: BinaryExpr Op=== @691:10-691:37
+          X: CallExpr @691:10-691:30
+            Fun: IdentExpr upgradedPrice @691:10-691:23
+            Args[0]: Arg @691:24-691:26
+              Value: IntLit Value=45 @691:24-691:26
+            Args[1]: Arg @691:28-691:29
+              Value: IntLit Value=9 @691:28-691:29
+          Y: IntLit Value=252 @691:34-691:37
+      Stmts[3]: ExpectStmt @692:3-692:38
+        X: BinaryExpr Op=== @692:10-692:38
+          X: CallExpr @692:10-692:31
+            Fun: IdentExpr upgradedPrice @692:10-692:23
+            Args[0]: Arg @692:24-692:27
+              Value: IntLit Value=100 @692:24-692:27
+            Args[1]: Arg @692:29-692:30
+              Value: IntLit Value=4 @692:29-692:30
+          Y: IntLit Value=198 @692:35-692:38
+      Stmts[4]: ExpectStmt @693:3-693:48
+        X: BinaryExpr Op=== @693:10-693:48
+          X: CallExpr @693:10-693:36
+            Fun: IdentExpr upgradedPrice @693:10-693:23
+            Args[0]: Arg @693:24-693:32
+              Value: IntLit Value=16777215 @693:24-693:32
+            Args[1]: Arg @693:34-693:35
+              Value: IntLit Value=5 @693:34-693:35
+          Y: IntLit Value=41756624 @693:40-693:48
+      Stmts[5]: ExpectStmt @694:3-694:48
+        X: BinaryExpr Op=== @694:10-694:48
+          X: CallExpr @694:10-694:36
+            Fun: IdentExpr upgradedPrice @694:10-694:23
+            Args[0]: Arg @694:24-694:32
+              Value: IntLit Value=16777216 @694:24-694:32
+            Args[1]: Arg @694:34-694:35
+              Value: IntLit Value=6 @694:34-694:35
+          Y: IntLit Value=52009368 @694:40-694:48
+      Stmts[6]: ExpectStmt @695:3-695:48
+        X: BinaryExpr Op=== @695:10-695:48
+          X: CallExpr @695:10-695:36
+            Fun: IdentExpr upgradedPrice @695:10-695:23
+            Args[0]: Arg @695:24-695:32
+              Value: IntLit Value=16777217 @695:24-695:32
+            Args[1]: Arg @695:34-695:35
+              Value: IntLit Value=7 @695:34-695:35
+          Y: IntLit Value=64126248 @695:40-695:48
+      Stmts[7]: ExpectStmt @696:3-696:53
+        X: BinaryExpr Op=== @696:10-696:53
+          X: CallExpr @696:10-696:38
+            Fun: IdentExpr upgradedPrice @696:10-696:23
+            Args[0]: Arg @696:24-696:34
+              Value: IntLit Value=4294967294 @696:24-696:34
+            Args[1]: Arg @696:36-696:37
+              Value: IntLit Value=8 @696:36-696:37
+          Y: IntLit Value=19995459584 @696:42-696:53
+      Stmts[8]: ExpectStmt @697:3-697:39
+        X: BinaryExpr Op=== @697:10-697:39
+          X: CallExpr @697:10-697:31
+            Fun: IdentExpr upgradedPrice @697:10-697:23
+            Args[0]: Arg @697:24-697:27
+              Value: IntLit Value=900 @697:24-697:27
+            Args[1]: Arg @697:29-697:30
+              Value: IntLit Value=1 @697:29-697:30
+          Y: IntLit Value=1040 @697:35-697:39
+      Stmts[9]: ExpectStmt @698:3-698:52
+        X: BinaryExpr Op=== @698:10-698:52
+          X: CallExpr @698:10-698:38
+            Fun: IdentExpr upgradedPrice @698:10-698:23
+            Args[0]: Arg @698:24-698:34
+              Value: IntLit Value=2491543792 @698:24-698:34
+            Args[1]: Arg @698:36-698:37
+              Value: IntLit Value=0 @698:36-698:37
+          Y: IntLit Value=2491543792 @698:42-698:52
+      Stmts[10]: ExpectStmt @699:3-699:39
+        X: BinaryExpr Op=== @699:10-699:39
+          X: CallExpr @699:10-699:31
+            Fun: IdentExpr upgradedPrice @699:10-699:23
+            Args[0]: Arg @699:24-699:27
+              Value: IntLit Value=498 @699:24-699:27
+            Args[1]: Arg @699:29-699:30
+              Value: IntLit Value=8 @699:29-699:30
+          Y: IntLit Value=2318 @699:35-699:39
+      Stmts[11]: ExpectStmt @700:3-700:37
+        X: BinaryExpr Op=== @700:10-700:37
+          X: CallExpr @700:10-700:30
+            Fun: IdentExpr upgradedPrice @700:10-700:23
+            Args[0]: Arg @700:24-700:26
+              Value: IntLit Value=97 @700:24-700:26
+            Args[1]: Arg @700:28-700:29
+              Value: IntLit Value=3 @700:28-700:29
+          Y: IntLit Value=155 @700:34-700:37
+      Stmts[12]: ExpectStmt @701:3-701:50
+        X: BinaryExpr Op=== @701:10-701:50
+          X: CallExpr @701:10-701:37
+            Fun: IdentExpr upgradedPrice @701:10-701:23
+            Args[0]: Arg @701:24-701:33
+              Value: IntLit Value=122180823 @701:24-701:33
+            Args[1]: Arg @701:35-701:36
+              Value: IntLit Value=4 @701:35-701:36
+          Y: IntLit Value=243004096 @701:41-701:50
+      Stmts[13]: ExpectStmt @702:3-702:44
+        X: BinaryExpr Op=== @702:10-702:44
+          X: CallExpr @702:10-702:34
+            Fun: IdentExpr upgradedPrice @702:10-702:23
+            Args[0]: Arg @702:24-702:30
+              Value: IntLit Value=133002 @702:24-702:30
+            Args[1]: Arg @702:32-702:33
+              Value: IntLit Value=5 @702:32-702:33
+          Y: IntLit Value=331027 @702:38-702:44
+      Stmts[14]: ExpectStmt @703:3-703:43
+        X: BinaryExpr Op=== @703:10-703:43
+          X: CallExpr @703:10-703:33
+            Fun: IdentExpr upgradedPrice @703:10-703:23
+            Args[0]: Arg @703:24-703:29
+              Value: IntLit Value=53241 @703:24-703:29
+            Args[1]: Arg @703:31-703:32
+              Value: IntLit Value=9 @703:31-703:32
+          Y: IntLit Value=298149 @703:37-703:43
+      Stmts[15]: ExpectStmt @704:3-704:52
+        X: BinaryExpr Op=== @704:10-704:52
+          X: CallExpr @704:10-704:38
+            Fun: IdentExpr upgradedPrice @704:10-704:23
+            Args[0]: Arg @704:24-704:34
+              Value: IntLit Value=3981060941 @704:24-704:34
+            Args[1]: Arg @704:36-704:37
+              Value: IntLit Value=4 @704:36-704:37
+          Y: IntLit Value=7917887488 @704:42-704:52
+      Stmts[16]: ExpectStmt @705:3-705:42
+        X: BinaryExpr Op=== @705:10-705:42
+          X: CallExpr @705:10-705:33
+            Fun: IdentExpr upgradedPrice @705:10-705:23
+            Args[0]: Arg @705:24-705:29
+              Value: IntLit Value=23767 @705:24-705:29
+            Args[1]: Arg @705:31-705:32
+              Value: IntLit Value=3 @705:31-705:32
+          Y: IntLit Value=38027 @705:37-705:42
+      Stmts[17]: ExpectStmt @706:3-706:42
+        X: BinaryExpr Op=== @706:10-706:42
+          X: CallExpr @706:10-706:33
+            Fun: IdentExpr upgradedPrice @706:10-706:23
+            Args[0]: Arg @706:24-706:29
+              Value: IntLit Value=10058 @706:24-706:29
+            Args[1]: Arg @706:31-706:32
+              Value: IntLit Value=6 @706:31-706:32
+          Y: IntLit Value=31179 @706:37-706:42
+      Stmts[18]: ExpectStmt @707:3-707:52
+        X: BinaryExpr Op=== @707:10-707:52
+          X: CallExpr @707:10-707:38
+            Fun: IdentExpr upgradedPrice @707:10-707:23
+            Args[0]: Arg @707:24-707:34
+              Value: IntLit Value=1509191539 @707:24-707:34
+            Args[1]: Arg @707:36-707:37
+              Value: IntLit Value=1 @707:36-707:37
+          Y: IntLit Value=1743954688 @707:42-707:52
+      Stmts[19]: ExpectStmt @708:3-708:40
+        X: BinaryExpr Op=== @708:10-708:40
+          X: CallExpr @708:10-708:32
+            Fun: IdentExpr upgradedPrice @708:10-708:23
+            Args[0]: Arg @708:24-708:28
+              Value: IntLit Value=2262 @708:24-708:28
+            Args[1]: Arg @708:30-708:31
+              Value: IntLit Value=2 @708:30-708:31
+          Y: IntLit Value=2990 @708:36-708:40
+      Stmts[20]: ExpectStmt @709:3-709:40
+        X: BinaryExpr Op=== @709:10-709:40
+          X: CallExpr @709:10-709:32
+            Fun: IdentExpr upgradedPrice @709:10-709:23
+            Args[0]: Arg @709:24-709:28
+              Value: IntLit Value=3862 @709:24-709:28
+            Args[1]: Arg @709:30-709:31
+              Value: IntLit Value=4 @709:30-709:31
+          Y: IntLit Value=7681 @709:36-709:40
+      Stmts[21]: ExpectStmt @710:3-710:52
+        X: BinaryExpr Op=== @710:10-710:52
+          X: CallExpr @710:10-710:38
+            Fun: IdentExpr upgradedPrice @710:10-710:23
+            Args[0]: Arg @710:24-710:34
+              Value: IntLit Value=2264543821 @710:24-710:34
+            Args[1]: Arg @710:36-710:37
+              Value: IntLit Value=7 @710:36-710:37
+          Y: IntLit Value=8655589376 @710:42-710:52
+      Stmts[22]: ExpectStmt @711:3-711:39
+        X: BinaryExpr Op=== @711:10-711:39
+          X: CallExpr @711:10-711:31
+            Fun: IdentExpr upgradedPrice @711:10-711:23
+            Args[0]: Arg @711:24-711:27
+              Value: IntLit Value=746 @711:24-711:27
+            Args[1]: Arg @711:29-711:30
+              Value: IntLit Value=5 @711:29-711:30
+          Y: IntLit Value=1856 @711:35-711:39
+      Stmts[23]: ExpectStmt @712:3-712:39
+        X: BinaryExpr Op=== @712:10-712:39
+          X: CallExpr @712:10-712:31
+            Fun: IdentExpr upgradedPrice @712:10-712:23
+            Args[0]: Arg @712:24-712:27
+              Value: IntLit Value=490 @712:24-712:27
+            Args[1]: Arg @712:29-712:30
+              Value: IntLit Value=7 @712:29-712:30
+          Y: IntLit Value=1872 @712:35-712:39
+      Stmts[24]: ExpectStmt @713:3-713:51
+        X: BinaryExpr Op=== @713:10-713:51
+          X: CallExpr @713:10-713:37
+            Fun: IdentExpr upgradedPrice @713:10-713:23
+            Args[0]: Arg @713:24-713:33
+              Value: IntLit Value=419013364 @713:24-713:33
+            Args[1]: Arg @713:35-713:36
+              Value: IntLit Value=7 @713:35-713:36
+          Y: IntLit Value=1601562240 @713:41-713:51
+      Stmts[25]: ExpectStmt @714:3-714:44
+        X: BinaryExpr Op=== @714:10-714:44
+          X: CallExpr @714:10-714:34
+            Fun: IdentExpr upgradedPrice @714:10-714:23
+            Args[0]: Arg @714:24-714:30
+              Value: IntLit Value=291979 @714:24-714:30
+            Args[1]: Arg @714:32-714:33
+              Value: IntLit Value=0 @714:32-714:33
+          Y: IntLit Value=291979 @714:38-714:44
+      Stmts[26]: ExpectStmt @715:3-715:44
+        X: BinaryExpr Op=== @715:10-715:44
+          X: CallExpr @715:10-715:34
+            Fun: IdentExpr upgradedPrice @715:10-715:23
+            Args[0]: Arg @715:24-715:30
+              Value: IntLit Value=191220 @715:24-715:30
+            Args[1]: Arg @715:32-715:33
+              Value: IntLit Value=5 @715:32-715:33
+          Y: IntLit Value=475925 @715:38-715:44
+      Stmts[27]: ExpectStmt @716:3-716:52
+        X: BinaryExpr Op=== @716:10-716:52
+          X: CallExpr @716:10-716:38
+            Fun: IdentExpr upgradedPrice @716:10-716:23
+            Args[0]: Arg @716:24-716:34
+              Value: IntLit Value=4030211807 @716:24-716:34
+            Args[1]: Arg @716:36-716:37
+              Value: IntLit Value=2 @716:36-716:37
+          Y: IntLit Value=5328835584 @716:42-716:52
+      Stmts[28]: ExpectStmt @717:3-717:43
+        X: BinaryExpr Op=== @717:10-717:43
+          X: CallExpr @717:10-717:33
+            Fun: IdentExpr upgradedPrice @717:10-717:23
+            Args[0]: Arg @717:24-717:29
+              Value: IntLit Value=36966 @717:24-717:29
+            Args[1]: Arg @717:31-717:32
+              Value: IntLit Value=8 @717:31-717:32
+          Y: IntLit Value=172097 @717:37-717:43
+      Stmts[29]: ExpectStmt @718:3-718:42
+        X: BinaryExpr Op=== @718:10-718:42
+          X: CallExpr @718:10-718:33
+            Fun: IdentExpr upgradedPrice @718:10-718:23
+            Args[0]: Arg @718:24-718:28
+              Value: IntLit Value=6722 @718:24-718:28
+            Args[1]: Arg @718:30-718:32
+              Value: IntLit Value=10 @718:30-718:32
+          Y: IntLit Value=44738 @718:37-718:42
+      Stmts[30]: ExpectStmt @719:3-719:52
+        X: BinaryExpr Op=== @719:10-719:52
+          X: CallExpr @719:10-719:38
+            Fun: IdentExpr upgradedPrice @719:10-719:23
+            Args[0]: Arg @719:24-719:34
+              Value: IntLit Value=4109745578 @719:24-719:34
+            Args[1]: Arg @719:36-719:37
+              Value: IntLit Value=1 @719:36-719:37
+          Y: IntLit Value=4749039616 @719:42-719:52
+      Stmts[31]: ExpectStmt @720:3-720:40
+        X: BinaryExpr Op=== @720:10-720:40
+          X: CallExpr @720:10-720:32
+            Fun: IdentExpr upgradedPrice @720:10-720:23
+            Args[0]: Arg @720:24-720:28
+              Value: IntLit Value=3843 @720:24-720:28
+            Args[1]: Arg @720:30-720:31
+              Value: IntLit Value=0 @720:30-720:31
+          Y: IntLit Value=3843 @720:36-720:40
+      Stmts[32]: ExpectStmt @721:3-721:41
+        X: BinaryExpr Op=== @721:10-721:41
+          X: CallExpr @721:10-721:32
+            Fun: IdentExpr upgradedPrice @721:10-721:23
+            Args[0]: Arg @721:24-721:28
+              Value: IntLit Value=3297 @721:24-721:28
+            Args[1]: Arg @721:30-721:31
+              Value: IntLit Value=8 @721:30-721:31
+          Y: IntLit Value=15349 @721:36-721:41
+      Stmts[33]: ExpectStmt @722:3-722:52
+        X: BinaryExpr Op=== @722:10-722:52
+          X: CallExpr @722:10-722:38
+            Fun: IdentExpr upgradedPrice @722:10-722:23
+            Args[0]: Arg @722:24-722:34
+              Value: IntLit Value=2437982851 @722:24-722:34
+            Args[1]: Arg @722:36-722:37
+              Value: IntLit Value=7 @722:36-722:37
+          Y: IntLit Value=9318512640 @722:42-722:52
+      Stmts[34]: ExpectStmt @723:3-723:38
+        X: BinaryExpr Op=== @723:10-723:38
+          X: CallExpr @723:10-723:31
+            Fun: IdentExpr upgradedPrice @723:10-723:23
+            Args[0]: Arg @723:24-723:27
+              Value: IntLit Value=301 @723:24-723:27
+            Args[1]: Arg @723:29-723:30
+              Value: IntLit Value=2 @723:29-723:30
+          Y: IntLit Value=397 @723:35-723:38
+      Stmts[35]: ExpectStmt @724:3-724:39
+        X: BinaryExpr Op=== @724:10-724:39
+          X: CallExpr @724:10-724:31
+            Fun: IdentExpr upgradedPrice @724:10-724:23
+            Args[0]: Arg @724:24-724:27
+              Value: IntLit Value=481 @724:24-724:27
+            Args[1]: Arg @724:29-724:30
+              Value: IntLit Value=7 @724:29-724:30
+          Y: IntLit Value=1838 @724:35-724:39
+      Stmts[36]: ExpectStmt @725:3-725:52
+        X: BinaryExpr Op=== @725:10-725:52
+          X: CallExpr @725:10-725:38
+            Fun: IdentExpr upgradedPrice @725:10-725:23
+            Args[0]: Arg @725:24-725:34
+              Value: IntLit Value=2624845312 @725:24-725:34
+            Args[1]: Arg @725:36-725:37
+              Value: IntLit Value=6 @725:36-725:37
+          Y: IntLit Value=8137020416 @725:42-725:52
+      Stmts[37]: ExpectStmt @726:3-726:44
+        X: BinaryExpr Op=== @726:10-726:44
+          X: CallExpr @726:10-726:34
+            Fun: IdentExpr upgradedPrice @726:10-726:23
+            Args[0]: Arg @726:24-726:30
+              Value: IntLit Value=335437 @726:24-726:30
+            Args[1]: Arg @726:32-726:33
+              Value: IntLit Value=3 @726:32-726:33
+          Y: IntLit Value=536699 @726:38-726:44
+      Stmts[38]: ExpectStmt @727:3-727:42
+        X: BinaryExpr Op=== @727:10-727:42
+          X: CallExpr @727:10-727:33
+            Fun: IdentExpr upgradedPrice @727:10-727:23
+            Args[0]: Arg @727:24-727:29
+              Value: IntLit Value=26319 @727:24-727:29
+            Args[1]: Arg @727:31-727:32
+              Value: IntLit Value=4 @727:31-727:32
+          Y: IntLit Value=52345 @727:37-727:42
+      Stmts[39]: ExpectStmt @728:3-728:52
+        X: BinaryExpr Op=== @728:10-728:52
+          X: CallExpr @728:10-728:38
+            Fun: IdentExpr upgradedPrice @728:10-728:23
+            Args[0]: Arg @728:24-728:34
+              Value: IntLit Value=3173561125 @728:24-728:34
+            Args[1]: Arg @728:36-728:37
+              Value: IntLit Value=0 @728:36-728:37
+          Y: IntLit Value=3173561125 @728:42-728:52
+  Decls[8]: TestDecl @731:1-772:2
+    Name: StringLit @731:6-731:41
+      Parts[0]: text "expText matches the legacy client"
+    Body: Block @731:42-772:2
+      Stmts[0]: ExpectStmt @732:3-732:32
+        X: BinaryExpr Op=== @732:10-732:32
+          X: CallExpr @732:10-732:23
+            Fun: IdentExpr expText @732:10-732:17
+            Args[0]: Arg @732:18-732:19
+              Value: IntLit Value=1 @732:18-732:19
+            Args[1]: Arg @732:21-732:22
+              Value: IntLit Value=1 @732:21-732:22
+          Y: StringLit @732:27-732:32
+            Parts[0]: text "MAX"
+      Stmts[1]: ExpectStmt @733:3-733:40
+        X: BinaryExpr Op=== @733:10-733:40
+          X: CallExpr @733:10-733:31
+            Fun: IdentExpr expText @733:10-733:17
+            Args[0]: Arg @733:18-733:23
+              Value: IntLit Value=10000 @733:18-733:23
+            Args[1]: Arg @733:25-733:30
+              Value: IntLit Value=10000 @733:25-733:30
+          Y: StringLit @733:35-733:40
+            Parts[0]: text "MAX"
+      Stmts[2]: ExpectStmt @734:3-734:54
+        X: BinaryExpr Op=== @734:10-734:54
+          X: CallExpr @734:10-734:45
+            Fun: IdentExpr expText @734:10-734:17
+            Args[0]: Arg @734:18-734:30
+              Value: IntLit Value=900000000000 @734:18-734:30
+            Args[1]: Arg @734:32-734:44
+              Value: IntLit Value=900000000000 @734:32-734:44
+          Y: StringLit @734:49-734:54
+            Parts[0]: text "MAX"
+      Stmts[3]: ExpectStmt @735:3-735:41
+        X: BinaryExpr Op=== @735:10-735:41
+          X: CallExpr @735:10-735:29
+            Fun: IdentExpr expText @735:10-735:17
+            Args[0]: Arg @735:18-735:22
+              Value: IntLit Value=9998 @735:18-735:22
+            Args[1]: Arg @735:24-735:28
+              Value: IntLit Value=9999 @735:24-735:28
+          Y: StringLit @735:33-735:41
+            Parts[0]: text "99.98%"
+      Stmts[4]: ExpectStmt @736:3-736:45
+        X: BinaryExpr Op=== @736:10-736:45
+          X: CallExpr @736:10-736:33
+            Fun: IdentExpr expText @736:10-736:17
+            Args[0]: Arg @736:18-736:24
+              Value: IntLit Value=259698 @736:18-736:24
+            Args[1]: Arg @736:26-736:32
+              Value: IntLit Value=665956 @736:26-736:32
+          Y: StringLit @736:37-736:45
+            Parts[0]: text "38.99%"
+      Stmts[5]: ExpectStmt @737:3-737:57
+        X: BinaryExpr Op=== @737:10-737:57
+          X: CallExpr @737:10-737:45
+            Fun: IdentExpr expText @737:10-737:17
+            Args[0]: Arg @737:18-737:30
+              Value: IntLit Value=744388411881 @737:18-737:30
+            Args[1]: Arg @737:32-737:44
+              Value: IntLit Value=744537319343 @737:32-737:44
+          Y: StringLit @737:49-737:57
+            Parts[0]: text "99.98%"
+      Stmts[6]: ExpectStmt @738:3-738:45
+        X: BinaryExpr Op=== @738:10-738:45
+          X: CallExpr @738:10-738:33
+            Fun: IdentExpr expText @738:10-738:17
+            Args[0]: Arg @738:18-738:24
+              Value: IntLit Value=463021 @738:18-738:24
+            Args[1]: Arg @738:26-738:32
+              Value: IntLit Value=972808 @738:26-738:32
+          Y: StringLit @738:37-738:45
+            Parts[0]: text "47.59%"
+      Stmts[7]: ExpectStmt @739:3-739:55
+        X: BinaryExpr Op=== @739:10-739:55
+          X: CallExpr @739:10-739:44
+            Fun: IdentExpr expText @739:10-739:17
+            Args[0]: Arg @739:18-739:29
+              Value: IntLit Value=38817346957 @739:18-739:29
+            Args[1]: Arg @739:31-739:43
+              Value: IntLit Value=415413120474 @739:31-739:43
+          Y: StringLit @739:48-739:55
+            Parts[0]: text "9.34%"
+      Stmts[8]: ExpectStmt @740:3-740:40
+        X: BinaryExpr Op=== @740:10-740:40
+          X: CallExpr @740:10-740:29
+            Fun: IdentExpr expText @740:10-740:17
+            Args[0]: Arg @740:18-740:21
+              Value: IntLit Value=822 @740:18-740:21
+            Args[1]: Arg @740:23-740:28
+              Value: IntLit Value=95991 @740:23-740:28
+          Y: StringLit @740:33-740:40
+            Parts[0]: text "0.85%"
+      Stmts[9]: ExpectStmt @741:3-741:55
+        X: BinaryExpr Op=== @741:10-741:55
+          X: CallExpr @741:10-741:43
+            Fun: IdentExpr expText @741:10-741:17
+            Args[0]: Arg @741:18-741:29
+              Value: IntLit Value=17076087376 @741:18-741:29
+            Args[1]: Arg @741:31-741:42
+              Value: IntLit Value=42335282382 @741:31-741:42
+          Y: StringLit @741:47-741:55
+            Parts[0]: text "40.33%"
+      Stmts[10]: ExpectStmt @742:3-742:42
+        X: BinaryExpr Op=== @742:10-742:42
+          X: CallExpr @742:10-742:33
+            Fun: IdentExpr expText @742:10-742:17
+            Args[0]: Arg @742:18-742:24
+              Value: IntLit Value=915173 @742:18-742:24
+            Args[1]: Arg @742:26-742:32
+              Value: IntLit Value=915264 @742:26-742:32
+          Y: StringLit @742:37-742:42
+            Parts[0]: text "MAX"
+      Stmts[11]: ExpectStmt @743:3-743:57
+        X: BinaryExpr Op=== @743:10-743:57
+          X: CallExpr @743:10-743:45
+            Fun: IdentExpr expText @743:10-743:17
+            Args[0]: Arg @743:18-743:30
+              Value: IntLit Value=872174819035 @743:18-743:30
+            Args[1]: Arg @743:32-743:44
+              Value: IntLit Value=889406250129 @743:32-743:44
+          Y: StringLit @743:49-743:57
+            Parts[0]: text "98.06%"
+      Stmts[12]: ExpectStmt @744:3-744:45
+        X: BinaryExpr Op=== @744:10-744:45
+          X: CallExpr @744:10-744:33
+            Fun: IdentExpr expText @744:10-744:17
+            Args[0]: Arg @744:18-744:24
+              Value: IntLit Value=417378 @744:18-744:24
+            Args[1]: Arg @744:26-744:32
+              Value: IntLit Value=527804 @744:26-744:32
+          Y: StringLit @744:37-744:45
+            Parts[0]: text "79.07%"
+      Stmts[13]: ExpectStmt @745:3-745:57
+        X: BinaryExpr Op=== @745:10-745:57
+          X: CallExpr @745:10-745:45
+            Fun: IdentExpr expText @745:10-745:17
+            Args[0]: Arg @745:18-745:30
+              Value: IntLit Value=486187015610 @745:18-745:30
+            Args[1]: Arg @745:32-745:44
+              Value: IntLit Value=783908693101 @745:32-745:44
+          Y: StringLit @745:49-745:57
+            Parts[0]: text "62.02%"
+      Stmts[14]: ExpectStmt @746:3-746:45
+        X: BinaryExpr Op=== @746:10-746:45
+          X: CallExpr @746:10-746:33
+            Fun: IdentExpr expText @746:10-746:17
+            Args[0]: Arg @746:18-746:24
+              Value: IntLit Value=311446 @746:18-746:24
+            Args[1]: Arg @746:26-746:32
+              Value: IntLit Value=650764 @746:26-746:32
+          Y: StringLit @746:37-746:45
+            Parts[0]: text "47.85%"
+      Stmts[15]: ExpectStmt @747:3-747:54
+        X: BinaryExpr Op=== @747:10-747:54
+          X: CallExpr @747:10-747:45
+            Fun: IdentExpr expText @747:10-747:17
+            Args[0]: Arg @747:18-747:30
+              Value: IntLit Value=190451232632 @747:18-747:30
+            Args[1]: Arg @747:32-747:44
+              Value: IntLit Value=190451232632 @747:32-747:44
+          Y: StringLit @747:49-747:54
+            Parts[0]: text "MAX"
+      Stmts[16]: ExpectStmt @748:3-748:45
+        X: BinaryExpr Op=== @748:10-748:45
+          X: CallExpr @748:10-748:33
+            Fun: IdentExpr expText @748:10-748:17
+            Args[0]: Arg @748:18-748:24
+              Value: IntLit Value=511161 @748:18-748:24
+            Args[1]: Arg @748:26-748:32
+              Value: IntLit Value=617944 @748:26-748:32
+          Y: StringLit @748:37-748:45
+            Parts[0]: text "82.71%"
+      Stmts[17]: ExpectStmt @749:3-749:56
+        X: BinaryExpr Op=== @749:10-749:56
+          X: CallExpr @749:10-749:44
+            Fun: IdentExpr expText @749:10-749:17
+            Args[0]: Arg @749:18-749:29
+              Value: IntLit Value=33305783099 @749:18-749:29
+            Args[1]: Arg @749:31-749:43
+              Value: IntLit Value=258693191951 @749:31-749:43
+          Y: StringLit @749:48-749:56
+            Parts[0]: text "12.87%"
+      Stmts[18]: ExpectStmt @750:3-750:44
+        X: BinaryExpr Op=== @750:10-750:44
+          X: CallExpr @750:10-750:32
+            Fun: IdentExpr expText @750:10-750:17
+            Args[0]: Arg @750:18-750:23
+              Value: IntLit Value=98682 @750:18-750:23
+            Args[1]: Arg @750:25-750:31
+              Value: IntLit Value=893457 @750:25-750:31
+          Y: StringLit @750:36-750:44
+            Parts[0]: text "11.04%"
+      Stmts[19]: ExpectStmt @751:3-751:57
+        X: BinaryExpr Op=== @751:10-751:57
+          X: CallExpr @751:10-751:45
+            Fun: IdentExpr expText @751:10-751:17
+            Args[0]: Arg @751:18-751:30
+              Value: IntLit Value=409731330193 @751:18-751:30
+            Args[1]: Arg @751:32-751:44
+              Value: IntLit Value=661135397205 @751:32-751:44
+          Y: StringLit @751:49-751:57
+            Parts[0]: text "61.97%"
+      Stmts[20]: ExpectStmt @752:3-752:45
+        X: BinaryExpr Op=== @752:10-752:45
+          X: CallExpr @752:10-752:33
+            Fun: IdentExpr expText @752:10-752:17
+            Args[0]: Arg @752:18-752:24
+              Value: IntLit Value=249470 @752:18-752:24
+            Args[1]: Arg @752:26-752:32
+              Value: IntLit Value=249518 @752:26-752:32
+          Y: StringLit @752:37-752:45
+            Parts[0]: text "99.98%"
+      Stmts[21]: ExpectStmt @753:3-753:55
+        X: BinaryExpr Op=== @753:10-753:55
+          X: CallExpr @753:10-753:43
+            Fun: IdentExpr expText @753:10-753:17
+            Args[0]: Arg @753:18-753:29
+              Value: IntLit Value=39486605463 @753:18-753:29
+            Args[1]: Arg @753:31-753:42
+              Value: IntLit Value=70749116856 @753:31-753:42
+          Y: StringLit @753:47-753:55
+            Parts[0]: text "55.81%"
+      Stmts[22]: ExpectStmt @754:3-754:45
+        X: BinaryExpr Op=== @754:10-754:45
+          X: CallExpr @754:10-754:33
+            Fun: IdentExpr expText @754:10-754:17
+            Args[0]: Arg @754:18-754:24
+              Value: IntLit Value=507252 @754:18-754:24
+            Args[1]: Arg @754:26-754:32
+              Value: IntLit Value=899249 @754:26-754:32
+          Y: StringLit @754:37-754:45
+            Parts[0]: text "56.40%"
+      Stmts[23]: ExpectStmt @755:3-755:57
+        X: BinaryExpr Op=== @755:10-755:57
+          X: CallExpr @755:10-755:45
+            Fun: IdentExpr expText @755:10-755:17
+            Args[0]: Arg @755:18-755:30
+              Value: IntLit Value=182925273553 @755:18-755:30
+            Args[1]: Arg @755:32-755:44
+              Value: IntLit Value=453314875755 @755:32-755:44
+          Y: StringLit @755:49-755:57
+            Parts[0]: text "40.35%"
+      Stmts[24]: ExpectStmt @756:3-756:42
+        X: BinaryExpr Op=== @756:10-756:42
+          X: CallExpr @756:10-756:31
+            Fun: IdentExpr expText @756:10-756:17
+            Args[0]: Arg @756:18-756:22
+              Value: IntLit Value=3438 @756:18-756:22
+            Args[1]: Arg @756:24-756:30
+              Value: IntLit Value=466338 @756:24-756:30
+          Y: StringLit @756:35-756:42
+            Parts[0]: text "0.73%"
+      Stmts[25]: ExpectStmt @757:3-757:54
+        X: BinaryExpr Op=== @757:10-757:54
+          X: CallExpr @757:10-757:45
+            Fun: IdentExpr expText @757:10-757:17
+            Args[0]: Arg @757:18-757:30
+              Value: IntLit Value=169255456742 @757:18-757:30
+            Args[1]: Arg @757:32-757:44
+              Value: IntLit Value=169272383980 @757:32-757:44
+          Y: StringLit @757:49-757:54
+            Parts[0]: text "MAX"
+      Stmts[26]: ExpectStmt @758:3-758:43
+        X: BinaryExpr Op=== @758:10-758:43
+          X: CallExpr @758:10-758:31
+            Fun: IdentExpr expText @758:10-758:17
+            Args[0]: Arg @758:18-758:23
+              Value: IntLit Value=57707 @758:18-758:23
+            Args[1]: Arg @758:25-758:30
+              Value: IntLit Value=83153 @758:25-758:30
+          Y: StringLit @758:35-758:43
+            Parts[0]: text "69.39%"
+      Stmts[27]: ExpectStmt @759:3-759:56
+        X: BinaryExpr Op=== @759:10-759:56
+          X: CallExpr @759:10-759:44
+            Fun: IdentExpr expText @759:10-759:17
+            Args[0]: Arg @759:18-759:29
+              Value: IntLit Value=43722816871 @759:18-759:29
+            Args[1]: Arg @759:31-759:43
+              Value: IntLit Value=134703561598 @759:31-759:43
+          Y: StringLit @759:48-759:56
+            Parts[0]: text "32.45%"
+      Stmts[28]: ExpectStmt @760:3-760:44
+        X: BinaryExpr Op=== @760:10-760:44
+          X: CallExpr @760:10-760:32
+            Fun: IdentExpr expText @760:10-760:17
+            Args[0]: Arg @760:18-760:23
+              Value: IntLit Value=84135 @760:18-760:23
+            Args[1]: Arg @760:25-760:31
+              Value: IntLit Value=372632 @760:25-760:31
+          Y: StringLit @760:36-760:44
+            Parts[0]: text "22.57%"
+      Stmts[29]: ExpectStmt @761:3-761:55
+        X: BinaryExpr Op=== @761:10-761:55
+          X: CallExpr @761:10-761:43
+            Fun: IdentExpr expText @761:10-761:17
+            Args[0]: Arg @761:18-761:29
+              Value: IntLit Value=43833516129 @761:18-761:29
+            Args[1]: Arg @761:31-761:42
+              Value: IntLit Value=46705582511 @761:31-761:42
+          Y: StringLit @761:47-761:55
+            Parts[0]: text "93.85%"
+      Stmts[30]: ExpectStmt @762:3-762:42
+        X: BinaryExpr Op=== @762:10-762:42
+          X: CallExpr @762:10-762:33
+            Fun: IdentExpr expText @762:10-762:17
+            Args[0]: Arg @762:18-762:24
+              Value: IntLit Value=351446 @762:18-762:24
+            Args[1]: Arg @762:26-762:32
+              Value: IntLit Value=351446 @762:26-762:32
+          Y: StringLit @762:37-762:42
+            Parts[0]: text "MAX"
+      Stmts[31]: ExpectStmt @763:3-763:56
+        X: BinaryExpr Op=== @763:10-763:56
+          X: CallExpr @763:10-763:44
+            Fun: IdentExpr expText @763:10-763:17
+            Args[0]: Arg @763:18-763:29
+              Value: IntLit Value=98946625719 @763:18-763:29
+            Args[1]: Arg @763:31-763:43
+              Value: IntLit Value=892933896147 @763:31-763:43
+          Y: StringLit @763:48-763:56
+            Parts[0]: text "11.08%"
+      Stmts[32]: ExpectStmt @764:3-764:43
+        X: BinaryExpr Op=== @764:10-764:43
+          X: CallExpr @764:10-764:31
+            Fun: IdentExpr expText @764:10-764:17
+            Args[0]: Arg @764:18-764:23
+              Value: IntLit Value=19075 @764:18-764:23
+            Args[1]: Arg @764:25-764:30
+              Value: IntLit Value=24820 @764:25-764:30
+          Y: StringLit @764:35-764:43
+            Parts[0]: text "76.85%"
+      Stmts[33]: ExpectStmt @765:3-765:57
+        X: BinaryExpr Op=== @765:10-765:57
+          X: CallExpr @765:10-765:45
+            Fun: IdentExpr expText @765:10-765:17
+            Args[0]: Arg @765:18-765:30
+              Value: IntLit Value=205443586198 @765:18-765:30
+            Args[1]: Arg @765:32-765:44
+              Value: IntLit Value=285008936325 @765:32-765:44
+          Y: StringLit @765:49-765:57
+            Parts[0]: text "72.08%"
+      Stmts[34]: ExpectStmt @766:3-766:45
+        X: BinaryExpr Op=== @766:10-766:45
+          X: CallExpr @766:10-766:33
+            Fun: IdentExpr expText @766:10-766:17
+            Args[0]: Arg @766:18-766:24
+              Value: IntLit Value=737458 @766:18-766:24
+            Args[1]: Arg @766:26-766:32
+              Value: IntLit Value=820451 @766:26-766:32
+          Y: StringLit @766:37-766:45
+            Parts[0]: text "89.88%"
+      Stmts[35]: ExpectStmt @767:3-767:57
+        X: BinaryExpr Op=== @767:10-767:57
+          X: CallExpr @767:10-767:45
+            Fun: IdentExpr expText @767:10-767:17
+            Args[0]: Arg @767:18-767:30
+              Value: IntLit Value=803535285160 @767:18-767:30
+            Args[1]: Arg @767:32-767:44
+              Value: IntLit Value=803696024364 @767:32-767:44
+          Y: StringLit @767:49-767:57
+            Parts[0]: text "99.98%"
+      Stmts[36]: ExpectStmt @768:3-768:45
+        X: BinaryExpr Op=== @768:10-768:45
+          X: CallExpr @768:10-768:33
+            Fun: IdentExpr expText @768:10-768:17
+            Args[0]: Arg @768:18-768:24
+              Value: IntLit Value=258181 @768:18-768:24
+            Args[1]: Arg @768:26-768:32
+              Value: IntLit Value=982362 @768:26-768:32
+          Y: StringLit @768:37-768:45
+            Parts[0]: text "26.28%"
+      Stmts[37]: ExpectStmt @769:3-769:57
+        X: BinaryExpr Op=== @769:10-769:57
+          X: CallExpr @769:10-769:45
+            Fun: IdentExpr expText @769:10-769:17
+            Args[0]: Arg @769:18-769:30
+              Value: IntLit Value=448422298756 @769:18-769:30
+            Args[1]: Arg @769:32-769:44
+              Value: IntLit Value=452355446387 @769:32-769:44
+          Y: StringLit @769:49-769:57
+            Parts[0]: text "99.13%"
+      Stmts[38]: ExpectStmt @770:3-770:43
+        X: BinaryExpr Op=== @770:10-770:43
+          X: CallExpr @770:10-770:31
+            Fun: IdentExpr expText @770:10-770:17
+            Args[0]: Arg @770:18-770:23
+              Value: IntLit Value=44585 @770:18-770:23
+            Args[1]: Arg @770:25-770:30
+              Value: IntLit Value=61788 @770:25-770:30
+          Y: StringLit @770:35-770:43
+            Parts[0]: text "72.15%"
+      Stmts[39]: ExpectStmt @771:3-771:57
+        X: BinaryExpr Op=== @771:10-771:57
+          X: CallExpr @771:10-771:45
+            Fun: IdentExpr expText @771:10-771:17
+            Args[0]: Arg @771:18-771:30
+              Value: IntLit Value=247237091536 @771:18-771:30
+            Args[1]: Arg @771:32-771:44
+              Value: IntLit Value=361439483599 @771:32-771:44
+          Y: StringLit @771:49-771:57
+            Parts[0]: text "68.40%"
+== findings
+0 errors, 0 warnings in 1 package (…)
