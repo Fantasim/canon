@@ -403,7 +403,7 @@ func (codeE2103) AtSeveral(span source.Span, typ string, colls []string) *Builde
 
 ---
 
-The catalogue holds 345 codes: 307 errors, 34 warnings and 4 run-time codes, with 642 messages.
+The catalogue holds 345 codes: 307 errors, 34 warnings and 4 run-time codes, with 643 messages.
 
 ## W00xx: Lints
 
@@ -1419,6 +1419,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8009 | optionTwice | option:Name, target:Name | `option {option} of emit {target} is given twice: keep one` |
 | E8010 | - | enum:Name | `ordered enum {enum} has codes that do not increase in declaration order` |
 | E8011 | override | name:Text, target:Name | `{name} is not a valid {target} identifier for @{target}(name:)` |
+| E8011 | written | name:Text, target:Name | `{name} is a name the generated {target} code writes bare: choose another @{target}(name:)` |
 | E8011 | unexported | name:Text | `{name} is not exported: an @go(name:) override starts with an upper-case letter` |
 | E8011 | derived | name:Text, origin:Name, target:Name | `{name}, the {target} name derived for {origin}, is not a valid identifier` |
 | E8011 | reserved | name:Text, origin:Name | `{name}, the C++ name derived for {origin}, is a keyword or a reserved name` |
