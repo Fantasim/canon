@@ -6679,7 +6679,9 @@ round 2", "PS1 review", "PS2 round 2"):
 568. **Compiler 0.4 reads language 0.2, and only it** (SPEC §3.1; GRAMMAR.md §7.1; CLI.md
      §3.14; VIEWMODEL.md; ERRORS.md E1001; amends 422, 452).
 
-     v0.4 changes the meaning of existing source (534, 535, 536, 557, 572, 573, 589). `canon: "0.1"` is
+     v0.4 changes the meaning of existing source (534, 535, 536, 557, 572, 573, 589; and the values of `pow`: an
+     integer-literal exponent takes 532's `Int` row, and a build-time `Float` exponent is correctly
+     rounded, 533, 580, so a value can move by one ulp; amended 2026-11-28, GUIDE). `canon: "0.1"` is
      `E1001` `retired`, naming `canon guide changes` and the edit; any other version is `E1001`
      `newer`. One semantics, no 0.1 mode: every rule a version changes would exist twice in the
      checker, the evaluator and three generators; an alias without a mode would reinterpret
