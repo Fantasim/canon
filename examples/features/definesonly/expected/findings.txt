@@ -1,1 +1,4 @@
-0 errors, 0 warnings in 1 package (…)
+warning[W1701]  features/definesonly/definesonly.canon:5:1
+  10 texts of package features.definesonly have no fr translation (canon i18n status features.definesonly --lang fr --list)
+
+0 errors, 1 warning in 1 package (…)

@@ -173,24 +173,23 @@
         }
       },
       "fr": {
-        "files": [
-          "features/definesonly/definesonly.fr.canon"
-        ],
-        "missing": 0,
-        "texts": {
-          "Window.field.title": "Titre",
-          "Window.field.title.help": "Son titre.",
-          "Window.help": "Le titre d'une fenêtre.",
-          "WindowId.MAIN": "Principale",
-          "WindowId.MAIN.help": "La fenêtre principale.",
-          "WindowId.SETTINGS": "Réglages",
-          "WindowId.SETTINGS.help": "La fenêtre des réglages.",
-          "WindowId.help": "Les identifiants de fenêtre que le code historique inclut comme macros DO_.",
-          "windows": "Fenêtres",
-          "windows.help": "Toutes les fenêtres, affichées par le studio."
-        }
+        "files": [],
+        "missing": 10,
+        "texts": {}
       }
     }
   },
-  "findings": []
+  "findings": [
+    {
+      "severity": "warning",
+      "code": "W1701",
+      "file": "features/definesonly/definesonly.canon",
+      "line": 5,
+      "col": 1,
+      "endLine": 5,
+      "endCol": 29,
+      "package": "features.definesonly",
+      "message": "10 texts of package features.definesonly have no fr translation (canon i18n status features.definesonly --lang fr --list)"
+    }
+  ]
 }
