@@ -1268,6 +1268,7 @@ exists under `examples/features/<name>/` (the directory names, DECISIONS 262):
 | `edits` | a project used only by edit tests: defaults, spread, layered values, JSON sources, dependent fields, variants | M4 | present |
 | `tiers` | tiers in project.canon: a longer path placing a sub-package in an earlier tier, a downward import | v0.1.9 | present |
 | `pkgchecks` | expect package: substitutions, derived values, a named package check, CHK-05; `expected/tests.txt` (§7.2) | v0.2 | present |
+| `formulas` | v0.4's translated subset on an L-0148-shaped package: Float32 per operation, lookups over refined Ints (a real-exponent `pow` at build time), a keyed-list read by key, a record and an optional parameter, `match`, `var`, `bitAnd`, a Float template; its captured vectors equal `legacy/capture.cpp`'s output | v0.4 | present |
 
 ---
 

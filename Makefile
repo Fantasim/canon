@@ -78,7 +78,7 @@ goldens-vet:
 	done
 
 # Every expected/MANIFEST line names a golden that exists, and every file of that expected/ is
-# listed (findings.txt, MANIFEST and go.mod excepted). internal/testkit/golden's TestExamples
+# listed (findings.txt, tests.txt, MANIFEST and go.mod excepted). internal/testkit/golden's TestExamples
 # then rebuilds every buildable example into a temporary copy of examples/ with every outside
 # root redirected and diffs it, failing also when the build wrote an output the MANIFEST does
 # not list (IMPLEMENTATION-PLAN.md §7.1, DECISIONS 201).
