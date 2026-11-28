@@ -114,10 +114,13 @@ func replayInChild(t *testing.T, archive string, limit time.Duration) verdict {
 }
 
 // replayLimit is how long the replay of c may stay silent: a typed archive compiles and tests a
-// Go module (goTestTimeout) besides building its program.
+// Go module (goTestTimeout) besides building its program, a formulas one runs a toolchain.
 func replayLimit(c *progen.Counterexample) time.Duration {
-	if c.Suite == suiteTyped {
+	switch c.Suite {
+	case suiteTyped:
 		return max(*flagReplayTimeout, typedReplayTimeout)
+	case suiteFormulas:
+		return max(*flagReplayTimeout, formulaReplayTimeout)
 	}
 	return *flagReplayTimeout
 }
@@ -158,6 +161,8 @@ func TestReplayChild(t *testing.T) {
 		v = replayMutation(c, examples(t))
 	case suiteTyped:
 		v = replayTyped(c)
+	case suiteFormulas:
+		v = replayFormulas(c, formulaTargets(t))
 	case suiteMeta:
 		v = replayMeta(c)
 	default:

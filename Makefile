@@ -176,6 +176,23 @@ progen-nightly:
 	    -progen.n $(PROGEN_N) -progen.seed $$seed -progen.keep || status=1; \
 	done; exit $$status
 
+# DECISIONS 546 (D-FUZZFORMULAS), a release gate: progen-nightly restricted to TestFormulas, the
+# differential suite (IMPLEMENTATION-PLAN.md §7.7 item 5), FORMULAS_N cases a seed of PROGEN_SEEDS,
+# 8 packages a batch, each batch built for Go, C++ and TypeScript and every target's conformance
+# files run; a missing C++ or TypeScript toolchain fails it. Must be clean on three seeds before a
+# tag. -progen.keep writes the shrunk counterexamples. Measured on 24 cores at load 10-20: about
+# 12 s a batch, so about 50 min a seed at N=2000, plus a few minutes per failure it shrinks.
+FORMULAS_N ?= 2000
+.PHONY: fuzz-formulas
+fuzz-formulas:
+	@status=0; for seed in $(PROGEN_SEEDS); do \
+	  echo "fuzz-formulas: seed $$seed"; \
+	  systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local \
+	    CANON_REQUIRE_CXX=1 CANON_REQUIRE_TS=1 go test -count=1 -timeout 0 \
+	    -run '^TestFormulas$$' ./internal/testkit/progen \
+	    -progen.n $(FORMULAS_N) -progen.seed $$seed -progen.keep || status=1; \
+	done; exit $$status
+
 # `bench` is `bench-check`, `bench-scale` and `bench-conform`, all opt-in and too heavy for `make check`
 # (`TestCheckClean` there runs at the PR size, 1,000). The NFR-01 time and memory targets are
 # measured by `bench-edit` below (§7.6).

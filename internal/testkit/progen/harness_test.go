@@ -36,7 +36,8 @@ const (
 	projectFile      = "project.canon"
 	lockFile         = "canon.lock"
 	keptDir          = "testdata/counterexamples"
-	keptGlob         = keptDir + "/*.txtar"
+	txtarExt         = ".txtar"
+	keptGlob         = keptDir + "/*" + txtarExt
 	shrinkTries      = 2000
 	crashTries       = 600     // replays a crash's whole shrinking may run, each in a child
 	caseSeedStride   = 1 << 32 // far more cases than a run makes: the suites' seeds never meet
@@ -274,7 +275,7 @@ func parse(name string, src []byte) *syntax.File {
 var goAndJSON = []ir.Target{ir.TargetGo, ir.TargetJSON}
 
 // suites are the suites in the order that spaces their seeds apart.
-var suites = []string{suiteMutation, suiteGrammar, suiteCorrupt, suiteTyped, suiteMeta}
+var suites = []string{suiteMutation, suiteGrammar, suiteCorrupt, suiteTyped, suiteMeta, suiteFormulas}
 
 // caseSeed is the seed of case i of a suite: suites draw from disjoint runs of seeds.
 func caseSeed(suite string, i int) uint64 {
@@ -307,7 +308,7 @@ func report(t *testing.T, c *progen.Counterexample, v verdict) {
 	body := c.Format()
 	if *flagKeep && !alreadyKept(c.Suite, c.Name, c.Sig) {
 		kept[c.Suite+" "+c.Name+" "+sigKey(c.Sig)] = true
-		name := filepath.Join(keptDir, fmt.Sprintf("%s_%s_%d.txtar", c.Suite, slug(c.Name), c.Seed))
+		name := freeName(filepath.Join(keptDir, fmt.Sprintf("%s_%s_%d", c.Suite, slug(c.Name), c.Seed)))
 		if err := os.MkdirAll(keptDir, 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -316,6 +317,18 @@ func report(t *testing.T, c *progen.Counterexample, v verdict) {
 		}
 	}
 	fail(t, "%s %s seed %d: %s\n%s%s", c.Suite, c.Name, c.Seed, v.Text, body, v.Detail)
+}
+
+// freeName is base's archive path, numbered when an archive of another signature holds it: one
+// formulas case can fail in several ways.
+func freeName(base string) string {
+	name := base + txtarExt
+	for k := 2; ; k++ {
+		if _, err := os.Stat(name); err != nil {
+			return name
+		}
+		name = fmt.Sprintf("%s_%d%s", base, k, txtarExt)
+	}
 }
 
 func slug(s string) string {

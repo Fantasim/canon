@@ -159,6 +159,8 @@ func crashName(test string, k int) (string, string) {
 		return suiteCorrupt, propCorruption
 	case testTyped:
 		return suiteTyped, propTyped
+	case testFormulas:
+		return suiteFormulas, propFormulas
 	case testMeta:
 		ops := metaOperators()
 		return suiteMeta, ops[k%len(ops)].name
@@ -278,7 +280,7 @@ func keepCrash(t *testing.T, test string, k int, seed uint64, sig string) {
 			left--
 			return left >= 0 && crashes(q, nil)
 		}, crashTries)
-	case test != testTyped:
+	case test != testTyped && test != testFormulas:
 		small, pins := shrinkProject(c.Files, cc.pins, func(q *progen.Project, pins []progen.Place) bool {
 			if left--; left < 0 || !cc.placed(q, pins) {
 				return false
@@ -305,6 +307,8 @@ func crashCaseOf(t *testing.T, test string, k int, seed uint64) (crashCase, bool
 		return mutationCase(t, k, seed), true
 	case testTyped:
 		return crashCase{c: typedArchive(k, seed, buildTyped(seed), verdict{})}, true
+	case testFormulas:
+		return formulaCrashCase(k, seed), true
 	case testMeta:
 		arch, tg, ok := metaCrashCase(examples(t), k, seed)
 		pinned := func(name string) bool {
