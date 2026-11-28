@@ -1,2 +1,8 @@
+refuse_files_remove: remove p:items.nojob: Editable editable, Apply order
+refuse_files_remove: remove p:items.nojob: Editable editable, Apply order
+refuse_files_remove_method: remove p:items.short: Editable editable, Apply order
+refuse_files_remove_method: remove p:items.short: Editable editable, Apply order
 refuse_rename_computed: rename a:statuses.open: Editable editable, Apply computed
 refuse_rename_computed: rename a:statuses.open: Editable editable, Apply computed
+rename_files_method_keep: remove p:spots[xy]: Editable editable, Apply order
+rename_files_method_keep: remove p:spots[xy]: Editable editable, Apply order

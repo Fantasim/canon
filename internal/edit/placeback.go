@@ -73,6 +73,8 @@ func (j *judge) placeWay() placing {
 func (j *judge) removeWay() placing {
 	n := len(j.res.Steps)
 	switch {
+	case j.draft: // each refusal below is its Undo's, which a Draft never builds (V13; DECISIONS 474, 583, 591)
+		return placing{}
 	case n == 0 || j.s.lockedIn(j.res, "", j.held): // E4 first, ids the request locked too
 		return placing{}
 	case n == 1 && j.s.singleFiles(j.res.root):
@@ -103,7 +105,7 @@ func (j *judge) keyBack(rec *value.Record, at removed) placing {
 	}
 	t := j.res.Steps[0].Container
 	key := placeKey(t, rec)
-	x := &opCtx{res: j.res}
+	x := &opCtx{a: &applier{ctx: j.ctx, snap: j.s}, res: j.res} // the key alone places: no method runs
 	display, err := x.entryPath(let, e, rec, key)
 	if err != nil {
 		err = backErr(err, templated, keyedList(t))

@@ -31,6 +31,7 @@ type Env struct {
 type Request struct {
 	Ops         []Operation
 	AllowErrors bool
+	Draft       bool // a Draft (V13), never written: it builds no Undo, so none refuses it (DECISIONS 474, 570)
 }
 
 // Plan is an edit computed in memory: its files by path then the directories left empty, deepest
@@ -83,7 +84,7 @@ func Apply(ctx context.Context, env Env, base *Snapshot, req Request) (*Plan, er
 	if err != nil {
 		return nil, refusal(err)
 	}
-	a.multi, a.allowErrors = len(req.Ops) > 1, req.AllowErrors
+	a.multi, a.allowErrors, a.draft = len(req.Ops) > 1, req.AllowErrors, req.Draft
 	for i, op := range req.Ops {
 		a.step = i
 		if err := a.operation(op); err != nil {
@@ -95,8 +96,12 @@ func Apply(ctx context.Context, env Env, base *Snapshot, req Request) (*Plan, er
 		return nil, asked{ops: req.Ops, paths: a.opPaths}.cascadeRefusal(err)
 	}
 	p, err := a.finish()
-	if err != nil {
+	switch {
+	case err != nil:
 		return nil, refusal(err)
+	case req.Draft:
+		p.Undo = nil // no Undo, so no refusal of one: its lock facts, verification and replay (V13)
+		return p, nil
 	}
 	kept, err := a.keepLocked(p.Undo, p.Locked)
 	if err != nil {
@@ -226,6 +231,7 @@ type applier struct {
 
 	multi, dependent, renamed bool           // what verifiedUndo needs of the request (noteUndo)
 	allowErrors               bool           // the request's AllowErrors: an id it adds may stay unlocked (E20)
+	draft                     bool           // the request's Draft: no inverse is built (V13; DECISIONS 474, 570)
 	named                     []Path         // the roots its operations name
 	opPaths                   map[int]string // each operation's canonical path (undoRefusal)
 	nameClash                 string         // Plan.NameClash

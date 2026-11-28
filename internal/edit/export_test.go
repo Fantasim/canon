@@ -172,6 +172,7 @@ func TreeOf(s *Snapshot, display string) *syntax.File { return s.tree(display) }
 const (
 	WayData, WayLoad, WayLiteral, WayNoLayer = wayData, wayLoad, wayLiteral, wayNoLayer
 	WayFiles, WayOneFile, WayPathOrder       = wayFiles, wayOneFile, wayPathOrder
+	WayFix                                   = wayFix
 )
 
 // Way is the way out Editable gives a refusal, "" for none (DECISIONS 305).

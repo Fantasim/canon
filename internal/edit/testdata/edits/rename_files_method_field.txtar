@@ -1,0 +1,77 @@
+API.md E33, API.md E35 (DECISIONS 570): a RenameName of a field the method an @files template names
+reads rewrites the method's body and every entry stating the field; no entry file moves (API.md N2).
+-- options --
+pkgs: p
+-- edit.json --
+{"ops": [{"op": "renameName", "path": "p:Item.tag", "name": "label"}]}
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- p/p.canon --
+package p
+
+/// An item.
+record Item {
+  /// Its tag, whose first three letters name its folder.
+  tag: String
+
+  /// The folder of its tag.
+  fn group(self) -> String {
+    return tag[0..3]
+  }
+}
+
+/// Items, each in its own file.
+@files("entries/{group}/{id}.canon")
+let items: table Item = {}
+-- p/entries/sea/long.canon --
+package p
+
+/// A long tag.
+entry items.long { tag: "seaside" }
+-- result.json --
+{
+  "changes": [
+    {
+      "kind": "modified",
+      "path": "p/entries/sea/long.canon"
+    },
+    {
+      "kind": "modified",
+      "path": "p/p.canon"
+    }
+  ],
+  "undo": [
+    {
+      "op": "renameName",
+      "path": "p:Item.label",
+      "name": "tag"
+    }
+  ],
+  "touched": [
+    "p"
+  ]
+}
+-- after/p/entries/sea/long.canon --
+package p
+
+/// A long tag.
+entry items.long { label: "seaside" }
+-- after/p/p.canon --
+package p
+
+/// An item.
+record Item {
+  /// Its tag, whose first three letters name its folder.
+  label: String
+
+  /// The folder of its tag.
+  fn group(self) -> String {
+    return label[0..3]
+  }
+}
+
+/// Items, each in its own file.
+@files("entries/{group}/{id}.canon")
+let items: table Item = {}

@@ -195,26 +195,43 @@ func (c *undoCheck) heldInError() []string {
 		pkgs = append(pkgs, r.Package)
 	}
 	for _, pkg := range slices.Compact(slices.Sorted(slices.Values(pkgs))) {
-		bag := c.a.base.a.Bag(pkg)
-		if bag == nil {
-			continue
-		}
-		for _, f := range bag.Findings() {
-			if path := pkg + packageMark + f.Path; f.Code == diag.E3802.Def().Code && f.Path != "" && !c.heldAt(path) {
-				out = append(out, path)
-			}
+		out = append(out, c.a.base.mismatches(pkg)...)
+	}
+	return out
+}
+
+// mismatches are the paths of pkg's values s holds in a dependent mismatch (E3802) not held as its
+// JSON source wrote it (E15, E22; DECISIONS 175).
+func (s *Snapshot) mismatches(pkg string) []string {
+	bag := s.a.Bag(pkg)
+	if bag == nil {
+		return nil
+	}
+	var out []string
+	for _, f := range bag.Findings() {
+		if path := pkg + packageMark + f.Path; f.Code == diag.E3802.Def().Code && f.Path != "" && !s.heldAt(path) {
+			out = append(out, path)
 		}
 	}
 	return out
 }
 
-// heldAt reports the base's value at path a decoded symbol as its JSON source wrote it.
-func (c *undoCheck) heldAt(path string) bool {
+// mismatchedAt reports a value at or inside path s holds in error (mismatches; API.md E22).
+func (s *Snapshot) mismatchedAt(path string) bool {
 	p, err := Parse(path)
 	if err != nil {
 		return false
 	}
-	res, err := c.a.base.open(p)
+	return slices.ContainsFunc(s.mismatches(p.Package), func(e string) bool { return within(e, path, pathMarks, true) })
+}
+
+// heldAt reports s's value at path a decoded symbol as its JSON source wrote it.
+func (s *Snapshot) heldAt(path string) bool {
+	p, err := Parse(path)
+	if err != nil {
+		return false
+	}
+	res, err := s.open(p)
 	return err == nil && decodedIn(res.Target)
 }
 

@@ -1,6 +1,7 @@
 package edit
 
 import (
+	"errors"
 	"slices"
 	"strings"
 
@@ -164,19 +165,18 @@ func (x *opCtx) removeFile(display, stop string) error {
 }
 
 // undoRemove is the inverse of a Remove (E23): Insert at the old position, or AddEntry then
-// Move back; into a collection its files order, Add or AddEntry alone, placed by N1.
+// Move back; into a collection its files order, Add or AddEntry alone, placed by N1. A Draft builds
+// none, so none of its refusals meets it (V13; DECISIONS 466, 474, 480, 570).
 func (x *opCtx) undoRemove(parent value.Value, pos int) error {
+	if x.a.draft {
+		return nil
+	}
 	k := len(x.res.Steps)
 	lit, err := x.a.sourceLit(x.res.Target, x.declaredAt(k), x.scopeAt(k, false), x.statedAt(k)) // read back as an item
 	if err != nil {
 		return err
 	}
-	if rec, isRec := x.res.Target.(*value.Record); isRec && x.j.holder().newFile {
-		if _, err := x.newFileText(entryWord, rec); err != nil {
-			return err // the inverse recreates the file, which no import lets name its type (E22; DECISIONS 466, 474)
-		}
-	}
-	if err := x.placedBackAt(parent, pos); err != nil {
+	if err := x.addsBack(parent, pos); err != nil {
 		return err
 	}
 	pp := x.parentPath()
@@ -200,6 +200,20 @@ func (x *opCtx) undoRemove(parent value.Value, pos int) error {
 		x.inverse(Operation{Kind: OpRetire, Path: x.res.Canonical}) // a retired entry comes back retired (E23)
 	}
 	return nil
+}
+
+// addsBack refuses a Remove, before anything is written, whose Undo could not re-add its item (E22, E23;
+// DECISIONS 466, 474, 480, 570): a recreated file no import lets name its type, placedBackAt's, templatedBack's.
+func (x *opCtx) addsBack(parent value.Value, pos int) error {
+	if rec, isRec := x.res.Target.(*value.Record); isRec && x.j.holder().newFile {
+		if _, err := x.newFileText(entryWord, rec); err != nil {
+			return err
+		}
+	}
+	if err := x.placedBackAt(parent, pos); err != nil {
+		return err
+	}
+	return x.templatedBack()
 }
 
 // literalCount is how many items of parent its holder pc's literal or JSON container orders:
@@ -321,4 +335,37 @@ func (a *applier) jsonHolder(display string, n *jsonsrc.Node) (*jsonsrc.Node, er
 		return nil, errNoTree
 	}
 	return holder, nil
+}
+
+// templatedBack refuses `order`, with W5's way out, the Remove without an EditLayer of an entry of a @files
+// let and no load whose old value, unless held in error, the template cannot place (API.md N2, E22; DECISIONS 570).
+func (x *opCtx) templatedBack() error {
+	let, isLet := x.res.root.obj.Decl().(*syntax.LetDecl)
+	rec, isRec := x.res.Target.(*value.Record)
+	if !isLet || !isRec || len(x.res.Steps) != 1 || x.a.env.EditLayer != "" || !keyedFiles(x.res.Steps[0].Container) {
+		return nil
+	}
+	if _, isLoad := syntax.Unparen(let.Value).(*syntax.LoadExpr); isLoad {
+		return nil // placedBack's (DECISIONS 591)
+	}
+	if _, templated := filesTemplate(let); !templated || x.a.snap.mismatchedAt(x.res.Canonical) {
+		return nil
+	}
+	return x.fileBack(let, rec, placeKey(x.res.Steps[0].Container, rec))
+}
+
+// fileBack refuses `order`, with W5's way out, an old value rec, keyed key, that the @files template of
+// let, which no load reads, cannot place (API.md N2; DECISIONS 570); any other failure is returned.
+func (x *opCtx) fileBack(let *syntax.LetDecl, rec *value.Record, key value.Value) error {
+	_, err := x.entryPath(let, nil, rec, key)
+	if unplaced(err) {
+		return &NotEditableError{Reason: ReasonOrder, Detail: wayFix}
+	}
+	return err
+}
+
+// unplaced reports err a template's refusal of a value (N2): ErrBadValue, or a field path the value's
+// case or branch does not have.
+func unplaced(err error) bool {
+	return errors.Is(err, ErrBadValue) || errors.Is(err, errTemplate)
 }

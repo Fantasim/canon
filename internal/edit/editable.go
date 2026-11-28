@@ -118,6 +118,7 @@ type judge struct {
 	blocker string                // layered by an Undo's Set: the layer that blocks it (undoSetReason)
 	at      *lineSpot             // the path's spot in the edit layer's line, once computed
 	noLayer func() bool           // Apply's: the op itself passing without the edit layer (noLayerPasses)
+	draft   bool                  // Apply's under a Draft (V13), which builds no Undo for removeWay to judge
 	// starAt and starErr cache besideData once starDone
 	starDone bool
 	starAt   string

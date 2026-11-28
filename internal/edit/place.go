@@ -59,7 +59,7 @@ func (x *opCtx) newEntryFile(rec *value.Record, key value.Value) error {
 // glob's directory (N4).
 func (x *opCtx) entryPath(let *syntax.LetDecl, load *syntax.LoadExpr, rec *value.Record, key value.Value) (string, error) {
 	dir := packageDir(x.res.root.pkg)
-	if tpl, ok := filesTemplate(let); ok {
+	if tpl, ok := x.a.snap.fileTemplate(let); ok {
 		rel, err := x.expand(tpl, rec, key)
 		if err != nil {
 			return "", err
@@ -79,16 +79,16 @@ func (x *opCtx) entryPath(let *syntax.LetDecl, load *syntax.LoadExpr, rec *value
 // Placer says where the `@files` template of a let places an entry that is already declared (API.md N2, N3, §5.7 L7).
 type Placer struct{ a *applier }
 
-// NewPlacer is a Placer that computes a field a template reads and an entry leaves out through host.
+// NewPlacer is a Placer that computes through host a field a template reads and an entry leaves out, and its methods.
 func (s *Snapshot) NewPlacer(ctx context.Context, host wire.Host) *Placer {
 	return &Placer{a: &applier{ctx: ctx, snap: s, host: host}}
 }
 
 // Path is the display path the template of let, a let of pkg, gives rec, one of its entries: the template
-// expanded with rec's key and fields in pkg's directory. It fails when let has no template this reads, and with
-// ErrBadValue when rec cannot fill it (N2).
+// expanded with rec's key, fields and methods in pkg's directory. It fails when let has no template this
+// reads, and with ErrBadValue when rec cannot fill it, a method's failed run included (N2; DECISIONS 570).
 func (p *Placer) Path(pkg *check.Package, let *syntax.LetDecl, rec *value.Record) (string, error) {
-	tpl, ok := filesTemplate(let)
+	tpl, ok := p.a.snap.fileTemplate(let)
 	if !ok || rec.Ident == nil || rec.Ident.Coll == nil {
 		return "", errTemplate
 	}
@@ -120,17 +120,46 @@ func packageDir(pkg *check.Package) string {
 	return strings.ReplaceAll(pkg.Path, string(fieldMark), pathSep)
 }
 
-// filesTemplate is the let's @files template.
+// filesTemplate is the text of the let's @files template.
 func filesTemplate(d *syntax.LetDecl) (string, bool) {
+	lit, ok := filesLit(d)
+	if !ok {
+		return "", false
+	}
+	return templateOf(lit)
+}
+
+// filesLit is the string literal of the let's @files template.
+func filesLit(d *syntax.LetDecl) (*syntax.StringLit, bool) {
 	for _, a := range d.Annotations {
 		if a.Name == nil || a.Name.Name != syntax.AnnFiles || len(a.Args) == 0 {
 			continue
 		}
 		if s, ok := a.Args[0].Value.(*syntax.StringLit); ok {
-			return templateOf(s)
+			return s, true
 		}
 	}
-	return "", false
+	return nil, false
+}
+
+// fileTemplate is a let's @files template: its text, and the method each `{m}` names, by name
+// (API.md N2; GRAMMAR.md 8.4).
+type fileTemplate struct {
+	text    string
+	methods map[string]check.Object
+}
+
+// fileTemplate is the let's @files template, each method it names as the checker recorded it (DECISIONS 570).
+func (s *Snapshot) fileTemplate(d *syntax.LetDecl) (fileTemplate, bool) {
+	lit, ok := filesLit(d)
+	if !ok {
+		return fileTemplate{}, false
+	}
+	text, ok := templateOf(lit)
+	if !ok {
+		return fileTemplate{}, false
+	}
+	return fileTemplate{text: text, methods: s.templateMethods(lit)}, true
 }
 
 // templateOf is a template string as written: its text, each `{f.g}` a name or a field path
@@ -163,31 +192,41 @@ func namePath(e syntax.Expr) (string, bool) {
 	return "", false
 }
 
-// expand fills a template's `{id}` with key, `{f}` and `{f.g}` from the new entry (API.md N2): a
-// value only the template writes is judged, so a key no `{id}` names is never refused.
-func (x *opCtx) expand(tpl string, rec *value.Record, key value.Value) (string, error) {
+// expand fills a template's `{id}` with key, `{f}` and `{f.g}` from the new entry, `{m}` with its
+// method's run (API.md N2; DECISIONS 570): a value only the template writes is judged, so a key no
+// `{id}` names is never refused.
+func (x *opCtx) expand(tpl fileTemplate, rec *value.Record, key value.Value) (string, error) {
 	var b strings.Builder
+	rest := tpl.text
 	for {
-		open := strings.IndexByte(tpl, tplOpen)
+		open := strings.IndexByte(rest, tplOpen)
 		if open < 0 {
-			b.WriteString(tpl)
+			b.WriteString(rest)
 			return b.String(), nil
 		}
-		end := strings.IndexByte(tpl[open:], tplClose)
+		end := strings.IndexByte(rest[open:], tplClose)
 		if end < 0 {
 			return "", errTemplate
 		}
-		v, err := x.segmentValue(rec, tpl[open+1:open+end], key)
+		text, err := x.segmentText(tpl, rec, rest[open+1:open+end], key)
 		if err != nil {
 			return "", err
 		}
-		text, err := templateText(v)
-		if err != nil {
-			return "", err
-		}
-		b.WriteString(tpl[:open] + text)
-		tpl = tpl[open+end+1:]
+		b.WriteString(rest[:open] + text)
+		rest = rest[open+end+1:]
 	}
+}
+
+// segmentText is what a template's segment name writes: its method's text, else its value's (N2).
+func (x *opCtx) segmentText(tpl fileTemplate, rec *value.Record, name string, key value.Value) (string, error) {
+	if fn, isMethod := tpl.methods[name]; isMethod {
+		return x.templateMethod(rec, name, fn)
+	}
+	v, err := x.segmentValue(rec, name, key)
+	if err != nil {
+		return "", err
+	}
+	return templateText(v)
 }
 
 // segmentValue is the value a template's segment name writes: the key for `{id}`, else rec's field.
@@ -254,11 +293,7 @@ func badPathRune(r rune) bool {
 
 // badTemplate is the ValueError of a value no path can hold (API.md N2).
 func badTemplate(v value.Value) error {
-	got := noneWord
-	if v != nil {
-		got = v.CanonText()
-	}
-	return &ValueError{Expected: pathSegment, Got: got, Detail: errTemplate.Error()}
+	return &ValueError{Expected: pathSegment, Got: segmentWord(v), Detail: errTemplate.Error()}
 }
 
 // globPlace is where a new load.dir element goes without @files (API.md N4): <key>.json in the glob's

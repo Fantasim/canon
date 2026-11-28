@@ -144,18 +144,50 @@ func removeSource(t *srcTable, p Path) error {
 		return ErrStableKey
 	}
 	x, n := t.x, t.node()
-	text, err := t.oldText(braceOf(n.node), t.tt.Elem, nil)
-	if err != nil {
+	if err := t.removedBack(n); err != nil {
 		return err
-	}
-	if text != "" {
-		t.addBack(text)
 	}
 	if _, ok := n.node.(*syntax.EntryDecl); ok && len(n.file.Decls) == 1 && len(n.file.Amends) == 0 {
 		return x.removeFile(n.file.Src.Path, packageDir(x.res.root.pkg))
 	}
 	t.write(format.Change{Kind: format.Remove, Node: n.node})
 	return nil
+}
+
+// removedBack is the inverse of removing the entry at n, its old text carried back (addBack), and its
+// refusals: a text no inverse carries (oldText), a value the template cannot place (templatedBack); none
+// in a Draft, which builds no Undo (V13; DECISIONS 474).
+func (t *srcTable) removedBack(n item) error {
+	if t.x.a.draft {
+		return nil
+	}
+	text, err := t.oldText(braceOf(n.node), t.tt.Elem, nil)
+	if err != nil || text == "" {
+		return err
+	}
+	if err := t.templatedBack(text); err != nil {
+		return err
+	}
+	t.addBack(text)
+	return nil
+}
+
+// templatedBack is opCtx.templatedBack on a root with no value: the Remove of an entry of a @files let
+// whose old value, stated by text, the template cannot place is `order` (API.md N2; DECISIONS 570).
+func (t *srcTable) templatedBack(text Source) error {
+	let, isLet := t.x.res.root.obj.Decl().(*syntax.LetDecl)
+	if !isLet {
+		return nil
+	}
+	if _, templated := filesTemplate(let); !templated {
+		return nil
+	}
+	v, typed := fitted(t.x, text, t.tt.Elem, nil)
+	old, isRec := v.(*value.Record)
+	if !typed || !isRec {
+		return nil
+	}
+	return t.x.fileBack(let, old, &value.Str{V: t.key})
 }
 
 // addBack records the inverse of removing the named entry, stated by text: an AddEntry, a Move to

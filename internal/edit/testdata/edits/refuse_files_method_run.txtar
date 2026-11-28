@@ -1,0 +1,42 @@
+API.md N2 (DECISIONS 570): the method an @files template names is run on the new entry; a run that
+reports a finding (a slice past the end of a short tag, E4002) is ErrBadValue, its Got the method,
+its Detail the finding's code, and nothing is written: the operation before it is not kept either.
+-- options --
+pkgs: shop
+-- edit.json --
+{"ops": [
+  {"op": "set", "path": "offers.summer.price", "value": 7},
+  {"op": "addEntry", "path": "offers", "key": "winter", "source": "{ tag: \"ab\" }"}
+]}
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- shop/shop.canon --
+package shop
+
+/// An offer.
+record Offer {
+  /// Its tag, whose first three letters name its folder.
+  tag: String
+  /// Its price.
+  price: Int = 1
+
+  /// The folder of its tag.
+  fn group(self) -> String {
+    return tag[0..3]
+  }
+}
+
+/// Offers, each in its own file.
+@files("offers/{group}/{id}.canon")
+let offers: table Offer = {}
+-- shop/offers/sea/summer.canon --
+package shop
+
+/// Summer.
+entry offers.summer { tag: "seaside" }
+-- result.json --
+{
+  "error": "op 1: value does not fit the type: expected a value a path segment can hold, got group(): E4002"
+}

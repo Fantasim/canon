@@ -1,0 +1,52 @@
+API.md L7 (DECISIONS 570): an @files template naming methods of the entry places each entry by their runs:
+entries at that path are silent; one off it is counted and named with the path its methods give; one
+whose run fails (a slice past the end of its short tag) has no path and is not judged.
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- m/m.canon --
+package m
+
+enum Job { KNIGHT, SCRIBE }
+
+record Item {
+  job: Job?
+  tag: String = "seaside"
+
+  fn jobFolder(self) -> String {
+    return match job {
+      none => "Common"
+      KNIGHT => "Knight"
+      SCRIBE => "Scribe"
+    }
+  }
+
+  fn group(self) -> String {
+    return tag[0..3]
+  }
+}
+
+@files("items/{jobFolder}/{group}/{id}.canon")
+let items: table Item = {}
+-- m/items/Knight/sea/a.canon --
+package m
+
+entry items.a { job: KNIGHT }
+-- m/items/Common/sea/b.canon --
+package m
+
+entry items.b {}
+-- m/items/Knight/sea/c.canon --
+package m
+
+entry items.c { job: SCRIBE }
+-- m/items/odd/d.canon --
+package m
+
+entry items.d { tag: "ab" }
+-- findings.txt --
+warning[W0006]  m/m.canon:22:1
+  1 entry files of items are off the path its @files template gives; first: m/items/Knight/sea/c.canon, which belongs at m/items/Scribe/sea/c.canon
+
+0 errors, 1 warning in 1 package (…)

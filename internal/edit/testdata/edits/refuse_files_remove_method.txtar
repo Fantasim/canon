@@ -1,0 +1,43 @@
+API.md N2, API.md W5 (DECISIONS 570): a Remove made without an edit layer of an entry whose @files
+template names a method whose run on the old value fails (a slice past the end of a short tag) is
+refused before anything is written, ErrNotEditable `order`, with the way out: its Undo's AddEntry
+could not place the entry.
+-- options --
+pkgs: p
+-- edit.json --
+{"ops": [{"op": "remove", "path": "items.short"}]}
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- p/p.canon --
+package p
+
+/// An item.
+record Item {
+  /// Its tag, whose first three letters name its folder.
+  tag: String
+
+  /// The folder of its tag.
+  fn group(self) -> String {
+    return tag[0..3]
+  }
+}
+
+/// Items, each in its own file.
+@files("entries/{group}/{id}.canon")
+let items: table Item = {}
+-- p/entries/sea/long.canon --
+package p
+
+/// A long tag.
+entry items.long { tag: "seaside" }
+-- p/entries/ab/short.canon --
+package p
+
+/// A short tag, filed by hand.
+entry items.short { tag: "ab" }
+-- result.json --
+{
+  "error": "op 0: value not editable: reason order"
+}

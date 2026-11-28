@@ -57,6 +57,11 @@ func (h evalHost) Reads(f *types.Field, fs []*types.Field) []int { return h.ev.R
 
 func (h evalHost) Savepoint() func(bool) { return h.ev.Savepoint() }
 
+// Method runs an @files template's method free, as build.EditHost does (API.md N2; DECISIONS 570).
+func (h evalHost) Method(ctx context.Context, fn check.Object, self *value.Record) (value.Value, string, error) {
+	return h.ev.Method(ctx, fn, self)
+}
+
 // session is a project analyzed once, and what Apply needs of it.
 type session struct {
 	p    *build.Project

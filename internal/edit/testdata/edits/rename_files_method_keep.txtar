@@ -1,0 +1,65 @@
+API.md E11, API.md N2 (DECISIONS 256, 570): a Rename of a keyed list's element whose @files method
+fails on the old element (a slice past the end of its two-letter key) means its file is not at its
+template path: the file keeps its name and is modified, its key rewritten, though the renamed
+element's run would succeed.
+-- options --
+pkgs: p
+-- edit.json --
+{"ops": [{"op": "rename", "path": "spots[xy]", "key": "xyzw"}]}
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- p/p.canon --
+package p
+
+/// A spot.
+record Spot {
+  /// Its name, whose first three letters name its folder.
+  name: String
+  /// Its size.
+  size: Int = 1
+
+  /// The folder of its name.
+  fn prefix(self) -> String {
+    return name[0..3]
+  }
+}
+
+/// Spots, each in its own file.
+@files("s/{prefix}/{id}.canon")
+let spots: [Spot] keyed by name = []
+-- p/s/other/xy.canon --
+package p
+
+/// A short name, filed by hand.
+entry spots.xy { size: 2 }
+-- p/s/abc/abcd.canon --
+package p
+
+/// A long name.
+entry spots.abcd { size: 3 }
+-- result.json --
+{
+  "changes": [
+    {
+      "kind": "modified",
+      "path": "p/s/other/xy.canon"
+    }
+  ],
+  "undo": [
+    {
+      "op": "rename",
+      "path": "p:spots[xyzw]",
+      "key": "xy"
+    }
+  ],
+  "touched": [
+    "p"
+  ]
+}
+-- after/p/s/other/xy.canon --
+package p
+
+/// A short name, filed by hand.
+entry spots.xyzw { size: 2 }

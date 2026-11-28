@@ -148,7 +148,7 @@ func (r *renaming) renameFile(c cursor) error {
 	if _, isDecl := c.node.(*syntax.EntryDecl); !ok || !isDecl {
 		return nil
 	}
-	tpl, ok := filesTemplate(let)
+	tpl, ok := x.a.snap.fileTemplate(let)
 	rec, isRec := x.res.Target.(*value.Record)
 	if !ok || !isRec {
 		return nil
@@ -157,12 +157,13 @@ func (r *renaming) renameFile(c cursor) error {
 }
 
 // moveByTemplate renames file when the template names it after the old key; under a load.dir, to a
-// path the load reads the renamed element at (API.md N4; DECISIONS 583).
-func (r *renaming) moveByTemplate(tpl string, rec *value.Record, file string) error {
+// path the load reads the renamed element at (API.md N4; DECISIONS 583). A renamed entry the template
+// cannot place, a method's failed run included, refuses the Rename (N2; DECISIONS 570).
+func (r *renaming) moveByTemplate(tpl fileTemplate, rec *value.Record, file string) error {
 	x := r.x
 	dir := packageDir(x.res.root.pkg)
-	if !r.namedBy(tpl, rec, file) {
-		return nil
+	if named, err := r.namedBy(tpl, rec, file); err != nil || !named {
+		return err
 	}
 	newRel, err := x.expand(tpl, r.renamed(rec), r.to)
 	if err != nil {
@@ -192,10 +193,18 @@ func (r *renaming) readAt(dest string) error {
 	return err
 }
 
-// namedBy reports a file whose path is the template expanded for the old entry (API.md E11).
-func (r *renaming) namedBy(tpl string, rec *value.Record, file string) bool {
-	oldRel, tplErr := r.x.expand(tpl, rec, r.from)
-	return tplErr == nil && path.Join(packageDir(r.x.res.root.pkg), oldRel) == file
+// namedBy reports a file whose path is the template expanded for the old entry (API.md E11): not one
+// the template cannot place the old entry at, a method's failed run included, which keeps its name
+// (N2; DECISIONS 256, 570); a cancelled run or a failure inside the compiler is the op's.
+func (r *renaming) namedBy(tpl fileTemplate, rec *value.Record, file string) (bool, error) {
+	oldRel, err := r.x.expand(tpl, rec, r.from)
+	switch {
+	case unplaced(err):
+		return false, nil
+	case err != nil:
+		return false, err
+	}
+	return path.Join(packageDir(r.x.res.root.pkg), oldRel) == file, nil
 }
 
 // renamed is rec with its key field set to the new key, for a keyed list's element.
@@ -238,7 +247,10 @@ func (r *renaming) fileKey(parent value.Value) error {
 	}
 	let, ok := r.x.res.root.obj.Decl().(*syntax.LetDecl)
 	rec, isRec := r.x.res.Target.(*value.Record)
-	if tpl, has := filesTemplate(let); ok && has && isRec {
+	if !ok || !isRec {
+		return nil
+	}
+	if tpl, has := r.x.a.snap.fileTemplate(let); has {
 		return r.moveByTemplate(tpl, rec, file)
 	}
 	return nil

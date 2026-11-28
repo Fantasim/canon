@@ -199,9 +199,12 @@ func (t *dirTable) stated(key string) bool { return slices.Contains(t.keys, key)
 
 // addBack records the inverse of removing the named entry (API.md E23): an AddEntry of its old value,
 // a Move back when its member moves, a Retire when it was retired; none for one held in error (E22;
-// DECISIONS 508, 591). One that could not add it back as it was refuses the Remove (placedBack).
+// DECISIONS 508, 591), nor in a Draft (V13; 474). One it could not add back refuses the Remove (placedBack).
 func (t *dirTable) addBack(move bool) error {
-	if !value.IsWord(t.key) {
+	switch {
+	case t.x.a.draft:
+		return nil
+	case !value.IsWord(t.key):
 		return nil // E7114 refuses its key: in no table, its old value is held in error (DECISIONS 508, 591)
 	}
 	old, retired, err := t.oldEntry()

@@ -1,0 +1,45 @@
+API.md N2, API.md W5 (DECISIONS 570, amending 466 and 474): a Remove made without an edit layer of an
+entry whose old value its @files template cannot place, a `none` field the template reads, would
+return an Undo whose AddEntry N2 refuses; it is refused before anything is written, ErrNotEditable
+`order`, with the way out that makes it pass: set the field, fix the method or the template.
+Editable judges a path and does not give it: the parity walk records it as a known mismatch.
+-- options --
+pkgs: p
+-- edit.json --
+{"ops": [{"op": "remove", "path": "items.nojob"}]}
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- p/p.canon --
+package p
+
+/// A job.
+enum Job {
+  /// A knight.
+  KNIGHT
+}
+
+/// An item.
+record Item {
+  /// The job it is for, none for every job.
+  job: Job?
+}
+
+/// Items, each in its own file.
+@files("entries/{job}/{id}.canon")
+let items: table Item = {}
+-- p/entries/KNIGHT/sword.canon --
+package p
+
+/// A sword.
+entry items.sword { job: KNIGHT }
+-- p/entries/any/nojob.canon --
+package p
+
+/// An item for every job, filed by hand.
+entry items.nojob {}
+-- result.json --
+{
+  "error": "op 0: value not editable: reason order"
+}

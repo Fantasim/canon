@@ -4,7 +4,7 @@ package edit
 // the ids it locked so far.
 func (a *applier) judgeOp(res resolution, op Op) *judge {
 	j := a.snap.judge(res, op, a.env.EditLayer)
-	j.ctx, j.held = a.ctx, a.locked
+	j.ctx, j.held, j.draft = a.ctx, a.locked, a.draft
 	return j
 }
 

@@ -125,6 +125,17 @@ var (
 	errNoMember  = errors.New("no such member in the JSON source")
 
 	errUndoUnverified = errors.New("no Undo found that restores every value")
+	errNoMethodHost   = errors.New("edit host runs no @files method")
+)
+
+// How a refused @files method segment is named (API.md N2; DECISIONS 570): `<m>()` its Got,
+// `<m>() = "<value>"` for a value no segment holds; the Detail of a broken method, never run, and of
+// a run that reached its count.
+const (
+	methodCall   = "()"
+	methodValue  = " = "
+	detailBroken = "broken"
+	detailBudget = "budget"
 )
 
 // NotEditableError is an operation on a value it cannot edit (API.md W5, E5, E12, E32): the reason,

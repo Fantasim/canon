@@ -11,11 +11,13 @@ import (
 )
 
 // Changes is operations applied in memory to a snapshot (API.md E1, V13): the operations, the
-// edit layer they write into (W11) and edit.Env's host factory.
+// edit layer they write into (W11), edit.Env's host factory, and whether they are a Draft, set by
+// Draft alone: one builds no Undo, so none refuses it (V13; DECISIONS 474, 570).
 type Changes struct {
 	Ops       []edit.Operation
 	EditLayer string
 	Host      func(*build.Analysis) wire.Host
+	Draft     bool
 }
 
 // Drafted is a draft applied in memory (API.md V13): its plan, the packages owning what it
@@ -62,6 +64,7 @@ func (s *Snapshot) draft(ctx context.Context, base *build.Analysis, c Changes) (
 	if err := edit.RenameRequest(c.Ops, true, c.EditLayer); err != nil { // a draft is no lone request (API.md E31)
 		return nil, err
 	}
+	c.Draft = true
 	plan, err := s.apply(ctx, base, nil, c, false)
 	if err != nil {
 		return nil, err
@@ -88,7 +91,7 @@ func (s *Snapshot) draft(ctx context.Context, base *build.Analysis, c Changes) (
 // analyzed again over scope, nil for base's selection (API.md E1, E17a).
 func (s *Snapshot) apply(ctx context.Context, base *build.Analysis, scope []string, c Changes, allowErrors bool) (*edit.Plan, error) {
 	env := edit.Env{Project: s.b, EditLayer: c.EditLayer, Host: c.Host, Verdicts: &s.p.verdicts, Scope: scope}
-	return edit.Apply(ctx, env, edit.NewSnapshot(base), edit.Request{Ops: c.Ops, AllowErrors: allowErrors})
+	return edit.Apply(ctx, env, edit.NewSnapshot(base), edit.Request{Ops: c.Ops, AllowErrors: allowErrors, Draft: c.Draft})
 }
 
 // analyze is the analysis of the packages selectors name on s (Analyze).

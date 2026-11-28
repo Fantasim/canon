@@ -1,0 +1,165 @@
+API.md N1, API.md N2, API.md N3, API.md N5: an @files template may name a method of the entry
+(DECISIONS 570): AddEntry runs it on the new entry, each field it leaves out at its default, so an
+item with a job goes to its job's folder and one without goes to `Common`. API.md E11, API.md N8: a
+Rename of an entry at its template path moves its file to the renamed entry's path. API.md N2: a
+Set of a field the method reads modifies the file and moves nothing (DECISIONS 256, 570). API.md N6:
+a Remove of an entry off its template path deletes its file and the directories it leaves empty; its
+Undo, an AddEntry, recreates it at the template's path, which the table's file order then places
+elsewhere (API.md E22, E23).
+-- options --
+pkgs: game.items
+undoUnordered: true
+-- edit.json --
+{"ops": [
+  {"op": "addEntry", "path": "items", "key": "II_AXE", "source": "{ job: JOB_BILLPOSTER, kind: IK1_WEAPON }"},
+  {"op": "addEntry", "path": "items", "key": "II_CAP", "source": "{ kind: IK1_ARMOR }"},
+  {"op": "rename", "path": "items.II_SWORD", "key": "II_BLADE"},
+  {"op": "set", "path": "items.II_HAT.job", "source": "JOB_KNIGHT"},
+  {"op": "remove", "path": "items.II_ROBE"}
+]}
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- game/items/item.canon --
+package game.items
+
+/// A job.
+enum Job {
+  /// A knight.
+  JOB_KNIGHT
+  /// A bill poster.
+  JOB_BILLPOSTER
+}
+
+/// What an item is.
+enum Kind {
+  /// A weapon.
+  IK1_WEAPON
+  /// An armor.
+  IK1_ARMOR
+}
+
+/// An item.
+record Item {
+  /// Its level.
+  level: Int = 1
+  /// The job it is for, none for every job.
+  job: Job?
+  /// What it is.
+  kind: Kind
+
+  /// The folder of its job.
+  fn jobFolder(self) -> String {
+    return match job {
+      none => "Common"
+      JOB_BILLPOSTER => "BillPoster"
+      _ => folderWord(job.name[4..])
+    }
+  }
+
+  /// The folder of its kind.
+  fn kindFolder(self) -> String {
+    return folderWord(kind.name[4..])
+  }
+
+  /// A word as a folder names it.
+  fn folderWord(self, word: String) -> String {
+    return word[0..1].upper() + word[1..].lower()
+  }
+}
+
+/// Items, each in its own file.
+@files("entries/{jobFolder}/{kindFolder}/{id}.canon")
+let items: table Item = {}
+-- game/items/entries/Knight/Weapon/II_SWORD.canon --
+package game.items
+
+/// A sword.
+entry items.II_SWORD { level: 3, job: JOB_KNIGHT, kind: IK1_WEAPON }
+-- game/items/entries/Common/Armor/II_HAT.canon --
+package game.items
+
+/// A hat.
+entry items.II_HAT { kind: IK1_ARMOR }
+-- game/items/entries/Knight/Armor/II_ROBE.canon --
+package game.items
+
+/// A robe filed under another job.
+entry items.II_ROBE { job: JOB_BILLPOSTER, kind: IK1_ARMOR }
+-- result.json --
+{
+  "changes": [
+    {
+      "kind": "created",
+      "path": "game/items/entries/BillPoster/Weapon/II_AXE.canon"
+    },
+    {
+      "kind": "created",
+      "path": "game/items/entries/Common/Armor/II_CAP.canon"
+    },
+    {
+      "kind": "modified",
+      "path": "game/items/entries/Common/Armor/II_HAT.canon"
+    },
+    {
+      "kind": "deleted",
+      "path": "game/items/entries/Knight/Armor/II_ROBE.canon"
+    },
+    {
+      "kind": "renamed",
+      "path": "game/items/entries/Knight/Weapon/II_BLADE.canon",
+      "oldPath": "game/items/entries/Knight/Weapon/II_SWORD.canon"
+    },
+    {
+      "kind": "dirRemoved",
+      "path": "game/items/entries/Knight/Armor"
+    }
+  ],
+  "undo": [
+    {
+      "op": "addEntry",
+      "path": "game.items:items",
+      "key": "II_ROBE",
+      "source": "{ job: JOB_BILLPOSTER, kind: IK1_ARMOR }"
+    },
+    {
+      "op": "reset",
+      "path": "game.items:items.II_HAT.job"
+    },
+    {
+      "op": "rename",
+      "path": "game.items:items.II_BLADE",
+      "key": "II_SWORD"
+    },
+    {
+      "op": "remove",
+      "path": "game.items:items.II_CAP"
+    },
+    {
+      "op": "remove",
+      "path": "game.items:items.II_AXE"
+    }
+  ],
+  "touched": [
+    "game.items"
+  ]
+}
+-- after/game/items/entries/BillPoster/Weapon/II_AXE.canon --
+package game.items
+
+entry items.II_AXE { job: JOB_BILLPOSTER, kind: IK1_WEAPON }
+-- after/game/items/entries/Common/Armor/II_CAP.canon --
+package game.items
+
+entry items.II_CAP { kind: IK1_ARMOR }
+-- after/game/items/entries/Common/Armor/II_HAT.canon --
+package game.items
+
+/// A hat.
+entry items.II_HAT { job: JOB_KNIGHT, kind: IK1_ARMOR }
+-- after/game/items/entries/Knight/Weapon/II_BLADE.canon --
+package game.items
+
+/// A sword.
+entry items.II_BLADE { level: 3, job: JOB_KNIGHT, kind: IK1_WEAPON }
