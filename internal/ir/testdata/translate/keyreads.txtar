@@ -145,6 +145,29 @@ export fn smallOr(k: Int) -> Int { return smalls.get(k)?.exp ?? 7 }
 /// The same key read by index.
 export fn smallAt(k: Int) -> Int { return smalls[k].exp }
 
+/// An if key of `in`, at the key type (CONFORMANCE.md §2.2).
+export fn inIf(k: String, c: Bool) -> Bool { return (if c { "a" } else { k }) in bonusOf }
+
+/// A match key of `in`.
+export fn inMatch(t: Tier, k: String) -> Bool {
+  return (match t {
+    low => "a"
+    high => k
+  }) in bonusOf
+}
+
+/// A ?? default holding an if, as the key of `in`.
+export fn inDefault(o: String?, k: String, c: Bool) -> Bool { return (o ?? (if c { "b" } else { k })) in bonusOf }
+
+/// A match of `in` on an optional Bool no leaf holds, bound once.
+export fn inBound(o: Bool?, k: String, c: Bool) -> Bool {
+  return (match (if c { o } else { none }) {
+    none => "a"
+    true => "b"
+    false => k
+  }) in bonusOf
+}
+
 emit go { out: "@features/a", package: "a" }
 -- bodies.txt --
 package a dir=a
@@ -201,4 +224,28 @@ fn smallOr file=a.canon order=20 kind=translated
   body (??:Int (keyget:opt(Int) smalls[exp] helper=keyGet_smalls_exp param0:Int) 7:Int)
 fn smallAt file=a.canon order=21 kind=translated
   body (keyat:Int smalls[exp] helper=keyAt_smalls_exp param0:Int)
+fn inIf file=a.canon order=22 kind=translated
+  body (keyhas:Bool bonusOf[] helper=keyHas_bonusOf (if:String param1:Bool
+      then a:String
+      else param0:String))
+fn inMatch file=a.canon order=23 kind=translated
+  body (keyhas:Bool bonusOf[] helper=keyHas_bonusOf (match:String param0:a.Tier
+        case [0] => a:String
+        case [1] => param1:String
+        default E8304))
+fn inDefault file=a.canon order=24 kind=translated
+  param 0 o opt(String)
+  body (keyhas:Bool bonusOf[] helper=keyHas_bonusOf (??:String param0:opt(String) (if:String param2:Bool
+        then b:String
+        else param1:String)))
+fn inBound file=a.canon order=25 kind=translated
+  param 0 o opt(Bool)
+  body (keyhas:Bool bonusOf[] helper=keyHas_bonusOf (let opt1 = (if:opt(Bool) param2:Bool
+        then param0:opt(Bool)
+        else none:opt(Bool))
+      in (if:String (isnone opt1:opt(Bool))
+        then a:String
+        else (if:String (unwrap:Bool opt1:opt(Bool))
+          then b:String
+          else param1:String))))
 0 errors, 0 warnings in 1 package (…)

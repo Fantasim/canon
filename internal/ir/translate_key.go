@@ -189,7 +189,7 @@ func (t *translator) keyRead(e syntax.Expr, ch keyChain, c keyColl) PExpr {
 	if !present(key) {
 		return nil
 	}
-	return &KeyRead{T: t.typ(e), Value: v, Form: ch.form, Key: key, Path: path}
+	return &KeyRead{T: t.typ(e), Value: v, Form: ch.form, Key: presentKey(key), Path: path}
 }
 
 // keyBigint is E9006 `bigintRead` at e for a key read into a list keyed by a @ts(bigint) field, or stepping through one, outside a fn with @ts(bigint) (DECISIONS 595); the field is named after the let.
@@ -263,9 +263,66 @@ func (t *translator) keyPath(ch keyChain, elem types.Type) ([]*Field, e9001At) {
 	return nil, diag.E9001.AtConstruct
 }
 
-// keyTyped reports a key read whose key type is a String, an integer or an enum, written as a value of one, converted at most into the optional `k in m` checks it as: never a ref into the collection, an optional or `none` (STDLIB.md §5, §6; DECISIONS 531 (D-KEYREAD)).
+// keyTyped reports a key read whose key type is a String, an integer or an enum, written as a value of one (keyOperand): never a ref into the collection, an optional or `none` (STDLIB.md §5, §6; DECISIONS 531 (D-KEYREAD)).
 func (t *translator) keyTyped(key syntax.Expr, keyType types.Type) bool {
+	return keyKinds[keyType.Base().Kind()] && t.keyOperand(key)
+}
+
+// keyOperand reports a key that is a value of a key kind, converted at most into the optional `k in m` checks it as; an `if`, a `match` or a `??` the checker typed that optional is one when every value it gives is (keyGives): `k` is an expression of the key type (CONFORMANCE.md §2.2).
+func (t *translator) keyOperand(key syntax.Expr) bool {
 	key = syntax.Unparen(key)
 	ty, conv := t.s.info.Types[key], t.s.info.Conv[key]
-	return keyKinds[keyType.Base().Kind()] && (ty == nil || keyKinds[ty.Base().Kind()]) && (conv == nil || conv.Kind == check.ConvWrap && conv.Inner == nil)
+	switch {
+	case conv != nil && (conv.Kind != check.ConvWrap || conv.Inner != nil):
+		return false
+	case ty == nil || keyKinds[ty.Base().Kind()]:
+		return true
+	}
+	inner, optional := unwrapOptional(ty)
+	return optional && keyKinds[inner.Base().Kind()] && t.keyGives(key)
+}
+
+// keyGives reports an `if` whose branches, a `match` whose arms, or a `??` whose default are each a key value (keyOperand); false for any other expression, which may be none.
+func (t *translator) keyGives(key syntax.Expr) bool {
+	switch x := key.(type) {
+	case *syntax.IfExpr:
+		switch {
+		case x.Then == nil:
+			return false
+		case x.ElseIf != nil:
+			return t.keyOperand(x.Then.X) && t.keyOperand(x.ElseIf)
+		}
+		return x.Else != nil && t.keyOperand(x.Then.X) && t.keyOperand(x.Else.X)
+	case *syntax.MatchExpr:
+		return !slices.ContainsFunc(x.Arms, func(a *syntax.MatchArm) bool { return !t.keyOperand(a.Body) })
+	case *syntax.BinaryExpr:
+		return x.Op == syntax.TokCoalesce && t.keyOperand(x.Y)
+	}
+	return false
+}
+
+// presentKey is a key keyOperand accepted at its present type: an `if`, a `match`, a `??` or the Let a Bool match binds its scrutinee in, typed the optional `in` checks the key as, gives each value without its wrap, so every target's helper takes the key type (CONFORMANCE.md §2.2); any other node is n.
+func presentKey(n PExpr) PExpr {
+	if w, isWrap := n.(*Wrap); isWrap {
+		return w.X
+	}
+	ty := n.Type()
+	if ty.Kind != types.Optional || ty.Elem == nil {
+		return n
+	}
+	switch x := n.(type) {
+	case *If:
+		return &If{T: *ty.Elem, Cond: x.Cond, Then: presentKey(x.Then), Else: presentKey(x.Else)}
+	case *Match:
+		arms := make([]*MatchArm, len(x.Arms))
+		for i, a := range x.Arms {
+			arms[i] = &MatchArm{Members: a.Members, Default: a.Default, X: presentKey(a.X)}
+		}
+		return &Match{T: *ty.Elem, X: x.X, Arms: arms}
+	case *Coalesce:
+		return &Coalesce{T: *ty.Elem, X: x.X, Y: presentKey(x.Y)}
+	case *Let:
+		return &Let{T: *ty.Elem, Name: x.Name, Value: x.Value, Body: presentKey(x.Body)}
+	}
+	return n
 }

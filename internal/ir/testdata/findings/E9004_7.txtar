@@ -1,0 +1,15 @@
+CONFORMANCE.md §2.1, §2.2: a list result is E9004; the returned value's conversion to that refused result is not
+judged, so a returned [Int8] where the result is an [Int] adds no E9001 `list` (a conversion to a refused result type is
+not judged, as every other is not).
+-- a/a.canon --
+package a
+
+/// A list of another element, returned.
+export fn returned(xs8: [Int8]) -> [Int] { return xs8 }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9004]  a/a.canon:4:36
+  translated function returned returns [Int]: a translated function returns Bool, integers, Float, Float32, String, Duration, enums, refs, records built of these, and optionals of them; return the values separately, or compute the result at build time
+
+1 error, 0 warnings in 1 package (…)

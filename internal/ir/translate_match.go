@@ -17,10 +17,11 @@ func (t *translator) matchExpr(e syntax.Expr) PExpr {
 		t.scanChildren(x)
 		return nil
 	}
+	ty := t.typ(x)
 	arms, pats := make([]*MatchArm, len(x.Arms)), make([][]*syntax.Pattern, len(x.Arms))
 	for i, a := range x.Arms {
 		arms[i], pats[i] = &MatchArm{}, a.Patterns
-		if !t.armPart(a.Patterns, func() { arms[i].X = t.expr(a.Body) }) {
+		if !t.armPart(a.Patterns, func() { arms[i].X = t.exprAs(a.Body, ty) }) {
 			arms[i].X = nil
 		}
 	}
@@ -28,7 +29,6 @@ func (t *translator) matchExpr(e syntax.Expr) PExpr {
 	if !present(scrut) || slices.ContainsFunc(live, func(a *MatchArm) bool { return !present(a.X) }) {
 		return nil
 	}
-	ty := t.typ(x)
 	for _, a := range live {
 		a.X = t.typedNone(a.X, ty)
 	}

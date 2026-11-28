@@ -110,3 +110,20 @@ func checkedElements(ty types.Type) bool {
 	b, isBasic := l.Elem.Base().(types.Basic)
 	return isBasic && b.K == types.Int && b != types.IntType
 }
+
+// listInto refuses e, a list value meeting the list type want of another element (sameElem), E9001 `list` at e, a conversion being computation over the list (CONFORMANCE.md §2.2): an argument, a branch or arm of the composite holding it, a local's value or an assignment's; false for any other e.
+func (t *translator) listInto(e syntax.Expr, want TypeRef) bool {
+	ty := t.s.info.Types[syntax.Unparen(e)]
+	if want.Kind != types.List || ty == nil || ty.Base().Kind() != types.List || sameElem(t.s.ref(ty), want) || t.refusedResult(want) {
+		return false
+	}
+	t.refuseAs(e, diag.E9001.AtList)
+	t.scanChildren(e)
+	return true
+}
+
+// refusedResult reports want as the fn's own result type, the very TypeRef a return converts to (its Elem shared), when that result is refused (E9004): its conversion is not judged, as convert's is not.
+func (t *translator) refusedResult(want TypeRef) bool {
+	res := t.site.fn.Result
+	return t.badRes && want.Kind == res.Kind && want.Elem == res.Elem
+}

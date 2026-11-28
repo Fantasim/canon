@@ -99,6 +99,13 @@ func (t *translator) callFn(x *syntax.CallExpr, obj check.Object) PExpr {
 	return n
 }
 
+// sameElem reports two list types whose elements have one generated type, Go's rt.List[T] and C++'s std::vector<T>: the same kind, width, signedness and enum; a range refinement of the element, or a count of the list, changes none, the callee checking them on entry (CONFORMANCE.md §2.2, §2.3).
+func sameElem(arg, param TypeRef) bool {
+	a, p := arg.Elem, param.Elem
+	return arg.Kind == types.List && a != nil && p != nil &&
+		a.Kind == p.Kind && a.Bits == p.Bits && a.Signed == p.Signed && a.Named == p.Named
+}
+
 // inOrder reports arguments given for every parameter, in parameter order: the translation
 // evaluates them in that order, as the evaluator evaluates them in written order.
 func inOrder(x *syntax.CallExpr, d *syntax.FnDecl) bool {

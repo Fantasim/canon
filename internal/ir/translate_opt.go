@@ -12,8 +12,11 @@ func (t *translator) none(e syntax.Expr) PExpr {
 	return &NoneLit{T: TypeRef{Kind: types.None}}
 }
 
-// exprAs is e at the type its place gives it: a `none` there takes want, an optional type.
+// exprAs is e at the type its place gives it: a `none` there takes want, an optional type; a list of another element is refused (listInto).
 func (t *translator) exprAs(e syntax.Expr, want TypeRef) PExpr {
+	if t.listInto(e, want) {
+		return nil
+	}
 	n := t.expr(e)
 	if nl, isNone := n.(*NoneLit); isNone && nl.T.Kind == types.None {
 		return &NoneLit{T: want}

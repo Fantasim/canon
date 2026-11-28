@@ -1,0 +1,72 @@
+CONFORMANCE.md §2.2 (Key reads; DECISIONS 531 (D-KEYREAD)): `k in c` on a map takes any expression of the key type, as
+`c.contains(k)` does: an `if`, a `match` (one on an optional Bool no leaf holds, bound once), and a `??` whose default
+holds one, though the checker types each against the optional key `in` checks k as. The package builds for go, cpp and
+ts, and every target's conformance file passes.
+-- k/k.canon --
+/// Keys of `in`.
+package k
+
+/// A tier.
+enum Tier { low, mid, high }
+
+/// Scores by level.
+let scores: {Int: Int} = { 1: 2, 3: 4 }
+
+/// Bonus by name.
+let bonusOf: {String: Int} = { "a": 1, "b": 2 }
+
+/// An if key.
+export fn byIf(a: Int, c: Bool) -> Bool { return (if c { 1 } else { a }) in scores }
+
+/// The same key through contains.
+export fn byContains(a: Int, c: Bool) -> Bool { return scores.contains(if c { 1 } else { a }) }
+
+/// An else-if chain of keys.
+export fn byChain(a: Int, n: Int) -> Bool { return (if n > 0 { 3 } else if n < 0 { a } else { a + 1 }) in scores }
+
+/// A match key.
+export fn byMatch(t: Tier, k: String) -> Bool {
+  return (match t {
+    low => "a"
+    mid => k
+    high => "z"
+  }) in bonusOf
+}
+
+/// A Bool match key.
+export fn byBool(c: Bool, a: Int) -> Bool {
+  return (match c {
+    true => 3
+    false => a
+  }) in scores
+}
+
+/// A ?? default holding an if.
+export fn byDefault(o: Int?, a: Int, c: Bool) -> Bool { return (o ?? (if c { 1 } else { a })) in scores }
+
+/// An if holding a ??.
+export fn byNested(o: String?, k: String, c: Bool) -> Bool { return (if c { o ?? "b" } else { k }) in bonusOf }
+
+/// A match on an optional Bool no leaf holds, bound once.
+export fn byBound(o: Bool?, c: Bool, a: Int) -> Bool {
+  return (match (if c { o } else { none }) {
+    none => 1
+    true => 3
+    false => a
+  }) in scores
+}
+
+test "calls" {
+  expect byIf(2, false) passes
+  expect byContains(2, false) passes
+  expect byChain(5, -1) passes
+  expect byMatch(Tier.mid, "b") passes
+  expect byBool(false, 4) passes
+  expect byDefault(none, 3, false) passes
+  expect byNested(none, "c", true) passes
+  expect byBound(false, true, 2) passes
+}
+
+emit go { out: "@features/k", package: "k", mode: baked }
+emit cpp { out: "@features/kc", namespace: "k", mode: baked }
+emit ts { out: "@features/k.ts", mode: baked }

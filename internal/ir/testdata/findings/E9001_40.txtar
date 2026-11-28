@@ -1,0 +1,103 @@
+CONFORMANCE.md §2.2 (Calls): a list argument's element type is the parameter's exactly, its kind, width, signedness and
+enum, which are the generated list's element type in Go and C++; converting a list is computation over it, E9001 `list`
+at the argument: an [Int] as [Int16], an [Int8] as [Int], an [Int8] as [UInt8], a [Float] as [Float32] and back, and a
+list read of self. The same element type passes, and so does a difference in refinements only, the element's range or the
+list's count: the callee checks its list on entry (CONFORMANCE.md §2.3).
+-- a/a.canon --
+package a
+
+/// A tier.
+enum Tier { low, high }
+
+/// A bag.
+record Bag {
+  /// Its counts.
+  counts: [Int8]
+  /// Its tiers.
+  tiers: [Tier]
+
+  /// Its counts, as Ints.
+  export fn total(self, n: Int) -> Int { return sumInt(counts) + n }
+
+  /// Its counts, as they are.
+  export fn own(self, n: Int) -> Int { return sum8(counts) + tierCount(tiers) + n }
+}
+
+/// Sums Int16s.
+export fn sum16(xs: [Int16]) -> Int { return xs.len() }
+
+/// Sums Ints.
+export fn sumInt(xs: [Int]) -> Int { return xs.len() }
+
+/// Sums Int8s.
+export fn sum8(xs: [Int8]) -> Int { return xs.len() }
+
+/// Sums bounded Ints.
+export fn sumSmall(xs: [Int(0..=9)]) -> Int { return xs.len() }
+
+/// Narrow floats.
+export fn narrow(xs: [Float32]) -> Int { return xs.len() }
+
+/// Wide floats.
+export fn wide(xs: [Float]) -> Int { return xs.len() }
+
+/// Bytes.
+export fn bytes(xs: [UInt8]) -> Int { return xs.len() }
+
+/// Tiers.
+export fn tierCount(xs: [Tier]) -> Int { return xs.len() }
+
+/// An Int list as Int16s, the fuzzer's case.
+export fn intAs16(a: Int, b: [Int](1..=3)) -> Int { return sum16(b) + a }
+
+/// An Int8 list as Ints.
+export fn int8AsInt(b: [Int8]) -> Int { return sumInt(b) }
+
+/// An Int8 list as UInt8s.
+export fn signedAsBytes(b: [Int8]) -> Int { return bytes(b) }
+
+/// A Float list as Float32s.
+export fn wideAsNarrow(b: [Float]) -> Int { return narrow(b) }
+
+/// A Float32 list as Floats.
+export fn narrowAsWide(b: [Float32]) -> Int { return wide(b) }
+
+/// The same element type.
+export fn same(b: [Int16], c: [Tier]) -> Int { return sum16(b) + tierCount(c) }
+
+/// A range refinement added.
+export fn intoSmall(b: [Int]) -> Int { return sumSmall(b) }
+
+/// A range refinement dropped.
+export fn fromSmall(b: [Int(0..=9)]) -> Int { return sumInt(b) }
+
+/// A count refinement dropped.
+export fn counted(b: [Int](1..=3)) -> Int { return sumInt(b) }
+
+test "calls" {
+  let g: Bag = { counts: [1], tiers: [Tier.low] }
+  expect g.total(1) == 2
+  expect g.own(1) == 3
+}
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:14:56
+  counts is not allowed in translated function Bag.total: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+error[E9001]  a/a.canon:45:66
+  b is not allowed in translated function intAs16: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+error[E9001]  a/a.canon:48:55
+  b is not allowed in translated function int8AsInt: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+error[E9001]  a/a.canon:51:58
+  b is not allowed in translated function signedAsBytes: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+error[E9001]  a/a.canon:54:59
+  b is not allowed in translated function wideAsNarrow: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+error[E9001]  a/a.canon:57:59
+  b is not allowed in translated function narrowAsWide: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+6 errors, 0 warnings in 1 package (…)

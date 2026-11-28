@@ -1,0 +1,92 @@
+CONFORMANCE.md §2.2: a list converted to another element type is E9001 `list` wherever a list value meets a type of
+another element, judged by the element type the generated value has, one finding at each conversion point: an `if`
+branch and a `match` arm (an [Int8] where the composite is an [Int]), a `let` and a `var` with a written list type, an
+assignment, and an argument of the composite's own element type; the composite holding them reports no second one.
+Same-element and refinement-only differences pass: an `if` of two [Int8] given to an [Int8] parameter, a written [Int]
+let of an [Int](1..=3), a written [Int(0..=9)] parameter given an `if` of [Int] (the callee checks it on entry).
+-- a/a.canon --
+package a
+
+/// A tier.
+enum Tier { low, high }
+
+/// Sums Ints.
+export fn sumInt(xs: [Int]) -> Int { return xs.len() }
+
+/// Sums Int8s.
+export fn sum8(xs: [Int8]) -> Int { return xs.len() }
+
+/// Sums bounded Ints.
+export fn sumSmall(xs: [Int(0..=9)]) -> Int { return xs.len() }
+
+/// An if branch.
+export fn byIf(c: Bool, xs8: [Int8], xs: [Int]) -> Int { return sumInt(if c { xs8 } else { xs }) }
+
+/// A match arm.
+export fn byMatch(t: Tier, xs8: [Int8], xs: [Int]) -> Int {
+  return sumInt(match t {
+    low => xs8
+    high => xs
+  })
+}
+
+/// A written let.
+export fn byLet(xs8: [Int8]) -> Int {
+  let ys: [Int] = xs8
+  return sumInt(ys)
+}
+
+/// A written var, and an assignment.
+export fn byVar(xs8: [Int8], xs: [Int], c: Bool) -> Int {
+  var ys: [Int] = xs
+  if c {
+    ys = xs8
+  }
+  return sumInt(ys)
+}
+
+/// A written var's value.
+export fn byVarInit(xs8: [Int8]) -> Int {
+  var ws: [Int] = xs8
+  return sumInt(ws)
+}
+
+/// An if of Int8s, as Ints.
+export fn bothNarrow(c: Bool, xs8: [Int8], ys8: [Int8]) -> Int {
+  let zs = if c { xs8 } else { ys8 }
+  return sumInt(zs)
+}
+
+/// The same element type.
+export fn same(c: Bool, xs8: [Int8], ys8: [Int8]) -> Int { return sum8(if c { xs8 } else { ys8 }) }
+
+/// A refinement-only difference, written.
+export fn counted(xs: [Int](1..=3)) -> Int {
+  let ys: [Int] = xs
+  return sumInt(ys)
+}
+
+/// A refinement-only difference, an if.
+export fn small(c: Bool, xs: [Int], ys: [Int]) -> Int { return sumSmall(if c { xs } else { ys }) }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:16:79
+  xs8 is not allowed in translated function byIf: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+error[E9001]  a/a.canon:21:12
+  xs8 is not allowed in translated function byMatch: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+error[E9001]  a/a.canon:28:19
+  xs8 is not allowed in translated function byLet: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+error[E9001]  a/a.canon:36:10
+  xs8 is not allowed in translated function byVar: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+error[E9001]  a/a.canon:43:19
+  xs8 is not allowed in translated function byVarInit: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+error[E9001]  a/a.canon:50:17
+  zs is not allowed in translated function bothNarrow: a translated function reads a list only through len(), an index and for; write the computation as a for loop
+
+6 errors, 0 warnings in 1 package (…)

@@ -105,6 +105,20 @@ export fn byName(n: Int) -> Int { return rates["basic"].bonus + n }
 /// An optional key.
 export fn optIn(k: String?) -> Bool { return k in bonusOf }
 
+/// An if key of `in` that may be none.
+export fn optIf(k: String, c: Bool) -> Bool { return (if c { k } else { none }) in bonusOf }
+
+/// A ?? key of `in` whose default may be none.
+export fn optOr(o: String?, p: String?) -> Bool { return (o ?? p) in bonusOf }
+
+/// A match key of `in` with an optional arm.
+export fn optArm(c: Bool, o: String?) -> Bool {
+  return (match c {
+    true => "a"
+    false => o
+  }) in bonusOf
+}
+
 /// An element's membership.
 export fn holds(k: String) -> Bool { return rates.contains(rates[k]) }
 
@@ -144,9 +158,18 @@ fn byName file=a.canon order=13 kind=translated
 fn optIn file=a.canon order=14 kind=translated
   param 0 k opt(String)
   body none
-fn holds file=a.canon order=15 kind=translated
+fn optIf file=a.canon order=15 kind=translated
   body none
-fn noisy file=a.canon order=16 kind=translated
+fn optOr file=a.canon order=16 kind=translated
+  param 0 o opt(String)
+  param 1 p opt(String)
+  body none
+fn optArm file=a.canon order=17 kind=translated
+  param 1 o opt(String)
+  body none
+fn holds file=a.canon order=18 kind=translated
+  body none
+fn noisy file=a.canon order=19 kind=translated
   param 0 ks list(String)
   body none
 error[E9001]  a/a.canon:59:45
@@ -191,10 +214,19 @@ error[E9001]  a/a.canon:92:47
 error[E9001]  a/a.canon:98:46
   k in bonusOf is not allowed in translated function optIn: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
-error[E9001]  a/a.canon:101:45
+error[E9001]  a/a.canon:101:54
+  (if c { k } else { none }) in bonusOf is not allowed in translated function optIf: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:104:58
+  (o ?? p) in bonusOf is not allowed in translated function optOr: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:108:10
+  (match c { true => "a" false => o }) in bonusOf is not allowed in translated function optArm: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:115:45
   rates.contains(rates[k]) is not allowed in translated function holds: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
-error[E9001]  a/a.canon:104:53
+error[E9001]  a/a.canon:118:53
   ks.first() is not allowed in translated function noisy: a translated function reads a list only through len(), an index and for; write the computation as a for loop
 
-15 errors, 1 warning in 1 package (…)
+18 errors, 1 warning in 1 package (…)
