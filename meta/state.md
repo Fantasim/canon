@@ -11,16 +11,14 @@ releases: [releases.md](releases.md). `main` is the only branch (unmerged agent 
 ## Current focus
 
 **v0.4, formulas** ([ADR-0027](decisions/0027-v04-formulas.md), decision-complete; language `canon: "0.2"`).
-Resumed 2026-11-27: about 96 of about 108 ADR units are on `main`. This session landed 21: SYN-AMENDHEAD, EVAL-LITKEY,
-LK-EX, EDIT-QUOTEBUILTINS, EX-MATH, EVAL-OPENRANGE, CHECK-SOMECASE, FILES-EVAL, CHK-COLLOUT, the template stack
-(IR/GO/CPP/TS-TEMPLATES + EVAL-F32OPT), EX-CONTROL, EX-STRUCT, FILES-CHECK, EX-FORMULAS, GO-BELOW, EX-GUIDE, FILES-EDIT.
-**Sovereign asks** ([asks](handoff/2026-11-13-sovereign-emit-asks.md)): ask 4 (computed `@files` segment) complete;
-ask 1 (`emit cpp { mode: defines }`) in flight as one batch (CHECK/IR/CPP/CNF-DEFINESMODE, then BUILD-DEFINESMODE,
-EX-DEFINESONLY); asks 2-3 answered with `canon.outputs` ([reply](handoff/2026-11-15-canon-reply-emit-asks.md)).
-**In flight:** FUZZ-CORE (found three generator bugs, fixed in TS-LETPATHFOREIGN and CPP-OWED), CPP-OWED (with
-IR-OWED), TS-LETPATHFOREIGN, F32-FOLDTEXT + CHECK-CONSTKEYFOLD, DRAFT-UNDOALL.
-**Remaining:** FUZZ-V04, EDIT-WAYRECHECK, DIAG-VALUEQUOTE, LOAD-LETPATHKEY, GEN-TAUTOLOGY (decide at TIDY); then GUIDE,
-TIDY, CLEANUP, LANG-02, and the §23 release with ADR §22's S4 gates.
+Paused 2026-11-28 22:00: about 103 of about 108 ADR units are on `main` (28 landed this run, incl. all of §26.1:
+Sovereign ask 1 `emit cpp { mode: defines }` done; FUZZ-V04 done, the formula fuzzer with no exclusion left).
+Owed units landed: TS-LETPATHFOREIGN, GO-NOTIS, F32-FOLDTEXT, CHECK-CONSTKEYFOLD, IR-LETPATHFINITE, DRAFT-UNDOALL,
+FOLD-MERGEDBROKEN, EDIT-WAYRECHECK, GO-F32CONST, TS-CONSTCOND, IR-FUZZV04, CPP-OWED (with IR-OWED).
+**Stopped mid-flight (resume each):** gate b39 (TESTKIT-CXXTMP + CPP-LISTMATCH, both accepted; branch `gate-b39` in
+the fixed worktree `.claude/worktrees/gate`) — rerun it; GUIDE round 2 (`guide`, in re-review); DIAG-VALUEQUOTE round 3
+(`diag-valuequote`, wip `d2b3df06`, unverified); LOAD-LETPATHKEY B1/B2 (`load-letpathkey`, wip `e5d7f5b9`, unverified).
+**Remaining:** those four; then TIDY (its list in the 11-28 log), CLEANUP, LANG-02, and the §23 release (S4 gates).
 **Resume from:** [log 11-28](decisions/log-2026-11-28.md) ("What remains", then every later entry), with
 [log 11-27](decisions/log-2026-11-27.md); earlier: [11-22](decisions/log-2026-11-22.md), [11-23](decisions/log-2026-11-23.md).
 The [11-24 pause](handoff/2026-11-24-v040-pause.md) and [v040-status](handoff/2026-11-23-v040-status.md) are superseded.
