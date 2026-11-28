@@ -75,9 +75,18 @@ func genEarlyReturn(g *fgen, depth int) ([]fstmt, bool) {
 	return []fstmt{{unit: g.unit(), tag: tag, cond: g.cond(depth), expr: g.storeExpr(g.fn.result, depth)}}, true
 }
 
-// cond is a statement's condition, never a bare `true` or `false`: tsc deems the code a constant
-// condition skips unreachable and types it never. T1: remove when TS-CONSTCOND lands.
-func (g *fgen) cond(depth int) *fnode { return g.anchor(g.expr(boolType, depth)) }
+// cond is a statement condition, one in constCondOdds a constant shape (CODEGEN.md §6, DECISIONS 320).
+func (g *fgen) cond(depth int) *fnode {
+	if !g.r.OneIn(constCondOdds) {
+		return g.anchor(g.expr(boolType, depth))
+	}
+	if g.r.OneIn(2) {
+		return leaf(boolType, progen.Pick(g.r, constConds), true)
+	}
+	c := g.anchor(g.expr(boolType, depth))
+	format := progen.Pick(g.r, []string{constCondOrTrue, constCondAndNot})
+	return &fnode{unit: -1, ty: boolType, format: format, kids: []*fnode{c}, anchored: true}
+}
 
 // genJump is `if c { break }` or `if c { continue }` inside a loop.
 func genJump(g *fgen, depth int) ([]fstmt, bool) {

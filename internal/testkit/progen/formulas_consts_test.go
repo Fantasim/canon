@@ -87,6 +87,15 @@ const (
 	durUnit          = "ms"
 )
 
+// The shapes of a constant statement condition: the bare literals and a literal in the `!`/`and`/`or` skeleton (CODEGEN.md §6, DECISIONS 320).
+var constConds = []string{"true", "false", "not false", "not true"}
+
+const (
+	constCondOdds   = 4
+	constCondOrTrue = "%s or true"
+	constCondAndNot = "%s and not false"
+)
+
 // variantSrc is the variant a field of the record may hold: varCases, the first two with a field.
 const variantSrc = `
 /// Var.
