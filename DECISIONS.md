@@ -7075,6 +7075,10 @@ round 2", "PS1 review", "PS2 round 2"):
      re-check (E18, E19), which `Apply` cannot run. Reason (v0.4 run, EDIT-VALUEDROUTE): a
      2,880-row Remove-then-Undo sweep found 239 dead Undos and internal errors on 0.3, and the
      reviews found ways out that following did not make pass (462, W5).
+     (Amended 2026-11-28, EDIT-WAYRECHECK: the workspace hands `Apply` its re-check, so the way out
+     is judged and given on a request without `AllowErrors` too, and a Draft's (judged without it), whenever the
+     same op without the edit layer passes everything `Edit` judges, E22's Undo check included with
+     `AllowErrors`; only an `Apply` with no workspace keeps the `AllowErrors`-only rule. W5.)
 
 592. **The `[T]` row's copies are bounded; test lists, numeric `T` and `E9008` `param`
      (CONFORMANCE.md §6.1, §6.2; ERRORS.md E9008; follows 526, 528, 542).** The lists of
