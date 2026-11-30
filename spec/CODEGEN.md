@@ -1859,8 +1859,13 @@ func potionHealFor(heal int64, missingHp int64) int64 { return min(heal, max(mis
 A package-level translated fn without a structured parameter is public and pure at once
 (`func Foo(...)`, `Foo(...)`,
 `export function foo(...)`). Its `Float32` parameters and result are `float32` / `float` / `number` (CONFORMANCE.md §2.3). Parameter and return types, the checks made on entry and exit, and
-the checked helpers used for every operation are in CONFORMANCE.md §2–§3. Go `time.Duration`
-arguments are converted with `rt.DurationToMs`; results with `rt.DurationFromMs`.
+the checked helpers used for every operation are in CONFORMANCE.md §2–§3: every integer is `int64` /
+`int64_t` / `number`, a `Duration` its milliseconds, a `ref` result its key. A fn's class so shapes
+its API: a precomputed or lookup fn returns its result as a getter of its type does (sized integers,
+Go `time.Duration`, C++ `std::chrono::milliseconds`, a `ref` as a row), a fn that is public and pure
+at once takes and returns the pure types, and the public function of a method or of a function with a
+structured parameter converts between the two: Go `time.Duration` arguments with `rt.DurationToMs`,
+results with `rt.DurationFromMs`.
 
 **Statements** (CONFORMANCE.md §2.2, §2.5). A `let` is a local (Go `x := v`, C++ `const T x = v;`,
 TypeScript `const x = v;`), a `var` a mutable one (Go `x := v`, C++ `T x = v;`, TypeScript `let x: T =
