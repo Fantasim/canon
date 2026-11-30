@@ -650,13 +650,15 @@ stores are judged; an `expect c` condition's reads count the same (DECISIONS 426
 - A failing `expect` does not stop the test; later statements still run.
 - A hard error outside an `expect` subject (in a `let`, a loop, a call) fails the test and
   stops it.
+- `E4401` stops the test wherever it is met, in an `expect` subject or condition too: the package's evaluation stops
+  (§12.2).
 - An error finding produced outside every `expect` subject and condition (a refinement at a storage point in a `let` or a call, a kept literal a statement builds, §5) fails the test without stopping it; a warning there neither fails nor shows. A test passes when every `expect` passed and no error occurred outside them (DECISIONS 448).
 - A test that finds its package's budget already spent (`E4401`, §12.2) does not run and fails;
   CLI §3.5 prints its `FAIL` line alone.
 - The output format is CLI §3.5: for `fails`/`warns`, the captured findings are listed.
 - A hard error met while the kept literals a test's statements built are judged, after its last
   statement, fails the test as an error outside every `expect` does: it stops nothing, since
-  nothing is left to run.
+  nothing is left to run, but for `E4401`, which stops the test as anywhere else.
 
 ### 10.5 Package subjects
 ```
