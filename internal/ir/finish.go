@@ -68,7 +68,7 @@ func (s *stage) imports(u *unit) []*PackageRef {
 		use(pkgOf(n), n.QName())
 		return pkgOf(n) == u.p.Name
 	}, func(t *TypeRef) {
-		if t.Ref != nil && t.Ref.Coll == types.CollLet {
+		if t.Ref != nil && t.Ref.Coll == types.CollLet && len(t.Ref.Path) == 0 { // a let path's key names nothing of the let's package (CODEGEN.md §2.8)
 			use(t.Ref.Pkg, t.Ref.Pkg+qnameSep+t.Ref.Value)
 		}
 	})

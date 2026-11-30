@@ -321,13 +321,13 @@ func ownerEmit(p *Package, pkg string, t Target) *Emit {
 	return nil
 }
 
-// ownerResolves reports a ref of a class of package pkg whose owner fills its resolved getter in a make hook: a ref into a value of pkg that pkg's baked or embedded emit of target t selects (CODEGEN.md §5.8, §5.14). A data or types owner writes no hook for a record its loader resolves (log-2026-10-06 "U1 review" 3), which stage E refuses to the package building it.
+// ownerResolves reports a ref of a class of package pkg whose owner fills its resolved getter in a make hook: a ref into a value of pkg that pkg's baked or embedded emit of target t selects (CODEGEN.md §5.8, §5.14). A data or types owner writes no hook for a record its loader resolves (log-2026-10-06 "U1 review" 3), which stage E refuses to the package building it. A ref through a let path is a key only wherever it is held (§5.8), so no hook resolves it.
 func ownerResolves(p *Package, pkg string, t Target, r *RefTarget) bool {
 	e := ownerEmit(p, pkg, t)
 	if e == nil || r == nil || e.Mode != ModeBaked && e.Mode != ModeEmbedded {
 		return false
 	}
-	return r.Coll == types.CollLet && !r.Local && r.Value != "" && r.Pkg == pkg && emitSelects(e, r.Value)
+	return r.Coll == types.CollLet && len(r.Path) == 0 && !r.Local && r.Value != "" && r.Pkg == pkg && emitSelects(e, r.Value)
 }
 
 // classPkg is the package of a class: a record's, variant's or dependent type's own, a case's variant's.

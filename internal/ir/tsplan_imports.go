@@ -115,7 +115,7 @@ func tsReached(p *Package, visit func(*TypeRef)) {
 
 // reachImports are the packages the code emits of u reach only through other packages' types (CODEGEN.md §2.8; DECISIONS 279(b), 323): their readers and literals may build any of their values, so each is listed with its emits of the code targets u emits, the generators that read them; u.reach keeps the first type of each reached, for E8004.
 func (s *stage) reachImports(u *unit) []*PackageRef {
-	u.reach = map[string]string{}
+	u.reach, u.goReach = map[string]string{}, map[string]string{}
 	code := map[Target]bool{}
 	for _, es := range u.emits {
 		code[es.e.Target] = code[es.e.Target] || writesCode(es.e) // a cpp emit in defines mode reads no other package (DECISIONS 569 (D-CPPDEFINESONLY))
@@ -123,26 +123,48 @@ func (s *stage) reachImports(u *unit) []*PackageRef {
 	if !code[TargetGo] && !code[TargetCpp] && !code[TargetTS] {
 		return nil
 	}
-	reach := func(pkg, name string) {
-		_, direct := u.firstUse[pkg]
-		if _, seen := u.reach[pkg]; !seen && !direct && pkg != u.p.Name {
-			u.reach[pkg] = name
-		}
-	}
 	tsReached(u.p, func(t *TypeRef) {
 		if t.Named != nil {
-			reach(pkgOf(t.Named), t.Named.QName())
+			u.reachIn(u.reach, pkgOf(t.Named), t.Named.QName())
 		}
-		if t.Ref != nil && t.Ref.Coll == types.CollLet {
-			reach(t.Ref.Pkg, t.Ref.Pkg+qnameSep+t.Ref.Value)
+		r := t.Ref
+		switch {
+		case r == nil || r.Coll != types.CollLet:
+		case len(r.Path) == 0:
+			u.reachIn(u.reach, r.Pkg, r.Pkg+qnameSep+r.Value)
+		case code[TargetGo] && !r.Keyed: // a let path reaches no package by its target; its table-field key is the field package's id type, in Go only (CODEGEN.md §2.8, §4.2, §5.8)
+			u.reachIn(u.goReach, r.FieldPkg, s.fieldOwners[r])
 		}
 	})
-	var out []*PackageRef
-	for _, name := range slices.Sorted(maps.Keys(u.reach)) {
-		if dep := s.units[name]; dep != nil {
-			emits := slices.DeleteFunc(slices.Clone(dep.p.Emits), func(e *Emit) bool { return !code[e.Target] })
-			out = append(out, &PackageRef{Name: name, Dir: dep.p.Dir, Emits: emits})
+	return s.reachedRefs(u, code)
+}
+
+// reachIn records in reached package pkg's first type name, unless pkg is u's own or one its IR names directly.
+func (u *unit) reachIn(reached map[string]string, pkg, name string) {
+	_, direct := u.firstUse[pkg]
+	if _, seen := reached[pkg]; !seen && !direct && pkg != u.p.Name {
+		reached[pkg] = name
+	}
+}
+
+// reachedRefs are u's reached packages in name order, each with its emits of the code targets u emits: Go's alone for a package only go emits reach (u.goReach).
+func (s *stage) reachedRefs(u *unit, code map[Target]bool) []*PackageRef {
+	names := slices.Sorted(maps.Keys(u.reach))
+	for _, name := range slices.Sorted(maps.Keys(u.goReach)) {
+		if _, all := u.reach[name]; !all {
+			names = append(names, name)
 		}
+	}
+	slices.Sort(names)
+	var out []*PackageRef
+	for _, name := range names {
+		dep := s.units[name]
+		if dep == nil {
+			continue
+		}
+		_, all := u.reach[name]
+		emits := slices.DeleteFunc(slices.Clone(dep.p.Emits), func(e *Emit) bool { return !code[e.Target] || !all && e.Target != TargetGo })
+		out = append(out, &PackageRef{Name: name, Dir: dep.p.Dir, Emits: emits})
 	}
 	return out
 }
@@ -188,9 +210,9 @@ func tsEmitOf(p *Package, pkg string) *Emit {
 	return nil
 }
 
-// tsTableRef reports a ref into a public table value: gen/ts types its key as that table's id type.
+// tsTableRef reports a ref into a public table value: gen/ts types its key as that table's id type; never one through a let path, held by its key (CODEGEN.md §5.8), as gen/ts's isTableRef says.
 func tsTableRef(r *RefTarget) bool {
-	return r.Coll == types.CollLet && !r.Local && !r.Keyed && r.Elem != nil
+	return r.Coll == types.CollLet && len(r.Path) == 0 && !r.Local && !r.Keyed && r.Elem != nil
 }
 
 func isRecord(t Type) bool {

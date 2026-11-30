@@ -1,0 +1,9 @@
+/// A baked holder of lib's class: its rows are written through the make hooks.
+package bak
+
+import lib
+
+/// Rows of lib's class.
+let cells: table lib.Cell = { c1 { p: q, t: y, k: d, s: b } }
+
+emit cpp { out: "@out/cpp/bak", namespace: "lpr::bak", mode: baked }

@@ -178,6 +178,7 @@ const (
 	unknownKind  = "an unknown kind"
 	unknownMode  = "an unknown mode"
 	noKeyType    = "a ref without a key type"
+	noFieldPkg   = "a ref through the let path %s.%s.%s without the package declaring its field"
 	noEnumFormat = "an enum type without its enum at %s"
 	memberFormat = "member %d of enum %s"
 

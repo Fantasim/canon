@@ -69,7 +69,7 @@ func textReached(p *Package, fns []*ExportFn) map[string]bool {
 			out[pkgOf(t.Named)] = true
 		}
 		if t.Ref != nil && t.Ref.Coll == types.CollLet {
-			out[t.Ref.Pkg] = true
+			out[letRefPkg(t.Ref)] = true
 		}
 	})
 	for _, fn := range fns {
@@ -79,4 +79,15 @@ func textReached(p *Package, fns []*ExportFn) map[string]bool {
 	delete(out, "")
 	delete(out, p.Name)
 	return out
+}
+
+// letRefPkg is the package a ref into a let's collection reaches: the let's, or for a let path, which names nothing of the let's package, the package declaring its table field, whose id type a Go key has ("" for a keyed list's; CODEGEN.md §2.8, §4.2, §5.8).
+func letRefPkg(r *RefTarget) string {
+	switch {
+	case len(r.Path) == 0:
+		return r.Pkg
+	case r.Keyed:
+		return ""
+	}
+	return r.FieldPkg
 }

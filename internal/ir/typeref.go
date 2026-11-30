@@ -26,16 +26,17 @@ type KeyField struct {
 
 // RefTarget is the collection a ref targets (CG-03); Value is "" for an enclosing field.
 type RefTarget struct {
-	Coll   types.CollKind
-	Pkg    string
-	Value  string
-	Path   []string
-	Elem   Type
-	Keyed  bool
-	Local  bool
-	BigInt bool        // the key field at the chain's leaf is @ts(bigint), at every level: TypeScript keys the ref as a bigint (DECISIONS 278, 456)
-	Cpp    NameOptions // the target let's @cpp(name:), which names its accessor in its owner's emit (CODEGEN.md §3.3, §5.9)
-	Go     NameOptions // the target let's @go(name:), which names its accessor in its owner's go emit (CODEGEN.md §3.3, §5.9)
+	Coll     types.CollKind
+	Pkg      string
+	Value    string
+	Path     []string
+	Elem     Type
+	Keyed    bool
+	Local    bool
+	BigInt   bool        // the key field at the chain's leaf is @ts(bigint), at every level: TypeScript keys the ref as a bigint (DECISIONS 278, 456)
+	Cpp      NameOptions // the target let's @cpp(name:), which names its accessor in its owner's emit (CODEGEN.md §3.3, §5.9)
+	Go       NameOptions // the target let's @go(name:), which names its accessor in its owner's go emit (CODEGEN.md §3.3, §5.9)
+	FieldPkg string      // a ref through a let path to a table or keyed-list field: the package of the record declaring that field, whose `<id type>` the key has; "" otherwise (CODEGEN.md §4.2, §5.8; IMPLEMENTATION-PLAN.md §4.5)
 }
 
 // Source is where a type argument is read from (FINGERPRINT.md §4.4).

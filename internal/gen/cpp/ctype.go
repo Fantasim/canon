@@ -162,10 +162,10 @@ func (g *gen) idEnum(t ir.TypeRef) (string, bool) {
 	return g.qualifier(t.Ref.Pkg) + g.pl.IDName(rec), true
 }
 
-// viewIDEnum is idEnum as package g.view's emit plans it, as ir's IDTable does: the table's package is g.view or another one whose cpp emit is baked or embedded (CODEGEN.md §5.3; gen/cpp writes no embedded emit, DECISIONS 320).
+// viewIDEnum is idEnum as package g.view's emit plans it, as ir's IDTable does: the table's package is g.view or another one whose cpp emit is baked or embedded (CODEGEN.md §5.3; gen/cpp writes no embedded emit, DECISIONS 320); none for a ref through a let path, a key only (§5.8).
 func (g *gen) viewIDEnum(t ir.TypeRef) (string, bool) {
 	r := t.Ref
-	if t.Kind != types.Ref || r == nil || r.Coll != types.CollLet || r.Local || r.Keyed || !g.enumIDs(r.Pkg) {
+	if t.Kind != types.Ref || r == nil || r.Coll != types.CollLet || len(r.Path) > 0 || r.Local || r.Keyed || !g.enumIDs(r.Pkg) {
 		return "", false
 	}
 	rec, ok := r.Elem.(*ir.Record)

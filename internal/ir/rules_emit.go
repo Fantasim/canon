@@ -301,5 +301,8 @@ func (u *unit) importUse(pkg string, t Target) (string, bool) {
 		return first, true
 	}
 	first, ok := u.reach[pkg]
+	if !ok && t == TargetGo {
+		first, ok = u.goReach[pkg] // a let path's table-field key, held as the field package's id type in Go only (CODEGEN.md §4.2, §5.8)
+	}
 	return first, ok && isCode(t)
 }

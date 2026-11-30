@@ -154,13 +154,21 @@ func (u *goImportUse) ref(t *TypeRef) {
 	u.ref(t.Key)
 }
 
-// markPkg marks the package of t itself when it is another package's named type, or a table ref of another package, whose key is that table's id type (§5.3, §5.8).
+// markPkg marks the package of t itself when it is another package's named type, or a table ref of another package, whose key is that table's id type (§5.3, §5.8): for a let path's table field, the package declaring the field (§4.2, RefTarget.FieldPkg).
 func (u *goImportUse) markPkg(t *TypeRef) {
 	if t.Named != nil && pkgOf(t.Named) != u.own {
 		u.pkgs[pkgOf(t.Named)] = true
 	}
-	if r := t.Ref; r != nil && r.Coll == types.CollLet && !r.Local && !r.Keyed && r.Pkg != u.own {
-		u.pkgs[r.Pkg] = true
+	r := t.Ref
+	if r == nil || r.Coll != types.CollLet || r.Local || r.Keyed {
+		return
+	}
+	pkg := r.Pkg
+	if len(r.Path) > 0 {
+		pkg = r.FieldPkg
+	}
+	if pkg != "" && pkg != u.own {
+		u.pkgs[pkg] = true
 	}
 }
 

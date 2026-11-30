@@ -95,6 +95,7 @@ type stage struct {
 	projDefines     map[string]defineSource             // the project's defines by macro name, scanned once (projectDefines)
 	projDefinesOnly map[string]bool                     // the packages among their sources whose first cpp emit is in defines mode (projectDefines, DECISIONS 569 (D-CPPDEFINESONLY))
 	projNames       []string                            // their names sorted, once (sortedDefines)
+	fieldOwners     map[*RefTarget]string               // a let-path ref's field-declaring record, qualified: what E8004 names for its FieldPkg (reachImports)
 }
 
 // unit is one checked package on its way to IR; firstUse is the first type of each imported
@@ -110,9 +111,10 @@ type unit struct {
 	consts       []*constSite
 	firstUse     map[string]string
 	reach        map[string]string
-	textOnly     map[string]bool // the packages only a @text result of its types-mode code emits reaches (textImports), never a use E8004 or E8007 judges
-	cppNames     []cppShared     // the names its data-mode cpp header declares in namespaces other packages share
-	variantCalls []source.Span   // translated calls of a variant-level export fn (E8019 VariantMethod)
+	goReach      map[string]string // the packages only its go emits' let-path keys reach, the field's package whose id type they hold (CODEGEN.md §4.2, §5.8), for E8004 on a go emit only
+	textOnly     map[string]bool   // the packages only a @text result of its types-mode code emits reaches (textImports), never a use E8004 or E8007 judges
+	cppNames     []cppShared       // the names its data-mode cpp header declares in namespaces other packages share
+	variantCalls []source.Span     // translated calls of a variant-level export fn (E8019 VariantMethod)
 }
 
 // constSite is a public const with its IR and declaration.
@@ -159,6 +161,7 @@ func newStage(ctx context.Context, in Input) *stage {
 		branchTypes: map[*Branch]types.Type{}, members: map[*Variant][]source.Span{},
 		variantFns: map[*syntax.FnDecl]bool{}, cyclic: map[*ExportFn]bool{}, cycleReported: map[cycleReport]bool{},
 		owners: map[ownerKey]func(Type, *Case) bool{}, targets: map[defineKey][]*value.Record{}, defineNames: map[string][]string{},
+		fieldOwners: map[*RefTarget]string{},
 	}
 	// nil overrides (decision 108) never name an undeclared root, so NewLayout's ok is always true.
 	s.layout, _ = project.NewLayout(in.Project, curDir, nil, nil)

@@ -3,6 +3,7 @@ package gogen
 import (
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
@@ -113,16 +114,27 @@ func (g *gen) sub(t *ir.TypeRef) ir.TypeRef {
 	return *t
 }
 
-// keyType is a ref's key: a table's id type, else the IR's key type, a define's name (§5.8).
+// keyType is a ref's key: a table's id type, else the IR's key type, a define's name (§5.8); a let path's table field has the id type of the package declaring the field (§4.2, RefTarget.FieldPkg).
 func (g *gen) keyType(t ir.TypeRef) string {
 	if isTableRef(t.Ref) || isFieldRef(t.Ref) {
-		return g.qualify(t.Ref.Pkg, g.idType(t.Ref.Elem))
+		return g.qualify(g.idPkg(t.Ref), g.idType(t.Ref.Elem))
 	}
 	if t.Key == nil {
 		g.failf(ErrMalformed, noKeyType)
 		return ""
 	}
 	return g.goType(*t.Key)
+}
+
+// idPkg is the package whose id type keys r: the package declaring a let path's field, which stage E always fills, else r's own (CODEGEN.md §4.2, §5.8).
+func (g *gen) idPkg(r *ir.RefTarget) string {
+	if r.Coll == types.CollLet && len(r.Path) > 0 {
+		if r.FieldPkg == "" {
+			g.failf(ErrMalformed, noFieldPkg, r.Pkg, r.Value, strings.Join(r.Path, dot))
+		}
+		return r.FieldPkg
+	}
+	return r.Pkg
 }
 
 // isTableRef reports a ref into a public table value: its key is that table's id enum (§5.3); a let path names a table field, never a value of its own.

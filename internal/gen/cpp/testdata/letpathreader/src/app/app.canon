@@ -1,0 +1,27 @@
+/// A data emit reading lib's class.
+package app
+
+import lib
+
+/// A row.
+record Row {
+  /// A plain table ref.
+  p: ref lib.top
+  /// A let-path table field ref.
+  t: ref lib.h.bag.rows
+  /// A plain keyed-list ref.
+  k: ref lib.ks
+  /// A let-path keyed-list ref.
+  s: ref lib.h.bag.subs
+  /// A class of lib.
+  c: lib.Cell
+}
+
+/// Rows.
+let rows: table Row = { r { p: p, t: x, k: c, s: a, c: lib.Cell { p: q, t: y, k: d, s: b } } }
+
+/// Rows of lib's class.
+let cells: table lib.Cell = { c1 { p: p, t: x, k: c, s: a } }
+
+emit json { out: "@out/cpp/json" }
+emit cpp { out: "@out/cpp/app", namespace: "lpr::app", mode: data }

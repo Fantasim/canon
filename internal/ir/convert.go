@@ -1,6 +1,7 @@
 package ir
 
 import (
+	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -122,6 +123,10 @@ func (s *stage) collRef(c *types.Collection) TypeRef {
 		key.Range = nil // a ref's key is never checked (CODEGEN.md §5.15)
 	}
 	target := &RefTarget{Coll: c.Kind, Pkg: c.Pkg, Path: c.FieldPath, Keyed: c.KeyedBy != nil, Local: c.Local, BigInt: bigKey(c)}
+	if rec := s.fieldOwner(c); rec != nil {
+		target.FieldPkg = rec.Pkg
+		s.fieldOwners[target] = rec.Pkg + qnameSep + rec.Name
+	}
 	if c.Kind != types.CollField {
 		target.Value = c.Name
 		overrides := s.letNames(c.Pkg, c.Name)
@@ -181,14 +186,76 @@ func bigField(f *types.Field) bool {
 
 // letNames are the @go, @cpp and @ts name: overrides of let name of package pkg, as its own plan reads them (letDecl): a ref of another package names that value's accessor with them.
 func (s *stage) letNames(pkg, name string) names {
-	u := s.units[pkg]
-	if u == nil {
-		return names{}
-	}
-	for _, obj := range u.cp.Decls {
-		if d, ok := obj.Decl().(*syntax.LetDecl); ok && obj.Name() == name {
-			return nameOverrides(d.Annotations)
-		}
+	if obj := s.letObj(pkg, name); obj != nil {
+		return nameOverrides(obj.Decl().(*syntax.LetDecl).Annotations)
 	}
 	return names{}
+}
+
+// letObj is the top-level let name of package pkg, nil when none.
+func (s *stage) letObj(pkg, name string) check.Object {
+	u := s.units[pkg]
+	if u == nil {
+		return nil
+	}
+	for _, obj := range u.cp.Decls {
+		if _, ok := obj.Decl().(*syntax.LetDecl); ok && obj.Name() == name {
+			return obj
+		}
+	}
+	return nil
+}
+
+// fieldOwner is the record declaring the field a let path ends on, whose package's `<id type>` the ref's key has (CODEGEN.md §4.2, §5.8): the path walked from the let's type through record fields, plain or applied, an alias or a type function standing for its expansion (TYPES.md §10.2); nil for any other collection.
+func (s *stage) fieldOwner(c *types.Collection) *types.RecordType {
+	if c.Kind == types.CollField || len(c.FieldPath) == 0 {
+		return nil
+	}
+	obj := s.letObj(c.Pkg, c.Name)
+	if obj == nil {
+		return nil
+	}
+	t := obj.Type()
+	for _, name := range c.FieldPath[:len(c.FieldPath)-1] {
+		if t = pathFieldType(t, name); t == nil {
+			return nil
+		}
+	}
+	return pathRecord(t)
+}
+
+// pathRecord is the record declaration a let path step holds, applied or not, read through aliases and a type function's expansion when it is no `match` (TYPES.md §10.2, §11.4), as the checker's static view reads it.
+func pathRecord(t types.Type) *types.RecordType {
+	seen := map[*types.TypeFunc]bool{}
+	for t != nil {
+		switch x := t.Base().(type) {
+		case *types.RecordType:
+			return x
+		case *types.AppliedRecord:
+			return x.Rec
+		case *types.TypeAppType:
+			if x.Fn.Body == nil || seen[x.Fn] {
+				return nil
+			}
+			seen[x.Fn] = true
+			t = x.Fn.Body
+		default:
+			return nil
+		}
+	}
+	return nil
+}
+
+// pathFieldType is the type of field name of the record t holds, nil when none.
+func pathFieldType(t types.Type, name string) types.Type {
+	rec := pathRecord(t)
+	if rec == nil {
+		return nil
+	}
+	for _, f := range rec.Fields {
+		if f.Name == name {
+			return f.Type
+		}
+	}
+	return nil
 }

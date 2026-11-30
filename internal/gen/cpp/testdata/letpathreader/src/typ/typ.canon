@@ -1,0 +1,12 @@
+/// A types emit reading lib's class.
+package typ
+
+import lib
+
+/// A holder of lib's class.
+record Box {
+  /// A class of lib.
+  c: lib.Cell
+}
+
+emit cpp { out: "@out/cpp/typ", namespace: "lpr::typ", mode: types }
