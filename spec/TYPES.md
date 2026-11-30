@@ -696,7 +696,9 @@ fills, an *unsure* fact for each path some reading of that operand would give: t
 differ from `p` only in its part in error and whose root is declared before the condition, or `p`
 itself on both sides when the other operand of `p == e` is in error, or `p` with no case when the
 case of `p is c` names none (`E3605`), and then, when `p`'s type (an optional unwrapped) is a
-variant `V`, `p` of *some case* of `V`. A condition in error that is no row gives no facts. An
+variant `V`, `p` of *some case* of `V`. Likewise a `match` arm whose single pattern is a name that is no case of
+the variant `V` it matches (`E3603`; a `none` pattern is no name) gives its body, when the scrutinee is a stable path `p`, `p` of *some case* of `V`
+as an unsure fact, as `p is c` would (DECISIONS 555, 603). A condition in error that is no row gives no facts. An
 unsure fact narrows `T?` to `T`, never to a case, and silences only the findings on that path's
 presence (`E3402`, `E3403`, `W3401`, a missing `none` arm, a `none` pattern) and, for a path of
 some case of `V`, those that some case of `V` avoids. Such a fact holds the set of cases of `V` a

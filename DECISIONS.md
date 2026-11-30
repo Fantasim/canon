@@ -7205,3 +7205,11 @@ round 2", "PS1 review", "PS2 round 2"):
      skipped, so results and errors stay the evaluator's. No new diagnostic, no language change.
      Reason (v0.4 run, GEN-TAUTOLOGY): the formula fuzzer met valid sources whose Go failed vet and
      whose C++ failed `-Werror`; a checker warning would have left the build writing that code.
+
+603. **A `match` arm naming no case narrows as `is` does (TYPES.md §6.6; extends 555).** A `match`
+     arm whose single pattern is a name that is no case of the variant it matches (`E3603`; a `none`
+     pattern on a non-optional is no name, and a field read under it is a mistake of its own) gives its body, when
+     the scrutinee is a stable path, the unsure "some case of `V`" fact 555 gives `p is <no case>`:
+     a field some case declares is no `E3003` there, one no case declares still is. Reason (v0.4
+     release, progen-nightly): the typo `zzNope => v.radius` gave `E3603` and a cascading `E3003`,
+     the mistake 555 already silenced for `is` (TYPES.md §1, DECISIONS 171: one finding per mistake).
