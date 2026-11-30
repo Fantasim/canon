@@ -573,7 +573,10 @@ and literals may build a value of any of them (DECISIONS 279 for `ts`, 323 for `
 such a package needs an emit for the same target (`E8004`), enters `ir.Package.Imports` with its
 emits for that target (IMPLEMENTATION-PLAN.md §4.5), and has its import reserved by the stage-E
 name plan. A Go or TypeScript file imports, and a C++ header includes, only those it names (Go
-and `noUnusedLocals` refuse an unused import).
+and `noUnusedLocals` refuse an unused import). A ref through a `let` path reaches no package by its
+target: its key names nothing of the let's package (§5.8). A go emit alone reaches, for one into a table field, the
+package declaring that field's record (read through an alias, an applied record or a type function's expansion,
+TYPES.md §10.2, §11.4), whose `<id type>` the key has.
 
 - **Owning root and copies** (DECISIONS 229). An output's owning root is the declared root
   (GRAMMAR.md §7.1 `roots`) whose directory is the output's directory (a file's directory, for a
@@ -680,7 +683,7 @@ go_module {
     that writes a record literal of P builds it the same way, through P's hook.
   - **Refs.** A ref inside such a value reaches P's hook as its key. When P's emit for the target
     is `baked` or `embedded`, the hook fills every resolved getter (§5.8) from P's own data, and a
-    reader of Q first refuses any ref inside a class of P whose key names no entry of its target table (P's, or a third package's whose ids it knows), in every
+    reader of Q first refuses any ref inside a class of P (a ref through a `let` path excepted, §5.8) whose key names no entry of its target table (P's, or a third package's whose ids it knows), in every
     position (a field, a lookup method's cell, a map key or value, a nested list, a pairs
     element), with the loader text `no entry <key>` at its pointer. A ref keyed by a ref is read at its chain's leaf key
     (DECISIONS 456), and only the outer ref is checked, once, where the C++ reader checks it: as it is read for a map
@@ -1583,12 +1586,16 @@ returns the entry itself (CG-03, RES-03). A field `f: ref T` gets:
 | a collection a `let` path reaches (`ref v.f.g`, TYPES.md §10.2), in any mode | no | yes |
 | a `load.defines` table | no | yes, plus the define value getter |
 
+A ref through a `let` path is a key only wherever it is held: no loader resolves it or checks it against its
+target (it has no id enum; its key has the key type below, a string for a table field, which Go types as the `<id type>` of the package declaring the field's record, so a go emit holding one reads that package and needs its go emit, `E8004`, while C++ and TypeScript hold a plain string), in a class of its package or a reader of another package's
+class alike, and the evaluator alone judges its key (`E3501`).
+
 Resolved getters return what a record getter returns (Go `*T`, C++ `const T&`); for `ref T?`,
 Go `*T` (nil), C++ `const T*`; for `[ref T]`, Go `rt.List[*T]`, C++ `const std::vector<const T*>&`.
 Refs inside maps (keys or values) and inside nested lists are keys only. A `[ref T?]` element and a
 literal union over a ref (`ref T | "x"`) are keys only too, but a `data` loader checks each present
-one where it checks a plain ref, and a reader of another package's class checks every nested ref in
-any mode, since the owner's make hook resolves it, except a literal union, which a `types` reader
+one where it checks a plain ref, and a reader of another package's class checks every nested ref (a ref through a `let` path
+excepted) in any mode, since the owner's make hook resolves it, except a literal union, which a `types` reader
 reads unchecked (§2.8, §5.13; DECISIONS 385, 387); in a class's own loader, a union or a present optional
 ref is checked exactly where a plain ref is: never under a map value or a second list level; a union over a `load.defines` ref is not looked
 up at load (no define table is emitted for it, as for a define ref in a map).
