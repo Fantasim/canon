@@ -86,12 +86,13 @@ func (b *Bag) makeView(all []Finding, limit int) view {
 			v.kept = append(v.kept, all[keys[i].at])
 			continue
 		}
-		v.dropped.add(keys[i].severity)
+		v.dropped.Add(keys[i].severity)
 	}
 	return v
 }
 
-func (t *Truncation) add(s Severity) {
+// Add counts one more finding of severity s; a runtime failure counts as neither (API.md F7).
+func (t *Truncation) Add(s Severity) {
 	switch s {
 	case Error:
 		t.Errors++

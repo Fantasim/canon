@@ -243,7 +243,7 @@ func (g *gen) writeParse(s *enumSpec, v enumView, idx []int) {
 	}
 	texts = pick(texts, idx)
 	v.Table, v.Strings, v.Found = table, g.use(stringsPkg, stringsPkg), s.found(v)
-	g.writeTable(v.ByWire, v.ByWireElem, indexLiterals(byWire(texts, idx)))
+	g.writeTable(v.ByWire, v.ByWireIdx, indexLiterals(byWire(texts, idx)))
 	g.exec(tmplEnumParse, v)
 }
 

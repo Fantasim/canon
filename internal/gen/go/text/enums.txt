@@ -8,18 +8,18 @@ return "{{.Name}}(" + {{.Strconv}}.FormatInt(int64({{.Value}}), 10) + ")"
 
 {{end}}
 {{define "enumParse"}}func {{.Parse}}({{.Arg}} string) ({{.Name}}, bool) {
-if i, ok := {{.Slices}}.BinarySearchFunc({{.ByWire}}[:], {{.Arg}}, func(at {{.ByWireElem}}, text string) int { return {{.Strings}}.Compare({{.Table}}[at], text) }); ok {
+if i, ok := {{.Slices}}.BinarySearchFunc({{.ByWire}}[:], {{.Arg}}, func(at {{.ByWireIdx}}, text string) int { return {{.Strings}}.Compare({{.Table}}[at], text) }); ok {
 return {{.Found}}, true
 }
 return {{.Zero}}, false
 }
 
 {{end}}
-{{define "enumFromCode"}}func {{.FromCode}}(code {{.Codes}}) ({{.Name}}, bool) {
+{{define "enumFromCode"}}func {{.FromCode}}({{.CodeArg}} {{.Codes}}) ({{.Name}}, bool) {
 {{if .First}}if {{.CodeIndex}} < uint64(len({{.Names}})) {
-return {{.Name}}(code), true
+return {{.Name}}({{.CodeArg}}), true
 }
-{{else}}v := {{.Name}}(code)
+{{else}}v := {{.Name}}({{.CodeArg}})
 if _, ok := {{.Slices}}.BinarySearch({{.CodeKeys}}[:], v); ok {
 return v, true
 }
@@ -55,11 +55,11 @@ return {{.Numbers}}[i], true
 return 0, false
 }
 
-func {{.FromCode}}(code {{.Codes}}) ({{.Name}}, bool) {
+func {{.FromCode}}({{.CodeArg}} {{.Codes}}) ({{.Name}}, bool) {
 {{if .First}}if i := {{.CodeIndex}}; i < uint64(len({{.Members}})) {
 return {{.Keys}}[{{.Members}}[i]], true
 }
-{{else}}if i, ok := {{.Slices}}.BinarySearch({{.CodeKeys}}[:], code); ok {
+{{else}}if i, ok := {{.Slices}}.BinarySearch({{.CodeKeys}}[:], {{.CodeArg}}); ok {
 return {{.Keys}}[{{.ByCode}}[i]], true
 }
 {{end}}return "", false

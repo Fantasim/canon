@@ -317,17 +317,14 @@ func copyIndex(p *ir.Package, e *ir.Emit) int {
 // outOption is the value of an emit's out option, entry k of a list, or the emit itself when it
 // has none.
 func outOption(ed *syntax.EmitDecl, k int) syntax.Node {
-	for _, it := range ed.Options.Items {
-		fi, ok := it.(*syntax.FieldItem)
-		if !ok || fi.Name == nil || fi.Name.Name != check.OptOut {
-			continue
-		}
-		if list, isList := fi.Value.(*syntax.ListLit); isList && k < len(list.Elems) {
-			return list.Elems[k]
-		}
-		return fi.Value
+	value := check.EmitOption(ed, check.OptOut)
+	if value == nil {
+		return ed
 	}
-	return ed
+	if list, isList := value.(*syntax.ListLit); isList && k < len(list.Elems) {
+		return list.Elems[k]
+	}
+	return value
 }
 
 // updateLocks is the lock of every selected package after a build without error (LOCK.md §5).

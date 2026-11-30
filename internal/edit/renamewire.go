@@ -279,26 +279,16 @@ func emitsData(e *syntax.EmitDecl) bool {
 	if e.Target.Name == syntax.AnnJSON {
 		return true
 	}
-	mode := emitOption(e, check.OptMode)
+	mode := check.EmitOption(e, check.OptMode)
 	id, ok := mode.(*syntax.IdentExpr)
 	return codeTargets[e.Target.Name] && ok && dataModes[id.Name]
-}
-
-// emitOption is the value of an emit's option, nil when it is not written.
-func emitOption(e *syntax.EmitDecl, name string) syntax.Expr {
-	for _, it := range e.Options.Items {
-		if fi, ok := it.(*syntax.FieldItem); ok && fi.Name != nil && fi.Name.Name == name {
-			return fi.Value
-		}
-	}
-	return nil
 }
 
 // emitted are the declared types of the values an emit writes: those `values:` lists, else (or
 // with an empty list) every public let of its package (WIRE.md 8.1, CODEGEN.md 2.1).
 func (s *Snapshot) emitted(p *check.Package, e *syntax.EmitDecl) []types.Type {
 	var out []types.Type
-	if list, ok := emitOption(e, check.OptValues).(*syntax.ListLit); ok {
+	if list, ok := check.EmitOption(e, check.OptValues).(*syntax.ListLit); ok {
 		for _, x := range list.Elems {
 			if id, isName := x.(*syntax.IdentExpr); isName && s.info.Uses[id] != nil {
 				out = append(out, s.info.Uses[id].Type())

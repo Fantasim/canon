@@ -61,7 +61,7 @@ func publicEnum(o *object) (*syntax.EnumDecl, bool) {
 
 // emitModeWord is the mode an emit of target is in: its written mode, else the default baked; false for a mode check refuses (E8009 `mode`).
 func emitModeWord(e *syntax.EmitDecl, target string) (string, bool) {
-	opt := emitOption(e, OptMode)
+	opt := EmitOption(e, OptMode)
 	if opt == nil {
 		return ModeBaked, true
 	}

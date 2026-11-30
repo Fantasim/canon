@@ -19,7 +19,7 @@ func (g *gen) writeOpen(s *enumSpec) {
 	}
 	g.exec(tmplOpenEnum, v)
 	g.writeRetired(s, v, v.Keys, idx)
-	g.writeMembers(s, v, v.ByWireElem, indexLiterals(at))
+	g.writeMembers(s, v, v.ByWireIdx, indexLiterals(at))
 	if s.codes != "" {
 		g.exec(tmplOpenCodes, v)
 	}
@@ -33,5 +33,5 @@ func (g *gen) writeOpenCodes(s *enumSpec, v enumView, idx, at []int) {
 	}
 	byCode := s.byCode()
 	g.writeTable(v.CodeKeys, s.codes, pick(s.numbers, byCode))
-	g.writeTable(v.ByCode, v.ByWireElem, indexLiterals(pick(at, byCode)))
+	g.writeTable(v.ByCode, v.ByWireIdx, indexLiterals(pick(at, byCode)))
 }

@@ -46,7 +46,7 @@ type lookup struct {
 	rows   []string
 }
 
-// containerFinds writes the Find of keyed list v, FindBy<F> of each of its @stable fields, and the tables they read (CODEGEN.md §5.9, DECISIONS 432, 435); a container without a key field finds through its table (tableFind).
+// containerFinds writes the Find of keyed list v, FindBy<F> of each of its @stable fields, and the tables they read (CODEGEN.md §5.9, DECISIONS 401, 432, 435); a container without a key field finds through its table (tableFind).
 func (g *gen) containerFinds(v *ir.Value) {
 	s, rows := g.containerSpec(v), g.rows(v)
 	var lookups []lookup

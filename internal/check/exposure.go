@@ -52,7 +52,7 @@ func holdsValues(e *syntax.EmitDecl) bool {
 	if e.Target == nil || e.Options == nil || !slices.Contains(codeTargets, e.Target.Name) {
 		return false
 	}
-	opt := emitOption(e, OptMode)
+	opt := EmitOption(e, OptMode)
 	if opt == nil {
 		return true
 	}
@@ -63,7 +63,7 @@ func holdsValues(e *syntax.EmitDecl) bool {
 // add records the lets e selects: every public one without `values` or with `values: []`; none
 // for a `values` that is not a list (E8009 says it).
 func (s *letSelection) add(e *syntax.EmitDecl) {
-	opt := emitOption(e, OptValues)
+	opt := EmitOption(e, OptValues)
 	list, ok := opt.(*syntax.ListLit)
 	if opt == nil || ok && len(list.Elems) == 0 {
 		s.all = true
@@ -79,8 +79,8 @@ func (s *letSelection) add(e *syntax.EmitDecl) {
 	}
 }
 
-// emitOption is the value of the option name of e, nil when absent.
-func emitOption(e *syntax.EmitDecl, name string) syntax.Expr {
+// EmitOption is the value of the option name of e, nil when absent; the one reader of an emit's options check, build and edit share.
+func EmitOption(e *syntax.EmitDecl, name string) syntax.Expr {
 	for _, it := range e.Options.Items {
 		if fi, ok := it.(*syntax.FieldItem); ok && fi.Name != nil && fi.Name.Name == name {
 			return fi.Value

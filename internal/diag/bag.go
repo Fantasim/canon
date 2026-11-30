@@ -62,7 +62,7 @@ func (b *Bag) add(f Finding) {
 func count(fs []Finding) (errs, warnings int) {
 	var t Truncation
 	for _, f := range fs {
-		t.add(f.Severity)
+		t.Add(f.Severity)
 	}
 	return t.Errors, t.Warnings
 }

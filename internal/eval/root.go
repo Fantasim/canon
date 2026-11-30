@@ -75,7 +75,7 @@ func (r *run) entryDecl(d *syntax.EntryDecl, file *syntax.File, t types.Type, co
 // buildEntry evaluates an entry's record; a keyed list's key field is its key.
 func (r *run) buildEntry(d *syntax.EntryDecl, t types.Type, coll *types.Collection, at *vpath) *value.Record {
 	elem, keyed, _ := collectionOf(t)
-	k := entryKey(d.Key)
+	k := EntryKey(d.Key)
 	ident := &value.Identity{Coll: coll, Key: k, Retired: d.Mods != nil && d.Mods.Retired.Valid()}
 	blank := r.newRecord(elem, ident, r.entryProv(d.Key, d.Value))
 	rec, ok := r.fillRecord(blank, elem, d.Value, d, at.entry(k)).(*value.Record)
@@ -93,8 +93,8 @@ func (r *run) buildEntry(d *syntax.EntryDecl, t types.Type, coll *types.Collecti
 	return rec
 }
 
-// entryKey is the key an entry declaration writes: a word or an integer.
-func entryKey(k syntax.EntryKey) value.Key {
+// EntryKey is the key an entry declaration writes: a word or an integer; lint reads the same one.
+func EntryKey(k syntax.EntryKey) value.Key {
 	switch x := k.(type) {
 	case *syntax.Ident:
 		return value.Key{S: x.Name}
@@ -106,7 +106,7 @@ func entryKey(k syntax.EntryKey) value.Key {
 
 // keyFieldValue is a keyed-list element's key field its entry key gives (TYPES.md §9.3).
 func (r *run) keyFieldValue(f *types.Field, key syntax.EntryKey) value.Value {
-	k := entryKey(key)
+	k := EntryKey(key)
 	p := r.prov(key, value.ProvLiteral)
 	switch b := f.Type.Base().(type) {
 	case *types.EnumType:

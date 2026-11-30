@@ -91,7 +91,7 @@ func scanFile(f *syntax.File) *fileSyntax {
 			named[t] = name
 		}
 		if t, isType := n.(syntax.Type); isType {
-			out.types = append(out.types, typeAt{t: t, w: written{decl: declSpan(f, named[t], t), typ: f.Span(t), arg: f.Span(argOf(t))}})
+			out.types = append(out.types, typeAt{t: t, w: written{decl: eval.DeclSpan(f, named[t], t), typ: f.Span(t), arg: f.Span(argOf(t))}})
 		}
 		return true
 	})
@@ -133,14 +133,6 @@ func declared(n syntax.Node) (*syntax.Ident, syntax.Type) {
 		return d.Name, d.Type
 	}
 	return nil, nil
-}
-
-// declSpan covers a declaration's name and type, `label: String(1..)` (ERRORS.md §1.5 source).
-func declSpan(f *syntax.File, name *syntax.Ident, t syntax.Type) source.Span {
-	if name == nil {
-		return f.Span(t)
-	}
-	return f.Span(name).Cover(f.Span(t))
 }
 
 // argOf is the part of a written refinement E3204 and E3206 quote: the range or the predicate.

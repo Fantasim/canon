@@ -16,7 +16,7 @@ type enumView struct {
 	Strconv, Slices, Strings                                                          string
 	Names, Wires, Keys, ByWire, CodeKeys, Members, Numbers, ByCode                    string
 	Retired, Flags, Value, Search, FlagRetired                                        string // Retired(): its name, the flag string, the receiver's index value, the sorted table it is searched in
-	Index, CodeIndex, Wide, First, Found, ByWireElem, Item                            string // a value's index, a code's, the type both are compared as, the first dense code, the member Parse finds at the by-wire index i, the by-wire element type, what Members yields for m
+	Index, CodeIndex, CodeArg, Wide, First, Found, ByWireIdx, Item                    string // a value's index, a code's, the name of FromCode's parameter, the type both are compared as, the first dense code, the member Parse finds at the by-wire index i, the by-wire index type, what Members yields for m
 	Sparse, Named                                                                     bool   // the codes are searched in their sorted table; an opened enum has a names table
 }
 
@@ -28,11 +28,11 @@ func (g *gen) enumView(s *enumSpec) enumView {
 		zero, value = fmt.Sprintf(idZeroFormat, s.name), selfPosition
 	}
 	v := enumView{
-		Name: s.name, Parse: g.names.ParseName(s.name), FromCode: g.names.FromCodeName(s.name), Arg: s.parseArg, Codes: s.codes, Zero: zero,
+		Name: s.name, Parse: g.names.ParseName(s.name), FromCode: g.names.FromCodeName(s.name), Arg: s.parseArg, Codes: s.codes, CodeArg: codeParam, Zero: zero,
 		Slices: g.use(slicesPkg, slicesPkg),
 		Names:  table(ir.GoTableNames), Wires: table(ir.GoTableWires), Keys: table(ir.GoTableKeys), ByWire: table(ir.GoTableByWire), CodeKeys: table(ir.GoTableCodes),
 		Members: table(ir.GoTableMembers), Numbers: table(ir.GoTableNumbers), ByCode: table(ir.GoTableByCode),
-		Retired: ir.GoRetired, Value: value, FlagRetired: string(flagRetired), ByWireElem: smallestUint(len(s.consts)),
+		Retired: ir.GoRetired, Value: value, FlagRetired: string(flagRetired), ByWireIdx: smallestUint(len(s.consts)),
 		Wide: goUint, Index: fmt.Sprintf(convFormat, goUint, value), First: s.first, Sparse: s.codes != "" && s.first == "", Named: !s.wiresAreNames,
 		Item: memberItem(s, table(ir.GoTableKeys)),
 	}

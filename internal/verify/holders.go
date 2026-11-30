@@ -51,7 +51,7 @@ func letHolders(prog *check.Program) map[eval.Root]source.Span {
 	for _, pkg := range prog.Packages {
 		for _, obj := range pkg.Decls {
 			if d, ok := obj.Decl().(*syntax.LetDecl); ok && d.Type != nil && obj.File() != nil {
-				out[eval.Root{Pkg: pkg.Path, Name: obj.Name()}] = declSpan(obj.File(), d.Name, d.Type)
+				out[eval.Root{Pkg: pkg.Path, Name: obj.Name()}] = eval.DeclSpan(obj.File(), d.Name, d.Type)
 			}
 		}
 	}
@@ -108,7 +108,7 @@ func (s *sources) addFields(f *syntax.File, fields []*types.Field, body *syntax.
 			continue
 		}
 		if i := slices.IndexFunc(fields, func(tf *types.Field) bool { return tf.Name == d.Name.Name }); i >= 0 {
-			s.fields[fields[i]] = declSpan(f, d.Name, d.Type)
+			s.fields[fields[i]] = eval.DeclSpan(f, d.Name, d.Type)
 		}
 	}
 }

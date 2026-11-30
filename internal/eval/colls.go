@@ -251,7 +251,7 @@ func (e *Evaluator) fieldSite(f *types.Field, t types.Type) site {
 	file := e.declFile(t)
 	for _, it := range fieldDecls(t) {
 		if d, ok := it.(*syntax.FieldDecl); ok && d.Name.Name == f.Name && file != nil && d.Type != nil {
-			s = site{decl: file.Span(d.Name).Cover(file.Span(d.Type)), has: true}
+			s = declSite(file, d.Name, d.Type)
 		}
 	}
 	e.sites[f] = s

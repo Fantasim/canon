@@ -35,7 +35,7 @@ func (b *Bag) distinct() tallied {
 		k := keyOf(b.files, &all[i])
 		if _, dup := t.seen[k]; !dup {
 			t.seen[k] = struct{}{}
-			t.counts.add(k.severity)
+			t.counts.Add(k.severity)
 		}
 	}
 	t.n = len(all)

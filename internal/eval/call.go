@@ -240,16 +240,20 @@ func (r *run) params(d *syntax.FnDecl, ft *types.FuncType, args []value.Value) b
 	return true
 }
 
+// DeclSpan covers a declaration's name and type, `label: String(1..)`, or the type alone without a name (ERRORS.md §1.5 source); verify names its holders the same way.
+func DeclSpan(f *syntax.File, name *syntax.Ident, t syntax.Type) source.Span {
+	if name == nil {
+		return f.Span(t)
+	}
+	return f.Span(name).Cover(f.Span(t))
+}
+
 // declSite is the site of a declaration `name: Type`, or of a written type alone.
 func declSite(f *syntax.File, name *syntax.Ident, t syntax.Type) site {
 	if f == nil || t == nil {
 		return site{}
 	}
-	sp := f.Span(t)
-	if name != nil {
-		sp = f.Span(name).Cover(sp)
-	}
-	return site{decl: sp, has: true}
+	return site{decl: DeclSpan(f, name, t), has: true}
 }
 
 // fnName names a frame (API.md F13): the function, `Record.m`, a case's `V.c.m`, a variant-level `V.m` (TYPES.md §12.1).

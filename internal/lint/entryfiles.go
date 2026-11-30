@@ -83,7 +83,7 @@ func (p *pass) offIn(pkg *check.Package, f *syntax.File, let *syntax.LetDecl, en
 		if !ok || e.Table == nil || e.Table.Name != let.Name.Name || p.broken.nodes[e] {
 			continue
 		}
-		rec := entries[entryKey(e.Key)]
+		rec := entries[eval.EntryKey(e.Key)]
 		if rec == nil {
 			continue
 		}
@@ -118,17 +118,6 @@ func (p *pass) entriesOf(pkg *check.Package, let *syntax.LetDecl) map[value.Key]
 		}
 	}
 	return out
-}
-
-// entryKey is the key an entry declaration writes: a word or an integer.
-func entryKey(k syntax.EntryKey) value.Key {
-	switch x := k.(type) {
-	case *syntax.Ident:
-		return value.Key{S: x.Name}
-	case *syntax.IntLit:
-		return value.Key{I: x.Value.Int64(), IsInt: true}
-	}
-	return value.Key{}
 }
 
 // placer is the Placer of this pass, made on first use: its host evaluates a default a template reads.

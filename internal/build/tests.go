@@ -314,13 +314,7 @@ func truncation(ts []diag.Truncation, over []diag.Finding) []diag.Truncation {
 	}
 	for _, x := range over {
 		t.Package = x.Package
-		switch x.Severity {
-		case diag.Error:
-			t.Errors++
-		case diag.Warning:
-			t.Warnings++
-		case diag.Runtime:
-		}
+		t.Add(x.Severity)
 	}
 	return []diag.Truncation{t}
 }
