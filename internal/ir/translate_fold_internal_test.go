@@ -451,8 +451,7 @@ func tfRange(of types.Type) types.Type {
 	return &types.Refined{Of: of, Range: &types.Bound{HasHi: true, HiIncluded: true}}
 }
 
-// CODEGEN.md §5.10 (GEN-TAUTOLOGY): a self-assignment is written as its check when its store applies one, the var having
-// no written type its value was checked against: a Duration, a sized integer, a range refinement (CONFORMANCE.md §2.3).
+// CODEGEN.md §5.10 (GEN-TAUTOLOGY): a self-assignment that checks is written as its check.
 func TestSelfEvidentChecksItself(t *testing.T) {
 	t.Parallel()
 	inferred, written := &syntax.VarStmt{}, &syntax.VarStmt{Type: &syntax.NamedType{}}
@@ -491,8 +490,7 @@ func TestSelfEvidentChecksItself(t *testing.T) {
 	}
 }
 
-// EVALUATION.md §4.3, CONFORMANCE.md §2.3: a written type's store checks a sized integer, a Float32, a Duration or a
-// refinement, an optional's value included (checked when present).
+// EVALUATION.md §4.3, CONFORMANCE.md §2.3: a written optional of a checked type checks its value.
 func TestStoreChecksWrittenOptional(t *testing.T) {
 	t.Parallel()
 	opt := func(ty types.Type) types.Type { return &types.OptionalType{Elem: ty} }

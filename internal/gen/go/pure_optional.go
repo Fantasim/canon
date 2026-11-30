@@ -270,9 +270,7 @@ func (t *tr) checkPresent(local, ok, checked string, b *lines) {
 	b.add(closeBrace)
 }
 
-// assignOptional stores an optional scalar into its var's two locals, checked at the var's type when present. The var's
-// own value, a self-assignment whose store checks (CODEGEN.md §5.10 (GEN-TAUTOLOGY)), is not stored back, which vet
-// refuses: it is only checked, unconditionally when it is the var narrowed present, whose presence is then already true.
+// assignOptional stores an optional into its var's two locals, checked when present (CODEGEN.md §5.10).
 func (t *tr) assignOptional(s *ir.AssignStmt, target *binding, b *lines) {
 	v := t.optional(s.Value, b)
 	ok := target.okLocal

@@ -2,6 +2,7 @@ package ir_test
 
 import (
 	"fmt"
+	"github.com/fantasim/canonlang/internal/diag"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -35,6 +36,9 @@ type conformRun struct {
 	fns     []string
 	signals []fnSignal
 }
+
+// e3201 is the storage-range code a checked store signals (TYPES.md §7.2).
+var e3201 = string(diag.E3201.Def().Code)
 
 // fnSignal is a fn one of whose conformance vectors expects code: its Go test holds it, and every target then signals it.
 type fnSignal struct {

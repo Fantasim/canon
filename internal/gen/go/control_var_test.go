@@ -127,9 +127,7 @@ func (c *ctl) checkedFns() []spec {
 	}
 }
 
-// optSelf is `var o = if c { d + d } else { none }`, then `o = o`, narrowed present first when narrowed: a self-assignment whose
-// store checks is written as its check alone, the Duration range when present (E3201), never `o, oOk = o, oOk`, which vet
-// refuses (CODEGEN.md §5.10 (GEN-TAUTOLOGY)).
+// optSelf is a self-assigned optional Duration local whose check is kept (CODEGEN.md §5.10).
 func (c *ctl) optSelf(name string, narrowed bool) spec {
 	od := optT(durT)
 	o := &ir.LocalRef{T: od, Name: "o"}
