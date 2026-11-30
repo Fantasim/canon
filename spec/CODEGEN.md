@@ -1929,7 +1929,8 @@ but the tools of §9 refuse it in the code written (`go vet`'s `bools` and `assi
 `-Wtautological-compare`, `-Wtautological-overlap-compare`, `-Wtautological-negation-compare` and
 `-Wself-assign`), so every target writes what it decides instead. A *plain read* is a parameter, a
 local, a loop variable, an optional narrowed to its value, or a field of one of these, read without an
-optional step or a call; a *fault-free* expression is a plain read, a literal, an enum member, or a
+optional step or a call; a precomputed method read of `self` or of a structured parameter is one too, since
+the pure function receives its stored value as a parameter (CONFORMANCE.md §2.3); a *fault-free* expression is a plain read, a literal, an enum member, or a
 comparison, `not`, `and`, `or` or `if` expression of fault-free expressions, a presence test or a
 variant test (`is`) of a plain read or of a read of `self` or a structured parameter (`o == none`,
 `v is dot`), or an exact widening of a fault-free one (`Float(f32)`): nothing in it can signal, so dropping it
@@ -1954,7 +1955,10 @@ the body as written:
   are `e`; with the literal on the right, `e or true` is `true` and `e and false` is `false` when `e` is
   fault-free, and `e or false` and `e and true` are always `e`.
 - An assignment whose value is the same plain read as its target, or its target itself when that is
-  an optional local (narrowed or not), is not written.
+  an optional local (narrowed or not), is not written when it applies no check: the target has a
+  written type its value was checked against when stored, or its type carries none (an assignment
+  that checks, such as a `Duration` local without a written type, is written as its check, which no
+  tool refuses, and may signal).
 
 Folds apply innermost first and again over their own result, so one can make its parent fold; a
 folded condition of an `if` or a `match` on a `Bool` keeps its branches, each written as before.
