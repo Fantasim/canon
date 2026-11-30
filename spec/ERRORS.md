@@ -85,7 +85,7 @@ The rendered message is `Finding.Message` (API.md §4.1); the path prefix, the l
 | `Chain` | `[]string` | the elements as `Name`, joined by ` -> ` (a cycle lists its first element again at the end) |
 | `Type` | `diag.TypeArg` | the canonical type text (`types.Type.String()`, API.md `TypeInfo.Expr`) |
 | `Types` | `[]diag.TypeArg` | the elements as `Type`, joined by `, ` |
-| `Value` | `diag.ValueArg` | the canonical text form (STDLIB.md §9): strings quoted, durations as `1m30s`; a literal prints its value's canonical text, never its spelling (`1_000` is `1000`, `0xFF` is `255`), in full; only a float literal no binary64 holds prints as written, with its value's sign (DECISIONS 585); a key (a collection key, a ref's target, an amend segment or selector written as a word) prints by its key type: a `String` key or a table key quoted, an enum key as its member name, an integer as its decimal (DECISIONS 31) |
+| `Value` | `diag.ValueArg` | the canonical text form (STDLIB.md §9): strings quoted, durations as `1m30s`; a literal prints its value's canonical text, never its spelling (`1_000` is `1000`, `0xFF` is `255`), in full; only a float literal no binary64 holds prints as written, with its value's sign (DECISIONS 585); a key (a collection key, a ref's target, an amend segment or selector written as a word) prints by its key type: a `String` key or a table key quoted, an enum key as its member name, an integer as its decimal, whose ref chain is followed to its leaf key (TYPES.md §9.1, DECISIONS 31, 456); a key inside a value path (`entry {table}.{key}`) or inside source text a message suggests (`retired {key} {{ … }}`) is a `Name`, written as source |
 | `Expr` | `source.Span` | the source text of the span, each run of whitespace (line breaks included) replaced by one space |
 | `Int` | `int64` | decimal, `-` for a negative number, no separators |
 | `Rune` | `rune` | `U+` and at least four upper-case hexadecimal digits (`U+001F`) |
@@ -997,7 +997,7 @@ Owner: TYPES.md, WIRE.md.
 | E3027 | notValueTyped | name:Name, kind:Kind, expected:Type | `{name} is not a value ({kind}): write a key of type {expected}` |
 | E3027 | valueRefLiteral | name:Name, expected:Type, found:Type, key:Type | `{name} has type {found}, not {expected}: write the key as a literal of type {key}` |
 | E3028 | - | typ:Type | `{typ} is a type, but only a union's first alternative may be one: write a string literal, or a variant for a choice of types` |
-| E3101 | - | key:Name, table:Name, first:Loc | `duplicate key {key} in {table} (first at {first})` |
+| E3101 | - | key:Value, table:Name, first:Loc | `duplicate key {key} in {table} (first at {first})` |
 | E3102 | key | key:Value, first:Loc | `key {key} is used twice (first at {first})` |
 | E3102 | code | code:Int, first:Loc | `code {code} is used twice (first at {first})` |
 | E3102 | stable | value:Value, first:Loc | `@stable value {value} is used twice (first at {first})` |
@@ -1198,8 +1198,8 @@ Owner: LOCK.md.
 | E6002 | unretire | kind:Kind, holder:Name | `retired {kind} {holder} cannot come back` |
 | E6002 | renumber | member:Name, code:Int | `{member} renumbered: code {code} is locked` |
 | E6002 | codeTaken | code:Int, member:Name | `code {code} belongs to {member}` |
-| E6002 | changed | field:Name, key:Name, previous:Value, renamed:Value | `stable value {field} of {key} changed from {previous} to {renamed}` |
-| E6002 | valueTaken | value:Value, field:Name, key:Name | `value {value} of {field} belongs to {key}` |
+| E6002 | changed | field:Name, key:Value, previous:Value, renamed:Value | `stable value {field} of {key} changed from {previous} to {renamed}` |
+| E6002 | valueTaken | value:Value, field:Name, key:Value | `value {value} of {field} belongs to {key}` |
 | E6002 | conflict | value:Name, a:Text, b:Text | `canon.lock holds two facts for {value}: {a} and {b}` |
 | E6003 | table | - | `stable table must be the whole type of a top-level let` |
 | E6003 | field | - | `@stable needs a field of the element of a stable table` |
