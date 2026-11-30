@@ -10,18 +10,17 @@ releases: [releases.md](releases.md). `main` is the only branch (unmerged agent 
 
 ## Current focus
 
-**v0.4, formulas** ([ADR-0027](decisions/0027-v04-formulas.md), decision-complete; language `canon: "0.2"`).
-Paused 2026-11-28 22:00: about 103 of about 108 ADR units are on `main` (28 landed this run, incl. all of §26.1:
-Sovereign ask 1 `emit cpp { mode: defines }` done; FUZZ-V04 done, the formula fuzzer with no exclusion left).
-Owed units landed: TS-LETPATHFOREIGN, GO-NOTIS, F32-FOLDTEXT, CHECK-CONSTKEYFOLD, IR-LETPATHFINITE, DRAFT-UNDOALL,
-FOLD-MERGEDBROKEN, EDIT-WAYRECHECK, GO-F32CONST, TS-CONSTCOND, IR-FUZZV04, CPP-OWED (with IR-OWED).
-**Stopped mid-flight (resume each):** gate b39 (TESTKIT-CXXTMP + CPP-LISTMATCH, both accepted; branch `gate-b39` in
-the fixed worktree `.claude/worktrees/gate`) — rerun it; GUIDE round 2 (`guide`, in re-review); DIAG-VALUEQUOTE round 3
-(`diag-valuequote`, wip `d2b3df06`, unverified); LOAD-LETPATHKEY B1/B2 (`load-letpathkey`, wip `e5d7f5b9`, unverified).
-**Remaining:** those four; then TIDY (its list in the 11-28 log), CLEANUP, LANG-02, and the §23 release (S4 gates).
-**Resume from:** [log 11-28](decisions/log-2026-11-28.md) ("What remains", then every later entry), with
-[log 11-27](decisions/log-2026-11-27.md); earlier: [11-22](decisions/log-2026-11-22.md), [11-23](decisions/log-2026-11-23.md).
-The [11-24 pause](handoff/2026-11-24-v040-pause.md) and [v040-status](handoff/2026-11-23-v040-status.md) are superseded.
+**v0.4, formulas** ([ADR-0027](decisions/0027-v04-formulas.md); language `canon: "0.2"`, LANG-02 `a7f69aed`).
+**Every unit is on `main`** (2026-11-30): all ADR units, the owed units, TIDY (the log's list and ADR §22.2's rows:
+GEN-TAUTOLOGY, TIDY-E9008, TIDY-EDITNITS, TIDY-FIXEDLOCALS, LOAD-LETPATHKEY, TIDY-NITS, TIDY-IR), CLEANUP and LANG-02;
+DECISIONS 598-602 written. Gates b39-b46 green; gates now run internal/ir and internal/gen/cpp alone
+(`/var/tmp/canon-v040/gate.sh`): under load both can exceed `make check`'s 30-minute timeout.
+**Now:** the §23 release: `make check` on clean `main`, the long gates one at a time (stress, fuzzers, progen-nightly,
+fuzz-formulas on 3 seeds, fuzz-reader, fma-scan, bench A/B, scale and conform benches), cross-platform, the 0.4.0
+candidate, the Resource dry run (RD_PATCH: Resource's `canon: "0.2"` and the `column` table reshape), release notes
+and the Sovereign reply. Louis pushes and tags.
+**Resume from:** [log 11-30](decisions/log-2026-11-30.md) (its last entries), then ADR-0027 §23.
+Earlier: [11-28](decisions/log-2026-11-28.md), [11-27](decisions/log-2026-11-27.md).
 **Next for the Sovereign sessions:** the pin moved (Resource's pre-push and Scripts' `lib/canon_gate.sh` pin 0.2.0;
 Resource `23d54ac6`); the v0.3 reply's migrations remain (Go: wiki 5, monitoring 3, trello 2 sites; TS: admin 1,
 monitoring 3; Source: 70 `...FileFile` call sites; Resource: the `WindowIds.h` defines, `expect package` for its
