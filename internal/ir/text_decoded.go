@@ -16,7 +16,7 @@ func TextDecoded(p *Package, e *Emit) []*ExportFn {
 
 // textDecodable reports a readable @text result (readableResults) e's decoders read: every package it reaches, enums and ref targets included, has an emit of e's target e's copy uses (usableEmit), and every class of another package it reaches is read by the very checks stage E applies to a types-mode reader of that target (foreignReadable), so that a result they would refuse only goes without a decoder.
 func textDecodable(p *Package, e *Emit, fn *ExportFn) bool {
-	for pkg := range textReached(p, []*ExportFn{fn}) { //canon:unordered a conjunction: any order gives the same verdict
+	for pkg := range textReached(p, []*ExportFn{fn}, e.Target == TargetGo) { //canon:unordered a conjunction: any order gives the same verdict
 		if !usableEmit(p, pkg, e.Target) {
 			return false
 		}

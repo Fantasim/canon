@@ -22,7 +22,7 @@ func (s *stage) textImports(u *unit, have []*PackageRef) []*PackageRef {
 		listed[r.Name] = true
 	}
 	var tentative []*PackageRef
-	for _, pkg := range slices.Sorted(maps.Keys(textReached(u.p, readableResults(u.p)))) {
+	for _, pkg := range slices.Sorted(maps.Keys(textReached(u.p, readableResults(u.p), goSite(sites)))) {
 		if dep := s.units[pkg]; dep != nil && !listed[pkg] {
 			tentative = append(tentative, &PackageRef{Name: pkg, Dir: dep.p.Dir, Emits: targetEmits(dep.p.Emits, sites)})
 		}
@@ -43,7 +43,12 @@ func (s *stage) decidedReach(u *unit, sites []*emitSite, imports []*PackageRef) 
 		fns = append(fns, TextDecoded(s.view(u, es), es.e)...)
 	}
 	u.p.Imports = saved
-	return textReached(u.p, fns)
+	return textReached(u.p, fns, goSite(sites))
+}
+
+// goSite reports a go emit among sites: only Go holds a let path's key as its field package's id type (CODEGEN.md §2.8).
+func goSite(sites []*emitSite) bool {
+	return slices.ContainsFunc(sites, func(es *emitSite) bool { return es.e.Target == TargetGo })
 }
 
 // targetEmits are the emits, every copy, of the targets of sites.
@@ -61,15 +66,15 @@ func readableResults(p *Package) []*ExportFn {
 	})
 }
 
-// textReached are the packages but p whose types or collections the results of fns hold, at any depth.
-func textReached(p *Package, fns []*ExportFn) map[string]bool {
+// textReached are the packages but p whose types or collections the results of fns hold, at any depth; goLets counts the field package of a let path's key, which only a Go key holds.
+func textReached(p *Package, fns []*ExportFn, goLets bool) map[string]bool {
 	out := map[string]bool{}
 	w := newWalker(nil, func(t *TypeRef) {
 		if t.Named != nil {
 			out[PkgOf(t.Named)] = true
 		}
 		if t.Ref != nil && t.Ref.Coll == types.CollLet {
-			out[letRefPkg(t.Ref)] = true
+			out[letRefPkg(t.Ref, goLets)] = true
 		}
 	})
 	for _, fn := range fns {
@@ -81,12 +86,12 @@ func textReached(p *Package, fns []*ExportFn) map[string]bool {
 	return out
 }
 
-// letRefPkg is the package a ref into a let's collection reaches: the let's, or for a let path, which names nothing of the let's package, the package declaring its table field, whose id type a Go key has ("" for a keyed list's; CODEGEN.md §2.8, §4.2, §5.8).
-func letRefPkg(r *RefTarget) string {
+// letRefPkg is the package a ref into a let's collection reaches: the let's, or for a let path, which names nothing of the let's package, the package declaring its table field, whose id type a Go key has ("" for a keyed list's, and for any other target's; CODEGEN.md §2.8, §4.2, §5.8).
+func letRefPkg(r *RefTarget, goLets bool) string {
 	switch {
 	case len(r.Path) == 0:
 		return r.Pkg
-	case r.Keyed:
+	case r.Keyed || !goLets:
 		return ""
 	}
 	return r.FieldPkg

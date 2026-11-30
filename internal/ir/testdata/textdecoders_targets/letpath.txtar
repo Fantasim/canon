@@ -1,0 +1,59 @@
+CODEGEN.md §2.8, DECISIONS 340, 363: a @text result holding a ref through a let path reaches the package declaring the table field only as a Go key's id type, so a's cpp and ts types emits decode it (DecodeRowsFile, decodeRowsFile and parseRowsFile) though that package, lprb, has only a go emit and the let's package, lprl, none; formerly no cpp or ts emit of a wrote them.
+-- lprb/lprb.canon --
+/// B.
+package lprb
+
+/// A row of the table field.
+record Q {
+  /// A number.
+  w: Int
+}
+
+/// The collections.
+record Bag {
+  /// Table rows.
+  rows: table Q
+}
+
+/// The holder.
+record Holder {
+  /// Its bag.
+  bag: Bag
+}
+
+emit go { out: "@features/lprb/go", package: "lprb", mode: types }
+-- lprl/lprl.canon --
+/// L.
+package lprl
+
+import lprb { Bag, Holder }
+
+/// The holder, the let every path starts from.
+let h: Holder = Holder { bag: Bag { rows: { x { w: 1 } } } }
+-- lpa/lpa.canon --
+/// A.
+package lpa
+
+import lprl { h }
+
+/// A row holding a ref through the let path.
+record Row {
+  /// A table row.
+  t: ref h.bag.rows
+}
+
+/// The rows.
+@text("rows.json")
+export fn rows() -> [Row] { return [{ t: x }] }
+
+emit go { out: "@features/lpa/go", package: "lpa", mode: types }
+emit cpp { out: "@features/lpa/cpp", namespace: "lpa", mode: types }
+emit ts { out: "@features/lpa/a.ts", mode: types }
+emit text { out: "out/a" }
+-- plan.txt --
+== lprb @features/lprb/go: decoders []
+== lpa @features/lpa/go: decoders [DecodeRowsFile]
+== lpa @features/lpa/cpp: decoders [DecodeRowsFile]
+== lpa @features/lpa/a.ts: decoders [decodeRowsFile parseRowsFile] imports []
+== lpa out/a: decoders []
+0 errors, 0 warnings in 3 packages (…)
