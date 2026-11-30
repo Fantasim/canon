@@ -7156,3 +7156,40 @@ round 2", "PS1 review", "PS2 round 2"):
      read. Reason (v0.4 run, EVAL-TSBIG): an exact expectation for an unsafe number read is one no
      target can meet, and a plain function copying a record with a 2^60 leaf already threw
      `E8303` in TypeScript where the evaluator expected the record.
+
+598. **E9008 `stopped`: a function no test reaches because a test stopped (CONFORMANCE.md §6.1;
+     EVALUATION.md §10.4, §12.2; ERRORS.md E9008; follows 571, 592).** When a translated method,
+     or a function with a structured parameter, gets no test call and a test of its package
+     stopped (a hard error or a poisoned read outside every `expect`, silenced by taint or not; or
+     the package's budget running out during it, in an `expect` or while its kept literals are
+     judged, or before it), the finding is `E9008` `stopped`, naming the first such test in
+     declaration order (files in path order, then source order), and pointing to `canon test`
+     for the cause. A broken test still suppresses `E9008`. Reason (v0.4 run, TIDY): check and
+     build show no test finding, so "add one" was wrong when a call lay past the stop.
+
+599. **A ref through a `let` path is a key only, and reaches no package by its target (CODEGEN.md
+     §2.8, §5.8; IMPLEMENTATION-PLAN.md §4.5; follows 315, 481, 567).** No loader resolves it or
+     checks it against its target, in a class of its package or a reader of another package's
+     class; the evaluator alone judges its key (`E3501`). Its key has the key type (a string for
+     a table field). An emit holding one reaches no package by it, except that a go emit reaches
+     the package declaring the field's record (read through aliases, applied records and
+     type-function expansion), whose `<id type>` Go gives the key: `ir.RefTarget.FieldPkg`
+     carries it (§4 review rule). Reason (v0.4 run, LOAD-LETPATHKEY): readers wrote getters and
+     id enums that do not exist, Go qualified the key with the let's package, and the let's
+     package was refused with `E8004` though nothing of it is named.
+
+600. **Generator-fixed C++ locals are plan names; standard names are no define names (CODEGEN.md
+     §7.9; ERRORS.md E8005, E8011; follows 213, 551, 566).** A local or parameter whose name the
+     C++ generator fixes outside translated bodies is a `foreignFixed` plan name of the emits
+     whose code writes it; `s<N>` and `loop<N>` join `t<N>` and `n<N>`, judged by pattern; a local
+     built on a member's Canon name is `foreignDerived`; a `.gen.cpp`-only local is judged too.
+     `E8011` `reserved` refuses a define name that is a standard-library identifier generated code
+     writes. Reason (v0.4 run, TIDY): such a define broke generated C++ at compile time with no
+     finding.
+
+601. **A failure the way-out trial meets is the request's error (API.md W5; amends 591).** A
+     failure the trial meets, in its own `Apply` without the layer or in the workspace re-check
+     (I/O, a closed project, an internal error, cancellation; for a Draft, a failure building or
+     checking its trial's Undo), is returned as `Edit` would return it, an operation it names
+     being the refused one, never a withheld way out. Reason (v0.4 run, TIDY): the trial
+     withheld the way out with an empty `Detail` on such failures.
