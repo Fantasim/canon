@@ -63,15 +63,3 @@ func (g *gen) valueWalks(t ir.TypeRef) bool {
 	}
 	return false
 }
-
-// rootKey is the class of a value's rows (a table or keyed list) or of the value itself.
-func rootKey(v *ir.Value) any {
-	t := v.Type
-	if t.Kind != types.Record && t.Elem != nil {
-		t = *t.Elem
-	}
-	if t.Kind == types.Record && t.Named != nil {
-		return t.Named
-	}
-	return nil
-}

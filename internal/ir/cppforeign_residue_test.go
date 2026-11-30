@@ -14,8 +14,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/check"
 	cppruntime "github.com/fantasim/canonlang/internal/gen/cpp/runtime"
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 )
 
@@ -47,6 +49,9 @@ var (
 	planPrefixes = strings.Fields("k by")                       // what the plan puts before an upper-cased Canon name: a constant or table, a FindBy index (CODEGEN.md §3.3, §5.9)
 	planSuffixes = strings.Fields("_ref Ref Keys Values Value") // what the plan appends to a Canon name: a resolved slot, a FindBy index, a define value (CODEGEN.md §5.8, §5.9)
 )
+
+// emitOptionWords are the option names of an emit declaration (CODEGEN.md §2.1).
+var emitOptionWords = []string{check.OptOut, check.OptMode, check.OptPackage, check.OptNamespace, check.OptValues, check.OptOpen}
 
 // scope is what explains a declared name in one generated file: the plan's names (none for a golden), the Canon words of its sources, the classes and enums the files of its emit declare, and the member locals of its plan.
 type scope struct {
@@ -272,10 +277,10 @@ func declaredClasses(files []ir.File) map[string]bool {
 	return out
 }
 
-// addWords adds the identifiers of text to out.
+// addWords adds the identifiers of text to out, but the Canon keywords and the emit option words, which a source holds whatever a generator names its locals.
 func addWords(out map[string]bool, text string) {
 	for _, w := range reCppToken.FindAllString(text, -1) {
-		if reIdent.MatchString(w) {
+		if reIdent.MatchString(w) && syntax.LookupWord(w) == syntax.TokIdent && !slices.Contains(emitOptionWords, w) {
 			out[w] = true
 		}
 	}

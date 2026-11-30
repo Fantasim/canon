@@ -339,7 +339,7 @@ func (u *ForeignUse) classPkg(c any) string {
 		return ""
 	}
 	if t, ok := c.(Type); ok {
-		return pkgOf(t)
+		return PkgOf(t)
 	}
 	return ""
 }

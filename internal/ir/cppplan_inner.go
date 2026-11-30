@@ -241,7 +241,7 @@ func vectorInputs(fn *ExportFn) []vectorInput {
 		out = append(out, vectorInput{r.Name, r.Type})
 	}
 	for _, p := range fn.Params {
-		if !structured(p.Type) {
+		if !Structured(p.Type) {
 			out = append(out, vectorInput{p.Name, p.Type})
 		}
 	}

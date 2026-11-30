@@ -178,7 +178,7 @@ func (pl *CppNamePlan) reachedClasses(t TypeRef, seen map[any]bool, out []any) [
 			continue
 		}
 		seen[c] = true
-		if pkgOf(c.(Type)) != pl.p.Name && !slices.Contains(out, c) {
+		if PkgOf(c.(Type)) != pl.p.Name && !slices.Contains(out, c) {
 			out = append(out, c)
 		}
 		for _, cc := range classAndCases(c) {

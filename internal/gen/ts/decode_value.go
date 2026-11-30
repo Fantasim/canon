@@ -189,7 +189,7 @@ func (g *gen) decClass(named ir.Type, raw, path string) string {
 
 // readerName is this file's private reader of a record, variant or dependent type: read<T> for this package's, the plan's read_<alias>_<T> for another package's (ir.TSReaderName; CODEGEN.md §2.8; log-2026-10-06 "TS reader names").
 func (g *gen) readerName(t ir.Type) string {
-	if pkgOf(t) != g.p.Name {
+	if ir.PkgOf(t) != g.p.Name {
 		return ir.TSReaderName(t)
 	}
 	return readPrefix + typeName(t)
@@ -348,7 +348,7 @@ func (g *gen) decKey(t ir.TypeRef, raw, path string, c decCtx) string {
 
 // need marks a class as read by a decoder; another package's is kept in the order it was needed.
 func (g *gen) need(t ir.Type) {
-	if !g.decoded[t] && pkgOf(t) != g.p.Name {
+	if !g.decoded[t] && ir.PkgOf(t) != g.p.Name {
 		g.needed = append(g.needed, t)
 	}
 	g.decoded[t] = true

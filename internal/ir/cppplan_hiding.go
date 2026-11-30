@@ -42,13 +42,13 @@ func (pl *CppNamePlan) namedIn(t *TypeRef, out map[string]string) {
 	if t == nil {
 		return
 	}
-	if n := t.Named; n != nil && pkgOf(n) == pl.p.Name {
+	if n := t.Named; n != nil && PkgOf(n) == pl.p.Name {
 		out[pl.TypeName(n)] = n.QName()
 	}
 	if v, ok := t.Named.(*Variant); ok && t.Kind == types.Case && t.Case != nil && v.Pkg == pl.p.Name {
 		out[pl.CaseName(v, t.Case)] = v.QName() + qnameSep + t.Case.Name
 	}
-	if t.Ref != nil && t.Ref.Elem != nil && pkgOf(t.Ref.Elem) == pl.p.Name {
+	if t.Ref != nil && t.Ref.Elem != nil && PkgOf(t.Ref.Elem) == pl.p.Name {
 		out[pl.TypeName(t.Ref.Elem)] = t.Ref.Elem.QName()
 	}
 	pl.namedIn(t.Elem, out)

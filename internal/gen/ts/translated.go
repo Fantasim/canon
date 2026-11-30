@@ -52,7 +52,7 @@ func (g *gen) translated(s fnSite) {
 func (g *gen) pureNames(s fnSite) (public, pure string) {
 	if s.rec == nil && s.cs == nil {
 		name := fnName(s.fn)
-		if hasStructured(s.fn) {
+		if ir.HasStructured(s.fn) {
 			return name, pureMark + name
 		}
 		return name, name
@@ -78,7 +78,7 @@ func (g *gen) inputsOf(s fnSite) []input {
 		out = append(out, input{canon: r.Name, name: g.bind(r.Name), t: r.Type, optional: r.Optional, big: fn.BigInt && g.readBig(s, r)})
 	}
 	for _, p := range fn.Params {
-		if structuredType(p.Type) {
+		if ir.Structured(p.Type) {
 			continue
 		}
 		in := input{canon: p.Name, name: g.bind(p.Name), t: p.Type, big: fn.BigInt, param: p}
@@ -193,7 +193,7 @@ func (g *gen) floatBounds(b *types.Bound, binary32 bool) (lo, hi string) {
 	if b.HasHi {
 		hi = g.exactFloat(b.Hi.F, bits)
 		if !b.HiIncluded {
-			hi = g.exactFloat(below(b.Hi.F, binary32), bits)
+			hi = g.exactFloat(ir.NextBelow(b.Hi.F, binary32), bits)
 		}
 	}
 	return lo, hi
@@ -208,12 +208,4 @@ func (g *gen) storeChecks(t ir.TypeRef, r *types.Bound, v string, big bool) stri
 		v = c
 	}
 	return v
-}
-
-// below is the float of the width just under h: the largest value an exclusive bound admits.
-func below(h float64, binary32 bool) float64 {
-	if binary32 {
-		return float64(math.Nextafter32(float32(h), float32(math.Inf(-1))))
-	}
-	return math.Nextafter(h, math.Inf(-1))
 }

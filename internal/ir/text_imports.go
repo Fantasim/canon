@@ -66,7 +66,7 @@ func textReached(p *Package, fns []*ExportFn) map[string]bool {
 	out := map[string]bool{}
 	w := newWalker(nil, func(t *TypeRef) {
 		if t.Named != nil {
-			out[pkgOf(t.Named)] = true
+			out[PkgOf(t.Named)] = true
 		}
 		if t.Ref != nil && t.Ref.Coll == types.CollLet {
 			out[letRefPkg(t.Ref)] = true

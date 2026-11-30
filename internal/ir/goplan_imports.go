@@ -29,7 +29,7 @@ func (pl *GoNamePlan) importUse() *goImportUse {
 		u.ref(&v.Type)
 		u.std[goIter] = u.std[goIter] || IsContainer(v)
 		u.std[goSync] = pl.data == nil
-		if pl.data != nil && goRootClass(v) != nil {
+		if pl.data != nil && GoRootClass(v) != nil {
 			u.mark(goDataImports...)
 			u.std[goAtomic] = u.std[goAtomic] || v.Reload
 		}
@@ -156,8 +156,8 @@ func (u *goImportUse) ref(t *TypeRef) {
 
 // markPkg marks the package of t itself when it is another package's named type, or a table ref of another package, whose key is that table's id type (§5.3, §5.8): for a let path's table field, the package declaring the field (§4.2, RefTarget.FieldPkg).
 func (u *goImportUse) markPkg(t *TypeRef) {
-	if t.Named != nil && pkgOf(t.Named) != u.own {
-		u.pkgs[pkgOf(t.Named)] = true
+	if t.Named != nil && PkgOf(t.Named) != u.own {
+		u.pkgs[PkgOf(t.Named)] = true
 	}
 	r := t.Ref
 	if r == nil || r.Coll != types.CollLet || r.Local || r.Keyed {

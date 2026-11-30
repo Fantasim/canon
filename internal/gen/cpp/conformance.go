@@ -110,7 +110,7 @@ func (g *gen) vectorSet(sc *scope, fn *ir.ExportFn, label, owner, call string) v
 	}
 	for _, p := range fn.Params {
 		switch {
-		case structured(p.Type):
+		case ir.Structured(p.Type):
 		case p.Type.Kind == types.Optional && p.Type.Elem != nil:
 			s.inputs = append(s.inputs, g.newInput(s, own, p.Name, *p.Type.Elem, true))
 		default:
@@ -184,7 +184,7 @@ func (g *gen) vectorTable(w *writer, s vectorSet) {
 func (g *gen) vectorCells(s vectorSet, v *ir.Vector, pools map[string]*pool) []string {
 	values := slices.Clone(v.Recv)
 	for i, a := range v.Args {
-		if i >= len(s.fn.Params) || !structured(s.fn.Params[i].Type) {
+		if i >= len(s.fn.Params) || !ir.Structured(s.fn.Params[i].Type) {
 			values = append(values, a)
 		}
 	}

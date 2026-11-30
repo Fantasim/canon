@@ -65,8 +65,8 @@ func (s *stage) imports(u *unit) []*PackageRef {
 		}
 	}
 	w := newWalker(func(n Type) bool {
-		use(pkgOf(n), n.QName())
-		return pkgOf(n) == u.p.Name
+		use(PkgOf(n), n.QName())
+		return PkgOf(n) == u.p.Name
 	}, func(t *TypeRef) {
 		if t.Ref != nil && t.Ref.Coll == types.CollLet && len(t.Ref.Path) == 0 { // a let path's key names nothing of the let's package (CODEGEN.md §2.8)
 			use(t.Ref.Pkg, t.Ref.Pkg+qnameSep+t.Ref.Value)
@@ -103,8 +103,8 @@ func (s *stage) cppDefinesOf(name string) []string {
 	return names
 }
 
-// pkgOf is the package that declares a named IR type.
-func pkgOf(n Type) string {
+// PkgOf is the package that declares a named IR type.
+func PkgOf(n Type) string {
 	switch x := n.(type) {
 	case *Record:
 		return x.Pkg

@@ -30,7 +30,7 @@ type walk struct {
 // paramRead is the pure argument of a path of a structured parameter, read through its public getters.
 func (g *gen) paramRead(fn *ir.ExportFn, r *ir.Read) string {
 	i, _ := r.Root()
-	if i < 0 || i >= len(fn.Params) || !structured(fn.Params[i].Type) {
+	if i < 0 || i >= len(fn.Params) || !ir.Structured(fn.Params[i].Type) {
 		g.fail(fmt.Errorf("%w: read %s of no structured parameter at %s", ErrMalformed, r.Name, g.at))
 		return cppInvalid
 	}
@@ -193,5 +193,5 @@ func namesClass(fn *ir.ExportFn) bool {
 	if t.Kind == types.Record || t.Kind == types.Variant || t.Kind == types.Ref {
 		return true
 	}
-	return slices.ContainsFunc(fn.Params, func(p *ir.Param) bool { return structured(p.Type) || p.Type.Kind == types.Ref })
+	return slices.ContainsFunc(fn.Params, func(p *ir.Param) bool { return ir.Structured(p.Type) || p.Type.Kind == types.Ref })
 }

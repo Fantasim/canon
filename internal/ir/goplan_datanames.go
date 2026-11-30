@@ -79,7 +79,7 @@ func (pl *GoNamePlan) declareDataContainers(top *nameScope) {
 // declareLoaders declares Load<V> of each emitted value that is not @reload (CODEGEN.md §5.9).
 func (pl *GoNamePlan) declareLoaders(top *nameScope) {
 	for _, v := range pl.emitted {
-		if goRootClass(v) != nil && !v.Reload {
+		if GoRootClass(v) != nil && !v.Reload {
 			pl.declare(top, pl.LoaderName(v), pl.valueOrigin(v), v)
 		}
 	}
@@ -89,7 +89,7 @@ func (pl *GoNamePlan) declareLoaders(top *nameScope) {
 func (pl *GoNamePlan) declareSnapshot(top *nameScope) {
 	var reload []*Value
 	for _, v := range pl.emitted {
-		if v.Reload && goRootClass(v) != nil {
+		if v.Reload && GoRootClass(v) != nil {
 			reload = append(reload, v)
 		}
 	}
@@ -198,7 +198,7 @@ func (pl *GoNamePlan) declareResolvers(top *nameScope) {
 // declareLoads declares load<V> of each emitted value (CODEGEN.md §6.1).
 func (pl *GoNamePlan) declareLoads(top *nameScope) {
 	for _, v := range pl.emitted {
-		if goRootClass(v) != nil {
+		if GoRootClass(v) != nil {
 			pl.declare(top, pl.LoadFunc(v), pl.valueOrigin(v), v)
 		}
 	}

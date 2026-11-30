@@ -25,7 +25,7 @@ func (g *gen) goType(t ir.TypeRef) string {
 	case types.Enum:
 		return g.typeName(t.Named)
 	case types.VariantKind:
-		return g.qualify(typePkg(t.Named), g.kindType(t.Named))
+		return g.qualify(ir.PkgOf(t.Named), g.kindType(t.Named))
 	case types.Record, types.Variant, types.TypeApp:
 		return pointer + g.typeName(t.Named)
 	case types.Case:
@@ -148,7 +148,7 @@ func isFieldRef(r *ir.RefTarget) bool {
 
 // typeName is the Go name of a named type, qualified when another package declares it.
 func (g *gen) typeName(t ir.Type) string {
-	return g.qualify(typePkg(t), g.goName(t))
+	return g.qualify(ir.PkgOf(t), g.goName(t))
 }
 
 // goName is the Go name of a named type in its own package (CODEGEN.md §3.3); anything else is an IR defect.
@@ -208,20 +208,6 @@ func (g *gen) qualify(pkg, name string) string {
 		return name
 	}
 	return g.importPkg(pkg) + dot + name
-}
-
-func typePkg(t ir.Type) string {
-	switch t := t.(type) {
-	case *ir.Record:
-		return t.Pkg
-	case *ir.Enum:
-		return t.Pkg
-	case *ir.Variant:
-		return t.Pkg
-	case *ir.Dependent:
-		return t.Pkg
-	}
-	return ""
 }
 
 // importPkg imports another Canon package's go emit, under its alias `<name>pkg` when its name is a Go predeclared identifier (CODEGEN.md §2.8, §3.4).

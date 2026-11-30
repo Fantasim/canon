@@ -184,7 +184,7 @@ func (g *gen) leaf(res ir.TypeRef, w value.Value, c ir.ResultColumn) (value.Valu
 	if isNone(w) {
 		return nil, false
 	}
-	rec, _ := unwrapOptional(res).Named.(*ir.Record)
+	rec, _ := ir.PresentType(res).Named.(*ir.Record)
 	cur := w
 	for n, seg := range c.Path {
 		r, isRec := cur.(*value.Record)
@@ -225,14 +225,6 @@ func (g *gen) columnCells(c ir.ResultColumn, leaf value.Value, ok bool) []string
 func isNone(v value.Value) bool {
 	_, none := v.(*value.None)
 	return none || v == nil
-}
-
-// unwrapOptional is T of T?, else t itself.
-func unwrapOptional(t ir.TypeRef) ir.TypeRef {
-	if t.Kind == types.Optional && t.Elem != nil {
-		return *t.Elem
-	}
-	return t
 }
 
 // stepValue is the column a step reads: its pure value, or for a lookup's ref its key, through the key getter the record writes (CONFORMANCE.md §2.1: `ref T` as its key; CODEGEN.md §5.8).

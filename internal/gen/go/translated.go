@@ -312,21 +312,13 @@ func (g *gen) floatRangeCall(t ir.TypeRef, b *types.Bound, v string) string {
 		hi = b.Hi.F
 		if !b.HiIncluded {
 			g.exactLit(hi, bits)
-			hi = below(hi, bits)
+			hi = ir.NextBelow(hi, bits == float32Bits)
 			if math.IsInf(hi, 0) {
 				g.failf(ErrMalformed, "an exclusive upper bound with no float below it, in %s", g.at)
 			}
 		}
 	}
 	return g.rtCall(helper, v, g.floatLit(lo, bits), g.floatLit(hi, bits))
-}
-
-// below is the largest float of that width under f, a finite value of that width (the caller checks it before any narrowing).
-func below(f float64, bits int) float64 {
-	if bits == float32Bits {
-		return float64(math.Nextafter32(float32(f), float32(math.Inf(-1))))
-	}
-	return math.Nextafter(f, math.Inf(-1))
 }
 
 // rtCall is a call of an rt helper.

@@ -261,7 +261,7 @@ func (g *gen) isPackageFn(fn *ir.ExportFn) bool { return slices.Contains(g.p.Fns
 // namesConst is the Names table of an enum, imported when another package's.
 func (g *gen) namesConst(e ir.Type) string {
 	name := typeName(e) + namesSuffix
-	if pkg := pkgOf(e); pkg != g.p.Name {
+	if pkg := ir.PkgOf(e); pkg != g.p.Name {
 		return g.importValue(pkg, name)
 	}
 	return name

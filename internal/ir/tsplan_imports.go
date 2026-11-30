@@ -20,8 +20,8 @@ func TSImportAlias(pkg string) string { return tsEscape(strings.ReplaceAll(pkg, 
 func TSImports(p *Package) []TSImport {
 	reached := map[string]bool{}
 	tsFileReached(p, func(t *TypeRef) {
-		if t.Named != nil && pkgOf(t.Named) != p.Name {
-			reached[pkgOf(t.Named)] = true
+		if t.Named != nil && PkgOf(t.Named) != p.Name {
+			reached[PkgOf(t.Named)] = true
 		}
 		if r := t.Ref; t.Kind == types.Ref && r != nil && r.Pkg != p.Name && tsTableRef(r) {
 			reached[r.Pkg] = true
@@ -45,7 +45,7 @@ func (pl *tsNamePlan) declareImports(mod *nameScope) {
 	tsFileReached(pl.p, func(t *TypeRef) {
 		pl.declareForeignIndex(mod, t.Ref, indexed)
 		pl.declareForeignEnumIndex(mod, t.Named, indexed)
-		if t.Named != nil && pkgOf(t.Named) != pl.p.Name && !named[t.Named] {
+		if t.Named != nil && PkgOf(t.Named) != pl.p.Name && !named[t.Named] {
 			named[t.Named] = true
 			pl.declareForeignReaders(mod, t.Named)
 		}
@@ -125,7 +125,7 @@ func (s *stage) reachImports(u *unit) []*PackageRef {
 	}
 	tsReached(u.p, func(t *TypeRef) {
 		if t.Named != nil {
-			u.reachIn(u.reach, pkgOf(t.Named), t.Named.QName())
+			u.reachIn(u.reach, PkgOf(t.Named), t.Named.QName())
 		}
 		r := t.Ref
 		switch {
@@ -170,7 +170,7 @@ func (s *stage) reachedRefs(u *unit, code map[Target]bool) []*PackageRef {
 }
 
 // TSReaderName is a TypeScript file's reader of a record, variant or dependent type t of another package, read_<alias>_<T> (`read_game_core_LevelRange`); a package's own readers keep read<T> (log-2026-10-06 "TS reader names").
-func TSReaderName(t Type) string { return tsForeignRead(pkgOf(t), tsName(t)) }
+func TSReaderName(t Type) string { return tsForeignRead(PkgOf(t), tsName(t)) }
 
 // TSCaseReaderName is the reader of case c of another package's variant v, read_<alias>_<V><Case>.
 func TSCaseReaderName(v *Variant, c *Case) string { return tsForeignRead(v.Pkg, tsCaseName(v, c)) }

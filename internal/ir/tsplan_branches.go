@@ -22,7 +22,7 @@ func TSBranchTables(p *Package, e *Emit) []NamedBranches {
 	}
 	seen := map[Type]bool{}
 	tsFileReached(p, func(t *TypeRef) {
-		if t.Named != nil && pkgOf(t.Named) != p.Name && !seen[t.Named] {
+		if t.Named != nil && PkgOf(t.Named) != p.Name && !seen[t.Named] {
 			seen[t.Named] = true
 			add(t.Named)
 		}

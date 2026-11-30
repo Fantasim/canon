@@ -15,7 +15,7 @@ func (s *stage) checkOpenEnumFns(u *unit, es *emitSite) {
 func readsOpenEnum(p *Package, e *Emit, fn *ExportFn) bool {
 	w := openWalk{p: p, e: e, seen: map[any]bool{}, own: true}
 	for _, prm := range fn.Params {
-		if !structured(prm.Type) {
+		if !Structured(prm.Type) {
 			w.typ(&prm.Type)
 		}
 	}

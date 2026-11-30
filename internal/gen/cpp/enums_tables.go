@@ -148,15 +148,6 @@ func (g *gen) enumTables(s enumSpec) {
 	g.c.blank()
 }
 
-// wireRanks are the places of the members in the order of their wires: rank[member] is the member's index in order.
-func wireRanks(order []int) []int {
-	rank := make([]int, len(order))
-	for place, member := range order {
-		rank[member] = place
-	}
-	return rank
-}
-
 // openDefinitions are an opened enum's ToName, IsKnown, <E>FromWire and, with @codes, ToCode and <E>FromCode: searches of its wires sorted by bytes, held once with their parallel names (only when one differs from its wire) and codes in an unnamed namespace, or of its codes; ToName is ToWire when every name is its wire (CODEGEN.md §5.2, DECISIONS 383, 430).
 func (g *gen) openDefinitions(s enumSpec) {
 	sigs, h := g.signatures(s, true), g.pl.EnumHelpers(s.name)
@@ -213,7 +204,7 @@ func (g *gen) openWireTables(s enumSpec, h ir.CppEnumHelpers) {
 
 // openCodeTables write an opened @codes enum's codes ascending and, beside them, the place in k<E>Wires (the members sorted by wire, order) of each code's member.
 func (g *gen) openCodeTables(s enumSpec, h ir.CppEnumHelpers, order []int) {
-	byCodes, rank := byCode(s.members), wireRanks(order)
+	byCodes, rank := byCode(s.members), ir.Inverse(order)
 	places := make([]int, len(byCodes))
 	for i, at := range byCodes {
 		places[i] = rank[at]

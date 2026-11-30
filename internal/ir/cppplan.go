@@ -168,7 +168,7 @@ func (pl *CppNamePlan) PureName(class string, fn *ExportFn) string {
 
 // SplitPureName is the pure function in detail of a package-level translated fn with a structured parameter, its Canon name verbatim (CODEGEN.md §3.4, §5.10; DECISIONS 524 (D-STRUCTPARAM)); "" for any other fn, whose public function is its pure one.
 func (pl *CppNamePlan) SplitPureName(fn *ExportFn) string {
-	if fn.Kind != FnTranslated || !hasStructured(fn) {
+	if fn.Kind != FnTranslated || !HasStructured(fn) {
 		return ""
 	}
 	return cppVerbatim(fn.Name)

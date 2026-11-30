@@ -85,7 +85,7 @@ func (g *gen) pureSignature(name string, fn *ir.ExportFn) string {
 		params = append(params, g.readType(r)+space+g.fnParam(r.Name))
 	}
 	for _, p := range fn.Params {
-		if !structured(p.Type) {
+		if !ir.Structured(p.Type) {
 			params = append(params, g.pureType(p.Type)+space+g.fnParam(p.Name))
 		}
 	}
@@ -109,7 +109,7 @@ func (g *gen) pureFn(name string, fn *ir.ExportFn) {
 		}
 	}
 	for i, p := range fn.Params {
-		if structured(p.Type) {
+		if ir.Structured(p.Type) {
 			continue // the pure function takes its reads (CONFORMANCE.md §2.3)
 		}
 		checks := g.paramChecks(p)
@@ -164,7 +164,7 @@ func (g *gen) inclusiveHi(b *types.Bound, bits int) float64 {
 	if !g.exact(b.Hi.F, bits) || b.HiIncluded {
 		return b.Hi.F
 	}
-	return below(b.Hi.F, bits)
+	return ir.NextBelow(b.Hi.F, bits == float32Bits)
 }
 
 // exitChecks wraps a result: its sized type or Duration range, then its range refinement; a Float32 is binary32 already (a Convert rounded it, DECISIONS 534).

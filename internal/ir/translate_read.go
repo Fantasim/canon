@@ -98,7 +98,7 @@ func (t *translator) identRoot(x *syntax.IdentExpr, rp rootPath) (rootPath, bool
 		return rp.reversed(0), t.site.recv != nil
 	case o.Kind() == check.ObjParam:
 		i := t.paramIndex(o)
-		if i < 0 || !structured(t.site.fn.Params[i].Type) {
+		if i < 0 || !Structured(t.site.fn.Params[i].Type) {
 			return rp, false
 		}
 		return rp.reversed(i + 1), true

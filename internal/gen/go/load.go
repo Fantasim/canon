@@ -32,7 +32,7 @@ func (g *gen) loads() {
 
 func (g *gen) load(v *ir.Value) {
 	defer g.enter(v.Name)()
-	rec, ok := rootKey(v).(*ir.Record)
+	rec, ok := ir.GoRootClass(v).(*ir.Record)
 	if !ok {
 		g.failf(ErrMalformed, "value %s without its record", v.Name)
 		return

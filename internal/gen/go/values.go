@@ -155,7 +155,7 @@ func (g *gen) entryPointer(r *value.Record) (string, bool) {
 	}
 	target := &ir.RefTarget{Coll: types.CollLet, Pkg: id.Coll.Pkg, Value: id.Coll.Name}
 	ptr := g.resolvedExpr(target, id.Key)
-	if rec, ok := rootKey(info.v).(*ir.Record); ok && rec.Pkg != g.p.Name && info.v.Type.Kind == types.Table {
+	if rec, ok := ir.GoRootClass(info.v).(*ir.Record); ok && rec.Pkg != g.p.Name && info.v.Type.Kind == types.Table {
 		ptr += dot + rowRecordGetter + callSuffix // the row of this package holds it (CODEGEN.md §5.9)
 	}
 	return ptr, true

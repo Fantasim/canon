@@ -217,7 +217,7 @@ func (t *translator) param(x *syntax.IdentExpr, o check.Object) PExpr {
 	case i < 0:
 		t.refuse(x)
 		return nil
-	case structured(t.site.fn.Params[i].Type):
+	case Structured(t.site.fn.Params[i].Type):
 		n, _ := t.rootRead(x, ctxValue)
 		return n
 	}

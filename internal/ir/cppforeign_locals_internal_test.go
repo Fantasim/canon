@@ -18,6 +18,11 @@ func TestFixedLocalTables(t *testing.T) {
 			t.Errorf("%s: no prefix and number", first)
 		}
 	}
+	for _, prefix := range []string{cppSlotPrefix, cppKeptPrefix, cppBlockPrefix} {
+		if prefix == "" {
+			t.Error("a prefix section of text/cpp_fixed_locals.txt is missing or empty")
+		}
+	}
 	used := slices.Concat(cppPrefixSections(), []string{CppMatchPattern})
 	for _, h := range cppInputHelpers {
 		used = append(used, h.names...)

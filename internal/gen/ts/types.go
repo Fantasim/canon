@@ -136,7 +136,7 @@ func (g *gen) named(t ir.Type) string {
 		g.failf(ErrMalformed, malformedDecl, g.at)
 		return tsUnknown
 	}
-	if pkg := pkgOf(t); pkg != g.p.Name {
+	if pkg := ir.PkgOf(t); pkg != g.p.Name {
 		return g.importType(pkg, name)
 	}
 	return name

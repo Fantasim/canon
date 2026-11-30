@@ -8,24 +8,6 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// structuredType reports a parameter's type read through its paths: a record, an optional record or a variant (CONFORMANCE.md §2.1, §2.3; DECISIONS 524 (D-STRUCTPARAM)).
-func structuredType(t ir.TypeRef) bool {
-	if t.Kind == types.Optional && t.Elem != nil {
-		return t.Elem.Kind == types.Record
-	}
-	return t.Kind == types.Record || t.Kind == types.Variant
-}
-
-// hasStructured reports a fn with a structured parameter, whose public function is apart from its pure one (CODEGEN.md §5.10).
-func hasStructured(fn *ir.ExportFn) bool {
-	for _, p := range fn.Params {
-		if structuredType(p.Type) {
-			return true
-		}
-	}
-	return false
-}
-
 // publicFn is the public function: self first for a method, then the declared parameters, a structured one whole; it calls the pure function on the paths of self and of the structured parameters, a number fn taking a @ts(bigint) method's result as a number its pure function's entry checks (CODEGEN.md §3.3, §5.10; CONFORMANCE.md §4, DECISIONS 597).
 func (g *gen) publicFn(p *pureFn) string {
 	fn := p.site.fn
@@ -43,7 +25,7 @@ func (g *gen) publicFn(p *pureFn) string {
 	}
 	next := len(fn.Reads)
 	for _, prm := range fn.Params {
-		if structuredType(prm.Type) {
+		if ir.Structured(prm.Type) {
 			params = append(params, g.bind(prm.Name)+keyValueSep+g.tsType(prm.Type, false))
 			continue
 		}

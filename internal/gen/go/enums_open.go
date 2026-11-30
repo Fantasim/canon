@@ -9,7 +9,7 @@ func (g *gen) writeOpen(s *enumSpec) {
 	v := g.enumView(s)
 	v.String, v.Wire, v.Known, v.Code = ir.GoString, ir.GoWire, ir.GoKnown, ir.GoCode
 	idx := byText(s.wires)
-	at := positionsOf(idx)
+	at := ir.Inverse(idx)
 	g.writeTable(v.Keys, s.name, pick(s.constNames(), idx))
 	if v.Named {
 		g.writeTable(v.Names, goString, pick(quoted(s.names), idx))

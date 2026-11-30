@@ -379,7 +379,7 @@ func (t *tr) ifExpr(x *ir.If, b *block) string {
 
 // coalesce is `x ?? y`: y is evaluated only when x is none, x once (DECISIONS 525 (D-OPTPARAM)); an Optional read changing width converts the present value only, in the branch taken (DECISIONS 534).
 func (t *tr) coalesce(x *ir.Coalesce, b *block) string {
-	if r, conv := presentRead(x.X); r != nil && conv != nil {
+	if r, conv := ir.PresentRead(x.X); r != nil && conv != nil {
 		return t.coalesceRead(x, r, conv)
 	}
 	if x.X == nil || x.Y == nil || !t.optionalValue(x.X) || x.T.Kind != types.Optional && x.Y.Type().Kind == types.Optional {

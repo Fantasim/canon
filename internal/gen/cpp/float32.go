@@ -2,7 +2,6 @@ package cppgen
 
 import (
 	"fmt"
-	"math"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
@@ -34,14 +33,6 @@ func (g *gen) boundText(f float64, bits int) string {
 		return cppInvalid
 	}
 	return g.floatLit(f, bits64)
-}
-
-// below is the float of that width just under h, a value of the width: the largest value an exclusive bound admits.
-func below(h float64, bits int) float64 {
-	if bits == float32Bits {
-		return float64(math.Nextafter32(float32(h), float32(math.Inf(-1))))
-	}
-	return math.Nextafter(h, math.Inf(-1))
 }
 
 // narrowed is v, a binary64 helper's result that is exactly a binary32 value (-a, abs, min, max, clamp and a range check of a Float32), as a float: an explicit conversion, warning-free under MSVC /W4 (CONFORMANCE.md §3).
@@ -87,36 +78,19 @@ func arithHelper(x *ir.Binary) (helper string, ok bool) {
 	return opHelper[x.Op] + intSuffix, true
 }
 
-// presentRead splits a `??` left side into the optional read and the width change over its present value, if any (IR invariant 2, DECISIONS 534).
-func presentRead(x ir.PExpr) (read *ir.ReadRef, conv *ir.Convert) {
-	if c, ok := x.(*ir.Convert); ok {
-		conv, x = c, c.X
-	}
-	read, _ = x.(*ir.ReadRef)
-	return read, conv
-}
-
 // sameWidth records malformed IR when a v, stored, passed or returned as dst, an operand of an operation of type dst, or a branch or arm of a join of type dst, is a float of the other width: the IR converts a width only in a Convert, so every store, return, argument, operand and branch is at its destination's width (IR invariants 1 and 3, DECISIONS 534), and C++ would narrow a double silently.
 func (g *gen) sameWidth(dst ir.TypeRef, vs ...ir.PExpr) {
-	dst = presentType(dst)
+	dst = ir.PresentType(dst)
 	for _, v := range vs {
 		if v == nil {
 			continue
 		}
-		vt := presentType(v.Type())
+		vt := ir.PresentType(v.Type())
 		if dst.Kind != types.Float || vt.Kind != types.Float || floatWidth(dst) == floatWidth(vt) {
 			continue
 		}
 		g.fail(&widthError{got: floatWidth(vt), want: floatWidth(dst), at: g.at})
 	}
-}
-
-// presentType is an optional type's element, the type itself otherwise: an optional is stored and passed at its element's width (DECISIONS 534).
-func presentType(t ir.TypeRef) ir.TypeRef {
-	if t.Kind == types.Optional && t.Elem != nil {
-		return *t.Elem
-	}
-	return t
 }
 
 // presentValue is a `??` left side's present value, the expression whose width the join's must equal: the Convert over the read, else the read at its own type.

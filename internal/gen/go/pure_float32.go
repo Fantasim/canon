@@ -108,15 +108,6 @@ func (t *tr) foldLeft(x *ir.Call, name string, args []string) string {
 	return acc
 }
 
-// presentRead splits a `??` left side into the optional read and the width change over it, if any: neither is optional (DECISIONS 534).
-func presentRead(x ir.PExpr) (read *ir.ReadRef, conv *ir.Convert) {
-	if c, ok := x.(*ir.Convert); ok {
-		conv, x = c, c.X
-	}
-	read, _ = x.(*ir.ReadRef)
-	return read, conv
-}
-
 // coalesceConverted is `x ?? y` with a width change over the present value only: the conversion runs in the branch taken when the read is present.
 func (t *tr) coalesceConverted(x *ir.Coalesce, r *ir.ReadRef, conv *ir.Convert, b *lines) optVal {
 	v := t.read(r.Index, true)

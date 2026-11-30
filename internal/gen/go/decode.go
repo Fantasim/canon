@@ -82,7 +82,7 @@ func (g *gen) classPkg(key any) string {
 		return g.p.Name
 	}
 	if t, ok := key.(ir.Type); ok {
-		return typePkg(t)
+		return ir.PkgOf(t)
 	}
 	return g.p.Name
 }

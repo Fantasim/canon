@@ -115,7 +115,7 @@ func (g *gen) publicCall(fields []*ir.Field, fn *ir.ExportFn, pure string) (para
 	}
 	for _, p := range fn.Params {
 		decls = append(decls, g.publicParam(p.Type)+space+g.fnParam(p.Name))
-		if !structured(p.Type) {
+		if !ir.Structured(p.Type) {
 			args = append(args, toPure(p.Type, g.fnParam(p.Name)))
 		}
 	}
@@ -215,7 +215,7 @@ func (g *gen) publicParam(t ir.TypeRef) string {
 		return cppStringView
 	case t.Kind == types.Record || t.Kind == types.Variant:
 		return fmt.Sprintf(constRefFormat, g.storage(t))
-	case structured(t):
+	case ir.Structured(t):
 		return fmt.Sprintf(constPtrFormat, g.storage(*t.Elem))
 	case t.Kind == types.List:
 		return g.pureType(t)

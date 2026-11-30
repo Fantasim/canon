@@ -150,7 +150,7 @@ func (g *gen) snapshot() {
 			Doc: docFor(getter, v.Doc), Store: g.names.ValueStore(v), Type: g.valueType(v), Getter: getter,
 			Load: g.names.LoadFunc(v), File: strconv.Quote(pathSep + dataFile(v)), Record: !isContainer(v),
 		}
-		if key := rootKey(v); key != nil && g.names.NeedsWalk(key) {
+		if key := ir.GoRootClass(v); key != nil && g.names.NeedsWalk(key) {
 			sv.Resolve = g.resolveFunc(key)
 		}
 		vals = append(vals, sv)

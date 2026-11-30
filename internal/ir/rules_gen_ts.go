@@ -81,7 +81,7 @@ func tsDecodedClasses(u *unit, e *Emit) map[any]bool {
 		}
 	}
 	for _, v := range selectedValues(u, e) {
-		if root := goRootClass(v.v); root != nil && pkgOf(root.(Type)) == u.p.Name {
+		if root := GoRootClass(v.v); root != nil && PkgOf(root.(Type)) == u.p.Name {
 			reach(root)
 		}
 	}
@@ -111,7 +111,7 @@ func tsHeldClasses(own string, class any, e *Emit) []any {
 	var out []any
 	for _, t := range sites {
 		typeHolds(t, func(t *TypeRef) bool {
-			if (t.Kind == types.Record || t.Kind == types.Variant) && pkgOf(t.Named) == own && !slices.Contains(out, any(t.Named)) {
+			if (t.Kind == types.Record || t.Kind == types.Variant) && PkgOf(t.Named) == own && !slices.Contains(out, any(t.Named)) {
 				out = append(out, t.Named)
 			}
 			return false

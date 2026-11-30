@@ -339,7 +339,7 @@ func (pl *tsNamePlan) declareFn(mod *nameScope, fn *ExportFn) {
 	public := tsEscape(TSEffective(fn.TS, TSLowerCamel(fn.Name)))
 	pl.declare(mod, public, org, fn)
 	pl.keyedInputs(org, fn)
-	if fn.Kind == FnTranslated && hasStructured(fn) {
+	if fn.Kind == FnTranslated && HasStructured(fn) {
 		pl.declare(mod, tsPureMark+public, org, fn)
 	}
 	if fn.Kind == FnLookup || fn.Kind == FnPrecomputed && tsComposite(fn.Result) {

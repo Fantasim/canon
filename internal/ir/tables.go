@@ -23,8 +23,7 @@ var cppStdNameText string
 
 // cppStdNames are the standard-library names generated code writes and the runtime headers do not, which a define cannot take either (CODEGEN.md §7.9): the file's name lines.
 var cppStdNames = sync.OnceValue(func() map[string]bool {
-	names, _ := parseMacroLists(cppStdNameText)
-	return nameSet(names...)
+	return nameSet(parseSections(cppStdNameText)[macroStdSection]...)
 })
 
 // nameSet is the set of the given names.

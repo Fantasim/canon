@@ -1,6 +1,7 @@
 package ir
 
 import (
+	"math"
 	"path"
 	"strings"
 
@@ -88,4 +89,38 @@ func RelPath(from, to string) string {
 		parts = append(parts, parentDir)
 	}
 	return path.Join(append(parts, t[i:]...)...)
+}
+
+// PresentRead splits a `??` left side into the optional read and the width change over its present value, if any (IR invariant 2, DECISIONS 534).
+func PresentRead(x PExpr) (read *ReadRef, conv *Convert) {
+	if c, ok := x.(*Convert); ok {
+		conv, x = c, c.X
+	}
+	read, _ = x.(*ReadRef)
+	return read, conv
+}
+
+// NextBelow is the largest float of the width (binary32 or binary64) under f, a finite value of that width (the caller checks it before any narrowing): the largest value an exclusive bound admits (DECISIONS 535).
+func NextBelow(f float64, binary32 bool) float64 {
+	if binary32 {
+		return float64(math.Nextafter32(float32(f), float32(math.Inf(-1))))
+	}
+	return math.Nextafter(f, math.Inf(-1))
+}
+
+// PresentType is an optional type's element, the type itself otherwise: an optional is stored and passed at its element's width (DECISIONS 534).
+func PresentType(t TypeRef) TypeRef {
+	if t.Kind == types.Optional && t.Elem != nil {
+		return *t.Elem
+	}
+	return t
+}
+
+// Inverse is the permutation undoing order: at[order[i]] is i.
+func Inverse(order []int) []int {
+	at := make([]int, len(order))
+	for pos, d := range order {
+		at[d] = pos
+	}
+	return at
 }

@@ -30,7 +30,7 @@ func (pl *GoNamePlan) Pure(fn *ExportFn) *GoPure { return pl.pures[fn] }
 // declarePure names a translated fn of the struct st (zero at package level): its pure function lowerCamel(st) + the public name and its test, both built on st's name (decision 213), then its locals and vector fields, each escaped once (CODEGEN.md §3.4; log-2026-09-24 "gen/go translated fns"). A package fn with a structured parameter has a public function apart from its pure goLowerFirst(public), escaped like a local (CODEGEN.md §5.10, DECISIONS 524 (D-STRUCTPARAM)).
 func (pl *GoNamePlan) declarePure(top *nameScope, origin string, fn *ExportFn, st goStruct) {
 	public := goExported(fn.Go, fn.Name)
-	split := st.goName() == "" && hasStructured(fn)
+	split := st.goName() == "" && HasStructured(fn)
 	pure := derivation{st.self, func() string {
 		if owner := st.goName(); owner != "" {
 			return goLowerFirst(owner) + public
@@ -96,7 +96,7 @@ func (pl *GoNamePlan) declareLocals(p *GoPure) {
 }
 
 // optionalScalar reports `T?` of a scalar T, passed as a value and its presence (CONFORMANCE.md §2.3); an optional record is structured.
-func optionalScalar(t TypeRef) bool { return t.Kind == types.Optional && !structured(t) }
+func optionalScalar(t TypeRef) bool { return t.Kind == types.Optional && !Structured(t) }
 
 // optionalBound are the names a body's `let`s and `var`s bind to an optional value, in order, each once.
 func optionalBound(body PExpr) []string {
@@ -230,7 +230,7 @@ func (pl *GoNamePlan) declareVectorFields(p *GoPure) {
 	}
 	for _, prm := range fn.Params {
 		col := ""
-		if !structured(prm.Type) { // its reads are its columns (CONFORMANCE.md §7.2)
+		if !Structured(prm.Type) { // its reads are its columns (CONFORMANCE.md §7.2)
 			col = field(prm.Name, p.Locals[prm.Name])
 		}
 		p.Fields = append(p.Fields, col)
@@ -279,7 +279,7 @@ func (pl *GoNamePlan) declareConformanceImports(fns []*ExportFn, show bool) {
 			u.pkgRef(&r.Type)
 		}
 		for _, prm := range fn.Params {
-			if !structured(prm.Type) { // a structured parameter is its reads (CONFORMANCE.md §7.2)
+			if !Structured(prm.Type) { // a structured parameter is its reads (CONFORMANCE.md §7.2)
 				u.pkgRef(&prm.Type)
 			}
 		}

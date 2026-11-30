@@ -35,21 +35,6 @@ func declared(t ir.Type) (string, ir.NameOptions) {
 	return "", ir.NameOptions{}
 }
 
-// pkgOf is the Canon package declaring a named type.
-func pkgOf(t ir.Type) string {
-	switch x := t.(type) {
-	case *ir.Record:
-		return x.Pkg
-	case *ir.Enum:
-		return x.Pkg
-	case *ir.Variant:
-		return x.Pkg
-	case *ir.Dependent:
-		return x.Pkg
-	}
-	return ""
-}
-
 // kindName is a variant's kind enum, TKind (CODEGEN.md §3.3).
 func kindName(v *ir.Variant) string { return typeName(v) + kindSuffix }
 

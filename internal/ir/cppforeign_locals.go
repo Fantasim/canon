@@ -17,9 +17,9 @@ var cppFixedText string
 // cppFixedSections are text/cpp_fixed_locals.txt's names by section, built once: the locals and parameters gen/cpp names outside a translated body, a name ending in `+` the first of a numbered family (CODEGEN.md §7.9 (TIDY fixed locals)).
 var cppFixedSections = sync.OnceValue(func() map[string][]string { return parseSections(cppFixedText) })
 
-// parseSections reads a file of `[section]` headers each followed by names, one per line; blank and comment lines are skipped.
+// parseSections reads a file of `[section]` headers each followed by names, one per line, the names before any header under std; blank and comment lines are skipped.
 func parseSections(text string) map[string][]string {
-	out, section := map[string][]string{}, ""
+	out, section := map[string][]string{}, macroStdSection
 	for line := range strings.SplitSeq(text, "\n") {
 		line = strings.TrimSpace(line)
 		switch {
@@ -64,8 +64,13 @@ var cppFixedConstructs = []struct {
 // The prefixes gen/cpp builds a member local with: a pairs slot's, a kept default's, a baked block's, which a block depth follows.
 var cppSlotPrefix, cppKeptPrefix, cppBlockPrefix = fixedPrefix("slot prefix"), fixedPrefix("kept prefix"), fixedPrefix("block prefix")
 
-// fixedPrefix is the one name of a section.
-func fixedPrefix(section string) string { return cppFixedSections()[section][0] }
+// fixedPrefix is the one name of a section, "" for a section the file lacks (TestFixedLocalTables fails on it).
+func fixedPrefix(section string) string {
+	if names := cppFixedSections()[section]; len(names) > 0 {
+		return names[0]
+	}
+	return ""
+}
 
 // writtenSections are the sections of the constructs pl's code writes, then those of the §7.7 helpers its loader calls, by their names.
 func (pl *CppNamePlan) writtenSections() [][]string {

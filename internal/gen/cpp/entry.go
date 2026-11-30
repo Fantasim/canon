@@ -7,14 +7,6 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// structured reports a structured parameter's type: a record, an optional record or a variant, which the pure function takes as its reads (CONFORMANCE.md §2.1, §2.3; DECISIONS 524 (D-STRUCTPARAM)).
-func structured(t ir.TypeRef) bool {
-	if t.Kind == types.Optional && t.Elem != nil {
-		return t.Elem.Kind == types.Record
-	}
-	return t.Kind == types.Record || t.Kind == types.Variant
-}
-
 // paramChecks are one declared parameter's entry checks as statements, in order (CONFORMANCE.md §2.3): a scalar's assignments, an optional's only when present, a list's elements and then its element count.
 func (g *gen) paramChecks(p *ir.Param) []string {
 	name := g.fnParam(p.Name)

@@ -32,7 +32,7 @@ func textDecodable(p *Package, e *Emit, fn *ExportFn) bool {
 func textReadable(p *Package, t TypeRef) bool {
 	readable := true
 	walkTypeRef(t, func(x TypeRef) {
-		local := x.Named != nil && pkgOf(x.Named) == p.Name && !slices.Contains(p.Types, x.Named)
+		local := x.Named != nil && PkgOf(x.Named) == p.Name && !slices.Contains(p.Types, x.Named)
 		badMap := x.Kind == types.Map && !readableKey(x.Key)
 		badUnion := x.Kind == types.LitUnion && x.Elem != nil && x.Elem.Kind != types.String && (x.Elem.Kind != types.Enum && x.Elem.Kind != types.Ref || !StringWire(x.Elem))
 		if local || badMap || badUnion || !textKinds[x.Kind] {

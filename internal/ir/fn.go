@@ -75,15 +75,15 @@ type Vector struct {
 	TSCode diag.Code
 }
 
-// structured reports a structured parameter's type, read through its paths: a record, an optional record or a variant (CONFORMANCE.md §2.1, §2.3; DECISIONS 524 (D-STRUCTPARAM)).
-func structured(t TypeRef) bool {
+// Structured reports a structured parameter's type, read through its paths: a record, an optional record or a variant (CONFORMANCE.md §2.1, §2.3; DECISIONS 524 (D-STRUCTPARAM)).
+func Structured(t TypeRef) bool {
 	if t.Kind == types.Optional && t.Elem != nil {
 		return t.Elem.Kind == types.Record
 	}
 	return t.Kind == types.Record || t.Kind == types.Variant
 }
 
-// hasStructured reports a fn with a structured parameter, whose public function is apart from its pure one (CODEGEN.md §5.10).
-func hasStructured(fn *ExportFn) bool {
-	return slices.ContainsFunc(fn.Params, func(p *Param) bool { return structured(p.Type) })
+// HasStructured reports a fn with a structured parameter, whose public function is apart from its pure one (CODEGEN.md §5.10).
+func HasStructured(fn *ExportFn) bool {
+	return slices.ContainsFunc(fn.Params, func(p *Param) bool { return Structured(p.Type) })
 }

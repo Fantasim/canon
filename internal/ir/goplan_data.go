@@ -44,7 +44,7 @@ func (pl *GoNamePlan) indexClasses() {
 func newGoData(pl *GoNamePlan) *goData {
 	d := &goData{pl: pl, holders: map[any][]*Value{}, decoded: map[any]bool{}}
 	for _, v := range pl.emitted {
-		if key := goRootClass(v); key != nil {
+		if key := GoRootClass(v); key != nil {
 			d.hold(key, v, map[any]bool{})
 			d.decode(key)
 		}
@@ -61,8 +61,8 @@ func newGoTypesData(pl *GoNamePlan) *goData {
 	return d
 }
 
-// goRootClass is the record of a value's rows (a table or keyed list) or of the value itself.
-func goRootClass(v *Value) any {
+// GoRootClass is the record of a value's rows (a table or keyed list) or of the value itself.
+func GoRootClass(v *Value) any {
 	t := v.Type
 	if t.Kind != types.Record && t.Elem != nil {
 		t = *t.Elem

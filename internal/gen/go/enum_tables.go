@@ -110,15 +110,6 @@ func byWire(texts []string, decl []int) []int {
 	})
 }
 
-// positionsOf inverts the permutation idx: at[d] is where the item with index d stands in the order idx lists.
-func positionsOf(idx []int) []int {
-	at := make([]int, len(idx))
-	for pos, d := range idx {
-		at[d] = pos
-	}
-	return at
-}
-
 // indexLiterals is every index as a Go integer literal.
 func indexLiterals(idx []int) []string {
 	out := make([]string, len(idx))
