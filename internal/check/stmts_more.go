@@ -19,8 +19,7 @@ func (c *checker) matchStmt(env *env, s *syntax.MatchStmt) (*env, bool) {
 	hasNone := hasNoneArm(pats)
 	completes := len(s.Arms) == 0
 	for _, a := range s.Arms {
-		o := cov.arm(a.Patterns)
-		ae := c.armEnv(env, s.Scrutinee, a.Patterns, o, hasNone)
+		ae := c.armEnv(env, s.Scrutinee, a.Patterns, cov, hasNone)
 		if a.Block != nil {
 			done := c.block(ae, a.Block)
 			completes = completes || done

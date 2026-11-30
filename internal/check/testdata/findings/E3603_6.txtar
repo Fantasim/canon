@@ -1,0 +1,206 @@
+TYPES.md §6.6, §8.3; DECISIONS 555, 603: a match arm whose single pattern names no case of the variant V it matches (E3603) gives its body, when the scrutinee is a stable path p, the unsure fact that p is of some case of V, as `p is c` would. Silent: a field some case declares, in a match expression or statement (`typoField`, `typoStmt`), with a binder (`typoBinder`), a qualified pattern naming another type (`typoQualified`), on an optional scrutinee, unsurely present, so no E3402 (`typoOptional`, whose missing none arm stays E3601), and with a sure presence fact from a none arm (`typoNoneArm`). Reported: a field no case declares (`typoNoField`), a use judged at V (`typoAtV`), a field read in a sibling arm (`siblingArm`) or after the match (`afterMatch`), an arm of several patterns (`typoSeveral`), a `none` pattern on a non-optional (`noneOnPlain`), a scrutinee that is no stable path (`typoIndex`) or a Kind (`typoKind`).
+-- a/a.canon --
+package a
+
+local variant Shape {
+  dot
+  ring {
+    radius: Int
+  }
+}
+
+local enum E { p, q }
+
+local record C {
+  s: Shape?
+}
+
+local fn need(n: Int) -> Int {
+  return n
+}
+
+local fn typoField(v: Shape) -> Int {
+  return match v {
+    dot => 0
+    ring => v.radius
+    zzNope => v.radius
+  }
+}
+
+local fn typoStmt(v: Shape) -> Int {
+  var r = 0
+  match v {
+    dot => { r = 0 }
+    ring => { r = 1 }
+    zzNope => { r = v.radius }
+  }
+  return r
+}
+
+local fn typoBinder(v: Shape) -> Int {
+  return match v {
+    dot => 0
+    ring => 1
+    zzNope(z) => v.radius
+  }
+}
+
+local fn typoQualified(v: Shape) -> Int {
+  return match v {
+    dot => 0
+    ring => 1
+    E.p => v.radius
+  }
+}
+
+local fn typoOptional(c: C) -> Int {
+  return match c.s {
+    dot => 0
+    ring => 1
+    zzNope => need(c.s.radius)
+  }
+}
+
+local fn typoNoneArm(c: C) -> Int {
+  return match c.s {
+    none => 0
+    dot => 0
+    ring => 1
+    zzNope => need(c.s.radius)
+  }
+}
+
+local fn typoNoField(v: Shape) -> Int {
+  return match v {
+    dot => 0
+    ring => 1
+    zzNope => v.nothere
+  }
+}
+
+local fn typoAtV(v: Shape) -> Int {
+  return match v {
+    dot => 0
+    ring => 1
+    zzNope => v
+  }
+}
+
+local fn siblingArm(v: Shape) -> Int {
+  return match v {
+    zzNope => 0
+    dot => v.radius
+    ring => 1
+  }
+}
+
+local fn afterMatch(v: Shape) -> Int {
+  match v {
+    dot => { need(0) }
+    ring => { need(1) }
+    zzNope => { need(2) }
+  }
+  return v.radius
+}
+
+local fn typoSeveral(v: Shape) -> Int {
+  return match v {
+    zzNope, dot => v.radius
+    ring => 1
+  }
+}
+
+local fn noneOnPlain(v: Shape) -> Int {
+  return match v {
+    none => v.radius
+    dot => 0
+    ring => 1
+  }
+}
+
+local fn typoIndex(vs: [Shape]) -> Int {
+  return match vs[0] {
+    dot => 0
+    ring => 1
+    zzNope => vs[0].radius
+  }
+}
+
+local fn typoKind(v: Shape) -> Int {
+  return match v.kind {
+    dot => 0
+    ring => 1
+    zzNope => v.radius
+  }
+}
+-- findings.txt --
+error[E3603]  a/a.canon:24:5
+  zzNope is not a case of a.Shape
+
+error[E3603]  a/a.canon:33:5
+  zzNope is not a case of a.Shape
+
+error[E3603]  a/a.canon:42:5
+  zzNope(z) is not a case of a.Shape
+
+error[E3603]  a/a.canon:50:5
+  E.p is not a case of a.Shape
+
+error[E3601]  a/a.canon:55:10
+  match does not cover none; add them or _
+
+error[E3603]  a/a.canon:58:5
+  zzNope is not a case of a.Shape
+
+error[E3603]  a/a.canon:67:5
+  zzNope is not a case of a.Shape
+
+error[E3603]  a/a.canon:75:5
+  zzNope is not a case of a.Shape
+
+error[E3003]  a/a.canon:75:17
+  a.Shape has no field nothere
+
+error[E3603]  a/a.canon:83:5
+  zzNope is not a case of a.Shape
+
+error[E3002]  a/a.canon:83:15
+  expected Int, found a.Shape
+
+error[E3603]  a/a.canon:89:5
+  zzNope is not a case of a.Shape
+
+error[E3003]  a/a.canon:90:14
+  a.Shape.dot has no field radius
+
+error[E3603]  a/a.canon:99:5
+  zzNope is not a case of a.Shape
+
+error[E3003]  a/a.canon:101:12
+  a.Shape has no field radius
+
+error[E3603]  a/a.canon:106:5
+  zzNope is not a case of a.Shape
+
+error[E3003]  a/a.canon:106:22
+  a.Shape has no field radius
+
+error[E3603]  a/a.canon:113:5
+  none is not a case of a.Shape
+
+error[E3003]  a/a.canon:113:15
+  a.Shape has no field radius
+
+error[E3603]  a/a.canon:123:5
+  zzNope is not a case of a.Shape
+
+error[E3003]  a/a.canon:123:21
+  a.Shape has no field radius
+
+error[E3603]  a/a.canon:131:5
+  zzNope is not a case of Kind(a.Shape)
+
+error[E3003]  a/a.canon:131:17
+  a.Shape has no field radius
+
+23 errors, 0 warnings in 1 package (…)

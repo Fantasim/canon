@@ -328,10 +328,16 @@ func (c *checker) isFacts(env *env, x *syntax.IsExpr) facts {
 	case !ok:
 		return nil
 	case !isCase || o.kind != ObjCase:
-		c.conds++
-		return facts{key: {root: root, some: anyCase{v: someOf(c.info.Types[x.X])}, unsure: true, cond: c.conds, side: true}}
+		return facts{key: c.noCaseFact(root, c.info.Types[x.X])}
 	}
 	return facts{key: {root: root, kase: o.typ.(*types.CaseType)}}
+}
+
+// noCaseFact is what a test naming no case gives the path root of type t: an unsure fact under a
+// tag of its own (DECISIONS 516), of some case of t's variant if it has one (555, 603).
+func (c *checker) noCaseFact(root int, t types.Type) fact {
+	c.conds++
+	return fact{root: root, some: anyCase{v: someOf(t)}, unsure: true, cond: c.conds, side: true}
 }
 
 // withFacts is a copy of env where f also holds.

@@ -18,6 +18,7 @@ type coverage struct {
 	covered  map[int]bool
 	info     *MatchInfo
 	dead     bool
+	missed   bool // the arm's single pattern names no member or case (DECISIONS 603)
 }
 
 // newCoverage starts the coverage of a scrutinee of type t: enum members, variant cases or
@@ -54,8 +55,10 @@ func (cov *coverage) matchable() bool {
 	return len(cov.names) > 0
 }
 
-// arm records one arm's patterns and returns the case its binders and facts narrow to.
+// arm records one arm's patterns and returns the case its binders and facts narrow to; missed
+// then tells whether its single pattern names no member or case of the scrutinee's type.
 func (cov *coverage) arm(ps []*syntax.Pattern) *object {
+	cov.missed = false
 	if !cov.matchable() {
 		return nil
 	}
@@ -77,6 +80,7 @@ func (cov *coverage) arm(ps []*syntax.Pattern) *object {
 		cov.info.Unreachable = append(cov.info.Unreachable, len(cov.info.Covers))
 	}
 	cov.info.Covers = append(cov.info.Covers, covers)
+	cov.missed = cov.missed && len(ps) == 1
 	return only
 }
 
@@ -106,7 +110,7 @@ func (cov *coverage) pattern(p *syntax.Pattern) ([]int, *object, bool) {
 }
 
 // resolve finds the member or case a pattern names: E3603 when it is not one of the
-// scrutinee's type, or is qualified by another type.
+// scrutinee's type, or is qualified by another type, which marks the arm missed.
 func (cov *coverage) resolve(p *syntax.Pattern) (int, *object) {
 	c, env := cov.c, cov.env
 	parts := p.Name.Parts
@@ -115,6 +119,7 @@ func (cov *coverage) resolve(p *syntax.Pattern) (int, *object) {
 		o := c.typeName(env, &syntax.QualifiedName{Bounds: p.Name.Bounds, Parts: parts[:len(parts)-1]})
 		if t := c.typeOfNameOrNil(env, o); t == nil || !types.Identical(t, qualifierType(cov.t)) {
 			c.report(env, diag.E3603.At(env.span(p), env.span(p), cov.kind(), cov.t))
+			cov.missed = true
 			return -1, nil
 		}
 	}
@@ -129,6 +134,7 @@ func (cov *coverage) resolve(p *syntax.Pattern) (int, *object) {
 		}
 	}
 	c.report(env, diag.E3603.At(env.span(p), env.span(p), cov.kind(), cov.t))
+	cov.missed = true
 	return -1, nil
 }
 

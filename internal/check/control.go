@@ -42,12 +42,16 @@ func (c *checker) scrutinee(env *env, x syntax.Expr) (*coverage, bool) {
 	return cov, true
 }
 
-// armEnv is the env of a match arm (TYPES.md §6.6).
-func (c *checker) armEnv(env *env, x syntax.Expr, ps []*syntax.Pattern, o *object, hasNone bool) *env {
+// armEnv records a match arm's patterns in cov and is the env of its body (TYPES.md §6.6, DECISIONS 603).
+func (c *checker) armEnv(env *env, x syntax.Expr, ps []*syntax.Pattern, cov *coverage, hasNone bool) *env {
+	o := cov.arm(ps)
 	ae := env.push()
 	key, root, stable := c.pathKey(env, x)
 	if stable && hasNone && !hasNoneArm([][]*syntax.Pattern{ps}) {
 		ae = ae.withFacts(facts{key: {root: root}})
+	}
+	if t := cov.info.Scrutinee; stable && cov.missed && someOf(t) != nil {
+		ae = ae.withFacts(facts{key: c.noCaseFact(root, t)})
 	}
 	if o == nil || o.kind != ObjCase {
 		c.errorBinders(ae, ps)
@@ -101,8 +105,7 @@ func (c *checker) matchExpr(env *env, e *syntax.MatchExpr, want types.Type) type
 	var bodies []syntax.Expr
 	var ts []types.Type
 	for _, a := range e.Arms {
-		o := cov.arm(a.Patterns)
-		ae := c.armEnv(env, e.Scrutinee, a.Patterns, o, hasNone)
+		ae := c.armEnv(env, e.Scrutinee, a.Patterns, cov, hasNone)
 		bodies = append(bodies, a.Body)
 		if want != nil {
 			ts = append(ts, c.expr(ae.carry(e, a.Body), a.Body, want))
