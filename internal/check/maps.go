@@ -6,6 +6,7 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
 )
 
 // mapLit is a map literal against {K: V} or a dependent map (TYPES.md §5.2).
@@ -29,7 +30,7 @@ func (c *checker) mapLit(env *env, e *syntax.BraceLit, key, value, t types.Type)
 			c.itemsInError(env, []syntax.BraceItem{it})
 		}
 	}
-	c.duplicateKeys(env, e.Items)
+	c.duplicateKeys(env, e.Items, key)
 	c.wireKeyClash(env, e.Items, key)
 	return t
 }
@@ -150,19 +151,45 @@ func (c *checker) scopedType(o *object) (types.Type, bool) {
 }
 
 // duplicateKeys is E3322 for a key written twice as a constant or an identifier (TYPES.md §5.2).
-func (c *checker) duplicateKeys(env *env, items []syntax.BraceItem) {
+func (c *checker) duplicateKeys(env *env, items []syntax.BraceItem, kt types.Type) {
 	seen := map[string]bool{}
 	for _, it := range items {
 		text, at, ok := staticKey(it)
-		if !ok {
+		if !ok || !c.isWrittenKey(it) {
 			continue
 		}
 		if seen[text] {
-			c.report(env, diag.E3322.At(env.span(at), rawValue(text)))
+			c.report(env, diag.E3322.At(env.span(at), c.keyFinding(it, text, kt)))
 			continue
 		}
 		seen[text] = true
 	}
+}
+
+// isWrittenKey reports a key that is a word or a constant: a name in scope is a value this pass cannot read.
+func (c *checker) isWrittenKey(it syntax.BraceItem) bool {
+	m, isMap := it.(*syntax.MapItem)
+	if !isMap {
+		return true
+	}
+	if _, isIdent := inner(m.Key).(*syntax.IdentExpr); !isIdent {
+		return true
+	}
+	_, ok := c.keyName(inner(m.Key))
+	return ok
+}
+
+// keyFinding is the key of item it as the value its map's key type gives it (ERRORS.md §1.3).
+func (c *checker) keyFinding(it syntax.BraceItem, text string, kt types.Type) diag.ValueArg {
+	if f, isField := it.(*syntax.FieldItem); isField {
+		return &value.Str{V: f.Name.Name, T: kt}
+	}
+	if m, isMap := it.(*syntax.MapItem); isMap {
+		if id, isIdent := inner(m.Key).(*syntax.IdentExpr); isIdent {
+			return &value.Str{V: id.Name, T: kt}
+		}
+	}
+	return rawValue(text)
 }
 
 // staticKey is the canonical text of a key written as an identifier or a constant literal.

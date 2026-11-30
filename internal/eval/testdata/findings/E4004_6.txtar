@@ -34,10 +34,10 @@ local let byFn: [W2] keyed by b = rekeyed()
 local let copied: [W2] keyed by b = copies()
 -- findings.txt --
 error[E4004]  a/a.canon:17:10
-  byFn: keyed-list element: the entry's key x is not y, its key field; write { ...e } for a copy keyed y
+  byFn: keyed-list element: the entry's key "x" is not "y", its key field; write { ...e } for a copy keyed "y"
   in rekeyed (a/a.canon:29)
 
 error[E4004]  a/a.canon:26:34
-  byB: keyed-list element: the entry's key x is not y, its key field; write { ...e } for a copy keyed y
+  byB: keyed-list element: the entry's key "x" is not "y", its key field; write { ...e } for a copy keyed "y"
 
 2 errors, 0 warnings in 1 package (…)

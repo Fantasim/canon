@@ -124,8 +124,8 @@ func TestAmendKeepsElementKeyWhenApplied(t *testing.T) {
 		{"a key changed, then another field of the element", "oo.y.k: kx\n  oo.y.w: 5", 1, "", ""},
 		{"a key changed, then a later layer restoring it", "oo.y.k: kx", 0, "oo.y.k: ky", ""},
 		{"a key kept, then a later layer changing it", "oo.y.k: ky", 1, "oo.y.k: kx", ""},
-		{"two elements holding a bound ref, rekeyed by two lines", "pp.x.k: kq\n  pp.y.k: kr", 1, "", "amend path pp.x.k: the element's key q is not x,"},
-		{"an element rekeyed, then another's bound ref amended", "pp.x.k: kq\n  pp.y.pick: low", 1, "", "amend path pp.x.k: the element's key q is not x,"},
+		{"two elements holding a bound ref, rekeyed by two lines", "pp.x.k: kq\n  pp.y.k: kr", 1, "", "amend path pp.x.k: the element's key \"q\" is not \"x\","},
+		{"an element rekeyed, then another's bound ref amended", "pp.x.k: kq\n  pp.y.pick: low", 1, "", "amend path pp.x.k: the element's key \"q\" is not \"x\","},
 	} {
 		a := &txtar.Archive{Files: []txtar.File{{Name: "a/a.canon", Data: []byte(keyedLayered)}, layerLine(devLayer, tc.lines)}}
 		layers := []string{devLayer}
@@ -137,5 +137,69 @@ func TestAmendKeepsElementKeyWhenApplied(t *testing.T) {
 		if got := strings.Count(out, e1913); got != tc.want || strings.Count(out, "error[") != got || !strings.Contains(out, tc.says) {
 			t.Errorf("%s: %d %s, want %d saying %q and no other error:\n%s", tc.name, got, e1913, tc.want, tc.says, out)
 		}
+	}
+}
+
+// ERRORS.md §1.3, DECISIONS 31: check and the evaluator print an amend key alike.
+func TestAmendKeyFindingCheckAndEvalAgree(t *testing.T) {
+	message := func(lines string) string {
+		a := &txtar.Archive{Files: []txtar.File{{Name: "a/a.canon", Data: []byte(keyedLayered)}, layerLine(devLayer, lines)}}
+		out := runBuild(t, fromArchive(t, a), eval.Options{Layers: []string{devLayer}}).findings(t)
+		for line := range strings.Lines(out) {
+			if strings.Contains(line, "the element's key") {
+				return strings.TrimPrefix(strings.TrimSpace(line), "cb: ")
+			}
+		}
+		t.Fatalf("no element-key finding for %q:\n%s", lines, out)
+		return ""
+	}
+	written, computed := message(`oo.y.k: "x"`), message("oo.y.k: kx")
+	if written != computed || !strings.Contains(written, `"x"`) || !strings.Contains(written, `"y"`) {
+		t.Errorf("written %q, computed %q, want equal with both keys quoted", written, computed)
+	}
+}
+
+// refChainKeyed holds a list keyed by a ref whose chain ends in an enum.
+const refChainKeyed = `package a
+
+local enum Kind { a, b }
+
+local record El {
+  kind: Kind
+}
+
+local let els: [El] keyed by kind = [{ kind: a }, { kind: b }]
+
+local record Row {
+  el: ref els
+  w: Int = 0
+}
+
+local record H {
+  rows: [Row] keyed by el = [{ el: a }]
+}
+
+local let kb: ref els = b
+
+local let h: H = {}
+`
+
+// ERRORS.md §1.3, DECISIONS 456: a key by a ref chain ending in an enum prints bare, in check and in the evaluator.
+func TestRefChainKeyFindingCheckAndEvalAgree(t *testing.T) {
+	message := func(lines string) string {
+		layer := txtar.File{Name: "a/dev.canon", Data: []byte("package a\nlayer dev\n\namend h {\n  " + lines + "\n}\n")}
+		a := &txtar.Archive{Files: []txtar.File{{Name: "a/a.canon", Data: []byte(refChainKeyed)}, layer}}
+		out := runBuild(t, fromArchive(t, a), eval.Options{Layers: []string{devLayer}}).findings(t)
+		for line := range strings.Lines(out) {
+			if strings.Contains(line, "the element's key") {
+				return strings.TrimPrefix(strings.TrimSpace(line), "h: ")
+			}
+		}
+		t.Fatalf("no element-key finding for %q:\n%s", lines, out)
+		return ""
+	}
+	written, computed := message("rows[a]: { el: b }"), message("rows[a]: { el: kb }")
+	if written != computed || strings.Contains(written, `"`) {
+		t.Errorf("written %q, computed %q, want equal and bare", written, computed)
 	}
 }

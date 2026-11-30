@@ -39,11 +39,11 @@ local let a: [V] keyed by n = fromTable()
 local let b: [V] keyed by n = fromOther()
 -- findings.txt --
 error[E4004]  a/a.canon:24:3
-  a: element assignment: the element's key z is not x, the key its slot holds
+  a: element assignment: the element's key "z" is not "x", the key its slot holds
   in fromTable (a/a.canon:35)
 
 error[E4004]  a/a.canon:31:3
-  b: element assignment: the element's key q is not x, the key its slot holds
+  b: element assignment: the element's key "q" is not "x", the key its slot holds
   in fromOther (a/a.canon:37)
 
 2 errors, 0 warnings in 1 package (…)

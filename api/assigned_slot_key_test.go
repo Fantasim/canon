@@ -48,7 +48,7 @@ var slotKeyCases = []slotKeyCase{
 
 // namesKeys reports a message whose words name c's element key before its slot key.
 func namesKeys(msg string, c slotKeyCase) bool {
-	words := strings.Fields(strings.ReplaceAll(msg, ",", " "))
+	words := strings.Fields(strings.NewReplacer(",", " ", `"`, "").Replace(msg))
 	g, k := slices.Index(words, c.got), slices.Index(words, c.key)
 	return g >= 0 && k > g
 }

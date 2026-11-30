@@ -79,22 +79,22 @@ amend reffed {
 }
 -- findings.txt --
 error[E1913]  a/dev.canon:5:9
-  called: amend path oo.y: the element's key x is not y, the key its path names
+  called: amend path oo.y: the element's key "x" is not "y", the key its path names
   set by layer dev
 
 warning[W1912]  a/dev.canon:9:5
   amend path oo[#1] selects an entry by position, and the entry at a position changes when entries are added or entry files move: select it by key
 
 error[E1913]  a/dev.canon:9:16
-  positioned: amend path oo[#1]: the element's key z is not y, the key its path names
+  positioned: amend path oo[#1]: the element's key "z" is not "y", the key its path names
   set by layer dev
 
 error[E1913]  a/dev.canon:13:11
-  inPlace: amend path oo.y.k: the element's key x is not y, the key its path names
+  inPlace: amend path oo.y.k: the element's key "x" is not "y", the key its path names
   set by layer dev
 
 error[E1913]  a/dev.canon:17:21
-  reffed: amend path rr[shield]: the element's key bow is not shield, the key its path names
+  reffed: amend path rr[shield]: the element's key "bow" is not "shield", the key its path names
   set by layer dev
 
 4 errors, 1 warning in 1 package (…)

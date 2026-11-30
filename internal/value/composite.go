@@ -201,6 +201,18 @@ func (v *Ref) Prov() *Prov { return v.P }
 
 func (v *Ref) CanonText() string { return v.Key.Text() }
 
+// Quoted is the key as a finding writes it: a String or table key quoted (ERRORS.md §1.3).
+func (v *Ref) Quoted() string {
+	if v.T == nil {
+		return v.Key.Text()
+	}
+	r, _ := v.T.Base().(*types.RefType)
+	if r == nil {
+		return v.Key.Text()
+	}
+	return keyQuoted(v.Key, r.Target)
+}
+
 // identity is the entry the ref names: its target collection, owner and key.
 func (v *Ref) identity() *Identity {
 	r, _ := v.T.Base().(*types.RefType)

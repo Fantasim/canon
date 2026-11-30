@@ -44,12 +44,12 @@ amend prodPort {
 }
 -- findings.txt --
 error[E3204]  a/a.canon:11:23
-  devPort.url: h:90000 is outside ..=6
+  devPort.url: "h:90000" is outside ..=6
   set by layer dev
   expected by a/a.canon:11 (url: String(..=6))
 
 error[E3204]  a/a.canon:11:23
-  prodPort.url: h:90001 is outside ..=6
+  prodPort.url: "h:90001" is outside ..=6
   set by layer prod
   expected by a/a.canon:11 (url: String(..=6))
 

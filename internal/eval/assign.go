@@ -258,7 +258,7 @@ func (r *run) keepsKey(v value.Value, i int, nv value.Value, at syntax.Node) boo
 	}
 	for _, got := range assignedKeys(v, rec) {
 		if got != old.Ident.Key {
-			r.fail(diag.E4004.AtSlot(r.span(at), keyArg(old.Ident.Key), keyArg(got)))
+			r.fail(diag.E4004.AtSlot(r.span(at), value.KeyArg{Key: old.Ident.Key, Coll: old.Ident.Coll}, value.KeyArg{Key: got, Coll: old.Ident.Coll}))
 			return false
 		}
 	}
@@ -295,11 +295,6 @@ func slotEntry(v value.Value, i int) *value.Record {
 	}
 	return nil
 }
-
-// keyArg is a key as the value argument of a finding, printed as its text.
-type keyArg value.Key
-
-func (k keyArg) CanonText() string { return value.Key(k).Text() }
 
 // replaced copies v with slot i set to nv; slot -1 of a map appends key k.
 func (e *Evaluator) replaced(v value.Value, i int, k, nv value.Value) value.Value {

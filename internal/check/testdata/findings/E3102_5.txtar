@@ -80,15 +80,15 @@ error[E3102]  a/a.canon:47:10
   key 9 is used twice (first at a/a.canon:43)
 
 error[E3102]  a/a.canon:54:10
-  key y is used twice (first at a/a.canon:53)
+  key "y" is used twice (first at a/a.canon:53)
 
 error[E3102]  a/a.canon:55:10
-  key x is used twice (first at a/a.canon:51)
+  key "x" is used twice (first at a/a.canon:51)
 
 error[E3102]  a/a.canon:65:10
-  key q is used twice (first at a/a.canon:64)
+  key "q" is used twice (first at a/a.canon:64)
 
 error[E3102]  a/a.canon:66:10
-  key p is used twice (first at a/a.canon:62)
+  key "p" is used twice (first at a/a.canon:62)
 
 8 errors, 0 warnings in 1 package (…)

@@ -154,11 +154,11 @@ error[E3204]  a/a.canon:49:9
   expected by a/a.canon:69 (short: [String](..2))
 
 error[E3204]  a/a.canon:49:10
-  long[0]: a is outside 2..
+  long[0]: "a" is outside 2..
   expected by a/a.canon:75 (long: [String(2..)])
 
 error[E3204]  a/a.canon:49:15
-  long[1]: b is outside 2..
+  long[1]: "b" is outside 2..
   expected by a/a.canon:75 (long: [String(2..)])
 
 error[E3204]  a/a.canon:50:8

@@ -262,7 +262,7 @@ E3027 valueTyped: resource.vocab.items has type Int, not Int: write a key of typ
 E3027 notValueTyped: resource.vocab.items is not a value (built-in): write a key of type Int
 E3027 valueRefLiteral: resource.vocab.items has type Int, not Int: write the key as a literal of type Int
 E3028 -: Int is a type, but only a union's first alternative may be one: write a string literal, or a variant for a choice of types
-E3101 -: duplicate key resource.vocab.items in resource.vocab.items (first at @resource/Server/System/farm_config.json:1)
+E3101 -: duplicate key "II_SYS_SYS_SCR_FARM3" in resource.vocab.items (first at @resource/Server/System/farm_config.json:1)
 E3102 key: key "II_SYS_SYS_SCR_FARM3" is used twice (first at @resource/Server/System/farm_config.json:1)
 E3102 code: code -42 is used twice (first at @resource/Server/System/farm_config.json:1)
 E3102 stable: @stable value "II_SYS_SYS_SCR_FARM3" is used twice (first at @resource/Server/System/farm_config.json:1)
@@ -392,8 +392,8 @@ E6001 remove: stable entry resource.vocab.items cannot be removed, only retired
 E6002 unretire: retired case resource.vocab.items cannot come back
 E6002 renumber: resource.vocab.items renumbered: code -42 is locked
 E6002 codeTaken: code -42 belongs to resource.vocab.items
-E6002 changed: stable value resource.vocab.items of resource.vocab.items changed from "II_SYS_SYS_SCR_FARM3" to "II_SYS_SYS_SCR_FARM3"
-E6002 valueTaken: value "II_SYS_SYS_SCR_FARM3" of resource.vocab.items belongs to resource.vocab.items
+E6002 changed: stable value resource.vocab.items of "II_SYS_SYS_SCR_FARM3" changed from "II_SYS_SYS_SCR_FARM3" to "II_SYS_SYS_SCR_FARM3"
+E6002 valueTaken: value "II_SYS_SYS_SCR_FARM3" of resource.vocab.items belongs to "II_SYS_SYS_SCR_FARM3"
 E6002 conflict: canon.lock holds two facts for resource.vocab.items: 0.9 and 0.9
 E6003 table: stable table must be the whole type of a top-level let
 E6003 field: @stable needs a field of the element of a stable table

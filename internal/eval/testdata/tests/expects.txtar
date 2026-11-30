@@ -97,7 +97,7 @@ error[E4102]  a/a.canon:34:11
   division by zero
 
 error[E3204]  a/a.canon:43:26
-  invalid.s: abcdef is outside ..3
+  invalid.s: "abcdef" is outside ..3
   expected by a/a.canon:48 (s: String(..3))
 
 error[E2102]  a/a.canon:59:10

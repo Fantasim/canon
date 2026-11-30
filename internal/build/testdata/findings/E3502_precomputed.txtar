@@ -48,7 +48,7 @@ let holds: table Hold = { h {} }
 emit json { out: "@out/" }
 -- findings.txt --
 error[E3502]  a/a.canon:28:46
-  duplicate is retired; a live value cannot reference it (only a retired entry or a past ref may)
+  "duplicate" is retired; a live value cannot reference it (only a retired entry or a past ref may)
   expected by a/a.canon:19 (s: ref statuses)
   in Hold.pick() (a/a.canon:28)
 

@@ -39,6 +39,6 @@ error[E1905]  a/dev.layer.canon:10:3
   amend path [#0]: no such field
 
 error[E1905]  a/dev.layer.canon:14:3
-  amend path ["a b"]: a b is not a valid table key (a Canon word)
+  amend path ["a b"]: "a b" is not a valid table key (a Canon word)
 
 4 errors, 0 warnings in 1 package (…)

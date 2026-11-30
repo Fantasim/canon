@@ -80,7 +80,7 @@ a "the bare and a substituted package pass": passed true
 a "each stage's findings are captured": passed true
 a "a failing passes lists the capture": passed false
   line 66: expect package { levels: [levels[1], { index: 3, exp: 5 }, levels[1]], maxLevel: 1, rewards: { gem { label: "Gem" } } } passes
-    E3501 error path "firstReward" check "": unknown key gold in rewards
+    E3501 error path "firstReward" check "": unknown key "gold" in rewards
     E5001 error path "" check "uniqueIndex": a level index is listed twice
     E5001 error path "levels[1]" check "rising": level 3 needs at least 30 exp
     E5002 error path "levels[1]" check "": level 3 is above maxLevel 1

@@ -4,6 +4,7 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
 )
 
 // braceLit classifies `{ … }` from its items and the expected type (TYPES.md §5.2).
@@ -109,7 +110,7 @@ func (c *checker) stringMap(env *env, e *syntax.BraceLit) types.Type {
 		c.expr(env, m.Key, types.StringType)
 		values = append(values, m.Value)
 	}
-	c.duplicateKeys(env, e.Items)
+	c.duplicateKeys(env, e.Items, types.StringType)
 	v, ok := c.joinAll(env, e, values)
 	if !ok {
 		return types.ErrorType
@@ -143,7 +144,7 @@ func (c *checker) tableLit(env *env, e *syntax.BraceLit, t *types.TableType) typ
 		}
 		c.entryItem(env, ent, t)
 		if first, dup := seen[ent.Key.Name]; dup {
-			c.report(env, diag.E3101.At(env.span(ent.Key), ent.Key.Name, c.tableName(env), env.span(first.Key)))
+			c.report(env, diag.E3101.At(env.span(ent.Key), value.KeyArg{Key: value.Key{S: ent.Key.Name}}, c.tableName(env), env.span(first.Key)))
 			continue
 		}
 		seen[ent.Key.Name] = ent

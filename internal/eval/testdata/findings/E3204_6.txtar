@@ -35,12 +35,12 @@ amend second {
 }
 -- findings.txt --
 error[E3204]  a/a.canon:11:23
-  first.url: h:90000 is outside ..=6
+  first.url: "h:90000" is outside ..=6
   set by layer one
   expected by a/a.canon:11 (url: String(..=6))
 
 error[E3204]  a/a.canon:11:23
-  second.url: h:90001 is outside ..=6
+  second.url: "h:90001" is outside ..=6
   set by layer one
   expected by a/a.canon:11 (url: String(..=6))
 

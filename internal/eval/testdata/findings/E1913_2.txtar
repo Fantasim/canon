@@ -58,15 +58,15 @@ amend later {
 }
 -- findings.txt --
 error[E1913]  a/dev.canon:5:20
-  literal: amend path oo.y: the element's key x is not y, the key its path names
+  literal: amend path oo.y: the element's key "x" is not "y", the key its path names
   set by layer dev
 
 error[E1913]  a/dev.canon:9:12
-  derived: amend path tt.y.id: the element's key z is not y, the key its path names
+  derived: amend path tt.y.id: the element's key "z" is not "y", the key its path names
   set by layer dev
 
 error[E1913]  a/dev.canon:13:11
-  later: amend path oo.y.k: the element's key x is not y, the key its path names
+  later: amend path oo.y.k: the element's key "x" is not "y", the key its path names
   set by layer dev
 
 3 errors, 0 warnings in 1 package (…)

@@ -44,7 +44,7 @@ test "a key added" {
 }
 -- outcomes.txt --
 a "a removed key": failed false, stopped false, broken false
-  expect line 33: passed true [E3501 pick: unknown key b in items] [E3501 picks[1]: unknown key c in items] [E3501 second: unknown key c in items]
+  expect line 33: passed true [E3501 pick: unknown key "b" in items] [E3501 picks[1]: unknown key "c" in items] [E3501 second: unknown key "c" in items]
   world 1: items = [Item{k: "a", w: 1}]; pick = b; picks = [a, c]; second = poisoned;
 a "a key added": failed false, stopped false, broken false
   expect line 37: passed true [W5002 picks[1]: pick c weighs 9] [E4002 second: index 3 out of range for length 1]
@@ -53,7 +53,7 @@ a "a key added": failed false, stopped false, broken false
   world 2: items = [Item{k: "a", w: 1}, Item{k: "b", w: 2}, Item{k: "c", w: 9}]; pick = b; picks = [a, c]; second = poisoned;
 
 error[E3501]  a/a.canon:19:30
-  picks[1]: unknown key c in items
+  picks[1]: unknown key "c" in items
   expected by a/a.canon:19 (picks: [ref items])
 
 1 error, 0 warnings in 1 package (…)

@@ -222,7 +222,7 @@ func (r *run) stem(f File, first map[string]source.Span) bool {
 	case !value.IsWord(f.Stem):
 		r.report(diag.E7114.At(f.At, f.Stem), nil)
 	case dup:
-		return r.soft(diag.E3102.AtKey(f.At, literal(f.Stem), at), nil) // kept: both entries stay
+		return r.soft(diag.E3102.AtKey(f.At, stemKey(f.Stem), at), nil) // kept: both entries stay
 	default:
 		first[f.Stem] = f.At
 		return true
@@ -285,10 +285,18 @@ func (r *run) distinct(seen map[string]string, k value.Value, m *jsonsrc.Member)
 		return true
 	}
 	if first, dup := seen[text]; dup {
-		return r.soft(diag.E3317.At(m.KeySpan, literal(first), literal(m.Key), text), m.Value) // kept: both keys stay
+		return r.soft(diag.E3317.At(m.KeySpan, keyArg(k, first), keyArg(k, m.Key), text), m.Value) // kept: both keys stay
 	}
 	seen[text] = m.Key
 	return true
+}
+
+// keyArg is the text of a key as a finding's value argument: a String key quoted, any other as written.
+func keyArg(k value.Value, text string) diag.ValueArg {
+	if _, isStr := k.(*value.Str); isStr {
+		return stemKey(text)
+	}
+	return literal(text)
 }
 
 // collKey names a collection field: the record type holding it and its field path.

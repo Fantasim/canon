@@ -50,12 +50,12 @@ export fn best() -> Sel { return { item: axe } }
 emit json { out: "@out/" }
 -- findings.txt --
 error[E3501]  a/a.canon:10:42
-  unknown key axe in b.items
+  unknown key "axe" in b.items
   expected by b/b.canon:16 (item: ref items)
   in best() (a/a.canon:10)
 
 error[E3501]  b/b.canon:25:49
-  unknown key shield in items
+  unknown key "shield" in items
   expected by b/b.canon:16 (item: ref items)
   in Pick.other() (b/b.canon:25)
 

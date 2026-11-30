@@ -79,25 +79,25 @@ local let f: [V] keyed by n = kept()
 local let g: Int = takes(pl(tv.z))
 -- findings.txt --
 error[E4004]  a/a.canon:33:28
-  a: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  a: keyed-list element: the entry's key "z" is not "q", its key field; write { ...e } for a copy keyed "q"
   in inVar (a/a.canon:59)
 
 error[E4004]  a/a.canon:39:10
-  b: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  b: keyed-list element: the entry's key "z" is not "q", its key field; write { ...e } for a copy keyed "q"
   in inResult (a/a.canon:62)
 
 error[E4004]  a/a.canon:44:28
-  c: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  c: keyed-list element: the entry's key "z" is not "q", its key field; write { ...e } for a copy keyed "q"
   in inComp (a/a.canon:65)
 
 error[E4004]  a/a.canon:50:10
-  d: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  d: keyed-list element: the entry's key "z" is not "q", its key field; write { ...e } for a copy keyed "q"
   in overTable (a/a.canon:68)
 
 error[E4004]  a/a.canon:71:31
-  e: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  e: keyed-list element: the entry's key "z" is not "q", its key field; write { ...e } for a copy keyed "q"
 
 error[E4004]  a/a.canon:77:26
-  g: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  g: keyed-list element: the entry's key "z" is not "q", its key field; write { ...e } for a copy keyed "q"
 
 6 errors, 0 warnings in 1 package (…)

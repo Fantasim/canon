@@ -28,9 +28,9 @@ amend h {
 }
 -- findings.txt --
 error[E1905]  a/dev.layer.canon:5:8
-  amend path inner[K]: a b is not a valid table key (a Canon word)
+  amend path inner[K]: "a b" is not a valid table key (a Canon word)
 
 error[E1905]  a/dev.layer.canon:6:8
-  amend path inner[J]: a b is not a valid table key (a Canon word)
+  amend path inner[J]: "a b" is not a valid table key (a Canon word)
 
 2 errors, 0 warnings in 1 package (…)

@@ -1541,7 +1541,7 @@ var Registry = []Def{
 	{
 		Code: "E3101", Severity: Error, Package: "check",
 		Variants: []Variant{
-			{Args: []Arg{{Name: "key", Type: ArgTypeName}, {Name: "table", Type: ArgTypeName}, {Name: "first", Type: ArgTypeLoc}}, Template: "duplicate key {key} in {table} (first at {first})"},
+			{Args: []Arg{{Name: "key", Type: ArgTypeValue}, {Name: "table", Type: ArgTypeName}, {Name: "first", Type: ArgTypeLoc}}, Template: "duplicate key {key} in {table} (first at {first})"},
 		},
 	},
 	{
@@ -2089,8 +2089,8 @@ var Registry = []Def{
 			{Name: "unretire", Args: []Arg{{Name: "kind", Type: ArgTypeKind}, {Name: "holder", Type: ArgTypeName}}, Template: "retired {kind} {holder} cannot come back"},
 			{Name: "renumber", Args: []Arg{{Name: "member", Type: ArgTypeName}, {Name: "code", Type: ArgTypeInt}}, Template: "{member} renumbered: code {code} is locked"},
 			{Name: "codeTaken", Args: []Arg{{Name: "code", Type: ArgTypeInt}, {Name: "member", Type: ArgTypeName}}, Template: "code {code} belongs to {member}"},
-			{Name: "changed", Args: []Arg{{Name: "field", Type: ArgTypeName}, {Name: "key", Type: ArgTypeName}, {Name: "previous", Type: ArgTypeValue}, {Name: "renamed", Type: ArgTypeValue}}, Template: "stable value {field} of {key} changed from {previous} to {renamed}"},
-			{Name: "valueTaken", Args: []Arg{{Name: "value", Type: ArgTypeValue}, {Name: "field", Type: ArgTypeName}, {Name: "key", Type: ArgTypeName}}, Template: "value {value} of {field} belongs to {key}"},
+			{Name: "changed", Args: []Arg{{Name: "field", Type: ArgTypeName}, {Name: "key", Type: ArgTypeValue}, {Name: "previous", Type: ArgTypeValue}, {Name: "renamed", Type: ArgTypeValue}}, Template: "stable value {field} of {key} changed from {previous} to {renamed}"},
+			{Name: "valueTaken", Args: []Arg{{Name: "value", Type: ArgTypeValue}, {Name: "field", Type: ArgTypeName}, {Name: "key", Type: ArgTypeValue}}, Template: "value {value} of {field} belongs to {key}"},
 			{Name: "conflict", Args: []Arg{{Name: "value", Type: ArgTypeName}, {Name: "a", Type: ArgTypeText}, {Name: "b", Type: ArgTypeText}}, Template: "canon.lock holds two facts for {value}: {a} and {b}"},
 		},
 	},
@@ -5408,7 +5408,7 @@ type codeE3101 struct{}
 func (codeE3101) Def() *Def { return &Registry[149] }
 
 // At reports: duplicate key {key} in {table} (first at {first})
-func (codeE3101) At(span source.Span, key string, table string, first source.Span) *Builder {
+func (codeE3101) At(span source.Span, key ValueArg, table string, first source.Span) *Builder {
 	return newBuilder(&Registry[149], 0, span, key, table, first)
 }
 
@@ -6720,12 +6720,12 @@ func (codeE6002) AtCodeTaken(span source.Span, code int64, member string) *Build
 }
 
 // AtChanged reports: stable value {field} of {key} changed from {previous} to {renamed}
-func (codeE6002) AtChanged(span source.Span, field string, key string, previous ValueArg, renamed ValueArg) *Builder {
+func (codeE6002) AtChanged(span source.Span, field string, key ValueArg, previous ValueArg, renamed ValueArg) *Builder {
 	return newBuilder(&Registry[233], 3, span, field, key, previous, renamed)
 }
 
 // AtValueTaken reports: value {value} of {field} belongs to {key}
-func (codeE6002) AtValueTaken(span source.Span, value ValueArg, field string, key string) *Builder {
+func (codeE6002) AtValueTaken(span source.Span, value ValueArg, field string, key ValueArg) *Builder {
 	return newBuilder(&Registry[233], 4, span, value, field, key)
 }
 

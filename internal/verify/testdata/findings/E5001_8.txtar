@@ -33,7 +33,7 @@ error[E5001]  a/a.canon:19:3
   expected by a/a.canon:11 (check)
 
 error[E3501]  a/a.canon:20:23
-  plain[1].to: unknown key gone in tags
+  plain[1].to: unknown key "gone" in tags
   expected by a/a.canon:9 (to: ref tags)
 
 2 errors, 0 warnings in 1 package (…)

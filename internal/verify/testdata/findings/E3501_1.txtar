@@ -16,11 +16,11 @@ let statuses: stable table Status = {
 let initialStatus: ref Status = draft
 -- findings.txt --
 error[E3501]  teamboard/taxonomy.canon:9:39
-  statuses.open.next[1]: unknown key closed in statuses
+  statuses.open.next[1]: unknown key "closed" in statuses
   expected by teamboard/taxonomy.canon:5 (ref Status)
 
 error[E3501]  teamboard/taxonomy.canon:13:33
-  initialStatus: unknown key draft in statuses
+  initialStatus: unknown key "draft" in statuses
   expected by teamboard/taxonomy.canon:13 (initialStatus: ref Status)
 
 2 errors, 0 warnings in 1 package (…)

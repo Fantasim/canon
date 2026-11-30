@@ -80,6 +80,14 @@ func (v *Str) Prov() *Prov { return v.P }
 
 func (v *Str) CanonText() string { return v.V }
 
+// Quoted is the string as a Canon string literal, for a finding's Value argument (ERRORS.md §1.3).
+func (v *Str) Quoted() string {
+	if isEnumKey(v.T) {
+		return v.V
+	}
+	return types.QuoteString(v.V)
+}
+
 func (v *Str) equal(o Value) bool {
 	w, ok := o.(*Str)
 	return ok && v.V == w.V

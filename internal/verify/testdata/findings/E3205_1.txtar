@@ -13,7 +13,7 @@ record Deck {
 let deck: Deck = { layouts: ["4:1", "2" + "x2"], nick: "AB" + "c" }
 -- findings.txt --
 error[E3205]  teamboard/taxonomy.canon:10:37
-  deck.layouts[1]: 2x2 does not match /^[1-9]:[1-9]$/
+  deck.layouts[1]: "2x2" does not match /^[1-9]:[1-9]$/
   expected by teamboard/taxonomy.canon:3 (String(/^[1-9]:[1-9]$/))
 
 1 error, 0 warnings in 1 package (…)

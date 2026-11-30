@@ -84,30 +84,30 @@ local let g: [V] keyed by n = [tv.z, { n: "q" }]
 local let h: [V] keyed by n = copied()
 -- findings.txt --
 error[E4004]  a/a.canon:40:35
-  a: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  a: keyed-list element: the entry's key "z" is not "q", its key field; write { ...e } for a copy keyed "q"
   in inVar (a/a.canon:61)
 
 error[E4004]  a/a.canon:46:11
-  d: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  d: keyed-list element: the entry's key "z" is not "q", its key field; write { ...e } for a copy keyed "q"
   in inResult (a/a.canon:70)
 
 error[E4004]  a/a.canon:51:45
-  e: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  e: keyed-list element: the entry's key "z" is not "q", its key field; write { ...e } for a copy keyed "q"
   in inMap (a/a.canon:73)
 
 error[E4004]  a/a.canon:64:32
-  b: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  b: keyed-list element: the entry's key "z" is not "q", its key field; write { ...e } for a copy keyed "q"
 
 error[E4004]  a/a.canon:67:34
-  c.items: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  c.items: keyed-list element: the entry's key "z" is not "q", its key field; write { ...e } for a copy keyed "q"
 
 error[E4004]  a/a.canon:76:33
-  f: keyed-list element: the entry's key x is not y, its key field; write { ...e } for a copy keyed y
+  f: keyed-list element: the entry's key "x" is not "y", its key field; write { ...e } for a copy keyed "y"
 
 error[E4004]  a/a.canon:79:32
-  g: keyed-list element: the entry's key z is not q, its key field; write { ...e } for a copy keyed q
+  g: keyed-list element: the entry's key "z" is not "q", its key field; write { ...e } for a copy keyed "q"
 
 error[E3102]  a/a.canon:79:43
-  g[q].n: key q is used twice (first at a/a.canon:29)
+  g[q].n: key "q" is used twice (first at a/a.canon:29)
 
 8 errors, 0 warnings in 1 package (…)

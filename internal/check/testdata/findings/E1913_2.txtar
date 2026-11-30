@@ -39,6 +39,6 @@ error[E1913]  a/dev.layer.canon:5:15
   amend path ii[2]: the element's key 3 is not 2, the key its path names
 
 error[E1913]  a/dev.layer.canon:7:21
-  amend path rr[shield]: the element's key bow is not shield, the key its path names
+  amend path rr[shield]: the element's key "bow" is not "shield", the key its path names
 
 2 errors, 0 warnings in 1 package (…)

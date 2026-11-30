@@ -142,7 +142,7 @@ func (r *run) keyedElems(elems []value.Value, lt *types.ListType, src keySource,
 		case rec.Ident == nil:
 			out[i] = r.ev.withIdentity(rec, &value.Identity{Coll: coll, Key: keys[i]}, i < len(src.fresh) && src.fresh[i])
 		case rec.Ident.Key != keys[i]: // it would answer to two keys
-			r.fail(diag.E4004.AtLiteral(r.span(src.site(i)), keyArg(keys[i]), keyArg(rec.Ident.Key)))
+			r.fail(diag.E4004.AtLiteral(r.span(src.site(i)), value.KeyArg{Key: keys[i], Coll: coll}, value.KeyArg{Key: rec.Ident.Key, Coll: coll}))
 			return nil
 		}
 	}

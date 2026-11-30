@@ -45,7 +45,7 @@ project demo {
 }
 -- findings.txt --
 error[E3102]  a/a.canon:38:54
-  rs[1].ls[a].id: key a is used twice (first at a/a.canon:38)
+  rs[1].ls[a].id: key "a" is used twice (first at a/a.canon:38)
 
 error[E3802]  a/a.canon:38:62
   rs[1].ls[a].v: value does not match P(e) = String

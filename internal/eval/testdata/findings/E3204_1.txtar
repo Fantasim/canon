@@ -47,7 +47,7 @@ error[E3204]  a/dev.canon:7:12
   expected by a/a.canon:12 (by: {String: Small})
 
 error[E3204]  a/dev.canon:8:13
-  config.names[0]: abcd is outside ..=2
+  config.names[0]: "abcd" is outside ..=2
   set by layer dev
   expected by a/a.canon:14 (names: [String(..=2)])
 

@@ -26,6 +26,6 @@ let bad: ref statuses = statuses.nope
 [exit 1]
 [stdout]
 error[E4002]  r/r.canon:16:25
-  bad: no key nope in statuses
+  bad: no key "nope" in statuses
 [stderr]
 canon: r:bad: value could not be computed: root r:bad

@@ -41,7 +41,7 @@ project demo {
 }
 -- findings.txt --
 error[E3322]  a/a.canon:32:28
-  rs[0].ks: key one is given twice
+  rs[0].ks: key "one" is given twice
 
 error[E3802]  a/a.canon:33:20
   rs[1].ks[one]: value does not match SK(k) = String

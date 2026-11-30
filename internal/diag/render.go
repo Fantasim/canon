@@ -137,6 +137,9 @@ func valueText(v ValueArg) string {
 	if v == nil {
 		return ""
 	}
+	if q, ok := v.(quotedValueArg); ok {
+		return q.Quoted()
+	}
 	return v.CanonText()
 }
 

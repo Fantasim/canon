@@ -3,6 +3,7 @@ package check
 import (
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/syntax"
+	"github.com/fantasim/canonlang/internal/value"
 )
 
 // collectKeys gathers the keys known statically (TYPES.md §4.1).
@@ -87,7 +88,7 @@ type entryDup struct {
 // duplicateEntry is E3101 at the second key; it breaks the entry.
 func (c *checker) duplicateEntry(p *pkgState, d entryDup) {
 	key := d.entry.file.Span(d.entry.decl.(*syntax.EntryDecl).Key)
-	c.deliver(p, origin{keys: p}, diag.E3101.At(key, d.entry.name, d.table.name, declSpan(d.first)).Report)
+	c.deliver(p, origin{keys: p}, diag.E3101.At(key, value.KeyArg{Key: value.Key{S: d.entry.name}}, d.table.name, declSpan(d.first)).Report)
 	c.breakObj(d.entry)
 }
 

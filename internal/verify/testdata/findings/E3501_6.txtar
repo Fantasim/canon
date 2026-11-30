@@ -44,7 +44,7 @@ error[E5001]  a/a.canon:32:38
   expected by a/a.canon:25 (check)
 
 error[E3501]  a/a.canon:32:86
-  base[other].tag: unknown key green in tags
+  base[other].tag: unknown key "green" in tags
   expected by a/a.canon:23 (tag: ref tags)
 
 2 errors, 0 warnings in 1 package (…)

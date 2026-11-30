@@ -57,11 +57,11 @@ project demo {
 }
 -- findings.txt --
 error[E3502]  z/z.canon:36:60
-  ax.t: old is retired; a live value cannot reference it (only a retired entry or a past ref may)
+  ax.t: "old" is retired; a live value cannot reference it (only a retired entry or a past ref may)
   expected by z/z.canon:32 (t: ref tags)
 
 error[E3502]  z/z.canon:36:60
-  zx.t: old is retired; a live value cannot reference it (only a retired entry or a past ref may)
+  zx.t: "old" is retired; a live value cannot reference it (only a retired entry or a past ref may)
   expected by z/z.canon:32 (t: ref tags)
 
 2 errors, 0 warnings in 2 packages (…)

@@ -49,11 +49,11 @@ project demo {
 }
 -- findings.txt --
 error[E3502]  a/a.canon:38:26
-  pick.item: oldSword is retired; a live value cannot reference it (only a retired entry or a past ref may)
+  pick.item: "oldSword" is retired; a live value cannot reference it (only a retired entry or a past ref may)
   expected by a/a.canon:29 (item: ref items)
 
 error[E3502]  a/a.canon:41:38
-  picks.p1.item: oldSword is retired; live picks.p1 cannot reference it (only a retired entry or a past ref may)
+  picks.p1.item: "oldSword" is retired; live picks.p1 cannot reference it (only a retired entry or a past ref may)
   expected by a/a.canon:29 (item: ref items)
 
 2 errors, 0 warnings in 1 package (…)

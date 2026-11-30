@@ -37,7 +37,7 @@ error[E5001]  teamboard/taxonomy.canon:14:20
   expected by teamboard/taxonomy.canon:8 (check short)
 
 error[E3204]  teamboard/taxonomy.canon:15:19
-  columns.broken.label:  is outside 1..
+  columns.broken.label: "" is outside 1..
   expected by teamboard/taxonomy.canon:4 (label: String(1..))
 
 error[E5001]  teamboard/taxonomy.canon:19:1

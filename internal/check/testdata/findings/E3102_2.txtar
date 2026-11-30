@@ -9,6 +9,6 @@ local record Tag {
 local let tags: [Tag] keyed by name = [{ name: "x" }, { name: "x" }]
 -- findings.txt --
 error[E3102]  a/a.canon:7:63
-  key x is used twice (first at a/a.canon:7)
+  key "x" is used twice (first at a/a.canon:7)
 
 1 error, 0 warnings in 1 package (…)

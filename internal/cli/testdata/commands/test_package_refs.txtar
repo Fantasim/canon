@@ -43,8 +43,8 @@ warn pricey: holders.all(h => h.target.price < 3) else "a holder points at an it
 test "a removed key is refused at the ref that holds it" {
   expect package passes
   expect package { items: { cup { price: 1 } } } fails E3501
-  expect package { items: { cup { price: 1 } } } fails "unknown key gem in items"
-  expect package { items: { gem { price: 3 } } } fails "unknown key cup in items"
+  expect package { items: { cup { price: 1 } } } fails "unknown key \"gem\" in items"
+  expect package { items: { gem { price: 3 } } } fails "unknown key \"cup\" in items"
 }
 
 test "a removed key listed by a failing passes" {
@@ -102,7 +102,7 @@ warning[W5001]  b/b.canon:31:1
 
 FAIL  a/a.canon:37  a removed key listed by a failing passes
   a/a.canon:38  expect package { items: { cup { price: 1 } } } passes
-  got: error[E3501]  unknown key gem in items
+  got: error[E3501]  unknown key "gem" in items
 
 2 passed, 1 failed (…)
 [stderr]

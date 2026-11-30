@@ -30,7 +30,7 @@ error[E3204]  teamboard/taxonomy.canon:13:10
   in noLayouts (teamboard/taxonomy.canon:21)
 
 error[E3204]  teamboard/taxonomy.canon:18:21
-  areaGroups.out_game.label: Out of game is outside 1..=8
+  areaGroups.out_game.label: "Out of game" is outside 1..=8
   expected by teamboard/taxonomy.canon:4 (label: String(1..=8))
 
 error[E3204]  teamboard/taxonomy.canon:21:53

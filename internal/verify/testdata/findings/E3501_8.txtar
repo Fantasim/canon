@@ -67,19 +67,19 @@ project demo {
 }
 -- findings.txt --
 error[E3502]  z/z.canon:48:33
-  ao.x.t: old is retired; a live value cannot reference it (only a retired entry or a past ref may)
+  ao.x.t: "old" is retired; a live value cannot reference it (only a retired entry or a past ref may)
   expected by z/z.canon:32 (t: ref tags)
 
 error[E3502]  z/z.canon:48:33
-  s.t: old is retired; a live value cannot reference it (only a retired entry or a past ref may)
+  s.t: "old" is retired; a live value cannot reference it (only a retired entry or a past ref may)
   expected by z/z.canon:32 (t: ref tags)
 
 error[E3501]  z/z.canon:48:41
-  ao.x.u: unknown key gone in tags
+  ao.x.u: unknown key "gone" in tags
   expected by z/z.canon:34 (u: ref tags)
 
 error[E3501]  z/z.canon:48:41
-  s.u: unknown key gone in tags
+  s.u: unknown key "gone" in tags
   expected by z/z.canon:34 (u: ref tags)
 
 4 errors, 0 warnings in 2 packages (…)

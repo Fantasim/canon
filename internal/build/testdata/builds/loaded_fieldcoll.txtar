@@ -96,7 +96,7 @@ error[E4301]  a/a.canon:65:10
   grove: cycle between values: Grove.leaves -> Grove.leaves
 
 error[E3501]  a/dangling.json:1:51
-  dangling: unknown key zz in Tree.kinds
+  dangling: unknown key "zz" in Tree.kinds
 
 warning[W5001]  a/tree.json:1:61
   tree.nodes.a.p: p red q 1

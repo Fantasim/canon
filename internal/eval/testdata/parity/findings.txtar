@@ -149,7 +149,7 @@ error[E3505]  a/a.canon:40:23
   holder.served.w: ref Tier has no enclosing Holder to resolve against
 
 error[E3501]  a/a.canon:62:26
-  copying.copy.links[0].to: unknown key low in Copying.tiers
+  copying.copy.links[0].to: unknown key "low" in Copying.tiers
   expected by a/a.canon:54 (to: ref Tier)
 
 error[E3204]  a/a.canon:73:35

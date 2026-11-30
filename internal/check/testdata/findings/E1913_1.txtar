@@ -22,9 +22,9 @@ amend cfg {
 }
 -- findings.txt --
 error[E1913]  a/dev.layer.canon:5:14
-  amend path oo.y: the element's key x is not y, the key its path names
+  amend path oo.y: the element's key "x" is not "y", the key its path names
 
 error[E1913]  a/dev.layer.canon:6:14
-  amend path oo["v"].k: the element's key z is not v, the key its path names
+  amend path oo["v"].k: the element's key "z" is not "v", the key its path names
 
 2 errors, 0 warnings in 1 package (…)

@@ -111,10 +111,10 @@ test "each let substituted with itself" {
 }
 -- outcomes.txt --
 a "fresh": failed true, stopped false, broken false
-  expect line 99: passed false [E3503 held[0].r: this a.Item is not an entry of items] [E3503 picks[0]: this a.Item is not an entry of items] [E3503 boxes[0].rs[0]: this a.Item is not an entry of items] [E3503 boxes[0].m[x]: this a.Item is not an entry of items] [E3503 boxes[0].o: this a.Item is not an entry of items] [E3204 boxes[0].f: -1.5 is outside 0.0..] [E3206 boxes[0].e: 1 fails where it % 2 == 0] [E3204 levels[0].index: -1 is outside 0..=24] [E3102 dups[a].k: key a is used twice (first at a/a.canon:57)]
+  expect line 99: passed false [E3503 held[0].r: this a.Item is not an entry of items] [E3503 picks[0]: this a.Item is not an entry of items] [E3503 boxes[0].rs[0]: this a.Item is not an entry of items] [E3503 boxes[0].m[x]: this a.Item is not an entry of items] [E3503 boxes[0].o: this a.Item is not an entry of items] [E3204 boxes[0].f: -1.5 is outside 0.0..] [E3206 boxes[0].e: 1 fails where it % 2 == 0] [E3204 levels[0].index: -1 is outside 0..=24] [E3102 dups[a].k: key "a" is used twice (first at a/a.canon:57)]
   world 1: items = [Item{k: "a", w: 1}]; others = [Item{k: "b", w: 2}, Item{k: "c", w: 3}, Item{k: "d", w: 4}, Item{k: "e", w: 5}, Item{k: "f", w: 6}]; picks = [Item{k: "c", w: 3}]; boxes = [Box{rs: [Item{k: "d", w: 4}], m: {"x": Item{k: "e", w: 5}}, o: Item{k: "f", w: 6}, f: -1.5, e: 1}]; levels = [Level{index: -1}, Level{index: 3}]; held = [Holder{r: Item{k: "b", w: 2}}]; dups = [Item{k: "a", w: 1}, Item{k: "a", w: 2}]; d1 = poisoned; d2 = poisoned; d3 = poisoned; d4 = poisoned; d5 = poisoned; d6 = poisoned; d7 = poisoned; d8 = poisoned; d9 = poisoned;
 a "each let substituted with itself": failed true, stopped false, broken false
-  expect line 103: passed false [E3503 held[0].r: this a.Item is not an entry of items] [E3503 picks[0]: this a.Item is not an entry of items] [E3503 boxes[0].rs[0]: this a.Item is not an entry of items] [E3503 boxes[0].m[x]: this a.Item is not an entry of items] [E3503 boxes[0].o: this a.Item is not an entry of items] [E3204 boxes[0].f: -1.5 is outside 0.0..] [E3206 boxes[0].e: 1 fails where it % 2 == 0] [E3204 levels[0].index: -1 is outside 0..=24] [E3102 dups[a].k: key a is used twice (first at a/a.canon:57)]
+  expect line 103: passed false [E3503 held[0].r: this a.Item is not an entry of items] [E3503 picks[0]: this a.Item is not an entry of items] [E3503 boxes[0].rs[0]: this a.Item is not an entry of items] [E3503 boxes[0].m[x]: this a.Item is not an entry of items] [E3503 boxes[0].o: this a.Item is not an entry of items] [E3204 boxes[0].f: -1.5 is outside 0.0..] [E3206 boxes[0].e: 1 fails where it % 2 == 0] [E3204 levels[0].index: -1 is outside 0..=24] [E3102 dups[a].k: key "a" is used twice (first at a/a.canon:57)]
   world 1: items = [Item{k: "a", w: 1}]; others = [Item{k: "b", w: 2}, Item{k: "c", w: 3}, Item{k: "d", w: 4}, Item{k: "e", w: 5}, Item{k: "f", w: 6}]; picks = [Item{k: "c", w: 3}]; boxes = [Box{rs: [Item{k: "d", w: 4}], m: {"x": Item{k: "e", w: 5}}, o: Item{k: "f", w: 6}, f: -1.5, e: 1}]; levels = [Level{index: -1}, Level{index: 3}]; held = [Holder{r: Item{k: "b", w: 2}}]; dups = [Item{k: "a", w: 1}, Item{k: "a", w: 2}]; d1 = poisoned; d2 = poisoned; d3 = poisoned; d4 = poisoned; d5 = poisoned; d6 = poisoned; d7 = poisoned; d8 = poisoned; d9 = poisoned;
 
 error[E3503]  a/a.canon:42:34
@@ -145,7 +145,7 @@ error[E3204]  a/a.canon:51:33
   expected by a/a.canon:7 (index: Int(0..=24))
 
 error[E3102]  a/a.canon:96:36
-  dups[a].k: key a is used twice (first at a/a.canon:57)
+  dups[a].k: key "a" is used twice (first at a/a.canon:57)
   in word (a/a.canon:57)
 
 9 errors, 0 warnings in 1 package (…)

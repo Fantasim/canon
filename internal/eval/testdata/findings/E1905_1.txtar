@@ -67,7 +67,7 @@ error[E1905]  a/dev.canon:5:8
   set by layer dev
 
 error[E1905]  a/dev.canon:9:5
-  mapped: amend path by["x"].n: key x does not exist
+  mapped: amend path by["x"].n: key "x" does not exist
   set by layer dev
 
 error[E1905]  a/dev.canon:13:3

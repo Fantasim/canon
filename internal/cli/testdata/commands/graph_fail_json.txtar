@@ -27,6 +27,6 @@ let bad: ref statuses = statuses.nope
 -- want --
 [exit 1]
 [stdout]
-{"severity":"error","code":"E4002","file":"r/r.canon","line":16,"col":25,"endLine":16,"endCol":38,"package":"r","path":"bad","message":"no key nope in statuses"}
+{"severity":"error","code":"E4002","file":"r/r.canon","line":16,"col":25,"endLine":16,"endCol":38,"package":"r","path":"bad","message":"no key \"nope\" in statuses"}
 [stderr]
 canon: r:bad: value could not be computed: root r:bad

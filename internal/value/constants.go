@@ -63,3 +63,5 @@ const pairLen = 2
 
 // underscore alone is no word (SPEC §2.4).
 const underscore = "_"
+
+const maxKeyChain = 64

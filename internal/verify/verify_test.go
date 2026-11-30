@@ -100,7 +100,7 @@ func TestLevelOneRefs(t *testing.T) {
 		t.Errorf("findings %v, want one: c's parent z", fx.bag.Findings())
 	}
 	want := diag.NewBag(fx.fs, pkg)
-	diag.E3501.At(source.Span{}, &value.Ref{Key: value.Key{S: "z"}}, "Tree.nodes").Report(want)
+	diag.E3501.At(source.Span{}, &value.Ref{T: parent, Key: value.Key{S: "z"}}, "Tree.nodes").Report(want)
 	if msg := fx.bag.Findings()[0].Message; msg != want.Findings()[0].Message {
 		t.Errorf("message %q", msg)
 	}

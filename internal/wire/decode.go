@@ -283,6 +283,13 @@ type literal string
 
 func (l literal) CanonText() string { return string(l) }
 
+// stemKey is a file stem or a String key as a finding's value argument: quoted (ERRORS.md §1.3).
+type stemKey string
+
+func (k stemKey) CanonText() string { return string(k) }
+
+func (k stemKey) Quoted() string { return types.QuoteString(string(k)) }
+
 // spanOf is the span from a's start to b's end.
 func spanOf(a, b source.Span) source.Span {
 	return source.Span{File: a.File, Start: a.Start, End: b.End}

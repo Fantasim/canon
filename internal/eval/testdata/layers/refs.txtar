@@ -83,7 +83,7 @@ a.plan = Plan{tiers: {low: Tier{weight: 1}, high: Tier{weight: 5}}, pick: high, 
 a.weight = 5
 
 error[E3501]  a/a.canon:44:59
-  other.links[0].to: unknown key a in Tree.nodes
+  other.links[0].to: unknown key "a" in Tree.nodes
   expected by a/a.canon:13 (to: ref Node)
 
 1 error, 0 warnings in 1 package (…)

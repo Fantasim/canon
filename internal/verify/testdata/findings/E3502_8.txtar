@@ -64,11 +64,11 @@ project demo {
 }
 -- findings.txt --
 error[E3502]  a/a.canon:53:105
-  s.ts.cur.item: oldSword is retired; live s.ts.cur cannot reference it (only a retired entry or a past ref may)
+  s.ts.cur.item: "oldSword" is retired; live s.ts.cur cannot reference it (only a retired entry or a past ref may)
   expected by a/a.canon:33 (item: ref items)
 
 error[E3502]  a/a.canon:53:105
-  ta.a.x.ts.cur.item: oldSword is retired; live ta.a.x.ts.cur cannot reference it (only a retired entry or a past ref may)
+  ta.a.x.ts.cur.item: "oldSword" is retired; live ta.a.x.ts.cur cannot reference it (only a retired entry or a past ref may)
   expected by a/a.canon:33 (item: ref items)
 
 2 errors, 0 warnings in 1 package (…)

@@ -23,10 +23,10 @@ let p: ref rs = zz
 let v: Int = p.x
 -- findings.txt --
 error[E3501]  a/a.canon:16:17
-  p: unknown key zz in rs
+  p: unknown key "zz" in rs
   expected by a/a.canon:16 (p: ref rs)
 
 error[E3501]  a/a.canon:19:14
-  v: unknown key zz in rs
+  v: unknown key "zz" in rs
 
 2 errors, 0 warnings in 1 package (…)

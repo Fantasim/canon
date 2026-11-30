@@ -37,9 +37,9 @@ error[E6002]  resource/vocab/vocab.canon:4:69
   code 4 belongs to WIND
 
 error[E6002]  resource/vocab/vocab.canon:14:29
-  stable value code of COMBAT_KILL_GIANT changed from 1 to 4
+  stable value code of "COMBAT_KILL_GIANT" changed from 1 to 4
 
 error[E6002]  resource/vocab/vocab.canon:16:28
-  value 3 of code belongs to COMBAT_KILL_WORLD_BOSS
+  value 3 of code belongs to "COMBAT_KILL_WORLD_BOSS"
 
 4 errors, 0 warnings in 1 package (…)

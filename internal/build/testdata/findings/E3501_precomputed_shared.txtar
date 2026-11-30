@@ -63,7 +63,7 @@ export fn second() -> Sel { return picks[1].sel }
 emit json { out: "@out/" }
 -- findings.txt --
 error[E3501]  a/a.canon:7:37
-  picks[0].sel.item: unknown key nosuch in b.items
+  picks[0].sel.item: unknown key "nosuch" in b.items
   expected by b/b.canon:16 (item: ref items)
 
 error[E5001]  a/a.canon:7:56
@@ -71,7 +71,7 @@ error[E5001]  a/a.canon:7:56
   expected by b/b.canon:20 (check)
 
 error[E3501]  a/a.canon:10:24
-  loose: unknown key gone in b.items
+  loose: unknown key "gone" in b.items
   expected by a/a.canon:10 (loose: ref items)
 
 3 errors, 0 warnings in 2 packages (…)

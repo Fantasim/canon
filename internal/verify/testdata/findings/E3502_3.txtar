@@ -56,15 +56,15 @@ project demo {
 }
 -- findings.txt --
 error[E3502]  a/a.canon:42:33
-  s.t: old is retired; a live value cannot reference it (only a retired entry or a past ref may)
+  s.t: "old" is retired; a live value cannot reference it (only a retired entry or a past ref may)
   expected by a/a.canon:32 (t: ref tags)
 
 error[E3502]  a/a.canon:42:33
-  ta.a.x.t: old is retired; live ta.a cannot reference it (only a retired entry or a past ref may)
+  ta.a.x.t: "old" is retired; live ta.a cannot reference it (only a retired entry or a past ref may)
   expected by a/a.canon:32 (t: ref tags)
 
 error[E3502]  a/a.canon:42:33
-  tb.b.x.t: old is retired; live tb.b cannot reference it (only a retired entry or a past ref may)
+  tb.b.x.t: "old" is retired; live tb.b cannot reference it (only a retired entry or a past ref may)
   expected by a/a.canon:32 (t: ref tags)
 
 3 errors, 0 warnings in 1 package (…)

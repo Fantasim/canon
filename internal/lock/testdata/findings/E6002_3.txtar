@@ -33,6 +33,6 @@ error[E6002]  resource/vocab/canon.lock:6:1
   canon.lock holds two facts for resource.vocab.eventTypes.code: field  resource.vocab.eventTypes.code  9000  A and field  resource.vocab.eventTypes.code  9000  B
 
 error[E6002]  resource/vocab/vocab.canon:14:13
-  stable value code of B changed from 9000 to 9001
+  stable value code of "B" changed from 9000 to 9001
 
 3 errors, 0 warnings in 1 package (…)

@@ -156,11 +156,11 @@ a.gr = [true, true, true]
 a.grWritten = [true, true, true]
 
 error[E3501]  a/a.canon:77:59
-  other.links[0].to: unknown key a in Tree.nodes
+  other.links[0].to: unknown key "a" in Tree.nodes
   expected by a/a.canon:13 (to: ref Node)
 
 error[E3501]  a/a.canon:80:66
-  otherWritten.links[0].to: unknown key a in Tree.nodes
+  otherWritten.links[0].to: unknown key "a" in Tree.nodes
   expected by a/a.canon:13 (to: ref Node)
 
 2 errors, 0 warnings in 1 package (…)

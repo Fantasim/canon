@@ -37,7 +37,7 @@ amend rows {
 [exit 1]
 [stdout]
 error[E1905]  a/dev.layer.canon:5:3
-  rows: amend path one.v: key one does not exist
+  rows: amend path one.v: key "one" does not exist
   set by layer dev
 
 1 error, 0 warnings in 1 package (…)

@@ -61,7 +61,7 @@ project demo {
 }
 -- findings.txt --
 error[E3501]  a/a.canon:50:44
-  hs[0].m["none"].tag: unknown key green in tags
+  hs[0].m["none"].tag: unknown key "green" in tags
   expected by a/a.canon:35 (tag: ref tags)
 
 error[E5001]  a/a.canon:50:60
@@ -73,7 +73,7 @@ error[E5001]  a/a.canon:51:28
   expected by a/a.canon:37 (check)
 
 error[E3501]  a/a.canon:51:73
-  hs[1].m[blue].tag: unknown key green in tags
+  hs[1].m[blue].tag: unknown key "green" in tags
   expected by a/a.canon:35 (tag: ref tags)
 
 4 errors, 0 warnings in 1 package (…)

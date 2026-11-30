@@ -57,15 +57,15 @@ local let c: {String: [U] keyed by n} = nested(hh)
 local let d: [U] keyed by n = kept(hh)
 -- findings.txt --
 error[E4004]  a/a.canon:24:3
-  a: element assignment: the element's key y is not x, the key its slot holds
+  a: element assignment: the element's key "y" is not "x", the key its slot holds
   in moved (a/a.canon:49)
 
 error[E4004]  a/a.canon:31:3
-  b: element assignment: the element's key z is not x, the key its slot holds
+  b: element assignment: the element's key "z" is not "x", the key its slot holds
   in literal (a/a.canon:51)
 
 error[E4004]  a/a.canon:38:3
-  c: element assignment: the element's key y is not x, the key its slot holds
+  c: element assignment: the element's key "y" is not "x", the key its slot holds
   in nested (a/a.canon:53)
 
 3 errors, 0 warnings in 1 package (…)

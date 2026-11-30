@@ -90,9 +90,9 @@ a.gone poisoned
 a.goneTable poisoned
 
 error[E4002]  a/a.canon:69:17
-  gone: no key y in ts
+  gone: no key "y" in ts
 
 error[E4002]  a/a.canon:71:22
-  goneTable: no key q in ps
+  goneTable: no key "q" in ps
 
 2 errors, 0 warnings in 1 package (…)

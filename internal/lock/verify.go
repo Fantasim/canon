@@ -257,11 +257,11 @@ func fieldRules(c *comparison) {
 			continue
 		}
 		if f.Value != l.Value && !known[pair{f.Value, l.Holder}] {
-			diag.E6002.AtChanged(f.Span, l.Field, l.Holder, l.Value.arg(), f.Value.arg()).Report(c.bag)
+			diag.E6002.AtChanged(f.Span, l.Field, value.KeyArg{Key: value.Key{S: l.Holder}}, l.Value.arg(), f.Value.arg()).Report(c.bag)
 		}
 		for _, other := range curValues[l.Value] {
 			if other.Holder != l.Holder && !known[pair{other.Value, other.Holder}] {
-				diag.E6002.AtValueTaken(other.Span, l.Value.arg(), l.Field, l.Holder).Report(c.bag)
+				diag.E6002.AtValueTaken(other.Span, l.Value.arg(), l.Field, value.KeyArg{Key: value.Key{S: l.Holder}}).Report(c.bag)
 			}
 		}
 	}

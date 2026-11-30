@@ -53,7 +53,7 @@ project demo {
 }
 -- findings.txt --
 error[E3501]  a/a.canon:44:24
-  trees[1].top: unknown key zz in Tree.nodes
+  trees[1].top: unknown key "zz" in Tree.nodes
   expected by a/a.canon:35 (top: ref Node)
 
 1 error, 0 warnings in 1 package (…)
