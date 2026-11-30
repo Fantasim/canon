@@ -121,7 +121,8 @@ enum, a variant, a `Bool`, or an optional of one (`none` pattern). No literal pa
 
 | On | Functions |
 |---|---|
-| numbers | `Int(f)` `Float(i)` `String(x)` `abs` `min(a, b, ...)` `max` `clamp(x, lo, hi)` `floor` `ceil` `round` `sqrt` `pow` |
+| numbers | `Int(f)` `Float(i)` `Float32(x)` `String(x)` `abs` `min(a, b, ...)` `max` `clamp(x, lo, hi)` `floor` `ceil` `round` `sqrt` `pow(x, n)` with an `Int` exponent or `pow(x, y)` with a `Float` one (computed at build time only: `E9001` in a translated function) |
+| bits | `bitAnd(a, b, ...)` `bitOr` `bitXor` `bitNot(x)` `shiftLeft(x, n)` `shiftRight(x, n)`: on the 64-bit pattern of an `Int`, a count outside 0..63 is `E4109`; no bitwise operators, no logical right shift |
 | strings | `len()` (bytes) `isEmpty()` `contains` `startsWith` `endsWith` `split(sep)` `trim()` `lower()` `upper()` `replace(a, b)` `matches(/re/)` `find(s)` `s[a..b]` |
 | lists, tables, keyed lists | `len` `isEmpty` `first()` `last()` `first(pred)` `get` `contains` `indexOf` `map` `filter` `flatMap` `flatten` `any` `all` `count` `sum` `min` `max` `minBy` `maxBy` `sortBy` `reverse` `groupBy` `unique` `duplicates` (each repeated element once, first-seen order) `isUnique` `enumerate` `pairs` `zip` `join(sep)` `intersect` `union` `diff` `toMap(kf, vf)` |
 | tables, keyed lists | `t[k]` `t.k` `get(k)` `hasKey(k)` `find(k)` `at(i)` `keys()` `values()`; tables: `active()` (not retired) |
@@ -165,7 +166,8 @@ the text, from that check, or with that code); `warns` likewise for warnings. `c
 [packages] [--run regex]` runs them; a failing `expect` does not stop its test. `fails` sees
 evaluation findings of `v` and its record checks, never static ones (a literal out of range is
 a compile error) nor package-level checks: `expect package` runs those (below). A translated
-`export fn` method must be called by a test of its package (`E9008`).
+`export fn` method, or a translated function with a structured parameter (a record, an optional record or a variant), must be called by a test
+of its package (`E9008`): those calls are its conformance vectors (`canon guide emit`).
 
 An error produced outside every `expect` (a `let` of the test holding a computed value out of its
 range) fails the test without stopping it, one line per finding; a warning there neither fails nor

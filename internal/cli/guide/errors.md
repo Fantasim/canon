@@ -35,6 +35,7 @@ error[E3002]  shop/shop.canon:30:17
 
 | Code | Fix |
 |---|---|
+| `E1001` | `canon:` names a language version this compiler does not read: `retired` (`"0.1"`: its meaning changed) says to read `canon guide changes` and move the line to `0.2`; `newer` names a version from the future |
 | `E1116` `E1117` | syntax; `E1117`: a `,` or newline between items |
 | `E1118` | an annotation where it is not allowed; a `@go`, `@ts` or `@cpp` annotation on a `local` declaration, or inside one: nothing generates a local, so remove the annotation, or drop `local` to emit it |
 | `E1013` | a required root is not on this machine: clone it there, place it in `project.local.canon`, or list it in `optional_roots` |
@@ -44,13 +45,13 @@ error[E3002]  shop/shop.canon:30:17
 | `E8022` `E8025` | a relative include or import between roots placed differently, or climbing above the project: emit a copy under the same root |
 | `E1138` | a quoted word that is not one of the words that need it: write it without backticks (`` `return` `` is quoted, `` `kind` `` is `kind`) |
 | `E1017` `E1018` | `tiers`: a name that is not an identifier, a path listed twice; a package no path places, or a path that places none |
-| `E1019` | `out_templates` in `project.canon`: a target that is not an emit target, a placeholder other than `{dir}` and `{dotted}`, a template starting with `@`, a path with an empty, `.` or `..` segment, a character outside `A-Z a-z 0-9 . _ -` and `/`, or a `ts` template not ending in `.ts` (`canon guide emit`) |
+| `E1019` | `out_templates` in `project.canon`: a target that is not an emit target, a placeholder other than `{dir}` and `{dotted}`, a template starting with `@`, a path with an empty, `.` or `..` segment, a character outside `A-Z a-z 0-9 . _ -` and `/`, or a `ts` template not ending in `.ts`, a target written as a string (`go`, not `"go"`) (`canon guide emit`) |
 | `E2007` | an import climbs `tiers`: import the same or an earlier tier, move the code down, or change `tiers` |
 | `E1125` `E1126` | reserved word as a name: rename; keep a wire name with `@json` |
 | `E2102` | unknown name: typo (also beside a literal: `weigth < 5`), missing `import`, or a key the table does not have |
 | `E2103` `E2106` | write `ref <collection>`; a name declared twice |
 | `E3001` | annotate the public `let`: `let n: T = ...` |
-| `E3002` `E3311` | wrong type; an Int where a Float is expected: `Float(i)` |
+| `E3002` `E3311` | wrong type; an Int where a float is expected: `Float(i)`, or `Float32(i)` for a `Float32` |
 | `E3003` | no such field or method: typo, or a case field read without `match`/`is` |
 | `E3008` | type not inferable (only literals): annotate; `.f > 1` is not a lambda: `x => x.f > 1` |
 | `E2109` | `it` outside a `where` predicate (never a key: write `"it"` for the key) |
@@ -70,8 +71,11 @@ error[E3002]  shop/shop.canon:30:17
 | `W8031` | an entry position, or a number or text made from one, is written to an output: write the entry's key or a `@stable` field, or wrap it in `positional(…)` to write it on purpose |
 | `W1912` | an amend path selects an entry by position (`[#n]`): select it by key |
 | `W3002` | `E.members.first(m => m.name == s)` visits every member: write `E.named(s)` |
-| `E8005` | two generated names collide: put `@go(name:)`, `@cpp(name:)` or `@ts(name:)` on one; `foreign…`: a C++ name that a package this one does not read writes as a `#define`, and the finding names the way out: `@cpp(name:)` on the declaration (`foreignDefine`), the Canon rename of the source of a derived name (`foreignDerived`), renaming a table id's entry (`foreignId`), or, always, a use of a type of that package in this one (`foreignFixed` has only this; `canon guide emit`) |
-| `E8009` | an invalid emit option; `outTemplate`: a root name in `out` with no `out_templates` entry for this target, add one to `project.canon` or write the path as a string; `outQuoted`: a quoted `out` equal to the name of a root that has a template, write the name unquoted, or `"./<name>"` for the directory beside the file; `outChars`: a segment of the project-relative path an `out` resolves to (the root's own path, or the emitting file's directory for an unrooted `out`, included) uses a character outside `A-Z a-z 0-9 . _ -`: rename the directory (an `out` that does not resolve is `E7001` alone) |
+| `E8005` | two generated names collide: put `@go(name:)`, `@cpp(name:)` or `@ts(name:)` on one; `foreign…`: a C++ name that a package this one does not read writes as a `#define` (`foreignDefinesOnly`: the writer's cpp emit is in `defines` mode, which nothing reads: change the prefix, or give it a code emit and use its types), and the finding names the way out: `@cpp(name:)` on the declaration (`foreignDefine`), the Canon rename of the source of a derived name (`foreignDerived`), renaming a table id's entry (`foreignId`), or, always, a use of a type of that package in this one (`foreignFixed` has only this; `canon guide emit`) |
+| `E8009` | an invalid emit option; `outTemplate`: a root name in `out` with no `out_templates` entry for this target, add one to `project.canon` or write the path as a string; `outQuoted`: a quoted `out` equal to the name of a root that has a template, write the name unquoted, or `"./<name>"` for the directory beside the file; `definesOption`: `namespace` or `values` in a cpp `defines` emit, which takes `out` and `mode` only; `definesEmpty`: a `defines` emit of a package with no public enum that has `@cpp(defines:)` and at least one member, and no public `const` that has it; `optionTwice`: an option given twice; `cName`: a cpp `namespace` whose first segment is a global name of the C library; `outChars`: a segment of the project-relative path an `out` resolves to (the root's own path, or the emitting file's directory for an unrooted `out`, included) uses a character outside `A-Z a-z 0-9 . _ -`: rename the directory (an `out` that does not resolve is `E7001` alone) |
+| `E8004` | `definesOnly`: a cpp emit uses a type of a package whose cpp emit is in `defines` mode, which writes no type: give that package a `baked`, `data` or `types` cpp emit |
+| `E8013` `E8014` | a package-level `export fn` or a key read of a table, keyed list or map in a `data` (`E8013`) or `types` (`E8014`) emit: key reads and package-level functions need `baked`; or pass what the fn reads as a parameter |
+| `E8101` | a value or an integer literal of a translated fn does not fit a TypeScript number: add `@ts(bigint)` to the fn or field the message names |
 | `E8001` | the build would overwrite a file it does not own: `canon build --adopt <path>` (text files, legacy C++ headers), or move it |
 | `E8026` | a `load.dir` pattern (or a `load`) reads a file an emit of the build writes, before the output exists: narrow the pattern, or move the emit's `out` outside the load's base |
 | `E8021` | a misplaced `@text` or a bad file name (`canon guide emit`); `source`: a name ending in `.canon` would be read as a source of the project, give it another extension |
@@ -81,6 +85,9 @@ error[E3002]  shop/shop.canon:30:17
 | `E3502` `E3506` | a stored value refers to a retired entry, or uses a retired member: repoint it, or type the slot `past` |
 | `E4001` `E4002` | `!` on `none`; missing key or index: `get(k)` gives `T?` |
 | `E4101` `E4102` | overflow, division by zero: guard the operands |
+| `E4104` | a float operation gave NaN or an infinity at its width: a `Float32` overflow, a zero divisor, `Float32(x)` of a `Float` beyond binary32, `pow` or `sqrt` out of domain |
+| `E4109` | `shiftLeft` or `shiftRight` with a count outside 0..63 (static for a literal): test or clamp the count |
+| `E4004` | `slot`: an element assignment gives a keyed-list element or table entry another key than its slot's; `literal`: a list literal or conversion puts in a keyed list an entry whose key is not its key field: write `{ ...e }` for a copy, or the key field (`canon guide changes`) |
 | `E4401` | budget spent (per package): the heaviest value is named; fix the loop or raise `budget` |
 | `E5001` `E5002` | your check: fix the data, or the check |
 | `E5004` | `expect … fails name` names no check that runs for its subject; a package check is tested with `expect package`, which the message says (`canon guide logic`) |
@@ -91,7 +98,11 @@ error[E3002]  shop/shop.canon:30:17
 | `E7008` | `load` path is not a string literal: one literal `load` per file chosen with `if`/`match`, or `load.dir` |
 | `E7103` `E7110` `E7111` `E7112` | JSON value of the wrong kind, member or case: fix the file or `@json` |
 | `E1702` | translation key matches nothing: renamed field or misspelled key |
-| `E9001` `E9008` | translated `export fn`: portable subset only; call the method from a `test` |
+| `E9001` | translated `export fn`: portable subset only (`canon guide emit`). `while` and `recursion` name `for` as the way out; `list`: a list is read only through `len()`, an index and `for`, and a list argument's element type is the parameter's up to refinements, so a converted list is `E9001` `list` at the argument, an `if`/`match`/`??` branch, a typed `let`/`var` and an assignment; `record`: a record value is read through its fields; `realExponent`: `pow` with a `Float` exponent, give it an `Int`; `value`: a read of a value no generated code holds |
+| `E9002` | `cells`: a `ref` fn over more than 8,192 cells; `translated`: a finite fn over more than 8,192 combinations whose translation is refused: fewer or smaller parameters, or a portable body |
+| `E9004` `E9006` `E9007` | translated signature: the result is a scalar, a `ref`, a record built of scalars or an optional of these (`E9004` names the field, a stored method, a check or an input); a parameter is a scalar, optional, list, record or variant, never a map (`map`), a list of records (`list`), a `ref` (`ref`: take the entry's record, or the table's key) or a `@ts(bigint)` field used outside a `@ts(bigint)` fn, in any form: a read, a copied leaf, a written field, a key-read path (`bigintRead`); refinements are ranges and sized types (`E9007`) |
+| `E9008` `E9009` `E9010` | call the translated method, or the fn with a structured parameter (a record, an optional record or a variant), from a `test`; `E9009` a vector exceeds the step budget or the call depth (narrow the loops' ranges or lists); `E9010` a `for` can run more than 1,000,000 iterations |
+| `E8304` | run time, never in a vector: a translated `match` without `_` met a value only a cast outside Canon makes |
 
 A broken record or variant silences the values it types: one `W4001` at its declaration says "N
 values were not evaluated or checked because T is broken: fix the errors in it or in the types it

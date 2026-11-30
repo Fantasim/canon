@@ -1,0 +1,147 @@
+# What 0.4 changed in the meaning of existing source
+
+Compiler 0.4 reads language `0.2` and only it. A `project.canon` that says `canon: "0.1"` is
+`E1001` (`retired`), which sends you here: some source that checked before means something else
+now, and the compiler never reinterprets older code silently (SPEC §3.1). One semantics, no 0.1
+mode.
+
+## The edit
+
+One line in `project.canon`: the version string after `canon:` moves from `0.1` to `0.2`. The
+file's other lines stay as they are; the head reads:
+
+```text
+project acme {
+  canon: "0.2"
+}
+```
+
+Then run `canon check`, `canon test` and `canon build`, and read what moved (the list below says
+where to look). A project with a view model or a manifest regenerates them with `"language":
+"0.2"`. Source that neither the numbered sections nor the re-check list below touches behaves as
+before. New names (the bit functions, `Float32(x)`) and a wider translated subset are not changes of
+meaning: they were errors, or refused, before (`sqrt` and `pow` existed in 0.3: section 7 says what moved in `pow`).
+
+## 1. `Float32` arithmetic is binary32
+
+Before, `Float32` was a `Float` in expressions: `a * b` on two `Float32` values was computed in
+binary64 and rounded only where stored. Now an operation whose float operands are all `Float32`
+(`+ - * /`, unary `-`, `abs`, `min`, `max`, `clamp`, `sqrt`, `sum`) is one binary32 operation,
+rounded to nearest-even, as C++ `float` computes it. A `Float32` with a `Float` still widens and
+computes in `Float`; an `Int` with a float is still `E3007`.
+
+What to re-check:
+
+- Every value computed from `Float32` operands may differ in the last binary32 digit, and so may
+  an `Int(...)`, `round` or comparison of it (a legacy `(int)(a * b)` on `float` is the case this
+  was made for). A `Float32` result that overflows binary32 is `E4104`.
+- The text of a `Float32` expression is its binary32 value's (`String(x)`, templates, `canon
+  explain`, messages): `canon explain` output and `expect` messages move with the values.
+- A literal that meets a `Float32` (an operand, a branch, an argument, `Float32(...)`, a bound) is
+  a binary32 literal rounded once, so `f32 == 0.1` is now true where it was false, and
+  `Float32(1.00000005960464477550)` is `1.0000001`, not `1`.
+- In translated functions `Float32` is `float32`, `float` and `number` everywhere, package-level
+  functions included: the Go and C++ signatures of a package-level function taking or returning
+  `Float32` change from `float64` and `double`. Rebuild and fix the callers.
+- A `Float` passed where a `Float32` is expected is rounded at that position (`E3202` if it
+  overflows); a `Float32` stored or joined into a `Float` keeps its exact value as a `Float` and
+  no longer carries the binary32 tag, so `copy: Float = r.a` writes `0.10000000149011612`, not `0.1`.
+
+```canon changes/changes.canon
+/// What `Float32` means in language 0.2.
+package changes
+
+/// A binary32 value: `0.05` is stored as its nearest binary32.
+let level: Float32(0.0..=0.05) = 0.05
+
+/// A literal beside a `Float32` is a binary32 literal.
+let third: Float32 = 1.0 / 3.0
+
+test "a Float32 literal is binary32" {
+  expect level == 0.05
+  expect third * 3.0 == 1.0
+}
+```
+
+## 2. The bounds of a `Float32` refinement are `Float32` values
+
+Before, `Float32(0.0..=0.05) = 0.05` was `E3204` ("0.05 is outside 0.0..=0.05"): the stored
+binary32 value was compared with the bound as a binary64 number. Now the bound is a binary32 value
+too, so `Float32(..=0.1)` admits the stored `0.1` and `Float32(..0.7)` excludes it. Re-check by
+building: a value that was refused is accepted, and the bound constants of generated code move
+(a field `level: Float32(0.0..=0.05)` of a record `Profile` has `Profile_LevelMax` holding
+`0.05000000074505806`, the binary32 bound written with exact binary64 digits); refinement texts in messages and docs keep the shortest binary32 digits (`0..=0.05`).
+No data file changes.
+
+## 3. A literal or a conversion keeps an entry's identity in a keyed list
+
+Before, a record put into a keyed list by a list literal or a conversion (a comprehension, a
+function result, a plain list stored as a keyed list) could lose or change the identity of an entry
+silently: `xs.contains(e)` was false for `[e]` built by a literal and true when assigned. Now such
+a record is keyed by its key field, and an entry keeps its own identity, as an assigned entry
+does; an entry whose key is another key is `E4004` (`literal`), at the element:
+
+```text
+keyed-list element: the entry's key z is not x, its key field; write { ...e } for a copy keyed x
+```
+
+The way out is a copy, `{ ...e }`, or the key field written. Re-check: `canon check` for a new
+`E4004`, and `contains`, `indexOf` and `==` on a keyed list built from entries of a table.
+
+## 4. A function type's float widths are compared
+
+`fn(Float) -> Float32` is no longer a `fn(Float) -> Float`, through one `?` on either side: such a
+function value where the other is expected is `E3002`. 0.3 accepted it, with no conversion, and
+stored a wrongly tagged value. Re-check: `canon check` for a new `E3002` at a function passed or
+stored by its type. The way out is a lambda that converts: `x => Float(f(x))`.
+
+## 5. A range that admits no value is empty
+
+A range that admits no value of its type is `E3023` (`empty`) where 0.3 accepted it:
+`Int8(..=-129)`, `P(-5..-1)` with `type P = Int(0..)` (a refinement on a named type adds to its
+own), and `Float32(..-3.4028235e38)` (a float range is judged at its width; TYPES.md §7.4). The
+last one made generated Go that did not compile. Re-check: `canon check`. The way out is to write the range
+you meant, or to drop it.
+
+## 6. A numeric type parameter binds to the join of its arguments' own types
+
+A built-in with a `Num`, `NumD` or `Flt` type parameter (`min`, `max`, `clamp`, `abs`, `sqrt`...)
+binds it to the join of its arguments' own types; a literal, or an `if`, `match` or `??` whose
+every result is a literal, is left out of the join, and a float keeps its own width. So
+`min(1.0 / 3.0, 2.0)`, which 0.3 refused with `E3008`, now binds `Float`. Re-check: the values and
+types of calls that mix `Float`, `Float32` and literals. The way out is to convert the argument where
+you mean a width: `Float32(x)` or `Float(x)`.
+
+## 7. `pow` values
+
+`sqrt` and `pow` are not new, but two values of `pow` moved (a value can move by one unit in the
+last place):
+
+- an integer-literal exponent (`pow(x, 2)`) takes the `Int` row, computed by binary powering
+  (STDLIB.md §2.2); 0.3 used `math.Pow`;
+- a build-time `pow` with a `Float` exponent is correctly rounded, the same bits on every host.
+
+Re-check: build-time values computed with `pow` and the lookups over them. A translated
+body takes the `Int` form only.
+
+## Also re-check: changes of class, not of meaning
+
+A v0.3 project can meet these too; `canon guide emit` has the details.
+
+- Finite `export fn` over 8,193 to 65,536 combinations were lookups and are now translated: their
+  result types change (a lookup returns sized types, `time.Duration` and chrono; a package-level
+  translated function `int64`, milliseconds and the key), C++ loses `constexpr`, and `E9002`
+  (`translated`) says the body is not portable. A fn taking a `ref` over more than 8,192 cells is `E9002`
+  (`cells`). A package-level fn is now a lookup when every parameter is finite (an integer
+  bounded on both sides counts) and the combinations number at most 8,192.
+- Recursion between translated functions is `E9001` (`recursion`), and a `for` that can run more
+  than 1,000,000 iterations is `E9010`: write a bounded `for`.
+- An integer literal TypeScript cannot hold, in a translated body, is `E8101` (`literal`): add
+  `@ts(bigint)` to the fn.
+
+## What is not a change
+
+- Language `0.2` source builds with the same wire formats, the same generated names and the same
+  data files, except for the `Float32` values above; ids in `canon.lock` do not move.
+- Generated runtimes (`rt.go`, `canon_runtime.h`, the TypeScript helpers) are regenerated by
+  `canon build`: regenerate every output of a project with one canon (`canon guide emit`).

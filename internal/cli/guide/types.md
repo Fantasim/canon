@@ -12,7 +12,15 @@
 | `Duration` | milliseconds | `250ms`, `1h30m`; no `Int` conversion: `n * 1s`, `Int(d / 1ms)` |
 
 No implicit `Int`/`Float` conversion: an integer literal is accepted as a `Float`, an integer
-expression is not (`E3311`); write `Float(i)`, `Int(f)` (truncates), `round(f)`.
+expression is not (`E3311`); write `Float(i)`, `Float32(i)`, `Int(f)` (truncates), `round(f)`.
+
+`Float32` is binary32: an operation on two `Float32` values (`+ - * /`, unary `-`, `abs`, `min`,
+`max`, `clamp`, `sqrt`, `sum`) is one binary32 operation, rounded to nearest-even, as C++ `float`
+does. A `Float32` with a `Float` widens exactly and computes in `Float`. A position that expects
+a `Float32` rounds a `Float` to it (`E3202` on overflow, a binary32 overflow in an operation is
+`E4104`), and a literal there is a binary32 literal (`f32 == 0.1` is true for a `Float32` holding
+`0.1`). The bounds of a `Float32` refinement are `Float32` values too: `Float32(0.0..=0.05) = 0.05`
+is accepted. See `canon guide changes` for what this changed in 0.4.
 
 ## Refinements
 

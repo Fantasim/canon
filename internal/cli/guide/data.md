@@ -72,6 +72,8 @@ entry items.bow {
   key is the entry name and the body omits the key field (`E3321`). Order: the literal's
   entries, then entry files by path, then source order. `@files("dir/{field}/{id}.canon")` on
   the `let` places new entry files (`canon edit` `addEntry`); default `<let>/<key>.canon`.
+  A segment may name a method of the record that reads only the entry (`{jobFolder}`), for a folder
+  no field holds; write it as a plain method, not `export fn`, so no generated code changes.
 - Spread `{ ...base, f: v }`: at most one, first, same type (`E3303`); checks run again. Map
   keys: enum members and refs bare, `String` keys quoted (`"a": 1`, `E3304`).
 

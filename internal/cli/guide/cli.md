@@ -198,8 +198,8 @@ stays, retired, and its `canon.lock` line ends with `retired`.
 `pkg:fn.param`, `pkg:fn.local`, `pkg:let`, `CONST`, or `file:line:col` of an identifier; `pkg:`
 may be dropped when the first name is public and unique. Every use follows: qualified uses,
 imports, literal field names in data and entry files, named arguments, views, translation keys,
-layer paths, `emit values:`, `@files` variables. A loaded or emitted field gains
-`@json("<old wire name>")`, so data never changes. Comments, strings, file names, data files and
+layer paths, `emit values:`, `@files` variables and methods. A loaded, emitted or `@text`-written
+field gains `@json("<old wire name>")`, so data never changes. Comments, strings, file names, data files and
 `canon.lock` are untouched. Refused: enum members and variant cases (no op renames them in this
 version), entry keys (edit op `rename`; `ErrStableKey` when stable); a stable table's `let`, a
 `@codes` enum, a `@stable` field (`ErrStableKey`); a package with a broken declaration (reason

@@ -48,7 +48,7 @@ let products: table Product = {
   ink { name: "Ink", price: 900, pack: 3 }
 }
 
-/// Finite inputs (an enum, a Bool, a ref into a table): a lookup table over every input.
+/// Finite inputs (an enum, a Bool, a ref into a table, a bounded integer): a lookup table.
 export fn isCheap(p: ref products) -> Bool { return p.price < 500 }
 
 test "priceFor counts whole units" {
@@ -65,7 +65,7 @@ emit json { out: "@gen/data/" }
 | Target | `out` | Options |
 |---|---|---|
 | `go` | directory | `mode`, `package` (default: last element of `out`), `values` |
-| `cpp` | directory | `mode`, `namespace` (default: package path with `::`), `values` |
+| `cpp` | directory | `mode`, `namespace` (default: package path with `::`; not in `defines` mode), `values` (not in `defines` mode) |
 | `ts` | a `.ts` file | `mode`, `values` |
 | `json` | a `.json` file (one value) or a directory (`<value>.json` each) | `values` |
 | `view` | a file | none |
@@ -86,12 +86,13 @@ emit json { out: "@gen/data/" }
   unquoted, or `"./<name>"` for the directory beside the file). An invalid target or template is
   `E1019` (a placeholder other than `{dir}` and `{dotted}`, a template starting with `@`, a
   path with an empty, `.` or `..` segment, a `ts` template not ending in `.ts`).
-- A code target always emits every public type, enum, constant and `export fn`; `values`
-  (default: every public `let`) selects values.
+- A code target always emits every public type, enum, constant and `export fn` (a cpp emit in
+  `defines` mode: only its `#define`s); `values` (default: every public `let`) selects values.
 - A package whose types another package's output uses must emit the same target (`E8004`).
 - Go needs `go_module` for the root holding `out` (`E8007`).
 - `values: []` is refused (`E8009`): omit `values` for every value.
-- Generated: `go` and `cpp` in `baked`, `data` and `types`, `ts`, `json`, `view`.
+- Generated: `go` and `cpp` in `baked`, `data` and `types`, `cpp` in `defines` (its defines header
+  alone), `ts`, `json`, `view`.
   `canon check` refuses what no generator builds, with a message naming the way out (`E8019`):
   `embedded` in Go and C++ (use `baked` or `data`); legacy C++ structs
   (`@cpp(struct:)`); a dependent value decided through an optional, a record parameter, a ref
@@ -121,26 +122,86 @@ emit json { out: "@gen/data/" }
 | `embedded` | refused by `check` in this release (`E8019`); use `baked` or `data` | an id enum |
 | `data` | a separate data file plus a loader that checks its fingerprint | strings |
 | `types` | types plus a decoder per public record (Go `Decode<X>(raw)`); the runtime reads its own file, e.g. a `@text` file | strings |
+| `defines` | C++ only: the `<last>.defines.gen.h` alone (no `namespace`, no `values`); no other package's cpp emit may use its types | — |
 
 In `data` mode a value change rebuilds only the data file. `@reload` on a `let` (data mode only,
 `E8202`) lets a runtime swap it while running; it must be written by the package's `emit json`.
 `data` mode cannot hold a package-level `export fn` or a finite method with a `ref` parameter
 (`E8013`). `types` mode cannot hold precomputed results or computed defaults (`E8014`).
 
+`defines` mode (C++ only) is for a package whose only C++ consumer is legacy code that includes
+its `#define`s (`@cpp(defines:)`, `## C++ names and #defines`): it writes that header and no type,
+value, runtime header or conformance file. Only `out` and `mode` apply: `namespace` or `values`
+is `E8009` `definesOption`, and a package with no public enum that has `@cpp(defines:)` and at
+least one member, and no public `const` that has it, is `E8009` `definesEmpty`. A cpp emit that
+uses one of its types is `E8004` `definesOnly` (give it a `baked`, `data` or `types` cpp emit).
+Every other rule about generated C++ reads the package as having no cpp emit, and no function of
+it is translated into C++.
+
 ## export fn
 
 | Parameters besides `self` | Emitted as |
 |---|---|
 | none | a getter returning the value computed at build time |
-| only `Bool`, enums, `ref` into a table | a lookup table over every combination (at most 65 536 cells, `E9002`) |
-| at least one `Int`, `Float`, `String` or `Duration` | the body translated to each target, plus a conformance test |
+| only finite types: `Bool`, enums, `ref` into a table, and in a package-level fn an integer bounded on both sides (`Int(0..=20)`, `UInt8`); at most 8,192 combinations, or a `ref` among them | a lookup table over every combination |
+| any other, or finite with more than 8,192 combinations | the body translated to each target, plus a conformance test |
 
-A translated body uses only `let`, `if`/`else`, `return`, arithmetic and comparisons, `Float(i)`,
-`Int(f)`, `min`, `max`, `abs`, `floor`, `ceil`, `round`, `clamp`, string templates over `String`,
-`Int` and enums, `and` `or` `not` `??`, fields of `self` and parameters, enum members and
-calls to other `export fn` of the package (`E9001` otherwise). Parameters: `Bool`, integers,
-`Float`, `Float32`, `String`, `Duration`, enums (`E9006`); a translated method must be called by a
-`test` of its package (`E9008`), which supplies the conformance vectors.
+The class is read from the signature alone. A method's integer parameter is never finite (its
+table would be stored once per receiver), and neither is an optional parameter, a `ref` into a
+keyed list or a `local let`, or a `ref` into a table a `let` path reaches. A function of 14 `Bool`s
+(16,384 combinations) is translated, so its body must be portable; a `ref` function with more
+than 8,192 cells, or a larger finite function whose translation is refused, is `E9002`. The class
+shapes the generated API: a lookup returns sized types, `time.Duration`, chrono and a ref's record,
+a package-level translated function returns `int64`, milliseconds and the key, and C++ loses
+`constexpr` (a translated method's public function converts its arguments and result back to the
+declared types). A package-level function whose domain grows past 8,192 cells therefore changes
+its result types.
+
+A translated body may contain only:
+
+- `let`, `var` and assignment (`x = e`, `x += e`; a `var` keeps its initializer's refinement, and a
+  written type or an assignment converts the value as a storage point does: `E3201`, `E3202`,
+  `E3204`), `if`/`else`, `match` (on enums, `Bool`, optionals of these and variant reads of `self`
+  or of a structured parameter), `for` over a range bounded by literals or refined values or over a
+  list, `break`, `continue`, `return`;
+- arithmetic and comparisons on `Int`, `Float`, `Float32` and `Duration`; `Float(x)`, `Float32(x)`,
+  `Int(f)`, `min`, `max`, `abs`, `floor`, `ceil`, `round`, `clamp`, `sqrt`, `pow` with an `Int`
+  exponent and the bit functions (`bitAnd`, `bitOr`, `bitXor`, `bitNot`, `shiftLeft`, `shiftRight`);
+- string templates over `String`, integers, enums, `Float`, `Float32` and `Duration` (format specs
+  on integers and floats);
+- `and` `or` `not` `??`; fields of `self` and of parameters; enum members and variant cases;
+- key reads of a public top-level `let` of the package (below);
+- calls to other `export fn` of the package, never leading back to the caller. A list argument's
+  element type is the parameter's up to refinements (the same scalar type, width and sign, or the
+  same enum): converting a list is computation over it, `E9001` `list`, at the argument and at
+  every conversion point (an `if`, `match` or `??` branch, a `let` or `var` with a written type, an
+  assignment). The element's range and the list's count may differ; the callee checks them on
+  entry.
+
+`E9001` otherwise, naming the construct and the way out. `while` and recursion are refused: write a
+`for`. A `for` that can do more than 1,000,000 iterations, counting the loops it nests and the
+translated functions it calls, is `E9010`. Parameters: `Bool`, integers, `Float`, `Float32`,
+`String`, `Duration`, enums, optionals and lists of these, and records, optional records and
+variants read through their fields (`E9006` otherwise); a translated function returns a scalar, a
+`ref`, a record it builds of scalars, or an optional of these (`E9004`). A translated method, and a
+translated function with a structured parameter (a record, an optional record or a variant), must be called by a `test` of its package
+(`E9008`), which supplies the conformance vectors.
+
+- Key reads: `c[k]` on a `table`, a keyed list or a map with `String`, integer or enum keys, then
+  `.f` steps through fields that are neither optional, refs nor collections (a missing key is
+  `E4002`); `c.get(k)`, or `c.find(k)` on a table or keyed list, then `?.f` and `.f` steps closed
+  by `?? d`; `c.hasKey(k)` on a table or keyed list; `c.contains(k)` and `k in c` on a map. A key
+  read needs the value in generated code: a `baked` emit only (TypeScript `embedded` too). A
+  `data` emit is `E8013`, a `types` emit `E8014`, a baked emit whose `values` leaves the value out
+  `E8019`. Another package's value, or a `local` one, is `E9001`.
+- A `match` on an enum read from `self` is covered only by the receivers the tests call: add a test
+  call per member. A parameter's enum gives every member as a candidate by itself.
+- `@ts(bigint)` on a fn makes its own integer and `Duration` parameters and result, and its body's
+  arithmetic, TypeScript `bigint`s; a field of a record it reaches is a `bigint` only by its own
+  `@ts(bigint)`, and a translated fn that uses such a field outside a `@ts(bigint)` fn is `E9006`
+  `bigintRead`. Add it when `E8101` says a value does not fit a number.
+- A `match` without `_` ends in a `default` that signals `E8304`: only a value made outside Canon
+  (a C++ cast, a Go conversion, an untyped TypeScript caller) reaches it.
 
 `canon guide formulas` goes further: lookups, `Float32`, vectors and porting a legacy formula.
 
@@ -212,8 +273,8 @@ emit ts { out: "@gen/limits/limits.ts", mode: types }
   branch, the base of a literal union (its literals pass), a stored `$` result or lookup cell, a
   `@json(pairs:)` or `@json(bits)` list, the rows of a data file's top-level list or keyed list, a
   `@text` result. Measured: an integer of any width; a `Float`; a `Float32` as the binary32 value
-  stored, compared as binary64 with the bound; a `Duration` in milliseconds after its unit; a
-  `String` in UTF-8 bytes; a list, keyed list or map by element count.
+  stored, compared as binary64 with its bound, itself a binary32 value; a `Duration` in
+  milliseconds after its unit; a `String` in UTF-8 bytes; a list, keyed list or map by element count.
 - Not checked: `none` and a default taken for an absent key; patterns, `where`, assets, refs and
   checks, which run only in Canon; make hooks; `LoadInputs` keeps its own checks.
 - The message is one of `expected a value in <R>`, `expected a byte length in <R>`,
@@ -246,7 +307,9 @@ emit ts { out: "@gen/limits/limits.ts", mode: types }
 public record or variant case an emit writes: `Min`, `Max` (for `..=`), `End` (for `..`), and for a
 length `LenMin`, `LenMax`, `LenEnd`; one level down a list or keyed-list element, a map key or a
 map value, the name gains `Elem`, `Key` or `Value` (`TagsElemMax`). The value is the bound as
-written, never shifted or clamped to the width. For `Profile` above:
+written, never shifted or clamped to the width; a `Float32` bound is its binary32 value, written
+with the shortest binary64 digits that read back exactly (`0.05000000074505806`), while the
+refinement's text keeps the binary32 digits (`0..=0.05`). For `Profile` above:
 
 | | Go | C++ | TypeScript |
 |---|---|---|---|
@@ -268,6 +331,23 @@ static_assert(limits::Profile::kNameLenMax <= 32, "Profile.name no longer fits t
 - Every name is reserved whether or not it is written (`E8005`, `both`, at the field).
 - A refinement never changes the generated type (GEN-02): `Int(1..=100_000)` is `int64`. Declare a
   width with a sized type: `UInt32(1..=100_000)` is a `uint32` in Go and `uint32_t` in C++.
+
+## Floats in generated code
+
+Every `Float` operation is one IEEE binary64 operation and every `Float32` operation one binary32
+operation, rounded to nearest-even, in the evaluator and in all three targets (CONFORMANCE.md §5).
+`Float32` is `float32`, `float` and `number` (rounded by `Math.fround`) in translated functions,
+package-level ones included.
+
+- The C++ and Go helpers fix each product so that no compiler fuses it into a sum: the
+  contraction flags (fp-contract, `/fp:contract`, `GOAMD64`) are free. `canon_runtime.h` stops
+  the compile with `#error` for fast-math, finite-math-only and the other relaxations it can see,
+  and the generated conformance run starts with `canon::FloatEnvironmentFault()`, a canary that
+  catches flushed subnormals, a changed rounding mode and a product fused into a sum.
+  Link the production program with the same floating-point flags as the conformance run.
+- A `Float` or `Float32` in a translated template needs floating-point `std::to_chars` in C++
+  (libstdc++ 11, libc++ 14, MSVC 19.24); `canon_runtime.h` says so in a `static_assert`. Every
+  target writes STDLIB.md §9's text, so `{x:.2}` rounds the exact value, ties away from zero.
 
 ## Generated enums
 
@@ -338,10 +418,15 @@ keep `"type": "module"`.
   `$union<N>` constant of a `data` or `types` decoder is the one top-level value no mark can cover.
 - `<last>.conformance.test.ts` registers its `node:test` tests when loaded, by design: run it with Node's test
   runner and never import it from a program.
-- Each generated file declares its own `CanonEvalError` and `CanonTable`. Tell an evaluation error
-  by `e.name === "CanonEvalError"`, then read `e.code`, not by `instanceof` across files; and a barrel
-  names its re-exports (`export { Item } from "./items.js"`), because `export *` over two generated
-  modules is `TS2308`.
+- Each generated file declares its own `CanonEvalError` and `CanonTable`, but `instanceof
+  CanonEvalError` is true for an evaluation error any generated file throws, so import the class
+  from any one module and read `e.code`. A barrel that re-exports two generated modules with
+  `export *` gets `TS2308`: name `CanonEvalError`, `CanonTable` and `CanonRow` from one of them
+  (`export { CanonEvalError, type CanonTable } from "./items.js"`).
+- Go is the other way round: every output directory has its own `rt` package, so the
+  `*rt.EvalError` a translated function panics with is one type per directory. Type-assert
+  against the `rt` of the directory whose function you call; a panic from another directory's
+  function is another type.
 
 ## C++ names and `#define`s
 
@@ -398,8 +483,13 @@ emit cpp { out: "@gen/hud", namespace: "hud", mode: types }
   entry (`foreignId`); or, always, a use of a type of the defining package in this one, which
   makes this package read it and so guard its defines (the only way for `foreignFixed`, a name
   the generator fixes, such as `Get` or `Decode`).
-- A package writes defines when its first `emit cpp` is `baked`, `data` or `types`. A local or a
-  parameter of a translated fn is no generated name: the C++ compiler reports a clash there.
+- A package writes defines when its first `emit cpp` is `baked`, `data`, `types` or `defines`
+  (`defines` mode writes nothing else, `## Modes`); a package whose first cpp emit is `defines`
+  is read by no package, so a name of another package that it defines is `E8005`
+  `foreignDefinesOnly`, whose ways out always work: another `@cpp(defines:)` prefix, or a code
+  cpp emit for the defining package and a use of one of its types. A local or a
+  parameter of a translated fn is no generated name, but for the fresh `t<N>` and `n<N>` names
+  the generator itself makes (CODEGEN.md §7.9): the C++ compiler reports a clash there.
 - A name met only in a comment, a string literal or a character literal is not wrapped.
 - A header that `emit text` renders is plain text to Canon: it cannot be guarded. When it defines
   the names of enum members, use `@cpp(defines:)` on the enum instead (`canon guide recipes`).
