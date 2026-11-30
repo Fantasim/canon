@@ -8,7 +8,11 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/build"
 	"github.com/fantasim/canonlang/internal/edit"
+	"github.com/fantasim/canonlang/internal/eval"
+	"github.com/fantasim/canonlang/internal/value"
+	"github.com/fantasim/canonlang/internal/wire"
 )
 
 // errTrialRefused is a refusal the stub Recheck gives the no-layer trial.
@@ -155,7 +159,7 @@ func TestWayOutMemberRetire(t *testing.T) {
 // errClosedStub stands for a failure of the caller's own, a closed project.
 var errClosedStub = errors.New("project is closed")
 
-// API.md W5, X2 (DECISIONS 591): a failure Env.Recheck meets in the trial (the file system's, a closed
+// API.md W5 (DECISIONS 591): a failure Env.Recheck meets in the trial (the file system's, a closed
 // project, an internal one, a cancellation) is Apply's error, as it is and named by no operation; never a
 // plain `layer` refusal.
 func TestWayOutRecheckFailure(t *testing.T) {
@@ -170,7 +174,127 @@ func TestWayOutRecheckFailure(t *testing.T) {
 		_, err := edit.Apply(context.Background(), s.env, s.snap, edit.Request{Ops: []edit.Operation{op}})
 		var oe *edit.OpError
 		if err != fail || errors.As(err, &oe) {
-			t.Errorf("API.md X2, Recheck failing with %v: Apply %v, want that failure as it is", fail, err)
+			t.Errorf("API.md W5, Recheck failing with %v: Apply %v, want that failure as it is", fail, err)
+		}
+	}
+}
+
+// trialFault is a host whose @files method run fails with err, or, for context.Canceled, cancels the edit's
+// context first, as a run the caller cancels does.
+func trialFault(err error, cancel context.CancelFunc) func(*build.Analysis) wire.Host {
+	return func(a *build.Analysis) wire.Host {
+		return methodStub{newEvalHost(a), func(ctx context.Context) (value.Value, string, error) {
+			if errors.Is(err, context.Canceled) {
+				cancel()
+				return nil, "", ctx.Err()
+			}
+			return nil, "", err
+		}}
+	}
+}
+
+// failedAs reports err, Apply's, the failure want as Edit returns it: one *OpError naming op i, want under it
+// with no second operation named, and no `layer` refusal (API.md W5).
+func failedAs(err, want error, i int) bool {
+	var oe *edit.OpError
+	var ne *edit.NotEditableError
+	return errors.As(err, &oe) && oe.Index == i && errors.Is(oe.Err, want) && !errors.As(oe.Err, new(*edit.OpError)) && !errors.As(err, &ne)
+}
+
+// API.md W5 (DECISIONS 591): a failure the trial's own Apply meets, internal (the @files method faults) or a
+// cancellation, is the request's error as Edit returns it, never a withheld way out, the operation it names
+// being the one refused (Set then AddEntry under the inactive zz: op 1), named once; Recheck is not asked.
+func TestWayOutTrialApplyFailure(t *testing.T) {
+	set := edit.Operation{Kind: edit.OpSet, Path: "d:items[one].tag", Value: edit.Str("sea")}
+	for _, c := range []struct {
+		name  string
+		fault error
+		ops   []edit.Operation
+		hook  bool
+		allow bool
+	}{
+		{"internal, alone, no Recheck, AllowErrors on", eval.ErrMethodInternal, []edit.Operation{addTwo}, false, true},
+		{"internal, after a Set, no Recheck, AllowErrors on", eval.ErrMethodInternal, []edit.Operation{set, addTwo}, false, true},
+		{"internal, after a Set, Recheck, AllowErrors off", eval.ErrMethodInternal, []edit.Operation{set, addTwo}, true, false},
+		{"cancelled, alone, AllowErrors on", context.Canceled, []edit.Operation{addTwo}, false, true},
+		{"cancelled, after a Set, AllowErrors on", context.Canceled, []edit.Operation{set, addTwo}, false, true},
+	} {
+		ctx, cancel := context.WithCancel(context.Background())
+		s := open(t, methodLaw("group", "String", "tag", 0), nil, "zz", "d")
+		s.env.Host = trialFault(c.fault, cancel)
+		stub := &recheckStub{}
+		if c.hook {
+			s.env.Recheck = stub.recheck
+		}
+		_, err := edit.Apply(ctx, s.env, s.snap, edit.Request{Ops: c.ops, AllowErrors: c.allow})
+		cancel()
+		want, last := edit.ErrInternal, len(c.ops)-1
+		if errors.Is(c.fault, context.Canceled) {
+			want = context.Canceled
+		}
+		if !failedAs(err, want, last) || want != edit.ErrInternal && errors.Is(err, edit.ErrInternal) || len(stub.plans) != 0 {
+			t.Errorf("API.md W5, %s: %v (Recheck asked %d times), want OpError{%d, %v}", c.name, err, len(stub.plans), last, want)
+		}
+	}
+}
+
+// API.md W5 (DECISIONS 591): a file system failure the trial's own Apply meets, reading the file its AddEntry
+// would create, which the edit under zz never reads, is the request's error as Edit returns it, OpError{i, err};
+// with no trial (no Recheck, AllowErrors off), the plain `layer` refusal.
+func TestWayOutTrialApplyIO(t *testing.T) {
+	set := edit.Operation{Kind: edit.OpSet, Path: "d:items[one].tag", Value: edit.Str("sea")}
+	denied := &fs.PathError{Op: "read", Path: "/law/d/items/ab/two.canon", Err: fs.ErrPermission}
+	for _, c := range []struct {
+		name  string
+		ops   []edit.Operation
+		allow bool
+	}{
+		{"alone", []edit.Operation{addTwo}, true},
+		{"after a Set", []edit.Operation{set, addTwo}, true},
+		{"no trial", []edit.Operation{set, addTwo}, false},
+	} {
+		fsys := &failFS{mapFS: methodLaw("group", "String", "tag", 0), file: denied.Path}
+		p, err := build.Open(fsys, "/law", build.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		a, err := p.Analyze(context.Background(), []string{"d"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		fsys.err = denied
+		env := edit.Env{Project: p, EditLayer: "zz", Host: hostOf}
+		_, err = edit.Apply(context.Background(), env, edit.NewSnapshot(a), edit.Request{Ops: c.ops, AllowErrors: c.allow})
+		last := len(c.ops) - 1
+		var ne *edit.NotEditableError
+		switch {
+		case !c.allow && (!errors.As(err, &ne) || ne.Reason != edit.ReasonLayer || ne.Detail != ""):
+			t.Errorf("API.md W5, %s: %v, want layer with no way out", c.name, err)
+		case c.allow && (!failedAs(err, fs.ErrPermission, last) || errors.Is(err, edit.ErrInternal)):
+			t.Errorf("API.md W5, %s: %v, want OpError{%d, %v}", c.name, err, last, denied)
+		}
+	}
+}
+
+// API.md W5 (DECISIONS 591): a Draft's trial is strict, its Undo built: a failure it meets there (the @files
+// method placing the removed entry's Undo faults) fails the Draft, which builds no Undo of its own and plans
+// without the trial.
+func TestWayOutDraftTrialUndo(t *testing.T) {
+	op := edit.Operation{Kind: edit.OpRemove, Path: "d:items[one]"}
+	for _, hook := range []bool{false, true} {
+		s := open(t, methodLaw("group", "String", "tag", 0), nil, "zz", "d")
+		s.env.Host = trialFault(eval.ErrMethodInternal, nil)
+		stub := &recheckStub{}
+		if hook {
+			s.env.Recheck = stub.recheck
+		}
+		_, err := edit.Apply(context.Background(), s.env, s.snap, edit.Request{Ops: []edit.Operation{op}, Draft: true})
+		var ne *edit.NotEditableError
+		switch {
+		case !hook && (!errors.As(err, &ne) || ne.Reason != edit.ReasonLayer || ne.Detail != ""):
+			t.Errorf("API.md W5, a Draft with no trial: %v, want layer with no way out", err)
+		case hook && (!failedAs(err, edit.ErrInternal, 0) || len(stub.plans) != 0):
+			t.Errorf("API.md W5, a Draft's trial: %v (Recheck asked %d times), want ErrInternal named by op 0", err, len(stub.plans))
 		}
 	}
 }

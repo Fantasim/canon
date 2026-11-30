@@ -233,14 +233,15 @@ func (e *ioError) Error() string { return e.err.Error() }
 
 func (e *ioError) Unwrap() error { return e.err }
 
-// recheckError is a failure Env.Recheck met in W5's trial, no refusal: Apply returns err as it is (opRefusal).
-type recheckError struct {
+// trialError is a failure W5's trial met, its inner Apply's or Env.Recheck's, no refusal: Apply returns err
+// as it is (opRefusal; API.md W5, DECISIONS 591).
+type trialError struct {
 	err error
 }
 
-func (e *recheckError) Error() string { return e.err.Error() }
+func (e *trialError) Error() string { return e.err.Error() }
 
-func (e *recheckError) Unwrap() error { return e.err }
+func (e *trialError) Unwrap() error { return e.err }
 
 // asIO is err as an *ioError when the file system reported it (an *fs.PathError or an fs
 // sentinel), else err, which Apply reports as an internal failure.

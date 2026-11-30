@@ -181,11 +181,11 @@ func (q asked) lineOp(line string) int {
 	return len(q.ops) - 1
 }
 
-// opRefusal is operation i's err as Apply returns it: a failure Env.Recheck met as it is, else an *OpError.
+// opRefusal is operation i's err as Apply returns it: a failure W5's trial met as it is, else an *OpError.
 func opRefusal(i int, op Operation, err error) error {
-	var re *recheckError
-	if errors.As(err, &re) {
-		return re.err
+	var te *trialError
+	if errors.As(err, &te) {
+		return te.err
 	}
 	return &OpError{Index: i, Path: op.Path, Err: refusal(err)}
 }

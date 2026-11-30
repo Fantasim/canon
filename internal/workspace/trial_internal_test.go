@@ -19,7 +19,7 @@ func trialFiles() fstest.MapFS {
 	}
 }
 
-// API.md W5, E19, X2 (DECISIONS 591): the workspace's trial passes a plan Edit would write, withholds the
+// API.md W5, E19 (DECISIONS 591): the workspace's trial passes a plan Edit would write, withholds the
 // way out for one Edit refuses (ErrRejected: b reads one), and returns a failure as Edit would: a file no
 // package owns (ErrInternal), a cancelled context, a closed project.
 func TestTrialClassifies(t *testing.T) {
@@ -64,7 +64,7 @@ func TestTrialClassifies(t *testing.T) {
 	} {
 		ok, err := trial(c.ctx, c.plan)
 		if ok != c.pass || c.fail == nil && err != nil || c.fail != nil && !errors.Is(err, c.fail) {
-			t.Errorf("API.md W5, X2, %s: %v, %v; want pass %v, failure %v", c.name, ok, err, c.pass, c.fail)
+			t.Errorf("API.md W5, %s: %v, %v; want pass %v, failure %v", c.name, ok, err, c.pass, c.fail)
 		}
 	}
 	p.Close()

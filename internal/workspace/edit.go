@@ -130,7 +130,7 @@ func (s *Snapshot) judged(ctx context.Context, req EditRequest, a *build.Analysi
 
 // trial is the Recheck through which Apply judges W5's way out "make the edit without an edit layer":
 // the op's plan judged as req made without the edit layer would be (judged), written nowhere; a refusal
-// withholds it, any other error is returned as Edit would (API.md W5, E21, X2; DECISIONS 474, 591).
+// withholds it, any other error is returned as Edit would (API.md W5, E21; DECISIONS 474, 591).
 func (s *Snapshot) trial(req EditRequest, a *build.Analysis) edit.Recheck {
 	req.EditLayer, req.DryRun, req.Draft = "", true, false
 	return func(ctx context.Context, plan *edit.Plan) (bool, error) {

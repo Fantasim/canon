@@ -2,6 +2,7 @@ package edit
 
 import (
 	"context"
+	"errors"
 	"slices"
 
 	"github.com/fantasim/canonlang/internal/build"
@@ -10,7 +11,8 @@ import (
 )
 
 // Recheck reports a plan of W5's no-layer trial passing what Apply's caller checks after it (API.md E21);
-// its error is a failure, no refusal (I/O, a closed project, an internal one, a cancellation), returned as it is.
+// its error is a failure, no refusal (I/O, a closed project, an internal one, a cancellation), returned as it
+// is, never changed: the plan names its operation as the request does, so one a failure names is the op refused.
 type Recheck func(context.Context, *Plan) (bool, error)
 
 // sessionView is the session's own view of the state a base edit plans on with no layer: its
@@ -64,7 +66,7 @@ func (a *applier) judged(res resolution, op Operation, asked bool) (*judge, erro
 
 // passesWithoutLayer reports op, made alone without the edit layer from the state reached, with the request's
 // AllowErrors, passing Apply, then Env.Recheck on the whole request's files (reached); without Recheck, never
-// without AllowErrors (W5; DECISIONS 462, 474, 591). A failure the trial meets is returned (recheckError).
+// without AllowErrors (W5; DECISIONS 462, 474, 591). A failure the trial meets is returned (trialError).
 func (a *applier) passesWithoutLayer(op Operation) (bool, error) {
 	if a.recheck == nil && !a.allowErrors {
 		return false, nil
@@ -72,8 +74,8 @@ func (a *applier) passesWithoutLayer(op Operation) (bool, error) {
 	env := a.env
 	env.EditLayer, env.Project = "", env.Project.Over(a.overlay())
 	plan, err := Apply(a.ctx, env, a.snap, Request{Ops: []Operation{op}, AllowErrors: a.allowErrors})
-	if fatal(err) {
-		return false, err
+	if failure(err) {
+		return false, a.trialFailure(err)
 	}
 	if passed := err == nil; !passed || a.recheck == nil {
 		return passed, nil
@@ -81,11 +83,40 @@ func (a *applier) passesWithoutLayer(op Operation) (bool, error) {
 	if plan, err = a.reached(plan); err != nil {
 		return false, err
 	}
+	plan.asked = a.askedAt(op, plan.asked)
 	ok, err := a.recheck(a.ctx, plan)
 	if err != nil {
-		return false, &recheckError{err: err}
+		return false, &trialError{err: err}
 	}
 	return ok, nil
+}
+
+// askedAt is trial, the trial plan's one operation op, named as the request names it, op a.step: an operation
+// a failure of its Undo the re-check meets names is the one refused (API.md W5, E22); the slots before name none.
+func (a *applier) askedAt(op Operation, trial asked) asked {
+	ops := make([]Operation, a.step+1)
+	ops[a.step] = op
+	paths := map[int]string{}
+	if p, ok := trial.paths[0]; ok {
+		paths[a.step] = p
+	}
+	return asked{ops: ops, paths: paths}
+}
+
+// failure reports err, the trial's inner Apply's, a failure Edit would return, no refusal that withholds the
+// way out: the file system's, a cancellation or an internal one (API.md W5; DECISIONS 591).
+func failure(err error) bool {
+	return fatal(err) || errors.Is(err, ErrInternal)
+}
+
+// trialFailure is err, a failure the trial's own Apply of operation a.step met, as Edit returns it (API.md W5):
+// an *OpError in it, that Apply's own, names its one operation, index 0, so it is named again by a.step.
+func (a *applier) trialFailure(err error) error {
+	var oe *OpError
+	if errors.As(err, &oe) {
+		oe.Index = a.step
+	}
+	return &trialError{err: err}
 }
 
 // sessionNow is the session's analysis of the current state, analyzed again once the files change.
