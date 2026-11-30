@@ -201,7 +201,7 @@ type bodyEvaluator struct {
 	calls []conform.Call
 }
 
-func (b *bodyEvaluator) TestCalls(_ context.Context, _ string, fns []check.Object) []conform.Call {
+func (b *bodyEvaluator) RecordTests(_ context.Context, _ string, fns []check.Object) conform.Tests {
 	var out []conform.Call
 	for _, c := range b.calls {
 		for _, f := range fns {
@@ -210,7 +210,7 @@ func (b *bodyEvaluator) TestCalls(_ context.Context, _ string, fns []check.Objec
 			}
 		}
 	}
-	return out
+	return conform.Tests{Calls: out}
 }
 
 func (b *bodyEvaluator) Evaluate(_ context.Context, c conform.Call, m conform.Mode) conform.Outcome {

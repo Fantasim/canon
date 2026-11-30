@@ -21,6 +21,7 @@ type Builder interface {
 type TestRun struct {
 	Failed     bool           // an expect failed, the test stopped, or an error outside every expect broke it
 	Stopped    bool           // a hard error outside a subject, or a poisoned read, stopped it
+	Cut        bool           // a hard error before its last statement ended, the budget spent during it, or before it: a call may lie past (§10.4, CONFORMANCE.md §6.1)
 	Broken     bool           // a static error: the test did not run (TYPES.md §1)
 	Poisoned   string         // the poisoned top-level value whose read stopped it, if any (§7.2)
 	PoisonRoot Root           // that value
@@ -68,7 +69,7 @@ func (e *Evaluator) Test(ctx context.Context, t *syntax.TestDecl, b Builder) Tes
 	}
 	pkg := e.index.pkg[file]
 	if e.halted(pkg) {
-		return TestRun{Failed: true, Stopped: true}
+		return TestRun{Failed: true, Stopped: true, Cut: true}
 	}
 	var out TestRun
 	e.beginTestLog(pkg)
@@ -77,8 +78,10 @@ func (e *Evaluator) Test(ctx context.Context, t *syntax.TestDecl, b Builder) Tes
 	r.test = &testState{builder: b, out: &out}
 	r.test.lits, _ = b.(literalBuilder)
 	r.lits = r.testScope() // TYPES.md §11.5: a literal a statement builds is judged too
-	if r.block(t.Body) == flowAbort || r.failed || !r.judgeStatements() {
-		out.Failed, out.Stopped = true, true
+	out.Cut = r.block(t.Body) == flowAbort || r.failed
+	if out.Cut || !r.judgeStatements() {
+		// a hard error judging the kept literals after the last statement stops nothing; E4401 stops it anywhere (§10.4)
+		out.Failed, out.Stopped, out.Cut = true, true, out.Cut || e.halted(pkg)
 		out.Poisoned, out.PoisonRoot, out.PoisonSpan = r.poisonAt, r.poisonRoot, r.poisonSpan
 	}
 	out.Errors, out.Broke = e.stopFindings(), e.brokeFindings()

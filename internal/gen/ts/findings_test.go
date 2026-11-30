@@ -124,16 +124,16 @@ type conformer struct {
 // limits maps eval's limits onto conform's.
 var limits = [...]conform.Limit{eval.NoLimit: conform.NoLimit, eval.StepLimit: conform.StepLimit, eval.DepthLimit: conform.DepthLimit}
 
-func (c conformer) TestCalls(ctx context.Context, pkg string, fns []check.Object) []conform.Call {
-	calls, err := eval.New(c.prog, served{}, check.Bags{}, eval.Options{}).TestCalls(ctx, pkg, fns, nil)
+func (c conformer) RecordTests(ctx context.Context, pkg string, fns []check.Object) conform.Tests {
+	rec, err := eval.New(c.prog, served{}, check.Bags{}, eval.Options{}).RecordTests(ctx, pkg, fns, nil)
 	if err != nil {
-		return nil
+		return conform.Tests{}
 	}
-	out := make([]conform.Call, len(calls))
-	for i, x := range calls {
+	out := make([]conform.Call, len(rec.Calls))
+	for i, x := range rec.Calls {
 		out[i] = conform.Call{Fn: x.Fn, Recv: x.Recv, Args: x.Args}
 	}
-	return out
+	return conform.Tests{Calls: out, Stopped: rec.Stopped}
 }
 
 func (c conformer) Evaluate(ctx context.Context, x conform.Call, m conform.Mode) conform.Outcome {

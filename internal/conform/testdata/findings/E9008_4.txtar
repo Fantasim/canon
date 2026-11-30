@@ -1,0 +1,31 @@
+CONFORMANCE.md §6.1 (E9008 stopped), EVALUATION.md §10.4: the first test spends the package's
+budget, which stops it; the test that would call the translated method finds the budget spent and
+does not run. The finding names the first stopped test in declaration order.
+-- pipeline/potion.canon --
+/// Potions.
+package pipeline
+
+/// A healing potion.
+record Potion {
+  /// Hit points restored.
+  heal: Int
+
+  /// What a player missing missingHp gets back.
+  export fn healFor(self, missingHp: Int) -> Int { return min(heal, max(missingHp, 0)) }
+}
+
+test "burns the budget" {
+  expect [n * n for n in 0..200000].len() == 200000
+}
+
+test "calls healFor" {
+  let p: Potion = { heal: 500 }
+  expect p.healFor(200) == 200
+}
+
+emit cpp { out: "@features/pipeline" }
+-- findings.txt --
+error[E9008]  pipeline/potion.canon:10:13
+  translated function Potion.healFor is called by no test of package pipeline before test "burns the budget" stopped: canon test pipeline shows why; fix it, or call Potion.healFor in a test that runs to its end
+
+1 error, 0 warnings in 1 package (…)

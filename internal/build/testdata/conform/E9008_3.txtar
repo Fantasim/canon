@@ -1,0 +1,32 @@
+CONFORMANCE.md §6.1 (E9008 stopped), EVALUATION.md §1: the only test that would call the
+translated method stops at a hard error before its call; check and build alike report E9008
+`stopped`, naming the test, and no finding of the test itself.
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// A healing potion.
+record Potion {
+  /// Hit points restored.
+  heal: Int
+
+  /// What a player missing missingHp gets back.
+  export fn healFor(self, missingHp: Int) -> Int { return min(heal, max(missingHp, 0)) }
+}
+
+test "healFor after a division" {
+  let p: Potion = { heal: 500 }
+  let z = 1 / (p.heal - 500)
+  expect p.healFor(z) == 0
+}
+
+emit cpp { out: "out/", namespace: "acme::gen", mode: data }
+-- build.txt --
+error[E9008]  a/a.canon:10:13
+  translated function Potion.healFor is called by no test of package a before test "healFor after a division" stopped: canon test a shows why; fix it, or call Potion.healFor in a test that runs to its end
+
+1 error, 0 warnings in 1 package (…)

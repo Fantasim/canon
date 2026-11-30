@@ -76,7 +76,7 @@ type Evaluator struct {
 	vec       *vectorState // set on a vector's evaluator only
 	wld       *World
 	aside     check.Bags                // a vector's throwaway bags while its host verifies
-	recording *recorder                 // set while TestCalls runs
+	recording *recorder                 // set while RecordTests runs
 	testStops map[string]*diag.Bag      // the running test's stopping errors, by frame package, while Test runs
 	testBroke map[string]*diag.Bag      // the running test's findings outside every expect, by frame package (EVALUATION.md §10.4)
 	testFiles diag.Files                // the files their bags resolve against

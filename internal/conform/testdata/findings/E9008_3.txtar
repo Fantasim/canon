@@ -1,0 +1,28 @@
+CONFORMANCE.md §6.1 (E9008 stopped): the only test that would call the translated method stops at
+a hard error outside every expect before its call; the call may lie past the stop, so the finding
+names that test, not the receiver.
+-- pipeline/potion.canon --
+/// Potions.
+package pipeline
+
+/// A healing potion.
+record Potion {
+  /// Hit points restored.
+  heal: Int
+
+  /// What a player missing missingHp gets back.
+  export fn healFor(self, missingHp: Int) -> Int { return min(heal, max(missingHp, 0)) }
+}
+
+test "healFor after a division" {
+  let p: Potion = { heal: 500 }
+  let z = 1 / (p.heal - 500)
+  expect p.healFor(z) == 0
+}
+
+emit cpp { out: "@features/pipeline" }
+-- findings.txt --
+error[E9008]  pipeline/potion.canon:10:13
+  translated function Potion.healFor is called by no test of package pipeline before test "healFor after a division" stopped: canon test pipeline shows why; fix it, or call Potion.healFor in a test that runs to its end
+
+1 error, 0 warnings in 1 package (…)

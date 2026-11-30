@@ -1,0 +1,39 @@
+CONFORMANCE.md §6.1 (E9008 stopped): two tests stop before any call of the translated function with
+a structured parameter; the finding names the first in declaration order ("zero divides", though
+it sorts last), not the parameter. A test that runs to its end between them changes nothing.
+-- pipeline/potion.canon --
+/// Potions.
+package pipeline
+
+/// A healing potion.
+record Potion {
+  /// Hit points restored.
+  heal: Int
+}
+
+/// What a player missing missingHp gets back from p.
+export fn healFor(p: Potion, missingHp: Int) -> Int { return min(p.heal, max(missingHp, 0)) }
+
+test "zero divides" {
+  let p: Potion = { heal: 500 }
+  let z = 1 / (p.heal - 500)
+  expect healFor(p, z) == 0
+}
+
+test "runs to its end" {
+  let n: Int = 1
+  expect n + 1 == 2
+}
+
+test "an index out of range" {
+  let xs: [Int] = []
+  let x = xs[0]
+  expect healFor({ heal: x }, 1) == 0
+}
+
+emit cpp { out: "@features/pipeline" }
+-- findings.txt --
+error[E9008]  pipeline/potion.canon:11:11
+  translated function healFor is called by no test of package pipeline before test "zero divides" stopped: canon test pipeline shows why; fix it, or call healFor in a test that runs to its end
+
+1 error, 0 warnings in 1 package (…)

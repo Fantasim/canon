@@ -2670,6 +2670,7 @@ var Registry = []Def{
 		Variants: []Variant{
 			{Name: "receiver", Args: []Arg{{Name: "typ", Type: ArgTypeName}, {Name: "fn", Type: ArgTypeName}, {Name: "pkg", Type: ArgTypeName}}, Template: "translated method {typ}.{fn} is called by no test of package {pkg}: add one, it gives the conformance test its receiver"},
 			{Name: "param", Args: []Arg{{Name: "fn", Type: ArgTypeName}, {Name: "param", Type: ArgTypeName}, {Name: "typ", Type: ArgTypeType}, {Name: "pkg", Type: ArgTypeName}}, Template: "translated function {fn} takes {param} of type {typ}, which no test of package {pkg} passes: add one, it gives the conformance test its values"},
+			{Name: "stopped", Args: []Arg{{Name: "fn", Type: ArgTypeName}, {Name: "test", Type: ArgTypeValue}, {Name: "pkg", Type: ArgTypeName}}, Template: "translated function {fn} is called by no test of package {pkg} before test {test} stopped: canon test {pkg} shows why; fix it, or call {fn} in a test that runs to its end"},
 		},
 	},
 	{
@@ -8327,6 +8328,11 @@ func (codeE9008) AtReceiver(span source.Span, typ string, fn string, pkg string)
 // AtParam reports: translated function {fn} takes {param} of type {typ}, which no test of package {pkg} passes: add one, it gives the conformance test its values
 func (codeE9008) AtParam(span source.Span, fn string, param string, typ TypeArg, pkg string) *Builder {
 	return newBuilder(&Registry[308], 1, span, fn, param, typ, pkg)
+}
+
+// AtStopped reports: translated function {fn} is called by no test of package {pkg} before test {test} stopped: canon test {pkg} shows why; fix it, or call {fn} in a test that runs to its end
+func (codeE9008) AtStopped(span source.Span, fn string, test ValueArg, pkg string) *Builder {
+	return newBuilder(&Registry[308], 2, span, fn, test, pkg)
 }
 
 // E9009: a conformance vector exceeds its step cap or the call-depth limit (CONFORMANCE.md §6.5).

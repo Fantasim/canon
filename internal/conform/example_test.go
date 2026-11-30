@@ -22,7 +22,9 @@ type oneShot struct {
 	fs   *source.FileSet
 }
 
-func (oneShot) TestCalls(context.Context, string, []check.Object) []conform.Call { return nil }
+func (oneShot) RecordTests(context.Context, string, []check.Object) conform.Tests {
+	return conform.Tests{}
+}
 
 func (o oneShot) Evaluate(ctx context.Context, c conform.Call, m conform.Mode) conform.Outcome {
 	bags := check.Bags{c.Fn.Pkg(): diag.NewBag(o.fs, c.Fn.Pkg())}

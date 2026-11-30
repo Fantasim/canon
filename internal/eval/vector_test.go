@@ -38,13 +38,13 @@ type row struct {
 	code, tsCode diag.Code
 }
 
-// CONFORMANCE.md §6.6: both worked tables through TestCalls and Vector, the TS column in TS mode.
+// CONFORMANCE.md §6.6: both worked tables through RecordTests and Vector, the TS column in TS mode.
 func TestWorkedExamples(t *testing.T) {
 	b := buildFiles(t, eval.Options{}, "potion/potion.canon", potionSrc)
 	heal := fnObj(t, b, potionPkg, "Potion", "healFor")
 	damage := fnObj(t, b, potionPkg, "Potion", "damageAt")
 	ev, sub, _ := freshTests(b, eval.Options{})
-	calls, err := ev.TestCalls(context.Background(), potionPkg, []check.Object{heal, damage}, sub)
+	calls, err := recordCalls(context.Background(), ev, potionPkg, []check.Object{heal, damage}, sub)
 	if err != nil || len(calls) == 0 {
 		t.Fatalf("no test calls: %v", err)
 	}

@@ -596,6 +596,7 @@ var constructed = []*Builder{
 	E9007.AtField(sampleSpan, sampleExpr, sampleName, sampleType, sampleName),
 	E9008.AtReceiver(sampleSpan, sampleName, sampleName, sampleName),
 	E9008.AtParam(sampleSpan, sampleName, sampleName, sampleType, sampleName),
+	E9008.AtStopped(sampleSpan, sampleName, sampleValue, sampleName),
 	E9009.AtSteps(sampleSpan, sampleInt, sampleName, sampleValue, sampleInt),
 	E9009.AtDepth(sampleSpan, sampleInt, sampleName, sampleValue),
 	E9010.At(sampleSpan, sampleExpr, sampleInt, sampleName),

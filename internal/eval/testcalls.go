@@ -18,23 +18,29 @@ type Call struct {
 	Args []value.Value
 }
 
-// recorder keeps the calls of some fns while TestCalls runs.
+// recorder keeps the calls of some fns while RecordTests runs.
 type recorder struct {
 	fns   map[check.Object]bool
 	calls []Call
 }
 
-// TestCalls runs pkg's tests as `canon test <pkg>` does, returning the calls of fns made before any
-// stop, in order. e must be fresh, with project.budget and a host that verifies through e into
-// throwaway bags, never the project's; e drops its own findings, b captures the subjects'.
-func (e *Evaluator) TestCalls(ctx context.Context, pkg string, fns []check.Object, b Builder) ([]Call, error) {
-	// CONFORMANCE.md §6.1, EVALUATION.md §1, §10.1
+// TestRecord is the calls of some fns made before any stop, in order, and each stopped test's name, in declaration order (CONFORMANCE.md §6.1).
+type TestRecord struct {
+	Calls   []Call
+	Stopped []string
+}
+
+// RecordTests runs pkg's tests as `canon test <pkg>` does, recording fns' calls and the tests that stopped.
+// e must be fresh, with project.budget and a host verifying through e into throwaway bags; e drops
+// its own findings, b captures the subjects'.
+func (e *Evaluator) RecordTests(ctx context.Context, pkg string, fns []check.Object, b Builder) (TestRecord, error) {
+	// CONFORMANCE.md §6.1, EVALUATION.md §1, §10.1, §10.4
 	if !e.fresh() {
-		return nil, ErrNotFresh
+		return TestRecord{}, ErrNotFresh
 	}
 	cp := e.pkgs[pkg]
 	if cp == nil {
-		return nil, fmt.Errorf(fmtWrap, ErrNoPackage, pkg)
+		return TestRecord{}, fmt.Errorf(fmtWrap, ErrNoPackage, pkg)
 	}
 	rec := &recorder{fns: map[check.Object]bool{}}
 	for _, fn := range fns {
@@ -44,17 +50,20 @@ func (e *Evaluator) TestCalls(ctx context.Context, pkg string, fns []check.Objec
 	e.bags, e.recording = check.Bags{}, rec
 	defer func() { e.bags, e.recording = saved, nil }()
 	e.BeginVerification(ctx)
+	var stopped []string
 	for _, obj := range cp.Decls {
 		t, ok := obj.Decl().(*syntax.TestDecl)
 		if !ok || obj.Kind() != check.ObjTest {
 			continue
 		}
-		if e.halted(pkg) || ctx.Err() != nil {
+		if ctx.Err() != nil {
 			break
 		}
-		e.Test(ctx, t, b)
+		if e.Test(ctx, t, b).Cut { // once the budget is spent, Test runs nothing: every later test is kept from running
+			stopped = append(stopped, TestName(t))
+		}
 	}
-	return rec.calls, nil
+	return TestRecord{Calls: rec.calls, Stopped: stopped}, nil
 }
 
 // fresh reports an evaluator that has evaluated nothing yet.

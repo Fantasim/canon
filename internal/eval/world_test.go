@@ -432,7 +432,7 @@ func TestTestCallsSkipPackageSubjects(t *testing.T) {
 	values, worlds := 0, 0
 	var seen []worldSeen
 	rb := recordingBuilder{packages: packages{subjects: subjects{b: &build{prog: b.prog, checked: b.checked, ev: ev}, pkg: potionPkg}, worlds: &seen}, values: &values, worlds: &worlds}
-	calls, err := ev.TestCalls(context.Background(), potionPkg, []check.Object{heal}, rb)
+	calls, err := recordCalls(context.Background(), ev, potionPkg, []check.Object{heal}, rb)
 	if got := argsOf(calls); err != nil || !slices.Equal(got, []int64{200, 9000, -5, 8}) {
 		t.Errorf("arguments %v, %v; want the expects' only", got, err)
 	}

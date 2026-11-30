@@ -206,14 +206,14 @@ type reference struct {
 	calls []conform.Call
 }
 
-func (r *reference) TestCalls(_ context.Context, pkg string, fns []check.Object) []conform.Call {
+func (r *reference) RecordTests(_ context.Context, pkg string, fns []check.Object) conform.Tests {
 	var out []conform.Call
 	for _, c := range r.calls {
 		if c.Fn.Pkg() == pkg && slices.Contains(fns, c.Fn) {
 			out = append(out, c)
 		}
 	}
-	return out
+	return conform.Tests{Calls: out}
 }
 
 func (r *reference) Evaluate(ctx context.Context, c conform.Call, m conform.Mode) conform.Outcome {

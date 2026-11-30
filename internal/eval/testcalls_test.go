@@ -109,6 +109,12 @@ func declaredFn(d syntax.Decl, owner, name string) *syntax.FnDecl {
 	return nil
 }
 
+// recordCalls is the calls ev.RecordTests recorded.
+func recordCalls(ctx context.Context, ev *eval.Evaluator, pkg string, fns []check.Object, b eval.Builder) ([]eval.Call, error) {
+	rec, err := ev.RecordTests(ctx, pkg, fns, b)
+	return rec.Calls, err
+}
+
 // callText prints calls as `recv.fn(args)`, one per line.
 func callText(calls []eval.Call) string {
 	var sb strings.Builder
@@ -144,7 +150,7 @@ Potion{name: "small", heal: 500}.damageAt(10)
 		{nil, ""},
 	} {
 		ev, sub, bags := freshTests(b, eval.Options{})
-		calls, err := ev.TestCalls(context.Background(), potionPkg, c.fns, sub)
+		calls, err := recordCalls(context.Background(), ev, potionPkg, c.fns, sub)
 		if err != nil || callText(calls) != c.want {
 			t.Errorf("calls, %v:\n%s\nwant:\n%s", err, callText(calls), c.want)
 		}
@@ -179,15 +185,18 @@ test "calls through a helper" {
 }
 `
 
-// CONFORMANCE.md §6.1, EVALUATION.md §10.4: calls before a stop kept, nested calls in order, no finding.
+// CONFORMANCE.md §6.1 (E9008 stopped), EVALUATION.md §10.4: calls before a stop kept, nested calls in order, no finding; only the cut test named.
 func TestTestCallsStops(t *testing.T) {
 	b := buildFiles(t, eval.Options{}, "potion/potion.canon", stopsSrc)
 	ev, sub, bags := freshTests(b, eval.Options{})
-	calls, err := ev.TestCalls(context.Background(), potionPkg, []check.Object{fnObj(t, b, potionPkg, "Potion", "healFor")}, sub)
-	got := argsOf(calls)
+	rec, err := ev.RecordTests(context.Background(), potionPkg, []check.Object{fnObj(t, b, potionPkg, "Potion", "healFor")}, sub)
+	got := argsOf(rec.Calls)
 	want := []int64{200, 9000, -5, 3, 7, 8}
 	if err != nil || !slices.Equal(got, want) {
 		t.Errorf("arguments %v, %v; want %v", got, err, want)
+	}
+	if want := []string{"stops after a hard error"}; !slices.Equal(rec.Stopped, want) {
+		t.Errorf("stopped %q, want %q", rec.Stopped, want)
 	}
 	assertEmpty(t, bags)
 }
@@ -223,21 +232,35 @@ const (
 	tightBudget = 6_000
 )
 
-// EVALUATION.md §10.1, CONFORMANCE.md §6.1: one budget shared by a package's tests, in order.
+// afterBurnSrc adds to budgetSrc a test that a spent budget keeps from running.
+const afterBurnSrc = budgetSrc + `
+test "after the burn" {
+  expect p.healFor(3) == 3
+}
+`
+
+// CONFORMANCE.md §6.1 (E9008 stopped), EVALUATION.md §10.1: one budget for a package's tests; the cut test, then each one kept from running.
 func TestTestCallsBudget(t *testing.T) {
-	b := buildFiles(t, eval.Options{}, "potion/potion.canon", budgetSrc)
-	heal := fnObj(t, b, potionPkg, "Potion", "healFor")
+	const burns, after = "burns, then calls", "after the burn"
 	for _, c := range []struct {
-		budget int64
-		want   []int64
+		src     string
+		budget  int64
+		want    []int64
+		stopped []string
 	}{
-		{roomyBudget, []int64{200, 9000, -5, 1, 2}},
-		{tightBudget, []int64{200, 9000, -5, 1}},
+		{budgetSrc, roomyBudget, []int64{200, 9000, -5, 1, 2}, nil},
+		{budgetSrc, tightBudget, []int64{200, 9000, -5, 1}, []string{burns}},
+		{afterBurnSrc, roomyBudget, []int64{200, 9000, -5, 1, 2, 3}, nil},
+		{afterBurnSrc, tightBudget, []int64{200, 9000, -5, 1}, []string{burns, after}},
 	} {
+		b := buildFiles(t, eval.Options{}, "potion/potion.canon", c.src)
 		ev, sub, bags := freshTests(b, eval.Options{Budget: c.budget})
-		calls, err := ev.TestCalls(context.Background(), potionPkg, []check.Object{heal}, sub)
-		if got := argsOf(calls); err != nil || !slices.Equal(got, c.want) {
+		rec, err := ev.RecordTests(context.Background(), potionPkg, []check.Object{fnObj(t, b, potionPkg, "Potion", "healFor")}, sub)
+		if got := argsOf(rec.Calls); err != nil || !slices.Equal(got, c.want) {
 			t.Errorf("budget %d: arguments %v, %v; want %v", c.budget, got, err, c.want)
+		}
+		if !slices.Equal(rec.Stopped, c.stopped) {
+			t.Errorf("budget %d: stopped %q, want %q", c.budget, rec.Stopped, c.stopped)
 		}
 		assertEmpty(t, bags)
 	}
@@ -247,16 +270,16 @@ func TestTestCallsBudget(t *testing.T) {
 func TestTestCallsRefusals(t *testing.T) {
 	b := buildFiles(t, eval.Options{}, "potion/potion.canon", potionSrc)
 	ctx := context.Background()
-	if _, err := b.ev.TestCalls(ctx, potionPkg, nil, nil); !errors.Is(err, eval.ErrNotFresh) {
+	if _, err := recordCalls(ctx, b.ev, potionPkg, nil, nil); !errors.Is(err, eval.ErrNotFresh) {
 		t.Errorf("stage A's evaluator: %v, want ErrNotFresh", err)
 	}
 	ev, sub, _ := freshTests(b, eval.Options{})
 	ev.Force(ctx, eval.Root{Pkg: potionPkg, Name: "p"})
-	if _, err := ev.TestCalls(ctx, potionPkg, nil, sub); !errors.Is(err, eval.ErrNotFresh) {
+	if _, err := recordCalls(ctx, ev, potionPkg, nil, sub); !errors.Is(err, eval.ErrNotFresh) {
 		t.Errorf("after a Force: %v, want ErrNotFresh", err)
 	}
 	ev, sub, _ = freshTests(b, eval.Options{})
-	if _, err := ev.TestCalls(ctx, "nowhere", nil, sub); !errors.Is(err, eval.ErrNoPackage) {
+	if _, err := recordCalls(ctx, ev, "nowhere", nil, sub); !errors.Is(err, eval.ErrNoPackage) {
 		t.Errorf("unknown package: %v, want ErrNoPackage", err)
 	}
 }
@@ -283,7 +306,7 @@ test "reads a bad ref" {
 }
 `
 
-// The host verifies into throwaway bags during TestCalls: a value failing verification that a
+// The host verifies into throwaway bags during RecordTests: a value failing verification that a
 // test forces leaves the project's bags as they were (meta/decisions/0003-eval-conformance-api.md).
 func TestTestCallsVerifyAside(t *testing.T) {
 	b := buildFiles(t, eval.Options{}, "potion/potion.canon", verifySrc)
@@ -294,7 +317,7 @@ func TestTestCallsVerifyAside(t *testing.T) {
 	h.ev = ev
 	h.verifier = verify.New(ev, b.checked, aside, nil)
 	sub := subjects{b: &build{prog: b.prog, checked: b.checked, ev: ev}, pkg: potionPkg}
-	calls, err := ev.TestCalls(context.Background(), potionPkg, []check.Object{fnObj(t, b, potionPkg, "Potion", "healFor")}, sub)
+	calls, err := recordCalls(context.Background(), ev, potionPkg, []check.Object{fnObj(t, b, potionPkg, "Potion", "healFor")}, sub)
 	if got := argsOf(calls); err != nil || !slices.Equal(got, []int64{200, 9000, -5, 6}) {
 		t.Errorf("arguments %v, %v", got, err)
 	}

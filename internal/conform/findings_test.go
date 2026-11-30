@@ -7,7 +7,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/conform"
+	"github.com/fantasim/canonlang/internal/eval"
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 )
 
@@ -16,7 +18,19 @@ const findingsFile = "findings.txt"
 // reFindingCode is a rendered finding's code, not a code a message mentions.
 var reFindingCode = regexp.MustCompile(`(?:error|warning)\[([EW][0-9]{4})\]`)
 
-// IMPLEMENTATION-PLAN.md §7.2: each case fails only conform's rule; no test call is recorded.
+// findingsBudget is project.budget for the tests of the findings cases: small, so a test can spend it.
+const findingsBudget = 100_000
+
+// running is reference whose tests run, on findingsBudget, and name the tests that stopped (CONFORMANCE.md §6.1).
+type running struct {
+	*reference
+}
+
+func (r running) RecordTests(ctx context.Context, pkg string, fns []check.Object) conform.Tests {
+	return runTests(ctx, r.w, pkg, fns, eval.Options{Budget: findingsBudget})
+}
+
+// IMPLEMENTATION-PLAN.md §7.2: each case fails only conform's rule; its tests run, their findings unreported.
 func TestFindings(t *testing.T) {
 	golden.Run(t, "testdata/findings/*.txtar", func(t *testing.T, c golden.Case) []byte {
 		t.Helper()
@@ -27,7 +41,7 @@ func TestFindings(t *testing.T) {
 			}
 		}
 		w := newWorld(t, files...)
-		if err := conform.Fill(context.Background(), w.prog, w.pkgs, &reference{w: w}, w.bags); err != nil {
+		if err := conform.Fill(context.Background(), w.prog, w.pkgs, running{&reference{w: w}}, w.bags); err != nil {
 			t.Fatal(err)
 		}
 		out := w.findings(t)

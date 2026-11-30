@@ -245,7 +245,7 @@ func TestTestCallsKeepPastWidthCalls(t *testing.T) {
 	}
 	fns = append(fns, fnObj(t, b, "widths", "R", "plus"))
 	ev, sub, bags := freshTests(b, eval.Options{})
-	calls, err := ev.TestCalls(context.Background(), "widths", fns, sub)
+	calls, err := recordCalls(context.Background(), ev, "widths", fns, sub)
 	want := `-.only(1e+39)
 -.two(+.Inf, 0)
 -.only(0.5)

@@ -18,8 +18,9 @@ type filler struct {
 	bag     *diag.Bag
 	ts      bool
 	calls   []Call
-	unknown bool // a test of the package has an error: its calls cannot be known, so no E9008
-	errored bool // the bags held an error before Fill: an evaluation with no outcome read a poisoned value
+	unknown bool     // a test of the package has an error: its calls cannot be known, so no E9008
+	stopped []string // the tests of the package that stopped, in declaration order: a call may lie past the stop
+	errored bool     // the bags held an error before Fill: an evaluation with no outcome read a poisoned value
 	methods *methodTable
 }
 
@@ -67,10 +68,12 @@ func (f *filler) fill(ctx context.Context, s *site) error {
 	return err
 }
 
-// unpassed reports E9008 for s, called by no test: `receiver` for a method, else `param`; none after a broken test (meta/decisions/log-2026-09-24.md).
+// unpassed reports E9008 for s, called by no test: `stopped`, else `receiver`, else `param`; none after a broken test (CONFORMANCE.md §6.1).
 func (f *filler) unpassed(s *site) {
 	switch {
 	case f.unknown:
+	case len(f.stopped) > 0:
+		diag.E9008.AtStopped(s.span(), s.label, testName(f.stopped[0]), s.pkg).Report(f.bag)
 	case s.method:
 		diag.E9008.AtReceiver(s.span(), s.owner, s.fn.Name, s.pkg).Report(f.bag)
 	default:
@@ -78,6 +81,11 @@ func (f *filler) unpassed(s *site) {
 		diag.E9008.AtParam(s.span(), s.label, s.fn.Params[i].Name, s.sig.Params[i], s.pkg).Report(f.bag)
 	}
 }
+
+// testName is a test's name as a String value: quoted (ERRORS.md §1.3).
+type testName string
+
+func (n testName) CanonText() string { return types.QuoteString(string(n)) }
 
 // supported reports a signature whose every parameter is structured or has candidates (CONFORMANCE.md §6.1, §6.2).
 func supported(sig *types.FuncType) bool {

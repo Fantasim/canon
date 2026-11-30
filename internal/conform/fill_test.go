@@ -13,6 +13,7 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/source"
+	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 )
 
@@ -450,6 +451,9 @@ func TestDeterministic(t *testing.T) {
 	}
 }
 
+// brokenTest is the name of brokenSrc's test.
+const brokenTest = "calls healFor"
+
 // brokenSrc is a potion whose translated healFor only the test named calls, with its body.
 const brokenSrc = `/// P.
 package pipeline
@@ -474,26 +478,36 @@ test "calls healFor" {
 emit cpp { out: "@features/pipeline" }
 `
 
-// meta/decisions/log-2026-09-24.md, build wiring (M2): a package whose tests have an error reports no E9008; a test stopped while running still does.
+// meta/decisions/log-2026-09-24.md, CONFORMANCE.md §6.1 (E9008 stopped): broken tests silence E9008; one stopped while running names it.
 func TestBrokenTestNoE9008(t *testing.T) {
 	e9008 := "[" + string(diag.E9008.Def().Code) + "]"
+	stopped := diag.E9008.AtStopped(source.Span{}, "Potion.healFor", quoted(brokenTest), "pipeline")
 	for _, c := range []struct {
 		name, body string
-		want       bool // E9008 reported
+		want       bool // E9008 reported, `stopped`
 	}{
 		{"its own error", "expect p.healFor(nowhere) == 0", false},
 		{"names a broken let", "expect p.healFor(level) == 0", false},
 		{"stops at run time", "let z = 1 / (p.heal - 500)\n  expect p.healFor(z) == 0", true},
 	} {
 		w := newWorld(t, "pipeline/potion.canon", strings.Replace(brokenSrc, "BODY", c.body, 1))
-		if err := conform.Fill(context.Background(), w.prog, w.pkgs, &reference{w: w}, w.bags); err != nil {
+		if err := conform.Fill(context.Background(), w.prog, w.pkgs, running{&reference{w: w}}, w.bags); err != nil {
 			t.Fatal(err)
 		}
-		if out := w.findings(t); strings.Contains(out, e9008) != c.want {
+		out := w.findings(t)
+		if strings.Contains(out, e9008) != c.want {
 			t.Errorf("%s: %s reported %t, want %t:\n%s", c.name, e9008, !c.want, c.want, out)
+		}
+		if got := receiverE9008(w); c.want && (len(got) != 1 || got[0] != message(w, stopped)) {
+			t.Errorf("%s: %q, want the stopped variant", c.name, got)
 		}
 	}
 }
+
+// quoted is a String value's text, as a test's name is printed.
+type quoted string
+
+func (q quoted) CanonText() string { return types.QuoteString(string(q)) }
 
 // meta/decisions/log-2026-09-24.md, build wiring review: a vector with no outcome is skipped once an error is reported, else ErrNoOutcome.
 func TestPoisonedVector(t *testing.T) {

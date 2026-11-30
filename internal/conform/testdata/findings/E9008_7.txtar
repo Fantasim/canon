@@ -1,0 +1,48 @@
+CONFORMANCE.md §6.1 (E9008 stopped), EVALUATION.md §10.1, §10.4: tests run in file path order,
+then source order, so the finding names "y stops in a": the first stopped test of pipeline/a.canon,
+past the test declared before it that runs to its end, and before pipeline/b.canon's "a stops in
+b", which sorts first by name and comes first in the archive.
+-- pipeline/b.canon --
+package pipeline
+
+test "a stops in b" {
+  let p: Potion = { heal: 500 }
+  let z = 1 / (p.heal - 500)
+  expect p.healFor(z) == 0
+}
+-- pipeline/a.canon --
+/// Potions.
+package pipeline
+
+/// A healing potion.
+record Potion {
+  /// Hit points restored.
+  heal: Int
+
+  /// What a player missing missingHp gets back.
+  export fn healFor(self, missingHp: Int) -> Int { return min(heal, max(missingHp, 0)) }
+}
+
+test "runs to its end" {
+  let n: Int = 1
+  expect n + 1 == 2
+}
+
+test "y stops in a" {
+  let xs: [Int] = []
+  let p: Potion = { heal: xs[0] }
+  expect p.healFor(1) == 0
+}
+
+test "b stops later in a" {
+  let p: Potion = { heal: 500 }
+  let z = 1 / (p.heal - 500)
+  expect p.healFor(z) == 0
+}
+
+emit cpp { out: "@features/pipeline" }
+-- findings.txt --
+error[E9008]  pipeline/a.canon:10:13
+  translated function Potion.healFor is called by no test of package pipeline before test "y stops in a" stopped: canon test pipeline shows why; fix it, or call Potion.healFor in a test that runs to its end
+
+1 error, 0 warnings in 1 package (…)

@@ -12,10 +12,16 @@ import (
 
 // Evaluator is what conform asks of the one evaluator; build adapts eval to it (IMPLEMENTATION-PLAN §1).
 type Evaluator interface {
-	// TestCalls runs pkg's tests on a budget of their own, never the project's, discards their findings and returns their calls of fns made before any stop, in evaluation order (CONFORMANCE.md §6.1, DECISIONS 204).
-	TestCalls(ctx context.Context, pkg string, fns []check.Object) []Call
+	// RecordTests runs pkg's tests on a budget of their own, never the project's, discards their findings and returns their calls of fns made before any stop, in evaluation order, and the tests that stopped, in declaration order (CONFORMANCE.md §6.1, DECISIONS 204).
+	RecordTests(ctx context.Context, pkg string, fns []check.Object) Tests
 	// Evaluate runs c alone on its own cap m.Steps, never the project budget, charging to it a value first forced inside c, its findings kept out of the bags (CONFORMANCE.md §4, §6.5, DECISIONS 204).
 	Evaluate(ctx context.Context, c Call, m Mode) Outcome
+}
+
+// Tests is what a run of a package's tests leaves for conformance: a test stopped when a hard error outside every expect cut it, or a spent budget kept it from running (EVALUATION.md §10.4).
+type Tests struct {
+	Calls   []Call
+	Stopped []string
 }
 
 // Call is one call of an export fn: its declaration, receiver (nil for a package fn) and arguments.
@@ -74,7 +80,8 @@ func fillPackage(ctx context.Context, prog *check.Program, p *ir.Package, base f
 	// CONFORMANCE.md §4: only the TS conformance file reads TS expectations, so only a ts emit asks for them.
 	f := &base
 	f.ts, f.unknown = hasTarget(p, isTS), brokenTests(prog, p.Name)
-	f.calls = f.ev.TestCalls(ctx, p.Name, objects(sites))
+	rec := f.ev.RecordTests(ctx, p.Name, objects(sites))
+	f.calls, f.stopped = rec.Calls, rec.Stopped
 	for _, s := range sites {
 		if err := f.fill(ctx, s); err != nil {
 			return err

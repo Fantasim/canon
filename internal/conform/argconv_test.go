@@ -97,7 +97,7 @@ type recorded struct {
 	calls []conform.Call
 }
 
-// counts is the number of test calls TestCalls returned of each fn named.
+// counts is the number of test calls RecordTests returned of each fn named.
 func (r *recorded) counts(names ...string) string {
 	parts := make([]string, len(names))
 	for i, name := range names {
@@ -112,21 +112,27 @@ func (r *recorded) counts(names ...string) string {
 	return strings.Join(parts, ", ")
 }
 
-func (r *recorded) TestCalls(ctx context.Context, pkg string, fns []check.Object) []conform.Call {
+func (r *recorded) RecordTests(ctx context.Context, pkg string, fns []check.Object) conform.Tests {
+	out := runTests(ctx, r.w, pkg, fns, eval.Options{})
+	r.calls = append(r.calls, out.Calls...)
+	return out
+}
+
+// runTests runs pkg's tests on a fresh evaluator with opt, its findings into bags nothing reads, as build does (CONFORMANCE.md §6.1).
+func runTests(ctx context.Context, w *world, pkg string, fns []check.Object, opt eval.Options) conform.Tests {
 	bags := check.Bags{}
-	for _, p := range r.w.prog.Packages {
-		bags[p.Path] = diag.NewBag(r.w.fs, p.Path)
+	for _, p := range w.prog.Packages {
+		bags[p.Path] = diag.NewBag(w.fs, p.Path)
 	}
-	calls, err := eval.New(r.w.prog, served{}, bags, eval.Options{}).TestCalls(ctx, pkg, fns, unbuilt{})
+	rec, err := eval.New(w.prog, served{}, bags, opt).RecordTests(ctx, pkg, fns, unbuilt{})
 	if err != nil {
-		return nil
+		return conform.Tests{}
 	}
-	out := make([]conform.Call, len(calls))
-	for i, c := range calls {
+	out := make([]conform.Call, len(rec.Calls))
+	for i, c := range rec.Calls {
 		out[i] = conform.Call{Fn: c.Fn, Recv: c.Recv, Args: c.Args}
 	}
-	r.calls = append(r.calls, out...)
-	return out
+	return conform.Tests{Calls: out, Stopped: rec.Stopped}
 }
 
 func (r *recorded) Evaluate(ctx context.Context, c conform.Call, m conform.Mode) conform.Outcome {

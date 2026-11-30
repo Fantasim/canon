@@ -20,10 +20,10 @@ type conformer struct {
 	r *run
 }
 
-// TestCalls runs pkg's tests as `canon test <pkg>` does, keeping fns' calls and, for the run, any compiler error (EVALUATION.md §1, CONFORMANCE.md §6.1).
-func (c conformer) TestCalls(ctx context.Context, pkg string, fns []check.Object) []conform.Call {
+// RecordTests runs pkg's tests as `canon test <pkg>` does, keeping fns' calls, the stopped tests and any compiler error (CONFORMANCE.md §6.1).
+func (c conformer) RecordTests(ctx context.Context, pkg string, fns []check.Object) conform.Tests {
 	h := c.r.throwawayHost()
-	calls, err := h.ev.TestCalls(ctx, pkg, fns, subjects{pkg: pkg, ev: h.ev, r: c.r, host: h})
+	rec, err := h.ev.RecordTests(ctx, pkg, fns, subjects{pkg: pkg, ev: h.ev, r: c.r, host: h})
 	if err != nil {
 		h.errs = append(h.errs, internal(err))
 	}
@@ -31,11 +31,11 @@ func (c conformer) TestCalls(ctx context.Context, pkg string, fns []check.Object
 		h.errs = append(h.errs, internal(err))
 	}
 	c.r.host.absorb(h)
-	out := make([]conform.Call, len(calls))
-	for i, x := range calls {
+	out := make([]conform.Call, len(rec.Calls))
+	for i, x := range rec.Calls {
 		out[i] = conform.Call{Fn: x.Fn, Recv: x.Recv, Args: x.Args}
 	}
-	return out
+	return conform.Tests{Calls: out, Stopped: rec.Stopped}
 }
 
 // Evaluate runs one vector on its own cap, on a child of stage A's evaluator (CONFORMANCE.md §6.5).
