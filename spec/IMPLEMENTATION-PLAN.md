@@ -307,7 +307,8 @@ var (                                                           // singletons
 type Collection struct {
     Kind      CollKind   // Let | EnclosingField | Defines
     Pkg, Name string     // the let
-    FieldPath []string   // EnclosingField: path from the enclosing record
+    FieldPath []string   // EnclosingField: path from the enclosing record; Let: the let path's fields
+                         // below the let (TYPES.md §10.2), empty for the let itself
     Elem      Type
 }
 
