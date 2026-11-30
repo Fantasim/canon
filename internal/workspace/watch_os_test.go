@@ -100,7 +100,7 @@ func (l *limitLog) err() error {
 	return l.got
 }
 
-const osProjectCanon = "project acme {\n  canon: \"0.1\"\n}\n"
+const osProjectCanon = "project acme {\n  canon: \"0.2\"\n}\n"
 
 // notifiedSteps bounds the quiet times a notified write waits: half the second before the
 // comparison with the disk would see it instead.
@@ -156,7 +156,7 @@ func TestWatchSafetyNet(t *testing.T) {
 // API.md W12: a directory a read needs that does not exist yet is watched through the one above
 // it and followed once it appears, under a root outside the project too.
 func TestWatchMissingDirectory(t *testing.T) {
-	project := "project acme {\n  canon: \"0.1\"\n  roots {\n    ext: \"../ext\"\n  }\n}\n"
+	project := "project acme {\n  canon: \"0.2\"\n  roots {\n    ext: \"../ext\"\n  }\n}\n"
 	src := "/// C.\npackage c\n\n/// Ys.\nlet ys: [Int] = load(\"@ext/sub/c.json\")\n"
 	root, p := osProject(t, map[string]string{"proj/project.canon": project, "proj/c/c.canon": src, "ext/keep": ""})
 	pub := record(t, p)

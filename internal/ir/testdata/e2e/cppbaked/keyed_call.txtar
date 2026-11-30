@@ -1,7 +1,7 @@
 CB review 4, CODEGEN.md §5.10: a translated fn calling a lookup whose result is a ref into a keyed list (not constexpr) checks, builds and compiles: it calls the .gen.cpp function.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

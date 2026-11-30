@@ -3,7 +3,7 @@ rename request of its legacy-prefix finding keeps the old wire name (canon edit 
 linting again after the request applies reports nothing.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- apply --
 -- m/m.canon --

@@ -3,7 +3,7 @@ innermost frames to the cap; the precomputation's frame stays the outermost one 
 the outermost kept frame, which counts among the frames cut.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

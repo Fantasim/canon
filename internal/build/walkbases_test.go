@@ -41,7 +41,7 @@ func walkAnalysis(t *testing.T, fsys project.FS, dir string) *build.Analysis {
 // directory; FileWalkBases judges a file parsed outside the snapshot by the same rule.
 func TestWalkBases(t *testing.T) {
 	a := walkAnalysis(t, mapFS{
-		"p/project.canon":       file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"p/project.canon":       file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"p/a/a.canon":           file(walkSource),
 		"p/a/dev.layer.canon":   file("package a\nlayer dev\n\namend box {\n  gs: load.dir(\"../l/*.json\")\n}\n"),
 		"p/a/items/one.json":    file("{}\n"),
@@ -73,7 +73,7 @@ func TestWalkBasesLink(t *testing.T) {
 	}
 	proj := filepath.Join(t.TempDir(), "proj")
 	for name, data := range map[string]string{ //canon:unordered each file is written alone
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 		"h/h.canon":     "/// H.\npackage h\n\n/// Hs.\nlet hs: [Int] = load.dir(\"bl/*.json\")\n",
 		"e/x.json":      "1\n",
 	} {

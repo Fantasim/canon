@@ -3,7 +3,7 @@ package subject (E4002) is captured by the expect, never reported outside it: `f
 passes, `passes` fails listing it, and the test is not stopped.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

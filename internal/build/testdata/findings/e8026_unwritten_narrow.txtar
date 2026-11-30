@@ -1,7 +1,7 @@
 CODEGEN.md §2.4 (DECISIONS 451): a load.dir pattern that matches no path an emit of the build writes is no finding, whether the pattern could match a file or not; the pattern of the case beside it, narrowed to x*.json (a *.csv pattern would only add W7107, no file matching).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     data: "a/data"
   }

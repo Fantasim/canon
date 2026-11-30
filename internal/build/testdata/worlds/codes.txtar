@@ -3,7 +3,7 @@ is a declaration finding no substitution changes, so no world captures it: `fail
 finding, and the run itself reports it, as canon check does.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

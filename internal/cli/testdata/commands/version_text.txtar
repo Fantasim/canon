@@ -5,6 +5,6 @@ version
 [exit 0]
 [stdout]
 canon dev (unknown)
-language 0.1
+language 0.2
 formats canon-fp v1, canon-vm/1, canon.lock v1
 [stderr]

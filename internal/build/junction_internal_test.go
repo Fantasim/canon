@@ -118,7 +118,7 @@ func (j junctionFS) ReadDir(name string) ([]fs.DirEntry, error) {
 }
 
 // junctionProject is a project with the asset root assets, whose package items checks one icon.
-const junctionProject = "project demo {\n  canon: \"0.1\"\n  roots {\n    assets: \"assets\"\n  }\n}\n"
+const junctionProject = "project demo {\n  canon: \"0.2\"\n  roots {\n    assets: \"assets\"\n  }\n}\n"
 
 // junctionSource is package items, whose one item's icon is icon under root.
 func junctionSource(root, icon string) string {

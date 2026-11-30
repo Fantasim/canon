@@ -1,7 +1,7 @@
 CODEGEN.md §2.4 "Stray generated files", DECISIONS 356: build --check reports a C++ header whose marker names the selected package a, in a's emit directory, that no emit writes: E8029, as E8023 pairs W8024.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

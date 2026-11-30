@@ -6,7 +6,7 @@
 6:0-7 "project" keyword.other.canon
 7:2-7 "canon" variable.other.property.canon
 7:7-8 ":" punctuation.separator.key.canon
-7:9-14 "\"0.1\"" string.quoted.double.canon
+7:9-14 "\"0.2\"" string.quoted.double.canon
 9:0-87 "  /// Named roots used by `load` and `emit` paths: \"@resource/Server/...\". A path never" comment.line.documentation.canon
 10:0-78 "  /// leaves its root (E7001), so every output location has a root of its own." comment.line.documentation.canon
 12:4-78 "// Read by `load` (game.items also writes its items.json under @resource)." comment.line.double-slash.canon

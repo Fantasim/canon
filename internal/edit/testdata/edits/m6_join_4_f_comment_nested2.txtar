@@ -6,7 +6,7 @@ pkgs: p
 {"ops": [{"op": "set", "path": "rows.f.nc[0][0]", "value": "x"}, {"op": "set", "path": "rows.f.nc[0][1]", "value": "y"}, {"op": "set", "path": "rows.f.nc[0][2]", "value": "z"}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- p/p.canon --
 package p

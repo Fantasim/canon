@@ -5,7 +5,7 @@ check's code; a lookup of no cell over an Int32 has no vector; a key outside an 
 cell read: evaluating heavy's in-domain vectors instead reports E9009 here.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

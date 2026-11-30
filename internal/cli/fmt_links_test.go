@@ -74,7 +74,7 @@ func TestFmtSymlinkedSources(t *testing.T) {
 	root := t.TempDir()
 	proj, outside := filepath.Join(root, "proj"), filepath.Join(root, "outside")
 	linkTree(t, proj, map[string]string{
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n", "shared/t.canon": linkBad,
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n", "shared/t.canon": linkBad,
 	}, map[string]string{"a/in.canon": "../shared/t.canon", "a/gone.canon": "../shared/missing.canon", "a/out.canon": filepath.ToSlash(filepath.Join(outside, "o.canon"))})
 	linkTree(t, outside, map[string]string{"o.canon": linkBad}, nil)
 
@@ -98,7 +98,7 @@ func TestFmtSymlinkedJSON(t *testing.T) {
 	root := t.TempDir()
 	proj, outside := filepath.Join(root, "proj"), filepath.Join(root, "outside")
 	linkTree(t, proj, map[string]string{
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 		"a/a.canon": "package a\n\nlet i: Int = load(\"../data/in.json\")\nlet o: Int = load(\"../data/out.json\")\n" +
 			"let all: [Int] = load.dir(\"../data/*.json\")\nlet lit: [Int] = load.dir(\"../data/out.json\")\n",
 		"real/in.json": linkJSON,
@@ -123,7 +123,7 @@ func TestFmtSymlinkedJSON(t *testing.T) {
 // CLI.md §3.6: a link and its target are one file: it is visited, counted and listed once.
 func TestFmtLinkAndTargetOnce(t *testing.T) {
 	proj := t.TempDir()
-	linkTree(t, proj, map[string]string{"project.canon": "project acme {\n  canon: \"0.1\"\n}\n", "shared/t.canon": linkBad},
+	linkTree(t, proj, map[string]string{"project.canon": "project acme {\n  canon: \"0.2\"\n}\n", "shared/t.canon": linkBad},
 		map[string]string{"a/in.canon": "../shared/t.canon"})
 	code, out := runFmtIn(t, proj, "--check", "--format", "json")
 	want := "{\"file\":\"a/in.canon\",\"formatted\":false}\n{\"summary\":{\"files\":2,\"unformatted\":1}}\n"
@@ -137,7 +137,7 @@ func TestFmtLinkAndTargetOnce(t *testing.T) {
 func TestFmtSymlinkedTwoTypes(t *testing.T) {
 	proj := t.TempDir()
 	linkTree(t, proj, map[string]string{
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 		"a/a.canon":     "package a\n\nlet wide: Float = load(\"../data/x.json\", at: \"x\")\nlet narrow: Float32 = load(\"../data/y.json\", at: \"x\")\n",
 		"data/x.json":   "{\n  \"x\": 1.0\n}\n",
 	}, map[string]string{"data/y.json": "x.json"})

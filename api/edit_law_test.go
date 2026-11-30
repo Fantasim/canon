@@ -14,7 +14,7 @@ import (
 // editLaw is the project the edit tests write: a holds a table, a stable table, settings with
 // defaults, a check and a plain list of table entries; b imports a; c is unrelated.
 var editLaw = map[string]string{
-	"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+	"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 	"a/a.canon": `/// A.
 package a
 

@@ -6,7 +6,7 @@ with errors. Outputs are written atomically and only when their bytes change.
 
 ```canon project.canon
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
     mirror: "mirror"

@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1 (DECISIONS 380): a tier name written as a string, and a reserved word.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   tiers {
     "ids": [a.vocab]
     type: [a]

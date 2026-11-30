@@ -10,7 +10,7 @@ import (
 	canon "github.com/fantasim/canonlang/api"
 )
 
-const buildTestProject = "project a {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n  }\n}\n"
+const buildTestProject = "project a {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n}\n"
 
 // tierPackage is one package with a stable table, so a build appends canon.lock and writes json.
 func tierPackage(pkg string) []byte {

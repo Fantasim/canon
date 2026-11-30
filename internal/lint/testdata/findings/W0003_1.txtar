@@ -3,7 +3,7 @@ the enum, whether the list is named by a let or written in the refinement, filte
 or read as a membership test with contains.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

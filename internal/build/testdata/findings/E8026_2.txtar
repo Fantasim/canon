@@ -1,7 +1,7 @@
 CODEGEN.md §2.4, WIRE.md §6.5 (DECISIONS 341): a `load.dir` glob matching a data file an emit of the same build writes is refused at the load under `canon build`, and nothing is written.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

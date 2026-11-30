@@ -20,7 +20,7 @@ func TestEditPanicInApply(t *testing.T) {
 	src := []byte("/// C.\npackage c\n\n/// N.\nlet n: Int = 1\n")
 	renames := 0
 	fsys := newWriteFS(map[string][]byte{
-		"/law/project.canon": []byte("project a {\n  canon: \"0.1\"\n}\n"),
+		"/law/project.canon": []byte("project a {\n  canon: \"0.2\"\n}\n"),
 		"/law/c/c.canon":     src,
 	}, func() { renames++ })
 	p, err := Open("/law", Options{FS: fsys})

@@ -9,7 +9,7 @@ want E1129 sovcommon/time/time.canon 719 721 check
 failure extra [E3002 sovcommon/time/time.canon:27:23 "expected Bool, found {}"] besides [E1129 sovcommon/time/time.canon:27:23 "parenthesize this expression: \"{\" here would start the block"]
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

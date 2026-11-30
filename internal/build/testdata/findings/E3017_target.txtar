@@ -1,7 +1,7 @@
 DECISIONS 428 (the EVAL-FUZZ reproducer): `canon check` on an assignment whose target is no name (a literal, a call, a parenthesized var) reports E3017 `target`; the fns are broken and never evaluated, where they once failed evaluation with an internal compiler error.
 -- project.canon --
 project p {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

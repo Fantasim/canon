@@ -4,7 +4,7 @@ q2's. Definition answers both entries, in order; references from it are the unio
 entries' references, the entries first with includeDeclaration.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

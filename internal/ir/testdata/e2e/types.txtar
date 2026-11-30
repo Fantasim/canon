@@ -1,7 +1,7 @@
 CODEGEN.md §5.13, §2.8, EVALUATION.md §1: a project of cpp types-mode emits that stage E passes builds, and its C++ compiles: package b's record held by value in package a; a's inline variant whose key folds onto its parent's (types mode checks no key), units, a path, a none marker, pairs, bits, a dependent field, constant defaults of every kind but records and dependent values, a keyed list, a translated method, refs into a load.defines table.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

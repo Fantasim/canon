@@ -11,7 +11,7 @@ import (
 	"github.com/fantasim/canonlang/internal/project"
 )
 
-const okProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    res: \"res\"\n  }\n}\n"
+const okProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    res: \"res\"\n  }\n}\n"
 
 // API.md O2, O3: Open fails on project.canon's errors and on a bad override, with findings;
 // without project.canon it wraps ErrNoProject.
@@ -24,7 +24,7 @@ func TestOpenErrors(t *testing.T) {
 	}{
 		{"invalid", "project acme {\n  canon: 1\n}\n", nil, project.ErrInvalid, 1},
 		{"unsupported", "project acme {\n  canon: \"0.7\"\n}\n", nil, project.ErrUnsupportedVersion, 1},
-		{"syntax", "project acme {\n  canon: \"0.1\"\n", nil, project.ErrInvalid, 1},
+		{"syntax", "project acme {\n  canon: \"0.2\"\n", nil, project.ErrInvalid, 1},
 		{"override", okProject, map[string]string{"re": "x", "res": "y"}, project.ErrInvalid, 1},
 	} {
 		_, err := build.Open(mapFS{"law/project.canon": file(c.text)}, "/law", build.Options{Roots: c.roots})
@@ -84,7 +84,7 @@ func TestRefresh(t *testing.T) {
 func openTree(t *testing.T, opt build.Options) *build.Project {
 	t.Helper()
 	fsys := mapFS{
-		"law/project.canon":         file("/// Doc.\n\nproject acme {\n  canon: \"0.1\"\n  studio: studio\n}\n"),
+		"law/project.canon":         file("/// Doc.\n\nproject acme {\n  canon: \"0.2\"\n  studio: studio\n}\n"),
 		"law/a/a.canon":             file("package a\n\nconst = 1\nconst = 2\n"),
 		"law/a/knights.layer.canon": file("package a\nlayer knights\n"),
 		"law/b/b.canon":             file("package b\n"),

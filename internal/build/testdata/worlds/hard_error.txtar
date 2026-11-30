@@ -2,7 +2,7 @@ EVALUATION.md §10.5 items 2 and 4, §10.4: a hard error in a let of the world (
 the expect, never reported outside it: the test is not stopped and its later statements still run.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

@@ -1,7 +1,7 @@
 DECISIONS 339, 340, CODEGEN.md §5.2, §5.13: package b's go types emit opens four enums; its @text fns render JSON files that its public decoders read back (gen/go/b/open_test.go), a record's file and, through Decode<Fn>File, a map's, a list's, a keyed list's (one keyed by an opened enum) and a maybe-file's, while a result no Go reader holds, another package's record with a computed default (package d) or one whose data-mode owner resolves its ref and writes no make hook (package e) included, gets no decoder and no finding; a member the enum lacks decodes and is kept as is in a field, an optional field, a list element, a map key, a keyed list's key and in another package's reader (package c), while a wrong JSON kind, a code no member has, an unknown member deciding a dependent type and one in a literal union (which stays closed) still fail; each failure returns no value and the JSON path, named after <Fn>File.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

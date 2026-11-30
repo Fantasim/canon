@@ -3,7 +3,7 @@ keyed list, a converted list, a table's new entry or a var's slot takes it, so t
 whatever was forced before; each package check holds and canon check reports nothing.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- layers --
 extra

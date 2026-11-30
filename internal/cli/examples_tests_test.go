@@ -58,7 +58,7 @@ func TestExampleTests(t *testing.T) {
 
 // fixtureProject is a package with one passing and one failing test, and the tests.txt it prints.
 const (
-	fixtureProject = "project acme {\n  canon: \"0.1\"\n}\n"
+	fixtureProject = "project acme {\n  canon: \"0.2\"\n}\n"
 	fixturePackage = "/// A.\npackage a\n\nlocal let one: Int = 1\n\ntest \"passes\" {\n  expect one == 1\n}\n\n" +
 		"test \"fails\" {\n  expect one == 2\n}\n"
 	fixtureWant = "FAIL  a/a.canon:10  fails\n  a/a.canon:11  expect one == 2\n  expected: 2\n  got: 1\n\n" +

@@ -20,7 +20,7 @@ import (
 // imports and the every-package one differ in what they load, not in what they give a.
 func reuseLaw() map[string][]byte {
 	return map[string][]byte{
-		"/law/project.canon": []byte("project acme {\n  canon: \"0.1\"\n}\n"),
+		"/law/project.canon": []byte("project acme {\n  canon: \"0.2\"\n}\n"),
 		"/law/b/b.canon": []byte("/// B.\npackage b\n\n/// An item.\nrecord Item {\n  /// Its name.\n  name: String\n}\n\n" +
 			"/// Items.\nlet items: table Item = {\n  sword { name: \"Sword\" }\n  shield { name: \"Shield\" }\n}\n"),
 		"/law/a/a.canon": []byte("/// A.\npackage a\n\nimport b\n\n/// A move.\nvariant Move {\n  /// Walks.\n  walk {\n" +
@@ -137,7 +137,7 @@ func keepWhole(t *testing.T, p *Project) *build.Analysis {
 // with emits of its own: b's instance-check, emit-rule findings must not follow what was kept.
 func orderLaw() map[string][]byte {
 	return map[string][]byte{
-		"/law/project.canon": []byte("project acme {\n  canon: \"0.1\"\n}\n"),
+		"/law/project.canon": []byte("project acme {\n  canon: \"0.2\"\n}\n"),
 		"/law/a/a.canon": []byte("/// A.\npackage a\n\n/// R.\nrecord R {\n  /// N.\n  n: Int\n\n  warn n > 5 else \"small\"\n}\n\n" +
 			"/// The r.\nlet r: R = { n: 1 }\n\nemit go { out: \"@gen/x\" }\n"),
 		"/law/b/b.canon": []byte("/// B.\npackage b\n\nimport a\n\n/// X.\nlet x: a.R = a.r\n\nemit go { out: \"@gen/x\" }\n\n" +

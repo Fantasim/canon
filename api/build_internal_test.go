@@ -9,7 +9,7 @@ import (
 	"github.com/fantasim/canonlang/internal/workspace"
 )
 
-const revTestProject = "project a {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n  }\n}\n"
+const revTestProject = "project a {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n}\n"
 
 // API.md S11: a cancelled write waiter returns ctx.Err() promptly instead of blocking on the
 // project's write lock, held here by another writer.

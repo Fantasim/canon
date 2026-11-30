@@ -2,7 +2,7 @@ GRAMMAR.md §9.2 (ruling: a match-pattern binder is a variable, lowerCamel); W10
 -- check-only --
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

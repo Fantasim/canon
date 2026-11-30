@@ -11,7 +11,7 @@ const (
 	badEdited   = "/law/a/a.canon"
 	badGood     = "package a\n\n/// Good.\nrecord Good {\n  /// Name.\n  name: String\n}\n"
 	badBroken   = badGood + "\nrecord Item {\n  n: Int\n"
-	badProject  = "project acme {\n  canon: \"0.1\"\n  languages: [en, fr]\n}\n"
+	badProject  = "project acme {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n"
 	badOther    = "package a\n\n/// Other.\nrecord Other {\n  /// Name.\n  name: String\n}\n"
 	badTranslFr = "package a\ntranslation fr\n\nItem.n \"quelque chose\"\n"
 )

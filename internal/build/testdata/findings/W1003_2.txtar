@@ -3,7 +3,7 @@ variable, import alias and package segment names are lowerCamel; W1003 at the na
 -- check-only --
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- Shared/s.canon --
 /// S.

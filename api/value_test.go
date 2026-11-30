@@ -13,7 +13,7 @@ import (
 
 // valueLaw is a project with every kind of value and origin Value reads (API.md §5.2, §6).
 var valueLaw = map[string]string{
-	"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+	"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 	"a/a.canon": `/// A.
 package a
 
@@ -419,7 +419,7 @@ func TestValueEditLayer(t *testing.T) {
 // API.md R6, EVALUATION.md §7.2: ErrNoValue wraps the recorded cause, the root's own or upstream.
 func TestValueNoValueCauses(t *testing.T) {
 	p, err := canon.Open("/law", project(map[string]string{
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 		"a/a.canon":     "/// A.\npackage a\n\nimport b\n\n/// Reads b.\nlet total: Int = b.bad + 1\n\n/// Own.\nlet own: Int = [1][2]\n",
 		"b/b.canon":     "/// B.\npackage b\n\n/// Bad.\nlet bad: Int = [1, 2][5]\n",
 		// Only stage B's where predicate, of a dependent type, fails (EVALUATION.md §5, §7.1).

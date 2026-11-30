@@ -1,7 +1,7 @@
 DECISIONS 343: E8028 holds under --check too: --only-root --check when the build would add a line to canon.lock.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "../admin"
   }

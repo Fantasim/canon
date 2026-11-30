@@ -5,7 +5,7 @@ has its other fields; a key naming no entry is E3501 at the ref; a default readi
 of a table still being decoded is E4301, never an internal error.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

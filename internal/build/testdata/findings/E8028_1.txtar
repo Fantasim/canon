@@ -1,7 +1,7 @@
 DECISIONS 343, CODEGEN.md §2.4: --only-root when the build would add a line to canon.lock: E8028 at the root's declaration, and nothing is written.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "../admin"
   }

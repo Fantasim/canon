@@ -39,7 +39,7 @@ fn parts() -> {String: {W: Int}} {
 let full: Thing = { k: one, p: parts() }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3317]  a/a.canon:24:35

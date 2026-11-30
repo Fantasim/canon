@@ -27,7 +27,7 @@ const (
 	rowsDir     = "/big"
 	rowsPkg     = "rows"
 	rowsDisplay = "rows/rows.canon"
-	rowsProject = "project big {\n  canon: \"0.1\"\n}\n"
+	rowsProject = "project big {\n  canon: \"0.2\"\n}\n"
 	rowsTypes   = `/// A large table.
 package rows
 

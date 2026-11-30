@@ -3,7 +3,7 @@ reached first as itself, no entry, then as kl's entry y. The check reading self.
 gets its normal verdict at kl[y]: false, E5001. On ta's entry it holds.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

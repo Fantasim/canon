@@ -115,7 +115,7 @@ func TestRecoverThroughAlias(t *testing.T) {
 
 // jsonFiles are packages a and d, both loading a/a.json.
 var jsonFiles = map[string]string{
-	"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+	"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 	"a/a.canon":     "/// A.\npackage a\n\n/// Xs.\nlet xs: [Int] = load(\"a.json\")\n",
 	"a/a.json":      "[1, 2]\n",
 	"d/d.canon":     "/// D.\npackage d\n\n/// Ys.\nlet ys: [Int] = load(\"../a/a.json\")\n",

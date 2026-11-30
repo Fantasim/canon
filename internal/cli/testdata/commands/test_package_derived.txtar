@@ -4,7 +4,7 @@ substitution, here through a package check on the derived let; the test's own va
 test
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

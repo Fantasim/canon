@@ -3,7 +3,7 @@ entry whose template cannot be filled (the optional tag is none, so N2 refuses t
 without @files, and a let whose entries are all in its own file give no finding.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

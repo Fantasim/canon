@@ -29,7 +29,7 @@ const (
 	argSep        = "--"
 	processRounds = 5
 	processes     = 2
-	racedProject  = "project acme {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n  }\n}\n"
+	racedProject  = "project acme {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n}\n"
 )
 
 // racedSource is package a writing t.sql holding content into @out/<dir>, and one JSON value.

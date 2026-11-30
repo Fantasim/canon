@@ -38,8 +38,8 @@ func TestOpenErrors(t *testing.T) {
 		code  diag.Code
 	}{
 		{map[string]string{"project.canon": "project a {\n  canon: \"0.3\"\n}\n"}, nil, canon.ErrUnsupportedVersion, diag.E1001.Def().Code},
-		{map[string]string{"project.canon": "project a {\n  canon: \"0.1\"\n  x: 1\n}\n"}, nil, canon.ErrProject, diag.E1002.Def().Code},
-		{map[string]string{"project.canon": "project a {\n  canon: \"0.1\"\n}\n"}, map[string]string{"r": "x"}, canon.ErrProject, diag.E7003.Def().Code},
+		{map[string]string{"project.canon": "project a {\n  canon: \"0.2\"\n  x: 1\n}\n"}, nil, canon.ErrProject, diag.E1002.Def().Code},
+		{map[string]string{"project.canon": "project a {\n  canon: \"0.2\"\n}\n"}, map[string]string{"r": "x"}, canon.ErrProject, diag.E7003.Def().Code},
 	} {
 		opts := project(c.files)
 		opts.Roots = c.roots
@@ -49,7 +49,7 @@ func TestOpenErrors(t *testing.T) {
 			t.Errorf("Open: %v", err)
 		}
 	}
-	_, err := canon.Open("/law", project(map[string]string{"Project.canon": "project a {\n  canon: \"0.1\"\n}\n"}))
+	_, err := canon.Open("/law", project(map[string]string{"Project.canon": "project a {\n  canon: \"0.2\"\n}\n"}))
 	var perr *canon.ProjectError
 	if !errors.Is(err, canon.ErrNoProject) || !errors.As(err, &perr) || perr.Findings[0].Code != string(diag.E1003.Def().Code) {
 		t.Errorf("Open without project.canon: %v", err)
@@ -59,7 +59,7 @@ func TestOpenErrors(t *testing.T) {
 // API.md R1, R3, O4, O6, S3: selector and layer errors, the revision, and Close.
 func TestCheckErrors(t *testing.T) {
 	opts := project(map[string]string{
-		"project.canon": "project a {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project a {\n  canon: \"0.2\"\n}\n",
 		"x/x.canon":     "package x\n\nconst = 1\n",
 	})
 	opts.Layers = []string{"louis"}
@@ -103,7 +103,7 @@ func TestCheckErrors(t *testing.T) {
 // API.md R2, F2: a check's findings, located and sorted.
 func TestCheckFindings(t *testing.T) {
 	p, err := canon.Open("/law", project(map[string]string{
-		"project.canon": "project a {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project a {\n  canon: \"0.2\"\n}\n",
 		"x/x.canon":     "package x\n\nconst = 1\nconst = 2\n",
 	}))
 	if err != nil {
@@ -118,7 +118,7 @@ func TestCheckFindings(t *testing.T) {
 
 // API.md S1, S3, O3: Revision refreshes, and a call after project.canon broke fails like Open.
 func TestRefresh(t *testing.T) {
-	opts := project(map[string]string{"project.canon": "project a {\n  canon: \"0.1\"\n}\n", "x/x.canon": "package x\n"})
+	opts := project(map[string]string{"project.canon": "project a {\n  canon: \"0.2\"\n}\n", "x/x.canon": "package x\n"})
 	p, err := canon.Open("/law", opts)
 	if err != nil {
 		t.Fatal(err)

@@ -73,7 +73,7 @@ let rows: table Row = { r { s: a, t: x } }
 
 emit go { out: "@gen/app", package: "app" }
 `
-	letPathShapeProject = "project demo {\n  canon: \"0.1\"\n  roots {\n    gen: \"gen\"\n  }\n  go_module {\n    gen: \"example.com/gen\"\n  }\n}\n"
+	letPathShapeProject = "project demo {\n  canon: \"0.2\"\n  roots {\n    gen: \"gen\"\n  }\n  go_module {\n    gen: \"example.com/gen\"\n  }\n}\n"
 	letPathShapeFile    = "demo/demo.canon"
 	letPathShapeConfig  = "project.canon"
 	letPathShapeBase    = `/// Demo.

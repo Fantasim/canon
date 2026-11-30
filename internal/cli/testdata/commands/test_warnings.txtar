@@ -6,7 +6,7 @@ header its test reads; warnings alone keep exit 0.
 test
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/data/a.h --
 #define A_ONE 1

@@ -51,7 +51,7 @@ func TestFeedbackUnwrittenNarrowPatternStaysClean(t *testing.T) {
 func TestFeedbackOneFindingPerPhysicalFile(t *testing.T) {
 	src := "/// A.\npackage a\n\n/// R.\nrecord R {\n  /// V.\n  v: Int\n}\n\n/// Fed.\nlet fed: [R] = load.dir(\"@data/**/*.json\")\n\n" +
 		"/// Note.\n@text(\"y.json\")\nexport fn note() -> String { return \"n\\n\" }\n\nemit text { out: \"@data/zgen\" }\n"
-	project := "project acme {\n  canon: \"0.1\"\n  roots {\n    data: \"a/data\"\n  }\n}\n"
+	project := "project acme {\n  canon: \"0.2\"\n  roots {\n    data: \"a/data\"\n  }\n}\n"
 	files := map[string]string{"p/project.canon": project, "p/a/a.canon": src, "p/a/data/zgen/y.json": "{\"v\": 1}\n"}
 	tmp := linkTree(t, files, "p/a/data/agen", "zgen")
 	want := []string{reported(diag.E8026.At(source.Span{}, "@data/agen/y.json", "text", "a"))}

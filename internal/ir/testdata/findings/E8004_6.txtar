@@ -1,7 +1,7 @@
 CODEGEN.md §2.8, DECISIONS 343, 347: b's only go copy lies under the consumer root admin, which only `canon build --only-root admin` writes; a's copy under the ordinary root lib uses b.Tone, so no build of a writes the code it imports (E8004 consumerCopy).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     lib: "lib"
     admin: "admin"

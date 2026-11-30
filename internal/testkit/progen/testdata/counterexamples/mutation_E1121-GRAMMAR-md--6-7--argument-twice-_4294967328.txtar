@@ -10,7 +10,7 @@ want E1121 teamboard/taxonomy.canon 5477 5481 check
 failure extra [E3004 teamboard/taxonomy.canon:217:14 "too many arguments in call to reachable"] besides [E1121 teamboard/taxonomy.canon:217:45 "argument \"from\" given twice"]
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

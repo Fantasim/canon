@@ -14,7 +14,7 @@ import (
 // the given type.
 func numbersFS(second string) mapFS {
 	return mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n\n  roots {\n    a: \"data\"\n    b: \"data\"\n  }\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n\n  roots {\n    a: \"data\"\n    b: \"data\"\n  }\n}\n"),
 		"law/d/d.canon":     file("package d\n\nlet wide: Float = load(\"@a/x.json\", at: \"x\")\nlet again: " + second + " = load(\"@b/x.json\", at: \"x\")\n"),
 		"law/data/x.json":   file("{\"x\": 1.0}\n"),
 	}
@@ -106,7 +106,7 @@ func TestNumbersOptionalFloat32(t *testing.T) {
 		{"Float32(0.0..1.0)?", "", "0.1000000015"},
 	} {
 		fsys := mapFS{
-			"law/project.canon": file("project acme {\n  canon: \"0.1\"\n\n  roots {\n    a: \"data\"\n  }\n}\n"),
+			"law/project.canon": file("project acme {\n  canon: \"0.2\"\n\n  roots {\n    a: \"data\"\n  }\n}\n"),
 			"law/d/d.canon":     file("package d\n\n" + c.decls + "let v: " + c.typ + " = load(\"@a/x.json\", at: \"x\")\n"),
 			"law/data/x.json":   file("{\"x\": " + c.tok + "}\n"),
 		}

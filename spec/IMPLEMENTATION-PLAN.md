@@ -1,6 +1,6 @@
 # Canon implementation plan
 
-Status: **normative for the implementation team**, for language version 0.1. This document says
+Status: **normative for the implementation team**, for language version 0.2. This document says
 how the compiler is built: the module layout, the interfaces frozen before work starts, who owns
 what, the milestones and their acceptance tests, the test strategy, the behaviour of the commands
 that are not language semantics, versioning, platforms and libraries.
@@ -1410,7 +1410,7 @@ Not part of v0.1 (DECISIONS 188).
 - **`canon build`** prints, after the summary, the changed outputs grouped by target, one per line,
   in byte order, then the locks that gained lines; under `--check` each is prefixed `stale `;
   unchanged outputs are listed only in the JSON form (CLI.md §3.4, DECISIONS 201).
-- **`canon version`** prints three lines: `canon <compiler version> (<commit>)`, `language 0.1`,
+- **`canon version`** prints three lines: `canon <compiler version> (<commit>)`, `language 0.2`,
   `formats canon-fp v1, canon-vm/1, canon.lock v1`.
 
 ---
@@ -1419,7 +1419,7 @@ Not part of v0.1 (DECISIONS 188).
 
 | What | Version | Rule |
 |---|---|---|
-| language | `MAJOR.MINOR` in `project.canon` (`canon: "0.1"`) | A compiler lists the versions it accepts. It accepts a project whose major it knows and whose minor is ≤ the highest it knows; a newer minor or another major is `E1001`. While the major is 0, each minor may break the previous one and a compiler supports only the minors it lists. |
+| language | `MAJOR.MINOR` in `project.canon` (`canon: "0.2"`) | A compiler lists the versions it reads and refuses every other with `E1001`: `retired` for a version whose meaning changed, else `newer` (SPEC §3.1). While the major is 0, each minor may break the previous one and a compiler supports only the minors it lists (compiler 0.4: 0.2 only, DECISIONS 568). |
 | compiler | semver `0.x.y` | Printed by `canon version`. A new language minor is a new compiler minor. |
 | fingerprint | `canon-fp v1` (FINGERPRINT.md) | Changing the algorithm is a new compiler major. |
 | view model | `canon-vm/N` in `$schema` | A breaking change bumps `N`; the studio refuses a version it does not know. |

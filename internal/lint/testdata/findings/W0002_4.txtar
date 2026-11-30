@@ -2,7 +2,7 @@ API.md L3: a record reached only through a ref is not on the wire, so its number
 reported as a list; and the same names with a repeated number (a1 and a01) are no family.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

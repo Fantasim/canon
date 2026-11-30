@@ -3,7 +3,7 @@ check reading self.id. Each run raises E4003 at the same selection with the same
 the first in the total order.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

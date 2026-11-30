@@ -34,7 +34,7 @@ var sharedEmitTargets = []struct {
 }
 
 // sharedEmitProject maps the root a go emit writes under, and the go module of that root.
-const sharedEmitProject = "project acme {\n  canon: \"0.1\"\n  go_module {\n    goout: \"example.com/acme/out\"\n  }\n  roots {\n    goout: \"out/go\"\n  }\n}\n"
+const sharedEmitProject = "project acme {\n  canon: \"0.2\"\n  go_module {\n    goout: \"example.com/acme/out\"\n  }\n  roots {\n    goout: \"out/go\"\n  }\n}\n"
 
 // openEmit opens src as package p of a project with the root a go emit writes under.
 func openEmit(t testing.TB, src string) *canon.Project {

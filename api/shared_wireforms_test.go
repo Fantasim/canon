@@ -35,7 +35,7 @@ func wireSharedSource(depth int) string {
 // WIRE.md §5.1, DECISIONS 511: a shared 1500ms is E8102 once per field, at its first place in walk order.
 func TestWireFormsSharedFirstPlace(t *testing.T) {
 	p, err := canon.Open("/law", project(map[string]string{
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 		"s/s.canon":     wireSharedSource(wireSharedDepth),
 	}))
 	if err != nil {

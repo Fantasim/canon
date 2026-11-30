@@ -4,7 +4,7 @@ any load is, so the verdict depends on the project and its roots, never on a sil
 -- check-only --
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     client: "../absent-client"
     lib: "../lib"

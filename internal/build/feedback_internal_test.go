@@ -11,7 +11,7 @@ func TestFeedbackUnderMemo(t *testing.T) {
 	src := "/// A.\npackage a\n\n/// Note.\n@text(\"note.txt\")\nexport fn note() -> String { return \"n\\n\" }\n\n" +
 		"/// Fed.\nlet fed: String = load.text(\"gen/note.txt\")\n\nemit text { out: \"gen\" }\n"
 	fsys := roFS{
-		"p/project.canon":  srcFile("project acme {\n  canon: \"0.1\"\n}\n"),
+		"p/project.canon":  srcFile("project acme {\n  canon: \"0.2\"\n}\n"),
 		"p/a/a.canon":      srcFile(src),
 		"p/a/gen/note.txt": srcFile("n\n"),
 	}

@@ -9,7 +9,7 @@ pkgs: a b
 {"ops": [{"op": "rename", "path": "a:statuses.open", "key": "opened"}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 package a

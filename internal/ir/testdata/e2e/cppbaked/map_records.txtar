@@ -1,7 +1,7 @@
 CB review 1, CODEGEN.md §4.2: a baked value holding a map of records and of variants checks, builds and compiles.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

@@ -3,7 +3,7 @@ CLI.md §3.16, API.md E35: a rename that would change what another name refers t
 rename a:f.x y
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

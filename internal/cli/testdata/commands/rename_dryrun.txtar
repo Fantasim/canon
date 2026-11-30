@@ -4,7 +4,7 @@ rename a:Rules.retries attempts
 --dry-run
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.
@@ -43,6 +43,6 @@ fn clash(x: Int, y: Int) -> Int {
 -- want --
 [exit 0]
 [stdout]
-{"rename":{"applied":false,"revision":"r1:4ad1de2785e9b5a3805488eba2b468335b492629e5945fa3a6f4b7b6235b0b24","changes":[{"kind":"modified","path":"a/a.canon"}],"dropped":[],"undo":{"base":"r1:4ad1de2785e9b5a3805488eba2b468335b492629e5945fa3a6f4b7b6235b0b24","ops":[{"op":"renameName","path":"a:Rules.attempts","name":"retries"}]}}}
+{"rename":{"applied":false,"revision":"r1:69cc1df34837d5214353130318d9d14a7890573b94934fdfa7a8fbbe505965e5","changes":[{"kind":"modified","path":"a/a.canon"}],"dropped":[],"undo":{"base":"r1:69cc1df34837d5214353130318d9d14a7890573b94934fdfa7a8fbbe505965e5","ops":[{"op":"renameName","path":"a:Rules.attempts","name":"retries"}]}}}
 {"summary":{"errors":0,"warnings":0,"packages":1,"ms":0}}
 [stderr]

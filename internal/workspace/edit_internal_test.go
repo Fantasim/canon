@@ -18,7 +18,7 @@ import (
 // plannedFS is a project of two sources in memory.
 func plannedFS() fstest.MapFS {
 	return fstest.MapFS{
-		"law/project.canon": {Data: []byte("project a {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon": {Data: []byte("project a {\n  canon: \"0.2\"\n}\n")},
 		"law/x/x.canon":     {Data: []byte("package x\n")},
 		"law/x/y.canon":     {Data: []byte("package x\n")},
 	}

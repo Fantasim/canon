@@ -4,7 +4,7 @@ published, and once the buffer is fixed the project opens and the other files ar
 broken again in the buffer, its own findings return.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   colour: 1
 }
 -- proj/a/a.canon --
@@ -15,11 +15,11 @@ package a
 let n: Int = "x"
 -- edits/fixed.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- edits/other.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   shade: 2
 }
 -- script --

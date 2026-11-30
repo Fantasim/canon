@@ -7,7 +7,7 @@ are never read and are not in it.
 dev
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 
   roots {
     out: "out"
@@ -75,7 +75,7 @@ not matched
 -- manifest.txt --
 canon-manifest v1
 compiler dev
-language 0.1
+language 0.2
 layer dev
 lang en
 command check
@@ -96,13 +96,13 @@ file ded57ee8ae8722efdc24ad4cb4fcf92300c7923fda5d79d66ecdc08b32129eb3 items/dev.
 file 2289b9841f21a30671f152623c07ebef032e188ea5225cbcb8609d85555b864c items/items.canon
 file 235c92fd9d5c0b3aef70be7e1921daeebf2b32dd4e390b731654042d7f931778 other/canon.lock
 file 68ecda978dcc962e2e3906c2a4c23ca5a00b78e5f591eec613e1c4aaf2367587 other/other.canon
-file 0b219150228e92597d9a832d1e35c05bbe6e964551df2a161f4ef98189fcd810 project.canon
+file 5d81d25741b8495f0e1d5e1a99a728a7c34ffbb9063ea981fcf5630f3c8413d8 project.canon
 glob 094d242ab837acaf1420f995c6bc0e4374e139c72721c9ebb235b8fe84e3effc @res/items/*.json
 list 29bfd02c81a5f76ba5efb30abf6df3d96d9d1e9b81337f0555dd81d57c265518 @res/icons
 list c0815d3dae18e75ef26bd952dd2c6cc1ff19962fd51adde4c53c8882a448fff0 @res/icons/sub
 canon-manifest v1
 compiler dev
-language 0.1
+language 0.2
 layer dev
 lang en
 command build
@@ -118,13 +118,13 @@ file ded57ee8ae8722efdc24ad4cb4fcf92300c7923fda5d79d66ecdc08b32129eb3 items/dev.
 file 2289b9841f21a30671f152623c07ebef032e188ea5225cbcb8609d85555b864c items/items.canon
 file 235c92fd9d5c0b3aef70be7e1921daeebf2b32dd4e390b731654042d7f931778 other/canon.lock
 file 68ecda978dcc962e2e3906c2a4c23ca5a00b78e5f591eec613e1c4aaf2367587 other/other.canon
-file 0b219150228e92597d9a832d1e35c05bbe6e964551df2a161f4ef98189fcd810 project.canon
+file 5d81d25741b8495f0e1d5e1a99a728a7c34ffbb9063ea981fcf5630f3c8413d8 project.canon
 glob 094d242ab837acaf1420f995c6bc0e4374e139c72721c9ebb235b8fe84e3effc @res/items/*.json
 list 29bfd02c81a5f76ba5efb30abf6df3d96d9d1e9b81337f0555dd81d57c265518 @res/icons
 list c0815d3dae18e75ef26bd952dd2c6cc1ff19962fd51adde4c53c8882a448fff0 @res/icons/sub
 canon-manifest v1
 compiler dev
-language 0.1
+language 0.2
 layer dev
 lang en
 command test
@@ -144,7 +144,7 @@ file ded57ee8ae8722efdc24ad4cb4fcf92300c7923fda5d79d66ecdc08b32129eb3 items/dev.
 file 2289b9841f21a30671f152623c07ebef032e188ea5225cbcb8609d85555b864c items/items.canon
 file 235c92fd9d5c0b3aef70be7e1921daeebf2b32dd4e390b731654042d7f931778 other/canon.lock
 file 68ecda978dcc962e2e3906c2a4c23ca5a00b78e5f591eec613e1c4aaf2367587 other/other.canon
-file 0b219150228e92597d9a832d1e35c05bbe6e964551df2a161f4ef98189fcd810 project.canon
+file 5d81d25741b8495f0e1d5e1a99a728a7c34ffbb9063ea981fcf5630f3c8413d8 project.canon
 glob 094d242ab837acaf1420f995c6bc0e4374e139c72721c9ebb235b8fe84e3effc @res/items/*.json
 list 29bfd02c81a5f76ba5efb30abf6df3d96d9d1e9b81337f0555dd81d57c265518 @res/icons
 list c0815d3dae18e75ef26bd952dd2c6cc1ff19962fd51adde4c53c8882a448fff0 @res/icons/sub

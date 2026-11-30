@@ -3,7 +3,7 @@ CLI.md §3.16, API.md E33, E37: a field renamed everywhere (off the wire, so no 
 rename a:Rules.retries attempts
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.
@@ -42,7 +42,7 @@ fn clash(x: Int, y: Int) -> Int {
 -- want --
 [exit 0]
 [stdout]
-{"rename":{"applied":true,"revision":"r1:ee35ef60856f5cfbbc1c9e1fded5e5163dc0421d2eca618f3180e60380f5e6a9","changes":[{"kind":"modified","path":"a/a.canon"}],"dropped":[],"undo":{"base":"r1:ee35ef60856f5cfbbc1c9e1fded5e5163dc0421d2eca618f3180e60380f5e6a9","ops":[{"op":"renameName","path":"a:Rules.attempts","name":"retries"}]}}}
+{"rename":{"applied":true,"revision":"r1:f0ea5a8f7102179822daf8145815ac34b23837bd7f8480a2dd0a45242af56a43","changes":[{"kind":"modified","path":"a/a.canon"}],"dropped":[],"undo":{"base":"r1:f0ea5a8f7102179822daf8145815ac34b23837bd7f8480a2dd0a45242af56a43","ops":[{"op":"renameName","path":"a:Rules.attempts","name":"retries"}]}}}
 {"summary":{"errors":0,"warnings":0,"packages":1,"ms":0}}
 [stderr]
 [file a/a.canon]

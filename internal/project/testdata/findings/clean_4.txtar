@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1 (DECISIONS 354): a project without a pin is clean for a dev compiler.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- running --
 dev

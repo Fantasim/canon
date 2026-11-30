@@ -29,7 +29,7 @@ const (
 	projectFile     = "project.canon"
 	outputHeader    = "-- "
 	budgetLine      = "  budget: "
-	projectOpen     = "project demo {\n  canon: \"0.1\"\n"
+	projectOpen     = "project demo {\n  canon: \"0.2\"\n"
 )
 
 // writeArchive writes the case's files under a new directory, but its golden files.

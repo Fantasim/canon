@@ -6,7 +6,7 @@ import (
 )
 
 const (
-	placedProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    data: \"../A\"\n  }\n  optional_roots: [data]\n}\n"
+	placedProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    data: \"../A\"\n  }\n  optional_roots: [data]\n}\n"
 	placedSource  = "/// A.\npackage a\n\n/// N, which must be 1.\nlet n: Int(1..=1) = load(\"@data/n.json\")\n"
 )
 

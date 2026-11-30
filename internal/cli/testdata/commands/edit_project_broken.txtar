@@ -10,6 +10,6 @@ project acme {
 -- want --
 [exit 2]
 [stdout]
-{"severity":"error","code":"E1001","file":"project.canon","line":2,"col":10,"endLine":2,"endCol":15,"package":"","message":"project requires Canon 9.9; this compiler supports 0.1"}
+{"severity":"error","code":"E1001","file":"project.canon","line":2,"col":10,"endLine":2,"endCol":15,"package":"","message":"project requires Canon 9.9; this compiler supports 0.2"}
 {"summary":{"errors":1,"warnings":0,"packages":0,"ms":0}}
 [stderr]

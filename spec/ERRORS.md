@@ -1,7 +1,7 @@
 # Canon diagnostic codes
 
 Status: **normative**, and the **single source** of every diagnostic of Canon for language
-version 0.1 (DECISIONS 27). For each code: its severity, the Go package that owns it, the document
+version 0.2 (DECISIONS 27, 568). For each code: its severity, the Go package that owns it, the document
 section that says when it fires, a one-line meaning, and its English messages (one template per
 variant, with typed arguments). `internal/diag/codes.go` is generated from this file (§2); no
 other file declares a code or holds message text.

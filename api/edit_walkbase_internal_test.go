@@ -36,7 +36,7 @@ const (
 func walkProject(t *testing.T, opt Options, pkgs ...string) (*Project, string) {
 	t.Helper()
 	dir := t.TempDir()
-	files := map[string]string{"project.canon": "project acme {\n  canon: \"0.1\"\n}\n"}
+	files := map[string]string{"project.canon": "project acme {\n  canon: \"0.2\"\n}\n"}
 	sources := map[string]map[string]string{
 		"e": {"e/e.canon": walkE, "e/items/axe/axe.json": walkEntry, "e/items/bow/bow.json": walkEntry},
 		"f": {"f/f.canon": walkF, "f/ts/one.json": walkEntry},

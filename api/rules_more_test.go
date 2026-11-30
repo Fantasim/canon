@@ -11,7 +11,7 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 )
 
-const rulesProject = "project a {\n  canon: \"0.1\"\n}\n"
+const rulesProject = "project a {\n  canon: \"0.2\"\n}\n"
 
 // oneCheck is the Check of package a of files, whose project.canon is rulesProject.
 func oneCheck(t *testing.T, source string) (*canon.CheckResult, *canon.Project) {
@@ -147,7 +147,7 @@ func TestFormatJSONSourceLayout(t *testing.T) {
 
 // rootsLaw reads xs through the root data, which Options.Roots can point elsewhere.
 var rootsLaw = map[string]string{
-	"project.canon": "project a {\n  canon: \"0.1\"\n  roots {\n    data: \"data\"\n  }\n}\n",
+	"project.canon": "project a {\n  canon: \"0.2\"\n  roots {\n    data: \"data\"\n  }\n}\n",
 	"a/a.canon":     "/// A.\npackage a\n\n/// Xs.\nlet xs: [Int] = load(\"@data/xs.json\")\n",
 	"data/xs.json":  "[1, 2]\n",
 	"alt/xs.json":   "[7]\n",

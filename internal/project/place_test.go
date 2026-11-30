@@ -13,7 +13,7 @@ import (
 
 // placeCase is a project at /p of roots a (required) and b (optional), both "../x" by default.
 func placeCase(a, b string) *project.Project {
-	p := project.New("acme", project.Version{Minor: 1})
+	p := project.New("acme", project.Version{Minor: 2})
 	p.Roots = []project.Root{{Name: "a", Path: a}, {Name: "b", Path: b, Optional: true}}
 	return p
 }
@@ -72,7 +72,7 @@ func TestPlacePresence(t *testing.T) {
 // DECISIONS 343: a consumer root is optional too: absent, it is Absent and never E1013.
 func TestPlaceConsumerAbsent(t *testing.T) {
 	fsys := memFS{fstest.MapFS{"p/project.canon": {}}}
-	p := project.New("acme", project.Version{Minor: 1})
+	p := project.New("acme", project.Version{Minor: 2})
 	p.Roots = []project.Root{{Name: "admin", Path: "../admin", Consumer: true}}
 	bag := diag.NewBag(nil, "")
 	l, ok := project.Place(p, "/p", project.Placement{FS: fsys}, bag)

@@ -13,7 +13,7 @@ import (
 // Nothing is written; a refusal names the operation.
 func ExampleApply() {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/p/p.canon":     file("package p\n\n/// Rows.\nlet rows: {String: Int} = { \"a\": 1 }\n"),
 	}
 	p, err := build.Open(fsys, "/law", build.Options{})

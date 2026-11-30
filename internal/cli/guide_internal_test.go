@@ -23,7 +23,7 @@ const (
 	fenceMark      = "```"
 	fragment       = "fragment"
 	projectFile    = "project.canon"
-	defaultProject = "project guide {\n  canon: \"0.1\"\n  languages: [en, fr]\n}\n"
+	defaultProject = "project guide {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n"
 	looseFile      = "guide.canon"
 	reqDir         = "req/"  // recipes' request files, written into every project a recipe runs in
 	outDir         = "out/"  // `text out/<path>`: the exact bytes `canon build` writes at <path>

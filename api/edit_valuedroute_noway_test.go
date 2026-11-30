@@ -124,7 +124,7 @@ func TestEditRenameOneFile(t *testing.T) {
 // vrRefLaw is package d whose table tb holds one and two, a ref r naming one, and an empty layer dev.
 func vrRefLaw() map[string]string {
 	src := dirRecord + "let tb: table T = {\n  one { v: 1 }\n  two { v: 2 }\n}\n\n/// R.\nlet r: ref tb = one\n"
-	return map[string]string{"project.canon": "project acme {\n  canon: \"0.1\"\n}\n", "d/d.canon": src, vrLayerFile: "package d\nlayer dev\n"}
+	return map[string]string{"project.canon": "project acme {\n  canon: \"0.2\"\n}\n", "d/d.canon": src, vrLayerFile: "package d\nlayer dev\n"}
 }
 
 // API.md W5, E18, E19; DECISIONS 591: the no-layer way out of a Remove whose ref the re-check would

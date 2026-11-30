@@ -3,7 +3,7 @@ with @cpp(defines:)), a file that is not a header, a function-like macro, a name
 or constant declares, a member renamed with @cpp(name:), and a package with no C++ emit give no finding.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

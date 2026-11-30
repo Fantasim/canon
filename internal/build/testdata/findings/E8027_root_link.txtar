@@ -1,7 +1,7 @@
 CODEGEN.md §2.4 (DECISIONS 342, settled 2026-10-09): an output inside the project is judged from the project directory, even when its root lies inside the project: a committed link there, as the root's own directory `res`, is E8027 naming it.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     res: "res"
   }

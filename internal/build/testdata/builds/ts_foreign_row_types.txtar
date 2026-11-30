@@ -1,7 +1,7 @@
 DECISIONS 278 (plain-row refusal), CODEGEN.md §2.8, §5.4: a types-mode ts emit writes no rows (no table has a value there), so its record's public decoder needs no `$id`, and a ts data emit of another package holding that record in a plain field builds clean.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

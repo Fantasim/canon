@@ -1,7 +1,7 @@
 CODEGEN.md §2.8 "This machine" (DECISIONS 332): project.local.canon moves @gen alone; a cpp copy inside the project including a copy under @gen is E8022, the project's directory being the first end of the relative path.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "../gen"
   }

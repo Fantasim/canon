@@ -4,7 +4,7 @@ check's body, in a where predicate only stage B runs, and in the defaults of a c
 verification fills; each E3802 once.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

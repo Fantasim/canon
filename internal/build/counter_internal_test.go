@@ -87,7 +87,7 @@ func causeAt(t *testing.T, z *analyzer, sel []string, root eval.Root) int {
 func withBudget(t *testing.T, file string, n int) *analyzer {
 	t.Helper()
 	z := archiveAnalyzer(t, file)
-	z.fs.set(path.Join(archiveRoot, "project.canon"), fmt.Appendf(nil, "project acme {\n  canon: \"0.1\"\n  budget: %d\n}\n", n))
+	z.fs.set(path.Join(archiveRoot, "project.canon"), fmt.Appendf(nil, "project acme {\n  canon: \"0.2\"\n  budget: %d\n}\n", n))
 	return z
 }
 

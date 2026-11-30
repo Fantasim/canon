@@ -3,7 +3,7 @@ error, its own findings are the project's only ones, as a watch reports them, an
 files are cleared; fixed, they return.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.
@@ -13,7 +13,7 @@ package a
 let n: Int = "x"
 -- edits/broken.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   colour: 1
 }
 -- script --

@@ -280,7 +280,7 @@ line, with `project.local.canon` (below): it may start with doc comments, then h
 ```
 /// The law repository of the Acme project.
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 
   /// Named roots used by `load` and `emit` paths: "@resource/Server/...".
   roots {
@@ -320,9 +320,11 @@ unknown key is `E1002`.
   contains it. `..` is resolved lexically first; then the path must stay inside the project
   directory or inside a declared root, and an empty segment (`//`) is invalid (`E7001`). Written
   paths always use `/`. An unknown root is `E7003`.
-- `canon` states the language version. A compiler accepts the minor versions it knows within its
-  major version, refuses newer ones and other majors (`E1001`), and never silently reinterprets
-  older code. The compiler's version and the language version are separate (DECISIONS 354, 422, 452): compilers 0.2 and 0.3 read language 0.1, whose syntax and refusals they extend as the 0.1.x releases did.
+- `canon` states the language version. A compiler reads the language versions it supports and
+  refuses every other (`E1001`); it never reinterprets older code: a version whose meaning changed is
+  refused, naming the way out. The compiler's version and the language version are separate
+  (DECISIONS 354, 422, 452, 568): compilers 0.2 and 0.3 read language 0.1; compiler 0.4 reads
+  language 0.2 only, in which `Float32` arithmetic is binary32 (§5.1).
 - **Roots on this machine** (DECISIONS 332). A root's directory is the path `project.canon` gives
   it, unless this machine places it elsewhere. `project.local.canon`, beside `project.canon` and
   git-ignored, moves declared roots for one machine:

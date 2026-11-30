@@ -95,7 +95,7 @@ func fastestStore(t *testing.T, leaf storeLeaf, depth int, record bool) time.Dur
 const (
 	whereStoreSrc = "/// P.\npackage p\n\nlocal let w1: [Int] = [1, 2]\nlocal let w2: [[Int]] = [w1, w1]\n\n" +
 		"/// R.\nlet r: [[[Int where it > 0]]] = [w2, w2]\n"
-	whereStoreProject = "project acme {\n  canon: \"0.1\"\n  budget: %d\n}\n"
+	whereStoreProject = "project acme {\n  canon: \"0.2\"\n  budget: %d\n}\n"
 	whereStoreNeed    = 34
 	whereStoreStop    = 25
 	whereStorePath    = "r[1][0][1]"

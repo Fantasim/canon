@@ -4,7 +4,7 @@ own, is E2001 once per loaded package that shares it, even when both are loaded 
 x x.y
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- x/y/z/one.canon --
 package x

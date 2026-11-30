@@ -4,7 +4,7 @@ evaluated normally. A test naming no check (E5004, §10.3) stops nothing: the fa
 -- check-only --
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

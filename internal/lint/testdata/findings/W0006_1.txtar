@@ -3,7 +3,7 @@ reported once, at the annotation, with their number and the first such file in p
 path the template gives its entry. Entries at their path, and one in the let's own file, are not off.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

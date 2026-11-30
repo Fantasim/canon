@@ -2,7 +2,7 @@ CONFORMANCE.md §2.5 (DECISIONS 523 (D-CTLREC), 579): a translated fn that calls
 check and build alike; it has no body, so conform computes no vector for it, nor for a fn that calls it, and reports no E9009.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

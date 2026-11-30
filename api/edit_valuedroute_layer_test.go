@@ -142,7 +142,7 @@ func TestEditLayerRemoveAdded(t *testing.T) {
 	} {
 		law := drLaw(c.let, c.files)
 		maps.Copy(law, layer)
-		law["project.canon"] = "project acme {\n  canon: \"0.1\"\n}\n"
+		law["project.canon"] = "project acme {\n  canon: \"0.2\"\n}\n"
 		opts := project(law)
 		opts.Layers, opts.EditLayer = []string{"dev"}, "dev"
 		p, err := canon.Open("/law", opts)

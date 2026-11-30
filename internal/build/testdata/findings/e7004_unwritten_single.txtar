@@ -1,7 +1,7 @@
 CODEGEN.md §2.4 (DECISIONS 451): a single-file load of a path an emit will write, which does not exist yet, keeps E7004 "cannot read" on every run (its build fails, so the file is never written); only a load.dir pattern is E8026 before the output exists.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     data: "a/data"
   }

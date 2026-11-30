@@ -8,7 +8,7 @@ pkgs: dep
 {"ops": [{"op": "set", "path": "objectives.slay.goal", "source": "collect"}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- dep/dep.canon --
 package dep

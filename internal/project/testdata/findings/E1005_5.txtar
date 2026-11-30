@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1 (DECISIONS 439): an out_templates target given twice, and a root twice under one target.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "../admin"
   }

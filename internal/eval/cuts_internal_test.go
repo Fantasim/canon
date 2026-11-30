@@ -45,7 +45,7 @@ func TestCutsBounded(t *testing.T) {
 	}
 	files := []*syntax.File{syntax.Parse(src, syntax.FileSource, diag.NewBag(fs, ""))}
 	bags := check.Bags{}
-	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 1}), files, bags, NewFolder(bags, Options{}))
+	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 2}), files, bags, NewFolder(bags, Options{}))
 	ev := New(prog, nil, bags, Options{})
 	if _, ok := ev.Force(ctx, Root{Pkg: "a", Name: "deep"}); !ok || len(ev.cuts) != 0 {
 		t.Fatalf("deep: forced %t, %d cut stacks noted, want none", ok, len(ev.cuts))

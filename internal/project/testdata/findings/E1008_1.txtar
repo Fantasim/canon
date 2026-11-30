@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1: an invalid and a duplicate language code.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   languages: [en, EN, pt_br, en, fr.ca]
 }
 -- findings.txt --

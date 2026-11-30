@@ -3,7 +3,7 @@ DECISIONS 196, LOCK.md §6.1: a build with layers writes its outputs but never c
 knights
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

@@ -132,7 +132,7 @@ func applyGolden(t *testing.T, gc goldenCase) *edit.Plan {
 
 // reservedLaw declares an enum whose members include reserved words, and a value holding one.
 var reservedLaw = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/g/g.canon": file(`package g
 
 /// A word.
@@ -196,7 +196,7 @@ func TestReservedMemberSourceText(t *testing.T) {
 // noBranchLaw has a dependent field whose discriminant is required, so a record lacking it
 // computes no branch.
 var noBranchLaw = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/p/p.canon": file(`package p
 
 /// A kind.
@@ -252,7 +252,7 @@ func TestReservedSymbolNoBranch(t *testing.T) {
 
 // foreignLayerLaw has a layer file, which has no imports, over a value holding another package's enum.
 var foreignLayerLaw = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/v/v.canon":     file("package v\n\n/// A word.\nenum Word { plain, if }\n"),
 	"law/p/p.canon": file(`package p
 

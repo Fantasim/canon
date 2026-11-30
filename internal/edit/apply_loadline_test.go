@@ -11,7 +11,7 @@ import (
 // loadLine is a record whose table field a layer's line gives by a load: the table's rows live in
 // the JSON file, outside the layer file.
 var loadLine = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon": file("/// A.\npackage a\n\n/// A row.\nrecord E {\n  /// A value.\n  v: Int = 0\n}\n\n" +
 		"/// A group.\nrecord G {\n  /// Rows.\n  sub: table E = { one { v: 1 } }\n}\n\n/// A holder.\nrecord R {\n  /// Rows.\n  sub: table E = { one { v: 1 } }\n  /// Group.\n  grp: G = { }\n  /// Weights.\n  m: {String: Int} = {}\n}\n\n/// The holder.\nlet r: R = { }\n\n/// Makes rows.\nfn mk() -> table E {\n  return { one { v: 1 } }\n}\n"),
 	"law/a/mk.layer.canon":   file("package a\nlayer mk\n\namend r {\n  sub: mk()\n}\n"),

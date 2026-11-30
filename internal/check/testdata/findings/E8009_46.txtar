@@ -1,7 +1,7 @@
 CODEGEN.md §2.1 "Templates", GRAMMAR.md §5.3, DECISIONS 439: a root name in out stands for the template out_templates gives that root for the emit's target; an undeclared root, and a declared root with no template for this target, are E8009 outTemplate at the name, never looked up in scope.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "admin"
     web: "web"

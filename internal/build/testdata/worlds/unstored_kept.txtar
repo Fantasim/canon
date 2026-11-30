@@ -5,7 +5,7 @@ value stores is judged in the world, at its path; one fn literal both stored and
 the rootless one (§14), as in a package (log-2026-10-31 "DEP residue walk, W3").
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

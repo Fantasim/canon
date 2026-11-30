@@ -1,7 +1,7 @@
 CODEGEN.md §2.4 "Stray generated files", DECISIONS 356: a Go file left by a renamed package, whose marker names a package the project no longer has, is a stray in the directory of the Go emit and of its rt; the emit's own files are not.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

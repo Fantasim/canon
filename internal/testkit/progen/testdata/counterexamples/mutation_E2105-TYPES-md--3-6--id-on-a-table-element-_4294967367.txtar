@@ -10,7 +10,7 @@ want E2105 teamboard/taxonomy.canon 513 515 check
 failure extra [E8005 teamboard/taxonomy.canon:18:3 "go: ID is generated for both teamboard.Flag and teamboard.Flag.id"] besides [E2105 teamboard/taxonomy.canon:18:3 "id is reserved on table entries"]
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

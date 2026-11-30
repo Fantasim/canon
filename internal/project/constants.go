@@ -32,7 +32,10 @@ const (
 )
 
 // supported are the language versions this compiler reads (NFR-03).
-var supported = [...]Version{{Major: 0, Minor: 1}}
+var supported = [...]Version{{Major: 0, Minor: 2}}
+
+// retired are the language versions whose meaning changed: E1001 `retired` names the guide, not `newer` (DECISIONS 568, D-LANG02).
+var retired = [...]Version{{Major: 0, Minor: 1}}
 
 // The keys of project.canon (GRAMMAR.md §7.1).
 const (

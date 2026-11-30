@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1 (DECISIONS 354): a compiler of another version than the pin is E1015, at the pin.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   compiler: "0.1.5"
 }
 -- running --

@@ -4,7 +4,7 @@ TYPES.md §3.1, GRAMMAR.md §7.1 (DECISIONS 380): a selected package importing a
 a
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   tiers {
     low: [a]
     high: [b]

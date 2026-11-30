@@ -3,7 +3,7 @@ CLI.md §3.6 (DECISIONS 332): a project.local.canon with a syntax error is repor
 fmt
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     src: "src"
   }

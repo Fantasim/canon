@@ -109,6 +109,6 @@ variant Row { package {}, export fn stepSize(self, item: Kind? | _?, v2: xs.T) -
 local type (Decka: (Status), stepSize: (a.Deck)) = Row(..0b1010, ..=12) | Deck
 -- project.canon --
 project gen {
-  canon: "0.1"
+  canon: "0.2"
   budget: 200_000
 }

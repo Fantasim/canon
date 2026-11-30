@@ -1,7 +1,7 @@
 CODEGEN.md §2.3, DECISIONS 355: canon check counts Go's <out>/rt as a directory the Go emit writes into: a text file rt.go written there collides with the Go runtime file.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

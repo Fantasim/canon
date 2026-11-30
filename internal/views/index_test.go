@@ -10,7 +10,7 @@ import (
 // VIEWMODEL.md J4, G5: a second view of one record (E1607) is skipped, and gives no property.
 func TestDuplicateViewGivesNothing(t *testing.T) {
 	fsys := mapFS{
-		"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.2\"\n}\n")},
 		"law/a/a.canon": &fstest.MapFile{Data: []byte(`package a
 
 record Item {
@@ -42,7 +42,7 @@ view Item {
 // but only b's own texts are keys of b's catalogue, so b's model writes no help for it.
 func TestCrossPackageHelpIsNotAKey(t *testing.T) {
 	fsys := mapFS{
-		"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.2\"\n}\n")},
 		"law/b/b.canon": &fstest.MapFile{Data: []byte(`package b
 
 variant Shape {
@@ -80,7 +80,7 @@ view Holder {
 // fields nothing.
 func TestForeignViewGivesNothing(t *testing.T) {
 	fsys := mapFS{
-		"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.2\"\n}\n")},
 		"law/a/a.canon":     &fstest.MapFile{Data: []byte("package a\n\nrecord Item {\n  name: String\n}\n")},
 		"law/b/b.canon": &fstest.MapFile{Data: []byte(
 			"package b\n\nimport a { Item }\n\nview Item {\n  name { control: textarea }\n}\n")},

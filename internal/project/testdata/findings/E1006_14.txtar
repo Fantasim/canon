@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1 (DECISIONS 439): out_templates given as a string (an interpolated one, which the parser lets through under this key, included).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   out_templates: "gen/{dir}"
 }
 -- findings.txt --

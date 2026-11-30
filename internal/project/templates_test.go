@@ -10,7 +10,7 @@ import (
 )
 
 const templatesProject = `project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     web: "../web"
     admin: "../admin"

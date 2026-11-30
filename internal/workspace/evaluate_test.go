@@ -14,7 +14,7 @@ import (
 // viewLaw's package a heads a record with a view whose subtitle reads b.loaded, a load the
 // compiler does not read (DECISIONS 196), and lists and maps whose elements have no view.
 var viewLaw = map[string]string{
-	"/law/project.canon": "project acme {\n  canon: \"0.1\"\n  languages: [en, fr]\n}\n",
+	"/law/project.canon": "project acme {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n",
 	"/law/b/b.canon":     "/// B.\npackage b\n\n/// Loaded.\nlet loaded: [Int] = load.dir(\"x.txt\")\n\n/// A label.\nlet label: String = \"B\"\n",
 	"/law/b/x.txt":       "1\n",
 	"/law/a/a.canon": `/// A.

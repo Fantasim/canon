@@ -4,7 +4,7 @@ entry: E4003 at each selection read, the run aborted. ta's entry gets its normal
 isRetired fails there alone.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

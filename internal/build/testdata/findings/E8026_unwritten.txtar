@@ -1,7 +1,7 @@
 CODEGEN.md §2.4 (DECISIONS 451, amends 341): a load.dir pattern matching a file an emit of the same build will write is refused on the first check, before the file exists (the second check would refuse it).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     data: "a/data"
   }

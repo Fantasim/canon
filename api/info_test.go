@@ -15,8 +15,8 @@ func TestInfo(t *testing.T) {
 		name, project string
 		want          canon.ProjectInfo
 	}{
-		{"doc", "/// The demo law.\n/// Two lines.\nproject demo {\n  canon: \"0.1\"\n}\n", canon.ProjectInfo{Name: "demo", Doc: "The demo law.\nTwo lines."}},
-		{"none", "project plain {\n  canon: \"0.1\"\n}\n", canon.ProjectInfo{Name: "plain"}},
+		{"doc", "/// The demo law.\n/// Two lines.\nproject demo {\n  canon: \"0.2\"\n}\n", canon.ProjectInfo{Name: "demo", Doc: "The demo law.\nTwo lines."}},
+		{"none", "project plain {\n  canon: \"0.2\"\n}\n", canon.ProjectInfo{Name: "plain"}},
 	}
 	for _, c := range cases {
 		p, _ := openLaw(t, map[string]string{"project.canon": c.project})
@@ -29,7 +29,7 @@ func TestInfo(t *testing.T) {
 
 // API.md O6: Info after Close fails.
 func TestInfoClosed(t *testing.T) {
-	p, _ := openLaw(t, map[string]string{"project.canon": "project demo {\n  canon: \"0.1\"\n}\n"})
+	p, _ := openLaw(t, map[string]string{"project.canon": "project demo {\n  canon: \"0.2\"\n}\n"})
 	_ = p.Close()
 	if _, err := p.Info(context.Background()); err == nil {
 		t.Error("API.md O6: Info after Close succeeded")
@@ -38,7 +38,7 @@ func TestInfoClosed(t *testing.T) {
 
 // API.md §5.5, X1, DECISIONS 313: Info fails like Packages, with the same error and findings.
 func TestInfoFailsLikePackages(t *testing.T) {
-	const good = "project demo {\n  canon: \"0.1\"\n}\n"
+	const good = "project demo {\n  canon: \"0.2\"\n}\n"
 	cases := []struct{ name, overlay string }{
 		{"version", "project demo {\n  canon: \"9.9\"\n}\n"},
 		{"nocanon", "project demo {\n}\n"},

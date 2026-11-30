@@ -12,7 +12,7 @@ const layersMany = 6
 
 func layersFS() roFS {
 	fsys := roFS{
-		"law/project.canon": srcFile("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": srcFile("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon": srcFile("/// A.\npackage a\n\n/// A row.\nrecord R {\n  /// N.\n  n: Int = 0\n}\n\n" +
 			"/// Rows.\nlet rs: table R = {\n  e0 { n: 0 }\n  e1 { n: 1 }\n  e2 { n: 2 }\n  e3 { n: 3 }\n  e4 { n: 4 }\n  e5 { n: 5 }\n}\n"),
 	}

@@ -5,7 +5,7 @@ with build.ErrLoad, never an internal error. Check only: gen/cpp refuses a trans
 reads a precomputed method of self until ir plans it.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

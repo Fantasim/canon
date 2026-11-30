@@ -25,7 +25,7 @@ func TestFindProjectParents(t *testing.T) {
 	if err := os.MkdirAll(deep, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "project.canon"), []byte("project a {\n  canon: \"0.1\"\n}\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "project.canon"), []byte("project a {\n  canon: \"0.2\"\n}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	for _, dir := range []string{root, filepath.Join(root, "game"), deep} {
@@ -68,7 +68,7 @@ func checkFindings(t *testing.T) []canon.Finding {
 func checkProject(t *testing.T) ([]canon.Finding, *canon.Project) {
 	t.Helper()
 	p, err := canon.Open("/law", project(map[string]string{
-		"project.canon":            "project a {\n  canon: \"0.1\"\n}\n",
+		"project.canon":            "project a {\n  canon: \"0.2\"\n}\n",
 		"teamboard/taxonomy.canon": checkLaw,
 	}))
 	if err != nil {
@@ -239,7 +239,7 @@ const testsXY = "package x.y\n\ntest \"x.y file\" { expect true }\n"
 // and Got are canonical text forms (`[1,2,  3]` is `[1, 2, 3]`, `1_000` is `1000`).
 func TestTestResultOrder(t *testing.T) {
 	p, err := canon.Open("/law", project(map[string]string{
-		"project.canon": "project a {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project a {\n  canon: \"0.2\"\n}\n",
 		"b/b.canon":     testsFirst,
 		"a/z.canon":     testsSecond,
 		"x/z.canon":     testsX,

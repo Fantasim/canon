@@ -34,7 +34,7 @@ const (
 
 // typedProjectSrc is every case's project: one root, mapped for Go (CODEGEN.md §2.8).
 const typedProjectSrc = `project typed {
-  canon: "0.1"
+  canon: "0.2"
   ` + typedBudget + `
   roots {
     ` + typedOutRoot + `: "out"

@@ -3,7 +3,7 @@ never stores is judged against T(key) as in a package fn body, once per literal,
 precomputation; a literal that fits is not reported.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

@@ -3,7 +3,7 @@ declaring the asset type, so items/icons/a.png is found; the project root's icon
 consulted (b.png is there only), and E3701 prints the root's display path (WIRE.md §2.3).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- items/item.canon --
 /// Items.

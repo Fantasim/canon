@@ -4,7 +4,7 @@ machine and ends its line with " absent", out lies inside the project; project.l
 file line, its effect being the root lines.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 
   roots {
     out: "out"
@@ -29,7 +29,7 @@ const N = 1
 -- manifest.txt --
 canon-manifest v1
 compiler dev
-language 0.1
+language 0.2
 lang en
 command check
 target cpp
@@ -43,10 +43,10 @@ root out out
 root src ../Source absent
 root web ../work/web
 file 9765678494e9e172e143b2c49a07f79dcbe28d4da847ecbb3956540d6a477f56 a/a.canon
-file b119e7d55a71c6431c8630988712ac684e2aa7bd6b63ec5e9f21384eceb804fd project.canon
+file c240d71ffd1c6453fe82556dd3737e561286404d59940decd6a8f0ea0aa38afb project.canon
 canon-manifest v1
 compiler dev
-language 0.1
+language 0.2
 lang en
 command build
 target json
@@ -55,10 +55,10 @@ root out out
 root src ../Source absent
 root web ../work/web
 file 9765678494e9e172e143b2c49a07f79dcbe28d4da847ecbb3956540d6a477f56 a/a.canon
-file b119e7d55a71c6431c8630988712ac684e2aa7bd6b63ec5e9f21384eceb804fd project.canon
+file c240d71ffd1c6453fe82556dd3737e561286404d59940decd6a8f0ea0aa38afb project.canon
 canon-manifest v1
 compiler dev
-language 0.1
+language 0.2
 lang en
 command test
 target cpp
@@ -72,4 +72,4 @@ root out out
 root src ../Source absent
 root web ../work/web
 file 9765678494e9e172e143b2c49a07f79dcbe28d4da847ecbb3956540d6a477f56 a/a.canon
-file b119e7d55a71c6431c8630988712ac684e2aa7bd6b63ec5e9f21384eceb804fd project.canon
+file c240d71ffd1c6453fe82556dd3737e561286404d59940decd6a8f0ea0aa38afb project.canon

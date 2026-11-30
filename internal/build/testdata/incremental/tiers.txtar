@@ -3,7 +3,7 @@ IMPLEMENTATION-PLAN §7.6, API.md S2, TYPES.md §3.1 (DECISIONS 380): pair (tier
 edit moving pair to tier high removes it.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   tiers {
     low: [pair]
     high: [same]

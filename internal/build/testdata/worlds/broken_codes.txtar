@@ -3,7 +3,7 @@ test with no static error inside it fails with every phase 1-2 error (E3002), ne
 finding (E3102), which breaks no declaration; the run still reports E3102.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

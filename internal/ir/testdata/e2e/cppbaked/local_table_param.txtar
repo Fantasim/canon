@@ -1,7 +1,7 @@
 CB review 5, CODEGEN.md §5.10, DECISIONS 296: a fn taking a ref into a `local let` table is translated, so E9006 at check and the same at build, never a generator failure.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

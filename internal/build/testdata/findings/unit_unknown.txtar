@@ -2,7 +2,7 @@ VIEWMODEL.md G16, EVALUATION.md §1 row 4: a view field's `unit:` naming no entr
 evaluated `units` is E1610, reported by canon check through CheckUnits.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   studio: studio
 }
 -- studio/studio.canon --

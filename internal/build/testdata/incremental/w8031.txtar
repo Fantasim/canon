@@ -3,7 +3,7 @@ position of a table entry, plus one, is emitted: W8031, the same cold and increm
 analysed and after entry edits.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

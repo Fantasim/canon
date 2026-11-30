@@ -115,7 +115,7 @@ amend statuses {
 `
 
 var refsLaw = mapFS{
-	"law/project.canon":     file("project acme {\n  canon: \"0.1\"\n  languages: [en, fr]\n}\n"),
+	"law/project.canon":     file("project acme {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n"),
 	"law/r/r.canon":         file(refsR),
 	"law/r/more.canon":      file("package r\n\n/// Later.\nentry statuses.later { next: [done] }\n"),
 	"law/r/loaded.json":     file("[\"open\", \"done\"]\n"),
@@ -301,7 +301,7 @@ func scaleVisits(t *testing.T, n int) int {
 	recs := strings.TrimSuffix(strings.Repeat("{ s: done }, ", n), ", ")
 	layer := "package r\nlayer big\n\namend box {\n  recs: [" + strings.ReplaceAll(recs, "done", "open") + "]\n}\n"
 	fsys := mapFS{
-		"law/project.canon":     file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon":     file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/r/r.canon":         file(fmt.Sprintf(scaleR, recs)),
 		"law/r/big.layer.canon": file(layer),
 	}
@@ -337,7 +337,7 @@ func scaleHistory(t *testing.T, n int) (visits, handed int) {
 	recs := strings.TrimSuffix(strings.Repeat("{ s: done }, ", n), ", ")
 	layer := "package r\nlayer big\n\namend box {\n  recs: [" + strings.ReplaceAll(recs, "done", "open") + "]\n}\n"
 	fsys := mapFS{
-		"law/project.canon":     file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon":     file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/r/r.canon":         file(fmt.Sprintf(scaleR, recs)),
 		"law/r/big.layer.canon": file(layer),
 	}
@@ -386,7 +386,7 @@ func TestRefsNestedCovers(t *testing.T) {
 
 // crossPkg has package b name a's entry through its import in code, a default and a view.
 var crossPkg = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon":     file("package a\n\n/// S.\nrecord S {\n  /// L.\n  l: String = \"\"\n}\n\n/// St.\nlet statuses: table S = {\n  open { l: \"o\" }\n}\n"),
 	"law/b/b.canon": file("package b\n\nimport a\n\n/// R.\nrecord R {\n  /// T.\n  t: ref a.statuses = a.statuses.open\n}\n\n" +
 		"/// F.\nfn f() -> ref a.statuses {\n  return a.statuses.open\n}\n\nview R {\n  title \"{a.statuses.open.l}\"\n}\n"),

@@ -5,7 +5,7 @@ edit req.json
 {"ops":[{"op":"set","path":"a:quest.goal","value":"collect"}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.
@@ -36,7 +36,7 @@ let doubled: Int = 2 * 3
 -- want --
 [exit 0]
 [stdout]
-{"edit":{"applied":true,"revision":"r1:7abd9d47ff670b4cc756dd9aeefcfadd3c97cb51d4ee0d1f6ab7cd870c9cc1ed","changes":[{"kind":"modified","path":"a/a.canon"}],"dropped":[{"path":"a:quest.target","value":"wolf"}],"undo":{"base":"r1:7abd9d47ff670b4cc756dd9aeefcfadd3c97cb51d4ee0d1f6ab7cd870c9cc1ed","ops":[{"op":"set","path":"a:quest.goal","source":"kill"},{"op":"set","path":"a:quest.target","source":"\"wolf\""}]}}}
+{"edit":{"applied":true,"revision":"r1:b402e73e046344435a98f5e2dc5fdf93e8582575a014536984d7ed6635713182","changes":[{"kind":"modified","path":"a/a.canon"}],"dropped":[{"path":"a:quest.target","value":"wolf"}],"undo":{"base":"r1:b402e73e046344435a98f5e2dc5fdf93e8582575a014536984d7ed6635713182","ops":[{"op":"set","path":"a:quest.goal","source":"kill"},{"op":"set","path":"a:quest.target","source":"\"wolf\""}]}}}
 {"summary":{"errors":0,"warnings":0,"packages":1,"ms":0}}
 [stderr]
 [file a/a.canon]

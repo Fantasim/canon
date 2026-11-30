@@ -5,7 +5,7 @@ statically from a let, `quests.q1.steps.b`, names q1's b as well; the references
 the ref and that read, never q2's b.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

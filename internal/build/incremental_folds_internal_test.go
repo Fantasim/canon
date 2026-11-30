@@ -39,6 +39,6 @@ func TestIncrementalFoldBudget(t *testing.T) {
 func foldsAt(t *testing.T, n int) *analyzer {
 	t.Helper()
 	z := archiveAnalyzer(t, foldsCase)
-	z.fs.set(path.Join(archiveRoot, "project.canon"), fmt.Appendf(nil, "project acme {\n  canon: \"0.1\"\n  budget: %d\n}\n", n))
+	z.fs.set(path.Join(archiveRoot, "project.canon"), fmt.Appendf(nil, "project acme {\n  canon: \"0.2\"\n  budget: %d\n}\n", n))
 	return z
 }

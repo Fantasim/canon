@@ -116,7 +116,7 @@ func vrLaw(r vrRoot, variant vrVariant, elems []vrElem) map[string]string {
 	case vrStable:
 		let = strings.Replace(let, "table", "stable table", 1)
 	}
-	law := map[string]string{"project.canon": "project acme {\n  canon: \"0.1\"\n}\n"}
+	law := map[string]string{"project.canon": "project acme {\n  canon: \"0.2\"\n}\n"}
 	if variant == vrStable {
 		law["d/canon.lock"] = vrLock(elems)
 	}

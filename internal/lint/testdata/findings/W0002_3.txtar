@@ -3,7 +3,7 @@ numbered columns: one finding at the first field, naming the first and last fiel
 stems, which become the templates of one @json(pairs:) list.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

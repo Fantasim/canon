@@ -2,7 +2,7 @@ CONFORMANCE.md §6.1, EVALUATION.md §1: a translated function with a structured
 it: E9008, reported by check and build alike; the error blocks the C++ outputs.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

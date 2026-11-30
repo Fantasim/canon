@@ -12,7 +12,7 @@ import (
 	"github.com/fantasim/canonlang/internal/cli"
 )
 
-const writeFailProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n  }\n}\n"
+const writeFailProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n}\n"
 const writeFailPackage = "/// A.\npackage a\n\nlet x: Int = 1\n\nemit json { out: \"@out/\" }\n"
 
 // DECISIONS 201: a build's write errors name the display path (@out/x.json), the cause wrapped

@@ -10,7 +10,7 @@ want E3313 service/resourcestudio/resourcestudio.canon 76 82 check
 failure internal evaluation met a state the checker excludes:
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

@@ -5,7 +5,7 @@ vector yet still counts: no E9008. Check only: gen/cpp refuses a translated body
 precomputed method of self, and stage E reports it (E8019 SelfReadNotAPath, decision 37).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

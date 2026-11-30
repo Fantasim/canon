@@ -1,7 +1,7 @@
 CONFORMANCE.md §2.2 (a collection method and `in` on a collection are outside the portable subset: E9001), §2.5 (so is a `while`), STDLIB.md §5: no target translates `x in keyedList`, nor a `while`, so a generated function never evaluates them; only stage E does, and the emits bake its answer (keyed.txtar).
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

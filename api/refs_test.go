@@ -14,7 +14,7 @@ import (
 // refLaw holds a table whose entries are named by values in two packages, a map key and code,
 // and an enum whose member a value holds.
 var refLaw = map[string]string{
-	"project.canon": "project demo {\n  canon: \"0.1\"\n}\n",
+	"project.canon": "project demo {\n  canon: \"0.2\"\n}\n",
 	"a/a.canon": `/// A.
 package a
 

@@ -1,6 +1,6 @@
 # Canon view model
 
-Status: **normative**, for language version 0.1. Companion to [SPEC.md](../SPEC.md) §16 (Views)
+Status: **normative**, for language version 0.2. Companion to [SPEC.md](../SPEC.md) §16 (Views)
 and §17 (Translations). This document is the whole contract between the compiler, which writes
 the view model, and the **studio**, the generic editor that renders it. Two teams build from it
 without talking to each other: one writes `internal/views` and `internal/gen/view` (with the
@@ -930,7 +930,7 @@ Top level, every member always present except `studio`:
 |---|---|
 | `$schema` | `"canon-vm/1"` |
 | `package` | the package's qualified name |
-| `language` | the project's `canon` version, `"0.1"` |
+| `language` | the project's `canon` version, `"0.2"` |
 | `requires` | packages whose view models this one refers to (types, views, indexes, texts, units, widgets), byte order |
 | `types` | §12.3: every type declared in the package that is public, or reachable from a public type or value |
 | `views` | §12.4: one resolved view per record, variant (with its cases) of `types` |

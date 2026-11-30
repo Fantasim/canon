@@ -1,7 +1,7 @@
 GRAMMAR.md §5.2: project.canon holds the project declaration only.
 -- project.canon --
 project x {
-  canon: "0.1"
+  canon: "0.2"
 }
 let y = 1
 -- sub/project.canon --

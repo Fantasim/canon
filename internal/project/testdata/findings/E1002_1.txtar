@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1: a key outside the built-in schema.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   name: "acme"
 }
 -- findings.txt --

@@ -2,7 +2,7 @@ WIRE.md §2.2 rule 1, TYPES.md §13.4: a rooted asset root starts at its root's 
 the declaring file is; items/art/icons/b.png is not consulted.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     art: "art"
   }

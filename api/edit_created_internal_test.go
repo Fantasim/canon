@@ -18,7 +18,7 @@ const createdItemsA = "/// A.\npackage a\n\n/// Kind.\nenum Kind { weapon, potio
 // JSON file below a, d the potion directory through its link d/pl, dangling until then.
 func createdFiles() map[string]string {
 	return map[string]string{
-		"project.canon":           "project acme {\n  canon: \"0.1\"\n}\n",
+		"project.canon":           "project acme {\n  canon: \"0.2\"\n}\n",
 		"a/a.canon":               createdItemsA,
 		"a/items/weapon/axe.json": "{\n  \"kind\": \"weapon\"\n}\n",
 		"a/items/weapon/bow.json": "{\n  \"kind\": \"weapon\"\n}\n",

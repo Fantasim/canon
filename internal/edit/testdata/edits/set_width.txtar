@@ -7,7 +7,7 @@ pkgs: p
 {"ops": [{"op": "set", "path": "rows.a.note", "value": "a note long enough to push this entry past the width of the formatter and then some more"}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- p/p.canon --
 package p

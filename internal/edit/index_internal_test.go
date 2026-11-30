@@ -29,7 +29,7 @@ func indexTree() rowsFS {
 	}
 	b.WriteString("}\n\n/// Others.\nlet others: table Item = {}\n\n/// K.\nlocal let k: Int = 1\n")
 	return rowsFS{
-		"law/project.canon": {Data: []byte("project acme {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon": {Data: []byte("project acme {\n  canon: \"0.2\"\n}\n")},
 		"law/t/t.canon":     {Data: []byte(b.String())},
 		"law/t/more.canon": {Data: []byte("package t\n\n/// E1.\nentry items.e1 { n: 1 }\n\n/// O1.\nentry others.o1 { n: 5 }\n\n" +
 			"/// E2.\nentry items.e2 { n: 2 }\n")},

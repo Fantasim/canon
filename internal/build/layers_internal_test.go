@@ -11,7 +11,7 @@ import (
 
 // selectionFS is a package a with a layer live, imported by b, and a package c apart.
 var selectionFS = roFS{
-	"law/project.canon":      srcFile("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon":      srcFile("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon":          srcFile("/// A.\npackage a\n\n/// A config.\nrecord Cfg {\n  /// Port.\n  port: Int\n}\n\n/// The config.\nlet cfg: Cfg = { port: 1 }\n"),
 	"law/a/live.layer.canon": srcFile("package a\nlayer live\n\namend cfg {\n  port: 3\n}\n"),
 	"law/b/b.canon":          srcFile("/// B.\npackage b\n\nimport a\n\n/// Its port.\nlet port: Int = a.cfg.port\n"),

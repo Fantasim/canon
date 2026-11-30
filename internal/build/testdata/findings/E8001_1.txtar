@@ -1,7 +1,7 @@
 CODEGEN.md §2.4, WIRE.md §8.4: an existing output without a canon marker is not overwritten.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

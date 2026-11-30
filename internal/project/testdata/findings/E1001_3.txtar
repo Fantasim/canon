@@ -1,0 +1,10 @@
+GRAMMAR.md §7.1, DECISIONS 568 (D-LANG02): language 0.1 is retired, naming canon guide changes.
+-- project.canon --
+project acme {
+  canon: "0.1"
+}
+-- findings.txt --
+error[E1001]  project.canon:2:10
+  project is written for Canon 0.1, which this compiler no longer reads; it reads 0.2: see canon guide changes, then update canon:
+
+1 error, 0 warnings in 1 package (…)

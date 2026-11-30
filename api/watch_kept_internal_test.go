@@ -11,7 +11,7 @@ import (
 
 // keptLaw is a package d with a table ps and a layer lf amending its row one.
 var keptLaw = map[string][]byte{
-	"/law/project.canon":    []byte("project acme {\n  canon: \"0.1\"\n}\n"),
+	"/law/project.canon":    []byte("project acme {\n  canon: \"0.2\"\n}\n"),
 	"/law/d/d.canon":        []byte("/// D.\npackage d\n\n/// A row.\nrecord P {\n  /// V.\n  v: Int = 0\n}\n\n/// Rows.\nlet ps: table P = {\n  one { v: 1 }\n  two { v: 2 }\n}\n"),
 	"/law/d/lf.layer.canon": []byte("package d\nlayer lf\n\namend ps {\n  one.v: 2\n}\n"),
 }

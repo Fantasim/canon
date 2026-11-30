@@ -69,7 +69,7 @@ func inlineAt(t *testing.T, n int) *analyzer {
 	t.Helper()
 	z := archiveAnalyzer(t, inlineCase)
 	if n > 0 {
-		z.fs.set(path.Join(archiveRoot, "project.canon"), fmt.Appendf(nil, "project acme {\n  canon: \"0.1\"\n  budget: %d\n}\n", n))
+		z.fs.set(path.Join(archiveRoot, "project.canon"), fmt.Appendf(nil, "project acme {\n  canon: \"0.2\"\n  budget: %d\n}\n", n))
 	}
 	return z
 }

@@ -5,7 +5,7 @@ Positions): ["é中😀", 1] puts 1 at byte column 15, UTF-16 character 9. Fixin
 disk and notifying a watched-file change clears them with empty lists.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 
   roots {
     data: "../data"

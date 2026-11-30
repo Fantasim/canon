@@ -3,7 +3,7 @@ no output reaches, one reached only through a ref, and a field whose wire name h
 inside or ends with one are silent.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

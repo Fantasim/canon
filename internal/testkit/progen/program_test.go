@@ -23,7 +23,7 @@ const (
 	genPackage     = "gen"
 	genEmpty       = "package gen\n"
 	bom            = "\xef\xbb\xbf"
-	genProject     = "project gen {\n  canon: \"0.1\"\n  budget: 200_000\n}\n"
+	genProject     = "project gen {\n  canon: \"0.2\"\n  budget: 200_000\n}\n"
 	genSize        = 160 // nodes per generated file (DECISIONS 200: a per-case size budget)
 	genDepth       = 7
 	shortGrammar   = 300

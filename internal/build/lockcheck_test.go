@@ -57,7 +57,7 @@ const refProbe = "/// A.\npackage a\n\n/// A thing.\nrecord Thing {\n  /// N.\n 
 
 // LOCK.md §8 step 2 (log-2026-09-29 M4 U8-r): lock check verifies no ref; check does.
 func TestLockCheckVerifiesNoRef(t *testing.T) {
-	fsys := mapFS{"p/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"), "p/a/a.canon": file(refProbe)}
+	fsys := mapFS{"p/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"), "p/a/a.canon": file(refProbe)}
 	p, err := build.Open(fsys, "/p", build.Options{})
 	if err != nil {
 		t.Fatal(err)

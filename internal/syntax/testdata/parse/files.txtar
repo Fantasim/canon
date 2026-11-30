@@ -20,7 +20,7 @@ Item.show._0 "Dégâts moyens"
 -- project.canon --
 /// The project.
 project p {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     /// A root.
     resource: "../res"
@@ -97,7 +97,7 @@ File: File FileKind=project @1:1-14:1
     Items[0]: ProjectEntry Colon=":" @3:3-3:15
       Key: Ident canon @3:3-3:8
       Value: StringLit @3:10-3:15
-        Parts[0]: text "0.1"
+        Parts[0]: text "0.2"
     Items[1]: ProjectEntry @4:3-8:4
       Key: Ident roots @4:3-4:8
       Value: ProjectMap @4:9-8:4

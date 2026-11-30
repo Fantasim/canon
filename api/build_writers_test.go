@@ -25,7 +25,7 @@ func valueSource(n int) string {
 func valueProject(t *testing.T, n int) (string, *canon.Project) {
 	t.Helper()
 	dir := t.TempDir()
-	for name, text := range map[string]string{"project.canon": "project acme {\n  canon: \"0.1\"\n}\n", "a/a.canon": valueSource(n)} { //canon:unordered each file on its own
+	for name, text := range map[string]string{"project.canon": "project acme {\n  canon: \"0.2\"\n}\n", "a/a.canon": valueSource(n)} { //canon:unordered each file on its own
 		if err := os.MkdirAll(filepath.Join(dir, filepath.Dir(name)), 0o700); err != nil || os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600) != nil {
 			t.Fatal(name, err)
 		}
@@ -107,7 +107,7 @@ func twiceStale(t *testing.T) (string, context.Context, *int) {
 	t.Helper()
 	dir := t.TempDir()
 	files := map[string]string{
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n", "a/a.canon": valueSource(1),
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n", "a/a.canon": valueSource(1),
 		"z/z.canon": "/// Z.\npackage z\n\n/// A z.\nrecord Z {\n  /// N.\n  n: Int\n}\n",
 	}
 	for name, text := range files { //canon:unordered each file on its own

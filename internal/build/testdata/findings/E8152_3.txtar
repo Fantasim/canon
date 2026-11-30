@@ -1,7 +1,7 @@
 WIRE.md §8.1, DECISIONS 377: two output directories whose paths differ only in letter case are E8152 dirCase, at the later emit's out.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

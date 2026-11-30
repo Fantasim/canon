@@ -2,7 +2,7 @@ API.md L10: a legacy-prefix finding whose suggested name is free has one edit re
 renameName to that name, and linting again after the request applies reports nothing.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- apply --
 -- m/m.canon --

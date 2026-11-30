@@ -3,7 +3,7 @@ B) forces another package's poisoned table, a ref's target, makes the expect fai
 whichever test forced the table first.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

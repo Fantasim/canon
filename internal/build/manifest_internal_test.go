@@ -50,7 +50,7 @@ func TestManifestWarmEqualsCold(t *testing.T) {
 // WIRE.md §2.3, §10: a file read under two forms keeps its first site's in package order, though b's load ran first.
 func TestManifestFirstReference(t *testing.T) {
 	fsys := roFS{
-		"p/project.canon":     srcFile("project acme {\n  canon: \"0.1\"\n\n  roots {\n    res: \"res\"\n  }\n}\n"),
+		"p/project.canon":     srcFile("project acme {\n  canon: \"0.2\"\n\n  roots {\n    res: \"res\"\n  }\n}\n"),
 		"p/a/a.canon":         srcFile("/// A.\npackage a\n\nimport b { Item, items }\n\n/// N.\nlet n: Int = items.len()\n\n/// One.\nlet one: Item = load(\"../res/items/a.json\")\n"),
 		"p/b/b.canon":         srcFile("/// B.\npackage b\n\n/// An item.\nrecord Item {\n  /// Name.\n  name: String\n}\n\n/// Items.\nlet items: [Item] = load.dir(\"@res/items/*.json\")\n"),
 		"p/res/items/a.json":  srcFile(`{"name": "a"}`),

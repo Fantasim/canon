@@ -20,12 +20,12 @@ const (
 	memoEdits      = 8
 	corpusEdits    = 2
 	memoProject    = "project.canon"
-	memoBudgetLine = "  canon: \"0.1\"\n"
+	memoBudgetLine = "  canon: \"0.2\"\n"
 	memoPkgFile    = "a/a.canon"
 	memoSource     = ".canon"
 	// eval's harness reads a budget from this file; a build would run such a case at 10⁸ steps
 	memoHarnessBudget = "budget"
-	memoDefault       = "project demo {\n  canon: \"0.1\"\n}\n"
+	memoDefault       = "project demo {\n  canon: \"0.2\"\n}\n"
 	memoTable         = "/// Items.\nlet items"
 	memoReader        = "/// The items again.\nlet again: [Item] = items.values()\n\n" // holds the table's entries
 	memoFirst         = "a/items/one.canon"

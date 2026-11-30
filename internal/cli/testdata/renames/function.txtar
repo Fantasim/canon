@@ -4,7 +4,7 @@ features.renames:xpFor experienceFor
 -- want --
 [exit 0]
 [stdout]
-{"rename":{"applied":true,"revision":"r1:cdf30f300ede382ffec14eaf4b2ff97b2481f52710cb7bf22f6dfdac929666a6","changes":[{"kind":"modified","path":"features/renames/renames.canon"},{"kind":"modified","path":"features/renames/shop/shop.canon"}],"dropped":[],"undo":{"base":"r1:cdf30f300ede382ffec14eaf4b2ff97b2481f52710cb7bf22f6dfdac929666a6","ops":[{"op":"renameName","path":"features.renames:experienceFor","name":"xpFor"}]}}}
+{"rename":{"applied":true,"revision":"r1:89006546805b1e4a982ffcc0e927e358b53b9ece8f45628dc02e46a36c7b2521","changes":[{"kind":"modified","path":"features/renames/renames.canon"},{"kind":"modified","path":"features/renames/shop/shop.canon"}],"dropped":[],"undo":{"base":"r1:89006546805b1e4a982ffcc0e927e358b53b9ece8f45628dc02e46a36c7b2521","ops":[{"op":"renameName","path":"features.renames:experienceFor","name":"xpFor"}]}}}
 {"summary":{"errors":0,"warnings":0,"packages":2,"ms":0}}
 [stderr]
 [diff features/renames/renames.canon]

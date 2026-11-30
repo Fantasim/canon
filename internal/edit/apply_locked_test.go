@@ -45,7 +45,7 @@ let rows: table Row = {
 // a stable table or retire, and those whose @stable field they set while the lock lacks them.
 func TestPlanLocked(t *testing.T) {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"), "law/p/p.canon": file(lockedLaw),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"), "law/p/p.canon": file(lockedLaw),
 		"law/p/canon.lock": file("# canon.lock v1\nfield  p.ids.code  1  one\ntable  p.ids  one\n"), // two: added by hand since the last build
 	}
 	p, err := build.Open(fsys, "/law", build.Options{})

@@ -13,7 +13,7 @@ import (
 // trialFiles is a's table tb, whose one b reads.
 func trialFiles() fstest.MapFS {
 	return fstest.MapFS{
-		"law/project.canon": {Data: []byte("project acme {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon": {Data: []byte("project acme {\n  canon: \"0.2\"\n}\n")},
 		"law/a/a.canon":     {Data: []byte("package a\n\n/// A row.\nrecord T {\n  /// Value.\n  v: Int\n}\n\n/// The rows.\nlet tb: table T = {\n  one { v: 1 }\n  two { v: 2 }\n}\n")},
 		"law/b/b.canon":     {Data: []byte("package b\n\nimport a\n\n/// One's value.\nlet w: Int = a.tb.one.v\n")},
 	}

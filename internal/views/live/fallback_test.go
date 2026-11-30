@@ -232,7 +232,7 @@ let qts: table Qt = {
 `,
 		"a/a.fr.canon": "package a\ntranslation fr\n\nPt.title \"\"\nPt.title \"Point {g}\"\nQt.title \"Q {nope}\"\nQt.title \"Q {x}\"\n",
 	}
-	fsys := mapFS{"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.1\"\n  languages: [en, fr]\n}\n")}}
+	fsys := mapFS{"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n")}}
 	for name, src := range files { //canon:unordered a map copied into a map
 		fsys["law/"+name] = &fstest.MapFile{Data: []byte(src)}
 	}

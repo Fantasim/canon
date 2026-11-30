@@ -36,7 +36,7 @@ const (
 	examplesDir = "../../examples"
 	studioPkg   = "studio"
 	demoPkg     = "a"
-	language    = "0.1"
+	language    = "0.2"
 )
 
 // mapFS is an in-memory project tree whose paths are absolute.
@@ -156,7 +156,7 @@ func tree(t *testing.T, head string, files map[string]string, opt build.Options)
 // broken analyzes a project as tree does, errors included (VIEWMODEL.md J4).
 func broken(t *testing.T, head string, files map[string]string, opt build.Options) *analyzed {
 	t.Helper()
-	proj := "project demo {\n  canon: \"0.1\"\n" + head
+	proj := "project demo {\n  canon: \"0.2\"\n" + head
 	fsys := mapFS{}
 	studio := ""
 	//canon:unordered a map copied into a map

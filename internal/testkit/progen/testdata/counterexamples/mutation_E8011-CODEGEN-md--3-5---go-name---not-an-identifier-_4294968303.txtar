@@ -42,7 +42,7 @@ emit json { out: "out/potions.json", values: [potions] }
 emit go { out: "out/go/", package: "potions", mode: data }
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

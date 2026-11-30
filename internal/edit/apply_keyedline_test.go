@@ -72,7 +72,7 @@ let box: Box = { items: [{ id: "a" }] }
 // keyedLine is keyedLineK with its layers: dev amends items through a line its keyed list's word
 // key starts, lz amends box.
 var keyedLine = mapFS{
-	"law/project.canon":     file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon":     file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/k/k.canon":         file(keyedLineK),
 	"law/k/dev.layer.canon": file("package k\nlayer dev\n\namend items {\n  b.n: 9\n}\n"),
 	"law/k/lz.layer.canon":  file("package k\nlayer lz\n\namend box {\n  items: [{ id: \"a\", n: 1 }]\n}\n"),

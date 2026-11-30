@@ -1,7 +1,7 @@
 VIEWMODEL.md §3.2, G6, G7: a define-table view takes title, subtitle, singular, plural and search only; a field line or a group is E1627 (define table).
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "res"
   }

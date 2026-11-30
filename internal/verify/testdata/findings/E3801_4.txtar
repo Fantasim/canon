@@ -46,7 +46,7 @@ record Role {
 let roles: [Role] = [{ column: kind, k: DAILY }, { column: amount, k: DAILY }]
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3801]  a/a.canon:42:71

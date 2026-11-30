@@ -47,7 +47,7 @@ let src: Pair = {}
 // mapLines is mapLinesP with its layers: dev re-values a key each map states and the one lx adds,
 // di (never active) re-values one and adds another.
 var mapLines = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/p/p.canon":     file(mapLinesP),
 	"law/p/c.json":      file("{\"weights\": {\"a\": 1}}\n"),
 	"law/p/dev.layer.canon": file("package p\nlayer dev\n\namend byDefault {\n  weights[\"a\"]: 5\n}\n\namend spread {\n  weights[\"a\"]: 5\n}\n\n" +
@@ -183,7 +183,7 @@ func TestDecisions273TypedLiteralLine(t *testing.T) {
 
 // pairLines is a record whose field i dev's line states whole, while lx amends i.n below it.
 var pairLines = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/p/p.canon": file("/// P.\npackage p\n\n/// I.\nrecord I {\n  /// n.\n  n: Int = 0\n  /// m.\n  m: Int = 0\n}\n\n" +
 		"/// W.\nrecord W {\n  /// i.\n  i: I = {}\n}\n\n/// w.\nlet w: W = {}\n"),
 	"law/p/lx.layer.canon":  file("package p\nlayer lx\n\namend w {\n  i.n: 5\n}\n"),

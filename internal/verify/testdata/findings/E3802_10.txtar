@@ -65,7 +65,7 @@ let rs: W = { xs: f() }
 let rs2: W = { xs: g() }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3802]  a/a.canon:41:26

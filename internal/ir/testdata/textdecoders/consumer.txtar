@@ -1,7 +1,7 @@
 DECISIONS 340, 347: b's only go copy lies under the consumer root admin. a, under the ordinary root lib, reaches b.Item only through a @text result: that copy is no copy a can use, so the result has no decoder, no import and no finding. c, under admin too, uses it: DecodeItemsFile.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     lib: "lib"
     admin: "admin"

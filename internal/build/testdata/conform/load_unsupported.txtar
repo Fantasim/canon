@@ -3,7 +3,7 @@ load.dir match whose format is not json), forced only by b's test while its call
 collected, fails check and build alike with build.ErrLoad.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

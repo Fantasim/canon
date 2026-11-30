@@ -14,7 +14,7 @@ layer line 20, character 10, DECISIONS 316, 484) goes to the element `sword` of 
 the value the line amends, and references there list it.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

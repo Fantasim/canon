@@ -1,7 +1,7 @@
 CODEGEN.md §2.4 "Stray generated files", DECISIONS 356 (settled 2026-10-13): a build of a alone judges the files of a directory against every emit of the project writing into it: b's badge.json, whose $schema names a's Badge, is b's, not a stray; old.json, which no emit writes, is.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

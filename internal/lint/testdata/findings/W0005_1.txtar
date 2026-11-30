@@ -3,7 +3,7 @@ value, a constant, a raw string and a function; the same words in a test declara
 that only look like them, are not.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

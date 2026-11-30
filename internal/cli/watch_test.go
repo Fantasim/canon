@@ -149,7 +149,7 @@ func TestWatch(t *testing.T) {
 // CLI.md §2.5: an interrupt with no change ends --watch with exit 130 after the first run alone.
 func TestWatchInterrupted(t *testing.T) {
 	dir := t.TempDir()
-	writeFile(t, dir, "project.canon", []byte("project a {\n  canon: \"0.1\"\n}\n"))
+	writeFile(t, dir, "project.canon", []byte("project a {\n  canon: \"0.2\"\n}\n"))
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	var out, errs syncBuffer

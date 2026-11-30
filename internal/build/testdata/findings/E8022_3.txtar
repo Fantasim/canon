@@ -1,7 +1,7 @@
 CODEGEN.md §2.8 "This machine", CLI.md §3.4 (DECISIONS 332): --check reports E8022 too: a copy whose relative import would break on this machine is not compared.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "../gen"
     web: "../web"

@@ -17,7 +17,7 @@ import (
 // (VIEWMODEL.md 12.4, C12), its texts read from the package's catalogue (i18n.Check, J9).
 func Example() {
 	fsys := mapFS{
-		"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.2\"\n}\n")},
 		"law/a/a.canon": &fstest.MapFile{Data: []byte(
 			"package a\n\nrecord Pt {\n  /// Across.\n  x: Int(0..=9) = 1\n}\n")},
 	}
@@ -34,7 +34,7 @@ func Example() {
 	}
 	bags := check.Bags{"a": a.Bag("a")}
 	texts := i18n.Check(a.Program(), project.New("demo", project.SupportedVersions()[0]), bags, nil)
-	m, err := views.Build(ctx, views.Input{Program: a.Program(), Package: "a", Language: "0.1", I18N: texts})
+	m, err := views.Build(ctx, views.Input{Program: a.Program(), Package: "a", Language: "0.2", I18N: texts})
 	if err != nil {
 		fmt.Println(err)
 		return

@@ -2,7 +2,7 @@ API.md L1: a project written the native way gives no lint finding. A pin: adding
 dwX to Unit makes this case report one.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

@@ -1,7 +1,7 @@
 CODEGEN.md §2.4, CLI.md §3.4 --check (DECISIONS 332): an out naming the present root @ext below the absent optional root @sub is E8023 under @sub, judged by location.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     ext: "../Ext"
     sub: "../Ext/sub"

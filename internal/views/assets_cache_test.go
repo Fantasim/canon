@@ -120,7 +120,7 @@ func TestAssetRootsIncrementalEqualCold(t *testing.T) {
 		return &fstest.MapFile{Data: []byte("package a\n\nrecord " + name + " {\n  icon: asset(\"" + root + "\", ext: [png])\n}\n")}
 	}
 	fsys := mapFS{
-		"law/project.canon": {Data: []byte("project demo {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon": {Data: []byte("project demo {\n  canon: \"0.2\"\n}\n")},
 		"law/a/a.canon":     src("Top", "icons"),
 		"law/a/sub/b.canon": src("Deep", "icons"),
 	}

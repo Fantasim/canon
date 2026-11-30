@@ -4,7 +4,7 @@ a poisoned read there fails the expect, naming limit, and no world is built, whi
 limit first. The control's world evaluates limit itself, so it captures limit's E4002 instead.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

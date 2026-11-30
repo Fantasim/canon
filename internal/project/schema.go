@@ -120,7 +120,7 @@ func (s *schema) canon(e *syntax.ProjectEntry) {
 	v := Version{Major: major, Minor: minor}
 	if errMajor != nil || errMinor != nil || !v.Supported() {
 		s.unsupported = true
-		s.fail(diag.E1001.AtNewer(span, text, versionTexts()))
+		s.fail(unsupportedVersion(span, v, text))
 		return
 	}
 	s.p.Canon = v
@@ -153,6 +153,14 @@ func CheckCompiler(p *Project, running string, bag *diag.Bag) {
 	default:
 		diag.E1015.At(p.Compiler.Span, want, running).Report(bag)
 	}
+}
+
+// unsupportedVersion is E1001: `retired` for a version whose meaning changed, else `newer` (DECISIONS 568, D-LANG02).
+func unsupportedVersion(span source.Span, v Version, text string) *diag.Builder {
+	if slices.Contains(retired[:], v) {
+		return diag.E1001.AtRetired(span, text, versionTexts())
+	}
+	return diag.E1001.AtNewer(span, text, versionTexts())
 }
 
 // versionTexts are the supported versions as E1001 lists them.

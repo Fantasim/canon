@@ -3,7 +3,7 @@ CLI.md §3.6, FORMATTER.md §10: project.canon is formatted with the sources.
 fmt
 -- project.canon --
 project acme {
-  canon:  "0.1"
+  canon:  "0.2"
 }
 -- a/a.canon --
 package a
@@ -15,5 +15,5 @@ let x: Int = 1
 [stderr]
 [file project.canon]
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }

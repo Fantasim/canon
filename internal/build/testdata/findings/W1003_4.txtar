@@ -2,7 +2,7 @@ GRAMMAR.md §9.2: a widget name is lower_snake; W1003 at the name.
 -- check-only --
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

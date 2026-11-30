@@ -7,7 +7,7 @@ build
 json
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }
@@ -45,7 +45,7 @@ emit json { out: "@out/" }
 [stdout]
 {"output":{"path":"@out/tiers.json","target":"json","package":"a","status":"written"}}
 {"summary":{"errors":0,"warnings":0,"packages":1,"ms":0,"written":1,"stale":0}}
-{"cycle":{"revision":"r1:c8d22730c4a38487ecd565851ae64c5ca4cec250df5d85e7db55b3c81c8335f5","files":["a/a.canon"],"packages":["a"]}}
+{"cycle":{"revision":"r1:89150211a5762cb99c9b3a4a19a4ed63b0d38a5a2cfcbce7d9f38ef8537bc5da","files":["a/a.canon"],"packages":["a"]}}
 {"output":{"path":"@out/tiers.json","target":"json","package":"a","status":"written"}}
 {"summary":{"errors":0,"warnings":0,"packages":1,"ms":0,"written":1,"stale":0}}
 [stderr]

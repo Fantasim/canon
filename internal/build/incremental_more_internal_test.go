@@ -42,7 +42,14 @@ func TestIncrementalStructural(t *testing.T) {
 	m := z.fs.base.(roFS)
 	file := func(name string) string { return strings.TrimPrefix(path.Join(archiveRoot, name), "/") }
 	edit := func(name, old, new string) func(roFS) {
-		return func(m roFS) { m[file(name)] = srcFile(strings.Replace(string(m[file(name)].Data), old, new, 1)) }
+		return func(m roFS) {
+			before := string(m[file(name)].Data)
+			after := strings.Replace(before, old, new, 1)
+			if after == before {
+				t.Fatalf("step edit of %s: %q is not in the file", name, old)
+			}
+			m[file(name)] = srcFile(after)
+		}
 	}
 	added := "package a\n\nentry statuses.late {\n  code: 3\n}\n"
 	for _, st := range []structuralStep{
@@ -52,7 +59,7 @@ func TestIncrementalStructural(t *testing.T) {
 		{"weight edited again", edit("a/s/done.canon", "weight: 5", "weight: 6")},
 		{"lock line removed", edit("a/canon.lock", "table  a.statuses  done\n", "")},
 		{"lock line put back", edit("a/canon.lock", "table  a.statuses  open\n", "table  a.statuses  done\ntable  a.statuses  open\n")},
-		{"project.canon edited", edit("project.canon", "\"0.1\"\n", "\"0.1\"\n  budget: 100000\n")},
+		{"project.canon edited", edit("project.canon", "\"0.2\"\n", "\"0.2\"\n  budget: 100000\n")},
 		{"weight edited after", edit("a/s/open.canon", "weight: 4", "weight: 2")},
 		{"entry file removed", func(m roFS) { delete(m, file("a/s/late.canon")) }},
 		{"weight edited last", edit("a/s/open.canon", "weight: 2", "weight: 9")},

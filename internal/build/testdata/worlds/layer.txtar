@@ -3,7 +3,7 @@ entry to a stable table (E6004) belongs to the lock family, which no world repor
 gets no finding, with or without a substitution, and the run itself reports the refusal once.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- layers --
 knights

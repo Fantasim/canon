@@ -10,7 +10,7 @@ want E3504 teamboard/taxonomy.canon 5225 5232 check
 failure extra [E3003 teamboard/taxonomy.canon:214:78 "invalid has no field next"] besides [E3504 teamboard/taxonomy.canon:214:35 "ref VERSION: VERSION is not a collection or a record type"]
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

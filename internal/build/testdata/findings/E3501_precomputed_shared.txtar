@@ -3,7 +3,7 @@ is invalid when that part is, but the part's findings stay its value's, reported
 record, a ref and an imported method's result alike, and a failing check runs once per instance.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

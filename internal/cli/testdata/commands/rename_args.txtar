@@ -3,7 +3,7 @@ CLI.md §3.16: the command takes exactly two arguments, exit 2.
 rename a:Rules.retries
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

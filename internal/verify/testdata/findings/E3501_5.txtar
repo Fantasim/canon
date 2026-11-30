@@ -57,7 +57,7 @@ let hs: [Holder] = [
 ]
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3501]  a/a.canon:50:44

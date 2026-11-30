@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	rootsProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    src: \"../Source\"\n  }\n}\n"
+	rootsProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    src: \"../Source\"\n  }\n}\n"
 	rootsLocal   = "project acme {\n  roots {\n    src: \"../work/Source\"\n  }\n}\n"
 	rootsSource  = "/// A.\npackage a\n"
 )
@@ -30,7 +30,7 @@ func TestOpenRootErrors(t *testing.T) {
 		{"local absent", mapFS{"p/project.canon": file(rootsProject), "p/project.local.canon": file(rootsLocal), "Source/x": file("")},
 			[]diag.Code{diag.E1013.Def().Code}},
 		{"local key", mapFS{"p/project.canon": file(rootsProject), "Source/x": file(""),
-			"p/project.local.canon": file("project acme {\n  canon: \"0.1\"\n}\n")}, []diag.Code{diag.E1014.Def().Code}},
+			"p/project.local.canon": file("project acme {\n  canon: \"0.2\"\n}\n")}, []diag.Code{diag.E1014.Def().Code}},
 		{"local syntax", mapFS{"p/project.canon": file(rootsProject), "Source/x": file(""),
 			"p/project.local.canon": file("project acme {\n")}, nil},
 	} {
@@ -110,7 +110,7 @@ func assertInputsRevision(t *testing.T, p *build.Project, fsys mapFS) {
 // API.md O2 (DECISIONS 332): Options.Roots wins over project.local.canon, which wins
 // over project.canon, root by root.
 func TestRootPrecedence(t *testing.T) {
-	const twoRoots = "project acme {\n  canon: \"0.1\"\n  roots {\n    src: \"../Source\"\n    web: \"../web\"\n  }\n}\n"
+	const twoRoots = "project acme {\n  canon: \"0.2\"\n  roots {\n    src: \"../Source\"\n    web: \"../web\"\n  }\n}\n"
 	fsys := mapFS{
 		"p/project.canon":       file(twoRoots),
 		"p/project.local.canon": file("project acme {\n  roots {\n    src: \"../work/Source\"\n    web: \"/elsewhere/web\"\n  }\n}\n"),

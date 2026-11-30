@@ -5,7 +5,7 @@ start there too (CLI.md §3.8). A string that is no ref, and a field name, give 
 offers nothing. The ref on line 1 follows "é中😀": 4 UTF-16 units, 9 bytes (§8.4 Positions).
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

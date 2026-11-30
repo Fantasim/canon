@@ -10,7 +10,7 @@ want E1101 teamboard/taxonomy.canon 5488 5490 check
 failure extra [E4503 teamboard/taxonomy.canon:218:24 "cannot format teamboard.Status with :q"] besides [E1101 teamboard/taxonomy.canon:218:25 "invalid format spec \"q\": expected [+][,][.N] with N at most 20"]
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

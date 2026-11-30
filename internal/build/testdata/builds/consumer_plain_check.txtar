@@ -1,7 +1,7 @@
 DECISIONS 343, CLI.md §3.4 --check: build --check never compares the copy under the consumer root @admin, absent here: no E8023; only the copy under @out is compared.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
     admin: "../admin"

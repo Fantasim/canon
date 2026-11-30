@@ -3,7 +3,7 @@ EVALUATION.md §10.5 item 1, DECISIONS 398): the target is a use of the let, so 
 to the let and hover shows it; the value on the right of the colon is an ordinary expression.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

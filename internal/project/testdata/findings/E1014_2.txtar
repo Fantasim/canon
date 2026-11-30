@@ -1,14 +1,14 @@
 GRAMMAR.md §7.2 (DECISIONS 332): project.local.canon holds keys other than roots, and roots twice.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "res"
   }
 }
 -- project.local.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   optional_roots: [resource]
   roots {
     resource: "/home/sam/Resource"

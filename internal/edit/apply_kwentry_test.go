@@ -24,7 +24,7 @@ var joiningKeys = []string{"and", "or", "in", "is", "else", "where", "for"}
 
 // kwEntryFS is a table literal of two entries and a declared one, in a project root /law.
 var kwEntryFS = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon": file("package a\n\nrecord T {\n  w: Int\n}\n\nlet tb: table T = {\n  x { w: 1 }\n  y { w: 2 }\n}\n\n" +
 		"entry tb.z { w: 3 }\n"),
 }
@@ -151,7 +151,7 @@ func TestKWEntryRenameDeclEveryWord(t *testing.T) {
 // *ValueError (a name), never an internal error.
 func TestKWEntryRenameNameEveryWord(t *testing.T) {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon": file("package a\n\nrecord T {\n  w: Int\n}\n\nfn go(a: Int) -> Int {\n  return a\n}\n\n" +
 			"let one: T = { w: 1 }\n"),
 	}
@@ -172,7 +172,7 @@ func TestKWEntryRenameNameEveryWord(t *testing.T) {
 
 // kwJSONFS is a table loaded from a JSON file, and a dev layer file amending it.
 var kwJSONFS = mapFS{
-	"law/project.canon":     file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon":     file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon":         file("package a\n\nrecord T {\n  w: Int\n}\n\nlet tb: table T = load(\"rows.json\")\n"),
 	"law/a/rows.json":       file("{\n  \"x\": {\n    \"w\": 1\n  }\n}\n"),
 	"law/a/dev.layer.canon": file("package a\nlayer dev\n\namend tb {\n  x.w: 2\n}\n"),
@@ -180,7 +180,7 @@ var kwJSONFS = mapFS{
 
 // kwJSONTrueFS is kwJSONFS whose JSON table already holds an entry under two unreachable words.
 var kwJSONTrueFS = mapFS{
-	"law/project.canon":     file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon":     file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon":         file("package a\n\nrecord T {\n  w: Int\n}\n\nlet tb: table T = load(\"rows.json\")\n"),
 	"law/a/rows.json":       file("{\n  \"x\": {\n    \"w\": 1\n  },\n  \"true\": {\n    \"w\": 2\n  },\n  \"none\": {\n    \"w\": 3\n  }\n}\n"),
 	"law/a/dev.layer.canon": file("package a\nlayer dev\n\namend tb {\n  x.w: 2\n}\n"),
@@ -244,7 +244,7 @@ func TestKWEntryRenameStopsJoining(t *testing.T) {
 		t.Run(w, func(t *testing.T) {
 			body := "  v { w: 0 }\n  x { w: 1 },\n  " + w + " { w: 2 }\n  z { w: 3 }\n"
 			fsys := mapFS{
-				"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+				"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 				"law/a/a.canon":     file("package a\n\nrecord T {\n  w: Int\n}\n\nlet tb: table T = {\n" + body + "}\n"),
 			}
 			op := edit.Operation{Kind: edit.OpRename, Path: "a:tb." + w, Key: edit.Key("y")}
@@ -266,7 +266,7 @@ func TestKWEntryRenameStopsJoining(t *testing.T) {
 
 // kwLayerLiteralFS is a record whose table field a layer states as a literal of its own.
 var kwLayerLiteralFS = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon": file("package a\n\nrecord T {\n  w: Int\n}\n\nrecord R {\n  sub: table T\n}\n\n" +
 		"let r: R = { sub: { x { w: 0 } } }\n"),
 	"law/a/dev.layer.canon": file("package a\nlayer dev\n\namend r {\n  sub: {\n    x { w: 1 }\n    y { w: 2 }\n  }\n}\n"),

@@ -4,7 +4,7 @@ the result of a @text fn, reached through a case of a variant. The finding names
 reaches it first, an emit before a @text fn.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

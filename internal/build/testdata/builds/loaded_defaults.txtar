@@ -6,7 +6,7 @@ default that reads an earlier field, so no constant phase 2 folds (DECISIONS 412
 it and poisons the load's value.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

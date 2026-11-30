@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	definesProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n  }\n}\n"
+	definesProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n}\n"
 	definesHeader  = "p/out/cpp/a.defines.gen.h"
 	definesBody    = "/// A.\npackage a\n\n/// Kinds.\nenum Kind @cpp(defines: \"AK_\") {\n  /// One.\n  one\n}\n\n"
 	definesBaked   = definesBody + "emit cpp { out: \"@out/cpp\", mode: baked }\n"
@@ -92,7 +92,7 @@ func TestDefinesImporterFindings(t *testing.T) {
 // CODEGEN.md §2.8, DECISIONS 569: a defines copy under a moved root includes nothing, so no cross-root finding.
 func TestDefinesEmitNoCrossRoots(t *testing.T) {
 	const (
-		project = "project acme {\n  canon: \"0.1\"\n  roots {\n    gen: \"../gen\"\n    web: \"../web\"\n  }\n}\n"
+		project = "project acme {\n  canon: \"0.2\"\n  roots {\n    gen: \"../gen\"\n    web: \"../web\"\n  }\n}\n"
 		local   = "project acme {\n  roots {\n    web: \"../far/web\"\n  }\n}\n"
 		core    = "/// Core.\npackage core\n\n/// A colour.\nenum Tone { red, blue }\n\nemit cpp { out: \"@gen/core\" }\n"
 		app     = "/// App.\npackage app\n\nimport core { Tone }\n\n/// A badge.\nrecord Badge {\n  /// Its colour.\n  tone: Tone\n}\n\n" +

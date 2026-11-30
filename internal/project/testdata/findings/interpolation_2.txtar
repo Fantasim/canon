@@ -1,7 +1,7 @@
 GRAMMAR.md §7, DECISIONS 439: the interpolations of out_templates are accepted; the exemption resets after the key, and a nested key keeps E1132.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "../admin"
   }

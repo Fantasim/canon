@@ -4,7 +4,7 @@ the call gives no vector, and nothing is reported. Check only: gen/cpp refuses a
 that reads a precomputed method of self, and stage E reports it (E8019 SelfReadNotAPath, decision 37).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

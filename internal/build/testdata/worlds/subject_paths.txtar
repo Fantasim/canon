@@ -2,7 +2,7 @@ API.md F1 and P8: a value subject has no name, so the paths of its parts start b
 check of a nested record (stage C, through verify's paths) is about `inner` and `rows[1]`.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

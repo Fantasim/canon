@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	projectText     = "project demo {\n  canon: \"0.1\"\n}\n"
+	projectText     = "project demo {\n  canon: \"0.2\"\n}\n"
 	layerText       = "package a\nlayer louis\n\namend config {\n  a: 1\n}\n"
 	translationText = "package a\ntranslation fr\n\nGlobal.price \"Prix\"\n"
 )

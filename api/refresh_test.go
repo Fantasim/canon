@@ -71,7 +71,7 @@ func TestRefreshReplacedKeepingTime(t *testing.T) {
 	for _, row := range rows {
 		t.Run(row.name, func(t *testing.T) {
 			dir := t.TempDir()
-			writeFile(t, dir, "project.canon", "project p {\n  canon: \"0.1\"\n}\n")
+			writeFile(t, dir, "project.canon", "project p {\n  canon: \"0.2\"\n}\n")
 			writeFile(t, dir, replaceFile, replaceOne)
 			abs := filepath.Join(dir, filepath.FromSlash(replaceFile))
 			replaceBack(t, abs)

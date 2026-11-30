@@ -1,7 +1,7 @@
 DECISIONS 284, EVALUATION.md §2.3, WIRE.md §5.11: a stored method whose result is a fresh receiver of its own record, `next` without end: E8019 from `canon check`, which ends.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

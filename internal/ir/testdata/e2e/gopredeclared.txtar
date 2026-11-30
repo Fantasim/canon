@@ -1,7 +1,7 @@
 CODEGEN.md §3.4, §2.8, §5.14: a Canon package whose Go name is a Go predeclared identifier (`max`, `len`) is imported under the alias `<name>pkg` (`maxpkg`, `lenpkg`), so it shadows no builtin the generated file calls and meets no field `max` (stored `max_`): a types-mode and a baked package each reading max's record (with a Duration: jsonDuration), holding a field `max` that a translated method reads and a field `maxpkg` (stored `maxpkg_`, the alias being an import), and a data-mode package reading len's record; all build, vet and pass their conformance tests.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

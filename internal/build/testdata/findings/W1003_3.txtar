@@ -3,7 +3,7 @@ enum members, variant cases, table keys and check names are data and free.
 -- check-only --
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

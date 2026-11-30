@@ -10,7 +10,7 @@ import (
 // WIRE.md §10, VIEWMODEL.md 12.3: a build's manifest holds what the drivers-only program's host read for a view model.
 func TestManifestDriversHost(t *testing.T) {
 	fsys := roFS{
-		"law/project.canon": srcFile("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": srcFile("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon":     srcFile(internalA + "\nemit view { out: \"out/a.view.json\" }\n"),
 		"law/b/b.canon": srcFile("package b\n\nimport a\n\nlet bkinds: table a.Kind = load(\"kinds.json\")\n\n" +
 			"record Step {\n  kind: ref bkinds\n  target: a.Target(kind)?\n}\n\nlet steps: [Step] = []\n"),
@@ -58,7 +58,7 @@ func TestManifestListingFirstSite(t *testing.T) {
 			"\", ext: [png])\n}\n\n/// Rs.\nlet rs: [R] = [{icon: \"a.png\"}]\n"
 	}
 	fsys := roFS{ // a forces c's list, so c's asset check lists the folder first
-		"p/project.canon":   srcFile("project acme {\n  canon: \"0.1\"\n\n  roots {\n    res: \"res\"\n  }\n}\n"),
+		"p/project.canon":   srcFile("project acme {\n  canon: \"0.2\"\n\n  roots {\n    res: \"res\"\n  }\n}\n"),
 		"p/a/a.canon":       srcFile(item("/// A.\npackage a\n\nimport c\n\n/// N.\nlet n: Int = c.rs.len()\n\n", "../res/icons")),
 		"p/c/c.canon":       srcFile(item("/// C.\npackage c\n\n", "@res/icons")),
 		"p/res/icons/a.png": srcFile(""),

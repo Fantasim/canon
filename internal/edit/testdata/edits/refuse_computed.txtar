@@ -6,7 +6,7 @@ pkgs: p
 {"ops": [{"op": "set", "path": "mixed[0]", "value": 4}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- p/p.canon --
 package p

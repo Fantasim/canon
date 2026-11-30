@@ -49,7 +49,7 @@ const (
 	canonFile   = "probe/probe.canon"
 	goModFile   = "probe/out/go/go.mod"
 	projectText = `project probe {
-  canon: "0.1"
+  canon: "0.2"
   budget: 100_000_000
   roots {
     gen: "probe/out/go"

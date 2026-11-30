@@ -1,7 +1,7 @@
 GRAMMAR.md §7.2 (DECISIONS 354): compiler is never in project.local.canon.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   compiler: "0.1.5"
   roots {
     resource: "res"

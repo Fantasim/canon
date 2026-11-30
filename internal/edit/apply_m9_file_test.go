@@ -20,7 +20,7 @@ func aliasProject(narrow bool) mapFS {
 		src += "\n/// Narrow.\nlet narrow: Float32 = load(\"@b/x.json\", at: \"x\")\n"
 	}
 	return mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n\n  roots {\n    a: \"data\"\n    b: \"data\"\n  }\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n\n  roots {\n    a: \"data\"\n    b: \"data\"\n  }\n}\n"),
 		"law/d/d.canon":     file(src),
 		"law/data/x.json":   file(aliasJSON),
 	}

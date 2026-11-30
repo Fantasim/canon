@@ -1,7 +1,7 @@
 DECISIONS 361 (and its review of 2026-10-12), CODEGEN.md §5.13, WIRE.md §3.2: a go types-mode decoder refuses a repeated key with `duplicate key` at its JSON path, and a syntax error with `invalid JSON at byte N`, the texts every other runtime says.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

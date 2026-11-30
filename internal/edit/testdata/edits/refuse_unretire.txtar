@@ -5,7 +5,7 @@ pkgs: a
 {"ops": [{"op": "unretire", "path": "statuses.open"}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 package a

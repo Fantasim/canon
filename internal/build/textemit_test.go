@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	textProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n    copy: \"copy\"\n  }\n}\n"
+	textProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n    copy: \"copy\"\n  }\n}\n"
 	textSource  = "/// A.\npackage a\n\nconst VERSION = 3\n\n" +
 		"/// The version.\n@text(\"_version.sql\")\nexport fn versionSql() -> String { return \"SELECT {VERSION} AS contract;\\n\" }\n\n" +
 		"/// The schema, with no final newline.\n@text(\"Schema.sql\")\nexport fn schemaSql() -> String { return \"CREATE TABLE t (id INT);\" }\n\n"

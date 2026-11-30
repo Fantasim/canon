@@ -35,7 +35,7 @@ func srcFile(text string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(
 func TestFailureSurfacesFoldBugs(t *testing.T) {
 	ctx := context.Background()
 	fsys := roFS{
-		"law/project.canon": srcFile("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": srcFile("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon":     srcFile("package a\n\nconst ONE = 1\n"),
 	}
 	p, err := Open(fsys, "/law", Options{})

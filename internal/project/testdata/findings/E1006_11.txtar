@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1 (DECISIONS 354): compiler is "X.Y.Z[-suffix]": a v prefix is not.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   compiler: "v0.1.5"
 }
 -- findings.txt --

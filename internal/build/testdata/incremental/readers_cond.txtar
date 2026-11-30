@@ -3,7 +3,7 @@ a.items only while s's switch is on, an entry value the edits change: a.items is
 in the analyses where b's evaluation did not read it.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

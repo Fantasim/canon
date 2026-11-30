@@ -1,7 +1,7 @@
 TYPES.md §3.1 (DECISIONS 380): the carve-out a.vocab (ids) cannot import a (data); same-tier and two-tiers-down imports are clean; two upward lines give two findings.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   tiers {
     base: [util]
     ids: [a.vocab, b.vocab]

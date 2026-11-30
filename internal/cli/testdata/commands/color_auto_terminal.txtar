@@ -3,7 +3,7 @@ CLI.md §2.3: --color auto (the default) colours when stdout is a terminal.
 check
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 package a

@@ -17,7 +17,7 @@ import (
 // and a failing check; c imports b; d spends as much as a.
 const (
 	sweepRoot    = "/law"
-	sweepProject = "project acme {\n  canon: \"0.1\"\n  budget: %d\n}\n"
+	sweepProject = "project acme {\n  canon: \"0.2\"\n  budget: %d\n}\n"
 	sweepA       = `/// A.
 package a
 

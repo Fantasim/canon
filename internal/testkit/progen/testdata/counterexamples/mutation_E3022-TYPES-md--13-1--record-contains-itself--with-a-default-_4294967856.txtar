@@ -10,7 +10,7 @@ want E3022 service/resourcestudio/resourcestudio.canon 119 125 check
 failure crash fatal error: stack overflow | | runtime stack:
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

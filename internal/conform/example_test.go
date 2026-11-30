@@ -56,9 +56,9 @@ emit cpp { out: "out/a" }
 	files := []*syntax.File{syntax.Parse(src, syntax.FileSource, diag.NewBag(fs, ""))}
 	bags := check.Bags{}
 	fold := eval.NewFolder(bags, eval.Options{})
-	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 1}), files, bags, fold)
+	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 2}), files, bags, fold)
 	host := stageE{eval.New(prog, served{}, bags, eval.Options{})}
-	pkgs := ir.Build(ctx, ir.Input{Program: prog, Project: project.New("demo", project.Version{Minor: 1}), Bags: bags, Host: host, Fold: fold})
+	pkgs := ir.Build(ctx, ir.Input{Program: prog, Project: project.New("demo", project.Version{Minor: 2}), Bags: bags, Host: host, Fold: fold})
 	if err := conform.Fill(ctx, prog, pkgs, oneShot{prog: prog, fs: fs}, bags); err != nil {
 		fmt.Println(err)
 		return

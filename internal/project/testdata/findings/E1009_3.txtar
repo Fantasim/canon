@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1 (DECISIONS 343): consumer_roots names a root project.canon does not declare, and a root twice; it may come before roots.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   consumer_roots: [admin, client, admin]
   roots {
     admin: "../admin"

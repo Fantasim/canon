@@ -8,7 +8,7 @@ pkgs: p
 {"ops": [{"op": "set", "path": "xs[0]", "source": "{ a: 2, b: 1 }"}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- p/p.canon --
 package p

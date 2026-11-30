@@ -75,7 +75,7 @@ func checkedFiles(t *testing.T, sources map[string]string, reused map[string]*sy
 		}
 		files[path], all = f, append(all, f)
 	}
-	proj := project.New("demo", project.Version{Minor: 1})
+	proj := project.New("demo", project.Version{Minor: 2})
 	return check.Check(context.Background(), proj, all, bags, eval.NewFolder(bags, eval.Options{})), files
 }
 

@@ -4,7 +4,7 @@ writes its outputs, built from the base alone (no layer active): rows.one.v is 1
 build
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

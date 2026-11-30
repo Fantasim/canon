@@ -70,7 +70,7 @@ func loadExamples(t *testing.T, dirs ...string) *loaded {
 
 // exampleProject is the project of examples/project.canon, as far as check reads it.
 func exampleProject() *project.Project {
-	p := project.New("sovereign", project.Version{Major: 0, Minor: 1})
+	p := project.New("sovereign", project.Version{Major: 0, Minor: 2})
 	p.Languages = []string{"en", "fr"}
 	p.Studio = project.Package{Path: "studio"}
 	for _, r := range exampleRoots {

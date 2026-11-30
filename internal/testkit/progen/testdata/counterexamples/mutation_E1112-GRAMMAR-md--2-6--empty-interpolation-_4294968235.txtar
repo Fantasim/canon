@@ -10,7 +10,7 @@ want E1112 service/resourcestudio/resourcestudio.canon 93 95 check
 failure internal evaluation met a state the checker excludes: BadExpr at service/resourcestudio/resourcestudio.canon:4:19
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

@@ -26,7 +26,7 @@ var update = flag.Bool("update", false, "rewrite api/testdata/evaluate instead o
 // evalLaw has views with a translated title, a subtitle, a `when`, a `show` line, a dependent
 // field, a list of elements with equal titles and a failing check; b imports a, with its own error.
 var evalLaw = map[string]string{
-	"project.canon": "project demo {\n  canon: \"0.1\"\n  languages: [en, fr]\n}\n",
+	"project.canon": "project demo {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n",
 	"a/a.canon": `/// A.
 package a
 
@@ -474,7 +474,7 @@ func relKey(table, intKey bool, key string) string {
 
 // controlLaw holds two fields of one collection type, one hinted `text` by its record's view.
 var controlLaw = map[string]string{
-	"project.canon": "project demo {\n  canon: \"0.1\"\n}\n",
+	"project.canon": "project demo {\n  canon: \"0.2\"\n}\n",
 	"a/a.canon": `/// A.
 package a
 

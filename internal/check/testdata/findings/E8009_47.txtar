@@ -1,7 +1,7 @@
 CODEGEN.md §2.1 "Templates", DECISIONS 439: a quoted out equal to the name of a root with a template for the emit's target is E8009 outQuoted, and is not judged further; "./admin" names the directory beside the file, and the quoted name of a root with no template for the target stays a plain path.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "admin"
     web: "web"

@@ -3,7 +3,7 @@ each view model forces its package's `things` in phase 8, whose verification app
 function P: phase 8 spends nothing of the invocation's counter, in either order of the models.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- c/c.canon --
 /// C.

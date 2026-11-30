@@ -5,7 +5,7 @@ edit req.json
 {"base":"r1:00","ops":[{"op":"set","path":"a:server.retries","value":7}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

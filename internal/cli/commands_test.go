@@ -148,7 +148,7 @@ func TestInterrupted(t *testing.T) {
 	cancel()
 	var out, errs bytes.Buffer
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "project.canon"), []byte("project a {\n  canon: \"0.1\"\n}\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "project.canon"), []byte("project a {\n  canon: \"0.2\"\n}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	code := cli.Main(ctx, []string{"check"}, cli.Env{Stdout: &out, Stderr: &errs, Dir: dir})

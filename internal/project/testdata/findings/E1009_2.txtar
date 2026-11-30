@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1 (DECISIONS 332): optional_roots names a root project.canon does not declare, and a root twice; it may come before roots.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   optional_roots: [source, client, source]
   roots {
     source: "../Source"

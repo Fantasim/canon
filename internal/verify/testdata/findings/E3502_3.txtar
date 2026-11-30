@@ -52,7 +52,7 @@ let ta: table T = { a { x: s } }
 let tb: table T = { b { x: s } }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3502]  a/a.canon:42:33

@@ -13,7 +13,7 @@ func projectCanon() []byte {
 	return []byte(`/// The NFR-01 benchmark project (IMPLEMENTATION-PLAN.md §7.6), written by
 /// internal/testkit/cmd/benchgen. Not committed: regenerate it, never edit it by hand.
 project bench {
-  canon: "0.1"
+  canon: "0.2"
 
   roots {
     icons: "items/icons"

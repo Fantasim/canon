@@ -1,7 +1,7 @@
 DECISIONS 320, 323; CODEGEN.md §2.2, §2.8, §5.9, §5.10, §5.14: the Emberfall shape in types mode: game.world, in types mode in cpp and ts (go types is owed v0.2, DECISIONS 320), holds game.core's records, variant, case, dependent type and tables (fields, table fields, a pairs field, a record of game.core holding a table of its own; no map, which a C++ types decoder cannot read, and no stored fn, E8014); game.core is baked; game.tone is reached only through game.core's types. `canon check` and `canon build` report nothing, and the Go vets, the C++ and the TypeScript compile.
 -- project.canon --
 project ember {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

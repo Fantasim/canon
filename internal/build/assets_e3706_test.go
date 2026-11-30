@@ -12,7 +12,7 @@ import (
 )
 
 const e3706Project = `project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     assets: "assets"
   }

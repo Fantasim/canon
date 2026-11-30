@@ -47,7 +47,7 @@ func TestFormatIsIdempotent(t *testing.T) {
 func TestFormatLayout(t *testing.T) {
 	for _, c := range []struct{ name, src, want string }{
 		{"a/a.canon", "package a\r\nconst N=7\r\n", "package a\n\nconst N = 7\n"},
-		{"law/project.canon", "project demo {\n  canon:\"0.1\"\n}\n", "project demo {\n  canon: \"0.1\"\n}\n"},
+		{"law/project.canon", "project demo {\n  canon:\"0.2\"\n}\n", "project demo {\n  canon: \"0.2\"\n}\n"},
 		{"law/project.local.canon", "project demo {\n  roots: {\n    a:\"/a\"\n  }\n}\n", "project demo {\n  roots {\n    a: \"/a\"\n  }\n}\n"},
 	} {
 		got, err := canon.Format(c.name, []byte(c.src))
@@ -62,7 +62,7 @@ func TestFormatLayout(t *testing.T) {
 func TestFormatSyntaxError(t *testing.T) {
 	for _, c := range []struct{ name, src string }{
 		{"a/a.canon", "package a\n\nlet = 1\n"},
-		{"a/a.canon", "project demo {\n  canon: \"0.1\"\n}\n"},
+		{"a/a.canon", "project demo {\n  canon: \"0.2\"\n}\n"},
 	} {
 		_, err := canon.Format(c.name, []byte(c.src))
 		var se *canon.SyntaxError

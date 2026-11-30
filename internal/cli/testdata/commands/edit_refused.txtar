@@ -5,7 +5,7 @@ edit req.json
 {"ops":[{"op":"set","path":"a:server.retries","value":0}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.
@@ -29,7 +29,7 @@ amend server {
 -- want --
 [exit 1]
 [stdout]
-{"edit":{"applied":false,"revision":"r1:e37a2c5808243526d7486cda6556f600089ec695cdab46fc49a678785b1375ec","changes":[],"dropped":[]}}
+{"edit":{"applied":false,"revision":"r1:c1c2f40855dc345b1ba341e84ba312c8d7596715cbf3a8cedb77e774458df270","changes":[],"dropped":[]}}
 {"severity":"error","code":"E3204","file":"a/a.canon","line":11,"col":32,"endLine":11,"endCol":33,"package":"a","message":"0 is outside 1..","related":[{"file":"a/a.canon","line":7,"col":3,"endLine":7,"endCol":20,"note":"retries: Int(1..)"}]}
 {"summary":{"errors":1,"warnings":0,"packages":1,"ms":0}}
 [stderr]

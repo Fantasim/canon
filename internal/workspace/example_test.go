@@ -11,7 +11,7 @@ import (
 
 func Example() {
 	fsys := newMemFS(map[string]string{
-		"/law/project.canon": "project a {\n  canon: \"0.1\"\n}\n",
+		"/law/project.canon": "project a {\n  canon: \"0.2\"\n}\n",
 		"/law/x/x.canon":     "/// X.\npackage x\n\n/// N.\nconst N = 1\n",
 	})
 	b, err := build.Open(fsys, "/law", build.Options{})

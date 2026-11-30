@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1: studio names a package no file declares.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   studio: studio.vocab
 }
 -- studio/studio.canon --

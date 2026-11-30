@@ -4,7 +4,7 @@ features.renames:Capacity.players members
 -- want --
 [exit 0]
 [stdout]
-{"rename":{"applied":true,"revision":"r1:0c7344978f2767f9773a24c49b5da8d3f75e77ef03a444ba40798b24aea7b78c","changes":[{"kind":"modified","path":"features/renames/renames.canon"},{"kind":"modified","path":"features/renames/staging.layer.canon"}],"dropped":[],"undo":{"base":"r1:0c7344978f2767f9773a24c49b5da8d3f75e77ef03a444ba40798b24aea7b78c","ops":[{"op":"renameName","path":"features.renames:Capacity.members","name":"players"}]}}}
+{"rename":{"applied":true,"revision":"r1:039fc7b62f87fdb3fc99afa48db2b8fb1f9cb7ccd24cdb07493713b69ff90039","changes":[{"kind":"modified","path":"features/renames/renames.canon"},{"kind":"modified","path":"features/renames/staging.layer.canon"}],"dropped":[],"undo":{"base":"r1:039fc7b62f87fdb3fc99afa48db2b8fb1f9cb7ccd24cdb07493713b69ff90039","ops":[{"op":"renameName","path":"features.renames:Capacity.members","name":"players"}]}}}
 {"summary":{"errors":0,"warnings":0,"packages":2,"ms":0}}
 [stderr]
 [diff features/renames/renames.canon]

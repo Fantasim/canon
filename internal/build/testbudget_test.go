@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	perPackageProject = "project acme {\n  canon: \"0.1\"\n  budget: 200\n}\n"
+	perPackageProject = "project acme {\n  canon: \"0.2\"\n  budget: 200\n}\n"
 	budgetLib         = `/// A.
 package a
 

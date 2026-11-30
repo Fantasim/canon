@@ -13,7 +13,7 @@ import (
 // lintOrderLaw holds two packages whose files sort in the other order than their names: a.b's
 // file, a/b/b.canon, comes before a's, a/z.canon (API.md F2).
 var lintOrderLaw = map[string][]byte{
-	"/law/project.canon": []byte("project acme {\n  canon: \"0.1\"\n}\n"),
+	"/law/project.canon": []byte("project acme {\n  canon: \"0.2\"\n}\n"),
 	"/law/a/z.canon":     []byte("package a\n\nrecord R {\n  dwA: Int\n}\n"),
 	"/law/a/b/b.canon":   []byte("package a.b\n\nrecord R {\n  szB: String\n}\n"),
 }

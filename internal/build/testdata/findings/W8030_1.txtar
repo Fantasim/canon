@@ -1,7 +1,7 @@
 CODEGEN.md §2.4 "Stray generated files", DECISIONS 356: a plain build warns of a JSON file whose $schema names the selected package a, in the directory a's emit writes into, that no emit writes; a file with no marker and a hidden one are not reported, and a runtime file no emit writes is (DECISIONS 569, D-CPPDEFINESONLY).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

@@ -17,10 +17,11 @@ project acme {
 ```
 
 Then run `canon check`, `canon test` and `canon build`, and read what moved (the list below says
-where to look). A project with a view model or a manifest regenerates them with `"language":
-"0.2"`. Source that neither the numbered sections nor the re-check list below touches behaves as
-before. New names (the bit functions, `Float32(x)`) and a wider translated subset are not changes of
-meaning: they were errors, or refused, before (`sqrt` and `pow` existed in 0.3: section 7 says what moved in `pow`).
+where to look). A project with a view model or a manifest regenerates them: the view model says
+`"language": "0.2"`, the manifest says `language 0.2`. Source that neither the numbered sections nor
+the re-check list below touches behaves as before. New names (the bit functions, `Float32(x)`) and a
+wider translated subset are not changes of meaning: they were errors, or refused, before (`sqrt` and
+`pow` existed in 0.3: section 7 says what moved in `pow`).
 
 ## 1. `Float32` arithmetic is binary32
 

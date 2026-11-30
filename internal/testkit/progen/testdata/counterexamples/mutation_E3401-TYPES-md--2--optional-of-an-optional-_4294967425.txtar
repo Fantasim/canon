@@ -9,7 +9,7 @@ want E3401 service/resourcestudio/resourcestudio.canon 481 494 check
 failure extra [E1910 service/resourcestudio/resourcestudio.canon:14:17 "input apiKey: type invalid cannot be read or checked at run time"] besides [E3401 service/resourcestudio/resourcestudio.canon:14:17 "String(1..)?? is not a type: String(1..)? is already optional"]
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

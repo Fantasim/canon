@@ -5,7 +5,7 @@ check, view; TestReferencesMatchRefs compares it with Refs), after the entry's o
 with includeDeclaration (§8.4); from an enum member, after its name. A let is not a target: null.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/r/r.canon --
 /// R.

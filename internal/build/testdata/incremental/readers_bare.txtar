@@ -5,7 +5,7 @@ entries through a read charged to b.things. a.items is not alone, and stage C me
 as a cold run does.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

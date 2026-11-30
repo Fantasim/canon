@@ -3,7 +3,7 @@ a let of the world builds is verified in the world, through the host's VerifyLit
 capture: with n a sub node, probe's { n: 1 } is E3802 there, while the test's values are valid.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

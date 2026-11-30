@@ -17,7 +17,7 @@ import (
 // passLaw is a project whose one file has a type error, and a loose file with a syntax error.
 const passLaw = `-- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

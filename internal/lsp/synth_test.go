@@ -55,7 +55,7 @@ func writeSynth(t testing.TB, dir string, sh shape) {
 			t.Fatal(err)
 		}
 	}
-	put("project.canon", "project synth {\n  canon: \"0.1\"\n  languages: [en, fr]\n}\n")
+	put("project.canon", "project synth {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n")
 	for p := range sh.packages {
 		pkg := fmt.Sprintf(synthPkg, p)
 		put(pkg+"/"+pkg+".canon", synthTypes(p, sh))

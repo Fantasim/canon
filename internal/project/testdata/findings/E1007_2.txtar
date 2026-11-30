@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1: an empty, an absolute and a backslashed root path.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     a: ""
     b: "/srv/b"

@@ -77,7 +77,7 @@ func TestSetCaseDropsRangeViolation(t *testing.T) {
 	for _, row := range setCaseRows {
 		t.Run(row.name, func(t *testing.T) {
 			law := strings.NewReplacer("%OLD%", row.old, "%NEW%", row.nw, "%VALUE%", row.value).Replace(setCaseLaw)
-			fsys := mapFS{"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"), "law/ev/ev.canon": file(law), "law/ev/icons/a.png": file(""), "law/ev/icons/b.png": file("")}
+			fsys := mapFS{"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"), "law/ev/ev.canon": file(law), "law/ev/icons/a.png": file(""), "law/ev/icons/b.png": file("")}
 			plan := applySetCase(t, fsys, "events.e.kind")
 			dropped := slices.ContainsFunc(plan.Dropped, func(d edit.Dropped) bool { return d.Path == "ev:events.e.kind.v" })
 			kept := strings.Contains(string(plan.Changes[0].After), "v: "+row.value)
@@ -142,7 +142,7 @@ let events: [Event] keyed by id = load("events.json")
 // which already broke P's refinement, drop them; w fits and is kept.
 func TestSetCaseJSONDropsWholeTypeViolations(t *testing.T) {
 	fsys := mapFS{
-		"law/project.canon":  file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon":  file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/ev/ev.canon":    file(setCaseJSON),
 		"law/ev/events.json": file("[\n  {\n    \"id\": \"e\",\n    \"type\": \"a\",\n    \"v\": 4,\n    \"ps\": [\n      {\n        \"n\": 9\n      }\n    ],\n    \"s\": \"A1\",\n    \"w\": \"ok\"\n  }\n]\n"),
 	}

@@ -9,7 +9,7 @@ import (
 	"github.com/fantasim/canonlang/internal/cli"
 )
 
-const lockTestProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n  }\n}\n"
+const lockTestProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n}\n"
 const lockTestPackage = "/// A.\npackage a\n\n/// Tier.\nrecord Tier {\n  /// Weight.\n  weight: Int = 1\n}\n\n" +
 	"/// Tiers.\nlet tiers: stable table Tier = { low {} }\n\nemit json { out: \"@out/\" }\n"
 

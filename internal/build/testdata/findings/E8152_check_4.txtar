@@ -1,7 +1,7 @@
 WIRE.md §8.1, DECISIONS 355: in a run with an error, canon check generates no emit for its file names: two colliding JSON emits are not reported, the error is.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

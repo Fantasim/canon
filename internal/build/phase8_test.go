@@ -69,7 +69,7 @@ view Thing {
 
 emit view { out: "@out/c.view.json" }
 `
-	budgetProject = "project acme {\n  canon: \"0.1\"\n  budget: 5000\n  roots {\n    out: \"out\"\n  }\n}\n"
+	budgetProject = "project acme {\n  canon: \"0.2\"\n  budget: 5000\n  roots {\n    out: \"out\"\n  }\n}\n"
 	keysK         = `/// K.
 package k
 

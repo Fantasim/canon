@@ -38,7 +38,7 @@ const plainQA = "package p\nlayer qa\n\namend cc {\n  w: bb.oo[KX].w\n}\n"
 func plainFS(t *testing.T, main string, layers map[string]string) *writeMapFS {
 	t.Helper()
 	files := fstest.MapFS{
-		"law/project.canon": {Data: []byte("project acme {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon": {Data: []byte("project acme {\n  canon: \"0.2\"\n}\n")},
 		"law/p/p.canon":     {Data: plainFormatted(t, main)},
 		"law/p/n.json":      {Data: []byte("4\n")},
 	}

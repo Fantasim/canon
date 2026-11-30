@@ -12,7 +12,7 @@ const (
 // renamesProject is the project file of a temporary copy of examples/features/renames: its
 // packages, the studio vocabulary its view imports and what that imports, every root inside.
 const renamesProject = `project renames {
-  canon: "0.1"
+  canon: "0.2"
 
   roots {
     source: "out/source"

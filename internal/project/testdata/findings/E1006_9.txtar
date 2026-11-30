@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1 (DECISIONS 354): compiler is a version string, a number is not.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   compiler: 15
 }
 -- findings.txt --

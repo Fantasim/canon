@@ -2,7 +2,7 @@ EVALUATION.md §10.1: test names are unique within a package; the second declara
 -- check-only --
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

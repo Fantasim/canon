@@ -3,7 +3,7 @@ CLI.md §3.4, CODEGEN.md §2.9, DECISIONS 294: text outputs are listed last, aft
 build
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

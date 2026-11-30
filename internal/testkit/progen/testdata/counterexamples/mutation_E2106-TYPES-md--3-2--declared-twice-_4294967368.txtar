@@ -10,7 +10,7 @@ want E2106 teamboard/taxonomy.canon 109 116 check
 failure extra [E8005 teamboard/taxonomy.canon:5:7 "go: Version is generated for both VERSION and VERSION"] besides [E2106 teamboard/taxonomy.canon:5:7 "VERSION is declared twice (first at teamboard/taxonomy.canon:4)"]
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

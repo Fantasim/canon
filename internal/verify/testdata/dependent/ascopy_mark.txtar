@@ -67,7 +67,7 @@ let h: H = { r: bad() }
 check [h2.r][1] == h2.r else "pkg"
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3802]  a/a.canon:50:26

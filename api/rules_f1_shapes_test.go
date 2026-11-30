@@ -11,7 +11,7 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 )
 
-const shapesProject = "project a {\n  canon: \"0.1\"\n}\n"
+const shapesProject = "project a {\n  canon: \"0.2\"\n}\n"
 
 const shapesLaw = `/// P.
 package p

@@ -45,7 +45,7 @@ fn build() -> table T {
 let box: Box = { ts: build() }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3506]  a/a.canon:29:28

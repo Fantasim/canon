@@ -1,7 +1,10 @@
 package canon
 
 import (
+	"context"
 	"runtime/debug"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -40,5 +43,32 @@ func TestCommitOf(t *testing.T) {
 		if got := commitOf(&c.info); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
+	}
+}
+
+// SPEC.md §3.1, DECISIONS 568 (D-LANG02): the compiler reads language 0.2 only; Version, the manifest and the view model say so.
+func TestVersionLanguages(t *testing.T) {
+	if got := Version().Languages; !slices.Equal(got, []string{"0.2"}) {
+		t.Errorf("Version().Languages = %v, want [0.2]", got)
+	}
+	src := "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n"
+	fsys := newWriteFS(map[string][]byte{"/law/project.canon": []byte(revTestProject), "/law/a/a.canon": []byte(src)}, nil)
+	p, err := Open("/law", Options{FS: fsys})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := p.b.Analyze(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(a.Manifest()); !strings.Contains(got, "language 0.2\n") {
+		t.Errorf("manifest lacks \"language 0.2\":\n%s", got)
+	}
+	m, err := p.ViewModel(context.Background(), "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(m.JSON()); !strings.Contains(got, "\"language\": \"0.2\"") {
+		t.Errorf("view model lacks \"language\": \"0.2\":\n%s", got)
 	}
 }

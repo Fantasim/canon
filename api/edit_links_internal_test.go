@@ -17,7 +17,7 @@ const (
 	linksDirPerm  = 0o750
 	linksFilePerm = 0o600
 	linksAHeavy   = "\n/// As costly as ys says.\nlet heavy: Int = [i for i in 0..ys[0]].len()\n"
-	linksProject  = "project acme {\n  canon: \"0.1\"\n  budget: %d\n%s}\n"
+	linksProject  = "project acme {\n  canon: \"0.2\"\n  budget: %d\n%s}\n"
 	linksRoots    = "  roots {\n    shared: \"shared\"\n    alias: \"alias\"\n  }\n"
 )
 

@@ -42,7 +42,7 @@ let box: Box = { parent: -1, element: FIRE, flags: [], empty: {}, stored: {} }
 let fine: Box = { parent: none, element: WATER, flags: [soulbound] }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E8102]  a/a.canon:37:26

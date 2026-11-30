@@ -9,7 +9,7 @@ want E3022 service/resourcestudio/resourcestudio.canon 453 456 check
 failure extra [E1903 service/resourcestudio/resourcestudio.canon:15:8 "Gen has input fields, so it must be reached from exactly one public value through record fields"] besides [E3022 service/resourcestudio/resourcestudio.canon:15:8 "Gen contains itself and can never be built"]
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

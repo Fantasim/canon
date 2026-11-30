@@ -15,7 +15,7 @@ import (
 func TestCarryBackDraft(t *testing.T) {
 	ctx := context.Background()
 	fsys := rowsFS{
-		"law/project.canon":  {Data: []byte("project acme {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon":  {Data: []byte("project acme {\n  canon: \"0.2\"\n}\n")},
 		"law/d/d.canon":      {Data: []byte("package d\n\n/// An item.\nrecord Item {\n  /// N.\n  n: Int = 0\n}\n\n/// Items.\nlet items: table Item = load.dir(\"items/*.json\")\n")},
 		"law/d/items/a.json": {Data: []byte("{\"n\": \"x\"}\n")},
 	}

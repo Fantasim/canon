@@ -172,14 +172,14 @@ const refKeyLayerFile = "law/a/dev.layer.canon"
 
 // refKeyLaw is refKeyA with a dev layer that amends only ss.
 var refKeyLaw = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon":     file(refKeyA),
 	refKeyLayerFile:     file("package a\nlayer dev\n\namend ss {\n  y.w: 1\n}\n"),
 }
 
 // refKeyRename is refKeyA with refKeyDev.
 var refKeyRename = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon":     file(refKeyA),
 	refKeyLayerFile:     file(refKeyDev),
 }
@@ -339,7 +339,7 @@ func TestDecisions310RenameLayerRefusals(t *testing.T) {
 
 // ssAlone is ss alone, no code reading its keys, and a dev layer whose second line amends ss[x].
 var ssAlone = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon":     file(refKeyA[:strings.Index(refKeyA, "/// A U.")]),
 	refKeyLayerFile:     file("package a\nlayer dev\n\namend ss {\n  y.w: 1\n  x.w: 3\n}\n"),
 }
@@ -400,7 +400,7 @@ func wordCases(w string) []wordCase {
 	table := "package a\n\n/// An E.\nrecord E {\n  /// W.\n  w: Int = 0\n}\n\n/// Tb.\nlet tb: table E = {\n  k {}\n}\n\n/// X.\nentry tb.x {}\n\n/// Its last entry.\nentry tb." + w + " {}\n"
 	law := func(src, root string, lines ...string) mapFS {
 		return mapFS{
-			"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+			"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 			"law/a/a.canon":     file("/// A.\n" + src),
 			refKeyLayerFile:     file("package a\nlayer dev\n\namend " + root + " {\n  " + strings.Join(lines, "\n  ") + "\n}\n"),
 		}
@@ -481,7 +481,7 @@ func TestDecisions310RenameLayerKeyForms(t *testing.T) {
 		for _, layers := range sets {
 			t.Run(c.name+" layers="+strings.Join(layers, ","), func(t *testing.T) {
 				fsys := mapFS{
-					"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+					"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 					"law/a/a.canon":     file(refKeyMore),
 					refKeyLayerFile:     file("package a\nlayer dev\n\n// dev's lines.\namend " + c.lines + "\n"),
 				}
@@ -522,7 +522,7 @@ func TestW11aNegativeKeyLine(t *testing.T) {
 		for _, layers := range [][]string{nil, {"dev"}} {
 			t.Run(c.name+" layers="+strings.Join(layers, ","), func(t *testing.T) {
 				fsys := mapFS{
-					"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+					"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 					"law/a/a.canon":     file(refKeyMore),
 					refKeyLayerFile:     file("package a\nlayer dev\n\n" + c.before),
 				}

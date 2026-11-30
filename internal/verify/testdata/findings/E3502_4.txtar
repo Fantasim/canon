@@ -43,7 +43,7 @@ let ta: table X = { a { k: col, p: red, t: old } }
 let tc: table X = ta
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3502]  a/a.canon:36:44

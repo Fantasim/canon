@@ -1,7 +1,7 @@
 CODEGEN.md §2.8, DECISIONS 343, 347: a's cpp copy lies under the consumer root web, b's only cpp copy under the consumer root admin; each builds alone, so a's copy cannot use b's, though neither has several copies (E8004 consumerCopy, in every code target).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "admin"
     web: "web"

@@ -3,7 +3,7 @@ SPEC §3.2, GRAMMAR.md §5.2: a file without a package line reports to its direc
 check
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 const X = 1

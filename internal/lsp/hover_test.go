@@ -22,7 +22,7 @@ func TestHoverCap(t *testing.T) {
 	for i := range words {
 		words[i] = strconv.Quote("é中😀x") // 14 bytes with ", ": byte 4,096 falls inside an emoji
 	}
-	law := "-- proj/project.canon --\nproject acme {\n  canon: \"0.1\"\n}\n-- proj/a/a.canon --\n/// A.\npackage a\n\n" +
+	law := "-- proj/project.canon --\nproject acme {\n  canon: \"0.2\"\n}\n-- proj/a/a.canon --\n/// A.\npackage a\n\n" +
 		"/// Ints.\nlet ints: [Int] = [" + strings.Join(ints, ", ") + "]\n\n" +
 		"/// Words.\nlet words: [String] = [" + strings.Join(words, ", ") + "]\n"
 	s := newSession(t, txtar.Parse([]byte(law)))

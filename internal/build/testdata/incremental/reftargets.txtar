@@ -3,7 +3,7 @@ dies with the run: a warm `canon test` after an entry leaves the target table in
 so the ref a test builds dangles (E3501) as in a cold run, and resolves again once the entry is back.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

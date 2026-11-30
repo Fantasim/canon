@@ -3,7 +3,7 @@ CLI.md §3.5, EVALUATION.md §10.1: passing tests print nothing; the summary cou
 test
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

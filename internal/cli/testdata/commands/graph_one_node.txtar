@@ -3,7 +3,7 @@ CLI.md §3.18: one node, no edge, no group.
 graph
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- r/r.canon --
 /// R.

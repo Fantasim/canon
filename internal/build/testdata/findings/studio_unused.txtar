@@ -3,7 +3,7 @@ package declares a view, a @menu or an emit view; a selection that uses none of 
 loads it, so a broken studio never blocks it.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   studio: studio
 }
 -- studio/studio.canon --

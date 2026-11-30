@@ -15,7 +15,7 @@ import (
 	viewrender "github.com/fantasim/canonlang/internal/views/render"
 )
 
-const readsProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    data: \"data\"\n  }\n}\n"
+const readsProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    data: \"data\"\n  }\n}\n"
 
 // readsFS is a project of three packages: a loads a file of its own directory, b imports a, and
 // c loads a file through a root.

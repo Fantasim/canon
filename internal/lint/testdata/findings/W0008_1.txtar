@@ -4,7 +4,7 @@ defines them and the longest common prefix of the names cut after its last under
 @cpp(defines:) prefix that guards them. A constant is a declaration too.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

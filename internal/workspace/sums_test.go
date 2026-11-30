@@ -61,7 +61,7 @@ func TestSumsTwinEqualsCold(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	put(project.FileName, "project acme {\n  canon: \"0.1\"\n}\n")
+	put(project.FileName, "project acme {\n  canon: \"0.2\"\n}\n")
 	put("t/t.canon", twinSource)
 	for _, r := range []string{"r1", "r2", "r3"} {
 		put("t/rows/"+r+".json", fmt.Sprintf("{\"id\": %q, \"n\": 1}\n", r))

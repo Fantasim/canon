@@ -22,7 +22,7 @@ let others: [K] = ["default", other]
 let fine: {K: Int} = { k: 1 for k in others }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3317]  a/a.canon:11:29

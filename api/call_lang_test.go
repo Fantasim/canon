@@ -14,7 +14,7 @@ import (
 // callLangLaw has a named error check translated into French, and poisoned roots of every source
 // R6 names: an evaluation's own hard error, an upstream one, and the checker's.
 var callLangLaw = map[string]string{
-	"project.canon": "project acme {\n  canon: \"0.1\"\n  languages: [en, fr]\n}\n",
+	"project.canon": "project acme {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n",
 	"a/a.canon": `/// A.
 package a
 

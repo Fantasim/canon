@@ -36,7 +36,7 @@ let byName: {String: Int} = { "x y": 1 }
 func forced(t *testing.T) (func(string) value.Value, *build.Analysis) {
 	t.Helper()
 	fsys := mapFS{
-		"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.2\"\n}\n")},
 		"law/a/a.canon":     &fstest.MapFile{Data: []byte(elementLaw)},
 	}
 	p, err := build.Open(fsys, lawDir, build.Options{})

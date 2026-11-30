@@ -1,7 +1,7 @@
 WIRE.md §8.1, DECISIONS 355: canon check names a json emit's files from its layout, file mode included: a file-mode emit and a directory-mode emit writing one file collide, as in canon build.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

@@ -1,6 +1,6 @@
 # Canon Go API
 
-Status: **normative**, for language version 0.1. This document fixes the exported Go API of the
+Status: **normative**, for language version 0.2. This document fixes the exported Go API of the
 compiler library: package `canon`, source file [`api/canon.go`](../api/canon.go). The command
 line (`cmd/canon`), the language server and the studio all use it. CLI.md §5 gives an overview.
 Where CLI.md §5 and this document disagree, this document wins, and §16 lists the errata for
@@ -2073,8 +2073,8 @@ func FormatJSONSource(src []byte) ([]byte, error)
 ```go
 func Version() VersionInfo
 type VersionInfo struct {
-    Compiler    string   // semver, "0.1.0"
-    Languages   []string // supported language versions, ascending: ["0.1"]
+    Compiler    string   // semver, "0.4.0"
+    Languages   []string // supported language versions, ascending: ["0.2"]
     Fingerprint string   // "canon-fp v1"
     ViewModel   string   // "canon-vm/1"
     Lock        string   // "canon.lock v1"

@@ -1,7 +1,7 @@
 STDLIB.md §5 "Membership", DECISIONS 314, 317, log-2026-10-05 "Showcase #1 fixed": the evaluator is the oracle for `x in xs` on a keyed list where x is a ref, and the Go, C++ and TypeScript emits carry exactly what it computed, in precomputed getters, precomputed package fns and a method on every row. The tests below state the expected answers; internal/testkit/golden/membership_test.go compares each generated runtime to the same table.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

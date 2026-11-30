@@ -63,7 +63,7 @@ import z
 let ao: z.Y = z.o
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3502]  z/z.canon:48:33

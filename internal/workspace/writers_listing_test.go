@@ -20,7 +20,7 @@ const listingRule = "DECISIONS 417, CLI.md §3.15, API.md E17: "
 // listedFiles are package a, whose items are JSON files under a/items/, and c, listing that
 // directory for the names starting with p alone: c reads no file an edit there writes or removes.
 var listedFiles = map[string]string{
-	"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+	"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 	"a/a.canon": "/// A.\npackage a\n\n/// Item.\nrecord Item {\n  /// V.\n  v: Int = 1\n}\n\n" +
 		"/// Items.\n@files(\"items/{id}.json\")\nlet items: table Item = load.dir(\"items/*.json\")\n",
 	"a/items/pan.json": "{\n  \"v\": 2\n}\n",

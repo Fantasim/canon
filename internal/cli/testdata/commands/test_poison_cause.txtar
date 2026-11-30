@@ -5,7 +5,7 @@ it, or its verification's; a top-level E3204 is soft and poisons nothing (§7.1)
 test
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

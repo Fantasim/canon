@@ -3,7 +3,7 @@ CODEGEN.md §2.4, §2.9, DECISIONS 326: a canon.outputs with no marker is hand-w
 build
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

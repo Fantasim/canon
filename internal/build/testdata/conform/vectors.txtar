@@ -2,7 +2,7 @@ CONFORMANCE.md §6, §7, EVALUATION.md §1 phase 7: a translated method and a tr
 get their vectors from the package's test calls; the cpp emit writes them into the conformance file.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

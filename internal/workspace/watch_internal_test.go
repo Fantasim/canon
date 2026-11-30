@@ -105,7 +105,7 @@ func TestWatchFallsBackToPolling(t *testing.T) {
 func osLaw(t *testing.T) (string, *Project) {
 	t.Helper()
 	dir := t.TempDir()
-	writeFile(t, filepath.Join(dir, "project.canon"), "project acme {\n  canon: \"0.1\"\n}\n")
+	writeFile(t, filepath.Join(dir, "project.canon"), "project acme {\n  canon: \"0.2\"\n}\n")
 	writeFile(t, filepath.Join(dir, "a", "a.canon"), "/// A.\npackage a\n")
 	b, err := build.Open(build.OS(), filepath.ToSlash(dir), build.Options{})
 	if err != nil {

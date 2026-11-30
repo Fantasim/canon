@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1: a root name given twice.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     web: "../web"
     web: "../web2"

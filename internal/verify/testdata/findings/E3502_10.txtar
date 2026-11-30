@@ -40,7 +40,7 @@ let sales: [Sale] = [{ s: tag, item: gone, offer: gone }]
 let book: table Sale = { s1 { s: tag, item: gone, offer: cur } }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3502]  a/a.canon:33:51

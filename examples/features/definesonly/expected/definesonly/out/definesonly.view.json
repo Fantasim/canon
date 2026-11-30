@@ -1,7 +1,7 @@
 {
   "$schema": "canon-vm/1",
   "package": "features.definesonly",
-  "language": "0.1",
+  "language": "0.2",
   "requires": [
     "studio"
   ],

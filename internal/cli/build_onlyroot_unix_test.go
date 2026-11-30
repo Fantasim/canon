@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	onlyRootProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n    admin: \"../admin\"\n  }\n" +
+	onlyRootProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n    admin: \"../admin\"\n  }\n" +
 		"  consumer_roots: [admin]\n  go_module {\n    out: \"example.com/out\"\n    admin: \"example.com/admin\"\n  }\n}\n"
 	onlyRootSource = "/// A.\npackage a\n\n/// Tier.\nrecord Tier {\n  /// Weight.\n  weight: Int = 1\n}\n\n" +
 		"/// Tiers.\nlet tiers: stable table Tier = { low {} }\n\nemit go { out: [\"@out/go/a\", \"@admin/go/a\"] }\n"

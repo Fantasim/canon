@@ -1,7 +1,7 @@
 DECISIONS 343: a consumer root present on this machine changes nothing: a plain build still never writes under it; the Go copy under @admin is left out, the one under @out written.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
     admin: "../admin"

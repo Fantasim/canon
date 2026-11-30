@@ -1,7 +1,7 @@
 DECISIONS 343, 108: "under a consumer root" is judged where project.canon places the roots: project.local.canon moves @out inside this machine's @admin directory, yet @out's text and json copies are written and canon.outputs lists the text file as on every machine; the @admin copy is not written.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
     admin: "../admin"

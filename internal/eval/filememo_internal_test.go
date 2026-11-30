@@ -70,7 +70,7 @@ func parseIndexed(t *testing.T) (*syntax.File, *check.Program) {
 	}
 	bags := check.Bags{}
 	f := syntax.Parse(src, syntax.FileSource, diag.NewBag(set, "a"))
-	prog := check.Check(context.Background(), project.New("demo", project.Version{Minor: 1}), []*syntax.File{f}, bags, NewFolder(bags, Options{}))
+	prog := check.Check(context.Background(), project.New("demo", project.Version{Minor: 2}), []*syntax.File{f}, bags, NewFolder(bags, Options{}))
 	return f, prog
 }
 

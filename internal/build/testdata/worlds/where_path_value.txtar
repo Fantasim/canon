@@ -2,7 +2,7 @@ API.md F1, EVALUATION.md §10.2: a where predicate's hard error while a value su
 takes the path of the field it refines (`xs`), and is captured.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

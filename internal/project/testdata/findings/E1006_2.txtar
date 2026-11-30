@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1: roots and go_module not maps, a root path not a string.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots: [web]
   go_module: "example.com"
 }

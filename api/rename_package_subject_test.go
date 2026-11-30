@@ -15,7 +15,7 @@ const packageSubjectSrc = "/// C.\npackage c\n\n/// The count.\nlet n: Int = 1\n
 
 // API.md E33, API.md E37, EVALUATION.md §10.5: a rename rewrites substitution targets; tests pass; the Undo restores.
 func TestRenameSubstitutionTarget(t *testing.T) {
-	files := map[string]string{"project.canon": "project acme {\n  canon: \"0.1\"\n}\n", "c/c.canon": packageSubjectSrc}
+	files := map[string]string{"project.canon": "project acme {\n  canon: \"0.2\"\n}\n", "c/c.canon": packageSubjectSrc}
 	opts := project(files)
 	p, err := canon.Open("/law", opts)
 	if err != nil {

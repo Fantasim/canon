@@ -2,7 +2,7 @@ EVALUATION.md §1, DECISIONS 204: a supported load that only b's test forces rep
 into bags the test collection throws away: nothing is reported, and b builds.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

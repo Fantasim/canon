@@ -3,7 +3,7 @@ a world reading a's poisoned value fails its expect, naming it with its cause, a
 cleanly is shared.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

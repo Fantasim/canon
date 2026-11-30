@@ -13,7 +13,7 @@ import (
 // ErrNoValue wrapping that finding at its declaration.
 func TestValueCauseFoldedConst(t *testing.T) {
 	p, _ := openLaw(t, map[string]string{
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 		"a/a.canon": "/// A.\npackage a\n\nlocal const ZERO = 0\n\nlocal const C = 1 / ZERO\n\n" +
 			"/// Reads C.\nexport fn f() -> Int {\n  return C\n}\n",
 	})

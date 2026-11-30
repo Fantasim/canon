@@ -134,7 +134,7 @@ func hasDirCase(list []diag.Finding, a, b string) bool {
 
 // WIRE.md §8.1, DECISIONS 377: two text or go emits into directories equal but for case are E8152 dirCase in build and check.
 func TestDirCaseCollision(t *testing.T) {
-	const goProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n  }\n  go_module {\n    out: \"example.com/out\"\n  }\n}\n"
+	const goProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n  go_module {\n    out: \"example.com/out\"\n  }\n}\n"
 	goPkg := func(name, out string) string {
 		return "/// P.\npackage " + name + "\n\n/// V.\nlet v: Int = 1\n\nemit go { out: \"" + out + "\" }\n"
 	}
@@ -185,7 +185,7 @@ func TestDirCasePackageDir(t *testing.T) {
 }
 
 // onlyRootProject has the consumer root ui at web/ui, inside the project.
-const onlyRootProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    ui: \"web/ui\"\n  }\n  consumer_roots: [ui]\n}\n"
+const onlyRootProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    ui: \"web/ui\"\n  }\n  consumer_roots: [ui]\n}\n"
 
 // DECISIONS 377, 343: build --only-root renames below its root's directory; a rename above it
 // is E8028, and nothing is written.

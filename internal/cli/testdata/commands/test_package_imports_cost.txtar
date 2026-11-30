@@ -5,7 +5,7 @@ so the expect that reads it fails naming it with its cause.
 test
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   budget: 60
 }
 -- a/a.canon --

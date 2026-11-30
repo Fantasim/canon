@@ -21,7 +21,7 @@ let rows: [Row] = load("rows.json")
 [{"kind": "LEVEL_UP_GIFT", "plain": "LEVEL_UP_GIFT"}]
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3506]  a/rows.json:1:37

@@ -12,7 +12,7 @@ import (
 
 // sharedLaw is a package with a table and a view, so both Value and ViewModel have work.
 var sharedLaw = map[string][]byte{
-	"/law/project.canon": []byte("project a {\n  canon: \"0.1\"\n}\n"),
+	"/law/project.canon": []byte("project a {\n  canon: \"0.2\"\n}\n"),
 	"/law/a/a.canon": []byte("/// A.\npackage a\n\n/// A use.\nrecord Use {\n  /// How many.\n  count: Int\n}\n\n" +
 		"/// Uses.\nlet uses: table Use = {\n  first { count: 20 }\n  second { count: 3 }\n}\n\n" +
 		"view Use {\n  title \"{id}: {count}\"\n}\n\nemit view { out: \"a.view.json\" }\n"),

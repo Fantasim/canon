@@ -4,7 +4,7 @@ result (a list element, a `check … at` field), and a block check's fail(); eac
 under the precomputation's frame. A passing one is silent.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

@@ -11,7 +11,7 @@ import (
 )
 
 // projectCanon is the project file of the forged writes' project.
-const projectCanon = "project acme {\n  canon: \"0.1\"\n}\n"
+const projectCanon = "project acme {\n  canon: \"0.2\"\n}\n"
 
 // regionSrc is a file for the forged writes of TestRegionCheckRejectsForgedWrites.
 const regionSrc = `package p

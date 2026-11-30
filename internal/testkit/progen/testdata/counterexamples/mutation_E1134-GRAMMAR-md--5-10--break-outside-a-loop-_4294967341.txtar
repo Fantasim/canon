@@ -10,7 +10,7 @@ want E1134 teamboard/taxonomy.canon 708 713 check
 failure internal evaluation met a state the checker excludes: FnDecl at teamboard/taxonomy.canon:41:1 evaluation met a state the checker excludes: FnDecl at teamboard/taxonomy.canon:41:1 evaluation met a state the checker excludes: FnDecl at teamboard/taxonomy.canon:41:1
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

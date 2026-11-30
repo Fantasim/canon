@@ -33,7 +33,7 @@ func (v *vanishing) WriteFile(name string, data []byte) error {
 func TestRootVanishedMidBuild(t *testing.T) {
 	tmp := t.TempDir()
 	files := map[string]string{
-		"p/project.canon": "project acme {\n  canon: \"0.1\"\n  roots {\n    made: \"made\"\n    ext: \"../Ext\"\n  }\n}\n",
+		"p/project.canon": "project acme {\n  canon: \"0.2\"\n  roots {\n    made: \"made\"\n    ext: \"../Ext\"\n  }\n}\n",
 		"p/a/a.canon":     "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n\nemit json { out: [\"@made/\", \"@ext/deep/\"] }\n",
 		"Ext/README":      "",
 	}

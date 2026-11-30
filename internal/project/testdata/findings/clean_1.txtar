@@ -14,7 +14,7 @@ project acme {
   languages: [en, fr, pt_BR, zh_Hant_TW]
   studio: studio
   budget: 100_000_000
-  canon: "0.1"
+  canon: "0.2"
 }
 -- ../Resource/Server/Define/x.h --
 -- studio/studio.canon --

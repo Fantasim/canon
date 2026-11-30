@@ -248,7 +248,7 @@ func TestE22MapLineUndo(t *testing.T) {
 // keptLine is a project whose layer adds one table entry by a call, which no Source states, and
 // one by a literal.
 var keptLine = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/p/p.canon": file("/// P.\npackage p\n\n/// An entry.\nrecord E {\n  /// A value.\n  v: Int = 0\n}\n\n" +
 		"/// Entries.\nlet t: table E = {\n  one { v: 1 }\n}\n\n/// Makes one.\nlocal fn mkE() -> E { return { v: 2 } }\n"),
 	"law/p/dev.layer.canon": file("package p\nlayer dev\n\namend t {\n  two: mkE()\n  three: { v: 3 }\n}\n"),

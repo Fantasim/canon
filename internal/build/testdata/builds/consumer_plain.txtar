@@ -1,7 +1,7 @@
 DECISIONS 343, CODEGEN.md §2.4: the copy under the consumer root @admin, absent here, is generated and validated but never written by a plain build, with no W8024; the copy under @out is written.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
     admin: "../admin"

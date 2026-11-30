@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1: a languages item written as a string; a budget below 1.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   languages: ["en"]
   budget: 0
 }

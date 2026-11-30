@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1 (DECISIONS 439): a template starting with @ is written relative to its root.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "../admin"
   }

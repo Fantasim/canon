@@ -18,7 +18,7 @@ import (
 // API.md X2: a panic inside the compiler is an *InternalError, and the project stays usable.
 func TestPanicIsInternalError(t *testing.T) {
 	m := map[string][]byte{
-		"/law/project.canon": []byte("project a {\n  canon: \"0.1\"\n}\n"),
+		"/law/project.canon": []byte("project a {\n  canon: \"0.2\"\n}\n"),
 		"/law/x/x.canon":     []byte("package x\n"),
 	}
 	fsys := newMapFS(m)
@@ -64,7 +64,7 @@ func (f mapFS) ReadDir(name string) ([]fs.DirEntry, error) {
 // Build as from Check, its text naming the sentinel once.
 func TestBuildInternalError(t *testing.T) {
 	fsys := newMapFS(map[string][]byte{
-		"/law/project.canon": []byte("project a {\n  canon: \"0.1\"\n}\n"),
+		"/law/project.canon": []byte("project a {\n  canon: \"0.2\"\n}\n"),
 		"/law/x/x.canon":     []byte("package x\n"),
 	})
 	none := func(context.Context, *project.Project, []*syntax.File, map[string]*diag.Bag) *check.Program {

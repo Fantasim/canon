@@ -1,7 +1,7 @@
 SPEC §3.1, GRAMMAR.md §7.1, API.md O3 (DECISIONS 332): a required root outside the project whose directory does not exist; an absent optional root, a present one and a root inside the project that does not exist yet are no finding.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../Resource"
     source: "../Source"

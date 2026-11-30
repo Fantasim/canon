@@ -3,7 +3,7 @@ DECISIONS 550 (D-UNGENANN): a misplaced @text fn (an export fn with a parameter)
 build
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

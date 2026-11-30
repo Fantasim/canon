@@ -4,7 +4,7 @@ package fails its expect, naming that value with its cause; the same package's o
 test
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

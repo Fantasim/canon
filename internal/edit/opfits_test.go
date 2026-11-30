@@ -32,7 +32,7 @@ var lockedPaths = []string{"p:ids", "p:ids[one]", "p:ids[two]", "p:rows[x]", "p:
 // ErrStableKey; that is the check behind the way out "make the edit without an edit layer".
 func TestFitsAgreesWithApply(t *testing.T) {
 	lockedFS := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"), "law/p/p.canon": file(lockedLaw),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"), "law/p/p.canon": file(lockedLaw),
 		"law/p/canon.lock": file("# canon.lock v1\nfield  p.ids.code  1  one\ntable  p.ids  one\n"),
 	}
 	seen := map[bool]int{}

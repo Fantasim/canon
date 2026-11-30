@@ -4,7 +4,7 @@ are that element and its reads, never first's q; through third, which holds none
 `aa.second.oo!.x.inn!.q` names the same q and x: `!` reads the present value as `?.` does.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

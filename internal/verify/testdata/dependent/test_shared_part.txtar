@@ -4,7 +4,7 @@ under an instance the first did not record for, so it is walked again: the subje
 the test's bag, still fails E3506.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

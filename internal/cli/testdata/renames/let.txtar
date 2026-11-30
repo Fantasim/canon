@@ -4,7 +4,7 @@ features.renames:missions quests
 -- want --
 [exit 0]
 [stdout]
-{"rename":{"applied":true,"revision":"r1:6a5643441f90a071a936d4f62dcd78375aee45a59956f8f8b79c8f2bb271808f","changes":[{"kind":"modified","path":"features/renames/renames.canon"},{"kind":"modified","path":"features/renames/shop/shop.canon"},{"kind":"modified","path":"features/renames/store/rare/hunt.canon"}],"dropped":[],"undo":{"base":"r1:6a5643441f90a071a936d4f62dcd78375aee45a59956f8f8b79c8f2bb271808f","ops":[{"op":"renameName","path":"features.renames:quests","name":"missions"}]}}}
+{"rename":{"applied":true,"revision":"r1:7af2af3ecfc1ca964006f5873841a669650b511b126c49199c8b6517248eed62","changes":[{"kind":"modified","path":"features/renames/renames.canon"},{"kind":"modified","path":"features/renames/shop/shop.canon"},{"kind":"modified","path":"features/renames/store/rare/hunt.canon"}],"dropped":[],"undo":{"base":"r1:7af2af3ecfc1ca964006f5873841a669650b511b126c49199c8b6517248eed62","ops":[{"op":"renameName","path":"features.renames:quests","name":"missions"}]}}}
 {"summary":{"errors":0,"warnings":0,"packages":2,"ms":0}}
 [stderr]
 [diff features/renames/renames.canon]

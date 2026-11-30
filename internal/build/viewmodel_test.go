@@ -21,7 +21,7 @@ import (
 var viewOnly = []ir.Target{ir.TargetView}
 
 const (
-	viewProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n  }\n  languages: [en, fr]\n}\n"
+	viewProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n  languages: [en, fr]\n}\n"
 	viewB       = "/// B.\npackage b\n\n/// A thing.\nrecord Thing {\n  /// Its name.\n  name: String\n}\n\n/// Things.\nlet things: table Thing = {\n  one { name: \"One\" }\n  two { name: \"Two\" }\n}\n\n/// Read by a's view only.\nlet label: String = \"B\"\n\n/// Read by nothing.\nlet unread: Int = 1 / 0\n"
 	viewA       = `/// A.
 package a

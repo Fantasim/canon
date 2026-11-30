@@ -3,7 +3,7 @@ lineage, both replaying stages B and C; a's checks read b.lim, which only they f
 of the first entry's checks (four, in path order) finds it not forced yet and runs them.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- b/b.canon --
 /// B.

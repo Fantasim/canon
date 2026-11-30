@@ -4,7 +4,7 @@ forces b's poisoned `x`. A memoized analysis's cause re-run makes phase 2's fold
 counter, so its stage E charges what cold's does and reaches `x` at the same budgets.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

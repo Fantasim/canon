@@ -1,7 +1,7 @@
 CODEGEN.md §2.4 (DECISIONS 451), WIRE.md §6.5: a ** pattern whose base lies above the directory an emit writes into judges the path the emit will write.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     data: "a/data"
   }

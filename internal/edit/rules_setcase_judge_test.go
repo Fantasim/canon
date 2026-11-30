@@ -67,7 +67,7 @@ let events: table Event = {
 // judgeFS is judgeLaw with e's old case written as value.
 func judgeFS(value string) mapFS {
 	return mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/ev/ev.canon":   file(strings.Replace(judgeLaw, "%VALUE%", value, 1)),
 	}
 }
@@ -136,7 +136,7 @@ func TestSetCaseJudgesAnUnreadableVariant(t *testing.T) {
 // that operation left, as the SetCase alone on that state does.
 func TestSetCaseAfterAnOperationEqualsAlone(t *testing.T) {
 	jsonFS := mapFS{
-		"law/project.canon":  file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon":  file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/ev/ev.canon":    file(setCaseJSON),
 		"law/ev/events.json": file("[\n  {\n    \"id\": \"e\",\n    \"type\": \"a\",\n    \"ps\": [\n      {\n        \"n\": 1\n      }\n    ]\n  }\n]\n"),
 	}
@@ -221,7 +221,7 @@ let events: table Event = {
 // API.md E14, W7, W8 (log-2026-09-29 M4 B3-r2): a variant left at its default is judged too,
 // its literal located below the nearest one the source writes: x's 8 breaks Int(1..=5).
 func TestSetCaseJudgesADefaultVariant(t *testing.T) {
-	fsys := mapFS{"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"), "law/ev/ev.canon": file(defaultLaw)}
+	fsys := mapFS{"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"), "law/ev/ev.canon": file(defaultLaw)}
 	for _, path := range []string{"events.e.kind", "events.e.holder.kind"} {
 		plan := applyOps(t, fsys, `{"op": "setCase", "path": "`+path+`", "case": "b"}`, nil)
 		if got, want := droppedPaths(plan), []string{"ev:" + path + ".x"}; !slices.Equal(got, want) {
@@ -239,7 +239,7 @@ func TestSetCaseJudgesADefaultVariant(t *testing.T) {
 // fields, so an element of a defaulted list or a value of a defaulted map has no structural
 // path: its SetCase is refused, reason computed, before any kept field needs judging.
 func TestSetCaseRefusesAVariantInsideADefaultedCollection(t *testing.T) {
-	fsys := mapFS{"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"), "law/ev/ev.canon": file(defaultLaw)}
+	fsys := mapFS{"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"), "law/ev/ev.canon": file(defaultLaw)}
 	for _, path := range []string{"events.e.holder.kinds[0]", "events.e.holder.byName[k]"} {
 		var req struct {
 			Ops []edit.Operation `json:"ops"`

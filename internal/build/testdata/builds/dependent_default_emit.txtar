@@ -3,7 +3,7 @@ builds a record applied to an earlier field, through a type function's branch or
 fold (no internal error) and the build writes its outputs.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

@@ -3,7 +3,7 @@ nothing they meet is reported: a failing expect, a hard error that stops a test 
 it kept), an imported value only a test reads, whose verification fails (E3501 unreported).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

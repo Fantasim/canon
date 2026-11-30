@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1 (DECISIONS 439): an out_templates root that is not declared; a quoted declared one is E1009_5; the key may come before roots.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   out_templates {
     go: {
       nowhere: "gen/{dir}"

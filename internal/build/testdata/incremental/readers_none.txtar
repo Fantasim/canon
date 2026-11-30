@@ -4,7 +4,7 @@ map keyed by refs into a.items (stage C never follows a ref). a.items is alone, 
 entries replay stage C with b in the selection.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

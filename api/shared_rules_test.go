@@ -29,7 +29,7 @@ func rulesSharedSource(depth int, leaf0 string) string {
 func rulesSharedFindings(t *testing.T, depth int, leaf0 string) []string {
 	t.Helper()
 	p, err := canon.Open("/law", project(map[string]string{
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 		"s/s.canon":     rulesSharedSource(depth, leaf0),
 	}))
 	if err != nil {

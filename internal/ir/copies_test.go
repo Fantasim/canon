@@ -23,7 +23,7 @@ func TestCopiesInOneDirectoryAreNoE8008(t *testing.T) {
 
 // CODEGEN.md §2.8, DECISIONS 229, 269.
 func TestCopyOf(t *testing.T) {
-	p := project.New("acme", project.Version{Major: 0, Minor: 1})
+	p := project.New("acme", project.Version{Major: 0, Minor: 2})
 	p.Roots = []project.Root{{Name: "east", Path: "east"}, {Name: "west", Path: "../west"}}
 	qEast := &ir.Emit{Target: ir.TargetGo, Dir: "east/q", GoImport: "example.com/east/q"}
 	qWest := &ir.Emit{Target: ir.TargetGo, Dir: "../west/q", GoImport: "example.com/west/q"}
@@ -60,7 +60,7 @@ func TestCopyOf(t *testing.T) {
 
 // consumerProject declares an ordinary root lib and two consumer roots, admin and web (DECISIONS 343).
 const consumerProject = `project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     lib: "lib"
     admin: "admin"
@@ -95,7 +95,7 @@ func TestConsumerCopyAllowed(t *testing.T) {
 
 // TestCopyOfConsumer is DECISIONS 347: a copy sees no copy of an import whose only copy lies under another consumer root (so a decoded @text result reaching it has no decoder), and keeps one under an ordinary root or its own consumer root.
 func TestCopyOfConsumer(t *testing.T) {
-	p := project.New("acme", project.Version{Major: 0, Minor: 1})
+	p := project.New("acme", project.Version{Major: 0, Minor: 2})
 	p.Roots = []project.Root{{Name: "lib", Path: "lib"}, {Name: "admin", Path: "admin", Consumer: true}, {Name: "web", Path: "web", Consumer: true}}
 	qAdmin := &ir.Emit{Target: ir.TargetGo, Dir: "admin/q"}
 	rLib := &ir.Emit{Target: ir.TargetGo, Dir: "lib/r"}

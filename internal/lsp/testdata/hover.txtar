@@ -6,7 +6,7 @@ shown: Int = " is 28 units, 34 bytes), a parameter, an enum member; null where n
 layer file the value is the base value, labelled so (§8.4 Features). TestHoverCap: 4,096 bytes.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

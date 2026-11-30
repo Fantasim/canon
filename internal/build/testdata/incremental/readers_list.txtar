@@ -3,7 +3,7 @@ records: a list built from two entries, a map whose value is the third, and one 
 a.items is not alone, and stage C meets each shared record once, as a cold run does.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

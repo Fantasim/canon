@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	linkProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    resource: \"../Resource\"\n  }\n}\n"
+	linkProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    resource: \"../Resource\"\n  }\n}\n"
 	pwnedSource = "/// A.\npackage a\n\n/// Pwned.\n@text(\"pwned.txt\")\nexport fn pwned() -> String { return \"pwned\\n\" }\n\n" +
 		"emit text { out: \"@resource/Server/Evil.png\" }\n"
 	noteSource = "/// A.\npackage a\n\n/// Note.\n@text(\"note.txt\")\nexport fn note() -> String { return \"n\\n\" }\n\n"
@@ -91,7 +91,7 @@ func TestBuildRefusesDirectoryLink(t *testing.T) {
 // API.md B1d, DECISIONS 342: the directory of a root outside the project and what is above it
 // may be links: a root placed through a link, in a project opened through a link (macOS's /var), is written.
 func TestBuildThroughLinkedRootAndProject(t *testing.T) {
-	project := "project acme {\n  canon: \"0.1\"\n  roots {\n    resource: \"../res\"\n  }\n}\n"
+	project := "project acme {\n  canon: \"0.2\"\n  roots {\n    resource: \"../res\"\n  }\n}\n"
 	files := map[string]string{"p/project.canon": project, "p/a/a.canon": noteSource + "emit text { out: [\"@resource/notes\", \"gen\"] }\n", "Resource/notes/keep.txt": "keep"}
 	tmp := linkTree(t, files, "res", "Resource")
 	if err := os.Symlink("p", filepath.Join(tmp, "plink")); err != nil {

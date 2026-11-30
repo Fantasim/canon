@@ -25,7 +25,7 @@ const (
 
 // placeLaw is placeSrc with one element file per collection.
 var placeLaw = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/d/d.canon":     file(placeSrc),
 	"law/d/ts/x/a.json": file(placeElem), "law/d/us/x/a.json": file(placeElem), "law/d/ks/x/a.json": file(placeKeyed),
 	"law/d/ls/a.json": file(placeKeyed), "law/d/xs/a.json": file("1\n"), "law/d/rs/a.json": file(placeElem),

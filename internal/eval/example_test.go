@@ -43,7 +43,7 @@ let squares: [Int] = [n * n for n in 1..=4]
 	files := []*syntax.File{syntax.Parse(src, syntax.FileSource, diag.NewBag(fs, ""))}
 	bags := check.Bags{}
 	fold := eval.NewFolder(bags, eval.Options{})
-	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 1}), files, bags, fold)
+	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 2}), files, bags, fold)
 	ev := eval.New(prog, served{}, bags, eval.Options{})
 	ev.UseFolder(fold)
 	for _, name := range []string{"FARM_MAX_MODELS", "maxModels", "squares"} {
@@ -89,7 +89,7 @@ amend config {
 		files = append(files, syntax.Parse(src, syntax.FileSource, diag.NewBag(fs, "")))
 	}
 	bags, opt := check.Bags{}, eval.Options{Layers: []string{"louis"}}
-	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 1}), files, bags, eval.NewFolder(bags, opt))
+	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 2}), files, bags, eval.NewFolder(bags, opt))
 	ev := eval.New(prog, served{}, bags, opt)
 	config, _ := ev.Force(ctx, eval.Root{Pkg: "studio", Name: "config"})
 	port := config.(*value.Record).Fields[0].(*value.Record).Fields[0]
@@ -128,7 +128,7 @@ let price: Price = { unit: 3 }
 `))
 	files := []*syntax.File{syntax.Parse(src, syntax.FileSource, diag.NewBag(fs, ""))}
 	bags := check.Bags{}
-	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 1}), files, bags, eval.NewFolder(bags, eval.Options{}))
+	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 2}), files, bags, eval.NewFolder(bags, eval.Options{}))
 	ev := eval.New(prog, served{}, bags, eval.Options{})
 	recv, _ := ev.Force(ctx, eval.Root{Pkg: "shop", Name: "price"})
 	times := prog.Info.Defs[files[0].Decls[0].(*syntax.RecordDecl).Body.Items[1].(*syntax.FnDecl).Name]
@@ -172,7 +172,7 @@ entry animals.owl { legs: 1 + 1 }
 		files = append(files, syntax.Parse(src, syntax.FileSource, diag.NewBag(fs, "")))
 	}
 	bags := check.Bags{}
-	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 1}), files, bags, eval.NewFolder(bags, eval.Options{}))
+	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 2}), files, bags, eval.NewFolder(bags, eval.Options{}))
 	memo := eval.NewMemo()
 	for range 2 {
 		ev := eval.New(prog, served{}, bags, eval.Options{})

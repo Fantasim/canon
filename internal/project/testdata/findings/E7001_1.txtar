@@ -1,7 +1,7 @@
 WIRE.md §2.1, §2.2: absolute, backslashed, empty-segment and escaping paths.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     services: "../.."
   }

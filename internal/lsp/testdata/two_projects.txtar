@@ -3,7 +3,7 @@ Both projects load one shared JSON file through a root: its diagnostics are the 
 both, merged in one publication; fixing one project's buffer leaves the other's finding.
 -- p1/project.canon --
 project one {
-  canon: "0.1"
+  canon: "0.2"
 
   roots {
     shared: "../shared"
@@ -17,7 +17,7 @@ package a
 let xs: [Int] = load("@shared/x.json")
 -- p2/project.canon --
 project two {
-  canon: "0.1"
+  canon: "0.2"
 
   roots {
     shared: "../shared"

@@ -8,13 +8,13 @@ import (
 )
 
 const (
-	roleProject = "project acme {\n  canon: \"0.1\"\n  languages: [en, fr]\n}\n"
+	roleProject = "project acme {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n"
 	roleBase    = "/// P.\npackage d\n\n/// A.\nlet a: Int = 1\n"
 	roleLayer   = "package d\nlayer dev\n\namend a {\n  value: 2\n}\n"
 	roleLayerLs = "package d\nlayer dev\namend a {\n  value:2\n}\n"
 	roleTrans   = "package d\ntranslation fr\n\nGlobal.price \"Prix\"\n"
 	roleTransLs = "package d\ntranslation fr\nGlobal.price    \"Prix\"\n"
-	roleOpening = "project demo {\n  canon: \"0.1\"\n}\n"
+	roleOpening = "project demo {\n  canon: \"0.2\"\n}\n"
 )
 
 // roleFiles is a package holding a source, a layer file and a translation file.

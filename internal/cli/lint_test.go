@@ -14,7 +14,7 @@ import (
 
 // lintProject is a project whose one record keeps two legacy prefixes, each with a fix.
 var lintProject = map[string]string{
-	"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+	"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 	"a/a.canon":     "/// A.\npackage a\n\n/// A unit.\nrecord Unit {\n  /// Health.\n  dwHealth: Int\n  /// Mana.\n  dwMana: Int = 0\n}\n\n/// The units.\nlet units: [Unit] = [{ dwHealth: 3 }]\n",
 }
 

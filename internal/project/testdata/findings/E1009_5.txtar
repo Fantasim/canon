@@ -1,7 +1,7 @@
 DECISIONS 439: an out_templates root that is declared but written as a string reads "write it as a word", not "is not a declared root".
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "../admin"
   }

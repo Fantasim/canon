@@ -18,7 +18,7 @@ import (
 // a; v has a layer file of its own.
 func scopeLaw() map[string][]byte {
 	return map[string][]byte{
-		"/law/project.canon": []byte("project acme {\n  canon: \"0.1\"\n}\n"),
+		"/law/project.canon": []byte("project acme {\n  canon: \"0.2\"\n}\n"),
 		"/law/a/a.canon":     []byte("/// A.\npackage a\n\n/// Xs.\nlet xs: [Int] = load(\"../data/x.json\")\n\n/// N.\nlet n: Int = 1\n"),
 		"/law/data/x.json":   []byte("[1, 2]\n"),
 		"/law/r/r.canon": []byte("/// R.\npackage r\n\n/// Never called.\nfn never() -> [Int] {\n  load(\"../data/x.json\")\n}\n\n" +
@@ -168,7 +168,7 @@ func TestRevisionNamedMissingLock(t *testing.T) {
 // one Project's revision is that of a fresh one over the same files.
 func TestRevisionAfterRootMove(t *testing.T) {
 	canonAt := func(dir string) []byte {
-		return []byte("project acme {\n  canon: \"0.1\"\n\n  roots {\n    src: \"" + dir + "\"\n  }\n}\n")
+		return []byte("project acme {\n  canon: \"0.2\"\n\n  roots {\n    src: \"" + dir + "\"\n  }\n}\n")
 	}
 	files := map[string][]byte{
 		"/law/project.canon": canonAt("../one"),
@@ -242,7 +242,7 @@ func TestSharedHeaderFindingsPerPackage(t *testing.T) {
 		return []byte("/// " + pkg + ".\npackage " + pkg + "\n\nlocal let m = load.defines(\"../data/h.h\")\n\n/// V.\nlet v: Int = m.Y.value\n\n/// N.\nlet n: Int = 1\n")
 	}
 	files := map[string][]byte{
-		"/law/project.canon": []byte("project acme {\n  canon: \"0.1\"\n}\n"),
+		"/law/project.canon": []byte("project acme {\n  canon: \"0.2\"\n}\n"),
 		"/law/data/h.h":      []byte("#define X 1\n#define X 2\n#define Y 3\n"),
 		"/law/f/f.canon":     user("f"),
 		"/law/g/g.canon":     user("g"),
@@ -273,7 +273,7 @@ func TestEditAffectsAssetRoot(t *testing.T) {
 	for _, root := range []string{"../a/items", "ln"} {
 		dir := t.TempDir()
 		linksWrite(t, dir, map[string]string{
-			"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+			"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 			"a/a.canon": "/// A.\npackage a\n\n/// An item.\nrecord Item {\n  /// N.\n  n: Int\n}\n\n" +
 				"/// Items.\n@files(\"items/{id}.canon\")\nlet items: table Item = {}\n",
 			"a/items/axe.canon": "package a\n\nentry items.axe {\n  n: 1\n}\n",
@@ -310,7 +310,7 @@ func codesOf(findings []Finding) []string {
 func TestEditLeavesOtherLocks(t *testing.T) {
 	bLock := []byte("# canon.lock v1\ntable  b.things  t2\ntable  b.things  t1\n")
 	files := map[string][]byte{
-		"/law/project.canon": []byte("project acme {\n  canon: \"0.1\"\n}\n"),
+		"/law/project.canon": []byte("project acme {\n  canon: \"0.2\"\n}\n"),
 		"/law/a/a.canon": []byte("/// A.\npackage a\n\n/// An item.\nrecord Item {\n  /// V.\n  v: Int\n}\n\n" +
 			"/// Items.\nlet items: stable table Item = {\n  i1 { v: 1 }\n}\n"),
 		"/law/a/canon.lock": []byte("# canon.lock v1\ntable  a.items  i1\n"),

@@ -122,7 +122,7 @@ let lists: [[Slot]] = [[{ n: 3, to: b }]]
 func graphFixture(t *testing.T, extra string, more mapFS) fixture {
 	t.Helper()
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/g/g.canon":     file(graphG + extra),
 		"law/g/d.json":      file("[\"a\", \"zz\"]\n"),
 	}

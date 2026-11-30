@@ -13,7 +13,7 @@ const dirTestRoot = "/law"
 
 // lawFS is a project under dirTestRoot holding files, keyed by project-relative path.
 func lawFS(files map[string]string) roFS {
-	fsys := roFS{"law/project.canon": srcFile("project acme {\n  canon: \"0.1\"\n}\n")}
+	fsys := roFS{"law/project.canon": srcFile("project acme {\n  canon: \"0.2\"\n}\n")}
 	for _, name := range slices.Sorted(maps.Keys(files)) {
 		fsys["law/"+name] = srcFile(files[name])
 	}

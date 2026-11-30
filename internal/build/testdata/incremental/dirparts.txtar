@@ -8,7 +8,7 @@ loads a plain list, whose elements' paths are indexes: a failing check and a val
 Package d loads records holding an applied record, given and defaulted, never kept apart.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 
   roots {
     resource: "resource"

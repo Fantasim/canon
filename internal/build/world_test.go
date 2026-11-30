@@ -63,7 +63,7 @@ func writeFindings(b *strings.Builder, prefix string, fs []diag.Finding) {
 }
 
 const (
-	vectorsProject = "project acme {\n  canon: \"0.1\"\n}\n"
+	vectorsProject = "project acme {\n  canon: \"0.2\"\n}\n"
 	vectorsLib     = `/// A.
 package a
 

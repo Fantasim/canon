@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	outProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n  }\n  go_module {\n    out: \"example.com/out\"\n  }\n}\n"
+	outProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n  go_module {\n    out: \"example.com/out\"\n  }\n}\n"
 	jsonSource = "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n\nemit json { out: \"@out/\" }\n"
 	goSource   = "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n\nemit go { out: \"@out/g\", package: \"g\", mode: baked }\n"
 )

@@ -3,7 +3,7 @@ self.id runs on lr, a value that is not an entry: E4003 at the selection, and th
 E5001. On ta's entry the check holds, silently.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

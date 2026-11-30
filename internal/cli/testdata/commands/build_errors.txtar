@@ -3,7 +3,7 @@ CLI.md §3.4: a check error blocks every output; canon build reports it and exit
 build
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

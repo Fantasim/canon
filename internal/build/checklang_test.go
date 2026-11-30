@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	langProject = "project acme {\n  canon: \"0.1\"\n  languages: [en, fr]\n}\n"
+	langProject = "project acme {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n"
 	langA       = `/// A.
 package a
 

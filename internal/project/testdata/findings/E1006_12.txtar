@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1 (DECISIONS 380): tiers given as a list, not a map.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   tiers: [a, b]
 }
 -- findings.txt --

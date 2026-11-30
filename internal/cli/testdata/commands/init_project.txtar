@@ -16,7 +16,7 @@ The law.
 project.local.canon
 [file law/project.canon]
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {}
   languages: [en]
 }

@@ -4,7 +4,7 @@ and one written type whose names end in distinct numbers. A field of another wri
 single numbered field, is no sibling.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

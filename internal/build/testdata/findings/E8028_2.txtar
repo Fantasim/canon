@@ -1,7 +1,7 @@
 DECISIONS 343, CODEGEN.md §2.9: --only-root when the build would write a canon.outputs (a text emit elsewhere, never listed yet): E8028 naming it, and nothing is written.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
     admin: "../admin"

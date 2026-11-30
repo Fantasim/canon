@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	copiesProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    east: \"east\"\n    west: \"west\"\n  }\n" +
+	copiesProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    east: \"east\"\n    west: \"west\"\n  }\n" +
 		"  go_module {\n    east: \"example.com/east\"\n    west: \"example.com/west\"\n  }\n}\n"
 	copiesB = "/// B.\npackage b\n\n/// A colour.\nenum Tone { red, blue }\n\n" +
 		"emit go { out: [\"@east/b/\", \"@west/b/\"] }\n" +

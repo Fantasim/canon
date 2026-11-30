@@ -4,7 +4,7 @@ is never evaluated; a memoized analysis's cause re-run starts where phase 2 left
 and finds the cold analysis's causes, none for `half` then.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

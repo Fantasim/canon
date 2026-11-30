@@ -8,7 +8,7 @@ branch binds its argument (TYPES.md §11.1); an entry whose waiting field is nee
 itself (its discriminant's default reads it) is E4301 at the ref closing the cycle.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

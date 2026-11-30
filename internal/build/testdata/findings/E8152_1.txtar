@@ -1,7 +1,7 @@
 WIRE.md §8.1: two emits of two packages writing one file collide.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

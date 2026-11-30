@@ -9,12 +9,12 @@ import (
 	"github.com/fantasim/canonlang/internal/source"
 )
 
-// GRAMMAR.md §7.1, NFR-03: this compiler reads 0.1 only; another minor or major is refused.
+// GRAMMAR.md §7.1, NFR-03: this compiler reads 0.2 only; 0.1 is retired (DECISIONS 568); another minor or major is refused.
 func TestVersions(t *testing.T) {
-	if got := project.SupportedVersions(); !slices.Equal(got, []project.Version{{Major: 0, Minor: 1}}) {
+	if got := project.SupportedVersions(); !slices.Equal(got, []project.Version{{Major: 0, Minor: 2}}) {
 		t.Errorf("SupportedVersions() = %v", got)
 	}
-	for _, v := range []project.Version{{Major: 0, Minor: 2}, {Major: 1, Minor: 1}, {Major: 0, Minor: 0}} {
+	for _, v := range []project.Version{{Major: 0, Minor: 1}, {Major: 1, Minor: 2}, {Major: 0, Minor: 0}} {
 		if v.Supported() {
 			t.Errorf("%s is supported", v)
 		}
@@ -26,7 +26,7 @@ func TestVersions(t *testing.T) {
 
 // GRAMMAR.md §7.1: lookups by root name; an empty Languages still has a source language.
 func TestLookups(t *testing.T) {
-	p := project.New("acme", project.Version{Minor: 1})
+	p := project.New("acme", project.Version{Minor: 2})
 	p.Roots = []project.Root{{Name: "a", Path: "x"}, {Name: "b", Path: "y"}}
 	p.GoModules = []project.GoModule{{Root: "b", Module: "example.com/b"}}
 	p.Studio = project.Package{Path: "studio"}
@@ -48,7 +48,7 @@ func TestLookups(t *testing.T) {
 // meta/decisions/log-2026-09-24.md "load.dir round 2": RootDirs is every declared root's
 // resolved directory, sorted, --root overrides applied.
 func TestLayoutRootDirs(t *testing.T) {
-	p := project.New("acme", project.Version{Minor: 1})
+	p := project.New("acme", project.Version{Minor: 2})
 	p.Roots = []project.Root{{Name: "b", Path: "y"}, {Name: "a", Path: "x"}}
 	layout, ok := project.NewLayout(p, "/proj", map[string]string{"a": "/elsewhere/x"}, diag.NewBag(nil, ""))
 	if !ok {
@@ -62,8 +62,8 @@ func TestLayoutRootDirs(t *testing.T) {
 // GRAMMAR.md §7, §9.1: Load keeps the declaration's doc comment text, "" for none.
 func TestLoadDoc(t *testing.T) {
 	for text, want := range map[string]string{
-		"/// The law.\n/// Two lines.\nproject a {\n  canon: \"0.1\"\n}\n": "The law.\nTwo lines.",
-		"project a {\n  canon: \"0.1\"\n}\n":                               "",
+		"/// The law.\n/// Two lines.\nproject a {\n  canon: \"0.2\"\n}\n": "The law.\nTwo lines.",
+		"project a {\n  canon: \"0.2\"\n}\n":                               "",
 	} {
 		set := &source.FileSet{}
 		src, _ := set.Add(project.FileName, "/p/project.canon", []byte(text))

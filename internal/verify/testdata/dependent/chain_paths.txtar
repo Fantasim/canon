@@ -27,7 +27,7 @@ local let bad: [Int?] = [none]
 let full: Thing = { k: one, p: [good, bad, good, good, good, good, good, good, good, good, bad] }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3802]  a/a.canon:19:26

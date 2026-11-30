@@ -6,7 +6,7 @@ Result: the sibling is never resolved, type-checked or IR-built.
 a.b
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

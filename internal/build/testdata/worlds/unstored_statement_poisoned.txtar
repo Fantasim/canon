@@ -3,7 +3,7 @@ stores is judged at the end of the test; its where reads the poisoned limit, so 
 naming it, whichever test forced limit first.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

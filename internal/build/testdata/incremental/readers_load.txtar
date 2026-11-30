@@ -3,7 +3,7 @@ b loads rows whose default reads an entry of a.items, so the loaded value holds 
 while b's load decodes. a.items is not alone, and stage C meets the entry once, as cold.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 
   roots {
     resource: "resource"

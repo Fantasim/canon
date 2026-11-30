@@ -22,7 +22,7 @@ const (
 func TestEditRefusesOverlaidLink(t *testing.T) {
 	dir := t.TempDir()
 	linksWrite(t, dir, map[string]string{
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 		"a/a.canon":     overlayLinkA,
 		"b/b.canon":     "/// B.\npackage b\n\n/// Numbers.\nlet xs: [Int] = load(\"b.json\")\n",
 		"b/b.json":      sweepJSON0,

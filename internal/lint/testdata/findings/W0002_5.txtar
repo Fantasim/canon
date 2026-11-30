@@ -3,7 +3,7 @@ importer of its package is not loaded the numbered siblings are not reported as 
 and loads a.R, and only a is selected.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- select --
 a

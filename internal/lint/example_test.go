@@ -13,7 +13,7 @@ import (
 // and the edit request that fixes each one a request can fix.
 func ExampleRun() {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon":     file("package a\n\nrecord R {\n  dwCount: Int\n}\n"),
 	}
 	p, err := build.Open(fsys, "/law", build.Options{})

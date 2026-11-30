@@ -14,7 +14,7 @@ const (
 	collideA = "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n\n/// Fed.\nlet fed: String = load.text(\"@out/%s\")\n\n" +
 		"emit json { out: \"@out/\", values: [v] }\n"
 	collideB = "/// B.\npackage b\n\n/// W.\nlet w: Int = 2\n\nemit json { out: \"@out/%s\", values: [w] }\n"
-	collideP = "project acme {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n  }\n}\n"
+	collideP = "project acme {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n}\n"
 )
 
 // DECISIONS 355 and 341: a check names the files of json emits sharing a directory, for E8152 and

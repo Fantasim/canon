@@ -50,7 +50,7 @@ func touchedSource(n int) string {
 func touchTree(t *testing.T, dir string) {
 	t.Helper()
 	for name, text := range map[string]string{ //canon:unordered each file written on its own
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n", "a/a.canon": touchedSource(0),
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n", "a/a.canon": touchedSource(0),
 		"a/data/r1.json": "{\"n\": 1}\n", "a/icons/a.png": "",
 	} {
 		abs := filepath.Join(dir, filepath.FromSlash(name))
@@ -186,7 +186,7 @@ func packagesOf(reqs []writelock.Request) []string {
 func settleTree(t *testing.T, dir string) {
 	t.Helper()
 	for name, text := range map[string]string{ //canon:unordered each file written on its own
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 		"a/a.canon":     "/// A.\npackage a\n\nimport b\n\n/// W.\nlet w: Int = b.v\n\nemit json { out: \"out/\", values: [w] }\n",
 		"b/b.canon":     bSource(2),
 	} {

@@ -14,7 +14,7 @@ import (
 // E1602 (VIEWMODEL.md G8).
 func Example() {
 	fsys := mapFS{
-		"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.2\"\n}\n")},
 		"law/a/a.canon": &fstest.MapFile{Data: []byte(
 			"package a\n\nlocal record Item {\n  label: String\n}\n\nview Item {\n  colour \"Colour\"\n}\n")},
 	}

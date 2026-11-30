@@ -1,7 +1,7 @@
 CODEGEN.md §2.1 "Templates", DECISIONS 215, 269, 439: without package, the default Go package is the last element of each expansion; templates of two roots ending in different elements are E8009 outPackage.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "admin"
     web: "web"

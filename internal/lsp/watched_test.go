@@ -18,7 +18,7 @@ import (
 // watchedLaw is a project whose loaded file is in error, then fixed keeping its size.
 const watchedLaw = `-- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

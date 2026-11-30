@@ -3,7 +3,7 @@ literal that nothing stores is judged inside its reads: its where reads the pois
 expect fails naming it, whichever test forced limit first.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

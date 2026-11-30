@@ -3,7 +3,7 @@ translated method stops at a hard error before its call; check and build alike r
 `stopped`, naming the test, and no finding of the test itself.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

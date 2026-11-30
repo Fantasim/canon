@@ -9,7 +9,7 @@ path (a record field's default, `ws[shield]` and `ws.shield`) cannot name each i
 (DECISIONS 285), so `ws[shield]` answers C's entry and `ws.shield` null, as before.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

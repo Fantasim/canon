@@ -69,7 +69,7 @@ type gen struct {
 
 func (g *gen) model() *vm.ViewModel {
 	m := &vm.ViewModel{
-		Schema: "canon-vm/1", Package: g.name("pkg"), Language: "0.1",
+		Schema: "canon-vm/1", Package: g.name("pkg"), Language: "0.2",
 		Requires: []string{}, Findings: []vm.Finding{},
 		Types: map[string]vm.TypeDef{}, Views: map[string]vm.View{}, Values: map[string]vm.Value{},
 		Usage: map[string]vm.Usage{}, Search: map[string]vm.SearchIndex{}, Assets: map[string]vm.Asset{},

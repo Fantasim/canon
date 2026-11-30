@@ -1,7 +1,7 @@
 CODEGEN.md §2.1 "Copies", §2.4 "Stray generated files", DECISIONS 229, 356: a build of a alone judges a's directory against every entry of a foreign out list, however many options the emit has: b's badge.json, written by the first of b's two copies, is b's, not a stray; old.json, which no emit writes, is.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
     other: "other"

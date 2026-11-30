@@ -13,7 +13,7 @@ import (
 // ownersFS holds r, which lists every JSON file below items/, and s, which reads nothing there.
 func ownersFS() fstest.MapFS {
 	return fstest.MapFS{
-		"law/project.canon":  {Data: []byte("project a {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon":  {Data: []byte("project a {\n  canon: \"0.2\"\n}\n")},
 		"law/r/r.canon":      {Data: []byte("/// R.\npackage r\n\n/// All.\nlet all: [Int] = load.dir(\"../items/**/*.json\")\n")},
 		"law/s/s.canon":      {Data: []byte("/// S.\npackage s\n\n/// N.\nlet n: Int = 1\n")},
 		"law/items/a/1.json": {Data: []byte("1\n")},

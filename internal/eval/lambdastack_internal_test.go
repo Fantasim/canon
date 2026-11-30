@@ -82,6 +82,6 @@ func lambdaStackProgram(t *testing.T) (*check.Program, *Evaluator) {
 	}
 	files := []*syntax.File{syntax.Parse(src, syntax.FileSource, diag.NewBag(fs, ""))}
 	bags := check.Bags{}
-	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 1}), files, bags, NewFolder(bags, Options{}))
+	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 2}), files, bags, NewFolder(bags, Options{}))
 	return prog, New(prog, nil, bags, Options{})
 }

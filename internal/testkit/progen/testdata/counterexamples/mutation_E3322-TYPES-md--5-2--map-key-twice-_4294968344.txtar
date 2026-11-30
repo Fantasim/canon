@@ -57,7 +57,7 @@ test "quantity follows the attachment" {
 }
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

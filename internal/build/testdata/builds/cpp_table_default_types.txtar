@@ -1,7 +1,7 @@
 CODEGEN.md §5.13, DECISIONS 386: a types-mode cpp decoder builds a non-empty table default (its rows records) with the baked filler's statements: check reports nothing and the build writes the C++ (formerly E8019 RecordDefault).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

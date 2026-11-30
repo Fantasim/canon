@@ -1,7 +1,7 @@
 SPEC §3.1 (DECISIONS 343): a consumer root is optional too: absent on this machine, it is no E1013, and the project opens.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "../admin"
     src: "../src"

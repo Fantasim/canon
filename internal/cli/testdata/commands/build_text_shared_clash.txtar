@@ -3,7 +3,7 @@ CODEGEN.md §2.9, WIRE.md §8.1, DECISIONS 326: one path written by two packages
 build
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

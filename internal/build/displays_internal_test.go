@@ -13,7 +13,7 @@ import (
 // twoDisplays is a project reaching data/x.json as data/x.json (a) and @data/x.json (b), and
 // data/p1.json through data (c) and through the link to it (d).
 var twoDisplays = map[string]string{
-	"project.canon": "project acme {\n  canon: \"0.1\"\n  roots {\n    data: \"data\"\n  }\n}\n",
+	"project.canon": "project acme {\n  canon: \"0.2\"\n  roots {\n    data: \"data\"\n  }\n}\n",
 	"data/x.json":   "[1, 2]\n",
 	"data/p1.json":  "{\"id\": \"p1\", \"v\": 1}\n",
 	"a/a.canon":     "/// A.\npackage a\n\n/// Xs.\nlet xs: [Int] = load(\"../data/x.json\")\n",

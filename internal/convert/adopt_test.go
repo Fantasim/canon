@@ -11,7 +11,7 @@ import (
 
 // CLI.md §3.10 step 4, DECISIONS 269.
 func TestAdoptOut(t *testing.T) {
-	p := project.New("acme", project.Version{Major: 0, Minor: 1})
+	p := project.New("acme", project.Version{Major: 0, Minor: 2})
 	p.Roots = []project.Root{{Name: "game", Path: "../game"}, {Name: "gen", Path: "gen"}, {Name: "web", Path: "../web"}}
 	for _, c := range []struct {
 		name   string

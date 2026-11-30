@@ -1,7 +1,7 @@
 DECISIONS 278, 289, 323; CODEGEN.md §2.8: a ts data emit holding, in a plain field, a record that another package emits rows of (b's table) in a baked ts emit builds: a reads b's record with its own reader, and the row record's interface declares id? and retired? (formerly E8018 at a's emit and E8019 ForeignDataRecord at the field).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

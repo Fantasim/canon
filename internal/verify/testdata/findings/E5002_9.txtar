@@ -26,7 +26,7 @@ record Box {
 let box: Box = { xs: [{ name: "a" }, { name: "b" }] }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E5002]  a/a.canon:22:23

@@ -2,7 +2,7 @@ ADR-0003, EVALUATION.md §5, CONFORMANCE.md §6.5; DECISIONS 515: a value first 
 verified through the vector's evaluator, whose ref targets stay out of the run's shared index.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

@@ -1,7 +1,7 @@
 DECISIONS 343: --only-root for a consumer root absent on this machine whose parent is missing too, so it cannot be created: E1013 in the variant of project.canon, which places it; nothing written, no directory created.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "../nowhere/admin"
   }

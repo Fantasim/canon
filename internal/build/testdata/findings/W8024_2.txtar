@@ -1,7 +1,7 @@
 CODEGEN.md §2.4, §2.9 (DECISIONS 332): project.local.canon places the optional root @src where nothing is; its two text files are skipped, counted in one W8024 naming that path, at its line there.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     src: "../Source"
   }

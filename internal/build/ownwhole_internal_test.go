@@ -12,7 +12,7 @@ import (
 // the cut the analysis reports as it was.
 func TestOwnWholePastTheCut(t *testing.T) {
 	fsys := roFS{
-		"law/project.canon": srcFile("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": srcFile("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon":     srcFile("/// A.\npackage a\n\n/// X.\nlet x: Int(1..) = 0\n\n/// Y.\nlet y: Int(1..) = 0\n"),
 	}
 	p, err := Open(fsys, "/law", Options{MaxFindings: 1})
@@ -38,7 +38,7 @@ func TestOwnWholePastTheCut(t *testing.T) {
 // package only imported included past its cut, and reading it leaves every bag's cut as it was.
 func TestResultWholeImportedPastTheCut(t *testing.T) {
 	fsys := roFS{
-		"law/project.canon": srcFile("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": srcFile("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon":     srcFile("/// A.\npackage a\n\nimport b\n\n/// S.\nlet s: Int = b.x + b.y\n"),
 		"law/b/b.canon":     srcFile("/// B.\npackage b\n\n/// X.\nlet x: Int(1..) = 0\n\n/// Y.\nlet y: Int(1..) = 0\n"),
 	}

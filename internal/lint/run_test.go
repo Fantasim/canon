@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	projectSource = "project acme {\n  canon: \"0.1\"\n}\n"
+	projectSource = "project acme {\n  canon: \"0.2\"\n}\n"
 	manyFields    = 1001 // one past the findings a package keeps (API.md F7)
 	keptFindings  = 1000
 )

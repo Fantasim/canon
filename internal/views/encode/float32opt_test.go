@@ -59,7 +59,7 @@ func TestValueFloat32Optional(t *testing.T) {
 	}
 	files := []*syntax.File{syntax.Parse(src, syntax.FileSource, diag.NewBag(fs, ""))}
 	bags := check.Bags{}
-	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 1}), files, bags, eval.NewFolder(bags, eval.Options{}))
+	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 2}), files, bags, eval.NewFolder(bags, eval.Options{}))
 	ev := eval.New(prog, served{}, bags, eval.Options{})
 	for _, c := range []struct{ root, want string }{
 		{"o", "0.1"},

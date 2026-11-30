@@ -22,7 +22,7 @@ const (
 	e2eProjFile = "project.canon"
 	e2eGoSuffix = ".go"
 	// e2eFeatures is the project a lifted case runs in: its `@features` root is gen, a go_module root.
-	e2eFeatures = "project demo {\n  canon: \"0.1\"\n  roots {\n    features: \"gen\"\n  }\n  go_module {\n    features: \"example.com/gen\"\n  }\n}\n"
+	e2eFeatures = "project demo {\n  canon: \"0.2\"\n  roots {\n    features: \"gen\"\n  }\n  go_module {\n    features: \"example.com/gen\"\n  }\n}\n"
 )
 
 // TestSharedRecordsBuild is DECISIONS 320 and 323 end to end (CODEGEN.md §2.2, §2.8, §5.14): a package holds another package's records, variants, cases, dependent types and tables in every target and in every mode its generators build; `canon check` and `canon build` report the same findings, the build never fails where check passed, and a clean build's Go vets, its C++ and its TypeScript compile; findings.txt is the build's findings.

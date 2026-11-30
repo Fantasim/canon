@@ -13,7 +13,7 @@ import (
 func TestUnselectedImportNoW1701OrW1640(t *testing.T) {
 	ctx := context.Background()
 	fsys := roFS{
-		"law/project.canon": srcFile("project acme {\n  canon: \"0.1\"\n  languages: [en, fr]\n}\n"),
+		"law/project.canon": srcFile("project acme {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n"),
 		"law/b/b.canon":     srcFile("/// B.\npackage b\n\n/// M.\nlet m: Int = 1\n\nemit view { out: \"out/b.view.json\" }\n"),
 		"law/a/a.canon":     srcFile("/// A.\npackage a\n\nimport b\n\n/// N.\nlet n: Int = b.m\n"),
 	}

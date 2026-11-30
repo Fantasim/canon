@@ -1,7 +1,7 @@
 The verdict matrix TestLayerVerdictMatrix runs (orchestrator ruling EVAL-AMENDNOTE round 6): a dev layer amends server.port at the top level and cfg.server inside cfg; url re-derives from the port, host does not. Set, Reset and Remove on url, host, port and tag, top level and nested, with dev active and edited (A), inactive and edited (B), and active under a base edit (C): the verdicts, the writes and whether the Undo restores the files, which F11's layer on a re-derived default never changes.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

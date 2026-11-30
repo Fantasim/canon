@@ -3,7 +3,7 @@ identity runs once per identity of an instance: lr has none and equals j2's entr
 both checks, bare self and self through a method, fail at j1[y] alone.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

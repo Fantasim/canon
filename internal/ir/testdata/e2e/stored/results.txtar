@@ -1,7 +1,7 @@
 WIRE.md §5.11 (WIR-09), decision 128, EVALUATION.md §2.3: a stored export fn whose result is a record or case with stored export fns of its own carries their `$` keys, so stage E precomputes them on the result: a precomputed method, a lookup method, a package fn, a case's method, and in `f`, json only, a result of another package's record (decision 194). Package `a` is baked for json, Go and ts, `d` is data for json, Go, C++ and ts, `e` embedded for json and ts; each builds with no finding and its code compiles. json.golden is every emitted json file, path first.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

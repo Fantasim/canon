@@ -2,7 +2,7 @@ TYPES.md §9.3, EVALUATION.md §7.1, log-2026-11-01 "NOTENTRY report": a Row hel
 table's entry is no entry itself: the check reading self.id on it is E4003 at the selection.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

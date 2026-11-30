@@ -10,7 +10,7 @@ import (
 // DECISIONS 343: an output lies under a consumer root by location, the closest consumer root
 // holding its directory, whichever root its out names; a root that is no consumer root is none.
 func TestConsumerRoot(t *testing.T) {
-	p := project.New("acme", project.Version{Major: 0, Minor: 1})
+	p := project.New("acme", project.Version{Major: 0, Minor: 2})
 	admin, inner := rootAt("admin", "../admin", 10), rootAt("inner", "../admin/x/inner", 20)
 	admin.Consumer, inner.Consumer = true, true
 	p.Roots = []project.Root{admin, inner, rootAt("sub", "../admin/sub", 30), rootAt("web", "../web", 40)}

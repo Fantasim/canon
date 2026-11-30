@@ -7,7 +7,7 @@ pkgs: svc
 {"ops": [{"op": "set", "path": "config.server.port", "value": 9000}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- svc/svc.canon --
 package svc

@@ -11,7 +11,7 @@ import (
 
 // wayLaw is a record whose fields layers give by loads, expressions and literals.
 var wayLaw = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon": file("/// A.\npackage a\n\n/// A row.\nrecord E {\n  /// V.\n  v: Int = 0\n}\n\n" +
 		"/// A group.\nrecord W {\n  /// Rows.\n  sub: table E = { one { v: 1 } }\n  /// More rows.\n  t2: table E = { one { v: 1 } }\n  /// One.\n  e: E = { v: 1 }\n}\n\n" +
 		"/// A span.\nrecord G {\n  /// No literal states it.\n  rg: Range = 0..3\n  /// N.\n  n: Int = 0\n}\n\n" +

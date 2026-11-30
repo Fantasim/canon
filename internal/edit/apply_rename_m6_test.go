@@ -10,7 +10,7 @@ import (
 
 // renameM6 is a project where a field renamed sits between declarations it does not touch.
 var renameM6 = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon": file("package a\n\n/// An item.\nrecord Item {\n  /// How many.\n  count: Int\n}\n\n// Kept as written.\n/// Untouched.\n" +
 		"const LIMIT = 3\n\n/// The items.\nlet items: [Item] = [{ count: 1 }]\n"),
 }

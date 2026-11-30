@@ -26,7 +26,7 @@ let fine: Box = { wait: 2s, steps: [1m], byName: { "a": 3s } }
 emit json { out: "@web/json/" }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     web: "web"
   }

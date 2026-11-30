@@ -3,7 +3,7 @@ CLI.md §3.15: a request file that does not exist is a usage error, exit 2.
 edit missing.json
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

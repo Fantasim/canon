@@ -1,7 +1,7 @@
 DECISIONS 439: an out_templates target that is an emit target but written as a string reads "write it as a word", not "is not an emit target".
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "../admin"
   }

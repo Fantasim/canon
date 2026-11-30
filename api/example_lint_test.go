@@ -9,7 +9,7 @@ import (
 
 // lintLaw is a project whose one record keeps a legacy prefix in a field name (API.md L2).
 var lintLaw = map[string][]byte{
-	"/law/project.canon":     []byte("project acme {\n  canon: \"0.1\"\n}\n"),
+	"/law/project.canon":     []byte("project acme {\n  canon: \"0.2\"\n}\n"),
 	"/law/units/units.canon": []byte("package units\n\nrecord Unit {\n  dwHealth: Int\n}\n\nlet units: [Unit] = [{ dwHealth: 3 }]\n"),
 }
 

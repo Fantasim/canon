@@ -1,7 +1,7 @@
 CODEGEN.md §2.1, §2.2, §2.8, §2.9, §5.13, WIRE.md §8.5: a project of go types-mode emits that stage E passes builds, each emit written as two copies under roots with different go_module paths; package a's @text fns render JSON files, which its public decoders read back (gen/go/a/roundtrip_test.go): a none marker, an absent optional, a `T? = d` holding none written null, enums by wire value and by code, maps keyed by enums, records nested and of another package, a keyed list of full rows, a nested table with a retired entry, pairs, bits, `int`, a path, an inline variant, a dependent field, a load.defines ref, units, sized integers, defaults of every constant kind (records and variants of its own package and another's included); then every §5.13 failure kind with its JSON path; WIRE.md §3.1-§3.2's byte rules (UTF-8, duplicate keys, unpaired surrogates, nesting deeper than 512); jsonDuration against exact arithmetic and in linear time; fields named like imports (utf8, json); and a benchmark.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
     other: "other"

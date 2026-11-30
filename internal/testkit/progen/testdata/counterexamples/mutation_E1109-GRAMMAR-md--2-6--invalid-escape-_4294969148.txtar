@@ -10,7 +10,7 @@ want E1109 teamboard/taxonomy.canon 2534 2536 check
 failure extra [E3205 teamboard/taxonomy.canon:90:37 "\"\\\\q2:2\" does not match /^[1-9]:[1-9]$/"] besides [E1109 teamboard/taxonomy.canon:90:38 "invalid escape sequence \"\\q\""]
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

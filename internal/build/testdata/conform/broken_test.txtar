@@ -3,7 +3,7 @@ method has an error (return in a test, E1135), so its calls cannot be known: onl
 reported, no E9008 cascade, in check and build alike.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

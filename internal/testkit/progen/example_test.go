@@ -10,7 +10,7 @@ import (
 // A project in memory is checked; a mutation site's finding starts in its focus edit.
 func Example() {
 	p := progen.NewProject()
-	p.Set("project.canon", []byte("project p {\n  canon: \"0.1\"\n}\n"))
+	p.Set("project.canon", []byte("project p {\n  canon: \"0.2\"\n}\n"))
 	p.Set("a/a.canon", []byte("package a\n\nlocal let x: Int = 1\n"))
 	out := progen.Run(context.Background(), p, progen.RunOptions{Packages: []string{"a"}})
 	fmt.Println(len(out.Findings), out.Err, out.Panic == "")

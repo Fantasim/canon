@@ -3,7 +3,7 @@ P18: only b's view reads a.items, in phase 8, after stage C; b's values never do
 alone, so its unchanged entries replay stage C, and the view model is a cold run's.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

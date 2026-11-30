@@ -11,7 +11,7 @@ import (
 // Texted by a @text fn, Through only through a dependent field and a map of a loaded record, Viaref only
 // through a ref, and Plain by nothing.
 var reachProject = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon": file(`package a
 
 enum Kind { x, y }

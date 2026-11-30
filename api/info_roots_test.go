@@ -15,7 +15,7 @@ import (
 // placedProject declares a root in the project, two placed elsewhere on this machine, a missing
 // optional one and a missing consumer one, out of name order.
 const placedProject = `project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     opt: "../opt"
     data: "data"
@@ -68,7 +68,7 @@ func TestInfoRoots(t *testing.T) {
 
 // API.md §5.5, DECISIONS 346: a project without roots has none.
 func TestInfoNoRoots(t *testing.T) {
-	p, _ := openLaw(t, map[string]string{"project.canon": "project plain {\n  canon: \"0.1\"\n}\n"})
+	p, _ := openLaw(t, map[string]string{"project.canon": "project plain {\n  canon: \"0.2\"\n}\n"})
 	info, err := p.Info(context.Background())
 	if err != nil || len(info.Roots) != 0 {
 		t.Errorf("API.md §5.5: Info %+v, %v", info, err)
@@ -87,7 +87,7 @@ func TestInfoRootDirKeepsLinks(t *testing.T) {
 	if err := os.Symlink(filepath.Join(tmp, "real"), filepath.Join(tmp, "link")); err != nil {
 		t.Skipf("no symbolic link here: %v", err)
 	}
-	text := "project acme {\n  canon: \"0.1\"\n  roots {\n    ext: \"../link\"\n  }\n}\n"
+	text := "project acme {\n  canon: \"0.2\"\n  roots {\n    ext: \"../link\"\n  }\n}\n"
 	if err := os.WriteFile(filepath.Join(tmp, "law", "project.canon"), []byte(text), lockLinkFile); err != nil {
 		t.Fatal(err)
 	}

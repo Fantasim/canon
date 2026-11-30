@@ -130,8 +130,8 @@ self-update command. Releases are tagged `v<semver>`.
 
 ```
 $ canon version
-canon 0.1.0 (<commit>)
-language 0.1
+canon 0.4.0 (<commit>)
+language 0.2
 formats canon-fp v1, canon-vm/1, canon.lock v1
 ```
 
@@ -218,9 +218,9 @@ writing, write atomically and minimally, and print an `undo` request that revert
 
 ## Status
 
-Language v0.1 (`canon: "0.1"`), compiler v0.3.0. Built: parser, type checker, evaluator, build and
+Language v0.2 (`canon: "0.2"`), compiler v0.4.0. Built: parser, type checker, evaluator, build and
 emit (Go, C++17 data, types and baked modes, TypeScript, JSON, view model), formatter, edit API,
-language server, `canon edit`, `canon rename`, `canon lint` and `canon graph`. Next: v0.4 (formulas);
+language server, `canon edit`, `canon rename`, `canon lint` and `canon graph`. Next: v0.5 (binary data);
 legacy C++ struct modes and M7 (migration: `canon convert`) are parked. Details in
 [meta/state.md](meta/state.md) and [meta/releases.md](meta/releases.md).
 

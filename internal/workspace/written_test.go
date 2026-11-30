@@ -19,7 +19,7 @@ import (
 // filedItems is a package whose entries each live in a file its @files template names, items by
 // kind and kept each in a directory of its own, and one that loads the journal's directory.
 var filedItems = map[string]string{
-	"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+	"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 	"game/items/item.canon": "package game.items\n\n/// What an item is.\nvariant Kind {\n  /// A material.\n  general @json(\"IK1_GENERAL\")\n" +
 		"  /// A weapon.\n  weapon @json(\"IK1_WEAPON\")\n}\n\n/// An item.\nrecord Item {\n  /// Its level.\n  level: Int = 1\n" +
 		"  /// What it is.\n  kind: Kind\n}\n\n/// Items by kind.\n@files(\"entries/{kind}/{id}.canon\")\nlet items: table Item = {}\n\n" +

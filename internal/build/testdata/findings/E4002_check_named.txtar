@@ -3,7 +3,7 @@ API.md §4.1 (Check), EVALUATION.md §8.1: a hard error a named record check rai
 -- check-only --
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

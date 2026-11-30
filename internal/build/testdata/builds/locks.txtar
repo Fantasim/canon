@@ -2,7 +2,7 @@ LOCK.md §5: a package whose lock would be empty gets no lock file (b); an exist
 even when it holds nothing (c); a new stable table creates its lock (a).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

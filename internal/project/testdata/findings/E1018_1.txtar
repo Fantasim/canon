@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1, TYPES.md §3.1 (DECISIONS 380): a package no path places is E1018 at the key; an import from or of it is not judged (no E2007).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   tiers {
     ids: [a.vocab]
     data: [a]

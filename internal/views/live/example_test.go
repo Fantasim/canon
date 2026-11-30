@@ -14,7 +14,7 @@ import (
 // (API.md V6, VIEWMODEL.md S9); the headings are keyed by path relative to the table (V9).
 func Example() {
 	fsys := mapFS{
-		"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.2\"\n}\n")},
 		"law/a/a.canon": &fstest.MapFile{Data: []byte("package a\n\nrecord Pt {\n  name: String\n}\n\n" +
 			"view Pt {\n  title \"Point {name}\"\n}\n\nlet pts: table Pt = {\n  p1 { name: \"A\" }\n  p2 { name: \"A\" }\n  p3 { name: \"B\" }\n}\n")},
 	}

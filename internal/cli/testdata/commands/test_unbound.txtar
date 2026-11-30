@@ -4,7 +4,7 @@ expect, so `fails E3505` passes and `passes` fails listing it.
 test
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

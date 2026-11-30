@@ -23,7 +23,7 @@ const canonExt = ".canon"
 // fixtureProject is a small project with languages en, fr and a "studio" studio package, as the
 // txtar fixtures assume.
 func fixtureProject() *project.Project {
-	p := project.New("fixture", project.Version{Major: 0, Minor: 1})
+	p := project.New("fixture", project.Version{Major: 0, Minor: 2})
 	p.Languages = []string{"en", "fr"}
 	p.Studio = project.Package{Path: "studio"}
 	return p

@@ -1,7 +1,7 @@
 DECISIONS 343: a root may be both optional and consumer; absent here, its copy is a consumer output: not written, no W8024; the copy under @out is written.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
     admin: "../admin"

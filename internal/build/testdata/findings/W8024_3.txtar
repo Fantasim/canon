@@ -1,7 +1,7 @@
 CODEGEN.md §2.4 (DECISIONS 332): roots nest. An out naming the present root @ext lies below the absent optional root @sub (../Ext/sub): it is skipped and counted under @sub, by location; the copy directly under @ext is written.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     ext: "../Ext"
     sub: "../Ext/sub"

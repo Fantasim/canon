@@ -4,7 +4,7 @@ family, Trio three, and Skew two with other numbers. A record reached by a @text
 silent too, and one reached through a ref alone is not on the wire.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

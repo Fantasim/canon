@@ -5,7 +5,7 @@ stop the project as project.canon's do; fixed, the findings return; it is format
 project file. Below the root, a file of that name is an ordinary source (GRAMMAR.md §5.2).
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     src: "../Source"
   }
@@ -35,7 +35,7 @@ package b
 let  k: Int=2
 -- edits/key.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- edits/nowhere.canon --
 project acme {

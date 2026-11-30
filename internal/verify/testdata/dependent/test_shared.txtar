@@ -3,7 +3,7 @@ an instance stage B already verified for a top-level value captures that instanc
 its own path: the shared `things[0]` fails E3802 like a fresh one, and `passes` names the finding.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

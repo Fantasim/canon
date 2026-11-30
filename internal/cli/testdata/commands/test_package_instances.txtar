@@ -4,7 +4,7 @@ substituted list, matched by name and listed by a failing passes with the check 
 test
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

@@ -3,7 +3,7 @@ CLI.md §3.16, API.md E27: a name naming nothing is ErrNoPath, exit 2.
 rename a:Nothing other
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

@@ -4,7 +4,7 @@ dwKind and dwVal. Wire names that are no stem and number (first, second, third, 
 finding, since no template maps them.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

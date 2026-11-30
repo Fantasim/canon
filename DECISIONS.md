@@ -1139,7 +1139,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
     [amended by 196, 330, 332]
 
 144. **`init`, `new` and `version` outputs.** `canon init` names the project after its directory
-    unless `--name` (an `IDENT`, else exit 2), writes `project acme {` / `canon: "0.1"` / `roots {}`
+    unless `--name` (an `IDENT`, else exit 2), writes `project acme {` / `canon: "0.1"` [amended by 568: the newest language version the compiler reads, `"0.2"` for compiler 0.4] / `roots {}`
     / `languages: [en]` / `}` (the canonical layout), adds `.canon/` to `.gitignore` unless a line
     holds it, and prints nothing; `--project` names an existing target directory. `canon new`
     takes lowerCamel `IDENT` segments (W1003's convention, E1125's reserved words refused), opens

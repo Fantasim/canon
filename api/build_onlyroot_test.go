@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	consumerTestProject = "project a {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n    admin: \"admin\"\n  }\n  consumer_roots: [admin]\n}\n"
+	consumerTestProject = "project a {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n    admin: \"admin\"\n  }\n  consumer_roots: [admin]\n}\n"
 	consumerTestPackage = "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n\nemit json { out: [\"@out/a/\", \"@admin/a/\"] }\n"
 )
 

@@ -4,7 +4,7 @@ features.renames:Mission Quest
 -- want --
 [exit 0]
 [stdout]
-{"rename":{"applied":true,"revision":"r1:b364b0a38cf850306840039a1ad27a590b208ffd85e2ce0862149d47fdc9d26e","changes":[{"kind":"modified","path":"features/renames/renames.canon"},{"kind":"modified","path":"features/renames/renames.fr.canon"},{"kind":"modified","path":"features/renames/renames.view.canon"},{"kind":"modified","path":"features/renames/shop/shop.canon"}],"dropped":[],"undo":{"base":"r1:b364b0a38cf850306840039a1ad27a590b208ffd85e2ce0862149d47fdc9d26e","ops":[{"op":"renameName","path":"features.renames:Quest","name":"Mission"}]}}}
+{"rename":{"applied":true,"revision":"r1:109ca8856d06af66108b2de900a0f44ee8b2356ad7bb2f4b19b341c6713da107","changes":[{"kind":"modified","path":"features/renames/renames.canon"},{"kind":"modified","path":"features/renames/renames.fr.canon"},{"kind":"modified","path":"features/renames/renames.view.canon"},{"kind":"modified","path":"features/renames/shop/shop.canon"}],"dropped":[],"undo":{"base":"r1:109ca8856d06af66108b2de900a0f44ee8b2356ad7bb2f4b19b341c6713da107","ops":[{"op":"renameName","path":"features.renames:Quest","name":"Mission"}]}}}
 {"summary":{"errors":0,"warnings":0,"packages":2,"ms":0}}
 [stderr]
 [diff features/renames/renames.canon]

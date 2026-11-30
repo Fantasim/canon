@@ -4,7 +4,7 @@ traversed: b.again read m.all, which read a.items. a.items is not alone, and sta
 entries as a cold run does.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

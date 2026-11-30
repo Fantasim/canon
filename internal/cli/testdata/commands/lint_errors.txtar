@@ -4,7 +4,7 @@ lint
 --fix
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.
@@ -33,7 +33,7 @@ record Row {
 -- want --
 [exit 0]
 [stdout]
-{"fix":{"code":"W0001","file":"b/b.canon","line":7,"col":3,"request":{"base":"r1:50fc60345e2c5eb091fd2b10df71d5cd42fd08379c850567c458b2e52927a510","ops":[{"op":"renameName","path":"b:Row.dwSize","name":"size"}]}}}
+{"fix":{"code":"W0001","file":"b/b.canon","line":7,"col":3,"request":{"base":"r1:e44034f747eb47b9369dfe5a54753e6011811d1fb084fb65fdb5f6a6a5f176d2","ops":[{"op":"renameName","path":"b:Row.dwSize","name":"size"}]}}}
 {"severity":"warning","code":"W0001","file":"a/a.canon","line":13,"col":3,"endLine":13,"endCol":6,"package":"a","message":"field dwB keeps the legacy prefix dw in its Canon name: rename it b (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)"}
 {"severity":"warning","code":"W0001","file":"b/b.canon","line":7,"col":3,"endLine":7,"endCol":9,"package":"b","message":"field dwSize keeps the legacy prefix dw in its Canon name: rename it size (canon rename keeps the old wire name with @json where a load, a data emit or a @text result reaches the field)"}
 {"summary":{"errors":0,"warnings":2,"packages":2,"ms":0}}

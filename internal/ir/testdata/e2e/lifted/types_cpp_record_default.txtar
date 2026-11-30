@@ -1,7 +1,7 @@
 DECISIONS 386 (CODEGEN.md §5.13): checks and builds through internal/build, whose folder folds the record defaults, its C++ compiling; formerly e2e/refused, E8019 RecordDefault at each field whose default holds a record value: a record and a list of records are built by the baked filler's statements, an empty list written as a literal.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

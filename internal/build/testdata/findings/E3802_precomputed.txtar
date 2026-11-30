@@ -4,7 +4,7 @@ selects the Int branch, are E3802 at the value under the `while computing` frame
 Tone resolves `loud` to its member, with no finding.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

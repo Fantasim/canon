@@ -4,7 +4,7 @@ with no value path under the precomputation's frame, and the result is a missing
 emit is not written. The other receiver's result is stored.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

@@ -9,7 +9,7 @@ import (
 	"golang.org/x/tools/txtar"
 )
 
-const outsideProject = "project acme {\n  canon: \"0.1\"\n\n  roots {\n    resource: \"../res\"\n  }\n}\n"
+const outsideProject = "project acme {\n  canon: \"0.2\"\n\n  roots {\n    resource: \"../res\"\n  }\n}\n"
 
 // WIRE.md §10: the glob line hashes the matches the run used; a file added after Analyze is not in its manifest.
 func TestManifestGlobAsUsed(t *testing.T) {

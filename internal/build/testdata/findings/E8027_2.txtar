@@ -1,7 +1,7 @@
 CODEGEN.md §2.4 (DECISIONS 342): `canon build --check` reports an output through a symbolic link as `canon build` does; the link here is the output file itself, inside the project.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

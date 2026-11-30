@@ -28,7 +28,7 @@ func TestRenameNameEmptyJSON(t *testing.T) {
 func TestRenameNameNamedArgCapture(t *testing.T) {
 	src := wireHead + "/// F.\nfn f(x: Int) -> Int {\n  return x\n}\n\n/// V.\nlet v: Int = f(y: 2)\n"
 	for _, text := range []string{src, src + "\n/// W.\nlet w: Int = v\n"} {
-		opts := project(map[string]string{"project.canon": "project acme {\n  canon: \"0.1\"\n}\n", "a/a.canon": text})
+		opts := project(map[string]string{"project.canon": "project acme {\n  canon: \"0.2\"\n}\n", "a/a.canon": text})
 		p, err := canon.Open("/law", opts)
 		if err != nil {
 			t.Fatal(err)
@@ -116,7 +116,7 @@ func TestRenameNameCaptureInQuietPlaces(t *testing.T) {
 		{"translation", map[string]string{"a/a.canon": src("items/{kind}/{id}.canon"), "a/a.fr.canon": "package a\ntranslation fr\n\nItem.g \"Genre\"\n"}, "", "a/a.fr.canon:4:6 would name a:g" + declared},
 	}
 	for _, c := range cases {
-		c.files["project.canon"] = "project acme {\n  canon: \"0.1\"\n  languages: [en, fr]\n}\n"
+		c.files["project.canon"] = "project acme {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n"
 		p, err := canon.Open("/law", project(c.files))
 		if err != nil {
 			t.Fatal(err)

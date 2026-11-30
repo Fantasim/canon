@@ -28,7 +28,7 @@ func rowSource(pkg string) string {
 
 // rowFiles are packages a and b, each its own row.
 var rowFiles = map[string]string{
-	"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+	"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 	"a/a.canon":     rowSource("a"),
 	"b/b.canon":     rowSource("b"),
 }

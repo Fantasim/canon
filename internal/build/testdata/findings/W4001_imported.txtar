@@ -4,7 +4,7 @@ EVALUATION.md §1, DECISIONS 331: W4001 counts the top-level values of the selec
 -- check-only --
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- b/b.canon --
 /// B.

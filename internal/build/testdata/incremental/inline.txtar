@@ -6,7 +6,7 @@ of the shared record called from a let checked again, a function and a let befor
 read a row, a bounded let after it, a row read from another package, and a `where`-typed let.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

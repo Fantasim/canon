@@ -2,7 +2,7 @@ FORMATTER.md §9.3 and §10: a map-valued project key is printed in block form.
 -- project.canon --
 /// The project.
 project demo {
-  canon:   "0.1"
+  canon:   "0.2"
   roots: { resource: "../Resource", services: "../.." }
 
   languages: [en,fr]
@@ -13,7 +13,7 @@ project demo {
 -- want --
 /// The project.
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots { resource: "../Resource", services: "../.." }
 
   languages: [en, fr]

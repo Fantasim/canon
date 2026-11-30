@@ -1,7 +1,7 @@
 DECISIONS 343, CLI.md §3.4 --only-root --check: compares the outputs under @admin only; the copy under @out, missing, is not reported.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
     admin: "../admin"

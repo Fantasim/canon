@@ -45,7 +45,7 @@ local let broken = nothing
 // included, with their summary: b's W3401 is left out, b's error is in, a's warnings are in.
 func TestTestResultCheckHoldsStaticWarnings(t *testing.T) {
 	p, err := canon.Open("/law", project(map[string]string{
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 		"a/a.canon":     staticSelected,
 		"a/data/a.h":    "#define A_ONE 1\n#define FOO(x) ((x)+1)\n",
 		"b/b.canon":     staticImported,
@@ -82,7 +82,7 @@ func TestTestResultCheckHoldsStaticWarnings(t *testing.T) {
 // dropped; b keeps W3401 and so drops its error, which is still counted.
 func TestTestResultCheckTruncatesMovedWarnings(t *testing.T) {
 	o := project(map[string]string{
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 		"a/a.canon":     staticSelected,
 		"a/data/a.h":    "#define A_ONE 1\n#define FOO(x) ((x)+1)\n",
 		"b/b.canon":     staticImported,
@@ -129,7 +129,7 @@ test "reads both headers" {
 // API.md B5, DECISIONS 449: Check holds canon check's warnings of the selected packages (W5001 of a package-level warn) and the W7101 of a header only a test reads, a header both read reported once.
 func TestTestResultCheckHoldsTestReads(t *testing.T) {
 	p, err := canon.Open("/law", project(map[string]string{
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 		"a/a.canon":     testReads,
 		"a/data/a.h":    "#define A_ONE 1\n#define FOO(x) ((x)+1)\n",
 		"a/data/b.h":    "#define B_ONE 1\n#define BAR(x) ((x)+1)\n",

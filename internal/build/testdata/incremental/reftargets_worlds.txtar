@@ -3,7 +3,7 @@ join the run's shared index: the table a test reads, once; not the tables each `
 world rebuilds, nor the nodes of a tree a test literal holds.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

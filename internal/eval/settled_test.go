@@ -31,7 +31,7 @@ func TestProducedBeforeAmendments(t *testing.T) {
 		files = append(files, syntax.Parse(src, syntax.FileSource, diag.NewBag(fs, "")))
 	}
 	bags, opt := check.Bags{}, eval.Options{Layers: []string{"l"}}
-	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 1}), files, bags, eval.NewFolder(bags, opt))
+	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 2}), files, bags, eval.NewFolder(bags, opt))
 	ev := eval.New(prog, served{}, bags, opt)
 	config, ok := ev.Force(ctx, eval.Root{Pkg: "s", Name: "config"})
 	if !ok {
@@ -64,7 +64,7 @@ func TestSettledNeverEvaluates(t *testing.T) {
 	}
 	files := []*syntax.File{syntax.Parse(src, syntax.FileSource, diag.NewBag(fs, ""))}
 	bags := check.Bags{}
-	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 1}), files, bags, eval.NewFolder(bags, eval.Options{}))
+	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 2}), files, bags, eval.NewFolder(bags, eval.Options{}))
 	ev := eval.New(prog, served{}, bags, eval.Options{})
 	good, bad := eval.Root{Pkg: "a", Name: "good"}, eval.Root{Pkg: "a", Name: "bad"}
 	for _, r := range []eval.Root{good, bad, {Pkg: "a", Name: "twice"}, {Pkg: "z", Name: "good"}} {

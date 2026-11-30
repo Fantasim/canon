@@ -3,7 +3,7 @@ the IR, so `bonus: loud` in a method's result is converted to the member Tone.lo
 branch, in a parameterless method and in a finite cell; the TypeScript and JSON emits are written.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

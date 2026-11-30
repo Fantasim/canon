@@ -50,7 +50,7 @@ func evaluateWith(t *testing.T, a *txtar.Archive, opt eval.Options) (string, map
 		files = append(files, syntax.Parse(src, syntax.FileSource, parse))
 	}
 	bags := check.Bags{}
-	proj := project.New("std", project.Version{Minor: 1})
+	proj := project.New("std", project.Version{Minor: 2})
 	prog := check.Check(ctx, proj, files, bags, eval.NewFolder(bags, opt))
 	ev := eval.New(prog, nil, bags, opt)
 	var all []diag.Finding

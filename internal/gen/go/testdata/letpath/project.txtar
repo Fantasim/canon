@@ -1,7 +1,7 @@
 DECISIONS 315, 481, 567: a `ref` through a let path (`ref h.bag.subs`) is a key that names an entry of one instance's collection; the Go emit holds it as that key in every mode that supports refs, as the C++ and TypeScript emits do, and the evaluator is the oracle for what each key is. The fixture holds the String-keyed list, the Int-keyed list and the table, a ref as a value, a list of refs and a row field (plain, optional, listed), in a table and in a keyed list, beside a dependent map over the path, a map of refs and a ref to a top-level table. Package demo is a baked emit (the golden), dat a data emit, typ a types emit, both compiled and run.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

@@ -3,7 +3,7 @@ DECISIONS 550 (D-UNGENANN), 214: a misplaced @cpp(struct:) on an unexported fn a
 build
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

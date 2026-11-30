@@ -1,7 +1,7 @@
 DECISIONS 343, CLI.md §3.4 --only-root: the build writes exactly the outputs under the consumer root @admin: not the copy under @out, and not the lock of the stable table, already up to date.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
     admin: "../admin"

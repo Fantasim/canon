@@ -3,7 +3,7 @@ DECISIONS 196, M6: every target has a generator (go, cpp, ts, json, view), so th
 build
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     web: "web"
   }

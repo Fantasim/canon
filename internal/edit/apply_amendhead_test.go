@@ -16,7 +16,7 @@ import (
 // amendHeadFS has top-level lets of every collection kind, each the last field of its records a
 // weight w, and a dev layer whose lines start with a key or a position.
 var amendHeadFS = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon": file("package a\n\nenum Kind { a, b }\n\nrecord E {\n  k: Kind\n  w: Int = 0\n}\n\n" +
 		"record N {\n  n: Int\n  w: Int = 0\n}\n\nrecord T {\n  w: Int = 0\n}\n\n" +
 		"let es: [E] keyed by k = [{ k: a }, { k: b }]\n\nlet ns: [N] keyed by n = [{ n: 3 }, { n: -1 }]\n\n" +

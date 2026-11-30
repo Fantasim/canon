@@ -7,7 +7,7 @@ a
 -- check-only --
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   budget: 12
 }
 -- b/b.canon --

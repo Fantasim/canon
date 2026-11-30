@@ -3,7 +3,7 @@ another stays open is checked from the disk again; the last one closed releases 
 clears its findings; a buffer opened again opens it anew.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

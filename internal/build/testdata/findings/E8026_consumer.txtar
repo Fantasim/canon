@@ -1,7 +1,7 @@
 DECISIONS 341, 343: an output under a consumer root, which canon build never writes, still counts: a load of it is E8026 under check.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "../admin"
   }

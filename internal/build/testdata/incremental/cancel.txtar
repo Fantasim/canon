@@ -4,7 +4,7 @@ local let: cancelled at any point, a check, build, test, analysis and its causes
 its JSON sources reports the interrupt, never an internal error.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

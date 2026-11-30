@@ -3,7 +3,7 @@ entries at that path are silent; one off it is counted and named with the path i
 whose run fails (a slice past the end of its short tag) has no path and is not judged.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

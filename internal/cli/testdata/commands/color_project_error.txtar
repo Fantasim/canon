@@ -5,14 +5,14 @@ check
 always
 -- project.canon --
 project acme {
-  canon: "0.2"
+  canon: "0.3"
   colour: red
 }
 -- want --
 [exit 2]
 [stdout]
 [31merror[E1001][0m  project.canon:2:10
-  project requires Canon 0.2; this compiler supports 0.1
+  project requires Canon 0.3; this compiler supports 0.2
 
 [31merror[E1002][0m  project.canon:3:3
   unknown project key "colour"

@@ -3,7 +3,7 @@ a phase-2 fold, reads b's `N`, a division by zero. Stage A forces `N` again, so 
 a cause; a memoized analysis's cause re-run forces it as cold's stage A does, at the same budgets.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- b/b.canon --
 /// B.

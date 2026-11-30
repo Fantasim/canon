@@ -21,7 +21,7 @@ const (
 func TestDriversInternalErrorSurfaces(t *testing.T) {
 	ctx := context.Background()
 	fsys := roFS{
-		"law/project.canon": srcFile("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": srcFile("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon":     srcFile(internalA),
 		"law/b/b.canon":     srcFile(internalB),
 	}

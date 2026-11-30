@@ -103,7 +103,7 @@ check hs[0].inner.ps.union(hs[0].inner.ps + [red]).len() == 1 else "union keeps 
 [{"k": "col", "p": "red", "ps": ["red"], "ks": {"red": 1}}, {"k": "num", "p": 3}]
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E5001]  a/a.canon:35:3

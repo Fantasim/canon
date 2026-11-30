@@ -4,7 +4,7 @@ report nothing: E4401 alone, no E3015 budget, since only phase 2's folds report 
 record, which phase 2 never folds (DECISIONS 412), so its fold is stage E's.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   budget: 10
   roots {
     out: "out"

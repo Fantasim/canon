@@ -33,7 +33,7 @@ emit view { out: "out/hello.view.json" }
 	}
 	file := syntax.Parse(src, syntax.FileSource, bag)
 
-	proj := project.New("example", project.Version{Major: 0, Minor: 1})
+	proj := project.New("example", project.Version{Major: 0, Minor: 2})
 	proj.Languages = []string{"en", "fr"}
 
 	bags := check.Bags{}

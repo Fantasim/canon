@@ -21,7 +21,7 @@ const (
 	loadSteps     = 4
 	loadHeader    = "resource/codes.h"
 	loadDuplicate = "#define C_ONE 1\n#define C_ONE 2\n"
-	budgetFormat  = "project acme {\n  canon: \"0.1\"\n  budget: %d\n\n  roots {\n    resource: \"resource\"\n  }\n}\n"
+	budgetFormat  = "project acme {\n  canon: \"0.2\"\n  budget: %d\n\n  roots {\n    resource: \"resource\"\n  }\n}\n"
 )
 
 // pairSel is pair for the packages sel.

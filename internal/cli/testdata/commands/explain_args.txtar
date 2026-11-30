@@ -3,7 +3,7 @@ CLI.md §3.7, §2.5: explain takes exactly one path.
 explain
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- want --
 [exit 2]

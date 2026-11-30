@@ -3,7 +3,7 @@ subject. A symbolic key naming no entry of a keyed list is E3501, in a parameter
 method of package b precomputed on the receivers package a holds (WIRE.md §5.11).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

@@ -107,7 +107,7 @@ func TestFloat32VectorCodes(t *testing.T) {
 
 // overflowArg is a project whose test passes a Float past the largest binary32 to a Float32 parameter: only's call of two holds 1e39 where two takes a Float32.
 var overflowArg = [][2]string{
-	{"project.canon", "project r {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n  }\n  go_module {\n    out: \"example.com/r\"\n  }\n}\n"},
+	{"project.canon", "project r {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n  go_module {\n    out: \"example.com/r\"\n  }\n}\n"},
 	{"r/r.canon", "/// A Float past binary32 at a Float32 parameter.\npackage r\n\n/// a.\nexport fn two(a: Float32, b: Float) -> Float32 { return a }\n\n" +
 		"/// two of f.\nexport fn only(f: Float) -> Float32 { return two(f, 0.0) }\n\n" +
 		"test \"t\" { expect only(1.0e39) fails " + string(eF32) + " }\n\nemit go { out: \"@out/go/r\", package: \"r\" }\n"},

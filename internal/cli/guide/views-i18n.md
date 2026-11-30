@@ -10,7 +10,7 @@ data or generated runtime code. `emit view { out: "..." }` writes the package's 
 
 ```canon project.canon
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   languages: [en, fr]
   studio: studio
 }

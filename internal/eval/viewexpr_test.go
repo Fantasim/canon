@@ -45,7 +45,7 @@ view P {
 func viewBuild(t *testing.T, opt eval.Options) (*build, map[string]syntax.Expr) {
 	t.Helper()
 	p := parseFiles(t, []string{"a/a.canon", "a/a.fr.canon", "b/b.canon"}, [][]byte{[]byte(viewSrcA), []byte(viewSrcFr), []byte(viewSrcB)})
-	proj := project.New("t", project.Version{Minor: 1})
+	proj := project.New("t", project.Version{Minor: 2})
 	proj.Languages = append(proj.Languages, "fr")
 	ctx := context.Background()
 	b := &build{prog: p, bags: p.bagsOf(), values: map[eval.Root]value.Value{}}

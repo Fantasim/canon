@@ -29,7 +29,7 @@ const (
 	stressReaders = 8
 	stressPkg     = "features.retirement"
 	stressSource  = "../examples/features/retirement/retirement.canon"
-	stressProject = "project stress {\n  canon: \"0.1\"\n}\n"
+	stressProject = "project stress {\n  canon: \"0.2\"\n}\n"
 	stressTmp     = "/var/tmp"
 	stressSeed    = 7
 	stressHeldOne = 8                // a reader replaces the value it holds one read in this many (API.md R4)

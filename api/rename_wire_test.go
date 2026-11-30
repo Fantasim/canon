@@ -35,7 +35,7 @@ func roundTrip(t *testing.T, files map[string]string, name, newName string) stri
 // roundTripUndo is roundTrip, with the name the Undo renamed back.
 func roundTripUndo(t *testing.T, files map[string]string, name, newName string) (string, string) {
 	t.Helper()
-	files["project.canon"] = "project acme {\n  canon: \"0.1\"\n}\n"
+	files["project.canon"] = "project acme {\n  canon: \"0.2\"\n}\n"
 	opts := project(files)
 	p, err := canon.Open("/law", opts)
 	if err != nil {
@@ -110,7 +110,7 @@ func TestRenameNameWireExclusions(t *testing.T) {
 // rename, then dropped by the reverse rename, its default giving it back: the wire is unchanged.
 func TestRenameNameRedundantWireName(t *testing.T) {
 	src := wireHead + "/// S.\nrecord S @json(case: snake) {\n  /// Max.\n  maxPlayers: Int @json(\"max_players\")\n}\n\n/// The s.\nlet s: S = load(\"s.json\")\n"
-	files := map[string]string{"project.canon": "project acme {\n  canon: \"0.1\"\n}\n", "a/a.canon": src, "a/s.json": "{\n  \"max_players\": 3\n}\n"}
+	files := map[string]string{"project.canon": "project acme {\n  canon: \"0.2\"\n}\n", "a/a.canon": src, "a/s.json": "{\n  \"max_players\": 3\n}\n"}
 	opts := project(files)
 	p, err := canon.Open("/law", opts)
 	if err != nil {

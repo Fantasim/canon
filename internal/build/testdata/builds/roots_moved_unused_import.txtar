@@ -1,7 +1,7 @@
 CODEGEN.md §2.8 "This machine" (DECISIONS 332): project.local.canon moves @web and not @gen, but app's ts copy names no type of core (it only folds core's constant), so core is no import of the copy and no relative import crosses the roots: no E8022, both written.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "../gen"
     web: "../web"

@@ -7,7 +7,7 @@ pkgs: pipe
 {"ops": [{"op": "set", "path": "potion", "source": "{ id: \"II_POT\", heal: 500, parent: none }"}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- pipe/pipe.canon --
 package pipe

@@ -4,7 +4,7 @@ project's last buffer closed releases it, its findings cleared (DECISIONS 368, C
 release.txtar). Changes inside the debounce give one publication.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

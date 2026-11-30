@@ -1,7 +1,7 @@
 CODEGEN.md §2.1 "Templates" and "Copies", GRAMMAR.md §7.1, DECISIONS 229, 439: an emit whose out names a root writes where that root's template for its target, expanded for the package, places it: {dir} the package path with /, {dotted} as written; a list of names writes one copy each.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "admin"
     web: "web"

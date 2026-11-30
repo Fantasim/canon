@@ -1,7 +1,7 @@
 CB review 3, CODEGEN.md §4.2: a table field of a local record checks, builds and compiles in baked mode, its keys strings as in data mode.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

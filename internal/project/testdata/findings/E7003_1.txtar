@@ -1,7 +1,7 @@
 WIRE.md §2.1, API.md §2.1: an override and a path naming an undeclared root.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../Resource"
     web: "../web"

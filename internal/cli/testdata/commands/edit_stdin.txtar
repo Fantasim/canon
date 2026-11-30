@@ -5,7 +5,7 @@ edit
 {"ops":[{"op":"set","path":"a:server.retries","value":8}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.
@@ -29,7 +29,7 @@ amend server {
 -- want --
 [exit 0]
 [stdout]
-{"edit":{"applied":true,"revision":"r1:73b4dc6b8f340179dca3034a844678d4c06fd3bb60a990c33fcc5af90ca1a694","changes":[{"kind":"modified","path":"a/a.canon"}],"dropped":[],"undo":{"base":"r1:73b4dc6b8f340179dca3034a844678d4c06fd3bb60a990c33fcc5af90ca1a694","ops":[{"op":"set","path":"a:server.retries","source":"2"}]}}}
+{"edit":{"applied":true,"revision":"r1:91f3db638b7305cf07f2711b110be83c559cd1f3b5a7903eae9975d9d9eb80b3","changes":[{"kind":"modified","path":"a/a.canon"}],"dropped":[],"undo":{"base":"r1:91f3db638b7305cf07f2711b110be83c559cd1f3b5a7903eae9975d9d9eb80b3","ops":[{"op":"set","path":"a:server.retries","source":"2"}]}}}
 {"summary":{"errors":0,"warnings":0,"packages":1,"ms":0}}
 [stderr]
 [file a/a.canon]

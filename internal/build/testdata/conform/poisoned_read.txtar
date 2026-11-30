@@ -4,7 +4,7 @@ reported, so that call gives no vector and no E9008: only the stage-A E4002, in 
 E8019 SelfReadNotAPath for gen/cpp's refusal of the method-of-self read (decision 37).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

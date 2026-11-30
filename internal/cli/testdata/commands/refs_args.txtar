@@ -3,7 +3,7 @@ CLI.md §3.8, §2.5: refs takes exactly one path.
 refs
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- want --
 [exit 2]

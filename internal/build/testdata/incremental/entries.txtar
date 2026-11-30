@@ -3,7 +3,7 @@ project: entries that read a const, lets and a function of another file, bind re
 to a ref argument, and one soft finding (E3204). Edits of one entry replay the others.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	releaseProject = "project acme {\n  canon: \"0.1\"\n}\n"
+	releaseProject = "project acme {\n  canon: \"0.2\"\n}\n"
 	releasePackage = `/// A.
 package a
 

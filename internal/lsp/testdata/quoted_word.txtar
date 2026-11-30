@@ -4,7 +4,7 @@ reserved word `if` in a layer file answer as on a bare member. The enum lives in
 "  word: `if`"; character 9 is the `i`.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/v/v.canon --
 package v

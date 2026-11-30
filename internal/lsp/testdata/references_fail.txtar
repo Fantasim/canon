@@ -4,7 +4,7 @@ reported. A document in no project has no analysis: hover, definition and refere
 (IMPLEMENTATION-PLAN §8.4 Transport).
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/r/r.canon --
 /// R.

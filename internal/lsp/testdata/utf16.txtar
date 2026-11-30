@@ -5,7 +5,7 @@ A related location after the same text converts as well: "b: UInt8" after "/* é
 starts at byte column 21, character 15.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

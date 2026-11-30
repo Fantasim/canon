@@ -5,7 +5,7 @@ edit req.json --edit-layer staging
 {"ops":[{"op":"set","path":"a:server.retries","value":9}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.
@@ -29,7 +29,7 @@ amend server {
 -- want --
 [exit 0]
 [stdout]
-{"edit":{"applied":true,"revision":"r1:7ffd4b11f0b1df6009a78d67dcdb287bf81d336f8705200b05452a01153a6d28","changes":[{"kind":"modified","path":"a/staging.layer.canon"}],"dropped":[],"undo":{"base":"r1:7ffd4b11f0b1df6009a78d67dcdb287bf81d336f8705200b05452a01153a6d28","editLayer":"staging","ops":[{"op":"set","path":"a:server.retries","source":"4"}]}}}
+{"edit":{"applied":true,"revision":"r1:730a0143f4cf9a770fadddc15de3f1ee31205fe736530c5d8e54dadc6b0893cf","changes":[{"kind":"modified","path":"a/staging.layer.canon"}],"dropped":[],"undo":{"base":"r1:730a0143f4cf9a770fadddc15de3f1ee31205fe736530c5d8e54dadc6b0893cf","editLayer":"staging","ops":[{"op":"set","path":"a:server.retries","source":"4"}]}}}
 {"summary":{"errors":0,"warnings":0,"packages":1,"ms":0}}
 [stderr]
 [file a/staging.layer.canon]

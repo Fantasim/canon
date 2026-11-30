@@ -51,7 +51,7 @@ let trees: [Tree] = [
 emit json { out: "@out/" }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

@@ -3,7 +3,7 @@ stage C of `canon check` raises E4401, which names that check.
 -- check-only --
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   budget: 200
 }
 -- a/a.canon --

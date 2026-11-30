@@ -13,7 +13,7 @@
 ```canon project.canon
 /// The configuration of the demo project.
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 
   /// Named roots: paths written "@data/...". Relative to this file; may leave the project.
   roots {

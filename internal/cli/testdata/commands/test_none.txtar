@@ -3,7 +3,7 @@ CLI.md §3.5: a selection without tests prints the summary alone; exit 0.
 test
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

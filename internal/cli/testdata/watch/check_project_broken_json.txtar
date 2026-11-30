@@ -7,7 +7,7 @@ check
 json
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.
@@ -20,7 +20,7 @@ project acme {
 }
 -- step2/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- want --
 [exit 130]
@@ -29,7 +29,7 @@ project acme {
 {"cycle":{"revision":"r1:c7c2edf27246bbb8126f9fdf9ad4a3b409260784c09dc8fd2d720ba3d85f513d","files":["project.canon"],"packages":[]}}
 {"severity":"error","code":"E1116","file":"project.canon","line":3,"col":1,"endLine":3,"endCol":2,"package":"","message":"expected pValue; found }","change":"added"}
 {"summary":{"errors":1,"warnings":0,"packages":0,"ms":0}}
-{"cycle":{"revision":"r1:7ff5bb987dff4712f437501a425ebbf2a11afc46d4dc54636225c84e7d4d6c1d","files":["project.canon"],"packages":["a"]}}
+{"cycle":{"revision":"r1:5b095386583b4bf500c78c7d29049fb60947897f48e3009a7b9d263e3607cdfc","files":["project.canon"],"packages":["a"]}}
 {"severity":"error","code":"E1116","file":"project.canon","line":3,"col":1,"endLine":3,"endCol":2,"package":"","message":"expected pValue; found }","change":"removed"}
 {"summary":{"errors":0,"warnings":0,"packages":1,"ms":0}}
 [stderr]

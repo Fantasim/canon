@@ -4,7 +4,7 @@ shares with its sibling, which was asked about first and so still runs its check
 another, its own value. The other entries' stage C is replayed around those runs.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

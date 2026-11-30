@@ -9,7 +9,7 @@ import (
 
 // rederived: dev amends server.port; re-derived after it, host reads nothing it changed, url the port (EVALUATION.md §9.3).
 var rederived = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon": file("/// A.\npackage a\n\n/// Server.\nrecord Server {\n  /// Port.\n  port: Int = 1\n" +
 		"  /// Host.\n  host: String = \"localhost\"\n  /// URL.\n  url: String = \"http://{host}:{port}\"\n}\n\n" +
 		"/// Server.\nlet server: Server = {}\n"),

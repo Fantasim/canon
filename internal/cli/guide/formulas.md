@@ -91,7 +91,7 @@ is a minimal project; `examples/project.canon` declares the same `guide_go` root
 
 ```canon project.canon
 project guide {
-  canon: "0.1"
+  canon: "0.2"
   languages: [en, fr]
   roots {
     guide_go: "guide/legacyformula/out/go"

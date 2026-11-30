@@ -2,7 +2,7 @@ IMPLEMENTATION-PLAN §7.6 (NFR-02), EVALUATION.md §3.1: the memo's reads case a
 entry reads a loaded value, another loads; the JSON files are edited too (log-2026-09-29 M4 U8-r).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 
   roots {
     resource: "resource"

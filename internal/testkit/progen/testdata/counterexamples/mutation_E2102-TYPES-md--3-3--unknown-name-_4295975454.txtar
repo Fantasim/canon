@@ -9,7 +9,7 @@ want E2102 telemetry/catalog.canon 1264 1267 check
 failure extra [E3403 telemetry/catalog.canon:66:46 "expected telemetry.Vocabulary, found telemetry.Vocabulary?: prove it is present (!= none, !, ??)"] besides [E2102 telemetry/catalog.canon:66:18 "unknown name zzc (did you mean c?)"]
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

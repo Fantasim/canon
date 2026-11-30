@@ -1,7 +1,7 @@
 DECISIONS 567 (D-REFAPPLIED), amending 481; DECISIONS 305: a `ref` names a let path through fields typed by applied records (`h.sub.subs` with `sub: Sub(k)`, nested `h.mid.sub.subs`), in a row's fields, a public let annotation that `keys()` fills, a public `ref` let and a public dependent map's domain (`{t in h.sub.subs: Int}`, TYPES.md §11.5); package demo emits C++ and TypeScript, and internal/testkit/golden/refapplied_test.go compiles and runs both against the answers package's lines, the evaluator's.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

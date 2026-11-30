@@ -42,7 +42,7 @@ let s: Int = 0 - 1
 let duo: Duo = { a: { size: s }, b: { v: s } }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3204]  a/a.canon:34:14

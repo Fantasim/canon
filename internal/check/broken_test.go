@@ -48,7 +48,7 @@ const (
 	shopPackage = "shop"
 	shopFile    = "shop/shop.canon"
 	shopData    = "shop/data/IT_A.json"
-	shopProject = "project demo { canon: \"0.1\" }\n"
+	shopProject = "project demo { canon: \"0.2\" }\n"
 	shopItem    = `{"id": "IT_A", "rarity": "epic", "price": 5}`
 )
 

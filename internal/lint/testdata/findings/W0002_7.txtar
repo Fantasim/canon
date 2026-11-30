@@ -2,7 +2,7 @@ API.md L3: two numbered columns that WIRE.md 5.14 cannot map give no pairs findi
 records, a column of lists and a column of optionals have no scalar wire form.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

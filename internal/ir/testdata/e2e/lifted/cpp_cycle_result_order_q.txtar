@@ -1,7 +1,7 @@
 log-2026-10-06 "U5 review FAIL" (cycles): an optional field on a cycle of records is boxed and breaks it whatever the declaration order, in stage E and in gen/cpp's class order alike, so this checks and builds and its C++ compiles; formerly refused (RecordFieldCycle): CODEGEN.md §2.7, DECISIONS 284: a stored result orders gen/cpp's classes like a field, so the field cycle Second/First it reaches first is refused by `canon check` (E8019 at Second), never by gen/cpp at build ("a type that holds itself").
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

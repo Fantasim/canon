@@ -12,20 +12,20 @@ import (
 
 // A project states its name and version; every other key has its default (GRAMMAR.md §7.1).
 func ExampleNew() {
-	p := project.New("sovereign", project.Version{Major: 0, Minor: 1})
+	p := project.New("sovereign", project.Version{Major: 0, Minor: 2})
 	p.Roots = []project.Root{{Name: "resource", Path: "../../../Resource"}, {Name: "services", Path: "../.."}}
 	p.GoModules = []project.GoModule{{Root: "services", Module: "gitlab.com/sovereign15"}}
 	r, _ := p.Root("resource")
 	g, _ := p.GoModule("services")
 	fmt.Println(p.Canon, p.Canon.Supported(), p.SourceLanguage(), r.Path, g.Module, p.Budget)
-	// Output: 0.1 true en ../../../Resource gitlab.com/sovereign15 0
+	// Output: 0.2 true en ../../../Resource gitlab.com/sovereign15 0
 }
 
 // Paths resolve inside their root, moved by an override, or the project (WIRE.md §2).
 func ExampleLayout_Resolve() {
 	var set source.FileSet
 	src, err := set.Add(project.FileName, "/law/project.canon", []byte(
-		"project acme {\n  canon: \"0.1\"\n  roots {\n    resource: \"../Resource\"\n  }\n}\n"))
+		"project acme {\n  canon: \"0.2\"\n  roots {\n    resource: \"../Resource\"\n  }\n}\n"))
 	if err != nil {
 		fmt.Println(err)
 		return
@@ -55,7 +55,7 @@ func ExampleLayout_Resolve() {
 func ExamplePlace() {
 	var set source.FileSet
 	src, _ := set.Add(project.FileName, "/law/project.canon", []byte(
-		"project acme {\n  canon: \"0.1\"\n  roots {\n    src: \"../Source\"\n    web: \"../no-such-web\"\n  }\n  optional_roots: [web]\n}\n"))
+		"project acme {\n  canon: \"0.2\"\n  roots {\n    src: \"../Source\"\n    web: \"../no-such-web\"\n  }\n  optional_roots: [web]\n}\n"))
 	bag := diag.NewBag(&set, "")
 	p, _ := project.Load(src, bag)
 	lsrc, _ := set.Add(project.LocalFileName, "/law/project.local.canon", []byte(

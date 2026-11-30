@@ -196,7 +196,7 @@ local fn mk() -> Item { return { id: "m" } }
 
 // law is a small project: a (above), b (names that clash with a's), u (a literal-union key).
 var law = mapFS{
-	"law/project.canon":       file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon":       file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon":           file(lawA),
 	"law/a/Extra/more.canon":  file("package a\n\n/// Two.\nentry entries.two { v: 2 }\n"),
 	"law/a/dev.layer.canon":   file("package a\nlayer dev\n\namend wrap {\n  code: 5\n  label: \"v\"\n}\n\namend base {\n  x: 7\n  sub: mk()\n}\n\namend holder {\n  data: { id: \"L\", n: 1 }\n}\n\namend other {\n  data: load(\"item.json\")\n}\n\namend defs {\n  A.value: 5\n}\n"),

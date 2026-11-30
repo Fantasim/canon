@@ -3,7 +3,7 @@ when it first needs it, so the SWORD record a stage E fold builds for `held`'s d
 one stage A settled, and the fold's identity for it stays the folder's: `same()` precomputes true.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

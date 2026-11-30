@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	orphanProject = "project acme {\n  canon: \"0.1\"\n}\n"
-	pinnedProject = "project acme {\n  canon: \"0.1\"\n  compiler: \"0.1.5\"\n}\n"
+	orphanProject = "project acme {\n  canon: \"0.2\"\n}\n"
+	pinnedProject = "project acme {\n  canon: \"0.2\"\n  compiler: \"0.1.5\"\n}\n"
 	stray         = "record R { a: Int\n"
 )
 

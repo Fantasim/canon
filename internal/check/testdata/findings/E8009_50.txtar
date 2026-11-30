@@ -1,7 +1,7 @@
 CODEGEN.md §2.1 "Templates", DECISIONS 424, 439: the path a root name's expansion resolves to includes the root's own path; a character outside A-Z a-z 0-9 . _ - there is E8009 outChars at the name, showing the expansion.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     odd: "o d"
   }

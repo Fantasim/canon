@@ -48,7 +48,7 @@ func TestUnifiedDiff(t *testing.T) {
 // CLI.md §2.5: an interrupt stops fmt before it writes: exit 130, the files as they were.
 func TestFmtInterrupted(t *testing.T) {
 	dir := t.TempDir()
-	files := map[string]string{"project.canon": "project a {\n  canon: \"0.1\"\n}\n", "a/a.canon": "package a\nlet  x:Int=1\n"}
+	files := map[string]string{"project.canon": "project a {\n  canon: \"0.2\"\n}\n", "a/a.canon": "package a\nlet  x:Int=1\n"}
 	for name, text := range files {
 		path := filepath.Join(dir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {

@@ -2,7 +2,7 @@ EVALUATION.md §10.5 items 4 and 5, §12.2: the world spends the package's count
 stops the test and is not captured, and the package's later tests find its budget spent.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   budget: 300
 }
 -- a/a.canon --

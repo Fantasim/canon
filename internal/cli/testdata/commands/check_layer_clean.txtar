@@ -4,7 +4,7 @@ CLI.md §3.3 (DECISIONS 469): a project whose every declared layer evaluates pas
 check
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

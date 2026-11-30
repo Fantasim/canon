@@ -3,7 +3,7 @@ instance: lr's check fails once and lb's dependent field is judged once, at lr a
 and stage B reach them by first.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

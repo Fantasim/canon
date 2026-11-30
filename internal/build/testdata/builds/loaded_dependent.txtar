@@ -5,7 +5,7 @@ defaults and checks read; a discriminant naming no entry is E3501 at the loaded 
 pointer, and poisons the value.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

@@ -6,7 +6,7 @@ pkgs: p
 {"ops": [{"op": "reset", "path": "rows.d.cols[1].tags"}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- p/p.canon --
 package p

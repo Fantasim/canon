@@ -1,7 +1,7 @@
 CODEGEN.md §2.4 "Stray generated files", DECISIONS 356: a build of package b alone reports nothing of a file marked by package a, in a's directory or in one both write into: a is a package of the project, not selected.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

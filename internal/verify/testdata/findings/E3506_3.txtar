@@ -60,7 +60,7 @@ let rows: [Row] = [
 let offer: Offer = { kind: LEVEL_UP_GIFT, kinds: [LEVEL_UP_GIFT], reward: gold { amount: 1, grant: DAILY } }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3506]  a/a.canon:51:38

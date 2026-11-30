@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1 (DECISIONS 354): a pin equal to the running compiler is clean, a suffix included.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   compiler: "0.2.0-rc.1"
 }
 -- running --

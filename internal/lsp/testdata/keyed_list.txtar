@@ -3,7 +3,7 @@ Features, CLI.md §3.8, §4): from a ref's key, definition goes to the element a
 list Refs' places of the element, after the element with includeDeclaration.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

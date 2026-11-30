@@ -36,7 +36,7 @@ let ms: {String | "none": Slot} = base
 let base: {String: Slot} = { "none": { size: 7, tag: red }, "other": { size: 1, tag: "green" } }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E5001]  a/a.canon:32:38

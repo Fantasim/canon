@@ -1,7 +1,7 @@
 DECISIONS 343: --only-root admin, the consumer root's directory absent but its parent present: the build creates it and writes its outputs there, with no W8024.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "../svc/admin"
   }

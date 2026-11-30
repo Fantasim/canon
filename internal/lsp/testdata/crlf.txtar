@@ -4,7 +4,7 @@ break, and gives the canonical layout; hover finds the name at its UTF-16 positi
 non-ASCII text, unshifted by the "\r" of the lines before.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

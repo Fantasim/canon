@@ -3,7 +3,7 @@ level-1 ref its fn builds outside any instance of its owner is E3505, with no va
 precomputation's frame; the result is a missing receiver.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

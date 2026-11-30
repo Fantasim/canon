@@ -49,7 +49,7 @@ let stageNames: table Label = {
 emit ts { out: "out/ts/refdep.ts", mode: zzmode }
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

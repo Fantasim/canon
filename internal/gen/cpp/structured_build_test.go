@@ -23,7 +23,7 @@ const (
 	// stSrc is the structured fixture: records, optional records, variants, optional scalars and lists as parameters, records and optionals as results.
 	stSrc     = "testdata/structured/src"
 	stGolden  = "testdata/structured/golden"
-	stProject = "project st {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n  }\n}\n"
+	stProject = "project st {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n}\n"
 	stRoot    = "@out/cpp/"
 	stBaked   = "mode: baked"
 	stMain    = "#include \"s/s.gen.h\"\n#include <cstdio>\nint main() {\n" +

@@ -35,7 +35,7 @@ func TestAnalyzeIsDeterministic(t *testing.T) {
 // VIEWMODEL.md J15: Bag is one package's own findings, never merged or truncated with another's.
 func TestAnalysisBagIsOnePackage(t *testing.T) {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon":     file("/// A.\npackage a\n\n/// X.\nlet x: Int = y\n"),
 		"law/b/b.canon":     file("/// B.\npackage b\n\n/// Y.\nlet y: Int = 1\n"),
 	}
@@ -68,7 +68,7 @@ func TestAnalysisBagIsOnePackage(t *testing.T) {
 // VIEWMODEL.md 12.3 `asset`: Layout resolves an unrooted path from its file's directory to its display path.
 func TestAnalysisLayout(t *testing.T) {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon":     file("/// A.\npackage a\n"),
 	}
 	p, err := build.Open(fsys, "/law", build.Options{})
@@ -88,7 +88,7 @@ func TestAnalysisLayout(t *testing.T) {
 // VIEWMODEL.md J15: Bag is nil for a package Analyze did not select, loaded as an import or not.
 func TestAnalysisBagNilUnlessSelected(t *testing.T) {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon":     file("/// A.\npackage a\n\nimport b\n\n/// X.\nlet x: Int = 1\n"),
 		"law/b/b.canon":     file("/// B.\npackage b\n\n/// Y.\nlet y: Int = 1\n"),
 	}
@@ -156,7 +156,7 @@ func TestAnalysisForceAndHistory(t *testing.T) {
 // API.md §3.1, R4: an Analysis is a frozen snapshot, so Force never evaluates an unselected root.
 func TestAnalysisFrozenAfterAnalyze(t *testing.T) {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon":     file("/// A.\npackage a\n\nimport b\n\n/// X.\nlet x: Int = 1\n"),
 		"law/b/b.canon": file("/// B.\npackage b\n\n/// Zero.\nlet zero: Int = 0\n\n" +
 			"/// Bad.\nlet bad: Int = 7 / zero\n"),
@@ -224,7 +224,7 @@ func TestAnalysisConcurrentReads(t *testing.T) {
 // EVALUATION.md §2.1, §12.2: budget exhaustion is final, so Force refuses a root stage A never reached, exactly like an unselected one.
 func TestAnalysisFrozenAfterBudgetExhaustion(t *testing.T) {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n  budget: 200\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n  budget: 200\n}\n"),
 		"law/a/a.canon": file("/// A.\npackage a\n\n" +
 			"local fn loop(n: Int) -> Int {\n  var i = 0\n  while i < n { i += 1 }\n  return i\n}\n\n" +
 			"/// Big.\nlocal let big: Int = loop(1000)\n\n" +
@@ -263,7 +263,7 @@ func TestAnalysisFrozenAfterBudgetExhaustion(t *testing.T) {
 // EVALUATION.md §2.1, API.md R4: Force reads only what stage A settled, and reports nothing.
 func TestAnalysisForceReadsSettled(t *testing.T) {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon": file("/// A.\npackage a\n\n/// Good.\nlet good: Int = 6 * 7\n\n/// Bad.\nlet bad: Int = [1][3]\n\n" +
 			"/// Twice.\nfn twice(n: Int) -> Int {\n  return n * 2\n}\n"),
 	}
@@ -292,7 +292,7 @@ func TestAnalysisForceReadsSettled(t *testing.T) {
 // API.md R6, EVALUATION.md §7.2: Cause is a poisoned root's own error or its upstream root's.
 func TestAnalysisCause(t *testing.T) {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon":     file("/// A.\npackage a\n\nimport b\n\n/// Reads b.\nlet total: Int = b.bad + 1\n\n/// Fine.\nlet fine: Int = 1\n"),
 		"law/b/b.canon":     file("/// B.\npackage b\n\n/// Bad.\nlet bad: Int = [1, 2][5]\n"),
 	}

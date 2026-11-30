@@ -125,7 +125,7 @@ let cell: Cell = {}
 `
 
 var typedLaw = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/v/v.canon":     file(typedV),
 }
 

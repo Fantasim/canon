@@ -1,7 +1,7 @@
 DECISIONS 343, CODEGEN.md §2.4: the consumer root @admin lies inside @svc; the copy written through @svc's path into it is a consumer output by location, never written by a plain build; the copy under @svc alone is written.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     svc: "../svc"
     admin: "../svc/admin"

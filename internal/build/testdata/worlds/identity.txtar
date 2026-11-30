@@ -3,7 +3,7 @@ every let, keyed lists of b's rows included, leaves b.r and b.s equal, as forcin
 in the world, rows a keyed list holds compare as before, so the package check holds.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- b/b.canon --
 /// B.

@@ -1,7 +1,7 @@
 DECISIONS 438, CODEGEN.md §4.4, §5.1 (ADR-0026 §10.2): a constant of a variant's kind, alone or in a list, and one of another package's variant, builds for the go, cpp and ts emits of both packages (before, E8019 VariantKindConstant stopped the build).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

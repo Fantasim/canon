@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	lawProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    data: \"data\"\n  }\n}\n"
+	lawProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    data: \"data\"\n  }\n}\n"
 	srcA       = "/// A.\npackage a\n\n/// Xs.\nlet xs: [Int] = load(\"a.json\")\n"
 	srcB       = "/// B.\npackage b\n\nimport a\n\n/// N.\nconst N = 1\n"
 	srcC       = "/// C.\npackage c\n\n/// Ys.\nlet ys: [Int] = load(\"@data/c.json\")\n"

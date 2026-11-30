@@ -4,7 +4,7 @@ prefix are silent. A suggested name another field or method of the record alread
 word get the finding but no fix; a record a @text result writes gets the fix.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

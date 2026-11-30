@@ -14,7 +14,7 @@ import (
 func TestTrialOnlyForAskedOps(t *testing.T) {
 	ctx := context.Background()
 	fsys := rowsFS{
-		"law/project.canon": {Data: []byte("project acme {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon": {Data: []byte("project acme {\n  canon: \"0.2\"\n}\n")},
 		"law/a/a.canon":     {Data: []byte("package a\n\n/// A row.\nrecord E {\n  /// V.\n  v: Int = 0\n}\n\n/// Rows.\nlet tb: table E = { one { v: 1 } }\n")},
 	}
 	p, err := build.Open(fsys, "/law", build.Options{})
@@ -56,7 +56,7 @@ var errUndoFault = errors.New("inverse faulted")
 func TestTrialUndoFailureNamesOp(t *testing.T) {
 	ctx := context.Background()
 	fsys := rowsFS{
-		"law/project.canon": {Data: []byte("project acme {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon": {Data: []byte("project acme {\n  canon: \"0.2\"\n}\n")},
 		"law/a/a.canon":     {Data: []byte("package a\n\n/// A row.\nrecord E {\n  /// V.\n  v: Int = 0\n}\n\n/// Rows.\nlet tb: table E = { one { v: 1 } }\n")},
 	}
 	p, err := build.Open(fsys, "/law", build.Options{})

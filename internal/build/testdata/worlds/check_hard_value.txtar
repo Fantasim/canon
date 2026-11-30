@@ -3,7 +3,7 @@ check raises while it runs for a value subject (E4002) is captured by the expect
 outside it: `fails E4002` passes, `passes` fails listing it, and the test is not stopped.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

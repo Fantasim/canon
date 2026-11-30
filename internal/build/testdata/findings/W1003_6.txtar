@@ -4,7 +4,7 @@ unselected import b declaring Bad_Name is not warned.
 -- check-only --
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- b/b.canon --
 /// B.

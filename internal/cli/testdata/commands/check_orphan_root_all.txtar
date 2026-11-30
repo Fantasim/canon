@@ -3,7 +3,7 @@ CLI.md §2.2 (DECISIONS 353): a root-level file is reported by an unscoped check
 check
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 package a

@@ -3,7 +3,7 @@ poisoned top-level value, a ref's target table, makes the expect fail, naming it
 forced the table first; the table's own hard error is its cause, never captured.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

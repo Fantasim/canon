@@ -24,7 +24,7 @@ func graphTree(n int) rowsFS {
 	}
 	b.WriteString("}\n")
 	return rowsFS{
-		"law/project.canon": {Data: []byte("project acme {\n  canon: \"0.1\"\n}\n")},
+		"law/project.canon": {Data: []byte("project acme {\n  canon: \"0.2\"\n}\n")},
 		"law/g/g.canon":     {Data: []byte(b.String())},
 	}
 }

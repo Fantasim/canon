@@ -1,7 +1,7 @@
 SPEC §3.1, GRAMMAR.md §7.2 (DECISIONS 332): project.local.canon places a required root where no directory is; the root it places on an existing directory, and a project-relative one inside the project, are present.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../Resource"
     source: "../Source"

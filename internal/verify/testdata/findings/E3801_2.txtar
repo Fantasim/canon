@@ -27,7 +27,7 @@ let things: [Thing] = load("things.json")
 [{"k": "one", "q": 1}, {"k": "gone", "q": 2}]
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3801]  a/things.json:1:43

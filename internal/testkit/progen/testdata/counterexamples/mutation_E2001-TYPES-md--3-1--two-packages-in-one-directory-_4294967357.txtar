@@ -9,7 +9,7 @@ want E2001 zz/y/w/two.canon 8 12 check
 failure missing E2001, got []
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1 (DECISIONS 343): consumer_roots is a root name, not a list of root names.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "../admin"
   }

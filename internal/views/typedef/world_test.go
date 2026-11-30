@@ -38,7 +38,7 @@ func checked(t *testing.T, src string) *check.Program {
 	}
 	bags := check.Bags{"a": diag.NewBag(set, "a")}
 	file := syntax.Parse(f, syntax.FileSource, bags["a"])
-	prog := check.Check(context.Background(), project.New("t", project.Version{Minor: 1}), []*syntax.File{file}, bags, noFold{})
+	prog := check.Check(context.Background(), project.New("t", project.Version{Minor: 2}), []*syntax.File{file}, bags, noFold{})
 	if prog == nil || bags["a"].Summary().Errors != 0 {
 		t.Fatalf("check: %v", bags["a"].Findings())
 	}

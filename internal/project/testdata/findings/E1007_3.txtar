@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1, §7.2 (DECISIONS 332): a root name in project.local.canon is an identifier, as in project.canon; a quoted one is refused even when it names a declared root.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "res"
   }

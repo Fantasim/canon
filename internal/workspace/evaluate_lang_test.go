@@ -10,7 +10,7 @@ import (
 
 // langLaw's package a has a named warning translated into French and an unnamed one.
 var langLaw = map[string]string{
-	"/law/project.canon": "project acme {\n  canon: \"0.1\"\n  languages: [en, fr]\n}\n",
+	"/law/project.canon": "project acme {\n  canon: \"0.2\"\n  languages: [en, fr]\n}\n",
 	"/law/a/a.canon": `/// A.
 package a
 

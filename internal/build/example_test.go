@@ -58,7 +58,7 @@ func file(text string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(tex
 // imports, reporting an imported package's errors too (API.md O2, R2).
 func Example() {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon":     file("package a\n\nimport b\n"),
 		"law/b/b.canon":     file("package b\n\nconst = 1\n"),
 	}
@@ -83,7 +83,7 @@ func Example() {
 // Analyze keeps the checked program and the evaluator that forced it (§4.6-§4.8).
 func ExampleProject_Analyze() {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon":     file("/// X.\npackage a\n\n/// X.\nlet x: Int = 1\n"),
 	}
 	p, err := build.Open(fsys, "/law", build.Options{})
@@ -107,7 +107,7 @@ func ExampleProject_Analyze() {
 // A Checker replaces phase 2 over the files and bags of the selection and its imports (§4.7).
 func ExampleChecker() {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon":     file("package a\n\nimport b\n"),
 		"law/b/b.canon":     file("package b\n"),
 		"law/c/c.canon":     file("package c\n"),
@@ -137,7 +137,7 @@ func ExampleChecker() {
 // Build writes the outputs and the locks of the selection, all or nothing (CLI.md §3.4).
 func ExampleProject_Build() {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n  }\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n}\n"),
 		"law/a/a.canon": file("/// A.\npackage a\n\n/// Tier.\nrecord Tier {\n  /// Weight.\n  weight: Int = 1\n}\n\n" +
 			"/// Tiers.\nlet tiers: stable table Tier = { low {}, high { weight: 2 } }\n\nemit json { out: \"@out/\" }\n"),
 	}

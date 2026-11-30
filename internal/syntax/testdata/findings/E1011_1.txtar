@@ -1,7 +1,7 @@
 GRAMMAR.md §5.2: a project declaration outside project.canon.
 -- a/a.canon --
 project x {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E1011]  a/a.canon:1:1

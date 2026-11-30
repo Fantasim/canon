@@ -143,7 +143,7 @@ func fromExamples(t testing.TB, dirs ...string) *program {
 }
 
 func exampleProject() *project.Project {
-	p := project.New("sovereign", project.Version{Major: 0, Minor: 1})
+	p := project.New("sovereign", project.Version{Major: 0, Minor: 2})
 	for _, r := range exampleRoots {
 		p.Roots = append(p.Roots, project.Root{Name: r, Path: r})
 	}

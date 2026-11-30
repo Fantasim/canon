@@ -31,7 +31,7 @@ enum ZzKind { one, many }
 type ZzAmount(k: ZzKind) = match k { one => Int, many => [Int] }
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

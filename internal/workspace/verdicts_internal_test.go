@@ -88,7 +88,7 @@ func TestVerdictMemoConcurrent(t *testing.T) {
 
 const (
 	memoPackage = "/// X.\npackage x\n\n/// N.\nlet n: Int = 1\n"
-	memoProject = "project a {\n  canon: \"0.1\"\n}\n"
+	memoProject = "project a {\n  canon: \"0.2\"\n}\n"
 )
 
 // API.md M9: an edit records the canonical text it checked in its project's memo, and a second

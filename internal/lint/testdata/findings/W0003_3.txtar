@@ -4,7 +4,7 @@ other words, an Int type, a field refined inline, and a refinement over a broken
 are all silent.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

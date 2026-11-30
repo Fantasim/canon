@@ -8,7 +8,7 @@ test
 -v
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   budget: 100
 }
 -- a/a.canon --

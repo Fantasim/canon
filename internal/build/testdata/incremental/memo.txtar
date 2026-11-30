@@ -6,7 +6,7 @@ record, case and variant-level checks reading a const and a ref's target, one fa
 (E5001, translated), one warning (W5001), and a map entry.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     icons: "icons"
     out: "out"

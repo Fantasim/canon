@@ -3,7 +3,7 @@ API.md L4: a String type limited to the names of several enums, joined with + or
 softer text that names a dependent type.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

@@ -24,7 +24,7 @@ import (
 type Input struct {
 	Program   *check.Program
 	Package   string                              // the package whose model is built
-	Language  string                              // project.canon's `canon` version, "0.1"
+	Language  string                              // project.canon's `canon` version, "0.2"
 	Studio    string                              // project.studio's package, "" for none
 	Languages []string                            // project.languages, the source language first
 	Force     func(eval.Root) (value.Value, bool) // a value the model reads, evaluated on demand if need be; nil: none

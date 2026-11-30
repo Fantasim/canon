@@ -43,7 +43,7 @@ let items: table Item = {}
 func methodLaw(m, result, body string, budget int) mapFS {
 	project := projectCanon
 	if budget > 0 {
-		project = fmt.Sprintf("project acme {\n  canon: \"0.1\"\n  budget: %d\n}\n", budget)
+		project = fmt.Sprintf("project acme {\n  canon: \"0.2\"\n  budget: %d\n}\n", budget)
 	}
 	return mapFS{
 		"law/project.canon":         file(project),

@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	foldProject = "project acme {\n  canon: \"0.1\"\n  budget: %d\n  roots {\n    out: \"out\"\n  }\n  go_module {\n    out: \"example.com/out\"\n  }\n}\n"
+	foldProject = "project acme {\n  canon: \"0.2\"\n  budget: %d\n  roots {\n    out: \"out\"\n  }\n  go_module {\n    out: \"example.com/out\"\n  }\n}\n"
 	foldSource  = `/// A.
 package a
 

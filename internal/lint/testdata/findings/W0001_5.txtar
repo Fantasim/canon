@@ -1,7 +1,7 @@
 API.md L2 and L10: a fix is offered only when every importer of the field's package is loaded: t imports a and is not selected, so a gets the finding and no fix.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- select --
 a

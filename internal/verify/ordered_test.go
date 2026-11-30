@@ -45,7 +45,7 @@ func orderedBuild(t *testing.T, a *txtar.Archive) []byte {
 	}
 	ctx, bags := context.Background(), check.Bags{}
 	fold := eval.NewFolder(bags, eval.Options{})
-	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 1}), files, bags, fold)
+	prog := check.Check(ctx, project.New("demo", project.Version{Minor: 2}), files, bags, fold)
 	h := &orderedHost{t: t}
 	h.ev = eval.New(prog, h, bags, eval.Options{})
 	h.ev.UseFolder(fold)

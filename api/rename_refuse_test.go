@@ -14,7 +14,7 @@ import (
 // built-in's call, a variant whose two cases declare `count` that a `@files` template names, a
 // @codes enum and a @stable field.
 var renameLaw = map[string]string{
-	"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+	"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 	"a/a.canon": `/// A.
 package a
 

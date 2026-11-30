@@ -8,7 +8,7 @@ that kept the test's invalid verdict would hide.
 test
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

@@ -1,7 +1,7 @@
 DECISIONS 343: --only-root --check for a consumer root that is absent and cannot be created is E1013 too, not E8023.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "../nowhere/admin"
   }

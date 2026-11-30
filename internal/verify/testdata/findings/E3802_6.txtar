@@ -59,7 +59,7 @@ let loaded: [Thing] = load("things.json")
 [{"k": "fl", "p": 3}, {"k": "tag", "p": "red"}]
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3802]  a/a.canon:47:31

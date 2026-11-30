@@ -18,7 +18,7 @@ func settleProject(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	for name, text := range map[string]string{ //canon:unordered each file written on its own
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 		"a/a.canon":     "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n\nemit json { out: \"out/\", values: [v] }\n",
 	} {
 		abs := filepath.Join(dir, filepath.FromSlash(name))

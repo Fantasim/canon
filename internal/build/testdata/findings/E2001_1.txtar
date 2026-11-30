@@ -6,7 +6,7 @@ directory extra.canon never shares) never reaches the checker and never ICEs.
 zz.y
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- zz/zz.canon --
 /// Zz.

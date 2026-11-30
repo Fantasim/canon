@@ -4,7 +4,7 @@ stops is poisoned; the test reading it prints E4401 alone, no `reads poisoned` l
 test
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   budget: 200
 }
 -- a/a.canon --

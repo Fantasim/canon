@@ -2,7 +2,7 @@ DECISIONS 227: a selection with a view loads project.studio as an import, so a b
 own finding is reported and blocks the build (DECISIONS 196).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   studio: studio
 }
 -- studio/studio.canon --

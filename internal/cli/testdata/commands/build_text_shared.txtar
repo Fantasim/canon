@@ -3,7 +3,7 @@ CODEGEN.md §2.9, DECISIONS 326, handoff 2026-10-07 D6: two packages write diffe
 build
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

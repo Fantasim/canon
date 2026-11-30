@@ -119,7 +119,7 @@ variant Var {
 
 // formulaProjectSrc is every case's project: one out root, mapped to a Go module.
 const formulaProjectSrc = `project formulas {
-  canon: "0.1"
+  canon: "0.2"
   budget: 50_000_000
   roots {
     out: "out"

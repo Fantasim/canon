@@ -29,7 +29,7 @@ const (
 func longSession(t *testing.T) *Project {
 	t.Helper()
 	dir := filepath.ToSlash(t.TempDir())
-	files := map[string]string{"project.canon": "project acme {\n  canon: \"0.1\"\n}\n", "a/a.canon": longSrcLeft + "0" + longSrcRight}
+	files := map[string]string{"project.canon": "project acme {\n  canon: \"0.2\"\n}\n", "a/a.canon": longSrcLeft + "0" + longSrcRight}
 	for rel, text := range files {
 		name := filepath.Join(filepath.FromSlash(dir), filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {

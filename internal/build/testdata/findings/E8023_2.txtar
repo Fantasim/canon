@@ -1,7 +1,7 @@
 CODEGEN.md §2.4, CLI.md §3.4 --check (DECISIONS 332): two outputs under the absent optional root @src make one E8023, its many form.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     src: "../Source"
   }

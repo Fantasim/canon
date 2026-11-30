@@ -5,7 +5,7 @@ and `other` still evaluated (E4102) while `viaMethod` stays silent.
 -- check-only --
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

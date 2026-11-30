@@ -12,7 +12,7 @@ import (
 
 const (
 	flipDir     = "/client"
-	flipProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    client: \"../client\"\n  }\n  optional_roots: [client]\n}\n"
+	flipProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    client: \"../client\"\n  }\n  optional_roots: [client]\n}\n"
 	flipSource  = "/// A.\npackage a\n\n/// Item.\nrecord Item {\n  /// Icon.\n  icon: asset(\"@client/Icon\", ext: [png])\n}\n\n" +
 		"/// Items.\nlet items: table Item = {}\n"
 	flipEntry = "package a\n\nentry items.%s {\n  icon: \"%s.png\"\n}\n"

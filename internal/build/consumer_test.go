@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	consumerProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n    admin: \"../admin\"\n  }\n  consumer_roots: [admin]\n}\n"
+	consumerProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n    admin: \"../admin\"\n  }\n  consumer_roots: [admin]\n}\n"
 	consumerSource  = "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n\n/// Tier.\nrecord Tier {\n  /// Weight.\n  weight: Int = 1\n}\n\n" +
 		"/// Tiers.\nlet tiers: stable table Tier = { low {} }\n\n/// The note.\n@text(\"note.txt\")\nexport fn note() -> String { return \"hi\" }\n\n" +
 		"emit json { out: [\"@out/\", \"@admin/json/\"] }\n\nemit text { out: \"@out/notes\" }\n"

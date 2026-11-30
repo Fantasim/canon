@@ -1,7 +1,7 @@
 API.md L8: a let that only ties the longest declaration is not reported.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

@@ -15,7 +15,7 @@ import (
 
 // templatesProject gives a root a template for every target items.vocab emits (GRAMMAR.md §7.1).
 const templatesProject = `project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "admin"
     web: "web"

@@ -57,7 +57,7 @@ func archiveFS(a *txtar.Archive) mapFS {
 		}
 	}
 	if _, ok := fsys[rel(lawDir)+"/"+projectFile]; !ok {
-		text := "project demo {\n  canon: \"0.1\"\n"
+		text := "project demo {\n  canon: \"0.2\"\n"
 		if studio != "" {
 			text += "  studio: " + studio + "\n"
 		}

@@ -3,7 +3,7 @@ CLI.md §3.6, FORMATTER.md §1: a project.canon with a syntax error is reported,
 fmt
 -- project.canon --
 project acme {
-  canon = "0.1"
+  canon = "0.2"
 }
 -- a/a.canon --
 package a

@@ -3,7 +3,7 @@ expect subject. A ref to a retired entry in a method's result is E3502, with no 
 precomputation's frame; one in a result declared `past ref` is history, with no finding.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

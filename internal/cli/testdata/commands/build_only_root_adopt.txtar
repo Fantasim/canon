@@ -9,7 +9,7 @@ admin
 @admin/json/v.json
 -- p/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
     admin: "admin"

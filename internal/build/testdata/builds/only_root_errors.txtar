@@ -1,7 +1,7 @@
 DECISIONS 343: a project that does not check gives --only-root nothing, not even the view model under the consumer root, which a plain build writes despite errors.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "../admin"
   }

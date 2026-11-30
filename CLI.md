@@ -598,12 +598,12 @@ stderr); 2 for an argument; 130 when interrupted.
 
 ### 3.14 `canon version`
 
-Prints the compiler version and the build's commit, the language versions it supports (every
-known minor of its major version), and the format versions it writes, on three lines:
+Prints the compiler version and the build's commit, the language versions it reads (SPEC
+§3.1), and the format versions it writes, on three lines:
 
 ```
-canon 0.1.0 (<commit>)
-language 0.1
+canon 0.4.0 (<commit>)
+language 0.2
 formats canon-fp v1, canon-vm/1, canon.lock v1
 ```
 

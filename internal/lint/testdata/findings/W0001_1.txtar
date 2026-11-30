@@ -3,7 +3,7 @@ have, for every prefix and type the lint reads, in a record and in a case of a v
 named without a prefix is not reported.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

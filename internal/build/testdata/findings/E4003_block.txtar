@@ -3,7 +3,7 @@ self.id, and a one-line check reading self.retired then self.id, on lr, no entry
 selection each run evaluates. A check reading neither runs on lr as before: E5001.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

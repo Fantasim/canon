@@ -3,7 +3,7 @@ entries added, removed, renamed, retired and unretired, and their locks edited o
 cache (log-2026-09-29 M4 P18 C5).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 package a

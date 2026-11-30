@@ -5,7 +5,7 @@ package checks run (stage D), matched by name, by text and by code; a failing `p
 the world captured, each finding with its path and check.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

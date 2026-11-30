@@ -1,7 +1,7 @@
 DECISIONS 292, CODEGEN.md §4.4: constants of type Pair check as E8012 for every go, cpp and ts emit, and the build stops on those findings, never on a generator's internal error (decision 37: check and build agree). The constant of a variant's kind beside them is written (DECISIONS 438), no longer a finding.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

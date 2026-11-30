@@ -4,7 +4,7 @@ dependent default does: a written field or a default, a list, a dependent map's 
 its key, a load.dir and a load.csv element, and a dependent field whose branch is a record.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

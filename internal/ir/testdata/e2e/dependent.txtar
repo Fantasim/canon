@@ -1,7 +1,7 @@
 CODEGEN.md §5.6, §2.8, EVALUATION.md §1: a project whose dependent types stage E passes builds, and its Go (data and baked) and C++ (data) outputs compile: package a in data mode (optional, list, Bool and match-path discriminants), package b baked for Go, holding a's dependent type across packages and baking its own (a Bool discriminant, a match path, a list).
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

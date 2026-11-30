@@ -3,7 +3,7 @@ CLI.md §3.18, API.md R15: a let that cannot be computed fails graph; nothing of
 graph
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- r/r.canon --
 /// R.

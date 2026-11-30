@@ -40,7 +40,7 @@ view Thing {
 	bag := diag.NewBag(fs, "a")
 	file := syntax.Parse(src, syntax.FileSource, bag)
 	bags := check.Bags{"a": bag}
-	proj := project.New("t", project.Version{Major: 0, Minor: 1})
+	proj := project.New("t", project.Version{Major: 0, Minor: 2})
 	prog := check.Check(context.Background(), proj, []*syntax.File{file}, bags, noFold{})
 	if prog == nil {
 		t.Fatal("check.Check returned nil")

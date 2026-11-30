@@ -1,7 +1,7 @@
 CODEGEN.md §2.1 "Templates" and "Copies", §2.8, DECISIONS 229, 439: a root name's expansion is the out entry every later rule judges, at the name: two names expanding under one root are E8009 outRoot at the later.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "admin"
   }

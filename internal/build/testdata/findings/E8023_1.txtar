@@ -1,7 +1,7 @@
 CODEGEN.md §2.4, CLI.md §3.4 --check (DECISIONS 332): build --check cannot compare the one output under the absent optional root @src: E8023 in place of W8024.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     src: "../Source"
   }

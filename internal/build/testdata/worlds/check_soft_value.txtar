@@ -2,7 +2,7 @@ EVALUATION.md §10.2 step 3, §10.3: a false one-line instance check of a value 
 captured by the expect, matched by code and by name; `passes` fails listing it (pin).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

@@ -60,7 +60,7 @@ let s: X = { k: col, p: red, ts: { retired old { kind: GIFT, item: oldSword }, c
 let ta: table T = { a { x: s } }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3502]  a/a.canon:53:105

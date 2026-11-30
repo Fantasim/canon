@@ -1,7 +1,7 @@
 CODEGEN.md §2.4, §2.9 (DECISIONS 341): a load of a text file an earlier build wrote is refused at the load; a load of a hand-written file of the same output directory is not.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

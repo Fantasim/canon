@@ -18,7 +18,7 @@ import (
 // watch goes on to the next change.
 func TestWatchRecheckPanics(t *testing.T) {
 	fsys := newWriteFS(map[string][]byte{
-		"/law/project.canon": []byte("project a {\n  canon: \"0.1\"\n}\n"),
+		"/law/project.canon": []byte("project a {\n  canon: \"0.2\"\n}\n"),
 		"/law/x/x.canon":     []byte("package x\n"),
 	}, func() {})
 	panics := func(context.Context, *project.Project, []*syntax.File, map[string]*diag.Bag) *check.Program {

@@ -4,7 +4,7 @@ values do not change; a later world does not see an earlier one's substitution.
 test
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

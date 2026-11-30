@@ -34,7 +34,7 @@ let listed: [Slot] = [{ count: 0 }]
 // cold check and on a second one that replays the first's trace.
 func TestFindingPathOfInstanceCheckHardError(t *testing.T) {
 	p, err := canon.Open("/law", project(map[string]string{
-		"project.canon":            "project a {\n  canon: \"0.1\"\n}\n",
+		"project.canon":            "project a {\n  canon: \"0.2\"\n}\n",
 		"teamboard/taxonomy.canon": hardCheckLaw,
 	}))
 	if err != nil {

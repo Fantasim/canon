@@ -4,7 +4,7 @@ on the one counter, so stage B reports `L`'s E3505 under `canon check a` as unde
 entry edits recheck along one lineage, which replays the fold and so its reads in cold's order.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- b/b.canon --
 /// B.

@@ -3,7 +3,7 @@ translation gets W1701; check-only since `emit view` has no generator yet (queue
 -- check-only --
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   languages: [en, fr]
 }
 -- a/a.canon --

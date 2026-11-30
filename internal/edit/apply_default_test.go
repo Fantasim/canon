@@ -13,7 +13,7 @@ import (
 
 // defaultsP has a default read from a required field (TYP-15).
 var defaultsP = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/p/p.canon":     file("package p\n\n/// R.\nrecord R {\n  /// A.\n  a: Int\n  /// B.\n  b: Int = a + 1\n}\n\n/// X.\nlet x: R = { a: 1 }\n"),
 }
 
@@ -52,7 +52,7 @@ func TestDefaultReadingKeptNil(t *testing.T) {
 // `.json` has the editability of the format row; one named `.json` is edited in JSON mode.
 func TestJSONSourceNamedJSON(t *testing.T) {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/p/p.canon": file("package p\n\n/// C.\nrecord C {\n  /// L.\n  l: Int\n}\n\n/// A.\nlet a: C = load(\"a.cfg\", format: json)\n\n" +
 			"/// B.\nlet b: C = load(\"b.json\")\n"),
 		"law/p/a.cfg":  file("{\"l\": 1}\n"),

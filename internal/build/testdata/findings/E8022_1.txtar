@@ -1,7 +1,7 @@
 CODEGEN.md §2.8 "This machine", CLI.md §3.4 (DECISIONS 332): project.local.canon moves @web but not @gen, so the relative import from app's ts copy to core's, computed from project.canon, would break here: E8022 at the copy's out, nothing written.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "../gen"
     web: "../web"

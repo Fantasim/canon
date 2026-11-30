@@ -123,7 +123,7 @@ func loadProject(t *testing.T, fsys project.FS, dir string) *project.Project {
 // demo analyzes a project of files under /law, its project.canon given head's keys.
 func demo(t *testing.T, head string, files map[string]string) *analyzed {
 	t.Helper()
-	fsys := mapFS{"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.1\"\n" + head + "}\n")}}
+	fsys := mapFS{"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.2\"\n" + head + "}\n")}}
 	//canon:unordered a map copied into a map
 	for name, src := range files {
 		fsys["law/"+name] = &fstest.MapFile{Data: []byte(src)}

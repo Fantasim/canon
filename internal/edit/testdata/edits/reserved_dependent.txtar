@@ -12,7 +12,7 @@ pkgs: p
 ]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- p/p.canon --
 package p

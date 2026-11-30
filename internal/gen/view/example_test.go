@@ -13,7 +13,7 @@ func Example() {
 	big := vm.Number{Text: "9007199254740993", Quoted: true}
 	field := vm.Field{Name: "big", Type: vm.TypeExpr{Kind: "int", Bits: 64, Min: big}, Wire: vm.Wire{Name: "big"}}
 	m := &vm.ViewModel{
-		Schema: "canon-vm/1", Package: "demo", Language: "0.1",
+		Schema: "canon-vm/1", Package: "demo", Language: "0.2",
 		Types: map[string]vm.TypeDef{"demo.T": {Kind: "record", Name: "T", Fields: []vm.Field{field}}},
 		I18N:  vm.I18N{Source: "en", Languages: map[string]vm.Language{}},
 	}

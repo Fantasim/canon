@@ -10,7 +10,7 @@ import (
 
 // bitsLaw loads a `@json(bits)` list from a JSON source, whose bitmask holds each member once.
 var bitsLaw = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/p/p.canon": file(`package p
 
 /// A flag.
@@ -65,7 +65,7 @@ func TestBitsRepeatedRefused(t *testing.T) {
 
 // noneLaw loads a field whose `@json(none: 0)` marker writes none.
 var noneLaw = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/p/p.canon": file(`package p
 
 /// An item.

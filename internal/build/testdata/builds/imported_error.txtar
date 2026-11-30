@@ -4,7 +4,7 @@ selection's code, data and lock, and is reported with the selection's findings.
 a
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     out: "out"
   }

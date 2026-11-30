@@ -19,7 +19,7 @@ type methodHost interface {
 // API.md N2, EVALUATION.md §12.2: EditHost runs a @files template's method, free, under the lock.
 func TestEditHostMethod(t *testing.T) {
 	fsys := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon": file("/// A.\npackage a\n\n/// P.\nrecord P {\n  /// N.\n  n: Int\n\n" +
 			"  /// Twice.\n  fn twice(self) -> Int { return n * 2 }\n}\n\n/// Ps.\nlet ps: table P = { one { n: 3 } }\n"),
 	}

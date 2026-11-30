@@ -15,7 +15,7 @@ import (
 
 // watchLaw is three packages: a loads a file beside it, b imports a, c stands alone.
 var watchLaw = map[string]string{
-	"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+	"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 	"a/a.canon":     "/// A.\npackage a\n\n/// Xs.\nlet xs: [Int] = load(\"a.json\")\n",
 	"a/a.json":      "[1, 2]\n",
 	"b/b.canon":     "/// B.\npackage b\n\nimport a\n\n/// N.\nconst N = 1\n",
@@ -343,7 +343,7 @@ func TestWatchLocalRootFile(t *testing.T) {
 // where the root is placed, not where project.canon puts it.
 func TestWatchGlobUnderLocalRoot(t *testing.T) {
 	files := maps.Clone(watchLaw)
-	files["project.canon"] = "project acme {\n  canon: \"0.1\"\n  roots {\n    data: \"declared\"\n  }\n}\n"
+	files["project.canon"] = "project acme {\n  canon: \"0.2\"\n  roots {\n    data: \"declared\"\n  }\n}\n"
 	files["project.local.canon"] = "project acme {\n  roots {\n    data: \"placed\"\n  }\n}\n"
 	files["e/e.canon"] = "/// E.\npackage e\n\n/// Xs.\nlet xs: [Int] = load.dir(\"@data/**/*.json\")\n"
 	files["placed/1.json"] = "1\n"

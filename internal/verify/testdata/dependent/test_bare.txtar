@@ -4,7 +4,7 @@ subject reaching the remembered instance captures it again with its own (empty) 
 reads an earlier field, so it is no constant phase 2 folds (DECISIONS 412).
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

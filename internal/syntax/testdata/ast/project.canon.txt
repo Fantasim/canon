@@ -5,7 +5,7 @@ File: File FileKind=project @1:1-64:1
     Items[0]: ProjectEntry Colon=":" @7:3-7:15
       Key: Ident canon @7:3-7:8
       Value: StringLit @7:10-7:15
-        Parts[0]: text "0.1"
+        Parts[0]: text "0.2"
     Items[1]: ProjectEntry @11:3-26:4
       Doc: DocComment "Named roots used by `load` and `emit` paths: \"@resource/Server/...\". A path never\nleaves its root (E7001), so every output location has a root of its own." @9:3-10:79
       Key: Ident roots @11:3-11:8

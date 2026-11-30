@@ -11,7 +11,7 @@ import (
 // csvLine is a record whose table and list fields a layer's line gives by a load of CSV, and of
 // JSON beside them: the rows live in the data file, outside the layer file.
 var csvLine = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/a/a.canon": file("/// A.\npackage a\n\n/// A row.\nrecord E {\n  /// A value.\n  v: Int = 0\n}\n\n" +
 		"/// A holder.\nrecord R {\n  /// Rows.\n  sub: table E = { one { v: 1 } }\n  /// Rows.\n  lst: [E] = []\n}\n\n/// The holder.\nlet r: R = { }\n"),
 	"law/a/ct.layer.canon": file("package a\nlayer ct\n\namend r {\n  sub: load.csv(\"t.csv\", header: true)\n}\n"),

@@ -1,7 +1,7 @@
 CODEGEN.md §2.4, WIRE.md §2.2 (DECISIONS 341): a `@text` fn copying a hand-written file over itself is refused at its load under `canon check`: an output is never an input of its own build.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../Resource"
   }

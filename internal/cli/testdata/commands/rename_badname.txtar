@@ -3,7 +3,7 @@ CLI.md §3.16, API.md E30: a new name that is not a word is ErrBadValue, exit 2.
 rename a:Rules.retries 9lives
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

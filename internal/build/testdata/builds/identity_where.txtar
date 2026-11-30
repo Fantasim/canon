@@ -3,7 +3,7 @@ needs no identity: a where reading identity is the slot's, judged at each slot, 
 it == j2["y"] and plain's passes, while lr's dependent field is converted once for every copy.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

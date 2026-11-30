@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1 (DECISIONS 439): an out_templates target outside go, cpp, ts, json, view and text; a quoted one is E1019_7.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     admin: "../admin"
   }

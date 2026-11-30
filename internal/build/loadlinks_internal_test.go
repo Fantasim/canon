@@ -89,7 +89,7 @@ func newLinkTree(t *testing.T) linkTree {
 		t.Fatal(err)
 	}
 	lt := linkTree{t: t, dir: filepath.Join(root, "proj"), out: filepath.Join(root, "outside.json")}
-	lt.write(linksProject, "project acme {\n  canon: \"0.1\"\n\n  roots {\n    resource: \"resource\"\n  }\n}\n")
+	lt.write(linksProject, "project acme {\n  canon: \"0.2\"\n\n  roots {\n    resource: \"resource\"\n  }\n}\n")
 	lt.write("a/a.canon", linksSource)
 	lt.write("resource/items/i1.json", `{"sku": "i1", "cost": 5}`)
 	if err := os.MkdirAll(filepath.Join(lt.dir, filepath.Dir(linksNone)), linksDirMode); err != nil {

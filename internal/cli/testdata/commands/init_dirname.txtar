@@ -12,7 +12,7 @@ init
 project.local.canon
 [file law/project.canon]
 project law {
-  canon: "0.1"
+  canon: "0.2"
   roots {}
   languages: [en]
 }

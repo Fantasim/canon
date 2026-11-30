@@ -3,7 +3,7 @@ API.md O2 (DECISIONS 381): a dot-prefixed file is no source, so a broken one giv
 check
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 package a

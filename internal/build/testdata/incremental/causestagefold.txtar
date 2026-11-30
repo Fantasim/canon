@@ -3,7 +3,7 @@ zero, and that default, a record, is folded in stage E, not in phase 2. So stage
 cause; a memoized analysis's cause re-run forces phase 2's reads only, never stage E's.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- b/b.canon --
 /// B.

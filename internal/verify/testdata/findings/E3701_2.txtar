@@ -20,7 +20,7 @@ let items: stable table Item = {
 -- icons/b.png --
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3701]  items/item.canon:13:18

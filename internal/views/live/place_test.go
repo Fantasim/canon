@@ -96,7 +96,7 @@ let boxes: table Box = {
 // naming a broken method keeps its view; the method's line renders "—" (OK false), the rest of
 // the view renders, and no internal error is left for a later Evaluate.
 func TestBrokenMethod(t *testing.T) {
-	fsys := mapFS{"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.1\"\n}\n")}}
+	fsys := mapFS{"law/project.canon": &fstest.MapFile{Data: []byte("project demo {\n  canon: \"0.2\"\n}\n")}}
 	fsys["law/a/a.canon"] = &fstest.MapFile{Data: []byte(broken["a/a.canon"])}
 	p := analyze(t, setup{fsys: fsys, dir: lawDir})
 	for range 2 {

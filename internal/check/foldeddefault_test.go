@@ -69,7 +69,7 @@ const (
 		"local record R {\n  a: Int = BAD\n}\n\nlocal fn f() -> Int {\n  let y: Int(0..BAD) = 1\n  return y\n}\n"
 	spentConst = "package shop\n\nconst BIG = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(x => x * x).sum()\n\n" +
 		"local record R {\n  a: Int = BIG\n}\n"
-	budgetProject = "project demo {\n  canon: \"0.1\"\n  budget: 10\n}\n"
+	budgetProject = "project demo {\n  canon: \"0.2\"\n  budget: 10\n}\n"
 )
 
 // DECISIONS 150, TYPES.md §1 (log-2026-10-31, CHECK-OWED ruling (2) withdrawn): a default whose fold fails reports the fold's finding at check time and breaks its record, as a const's fold does; the evaluator does not report it again.

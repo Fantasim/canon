@@ -1,7 +1,7 @@
 DECISIONS 298, CODEGEN.md §5.6, §5.8: a dependent field whose branch refs a load.defines table checks, builds and compiles in a baked cpp emit, holding the define's key and value.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }

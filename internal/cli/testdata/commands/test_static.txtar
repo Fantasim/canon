@@ -4,7 +4,7 @@ in canon check's format, and makes the run exit 1 though every test passes.
 test
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

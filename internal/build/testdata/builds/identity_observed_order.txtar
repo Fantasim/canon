@@ -2,7 +2,7 @@ TYPES.md §6.3, §7.5, EVALUATION.md §4.1, log-2026-11-01 "EVAL-OWED review FAI
 with j1 declared before lr: the order of declarations changes no verdict, both checks fail at j1[y] alone.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

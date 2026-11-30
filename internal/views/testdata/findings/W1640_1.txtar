@@ -1,7 +1,7 @@
 VIEWMODEL.md N4, DECISIONS 33: an editable public value without a menu is W1640 (a literal or a JSON load) in a package with an `emit view`, once, at its name; a value with `@menu`, one whose record's view in its package has a `menu` (a list of it too), a computed one, a load of CSV or text (format), a local one, the studio's and those of a package without `emit view` are not.
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
   studio: studio
   roots {
     out: "gen"

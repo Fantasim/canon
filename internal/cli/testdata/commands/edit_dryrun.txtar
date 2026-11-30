@@ -5,7 +5,7 @@ edit req.json
 {"dryRun":true,"ops":[{"op":"set","path":"a:server.retries","value":7}]}
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.
@@ -29,6 +29,6 @@ amend server {
 -- want --
 [exit 0]
 [stdout]
-{"edit":{"applied":false,"revision":"r1:e37a2c5808243526d7486cda6556f600089ec695cdab46fc49a678785b1375ec","changes":[{"kind":"modified","path":"a/a.canon"}],"dropped":[],"undo":{"base":"r1:e37a2c5808243526d7486cda6556f600089ec695cdab46fc49a678785b1375ec","ops":[{"op":"set","path":"a:server.retries","source":"2"}]}}}
+{"edit":{"applied":false,"revision":"r1:c1c2f40855dc345b1ba341e84ba312c8d7596715cbf3a8cedb77e774458df270","changes":[{"kind":"modified","path":"a/a.canon"}],"dropped":[],"undo":{"base":"r1:c1c2f40855dc345b1ba341e84ba312c8d7596715cbf3a8cedb77e774458df270","ops":[{"op":"set","path":"a:server.retries","source":"2"}]}}}
 {"summary":{"errors":0,"warnings":0,"packages":1,"ms":0}}
 [stderr]

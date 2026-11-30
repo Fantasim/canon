@@ -5,7 +5,7 @@ imported package that `viaFine` reads, while `viaBroken` reads a broken import a
 -- check-only --
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- b/b.canon --
 /// B.

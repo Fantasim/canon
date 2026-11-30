@@ -258,7 +258,7 @@ func TestP10PackagePrefix(t *testing.T) {
 // no settled value (build analysis handle, log-2026-09-28).
 func TestResolveUnsettledRoots(t *testing.T) {
 	broken := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/p/p.canon":     file("/// P.\npackage p\n\n/// Out of range.\nlet bad: Int = [1][5]\n"),
 	}
 	p, err := buildOpen(broken)

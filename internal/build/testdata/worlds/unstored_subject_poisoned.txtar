@@ -3,7 +3,7 @@ nothing stores is judged inside the subject's reads: its where reads the poisone
 expect fails naming it, as the stored form does, whichever test forced limit first.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

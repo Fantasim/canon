@@ -27,7 +27,7 @@ const (
 	f32TSArchive = "../ts/testdata/ts/float32.txtar"
 	f32OwnSrc    = "testdata/float32/l"
 	f32Golden    = "testdata/float32/golden"
-	f32Project   = "project f32 {\n  canon: \"0.1\"\n  roots {\n    out: \"out\"\n  }\n}\n"
+	f32Project   = "project f32 {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n}\n"
 	f32Root      = "@out/cpp/"
 	f32Shared    = "shared" // the Go fixture's packages a and b, and l
 	f32TS        = "ts"     // the TypeScript fixture's package a

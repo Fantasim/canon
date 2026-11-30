@@ -11,7 +11,7 @@ import (
 func TestVerifyCodesCoversImportedPackages(t *testing.T) {
 	ctx := context.Background()
 	fsys := roFS{
-		"law/project.canon": srcFile("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": srcFile("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/a/a.canon":     srcFile("/// A.\npackage a\n\nimport b\n"),
 		"law/b/b.canon":     srcFile("/// B.\npackage b\n\n/// E.\nenum E @codes(UInt8) { x = 1, y = 1 }\n"),
 	}

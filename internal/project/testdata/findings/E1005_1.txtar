@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1: a key given twice.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   languages: [en]
   languages: [fr]
 }

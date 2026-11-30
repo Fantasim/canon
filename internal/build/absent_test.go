@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	absentProject = "project acme {\n  canon: \"0.1\"\n  roots {\n    src: \"../Source\"\n    out: \"out\"\n  }\n  optional_roots: [src]\n}\n"
+	absentProject = "project acme {\n  canon: \"0.2\"\n  roots {\n    src: \"../Source\"\n    out: \"out\"\n  }\n  optional_roots: [src]\n}\n"
 	absentSource  = "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n\n" +
 		"/// The version.\n@text(\"_version.sql\")\nexport fn versionSql() -> String { return \"SELECT 1;\\n\" }\n\n" +
 		"/// The schema.\n@text(\"Schema.sql\")\nexport fn schemaSql() -> String { return \"CREATE TABLE t (id INT);\\n\" }\n\n" +
@@ -108,7 +108,7 @@ func TestAbsentRootCheck(t *testing.T) {
 func TestNoRootDirectoryCreated(t *testing.T) {
 	tmp := t.TempDir()
 	writeTree(t, tmp, map[string]string{
-		"p/project.canon": "project acme {\n  canon: \"0.1\"\n  roots {\n    src: \"../Source\"\n    ext: \"../Ext\"\n  }\n  optional_roots: [src]\n}\n",
+		"p/project.canon": "project acme {\n  canon: \"0.2\"\n  roots {\n    src: \"../Source\"\n    ext: \"../Ext\"\n  }\n  optional_roots: [src]\n}\n",
 		"p/a/a.canon":     "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n\nemit json { out: [\"@src/deep/json/\", \"@ext/deep/json/\"] }\n",
 		"Ext/README":      "",
 	})
@@ -132,7 +132,7 @@ func TestNoRootDirectoryCreated(t *testing.T) {
 func TestNestedAbsentRootOnDisk(t *testing.T) {
 	tmp := t.TempDir()
 	writeTree(t, tmp, map[string]string{
-		"p/project.canon": "project acme {\n  canon: \"0.1\"\n  roots {\n    ext: \"../Ext\"\n    sub: \"../Ext/sub\"\n  }\n  optional_roots: [sub]\n}\n",
+		"p/project.canon": "project acme {\n  canon: \"0.2\"\n  roots {\n    ext: \"../Ext\"\n    sub: \"../Ext/sub\"\n  }\n  optional_roots: [sub]\n}\n",
 		"p/a/a.canon":     "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n\nemit json { out: [\"@ext/sub/json/\", \"@ext/json/\"] }\n",
 		"Ext/README":      "",
 	})

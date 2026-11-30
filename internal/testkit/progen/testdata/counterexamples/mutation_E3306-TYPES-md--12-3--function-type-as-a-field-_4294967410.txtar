@@ -10,7 +10,7 @@ want E3306 teamboard/taxonomy.canon 410 427 check
 failure extra [E8012 teamboard/taxonomy.canon:13:3 "Intent.zzFn cannot be emitted: fn(Int) -> Int has no representation in generated code"; E8151 teamboard/taxonomy.canon:65:5 "value intents of type teamboard.Intent has no wire form"] besides [E3306 teamboard/taxonomy.canon:13:10 "a function type is not allowed here"]
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

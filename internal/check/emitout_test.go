@@ -20,7 +20,7 @@ func rootAt(name, dir string, at source.Pos) project.Root {
 
 // CODEGEN.md §2.8, DECISIONS 229, 269.
 func TestOwningRoot(t *testing.T) {
-	p := project.New("acme", project.Version{Major: 0, Minor: 1})
+	p := project.New("acme", project.Version{Major: 0, Minor: 2})
 	p.Roots = []project.Root{ // name order, as project.Load leaves them
 		rootAt("alias", "../../shared", 40),
 		rootAt("gen", "gen", 50),
@@ -77,7 +77,7 @@ func TestWithin(t *testing.T) {
 
 // CODEGEN.md §2.1, DECISIONS 424: the path an out resolves to includes its root's own path from project.canon; a bad character there is E8009 outChars, naming that path.
 func TestOutCharsRootPath(t *testing.T) {
-	p := project.New("acme", project.Version{Major: 0, Minor: 1})
+	p := project.New("acme", project.Version{Major: 0, Minor: 2})
 	p.Roots = []project.Root{{Name: "gen", Path: "gen"}, {Name: "odd", Path: "od\"d??="}}
 	for _, tc := range []struct{ out, resolved string }{
 		{out: "@gen/a"},

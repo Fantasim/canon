@@ -49,7 +49,7 @@ func srcOf(pkg string) string {
 func osProject(t *testing.T) (string, *build.Project) {
 	t.Helper()
 	dir := filepath.ToSlash(t.TempDir())
-	files := map[string]string{"project.canon": "project acme {\n  canon: \"0.1\"\n}\n", "a/a.canon": srcOf("a"), "b/b.canon": srcOf("b")}
+	files := map[string]string{"project.canon": "project acme {\n  canon: \"0.2\"\n}\n", "a/a.canon": srcOf("a"), "b/b.canon": srcOf("b")}
 	text := `{"version":2,"revision":"sha256:` + strings.Repeat("e", 64) + `","host":"` + self(dir).Host + `","pid":1,"locks":["b"],"files":[]}`
 	files[edit.JournalDir+"/"+strings.Repeat("e", 64)+".json"] = text
 	for rel, text := range files {

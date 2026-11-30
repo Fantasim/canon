@@ -1,7 +1,7 @@
 GRAMMAR.md §7.1, TYPES.md §3.1 (DECISIONS 380): a path that is no package places those below it; a three-level carve-out wins over shorter paths; a path never places a package whose name only starts with it.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   tiers {
     ids: [services.game.vocab]
     mid: [services.game]

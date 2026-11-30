@@ -3,7 +3,7 @@ the earlier path is edited, so it gets a file id above the later one's; a key bo
 (E3101, first by path), failed checks in both and a poison's cause must come out as a cold check's.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 package a

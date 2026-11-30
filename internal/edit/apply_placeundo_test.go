@@ -17,7 +17,7 @@ const placeUndoSrc = "/// D.\npackage d\n\n/// T.\nrecord T {\n  /// V.\n  v: In
 // placeUndoLaw is placeUndoSrc: ks holds z in p.json, a in a.json and a/b in q.json; fs holds b in b.json, z in
 // p.json and a in q.json; the single file holds a.
 var placeUndoLaw = mapFS{
-	"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+	"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 	"law/d/d.canon":     file(placeUndoSrc),
 	"law/d/ks/p.json":   file("{\n  \"k\": \"z\",\n  \"v\": 1\n}\n"), "law/d/ks/a.json": file("{\n  \"k\": \"a\",\n  \"v\": 1\n}\n"),
 	"law/d/ks/q.json": file("{\n  \"k\": \"a/b\",\n  \"v\": 1\n}\n"),
@@ -55,7 +55,7 @@ func TestPlaceUndoParity(t *testing.T) {
 // Editable as Apply: each file it reads is a JSON source no edit writes.
 func TestPlaceUndoForeignExt(t *testing.T) {
 	law := mapFS{
-		"law/project.canon": file("project acme {\n  canon: \"0.1\"\n}\n"),
+		"law/project.canon": file("project acme {\n  canon: \"0.2\"\n}\n"),
 		"law/d/d.canon":     file("/// D.\npackage d\n\n/// T.\nrecord T {\n  /// V.\n  v: Int = 0\n}\n\n/// Ts.\nlet ts: table T = load.dir(\"ts/*.JSON\")\n"),
 		"law/d/ts/a.JSON":   file("{\n  \"v\": 1\n}\n"),
 	}

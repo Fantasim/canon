@@ -15,7 +15,7 @@ import (
 
 // templateProject gives root gen a template for five targets: {dir}, {dotted}, both, none (GRAMMAR.md §7.1).
 const templateProject = `project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     gen: "gen"
   }
@@ -116,7 +116,7 @@ func entryNodes(out syntax.Expr, target string) []syntax.Expr {
 
 // templateFor is a project whose root gen has the template written as the string literal lit for target.
 func templateFor(target, lit string) string {
-	return "project acme {\n  canon: \"0.1\"\n  roots {\n    gen: \"gen\"\n  }\n  out_templates {\n    " + target + ": { gen: " + lit + " }\n  }\n}\n"
+	return "project acme {\n  canon: \"0.2\"\n  roots {\n    gen: \"gen\"\n  }\n  out_templates {\n    " + target + ": { gen: " + lit + " }\n  }\n}\n"
 }
 
 // GRAMMAR.md §7.1, CODEGEN.md §2.1, DECISIONS 439: out_templates takes exactly check's emit targets, only ts needing .ts.

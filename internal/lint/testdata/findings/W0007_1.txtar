@@ -1,7 +1,7 @@
 API.md L8: a package source file of more than 5,000 lines whose longest declaration is a let is reported, at that let.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- m/m.canon --
 package m

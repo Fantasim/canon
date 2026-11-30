@@ -18,7 +18,7 @@ import (
 const (
 	guardB        = "/// B.\npackage b\n\n/// V.\nlet v: Int = 1\n"
 	guardLoad     = "/// X.\nlet xs: [Int] = load(\"../res/x.json\")\n\n/// Always.\n@text(\"u.sql\")\nexport fn u() -> String { return \"U{xs.len()}\" }\n\n"
-	repointed     = "project acme {\n  canon: \"0.1\"\n  roots {\n    out: \".\"\n    copy: \"copy\"\n  }\n}\n"
+	repointed     = "project acme {\n  canon: \"0.2\"\n  roots {\n    out: \".\"\n    copy: \"copy\"\n  }\n}\n"
 	maybeAliases  = "/// A.\npackage a\n\n/// Maybe text.\ntype Maybe = String?\n\n/// Always.\n@text(\"t.sql\")\nexport fn t() -> String { return \"T\" }\n\n/// Alias.\n@text(\"w.sql\")\nexport fn w() -> Maybe { return none }\n\n/// Refined.\n@text(\"x.sql\")\nexport fn x() -> String(1..)? { return none }\n\nemit text { out: \"@out/sql\" }\n"
 	guardRuleText = "DECISIONS 336: "
 )

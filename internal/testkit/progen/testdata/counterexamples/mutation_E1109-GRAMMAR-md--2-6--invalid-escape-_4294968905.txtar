@@ -9,7 +9,7 @@ want E1109 service/resourcestudio/resourcestudio.canon 330 332 check
 failure extra [E5001 service/resourcestudio/resourcestudio.canon:22:20 "Resource Studio only listens on the loopback interface"] besides [E1109 service/resourcestudio/resourcestudio.canon:11:10 "invalid escape sequence \"\\q\""]
 -- project.canon --
 project sovereign {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../../../Resource"
     client: "../../../Client"

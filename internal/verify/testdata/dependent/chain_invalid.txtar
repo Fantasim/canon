@@ -41,7 +41,7 @@ local let m3: [[[[Int?]]]] = [v2, m2]
 let full: Two = { x: { k: one, p: m3 }, y: { k: two, p: v3 } }
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3802]  a/a.canon:26:25

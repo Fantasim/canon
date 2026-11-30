@@ -43,7 +43,7 @@ func readsEvaluator(t *testing.T, memo bool) *Evaluator {
 	}
 	bags := check.Bags{}
 	files := []*syntax.File{syntax.Parse(src, syntax.FileSource, diag.NewBag(fs, ""))}
-	prog := check.Check(context.Background(), project.New("demo", project.Version{Minor: 1}), files, bags, NewFolder(bags, Options{}))
+	prog := check.Check(context.Background(), project.New("demo", project.Version{Minor: 2}), files, bags, NewFolder(bags, Options{}))
 	ev := New(prog, nil, bags, Options{})
 	if memo {
 		ev.UseMemo(NewMemo(), 1)

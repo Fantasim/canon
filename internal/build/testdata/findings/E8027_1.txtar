@@ -1,7 +1,7 @@
 CODEGEN.md §2.4, API.md §2.2 (DECISIONS 342): a committed symbolic link to a directory outside the project, below the root's directory, is refused: E8027 names the output and the link, and nothing is written.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../Resource"
   }

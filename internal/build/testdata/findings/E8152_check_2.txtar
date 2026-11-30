@@ -1,7 +1,7 @@
 CODEGEN.md §2.9, DECISIONS 355: canon check reports an output on the path of a package's canon.lock: the emit writes into a package directory, so its file names are generated.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

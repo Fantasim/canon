@@ -3,7 +3,7 @@ Features): the change is an overlay as soon as it is received, so both read the 
 names moved and its values changed. Both texts have no finding, so no pass publishes.
 -- proj/project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- proj/a/a.canon --
 /// A.

@@ -17,7 +17,7 @@ import (
 const tree = `
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- .git/x.canon --
 package hidden
@@ -225,7 +225,7 @@ func TestFind(t *testing.T) {
 const orphanTree = `
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 package a

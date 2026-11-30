@@ -9,7 +9,7 @@ import (
 )
 
 const tiersProject = `project acme {
-  canon: "0.1"
+  canon: "0.2"
   tiers {
     ids: [items.vocab, header]
     data: [items, services]

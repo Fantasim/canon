@@ -9,7 +9,7 @@ import (
 )
 
 // sharedParityHead is the project file of the shared parity fixtures.
-const sharedParityHead = "project acme {\n  canon: \"0.1\"\n}\n"
+const sharedParityHead = "project acme {\n  canon: \"0.2\"\n}\n"
 
 // sharedParityL1 is a level-1 ref into each instance's own keyed list, each pick stated, and a
 // layer replacing both picks.

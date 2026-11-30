@@ -3,7 +3,7 @@ when it first needs it. `a.X` is folded for `P`'s bound, then forced again in st
 b's `N` and `L` and verifies them: the orphan ref of the imported `L` is E3505, a selected too.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- b/b.canon --
 /// B.

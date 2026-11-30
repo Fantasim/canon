@@ -1,7 +1,7 @@
 SPEC §3.1, API.md §2.1, O3 (DECISIONS 332): an override places a required root where no directory is, over project.local.canon, which placed it on an existing one.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     resource: "../Resource"
   }

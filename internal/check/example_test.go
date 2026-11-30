@@ -79,7 +79,7 @@ local let first = statuses.active().first()
 `))
 	bag := diag.NewBag(fs, "board")
 	file := syntax.Parse(src, syntax.FileSource, bag)
-	prog := check.Check(context.Background(), project.New("demo", project.Version{Minor: 1}), []*syntax.File{file}, check.Bags{"board": bag}, literalFolder{})
+	prog := check.Check(context.Background(), project.New("demo", project.Version{Minor: 2}), []*syntax.File{file}, check.Bags{"board": bag}, literalFolder{})
 	decls := prog.Packages[0].Decls
 	fmt.Println(decls[1].Name(), decls[1].Type(), decls[2].Name(), decls[2].Type(), len(bag.Findings()))
 	// Output: statuses table board.Status first board.Status? 0
@@ -94,7 +94,7 @@ func ExampleSession_Recheck() {
 	}
 	shop := parse("shop/shop.canon", "package shop\n\nlocal record Item {\n  price: Int\n}\n\nlocal let items: table Item = {}\n")
 	apple := parse("shop/apple.canon", "package shop\n\nentry items.apple { price: 3 }\n")
-	proj := project.New("demo", project.Version{Minor: 1})
+	proj := project.New("demo", project.Version{Minor: 2})
 	_, s := check.CheckSession(context.Background(), proj, []*syntax.File{shop, apple}, check.Bags{}, literalFolder{})
 	edited := parse("shop/apple.canon", "package shop\n\nentry items.apple { price: \"three\" }\n")
 	bags := check.Bags{}
@@ -118,7 +118,7 @@ local let items: table Item = { pear { price: 2 } }
 `))
 	bag := diag.NewBag(fs, "shop")
 	file := syntax.Parse(src, syntax.FileSource, bag)
-	prog := check.Check(context.Background(), project.New("demo", project.Version{Minor: 1}), []*syntax.File{file}, check.Bags{"shop": bag}, literalFolder{})
+	prog := check.Check(context.Background(), project.New("demo", project.Version{Minor: 2}), []*syntax.File{file}, check.Bags{"shop": bag}, literalFolder{})
 	item := prog.Packages[0].Decls[0].Decl().(*syntax.RecordDecl)
 	price := prog.Info.ObjectOf(item.Body.Items[0].(*syntax.FieldDecl).Name)
 	var at []string

@@ -1,7 +1,7 @@
 DECISIONS 343, CODEGEN.md §2.4: --only-root admin, @admin nested inside @svc and absent, its parent present: the copy written through @svc's path into @admin is the root's, created and written; the copy under @svc alone is not.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
   roots {
     svc: "../svc"
     admin: "../svc/admin"

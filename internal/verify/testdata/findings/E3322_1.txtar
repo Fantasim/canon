@@ -37,7 +37,7 @@ let rs: [R] = [
 ]
 -- project.canon --
 project demo {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- findings.txt --
 error[E3322]  a/a.canon:32:28

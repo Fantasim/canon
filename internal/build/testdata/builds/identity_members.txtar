@@ -5,7 +5,7 @@ ks[old] alone. The row's code equals its key only because DECISIONS 557 refuses,
 former data (key old, code z) in a keyed-list literal; this case does not pin 557.
 -- project.canon --
 project acme {
-  canon: "0.1"
+  canon: "0.2"
 }
 -- a/a.canon --
 /// A.

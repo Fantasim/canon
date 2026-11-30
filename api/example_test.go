@@ -252,7 +252,7 @@ func ExampleProject_ViewModel() {
 	fmt.Println(model.Package, doc.Schema, doc.Language, model.Revision == p.Revision())
 	fmt.Println(doc.Types["teamboard.Status"].Kind, doc.Values["teamboard:statuses"].Type.Kind)
 	// Output:
-	// teamboard canon-vm/1 0.1 true
+	// teamboard canon-vm/1 0.2 true
 	// record table
 }
 

@@ -15,7 +15,7 @@ import (
 
 // loadLaw is a package that loads a JSON file beside it, and one that does not.
 var loadLaw = map[string]string{
-	"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+	"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 	"a/a.canon":     "/// A.\npackage a\n\n/// Xs.\nlet xs: [Int] = load(\"a.json\")\n",
 	"a/a.json":      "[1, 2]\n",
 	"b/b.canon":     "/// B.\npackage b\n\n/// N.\nconst N = 1\n",
@@ -142,7 +142,7 @@ func TestValueAcrossRevisions(t *testing.T) {
 // API.md O7: Workers, Cache, Logger and Lang change nothing a check computes; Layers do.
 func TestOptionsDoNotChangeResults(t *testing.T) {
 	files := map[string]string{
-		"project.canon": "project acme {\n  canon: \"0.1\"\n}\n",
+		"project.canon": "project acme {\n  canon: \"0.2\"\n}\n",
 		"a/a.canon": "/// A.\npackage a\n\n/// Cfg.\nrecord Cfg {\n  /// N.\n  n: Int\n}\n\n/// Config.\nlet cfg: Cfg = { n: 1 }\n\n" +
 			"/// Bad.\nlet bad: Int = \"s\"\n",
 		"a/dev.layer.canon": "package a\nlayer dev\n\namend cfg {\n  n: 2\n}\n",

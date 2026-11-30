@@ -145,7 +145,7 @@ func TestTypesBound(t *testing.T) {
 // are the view model's.
 func TestShowIDs(t *testing.T) {
 	p, res := sword(t, "")
-	m, err := views.Build(context.Background(), views.Input{Program: p.a.Program(), Package: "a", Language: "0.1", I18N: p.texts})
+	m, err := views.Build(context.Background(), views.Input{Program: p.a.Program(), Package: "a", Language: "0.2", I18N: p.texts})
 	if err != nil {
 		t.Fatal(err)
 	}
