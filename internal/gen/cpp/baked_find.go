@@ -138,7 +138,7 @@ func (g *gen) stringKeyed(t ir.TypeRef) bool {
 
 // sortedKeys are the keys vals, each of type t, written as the array of a lookup holds them, in C++'s order, and the position of each one's row (CODEGEN.md §5.9, DECISIONS 432).
 func (g *gen) sortedKeys(t ir.TypeRef, vals []value.Value) (keys []string, rows []int) {
-	order := inOrder(len(vals))
+	order := ir.Identity(len(vals))
 	ranks := make([]keyRank, len(vals))
 	for i, v := range vals {
 		ranks[i] = g.rankOf(t, v)

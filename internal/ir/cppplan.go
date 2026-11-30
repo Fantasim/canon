@@ -57,8 +57,8 @@ func PlanCppNames(p *Package, e *Emit) *CppNamePlan {
 // Problems are the plan's problems, in generation order.
 func (pl *CppNamePlan) Problems() []GoNameProblem { return pl.problems }
 
-// cppUpperCamel is C++'s UpperCamel(x) (CODEGEN.md §3.2): Cap of every word.
-func cppUpperCamel(name string) string {
+// UpperCamel is C++'s and TypeScript's UpperCamel(x) (CODEGEN.md §3.2): Cap of every word.
+func UpperCamel(name string) string {
 	var b strings.Builder
 	for _, w := range words(name) {
 		b.WriteString(strings.ToUpper(w[:1]) + strings.ToLower(w[1:]))
@@ -110,12 +110,12 @@ func (pl *CppNamePlan) TypeName(t Type) string {
 
 // CaseName is a case's class, T + UpperCamel(c), or its @cpp(name:) (CODEGEN.md §3.3).
 func (pl *CppNamePlan) CaseName(v *Variant, c *Case) string {
-	return cppOverride(pl.typeOverride(NameOptions{Name: c.Cpp.Name}), pl.TypeName(v)+cppUpperCamel(c.Name))
+	return cppOverride(pl.typeOverride(NameOptions{Name: c.Cpp.Name}), pl.TypeName(v)+UpperCamel(c.Name))
 }
 
 // AsName is a case's accessor, As + UpperCamel(c) or As + its @cpp(name:) (CODEGEN.md §3.5).
 func (pl *CppNamePlan) AsName(c *Case) string {
-	return cppAsPrefix + cppOverride(NameOptions{Name: c.Cpp.Name}, cppUpperCamel(c.Name))
+	return cppAsPrefix + cppOverride(NameOptions{Name: c.Cpp.Name}, UpperCamel(c.Name))
 }
 
 // KindName is a variant's kind enum, TKind (CODEGEN.md §5.5).
@@ -140,22 +140,22 @@ func (pl *CppNamePlan) ConstName(c *Const) string {
 func (pl *CppNamePlan) valueOrigin(v *Value) string { return pl.p.Name + qnameSep + v.Name }
 
 // ContainerName is a table's or keyed list's class, UpperCamel(v) (CODEGEN.md §5.9).
-func (pl *CppNamePlan) ContainerName(v *Value) string { return cppUpperCamel(v.Name) }
+func (pl *CppNamePlan) ContainerName(v *Value) string { return UpperCamel(v.Name) }
 
 // SchemaName is a value's schema constant, k + UpperCamel(v) + Schema (CODEGEN.md §3.3).
 func (pl *CppNamePlan) SchemaName(v *Value) string {
-	return cppConstPrefix + cppUpperCamel(v.Name) + goSchemaSuffix
+	return cppConstPrefix + UpperCamel(v.Name) + goSchemaSuffix
 }
 
 // FieldGetter is a field's getter, Get + UpperCamel(f) or its @cpp(name:), then Key or Keys for a ref (CODEGEN.md §3.3, §5.8); the resolved getter is the name without them.
 func (pl *CppNamePlan) FieldGetter(f *Field) (getter, resolved string) {
-	resolved = cppOverride(NameOptions{Name: f.Cpp.Name}, GoGet+cppUpperCamel(f.Name))
+	resolved = cppOverride(NameOptions{Name: f.Cpp.Name}, GoGet+UpperCamel(f.Name))
 	return resolved + cppKeySuffix(f.Type), resolved
 }
 
 // FnName is a method's or package fn's name, UpperCamel(fn) or its @cpp(name:) (CODEGEN.md §3.3).
 func (pl *CppNamePlan) FnName(fn *ExportFn) string {
-	return cppOverride(fn.Cpp, cppUpperCamel(fn.Name))
+	return cppOverride(fn.Cpp, UpperCamel(fn.Name))
 }
 
 // Member is the storage `f_` of a field, stored fn or snapshot value (CODEGEN.md §7.2), from its Canon name.
@@ -177,7 +177,7 @@ func (pl *CppNamePlan) SplitPureName(fn *ExportFn) string {
 // Upper is P, the UpperCamel of the package's last segment, which the snapshot, store, access struct and conformance entry point are named after (CODEGEN.md §3.3).
 func (pl *CppNamePlan) Upper() string {
 	segs := strings.Split(pl.p.Name, qnameSep)
-	return cppUpperCamel(segs[len(segs)-1])
+	return UpperCamel(segs[len(segs)-1])
 }
 
 // cppKeySuffix is Key for a ref, Keys for a list of refs, "" else (CODEGEN.md §3.3).

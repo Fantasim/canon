@@ -33,7 +33,7 @@ func (g *gen) keyToken(t ir.TypeRef) string {
 	if e, ok := t.Named.(*ir.Enum); ok && t.Kind == types.Enum && e.JSONCodes {
 		return fmt.Sprintf(codeWireFormat, g.codesConst(e))
 	}
-	if t.Kind == types.Ref && t.Key != nil && !isTableRef(t.Ref) {
+	if t.Kind == types.Ref && t.Key != nil && !ir.IsTableRef(t.Ref) {
 		return g.keyToken(*t.Key)
 	}
 	return ""

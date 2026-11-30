@@ -1,5 +1,7 @@
 package gogen
 
+import "github.com/fantasim/canonlang/internal/ir"
+
 // writeID writes a baked table's opaque id: a struct holding the entry's position, a var per key, and its methods (CODEGEN.md §5.3, DECISIONS 379).
 func (g *gen) writeID(s *enumSpec) {
 	g.printf(idDocFormat, s.name, s.value)
@@ -7,8 +9,8 @@ func (g *gen) writeID(s *enumSpec) {
 	v := g.enumView(s)
 	g.writeTable(v.Names, goString, quoted(s.names))
 	g.printf(idFormat, s.name, v.Names, g.use(strconvPkg, strconvPkg), s.value, v.Parse, g.use(errorsPkg, errorsPkg))
-	g.writeParse(s, v, identity(len(s.consts)))
-	g.writeRetired(s, v, "", identity(len(s.consts)))
+	g.writeParse(s, v, ir.Identity(len(s.consts)))
+	g.writeRetired(s, v, "", ir.Identity(len(s.consts)))
 }
 
 // writeStruct writes an opaque type's struct holding its position and a var per member (CODEGEN.md §5.2, §5.3; DECISIONS 379, 402).
@@ -31,5 +33,5 @@ func (g *gen) writeBranch(s *enumSpec) {
 	v := g.enumView(s)
 	g.writeTable(v.Names, goString, quoted(s.names))
 	g.printf(branchFormat, s.name, v.Names, g.use(strconvPkg, strconvPkg), v.Parse, g.use(errorsPkg, errorsPkg))
-	g.writeParse(s, v, identity(len(s.consts)))
+	g.writeParse(s, v, ir.Identity(len(s.consts)))
 }

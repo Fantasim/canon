@@ -1,0 +1,44 @@
+CODEGEN.md §4.1, ERRORS.md §1.3, DECISIONS 278, 456: the E8101 of a ref value past Number.MAX_SAFE_INTEGER names the leaf key field, and that of a field of a record value, as `pkg.Record.field` when another package declares the record; a record of the finding's own package keeps the bare field.
+-- b/b.canon --
+package b
+
+/// A leaf row.
+record Leaf {
+  /// Its key.
+  n: Int
+}
+
+/// The leaves.
+let leaves: [Leaf] keyed by n = [ { n: 9_007_199_254_740_993 } ]
+
+emit ts { out: "out/b.ts" }
+-- a/a.canon --
+package a
+
+import b { Leaf, leaves }
+
+/// A holder.
+record Holder {
+  /// A ref to a foreign row.
+  r: ref leaves
+}
+
+/// The holder.
+let holder: Holder = { r: 9_007_199_254_740_993 }
+
+/// A foreign record held directly.
+let direct: Leaf = { n: 9_007_199_254_740_997 }
+
+emit ts { out: "out/a.ts", values: [holder, direct] }
+-- a.holder.json --
+{"r": 9007199254740993}
+-- a.direct.json --
+{"n": 9007199254740997}
+-- findings.txt --
+error[E8101]  a/a.canon:12:5
+  9007199254740993 does not fit a TypeScript number; add @ts(bigint) to b.Leaf.n
+
+error[E8101]  a/a.canon:15:5
+  9007199254740997 does not fit a TypeScript number; add @ts(bigint) to b.Leaf.n
+
+2 errors, 0 warnings in 2 packages (…)

@@ -155,14 +155,14 @@ func (g *gen) stepOf(w *walk, sc scope, seg string, more bool) (scope, bool) {
 		w.undef = w.undef || w.chained
 		return scope{fields: c.Fields, methods: c.Methods}, true
 	}
-	if f := fieldByName(sc.fields, seg); f != nil {
+	if f := ir.FieldNamed(sc.fields, seg); f != nil {
 		w.text += g.access(w.chained) + fieldProp(f)
 		w.undef = w.undef || w.chained
 		w.chained = w.chained || f.Optional && more
 		next, _, _ := scopeOf(f.Type)
 		return next, true
 	}
-	if m := methodByName(sc.methods, seg); m != nil {
+	if m := ir.MethodNamed(sc.methods, seg); m != nil {
 		w.text += g.access(w.chained) + fnProp(m)
 		w.undef = w.undef || w.chained
 		return scope{}, true
@@ -206,24 +206,6 @@ func (s fnSite) methods() []*ir.ExportFn {
 		return s.rec.Methods
 	case s.cs != nil:
 		return s.cs.Methods
-	}
-	return nil
-}
-
-func fieldByName(fields []*ir.Field, name string) *ir.Field {
-	for _, f := range fields {
-		if f.Name == name {
-			return f
-		}
-	}
-	return nil
-}
-
-func methodByName(fns []*ir.ExportFn, name string) *ir.ExportFn {
-	for _, fn := range fns {
-		if fn.Name == name && fn.Kind == ir.FnPrecomputed {
-			return fn
-		}
 	}
 	return nil
 }

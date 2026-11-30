@@ -88,7 +88,7 @@ func (c *safeInts) walk(v value.Value, site intSite) {
 			c.report(x, site)
 		}
 	case *value.Ref:
-		if key, ok := unsafeRefKey(x); ok {
+		if key, ok := c.unsafeRefKey(x); ok {
 			c.report(&value.Int{V: x.Key.I}, intSite{field: key})
 		}
 	case *value.Record:
@@ -134,7 +134,7 @@ func (c *safeInts) record(x *value.Record) {
 	fields, fns := c.s.classOf(x.T)
 	for i, fv := range x.Fields {
 		if i < len(fields) {
-			c.walk(fv, intSite{field: fields[i].Name, big: fields[i].BigInt})
+			c.walk(fv, intSite{field: c.fieldLabel(x.T, fields[i].Name), big: fields[i].BigInt})
 		}
 	}
 	for _, fn := range fns {
@@ -194,8 +194,8 @@ func (s *stage) classOf(t types.Type) ([]*Field, []*ExportFn) {
 	return nil, nil
 }
 
-// unsafeRefKey reports a ref whose integer key is outside ±(2^53 - 1) and whose key field at its chain's leaf (types.CollChain: the last key field met), named for the fix, has no @ts(bigint) (DECISIONS 278, 456).
-func unsafeRefKey(x *value.Ref) (string, bool) {
+// unsafeRefKey reports a ref whose integer key is outside ±(2^53 - 1) and whose key field at its chain's leaf (types.CollChain: the last key field met), named for the fix as `Record.field`, qualified when another package declares the record (ERRORS.md §1.3), has no @ts(bigint) (DECISIONS 278, 456).
+func (c *safeInts) unsafeRefKey(x *value.Ref) (string, bool) {
 	r, ok := x.T.Base().(*types.RefType)
 	if !ok || r.Target == nil || r.Target.KeyedBy == nil || !x.Key.IsInt {
 		return "", false
@@ -204,7 +204,38 @@ func unsafeRefKey(x *value.Ref) (string, bool) {
 	if bigField(leaf) {
 		return "", false
 	}
-	return leaf.Name, outsideSafe(x.Key.I)
+	return c.leafLabel(r.Target, leaf), outsideSafe(x.Key.I)
+}
+
+// leafLabel is the key field leaf, the last of coll's chain of ref keys, as fieldLabel names it in the record the last collection holds; the bare field when no record holds it.
+func (c *safeInts) leafLabel(coll *types.Collection, leaf *types.Field) string {
+	seen := []*types.Collection{coll}
+	for {
+		next, ok := coll.KeyedBy.Type.Base().(*types.RefType)
+		if !ok || next.Target == nil || next.Target.KeyedBy == nil || slices.Contains(seen, next.Target) {
+			break
+		}
+		coll = next.Target
+		seen = append(seen, coll)
+	}
+	return c.fieldLabel(coll.Elem, leaf.Name)
+}
+
+// fieldLabel is the field name of a record of type t as E8101 names it: bare when the finding's package declares the record, `pkg.Record.field` when another does (ERRORS.md §1.3); a case of a variant is `pkg.Variant.Case.field`; bare when t is no record.
+func (c *safeInts) fieldLabel(t types.Type, name string) string {
+	var pkg, owner string
+	switch e := t.Base().(type) {
+	case *types.RecordType:
+		pkg, owner = e.Pkg, e.Name
+	case *types.AppliedRecord:
+		pkg, owner = e.Rec.Pkg, e.Rec.Name
+	case *types.CaseType:
+		pkg, owner = e.Variant.Pkg, e.Variant.Name+qnameSep+e.Name
+	}
+	if pkg == "" || pkg == c.u.p.Name {
+		return name
+	}
+	return pkg + qnameSep + owner + qnameSep + name
 }
 
 // refKeyedLookup reports a finite-parameter fn with a ref parameter: data files hold no table of one (E8013, CODEGEN.md §5.10).

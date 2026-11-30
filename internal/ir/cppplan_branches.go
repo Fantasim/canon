@@ -9,7 +9,7 @@ func (pl *CppNamePlan) BranchTables() []NamedBranches {
 	}
 	pl.tabled = true
 	pl.tables = namedBranches(append(pl.classes(), readClasses(pl.foreign)...), func(class any, f *Field) string {
-		return cppConstPrefix + pl.anyClassName(class) + cppUpperCamel(f.Name) + cppBranchesSuffix
+		return cppConstPrefix + pl.anyClassName(class) + UpperCamel(f.Name) + cppBranchesSuffix
 	}, func(class any) string {
 		own := ownVariants(pl.p)
 		return classQName(class, func(c *Case) *Variant { return cmp.Or(own[c], pl.foreign.VariantOf(c)) })

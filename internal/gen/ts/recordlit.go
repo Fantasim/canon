@@ -141,21 +141,13 @@ func (g *gen) bakedBranch(d *ir.Dependent, app ir.TypeRef, o *owner) int {
 	case *value.Member:
 		m = x.Index
 	case *value.Bool:
-		m = boolIndex(x.V)
+		m = ir.BoolIndex(x.V)
 	}
 	if m < 0 || m >= len(d.ByMember) || d.ByMember[m] < 0 || d.ByMember[m] >= len(d.Branches) {
 		g.failf(ErrMalformed, malformedBranch, d.QName())
 		return -1
 	}
 	return d.ByMember[m]
-}
-
-// boolIndex is a Bool's place in a domain: false, then true (CODEGEN.md §5.10).
-func boolIndex(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
 }
 
 // methodLit is the value of a precomputed or finite-parameter fn on the receiver r: its result, or a frozen nested object keyed by the arguments' wire keys (CODEGEN.md §5.10).

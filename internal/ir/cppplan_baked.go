@@ -22,7 +22,7 @@ func (pl *CppNamePlan) IDMember(key string) string { return cppVerbatim(key) }
 // Accessor is a value's accessor, Get + UpperCamel(v) or its @cpp(name:), then Key or Keys for a ref; the resolved accessor is the name without them (CODEGEN.md §3.3, §5.9).
 func (pl *CppNamePlan) Accessor(v *Value) (getter, resolved string) {
 	t, _ := goUnwrap(v.Type)
-	resolved = cppOverride(v.Cpp, GoGet+cppUpperCamel(v.Name))
+	resolved = cppOverride(v.Cpp, GoGet+UpperCamel(v.Name))
 	return resolved + cppKeySuffix(t), resolved
 }
 

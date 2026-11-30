@@ -20,7 +20,7 @@ func (g *gen) keyHelper(k *ir.KeyRead) {
 	name := ir.KeyHelperName(k)
 	defer g.enter(name)()
 	g.declare(name, k.Value.Name)
-	src := escape(effective(k.Value.TS, k.Value.Name))
+	src := escape(ir.TSEffective(k.Value.TS, k.Value.Name))
 	kt, cast := g.pureTypeAs(k.Key.Type(), g.keyBig(k)), ""
 	if ck := g.collectionKey(k.Value); ck != kt {
 		cast = fmt.Sprintf(keyCastFormat, ck)

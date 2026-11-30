@@ -167,7 +167,7 @@ func verb(g *gen, t ir.TypeRef) string {
 	case types.String, types.LitUnion:
 		return verbQuoted
 	case types.Ref:
-		if !isTableRef(t.Ref) && t.Key != nil {
+		if !ir.IsTableRef(t.Ref) && t.Key != nil {
 			return verb(g, *t.Key)
 		}
 		if g.stringIDRef(t.Ref) {
@@ -229,7 +229,7 @@ func (g *gen) vectorLit(t ir.TypeRef, v value.Value) string {
 	case *value.CaseKind:
 		return g.kindLit(t.Named, x.Index)
 	case *value.Record:
-		if c, ok := caseOf(x); ok && t.Kind == types.Variant {
+		if c, ok := ir.CaseOf(x); ok && t.Kind == types.Variant {
 			return g.kindLit(t.Named, c.Index)
 		}
 	case *value.Ref:
@@ -240,15 +240,6 @@ func (g *gen) vectorLit(t ir.TypeRef, v value.Value) string {
 	}
 	g.failf(ErrMalformed, "a vector value %T for a %s in %s", v, kindText(t.Kind), g.at)
 	return nilLit
-}
-
-// caseOf is the case a variant value is.
-func caseOf(r *value.Record) (*types.CaseType, bool) {
-	if r.T == nil {
-		return nil, false
-	}
-	c, ok := r.T.Base().(*types.CaseType)
-	return c, ok
 }
 
 func (g *gen) int64Lit(n int64) string {
@@ -299,11 +290,11 @@ func (g *gen) zeroOf(t ir.TypeRef) string {
 		return g.floatVector(0, float64Bits)
 	case t.Kind == types.String, t.Kind == types.LitUnion:
 		return emptyString
-	case t.Kind == types.Ref && isTableRef(t.Ref) && g.enumIDs(t.Ref.Pkg):
+	case t.Kind == types.Ref && ir.IsTableRef(t.Ref) && g.enumIDs(t.Ref.Pkg):
 		return g.keyType(t) + emptyBraces // an opaque id's zero struct, never an untyped 0 (CODEGEN.md §5.3)
 	case t.Kind == types.Ref && g.stringIDRef(t.Ref):
 		return emptyString
-	case t.Kind == types.Ref && !isTableRef(t.Ref) && t.Key != nil:
+	case t.Kind == types.Ref && !ir.IsTableRef(t.Ref) && t.Key != nil:
 		return g.zeroOf(*t.Key)
 	}
 	return g.zeroNumber(t)

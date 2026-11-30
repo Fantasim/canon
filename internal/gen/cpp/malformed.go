@@ -146,7 +146,7 @@ func keyFieldMissing(t ir.TypeRef) string {
 		return noElem
 	}
 	rec, ok := t.Elem.Named.(*ir.Record)
-	if !ok || fieldNamed(rec.Fields, t.KeyedBy.Name) == nil {
+	if !ok || ir.FieldNamed(rec.Fields, t.KeyedBy.Name) == nil {
 		return noKeyField
 	}
 	return ""

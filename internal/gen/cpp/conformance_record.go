@@ -56,7 +56,7 @@ func (g *gen) reach(col *wantCol, t ir.TypeRef, optional bool, earlier []wantCol
 		return
 	}
 	for i, name := range col.path {
-		f := fieldNamed(rec.Fields, name)
+		f := ir.FieldNamed(rec.Fields, name)
 		if f == nil {
 			g.malformed(unknownReads, name)
 			col.got = cppInvalid

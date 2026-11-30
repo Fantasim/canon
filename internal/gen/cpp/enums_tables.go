@@ -51,7 +51,7 @@ func byCode(members []enumMember) []int {
 }
 
 func sortedPositions(members []enumMember, by func(a, b enumMember) int) []int {
-	order := inOrder(len(members))
+	order := ir.Identity(len(members))
 	slices.SortStableFunc(order, func(a, b int) int { return by(members[a], members[b]) })
 	return order
 }
@@ -63,15 +63,6 @@ func column(members []enumMember, order []int, text func(enumMember) string) []s
 		out[i] = text(members[at])
 	}
 	return out
-}
-
-// inOrder are the positions of n members in declaration order.
-func inOrder(n int) []int {
-	order := make([]int, n)
-	for i := range order {
-		order[i] = i
-	}
-	return order
 }
 
 func rawWire(m enumMember) string     { return m.wire }
@@ -141,7 +132,7 @@ func byWireSearch(sig, key, wires, order, hit string) string {
 
 // enumTables write a closed enum's, a kind enum's or an id enum's names (not an id enum's), its wires unless they are its names, its positions sorted by wire and its retired flags, once in the .gen.cpp: in detail's unnamed namespace, local to this file (CODEGEN.md §5.2, §5.3; DECISIONS 430).
 func (g *gen) enumTables(s enumSpec) {
-	h, all := g.pl.EnumHelpers(s.name), inOrder(len(s.members))
+	h, all := g.pl.EnumHelpers(s.name), ir.Identity(len(s.members))
 	g.c.line(detailOpen)
 	g.c.line(anonOpen)
 	if !s.id {

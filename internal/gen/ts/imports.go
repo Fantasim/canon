@@ -48,7 +48,7 @@ func (g *gen) specifier(pkg string) (string, bool) {
 		g.failf(ErrMalformed, malformedNoImport, pkg)
 		return "", false
 	}
-	rel := relPath(g.e.Dir, o.Dir)
+	rel := ir.RelPath(g.e.Dir, o.Dir)
 	file := strings.TrimSuffix(o.FileName, path.Ext(o.FileName)) + jsExt
 	spec := path.Join(rel, file)
 	if !strings.HasPrefix(spec, parentDir) {
@@ -76,20 +76,6 @@ func (g *gen) tsEmit(pkg string) *ir.Emit {
 func (g *gen) foreignHasIDs(pkg string) bool {
 	o := g.tsEmit(pkg)
 	return o != nil && o.Mode != ir.ModeTypes
-}
-
-// relPath is the `/` path from directory from to directory to, both project-relative; ir refuses a pair that would climb above the project first (E8025, CODEGEN.md §2.8).
-func relPath(from, to string) string {
-	f, t := strings.Split(path.Clean(from), pathSep), strings.Split(path.Clean(to), pathSep)
-	i := 0
-	for i < len(f) && i < len(t) && f[i] == t[i] {
-		i++
-	}
-	var parts []string
-	for range f[i:] {
-		parts = append(parts, parentDir)
-	}
-	return path.Join(append(parts, t[i:]...)...)
 }
 
 // importLines are the import declarations, one namespace import per package in specifier byte order: `import * as` when the file uses a value of it, else `import type * as`.

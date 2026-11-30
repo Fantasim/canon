@@ -155,7 +155,7 @@ func (t *tr) ifStmt(s *ir.IfStmt, b *strings.Builder, depth int) {
 	fmt.Fprintf(b, ifOpenFormat, pad, t.cond(s.Cond))
 	t.branch(s.Then, b, depth)
 	for s.Else != nil {
-		if next := soleIf(s.Else); next != nil {
+		if next := ir.SoleIf(s.Else); next != nil {
 			fmt.Fprintf(b, elseIfFormat, pad, t.cond(next.Cond))
 			t.branch(next.Then, b, depth)
 			s = next
@@ -175,13 +175,4 @@ func (t *tr) branch(x *ir.Block, b *strings.Builder, depth int) {
 		return
 	}
 	t.stmtList(x, b, depth+1)
-}
-
-// soleIf is the one if statement an else block holds, nil otherwise.
-func soleIf(x *ir.Block) *ir.IfStmt {
-	if x == nil || len(x.Stmts) != 1 {
-		return nil
-	}
-	s, _ := x.Stmts[0].(*ir.IfStmt)
-	return s
 }

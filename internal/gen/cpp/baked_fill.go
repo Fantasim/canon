@@ -262,7 +262,7 @@ func (g *gen) fillVariant(a at, lhs string, t ir.TypeRef, v value.Value) {
 	r, isRecord := v.(*value.Record)
 	var ct *types.CaseType
 	if isRecord {
-		ct = caseOf(r)
+		ct, _ = ir.CaseOf(r)
 	}
 	if !ok || ct == nil || ct.Index < 0 || ct.Index >= len(vt.Cases) {
 		g.malformed(fmt.Sprintf(valueFormat, v), g.at)

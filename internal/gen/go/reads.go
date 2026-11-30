@@ -72,12 +72,12 @@ func (g *gen) hops(b *body, path []string) []hop {
 	fields := b.fields
 	out := make([]hop, 0, len(path))
 	for i, seg := range path {
-		f := fieldNamed(fields, seg)
+		f := ir.FieldNamed(fields, seg)
 		switch {
 		case f != nil:
 			out = append(out, g.fieldHop(f))
-		case i == 0 && methodNamed(b.methods, seg) != nil:
-			s := g.names.MethodSlot(methodNamed(b.methods, seg))
+		case i == 0 && ir.MethodNamed(b.methods, seg) != nil:
+			s := g.names.MethodSlot(ir.MethodNamed(b.methods, seg))
 			out = append(out, g.slotHop(s))
 		default:
 			g.failf(ErrMalformed, "a read of %s, which %s does not hold, in %s", strings.Join(path, dot), b.canon, g.at)
@@ -103,23 +103,4 @@ func (g *gen) slotHop(s ir.GoSlot) hop {
 		h.ok = s.OKStore
 	}
 	return h
-}
-
-func fieldNamed(fields []*ir.Field, name string) *ir.Field {
-	for _, f := range fields {
-		if f.Name == name {
-			return f
-		}
-	}
-	return nil
-}
-
-// methodNamed is the precomputed method name, read like a field (CONFORMANCE.md §2.2).
-func methodNamed(fns []*ir.ExportFn, name string) *ir.ExportFn {
-	for _, fn := range fns {
-		if fn.Name == name && fn.Kind == ir.FnPrecomputed {
-			return fn
-		}
-	}
-	return nil
 }

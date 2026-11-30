@@ -207,9 +207,9 @@ func (g *gen) hookZero(s *slot, m member) string {
 func (g *gen) zeroKeyOf(t ir.TypeRef) string {
 	t = ir.RefLeaf(t) // the zero of a chain of refs is its leaf's (DECISIONS 456)
 	switch {
-	case isTableRef(t.Ref) && g.enumIDs(t.Ref.Pkg):
+	case ir.IsTableRef(t.Ref) && g.enumIDs(t.Ref.Pkg):
 		return g.keyType(t) + emptyBraces
-	case isTableRef(t.Ref), isFieldRef(t.Ref):
+	case ir.IsTableRef(t.Ref), isFieldRef(t.Ref):
 		return emptyString
 	case t.Key != nil && (t.Key.Kind == types.String || t.Key.Kind == types.LitUnion):
 		return emptyString

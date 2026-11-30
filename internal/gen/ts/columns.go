@@ -49,7 +49,7 @@ func (g *gen) columnType(p *pureFn, c ir.ResultColumn) string {
 	typ := fmt.Sprintf(returnedType, p.pure)
 	rec := resultRecord(p.site.fn)
 	for i, name := range c.Path {
-		f := fieldByName(rec.Fields, name)
+		f := ir.FieldNamed(rec.Fields, name)
 		if f == nil {
 			g.failf(ErrMalformed, malformedRead, strings.Join(c.Path, dot), g.at)
 			return tsUndefined
@@ -74,7 +74,7 @@ func columnBig(fn *ir.ExportFn, c ir.ResultColumn) bool {
 		if rec == nil {
 			return false
 		}
-		f = fieldByName(rec.Fields, name)
+		f = ir.FieldNamed(rec.Fields, name)
 		if f == nil {
 			return false
 		}
@@ -197,7 +197,7 @@ func (g *gen) columnGot(fn *ir.ExportFn, c ir.ResultColumn) (got, field string) 
 		text = fmt.Sprintf(unwrapFormat, vectorGot)
 	}
 	for i, name := range c.Path {
-		f := fieldByName(rec.Fields, name)
+		f := ir.FieldNamed(rec.Fields, name)
 		if f == nil {
 			g.failf(ErrMalformed, malformedRead, strings.Join(c.Path, dot), g.at)
 			return tsUndefined, ""

@@ -44,13 +44,18 @@ func tsEscape(name string) string {
 	return name
 }
 
-// tsLowerCamel is lowerCamel(x) (CODEGEN.md §3.2).
-func tsLowerCamel(name string) string {
+// TSLowerCamel is lowerCamel(x) (CODEGEN.md §3.2).
+func TSLowerCamel(name string) string {
 	ws := words(name)
 	if len(ws) == 0 {
 		return ""
 	}
-	return strings.ToLower(ws[0]) + cppUpperCamel(strings.Join(ws[1:], underscore))
+	return strings.ToLower(ws[0]) + UpperCamel(strings.Join(ws[1:], underscore))
+}
+
+// TSUpperSnake is the words of name upper case, joined by `_`: the name of a lookup table.
+func TSUpperSnake(name string) string {
+	return strings.ToUpper(strings.Join(words(name), underscore))
 }
 
 // tsTypeName is a type's name: its first letter upper-cased, or the override (CODEGEN.md §3.3).
@@ -61,7 +66,8 @@ func tsTypeName(n NameOptions, name string) string {
 	return strings.ToUpper(name[:1]) + name[1:]
 }
 
-func tsEffective(n NameOptions, name string) string {
+// TSEffective is the whole @ts(name:) override, else name (CODEGEN.md §3.5).
+func TSEffective(n NameOptions, name string) string {
 	if n.Name != "" {
 		return n.Name
 	}
@@ -88,7 +94,7 @@ func tsName(t Type) string {
 
 // tsCaseName is a case's type, T + UpperCamel(c), or its override.
 func tsCaseName(v *Variant, c *Case) string {
-	return tsEffective(c.TS, tsName(v)+cppUpperCamel(c.Name))
+	return TSEffective(c.TS, tsName(v)+UpperCamel(c.Name))
 }
 
 // indexEntries finds the records that are the rows of a table: they hold `id` and `retired`.
@@ -193,7 +199,7 @@ func (pl *tsNamePlan) declareAll() {
 	}
 	pl.declareImports(mod)
 	for _, c := range pl.p.Consts {
-		pl.declare(mod, tsEscape(tsEffective(c.TS, c.Name)), pl.origin(c.Name), c)
+		pl.declare(mod, tsEscape(TSEffective(c.TS, c.Name)), pl.origin(c.Name), c)
 	}
 	for _, t := range pl.p.Types {
 		pl.declareType(mod, t)
@@ -229,12 +235,12 @@ func (pl *tsNamePlan) declareForeignRows() {
 		pl.declare(sc, tsRetiredProp, tsCanonRowScope+org, holder)
 		for _, f := range row.Record.Fields {
 			if f.Input == nil && (!f.Optional || f.Type.Kind != types.Never) {
-				pl.declare(sc, tsEffective(f.TS, f.Name), org+qnameSep+f.Name, holder)
+				pl.declare(sc, TSEffective(f.TS, f.Name), org+qnameSep+f.Name, holder)
 			}
 		}
 		for _, fn := range row.Record.Methods {
 			if fn.Kind != FnTranslated {
-				pl.declare(sc, tsEffective(fn.TS, fn.Name), org+qnameSep+fn.Name, holder)
+				pl.declare(sc, TSEffective(fn.TS, fn.Name), org+qnameSep+fn.Name, holder)
 			}
 		}
 	}
@@ -317,27 +323,27 @@ func (pl *tsNamePlan) declareTableID(mod *nameScope, v *Value) {
 
 // declareValue declares an emitted value: its accessor, or in data mode its schema and its decode and parse functions (CODEGEN.md §5.9).
 func (pl *tsNamePlan) declareValue(mod *nameScope, v *Value) {
-	org, eff := pl.origin(v.Name), tsEffective(v.TS, v.Name)
+	org, eff := pl.origin(v.Name), TSEffective(v.TS, v.Name)
 	if pl.e.Mode != ModeData {
 		pl.declare(mod, tsEscape(eff), org, v)
 		return
 	}
 	pl.declare(mod, eff+tsSchemaSuffix, org, v)
-	pl.declare(mod, tsDecodePrefix+cppUpperCamel(eff), org, v)
-	pl.declare(mod, tsParsePrefix+cppUpperCamel(eff), org, v)
+	pl.declare(mod, tsDecodePrefix+UpperCamel(eff), org, v)
+	pl.declare(mod, tsParsePrefix+UpperCamel(eff), org, v)
 }
 
 // declareFn declares a package-level fn: its function, a translated one's pure `$` function when a structured parameter sets it apart (CODEGEN.md §5.10; DECISIONS 524 (D-STRUCTPARAM)), and the table or frozen value it reads.
 func (pl *tsNamePlan) declareFn(mod *nameScope, fn *ExportFn) {
 	org := pl.fnOrigin(fn)
-	public := tsEscape(tsEffective(fn.TS, tsLowerCamel(fn.Name)))
+	public := tsEscape(TSEffective(fn.TS, TSLowerCamel(fn.Name)))
 	pl.declare(mod, public, org, fn)
 	pl.keyedInputs(org, fn)
 	if fn.Kind == FnTranslated && hasStructured(fn) {
 		pl.declare(mod, tsPureMark+public, org, fn)
 	}
 	if fn.Kind == FnLookup || fn.Kind == FnPrecomputed && tsComposite(fn.Result) {
-		pl.declare(mod, strings.ToUpper(strings.Join(words(fn.Name), underscore)), org, fn)
+		pl.declare(mod, TSUpperSnake(fn.Name), org, fn)
 	}
 }
 
@@ -370,7 +376,7 @@ func (pl *tsNamePlan) declareMethodNames(mod *nameScope, owner string, fns []*Ex
 		if fn.Kind != FnTranslated {
 			continue
 		}
-		public := tsEscape(tsEffective(fn.TS, tsLowerCamel(owner)+cppUpperCamel(fn.Name)))
+		public := tsEscape(TSEffective(fn.TS, TSLowerCamel(owner)+UpperCamel(fn.Name)))
 		pl.declare(mod, public, org+qnameSep+fn.Name, fn)
 		pl.keyedInputs(org+qnameSep+fn.Name, fn)
 		pl.declare(mod, tsPureMark+public, org+qnameSep+fn.Name, fn)
@@ -399,12 +405,12 @@ func (pl *tsNamePlan) declareProps(t Type) {
 func (pl *tsNamePlan) declareBody(sc *nameScope, org string, fields []*Field, fns []*ExportFn) {
 	for _, f := range fields {
 		if f.Input == nil && (!f.Optional || f.Type.Kind != types.Never) {
-			pl.declare(sc, tsEffective(f.TS, f.Name), org+qnameSep+f.Name, f)
+			pl.declare(sc, TSEffective(f.TS, f.Name), org+qnameSep+f.Name, f)
 		}
 	}
 	for _, fn := range fns {
 		if fn.Kind != FnTranslated {
-			pl.declare(sc, tsEffective(fn.TS, fn.Name), org+qnameSep+fn.Name, fn)
+			pl.declare(sc, TSEffective(fn.TS, fn.Name), org+qnameSep+fn.Name, fn)
 		}
 	}
 }

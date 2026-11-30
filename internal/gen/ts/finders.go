@@ -21,7 +21,7 @@ func (g *gen) finders(rec *ir.Record, row string) (typ, readers string) {
 			continue
 		}
 		seen[name] = f
-		sigs = append(sigs, fmt.Sprintf(findSigFormat, name, g.bind(lowerCamel(f.Name)), g.tsType(f.Type, f.BigInt), row))
+		sigs = append(sigs, fmt.Sprintf(findSigFormat, name, g.bind(ir.TSLowerCamel(f.Name)), g.tsType(f.Type, f.BigInt), row))
 		reads = append(reads, fmt.Sprintf(findReadFormat, name, quote(fieldProp(f))))
 	}
 	if len(sigs) == 0 {

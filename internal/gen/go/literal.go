@@ -113,11 +113,11 @@ func (g *gen) kindLit(named ir.Type, index int) string {
 // keyLit is a ref's key: a table id constant, or a literal of the key's type, read at the leaf of a chain of refs (§5.8, §5.9; DECISIONS 456).
 func (g *gen) keyLit(t ir.TypeRef, k value.Key) string {
 	t = ir.RefLeaf(t)
-	if isTableRef(t.Ref) && g.enumIDs(t.Ref.Pkg) {
+	if ir.IsTableRef(t.Ref) && g.enumIDs(t.Ref.Pkg) {
 		return g.qualify(t.Ref.Pkg, g.idMember(t.Ref.Elem, k.S))
 	}
 	switch {
-	case isFieldRef(t.Ref), isTableRef(t.Ref): // a string id: a table field's, a data emit's (CODEGEN.md §5.3)
+	case isFieldRef(t.Ref), ir.IsTableRef(t.Ref): // a string id: a table field's, a data emit's (CODEGEN.md §5.3)
 		return strconv.Quote(k.S)
 	case t.Key == nil:
 		g.failf(ErrMalformed, noKeyType)

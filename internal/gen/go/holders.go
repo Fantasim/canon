@@ -9,7 +9,7 @@ import (
 func (g *gen) isData() bool { return g.e.Mode == ir.ModeData || g.isTypes() }
 
 // stringIDRef reports a table ref whose package's go emit gives ids a string type, whatever this emit's mode (CODEGEN.md §5.3, §5.8).
-func (g *gen) stringIDRef(r *ir.RefTarget) bool { return isTableRef(r) && !g.enumIDs(r.Pkg) }
+func (g *gen) stringIDRef(r *ir.RefTarget) bool { return ir.IsTableRef(r) && !g.enumIDs(r.Pkg) }
 
 // isTypes reports a types-mode emit: public decoders of the source wire, no value (CODEGEN.md §5.13).
 func (g *gen) isTypes() bool { return g.e.Mode == ir.ModeTypes }

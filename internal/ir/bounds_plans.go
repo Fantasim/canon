@@ -32,7 +32,7 @@ func (pl *GoNamePlan) declareBounds(top *nameScope, owner string, st goStruct, f
 
 // TSBoundName is a bound constant of field f of the TypeScript type owner: owner_ + UpperCamel of its property + the path and side (CODEGEN.md §5.15, §3.3).
 func TSBoundName(owner string, f *Field, b BoundConst) string {
-	return owner + underscore + cppUpperCamel(tsEffective(f.TS, f.Name)) + boundSuffix(b)
+	return owner + underscore + UpperCamel(TSEffective(f.TS, f.Name)) + boundSuffix(b)
 }
 
 // declareBounds reserves, in the module scope, each bound constant of the fields of the type owner; TypeScript has no inputs (CODEGEN.md §5.15).

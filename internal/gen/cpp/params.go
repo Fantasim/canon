@@ -102,18 +102,18 @@ func (w *walk) step(seg string) {
 		w.caseStep(seg, sep)
 		return
 	}
-	if f := fieldNamed(w.fields, seg); f != nil {
+	if f := ir.FieldNamed(w.fields, seg); f != nil {
 		w.fieldStep(f, sep)
 		return
 	}
-	i := slices.IndexFunc(w.fns, func(fn *ir.ExportFn) bool { return fn.Name == seg && fn.Kind == ir.FnPrecomputed })
-	if i < 0 {
+	fn := ir.MethodNamed(w.fns, seg)
+	if fn == nil {
 		w.g.malformed(unknownReads, seg)
 		w.cur, w.fields, w.fns = cppInvalid, nil, nil
 		return
 	}
-	getter, _ := w.g.pl.StoredGetter(w.fns[i])
-	t, optional := resultType(w.fns[i].Result)
+	getter, _ := w.g.pl.StoredGetter(fn)
+	t, optional := resultType(fn.Result)
 	w.reach(w.cur+sep+getter+callSuffix, t, optional)
 }
 

@@ -194,7 +194,7 @@ func (g *gen) readUnion(b *strings.Builder, l leaf, raw string, loc location) st
 // chainKey is the type read for a keyed-list ref's key: the key of the innermost ref of its chain (ir.RefLeaf), or that ref itself when it points into a table or a field, whose ids are read as such.
 func chainKey(t ir.TypeRef) ir.TypeRef {
 	leaf := ir.RefLeaf(t)
-	if leaf.Key == nil || isTableRef(leaf.Ref) || isFieldRef(leaf.Ref) {
+	if leaf.Key == nil || ir.IsTableRef(leaf.Ref) || isFieldRef(leaf.Ref) {
 		return leaf
 	}
 	return *leaf.Key
@@ -207,7 +207,7 @@ func (g *gen) readRef(b *strings.Builder, l leaf, raw string, loc location) stri
 	if isFieldRef(t.Ref) {
 		return g.readPlain(b, key, raw, loc)
 	}
-	if !isTableRef(t.Ref) {
+	if !ir.IsTableRef(t.Ref) {
 		if t.Key == nil {
 			return raw
 		}
@@ -342,7 +342,7 @@ func (g *gen) refKeyToken(t ir.TypeRef, expr string) string {
 	if isFieldRef(t.Ref) {
 		return g.ownRT() + wireTokenCall + goString + lparen + expr + rparen + rparen
 	}
-	if isTableRef(t.Ref) {
+	if ir.IsTableRef(t.Ref) {
 		if g.enumIDs(t.Ref.Pkg) {
 			return g.ownRT() + wireTokenCall + expr + dot + ir.GoString + callSuffix + rparen
 		}

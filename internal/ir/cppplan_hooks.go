@@ -27,7 +27,7 @@ type CppHookMember struct {
 func (pl *CppNamePlan) MakeStruct(pkg string) string { return cppPkgUpper(pkg) + hookMake }
 
 // cppPkgUpper is P of package pkg, the UpperCamel of its last segment.
-func cppPkgUpper(pkg string) string { return cppUpperCamel(pkg[strings.LastIndex(pkg, qnameSep)+1:]) }
+func cppPkgUpper(pkg string) string { return UpperCamel(pkg[strings.LastIndex(pkg, qnameSep)+1:]) }
 
 // MakeName is a record's hook, the member T of <P>Make, of any package.
 func (pl *CppNamePlan) MakeName(rec *Record) string { return pl.TypeName(rec) }
@@ -44,7 +44,7 @@ func (pl *CppNamePlan) MakeCaseTypeName(v *Variant, c *Case) string {
 
 // MakeBranchName is a dependent type's hook of branch b, D_<Branch>, <Branch> the name its As<Branch> uses (§5.6).
 func (pl *CppNamePlan) MakeBranchName(d *Dependent, b *Branch) string {
-	return pl.TypeName(d) + underscore + cppUpperCamel(b.Name)
+	return pl.TypeName(d) + underscore + UpperCamel(b.Name)
 }
 
 // RecordHook is rec's hook, of this package or another; it never takes id_ or retired_ (CODEGEN.md §5.14; log-2026-10-06).

@@ -17,7 +17,6 @@ const (
 	popMacroFormat      = "#pragma pop_macro(\"%s\")\n"
 	includeFormat       = "#include %s\n"
 	includeQuotedFormat = "#include \"%s\""
-	parentDir           = ".."
 	includeJSONFwd      = "#include <nlohmann/json_fwd.hpp>"
 	includeRuntime      = "#include \"" + runtimeFile + "\""
 	includeRuntimeJSON  = "#include \"" + runtimeJSONFile + "\""

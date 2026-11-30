@@ -193,7 +193,7 @@ func (g *gen) vectorLit(t ir.TypeRef, v value.Value, big bool) string {
 	case *value.CaseKind:
 		return quote(g.caseWire(t.Named, x.Index))
 	case *value.Record:
-		if c, ok := caseOf(x); ok && t.Kind == types.Variant {
+		if c, ok := ir.CaseOf(x); ok && t.Kind == types.Variant {
 			return quote(g.caseWire(t.Named, c.Index))
 		}
 	case *value.None:
@@ -220,15 +220,6 @@ func (g *gen) vectorList(t ir.TypeRef, l *value.List, big bool) string {
 		out[i] = g.vectorLit(elem, e, big)
 	}
 	return lbracket + strings.Join(out, listSep) + rbracket
-}
-
-// caseOf is the case a variant value is.
-func caseOf(r *value.Record) (*types.CaseType, bool) {
-	if r.T == nil {
-		return nil, false
-	}
-	c, ok := r.T.Base().(*types.CaseType)
-	return c, ok
 }
 
 // placeholder is the value a row holds when an error code is expected: false, "", 0, 0n for a bigint (big) or undefined.

@@ -128,14 +128,14 @@ func (g *gen) selfType(b *body) ir.TypeRef {
 func plainPath(b *body, path []string) bool {
 	fields := b.fields
 	for i, seg := range path {
-		f := fieldNamed(fields, seg)
+		f := ir.FieldNamed(fields, seg)
 		switch {
 		case f != nil:
 			rec, isRec := f.Type.Named.(*ir.Record)
 			if fields = nil; isRec && f.Type.Kind == types.Record {
 				fields = rec.Fields
 			}
-		case i == 0 && methodNamed(b.methods, seg) != nil:
+		case i == 0 && ir.MethodNamed(b.methods, seg) != nil:
 			fields = nil
 		default:
 			return false

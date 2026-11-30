@@ -28,7 +28,7 @@ func TSBranchTables(p *Package, e *Emit) []NamedBranches {
 		}
 	})
 	return namedBranches(classes, func(class any, f *Field) string {
-		return branchesPrefix + names[class] + cppUpperCamel(f.Name)
+		return branchesPrefix + names[class] + UpperCamel(f.Name)
 	}, func(class any) string { return classQName(class, func(c *Case) *Variant { return variants[c] }) })
 }
 

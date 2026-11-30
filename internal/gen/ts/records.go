@@ -86,10 +86,10 @@ func (g *gen) declareProp(owner, name string) string {
 }
 
 // fieldProp is a field's property name: the Canon name, or its @ts(name:) override (CODEGEN.md §3.3).
-func fieldProp(f *ir.Field) string { return effective(f.TS, f.Name) }
+func fieldProp(f *ir.Field) string { return ir.TSEffective(f.TS, f.Name) }
 
 // fnProp is a precomputed or finite fn's property name.
-func fnProp(fn *ir.ExportFn) string { return effective(fn.TS, fn.Name) }
+func fnProp(fn *ir.ExportFn) string { return ir.TSEffective(fn.TS, fn.Name) }
 
 // fieldType is the type of a field's property; an optional field is `T | null`.
 func (g *gen) fieldType(f *ir.Field) string {

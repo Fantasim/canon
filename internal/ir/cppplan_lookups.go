@@ -34,7 +34,7 @@ type CppEnumHelpers struct {
 
 // FindBy is the lookup and indexes of @stable field f (CODEGEN.md §5.9).
 func (pl *CppNamePlan) FindBy(f *Field) CppFindBy {
-	upper := cppUpperCamel(f.Name)
+	upper := UpperCamel(f.Name)
 	by := cppByPrefix + upper
 	return CppFindBy{Func: goFindByPrefix + upper, Keys: by + cppKeys + underscore, Index: by + underscore}
 }
@@ -82,7 +82,7 @@ func (pl *CppNamePlan) declareFindPair(detail *nameScope, t CppFindTables, origi
 
 // SnapshotGetter is the snapshot's getter of @reload value v, Get + UpperCamel(v) or its @cpp(name:) (CODEGEN.md §3.3, §5.11).
 func (pl *CppNamePlan) SnapshotGetter(v *Value) string {
-	return cppOverride(v.Cpp, GoGet+cppUpperCamel(v.Name))
+	return cppOverride(v.Cpp, GoGet+UpperCamel(v.Name))
 }
 
 // StoredGetter is a stored method's getter, UpperCamel(fn) or its @cpp(name:), then Key or Keys for a ref result; the resolved getter is the name without them (CODEGEN.md §3.3, §5.8).
@@ -97,7 +97,7 @@ func (pl *CppNamePlan) RefMember(canon string) string { return pl.Member(canon) 
 
 // Vector is fn's vector struct and table; owner is its class's name, "" for a package fn (CONFORMANCE.md §7.2).
 func (pl *CppNamePlan) Vector(owner string, fn *ExportFn) CppVector {
-	base := owner + cppUpperCamel(fn.Name)
+	base := owner + UpperCamel(fn.Name)
 	return CppVector{Struct: base + "Vector", Table: cppConstPrefix + base}
 }
 
@@ -194,7 +194,7 @@ func (pl *CppNamePlan) declareTables(detail *nameScope, name, origin string, ite
 func (pl *CppNamePlan) AccessName() string { return pl.Upper() + "Access" }
 
 // AccessLoader is the access struct's loader of value v, Load<V> (CODEGEN.md §7.6).
-func (pl *CppNamePlan) AccessLoader(v *Value) string { return CppLoad + cppUpperCamel(v.Name) }
+func (pl *CppNamePlan) AccessLoader(v *Value) string { return CppLoad + UpperCamel(v.Name) }
 
 // AccessSnapshotLoader is the access struct's LoadSnapshot, which the snapshot's Load calls (CODEGEN.md §5.11, §7.6).
 func (pl *CppNamePlan) AccessSnapshotLoader() string { return CppLoad + goSnapshotSuffix }
@@ -233,7 +233,7 @@ func (pl *CppNamePlan) Dependent(d *Dependent) CppDependent {
 	name := pl.TypeName(d)
 	out := CppDependent{Class: name, Branch: name + branchWord, GetBranch: GoGet + branchWord, Value: CppVariantMember, Decode: CppDecode + name}
 	for _, b := range d.Branches {
-		br := CppBranch{Enumerator: cppVerbatim(b.Name), As: cppAsPrefix + cppUpperCamel(b.Name)}
+		br := CppBranch{Enumerator: cppVerbatim(b.Name), As: cppAsPrefix + UpperCamel(b.Name)}
 		if DefinesRef(b.Type) {
 			br.AsValue = br.As + asValueSuffix
 			out.DefineValue = cppDefineValue

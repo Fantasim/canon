@@ -106,7 +106,7 @@ func (g *gen) befriendRecord(friend string, t ir.TypeRef, r *value.Record) {
 		g.addFriend(x, friend)
 		fields = x.Fields
 	case *ir.Variant:
-		ct := caseOf(r)
+		ct, _ := ir.CaseOf(r)
 		if x.Pkg != g.p.Name || ct == nil || ct.Index < 0 || ct.Index >= len(x.Cases) {
 			return
 		}
@@ -140,13 +140,4 @@ func heldDependent(t ir.TypeRef) *ir.Dependent {
 		return d
 	}
 	return nil
-}
-
-// caseOf is the case type of a variant value, nil for none.
-func caseOf(r *value.Record) *types.CaseType {
-	if r.T == nil {
-		return nil
-	}
-	ct, _ := r.T.Base().(*types.CaseType)
-	return ct
 }

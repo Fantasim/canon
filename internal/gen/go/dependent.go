@@ -231,21 +231,13 @@ func (g *gen) bakedBranch(owner *body, r *value.Record, app ir.TypeRef) (*ir.Dep
 	case *value.Member:
 		m = x.Index
 	case *value.Bool:
-		m = boolIndex(x.V)
+		m = ir.BoolIndex(x.V)
 	}
 	if m < 0 || m >= len(d.ByMember) || d.ByMember[m] < 0 || d.ByMember[m] >= len(d.Branches) {
 		g.fail(newDetail(errDependentNever, g.at, dependentNeverFormat, g.at)) // E3801, E3802 at verification
 		return nil, 0
 	}
 	return d, d.ByMember[m]
-}
-
-// boolIndex is a Bool discriminant's member index: false, then true (CODEGEN.md §5.6).
-func boolIndex(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
 }
 
 // dependentExpr is &T{branch, value} holding v in branch br, or a list of them; the value is the branch's Go type exactly, so As<Branch>'s type assertion holds (CODEGEN.md §5.6).
@@ -293,7 +285,7 @@ func (g *gen) untypedLit(t ir.TypeRef) bool {
 		return t.Kind == types.Int || t.Kind == types.Float
 	}
 	t = ir.RefLeaf(t) // a chain of refs ends in the key that types its literal
-	if isTableRef(t.Ref) {
+	if ir.IsTableRef(t.Ref) {
 		return g.stringIDRef(t.Ref)
 	}
 	return t.Key != nil && t.Key.Kind == types.Int

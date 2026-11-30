@@ -10,11 +10,11 @@ type TSOpenNames struct {
 // TSOpenEnumNames are the names opened enum e adds in TypeScript.
 func TSOpenEnumNames(e *Enum) TSOpenNames {
 	name := tsName(e)
-	return TSOpenNames{Known: name + openKnown, IsKnown: tsIsPrefix + name + openKnown, Name: tsLowerCamel(name) + tsNameSuffix}
+	return TSOpenNames{Known: name + openKnown, IsKnown: tsIsPrefix + name + openKnown, Name: TSLowerCamel(name) + tsNameSuffix}
 }
 
 // TSFinderName is the container method of a @stable field f, findBy + UpperCamel of f's Canon name; a @ts(name:) override renames the row property, not the method (CODEGEN.md §5.9, DECISIONS 369).
-func TSFinderName(f *Field) string { return tsFindByPrefix + cppUpperCamel(f.Name) }
+func TSFinderName(f *Field) string { return tsFindByPrefix + UpperCamel(f.Name) }
 
 // declareFinders declares, in the container of table or keyed list v, each @stable field's findBy<F>: two of one name are E8005 (DECISIONS 369).
 func (pl *tsNamePlan) declareFinders(v *Value) {

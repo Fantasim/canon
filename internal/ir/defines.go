@@ -74,7 +74,7 @@ func defineTargets(p *Package) []*RefTarget {
 }
 
 // DefineTableName is <Table> of a define table, UpperCamel of its let (CODEGEN.md §3.2, §5.8), as both loaders' error names it.
-func DefineTableName(d *DefineTable) string { return cppUpperCamel(d.Value) }
+func DefineTableName(d *DefineTable) string { return UpperCamel(d.Value) }
 
 // defineSuffix is a define value getter's suffix after the key's getter: Value, Values for a list (CODEGEN.md §3.3, §5.8).
 func defineSuffix(list bool) string {

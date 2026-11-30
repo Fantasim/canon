@@ -21,7 +21,7 @@ func (pl *CppNamePlan) ForeignLoader(v *Value) string {
 	if pl.baked() || v.Reload || v.Type.Kind != types.Record || !ok || rec.Pkg == pl.p.Name {
 		return ""
 	}
-	return CppLoad + cppUpperCamel(v.Name)
+	return CppLoad + UpperCamel(v.Name)
 }
 
 // ReaderName is this package's reader of a class of another package, in its .gen.cpp's detail namespace (CODEGEN.md §2.7, §2.8): Read_<Seg1>_…_<SegN>_<T>, each segment of the class's whole package path in UpperCamel (`game.core` gives Read_Game_Core_LevelRange), T its class (a case's, its case class), so two reached packages never give one name (log-2026-10-06 "Ruling 4 refined").
@@ -35,7 +35,7 @@ func (pl *CppNamePlan) ReaderName(class any) string {
 	}
 	parts := []string{cppReadPrefix}
 	for seg := range strings.SplitSeq(pl.foreign.classPkg(class), qnameSep) {
-		parts = append(parts, cppUpperCamel(seg))
+		parts = append(parts, UpperCamel(seg))
 	}
 	return strings.Join(append(parts, name), underscore)
 }

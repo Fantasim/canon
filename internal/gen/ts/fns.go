@@ -72,8 +72,8 @@ func (g *gen) fn(s fnSite) {
 	}
 }
 
-// fnName is a package-level fn's name: lowerCamel(fn), or its override (CODEGEN.md §3.3).
-func fnName(fn *ir.ExportFn) string { return escape(effective(fn.TS, lowerCamel(fn.Name))) }
+// fnName is a package-level fn's name: ir.TSLowerCamel(fn), or its override (CODEGEN.md §3.3).
+func fnName(fn *ir.ExportFn) string { return escape(ir.TSEffective(fn.TS, ir.TSLowerCamel(fn.Name))) }
 
 // precomputed is `export function foo(): T { return value; }`; a composite value is built once, in a private constant, frozen (a map is already read-only).
 func (g *gen) precomputed(fn *ir.ExportFn) {
@@ -86,11 +86,11 @@ func (g *gen) precomputed(fn *ir.ExportFn) {
 	doc := docComment("", fn.Doc)
 	switch fn.Result.Kind {
 	case types.Record, types.Variant, types.Case, types.List, types.Table:
-		table := g.declare(upperSnake(fn.Name), fn.Name)
+		table := g.declare(ir.TSUpperSnake(fn.Name), fn.Name)
 		g.add(fmt.Sprintf(frozenConstFormat, table, typ, g.helper(canonFreezeName), text))
 		g.add(doc + fmt.Sprintf(getterFormat, name, typ, table))
 	case types.Map, types.DepMap:
-		table := g.declare(upperSnake(fn.Name), fn.Name)
+		table := g.declare(ir.TSUpperSnake(fn.Name), fn.Name)
 		g.add(fmt.Sprintf(privateConstFormat, table, typ, text))
 		g.add(doc + fmt.Sprintf(getterFormat, name, typ, table))
 	default:
@@ -107,7 +107,7 @@ func (g *gen) lookup(s fnSite) {
 		g.failf(ErrMalformed, malformedNoTable, fn.Name, g.at)
 		return
 	}
-	table := g.declare(upperSnake(fn.Name), fn.Name)
+	table := g.declare(ir.TSUpperSnake(fn.Name), fn.Name)
 	typ := g.posType(fn.Result, fn.BigInt)
 	cells := make([]string, len(tab.Cells))
 	for i, c := range tab.Cells {
@@ -186,7 +186,7 @@ func (g *gen) ordinal(t ir.TypeRef, param string, own []value.Value, big bool) s
 		return g.intOrdinal(param, own, big)
 	case t.Kind == types.Enum:
 		return fmt.Sprintf(indexOfFormat, g.indexConst(t.Named), param)
-	case t.Kind == types.Ref && isTableRef(t.Ref) && t.Ref.Elem != nil:
+	case t.Kind == types.Ref && ir.IsTableRef(t.Ref) && t.Ref.Elem != nil:
 		return fmt.Sprintf(indexOfFormat, g.idIndexConst(t.Ref), param)
 	}
 	g.failf(ErrMalformed, malformedDomainType, g.at)

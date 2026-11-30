@@ -4,84 +4,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/fantasim/canonlang/internal/ir"
 )
-
-// words splits a Canon identifier into words (CODEGEN.md §3.1).
-func words(name string) []string {
-	var out []string
-	for piece := range strings.SplitSeq(name, underscore) {
-		start := 0
-		for i := 1; i < len(piece); i++ {
-			if boundary(piece, i) {
-				out = append(out, piece[start:i])
-				start = i
-			}
-		}
-		if start < len(piece) {
-			out = append(out, piece[start:])
-		}
-	}
-	return out
-}
-
-// boundary reports a word boundary between s[i-1] and s[i] (CODEGEN.md §3.1 rule 2).
-func boundary(s string, i int) bool {
-	a, b := rune(s[i-1]), rune(s[i])
-	switch {
-	case unicode.IsLower(a) && unicode.IsUpper(b):
-		return true
-	case unicode.IsLetter(a) && unicode.IsDigit(b), unicode.IsDigit(a) && unicode.IsLetter(b):
-		return true
-	}
-	return unicode.IsUpper(a) && unicode.IsUpper(b) && i+1 < len(s) && unicode.IsLower(rune(s[i+1]))
-}
-
-// capWord is Cap(w): the first character upper case, the rest lower case (CODEGEN.md §3.2).
-func capWord(w string) string {
-	if w == "" {
-		return w
-	}
-	return strings.ToUpper(w[:1]) + strings.ToLower(w[1:])
-}
-
-// upperCamel is UpperCamel(x) in C++ and TS casing (CODEGEN.md §3.2).
-func upperCamel(name string) string {
-	var b strings.Builder
-	for _, w := range words(name) {
-		b.WriteString(capWord(w))
-	}
-	return b.String()
-}
-
-// lowerCamel is lowerCamel(x): the first word lower case, then UpperCamel of the rest.
-func lowerCamel(name string) string {
-	ws := words(name)
-	if len(ws) == 0 {
-		return ""
-	}
-	var b strings.Builder
-	b.WriteString(strings.ToLower(ws[0]))
-	for _, w := range ws[1:] {
-		b.WriteString(capWord(w))
-	}
-	return b.String()
-}
-
-// upperSnake is the words of name upper case, joined by `_`: the name of a lookup table.
-func upperSnake(name string) string {
-	return strings.ToUpper(strings.Join(words(name), underscore))
-}
-
-// effective is the whole @ts(name:) override, else name (CODEGEN.md §3.5).
-func effective(n ir.NameOptions, name string) string {
-	if n.Name != "" {
-		return n.Name
-	}
-	return name
-}
 
 // typeName is a record's, enum's, variant's or dependent type's TypeScript name: its first letter upper-cased, or the override (CODEGEN.md §3.3).
 func typeName(t ir.Type) string {
@@ -133,7 +58,7 @@ func branchName(d *ir.Dependent) string { return typeName(d) + branchSuffix }
 
 // caseName is a case's type, T + UpperCamel(c), or its override.
 func caseName(v *ir.Variant, c *ir.Case) string {
-	return effective(c.TS, typeName(v)+upperCamel(c.Name))
+	return ir.TSEffective(c.TS, typeName(v)+ir.UpperCamel(c.Name))
 }
 
 // idName is the id type of the table of elem: <Element>Id (CODEGEN.md §3.3).

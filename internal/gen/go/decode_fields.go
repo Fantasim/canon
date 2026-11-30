@@ -262,7 +262,7 @@ func (g *gen) domainWires(fn *ir.ExportFn, n int) []string {
 func (g *gen) refDomain(fn *ir.ExportFn, n int) []string {
 	t := fn.Params[n].Type
 	d, ok := tableDomain(fn, n)
-	if !isTableRef(t.Ref) || !g.enumIDs(t.Ref.Pkg) || !ok {
+	if !ir.IsTableRef(t.Ref) || !g.enumIDs(t.Ref.Pkg) || !ok {
 		g.failf(ErrMalformed, "%s: a lookup parameter %s into a table without an id enum, read from data", g.at, fn.Params[n].Name)
 		return nil
 	}

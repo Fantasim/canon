@@ -114,7 +114,7 @@ func (g *gen) keyType(t ir.TypeRef, big bool) string {
 
 // tableID is the id type of the table a ref targets, imported when another package's; "" in types mode (CODEGEN.md §5.3, DECISIONS 413).
 func (g *gen) tableID(r *ir.RefTarget) string {
-	if !isTableRef(r) || r.Elem == nil {
+	if !ir.IsTableRef(r) || r.Elem == nil {
 		return ""
 	}
 	if r.Pkg == g.p.Name {
@@ -127,11 +127,6 @@ func (g *gen) tableID(r *ir.RefTarget) string {
 		return ""
 	}
 	return g.importType(r.Pkg, idName(r.Elem))
-}
-
-// isTableRef reports a ref into a public table value: its key is that table's id type; never one through a let path, whose collection has no id type and is held by its key (CODEGEN.md §5.8, TYPES.md §10.2).
-func isTableRef(r *ir.RefTarget) bool {
-	return r != nil && r.Coll == types.CollLet && !r.Local && !r.Keyed && len(r.Path) == 0
 }
 
 // named is a named type's name, imported when another package declares it.

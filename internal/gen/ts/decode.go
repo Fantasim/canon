@@ -12,7 +12,7 @@ import (
 // schemas writes each emitted value's schema constant: the fingerprint its data file must carry (CODEGEN.md §3.3, FINGERPRINT.md §2).
 func (g *gen) schemas() {
 	for _, v := range g.emitted {
-		name := g.declare(effective(v.TS, v.Name)+schemaSuffix, v.Name)
+		name := g.declare(ir.TSEffective(v.TS, v.Name)+schemaSuffix, v.Name)
 		g.add(fmt.Sprintf(constFormat, name, quote(v.Schema)))
 	}
 }
@@ -138,7 +138,7 @@ func docOf(t ir.Type) string {
 // valueDecoder is `export function decode<V>(json: unknown)` and `parse<V>(text: string)` of a data-mode value: they check the envelope and read the rows or the value, another package's record through this file's own reader; parse reads the text with the file's own tokenizer, and a failure names the file and a `$` path in it (CODEGEN.md §2.8, §5.13, §8.1, WIRE.md §8.2, DECISIONS 278, 323, 361).
 func (g *gen) valueDecoder(v *ir.Value) {
 	defer g.enter(v.Name)()
-	base := upperCamel(effective(v.TS, v.Name))
+	base := ir.UpperCamel(ir.TSEffective(v.TS, v.Name))
 	name := g.declare(decodePrefix+base, v.Name)
 	label := v.Name + ir.JSONExt
 	g.use(canonEnvelopeName, decGetName)
@@ -154,7 +154,7 @@ func (g *gen) valueDecoder(v *ir.Value) {
 		ret = g.named(rec)
 		path := quote(fmt.Sprintf(valuePathFormat, label))
 		read := g.decClass(rec, fmt.Sprintf(valueRawFormat, path), path)
-		g.add(fmt.Sprintf(valueDecoderFormat, name, ret, effective(v.TS, v.Name)+schemaSuffix, quote(label), read))
+		g.add(fmt.Sprintf(valueDecoderFormat, name, ret, ir.TSEffective(v.TS, v.Name)+schemaSuffix, quote(label), read))
 	default:
 		g.failf(ErrMalformed, malformedDataValue, v.Name)
 		return
@@ -170,7 +170,7 @@ func (g *gen) tableDecoder(v *ir.Value, name, label string) string {
 	row := g.rowType(rec, idName(rec))
 	finds, readers := g.finders(rec, row)
 	ret := fmt.Sprintf(tableTypeFormat, idName(rec), row) + finds
-	g.add(fmt.Sprintf(tableDecoderFormat, name, ret, effective(v.TS, v.Name)+schemaSuffix, quote(label), g.rowsRead(v, label, g.rowRead(rec, row)), idProp, readers))
+	g.add(fmt.Sprintf(tableDecoderFormat, name, ret, ir.TSEffective(v.TS, v.Name)+schemaSuffix, quote(label), g.rowsRead(v, label, g.rowRead(rec, row)), idProp, readers))
 	return ret
 }
 
@@ -181,7 +181,7 @@ func (g *gen) keyedDecoder(v *ir.Value, name, label string) string {
 	g.use(canonTableName, canonFreezeName)
 	finds, readers := g.finders(rec, g.named(rec))
 	ret := fmt.Sprintf(tableTypeFormat, g.tsType(key.Type, key.BigInt), g.named(rec)) + finds
-	g.add(fmt.Sprintf(tableDecoderFormat, name, ret, effective(v.TS, v.Name)+schemaSuffix, quote(label), g.rowsRead(v, label, g.decClass(rec, lambdaRaw, lambdaPath)), fieldProp(key), readers))
+	g.add(fmt.Sprintf(tableDecoderFormat, name, ret, ir.TSEffective(v.TS, v.Name)+schemaSuffix, quote(label), g.rowsRead(v, label, g.decClass(rec, lambdaRaw, lambdaPath)), fieldProp(key), readers))
 	return ret
 }
 

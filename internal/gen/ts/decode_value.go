@@ -364,7 +364,7 @@ func (g *gen) entryIndex(r *ir.RefTarget) string {
 
 // knownIDs reports a ref into a table another package's baked or embedded ts emit holds: its ids are that emit's id union, known when this file is generated.
 func (g *gen) knownIDs(r *ir.RefTarget) bool {
-	if !isTableRef(r) || r.Elem == nil || r.Pkg == g.p.Name {
+	if !ir.IsTableRef(r) || r.Elem == nil || r.Pkg == g.p.Name {
 		return false
 	}
 	o := g.tsEmit(r.Pkg)

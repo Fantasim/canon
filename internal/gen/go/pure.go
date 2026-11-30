@@ -114,7 +114,7 @@ func (t *tr) chain(s *ir.IfStmt, b *lines) {
 		return
 	}
 	t.branch(func(inner *lines) { t.block(s.Then, inner) }, b)
-	next := soleIf(s.Else)
+	next := ir.SoleIf(s.Else)
 	switch {
 	case next != nil:
 		var pre lines
@@ -135,15 +135,6 @@ func (t *tr) chain(s *ir.IfStmt, b *lines) {
 		t.branch(func(inner *lines) { t.block(s.Else, inner) }, b)
 	}
 	b.add(closeBrace)
-}
-
-// soleIf is the one if statement an else block holds, nil otherwise.
-func soleIf(x *ir.Block) *ir.IfStmt {
-	if x == nil || len(x.Stmts) != 1 {
-		return nil
-	}
-	s, _ := x.Stmts[0].(*ir.IfStmt)
-	return s
 }
 
 // branch translates a branch into a scope of its own, then appends it.

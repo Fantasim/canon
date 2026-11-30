@@ -75,17 +75,8 @@ func (g *gen) writeTable(name, elem string, items []string) {
 
 // order is the indexes 0..n-1 sorted by cmpAt, equal ones in index order, so the first declared wins a search.
 func order(n int, cmpAt func(a, b int) int) []int {
-	idx := identity(n)
+	idx := ir.Identity(n)
 	slices.SortStableFunc(idx, cmpAt)
-	return idx
-}
-
-// identity is the indexes 0..n-1.
-func identity(n int) []int {
-	idx := make([]int, n)
-	for i := range idx {
-		idx[i] = i
-	}
 	return idx
 }
 

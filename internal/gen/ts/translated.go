@@ -57,8 +57,8 @@ func (g *gen) pureNames(s fnSite) (public, pure string) {
 		}
 		return name, name
 	}
-	owner := lowerCamel(g.ownerName(s))
-	public = escape(effective(s.fn.TS, owner+upperCamel(s.fn.Name)))
+	owner := ir.TSLowerCamel(g.ownerName(s))
+	public = escape(ir.TSEffective(s.fn.TS, owner+ir.UpperCamel(s.fn.Name)))
 	return public, pureMark + public
 }
 

@@ -14,7 +14,7 @@ var rangeHelpers = [types.Error + 1]string{
 
 // checked is read, the expression decoding a value of type t at path, held to t's range or length refinement (CODEGEN.md §5.15); big reads an Int as a bigint. A literal of a union passes. It is read as it is when t has no refinement or the stored type implies both its sides.
 func (g *gen) checked(t ir.TypeRef, read, path string, big bool) string {
-	literals, base := rangeSubject(t)
+	literals, base := ir.RangeSubject(t)
 	if ir.RangeFailure(&base) == "" || ir.Implied(&base, false) && ir.Implied(&base, true) {
 		return read
 	}
@@ -25,14 +25,6 @@ func (g *gen) checked(t ir.TypeRef, read, path string, big bool) string {
 		args = append(args, literalList(literals))
 	}
 	return g.call(rangeHelper(base, big), args...)
-}
-
-// rangeSubject is the type whose refinement is checked and the literals that pass it: a literal union's base and its literals, else t itself.
-func rangeSubject(t ir.TypeRef) (literals []string, base ir.TypeRef) {
-	if t.Kind == types.LitUnion && t.Elem != nil {
-		return t.Literals, *t.Elem
-	}
-	return nil, t
 }
 
 // rangeHelper is the helper unit that holds a value of the level t to its refinement.

@@ -17,7 +17,7 @@ func (g *gen) constants() {
 
 func (g *gen) constant(c *ir.Const) {
 	defer g.enter(c.Name)()
-	name := g.declare(escape(effective(c.TS, c.Name)), c.Name)
+	name := g.declare(escape(ir.TSEffective(c.TS, c.Name)), c.Name)
 	if c.V == nil {
 		g.failf(ErrMalformed, malformedNoValue, c.Name, g.at)
 		return
@@ -51,7 +51,7 @@ func (g *gen) values() {
 
 func (g *gen) value(v *ir.Value) {
 	defer g.enter(v.Name)()
-	name := g.declare(escape(effective(v.TS, v.Name)), v.Name)
+	name := g.declare(escape(ir.TSEffective(v.TS, v.Name)), v.Name)
 	if v.V == nil {
 		g.failf(ErrMalformed, malformedNoValue, v.Name, g.at)
 		return

@@ -80,13 +80,13 @@ func (g *gen) domainSize(origin string, fn *ir.ExportFn, i int, t ir.TypeRef) in
 		}
 	case t.Kind == types.Int && i < len(fn.Params):
 		return intCount(paramBounds(fn.Params[i]))
-	case t.Kind == types.Ref && isTableRef(t.Ref) && t.Ref.Pkg == g.p.Name:
+	case t.Kind == types.Ref && ir.IsTableRef(t.Ref) && t.Ref.Pkg == g.p.Name:
 		for _, v := range g.p.Values {
 			if v.Name == t.Ref.Value {
 				return len(v.IDs)
 			}
 		}
-	case t.Kind == types.Ref && isTableRef(t.Ref) && g.enumIDs(t.Ref.Pkg):
+	case t.Kind == types.Ref && ir.IsTableRef(t.Ref) && g.enumIDs(t.Ref.Pkg):
 		if d, ok := tableDomain(fn, i); ok {
 			return len(d)
 		}

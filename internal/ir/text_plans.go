@@ -39,7 +39,7 @@ type TSTextNames struct {
 
 // TSTextFunctions are the names of fn's TypeScript decoders, <Fn> the UpperCamel of its TypeScript name.
 func TSTextFunctions(fn *ExportFn) TSTextNames {
-	file := textFileName(cppUpperCamel(tsEffective(fn.TS, tsLowerCamel(fn.Name))))
+	file := textFileName(UpperCamel(TSEffective(fn.TS, TSLowerCamel(fn.Name))))
 	return TSTextNames{Decode: tsDecodePrefix + file, Parse: tsParsePrefix + file, File: file}
 }
 

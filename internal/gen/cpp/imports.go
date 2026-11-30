@@ -62,7 +62,7 @@ func (g *gen) qualifier(pkg string) string {
 // headerOf is the include path of imported package pkg's header, e its cpp emit.
 func (g *gen) headerOf(pkg string, e *ir.Emit) string {
 	segs := strings.Split(pkg, qnameSep)
-	return path.Join(relPath(g.emit.Dir, e.Dir), segs[len(segs)-1]+genHeaderSuffix)
+	return path.Join(ir.RelPath(g.emit.Dir, e.Dir), segs[len(segs)-1]+genHeaderSuffix)
 }
 
 // headerDeclares reports a package whose names the header already declares or includes, so
@@ -91,20 +91,6 @@ func cppEmitOf(emits []*ir.Emit) *ir.Emit {
 		}
 	}
 	return nil
-}
-
-// relPath is the `/` path from directory from to directory to, both project-relative; ir refuses a pair that would climb above the project first (E8025, CODEGEN.md §2.8).
-func relPath(from, to string) string {
-	f, t := strings.Split(path.Clean(from), pathSep), strings.Split(path.Clean(to), pathSep)
-	i := 0
-	for i < len(f) && i < len(t) && f[i] == t[i] {
-		i++
-	}
-	var parts []string
-	for range f[i:] {
-		parts = append(parts, parentDir)
-	}
-	return path.Join(append(parts, t[i:]...)...)
 }
 
 // importIncludes are the headers of the imported packages the header uses, in byte order.

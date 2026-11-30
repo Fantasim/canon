@@ -173,7 +173,7 @@ func (g *gen) hops(fields []*ir.Field, path []string) []hop {
 		g.fail(fmt.Errorf("%w: a read of self without a path at %s", ErrMalformed, g.at))
 		return nil
 	}
-	f := fieldNamed(fields, path[0])
+	f := ir.FieldNamed(fields, path[0])
 	if f == nil {
 		g.malformed(unknownReads, path[0])
 		return nil
@@ -187,22 +187,13 @@ func (g *gen) hops(fields []*ir.Field, path []string) []hop {
 			g.malformed(unknownReads, seg)
 			return nil
 		}
-		if f = fieldNamed(rec.Fields, seg); f == nil {
+		if f = ir.FieldNamed(rec.Fields, seg); f == nil {
 			g.malformed(unknownReads, seg)
 			return nil
 		}
 		out = append(out, hop{step: g.getterName(f) + callSuffix, field: f})
 	}
 	return out
-}
-
-func fieldNamed(fields []*ir.Field, name string) *ir.Field {
-	for _, f := range fields {
-		if f != nil && f.Name == name {
-			return f
-		}
-	}
-	return nil
 }
 
 // readToPure converts what self holds to the pure type: a Duration's count, a variant's kind.

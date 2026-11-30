@@ -41,7 +41,6 @@ const (
 	listEnd      = ",\n"
 	keyValueSep  = ": "
 	underscore   = "_"
-	pathSep      = "/"
 	parentDir    = ".."
 	currentDir   = "./"
 	lparen       = "("

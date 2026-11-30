@@ -159,11 +159,11 @@ func leafStep(sc scope, seg string) (scope, bool, bool) {
 		}
 		return scope{fields: c.Fields, methods: c.Methods}, false, true
 	}
-	if f := fieldByName(sc.fields, seg); f != nil {
+	if f := ir.FieldNamed(sc.fields, seg); f != nil {
 		next, _, _ := scopeOf(f.Type)
 		return next, f.BigInt, true
 	}
-	if m := methodByName(sc.methods, seg); m != nil {
+	if m := ir.MethodNamed(sc.methods, seg); m != nil {
 		return scope{}, m.BigInt, true
 	}
 	return sc, false, false

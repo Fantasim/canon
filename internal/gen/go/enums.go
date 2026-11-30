@@ -220,7 +220,7 @@ func (s *enumSpec) positions() []int {
 	if s.codes != "" {
 		return s.byCode()
 	}
-	return identity(len(s.consts))
+	return ir.Identity(len(s.consts))
 }
 
 // writeText writes a table of texts and the method (String or Wire) reading it.

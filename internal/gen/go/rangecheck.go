@@ -12,7 +12,7 @@ import (
 
 // checkRange refuses the value x just read as t, when it lies outside t's range or length refinement, failing at loc (CODEGEN.md §5.15); a literal of a union passes. It binds x to a local unless it is one already, and returns the expression to use afterwards.
 func (g *gen) checkRange(b *strings.Builder, t ir.TypeRef, x string, loc location) string {
-	literals, base := rangeSubject(t)
+	literals, base := ir.RangeSubject(t)
 	failure := ir.RangeFailure(&base)
 	if failure == "" || ir.Implied(&base, false) && ir.Implied(&base, true) {
 		return x
@@ -28,14 +28,6 @@ func (g *gen) checkRange(b *strings.Builder, t ir.TypeRef, x string, loc locatio
 	}
 	fmt.Fprintf(b, failUnlessFormat, lparen+cond+rparen, g.errAt(loc, escapeVerbs(failure), ""))
 	return v
-}
-
-// rangeSubject is the type whose refinement is checked and the literals that pass it: a literal union's base and its literals, else t itself.
-func rangeSubject(t ir.TypeRef) (literals []string, base ir.TypeRef) {
-	if t.Kind == types.LitUnion && t.Elem != nil {
-		return t.Literals, *t.Elem
-	}
-	return nil, t
 }
 
 // literalTests are the tests that v is one of a union's literals.

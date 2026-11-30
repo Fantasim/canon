@@ -116,7 +116,7 @@ func (g *gen) sub(t *ir.TypeRef) ir.TypeRef {
 
 // keyType is a ref's key: a table's id type, else the IR's key type, a define's name (§5.8); a let path's table field has the id type of the package declaring the field (§4.2, RefTarget.FieldPkg).
 func (g *gen) keyType(t ir.TypeRef) string {
-	if isTableRef(t.Ref) || isFieldRef(t.Ref) {
+	if ir.IsTableRef(t.Ref) || isFieldRef(t.Ref) {
 		return g.qualify(g.idPkg(t.Ref), g.idType(t.Ref.Elem))
 	}
 	if t.Key == nil {
@@ -135,11 +135,6 @@ func (g *gen) idPkg(r *ir.RefTarget) string {
 		return r.FieldPkg
 	}
 	return r.Pkg
-}
-
-// isTableRef reports a ref into a public table value: its key is that table's id enum (§5.3); a let path names a table field, never a value of its own.
-func isTableRef(r *ir.RefTarget) bool {
-	return r != nil && r.Coll == types.CollLet && !r.Local && !r.Keyed && len(r.Path) == 0
 }
 
 // isFieldRef reports a ref into a table field, found by its enclosing record or by a let path (DECISIONS 315, 567): its key is that field's id type (§4.2, §5.8, DECISIONS 288).
