@@ -104,7 +104,7 @@ func optionText(tg target, d *syntax.EmitDecl, name string) string {
 // data-mode go emit, whose own rules (E8013, E8015, E8153) a new declaration would meet.
 func withEmit(kind, before, focus, after string) func(target) []progen.Site {
 	return func(tg target) []progen.Site {
-		if len(emitsOf(tg, kind)) == 0 || dataMode(tg) {
+		if len(emitsOf(tg, kind)) == 0 || dataMode(tg) || (kind == kindCpp && definesMode(tg)) {
 			return nil
 		}
 		return []progen.Site{appendDecl(tg, before, focus, after)}
@@ -398,9 +398,12 @@ func goRecordField(name, rest string) func(target) []progen.Site {
 			return nil
 		}
 		return recordFieldOf(func(tg target) func(*syntax.RecordDecl) bool {
-			elems := pairsElements(tg) // a field more breaks a pairs element's count (WIRE.md §5.14)
-			text := textTypes(tg)      // a @text fn's result has no wire form for a Range either (WIRE.md §5.9)
-			return func(r *syntax.RecordDecl) bool { return !elems[r.Name.Name] && !text[r.Name.Name] }
+			elems := pairsElements(tg)        // a field more breaks a pairs element's count (WIRE.md §5.14)
+			text := textTypes(tg)             // a @text fn's result has no wire form for a Range either (WIRE.md §5.9)
+			exported := exportResultTypes(tg) // E9004 `field` refuses it in a record an export fn returns (CONFORMANCE.md §2.6)
+			return func(r *syntax.RecordDecl) bool {
+				return !elems[r.Name.Name] && !text[r.Name.Name] && !exported[r.Name.Name]
+			}
 		}, "", name, rest)(tg)
 	}
 }
@@ -550,6 +553,35 @@ func dataMode(tg target) bool {
 		}
 	}
 	return false
+}
+
+// definesMode tells a package with a cpp emit in defines mode (CODEGEN.md §2.1).
+func definesMode(tg target) bool {
+	for _, p := range peers(tg) {
+		for _, d := range emitsOf(p, kindCpp) {
+			if optionText(p, d, "mode") == modeDefines {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func isExport(m *syntax.Modifiers) bool { return m != nil && m.Export.Valid() }
+
+// exportResultTypes are the names of the types an export fn's result reaches in tg's package (CODEGEN.md §4.4, WIRE.md §5.9).
+func exportResultTypes(tg target) map[string]bool {
+	out := map[string]bool{}
+	for _, p := range peers(tg) {
+		for _, f := range nodes[*syntax.FnDecl](p) {
+			if isExport(f.Mods) && f.Result != nil {
+				namedIn(f.Result, out)
+			}
+		}
+	}
+	for reachOnce(tg, out) {
+	}
+	return out
 }
 
 // wideEnum declares an enum of 257 members: a lookup over two of them has 66 049 cells.

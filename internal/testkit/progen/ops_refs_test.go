@@ -309,12 +309,36 @@ func addArm(pattern func(string) string) func(target) []progen.Site {
 			if slices.ContainsFunc(lastPatterns, func(p *syntax.Pattern) bool { return p.Binder != nil }) {
 				continue // the copied body would read a binder the new pattern lacks
 			}
+			if len(lastPatterns) == 1 && readsNarrowed(tg, a, len(a.arms)-1) {
+				continue // the copied body reads the narrowed scrutinee, which a new pattern does not narrow (TYPES.md §6.6)
+			}
 			_, pe := span(tg, lastPatterns[len(lastPatterns)-1])
 			body := string(tg.src[pe:le])
 			out = append(out, seq(1, insert(le, "\n"+indent(tg, ls)), insert(le, pattern(body)), insert(le, body)))
 		}
 		return out
 	}
+}
+
+// readsNarrowed tells an arm of one pattern reading a scrutinee member beyond .kind (TYPES.md §6.6).
+func readsNarrowed(tg target, a armed, i int) bool {
+	var scrut syntax.Node
+	switch m := a.match.(type) {
+	case *syntax.MatchExpr:
+		scrut = m.Scrutinee
+	case *syntax.MatchStmt:
+		scrut = m.Scrutinee
+	}
+	if scrut == nil {
+		return false
+	}
+	body := text(tg, a.arms[i])
+	pe := a.patterns[i][len(a.patterns[i])-1]
+	_, e := span(tg, pe)
+	as, _ := span(tg, a.arms[i])
+	body = body[e-as:]
+	rest := strings.ReplaceAll(body, text(tg, scrut)+".kind", "")
+	return strings.Contains(rest, text(tg, scrut)+".")
 }
 
 func repeatPattern(tg target) []progen.Site {
@@ -325,8 +349,8 @@ func repeatPattern(tg target) []progen.Site {
 		}
 		first := text(tg, a.patterns[0][0])
 		_, pe := span(tg, a.patterns[1][len(a.patterns[1])-1])
-		if a.patterns[1][0].Binder != nil {
-			continue
+		if a.patterns[1][0].Binder != nil || (len(a.patterns[1]) == 1 && readsNarrowed(tg, a, 1)) {
+			continue // an arm of several patterns has no case narrowing (TYPES.md §6.6)
 		}
 		out = append(out, keeping(tg, seq(1, insert(pe, ", "), insert(pe, first)), a.patterns[0][0]))
 	}

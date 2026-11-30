@@ -51,6 +51,8 @@ const (
 	modeData         = "data"        // an emit mode (CODEGEN.md §2.1)
 	modeEmbedded     = "embedded"    // an emit mode (CODEGEN.md §2.1)
 	modeTypes        = "types"       // an emit mode (CODEGEN.md §2.1)
+	modeDefines      = "defines"     // an emit mode (CODEGEN.md §2.1, DECISIONS 569)
+	kindCpp          = "cpp"         // an emit target
 	kindGoFail       = "gofail"      // the generated Go's temporary module failed to build or test
 	kindMissingJSON  = "missingjson" // a root's JSON output is missing
 	kindBadJSON      = "badjson"     // a root's JSON output does not parse

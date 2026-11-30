@@ -100,6 +100,52 @@ func TestMutatorsAvoidNightlySites(t *testing.T) {
 	}
 }
 
+// The mutators the 2026-11-28 examples (features/structured, features/definesonly) broke the premise of.
+func TestMutatorsAvoidStructuredSites(t *testing.T) {
+	const goEmit = "emit go { out: \"o/\" }\n"
+	for _, tc := range []struct {
+		rule, src string
+		sites     func(target) []progen.Site
+		want      []string // each site's focus text, in order
+	}{
+		{
+			"TYPES.md §6.6, §8.3: no arm added after a case arm reading a narrowed field (unknown member under `_`)",
+			"package m\nvariant S {\n  dot\n  box { side: Int }\n}\nfn f(v: S) -> Int {\n  return match v {\n    dot => 0\n    box => v.side\n  }\n}\n" +
+				"fn g(v: S) -> Int {\n  return match v {\n    dot => 0\n    box => 1\n  }\n}\n",
+			addArm(func(string) string { return "zzNope =>" }), []string{"zzNope =>"},
+		},
+		{
+			"TYPES.md §6.6: no pattern added to a single-case arm of a variant (an arm of several has no narrowing)",
+			"package m\nvariant S {\n  dot\n  box { side: Int }\n}\nfn f(v: S) -> Int {\n  return match v {\n    dot => 0\n    box => v.side\n  }\n}\n" +
+				"fn g(v: S) -> Int {\n  return match v {\n    dot => 0\n    box => 1\n  }\n}\n",
+			repeatPattern, []string{"dot"},
+		},
+		{
+			"CONFORMANCE.md §2.6: no Range field in a record an export fn's result reaches (a run-time record holds no Range)",
+			"package m\nrecord S { n: Int }\nrecord R { s: [S] }\nrecord Q { n: Int }\nexport fn r() -> R { return { s: [] } }\n" + goEmit,
+			goRecordField("zzSpan", ": Range = 0..1"), []string{"zzSpan"},
+		},
+		{
+			"CODEGEN.md §2.1, DECISIONS 569: a defines-mode cpp emit has no cpp emit for the platform-macro warning",
+			"package m\nemit cpp { out: \"o/\", mode: defines }\n",
+			withEmit("cpp", "enum Z { ", "min", " }"), nil,
+		},
+		{
+			"CODEGEN.md §3.5: a cpp emit not in defines mode still gets the enum",
+			"package m\nemit cpp { out: \"o/\", namespace: \"m\" }\n",
+			withEmit("cpp", "enum Z { ", "min", " }"), []string{"min"},
+		},
+	} {
+		var got []string
+		for _, s := range tc.sites(fixtureTarget(tc.src)) {
+			got = append(got, editTexts(s)[s.Focus])
+		}
+		if strings.Join(got, "|") != strings.Join(tc.want, "|") {
+			t.Errorf("%s: focus texts %q, want %q", tc.rule, got, tc.want)
+		}
+	}
+}
+
 // TYPES.md §1, §5.1: each unknown-member site compared with a bare name (`c.kind == id`) reports alone.
 func TestUnknownMemberComparedWithName(t *testing.T) {
 	c := examples(t)
