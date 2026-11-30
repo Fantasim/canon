@@ -152,8 +152,11 @@ func (t *translator) within(f func()) {
 	t.inside--
 }
 
-// storeChecks reports a type whose store checks the value: a sized integer, Float32, a Duration, or any written refinement; a `past` alone checks nothing (TYPES.md §8.4).
+// storeChecks reports a type whose store checks the value: a sized integer, Float32, a Duration, or any written refinement, an optional's value's included (checked when present, EVALUATION.md §4.3); a `past` alone checks nothing (TYPES.md §8.4).
 func storeChecks(ty types.Type) bool {
+	if inner, optional := unwrapOptional(ty); optional {
+		return storeChecks(inner)
+	}
 	if r, refined := ty.Underlying().(*types.Refined); refined {
 		return r.Range != nil || r.Pattern != nil || r.Where != nil || r.Asset != nil || storeChecks(r.Of)
 	}

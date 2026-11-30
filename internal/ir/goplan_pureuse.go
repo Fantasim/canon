@@ -154,6 +154,9 @@ func (u *goImportUse) storeChecks(t *TypeRef) {
 	if t == nil {
 		return
 	}
+	if t.Kind == types.Optional && t.Elem != nil {
+		t = t.Elem // an optional's value is checked when present
+	}
 	bound := u.bound(t.Range)
 	u.std[GoRT] = u.std[GoRT] || bound || goChecksWidth(*t)
 }

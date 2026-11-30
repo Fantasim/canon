@@ -1,0 +1,45 @@
+EVALUATION.md §4.3, CONFORMANCE.md §2.3: a written type and every assignment wrap the value in the type's checks, a
+written optional type's value when present. A `var` and a `let` of a written `Duration?` or `Int8?`, initialised or
+assigned a value past the range, signal E3201 in every target; an absent value is stored unchecked. Builds for go, cpp
+and ts; the Go vets, the C++ compiles under -Werror with every compiler, the TypeScript under --strict, and every
+target's conformance file passes.
+-- oc/oc.canon --
+/// Written optional types of checked values.
+package oc
+
+/// A written optional Duration var, initialised.
+export fn initDuration(d: Duration, b: Bool) -> Int {
+  var wo: Duration? = if b { d + d } else { none }
+  return if wo == none { 0 } else { 1 }
+}
+
+/// A written optional Int8 let, initialised.
+export fn initInt8(n: Int, b: Bool) -> Int {
+  let wn: Int8? = if b { n } else { none }
+  return wn ?? 0
+}
+
+/// A written optional Duration var, assigned.
+export fn assignDuration(d: Duration, b: Bool) -> Int {
+  var wa: Duration? = none
+  wa = if b { d + d } else { none }
+  return if wa == none { 0 } else { 1 }
+}
+
+/// A written optional Int8 var, assigned.
+export fn assignInt8(n: Int, b: Bool) -> Int {
+  var wn: Int8? = none
+  wn = if b { n } else { none }
+  return wn ?? 0
+}
+
+test "calls" {
+  expect initDuration(1s, true) passes
+  expect initInt8(7, true) passes
+  expect assignDuration(1s, false) passes
+  expect assignInt8(-7, true) passes
+}
+
+emit go { out: "@features/oc", package: "oc", mode: baked }
+emit cpp { out: "@features/occ", namespace: "oc", mode: baked }
+emit ts { out: "@features/oc.ts", mode: baked }

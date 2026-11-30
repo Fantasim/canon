@@ -97,13 +97,29 @@ func (t *translator) assignStmt(st syntax.Stmt) Stmt {
 	} else {
 		value = t.exprAs(x.Value, ty)
 	}
-	if assignsItself(value, o.Name()) {
+	if assignsItself(value, o.Name()) && !checksItself(o) {
 		return nil // CODEGEN.md §5.10 (GEN-TAUTOLOGY)
 	}
 	return &AssignStmt{Name: o.Name(), T: ty, Value: value}
 }
 
-// assignsItself reports a value that is the local name itself, an optional one narrowed and wrapped included: its assignment is not written.
+// checksItself reports a var whose self-assignment applies a check, so it is written as that check: the var has no written type its value was checked against when stored, and its type carries one, an optional's value's included (CODEGEN.md §5.10 (GEN-TAUTOLOGY)).
+func checksItself(o check.Object) bool {
+	d, isVar := o.Decl().(*syntax.VarStmt)
+	return isVar && d.Type == nil && assignChecks(o.Type())
+}
+
+// assignChecks reports a type whose store checks a value of that type (CONFORMANCE.md §2.3, EVALUATION.md §4.3): a sized integer's or a Duration's range (E3201), a range refinement (E3204), an optional's value's; a Float32 value is stored as it is.
+func assignChecks(ty types.Type) bool {
+	inner, _ := unwrapOptional(ty)
+	if refinement(inner, func(r *types.Refined) bool { return r.Range != nil && checkedRanges[r.Of.Base().Kind()] }) != nil {
+		return true
+	}
+	b, isBasic := inner.Base().(types.Basic)
+	return isBasic && (b.K == types.Duration || b.K == types.Int && b != types.IntType)
+}
+
+// assignsItself reports a value that is the local name itself, an optional one narrowed and wrapped included: a self-assignment, written only when it checks (checksItself).
 func assignsItself(value PExpr, name string) bool {
 	for {
 		switch x := value.(type) {

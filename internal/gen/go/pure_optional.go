@@ -270,11 +270,21 @@ func (t *tr) checkPresent(local, ok, checked string, b *lines) {
 	b.add(closeBrace)
 }
 
-// assignOptional stores an optional scalar into its var's two locals, checked at the var's type when present.
+// assignOptional stores an optional scalar into its var's two locals, checked at the var's type when present. The var's
+// own value, a self-assignment whose store checks (CODEGEN.md §5.10 (GEN-TAUTOLOGY)), is not stored back, which vet
+// refuses: it is only checked, unconditionally when it is the var narrowed present, whose presence is then already true.
 func (t *tr) assignOptional(s *ir.AssignStmt, target *binding, b *lines) {
 	v := t.optional(s.Value, b)
-	b.add(assignPairFormat, target.local, target.okLocal, v.v, v.ok)
-	t.checkPresent(target.local, target.okLocal, t.g.storeChecks(*s.T.Elem, target.local), b)
+	ok := target.okLocal
+	switch {
+	case v.v != target.local:
+		b.add(assignPairFormat, target.local, target.okLocal, v.v, v.ok)
+	case v.ok == trueLit:
+		ok = trueLit
+	case v.ok != target.okLocal:
+		b.add(assignLineFormat, target.okLocal, v.ok)
+	}
+	t.checkPresent(target.local, ok, t.g.storeChecks(*s.T.Elem, target.local), b)
 }
 
 // falseText is the Go text of false, the presence of an absent optional.

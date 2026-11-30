@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -24,12 +25,21 @@ const (
 	keyInGoPass   = "--- PASS: Test"
 	keyInConform  = "Conformance"
 	keyInTSSuffix = " conformance"
+	keyInGoFunc   = "func Test"
+	keyInGoEnd    = "\n}\n"
 )
 
 // conformRun is a built package whose conformance file every target runs: its name (Go package, C++ namespace, TypeScript file) and the fns each of which has a conformance test, a method named `Owner.fn`.
 type conformRun struct {
-	pkg string
-	fns []string
+	pkg     string
+	fns     []string
+	signals []fnSignal
+}
+
+// fnSignal is a fn one of whose conformance vectors expects code: its Go test holds it, and every target then signals it.
+type fnSignal struct {
+	fn   string
+	code string
 }
 
 // keyInRun is keyInProject's package.
@@ -62,6 +72,26 @@ func (r conformRun) goRun(t *testing.T, gen string) {
 	for _, fn := range r.fns {
 		if want := keyInGoPass + goTestStem(fn) + keyInConform; !strings.Contains(out, want) {
 			t.Errorf("no %q in:\n%s", want, out)
+		}
+	}
+	r.signalled(t, gen)
+}
+
+// signalled requires each signal's code among its fn's Go conformance vectors.
+func (r conformRun) signalled(t *testing.T, gen string) {
+	t.Helper()
+	if len(r.signals) == 0 {
+		return
+	}
+	src, err := os.ReadFile(filepath.Join(gen, r.pkg, r.pkg+conformanceSuffix))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range r.signals {
+		_, body, _ := strings.Cut(string(src), keyInGoFunc+goTestStem(s.fn)+keyInConform)
+		body, _, _ = strings.Cut(body, keyInGoEnd)
+		if !strings.Contains(body, strconv.Quote(s.code)) {
+			t.Errorf("%s: no vector expects %s", s.fn, s.code)
 		}
 	}
 }

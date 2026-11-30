@@ -497,6 +497,48 @@ func TestDriftConformance(t *testing.T) {
 	}
 }
 
+func TestOptSelfConformance(t *testing.T) {
+	vectors := []struct {
+		d    int64
+		c    bool
+		want int64
+		code string // expected error code; empty when want is expected
+	}{
+		{1000, true, 1, ""},
+		{9223372036854, false, 1, ""},
+		{9223372036854, true, 0, "E3201"},
+		{-9223372036854, true, 0, "E3201"},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() int64 { return OptSelf(v.d, v.c) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("optSelf(d=%d, c=%v) = %d [%s], canon says %d [%s]",
+				v.d, v.c, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestOptSelfNarrowedConformance(t *testing.T) {
+	vectors := []struct {
+		d    int64
+		c    bool
+		want int64
+		code string // expected error code; empty when want is expected
+	}{
+		{1000, true, 1, ""},
+		{9223372036854, false, 1, ""},
+		{9223372036854, true, 0, "E3201"},
+		{-9223372036854, true, 0, "E3201"},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() int64 { return OptSelfNarrowed(v.d, v.c) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("optSelfNarrowed(d=%d, c=%v) = %d [%s], canon says %d [%s]",
+				v.d, v.c, got, code, v.want, v.code)
+		}
+	}
+}
+
 func TestSumThroughConformance(t *testing.T) {
 	vectors := []struct {
 		n    int64

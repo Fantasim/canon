@@ -36,7 +36,7 @@ func boolValue(n PExpr) (v, ok bool) {
 	return isBool && b.V, isBool
 }
 
-// plainRead reports a plain read: a parameter, a local or a loop variable, an optional narrowed to its value, or a field of one of these read without an optional step or a call.
+// plainRead reports a plain read: a parameter, a local or a loop variable, an optional narrowed to its value, or a field of one of these read without an optional step or a call; a precomputed method read of self or of a structured parameter is one too, its stored value a parameter of the pure function (CONFORMANCE.md §2.3).
 func (t *translator) plainRead(n PExpr) bool {
 	if u, narrowed := n.(*Unwrap); narrowed {
 		return t.readNode(u.X)
@@ -44,14 +44,14 @@ func (t *translator) plainRead(n PExpr) bool {
 	return n.Type().Kind != types.Optional && t.readNode(n)
 }
 
-// readNode reports a parameter, a local, or a read of a field (not of a precomputed method, a root or a presence).
+// readNode reports a parameter, a local, or a read of a field or of a precomputed method (not of a root or a presence).
 func (t *translator) readNode(n PExpr) bool {
 	switch x := n.(type) {
 	case *ParamRef, *LocalRef:
 		return true
 	case *ReadRef:
 		pr := t.readOf(x)
-		return pr != nil && pr.field != nil && !pr.read.Presence
+		return pr != nil && len(pr.read.Path) > 0 && !pr.read.Presence
 	}
 	return false
 }
@@ -59,14 +59,10 @@ func (t *translator) readNode(n PExpr) bool {
 // readOf is the read ref refers to, nil when none.
 func (t *translator) readOf(ref *ReadRef) *pendingRead { return t.refReads[ref] }
 
-// selfRead reports a read of self or of a structured parameter that calls nothing: a field, a root, a presence, not a precomputed method.
+// selfRead reports a read of self or of a structured parameter: a field, a precomputed method, a root, a presence, each a parameter of the pure function.
 func (t *translator) selfRead(n PExpr) bool {
 	r, isRead := n.(*ReadRef)
-	if !isRead {
-		return false
-	}
-	pr := t.readOf(r)
-	return pr != nil && (pr.field != nil || pr.read.Presence || len(pr.read.Path) == 0)
+	return isRead && t.readOf(r) != nil
 }
 
 // testedRead reports what a fault-free presence or variant test reads: a plain read, a parameter, a local, or a read of self or of a structured parameter.

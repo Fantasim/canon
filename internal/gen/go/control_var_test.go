@@ -123,5 +123,29 @@ func (c *ctl) checkedFns() []spec {
 			),
 			vecs: []vec{ok(nil, num(4), num(5)), fails(nil, eRange, num(0)), fails(nil, eRange, num(11))},
 		},
+		c.optSelf("optSelf", false), c.optSelf("optSelfNarrowed", true),
+	}
+}
+
+// optSelf is `var o = if c { d + d } else { none }`, then `o = o`, narrowed present first when narrowed: a self-assignment whose
+// store checks is written as its check alone, the Duration range when present (E3201), never `o, oOk = o, oOk`, which vet
+// refuses (CODEGEN.md §5.10 (GEN-TAUTOLOGY)).
+func (c *ctl) optSelf(name string, narrowed bool) spec {
+	od := optT(durT)
+	o := &ir.LocalRef{T: od, Name: "o"}
+	sum := &ir.If{T: od, Cond: prm(1, boolT), Then: &ir.Wrap{T: od, X: bin(ir.OpAdd, durT, prm(0, durT), prm(0, durT))}, Else: &ir.NoneLit{T: od}}
+	var self ir.Stmt = &ir.AssignStmt{Name: "o", T: od, Value: o}
+	if narrowed {
+		self = ifThen(&ir.Unary{T: boolT, Op: ir.OpNot, X: &ir.IsNone{T: boolT, X: o}},
+			&ir.AssignStmt{Name: "o", T: od, Value: &ir.Wrap{T: od, X: &ir.Unwrap{T: durT, X: o}}})
+	}
+	ps := []*ir.Param{{Name: "d", Type: durT}, {Name: "c", Type: boolT}}
+	return spec{
+		name: name, params: ps, result: intT,
+		body: blk(&ir.VarStmt{Name: "o", T: od, Value: sum}, self, ret(lit0(1))),
+		vecs: []vec{
+			ok(nil, num(1), ms(1000), yes(true)), ok(nil, num(1), ms(durMax), yes(false)),
+			fails(nil, eWidth, ms(durMax), yes(true)), fails(nil, eWidth, ms(-durMax), yes(true)),
+		},
 	}
 }

@@ -6,11 +6,14 @@ floats, calls, compared); a chain read flat drops an operand the same as an earl
 values cover every value (`or`) or share none (`and`), by `==`/`!=` on any type and by order on integers, Durations, floats and
 ordered enums, write the first as that value and drop what follows (suspect, overlaps); a literal operand folds as
 `true or e`, `false or e`, on the right only for a fault-free e (literals); an assignment of a var to itself is not
-written, nor an optional var assigned itself (assigns, round3). An `if` expression of fault-free parts, a presence test
+written, nor an optional var assigned itself (assigns, round3), unless its store checks: a var without a written type of
+a Duration, a sized integer or a range refinement, optional or not, assigns itself through that check, a Float32 or a
+written type not (checkedAssigns). An `if` expression of fault-free parts, a presence test
 of a local or parameter and an exact widening are fault-free, and float pairs compare 0.0 equal to -0.0 (round3);
 so are presence and variant tests of reads, a variant test deciding like `==` on the case kind; `e or false` is e
-whatever e; a narrowed optional var assigned itself is not written (Holder.presences, shapes, narrowedAssign). An
-operand that computes or calls, or a precomputed method, stays (computed, calls). Folds apply
+whatever e; a narrowed optional var assigned itself is not written (Holder.presences, shapes, narrowedAssign). A
+precomputed method read is a plain read, the pure function's parameter: compared with itself, repeated, in a deciding
+pair (calls, pmReads). An operand that computes or calls stays (computed). Folds apply
 innermost first (nested); an `if` or a `match` on a Bool whose condition folds keeps both branches (branches).
 -- a/a.canon --
 package a
@@ -31,12 +34,26 @@ record Probe {
   /// The precomputed double of the level.
   export fn twice(self) -> Int { return level * 2 }
 
-  /// A precomputed read and a narrowed optional field compared with themselves stay.
+  /// A narrowed optional field and a precomputed read compared with themselves: plain reads.
   export fn calls(self, n: Int) -> Bool {
     if bonus != none {
       return bonus == bonus
     }
     return twice() == twice()
+  }
+
+  /// A precomputed Bool.
+  export fn high(self) -> Bool { return level > 9 }
+
+  /// Precomputed reads repeated in a chain, between fault-free operands, and in pairs deciding a chain; a call stays.
+  export fn pmReads(self, b: Bool, k: Int) -> Int {
+    var n = 0
+    if high() and high() { n += 1 }
+    if high() or b or high() { n += 2 }
+    if twice() < 129 or twice() >= 59 { n += 4 }
+    if twice() != 1 and twice() == 1 { n += 8 }
+    if high() or selfOps(k) > 0 or high() { n += 16 }
+    return n
   }
 }
 
@@ -260,6 +277,31 @@ export fn narrowedAssign(o: Int?, x: Int) -> Int {
   return n
 }
 
+/// A var assigned itself through its store's check: a Duration, a sized integer, a range refinement, an optional's value,
+/// narrowed or not; not a written type, a Float32 or an Int.
+export fn checkedAssigns(d: Duration, u: UInt16, k: Int(0..=9), g: Float32, x: Int, w: Duration?) -> Int {
+  var v = d + d
+  v = v
+  var s = u
+  s = s
+  var r = k
+  r = r
+  var c: Duration = d - d
+  c = c
+  var h = g
+  h = h
+  var y = x
+  y = y
+  var o = w
+  o = o
+  if o != none {
+    o = o
+  }
+  var q = if x > 0 { w } else { none }
+  q = q
+  return 1
+}
+
 emit go { out: "@features/a", package: "a" }
 -- bodies.txt --
 package a dir=a
@@ -274,9 +316,32 @@ fn Probe.calls file=a.canon order=2 kind=translated
     if (not:Bool (isnone read0:opt(Int))) then {:Bool
       return true:Bool
     } else none
-    return (==:Bool read1:Int read1:Int)
+    return true:Bool
   }
-fn selfOps file=a.canon order=3 kind=translated
+fn Probe.high file=a.canon order=3 kind=precomputed
+fn Probe.pmReads file=a.canon order=4 kind=translated
+  read 0 twice [twice] Int opt=false
+  read 1 high [high] Bool opt=false
+  body {:Int
+    var n:Int = 0:Int
+    if read1:Bool then {:Int
+      n:Int := (+:Int n:Int 1:Int)
+    } else none
+    if (or:Bool read1:Bool param0:Bool) then {:Int
+      n:Int := (+:Int n:Int 2:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 4:Int)
+    } else none
+    if false:Bool then {:Int
+      n:Int := (+:Int n:Int 8:Int)
+    } else none
+    if (or:Bool (or:Bool read1:Bool (>:Bool (call selfOps:Int param1:Int) 0:Int)) read1:Bool) then {:Int
+      n:Int := (+:Int n:Int 16:Int)
+    } else none
+    return n:Int
+  }
+fn selfOps file=a.canon order=5 kind=translated
   body {:Int
     var n:Int = 0:Int
     if true:Bool then {:Int
@@ -299,7 +364,7 @@ fn selfOps file=a.canon order=3 kind=translated
     } else none
     return n:Int
   }
-fn selfKinds file=a.canon order=4 kind=translated
+fn selfKinds file=a.canon order=6 kind=translated
   body {:Int
     let m = (+:Int param4:Int(0..=3) 1:Int)
     var n:Int = 0:Int
@@ -325,15 +390,15 @@ fn selfKinds file=a.canon order=4 kind=translated
     } else none
     return n:Int
   }
-fn floats file=a.canon order=5 kind=translated
+fn floats file=a.canon order=7 kind=translated
   body (or:Bool (==:Bool param0:Float param0:Float) (<:Bool param1:Float32 param1:Float32))
-fn repeated file=a.canon order=6 kind=translated
+fn repeated file=a.canon order=8 kind=translated
   body {:Bool
     let p = param0:Bool
     let q = (<:Bool param1:Int 3:Int)
     return (or:Bool (and:Bool p:Bool q:Bool) (==:Bool param2:a.Tone loud:a.Tone))
   }
-fn suspect file=a.canon order=7 kind=translated
+fn suspect file=a.canon order=9 kind=translated
   body {:Int
     var n:Int = 0:Int
     if true:Bool then {:Int
@@ -353,13 +418,13 @@ fn suspect file=a.canon order=7 kind=translated
     } else none
     return n:Int
   }
-fn equalConsts file=a.canon order=8 kind=translated
+fn equalConsts file=a.canon order=10 kind=translated
   body {:Bool
     let p = (!=:Bool param0:Int 1:Int)
     let q = (!=:Bool param0:Int 1:Int)
     return (and:Bool p:Bool q:Bool)
   }
-fn computed file=a.canon order=9 kind=translated
+fn computed file=a.canon order=11 kind=translated
   param 1 o opt(Int)
   body {:Bool
     let a = (==:Bool (+:Int param0:Int 1:Int) (+:Int param0:Int 1:Int))
@@ -372,9 +437,9 @@ fn computed file=a.canon order=9 kind=translated
     } else none
     return (and:Bool (and:Bool (and:Bool (and:Bool a:Bool b:Bool) c:Bool) d:Bool) e:Bool)
   }
-fn nested file=a.canon order=10 kind=translated
+fn nested file=a.canon order=12 kind=translated
   body true:Bool
-fn branches file=a.canon order=11 kind=translated
+fn branches file=a.canon order=13 kind=translated
   body {:Int
     let m = (if:Int false:Bool
       then 1:Int
@@ -385,7 +450,7 @@ fn branches file=a.canon order=11 kind=translated
       return (+:Int m:Int 1:Int)
     }
   }
-fn compared file=a.canon order=12 kind=translated
+fn compared file=a.canon order=14 kind=translated
   body {:Int
     var n:Int = 0:Int
     if true:Bool then {:Int
@@ -399,7 +464,7 @@ fn compared file=a.canon order=12 kind=translated
     } else none
     return n:Int
   }
-fn chains file=a.canon order=13 kind=translated
+fn chains file=a.canon order=15 kind=translated
   body {:Int
     var n:Int = 0:Int
     if (or:Bool param0:Bool param1:Bool) then {:Int
@@ -422,7 +487,7 @@ fn chains file=a.canon order=13 kind=translated
     } else none
     return n:Int
   }
-fn overlaps file=a.canon order=14 kind=translated
+fn overlaps file=a.canon order=16 kind=translated
   body {:Int
     var n:Int = 0:Int
     if true:Bool then {:Int
@@ -445,7 +510,7 @@ fn overlaps file=a.canon order=14 kind=translated
     } else none
     return n:Int
   }
-fn literals file=a.canon order=15 kind=translated
+fn literals file=a.canon order=17 kind=translated
   body {:Int
     var n:Int = 0:Int
     if true:Bool then {:Int
@@ -462,7 +527,7 @@ fn literals file=a.canon order=15 kind=translated
     } else none
     return n:Int
   }
-fn assigns file=a.canon order=16 kind=translated
+fn assigns file=a.canon order=18 kind=translated
   body {:Int
     var y:Int = param1:Int
     var f:Bool = param0:Bool
@@ -471,7 +536,7 @@ fn assigns file=a.canon order=16 kind=translated
     } else none
     return y:Int
   }
-fn round3 file=a.canon order=17 kind=translated
+fn round3 file=a.canon order=19 kind=translated
   param 4 o opt(Int)
   body {:Int
     var n:Int = 0:Int
@@ -502,7 +567,7 @@ fn round3 file=a.canon order=17 kind=translated
     } else none
     return n:Int
   }
-fn Holder.presences file=a.canon order=18 kind=translated
+fn Holder.presences file=a.canon order=20 kind=translated
   read 0 level [level] Int opt=false
   read 1 o [o] Int opt=true
   read 2 s [s] Bool opt=false presence
@@ -528,7 +593,7 @@ fn Holder.presences file=a.canon order=18 kind=translated
     } else none
     return (+:Int n:Int param0:Int)
   }
-fn shapes file=a.canon order=19 kind=translated
+fn shapes file=a.canon order=21 kind=translated
   read 0 v [] a.Shape opt=false param=0
   param 0 v a.Shape
   body {:Int
@@ -547,7 +612,7 @@ fn shapes file=a.canon order=19 kind=translated
     } else none
     return n:Int
   }
-fn narrowedAssign file=a.canon order=20 kind=translated
+fn narrowedAssign file=a.canon order=22 kind=translated
   param 0 o opt(Int)
   body {:Int
     var p:opt(Int) = param0:opt(Int)
@@ -562,10 +627,33 @@ fn narrowedAssign file=a.canon order=20 kind=translated
     } else none
     return n:Int
   }
-warning[W3401]  a/a.canon:169:22
+fn checkedAssigns file=a.canon order=23 kind=translated
+  param 5 w opt(Duration)
+  body {:Int
+    var v:Duration = (+:Duration param0:Duration param0:Duration)
+    v:Duration := v:Duration
+    var s:UInt16 = param1:UInt16
+    s:UInt16 := s:UInt16
+    var r:Int(0..=9) = param2:Int(0..=9)
+    r:Int(0..=9) := r:Int(0..=9)
+    var c:Duration check Duration = (-:Duration param0:Duration param0:Duration)
+    var h:Float32 = param3:Float32
+    var y:Int = param4:Int
+    var o:opt(Duration) = param5:opt(Duration)
+    o:opt(Duration) := o:opt(Duration)
+    if (not:Bool (isnone o:opt(Duration))) then {:Int
+      o:opt(Duration) := (wrap:opt(Duration) (unwrap:Duration o:opt(Duration)))
+    } else none
+    var q:opt(Duration) = (if:opt(Duration) (>:Bool param4:Int 0:Int)
+      then param5:opt(Duration)
+      else none:opt(Duration))
+    q:opt(Duration) := q:opt(Duration)
+    return 1:Int
+  }
+warning[W3401]  a/a.canon:183:22
   o is never none: == has no effect
 
-warning[W3401]  a/a.canon:170:27
+warning[W3401]  a/a.canon:184:27
   o is never none: == has no effect
 
 0 errors, 2 warnings in 1 package (…)

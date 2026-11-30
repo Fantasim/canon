@@ -1,7 +1,8 @@
 CODEGEN.md §5.10 (GEN-TAUTOLOGY), §9: a translated body holding self-evident conditions (a fault-free expression compared
 with the same one, mirrored or not; chains repeating an operand, `e or not e`; pairs deciding a chain, `x != a or x != b`,
 `x > 5 or x < 9`, on floats and a narrowed optional too; fault-free if expressions, presence tests and widenings;
-literal operands; an optional var assigned itself, narrowed or not; presence and variant tests of reads; a var assigned itself; folds over folded operands; a
+literal operands; an optional var assigned itself, narrowed or not; presence and variant tests of reads; a var assigned itself, written as
+its check when its store applies one, an optional var's value when present (a Duration past its range signals E3201 there); precomputed method reads folded as plain reads; folds over folded operands; a
 folded `if` and a `match` on a Bool keeping both branches) builds for go, cpp and ts; the Go vets, the C++ compiles under -Werror with
 every compiler, the TypeScript under --strict, and every target's conformance file passes. A local, a loop variable or
 a parameter whose only reads fold away is marked read.
@@ -25,6 +26,12 @@ record Probe {
     if level < n { k += 4 }
     return k
   }
+
+  /// A precomputed Bool.
+  export fn high(self) -> Bool { return level > 9 }
+
+  /// The precomputed double of the level.
+  export fn twice(self) -> Int { return level * 2 }
 }
 
 /// A probe value.
@@ -242,6 +249,52 @@ export fn narrowedAssign(o: Int?, x: Int) -> Int {
   return n
 }
 
+/// Precomputed reads of a structured parameter, each the pure function's parameter: repeated in a chain, compared with
+/// themselves, a pair deciding a chain (C++ takes no precomputed read of self, E8019).
+export fn pmReads(p: Probe, b: Bool, k: Int) -> Int {
+  var n = 0
+  if p.high() and p.high() { n += 1 }
+  if p.high() or b or p.high() { n += 2 }
+  if p.twice() == p.twice() { n += 4 }
+  if p.twice() < 129 or p.twice() >= 59 { n += 8 }
+  if p.twice() != 1 and p.twice() == 1 { n += 16 }
+  return n + k
+}
+
+/// A var assigned itself is written as its check when its store applies one: a Duration's range (E3201 past it), a sized
+/// integer's, a range refinement; not after a written type checked it, nor for a Float32.
+export fn checkedAssigns(d: Duration, u: UInt16, k: Int(0..=9), g: Float32) -> Int {
+  var v = d + d
+  for i in 0..2 {
+    v = v
+  }
+  var s = u
+  s = s
+  var r = k
+  r = r
+  var c: Duration = d - d
+  c = c
+  var h = g
+  h = h
+  return 1
+}
+
+/// An optional Duration var holding a computed value assigned itself: its value is checked when present (E3201 past the range).
+export fn optionalAssigns(d: Duration, c: Bool) -> Int {
+  var o = if c { d + d } else { none }
+  o = o
+  return if o == none { 0 } else { 1 }
+}
+
+/// An optional Duration var narrowed, then assigned its narrowed self: checked as well.
+export fn narrowedChecked(d: Duration, c: Bool) -> Int {
+  var o = if c { d + d } else { none }
+  if o != none {
+    o = o
+  }
+  return 1
+}
+
 test "calls" {
   expect probe.sameLevel(5) passes
   expect selfOps(2) passes
@@ -262,6 +315,11 @@ test "calls" {
   expect shapes(Shape.dot, 1) passes
   expect narrowedAssign(3, 2) passes
   expect narrowedAssign(none, 0) passes
+  expect pmReads(probe, true, 2) passes
+  expect checkedAssigns(1s, 7, 3, 0.5) passes
+  expect optionalAssigns(1s, true) passes
+  expect optionalAssigns(1s, false) passes
+  expect narrowedChecked(1s, true) passes
 }
 
 emit go { out: "@features/tt", package: "tt", mode: baked }

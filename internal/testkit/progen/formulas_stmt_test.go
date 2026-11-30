@@ -100,7 +100,7 @@ func (g *fgen) jumpOf(jump string, depth int) []fstmt {
 	return []fstmt{{unit: g.unit(), tag: jump, jump: jump, cond: g.cond(depth)}}
 }
 
-// genAssign assigns a var: `x = e`, `x = x` and `x = x or x` included (none written, GEN-TAUTOLOGY), or `x op= e`.
+// genAssign assigns a var: `x = e`, `x = x` and `x = x or x` included (GEN-TAUTOLOGY: not written, or written as the store's check when it applies one), or `x op= e`.
 func genAssign(g *fgen, depth int) ([]fstmt, bool) {
 	if len(g.vars) == 0 {
 		return nil, false

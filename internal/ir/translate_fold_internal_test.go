@@ -5,6 +5,8 @@ import (
 	"math"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/check"
+	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 )
@@ -64,13 +66,15 @@ func tfBin(op Op, x, y PExpr) *Binary {
 func tfReads() (*translator, func(i int) *ReadRef) {
 	field := &types.Field{Name: "f"}
 	prs := []*pendingRead{
-		tfField:     {read: &Read{Type: tfInt, Path: []string{"f"}}, field: field},
-		tfOptField:  {read: &Read{Type: tfInt, Path: []string{"f"}, Optional: true}, field: field},
-		tfPresence:  {read: &Read{Type: tfBool, Path: []string{"s"}, Presence: true}},
-		tfMethod:    {read: &Read{Type: tfInt, Path: []string{"twice"}}},
-		tfShape2:    {read: &Read{Type: tfVariant(2), Param: 1}},
-		tfShape3:    {read: &Read{Type: tfVariant(3), Param: 2}},
-		tfOptRecord: {read: &Read{Type: tfInt, Path: []string{"o"}, Optional: true}, field: field},
+		tfField:      {read: &Read{Type: tfInt, Path: []string{"f"}}, field: field},
+		tfOptField:   {read: &Read{Type: tfInt, Path: []string{"f"}, Optional: true}, field: field},
+		tfPresence:   {read: &Read{Type: tfBool, Path: []string{"s"}, Presence: true}},
+		tfMethod:     {read: &Read{Type: tfInt, Path: []string{"twice"}}},
+		tfShape2:     {read: &Read{Type: tfVariant(2), Param: 1}},
+		tfShape3:     {read: &Read{Type: tfVariant(3), Param: 2}},
+		tfOptRecord:  {read: &Read{Type: tfInt, Path: []string{"o"}, Optional: true}, field: field},
+		tfOptMethod:  {read: &Read{Type: tfInt, Path: []string{"half"}, Optional: true}},
+		tfBoolMethod: {read: &Read{Type: tfBool, Path: []string{"high"}}},
 	}
 	t := &translator{refReads: map[*ReadRef]*pendingRead{}}
 	return t, func(i int) *ReadRef {
@@ -85,7 +89,8 @@ func tfReads() (*translator, func(i int) *ReadRef) {
 }
 
 // The reads of tfReads: a field, a field through an optional step, an optional record's presence, a precomputed
-// method, a structured parameter of a two-case and of a three-case variant, an optional field.
+// method, a structured parameter of a two-case and of a three-case variant, an optional field, an optional precomputed
+// method, a Bool one.
 const (
 	tfField = iota
 	tfOptField
@@ -94,6 +99,8 @@ const (
 	tfShape2
 	tfShape3
 	tfOptRecord
+	tfOptMethod
+	tfBoolMethod
 )
 
 // The operands of TestSelfEvidentLongChain's chains.
@@ -222,8 +229,11 @@ func TestSelfEvidentSelfComparison(t *testing.T) {
 		{"a variant test", tfBin(OpNe, tfIs(read(tfShape3), 1), tfIs(read(tfShape3), 1)), "false"},
 		{"a presence test of a field", tfBin(OpEq, &IsNone{T: tfBool, X: read(tfOptRecord)}, &IsNone{T: tfBool, X: read(tfOptRecord)}), "true"},
 		{"variant tests of other cases", tfBin(OpEq, tfIs(read(tfShape3), 1), tfIs(read(tfShape3), 2)), ""},
-		{"a presence test of a method", tfBin(OpEq, &IsNone{T: tfBool, X: read(tfMethod)}, &IsNone{T: tfBool, X: read(tfMethod)}), ""},
-		{"a precomputed method", tfBin(OpEq, read(3), read(3)), ""},
+		{"a presence test of a method", tfBin(OpEq, &IsNone{T: tfBool, X: read(tfOptMethod)}, &IsNone{T: tfBool, X: read(tfOptMethod)}), "true"},
+		{"a precomputed method", tfBin(OpEq, read(tfMethod), read(tfMethod)), "true"},
+		{"a precomputed method, narrowed", tfBin(OpGe, &Unwrap{T: tfInt, X: read(tfOptMethod)}, &Unwrap{T: tfInt, X: read(tfOptMethod)}), "true"},
+		{"an optional precomputed method", tfBin(OpEq, read(tfOptMethod), read(tfOptMethod)), ""},
+		{"two precomputed methods", tfBin(OpEq, read(tfMethod), read(tfOptMethod)), ""},
 		{"a built-in call", tfBin(OpEq, abs(), abs()), ""},
 		{"arithmetic", tfBin(OpEq, tfBin(OpAdd, tfX, tfLit(1)), tfBin(OpAdd, tfX, tfLit(1))), ""},
 		{"a call of an export fn", tfBin(OpEq, &CallFn{T: tfInt}, &CallFn{T: tfInt}), ""},
@@ -266,6 +276,11 @@ func TestSelfEvidentRepeated(t *testing.T) {
 		{"a presence read", tfBin(OpOr, read(2), read(2)), "read"},
 		{"v is dot or v is dot", tfBin(OpOr, tfIs(read(tfShape3), 0), tfIs(read(tfShape3), 0)), "(is read 0)"},
 		{"across a presence read", tfChain(tr, OpOr, tfBin(OpEq, tfX, tfLit(1)), read(tfPresence), tfBin(OpEq, tfX, tfLit(1))), "(or (== x 1) read)"},
+		{"pm and pm", tfBin(OpAnd, read(tfBoolMethod), read(tfBoolMethod)), "read"},
+		{"pm or pm", tfBin(OpOr, read(tfBoolMethod), read(tfBoolMethod)), "read"},
+		{"pm across a Bool", tfChain(tr, OpOr, read(tfBoolMethod), tfB, read(tfBoolMethod)), "(or read b)"},
+		{"pm across a call", tfChain(tr, OpOr, read(tfBoolMethod), call(), read(tfBoolMethod)), ""},
+		{"pm or not pm", tfBin(OpOr, read(tfBoolMethod), &Unary{T: tfBool, Op: OpNot, X: read(tfBoolMethod)}), "true"},
 	})
 }
 
@@ -366,7 +381,11 @@ func TestSelfEvidentDecidingPair(t *testing.T) {
 		{"strings ==", b(OpOr, b(OpEq, tfS, str("a")), b(OpEq, tfS, str("b"))), ""},
 		{"two reads", b(OpOr, b(OpNe, tfX, tfLit(1)), b(OpNe, tfY, tfLit(2))), ""},
 		{"a read against a read", b(OpOr, b(OpNe, tfX, tfY), b(OpNe, tfX, tfLit(2))), ""},
-		{"a precomputed method", b(OpOr, b(OpNe, read(3), tfLit(1)), b(OpNe, read(3), tfLit(2))), ""},
+		{"a precomputed method", b(OpOr, b(OpNe, read(tfMethod), tfLit(1)), b(OpNe, read(tfMethod), tfLit(2))), "true"},
+		{"pm < 129 or pm >= 59", b(OpOr, b(OpLt, read(tfMethod), tfLit(129)), b(OpGe, read(tfMethod), tfLit(59))), "true"},
+		{"pm != 1 and pm == 1", b(OpAnd, b(OpNe, read(tfMethod), tfLit(1)), b(OpEq, read(tfMethod), tfLit(1))), "false"},
+		{"pm < 59 or pm >= 129", b(OpOr, b(OpLt, read(tfMethod), tfLit(59)), b(OpGe, read(tfMethod), tfLit(129))), ""},
+		{"two precomputed methods", b(OpOr, b(OpNe, read(tfMethod), tfLit(1)), b(OpNe, &Unwrap{T: tfInt, X: read(tfOptMethod)}, tfLit(2))), ""},
 		{"around a presence read", tfChain(tr, OpOr, b(OpNe, tfX, tfLit(1)), read(tfPresence), b(OpNe, tfX, tfLit(2))), "true"},
 		{"around a variant test", tfChain(tr, OpOr, b(OpNe, tfX, tfLit(1)), tfIs(read(tfShape3), 0), b(OpNe, tfX, tfLit(2))), "true"},
 		{"around a presence test", tfChain(tr, OpAnd, b(OpEq, tfX, tfLit(1)), tfNone(), b(OpEq, tfX, tfLit(2))), "false"},
@@ -412,6 +431,88 @@ func TestSelfEvidentAssignsItself(t *testing.T) {
 	} {
 		if got := assignsItself(c.value, c.target); got != c.want {
 			t.Errorf("%s = %s: %v, want %v", c.target, tfText(c.value), got, c.want)
+		}
+	}
+}
+
+// tfVar is a local of type ty, declared by decl.
+type tfVar struct {
+	ty   types.Type
+	decl syntax.Node
+}
+
+func (v tfVar) Kind() check.ObjKind { return check.ObjLocal }
+func (v tfVar) Name() string        { return "v" }
+func (v tfVar) Pkg() string         { return "a" }
+func (v tfVar) Type() types.Type    { return v.ty }
+func (v tfVar) Decl() syntax.Node   { return v.decl }
+func (v tfVar) File() *syntax.File  { return nil }
+func tfRange(of types.Type) types.Type {
+	return &types.Refined{Of: of, Range: &types.Bound{HasHi: true, HiIncluded: true}}
+}
+
+// CODEGEN.md §5.10 (GEN-TAUTOLOGY): a self-assignment is written as its check when its store applies one, the var having
+// no written type its value was checked against: a Duration, a sized integer, a range refinement (CONFORMANCE.md §2.3).
+func TestSelfEvidentChecksItself(t *testing.T) {
+	t.Parallel()
+	inferred, written := &syntax.VarStmt{}, &syntax.VarStmt{Type: &syntax.NamedType{}}
+	opt := func(ty types.Type) types.Type { return &types.OptionalType{Elem: ty} }
+	for _, c := range []struct {
+		name string
+		v    tfVar
+		want bool
+	}{
+		{"a Duration", tfVar{types.DurationType, inferred}, true},
+		{"a UInt16", tfVar{types.UInt16Type, inferred}, true},
+		{"a UInt64", tfVar{types.UInt64Type, inferred}, true},
+		{"an Int8", tfVar{types.Int8Type, inferred}, true},
+		{"a refined Int", tfVar{tfRange(types.IntType), inferred}, true},
+		{"a refined Float", tfVar{tfRange(types.FloatType), inferred}, true},
+		{"a refined Float32", tfVar{tfRange(types.Float32Type), inferred}, true},
+		{"a Duration of a written type", tfVar{types.DurationType, written}, false},
+		{"a refined Int of a written type", tfVar{tfRange(types.IntType), written}, false},
+		{"an Int", tfVar{types.IntType, inferred}, false},
+		{"a Float", tfVar{types.FloatType, inferred}, false},
+		{"a Float32", tfVar{types.Float32Type, inferred}, false},
+		{"a Bool", tfVar{types.BoolType, inferred}, false},
+		{"a String", tfVar{types.StringType, inferred}, false},
+		{"an optional Duration", tfVar{opt(types.DurationType), inferred}, true},
+		{"an optional UInt8", tfVar{opt(types.UInt8Type), inferred}, true},
+		{"an optional Duration of a written type", tfVar{opt(types.DurationType), written}, false},
+		{"an optional Int", tfVar{opt(types.IntType), inferred}, false},
+		{"a let", tfVar{types.DurationType, &syntax.LetStmt{}}, false},
+	} {
+		if got := checksItself(c.v); got != c.want {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+	}
+	if !assignChecks(opt(types.DurationType)) || assignChecks(opt(types.IntType)) {
+		t.Error("an optional's store checks its value's type")
+	}
+}
+
+// EVALUATION.md §4.3, CONFORMANCE.md §2.3: a written type's store checks a sized integer, a Float32, a Duration or a
+// refinement, an optional's value included (checked when present).
+func TestStoreChecksWrittenOptional(t *testing.T) {
+	t.Parallel()
+	opt := func(ty types.Type) types.Type { return &types.OptionalType{Elem: ty} }
+	for _, c := range []struct {
+		name string
+		ty   types.Type
+		want bool
+	}{
+		{"Duration?", opt(types.DurationType), true},
+		{"Int8?", opt(types.Int8Type), true},
+		{"Float32?", opt(types.Float32Type), true},
+		{"a refined Int?", opt(tfRange(types.IntType)), true},
+		{"Int?", opt(types.IntType), false},
+		{"Float?", opt(types.FloatType), false},
+		{"Bool?", opt(types.BoolType), false},
+		{"Duration", types.DurationType, true},
+		{"Int", types.IntType, false},
+	} {
+		if got := storeChecks(c.ty); got != c.want {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
 		}
 	}
 }

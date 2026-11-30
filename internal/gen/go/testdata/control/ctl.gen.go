@@ -554,6 +554,44 @@ func Drift(n int64) int64 {
 	return x
 }
 
+// OptSelf: Translated optSelf.
+func OptSelf(d int64, c bool) int64 {
+	d = rt.CheckIntWidth(d, -9223372036854, 9223372036854)
+	var t1 int64
+	var t2 bool
+	if c {
+		t1, t2 = rt.AddInt(d, d), true
+	} else {
+		t1, t2 = 0, false
+	}
+	var o int64
+	var oOk bool
+	o, oOk = t1, t2
+	if oOk {
+		o = rt.CheckIntWidth(o, -9223372036854, 9223372036854)
+	}
+	return 1
+}
+
+// OptSelfNarrowed: Translated optSelfNarrowed.
+func OptSelfNarrowed(d int64, c bool) int64 {
+	d = rt.CheckIntWidth(d, -9223372036854, 9223372036854)
+	var t1 int64
+	var t2 bool
+	if c {
+		t1, t2 = rt.AddInt(d, d), true
+	} else {
+		t1, t2 = 0, false
+	}
+	var o int64
+	var oOk bool
+	o, oOk = t1, t2
+	if oOk {
+		o = rt.CheckIntWidth(o, -9223372036854, 9223372036854)
+	}
+	return 1
+}
+
 // SumThrough: Translated sumThrough.
 func SumThrough(n int64) int64 {
 	var total int64 = 0
