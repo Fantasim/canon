@@ -141,7 +141,7 @@ func (d declaredName) hint() string {
 	return d.origin
 }
 
-// declaredNames are the names pl declares in every scope, each scope's in name order, then the names it shares in its namespaces and the segments of the namespace (CODEGEN.md §3.5), then the project's defines spelling a name of a numbered family it can write (DECISIONS 566), each (name, origin, way) once: a shared entry is skipped when a scope declared the same (name, origin), and keeps the note it was shared with, so a segment of the namespace is fixed. A scope's origin that already starts with a package's name (an inherited getter of another package's record) is kept as written.
+// declaredNames are the names pl declares in every scope, each scope's in name order, then the names it shares in its namespaces and the segments of the namespace (CODEGEN.md §3.5), then the project's defines spelling a name of a numbered family it can write (DECISIONS 566) or a local it fixes or builds on a member outside a translated body (CODEGEN.md §7.9 (TIDY fixed locals)), each (name, origin, way) once: a shared entry is skipped when a scope declared the same (name, origin), and keeps the note it was shared with, so a segment of the namespace is fixed. A scope's origin that already starts with a package's name (an inherited getter of another package's record) is kept as written.
 func (s *stage) declaredNames(pl *CppNamePlan) []declaredName {
 	var out []declaredName
 	seen, scoped := map[declaredKey]bool{}, map[declaredPair]bool{}
@@ -163,7 +163,7 @@ func (s *stage) declaredNames(pl *CppNamePlan) []declaredName {
 			add(declaredName{name: n.name, origin: n.origin, item: n.item, note: n.note})
 		}
 	}
-	for _, d := range s.familyDeclared(pl) {
+	for _, d := range slices.Concat(s.familyDeclared(pl), s.fixedDeclared(pl), s.memberDeclared(pl)) {
 		add(d)
 	}
 	return out

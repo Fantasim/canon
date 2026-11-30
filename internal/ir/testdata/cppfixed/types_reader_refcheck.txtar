@@ -1,0 +1,48 @@
+CODEGEN.md §7.9 (TIDY fixed locals), review probe: a types-mode reader of another package's record holding a ref into that package's keyed list.
+-- o/o.canon --
+/// Owner.
+package o
+
+/// A kind.
+enum K {
+  /// A.
+  a
+  /// B.
+  b
+}
+
+/// A weight.
+record W {
+  /// Its kind.
+  k: K
+  /// Its weight.
+  weight: Int
+}
+
+/// Weights.
+let ws: [W] keyed by k = [{ k: a, weight: 1 }]
+
+/// A place.
+record Pos {
+  /// Its weight.
+  w: ref ws
+  /// Its x.
+  x: Int
+}
+
+emit cpp { out: "@features/o", namespace: "o", mode: baked }
+-- o.ws.json --
+[{ "k": "a", "weight": 1 }]
+-- t/t.canon --
+/// Types.
+package t
+
+import o { Pos }
+
+/// A wrapper.
+record Wrap {
+  /// The place.
+  p: Pos
+}
+
+emit cpp { out: "@features/t", namespace: "t", mode: types }

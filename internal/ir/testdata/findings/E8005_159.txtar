@@ -1,0 +1,65 @@
+CODEGEN.md §7.9 (TIDY fixed locals), the review's probes: a baked emit that selects no container still writes each public table's <Rec>IdFromWire, whose search names mid (b); a types-mode reader of another package's record whose default holds records builds it into db through the baked filler's rows r3, r4 … (c); so #defines spelled mid, db and r3 by a package neither reads are E8005 foreignFixed at each emit (b meets r3 too: a baked Build's rows r<N> are judged by their pattern).
+-- a/a.canon --
+package a
+
+/// Words; the defines keep the names.
+enum Word @cpp(defines: "") {
+  /// Spelled like a search's middle.
+  mid
+  /// Spelled like a built default.
+  db
+  /// Spelled like a filler's row.
+  r3
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: types }
+-- b/b.canon --
+package b
+
+/// A point.
+record Pt {
+  /// X.
+  x: Int
+}
+
+/// A holder.
+record Holder {
+  /// Points.
+  pts: [Pt] = [{ x: 1 }, { x: 2 }]
+}
+
+/// Rows.
+let rows: table Pt = {
+  p { x: 1 }
+}
+
+/// A number.
+let n: Int = 3
+
+emit cpp { out: "@features/b", namespace: "b", mode: baked, values: [n] }
+-- c/c.canon --
+package c
+
+import b { Holder }
+
+/// A wrapper.
+record Wrap {
+  /// The holder.
+  h: Holder
+}
+
+emit cpp { out: "@features/c", namespace: "c", mode: types }
+-- findings.txt --
+error[E8005]  b/b.canon:23:6
+  mid is declared by the generator for b and written as a #define for a.Word.mid, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
+
+error[E8005]  b/b.canon:23:6
+  r3 is declared by the generator for b and written as a #define for a.Word.r3, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
+
+error[E8005]  c/c.canon:11:6
+  db is declared by the generator for c and written as a #define for a.Word.db, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
+
+error[E8005]  c/c.canon:11:6
+  r3 is declared by the generator for c and written as a #define for a.Word.r3, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
+
+4 errors, 0 warnings in 3 packages (…)

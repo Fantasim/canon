@@ -1,0 +1,34 @@
+CODEGEN.md §7.9 (TIDY fixed locals), review probe: a types-mode decoder building a default holding records: the baked filler's statements.
+-- b/b.canon --
+package b
+
+/// A point.
+record Pt {
+  /// X.
+  x: Int
+}
+
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot {
+    /// Its points.
+    pts: [Pt]
+  }
+  /// None.
+  blank
+}
+
+/// A holder.
+record Holder {
+  /// Points.
+  pts: [Pt] = [{ x: 1 }, { x: 2 }]
+  /// A map of points.
+  byName: {String: Pt} = { "a": { x: 1 } }
+  /// A shape.
+  shape: Shape = dot { pts: [{ x: 3 }] }
+  /// Nested.
+  grid: [[Pt]] = [[{ x: 1 }], [{ x: 2 }]]
+}
+
+emit cpp { out: "@features/b", namespace: "b", mode: types }

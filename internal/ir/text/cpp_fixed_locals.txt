@@ -1,0 +1,123 @@
+# The locals and parameters gen/cpp names in the code it writes outside a translated body (CODEGEN.md section 7.9, TIDY fixed locals), by the code that writes them: only names a define can hold (E8011 refuses the runtime headers' and the standard names first). A name ending in + is the first of a numbered family: x1+ is x1, x2, ...
+[enum search]
+# lower_bound.txt: enum and kind helpers, a sparse ordinal, a baked IdFromWire and Find
+mid
+[json hooks]
+# enums.go deletedJSON: template <typename J>
+J
+[decoder]
+# decode.go, decode_more.go, decode_map.go, decode_wire.go, nested.go, define_refs.go, readers.go
+a0+
+e1+
+f0+
+i1+
+keys1+
+me1+
+mi1+
+mj1+
+mk1+
+mm1+
+mv1+
+o1+
+p0+
+rows1+
+tab1+
+ti1+
+tk1+
+tv1+
+w0+
+x1+
+[variant decoder]
+# decode_more.go decodeVariant, readers.go readVariant
+tag
+[dependent decoder]
+# dependent.go dependentDecoder, dependentCase
+disc
+t2
+[entry id]
+# readers.go decodeEntryID: a ref held as another package's table id enum
+entry
+k1+
+[branch lookup]
+# branch_lookup.txt, branches.go branchCall
+hi1+
+key1+
+lo1+
+mid1+
+[data loader]
+# rows_open.txt, rangecheck.go
+values
+[snapshot]
+# access.go snapshotLoader, snapshot_load_def.txt, reload_def.txt
+dir
+fresh
+snap
+[resolve]
+# walk.go, unions.go leafCheck
+ctx
+ke
+refs
+i1+
+[reader check]
+# unions.go foreignRefCheck
+ke
+[lookup cells]
+# walk.go, readers.go foreignEntryChecks: the key paths of a lookup's cells
+cells
+[entry hook]
+# make.go entryHook, rows.go rowHook
+record
+[make hook]
+# make.go resolveLines
+refs
+[baked rows]
+# baked.go, baked_fill.go, columns.go
+r2+
+[lookup getter]
+# stored.go lookupAccess
+i0+
+[built default]
+# defaults.go builtDefault, then baked_fill.go's statements
+db
+r3+
+[runtime inputs]
+# inputs_load.go, inputs_kinds.go
+kPattern
+problems
+kPattern2+
+[conformance runner]
+# run_open.txt, run_close.txt, conformance.go floatCanary
+failures
+fault
+previous
+[translated body]
+# methods.go:157 and params.go:176 (s<N>, the optional-step locals of a public function), translate_loop.go (loop<N>)
+loop1+
+s0+
+[ParseDurationLiteral]
+Unit
+kDurationLimitMs
+kUnits
+suffix
+total
+unit
+[ParseFloatLiteral]
+epos
+[MatchPattern]
+add
+cur
+list
+pos
+prog
+stack
+w
+within
+[slot prefix]
+# decode_wire.go foreignSlot: e_<member>
+e_
+[kept prefix]
+# defaults.go builtDefault: dk_<member>
+dk_
+[block prefix]
+# baked_foreign.go fillForeign: b<N>_<member>
+b

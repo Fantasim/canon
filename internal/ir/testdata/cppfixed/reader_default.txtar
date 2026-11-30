@@ -1,0 +1,29 @@
+CODEGEN.md §7.9 (TIDY fixed locals), review probe: a types-mode reader of another package's record whose default holds records.
+-- b/b.canon --
+package b
+
+/// A point.
+record Pt {
+  /// X.
+  x: Int
+}
+
+/// A holder.
+record Holder {
+  /// Points.
+  pts: [Pt] = [{ x: 1 }, { x: 2 }]
+}
+
+emit cpp { out: "@features/b", namespace: "b", mode: baked }
+-- c/c.canon --
+package c
+
+import b { Holder }
+
+/// A wrapper.
+record Wrap {
+  /// The holder.
+  h: Holder
+}
+
+emit cpp { out: "@features/c", namespace: "c", mode: types }

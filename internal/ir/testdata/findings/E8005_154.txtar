@@ -1,0 +1,82 @@
+CODEGEN.md §7.9 (TIDY fixed locals): a variant's decoder names its local `tag`, a data loader its rows `values`, outside any translated body, so a #define spelled so by a package the emit does not read is E8005 foreignFixed at the emit (b's types decoder, c's data loader); a types emit of the same table writes no loader (e), and an emit that reads the defining package wraps the define (d).
+-- a/a.canon --
+package a
+
+/// Words; the defines keep the names.
+enum Word @cpp(defines: "") {
+  /// Spelled like a variant decoder's tag.
+  tag
+  /// Spelled like a data loader's rows.
+  values
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: types }
+-- b/b.canon --
+package b
+
+/// A shape.
+variant Shape @json(tag: "kind") {
+  /// A dot.
+  dot
+  /// A circle.
+  circle {
+    /// Its radius.
+    radius: Int
+  }
+}
+
+emit cpp { out: "@features/b", namespace: "b", mode: types }
+-- c/c.canon --
+package c
+
+/// A row.
+record R {
+  /// Its key.
+  id: String
+}
+
+/// Rows.
+let rs: [R] keyed by id = [{ id: "x" }]
+
+emit cpp { out: "@features/c", namespace: "c", mode: data }
+emit json { out: "out/" }
+-- c.rs.json --
+[{ "id": "x" }]
+-- d/d.canon --
+package d
+
+import a { Word }
+
+/// A shape.
+variant Shape @json(tag: "kind") {
+  /// A dot.
+  dot
+  /// A word.
+  said {
+    /// The word.
+    word: Word
+  }
+}
+
+emit cpp { out: "@features/d", namespace: "d", mode: types }
+-- e/e.canon --
+package e
+
+/// A row.
+record R {
+  /// Its key.
+  id: String
+}
+
+/// Rows.
+let rs: [R] keyed by id = [{ id: "x" }]
+
+emit cpp { out: "@features/e", namespace: "e", mode: types }
+-- findings.txt --
+error[E8005]  b/b.canon:14:6
+  tag is declared by the generator for b and written as a #define for a.Word.tag, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
+
+error[E8005]  c/c.canon:12:6
+  values is declared by the generator for c and written as a #define for a.Word.values, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
+
+2 errors, 0 warnings in 5 packages (…)

@@ -1,6 +1,7 @@
 package ir
 
 import (
+	_ "embed"
 	"slices"
 	"strings"
 	"sync"
@@ -16,6 +17,15 @@ var defineKinds = []types.Kind{types.Int, types.Enum, types.Bool, types.String}
 
 // cppRuntimeNames are the runtime headers' identifiers, which a define cannot take (CODEGEN.md §7.9).
 var cppRuntimeNames = sync.OnceValue(func() map[string]bool { return nameSet(cppruntime.Identifiers()...) })
+
+//go:embed text/cpp_std_names.txt
+var cppStdNameText string
+
+// cppStdNames are the standard-library names generated code writes and the runtime headers do not, which a define cannot take either (CODEGEN.md §7.9): the file's name lines.
+var cppStdNames = sync.OnceValue(func() map[string]bool {
+	names, _ := parseMacroLists(cppStdNameText)
+	return nameSet(names...)
+})
 
 // nameSet is the set of the given names.
 func nameSet(names ...string) map[string]bool {

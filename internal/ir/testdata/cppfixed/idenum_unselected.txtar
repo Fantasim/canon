@@ -1,0 +1,20 @@
+CODEGEN.md §7.9 (TIDY fixed locals), review probe: a baked emit selecting no container, in a package with a table: the id enum's IdFromWire search.
+-- b/b.canon --
+package b
+
+/// A row.
+record Row {
+  /// Its weight.
+  w: Int
+}
+
+/// Rows.
+let rows: table Row = {
+  a { w: 1 }
+  b { w: 2 }
+}
+
+/// A number.
+let n: Int = 3
+
+emit cpp { out: "@features/b", namespace: "b", mode: baked, values: [n] }

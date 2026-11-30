@@ -1,0 +1,70 @@
+CODEGEN.md §7.9 (TIDY fixed locals): a local gen/cpp builds on a member's storage is judged as that storage, built on the Canon name: d's reader of o.Pos holds x in a local x_, and t's types decoder builds the default of base, a record, into a static dk_base_, so #defines spelled x_ and dk_base_ by a package neither reads are E8005 foreignDerived, x_ for o.Pos.x at d's emit, dk_base_ at t.Holder.base; a Canon rename of the field clears each.
+-- a/a.canon --
+package a
+
+/// Words; the defines keep the names.
+enum Word @cpp(defines: "") {
+  /// Spelled like a reader's local.
+  x_
+  /// Spelled like a built default's static.
+  dk_base_
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: types }
+-- o/o.canon --
+package o
+
+/// A place.
+record Pos {
+  /// Its x.
+  x: Int
+}
+
+emit cpp { out: "@features/o", namespace: "o", mode: types }
+-- d/d.canon --
+package d
+
+import o { Pos }
+
+/// A member.
+record Member {
+  /// Its key.
+  id: String
+  /// Where it stands.
+  pos: Pos
+}
+
+/// The members.
+let members: [Member] keyed by id = [{ id: "ann", pos: { x: 1 } }]
+
+emit cpp { out: "@features/d", namespace: "d", mode: data }
+emit json { out: "out/" }
+-- d.members.json --
+[{ "id": "ann", "pos": { "x": 1 } }]
+-- t/t.canon --
+package t
+
+/// A bonus.
+record Bonus {
+  /// Its amount.
+  amount: Int
+}
+
+/// A holder.
+record Holder {
+  /// Its base bonus.
+  base: Bonus = { amount: 2 }
+}
+
+emit cpp { out: "@features/t", namespace: "t", mode: types }
+-- findings.txt --
+error[E8005]  d/d.canon:16:6
+  x_ is derived from o.Pos.x and written as a #define for a.Word.x_, in a package this one does not read, so its headers cannot guard it; rename o.Pos.x, or use a type of that package here
+
+error[E8005]  o/o.canon:6:3
+  x_ is derived from o.Pos.x and written as a #define for a.Word.x_, in a package this one does not read, so its headers cannot guard it; rename o.Pos.x, or use a type of that package here
+
+error[E8005]  t/t.canon:12:3
+  dk_base_ is derived from t.Holder.base and written as a #define for a.Word.dk_base_, in a package this one does not read, so its headers cannot guard it; rename t.Holder.base, or use a type of that package here
+
+3 errors, 0 warnings in 4 packages (…)

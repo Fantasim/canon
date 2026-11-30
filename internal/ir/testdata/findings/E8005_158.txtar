@@ -1,0 +1,69 @@
+CODEGEN.md §7.9 (TIDY fixed locals): a types-mode decoder builds a default holding another package's record through that record's make hook, holding each member in a block local b<N>_<member>, and a pairs slot holding another package's record reads each member into e_<member>; a local built on a member's storage is foreignDerived, judged by its pattern for b<N>_, so #defines spelled b3_pts_ and e_stat_ by a package neither emit reads are E8005 foreignDerived for b.Bag.pts (at c's emit) and b.Bonus.stat (at d's emit).
+-- a/a.canon --
+package a
+
+/// Words; the defines keep the names.
+enum Word @cpp(defines: "") {
+  /// Spelled like a block local of a built default.
+  b3_pts_
+  /// Spelled like a pairs slot's local.
+  e_stat_
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: types }
+-- b/b.canon --
+package b
+
+/// A point.
+record Pt {
+  /// X.
+  x: Int
+}
+
+/// A bag.
+record Bag {
+  /// Points.
+  pts: [Pt]
+}
+
+/// A stat bonus.
+record Bonus {
+  /// The stat.
+  stat: Int
+  /// Its amount.
+  amount: Int
+}
+
+emit cpp { out: "@features/b", namespace: "b", mode: baked }
+-- c/c.canon --
+package c
+
+import b { Bag }
+
+/// A holder.
+record Holder {
+  /// A bag.
+  bag: Bag = { pts: [{ x: 1 }] }
+}
+
+emit cpp { out: "@features/c", namespace: "c", mode: types }
+-- d/d.canon --
+package d
+
+import b { Bonus }
+
+/// A member.
+record Member {
+  /// Its bonuses.
+  bonuses: [Bonus](..=2) @json(pairs: ["stat{i}", "amount{i}"])
+}
+
+emit cpp { out: "@features/d", namespace: "d", mode: types }
+-- findings.txt --
+error[E8005]  c/c.canon:11:6
+  b3_pts_ is derived from b.Bag.pts and written as a #define for a.Word.b3_pts_, in a package this one does not read, so its headers cannot guard it; rename b.Bag.pts, or use a type of that package here
+
+error[E8005]  d/d.canon:11:6
+  e_stat_ is derived from b.Bonus.stat and written as a #define for a.Word.e_stat_, in a package this one does not read, so its headers cannot guard it; rename b.Bonus.stat, or use a type of that package here
+
+2 errors, 0 warnings in 4 packages (…)

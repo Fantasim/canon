@@ -1,0 +1,118 @@
+CODEGEN.md §7.9 (TIDY fixed locals): a types-mode emit whose decoders read every kind gen/cpp decodes: a variant, a dependent type decided through a ref, maps, a table field, pairs, a nested path, optionals, lists, keyed lists and a default holding a record; a translated fn with a structured optional result, and an enum the emit opens.
+-- t/t.canon --
+/// Types.
+package t
+
+/// The shape of an event's parameter.
+enum Shape {
+  /// A number.
+  amount
+  /// A named place.
+  place
+  /// No parameter.
+  none_
+}
+
+/// What happened.
+enum Event {
+  /// A monster was beaten.
+  beat
+  /// A place was reached.
+  reach
+}
+
+/// An event and its shape.
+record EventShape {
+  /// The event.
+  event: Event
+  /// Its shape.
+  shape: Shape
+}
+
+/// Every event.
+let eventShapes: [EventShape] keyed by event = [
+  { event: beat, shape: amount },
+  { event: reach, shape: place },
+]
+
+/// A parameter, by shape.
+type Param(s: Shape) = match s {
+  amount => Int(0..)
+  place => String
+  none_ => Never
+}
+
+/// A stat bonus.
+record Bonus {
+  /// The stat.
+  stat: Int
+  /// Its value.
+  amount: Int
+}
+
+/// A form.
+variant Form @json(tag: "form") {
+  /// A dot.
+  dot
+  /// A ring.
+  ring {
+    /// Its radius.
+    radius: Int
+  }
+}
+
+/// A label.
+record Label {
+  /// Its text.
+  text: String
+}
+
+/// A reward.
+record Reward {
+  /// The event.
+  event: ref eventShapes
+  /// Its parameter.
+  param: Param(event.shape)? @json(none: 0)
+  /// Named counts.
+  named: {String: Int}
+  /// Numbered counts.
+  numbered: {Int: [Int]}
+  /// Labels.
+  labels: table Label
+  /// Bonuses.
+  bonuses: [Bonus](..=2) @json(pairs: ["stat{i}", "amount{i}"])
+  /// A nested key.
+  deep: Int @json(path: "a.b")
+  /// Maybe.
+  maybe: Int?
+  /// Many.
+  many: [[Int?]]
+  /// Keyed.
+  keyed: [Bonus] keyed by stat
+  /// A form.
+  form: Form
+  /// A default bonus.
+  base: Bonus = { stat: 1, amount: 2 }
+  /// An event, or none.
+  who: ref eventShapes | "none"
+}
+
+/// A bonus of n, or none.
+export fn bonusOf(n: Int) -> Bonus? {
+  if n > 1 {
+    return none
+  }
+  return { stat: n, amount: n }
+}
+
+test "bonusOf" { expect bonusOf(2) == none }
+
+/// A shade the emit opens.
+enum Shade {
+  /// Dim.
+  dim
+}
+
+emit cpp { out: "@features/t", namespace: "t", mode: types, open: [Shade] }
+-- t.eventShapes.json --
+[{ "event": "beat", "shape": "amount" }, { "event": "reach", "shape": "place" }]

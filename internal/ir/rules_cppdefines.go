@@ -56,7 +56,7 @@ func (c *defineCheck) line(d CppDefine) {
 	c.first[d.Name] = d.origin()
 }
 
-// defineProblem is the E8011 a define name earns, nil for a name a #define can hold: an identifier that is no keyword, no reserved name, no name the runtime headers use (they cannot be wrapped, CODEGEN.md §2.3) and no macro of the standard library; the `_`-uppercase and `__` shapes stay allowed, a define names a legacy macro (CODEGEN.md §7.9, DECISIONS 389).
+// defineProblem is the E8011 a define name earns, nil for a name a #define can hold: an identifier that is no keyword, no reserved name, no name the runtime headers use nor a standard-library name generated code writes (neither can be wrapped, CODEGEN.md §2.3, §7.9) and no macro of the standard library; the `_`-uppercase and `__` shapes stay allowed, a define names a legacy macro (CODEGEN.md §7.9, DECISIONS 389).
 func defineProblem(name string) func(source.Span, string, string) *diag.Builder {
 	switch {
 	case !identPattern.MatchString(name):
@@ -65,7 +65,7 @@ func defineProblem(name string) func(source.Span, string, string) *diag.Builder 
 		}
 	case cppStdMacros[name]:
 		return func(span source.Span, n, origin string) *diag.Builder { return diag.E8011.AtMacro(span, n, origin) }
-	case CppReserved(name) || cppRuntimeNames()[name]:
+	case CppReserved(name) || cppRuntimeNames()[name] || cppStdNames()[name]:
 		return func(span source.Span, n, origin string) *diag.Builder { return diag.E8011.AtReserved(span, n, origin) }
 	}
 	return nil

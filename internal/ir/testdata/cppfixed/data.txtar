@@ -1,0 +1,120 @@
+CODEGEN.md §7.9 (TIDY fixed locals): a data-mode emit with loaders, a @reload snapshot, Resolve over optional lists of refs, runtime inputs of every parser and a pattern, and readers of another package's record and variant holding a ref into that package's baked table.
+-- o/o.canon --
+/// Owner.
+package o
+
+/// An item.
+record Item {
+  /// Its weight.
+  weight: Int
+}
+
+/// The items.
+let items: table Item = {
+  sword { weight: 3 }
+  shield { weight: 5 }
+}
+
+/// A place.
+record Pos {
+  /// Its item.
+  item: ref items
+  /// Its x.
+  x: Int
+}
+
+/// A mark.
+variant Mark @json(tag: "mark") {
+  /// Nothing.
+  blank
+  /// A spot.
+  spot {
+    /// Where.
+    at: Int
+  }
+}
+
+emit cpp { out: "@features/o", namespace: "o", mode: baked }
+-- o.items.json --
+{ "sword": { "weight": 3 }, "shield": { "weight": 5 } }
+-- d/d.canon --
+/// Data.
+package d
+
+import o { Pos, Mark }
+
+/// What happened.
+enum Event {
+  /// A monster was beaten.
+  beat
+  /// A place was reached.
+  reach
+}
+
+/// An event's weight.
+record EventWeight {
+  /// The event.
+  event: Event
+  /// Its weight.
+  weight: Int
+}
+
+/// Every event.
+@reload
+let eventWeights: [EventWeight] keyed by event = [{ event: beat, weight: 1 }]
+
+/// A member.
+record Member {
+  /// Its code.
+  code: Int
+  /// Its pals.
+  pals: [ref members]?
+  /// Where it stands.
+  pos: Pos
+  /// Its mark.
+  mark: Mark
+  /// An event, or none.
+  who: ref eventWeights | "none"
+}
+
+/// The members.
+@reload
+let members: table Member = {
+  ann { code: 1, pos: { item: sword, x: 1 }, mark: blank, who: "none" }
+  bob { code: 2, pals: [ann], pos: { item: shield, x: 2 }, mark: spot { at: 3 }, who: beat }
+}
+
+/// A lower-case code.
+type Code = String(/^[a-z]+$/)
+
+/// A short code.
+type Short = Code(/^.{1,4}$/)
+
+/// Settings read at run time.
+record Gen {
+  /// A port.
+  port: input Int? from env "PORT"
+  /// A delay.
+  delay: input Duration? from env "DELAY"
+  /// A ratio.
+  ratio: input Float? from env "RATIO"
+  /// A code.
+  code: input Short? from env "CODE"
+  /// A flag.
+  on: input Bool? from env "ON"
+}
+
+/// The settings.
+let gen: Gen = {}
+
+emit cpp { out: "@features/d", namespace: "d", mode: data }
+emit json { out: "out/" }
+-- d.members.json --
+{
+  "ann": { "code": 1, "pos": { "item": "sword", "x": 1 }, "mark": { "mark": "blank" }, "who": "none" },
+  "bob": { "code": 2, "pals": ["ann"], "pos": { "item": "shield", "x": 2 }, "mark": { "mark": "spot", "at": 3 }, "who": "beat" }
+}
+-- d.eventWeights.json --
+[{ "event": "beat", "weight": 1 }]
+-- d.gen.json --
+{}

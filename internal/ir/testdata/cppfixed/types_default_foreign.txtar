@@ -1,0 +1,29 @@
+CODEGEN.md §7.9 (TIDY fixed locals), review probe: a types-mode default holding another package's record with a list of records.
+-- b/b.canon --
+package b
+
+/// A point.
+record Pt {
+  /// X.
+  x: Int
+}
+
+/// A bag.
+record Bag {
+  /// Points.
+  pts: [Pt]
+}
+
+emit cpp { out: "@features/b", namespace: "b", mode: baked }
+-- c/c.canon --
+package c
+
+import b { Bag }
+
+/// A holder.
+record Holder {
+  /// A bag.
+  bag: Bag = { pts: [{ x: 1 }] }
+}
+
+emit cpp { out: "@features/c", namespace: "c", mode: types }

@@ -15,7 +15,7 @@ type nameFamily struct {
 	note           foreignNote
 }
 
-// families are the numbered families pl's generator can write, whatever the data's size (CODEGEN.md §3.5, §7.9, DECISIONS 566): Build<N> and kBulk<N> of a baked emit, Decode<N> where a class is decoded, k<NAME>Elems<N> of each constant whose type NestedArrays takes, n<N>, the loop indices of those constants' initializer lambdas (IR-DEFINETEMPS) and of a baked Build's nested arrays, and t<N>, the temporaries of a translated body in a header (R1 of CPP-OWED).
+// families are the numbered families pl's generator can write, whatever the data's size (CODEGEN.md §3.5, §7.9, DECISIONS 566): Build<N> and kBulk<N> of a baked emit, Decode<N> where a class is decoded, k<NAME>Elems<N> of each constant whose type NestedArrays takes, n<N>, the loop indices of those constants' initializer lambdas (IR-DEFINETEMPS) and of a baked Build's nested arrays, t<N>, the temporaries of a translated body in a header (R1 of CPP-OWED), then the numbered locals of the code it writes outside a translated body (localFamilies).
 func (pl *CppNamePlan) families() []nameFamily {
 	var out []nameFamily
 	switch {
@@ -37,7 +37,7 @@ func (pl *CppNamePlan) families() []nameFamily {
 	if pl.writesBodies() {
 		out = append(out, nameFamily{prefix: cppTempPrefix, origin: pl.p.Name, first: 1})
 	}
-	return out
+	return append(out, pl.localFamilies()...)
 }
 
 // writesBodies reports an emit that writes a translated body into a header: a translated package fn or method, whose temporaries are t1, t2, … (CODEGEN.md §5.10).
@@ -64,6 +64,21 @@ func (s *stage) familyDeclared(pl *CppNamePlan) []declaredName {
 			if numbered(name, f.prefix) && !belowFirst(name, f) {
 				out = append(out, declaredName{name: name, origin: f.origin, item: f.item, note: f.note})
 			}
+		}
+	}
+	return out
+}
+
+// fixedDeclared are the project's #define names that spell a local or a parameter pl's generator fixes outside a translated body, in name order: foreignFixed names pl declares (CODEGEN.md §7.9 (TIDY fixed locals)).
+func (s *stage) fixedDeclared(pl *CppNamePlan) []declaredName {
+	defs := s.projectDefines()
+	if len(defs) == 0 {
+		return nil
+	}
+	var out []declaredName
+	for _, name := range pl.fixedLocals() {
+		if _, written := defs[name]; written {
+			out = append(out, declaredName{name: name, origin: pl.p.Name})
 		}
 	}
 	return out

@@ -1,0 +1,27 @@
+CODEGEN.md §7.9 (TIDY fixed locals): a define name that is a standard-library name generated code writes and the runtime headers do not (std::memcmp in a conformance check, std::get_if in a variant's getter, a std::string_view's remove_prefix, a duration's count) cannot be wrapped, since the standard headers cannot, so it is E8011 `reserved`, once per declaration (the enum's first such member, the constant).
+-- a/a.canon --
+package a
+
+/// Legacy words; the defines keep the names.
+enum Word @cpp(defines: "") {
+  /// Spelled like std::memcmp.
+  memcmp
+  /// Spelled like std::get_if.
+  get_if
+  /// Spelled like string_view::remove_prefix.
+  remove_prefix
+}
+
+/// A legacy count.
+@cpp(defines: "")
+const count = 3
+
+emit cpp { out: "@features/a", namespace: "a", mode: data }
+-- findings.txt --
+error[E8011]  a/a.canon:6:3
+  memcmp, the C++ name derived for a.Word.memcmp, is a keyword or a reserved name
+
+error[E8011]  a/a.canon:15:7
+  count, the C++ name derived for count, is a keyword or a reserved name
+
+2 errors, 0 warnings in 1 package (…)

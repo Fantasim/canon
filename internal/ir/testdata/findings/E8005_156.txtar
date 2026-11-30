@@ -1,0 +1,37 @@
+CODEGEN.md §7.9 (TIDY fixed locals): a translated body's string temporaries s<N> and loop labels loop<N> are judged by their pattern like t<N>, declared by an emit holding a translated fn or method, so a #define spelled s0 or loop1 by a package the emit does not read is E8005 foreignFixed (b), whatever the fn's body; an emit with no translated fn writes neither (c).
+-- a/a.canon --
+package a
+
+/// Words; the defines keep the names.
+enum Word @cpp(defines: "") {
+  /// Spelled like a string temporary.
+  s0
+  /// Spelled like a loop label.
+  loop1
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: types }
+-- b/b.canon --
+package b
+
+/// Twice n.
+export fn twice(n: Int) -> Int { return n * 2 }
+
+test "twice" { expect twice(2) == 4 }
+
+emit cpp { out: "@features/b", namespace: "b", mode: types }
+-- c/c.canon --
+package c
+
+/// A kind.
+enum K { one, two }
+
+emit cpp { out: "@features/c", namespace: "c", mode: types }
+-- findings.txt --
+error[E8005]  b/b.canon:8:6
+  loop1 is declared by the generator for b and written as a #define for a.Word.loop1, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
+
+error[E8005]  b/b.canon:8:6
+  s0 is declared by the generator for b and written as a #define for a.Word.s0, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
+
+2 errors, 0 warnings in 3 packages (…)

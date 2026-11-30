@@ -1,0 +1,49 @@
+CODEGEN.md §7.9 (TIDY fixed locals), DECISIONS 566: a dependent type's decoder holds the branch it reads in the local t2, and a record's decoder reads a key through x<N>, outside any translated body, so a #define spelled t2 or x1 by a package the emit does not read is E8005 foreignFixed for a types emit with no translated fn (b); a types emit decoding no class writes neither (c).
+-- a/a.canon --
+package a
+
+/// Words; the defines keep the names.
+enum Word @cpp(defines: "") {
+  /// Spelled like a dependent decoder's branch.
+  t2
+  /// Spelled like a decoder's JSON value.
+  x1
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: types }
+-- b/b.canon --
+package b
+
+/// A kind.
+enum K { one, two }
+
+/// A payload, by kind.
+type P(k: K) = match k {
+  one => Int
+  two => String
+}
+
+/// A thing.
+record Thing {
+  /// Its kind.
+  k: K
+  /// Its payload.
+  u: P(k)
+}
+
+emit cpp { out: "@features/b", namespace: "b", mode: types }
+-- c/c.canon --
+package c
+
+/// A kind.
+enum K { one, two }
+
+emit cpp { out: "@features/c", namespace: "c", mode: types }
+-- findings.txt --
+error[E8005]  b/b.canon:20:6
+  t2 is declared by the generator for b and written as a #define for a.Word.t2, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
+
+error[E8005]  b/b.canon:20:6
+  x1 is declared by the generator for b and written as a #define for a.Word.x1, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
+
+2 errors, 0 warnings in 3 packages (…)
