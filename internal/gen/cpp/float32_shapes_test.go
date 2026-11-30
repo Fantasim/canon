@@ -51,7 +51,7 @@ func TestFloat32Shapes(t *testing.T) {
 		"return static_cast<double>(x);", "return canon::ToFloat32(f);", "static_cast<float>(canon::MinFloat(x, y))",
 		"static_cast<float>(canon::MaxFloat(canon::MaxFloat(x, 0.5f), y))", "static_cast<float>(canon::AbsFloat(", "static_cast<float>(canon::ClampFloat(",
 		"x = static_cast<float>(canon::CheckFloatRange(x, 0.0, 0.05000000074505806));", "x = static_cast<float>(canon::CheckFloatRange(x, 0.0, 0.6999999284744263));",
-		"wide ? canon::ToFloat32(*wide) : 0.25f", "((x == 0.1f) && (x <= 0.1f)) && (0.1f >= x)", "Half(canon::ToFloat32(canon::DivFloat(y, 3.0)))",
+		"wide ? canon::ToFloat32(*wide) : 0.25f", "((x == 0.1f) && (x <= 0.2f)) && (0.3f >= x)", "Half(canon::ToFloat32(canon::DivFloat(y, 3.0)))",
 		"return x < y;", "return x <= y;", "return x > y;", "return x >= y;", "return x == y;", "return x != y;",
 		"float Scaled(float k) const { return detail::Gauge_scaled(level_, scale_, k); }",
 	} {

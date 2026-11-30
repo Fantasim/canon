@@ -115,5 +115,8 @@ func (t *translator) dropReads(m readMark) {
 	for _, pr := range t.order[m.reads:] {
 		delete(t.reads, readKey(pr.read))
 	}
+	for _, u := range t.uses[m.uses:] {
+		delete(t.refReads, u.ref)
+	}
 	t.order, t.uses = t.order[:m.reads], t.uses[:m.uses]
 }

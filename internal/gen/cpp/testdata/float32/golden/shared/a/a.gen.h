@@ -295,7 +295,7 @@ inline bool Ne(float x, float y) {
 /// A Float32 against a literal: the literal is binary32.
 inline bool Tenth(float x) {
     x = canon::CheckF32Arg(x);
-    return ((x == 0.1f) && (x <= 0.1f)) && (0.1f >= x);
+    return ((x == 0.1f) && (x <= 0.2f)) && (0.3f >= x);
 }
 
 /// A Float32 against a Float: widened exactly.

@@ -1,6 +1,7 @@
 package ir_test
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,10 +14,10 @@ import (
 const (
 	keyInProject  = "testdata/e2e/keyin/project.txtar"
 	keyInCppMain  = "conformance_main.cpp"
-	keyInCppText  = "namespace k::conformance { int RunKConformance(); }\nint main() { return k::conformance::RunKConformance() == 0 ? 0 : 1; }\n"
-	keyInTSFile   = "k.ts"
-	keyInTSTest   = "k.conformance.test.ts"
-	keyInJSTest   = "k.conformance.test.js"
+	keyInCppText  = "namespace %[1]s::conformance { int Run%[2]sConformance(); }\nint main() { return %[1]s::conformance::Run%[2]sConformance() == 0 ? 0 : 1; }\n"
+	keyInTSFile   = ".ts"
+	keyInTSTest   = ".conformance.test.ts"
+	keyInJSTest   = ".conformance.test.js"
 	keyInJSDir    = "js-"
 	keyInTSRun    = "--test"
 	keyInRootDir  = "--rootDir"
@@ -25,38 +26,60 @@ const (
 	keyInTSSuffix = " conformance"
 )
 
-// keyInFns are the fns of keyInProject, each of which has a conformance test in every target.
-var keyInFns = []string{"byIf", "byContains", "byChain", "byMatch", "byBool", "byDefault", "byNested", "byBound"}
+// conformRun is a built package whose conformance file every target runs: its name (Go package, C++ namespace, TypeScript file) and the fns each of which has a conformance test, a method named `Owner.fn`.
+type conformRun struct {
+	pkg string
+	fns []string
+}
+
+// keyInRun is keyInProject's package.
+var keyInRun = conformRun{pkg: "k", fns: []string{"byIf", "byContains", "byChain", "byMatch", "byBool", "byDefault", "byNested", "byBound"}}
 
 // TestKeyInConformanceRun is CONFORMANCE.md §2.2 (Key reads; DECISIONS 531 (D-KEYREAD)) built and run: `k in c` on a map with an `if`, an else-if chain, a `match` (on an enum, on a Bool, on an optional Bool bound once) or a `??` default holding an `if` as its key builds, as `c.contains(k)` with the same key does, and the conformance file of each target, Go, C++ and TypeScript, passes.
 func TestKeyInConformanceRun(t *testing.T) {
+	keyInRun.check(t, keyInProject)
+}
+
+// check builds the project of the archive at path and runs the conformance file of each target, Go, C++ and TypeScript: each must pass.
+func (r conformRun) check(t *testing.T, path string) {
+	t.Helper()
 	if testing.Short() {
 		t.Skip("compiles and runs generated code")
 	}
-	dir := cppRunBuild(t, keyInProject)
+	dir := cppRunBuild(t, path)
 	gen := filepath.Join(dir, e2eGenRoot)
-	t.Run("go", func(t *testing.T) { keyInGo(t, gen) })
-	t.Run("cpp", func(t *testing.T) { keyInCpp(t, dir) })
-	t.Run("ts", func(t *testing.T) { keyInTS(t, gen) })
+	t.Run("go", func(t *testing.T) { r.goRun(t, gen) })
+	t.Run("cpp", func(t *testing.T) { r.cppRun(t, dir) })
+	t.Run("ts", func(t *testing.T) { r.tsRun(t, gen) })
 }
 
-// keyInGo vets the Go module under gen and runs its tests, requiring every fn's conformance test to pass.
-func keyInGo(t *testing.T, gen string) {
+// goRun vets the Go module under gen and runs its tests, requiring every fn's conformance test to pass.
+func (r conformRun) goRun(t *testing.T, gen string) {
 	t.Helper()
 	writeGoMod(t, gen, e2eGoModule)
 	runIn(t, gen, exec.Command(goRunBinary, goRunVet, goRunAll))
 	out := strings.Join(refRunOutput(t, gen, "", exec.Command(goRunBinary, goRunTest, goRunNoCache, addressesVerbose, goRunAll)), "\n")
-	for _, fn := range keyInFns {
-		if want := keyInGoPass + strings.ToUpper(fn[:1]) + fn[1:] + keyInConform; !strings.Contains(out, want) {
+	for _, fn := range r.fns {
+		if want := keyInGoPass + goTestStem(fn) + keyInConform; !strings.Contains(out, want) {
 			t.Errorf("no %q in:\n%s", want, out)
 		}
 	}
 }
 
-// keyInCpp links a main calling RunKConformance with every .gen.cpp of the build, per compiler and mode, and runs it: a failed vector exits non-zero.
-func keyInCpp(t *testing.T, dir string) {
+// goTestStem is the stem of a fn's Go conformance test: its owner's name and its own, each capitalised (`Probe.level` is `ProbeLevel`).
+func goTestStem(fn string) string {
+	var b strings.Builder
+	for part := range strings.SplitSeq(fn, ".") {
+		b.WriteString(strings.ToUpper(part[:1]) + part[1:])
+	}
+	return b.String()
+}
+
+// cppRun links a main calling Run<P>Conformance with every .gen.cpp of the build, per compiler and mode, and runs it: a failed vector exits non-zero.
+func (r conformRun) cppRun(t *testing.T, dir string) {
 	t.Helper()
-	if err := os.WriteFile(filepath.Join(dir, keyInCppMain), []byte(keyInCppText), e2eFileMode); err != nil {
+	main := fmt.Sprintf(keyInCppText, r.pkg, strings.ToUpper(r.pkg[:1])+r.pkg[1:])
+	if err := os.WriteFile(filepath.Join(dir, keyInCppMain), []byte(main), e2eFileMode); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(filepath.Join(dir, cppRunCases), e2eDirMode); err != nil {
@@ -70,19 +93,19 @@ func keyInCpp(t *testing.T, dir string) {
 	}
 }
 
-// keyInTS compiles the package and its conformance test with each tsc found and runs the test with node --test.
-func keyInTS(t *testing.T, gen string) {
+// tsRun compiles the package and its conformance test with each tsc found and runs the test with node --test.
+func (r conformRun) tsRun(t *testing.T, gen string) {
 	t.Helper()
 	tc := tsc.Find(t)
 	for _, c := range tc.Compilers {
 		js := filepath.Join(gen, keyInJSDir+c.Name)
-		args := append([]string{c.Script, rangeRunOutDirFlag, js, keyInRootDir, gen}, tsc.Args(tc.Typings, keyInTSFile, keyInTSTest)...)
+		args := append([]string{c.Script, rangeRunOutDirFlag, js, keyInRootDir, gen}, tsc.Args(tc.Typings, r.pkg+keyInTSFile, r.pkg+keyInTSTest)...)
 		runIn(t, gen, exec.Command(tc.Node, args...))
 		if err := os.WriteFile(filepath.Join(js, addressesTSPkg), []byte(addressesTSType), e2eFileMode); err != nil {
 			t.Fatal(err)
 		}
-		out := strings.Join(refRunOutput(t, js, "", exec.Command(tc.Node, keyInTSRun, keyInJSTest)), "\n")
-		for _, fn := range keyInFns {
+		out := strings.Join(refRunOutput(t, js, "", exec.Command(tc.Node, keyInTSRun, r.pkg+keyInJSTest)), "\n")
+		for _, fn := range r.fns {
 			if !strings.Contains(out, fn+keyInTSSuffix) {
 				t.Errorf("%s: no test %q in:\n%s", c.Name, fn+keyInTSSuffix, out)
 			}

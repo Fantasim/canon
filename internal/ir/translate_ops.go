@@ -66,7 +66,7 @@ func (t *translator) binary(e syntax.Expr) PExpr {
 		ty = t.computed(ty)
 	}
 	a, b = t.widened(a, b)
-	return &Binary{T: ty, Op: op, X: a, Y: b}
+	return t.selfEvident(&Binary{T: ty, Op: op, X: a, Y: b})
 }
 
 // operandsFit reports operands op accepts: numbers and durations for arithmetic, Bools for `and`
@@ -76,7 +76,7 @@ func (t *translator) operandsFit(op Op, x, y syntax.Expr) bool {
 	switch {
 	case arithmetic(op):
 		return numericKinds[kx] && numericKinds[ky]
-	case op == OpAnd || op == OpOr:
+	case logical(op):
 		return kx == types.Bool && ky == types.Bool
 	case op == OpEq || op == OpNe:
 		return scalarKinds[kx] && scalarKinds[ky]

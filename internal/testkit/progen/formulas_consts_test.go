@@ -45,6 +45,8 @@ const (
 	methodOneIn          = 3
 	ifElseOneIn          = 3
 	literalOneIn         = 4
+	selfCompareOneIn     = 6 // a variable compared with itself (CODEGEN.md §5.10 (GEN-TAUTOLOGY))
+	evidentOneIn         = 4 // a logic shape every target writes as what it decides (GEN-TAUTOLOGY)
 	refineChoices        = 4 // a sized type, a range, else (two in four) a plain Int
 	rangeSpan            = 20
 	scaleForms           = 3
@@ -262,6 +264,8 @@ var (
 	}
 	intConversions = []string{"Int", "floor", "ceil", "round"}
 	equalityOps    = []string{"==", "!="}
+	pairSides      = []string{"left", "right"} // the two comparisons of evident's pair
+	evidentShapes  = []evidentShape{repeatedOf, negationOf, pairOf, literalOf}
 	templateFrags  = []string{"", "v", "x=", " ", "é", "日", "-", ":"}
 	formulaStrings = []string{"", "a", "xyz", "Ab9", "héllo", "a b", "日本", "1.5", "-"}
 	bodyFloats     = []float64{0, 1, -1, 0.5, -0.5, 2.5, 0.1, 3, 1e300, 1e-300, 100.25, math.Copysign(0, -1), 1e15}

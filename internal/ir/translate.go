@@ -19,6 +19,8 @@ type translator struct {
 	reads    map[string]*pendingRead
 	order    []*pendingRead
 	uses     []readUse
+	refReads map[*ReadRef]*pendingRead // each use's read, by its ReadRef (readOf)
+	pairs    int                       // the operand pairs chain folds checked, which bound their cost (TestSelfEvidentLongChain)
 	reported map[source.Span]bool
 	letOf    map[syntax.Expr]syntax.Stmt // the `let` or `var` a value initialises, which names its refused conversion
 	loopAt   map[Stmt]source.Span        // each loop's head, where E9010 reports

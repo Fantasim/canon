@@ -2,7 +2,6 @@ package progen_test
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -278,8 +277,7 @@ func prodIf(g *fgen, t ftype, depth int) *fnode {
 	return join(g.node(t, tagIfExpr, "(if %s { %s } else { %s })", append([]*fnode{cond}, kids...)...), 1, jt)
 }
 
-// prodCompare compares two operands of a kind some variable has, never an operand with itself,
-// which g++ -Wall refuses (-Wtautological-compare); a Bool is compareBools'.
+// prodCompare compares two operands of a kind some variable has (GEN-TAUTOLOGY); a Bool is compareBools'.
 func prodCompare(g *fgen, t ftype, depth int) *fnode {
 	v := progen.Pick(g.r, g.scope)
 	if v.ty.kind == fkBool {
@@ -288,29 +286,27 @@ func prodCompare(g *fgen, t ftype, depth int) *fnode {
 	return g.compareOf(t, v, depth)
 }
 
-// compareOf compares two operands of v's kind, the first typed by itself.
+// compareOf compares two operands of v's kind, the first typed by itself; one in selfCompareOneIn
+// compares a variable with itself.
 func (g *fgen) compareOf(t ftype, v fvar, depth int) *fnode {
 	ops := equalityOps
 	if numeric(v.ty) || v.ty.kind == fkEnum && g.p.enums[v.ty.enum].ordered {
 		ops = cmpOps
 	}
 	a, b := g.anchor(g.expr(v.ty.base(), depth-1)), g.expr(v.ty.base(), depth-1)
-	if keep := g.p.all(); a.text(keep) == b.text(keep) {
-		b = leaf(v.ty, g.literal(narrow(v.ty.base(), a.decl)), false)
+	if g.r.OneIn(selfCompareOneIn) && len(a.kids) == 0 && a.anchored {
+		b = a
 	}
-	n := g.node(t, tagCompare, "(%s "+progen.Pick(g.r, ops)+" %s)", a, b)
-	if len(a.kids) == 0 && len(b.kids) == 0 && !b.anchored {
-		n.bounds = []string{a.format}
-	}
+	op := progen.Pick(g.r, ops)
+	n := g.node(t, tagCompare, "(%s "+op+" %s)", a, b)
 	if g.r.OneIn(2) {
 		n.kids[0], n.kids[1] = b, a
 	}
 	return n
 }
 
-// compareBools is `y == x` or `y != x` for a Bool variable x and y another one or a comparison
-// of other operands (`(a < b) == flag`), never x and a form of x g++ calls a self-comparison
-// (`(b != false) != (false != b)`); nil without a Bool variable.
+// compareBools is `y == x` or `y != x` for a Bool variable x and y another one, x itself (one in
+// selfCompareOneIn) or a comparison of other operands (`(a < b) == flag`); nil without a Bool variable.
 func (g *fgen) compareBools(t ftype, depth int) *fnode {
 	var flags, others []fvar
 	for _, v := range g.scope {
@@ -325,15 +321,19 @@ func (g *fgen) compareBools(t ftype, depth int) *fnode {
 	}
 	i := g.r.Intn(len(flags))
 	b := leaf(boolType, flags[(i+1+g.r.Intn(max(1, len(flags)-1)))%len(flags)].name, true)
-	if len(flags) == 1 || len(others) > 0 && g.r.OneIn(2) {
+	x := leaf(boolType, flags[i].name, true)
+	x.tag = flags[i].tag
+	switch {
+	case g.r.OneIn(selfCompareOneIn):
+		b = x
+	case len(flags) == 1 || len(others) > 0 && g.r.OneIn(2):
 		b = g.compareOf(boolType, progen.Pick(g.r, others), depth)
 	}
-	return g.node(t, tagBoolCompare, "(%s "+progen.Pick(g.r, equalityOps)+" %s)", b, leaf(boolType, flags[i].name, true))
+	return g.node(t, tagBoolCompare, "(%s "+progen.Pick(g.r, equalityOps)+" %s)", b, x)
 }
 
-// prodRange is a numeric variable inside or outside a non-empty range, `(x >= lo and x < hi)`
-// or `(x < lo or x >= hi)`, its bounds inside the variable's refinement: neither always true
-// nor always false, which clang -Wall would refuse.
+// prodRange is a numeric variable inside or outside a range, `(x >= lo and x < hi)` or `(x < lo
+// or x >= hi)`, its bounds inside the variable's refinement, empty or full one time in two.
 func prodRange(g *fgen, t ftype, _ int) *fnode {
 	var nums []fvar
 	for _, v := range g.scope {
@@ -349,13 +349,15 @@ func prodRange(g *fgen, t ftype, _ int) *fnode {
 	if !ok {
 		return nil
 	}
+	if g.r.OneIn(2) {
+		lo, hi = hi, lo
+	}
 	x := leaf(v.ty, v.name, true)
 	format := "((%s >= %s) and (%s < %s))"
 	if g.r.OneIn(2) {
 		format = "((%s < %s) or (%s >= %s))"
 	}
 	n := g.node(t, tagRange, format, x, lo, x, hi)
-	n.bounds = []string{v.name}
 	return n
 }
 
@@ -375,38 +377,102 @@ func (g *fgen) rangeBounds(t ftype) (*fnode, *fnode, bool) {
 	return nil, nil, false
 }
 
-// prodLogic joins two conditions that read the scope, sharing no operand of their chains (nor
-// its negation) and bounding no variable alike: go vet, which `go test` runs, refuses
-// `(x || y) || (y || z)` and `x != 1 || x != 2`, and clang -Wall `x || !x` and `x > 5 || x < 9`.
+// prodLogic joins two conditions that read the scope; one in evidentOneIn is evident's.
 func prodLogic(g *fgen, t ftype, depth int) *fnode {
 	op := progen.Pick(g.r, []string{tagAnd, tagOr})
+	if g.r.OneIn(evidentOneIn) {
+		if n := g.evident(t, op, depth); n != nil {
+			return n
+		}
+	}
 	a, b := g.anchor(g.expr(t, depth-1)), g.anchor(g.expr(t, depth-1))
-	keep := g.p.all()
-	ta, tb := a.terms(op, keep), b.terms(op, keep)
-	meets := func(xs, ys []string) bool {
-		return slices.ContainsFunc(xs, func(x string) bool { return slices.Contains(ys, x) || slices.Contains(ys, "(not "+x+")") })
-	}
-	if meets(ta, tb) || meets(tb, ta) || slices.ContainsFunc(a.bounds, func(v string) bool { return slices.Contains(b.bounds, v) }) {
-		return a
-	}
 	n := g.node(t, op, "(%s "+op+" %s)", a, b)
-	n.bounds, n.logic = append(slices.Clone(a.bounds), b.bounds...), op
+	n.logic = op
 	return n
 }
 
-// terms are the operands of n's chain of op (`a or b or c`), as written; n alone otherwise.
-func (n *fnode) terms(op string, keep []bool) []string {
-	if n.logic != op {
-		return []string{n.text(keep)}
+// evident is a shape over a plain variable that targets write as what it decides (GEN-TAUTOLOGY); nil without one.
+func (g *fgen) evident(t ftype, op string, depth int) *fnode {
+	var vars []fvar
+	for _, v := range g.scope {
+		if !v.ty.list && v.tag == "" {
+			vars = append(vars, v)
+		}
 	}
-	return append(n.kids[0].terms(op, keep), n.kids[1].terms(op, keep)...)
+	if len(vars) == 0 {
+		return nil
+	}
+	v := progen.Pick(g.r, vars)
+	x := leaf(v.ty, v.name, true)
+	x.decl = v.ty
+	n := progen.Pick(g.r, evidentShapes)(g, t, op, x, depth)
+	if n != nil {
+		n.logic = op
+	}
+	return n
+}
+
+// evidentShape builds one shape of evident over the variable x, nil when it does not apply.
+type evidentShape func(g *fgen, t ftype, op string, x *fnode, depth int) *fnode
+
+// faultFreeOf is x when a Bool, else x compared with a literal of its type: a fault-free condition.
+func (g *fgen) faultFreeOf(x *fnode) *fnode {
+	if x.ty.kind == fkBool && g.r.OneIn(2) {
+		return x
+	}
+	return g.node(boolType, tagCompare, "(%s "+progen.Pick(g.r, equalityOps)+" %s)", x, leaf(x.ty, g.literal(x.decl), false))
+}
+
+// repeatedOf is `e op e`, or `e op m op e` across a fault-free m.
+func repeatedOf(g *fgen, t ftype, op string, x *fnode, _ int) *fnode {
+	e := g.faultFreeOf(x)
+	if g.r.OneIn(2) {
+		return g.node(t, op, "(%s "+op+" %s)", e, e)
+	}
+	return g.node(t, op, "((%s "+op+" %s) "+op+" %s)", e, g.faultFreeOf(x), e)
+}
+
+// negationOf is `e op not e`, either order.
+func negationOf(g *fgen, t ftype, op string, x *fnode, _ int) *fnode {
+	e := g.faultFreeOf(x)
+	not := g.node(t, tagNot, "(not %s)", e)
+	if g.r.OneIn(2) {
+		return g.node(t, op, "(%s "+op+" %s)", e, not)
+	}
+	return g.node(t, op, "(%s "+op+" %s)", not, e)
+}
+
+// pairOf compares x with two literals of its type, each comparison in either order, by order on
+// a number or an ordered enum, else by `==` or `!=`: the pair may or may not decide.
+func pairOf(g *fgen, t ftype, op string, x *fnode, _ int) *fnode {
+	ops := equalityOps
+	if numeric(x.ty) || x.ty.kind == fkEnum && g.p.enums[x.ty.enum].ordered {
+		ops = cmpOps
+	}
+	sides := make([]*fnode, 0, len(pairSides))
+	for range pairSides {
+		lit := leaf(x.ty, g.literal(x.decl), false)
+		c := g.node(boolType, tagCompare, "(%s "+progen.Pick(g.r, ops)+" %s)", x, lit)
+		if g.r.OneIn(2) {
+			c.kids[0], c.kids[1] = lit, x
+		}
+		sides = append(sides, c)
+	}
+	return g.node(t, op, "(%s "+op+" %s)", sides...)
+}
+
+// literalOf is a Bool literal operand of op, either side, beside any condition.
+func literalOf(g *fgen, t ftype, op string, _ *fnode, depth int) *fnode {
+	lit := leaf(boolType, g.plain(boolType), false)
+	e := g.anchor(g.expr(t, depth-1))
+	if g.r.OneIn(2) {
+		return g.node(t, op, "(%s "+op+" %s)", lit, e)
+	}
+	return g.node(t, op, "(%s "+op+" %s)", e, lit)
 }
 
 func prodNot(g *fgen, t ftype, depth int) *fnode {
-	kid := g.anchor(g.expr(t, depth-1))
-	n := g.node(t, tagNot, "(not %s)", kid)
-	n.bounds = kid.bounds
-	return n
+	return g.node(t, tagNot, "(not %s)", g.anchor(g.expr(t, depth-1)))
 }
 
 // prodCall calls an earlier package-level fn returning t's kind: the calls form a DAG, since a

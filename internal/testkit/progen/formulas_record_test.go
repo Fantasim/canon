@@ -156,15 +156,12 @@ func prodOptional(g *fgen, t ftype, depth int) *fnode {
 	return typed(n, dt)
 }
 
-// prodIs tests the case of self's variant field (`self.f is alpha`), a bound of the field
-// prodLogic joins with no other: clang -Wall refuses `f is alpha and f is beta`.
+// prodIs tests the case of self's variant field (`self.f is alpha`).
 func prodIs(g *fgen, t ftype, _ int) *fnode {
 	if g.variant == "" {
 		return nil
 	}
-	n := g.node(t, tagIs, "("+g.variant+" is "+progen.Pick(g.r, varCases)+")")
-	n.bounds = []string{g.variant}
-	return n
+	return g.node(t, tagIs, "("+g.variant+" is "+progen.Pick(g.r, varCases)+")")
 }
 
 // boolInt is 1 for true.

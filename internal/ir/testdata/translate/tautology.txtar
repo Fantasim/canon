@@ -1,0 +1,571 @@
+CODEGEN.md §5.10 (GEN-TAUTOLOGY): what a condition's operands decide alone is written instead. A fault-free expression
+(plain reads, a narrowed optional included, literals, members, and comparisons, `not`, `and`, `or` of them) compared with
+the same one, mirrored or not, is true for `==`, `<=`, `>=` and false otherwise, but on a float (selfOps, selfKinds,
+floats, calls, compared); a chain read flat drops an operand the same as an earlier one across fault-free operands
+(repeated, equalConsts, chains), `e or not e` is true and `e and not e` false; two comparisons of one plain read whose
+values cover every value (`or`) or share none (`and`), by `==`/`!=` on any type and by order on integers, Durations, floats and
+ordered enums, write the first as that value and drop what follows (suspect, overlaps); a literal operand folds as
+`true or e`, `false or e`, on the right only for a fault-free e (literals); an assignment of a var to itself is not
+written, nor an optional var assigned itself (assigns, round3). An `if` expression of fault-free parts, a presence test
+of a local or parameter and an exact widening are fault-free, and float pairs compare 0.0 equal to -0.0 (round3);
+so are presence and variant tests of reads, a variant test deciding like `==` on the case kind; `e or false` is e
+whatever e; a narrowed optional var assigned itself is not written (Holder.presences, shapes, narrowedAssign). An
+operand that computes or calls, or a precomputed method, stays (computed, calls). Folds apply
+innermost first (nested); an `if` or a `match` on a Bool whose condition folds keeps both branches (branches).
+-- a/a.canon --
+package a
+
+/// A tone.
+enum Tone ordered { soft, loud, mid }
+
+/// A probe.
+record Probe {
+  /// A level.
+  level: Int
+  /// A bonus, maybe.
+  bonus: Int?
+
+  /// The level compared with itself, and with n.
+  export fn sameLevel(self, n: Int) -> Bool { return level == level and level < n }
+
+  /// The precomputed double of the level.
+  export fn twice(self) -> Int { return level * 2 }
+
+  /// A precomputed read and a narrowed optional field compared with themselves stay.
+  export fn calls(self, n: Int) -> Bool {
+    if bonus != none {
+      return bonus == bonus
+    }
+    return twice() == twice()
+  }
+}
+
+/// Each operator on a parameter compared with itself.
+export fn selfOps(x: Int) -> Int {
+  var n = 0
+  if x == x { n += 1 }
+  if x != x { n += 2 }
+  if x < x { n += 4 }
+  if x <= x { n += 8 }
+  if x > x { n += 16 }
+  if x >= x { n += 32 }
+  return n
+}
+
+/// Each kind of plain read compared with itself: a Bool, a String, a Duration, an enum, a local, a loop variable.
+export fn selfKinds(b: Bool, s: String, d: Duration, t: Tone, k: Int(0..=3)) -> Int {
+  let m = k + 1
+  var n = 0
+  for i in 0..k {
+    if i == i { n += 1 }
+  }
+  if b == b { n += 1 }
+  if s != s { n += 2 }
+  if d <= d { n += 4 }
+  if t != t { n += 8 }
+  if m >= m { n += 16 }
+  return n
+}
+
+/// A float compared with itself stays.
+export fn floats(f: Float, g: Float32) -> Bool { return f == f or g < g }
+
+/// e or e, e and e.
+export fn repeated(b: Bool, x: Int, t: Tone) -> Bool {
+  let p = b or b
+  let q = (x < 3) and (x < 3)
+  return (p and q) or ((t == loud) or (t == loud))
+}
+
+/// The suspect pairs, each comparison in either order.
+export fn suspect(x: Int, t: Tone, s: String) -> Int {
+  var n = 0
+  if x != 1 or x != 2 { n += 1 }
+  if 1 != x or 2 != x { n += 2 }
+  if x == 1 and 2 == x { n += 4 }
+  if t != soft or loud != t { n += 8 }
+  if s == "a" and s == "b" { n += 16 }
+  return n
+}
+
+/// Equal constants: the same comparison is `e or e`, the swapped one stays.
+export fn equalConsts(x: Int) -> Bool {
+  let p = x != 1 or x != 1
+  let q = x != 1 or 1 != x
+  return p and q
+}
+
+/// Operands that compute, call or read through an optional stay.
+export fn computed(x: Int, o: Int?) -> Bool {
+  let a = x + 1 == x + 1
+  let b = abs(x) != 1 or abs(x) != 2
+  let c = (o ?? 0) == (o ?? 0)
+  let d = selfOps(x) == selfOps(x)
+  var e = false
+  if o != none {
+    e = o != 1 or o != 2
+  }
+  return a and b and c and d and e
+}
+
+/// Folds apply innermost first: the comparisons with themselves make the suspect pair.
+export fn nested(b: Bool, x: Int) -> Bool { return b != (x == x) or b != (x < x) }
+
+/// A folded condition keeps both branches, of an if and of a match on a Bool.
+export fn branches(x: Int) -> Int {
+  let m = match x != x {
+    true => 1
+    false => 2
+  }
+  if x == x {
+    return m
+  } else {
+    return m + 1
+  }
+}
+
+/// Comparisons of comparisons, of negations and of chains.
+export fn compared(b: Bool, x: Int) -> Int {
+  var n = 0
+  if (x == 1) == (1 == x) { n += 1 }
+  if (not b) != (not b) { n += 2 }
+  if (b and x < 2) == (b and x < 2) { n += 4 }
+  return n
+}
+
+/// Chains read flat.
+export fn chains(b: Bool, c: Bool, x: Int) -> Int {
+  var n = 0
+  if b or c or b { n += 1 }
+  if b and (x < 3) and b { n += 2 }
+  if b or not b { n += 4 }
+  if not (x < 1) and x < 1 { n += 8 }
+  if b or selfOps(x) > 0 or b { n += 16 }
+  if c or (b or c) { n += 32 }
+  return n
+}
+
+/// Pairs deciding a chain, by order too; what follows the pair is dropped.
+export fn overlaps(x: Int, t: Tone, d: Duration, c: Bool) -> Int {
+  var n = 0
+  if x > 5 or x < 9 { n += 1 }
+  if x > 5 and x < 3 { n += 2 }
+  if t <= loud or t > soft { n += 4 }
+  if d >= 0ms or d < 0ms { n += 8 }
+  if selfOps(x) > 0 or x != 1 or c or x != 2 or selfOps(x) > 1 { n += 16 }
+  if x > 5 or x < 3 { n += 32 }
+  return n
+}
+
+/// Literal operands.
+export fn literals(b: Bool, x: Int) -> Int {
+  var n = 0
+  if true or selfOps(x) > 0 { n += 1 }
+  if false or selfOps(x) > 0 { n += 2 }
+  if b and true { n += 4 }
+  if selfOps(x) > 0 and true { n += 8 }
+  return n
+}
+
+/// An assignment of a var to itself is not written, after a fold too.
+export fn assigns(b: Bool, x: Int) -> Int {
+  var y = x
+  y = y
+  var f = b
+  f = f or f
+  if f { y += 1 }
+  return y
+}
+
+/// Fault-free if expressions, presence tests and widenings; float pairs by order; an optional var assigned itself.
+export fn round3(b: Bool, x: Int, f: Float, g: Float32, o: Int?) -> Int {
+  var n = 0
+  if (if b { x } else { 1 }) == (if b { x } else { 1 }) { n += 1 }
+  if (o == none) or (o == none) { n += 2 }
+  if (o == none) or b or (o == none) { n += 4 }
+  if Float(g) < 1.0 or b or Float(g) < 1.0 { n += 8 }
+  if f > 5.0 or f < 9.0 { n += 16 }
+  if g >= 9.0 and g < 5.0 { n += 32 }
+  if f >= 0.0 or f < -0.0 { n += 64 }
+  var p = o
+  p = p
+  if p != none { n += 128 }
+  return n
+}
+
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot
+  /// A box.
+  box {
+    /// Its side.
+    side: Int
+  }
+  /// A ring.
+  ring
+}
+
+/// An inner record.
+record Inner {
+  /// A value.
+  v: Int
+}
+
+/// A holder of optional reads.
+record Holder {
+  /// A level.
+  level: Int
+  /// An optional level.
+  o: Int?
+  /// An optional record.
+  s: Inner?
+
+  /// Presence tests of reads: compared, repeated, between a deciding pair; a field through a narrowed record.
+  export fn presences(self, k: Int) -> Int {
+    var n = 0
+    if (s == none) == (s == none) { n += 1 }
+    if (o == none) == (o == none) { n += 2 }
+    if level != 1 or s == none or level != 2 { n += 8 }
+    if level == 1 or o == none or level == 1 { n += 16 }
+    if s != none {
+      if s.v != 1 or s.v != 2 { n += 32 }
+    }
+    return n + k
+  }
+}
+
+/// A holder value.
+let holder: Holder = { level: 3, o: none, s: { v: 4 } }
+
+/// Variant tests: deciding an and, repeated, between a deciding pair, compared.
+export fn shapes(v: Shape, x: Int) -> Int {
+  var n = 0
+  if v is dot and v is box { n += 1 }
+  if v is dot or v is dot { n += 2 }
+  if x != 1 or v is dot or x != 2 { n += 4 }
+  if (v is ring) == (v is ring) { n += 8 }
+  return n
+}
+
+/// An optional var assigned its narrowed self; trailing identity literals after a call.
+export fn narrowedAssign(o: Int?, x: Int) -> Int {
+  var p = o
+  if p != none {
+    p = p
+  }
+  var n = p ?? 0
+  if selfOps(x) > 0 or false { n += 1 }
+  if selfOps(x) > 0 and true { n += 2 }
+  return n
+}
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package a dir=a
+fn Probe.sameLevel file=a.canon order=0 kind=translated
+  read 0 level [level] Int opt=false
+  body (<:Bool read0:Int param0:Int)
+fn Probe.twice file=a.canon order=1 kind=precomputed
+fn Probe.calls file=a.canon order=2 kind=translated
+  read 0 bonus [bonus] Int opt=true
+  read 1 twice [twice] Int opt=false
+  body {:Bool
+    if (not:Bool (isnone read0:opt(Int))) then {:Bool
+      return true:Bool
+    } else none
+    return (==:Bool read1:Int read1:Int)
+  }
+fn selfOps file=a.canon order=3 kind=translated
+  body {:Int
+    var n:Int = 0:Int
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 1:Int)
+    } else none
+    if false:Bool then {:Int
+      n:Int := (+:Int n:Int 2:Int)
+    } else none
+    if false:Bool then {:Int
+      n:Int := (+:Int n:Int 4:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 8:Int)
+    } else none
+    if false:Bool then {:Int
+      n:Int := (+:Int n:Int 16:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 32:Int)
+    } else none
+    return n:Int
+  }
+fn selfKinds file=a.canon order=4 kind=translated
+  body {:Int
+    let m = (+:Int param4:Int(0..=3) 1:Int)
+    var n:Int = 0:Int
+    for i in 0:Int..param4:Int(0..=3) inclusive=false {:Int
+      if true:Bool then {:Int
+        n:Int := (+:Int n:Int 1:Int)
+      } else none
+    }
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 1:Int)
+    } else none
+    if false:Bool then {:Int
+      n:Int := (+:Int n:Int 2:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 4:Int)
+    } else none
+    if false:Bool then {:Int
+      n:Int := (+:Int n:Int 8:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 16:Int)
+    } else none
+    return n:Int
+  }
+fn floats file=a.canon order=5 kind=translated
+  body (or:Bool (==:Bool param0:Float param0:Float) (<:Bool param1:Float32 param1:Float32))
+fn repeated file=a.canon order=6 kind=translated
+  body {:Bool
+    let p = param0:Bool
+    let q = (<:Bool param1:Int 3:Int)
+    return (or:Bool (and:Bool p:Bool q:Bool) (==:Bool param2:a.Tone loud:a.Tone))
+  }
+fn suspect file=a.canon order=7 kind=translated
+  body {:Int
+    var n:Int = 0:Int
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 1:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 2:Int)
+    } else none
+    if false:Bool then {:Int
+      n:Int := (+:Int n:Int 4:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 8:Int)
+    } else none
+    if false:Bool then {:Int
+      n:Int := (+:Int n:Int 16:Int)
+    } else none
+    return n:Int
+  }
+fn equalConsts file=a.canon order=8 kind=translated
+  body {:Bool
+    let p = (!=:Bool param0:Int 1:Int)
+    let q = (!=:Bool param0:Int 1:Int)
+    return (and:Bool p:Bool q:Bool)
+  }
+fn computed file=a.canon order=9 kind=translated
+  param 1 o opt(Int)
+  body {:Bool
+    let a = (==:Bool (+:Int param0:Int 1:Int) (+:Int param0:Int 1:Int))
+    let b = (or:Bool (!=:Bool (abs:Int param0:Int) 1:Int) (!=:Bool (abs:Int param0:Int) 2:Int))
+    let c = (==:Bool (??:Int param1:opt(Int) 0:Int) (??:Int param1:opt(Int) 0:Int))
+    let d = (==:Bool (call selfOps:Int param0:Int) (call selfOps:Int param0:Int))
+    var e:Bool = false:Bool
+    if (not:Bool (isnone param1:opt(Int))) then {:Bool
+      e:Bool := true:Bool
+    } else none
+    return (and:Bool (and:Bool (and:Bool (and:Bool a:Bool b:Bool) c:Bool) d:Bool) e:Bool)
+  }
+fn nested file=a.canon order=10 kind=translated
+  body true:Bool
+fn branches file=a.canon order=11 kind=translated
+  body {:Int
+    let m = (if:Int false:Bool
+      then 1:Int
+      else 2:Int)
+    if true:Bool then {:Int
+      return m:Int
+    } else {:Int
+      return (+:Int m:Int 1:Int)
+    }
+  }
+fn compared file=a.canon order=12 kind=translated
+  body {:Int
+    var n:Int = 0:Int
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 1:Int)
+    } else none
+    if false:Bool then {:Int
+      n:Int := (+:Int n:Int 2:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 4:Int)
+    } else none
+    return n:Int
+  }
+fn chains file=a.canon order=13 kind=translated
+  body {:Int
+    var n:Int = 0:Int
+    if (or:Bool param0:Bool param1:Bool) then {:Int
+      n:Int := (+:Int n:Int 1:Int)
+    } else none
+    if (and:Bool param0:Bool (<:Bool param2:Int 3:Int)) then {:Int
+      n:Int := (+:Int n:Int 2:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 4:Int)
+    } else none
+    if false:Bool then {:Int
+      n:Int := (+:Int n:Int 8:Int)
+    } else none
+    if (or:Bool (or:Bool param0:Bool (>:Bool (call selfOps:Int param2:Int) 0:Int)) param0:Bool) then {:Int
+      n:Int := (+:Int n:Int 16:Int)
+    } else none
+    if (or:Bool param1:Bool param0:Bool) then {:Int
+      n:Int := (+:Int n:Int 32:Int)
+    } else none
+    return n:Int
+  }
+fn overlaps file=a.canon order=14 kind=translated
+  body {:Int
+    var n:Int = 0:Int
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 1:Int)
+    } else none
+    if false:Bool then {:Int
+      n:Int := (+:Int n:Int 2:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 4:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 8:Int)
+    } else none
+    if (or:Bool (>:Bool (call selfOps:Int param0:Int) 0:Int) true:Bool) then {:Int
+      n:Int := (+:Int n:Int 16:Int)
+    } else none
+    if (or:Bool (>:Bool param0:Int 5:Int) (<:Bool param0:Int 3:Int)) then {:Int
+      n:Int := (+:Int n:Int 32:Int)
+    } else none
+    return n:Int
+  }
+fn literals file=a.canon order=15 kind=translated
+  body {:Int
+    var n:Int = 0:Int
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 1:Int)
+    } else none
+    if (>:Bool (call selfOps:Int param1:Int) 0:Int) then {:Int
+      n:Int := (+:Int n:Int 2:Int)
+    } else none
+    if param0:Bool then {:Int
+      n:Int := (+:Int n:Int 4:Int)
+    } else none
+    if (>:Bool (call selfOps:Int param1:Int) 0:Int) then {:Int
+      n:Int := (+:Int n:Int 8:Int)
+    } else none
+    return n:Int
+  }
+fn assigns file=a.canon order=16 kind=translated
+  body {:Int
+    var y:Int = param1:Int
+    var f:Bool = param0:Bool
+    if f:Bool then {:Int
+      y:Int := (+:Int y:Int 1:Int)
+    } else none
+    return y:Int
+  }
+fn round3 file=a.canon order=17 kind=translated
+  param 4 o opt(Int)
+  body {:Int
+    var n:Int = 0:Int
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 1:Int)
+    } else none
+    if (isnone param4:opt(Int)) then {:Int
+      n:Int := (+:Int n:Int 2:Int)
+    } else none
+    if (or:Bool (isnone param4:opt(Int)) param0:Bool) then {:Int
+      n:Int := (+:Int n:Int 4:Int)
+    } else none
+    if (or:Bool (<:Bool (convert:Float param3:Float32) 1:Float) param0:Bool) then {:Int
+      n:Int := (+:Int n:Int 8:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 16:Int)
+    } else none
+    if false:Bool then {:Int
+      n:Int := (+:Int n:Int 32:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 64:Int)
+    } else none
+    var p:opt(Int) = param4:opt(Int)
+    if (not:Bool (isnone p:opt(Int))) then {:Int
+      n:Int := (+:Int n:Int 128:Int)
+    } else none
+    return n:Int
+  }
+fn Holder.presences file=a.canon order=18 kind=translated
+  read 0 level [level] Int opt=false
+  read 1 o [o] Int opt=true
+  read 2 s [s] Bool opt=false presence
+  read 3 s_v [s v] Int opt=true
+  body {:Int
+    var n:Int = 0:Int
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 1:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 2:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 8:Int)
+    } else none
+    if (or:Bool (==:Bool read0:Int 1:Int) (isnone read1:opt(Int))) then {:Int
+      n:Int := (+:Int n:Int 16:Int)
+    } else none
+    if read2:Bool then {:Int
+      if true:Bool then {:Int
+        n:Int := (+:Int n:Int 32:Int)
+      } else none
+    } else none
+    return (+:Int n:Int param0:Int)
+  }
+fn shapes file=a.canon order=19 kind=translated
+  read 0 v [] a.Shape opt=false param=0
+  param 0 v a.Shape
+  body {:Int
+    var n:Int = 0:Int
+    if false:Bool then {:Int
+      n:Int := (+:Int n:Int 1:Int)
+    } else none
+    if (is case0 read0:a.Shape) then {:Int
+      n:Int := (+:Int n:Int 2:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 4:Int)
+    } else none
+    if true:Bool then {:Int
+      n:Int := (+:Int n:Int 8:Int)
+    } else none
+    return n:Int
+  }
+fn narrowedAssign file=a.canon order=20 kind=translated
+  param 0 o opt(Int)
+  body {:Int
+    var p:opt(Int) = param0:opt(Int)
+    if (not:Bool (isnone p:opt(Int))) then {:Int
+    } else none
+    var n:Int = (??:Int p:opt(Int) 0:Int)
+    if (>:Bool (call selfOps:Int param1:Int) 0:Int) then {:Int
+      n:Int := (+:Int n:Int 1:Int)
+    } else none
+    if (>:Bool (call selfOps:Int param1:Int) 0:Int) then {:Int
+      n:Int := (+:Int n:Int 2:Int)
+    } else none
+    return n:Int
+  }
+warning[W3401]  a/a.canon:169:22
+  o is never none: == has no effect
+
+warning[W3401]  a/a.canon:170:27
+  o is never none: == has no effect
+
+0 errors, 2 warnings in 1 package (…)

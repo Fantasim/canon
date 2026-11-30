@@ -341,6 +341,10 @@ func (t *translator) readRef(pr *pendingRead) *ReadRef {
 		ref.T = TypeRef{Kind: types.Optional, Elem: &elem}
 	}
 	t.uses = append(t.uses, readUse{ref: ref, read: pr})
+	if t.refReads == nil {
+		t.refReads = map[*ReadRef]*pendingRead{}
+	}
+	t.refReads[ref] = pr
 	return ref
 }
 

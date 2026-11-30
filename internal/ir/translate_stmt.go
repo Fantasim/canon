@@ -97,7 +97,26 @@ func (t *translator) assignStmt(st syntax.Stmt) Stmt {
 	} else {
 		value = t.exprAs(x.Value, ty)
 	}
+	if assignsItself(value, o.Name()) {
+		return nil // CODEGEN.md §5.10 (GEN-TAUTOLOGY)
+	}
 	return &AssignStmt{Name: o.Name(), T: ty, Value: value}
+}
+
+// assignsItself reports a value that is the local name itself, an optional one narrowed and wrapped included: its assignment is not written.
+func assignsItself(value PExpr, name string) bool {
+	for {
+		switch x := value.(type) {
+		case *Wrap:
+			value = x.X
+		case *Unwrap:
+			value = x.X
+		case *LocalRef:
+			return x.Name == name
+		default:
+			return false
+		}
+	}
 }
 
 // compound is `x op e`, x read first (EVALUATION.md §4.1), typed from both operands, converted once to the var's width (DECISIONS 534); an operator the subset lacks there (a String `+=`) is refused.

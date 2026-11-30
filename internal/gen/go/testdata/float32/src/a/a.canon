@@ -99,7 +99,7 @@ export fn eq(x: Float32, y: Float32) -> Bool { return x == y }
 export fn ne(x: Float32, y: Float32) -> Bool { return x != y }
 
 /// A Float32 against a literal: the literal is binary32.
-export fn tenth(x: Float32) -> Bool { return x == 0.1 and x <= 0.1 and 0.1 >= x }
+export fn tenth(x: Float32) -> Bool { return x == 0.1 and x <= 0.2 and 0.3 >= x }
 
 /// A Float32 against a Float: widened exactly.
 export fn wider(x: Float32, f: Float) -> Bool { return x < f or x == f }

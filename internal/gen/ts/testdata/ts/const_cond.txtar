@@ -30,9 +30,9 @@ export fn afterFalse(b: Int) -> Int {
   return max(b, 3)
 }
 
-/// A logical skeleton holding a literal.
+/// A logical skeleton holding a literal beside a call, which no fold drops (CODEGEN.md §5.10).
 export fn afterLogic(c: Bool, b: Int) -> Int {
-  if c or true { return 1 }
+  if max(b, 3) > 3 or true { return 1 }
   if not false { return 2 }
   return max(b, 3)
 }
@@ -235,10 +235,10 @@ export function afterFalse(b: number): number {
   return Math.max(b, 3);
 }
 
-/** A logical skeleton holding a literal. */
+/** A logical skeleton holding a literal beside a call, which no fold drops (CODEGEN.md §5.10). */
 export function afterLogic(c: boolean, b: number): number {
   b = canonInt(b);
-  if ((c || true) as boolean) {
+  if (((Math.max(b, 3) > 3) || true) as boolean) {
     return 1;
   }
   if ((!false) as boolean) {

@@ -60,11 +60,10 @@ type fnode struct {
 	format   string
 	kids     []*fnode
 	alt      *fnode
-	decl     ftype    // a variable's declared type, its refinement included
-	joinAt   int      // one plus the first kid a join types alike (refit), 0 for none
-	bounds   []string // the variables a condition compares with a literal (prodLogic)
-	logic    string   // the operator of an and/or chain (prodLogic)
-	anchored bool     // TYPES.md §5.1: not context-dependent, so an operator beside it is typed
+	decl     ftype  // a variable's declared type, its refinement included
+	joinAt   int    // one plus the first kid a join types alike (refit), 0 for none
+	logic    string // the operator of an and/or chain (prodLogic)
+	anchored bool   // TYPES.md §5.1: not context-dependent, so an operator beside it is typed
 }
 
 // text renders n, every dropped unit replaced by its alternative.

@@ -42,3 +42,25 @@ var (
 	tsModes  = []Mode{ModeBaked, ModeEmbedded, ModeData, ModeTypes}
 	cppModes = []Mode{ModeBaked, ModeData, ModeTypes}
 )
+
+// Self-evident conditions' tables: self-comparison, mirror, `x op c` as spans, chain folds (CODEGEN.md §5.10 (GEN-TAUTOLOGY)).
+var (
+	selfCompared = map[Op]bool{OpEq: true, OpLe: true, OpGe: true, OpNe: false, OpLt: false, OpGt: false}
+	mirrored     = map[Op]Op{OpEq: OpEq, OpNe: OpNe, OpLt: OpGt, OpLe: OpGe, OpGt: OpLt, OpGe: OpLe}
+	spanForms    = map[Op]func(below, at, above span) []span{
+		OpEq: func(_, at, _ span) []span { return []span{at} },
+		OpNe: func(below, _, above span) []span { return []span{below, above} },
+		OpLt: func(below, _, _ span) []span { return []span{below} },
+		OpLe: func(below, at, _ span) []span { return []span{below, at} },
+		OpGt: func(_, _, above span) []span { return []span{above} },
+		OpGe: func(_, at, above span) []span { return []span{at, above} },
+	}
+	realForms = map[Op]func(c float64) []realSpan{
+		OpEq: func(c float64) []realSpan { return []realSpan{{lo: c, hi: c}} },
+		OpNe: func(c float64) []realSpan { return []realSpan{belowReal(c, true), aboveReal(c, true)} },
+		OpLt: func(c float64) []realSpan { return []realSpan{belowReal(c, true)} },
+		OpLe: func(c float64) []realSpan { return []realSpan{belowReal(c, false)} },
+		OpGt: func(c float64) []realSpan { return []realSpan{aboveReal(c, true)} },
+		OpGe: func(c float64) []realSpan { return []realSpan{aboveReal(c, false)} },
+	}
+)

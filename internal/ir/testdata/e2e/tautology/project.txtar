@@ -1,0 +1,269 @@
+CODEGEN.md §5.10 (GEN-TAUTOLOGY), §9: a translated body holding self-evident conditions (a fault-free expression compared
+with the same one, mirrored or not; chains repeating an operand, `e or not e`; pairs deciding a chain, `x != a or x != b`,
+`x > 5 or x < 9`, on floats and a narrowed optional too; fault-free if expressions, presence tests and widenings;
+literal operands; an optional var assigned itself, narrowed or not; presence and variant tests of reads; a var assigned itself; folds over folded operands; a
+folded `if` and a `match` on a Bool keeping both branches) builds for go, cpp and ts; the Go vets, the C++ compiles under -Werror with
+every compiler, the TypeScript under --strict, and every target's conformance file passes. A local, a loop variable or
+a parameter whose only reads fold away is marked read.
+-- tt/tt.canon --
+/// Self-evident conditions.
+package tt
+
+/// A tone.
+enum Tone ordered { soft, loud, mid }
+
+/// A probe.
+record Probe {
+  /// A level.
+  level: Int
+
+  /// The level compared with itself, then a suspect pair on it, then with n.
+  export fn sameLevel(self, n: Int) -> Int {
+    var k = 0
+    if level == level { k += 1 }
+    if level != 1 or level != 2 { k += 2 }
+    if level < n { k += 4 }
+    return k
+  }
+}
+
+/// A probe value.
+let probe: Probe = { level: 3 }
+
+/// Each operator on a parameter compared with itself.
+export fn selfOps(x: Int) -> Int {
+  var n = 0
+  if x == x { n += 1 }
+  if x != x { n += 2 }
+  if x < x { n += 4 }
+  if x <= x { n += 8 }
+  if x > x { n += 16 }
+  if x >= x { n += 32 }
+  return n
+}
+
+/// Each kind of plain read compared with itself: a Bool, a String, a Duration, an enum, a local, loop variables.
+export fn selfKinds(b: Bool, s: String, d: Duration, t: Tone, k: Int(0..=3), xs: [Int]) -> Int {
+  let m = k + 1
+  var n = 0
+  for i in 0..k {
+    if i == i { n += 1 }
+  }
+  for v in xs {
+    if v != v { n += 100 }
+  }
+  if b == b { n += 1 }
+  if s != s { n += 2 }
+  if d <= d { n += 4 }
+  if t != t { n += 8 }
+  if m >= m { n += 16 }
+  return n
+}
+
+/// A float compared with itself stays.
+export fn floats(f: Float, g: Float32) -> Bool { return f == f or g < g }
+
+/// e or e, e and e.
+export fn repeated(b: Bool, x: Int, t: Tone) -> Int {
+  let p = b or b
+  let q = (x < 3) and (x < 3)
+  let r = (t == loud) or (t == loud)
+  var n = 0
+  if p { n += 1 }
+  if q { n += 2 }
+  if r { n += 4 }
+  return n
+}
+
+/// The suspect pairs, each comparison in either order.
+export fn suspect(x: Int, t: Tone, s: String) -> Int {
+  var n = 0
+  if x != 1 or x != 2 { n += 1 }
+  if 1 != x or 2 != x { n += 2 }
+  if x == 1 and 2 == x { n += 4 }
+  if t != soft or loud != t { n += 8 }
+  if s == "a" and s == "b" { n += 16 }
+  return n
+}
+
+/// Folds apply innermost first.
+export fn nested(b: Bool, x: Int) -> Bool { return b != (x == x) or b != (x < x) }
+
+/// A folded condition keeps both branches, of an if and of a match on a Bool.
+export fn branches(x: Int) -> Int {
+  let m = match x != x {
+    true => 1
+    false => 2
+  }
+  if x == x {
+    return m
+  } else {
+    return m + 1
+  }
+}
+
+/// Comparisons of comparisons, of negations and of chains.
+export fn compared(b: Bool, x: Int) -> Int {
+  var n = 0
+  if (x == 1) == (1 == x) { n += 1 }
+  if (not b) != (not b) { n += 2 }
+  if (b and x < 2) == (b and x < 2) { n += 4 }
+  return n
+}
+
+/// Chains read flat: a repeated operand, e or not e.
+export fn chains(b: Bool, c: Bool, x: Int) -> Int {
+  var n = 0
+  if b or c or b { n += 1 }
+  if b and (x < 3) and b { n += 2 }
+  if b or not b { n += 4 }
+  if not (x < 1) and x < 1 { n += 8 }
+  if c or (b or c) { n += 16 }
+  if x != 1 or 1 != x { n += 32 }
+  return n
+}
+
+/// Pairs deciding a chain, by order too, on a narrowed optional too; what follows the pair is dropped.
+export fn overlaps(x: Int, t: Tone, d: Duration, c: Bool, o: Int?) -> Int {
+  var n = 0
+  if x > 5 or x < 9 { n += 1 }
+  if x > 5 and x < 3 { n += 2 }
+  if t <= loud or t > soft { n += 4 }
+  if d >= 0ms or d < 0ms { n += 8 }
+  if selfOps(x) > 0 or x != 1 or c or x != 2 or selfOps(x) > 1 { n += 16 }
+  if x == 3 and x > 4 { n += 32 }
+  if o != none {
+    if o != 1 or o != 2 { n += 64 }
+  }
+  return n
+}
+
+/// Literal operands.
+export fn literals(b: Bool, x: Int) -> Int {
+  var n = 0
+  if true or selfOps(x) > 0 { n += 1 }
+  if false or selfOps(x) > 0 { n += 2 }
+  if b and true { n += 4 }
+  if (x == x) or (b == b) { n += 8 }
+  if b or false { n += 16 }
+  return n
+}
+
+/// An assignment of a var to itself is not written, after a fold too.
+export fn assigns(b: Bool, x: Int) -> Int {
+  var y = x
+  y = y
+  var f = b
+  f = f or f
+  if f { y += 1 }
+  return y
+}
+
+/// Fault-free if expressions, presence tests and widenings; float pairs by order; an optional var assigned itself.
+export fn round3(b: Bool, x: Int, f: Float, g: Float32, o: Int?) -> Int {
+  var n = 0
+  if (if b { x } else { 1 }) == (if b { x } else { 1 }) { n += 1 }
+  if (o == none) or (o == none) { n += 2 }
+  if (o == none) or b or (o == none) { n += 4 }
+  if Float(g) < 1.0 or b or Float(g) < 1.0 { n += 8 }
+  if f > 5.0 or f < 9.0 { n += 16 }
+  if g >= 9.0 and g < 5.0 { n += 32 }
+  if f >= 0.0 or f < -0.0 { n += 64 }
+  var p = o
+  p = p
+  if p != none { n += 128 }
+  return n
+}
+
+/// A shape.
+variant Shape {
+  /// A dot.
+  dot
+  /// A box.
+  box {
+    /// Its side.
+    side: Int
+  }
+  /// A ring.
+  ring
+}
+
+/// An inner record.
+record Inner {
+  /// A value.
+  v: Int
+}
+
+/// A holder of optional reads.
+record Holder {
+  /// A level.
+  level: Int
+  /// An optional level.
+  o: Int?
+  /// An optional record.
+  s: Inner?
+
+  /// Presence tests of reads: compared, repeated, between a deciding pair; a field through a narrowed record.
+  export fn presences(self, k: Int) -> Int {
+    var n = 0
+    if (s == none) == (s == none) { n += 1 }
+    if (o == none) == (o == none) { n += 2 }
+    if level != 1 or s == none or level != 2 { n += 8 }
+    if level == 1 or o == none or level == 1 { n += 16 }
+    if s != none {
+      if s.v != 1 or s.v != 2 { n += 32 }
+    }
+    return n + k
+  }
+}
+
+/// A holder value.
+let holder: Holder = { level: 3, o: none, s: { v: 4 } }
+
+/// Variant tests: deciding an and, repeated, between a deciding pair, compared.
+export fn shapes(v: Shape, x: Int) -> Int {
+  var n = 0
+  if v is dot and v is box { n += 1 }
+  if v is dot or v is dot { n += 2 }
+  if x != 1 or v is dot or x != 2 { n += 4 }
+  if (v is ring) == (v is ring) { n += 8 }
+  return n
+}
+
+/// An optional var assigned its narrowed self; trailing identity literals after a call.
+export fn narrowedAssign(o: Int?, x: Int) -> Int {
+  var p = o
+  if p != none {
+    p = p
+  }
+  var n = p ?? 0
+  if selfOps(x) > 0 or false { n += 1 }
+  if selfOps(x) > 0 and true { n += 2 }
+  return n
+}
+
+test "calls" {
+  expect probe.sameLevel(5) passes
+  expect selfOps(2) passes
+  expect selfKinds(true, "a", 1s, Tone.mid, 2, [1, 2]) passes
+  expect floats(1.5, 2.5) passes
+  expect repeated(true, 2, Tone.loud) passes
+  expect suspect(1, Tone.soft, "a") passes
+  expect nested(true, 4) passes
+  expect branches(3) passes
+  expect compared(true, 1) passes
+  expect chains(false, true, 2) passes
+  expect overlaps(4, Tone.loud, 5ms, true, 3) passes
+  expect literals(true, 2) passes
+  expect assigns(true, 4) passes
+  expect round3(true, 2, 6.5, 0.5, 3) passes
+  expect round3(false, 2, -1.0, 9.5, none) passes
+  expect holder.presences(1) passes
+  expect shapes(Shape.dot, 1) passes
+  expect narrowedAssign(3, 2) passes
+  expect narrowedAssign(none, 0) passes
+}
+
+emit go { out: "@features/tt", package: "tt", mode: baked }
+emit cpp { out: "@features/ttc", namespace: "tt", mode: baked }
+emit ts { out: "@features/tt.ts", mode: baked }

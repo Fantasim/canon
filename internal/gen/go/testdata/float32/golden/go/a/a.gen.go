@@ -356,7 +356,7 @@ func Ne(x float32, y float32) bool {
 // Tenth: A Float32 against a literal: the literal is binary32.
 func Tenth(x float32) bool {
 	x = rt.CheckF32Arg(x)
-	return x == 0.1 && x <= 0.1 && 0.1 >= x
+	return x == 0.1 && x <= 0.2 && 0.3 >= x
 }
 
 // Wider: A Float32 against a Float: widened exactly.

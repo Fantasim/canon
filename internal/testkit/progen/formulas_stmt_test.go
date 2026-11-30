@@ -100,8 +100,7 @@ func (g *fgen) jumpOf(jump string, depth int) []fstmt {
 	return []fstmt{{unit: g.unit(), tag: jump, jump: jump, cond: g.cond(depth)}}
 }
 
-// genAssign assigns a var: `x = e` checked at x's type, or `x op= e`, never `x = x`, which go
-// vet refuses.
+// genAssign assigns a var: `x = e`, `x = x` and `x = x or x` included (none written, GEN-TAUTOLOGY), or `x op= e`.
 func genAssign(g *fgen, depth int) ([]fstmt, bool) {
 	if len(g.vars) == 0 {
 		return nil, false
@@ -116,8 +115,8 @@ func (g *fgen) assignOf(v fvar, op assignOp, depth int) fstmt {
 	switch {
 	case op.text == assignPlain:
 		s.expr = g.storeExpr(v.ty, depth)
-		if s.expr.text(g.p.all()) == v.name {
-			s.expr = leaf(v.ty, g.literal(v.ty), false)
+		if g.r.OneIn(selfCompareOneIn) {
+			s.expr = g.selfAssigned(v)
 		}
 	case v.ty.kind == fkDur && op.scale:
 		s.expr = g.expr(intType, depth)
@@ -125,6 +124,18 @@ func (g *fgen) assignOf(v fvar, op assignOp, depth int) fstmt {
 		s.expr = g.expr(v.ty.base(), depth)
 	}
 	return s
+}
+
+// selfAssigned is v itself, or for a Bool `v or v` or `v and v`.
+func (g *fgen) selfAssigned(v fvar) *fnode {
+	x := leaf(v.ty, v.name, true)
+	if v.ty.kind != fkBool || g.r.OneIn(2) {
+		return x
+	}
+	op := progen.Pick(g.r, []string{tagAnd, tagOr})
+	n := g.node(v.ty, op, "(%s "+op+" %s)", x, x)
+	n.logic = op
+	return n
 }
 
 // stmtText is one statement and its line break.
