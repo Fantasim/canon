@@ -135,7 +135,8 @@ func (g *fgen) enter(f *ffn, self bool) {
 }
 
 // prodOptional is an optional field of self of t's kind, or else a default (`self.f ?? d`), whose
-// literal fits both the field's type and the destination's, which check it.
+// literal fits both the field's type and the destination's, which check it; nil when their
+// ranges share no value.
 func prodOptional(g *fgen, t ftype, depth int) *fnode {
 	var opts []fvar
 	for _, v := range g.opts {
@@ -148,8 +149,8 @@ func prodOptional(g *fgen, t ftype, depth int) *fnode {
 	}
 	v := progen.Pick(g.r, opts)
 	dt := narrow(t, v.ty)
-	if dt.lo > dt.hi {
-		dt = v.ty
+	if refined(dt) && dt.lo > dt.hi {
+		return nil // no default fits both refinements: any literal breaks one (E3204)
 	}
 	n := g.node(t, tagOptional, "("+v.name+" ?? %s)", g.expr(dt, depth-1))
 	n.dflt = n.kids[0]

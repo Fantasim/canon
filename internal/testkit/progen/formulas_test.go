@@ -190,6 +190,7 @@ var wellTypedCases = []struct {
 	i    int
 }{
 	{wellTypedSeed, wellTypedCase}, // a loop bounded by a refined parameter its caller fed unchecked (E4401, then E9008)
+	{optionalSeed, optionalCase},   // `self.f ?? d` over a field whose range misses the result's: no default fits both (E3204)
 }
 
 // TestFormulasWellTyped pins DECISIONS 546 (D-FUZZFORMULAS)'s "well-typed by construction" on cases

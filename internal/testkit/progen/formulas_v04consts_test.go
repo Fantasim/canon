@@ -47,6 +47,8 @@ const (
 	float32Bits    = 32
 	wellTypedSeed  = 25770804092 // seed 1000003, case 313
 	wellTypedCase  = 313
+	optionalSeed   = 25769805498 // seed 1, case 1721
+	optionalCase   = 1721
 	rangedCases    = 400
 )
 
