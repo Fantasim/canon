@@ -1924,6 +1924,41 @@ present. TypeScript temporaries are `$<N><role>` (`$1m`, `$1lo`,
 `$1hi`): a `$` followed by a digit, which neither a Canon name nor a pure function's `$<name>`
 holds.
 
+**Self-evident conditions** (GEN-TAUTOLOGY). Canon accepts a condition its operands decide alone,
+but the tools of §9 refuse it in the code written (`go vet`'s `bools` and `assign`, the C++ compilers'
+`-Wtautological-compare`, `-Wtautological-overlap-compare`, `-Wtautological-negation-compare` and
+`-Wself-assign`), so every target writes what it decides instead. A *plain read* is a parameter, a
+local, a loop variable, an optional narrowed to its value, or a field of one of these, read without an
+optional step or a call; a *fault-free* expression is a plain read, a literal, an enum member, or a
+comparison, `not`, `and`, `or` or `if` expression of fault-free expressions, a presence test or a
+variant test (`is`) of a plain read or of a read of `self` or a structured parameter (`o == none`,
+`v is dot`), or an exact widening of a fault-free one (`Float(f32)`): nothing in it can signal, so dropping it
+changes no result and no error, which stay the evaluator's. Two expressions are *the same* when they
+are equal up to these folds, a comparison also up to its mirrored form (`x != 1` and `1 != x`). In
+the body as written:
+
+- A comparison (`== != < <= > >=`) of a fault-free expression with the same one, typed neither
+  `Float` nor `Float32`, is `true` for `==`, `<=` and `>=` and `false` otherwise.
+- A chain of one operator (`a or b or c`, read flat) drops an operand the same as an earlier one when
+  every operand between them is fault-free; `e or not e` (either order) is `true` and `e and not e`
+  is `false`, `e` fault-free.
+- Two comparisons of one plain read `x` against literals or members, in one chain with only
+  fault-free operands between them, decide it when their sets of values of `x` cover every value
+  (an `or`, which is `true`) or share none (an `and`, which is `false`): with `==` and `!=` for any
+  type (an `is` test reading as `==` on the case kind), and with every operator for an integer type, `Duration`, `Float`, `Float32` (whose values are
+  never NaN: an operation that would give one is `E4104`, CONFORMANCE.md §3; `0.0` equals `-0.0`) or an
+  enum compared by its order.
+  The first of the two is written as that value, and every operand after it is dropped: the chain
+  never evaluates them.
+- A literal operand: `true or e` is `true`, `false and e` is `false`, `false or e` and `true and e`
+  are `e`; with the literal on the right, `e or true` is `true` and `e and false` is `false` when `e` is
+  fault-free, and `e or false` and `e and true` are always `e`.
+- An assignment whose value is the same plain read as its target, or its target itself when that is
+  an optional local (narrowed or not), is not written.
+
+Folds apply innermost first and again over their own result, so one can make its parent fold; a
+folded condition of an `if` or a `match` on a `Bool` keeps its branches, each written as before.
+
 | Canon | Go | C++ | TS |
 |---|---|---|---|
 | record parameter `R` | `p *R` | `const R& p` | `p: R` |

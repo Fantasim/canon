@@ -7193,3 +7193,15 @@ round 2", "PS1 review", "PS2 round 2"):
      checking its trial's Undo), is returned as `Edit` would return it, an operation it names
      being the refused one, never a withheld way out. Reason (v0.4 run, TIDY): the trial
      withheld the way out with an empty `Detail` on such failures.
+
+602. **A translation writes what a self-evident condition decides (CODEGEN.md §5.10; follows
+     CODEGEN §9's vetted, warning-free output).** Canon accepts a condition its operands decide
+     alone (`x != 1 or x != 2`, `b == b`, `f > 5.0 or f < 9.0`, `v is a and v is b`), but `go vet`
+     and the C++ compilers' `-Wtautological-*` and `-Wself-assign` refuse the code written. So every
+     target writes what the condition decides: a fault-free expression compared with itself, a
+     repeated operand of a flat `and`/`or` chain, `e` with `not e`, a pair of comparisons of one
+     plain read whose value sets decide the chain (`is` as `==` on the case kind; floats are never
+     NaN), literal operands, and a self-assignment. Only fault-free expressions are dropped or
+     skipped, so results and errors stay the evaluator's. No new diagnostic, no language change.
+     Reason (v0.4 run, GEN-TAUTOLOGY): the formula fuzzer met valid sources whose Go failed vet and
+     whose C++ failed `-Werror`; a checker warning would have left the build writing that code.
