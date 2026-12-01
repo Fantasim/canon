@@ -1,12 +1,12 @@
 # State — Canon compiler
 
-Updated: 2026-11-28. **v0.3.0, lean generated code** ([ADR-0026](decisions/0026-v03-lean-generated-code.md)) is tagged
-locally, not pushed: every §18 step passed ([final acceptance](decisions/log-2026-11-06.md#final-acceptance-adr-0026-18-step-8-2026-11-07)),
-DECISIONS 430-516, [reply](handoff/2026-11-07-canon-reply-v030.md), release notes for `gh release create --notes-file`
-in [handoff/2026-11-07-release-notes-v030.md](handoff/2026-11-07-release-notes-v030.md). **Louis pushes** `main` and
-the tag; nothing is installed (0.2.0 stays in `~/.local/bin`). v0.2.0 (2026-11-02) was the trust release
-([ADR-0023](decisions/0023-v02-trust-release.md)). The language stays `canon: "0.1"` until v0.4's LANG-02. Older
-releases: [releases.md](releases.md). `main` is the only branch (unmerged agent branches under `refs/archive/`).
+Updated: 2026-12-01. **v0.4.0, formulas and language 0.2** ([ADR-0027](decisions/0027-v04-formulas.md)) is tagged
+locally (`5992542a`), not pushed: every §23 step passed ([final acceptance](decisions/log-2026-12-01.md)),
+DECISIONS 517-603, [reply](handoff/2026-12-01-canon-reply-v040.md), release notes for `gh release create --notes-file`
+in [handoff/2026-12-01-release-notes-v040.md](handoff/2026-12-01-release-notes-v040.md), `dist/` built and verified.
+**Louis pushes** `main` and the tags (v0.3.0 and v0.4.0); nothing is installed (0.3.0 stays in `~/.local/bin`).
+Compiler 0.4 reads `canon: "0.2"` only. Older releases: [releases.md](releases.md).
+`main` is the only branch (unmerged agent branches under `refs/archive/`).
 
 ## Current focus
 
@@ -15,9 +15,9 @@ releases: [releases.md](releases.md). `main` is the only branch (unmerged agent 
 GEN-TAUTOLOGY, TIDY-E9008, TIDY-EDITNITS, TIDY-FIXEDLOCALS, LOAD-LETPATHKEY, TIDY-NITS, TIDY-IR), CLEANUP and LANG-02;
 DECISIONS 598-602 written. Gates b39-b46 green; gates now run internal/ir and internal/gen/cpp alone
 (`/var/tmp/canon-v040/gate.sh`): under load both can exceed `make check`'s 30-minute timeout.
-**Now:** the §23 release has passed steps 1-8 (final acceptance in [log 12-01](decisions/log-2026-12-01.md)); steps 9
-(tag v0.4.0 locally and `make dist`) and 11 (the Sovereign reply) follow. Louis pushes `main` and the tag.
-**Resume from:** [log 12-01](decisions/log-2026-12-01.md), then ADR-0027 §23 steps 9-11.
+**Now:** v0.4 is released (locally). Next: Louis pushes and publishes; Scripts' canon-bump moves the pin to v0.4.0 with
+Resource's one-line `canon: "0.2"`; v0.5 (binary data) is direction, ADR-0027 §24 lists what stays owed.
+**Resume from:** [log 12-01](decisions/log-2026-12-01.md).
 Earlier: [11-28](decisions/log-2026-11-28.md), [11-27](decisions/log-2026-11-27.md).
 **Next for the Sovereign sessions:** the pin moved (Resource's pre-push and Scripts' `lib/canon_gate.sh` pin 0.2.0;
 Resource `23d54ac6`); the v0.3 reply's migrations remain (Go: wiki 5, monitoring 3, trello 2 sites; TS: admin 1,

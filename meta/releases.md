@@ -2,6 +2,11 @@
 
 Moved out of [state.md](state.md) on 2026-11-02 to keep it under its 80-line cap. Newest facts live in state.md and the reply of each release in [handoff/README.md](handoff/README.md).
 
+## v0.3.0 (2026-11-07)
+
+Lean generated code, DECISIONS 430-516 ([ADR-0026](decisions/0026-v03-lean-generated-code.md), [reply](handoff/2026-11-07-canon-reply-v030.md)).
+Tagged locally at release; installed in `~/.local/bin` later (the pin moved to 0.3.0).
+
 ## v0.2.0 (2026-11-02)
 
 The trust release: `expect package`, checked decoders, bound constants, opaque enums, macro and wire-name
