@@ -1,0 +1,918 @@
+diff --git a/api/shared_depmap_scale_test.go b/api/shared_depmap_scale_test.go
+new file mode 100644
+index 0000000..109df9f
+--- /dev/null
++++ b/api/shared_depmap_scale_test.go
+@@ -0,0 +1,44 @@
++package canon_test
++
++import (
++	"fmt"
++	"strings"
++	"testing"
++	"time"
++)
++
++// sharedDepMapDepths are the depths the nested dependent map case checks, smallest first: each
++// level doubles the places of the leaf map, 2^10 more from the first to the last, whose steps
++// (charged per place) stay below the default budget.
++var sharedDepMapDepths = []int{12, 17, 22}
++
++// sharedDepMapHead declares the items the maps are keyed by and the type function of the leaf.
++const sharedDepMapHead = "/// P.\npackage p\n\n/// It.\nrecord It {\n  /// N.\n  n: Int\n}\n\n" +
++	"/// Items.\nlet items: table It = {\n  i1 { n: 1 }\n  i2 { n: 2 }\n}\n\n/// P.\ntype P(e: ref items) = Int\n\n"
++
++// sharedDepMapChain is m0 = {i1: 1, i2: 2} typed {e0 in items: P(e0)}, and m_i = {i1: m_{i-1},
++// i2: m_{i-1}} typed {e_i in items: T_{i-1}}, full holding m_depth.
++func sharedDepMapChain(depth int) string {
++	var src strings.Builder
++	src.WriteString(sharedDepMapHead)
++	typ := "{e0 in items: P(e0)}"
++	src.WriteString("local let m0: " + typ + " = { i1: 1, i2: 2 }\n")
++	for i := 1; i <= depth; i++ {
++		typ = fmt.Sprintf("{e%d in items: %s}", i, typ)
++		fmt.Fprintf(&src, "local let m%d: %s = { i1: m%d, i2: m%d }\n", i, typ, i-1, i-1)
++	}
++	fmt.Fprintf(&src, "\n/// Full.\nlet full: %s = m%d\n", typ, depth)
++	return src.String()
++}
++
++// EVALUATION.md §5, §12.1; DECISIONS D-REUSECHARGED: nested dependent maps sharing one chain
++// check in linear time, their steps still charged per place.
++func TestSharedDepMapScale(t *testing.T) {
++	first := sharedDepMapDepths[0]
++	small := fastestDep(t, sharedDepMapChain(first), first)
++	for _, d := range sharedDepMapDepths[1:] {
++		if took := fastestDep(t, sharedDepMapChain(d), d); took > sharedVerifyGrowth*max(small, time.Millisecond) {
++			t.Fatalf("depth %d: %v, depth %d: %v, more than %dx", first, small, d, took, sharedVerifyGrowth)
++		}
++	}
++}
+diff --git a/internal/eval/stageb.go b/internal/eval/stageb.go
+index b17a616..1a8a520 100644
+--- a/internal/eval/stageb.go
++++ b/internal/eval/stageb.go
+@@ -70,6 +70,16 @@ func (s *StageB) Charge(n int, at source.Span) bool {
+ 	return s.r.spend(n, func() source.Span { return at })
+ }
+ 
++// Left is the steps this verification may still charge, its package's budget or a free run's cap
++// less what is spent, 0 once it can charge none: n steps charged below it never report E4401 (DECISIONS D-REUSECHARGED).
++func (s *StageB) Left() int64 {
++	r := s.r
++	if r.failed || r.ev.exhausted || !r.free && r.ev.spentOut(r.charge.pkg) {
++		return 0
++	}
++	return int64(r.remaining())
++}
++
+ // Store converts v to t as any storage point does, its findings related to rel and at path; false: a hard error (TYPES.md §6.2).
+ func (s *StageB) Store(v value.Value, t types.Type, rel source.Span, path string) (value.Value, bool) {
+ 	r, at := s.r, rootPath(path)
+diff --git a/internal/verify/charged.go b/internal/verify/charged.go
+new file mode 100644
+index 0000000..99a14b6
+--- /dev/null
++++ b/internal/verify/charged.go
+@@ -0,0 +1,154 @@
++package verify
++
++import (
++	"github.com/fantasim/canonlang/internal/source"
++	"github.com/fantasim/canonlang/internal/types"
++	"github.com/fantasim/canonlang/internal/value"
++)
++
++// chargedKey is a list, map or pair, the closed type it is walked against, and its scope without
++// the env, which a visit at a closed type never reads (DECISIONS D-REUSECHARGED).
++type chargedKey struct {
++	v  value.Value
++	t  types.Type
++	sc scope
++}
++
++// chargedVisit is a visit at a closed type that charged steps and found nothing: its result, the
++// steps and applications it charged, the span of its first charge, the dependent map entries it
++// judged, whether it looked a target up or read a key's mark, and the marks when it ended.
++type chargedVisit struct {
++	nv       value.Value
++	steps    int64
++	apps     int
++	at       source.Span
++	judged   []judgedCall
++	looked   bool
++	markRead bool
++	marks    int
++}
++
++// judgedCall is one dependent map entry a walk told the evaluator it judged (TYPES.md §11.5).
++type judgedCall struct {
++	v   value.Value
++	t   *types.DepMapType
++	key value.Value
++}
++
++// chargeFrame is what a visit at a closed type collects while it runs: the span of its first
++// charge, and the entries it judged, each once.
++type chargeFrame struct {
++	at      source.Span
++	charged bool
++	judged  []judgedCall
++	seen    map[judgedCall]bool
++}
++
++// unplaced is sc without its env.
++func (sc scope) unplaced() scope {
++	sc.env = nil
++	return sc
++}
++
++// enterCharged starts collecting for a visit of v at t when a later one may reuse it: a list, map
++// or pair at a closed type applying a type function, in a walk with a stage and no precomputed result.
++func (w *walker) enterCharged(v value.Value, t types.Type) bool {
++	if _, isRec := v.(*value.Record); isRec || w.stage == nil || w.result != nil || !w.chargeable(t) {
++		return false
++	}
++	w.frames = append(w.frames, chargeFrame{})
++	return true
++}
++
++// keepCharged ends the visit at k and keeps it when it charged steps, every step it moved was
++// charged (no free step, no `where`, no evaluation elsewhere), it found, marked and used nothing
++// (a target looked up is no finding), and the walk goes on (DECISIONS D-REUSECHARGED).
++func (w *walker) keepCharged(k chargedKey, nv value.Value, from visitStart) {
++	f := w.frames[len(w.frames)-1]
++	w.frames = w.frames[:len(w.frames)-1]
++	w.passUp(f)
++	steps := w.chargedSteps - from.charged
++	effects := w.effects - from.effects
++	switch {
++	case w.stopped(), steps == 0, !f.charged:
++		return
++	case w.stage.Steps()-from.steps != steps:
++		return
++	case effects != w.looked-from.looked, len(w.res.Unbound) != from.unbound:
++		return
++	}
++	if w.shared.charged == nil {
++		w.shared.charged = map[chargedKey]chargedVisit{}
++	}
++	w.shared.charged[k] = chargedVisit{
++		nv: nv, steps: steps, apps: w.charged - from.apps, at: f.at, judged: f.judged,
++		looked: effects > 0, markRead: w.markReads != from.markReads, marks: w.stage.Marks(),
++	}
++}
++
++// passUp gives the visit around f, if any, f's first charge and judged entries.
++func (w *walker) passUp(f chargeFrame) {
++	if len(w.frames) == 0 {
++		return
++	}
++	if f.charged {
++		w.chargedAt(f.at)
++	}
++	for _, c := range f.judged {
++		w.noteJudged(c)
++	}
++}
++
++// chargedAt notes a charge at at for the innermost visit collecting, its first one kept.
++func (w *walker) chargedAt(at source.Span) {
++	if n := len(w.frames); n > 0 && !w.frames[n-1].charged {
++		w.frames[n-1].at, w.frames[n-1].charged = at, true
++	}
++}
++
++// noteJudged notes a judged entry for the innermost visit collecting, once.
++func (w *walker) noteJudged(c judgedCall) {
++	n := len(w.frames)
++	if n == 0 {
++		return
++	}
++	f := &w.frames[n-1]
++	if f.seen[c] {
++		return
++	}
++	if f.seen == nil {
++		f.seen = map[judgedCall]bool{}
++	}
++	f.seen[c] = true
++	f.judged = append(f.judged, c)
++}
++
++// reusedCharged is the result of a kept visit at k, its steps charged at once, when no value was
++// marked invalid since and the steps stay below the budget left; otherwise the visit is made, so
++// E4401 lands where a walk of every place puts it (DECISIONS D-REUSECHARGED, EVALUATION.md §12.1).
++func (w *walker) reusedCharged(k chargedKey) (value.Value, bool) {
++	cv, ok := w.shared.charged[k]
++	if !ok || w.result != nil || w.stage.Marks() != cv.marks || cv.steps >= w.stage.Left() {
++		return nil, false
++	}
++	if !w.stage.Charge(int(cv.steps), cv.at) {
++		w.halted, w.res.Valid = true, false // only a cancellation: the steps were below the budget left
++		return k.v, true
++	}
++	w.spent++
++	w.charged += cv.apps
++	w.chargedSteps += cv.steps
++	w.chargedAt(cv.at)
++	if cv.looked {
++		w.effects++
++		w.looked++
++	}
++	if cv.markRead {
++		w.markReads++
++	}
++	w.unreplayable() // its walk bound binders and converted, as the first did
++	for _, c := range cv.judged {
++		w.judgedEntry(c.v, c.t, c.key)
++	}
++	return cv.nv, true
++}
+diff --git a/internal/verify/chargedreuse_test.go b/internal/verify/chargedreuse_test.go
+new file mode 100644
+index 0000000..264a8a3
+--- /dev/null
++++ b/internal/verify/chargedreuse_test.go
+@@ -0,0 +1,107 @@
++package verify_test
++
++import (
++	"bytes"
++	"fmt"
++	"slices"
++	"strconv"
++	"strings"
++	"testing"
++
++	"github.com/fantasim/canonlang/internal/testkit/golden"
++	"github.com/fantasim/canonlang/internal/value"
++	"golang.org/x/tools/txtar"
++)
++
++// budgetsFile lists the budgets a budgets case checks at, one per line; budgetsOut is what each gave.
++const (
++	budgetsFile = "budgets"
++	budgetsOut  = "budgets.txt"
++)
++
++// EVALUATION.md §12.1, §12.2; DECISIONS D-REUSECHARGED: at budgets around the steps a reused visit
++// charges (one short of them, at them, one past), the findings, E4401's place and its heaviest
++// line are those of a walk of every place.
++func TestChargedReuseBudgets(t *testing.T) {
++	golden.Run(t, "testdata/dependent/reuse_budgets_*.txtar", func(t *testing.T, c golden.Case) []byte {
++		t.Helper()
++		var out bytes.Buffer
++		for _, line := range strings.Fields(string(fileOf(c.Archive, budgetsFile))) {
++			b, err := strconv.Atoi(line)
++			if err != nil {
++				t.Fatal(err)
++			}
++			f, _ := withBudget(t, sourceOnly(c.Archive), b)
++			fmt.Fprintf(&out, "budget %d\n", b)
++			out.Write(rendered(t, f))
++		}
++		return out.Bytes()
++	}, golden.Expected(budgetsOut))
++}
++
++// fileOf is the archive's file name, empty for none.
++func fileOf(a *txtar.Archive, name string) []byte {
++	for _, f := range a.Files {
++		if f.Name == name {
++			return f.Data
++		}
++	}
++	return nil
++}
++
++// sourceOnly is a without its budgets list.
++func sourceOnly(a *txtar.Archive) *txtar.Archive {
++	b := new(txtar.Archive)
++	b.Comment = a.Comment
++	for _, f := range a.Files {
++		if f.Name != budgetsFile {
++			b.Files = append(b.Files, f)
++		}
++	}
++	return b
++}
++
++// chargedChainDepth is the depth of the converting chain the sharing case verifies.
++const chargedChainDepth = 5
++
++// chargedChain is package c: items i1 (one) and i2 (two), P(e) converting an Int to Int(0..50), and
++// m_i = {i1: m_{i-1}, i2: m_{i-1}} to the depth, full holding the top.
++func chargedChain() string {
++	var src strings.Builder
++	src.WriteString("/// C.\npackage c\n\n/// K.\nenum K { one, two }\n\n/// It.\nrecord It {\n  /// K.\n  k: K\n}\n\n")
++	src.WriteString("/// Items.\nlet items: table It = { i1 { k: one }, i2 { k: two } }\n\n")
++	src.WriteString("/// P.\ntype P(e: It) = match e.k { one => Int(0..50), two => String }\n\n")
++	typ := "{e0 in items: P(e0)}"
++	src.WriteString("local let m0: " + typ + " = { i1: 1, i2: \"x\" }\n")
++	for i := 1; i <= chargedChainDepth; i++ {
++		typ = fmt.Sprintf("{e%d in items: %s}", i, typ)
++		fmt.Fprintf(&src, "local let m%d: %s = { i1: m%d, i2: m%d }\n", i, typ, i-1, i-1)
++	}
++	fmt.Fprintf(&src, "\n/// Full.\nlet full: %s = m%d\n", typ, chargedChainDepth)
++	return src.String()
++}
++
++// DECISIONS D-REUSECHARGED: a chain of dependent maps converted at its leaf holds at most two
++// values per level, the first path down's and the one every later place reuses, not 2^level:
++// every visit after the first of each level is reused.
++func TestChargedReuseKeepsSharing(t *testing.T) {
++	level := []value.Value{verifiedFull(t, chargedChain())}
++	for depth := range chargedChainDepth {
++		var next []value.Value
++		for _, v := range level {
++			m, ok := v.(*value.Map)
++			if !ok {
++				t.Fatalf("level %d: %T, want a map", depth, v)
++			}
++			for _, x := range m.Vals {
++				if !slices.Contains(next, x) {
++					next = append(next, x)
++				}
++			}
++		}
++		if len(next) > sharedConvPaths {
++			t.Fatalf("level %d: %d values, want at most %d", depth+1, len(next), sharedConvPaths)
++		}
++		level = next
++	}
++}
+diff --git a/internal/verify/closed.go b/internal/verify/closed.go
+new file mode 100644
+index 0000000..7650233
+--- /dev/null
++++ b/internal/verify/closed.go
+@@ -0,0 +1,117 @@
++package verify
++
++import (
++	"slices"
++
++	"github.com/fantasim/canonlang/internal/types"
++)
++
++// closedCtx is what an application inside a type may read without the env its walk starts in:
++// the binders bound around it inside the type, and a type function's own parameters.
++type closedCtx struct {
++	binders []string
++	fn      *types.TypeFunc // the type function whose result is read, nil outside one
++}
++
++// closedness is what closedIn found of a type: whether it is closed, and whether it applies a type function.
++type closedness struct {
++	closed, applies bool
++}
++
++// chargeable reports t closed and applying a type function (DECISIONS D-REUSECHARGED): every
++// application in t, its type functions' results included, sits under a dependent map binder t
++// binds itself or inside a type function's result, and reads only such binders or that function's
++// own parameters; t holds no record, table, ref, field read or other type whose walk reads the env
++// a visit starts in. A visit at such a type evaluates every application in an env it makes itself.
++func (w *walker) chargeable(t types.Type) bool {
++	if t == nil {
++		return false
++	}
++	c, ok := w.closedTypes[t]
++	if !ok {
++		if w.closedTypes == nil {
++			w.closedTypes = map[types.Type]closedness{}
++		}
++		c = w.closedIn(t, closedCtx{})
++		w.closedTypes[t] = c
++	}
++	return c.closed && c.applies
++}
++
++// closedIn is closedness of t read in cx; an unknown type is not closed.
++func (w *walker) closedIn(t types.Type, cx closedCtx) closedness {
++	switch x := t.(type) {
++	case types.Basic, *types.EnumType:
++		return closedness{closed: true}
++	case *types.Alias:
++		return w.closedIn(x.Def, cx)
++	case *types.Refined:
++		return w.closedIn(x.Of, cx)
++	case *types.OptionalType:
++		return w.closedIn(x.Elem, cx)
++	case *types.LitUnionType:
++		return w.closedIn(x.Of, cx)
++	case *types.ListType:
++		if x.KeyedBy != nil {
++			return closedness{}
++		}
++		return w.closedIn(x.Elem, cx)
++	case *types.MapType:
++		return both(w.closedIn(x.Key, cx), w.closedIn(x.Value, cx))
++	case *types.PairType:
++		return both(w.closedIn(x.A, cx), w.closedIn(x.B, cx))
++	case *types.DepMapType:
++		in := cx
++		in.binders = append(slices.Clip(cx.binders), x.Binder)
++		return w.closedIn(x.Value, in)
++	case *types.TypeAppType:
++		return closedness{closed: w.closedApp(x, cx), applies: true}
++	}
++	return closedness{closed: t == types.NeverType}
++}
++
++// both is the closedness of a type made of two.
++func both(a, b closedness) closedness {
++	return closedness{closed: a.closed && b.closed, applies: a.applies || b.applies}
++}
++
++// closedApp reports app evaluated in an env the visit makes: under a binder of the type or in a
++// type function's result, reading only those binders or that function's parameters.
++func (w *walker) closedApp(app *types.TypeAppType, cx closedCtx) bool {
++	if len(cx.binders) == 0 && cx.fn == nil {
++		return false // evaluated in the env the visit starts in
++	}
++	for _, a := range app.Args {
++		switch a.Source {
++		case types.ArgKey:
++			if !slices.Contains(cx.binders, a.Binder) {
++				return false
++			}
++		case types.ArgParam:
++			if cx.fn == nil || !slices.Contains(cx.fn.Params, a.Param) {
++				return false
++			}
++		default:
++			return false // a field read is the enclosing record's
++		}
++	}
++	return w.closedFn(app.Fn)
++}
++
++// closedFn reports every result fn computes closed in fn's own parameters; a function met again
++// while its results are read counts as not closed.
++func (w *walker) closedFn(fn *types.TypeFunc) bool {
++	if c, ok := w.closedFns[fn]; ok {
++		return c
++	}
++	if w.closedFns == nil {
++		w.closedFns = map[*types.TypeFunc]bool{}
++	}
++	w.closedFns[fn] = false
++	c := true
++	for _, r := range types.Branches(fn) {
++		c = c && r != nil && w.closedIn(r, closedCtx{fn: fn}).closed
++	}
++	w.closedFns[fn] = c
++	return c
++}
+diff --git a/internal/verify/dependent.go b/internal/verify/dependent.go
+index f5893a3..0b4be56 100644
+--- a/internal/verify/dependent.go
++++ b/internal/verify/dependent.go
+@@ -152,7 +152,10 @@ func (w *walker) charge(app *types.TypeAppType) bool {
+ 		n += 1 + len(s.Path)
+ 	}
+ 	w.charged++
+-	if w.stage.Charge(n, w.src.types[app].typ) {
++	at := w.src.types[app].typ
++	if w.stage.Charge(n, at) {
++		w.chargedSteps += int64(n)
++		w.chargedAt(at)
+ 		return true
+ 	}
+ 	w.halted, w.res.Valid = true, false
+diff --git a/internal/verify/entryreplay.go b/internal/verify/entryreplay.go
+index 3ca14bc..6f14f95 100644
+--- a/internal/verify/entryreplay.go
++++ b/internal/verify/entryreplay.go
+@@ -118,6 +118,7 @@ func (w *walker) target(c *types.Collection, key value.Key) (reach, *value.Recor
+ // noteRef records a ref's target looked up; one owned by an instance (TYPES.md §10.2) voids it.
+ func (w *walker) noteRef(c *types.Collection, key value.Key, how reach, target *value.Record) {
+ 	w.effects++
++	w.looked++ // an effect that finds nothing (DECISIONS D-REUSECHARGED)
+ 	if w.rec == nil {
+ 		return
+ 	}
+diff --git a/internal/verify/shared.go b/internal/verify/shared.go
+index 6451d9e..8eac96e 100644
+--- a/internal/verify/shared.go
++++ b/internal/verify/shared.go
+@@ -44,12 +44,15 @@ type convVisit struct {
+ type memos struct {
+ 	visits    map[sharedKey]sharedVisit
+ 	converted map[convKey]convVisit
++	charged   map[chargedKey]chargedVisit
+ }
+ 
+ // visitStart is the counters a visit starts from: judgements and reads, effects, key marks read, evaluator steps.
+ type visitStart struct {
+ 	spent, effects, markReads int
+ 	steps                     int64
++	charged                   int64 // steps charged by type functions
++	apps, looked, unbound     int
+ }
+ 
+ // visit verifies v at at once per walk when it is a container: a later visit is skipped when the
+@@ -69,8 +72,18 @@ func (w *walker) visit(v value.Value, t types.Type, at *Path, sc scope) value.Va
+ 	if nv, ok := w.reused(ck); ok {
+ 		return nv
+ 	}
++	hk := chargedKey{v: v, t: t, sc: sc.unplaced()}
++	if len(w.shared.charged) > 0 {
++		if nv, ok := w.reusedCharged(hk); ok {
++			return nv
++		}
++	}
+ 	from := w.started()
++	collecting := w.enterCharged(v, t)
+ 	nv := w.verified(v, t, at, sc)
++	if collecting {
++		w.keepCharged(hk, nv, from)
++	}
+ 	if nv != v || w.spent != from.spent || w.stopped() {
+ 		w.keepConverted(ck, nv, from)
+ 		return nv
+@@ -88,7 +101,7 @@ func (w *walker) visit(v value.Value, t types.Type, at *Path, sc scope) value.Va
+ 
+ // started is the counters now, the start of a visit.
+ func (w *walker) started() visitStart {
+-	s := visitStart{spent: w.spent, effects: w.effects, markReads: w.markReads}
++	s := visitStart{spent: w.spent, effects: w.effects, markReads: w.markReads, charged: w.chargedSteps, apps: w.charged, looked: w.looked, unbound: len(w.res.Unbound)}
+ 	if w.stage != nil {
+ 		s.steps = w.stage.Steps()
+ 	}
+@@ -177,5 +190,6 @@ func (w *walker) apart() memos {
+ func (w *walker) together(outer memos) {
+ 	clear(w.shared.visits)
+ 	clear(w.shared.converted)
++	clear(w.shared.charged)
+ 	w.spare, w.shared = w.shared, outer
+ }
+diff --git a/internal/verify/testdata/dependent/budget_shared_depmaps.txtar b/internal/verify/testdata/dependent/budget_shared_depmaps.txtar
+new file mode 100644
+index 0000000..4a30670
+--- /dev/null
++++ b/internal/verify/testdata/dependent/budget_shared_depmaps.txtar
+@@ -0,0 +1,44 @@
++EVALUATION.md §12.1, §12.2; DECISIONS 509, 577, D-REUSECHARGED: charges_shared_depmaps one step
++short. E4401 lands where a walk of every place runs out, at a place that charges: a reused visit
++charges below the budget left, else is made.
++-- a/a.canon --
++/// A.
++package a
++
++local enum K { one, two }
++
++local record It {
++  k: K
++}
++
++local let items: table It = { i1 { k: one }, i2 { k: two } }
++
++local type P(e: It) = match e.k { one => Int(0..50), two => String }
++
++local type R(e: It, f: It) = match f.k { one => Int, two => P(e) }
++
++local let m0: {e0 in items: P(e0)} = { i1: 1, i2: "x" }
++local let m1: {e1 in items: {e0 in items: P(e0)}} = { i1: m0, i2: m0 }
++local let m2: {e2 in items: {e1 in items: {e0 in items: P(e0)}}} = { i1: m1, i2: m1 }
++local let m3: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}} = { i1: m2, i2: m2 }
++local let m4: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}} = { i1: m3, i2: m3 }
++local let m5: {e5 in items: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}}} = { i1: m4, i2: m4 }
++
++local let inner: {f in items: Int} = { i1: 1, i2: 2 }
++local let outer: {e in items: {f in items: R(e, f)}} = { i1: inner, i2: inner }
++
++/// Full.
++let full: {e5 in items: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}}} = m5
++
++/// Outer.
++let outerFull: {e in items: {f in items: R(e, f)}} = outer
++-- budget.txt --
++error[E4401]  a/a.canon:14:61
++  evaluation budget of 865 steps exhausted
++  heaviest: m5 (261 steps)
++
++error[E3802]  a/a.canon:23:51
++  outer[i2][i2]: value does not match R(e, f) = String
++  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
++
++2 errors, 0 warnings in 1 package (…)
+diff --git a/internal/verify/testdata/dependent/charges_shared_depmaps.txtar b/internal/verify/testdata/dependent/charges_shared_depmaps.txtar
+new file mode 100644
+index 0000000..6ce4de6
+--- /dev/null
++++ b/internal/verify/testdata/dependent/charges_shared_depmaps.txtar
+@@ -0,0 +1,39 @@
++EVALUATION.md §12.1; DECISIONS 509, 577, D-REUSECHARGED: a chain of dependent maps sharing one
++value, m_i = {i1: m_{i-1}, i2: m_{i-1}}, under a leaf type function that converts (Int(0..50)):
++each visit of m_{i-1} binds a fresh env, and the visit at the second key reuses the first's,
++charging its steps at once. outer holds inner under two keys whose R(e, f) reads the outer binder:
++inner's type is not closed, so it is visited at each key. The threshold is the one of a walk of
++every place.
++-- a/a.canon --
++/// A.
++package a
++
++local enum K { one, two }
++
++local record It {
++  k: K
++}
++
++local let items: table It = { i1 { k: one }, i2 { k: two } }
++
++local type P(e: It) = match e.k { one => Int(0..50), two => String }
++
++local type R(e: It, f: It) = match f.k { one => Int, two => P(e) }
++
++local let m0: {e0 in items: P(e0)} = { i1: 1, i2: "x" }
++local let m1: {e1 in items: {e0 in items: P(e0)}} = { i1: m0, i2: m0 }
++local let m2: {e2 in items: {e1 in items: {e0 in items: P(e0)}}} = { i1: m1, i2: m1 }
++local let m3: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}} = { i1: m2, i2: m2 }
++local let m4: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}} = { i1: m3, i2: m3 }
++local let m5: {e5 in items: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}}} = { i1: m4, i2: m4 }
++
++local let inner: {f in items: Int} = { i1: 1, i2: 2 }
++local let outer: {e in items: {f in items: R(e, f)}} = { i1: inner, i2: inner }
++
++/// Full.
++let full: {e5 in items: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}}} = m5
++
++/// Outer.
++let outerFull: {e in items: {f in items: R(e, f)}} = outer
++-- threshold.txt --
++threshold 865
+diff --git a/internal/verify/testdata/dependent/reuse_budgets_depmaps.txtar b/internal/verify/testdata/dependent/reuse_budgets_depmaps.txtar
+new file mode 100644
+index 0000000..6b8ee0c
+--- /dev/null
++++ b/internal/verify/testdata/dependent/reuse_budgets_depmaps.txtar
+@@ -0,0 +1,237 @@
++EVALUATION.md §12.1, §12.2; DECISIONS D-REUSECHARGED: charges_shared_depmaps at budgets around
++five reused visits' charges and around its threshold: below the budget left a visit is reused,
++at it the visit is made, and every budget gives the findings of a walk of every place.
++-- a/a.canon --
++/// A.
++package a
++
++local enum K { one, two }
++
++local record It {
++  k: K
++}
++
++local let items: table It = { i1 { k: one }, i2 { k: two } }
++
++local type P(e: It) = match e.k { one => Int(0..50), two => String }
++
++local type R(e: It, f: It) = match f.k { one => Int, two => P(e) }
++
++local let m0: {e0 in items: P(e0)} = { i1: 1, i2: "x" }
++local let m1: {e1 in items: {e0 in items: P(e0)}} = { i1: m0, i2: m0 }
++local let m2: {e2 in items: {e1 in items: {e0 in items: P(e0)}}} = { i1: m1, i2: m1 }
++local let m3: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}} = { i1: m2, i2: m2 }
++local let m4: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}} = { i1: m3, i2: m3 }
++local let m5: {e5 in items: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}}} = { i1: m4, i2: m4 }
++
++local let inner: {f in items: Int} = { i1: 1, i2: 2 }
++local let outer: {e in items: {f in items: R(e, f)}} = { i1: inner, i2: inner }
++
++/// Full.
++let full: {e5 in items: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}}} = m5
++
++/// Outer.
++let outerFull: {e in items: {f in items: R(e, f)}} = outer
++-- budgets --
++104
++105
++106
++107
++296
++297
++298
++299
++552
++553
++554
++555
++708
++709
++710
++711
++836
++837
++838
++839
++864
++865
++866
++-- budgets.txt --
++budget 104
++error[E4401]  a/a.canon:18:57
++  evaluation budget of 104 steps exhausted
++  heaviest: m2 (37 steps)
++
++1 error, 0 warnings in 1 package (…)
++budget 105
++error[E4401]  a/a.canon:18:57
++  evaluation budget of 105 steps exhausted
++  heaviest: m2 (37 steps)
++
++1 error, 0 warnings in 1 package (…)
++budget 106
++error[E4401]  a/a.canon:19:71
++  evaluation budget of 106 steps exhausted
++  heaviest: m2 (37 steps)
++
++1 error, 0 warnings in 1 package (…)
++budget 107
++error[E4401]  a/a.canon:19:71
++  evaluation budget of 107 steps exhausted
++  heaviest: m2 (37 steps)
++
++1 error, 0 warnings in 1 package (…)
++budget 296
++error[E4401]  a/a.canon:20:85
++  evaluation budget of 296 steps exhausted
++  heaviest: m4 (133 steps)
++
++1 error, 0 warnings in 1 package (…)
++budget 297
++error[E4401]  a/a.canon:20:85
++  evaluation budget of 297 steps exhausted
++  heaviest: m4 (133 steps)
++
++1 error, 0 warnings in 1 package (…)
++budget 298
++error[E4401]  a/a.canon:21:99
++  evaluation budget of 298 steps exhausted
++  heaviest: m4 (133 steps)
++
++1 error, 0 warnings in 1 package (…)
++budget 299
++error[E4401]  a/a.canon:21:99
++  evaluation budget of 299 steps exhausted
++  heaviest: m4 (133 steps)
++
++1 error, 0 warnings in 1 package (…)
++budget 552
++error[E4401]  a/a.canon:21:99
++  evaluation budget of 552 steps exhausted
++  heaviest: m5 (261 steps)
++
++1 error, 0 warnings in 1 package (…)
++budget 553
++error[E4401]  a/a.canon:21:99
++  evaluation budget of 553 steps exhausted
++  heaviest: m5 (261 steps)
++
++1 error, 0 warnings in 1 package (…)
++budget 554
++error[E4401]  a/a.canon:24:44
++  evaluation budget of 554 steps exhausted
++  heaviest: m5 (261 steps)
++
++1 error, 0 warnings in 1 package (…)
++budget 555
++error[E4401]  a/a.canon:24:44
++  evaluation budget of 555 steps exhausted
++  heaviest: m5 (261 steps)
++
++1 error, 0 warnings in 1 package (…)
++budget 708
++error[E3802]  a/a.canon:23:51
++  outer[i2][i2]: value does not match R(e, f) = String
++  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
++
++error[E4401]  a/a.canon:27:95
++  evaluation budget of 708 steps exhausted
++  heaviest: m5 (261 steps)
++
++2 errors, 0 warnings in 1 package (…)
++budget 709
++error[E3802]  a/a.canon:23:51
++  outer[i2][i2]: value does not match R(e, f) = String
++  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
++
++error[E4401]  a/a.canon:27:95
++  evaluation budget of 709 steps exhausted
++  heaviest: m5 (261 steps)
++
++2 errors, 0 warnings in 1 package (…)
++budget 710
++error[E3802]  a/a.canon:23:51
++  outer[i2][i2]: value does not match R(e, f) = String
++  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
++
++error[E4401]  a/a.canon:27:95
++  evaluation budget of 710 steps exhausted
++  heaviest: m5 (261 steps)
++
++2 errors, 0 warnings in 1 package (…)
++budget 711
++error[E3802]  a/a.canon:23:51
++  outer[i2][i2]: value does not match R(e, f) = String
++  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
++
++error[E4401]  a/a.canon:27:95
++  evaluation budget of 711 steps exhausted
++  heaviest: m5 (261 steps)
++
++2 errors, 0 warnings in 1 package (…)
++budget 836
++error[E3802]  a/a.canon:23:51
++  outer[i2][i2]: value does not match R(e, f) = String
++  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
++
++error[E4401]  a/a.canon:27:95
++  evaluation budget of 836 steps exhausted
++  heaviest: m5 (261 steps)
++
++2 errors, 0 warnings in 1 package (…)
++budget 837
++error[E3802]  a/a.canon:23:51
++  outer[i2][i2]: value does not match R(e, f) = String
++  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
++
++error[E4401]  a/a.canon:27:95
++  evaluation budget of 837 steps exhausted
++  heaviest: m5 (261 steps)
++
++2 errors, 0 warnings in 1 package (…)
++budget 838
++error[E3802]  a/a.canon:23:51
++  outer[i2][i2]: value does not match R(e, f) = String
++  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
++
++error[E4401]  a/a.canon:30:42
++  evaluation budget of 838 steps exhausted
++  heaviest: m5 (261 steps)
++
++2 errors, 0 warnings in 1 package (…)
++budget 839
++error[E3802]  a/a.canon:23:51
++  outer[i2][i2]: value does not match R(e, f) = String
++  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
++
++error[E4401]  a/a.canon:30:42
++  evaluation budget of 839 steps exhausted
++  heaviest: m5 (261 steps)
++
++2 errors, 0 warnings in 1 package (…)
++budget 864
++error[E4401]  a/a.canon:14:61
++  evaluation budget of 864 steps exhausted
++  heaviest: m5 (261 steps)
++
++error[E3802]  a/a.canon:23:51
++  outer[i2][i2]: value does not match R(e, f) = String
++  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
++
++2 errors, 0 warnings in 1 package (…)
++budget 865
++error[E4401]  a/a.canon:14:61
++  evaluation budget of 865 steps exhausted
++  heaviest: m5 (261 steps)
++
++error[E3802]  a/a.canon:23:51
++  outer[i2][i2]: value does not match R(e, f) = String
++  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
++
++2 errors, 0 warnings in 1 package (…)
++budget 866
++error[E3802]  a/a.canon:23:51
++  outerFull[i2][i2]: value does not match R(e, f) = String
++  expected by a/a.canon:30 (outerFull: {e in items: {f in items: R(e, f)}})
++
++1 error, 0 warnings in 1 package (…)
+diff --git a/internal/verify/verify.go b/internal/verify/verify.go
+index b431167..d338d14 100644
+--- a/internal/verify/verify.go
++++ b/internal/verify/verify.go
+@@ -171,7 +171,13 @@ type walker struct {
+ 
+ 	branches   map[branchKey]branchOut
+ 	cachedOnly bool
+-	result     *result // a precomputed result's walk, nil for any other (precomputed.go)
++
++	chargedSteps int64                     // steps charged by type functions so far, a reuse's included
++	looked       int                       // the effects that looked a ref's target up
++	frames       []chargeFrame             // the visits at closed types collecting, innermost last
++	closedTypes  map[types.Type]closedness // chargeable's answers
++	closedFns    map[*types.TypeFunc]bool  // closedFn's answers
++	result       *result                   // a precomputed result's walk, nil for any other (precomputed.go)
+ }
+ 
+ // scope is where a value sits: its table entry, the env its type arguments read, its field, a past slot.
+diff --git a/internal/verify/walk.go b/internal/verify/walk.go
+index 40eafa3..75e36d6 100644
+--- a/internal/verify/walk.go
++++ b/internal/verify/walk.go
+@@ -345,5 +345,6 @@ func basicOf(t, stored types.Type) types.Basic {
+ func (w *walker) judgedEntry(v value.Value, t *types.DepMapType, key value.Value) {
+ 	if w.judged != nil {
+ 		w.judged.JudgedEntry(v, t, key)
++		w.noteJudged(judgedCall{v: v, t: t, key: key})
+ 	}
+ }

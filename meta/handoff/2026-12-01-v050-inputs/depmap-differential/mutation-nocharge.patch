@@ -1,0 +1,13 @@
+diff --git a/internal/verify/charged.go b/internal/verify/charged.go
+index f4dedf1..3ba46b2 100644
+--- a/internal/verify/charged.go
++++ b/internal/verify/charged.go
+@@ -136,7 +136,7 @@ func (w *walker) reusedCharged(k chargedKey) (value.Value, bool) {
+ 	eval.P12Mu.Lock()
+ 	eval.P12Points = append(eval.P12Points, w.stage.Steps(), cv.steps)
+ 	eval.P12Mu.Unlock()
+-	if !w.stage.Charge(int(cv.steps), cv.at) {
++	if !w.stage.Charge(0, cv.at) {
+ 		w.halted, w.res.Valid = true, false // only a cancellation: the steps were below the budget left
+ 		return k.v, true
+ 	}

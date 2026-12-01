@@ -320,13 +320,46 @@ calls and two philosophy questions are flagged for Louis, none blocking
   Undo its template could not place refused up front.
 - [ ] The language version 0.2 (§21; 568), then the release gates (§23).
 
-## After v0.4 (direction, not scheduled; roadmap §6)
+## v0.5: binary data ([ADR-0028](decisions/0028-v05-binary-data.md), decision-complete, proposed 2026-12-01)
 
-- v0.5: binary data, with N2 (one declaration per id), the record layout of loaded data, views of baked data and
-  presence bits (ADR-0026 §6, §19).
+104 units in 26 waves, DECISIONS 604-678; run by ADR-0028 §0 and §15, released by §16 (language `canon: "0.2"`
+unchanged; formats `canon-fp v2`, `canon-bin/1`). It waits for Louis's go. Thirteen calls and five philosophy
+questions are flagged for him, none blocking ([questions](handoff/2026-12-01-louis-questions-v050.md));
+[start prompt](handoff/2026-12-01-v050-start-prompt.md); [planning log](decisions/log-2026-12-01.md);
+[rulings and prototypes](handoff/2026-12-01-v050-inputs/).
+
+- [ ] The binary encoding `canon-bin/1`, the new `spec/BINARY.md`: rows, inline strings, varints, bit areas, a checked
+  head and 256-row chunks as byte ranges of one file, ten vectors (§3; 604-610).
+- [ ] `emit bin`; `data` mode reads only binary; a copy chooses its own mode (several emits of one target); one
+  `<value>.cbin` per value; every output's SHA-256 in the JSON build report; `canon decode` (§4; 611-618).
+- [ ] Coded tables, one declaration per id (N2): ids carry their locked codes in every target and mode; code to
+  position; `canon-fp v2` (§5; 619-621).
+- [ ] The C++ reader, eager and whole; presence bits by construction in every record; strings stay `std::string`;
+  views of baked data out with a trigger; `canon_runtime_bin.h` (§6; 622-626).
+- [ ] The Go reader, eager and whole, no `unsafe`; presence bits and alignment order; `rt/bin.go` (§7; 627-630).
+- [ ] The TypeScript reader: `open<V>`, a fetch hook, lazy chunks; enum lookups in constant time, a bug (§8; 631-633).
+- [ ] Trust: one verdict per mode and held set in four readers, `E8154`'s 65 texts from one table, the dependent tag
+  (the 0.4.0 silent wrong arm), resource bounds, the four-reader differential, vectors, fuzzers (§9; 634-640).
+- [ ] Acceptance: `examples/features/binary`, the guide topic `binary`, `make bench-binary` and
+  `make realdata-binary` as release gates; every consumer ask ruled (§10; 641-643).
+- [ ] ADR-0027 §24, every line ruled: result types by declaration, `E9001`'s ways out, `Bool`/`ref` templates,
+  `CanonEvalCode()`, a rename placed by its template (a bug), the limits kept (§11; 644-651).
+- [ ] Every owed line of the v0.4 run, 126 rows: three lost bug units and four new bugs fixed (the inactive-layer
+  rename, the exponential `Bool` match, nested dependent maps prototyped flat, the C++ runtime under `min`/`max`
+  macros, `ref == "k"`, `a ?? none`, defines under baked C++); 17 log-only rulings become items (§12; 652-676).
+- [ ] Speed debts, each proven equivalent (the family scan, the include scan, the views' define index, the C++ test
+  matrix in parallel); the gate's 60-minute timeout and stamps (§13; 677).
+- [ ] The constants room under the audit as it stands: templates, kind tables, six ROOM units (§15.1; 678).
+- [ ] The release gates (§16).
+
+## After v0.5 (direction, not scheduled; roadmap §6)
+
 - v0.6: runtime values and messages, in Canon, as schema packages (types only; recommended in
   roadmap §9, Q1, waiting for Louis's yes).
 - Parked: N1 legacy C++ structs (Louis, 2026-10-31), N7 package moves, M7 `convert`.
+- Found while planning v0.5, owed and not scheduled: [ADR-0028 §17](decisions/0028-v05-binary-data.md) (total maps
+  `{E: T}!`, views of baked data and string views, cross-package key reads, lists of records as parameters, the
+  on-disk cache, MSVC, Windows, big-endian hosts, a real browser with Range requests, a bundler check).
 
 ## Later, deferred, passed and refused
 

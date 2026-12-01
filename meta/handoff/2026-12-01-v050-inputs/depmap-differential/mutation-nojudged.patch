@@ -1,0 +1,14 @@
+diff --git a/internal/verify/charged.go b/internal/verify/charged.go
+index f4dedf1..1bc485a 100644
+--- a/internal/verify/charged.go
++++ b/internal/verify/charged.go
+@@ -153,8 +153,6 @@ func (w *walker) reusedCharged(k chargedKey) (value.Value, bool) {
+ 		w.markReads++
+ 	}
+ 	w.unreplayable() // its walk bound binders and converted, as the first did
+-	for _, c := range cv.judged {
+-		w.judgedEntry(c.v, c.t, c.key)
+-	}
++	_ = cv.judged
+ 	return cv.nv, true
+ }

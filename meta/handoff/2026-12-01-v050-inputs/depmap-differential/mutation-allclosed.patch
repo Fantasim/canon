@@ -1,0 +1,13 @@
+diff --git a/internal/verify/charged.go b/internal/verify/charged.go
+index f4dedf1..8d46854 100644
+--- a/internal/verify/charged.go
++++ b/internal/verify/charged.go
+@@ -54,7 +54,7 @@ func (sc scope) unplaced() scope {
+ // enterCharged starts collecting for a visit of v at t when a later one may reuse it: a list, map
+ // or pair at a closed type applying a type function, in a walk with a stage and no precomputed result.
+ func (w *walker) enterCharged(v value.Value, t types.Type) bool {
+-	if _, isRec := v.(*value.Record); isRec || w.stage == nil || w.result != nil || !w.chargeable(t) {
++	if _, isRec := v.(*value.Record); isRec || w.stage == nil || w.result != nil || t == nil {
+ 		return false
+ 	}
+ 	w.frames = append(w.frames, chargeFrame{})

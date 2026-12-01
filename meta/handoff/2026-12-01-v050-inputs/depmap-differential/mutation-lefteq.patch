@@ -1,0 +1,13 @@
+diff --git a/internal/verify/charged.go b/internal/verify/charged.go
+index f4dedf1..2b6c504 100644
+--- a/internal/verify/charged.go
++++ b/internal/verify/charged.go
+@@ -130,7 +130,7 @@ func (w *walker) noteJudged(c judgedCall) {
+ // E4401 lands where a walk of every place puts it (DECISIONS D-REUSECHARGED, EVALUATION.md §12.1).
+ func (w *walker) reusedCharged(k chargedKey) (value.Value, bool) {
+ 	cv, ok := w.shared.charged[k]
+-	if !ok || w.result != nil || w.stage.Marks() != cv.marks || cv.steps >= w.stage.Left() {
++	if !ok || w.result != nil || w.stage.Marks() != cv.marks || cv.steps > w.stage.Left() {
+ 		return nil, false
+ 	}
+ 	eval.P12Mu.Lock()

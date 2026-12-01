@@ -1,0 +1,646 @@
+diff --git a/internal/check/constants.go b/internal/check/constants.go
+index a147b49..91673f5 100644
+--- a/internal/check/constants.go
++++ b/internal/check/constants.go
+@@ -1,11 +1,8 @@
+ package check
+ 
+ import (
+-	"slices"
+-
+ 	"github.com/fantasim/canonlang/internal/diag"
+ 	"github.com/fantasim/canonlang/internal/syntax"
+-	"github.com/fantasim/canonlang/internal/types"
+ )
+ 
+ // The object kinds; ObjParam is any parameter, lambdas' included, ObjLocal any other binder.
+@@ -108,41 +105,16 @@ const (
+ 	nameLayer   = "Layer"
+ )
+ 
+-var objNames = [...]string{
+-	ObjConst: "Const", ObjLet: "Let", ObjFn: nameFn, ObjMethod: nameMethod, ObjParam: "Param",
+-	ObjLocal: "Local", ObjField: nameField, ObjMember: "Member", ObjCase: "Case", ObjEntry: nameEntry,
+-	ObjBuiltin: nameBuiltin, ObjTypeName: "TypeName", ObjPackage: "Package", ObjLayer: nameLayer,
+-	ObjCheck: nameCheck, ObjTest: "Test", ObjWidget: "Widget",
+-}
+-
+-var selNames = [...]string{
+-	SelField: nameField, SelEntry: nameEntry, SelBuiltinMember: "BuiltinMember", SelMethod: nameMethod,
+-}
+-
+ var convNames = [...]string{
+ 	ConvWrap: "Wrap", ConvDeref: "Deref", ConvEntryToRef: "EntryToRef", ConvIntLitToFloat: "IntLitToFloat",
+ 	ConvCaseToVariant: "CaseToVariant", ConvToList: "ToList", ConvElements: "Elements", ConvPresent: "Present",
+ 	ConvFloatWiden: "FloatWiden", ConvFloatRound: "FloatRound",
+ }
+ 
+-var calleeNames = [...]string{
+-	CalleeFn: nameFn, CalleeMethod: nameMethod, CalleeBuiltin: nameBuiltin, CalleeConvert: "Convert",
+-	CalleeLambda: "Lambda",
+-}
+-
+ var litNames = [...]string{
+ 	LitRecord: "RecordLit", LitTable: "TableLit", LitMap: "MapLit", LitMapComp: "MapComp", LitError: "ErrorLit",
+ }
+ 
+-var occNames = [...]string{
+-	OccDecl: "Decl", OccUse: "Use", OccQualified: "Qualified", OccImport: "Import", OccSelector: "Selector",
+-	OccLiteralField: "LiteralField", OccNamedArg: "NamedArg", OccPattern: "Pattern", OccKeyedBy: "KeyedBy",
+-	OccRef: "Ref", OccEntry: nameEntry, OccViewItem: "ViewItem", OccAmend: "Amend",
+-	OccTranslationKey: "TranslationKey", OccEmitValues: "EmitValues", OccFilesVar: "FilesVar",
+-}
+-
+-var siteNames = [...]string{SiteCode: "Code", SiteView: "View", SiteCheck: nameCheck, SiteLayer: nameLayer}
+-
+ // The resolution states of a top-level declaration.
+ const (
+ 	stateNone resolveState = iota
+@@ -314,12 +286,6 @@ const (
+ 	oneDigit        = '1'
+ )
+ 
+-// pairSlot is the position variable of a `@json(pairs:)` template (WIRE.md §5.14).
+-var pairSlot = openBrace + paramI + closeBrace
+-
+-// unitSymbols are the wire units in types.Unit order.
+-var unitSymbols = [...]string{types.UnitMs: "ms", types.UnitS: letterS, types.UnitM: "m", types.UnitH: "h", types.UnitD: "d"}
+-
+ // Emit targets and options (CODEGEN.md §2.1, WIRE.md §8.1).
+ const (
+ 	TargetGo     = "go"
+@@ -341,18 +307,6 @@ const (
+ 	ModeDefines  = "defines"
+ )
+ 
+-var codeModes = []string{ModeBaked, ModeEmbedded, ModeData, ModeTypes}
+-
+-// emitSpecs are the targets of CODEGEN.md §2.1 with their options and modes.
+-var emitSpecs = map[string]emitSpec{
+-	TargetGo:   {options: []string{OptOut, OptMode, OptPackage, OptValues, OptOpen}, modes: codeModes},
+-	TargetCpp:  {options: []string{OptOut, OptMode, OptNamespace, OptValues, OptOpen}, modes: append(slices.Clone(codeModes), ModeDefines)},
+-	TargetTS:   {options: []string{OptOut, OptMode, OptValues, OptOpen}, modes: codeModes},
+-	TargetJSON: {options: []string{OptOut, OptValues}},
+-	TargetView: {options: []string{OptOut}},
+-	TargetText: {options: []string{OptOut}},
+-}
+-
+ // Load forms and options (WIRE.md §6.1).
+ const (
+ 	loadName      = "load"
+diff --git a/internal/check/tables.go b/internal/check/tables.go
+index 721f8db..08ef009 100644
+--- a/internal/check/tables.go
++++ b/internal/check/tables.go
+@@ -1,6 +1,11 @@
+ package check
+ 
+-import "strings"
++import (
++	"slices"
++	"strings"
++
++	"github.com/fantasim/canonlang/internal/types"
++)
+ 
+ // goKeywords are Go's keywords, which a Go package name may not be (CODEGEN.md §2.1).
+ var goKeywords map[string]bool
+@@ -150,3 +155,46 @@ func cLibraryLower() string {
+ 	wint_t wmemchr wmemcmp wmemcpy wmemmove wmemset wprintf wscanf
+ `
+ }
++
++var objNames = [...]string{
++	ObjConst: "Const", ObjLet: "Let", ObjFn: nameFn, ObjMethod: nameMethod, ObjParam: "Param",
++	ObjLocal: "Local", ObjField: nameField, ObjMember: "Member", ObjCase: "Case", ObjEntry: nameEntry,
++	ObjBuiltin: nameBuiltin, ObjTypeName: "TypeName", ObjPackage: "Package", ObjLayer: nameLayer,
++	ObjCheck: nameCheck, ObjTest: "Test", ObjWidget: "Widget",
++}
++
++var selNames = [...]string{
++	SelField: nameField, SelEntry: nameEntry, SelBuiltinMember: "BuiltinMember", SelMethod: nameMethod,
++}
++
++var calleeNames = [...]string{
++	CalleeFn: nameFn, CalleeMethod: nameMethod, CalleeBuiltin: nameBuiltin, CalleeConvert: "Convert",
++	CalleeLambda: "Lambda",
++}
++
++var occNames = [...]string{
++	OccDecl: "Decl", OccUse: "Use", OccQualified: "Qualified", OccImport: "Import", OccSelector: "Selector",
++	OccLiteralField: "LiteralField", OccNamedArg: "NamedArg", OccPattern: "Pattern", OccKeyedBy: "KeyedBy",
++	OccRef: "Ref", OccEntry: nameEntry, OccViewItem: "ViewItem", OccAmend: "Amend",
++	OccTranslationKey: "TranslationKey", OccEmitValues: "EmitValues", OccFilesVar: "FilesVar",
++}
++
++var siteNames = [...]string{SiteCode: "Code", SiteView: "View", SiteCheck: nameCheck, SiteLayer: nameLayer}
++
++// pairSlot is the position variable of a `@json(pairs:)` template (WIRE.md §5.14).
++var pairSlot = openBrace + paramI + closeBrace
++
++// unitSymbols are the wire units in types.Unit order.
++var unitSymbols = [...]string{types.UnitMs: "ms", types.UnitS: letterS, types.UnitM: "m", types.UnitH: "h", types.UnitD: "d"}
++
++var codeModes = []string{ModeBaked, ModeEmbedded, ModeData, ModeTypes}
++
++// emitSpecs are the targets of CODEGEN.md §2.1 with their options and modes.
++var emitSpecs = map[string]emitSpec{
++	TargetGo:   {options: []string{OptOut, OptMode, OptPackage, OptValues, OptOpen}, modes: codeModes},
++	TargetCpp:  {options: []string{OptOut, OptMode, OptNamespace, OptValues, OptOpen}, modes: append(slices.Clone(codeModes), ModeDefines)},
++	TargetTS:   {options: []string{OptOut, OptMode, OptValues, OptOpen}, modes: codeModes},
++	TargetJSON: {options: []string{OptOut, OptValues}},
++	TargetView: {options: []string{OptOut}},
++	TargetText: {options: []string{OptOut}},
++}
+diff --git a/internal/gen/cpp/binfield.go b/internal/gen/cpp/binfield.go
+new file mode 100644
+index 0000000..3b7f43c
+--- /dev/null
++++ b/internal/gen/cpp/binfield.go
+@@ -0,0 +1,90 @@
++package cppgen
++
++import (
++	_ "embed"
++	"fmt"
++
++	"github.com/fantasim/canonlang/internal/ir"
++	"github.com/fantasim/canonlang/internal/types"
++)
++
++// The text of each field read, one template per form (BINARY.md §4).
++var (
++	//go:embed text/bin/int.txt
++	binIntText string
++	//go:embed text/bin/string.txt
++	binStringText string
++	//go:embed text/bin/float.txt
++	binFloatText string
++	//go:embed text/bin/duration.txt
++	binDurationText string
++	//go:embed text/bin/enum.txt
++	binEnumText string
++	//go:embed text/bin/bool.txt
++	binBoolText string
++	//go:embed text/bin/present.txt
++	binPresentText string
++)
++
++// binSlot is where one field's read leaves its value: the store, a format of the value, and its bits (BINARY.md §4.5).
++type binSlot struct {
++	set, site       string
++	presence, value int
++}
++
++// binRead is the read of one kind: its template, the value its local holds once read, and how the two are filled.
++type binRead struct {
++	text   *string
++	stored string
++	fill   func(g *gen, t ir.TypeRef, r binRead, s binSlot) string
++}
++
++// binReads are the field reads by kind (DECISIONS 26); a kind without one is malformed IR at this stage.
++var binReads = [...]binRead{
++	types.Int:      {text: &binIntText, stored: "static_cast<%s>(w)", fill: (*gen).binTyped},
++	types.Float:    {text: &binFloatText, stored: "v", fill: (*gen).binFloat},
++	types.String:   {text: &binStringText, stored: "std::move(v)", fill: (*gen).binPlain},
++	types.Duration: {text: &binDurationText, stored: "std::chrono::milliseconds(ms)", fill: (*gen).binPlain},
++	types.Enum:     {text: &binEnumText, stored: "k%sMembers[o]", fill: (*gen).binEnum},
++	types.Bool:     {text: &binBoolText, fill: (*gen).binBool},
++}
++
++// binField is the read of field f into slot s: under its presence bit when optional (BINARY.md §4.5).
++func (g *gen) binField(f *ir.Field, s binSlot) string {
++	k := int(f.Type.Kind)
++	if k >= len(binReads) || binReads[k].fill == nil {
++		g.malformed(binNoReader, f.Name)
++		return ""
++	}
++	r := binReads[k]
++	text := r.fill(g, f.Type, r, s)
++	if !f.Optional {
++		return text
++	}
++	return fmt.Sprintf(binPresentText, s.presence, indented(text, 1))
++}
++
++func (g *gen) binPlain(_ ir.TypeRef, r binRead, s binSlot) string {
++	return fmt.Sprintf(*r.text, fmt.Sprintf(s.set, r.stored), s.site)
++}
++
++func (g *gen) binTyped(t ir.TypeRef, r binRead, s binSlot) string {
++	return fmt.Sprintf(*r.text, g.storage(t), fmt.Sprintf(s.set, fmt.Sprintf(r.stored, g.storage(t))), s.site)
++}
++
++func (g *gen) binFloat(t ir.TypeRef, r binRead, s binSlot) string {
++	return fmt.Sprintf(*r.text, g.storage(t), fmt.Sprintf(s.set, r.stored), s.site, t.Bits)
++}
++
++func (g *gen) binEnum(t ir.TypeRef, r binRead, s binSlot) string {
++	e, _ := t.Named.(*ir.Enum)
++	if e == nil {
++		g.malformed(noDecl, g.at)
++		return ""
++	}
++	return fmt.Sprintf(*r.text, len(e.Members), fmt.Sprintf(s.set, fmt.Sprintf(r.stored, g.typeName(e))), s.site)
++}
++
++func (g *gen) binBool(_ ir.TypeRef, r binRead, s binSlot) string {
++	return fmt.Sprintf(declFormat, fmt.Sprintf(s.set, fmt.Sprintf(*r.text, s.value)))
++}
+diff --git a/internal/gen/cpp/binread.go b/internal/gen/cpp/binread.go
+new file mode 100644
+index 0000000..33aba0b
+--- /dev/null
++++ b/internal/gen/cpp/binread.go
+@@ -0,0 +1,56 @@
++package cppgen
++
++import (
++	_ "embed"
++	"strconv"
++	"strings"
++
++	"github.com/fantasim/canonlang/internal/ir"
++	"github.com/fantasim/canonlang/internal/types"
++)
++
++// The frame of a record reader (CODEGEN.md §7.5a).
++var (
++	//go:embed text/bin/read_open.txt
++	binReadOpenText string
++	//go:embed text/bin/read_close.txt
++	binReadCloseText string
++)
++
++// binReaders writes a reader per record class this package declares (CODEGEN.md §7.5a).
++func (g *gen) binReaders() {
++	for _, c := range g.declared() {
++		if c.rec != nil {
++			g.binReader(c.rec)
++		}
++	}
++}
++
++// binReader writes the reader of one record from a cursor: its bit area, then each field in declaration order (BINARY.md §4.5).
++func (g *gen) binReader(rec *ir.Record) {
++	var body strings.Builder
++	bits := 0
++	for _, f := range rec.Fields {
++		s := binSlot{set: g.binStore(f), site: strconv.Quote(f.Name)}
++		if f.Optional {
++			s.presence, bits = bits, bits+1
++		}
++		if f.Type.Kind == types.Bool {
++			s.value, bits = bits, bits+1
++		}
++		body.WriteString(g.binField(f, s))
++	}
++	name := g.typeName(rec)
++	g.c.printf(binReadOpenText, g.pl.AccessName(), g.pl.ReadName(name), name, max(bits, 1))
++	g.c.write(indented(body.String(), 1))
++	g.c.write(binReadCloseText)
++}
++
++// binStore is how a read value is stored into its field: through the field's member.
++func (g *gen) binStore(f *ir.Field) string {
++	m, err := g.member(f.Name)
++	if err != nil {
++		g.fail(err)
++	}
++	return outPrefix + m + binAssignValue
++}
+diff --git a/internal/gen/cpp/binread_test.go b/internal/gen/cpp/binread_test.go
+new file mode 100644
+index 0000000..1e32207
+--- /dev/null
++++ b/internal/gen/cpp/binread_test.go
+@@ -0,0 +1,32 @@
++package cppgen
++
++import (
++	"strings"
++	"testing"
++
++	"github.com/fantasim/canonlang/internal/ir"
++	"github.com/fantasim/canonlang/internal/types"
++)
++
++// TestBinFieldForms (P11 prototype, BINARY.md §4.5): a required Int, a Bool from its value bit, an optional Int under its presence bit.
++func TestBinFieldForms(t *testing.T) {
++	g := &gen{}
++	i32 := ir.TypeRef{Kind: types.Int, Bits: 32, Signed: true}
++	cases := []struct {
++		f    *ir.Field
++		s    binSlot
++		want string
++	}{
++		{&ir.Field{Name: "stackMax", Type: i32}, binSlot{set: "out.stackMax_ = %s", site: `"stackMax"`},
++			"if (!c.Int(std::numeric_limits<int32_t>::min(), std::numeric_limits<int32_t>::max(), w)) return c.At(\"stackMax\");\nout.stackMax_ = static_cast<int32_t>(w);\n"},
++		{&ir.Field{Name: "permanent", Type: ir.TypeRef{Kind: types.Bool}}, binSlot{set: "out.permanent_ = %s", value: 3},
++			"out.permanent_ = canon::bin::Bit(ba, 3);\n"},
++		{&ir.Field{Name: "price", Type: i32, Optional: true}, binSlot{set: "out.opt.set_price(%s)", site: `"price"`},
++			"if (canon::bin::Bit(ba, 0)) {\n    int64_t w = 0;\n"},
++	}
++	for _, c := range cases {
++		if got := g.binField(c.f, c.s); !strings.Contains(got, c.want) {
++			t.Errorf("%s: got\n%s\nwant it to hold\n%s", c.f.Name, got, c.want)
++		}
++	}
++}
+diff --git a/internal/gen/cpp/constants.go b/internal/gen/cpp/constants.go
+index 7eb3267..a2cb34c 100644
+--- a/internal/gen/cpp/constants.go
++++ b/internal/gen/cpp/constants.go
+@@ -20,6 +20,9 @@ const (
+ 	includeJSONFwd      = "#include <nlohmann/json_fwd.hpp>"
+ 	includeRuntime      = "#include \"" + runtimeFile + "\""
+ 	includeRuntimeJSON  = "#include \"" + runtimeJSONFile + "\""
++	binRuntimeFile      = "canon_runtime_bin.h"
++	includeRuntimeBin   = "#include \"" + binRuntimeFile + "\""
++	binAssignValue      = " = %s"
+ )
+ 
+ // Layout of the text.
+@@ -423,9 +426,6 @@ const (
+ 	slotPrefix         = "e_" // a pairs slot's locals of another package's record, apart from its reader's
+ 	slotLoopFormat     = "for (size_t s = 0; s < %d; ++s) {"
+ 	bitsOpenFormat     = "if (" + jsonDetail + "Bits(%s, dec, %s, %s, n)) {"
+-	bitsArrayFormat    = "constexpr %s bits[] = {%s};"
+-	bitsLoopFormat     = "for (%s m : bits) {"
+-	bitsTestFormat     = "if ((n & static_cast<uint64_t>(m)) != 0) %s.push_back(m);"
+ 	showFunc           = "Show"
+ 	vectorRowFormat    = bracedFormat + comma
+ 	showIntFormat      = "std::string Show(bool ok, %s v) { return ok ? std::to_string(v) : \"none\"; }\n"
+diff --git a/internal/gen/cpp/decode_wire.go b/internal/gen/cpp/decode_wire.go
+index 87e79de..6d178d8 100644
+--- a/internal/gen/cpp/decode_wire.go
++++ b/internal/gen/cpp/decode_wire.go
+@@ -2,6 +2,7 @@ package cppgen
+ 
+ import (
+ 	"cmp"
++	_ "embed"
+ 	"fmt"
+ 	"slices"
+ 	"strconv"
+@@ -11,6 +12,12 @@ import (
+ 	"github.com/fantasim/canonlang/internal/types"
+ )
+ 
++// bitsMaskText reads a closed enum's bit mask into its list, members by code (WIRE.md §5.4).
++var (
++	//go:embed text/bits_mask.txt
++	bitsMaskText string
++)
++
+ // pairsParents lists the decoders filling a record from `pairs:` slots: it befriends them.
+ func (g *gen) pairsParents() {
+ 	for _, c := range g.declared() {
+@@ -118,9 +125,7 @@ func (g *gen) decodeBits(depth int, src, key string, l leaf) {
+ 		g.c.linef(depth+1, openBitsLoopFormat, enum)
+ 		g.c.linef(depth+depthTwo, openBitsTestFormat, l.dst)
+ 	} else {
+-		g.c.linef(depth+1, bitsArrayFormat, enum, strings.Join(names, listSep))
+-		g.c.linef(depth+1, bitsLoopFormat, enum)
+-		g.c.linef(depth+depthTwo, bitsTestFormat, l.dst)
++		g.c.textf(depth+1, bitsMaskText, enum, strings.Join(names, listSep), l.dst)
+ 	}
+ 	g.c.linef(depth+1, closeBrace)
+ 	g.c.linef(depth, closeBrace)
+diff --git a/internal/gen/cpp/errors.go b/internal/gen/cpp/errors.go
+index bb3f0a8..a69d23a 100644
+--- a/internal/gen/cpp/errors.go
++++ b/internal/gen/cpp/errors.go
+@@ -187,13 +187,6 @@ const (
+ 
+ // Table fields (CODEGEN.md §4.2, §5.8; WIRE.md §5.7): a nested table is a canon::KeyedList of its rows by id, read from an object in file order.
+ const (
+-	tableEntriesFormat = "std::vector<" + jsonDetail + "TableEntry> tab%[1]d;"
+-	tableReadFormat    = "if (" + jsonDetail + "Table(%[1]s, dec, tab%[2]d)) {"
+-	tableRowsFormat    = "std::vector<%[1]s> tv%[2]d(tab%[2]d.size());"
+-	tableKeysLine      = "std::vector<std::string> tk%d;"
+-	tableLoopFormat    = "for (size_t ti%[1]d = 0; ti%[1]d < tab%[1]d.size(); ++ti%[1]d) {"
+-	tableRowPush       = "dec.Push(*tab%[1]d[ti%[1]d].key);"
+-	tableDecodeFormat  = "%[1]s(*tab%[2]d[ti%[2]d].row, dec, tv%[2]d[ti%[2]d]);"
+ 	tableIDFormat      = "tv%[1]d[ti%[1]d]." + idMember + " = *tab%[1]d[ti%[1]d].key;"
+ 	tableRetiredFormat = "tv%[1]d[ti%[1]d]." + retiredMember + " = tab%[1]d[ti%[1]d].retired;"
+ 	tableKeyPushFormat = "tk%[1]d.push_back(*tab%[1]d[ti%[1]d].key);"
+@@ -491,3 +484,6 @@ const (
+ 	gotoWord        = "goto"
+ 	labelMark       = ":"
+ )
++
++// binNoReader is a field kind the binary reader has no form for: stage E refuses it first.
++const binNoReader = "field %s: no binary read of its kind"
+diff --git a/internal/gen/cpp/gen.go b/internal/gen/cpp/gen.go
+index c8340e2..bb63958 100644
+--- a/internal/gen/cpp/gen.go
++++ b/internal/gen/cpp/gen.go
+@@ -50,6 +50,7 @@ type gen struct {
+ 	qualify      bool                    // this package's names written from the global namespace, as detail::<P>Make does (§5.14)
+ 	rowFriends   map[*ir.Record][]string // per row of another package's record, the classes whose decoders fill it (§5.9)
+ 	h, c         writer
++	bin          bool            // the data mode reads binary data files (CODEGEN.md §7.5a); P11 prototype switch
+ 	wireTables   map[string]bool // branch tables keyed by the wire, their ref key being an opened enum (CODEGEN.md §5.6)
+ 	afterNS      writer          // what follows the header's namespace: std::hash of an opened enum (CODEGEN.md §5.2)
+ 
+@@ -275,6 +276,9 @@ func (g *gen) source() []byte {
+ 		g.readerDecls()
+ 		g.detailDefinitions()
+ 	}
++	if g.bin {
++		g.binReaders()
++	}
+ 	body := g.c.String()
+ 	g.c = writer{}
+ 	g.c.line(detailOpen)
+@@ -289,6 +293,9 @@ func (g *gen) source() []byte {
+ 	out.linef(0, includeQuotedFormat, g.last+genHeaderSuffix)
+ 	out.blank()
+ 	var last []string // the runtime of a mode that decodes JSON, then the imports the code names and the header did not include
++	if g.bin {
++		last = append(last, includeRuntimeBin)
++	}
+ 	if !g.baked() {
+ 		last = append(last, includeRuntimeJSON)
+ 	}
+diff --git a/internal/gen/cpp/nested.go b/internal/gen/cpp/nested.go
+index f5864bf..e78eb10 100644
+--- a/internal/gen/cpp/nested.go
++++ b/internal/gen/cpp/nested.go
+@@ -1,6 +1,7 @@
+ package cppgen
+ 
+ import (
++	_ "embed"
+ 	"fmt"
+ 	"slices"
+ 
+@@ -121,19 +122,17 @@ func namedHolds(named ir.Type, fieldsHold func([]*ir.Field) bool) bool {
+ 	return false
+ }
+ 
++// nestedTableText opens a nested table's read: its entries, rows and keys, and decodes each row (WIRE.md §5.7).
++var (
++	//go:embed text/nested_table.txt
++	nestedTableText string
++)
++
+ // decodeNested reads a nested table: an object keyed by entry id, each row decoded as its record, with its key as its id and its `$retired` its retired flag (WIRE.md §5.7).
+ func (g *gen) decodeNested(depth int, src, key string, l leaf) {
+ 	rec := g.nestedRecord(l.t)
+ 	elem, d := g.rowClass(rec), depth
+-	g.c.linef(depth, pushFormat, key)
+-	g.c.linef(depth, tableEntriesFormat, d)
+-	g.c.linef(depth, tableReadFormat, src, d)
+-	g.c.linef(depth+1, tableRowsFormat, elem, d)
+-	g.c.linef(depth+1, tableKeysLine, d)
+-	g.c.linef(depth+1, tableLoopFormat, d)
+-	g.c.linef(depth+depthTwo, tableRowPush, d)
+-	g.c.linef(depth+depthTwo, tableDecodeFormat, g.decodeFunc(*l.t.Elem), d)
+-	g.c.linef(depth+depthTwo, popLine)
++	g.c.textf(depth, nestedTableText, key, d, src, elem, g.decodeFunc(*l.t.Elem))
+ 	if owner := g.owner(); owner != g.p.Name { // another package's table: its rows through their holder's hook (§5.14)
+ 		row := fmt.Sprintf(tableRowFormat, d)
+ 		base := fmt.Sprintf(moveFormat, g.rowBase(row, rec))
+diff --git a/internal/gen/cpp/text/bin/bool.txt b/internal/gen/cpp/text/bin/bool.txt
+new file mode 100644
+index 0000000..882e078
+--- /dev/null
++++ b/internal/gen/cpp/text/bin/bool.txt
+@@ -0,0 +1 @@
++canon::bin::Bit(ba, %d)
+\ No newline at end of file
+diff --git a/internal/gen/cpp/text/bin/duration.txt b/internal/gen/cpp/text/bin/duration.txt
+new file mode 100644
+index 0000000..44e059f
+--- /dev/null
++++ b/internal/gen/cpp/text/bin/duration.txt
+@@ -0,0 +1,3 @@
++int64_t ms = 0;
++if (!c.Duration(ms)) return c.At(%[2]s);
++%[1]s;
+diff --git a/internal/gen/cpp/text/bin/enum.txt b/internal/gen/cpp/text/bin/enum.txt
+new file mode 100644
+index 0000000..821db10
+--- /dev/null
++++ b/internal/gen/cpp/text/bin/enum.txt
+@@ -0,0 +1,3 @@
++std::size_t o = 0;
++if (!c.Ordinal(%[1]d, o)) return c.At(%[3]s);
++%[2]s;
+diff --git a/internal/gen/cpp/text/bin/float.txt b/internal/gen/cpp/text/bin/float.txt
+new file mode 100644
+index 0000000..7b4a3a8
+--- /dev/null
++++ b/internal/gen/cpp/text/bin/float.txt
+@@ -0,0 +1,3 @@
++%[1]s v = 0;
++if (!c.F%[4]d(v)) return c.At(%[3]s);
++%[2]s;
+diff --git a/internal/gen/cpp/text/bin/int.txt b/internal/gen/cpp/text/bin/int.txt
+new file mode 100644
+index 0000000..319882a
+--- /dev/null
++++ b/internal/gen/cpp/text/bin/int.txt
+@@ -0,0 +1,3 @@
++int64_t w = 0;
++if (!c.Int(std::numeric_limits<%[1]s>::min(), std::numeric_limits<%[1]s>::max(), w)) return c.At(%[3]s);
++%[2]s;
+diff --git a/internal/gen/cpp/text/bin/present.txt b/internal/gen/cpp/text/bin/present.txt
+new file mode 100644
+index 0000000..e471c1c
+--- /dev/null
++++ b/internal/gen/cpp/text/bin/present.txt
+@@ -0,0 +1,2 @@
++if (canon::bin::Bit(ba, %[1]d)) {
++%[2]s}
+diff --git a/internal/gen/cpp/text/bin/read_close.txt b/internal/gen/cpp/text/bin/read_close.txt
+new file mode 100644
+index 0000000..08d1b9d
+--- /dev/null
++++ b/internal/gen/cpp/text/bin/read_close.txt
+@@ -0,0 +1,2 @@
++    return true;
++}
+diff --git a/internal/gen/cpp/text/bin/read_open.txt b/internal/gen/cpp/text/bin/read_open.txt
+new file mode 100644
+index 0000000..524e82a
+--- /dev/null
++++ b/internal/gen/cpp/text/bin/read_open.txt
+@@ -0,0 +1,3 @@
++bool detail::%[1]s::%[2]s(canon::bin::Cursor& c, %[3]s& out) {
++    unsigned char ba[%[4]d] = {};
++    if (!c.Bits(%[4]d, ba)) return false;
+diff --git a/internal/gen/cpp/text/bin/string.txt b/internal/gen/cpp/text/bin/string.txt
+new file mode 100644
+index 0000000..3432454
+--- /dev/null
++++ b/internal/gen/cpp/text/bin/string.txt
+@@ -0,0 +1,3 @@
++std::string v;
++if (!c.Str(v)) return c.At(%[2]s);
++%[1]s;
+diff --git a/internal/gen/cpp/text/bits_mask.txt b/internal/gen/cpp/text/bits_mask.txt
+new file mode 100644
+index 0000000..dee06ea
+--- /dev/null
++++ b/internal/gen/cpp/text/bits_mask.txt
+@@ -0,0 +1,3 @@
++constexpr %[1]s bits[] = {%[2]s};
++for (%[1]s m : bits) {
++    if ((n & static_cast<uint64_t>(m)) != 0) %[3]s.push_back(m);
+diff --git a/internal/gen/cpp/text/nested_table.txt b/internal/gen/cpp/text/nested_table.txt
+new file mode 100644
+index 0000000..ba862c6
+--- /dev/null
++++ b/internal/gen/cpp/text/nested_table.txt
+@@ -0,0 +1,9 @@
++dec.Push(%[1]s);
++std::vector<canon::json::detail::TableEntry> tab%[2]d;
++if (canon::json::detail::Table(%[3]s, dec, tab%[2]d)) {
++    std::vector<%[4]s> tv%[2]d(tab%[2]d.size());
++    std::vector<std::string> tk%[2]d;
++    for (size_t ti%[2]d = 0; ti%[2]d < tab%[2]d.size(); ++ti%[2]d) {
++        dec.Push(*tab%[2]d[ti%[2]d].key);
++        %[5]s(*tab%[2]d[ti%[2]d].row, dec, tv%[2]d[ti%[2]d]);
++        dec.Pop();
+diff --git a/internal/gen/cpp/writer.go b/internal/gen/cpp/writer.go
+index 6090f34..b5f2f40 100644
+--- a/internal/gen/cpp/writer.go
++++ b/internal/gen/cpp/writer.go
+@@ -40,6 +40,22 @@ func (w *writer) lineAt(depth int, s string) {
+ 
+ func (w *writer) write(s string) { w.b.WriteString(s) }
+ 
++// textf writes a template filled with args, each of its lines indented at depth on top of its own.
++func (w *writer) textf(depth int, format string, args ...any) {
++	w.write(indented(fmt.Sprintf(format, args...), w.base+depth))
++}
++
++// indented prefixes every non-empty line of text with depth levels of indentation.
++func indented(text string, depth int) string {
++	lines := strings.SplitAfter(text, newline)
++	for i, l := range lines {
++		if strings.TrimSpace(l) != "" {
++			lines[i] = strings.Repeat(indentUnit, depth) + l
++		}
++	}
++	return strings.Join(lines, "")
++}
++
+ // size is the bytes written so far.
+ func (w *writer) size() int { return w.b.Len() }
+ 
+diff --git a/internal/ir/cppplan_foreign.go b/internal/ir/cppplan_foreign.go
+index b8968e2..a7ce1e4 100644
+--- a/internal/ir/cppplan_foreign.go
++++ b/internal/ir/cppplan_foreign.go
+@@ -115,3 +115,6 @@ func (pl *CppNamePlan) declareReaders(detail *nameScope) {
+ 		pl.renamed(detail, name, func() { pl.declareInner(detail, name, pl.foreign.classOrigin(c), nil) })
+ 	}
+ }
++
++// ReadName is the binary reader of class t, Read<T> (CODEGEN.md §7.5a).
++func (pl *CppNamePlan) ReadName(t string) string { return cppReadPrefix + t }
