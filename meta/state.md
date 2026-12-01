@@ -1,10 +1,11 @@
 # State — Canon compiler
 
 Updated: 2026-12-01. **v0.4.0, formulas and language 0.2** ([ADR-0027](decisions/0027-v04-formulas.md)) is tagged
-locally (`5992542a`), not pushed: every §23 step passed ([final acceptance](decisions/log-2026-12-01.md)),
+at `5992542a`, **pushed and published** on 2026-12-01 at Louis's request (GitHub release v0.4.0, Latest, 5
+archives + checksums): every §23 step passed ([final acceptance](decisions/log-2026-12-01.md)),
 DECISIONS 517-603, [reply](handoff/2026-12-01-canon-reply-v040.md), release notes for `gh release create --notes-file`
 in [handoff/2026-12-01-release-notes-v040.md](handoff/2026-12-01-release-notes-v040.md), `dist/` built and verified.
-**Louis pushes** `main` and the tags (v0.3.0 and v0.4.0); nothing is installed (0.3.0 stays in `~/.local/bin`).
+Nothing is installed: Louis installs 0.4.0 himself (0.3.0 stays in `~/.local/bin` until then).
 Compiler 0.4 reads `canon: "0.2"` only. Older releases: [releases.md](releases.md).
 `main` is the only branch (unmerged agent branches under `refs/archive/`).
 
@@ -15,7 +16,7 @@ Compiler 0.4 reads `canon: "0.2"` only. Older releases: [releases.md](releases.m
 GEN-TAUTOLOGY, TIDY-E9008, TIDY-EDITNITS, TIDY-FIXEDLOCALS, LOAD-LETPATHKEY, TIDY-NITS, TIDY-IR), CLEANUP and LANG-02;
 DECISIONS 598-602 written. Gates b39-b46 green; gates now run internal/ir and internal/gen/cpp alone
 (`/var/tmp/canon-v040/gate.sh`): under load both can exceed `make check`'s 30-minute timeout.
-**Now:** v0.4 is released (locally). Next: Louis pushes and publishes; Scripts' canon-bump moves the pin to v0.4.0 with
+**Now:** v0.4 is released. Next: Louis installs; Scripts' canon-bump moves the pin to v0.4.0 with
 Resource's one-line `canon: "0.2"`; v0.5 (binary data) is direction, ADR-0027 §24 lists what stays owed.
 **Resume from:** [log 12-01](decisions/log-2026-12-01.md).
 Earlier: [11-28](decisions/log-2026-11-28.md), [11-27](decisions/log-2026-11-27.md).
