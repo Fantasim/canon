@@ -15,11 +15,9 @@ releases: [releases.md](releases.md). `main` is the only branch (unmerged agent 
 GEN-TAUTOLOGY, TIDY-E9008, TIDY-EDITNITS, TIDY-FIXEDLOCALS, LOAD-LETPATHKEY, TIDY-NITS, TIDY-IR), CLEANUP and LANG-02;
 DECISIONS 598-602 written. Gates b39-b46 green; gates now run internal/ir and internal/gen/cpp alone
 (`/var/tmp/canon-v040/gate.sh`): under load both can exceed `make check`'s 30-minute timeout.
-**Now:** the §23 release: `make check` on clean `main`, the long gates one at a time (stress, fuzzers, progen-nightly,
-fuzz-formulas on 3 seeds, fuzz-reader, fma-scan, bench A/B, scale and conform benches), cross-platform, the 0.4.0
-candidate, the Resource dry run (RD_PATCH: Resource's `canon: "0.2"` and the `column` table reshape), release notes
-and the Sovereign reply. Louis pushes and tags.
-**Resume from:** [log 11-30](decisions/log-2026-11-30.md) (its last entries), then ADR-0027 §23.
+**Now:** the §23 release has passed steps 1-8 (final acceptance in [log 12-01](decisions/log-2026-12-01.md)); steps 9
+(tag v0.4.0 locally and `make dist`) and 11 (the Sovereign reply) follow. Louis pushes `main` and the tag.
+**Resume from:** [log 12-01](decisions/log-2026-12-01.md), then ADR-0027 §23 steps 9-11.
 Earlier: [11-28](decisions/log-2026-11-28.md), [11-27](decisions/log-2026-11-27.md).
 **Next for the Sovereign sessions:** the pin moved (Resource's pre-push and Scripts' `lib/canon_gate.sh` pin 0.2.0;
 Resource `23d54ac6`); the v0.3 reply's migrations remain (Go: wiki 5, monitoring 3, trello 2 sites; TS: admin 1,
