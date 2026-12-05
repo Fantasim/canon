@@ -1,0 +1,3 @@
+export function %[1]s(text: string): %[2]s {
+  return %[3]s(decParse(text, %[4]s, %[5]s));
+}

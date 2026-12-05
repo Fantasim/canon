@@ -102,3 +102,10 @@ const (
 	nextOneBig              = "1n"
 	canonF32OfBigName       = "canonF32OfBig"
 )
+
+// Failure texts the generated code reports (CODEGEN.md §5.13).
+const (
+	expectedNumber    = "expected a number"
+	unknownCaseFormat = "\"unknown case \" + %s"
+	unknownKindFormat = "unknown kind %d"
+)

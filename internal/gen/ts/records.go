@@ -1,12 +1,21 @@
 package tsgen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Generated text of two or more lines, read from text/.
+var (
+	//go:embed text/interface_format.txt
+	interfaceFormat string
+	//go:embed text/dependent_format.txt
+	dependentFormat string
 )
 
 // records writes records, variants and dependent types in declaration order (CODEGEN.md §2.7, §5.4–§5.6).

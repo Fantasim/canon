@@ -1,0 +1,6 @@
+  const %s = %s;
+  const %s = %s;
+  switch (%s) {
+%s    default:
+      return %s;
+  }

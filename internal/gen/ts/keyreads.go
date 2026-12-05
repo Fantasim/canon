@@ -1,11 +1,18 @@
 package tsgen
 
 import (
+	_ "embed"
 	"fmt"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Generated text of two or more lines, read from text/.
+var (
+	//go:embed text/key_fn_format.txt
+	keyFnFormat string
 )
 
 // keyHelpers writes, before the fn bodies that call them, the private helper of each distinct key read of the translated fns: one per value, path and form (CODEGEN.md §5.10; DECISIONS 531 (D-KEYREAD)).

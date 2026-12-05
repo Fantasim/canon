@@ -1,0 +1,2 @@
+export interface %s {
+%s}

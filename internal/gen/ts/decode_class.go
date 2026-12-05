@@ -1,12 +1,25 @@
 package tsgen
 
 import (
+	_ "embed"
 	"fmt"
 	"strconv"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Generated text of two or more lines, read from text/.
+var (
+	//go:embed text/reader_format.txt
+	readerFormat string
+	//go:embed text/variant_body_format.txt
+	variantBodyFormat string
+	//go:embed text/case_arm_format.txt
+	caseArmFormat string
+	//go:embed text/dependent_body_format.txt
+	dependentBodyFormat string
 )
 
 // reading is the statements of a reader so far: its locals, and the properties of the object it returns.

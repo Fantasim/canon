@@ -1,12 +1,27 @@
 package tsgen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Generated text of two or more lines, read from text/.
+var (
+	//go:embed text/public_decoder_format.txt
+	publicDecoderFormat string
+	//go:embed text/table_decoder_format.txt
+	tableDecoderFormat string
+	//go:embed text/foreign_row_format.txt
+	foreignRowFormat string
+	//go:embed text/parse_format.txt
+	parseFormat string
+	//go:embed text/value_decoder_format.txt
+	valueDecoderFormat string
 )
 
 // schemas writes each emitted value's schema constant: the fingerprint its data file must carry (CODEGEN.md §3.3, FINGERPRINT.md §2).

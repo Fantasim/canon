@@ -1,0 +1,4 @@
+{
+    const $o = decObject($x, $p);
+    return { ...%s($o, $p), id: %s, retired: decGet($o, "$retired") === undefined ? false : (decGet($o, "$retired") === true || decFail($p + ".$retired", "expected true")) };
+  }

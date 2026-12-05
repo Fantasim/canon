@@ -2,6 +2,7 @@ package tsgen
 
 import (
 	"cmp"
+	_ "embed"
 	"fmt"
 	"math"
 	"slices"
@@ -10,6 +11,14 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Generated text of two or more lines, read from text/.
+var (
+	//go:embed text/getter_format.txt
+	getterFormat string
+	//go:embed text/function_format.txt
+	functionFormat string
 )
 
 // fnSite is an export fn with what owns it: a record or case for a method, nothing for a package fn.

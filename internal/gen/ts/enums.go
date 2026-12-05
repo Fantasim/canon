@@ -1,12 +1,19 @@
 package tsgen
 
 import (
+	_ "embed"
 	"fmt"
 	"strconv"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Generated text of two or more lines, read from text/.
+var (
+	//go:embed text/open_functions_format.txt
+	openFunctionsFormat string
 )
 
 // enums writes every enum in declaration order: its union, and the Members and Names tables, and Codes for `@codes` (CODEGEN.md §5.2).

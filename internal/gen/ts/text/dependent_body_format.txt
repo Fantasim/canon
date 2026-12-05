@@ -1,0 +1,4 @@
+  switch ($disc) {
+%s    default:
+      return decFail($path, "no branch for this value");
+  }

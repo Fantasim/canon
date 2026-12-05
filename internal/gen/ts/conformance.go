@@ -14,6 +14,14 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
+// Generated text of two or more lines, read from text/.
+var (
+	//go:embed text/test_format.txt
+	testFormat string
+	//go:embed text/test_columns_format.txt
+	testColumnsFormat string
+)
+
 //go:embed text/canon_catch.ts.txt
 var canonCatchText string
 
