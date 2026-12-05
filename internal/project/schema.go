@@ -110,13 +110,13 @@ func (s *schema) canon(e *syntax.ProjectEntry) {
 		s.fail(diag.E1006.AtCanon(span))
 		return
 	}
-	m := versionPattern.FindStringSubmatch(text)
-	if m == nil {
+	if !versionPattern.MatchString(text) {
 		s.fail(diag.E1010.At(span, text))
 		return
 	}
-	major, errMajor := strconv.Atoi(m[majorGroup])
-	minor, errMinor := strconv.Atoi(m[minorGroup])
+	majorText, minorText, _ := strings.Cut(text, versionSep)
+	major, errMajor := strconv.Atoi(majorText)
+	minor, errMinor := strconv.Atoi(minorText)
 	v := Version{Major: major, Minor: minor}
 	if errMajor != nil || errMinor != nil || !v.Supported() {
 		s.unsupported = true

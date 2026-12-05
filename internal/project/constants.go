@@ -82,16 +82,10 @@ var absentRoot = [...]func(source.Span, string, string) *diag.Builder{
 }
 
 var (
-	versionPattern  = regexp.MustCompile(`^([0-9]+)\.([0-9]+)$`)
+	versionPattern  = regexp.MustCompile(`^(0\.[1-9][0-9]*|[1-9][0-9]*\.(0|[1-9][0-9]*))$`)
 	compilerPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$`)
 	languagePattern = regexp.MustCompile(`^[a-z]{2,3}(_[A-Z][a-z]{3})?(_[A-Z]{2})?$`)
 	drivePattern    = regexp.MustCompile(`^[A-Za-z]:`)
-)
-
-// The submatches of versionPattern.
-const (
-	majorGroup = 1
-	minorGroup = 2
 )
 
 // Paths (WIRE.md §2) and the file set scan (API.md O2).

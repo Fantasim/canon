@@ -5,6 +5,6 @@ project acme {
 }
 -- findings.txt --
 error[E1010]  project.canon:2:10
-  "canon" must be "MAJOR.MINOR", found "0.1.0"
+  "canon" must be "MAJOR.MINOR" with no leading zero and not 0.0, as "0.2", found "0.1.0"
 
 1 error, 0 warnings in 1 package (…)
