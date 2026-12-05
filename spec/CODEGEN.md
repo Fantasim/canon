@@ -104,7 +104,7 @@ in [§12](#12-diagnostics).
   `values`, `valuesTwice`, `valuesEmpty` or `kind`), though `optionTwice` still judges a repeat; its
   default namespace, which nothing writes, is not judged; a `defines` emit of a package that would
   write no `#define` (no public enum with `@cpp(defines:)` and at least one member, and no public
-  constant with it) is `E8009` `definesEmpty`, at the target word, once per package; a `values`
+  constant or `let` with it, DECISIONS 619) is `E8009` `definesEmpty`, at the target word, once per package; a `values`
   name in a `defines` emit is still recorded in the name index, unjudged (DECISIONS 275, 569).
   `out` is required for every target (`E8009` `missing` without it).
   Every segment of the project-relative path an `out` resolves to (its root's path included; for
