@@ -1,0 +1,57 @@
+TYPES.md §1, §12.6: only an unknown qualifier silences E3603. A known qualifier naming no case (`Shape.zz`), a qualifier naming another type (`K.num`) or a value (`items.ring`) stays E3603 beside an arm whose qualifier is unknown (`Zz.ring`, E2102 alone).
+-- a/a.canon --
+package a
+
+local variant Shape {
+  dot
+  ring {
+    radius: Int
+  }
+}
+
+local enum K { num, text }
+
+local record Item {
+  name: String
+}
+
+local let items: table Item = {}
+
+local fn knownQualifier(v: Shape) -> Int {
+  return match v {
+    dot => 0
+    Shape.zz => 1
+    Zz.ring => 2
+    _ => 3
+  }
+}
+
+local fn otherType(v: Shape) -> Int {
+  return match v {
+    dot => 0
+    K.num => 1
+    _ => 3
+  }
+}
+
+local fn valueQualifier(v: Shape) -> Int {
+  return match v {
+    dot => 0
+    items.ring => 1
+    _ => 3
+  }
+}
+-- findings.txt --
+error[E3603]  a/a.canon:21:5
+  Shape.zz is not a case of a.Shape
+
+error[E2102]  a/a.canon:22:5
+  unknown name Zz
+
+error[E3603]  a/a.canon:30:5
+  K.num is not a case of a.Shape
+
+error[E3603]  a/a.canon:38:5
+  items.ring is not a case of a.Shape
+
+4 errors, 0 warnings in 1 package (…)

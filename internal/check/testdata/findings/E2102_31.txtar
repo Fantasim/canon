@@ -1,0 +1,111 @@
+TYPES.md §1, §12.6; DECISIONS 603: a match arm whose qualifier is an unknown name (`Zz.ring =>`) is E2102 alone, as `v is Zz.ring` is (`isUnknown`): no E3603 stands on the unknown qualifier, in a match expression or statement, with a binder, on an enum, a Kind or an optional scrutinee, and in a type function's match (`armExpr`, `armStmt`, `armBinder`, `armEnum`, `armKind`, `armOptional`, `P`); the arm names no case, so its body reads the unsure some-case fact (`v.radius` is silent).
+-- a/a.canon --
+package a
+
+local variant Shape {
+  dot
+  ring {
+    radius: Int
+  }
+}
+
+local enum K { num, text }
+
+local record C {
+  s: Shape?
+}
+
+local record Ev {
+  k: K
+}
+
+local fn need(n: Int) -> Int {
+  return n
+}
+
+local fn armExpr(v: Shape) -> Int {
+  return match v {
+    dot => 0
+    Zz.ring => v.radius
+    _ => 2
+  }
+}
+
+local fn armStmt(v: Shape) -> Int {
+  var r = 0
+  match v {
+    dot => { r = 0 }
+    Zz.ring => { r = v.radius }
+    _ => { r = 2 }
+  }
+  return r
+}
+
+local fn armBinder(v: Shape) -> Int {
+  return match v {
+    dot => 0
+    Zz.ring(z) => z.radius
+    _ => 2
+  }
+}
+
+local fn armEnum(k: K) -> Int {
+  return match k {
+    num => 0
+    Zz.text => 1
+    _ => 2
+  }
+}
+
+local fn armKind(v: Shape) -> Int {
+  return match v.kind {
+    dot => 0
+    Zz.ring => 1
+    _ => 2
+  }
+}
+
+local fn armOptional(c: C) -> Int {
+  return match c.s {
+    none => 0
+    dot => 0
+    Zz.ring => need(c.s.radius)
+    _ => 2
+  }
+}
+
+local type P(e: Ev) = match e.k {
+  num => Int
+  Zz.text => String
+  _ => Never
+}
+
+local fn isUnknown(v: Shape) -> Bool {
+  return v is Zz.ring
+}
+-- findings.txt --
+error[E2102]  a/a.canon:27:5
+  unknown name Zz
+
+error[E2102]  a/a.canon:36:5
+  unknown name Zz
+
+error[E2102]  a/a.canon:45:5
+  unknown name Zz
+
+error[E2102]  a/a.canon:53:5
+  unknown name Zz
+
+error[E2102]  a/a.canon:61:5
+  unknown name Zz
+
+error[E2102]  a/a.canon:70:5
+  unknown name Zz
+
+error[E2102]  a/a.canon:77:3
+  unknown name Zz
+
+error[E2102]  a/a.canon:82:15
+  unknown name Zz
+
+8 errors, 0 warnings in 1 package (…)

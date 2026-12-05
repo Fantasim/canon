@@ -115,13 +115,9 @@ func (cov *coverage) resolve(p *syntax.Pattern) (int, *object) {
 	c, env := cov.c, cov.env
 	parts := p.Name.Parts
 	last := parts[len(parts)-1]
-	if len(parts) > 1 {
-		o := c.typeName(env, &syntax.QualifiedName{Bounds: p.Name.Bounds, Parts: parts[:len(parts)-1]})
-		if t := c.typeOfNameOrNil(env, o); t == nil || !types.Identical(t, qualifierType(cov.t)) {
-			c.report(env, diag.E3603.At(env.span(p), env.span(p), cov.kind(), cov.t))
-			cov.missed = true
-			return -1, nil
-		}
+	if len(parts) > 1 && !cov.qualifies(p) {
+		cov.missed = true
+		return -1, nil
 	}
 	for i, n := range cov.names {
 		if n == last.Name {
@@ -136,6 +132,20 @@ func (cov *coverage) resolve(p *syntax.Pattern) (int, *object) {
 	c.report(env, diag.E3603.At(env.span(p), env.span(p), cov.kind(), cov.t))
 	cov.missed = true
 	return -1, nil
+}
+
+// qualifies reports a qualifier naming the scrutinee's type; else E3603, none after E2102.
+func (cov *coverage) qualifies(p *syntax.Pattern) bool {
+	c, env := cov.c, cov.env
+	q := &syntax.QualifiedName{Bounds: p.Name.Bounds, Parts: p.Name.Parts[:len(p.Name.Parts)-1]}
+	unknown := c.lookupType(env, q.Parts[0].Name) == nil
+	if t := c.typeOfNameOrNil(env, c.typeName(env, q)); t != nil && types.Identical(t, qualifierType(cov.t)) {
+		return true
+	}
+	if !unknown {
+		c.report(env, diag.E3603.At(env.span(p), env.span(p), cov.kind(), cov.t))
+	}
+	return false
 }
 
 // qualifierType is the type a qualified pattern names: the variant for a Kind.

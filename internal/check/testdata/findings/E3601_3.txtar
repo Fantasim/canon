@@ -1,0 +1,37 @@
+TYPES.md §1, §12.6: an arm whose qualifier is unknown (`Zz.ring`, E2102) covers nothing, so a match that names no other arm for a member is still E3601, listing every member no arm covers, the one the unknown arm spells included (`missing`); with `_` it is E2102 alone (`wildcard`).
+-- a/a.canon --
+package a
+
+local variant Shape {
+  dot
+  ring {
+    radius: Int
+  }
+  box
+}
+
+local fn missing(v: Shape) -> Int {
+  return match v {
+    dot => 0
+    Zz.ring => 1
+  }
+}
+
+local fn wildcard(v: Shape) -> Int {
+  return match v {
+    dot => 0
+    Zz.ring => 1
+    _ => 2
+  }
+}
+-- findings.txt --
+error[E3601]  a/a.canon:12:10
+  match does not cover ring, box; add them or _
+
+error[E2102]  a/a.canon:14:5
+  unknown name Zz
+
+error[E2102]  a/a.canon:21:5
+  unknown name Zz
+
+3 errors, 0 warnings in 1 package (…)
