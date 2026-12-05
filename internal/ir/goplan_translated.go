@@ -9,7 +9,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// GoPure is a translated fn's Go names (CODEGEN.md §3.3, §5.10; CONFORMANCE.md §2.3, §7): its public method or function, its pure function (the public one at package level, unless a structured parameter splits them), its conformance test, the local of each read, parameter, `let`, `var` and loop variable by Canon name, the ok local of each read, then of each parameter ("" when not an optional scalar), and of each optional `let` or `var` by Canon name, and the vector struct's field of each read then parameter ("" for a structured parameter, which has no column) with the ok field of each read, then of each parameter.
+// GoPure is a translated fn's Go names (CODEGEN.md §3.3, §5.10; CONFORMANCE.md §2.3, §7): its public method or function, its pure function (the public one at package level, unless PublicApart splits them: a structured parameter, or a sized integer, Duration or optional of either as the result), its conformance test, the local of each read, parameter, `let`, `var` and loop variable by Canon name, the ok local of each read, then of each parameter ("" when not an optional scalar), and of each optional `let` or `var` by Canon name, and the vector struct's field of each read then parameter ("" for a structured parameter, which has no column) with the ok field of each read, then of each parameter.
 type GoPure struct {
 	Public, Pure, Test string
 	Locals             map[string]string
@@ -27,10 +27,10 @@ type GoPure struct {
 // Pure is a translated fn's names, nil for another fn or one the emit does not write.
 func (pl *GoNamePlan) Pure(fn *ExportFn) *GoPure { return pl.pures[fn] }
 
-// declarePure names a translated fn of the struct st (zero at package level): its pure function lowerCamel(st) + the public name and its test, both built on st's name (decision 213), then its locals and vector fields, each escaped once (CODEGEN.md §3.4; log-2026-09-24 "gen/go translated fns"). A package fn with a structured parameter has a public function apart from its pure goLowerFirst(public), escaped like a local (CODEGEN.md §5.10, DECISIONS 524 (D-STRUCTPARAM)).
+// declarePure names a translated fn of the struct st (zero at package level): its pure function lowerCamel(st) + the public name and its test, both built on st's name (decision 213), then its locals and vector fields, each escaped once (CODEGEN.md §3.4; log-2026-09-24 "gen/go translated fns"). A package fn PublicApart splits (a structured parameter; a sized integer, Duration or optional of either as the result) has a public function apart from its pure goLowerFirst(public), escaped like a local (CODEGEN.md §5.10, DECISIONS 524 (D-STRUCTPARAM), 644 (D-FNRESULT)).
 func (pl *GoNamePlan) declarePure(top *nameScope, origin string, fn *ExportFn, st goStruct) {
 	public := goExported(fn.Go, fn.Name)
-	split := st.goName() == "" && HasStructured(fn)
+	split := st.goName() == "" && PublicApart(fn)
 	pure := derivation{st.self, func() string {
 		if owner := st.goName(); owner != "" {
 			return goLowerFirst(owner) + public

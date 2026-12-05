@@ -83,7 +83,17 @@ func Structured(t TypeRef) bool {
 	return t.Kind == types.Record || t.Kind == types.Variant
 }
 
-// HasStructured reports a fn with a structured parameter, whose public function is apart from its pure one (CODEGEN.md §5.10).
+// HasStructured reports a fn with a structured parameter, whose public function is apart from its pure one (CODEGEN.md §5.10); PublicApart adds a package fn's result.
 func HasStructured(fn *ExportFn) bool {
 	return slices.ContainsFunc(fn.Params, func(p *Param) bool { return Structured(p.Type) })
+}
+
+// PublicApart reports that a translated package-level fn, the only kind the Go and C++ plans ask it of, has a public function apart from its pure one: it takes a structured parameter, or its result, unwrapped from an optional, is a sized integer or a Duration, which the public function returns as a getter of its type does (CODEGEN.md §5.10; DECISIONS 524 (D-STRUCTPARAM), 644 (D-FNRESULT)).
+func PublicApart(fn *ExportFn) bool {
+	t := fn.Result
+	if t.Kind == types.Optional && t.Elem != nil {
+		t = *t.Elem
+	}
+	sized := t.Kind == types.Int && (t.Bits != types.IntType.Bits || !t.Signed)
+	return HasStructured(fn) || sized || t.Kind == types.Duration
 }
