@@ -2048,7 +2048,7 @@ func (p *Project) LockCheck(ctx context.Context, packages ...string) (*CheckResu
 
 - **B3.** `Tests` are in (package, file, line) order. `Expect` is the source text of the `expect`
   statement, `Expected`/`Got` are canonical text forms (STD-06), both "" for a comparison with an
-  operand that is not a finite float (DECISIONS 679), `Findings` are the findings that were
+  operand that is not a finite float at its width (DECISIONS 679), `Findings` are the findings that were
   actually produced (for `fails`/`warns`).
 - **B4.** `LockCheck` evaluates only stable collections and what they depend on (LCK-03).
 - **B5.** `Check` holds the errors of phases 1–2 of every loaded package and of project.canon, and the warnings `canon check` reports for the run's selectors (the selected packages', project.canon's and a selected orphan directory's) (R2: the inactive layers' warnings too, counted by `--max-warnings`; their errors stay out, DECISIONS 472), and the run's own findings no test captures: `E3102` for a repeated `@codes` code, `E6004` for a refused stable amendment, and `W7101` (EVALUATION.md §10.5), with their summary (ADR-0004, DECISIONS 449). `Expect` is "" for what stopped or broke the test: one finding, or a poisoned read (`Poisoned`, its causes in `Cause`). `W7101` is `canon check`'s: a header both runs read is counted by the prefixes `check` reads it with, so skips only a test's own `load.defines` prefix makes are not counted; a header only the tests read reports the tests' `W7101`. Past `MaxFindings` in a package, the static block keeps the first in F2 order of what each run kept, which can differ from the findings one run would keep; its counts are exact (F7).

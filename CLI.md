@@ -379,8 +379,9 @@ The layout is exact (the second failure is `pipeline`'s test with `healFor` brok
   - `expect a == b`: `expected: <b>` then `got: <a>`; any other comparison `a op b`:
     `expected: <op> <b>` then `got: <a>`; any other Boolean: `got: false`. Values are written in
     their canonical text form (STDLIB.md §9). A comparison with an operand that is not a finite
-    float at its width writes neither line, and in JSON both are `""`; the overflow's finding shows
-    where it was produced: a `got:` line of this expect, or its own line before (DECISIONS 679);
+    float at its width writes neither line, and in JSON both are `""`; the overflow's finding is a
+    `got:` line of this expect or, when produced before it, its own line after the failing
+    `expect`s (below) (DECISIONS 679);
   - `fails`/`warns`: `got: no finding`, or one line `got: <severity>[<CODE>]  <message>` per
     finding the subject produced, in F2 order (API.md §4.1);
   - `passes`: one line `got: <severity>[<CODE>]  <message>` per finding produced;

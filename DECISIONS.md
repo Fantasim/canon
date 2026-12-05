@@ -8180,8 +8180,8 @@ round 2", "PS1 review", "PS2 round 2"):
      ninth of the constants of one written line by line (measured 3 against about 28). Extends 25,
      26 and 136.
 
-679. **A comparison `expect` with an operand that is not a finite float writes neither operand (CLI.md
-     §3.5, EVALUATION.md §10.3; ADR-0028 §12.10).** When either operand of a failing comparison is a
+679. **A comparison `expect` with an operand that is not a finite float writes neither operand
+     (CLI.md §3.5, EVALUATION.md §10.3; ADR-0028 §12.10).** When either operand of a failing comparison is a
      float that is not finite at its width (a `Float32` overflow kept past `E3202`, TYPES.md §7.3),
      `canon test` writes neither the `expected:` nor the `got:` line; in JSON both texts are `""`.
      The overflow's finding shows where it was produced: a `got:` line of this expect, or its own
