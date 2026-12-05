@@ -125,22 +125,31 @@ func causeOf(err error) diag.Kind {
 // reports E7007 for every unrecognized extension; the extension is the match's own, not its
 // link target's. forcedJSON (an explicit `format: json`) skips both: every match reads as json.
 func (l *Loader) checkFormats(matches []matchFile, forcedJSON bool, req Request) (bool, error) {
-	if forcedJSON {
-		return true, nil
-	}
-	for _, m := range matches {
-		if f := types.FormatOfPath(m.Display); f == types.FormatCSV || f == types.FormatText {
-			return false, unsupported(causeDirFileFormat)
+	if !forcedJSON {
+		for _, m := range matches {
+			if f := types.FormatOfPath(m.Display); f == types.FormatCSV || f == types.FormatText {
+				return false, unsupported(causeDirFileFormat)
+			}
 		}
 	}
 	ok := true
 	for _, m := range matches {
-		if types.FormatOfPath(m.Display) == types.FormatUnknown {
-			diag.E7007.At(req.Span, m.Display).Report(req.Bag)
-			ok = false
-		}
+		ok = reportMatchFormat(m, forcedJSON, req) && ok
 	}
 	return ok, nil
+}
+
+// reportMatchFormat is false after m's E7007, binaryData before unknown (WIRE.md §6.2).
+func reportMatchFormat(m matchFile, forcedJSON bool, req Request) bool {
+	switch {
+	case strings.HasSuffix(m.Display, types.BinaryDataExt):
+		diag.E7007.AtBinaryData(req.Span, m.Display).Report(req.Bag)
+	case !forcedJSON && types.FormatOfPath(m.Display) == types.FormatUnknown:
+		diag.E7007.AtUnknown(req.Span, m.Display).Report(req.Bag)
+	default:
+		return true
+	}
+	return false
 }
 
 // readFiles parses every match, at applied to each when given (WIRE.md §6.5, §6.3).

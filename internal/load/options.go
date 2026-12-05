@@ -1,6 +1,8 @@
 package load
 
 import (
+	"strings"
+
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/jsonsrc"
 	"github.com/fantasim/canonlang/internal/syntax"
@@ -157,14 +159,18 @@ func formatText(form string, format types.LoadFormat) string {
 func detectFormat(display string, req Request) (types.LoadFormat, bool) {
 	f := types.FormatOfPath(display)
 	if f == types.FormatUnknown {
-		diag.E7007.At(req.Span, display).Report(req.Bag)
+		diag.E7007.AtUnknown(req.Span, display).Report(req.Bag)
 		return types.FormatUnknown, false
 	}
 	return f, true
 }
 
-// resolveCallFormat is c's format: c.format's symbol if given, else display's extension (WIRE.md §6.2).
+// resolveCallFormat is c's format, a .cbin path refused first, then c.format, else display's extension (WIRE.md §6.2).
 func resolveCallFormat(c parsedCall, display string, req Request) (types.LoadFormat, bool) {
+	if strings.HasSuffix(display, types.BinaryDataExt) {
+		diag.E7007.AtBinaryData(req.Span, display).Report(req.Bag)
+		return types.FormatUnknown, false
+	}
 	if c.format != nil {
 		f := types.FormatNamed(*c.format)
 		if f == types.FormatUnknown {
