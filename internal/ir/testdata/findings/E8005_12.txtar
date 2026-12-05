@@ -7,18 +7,18 @@ record Thing {
   /// One code.
   fooBar: Int @stable @cpp(name: "GetOne")
   /// Another code.
-  foo_bar: Int @stable @cpp(name: "GetTwo")
+  foo_bar: String @stable @cpp(name: "GetTwo")
 }
 
 /// The things.
 let things: stable table Thing = {
-  x { fooBar: 1, foo_bar: 2 }
+  x { fooBar: 1, foo_bar: "b" }
 }
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
 -- a.things.json --
-{ "x": { "fooBar": 1, "foo_bar": 2 } }
+{ "x": { "fooBar": 1, "foo_bar": "b" } }
 -- findings.txt --
 error[E8005]  a/a.canon:8:3
   cpp: FindByFooBar is generated for both a.Thing.fooBar and a.Thing.foo_bar, and @cpp(name:) renames neither; rename one of them in Canon

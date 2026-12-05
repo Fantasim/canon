@@ -8,12 +8,12 @@ record Thing {
   /// One code.
   foo_bar: Int @stable
   /// Another code.
-  fooBar: Int @stable
+  fooBar: String @stable
 }
 
 /// The things.
 let things: stable table Thing = {
-  one { foo_bar: 1, fooBar: 2 }
+  one { foo_bar: 1, fooBar: "b" }
 }
 
 emit ts { out: "@features/a/a.ts" }

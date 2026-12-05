@@ -1,11 +1,12 @@
 LOCK.md §4.2: a table with two @stable fields, both locked; the second field's value changes, and
-only that field reports it.
+only that field reports it. rank is a String, so that code is the one integer @stable field (E6003
+`codes`, DECISIONS 619).
 -- p/canon.lock --
 # canon.lock v1
 field  p.statuses.code  1  open
 field  p.statuses.code  2  done
-field  p.statuses.rank  10  open
-field  p.statuses.rank  20  done
+field  p.statuses.rank  "a"  open
+field  p.statuses.rank  "b"  done
 table  p.statuses  done
 table  p.statuses  open
 -- p/p.canon --
@@ -16,15 +17,15 @@ record Status {
   /// Its code on the wire.
   code: UInt16 @stable
   /// Its rank, also kept forever.
-  rank: UInt16 @stable
+  rank: String @stable
 }
 
 let statuses: stable table Status = {
-  open { code: 1, rank: 10 }
-  done { code: 2, rank: 30 }
+  open { code: 1, rank: "a" }
+  done { code: 2, rank: "c" }
 }
 -- findings.txt --
 error[E6002]  p/p.canon:13:25
-  stable value rank of "done" changed from 20 to 30
+  stable value rank of "done" changed from "b" to "c"
 
 1 error, 0 warnings in 1 package (…)
