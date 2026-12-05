@@ -84,10 +84,11 @@ const (
 
 // Depths below a keyed list and a stable root, PathError.Seg at the root, a layer file suffix, path marks.
 const (
-	keyDepth, stableDepth, rootSeg = 2, 2, -1
-	layerFileSuffix                = ".layer.canon"
-	rootMark                       = '@'
-	pathSep                        = "/"
+	keyDepth, stableDepth = 2, 2
+	rootSeg               = -1
+	layerFileSuffix       = ".layer.canon"
+	rootMark              = '@'
+	pathSep               = "/"
 )
 
 // itemOps take out, move or rename an item of their target's collection (starRow).
@@ -207,7 +208,6 @@ const (
 const (
 	fmtPosition, fmtLine, annotationMark     = "%s:%d:%d", "%s:%d", "@"
 	jsonArgPath, jsonArgPairs, jsonArgInline = "path", "pairs", "inline"
-	jsonArgKey, jsonArgName                  = "key", "name"
 )
 
 // loadsData are the loads that read data (API.md E34).
@@ -272,6 +272,9 @@ const (
 	mCase
 	mName
 )
+
+// The member names of an operation's JSON form that other names here do not spell (API.md §8.8).
+const opPathName, opKeyName, opNameName = "path", "key", "name"
 
 // The entries of jsonMembers, in the order the JSON form writes them.
 const (
