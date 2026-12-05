@@ -55,7 +55,7 @@ type Input struct {
 }
 
 // Renderer renders view templates (VIEWMODEL.md 9.2) in the source language (lang "") or in a
-// translation's.
+// translation's; not safe for concurrent use: the renderers At makes share its caches.
 type Renderer struct {
 	ctx  context.Context
 	in   Input
