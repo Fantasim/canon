@@ -469,3 +469,14 @@ const (
 	okFormat           = "%s.ok"
 	showOptionalFormat = "(%s ? %s : std::string(\"none\")).c_str()"
 )
+
+// The standard-header table's patterns and the word test (ADR-0028 §13.2, CODEGEN.md §2.7).
+const (
+	wordBoundary = `\b`
+	groupOpen    = "(?:"
+	groupClose   = ")"
+	altSep       = "|"
+	optionalMark = "?"
+	regexpMeta   = `\.+*?()[]{}|^$`
+	wordBytes    = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz"
+)

@@ -23,6 +23,8 @@ var (
 	errWidth = fmt.Errorf("%w: a float width", ErrMalformed)
 	// errFloatNode is a float node the IR never builds: `%` at binary32 (E3007), a Convert or a `??` width change that is not float to float (DECISIONS 534).
 	errFloatNode = fmt.Errorf("%w: a float node", ErrMalformed)
+	// errStdPattern is a std_headers.txt row that is not literals, (?:a|b) groups and single optional characters between word boundaries (embedded data, ADR-0028 §13.2).
+	errStdPattern = errors.New("cppgen: std_headers.txt pattern")
 )
 
 // notFiniteError is errNotFinite for one float: its value, the width of its slot and the item being written.
@@ -58,6 +60,7 @@ func (e *widthError) Unwrap() error { return errWidth }
 const (
 	notFiniteFormat     = "%v: %v is no finite value of binary%d, at %s"
 	widthMismatchFormat = "%v: a binary%d float where a binary%d one is expected, at %s"
+	stdPatternFormat    = "%w: %s"
 	floatNodeFormat     = "%w: expression %T in %s"
 	floatOpFormat       = "%w: binary32 operator %d in %s"
 )
