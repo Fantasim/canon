@@ -370,7 +370,7 @@ func TestRefusedJSONCodes(t *testing.T) {
 	})
 }
 
-// TYPES.md §1, §7.5, DECISIONS 215, 656: a string literal the lexer rejects, left of `==`, is the error type, so the other operand reports nothing: the lexer's finding alone.
+// TYPES.md §1, §7.5, DECISIONS 364, 427, 656: a string literal the lexer rejects, left of `==`, is the error type, so the other operand reports nothing: the lexer's finding alone.
 func TestLexErrorLeftOfComparison(t *testing.T) {
 	runCascades(t, []cascadeCase{
 		{"an empty list", "local let b: Bool = \"\\q\" == []\n", diag.E1109.Def()},
