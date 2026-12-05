@@ -25,6 +25,9 @@ func (c *checker) coalesce(env *env, e *syntax.BinaryExpr, want types.Type) type
 		return c.synth(env, e.Y)
 	}
 	elem := optElem(ta)
+	if _, isNone := inner(e.Y).(*syntax.NoneLit); isNone { // `none` makes the whole T? (DECISIONS 657)
+		return coalesced(c.expr(env, e.Y, optionalOf(elem)), elem)
+	}
 	return coalesced(c.fallback(env, e.Y, elem), elem)
 }
 

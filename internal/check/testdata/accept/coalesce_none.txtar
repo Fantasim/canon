@@ -1,0 +1,55 @@
+DECISIONS 657: without an expected type, `a ?? none` and `a?.b ?? none` are `T?`, as is `a ?? b` with `b: T?`; a literal right operand keeps its typing (`u ?? 3` with `u: UInt8?` is `UInt8`); the value is none when `a` is none, `a`'s value otherwise.
+-- a/a.canon --
+package a
+
+local record R {
+  b: Int
+}
+
+local let a: Int? = 5
+
+local let gone: Int? = none
+
+local let r: R? = R { b: 2 }
+
+local let noR: R? = none
+
+local let u: UInt8? = 7
+
+local let o: Int? = 4
+
+local let x = a ?? none
+
+local let xGone = gone ?? none
+
+local let z = r?.b ?? none
+
+local let zGone = noR?.b ?? none
+
+local let paren = a ?? (none)
+
+local let w = u ?? 3
+
+local let narrow: UInt8 = w
+
+local let v = a ?? o
+
+local let vGone = gone ?? o
+
+local fn pick(p: Int?) -> Int? {
+  let y = p ?? none
+  return y
+}
+
+test "a ?? none is a's value, none when a is none" {
+  expect x == 5
+  expect xGone == none
+  expect z == 2
+  expect zGone == none
+  expect paren == 5
+  expect w == 7
+  expect v == 5
+  expect vGone == 4
+  expect pick(3) == 3
+  expect pick(none) == none
+}

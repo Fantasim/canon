@@ -11,7 +11,6 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/source"
 	"github.com/fantasim/canonlang/internal/syntax"
-	"github.com/fantasim/canonlang/internal/testkit/golden"
 )
 
 const mathCase = "testdata/accept/math_types.txtar"
@@ -275,18 +274,5 @@ func checkFacts(t *testing.T, f *syntax.File, info *check.Info, want []float32Fa
 // checkMathCase checks the accept case and returns its file and Info.
 func checkMathCase(t *testing.T) (*syntax.File, *check.Info) {
 	t.Helper()
-	cases, err := golden.Load(mathCase)
-	if err != nil {
-		t.Fatal(err)
-	}
-	fs := &source.FileSet{}
-	parse := diag.NewBag(fs, "")
-	data := cases[0].Archive.Files[0]
-	src, err := fs.Add(data.Name, "/"+data.Name, data.Data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	f := syntax.Parse(src, syntax.FileSource, parse)
-	prog := check.Check(context.Background(), exampleProject(), []*syntax.File{f}, check.Bags{}, literalFolder{})
-	return f, prog.Info
+	return checkAcceptCase(t, mathCase)
 }

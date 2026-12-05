@@ -1,15 +1,11 @@
 package check_test
 
 import (
-	"context"
 	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/check"
-	"github.com/fantasim/canonlang/internal/diag"
-	"github.com/fantasim/canonlang/internal/source"
 	"github.com/fantasim/canonlang/internal/syntax"
-	"github.com/fantasim/canonlang/internal/testkit/golden"
 )
 
 const float32Case = "testdata/accept/float32_types.txtar"
@@ -236,20 +232,7 @@ func TestFloat32BoundText(t *testing.T) {
 // checkFloat32Case checks the accept case and returns its file and Info.
 func checkFloat32Case(t *testing.T) (*syntax.File, *check.Info) {
 	t.Helper()
-	cases, err := golden.Load(float32Case, golden.Expected(findingsFile))
-	if err != nil {
-		t.Fatal(err)
-	}
-	fs := &source.FileSet{}
-	parse := diag.NewBag(fs, "")
-	data := cases[0].Archive.Files[0]
-	src, err := fs.Add(data.Name, "/"+data.Name, data.Data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	f := syntax.Parse(src, syntax.FileSource, parse)
-	prog := check.Check(context.Background(), exampleProject(), []*syntax.File{f}, check.Bags{}, literalFolder{})
-	return f, prog.Info
+	return checkAcceptCase(t, float32Case)
 }
 
 // exprIn is the first expression, in source order, of the value of let name written text.
