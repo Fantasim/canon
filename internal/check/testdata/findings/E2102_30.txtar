@@ -1,0 +1,25 @@
+TYPES.md §1, CODEGEN.md §2.1, DECISIONS 364, 427, 619: the error type produces no further diagnostics, so open names a public table let whose type is in error (others), or whose element's @stable field is (tiers, the field CodeField skips), with no E8009 open or openTable: only the unknown names are reported.
+-- a/a.canon --
+package a
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8Typo @stable
+}
+
+/// The tiers.
+let tiers: stable table Tier = {}
+
+/// The others.
+let others: stable table Missing = {}
+
+emit go { out: "@sovcommon/a", mode: types, open: [tiers, others] }
+-- findings.txt --
+error[E2102]  a/a.canon:6:9
+  unknown name UInt8Typo
+
+error[E2102]  a/a.canon:13:26
+  unknown name Missing
+
+2 errors, 0 warnings in 1 package (…)

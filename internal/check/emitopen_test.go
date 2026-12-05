@@ -30,3 +30,38 @@ emit go { out: "@sovcommon/a", mode: types, open: [tiers] }
 		t.Errorf("Occurrences(tiers) = %q, want %q", got, want)
 	}
 }
+
+// TYPES.md §1, DECISIONS 275, 364 and 427: a public let in error named by `open` gets no E8009 (the error type produces no further diagnostics) and is still recorded in the name index.
+func TestOpenInErrorIndexed(t *testing.T) {
+	prog, files, out := checkSet(t, [][2]string{{"a/a.canon", `package a
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8Typo @stable
+}
+
+/// The tiers.
+let tiers: stable table Tier = {}
+
+/// The others.
+let others: stable table Missing = {}
+
+emit go { out: "@sovcommon/a", mode: types, open: [tiers, others] }
+`}})
+	if strings.Contains(out, "open of emit") || !strings.Contains(out, "unknown name UInt8Typo") || !strings.Contains(out, "unknown name Missing") {
+		t.Fatalf("want the two unknown names alone, got:\n%s", out)
+	}
+	for _, n := range []struct {
+		name string
+		want []string
+	}{
+		{"tiers", []string{"a/a.canon:10:5 decl code tiers", "a/a.canon:15:52 emit-values code tiers"}},
+		{"others", []string{"a/a.canon:13:5 decl code others", "a/a.canon:15:59 emit-values code others"}},
+	} {
+		o := declNamed(t, prog, files, declAt{"a/a.canon", n.name, 1})
+		if got := occText(prog.Occurrences(o)); !slices.Equal(got, n.want) {
+			t.Errorf("Occurrences(%s) = %q, want %q", n.name, got, n.want)
+		}
+	}
+}
