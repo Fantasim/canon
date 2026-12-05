@@ -22,3 +22,4 @@ unruled (ADR-0028 §16).
 | 14 | 2026-12-05 | S1 review | CODEGEN.md names `canonFromCode`/`canonLive` before §8.2 defines them (held) | GEN-TS-CODED (its reviewer confirms the references) |
 | 15 | 2026-12-05 | S1 review | BINARY.md l.17 cites CONFORMANCE.md §9 before it exists (held) | GOLDEN-BINVERDICT (its reviewer confirms) |
 | 16 | 2026-12-05 | SYNTAX-DEFINESLET | an `internal/ir` E1118 txtar: `@cpp(defines:)` on a `local let` | IR-CODED |
+| 17 | 2026-12-05 | TYPES-CODEFIELD review | IMPLEMENTATION-PLAN §4.2's `CodeField` comment could state the two-fields ruling (the first in field order, log-2026-12-05) | out: the code's comment and test carry it; §4.2's comment already says "the @stable integer field"; spec text unchanged (no DECISIONS item: a recovery after E6003, not a rule) |
