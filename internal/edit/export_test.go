@@ -173,6 +173,7 @@ const (
 	WayData, WayLoad, WayLiteral, WayNoLayer = wayData, wayLoad, wayLiteral, wayNoLayer
 	WayFiles, WayOneFile, WayPathOrder       = wayFiles, wayOneFile, wayPathOrder
 	WayFix                                   = wayFix
+	WayRenameKey                             = wayRenameKey
 	DetailCaseLacks                          = detailCaseLacks
 )
 

@@ -401,7 +401,7 @@ func (a *applier) placeRenamed(places []pendingPlace) error {
 	if err := a.settle(); err != nil {
 		return err
 	}
-	w := newWork()
+	w := newWork() // a move changes no byte, so its file stays as the rename's commit normalized it (M9)
 	for _, pl := range places {
 		if err := a.placeOne(w, pl); err != nil {
 			return err
@@ -410,26 +410,29 @@ func (a *applier) placeRenamed(places []pendingPlace) error {
 	return a.commit(w)
 }
 
-// placeOne adds to w the move of pl's file to the path its template gives the renamed item: a path
-// it cannot expand refuses the Rename (ErrBadValue, N2), and so does a taken one (N3) or one a
-// load.dir would not read (readAt; DECISIONS 591).
+// placeOne adds to w the move of pl's file to the path its template gives the renamed item, none when
+// its root has no value (E19, L7); a path it cannot expand (ErrBadValue, N2), a taken one (N3) or one
+// a load.dir would not read (readAt; DECISIONS 591) refuses the Rename.
 func (a *applier) placeOne(w *work, pl pendingPlace) error {
 	p, err := Parse(pl.path)
 	if err != nil {
 		return err
 	}
 	res, err := a.snap.open(p)
-	if err != nil {
+	switch {
+	case poisonedRoot(err):
+		return nil
+	case err != nil:
 		return err
 	}
 	rec, isRec := res.Target.(*value.Record)
 	let, isLet := res.root.obj.Decl().(*syntax.LetDecl)
-	if !isRec || !isLet {
-		return ErrBadOp
+	tpl, ok := fileTemplate{}, false
+	if isLet {
+		tpl, ok = a.snap.fileTemplate(let)
 	}
-	tpl, ok := a.snap.fileTemplate(let)
-	if !ok {
-		return ErrBadOp
+	if !isRec || !ok {
+		return errUnplaced // a pending place is an @files entry's (moveByTemplate)
 	}
 	r := &renaming{x: &opCtx{a: a, res: res, w: w}, to: pl.to}
 	rel, err := r.x.expand(tpl, rec, pl.to)

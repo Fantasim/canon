@@ -126,6 +126,7 @@ var (
 
 	errUndoUnverified = errors.New("no Undo found that restores every value")
 	errNoMethodHost   = errors.New("edit host runs no @files method")
+	errUnplaced       = errors.New("renamed item is no @files entry")
 )
 
 // How a refused @files method segment is named (API.md N2; DECISIONS 570): `<m>()` its Got,
