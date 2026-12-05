@@ -1,0 +1,8 @@
+GRAMMAR.md §8.3, DECISIONS 619: @cpp(defines:) stands on a public let (a coded stable table's); the syntax layer reports no E1118 there. A local let is judged by ir (E1118, GRAMMAR.md §8.3).
+-- a/a.canon --
+package a
+
+@cpp(defines: "A_")
+let t = 1
+-- findings.txt --
+0 errors, 0 warnings in 1 package (…)
