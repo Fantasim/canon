@@ -4,6 +4,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/fantasim/canonlang/internal/ir"
 )
 
 // local matches a numbered local of the generated decoders.
@@ -34,14 +36,14 @@ func generatedSource(files map[string][]byte) string {
 func TestGoRangeImpliedSidesWriteNoCompare(t *testing.T) {
 	src := generatedSource(generateData(t, rangePackage()))
 	cases := []struct{ message, guard string }{
-		{"expected a value in 0..=255", ""},
-		{"expected a value in 0..=300", "if !(int64(v) >= 0) {"},
-		{"expected a value in ..=0.1", "if !(float64(v) <= 0.10000000149011612) {"},
-		{"expected a value in 0..1", "if !(v >= 0 && v < 1) {"},
-		{"expected a value in 1s..=1h", "if !(v.Milliseconds() >= 1000 && v.Milliseconds() <= 3600000) {"},
-		{"expected a value in 1s..=2s", "if !(v.Milliseconds() >= 1000 && v.Milliseconds() <= 2000) {"},
-		{"expected a byte length in 1..=4", "if !(int64(len(v)) >= 1 && int64(len(v)) <= 4) {"},
-		{"expected an element count in ..=3", "if !(int64(v.Len()) <= 3) {"},
+		{ir.FailValue + "0..=255", ""},
+		{ir.FailValue + "0..=300", "if !(int64(v) >= 0) {"},
+		{ir.FailValue + "..=0.1", "if !(float64(v) <= 0.10000000149011612) {"},
+		{ir.FailValue + "0..1", "if !(v >= 0 && v < 1) {"},
+		{ir.FailValue + "1s..=1h", "if !(v.Milliseconds() >= 1000 && v.Milliseconds() <= 3600000) {"},
+		{ir.FailValue + "1s..=2s", "if !(v.Milliseconds() >= 1000 && v.Milliseconds() <= 2000) {"},
+		{ir.FailBytes + "1..=4", "if !(int64(len(v)) >= 1 && int64(len(v)) <= 4) {"},
+		{ir.FailCount + "..=3", "if !(int64(v.Len()) <= 3) {"},
 	}
 	for _, c := range cases {
 		got := guardOf(src, c.message)

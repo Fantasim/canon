@@ -61,15 +61,15 @@ func TestRangeFailure(t *testing.T) {
 		t    *ir.TypeRef
 		want string
 	}{
-		{intLevel(ints(0, 5, true, true, true)), "expected a value in 0..=5"},
-		{intLevel(ints(-5, 0, true, false, false)), "expected a value in -5.."},
-		{level(types.Float, 64, true, floats(0, 1, true, true, false)), "expected a value in 0..1"},
-		{level(types.Float, 32, true, floats(float64(float32(0.01)), 64, true, true, true)), "expected a value in 0.01..=64"},
-		{level(types.Duration, 0, false, ints(1000, 3600000, true, true, true)), "expected a value in 1s..=1h"},
-		{level(types.String, 0, false, ints(1, 8, true, true, true)), "expected a byte length in 1..=8"},
-		{level(types.List, 0, false, ints(0, 500, false, true, true)), "expected an element count in ..=500"},
-		{level(types.Map, 0, false, ints(1, 0, true, false, false)), "expected an element count in 1.."},
-		{level(types.DepMap, 0, false, ints(0, 3, false, true, false)), "expected an element count in ..3"},
+		{intLevel(ints(0, 5, true, true, true)), ir.FailValue + "0..=5"},
+		{intLevel(ints(-5, 0, true, false, false)), ir.FailValue + "-5.."},
+		{level(types.Float, 64, true, floats(0, 1, true, true, false)), ir.FailValue + "0..1"},
+		{level(types.Float, 32, true, floats(float64(float32(0.01)), 64, true, true, true)), ir.FailValue + "0.01..=64"},
+		{level(types.Duration, 0, false, ints(1000, 3600000, true, true, true)), ir.FailValue + "1s..=1h"},
+		{level(types.String, 0, false, ints(1, 8, true, true, true)), ir.FailBytes + "1..=8"},
+		{level(types.List, 0, false, ints(0, 500, false, true, true)), ir.FailCount + "..=500"},
+		{level(types.Map, 0, false, ints(1, 0, true, false, false)), ir.FailCount + "1.."},
+		{level(types.DepMap, 0, false, ints(0, 3, false, true, false)), ir.FailCount + "..3"},
 		{level(types.Bool, 0, false, ints(0, 3, false, true, false)), ""},
 		{intLevel(nil), ""},
 	} {

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/fantasim/canonlang/internal/ir"
 )
 
 const (
@@ -32,17 +34,17 @@ func rangeDataCases(schema string) []rangeCase {
 	return []rangeCase{
 		{"two", "", itemsText(schema, row("a", 1), row("b", 9)), rangeOK},
 		{"none", "", itemsText(schema), rangeOK},
-		{"three", "", itemsText(schema, row("a", 1), row("b", 2), row("c", 3)), dataErr("rows", countIn+"..=2")},
-		{"name", "", itemsText(schema, row("a", 1), row("bcde", 2)), dataErr("rows[1].name", bytesIn+"1..=3")},
-		{"qty", "", itemsText(schema, row("a", 10)), dataErr("rows[0].qty", valueIn+"0..=9")},
+		{"three", "", itemsText(schema, row("a", 1), row("b", 2), row("c", 3)), dataErr("rows", ir.FailCount+"..=2")},
+		{"name", "", itemsText(schema, row("a", 1), row("bcde", 2)), dataErr("rows[1].name", ir.FailBytes+"1..=3")},
+		{"qty", "", itemsText(schema, row("a", 10)), dataErr("rows[0].qty", ir.FailValue+"0..=9")},
 		{"dup-first", "", itemsText(schema, row("a", 1), row("a", 2), row("c", 3)), dataErr("rows[1].name", `duplicate id "a" (first at rows[0])`)},
 		{"dup-before-count", "", itemsText(schema, row("a", 1), row("b", 2), row("b", 3)), dataErr("rows[2].name", `duplicate id "b" (first at rows[1])`)},
-		{"row-before-dup", "", itemsText(schema, row("a", 1), row("a", 2), row("cdef", 3)), dataErr("rows[2].name", bytesIn+"1..=3")},
-		{"row-first", "", itemsText(schema, row("a", 1), row("b", 2), row("cdef", 3)), dataErr("rows[2].name", bytesIn+"1..=3")},
-		{"score-hi", "", itemsText(schema, itemRow("a", 1, `"$score":10,"$rank":{"lo":1,"hi":2}`)), dataErr("rows[0].$score", valueIn+"0..=9")},
-		{"score-lo", "", itemsText(schema, itemRow("a", 1, `"$score":-1,"$rank":{"lo":1,"hi":2}`)), dataErr("rows[0].$score", valueIn+"0..=9")},
-		{"rank-lo", "", itemsText(schema, itemRow("a", 1, `"$score":1,"$rank":{"lo":1,"hi":0}`)), dataErr("rows[0].$rank.hi", valueIn+"1..=6")},
-		{"rank-hi", "", itemsText(schema, itemRow("a", 1, `"$score":1,"$rank":{"lo":7,"hi":2}`)), dataErr("rows[0].$rank.lo", valueIn+"1..=6")},
+		{"row-before-dup", "", itemsText(schema, row("a", 1), row("a", 2), row("cdef", 3)), dataErr("rows[2].name", ir.FailBytes+"1..=3")},
+		{"row-first", "", itemsText(schema, row("a", 1), row("b", 2), row("cdef", 3)), dataErr("rows[2].name", ir.FailBytes+"1..=3")},
+		{"score-hi", "", itemsText(schema, itemRow("a", 1, `"$score":10,"$rank":{"lo":1,"hi":2}`)), dataErr("rows[0].$score", ir.FailValue+"0..=9")},
+		{"score-lo", "", itemsText(schema, itemRow("a", 1, `"$score":-1,"$rank":{"lo":1,"hi":2}`)), dataErr("rows[0].$score", ir.FailValue+"0..=9")},
+		{"rank-lo", "", itemsText(schema, itemRow("a", 1, `"$score":1,"$rank":{"lo":1,"hi":0}`)), dataErr("rows[0].$rank.hi", ir.FailValue+"1..=6")},
+		{"rank-hi", "", itemsText(schema, itemRow("a", 1, `"$score":1,"$rank":{"lo":7,"hi":2}`)), dataErr("rows[0].$rank.lo", ir.FailValue+"1..=6")},
 		// CODEGEN.md §5.13, WIRE.md §5.5, §5.11: a required key absent or null, a stored `$` result absent, a lookup cell absent.
 		{"name-missing", "", itemsText(schema, `{"qty":1,`+goodTail+`}`), dataErr("rows[0].name", rangeMissing)},
 		{"qty-null", "", itemsText(schema, `{"name":"a","qty":null,`+goodTail+`}`), dataErr("rows[0].qty", rangeNull)},

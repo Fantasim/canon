@@ -28,20 +28,20 @@ func emberRanged() []*ir.Package {
 // emberCases are good/zones.json with from replaced by to, and the loader's line.
 var emberCases = []struct{ name, from, to, want string }{
 	{"ok", "", "", "ok"},
-	{"field-hi", `"min": 1, "max": 5`, `"min": 10, "max": 5`, "error NAME.json: rows[0].levels.min: expected a value in 0..=9"},
-	{"field-lo", `"min": 1, "max": 5`, `"min": -1, "max": 5`, "error NAME.json: rows[0].levels.min: expected a value in 0..=9"},
+	{"field-hi", `"min": 1, "max": 5`, `"min": 10, "max": 5`, "error NAME.json: rows[0].levels.min: " + ir.FailValue + "0..=9"},
+	{"field-lo", `"min": 1, "max": 5`, `"min": -1, "max": 5`, "error NAME.json: rows[0].levels.min: " + ir.FailValue + "0..=9"},
 	{"field-in", `"min": 1, "max": 5`, `"min": 0, "max": 5`, "ok"},
-	{"labels-count", `"labels": ["a"]`, `"labels": ["a","b","c"]`, "error NAME.json: rows[0].levels.labels: expected an element count in ..=2"},
-	{"labels-elem", `"labels": ["a"]`, `"labels": ["abcde"]`, "error NAME.json: rows[0].levels.labels[0]: expected a byte length in 1..=4"},
-	{"band-elem", `"min": 2, "max": 3`, `"min": 20, "max": 3`, "error NAME.json: rows[0].bands[0].min: expected a value in 0..=9"},
-	{"named-value", `"north": {"min": 4`, `"north": {"min": 40`, "error NAME.json: rows[0].named.north.min: expected a value in 0..=9"},
-	{"case-hi", `"amount": 3`, `"amount": 300`, "error NAME.json: rows[0].reward.amount: expected a value in 0..=100"},
-	{"case-lo", `"amount": 3`, `"amount": -1`, "error NAME.json: rows[0].reward.amount: expected a value in 0..=100"},
-	{"branch-str", `"param": "wind"`, `"param": "w"`, "error NAME.json: rows[0].param: expected a byte length in 2..=8"},
-	{"cell-hi", `"$scaled": {"false": 4, "true": 8}`, `"$scaled": {"false": 4, "true": 80}`, "error NAME.json: rows[0].levels.$scaled.true: expected a value in 0..=9"},
-	{"stored-hi", `"$width": 4`, `"$width": 40`, "error NAME.json: rows[0].levels.$width: expected a value in 0..=9"},
-	{"marker-heal", `"heal": 5`, `"heal": 50`, "error NAME.json: rows[0].markers.gate.heal: expected a value in 0..=9"},
-	{"marker-code", `"code": "g"`, `"code": "gggg"`, "error NAME.json: rows[0].markers.gate.code: expected a byte length in 1..=3"},
+	{"labels-count", `"labels": ["a"]`, `"labels": ["a","b","c"]`, "error NAME.json: rows[0].levels.labels: " + ir.FailCount + "..=2"},
+	{"labels-elem", `"labels": ["a"]`, `"labels": ["abcde"]`, "error NAME.json: rows[0].levels.labels[0]: " + ir.FailBytes + "1..=4"},
+	{"band-elem", `"min": 2, "max": 3`, `"min": 20, "max": 3`, "error NAME.json: rows[0].bands[0].min: " + ir.FailValue + "0..=9"},
+	{"named-value", `"north": {"min": 4`, `"north": {"min": 40`, "error NAME.json: rows[0].named.north.min: " + ir.FailValue + "0..=9"},
+	{"case-hi", `"amount": 3`, `"amount": 300`, "error NAME.json: rows[0].reward.amount: " + ir.FailValue + "0..=100"},
+	{"case-lo", `"amount": 3`, `"amount": -1`, "error NAME.json: rows[0].reward.amount: " + ir.FailValue + "0..=100"},
+	{"branch-str", `"param": "wind"`, `"param": "w"`, "error NAME.json: rows[0].param: " + ir.FailBytes + "2..=8"},
+	{"cell-hi", `"$scaled": {"false": 4, "true": 8}`, `"$scaled": {"false": 4, "true": 80}`, "error NAME.json: rows[0].levels.$scaled.true: " + ir.FailValue + "0..=9"},
+	{"stored-hi", `"$width": 4`, `"$width": 40`, "error NAME.json: rows[0].levels.$width: " + ir.FailValue + "0..=9"},
+	{"marker-heal", `"heal": 5`, `"heal": 50`, "error NAME.json: rows[0].markers.gate.heal: " + ir.FailValue + "0..=9"},
+	{"marker-code", `"code": "g"`, `"code": "gggg"`, "error NAME.json: rows[0].markers.gate.code: " + ir.FailBytes + "1..=3"},
 }
 
 // CODEGEN.md §2.8, §5.15: world's readers of core's classes refuse a value outside its refinement at every position they read.

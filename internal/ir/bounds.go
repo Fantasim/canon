@@ -106,7 +106,7 @@ func rangeFailureOf(k types.Kind) string {
 func rangeRefines(k types.Kind) bool { return rangeFailureOf(k) != "" }
 
 // rangeLength reports a kind whose range is a length: a String's bytes, a collection's count.
-func rangeLength(k types.Kind) bool { return rangeRefines(k) && rangeFailureOf(k) != failValue }
+func rangeLength(k types.Kind) bool { return rangeRefines(k) && rangeFailureOf(k) != FailValue }
 
 // RangeText is t's refinement in Canon's text, "" for none (CODEGEN.md §5.15 `<R>`): `1..=120`, `0..1`, `..=8`, `1s..=1h`.
 func RangeText(t *TypeRef) string {

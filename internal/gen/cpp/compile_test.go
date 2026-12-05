@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 )
@@ -65,8 +66,7 @@ func TestPipelineCompilesAndRuns(t *testing.T) {
 		if !strings.Contains(out, "failures: 0\n") {
 			t.Errorf("driver output:\n%s", out)
 		}
-		want := "stale: " + filepath.Join(dir, "stale", "potions.json") + ": built from schema pipeline.Potion@00000000, " +
-			"this binary expects pipeline.Potion@f750790e. Rebuild the data or deploy the matching binary\n"
+		want := "stale: " + diag.E8154.TextSchema(filepath.Join(dir, "stale", "potions.json"), "pipeline.Potion@00000000", "pipeline.Potion@f750790e") + "\n"
 		if !strings.Contains(out, want) {
 			t.Errorf("schema refusal:\n%s\nwant the line\n%s", out, want)
 		}

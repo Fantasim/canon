@@ -461,3 +461,6 @@ const (
 	textEachElem, textEachKey, textEachValue = "each element of ", "each key of ", "each value of "
 	boundBytesText, boundCountText           = "the byte length of ", "the element count of "
 )
+
+// E8154's refinement variants and the marks around their fixed run: the run between the site and the bound is the prefix of a RangeFailure (CODEGEN.md §5.15).
+const variantValue, variantByteLength, variantElementCount, failSiteMark, failBoundMark = "value", "byteLength", "elementCount", "{site}: ", "{bound}"

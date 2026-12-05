@@ -31,16 +31,16 @@ func rangeImportPair() (base, app *ir.Package) {
 // importCases are rangeImportOrders with from replaced by to, and the loader's line.
 var importCases = []struct{ name, from, to, want string }{
 	{"ok", "", "", "ok 2"},
-	{"field-hi", `"at": {"x": 3}`, `"at": {"x": 10}`, "error NAME.json: rows[0].at.x: expected a value in -1..=9"},
-	{"field-lo", `"at": {"x": 3}`, `"at": {"x": -2}`, "error NAME.json: rows[0].at.x: expected a value in -1..=9"},
+	{"field-hi", `"at": {"x": 3}`, `"at": {"x": 10}`, "error NAME.json: rows[0].at.x: " + ir.FailValue + "-1..=9"},
+	{"field-lo", `"at": {"x": 3}`, `"at": {"x": -2}`, "error NAME.json: rows[0].at.x: " + ir.FailValue + "-1..=9"},
 	{"field-in", `"at": {"x": 3}`, `"at": {"x": -1}`, "ok 2"},
-	{"elem", `{"x": 2}`, `{"x": 12}`, "error NAME.json: rows[0].trail[1].x: expected a value in -1..=9"},
-	{"optional", `"alt": {"x": 9}`, `"alt": {"x": 99}`, "error NAME.json: rows[1].alt.x: expected a value in -1..=9"},
-	{"case-hi", `"n": 1`, `"n": 3`, "error NAME.json: rows[0].n: expected a value in 0..=2"},
-	{"case-lo", `"n": 1`, `"n": -1`, "error NAME.json: rows[0].n: expected a value in 0..=2"},
-	{"branch-str", `"shade": "warm"`, `"shade": "toolong"`, "error NAME.json: rows[1].shade: expected a byte length in 1..=4"},
-	{"cell-hi", `"red": 1`, `"red": 7`, "error NAME.json: rows[0].$hue.red: expected a value in 1..=6"},
-	{"cell-lo", `"blue": 6`, `"blue": 0`, "error NAME.json: rows[1].$hue.blue: expected a value in 1..=6"},
+	{"elem", `{"x": 2}`, `{"x": 12}`, "error NAME.json: rows[0].trail[1].x: " + ir.FailValue + "-1..=9"},
+	{"optional", `"alt": {"x": 9}`, `"alt": {"x": 99}`, "error NAME.json: rows[1].alt.x: " + ir.FailValue + "-1..=9"},
+	{"case-hi", `"n": 1`, `"n": 3`, "error NAME.json: rows[0].n: " + ir.FailValue + "0..=2"},
+	{"case-lo", `"n": 1`, `"n": -1`, "error NAME.json: rows[0].n: " + ir.FailValue + "0..=2"},
+	{"branch-str", `"shade": "warm"`, `"shade": "toolong"`, "error NAME.json: rows[1].shade: " + ir.FailBytes + "1..=4"},
+	{"cell-hi", `"red": 1`, `"red": 7`, "error NAME.json: rows[0].$hue.red: " + ir.FailValue + "1..=6"},
+	{"cell-lo", `"blue": 6`, `"blue": 0`, "error NAME.json: rows[1].$hue.blue: " + ir.FailValue + "1..=6"},
 }
 
 // CODEGEN.md §2.8, §5.15: a data loader refuses a value outside its refinement in a class of another package, a case, a dependent branch and a lookup cell it reads through its readers.

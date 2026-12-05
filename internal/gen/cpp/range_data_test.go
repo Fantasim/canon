@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/fantasim/canonlang/internal/ir"
 )
 
 // rangeItemsFile is a data file of demo.items with rows spliced in.
@@ -24,15 +26,15 @@ func itemRow(name string, qty int, tail string) string {
 var rangeDataCases = []struct{ name, text, want string }{
 	{"two", rangeItemsFile(itemRow("a", 1, goodTail), itemRow("b", 9, goodTail)), "ok 2"},
 	{"none", rangeItemsFile(), "ok 0"},
-	{"three", rangeItemsFile(itemRow("a", 1, goodTail), itemRow("b", 2, goodTail), itemRow("c", 3, goodTail)), "error NAME.json: rows: expected an element count in ..=2"},
-	{"name", rangeItemsFile(itemRow("a", 1, goodTail), itemRow("bcde", 2, goodTail)), "error NAME.json: rows[1].name: expected a byte length in 1..=3"},
-	{"qty", rangeItemsFile(itemRow("a", 10, goodTail)), "error NAME.json: rows[0].qty: expected a value in 0..=9"},
+	{"three", rangeItemsFile(itemRow("a", 1, goodTail), itemRow("b", 2, goodTail), itemRow("c", 3, goodTail)), "error NAME.json: rows: " + ir.FailCount + "..=2"},
+	{"name", rangeItemsFile(itemRow("a", 1, goodTail), itemRow("bcde", 2, goodTail)), "error NAME.json: rows[1].name: " + ir.FailBytes + "1..=3"},
+	{"qty", rangeItemsFile(itemRow("a", 10, goodTail)), "error NAME.json: rows[0].qty: " + ir.FailValue + "0..=9"},
 	{"dup-first", rangeItemsFile(itemRow("a", 1, goodTail), itemRow("a", 2, goodTail), itemRow("c", 3, goodTail)), "error NAME.json: rows[1].name: duplicate id \"a\" (first at rows[0])"},
-	{"row-first", rangeItemsFile(itemRow("a", 1, goodTail), itemRow("b", 2, goodTail), itemRow("cdef", 3, goodTail)), "error NAME.json: rows[2].name: expected a byte length in 1..=3"},
-	{"score-hi", rangeItemsFile(itemRow("a", 1, `"$score":10,"$rank":{"lo":1,"hi":2}`)), "error NAME.json: rows[0].$score: expected a value in 0..=9"},
-	{"score-lo", rangeItemsFile(itemRow("a", 1, `"$score":-1,"$rank":{"lo":1,"hi":2}`)), "error NAME.json: rows[0].$score: expected a value in 0..=9"},
-	{"rank-lo", rangeItemsFile(itemRow("a", 1, `"$score":1,"$rank":{"lo":1,"hi":0}`)), "error NAME.json: rows[0].$rank.hi: expected a value in 1..=6"},
-	{"rank-hi", rangeItemsFile(itemRow("a", 1, `"$score":1,"$rank":{"lo":7,"hi":2}`)), "error NAME.json: rows[0].$rank.lo: expected a value in 1..=6"},
+	{"row-first", rangeItemsFile(itemRow("a", 1, goodTail), itemRow("b", 2, goodTail), itemRow("cdef", 3, goodTail)), "error NAME.json: rows[2].name: " + ir.FailBytes + "1..=3"},
+	{"score-hi", rangeItemsFile(itemRow("a", 1, `"$score":10,"$rank":{"lo":1,"hi":2}`)), "error NAME.json: rows[0].$score: " + ir.FailValue + "0..=9"},
+	{"score-lo", rangeItemsFile(itemRow("a", 1, `"$score":-1,"$rank":{"lo":1,"hi":2}`)), "error NAME.json: rows[0].$score: " + ir.FailValue + "0..=9"},
+	{"rank-lo", rangeItemsFile(itemRow("a", 1, `"$score":1,"$rank":{"lo":1,"hi":0}`)), "error NAME.json: rows[0].$rank.hi: " + ir.FailValue + "1..=6"},
+	{"rank-hi", rangeItemsFile(itemRow("a", 1, `"$score":1,"$rank":{"lo":7,"hi":2}`)), "error NAME.json: rows[0].$rank.lo: " + ir.FailValue + "1..=6"},
 }
 
 // CODEGEN.md §5.15, §5.9: a data loader refuses a row field outside its refinement at its path, and the rows' count after their duplicates.

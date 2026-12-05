@@ -16,6 +16,6 @@ var (
 
 // rangeFailures is the decoder's failure prefix by the kind a range refines, "" for another (CODEGEN.md §5.15).
 var rangeFailures = [types.Error + 1]string{
-	types.Int: failValue, types.Float: failValue, types.Duration: failValue, types.String: failBytes,
-	types.List: failCount, types.Map: failCount, types.DepMap: failCount,
+	types.Int: FailValue, types.Float: FailValue, types.Duration: FailValue, types.String: FailBytes,
+	types.List: FailCount, types.Map: FailCount, types.DepMap: FailCount,
 }

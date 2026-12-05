@@ -23,10 +23,10 @@ func (e *StoredError) Error() string { return fmt.Sprintf(fmtStored, e.Fn) }
 
 const cppNames, cppByWire, cppCodeAt, cppRows, cppPool = "Names", "ByWire", "CodeAt", "Rows", "Pool" // .gen.cpp tables: an enum's k<E>Names, k<E>ByWire, k<E>CodeAt (CODEGEN.md §5.2), a lookup's k<C><Lookup>Rows (§5.9); a conformance list input's k<Fn><Input>Pool (CONFORMANCE.md §7.2)
 
-// PartLines is the most lines between a generated function's braces, a part's own `return` and call lines included: the budget every target cuts a body that grows with the data's rows or a record's fields to (CODEGEN.md §2.11, DECISIONS 435).
+// PartLines is the most lines between a generated function's braces: the budget every target cuts a growing body to (CODEGEN.md §2.11, DECISIONS 435).
 const PartLines = 1000
 
-const goLookupKeys, goLookupAt, noMemberKindFormat, loopLabelPrefix = "lookupKeys", "lookupAt", "Kind(%s)", "loop" // loopLabelPrefix starts LoopLabel; noMemberKindFormat is E8304's typ for a variant's case kind; a lookup's enum tables lookupKeys_<E>, lookupAt_<E> (CODEGEN.md §5.10)
+const goLookupKeys, goLookupAt, noMemberKindFormat, loopLabelPrefix = "lookupKeys", "lookupAt", "Kind(%s)", "loop"
 
 const (
 	fmtUntranslated = "%w: translated fn %s has no body and no finding explains it"
@@ -36,9 +36,6 @@ const (
 	fmtNoText       = "%w: package %s: @text fn %s has no value of its result type"
 	fmtTextWire     = "%w: package %s: @text fn %s: %w"
 	fmtStored       = "ir: export fn without its stored results: %s"
-	failValue       = "expected a value in "
-	failBytes       = "expected a byte length in "
-	failCount       = "expected an element count in "
 )
 
 var inputReasons = [...]string{

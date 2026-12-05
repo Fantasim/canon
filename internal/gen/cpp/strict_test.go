@@ -5,7 +5,14 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/fantasim/canonlang/internal/diag"
 )
+
+// schemaRefusal is how a loader names a file whose $schema is not the shelves' (ERRORS.md E8154), past the file's name.
+func schemaRefusal(got string) string {
+	return strings.TrimPrefix(diag.E8154.TextSchema("", got, shelfSchema), ": ")
+}
 
 const (
 	shelvesFile = "shelves.json"
@@ -13,10 +20,10 @@ const (
 	configFile  = "config.json"
 	// nestedOK arrays inside rows[0].waits make 512 levels with the file's object, rows, the row and waits.
 	nestedOK = 508
-	// badSchema is how a loader names a file whose $schema is not the shelves'.
-	badSchema = ", this binary expects demo.shop.Shelf@0000000b. Rebuild the data or deploy the matching binary"
-	invalid   = "not a canon data file (invalid JSON)"
-	shelvesOf = `{"$schema": "demo.shop.Shelf@0000000b", `
+	// shelfSchema is the schema identifier the shelves' loader expects.
+	shelfSchema = "demo.shop.Shelf@0000000b"
+	invalid     = "not a canon data file (invalid JSON)"
+	shelvesOf   = `{"$schema": "demo.shop.Shelf@0000000b", `
 	// goodShelves is strict_main's dump of testdata/main/shop/good/shelves.json, unedited.
 	goodShelves = "front:slots=-1,delete=7,i=30 back:slots=12,delete=8,i=31"
 	// goodAnvilAir is anvil's and air's segments of strict_main's dump of items.json, unedited.
@@ -89,8 +96,8 @@ func strictCases() []strictCase {
 		{"dupschema", "WIRE.md §3.2", shelvesFile, `"rows": [`, `"$schema": "demo.shop.Shelf@0000000b", "rows": [`, `$schema: duplicate key`, "", shopFiles},
 		{"envcase", "log-2026-09-24 envelope", shelvesFile, `"$schema"`, `"$Schema"`, `$Schema: differs from "$schema" only in letter case`, "", shopFiles},
 		{"envrows", "log-2026-09-24 envelope", shelvesFile, `"rows"`, `"ROWS"`, `ROWS: differs from "rows" only in letter case`, "", shopFiles},
-		{"noschema", "CODEGEN.md §6.3", shelvesFile, `"$schema": "demo.shop.Shelf@0000000b",`, ``, `built from schema <none>` + badSchema, "", shopFiles},
-		{"emptyschema", "CODEGEN.md §6.3", shelvesFile, `"$schema": "demo.shop.Shelf@0000000b"`, `"$schema": ""`, `built from schema ` + badSchema, "", shopFiles},
+		{"noschema", "CODEGEN.md §6.3", shelvesFile, `"$schema": "demo.shop.Shelf@0000000b",`, ``, schemaRefusal("<none>"), "", shopFiles},
+		{"emptyschema", "CODEGEN.md §6.3", shelvesFile, `"$schema": "demo.shop.Shelf@0000000b"`, `"$schema": ""`, schemaRefusal(""), "", shopFiles},
 		{"notobject", "WIRE.md §3.1", shelvesFile, "", `[]`, invalid, "", shopFiles},
 		{"trailing", "WIRE.md §3.1", shelvesFile, "", shelvesOf + `"rows": []} {}`, invalid, "", shopFiles},
 		{"nultrailing", "WIRE.md §3.1, CODEGEN.md §5.13, DECISIONS 431 (a NUL ends no text)", shelvesFile, "", shelvesOf + `"rows": []}` + "\x00junk", invalid, "", shopFiles},
