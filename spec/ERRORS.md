@@ -108,6 +108,11 @@ wording is a variant, and a closed set of words is a `Kind`.
 | `Array` | an array | `E7110` |
 | `BakedMode` | baked | `E8013` |
 | `BakedOrEmbeddedMode` | baked or embedded | `E8013` |
+| `BinDirectory` | directory | `E8154` |
+| `BinFns` | package functions block | `E8154` |
+| `BinKeyColumn` | key column | `E8154` |
+| `BinOrder` | order | `E8154` |
+| `BinRetired` | retired bit set | `E8154` |
 | `Boolean` | true or false | `E7110` |
 | `Builtin` | built-in | `E3016`, `E3027` |
 | `Case` | case | `E1133`, `E1613`, `E1627`, `E3003`, `E3603`, `E6002` |
@@ -357,6 +362,12 @@ func (codeE3501) At(span source.Span, key ValueArg, coll string) *Builder
 // A code with variants has one method per variant: At + the variant's name, UpperCamel.
 func (codeE2103) AtNone(span source.Span, typ string) *Builder
 func (codeE2103) AtSeveral(span source.Span, typ string, colls []string) *Builder
+
+// E8154, whose texts binary readers render outside any finding (BINARY.md §6.5), also has one
+// renderer per variant: Text + the variant's name, UpperCamel, its Args in order, no span.
+func (codeE8154) TextKeyRepeat(file string, offset int64) string
+// and one builder by variant name, with no span, for a refusal binwire returns as data:
+func (codeE8154) AtVariant(variant string, args ...any) (*Builder, error)
 ```
 
 - Each constructor takes the span first, then one parameter per `Args` entry, in order, with the
@@ -367,6 +378,13 @@ func (codeE2103) AtSeveral(span source.Span, typ string, colls []string) *Builde
 - `runtime` codes get a `Def` and no constructor: `canon` never reports them. The code
   generators render their templates into the generated code, or copy them into the runtime helper
   texts (CODEGEN.md §6.3, §7.4, §8.2); the goldens pin both.
+- `E8154` also gets one `Text<Variant>(…) string` per variant, taking its `Args` in order without a
+  span, which renders the template and reports nothing: `binwire` renders a reader's refusal with
+  it. The code generators paste a variant's raw `Template` (placeholders kept) from `Def()`. Beside
+  them, `AtVariant(variant, args…)` builds the finding of the variant named `variant` from its `Args`
+  in order, with no span (`build` reports a `binwire.RefusalError` through it, CLI.md §3.20); an
+  unknown name, or arguments whose count or Go types differ from the variant's `Args`, is an error
+  wrapping `diag.ErrVariant`, never a finding. The rendered message equals `Text<Variant>`'s.
 - `TypeArg` is `interface{ String() string }`, which `types.Type` satisfies; `ValueArg` is
   `interface{ CanonText() string }`, which `value.Value` satisfies (IMPLEMENTATION-PLAN.md §4.3).
   `diag` imports neither package.
@@ -403,7 +421,7 @@ func (codeE2103) AtSeveral(span source.Span, typ string, colls []string) *Builde
 
 ---
 
-The catalogue holds 346 codes: 308 errors, 34 warnings and 4 run-time codes, with 656 messages.
+The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 721 messages.
 
 ## W00xx: Lints
 
@@ -1358,6 +1376,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8151 | error | ir | WIRE.md §5.9, BINARY.md §4.13 | a value with no wire form (`Range`, function, `Pair`, variant kind) emitted to JSON or binary, or written by a `@text` fn (DECISIONS 308); or a list of a zero-size record emitted to binary |
 | E8152 | error | build | WIRE.md §8.1, §8.6 | two outputs of a build with the same path, or paths differing only in letter case, or output directories, or one and a package directory, differing only in letter case |
 | E8153 | error | ir | WIRE.md §8.1 | a `data`-mode or `@reload` value not written by the package's `emit json` as `<value>.json` |
+| E8154 | error | binwire | BINARY.md §6 | a binary data file a reader or `canon decode` refuses: not a binary data file of this format, another schema, bytes that break a rule of BINARY.md §6, a TypeScript reader given or fetched the wrong bytes, or (`canon decode`) no selected value with its schema |
 | E8155 | error | build | BINARY.md §5.3, §7 | a value past a limit of the binary encoding: file size, element count, nesting, schema identifier length |
 | E8201 | error | ir | CODEGEN.md §5.11 | `@reload` on data mapped to a legacy struct in `fields` or `both` mode |
 | E8202 | error | ir | CODEGEN.md §5.11 | `@reload` on a value emitted in a mode that has no file to reload |
@@ -1483,6 +1502,71 @@ Owner: CODEGEN.md, WIRE.md.
 | E8153 | notWritten | value:Name | `{value} is emitted in data mode but not written by emit json` |
 | E8153 | fileName | value:Name | `{value} is emitted in data mode but its file must be {value}.json` |
 | E8153 | directory | value:Name | `{value} is emitted in data mode but @reload files must share a directory` |
+| E8154 | notData | file:Path | `{file}: not a Canon binary data file; give the reader a file canon build writes for emit bin` |
+| E8154 | version | file:Path, version:Int | `{file}: binary data format canon-bin/{version}; this reader reads canon-bin/1: rebuild the file and the reader with one compiler` |
+| E8154 | length | file:Path, n:Int | `{file}: {n} bytes is no binary data file's length (a multiple of 8, at most 1073741824); rebuild or re-fetch the file` |
+| E8154 | headSize | file:Path, size:Int | `{file}: byte 16: head size {size} is not a multiple of 8 from 32 to the file's length; rebuild or re-fetch the file` |
+| E8154 | headChecksum | file:Path, offset:Int | `{file}: byte {offset}: the head's checksum does not match; rebuild or re-fetch the file` |
+| E8154 | schemaLength | file:Path, length:Int | `{file}: byte 24: a schema identifier of {length} bytes does not fit; rebuild or re-fetch the file` |
+| E8154 | schemaForm | file:Path | `{file}: byte 26: the schema identifier is malformed; rebuild or re-fetch the file` |
+| E8154 | schema | file:Path, got:Text, want:Text | `{file}: built from schema {got}, this binary expects {want}. Rebuild the data or deploy the matching binary` |
+| E8154 | noValue | file:Path, schema:Text | `{file}: {schema} is the schema of no value an emit bin of the selected packages writes: select the package that emits it, or rebuild the file` |
+| E8154 | kind | file:Path, got:Int, want:Int | `{file}: byte 12: kind {got} where its schema has kind {want}; rebuild or re-fetch the file` |
+| E8154 | flags | file:Path, got:Int, want:Int | `{file}: byte 13: flags {got} where its schema has flags {want}; rebuild or re-fetch the file` |
+| E8154 | reserved | file:Path, offset:Int | `{file}: byte {offset}: a reserved byte is not 0; rebuild or re-fetch the file` |
+| E8154 | rowCount | file:Path, count:Int | `{file}: byte 20: row count {count} is not 1 for a value file, or is past 16777215; rebuild or re-fetch the file` |
+| E8154 | padding | file:Path, offset:Int | `{file}: byte {offset}: padding is not zero; rebuild or re-fetch the file` |
+| E8154 | section | file:Path, offset:Int, section:Kind | `{file}: byte {offset}: the {section} runs past the head; rebuild or re-fetch the file` |
+| E8154 | chunkEnd | file:Path, offset:Int, chunk:Int | `{file}: byte {offset}: the end of chunk {chunk} does not increase, is not a multiple of 8, or is past the file; rebuild or re-fetch the file` |
+| E8154 | trailing | file:Path, offset:Int | `{file}: byte {offset}: bytes follow the last chunk; rebuild or re-fetch the file` |
+| E8154 | keyEnd | file:Path, offset:Int, row:Int | `{file}: byte {offset}: the end of key {row} decreases or is past the head; rebuild or re-fetch the file` |
+| E8154 | keyText | file:Path, offset:Int, row:Int | `{file}: byte {offset}: key {row} is not UTF-8; rebuild or re-fetch the file` |
+| E8154 | keyRange | file:Path, offset:Int, row:Int | `{file}: byte {offset}: key {row} is outside its key type; rebuild or re-fetch the file` |
+| E8154 | keyCode | file:Path, offset:Int, row:Int, code:Text | `{file}: byte {offset}: key {row}: unknown value {code}; rebuild the data or regenerate the reader` |
+| E8154 | order | file:Path, offset:Int | `{file}: byte {offset}: the order is not a permutation of the rows; rebuild or re-fetch the file` |
+| E8154 | keyTwice | file:Path, offset:Int, a:Int, b:Int | `{file}: byte {offset}: rows {a} and {b} have one key; rebuild or re-fetch the file` |
+| E8154 | keySort | file:Path, offset:Int | `{file}: byte {offset}: the keys do not increase along the order; rebuild or re-fetch the file` |
+| E8154 | noRow | file:Path, key:Text | `{file}: no row for {key}; rebuild the data or regenerate the reader` |
+| E8154 | bitSet | file:Path, offset:Int | `{file}: byte {offset}: a bit past the end of a bit set is set; rebuild or re-fetch the file` |
+| E8154 | headEnd | file:Path, offset:Int | `{file}: byte {offset}: the head holds bytes after its last section; rebuild or re-fetch the file` |
+| E8154 | chunkChecksum | file:Path, offset:Int, chunk:Int | `{file}: byte {offset}: the checksum of chunk {chunk} does not match; rebuild or re-fetch the file` |
+| E8154 | rowEnd | file:Path, offset:Int, row:Int | `{file}: byte {offset}: the end of row {row} decreases or is past its chunk; rebuild or re-fetch the file` |
+| E8154 | chunkLength | file:Path, offset:Int, chunk:Int | `{file}: byte {offset}: chunk {chunk} holds bytes after its padding; rebuild or re-fetch the file` |
+| E8154 | truncated | file:Path, offset:Int | `{file}: byte {offset}: a value runs past the end of its row; rebuild or re-fetch the file` |
+| E8154 | varintLong | file:Path, offset:Int | `{file}: byte {offset}: a varint is longer than 10 bytes or past 2^64 - 1; rebuild or re-fetch the file` |
+| E8154 | varintPadded | file:Path, offset:Int | `{file}: byte {offset}: a varint is not minimal; rebuild or re-fetch the file` |
+| E8154 | intRange | file:Path, offset:Int, typ:Type | `{file}: byte {offset}: an integer outside {typ}; rebuild or re-fetch the file` |
+| E8154 | boolByte | file:Path, offset:Int, got:Int | `{file}: byte {offset}: a Bool or presence byte is {got}, not 0 or 1; rebuild or re-fetch the file` |
+| E8154 | float | file:Path, offset:Int | `{file}: byte {offset}: a float is NaN, infinite or negative zero; rebuild or re-fetch the file` |
+| E8154 | utf8 | file:Path, offset:Int | `{file}: byte {offset}: a string is not UTF-8; rebuild or re-fetch the file` |
+| E8154 | absentBit | file:Path, offset:Int | `{file}: byte {offset}: the value bit of an absent Bool is set; rebuild or re-fetch the file` |
+| E8154 | member | file:Path, offset:Int, got:Int, typ:Type | `{file}: byte {offset}: ordinal {got} names no member of {typ}; rebuild or re-fetch the file` |
+| E8154 | case | file:Path, offset:Int, got:Int, typ:Type | `{file}: byte {offset}: ordinal {got} names no case of {typ}; rebuild or re-fetch the file` |
+| E8154 | selector | file:Path, offset:Int, got:Int, typ:Type | `{file}: byte {offset}: selector {got} names no literal of {typ}; rebuild or re-fetch the file` |
+| E8154 | arm | file:Path, offset:Int, got:Int, typ:Type | `{file}: byte {offset}: ordinal {got} names no arm of {typ} that holds a value; rebuild or re-fetch the file` |
+| E8154 | literal | file:Path, offset:Int, typ:Type | `{file}: byte {offset}: a {typ} value equal to one of its literals is written as its base; rebuild or re-fetch the file` |
+| E8154 | bitsMask | file:Path, offset:Int | `{file}: byte {offset}: a bits mask holds a bit no member's code holds, or is past 2^63 - 1; rebuild or re-fetch the file` |
+| E8154 | count | file:Path, offset:Int | `{file}: byte {offset}: a count past 16777215 or the bytes left in its row; rebuild or re-fetch the file` |
+| E8154 | cells | file:Path, offset:Int | `{file}: byte {offset}: a lookup of more than 8192 cells; rebuild or re-fetch the file` |
+| E8154 | keyRepeat | file:Path, offset:Int | `{file}: byte {offset}: a key repeats in its map, table or keyed list; rebuild or re-fetch the file` |
+| E8154 | depth | file:Path, offset:Int | `{file}: byte {offset}: data nests deeper than 512 levels; rebuild or re-fetch the file` |
+| E8154 | rowLength | file:Path, offset:Int, row:Int | `{file}: byte {offset}: row {row} holds bytes after its value; rebuild or re-fetch the file` |
+| E8154 | keyField | file:Path, offset:Int, row:Int | `{file}: byte {offset}: the key field of row {row} differs from its key in the head; rebuild or re-fetch the file` |
+| E8154 | codeField | file:Path, offset:Int, row:Int | `{file}: byte {offset}: the code field of row {row} differs from its code in the head; rebuild or re-fetch the file` |
+| E8154 | armMismatch | file:Path, offset:Int, site:Name, want:Name | `{file}: byte {offset}: {site}: the arm differs from its discriminant {want}; rebuild or re-fetch the file` |
+| E8154 | unknownValue | file:Path, offset:Int, site:Name, key:Text | `{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader` |
+| E8154 | noEntry | file:Path, offset:Int, site:Name, key:Text | `{file}: byte {offset}: {site}: no entry {key}; rebuild the data` |
+| E8154 | domain | file:Path, offset:Int, site:Name | `{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader` |
+| E8154 | domainOrder | file:Path, offset:Int, site:Name | `{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file` |
+| E8154 | value | file:Path, offset:Int, site:Name, bound:Text | `{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data` |
+| E8154 | byteLength | file:Path, offset:Int, site:Name, bound:Text | `{file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data` |
+| E8154 | elementCount | file:Path, offset:Int, site:Name, bound:Text | `{file}: byte {offset}: {site}: expected an element count in {bound}; rebuild the data` |
+| E8154 | tsUnsafe | file:Path, offset:Int, site:Name | `{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader` |
+| E8154 | notAttached | file:Path, chunk:Int, start:Int, end:Int | `{file}: chunk {chunk} (bytes {start} to {end}) is not attached: fetch those bytes and attach({chunk}, bytes) them, or await load(fetchRange) first` |
+| E8154 | attachLength | file:Path, chunk:Int, size:Int, got:Int | `{file}: chunk {chunk} is {size} bytes, and attach was given {got}: give it exactly rangeOf({chunk}) of the file, uncompressed` |
+| E8154 | headShort | file:Path, size:Int, got:Int | `{file}: the head is {size} bytes, and open was given {got}: give it at least canonHeadSize(bytes) bytes from the start of the file` |
+| E8154 | wholeFile | file:Path, size:Int, got:Int | `{file}: open reads a value from its whole file, {size} bytes, and was given {got}: give it the whole file` |
+| E8154 | fetchLength | file:Path, start:Int, end:Int, got:Int | `{file}: fetchRange({start}, {end}) gave {got} bytes: serve the file with Range requests and no content coding, or split it at deploy` |
 | E8155 | fileSize | value:Name, n:Int, limit:Int | `the binary file of {value} would be {n} bytes, past the limit of {limit}; split the value into several values` |
 | E8155 | count | value:Name, path:Name, n:Int, limit:Int | `{value} holds {n} elements at {path}, past the binary limit of {limit}; split the collection` |
 | E8155 | depth | value:Name, path:Name, limit:Int | `{value} nests deeper than {limit} levels at {path}; flatten its type` |

@@ -569,6 +569,71 @@ E8152 dirCase: output directories @resource/Server/Item/propItem.json and @resou
 E8153 notWritten: resource.vocab.items is emitted in data mode but not written by emit json
 E8153 fileName: resource.vocab.items is emitted in data mode but its file must be resource.vocab.items.json
 E8153 directory: resource.vocab.items is emitted in data mode but @reload files must share a directory
+E8154 notData: @resource/Server/Item/propItem.json: not a Canon binary data file; give the reader a file canon build writes for emit bin
+E8154 version: @resource/Server/Item/propItem.json: binary data format canon-bin/-42; this reader reads canon-bin/1: rebuild the file and the reader with one compiler
+E8154 length: @resource/Server/Item/propItem.json: -42 bytes is no binary data file's length (a multiple of 8, at most 1073741824); rebuild or re-fetch the file
+E8154 headSize: @resource/Server/Item/propItem.json: byte 16: head size -42 is not a multiple of 8 from 32 to the file's length; rebuild or re-fetch the file
+E8154 headChecksum: @resource/Server/Item/propItem.json: byte -42: the head's checksum does not match; rebuild or re-fetch the file
+E8154 schemaLength: @resource/Server/Item/propItem.json: byte 24: a schema identifier of -42 bytes does not fit; rebuild or re-fetch the file
+E8154 schemaForm: @resource/Server/Item/propItem.json: byte 26: the schema identifier is malformed; rebuild or re-fetch the file
+E8154 schema: @resource/Server/Item/propItem.json: built from schema 0.9, this binary expects 0.9. Rebuild the data or deploy the matching binary
+E8154 noValue: @resource/Server/Item/propItem.json: 0.9 is the schema of no value an emit bin of the selected packages writes: select the package that emits it, or rebuild the file
+E8154 kind: @resource/Server/Item/propItem.json: byte 12: kind -42 where its schema has kind -42; rebuild or re-fetch the file
+E8154 flags: @resource/Server/Item/propItem.json: byte 13: flags -42 where its schema has flags -42; rebuild or re-fetch the file
+E8154 reserved: @resource/Server/Item/propItem.json: byte -42: a reserved byte is not 0; rebuild or re-fetch the file
+E8154 rowCount: @resource/Server/Item/propItem.json: byte 20: row count -42 is not 1 for a value file, or is past 16777215; rebuild or re-fetch the file
+E8154 padding: @resource/Server/Item/propItem.json: byte -42: padding is not zero; rebuild or re-fetch the file
+E8154 section: @resource/Server/Item/propItem.json: byte -42: the directory runs past the head; rebuild or re-fetch the file
+E8154 chunkEnd: @resource/Server/Item/propItem.json: byte -42: the end of chunk -42 does not increase, is not a multiple of 8, or is past the file; rebuild or re-fetch the file
+E8154 trailing: @resource/Server/Item/propItem.json: byte -42: bytes follow the last chunk; rebuild or re-fetch the file
+E8154 keyEnd: @resource/Server/Item/propItem.json: byte -42: the end of key -42 decreases or is past the head; rebuild or re-fetch the file
+E8154 keyText: @resource/Server/Item/propItem.json: byte -42: key -42 is not UTF-8; rebuild or re-fetch the file
+E8154 keyRange: @resource/Server/Item/propItem.json: byte -42: key -42 is outside its key type; rebuild or re-fetch the file
+E8154 keyCode: @resource/Server/Item/propItem.json: byte -42: key -42: unknown value 0.9; rebuild the data or regenerate the reader
+E8154 order: @resource/Server/Item/propItem.json: byte -42: the order is not a permutation of the rows; rebuild or re-fetch the file
+E8154 keyTwice: @resource/Server/Item/propItem.json: byte -42: rows -42 and -42 have one key; rebuild or re-fetch the file
+E8154 keySort: @resource/Server/Item/propItem.json: byte -42: the keys do not increase along the order; rebuild or re-fetch the file
+E8154 noRow: @resource/Server/Item/propItem.json: no row for 0.9; rebuild the data or regenerate the reader
+E8154 bitSet: @resource/Server/Item/propItem.json: byte -42: a bit past the end of a bit set is set; rebuild or re-fetch the file
+E8154 headEnd: @resource/Server/Item/propItem.json: byte -42: the head holds bytes after its last section; rebuild or re-fetch the file
+E8154 chunkChecksum: @resource/Server/Item/propItem.json: byte -42: the checksum of chunk -42 does not match; rebuild or re-fetch the file
+E8154 rowEnd: @resource/Server/Item/propItem.json: byte -42: the end of row -42 decreases or is past its chunk; rebuild or re-fetch the file
+E8154 chunkLength: @resource/Server/Item/propItem.json: byte -42: chunk -42 holds bytes after its padding; rebuild or re-fetch the file
+E8154 truncated: @resource/Server/Item/propItem.json: byte -42: a value runs past the end of its row; rebuild or re-fetch the file
+E8154 varintLong: @resource/Server/Item/propItem.json: byte -42: a varint is longer than 10 bytes or past 2^64 - 1; rebuild or re-fetch the file
+E8154 varintPadded: @resource/Server/Item/propItem.json: byte -42: a varint is not minimal; rebuild or re-fetch the file
+E8154 intRange: @resource/Server/Item/propItem.json: byte -42: an integer outside Int; rebuild or re-fetch the file
+E8154 boolByte: @resource/Server/Item/propItem.json: byte -42: a Bool or presence byte is -42, not 0 or 1; rebuild or re-fetch the file
+E8154 float: @resource/Server/Item/propItem.json: byte -42: a float is NaN, infinite or negative zero; rebuild or re-fetch the file
+E8154 utf8: @resource/Server/Item/propItem.json: byte -42: a string is not UTF-8; rebuild or re-fetch the file
+E8154 absentBit: @resource/Server/Item/propItem.json: byte -42: the value bit of an absent Bool is set; rebuild or re-fetch the file
+E8154 member: @resource/Server/Item/propItem.json: byte -42: ordinal -42 names no member of Int; rebuild or re-fetch the file
+E8154 case: @resource/Server/Item/propItem.json: byte -42: ordinal -42 names no case of Int; rebuild or re-fetch the file
+E8154 selector: @resource/Server/Item/propItem.json: byte -42: selector -42 names no literal of Int; rebuild or re-fetch the file
+E8154 arm: @resource/Server/Item/propItem.json: byte -42: ordinal -42 names no arm of Int that holds a value; rebuild or re-fetch the file
+E8154 literal: @resource/Server/Item/propItem.json: byte -42: a Int value equal to one of its literals is written as its base; rebuild or re-fetch the file
+E8154 bitsMask: @resource/Server/Item/propItem.json: byte -42: a bits mask holds a bit no member's code holds, or is past 2^63 - 1; rebuild or re-fetch the file
+E8154 count: @resource/Server/Item/propItem.json: byte -42: a count past 16777215 or the bytes left in its row; rebuild or re-fetch the file
+E8154 cells: @resource/Server/Item/propItem.json: byte -42: a lookup of more than 8192 cells; rebuild or re-fetch the file
+E8154 keyRepeat: @resource/Server/Item/propItem.json: byte -42: a key repeats in its map, table or keyed list; rebuild or re-fetch the file
+E8154 depth: @resource/Server/Item/propItem.json: byte -42: data nests deeper than 512 levels; rebuild or re-fetch the file
+E8154 rowLength: @resource/Server/Item/propItem.json: byte -42: row -42 holds bytes after its value; rebuild or re-fetch the file
+E8154 keyField: @resource/Server/Item/propItem.json: byte -42: the key field of row -42 differs from its key in the head; rebuild or re-fetch the file
+E8154 codeField: @resource/Server/Item/propItem.json: byte -42: the code field of row -42 differs from its code in the head; rebuild or re-fetch the file
+E8154 armMismatch: @resource/Server/Item/propItem.json: byte -42: resource.vocab.items: the arm differs from its discriminant resource.vocab.items; rebuild or re-fetch the file
+E8154 unknownValue: @resource/Server/Item/propItem.json: byte -42: resource.vocab.items: unknown value 0.9; rebuild the data or regenerate the reader
+E8154 noEntry: @resource/Server/Item/propItem.json: byte -42: resource.vocab.items: no entry 0.9; rebuild the data
+E8154 domain: @resource/Server/Item/propItem.json: byte -42: resource.vocab.items: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader
+E8154 domainOrder: @resource/Server/Item/propItem.json: byte -42: resource.vocab.items: the lookup's keys do not increase; rebuild or re-fetch the file
+E8154 value: @resource/Server/Item/propItem.json: byte -42: resource.vocab.items: expected a value in 0.9; rebuild the data
+E8154 byteLength: @resource/Server/Item/propItem.json: byte -42: resource.vocab.items: expected a byte length in 0.9; rebuild the data
+E8154 elementCount: @resource/Server/Item/propItem.json: byte -42: resource.vocab.items: expected an element count in 0.9; rebuild the data
+E8154 tsUnsafe: @resource/Server/Item/propItem.json: byte -42: resource.vocab.items: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader
+E8154 notAttached: @resource/Server/Item/propItem.json: chunk -42 (bytes -42 to -42) is not attached: fetch those bytes and attach(-42, bytes) them, or await load(fetchRange) first
+E8154 attachLength: @resource/Server/Item/propItem.json: chunk -42 is -42 bytes, and attach was given -42: give it exactly rangeOf(-42) of the file, uncompressed
+E8154 headShort: @resource/Server/Item/propItem.json: the head is -42 bytes, and open was given -42: give it at least canonHeadSize(bytes) bytes from the start of the file
+E8154 wholeFile: @resource/Server/Item/propItem.json: open reads a value from its whole file, -42 bytes, and was given -42: give it the whole file
+E8154 fetchLength: @resource/Server/Item/propItem.json: fetchRange(-42, -42) gave -42 bytes: serve the file with Range requests and no content coding, or split it at deploy
 E8155 fileSize: the binary file of resource.vocab.items would be -42 bytes, past the limit of -42; split the value into several values
 E8155 count: resource.vocab.items holds -42 elements at resource.vocab.items, past the binary limit of -42; split the collection
 E8155 depth: resource.vocab.items nests deeper than -42 levels at resource.vocab.items; flatten its type

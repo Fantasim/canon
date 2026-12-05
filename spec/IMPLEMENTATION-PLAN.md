@@ -121,6 +121,7 @@ one position type; JSON sources get their own syntax tree (`jsonsrc`) because bo
 | `gen/cpp/runtime` | package `cppruntime`: the texts of `canon_runtime.h` and `canon_runtime_json.h` and their identifier set (DECISIONS 389) | CODEGEN.md §2.3, §7.4, §7.5, §7.9 | — |
 | `ir` | target-neutral emit IR (§4.5 of this plan), fingerprint, emit validation (stage E), portable-subset check (`E9xxx`) | §4.5, FINGERPRINT.md, CODEGEN.md (what the IR must carry) | check, verify, value, types, project, wire (E8102, DECISIONS 283), gen/cpp/runtime (DECISIONS 389) |
 | `conform` | conformance vector selection and expected results | CONFORMANCE.md | ir, eval |
+| `binwire` | the binary data encoding `canon-bin/1`: bit plan, encoder, checked reference decoder and verdict, canonical dump, golden listing, marker, limits | BINARY.md | ir, value, types, wire |
 | `gen/json` | `emit json` files | WIRE.md (emit layout) | ir, wire |
 | `gen/go` | Go code, `rt` package, Go conformance tests | CODEGEN.md (Go), CONFORMANCE.md | ir, conform |
 | `gen/cpp` | C++17 code, `canon_runtime.h`, legacy struct modes, C++ conformance | CODEGEN.md (C++), CONFORMANCE.md | ir, conform, gen/cpp/runtime |
