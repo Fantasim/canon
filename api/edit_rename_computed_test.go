@@ -23,9 +23,9 @@ const directReadSrc = "package p\n\nrecord S {\n  name: String\n  w: Int = 0\n}\
 // literalListLayer replaces bb's oo with a literal list holding its own x and z.
 const literalListLayer = "package p\nlayer dev\n\namend bb {\n  oo: [{ name: \"x\" }, { name: \"z\" }]\n}\n"
 
-// API.md R7, E11, E12, E19 (DECISIONS 483, 489, 503): a layer replacing bb's oo with a literal makes
-// rr's layered read bb's own x, its base one second's: active, rr's `.x` is listed from the base and
-// the rename, which would retarget it and has rr's computed ref on its plan, is refused `computed`.
+// API.md R7, E11, E12, E19 (DECISIONS 483, 489, 503, 652): a layer replacing bb's oo with a literal makes
+// rr's layered read bb's own x, its base one second's: active, rr's `.x` is listed from the base and the
+// rename, which would retarget it and has rr's computed ref on its plan, is refused `computed`; inactive, alike.
 func TestRenameRefusedForBaseOnlyRead(t *testing.T) {
 	src := formatted(t, srcMain, directReadSrc)
 	files := map[string]string{srcMain: src, sharedLayer: literalListLayer}
@@ -34,7 +34,7 @@ func TestRenameRefusedForBaseOnlyRead(t *testing.T) {
 		want, detail string
 	}{
 		{[]string{"dev"}, fmt.Sprintf("code %s:%d", srcMain, lineOf(src, "let rr:")), "p:rr, p:bb.oo[x]"},
-		{nil, fmt.Sprintf("value %[1]s:%[2]d, code %[1]s:%[2]d", srcMain, lineOf(src, "let rr:")), "p:rr"},
+		{nil, fmt.Sprintf("value %[1]s:%[2]d, code %[1]s:%[2]d", srcMain, lineOf(src, "let rr:")), "p:rr, p:bb.oo[x], under layer dev, which is not active"}, // DECISIONS 652
 	}
 	for _, r := range rows {
 		t.Run(fmt.Sprintf("active %v", r.layers != nil), func(t *testing.T) {

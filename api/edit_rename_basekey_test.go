@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
-	"slices"
 	"strings"
 	"testing"
 
@@ -28,26 +26,25 @@ type baseKeyRow struct {
 	name, more, let string
 	listed          bool
 	detail          string
-	renamed         bool // the let holds the key: its value follows the rename
 }
 
-// API.md R7, E11, E12, E19, E22 (DECISIONS 483, 489, 503): with bb's oo a layer literal, each key read of x
+// API.md R7, E11, E12, E19 (DECISIONS 483, 489, 503, 652): with bb's oo a layer literal, each key read of x
 // through bb (listed) or through a copy with no base kept is refused `computed` naming it, nothing written;
-// inactive, the rename applies, each value kept or following it, and the Undo gives the bytes back.
+// inactive, alike, Detail naming the layer after it (DECISIONS 652).
 func TestRenameBaseOnlyKeyPositions(t *testing.T) {
 	const dd = "let dd: A = { ...bb }\n\n"
 	rows := []baseKeyRow{
-		{"hasKey", "let hk: Bool = bb.oo.hasKey(\"x\")\n", "hk", true, "p:bb.oo[x]", false},
-		{"get", "let g: Bool = bb.oo.get(\"x\") != none\n", "g", true, "p:bb.oo[x]", false},
-		{"find", "let g: Bool = bb.oo.find(\"x\") != none\n", "g", true, "p:bb.oo[x]", false},
-		{"string index", "let ix: Int = bb.oo[\"x\"].w\n", "ix", true, "p:bb.oo[x]", false},
-		{"map word key", "let mk: {ref bb.oo: Int} = { x: 1 }\n", "mk", true, "p:bb.oo[x]", true},
-		{"map string key", "let mk: {ref bb.oo: Int} = { \"x\": 1 }\n", "mk", true, "p:bb.oo[x]", true},
-		{"nested map key", "let ml: [{ref bb.oo: Int}] = [{ x: 1 }]\n", "ml", true, "p:bb.oo[x]", true},
-		{"read through a copy", dd + "let rw: Int = dd.oo.x.w\n", "rw", false, "p:dd.oo[x]", false},
-		{"word ref through a copy", dd + "let q: ref dd.oo = x\n", "q", false, "p:dd.oo[x]", true},
-		{"read through a copy's entry", "let ee: [A] keyed by id = [{ ...bb, id: \"e\" }]\n\nlet rw2: Int = ee.e.oo.x.w\n", "rw2", false, "p:ee[e].oo[x]", false},
-		{"string index through a copy's entry", "let ee: [A] keyed by id = [{ ...bb, id: \"e\" }]\n\nlet ix: Int = ee.e.oo[\"x\"].w\n", "ix", false, "p:ee[e].oo[x]", false},
+		{"hasKey", "let hk: Bool = bb.oo.hasKey(\"x\")\n", "hk", true, "p:bb.oo[x]"},
+		{"get", "let g: Bool = bb.oo.get(\"x\") != none\n", "g", true, "p:bb.oo[x]"},
+		{"find", "let g: Bool = bb.oo.find(\"x\") != none\n", "g", true, "p:bb.oo[x]"},
+		{"string index", "let ix: Int = bb.oo[\"x\"].w\n", "ix", true, "p:bb.oo[x]"},
+		{"map word key", "let mk: {ref bb.oo: Int} = { x: 1 }\n", "mk", true, "p:bb.oo[x]"},
+		{"map string key", "let mk: {ref bb.oo: Int} = { \"x\": 1 }\n", "mk", true, "p:bb.oo[x]"},
+		{"nested map key", "let ml: [{ref bb.oo: Int}] = [{ x: 1 }]\n", "ml", true, "p:bb.oo[x]"},
+		{"read through a copy", dd + "let rw: Int = dd.oo.x.w\n", "rw", false, "p:dd.oo[x]"},
+		{"word ref through a copy", dd + "let q: ref dd.oo = x\n", "q", false, "p:dd.oo[x]"},
+		{"read through a copy's entry", "let ee: [A] keyed by id = [{ ...bb, id: \"e\" }]\n\nlet rw2: Int = ee.e.oo.x.w\n", "rw2", false, "p:ee[e].oo[x]"},
+		{"string index through a copy's entry", "let ee: [A] keyed by id = [{ ...bb, id: \"e\" }]\n\nlet ix: Int = ee.e.oo[\"x\"].w\n", "ix", false, "p:ee[e].oo[x]"},
 	}
 	for _, r := range rows {
 		src := formatted(t, srcMain, strings.ReplaceAll(baseKeySrc, "{more}", r.more))
@@ -60,48 +57,19 @@ func TestRenameBaseOnlyKeyPositions(t *testing.T) {
 			sharedRow{l: sharedLevel{path: secondX}, layers: []string{"dev"}, before: files, want: want, refused: canon.ReasonComputed, to: "z"}.run(t)
 			refusedDetail(t, files, []string{"dev"}, secondX, r.detail)
 		})
-		t.Run(r.name+" active false", func(t *testing.T) { baseKeyInactive(t, files, r.let, r.renamed) })
+		t.Run(r.name+" active false", func(t *testing.T) {
+			replacedRefused(t, files, nil, r.detail+", under layer dev, which is not active") // DECISIONS 652
+		})
 	}
 }
 
-// baseKeyInactive renames second's x to z with the layer inactive: applied, let's value kept (renamed: x now z),
-// and its Undo gives every file back (API.md E11, E22).
-func baseKeyInactive(t *testing.T, files map[string]string, let string, renamed bool) {
-	t.Helper()
-	p, m := sharedOpen(t, files, nil)
-	ctx := context.Background()
-	before, err := p.Value(ctx, "p:"+let)
-	if err != nil {
-		t.Fatal(err)
-	}
-	res, err := p.Edit(ctx, canon.Edit{Ops: []canon.Op{canon.Rename(secondX, canon.Key("z"))}})
-	if err != nil {
-		t.Fatalf("API.md E11: the rename is refused: %v", err)
-	}
-	want := before.Text
-	if renamed {
-		want = strings.ReplaceAll(want, "x", "z")
-	}
-	if after, err := p.Value(ctx, "p:"+let); err != nil || after.Text != want {
-		t.Errorf("API.md E11: %s is %v, %v after the rename, want %s", let, after, err, want)
-	}
-	if _, err := p.Edit(ctx, canon.Edit{Base: res.Revision, Ops: res.Undo}); err != nil {
-		t.Fatalf("API.md E22: the Undo: %v", err)
-	}
-	for _, name := range slices.Sorted(maps.Keys(files)) {
-		if read(t, m, name) != files[name] {
-			t.Errorf("API.md E22: %s after the Undo:\n%s", name, read(t, m, name))
-		}
-	}
-}
-
-// API.md E12, R8 (DECISIONS 503): a refusal's Detail lists the refs not editable in R8 order, the
-// session's and the plan's merged (rr before rlate), then the shared paths.
+// API.md E12, R8 (DECISIONS 503, 652): a refusal's Detail lists the refs not editable in R8 order, the
+// session's and the plan's merged (rr before rlate), then the shared paths, then an inactive layer refusing one.
 func TestRenameRefusalDetailMergedInOrder(t *testing.T) {
 	more := "let rr: ref bb.oo = bb.oo.x\n\nlet cc: A = { ...aa.second, id: \"c\" }\n\nlet rlate: ref cc.oo = cc.oo.x\n"
 	files := map[string]string{srcMain: formatted(t, srcMain, strings.ReplaceAll(baseKeySrc, "{more}", more)), sharedLayer: baseKeyLayer}
 	refusedDetail(t, files, []string{"dev"}, secondX, "p:rr, p:rlate, p:bb.oo[x]")
-	refusedDetail(t, files, nil, secondX, "p:rr, p:rlate")
+	refusedDetail(t, files, nil, secondX, "p:rr, p:rlate, p:bb.oo[x], under layer dev, which is not active") // DECISIONS 652
 	p, _ := sharedOpen(t, files, []string{"dev"})
 	_, err := p.Edit(context.Background(), canon.Edit{Ops: []canon.Op{canon.Rename(secondX, canon.Key("z"))}})
 	var ne *canon.NotEditableError

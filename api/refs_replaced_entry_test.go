@@ -224,7 +224,7 @@ func replacedParity(t *testing.T, r replacedRow, on bool) {
 	worlds := activeWorlds(layers)
 	inWorlds := worldValues(t, files, worlds, readAt)
 	res, err := p.Edit(ctx, canon.Edit{Ops: []canon.Op{canon.Rename(target, to)}})
-	if refusedRename(t, r, on, err) {
+	if refusedRename(t, r, err) {
 		if len(listed) == 0 {
 			t.Errorf("API.md R7 (DECISIONS 574): Refs of %s lists no read", target)
 		}
@@ -297,19 +297,19 @@ func readLet(more string) string {
 }
 
 // refusedRename reports err a refusal, failing unless it is the one r allows: the re-check's rejection for
-// a rejected row, whose layer file E18 re-checks active or not, and for a stuck row inactive, whose whole
-// layer alone the rewritten read breaks (E18); `computed` for a stuck row, active; else none.
-func refusedRename(t *testing.T, r replacedRow, on bool, err error) bool {
+// a rejected row, whose layer file E18 re-checks active or not; `computed` for a stuck row, its whole layer
+// active or inactive (DECISIONS 652); else none.
+func refusedRename(t *testing.T, r replacedRow, err error) bool {
 	t.Helper()
 	var rej *canon.RejectedError
 	var ne *canon.NotEditableError
 	switch {
 	case err == nil:
-		if r.rejected || r.stuck && on {
-			t.Errorf("API.md E12, E19: the rename applies, want it refused")
+		if r.rejected || r.stuck {
+			t.Errorf("API.md E12, E19 (DECISIONS 652): the rename applies, want it refused")
 		}
 		return false
-	case (r.rejected || r.stuck && !on) && errors.As(err, &rej), r.stuck && on && errors.As(err, &ne) && ne.Reason == canon.ReasonComputed:
+	case r.rejected && errors.As(err, &rej), r.stuck && errors.As(err, &ne) && ne.Reason == canon.ReasonComputed:
 		return true
 	}
 	t.Fatalf("API.md E11: the rename: %v", err)

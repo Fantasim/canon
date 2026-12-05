@@ -133,6 +133,38 @@ func (a *applier) sessionNow() (*sessionView, error) {
 	return v, nil
 }
 
+// activeLayers are the layers the session activates, in stack order: the session's, or the edit's own analysis's.
+func (a *applier) activeLayers() ([]string, error) {
+	if a.session == nil {
+		return a.snap.a.Layers(), nil
+	}
+	v, err := a.sessionNow()
+	if err != nil {
+		return nil, err
+	}
+	return v.snap.a.Layers(), nil
+}
+
+// layerSide is the scope's current state analyzed under the active layers and layer stacked last, as
+// sessionNow analyzes it, without the build cache (the session's lineages stay): the side a rename's
+// key tokens are judged on for a layer the session does not activate (API.md E12, E17a; DECISIONS 463, 652).
+func (a *applier) layerSide(layer string) (refSide, error) {
+	project := a.env.Project
+	if a.session != nil {
+		project = a.session.project
+	}
+	active, err := a.activeLayers()
+	if err != nil {
+		return refSide{}, err
+	}
+	stacked := project.WithLayers(append(slices.Clone(active), layer)).WithCache(nil)
+	an, err := stacked.Over(a.overlay()).AnalyzeOnly(a.ctx, a.selected)
+	if err != nil {
+		return refSide{}, asIO(err)
+	}
+	return refSide{a: a, snap: NewSnapshot(an), session: true}, nil
+}
+
 // sessionVerdict is op's refusal as the session judges its path, layers active: the rows a layer
 // decides (`layered`, a Move a layer's position names) and all others, as Editable gives them; nil
 // for a path the session does not resolve, whose resolution the base plan reports (E21).

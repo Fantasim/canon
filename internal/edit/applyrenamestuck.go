@@ -10,12 +10,14 @@ import (
 )
 
 // stuckRefs is what refuses a rename (API.md E12): the refs not editable and the paths a shared
-// token names (DECISIONS 483), as `pkg:path` once each, the reason, and its layer when `layered`.
+// token names (DECISIONS 483), as `pkg:path` once each, the reason, its layer when `layered`, and
+// the inactive layer whose world refuses them (DECISIONS 652).
 type stuckRefs struct {
 	refs   []stuckRef
 	shared []string
 	reason Reason
 	layer  string
+	under  string
 }
 
 // stuckRef is a ref not editable and the display path of its file, which R8 orders by.
@@ -25,7 +27,8 @@ type stuckRef struct {
 }
 
 // all is the refs not editable in R8 order, whichever analysis listed them, then the shared paths
-// not among them, as `pkg:path` once each: what Detail lists (API.md R8; DECISIONS 503).
+// not among them, as `pkg:path` once each, then the inactive layer refusing them: what Detail lists
+// (API.md R8, E12; DECISIONS 503, 652).
 func (s stuckRefs) all() []string {
 	refs := slices.Clone(s.refs)
 	slices.SortStableFunc(refs, func(a, b stuckRef) int { return r8Order(a.file, a.ref, b.file, b.ref) })
@@ -35,6 +38,9 @@ func (s stuckRefs) all() []string {
 	}
 	for _, p := range s.shared {
 		out = appendOnce(out, p)
+	}
+	if s.under != "" && len(out) > 0 {
+		out = append(out, fmt.Sprintf(fmtUnderLayer, s.under))
 	}
 	return out
 }
@@ -199,22 +205,26 @@ func (s refSide) reason(r Ref) (Reason, string) {
 	return ReasonLayered, j.blockedBy()
 }
 
-// sessionStuck is why, the plan's verdict on plan, judged on the session's refs with layers active, plus
-// the plan's stuck computed refs (API.md R7, E12); with a value uncomputed, why if the re-check refuses
-// (E19; DECISIONS 499), else, with AllowErrors, the error naming it: a partial list never passes.
+// sessionStuck is why, the plan's verdict on plan, judged on the session's refs with layers active, plus the
+// plan's stuck computed refs, then layerStuck's (API.md R7, E12; DECISIONS 652); with a value uncomputed, why
+// if the re-check refuses (E19; DECISIONS 499), else, with AllowErrors, the error naming it.
 func (x *opCtx) sessionStuck(why stuckRefs, plan *refList) (stuckRefs, error) {
-	if x.a.session == nil {
-		return why, nil
+	if x.a.session != nil {
+		s, l, err := x.a.refsFor(x.res.Canonical)
+		switch {
+		case errors.Is(err, ErrNoValue) && x.a.ctx.Err() == nil && !x.a.allowErrors:
+			return why, nil
+		case err != nil:
+			return why, x.otherRoot(err)
+		}
+		out, _ := s.judge(l)
+		why = out.withPlan(x.a.planSide(), plan)
 	}
-	s, l, err := x.a.refsFor(x.res.Canonical)
-	switch {
-	case errors.Is(err, ErrNoValue) && x.a.ctx.Err() == nil && !x.a.allowErrors:
-		return why, nil
-	case err != nil:
+	why, err := x.a.layerStuck(x.res, why, plan)
+	if err != nil {
 		return why, x.otherRoot(err)
 	}
-	out, _ := s.judge(l)
-	return out.withPlan(x.a.planSide(), plan), nil
+	return why, nil
 }
 
 // otherRoot is err, marking an ErrNoValue at a root other than the op path's own: one the refs
@@ -273,15 +283,30 @@ func (a *applier) gateRefs(op Operation, p Path, err error) error {
 }
 
 // joinedStuck is what refuses renaming the target of l on s, joined, when s is the session's, by
-// the computed refs the plan judges stuck, as past the gate (sessionStuck; DECISIONS 503).
+// the computed refs the plan judges stuck, as past the gate (sessionStuck; DECISIONS 503), then by
+// the first inactive layer refusing the plan's key tokens (layerStuck; DECISIONS 652).
 func (a *applier) joinedStuck(s refSide, l *refList, p Path) stuckRefs {
+	why, pl := a.planStuck(s, l, p)
+	res, err := a.snap.open(p)
+	if err != nil {
+		return why
+	}
+	if joined, err := a.layerStuck(res, why, pl); err == nil {
+		return joined
+	}
+	return why
+}
+
+// planStuck is what refuses renaming the target of l on s, joined, when s is the session's, by the
+// computed refs the plan judges stuck, and the plan's refs: l when s is the plan, nil when it lacks p.
+func (a *applier) planStuck(s refSide, l *refList, p Path) (stuckRefs, *refList) {
 	why, _ := s.judge(l)
 	if !s.session {
-		return why
+		return why, l
 	}
 	plan := a.planSide()
 	if pl, err := plan.refsAt(p.String()); err == nil && pl != nil {
-		return why.withPlan(plan, pl)
+		return why.withPlan(plan, pl), pl
 	}
-	return why
+	return why, nil
 }

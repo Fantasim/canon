@@ -184,6 +184,9 @@ const (
 // fmtRefsGap is a rename's refusal whose refs could not all be listed: the root with no value (API.md E12, R7).
 const fmtRefsGap = "refs not listed: %s could not be computed"
 
+// fmtUnderLayer names, after a rename's refs, the inactive layer whose world refuses them (API.md E12; DECISIONS 652).
+const fmtUnderLayer = "under layer %s, which is not active"
+
 // Texts of a RenameName's refusals (API.md E28-E31, E35).
 const (
 	detailNotRenamable = "not a declaration a rename changes"
