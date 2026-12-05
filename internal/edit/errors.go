@@ -329,3 +329,75 @@ func (e *cascadeError) Unwrap() error { return e.err }
 
 // detailCaseLacks is the Detail of a template segment naming a field the value's current case lacks (API.md N2).
 const detailCaseLacks = "the value's current case has no such field"
+
+// The details of a ValueError (API.md V1).
+const (
+	fmtValueError     = "%v: expected %s, got %s"
+	detailAt          = "at "
+	detailSep         = ": "
+	detailFraction    = "holds a fraction of a millisecond"
+	detailUnit        = "its JSON source counts it in whole "
+	detailNotFinite   = "not a finite number"
+	detailDependent   = "a type computed from a value takes a name, or a literal one of its branches takes"
+	detailOtherBranch = "Canon text reads this literal as another branch than the one its record computes"
+	detailNotNamed    = "names nothing in the type its record computes here"
+	detailUnnamed     = "the file it is written in imports no name for its type"
+	detailField       = "no such field: "
+	detailTwice       = "field given twice: "
+	detailNotLiteral  = "not a Canon literal"
+	detailOtherType   = "its qualifier names another type than the one expected"
+	detailRange       = "integer out of range"
+	detailNameKey     = "a bare name keys only an enum or a ref"
+	detailUndecoded   = "not decodable"
+	detailInput       = "an input field has no value to give: "
+	detailDeep        = "nested too deep"
+	detailSlots       = "its JSON source has parallel key slots for at most "
+	detailSlotField   = "a slot of its JSON source writes both fields; no value for "
+	detailBitsTwice   = "its JSON source writes it as a bitmask, which holds a member once: "
+	detailNoneMarker  = "its JSON source writes none as its value: "
+	detailNoBranch    = "a reserved word its type alone qualifies, which its record cannot compute here"
+)
+
+// Texts of an edit's errors.
+const (
+	fmtNotEditable = "%v: reason %s"
+	fmtCollision   = "%v: %s"
+	fmtOpError     = "operation %d (%s): %v"
+	fmtFile        = "%w: %s"
+	fmtFileErr     = "%s: %w"
+	fmtWrapped     = "%w: %w"
+	fmtUnprinted   = "%w: %T"
+	pathSegment    = "a value a path segment can hold"
+	detailNotWord  = "a table key is a name: choose one"
+	detailNotUTF8  = "text that is not UTF-8"
+	detailNoEntry  = "names no entry of its collection"
+)
+
+// Why a journal, or the commit that would write it, is refused (log-2026-09-29 M4 U4c-r, U4c-r3).
+const (
+	reasonVersion = "unknown version"
+	reasonPlace   = "path outside the project and its roots"
+	reasonMode    = "mode beyond read and write bits"
+	reasonDigest  = "invalid digest"
+	reasonAbsent  = "old content for an absent file"
+	reasonChanged = "changed since the edit"
+	reasonKind    = "not a file the edit API writes"
+	reasonLink    = "reached through a symbolic link"
+	reasonForeign = "written on another machine"
+	reasonStray   = "not the edit's"
+	reasonHidden  = "hidden path"
+	reasonTwice   = "path named twice"
+	reasonOrphan  = "created directory above no new file"
+	reasonLocks   = "invalid lock list"
+)
+
+// fmtPathError is a PathError's text: the sentinel, the segment.
+const fmtPathError = "%v at segment %d"
+
+// A SyntaxError's text: the sentinel, the reason, the offset; the texts of an operation's JSON form.
+const (
+	fmtSyntaxError = "%v: %v at byte %d"
+	fmtOpJSON      = "%w: %s"
+	fmtOpJSONErr   = "%w: %s: %w"
+	fmtBadMember   = "%w: %w"
+)

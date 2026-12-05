@@ -1,6 +1,7 @@
 package edit
 
 import (
+	_ "embed"
 	"slices"
 	"strconv"
 	"strings"
@@ -10,6 +11,12 @@ import (
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// sourcePrefix is the text a Source is written after, to read it as the value of a `let`.
+var (
+	//go:embed text/source_prefix.txt
+	sourcePrefix string
 )
 
 // source types text, parsed as a `let` value, as a literal with contextual names only (SPEC §6.2).

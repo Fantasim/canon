@@ -1,13 +1,5 @@
 package edit
 
-import (
-	"context"
-
-	"github.com/fantasim/canonlang/internal/check"
-	"github.com/fantasim/canonlang/internal/diag"
-	"github.com/fantasim/canonlang/internal/syntax"
-)
-
 // The segment and key forms of API.md §6.1.
 const (
 	SegField, SegKey, SegPos   SegKind    = 0, 1, 2
@@ -23,18 +15,17 @@ const (
 
 // Path syntax (API.md §6.1).
 const (
-	fieldMark      = '.'
-	bracketOpen    = '['
-	bracketClose   = "]"
-	positionMark   = "#"
-	packageMark    = ":"
-	jsonQuote      = `"`
-	minus          = '-'
-	zeroDigit      = '0'
-	underscore     = "_"
-	decimalBase    = 10
-	int64Bits      = 64
-	fmtSyntaxError = "%v: %v at byte %d" // a SyntaxError's text: the sentinel, the reason, the offset
+	fieldMark    = '.'
+	bracketOpen  = '['
+	bracketClose = "]"
+	positionMark = "#"
+	packageMark  = ":"
+	jsonQuote    = `"`
+	minus        = '-'
+	zeroDigit    = '0'
+	underscore   = "_"
+	decimalBase  = 10
+	int64Bits    = 64
 )
 
 // The pseudo-fields of API.md P3.
@@ -61,7 +52,8 @@ const (
 	OpMove, OpRename, OpRetire, OpUnretire, OpSetCase, OpRenameName Op = 6, 7, 8, 9, 10, 11
 )
 
-// Where a value's source stands while a path is walked from its root (API.md W3).
+// Where a value's source stands while a path is walked from its root (API.md W3); stOpaque is an amendment's
+// expression, replaced whole; stLoaded lies below an amendment that is a load, outside the layer file (W11a).
 const (
 	stTree state = iota
 	stAbsent
@@ -69,8 +61,8 @@ const (
 	stComputed
 	stFormat
 	stLayered
-	stOpaque // an amendment's expression: replaced whole, nothing below it is a source
-	stLoaded // below an amendment that is a load: its data lies outside the layer file (W11a)
+	stOpaque
+	stLoaded
 )
 
 // E6's verdicts (TYPES.md 7.5), in the order verdict.and keeps; undecided needs a default no call computes.
@@ -80,36 +72,23 @@ const (
 	vUndecided
 )
 
-// Where a path stands in the edit layer's line at or above it (API.md W11a; DECISIONS 305).
+// Where a path stands in the edit layer's line at or above it (API.md W11a; DECISIONS 305): no such line or a literal
+// stating it; the node a load; in the data a load reads; the node an expression; below such an expression.
 const (
-	siteNone      site = iota // no such line, or its literal states the path
-	siteLoadNode              // the path's node is a load
-	siteBelowLoad             // the path lies in the data a load reads
-	siteExprNode              // the path's node is an expression, not a literal
-	siteBelowExpr             // the path lies below such an expression
+	siteNone site = iota
+	siteLoadNode
+	siteBelowLoad
+	siteExprNode
+	siteBelowExpr
 )
 
-// keyDepth is how many steps a key field lies below its keyed list: the element, then the field.
-// stableDepth is how many a root stable table's @stable field lies below it: the entry, the field.
+// Depths below a keyed list and a stable root, PathError.Seg at the root, a layer file suffix, path marks.
 const (
-	keyDepth    = 2
-	stableDepth = 2
+	keyDepth, stableDepth, rootSeg = 2, 2, -1
+	layerFileSuffix                = ".layer.canon"
+	rootMark                       = '@'
+	pathSep                        = "/"
 )
-
-// layerFileSuffix names a layer file W11 creates: <package dir>/<layer>.layer.canon.
-const layerFileSuffix = ".layer.canon"
-
-// rootMark starts a path written with a root, `@root/rest` (WIRE.md §2.1).
-const rootMark = '@'
-
-// pathSep separates the directories of a display path.
-const pathSep = "/"
-
-// fmtPathError is a PathError's text: the sentinel, the segment.
-const fmtPathError = "%v at segment %d"
-
-// rootSeg is PathError.Seg for a failure at the root.
-const rootSeg = -1
 
 // itemOps take out, move or rename an item of their target's collection (starRow).
 var itemOps = map[Op]bool{OpRemove: true, OpMove: true, OpRename: true}
@@ -132,9 +111,6 @@ const (
 	callOpen    = "("
 	callClose   = ")"
 )
-
-// form is the shape of a Lit that typing dispatches on; formOther is a scalar.
-type form uint8
 
 // The Lit forms typing dispatches on.
 const (
@@ -160,42 +136,17 @@ const (
 	exponentMark = "e"
 )
 
-// The details of a ValueError (API.md V1).
+// Limits: a value's depth, the roots a spread chain is followed through, an Undo's verifications, a templated segment.
 const (
-	fmtValueError                  = "%v: expected %s, got %s"
-	detailAt                       = "at "
-	detailSep                      = ": "
-	detailFraction                 = "holds a fraction of a millisecond"
-	detailUnit                     = "its JSON source counts it in whole "
-	detailNotFinite                = "not a finite number"
-	detailDependent                = "a type computed from a value takes a name, or a literal one of its branches takes"
-	detailOtherBranch              = "Canon text reads this literal as another branch than the one its record computes"
-	detailNotNamed                 = "names nothing in the type its record computes here"
-	detailUnnamed                  = "the file it is written in imports no name for its type"
-	detailField                    = "no such field: "
-	detailTwice                    = "field given twice: "
-	detailNotLiteral               = "not a Canon literal"
-	detailOtherType                = "its qualifier names another type than the one expected"
-	detailRange                    = "integer out of range"
-	detailNameKey                  = "a bare name keys only an enum or a ref"
-	detailUndecoded                = "not decodable"
-	detailInput                    = "an input field has no value to give: "
-	detailDeep                     = "nested too deep"
-	detailSlots                    = "its JSON source has parallel key slots for at most "
-	detailSlotField                = "a slot of its JSON source writes both fields; no value for "
-	detailBitsTwice                = "its JSON source writes it as a bitmask, which holds a member once: "
-	detailNoneMarker               = "its JSON source writes none as its value: "
-	detailNoBranch                 = "a reserved word its type alone qualifies, which its record cannot compute here"
 	maxLitDepth                    = 512
-	maxSpreadHops                  = 256             // the roots a spread chain is followed through (spreadLayer)
-	maxUndoRounds, templateSegment = 8, `[^/.][^/]*` // an Undo's verifications; a templated field's path segment
+	maxSpreadHops                  = 256
+	maxUndoRounds, templateSegment = 8, `[^/.][^/]*`
 )
 
 // The files a FromJSON or a Source is read from; a Source is the value of a `let` (API.md §8.2).
 const (
-	jsonName     = "value.json"
-	sourceName   = "value.canon"
-	sourcePrefix = "package _v\n\nlet _v = "
+	jsonName   = "value.json"
+	sourceName = "value.canon"
 )
 
 // The kinds of Ref (API.md R7), in the order R8 sorts references of one span.
@@ -208,21 +159,14 @@ const (
 	RefLayer
 )
 
-// The kinds of Change (API.md §8.1).
+// The kinds of Change (API.md §8.1); ChangeRemovedDir is a directory left empty, never a FileChange (N6).
 const (
 	ChangeModified ChangeKind = iota
 	ChangeCreated
 	ChangeDeleted
 	ChangeRenamed
-	ChangeRemovedDir // a directory left empty, Path its display path, never a FileChange (API.md N6)
+	ChangeRemovedDir
 )
-
-// refusals are the errors Apply returns as they are; any other is an internal failure.
-var refusals = [...]error{
-	ErrBadPath, ErrNoPath, ErrAmbiguousPath, ErrNoValue, ErrNotAnalyzed, ErrForeign, ErrBadValue, ErrBadOp,
-	ErrNoHost, ErrNotEditable, ErrKeyExists, ErrStableKey, ErrPathCollision, ErrNoProject, ErrInternal, ErrUnwritable,
-	ErrNameClash, ErrUnparsed, context.Canceled, context.DeadlineExceeded,
-}
 
 // reasonNames are the names of API.md §7.2's rows, which a NotEditableError prints.
 var reasonNames = [...]string{
@@ -231,7 +175,8 @@ var reasonNames = [...]string{
 	ReasonBroken: "broken",
 }
 
-// Texts an edit writes: Canon literals (API.md M7), new files (N5, W11), JSON sources (M8).
+// Texts an edit writes: Canon literals (API.md M7), new files (N5, W11), JSON sources (M8); opaqueOpen and opaqueClose
+// key a load or expression of a layer line in Undo verification (lineParts); dirMethod is load.dir (WIRE.md 6.5).
 const (
 	space        = " "
 	newline      = "\n"
@@ -240,13 +185,13 @@ const (
 	braceOpenSp  = "{ "
 	braceCloseSp = " }"
 	colonSp      = ": "
-	opaqueOpen   = "\x00(" // a load or expression of a layer line, as Undo verification keys it (lineParts)
+	opaqueOpen   = "\x00("
 	opaqueClose  = ")\x00"
 	dotSeg       = "."
 	pointerSep   = "/"
 	globMagic    = "*?[{"
 	globBraces   = "{"
-	dirMethod    = "dir" // load.dir's method, whose elements are each a whole file (WIRE.md 6.5)
+	dirMethod    = "dir"
 	tplOpen      = '{'
 	tplClose     = '}'
 )
@@ -262,26 +207,11 @@ const (
 const (
 	fmtPosition, fmtLine, annotationMark     = "%s:%d:%d", "%s:%d", "@"
 	jsonArgPath, jsonArgPairs, jsonArgInline = "path", "pairs", "inline"
+	jsonArgKey, jsonArgName                  = "key", "name"
 )
 
-// kindWords are I18N.md K4's kind words of fields and methods; loadsData, codeTargets and
-// dataModes what reads or writes data (API.md E34).
-var (
-	kindWords   = map[check.ObjKind]string{check.ObjField: syntax.WordField, check.ObjMethod: syntax.WordMethod}
-	loadsData   = map[string]bool{"dir": true, "csv": true}
-	codeTargets = map[string]bool{check.TargetGo: true, check.TargetCpp: true, check.TargetTS: true}
-	dataModes   = map[string]bool{check.ModeEmbedded: true, check.ModeData: true, check.ModeTypes: true}
-)
-
-// Keywords an edit writes, as the lexer spells them (GRAMMAR.md).
-var (
-	retiredWord = syntax.KwRetired.String()
-	noneWord    = syntax.KwNone.String()
-	packageWord = syntax.KwPackage.String()
-	entryWord   = syntax.KwEntry.String()
-	layerWord   = syntax.KwLayer.String()
-	amendWord   = syntax.KwAmend.String()
-)
+// loadsData are the loads that read data (API.md E34).
+var loadsData = map[string]bool{"dir": true, "csv": true}
 
 // The one-field document an edit's value is encoded in to take its source wire (API.md M8).
 const (
@@ -292,17 +222,11 @@ const (
 	symPlaceholder = "\x00canon symbol "
 )
 
-// holderBack is how far from a walk's end the cursor of the target's container is.
-const holderBack = 2
-
-// slotBack is how far a pairs list element's cursor lies from the record writing its slot keys (WIRE.md 5.14).
-const slotBack = 2
-
-// parentStepBack is how far from a path's end the step whose value holds the last one is.
-const parentStepBack = 2
-
-// regionKind is what a write may put in a region of the file before it (API.md M6).
-type regionKind uint8
+// Steps back: from a walk's end to the cursor of the target's container, from a path's end to the step whose
+// value holds the last one, and of a pairs list element's cursor from the record writing its slot keys (WIRE.md 5.14).
+const (
+	holderBack, slotBack, parentStepBack = 2, 2, 2
+)
 
 // What a region holds after a write: any text (a new file, a normalization), the text of one
 // node (an item printed again), nothing (an item removed), one new item (an insertion point),
@@ -311,22 +235,11 @@ const (
 	regionAny, regionNode, regionGone, regionItem, regionMoved, regionComma regionKind = 0, 1, 2, 3, 4, 5
 )
 
-// cascadeStep is the operation index of a cascade's writes, made once every operation is applied (API.md E15).
+// cascadeStep is the operation index of a cascade's writes, made once all are applied (API.md E15).
 const cascadeStep = -1
 
 // pathMarks start a step inside a value in a finding's path (API.md §6.1).
 const pathMarks = string(fieldMark) + string(bracketOpen)
-
-// fitCodes are the findings at a field, or for E14 inside its value, that say the value does
-// not fit its type: mismatches, refinements, `where`, assets, decoding (log-2026-09-29 M4 U4b-r3).
-var fitCodes = map[diag.Code]bool{
-	diag.E3802.Def().Code: true, diag.E3801.Def().Code: true, diag.E3002.Def().Code: true, diag.E3201.Def().Code: true,
-	diag.E3202.Def().Code: true, diag.E3311.Def().Code: true, diag.E3403.Def().Code: true, diag.E3301.Def().Code: true,
-	diag.E3302.Def().Code: true, diag.E3315.Def().Code: true, diag.E3204.Def().Code: true, diag.E3205.Def().Code: true,
-	diag.E3206.Def().Code: true, diag.E3701.Def().Code: true, diag.E3702.Def().Code: true, diag.E3703.Def().Code: true,
-	diag.E3706.Def().Code: true,
-	diag.E7110.Def().Code: true, diag.E7111.Def().Code: true, diag.E7112.Def().Code: true,
-}
 
 // A plain string literal's quote, escape and braces (GRAMMAR.md §2.6).
 const (
@@ -347,21 +260,6 @@ const (
 	opRead   = "read"
 	fileMode = 0o644
 	dirMode  = 0o755
-)
-
-// Texts of an edit's errors; the ways out of a NotEditableError are in errors.go.
-const (
-	fmtNotEditable = "%v: reason %s"
-	fmtCollision   = "%v: %s"
-	fmtOpError     = "operation %d (%s): %v"
-	fmtFile        = "%w: %s"
-	fmtFileErr     = "%s: %w"
-	fmtWrapped     = "%w: %w"
-	fmtUnprinted   = "%w: %T"
-	pathSegment    = "a value a path segment can hold"
-	detailNotWord  = "a table key is a name: choose one"
-	detailNotUTF8  = "text that is not UTF-8"
-	detailNoEntry  = "names no entry of its collection"
 )
 
 // The members of an operation's JSON form as bits of a set; `value` and `source` are one (E24).
@@ -393,12 +291,9 @@ const (
 	jsonClose    = '}'
 	jsonComma    = ','
 	jsonColon    = ':'
-	jsonNullByte = 'n' // no JSON value but null starts with it
+	jsonNullByte = 'n'
 	textObject   = "an object"
 	listSep      = ", "
-	fmtOpJSON    = "%w: %s"
-	fmtOpJSONErr = "%w: %s: %w"
-	fmtBadMember = "%w: %w"
 )
 
 // opNames are the `op` strings of API.md E24, by operation.
@@ -413,20 +308,6 @@ var opShapes = [...]opShape{
 	OpSet: {mValue, mValue}, OpReset: {}, OpAdd: {mValue, mValue}, OpInsert: {mIndex | mValue, mIndex | mValue},
 	OpAddEntry: {mKey | mValue, mKey | mValue}, OpRemove: {}, OpMove: {mIndex, mIndex}, OpRename: {mKey, mKey},
 	OpRetire: {}, OpUnretire: {}, OpSetCase: {mCase | mValue, mCase}, OpRenameName: {mName, mName},
-}
-
-// jsonMembers are the members of an operation's JSON form (API.md §8.8), in writing order.
-var jsonMembers = [...]jsonMember{
-	iOp: {"op", mOp, readOp}, iPath: {"path", mPath, readPath}, iIndex: {"index", mIndex, readIndex},
-	iKey: {"key", mKey, readKey}, iCase: {"case", mCase, readCase}, iValue: {"value", mValue, readValue},
-	iSource: {"source", mValue, readSource}, iName: {"name", mName, readName},
-}
-
-// recheckCodes are the wire findings about a value, not its static shape: the re-check reports
-// them (API.md V2, V3; log-2026-09-29 M4 U4a).
-var recheckCodes = map[diag.Code]bool{
-	diag.E3302.Def().Code: true, diag.E3201.Def().Code: true, diag.E3202.Def().Code: true, diag.E3102.Def().Code: true,
-	diag.E3317.Def().Code: true,
 }
 
 // The journal of a commit: .canon/journal/<hex of the new revision>.json under the project
@@ -456,24 +337,6 @@ const (
 
 // newAbsent is a journal file's New when the commit removes it.
 const newAbsent = "absent"
-
-// Why a journal, or the commit that would write it, is refused (log-2026-09-29 M4 U4c-r, U4c-r3).
-const (
-	reasonVersion = "unknown version"
-	reasonPlace   = "path outside the project and its roots"
-	reasonMode    = "mode beyond read and write bits"
-	reasonDigest  = "invalid digest"
-	reasonAbsent  = "old content for an absent file"
-	reasonChanged = "changed since the edit"
-	reasonKind    = "not a file the edit API writes"
-	reasonLink    = "reached through a symbolic link"
-	reasonForeign = "written on another machine"
-	reasonStray   = "not the edit's"
-	reasonHidden  = "hidden path"
-	reasonTwice   = "path named twice"
-	reasonOrphan  = "created directory above no new file"
-	reasonLocks   = "invalid lock list"
-)
 
 // What a journal may name (log-2026-09-29 M4 U4c-r3): no hidden segment, the lock beside
 // sources and JSON files (API.md E20), read and write bits only for a file.
