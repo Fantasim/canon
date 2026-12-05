@@ -1,0 +1,36 @@
+API.md B5, DECISIONS 449, 651: the W7101 canon test prints is canon check's: a header both runs read is
+counted by the prefixes check reads it with, so the define only the test's own load.defines prefix
+skips (B_BAD) is not counted, and the one warning names A_BAD alone.
+-- args --
+test
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- a/data/a.h --
+#define A_ONE 1
+#define A_BAD(x) ((x)+1)
+#define B_ONE 2
+#define B_BAD(x) ((x)+2)
+-- a/a.canon --
+/// A.
+package a
+
+/// The A codes.
+local let acodes = load.defines("data/a.h", prefix: "A_")
+
+test "reads both prefixes" {
+  let bcodes = load.defines("data/a.h", prefix: "B_")
+  expect acodes.len() == 1
+  expect bcodes.len() == 1
+}
+-- want --
+[exit 0]
+[stdout]
+warning[W7101]  a/data/a.h:2:1
+  1 define skipped in a/data/a.h (A_BAD): not a supported integer expression
+
+0 errors, 1 warning in 1 package (…)
+
+1 passed, 0 failed (…)
+[stderr]
