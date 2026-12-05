@@ -12,3 +12,12 @@ unruled (ADR-0028 §16).
 | 4 | 2026-12-05 | Gametop handoff 12-03 §4 | Running a record's `check`s in generated decoders | out: not in ADR-0028; answered in the v0.5 reply |
 | 5 | 2026-12-05 | Gametop handoff 12-03 §5 | Typed constants `const NAME: Type = value` | out: a language change; v0.5 keeps `canon: "0.2"` (D-BINLANG, 617); answered in the v0.5 reply |
 | 6 | 2026-12-05 | Gametop handoff 12-03 §6 | One-target constants; a pattern from a refinement; TS strict flags (`noUncheckedIndexedAccess`, `noImplicitOverride`); the conformance test's module path | out: not in ADR-0028; the TS strict flags are checked against D-TSCCLEAN (663) when the reply is written; answered in the v0.5 reply |
+| 7 | 2026-12-05 | S1 grep rule | BINARY.md §6.1 step 1's parenthetical naming `rt.ReadBinFile`, held from S1 | GO-BIN-RT (orchestrator restores it in that commit) |
+| 8 | 2026-12-05 | S1 | SPEC.md §14.4, §4's block, held with §5's | IR-FPV2 |
+| 9 | 2026-12-05 | S1 | CLI.md §3.14's "on three lines" sentence, held with the formats line | BIN-ENCODE |
+| 10 | 2026-12-05 | S1 (§12.14) | DECISIONS 660 (D-OPTTWICEEACH), held | IR-OPTFIRST (orchestrator writes it in that commit) |
+| 11 | 2026-12-05 | S1 (§12.14) | DECISIONS 675's last ruling sentence (`go.mod` per conformance output directory), held | EX-GOMOD |
+| 12 | 2026-12-05 | S1 (§12.14 S-8) | API.md N1: NB1's `format` refusal's Detail, anchor not placeable without the code | EDIT-RENAMEPLACE (builder locates and tests; orchestrator writes S-8) |
+| 13 | 2026-12-05 | S2 | `internal/check/emit.go:225` comment keeps E8009 `cName`'s old wording | TIDY-V05 (check) |
+| 14 | 2026-12-05 | S1 review | CODEGEN.md names `canonFromCode`/`canonLive` before §8.2 defines them (held) | GEN-TS-CODED (its reviewer confirms the references) |
+| 15 | 2026-12-05 | S1 review | BINARY.md l.17 cites CONFORMANCE.md §9 before it exists (held) | GOLDEN-BINVERDICT (its reviewer confirms) |
