@@ -115,6 +115,16 @@ func (t *tr) unary(x *ir.Unary) string {
 	}
 }
 
+// presenceJoin is the presence test of the optional Bool v joined by op to its value, read only when present, where TypeScript has narrowed it: `v !== null && v`, `v === null || v`.
+func (t *tr) presenceJoin(op ir.Op, v ir.PExpr) string {
+	opt := t.operand(v)
+	tested := opt + notNullOp
+	if op == ir.OpOr {
+		tested = fmt.Sprintf(isNullFormat, opt)
+	}
+	return tested + space + nativeOps[op] + space + opt
+}
+
 // floatNeg is `-x` for a Float; an operand that itself starts with a minus is parenthesized, never `--x` (a decrement, CODEGEN.md §8, CONFORMANCE.md §2.2).
 func (t *tr) floatNeg(n ir.PExpr) string {
 	text := t.operand(n)
@@ -124,8 +134,11 @@ func (t *tr) floatNeg(n ir.PExpr) string {
 	return minus + text
 }
 
-// binary is a checked helper or a native comparison; `and`, `or` short-circuit natively (CONFORMANCE.md §3).
+// binary is a checked helper or a native comparison; `and`, `or` short-circuit natively (CONFORMANCE.md §3), the presence test of an optional Bool joined to its value as `x !== null && x` and `x === null || x` (CODEGEN.md §5.10; DECISIONS 653).
 func (t *tr) binary(x *ir.Binary) string {
+	if v, joined := ir.JoinedPresence(x); joined {
+		return t.presenceJoin(x.Op, v)
+	}
 	if op, native := nativeOps[x.Op]; native {
 		if ordered(x) {
 			return t.orderedCompare(x, op)

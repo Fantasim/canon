@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -30,11 +29,7 @@ const (
 	boolMatchHead    = "/// Nested matches.\npackage bm\n\n"
 	boolMatchEmits   = "\nemit go { out: \"@features/bm\", package: \"bm\", mode: baked }\nemit cpp { out: \"@features/bmc\", namespace: \"bm\", mode: baked }\nemit ts { out: \"@features/bm.ts\", mode: baked }\n"
 	boolMatchConform = "conformance"
-	boolMatchOwed    = "ARMONCE-GEN removes R2's exception (owed row 25)"
 )
-
-// boolMatchTwice are the fns whose one arm covering every value takes every branch of the test: an expression on a scrutinee no leaf holds, which the test reads, since C++ and TypeScript compile no bound name nothing reads (boolLowerExpr); unit ARMONCE-GEN (gen/cpp, gen/ts, ir.Unread reporting a Let's unread name) is to write them once.
-var boolMatchTwice = []string{"eFault", "eOptAllFault"}
 
 // boolMatchExts are the extensions of the files a go, cpp and ts build writes.
 var boolMatchExts = []string{".go", ".cpp", ".h", ".ts"}
@@ -89,7 +84,7 @@ func optExprNest(d int) string {
 	return b.String()
 }
 
-// TestBoolMatchArmOnce is CODEGEN.md §5.10 (DECISIONS 653): in every lowering of a `match` on a Bool or a Bool?, statement and expression (boolMatchTwice aside), each arm's Block or value is in the IR once: no node but a leaf is reached twice by a pointer walk, and no arm's marked value (x + 101, 202, 303) is written twice.
+// TestBoolMatchArmOnce is CODEGEN.md §5.10 (DECISIONS 653): in every lowering of a `match` on a Bool or a Bool?, statement and expression, an arm covering every value of a scrutinee no leaf holds included, each arm's Block or value is in the IR once: no node but a leaf is reached twice by a pointer walk, and no arm's marked value (x + 101, 202, 303) is written twice.
 func TestBoolMatchArmOnce(t *testing.T) {
 	cases, err := golden.Load(boolMatchProject)
 	if err != nil || len(cases) != 1 {
@@ -109,9 +104,6 @@ func TestBoolMatchArmOnce(t *testing.T) {
 		}
 	}
 	for _, name := range boolMatchRun.fns {
-		if slices.Contains(boolMatchTwice, name) {
-			continue
-		}
 		t.Run(name, func(t *testing.T) {
 			fn := fns[name]
 			if fn == nil || fn.Body == nil {
@@ -180,9 +172,8 @@ func TestBoolMatchLinear(t *testing.T) {
 	}
 }
 
-// TestBoolMatchLinearNonLeaf is TestBoolMatchLinear on a Bool expression nest whose scrutinees no leaf holds, `match x > 0 { _ => 1 + match x > 1 { … } }`, whose one arm still takes both branches of its test.
+// TestBoolMatchLinearNonLeaf is TestBoolMatchLinear on a Bool expression nest whose scrutinees no leaf holds, `match x > 0 { _ => 1 + match x > 1 { … } }`: each scrutinee is bound for its faults, its name unread, and its one arm written once (Go 12 MB at depth 16 while the arm took both branches of its test).
 func TestBoolMatchLinearNonLeaf(t *testing.T) {
-	t.Skip(boolMatchOwed)
 	growsLinearly(t, boolShape{name: "nonLeafExpr", write: nonLeafExprNest})
 }
 

@@ -266,6 +266,36 @@ export fn flag(b: Bool?, n: Int) -> Int {
   }
 }
 
+/// A match on an optional Bool whose `_` covers none and false: one test joining presence and value.
+export fn joinedAnd(o: Bool?, n: Int) -> Int {
+  return match o {
+    true => n + 1
+    _ => n
+  }
+}
+
+/// A match on an optional Bool whose `_` covers none and true, a statement.
+export fn joinedOr(o: Bool?, n: Int) -> Int {
+  match o {
+    false => { return n + 2 }
+    _ => { return n }
+  }
+}
+
+/// One arm for both values of a scrutinee that divides: bound before the arm, its name read by nothing.
+export fn wholeFault(x: Int, y: Int) -> Int {
+  return match x / y > 0 {
+    _ => x + 1
+  }
+}
+
+/// The same match inside an expression.
+export fn wholeFaultInner(x: Int, y: Int) -> Int {
+  return 1 + match x / y > 0 {
+    _ => x
+  }
+}
+
 /// Narrowed uses, an optional local and var, and an optional argument.
 export fn narrowed(x: Int?, n: Int) -> Int {
   let y = x

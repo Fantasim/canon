@@ -89,11 +89,13 @@ func (t *translator) absentArm(e syntax.Expr, arms []*MatchArm) (*MatchArm, bool
 	return absent, absent != nil
 }
 
-// boolLowerExpr is a match expression of type ty on the Bool or Bool? v, each arm's value written once (CODEGEN.md §5.10; DECISIONS 653): absent is the arm covering none, nil on a Bool; v, read twice, is bound once, before any arm, unless a leaf. An arm covering every value of a v no leaf holds takes every branch of the test, so v is read: a bound name nothing reads fails the C++ (-Werror) and TypeScript (--noUnusedLocals) compiles.
+// boolLowerExpr is a match expression of type ty on the Bool or Bool? v, each arm's value written once (CODEGEN.md §5.10; DECISIONS 653): absent is the arm covering none, nil on a Bool; v, but a leaf, is bound once, before any arm (bindOnce), also where an arm covering every value reads it nowhere, for its faults, the bound name then unread (UnreadLets).
 func (t *translator) boolLowerExpr(v PExpr, ty TypeRef, then, els, absent *MatchArm) PExpr {
-	tested := !leaf(v) && then == els && (absent == nil || absent == then)
-	lower := func(v PExpr) PExpr {
-		if distinct(then, els, absent) || tested {
+	if absent == nil && then != els {
+		return &If{T: ty, Cond: v, Then: then.X, Else: els.X}
+	}
+	return t.bindOnce(v, func(v PExpr) PExpr {
+		if distinct(then, els, absent) {
 			return &If{T: ty, Cond: t.isNone(v), Then: absent.X, Else: &If{T: ty, Cond: presentValue(v), Then: then.X, Else: els.X}}
 		}
 		cond, yes, no := t.boolTest(v, then, els, absent)
@@ -101,11 +103,7 @@ func (t *translator) boolLowerExpr(v PExpr, ty TypeRef, then, els, absent *Match
 			return yes.X
 		}
 		return &If{T: ty, Cond: cond, Then: yes.X, Else: no.X}
-	}
-	if absent == nil && (then != els || tested) {
-		return &If{T: ty, Cond: v, Then: then.X, Else: els.X}
-	}
-	return t.bindOnce(v, lower)
+	})
 }
 
 // boolLower is a match statement on the Bool or Bool? v, each arm's block written once (CODEGEN.md §5.10; DECISIONS 653), as boolLowerExpr: an arm covering every value is its statements in place, a name it declares that would clash renamed (inline); a refused v is no statement.

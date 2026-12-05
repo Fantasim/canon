@@ -18,6 +18,7 @@ type tr struct {
 	probing bool                // the first pass of translateBody: every local is a temporary
 	written map[string]bool     // the names the body writes bare, found by the first pass: no local or temporary takes one
 	unread  map[ir.Stmt]bool    // the lets and vars nothing reads, marked read (CODEGEN.md §5.10)
+	lets    map[*ir.Let]bool    // the Lets whose name nothing reads, marked read as well (DECISIONS 653)
 	frames  []*frame            // the function, then each loop being written, innermost last
 	sig     string              // the local holding the error count at the start, "" while no loop was written
 	labels  int                 // the loops labelled so far
@@ -26,20 +27,20 @@ type tr struct {
 
 // translateBody translates fn's body twice: first with every local a temporary, to read the names the body writes bare, then with each local under its Canon name unless the first pass wrote it, the file declares it or its initializer reads it (CODEGEN.md §3.4).
 func (g *gen) translateBody(fn *ir.ExportFn) (*tr, block) {
-	unread := ir.Unread(fn.Body)
-	probe := g.translator(fn, unread)
+	unread, lets := ir.Unread(fn.Body), ir.UnreadLets(fn.Body)
+	probe := g.translator(fn, unread, lets)
 	probe.probing = true
 	var first, b block
 	probe.stmts(fn.Body, &first)
-	t := g.translator(fn, unread)
+	t := g.translator(fn, unread, lets)
 	t.written = probe.writtenBare(first.lines)
 	t.stmts(fn.Body, &b)
 	return t, b
 }
 
 // translator is a fresh translator of fn: its parameters, reads and Canon locals are names no temporary takes.
-func (g *gen) translator(fn *ir.ExportFn, unread map[ir.Stmt]bool) *tr {
-	t := &tr{g: g, fn: fn, used: map[string]bool{}, unread: unread, frames: []*frame{{}}}
+func (g *gen) translator(fn *ir.ExportFn, unread map[ir.Stmt]bool, lets map[*ir.Let]bool) *tr {
+	t := &tr{g: g, fn: fn, used: map[string]bool{}, unread: unread, lets: lets, frames: []*frame{{}}}
 	for _, r := range fn.Reads {
 		t.used[t.g.fnParam(r.Name)] = true
 	}
@@ -257,8 +258,11 @@ func (t *tr) unary(x *ir.Unary, b *block) string {
 	}
 }
 
-// binary is a checked helper or a native comparison; `and`, `or` short-circuit (CONFORMANCE.md §3).
+// binary is a checked helper or a native comparison; `and`, `or` short-circuit (CONFORMANCE.md §3), the presence test of an optional Bool joined to its value as `(x && *x)` and `(!x || *x)` (CODEGEN.md §5.10; DECISIONS 653).
 func (t *tr) binary(x *ir.Binary, b *block) string {
+	if v, joined := ir.JoinedPresence(x); joined {
+		return t.presenceJoin(x.Op, v, b)
+	}
 	if x.Op == ir.OpAnd || x.Op == ir.OpOr {
 		left := t.expr(x.X, b)
 		return fmt.Sprintf(nativeFormat, left, opText[x.Op], t.sub(x.Y))
@@ -274,6 +278,16 @@ func (t *tr) binary(x *ir.Binary, b *block) string {
 		return cppInvalid
 	}
 	return fmt.Sprintf(helper2Format, helper, unparen(ops[0]), unparen(ops[1]))
+}
+
+// presenceJoin is the presence test of the optional Bool v joined by op to its value, read only when present: `(v && *v)`, `(!v || *v)`.
+func (t *tr) presenceJoin(op ir.Op, v ir.PExpr, b *block) string {
+	opt := t.operand(v, b)
+	tested := opt
+	if op == ir.OpOr {
+		tested = unparen(fmt.Sprintf(notFormat, opt))
+	}
+	return fmt.Sprintf(nativeFormat, tested, opText[op], derefStar+opt)
 }
 
 // call is a built-in of the portable subset; the variadic ones (nestedBuiltin: min, max, bitAnd, bitOr, bitXor) nest left to right.

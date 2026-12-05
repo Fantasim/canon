@@ -323,7 +323,7 @@ inline int64_t Tier(std::optional<Tone> t, int64_t n) {
 
 /// A `match` on an optional `Bool` whose `_` covers both `false` and `none`.
 inline int64_t Flagged(std::optional<bool> b, int64_t n) {
-    if ((!(!b.has_value())) && (*b)) {
+    if (b && *b) {
         return 1;
     }
     return n;

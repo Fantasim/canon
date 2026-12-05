@@ -237,24 +237,30 @@ func stmtBreaks(s Stmt, inMatch bool) bool {
 }
 
 // Unread are the lets and vars no LocalRef reads in their scope, which a target marks read (CODEGEN.md §5.10).
-func Unread(body PExpr) map[Stmt]bool {
-	u := &unreadWalk{read: map[Stmt]bool{}}
+func Unread(body PExpr) map[Stmt]bool { return unreadOf[Stmt](body) }
+
+// UnreadLets are the Lets in expression position whose name no LocalRef of their body reads, which a target marks read (CODEGEN.md §5.10): a scrutinee bound for its faults alone, before an arm covering every value (DECISIONS 653).
+func UnreadLets(body PExpr) map[*Let]bool { return unreadOf[*Let](body) }
+
+// unreadOf are the bindings of kind K, a Stmt or a *Let, no LocalRef reads in their scope.
+func unreadOf[K comparable](body PExpr) map[K]bool {
+	u := &unreadWalk{read: map[any]bool{}}
 	u.exprs(nodes(body))
-	out := map[Stmt]bool{}
+	out := map[K]bool{}
 	for _, d := range u.decls {
-		if !u.read[d] {
-			out[d] = true
+		if k, isK := d.(K); isK && !u.read[d] {
+			out[k] = true
 		}
 	}
 	return out
 }
 
-// unreadWalk resolves each LocalRef to its binding: scopes hold, innermost last, the statement
-// binding each name, nil for a loop variable or a Let, which Unread does not report.
+// unreadWalk resolves each LocalRef to its binding: scopes hold, innermost last, the node binding
+// each name, a let or var statement or a Let, nil for a loop variable, which nothing reports.
 type unreadWalk struct {
-	scopes []map[string]Stmt
-	decls  []Stmt
-	read   map[Stmt]bool
+	scopes []map[string]any
+	decls  []any
+	read   map[any]bool
 }
 
 func (u *unreadWalk) exprs(ns []PExpr) {
@@ -269,9 +275,10 @@ func (u *unreadWalk) expr(n PExpr) {
 		u.use(x.Name)
 	case *Let:
 		u.exprs(nodes(x.Value))
-		u.scoped(x.Name, nodes(x.Body))
+		u.decls = append(u.decls, x)
+		u.scoped(x.Name, x, nodes(x.Body))
 	case *Block:
-		u.scopes = append(u.scopes, map[string]Stmt{})
+		u.scopes = append(u.scopes, map[string]any{})
 		for _, s := range x.Stmts {
 			u.stmt(s)
 		}
@@ -287,10 +294,10 @@ func (u *unreadWalk) stmt(s Stmt) {
 	switch x := s.(type) {
 	case *ForRange:
 		u.exprs(nodes(x.Lo, x.Hi))
-		u.scoped(x.Var, nodes(x.Body))
+		u.scoped(x.Var, nil, nodes(x.Body))
 	case *ForList:
 		u.exprs(nodes(x.List))
-		u.scoped(x.Var, nodes(x.Body))
+		u.scoped(x.Var, nil, nodes(x.Body))
 	default:
 		u.exprs(stmtChildren(s))
 		if name := boundName(s); name != "" {
@@ -300,9 +307,9 @@ func (u *unreadWalk) stmt(s Stmt) {
 	}
 }
 
-// scoped reads ns in a scope binding name to nothing Unread reports.
-func (u *unreadWalk) scoped(name string, ns []PExpr) {
-	u.scopes = append(u.scopes, map[string]Stmt{name: nil})
+// scoped reads ns in a scope binding name to by, a Let, or nil for a loop variable.
+func (u *unreadWalk) scoped(name string, by any, ns []PExpr) {
+	u.scopes = append(u.scopes, map[string]any{name: by})
 	u.exprs(ns)
 	u.scopes = u.scopes[:len(u.scopes)-1]
 }
@@ -319,4 +326,22 @@ func (u *unreadWalk) use(name string) {
 		}
 		return
 	}
+}
+
+// JoinedPresence is the optional Bool whose presence test b joins to its value, the condition of a match on it whose none shares an arm (CODEGEN.md §5.10; DECISIONS 653): `and` of Not(IsNone(v)) and Unwrap(v), `or` of IsNone(v) and Unwrap(v), one node v; false for any other b.
+func JoinedPresence(b *Binary) (PExpr, bool) {
+	tested := b.X
+	if b.Op == OpAnd {
+		not, isNot := tested.(*Unary)
+		if !isNot || not.Op != OpNot {
+			return nil, false
+		}
+		tested = not.X
+	}
+	none, isNone := tested.(*IsNone)
+	value, isValue := b.Y.(*Unwrap)
+	if (b.Op != OpAnd && b.Op != OpOr) || !isNone || !isValue || none.X != value.X {
+		return nil, false
+	}
+	return none.X, true
 }

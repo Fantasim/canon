@@ -155,6 +155,78 @@ func TestUnread(t *testing.T) {
 	}
 }
 
+// CODEGEN.md §5.10 (DECISIONS 653): UnreadLets are the Lets in expression position whose name no LocalRef of their body reads, a read resolved to the innermost binding of its name (an inner Let or a let of a block shadows); a read in a Let's value is a read of the binding outside it. A scrutinee bound for its faults alone is one; Unread reports no Let, UnreadLets no statement.
+func TestUnreadLets(t *testing.T) {
+	read := &ir.Let{T: walkInt, Name: "a", Value: wLit(1), Body: wLocal("a")}
+	unread := &ir.Let{T: walkInt, Name: "b", Value: wLit(2), Body: wLit(3)}
+	inner := &ir.Let{T: walkInt, Name: "s", Value: wLit(4), Body: wLocal("s")}
+	shadowed := &ir.Let{T: walkInt, Name: "s", Value: wLit(5), Body: inner}
+	byValue := &ir.Let{T: walkInt, Name: "v", Value: wLocal("v"), Body: wLit(6)}
+	inBlock := &ir.LetStmt{Name: "k", Value: wLit(7)}
+	byBlock := &ir.Let{T: walkInt, Name: "k", Value: wLit(8), Body: wBlock(inBlock, wRet(wLocal("k")))}
+	stmt := &ir.LetStmt{Name: "v", Value: wLit(9)}
+	sum := func(xs ...ir.PExpr) ir.PExpr {
+		acc := xs[0]
+		for _, x := range xs[1:] {
+			acc = &ir.Binary{T: walkInt, Op: ir.OpAdd, X: acc, Y: x}
+		}
+		return acc
+	}
+	body := wBlock(stmt, wRet(sum(read, unread, shadowed, byValue, byBlock)))
+	got := ir.UnreadLets(body)
+	for _, tc := range []struct {
+		name string
+		let  *ir.Let
+		want bool
+	}{
+		{"read in its body", read, false},
+		{"never read", unread, true},
+		{"read by the inner let's body", inner, false},
+		{"shadowed by an inner let", shadowed, true},
+		{"its own name read in its value only", byValue, true},
+		{"shadowed by a let of its block", byBlock, true},
+	} {
+		if got[tc.let] != tc.want {
+			t.Errorf("%s: unread %v, want %v", tc.name, got[tc.let], tc.want)
+		}
+	}
+	if n := len(got); n != 4 {
+		t.Errorf("UnreadLets has %d lets, want 4: %v", n, got)
+	}
+	if stmts := ir.Unread(body); len(stmts) != 0 {
+		t.Errorf("Unread = %v, want none: the let statement is read by a Let's value, a Let is no statement", stmts)
+	}
+}
+
+// CODEGEN.md §5.10 (DECISIONS 653): JoinedPresence finds the optional Bool whose presence test a condition joins to its value, the one node both read: `v` of Not(IsNone(v)) and Unwrap(v), of IsNone(v) or Unwrap(v); any other `and` or `or`, two nodes, or the halves swapped is none.
+func TestJoinedPresence(t *testing.T) {
+	boolT := ir.TypeRef{Kind: types.Bool}
+	optT := ir.TypeRef{Kind: types.Optional, Elem: &boolT}
+	v, w := &ir.ParamRef{T: optT}, &ir.ParamRef{T: optT, Index: 1}
+	isNone := func(x ir.PExpr) ir.PExpr { return &ir.IsNone{T: boolT, X: x} }
+	present := func(x ir.PExpr) ir.PExpr { return &ir.Unary{T: boolT, Op: ir.OpNot, X: isNone(x)} }
+	value := func(x ir.PExpr) ir.PExpr { return &ir.Unwrap{T: boolT, X: x} }
+	join := func(op ir.Op, x, y ir.PExpr) *ir.Binary { return &ir.Binary{T: boolT, Op: op, X: x, Y: y} }
+	for _, tc := range []struct {
+		name string
+		b    *ir.Binary
+		want ir.PExpr
+	}{
+		{"present and its value", join(ir.OpAnd, present(v), value(v)), v},
+		{"absent or its value", join(ir.OpOr, isNone(v), value(v)), v},
+		{"two optionals", join(ir.OpAnd, present(v), value(w)), nil},
+		{"absent and its value", join(ir.OpAnd, isNone(v), value(v)), nil},
+		{"present or its value", join(ir.OpOr, present(v), value(v)), nil},
+		{"the value first", join(ir.OpAnd, value(v), present(v)), nil},
+		{"another operator", join(ir.OpEq, isNone(v), value(v)), nil},
+	} {
+		got, ok := ir.JoinedPresence(tc.b)
+		if got != tc.want || ok != (tc.want != nil) {
+			t.Errorf("%s: JoinedPresence = %v, %v, want %v", tc.name, got, ok, tc.want)
+		}
+	}
+}
+
 // CONFORMANCE.md §2.2, §2.5: Inspect visits every node once, in evaluation order: a statement's expressions, then its blocks; a match's scrutinee, then its arms; f returning false skips a node's children.
 func TestInspect(t *testing.T) {
 	body := wBlock(

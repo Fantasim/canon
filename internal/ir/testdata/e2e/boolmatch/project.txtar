@@ -2,7 +2,8 @@ CODEGEN.md §5.10 (DECISIONS 653): a `match` on a `Bool` or a `Bool?`, as an exp
 form its arms take: one arm for both values (`_`, or both named), two arms; on an optional, three distinct arms, `none`
 with `false`, `none` with `true`, `true` with `false`, one arm for all three; a scrutinee no leaf holds, bound once,
 whose division signals before any arm; an arm holding a `let` and a `var` whose names shadow and are shadowed, renamed
-when the arm is written in place; and a nest four deep of each shape that doubled per level.
+when the arm is written in place, and one whose `let` takes a parameter's name, read after the match; and a nest four
+deep of each shape that doubled per level.
 The package builds for go, cpp and ts, and every target's conformance file passes against the evaluator's vectors.
 -- bm/bm.canon --
 /// Bool and optional-Bool matches, each arm written once.
@@ -228,6 +229,30 @@ export fn sLet(b: Bool, x: Int) -> Int {
     }
   }
   return r + z
+}
+
+/// One arm for both values declaring a let over a parameter of its name, read after the match.
+export fn sParam(b: Bool, x: Int) -> Int {
+  var r = 0
+  match b {
+    _ => {
+      let x = x + 1
+      r = x
+    }
+  }
+  return r + x
+}
+
+/// One arm for all three values declaring a let over a parameter of its name, read after the match.
+export fn sOptParam(o: Bool?, x: Int) -> Int {
+  var r = 0
+  match o {
+    _ => {
+      let x = x + 101
+      r = x
+    }
+  }
+  return r + x
 }
 
 /// A Bool nest four deep, each one arm for both values.

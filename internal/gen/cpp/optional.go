@@ -61,7 +61,7 @@ func (t *tr) owned(ty ir.TypeRef, n ir.PExpr, v string) string {
 	return fmt.Sprintf(helperFormat, t.localType(ty), unparen(v))
 }
 
-// letExpr is a Let in expression position: its value bound once to a const local, first, then its body (IR §4.5 Let; DECISIONS 525).
+// letExpr is a Let in expression position: its value bound once to a const local, first, marked read when nothing reads it, then its body (IR §4.5 Let; DECISIONS 525, 653).
 func (t *tr) letExpr(x *ir.Let, b *block) string {
 	if x.Value == nil || x.Body == nil {
 		t.g.malformed(stmtNilText, t.g.at)
@@ -71,6 +71,7 @@ func (t *tr) letExpr(x *ir.Let, b *block) string {
 	t.scopes = append(t.scopes, map[string]string{})
 	name := t.declName(x.Name, x.Value)
 	t.local(b, x.Value.Type(), name, t.owned(x.Value.Type(), x.Value, v))
+	t.markLet(x, name, b)
 	out := t.expr(x.Body, b)
 	t.scopes = t.scopes[:len(t.scopes)-1]
 	return out

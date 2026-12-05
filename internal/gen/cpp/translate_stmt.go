@@ -14,7 +14,9 @@ func (t *tr) stmts(n ir.PExpr, b *block) {
 	case *ir.Block:
 		t.block(x, b)
 	case *ir.Let:
-		t.local(b, x.Value.Type(), verbatim(x.Name), unparen(t.expr(x.Value, b)))
+		name := verbatim(x.Name)
+		t.local(b, x.Value.Type(), name, unparen(t.expr(x.Value, b)))
+		t.markLet(x, name, b)
 		t.stmts(x.Body, b)
 	case *ir.If:
 		if x.Else == nil {
@@ -191,6 +193,13 @@ func (t *tr) assignStmt(s *ir.AssignStmt, b *block) {
 // markRead writes `static_cast<void>(x);` after a local nothing reads (CODEGEN.md §5.10).
 func (t *tr) markRead(s ir.Stmt, name string, b *block) {
 	if t.unread[s] {
+		b.add(unusedFormat, name)
+	}
+}
+
+// markLet writes `static_cast<void>(x);` after the local of a Let whose name nothing reads, a scrutinee bound for its faults alone (CODEGEN.md §5.10; DECISIONS 653).
+func (t *tr) markLet(x *ir.Let, name string, b *block) {
+	if t.lets[x] {
 		b.add(unusedFormat, name)
 	}
 }

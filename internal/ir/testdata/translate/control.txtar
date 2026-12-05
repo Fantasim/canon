@@ -1,8 +1,8 @@
 CONFORMANCE.md §2.2, §2.5 (DECISIONS 520, 521): `var`, `x = e` and `x op= e` (x read first, stored at the var's type,
 an untyped var keeping its initializer's refinement), a typed `let` or `var` whose store checks the value (Check), a
 `match` statement and expression on an enum (a `_` arm is the default; without one the default signals E8304), on a
-variant read of self (its case kind, `c(_)` binding none), and on a Bool (an if; an expression whose one arm covers both
-values of a scrutinee no leaf holds writes it under both branches until ARMONCE-GEN, owed row 25);
+variant read of self (its case kind, `c(_)` binding none), and on a Bool (an if; one arm covering both values is written
+once, after its scrutinee, bound when no leaf holds it, DECISIONS 653);
 an arm covering nothing (W3601) is not written, a match whose arms all return ends the block, and an unread var stays.
 A statement match on a Bool whose one arm covers both values binds its scrutinee, then writes the arm in place, its let
 keeping its name, which clashes with none (DECISIONS 653); a typed var checks Float32
@@ -217,9 +217,8 @@ fn graded file=a.canon order=4 kind=translated
       default E8304
   }
 fn both file=a.canon order=5 kind=translated
-  body (if:Int (>:Bool param0:Int 0:Int)
-    then param0:Int
-    else param0:Int)
+  body (let opt1 = (>:Bool param0:Int 0:Int)
+    in param0:Int)
 fn shared file=a.canon order=6 kind=translated
   body {:Int
     var y:Int = param0:Int

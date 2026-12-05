@@ -14,6 +14,7 @@ type tr struct {
 	label  string // the fn's Canon name as failures print it, without its package
 	inputs []input
 	unread map[ir.Stmt]bool // the lets and vars no read reaches: marked read (CODEGEN.md §5.10)
+	lets   map[*ir.Let]bool // the Lets whose name no read reaches: marked read in statement position (DECISIONS 653)
 	temps  int              // the `$<N>` temporaries taken so far
 	labels int              // the loops labelled so far
 	loops  []*loopCtx       // the loops around the statement being written, innermost last
@@ -45,7 +46,7 @@ type local struct {
 // block is the fn's statements: a lone expression is its return, a Block its statements (CONFORMANCE.md §2.2).
 func (t *tr) block() string {
 	var b strings.Builder
-	t.unread = ir.Unread(t.fn.Body)
+	t.unread, t.lets = ir.Unread(t.fn.Body), ir.UnreadLets(t.fn.Body)
 	t.stmts(t.fn.Body, &b, 1)
 	return b.String()
 }
@@ -59,7 +60,11 @@ func (t *tr) stmts(n ir.PExpr, b *strings.Builder, depth int) {
 	case *ir.Let:
 		v := t.expr(x.Value)
 		t.scopes = append(t.scopes, nil)
-		fmt.Fprintf(b, letFormat, pad, t.declareLet(x.Name, x.Value), v)
+		name := t.declareLet(x.Name, x.Value)
+		fmt.Fprintf(b, letFormat, pad, name, v)
+		if t.lets[x] {
+			fmt.Fprintf(b, voidFormat, pad, name)
+		}
 		t.stmts(x.Body, b, depth)
 		t.scopes = t.scopes[:len(t.scopes)-1]
 	case *ir.If:

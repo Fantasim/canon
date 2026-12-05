@@ -17,7 +17,7 @@ const (
 // boolMatchRun is boolMatchProject's package: every lowering row of a Bool and an optional-Bool match, as an expression and a statement.
 var boolMatchRun = conformRun{pkg: "bm", fns: []string{
 	"eAll", "eBoth", "eTwo", "eThree", "eNoneFalse", "eNoneTrue", "ePresent", "eOptAll", "eFault", "eOptFault", "eOptAllFault",
-	"sAll", "sTwo", "sThree", "sNoneFalse", "sNoneTrue", "sPresent", "sOptAll", "sFault", "sOptFault", "sOptAllFault", "sLet",
+	"sAll", "sTwo", "sThree", "sNoneFalse", "sNoneTrue", "sPresent", "sOptAll", "sFault", "sOptFault", "sOptAllFault", "sLet", "sParam", "sOptParam",
 	"boolDeep", "optDeep",
 }}
 

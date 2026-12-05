@@ -1,4 +1,4 @@
-DECISIONS 524 (D-STRUCTPARAM), 525 (D-OPTPARAM), 526 (D-LISTPARAM), 527 (D-RECRESULT), 528 (D-STRUCTVEC), CONFORMANCE.md §2.1-§2.6, §3, §7.2: translated fns take a record, an optional record, a variant, an optional scalar and a list of scalars, read a path of self through an optional record and a case, return an optional and a record they build; each is compiled by both compilers and run against the evaluator's vectors.
+DECISIONS 524 (D-STRUCTPARAM), 525 (D-OPTPARAM), 526 (D-LISTPARAM), 527 (D-RECRESULT), 528 (D-STRUCTVEC), 653, CONFORMANCE.md §2.1-§2.6, §3, §7.2: translated fns take a record, an optional record, a variant, an optional scalar and a list of scalars, read a path of self through an optional record and a case, return an optional and a record they build, and match on an optional Bool whose none shares an arm and on a Bool whose one arm leaves its bound scrutinee unread; each is compiled by both compilers and run against the evaluator's vectors.
 -- b/b.canon --
 /// A foreign point.
 package b
@@ -311,6 +311,36 @@ export fn flag(b: Bool?, n: Int) -> Int {
   }
 }
 
+/// A match on an optional Bool whose `_` covers none and false: one test joining presence and value.
+export fn joinedAnd(o: Bool?, n: Int) -> Int {
+  return match o {
+    true => n + 1
+    _ => n
+  }
+}
+
+/// A match on an optional Bool whose `_` covers none and true, a statement.
+export fn joinedOr(o: Bool?, n: Int) -> Int {
+  match o {
+    false => { return n + 2 }
+    _ => { return n }
+  }
+}
+
+/// One arm for both values of a scrutinee that divides: bound before the arm, its name read by nothing.
+export fn wholeFault(x: Int, y: Int) -> Int {
+  return match x / y > 0 {
+    _ => x + 1
+  }
+}
+
+/// The same match inside an expression.
+export fn wholeFaultInner(x: Int, y: Int) -> Int {
+  return 1 + match x / y > 0 {
+    _ => x
+  }
+}
+
 /// A match expression on an optional enum, with `_`, and a statement match with a none arm.
 export fn toned(t: Tone?, n: Int) -> Int {
   let a = match t {
@@ -537,7 +567,7 @@ emit ts { out: "@features/a/a.ts" }
 // Conformance vectors of package a, computed by the Canon evaluator.
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
-import { $boxed, $deepest, $far, $itemProbe, $itemShown, $itemSided, $maybe, $opt, $pairBonusOr, $pairRatioOr, $picked, $power, $scored, $scoredCall, $side, $sided, $sizes, $summed, CanonEvalError, built, counted, counted2, either, eitherWide, flag, half, halfOr, limits, narrowed, nestedTone, pick, rounded, sign, signed, small, toneOf, toned, tonedAs, tonedOf, upTo, vy, vz, widened, widenedOr, wider } from "./a.js";
+import { $boxed, $deepest, $far, $itemProbe, $itemShown, $itemSided, $maybe, $opt, $pairBonusOr, $pairRatioOr, $picked, $power, $scored, $scoredCall, $side, $sided, $sizes, $summed, CanonEvalError, built, counted, counted2, either, eitherWide, flag, half, halfOr, joinedAnd, joinedOr, limits, narrowed, nestedTone, pick, rounded, sign, signed, small, toneOf, toned, tonedAs, tonedOf, upTo, vy, vz, wholeFault, wholeFaultInner, widened, widenedOr, wider } from "./a.js";
 
 function canonCatch<T>(f: () => T): [T | undefined, string] {
   try {
@@ -1867,6 +1897,126 @@ test("flag conformance", () => {
   }
 });
 
+test("joinedAnd conformance", () => {
+  const vectors: ReadonlyArray<readonly [boolean | null, number, number, string]> = [
+    [null, -9223372036854776000, 0, "E8303"],
+    [null, -1, -1, ""],
+    [null, 0, 0, ""],
+    [null, 1, 1, ""],
+    [null, 9223372036854776000, 0, "E8303"],
+    [false, -9223372036854776000, 0, "E8303"],
+    [false, -1, -1, ""],
+    [false, 0, 0, ""],
+    [false, 1, 1, ""],
+    [false, 9223372036854776000, 0, "E8303"],
+    [true, -9223372036854776000, 0, "E8303"],
+    [true, -1, 0, ""],
+    [true, 0, 1, ""],
+    [true, 1, 2, ""],
+    [true, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [o, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => joinedAnd(o, n));
+    assert.equal(gotCode, code, `joinedAnd(o=${o}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `joinedAnd(o=${o}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("joinedOr conformance", () => {
+  const vectors: ReadonlyArray<readonly [boolean | null, number, number, string]> = [
+    [null, -9223372036854776000, 0, "E8303"],
+    [null, -1, -1, ""],
+    [null, 0, 0, ""],
+    [null, 1, 1, ""],
+    [null, 9223372036854776000, 0, "E8303"],
+    [false, -9223372036854776000, 0, "E8303"],
+    [false, -1, 1, ""],
+    [false, 0, 2, ""],
+    [false, 1, 3, ""],
+    [false, 9223372036854776000, 0, "E8303"],
+    [true, -9223372036854776000, 0, "E8303"],
+    [true, -1, -1, ""],
+    [true, 0, 0, ""],
+    [true, 1, 1, ""],
+    [true, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [o, n, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => joinedOr(o, n));
+    assert.equal(gotCode, code, `joinedOr(o=${o}, n=${n})`);
+    if (code === "") assert.ok(Object.is(got, want), `joinedOr(o=${o}, n=${n}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("wholeFault conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [-9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, -1, 0, "E8303"],
+    [-9223372036854776000, 0, 0, "E8303"],
+    [-9223372036854776000, 1, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [-1, -9223372036854776000, 0, "E8303"],
+    [-1, -1, 0, ""],
+    [-1, 0, 0, "E4102"],
+    [-1, 1, 0, ""],
+    [-1, 9223372036854776000, 0, "E8303"],
+    [0, -9223372036854776000, 0, "E8303"],
+    [0, -1, 1, ""],
+    [0, 0, 0, "E4102"],
+    [0, 1, 1, ""],
+    [0, 9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, 0, "E8303"],
+    [1, -1, 2, ""],
+    [1, 0, 0, "E4102"],
+    [1, 1, 2, ""],
+    [1, 9223372036854776000, 0, "E8303"],
+    [9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [9223372036854776000, -1, 0, "E8303"],
+    [9223372036854776000, 0, 0, "E8303"],
+    [9223372036854776000, 1, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [x, y, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => wholeFault(x, y));
+    assert.equal(gotCode, code, `wholeFault(x=${x}, y=${y})`);
+    if (code === "") assert.ok(Object.is(got, want), `wholeFault(x=${x}, y=${y}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("wholeFaultInner conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, number, number, string]> = [
+    [-9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [-9223372036854776000, -1, 0, "E8303"],
+    [-9223372036854776000, 0, 0, "E8303"],
+    [-9223372036854776000, 1, 0, "E8303"],
+    [-9223372036854776000, 9223372036854776000, 0, "E8303"],
+    [-1, -9223372036854776000, 0, "E8303"],
+    [-1, -1, 0, ""],
+    [-1, 0, 0, "E4102"],
+    [-1, 1, 0, ""],
+    [-1, 9223372036854776000, 0, "E8303"],
+    [0, -9223372036854776000, 0, "E8303"],
+    [0, -1, 1, ""],
+    [0, 0, 0, "E4102"],
+    [0, 1, 1, ""],
+    [0, 9223372036854776000, 0, "E8303"],
+    [1, -9223372036854776000, 0, "E8303"],
+    [1, -1, 2, ""],
+    [1, 0, 0, "E4102"],
+    [1, 1, 2, ""],
+    [1, 9223372036854776000, 0, "E8303"],
+    [9223372036854776000, -9223372036854776000, 0, "E8303"],
+    [9223372036854776000, -1, 0, "E8303"],
+    [9223372036854776000, 0, 0, "E8303"],
+    [9223372036854776000, 1, 0, "E8303"],
+    [9223372036854776000, 9223372036854776000, 0, "E8303"],
+  ];
+  for (const [x, y, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => wholeFaultInner(x, y));
+    assert.equal(gotCode, code, `wholeFaultInner(x=${x}, y=${y})`);
+    if (code === "") assert.ok(Object.is(got, want), `wholeFaultInner(x=${x}, y=${y}) = ${got}, canon says ${want}`);
+  }
+});
+
 test("toned conformance", () => {
   const vectors: ReadonlyArray<readonly [Parameters<typeof toned>[0], number, number, string]> = [
     [null, 1, 21, ""],
@@ -2818,6 +2968,10 @@ function canonInt(x: number): number {
 }
 
 function canonAdd(a: number, b: number): number { return canonInt(a + b); }
+function canonDiv(a: number, b: number): number {
+  if (b === 0) canonFail("E4102", "integer division by zero");
+  return canonInt(Number(BigInt(a) / BigInt(b)));
+}
 
 /** Any Float operation whose result is NaN or infinite is E4104. */
 function canonF(x: number): number {
@@ -3341,6 +3495,41 @@ export function flag(b$: boolean | null, n: number): number {
   } else {
     return n;
   }
+}
+
+/** A match on an optional Bool whose `_` covers none and false: one test joining presence and value. */
+export function joinedAnd(o: boolean | null, n: number): number {
+  n = canonInt(n);
+  if (o !== null && o) {
+    return canonAdd(n, 1);
+  }
+  return n;
+}
+
+/** A match on an optional Bool whose `_` covers none and true, a statement. */
+export function joinedOr(o: boolean | null, n: number): number {
+  n = canonInt(n);
+  if (o === null || o) {
+    return n;
+  } else {
+    return canonAdd(n, 2);
+  }
+}
+
+/** One arm for both values of a scrutinee that divides: bound before the arm, its name read by nothing. */
+export function wholeFault(x: number, y: number): number {
+  x = canonInt(x);
+  y = canonInt(y);
+  const opt1 = canonDiv(x, y) > 0;
+  void opt1;
+  return canonAdd(x, 1);
+}
+
+/** The same match inside an expression. */
+export function wholeFaultInner(x: number, y: number): number {
+  x = canonInt(x);
+  y = canonInt(y);
+  return canonAdd(1, ((opt1: boolean): number => x)(canonDiv(x, y) > 0));
 }
 
 /** A match expression on an optional enum, with `_`, and a statement match with a none arm. */

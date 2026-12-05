@@ -77,6 +77,10 @@ inline float Ratio(std::optional<float> r, int64_t n);
 inline int64_t Toned(std::optional<Tone> t, int64_t n);
 inline int64_t TonedStmt(std::optional<Tone> t, int64_t n);
 inline int64_t Flag(std::optional<bool> b, int64_t n);
+inline int64_t JoinedAnd(std::optional<bool> o, int64_t n);
+inline int64_t JoinedOr(std::optional<bool> o, int64_t n);
+inline int64_t WholeFault(int64_t x, int64_t y);
+inline int64_t WholeFaultInner(int64_t x, int64_t y);
 inline int64_t Narrowed(std::optional<int64_t> x, int64_t n);
 inline std::optional<float> Half(int64_t n);
 inline double HalfOr(int64_t n, double y);
@@ -792,6 +796,37 @@ inline int64_t Flag(std::optional<bool> b, int64_t n) {
             return n;
         }
     }
+}
+
+/// A match on an optional Bool whose `_` covers none and false: one test joining presence and value.
+inline int64_t JoinedAnd(std::optional<bool> o, int64_t n) {
+    if (o && *o) {
+        return canon::AddInt(n, 1);
+    }
+    return n;
+}
+
+/// A match on an optional Bool whose `_` covers none and true, a statement.
+inline int64_t JoinedOr(std::optional<bool> o, int64_t n) {
+    if (!o || *o) {
+        return n;
+    } else {
+        return canon::AddInt(n, 2);
+    }
+}
+
+/// One arm for both values of a scrutinee that divides: bound before the arm, its name read by nothing.
+inline int64_t WholeFault(int64_t x, int64_t y) {
+    const bool opt1 = canon::DivInt(x, y) > 0;
+    static_cast<void>(opt1);
+    return canon::AddInt(x, 1);
+}
+
+/// The same match inside an expression.
+inline int64_t WholeFaultInner(int64_t x, int64_t y) {
+    const bool opt1 = canon::DivInt(x, y) > 0;
+    static_cast<void>(opt1);
+    return canon::AddInt(1, x);
 }
 
 /// Narrowed uses, an optional local and var, and an optional argument.

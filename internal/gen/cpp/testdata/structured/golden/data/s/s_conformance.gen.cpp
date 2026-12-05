@@ -785,6 +785,126 @@ constexpr FlagVector kFlag[] = {
     {{true, true}, canon::kIntMax, 1, ""},
 };
 
+struct JoinedAndVector {
+    struct { bool ok; bool v; } o;
+    int64_t n;
+    int64_t want;
+    const char* code;  // expected error code; empty when `want` is expected
+};
+
+constexpr JoinedAndVector kJoinedAnd[] = {
+    {{false, false}, canon::kIntMin, canon::kIntMin, ""},
+    {{false, false}, -1, -1, ""},
+    {{false, false}, 0, 0, ""},
+    {{false, false}, 1, 1, ""},
+    {{false, false}, canon::kIntMax, canon::kIntMax, ""},
+    {{true, false}, canon::kIntMin, canon::kIntMin, ""},
+    {{true, false}, -1, -1, ""},
+    {{true, false}, 0, 0, ""},
+    {{true, false}, 1, 1, ""},
+    {{true, false}, canon::kIntMax, canon::kIntMax, ""},
+    {{true, true}, canon::kIntMin, -9223372036854775807, ""},
+    {{true, true}, -1, 0, ""},
+    {{true, true}, 0, 1, ""},
+    {{true, true}, 1, 2, ""},
+    {{true, true}, canon::kIntMax, 0, "E4101"},
+};
+
+struct JoinedOrVector {
+    struct { bool ok; bool v; } o;
+    int64_t n;
+    int64_t want;
+    const char* code;  // expected error code; empty when `want` is expected
+};
+
+constexpr JoinedOrVector kJoinedOr[] = {
+    {{false, false}, canon::kIntMin, canon::kIntMin, ""},
+    {{false, false}, -1, -1, ""},
+    {{false, false}, 0, 0, ""},
+    {{false, false}, 1, 1, ""},
+    {{false, false}, canon::kIntMax, canon::kIntMax, ""},
+    {{true, false}, canon::kIntMin, -9223372036854775806, ""},
+    {{true, false}, -1, 1, ""},
+    {{true, false}, 0, 2, ""},
+    {{true, false}, 1, 3, ""},
+    {{true, false}, canon::kIntMax, 0, "E4101"},
+    {{true, true}, canon::kIntMin, canon::kIntMin, ""},
+    {{true, true}, -1, -1, ""},
+    {{true, true}, 0, 0, ""},
+    {{true, true}, 1, 1, ""},
+    {{true, true}, canon::kIntMax, canon::kIntMax, ""},
+};
+
+struct WholeFaultVector {
+    int64_t x;
+    int64_t y;
+    int64_t want;
+    const char* code;  // expected error code; empty when `want` is expected
+};
+
+constexpr WholeFaultVector kWholeFault[] = {
+    {canon::kIntMin, canon::kIntMin, -9223372036854775807, ""},
+    {canon::kIntMin, -1, 0, "E4101"},
+    {canon::kIntMin, 0, 0, "E4102"},
+    {canon::kIntMin, 1, -9223372036854775807, ""},
+    {canon::kIntMin, canon::kIntMax, -9223372036854775807, ""},
+    {-1, canon::kIntMin, 0, ""},
+    {-1, -1, 0, ""},
+    {-1, 0, 0, "E4102"},
+    {-1, 1, 0, ""},
+    {-1, canon::kIntMax, 0, ""},
+    {0, canon::kIntMin, 1, ""},
+    {0, -1, 1, ""},
+    {0, 0, 0, "E4102"},
+    {0, 1, 1, ""},
+    {0, canon::kIntMax, 1, ""},
+    {1, canon::kIntMin, 2, ""},
+    {1, -1, 2, ""},
+    {1, 0, 0, "E4102"},
+    {1, 1, 2, ""},
+    {1, canon::kIntMax, 2, ""},
+    {canon::kIntMax, canon::kIntMin, 0, "E4101"},
+    {canon::kIntMax, -1, 0, "E4101"},
+    {canon::kIntMax, 0, 0, "E4102"},
+    {canon::kIntMax, 1, 0, "E4101"},
+    {canon::kIntMax, canon::kIntMax, 0, "E4101"},
+};
+
+struct WholeFaultInnerVector {
+    int64_t x;
+    int64_t y;
+    int64_t want;
+    const char* code;  // expected error code; empty when `want` is expected
+};
+
+constexpr WholeFaultInnerVector kWholeFaultInner[] = {
+    {canon::kIntMin, canon::kIntMin, -9223372036854775807, ""},
+    {canon::kIntMin, -1, 0, "E4101"},
+    {canon::kIntMin, 0, 0, "E4102"},
+    {canon::kIntMin, 1, -9223372036854775807, ""},
+    {canon::kIntMin, canon::kIntMax, -9223372036854775807, ""},
+    {-1, canon::kIntMin, 0, ""},
+    {-1, -1, 0, ""},
+    {-1, 0, 0, "E4102"},
+    {-1, 1, 0, ""},
+    {-1, canon::kIntMax, 0, ""},
+    {0, canon::kIntMin, 1, ""},
+    {0, -1, 1, ""},
+    {0, 0, 0, "E4102"},
+    {0, 1, 1, ""},
+    {0, canon::kIntMax, 1, ""},
+    {1, canon::kIntMin, 2, ""},
+    {1, -1, 2, ""},
+    {1, 0, 0, "E4102"},
+    {1, 1, 2, ""},
+    {1, canon::kIntMax, 2, ""},
+    {canon::kIntMax, canon::kIntMin, 0, "E4101"},
+    {canon::kIntMax, -1, 0, "E4101"},
+    {canon::kIntMax, 0, 0, "E4102"},
+    {canon::kIntMax, 1, 0, "E4101"},
+    {canon::kIntMax, canon::kIntMax, 0, "E4101"},
+};
+
 struct NarrowedVector {
     struct { bool ok; int64_t v; } x;
     int64_t n;
@@ -2453,6 +2573,50 @@ int RunSConformance() {
             std::fprintf(stderr,
                          "s: flag(b=%s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
                          Show(v.b.ok, v.b.v).c_str(), static_cast<long long>(v.n), static_cast<long long>(got),
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
+            ++failures;
+        }
+    }
+    for (const JoinedAndVector& v : kJoinedAnd) {
+        g_code = std::string_view();
+        const int64_t got = ::st::s::JoinedAnd(v.o.ok ? std::optional<bool>(v.o.v) : std::nullopt, v.n);
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
+            std::fprintf(stderr,
+                         "s: joinedAnd(o=%s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
+                         Show(v.o.ok, v.o.v).c_str(), static_cast<long long>(v.n), static_cast<long long>(got),
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
+            ++failures;
+        }
+    }
+    for (const JoinedOrVector& v : kJoinedOr) {
+        g_code = std::string_view();
+        const int64_t got = ::st::s::JoinedOr(v.o.ok ? std::optional<bool>(v.o.v) : std::nullopt, v.n);
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
+            std::fprintf(stderr,
+                         "s: joinedOr(o=%s, n=%lld) = %lld [%.*s], canon says %lld [%s]\n",
+                         Show(v.o.ok, v.o.v).c_str(), static_cast<long long>(v.n), static_cast<long long>(got),
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
+            ++failures;
+        }
+    }
+    for (const WholeFaultVector& v : kWholeFault) {
+        g_code = std::string_view();
+        const int64_t got = ::st::s::WholeFault(v.x, v.y);
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
+            std::fprintf(stderr,
+                         "s: wholeFault(x=%lld, y=%lld) = %lld [%.*s], canon says %lld [%s]\n",
+                         static_cast<long long>(v.x), static_cast<long long>(v.y), static_cast<long long>(got),
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
+            ++failures;
+        }
+    }
+    for (const WholeFaultInnerVector& v : kWholeFaultInner) {
+        g_code = std::string_view();
+        const int64_t got = ::st::s::WholeFaultInner(v.x, v.y);
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
+            std::fprintf(stderr,
+                         "s: wholeFaultInner(x=%lld, y=%lld) = %lld [%.*s], canon says %lld [%s]\n",
+                         static_cast<long long>(v.x), static_cast<long long>(v.y), static_cast<long long>(got),
                          static_cast<int>(g_code.size()), g_code.data(), static_cast<long long>(v.want), v.code);
             ++failures;
         }
