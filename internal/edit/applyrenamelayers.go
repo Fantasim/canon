@@ -54,9 +54,9 @@ func (s stuckRefs) joined(o stuckRefs, layer string) stuckRefs {
 	return s
 }
 
-// layerJudge is what refuses renaming the entry at path on s, a layer's side: judge's verdict on its
-// refs when s reads the entry the base states, or one standing for it; else, the layer lacking it,
-// the entry's path for any key token of plan s still reads, which no longer reaches it (DECISIONS 574, 652).
+// layerJudge is what refuses renaming the entry at path on s, a layer's side, key tokens only, never a
+// computed ref: the paths whose token loses the entry, when s holds the one the base states or one
+// standing for it; else the entry's path, for any key token of plan s still reads (API.md E12, E17a).
 func (s refSide) layerJudge(path string, plan *refList) (stuckRefs, error) {
 	p, err := Parse(path)
 	if err != nil {
@@ -67,8 +67,7 @@ func (s refSide) layerJudge(path string, plan *refList) (stuckRefs, error) {
 		if err != nil || l == nil {
 			return stuckRefs{}, err
 		}
-		out, _ := s.judge(l)
-		return out, nil
+		return stuckRefs{shared: l.shared}, nil
 	}
 	if plan != nil && slices.ContainsFunc(plan.refs, func(r Ref) bool { return plan.token(r) && s.readsToken(r) }) {
 		return stuckRefs{shared: []string{path}}, nil

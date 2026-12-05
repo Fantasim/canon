@@ -226,3 +226,45 @@ func TestRenameGateNamesInactiveLayer(t *testing.T) {
 		})
 	}
 }
+
+// inlComputedSrc is p: cc's st names y of bb; inlDevComputed amends bb's y and computes cc's st from bb's x.
+const (
+	inlComputedSrc = "package p\n\nrecord S {\n  name: String\n  w: Int = 0\n}\n\nrecord A {\n  oo: [S] keyed by name\n}\n\n" +
+		"record C {\n  st: ref bb.oo\n}\n\nlet bb: A = { oo: [{ name: \"x\", w: 3 }, { name: \"y\" }] }\n\nlet cc: C = { st: y }\n"
+	inlDevComputed = "package p\nlayer dev\n\namend bb {\n  oo.y.w: 4\n}\n\namend cc {\n  st: bb.oo.x\n}\n"
+)
+
+// API.md E11, E12, E17a (DECISIONS 652): the inactive layer's world judges key tokens only, never a
+// computed ref: cc's st, computed under dev from a key token the rename rewrites, refuses nothing,
+// whatever else dev amends; the rename applies and rewrites dev's token.
+func TestRenameAppliesUnderInactiveComputedLine(t *testing.T) {
+	files := inlLaw(t, inlComputedSrc, map[string]string{inlDev: inlDevComputed})
+	fsys := newWriteFS(files, nil)
+	p, _ := logged(t, fsys)
+	res, err := p.Edit(context.Background(), Edit{Ops: []Op{Rename(inlBBX, Key("z"))}})
+	if err != nil || !res.Applied {
+		t.Fatalf("API.md E12 (DECISIONS 652): the rename gives %+v, %v, want it applied", res, err)
+	}
+	dev, _ := fsys.ReadFile(inlDev)
+	if want := strings.Replace(string(files[inlDev]), "bb.oo.x", "bb.oo.z", 1); string(dev) != want {
+		t.Errorf("API.md E11: dev's line is\n%s\nwant\n%s", dev, want)
+	}
+}
+
+// API.md E1, E17a (DECISIONS 652): the layer's world judges each Rename on the state the ops before it
+// leave: once the first rename moved x and dev's in-place line to z, the second renames z, which that
+// state alone holds, under dev too; judged on the state before the ops, dev's world would lack z.
+func TestRenameInactiveLayerJudgesStateReached(t *testing.T) {
+	files := inlLaw(t, strings.ReplaceAll(inlSrc, "{more}", ""), map[string]string{inlDev: inlDevInPlace})
+	fsys := newWriteFS(files, nil)
+	p, _ := logged(t, fsys)
+	ops := []Op{Rename(inlBBX, Key("z")), Rename("p:bb.oo[z]", Key("v"))}
+	res, err := p.Edit(context.Background(), Edit{Ops: ops})
+	if err != nil || !res.Applied {
+		t.Fatalf("API.md E1, E17a (DECISIONS 652): the renames give %+v, %v, want them applied", res, err)
+	}
+	dev, _ := fsys.ReadFile(inlDev)
+	if want := strings.ReplaceAll(string(files[inlDev]), "x", "v"); string(dev) != want {
+		t.Errorf("API.md E11: dev's line is\n%s\nwant\n%s", dev, want)
+	}
+}

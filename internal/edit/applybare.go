@@ -162,7 +162,7 @@ func (a *applier) layerSide(layer string) (refSide, error) {
 	if err != nil {
 		return refSide{}, asIO(err)
 	}
-	return refSide{a: a, snap: NewSnapshot(an), session: true}, nil
+	return refSide{a: a, snap: NewSnapshot(an)}, nil
 }
 
 // sessionVerdict is op's refusal as the session judges its path, layers active: the rows a layer
