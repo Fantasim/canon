@@ -1,0 +1,6 @@
+var %[1]s bool
+got, code := canonCatch(func() %[2]s {
+var r %[2]s
+r, %[1]s = %[3]s
+return r
+})

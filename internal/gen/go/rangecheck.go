@@ -1,6 +1,7 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"go/token"
 	"strconv"
@@ -8,6 +9,12 @@ import (
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/fail_unless_format.txt
+	failUnlessFormat string
 )
 
 // checkRange refuses the value x just read as t, when it lies outside t's range or length refinement, failing at loc (CODEGEN.md §5.15); a literal of a union passes. It binds x to a local unless it is one already, and returns the expression to use afterwards.

@@ -3,6 +3,7 @@ package gogen
 import (
 	"bytes"
 	"cmp"
+	_ "embed"
 	"fmt"
 	"go/format"
 	"math"
@@ -14,6 +15,14 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/conformance_doc_format.txt
+	conformanceDocFormat string
+	//go:embed text/list_shown_format.txt
+	listShownFormat string
 )
 
 // headView and testView are the shapes of text/conformance.txt.

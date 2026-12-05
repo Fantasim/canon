@@ -1,0 +1,8 @@
+func (self *%[1]s) %[2]s() (%[3]s, bool) {
+if self.%[4]s != %[5]s {
+var zero %[3]s
+return zero, false
+}
+return self.%[6]s.(%[3]s), true
+}
+

@@ -1,11 +1,24 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/pairs_walk_format.txt
+	pairsWalkFormat string
+	//go:embed text/resolve_case_format.txt
+	resolveCaseFormat string
+	//go:embed text/resolve_list_format.txt
+	resolveListFormat string
+	//go:embed text/resolve_one_format.txt
+	resolveOneFormat string
 )
 
 // resolvers writes resolve<T> per class holding a ref resolved at load, itself or deeper (CODEGEN.md §5.8, §5.11).
@@ -53,7 +66,7 @@ func (g *gen) resolveVariant(v *ir.Variant) {
 			g.printf(resolveCaseFormat, g.names.CaseName(v, c), g.resolveFunc(c), lc.Name, lc.Path, lc.Ctx, lc.C)
 		}
 	}
-	g.printf(closeBrace + returnNil)
+	g.body.WriteString(closeBrace + returnNil)
 }
 
 // resolveBody resolves a record's or case's refs, then walks the classes its fields hold.
@@ -86,7 +99,7 @@ func (g *gen) resolveBody(b *body) {
 		}
 	}
 	g.body.WriteString(out.String())
-	g.printf(returnNil)
+	g.body.WriteString(returnNil)
 }
 
 // messageKey is the key a slot's value has in its object, for messages: its path, or `$<fn>`.

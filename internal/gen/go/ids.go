@@ -1,6 +1,18 @@
 package gogen
 
-import "github.com/fantasim/canonlang/internal/ir"
+import (
+	_ "embed"
+
+	"github.com/fantasim/canonlang/internal/ir"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/id_doc_format.txt
+	idDocFormat string
+	//go:embed text/id_header_format.txt
+	idHeaderFormat string
+)
 
 // writeID writes a baked table's opaque id: a struct holding the entry's position, a var per key, and its methods (CODEGEN.md §5.3, DECISIONS 379).
 func (g *gen) writeID(s *enumSpec) {
@@ -24,7 +36,7 @@ func (g *gen) writeStruct(s *enumSpec) {
 		g.body.WriteString(docFor(c.name, c.doc))
 		g.printf(idVarFormat, c.name, s.name, c.value)
 	}
-	g.printf(closeParenFormat)
+	g.body.WriteString(closeParenFormat)
 }
 
 // writeBranch writes a dependent type's branch enum: the struct and vars of an id, String over the branch names, Position, the text methods and Parse<B> over the names, no Retired (CODEGEN.md §5.6, T20; DECISIONS 402).

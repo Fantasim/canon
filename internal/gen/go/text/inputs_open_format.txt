@@ -1,0 +1,2 @@
+func %[1]s() error {
+var %[2]s []error

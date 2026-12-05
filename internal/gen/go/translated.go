@@ -1,6 +1,7 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"go/token"
 	gotypes "go/types"
@@ -10,6 +11,12 @@ import (
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/pure_doc_format.txt
+	pureDocFormat string
 )
 
 // pure is a translated fn as written: the plan's names (ir.GoPure), and the numbered temps the plan does not name (CODEGEN.md §5.10).

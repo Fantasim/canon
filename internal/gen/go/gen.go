@@ -2,6 +2,7 @@ package gogen
 
 import (
 	"bytes"
+	_ "embed"
 	"fmt"
 	"go/format"
 	"go/token"
@@ -11,6 +12,12 @@ import (
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/package_doc_format.txt
+	packageDocFormat string
 )
 
 // gen is one run of the generator over a package and one of its go emits; every Go name it writes comes from names, the plan stage E checks too (decision 194).

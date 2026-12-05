@@ -1,12 +1,25 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"strconv"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/keys_format.txt
+	keysFormat string
+	//go:embed text/nested_open_format.txt
+	nestedOpenFormat string
+	//go:embed text/nested_rows_format.txt
+	nestedRowsFormat string
+	//go:embed text/walk_one_format.txt
+	walkOneFormat string
 )
 
 // nestedRecord is the record a table field holds: stage E refuses any other, and a baked own one whose id type is a table value's enum (E8019 TableField, CODEGEN.md §4.2, §5.3).

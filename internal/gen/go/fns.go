@@ -1,6 +1,7 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"math"
 	"strconv"
@@ -9,6 +10,18 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/bool_index_format.txt
+	boolIndexFormat string
+	//go:embed text/codes_dense_format.txt
+	codesDenseFormat string
+	//go:embed text/codes_search_format.txt
+	codesSearchFormat string
+	//go:embed text/pair_cell_format.txt
+	pairCellFormat string
 )
 
 // finiteMethod is an export fn of finite parameters, read from a dense table (CODEGEN.md §5.10).

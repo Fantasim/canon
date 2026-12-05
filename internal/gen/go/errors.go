@@ -123,14 +123,11 @@ const (
 	columnMessage      = " = %v, canon says %v"
 	presenceMessage    = " is present = %v, canon says %v"
 	optionalMessage    = " = %v [present %v], canon says %v [present %v]"
-	columnPairFormat   = "var %[1]s bool\ngot, code := canonCatch(func() %[2]s {\nvar r %[2]s\nr, %[1]s = %[3]s\nreturn r\n})\n"
 	columnCallFormat   = "got, code := canonCatch(func() %s { return %s })\n"
-	columnCodeFormat   = "if code != v.code {\n%[1]s.Errorf(%[2]s, %[3]scode, v.code)\ncontinue\n}\nif code != \"\" {\ncontinue\n}\n"
 	columnWrongFormat  = "%[1]s.Errorf(%[2]s, %[3]s%[4]s, %[5]s)\n"
 	columnReportFormat = "%[1]s.Errorf(%[2]s, %[3]s%[4]s, %[5]s, %[6]s, %[7]s)\n"
 	bitsDiffFormat     = "%s.%s(%s) != %s.%s(%s)"
 	wantPathFormat     = "an expected value without the field at %s, in %s"
-	listShownFormat    = "func() string {\nvar s []string\nfor e := range %[1]s.All() {\ns = append(s, %[2]s.Sprintf(%[3]s, e))\n}\nreturn \"[\" + %[4]s.Join(s, \", \") + \"]\"\n}()"
 	cloneCall          = ".Clone()"
 )
 
@@ -151,14 +148,9 @@ const (
 	tempPath         = "kp"
 	differs          = " != "
 	andSep           = " && "
-	unionCheckFormat = "if %s {\nreturn %s\n}\n"
-	keyCheckFormat   = "if _, %[1]s := %[2]s(%[3]s); !%[1]s {\nreturn %[4]s\n}\n"
-	keyNoneFormat    = "if %s[%s] == nil {\nreturn %s\n}\n"
 	canonicalKeyText = "expected a canonical decimal integer key"
 	parsedKeyFormat  = "%[1]s, %[2]s := %[3]s(%[4]s)\n"
-	findAgainFormat  = "if %[1]s {\n_, %[1]s = %[2]s(%[3]s)\n}\n"
 	findKeyFormat    = "_, %[1]s := %[2]s(%[3]s)\n"
-	failUnlessFormat = "if !%s {\nreturn %s\n}\n"
 )
 
 // Dependent types (CODEGEN.md §5.6): what stage E refuses first (E8019 DependentType; E8012 for a define ref), so meeting one is ErrMalformed, each its own text (decision 194).
@@ -172,15 +164,21 @@ const (
 	dependentUnionFormat    = "%s: a literal union over a dependent type, in data mode"
 )
 
-// Messages of the generator's errors.
+// Messages of the generator's errors, and the texts generated code reports when a read fails.
 const (
-	kindFormat   = "%s: a value of kind %s"
-	unknownKind  = "an unknown kind"
-	unknownMode  = "an unknown mode"
-	noKeyType    = "a ref without a key type"
-	noFieldPkg   = "a ref through the let path %s.%s.%s without the package declaring its field"
-	noEnumFormat = "an enum type without its enum at %s"
-	memberFormat = "member %d of enum %s"
+	kindFormat       = "%s: a value of kind %s"
+	unknownKind      = "an unknown kind"
+	unknownMode      = "an unknown mode"
+	noKeyType        = "a ref without a key type"
+	noFieldPkg       = "a ref through the let path %s.%s.%s without the package declaring its field"
+	noEnumFormat     = "an enum type without its enum at %s"
+	memberFormat     = "member %d of enum %s"
+	unknownValueText = "unknown value %s"
+	unknownCodeText  = "unknown value %d"
+	unknownCaseText  = "unknown case %s"
+	noBranchText     = "no branch for this value"
+	noEntryText      = "no entry %v"
+	unknownBitsText  = "unknown bits %#x"
 
 	tableEntryFormat = "an entry of a table field without its key at %s"
 	tableFieldFormat = "%s: a table field of a record of another package, or of a baked table value's record"
@@ -203,10 +201,9 @@ var kindNames = [...]string{
 
 // Optional list elements and map values (CODEGEN.md §4.2, DECISIONS 385): `*T`, nil for none, a present scalar through rt.Ptr.
 const (
-	ptrFormat          = "%s.Ptr[%s](%s)"
-	optionalOpenFormat = "var %[1]s %[2]s\nif string(%[3]s) != \"null\" {\n"
-	ifNotNilFormat     = "if %s != nil {\n"
-	derefFormat        = "(*%s)"
+	ptrFormat      = "%s.Ptr[%s](%s)"
+	ifNotNilFormat = "if %s != nil {\n"
+	derefFormat    = "(*%s)"
 )
 
 // The expressions of an enum's index and by-wire search (CODEGEN.md §5.2, DECISIONS 430): a value's index is the value converted (uint), or with codes dense in declaration order the code minus the first in uint64; Parse finds a member from its by-wire index i, a member of an opaque type by its position, of a dense enum by its code, of a sparse one in its sorted codes.
@@ -225,9 +222,7 @@ const (
 // The build and its parts (CODEGEN.md §2.11, §5.9, §6.2): build<Last> makes the data; a body over the budget calls build<Last>_<N> parts that take it. buildWholeLines are the lines the uncut body holds outside its statements: the data's allocation and the return.
 const (
 	buildWholeLines     = 2
-	buildOpenFormat     = "func %s() *%s {\n%s := &%s{}\n"
 	buildCallFormat     = "%s(%s)\n"
-	buildCloseFormat    = "return %s\n}\n\n"
 	buildPartOpenFormat = "func %s(%s *%s) {\n"
 )
 
@@ -235,7 +230,6 @@ const (
 const (
 	decodeReturnLines = 1
 	partFuncFormat    = "func %s(%s) error {\n"
-	partCallFormat    = "if %[1]s := %[2]s(%[3]s); %[1]s != nil {\nreturn %[1]s\n}\n"
 	partNameParams    = "%s, %s string"
 	partRawParam      = "%s %s"
 	partObjParam      = "%s map[string]%s"
@@ -245,8 +239,6 @@ const (
 // An enum read through the enum's own package (CODEGEN.md §5.10, §5.12, DECISIONS 435): an input reads Parse<E> and refuses a retired member; a lookup's index is the code minus the first (dense codes) or a binary search of the lookup package's sorted keys, whose positions give the declaration index (lookupKeys_<E>, lookupAt_<E>), -1 for another value.
 const (
 	inputParseEnumFormat = "if %[1]s, %[2]s := %[3]s(%[4]s); %[2]s && !%[1]s.%[5]s() {\n"
-	codesDenseFormat     = "%[1]s := -1\nif %[2]s < %[3]d {\n%[1]s = int(%[2]s)\n}\n"
-	codesSearchFormat    = "%[1]s := -1\nif k, found := %[2]s.BinarySearch(%[3]s[:], %[4]s); found {\n%[1]s = int(%[5]s[k])\n}\n"
 	noLookupTablesFormat = "enum %s without the tables its lookups search, at %s"
 )
 
@@ -268,10 +260,7 @@ const (
 	keyStepOK       = "xok"
 	keyStepName     = "%s%d"
 	keyNotFound     = "KeyNotFound"
-	keyFuncFormat   = "func %s(%s %s) %s {\n%s}\n\n"
 	keyFindFormat   = "%s, %s := %s\n"
-	keyHasFormat    = "_, ok := %s\nreturn ok\n"
-	keyGuardFormat  = "if %s {\n%s}\n"
 	keyPresentLine  = "return %s, true\n"
 	keyPairLine     = "return %s, %s\n"
 	keyAbsentFormat = "return %s, false\n"
@@ -285,13 +274,11 @@ const (
 
 // The conformance test of a package-level lookup over a bounded integer (CONFORMANCE.md §6, §7.2; DECISIONS 530 (D-INTLOOKUP)): the plan names the tests of translated fns only, so its names are derived here.
 const (
-	lookupTestPrefix   = "Test"
-	lookupTestSuffix   = "Conformance"
-	lookupTestLocal    = "t"
-	lookupCodeField    = "code"
-	lookupOKSuffix     = "Ok"
-	lookupPairFormat   = "func() (%[1]s, bool) {\n%[4]s, %[5]s := %[2]s\nreturn %[3]s, %[5]s\n}()"
-	lookupOptRefFormat = "func() (%[1]s, bool) {\n%[3]s := %[2]s\nif %[3]s == nil {\nreturn %[4]s, false\n}\nreturn %[5]s, true\n}()"
+	lookupTestPrefix = "Test"
+	lookupTestSuffix = "Conformance"
+	lookupTestLocal  = "t"
+	lookupCodeField  = "code"
+	lookupOKSuffix   = "Ok"
 )
 
 // intIndexSuffix names the local a lookup binds the index of an integer parameter to.

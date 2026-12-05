@@ -1,11 +1,18 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/optional_open_format.txt
+	optionalOpenFormat string
 )
 
 // optionalType is an optional list element or map value: `*T`, T the element's own Go type, so `[R?]` has `[R]`'s type and only nil differs (CODEGEN.md §4.2; DECISIONS 385).

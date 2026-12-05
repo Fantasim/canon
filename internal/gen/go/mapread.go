@@ -1,11 +1,18 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/key_none_format.txt
+	keyNoneFormat string
 )
 
 // mapRead is the data of the mapRead template: one map the loader reads in file order.

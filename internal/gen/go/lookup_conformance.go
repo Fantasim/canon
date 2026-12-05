@@ -1,12 +1,19 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/lookup_pair_format.txt
+	lookupPairFormat string
 )
 
 // lookupTests lists the package-level lookups that have vectors among the fns the conformance file tests (internal/conform gives none to a result with no CONFORMANCE.md §7.2 form; orchestrator ruling, DECISIONS 594): their entry checks and index are generated code (CONFORMANCE.md §6; DECISIONS 530 (D-INTLOOKUP)).

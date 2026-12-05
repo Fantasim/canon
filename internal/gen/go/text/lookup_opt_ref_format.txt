@@ -1,0 +1,7 @@
+func() (%[1]s, bool) {
+%[3]s := %[2]s
+if %[3]s == nil {
+return %[4]s, false
+}
+return %[5]s, true
+}()

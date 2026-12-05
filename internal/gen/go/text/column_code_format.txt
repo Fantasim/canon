@@ -1,0 +1,7 @@
+if code != v.code {
+%[1]s.Errorf(%[2]s, %[3]scode, v.code)
+continue
+}
+if code != "" {
+continue
+}

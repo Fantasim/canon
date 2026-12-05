@@ -1,6 +1,7 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strconv"
@@ -9,6 +10,16 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/dependent_as_format.txt
+	dependentAsFormat string
+	//go:embed text/dependent_as_value_format.txt
+	dependentAsValueFormat string
+	//go:embed text/dependent_decode_format.txt
+	dependentDecodeFormat string
 )
 
 // dependentType writes a dependent type's struct and accessors, used or not (CODEGEN.md §5.6); its branch enum is in the enums section (§2.7, branchEnums). Stage E refuses one every arm of which is Never (E8019 DependentType).

@@ -1,6 +1,7 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"strconv"
 	"strings"
@@ -8,6 +9,12 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/duration_read_format.txt
+	durationReadFormat string
 )
 
 // typesSections are a types-mode file's sections in CODEGEN.md §2.7's order: types, hooks and translated fns, then the decoders, public ones first; no value, container, loader or snapshot (§2.2, §5.13).

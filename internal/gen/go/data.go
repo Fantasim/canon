@@ -12,6 +12,12 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/schema_doc_format.txt
+	schemaDocFormat string
+)
+
 var (
 	//go:embed text/data.txt
 	dataText string

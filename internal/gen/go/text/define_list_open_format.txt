@@ -1,0 +1,2 @@
+%[1]s := make([]int64, %[2]s.Len())
+for %[3]s := range %[1]s {

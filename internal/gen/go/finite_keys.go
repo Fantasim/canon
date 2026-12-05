@@ -1,8 +1,17 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/cell_keys_format.txt
+	cellKeysFormat string
+	//go:embed text/finite_func_format.txt
+	finiteFuncFormat string
 )
 
 // finiteHead is what every function reading one finite table repeats: its receiver or

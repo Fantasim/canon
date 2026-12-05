@@ -1,0 +1,5 @@
+%[1]s := make([]%[2]s, %[3]s.Len())
+for %[4]s := range %[1]s {
+%[1]s[%[4]s] = %[3]s.At(%[4]s).%[5]s
+}
+return %[6]s.MakeList(%[1]s)%[7]s

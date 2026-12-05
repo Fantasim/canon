@@ -1,6 +1,7 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strconv"
@@ -9,6 +10,16 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/column_code_format.txt
+	columnCodeFormat string
+	//go:embed text/column_pair_format.txt
+	columnPairFormat string
+	//go:embed text/lookup_opt_ref_format.txt
+	lookupOptRefFormat string
 )
 
 // columnsView is the shape of text/conformance.txt's test of a result that is its own columns: Run is the loop body.

@@ -1,12 +1,23 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"math"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/key_func_format.txt
+	keyFuncFormat string
+	//go:embed text/key_guard_format.txt
+	keyGuardFormat string
+	//go:embed text/key_has_format.txt
+	keyHasFormat string
 )
 
 // keyHelpers writes, in a baked emit, the private helper of each distinct key read of the translated fns, in the order ir lists them: a data or types emit holds none (CONFORMANCE.md §2.2; CODEGEN.md §5.10; DECISIONS 531 (D-KEYREAD)).

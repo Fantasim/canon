@@ -1,11 +1,22 @@
 package gogen
 
 import (
+	_ "embed"
 	"strconv"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/close_paren_format.txt
+	closeParenFormat string
+	//go:embed text/enum_header_format.txt
+	enumHeaderFormat string
+	//go:embed text/string_type_format.txt
+	stringTypeFormat string
 )
 
 // enumSpec is a Canon enum, a variant's kind enum or a table's id enum (CODEGEN.md §5.2–§5.5).
@@ -171,7 +182,7 @@ func (g *gen) writeEnum(s *enumSpec) {
 			g.body.WriteString(docFor(c.name, c.doc))
 			g.printf(enumConstFormat, c.name, s.name, c.value)
 		}
-		g.printf(closeParenFormat)
+		g.body.WriteString(closeParenFormat)
 	}
 	if s.open {
 		g.writeOpen(s)

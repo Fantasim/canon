@@ -1,6 +1,7 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"strconv"
 	"strings"
@@ -8,6 +9,14 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/find_again_format.txt
+	findAgainFormat string
+	//go:embed text/key_check_format.txt
+	keyCheckFormat string
 )
 
 // unionExpr is a literal union's value as its string holds it: a literal, or its ref's key as the wire writes it (CODEGEN.md §4.1; DECISIONS 387).

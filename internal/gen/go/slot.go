@@ -1,10 +1,17 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/if_nil_format_text.txt
+	ifNilFormatText string
 )
 
 // slot is how a field, value or precomputed result is stored and read (CODEGEN.md §4.3, §5.8): the plan's layout and names, and what writing it needs.

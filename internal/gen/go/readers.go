@@ -1,6 +1,7 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strconv"
@@ -9,6 +10,14 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/owner_check_format.txt
+	ownerCheckFormat string
+	//go:embed text/owner_list_check_format.txt
+	ownerListCheckFormat string
 )
 
 // readerView is the shape of text/hooks.txt's reader and readerOut: a reader's signature, and the local struct its fields are read into.
@@ -53,7 +62,7 @@ func (g *gen) readerFunc(b *body, hook string) {
 	g.exec(tmplReader, readerView{Func: g.decodeFunc(b.key), Raw: g.rawType(), Type: b.goName, L: g.lc})
 	g.readInto(b, g.qualify(b.pkg, hook))
 	g.ownerChecks(b, g.lc.Dst, g.lc.Out)
-	g.printf(returnNil)
+	g.body.WriteString(returnNil)
 }
 
 // readInto reads b's object into a local struct, builds *dst with hook, then refuses a key the owner resolves to no entry (CODEGEN.md §2.8).
@@ -225,5 +234,5 @@ func (g *gen) variantReader(v *ir.Variant) {
 		}
 	}
 	g.printf(unknownCaseFormat, g.errAt(loc, unknownCaseText, lc.Tag))
-	g.printf(returnNil)
+	g.body.WriteString(returnNil)
 }

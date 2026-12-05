@@ -2,6 +2,7 @@ package gogen
 
 import (
 	"cmp"
+	_ "embed"
 	"fmt"
 	"math"
 	"slices"
@@ -10,6 +11,32 @@ import (
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/bits_check_format.txt
+	bitsCheckFormat string
+	//go:embed text/bits_format.txt
+	bitsFormat string
+	//go:embed text/dup_check_format.txt
+	dupCheckFormat string
+	//go:embed text/int_format.txt
+	intFormat string
+	//go:embed text/keyed_from_format.txt
+	keyedFromFormat string
+	//go:embed text/list_close_format.txt
+	listCloseFormat string
+	//go:embed text/list_open_format.txt
+	listOpenFormat string
+	//go:embed text/open_bits_format.txt
+	openBitsFormat string
+	//go:embed text/open_code_format.txt
+	openCodeFormat string
+	//go:embed text/read_format.txt
+	readFormat string
+	//go:embed text/union_check_format.txt
+	unionCheckFormat string
 )
 
 // leaf is one wire value: its type after the optional, its field's unit, encoding and a dependent type's discriminant expression (CODEGEN.md §5.6).

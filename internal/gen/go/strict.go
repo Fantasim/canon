@@ -1,6 +1,7 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strconv"
@@ -8,6 +9,12 @@ import (
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/object_only_format.txt
+	objectOnlyFormat string
 )
 
 // helper is the name of a per-file loader helper; a file with decoders writes every helper.

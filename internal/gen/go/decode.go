@@ -2,6 +2,7 @@ package gogen
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -9,6 +10,14 @@ import (
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/decode_into_format.txt
+	decodeIntoFormat string
+	//go:embed text/unknown_case_format.txt
+	unknownCaseFormat string
 )
 
 // decoders writes types mode's public decoders, Decode<Fn>File included (DECISIONS 340), and the loaders' helpers, then a decoder per class a value holds, dependent types last (CODEGEN.md §5.6, §5.13, §6.1).
@@ -269,7 +278,7 @@ func (g *gen) decodeVariant(v *ir.Variant) {
 		g.printf(kindCaseFormat, lc.Out, name, ir.GoKindStore, kind, ir.GoCaseStore, lc.C)
 	}
 	g.printf(unknownCaseFormat, g.errAt(loc, unknownCaseText, lc.Tag))
-	g.printf(returnNil)
+	g.body.WriteString(returnNil)
 }
 
 // readInline decodes a variant written in the parent object: the tag and the case's fields.

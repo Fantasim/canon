@@ -1,6 +1,7 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strconv"
@@ -9,6 +10,26 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/anon_struct_format.txt
+	anonStructFormat string
+	//go:embed text/cell_format.txt
+	cellFormat string
+	//go:embed text/else_return_format.txt
+	elseReturnFormat string
+	//go:embed text/need_format.txt
+	needFormat string
+	//go:embed text/open_object_format.txt
+	openObjectFormat string
+	//go:embed text/pairs_close_format.txt
+	pairsCloseFormat string
+	//go:embed text/pairs_open_format.txt
+	pairsOpenFormat string
+	//go:embed text/slot_format.txt
+	slotFormat string
 )
 
 // readPath reads a field down its key path; an absent object leaves the field missing, or in types mode takes its default (WIRE.md §5.5.3, CODEGEN.md §5.13).

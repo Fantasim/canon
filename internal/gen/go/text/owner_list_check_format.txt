@@ -1,0 +1,5 @@
+for %[1]s := range %[2]s.Len() {
+if %[3]s.At(%[1]s) == nil {
+return %[4]s
+}
+}

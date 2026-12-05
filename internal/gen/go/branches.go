@@ -1,11 +1,18 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/parsed_format.txt
+	parsedFormat string
 )
 
 // leafDisc is what a decoder holds of the discriminant of field f's type application app: the discriminant itself, read down ir.DiscFields' path, or, for a field decided through a ref, the ref's key, which f's build-time table looks the branch up by (CODEGEN.md §5.6, DECISIONS 350); the table's variable is "" for the first.

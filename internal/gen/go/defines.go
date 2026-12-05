@@ -1,6 +1,7 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strconv"
@@ -8,6 +9,20 @@ import (
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/define_list_elem_format.txt
+	defineListElemFormat string
+	//go:embed text/define_list_open_format.txt
+	defineListOpenFormat string
+	//go:embed text/define_read_format.txt
+	defineReadFormat string
+	//go:embed text/define_row_type.txt
+	defineRowType string
+	//go:embed text/defines_var_format.txt
+	definesVarFormat string
 )
 
 // defineTables writes each define table the fields ref, defines<Table>, sorted by name (CODEGEN.md §5.8).

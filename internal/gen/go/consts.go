@@ -1,11 +1,20 @@
 package gogen
 
 import (
+	_ "embed"
 	"math"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/const_decl_format.txt
+	constDeclFormat string
+	//go:embed text/var_decl_format.txt
+	varDeclFormat string
 )
 
 // constants writes the public constants: Int and Float typed, lists and maps as functions (§5.1).

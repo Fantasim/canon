@@ -1,0 +1,7 @@
+func() string {
+var s []string
+for e := range %[1]s.All() {
+s = append(s, %[2]s.Sprintf(%[3]s, e))
+}
+return "[" + %[4]s.Join(s, ", ") + "]"
+}()

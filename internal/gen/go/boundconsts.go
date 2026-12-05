@@ -1,11 +1,18 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/bound_block_format.txt
+	boundBlockFormat string
 )
 
 // boundConsts writes, right after the struct of b, one const block of the finite sides of its fields' refinements (CODEGEN.md §5.15, DECISIONS 400).

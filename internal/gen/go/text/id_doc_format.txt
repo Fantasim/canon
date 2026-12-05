@@ -1,0 +1,3 @@
+// %[1]s is the key of an entry of %[2]s: compare it, switch on it, look it up with Get.
+// To store or send it, write its key (String, or MarshalText through encoding/json):
+// its position is not an id, and changes when entry files move.

@@ -1,6 +1,7 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"math"
 	"strconv"
@@ -8,6 +9,18 @@ import (
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/input_check_format.txt
+	inputCheckFormat string
+	//go:embed text/input_switch_open.txt
+	inputSwitchOpen string
+	//go:embed text/inputs_close_format.txt
+	inputsCloseFormat string
+	//go:embed text/inputs_open_format.txt
+	inputsOpenFormat string
 )
 
 // inputCheck is one refinement of a runtime input (EVALUATION.md §11.3).
@@ -121,7 +134,7 @@ func (g *gen) inputDecls(recs []*ir.Record) {
 		}
 	}
 	g.printf(inputVarLine, g.names.Inputs().Loaded, goBool)
-	g.printf(closeParenFormat)
+	g.body.WriteString(closeParenFormat)
 }
 
 // loadInputsFunc writes LoadInputs, one field at a time (CODEGEN.md §5.12).

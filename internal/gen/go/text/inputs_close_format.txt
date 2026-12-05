@@ -1,0 +1,7 @@
+%[1]s = true
+if len(%[2]s) > 0 {
+return %[3]s.Join(%[2]s...)
+}
+return nil
+}
+

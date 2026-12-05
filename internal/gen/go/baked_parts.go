@@ -2,12 +2,21 @@ package gogen
 
 import (
 	"bytes"
+	_ "embed"
 	"fmt"
 	"strconv"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/build_close_format.txt
+	buildCloseFormat string
+	//go:embed text/build_open_format.txt
+	buildOpenFormat string
 )
 
 // captured is the text write appends to the body, taken off it.

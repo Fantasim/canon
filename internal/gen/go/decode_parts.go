@@ -1,11 +1,20 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/part_call_format.txt
+	partCallFormat string
+	//go:embed text/return_nil.txt
+	returnNil string
 )
 
 // decodeUnit is the text one field slot or one stored fn adds to a decoder, and whether it reads the whole document (an inline variant's case decoder takes it), which a part holding it must be passed.
@@ -33,7 +42,7 @@ func (g *gen) decodeBody(b *body) {
 	for n, r := range ranges {
 		g.printf(partCallFormat, lc.Err, ir.GoPart(fn, n), strings.Join(g.partArgs(units[r.first:r.end], bound), listSep))
 	}
-	g.printf(returnNil)
+	g.body.WriteString(returnNil)
 	for n, r := range ranges {
 		g.decodePart(b, ir.GoPart(fn, n), units[r.first:r.end], bound)
 	}
@@ -43,7 +52,7 @@ func (g *gen) decodeBody(b *body) {
 func (g *gen) decodePart(b *body, name string, units []decodeUnit, bound bool) {
 	g.printf(partFuncFormat, name, strings.Join(g.partParams(b, units, bound), listSep))
 	g.body.WriteString(strings.Join(unitTexts(units), ""))
-	g.printf(returnNil)
+	g.body.WriteString(returnNil)
 }
 
 // partParams are the parameters of a part holding units: name and path, the document when a unit reads it, the object when the decoder binds one, and the value being decoded.

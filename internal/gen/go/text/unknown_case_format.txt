@@ -1,0 +1,3 @@
+default:
+return %s
+}

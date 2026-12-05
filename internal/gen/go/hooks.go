@@ -1,12 +1,19 @@
 package gogen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/hook_list_format.txt
+	hookListFormat string
 )
 
 // hookShape is the shape of text/hooks.txt's hook: a doc line, the signature, the statements before the return.

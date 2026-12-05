@@ -1,0 +1,4 @@
+%[1]s := -1
+if k, found := %[2]s.BinarySearch(%[3]s[:], %[4]s); found {
+%[1]s = int(%[5]s[k])
+}

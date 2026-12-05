@@ -1,0 +1,2 @@
+var %[1]s %[2]s
+if string(%[3]s) != "null" {

@@ -2,12 +2,19 @@ package gogen
 
 import (
 	"cmp"
+	_ "embed"
 	"fmt"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
+)
+
+// Templates embedded from text/ (ADR-0028 §15.1 rule 1a).
+var (
+	//go:embed text/table_format.txt
+	tableFormat string
 )
 
 // enumView is the data of the enum templates: an enum's type, the names of its methods and of its tables (DECISIONS 393).

@@ -1,0 +1,4 @@
+func(v %[1]s) int64 {
+code, _ := v.%[2]s()
+return int64(code)
+}(%[3]s)

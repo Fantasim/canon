@@ -1,0 +1,7 @@
+func (self *%[1]s) %[2]s() (int64, bool) {
+if self.%[3]s != %[4]s {
+return 0, false
+}
+return self.%[5]s, true
+}
+

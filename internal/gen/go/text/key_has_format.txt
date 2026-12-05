@@ -1,0 +1,2 @@
+_, ok := %s
+return ok

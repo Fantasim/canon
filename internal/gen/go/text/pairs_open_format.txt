@@ -1,0 +1,4 @@
+var %[1]s []*%[2]s
+%[3]s := false
+for %[4]s, %[5]s := range [...]string{%[6]s} {
+%[7]s := [...]string{%[8]s}[%[4]s]
