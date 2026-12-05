@@ -1,0 +1,55 @@
+DECISIONS 606: a recursive record whose argument extends its parameter's path, Node(e.successor), crosses the let steps only through its inner use; root.s is held by value, so the outer use D(e) crosses no let.
+-- project.canon --
+project demo {
+  canon: "0.2"
+  roots {
+    gen: "gen"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// A kind.
+enum K { one, two }
+
+/// A step: its kind and the step after it.
+record Step {
+  /// Its kind.
+  k: K
+  /// The step after it.
+  successor: ref steps
+}
+
+/// The steps.
+let steps: table Step = {
+  first { k: one, successor: "second" }
+  second { k: two, successor: "first" }
+}
+
+/// A payload of a step.
+type D(e: Step) = match e.k { one => Int, two => String }
+
+/// A node of a chain of steps.
+record Node(e: Step) {
+  /// Its payload.
+  v: D(e)
+  /// The node of the step after it.
+  next: Node(e.successor)?
+}
+
+/// A root holding a step by value.
+record Root {
+  /// The step.
+  s: Step
+  /// Its chain.
+  n: Node(s)
+}
+
+/// The root.
+let root: Root = {
+  s: { k: one, successor: "second" }
+  n: { v: 1, next: { v: "two", next: { v: 3 } } }
+}
+
+emit json { out: "@gen/a/" }

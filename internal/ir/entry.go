@@ -9,7 +9,7 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// entryIndex is what Package.Entry reads (BINARY.md §4.11, DECISIONS 606): by let, the entries of every let a dependent type's discriminant path crosses, sorted by key (refEntries). Stage E builds it whole before any package is returned and never writes it again, so concurrent calls are safe.
+// entryIndex is what Package.Entry reads (BINARY.md §4.11, DECISIONS 606): by let, the entries of every let a dependent type's discriminant path crosses where refPath accepts that path, sorted by key (refEntries). Stage E builds it whole before any package is returned and never writes it again, so concurrent calls are safe. Package.Entry is nil in a hand-built Package, and gives nil for any ref outside the index: a ref into a let no accepted path crosses, a @reload let, a define table, an enclosing field's collection or a let path.
 type entryIndex map[defineKey][]*value.Record
 
 // entry is the entry record r names, nil when r targets no let of the index or the let no entry of r's key.
@@ -18,7 +18,7 @@ func (x entryIndex) entry(r *value.Ref) *value.Record {
 		return nil
 	}
 	rt, ok := r.T.Base().(*types.RefType)
-	if !ok || rt.Target == nil || rt.Target.Kind != types.CollLet {
+	if !ok || rt.Target == nil || rt.Target.Kind != types.CollLet || len(rt.Target.FieldPath) > 0 {
 		return nil
 	}
 	entries := x[defineKey{rt.Target.Pkg, rt.Target.Name}]
@@ -31,7 +31,7 @@ func (x entryIndex) entry(r *value.Ref) *value.Record {
 
 // fillEntries gives every package stage E built its Entry, at the end of stage E: the index of every ref target a dependent type's discriminant path crosses, whatever its source (an earlier field, a record parameter, a dependent map's key; DECISIONS 606), where the path is one refPath accepts (each ref on it into a let that is not @reload, ending at the discriminant), each let's entries loaded through Host.Value in key order.
 func (s *stage) fillEntries(pkgs []*Package) {
-	w := &entryWalk{s: s, crossed: map[defineKey]*RefTarget{}, active: map[Type]bool{}}
+	w := &entryWalk{s: s, crossed: map[defineKey]*RefTarget{}, entered: map[Type][][]*entryOrigin{}}
 	for _, t := range s.named { //canon:unordered the walk only gathers a set of lets, loaded below in key order
 		for _, class := range typeClasses(t) {
 			fields, methods := classBody(class)
@@ -64,11 +64,12 @@ func compareDefineKeys(a, b defineKey) int {
 	return cmp.Or(cmp.Compare(a.pkg, b.pkg), cmp.Compare(a.value, b.value))
 }
 
-// entryOrigin is where a type argument's value is read: segs down from fields, or from a target of ref (a dependent map's key) when ref is set.
+// entryOrigin is where a type argument's value lies: at the field at, or, when at is nil, in a ref into ref (a dependent map's key) or in the record of fields (a field argument before its path); crossed are the lets the way there crossed, sorted, each once. Two origins alike in these read alike down any path, and there are finitely many, which bounds the walk.
 type entryOrigin struct {
-	fields []*Field
-	ref    *RefTarget
-	segs   []string
+	fields  []*Field
+	at      *Field
+	ref     *RefTarget
+	crossed []*RefTarget
 }
 
 // entryScope is what the arguments of a type are read from: the fields of the record holding it, the origins of its own parameters, the key of the dependent map holding it.
@@ -78,11 +79,11 @@ type entryScope struct {
 	key    *entryOrigin
 }
 
-// entryWalk gathers the lets the discriminant paths of the types it walks cross; active holds the applied records and dependent types on the walk's stack, which a recursive type does not enter again.
+// entryWalk gathers the lets the discriminant paths of the types it walks cross; entered holds, per applied record and dependent type, the argument origins it was walked with, so that a recursive type whose argument extends a parameter's path (Node(e.successor)) is walked again only while its origins are new.
 type entryWalk struct {
 	s       *stage
 	crossed map[defineKey]*RefTarget
-	active  map[Type]bool
+	entered map[Type][][]*entryOrigin
 }
 
 func (w *entryWalk) fields(sc entryScope) {
@@ -130,42 +131,75 @@ func (w *entryWalk) depMap(sc entryScope, t *TypeRef) {
 // app follows the discriminant path of the dependent type t applies, then walks its branches with its arguments.
 func (w *entryWalk) app(sc entryScope, t *TypeRef) {
 	d, ok := t.Named.(*Dependent)
-	if !ok || d.Disc == nil || w.active[d] {
+	if !ok || d.Disc == nil {
 		return
 	}
 	params := w.origins(sc, t.Args)
+	if !w.enter(d, params) {
+		return
+	}
 	if d.DiscParam >= 0 && d.DiscParam < len(params) && params[d.DiscParam] != nil {
 		w.route(params[d.DiscParam], d)
 	}
-	w.active[d] = true
 	for _, b := range d.Branches {
 		w.typ(entryScope{params: params}, &b.Type)
 	}
-	delete(w.active, d)
 }
 
 // applied walks the fields of a record t applies to arguments, which read them; a record without arguments is walked once, as a type stage E reached.
 func (w *entryWalk) applied(sc entryScope, t *TypeRef) {
 	rec, ok := t.Named.(*Record)
-	if !ok || len(t.Args) == 0 || w.active[rec] {
+	if !ok || len(t.Args) == 0 {
 		return
 	}
-	w.active[rec] = true
-	w.fields(entryScope{fields: rec.Fields, params: w.origins(sc, t.Args)})
-	delete(w.active, rec)
+	params := w.origins(sc, t.Args)
+	if w.enter(rec, params) {
+		w.fields(entryScope{fields: rec.Fields, params: params})
+	}
 }
+
+// enter reports t not yet walked with origins like params, and records it.
+func (w *entryWalk) enter(t Type, params []*entryOrigin) bool {
+	if slices.ContainsFunc(w.entered[t], func(done []*entryOrigin) bool { return slices.EqualFunc(done, params, sameOrigin) }) {
+		return false
+	}
+	w.entered[t] = append(w.entered[t], params)
+	return true
+}
+
+// sameOrigin reports two origins that read alike down any path; nil for an origin the walk cannot place.
+func sameOrigin(a, b *entryOrigin) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return a.at == b.at && a.ref == b.ref && firstField(a.fields) == firstField(b.fields) && slices.EqualFunc(a.crossed, b.crossed, sameLet)
+}
+
+// firstField identifies a record's fields by their first, nil for none.
+func firstField(fields []*Field) *Field {
+	if len(fields) == 0 {
+		return nil
+	}
+	return fields[0]
+}
+
+// sameLet reports two targets of one let.
+func sameLet(a, b *RefTarget) bool { return letOf(a) == letOf(b) }
+
+// letOf is the let r targets.
+func letOf(r *RefTarget) defineKey { return defineKey{r.Pkg, r.Value} }
 
 // origins is where each argument of args is read from in sc; nil for one sc cannot place.
 func (w *entryWalk) origins(sc entryScope, args []*Source) []*entryOrigin {
 	out := make([]*entryOrigin, len(args))
 	for i, a := range args {
-		out[i] = argOrigin(sc, a)
+		out[i] = w.argOrigin(sc, a)
 	}
 	return out
 }
 
-// argOrigin is where a reads its value in sc: down the holding record's fields, a parameter's origin extended by a's path, or the dependent map's key.
-func argOrigin(sc entryScope, a *Source) *entryOrigin {
+// argOrigin is where a reads its value in sc: down a's path from the holding record's fields, a parameter's origin or the dependent map's key; nil when sc cannot place it or the path cannot be followed.
+func (w *entryWalk) argOrigin(sc entryScope, a *Source) *entryOrigin {
 	var base *entryOrigin
 	switch a.From {
 	case types.ArgField:
@@ -180,30 +214,67 @@ func argOrigin(sc entryScope, a *Source) *entryOrigin {
 	if base == nil {
 		return nil
 	}
-	return &entryOrigin{fields: base.fields, ref: base.ref, segs: slices.Concat(base.segs, a.WirePath)}
+	o, ok := w.follow(base, a.WirePath)
+	if !ok {
+		return nil
+	}
+	return o
 }
 
-// route follows d's discriminant path from o: through records held by value and refs into lets that are not @reload (stepFields), to a field of d's discriminant type, where keepAt keeps every let it crossed.
+// route follows d's discriminant path from o, where keepAt keeps every let it crossed.
 func (w *entryWalk) route(o *entryOrigin, d *Dependent) {
-	fields, crossed, ok := o.fields, []*RefTarget(nil), true
-	if o.ref != nil {
-		fields, ok = w.s.targetFields(o.ref)
-		crossed = append(crossed, o.ref)
+	if end, ok := w.follow(o, d.DiscPath); ok && end.at != nil {
+		w.keepAt(end.at, d, end.crossed)
 	}
-	for segs := slices.Concat(o.segs, d.DiscPath); ok && len(segs) > 0; {
+}
+
+// follow is o extended down segs, through records held by value and refs into lets that are not @reload (stepFields), as refPath walks; false for a path that cannot be followed.
+func (w *entryWalk) follow(o *entryOrigin, segs []string) (*entryOrigin, bool) {
+	if len(segs) == 0 {
+		return o, true
+	}
+	fields, crossed, ok := w.start(o)
+	for ok {
 		f := fieldAtWire(fields, segs)
 		if f == nil {
-			return
+			return nil, false
 		}
 		if segs = segs[len(f.WirePath):]; len(segs) == 0 {
-			w.keepAt(f, d, crossed)
-			return
+			return &entryOrigin{at: f, crossed: crossed}, true
 		}
-		if f.Type.Kind == types.Ref {
-			crossed = append(crossed, f.Type.Ref)
-		}
-		fields, ok = w.s.stepFields(f)
+		fields, crossed, ok = w.step(f, crossed)
 	}
+	return nil, false
+}
+
+// start is the fields a path from o reads first, and the lets crossed to reach them.
+func (w *entryWalk) start(o *entryOrigin) ([]*Field, []*RefTarget, bool) {
+	if o.at != nil {
+		return w.step(o.at, o.crossed)
+	}
+	if o.ref != nil {
+		fields, ok := w.s.targetFields(o.ref)
+		return fields, withLet(o.crossed, o.ref), ok
+	}
+	return o.fields, o.crossed, true
+}
+
+// step is the fields a path continues into after f (stepFields), and crossed with f's let when f is a ref.
+func (w *entryWalk) step(f *Field, crossed []*RefTarget) ([]*Field, []*RefTarget, bool) {
+	fields, ok := w.s.stepFields(f)
+	if f.Type.Kind == types.Ref {
+		crossed = withLet(crossed, f.Type.Ref)
+	}
+	return fields, crossed, ok
+}
+
+// withLet is crossed with r's let, sorted by let and each once: a new slice when r's let is new, crossed itself unchanged.
+func withLet(crossed []*RefTarget, r *RefTarget) []*RefTarget {
+	i, found := slices.BinarySearchFunc(crossed, letOf(r), func(c *RefTarget, k defineKey) int { return compareDefineKeys(letOf(c), k) })
+	if found {
+		return crossed
+	}
+	return slices.Insert(slices.Clone(crossed), i, r)
 }
 
 // keepAt adds the lets of crossed to the walk's set when f, the last field of a discriminant path, is of d's discriminant type.
@@ -212,6 +283,6 @@ func (w *entryWalk) keepAt(f *Field, d *Dependent, crossed []*RefTarget) {
 		return
 	}
 	for _, r := range crossed {
-		w.crossed[defineKey{r.Pkg, r.Value}] = r
+		w.crossed[letOf(r)] = r
 	}
 }

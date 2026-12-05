@@ -25,7 +25,7 @@ type dataIndex struct {
 	err       error
 }
 
-// DataMethods is the `$` keys of p's data files (WIRE.md §5.11, decision 128): the wire.Methods of every record and case p's types, values and fns reach, imported ones included, by receiver pointer; and the first failure, the index's or that of a call of the Methods, a *StoredError, nil while there is none.
+// DataMethods is the `$` keys of p's data files (WIRE.md §5.11, decision 128): the wire.Methods of every record and case p's types, values and fns reach, imported ones included, by receiver pointer; and the first failure, the index's or that of a call of the Methods, a *StoredError, nil while there is none. The Methods and the failure func share one index and are not safe for concurrent use: one encoding calls them at a time.
 func DataMethods(p *Package) (wire.Methods, func() error) {
 	x := &dataIndex{methods: map[dataClass][]*ExportFn{}, instances: map[dataReceiver]*Instance{}, seen: map[Type]bool{}}
 	for _, t := range p.Types {

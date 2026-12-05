@@ -22,6 +22,8 @@ const (
 	entryEventTypes = "eventTypes"
 	entryReaders    = 8
 	entryRootMode   = 0o750
+	entryRecursive  = "testdata/e2e/entryrecursive.txtar"
+	entryGenRoot    = "gen"
 )
 
 // entryCase is an example whose dependent discriminant paths cross refs into the vocab's eventTypes, and the refs its value holds on those paths.
@@ -54,6 +56,30 @@ func TestPackageEntry(t *testing.T) {
 			checkEntries(t, p, refs, entries)
 		})
 	}
+}
+
+// DECISIONS 606: Entry covers a let that a recursive record's argument reaches only by extending its parameter's path, Node(e.successor): the walk enters the inner Node again with its longer argument, and stops once its arguments cross nothing new.
+func TestEntryRecursiveArgument(t *testing.T) {
+	dir := t.TempDir()
+	writeProject(t, dir, entryRecursive)
+	if err := os.MkdirAll(filepath.Join(dir, entryGenRoot), entryRootMode); err != nil {
+		t.Fatal(err)
+	}
+	p, err := build.Open(build.OS(), filepath.ToSlash(dir), build.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := p.Analyze(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := a.Result().Summary.Errors; n > 0 {
+		t.Fatalf("%d errors: %v", n, a.Result().List)
+	}
+	pkgs := a.IR()
+	successor := fieldNamed(t, fieldNamed(t, valueOf(pkgs, "a", "root").V, "s"), "successor").(*value.Ref)
+	steps := valueOf(pkgs, "a", "steps").V.(*value.Table).Entries
+	checkEntries(t, irPackageNamed(t, pkgs, "a"), []*value.Ref{successor}, steps)
 }
 
 // checkEntries calls p.Entry for every ref from entryReaders goroutines at once (a read-only index, safe for concurrent calls) and wants each ref's entry of the table, the record whose key is the ref's.
