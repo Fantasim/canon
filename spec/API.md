@@ -1697,7 +1697,7 @@ comments, and a trailing comment on its last line.
   is "the value's current case has no such field"; for a `Remove` whose old value it cannot place,
   this is the `ErrNotEditable` `order` refusal with its way out (DECISIONS 474, 2026-11-15). For E11, a run that
   fails on the old entry means the file is not at its template path and keeps its name (DECISIONS
-  256); a run that fails on the renamed entry refuses the `Rename` with `ErrBadValue`. The renamed entry is the one the rename leaves: its template's methods run with the code the rename writes, on the value it writes. Another entry whose template reads a reference the rename rewrites keeps its file (below). An edit
+  256); a run that fails on the renamed entry refuses the `Rename` with `ErrBadValue`. The renamed entry is the one the rename leaves: its template's methods run with the code the rename writes, on the value it writes; when the rename leaves that entry's root with no value, its template is not expanded and the file keeps its name (L7, E19). Another entry whose template reads a reference the rename rewrites keeps its file (below). An edit
   moves or places a file only as N1 and E11 say: an edit that changes a field a template reads,
   directly or through a method, moves no file (DECISIONS 256, 570). A `Remove` made without an
   `EditLayer` of an entry or keyed-list element of a `let` with `@files`, whose old value this
