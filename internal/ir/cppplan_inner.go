@@ -28,6 +28,7 @@ func (pl *CppNamePlan) declareDetail() {
 		pl.declareDecoders(sc)
 		pl.declareReaders(sc)
 		pl.declareBranchTables(sc)
+		pl.declareDataDetail(sc)
 	}
 	for _, m := range pl.methods() {
 		pl.innerOwn(sc, m, meetsNever, func() string { return pl.PureName(pl.className(m.class), m.fn) })
@@ -259,6 +260,7 @@ func (pl *CppNamePlan) declareAccess(access string) *nameScope {
 	for _, v := range pl.values {
 		pl.declareDerived(sc, pl.AccessLoader(v), v)
 	}
+	pl.declareDataAccess(sc)
 	if pl.reloads() {
 		pl.declare(sc, pl.AccessSnapshotLoader(), pl.p.Name, nil)
 	}

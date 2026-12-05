@@ -24,6 +24,7 @@ type CppNamePlan struct {
 	rows    []ForeignRow    // the other packages' records its tables hold (§5.9)
 	tables  []NamedBranches // the build-time branch tables its decoders read, once found (BranchTables)
 	tabled  bool
+	boxed   map[*Field]bool // the optional fields held through std::unique_ptr, which keep their storage (CODEGEN.md §7.2)
 }
 
 // cppShared is a name a header declares in the emit's namespace, or in its detail or conformance namespace, a name its sources declare in an anonymous namespace there, or a segment of the namespace itself, with what declared it.
@@ -46,7 +47,7 @@ func PlanCppNames(p *Package, e *Emit) *CppNamePlan {
 			pl.values = append(pl.values, v)
 		}
 	}
-	pl.nested = nestedRows(p)
+	pl.nested, pl.boxed = nestedRows(p), newClassGraph(p).boxed
 	pl.foreign, pl.rows = ForeignUses(p, e), ForeignRows(p, e)
 	pl.holdersOf()
 	pl.declareAll()

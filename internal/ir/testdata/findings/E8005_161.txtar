@@ -1,0 +1,24 @@
+CODEGEN.md §7.2, §7.9, DECISIONS 442 (ADR-0028 §6.4, D-OPTSTORE): a class that stores an optional holds the members opt and opt_t, so a C++ getter override named opt is E8005 at the override; Item stores `note`, and `size`'s getter would be `opt`.
+-- a/a.canon --
+package a
+
+/// An item with an optional.
+record Item {
+  /// Its note.
+  note: String?
+  /// Its size, a getter named like the optional storage.
+  size: Int @cpp(name: "opt")
+}
+
+/// The items.
+let items: [Item] keyed by size = [{ size: 1 }]
+
+emit cpp { out: "@features/a", namespace: "a", mode: baked }
+emit json { out: "out/" }
+-- a.items.json --
+[{ "size": 1 }]
+-- findings.txt --
+error[E8005]  a/a.canon:8:3
+  cpp: opt is generated for both a.Item and a.Item.size; rename one of them with @cpp(name:)
+
+1 error, 0 warnings in 1 package (…)

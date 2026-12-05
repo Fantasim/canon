@@ -37,7 +37,7 @@ func (pl *CppNamePlan) families() []nameFamily {
 	if pl.writesBodies() {
 		out = append(out, nameFamily{prefix: cppTempPrefix, origin: pl.p.Name, first: 1})
 	}
-	return append(out, pl.localFamilies()...)
+	return append(append(out, pl.readFamilies()...), pl.localFamilies()...)
 }
 
 // writesBodies reports an emit that writes a translated body into a header: a translated package fn or method, whose temporaries are t1, t2, … (CODEGEN.md §5.10).

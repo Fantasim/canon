@@ -52,6 +52,9 @@ func (pl *CppNamePlan) declareForeign() {
 	for _, v := range pl.values {
 		if name := pl.ForeignLoader(v); name != "" {
 			pl.shareDerived(name, v)
+			if pl.e.Mode == ModeData {
+				pl.shareDerived(pl.OpenName(v), v)
+			}
 		}
 	}
 }

@@ -24,10 +24,11 @@ emit json { out: "out/" }
 -- a.shelf.json --
 { "slots": { "a": { "n": 1 } }, "spare": { "b": { "n": 2 } } }
 -- plan.txt --
-AAccess: LoadShelf
+AAccess: LoadShelf OpenShelf ReadShelf ReadSlot
 AMake: Entry_Slot Shelf Slot
-Shelf: GetSlots GetSpare Load slots_ spare_
+Shelf: GetSlots GetSpare Load opt opt_t slots_ spare_
+Shelf::opt_t: get_spare presence set_spare
 Slot: GetId GetN GetRetired id_ n_ retired_
 a: Shelf Slot kShelfSchema
-detail: AAccess AMake Decode
+detail: AAccess AMake Decode ShelfReadState SlotReadState kShelfAllocPerByte kShelfMinRow kSlotMinRow
 0 errors, 0 warnings in 1 package (…)

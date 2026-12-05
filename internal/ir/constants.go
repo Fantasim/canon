@@ -212,6 +212,21 @@ const (
 	CppEnvText       = "EnvText"      // §7.7's variable reader, the input helper each LoadInputs block calls
 )
 
+// The optional storage's and the data readers' names, which gen/cpp writes (CODEGEN.md §7.2, §7.6).
+const (
+	CppOptMember      = "opt"
+	CppOptClass       = "opt_t"
+	CppPresenceMember = "presence"
+	CppGetPrefix      = "get_"
+	CppSetPrefix      = "set_"
+	CppOpen           = "Open"
+	CppReadState      = "ReadState"
+	CppMinRow         = "MinRow"
+	CppAllocPerByte   = "AllocPerByte"
+	CppOrderMember    = "order_"
+	CppRowOfMember    = "rowOf_"
+)
+
 // How another package's same C++ name meets a name: only overloads, TU-locals, namespaces pass.
 const (
 	meetsNever cppMeet = iota

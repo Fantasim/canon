@@ -163,7 +163,8 @@ Point: GetX GetY x_ y_
 Reward: AsCoins GetKind value_
 RewardCoins: GetAmount amount_
 RewardKind: coins nothing
-Status: Final GetAt GetColumn GetColumnKey GetId GetLabel GetNext GetNextKeys GetRetired GetReward GetWeight Rank at_ column_ column_ref_ final_ id_ label_ next_ next_ref_ rank_ retired_ reward_ weight_
+Status: Final GetAt GetColumn GetColumnKey GetId GetLabel GetNext GetNextKeys GetRetired GetReward GetWeight Rank at_ column_ column_ref_ final_ id_ label_ next_ next_ref_ opt opt_t rank_ retired_ reward_ weight_
+Status::opt_t: get_at presence set_at
 StatusId: closed open taken
 Statuses: All At Find Get Len rows_
 Tone: loud old quiet

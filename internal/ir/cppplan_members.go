@@ -59,6 +59,7 @@ func (pl *CppNamePlan) declareClass(c any) {
 		pl.declarePublicDecode(sc, origin, rec)
 		pl.declareRecordOwn(sc, rec, origin)
 	}
+	pl.declareOptional(sc, c, origin)
 	fields, fns := classBody(c)
 	for _, f := range fields {
 		getter, resolved := pl.FieldGetter(f)
@@ -145,6 +146,7 @@ func (pl *CppNamePlan) declareContainer(v *Value) {
 	for _, n := range cppContainerMembers {
 		pl.declare(sc, n, origin, v)
 	}
+	pl.declareDataContainer(sc, v, origin)
 	switch {
 	case pl.baked() && v.Type.Kind == types.Table:
 		pl.declare(sc, GoGet, origin, v)

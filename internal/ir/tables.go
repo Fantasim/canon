@@ -204,6 +204,12 @@ var (
 	cppAccessMembers    = []string{cppDataStruct, cppBuild, GoGet}           // §7.3: a baked emit's access struct
 )
 
+// The names of a class's optional storage (§7.2) and of a data container (§5.9, §7.6).
+var (
+	cppOptMembers    = []string{CppOptMember, CppOptClass}
+	cppDataContainer = []string{CppOpen, CppOrderMember}
+)
+
 // cppInputHelper is a set of §7.7 helpers with the input kinds that use it; nil kinds: always.
 type cppInputHelper struct {
 	kinds []types.Kind

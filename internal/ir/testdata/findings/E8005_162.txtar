@@ -1,0 +1,34 @@
+CODEGEN.md §7.2, §7.9, DECISIONS 442, 566 (ADR-0028 §6.4, D-OPTSTORE): the names opt, opt_t and presence of a class's optional storage are plan names, foreignFixed: a #define opt in a package b does not read is E8005 at the class of a that stores an optional; a class with none declares none of them.
+-- a/a.canon --
+package a
+
+/// Words; the defines keep the names.
+enum Word @cpp(defines: "") {
+  /// Spelled like the optional storage.
+  opt
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: types }
+-- b/b.canon --
+package b
+
+/// A thing with an optional.
+record Thing {
+  /// Its note.
+  note: String?
+  /// Its key.
+  a: Int
+}
+
+/// The things.
+let things: [Thing] keyed by a = [{ a: 1 }]
+
+emit cpp { out: "@features/b", namespace: "b", mode: baked }
+emit json { out: "out/" }
+-- b.things.json --
+[{ "a": 1 }]
+-- findings.txt --
+error[E8005]  b/b.canon:4:8
+  opt is declared by the generator for b.Thing and written as a #define for a.Word.opt, in a package this one does not read, so its headers cannot guard it; no @cpp(name:) renames it, so use a type of that package here
+
+1 error, 0 warnings in 2 packages (…)
