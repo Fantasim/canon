@@ -54,7 +54,7 @@ E1017 name: invalid tier name "resource.vocab.items": a tier name is an identifi
 E1017 duplicate: tiers: resource.vocab.items is listed twice (first at @resource/Server/System/farm_config.json:1)
 E1018 unplaced: tiers: no tier places package resource.vocab.items; list it, or a package path above it, in a tier
 E1018 unused: tiers: resource.vocab.items places no package; remove it or correct it
-E1019 target: out_templates: "resource.vocab.items" is not an emit target: expected go, cpp, ts, json, view or text
+E1019 target: out_templates: "resource.vocab.items" is not an emit target: expected go, cpp, ts, json, bin, view or text
 E1019 targetQuoted: out_templates: the target "resource.vocab.items" is written as a string: write it as a word, resource.vocab.items
 E1019 placeholder: out_templates: a b in the resource.vocab.items template of root resource.vocab.items is not a placeholder: a template may use only {dir} and {dotted}
 E1019 rooted: out_templates: the resource.vocab.items template of root resource.vocab.items starts with @: write it relative to the root, without @resource.vocab.items/

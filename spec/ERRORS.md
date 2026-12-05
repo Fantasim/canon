@@ -539,7 +539,7 @@ Owner: GRAMMAR.md.
 | E1017 | duplicate | path:Name, first:Loc | `tiers: {path} is listed twice (first at {first})` |
 | E1018 | unplaced | pkg:Name | `tiers: no tier places package {pkg}; list it, or a package path above it, in a tier` |
 | E1018 | unused | path:Name | `tiers: {path} places no package; remove it or correct it` |
-| E1019 | target | name:Name | `out_templates: "{name}" is not an emit target: expected go, cpp, ts, json, view or text` |
+| E1019 | target | name:Name | `out_templates: "{name}" is not an emit target: expected go, cpp, ts, json, bin, view or text` |
 | E1019 | targetQuoted | name:Name | `out_templates: the target "{name}" is written as a string: write it as a word, {name}` |
 | E1019 | placeholder | text:Expr, target:Name, root:Name | `out_templates: {text} in the {target} template of root {root} is not a placeholder: a template may use only {{dir}} and {{dotted}}` |
 | E1019 | rooted | target:Name, root:Name | `out_templates: the {target} template of root {root} starts with @: write it relative to the root, without @{root}/` |
