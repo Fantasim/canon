@@ -374,7 +374,7 @@ synthesize.
 | table literal entry `k { … }` | the table's element type |
 | typed literal `Name { … }` | the named record or case type |
 | `if` expression branches, `match` expression arms | the expected type of the whole expression |
-| `a ?? b` | `a ⇐ E?`, `b ⇐ E`; without `E`: `a` synthesizes `T?`, then `b ⇐ T` |
+| `a ?? b` | `a ⇐ E?`, `b ⇐ E`; without `E`: `a` synthesizes `T?`, then `b ⇐ T`, where `none` or an operand of type `T?` is accepted and makes the whole `T?` (DECISIONS 657) |
 | `a == b`, `!=`, `<`, `<=`, `>`, `>=` | one operand is synthesized, the other is checked against its type (§7.5) |
 | arithmetic `a op b` | as for comparisons; the operator table (§7.1) then gives the result |
 | `x in xs` | `xs` synthesizes; `x ⇐` its element type (list, keyed list, table, `Range`; a `ref T` is also an element of a keyed list or table) or key type (map). A key of a keyed list or table is `E3026`, whose message names `hasKey` (STDLIB.md §5, DECISIONS 317) |
