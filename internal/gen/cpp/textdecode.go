@@ -6,11 +6,10 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
-//go:embed text/text_decode.txt
-var textDecodeText string
-
-// textDeclText declares Decode<Fn>File with its doc comment.
+// The text of the @text decoders: their definitions, and the declaration of Decode<Fn>File with its doc comment.
 var (
+	//go:embed text/text_decode.txt
+	textDecodeText string
 	//go:embed text/text_decl.txt
 	textDeclText string
 )

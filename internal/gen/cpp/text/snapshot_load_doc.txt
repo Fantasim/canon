@@ -1,4 +1,4 @@
-    /// Reads %[1]s from `dir`. Returns nullptr and sets `error` if a file is
-    /// missing, is not JSON, was built from another schema, or holds a value outside
-    /// its range or length refinement; `canon build` made every other check.
-    static std::shared_ptr<const %[2]s> %[3]s(const std::string& dir, std::string& error);
+/// Reads %[1]s from `dir`. Returns nullptr and sets `error` if a file is
+/// missing, is not JSON, was built from another schema, or holds a value outside
+/// its range or length refinement; `canon build` made every other check.
+static std::shared_ptr<const %[2]s> %[3]s(const std::string& dir, std::string& error);

@@ -252,7 +252,7 @@ func (g *gen) snapshot() {
 	g.h.printf(snapshotDocText, g.p.Name)
 	g.h.printf(classOpenFormat, snap)
 	g.h.printf(moveOnlyText, snap)
-	g.h.printf(snapshotLoadDocText, strings.Join(files, listSep), snap, ir.CppLoad)
+	g.h.textf(1, snapshotLoadDocText, strings.Join(files, listSep), snap, ir.CppLoad)
 	sc := newScope(snap)
 	var members []string
 	for _, v := range g.values {

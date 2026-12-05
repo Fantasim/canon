@@ -30,7 +30,7 @@ func TestWriterTextf(t *testing.T) {
 	}
 }
 
-// ADR-0028 §15.1 rule 1.a: indented prefixes every non-empty line, and a line of blanks only is left as it is.
+// ADR-0028 §15.1 rule 1.a: indented prefixes every non-empty line, and a line holding only spaces is left as is.
 func TestIndented(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -41,7 +41,7 @@ func TestIndented(t *testing.T) {
 		{"empty text", "", 1, ""},
 		{"depth zero", "a\nb\n", 0, "a\nb\n"},
 		{"two levels", "a\n  b\n", 2, "        a\n          b\n"},
-		{"whitespace-only line", "a\n   \nb\n", 1, "    a\n   \n    b\n"},
+		{"a line holding only spaces is left as is", "a\n   \nb\n", 1, "    a\n   \n    b\n"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

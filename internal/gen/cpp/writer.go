@@ -45,7 +45,7 @@ func (w *writer) textf(depth int, format string, args ...any) {
 	w.write(indented(fmt.Sprintf(format, args...), w.base+depth))
 }
 
-// indented prefixes every non-empty line of text with depth levels of indentation.
+// indented prefixes every non-empty line of text with depth levels of indentation; a line holding only spaces is left as is, so no trailing whitespace is written.
 func indented(text string, depth int) string {
 	lines := strings.SplitAfter(text, newline)
 	for i, l := range lines {
