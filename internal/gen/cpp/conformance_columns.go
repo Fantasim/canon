@@ -1,12 +1,19 @@
 package cppgen
 
 import (
+	_ "embed"
 	"fmt"
 	"strconv"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
+)
+
+// showFloatText is the Show overload of an optional Float: its presence and its value at 17 digits (CONFORMANCE.md §7.2).
+var (
+	//go:embed text/show_float.txt
+	showFloatText string
 )
 
 // vectorMember is an input's one member, a free constant: a String as an unnamed struct of its
@@ -203,7 +210,7 @@ func (g *gen) showHelper(t ir.TypeRef, typ string) string {
 	case t.Kind == types.Int || t.Kind == types.Duration:
 		return fmt.Sprintf(showIntFormat, typ)
 	case t.Kind == types.Float:
-		return fmt.Sprintf(showFloatFormat, typ)
+		return fmt.Sprintf(showFloatText, typ)
 	case t.Kind == types.Bool:
 		return fmt.Sprintf(showBoolFormat, typ)
 	default:

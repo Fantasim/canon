@@ -1,6 +1,7 @@
 package cppgen
 
 import (
+	_ "embed"
 	"fmt"
 	"strings"
 
@@ -242,16 +243,22 @@ func (g *gen) keyChecks(depth int, find, key, wire string, s slot) {
 	}
 }
 
+// The text of a key read into a table of another package's id enum, in a class of another package and in one of this package (CODEGEN.md §2.8, §5.3).
+var (
+	//go:embed text/entry_id_other.txt
+	entryIDOtherText string
+	//go:embed text/entry_id_own.txt
+	entryIDOwnText string
+)
+
 // decodeEntryID reads a key into a table of another package, held as its owner's id enum: a key naming no entry is `no entry <key>` in another package's class (CODEGEN.md §2.8, §5.3), `unknown value <key>` in the class of this package, as Go's own loader says (§5.8; DECISIONS 312).
 func (g *gen) decodeEntryID(depth int, src, key, id, dst string) {
 	k := fmt.Sprintf(entryKeyVarFormat, depth)
-	format := entryIDParseFormat
+	text := entryIDOtherText
 	if g.ownClass() {
-		format = ownIDParseFormat
+		text = entryIDOwnText
 	}
-	g.c.linef(depth, entryIDOpenFormat, k, src, key)
-	g.c.linef(depth+1, format, g.pl.EnumHelpers(id).FromWire, k, dst, key)
-	g.c.linef(depth, closeBrace)
+	g.c.textf(depth, text, k, src, key, g.pl.EnumHelpers(id).FromWire, dst)
 }
 
 // ownClass reports that the class being written is one of this package's, not another package's read through its owner's layout.

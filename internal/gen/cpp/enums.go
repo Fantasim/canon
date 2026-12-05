@@ -1,6 +1,7 @@
 package cppgen
 
 import (
+	_ "embed"
 	"fmt"
 	"strings"
 
@@ -103,6 +104,12 @@ func underlying(codes *ir.TypeRef, n int) string {
 	return cppUint32
 }
 
+// enumMembersText declares an enum's k<E>Members and its live members (CODEGEN.md §5.2).
+var (
+	//go:embed text/enum_members.txt
+	enumMembersText string
+)
+
 // enum writes the declaration, k<E>Members, a @codes enum's ordinal, then the declarations of ToName, ToWire, <E>FromWire and <E>FromCode, which the .gen.cpp defines, and for an enum without @codes the deleted to_json and from_json pair (CODEGEN.md §5.2, DECISIONS 383).
 func (g *gen) enum(s enumSpec) {
 	g.doc(0, s.doc)
@@ -123,9 +130,7 @@ func (g *gen) enum(s enumSpec) {
 	g.h.line(closeClass)
 	g.h.blank()
 	h := g.pl.EnumHelpers(s.name)
-	g.h.printf(membersArrayFormat, s.name, len(s.members), h.Members, strings.Join(qualified, listSep))
-	g.h.printf(membersArrayFormat, s.name, len(live), h.LiveMembers, strings.Join(live, listSep))
-	g.h.blank()
+	g.h.textf(0, enumMembersText, s.name, len(s.members), h.Members, strings.Join(qualified, listSep), len(live), h.LiveMembers, strings.Join(live, listSep))
 	if s.codes != nil {
 		g.ordinal(s)
 	}

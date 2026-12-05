@@ -2,12 +2,19 @@ package cppgen
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// listNotArrayText refuses a list that is no array, and opens the read of one that is.
+var (
+	//go:embed text/list_not_array.txt
+	listNotArrayText string
 )
 
 // decodeList reads an array element by element; a keyed list also collects the keys (§4.2).
@@ -22,9 +29,7 @@ func (g *gen) decodeList(depth int, src, key string, l leaf) {
 		}
 	}
 	inner, body := depth+1, depth+depthTwo
-	g.c.linef(depth, notArrayFormat, src)
-	g.c.linef(inner, failArrayFormat, key)
-	g.c.linef(depth, elseOpen)
+	g.c.textf(depth, listNotArrayText, src, key)
 	if kf != nil {
 		g.c.linef(inner, vectorDeclFormat, elem, rows)
 		g.c.linef(inner, vectorDeclFormat, g.storage(kf.Type), keys)

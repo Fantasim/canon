@@ -1,0 +1,5 @@
+        me%[1]d.emplace_back(std::move(mk%[1]d), std::move(mv%[1]d));
+    }
+    %[2]s = canon::FlatMap<%[3]s, %[4]s>::FromEntries(std::move(me%[1]d));
+}
+dec.Pop();

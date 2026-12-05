@@ -1,6 +1,7 @@
 package cppgen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 
@@ -121,19 +122,19 @@ func namedHolds(named ir.Type, fieldsHold func([]*ir.Field) bool) bool {
 	return false
 }
 
+// The text a nested table's read opens with, and closes with once its rows are decoded (WIRE.md §5.7).
+var (
+	//go:embed text/nested_table.txt
+	nestedTableText string
+	//go:embed text/nested_table_close.txt
+	nestedTableCloseText string
+)
+
 // decodeNested reads a nested table: an object keyed by entry id, each row decoded as its record, with its key as its id and its `$retired` its retired flag (WIRE.md §5.7).
 func (g *gen) decodeNested(depth int, src, key string, l leaf) {
 	rec := g.nestedRecord(l.t)
 	elem, d := g.rowClass(rec), depth
-	g.c.linef(depth, pushFormat, key)
-	g.c.linef(depth, tableEntriesFormat, d)
-	g.c.linef(depth, tableReadFormat, src, d)
-	g.c.linef(depth+1, tableRowsFormat, elem, d)
-	g.c.linef(depth+1, tableKeysLine, d)
-	g.c.linef(depth+1, tableLoopFormat, d)
-	g.c.linef(depth+depthTwo, tableRowPush, d)
-	g.c.linef(depth+depthTwo, tableDecodeFormat, g.decodeFunc(*l.t.Elem), d)
-	g.c.linef(depth+depthTwo, popLine)
+	g.c.textf(depth, nestedTableText, key, d, src, elem, g.decodeFunc(*l.t.Elem))
 	if owner := g.owner(); owner != g.p.Name { // another package's table: its rows through their holder's hook (§5.14)
 		row := fmt.Sprintf(tableRowFormat, d)
 		base := fmt.Sprintf(moveFormat, g.rowBase(row, rec))
@@ -143,11 +144,7 @@ func (g *gen) decodeNested(depth int, src, key string, l leaf) {
 		g.c.linef(depth+depthTwo, tableIDFormat, d)
 		g.c.linef(depth+depthTwo, tableRetiredFormat, d)
 	}
-	g.c.linef(depth+depthTwo, tableKeyPushFormat, d)
-	g.c.linef(depth+1, closeBrace)
-	g.c.linef(depth+1, tableFromFormat, l.dst, elem, d)
-	g.c.linef(depth, closeBrace)
-	g.c.linef(depth, popLine)
+	g.c.textf(depth, nestedTableCloseText, d, l.dst, elem)
 }
 
 // walkTable resolves the refs of a table field's rows, each on the decoder's path by its id.

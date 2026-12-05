@@ -22,6 +22,14 @@ var (
 	conformanceDeclText string
 	//go:embed text/move_only.txt
 	moveOnlyText string
+	//go:embed text/access_decls.txt
+	accessDeclsText string
+	//go:embed text/rows_access.txt
+	rowsAccessText string
+	//go:embed text/baked_rows_access.txt
+	bakedRowsAccessText string
+	//go:embed text/find_by_def.txt
+	findByDefText string
 )
 
 // detailDecls: package fn prototypes when a pure fn calls one (log-2026-09-24), then §2.7 step 4, the key reads' helpers declared before the pure functions calling them.
@@ -44,9 +52,7 @@ func (g *gen) detailDecls() {
 		}
 		g.h.blank()
 	}
-	g.h.line(detailOpen)
-	g.h.printf(accessDeclFormat, g.pl.AccessName())
-	g.h.printf(accessDeclFormat, g.pl.MakeStruct(g.p.Name))
+	g.h.textf(0, accessDeclsText, g.pl.AccessName(), g.pl.MakeStruct(g.p.Name))
 	for _, c := range g.declared() {
 		if g.baked() {
 			break // nothing is decoded (CODEGEN.md §2.2)
@@ -161,9 +167,7 @@ func (g *gen) container(v *ir.Value) {
 		g.fail(sc.add(ir.CppLoad, v.Name))
 		g.h.linef(1, loadDeclFormat, s.name)
 	}
-	g.h.lineAt(1, g.form(lenFormat, bakedLenFormat))
-	g.h.linef(1, g.form(atFormat, bakedAtFormat), s.elem)
-	g.h.linef(1, g.form(allFormat, bakedAllFormat), s.elem)
+	g.h.textf(1, g.form(rowsAccessText, bakedRowsAccessText), s.elem)
 	if rec, ok := v.Type.Elem.Named.(*ir.Record); ok && g.baked() && v.Type.Kind == types.Table {
 		g.fail(sc.add(ir.GoGet, v.Name))
 		g.h.linef(1, getFormat, s.elem, g.pl.IDName(rec))
@@ -222,10 +226,7 @@ func (g *gen) findBy(sc *scope, s containerSpec, f *ir.Field) {
 		g.h.linef(1, bakedFindByFormat, s.elem, fb.Func, lookupType(g.storage(f.Type)), param)
 		return
 	}
-	g.h.linef(1, findByOpenFormat, s.elem, fb.Func, lookupType(g.storage(f.Type)), param)
-	g.h.linef(depthTwo, findSortedFormat, local, fb.Keys, fb.Index, param)
-	g.h.linef(depthTwo, findResultFormat, local)
-	g.h.linef(1, closeBrace)
+	g.h.textf(1, findByDefText, s.elem, fb.Func, lookupType(g.storage(f.Type)), param, local, fb.Keys, fb.Index)
 }
 
 // lookupType is what a lookup takes: std::string_view for a string key (canon::LookupKey).
@@ -251,8 +252,7 @@ func (g *gen) snapshot() {
 	g.h.printf(snapshotDocText, g.p.Name)
 	g.h.printf(classOpenFormat, snap)
 	g.h.printf(moveOnlyText, snap)
-	g.h.printf(snapshotLoadDocText, strings.Join(files, listSep))
-	g.h.linef(1, snapshotLoadFormat, snap)
+	g.h.printf(snapshotLoadDocText, strings.Join(files, listSep), snap, ir.CppLoad)
 	sc := newScope(snap)
 	var members []string
 	for _, v := range g.values {

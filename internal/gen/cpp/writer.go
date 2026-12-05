@@ -40,6 +40,22 @@ func (w *writer) lineAt(depth int, s string) {
 
 func (w *writer) write(s string) { w.b.WriteString(s) }
 
+// textf writes a template filled with args, each of its lines indented at depth on top of its own.
+func (w *writer) textf(depth int, format string, args ...any) {
+	w.write(indented(fmt.Sprintf(format, args...), w.base+depth))
+}
+
+// indented prefixes every non-empty line of text with depth levels of indentation.
+func indented(text string, depth int) string {
+	lines := strings.SplitAfter(text, newline)
+	for i, l := range lines {
+		if strings.TrimSpace(l) != "" {
+			lines[i] = strings.Repeat(indentUnit, depth) + l
+		}
+	}
+	return strings.Join(lines, "")
+}
+
 // size is the bytes written so far.
 func (w *writer) size() int { return w.b.Len() }
 

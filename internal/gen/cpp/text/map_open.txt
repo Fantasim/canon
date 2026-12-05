@@ -1,0 +1,5 @@
+dec.Push(%[1]s);
+std::vector<canon::json::detail::MapEntry> mm%[2]d;
+if (canon::json::detail::Members(%[3]s, dec, mm%[2]d)) {
+    std::vector<canon::FlatMap<%[4]s, %[5]s>::Entry> me%[2]d;
+    for (size_t mi%[2]d = 0; mi%[2]d < mm%[2]d.size(); ++mi%[2]d) {

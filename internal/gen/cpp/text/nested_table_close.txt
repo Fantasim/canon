@@ -1,0 +1,5 @@
+        tk%[1]d.push_back(*tab%[1]d[ti%[1]d].key);
+    }
+    %[2]s = canon::KeyedList<std::string, %[3]s>::FromRows(std::move(tv%[1]d), std::move(tk%[1]d));
+}
+dec.Pop();

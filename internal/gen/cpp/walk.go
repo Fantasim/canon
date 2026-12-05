@@ -1,6 +1,7 @@
 package cppgen
 
 import (
+	_ "embed"
 	"fmt"
 	"strings"
 
@@ -201,6 +202,16 @@ func (g *gen) resolveSlot(r resolved, find string) {
 	}
 }
 
+// The text of a resolve of each key of a list into its refs, of a record value, and of the rows of a loaded value (CODEGEN.md §5.8, §5.9, §5.11).
+var (
+	//go:embed text/resolve_list.txt
+	resolveListText string
+	//go:embed text/resolve_value.txt
+	resolveValueText string
+	//go:embed text/resolve_rows.txt
+	resolveRowsText string
+)
+
 // resolveList resolves each key of keys into refs, a missing one named with its index (after
 // its cell's key path in a lookup table).
 func (g *gen) resolveList(depth int, keys, refs, find string, r resolved) {
@@ -209,11 +220,7 @@ func (g *gen) resolveList(depth int, keys, refs, find string, r resolved) {
 		wire = cellsKey
 	}
 	k := fmt.Sprintf(indexFormat, keys, indexLocal)
-	g.c.linef(depth, forFormat, indexLocal, indexLocal, keys, indexLocal)
-	g.c.linef(depth+1, findEntryFormat, find, k)
-	g.c.linef(depth+1, failEntryFormat, elemKey(wire, indexLocal), fmt.Sprintf(text, k))
-	g.c.linef(depth+1, pushEntryFormat, refs)
-	g.c.linef(depth, closeBrace)
+	g.c.textf(depth, resolveListText, indexLocal, keys, find, k, elemKey(wire, indexLocal), fmt.Sprintf(text, k), refs)
 }
 
 // keyText is the format turning a key of type t into the text of a load error.
@@ -294,16 +301,10 @@ func (g *gen) walkValue(depth int, t ir.TypeRef, optional bool, expr, key string
 // resolveRows resolves a loaded value holding refs, rows[i] or value on the decoder's path.
 func (g *gen) resolveRows(depth int, v *ir.Value, holder, ctx, fail string) {
 	if v.Type.Kind == types.Record {
-		g.c.linef(depth, pushFormat, quote(valueKey))
-		g.c.linef(depth, resolveValueFormat, holder, ctx, fail)
-		g.c.linef(depth, popLine)
+		g.c.textf(depth, resolveValueText, ir.CppResolve, holder, ctx, fail)
 		return
 	}
-	g.c.linef(depth, lenLoopFormat, indexLocal, indexLocal, holder+rowsMember, indexLocal)
-	g.c.linef(depth+1, pushFormat, elemKey(quote(rowsKey), indexLocal))
-	g.c.linef(depth+1, resolveRowFormat, g.storage(*v.Type.Elem), holder, indexLocal, ctx, fail)
-	g.c.linef(depth+1, popLine)
-	g.c.linef(depth, closeBrace)
+	g.c.textf(depth, resolveRowsText, indexLocal, holder, elemKey(quote(rowsKey), indexLocal), ir.CppResolve, g.storage(*v.Type.Elem), ctx, fail)
 }
 
 // rootWalks reports a value whose root class holds a ref to resolve.

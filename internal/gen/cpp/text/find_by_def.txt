@@ -1,0 +1,4 @@
+const %[1]s* %[2]s(%[3]s %[4]s) const {
+    const auto %[5]s = canon::detail::FindSorted(%[6]s, %[7]s, %[4]s);
+    return %[5]s < 0 ? nullptr : &rows_.At(static_cast<size_t>(%[5]s));
+}

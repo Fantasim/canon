@@ -1,0 +1,6 @@
+std::string Show(bool ok, %s v) {
+    if (!ok) return "none";
+    char text[32];
+    std::snprintf(text, sizeof text, "%%.17g", v);
+    return text;
+}

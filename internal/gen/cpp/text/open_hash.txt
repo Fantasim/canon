@@ -1,0 +1,5 @@
+
+template <>
+struct std::hash<%[1]s> {
+    size_t operator()(const %[1]s& v) const noexcept { return std::hash<std::string_view>{}(%[2]s%[3]s(v)); }
+};

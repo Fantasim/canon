@@ -1,0 +1,3 @@
+static std::optional<%[1]s> %[2]s(const nlohmann::json& v, std::string& error);
+static std::optional<%[1]s> %[2]s(const nlohmann::ordered_json& v, std::string& error);
+static std::optional<%[1]s> %[3]s(std::string_view text, std::string& error);

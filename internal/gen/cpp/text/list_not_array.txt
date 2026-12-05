@@ -1,0 +1,3 @@
+if (!%[1]s.is_array()) {
+    dec.Fail(%[2]s, "expected an array");
+} else {

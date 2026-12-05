@@ -1,0 +1,9 @@
+    friend bool operator==(const %[1]s& a, const %[1]s& b) noexcept { return a.%[2]s == b.%[2]s; }
+    friend bool operator!=(const %[1]s& a, const %[1]s& b) noexcept { return a.%[2]s != b.%[2]s; }
+    friend bool operator<(const %[1]s& a, const %[1]s& b) noexcept { return a.%[2]s < b.%[2]s; }
+    friend std::string_view %[3]s(const %[1]s& v) noexcept;
+
+private:
+    std::string %[2]s;
+};
+

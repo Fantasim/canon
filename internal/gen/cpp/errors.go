@@ -125,15 +125,12 @@ var (
 
 // The load errors generated code reports, and the conformance failure line (CODEGEN.md §7.6; CONFORMANCE.md §7.2).
 const (
-	failArrayFormat       = "dec.Fail(%s, \"expected an array\");"
 	unknownCaseFormat     = "dec.Fail(%s, \"unknown case \" + tag);"
-	failEntryFormat       = "if (e == nullptr) return dec.Fail(%s, \"no entry \" + %s), false;"
 	resolveOptionalFormat = "if (%s && (%s = %s%s)) == nullptr) return dec.Fail(%s, \"no entry \" + %s), false;"
 	resolveFormat         = "if ((%s = %s%s)) == nullptr) return dec.Fail(%s, \"no entry \" + %s), false;"
 	failLoadText          = "error = dec.Error(), false"
 	failSnapshotText      = "error = dec.Error(), nullptr"
 	failMissingFormat     = "dec.Fail(%s, \"missing\");"
-	noBranchLine          = "dec.Fail(key, \"no branch for this value\");"
 	noBranchAtFormat      = "dec.Fail(%s, \"no branch for this value\");"
 	nullElemFormat        = "if (%s.is_null()) return dec.Fail(%s, \"null\"), false;"
 	failureTextFormat     = "%s: %s(%s) = %s [%%.*s], canon says %s [%%s]\n"
@@ -163,8 +160,6 @@ const (
 	intBoolFormat      = "if (dec.AsIntIn(%s, %s, 0, 1, n)) %s = n == 1;"
 	bitsTempLine       = "uint64_t n = 0;"
 	maskFormat         = "0x%x"
-	emptyFlagLine      = "bool empty = false;"
-	slotCheckFormat    = "if (!" + jsonDetail + "Slot(%s, dec, %s[s], %s[s], empty)) continue;"
 	cellsArrayFormat   = "constexpr const char* cells[] = {%s};"
 	cellsKey           = "cells[c]"
 	definesOpenFormat  = "constexpr std::array<std::pair<std::string_view, int64_t>, %d> %s = {{" + newline
@@ -187,17 +182,8 @@ const (
 
 // Table fields (CODEGEN.md §4.2, §5.8; WIRE.md §5.7): a nested table is a canon::KeyedList of its rows by id, read from an object in file order.
 const (
-	tableEntriesFormat = "std::vector<" + jsonDetail + "TableEntry> tab%[1]d;"
-	tableReadFormat    = "if (" + jsonDetail + "Table(%[1]s, dec, tab%[2]d)) {"
-	tableRowsFormat    = "std::vector<%[1]s> tv%[2]d(tab%[2]d.size());"
-	tableKeysLine      = "std::vector<std::string> tk%d;"
-	tableLoopFormat    = "for (size_t ti%[1]d = 0; ti%[1]d < tab%[1]d.size(); ++ti%[1]d) {"
-	tableRowPush       = "dec.Push(*tab%[1]d[ti%[1]d].key);"
-	tableDecodeFormat  = "%[1]s(*tab%[2]d[ti%[2]d].row, dec, tv%[2]d[ti%[2]d]);"
 	tableIDFormat      = "tv%[1]d[ti%[1]d]." + idMember + " = *tab%[1]d[ti%[1]d].key;"
 	tableRetiredFormat = "tv%[1]d[ti%[1]d]." + retiredMember + " = tab%[1]d[ti%[1]d].retired;"
-	tableKeyPushFormat = "tk%[1]d.push_back(*tab%[1]d[ti%[1]d].key);"
-	tableFromFormat    = "%[1]s = canon::KeyedList<std::string, %[2]s>::FromRows(std::move(tv%[3]d), std::move(tk%[3]d));"
 	tableIDExprFormat  = "%s.At(%s)." + idMember
 	tableOrdersDecl    = "\n        canon::json::KeyOrders orders;"
 	tableOrdersArg     = ", orders"
@@ -206,10 +192,6 @@ const (
 
 // Map fields (CODEGEN.md §5.9, WIRE.md §5.8; DECISIONS 312): a canon::FlatMap read from an object in file order.
 const (
-	mapMembersFormat = "std::vector<" + jsonDetail + "MapEntry> mm%d;"
-	mapReadFormat    = "if (" + jsonDetail + "Members(%[1]s, dec, mm%[2]d)) {"
-	mapEntriesFormat = "std::vector<canon::FlatMap<%[1]s, %[2]s>::Entry> me%[3]d;"
-	mapLoopFormat    = "for (size_t mi%[1]d = 0; mi%[1]d < mm%[1]d.size(); ++mi%[1]d) {"
 	mapKeyExpr       = "*mm%[1]d[mi%[1]d].key"
 	mapValueExpr     = "(*mm%[1]d[mi%[1]d].value)"
 	mapTextKeyFormat = "const nlohmann::json mj%[1]d(" + mapKeyExpr + ");"
@@ -222,8 +204,6 @@ const (
 	mapKeyCheckFmt   = "if (%s%s) == nullptr) return dec.Fail(%s, \"no entry \" + %s), false;"
 	mapKeyLocal      = "mk%d"
 	mapValueLocal    = "mv%d"
-	mapEmplaceFormat = "me%[1]d.emplace_back(std::move(mk%[1]d), std::move(mv%[1]d));"
-	mapFromFormat    = "%[1]s = canon::FlatMap<%[2]s, %[3]s>::FromEntries(std::move(me%[4]d));"
 )
 
 // A baked emit's id enums, data, accessors, constexpr lookups, integer lookups' entry checks and key reads' helpers (CODEGEN.md §5.3, §5.9, §5.10, §7.3; DECISIONS 293, 530 (D-INTLOOKUP), 531 (D-KEYREAD)).
@@ -306,9 +286,6 @@ const (
 
 // A baked container's rows and lookups: Find and FindBy<F> are declared in the header and defined in the .gen.cpp over sorted constant tables (CODEGEN.md §5.9, §7.3; DECISIONS 432).
 const (
-	bakedLenFormat    = "size_t Len() const { return rows_.size(); }"
-	bakedAtFormat     = "const %s& At(size_t i) const { return rows_[i]; }"
-	bakedAllFormat    = "const std::vector<%s>& All() const { return rows_; }"
 	bakedFindFormat   = "const %s* Find(%s %s) const;"
 	bakedFindByFormat = "const %s* %s(%s %s) const;"
 	bakedRowsFormat   = "std::vector<%s> rows_;"
@@ -349,29 +326,13 @@ const (
 	findCallPrefix         = "().Find("
 	unwrittenHook          = "another package's class whose owner writes no make hook (its loader resolves a ref)"
 	entryKeyVarFormat      = "k%d"
-	entryIDOpenFormat      = "if (std::string %[1]s; dec.AsString(%[2]s, %[3]s, %[1]s)) {"
-	entryIDParseFormat     = "if (const auto entry = %[1]s(%[2]s)) %[3]s = *entry; else dec.Fail(%[4]s, \"no entry \" + %[2]s);"
-	ownIDParseFormat       = "if (const auto entry = %[1]s(%[2]s)) %[3]s = *entry; else dec.Fail(%[4]s, \"unknown value \" + %[2]s);"
 
 	// Opened enums (CODEGEN.md §5.2, DECISIONS 362) and the text decoders (§5.13, DECISIONS 363).
-	openClassOpenFormat = "class %[1]s {\n" + publicLabel + "\n    %[1]s() = default;\n    explicit %[1]s(std::string wire) : %[2]s(std::move(wire)) {}\n\n"
-	openMemberFormat    = "static const %s %s;"
-	openClassTailFormat = "    friend bool operator==(const %[1]s& a, const %[1]s& b) noexcept { return a.%[2]s == b.%[2]s; }\n" +
-		"    friend bool operator!=(const %[1]s& a, const %[1]s& b) noexcept { return a.%[2]s != b.%[2]s; }\n" +
-		"    friend bool operator<(const %[1]s& a, const %[1]s& b) noexcept { return a.%[2]s < b.%[2]s; }\n" +
-		"    friend std::string_view %[3]s(const %[1]s& v) noexcept;\n\n" + privateLabel + "\n    std::string %[2]s;\n};\n\n"
+	openMemberFormat     = "static const %s %s;"
 	openDefineFormat     = "inline const %[1]s %[1]s::%[2]s{%[3]s};"
-	openToWireFormat     = "inline std::string_view " + ir.CppToWire + "(const %[1]s& v) noexcept { return v.%[2]s; }\n\n"
-	openHashFormat       = "\ntemplate <>\nstruct std::hash<%[1]s> {\n    size_t operator()(const %[1]s& v) const noexcept { return std::hash<std::string_view>{}(%[2]s" + ir.CppToWire + "(v)); }\n};\n"
-	openBitMemberFormat  = "static_cast<uint64_t>(*" + ir.CppToCode + "(m))"
-	openBitsTestFormat   = "if ((n & " + openBitMemberFormat + ") != 0) %s.push_back(m);"
-	openBitsArrayFormat  = "const %s bits[] = {%s};"
-	openBitsLoopFormat   = "for (const %s& m : bits) {"
 	shortOpenEnum        = "OpenEnum"
 	asOpenEnum           = "AsOpenEnum"
 	openCodeKeyFormat    = "[](const %s& e) { return canon::json::detail::KeyToken(static_cast<%s>(*" + ir.CppToCode + "(e))); }"
-	textDocFormat        = "/// Reads the text of %s's file, in file order; no value (and the error set) unless all of it decodes."
-	textDeclFormat       = "std::optional<%s> %s(std::string_view text, std::string& error);"
 	dependentEqualFormat = "%s == %s"
 	dependentOrSep       = " || "
 )
@@ -405,11 +366,6 @@ const (
 // Optional list elements and map values (CODEGEN.md §4.2, WIRE.md §5.4; DECISIONS 385).
 const (
 	notNullOpenFormat = "if (!%s.is_null()) {"
-)
-
-// The public Decode of an nlohmann::ordered_json, beside the one of an nlohmann::json (CODEGEN.md §5.13; DECISIONS 437).
-const (
-	publicOrderedDeclFormat = "static std::optional<%s> " + ir.CppDecode + "(const nlohmann::ordered_json& v, std::string& error);"
 )
 
 // Built defaults of types-mode decoders (CODEGEN.md §5.13; DECISIONS 386).

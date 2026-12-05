@@ -1,0 +1,4 @@
+    error = problems;
+    return problems.empty();
+}
+

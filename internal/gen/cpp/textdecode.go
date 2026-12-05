@@ -9,12 +9,16 @@ import (
 //go:embed text/text_decode.txt
 var textDecodeText string
 
+// textDeclText declares Decode<Fn>File with its doc comment.
+var (
+	//go:embed text/text_decl.txt
+	textDeclText string
+)
+
 // textDeclarations declare Decode<Fn>File of each decoded @text fn in the package namespace: it reads the file's text, keeps the file order of a map, and returns no value unless all of it decodes (CODEGEN.md §5.13, DECISIONS 363).
 func (g *gen) textDeclarations() {
 	for _, fn := range g.pl.TextDecoders() {
-		g.h.linef(0, textDocFormat, fn.Name)
-		g.h.linef(0, textDeclFormat, g.storage(ir.TextResult(fn)), g.pl.TextDecoder(fn))
-		g.h.blank()
+		g.h.textf(0, textDeclText, fn.Name, g.storage(ir.TextResult(fn)), g.pl.TextDecoder(fn))
 	}
 }
 

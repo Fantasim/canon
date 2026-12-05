@@ -1,0 +1,3 @@
+if (std::string %[1]s; dec.AsString(%[2]s, %[3]s, %[1]s)) {
+    if (const auto entry = %[4]s(%[1]s)) %[5]s = *entry; else dec.Fail(%[3]s, "unknown value " + %[1]s);
+}

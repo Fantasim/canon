@@ -1,0 +1,3 @@
+/// Reads the text of %[1]s's file, in file order; no value (and the error set) unless all of it decodes.
+std::optional<%[2]s> %[3]s(std::string_view text, std::string& error);
+

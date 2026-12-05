@@ -1,11 +1,20 @@
 package cppgen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// The text a map's read opens with, and closes with.
+var (
+	//go:embed text/map_open.txt
+	mapOpenText string
+	//go:embed text/map_close.txt
+	mapCloseText string
 )
 
 // decodeMap reads an object as a canon::FlatMap, each key as the wire key WIRE.md §5.8 gives its type, its members in file order where the decoder read the text (a data loader, Parse, Decode<Fn>File), in key byte order from a parsed nlohmann::json (Decode); a types-mode decoder checks no ref key (CODEGEN.md §5.9, §5.13; DECISIONS 312, 384).
@@ -20,12 +29,8 @@ func (g *gen) decodeMap(depth int, src, key string, l leaf) {
 	}
 	kt, vt := *l.t.Key, *l.t.Elem
 	ks, vs := g.storage(kt), g.storage(vt)
-	d, inner, body := depth, depth+1, depth+depthTwo
-	g.c.linef(depth, pushFormat, key)
-	g.c.linef(depth, mapMembersFormat, d)
-	g.c.linef(depth, mapReadFormat, src, d)
-	g.c.linef(inner, mapEntriesFormat, ks, vs, d)
-	g.c.linef(inner, mapLoopFormat, d)
+	d, body := depth, depth+depthTwo
+	g.c.textf(depth, mapOpenText, key, d, src, ks, vs)
 	g.c.linef(body, localFormat, ks, fmt.Sprintf(mapKeyLocal, d), g.elemInit(kt))
 	g.c.linef(body, localFormat, vs, fmt.Sprintf(mapValueLocal, d), g.elemInit(vt))
 	g.mapKey(body, d, kt)
@@ -33,11 +38,7 @@ func (g *gen) decodeMap(depth int, src, key string, l leaf) {
 		g.c.linef(body, nullElemFormat, fmt.Sprintf(mapValueExpr, d), fmt.Sprintf(mapKeyExpr, d))
 	}
 	g.decodeValue(body, fmt.Sprintf(mapValueExpr, d), fmt.Sprintf(mapKeyExpr, d), leaf{t: vt, unit: l.unit, enc: l.enc, dst: fmt.Sprintf(mapValueLocal, d), disc: l.disc, table: l.table, nested: true})
-	g.c.linef(body, mapEmplaceFormat, d)
-	g.c.linef(inner, closeBrace)
-	g.c.linef(inner, mapFromFormat, l.dst, ks, vs, d)
-	g.c.linef(depth, closeBrace)
-	g.c.linef(depth, popLine)
+	g.c.textf(depth, mapCloseText, d, l.dst, ks, vs)
 }
 
 // mapKey reads the key of member d into its local: a canonical decimal integer or the text itself as a JSON value, decoded as a value of the key type.

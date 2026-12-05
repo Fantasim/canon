@@ -2,6 +2,7 @@ package cppgen
 
 import (
 	"cmp"
+	_ "embed"
 	"fmt"
 	"slices"
 	"strconv"
@@ -9,6 +10,16 @@ import (
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+)
+
+// The text a `bits` list's mask is read with, a class's and an enum's, and the loop over a pairs field's slots.
+var (
+	//go:embed text/bits_mask.txt
+	bitsMaskText string
+	//go:embed text/open_bits_mask.txt
+	openBitsMaskText string
+	//go:embed text/pairs_slots.txt
+	pairsSlotsText string
 )
 
 // pairsParents lists the decoders filling a record from `pairs:` slots: it befriends them.
@@ -47,9 +58,7 @@ func (g *gen) decodePairs(f *ir.Field, dst string) {
 		}
 		g.c.linef(depthTwo, keysArrayFormat, fmt.Sprintf(wireKeysFormat, k), strings.Join(keys, listSep))
 	}
-	g.c.linef(depthTwo, emptyFlagLine)
-	g.c.linef(depthTwo, slotLoopFormat, f.Pairs.Slots)
-	g.c.linef(depthThree, slotCheckFormat, sourceVar, fmt.Sprintf(wireKeysFormat, 0), fmt.Sprintf(wireKeysFormat, 1))
+	g.c.textf(depthTwo, pairsSlotsText, f.Pairs.Slots, sourceVar, fmt.Sprintf(wireKeysFormat, 0), fmt.Sprintf(wireKeysFormat, 1))
 	if rec.Pkg != g.p.Name {
 		g.foreignSlot(rec, dst)
 	} else {
@@ -114,13 +123,9 @@ func (g *gen) decodeBits(depth int, src, key string, l leaf) {
 	g.c.linef(depth, bitsTempLine)
 	g.c.linef(depth, bitsOpenFormat, src, key, g.bitsMask(e))
 	if g.open(e) { // a class is no constant, nor a mask: its code is ToCode's
-		g.c.linef(depth+1, openBitsArrayFormat, enum, strings.Join(names, listSep))
-		g.c.linef(depth+1, openBitsLoopFormat, enum)
-		g.c.linef(depth+depthTwo, openBitsTestFormat, l.dst)
+		g.c.textf(depth+1, openBitsMaskText, enum, strings.Join(names, listSep), l.dst, ir.CppToCode)
 	} else {
-		g.c.linef(depth+1, bitsArrayFormat, enum, strings.Join(names, listSep))
-		g.c.linef(depth+1, bitsLoopFormat, enum)
-		g.c.linef(depth+depthTwo, bitsTestFormat, l.dst)
+		g.c.textf(depth+1, bitsMaskText, enum, strings.Join(names, listSep), l.dst)
 	}
 	g.c.linef(depth+1, closeBrace)
 	g.c.linef(depth, closeBrace)

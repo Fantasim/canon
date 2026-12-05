@@ -1,6 +1,7 @@
 package cppgen
 
 import (
+	_ "embed"
 	"fmt"
 
 	"github.com/fantasim/canonlang/internal/ir"
@@ -16,11 +17,23 @@ func (g *gen) openPlain(t ir.TypeRef) bool {
 	return ok && t.Kind == types.Enum && !e.JSONCodes && g.open(e)
 }
 
+// The text of an opened enum: its class's opening and tail, the inline ToWire, and the std::hash after the namespace (CODEGEN.md §5.2, DECISIONS 362).
+var (
+	//go:embed text/open_to_wire.txt
+	openToWireText string
+	//go:embed text/open_class_open.txt
+	openClassOpenText string
+	//go:embed text/open_class_tail.txt
+	openClassTailText string
+	//go:embed text/open_hash.txt
+	openHashText string
+)
+
 // openEnum writes an opened enum as a class holding its wire, one static const per member (retired ones too), ==, != and < by wire bytes, then k<E>Members, the inline ToWire and the declarations of ToName, IsKnown, <E>FromWire and, with @codes, ToCode and <E>FromCode, which the .gen.cpp defines; std::hash follows the namespace (CODEGEN.md §5.2, DECISIONS 362, 383).
 func (g *gen) openEnum(s enumSpec) {
 	wire := ir.CppOpenWire
 	g.doc(0, s.doc)
-	g.h.printf(openClassOpenFormat, s.name, wire)
+	g.h.textf(0, openClassOpenText, s.name, wire)
 	for _, m := range s.members {
 		g.doc(1, m.doc)
 		if m.retired {
@@ -31,7 +44,7 @@ func (g *gen) openEnum(s enumSpec) {
 	if len(s.members) > 0 {
 		g.h.blank()
 	}
-	g.h.printf(openClassTailFormat, s.name, wire, ir.CppToWire)
+	g.h.textf(0, openClassTailText, s.name, wire, ir.CppToWire)
 	for _, m := range s.members {
 		g.h.linef(0, openDefineFormat, s.name, m.name, stringLit(m.wire))
 	}
@@ -45,11 +58,10 @@ func (g *gen) openEnum(s enumSpec) {
 	g.h.printf(listConstFormat, fmt.Sprintf(arrayFormat, s.name, len(s.members)), g.pl.EnumHelpers(s.name).Members, braced(qualified))
 	live := liveMembers(s)
 	g.h.printf(listConstFormat, fmt.Sprintf(arrayFormat, s.name, len(live)), g.pl.EnumHelpers(s.name).LiveMembers, braced(live))
-	g.h.blank()
-	g.h.printf(openToWireFormat, s.name, wire)
+	g.h.textf(0, openToWireText, ir.CppToWire, s.name, wire)
 	for _, sig := range g.signatures(s, true).all() {
 		g.h.printf(declFormat, sig)
 	}
 	g.h.blank()
-	g.afterNS.printf(openHashFormat, g.emit.Namespace+scopeSep+s.name, g.emit.Namespace+scopeSep)
+	g.afterNS.textf(0, openHashText, g.emit.Namespace+scopeSep+s.name, g.emit.Namespace+scopeSep, ir.CppToWire)
 }

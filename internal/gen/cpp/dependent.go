@@ -1,6 +1,7 @@
 package cppgen
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strings"
@@ -94,6 +95,12 @@ func (g *gen) dependentDecodeDecl(d *ir.Dependent) {
 	g.h.printf(dependentDeclFormat, n.Decode, g.global(*d.Disc), g.qualifiedOwn(d))
 }
 
+// noBranchText ends a dependent decoder: no branch for the value read (CODEGEN.md §5.6).
+var (
+	//go:embed text/no_branch.txt
+	noBranchText string
+)
+
 // dependentDecoder is Decode<Alias>: the discriminant, read first by the holder, picks the branch through a switch generated from the match; a member whose arm is Never takes no value (CODEGEN.md §5.6; WIRE.md §5.9).
 func (g *gen) dependentDecoder(d *ir.Dependent, name string) {
 	n := g.pl.Dependent(d)
@@ -122,10 +129,7 @@ func (g *gen) dependentDecoder(d *ir.Dependent, name string) {
 		g.c.linef(1, defaultBreak)
 		g.c.linef(1, closeBrace)
 	}
-	g.c.linef(1, noBranchLine)
-	g.c.linef(1, returnFalse)
-	g.c.line(closeBrace)
-	g.c.blank()
+	g.c.textf(0, noBranchText, keyParam)
 }
 
 // switchArg is the switch's argument: disc, an integer for a Bool (-Wswitch-bool).

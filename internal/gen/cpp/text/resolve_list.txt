@@ -1,0 +1,5 @@
+for (size_t %[1]s = 0; %[1]s < %[2]s.size(); ++%[1]s) {
+    const auto* e = %[3]s%[4]s);
+    if (e == nullptr) return dec.Fail(%[5]s, "no entry " + %[6]s), false;
+    %[7]s.push_back(e);
+}

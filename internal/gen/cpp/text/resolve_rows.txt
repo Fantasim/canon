@@ -1,0 +1,5 @@
+for (size_t %[1]s = 0; %[1]s < %[2]s.rows_.Len(); ++%[1]s) {
+    dec.Push(%[3]s);
+    if (!%[4]s(const_cast<%[5]s&>(%[2]s.rows_.At(%[1]s)), %[6]s, dec)) return %[7]s;
+    dec.Pop();
+}

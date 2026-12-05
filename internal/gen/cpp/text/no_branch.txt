@@ -1,0 +1,4 @@
+    dec.Fail(%[1]s, "no branch for this value");
+    return false;
+}
+

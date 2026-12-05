@@ -1,0 +1,5 @@
+class %[1]s {
+public:
+    %[1]s() = default;
+    explicit %[1]s(std::string wire) : %[2]s(std::move(wire)) {}
+

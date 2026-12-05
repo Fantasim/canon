@@ -31,6 +31,14 @@ type inputRead struct {
 	stored string
 }
 
+// The text LoadInputs opens with, and closes with once every variable is read (CODEGEN.md §5.12).
+var (
+	//go:embed text/load_inputs_open.txt
+	loadInputsOpenText string
+	//go:embed text/load_inputs_close.txt
+	loadInputsCloseText string
+)
+
 // loadInputs writes the helpers the package's inputs use, in the plan's order, then LoadInputs, which resets every slot, reads the variables in field declaration order and appends one line per failure (CODEGEN.md §5.12, §7.7).
 func (g *gen) loadInputs() {
 	if len(g.inputs) == 0 {
@@ -52,8 +60,7 @@ func (g *gen) loadInputs() {
 	}
 	g.c.line(anonClose)
 	g.c.blank()
-	g.c.printf(loadInputsOpenFormat, names.Func)
-	g.c.linef(1, assignFormat, g.inputsLoaded(), strconv.FormatBool(true))
+	g.c.textf(0, loadInputsOpenText, names.Func, g.inputsLoaded())
 	for _, in := range g.inputs {
 		g.c.linef(1, assignFormat, g.inputSlot(in.rec, in.f), initBraces)
 	}
@@ -64,10 +71,7 @@ func (g *gen) loadInputs() {
 		g.inputBlock(in)
 		leave()
 	}
-	g.c.linef(1, assignFormat, errorParam, problemsVar)
-	g.c.linef(1, returnFormat, problemsEmpty)
-	g.c.line(closeBrace)
-	g.c.blank()
+	g.c.write(loadInputsCloseText)
 }
 
 // inputBlock reads one variable: unset or empty is unset, a failure when the field is required (EVALUATION.md §11.3 step 1).
