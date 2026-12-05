@@ -92,7 +92,7 @@ func TestEvaluateTypesThroughRef(t *testing.T) {
 		if len(res.Findings) != c.findings {
 			t.Errorf("VIEWMODEL J13 (%s): %d findings, want %d: %+v", c.name, len(res.Findings), c.findings, res.Findings)
 		}
-		if c.findings == 1 && res.Findings[0].Code != string(diag.E3802.Def().Code) {
+		if c.findings == 1 && len(res.Findings) == 1 && res.Findings[0].Code != string(diag.E3802.Def().Code) {
 			t.Errorf("VIEWMODEL J13 (%s): finding %s, want %s", c.name, res.Findings[0].Code, diag.E3802.Def().Code)
 		}
 		if got := depRefType(t, res); got != c.want {
