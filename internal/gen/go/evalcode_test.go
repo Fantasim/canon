@@ -2,8 +2,6 @@ package gogen_test
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -57,21 +55,12 @@ func TestAcross(t *testing.T) {
 
 // CODEGEN.md §6.3 (DECISIONS 647): two output directories each have their own rt.EvalError, and the panic of either matches interface{ CanonEvalCode() string } with code E4102; a foreign errors.New does not.
 func TestEvalErrorAcrossDirectories(t *testing.T) {
-	dir := t.TempDir()
 	project := "project ec {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n  go_module {\n    out: \"" + evalCodeMod + "\"\n  }\n}\n"
-	srcs := [][2]string{{"project.canon", project}}
+	srcs := map[string][]byte{"project.canon": []byte(project)}
 	for _, name := range []string{"a", "b"} {
-		srcs = append(srcs, [2]string{name + "/" + name + ".canon", strings.NewReplacer("%s", name).Replace(evalCodeFn)})
+		srcs[name+"/"+name+".canon"] = []byte(strings.NewReplacer("%s", name).Replace(evalCodeFn))
 	}
-	for _, src := range srcs {
-		path := filepath.Join(dir, filepath.FromSlash(src[0]))
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(src[1]), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
+	dir := writeTree(t, srcs)
 	p, err := build.Open(build.OS(), dir, build.Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -79,6 +68,9 @@ func TestEvalErrorAcrossDirectories(t *testing.T) {
 	res, err := p.Build(context.Background(), build.BuildOptions{Check: true})
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, f := range res.Findings.List {
+		t.Errorf("%s %s", f.Code, f.Message)
 	}
 	files := map[string][]byte{}
 	for _, o := range res.Outputs {
