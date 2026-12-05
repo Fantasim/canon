@@ -1,0 +1,61 @@
+TYPES.md §7.5, §4.1, §5.3, DECISIONS 656, 495, 460: only a string or integer literal token beside a ref is a key in `==` and `!=`. Any other operand that is no ref stays E3002 in either order: a String let (`one == s`, `s == one`), and `-(5)`, which is no literal. A literal key is checked against the ref as anywhere else: a string beside a ref into a list keyed by Int is E3002 at the literal, an integer beyond its leaf key's Int8 is E3201, and `one == "nope"` names no entry, which no check sees (an unstored ref is not verified).
+-- a/a.canon --
+package a
+
+local record It {
+  n: Int
+}
+
+local record B {
+  n: Int8
+}
+
+local let items: table It = {
+  k { n: 1 }
+}
+
+local let ks: [It] keyed by n = [{ n: 3 }]
+
+local let bs: [B] keyed by n = [{ n: 1 }]
+
+local let one: ref items = k
+
+local let opt: ref ks? = 3
+
+local let b: ref bs = 1
+
+local let s: String = "k"
+
+local let nope: Bool = one == "nope"
+
+local let variable: Bool = one == s or s == one
+
+local let negated: Bool = -(5) == opt or opt != -(5)
+
+local let wrongForm: Bool = opt == "3" or "3" != opt
+
+local let range: Bool = b == 300
+-- findings.txt --
+error[E3002]  a/a.canon:29:35
+  expected ref a.items, found String
+
+error[E3002]  a/a.canon:29:45
+  expected String, found ref a.items
+
+error[E3002]  a/a.canon:31:35
+  expected Int, found ref a.ks?
+
+error[E3002]  a/a.canon:31:49
+  expected ref a.ks?, found Int
+
+error[E3002]  a/a.canon:33:36
+  expected ref a.ks, found String
+
+error[E3002]  a/a.canon:33:43
+  expected ref a.ks, found String
+
+error[E3201]  a/a.canon:35:30
+  300 does not fit Int8
+  expected by a/a.canon:8 (n: Int8)
+
+7 errors, 0 warnings in 1 package (…)

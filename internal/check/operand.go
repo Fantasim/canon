@@ -105,3 +105,43 @@ func rewidthComposite(want, wb, sb types.Type) types.Type {
 	}
 	return want
 }
+
+// keyOperand checks a literal beside a ref against the ref, a key: a wrong form is E3002 at the literal, a leaf's range applies (TYPES.md §5.3, §7.5, DECISIONS 656).
+func (c *checker) keyOperand(env *env, e syntax.Expr, other types.Type) types.Type {
+	want := optElem(other)
+	t := c.expr(env, e, want)
+	if t.Kind() != types.Error && !c.assignable(t, want) {
+		return types.ErrorType // reported by expr's accept
+	}
+	return t
+}
+
+// literalLeft types `"k" == y`: y against String, then the literal against y's type, a key, when y is a ref (TYPES.md §7.5, DECISIONS 656).
+func (c *checker) literalLeft(env *env, e *syntax.BinaryExpr) (tx, ty types.Type) {
+	ty = c.comparedOperand(env, e, e.Y, types.StringType)
+	if c.liveRef(ty) {
+		return c.keyOperand(env, e.X, ty), ty
+	}
+	return c.synth(env, e.X), ty
+}
+
+// liveRef reports a ref or an optional ref whose target resolved: beside a ref in error a literal stays a String (TYPES.md §1).
+func (c *checker) liveRef(t types.Type) bool {
+	r, ok := unwrap(t).(*types.RefType)
+	return ok && !c.brokenRef(r)
+}
+
+// isKeyLiteral reports a string or integer literal token under parentheses: `-(5)` is none (TYPES.md §5.3, DECISIONS 460).
+func isKeyLiteral(e syntax.Expr) bool {
+	return isIntLiteral(e) || isStringLiteral(e)
+}
+
+// isStringLiteral reports a string literal token with no interpolation, under parentheses.
+func isStringLiteral(e syntax.Expr) bool {
+	switch literalOf(e).(type) {
+	case *syntax.StringLit, *syntax.RawStringLit:
+		return true
+	default:
+		return false
+	}
+}

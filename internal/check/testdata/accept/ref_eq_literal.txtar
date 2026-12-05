@@ -1,0 +1,34 @@
+TYPES.md §7.5, §10.1, DECISIONS 656: in `==` and `!=`, a string or integer literal beside a `ref C` or `ref C?`, through parentheses and in either order, is checked against `ref C`, so it is a key: `one == "k"`, `"k" == one`, `opt != 3` into a keyed list, a raw string, a ref parameter.
+-- a/a.canon --
+package a
+
+local record It {
+  n: Int
+}
+
+local let items: table It = {
+  k { n: 1 }
+  min { n: 2 }
+}
+
+local let ks: [It] keyed by n = [{ n: 3 }, { n: 4 }]
+
+local let one: ref items = k
+
+local let opt: ref ks? = 3
+
+local let right: Bool = one == "k"
+local let left: Bool = "k" == one
+local let optRight: Bool = opt != 3
+local let optLeft: Bool = 3 != opt
+local let parenRight: Bool = one == ("min")
+local let parenLeft: Bool = ((4)) == opt
+local let parenString: Bool = ("min") != one
+local let raw: Bool = one != r"k"
+local let rawLeft: Bool = r"k" == one
+
+local fn named(r: ref items, o: ref ks?) -> Bool {
+  return r == "min" or "k" != r or o == 4 or (3) == o
+}
+
+local let called: Bool = named(one, opt)

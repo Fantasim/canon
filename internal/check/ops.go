@@ -194,6 +194,8 @@ func (c *checker) operands(env *env, e *syntax.BinaryExpr) (tx, ty types.Type, o
 	case dx:
 		ty = c.synth(env, e.Y)
 		tx = c.comparedOperand(env, e, e.X, ty)
+	case isEquality(e.Op) && isStringLiteral(e.X):
+		tx, ty = c.literalLeft(env, e)
 	default:
 		tx = c.synth(env, e.X)
 		ty = c.comparedOperand(env, e, e.Y, tx)
@@ -206,6 +208,9 @@ func (c *checker) operands(env *env, e *syntax.BinaryExpr) (tx, ty types.Type, o
 func (c *checker) comparedOperand(env *env, b *syntax.BinaryExpr, e syntax.Expr, other types.Type) types.Type {
 	if !allArith[b.Op] && other.Kind() == types.Error && c.contextDependent(env, e) {
 		return c.expr(env, e, types.ErrorType)
+	}
+	if isEquality(b.Op) && isKeyLiteral(e) && c.liveRef(other) {
+		return c.keyOperand(env, e, other)
 	}
 	return c.operand(env, e, other)
 }
@@ -241,16 +246,14 @@ func (c *checker) operand(env *env, e syntax.Expr, other types.Type) types.Type 
 	return c.synth(env, e)
 }
 
-// checkedOperand checks e against the other operand's type: T? for a name, else T; a name there is no key position, so its mismatch is the comparison's (TYPES.md §7.5, DECISIONS 493).
+// checkedOperand checks e against the other operand's type: T? for a name, else T; a name there is no key position, so its mismatch is the comparison's, and only a literal beside a ref is a key, keyOperand's (TYPES.md §7.5, DECISIONS 493, 656).
 func (c *checker) checkedOperand(env *env, e syntax.Expr, other types.Type) types.Type {
 	want := optElem(other)
-	in := env
+	in := env.with()
 	if _, isName := inner(e).(*syntax.IdentExpr); isName {
 		want = &types.OptionalType{Elem: want}
-		in = env.with()
 		in.mode |= modeCompared
 	} else {
-		in = env.with()
 		in.mode |= modeOperand // a collection literal's elements keep their widths (DECISIONS 534)
 		in = in.operandOf(inner(e), want)
 	}

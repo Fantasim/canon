@@ -1,0 +1,84 @@
+API.md M7 (DECISIONS 496, 656): a rename of a table entry to a built-in function's name quotes the key in a
+comparison with a ref, in either order, and the files re-check clean: a string literal beside a ref is a key, so one
+already quoted there is renamed too.
+-- options --
+pkgs: p
+-- edit.json --
+{"ops": [
+  {"op": "rename", "path": "items.k", "key": "max"}
+]}
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- p/p.canon --
+package p
+
+/// An item.
+record It {
+  /// Its weight.
+  n: Int
+}
+
+/// Items, a table.
+let items: table It = {
+  k { n: 1 }
+  b { n: 2 }
+}
+
+/// One item.
+let one: ref items = k
+
+/// Whether one is k.
+let same: Bool = one == k
+
+/// Whether k is one.
+let back: Bool = k != one
+
+/// Whether one is k, quoted.
+let quoted: Bool = ("k") == one
+-- result.json --
+{
+  "changes": [
+    {
+      "kind": "modified",
+      "path": "p/p.canon"
+    }
+  ],
+  "undo": [
+    {
+      "op": "rename",
+      "path": "p:items.max",
+      "key": "k"
+    }
+  ],
+  "touched": [
+    "p"
+  ]
+}
+-- after/p/p.canon --
+package p
+
+/// An item.
+record It {
+  /// Its weight.
+  n: Int
+}
+
+/// Items, a table.
+let items: table It = {
+  max { n: 1 }
+  b { n: 2 }
+}
+
+/// One item.
+let one: ref items = "max"
+
+/// Whether one is k.
+let same: Bool = one == "max"
+
+/// Whether k is one.
+let back: Bool = "max" != one
+
+/// Whether one is k, quoted.
+let quoted: Bool = ("max") == one
