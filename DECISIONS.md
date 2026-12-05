@@ -8179,3 +8179,10 @@ round 2", "PS1 review", "PS2 round 2"):
      at v0.2–v0.4 and v0.4 squeezed them by packing. A reader written template-first needs about a
      ninth of the constants of one written line by line (measured 3 against about 28). Extends 25,
      26 and 136.
+
+679. **A comparison `expect` with an operand that is not a finite float reports only its finding (CLI.md
+     §3.5, EVALUATION.md §10.3; ADR-0028 §12.10).** When either operand of a failing comparison is a
+     float that is not finite at its width (a `Float32` overflow kept past `E3202`, TYPES.md §7.3),
+     `canon test` writes no `expected:` or `got:` line for it, only the finding; in JSON both texts
+     are `""`. An operand nested in a composite is still written. Reason: v0.4 run (row 52): the
+     detail lines printed `-+.Inf`, a text no Canon value has, beside the overflow already reported.

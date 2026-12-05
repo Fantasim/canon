@@ -634,7 +634,7 @@ stores are judged; an `expect c` condition's reads count the same (DECISIONS 426
 
 | Form | Passes when |
 |---|---|
-| `expect c` | `c ⇐ Bool` evaluates to `true` and no error finding is produced while evaluating it. If `c` is a comparison, a failure reports both operand values |
+| `expect c` | `c ⇐ Bool` evaluates to `true` and no error finding is produced while evaluating it. If `c` is a comparison, a failure reports both operand values, except when an operand is not a finite float at its width: then only its finding (DECISIONS 679) |
 | `expect v passes` | building `v` captures no **error** finding (warnings are allowed) |
 | `expect v fails "text"` | at least one captured error finding's message contains `text` (byte substring, case-sensitive, source-language message) |
 | `expect v fails name` | at least one captured error finding has `check` = `name` |

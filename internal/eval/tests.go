@@ -139,7 +139,7 @@ func describe(ex *Expect, b built) {
 	}
 }
 
-// finite is whether v is no float, or one finite at its width, as no Float32 overflow kept past E3202 is (DECISIONS 587).
+// finite is whether v is no float, or one finite at its width, as no Float32 overflow kept past E3202 is (TYPES.md §7.3).
 func finite(v value.Value) bool {
 	f, ok := v.(*value.Float)
 	switch {
