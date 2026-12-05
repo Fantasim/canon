@@ -45,8 +45,11 @@ func TestPublicApart(t *testing.T) {
 	}
 }
 
-// fnResultSource holds a lookup f and a translated g of one signature on both sides of types.MaxLookupCells, and a translated h with an optional Duration result and e with an Int one.
+// fnResultSource holds a lookup f and a translated g of one signature on both sides of types.MaxLookupCells, a translated h with an optional Duration result, e with an Int one, r with a refined sized result, s with an aliased one and n with a refined Int one.
 const fnResultSource = `package a
+
+/// A small number.
+type Small = UInt8
 
 /// Seven, over a lookup's domain.
 export fn f(x: Int(0..=8191)) -> UInt8 { return 7 }
@@ -60,8 +63,18 @@ export fn h(x: Int, d: Duration?) -> Duration? { return d }
 /// x.
 export fn e(x: Int) -> Int { return x }
 
+/// Three, a refined UInt8.
+export fn r(x: Int) -> UInt8(0..=5) { return 3 }
+
+/// Three, a Small.
+export fn s(x: Int) -> Small { return 3 }
+
+/// Three, a refined Int.
+export fn n(x: Int) -> Int(0..=9) { return 3 }
+
 emit go { out: "@features/a", package: "a" }
 emit cpp { out: "@features/a", namespace: "a", mode: baked }
+emit ts { out: "@features/a/a.ts" }
 `
 
 // fnResultPlan builds fnResultSource: its package, its fns by name, and its emits by target.
@@ -81,7 +94,7 @@ func fnResultPlan(t *testing.T) (*ir.Package, map[string]*ir.ExportFn, map[ir.Ta
 	if fns["f"] == nil || fns["f"].Kind != ir.FnLookup {
 		t.Fatalf("f is not a lookup:\n%s", w.findings(t))
 	}
-	for _, name := range []string{"g", "h", "e"} {
+	for _, name := range []string{"g", "h", "e", "r", "s", "n"} {
 		if fns[name] == nil || fns[name].Body == nil {
 			t.Fatalf("%s is not translated:\n%s", name, w.findings(t))
 		}
@@ -93,7 +106,7 @@ func fnResultPlan(t *testing.T) (*ir.Package, map[string]*ir.ExportFn, map[ir.Ta
 	return pkgs[0], fns, emits
 }
 
-// TestGoPlanSplitsSizedResults is CODEGEN.md §5.10 and DECISIONS 644 (D-FNRESULT): a translated package fn whose result is a sized integer or an optional Duration has a public function apart from its pure goLowerFirst(public), both in the package scope; one with an Int result stays one function; the lookup over one cell fewer has no pure names.
+// TestGoPlanSplitsSizedResults is CODEGEN.md §5.10 and DECISIONS 644 (D-FNRESULT): a translated package fn whose result is a sized integer (refined or named through an alias included) or an optional Duration has a public function apart from its pure goLowerFirst(public), both in the package scope; one with an Int result, refined or not, stays one function; the lookup over one cell fewer has no pure names.
 func TestGoPlanSplitsSizedResults(t *testing.T) {
 	p, fns, emits := fnResultPlan(t)
 	pl := ir.PlanGoNames(p, emits[ir.TargetGo])
@@ -103,7 +116,7 @@ func TestGoPlanSplitsSizedResults(t *testing.T) {
 	if pl.Pure(fns["f"]) != nil {
 		t.Errorf("the lookup f got pure names")
 	}
-	for _, c := range []struct{ fn, public, pure string }{{"g", "G", "g"}, {"h", "H", "h"}, {"e", "E", "E"}} {
+	for _, c := range []struct{ fn, public, pure string }{{"g", "G", "g"}, {"h", "H", "h"}, {"e", "E", "E"}, {"r", "R", "r"}, {"s", "S", "s"}, {"n", "N", "N"}} {
 		g := pl.Pure(fns[c.fn])
 		if g == nil {
 			t.Fatalf("%s has no Go names", c.fn)
@@ -113,39 +126,88 @@ func TestGoPlanSplitsSizedResults(t *testing.T) {
 		}
 	}
 	pkg := ir.GoScopeNames(pl)["package"]
-	for _, name := range []string{"F", "G", "g", "H", "h", "E"} {
+	for _, name := range []string{"F", "G", "g", "H", "h", "E", "R", "r", "S", "s", "N"} {
 		if !pkg[name] {
 			t.Errorf("package scope lacks %s", name)
 		}
 	}
-	for _, name := range []string{"f", "e"} {
+	for _, name := range []string{"f", "e", "n"} {
 		if pkg[name] {
 			t.Errorf("package scope holds %s, a pure no split asked for", name)
 		}
 	}
 }
 
-// TestCppPlanSplitsSizedResults is CODEGEN.md §3.4, §5.10 and DECISIONS 644 (D-FNRESULT): a translated package fn whose result is a sized integer or an optional Duration has its pure function `detail::<fn>`; the lookup f and the Int-result e have none.
+// TestCppPlanSplitsSizedResults is CODEGEN.md §3.4, §5.10 and DECISIONS 644 (D-FNRESULT): a translated package fn whose result is a sized integer (refined or named through an alias included) or an optional Duration has its pure function `detail::<fn>`; the lookup f and the Int-result e and n have none.
 func TestCppPlanSplitsSizedResults(t *testing.T) {
 	p, fns, emits := fnResultPlan(t)
 	pl := ir.PlanCppNames(p, emits[ir.TargetCpp])
 	if probs := pl.Problems(); len(probs) > 0 {
 		t.Fatalf("problems: %v", probs)
 	}
-	for _, c := range []struct{ fn, want string }{{"f", ""}, {"g", "g"}, {"h", "h"}, {"e", ""}} {
+	for _, c := range []struct{ fn, want string }{{"f", ""}, {"g", "g"}, {"h", "h"}, {"e", ""}, {"r", "r"}, {"s", "s"}, {"n", ""}} {
 		if got := pl.SplitPureName(fns[c.fn]); got != c.want {
 			t.Errorf("SplitPureName(%s) = %q, want %q", c.fn, got, c.want)
 		}
 	}
 	detail := ir.CppScopeNames(pl)["detail"]
-	for _, name := range []string{"g", "h"} {
+	for _, name := range []string{"g", "h", "r", "s"} {
 		if !detail[name] {
 			t.Errorf("detail lacks %s", name)
 		}
 	}
-	for _, name := range []string{"f", "e"} {
+	for _, name := range []string{"f", "e", "n"} {
 		if detail[name] {
 			t.Errorf("detail holds %s, a pure no split asked for", name)
+		}
+	}
+}
+
+// TestTSPlanKeepsSizedResultsWhole is CODEGEN.md §5.10 and DECISIONS 644 (D-FNRESULT), "TypeScript is unchanged": a package fn with a sized-integer or Duration result keeps its public function as its pure one, no `$` function beside it. A pin: it fails when the TypeScript plan splits on PublicApart instead of HasStructured.
+func TestTSPlanKeepsSizedResultsWhole(t *testing.T) {
+	p, _, emits := fnResultPlan(t)
+	module := ir.TSModuleNames(p, emits[ir.TargetTS])
+	for _, name := range []string{"g", "h", "r", "s"} {
+		if !module[name] {
+			t.Errorf("module lacks %s", name)
+		}
+		if module["$"+name] {
+			t.Errorf("%s got a pure `$` function", name)
+		}
+	}
+	if n := ir.TSNameProblems(p, emits[ir.TargetTS]); n > 0 {
+		t.Errorf("%d problems", n)
+	}
+}
+
+// TestGoPlanImportsSplitDurations is CODEGEN.md §2.8, §5.10 and DECISIONS 524 (D-STRUCTPARAM), 644 (D-FNRESULT): the Go plan's imports hold time for what a split package fn's public function converts, a Duration or Duration? result and a structured fn's Duration parameter, and rt for its rt.DurationFromMs; a package fn left whole takes and returns milliseconds, so imports no time.
+func TestGoPlanImportsSplitDurations(t *testing.T) {
+	for _, c := range []struct {
+		name, fns string
+		time      bool
+	}{
+		{"Duration result", "/// d.\nexport fn wait(d: Duration) -> Duration { return d }", true},
+		{"Duration? result", "/// d.\nexport fn maybe(d: Duration?) -> Duration? { return d }", true},
+		{"structured, Duration parameter", "/// A point.\nrecord P {\n  /// Its x.\n  x: Int\n}\n\n/// x.\nexport fn at(p: P, d: Duration) -> Int { return p.x }", true},
+		{"whole, Duration parameter", "/// Zero.\nexport fn ms(d: Duration) -> Int { return 0 }", false},
+	} {
+		w := newWorld(t)
+		w.add(t, "a/a.canon", []byte("package a\n\n"+c.fns+"\n\nemit go { out: \"@features/a\", package: \"a\" }\n"))
+		w.calls = w.fixtureCalls
+		pkgs := w.build(t)
+		if len(pkgs) != 1 || len(pkgs[0].Fns) != 1 || pkgs[0].Fns[0].Body == nil {
+			t.Fatalf("%s: not one translated fn:\n%s", c.name, w.findings(t))
+		}
+		pl := ir.PlanGoNames(pkgs[0], pkgs[0].Emits[0])
+		if probs := pl.Problems(); len(probs) > 0 {
+			t.Fatalf("%s: problems: %v", c.name, probs)
+		}
+		pkg := ir.GoScopeNames(pl)["package"]
+		if pkg["time"] != c.time {
+			t.Errorf("%s: time imported %v, want %v", c.name, pkg["time"], c.time)
+		}
+		if c.time && !pkg[ir.GoRT] {
+			t.Errorf("%s: rt not imported", c.name)
 		}
 	}
 }

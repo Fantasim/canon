@@ -7,16 +7,16 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// translated marks what gen/go writes for a translated fn (CODEGEN.md §5.10; CONFORMANCE.md §2.3, §3): rt for the entry and exit checks (a Float32 result rounds nothing: a Convert rounds the value returned, DECISIONS 534 (D-F32ARITH)), a public method's Duration conversions and every checked operation, time for a method's Duration, strconv for an integer in a template, math for a -0.0, and the package of each enum and key it names.
+// translated marks what gen/go writes for a translated fn (CODEGEN.md §5.10; CONFORMANCE.md §2.3, §3): rt for the entry and exit checks (a Float32 result rounds nothing: a Convert rounds the value returned, DECISIONS 534 (D-F32ARITH)), the Duration conversions of a public method or of a split package fn's public function and every checked operation, time for the Duration it converts (a method's parameters and result, a structured fn's parameters, a PublicApart fn's result; DECISIONS 524 (D-STRUCTPARAM), 644 (D-FNRESULT)), strconv for an integer in a template, math for a -0.0, and the package of each enum and key it names.
 func (u *goImportUse) translated(fn *ExportFn, method bool) {
 	for _, p := range fn.Params {
-		u.pureSig(p.Type, method)
+		u.pureSig(p.Type, method || HasStructured(fn))
 		bound := u.bound(p.Range) // first: it marks math for a -0.0 bound whatever rt already is
-		u.std[GoRT] = u.std[GoRT] || p.Type.Kind == types.Float || goChecksWidth(p.Type) || bound
+		u.std[GoRT] = u.std[GoRT] || p.Type.Kind == types.Float || checksWidth(p.Type) || bound
 	}
-	u.pureSig(fn.Result, method)
+	u.pureSig(fn.Result, method || PublicApart(fn))
 	bound := u.bound(fn.ResultRange)
-	u.std[GoRT] = u.std[GoRT] || goChecksWidth(fn.Result) || bound
+	u.std[GoRT] = u.std[GoRT] || checksWidth(fn.Result) || bound
 	for _, r := range fn.Reads {
 		u.pkgRef(&r.Type)
 		u.std[GoRT] = u.std[GoRT] || method && r.Type.Kind == types.Duration
@@ -24,16 +24,16 @@ func (u *goImportUse) translated(fn *ExportFn, method bool) {
 	u.pexpr(fn.Body)
 }
 
-// pureSig marks a parameter or result: its enum's or key's package; a public method's Duration is a time.Duration it converts through rt.
-func (u *goImportUse) pureSig(t TypeRef, method bool) {
+// pureSig marks a parameter or result: its enum's or key's package; a Duration, or an optional one, that a public function converts is a time.Duration it converts through rt.
+func (u *goImportUse) pureSig(t TypeRef, converts bool) {
 	u.pkgRef(&t)
-	if method && t.Kind == types.Duration {
+	if elem, _ := goUnwrap(t); converts && elem.Kind == types.Duration {
 		u.mark(goTime, GoRT)
 	}
 }
 
-// goChecksWidth reports a sized integer or a Duration, whose range rt.CheckIntWidth checks.
-func goChecksWidth(t TypeRef) bool {
+// checksWidth reports a sized integer or a Duration, whose range Go's rt.CheckIntWidth checks and whose split package fn's result C++ and Go convert back (PublicApart).
+func checksWidth(t TypeRef) bool {
 	return t.Kind == types.Duration || t.Kind == types.Int && (t.Bits != goInt64Bits || !t.Signed)
 }
 
@@ -158,7 +158,7 @@ func (u *goImportUse) storeChecks(t *TypeRef) {
 		t = t.Elem // an optional's value is checked when present
 	}
 	bound := u.bound(t.Range)
-	u.std[GoRT] = u.std[GoRT] || bound || goChecksWidth(*t)
+	u.std[GoRT] = u.std[GoRT] || bound || checksWidth(*t)
 }
 
 // match marks a switch: the package of the enum or variant its labels name, and rt for the default a match without `_` signals E8304 from (CODEGEN.md §5.10).

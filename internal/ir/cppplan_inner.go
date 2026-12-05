@@ -270,7 +270,7 @@ func (pl *CppNamePlan) declareAccess(access string) *nameScope {
 	return sc
 }
 
-// declareSplitPures declares in detail the pure function `<fn>` of each package-level translated fn with a structured parameter, whose public function is apart (CODEGEN.md §5.10; DECISIONS 524 (D-STRUCTPARAM)): built on the fn's Canon name, which @cpp(name:) does not change.
+// declareSplitPures declares in detail the pure function `<fn>` of each package-level translated fn whose public function PublicApart sets apart (a structured parameter; a sized integer, Duration or optional of either as the result), as SplitPureName names it (CODEGEN.md §5.10; DECISIONS 524 (D-STRUCTPARAM), 644 (D-FNRESULT)): built on the fn's Canon name, which @cpp(name:) does not change.
 func (pl *CppNamePlan) declareSplitPures(sc *nameScope) {
 	for _, fn := range pl.p.Fns {
 		if name := pl.SplitPureName(fn); name != "" {
