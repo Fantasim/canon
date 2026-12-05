@@ -2332,7 +2332,7 @@ var Registry = []Def{
 			{Name: "noEmit", Args: []Arg{{Name: "typ", Type: ArgTypeName}, {Name: "pkg", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "{typ} of package {pkg} is used by this {target} emit, but {pkg} has no {target} emit"},
 			{Name: "noCopy", Args: []Arg{{Name: "typ", Type: ArgTypeName}, {Name: "pkg", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}}, Template: "{typ} of package {pkg} is used by this {target} copy under root {root}, but {pkg} has several {target} copies and none under {root}"},
 			{Name: "consumerCopy", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}, {Name: "other", Type: ArgTypeName}}, Template: "package {pkg} is used by this {target} copy under root {root}, but its only {target} copy is under consumer root {other}, which builds alone: give the {target} emit of {pkg} a copy under {root}"},
-			{Name: "definesOnly", Args: []Arg{{Name: "typ", Type: ArgTypeName}, {Name: "pkg", Type: ArgTypeName}}, Template: "{typ} of package {pkg} is used by this cpp emit, but the cpp emit of {pkg} is in defines mode, which writes only its #define header: give {pkg} a baked, data or types cpp emit"},
+			{Name: "definesOnly", Args: []Arg{{Name: "typ", Type: ArgTypeName}, {Name: "pkg", Type: ArgTypeName}}, Template: "{typ} of package {pkg} is used by this cpp emit, but the cpp copy of {pkg} this copy uses is in defines mode, which writes only its #define header: give {pkg} a baked, data or types cpp emit under this root"},
 		},
 	},
 	{
@@ -7433,7 +7433,7 @@ func (codeE8003) AtOption(span source.Span, option string, target string) *Build
 	return newBuilder(&Registry[262], 1, span, option, target)
 }
 
-// E8004: a type of a package that has no emit for the same target, or no copy this copy can use (none under its root among several, or its only copy under another consumer root); or a type of a package whose cpp emit is in `defines` mode (DECISIONS 569) (CODEGEN.md §2.8).
+// E8004: a type of a package that has no emit for the same target, or no copy this copy can use (none under its root among several, or its only copy under another consumer root); or a type of a package whose cpp copy this copy uses is in `defines` mode (DECISIONS 569, 612) (CODEGEN.md §2.8).
 var E8004 codeE8004
 
 type codeE8004 struct{}
@@ -7456,7 +7456,7 @@ func (codeE8004) AtConsumerCopy(span source.Span, pkg string, target string, roo
 	return newBuilder(&Registry[263], 2, span, pkg, target, root, other)
 }
 
-// AtDefinesOnly reports: {typ} of package {pkg} is used by this cpp emit, but the cpp emit of {pkg} is in defines mode, which writes only its #define header: give {pkg} a baked, data or types cpp emit
+// AtDefinesOnly reports: {typ} of package {pkg} is used by this cpp emit, but the cpp copy of {pkg} this copy uses is in defines mode, which writes only its #define header: give {pkg} a baked, data or types cpp emit under this root
 func (codeE8004) AtDefinesOnly(span source.Span, typ string, pkg string) *Builder {
 	return newBuilder(&Registry[263], 3, span, typ, pkg)
 }
