@@ -16,9 +16,6 @@ import (
 var (
 	//go:embed text/schema_doc_format.txt
 	schemaDocFormat string
-)
-
-var (
 	//go:embed text/data.txt
 	dataText string
 	//go:embed text/translated.txt
