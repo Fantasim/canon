@@ -121,7 +121,7 @@ func causeOf(err error) diag.Kind {
 	}
 }
 
-// checkFormats refuses a csv or text match first, then E7007 binaryData or unknown; forcedJSON skips the refusal and unknown, never binaryData.
+// checkFormats refuses a csv or text match first, then binaryData or unknown, by the match's own extension (WIRE.md §6.2, §6.5); format: json skips the refusal and unknown, never binaryData.
 func (l *Loader) checkFormats(matches []matchFile, forcedJSON bool, req Request) (bool, error) {
 	if !forcedJSON {
 		for _, m := range matches {

@@ -163,7 +163,7 @@ func detectFormat(display string, req Request) (types.LoadFormat, bool) {
 	return f, true
 }
 
-// refuseBinary reports E7007 binaryData and is true when display ends in .cbin (WIRE.md §6.2).
+// refuseBinary reports E7007 binaryData and is true when display ends in .cbin, ASCII case ignored (WIRE.md §6.2).
 func refuseBinary(display string, req Request) bool {
 	if !types.IsBinaryDataPath(display) {
 		return false
