@@ -60,7 +60,7 @@ func (s *stage) familyDeclared(pl *CppNamePlan) []declaredName {
 	names := s.sortedDefines()
 	var out []declaredName
 	for _, f := range pl.families() {
-		for _, name := range names {
+		for _, name := range prefixed(names, f.prefix) {
 			if numbered(name, f.prefix) && !belowFirst(name, f) {
 				out = append(out, declaredName{name: name, origin: f.origin, item: f.item, note: f.note})
 			}
@@ -90,6 +90,16 @@ func (s *stage) sortedDefines() []string {
 		s.projNames = slices.Sorted(maps.Keys(s.projectDefines()))
 	}
 	return s.projNames
+}
+
+// prefixed are the names that start with prefix: the contiguous run of the byte-sorted names from prefix's lower bound, a sub-slice of names (DECISIONS 566).
+func prefixed(names []string, prefix string) []string {
+	lo, _ := slices.BinarySearch(names, prefix)
+	hi := lo
+	for hi < len(names) && strings.HasPrefix(names[hi], prefix) {
+		hi++
+	}
+	return names[lo:hi]
 }
 
 // belowFirst reports a name of f whose number is under f's first: a part or array the generator never writes.
