@@ -1,8 +1,6 @@
 package load
 
 import (
-	"strings"
-
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/jsonsrc"
 	"github.com/fantasim/canonlang/internal/syntax"
@@ -167,7 +165,7 @@ func detectFormat(display string, req Request) (types.LoadFormat, bool) {
 
 // refuseBinary reports E7007 binaryData and is true when display ends in .cbin (WIRE.md §6.2).
 func refuseBinary(display string, req Request) bool {
-	if !strings.HasSuffix(display, types.BinaryDataExt) {
+	if !types.IsBinaryDataPath(display) {
 		return false
 	}
 	diag.E7007.AtBinaryData(req.Span, display).Report(req.Bag)

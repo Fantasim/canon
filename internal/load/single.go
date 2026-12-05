@@ -66,19 +66,10 @@ func (l *Loader) statFile(p project.Path, req Request) bool {
 	return true
 }
 
-// resolveFile resolves and stats path, the one file a single-file form reads, not a glob (WIRE.md §6.1).
-func (l *Loader) resolveFile(path string, req Request) (project.Path, bool) {
+// resolveSource resolves path to the one file a fixed-format form reads, a .cbin path refused (WIRE.md §6.2).
+func (l *Loader) resolveSource(path string, req Request) (project.Path, bool) {
 	p, ok := l.resolvePath(path, req)
-	if !ok || !l.statFile(p, req) {
-		return project.Path{}, false
-	}
-	return p, true
-}
-
-// resolveFixedFile is resolveFile for load.csv and load.text, a .cbin path refused before it is statted (WIRE.md §6.2).
-func (l *Loader) resolveFixedFile(path string, req Request) (project.Path, bool) {
-	p, ok := l.resolvePath(path, req)
-	if !ok || refuseBinary(p.Display, req) || !l.statFile(p, req) {
+	if !ok || refuseBinary(p.Display, req) {
 		return project.Path{}, false
 	}
 	return p, true
@@ -165,11 +156,8 @@ func (l *Loader) text(_ context.Context, req Request, e *syntax.LoadExpr, t type
 	if !ok {
 		return nil, false, notLiteral(methodText)
 	}
-	if !checkOptions(methodText, c, types.FormatText, req) {
-		return nil, false, nil
-	}
-	p, ok := l.resolveFixedFile(c.path, req)
-	if !ok {
+	p, ok := l.resolveSource(c.path, req)
+	if !ok || !checkOptions(methodText, c, types.FormatText, req) || !l.statFile(p, req) {
 		return nil, false, nil
 	}
 	return l.textValue(req, p, t)
@@ -195,15 +183,15 @@ func (l *Loader) csv(ctx context.Context, req Request, e *syntax.LoadExpr, t typ
 	if !ok {
 		return nil, false, notLiteral(methodCSV)
 	}
-	if !checkOptions(methodCSV, c, types.FormatCSV, req) {
+	p, ok := l.resolveSource(c.path, req)
+	if !ok || !checkOptions(methodCSV, c, types.FormatCSV, req) {
 		return nil, false, nil
 	}
 	if !types.CSVFits(c.boolOpt(c.header), t) {
 		diag.E7116.At(req.Span, formLabel(methodCSV), t).Report(req.Bag)
 		return nil, false, nil
 	}
-	p, ok := l.resolveFixedFile(c.path, req)
-	if !ok {
+	if !l.statFile(p, req) {
 		return nil, false, nil
 	}
 	res, ok := l.readCSV(p, req)

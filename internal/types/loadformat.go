@@ -20,6 +20,11 @@ func FormatOfPath(name string) LoadFormat {
 	return FormatUnknown
 }
 
+// IsBinaryDataPath reports a name ending in BinaryDataExt, ASCII case ignored (WIRE.md §6.2).
+func IsBinaryDataPath(name string) bool {
+	return equalFoldASCII(path.Ext(name), BinaryDataExt)
+}
+
 // FormatNamed is the format a `format:` symbol names, FormatUnknown for any other (WIRE.md §6.2).
 func FormatNamed(symbol string) LoadFormat {
 	for f, w := range formatWords {

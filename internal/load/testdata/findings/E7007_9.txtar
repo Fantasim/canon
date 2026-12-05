@@ -1,0 +1,12 @@
+WIRE.md §6.2: a load.dir match ending in .Cbin is E7007 binaryData even with format: json.
+-- call --
+load.dir("data/*.Cbin", format: json)
+-- type --
+text
+-- data/b.Cbin --
+{}
+-- findings.txt --
+error[E7007]  call:1:1
+  data/b.Cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+1 error, 0 warnings in 1 package (…)

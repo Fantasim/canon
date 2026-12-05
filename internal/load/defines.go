@@ -30,11 +30,8 @@ func (l *Loader) defines(_ context.Context, req Request, e *syntax.LoadExpr, t t
 	if !ok {
 		return nil, false, notLiteral(formDefines)
 	}
-	if !checkOptions(formDefines, c, types.FormatUnknown, req) {
-		return nil, false, nil
-	}
-	p, ok := l.resolveFile(c.path, req)
-	if !ok {
+	p, ok := l.resolveSource(c.path, req)
+	if !ok || !checkOptions(formDefines, c, types.FormatUnknown, req) || !l.statFile(p, req) {
 		return nil, false, nil
 	}
 	prefix := ""
