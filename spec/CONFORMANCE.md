@@ -589,7 +589,7 @@ Canon's own tests run every example's conformance files: Go with `go test -race`
 ### 7.2 Content
 
 Each file contains, per function in declaration order, one table of vectors (the reads of `self` and of the structured parameters, the other arguments, expected value, expected code; the code is empty when a value is expected) and a loop
-that calls the **pure** function on each vector: A structured result's columns are `<want>` (a scalar), `<want>Ok` then `<want>` (an optional scalar), `<want>1`, `<want>2`… in sequence order (a record), an optional record's `<want>Ok` first.
+that calls the **pure** function on each vector:
 
 - a vector passes when the signalled code equals the expected code and, if no code is expected,
   the value is equal (floats bitwise, §5);
@@ -608,6 +608,8 @@ that calls the **pure** function on each vector: A structured result's columns a
 - Go catches the panic with a generated `canonCatch` helper; limits are `math.MinInt64` /
   `math.MaxInt64`;
 - TS catches `CanonEvalError` and uses the TS expectation.
+
+A structured result's columns are `<want>` (a scalar), `<want>Ok` then `<want>` (an optional scalar), `<want>1`, `<want>2`… in sequence order (a record), an optional record's `<want>Ok` first.
 
 The Go and C++ files of the pipeline example are goldens:
 `examples/pipeline/expected/go/potions_conformance_test.go` and

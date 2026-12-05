@@ -8204,7 +8204,7 @@ type codeE8303 struct{}
 // Def is the registry entry of E8303.
 func (codeE8303) Def() *Def { return &Registry[302] }
 
-// E8304: a translated `match` without `_` met a value no Canon program holds; `fn` is `<package>.<fn>`, a method as `<package>.<Type>.<method>` (CODEGEN.md §5.10).
+// E8304: a translated `match` without `_` met a value no Canon program holds (`fn`: `<package>.<fn>`, a method as `<package>.<Type>.<method>`) (CODEGEN.md §5.10).
 var E8304 codeE8304
 
 type codeE8304 struct{}

@@ -1364,7 +1364,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8301 | runtime | gen | CODEGEN.md §5.9 | embedded binary data failed to decode (signalled at run time) |
 | E8302 | runtime | gen | CODEGEN.md §5.12 | an input getter called before `LoadInputs` (signalled at run time) |
 | E8303 | runtime | gen | CODEGEN.md §8.2 | an integer outside the TypeScript safe range in translated code (signalled at run time) |
-| E8304 | runtime | gen | CODEGEN.md §5.10 | a translated `match` without `_` met a value no Canon program holds; `fn` is `<package>.<fn>`, a method as `<package>.<Type>.<method>` |
+| E8304 | runtime | gen | CODEGEN.md §5.10 | a translated `match` without `_` met a value no Canon program holds (`fn`: `<package>.<fn>`, a method as `<package>.<Type>.<method>`) |
 
 | Code | Variant | Args | Template |
 |---|---|---|---|
