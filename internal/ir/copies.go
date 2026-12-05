@@ -84,6 +84,29 @@ func (u *unit) copiesOf(es *emitSite) []*emitSite {
 	return out
 }
 
+// checkCopyModes is E8004 `copyModes`, once per emit, at its target word: two copies of emit es use copies of import imp in different modes, so they would differ in more than their import paths (CODEGEN.md §2.1, §2.8, DECISIONS 680). The first copy, in out order, that uses a copy of imp is compared with each later one; a copy that uses none (E8004 `noCopy`, `consumerCopy`) is not compared.
+func (s *stage) checkCopyModes(u *unit, es *emitSite, imp *PackageRef) {
+	proj := s.in.Project
+	var first *emitSite
+	var mode Mode
+	for _, c := range u.copiesOf(es) {
+		use := copyFor(proj, imp.Emits, c.e)
+		switch {
+		case use == nil || c.e.Dir == "":
+		case first == nil:
+			first, mode = c, use.Mode
+		case use.Mode != mode:
+			u.report(diag.E8004.AtCopyModes(es.span(), u.p.Name, imp.Name, s.rootOf(first), s.rootOf(c)))
+			return
+		}
+	}
+}
+
+// rootOf is the owning root of copy c as findings name it (DECISIONS 269).
+func (s *stage) rootOf(c *emitSite) string {
+	return check.RootLabel(s.in.Project, check.OwningRoot(s.in.Project, c.e.Dir))
+}
+
 // countTarget is the number of emits of target t: the copies of every emit of t a package has.
 func countTarget(emits []*Emit, t Target) int {
 	n := 0

@@ -52,7 +52,7 @@ func targetDecoders(p *ir.Package, e *ir.Emit) string {
 			names = append(names, n.Decode, n.Parse)
 		}
 		var imports []string
-		for _, imp := range ir.TSImports(p) {
+		for _, imp := range ir.TSImports(p, e) {
 			imports = append(imports, imp.Alias)
 		}
 		return "decoders [" + strings.Join(names, " ") + "] imports [" + strings.Join(imports, " ") + "]"

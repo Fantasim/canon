@@ -156,8 +156,10 @@ func TestTSImportsSkipLetPathRefs(t *testing.T) {
 		if p.Name != lpImportAppPkg {
 			continue
 		}
-		if got := ir.TSImports(p); len(got) != 0 {
-			t.Errorf("%s imports %v, want nothing", p.Name, got)
+		for _, e := range p.Emits {
+			if got := ir.TSImports(p, e); e.Target == ir.TargetTS && len(got) != 0 {
+				t.Errorf("%s imports %v, want nothing", p.Name, got)
+			}
 		}
 		return
 	}

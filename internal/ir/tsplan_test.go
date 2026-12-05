@@ -56,7 +56,7 @@ func checkTSImports(t *testing.T, w *world, p *ir.Package, e *ir.Emit) int {
 		names = append(names, strings.Split(m[2], ", ")...)
 	}
 	aliases := map[string]bool{}
-	for _, imp := range ir.TSImports(p) {
+	for _, imp := range ir.TSImports(p, e) {
 		aliases[imp.Alias] = true
 	}
 	for _, name := range names {

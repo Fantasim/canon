@@ -56,7 +56,7 @@ func dumpForeign(b *strings.Builder, p *ir.Package, e *ir.Emit) {
 	default:
 		names := ir.TSModuleNames(p, e)
 		var aliases []string
-		for _, imp := range ir.TSImports(p) {
+		for _, imp := range ir.TSImports(p, e) {
 			aliases = append(aliases, fmt.Sprintf("%s=%s(reserved %v)", imp.Pkg, imp.Alias, names[imp.Alias]))
 		}
 		fmt.Fprintf(b, "  namespaces: %s\n", strings.Join(aliases, " "))

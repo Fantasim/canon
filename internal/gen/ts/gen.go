@@ -83,7 +83,7 @@ func newGen(p *ir.Package, e *ir.Emit) *gen {
 		g.names[name] = helperOrigin
 	}
 	g.aliases = map[string]bool{}
-	for _, imp := range ir.TSImports(p) {
+	for _, imp := range ir.TSImports(p, e) {
 		g.aliases[imp.Alias] = true
 	}
 	g.selectValues()

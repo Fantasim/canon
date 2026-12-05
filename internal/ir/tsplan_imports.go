@@ -16,10 +16,10 @@ type TSImport struct {
 // TSImportAlias is the namespace alias of package pkg in every TypeScript file: its path's segments joined by `_` (`game.core` gives game_core), with `_` added to a reserved word (`default` gives default_, CODEGEN.md §3.4).
 func TSImportAlias(pkg string) string { return tsEscape(strings.ReplaceAll(pkg, qnameSep, underscore)) }
 
-// TSImports are the packages a ts emit of p imports, one namespace each, in the order of p.Imports: those whose types the file reaches (tsReached), a decoded @text result's included (tsTextReached; CODEGEN.md §2.8, DECISIONS 279(b), 323, 363).
-func TSImports(p *Package) []TSImport {
+// TSImports are the packages ts emit e of p imports, one namespace each, in the order of p.Imports: those whose types the file reaches (tsReached), the @text results e decodes included (tsTextReached; CODEGEN.md §2.8, DECISIONS 279(b), 323, 363); another ts emit of p decodes for itself (DECISIONS 612).
+func TSImports(p *Package, e *Emit) []TSImport {
 	reached := map[string]bool{}
-	tsFileReached(p, func(t *TypeRef) {
+	tsFileReached(p, e, func(t *TypeRef) {
 		if t.Named != nil && PkgOf(t.Named) != p.Name {
 			reached[PkgOf(t.Named)] = true
 		}
@@ -38,11 +38,11 @@ func TSImports(p *Package) []TSImport {
 
 // declareImports declares each namespace alias the file imports, before the package's own names, so a name of the package meeting one is E8005 at that name's declaration (CODEGEN.md §3.5); imported names live in their namespace, never in the module's scope. In data and types mode it declares this file's own reader of each class of another package it reaches, read_<alias>_<T> (§2.8).
 func (pl *tsNamePlan) declareImports(mod *nameScope) {
-	for _, imp := range TSImports(pl.p) {
+	for _, imp := range TSImports(pl.p, pl.e) {
 		pl.declare(mod, imp.Alias, imp.Pkg, nil) // two packages giving one alias: E8005 at the emit (log-2026-10-06 "U1 rounds 3-5" 3)
 	}
 	named, indexed := map[Type]bool{}, map[string]bool{}
-	tsFileReached(pl.p, func(t *TypeRef) {
+	tsFileReached(pl.p, pl.e, func(t *TypeRef) {
 		pl.declareForeignIndex(mod, t.Ref, indexed)
 		pl.declareForeignEnumIndex(mod, t.Named, indexed)
 		if t.Named != nil && PkgOf(t.Named) != pl.p.Name && !named[t.Named] {
@@ -89,20 +89,16 @@ func (pl *tsNamePlan) declareForeignIndex(mod *nameScope, r *RefTarget, seen map
 	}
 }
 
-// tsFileReached is tsReached, then the results of the @text fns p's ts types-mode emit decodes (tsTextReached).
-func tsFileReached(p *Package, visit func(*TypeRef)) {
+// tsFileReached is tsReached, then the results of the @text fns ts emit e of p decodes (tsTextReached).
+func tsFileReached(p *Package, e *Emit, visit func(*TypeRef)) {
 	tsReached(p, visit)
-	tsTextReached(p, visit)
+	tsTextReached(p, e, visit)
 }
 
-// tsTextReached calls visit on every type the decoded @text results of p's ts types-mode emit hold, at any depth (DECISIONS 363): their readers name it. The emit's copies share mode and target; p is already the copy's view (CopyOf).
-func tsTextReached(p *Package, visit func(*TypeRef)) {
-	i := slices.IndexFunc(p.Emits, func(e *Emit) bool { return e.Target == TargetTS && e.Mode == ModeTypes })
-	if i < 0 {
-		return
-	}
+// tsTextReached calls visit on every type the decoded @text results of ts emit e hold, at any depth (DECISIONS 363): their readers name it. Only a types-mode emit decodes them (TextDecoded), never another emit of p beside it (DECISIONS 612); p is already the copy's view (CopyOf).
+func tsTextReached(p *Package, e *Emit, visit func(*TypeRef)) {
 	w := newWalker(nil, visit)
-	for _, fn := range TextDecoded(p, p.Emits[i]) {
+	for _, fn := range TextDecoded(p, e) {
 		t := TextResult(fn)
 		w.ref(&t)
 	}

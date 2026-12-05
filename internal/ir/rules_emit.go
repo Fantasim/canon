@@ -103,7 +103,7 @@ func emittedValues(u *unit) []*valueSite {
 
 func (v *valueSite) span() declSite { return declSite{file: v.obj.File(), node: v.decl.Name} }
 
-// checkImports is E8004: a package whose types this code emit uses has an emit of its target, `noEmit` otherwise, and for cpp, in the copy each copy of this emit uses, one that writes code, `definesOnly` otherwise (CODEGEN.md §2.8, DECISIONS 569 (D-CPPDEFINESONLY), 612), the packages it reaches through other packages' types included (DECISIONS 279(b), 323).
+// checkImports is E8004: a package whose types this code emit uses has an emit of its target, `noEmit` otherwise, and for cpp, in the copy each copy of this emit uses, one that writes code, `definesOnly` otherwise (CODEGEN.md §2.8, DECISIONS 569 (D-CPPDEFINESONLY), 612), and the copies of this emit use its copies in one mode, `copyModes` otherwise (DECISIONS 680), the packages it reaches through other packages' types included (DECISIONS 279(b), 323).
 func (s *stage) checkImports(u *unit, es *emitSite) {
 	for _, imp := range u.p.Imports {
 		first, used := u.importUse(imp.Name, es.e.Target)
@@ -113,6 +113,8 @@ func (s *stage) checkImports(u *unit, es *emitSite) {
 			u.report(diag.E8004.AtNoEmit(es.span(), first, imp.Name, targetWords[es.e.Target]))
 		case slices.ContainsFunc(u.copiesOf(es), func(c *emitSite) bool { return definesOnly(s.in.Project, imp.Emits, c.e) }):
 			u.report(diag.E8004.AtDefinesOnly(es.span(), first, imp.Name))
+		default:
+			s.checkCopyModes(u, es, imp)
 		}
 	}
 	if es.e.Target == TargetGo {
