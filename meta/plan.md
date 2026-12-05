@@ -357,14 +357,149 @@ questions are flagged for him, none blocking ([questions](handoff/2026-12-01-lou
 - v0.6: runtime values and messages, in Canon, as schema packages (types only; recommended in
   roadmap §9, Q1, waiting for Louis's yes).
 - Parked: N1 legacy C++ structs (Louis, 2026-10-31), N7 package moves, M7 `convert`.
-- Found while planning v0.5, owed and not scheduled: [ADR-0028 §17](decisions/0028-v05-binary-data.md) (total maps
-  `{E: T}!`, views of baked data and string views, cross-package key reads, lists of records as parameters, the
-  on-disk cache, MSVC, Windows, big-endian hosts, a real browser with Range requests, a bundler check).
+- Found while planning v0.5, owed and not scheduled ([ADR-0028 §12.1](decisions/0028-v05-binary-data.md) OWED rows and
+  §17; the run's own list is `owed-v050.md`). Trigger for every row of §17.3: §0's bar; a row met as a wrong verdict,
+  wrong generated code, a hang or a crash becomes a FIX unit the day it is met.
+
+**OWED rows of ADR-0028 §12.1 (row number, reason):**
+
+- Row 5: `canon::At`'s `T{}` fallback for an enum whose first member is not 0; reached only after a returning handler
+  on an already-signalled call, nothing computes with it.
+- Row 12: `if c {r.a} else {1.0 / 3.0}` stays E3008 (a refusal naming its way out, annotate); widening §6.4's join is a
+  language change with no consumer.
+- Row 18: clip shared buckets once at sharing time; quadratic only for keys sharing a hash, which `E3011` makes
+  unreachable (speed; robustness first).
+- Row 20: platform names beyond ISO C as a default namespace (576); documented limit, loud compile error, way out
+  `namespace`; the spec gets the sentence (S-7).
+- Row 23: `<atomic>`'s `ATOMIC_*` macros also break a namespace; implausible, same loud limit as row 20.
+- Row 37: `load.dir` skips links (W7115) on an FS without `EvalSymlinks`; API.md §2.2 requires the method, so no
+  conforming FS reaches it.
+- Row 59: which of two findings of an invalid collection literal comes first (`let xs: [Float32] = [f, h / 0.0]`);
+  no valid program differs.
+- Row 60: the checker has no internal-error channel (the settle pass's `orError`); reachable only by a checker bug,
+  fuzzers green.
+- Row 63: a `match` arm as a third place for a record result; a widening, no consumer.
+- Row 70: one combined way out for wrong stem plus wrong directory; a true refusal, each separate way out works.
+- Row 77: record-result code-mismatch and absent-sub-record messages differ per target; already specified per target
+  (CONFORMANCE §7.2), aligning moves three runtimes for no value.
+- Row 79: a `NoneLit` bound to a const before an optional exit check; correct output, bytes only.
+- Row 89: a `@ts(bigint)` fn does not entry-check a read past int64; only hand-built values exceed it (GEN-02 decoders
+  check widths).
+- Row 96 (UBSan half): UBSan on example conformance is manual; no release step runs it (§17).
+- Row 105: studio full reload; measured when the new studio exists (DECISIONS 191).
+- Row 106: `NoHook` filled for the import closure only; correct by construction (ADR-0021 §2.5, pinned).
+- Row 109: Source not compiled (70 `...FileFile` sites unmigrated), services' CI not run; Sovereign's sessions.
+- Row 112: Q1, runtime values as schema packages (v0.6); direction, waits for Louis's yes.
+- Row 120: a copy made before its source was marked invalid carries no mark (E4102); an extra finding on an
+  already-invalid value.
+- Row 125: pre-existing consumer `go vet` and `tsc` failures in the release's consumer compile; Sovereign's, the reply
+  restates them.
+- Row 121's kept limit (§12.4, D-KEPTLIMITS): shared dependent maps beyond D-REUSECHARGED's reach (no reuse in a
+  precomputed result's or kept literal's walk; steps charged per place, `E4401` from depth about 23); trigger: a real
+  or fuzzed input over 10 s or 1 GB of `check` there, or a real project reaching `E4401` on a valid shared tree.
+
+**ADR-0028 §17, one line per item:**
+
+- 17.1 Binary decoding of an opened coded id (§5 gap 2; X9): trigger v0.6's messages giving an open id a code-only state.
+- 17.1 `types` mode reading binary, encoders in generated code, a binary codec, a frame of tagged records (§10.6): v0.6,
+  schema packages (Q1); a record's bytes never depend on the file around them.
+- 17.1 Total maps `{E: T}!` (§5.14; flagged, default not in v0.5): a new type form (edit API, view model, checker); its
+  own design later.
+- 17.1 Go and C++ `embedded` over binary (§4 gap 2; row 114; A10): `E8019` `unbuilt` stays; trigger a consumer needing a
+  program to compile its data in.
+- 17.1 Views of baked data (§6.12, D-BAKEDVIEWS): trigger measured first-use copies past 10 MB or 50 ms CPU at `-O2`, or
+  a Canon string type in the C++ API (v0.6).
+- 17.1 C++ string views in loaded records (§6.5, D-CPPSTRINGS; flagged, default none): trigger the same string type (v0.6).
+- 17.1 Compression inside the format (§3; flagged, default none): transport or deploy-step split compresses; per-chunk
+  CRCs keep chunks verifiable.
+- 17.1 Chunk files and a SHA-256 per chunk (§10.6; A2): trigger measured CDN cache churn on a real browser deploy.
+- 17.1 A pruned field set per consumer (§10.6): refused as a knob; trigger a measured browser first load with over half
+  of one value's bytes unused, answered by records per audience, never a knob.
+- 17.1 An asset's content hash and size in data (§10.6): the baker's; trigger a hash no baker can join by logical id,
+  then a `load` form under roots, cost measured on 15,000 files.
+- 17.1 Runtime inputs in TypeScript, `E8104` (§10.6): DECISIONS 414 stands; trigger a TS consumer with a declared
+  environment and a spec for where it reads an input.
+- 17.1 `canon decode`'s cost (§4 gap 1): a full check of the selection (31 s for Sovereign); a types-only path parked.
+- 17.1 `E8155` `fileSize` found only by `canon build` (§4 gap 3): needs the encoded bytes; a 1 GiB file is not real.
+- 17.1 The fingerprint's cost at `ItemId` scale (§5 gap 9): about 300 KB of fingerprint text per value, not measured;
+  trigger the `ItemId` migration measuring stage E's `Schema` CPU and allocations first.
+- 17.1 Moving a lock from a `@codes` enum to a coded table (§5 gap 1) is by hand; the guide recipe has the reviewer
+  compare the deleted `enum` lines with the new `field` lines (N7 parked).
+- 17.2 ADR-0027 §24 line 2, key reads across packages and an entry's precomputed method in a key read (§11.2): trigger a
+  real formula a record parameter cannot express.
+- 17.2 Line 3, lists of records as parameters (§11.3): trigger an aggregate a caller cannot pass as per-field lists.
+- 17.2 Line 5, a `Float32` `pow` and a logical right shift (§11.5): trigger a formula needing per-step binary32
+  rounding, or packing code the masked form makes unreadable.
+- 17.2 Line 8, cutting foreign readers (§11.8): largest 101 lines (Go), 77 (C++) against a 750-line trigger, now a test
+  (RD-TRIGGERS); a failure opens the item in the next ADR.
+- 17.2 Line 9, exponential verification of invalid shared values (§11.9; 509, 513, D-KEPTLIMITS): trigger a real or
+  fuzzed input over 10 s or 1 GB of `check`; the value-size cap stays Louis's (195).
+- 17.2 Line 10, the map copy's `O(n^2)` memmove (§11.10): trigger a real site over 5 s of `check` CPU in the map copy
+  (CPU profile).
+- 17.2 Line 11, the on-disk cache (§11.11): parked; the scale bench is linear (§13).
+- 17.2 Line 12, stacked-layer carried keys judged against the source (§11.12, D-KEPTLIMITS): trigger a consumer refused
+  a rename under two or more active layers for this reason.
+- 17.2 Line 13, `TestResult.Manifest` (§11.13): trigger the cache's unit, which makes it the union of both runs.
+- 17.2 Line 14, header weight (§11.14): trigger generated headers above 50% of the summed preprocessed bytes; the
+  release re-measures (§16).
+- 17.2 Line 16, Windows spellings, MSVC at scale, real arm64, ppc64le, s390x, loong64 execution (§11.16): trigger CI
+  with those runners, or Louis installing `qemu-user-static` with binfmt (flagged, default no).
+- 17.2 Line 17, a bundler check of TypeScript output (§11.17): a new dev dependency, Louis's call (flagged, default not
+  taken); if yes, TS-BUNDLE.
+- 17.2 Line 18, parked speed items (§11.18; §13.8): unchanged, see 17.5.
+- 17.2 Line 19, dead `@cpp` configuration (§11.19; flagged, default no): trigger Louis's yes or a consumer reporting a
+  misleading ignored annotation; the rule then covers `@go`, `@ts`, `@cpp`.
+- 17.2 Line 22, the two documented limits of `canon test`'s two runs (§11.22): trigger the runs merging.
+- 17.3 The §12.1 OWED rows, listed above, with the row 121 limit and the one trigger.
+- 17.4 Gaps with defaults, §3: `canon-fp v2` texts of Vectors 8-10 hand-written, Vector 7 recomputed (`TestVectors`
+  decides); a keyed list keyed by a ref into a coded table not prototyped; zero-size lists not looked for in real data.
+- 17.4 §5: `features.ids.peer`'s unknown-key test needs hand-made JSON; two example coded tables
+  (`resource.vocab.eventTypes`, `guide.legacyport.weapons`) move their goldens at the upgrade.
+- 17.4 §6: the short-file per-chunk path not prototyped (`TestBinReadShortRows` under ASan); readers check repeats only
+  for a coded table's codes, `FindBy<F>` keeps the first row for other `@stable` fields.
+- 17.4 §7: the Go prototype lacks hooks, doc comments, `FindBy<F>`, maps and unions over non-`String` bases; its numbers
+  are lower bounds (GO-BIN-READ re-measures).
+- 17.4 §8: map, union, nested-table and lookup readers ran on vectors only (EX-BINARY covers three targets).
+- 17.4 §9: generated lookups take only enum and `Bool` parameters, so integer and ref domains are `binwire`'s alone;
+  `TestBinReaders` nightly cost estimated, may double.
+- 17.4 §10: the bench's JSON text is the `@text` form of an `ItemFile`-shaped record; B6's check (a) cannot be measured
+  before v0.5's `types` layout exists.
+- 17.4 §11: structured-parameter methods keep getter-typed parameters; C++ `-Wconversion` on line 1's `static_cast`
+  unchecked; line 20's keyed-list cascade and `load.dir` paths and large-project cost not probed.
+- 17.4 §12: rows 72, 85, 101 rest on the logs' reproductions; IR-DEFINESCPPBAKED's record-field case unprobed;
+  D-REUSECHARGED's prototype ran no `make check`, audit or `-race`; two spec sentences unconfirmed; row 122's two
+  examples may already be run elsewhere (EX-GOMOD checks first).
+- 17.4 §13: the cold-check +6% not located (over 10% at the release A/B is a bug); CPP-STDSCAN's gain not prototyped;
+  post-`go test` targets of `make check` not itemised.
+- 17.4 §15 (D-CONSTROOM): the audit judges a `var` block whole (10 literal-only specs in 6 blocks pass); judging per
+  spec is after v0.5, with Louis's Q1 (§12.20).
+- 17.5 The on-disk cache (Q3): the scale bench is linear (1x 7.34 s, 2x 15.05 s).
+- 17.5 Per-package parallelism and partial re-check; Lint, Graph and Refs each running their own pass; the merged Check
+  not kept on the snapshot; `evalAnalysis` never calling `KeptSelection`.
+- 17.5 GC tuning: raising GOGC trades about 1 GB RSS for about 20% CPU and breaks DECISIONS 553's 2.5 GB bound.
+- 17.5 `collide`'s name-only path for the existing targets (5.2 s, 7% of `check`): could give a wrong collision verdict.
+- 17.5 Cold `check` +6% and the LSP's cold first pass +7.6% against 0.3.0: under 10%, not located.
+- 17.5 The chain folding of GEN-TAUTOLOGY, about N^2 (400 operands 0.67 s): bounded by one expression's size.
+- 17.5 `canon test`'s second full check (about 2.1x `check`'s CPU): kept by DECISIONS 553.
+- 17.6 Not verified: MSVC (g++ 15 and clang++ 21 only); Windows (no CI; replacing a file a reader holds open); macOS
+  (vetted with `GOOS` only).
+- 17.6 Not verified: big-endian hosts (s390x; `TestNoHostByteOrder`, `TestBinRuntimeByteOrder` text scans only); real
+  arm64, ppc64le, loong64 execution (assembly scans).
+- 17.6 Not verified: a real browser, CDN, service worker, CORS `Range`, HTTP content coding (node 24 with a stubbed fetch
+  hook only); bundling (hand-checked with esbuild 0.27.3; TS-BUNDLE on Louis's yes).
+- 17.6 Not verified in planning: linearity (B7) in CPU and the build bound (B8) (the bench's first run measures; a miss
+  stops the unit); differential runs of coded-table rules, `$fns`, `armMismatch`, `domain`, `literal`; true dependent
+  tags in C++ on real data (`TestBinReadItemsShape`, `make realdata-binary`).
+- 17.6 Not verified: `$fns` in a real data file (Vector 7 alone); `Doc.Document()`, Go coded tables and TypeScript
+  `UInt64 @ts(bigint)` codes past 2^53 designed not prototyped; absolute times taken on a loaded machine.
 
 ## Later, deferred, passed and refused
 
 - Later, only if very secure: the on-disk cache (safe design in [log-2026-10-14](decisions/log-2026-10-14.md)).
   Louis, 2026-10-31: parked until v0.3's scale bench gives numbers.
+  Its unit also makes `canon test`'s manifest the union of its test run's and its warning run's inputs (`internal/build/tests.go:75` lists only the test run's today; nothing reads it until the cache does; ADR-0027 §20 row 22).
+- Foreign readers (DECISIONS 435's exemption): cut only when `TestForeignReaderTrigger` (run by `make realdata-compile`) finds one over 750 lines, or a class of more than 75 members is read across packages by a Go emit (ADR-0027 §16.4). 0.4.0: Go 101, C++ 77 lines.
+- Forward-declaring C++ headers (ADR-0026 §5): revisit when generated headers pass 50% of the generated translation units' preprocessed bytes (`clang++ -std=c++20 -E`); 0.4.0: 20.3%, 22.0% without nlohmann.
 - Deferred: F21 warm re-check on entry add/remove; F22 streaming JSON reader; Go/C++ `embedded`.
 - Passed (robustness first): per-entry re-check, stage-E memo, per-package parallelism.
 - Refused: F20 per-field `@json(codes)` (for good), N4 new wire forms, entry isolation,
