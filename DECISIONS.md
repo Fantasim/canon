@@ -4533,7 +4533,8 @@ round 2", "PS1 review", "PS2 round 2"):
      §8.1, §8.3; SPEC §15.4).** Every `Object.freeze`, `canonFreeze`, `canonList`, `canonTable`,
      `canonIndex`, `new CanonMap` and `new Map` that builds a module-level value is preceded by
      `/*#__PURE__*/ `, each call of a chain separately (a decoder's returned value is not). A
-     generated module has no top-level expression statement and builds only immutable data. Reason:
+     generated module has no top-level expression statement and builds only immutable data.
+     [amended by 631: `new WeakMap` joins the list; the decoders' private lookup caches] Reason:
      bundlers keep a top-level call they cannot prove pure, so a program that imported one constant
      of a generated module shipped every table of it (Sovereign's admin: 336 KB for 842 bytes of
      use); a mark covers its call and not its arguments, and esbuild and Rolldown do not know
