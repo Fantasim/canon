@@ -2,10 +2,11 @@ package catalog
 
 // Catalog is spec/ERRORS.md read and validated: the input of the generator.
 type Catalog struct {
-	Codes    []Code // in document order
-	ArgTypes []ArgType
-	Kinds    []Kind
-	Runtime  []RuntimeText
+	Codes     []Code // in document order
+	ArgTypes  []ArgType
+	Kinds     []Kind
+	Runtime   []RuntimeText
+	BinTSOnly []string
 }
 
 // Code is one codes row with its message rows.

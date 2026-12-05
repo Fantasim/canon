@@ -31,14 +31,15 @@ type genConst struct {
 type genDef struct {
 	Index                        int
 	Code, Severity, Package, Doc string
-	Runtime                      bool
+	Runtime, Texts               bool
 	Variants                     []genVariant
 }
 
 type genVariant struct {
-	Index                        int
-	Name, Method, Quoted, Source string
-	Args                         []genArg
+	Index                    int
+	Name, Method, TextMethod string
+	Quoted, Source           string
+	Args                     []genArg
 }
 
 type genArg struct {
@@ -100,10 +101,11 @@ func (c *Catalog) genDef(index int, code Code, goTypes map[string]genConst) genD
 	d := genDef{
 		Index: index, Code: code.ID, Severity: upperFirst(code.Severity), Package: code.Package,
 		Doc: fmt.Sprintf(fmtCodeDoc, code.ID, code.Meaning, code.Owner), Runtime: code.Severity == severityRuntime,
+		Texts: code.ID == binCode,
 	}
 	for i, m := range code.Messages {
 		gv := genVariant{
-			Index: i, Name: m.Variant, Method: constructorPrefix + upperFirst(m.Variant),
+			Index: i, Name: m.Variant, Method: constructorPrefix + upperFirst(m.Variant), TextMethod: textPrefix + upperFirst(m.Variant),
 			Quoted: strconv.Quote(m.Template), Source: m.Template,
 		}
 		for _, a := range m.Args {

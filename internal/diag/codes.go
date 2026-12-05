@@ -8544,6 +8544,337 @@ func (codeE8154) AtFetchLength(span source.Span, file string, start int64, end i
 	return newBuilder(&Registry[297], 64, span, file, start, end, got)
 }
 
+// TextNotData renders: {file}: not a Canon binary data file; give the reader a file canon build writes for emit bin
+func (codeE8154) TextNotData(file string) string {
+	return renderText(&Registry[297], 0, file)
+}
+
+// TextVersion renders: {file}: binary data format canon-bin/{version}; this reader reads canon-bin/1: rebuild the file and the reader with one compiler
+func (codeE8154) TextVersion(file string, version int64) string {
+	return renderText(&Registry[297], 1, file, version)
+}
+
+// TextLength renders: {file}: {n} bytes is no binary data file's length (a multiple of 8, at most 1073741824); rebuild or re-fetch the file
+func (codeE8154) TextLength(file string, n int64) string {
+	return renderText(&Registry[297], 2, file, n)
+}
+
+// TextHeadSize renders: {file}: byte 16: head size {size} is not a multiple of 8 from 32 to the file's length; rebuild or re-fetch the file
+func (codeE8154) TextHeadSize(file string, size int64) string {
+	return renderText(&Registry[297], 3, file, size)
+}
+
+// TextHeadChecksum renders: {file}: byte {offset}: the head's checksum does not match; rebuild or re-fetch the file
+func (codeE8154) TextHeadChecksum(file string, offset int64) string {
+	return renderText(&Registry[297], 4, file, offset)
+}
+
+// TextSchemaLength renders: {file}: byte 24: a schema identifier of {length} bytes does not fit; rebuild or re-fetch the file
+func (codeE8154) TextSchemaLength(file string, length int64) string {
+	return renderText(&Registry[297], 5, file, length)
+}
+
+// TextSchemaForm renders: {file}: byte 26: the schema identifier is malformed; rebuild or re-fetch the file
+func (codeE8154) TextSchemaForm(file string) string {
+	return renderText(&Registry[297], 6, file)
+}
+
+// TextSchema renders: {file}: built from schema {got}, this binary expects {want}. Rebuild the data or deploy the matching binary
+func (codeE8154) TextSchema(file string, got string, want string) string {
+	return renderText(&Registry[297], 7, file, got, want)
+}
+
+// TextNoValue renders: {file}: {schema} is the schema of no value an emit bin of the selected packages writes: select the package that emits it, or rebuild the file
+func (codeE8154) TextNoValue(file string, schema string) string {
+	return renderText(&Registry[297], 8, file, schema)
+}
+
+// TextKind renders: {file}: byte 12: kind {got} where its schema has kind {want}; rebuild or re-fetch the file
+func (codeE8154) TextKind(file string, got int64, want int64) string {
+	return renderText(&Registry[297], 9, file, got, want)
+}
+
+// TextFlags renders: {file}: byte 13: flags {got} where its schema has flags {want}; rebuild or re-fetch the file
+func (codeE8154) TextFlags(file string, got int64, want int64) string {
+	return renderText(&Registry[297], 10, file, got, want)
+}
+
+// TextReserved renders: {file}: byte {offset}: a reserved byte is not 0; rebuild or re-fetch the file
+func (codeE8154) TextReserved(file string, offset int64) string {
+	return renderText(&Registry[297], 11, file, offset)
+}
+
+// TextRowCount renders: {file}: byte 20: row count {count} is not 1 for a value file, or is past 16777215; rebuild or re-fetch the file
+func (codeE8154) TextRowCount(file string, count int64) string {
+	return renderText(&Registry[297], 12, file, count)
+}
+
+// TextPadding renders: {file}: byte {offset}: padding is not zero; rebuild or re-fetch the file
+func (codeE8154) TextPadding(file string, offset int64) string {
+	return renderText(&Registry[297], 13, file, offset)
+}
+
+// TextSection renders: {file}: byte {offset}: the {section} runs past the head; rebuild or re-fetch the file
+func (codeE8154) TextSection(file string, offset int64, section Kind) string {
+	return renderText(&Registry[297], 14, file, offset, section)
+}
+
+// TextChunkEnd renders: {file}: byte {offset}: the end of chunk {chunk} does not increase, is not a multiple of 8, or is past the file; rebuild or re-fetch the file
+func (codeE8154) TextChunkEnd(file string, offset int64, chunk int64) string {
+	return renderText(&Registry[297], 15, file, offset, chunk)
+}
+
+// TextTrailing renders: {file}: byte {offset}: bytes follow the last chunk; rebuild or re-fetch the file
+func (codeE8154) TextTrailing(file string, offset int64) string {
+	return renderText(&Registry[297], 16, file, offset)
+}
+
+// TextKeyEnd renders: {file}: byte {offset}: the end of key {row} decreases or is past the head; rebuild or re-fetch the file
+func (codeE8154) TextKeyEnd(file string, offset int64, row int64) string {
+	return renderText(&Registry[297], 17, file, offset, row)
+}
+
+// TextKeyText renders: {file}: byte {offset}: key {row} is not UTF-8; rebuild or re-fetch the file
+func (codeE8154) TextKeyText(file string, offset int64, row int64) string {
+	return renderText(&Registry[297], 18, file, offset, row)
+}
+
+// TextKeyRange renders: {file}: byte {offset}: key {row} is outside its key type; rebuild or re-fetch the file
+func (codeE8154) TextKeyRange(file string, offset int64, row int64) string {
+	return renderText(&Registry[297], 19, file, offset, row)
+}
+
+// TextKeyCode renders: {file}: byte {offset}: key {row}: unknown value {code}; rebuild the data or regenerate the reader
+func (codeE8154) TextKeyCode(file string, offset int64, row int64, code string) string {
+	return renderText(&Registry[297], 20, file, offset, row, code)
+}
+
+// TextOrder renders: {file}: byte {offset}: the order is not a permutation of the rows; rebuild or re-fetch the file
+func (codeE8154) TextOrder(file string, offset int64) string {
+	return renderText(&Registry[297], 21, file, offset)
+}
+
+// TextKeyTwice renders: {file}: byte {offset}: rows {a} and {b} have one key; rebuild or re-fetch the file
+func (codeE8154) TextKeyTwice(file string, offset int64, a int64, b int64) string {
+	return renderText(&Registry[297], 22, file, offset, a, b)
+}
+
+// TextKeySort renders: {file}: byte {offset}: the keys do not increase along the order; rebuild or re-fetch the file
+func (codeE8154) TextKeySort(file string, offset int64) string {
+	return renderText(&Registry[297], 23, file, offset)
+}
+
+// TextNoRow renders: {file}: no row for {key}; rebuild the data or regenerate the reader
+func (codeE8154) TextNoRow(file string, key string) string {
+	return renderText(&Registry[297], 24, file, key)
+}
+
+// TextBitSet renders: {file}: byte {offset}: a bit past the end of a bit set is set; rebuild or re-fetch the file
+func (codeE8154) TextBitSet(file string, offset int64) string {
+	return renderText(&Registry[297], 25, file, offset)
+}
+
+// TextHeadEnd renders: {file}: byte {offset}: the head holds bytes after its last section; rebuild or re-fetch the file
+func (codeE8154) TextHeadEnd(file string, offset int64) string {
+	return renderText(&Registry[297], 26, file, offset)
+}
+
+// TextChunkChecksum renders: {file}: byte {offset}: the checksum of chunk {chunk} does not match; rebuild or re-fetch the file
+func (codeE8154) TextChunkChecksum(file string, offset int64, chunk int64) string {
+	return renderText(&Registry[297], 27, file, offset, chunk)
+}
+
+// TextRowEnd renders: {file}: byte {offset}: the end of row {row} decreases or is past its chunk; rebuild or re-fetch the file
+func (codeE8154) TextRowEnd(file string, offset int64, row int64) string {
+	return renderText(&Registry[297], 28, file, offset, row)
+}
+
+// TextChunkLength renders: {file}: byte {offset}: chunk {chunk} holds bytes after its padding; rebuild or re-fetch the file
+func (codeE8154) TextChunkLength(file string, offset int64, chunk int64) string {
+	return renderText(&Registry[297], 29, file, offset, chunk)
+}
+
+// TextTruncated renders: {file}: byte {offset}: a value runs past the end of its row; rebuild or re-fetch the file
+func (codeE8154) TextTruncated(file string, offset int64) string {
+	return renderText(&Registry[297], 30, file, offset)
+}
+
+// TextVarintLong renders: {file}: byte {offset}: a varint is longer than 10 bytes or past 2^64 - 1; rebuild or re-fetch the file
+func (codeE8154) TextVarintLong(file string, offset int64) string {
+	return renderText(&Registry[297], 31, file, offset)
+}
+
+// TextVarintPadded renders: {file}: byte {offset}: a varint is not minimal; rebuild or re-fetch the file
+func (codeE8154) TextVarintPadded(file string, offset int64) string {
+	return renderText(&Registry[297], 32, file, offset)
+}
+
+// TextIntRange renders: {file}: byte {offset}: an integer outside {typ}; rebuild or re-fetch the file
+func (codeE8154) TextIntRange(file string, offset int64, typ TypeArg) string {
+	return renderText(&Registry[297], 33, file, offset, typ)
+}
+
+// TextBoolByte renders: {file}: byte {offset}: a Bool or presence byte is {got}, not 0 or 1; rebuild or re-fetch the file
+func (codeE8154) TextBoolByte(file string, offset int64, got int64) string {
+	return renderText(&Registry[297], 34, file, offset, got)
+}
+
+// TextFloat renders: {file}: byte {offset}: a float is NaN, infinite or negative zero; rebuild or re-fetch the file
+func (codeE8154) TextFloat(file string, offset int64) string {
+	return renderText(&Registry[297], 35, file, offset)
+}
+
+// TextUtf8 renders: {file}: byte {offset}: a string is not UTF-8; rebuild or re-fetch the file
+func (codeE8154) TextUtf8(file string, offset int64) string {
+	return renderText(&Registry[297], 36, file, offset)
+}
+
+// TextAbsentBit renders: {file}: byte {offset}: the value bit of an absent Bool is set; rebuild or re-fetch the file
+func (codeE8154) TextAbsentBit(file string, offset int64) string {
+	return renderText(&Registry[297], 37, file, offset)
+}
+
+// TextMember renders: {file}: byte {offset}: ordinal {got} names no member of {typ}; rebuild or re-fetch the file
+func (codeE8154) TextMember(file string, offset int64, got int64, typ TypeArg) string {
+	return renderText(&Registry[297], 38, file, offset, got, typ)
+}
+
+// TextCase renders: {file}: byte {offset}: ordinal {got} names no case of {typ}; rebuild or re-fetch the file
+func (codeE8154) TextCase(file string, offset int64, got int64, typ TypeArg) string {
+	return renderText(&Registry[297], 39, file, offset, got, typ)
+}
+
+// TextSelector renders: {file}: byte {offset}: selector {got} names no literal of {typ}; rebuild or re-fetch the file
+func (codeE8154) TextSelector(file string, offset int64, got int64, typ TypeArg) string {
+	return renderText(&Registry[297], 40, file, offset, got, typ)
+}
+
+// TextArm renders: {file}: byte {offset}: ordinal {got} names no arm of {typ} that holds a value; rebuild or re-fetch the file
+func (codeE8154) TextArm(file string, offset int64, got int64, typ TypeArg) string {
+	return renderText(&Registry[297], 41, file, offset, got, typ)
+}
+
+// TextLiteral renders: {file}: byte {offset}: a {typ} value equal to one of its literals is written as its base; rebuild or re-fetch the file
+func (codeE8154) TextLiteral(file string, offset int64, typ TypeArg) string {
+	return renderText(&Registry[297], 42, file, offset, typ)
+}
+
+// TextBitsMask renders: {file}: byte {offset}: a bits mask holds a bit no member's code holds, or is past 2^63 - 1; rebuild or re-fetch the file
+func (codeE8154) TextBitsMask(file string, offset int64) string {
+	return renderText(&Registry[297], 43, file, offset)
+}
+
+// TextCount renders: {file}: byte {offset}: a count past 16777215 or the bytes left in its row; rebuild or re-fetch the file
+func (codeE8154) TextCount(file string, offset int64) string {
+	return renderText(&Registry[297], 44, file, offset)
+}
+
+// TextCells renders: {file}: byte {offset}: a lookup of more than 8192 cells; rebuild or re-fetch the file
+func (codeE8154) TextCells(file string, offset int64) string {
+	return renderText(&Registry[297], 45, file, offset)
+}
+
+// TextKeyRepeat renders: {file}: byte {offset}: a key repeats in its map, table or keyed list; rebuild or re-fetch the file
+func (codeE8154) TextKeyRepeat(file string, offset int64) string {
+	return renderText(&Registry[297], 46, file, offset)
+}
+
+// TextDepth renders: {file}: byte {offset}: data nests deeper than 512 levels; rebuild or re-fetch the file
+func (codeE8154) TextDepth(file string, offset int64) string {
+	return renderText(&Registry[297], 47, file, offset)
+}
+
+// TextRowLength renders: {file}: byte {offset}: row {row} holds bytes after its value; rebuild or re-fetch the file
+func (codeE8154) TextRowLength(file string, offset int64, row int64) string {
+	return renderText(&Registry[297], 48, file, offset, row)
+}
+
+// TextKeyField renders: {file}: byte {offset}: the key field of row {row} differs from its key in the head; rebuild or re-fetch the file
+func (codeE8154) TextKeyField(file string, offset int64, row int64) string {
+	return renderText(&Registry[297], 49, file, offset, row)
+}
+
+// TextCodeField renders: {file}: byte {offset}: the code field of row {row} differs from its code in the head; rebuild or re-fetch the file
+func (codeE8154) TextCodeField(file string, offset int64, row int64) string {
+	return renderText(&Registry[297], 50, file, offset, row)
+}
+
+// TextArmMismatch renders: {file}: byte {offset}: {site}: the arm differs from its discriminant {want}; rebuild or re-fetch the file
+func (codeE8154) TextArmMismatch(file string, offset int64, site string, want string) string {
+	return renderText(&Registry[297], 51, file, offset, site, want)
+}
+
+// TextUnknownValue renders: {file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader
+func (codeE8154) TextUnknownValue(file string, offset int64, site string, key string) string {
+	return renderText(&Registry[297], 52, file, offset, site, key)
+}
+
+// TextNoEntry renders: {file}: byte {offset}: {site}: no entry {key}; rebuild the data
+func (codeE8154) TextNoEntry(file string, offset int64, site string, key string) string {
+	return renderText(&Registry[297], 53, file, offset, site, key)
+}
+
+// TextDomain renders: {file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader
+func (codeE8154) TextDomain(file string, offset int64, site string) string {
+	return renderText(&Registry[297], 54, file, offset, site)
+}
+
+// TextDomainOrder renders: {file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file
+func (codeE8154) TextDomainOrder(file string, offset int64, site string) string {
+	return renderText(&Registry[297], 55, file, offset, site)
+}
+
+// TextValue renders: {file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data
+func (codeE8154) TextValue(file string, offset int64, site string, bound string) string {
+	return renderText(&Registry[297], 56, file, offset, site, bound)
+}
+
+// TextByteLength renders: {file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data
+func (codeE8154) TextByteLength(file string, offset int64, site string, bound string) string {
+	return renderText(&Registry[297], 57, file, offset, site, bound)
+}
+
+// TextElementCount renders: {file}: byte {offset}: {site}: expected an element count in {bound}; rebuild the data
+func (codeE8154) TextElementCount(file string, offset int64, site string, bound string) string {
+	return renderText(&Registry[297], 58, file, offset, site, bound)
+}
+
+// TextTsUnsafe renders: {file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader
+func (codeE8154) TextTsUnsafe(file string, offset int64, site string) string {
+	return renderText(&Registry[297], 59, file, offset, site)
+}
+
+// TextNotAttached renders: {file}: chunk {chunk} (bytes {start} to {end}) is not attached: fetch those bytes and attach({chunk}, bytes) them, or await load(fetchRange) first
+func (codeE8154) TextNotAttached(file string, chunk int64, start int64, end int64) string {
+	return renderText(&Registry[297], 60, file, chunk, start, end)
+}
+
+// TextAttachLength renders: {file}: chunk {chunk} is {size} bytes, and attach was given {got}: give it exactly rangeOf({chunk}) of the file, uncompressed
+func (codeE8154) TextAttachLength(file string, chunk int64, size int64, got int64) string {
+	return renderText(&Registry[297], 61, file, chunk, size, got)
+}
+
+// TextHeadShort renders: {file}: the head is {size} bytes, and open was given {got}: give it at least canonHeadSize(bytes) bytes from the start of the file
+func (codeE8154) TextHeadShort(file string, size int64, got int64) string {
+	return renderText(&Registry[297], 62, file, size, got)
+}
+
+// TextWholeFile renders: {file}: open reads a value from its whole file, {size} bytes, and was given {got}: give it the whole file
+func (codeE8154) TextWholeFile(file string, size int64, got int64) string {
+	return renderText(&Registry[297], 63, file, size, got)
+}
+
+// TextFetchLength renders: {file}: fetchRange({start}, {end}) gave {got} bytes: serve the file with Range requests and no content coding, or split it at deploy
+func (codeE8154) TextFetchLength(file string, start int64, end int64, got int64) string {
+	return renderText(&Registry[297], 64, file, start, end, got)
+}
+
+// AtVariant builds the finding of the variant named variant from its arguments in order, with no
+// span; an unknown name or wrong arguments are an error wrapping errVariant.
+func (codeE8154) AtVariant(variant string, args ...any) (*Builder, error) {
+	return atVariant(&Registry[297], variant, args)
+}
+
 // E8155: a value past a limit of the binary encoding: file size, element count, nesting, schema identifier length (BINARY.md §5.3, §7).
 var E8155 codeE8155
 

@@ -92,3 +92,30 @@ func TestUsageErrors(t *testing.T) {
 }
 
 const dirPermForTest = 0o700
+
+// ERRORS.md §2.1: a binary refusal call holding a non-E8154 text refuses; a text defining none is skipped.
+func TestRuntimeCheckOfBinaryTexts(t *testing.T) {
+	cases := map[string]struct {
+		text string
+		code int
+	}{
+		"not a template": {`func binFail(s string) {}; var _ = binFail("boom")`, exitFail},
+		"no definition":  {`func other() { emit("boom") }`, exitOK},
+	}
+	for _, name := range slices.Sorted(maps.Keys(cases)) {
+		c := cases[name]
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			dir := filepath.Join(root, "go", "runtime")
+			if err := os.MkdirAll(dir, dirPermForTest); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "rt.go.txt"), []byte(c.text), filePerm); err != nil {
+				t.Fatal(err)
+			}
+			if code := run(args(t.TempDir(), "-runtime", root), io.Discard); code != c.code {
+				t.Errorf("exit %d, want %d", code, c.code)
+			}
+		})
+	}
+}

@@ -125,12 +125,42 @@ var (
 	reRuntimeCall      = regexp.MustCompile(`^(?:Fail|OnEvalError|canonFail)\(\s*"([EW][0-9]{4})"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)`)
 )
 
+// The binary data readers' refusal texts (ERRORS.md §1.6, §2.1).
+const (
+	binCode        = "E8154"
+	binSiteArg     = "site"
+	binNoValue     = "noValue"
+	binScopeQual   = "::"
+	literalQuotes  = "\"`'"
+	locEnd         = 1
+	locNameStart   = 2
+	locNameEnd     = 3
+	callOpen       = '('
+	callClose      = ')'
+	constantPrefix = "k"
+	fmtBinLiteral  = "%w: %s:%d: a refusal call or text constant holds %q, which is no %s template"
+	fmtBinMissing  = "%w: %s: the helper defines %s and misses %s of ERRORS.md §1.6: %s"
+	fmtBinExtra    = "%w: %s: the helper defines %s and holds %s, which ERRORS.md §1.6 does not give it: %s"
+)
+
+var (
+	reBinCall    = regexp.MustCompile(`\b(?:binFail|canon::bin::Fail|canonBinFail)\s*\(`)
+	reBinConst   = regexp.MustCompile(`\bk([A-Z][A-Za-z0-9]*)\s*(?:\[\s*\])?\s*=\s*`)
+	reGoBinDef   = regexp.MustCompile(`\bfunc\s+binFail\s*\(`)
+	reTsBinDef   = regexp.MustCompile(`\b(?:function\s+canonBinFail\s*\(|(?:const|let)\s+canonBinFail\s*=)`)
+	reCppBinDef  = regexp.MustCompile(`\bvoid\s+(?:canon::bin::)?Fail\s*\(`)
+	reCppBinNS   = regexp.MustCompile(`\bnamespace\s+(?:canon::)?bin\b|\bvoid\s+canon::bin::Fail\b`)
+	reBinTSOnly  = regexp.MustCompile(`five TypeScript-only variants\s+\(([^)]*)\)`)
+	reBinVariant = regexp.MustCompile("`([a-z][A-Za-z0-9]*)`")
+)
+
 // Generated names.
 const (
 	argTypePrefix     = "ArgType"
 	kindPrefix        = "Kind"
 	samplePrefix      = "sample"
 	constructorPrefix = "At"
+	textPrefix        = "Text"
 	diagQualifier     = "diag."
 	fmtCodeDoc        = "%s: %s (%s)."
 )
@@ -266,7 +296,20 @@ func (code{{$d.Code}}) Def() *Def { return &Registry[{{$d.Index}}] }
 func (code{{$d.Code}}) {{$v.Method}}(span source.Span{{range $v.Args}}, {{.Name}} {{.GoType}}{{end}}) *Builder {
 	return newBuilder(&Registry[{{$d.Index}}], {{$v.Index}}, span{{range $v.Args}}, {{.Name}}{{end}})
 }
-{{end}}{{end}}{{end}}`
+{{end}}{{end}}
+{{- if $d.Texts}}
+{{range $v := $d.Variants}}
+// {{$v.TextMethod}} renders: {{$v.Source}}
+func (code{{$d.Code}}) {{$v.TextMethod}}({{range $i, $a := $v.Args}}{{if $i}}, {{end}}{{$a.Name}} {{$a.GoType}}{{end}}) string {
+	return renderText(&Registry[{{$d.Index}}], {{$v.Index}}{{range $v.Args}}, {{.Name}}{{end}})
+}
+{{end}}
+// AtVariant builds the finding of the variant named variant from its arguments in order, with no
+// span; an unknown name or wrong arguments are an error wrapping errVariant.
+func (code{{$d.Code}}) AtVariant(variant string, args ...any) (*Builder, error) {
+	return atVariant(&Registry[{{$d.Index}}], variant, args)
+}
+{{end}}{{end}}`
 
 const constructedTemplate = generatedHeader + `
 // constructed holds one builder per reported message, in Registry order, each built by its

@@ -26,7 +26,7 @@ func (c *Catalog) CheckRuntime(fsys fs.FS) error {
 		if err != nil {
 			return fmt.Errorf("%w: %s: %w", errRuntime, p, err)
 		}
-		errs = append(errs, checkRuntimeText(p, string(data), allowed))
+		errs = append(errs, checkRuntimeText(p, string(data), allowed), c.checkBinText(p, string(data)))
 		return nil
 	})
 	return errors.Join(append(errs, walkErr)...)
@@ -37,6 +37,9 @@ func checkRuntimeText(name, text string, allowed map[RuntimeText]bool) error {
 	var errs []error
 	for i, line := range strings.Split(text, lineBreak) {
 		for _, loc := range reRuntimeCallStart.FindAllStringIndex(line, allMatches) {
+			if loc[0] >= len(binScopeQual) && line[loc[0]-len(binScopeQual):loc[0]] == binScopeQual {
+				continue
+			}
 			m := reRuntimeCall.FindStringSubmatch(line[loc[0]:])
 			if m == nil {
 				errs = append(errs, fmt.Errorf("%w: %s:%d: a signalling call must pass a code and a text literal", errRuntime, name, i+1))
