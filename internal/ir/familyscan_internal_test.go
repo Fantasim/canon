@@ -64,9 +64,13 @@ func TestFamilyScanAllocs(t *testing.T) {
 func TestFamilyDeclaredEqualsTheFullScan(t *testing.T) {
 	const plans, count, spread, maxConsts = 200, 5000, 20, 6
 	rng := rand.New(rand.NewPCG(566, 1))
+	temps := 0
 	for i := range plans {
 		pl := familyScanPlan(rng.IntN(maxConsts))
 		pl.e.Mode = []Mode{ModeBaked, ModeTypes}[rng.IntN(2)]
+		if rng.IntN(2) == 0 {
+			pl.p.Fns = append(pl.p.Fns, &ExportFn{Kind: FnTranslated})
+		}
 		prefixes := []string{cppBuild, cppBulkPrefix, cppNestedIndex, cppTempPrefix, "x"}
 		for _, f := range pl.families() {
 			prefixes = append(prefixes, f.prefix)
@@ -79,17 +83,27 @@ func TestFamilyDeclaredEqualsTheFullScan(t *testing.T) {
 			}
 		}
 		s := stageOf(names)
-		if got, want := s.familyDeclared(pl), fullFamilyScan(s, pl); !slices.Equal(got, want) {
+		got, want := s.familyDeclared(pl), fullFamilyScan(s, pl)
+		if !slices.Equal(got, want) {
 			t.Fatalf("plan %d: familyDeclared = %v, want %v", i, got, want)
 		}
+		for _, d := range got {
+			if strings.HasPrefix(d.name, cppTempPrefix) && numbered(d.name, cppTempPrefix) {
+				temps++
+			}
+		}
 	}
+	if temps == 0 {
+		t.Error("no random plan found a t<N> temporary among the declared names")
+	}
+	t.Logf("t<N> matches over the %d plans: %d", plans, temps)
 }
 
 // TestPrefixedIsTheRunOfThePrefix is DECISIONS 566, ADR-0028 §13.1: prefixed returns exactly the names carrying the prefix, as a sub-slice of the sorted names, for prefixes of one another, a prefix ending in a digit, the empty prefix and a prefix above every name.
 func TestPrefixedIsTheRunOfThePrefix(t *testing.T) {
-	const filler = 34000
+	const total = 34631
 	names := []string{"kBulk", "kBulk0", "kBulk00", "kBulk1x", "kBulk9", "kBulkA", "Build", "Build12", "Buil", "kBul", "kBulj"}
-	for i := range filler {
+	for i := 0; len(names) < total; i++ {
 		names = append(names, "Z_"+strconv.Itoa(i))
 	}
 	slices.Sort(names)
