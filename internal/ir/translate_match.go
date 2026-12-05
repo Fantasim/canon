@@ -108,10 +108,10 @@ func (t *translator) boolLowerExpr(v PExpr, ty TypeRef, then, els, absent *Match
 	return t.bindOnce(v, lower)
 }
 
-// boolLower is a match statement on the Bool or Bool? v, each arm's block written once (CODEGEN.md §5.10; DECISIONS 653), as boolLowerExpr: an arm covering every value is its statements in place, the names it declares renamed (inline); a refused v takes both branches of the test.
+// boolLower is a match statement on the Bool or Bool? v, each arm's block written once (CODEGEN.md §5.10; DECISIONS 653), as boolLowerExpr: an arm covering every value is its statements in place, a name it declares that would clash renamed (inline); a refused v is no statement.
 func (t *translator) boolLower(v PExpr, then, els, absent *MatchArm) Stmt {
 	whole := then == els && (absent == nil || absent == then)
-	if absent == nil && (!whole || v == nil) {
+	if absent == nil && !whole {
 		return &IfStmt{Cond: v, Then: then.Body, Else: els.Body}
 	}
 	if v == nil {
@@ -150,7 +150,7 @@ func distinct(then, els, absent *MatchArm) bool {
 	return absent != nil && absent != then && absent != els && then != els
 }
 
-// inline writes the statements of b where the statement that holds it stands, the names b declares renamed (renameDecls): all but the last before it, as a bound operand is (bindStmt), and the last as that statement; nil for none.
+// inline writes the statements of b where the statement that holds it stands, a name b declares that would clash there renamed (renameDecls): all but the last before it, as a bound operand is (bindStmt), and the last as that statement; nil for none.
 func (t *translator) inline(b *Block) Stmt {
 	if b != nil {
 		t.renameDecls(b)

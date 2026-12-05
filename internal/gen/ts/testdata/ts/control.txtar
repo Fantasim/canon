@@ -2074,8 +2074,8 @@ export function shared(x: number): number {
   let y: number = x;
   const opt1 = x > 0;
   void opt1;
-  const opt2 = canonMul(x, 2);
-  y = opt2;
+  const z = canonMul(x, 2);
+  y = z;
   return y;
 }
 

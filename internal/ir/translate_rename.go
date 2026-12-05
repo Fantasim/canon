@@ -1,23 +1,60 @@
 package ir
 
-import "maps"
+import (
+	"maps"
+	"slices"
+
+	"github.com/fantasim/canonlang/internal/syntax"
+)
 
 // renames maps a name an inlined arm declares to the fresh name it takes, for the uses that declaration scopes.
 type renames map[string]string
 
-// renameDecls gives each let or var of a name of the fn's declaration at b's top level a fresh name (bindName), rewriting every use it scopes: the statements after it, but no scope that declares the name again. b's statements then stand in the enclosing block, which may hold that name, and still mean what they did (CODEGEN.md §5.10; DECISIONS 653; TYPES.md §3.4's shadowing).
+// renameDecls gives each let or var at b's top level whose name clashes once b's statements stand in the enclosing block (clashNames) a fresh name (bindName), rewriting every use it scopes: the statements after it, but no scope that declares the name again; every other name stays the Canon one (CODEGEN.md §3.3, §5.10; DECISIONS 653; TYPES.md §3.4's shadowing). A b declaring no such name is not walked.
 func (t *translator) renameDecls(b *Block) {
-	if t.names == nil {
-		t.names = t.fnNames()
+	if t.clashes == nil {
+		t.clashes = t.clashNames()
+	}
+	if !slices.ContainsFunc(b.Stmts, func(s Stmt) bool { return t.clashes[declName(s)] }) {
+		return
 	}
 	r := renames{}
 	for _, s := range b.Stmts {
 		r.stmt(s)
-		if name := declName(s); name != "" && t.names[name] {
+		if name := declName(s); t.clashes[name] {
 			r[name] = t.bindName()
 			setDeclName(s, r[name])
 		}
 	}
+}
+
+// clashNames are the names an inlined declaration may meet in its enclosing block: a parameter's, and one the fn's source declares more than once (a let, a var, a loop variable or a parameter).
+func (t *translator) clashNames() map[string]bool {
+	seen, out := map[string]bool{}, map[string]bool{}
+	add := func(id *syntax.Ident) {
+		if id != nil {
+			out[id.Name] = out[id.Name] || seen[id.Name]
+			seen[id.Name] = true
+		}
+	}
+	for _, p := range t.site.decl.Params {
+		add(p.Name)
+		add(p.Name)
+	}
+	syntax.Inspect(t.site.decl.Body, func(n syntax.Node) bool {
+		switch x := n.(type) {
+		case *syntax.LetStmt:
+			add(x.Name)
+		case *syntax.VarStmt:
+			add(x.Name)
+		case *syntax.ForStmt:
+			for _, v := range x.Vars {
+				add(v)
+			}
+		}
+		return true
+	})
+	return out
 }
 
 // declName is the name a let or var declares, "" for any other statement.

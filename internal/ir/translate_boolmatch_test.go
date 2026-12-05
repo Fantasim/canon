@@ -30,6 +30,7 @@ const (
 	boolMatchHead    = "/// Nested matches.\npackage bm\n\n"
 	boolMatchEmits   = "\nemit go { out: \"@features/bm\", package: \"bm\", mode: baked }\nemit cpp { out: \"@features/bmc\", namespace: \"bm\", mode: baked }\nemit ts { out: \"@features/bm.ts\", mode: baked }\n"
 	boolMatchConform = "conformance"
+	boolMatchOwed    = "ARMONCE-GEN removes R2's exception (owed row 25)"
 )
 
 // boolMatchTwice are the fns whose one arm covering every value takes every branch of the test: an expression on a scrutinee no leaf holds, which the test reads, since C++ and TypeScript compile no bound name nothing reads (boolLowerExpr); unit ARMONCE-GEN (gen/cpp, gen/ts, ir.Unread reporting a Let's unread name) is to write them once.
@@ -175,15 +176,36 @@ func TestBoolMatchCost(t *testing.T) {
 // TestBoolMatchLinear is CODEGEN.md §5.10 (DECISIONS 653), "generated text grows linearly with the nesting of matches": for each shape, the Go, C++ and TypeScript a build writes (conformance files aside) at depth 16 is at most 2.5 times its size at depth 8 (about 256 times before each arm was written once).
 func TestBoolMatchLinear(t *testing.T) {
 	for _, s := range boolShapes {
-		t.Run(s.name, func(t *testing.T) {
-			small, tall := generatedSizes(t, s.write(boolMatchShallow)), generatedSizes(t, s.write(boolMatchTall))
-			for _, ext := range boolMatchExts {
-				if small[ext] == 0 || float64(tall[ext]) > boolMatchGrowth*float64(small[ext]) {
-					t.Errorf("%s: %d bytes at depth %d, %d at depth %d", ext, small[ext], boolMatchShallow, tall[ext], boolMatchTall)
-				}
-			}
-		})
+		t.Run(s.name, func(t *testing.T) { growsLinearly(t, s) })
 	}
+}
+
+// TestBoolMatchLinearNonLeaf is TestBoolMatchLinear on a Bool expression nest whose scrutinees no leaf holds, `match x > 0 { _ => 1 + match x > 1 { … } }`, whose one arm still takes both branches of its test.
+func TestBoolMatchLinearNonLeaf(t *testing.T) {
+	t.Skip(boolMatchOwed)
+	growsLinearly(t, boolShape{name: "nonLeafExpr", write: nonLeafExprNest})
+}
+
+// growsLinearly checks that the files a build of s writes at depth 16 are at most 2.5 times their size at depth 8, per extension.
+func growsLinearly(t *testing.T, s boolShape) {
+	t.Helper()
+	small, tall := generatedSizes(t, s.write(boolMatchShallow)), generatedSizes(t, s.write(boolMatchTall))
+	for _, ext := range boolMatchExts {
+		if small[ext] == 0 || float64(tall[ext]) > boolMatchGrowth*float64(small[ext]) {
+			t.Errorf("%s: %d bytes at depth %d, %d at depth %d", ext, small[ext], boolMatchShallow, tall[ext], boolMatchTall)
+		}
+	}
+}
+
+// nonLeafExprNest is `match x > 0 { _ => 1 + match x > 1 { … } }` d deep.
+func nonLeafExprNest(d int) string {
+	var b strings.Builder
+	b.WriteString("/// A nest.\nexport fn f(x: Int) -> Int {\n  return ")
+	for i := range d {
+		fmt.Fprintf(&b, "match x > %d {\n  _ => 1 + ", i)
+	}
+	b.WriteString("x\n" + strings.Repeat("  }\n", d) + "}\n")
+	return b.String()
 }
 
 // generatedSizes builds a project of the one fn src for go, cpp and ts and returns the bytes written per file extension, conformance files aside.

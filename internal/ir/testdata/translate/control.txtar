@@ -2,10 +2,10 @@ CONFORMANCE.md §2.2, §2.5 (DECISIONS 520, 521): `var`, `x = e` and `x op= e` (
 an untyped var keeping its initializer's refinement), a typed `let` or `var` whose store checks the value (Check), a
 `match` statement and expression on an enum (a `_` arm is the default; without one the default signals E8304), on a
 variant read of self (its case kind, `c(_)` binding none), and on a Bool (an if; an expression whose one arm covers both
-values of a scrutinee no leaf holds writes it under both branches, DECISIONS 653);
+values of a scrutinee no leaf holds writes it under both branches until ARMONCE-GEN, owed row 25);
 an arm covering nothing (W3601) is not written, a match whose arms all return ends the block, and an unread var stays.
 A statement match on a Bool whose one arm covers both values binds its scrutinee, then writes the arm in place, its let
-renamed (DECISIONS 653); a typed var checks Float32
+keeping its name, which clashes with none (DECISIONS 653); a typed var checks Float32
 and a range on every store; an untyped let of a length-refined read stores nothing and translates (DECISIONS 575).
 -- a/a.canon --
 package a
@@ -224,8 +224,8 @@ fn shared file=a.canon order=6 kind=translated
   body {:Int
     var y:Int = param0:Int
     let opt1 = (>:Bool param0:Int 0:Int)
-    let opt2 = (*:Int param0:Int 2:Int)
-    y:Int := opt2:Int
+    let z = (*:Int param0:Int 2:Int)
+    y:Int := z:Int
     return y:Int
   }
 fn stored file=a.canon order=7 kind=translated

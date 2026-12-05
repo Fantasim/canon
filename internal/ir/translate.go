@@ -27,6 +27,7 @@ type translator struct {
 	callAt   map[*CallFn]source.Span     // each call of an export fn outside a refused construct, where E9001 `recursion` reports
 	open     map[*ForRange]bool          // the loops over an open range `a..`, whose count is unbounded
 	names    map[string]bool             // the names a bound operand must not take (fnNames), filled at the first
+	clashes  map[string]bool             // the names an inlined arm's declaration must not keep (clashNames), filled at the first inlined arm
 	safeLits map[syntax.Expr]bool        // the unsafe Int literals a comparison exempts from E8101 (markCompared)
 	pre      []Stmt                      // the LetStmts binding a statement's operands, which its block writes first (bindStmt)
 	inside   int                         // > 0 while scanning inside a refused construct: no further E9001 (decision 194)

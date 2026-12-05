@@ -891,7 +891,7 @@ export fn, `P` = UpperCamel(last segment of the package) in each target's casing
 | import of another package | its Go package name; `<gopkg>rt` for its `rt` (§2.8) | — (qualified `::ns::` names) | namespace alias: package path segments joined by `_` (`sovcommon_roles`), escaped (§3.4) |
 | bound constant of a field (§5.15) | `T_` + the field getter's name, override included + suffix | `k` + the field getter's name after `Get`, override included + suffix, static member of `T` | `T_` + UpperCamel(property), override included + suffix |
 
-Parameters and locals keep their Canon names in every target (escaped, [§3.4](#34-escaping)).
+Parameters and locals keep their Canon names in every target (escaped, [§3.4](#34-escaping)), but for a clashing local of an arm a `match` writes with no test (§5.10).
 
 ### 3.4 Escaping
 
@@ -1967,7 +1967,7 @@ A `match` on a `Bool` is an `if`. A `match` on an optional first tests presence 
 `if (!x)`, TypeScript `if (x === null)`), runs the arm covering `none` or `_` when absent, and
 otherwise switches on the value (C++ `*x`; TypeScript the subject written `x as T`, unless
 TypeScript already types it T).
-Each arm is written once (DECISIONS 653). A `match` on a `Bool` whose one arm covers both values is that arm, with no test. On an optional `Bool`, an arm that covers `none` and one value is the branch of a single `if` whose condition joins the presence test to the value: `_` (or `none`) with `false` is the `else` of Go `if xOk && x`, C++ `if (x && *x)`, TypeScript `if (x !== null && x)`; `_` (or `none`) with `true` is the `then` of Go `if !xOk || x`, C++ `if (!x || *x)`, TypeScript `if (x === null || x)`; the value is read only when present. An arm that covers `true` and `false` but not `none` is the branch the presence test alone leaves, and one arm covering all three values is written with no test. Three distinct arms keep the presence test first. A scrutinee that is no plain name is evaluated once, before any arm. Generated text grows linearly with the nesting of `match`es.
+Each arm is written once (DECISIONS 653). A `match` on a `Bool` whose one arm covers both values is that arm, with no test. On an optional `Bool`, an arm that covers `none` and one value is the branch of a single `if` whose condition joins the presence test to the value: `_` (or `none`) with `false` is the `else` of Go `if xOk && x`, C++ `if (x && *x)`, TypeScript `if (x !== null && x)`; `_` (or `none`) with `true` is the `then` of Go `if !xOk || x`, C++ `if (!x || *x)`, TypeScript `if (x === null || x)`; the value is read only when present. An arm that covers `true` and `false` but not `none` is the branch the presence test alone leaves, and one arm covering all three values is written with no test. Three distinct arms keep the presence test first. A scrutinee that is no plain name is evaluated once, before any arm. An arm written with no test keeps the names of the locals it declares, except a name a parameter holds or the function declares more than once, which takes a fresh name `opt<N>` in every target. Generated text grows linearly with the nesting of `match`es.
 TypeScript writes a `Let` in expression position (IMPLEMENTATION-PLAN
 §4.5) as an arrow function called with the value, `((opt1: T): R => body)(value)`, and the checks of
 a stored optional value that is not an identifier through one too, `(($0v: T | null): T | null =>
