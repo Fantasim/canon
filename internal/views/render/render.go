@@ -61,6 +61,7 @@ type Renderer struct {
 	in   Input
 	tr   translations
 	keys map[*types.Collection]map[value.Key]int // each entry's place in Entries, shared by the renderers At makes
+	lets map[string]map[string]check.Object      // each package's name to its first let with a view, shared like keys
 	// inTarget is set while a ref's target title renders: a ref inside it renders its key (S8)
 	inTarget bool
 	at       *value.Record // the value At placed, its expressions given place's magic names
@@ -69,7 +70,7 @@ type Renderer struct {
 
 // New renders with in; the translations are read from in.Program's translation files.
 func New(ctx context.Context, in Input) *Renderer {
-	return &Renderer{ctx: ctx, in: in, tr: readTranslations(in.Program), keys: map[*types.Collection]map[value.Key]int{}}
+	return &Renderer{ctx: ctx, in: in, tr: readTranslations(in.Program), keys: map[*types.Collection]map[value.Key]int{}, lets: map[string]map[string]check.Object{}}
 }
 
 // At is r rendering e's own expressions with the magic names of e's position m too

@@ -65,15 +65,29 @@ func (r *Renderer) defineView(e *value.Record) []Described {
 	if p == nil {
 		return nil
 	}
-	for _, o := range p.Decls {
-		if o.Name() != c.Name || o.Kind() != check.ObjLet {
-			continue
-		}
-		if v, ok := r.in.Index.LetView(o); ok {
-			return []Described{{View: v, Prefix: []string{o.Name()}}}
-		}
+	if o, ok := r.letIndex(p)[c.Name]; ok {
+		v, _ := r.in.Index.LetView(o)
+		return []Described{{View: v, Prefix: []string{o.Name()}}}
 	}
 	return nil
+}
+
+// letIndex maps each name of p to its first let with a view, built on first use (VIEWMODEL.md G7).
+func (r *Renderer) letIndex(p *check.Package) map[string]check.Object {
+	if m, ok := r.lets[p.Path]; ok {
+		return m
+	}
+	m := map[string]check.Object{}
+	for _, o := range p.Decls {
+		if _, seen := m[o.Name()]; seen || o.Kind() != check.ObjLet {
+			continue
+		}
+		if _, ok := r.in.Index.LetView(o); ok {
+			m[o.Name()] = o
+		}
+	}
+	r.lets[p.Path] = m
+	return m
 }
 
 // Title is e's rendered view title in lang (VIEWMODEL.md S2, S8); false when its type has no
