@@ -297,6 +297,16 @@ by the generated code.
 | E4109 | `shift count outside 0..63` |
 | E8303 | `integer outside the TypeScript safe range` |
 
+Binary data readers (BINARY.md §6) render `E8154`'s templates, with their label as `file`. The Go
+and C++ runtime helpers (CODEGEN.md §6.3 `rt/bin.go`, §7.5a `canon_runtime_bin.h`) hold, as
+literals in their one refusal function (`binFail`, `canon::bin::Fail`; C++ also in its
+`text::k<Variant>` block), exactly the `E8154` variants whose arguments hold no `site`, except
+`noValue`, which only `canon decode` meets; the TypeScript helper units (CODEGEN.md §8.3,
+`canonBinFail`) hold the same variants and the five TypeScript-only variants (`headShort`,
+`wholeFile`, `notAttached`, `attachLength`, `fetchLength`), which only a TypeScript reader meets. A
+generated reader renders the variants that hold a `site` from their templates, which its generator
+takes from `diag`.
+
 ---
 
 ## 2. Generating the registry
@@ -320,9 +330,13 @@ a code range (their header rows are exactly those of §1.1) and fails, writing n
 - a row of §1.4 lists no code, or a code without a `Kind` argument; a code with a `Kind`
   argument is listed by no row;
 - the count sentence ("The catalogue holds …") disagrees with the tables;
-- with `-runtime <dir>`, a `Fail`, `OnEvalError` or `canonFail` call in a runtime helper text
-  under `<dir>` uses a (code, text) pair that §1.6 does not list (`make check` runs it on
-  `internal/gen/*/runtime/`).
+- with `-runtime <dir>`, a `Fail`, `OnEvalError` or `canonFail` call in a runtime helper text under
+  `<dir>` uses a (code, text) pair that §1.6 does not list; or a `binFail`, `canon::bin::Fail` or
+  `canonBinFail` call, or a C++ `text::k<Variant>` constant, holds a template literal that is no
+  `E8154` template, or a runtime helper text that defines `binFail`, `canon::bin::Fail` or
+  `canonBinFail` holds other `E8154` variants than §1.6 gives it (`make check` runs it on
+  `internal/gen/*/runtime/`; a runtime text that defines none of the three is not checked for
+  them).
 
 `make check` runs the generator into a temporary file and fails when it differs from the
 committed `internal/diag/codes.go` (target `diag-check`, IMPLEMENTATION-PLAN.md §12.2). CI never
