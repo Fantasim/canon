@@ -7933,7 +7933,7 @@ round 2", "PS1 review", "PS2 round 2"):
 657. **`a ?? none` is `T?` without an expected type too (TYPES.md §5.1, §5.7; follows the
      CHECK-COALNONE ruling of log-2026-11-23).** Without an expected type, `b` is checked against
      `T`, and `none` or an operand of type `T?` is accepted and makes the whole `T?`. Reason:
-     `let x = a ?? none` was `E3403` while §5.7's table types it `T?`.
+     `let x = a ?? none` was `E3403` while §5.7's table types it `T?`. [note, v0.5 run: TYPES.md has no §5.7; the `??` table is §6.5, the operator row §7.1]
 
 658. **W0008 offers `@cpp(defines:)` only where the declaration can take it (API.md L9; ERRORS.md
      W0008; follows 305).** An enum, a constant whose type has a C++ literal, or the `let` of a

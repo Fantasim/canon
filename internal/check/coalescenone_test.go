@@ -44,7 +44,7 @@ func TestCoalesceNoneTypes(t *testing.T) {
 	}
 }
 
-// EVALUATION.md §10, DECISIONS 657: an untyped `a ?? none` evaluates to a's value, and to none when a is none; the case's test block passes.
+// TYPES.md §6.5, EVALUATION.md §2.2, DECISIONS 657: an untyped `a ?? none` evaluates to a's value, and to none when a is none; the case's test block passes.
 func TestCoalesceNoneValues(t *testing.T) {
 	cases, err := golden.Load(coalesceNoneCase)
 	if err != nil || len(cases) != 1 {
