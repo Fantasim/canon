@@ -24,6 +24,9 @@ type offEntry struct {
 // entryFiles reports W0006 (API.md L7): once per sound let with @files, at the annotation, the files other than the
 // let's that hold an entry at a path other than the one N2 and N3 give it, the first file's first entry naming the path.
 func entryFiles(p *pass, pkg *check.Package, bag *diag.Bag) {
+	if len(p.a.Layers()) > 0 { // API.md L7: placement is judged on the value without layers (DECISIONS 650)
+		return
+	}
 	for _, f := range sources(pkg) {
 		for _, d := range f.Decls {
 			let, ok := d.(*syntax.LetDecl)
