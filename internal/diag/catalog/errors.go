@@ -13,6 +13,7 @@ var (
 	errTemplate  = errors.New("invalid template")
 	errKind      = errors.New("invalid kind")
 	errCount     = errors.New("count sentence disagrees with the tables")
+	errBinTSOnly = errors.New("invalid list of TypeScript-only variants")
 	errRuntime   = errors.New("invalid runtime text")
 	errGenerate  = errors.New("cannot generate")
 	errLoneBrace = errors.New("a brace that is neither an escape nor a placeholder")

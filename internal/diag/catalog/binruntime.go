@@ -3,6 +3,7 @@ package catalog
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -34,7 +35,7 @@ func parseBinTSOnly(errorsMD []byte) []string {
 	if m == nil {
 		return nil
 	}
-	var out []string
+	out := []string{}
 	for _, v := range reBinVariant.FindAllStringSubmatch(string(m[1]), allMatches) {
 		out = append(out, v[1])
 	}
@@ -47,18 +48,23 @@ func (c *Catalog) checkBinText(name, text string) error {
 	if !ok {
 		return nil
 	}
-	errs := b.checkLiterals(name, text)
-	if def, ts := definedRefusal(text); def != "" {
+	def, ts := definedRefusal(text)
+	errs := b.checkLiterals(name, text, def == cppRefusal)
+	if def != "" {
 		errs = append(errs, b.checkSet(name, text, def, ts))
 	}
 	return errors.Join(errs...)
 }
 
 // checkLiterals checks every string literal of a refusal call and of a k<Variant> constant.
-func (b binTexts) checkLiterals(name, text string) []error {
+func (b binTexts) checkLiterals(name, text string, bare bool) []error {
 	var errs []error
-	for _, loc := range reBinCall.FindAllStringIndex(text, allMatches) {
-		for _, at := range b.badLiterals(text, loc[locEnd]-1) {
+	opens := callOpens(text, reBinCall)
+	if bare {
+		opens = append(opens, bareCallOpens(text)...)
+	}
+	for _, open := range opens {
+		for _, at := range b.badLiterals(text, open) {
 			errs = append(errs, b.literalError(name, text, at))
 		}
 	}
@@ -71,6 +77,33 @@ func (b binTexts) checkLiterals(name, text string) []error {
 		}
 	}
 	return errs
+}
+
+// callOpens lists the offsets of the parenthesis that opens each call re matches.
+func callOpens(text string, re *regexp.Regexp) []int {
+	var out []int
+	for _, loc := range re.FindAllStringIndex(text, allMatches) {
+		out = append(out, loc[locEnd]-1)
+	}
+	return out
+}
+
+// bareCallOpens lists the calls of an unqualified Fail: not a member call, a qualified name or part of a longer name.
+func bareCallOpens(text string) []int {
+	var out []int
+	for _, loc := range reBareFail.FindAllStringIndex(text, allMatches) {
+		before := text[:loc[0]]
+		if strings.HasSuffix(before, ".") || strings.HasSuffix(before, "->") || strings.HasSuffix(before, "::") ||
+			(before != "" && isIdentByte(before[len(before)-1])) {
+			continue
+		}
+		out = append(out, loc[locEnd]-1)
+	}
+	return out
+}
+
+func isIdentByte(c byte) bool {
+	return c == '_' || '0' <= c && c <= '9' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
 }
 
 // hasConstant reports whether k<name> names an E8154 variant's text constant.
@@ -88,6 +121,10 @@ func (b binTexts) badLiterals(text string, open int) []int {
 	var bad []int
 	depth := 0
 	for i := open; i < len(text); i++ {
+		if end := skipComment(text, i); end > i {
+			i = end - 1
+			continue
+		}
 		if lit, end, isLit := literalAt(text, i); isLit {
 			if !b.isTemplate(lit) {
 				bad = append(bad, i)
@@ -106,6 +143,21 @@ func (b binTexts) badLiterals(text string, open int) []int {
 		}
 	}
 	return bad
+}
+
+// skipComment returns the offset after the comment that starts at text[i], or i when none does.
+func skipComment(text string, i int) int {
+	rest := text[i:]
+	for _, c := range [...]struct{ open, close string }{{commentLine, lineBreak}, {commentOpen, commentClose}} {
+		if !strings.HasPrefix(rest, c.open) {
+			continue
+		}
+		if n := strings.Index(rest[len(c.open):], c.close); n >= 0 {
+			return i + len(c.open) + n + len(c.close)
+		}
+		return len(text)
+	}
+	return i
 }
 
 // literalAt reads the literal opening at s[i]: its raw content and the offset after it.
@@ -132,8 +184,8 @@ func definedRefusal(text string) (string, bool) {
 		return "binFail", false
 	case reTsBinDef.MatchString(text):
 		return "canonBinFail", true
-	case reCppBinDef.MatchString(text) && reCppBinNS.MatchString(text):
-		return "canon::bin::Fail", false
+	case reCppBinQual.MatchString(text) || reCppBinDef.MatchString(text) && reCppBinNS.MatchString(text):
+		return cppRefusal, false
 	}
 	return "", false
 }
@@ -175,4 +227,20 @@ func (b binTexts) checkSet(name, text, def string, ts bool) error {
 		errs = append(errs, fmt.Errorf(fmtBinExtra, errRuntime, name, def, binCode, strings.Join(extra, listSep)))
 	}
 	return errors.Join(errs...)
+}
+
+// validateBinTSOnly requires the list of §1.6, when present, to name exactly five variants of E8154.
+func validateBinTSOnly(c *Catalog) error {
+	if c.BinTSOnly == nil {
+		return nil
+	}
+	b, _ := c.binTextsOf()
+	valid := len(c.BinTSOnly) == binTSOnlyCount
+	for _, v := range c.BinTSOnly {
+		valid = valid && slices.ContainsFunc(b.variants, func(m Message) bool { return m.Variant == v })
+	}
+	if !valid {
+		return fmt.Errorf(fmtBinFive, errBinTSOnly, len(c.BinTSOnly), binCode, binTSOnlyCount, c.BinTSOnly)
+	}
+	return nil
 }

@@ -103,3 +103,15 @@ func TestAtVariantRefusals(t *testing.T) {
 		})
 	}
 }
+
+// ERRORS.md §2.2: every argument type has a Go type check, so AtVariant never calls a nil one.
+func TestEveryArgTypeHasAFit(t *testing.T) {
+	if len(argFits) != len(argTypeNames) {
+		t.Fatalf("%d checks for %d argument types", len(argFits), len(argTypeNames))
+	}
+	for i, f := range argFits {
+		if f == nil {
+			t.Errorf("argument type %s has no check", ArgType(i))
+		}
+	}
+}

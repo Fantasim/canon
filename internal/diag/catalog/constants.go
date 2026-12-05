@@ -128,18 +128,23 @@ var (
 // The binary data readers' refusal texts (ERRORS.md §1.6, §2.1).
 const (
 	binCode        = "E8154"
+	cppRefusal     = "canon::bin::Fail"
 	binSiteArg     = "site"
 	binNoValue     = "noValue"
-	binScopeQual   = "::"
+	binQualPrefix  = "bin::"
+	commentLine    = "//"
+	commentOpen    = "/*"
+	commentClose   = "*/"
+	binTSOnlyCount = 5
 	literalQuotes  = "\"`'"
 	locEnd         = 1
 	locNameStart   = 2
 	locNameEnd     = 3
 	callOpen       = '('
 	callClose      = ')'
-	constantPrefix = "k"
 	fmtBinLiteral  = "%w: %s:%d: a refusal call or text constant holds %q, which is no %s template"
 	fmtBinMissing  = "%w: %s: the helper defines %s and misses %s of ERRORS.md §1.6: %s"
+	fmtBinFive     = "%w: ERRORS.md §1.6 names %d TypeScript-only variants of %s, want %d, each a variant: %v"
 	fmtBinExtra    = "%w: %s: the helper defines %s and holds %s, which ERRORS.md §1.6 does not give it: %s"
 )
 
@@ -148,8 +153,10 @@ var (
 	reBinConst   = regexp.MustCompile(`\bk([A-Z][A-Za-z0-9]*)\s*(?:\[\s*\])?\s*=\s*`)
 	reGoBinDef   = regexp.MustCompile(`\bfunc\s+binFail\s*\(`)
 	reTsBinDef   = regexp.MustCompile(`\b(?:function\s+canonBinFail\s*\(|(?:const|let)\s+canonBinFail\s*=)`)
-	reCppBinDef  = regexp.MustCompile(`\bvoid\s+(?:canon::bin::)?Fail\s*\(`)
-	reCppBinNS   = regexp.MustCompile(`\bnamespace\s+(?:canon::)?bin\b|\bvoid\s+canon::bin::Fail\b`)
+	reCppBinDef  = regexp.MustCompile(`\bFail\s*\([^;{}]*\)\s*(?:noexcept\s*)?\{`)
+	reCppBinQual = regexp.MustCompile(`\bcanon::bin::Fail\s*\([^;{}]*\)\s*(?:noexcept\s*)?\{`)
+	reCppBinNS   = regexp.MustCompile(`\bnamespace\s+(?:canon::)?bin\b`)
+	reBareFail   = regexp.MustCompile(`Fail\s*\(`)
 	reBinTSOnly  = regexp.MustCompile(`five TypeScript-only variants\s+\(([^)]*)\)`)
 	reBinVariant = regexp.MustCompile("`([a-z][A-Za-z0-9]*)`")
 )

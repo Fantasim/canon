@@ -37,7 +37,7 @@ func checkRuntimeText(name, text string, allowed map[RuntimeText]bool) error {
 	var errs []error
 	for i, line := range strings.Split(text, lineBreak) {
 		for _, loc := range reRuntimeCallStart.FindAllStringIndex(line, allMatches) {
-			if loc[0] >= len(binScopeQual) && line[loc[0]-len(binScopeQual):loc[0]] == binScopeQual {
+			if strings.HasSuffix(line[:loc[0]], binQualPrefix) {
 				continue
 			}
 			m := reRuntimeCall.FindStringSubmatch(line[loc[0]:])

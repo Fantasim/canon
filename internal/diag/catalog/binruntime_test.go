@@ -68,7 +68,7 @@ type helperKind struct {
 
 var helperKinds = map[string]helperKind{
 	"go":  {"go/runtime/rt.go.txt", "func binFail(file string) {\n", "}\n", false},
-	"cpp": {"cpp/runtime/canon_runtime_bin.h.txt", "namespace canon::bin {\n[[noreturn]] void Fail(int v) {\n", "}\n}\n", false},
+	"cpp": {"cpp/runtime/canon_runtime_bin.h.txt", "namespace canon::bin {\ntemplate <typename... A> bool Fail(Refusal& r, uint64_t offset, const char* tmpl, A&&... args) {\n", "}\n}\n", false},
 	"ts":  {"ts/runtime/bin.ts.txt", "function canonBinFail(v: number): never {\n", "}\n", true},
 }
 
@@ -205,5 +205,61 @@ func TestParseBinTSOnly(t *testing.T) {
 	}
 	if got := parseBinTSOnly([]byte("no paragraph")); got != nil {
 		t.Errorf("got %v, want none", got)
+	}
+}
+
+// ERRORS.md §2.1: where canon::bin::Fail is defined, a bare Fail( is a refusal call; other names are not.
+func TestCheckRuntimeBinaryBareFail(t *testing.T) {
+	c := specWithFive(t)
+	tpls := binTemplates(t, c)
+	k := helperKinds["cpp"]
+	body := helperText(k.open, k.closing, expectedSetTexts(c, tpls, false))
+	if err := c.CheckRuntime(runtimeFS(k.file, body+`bool f() { return Fail(r, off, "boom"); }`)); !errors.Is(err, errRuntime) {
+		t.Errorf("a bare Fail with a non-template literal: got %v", err)
+	}
+	for _, call := range []string{
+		`return Fail(r, off, text::kKeyRepeat);`,
+		`return Fail(r, off, "` + tpls["keyRepeat"] + `");`,
+		`return x.Fail(r, "boom");`,
+		`return p->Fail(r, "boom");`,
+		`return other::Fail(r, "boom");`,
+		`return TryFail(r, "boom");`,
+		`return Fail(r, off, /* "no" */ text::kKeyRepeat); // it's fine`,
+	} {
+		if err := c.CheckRuntime(runtimeFS(k.file, body+"bool f() { "+call+" }\n")); err != nil {
+			t.Errorf("%s: %v", call, err)
+		}
+	}
+	if err := c.CheckRuntime(runtimeFS("cpp/runtime/y.h.txt", `bool f() { return Fail(r, off, "boom"); }`)); err != nil {
+		t.Errorf("a text without the definition: %v", err)
+	}
+}
+
+// ERRORS.md §1.6: only canon::bin::Fail escapes the (code, text) pair check, not another qualified Fail.
+func TestCheckRuntimeQualifiedFailStillChecked(t *testing.T) {
+	c := parseSpec(t)
+	if err := c.CheckRuntime(runtimeFS("cpp/runtime/z.h.txt", `canon::Fail("E9999", "x");`)); !errors.Is(err, errRuntime) {
+		t.Errorf("an unlisted pair behind canon::: got %v", err)
+	}
+	if err := c.CheckRuntime(runtimeFS("cpp/runtime/z.h.txt", `canon::Fail("E4101", "integer overflow in +");`)); err != nil {
+		t.Errorf("a listed pair behind canon::: %v", err)
+	}
+}
+
+// ERRORS.md §1.6: the list of the five holds exactly five names, each an E8154 variant.
+func TestParseRefusesABadTSOnlyList(t *testing.T) {
+	doc, plan := readSpec(t)
+	for _, c := range []struct{ name, list string }{
+		{"four", "(`headShort`, `wholeFile`, `notAttached`, `attachLength`)"},
+		{"six", "(`headShort`, `wholeFile`, `notAttached`, `attachLength`, `fetchLength`, `kind`)"},
+		{"unknown", "(`headShort`, `wholeFile`, `notAttached`, `attachLength`, `nope`)"},
+		{"empty", "()"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := Parse([]byte(doc+"\nthe five TypeScript-only variants "+c.list+" end.\n"), plan)
+			if !errors.Is(err, errBinTSOnly) {
+				t.Errorf("got %v, want %v", err, errBinTSOnly)
+			}
+		})
 	}
 }
