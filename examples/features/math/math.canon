@@ -45,6 +45,13 @@ export fn pack(hi: Int(0..=2147483647), lo: Int(0..=4294967295)) -> Int {
 @ts(bigint)
 export fn highWord(x: Int) -> Int { return shiftRight(x, 32) }
 
+/// A logical right shift, by the STDLIB §2.5 recipe: the mask `shiftLeft(shiftLeft(-1, 63 - n), 1)`
+/// is built in two shifts so `n` = 0 never asks for a shift of 64 (`E4109`).
+@ts(bigint)
+export fn ushr(x: Int, n: Int(0..=63)) -> Int {
+  return bitAnd(shiftRight(x, n), bitNot(shiftLeft(shiftLeft(-1, 63 - n), 1)))
+}
+
 /// A sum past 2^53 that overflows only at 2^63 (`E4101`), never at 2^53 as a plain TypeScript
 /// number would.
 @ts(bigint)
@@ -95,6 +102,29 @@ test "bigint functions past 2^53" {
   expect highWord(9_223_372_036_854_775_807) == 2_147_483_647
   expect highWord(-1) == -1
   expect wideSum(9_007_199_254_740_992, 1) == 9_007_199_254_740_993
+}
+
+test "a logical right shift by mask (STDLIB 2.5)" {
+  expect ushr(-1, 0) == -1
+  expect ushr(-1, 1) == 9_223_372_036_854_775_807
+  expect ushr(-1, 31) == 8_589_934_591
+  expect ushr(-1, 32) == 4_294_967_295
+  expect ushr(-1, 63) == 1
+  expect ushr(-16, 0) == -16
+  expect ushr(-16, 1) == 9_223_372_036_854_775_800
+  expect ushr(-16, 31) == 8_589_934_591
+  expect ushr(-16, 32) == 4_294_967_295
+  expect ushr(-16, 63) == 1
+  expect ushr(9_223_372_036_854_775_807, 0) == 9_223_372_036_854_775_807
+  expect ushr(9_223_372_036_854_775_807, 1) == 4_611_686_018_427_387_903
+  expect ushr(9_223_372_036_854_775_807, 31) == 4_294_967_295
+  expect ushr(9_223_372_036_854_775_807, 32) == 2_147_483_647
+  expect ushr(9_223_372_036_854_775_807, 63) == 0
+  expect ushr(-9_223_372_036_854_775_807 - 1, 0) == -9_223_372_036_854_775_808
+  expect ushr(-9_223_372_036_854_775_807 - 1, 1) == 4_611_686_018_427_387_904
+  expect ushr(-9_223_372_036_854_775_807 - 1, 31) == 4_294_967_296
+  expect ushr(-9_223_372_036_854_775_807 - 1, 32) == 2_147_483_648
+  expect ushr(-9_223_372_036_854_775_807 - 1, 63) == 1
 }
 
 test "a product is rounded before the sum" {

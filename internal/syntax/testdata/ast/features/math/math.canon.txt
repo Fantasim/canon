@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-115:1
+File: File FileKind=source @1:1-145:1
   Doc: DocComment "Math built-ins (STDLIB §2.2, §2.5), translated for every target: `sqrt`, `pow`, the bit\nfunctions, a `@ts(bigint)` function, and a product-plus-sum that a fused multiply-add would\nget wrong (CONFORMANCE §5). Each `export fn` here gets conformance vectors in Go, C++ and\nTypeScript, so the three targets agree bit for bit with the evaluator." @1:1-4:75
   Package: QualifiedName features.math @5:9-5:22
   Decls[0]: FnDecl @8:1-8:53
@@ -275,409 +275,653 @@ File: File FileKind=source @1:1-115:1
             Value: IdentExpr x @46:55-46:56
           Args[1]: Arg @46:58-46:60
             Value: IntLit Value=32 @46:58-46:60
-  Decls[11]: FnDecl @50:1-51:58
-    Doc: DocComment "A sum past 2^53 that overflows only at 2^63 (`E4101`), never at 2^53 as a plain TypeScript\nnumber would." @48:1-49:18
+  Decls[11]: FnDecl @50:1-53:2
+    Doc: DocComment "A logical right shift, by the STDLIB §2.5 recipe: the mask `shiftLeft(shiftLeft(-1, 63 - n), 1)`\nis built in two shifts so `n` = 0 never asks for a shift of 64 (`E4109`)." @48:1-49:78
     Annotations[0]: Annotation @50:1-50:12
       Name: Ident ts @50:2-50:4
       Args[0]: AnnotationArg @50:5-50:11
         Value: QualifiedName bigint @50:5-50:11
     Mods: Modifiers Export="export" @51:1-51:7
-    Name: Ident wideSum @51:11-51:18
-    Params[0]: Param @51:19-51:25
-      Name: Ident a @51:19-51:20
-      Type: NamedType @51:22-51:25
-        Name: QualifiedName Int @51:22-51:25
-    Params[1]: Param @51:27-51:33
-      Name: Ident b @51:27-51:28
-      Type: NamedType @51:30-51:33
-        Name: QualifiedName Int @51:30-51:33
-    Result: NamedType @51:38-51:41
-      Name: QualifiedName Int @51:38-51:41
-    Body: Block @51:42-51:58
-      Stmts[0]: ReturnStmt @51:44-51:56
-        Value: BinaryExpr Op=+ @51:51-51:56
-          X: IdentExpr a @51:51-51:52
-          Y: IdentExpr b @51:55-51:56
-  Decls[12]: FnDecl @56:1-56:77
-    Doc: DocComment "`x * y + z` on `Float`. A fused multiply-add keeps the exact product and gives 2^-54 for the\ntest's inputs; Canon rounds the product first (CONFORMANCE §5), so the answer is 0.0 in\nevery target. Go (`float64(a * b)`) and C++ (a `volatile` product) guard against fusing." @53:1-55:93
-    Mods: Modifiers Export="export" @56:1-56:7
-    Name: Ident mulAdd @56:11-56:17
-    Params[0]: Param @56:18-56:26
-      Name: Ident x @56:18-56:19
-      Type: NamedType @56:21-56:26
-        Name: QualifiedName Float @56:21-56:26
-    Params[1]: Param @56:28-56:36
-      Name: Ident y @56:28-56:29
-      Type: NamedType @56:31-56:36
-        Name: QualifiedName Float @56:31-56:36
-    Params[2]: Param @56:38-56:46
-      Name: Ident z @56:38-56:39
-      Type: NamedType @56:41-56:46
-        Name: QualifiedName Float @56:41-56:46
-    Result: NamedType @56:51-56:56
-      Name: QualifiedName Float @56:51-56:56
-    Body: Block @56:57-56:77
-      Stmts[0]: ReturnStmt @56:59-56:75
-        Value: BinaryExpr Op=+ @56:66-56:75
-          X: BinaryExpr Op=* @56:66-56:71
-            X: IdentExpr x @56:66-56:67
-            Y: IdentExpr y @56:70-56:71
-          Y: IdentExpr z @56:74-56:75
-  Decls[13]: FnDecl @59:1-59:87
-    Doc: DocComment "The same on `Float32`: the product rounds to binary32 before the sum." @58:1-58:74
-    Mods: Modifiers Export="export" @59:1-59:7
-    Name: Ident mulAdd32 @59:11-59:19
-    Params[0]: Param @59:20-59:30
-      Name: Ident x @59:20-59:21
-      Type: NamedType @59:23-59:30
-        Name: QualifiedName Float32 @59:23-59:30
-    Params[1]: Param @59:32-59:42
-      Name: Ident y @59:32-59:33
-      Type: NamedType @59:35-59:42
-        Name: QualifiedName Float32 @59:35-59:42
-    Params[2]: Param @59:44-59:54
-      Name: Ident z @59:44-59:45
-      Type: NamedType @59:47-59:54
-        Name: QualifiedName Float32 @59:47-59:54
-    Result: NamedType @59:59-59:66
-      Name: QualifiedName Float32 @59:59-59:66
-    Body: Block @59:67-59:87
-      Stmts[0]: ReturnStmt @59:69-59:85
-        Value: BinaryExpr Op=+ @59:76-59:85
-          X: BinaryExpr Op=* @59:76-59:81
-            X: IdentExpr x @59:76-59:77
-            Y: IdentExpr y @59:80-59:81
-          Y: IdentExpr z @59:84-59:85
-  Decls[14]: TestDecl @61:1-71:2
-    Name: StringLit @61:6-61:20
+    Name: Ident ushr @51:11-51:15
+    Params[0]: Param @51:16-51:22
+      Name: Ident x @51:16-51:17
+      Type: NamedType @51:19-51:22
+        Name: QualifiedName Int @51:19-51:22
+    Params[1]: Param @51:24-51:38
+      Name: Ident n @51:24-51:25
+      Type: NamedType @51:27-51:38
+        Name: QualifiedName Int @51:27-51:30
+        Args: TypeArgs @51:30-51:38
+          Args[0]: RangeExpr Op=..= @51:31-51:37
+            Lo: IntLit Value=0 @51:31-51:32
+            Hi: IntLit Value=63 @51:35-51:37
+    Result: NamedType @51:43-51:46
+      Name: QualifiedName Int @51:43-51:46
+    Body: Block @51:47-53:2
+      Stmts[0]: ReturnStmt @52:3-52:79
+        Value: CallExpr @52:10-52:79
+          Fun: IdentExpr bitAnd @52:10-52:16
+          Args[0]: Arg @52:17-52:33
+            Value: CallExpr @52:17-52:33
+              Fun: IdentExpr shiftRight @52:17-52:27
+              Args[0]: Arg @52:28-52:29
+                Value: IdentExpr x @52:28-52:29
+              Args[1]: Arg @52:31-52:32
+                Value: IdentExpr n @52:31-52:32
+          Args[1]: Arg @52:35-52:78
+            Value: CallExpr @52:35-52:78
+              Fun: IdentExpr bitNot @52:35-52:41
+              Args[0]: Arg @52:42-52:77
+                Value: CallExpr @52:42-52:77
+                  Fun: IdentExpr shiftLeft @52:42-52:51
+                  Args[0]: Arg @52:52-52:73
+                    Value: CallExpr @52:52-52:73
+                      Fun: IdentExpr shiftLeft @52:52-52:61
+                      Args[0]: Arg @52:62-52:64
+                        Value: IntLit Value=-1 @52:62-52:64
+                      Args[1]: Arg @52:66-52:72
+                        Value: BinaryExpr Op=- @52:66-52:72
+                          X: IntLit Value=63 @52:66-52:68
+                          Y: IdentExpr n @52:71-52:72
+                  Args[1]: Arg @52:75-52:76
+                    Value: IntLit Value=1 @52:75-52:76
+  Decls[12]: FnDecl @57:1-58:58
+    Doc: DocComment "A sum past 2^53 that overflows only at 2^63 (`E4101`), never at 2^53 as a plain TypeScript\nnumber would." @55:1-56:18
+    Annotations[0]: Annotation @57:1-57:12
+      Name: Ident ts @57:2-57:4
+      Args[0]: AnnotationArg @57:5-57:11
+        Value: QualifiedName bigint @57:5-57:11
+    Mods: Modifiers Export="export" @58:1-58:7
+    Name: Ident wideSum @58:11-58:18
+    Params[0]: Param @58:19-58:25
+      Name: Ident a @58:19-58:20
+      Type: NamedType @58:22-58:25
+        Name: QualifiedName Int @58:22-58:25
+    Params[1]: Param @58:27-58:33
+      Name: Ident b @58:27-58:28
+      Type: NamedType @58:30-58:33
+        Name: QualifiedName Int @58:30-58:33
+    Result: NamedType @58:38-58:41
+      Name: QualifiedName Int @58:38-58:41
+    Body: Block @58:42-58:58
+      Stmts[0]: ReturnStmt @58:44-58:56
+        Value: BinaryExpr Op=+ @58:51-58:56
+          X: IdentExpr a @58:51-58:52
+          Y: IdentExpr b @58:55-58:56
+  Decls[13]: FnDecl @63:1-63:77
+    Doc: DocComment "`x * y + z` on `Float`. A fused multiply-add keeps the exact product and gives 2^-54 for the\ntest's inputs; Canon rounds the product first (CONFORMANCE §5), so the answer is 0.0 in\nevery target. Go (`float64(a * b)`) and C++ (a `volatile` product) guard against fusing." @60:1-62:93
+    Mods: Modifiers Export="export" @63:1-63:7
+    Name: Ident mulAdd @63:11-63:17
+    Params[0]: Param @63:18-63:26
+      Name: Ident x @63:18-63:19
+      Type: NamedType @63:21-63:26
+        Name: QualifiedName Float @63:21-63:26
+    Params[1]: Param @63:28-63:36
+      Name: Ident y @63:28-63:29
+      Type: NamedType @63:31-63:36
+        Name: QualifiedName Float @63:31-63:36
+    Params[2]: Param @63:38-63:46
+      Name: Ident z @63:38-63:39
+      Type: NamedType @63:41-63:46
+        Name: QualifiedName Float @63:41-63:46
+    Result: NamedType @63:51-63:56
+      Name: QualifiedName Float @63:51-63:56
+    Body: Block @63:57-63:77
+      Stmts[0]: ReturnStmt @63:59-63:75
+        Value: BinaryExpr Op=+ @63:66-63:75
+          X: BinaryExpr Op=* @63:66-63:71
+            X: IdentExpr x @63:66-63:67
+            Y: IdentExpr y @63:70-63:71
+          Y: IdentExpr z @63:74-63:75
+  Decls[14]: FnDecl @66:1-66:87
+    Doc: DocComment "The same on `Float32`: the product rounds to binary32 before the sum." @65:1-65:74
+    Mods: Modifiers Export="export" @66:1-66:7
+    Name: Ident mulAdd32 @66:11-66:19
+    Params[0]: Param @66:20-66:30
+      Name: Ident x @66:20-66:21
+      Type: NamedType @66:23-66:30
+        Name: QualifiedName Float32 @66:23-66:30
+    Params[1]: Param @66:32-66:42
+      Name: Ident y @66:32-66:33
+      Type: NamedType @66:35-66:42
+        Name: QualifiedName Float32 @66:35-66:42
+    Params[2]: Param @66:44-66:54
+      Name: Ident z @66:44-66:45
+      Type: NamedType @66:47-66:54
+        Name: QualifiedName Float32 @66:47-66:54
+    Result: NamedType @66:59-66:66
+      Name: QualifiedName Float32 @66:59-66:66
+    Body: Block @66:67-66:87
+      Stmts[0]: ReturnStmt @66:69-66:85
+        Value: BinaryExpr Op=+ @66:76-66:85
+          X: BinaryExpr Op=* @66:76-66:81
+            X: IdentExpr x @66:76-66:77
+            Y: IdentExpr y @66:80-66:81
+          Y: IdentExpr z @66:84-66:85
+  Decls[15]: TestDecl @68:1-78:2
+    Name: StringLit @68:6-68:20
       Parts[0]: text "sqrt and pow"
-    Body: Block @61:21-71:2
-      Stmts[0]: ExpectStmt @62:3-62:27
-        X: BinaryExpr Op=== @62:10-62:27
-          X: CallExpr @62:10-62:20
-            Fun: IdentExpr root @62:10-62:14
-            Args[0]: Arg @62:15-62:19
-              Value: FloatLit Coef=225 Exp=-2 @62:15-62:19
-          Y: FloatLit Coef=15 Exp=-1 @62:24-62:27
-      Stmts[1]: ExpectStmt @63:3-63:26
-        X: BinaryExpr Op=== @63:10-63:26
-          X: CallExpr @63:10-63:19
-            Fun: IdentExpr root @63:10-63:14
-            Args[0]: Arg @63:15-63:18
-              Value: FloatLit Coef=0 Exp=-1 @63:15-63:18
-          Y: FloatLit Coef=0 Exp=-1 @63:23-63:26
-      Stmts[2]: ExpectStmt @64:3-64:41
-        X: BinaryExpr Op=== @64:10-64:41
-          X: CallExpr @64:10-64:19
-            Fun: IdentExpr root @64:10-64:14
-            Args[0]: Arg @64:15-64:18
-              Value: FloatLit Coef=20 Exp=-1 @64:15-64:18
-          Y: FloatLit Coef=14142135623730951 Exp=-16 @64:23-64:41
-      Stmts[3]: ExpectStmt @65:3-65:34
-        X: BinaryExpr Op=== @65:10-65:34
-          X: CallExpr @65:10-65:21
-            Fun: IdentExpr root32 @65:10-65:16
-            Args[0]: Arg @65:17-65:20
-              Value: FloatLit Coef=20 Exp=-1 @65:17-65:20
-          Y: FloatLit Coef=14142135 Exp=-7 @65:25-65:34
-      Stmts[4]: ExpectStmt @66:3-66:34
-        X: BinaryExpr Op=== @66:10-66:34
-          X: CallExpr @66:10-66:24
-            Fun: IdentExpr power @66:10-66:15
-            Args[0]: Arg @66:16-66:19
-              Value: FloatLit Coef=20 Exp=-1 @66:16-66:19
-            Args[1]: Arg @66:21-66:23
-              Value: IntLit Value=10 @66:21-66:23
-          Y: FloatLit Coef=10240 Exp=-1 @66:28-66:34
-      Stmts[5]: ExpectStmt @67:3-67:32
-        X: BinaryExpr Op=== @67:10-67:32
-          X: CallExpr @67:10-67:24
-            Fun: IdentExpr power @67:10-67:15
-            Args[0]: Arg @67:16-67:19
-              Value: FloatLit Coef=20 Exp=-1 @67:16-67:19
-            Args[1]: Arg @67:21-67:23
-              Value: IntLit Value=-2 @67:21-67:23
-          Y: FloatLit Coef=25 Exp=-2 @67:28-67:32
-      Stmts[6]: ExpectStmt @68:3-68:32
-        X: BinaryExpr Op=== @68:10-68:32
-          X: CallExpr @68:10-68:23
-            Fun: IdentExpr power @68:10-68:15
-            Args[0]: Arg @68:16-68:19
-              Value: FloatLit Coef=15 Exp=-1 @68:16-68:19
-            Args[1]: Arg @68:21-68:22
-              Value: IntLit Value=3 @68:21-68:22
-          Y: FloatLit Coef=3375 Exp=-3 @68:27-68:32
-      Stmts[7]: ExpectStmt @69:3-69:30
-        X: BinaryExpr Op=== @69:10-69:30
-          X: CallExpr @69:10-69:23
-            Fun: IdentExpr power @69:10-69:15
-            Args[0]: Arg @69:16-69:19
-              Value: FloatLit Coef=30 Exp=-1 @69:16-69:19
-            Args[1]: Arg @69:21-69:22
-              Value: IntLit Value=0 @69:21-69:22
-          Y: FloatLit Coef=10 Exp=-1 @69:27-69:30
-      Stmts[8]: ExpectStmt @70:3-70:34
-        X: BinaryExpr Op=== @70:10-70:34
-          X: CallExpr @70:10-70:25
-            Fun: IdentExpr power @70:10-70:15
-            Args[0]: Arg @70:16-70:20
-              Value: FloatLit Coef=100 Exp=-1 @70:16-70:20
-            Args[1]: Arg @70:22-70:24
-              Value: IntLit Value=-3 @70:22-70:24
-          Y: FloatLit Coef=1 Exp=-3 @70:29-70:34
-  Decls[15]: TestDecl @73:1-79:2
-    Name: StringLit @73:6-73:39
-      Parts[0]: text "bit functions on refined counts"
-    Body: Block @73:40-79:2
-      Stmts[0]: ExpectStmt @74:3-74:26
-        X: BinaryExpr Op=== @74:10-74:26
-          X: CallExpr @74:10-74:21
-            Fun: IdentExpr bitAt @74:10-74:15
-            Args[0]: Arg @74:16-74:17
-              Value: IntLit Value=5 @74:16-74:17
-            Args[1]: Arg @74:19-74:20
-              Value: IntLit Value=2 @74:19-74:20
-          Y: IntLit Value=1 @74:25-74:26
-      Stmts[1]: ExpectStmt @75:3-75:26
-        X: BinaryExpr Op=== @75:10-75:26
-          X: CallExpr @75:10-75:21
-            Fun: IdentExpr bitAt @75:10-75:15
-            Args[0]: Arg @75:16-75:17
-              Value: IntLit Value=5 @75:16-75:17
-            Args[1]: Arg @75:19-75:20
-              Value: IntLit Value=1 @75:19-75:20
-          Y: IntLit Value=0 @75:25-75:26
-      Stmts[2]: ExpectStmt @76:3-76:28
-        X: BinaryExpr Op=== @76:10-76:28
+    Body: Block @68:21-78:2
+      Stmts[0]: ExpectStmt @69:3-69:27
+        X: BinaryExpr Op=== @69:10-69:27
+          X: CallExpr @69:10-69:20
+            Fun: IdentExpr root @69:10-69:14
+            Args[0]: Arg @69:15-69:19
+              Value: FloatLit Coef=225 Exp=-2 @69:15-69:19
+          Y: FloatLit Coef=15 Exp=-1 @69:24-69:27
+      Stmts[1]: ExpectStmt @70:3-70:26
+        X: BinaryExpr Op=== @70:10-70:26
+          X: CallExpr @70:10-70:19
+            Fun: IdentExpr root @70:10-70:14
+            Args[0]: Arg @70:15-70:18
+              Value: FloatLit Coef=0 Exp=-1 @70:15-70:18
+          Y: FloatLit Coef=0 Exp=-1 @70:23-70:26
+      Stmts[2]: ExpectStmt @71:3-71:41
+        X: BinaryExpr Op=== @71:10-71:41
+          X: CallExpr @71:10-71:19
+            Fun: IdentExpr root @71:10-71:14
+            Args[0]: Arg @71:15-71:18
+              Value: FloatLit Coef=20 Exp=-1 @71:15-71:18
+          Y: FloatLit Coef=14142135623730951 Exp=-16 @71:23-71:41
+      Stmts[3]: ExpectStmt @72:3-72:34
+        X: BinaryExpr Op=== @72:10-72:34
+          X: CallExpr @72:10-72:21
+            Fun: IdentExpr root32 @72:10-72:16
+            Args[0]: Arg @72:17-72:20
+              Value: FloatLit Coef=20 Exp=-1 @72:17-72:20
+          Y: FloatLit Coef=14142135 Exp=-7 @72:25-72:34
+      Stmts[4]: ExpectStmt @73:3-73:34
+        X: BinaryExpr Op=== @73:10-73:34
+          X: CallExpr @73:10-73:24
+            Fun: IdentExpr power @73:10-73:15
+            Args[0]: Arg @73:16-73:19
+              Value: FloatLit Coef=20 Exp=-1 @73:16-73:19
+            Args[1]: Arg @73:21-73:23
+              Value: IntLit Value=10 @73:21-73:23
+          Y: FloatLit Coef=10240 Exp=-1 @73:28-73:34
+      Stmts[5]: ExpectStmt @74:3-74:32
+        X: BinaryExpr Op=== @74:10-74:32
+          X: CallExpr @74:10-74:24
+            Fun: IdentExpr power @74:10-74:15
+            Args[0]: Arg @74:16-74:19
+              Value: FloatLit Coef=20 Exp=-1 @74:16-74:19
+            Args[1]: Arg @74:21-74:23
+              Value: IntLit Value=-2 @74:21-74:23
+          Y: FloatLit Coef=25 Exp=-2 @74:28-74:32
+      Stmts[6]: ExpectStmt @75:3-75:32
+        X: BinaryExpr Op=== @75:10-75:32
+          X: CallExpr @75:10-75:23
+            Fun: IdentExpr power @75:10-75:15
+            Args[0]: Arg @75:16-75:19
+              Value: FloatLit Coef=15 Exp=-1 @75:16-75:19
+            Args[1]: Arg @75:21-75:22
+              Value: IntLit Value=3 @75:21-75:22
+          Y: FloatLit Coef=3375 Exp=-3 @75:27-75:32
+      Stmts[7]: ExpectStmt @76:3-76:30
+        X: BinaryExpr Op=== @76:10-76:30
           X: CallExpr @76:10-76:23
-            Fun: IdentExpr bitAt @76:10-76:15
-            Args[0]: Arg @76:16-76:18
-              Value: IntLit Value=-1 @76:16-76:18
-            Args[1]: Arg @76:20-76:22
-              Value: IntLit Value=63 @76:20-76:22
-          Y: IntLit Value=1 @76:27-76:28
-      Stmts[3]: ExpectStmt @77:3-77:27
-        X: BinaryExpr Op=== @77:10-77:27
-          X: CallExpr @77:10-77:22
-            Fun: IdentExpr setBit @77:10-77:16
-            Args[0]: Arg @77:17-77:18
-              Value: IntLit Value=0 @77:17-77:18
-            Args[1]: Arg @77:20-77:21
-              Value: IntLit Value=3 @77:20-77:21
-          Y: IntLit Value=8 @77:26-77:27
-      Stmts[4]: ExpectStmt @78:3-78:27
-        X: BinaryExpr Op=== @78:10-78:27
-          X: CallExpr @78:10-78:22
-            Fun: IdentExpr setBit @78:10-78:16
-            Args[0]: Arg @78:17-78:18
-              Value: IntLit Value=8 @78:17-78:18
-            Args[1]: Arg @78:20-78:21
-              Value: IntLit Value=3 @78:20-78:21
-          Y: IntLit Value=8 @78:26-78:27
-  Decls[16]: TestDecl @81:1-90:2
-    Name: StringLit @81:6-81:41
-      Parts[0]: text "bit functions on unrefined counts"
-    Body: Block @81:42-90:2
-      Stmts[0]: ExpectStmt @82:3-82:32
-        X: BinaryExpr Op=== @82:10-82:32
-          X: CallExpr @82:10-82:24
-            Fun: IdentExpr shiftUp @82:10-82:17
-            Args[0]: Arg @82:18-82:19
-              Value: IntLit Value=1 @82:18-82:19
-            Args[1]: Arg @82:21-82:23
-              Value: IntLit Value=10 @82:21-82:23
-          Y: IntLit Value=1024 @82:28-82:32
-      Stmts[1]: ExpectStmt @83:3-83:28
+            Fun: IdentExpr power @76:10-76:15
+            Args[0]: Arg @76:16-76:19
+              Value: FloatLit Coef=30 Exp=-1 @76:16-76:19
+            Args[1]: Arg @76:21-76:22
+              Value: IntLit Value=0 @76:21-76:22
+          Y: FloatLit Coef=10 Exp=-1 @76:27-76:30
+      Stmts[8]: ExpectStmt @77:3-77:34
+        X: BinaryExpr Op=== @77:10-77:34
+          X: CallExpr @77:10-77:25
+            Fun: IdentExpr power @77:10-77:15
+            Args[0]: Arg @77:16-77:20
+              Value: FloatLit Coef=100 Exp=-1 @77:16-77:20
+            Args[1]: Arg @77:22-77:24
+              Value: IntLit Value=-3 @77:22-77:24
+          Y: FloatLit Coef=1 Exp=-3 @77:29-77:34
+  Decls[16]: TestDecl @80:1-86:2
+    Name: StringLit @80:6-80:39
+      Parts[0]: text "bit functions on refined counts"
+    Body: Block @80:40-86:2
+      Stmts[0]: ExpectStmt @81:3-81:26
+        X: BinaryExpr Op=== @81:10-81:26
+          X: CallExpr @81:10-81:21
+            Fun: IdentExpr bitAt @81:10-81:15
+            Args[0]: Arg @81:16-81:17
+              Value: IntLit Value=5 @81:16-81:17
+            Args[1]: Arg @81:19-81:20
+              Value: IntLit Value=2 @81:19-81:20
+          Y: IntLit Value=1 @81:25-81:26
+      Stmts[1]: ExpectStmt @82:3-82:26
+        X: BinaryExpr Op=== @82:10-82:26
+          X: CallExpr @82:10-82:21
+            Fun: IdentExpr bitAt @82:10-82:15
+            Args[0]: Arg @82:16-82:17
+              Value: IntLit Value=5 @82:16-82:17
+            Args[1]: Arg @82:19-82:20
+              Value: IntLit Value=1 @82:19-82:20
+          Y: IntLit Value=0 @82:25-82:26
+      Stmts[2]: ExpectStmt @83:3-83:28
         X: BinaryExpr Op=== @83:10-83:28
           X: CallExpr @83:10-83:23
-            Fun: IdentExpr shiftUp @83:10-83:17
-            Args[0]: Arg @83:18-83:19
-              Value: IntLit Value=1 @83:18-83:19
-            Args[1]: Arg @83:21-83:22
-              Value: IntLit Value=0 @83:21-83:22
+            Fun: IdentExpr bitAt @83:10-83:15
+            Args[0]: Arg @83:16-83:18
+              Value: IntLit Value=-1 @83:16-83:18
+            Args[1]: Arg @83:20-83:22
+              Value: IntLit Value=63 @83:20-83:22
           Y: IntLit Value=1 @83:27-83:28
-      Stmts[2]: ExpectStmt @84:3-84:34
-        X: BinaryExpr Op=== @84:10-84:34
-          X: CallExpr @84:10-84:29
-            Fun: IdentExpr shiftDown @84:10-84:19
-            Args[0]: Arg @84:20-84:24
-              Value: IntLit Value=1024 @84:20-84:24
-            Args[1]: Arg @84:26-84:28
-              Value: IntLit Value=10 @84:26-84:28
-          Y: IntLit Value=1 @84:33-84:34
-      Stmts[3]: ExpectStmt @85:3-85:32
-        X: BinaryExpr Op=== @85:10-85:32
-          X: CallExpr @85:10-85:26
-            Fun: IdentExpr shiftDown @85:10-85:19
-            Args[0]: Arg @85:20-85:22
-              Value: IntLit Value=-8 @85:20-85:22
-            Args[1]: Arg @85:24-85:25
-              Value: IntLit Value=1 @85:24-85:25
-          Y: IntLit Value=-4 @85:30-85:32
-      Stmts[4]: ExpectStmt @86:3-86:33
-        X: BinaryExpr Op=== @86:10-86:33
-          X: CallExpr @86:10-86:27
-            Fun: IdentExpr shiftDown @86:10-86:19
-            Args[0]: Arg @86:20-86:22
-              Value: IntLit Value=-1 @86:20-86:22
-            Args[1]: Arg @86:24-86:26
-              Value: IntLit Value=63 @86:24-86:26
-          Y: IntLit Value=-1 @86:31-86:33
-      Stmts[5]: ExpectStmt @87:3-87:37
-        X: BinaryExpr Op=== @87:10-87:37
-          X: CallExpr @87:10-87:32
-            Fun: IdentExpr commonBits @87:10-87:20
-            Args[0]: Arg @87:21-87:23
-              Value: IntLit Value=12 @87:21-87:23
-            Args[1]: Arg @87:25-87:27
-              Value: IntLit Value=10 @87:25-87:27
-            Args[2]: Arg @87:29-87:31
-              Value: IntLit Value=14 @87:29-87:31
-          Y: IntLit Value=8 @87:36-87:37
-      Stmts[6]: ExpectStmt @88:3-88:30
-        X: BinaryExpr Op=== @88:10-88:30
-          X: CallExpr @88:10-88:24
-            Fun: IdentExpr flipDiff @88:10-88:18
-            Args[0]: Arg @88:19-88:20
-              Value: IntLit Value=6 @88:19-88:20
-            Args[1]: Arg @88:22-88:23
-              Value: IntLit Value=3 @88:22-88:23
-          Y: IntLit Value=-6 @88:28-88:30
-      Stmts[7]: ExpectStmt @89:3-89:30
-        X: BinaryExpr Op=== @89:10-89:30
+      Stmts[3]: ExpectStmt @84:3-84:27
+        X: BinaryExpr Op=== @84:10-84:27
+          X: CallExpr @84:10-84:22
+            Fun: IdentExpr setBit @84:10-84:16
+            Args[0]: Arg @84:17-84:18
+              Value: IntLit Value=0 @84:17-84:18
+            Args[1]: Arg @84:20-84:21
+              Value: IntLit Value=3 @84:20-84:21
+          Y: IntLit Value=8 @84:26-84:27
+      Stmts[4]: ExpectStmt @85:3-85:27
+        X: BinaryExpr Op=== @85:10-85:27
+          X: CallExpr @85:10-85:22
+            Fun: IdentExpr setBit @85:10-85:16
+            Args[0]: Arg @85:17-85:18
+              Value: IntLit Value=8 @85:17-85:18
+            Args[1]: Arg @85:20-85:21
+              Value: IntLit Value=3 @85:20-85:21
+          Y: IntLit Value=8 @85:26-85:27
+  Decls[17]: TestDecl @88:1-97:2
+    Name: StringLit @88:6-88:41
+      Parts[0]: text "bit functions on unrefined counts"
+    Body: Block @88:42-97:2
+      Stmts[0]: ExpectStmt @89:3-89:32
+        X: BinaryExpr Op=== @89:10-89:32
           X: CallExpr @89:10-89:24
-            Fun: IdentExpr flipDiff @89:10-89:18
-            Args[0]: Arg @89:19-89:20
-              Value: IntLit Value=0 @89:19-89:20
-            Args[1]: Arg @89:22-89:23
-              Value: IntLit Value=0 @89:22-89:23
-          Y: IntLit Value=-1 @89:28-89:30
-  Decls[17]: TestDecl @92:1-98:2
-    Name: StringLit @92:6-92:34
-      Parts[0]: text "bigint functions past 2^53"
-    Body: Block @92:35-98:2
-      Stmts[0]: ExpectStmt @93:3-93:67
-        X: BinaryExpr Op=== @93:10-93:67
-          X: CallExpr @93:10-93:38
-            Fun: IdentExpr pack @93:10-93:14
-            Args[0]: Arg @93:15-93:25
-              Value: IntLit Value=2147483647 @93:15-93:25
-            Args[1]: Arg @93:27-93:37
-              Value: IntLit Value=4294967295 @93:27-93:37
-          Y: IntLit Value=9223372036854775807 @93:42-93:67
-      Stmts[1]: ExpectStmt @94:3-94:37
+            Fun: IdentExpr shiftUp @89:10-89:17
+            Args[0]: Arg @89:18-89:19
+              Value: IntLit Value=1 @89:18-89:19
+            Args[1]: Arg @89:21-89:23
+              Value: IntLit Value=10 @89:21-89:23
+          Y: IntLit Value=1024 @89:28-89:32
+      Stmts[1]: ExpectStmt @90:3-90:28
+        X: BinaryExpr Op=== @90:10-90:28
+          X: CallExpr @90:10-90:23
+            Fun: IdentExpr shiftUp @90:10-90:17
+            Args[0]: Arg @90:18-90:19
+              Value: IntLit Value=1 @90:18-90:19
+            Args[1]: Arg @90:21-90:22
+              Value: IntLit Value=0 @90:21-90:22
+          Y: IntLit Value=1 @90:27-90:28
+      Stmts[2]: ExpectStmt @91:3-91:34
+        X: BinaryExpr Op=== @91:10-91:34
+          X: CallExpr @91:10-91:29
+            Fun: IdentExpr shiftDown @91:10-91:19
+            Args[0]: Arg @91:20-91:24
+              Value: IntLit Value=1024 @91:20-91:24
+            Args[1]: Arg @91:26-91:28
+              Value: IntLit Value=10 @91:26-91:28
+          Y: IntLit Value=1 @91:33-91:34
+      Stmts[3]: ExpectStmt @92:3-92:32
+        X: BinaryExpr Op=== @92:10-92:32
+          X: CallExpr @92:10-92:26
+            Fun: IdentExpr shiftDown @92:10-92:19
+            Args[0]: Arg @92:20-92:22
+              Value: IntLit Value=-8 @92:20-92:22
+            Args[1]: Arg @92:24-92:25
+              Value: IntLit Value=1 @92:24-92:25
+          Y: IntLit Value=-4 @92:30-92:32
+      Stmts[4]: ExpectStmt @93:3-93:33
+        X: BinaryExpr Op=== @93:10-93:33
+          X: CallExpr @93:10-93:27
+            Fun: IdentExpr shiftDown @93:10-93:19
+            Args[0]: Arg @93:20-93:22
+              Value: IntLit Value=-1 @93:20-93:22
+            Args[1]: Arg @93:24-93:26
+              Value: IntLit Value=63 @93:24-93:26
+          Y: IntLit Value=-1 @93:31-93:33
+      Stmts[5]: ExpectStmt @94:3-94:37
         X: BinaryExpr Op=== @94:10-94:37
-          X: CallExpr @94:10-94:20
-            Fun: IdentExpr pack @94:10-94:14
-            Args[0]: Arg @94:15-94:16
-              Value: IntLit Value=1 @94:15-94:16
-            Args[1]: Arg @94:18-94:19
-              Value: IntLit Value=2 @94:18-94:19
-          Y: IntLit Value=4294967298 @94:24-94:37
-      Stmts[2]: ExpectStmt @95:3-95:62
-        X: BinaryExpr Op=== @95:10-95:62
-          X: CallExpr @95:10-95:45
-            Fun: IdentExpr highWord @95:10-95:18
-            Args[0]: Arg @95:19-95:44
-              Value: IntLit Value=9223372036854775807 @95:19-95:44
-          Y: IntLit Value=2147483647 @95:49-95:62
-      Stmts[3]: ExpectStmt @96:3-96:28
-        X: BinaryExpr Op=== @96:10-96:28
-          X: CallExpr @96:10-96:22
-            Fun: IdentExpr highWord @96:10-96:18
-            Args[0]: Arg @96:19-96:21
-              Value: IntLit Value=-1 @96:19-96:21
-          Y: IntLit Value=-1 @96:26-96:28
-      Stmts[4]: ExpectStmt @97:3-97:68
-        X: BinaryExpr Op=== @97:10-97:68
-          X: CallExpr @97:10-97:43
-            Fun: IdentExpr wideSum @97:10-97:17
-            Args[0]: Arg @97:18-97:39
-              Value: IntLit Value=9007199254740992 @97:18-97:39
-            Args[1]: Arg @97:41-97:42
-              Value: IntLit Value=1 @97:41-97:42
-          Y: IntLit Value=9007199254740993 @97:47-97:68
-  Decls[18]: TestDecl @100:1-110:2
-    Name: StringLit @100:6-100:43
+          X: CallExpr @94:10-94:32
+            Fun: IdentExpr commonBits @94:10-94:20
+            Args[0]: Arg @94:21-94:23
+              Value: IntLit Value=12 @94:21-94:23
+            Args[1]: Arg @94:25-94:27
+              Value: IntLit Value=10 @94:25-94:27
+            Args[2]: Arg @94:29-94:31
+              Value: IntLit Value=14 @94:29-94:31
+          Y: IntLit Value=8 @94:36-94:37
+      Stmts[6]: ExpectStmt @95:3-95:30
+        X: BinaryExpr Op=== @95:10-95:30
+          X: CallExpr @95:10-95:24
+            Fun: IdentExpr flipDiff @95:10-95:18
+            Args[0]: Arg @95:19-95:20
+              Value: IntLit Value=6 @95:19-95:20
+            Args[1]: Arg @95:22-95:23
+              Value: IntLit Value=3 @95:22-95:23
+          Y: IntLit Value=-6 @95:28-95:30
+      Stmts[7]: ExpectStmt @96:3-96:30
+        X: BinaryExpr Op=== @96:10-96:30
+          X: CallExpr @96:10-96:24
+            Fun: IdentExpr flipDiff @96:10-96:18
+            Args[0]: Arg @96:19-96:20
+              Value: IntLit Value=0 @96:19-96:20
+            Args[1]: Arg @96:22-96:23
+              Value: IntLit Value=0 @96:22-96:23
+          Y: IntLit Value=-1 @96:28-96:30
+  Decls[18]: TestDecl @99:1-105:2
+    Name: StringLit @99:6-99:34
+      Parts[0]: text "bigint functions past 2^53"
+    Body: Block @99:35-105:2
+      Stmts[0]: ExpectStmt @100:3-100:67
+        X: BinaryExpr Op=== @100:10-100:67
+          X: CallExpr @100:10-100:38
+            Fun: IdentExpr pack @100:10-100:14
+            Args[0]: Arg @100:15-100:25
+              Value: IntLit Value=2147483647 @100:15-100:25
+            Args[1]: Arg @100:27-100:37
+              Value: IntLit Value=4294967295 @100:27-100:37
+          Y: IntLit Value=9223372036854775807 @100:42-100:67
+      Stmts[1]: ExpectStmt @101:3-101:37
+        X: BinaryExpr Op=== @101:10-101:37
+          X: CallExpr @101:10-101:20
+            Fun: IdentExpr pack @101:10-101:14
+            Args[0]: Arg @101:15-101:16
+              Value: IntLit Value=1 @101:15-101:16
+            Args[1]: Arg @101:18-101:19
+              Value: IntLit Value=2 @101:18-101:19
+          Y: IntLit Value=4294967298 @101:24-101:37
+      Stmts[2]: ExpectStmt @102:3-102:62
+        X: BinaryExpr Op=== @102:10-102:62
+          X: CallExpr @102:10-102:45
+            Fun: IdentExpr highWord @102:10-102:18
+            Args[0]: Arg @102:19-102:44
+              Value: IntLit Value=9223372036854775807 @102:19-102:44
+          Y: IntLit Value=2147483647 @102:49-102:62
+      Stmts[3]: ExpectStmt @103:3-103:28
+        X: BinaryExpr Op=== @103:10-103:28
+          X: CallExpr @103:10-103:22
+            Fun: IdentExpr highWord @103:10-103:18
+            Args[0]: Arg @103:19-103:21
+              Value: IntLit Value=-1 @103:19-103:21
+          Y: IntLit Value=-1 @103:26-103:28
+      Stmts[4]: ExpectStmt @104:3-104:68
+        X: BinaryExpr Op=== @104:10-104:68
+          X: CallExpr @104:10-104:43
+            Fun: IdentExpr wideSum @104:10-104:17
+            Args[0]: Arg @104:18-104:39
+              Value: IntLit Value=9007199254740992 @104:18-104:39
+            Args[1]: Arg @104:41-104:42
+              Value: IntLit Value=1 @104:41-104:42
+          Y: IntLit Value=9007199254740993 @104:47-104:68
+  Decls[19]: TestDecl @107:1-128:2
+    Name: StringLit @107:6-107:50
+      Parts[0]: text "a logical right shift by mask (STDLIB 2.5)"
+    Body: Block @107:51-128:2
+      Stmts[0]: ExpectStmt @108:3-108:27
+        X: BinaryExpr Op=== @108:10-108:27
+          X: CallExpr @108:10-108:21
+            Fun: IdentExpr ushr @108:10-108:14
+            Args[0]: Arg @108:15-108:17
+              Value: IntLit Value=-1 @108:15-108:17
+            Args[1]: Arg @108:19-108:20
+              Value: IntLit Value=0 @108:19-108:20
+          Y: IntLit Value=-1 @108:25-108:27
+      Stmts[1]: ExpectStmt @109:3-109:50
+        X: BinaryExpr Op=== @109:10-109:50
+          X: CallExpr @109:10-109:21
+            Fun: IdentExpr ushr @109:10-109:14
+            Args[0]: Arg @109:15-109:17
+              Value: IntLit Value=-1 @109:15-109:17
+            Args[1]: Arg @109:19-109:20
+              Value: IntLit Value=1 @109:19-109:20
+          Y: IntLit Value=9223372036854775807 @109:25-109:50
+      Stmts[2]: ExpectStmt @110:3-110:39
+        X: BinaryExpr Op=== @110:10-110:39
+          X: CallExpr @110:10-110:22
+            Fun: IdentExpr ushr @110:10-110:14
+            Args[0]: Arg @110:15-110:17
+              Value: IntLit Value=-1 @110:15-110:17
+            Args[1]: Arg @110:19-110:21
+              Value: IntLit Value=31 @110:19-110:21
+          Y: IntLit Value=8589934591 @110:26-110:39
+      Stmts[3]: ExpectStmt @111:3-111:39
+        X: BinaryExpr Op=== @111:10-111:39
+          X: CallExpr @111:10-111:22
+            Fun: IdentExpr ushr @111:10-111:14
+            Args[0]: Arg @111:15-111:17
+              Value: IntLit Value=-1 @111:15-111:17
+            Args[1]: Arg @111:19-111:21
+              Value: IntLit Value=32 @111:19-111:21
+          Y: IntLit Value=4294967295 @111:26-111:39
+      Stmts[4]: ExpectStmt @112:3-112:27
+        X: BinaryExpr Op=== @112:10-112:27
+          X: CallExpr @112:10-112:22
+            Fun: IdentExpr ushr @112:10-112:14
+            Args[0]: Arg @112:15-112:17
+              Value: IntLit Value=-1 @112:15-112:17
+            Args[1]: Arg @112:19-112:21
+              Value: IntLit Value=63 @112:19-112:21
+          Y: IntLit Value=1 @112:26-112:27
+      Stmts[5]: ExpectStmt @113:3-113:29
+        X: BinaryExpr Op=== @113:10-113:29
+          X: CallExpr @113:10-113:22
+            Fun: IdentExpr ushr @113:10-113:14
+            Args[0]: Arg @113:15-113:18
+              Value: IntLit Value=-16 @113:15-113:18
+            Args[1]: Arg @113:20-113:21
+              Value: IntLit Value=0 @113:20-113:21
+          Y: IntLit Value=-16 @113:26-113:29
+      Stmts[6]: ExpectStmt @114:3-114:51
+        X: BinaryExpr Op=== @114:10-114:51
+          X: CallExpr @114:10-114:22
+            Fun: IdentExpr ushr @114:10-114:14
+            Args[0]: Arg @114:15-114:18
+              Value: IntLit Value=-16 @114:15-114:18
+            Args[1]: Arg @114:20-114:21
+              Value: IntLit Value=1 @114:20-114:21
+          Y: IntLit Value=9223372036854775800 @114:26-114:51
+      Stmts[7]: ExpectStmt @115:3-115:40
+        X: BinaryExpr Op=== @115:10-115:40
+          X: CallExpr @115:10-115:23
+            Fun: IdentExpr ushr @115:10-115:14
+            Args[0]: Arg @115:15-115:18
+              Value: IntLit Value=-16 @115:15-115:18
+            Args[1]: Arg @115:20-115:22
+              Value: IntLit Value=31 @115:20-115:22
+          Y: IntLit Value=8589934591 @115:27-115:40
+      Stmts[8]: ExpectStmt @116:3-116:40
+        X: BinaryExpr Op=== @116:10-116:40
+          X: CallExpr @116:10-116:23
+            Fun: IdentExpr ushr @116:10-116:14
+            Args[0]: Arg @116:15-116:18
+              Value: IntLit Value=-16 @116:15-116:18
+            Args[1]: Arg @116:20-116:22
+              Value: IntLit Value=32 @116:20-116:22
+          Y: IntLit Value=4294967295 @116:27-116:40
+      Stmts[9]: ExpectStmt @117:3-117:28
+        X: BinaryExpr Op=== @117:10-117:28
+          X: CallExpr @117:10-117:23
+            Fun: IdentExpr ushr @117:10-117:14
+            Args[0]: Arg @117:15-117:18
+              Value: IntLit Value=-16 @117:15-117:18
+            Args[1]: Arg @117:20-117:22
+              Value: IntLit Value=63 @117:20-117:22
+          Y: IntLit Value=1 @117:27-117:28
+      Stmts[10]: ExpectStmt @118:3-118:73
+        X: BinaryExpr Op=== @118:10-118:73
+          X: CallExpr @118:10-118:44
+            Fun: IdentExpr ushr @118:10-118:14
+            Args[0]: Arg @118:15-118:40
+              Value: IntLit Value=9223372036854775807 @118:15-118:40
+            Args[1]: Arg @118:42-118:43
+              Value: IntLit Value=0 @118:42-118:43
+          Y: IntLit Value=9223372036854775807 @118:48-118:73
+      Stmts[11]: ExpectStmt @119:3-119:73
+        X: BinaryExpr Op=== @119:10-119:73
+          X: CallExpr @119:10-119:44
+            Fun: IdentExpr ushr @119:10-119:14
+            Args[0]: Arg @119:15-119:40
+              Value: IntLit Value=9223372036854775807 @119:15-119:40
+            Args[1]: Arg @119:42-119:43
+              Value: IntLit Value=1 @119:42-119:43
+          Y: IntLit Value=4611686018427387903 @119:48-119:73
+      Stmts[12]: ExpectStmt @120:3-120:62
+        X: BinaryExpr Op=== @120:10-120:62
+          X: CallExpr @120:10-120:45
+            Fun: IdentExpr ushr @120:10-120:14
+            Args[0]: Arg @120:15-120:40
+              Value: IntLit Value=9223372036854775807 @120:15-120:40
+            Args[1]: Arg @120:42-120:44
+              Value: IntLit Value=31 @120:42-120:44
+          Y: IntLit Value=4294967295 @120:49-120:62
+      Stmts[13]: ExpectStmt @121:3-121:62
+        X: BinaryExpr Op=== @121:10-121:62
+          X: CallExpr @121:10-121:45
+            Fun: IdentExpr ushr @121:10-121:14
+            Args[0]: Arg @121:15-121:40
+              Value: IntLit Value=9223372036854775807 @121:15-121:40
+            Args[1]: Arg @121:42-121:44
+              Value: IntLit Value=32 @121:42-121:44
+          Y: IntLit Value=2147483647 @121:49-121:62
+      Stmts[14]: ExpectStmt @122:3-122:50
+        X: BinaryExpr Op=== @122:10-122:50
+          X: CallExpr @122:10-122:45
+            Fun: IdentExpr ushr @122:10-122:14
+            Args[0]: Arg @122:15-122:40
+              Value: IntLit Value=9223372036854775807 @122:15-122:40
+            Args[1]: Arg @122:42-122:44
+              Value: IntLit Value=63 @122:42-122:44
+          Y: IntLit Value=0 @122:49-122:50
+      Stmts[15]: ExpectStmt @123:3-123:79
+        X: BinaryExpr Op=== @123:10-123:79
+          X: CallExpr @123:10-123:49
+            Fun: IdentExpr ushr @123:10-123:14
+            Args[0]: Arg @123:15-123:45
+              Value: BinaryExpr Op=- @123:15-123:45
+                X: IntLit Value=-9223372036854775807 @123:15-123:41
+                Y: IntLit Value=1 @123:44-123:45
+            Args[1]: Arg @123:47-123:48
+              Value: IntLit Value=0 @123:47-123:48
+          Y: IntLit Value=-9223372036854775808 @123:53-123:79
+      Stmts[16]: ExpectStmt @124:3-124:78
+        X: BinaryExpr Op=== @124:10-124:78
+          X: CallExpr @124:10-124:49
+            Fun: IdentExpr ushr @124:10-124:14
+            Args[0]: Arg @124:15-124:45
+              Value: BinaryExpr Op=- @124:15-124:45
+                X: IntLit Value=-9223372036854775807 @124:15-124:41
+                Y: IntLit Value=1 @124:44-124:45
+            Args[1]: Arg @124:47-124:48
+              Value: IntLit Value=1 @124:47-124:48
+          Y: IntLit Value=4611686018427387904 @124:53-124:78
+      Stmts[17]: ExpectStmt @125:3-125:67
+        X: BinaryExpr Op=== @125:10-125:67
+          X: CallExpr @125:10-125:50
+            Fun: IdentExpr ushr @125:10-125:14
+            Args[0]: Arg @125:15-125:45
+              Value: BinaryExpr Op=- @125:15-125:45
+                X: IntLit Value=-9223372036854775807 @125:15-125:41
+                Y: IntLit Value=1 @125:44-125:45
+            Args[1]: Arg @125:47-125:49
+              Value: IntLit Value=31 @125:47-125:49
+          Y: IntLit Value=4294967296 @125:54-125:67
+      Stmts[18]: ExpectStmt @126:3-126:67
+        X: BinaryExpr Op=== @126:10-126:67
+          X: CallExpr @126:10-126:50
+            Fun: IdentExpr ushr @126:10-126:14
+            Args[0]: Arg @126:15-126:45
+              Value: BinaryExpr Op=- @126:15-126:45
+                X: IntLit Value=-9223372036854775807 @126:15-126:41
+                Y: IntLit Value=1 @126:44-126:45
+            Args[1]: Arg @126:47-126:49
+              Value: IntLit Value=32 @126:47-126:49
+          Y: IntLit Value=2147483648 @126:54-126:67
+      Stmts[19]: ExpectStmt @127:3-127:55
+        X: BinaryExpr Op=== @127:10-127:55
+          X: CallExpr @127:10-127:50
+            Fun: IdentExpr ushr @127:10-127:14
+            Args[0]: Arg @127:15-127:45
+              Value: BinaryExpr Op=- @127:15-127:45
+                X: IntLit Value=-9223372036854775807 @127:15-127:41
+                Y: IntLit Value=1 @127:44-127:45
+            Args[1]: Arg @127:47-127:49
+              Value: IntLit Value=63 @127:47-127:49
+          Y: IntLit Value=1 @127:54-127:55
+  Decls[20]: TestDecl @130:1-140:2
+    Name: StringLit @130:6-130:43
       Parts[0]: text "a product is rounded before the sum"
-    Body: Block @100:44-110:2
-      Stmts[0]: ExpectStmt @101:3-106:8
-        X: BinaryExpr Op=== @101:10-106:8
-          X: CallExpr @101:10-105:4
-            Fun: IdentExpr mulAdd @101:10-101:16
-            Args[0]: Arg @102:5-102:34
-              Value: FloatLit Coef=1000000007450580596923828125 Exp=-27 @102:5-102:34
-            Args[1]: Arg @103:5-103:34
-              Value: FloatLit Coef=1000000007450580596923828125 Exp=-27 @103:5-103:34
-            Args[2]: Arg @104:5-104:34
-              Value: FloatLit Neg Coef=100000001490116119384765625 Exp=-26 @104:5-104:34
-          Y: FloatLit Coef=0 Exp=-1 @106:5-106:8
-      Stmts[1]: ExpectStmt @107:3-107:38
-        X: BinaryExpr Op=== @107:10-107:38
-          X: CallExpr @107:10-107:31
-            Fun: IdentExpr mulAdd @107:10-107:16
-            Args[0]: Arg @107:17-107:20
-              Value: FloatLit Coef=20 Exp=-1 @107:17-107:20
-            Args[1]: Arg @107:22-107:25
-              Value: FloatLit Coef=30 Exp=-1 @107:22-107:25
-            Args[2]: Arg @107:27-107:30
-              Value: FloatLit Coef=10 Exp=-1 @107:27-107:30
-          Y: FloatLit Coef=70 Exp=-1 @107:35-107:38
-      Stmts[2]: ExpectStmt @108:3-108:76
-        X: BinaryExpr Op=== @108:10-108:76
-          X: CallExpr @108:10-108:69
-            Fun: IdentExpr mulAdd32 @108:10-108:18
-            Args[0]: Arg @108:19-108:34
-              Value: FloatLit Coef=10001220703125 Exp=-13 @108:19-108:34
-            Args[1]: Arg @108:36-108:51
-              Value: FloatLit Coef=10001220703125 Exp=-13 @108:36-108:51
-            Args[2]: Arg @108:53-108:68
-              Value: FloatLit Neg Coef=1000244140625 Exp=-12 @108:53-108:68
-          Y: FloatLit Coef=0 Exp=-1 @108:73-108:76
-      Stmts[3]: ExpectStmt @109:3-109:40
-        X: BinaryExpr Op=== @109:10-109:40
-          X: CallExpr @109:10-109:33
-            Fun: IdentExpr mulAdd32 @109:10-109:18
-            Args[0]: Arg @109:19-109:22
-              Value: FloatLit Coef=20 Exp=-1 @109:19-109:22
-            Args[1]: Arg @109:24-109:27
-              Value: FloatLit Coef=30 Exp=-1 @109:24-109:27
-            Args[2]: Arg @109:29-109:32
-              Value: FloatLit Coef=10 Exp=-1 @109:29-109:32
-          Y: FloatLit Coef=70 Exp=-1 @109:37-109:40
-  Decls[19]: EmitDecl @112:1-112:58
-    Target: Ident go @112:6-112:8
-    Options: BraceLit @112:9-112:58
-      Items[0]: FieldItem @112:11-112:25
-        Name: Ident out @112:11-112:14
-        Value: StringLit @112:16-112:25
+    Body: Block @130:44-140:2
+      Stmts[0]: ExpectStmt @131:3-136:8
+        X: BinaryExpr Op=== @131:10-136:8
+          X: CallExpr @131:10-135:4
+            Fun: IdentExpr mulAdd @131:10-131:16
+            Args[0]: Arg @132:5-132:34
+              Value: FloatLit Coef=1000000007450580596923828125 Exp=-27 @132:5-132:34
+            Args[1]: Arg @133:5-133:34
+              Value: FloatLit Coef=1000000007450580596923828125 Exp=-27 @133:5-133:34
+            Args[2]: Arg @134:5-134:34
+              Value: FloatLit Neg Coef=100000001490116119384765625 Exp=-26 @134:5-134:34
+          Y: FloatLit Coef=0 Exp=-1 @136:5-136:8
+      Stmts[1]: ExpectStmt @137:3-137:38
+        X: BinaryExpr Op=== @137:10-137:38
+          X: CallExpr @137:10-137:31
+            Fun: IdentExpr mulAdd @137:10-137:16
+            Args[0]: Arg @137:17-137:20
+              Value: FloatLit Coef=20 Exp=-1 @137:17-137:20
+            Args[1]: Arg @137:22-137:25
+              Value: FloatLit Coef=30 Exp=-1 @137:22-137:25
+            Args[2]: Arg @137:27-137:30
+              Value: FloatLit Coef=10 Exp=-1 @137:27-137:30
+          Y: FloatLit Coef=70 Exp=-1 @137:35-137:38
+      Stmts[2]: ExpectStmt @138:3-138:76
+        X: BinaryExpr Op=== @138:10-138:76
+          X: CallExpr @138:10-138:69
+            Fun: IdentExpr mulAdd32 @138:10-138:18
+            Args[0]: Arg @138:19-138:34
+              Value: FloatLit Coef=10001220703125 Exp=-13 @138:19-138:34
+            Args[1]: Arg @138:36-138:51
+              Value: FloatLit Coef=10001220703125 Exp=-13 @138:36-138:51
+            Args[2]: Arg @138:53-138:68
+              Value: FloatLit Neg Coef=1000244140625 Exp=-12 @138:53-138:68
+          Y: FloatLit Coef=0 Exp=-1 @138:73-138:76
+      Stmts[3]: ExpectStmt @139:3-139:40
+        X: BinaryExpr Op=== @139:10-139:40
+          X: CallExpr @139:10-139:33
+            Fun: IdentExpr mulAdd32 @139:10-139:18
+            Args[0]: Arg @139:19-139:22
+              Value: FloatLit Coef=20 Exp=-1 @139:19-139:22
+            Args[1]: Arg @139:24-139:27
+              Value: FloatLit Coef=30 Exp=-1 @139:24-139:27
+            Args[2]: Arg @139:29-139:32
+              Value: FloatLit Coef=10 Exp=-1 @139:29-139:32
+          Y: FloatLit Coef=70 Exp=-1 @139:37-139:40
+  Decls[21]: EmitDecl @142:1-142:58
+    Target: Ident go @142:6-142:8
+    Options: BraceLit @142:9-142:58
+      Items[0]: FieldItem @142:11-142:25
+        Name: Ident out @142:11-142:14
+        Value: StringLit @142:16-142:25
           Parts[0]: text "out/go/"
-      Items[1]: FieldItem @112:27-112:44
-        Name: Ident package @112:27-112:34
-        Value: StringLit @112:36-112:44
+      Items[1]: FieldItem @142:27-142:44
+        Name: Ident package @142:27-142:34
+        Value: StringLit @142:36-142:44
           Parts[0]: text "mathex"
-      Items[2]: FieldItem @112:46-112:56
-        Name: Ident mode @112:46-112:50
-        Value: IdentExpr data @112:52-112:56
-  Decls[20]: EmitDecl @113:1-113:41
-    Target: Ident cpp @113:6-113:9
-    Options: BraceLit @113:10-113:41
-      Items[0]: FieldItem @113:12-113:27
-        Name: Ident out @113:12-113:15
-        Value: StringLit @113:17-113:27
+      Items[2]: FieldItem @142:46-142:56
+        Name: Ident mode @142:46-142:50
+        Value: IdentExpr data @142:52-142:56
+  Decls[22]: EmitDecl @143:1-143:41
+    Target: Ident cpp @143:6-143:9
+    Options: BraceLit @143:10-143:41
+      Items[0]: FieldItem @143:12-143:27
+        Name: Ident out @143:12-143:15
+        Value: StringLit @143:17-143:27
           Parts[0]: text "out/cpp/"
-      Items[1]: FieldItem @113:29-113:39
-        Name: Ident mode @113:29-113:33
-        Value: IdentExpr data @113:35-113:39
-  Decls[21]: EmitDecl @114:1-114:53
-    Target: Ident ts @114:6-114:8
-    Options: BraceLit @114:9-114:53
-      Items[0]: FieldItem @114:11-114:39
-        Name: Ident out @114:11-114:14
-        Value: StringLit @114:16-114:39
+      Items[1]: FieldItem @143:29-143:39
+        Name: Ident mode @143:29-143:33
+        Value: IdentExpr data @143:35-143:39
+  Decls[23]: EmitDecl @144:1-144:53
+    Target: Ident ts @144:6-144:8
+    Options: BraceLit @144:9-144:53
+      Items[0]: FieldItem @144:11-144:39
+        Name: Ident out @144:11-144:14
+        Value: StringLit @144:16-144:39
           Parts[0]: text "out/math.generated.ts"
-      Items[1]: FieldItem @114:41-114:51
-        Name: Ident mode @114:41-114:45
-        Value: IdentExpr data @114:47-114:51
+      Items[1]: FieldItem @144:41-144:51
+        Name: Ident mode @144:41-144:45
+        Value: IdentExpr data @144:47-144:51
 == findings
 0 errors, 0 warnings in 1 package (…)

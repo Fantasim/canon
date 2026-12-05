@@ -68,6 +68,7 @@ function canonCheckRange(v: number, lo: number, hi: number): number {
 /** A @ts(bigint) function computes its integers and Durations as exact bigints: whether x fits Int, whose overflow is E4101 (CONFORMANCE.md §4). */
 function canonBig(x: bigint): boolean { return x >= -9223372036854775808n && x <= 9223372036854775807n; }
 function canonAddBig(a: bigint, b: bigint): bigint { const r = a + b; if (!canonBig(r)) canonFail("E4101", "integer overflow in +"); return r; }
+function canonSubBig(a: bigint, b: bigint): bigint { const r = a - b; if (!canonBig(r)) canonFail("E4101", "integer overflow in -"); return r; }
 function canonShiftCountBig(n: bigint): bigint {
   if (n < 0n || n > 63n) canonFail("E4109", "shift count outside 0..63");
   return n;
@@ -187,6 +188,17 @@ export function pack(hi: bigint, lo: bigint): bigint {
 export function highWord(x: bigint): bigint {
   x = canonCheckIntBig(x);
   return canonShiftRightBig(x, 32n);
+}
+
+/**
+ * A logical right shift, by the STDLIB §2.5 recipe: the mask `shiftLeft(shiftLeft(-1, 63 - n), 1)`
+ * is built in two shifts so `n` = 0 never asks for a shift of 64 (`E4109`).
+ */
+export function ushr(x: bigint, n: bigint): bigint {
+  x = canonCheckIntBig(x);
+  n = canonCheckIntBig(n);
+  n = canonCheckRangeBig(n, 0n, 63n);
+  return (canonShiftRightBig(x, n) & (~canonShiftLeftBig(canonShiftLeftBig(-1n, canonSubBig(63n, n)), 1n)));
 }
 
 /**

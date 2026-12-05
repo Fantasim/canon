@@ -83,6 +83,15 @@ inline int64_t HighWord(int64_t x) {
     return canon::ShiftRight(x, 32);
 }
 
+/// A logical right shift, by the STDLIB §2.5 recipe: the mask `shiftLeft(shiftLeft(-1, 63 - n), 1)`
+/// is built in two shifts so `n` = 0 never asks for a shift of 64 (`E4109`).
+inline int64_t Ushr(int64_t x, int64_t n) {
+    n = canon::CheckIntRange(n, 0, 63);
+    const int64_t t1 = canon::ShiftRight(x, n);
+    const int64_t t2 = canon::BitNot(canon::ShiftLeft(canon::ShiftLeft(-1, canon::SubInt(63, n)), 1));
+    return canon::BitAnd(t1, t2);
+}
+
 /// A sum past 2^53 that overflows only at 2^63 (`E4101`), never at 2^53 as a plain TypeScript
 /// number would.
 inline int64_t WideSum(int64_t a, int64_t b) {

@@ -73,6 +73,13 @@ func HighWord(x int64) int64 {
 	return rt.ShiftRight(x, 32)
 }
 
+// Ushr: A logical right shift, by the STDLIB §2.5 recipe: the mask `shiftLeft(shiftLeft(-1, 63 - n), 1)`
+// is built in two shifts so `n` = 0 never asks for a shift of 64 (`E4109`).
+func Ushr(x int64, n int64) int64 {
+	n = rt.CheckIntRange(n, 0, 63)
+	return rt.BitAnd(rt.ShiftRight(x, n), rt.BitNot(rt.ShiftLeft(rt.ShiftLeft(-1, rt.SubInt(63, n)), 1)))
+}
+
 // WideSum: A sum past 2^53 that overflows only at 2^63 (`E4101`), never at 2^53 as a plain TypeScript
 // number would.
 func WideSum(a int64, b int64) int64 {
