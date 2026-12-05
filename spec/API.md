@@ -1289,7 +1289,7 @@ inside the same edit and reports it, so every client behaves the same.
     `RenameName`, every package importing one of those, directly or not, where its references and
     occurrences lie (E11, E33). A root that names no package adds none; its op fails in E21's
     order. Each op is resolved and applied against the scope's analysis (E1);
-  - before its first op, for a `Rename`, once per declared layer that is not active and amends a let the rename's key tokens read through (E12), the scope under the active layers and that one last; these analyses judge tokens only, and nothing more is analysed when no such layer exists (NFR-01; DECISIONS 652);
+  - for each `Rename`, on the state the edit's earlier ops leave, once per declared layer that is not active and amends a let the rename's key tokens read through (E12), the scope under the active layers and that one last; these analyses judge key tokens only, never a computed ref, and nothing more is analysed when no such layer exists (NFR-01; DECISIONS 652);
   - after the ops, the affected packages (E17, E18), and, once per inactive layer E18 checks, the
     affected packages importing a package that declares it, under the active layers and that one
     last; and, while layers are active, the affected packages once with no layer, and, once per
