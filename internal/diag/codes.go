@@ -408,7 +408,7 @@ var kindWords = [...]string{
 	"entry",
 	"enum",
 	"enum member",
-	"a list of enum names",
+	"a list of enum or coded table names",
 	"field",
 	"an export fn of a case without fields",
 	"a record of another package whose loader resolves one of its refs",
@@ -2386,15 +2386,15 @@ var Registry = []Def{
 			{Name: "outForm", Template: "entries of out of emit json mix .json files and directories: use one form for all"},
 			{Name: "textEmpty", Template: "emit text writes nothing: no export fn of this package has @text"},
 			{Name: "openMode", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "mode", Type: ArgTypeName}}, Template: "open of emit {target} needs mode types, not {mode}"},
-			{Name: "open", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "name", Type: ArgTypeName}}, Template: "open of emit {target}: {name} is not a public enum of this package"},
+			{Name: "open", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "name", Type: ArgTypeName}}, Template: "open of emit {target}: {name} is not a public enum or coded stable table of this package"},
 			{Name: "openTwice", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "name", Type: ArgTypeName}}, Template: "open of emit {target}: {name} is listed twice"},
-			{Name: "openEmpty", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "open of emit {target} is an empty list: omit open to keep every enum closed"},
+			{Name: "openEmpty", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "open of emit {target} is an empty list: omit open to keep every enum and coded id closed"},
 			{Name: "openOrdered", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "name", Type: ArgTypeName}}, Template: "open of emit {target}: {name} is ordered, and an open enum cannot compare its members"},
 			{Name: "outConsumer", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "path", Type: ArgTypePath}, {Name: "root", Type: ArgTypeName}}, Template: "{path} in out of emit {target} lies under the consumer root {root}: a text file is owned only through canon.outputs, which never lists a consumer root"},
 			{Name: "outTemplate", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "{name} in out of emit {target} names no {target} template of out_templates in project.canon: add one there, or write the path as a string"},
 			{Name: "outQuoted", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "out of emit {target} holds the path \"{name}\", the name of a root with a {target} template: write {name} without quotes to use the template, or \"./{name}\" for the directory beside this file"},
 			{Name: "definesOption", Args: []Arg{{Name: "option", Type: ArgTypeName}}, Template: "option {option} of emit cpp is not written in defines mode, which writes only the #define header: remove it"},
-			{Name: "definesEmpty", Template: "emit cpp in defines mode writes nothing: no public enum or constant of this package has @cpp(defines:)"},
+			{Name: "definesEmpty", Template: "emit cpp in defines mode writes nothing: no public enum, constant or coded table of this package has @cpp(defines:)"},
 			{Name: "optionTwice", Args: []Arg{{Name: "option", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "option {option} of emit {target} is given twice: keep one"},
 			{Name: "binFile", Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "invalid out \"{value}\" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name"},
 			{Name: "openTable", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "name", Type: ArgTypeName}}, Template: "open of emit {target}: the ids of table {name} carry no code, and types mode already holds them as strings that accept any key: remove {name} from open"},
@@ -7659,7 +7659,7 @@ func (codeE8009) AtOpenMode(span source.Span, target string, mode string) *Build
 	return newBuilder(&Registry[267], 17, span, target, mode)
 }
 
-// AtOpen reports: open of emit {target}: {name} is not a public enum of this package
+// AtOpen reports: open of emit {target}: {name} is not a public enum or coded stable table of this package
 func (codeE8009) AtOpen(span source.Span, target string, name string) *Builder {
 	return newBuilder(&Registry[267], 18, span, target, name)
 }
@@ -7669,7 +7669,7 @@ func (codeE8009) AtOpenTwice(span source.Span, target string, name string) *Buil
 	return newBuilder(&Registry[267], 19, span, target, name)
 }
 
-// AtOpenEmpty reports: open of emit {target} is an empty list: omit open to keep every enum closed
+// AtOpenEmpty reports: open of emit {target} is an empty list: omit open to keep every enum and coded id closed
 func (codeE8009) AtOpenEmpty(span source.Span, target string) *Builder {
 	return newBuilder(&Registry[267], 20, span, target)
 }
@@ -7699,7 +7699,7 @@ func (codeE8009) AtDefinesOption(span source.Span, option string) *Builder {
 	return newBuilder(&Registry[267], 25, span, option)
 }
 
-// AtDefinesEmpty reports: emit cpp in defines mode writes nothing: no public enum or constant of this package has @cpp(defines:)
+// AtDefinesEmpty reports: emit cpp in defines mode writes nothing: no public enum, constant or coded table of this package has @cpp(defines:)
 func (codeE8009) AtDefinesEmpty(span source.Span) *Builder {
 	return newBuilder(&Registry[267], 26, span)
 }

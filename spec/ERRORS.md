@@ -133,7 +133,7 @@ wording is a variant, and a closed set of words is a `Kind`.
 | `Entry` | entry | `E1133`, `E6002` |
 | `Enum` | enum | `W1002`, `W1003`, `E1125`, `E1133`, `E1627`, `E3027`, `E6001` |
 | `EnumMember` | enum member | `E1118` |
-| `EnumNames` | a list of enum names | `E8009` |
+| `EnumNames` | a list of enum or coded table names | `E8009` |
 | `Field` | field | `W1002`, `W1003`, `E1118`, `E1125`, `E1133`, `E1613`, `E2101`, `E3003`, `E3320`, `E6001` |
 | `FieldlessCaseExportFn` | an export fn of a case without fields | `E8019` |
 | `ForeignResolvedRef` | a record of another package whose loader resolves one of its refs | `E8019` |
@@ -1433,15 +1433,15 @@ Owner: CODEGEN.md, WIRE.md.
 | E8009 | outForm | - | `entries of out of emit json mix .json files and directories: use one form for all` |
 | E8009 | textEmpty | - | `emit text writes nothing: no export fn of this package has @text` |
 | E8009 | openMode | target:Name, mode:Name | `open of emit {target} needs mode types, not {mode}` |
-| E8009 | open | target:Name, name:Name | `open of emit {target}: {name} is not a public enum of this package` |
+| E8009 | open | target:Name, name:Name | `open of emit {target}: {name} is not a public enum or coded stable table of this package` |
 | E8009 | openTwice | target:Name, name:Name | `open of emit {target}: {name} is listed twice` |
-| E8009 | openEmpty | target:Name | `open of emit {target} is an empty list: omit open to keep every enum closed` |
+| E8009 | openEmpty | target:Name | `open of emit {target} is an empty list: omit open to keep every enum and coded id closed` |
 | E8009 | openOrdered | target:Name, name:Name | `open of emit {target}: {name} is ordered, and an open enum cannot compare its members` |
 | E8009 | outConsumer | target:Name, path:Path, root:Name | `{path} in out of emit {target} lies under the consumer root {root}: a text file is owned only through canon.outputs, which never lists a consumer root` |
 | E8009 | outTemplate | name:Name, target:Name | `{name} in out of emit {target} names no {target} template of out_templates in project.canon: add one there, or write the path as a string` |
 | E8009 | outQuoted | name:Name, target:Name | `out of emit {target} holds the path "{name}", the name of a root with a {target} template: write {name} without quotes to use the template, or "./{name}" for the directory beside this file` |
 | E8009 | definesOption | option:Name | `option {option} of emit cpp is not written in defines mode, which writes only the #define header: remove it` |
-| E8009 | definesEmpty | - | `emit cpp in defines mode writes nothing: no public enum or constant of this package has @cpp(defines:)` |
+| E8009 | definesEmpty | - | `emit cpp in defines mode writes nothing: no public enum, constant or coded table of this package has @cpp(defines:)` |
 | E8009 | optionTwice | option:Name, target:Name | `option {option} of emit {target} is given twice: keep one` |
 | E8009 | binFile | value:Text | `invalid out "{value}" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name` |
 | E8009 | openTable | target:Name, name:Name | `open of emit {target}: the ids of table {name} carry no code, and types mode already holds them as strings that accept any key: remove {name} from open` |
