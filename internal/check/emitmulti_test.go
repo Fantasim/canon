@@ -42,6 +42,10 @@ func TestRefusedEmitsRecorded(t *testing.T) {
 		{"view", "emit view { out: \"@generated/a.view.json\" }\nemit view { out: \"@web/a.view.json\" }\n", []int{1}},
 		{"a namespace check refuses is not compared", "emit cpp { out: \"@sovcommon/a\", namespace: \"std\" }\nemit cpp { out: \"@web/a\", namespace: \"std\", mode: data }\n", nil},
 		{"a package from an out that does not resolve is not compared", "emit go { out: \"@nowhere/x\" }\nemit go { out: \"@elsewhere/x\" }\n", nil},
+		{"a mode check refuses is not compared", "emit go { out: \"@sovcommon/x\", mode: zz }\nemit go { out: \"@web/x\", mode: zz }\n", nil},
+		{"values that are no list are not compared", multiLets + "emit go { out: \"@sovcommon/x\", values: one }\nemit go { out: \"@web/x\", values: one }\n", nil},
+		{"open that is no list is not compared", "emit go { out: \"@sovcommon/x\", mode: types, open: \"x\" }\nemit go { out: \"@web/x\", mode: types, open: \"x\" }\n", nil},
+		{"the package from the first entry that resolves", "emit go { out: [\"@nowhere/x\", \"@sovcommon/x\"] }\nemit go { out: \"@web/x\" }\n", []int{1}},
 		{"in order", "emit go { out: \"@sovcommon/a\", package: \"a\" }\nemit go { out: \"@sovcommon/b\", package: \"b\" }\nemit go { out: \"@web/c\", package: \"b\" }\n", []int{1}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

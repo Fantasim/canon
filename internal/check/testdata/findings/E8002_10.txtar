@@ -1,0 +1,15 @@
+CODEGEN.md §2.1: a copy of an emit the root rule refuses still holds its owning root for the later emits: B shares @sovcommon with A (E8002 root at B's first entry), and C shares @web with B's second copy (E8002 root at C).
+-- a/a.canon --
+package a
+
+emit go { out: "@sovcommon/a", package: "a" }
+emit go { out: ["@sovcommon/b", "@web/b"], package: "b" }
+emit go { out: "@web/c", package: "c" }
+-- findings.txt --
+error[E8002]  a/a.canon:4:17
+  @sovcommon/a and @sovcommon/b, copies of two emits go of this package, share the root sovcommon: each copy needs a root of its own, so an importing copy knows which one it uses
+
+error[E8002]  a/a.canon:5:16
+  @web/b and @web/c, copies of two emits go of this package, share the root web: each copy needs a root of its own, so an importing copy knows which one it uses
+
+2 errors, 0 warnings in 1 package (…)

@@ -159,7 +159,7 @@ func (a emitSignature) equal(b emitSignature) bool {
 func (c *checker) valueSet(s emitSite) ([]string, bool) {
 	x := EmitOption(s.decl, OptValues)
 	if x == nil {
-		return slices.Sorted(slices.Values(publicLetNames(s.env.pkg))), true
+		return slices.Compact(slices.Sorted(slices.Values(publicLetNames(s.env.pkg)))), true
 	}
 	return nameSet(x)
 }
