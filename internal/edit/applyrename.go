@@ -57,7 +57,7 @@ func (x *opCtx) renameTo(parent, old, k value.Value, kt types.Type) error {
 	renamed := childPath(x.parentPath(), keySegOf(parent, k, kt))
 	x.inverse(Operation{Kind: OpRename, Path: renamed, Key: keyLit(old)}) // it cascades as this one does
 	x.w.rekey = append(x.w.rekey, pathMove{from: x.res.Canonical, to: renamed})
-	r := &renaming{x: x, from: old, to: k, text: map[string][]format.Change{}, done: map[tokenPlace]bool{}, pkgs: map[string]string{}, moved: map[string]bool{}, items: map[*syntax.FieldItem]keyedName{}}
+	r := &renaming{x: x, after: renamed, from: old, to: k, text: map[string][]format.Change{}, done: map[tokenPlace]bool{}, pkgs: map[string]string{}, moved: map[string]bool{}, items: map[*syntax.FieldItem]keyedName{}}
 	if err := r.key(parent); err != nil {
 		return err
 	}
@@ -160,6 +160,7 @@ func blame(r, why Reason) Reason {
 // renaming is one rename's token replacements, by .canon file, and its JSON edits.
 type renaming struct {
 	x        *opCtx
+	after    string // the item's canonical path once renamed, which its template is placed by (E11)
 	from, to value.Value
 	text     map[string][]format.Change
 	done     map[tokenPlace]bool             // the tokens already rewritten

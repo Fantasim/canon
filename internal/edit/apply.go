@@ -305,7 +305,10 @@ func (a *applier) run(op Operation, h func(*opCtx) error) error {
 		case err != nil:
 			return err
 		case !again:
-			return a.commit(w)
+			if err := a.commit(w); err != nil || len(w.places) == 0 {
+				return err
+			}
+			return a.placeRenamed(w.places)
 		}
 	}
 }

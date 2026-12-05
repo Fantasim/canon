@@ -37,7 +37,15 @@ type work struct {
 	added   map[string]*value.Record // the entries a whole-table Set adds to a stable table, by path (E20)
 	kept    keptCase
 	given   []givenValue
-	rekey   []pathMove // a Rename's item and the elements it moves, which E15 follows (E11)
+	rekey   []pathMove     // a Rename's item and the elements it moves, which E15 follows (E11)
+	places  []pendingPlace // the files a Rename's templates place on the state it leaves (E11)
+}
+
+// pendingPlace is a file a Rename moves once its edits are made: to the path its template gives the
+// item at path in the state the rename leaves, below the package directory stop (API.md E11).
+type pendingPlace struct {
+	file, path, stop string
+	to               value.Value
 }
 
 // wholeWrite is a file written whole and the regions of it before the write that may change:

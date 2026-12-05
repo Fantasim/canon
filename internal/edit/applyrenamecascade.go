@@ -58,11 +58,12 @@ func (r *renaming) moveElement(el resolution) error {
 		return ErrKeyExists
 	}
 	x := &opCtx{a: r.x.a, op: r.x.op, res: el, j: r.x.a.snap.judge(el, OpRename, r.x.a.env.EditLayer), w: r.x.w}
-	sub := &renaming{x: x, from: old, to: to, text: r.text, done: r.done, pkgs: r.pkgs, moved: r.moved, items: r.items}
+	after := childPath(x.parentPath(), keySeg(to, lt.KeyedBy.Type))
+	sub := &renaming{x: x, after: after, from: old, to: to, text: r.text, done: r.done, pkgs: r.pkgs, moved: r.moved, items: r.items}
 	if err := sub.elementKey(l); err != nil {
 		return err
 	}
-	x.w.rekey = append(x.w.rekey, pathMove{from: el.Canonical, to: childPath(x.parentPath(), keySeg(to, lt.KeyedBy.Type))})
+	x.w.rekey = append(x.w.rekey, pathMove{from: el.Canonical, to: after})
 	refs, cascades, err := x.renameRefs(l)
 	if err != nil {
 		return err

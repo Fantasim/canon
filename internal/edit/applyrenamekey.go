@@ -156,14 +156,18 @@ func (r *renaming) renameFile(c cursor) error {
 	return r.moveByTemplate(tpl, rec, c.file.Src.Path)
 }
 
-// moveByTemplate renames file when the template names it after the old key; under a load.dir, to a
-// path the load reads the renamed element at (API.md N4; DECISIONS 583). A renamed entry the template
-// cannot place, a method's failed run included, refuses the Rename (N2; DECISIONS 570).
+// moveByTemplate renames file when the template names it after the old key: by the key at once for an
+// `{id}`-only template, else on the state the rename leaves (placeRenamed), to a path any load.dir reads.
+// An item the template cannot place refuses the Rename (API.md E11, N2, N4; DECISIONS 570, 583, 649).
 func (r *renaming) moveByTemplate(tpl fileTemplate, rec *value.Record, file string) error {
 	x := r.x
 	dir := packageDir(x.res.root.pkg)
 	if named, err := r.namedBy(tpl, rec, file); err != nil || !named {
 		return err
+	}
+	if !keyOnly(tpl.text) {
+		x.w.places = append(x.w.places, pendingPlace{file: file, path: r.after, stop: dir, to: r.to})
+		return nil
 	}
 	newRel, err := x.expand(tpl, r.renamed(rec), r.to)
 	if err != nil {
@@ -388,4 +392,53 @@ func (r *renaming) pkgOf(display string) string {
 		return pkg
 	}
 	return r.x.res.root.pkg.Path
+}
+
+// placeRenamed moves each file a Rename left to its template: to the path the template gives the
+// item in the state the rename leaves, analyzed again, its key, refs and methods as rewritten; that
+// analysis has no layers, as the edit's own (API.md E11; DECISIONS 494, 649, 650).
+func (a *applier) placeRenamed(places []pendingPlace) error {
+	if err := a.settle(); err != nil {
+		return err
+	}
+	w := newWork()
+	for _, pl := range places {
+		if err := a.placeOne(w, pl); err != nil {
+			return err
+		}
+	}
+	return a.commit(w)
+}
+
+// placeOne adds to w the move of pl's file to the path its template gives the renamed item: a path
+// it cannot expand refuses the Rename (ErrBadValue, N2), and so does a taken one (N3) or one a
+// load.dir would not read (readAt; DECISIONS 591).
+func (a *applier) placeOne(w *work, pl pendingPlace) error {
+	p, err := Parse(pl.path)
+	if err != nil {
+		return err
+	}
+	res, err := a.snap.open(p)
+	if err != nil {
+		return err
+	}
+	rec, isRec := res.Target.(*value.Record)
+	let, isLet := res.root.obj.Decl().(*syntax.LetDecl)
+	if !isRec || !isLet {
+		return ErrBadOp
+	}
+	tpl, ok := a.snap.fileTemplate(let)
+	if !ok {
+		return ErrBadOp
+	}
+	r := &renaming{x: &opCtx{a: a, res: res, w: w}, to: pl.to}
+	rel, err := r.x.expand(tpl, rec, pl.to)
+	if err != nil {
+		return err
+	}
+	dest := path.Join(pl.stop, rel)
+	if err := r.readAt(dest); err != nil {
+		return err
+	}
+	return r.move(pl.file, dest, pl.stop)
 }
