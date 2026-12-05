@@ -170,6 +170,13 @@ func mxCompile(t *testing.T, cc, include, gen string, sources []string) map[stri
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			defer func() {
+				if r := recover(); r != nil {
+					mu.Lock()
+					failed[src] = fmt.Sprintf("%s: %v", cppRunPanic, r)
+					mu.Unlock()
+				}
+			}()
 			args := slices.Concat(cxx.Flags, []string{"-I", include, "-I", gen, "-c", "-o", os.DevNull, src})
 			out, err := cxx.Compile(exec.Command(cc, args...))
 			if err != nil {
