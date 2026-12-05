@@ -21,7 +21,6 @@ import (
 const (
 	mxCanonExt   = ".canon"
 	mxCppSuffix  = ".gen.cpp"
-	mxParallel   = 2
 	mxErrorLines = 6
 	mxMaxDepth   = 3
 	mxFieldNames = `(\b%[1]s_\b|"%[1]s")` // a field in a .gen.cpp: the member of a decoder or of baked data, or the key of a reader
@@ -161,19 +160,16 @@ func mxBuild(t *testing.T, dir string) {
 	}
 }
 
-// mxCompile compiles each source with cc under cxx.Flags, mxParallel at a time, and returns the first lines of the errors of each that fails, by source.
+// mxCompile compiles each source with cc under cxx.Flags (cxx's compile slots alone bound it), and returns the first lines of the errors of each that fails, by source.
 func mxCompile(t *testing.T, cc, include, gen string, sources []string) map[string]string {
 	t.Helper()
 	failed := map[string]string{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
-	slots := make(chan struct{}, mxParallel)
 	for _, src := range sources {
 		wg.Add(1)
-		slots <- struct{}{}
 		go func() {
 			defer wg.Done()
-			defer func() { <-slots }()
 			args := slices.Concat(cxx.Flags, []string{"-I", include, "-I", gen, "-c", "-o", os.DevNull, src})
 			out, err := cxx.Compile(exec.Command(cc, args...))
 			if err != nil {

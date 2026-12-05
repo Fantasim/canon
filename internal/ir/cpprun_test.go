@@ -3,11 +3,13 @@ package ir_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/build"
@@ -21,12 +23,20 @@ const (
 	cppRunFlagI = "-I"
 	cppRunFlagO = "-o"
 	cppRunSep   = "-"
+	cppRunPanic = "panic in a build"
 )
 
 // cppRunFile is one argument of a probe, a file it reads unless body is empty, and what the probe prints for it; a quiet file is written and named by no argument (another argument reads it).
 type cppRunFile struct {
 	name, body, want string
 	quiet            bool
+}
+
+// cppRunJob is one (compiler, mode) build of cppRunSourcesOutputs: i is the mode's index in cxx.Modes.
+type cppRunJob struct {
+	dir, cc, include           string
+	i                          int
+	mode, sources, extra, args []string
 }
 
 // cppRunBuild writes the project of the archive at path in a temp dir (its project.canon, else e2eFeatures), builds it with no finding and returns the dir: gen holds the outputs, the archive's probe.cpp sits beside it.
@@ -80,28 +90,51 @@ func cppRunOutputs(t *testing.T, dir string, args []string) []string {
 func cppRunSourcesOutputs(t *testing.T, dir string, sources, extra, args []string) []string {
 	t.Helper()
 	compilers, include := cxx.Toolchain(t)
-	var outs []string
-	for _, cc := range compilers {
+	outs := make([]string, len(compilers)*len(cxx.Modes))
+	errs := make([]error, len(outs))
+	var wg sync.WaitGroup
+	for ci, cc := range compilers {
 		for i, mode := range cxx.Modes {
-			bin := filepath.Join(dir, cppRunBin+cppRunSep+filepath.Base(cc)+strings.Repeat(cppRunSep, i+1))
-			cmd := slices.Concat(cxx.Flags, mode, extra, []string{cppRunFlagI, include, cppRunFlagI, e2eGenRoot, cppRunFlagO, bin}, sources)
-			compileCmd := exec.Command(cc, cmd...)
-			compileCmd.Dir = dir
-			if out, err := cxx.Compile(compileCmd); err != nil {
-				t.Fatalf("%s: %v\n%s", strings.Join(append([]string{cc}, cmd...), " "), err, out)
-			}
-			ctx, cancel := context.WithTimeout(context.Background(), cxx.Timeout)
-			run := exec.CommandContext(ctx, bin, args...)
-			run.Dir = filepath.Join(dir, cppRunCases)
-			out, err := run.CombinedOutput()
-			cancel()
-			if err != nil {
-				t.Fatalf("%s %s: %v\n%s", filepath.Base(cc), strings.Join(mode, " "), err, out)
-			}
-			outs = append(outs, string(out))
+			wg.Add(1)
+			slot := ci*len(cxx.Modes) + i
+			go func() {
+				defer wg.Done()
+				defer func() {
+					if r := recover(); r != nil {
+						errs[slot] = fmt.Errorf("%s: %v", cppRunPanic, r)
+					}
+				}()
+				outs[slot], errs[slot] = cppRunOne(cppRunJob{dir: dir, cc: cc, include: include, i: i, mode: mode, sources: sources, extra: extra, args: args})
+			}()
+		}
+	}
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			t.Fatal(err)
 		}
 	}
 	return outs
+}
+
+// cppRunOne compiles the probe with cc in one mode (the i-th of cxx.Modes), runs it on args in the cases directory and returns its output.
+func cppRunOne(j cppRunJob) (string, error) {
+	bin := filepath.Join(j.dir, cppRunBin+cppRunSep+filepath.Base(j.cc)+strings.Repeat(cppRunSep, j.i+1))
+	cmd := slices.Concat(cxx.Flags, j.mode, j.extra, []string{cppRunFlagI, j.include, cppRunFlagI, e2eGenRoot, cppRunFlagO, bin}, j.sources)
+	compileCmd := exec.Command(j.cc, cmd...)
+	compileCmd.Dir = j.dir
+	if out, err := cxx.Compile(compileCmd); err != nil {
+		return "", fmt.Errorf("%s: %w\n%s", strings.Join(append([]string{j.cc}, cmd...), " "), err, out)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), cxx.Timeout)
+	defer cancel()
+	run := exec.CommandContext(ctx, bin, j.args...)
+	run.Dir = filepath.Join(j.dir, cppRunCases)
+	out, err := run.CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("%s %s: %w\n%s", filepath.Base(j.cc), strings.Join(j.mode, " "), err, out)
+	}
+	return string(out), nil
 }
 
 // cppRunCheck runs the probe of the archive at path on the files of the build in dir, and requires every build of it to print, per file, `<name>: <want>`.
