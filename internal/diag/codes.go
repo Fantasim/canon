@@ -2181,7 +2181,8 @@ var Registry = []Def{
 	{
 		Code: "E7007", Severity: Error, Package: "load",
 		Variants: []Variant{
-			{Args: []Arg{{Name: "path", Type: ArgTypePath}}, Template: "cannot tell the format of {path}; add format: json, csv or text"},
+			{Name: "unknown", Args: []Arg{{Name: "path", Type: ArgTypePath}}, Template: "cannot tell the format of {path}; add format: json, csv or text"},
+			{Name: "binaryData", Args: []Arg{{Name: "path", Type: ArgTypePath}}, Template: "{path} is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it"},
 		},
 	},
 	{
@@ -7034,7 +7035,7 @@ func (codeE7006) AtFormat(span source.Span, format string) *Builder {
 	return newBuilder(&Registry[242], 1, span, format)
 }
 
-// E7007: the format of a loaded file cannot be told from its extension (WIRE.md §6.2).
+// E7007: the format of a loaded file cannot be told from its extension, or a binary data file (WIRE.md §6.2).
 var E7007 codeE7007
 
 type codeE7007 struct{}
@@ -7042,9 +7043,14 @@ type codeE7007 struct{}
 // Def is the registry entry of E7007.
 func (codeE7007) Def() *Def { return &Registry[243] }
 
-// At reports: cannot tell the format of {path}; add format: json, csv or text
-func (codeE7007) At(span source.Span, path string) *Builder {
+// AtUnknown reports: cannot tell the format of {path}; add format: json, csv or text
+func (codeE7007) AtUnknown(span source.Span, path string) *Builder {
 	return newBuilder(&Registry[243], 0, span, path)
+}
+
+// AtBinaryData reports: {path} is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+func (codeE7007) AtBinaryData(span source.Span, path string) *Builder {
+	return newBuilder(&Registry[243], 1, span, path)
 }
 
 // E7008: a `load` path that is not a string literal (DECISIONS 330) (WIRE.md §6.1).

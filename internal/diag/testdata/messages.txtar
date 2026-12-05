@@ -419,7 +419,8 @@ E7004 -: cannot read @resource/Server/Item/propItem.json: is a directory
 E7005 -: invalid glob 0.9: an unclosed, empty or nested brace
 E7006 option: option resource.vocab.items is not valid for resource.vocab.items (resource.vocab.items)
 E7006 format: format resource.vocab.items is not one of json, csv and text
-E7007 -: cannot tell the format of @resource/Server/Item/propItem.json; add format: json, csv or text
+E7007 unknown: cannot tell the format of @resource/Server/Item/propItem.json; add format: json, csv or text
+E7007 binaryData: @resource/Server/Item/propItem.json is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
 E7008 -: the path of load must be a string literal: choose among literal loads with if or match, or read several files with load.dir
 E7009 -: cannot read @resource/Server/Item/propItem.json: root @resource.vocab.items is optional and not present on this machine; clone it or point to it in project.local.canon, or check only the packages that do not read it
 E7102 -: resource.vocab.items redefined with a different value (-42, first -42 at @resource/Server/System/farm_config.json:1)

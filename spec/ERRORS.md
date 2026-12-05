@@ -1246,7 +1246,7 @@ Owner: WIRE.md.
 | E7004 | error | load | WIRE.md §6.1 | a loaded file cannot be read |
 | E7005 | error | load | WIRE.md §6.5 | invalid glob |
 | E7006 | error | load | WIRE.md §6.1 | a `load` option not valid for the form or format |
-| E7007 | error | load | WIRE.md §6.2 | the format of a loaded file cannot be told from its extension |
+| E7007 | error | load | WIRE.md §6.2 | the format of a loaded file cannot be told from its extension, or a binary data file |
 | E7008 | error | check | WIRE.md §6.1 | a `load` path that is not a string literal (DECISIONS 330) |
 | E7009 | error | load | WIRE.md §2.2 | a `load` reading under an optional root absent on this machine (DECISIONS 332) |
 | W7101 | warning | load | WIRE.md §6.8 | `load.defines` skipped defines it cannot evaluate (once per file) |
@@ -1281,7 +1281,8 @@ Owner: WIRE.md.
 | E7005 | - | pattern:Text, cause:Kind | `invalid glob {pattern}: {cause}` |
 | E7006 | option | option:Name, form:Name, format:Name | `option {option} is not valid for {form} ({format})` |
 | E7006 | format | format:Name | `format {format} is not one of json, csv and text` |
-| E7007 | - | path:Path | `cannot tell the format of {path}; add format: json, csv or text` |
+| E7007 | unknown | path:Path | `cannot tell the format of {path}; add format: json, csv or text` |
+| E7007 | binaryData | path:Path | `{path} is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it` |
 | E7008 | - | - | `the path of load must be a string literal: choose among literal loads with if or match, or read several files with load.dir` |
 | E7009 | - | path:Path, root:Name | `cannot read {path}: root @{root} is optional and not present on this machine; clone it or point to it in project.local.canon, or check only the packages that do not read it` |
 | W7101 | one | path:Path, name:Name | `1 define skipped in {path} ({name}): not a supported integer expression` |
