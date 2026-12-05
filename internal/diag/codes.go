@@ -2312,13 +2312,17 @@ var Registry = []Def{
 	{
 		Code: "E8002", Severity: Error, Package: "check",
 		Variants: []Variant{
-			{Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "package {pkg} has two emits for target {target}"},
+			{Name: "once", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "package {pkg} has two emits for target {target}, which a package declares once: list every place in the out of one emit"},
+			{Name: "view", Args: []Arg{{Name: "pkg", Type: ArgTypeName}}, Template: "package {pkg} has two emits for target view: a package has one view model, written to one place; keep one emit view"},
+			{Name: "root", Args: []Arg{{Name: "a", Type: ArgTypePath}, {Name: "b", Type: ArgTypePath}, {Name: "root", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "{a} and {b}, copies of two emits {target} of this package, share the root {root}: each copy needs a root of its own, so an importing copy knows which one it uses"},
+			{Name: "options", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "package {pkg} has two emits for target {target} with the same options: write one emit whose out lists both places"},
+			{Name: "namespace", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "ns", Type: ArgTypeText}}, Template: "package {pkg} has two emits cpp in namespace {ns}: a program linking both would hold two definitions of one C++ class; give one emit another namespace"},
 		},
 	},
 	{
 		Code: "E8003", Severity: Error, Package: "check",
 		Variants: []Variant{
-			{Name: "target", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "unknown emit target {target}: expected go, cpp, ts, json, view or text"},
+			{Name: "target", Args: []Arg{{Name: "target", Type: ArgTypeName}}, Template: "unknown emit target {target}: expected go, cpp, ts, json, bin, view or text"},
 			{Name: "option", Args: []Arg{{Name: "option", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}}, Template: "unknown option {option} for emit {target}"},
 		},
 	},
@@ -7378,7 +7382,7 @@ func (codeE8001) At(span source.Span, path string) *Builder {
 	return newBuilder(&Registry[260], 0, span, path)
 }
 
-// E8002: two emits of one target in one package (CODEGEN.md §2.1).
+// E8002: two emits of `json`, `bin`, `view` or `text` in one package; two emits of a code target whose copies share an owning root or whose options are the same; two `cpp` emits outside `defines` mode with one namespace (CODEGEN.md §2.1).
 var E8002 codeE8002
 
 type codeE8002 struct{}
@@ -7386,9 +7390,29 @@ type codeE8002 struct{}
 // Def is the registry entry of E8002.
 func (codeE8002) Def() *Def { return &Registry[261] }
 
-// At reports: package {pkg} has two emits for target {target}
-func (codeE8002) At(span source.Span, pkg string, target string) *Builder {
+// AtOnce reports: package {pkg} has two emits for target {target}, which a package declares once: list every place in the out of one emit
+func (codeE8002) AtOnce(span source.Span, pkg string, target string) *Builder {
 	return newBuilder(&Registry[261], 0, span, pkg, target)
+}
+
+// AtView reports: package {pkg} has two emits for target view: a package has one view model, written to one place; keep one emit view
+func (codeE8002) AtView(span source.Span, pkg string) *Builder {
+	return newBuilder(&Registry[261], 1, span, pkg)
+}
+
+// AtRoot reports: {a} and {b}, copies of two emits {target} of this package, share the root {root}: each copy needs a root of its own, so an importing copy knows which one it uses
+func (codeE8002) AtRoot(span source.Span, a string, b string, root string, target string) *Builder {
+	return newBuilder(&Registry[261], 2, span, a, b, root, target)
+}
+
+// AtOptions reports: package {pkg} has two emits for target {target} with the same options: write one emit whose out lists both places
+func (codeE8002) AtOptions(span source.Span, pkg string, target string) *Builder {
+	return newBuilder(&Registry[261], 3, span, pkg, target)
+}
+
+// AtNamespace reports: package {pkg} has two emits cpp in namespace {ns}: a program linking both would hold two definitions of one C++ class; give one emit another namespace
+func (codeE8002) AtNamespace(span source.Span, pkg string, ns string) *Builder {
+	return newBuilder(&Registry[261], 4, span, pkg, ns)
 }
 
 // E8003: unknown emit target or emit option (CODEGEN.md §2.1).
@@ -7399,7 +7423,7 @@ type codeE8003 struct{}
 // Def is the registry entry of E8003.
 func (codeE8003) Def() *Def { return &Registry[262] }
 
-// AtTarget reports: unknown emit target {target}: expected go, cpp, ts, json, view or text
+// AtTarget reports: unknown emit target {target}: expected go, cpp, ts, json, bin, view or text
 func (codeE8003) AtTarget(span source.Span, target string) *Builder {
 	return newBuilder(&Registry[262], 0, span, target)
 }
