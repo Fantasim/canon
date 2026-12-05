@@ -75,6 +75,15 @@ func (l *Loader) resolveFile(path string, req Request) (project.Path, bool) {
 	return p, true
 }
 
+// resolveFixedFile is resolveFile for load.csv and load.text, a .cbin path refused before it is statted (WIRE.md §6.2).
+func (l *Loader) resolveFixedFile(path string, req Request) (project.Path, bool) {
+	p, ok := l.resolvePath(path, req)
+	if !ok || refuseBinary(p.Display, req) || !l.statFile(p, req) {
+		return project.Path{}, false
+	}
+	return p, true
+}
+
 // bare runs the plain `load(path)` form, decoded per its own format, path resolved first so E7007 names it (WIRE.md §6.1).
 func (l *Loader) bare(ctx context.Context, req Request, e *syntax.LoadExpr, t types.Type) (value.Value, bool, error) {
 	c, ok := parseCall(e)
@@ -159,7 +168,7 @@ func (l *Loader) text(_ context.Context, req Request, e *syntax.LoadExpr, t type
 	if !checkOptions(methodText, c, types.FormatText, req) {
 		return nil, false, nil
 	}
-	p, ok := l.resolveFile(c.path, req)
+	p, ok := l.resolveFixedFile(c.path, req)
 	if !ok {
 		return nil, false, nil
 	}
@@ -193,7 +202,7 @@ func (l *Loader) csv(ctx context.Context, req Request, e *syntax.LoadExpr, t typ
 		diag.E7116.At(req.Span, formLabel(methodCSV), t).Report(req.Bag)
 		return nil, false, nil
 	}
-	p, ok := l.resolveFile(c.path, req)
+	p, ok := l.resolveFixedFile(c.path, req)
 	if !ok {
 		return nil, false, nil
 	}

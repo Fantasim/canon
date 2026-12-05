@@ -165,10 +165,18 @@ func detectFormat(display string, req Request) (types.LoadFormat, bool) {
 	return f, true
 }
 
+// refuseBinary reports E7007 binaryData and is true when display ends in .cbin (WIRE.md §6.2).
+func refuseBinary(display string, req Request) bool {
+	if !strings.HasSuffix(display, types.BinaryDataExt) {
+		return false
+	}
+	diag.E7007.AtBinaryData(req.Span, display).Report(req.Bag)
+	return true
+}
+
 // resolveCallFormat is c's format, a .cbin path refused first, then c.format, else display's extension (WIRE.md §6.2).
 func resolveCallFormat(c parsedCall, display string, req Request) (types.LoadFormat, bool) {
-	if strings.HasSuffix(display, types.BinaryDataExt) {
-		diag.E7007.AtBinaryData(req.Span, display).Report(req.Bag)
+	if refuseBinary(display, req) {
 		return types.FormatUnknown, false
 	}
 	if c.format != nil {
