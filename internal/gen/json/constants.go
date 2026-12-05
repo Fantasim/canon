@@ -1,8 +1,5 @@
 package jsongen
 
-// qnameSep joins a package and a name, as ir.Type.QName does.
-const qnameSep = "."
-
 // The wrapping of this package's errors.
 const (
 	fmtNamed   = "%w: %s"

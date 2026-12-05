@@ -13,9 +13,9 @@ func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	if err != nil {
 		return nil, err
 	}
-	x, err := newIndex(p, values)
-	if err != nil {
-		return nil, err
+	methods, failed := ir.DataMethods(p)
+	if err := failed(); err != nil {
+		return nil, fnError(err)
 	}
 	files := make([]ir.File, len(values))
 	for i, v := range values {
@@ -23,7 +23,7 @@ func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 		if i == 0 {
 			fns = p.Fns
 		}
-		content, err := x.document(p.Name, v, fns)
+		content, err := document(p.Name, v, fns, methods, failed)
 		if err != nil {
 			return nil, fmt.Errorf(fmtContext, v.Name, err)
 		}
@@ -58,8 +58,8 @@ func plan(p *ir.Package, e *ir.Emit) ([]*ir.Value, []string, error) {
 	return values, paths, nil
 }
 
-// document is v's file; its `$schema` covers fns (decision 118) and is Value.Schema (decision 128).
-func (x *index) document(pkg string, v *ir.Value, fns []*ir.ExportFn) ([]byte, error) {
+// document is v's file; its `$schema` covers fns (decision 118) and is Value.Schema (decision 128); its `$` keys are methods', failed their first failure.
+func document(pkg string, v *ir.Value, fns []*ir.ExportFn, methods wire.Methods, failed func() error) ([]byte, error) {
 	schema, err := ir.Schema(pkg, v.Name, &v.Type, fns)
 	if err != nil {
 		return nil, err
@@ -67,15 +67,14 @@ func (x *index) document(pkg string, v *ir.Value, fns []*ir.ExportFn) ([]byte, e
 	if v.Schema != "" && v.Schema != schema {
 		return nil, fmt.Errorf(fmtSchema, ErrSchema, v.Schema, schema)
 	}
-	stored, err := packageFns(fns)
+	stored, err := ir.PackageFns(fns)
 	if err != nil {
-		return nil, err
+		return nil, fnError(err)
 	}
-	x.err = nil
-	doc := wire.Document{Schema: schema, Kind: v.Type.Kind, V: v.V, Fns: stored, Methods: x.dollars}
+	doc := wire.Document{Schema: schema, Kind: v.Type.Kind, V: v.V, Fns: stored, Methods: methods}
 	b, err := doc.Encode()
 	if err == nil {
-		err = x.err
+		err = fnError(failed())
 	}
 	if err != nil {
 		return nil, err

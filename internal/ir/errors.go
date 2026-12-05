@@ -1,6 +1,9 @@
 package ir
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 // ErrInternal is a stage-E invariant broken: a translated fn left without a body, and no error reported that explains it (decision 196).
 var ErrInternal = errors.New("ir: internal error")
@@ -10,6 +13,13 @@ var ErrFingerprint = errors.New("ir: type has no canon-fp v1 form")
 
 // ErrPattern is a pattern CompilePattern has no automaton for: one outside EVALUATION.md §11.3's portable subset, which check refuses first (E1904).
 var ErrPattern = errors.New("ir: pattern outside the portable subset")
+
+// StoredError is a stored export fn without its result, its lookup table or a receiver's instance, which DataMethods and PackageFns cannot write as data (WIRE.md §5.11): an IR stage E never builds.
+type StoredError struct {
+	Fn string
+}
+
+func (e *StoredError) Error() string { return fmt.Sprintf(fmtStored, e.Fn) }
 
 const cppNames, cppByWire, cppCodeAt, cppRows, cppPool = "Names", "ByWire", "CodeAt", "Rows", "Pool" // .gen.cpp tables: an enum's k<E>Names, k<E>ByWire, k<E>CodeAt (CODEGEN.md §5.2), a lookup's k<C><Lookup>Rows (§5.9); a conformance list input's k<Fn><Input>Pool (CONFORMANCE.md §7.2)
 
@@ -25,6 +35,7 @@ const (
 	fmtPatternInst  = "%w: instruction %v has no automaton state"
 	fmtNoText       = "%w: package %s: @text fn %s has no value of its result type"
 	fmtTextWire     = "%w: package %s: @text fn %s: %w"
+	fmtStored       = "ir: export fn without its stored results: %s"
 	failValue       = "expected a value in "
 	failBytes       = "expected a byte length in "
 	failCount       = "expected an element count in "

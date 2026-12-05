@@ -20,6 +20,7 @@ type Package struct {
 	TextFns []*ExportFn
 	Defines []*DefineTable
 	Emits   []*Emit
+	Entry   func(*value.Ref) *value.Record
 }
 
 // DefineTable is a load.defines table a ref targets, its entries sorted by name (CODEGEN.md §5.8).

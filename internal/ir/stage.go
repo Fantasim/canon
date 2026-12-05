@@ -62,6 +62,7 @@ func Build(ctx context.Context, in Input) []*Package {
 		}
 	}
 	s.crossPackage()
+	s.fillEntries(out)
 	return out
 }
 
