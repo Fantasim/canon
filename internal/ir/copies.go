@@ -65,7 +65,26 @@ func otherConsumer(proj *project.Project, o, e *Emit) string {
 	return ""
 }
 
-// countTarget is the number of emits of target t: the copies of a package's one emit of t.
+// definesOnly reports an import, by its emits, whose copy that copy e uses is a cpp emit in defines mode, which writes no type another package could use (CODEGEN.md §2.8, DECISIONS 569 (D-CPPDEFINESONLY), 612): the copy copyFor resolves, never any emit of the import. When e resolves none, it is an import none of whose copies of e's target writes code: E8004 `definesOnly` then stands alone for it, as before several emits of one target (no `noCopy` or `consumerCopy`).
+func definesOnly(proj *project.Project, emits []*Emit, e *Emit) bool {
+	if use := copyFor(proj, emits, e); use != nil {
+		return use.Mode == ModeDefines
+	}
+	return countTarget(emits, e.Target) > 0 && !slices.ContainsFunc(emits, func(o *Emit) bool { return o.Target == e.Target && o.Mode != ModeDefines })
+}
+
+// copiesOf are the copies of es's emit, its sites in out order (CODEGEN.md §2.1).
+func (u *unit) copiesOf(es *emitSite) []*emitSite {
+	var out []*emitSite
+	for _, c := range u.emits {
+		if c.decl == es.decl {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// countTarget is the number of emits of target t: the copies of every emit of t a package has.
 func countTarget(emits []*Emit, t Target) int {
 	n := 0
 	for _, o := range emits {
@@ -76,7 +95,7 @@ func countTarget(emits []*Emit, t Target) int {
 	return n
 }
 
-// checkCopies is E8004 at a placed copy of a code emit that finds no copy it can use in an import it uses: `noCopy` when the import has several and none under its owning root, `consumerCopy` when the import's only copy lies under another consumer root (CODEGEN.md §2.8, DECISIONS 229, 269, 347). A cpp emit in defines mode names no other package, and an import whose cpp emit is is `definesOnly` alone (DECISIONS 569 (D-CPPDEFINESONLY)).
+// checkCopies is E8004 at a placed copy of a code emit that finds no copy it can use in an import it uses: `noCopy` when the import has several and none under its owning root, `consumerCopy` when the import's only copy lies under another consumer root (CODEGEN.md §2.8, DECISIONS 229, 269, 347). A cpp emit in defines mode names no other package, and an import whose cpp copy this copy uses is in defines mode is `definesOnly`'s alone (DECISIONS 569 (D-CPPDEFINESONLY), 612).
 func (s *stage) checkCopies(u *unit, es *emitSite) {
 	if !writesCode(es.e) || es.e.Dir == "" {
 		return
@@ -87,7 +106,7 @@ func (s *stage) checkCopies(u *unit, es *emitSite) {
 		first, used := u.importUse(imp.Name, target)
 		n := countTarget(imp.Emits, target)
 		switch {
-		case !used || n == 0 || definesOnly(imp.Emits, target) || copyFor(proj, imp.Emits, es.e) != nil:
+		case !used || n == 0 || definesOnly(proj, imp.Emits, es.e) || copyFor(proj, imp.Emits, es.e) != nil:
 		case n >= severalCopies:
 			u.report(diag.E8004.AtNoCopy(es.outSpan, first, imp.Name, targetWords[target], root))
 		default:
@@ -116,13 +135,13 @@ func dirSegments(dir string) []string {
 	return strings.Split(dir, pathSep)
 }
 
-// checkAboveProject is E8025: a cpp or ts copy that reaches the copy of an imported package it uses by a relative path climbing above the project (CODEGEN.md §2.8, DECISIONS 332), whatever machine builds it. A copy under no usable root is E8004's; a cpp copy in defines mode reaches none, and an import whose cpp emit is in defines mode is `definesOnly`'s alone (DECISIONS 569 (D-CPPDEFINESONLY)).
+// checkAboveProject is E8025: a cpp or ts copy that reaches the copy of an imported package it uses by a relative path climbing above the project (CODEGEN.md §2.8, DECISIONS 332), whatever machine builds it. A copy under no usable root is E8004's; a cpp copy in defines mode reaches none, and an import whose cpp copy this copy uses is in defines mode is `definesOnly`'s alone (DECISIONS 569 (D-CPPDEFINESONLY), 612).
 func (s *stage) checkAboveProject(u *unit, es *emitSite) {
 	if es.e.Target != TargetCpp && es.e.Target != TargetTS || es.e.Dir == "" || es.e.Mode == ModeDefines {
 		return
 	}
 	for _, imp := range u.p.Imports {
-		if _, used := u.importUse(imp.Name, es.e.Target); !used || definesOnly(imp.Emits, es.e.Target) {
+		if _, used := u.importUse(imp.Name, es.e.Target); !used || definesOnly(s.in.Project, imp.Emits, es.e) {
 			continue
 		}
 		o := copyFor(s.in.Project, imp.Emits, es.e)

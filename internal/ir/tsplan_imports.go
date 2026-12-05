@@ -195,20 +195,8 @@ func (pl *tsNamePlan) declareForeignReaders(mod *nameScope, t Type) {
 	}
 }
 
-// tsEmitOf is the ts emit of a package p imports, nil when it has none (E8004's).
-func tsEmitOf(p *Package, pkg string) *Emit {
-	for _, imp := range p.Imports {
-		if imp.Name != pkg {
-			continue
-		}
-		for _, e := range imp.Emits {
-			if e.Target == TargetTS {
-				return e
-			}
-		}
-	}
-	return nil
-}
+// tsEmitOf is the ts emit of a package p imports, as p's copy uses it (ownerEmit over CopyOf's view), nil when it has none (E8004's).
+func tsEmitOf(p *Package, pkg string) *Emit { return ownerEmit(p, pkg, TargetTS) }
 
 // tsTableRef reports a ref into a public table value: gen/ts types its key as that table's id type; never one through a let path, held by its key (CODEGEN.md §5.8), as gen/ts's isTableRef says.
 func tsTableRef(r *RefTarget) bool {

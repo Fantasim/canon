@@ -65,11 +65,6 @@ func hasCodeEmit(u *unit) bool {
 	return slices.ContainsFunc(u.emits, func(es *emitSite) bool { return writesCode(es.e) })
 }
 
-// definesOnly reports a package, by its emits, whose emit of target t is in defines mode: a cpp emit that writes no type another package could use (CODEGEN.md §2.8, DECISIONS 569 (D-CPPDEFINESONLY)).
-func definesOnly(emits []*Emit, t Target) bool {
-	return slices.ContainsFunc(emits, func(e *Emit) bool { return e.Target == t && e.Mode == ModeDefines })
-}
-
 // selectedValues are the value sites an emit selects, in its order; none in types or defines mode, which write no value (CODEGEN.md §2.2).
 func selectedValues(u *unit, e *Emit) []*valueSite {
 	if e.Mode == ModeTypes || e.Mode == ModeDefines {
@@ -108,7 +103,7 @@ func emittedValues(u *unit) []*valueSite {
 
 func (v *valueSite) span() declSite { return declSite{file: v.obj.File(), node: v.decl.Name} }
 
-// checkImports is E8004: a package whose types this code emit uses has an emit of its target, `noEmit` otherwise, and for cpp one that writes code, `definesOnly` otherwise (CODEGEN.md §2.8, DECISIONS 569 (D-CPPDEFINESONLY)), the packages it reaches through other packages' types included (DECISIONS 279(b), 323).
+// checkImports is E8004: a package whose types this code emit uses has an emit of its target, `noEmit` otherwise, and for cpp, in the copy each copy of this emit uses, one that writes code, `definesOnly` otherwise (CODEGEN.md §2.8, DECISIONS 569 (D-CPPDEFINESONLY), 612), the packages it reaches through other packages' types included (DECISIONS 279(b), 323).
 func (s *stage) checkImports(u *unit, es *emitSite) {
 	for _, imp := range u.p.Imports {
 		first, used := u.importUse(imp.Name, es.e.Target)
@@ -116,7 +111,7 @@ func (s *stage) checkImports(u *unit, es *emitSite) {
 		case !used:
 		case countTarget(imp.Emits, es.e.Target) == 0:
 			u.report(diag.E8004.AtNoEmit(es.span(), first, imp.Name, targetWords[es.e.Target]))
-		case definesOnly(imp.Emits, es.e.Target):
+		case slices.ContainsFunc(u.copiesOf(es), func(c *emitSite) bool { return definesOnly(s.in.Project, imp.Emits, c.e) }):
 			u.report(diag.E8004.AtDefinesOnly(es.span(), first, imp.Name))
 		}
 	}
@@ -215,22 +210,19 @@ func (s *stage) checkTypesMode(u *unit, es *emitSite) {
 	})
 }
 
-// bakedGoSelects reports a value the package's baked go emit writes: that emit cannot hold a define record or table (decisions 180, 194, judged per emit).
+// bakedGoSelects reports a value one of the package's baked go emits writes: that emit cannot hold a define record or table (decisions 180, 194, judged per emit; DECISIONS 612).
 func bakedGoSelects(u *unit, v *valueSite) bool {
-	es := emitFor(u, TargetGo)
-	return es != nil && es.e.Mode == ModeBaked && slices.Contains(selectedValues(u, es.e), v)
+	return anyEmit(u, TargetGo, func(e *Emit) bool { return e.Mode == ModeBaked && slices.Contains(selectedValues(u, e), v) })
 }
 
-// definesRefused reports a value an emit selects that cannot represent a define record: a baked go emit's, or any ts emit's (decision 180, DECISIONS 278).
+// definesRefused reports a value an emit selects that cannot represent a define record: a baked go emit's, or any ts emit's (decision 180, DECISIONS 278, 612).
 func definesRefused(u *unit, v *valueSite) bool {
-	es := emitFor(u, TargetTS)
-	return bakedGoSelects(u, v) || es != nil && slices.Contains(selectedValues(u, es.e), v)
+	return bakedGoSelects(u, v) || anyEmit(u, TargetTS, func(e *Emit) bool { return slices.Contains(selectedValues(u, e), v) })
 }
 
-// bakedFor reports a package whose emit of target t is in baked mode.
+// bakedFor reports a package one of whose emits of target t is in baked mode (DECISIONS 612).
 func bakedFor(u *unit, t Target) bool {
-	es := emitFor(u, t)
-	return es != nil && es.e.Mode == ModeBaked
+	return anyEmit(u, t, func(e *Emit) bool { return e.Mode == ModeBaked })
 }
 
 // checkNoInputs is E8104: a package with input fields has no TypeScript emit (§5.12).

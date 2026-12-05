@@ -8,8 +8,8 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// foreignJudge is one limit a generator meets building class c, a class of another package than u's that emit e reads or writes (CODEGEN.md §2.8, DECISIONS 320, 323): the E8019 kind it refuses, if any.
-type foreignJudge func(s *stage, u *unit, e *Emit, c any) (diag.Kind, bool)
+// foreignJudge is one limit a generator meets building class c, a class of another package than p that emit e reads or writes, p as e sees its imports (CopyOf; CODEGEN.md §2.8, DECISIONS 320, 323, 612): the E8019 kind it refuses, if any.
+type foreignJudge func(p *Package, e *Emit, c any) (diag.Kind, bool)
 
 // foreignReadJudges are the limits of each target's readers on another package's classes, by mode, those its readers have on the package's own (checkGoDecoded, checkCppDecoded, checkTSDecoded and their dependents' rules): Q reads P's classes with its own readers, whatever P's mode (DECISIONS 323).
 var foreignReadJudges [targetCount][len(modeWords)][]foreignJudge
@@ -25,7 +25,8 @@ func init() {
 
 // foreignReaches calls visit with each class of another package each root of emit es reaches (foreignRoots, the walk ForeignUses makes), with the root's span, in root order, then in first-reach order: a root is a value, constant, export fn or, in types mode, a field or dependent type of u, so a finding on another package's class sits at the site of this package that builds it. readOnly keeps the roots readers read. A class of a package whose emit of es's target is in defines mode is none: E8004 `definesOnly` stands alone for that import (CODEGEN.md §2.8, DECISIONS 569 (D-CPPDEFINESONLY)).
 func (s *stage) foreignReaches(u *unit, es *emitSite, readOnly bool, visit func(at source.Span, use *ForeignUse, c any)) {
-	for _, r := range foreignRoots(s.view(u, es), es.e) {
+	view := s.view(u, es)
+	for _, r := range foreignRoots(view, es.e) {
 		if readOnly && !r.read {
 			continue
 		}
@@ -34,7 +35,7 @@ func (s *stage) foreignReaches(u *unit, es *emitSite, readOnly bool, visit func(
 		w.root(r)
 		at := s.itemSpan(r.item, es.span())
 		for _, c := range w.out {
-			if !definesOwner(u.p, use.classPkg(c), es.e.Target) {
+			if !definesOwner(view, use.classPkg(c), es.e.Target) {
 				visit(at, use, c)
 			}
 		}
@@ -49,34 +50,36 @@ func definesOwner(p *Package, pkg string, t Target) bool {
 
 // checkForeignReads is E8019 at each site of u whose readers read a class of another package that the emit's readers cannot read (foreignReadJudges), in data and types mode.
 func (s *stage) checkForeignReads(u *unit, es *emitSite) {
-	judges := foreignReadJudges[es.e.Target][es.e.Mode]
+	judges, view := foreignReadJudges[es.e.Target][es.e.Mode], s.view(u, es)
 	s.foreignReaches(u, es, true, func(at source.Span, _ *ForeignUse, c any) {
 		for _, judge := range judges {
-			if kind, bad := judge(s, u, es.e, c); bad {
+			if kind, bad := judge(view, es.e, c); bad {
 				u.reportGenConstruct(es, at, kind)
 			}
 		}
 	})
 }
 
-// checkForeignBuilt is E8019 `ForeignResolvedRef` at each site of u whose go or cpp code reads or writes a record or case of another package whose owner writes no make hook for it: a ref its data or types-mode loader resolves inside its own values (CODEGEN.md §2.8 Refs, §5.14; log-2026-10-06 "U1 review" 3).
+// checkForeignBuilt is E8019 `ForeignResolvedRef` at each site of u whose go or cpp code reads or writes a record or case of another package whose owner writes no make hook for it: a ref its data or types-mode loader resolves inside its own values (CODEGEN.md §2.8 Refs, §5.14; log-2026-10-06 "U1 review" 3). The owner's copy is the one the judged copy uses (DECISIONS 612).
 func (s *stage) checkForeignBuilt(u *unit, es *emitSite) {
+	view := s.view(u, es)
 	s.foreignReaches(u, es, false, func(at source.Span, use *ForeignUse, c any) {
-		if !s.hookWritten(es.e.Target, use, c) {
+		if !s.hookWritten(view, es.e.Target, use, c) {
 			u.reportGenConstruct(es, at, diag.KindForeignResolvedRef)
 		}
 	})
 }
 
-// ownerKey is a package and a target, whose own name plan tells which hooks it writes.
+// ownerKey is a package and its copy, whose own name plan tells which hooks it writes: the copy the judged copy uses (copyFor, through CopyOf), so two emits of one target are never taken for each other (DECISIONS 612).
 type ownerKey struct {
 	pkg string
-	t   Target
+	e   *Emit
 }
 
-// hookWritten reports that the owner of class c writes its make hook in target t, a record's or each case's of a variant or case, as the owner's own plan says (GoHook.Written, CppHook.Written); a dependent type's branches have no resolved ref; an owner without an emit of t is E8004's.
-func (s *stage) hookWritten(t Target, use *ForeignUse, c any) bool {
-	written := s.ownerWrites(ownerKey{use.classPkg(c), t})
+// hookWritten reports that the owner of class c writes its make hook in target t, a record's or each case's of a variant or case, as the plan of the owner's copy p uses says (GoHook.Written, CppHook.Written); a dependent type's branches have no resolved ref; an owner without an emit of t is E8004's.
+func (s *stage) hookWritten(p *Package, t Target, use *ForeignUse, c any) bool {
+	pkg := use.classPkg(c)
+	written := s.ownerWrites(ownerKey{pkg, ownerEmit(p, pkg, t)})
 	if written == nil {
 		return true
 	}
@@ -91,26 +94,18 @@ func (s *stage) hookWritten(t Target, use *ForeignUse, c any) bool {
 	return true
 }
 
-// ownerWrites is the owner's Written for a record (cs nil) or a case of target k.t, from its own plan, built once per stage: from its IR when it is selected, else from its declarations (declaredOnly); nil without an emit of that target, with one whose mode is refused (E8009, or E8019 `unbuilt`: its own finding stands, log-2026-10-06 "U5 review FAIL"), or with a cpp emit in defines mode, which has no plan (E8004 `definesOnly` stands alone, DECISIONS 569 (D-CPPDEFINESONLY)).
+// ownerWrites is the Written of k's copy for a record (cs nil) or a case, from that copy's own plan, built once per stage and copy: from the owner's IR when it is selected, else from its declarations (declaredOnly), its imports as that copy uses them (CopyOf); nil without a copy, with one whose mode is refused (E8009, or E8019 `unbuilt`: its own finding stands, log-2026-10-06 "U5 review FAIL"), or with a cpp copy in defines mode, which has no plan (E8004 `definesOnly` stands alone, DECISIONS 569 (D-CPPDEFINESONLY)).
 func (s *stage) ownerWrites(k ownerKey) func(class Type, cs *Case) bool {
 	if f, ok := s.owners[k]; ok {
 		return f
 	}
 	u := s.units[k.pkg]
 	var f func(Type, *Case) bool
-	if es := ownerEmitSite(u, k.t); es != nil && !modeRefused(es.e) && es.e.Mode != ModeDefines {
-		f = planWrites(s.ownerIR(u), es.e)
+	if u != nil && k.e != nil && !modeRefused(k.e) && k.e.Mode != ModeDefines {
+		f = planWrites(CopyOf(s.in.Project, s.ownerIR(u), k.e), k.e)
 	}
 	s.owners[k] = f
 	return f
-}
-
-// ownerEmitSite is u's emit of target t, nil for no unit or no such emit.
-func ownerEmitSite(u *unit, t Target) *emitSite {
-	if u == nil {
-		return nil
-	}
-	return emitFor(u, t)
 }
 
 // ownerIR is u's IR: assembled when u is selected and emits, else its declarations, values unevaluated.
@@ -194,7 +189,7 @@ func (s *stage) checkLegacyStructs(u *unit, es *emitSite) {
 }
 
 // judgeDependents is fieldDependent at each field of c, then `DependentOutsideField` for a stored fn's dependent result (reportDecodedDependents).
-func judgeDependents(_ *stage, _ *unit, e *Emit, c any) (diag.Kind, bool) {
+func judgeDependents(_ *Package, e *Emit, c any) (diag.Kind, bool) {
 	fields, fns := classBody(c)
 	for _, f := range fields {
 		if kind, bad := fieldDependent(fields, f); bad {
@@ -206,7 +201,7 @@ func judgeDependents(_ *stage, _ *unit, e *Emit, c any) (diag.Kind, bool) {
 }
 
 // judgeCaseReads is `CaseField` for a case used as a type in what gen/go's data loader reads of c (checkCaseFields).
-func judgeCaseReads(_ *stage, _ *unit, e *Emit, c any) (diag.Kind, bool) {
+func judgeCaseReads(_ *Package, e *Emit, c any) (diag.Kind, bool) {
 	fields, fns := classBody(c)
 	bad := slices.ContainsFunc(readSites(fields, readFns(e, fns), noSpan), func(site typeSite) bool {
 		return typeHolds(site.t, func(t *TypeRef) bool { return t.Kind == types.Case })
@@ -215,27 +210,27 @@ func judgeCaseReads(_ *stage, _ *unit, e *Emit, c any) (diag.Kind, bool) {
 }
 
 // judgeInlineFolds is `InlineFoldedKey` for an inline key of c folding onto another key of its object (checkInlineFolds), with a case's tag and a row's `$id` and `$retired` among them; gen/cpp lists inline case keys deep.
-func judgeInlineFolds(_ *stage, _ *unit, e *Emit, c any) (diag.Kind, bool) {
+func judgeInlineFolds(_ *Package, e *Emit, c any) (diag.Kind, bool) {
 	shape := objectShape{extras: map[any][]string{c: {fpDollar + GoIDStore, fpDollar + GoRetiredStore}}, deep: e.Target == TargetCpp}
 	return diag.KindInlineFoldedKey, len(inlineFolds(c, shape)) > 0
 }
 
 // judgeLookupParams is `ForeignTableLookupParam` for a lookup method of c whose ref parameter's table has no id enum in the emit's target: its reader reads the cells by the id enum's wire keys, a ts reader by the owner's id set (log-2026-10-06 "U2 fixes done", "U5 review FAIL" 1).
-func judgeLookupParams(_ *stage, u *unit, e *Emit, c any) (diag.Kind, bool) {
+func judgeLookupParams(p *Package, e *Emit, c any) (diag.Kind, bool) {
 	_, fns := classBody(c)
 	bad := slices.ContainsFunc(fns, func(fn *ExportFn) bool {
-		return fn.Kind == FnLookup && slices.ContainsFunc(fn.Params, func(p *Param) bool { return noIDEnum(u.p, e.Target, p.Type) })
+		return fn.Kind == FnLookup && slices.ContainsFunc(fn.Params, func(prm *Param) bool { return noIDEnum(p, e.Target, prm.Type) })
 	})
 	return diag.KindForeignTableLookupParam, bad
 }
 
 // judgeCppDefaults is cppDefault at each field of c: a types-mode decoder writes an absent key's default.
-func judgeCppDefaults(_ *stage, _ *unit, e *Emit, c any) (diag.Kind, bool) {
+func judgeCppDefaults(_ *Package, e *Emit, c any) (diag.Kind, bool) {
 	return firstDefault(e, c, cppDefault)
 }
 
 // judgeTSFields is tsField at each field of c, then tsUnreadType at each stored fn's result its reader reads.
-func judgeTSFields(_ *stage, _ *unit, e *Emit, c any) (diag.Kind, bool) {
+func judgeTSFields(_ *Package, e *Emit, c any) (diag.Kind, bool) {
 	fields, fns := classBody(c)
 	for _, f := range fields {
 		if kind, bad := tsField(fields, f); bad {

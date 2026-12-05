@@ -89,12 +89,12 @@ type stage struct {
 	variantFns      map[*syntax.FnDecl]bool    // every fn written in a variant body outside its cases
 	cyclic          map[*ExportFn]bool         // cyclicFn's verdicts (DECISIONS 284)
 	cycleReported   map[cycleReport]bool
-	owners          map[ownerKey]func(Type, *Case) bool // each owner's Written of its hooks, per target (hookWritten)
+	owners          map[ownerKey]func(Type, *Case) bool // each owner's Written of its hooks, per copy (hookWritten)
 	lets            map[value.Value]bool                // the composites of every let, collected once (letComposites)
 	targets         map[defineKey][]*value.Record       // the entries of each let a dependent field's ref path reads, by key (branchTables)
 	defineNames     map[string][]string                 // per package, the macros its defines header writes (cppDefinesOf)
 	projDefines     map[string]defineSource             // the project's defines by macro name, scanned once (projectDefines)
-	projDefinesOnly map[string]bool                     // the packages among their sources whose first cpp emit is in defines mode (projectDefines, DECISIONS 569 (D-CPPDEFINESONLY))
+	projCopiesByPkg map[string][]*Emit                  // the cpp copies of each package among their sources, as declared (projectDefines, DECISIONS 569 (D-CPPDEFINESONLY), 612)
 	projNames       []string                            // their names sorted, once (sortedDefines)
 	fieldOwners     map[*RefTarget]string               // a let-path ref's field-declaring record, qualified: what E8004 names for its FieldPkg (reachImports)
 }
@@ -114,7 +114,7 @@ type unit struct {
 	reach        map[string]string
 	goReach      map[string]string // the packages only its go emits' let-path keys reach, the field's package whose id type they hold (CODEGEN.md §4.2, §5.8), for E8004 on a go emit only
 	textOnly     map[string]bool   // the packages only a @text result of its types-mode code emits reaches (textImports), never a use E8004 or E8007 judges
-	cppNames     []cppShared       // the names its data-mode cpp header declares in namespaces other packages share
+	cppNames     []cppHolder       // the names its cpp emits' headers declare in namespaces other packages share, each with its emit
 	variantCalls []source.Span     // translated calls of a variant-level export fn (E8019 VariantMethod)
 }
 

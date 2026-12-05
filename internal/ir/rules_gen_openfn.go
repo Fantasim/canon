@@ -5,7 +5,7 @@ import "github.com/fantasim/canonlang/internal/diag"
 // checkOpenEnumFns is E8019 `OpenEnumFn` once per translated function of u whose parameter type, or a path its body reads of self or of a structured parameter, holds an enum the emit opens, at any depth (DECISIONS 365, 524 (D-STRUCTPARAM), CONFORMANCE.md §2.3): a decoder keeps a member the evaluator never holds, so no vector proves the function's answer for it.
 func (s *stage) checkOpenEnumFns(u *unit, es *emitSite) {
 	for _, site := range s.ownFns(u) {
-		if site.fn.Kind == FnTranslated && readsOpenEnum(u.p, es.e, site.fn) {
+		if site.fn.Kind == FnTranslated && readsOpenEnum(s.view(u, es), es.e, site.fn) {
 			u.reportGenConstruct(es, site.span(), diag.KindOpenEnumFn)
 		}
 	}

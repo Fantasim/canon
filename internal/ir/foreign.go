@@ -308,7 +308,7 @@ func (w *foreignWalk) keep(c any, pkg string) {
 	}
 }
 
-// ownerEmit is the emit of target t of package pkg as p imports it (the copy CopyOf leaves), nil when it has none (E8004's).
+// ownerEmit is the emit of target t of package pkg as p imports it (the copy CopyOf leaves), nil when it has none (E8004's). p is a copy's view (s.view, CopyOf), never a unit's unnarrowed package: an import may hold several emits of t, and a rule reads the copy the judged copy uses (CODEGEN.md §2.8, DECISIONS 612; TestNoStageRuleOwnerEmitUnnarrowed).
 func ownerEmit(p *Package, pkg string, t Target) *Emit {
 	for _, imp := range p.Imports {
 		if imp.Name != pkg {

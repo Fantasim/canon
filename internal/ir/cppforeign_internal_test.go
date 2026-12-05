@@ -48,7 +48,7 @@ func foreignStage(t *testing.T, pkgs []foreignPkg, units bool) *stage {
 	t.Helper()
 	files := foreignFiles(t, pkgs)
 	var in Input
-	in.Program = &check.Program{}
+	in.Program, in.Project = &check.Program{}, project.New("acme", project.Version{Major: 0, Minor: 2})
 	for _, p := range pkgs {
 		if units {
 			in.Units = append(in.Units, &project.Unit{Name: p.name, Files: files[p.name]})
@@ -59,7 +59,7 @@ func foreignStage(t *testing.T, pkgs []foreignPkg, units bool) *stage {
 	return &stage{in: in, info: &check.Info{}, units: map[string]*unit{"p": {}, "q": {}}}
 }
 
-// CODEGEN.md §7.9, DECISIONS 403, 429, 569 (D-CPPDEFINESONLY): the project's defines come from declarations alone, by the prefix rule of the defines header; only a package whose first cpp emit is baked, data, types or defines writes any, or one in a mode check refused; a local declaration writes none; a name keeps its first source in package-name order; Units nil reads the program's packages; a package whose first cpp emit is in defines mode is flagged defines-only (foreignDefinesOnly).
+// CODEGEN.md §7.9, DECISIONS 403, 429, 569 (D-CPPDEFINESONLY), 612: the project's defines come from declarations alone, by the prefix rule of the defines header; only a package one of whose cpp emits is baked, data, types or defines writes any, or one in a mode check refused; a local declaration writes none; a name keeps its first source in package-name order; Units nil reads the program's packages; a package whose cpp copy an unplaced copy would use is in defines mode is defines-only for it (foreignDefinesOnly): its only copy, or, with several and none resolved, when none writes code.
 func TestProjectDefines(t *testing.T) {
 	kind := defineSource{Pkg: "p", Origin: "p.Kind.A"}
 	for _, c := range []struct {
@@ -77,7 +77,9 @@ func TestProjectDefines(t *testing.T) {
 		{"local enum and local constant", []foreignPkg{{"p", "package p\n\n/// Kinds.\nlocal enum Kind @cpp(defines: \"K_\") {\n  /// One.\n  A\n}\n\n/// A limit.\n@cpp(defines: \"\")\nlocal const MAX = 3\n\n" + foreignEmitData}}, true, map[string]defineSource{}, nil},
 		{"types mode", []foreignPkg{{"p", foreignKinds + foreignEmitTypes}}, true, map[string]defineSource{"K_A": kind, "K_B": {"p", "p.Kind.K_B"}, "K_C": {"p", "p.Kind.C"}}, nil},
 		{"embedded writes none", []foreignPkg{{"p", foreignKinds + foreignEmitEmbedded}}, true, map[string]defineSource{}, nil},
-		{"the first cpp emit decides", []foreignPkg{{"p", foreignKinds + foreignEmitEmbedded + foreignEmitData}}, true, map[string]defineSource{}, nil},
+		{"any cpp emit decides", []foreignPkg{{"p", foreignKinds + foreignEmitEmbedded + foreignEmitData}}, true, map[string]defineSource{
+			"K_A": kind, "K_B": {"p", "p.Kind.K_B"}, "K_C": {"p", "p.Kind.C"},
+		}, nil},
 		{"no cpp emit", []foreignPkg{{"p", foreignKinds + foreignEmitGo}}, true, map[string]defineSource{}, nil},
 		{"no emit", []foreignPkg{{"p", foreignKinds}}, true, map[string]defineSource{}, nil},
 		{"first source in package-name order", []foreignPkg{
@@ -90,10 +92,13 @@ func TestProjectDefines(t *testing.T) {
 		{"defines mode writes defines", []foreignPkg{{"p", foreignKinds + foreignEmitDefines}}, true, map[string]defineSource{
 			"K_A": kind, "K_B": {"p", "p.Kind.K_B"}, "K_C": {"p", "p.Kind.C"},
 		}, []string{"p"}},
-		{"defines-only flag: the first cpp emit decides", []foreignPkg{
+		{"defines-only: a copy that writes code beside a defines one, in either order, is none", []foreignPkg{
 			{"q", "package q\n\n/// Kinds.\nenum Kind @cpp(defines: \"\") {\n  /// One.\n  X\n}\n\n" + foreignEmitDefines + foreignEmitData},
 			{"p", foreignKinds + foreignEmitData + foreignEmitDefines},
-		}, true, map[string]defineSource{"K_A": kind, "K_B": {"p", "p.Kind.K_B"}, "K_C": {"p", "p.Kind.C"}, "X": {"q", "q.Kind.X"}}, []string{"q"}},
+		}, true, map[string]defineSource{"K_A": kind, "K_B": {"p", "p.Kind.K_B"}, "K_C": {"p", "p.Kind.C"}, "X": {"q", "q.Kind.X"}}, nil},
+		{"defines-only: two defines copies", []foreignPkg{{"p", foreignKinds + foreignEmitDefines + foreignEmitDefines}}, true, map[string]defineSource{
+			"K_A": kind, "K_B": {"p", "p.Kind.K_B"}, "K_C": {"p", "p.Kind.C"},
+		}, []string{"p"}},
 		{"refused mode still writes", []foreignPkg{{"p", foreignKinds + foreignEmitRefused}}, true, map[string]defineSource{
 			"K_A": kind, "K_B": {"p", "p.Kind.K_B"}, "K_C": {"p", "p.Kind.C"},
 		}, nil},
@@ -107,7 +112,13 @@ func TestProjectDefines(t *testing.T) {
 			if again := s.projectDefines(); !maps.Equal(again, got) {
 				t.Errorf("second call %v, want the first's %v", again, got)
 			}
-			if only := slices.Sorted(maps.Keys(s.projDefinesOnly)); !slices.Equal(only, c.only) {
+			var only []string
+			for _, pkg := range slices.Sorted(maps.Keys(s.projCopiesByPkg)) {
+				if s.definesOnlyFor(pkg, &Emit{Target: TargetCpp}) {
+					only = append(only, pkg)
+				}
+			}
+			if !slices.Equal(only, c.only) {
 				t.Errorf("defines-only packages %v, want %v", only, c.only)
 			}
 		})

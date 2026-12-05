@@ -7,9 +7,9 @@ import (
 
 // checkForeignOpenEnums is E8019 `OpenEnum` once per enum of another package that its types-mode emit of a target opens and that an emit of u of that target in another mode references, at the first site holding it, through the types it reaches at any depth: only a types-mode decoder reads an opened enum's unknown members (DECISIONS 339, 362).
 func (s *stage) checkForeignOpenEnums(u *unit, es *emitSite) {
-	reported := map[*Enum]bool{}
+	reported, view := map[*Enum]bool{}, s.view(u, es)
 	for _, site := range s.openSites(u, es) {
-		w := openWalk{p: u.p, e: es.e, seen: map[any]bool{}}
+		w := openWalk{p: view, e: es.e, seen: map[any]bool{}}
 		w.typ(site.t)
 		for _, en := range w.found {
 			if !reported[en] {

@@ -29,29 +29,27 @@ type emitSite struct {
 
 func (es *emitSite) span() source.Span { return es.file.Span(es.decl.Target) }
 
-// emits reads every emit of u and resolves its output (CODEGEN.md §2.1, §2.8, decision 108), the first of each target only: a second one is check's E8002.
+// emits reads every emit of u, in file path order then source order, and resolves its output (CODEGEN.md §2.1, §2.8, decision 108): several emits of one code target each give their copies; an emit check's E8002 refuses (check.Info.RefusedEmits) is left out of stage E (DECISIONS 612).
 func (s *stage) emits(u *unit) {
 	bag := u.bag
 	if !u.selected || bag == nil {
 		bag = diag.NewBag(nil, u.cp.Path)
 	}
-	seen := map[Target]bool{}
 	for _, f := range sourceFiles(u.cp) {
 		for _, d := range f.Decls {
-			if ed, ok := d.(*syntax.EmitDecl); ok && ed.Target != nil && ed.Options != nil {
-				s.emit(u, f, ed, seen, bag)
+			if ed, ok := d.(*syntax.EmitDecl); ok && ed.Target != nil && ed.Options != nil && !s.info.RefusedEmits[ed] {
+				s.emit(u, f, ed, bag)
 			}
 		}
 	}
 }
 
-// emit reads one emit of u, unless its target is unknown (E8003) or already seen (E8002). A go emit whose package check refused, written, defaulted or missing with its out (E8009), is marked refused: its importers do not refuse the import name again (decisions 213, 215).
-func (s *stage) emit(u *unit, f *syntax.File, ed *syntax.EmitDecl, seen map[Target]bool, bag *diag.Bag) {
+// emit reads one emit of u, unless its target is unknown (E8003). A go emit whose package check refused, written, defaulted or missing with its out (E8009), is marked refused: its importers do not refuse the import name again (decisions 213, 215).
+func (s *stage) emit(u *unit, f *syntax.File, ed *syntax.EmitDecl, bag *diag.Bag) {
 	t, known := wordIndex[Target](targetWords[:], ed.Target.Name)
-	if !known || seen[t] {
+	if !known {
 		return
 	}
-	seen[t] = true
 	base := &emitSite{e: &Emit{Target: t}, decl: ed, file: f}
 	s.readOptions(u, base)
 	sites := copies(base)

@@ -48,7 +48,7 @@ func foreignReadable(p *Package, e *Emit, use *ForeignUse, c any) bool {
 		return false
 	}
 	for _, judge := range foreignReadJudges[e.Target][e.Mode] {
-		if _, bad := judge(nil, nil, e, c); bad {
+		if _, bad := judge(p, e, c); bad {
 			return false
 		}
 	}

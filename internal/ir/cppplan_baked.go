@@ -59,14 +59,10 @@ func (pl *CppNamePlan) IDTable(t TypeRef) *Value {
 	return &Value{Name: r.Value, Type: TypeRef{Kind: types.Table, Elem: &TypeRef{Kind: types.Record, Named: rec}}}
 }
 
-// enumIDs reports an imported package whose cpp emit keys its tables by an id enum: baked or embedded (CODEGEN.md §2.2).
+// enumIDs reports an imported package whose cpp emit, as p's copy uses it (ownerEmit over CopyOf's view), keys its tables by an id enum: baked or embedded (CODEGEN.md §2.2).
 func enumIDs(p *Package, pkg string) bool {
-	i := slices.IndexFunc(p.Imports, func(r *PackageRef) bool { return r.Name == pkg })
-	if i < 0 {
-		return false
-	}
-	j := slices.IndexFunc(p.Imports[i].Emits, func(e *Emit) bool { return e.Target == TargetCpp })
-	return j >= 0 && (p.Imports[i].Emits[j].Mode == ModeBaked || p.Imports[i].Emits[j].Mode == ModeEmbedded)
+	e := ownerEmit(p, pkg, TargetCpp)
+	return e != nil && (e.Mode == ModeBaked || e.Mode == ModeEmbedded)
 }
 
 // Constexpr reports a package-level precomputed or lookup fn gen/cpp defines in the header as an `inline constexpr` function: its result is a constexpr scalar, an integer, Float, Bool, String or a string literal union, Duration, an enum or a table id with an id enum here (CODEGEN.md §5.10, decisions 293, 296).

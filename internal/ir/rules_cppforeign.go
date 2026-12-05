@@ -10,7 +10,7 @@ func (s *stage) checkForeignDefines(u *unit, es *emitSite, pl *CppNamePlan) {
 	s.foreignDefinesOf(u, es, s.declaredNames(pl))
 }
 
-// foreignDefinesOf is checkForeignDefines over the names a plan, or every mode's plan, declares. A define of a package whose first cpp emit is in defines mode, which no package can read, is `foreignDefinesOnly`, once per name and declaration whatever the ways it is met (CODEGEN.md §7.9, DECISIONS 569 (D-CPPDEFINESONLY)).
+// foreignDefinesOf is checkForeignDefines over the names a plan, or every mode's plan, declares, for each copy of es's emit. A define of a package whose cpp copy the judged copy would use is in defines mode, which that copy cannot read, is `foreignDefinesOnly`, once per name and declaration whatever the ways it is met (CODEGEN.md §7.9, DECISIONS 569 (D-CPPDEFINESONLY), 612).
 func (s *stage) foreignDefinesOf(u *unit, es *emitSite, names []declaredName) {
 	defs := s.projectDefines()
 	if len(defs) == 0 {
@@ -18,20 +18,22 @@ func (s *stage) foreignDefinesOf(u *unit, es *emitSite, names []declaredName) {
 	}
 	guard := nameSet(CppGuardNames(u.p)...)
 	once := map[declaredPair]bool{}
-	for _, d := range names {
-		src, written := defs[d.name]
-		if !written || guard[d.name] {
-			continue
-		}
-		if report := s.foreignVariant(d, src, once); report != nil {
-			u.report(report(s.itemSpan(d.item, es.span()), d.name, d.hint(), src.Origin))
+	for _, c := range u.copiesOf(es) {
+		for _, d := range names {
+			src, written := defs[d.name]
+			if !written || guard[d.name] {
+				continue
+			}
+			if report := s.foreignVariant(d, src, c.e, once); report != nil {
+				u.report(report(s.itemSpan(d.item, es.span()), d.name, d.hint(), src.Origin))
+			}
 		}
 	}
 }
 
-// foreignVariant is the finding of d against the define src writes: `foreignDefinesOnly` when src's package writes only defines, once per name and declaration (once), nil for a repeat; else foreignFinding's variant.
-func (s *stage) foreignVariant(d declaredName, src defineSource, once map[declaredPair]bool) func(source.Span, string, string, string) *diag.Builder {
-	if !s.projDefinesOnly[src.Pkg] {
+// foreignVariant is the finding of d against the define src writes, for copy e: `foreignDefinesOnly` when the copy of src's package e would use writes only defines, once per name and declaration (once), nil for a repeat; else foreignFinding's variant.
+func (s *stage) foreignVariant(d declaredName, src defineSource, e *Emit, once map[declaredPair]bool) func(source.Span, string, string, string) *diag.Builder {
+	if !s.definesOnlyFor(src.Pkg, e) {
 		return foreignFinding(d)
 	}
 	key := declaredPair{d.name, d.hint()}

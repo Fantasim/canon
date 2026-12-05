@@ -77,4 +77,5 @@ func selects(u *unit, e *Emit, name string) bool {
 	return slices.Contains(selectedNames(u, e), name)
 }
 
-func hasTarget(u *unit, t Target) bool { return emitFor(u, t) != nil }
+// hasTarget reports a package with an emit of target t, any of its emits (CODEGEN.md §2.1, DECISIONS 612).
+func hasTarget(u *unit, t Target) bool { return len(emitsFor(u, t)) > 0 }

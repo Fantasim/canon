@@ -8,12 +8,13 @@ import (
 
 // checkForeignTableLookups is E8019 `ForeignTableLookupParam`: a baked lookup's ref parameter is indexed by its table's id enum, which a table of another package has only when that package's emit for the target is baked or embedded (CODEGEN.md §5.10, DECISIONS 323).
 func (s *stage) checkForeignTableLookups(u *unit, es *emitSite) {
+	view := s.view(u, es)
 	for _, site := range s.ownFns(u) {
 		if site.fn.Kind != FnLookup {
 			continue
 		}
 		for _, p := range site.fn.Params {
-			if noIDEnum(u.p, es.e.Target, p.Type) {
+			if noIDEnum(view, es.e.Target, p.Type) {
 				u.reportGenConstruct(es, s.itemSpan(p, site.span()), diag.KindForeignTableLookupParam)
 			}
 		}
@@ -59,7 +60,7 @@ func goTypesDefault(e *Emit, fields []*Field, f *Field) (diag.Kind, bool) {
 }
 
 // judgeGoDefaults is goTypesDefault at each field of c: a reader writes an absent key's default as the owner's own decoder would.
-func judgeGoDefaults(_ *stage, _ *unit, e *Emit, c any) (diag.Kind, bool) {
+func judgeGoDefaults(_ *Package, e *Emit, c any) (diag.Kind, bool) {
 	return firstDefault(e, c, goTypesDefault)
 }
 

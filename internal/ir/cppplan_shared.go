@@ -12,10 +12,20 @@ import (
 // cppSharedKey is a name in one C++ namespace: the emit's, or its detail or conformance one.
 type cppSharedKey struct{ scope, name string }
 
-// cppHolder is a shared name with the package that declares it.
+// cppHolder is a shared name with the package and the cpp emit that declare it.
 type cppHolder struct {
 	cppShared
-	u *unit
+	u  *unit
+	es *emitSite
+}
+
+// holdersOf are the shared names of u's cpp emit es, each with its package and emit.
+func holdersOf(u *unit, es *emitSite, names []cppShared) []cppHolder {
+	out := make([]cppHolder, len(names))
+	for i, n := range names {
+		out[i] = cppHolder{n, u, es}
+	}
+	return out
 }
 
 // sharedCppNames is E8005 for a name the cpp headers of two packages the build loads declare in one namespace, selected or imported (CODEGEN.md §3.5: a C++ namespace holds all packages emitted into it that the build loads; log-2026-09-24 "ir plans review"), once per pair of items, at the later package's emit when it is selected, else at the earlier's; overloads of each other (ToName, ToWire, Decode), names local to each package's sources, and a namespace opened twice meet legally.
@@ -27,15 +37,15 @@ func (s *stage) sharedCppNames() {
 		for _, n := range s.cppNamesOf(u) {
 			k := cppSharedKey{n.scope, n.name}
 			if innerScope(n.scope) != "" {
-				inner = append(inner, cppHolder{n, u})
+				inner = append(inner, n)
 			}
 			f, seen := first[k]
 			if !seen {
-				first[k] = cppHolder{n, u}
+				first[k] = n
 				continue
 			}
 			if f.u != u && (f.meets == meetsNever || f.meets != n.meets) {
-				found.add(f, cppHolder{n, u})
+				found.add(f, n)
 			}
 		}
 	}
@@ -104,35 +114,43 @@ func innerScope(scope string) string {
 	return ""
 }
 
-// reportShared reports two packages' one name at the later one when it is selected, else at the earlier one, when selected.
+// reportShared reports two packages' one name at the later one's emit declaring it when that package is selected, else at the earlier one's, when selected.
 func reportShared(m sharedFinding) {
-	at := m.later.u
-	if !at.selected {
-		at = m.first.u
+	at := m.later
+	if !at.u.selected {
+		at = m.first
 	}
-	es := emitFor(at, TargetCpp)
-	if !at.selected || es == nil {
+	if !at.u.selected {
 		return
 	}
 	if m.derived {
-		at.report(diag.E8005.AtDerived(es.span(), check.TargetCpp, m.later.name, m.first.origin, m.later.origin))
+		at.u.report(diag.E8005.AtDerived(at.es.span(), check.TargetCpp, m.later.name, m.first.origin, m.later.origin))
 		return
 	}
-	at.report(diag.E8005.AtBoth(es.span(), check.TargetCpp, m.later.name, m.first.origin, m.later.origin))
+	at.u.report(diag.E8005.AtBoth(at.es.span(), check.TargetCpp, m.later.name, m.first.origin, m.later.origin))
 }
 
-// cppNamesOf are the shared names of u's baked, data- or types-mode cpp emit: its plan's when u is selected (checkCppNames), else those of the plan of its declarations, values unevaluated.
-func (s *stage) cppNamesOf(u *unit) []cppShared {
-	es := emitFor(u, TargetCpp)
-	switch {
-	case es == nil || !cppPlanned(es.e) && !refusedCppMode(es.e):
-		return nil
-	case u.selected:
+// cppNamesOf are the shared names of every baked, data- or types-mode cpp emit of u, each with its emit: their plans' when u is selected (checkCppNames), else those of the plans of its declarations, values unevaluated. The names a namespace holds are judged across every cpp emit, of any package, that declares it (CODEGEN.md §3.5, DECISIONS 612).
+func (s *stage) cppNamesOf(u *unit) []cppHolder {
+	if u.selected {
 		return u.cppNames
-	case refusedCppMode(es.e): // what every mode's plan shares (DECISIONS 429)
-		return commonShared(cppPlansOfEveryMode(s.declaredOnly(u), es.e))
 	}
-	return PlanCppNames(s.declaredOnly(u), es.e).shared
+	var out []cppHolder
+	for _, es := range emitsFor(u, TargetCpp) {
+		out = append(out, holdersOf(u, es, s.declaredShared(u, es))...)
+	}
+	return out
+}
+
+// declaredShared are the shared names of the plan of an unselected u's cpp emit es, from its declarations: none in a mode gen/cpp writes no names for, what every mode's plan shares for a mode check refused (DECISIONS 429).
+func (s *stage) declaredShared(u *unit, es *emitSite) []cppShared {
+	switch {
+	case refusedCppMode(es.e):
+		return commonShared(cppPlansOfEveryMode(s.declaredOnly(u), es.e))
+	case cppPlanned(es.e):
+		return PlanCppNames(s.declaredOnly(u), es.e).shared
+	}
+	return nil
 }
 
 // cppPlanned reports a cpp emit in a mode gen/cpp writes, whose names the plan holds: baked, data or types (embedded is refused, CODEGEN.md §2.2).
@@ -140,6 +158,9 @@ func cppPlanned(e *Emit) bool { return plannedMode(e.Mode) }
 
 // plannedMode reports a mode gen/cpp writes names for: baked, data or types.
 func plannedMode(m Mode) bool { return m == ModeBaked || m == ModeData || m == ModeTypes }
+
+// definesMode reports a cpp emit's mode that writes the package's defines header: one gen/cpp writes names for, defines, or a mode check refused, which writes them in every mode (CODEGEN.md §7.9, DECISIONS 429, 569 (D-CPPDEFINESONLY)); an unbuilt mode writes nothing.
+func definesMode(m Mode) bool { return plannedMode(m) || m == ModeNone || m == ModeDefines }
 
 // declaredOnly is an unselected package's public IR as declared, broken declarations left out (decision 213), with no value evaluated: what its C++ names need.
 func (s *stage) declaredOnly(u *unit) *Package {

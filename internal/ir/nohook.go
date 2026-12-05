@@ -2,7 +2,7 @@ package ir
 
 import "slices"
 
-// noHooks fills NoHook of every data-mode go and cpp emit, each copy, of every package a selected package imports, directly or not: the records and cases (V.Case) its own plan writes no make hook for (CODEGEN.md §5.14, DECISIONS 363), so an importer reads the owner's decision instead of guessing it. Before the packages finish: an importer's decoded @text results read it (textImports). Only an importer reads it, and a type of another package is reached only through imports, so the transitive imports of the selected packages suffice.
+// noHooks fills NoHook of every data-mode go and cpp emit, each copy, of every package a selected package imports, directly or not: the records and cases (V.Case) the plan of that copy writes no make hook for, beside any other emit of its target (CODEGEN.md §5.14, DECISIONS 363, 612), so an importer reads the owner's decision instead of guessing it. Before the packages finish: an importer's decoded @text results read it (textImports). Only an importer reads it, and a type of another package is reached only through imports, so the transitive imports of the selected packages suffice.
 func (s *stage) noHooks() {
 	imported := s.importedClosure()
 	for _, u := range s.order {
@@ -13,7 +13,7 @@ func (s *stage) noHooks() {
 			if es.e.Mode != ModeData || es.e.Target != TargetGo && es.e.Target != TargetCpp {
 				continue
 			}
-			if written := s.ownerWrites(ownerKey{u.p.Name, es.e.Target}); written != nil {
+			if written := s.ownerWrites(ownerKey{u.p.Name, es.e}); written != nil {
 				es.e.NoHook = unwritten(s.ownerIR(u), written)
 			}
 		}

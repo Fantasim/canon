@@ -1,0 +1,64 @@
+CODEGEN.md §2.8, DECISIONS 569, 612: E8004 `definesOnly` reads the cpp copy of the import that the judged copy uses. d has a cpp emit in defines mode under srv and a baked one under web. r, under srv, uses d's defines copy: definesOnly. r2, under web, uses d's baked copy: no finding. r3's first copy, under web, uses the baked copy and its second, under srv, the defines copy: definesOnly at r3's emit, judged per copy.
+-- project.canon --
+project probe {
+  canon: "0.2"
+  roots {
+    srv: "srv"
+    web: "web"
+  }
+}
+-- d/d.canon --
+package d
+
+/// Kinds the legacy code includes.
+enum Kind @cpp(defines: "DK_") {
+  /// One.
+  one
+}
+
+emit cpp { out: "@srv/d", mode: defines }
+emit cpp { out: "@web/d" }
+-- r/r.canon --
+package r
+
+import d { Kind }
+
+/// A holder.
+record Holder {
+  /// Its kind.
+  kind: Kind
+}
+
+emit cpp { out: "@srv/r" }
+-- r2/r2.canon --
+package r2
+
+import d { Kind }
+
+/// A holder.
+record Holder {
+  /// Its kind.
+  kind: Kind
+}
+
+emit cpp { out: "@web/r2" }
+-- r3/r3.canon --
+package r3
+
+import d { Kind }
+
+/// A holder.
+record Holder {
+  /// Its kind.
+  kind: Kind
+}
+
+emit cpp { out: ["@web/r3", "@srv/r3"] }
+-- findings.txt --
+error[E8004]  r/r.canon:11:6
+  d.Kind of package d is used by this cpp emit, but the cpp copy of d this copy uses is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit under this root
+
+error[E8004]  r3/r3.canon:11:6
+  d.Kind of package d is used by this cpp emit, but the cpp copy of d this copy uses is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit under this root
+
+2 errors, 0 warnings in 4 packages (…)

@@ -113,18 +113,18 @@ error[E8004]  g/g.canon:11:6
   d.Kind of package d is used by this go emit, but d has no go emit
 
 error[E8004]  r/r.canon:11:6
-  d.Kind of package d is used by this cpp emit, but the cpp emit of d is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit
+  d.Kind of package d is used by this cpp emit, but the cpp copy of d this copy uses is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit under this root
 
 error[E8004]  r2/r2.canon:11:6
-  d.Kind of package d is used by this cpp emit, but the cpp emit of d is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit
+  d.Kind of package d is used by this cpp emit, but the cpp copy of d this copy uses is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit under this root
 
 error[E8004]  r4/r4.canon:8:6
-  d.Thing of package d is used by this cpp emit, but the cpp emit of d is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit
+  d.Thing of package d is used by this cpp emit, but the cpp copy of d this copy uses is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit under this root
 
 error[E8004]  r5/r5.canon:8:6
-  d.things of package d is used by this cpp emit, but the cpp emit of d is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit
+  d.things of package d is used by this cpp emit, but the cpp copy of d this copy uses is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit under this root
 
 error[E8004]  r6/r6.canon:11:6
-  d.Gauge of package d is used by this cpp emit, but the cpp emit of d is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit
+  d.Gauge of package d is used by this cpp emit, but the cpp copy of d this copy uses is in defines mode, which writes only its #define header: give d a baked, data or types cpp emit under this root
 
 6 errors, 0 warnings in 8 packages (…)

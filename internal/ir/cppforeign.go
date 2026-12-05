@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/check"
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/syntax"
 )
 
@@ -18,22 +19,21 @@ type scannedPackage struct {
 	files []*syntax.File
 }
 
-// projectDefines are the macros the defines headers of the project write, by name, each with its first source in package-name order (CODEGEN.md §7.9, DECISIONS 403): read from declarations alone, never evaluated, for every scanned package whose first cpp emit is baked, data, types or defines (DECISIONS 569 (D-CPPDEFINESONLY)); computed once, with the packages whose first cpp emit is in defines mode (projDefinesOnly).
+// projectDefines are the macros the defines headers of the project write, by name, each with its first source in package-name order (CODEGEN.md §7.9, DECISIONS 403): read from declarations alone, never evaluated, for every scanned package one of whose cpp emits is baked, data, types or defines (DECISIONS 569 (D-CPPDEFINESONLY), 612); computed once, with the cpp copies of each such package (projCopiesByPkg), which tell whether the copy a reading copy would use is in defines mode.
 func (s *stage) projectDefines() map[string]defineSource {
 	if s.projDefines != nil {
 		return s.projDefines
 	}
-	s.projDefines, s.projDefinesOnly = map[string]defineSource{}, map[string]bool{}
+	s.projDefines, s.projCopiesByPkg = map[string]defineSource{}, map[string][]*Emit{}
 	pkgs := s.scanned()
 	slices.SortStableFunc(pkgs, func(a, b scannedPackage) int { return strings.Compare(a.name, b.name) })
 	for _, sp := range pkgs {
 		files := sourceOnly(sp.files)
-		if !writesDefines(files) {
+		copies := s.scannedCppCopies(sp.name, files)
+		if !slices.ContainsFunc(copies, func(e *Emit) bool { return definesMode(e.Mode) }) {
 			continue
 		}
-		if definesOnlyFiles(files) {
-			s.projDefinesOnly[sp.name] = true
-		}
+		s.projCopiesByPkg[sp.name] = copies
 		for _, f := range files {
 			for _, d := range f.Decls {
 				s.addDefines(sp.name, d)
@@ -58,32 +58,50 @@ func (s *stage) scanned() []scannedPackage {
 	return out
 }
 
-// writesDefines reports a package whose first cpp emit, in file order, is in a mode gen/cpp writes names for, or in defines mode: only then is a defines header written (CODEGEN.md §7.9, DECISIONS 569 (D-CPPDEFINESONLY)).
-func writesDefines(files []*syntax.File) bool {
-	m, ok := firstCppMode(files)
-	return ok && (plannedMode(m) || m == ModeNone || m == ModeDefines) // a mode check refused writes them in every mode (DECISIONS 429)
-}
-
-// definesOnlyFiles reports a package whose first cpp emit, in file order, is in defines mode: it writes defines that no package can read (CODEGEN.md §7.9, E8005 `foreignDefinesOnly`).
-func definesOnlyFiles(files []*syntax.File) bool {
-	m, ok := firstCppMode(files)
-	return ok && m == ModeDefines
-}
-
-// firstCppMode is the declared mode of the first cpp emit of files, in file order, and whether there is one.
-func firstCppMode(files []*syntax.File) (Mode, bool) {
+// scannedCppCopies are the copies of every cpp emit of package pkg's files that check did not refuse (E8002, DECISIONS 612), in file order, each with its declared mode and its directory placed through the declared roots (none for an out that does not resolve; one copy without a directory for an emit with no out), read from the declarations whether or not the run loaded the package.
+func (s *stage) scannedCppCopies(pkg string, files []*syntax.File) []*Emit {
+	var out []*Emit
+	bag := diag.NewBag(nil, pkg) // an out's own finding is its package's check
 	for _, f := range files {
 		for _, d := range f.Decls {
 			ed, ok := d.(*syntax.EmitDecl)
-			if !ok || ed.Target == nil || ed.Options == nil {
+			if !ok || ed.Target == nil || ed.Options == nil || ed.Target.Name != targetWords[TargetCpp] || s.info.RefusedEmits[ed] {
 				continue
 			}
-			if t, known := wordIndex[Target](targetWords[:], ed.Target.Name); known && t == TargetCpp {
-				return declaredMode(ed), true
-			}
+			out = append(out, s.declaredCopies(pkg, f, ed, bag)...)
 		}
 	}
-	return ModeNone, false
+	return out
+}
+
+// declaredCopies are the copies of cpp emit ed of package pkg, declared in f: its mode, and each out entry's directory.
+func (s *stage) declaredCopies(pkg string, f *syntax.File, ed *syntax.EmitDecl, bag *diag.Bag) []*Emit {
+	mode := declaredMode(ed)
+	var outs []check.OutText
+	for _, it := range ed.Options.Items {
+		if fi, ok := it.(*syntax.FieldItem); ok && fi.Name != nil && fi.Name.Name == check.OptOut {
+			outs = check.OutTexts(s.in.Project, pkg, ed.Target.Name, fi.Value)
+		}
+	}
+	if len(outs) == 0 {
+		return []*Emit{{Target: TargetCpp, Mode: mode}}
+	}
+	out := make([]*Emit, len(outs))
+	for i, o := range outs {
+		out[i] = &Emit{Target: TargetCpp, Mode: mode}
+		if s.layout == nil || o.Text == "" {
+			continue
+		}
+		if p, ok := s.layout.Resolve(o.Text, fileDir(f), f.Span(o.At), bag); ok {
+			out[i].Dir = p.Abs
+		}
+	}
+	return out
+}
+
+// definesOnlyFor reports a package pkg whose cpp copy that copy e would use is in defines mode (definesOnly over its copies): e reads nothing of it, so a name its defines meet is E8005 `foreignDefinesOnly` (CODEGEN.md §7.9, DECISIONS 569 (D-CPPDEFINESONLY), 612).
+func (s *stage) definesOnlyFor(pkg string, e *Emit) bool {
+	return definesOnly(s.in.Project, s.projCopiesByPkg[pkg], e)
 }
 
 // declaredMode is the mode an emit of a code target is written with: baked unless a `mode:` option says otherwise, the last one counting as readOptions reads it.

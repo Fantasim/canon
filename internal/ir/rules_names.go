@@ -33,20 +33,24 @@ func tsValidOverride(site nameSite) bool {
 	return !isType || !slices.Contains(tsPredefined, site.tsName)
 }
 
-// checkTSNames reports the ts emit's names from the name plan gen/ts writes from (CODEGEN.md §3.5, DECISIONS 278): E8005 for two names of one scope, a helper's included; for a mode check refused, the collisions of every mode (decision 213, log-2026-11-01).
+// checkTSNames reports each ts emit's names from the name plan gen/ts writes from (CODEGEN.md §3.5, DECISIONS 278): E8005 for two names of one scope, a helper's included; for a mode check refused, the collisions of every mode (decision 213, log-2026-11-01). Each emit is judged by its own plan, through its first copy (§2.1, DECISIONS 612).
 func (s *stage) checkTSNames(u *unit) {
-	es := emitFor(u, TargetTS)
-	if es == nil {
-		return
+	for _, es := range emitsFor(u, TargetTS) {
+		s.checkTSEmitNames(u, es)
 	}
+}
+
+// checkTSEmitNames is checkTSNames for one ts emit, its imports as its first copy uses them (CopyOf).
+func (s *stage) checkTSEmitNames(u *unit, es *emitSite) {
 	report := nameReport{s.itemSpans(es), check.TargetTS, tsIDName}
+	view := s.view(u, es)
 	if !modeRefused(es.e) {
-		reportNames(u, report, planTSNames(u.p, es.e).found(), map[any]bool{})
+		reportNames(u, report, planTSNames(view, es.e).found(), map[any]bool{})
 		return
 	}
 	plans := make([][]GoNameProblem, 0, len(tsModes))
 	for _, m := range tsModes {
-		plans = append(plans, planTSNames(u.p, inMode(es.e, m)).found())
+		plans = append(plans, planTSNames(view, inMode(es.e, m)).found())
 	}
 	reportNames(u, report, inEveryMode(plans), map[any]bool{})
 }
@@ -124,12 +128,15 @@ func commonCollision(pr GoNameProblem, held []modeHolds) (GoNameProblem, bool) {
 	return pr, true
 }
 
-// checkGoNames reports the go emit's names (CODEGEN.md §3.5): E8011 for a @go(name:) that is not an exported identifier (decision 182), in every mode; in a mode gen/go writes (baked, data, types), from the name plan it writes from (decisions 194, 203), E8011 for a derived name that is no Go identifier (decision 202) and E8005 for two names of one scope, at the item named second, or at the emit for an import or the package's own names. Embedded mode has no generator, hence no plan yet.
+// checkGoNames reports each go emit's names (CODEGEN.md §3.5): E8011 for a @go(name:) that is not an exported identifier (decision 182), in every mode; in a mode gen/go writes (baked, data, types), from the name plan it writes from (decisions 194, 203), E8011 for a derived name that is no Go identifier (decision 202) and E8005 for two names of one scope, at the item named second, or at the emit for an import or the package's own names. Embedded mode has no generator, hence no plan yet. Each emit is judged by its own plan, through its first copy, a finding two plans give alike being one (§2.1, DECISIONS 612).
 func (s *stage) checkGoNames(u *unit) {
-	es := emitFor(u, TargetGo)
-	if es == nil {
-		return
+	for _, es := range emitsFor(u, TargetGo) {
+		s.checkGoEmitNames(u, es)
 	}
+}
+
+// checkGoEmitNames is checkGoNames for one go emit.
+func (s *stage) checkGoEmitNames(u *unit, es *emitSite) {
 	problems := goOverrideProblems(u.p)
 	report := nameReport{span: s.itemSpans(es), target: check.TargetGo}
 	if !modeRefused(es.e) {
@@ -147,13 +154,13 @@ func (s *stage) checkCppNamesRefused(u *unit, es *emitSite, refused map[any]bool
 	if !refusedCppMode(es.e) {
 		return
 	}
-	plans := cppPlansOfEveryMode(u.p, es.e)
+	plans := cppPlansOfEveryMode(s.view(u, es), es.e)
 	problems := make([][]GoNameProblem, 0, len(plans))
 	for _, pl := range plans {
 		problems = append(problems, pl.Problems())
 	}
 	reportNames(u, nameReport{s.itemSpans(es), check.TargetCpp, plans[0].IDName}, inEveryMode(problems), refused)
-	u.cppNames = commonShared(plans)
+	u.cppNames = append(u.cppNames, holdersOf(u, es, commonShared(plans))...)
 	s.foreignDefinesOf(u, es, s.commonDeclared(plans))
 }
 
@@ -184,23 +191,29 @@ func (s *stage) refusedImport(u *unit) func(GoNameProblem) bool {
 	return func(pr GoNameProblem) bool { return pr.Kind == GoNotIdentifier && pr.Item == nil && refused[pr.Origin] }
 }
 
-// checkCppNames reports a baked, data- or types-mode cpp emit's names from the name plan gen/cpp writes from (CODEGEN.md §3.5, decision 37), none for a defines-mode one, which has no plan (DECISIONS 569 (D-CPPDEFINESONLY)): E8011 for a derived name C++ cannot declare, a keyword or a reserved namespace included (decision 202), E8005 for two names of one scope, or equal to a #define of a package it does not read (checkForeignDefines); the names its header shares with the other packages of its namespace wait for crossPackage. Embedded has no generator yet; overrides are checkOverrideNames'.
+// checkCppNames reports each baked, data- or types-mode cpp emit's names from the name plan gen/cpp writes from (CODEGEN.md §3.5, decision 37), none for a defines-mode one, which has no plan (DECISIONS 569 (D-CPPDEFINESONLY)): E8011 for a derived name C++ cannot declare, a keyword or a reserved namespace included (decision 202), E8005 for two names of one scope, or equal to a #define of a package it does not read (checkForeignDefines); the names its header shares with the other packages of its namespace wait for crossPackage. Embedded has no generator yet; overrides are checkOverrideNames'. Each emit is judged by its own plan, through its first copy (§2.1, DECISIONS 612).
 func (s *stage) checkCppNames(u *unit) {
-	es := emitFor(u, TargetCpp)
-	if es == nil || es.e.Mode == ModeDefines {
-		return
-	}
 	refused := map[any]bool{}
 	for _, site := range overrideSites(u.p).sites {
 		ok, _ := cppValidIdent(site.cpp)
 		refused[site.item] = site.cpp != "" && !ok // checkOverrideNames reported it
 	}
+	for _, es := range emitsFor(u, TargetCpp) {
+		s.checkCppEmitNames(u, es, refused)
+	}
+}
+
+// checkCppEmitNames is checkCppNames for one cpp emit; refused are the declarations an E8011 already names.
+func (s *stage) checkCppEmitNames(u *unit, es *emitSite, refused map[any]bool) {
+	if es.e.Mode == ModeDefines {
+		return
+	}
 	if !cppPlanned(es.e) {
 		s.checkCppNamesRefused(u, es, refused)
 		return
 	}
-	pl := PlanCppNames(u.p, es.e)
-	u.cppNames = pl.shared
+	pl := PlanCppNames(s.view(u, es), es.e)
+	u.cppNames = append(u.cppNames, holdersOf(u, es, pl.shared)...)
 	reportNames(u, nameReport{s.itemSpans(es), check.TargetCpp, pl.IDName}, pl.Problems(), refused)
 	for _, w := range pl.warnings { // W8006: never a problem, generation proceeds
 		u.report(diag.W8006.At(s.itemSpan(w.Item, es.span()), w.Name, w.Origin))
@@ -319,14 +332,20 @@ func shownName(pr GoNameProblem) string {
 	return pr.Origin[strings.LastIndex(pr.Origin, qnameSep)+1:]
 }
 
-// emitFor is the package's emit of target t, or nil (CODEGEN.md §2.1: at most one per target).
-func emitFor(u *unit, t Target) *emitSite {
+// emitsFor are the package's emits of target t, each through its first copy (index 0), in file path then source order: a package may declare several of a code target (CODEGEN.md §2.1, DECISIONS 612), and a rule that judges the package's emit of t judges each, once per emit, never once per copy.
+func emitsFor(u *unit, t Target) []*emitSite {
+	var out []*emitSite
 	for _, es := range u.emits {
-		if es.e.Target == t {
-			return es
+		if es.e.Target == t && es.index == 0 {
+			out = append(out, es)
 		}
 	}
-	return nil
+	return out
+}
+
+// anyEmit reports an emit of target t of u, through its first copy, for which holds reports true.
+func anyEmit(u *unit, t Target, holds func(*Emit) bool) bool {
+	return slices.ContainsFunc(emitsFor(u, t), func(es *emitSite) bool { return holds(es.e) })
 }
 
 // itemSpan locates an IR node of this package: a type, field or export fn at its declaration, an enum member, case, parameter, constant or value at its name; fallback for anything else.
