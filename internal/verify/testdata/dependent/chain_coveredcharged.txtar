@@ -1,0 +1,68 @@
+DECISIONS 509, 654: zx, at a closed type, is held by the m of two boxes. In z, zbad was found
+retired at z.s, so zx's visit skips its zbad as that finding's; a visit that skipped a part a
+finding visit stands for found something, so b does not reuse it: b walks zx again, finds its
+zbad at b.m, and that place, sorting first, is the one reported.
+-- c/c.canon --
+/// C.
+package c
+
+/// Element.
+enum Element { FIRE, retired WIND }
+
+/// Kd.
+enum Kd { one, two }
+
+/// It.
+record It {
+  /// K.
+  k: Kd
+}
+
+/// Items.
+let items: table It = { i1 { k: one }, i2 { k: two } }
+
+/// K.
+type K(e: It) = match e.k { one => String, two => Int }
+
+/// Els.
+type Els = [Element]
+
+local let zbad: Els = [WIND]
+local let zgood: Els = [FIRE]
+
+local let zx: {e in items: {K(e): Els}} = { i1: { "a": zbad }, i2: { 1: zbad } }
+
+/// Box.
+record Box {
+  /// S.
+  s: Els
+  /// M.
+  m: {e in items: {K(e): Els}}
+}
+
+/// Two.
+record Two {
+  /// Z.
+  z: Box
+  /// B.
+  b: Box
+}
+
+/// Full.
+let full: Two = {
+  z: { s: zbad, m: zx }
+  b: { s: zgood, m: zx }
+}
+
+/// A0.
+let a0: Box = full.b
+-- project.canon --
+project demo {
+  canon: "0.2"
+}
+-- findings.txt --
+error[E3506]  c/c.canon:25:24
+  full.b.m[i1][a][0]: Element.WIND is retired (only a retired entry or a past Element may hold it)
+  expected by c/c.canon:5 (retired WIND)
+
+1 error, 0 warnings in 1 package (…)

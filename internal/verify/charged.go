@@ -44,10 +44,12 @@ type chargeFrame struct {
 	seen    map[judgedCall]bool
 }
 
-// chargeState is what a walk keeps to reuse its visits at closed types (DECISIONS 654).
+// chargeState is what a walk keeps to reuse its visits at closed types; covered counts the parts
+// skipped because a visit that found something stands for them (DECISIONS 654).
 type chargeState struct {
 	chargedSteps int64
 	looked       int
+	covered      int
 	frames       []chargeFrame
 	closedTypes  map[types.Type]closedness
 	closedFns    map[*types.TypeFunc]bool
@@ -69,8 +71,8 @@ func (w *walker) enterCharged(v value.Value, t types.Type) bool {
 	return true
 }
 
-// keepCharged ends the visit at k, keeping it when the walk goes on, it charged steps, the
-// evaluator moved no other step, and its only effects looked a target up (DECISIONS 654).
+// keepCharged ends the visit at k, keeping it when the walk goes on, it charged steps, the evaluator
+// moved no other step, its only effects looked a target up and no part was skipped for a finding visit (DECISIONS 654).
 func (w *walker) keepCharged(k chargedKey, nv value.Value, from visitStart) {
 	f := w.frames[len(w.frames)-1]
 	w.frames = w.frames[:len(w.frames)-1]
@@ -79,7 +81,7 @@ func (w *walker) keepCharged(k chargedKey, nv value.Value, from visitStart) {
 	switch {
 	case w.stopped(), steps == 0, w.stage.Steps()-from.steps != steps:
 		return
-	case w.effects-from.effects != w.looked-from.looked, len(w.res.Unbound) != from.unbound:
+	case w.effects-from.effects != w.looked-from.looked, len(w.res.Unbound) != from.unbound, w.covered != from.covered:
 		return
 	}
 	if w.shared.charged == nil {

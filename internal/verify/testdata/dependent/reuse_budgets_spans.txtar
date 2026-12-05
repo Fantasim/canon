@@ -1,0 +1,272 @@
+DECISIONS 654: a chain over N(e0), whose result applies P(f): a reused visit's first charge is
+N's and its last P's. At each budget around a reuse point, one short of it, at it and past it,
+E4401 lands where a walk of every place puts it, at the charge that spends the last step.
+-- a/a.canon --
+/// A.
+package a
+
+local enum K { one, two }
+
+local record It {
+  k: K
+}
+
+local let items: table It = { i1 { k: one }, i2 { k: two } }
+
+local type P(e: It) = match e.k { one => Int(0..50), two => String }
+
+local type N(e: It) = {f in items: P(f)}
+
+local let m0: {e0 in items: N(e0)} = { i1: { i1: 1, i2: "x" }, i2: { i1: 2, i2: "y" } }
+local let m1: {e1 in items: {e0 in items: N(e0)}} = { i1: m0, i2: m0 }
+local let m2: {e2 in items: {e1 in items: {e0 in items: N(e0)}}} = { i1: m1, i2: m1 }
+local let m3: {e3 in items: {e2 in items: {e1 in items: {e0 in items: N(e0)}}}} = { i1: m2, i2: m2 }
+
+/// Full.
+let full: {e3 in items: {e2 in items: {e1 in items: {e0 in items: N(e0)}}}} = m3
+-- budgets --
+95
+96
+97
+98
+135
+136
+137
+138
+175
+176
+177
+178
+215
+216
+217
+218
+255
+256
+257
+258
+335
+336
+337
+338
+375
+376
+377
+378
+415
+416
+417
+418
+495
+496
+497
+498
+-- budgets.txt --
+budget 95
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 95 steps exhausted
+  heaviest: m1 (45 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 96
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 96 steps exhausted
+  heaviest: m1 (45 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 97
+error[E4401]  a/a.canon:18:57
+  evaluation budget of 97 steps exhausted
+  heaviest: m1 (45 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 98
+error[E4401]  a/a.canon:18:57
+  evaluation budget of 98 steps exhausted
+  heaviest: m1 (45 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 135
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 135 steps exhausted
+  heaviest: m1 (45 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 136
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 136 steps exhausted
+  heaviest: m1 (45 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 137
+error[E4401]  a/a.canon:18:57
+  evaluation budget of 137 steps exhausted
+  heaviest: m2 (47 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 138
+error[E4401]  a/a.canon:18:57
+  evaluation budget of 138 steps exhausted
+  heaviest: m2 (47 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 175
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 175 steps exhausted
+  heaviest: m2 (85 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 176
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 176 steps exhausted
+  heaviest: m2 (85 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 177
+error[E4401]  a/a.canon:19:71
+  evaluation budget of 177 steps exhausted
+  heaviest: m2 (85 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 178
+error[E4401]  a/a.canon:19:71
+  evaluation budget of 178 steps exhausted
+  heaviest: m2 (85 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 215
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 215 steps exhausted
+  heaviest: m2 (85 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 216
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 216 steps exhausted
+  heaviest: m2 (85 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 217
+error[E4401]  a/a.canon:19:71
+  evaluation budget of 217 steps exhausted
+  heaviest: m2 (85 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 218
+error[E4401]  a/a.canon:19:71
+  evaluation budget of 218 steps exhausted
+  heaviest: m2 (85 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 255
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 255 steps exhausted
+  heaviest: m2 (85 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 256
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 256 steps exhausted
+  heaviest: m2 (85 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 257
+error[E4401]  a/a.canon:19:71
+  evaluation budget of 257 steps exhausted
+  heaviest: m3 (87 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 258
+error[E4401]  a/a.canon:19:71
+  evaluation budget of 258 steps exhausted
+  heaviest: m3 (87 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 335
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 335 steps exhausted
+  heaviest: m3 (165 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 336
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 336 steps exhausted
+  heaviest: m3 (165 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 337
+error[E4401]  a/a.canon:22:67
+  evaluation budget of 337 steps exhausted
+  heaviest: m3 (165 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 338
+error[E4401]  a/a.canon:22:67
+  evaluation budget of 338 steps exhausted
+  heaviest: m3 (165 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 375
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 375 steps exhausted
+  heaviest: m3 (165 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 376
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 376 steps exhausted
+  heaviest: m3 (165 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 377
+error[E4401]  a/a.canon:22:67
+  evaluation budget of 377 steps exhausted
+  heaviest: m3 (165 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 378
+error[E4401]  a/a.canon:22:67
+  evaluation budget of 378 steps exhausted
+  heaviest: m3 (165 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 415
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 415 steps exhausted
+  heaviest: m3 (165 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 416
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 416 steps exhausted
+  heaviest: m3 (165 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 417
+error[E4401]  a/a.canon:22:67
+  evaluation budget of 417 steps exhausted
+  heaviest: m3 (165 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 418
+error[E4401]  a/a.canon:22:67
+  evaluation budget of 418 steps exhausted
+  heaviest: m3 (165 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 495
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 495 steps exhausted
+  heaviest: m3 (165 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 496
+error[E4401]  a/a.canon:14:36
+  evaluation budget of 496 steps exhausted
+  heaviest: m3 (165 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 497
+0 errors, 0 warnings in 1 package (…)
+budget 498
+0 errors, 0 warnings in 1 package (…)

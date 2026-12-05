@@ -32,11 +32,12 @@ type convKey struct {
 	sc scope
 }
 
-// convVisit is a visit that converted or spent, found nothing and charged no step: its result, and
-// how many values were marked invalid when it ended.
+// convVisit is a visit that converted or spent, found nothing and charged no step: its result, how
+// many values were marked invalid when it ended, and whether it skipped a part a finding visit stands for.
 type convVisit struct {
-	nv    value.Value
-	marks int
+	nv      value.Value
+	marks   int
+	covered bool
 }
 
 // memos are what a walk keeps of its shared visits: those that spent nothing (DECISIONS 509), those
@@ -53,6 +54,7 @@ type visitStart struct {
 	spent, effects, markReads int
 	steps, chargedSteps       int64
 	apps, looked, unbound     int
+	covered                   int
 }
 
 // visit verifies v at at once per walk when it is a container: a later visit is skipped when the
@@ -66,6 +68,9 @@ func (w *walker) visit(v value.Value, t types.Type, at *Path, sc scope) value.Va
 	}
 	k := sharedKey{v: v, t: t}
 	if sv, ok := w.shared.visits[k]; ok && w.covers(sv, sc) {
+		if sv.found != nil {
+			w.covered++
+		}
 		return v
 	}
 	ck := convKey{v: v, t: t, sc: sc}
@@ -102,6 +107,7 @@ func (w *walker) started() visitStart {
 	s := visitStart{
 		spent: w.spent, effects: w.effects, markReads: w.markReads,
 		chargedSteps: w.chargedSteps, apps: w.charged, looked: w.looked, unbound: len(w.res.Unbound),
+		covered: w.covered,
 	}
 	if w.stage != nil {
 		s.steps = w.stage.Steps()
@@ -125,7 +131,7 @@ func (w *walker) keepConverted(k convKey, nv value.Value, from visitStart) {
 	if w.shared.converted == nil {
 		w.shared.converted = map[convKey]convVisit{}
 	}
-	w.shared.converted[k] = convVisit{nv: nv, marks: w.stage.Marks()}
+	w.shared.converted[k] = convVisit{nv: nv, marks: w.stage.Marks(), covered: w.covered != from.covered}
 }
 
 // reused is the result a kept visit at k made, when no value was marked invalid since: a later
@@ -136,6 +142,9 @@ func (w *walker) reused(k convKey) (value.Value, bool) {
 		return nil, false
 	}
 	w.spent++ // it read the env as the first visit did: a visit around it is no 509 visit
+	if cv.covered {
+		w.covered++ // a visit around it skipped what it skipped
+	}
 	if cv.nv != k.v {
 		w.unreplayable() // the copy is moved in, as moved does
 	}

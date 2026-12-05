@@ -45,6 +45,7 @@ type PL(e: It) = L(e)
 record Holder {
   it: It
   p: [P(it)]
+  q: {e in items: R(it, e)}
 }
 
 let probe: {e1 in items: {e0 in items: P(e0)}} = {}
@@ -65,6 +66,7 @@ const closedEmpty = "package a\n"
 // The fields of L and Holder whose types closedCases read.
 const (
 	holderP = 1
+	holderQ = 2
 	lP      = 0
 )
 
@@ -115,7 +117,8 @@ func TestChargeableTypes(t *testing.T) {
 		{"[P(e)] with e free", depValue(let("listed")), false},
 		{"{f in items: R(e, f)} with e free", depValue(let("outer")), false},
 		{"an application under no binder, of a record's parameter", applied.Rec.Fields[lP].Type, false},
-		{"a field read", holder.Fields[holderP].Type, false},
+		{"a field read under no binder", holder.Fields[holderP].Type, false},
+		{"a field read under a binder", holder.Fields[holderQ].Type, false},
 		{"a record", holder, false},
 		{"a function whose result is a record", let("recorded"), false},
 		{"a function whose result is an applied record", let("applied"), false},

@@ -1,0 +1,49 @@
+DECISIONS 509, 654: zx, at a closed type and unconverted, is held by the m of full.a and
+full.b, and b's visit reuses a's by charging its steps, counting the applications it charged, so
+full.b is remembered as a walk that charged: u, the same instance, replays it. The threshold is
+the one of a walk of every place.
+-- c/c.canon --
+/// C.
+package c
+
+/// Kd.
+enum Kd { one, two }
+
+/// It.
+record It {
+  /// K.
+  k: Kd
+}
+
+/// Items.
+let items: table It = { i1 { k: one }, i2 { k: two } }
+
+/// K.
+type K(e: It) = match e.k { one => String, two => Int }
+
+local let zx: {e in items: {f in items: K(f)}} = { i1: { i1: "a", i2: 1 }, i2: { i1: "b", i2: 2 } }
+
+/// Box.
+record Box {
+  /// M.
+  m: {e in items: {f in items: K(f)}}
+}
+
+/// Two.
+record Two {
+  /// A.
+  a: Box
+  /// B.
+  b: Box
+}
+
+/// Full.
+let full: Two = {
+  a: { m: zx }
+  b: { m: zx }
+}
+
+/// U.
+let u: Box = full.b
+-- threshold.txt --
+threshold 73
