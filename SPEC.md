@@ -28,6 +28,7 @@ over both; the choices it accepts are listed in
 | [spec/STDLIB.md](spec/STDLIB.md) | every standard function and method with its generic signature, costs, errors and the canonical text form |
 | [spec/WIRE.md](spec/WIRE.md) | JSON decoding and canonical encoding, `load.*` formats, `at:` paths, globs, the `emit json` file layout |
 | [spec/FINGERPRINT.md](spec/FINGERPRINT.md) | the schema fingerprint: canonical shape serialization, inclusions, test vectors |
+| [spec/BINARY.md](spec/BINARY.md) | the binary data format `canon-bin/1`: the encoding of values, the file layout, what a reader checks, test vectors |
 | [spec/LOCK.md](spec/LOCK.md) | `canon.lock`: file grammar, sort order, what is locked, retire/rename/reuse, layers, edits and merges |
 | [spec/CODEGEN.md](spec/CODEGEN.md) | generated Go, C++17 and TypeScript: naming, file layout, exact APIs, runtime helpers, legacy C++ structs |
 | [spec/CONFORMANCE.md](spec/CONFORMANCE.md) | conformance tests of translated `export fn`s: vector selection, checked arithmetic, error signalling |
@@ -1479,6 +1480,7 @@ emit go { out: "@web/backend/config", package: "config", mode: baked }
 emit ts { out: "@web/src/lib/config.generated.ts" }
 emit cpp { out: "@source/Generated/items", namespace: "acme::gen", mode: data }
 emit json { out: "@resource/Server/Item/items.json", values: [items] }
+emit bin { out: "@web/static/data/", values: [items] }
 emit view { out: "@web/studio/generated/items.view.json" }
 ```
 
@@ -1487,13 +1489,13 @@ emit view { out: "@web/studio/generated/items.view.json" }
 
 | Option | Targets | Meaning |
 |---|---|---|
-| `out` | all | go, cpp: a directory; ts: a file ending in `.ts`; json: a file when it ends in `.json`, else a directory (§14.3); view: a file. Except for view, a list of such paths writes one copy per entry (§14.6) |
-| `values` | go, cpp, ts, json | which public values to emit; default (option omitted): all public values; an empty list is `E8009` |
+| `out` | all | go, cpp: a directory; ts: a file ending in `.ts`; json: a file when it ends in `.json`, else a directory (§14.3); bin: a directory (§14.3); view: a file. Except for view, a list of such paths writes one copy per entry (§14.6) |
+| `values` | go, cpp, ts, json, bin | which public values to emit; default (option omitted): all public values; an empty list is `E8009` |
 | `mode` | go, cpp, ts | `baked` (default), `embedded`, `data` or `types` (§14.2); cpp also `defines` |
 | `package` | go | Go package name (default: the last element of `out`, which every entry of a list must share, else `E8009`) |
 | `namespace` | cpp | C++ namespace (default: the package path with `.` replaced by `::`; not in `defines` mode, §14.2) |
 
-- A package has at most one `emit` per target (`E8002`). An unknown option, including `mode` on
+- A package has at most one `emit` of `json`, `bin`, `view` and `text`, and may have several `go`, `cpp` or `ts` emits, so that a copy takes its own mode (§14.6); `E8002` refuses two whose copies share a root, whose options are the same, or (C++) whose namespaces are the same. An unknown option, including `mode` on
   `emit json`, is `E8003`; an invalid value is `E8009`.
 - A code target (`go`, `cpp`, `ts`) always emits **every** public type, constant and `export fn`
   of the package, used or not, except a cpp emit in `defines` mode; `values` only selects values.
@@ -1509,17 +1511,16 @@ emit view { out: "@web/studio/generated/items.view.json" }
 | Mode | Runtime gets | Table ids | Use for |
 |---|---|---|---|
 | `baked` (default) | values compiled into the binary as constants; no file, no parser | enum | small sets that change with code: enums, taxonomies, event types |
-| `embedded` | the data file embedded in the binary plus a generated decoder | enum | medium data in Go (`go:embed`) or TS bundles |
-| `data` | a separate data file plus a generated loader that checks the fingerprint | string | large or often-tuned data: items, monsters, drop tables |
-| `types` | the read-only types plus a generated in-memory **decoder**; the runtime keeps reading its own file and passes the parsed JSON to the decoder. No file I/O, no fingerprint check (legacy files have no `$schema`) | string | migration, while a hand-written loader still reads the file |
+| `embedded` | in Go and C++, the binary data file compiled into the program, read whole on first use by a generated reader; TypeScript bundles hold the values as `baked` | enum | medium data in Go (`go:embed`) or TS bundles |
+| `data` | a separate binary data file, written by `emit bin`, plus a generated reader that checks its schema identifier | string; a coded table's: its coded id | large or often-tuned data: items, monsters, drop tables; the data a browser fetches |
+| `types` | the read-only types plus a generated in-memory **decoder**; the runtime keeps reading its own file and passes the parsed JSON to the decoder. No file I/O, no fingerprint check (legacy files have no `$schema`) | string; a coded table's: its coded id | migration, while a hand-written loader still reads the file |
 | `defines` (cpp only) | the package's `<last>.defines.gen.h` alone: no type, no value, no runtime header; no package may read its types | — | a vocabulary legacy C++ reads only through its `#define`s |
 
 Changing a value in `data` mode rebuilds only the data file: the runtime picks it up on restart or
-reload, without recompiling. Because table ids are a string type in `data` and `types` modes
-(§5.7), adding or retiring an entry is such a change too. New types or fields always require
+reload, without recompiling. Because table ids are a string type in `data` and `types` modes (§5.7), adding or retiring an entry is such a change too, except adding an entry to a coded table, whose ids are its build's in every mode: its `$schema` changes and the program is rebuilt with it (CODEGEN.md §5.3). New types or fields always require
 recompiling, since code must use them.
 
-### 14.3 Data files
+### 14.3 Data files: JSON and binary
 
 `emit json` writes one file per value. When `out` ends in `.json`, it is that file, and `values`
 (explicit or default) must name exactly one value (`E8150`); otherwise `out` is a directory holding
@@ -1553,12 +1554,11 @@ or paths that differ only in letter case, are `E8152`.
 - Precomputed `export fn` results are extra keys `$<canonName>` (`"$isStrong": true`), whatever
   the wire case. A method with finite inputs is an object keyed by the wire form of its argument.
   Package-level exported functions go under a top-level `"$fns"` key, in the file of the first
-  value the package's `emit json` writes.
+  value the package's `emit json` writes (of its `emit bin` when it has no `emit json`); the binary file of that value carries them too.
 - A value with no wire form for a field (a duration not exact in its `@json(unit:)`, a value equal
   to its `none` marker, a member twice in a `bits` list) is `E8102`, reported by `canon check`
   like any other finding. A value whose type contains a `Range` or a function type is `E8151`.
-- Every value that a `data`-mode code emit reads must be written by the package's `emit json`,
-  and each `@reload` value to `<value>.json`, all in one directory (`E8153`).
+- `emit json` writes Canon's JSON export of each value, for any reader. `emit bin` writes the binary data file of each value, `<out>/<value>.cbin`, which generated `data`-mode readers read in every target: one file under one schema identifier, the `$schema` of the value's JSON file. Every value a `data`-mode code emit reads, and each `@reload` value, must be written by the package's `emit bin` (`E8153`). `canon decode` prints a binary data file as the JSON document `emit json` writes (CLI.md §3.20). Details: [spec/WIRE.md](spec/WIRE.md) §8.6 and [spec/BINARY.md](spec/BINARY.md).
 - Output is canonical: UTF-8, `\n` line endings and a final newline; the top-level keys on their
   own lines with a 2-space indent; each row on one line, indented 4 spaces (`": "` and `", "`, no
   alignment); a `value` or `$fns` pretty-printed like `JSON.stringify(v, null, 2)`; floats written
@@ -1606,6 +1606,7 @@ is referenced, never re-emitted.
   with the same mode and options; two entries may not share an owning root (the closest declared
   root, or the project for an output under none) (`E8009`). A copy owned by root R uses an imported
   package's copy owned by R, or its only copy (`E8004` otherwise). The rules below hold per copy.
+  A package may also declare several emits of one code target, each with its own mode and options; all their copies follow these rules, and no two of them share an owning root (`E8002`).
 - Go import paths are derived from the `out` directory of the imported package's copy and the
   module path that `project.go_module` gives for the closest root containing it (§3.1): with
   `go_module { services: "github.com/sovereign/services" }`, `@services/teamboard` is imported as
@@ -1780,8 +1781,7 @@ default logs and calls `std::abort()` (DECISIONS 19).
 
 `canon::FlatMap`, `canon::KeyedList`, `canon::OnEvalError` and the other helpers live in the
 generated header `canon_runtime.h`; the JSON helpers of loaders and decoders live in a second
-header, `canon_runtime_json.h`, so `baked` mode never needs nlohmann/json. Both are written once per output directory inside `namespace canon { inline namespace rt_v1_<stamp> { … } }`, `<stamp>` naming their text (CODEGEN.md §7.4), with version guards instead of `#pragma once`: identical copies meet in one translation unit, two different ones there stop the compile, and two different ones linked into one binary share no symbol. Bit-exact conformance of floats requires building with
-`-ffp-contract=off` (GCC, Clang) or `/fp:precise` (MSVC).
+header, `canon_runtime_json.h`, so `baked` mode never needs nlohmann/json. Both are written once per output directory inside `namespace canon { inline namespace rt_v1_<stamp> { … } }`, `<stamp>` naming their text (CODEGEN.md §7.4), with version guards instead of `#pragma once`: identical copies meet in one translation unit, two different ones there stop the compile, and two different ones linked into one binary share no symbol. Bit-exact conformance of floats holds whatever the consumer's contraction flags: the runtime rounds every product explicitly and refuses relaxed floating-point builds with `#error` (CONFORMANCE.md §5; CODEGEN.md §9; DECISIONS 517).
 
 #### Legacy structs
 
@@ -1864,14 +1864,14 @@ let potions: [Potion] keyed by id = load.dir("@resource/Server/Item/Potions/*.js
   pointers to such structs (members, index arrays), which a swap would leave dangling. It becomes
   allowed once the record is in `getters` mode, when its access is generated code. `@reload` in
   `baked`, `embedded` or `types` mode is `E8202`: there is no file to reload. A `@reload` value
-  must be written by the package's `emit json` as `<value>.json` (`E8153`).
+  must be written by the package's `emit bin` (`E8153`).
 - **One package, one snapshot.** All `@reload` values of a package's Go or C++ emit are loaded
   together into one immutable `<Package>Snapshot` (`PipelineSnapshot`), with one getter per value,
   and swapped together. References between them are resolved inside the snapshot, so they always
   agree. References to values outside the snapshot are held by key, never by pointer (§15.1).
   `@reload` values have no per-value loader.
 - **One store per snapshot.** `<Package>Store` has `Current()` (an atomic load) and `Reload(dir)`,
-  which reads `<dir>/<value>.json` for every `@reload` value (§14.3) (C++
+  which reads `<dir>/<value>.cbin` for every `@reload` value (§14.3) (C++
   `static bool Reload(const std::string& dir, std::string& error)`; Go
   `func (self *PipelineStore) Reload(dir string) error`, with a package variable `Store`).
   `Reload` builds the new snapshot beside the old one, then swaps it atomically (C++17

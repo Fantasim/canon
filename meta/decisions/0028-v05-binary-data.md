@@ -1,7 +1,8 @@
 # ADR-0028 — v0.5, binary data: every decision, and how the run builds it
 
-Date: 2026-12-01. **Status: proposed** (Louis, 2026-12-01: "Can we prepare the documentation for the v0.5.0 like we
-did for 0.3.0 and 0.4.0, same accuracy, same rigor."; it becomes accepted on his go). Scope: Louis's v0.5 of
+Date: 2026-12-01. **Status: accepted** 2026-12-05 (Louis, 2026-12-01: "Can we prepare the documentation for the v0.5.0
+like we did for 0.3.0 and 0.4.0, same accuracy, same rigor."; his go, 2026-12-05: "Can you start the implementation of
+the v0.5.0, to complete as much units as you can"). Scope: Louis's v0.5 of
 2026-10-31 ([roadmap](../handoff/2026-10-31-canon-roadmap-v02-v04.md) §6, "v0.5, binary data", and the rows of its §7
 tagged v0.5 or binary); the items [ADR-0026](0026-v03-lean-generated-code.md) §6 moved to v0.5 (the record layout of
 loaded data, presence bits, views of baked data); N2, one declaration per id

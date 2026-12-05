@@ -1,8 +1,7 @@
 # Canon wire format
 
-Status: **normative** companion of [SPEC.md](../SPEC.md) v0.1. Covers how Canon values are read
-from files (`load`) and written to JSON data files (`emit json`), the paths both use, and the
-build manifest.
+Status: **normative** companion of [SPEC.md](../SPEC.md) v0.1. Covers how Canon values are read from files (`load`) and written to JSON data files (`emit json`) and binary
+data files (`emit bin`, whose encoding is [BINARY.md](BINARY.md)), the paths they use, and the build manifest.
 
 Owned AUDIT items: LOD-01..11, WIR-01..11, GEN-04 (paths), GEN-05 (JSON marker), GEN-06 (`bare`),
 the wire and file-layout parts of EMT-01..05, the byte format of `expected/potions.json` (GEN-01),
@@ -14,11 +13,12 @@ Related documents:
 | Document | What this document assumes from it |
 |---|---|
 | [FINGERPRINT.md](FINGERPRINT.md) | the `$schema` value written by §8 |
+| [BINARY.md](BINARY.md) | the binary form of the data wire (`emit bin`, §8.6): the same values, the same `$schema` |
 | [LOCK.md](LOCK.md) | retired entries (§5.7 here) |
 | GRAMMAR.md | the syntax of annotations (`@json("x", unit: s)`, symbol arguments such as `inline`, `int`, `bits`, `codes`) and `E1104` for an unknown annotation or argument |
 | TYPES.md | the type rules and the codes they own: `E3201` (out of range), `E3202` (NaN/Inf), `E3301` (unknown field), `E3302` (missing required field), `E3312` (input field in data), `E3501`/`E3502` (refs), `E3701` (asset), `E3802` (dependent-type mismatch), `E3102` (duplicate key) |
 | EVALUATION.md | build phases, poisoning of failed values, and the provenance format (file, 1-based line, 1-based byte column, RFC 6901 pointer) |
-| CODEGEN.md | generated loaders and decoders, which implement §5 and §7 of this document; `E8001` (refuse to overwrite a file without a marker), `E8002` (two emits of one target), `E8003` (unknown emit option) |
+| CODEGEN.md | generated loaders and decoders, which implement §5 and §7 of this document; `E8001` (refuse to overwrite a file without a marker), `E8002` (two emits of one target where a package has one), `E8003` (unknown emit option) |
 | FORMATTER.md | the canonical layout of JSON *sources* (`canon fmt --json-sources`, FMT-02), which reuses the scalar encodings of §7.2 and §7.3 |
 
 Words: **must** and **is an error** are requirements. A code in brackets (`E7103`) is the
@@ -470,7 +470,7 @@ is decoded with the parameter bound to that key's entry.
   is the key field's wire form (`ref TalentNode` with `id: Int` is a JSON integer); when that key
   field is itself a ref, the wire form is the chain's leaf key's, recursively (an enum leaf's wire,
   its code with `@json(codes)`), on the write and the read side alike (DECISIONS 456). A key that does
-  not exist is `E3501` (verification).
+  not exist is `E3501` (verification). A ref into a coded table (LOCK.md §1) and a coded table's `$id` are its key too: the JSON wire never holds the code in their place. The binary encoding writes the code (BINARY.md §4.9, §5.5; DECISIONS 619).
 - **asset**: a JSON string, the path relative to the asset root (rules and `E3701` in TYPES.md).
 - **Literal union** `A | "lit"`: the literal string, or `A`'s wire form. On decode a string equal
   to a literal is the literal.
@@ -506,7 +506,7 @@ data wire only, a value inside a stored result included (DECISIONS 284):
   `"false"` then `"true"`; an integer parameter's values ascending from its lower bound, each keyed by its canonical decimal (§5.8; package-level functions only, SPEC §9.4).
 
 **Package-level** export functions of the same two kinds go under the top-level key `"$fns"` of
-the data file of the **first value** listed in the package's `emit json` (§8.1): an object keyed
+the data files of the package's **`$fns` carrier**: the first value listed in its `emit json` (§8.1), or, when it has no `emit json`, in its `emit bin` (§8.6): an object keyed
 by the function's Canon name (no `$`), each holding the result or the nested objects above.
 Translated functions never appear in data. A `@text` JSON file (§8.5) carries neither: no
 `$<fn>` key and no `$fns` (DECISIONS 308).
@@ -616,8 +616,7 @@ stats: [StatBonus](..=6) = [] @json(pairs: ["dwDestParam{i}", "nAdjParamVal{i}"]
 ### 6.2 Format detection (LOD-08)
 
 From the extension of the file name, compared ASCII case-insensitively: `.json` → json, `.csv` →
-csv, `.txt` → text. Any other extension (including `.h`, `.hpp`, which only `load.defines` reads)
-is `E7007` unless `format:` is given. `load.csv` and `load.text` fix their format; `format:` on
+csv, `.txt` → text. Any other extension (including `.h`, `.hpp`, which only `load.defines` reads) is `E7007` unless `format:` is given; `.cbin`, a binary data file (§8.6), is `E7007` `binaryData` whatever the options, named or matched by a glob or `load.dir`: it is an output of `canon build`, never a source. `load.csv` and `load.text` fix their format; `format:` on
 them is `E7006`.
 
 ### 6.3 The `at:` path (LOD-03)
@@ -892,7 +891,7 @@ No alignment, no padding, anywhere.
 
 ---
 
-## 8. `emit json` (WIR-10, GEN-06, EMT-03)
+## 8. `emit json` and `emit bin` (WIR-10, GEN-06, EMT-03)
 
 ### 8.1 Declaration and file layout
 
@@ -901,7 +900,7 @@ emit json { out: "<path>", values: [v1, v2, …] }
 ```
 
 - Options: `out` (required) and `values` (optional). Any other option, including `mode`, is
-  `E8003`. One `emit json` per package (`E8002`, CODEGEN.md). `out` may be a list: each entry is a
+  `E8003`. One `emit json` per package (`E8002` `once`, CODEGEN.md §2.1). `out` may be a list: each entry is a
   copy, written by the rules below as if it were `out` (CODEGEN.md §2.1, DECISIONS 229); its
   entries are all in file mode or all in directory mode (`E8009` `outForm`, DECISIONS 269).
 - `values` lists public top-level `let`s of the package. Default: every public `let`, in
@@ -927,15 +926,10 @@ emit json { out: "<path>", values: [v1, v2, …] }
 - A value whose type contains `Range`, a function type, `Pair`, a variant kind (DECISIONS 308), or
   the `Define` record of `load.defines` (a define table included: it has no `canon-fp` form,
   FINGERPRINT.md §8) is `E8151`. A `ref` into a define table is a key and is written.
-- **Data mode link** (EMT-03/05, RLD-01): every value emitted by a `data`-mode code target of the
-  package, and each `@reload` value, must be written by the package's `emit json` to a file named
-  `<value>.json`, all `@reload` values of the package in the same directory [`E8153`]. This code
-  also covers a `@reload` value that no `emit json` writes. The generated loaders read those files
-  (CODEGEN.md §5.9, §5.11). `embedded` mode embeds the same document (§8.2) in the generated code
-  (CODEGEN.md §2.3). With an `out` list, `E8153` is judged per copy (DECISIONS 270).
 
 The pipeline example: `emit json { out: "out/potions.json", values: [potions] }` is file mode,
-file `pipeline/out/potions.json`; `potions` is `@reload`, and its file is named `potions.json`.
+file `pipeline/out/potions.json`; its `emit bin { out: "out/", values: [potions] }` writes `pipeline/out/potions.cbin`,
+which its `data`-mode readers and its `@reload` snapshot read (§8.6).
 
 ### 8.2 Document
 
@@ -1208,6 +1202,21 @@ emit text { out: "out" }
 With a field `note: String?` added to `Badge` and left `none`, `badge.json` is unchanged: the
 absent field has no key. In an `emit json` data file the same value carries `"note": null`.
 
+### 8.6 `emit bin` (611, 613)
+
+```
+emit bin { out: "<dir>", values: [v1, v2, …] }
+```
+
+- Options: `out` (required) and `values` (optional), typed as `emit json`'s (§8.1); any other option, `mode` included, is `E8003`. One `emit bin` per package (`E8002` `once`). `out` is a directory, or a list of copies (CODEGEN.md §2.1), each a directory: an entry whose last segment ends in `.cbin` is `E8009` `binFile`. `values` defaults to every public `let`, in declaration order; an empty list is `E8009` `valuesEmpty`. A value with no binary form is `E8151`: the forms §5.9 refuses, and a list of a zero-size record (`zeroSize`, BINARY.md §4.7, §4.13).
+- Each selected value `v` is written to `<out>/<v>.cbin`, one file per value, in the encoding of [BINARY.md](BINARY.md) (`canon-bin/1`). Its chunks are byte ranges of that file (BINARY.md §5.4); Canon writes no other file for it. A deploy step may split a file into its head and its chunks by its directory.
+- **`$schema`.** The file carries the identifier of the JSON data file of the same value (§8.2), byte for byte (BINARY.md §5.3). The package's `$fns` (§5.11) are carried by the files of one value, its `$fns` carrier: the first value of the package's `emit json`, or, when it has none, of its `emit bin`. The carrier's binary file, whenever `emit bin` writes it, holds them (BINARY.md §5.7).
+- **Data mode link** (EMT-03/05, RLD-01): every value a `data`-mode code emit of the package selects, and each `@reload` value, is written by the package's `emit bin` [`E8153`]. Generated readers read those files and nothing else (CODEGEN.md §5.9, §5.11); `embedded` mode compiles the same files in (CODEGEN.md §2.3). With an `out` list, `E8153` is judged per copy (DECISIONS 270).
+- **Limits.** A value past a limit of BINARY.md §7 is `E8155`. Its identifier's length, its element counts and its nesting are judged without encoding, and `canon check` reports them as `canon build` does; its file size is known only when `canon build` encodes it.
+- **Marker and ownership.** A file opens with BINARY.md §9's marker. `canon build` overwrites an existing `.cbin` only when it carries that marker (`E8001` otherwise). A `.cbin` is never adopted, and `canon.outputs` never lists it (CODEGEN.md §2.9 owns text files), so a copy may lie under a consumer root, which `canon build --only-root` writes. A file carrying the marker that no emit of the build writes is a stray (CODEGEN.md §2.4, `E8029`, `W8030`), never deleted; the package a marker names is its identifier's.
+- **Collisions.** A value's file is one output for `E8152` and `E8026`; its name is known without encoding, so `canon check` never encodes (DECISIONS 355).
+- The bytes are a function of the value and its type alone, the same on every machine (BINARY.md §2). `canon decode` prints a file as the document of §8.2 (CLI.md §3.20).
+
 ---
 
 ## 9. Decode samples
@@ -1251,7 +1260,7 @@ language <MAJOR.MINOR from project.canon>
 layer <name>                       one line per --layer, in the order given
 lang <code>                        the --lang value (source language if absent)
 command <check|build|test>
-target <go|cpp|ts|json|view|text>  one line per selected target, sorted; all when none selected
+target <go|cpp|ts|json|bin|view|text>  one line per selected target, sorted; all when none selected
 package <qualified name>           one line per selected package, sorted
 root <name> <dir>[ absent]         one line per declared root, sorted by name
 file <sha256> <path>               every file read, sorted by path bytes
@@ -1285,14 +1294,15 @@ list <sha256> <directory>          every directory listing consulted, sorted by 
 
 - `canon` runs on Linux, macOS and Windows with identical outputs.
 - Every file `canon` writes (JSON, view model, generated code, `canon.lock`) is UTF-8 without BOM,
-  uses LF line endings only, and ends with exactly one LF.
+  uses LF line endings only, and ends with exactly one LF, except the binary
+  data files of §8.6, which are bytes.
 - Every path written inside a file (headers, view model sources, findings in JSON, the manifest)
   uses `/` and the display form of §2.3. Platform separators are used only at the operating-system
   call boundary.
 - Wherever a list of paths is ordered (glob matches, `load.dir`, entry files, findings), the order
   is ascending byte order of the `/`-separated relative path.
 - `canon build --check` compares bytes. Repositories that receive generated files should mark them
-  `text eol=lf` in `.gitattributes` so that checkouts on Windows do not rewrite line endings.
+  `text eol=lf` in `.gitattributes` so that checkouts on Windows do not rewrite line endings. They mark `*.cbin` as `binary`.
 
 ---
 
@@ -1351,10 +1361,9 @@ source of diagnostics (DECISIONS 27); this table says when each code fires.
 | E7117 | error | §5.14 |
 | E8102 | error | §5.1, §5.3, §5.4; reported during verification (code named by LOD-10) |
 | E8150 | error | §8.1 |
-| E8151 | error | §5.9, §8.1 |
-| E8152 | error | §8.1 |
-| E8153 | error | §8.1 |
+| E8151 | error | §5.9, §8.1, §8.6 |
+| E8152 | error | §8.1, §8.6 |
+| E8153 | error | §8.6 |
 
 Codes used here and owned elsewhere: `E1104`, `E1119` (GRAMMAR), `E3102`, `E3201`, `E3202`, `E3301`,
-`E3302`, `E3312`, `E3501`, `E3506`, `E3701`, `E3802` (TYPES), `E8001`, `E8002`, `E8003`, `E8008`
-(CODEGEN). The single catalogue is [ERRORS.md](ERRORS.md).
+`E3302`, `E3312`, `E3501`, `E3506`, `E3701`, `E3802` (TYPES), `E8001`, `E8002`, `E8003`, `E8008`, `E8009` (CODEGEN), `E8154`, `E8155` (BINARY.md). The single catalogue is [ERRORS.md](ERRORS.md).

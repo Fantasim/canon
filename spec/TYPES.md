@@ -706,7 +706,7 @@ reading may prove `p` is: every case, from `p is c`. Under ∪ the sets join, an
 side gives wins; under ∩ they intersect, a fact `p is c` counting as `{c}`, and an empty set leaves
 no such fact. A field of `p` that a case in the set declares is no `E3003`, and has that field's
 type when every case in the set declaring it gives the same type, else the error type; such a read
-is a stable path. A method that one case in the set declares is called as that case's, and one
+is a stable path. `!` ends a stable path: `c.w!.x` takes no some-case fact. A method that one case in the set declares is called as that case's, and one
 that several declare has the error type, its arguments checked alone. `p` where the case type of a
 case in the set is expected is no `E3002`. What every reading reports stays: a member no case in
 the set declares is `E3003`, a field every declaring case in the set marks input is `E3313`, one
@@ -987,6 +987,7 @@ let sold: [past ref items] = [oldSword]       // history: allowed
 - `table T` and `stable table T` require `T` to be a record type (`E3013`).
 - `stable table T` is allowed only as the whole declared type of a top-level `let` (`E6003`,
   LOCK.md), because the lock names it by value.
+- A stable table whose record has a `@stable` integer field is coded (LOCK.md §1). Canon source does not change with it: an entry is named by its key, `r.code` reads the code through a ref, and refs are written by key; only generated code and the binary data wire use the code.
 - Every entry has `.id: String` (its key) and `.retired: Bool`. Reading `.id` or `.retired` of a record value that is not an entry (a plain `let`, a list element or field that holds no copy of an entry, a record check's `self` on such a value) is `E4003`, an evaluation error at the selection (EVALUATION §7.1).
 - `t.k` and `t[k]` look up by key (`k` an identifier, `String` or `ref T`); `t.at(i)` by
   position.

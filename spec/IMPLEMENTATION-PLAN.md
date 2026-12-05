@@ -315,6 +315,7 @@ type Collection struct {
 func Identical(a, b Type) bool
 func Assignable(from, to Type) bool     // TYPES.md judgments
 func Join(a, b Type) (Type, bool)       // TYP-05
+func CodeField(t *TableType) *Field     // the @stable integer field of a stable table's record, its code (LOCK.md §1); nil when the table is not coded (619, §4 review rule)
 ```
 
 ### 4.3 Values and provenance — `internal/value/value.go`
@@ -517,9 +518,14 @@ type TypeRef struct {
     Ref     *RefTarget       // collection, same-value or by-key (CG-03), define value
     Range *types.Bound // this level's range or length refinement; nil on a ref's key (DECISIONS 399, 400; §4 review rule)
 }
+// TypeRef gains Coded *IDSet: set on a public coded table's own type and on every ref into one, one shared pointer per table; nil for a local coded table (619, §4 review rule).
+type IDSet struct { Table string; Bits int; Signed bool; Keys []string; Codes []int64; Retired []bool; Index CodeIndex } // Keys, Codes, Retired in entry order; Table the qualified let
+type CodeIndexKind uint8 // CodeOffset | CodeDirect | CodeSearch (620)
+type CodeIndex struct { Kind CodeIndexKind; First int64; Span uint64 }
+func CodeIndexOf(codes []int64) CodeIndex // codes in the member tables' order (CODEGEN.md §5.2)
 type Pairs struct { Keys [2]string; Slots int }
 type Enum struct { Pkg, Name, Doc string; Members []EnumMember; Codes int; CppDefines string; HasCppDefines bool; Order int; JSONCodes bool } // HasCppDefines: @cpp(defines:) present, "" included; Order: position among the package's declarations (DECISIONS 389, 390; §4 review rule)
-// Const gains CppDefines string, HasCppDefines bool, Order int; PackageRef gains CppDefines []string (the define names an import's defines file writes); RefTarget gains Go NameOptions beside Cpp (DECISIONS 387, 390, 391; §4 review rule); RefTarget gains FieldPkg string, for a ref through a `let` path to a table or keyed-list field the package of the record declaring that field, whose `<id type>` the key has (CODEGEN.md §4.2, §5.8; LOAD-LETPATHKEY, §4 review rule)
+// Const gains CppDefines string, HasCppDefines bool, Order int; PackageRef gains CppDefines []string (the define names an import's defines file writes, coded tables' included); RefTarget gains Go NameOptions beside Cpp (DECISIONS 387, 390, 391; §4 review rule); RefTarget gains FieldPkg string, for a ref through a `let` path to a table or keyed-list field the package of the record declaring that field, whose `<id type>` the key has (CODEGEN.md §4.2, §5.8; LOAD-LETPATHKEY, §4 review rule)
 type EnumMember struct { Name, Wire, Doc string; Index int; Code int64; Retired bool }
 type Variant struct { Pkg, Name, Doc, Tag string; Cases []*Case }
 type Case struct { Name, Wire, Doc string; Fields []*Field; Retired bool }
@@ -532,6 +538,7 @@ type Value struct {
     Reload bool
     IDs    []string          // table ids in entry order, for id enums (EMT-04)
 }
+// Value gains Schema string: the $schema of the value's JSON and binary data files, which every data reader compares (605, 616). Package gains FnsValue string: the value whose data files carry $fns, the first of emit json's values, else of emit bin's (WIRE.md §8.6). Target gains TargetBin (§4 review rule)
 type ExportFn struct {
     Name string; Receiver *Record; Params []Param; Result TypeRef
     Kind    FnKind           // Precomputed | Lookup | Translated (SPEC §9.4)
@@ -577,6 +584,7 @@ type PExpr interface{ pexpr() }   // Lit, ParamRef, ReadRef, LocalRef, Unary, Bi
 //   T included), its present value of T's type up to refinements, except an Optional read changing float width: Convert{T elem at
 //   the result's width, X: ReadRef of the read's own Type}.
 //   X is never a NoneLit or a value never none (those fold to Y, to X; the dropped part reads nothing).
+//   Y may be a `NoneLit` typed to the result (`x ?? none`, an optional `Coalesce`).
 // Any other optional x changing float width: If(IsNone(x), y, Convert(Unwrap(x))) for `x ?? y` (the Convert wrapped when T is optional),
 //   and If(IsNone(x), NoneLit, Wrap(Convert(Unwrap(x)))) where returned, bound or passed; x a leaf or a Let's LocalRef. A Convert is never optional.
 // ReadRef.T: the read's Type, made optional for an Optional read, wherever it stands (but under a Coalesce's Convert, above).
@@ -617,15 +625,14 @@ type Emit struct {
     FileName string                        // ts: the file name in Dir
     GoImport string                        // go: the import path of Dir (CODEGEN.md §2.8)
     Mode Mode; Values []string; GoPackage, Namespace string   // typed options (DECISIONS 80); Mode ModeDefines: a cpp emit writing only <pkg>.defines.gen.h, no data emit and no translation (DECISIONS 569)
-    Open []string                          // go, cpp, ts types: the opened enums (DECISIONS 339, 362, §4 review rule)
+    Open []string                          // go, cpp, ts types: the opened enums and coded tables' lets (DECISIONS 339, 362, 619, §4 review rule)
     NoHook []string                        // go, cpp data: records and cases (V.Case) whose make hook this emit does not write (DECISIONS 363); filled only for packages a selected package imports, the only ones an importer reads
 }
 ```
 
 Each code generator is a pure function `func Generate(p *ir.Package, e *ir.Emit) ([]File, error)`
 with `type File struct { Path string; Content []byte }`, `Path` relative to the emit's `Dir`.
-`Package.Emits` and `PackageRef.Emits` may hold several emits of one target, the copies of an
-`out` list (CODEGEN.md §2.1), and a generator is called with `ir.CopyOf(proj, p, e)`, the package
+`Package.Emits` and `PackageRef.Emits` may hold several emits of one target, the copies of an `out` list and the copies of several emits of one code target, no two under one owning root (CODEGEN.md §2.1, 612), and a generator is called with `ir.CopyOf(proj, p, e)`, the package
 as copy `e` sees it, each import's emits narrowed to the copy it uses (CODEGEN.md §2.8): a caller
 precondition, not a type change, added under §4's review rule (DECISIONS 270).
 Codegen agents start from hand-built `ir.Package` fixtures in `internal/gen/<t>/testdata/`,
@@ -715,6 +722,7 @@ type Info struct {
     BrokenViews map[*syntax.ViewDecl]bool           // views holding an error (VIEWMODEL.md J4; ADR-0009, DECISIONS 228)
     BrokenTranslations map[*syntax.TranslationEntry]bool // translation entries holding an error (I18N T2; ADR-0009)
     NameKeys   map[*syntax.Ident]*types.Collection  // a bare name keying an entry: a map literal's `name:`, an amend line's `.k`; the collection the same name as a value gets in Keys (DECISIONS 470, 456)
+    RefusedEmits map[*syntax.EmitDecl]bool          // emits E8002 refuses, which stage E leaves out (CODEGEN.md §2.1, 612)
 }
 
 func (i *Info) ObjectOf(n syntax.Node) Object   // an *Ident in Defs or NameUses, an *IdentExpr in Uses; else nil; NameKeys names a collection, not an object, and ObjectOf does not read it
@@ -865,7 +873,7 @@ every change to its frozen contract.
 | **EVL** | `value`, `eval` (+ `eval/std`), `conform` | EVALUATION.md, STDLIB.md, CONFORMANCE.md (vectors) |
 | **VER** | `verify`, `rules`, `lock` | TYPES.md (verification), EVALUATION.md (checks, tests), LOCK.md |
 | **LOD** | `project`, `wire`, `load` | WIRE.md, SPEC §3, §13 |
-| **IR** | `ir`, `gen/json`, `build` | §4.5 (the IR), FINGERPRINT.md, CODEGEN.md §2 (files, headers), WIRE.md (emit layout) |
+| **IR** | `ir`, `gen/json`, `binwire`, `gen/bin`, `build` | §4.5 (the IR), FINGERPRINT.md, BINARY.md, CODEGEN.md §2 (files, headers), WIRE.md (emit layout) |
 | **GO** | `gen/go` | CODEGEN.md (Go), CONFORMANCE.md (Go) |
 | **CPP** | `gen/cpp` | CODEGEN.md (C++), CONFORMANCE.md (C++) |
 | **TS** | `gen/ts` | CODEGEN.md (TS), CONFORMANCE.md (TS) |
@@ -1079,6 +1087,7 @@ determinism job green (§7.5), and every new registry code tested (§7.2).
 - **Comparison.** Byte for byte. The one exception is the transition of GEN-01: until the start of
   M2, the illustrative pipeline goldens are compared semantically (parsed JSON; Go and C++ modulo
   comments and whitespace) and the test is marked "illustrative".
+- **Binary goldens.** A golden ending in `.cbin` is compared byte for byte, and the harness writes (under `-update`) and compares beside it `<golden>.dump`, `binwire.Listing`'s annotated listing: a header line naming the schema identifier and the chunk count, then one line per encoded item, its offset as 8 hex digits, up to 16 of its bytes in hex, its value path and what the bytes encode. A review reads the `.dump` diff; every MANIFEST `.cbin` has its `.dump`, which is not a build output and not listed in MANIFEST. Each binary golden decodes (`Project.Decode`) to the JSON golden of the same value, byte for byte.
 - **Update.** `go test ./internal/testkit/golden -update` rewrites goldens (`Check`, then `Build`
   into the fixture roots). CI never updates; a golden change is reviewed in the diff like code.
 - **Smoke tests.** `expected/` holds only compiler output. The smoke test of an example's
@@ -1086,6 +1095,8 @@ determinism job green (§7.5), and every new registry code tested (§7.2).
   `goldens-vet` copies it beside a temporary copy of the module (DECISIONS 201).
 - **Command output goldens.** The samples in CLI.md (§2.4, §3.5, §3.7, §3.8) are frozen as
   goldens in `internal/cli/testdata/` (CLI-03), run against the examples.
+
+`goldens-vet` runs an example's Go conformance where a hand-kept `go.mod` sits under its `expected/`.
 
 ### 7.2 Expected findings
 
@@ -1271,8 +1282,8 @@ exists under `examples/features/<name>/` (the directory names, DECISIONS 262):
 | `dependent` | dependent types: enum, `Bool` and match-path discriminants, lists, baked Go literals, C++ data loader | M3 | present |
 | `legacycpp` | `@cpp(struct, access)` with the hand-written header fixture `ProjectCmn.h` | M6 | present |
 | `entries` | `entry` files, `@files`, entry order, entries of a keyed list; error-free, so duplicate keys are `internal/check` `E3101` (table) and `E3102` (keyed list) cases and `ErrKeyExists` refusals (DECISIONS 262) | M1 (build), M4 (edit) | present |
-| `pairs` | `@json(pairs:)`: slots, gaps (`E7117`), fingerprint | M2 | to add |
-| `ts` | TS goldens for data mode and translated functions | M6 | to add |
+| `pairs` | `@json(pairs:)`: slots, gaps (`E7117`), fingerprint | M2 | covered by `examples/game/items`, `features/gotypes` and `internal/wire` `E7117_1` |
+| `ts` | TS goldens for data mode and translated functions | M6 | present |
 | `edits` | a project used only by edit tests: defaults, spread, layered values, JSON sources, dependent fields, variants | M4 | present |
 | `tiers` | tiers in project.canon: a longer path placing a sub-package in an earlier tier, a downward import | v0.1.9 | present |
 | `pkgchecks` | expect package: substitutions, derived values, a named package check, CHK-05; `expected/tests.txt` (§7.2) | v0.2 | present |
@@ -1298,9 +1309,10 @@ order shown, and ends with one `summary` object:
 | Command | Lines |
 |---|---|
 | `check`, `lock check` | one finding per line (API.md F5), then `{"summary":{"errors":2,"warnings":5,"packages":3,"ms":1400,"truncated":[…]}}` |
-| `build` | findings, then `{"output":{"path":…,"target":"go","package":…,"status":"written"}}` per output, `unchanged` ones included, `{"lock":{"package":…,"file":…,"line":…}}` per appended line, then check's summary (`truncated` kept) followed by `"written"` and `"stale"`, the outputs and locks changed or, under `--check`, that would change; with `-q`, only the error findings and the summary (CLI.md §3.4) |
+| `build` | findings, then `{"output":{"path":…,"target":"go","package":…,"status":"written","sha256":…}}` per output, `unchanged` ones included, `{"lock":{"package":…,"file":…,"line":…}}` per appended line, then check's summary (`truncated` kept) followed by `"written"` and `"stale"`, the outputs and locks changed or, under `--check`, that would change; with `-q`, only the error findings and the summary (CLI.md §3.4) |
 | `test` | `{"test":{"package":…,"name":…,"file":…,"line":…,"status":"pass"\|"fail","failures":[{"file","line","col","expect","expected","got","findings":[…]}]}}` per test, then `{"summary":{"passed":12,"failed":1,"ms":300}}` |
 | `explain` | `{"explain":{"path":…,"type":…,"text":…,"value":<wire JSON>,"origin":{…},"parts":[…]}}` (parts recursive to `--depth`) |
+| `decode` | on success `{"decode":{"file":…,"schema":…,"package":…,"value":…,"document":{…}}}` (`document` compacted), no summary; otherwise findings and check's summary |
 | `refs` | `{"ref":{"kind":…,"package":…,"path":…,"file":…,"line":…,"col":…}}` per ref (`path` omitted for `code`, `view`, `check` and `layer` refs, which have none), then `{"summary":{"target":…,"count":14}}` |
 | `graph` | `{"node":{"id":…,"kind":…,"package":…,"type":…,"retired":true,"file":…,"line":…,"col":…}}` per node, then `{"edge":{"from":…,"path":…,"pattern":…,"to":…,"kind":…,"computed":true,"file":…,"line":…,"col":…}}` per edge (`retired`, `computed` only when true), then `{"summary":{"nodes":…,"edges":…,"groups":…}}` (CLI.md §3.18) |
 | `lint` (always) | with `--fix`, first `{"fix":{"code","file","line","col","request":{…}}}` per fix in finding order; then one finding per line (API.md F5); then the summary line in `check`'s form, counting the lint's own findings |
@@ -1436,7 +1448,7 @@ Not part of v0.1 (DECISIONS 188).
   and `-trimpath`, so the binary does not contain the build machine's paths.
 - Every path the compiler prints or writes into an output uses `/`. Paths in Canon sources use `/`;
   a `\` in a `load` or `emit` path is `E7001`.
-- Every file the compiler writes uses `\n` and ends with one `\n`. Consumer repositories mark
+- Every file the compiler writes uses `\n` and ends with one `\n`, except binary data files (WIRE.md §8.6), which are bytes and which repositories mark `binary` in `.gitattributes`. Consumer repositories mark
   generated files `eol=lf` in `.gitattributes`, otherwise `build --check` sees CRLF checkouts as
   stale; `canon build` warns once when it reads an output with `\r\n`.
 - Sources with `\r\n` are accepted and normalized (SPEC §2.1). `canon fmt` rewrites them with `\n`.

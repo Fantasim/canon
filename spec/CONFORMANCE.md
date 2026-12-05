@@ -50,7 +50,7 @@ conformance tests, and the test files themselves. Names, files and the pure-func
 | refinements | ranges on numbers and durations; sized integers; `Float32`; a list parameter's element count; the same on a returned record's fields | `E9007` (`where`, regex, `String` length) |
 
 `E9006` names its way out for each kind (ERRORS.md). A structured parameter of another package is
-read through its public getters.
+read through its public getters. A parameter `E9006` refuses is the function's finding: its uses in the body report nothing more (TYPES.md §1).
 
 A translated method, and a translated function with a structured parameter, must be called by at
 least one `test` of its package: the calls give the conformance test its receivers and structured
@@ -89,7 +89,7 @@ SPEC §9.4 lists the constructs. Precisely:
   function receives the case kind).
 - **Functions:** `Float(x)`, `Float32(x)`, `Int(f)`, `min`, `max` (two or more arguments), `abs`, `clamp`,
   `floor`, `ceil`, `round`, `sqrt`, `pow` with an `Int` exponent, `bitAnd`, `bitOr`, `bitXor` (two or more arguments), `bitNot`, `shiftLeft`, `shiftRight`.
-- **Templates:** `"…{x}…"` where every `x` is a `String`, an integer, an enum (written by its Canon name), a `Float`, a `Float32` or a `Duration`, written in its canonical text (STDLIB.md §9.1–§9.3; a `Float32` by its static type, with binary32 digits); an integer or a float of either width may carry any format spec of STDLIB.md §9.5. Every step of that text is defined on the exact value, so each target writes the evaluator's bytes (§3).
+- **Templates:** `"…{x}…"` where every `x` is a `String`, an integer, an enum (written by its Canon name), a `Bool` (`true` or `false`), a `ref` into a table (its key), a `Float`, a `Float32` or a `Duration`, written in its canonical text (STDLIB.md §9.1–§9.3; a `Float32` by its static type, with binary32 digits); an integer or a float of either width may carry any format spec of STDLIB.md §9.5. Every step of that text is defined on the exact value, so each target writes the evaluator's bytes (§3).
 - **Reads:** paths of `self` and of each structured parameter through record fields, optional records
   and cases, ending on a scalar, a list of scalars or a variant; a precomputed method read like a
   field; an optional record path compared with `none` is read as its presence (`false` where an optional step
@@ -130,7 +130,7 @@ The way out is the build: an `export fn` whose parameters are all finite (SPEC �
 Its parameters, in order: one per distinct path the body reads, of `self` (field declaration order,
 depth first; `self_` prefixed when the name equals a declared parameter's or a structured read's),
 then of each structured parameter in parameter order (`<param>_<path>`; the parameter itself
-`<param>`), then the other declared parameters.
+`<param>`), then the other declared parameters. A read whose name a local or a parameter of the body already takes is refused (`E9001` `name`): rename the local or the parameter. A read whose name another read takes (`self.a_b` and `self.a.b`) is refused (`E9001` `readName`): rename one of the fields they read.
 Types: every integer is `int64` / `int64_t` / `number`; `Float` is `float64` / `double` / `number` and `Float32` is `float32` / `float` / `number` (a binary32 value); `Duration` is milliseconds in `int64` / `int64_t` / `number`; `String` is
 `string` / `std::string_view` / `string`; enums are the enum type. An optional read `T?` is `(x T,
 xOk bool)` in Go, `std::optional<T>` in C++, `T | null` in TS. `[T]` is `rt.List[T]` /
@@ -247,6 +247,8 @@ recurses, and it has no `while`.
   repetition as a `for`, or compute it at build time.
 - **`while`** is `E9001`; its message names `for` as the way out.
 
+The inside of a refused construct (a `while` body, an arm whose pattern binds a name, a declaration of an uncheckable type, a `for` whose bound or iterable is refused) counts for neither rule; `E9001` itself stays syntactic and is reported there (DECISIONS 578).
+
 ### 2.6 Records a translated function builds
 
 A record type `R`, of this package or another, is **buildable** when every field is a scalar of
@@ -310,7 +312,7 @@ expected to agree with this table.
 | `d1 / d2` (Duration) | `Float(d1) / Float(d2)` | `E4102` if `d2 == 0`; `E4104` | `rt.DivDuration` | `canon::DivDuration` | `canonDivDuration` |
 | comparisons | IEEE for Float, and for two `Float32`s on their binary32 values (`-0.0 == 0.0`); enum order by declaration | none | native; an `ordered` enum without `@codes` compares `Position()` | native | native (enums through the file's private `<E>Index`, CODEGEN.md §5.2) |
 | `x ?? y`, `and`, `or`, `not`, `if` | short-circuit | none | native | native | native |
-| template | concatenation of the text of STDLIB.md §9: integers in decimal, enums by Canon name, `Float` and `Float32` in canonical form (§9.2; binary32 digits for a static `Float32`), `Duration` as a literal (§9.3), format specs as §9.5 | none | `strconv.FormatInt`, `String()`, `rt.FloatText` `Float32Text` `FixedText` (a `Float32` widened exactly) `IntText` `HexText` `FormatSpec` `DurationText` | `std::to_string`, `ToName`, `canon::FloatText` `FixedText` `IntText` `HexText` `FormatSpec` `DurationText` | `String(n)`, `<E>Names`, `String(x)`, `canonF32Text` `canonFixed` `canonIntFixed` `canonHex` `canonSpec` `canonDurationText` (in a `@ts(bigint)` function `canonIntFixedBig` `canonHexBig` `canonDurationTextBig`) |
+| template | concatenation of the text of STDLIB.md §9: integers in decimal, enums by Canon name, `Float` and `Float32` in canonical form (§9.2; binary32 digits for a static `Float32`), `Duration` as a literal (§9.3), format specs as §9.5, `Bool` as `true`/`false`, a table `ref` as its key | none | `strconv.FormatInt`, `String()`, `rt.FloatText` `Float32Text` `FixedText` (a `Float32` widened exactly) `IntText` `HexText` `FormatSpec` `DurationText`, `strconv.FormatBool`, the id's `String()` | `std::to_string`, `ToName`, `canon::FloatText` `FixedText` `IntText` `HexText` `FormatSpec` `DurationText`, `"true"`/`"false"`, `ToWire` | `String(n)`, `<E>Names`, `String(x)`, `canonF32Text` `canonFixed` `canonIntFixed` `canonHex` `canonSpec` `canonDurationText` (in a `@ts(bigint)` function `canonIntFixedBig` `canonHexBig` `canonDurationTextBig`), `String(b)`, the id |
 | sized type or `Duration` range of a parameter or result | | `E3201` | `rt.CheckIntWidth` | `canon::CheckIntWidth` | `canonCheckWidth` |
 | range refinement of a parameter or result | | `E3204` | `rt.CheckIntRange` `CheckFloatRange` | `canon::CheckIntRange` `CheckFloatRange` | `canonCheckRange` |
 | range refinement of a `Float32` parameter or result | its bounds binary32 values (TYPES.md §7.4), `..b` checking the binary32 just below `b` | `E3204` | `rt.CheckF32Range` | `static_cast<float>(canon::CheckFloatRange(x, lo, hi))`, the bounds written with binary64 digits | `canonCheckRange`, the bounds written with binary64 digits |
@@ -446,7 +448,7 @@ Then:
    declaration order, false before true; lists by length then element by element, deduplicated by
    elements (floats by bits).
 
-**Test values.** A parameter's test values are its distinct test arguments, sorted as step 2 sorts, those of a call that gives no test vector (§6.1) included, step 1 dropping the ones outside `[lo, hi]` (DECISIONS 587); past 16, keep the values at positions ⌊i·(d−1)/15⌋ for i = 0..15. Every test call still gives its own vector (§6.4). A structured parameter has no candidates: its values are the tuple's (§6.1).
+**Test values.** A parameter's test values are its distinct test arguments, sorted as step 2 sorts, those of every recorded test call included, a call §6.1 skips for a failing precomputed read and a call §6.4 gives no vector among them, step 1 dropping the ones outside `[lo, hi]` (DECISIONS 587); past 16, keep the values at positions ⌊i·(d−1)/15⌋ for i = 0..15. Every test call still gives its own vector (§6.4). A structured parameter has no candidates: its values are the tuple's (§6.1).
 
 ### 6.2.1 Operation edges
 
@@ -521,7 +523,7 @@ lookup or precomputed method whose evaluation nests past the depth limit) is not
 outcome: it is `E9009` at the function, and `canon check` and `canon build` fail, because the
 translation's result on it is unchecked. A function refused by another code of §8 has no vectors. Neither has a function that reaches
 one, directly or through translated calls (a lookup is data): its vectors would only repeat the
-refusal as `E9009` (DECISIONS 579).
+refusal as `E9009` (DECISIONS 579). A translated function holding a `c[k]` read of an enum with no member, or calling one, gets no vectors: every call signals `E4002`, after which C++ has no value to carry on with (DECISIONS 594).
 Each vector cut short is its own `E9009`; the function's
 other vectors still run, and the function keeps no vectors.
 E9009 names the vector's inputs and its way out.
@@ -580,14 +582,14 @@ level / 100 }` and one test call `p.damageAt(10)`:
 | C++ | `<last>_conformance.gen.cpp` | `int <namespace>::conformance::Run<P>Conformance()`, declared in `<last>.gen.h`; returns the number of failures and prints each to stderr | the runtime's test suite: `assert(Run<P>Conformance() == 0)` |
 | TS | `<last>.conformance.test.ts`, next to the emitted `.ts` | one `test("<T>.<fn> conformance", …)` per function (`node:test`) | `node --test` on the compiled output (imports use `.js` specifiers, CODEGEN.md §2.8) |
 
-They are ordinary generated files: `canon build --check` fails when one is stale.
+They are ordinary generated files: `canon build --check` fails when one is stale. A function without vectors, of any kind, is written all the same and has no conformance test; a package none of whose functions has vectors writes no conformance file (DECISIONS 594).
 
 Canon's own tests run every example's conformance files: Go with `go test -race` (also built with `GOAMD64=v3`), C++ with g++ and clang++ at `-O2 -march=x86-64-v3` and each compiler's default contraction (Clang also at `-ffp-contract=fast`), TypeScript compiled by tsc 5.0 and run by `node --test`. C++ at `-march=x86-64-v3` on x86-64 hosts, run only where the CPU has AVX2 and FMA; elsewhere `-O2` with host defaults.
 
 ### 7.2 Content
 
 Each file contains, per function in declaration order, one table of vectors (the reads of `self` and of the structured parameters, the other arguments, expected value, expected code; the code is empty when a value is expected) and a loop
-that calls the **pure** function on each vector:
+that calls the **pure** function on each vector: A structured result's columns are `<want>` (a scalar), `<want>Ok` then `<want>` (an optional scalar), `<want>1`, `<want>2`… in sequence order (a record), an optional record's `<want>Ok` first.
 
 - a vector passes when the signalled code equals the expected code and, if no code is expected,
   the value is equal (floats bitwise, §5);

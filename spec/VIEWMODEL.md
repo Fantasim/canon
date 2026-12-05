@@ -1016,7 +1016,7 @@ predicate, when it has one (VM-02).
 - **J13.** Drivers, used by `on` and `bind`: `{"field": f}` (an earlier field of the same record or
   case), `{"param": p}` (a parameter of the enclosing parameterized record, bound at its use), or
   `{"key": true}` (the key of the enclosing dependent map); each with `"path": [g, …]` when the
-  argument reads down fields of it (TYPES.md §11.1). The studio resolves `param` by walking
+  argument reads down fields of it (TYPES.md §11.1). A `path` that passes a `ref` field reads on in the entry the ref names, whose fields the view model does not hold (§12.6): the studio takes such a field's type from `Evaluate`'s `types` (API.md §11), computed for the form's value and draft. The studio resolves `param` by walking
   out to the `record` expression's `bind`.
 
 **Type definitions**, tagged by `kind`:
@@ -1049,7 +1049,7 @@ predicate, when it has one (VM-02).
 - **J14.** The studio picks the branch of a `dependent` value by: the driver's key → `drivers` →
   discriminant member → the first branch whose `match` contains it or `_`. A driver that is an enum
   field is its own discriminant (`select` is `""`). A driver that reads `none` (an optional
-  argument, TYPES.md §11.1) selects no branch (DECISIONS 307).
+  argument, TYPES.md §11.1) selects no branch (DECISIONS 307). A driver whose `path` passes a `ref` (J13) is resolved by `Evaluate`'s `types` instead of `drivers`.
 
 ### 12.4 `views`
 

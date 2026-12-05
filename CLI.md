@@ -37,6 +37,7 @@ the network.
 | `canon test` | run `test` blocks |
 | `canon fmt` | rewrite sources in the canonical layout |
 | `canon explain <path>` | show a value, its type, and where each part of it comes from |
+| `canon decode <file>` | print a binary data file as the JSON document `emit json` writes |
 | `canon refs <path>` | list everything that references an entry |
 | `canon graph` | every top-level let, entry, element and member, and every data reference between them |
 | `canon lint [packages…]` | advisory lints of legacy smells, as JSON lines; `--fix` adds `canon edit` requests |
@@ -147,7 +148,7 @@ message, findings without a file first. After 1,000 findings in one package, the
 and counted in the summary.
 
 `test`, `explain`, `refs`, `graph` and `--watch` print the text layouts shown in §3. With `--format json`
-every command prints one JSON object per line, then the summary line (`explain` prints its one
+every command prints one JSON object per line, then the summary line (`explain` and a successful `decode` print their one
 object and no summary, IMPLEMENTATION-PLAN §8.1); the object of each command
 is given with it in §3.
 
@@ -249,7 +250,7 @@ Exit: 0, 1, 2, 3, 4.
 ### 3.4 `canon build`
 
 ```
-canon build [packages…] [--layer …] [--target go|cpp|ts|json|view|text]… [--check] [--watch]
+canon build [packages…] [--layer …] [--target go|cpp|ts|json|bin|view|text]… [--check] [--watch]
             [--adopt <path>]… [--only-root <root>]
 ```
 
@@ -299,7 +300,7 @@ studio can show them; code, data and the lock are not. A build with `--layer` ne
   machine places otherwise is `E8022` and writes nothing (CODEGEN.md §2.8).
 - **Report.** After the findings and the summary line (§2.4), the text report prints one line
   `adopting <path>` per adopted output, then lists the outputs the build changed (with `--check`:
-  would change), grouped by target in the order `go`, `cpp`, `ts`, `json`, `view`, `text` (DECISIONS 294): a line
+  would change), grouped by target in the order `go`, `cpp`, `ts`, `json`, `bin`, `view`, `text` (DECISIONS 294, 611): a line
   `<target>:`, then one line per output, indented two spaces, in byte order; an adopted output is
   listed in its group too. Unchanged outputs are not listed. A `canon.lock` is listed, under
   `lock:`, only when it gains lines. Under `--check` every listed output and lock is prefixed
@@ -317,10 +318,10 @@ studio can show them; code, data and the lock are not. A build with `--layer` ne
   included, then one `lock` line per appended lock line, then check's summary (`truncated` kept)
   followed by `"written"` and `"stale"`: the number of outputs and locks changed, or, under
   `--check`, that would change (spec/IMPLEMENTATION-PLAN.md §8.1). An output's `status` is
-  `written`, `unchanged`, `stale` or `adopted`:
+  `written`, `unchanged`, `stale` or `adopted`; its `sha256` is the lowercase hex SHA-256 of the bytes the build writes, keeps or (under `--check`) would write, omitted for a removal (614):
 
   ```json
-  {"output":{"path":"@out/tiers.json","target":"json","package":"a","status":"written"}}
+  {"output":{"path":"@out/tiers.json","target":"json","package":"a","status":"written","sha256":"<64 lowercase hex digits>"}}
   {"lock":{"package":"a","file":"a/canon.lock","line":"table  a.tiers  low"}}
   {"summary":{"errors":0,"warnings":0,"packages":1,"ms":12,"written":2,"stale":0}}
   ```
@@ -768,6 +769,22 @@ canon lint [packages…] [--fix] [--layer …]
 
 Lists the advisory lints of spec/API.md §5.7 for the selected packages, from the analysis `canon check` makes (DECISIONS 440): legacy smells that are valid Canon, as warnings `W0001`-`W0008`, which no other command reports. `canon check` stays the verdict: lint never changes what `check` or `build` report or exit with, so a `--max-warnings 0` gate on them is unaffected. It does not require a project without findings; run `canon check` first when the lints must be of an error-free project. `canon lint` is a command for agents: its output is always JSON lines, whatever `--format` says (DECISIONS 274): one finding per line (§2.4), then the summary line. With `--fix`, the findings are preceded by one line per finding that one edit request fixes: `{"fix":{"code":"W0001","file":…,"line":…,"col":…,"request":{"base":"r1:…","ops":[…]}}}`. `request` is a complete request for `canon edit` (§3.15), based on the revision linted: apply one, then lint again, since the others are stale once a source changes (API.md S5). Lint writes no file and prints no package's source (DECISIONS 188). `-q` changes nothing. Exit: 0, 2, 3, 4.
 
+### 3.20 `canon decode`
+
+```
+canon decode <file> [packages…]
+```
+
+Prints the value a binary data file holds (WIRE.md §8.6) as the JSON document WIRE.md §8.2 gives it: the bytes `emit json` writes for that value, `$fns` included when the file carries them. It is how a person or an agent reads binary data (DECISIONS 274); only `canon build` writes it.
+
+- `<file>` is a binary data file (`<value>.cbin`): a path relative to the working directory, an absolute path or a display path (§2.1), in the project or anywhere else (a deployed copy). Its size is taken first: a file that cannot be read is a usage error, and one past 1,073,741,824 bytes is `E8154` `length` and is read no further (BINARY.md §6.1's first step).
+- It checks the selected packages (default: every package) as `canon check` does (`--layer` is not taken: a layer changes values, never a schema); an error finding stops it there. It then reads the file's identifier (BINARY.md §6.1) and decodes it against the value whose `$schema` equals it, among the values an `emit bin` of the selected packages writes (the first in package, then declaration order; values with one identifier decode alike). Selecting the package that emits the file keeps the check to it and its imports. A coded table's keys are the project's.
+- Every check of BINARY.md §6 is made, in its order, as a generated Go or C++ reader makes it (CODEGEN.md §5.9), holding the id of every table of the checked packages, so a ref key the project's table lacks is refused. A file it refuses is `E8154`, with the variant and the text such a reader gives, `file` being the display path when the file lies in the project or under a root, else the path as given; a file whose identifier no such value has is `E8154` `noValue`.
+- Text output: on success, the document and nothing else; otherwise the error findings and the summary in `canon check`'s form. Warnings are not printed: they are `canon check`'s, and they do not count toward `--max-warnings`.
+- JSON: on success one line, `{"decode":{"file":…,"schema":…,"package":…,"value":…,"document":{…}}}`, `file` as above and `document` the document as a JSON value, compacted (no whitespace outside strings); no summary. Otherwise the findings and the summary.
+
+Exit: 0 when decoded; 1 for an error finding (the check's, or `E8154`); 2 for a usage error (no `<file>`, a file that cannot be read, an unknown package); 3 for an internal error.
+
 ---
 
 ## 4. Editor integration
@@ -1026,6 +1043,10 @@ canon edit fix.json                       # apply value changes; prints the Undo
 canon rename <name> <new-name>            # rename a field, type, function, let or local everywhere
 canon fmt                                 # after any hand edit of the code itself
 ```
+
+### 6.6 Deploying data files
+
+A deploy step that renames files by content reads the hashes from the build itself: `canon build --format json` (with `--only-root <root>` for a consumer root) lists every output, unchanged ones included, with its `sha256`. Copy each `bin` output to its content-hashed name and publish the mapping your client reads. A step that serves a file's chunks as separate objects splits it by its directory (BINARY.md §5.4; the TypeScript reader's `canonHeadSize` and `rangeOf`, CODEGEN.md §8.3). Canon writes no manifest file and never renames its outputs.
 
 ---
 

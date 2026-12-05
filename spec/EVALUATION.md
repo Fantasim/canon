@@ -201,7 +201,7 @@ is `E3505`. Verifying one (§5) that is still unbound when its top-level value i
 - `var` bindings are **rebound**, never mutated in place: `xs += [x]` means `xs = xs + [x]`.
   After `var xs = [1]; let ys = xs; xs[0] = 2`, `ys` is still `[1]`.
 - Element assignment is allowed through a `var` root at any depth (`m[k][0] = v`). The
-  evaluator copies what it changes (copy-on-write); the effect is that of rebuilding the root.
+  evaluator copies what it changes (copy-on-write); the effect is that of rebuilding the root. A `var` read by a function call is shared with that call, so its next element assignment copies it whole: growing such a var by one element per step, around a call that reads it, takes time quadratic in its length. Copies cost no steps (§12.1); only time.
   `xs[i] = v` requires an existing index (negative counts from the end), else `E4002`.
   In a keyed list or table, the assigned element keeps the key of the slot it fills: an entry
   whose key is another, or a record whose key field is another, is `E4004`, a hard error (§7.1), as
@@ -293,8 +293,8 @@ stands for a later visit of the same value at the same declared type and in its 
 entry, retired entry, `past` slot, field, holder, environment, dependent site and whether the value
 is that site's own), when that visit found nothing and was not stopped, outside a precomputed
 result's or a kept literal's walk, and no value has been marked invalid since it ended: the later
-place receives the first visit's result, the same converted value, at no step. Reading a key's
-invalid mark for `E3317` is not finding something here. Records are left to §4.2's instance memo.
+place receives the first visit's result, the same converted value, at no step. It counts as having read the environment, so a visit around it is never one that spent nothing (DECISIONS 509). Reading a key's
+invalid mark for `E3317` is not finding something here. Records are left to §4.2's instance memo. The memo does not watch written flags (TYPES.md §11.4): a written value moves only into slots of its own application.
 The first path down a shared value, which charges its type functions, keeps its own copies, so a
 shared chain holds two values per level (DECISIONS 577).
 

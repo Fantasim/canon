@@ -172,7 +172,7 @@ The bit functions act on the 64-bit two's-complement pattern of `Int` values (ev
 | `shiftLeft(x: Int, n: Int) -> Int` | `x` moved `n` bits toward bit 63, zeros entering at bit 0, bits moved past bit 63 dropped (`x × 2^n` modulo 2^64) | `E4109` unless `0 ≤ n ≤ 63` | 0 |
 | `shiftRight(x: Int, n: Int) -> Int` | arithmetic: `⌊x / 2^n⌋`, copies of bit 63 entering at the top | `E4109` unless `0 ≤ n ≤ 63` | 0 |
 
-A count written as an integer literal, negated or not, outside 0..63 is reported statically with the same code. A count outside 0..63 has no meaning the targets share (C++ leaves it undefined, JavaScript masks it, Go gives 0): test or clamp it first. There is no logical right shift: mask after shifting, `bitAnd(shiftRight(x, n), bitNot(shiftLeft(-1, 64 - n)))`. Canon has no bitwise operators: `&`, `^` and `~` are not tokens and `|` is union, so C's `&`-below-`==` trap cannot occur. These free functions are shadowed by any user name (TYPES.md §3.3).
+A count written as an integer literal, negated or not, outside 0..63 is reported statically with the same code. A count outside 0..63 has no meaning the targets share (C++ leaves it undefined, JavaScript masks it, Go gives 0): test or clamp it first. There is no logical right shift: mask after shifting, `bitAnd(shiftRight(x, n), bitNot(shiftLeft(shiftLeft(-1, 63 - n), 1)))`, which holds for every count 0..63 (a mask written `shiftLeft(-1, 64 - n)` is `E4109` at `n` = 0). Canon has no bitwise operators: `&`, `^` and `~` are not tokens and `|` is union, so C's `&`-below-`==` trap cannot occur. These free functions are shadowed by any user name (TYPES.md §3.3).
 
 ---
 

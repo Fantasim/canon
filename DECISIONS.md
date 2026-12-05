@@ -117,6 +117,7 @@ triaged before writing the companion documents.
       helpers call `canon::OnEvalError(code, message)`, a replaceable handler whose default logs
       and calls `std::abort()`. Go panics with `*rt.EvalError` (the generated `rt` helper package); TypeScript throws.
     [amended by 436]
+    (Amended by 586: in generated C++ a call that has signalled starts no loop.)
 
 20. **The mockup's view gaps are closed with the agent's proposed sentences** (reported with the
     mockup), except gap 34 (asset letter case), which follows decision 19.
@@ -874,6 +875,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
     skipped. A `DepMap` `TypeRef` holds its key's `ref` type in `Key`; an integer `TypeRef` holds
     its width (`Bits: 64, Signed: true` for `Int`, as `types.Basic`), and `Bits: 0` is refused
     rather than read as `Int`. The vector test reads the ten texts from FINGERPRINT.md §7 itself.
+    [amended by 611, 621]
 
 119. **A file that carries `$fns` writes them even over an empty domain.** WIRE §8.3's "same table
     with no entry" shows no `$fns`, while its `$schema` (vector 9's) covers `canTransition`; the
@@ -969,6 +971,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
     encoded receiver without an instance, an instance listed twice, a precomputed fn without its
     value or a lookup without its table is `ErrFn`; the instance of a receiver this emit does not
     encode is ignored, since instances cover every receiver of the package (EVL-02).
+    [amended by 611]
 
 129. **The syntax contract after the M0 review (MF-7, S-SYN-1 to S-SYN-6).** `FloatLit` is
     `±Coef × 10^Exp` with `Neg` (the folded unary `-`: `-0.0` is negative zero), `Coef ≥ 0` and
@@ -1421,7 +1424,9 @@ Choices made while Louis was away are listed here, each with its reason, so he c
     table or keyed list reached by record fields reads a bare `k` as a key. A dependent value is
     assignable only where the same type function is expected (`E3804`); a ref is assignable to a
     literal union over it. `pairs:` elements follow WIRE §4.1 (a translated `export fn` has a
-    non-finite parameter: not `Bool`, an enum or a ref into a table). `E1903` containment is
+    non-finite parameter: not `Bool`, an enum or a ref into a table). (Amended 2026-12-05: under
+    529 a method that is not a lookup writes no `$` key; a lookup's class is read from its
+    signature.) `E1903` containment is
     transitive (a record holding the input record through fields counts) and covers every type
     written in the package, bodies, aliases and signatures included; paths are counted once per
     record, a cycle reaching the record counting as many. Keyed-list keys written twice (literal
@@ -1531,7 +1536,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
     gives that case no Go type. An optional `Never?` field is omitted (§4.4); a plain `Never`
     reaches the generator only if stage E missed its `E8012`, and is refused. Messages name kinds
     (`Never`, `ref`), never their numbers.
-     [amended by 222, 320, 323]
+     [amended by 222, 320, 323] [amended by 655]
 
 181. **A Float32 -0.0 is `float32(math.Copysign(0, -1))` (amends 123).** `math.Copysign` is a
     `float64`, which a `float32` field, element or value does not accept; the conversion keeps
@@ -1678,7 +1683,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
     because its encoded `$` keys need them (WIRE §5.11, 128), beyond §2.3's own-package wording.
     `E8101` skips TS `types` mode (it emits no values); its other cases land with M6. Reason: no
     finding that `build` could meet and `check` could not, and no error hidden behind another.
-    [amended by 222, 319]
+    [amended by 222, 319] [amended by 655]
 
 195. **The evaluator's resource bounds and details the eval review settled (EVALUATION §3.3,
     §12; STDLIB §4.2).** `E4402`'s 10 000 frames count every live user frame of the invocation,
@@ -2005,7 +2010,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
      group of destinations in `project.canon` is deferred until the repetition shows. CODEGEN
      §2.1, §2.3, §2.8, ERRORS E8004/E8009 rows, GRAMMAR's emit option schema and WIRE §8.1
      synced, with 269.
-     [amended by 439]
+     [amended by 439] [amended by 611, 612]
 
 230. **The edit journal is untrusted input (API.md §2.2, §10.3, O5; ADR-0010).** The journal is
      `.canon/journal/<hex>.json`, the new revision without its scheme prefix (`r1:`; `:` is illegal
@@ -2471,6 +2476,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
      packages" is made precise: in Go, a copy also differs in the import path of its own `rt`
      package (CODEGEN §2.1). Reason: log-2026-09-29 "Multi-destination emits, spec rulings" and
      "review rulings".
+     [amended by 612]
 
 270. **Multi-destination emits as built (CODEGEN.md §2.1, §2.3, §2.8; WIRE.md §8.1; CLI.md §3.10;
      IMPLEMENTATION-PLAN §4.5; follows 229, 269).** Owning-root ancestry is lexical on
@@ -2487,6 +2493,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
      precondition, not a type change, accepted under §4's review rule as 250's additions were (the
      review was the consumer review). Reason: log-2026-09-29 "ME1 rulings on its choices", "ME1
      review".
+     [amended by 611, 612]
 
 271. **`Folds.Reads` and what a fold read (IMPLEMENTATION-PLAN §4.8; EVALUATION.md §2.1; follows
      250, 264).** `func (fs Folds) Reads() []Root`, every constant a folder's folds read, once each,
@@ -2628,6 +2635,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
      decoder), and E8101 covers it as it covers the field. A plain use of another package's row record
      is refused (its `id` is that package's), and a `data` value of another package's record decodes
      through that package's `types`-mode decoder. Reason: T1 review, log-2026-10-02.
+     [amended by 632]
 
 279. **TypeScript general rules after T1 round 5 (CODEGEN.md §2.8, §4.1, §5.4; GRAMMAR.md §8
      `@ts(bigint)`; ERRORS.md E8101).** Round 5's findings sat beside round 4's fixes, so four rules
@@ -2934,7 +2942,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
      `$` keys, no step cost); the stage-E walk skips values stage B verified, as 283's does, and
      names the field (not a path) in E8102; these checks apply only where `emit text` writes the
      file.
-     [amended by 327, 336]
+     [amended by 327, 336] [amended by 611]
 
 ## 2026-10-05 — Emberfall showcase findings (meta/handoff/2026-10-05-showcase-issues-prompt.md)
 
@@ -3055,7 +3063,7 @@ Choices made while Louis was away are listed here, each with its reason, so he c
      (DECISIONS 305); `E8013` no longer points at a mode that fails. Owed for v0.2: those modes and
      the ref-driven dependent values. Reason: Louis, audit: Canon accepted programs its generators
      refused; the cross-package case forced copied types (Emberfall), the rest have no user yet.
-     [amended by 323]
+     [amended by 323] [amended by 611]
 
 321. **Louis's calls on the audit.** Entry-level isolation of a poisoned table (309) comes after
      v0.1; the source-only edit path stays until then. `past` (304) is frozen as built: no
@@ -3515,6 +3523,7 @@ round 2", "PS1 review", "PS2 round 2"):
      2026-10-05), so F3's "E8005 names its way out" is closed by this text. Reason: a package
      holding two tables of one record could not emit types (website H-14 #4; Sovereign's port,
      several `table Constant` lets).
+     [amended by 619]
 
 349. **A value code needs at compile time is a `const` (CODEGEN.md §2.2; SPEC §4.1).** `types`
      mode writes no `let` value (§2.2); a number a reader needs in code is declared `const`, and a
@@ -3540,6 +3549,7 @@ round 2", "PS1 review", "PS2 round 2"):
      loader APIs and cannot work in `types` mode, which holds no values. Reason: a file keying its
      payload by a looked-up kind could not be decoded in any target (website H-14 #4; handoff
      2026-10-08 §4).
+     [amended by 636]
 
 351. **Unique staging names (API.md §2.2, N10; CLI.md §3.4, §3.6; CODEGEN.md §2.9; amends 230).**
      Every file a run of `canon build` or `canon fmt` writes or sets aside is staged under
@@ -4088,7 +4098,7 @@ round 2", "PS1 review", "PS2 round 2"):
      `cppDefine`. Aliases and expression defines are constants. Table keys are not defines (a
      position is no id; a named number is a `const`). Reason: a define header holds named
      numbers that are not enum members.
-     [amended by 443]
+     [amended by 443] [amended by 619]
 
 391. **`push_macro` covers every define a generated file can meet (CODEGEN.md §7.9).** Each
      generated C++ file wraps every identifier it writes that a defines file of its package or
@@ -4303,6 +4313,7 @@ round 2", "PS1 review", "PS2 round 2"):
      side is a `load(…)` is `ErrNotEditable` reason `layer`. R6's cause for a constant includes its
      fold's findings. J13/J14 through a ref stay open, a view-model format choice. Reason: DECISIONS
      "Still open" (log-2026-09-29, -10-05).
+     (Its open item, J13/J14 through a ref, is closed by 648.)
 
 412. **A default that folds to a constant is checked as its literal (TYPES.md §7.3, §7.4).** A
      record or case field's default that is a constant expression is folded in phase 2 and judged
@@ -4340,7 +4351,7 @@ round 2", "PS1 review", "PS2 round 2"):
      and the TypeScript helper block (§8.2) stay verbatim and are pinned to their files by tests.
      Reason: §6.3 had drifted by 12 functions and §7.5 held 213 of 1,466 lines; the runtimes grow
      every version.
-     [amended by 436]
+     [amended by 436] [amended by 626]
 
 416. **A failed rollback is a kept journal; edit errors name display paths (API.md O5, N11;
      DECISIONS 201).** Every error an edit's commit, its rollback, `Recover` and `Settle` return
@@ -4461,7 +4472,7 @@ round 2", "PS1 review", "PS2 round 2"):
      generated name. Reason: a refused mode hid type clashes that hold in every mode, reported a
      let/const clash only one mode has, and some messages named a generated container or an
      unqualified value.
-     [amended by 569]
+     [amended by 569] [amended by 612]
 
 430. **An enum's strings are written once (CODEGEN.md §2.7, §3.5, §5.2, §5.3, §7.1; amends 383,
      393).** A generated enum holds one table of its Canon names and, only when one differs from its
@@ -4490,6 +4501,7 @@ round 2", "PS1 review", "PS2 round 2"):
      414,000 → 245,000 lines and 16.4 → 7.5 MB of `.gen.cpp`, 40.7 → 31.3 MB of Go,
      `text/vocab.gen.cpp` 4.56 → 1.00 MB, g++ 3.1 → 1.7 s on it. (Amended 2026-11-04 at the v0.3
      spec sync: `k<E>Retired`, `k<E>Codes`, `k<E>CodeAt`.)
+     [amended by 620]
 431. **The C++ JSON runtime reads a file in one pass (CODEGEN.md §7.5; WIRE.md §3.1; extends 361).**
      `ParseTextFile` and `ParseDataFile` read a text with one nlohmann SAX pass (`StrictCheck` given
      a document) that checks the byte rules, builds the document and records the Float32 tokens and
@@ -4516,6 +4528,7 @@ round 2", "PS1 review", "PS2 round 2"):
      (323, 401). Reason: every baked `Build` copied and sorted its container keys on first use,
      though the generator knows them. (Amended 2026-11-04 at the v0.3 spec sync: the detail tables
      replace function-local arrays.)
+     [amended by 619, 623]
 433. **Top-level TypeScript values are built by calls a bundler can drop (CODEGEN.md §2.5 T22, §5.2,
      §8.1, §8.3; SPEC §15.4).** Every `Object.freeze`, `canonFreeze`, `canonList`, `canonTable`,
      `canonIndex`, `new CanonMap` and `new Map` that builds a module-level value is preceded by
@@ -4554,6 +4567,7 @@ round 2", "PS1 review", "PS2 round 2"):
      was keyed by version while the text changed within `rt_v1` (v0.2.0 changed `Decoder::PathOf`),
      so a stale copy silently shadowed a newer one in a translation unit and two copies in one
      binary broke the one-definition rule.
+     [amended by 626]
 437. **C++ `Decode` takes an `nlohmann::ordered_json` too (CODEGEN.md §5.13, §7.5; amends 290,
      384).** Every public `Decode` of a C++ `types` emit gains `static std::optional<T> Decode(const
      nlohmann::ordered_json& v, std::string& error)`, a call of the runtime's
@@ -4819,6 +4833,7 @@ round 2", "PS1 review", "PS2 round 2"):
      internal error on an entry Set, and inactive edits that broke a dependent type once active.
      (Amended 2026-11-04 at the v0.3 spec-sync review: the inactive-layer limits of 273; the literal
      way out first; the no-layer way out for `layer` only; EDIT-LAYERPARITY's inactive limits.)
+     (Amended by 591.)
 
 463. **An edit's re-check also covers every declared layer the session does not apply (API.md E17a,
      E18, E19, F7, F11; amends 273).** Besides the session's own re-check, for each layer L that the
@@ -5457,6 +5472,7 @@ round 2", "PS1 review", "PS2 round 2"):
      rewritten by `Rename` but not listed by `Refs`; a key token naming a let, parameter, local or
      field in scope was matched on its text, so a rename silently retargeted it; and Graph placed an
      amended first place's untouched entries at a copy's place.
+     (Amended by 651: the known limit is kept without a version.)
 
 495. **Step 1 comes first for a ref whose target's keys are known statically; a name step 1 does not
      take is judged by scope, and a ref is never named by a value's name (TYPES.md §3.3, §3.4, §4.1,
@@ -5764,6 +5780,7 @@ round 2", "PS1 review", "PS2 round 2"):
      (Amended 2026-11-16: its second known limit is closed by 574: an entry a layer line replaced
      in place also stands for the entry it replaced, so `Refs` lists such a read, as 489 and this
      item require.)
+     [amended by 652]
 
 507. **Stage C walks a shared value once (EVALUATION.md §8.1, §12.1; extends 504's own-place
      rule).** A value held at several places is traversed once in stage C: a record by instance
@@ -5815,6 +5832,7 @@ round 2", "PS1 review", "PS2 round 2"):
      encode alike) and an inverse form that differed from the valued path.
      (Amended 2026-11-15: its known limits are ruled by 562.)
      (Amended 2026-11-16: its known limits are ruled by 562.)
+     (Amended by 591.)
 
 509. **Stage B verifies a shared value once where its place changes nothing (EVALUATION.md §5,
      §12.1, §14; extends 504 and 507; amends 195).** In the walk of one verified value, a
@@ -5842,6 +5860,7 @@ round 2", "PS1 review", "PS2 round 2"):
      cost 2^depth in stage B (depth 20: 1.6 s, doubling per level). Review round 1: keying on
      the per-visit env and the holder left `{a: [w], b: [w]}` exponential and made its memory
      exponential.
+     (Amended by 651: the known limit is kept without a version.)
 
 510. **An amended copy of an entry held outside its collection is a record of its own, and an
      element assignment passes on no identity (EVALUATION.md §4.1, §4.2, §9.3; TYPES.md §6.3,
@@ -5938,6 +5957,7 @@ round 2", "PS1 review", "PS2 round 2"):
      a `Float32` leaf, rebuilt at every place, unshared the tree (depth 20: 7.5 s, 1.57 GB
      RSS). Review: a reused visit must not hide the second place of an invalid value, nor drop
      an invalid mark a sibling set since that visit.
+     (Amended by 651: the known limit is kept without a version.)
 
 514. **A layer file whose amendments name a broken declaration is broken; the let it amends is
      no such name (TYPES.md §1; EVALUATION.md §1, §7.2, §9.1; API.md R6, R7, R15; follows 185,
@@ -6070,6 +6090,7 @@ round 2", "PS1 review", "PS2 round 2"):
      Reason: the evaluator has `match` and every target has an exact `switch`; expanding `_`
      into labels would write thousands of labels for a wide id enum, and folding the last arm
      into `default` would silently accept a caller's cast.
+     [amended by 653]
 
 521. **`var`, assignment and typed locals in translated functions (CONFORMANCE.md §2.2;
      CODEGEN.md §5.10, §9).** A translated function may declare `var x = e` and `var x: T = e`,
@@ -6553,6 +6574,7 @@ round 2", "PS1 review", "PS2 round 2"):
      false `E3003` before v0.4. This replaces 516's known limit. Reason: v0.3 run (CHECK-E2102CASCADE review): `if
      reward is itme { total += reward.count }` reported `E3003 … has no field count`, with the
      hint to narrow, under a condition some reading narrows.
+     (Extended by 603.)
 
 556. **A broken layer's errors outside its amend blocks are its roots' cause (API.md R6; amends
      514).** R6 reads a broken active layer file whole: a root it amends takes as its cause
@@ -6675,6 +6697,7 @@ round 2", "PS1 review", "PS2 round 2"):
 567. **A `ref` reads a let path through applied record fields (TYPES.md §10.2; amends 481).**
      Reason: v0.3 run (CHECK-PARENKEYS): `h.sub.subs.keys()` inferred a type no public `let`
      could write (`E3504`).
+     [amended by 661]
 
 568. **Compiler 0.4 reads language 0.2, and only it** (SPEC §3.1; GRAMMAR.md §7.1; CLI.md
      §3.14; VIEWMODEL.md; ERRORS.md E1001; amends 422, 452).
@@ -6689,6 +6712,7 @@ round 2", "PS1 review", "PS2 round 2"):
      view model's `language`, the manifest and `canon version` say `0.2`.
 
      Reason: SPEC §3.1 forbids reinterpreting older code. Sovereign edits one line.
+     [amended by 617]
 
 569. **`emit cpp { mode: defines }` writes only the package's defines header (CODEGEN.md
      §2.1-§2.4, §2.8, §3.5, §5.14, §7.9; CONFORMANCE.md §2.1; ERRORS.md E8004, E8005, E8009;
@@ -6711,6 +6735,7 @@ round 2", "PS1 review", "PS2 round 2"):
      4,265-line baked module only for two defines headers; a `@text` fn printing them would
      hand-roll a generator outside the guard; an importer would include a header nobody writes;
      and a defines emit alone in its directory left its old runtime headers unflagged.
+     [amended by 612, 619, 672]
 
 570. **A `@files` segment may name a method of the entry, which reads only the entry; every
      segment's type is one a path holds; a `Remove` whose Undo its template could not place is
@@ -6765,6 +6790,7 @@ round 2", "PS1 review", "PS2 round 2"):
      `Remove` of an entry whose template field is `none` applied and returned an Undo its own
      `AddEntry` refused, that a `Float` field template passed `canon check`, and that a Draft
      `Remove` was refused for its Undo (ADR-0027 §26.2).
+     [amended by 673]
 
 571. **A refused function gets no `E9008` (CONFORMANCE.md §6.1, §6.5; ERRORS.md E9008; amends
      528; follows 523).** A translated method, or a function with a structured parameter, that
@@ -6773,6 +6799,7 @@ round 2", "PS1 review", "PS2 round 2"):
      (v0.4 run, CONFORM-REFUSED): once `conform` skipped refused functions, a refused method no
      test calls lost the `E9008` it used to report beside its `E9001`; the finding was a
      cascade, with no conformance test to feed, as `E9006`'s early return already was.
+     (Extended by 579.)
 
 572. **A numeric type parameter binds to the join of its arguments' own types, and an operand's
      floats keep their own width (STDLIB.md §1.1; TYPES.md §5.1, §12.2; amends 534's binding
@@ -7081,6 +7108,7 @@ round 2", "PS1 review", "PS2 round 2"):
      is judged and given on a request without `AllowErrors` too, and a Draft's (judged without it), whenever the
      same op without the edit layer passes everything `Edit` judges, E22's Undo check included with
      `AllowErrors`; only an `Apply` with no workspace keeps the `AllowErrors`-only rule. W5.)
+     (Amended by 601.)
 
 592. **The `[T]` row's copies are bounded; test lists, numeric `T` and `E9008` `param`
      (CONFORMANCE.md §6.1, §6.2; ERRORS.md E9008; follows 526, 528, 542).** The lists of
@@ -7205,6 +7233,7 @@ round 2", "PS1 review", "PS2 round 2"):
      skipped, so results and errors stay the evaluator's. No new diagnostic, no language change.
      Reason (v0.4 run, GEN-TAUTOLOGY): the formula fuzzer met valid sources whose Go failed vet and
      whose C++ failed `-Werror`; a checker warning would have left the build writing that code.
+     [amended by 670]
 
 603. **A `match` arm naming no case narrows as `is` does (TYPES.md §6.6; extends 555).** A `match`
      arm whose single pattern is a name that is no case of the variant it matches (`E3603`; a `none`
@@ -7213,3 +7242,939 @@ round 2", "PS1 review", "PS2 round 2"):
      a field some case declares is no `E3003` there, one no case declares still is. Reason (v0.4
      release, progen-nightly): the typo `zzNope => v.radius` gave `E3603` and a cascading `E3003`,
      the mistake 555 already silenced for `is` (TYPES.md §1, DECISIONS 171: one finding per mistake).
+
+604. **Canon data has one binary encoding, `canon-bin/1` (BINARY.md; extends WIRE.md §12).** Rows,
+     not columns; strings in place (a varint length, then UTF-8), never in a table; integers as
+     varints, zigzag when signed; floats in IEEE bits, little-endian; a record's optional and Bool
+     fields in a leading bit area; members, cases and dependent arms as ordinals; refs as keys, a
+     ref into a coded table as its code (609). A value is one file `<value>.cbin`: a head (24-byte
+     header, `$schema`, a directory with a CRC-32C per chunk, the key column and its sorted order,
+     retired bits, the package functions of the file that carries them, a head CRC) and chunks of
+     exactly 256 rows, byte ranges of that file, each self-contained, every section 8-aligned. A
+     reader follows BINARY.md §6's one order of checks and validates a whole chunk before returning
+     a row from it. One value has one byte sequence; a reader refuses every other. No option: no
+     chunk size, no compression, no string table. Reason: measured on Sovereign's 327 data-mode
+     values (43.3 MB of data-wire JSON): 9.40 MB; a columnar layout saves 1.6% raw and 9% per-chunk
+     gzip but loses per-row reads and doubles what a checked decoder must check; a sorted string
+     table saves 3.4% raw and costs 26% gzip, a first-reference table saves 9% and costs 11%, both
+     with three more canonical rules; fixed widths cost 7%. Refuses the roadmap's string table and
+     widths from refinements (FINGERPRINT.md §5 leaves refinements out of the hash; readers check
+     them after decoding, CODEGEN.md §5.15).
+     [amended by 610]
+
+605. **A binary data file carries its JSON file's `$schema`, compared byte for byte; there is no
+     second fingerprint (FINGERPRINT.md §1, §6; extends 118, 128; holds under canon-fp v2, whose id
+     block covers every code the encoding writes).** `canon-fp v2` covers every fact the encoding
+     reads; what it leaves out the encoding never reads: defaults are written, an integer lookup's
+     domain is written, the keys of a table that is not coded and retired flags are data. Readers
+     and `canon decode` compare `ir.Value.Schema`; there is no binary-only identifier. The file of
+     the package's `$fns` carrier (611), whose identifier covers the package's stored functions, and
+     no other, carries them (BINARY.md §5.7). A JSON-only change (a wire name) also refuses an
+     unchanged binary file: accepted, for one identity per shape and one comparison. Reason: a
+     second hash would be a second spec, a second set of vectors and a second way to be wrong, to
+     save a rebuild.
+
+606. **A dependent value carries its discriminant's member ordinal in binary (BINARY.md §4.11;
+     extends 350).** The arm follows it. Readers take the arm from it and refuse an ordinal that a
+     discriminant inside the same record disagrees with (636); the reference decoder parses without
+     evaluating. The encoder computes the member as the verifier does (internal/verify/ dependent.go
+     `selected`): the discriminant source (an earlier field, a record parameter, a map key) followed
+     along its path through records and refs. Stage E gives it the entries:
+     `ir.Package.Entry func(*value.Ref) *value.Record`, resolving a ref against the build's settled
+     values (IMPLEMENTATION-PLAN §4.5, additive, under its review rule). Proven on Sovereign: 3,732
+     dependent values, every member computed, every arm fitting its value. Reason: a value without
+     it can be read under the wrong arm without a failure when two arms share a shape (Sovereign's
+     items hold thousands of such values), and a 350 table baked at build time can disagree with
+     data rebuilt later.
+
+607. **The binary encoding has four limits, refused at build time (E8155) and by readers (BINARY.md
+     §7; extends 355).** A file is at most 1 GiB; a collection and a file's rows at most 16,777,215
+     elements; nesting at most 512 levels, as the JSON wire's (WIRE.md §3.1); a `$schema` at most
+     486 bytes, so that a file's marker lies in its first 512 bytes (BINARY.md §9). `canon check`
+     and `canon build` report the count, depth and schema limits alike, from the values an
+     `emit bin` selects; only `canon build`, which encodes, reports the file size (as E8001 waits
+     for the write). A list of a zero-size record has no binary form (E8151 `zeroSize`, a stage E
+     rule): readers bound a count by the bytes left, which an element of no byte would defeat.
+     Reason: a reader's work and memory must be bounded by the bytes it was given, on hostile files
+     included.
+
+608. **`canon-bin/N` versions the binary encoding apart from `canon-fp` (BINARY.md §10;
+     IMPLEMENTATION-PLAN §9; CLI.md `canon version`, which prints `canon-bin/1` after
+     `canon-fp v2`).** A compiler writes one version and its readers refuse every other, before the
+     schema. A change to the bytes of an unchanged shape bumps N; a new fingerprint version changes
+     every `$schema` and so refuses binary files too. Reason: the shape and its encoding change for
+     different reasons; tying them would refuse every JSON file for a binary change.
+
+609. **In binary, a coded table's identity is its code (BINARY.md §4.9, §5.5, §6, §8; follows 619,
+     621).** A ref into a coded table is the entry's code (svarint for a signed code type, else
+     uvarint), wherever the ref stands; a top-level coded table's key column holds the codes (i64)
+     and its order sorts them; no key of a coded table is in the file: readers take keys from the
+     generated id, which canon-fp v2's id block makes equal to the writer's. A coded table's row
+     keeps its code field, as a keyed list's row keeps its key field, and readers check both agree:
+     one record encoding everywhere. A coded table's file has exactly one row per member. Readers
+     refuse a code no member holds, a repeated code, codes not increasing along the order, and a row
+     count other than the member count. A table inside a value is never coded (E6003); a `local`
+     coded table has no generated id, prints `table(T)` and `ref(String)`, and is written as a table
+     that is not coded. Reason: the code is the identity the program holds and the lock fixes; a key
+     in the file would be a second copy that could disagree.
+
+610. **Five canonical-form rules added to the binary encoding (BINARY.md §4.1, §4.7, §4.12, §5.2,
+     §6.3, §8; amends 604).** A present element of [Bool?] is one byte; a ref lookup domain's keys
+     increase strictly and equal the reader's domain; an integer domain fits its parameter and
+     equals the reader's; flag bit 0 is set exactly on the `$fns` carrier's file; a literal-union
+     base equal to a literal is refused. Reason: each left two byte sequences for one value, or a
+     reading a builder could choose (the prototype readers of v0.5's planning).
+
+611. **`emit bin` writes each value's binary data file, and `data` mode reads only it (SPEC
+     §14.1-§14.4; CODEGEN.md §2.1-§2.3, §5.9, §5.11; WIRE.md §6.2, §8.1, §8.6; GRAMMAR.md §5, §7.1;
+     ERRORS.md E7007, E8002, E8009, E8151, E8153; amends 118, 128, 229, 270, 308, 320).**
+     `emit bin { out, values }` writes `<out>/<value>.cbin`, one file per value in BINARY.md's
+     encoding, its chunks byte ranges of it; `out` is a directory or a list of copies, an entry
+     ending in `.cbin` is `E8009` `binFile`, and a package has one `emit bin`. Every value a
+     `data`-mode code emit selects, and each `@reload` value, must be written by it (`E8153`
+     `notWritten`, `reload`; `fileName` and `directory` retired). Go, C++ and TypeScript `data`
+     readers read only that file: their JSON data loaders are removed, TypeScript's `parse<V>` and
+     `decode<V>` of `data` mode with them, and `types` mode keeps its JSON decoders. `emit json`
+     stays, unchanged, as Canon's JSON export. The binary file carries the `$schema` of the value's
+     JSON file; the package's `$fns` are carried by one value's files, the first value of its
+     `emit json`, else of its `emit bin` (`ir.Package.FnsValue`). `embedded` mode's data becomes the
+     binary file (Go and C++ `embedded` stay `E8019` `unbuilt`). `load` refuses a `.cbin` whatever
+     its options (`E7007` `binaryData`); a `@text` result has no binary form; a `data` emit keeps
+     today's refusals, package functions included (`E8013`). The fns go to the fingerprint of
+     `FnsValue` (amends 118), `$schema` is stage E's and binds `gen/json` and `gen/bin` alike, a
+     package with `emit bin` alone included (amends 128), and `E8153` is judged per copy of the bin
+     emit (amends 270). Reason: roadmap §6 asks one binary encoding for `data` mode under one
+     fingerprint for three targets; a `format:` option would spell one meaning twice (319) and fail
+     silently when forgotten; a code emit writing its own data file would tie the data's deploy
+     place to the code's; no Sovereign emit uses `data`, `embedded` or `json` (0 of 482).
+
+612. **A package may declare several `go`, `cpp` or `ts` emits, so a copy chooses its own mode
+     (CODEGEN.md §2.1, §2.8, §3.5, §7.9; SPEC §14.1, §14.6; IMPLEMENTATION-PLAN §4.5, §4.7;
+     ERRORS.md E8002, E8004; amends 229, 269, 270, 429, 569).** Each such emit has its own options,
+     and its `out` entries are copies. Across all emits of one code target: no two copies of two
+     different emits share an owning root (`E8002` `root`; two copies of one emit are `E8009`
+     `outRoot`'s alone); two emits differ in an option other than `out`, compared once defaulted
+     (mode, values as a set, Go package, C++ namespace, `open` names as a set; `E8002` `options`);
+     two cpp emits outside `defines` mode have different namespaces (`E8002` `namespace`: a program
+     linking both would hold two definitions of one C++ class, which no tool reports). The rules
+     apply in that order, and an emit one refuses is compared with no other emit by the later ones;
+     an emit `E8002` refuses is left out of stage E (`check.Info.RefusedEmits`). `json`, `bin`,
+     `view` and `text` keep one emit per package (`E8002` `once`, `view`). A copy of an importer
+     uses its imports' copy under its own root, or their only copy, whatever emit it belongs to.
+     Every rule about a package's emit of a target judges each of its emits, identical findings
+     being one; a rule reading an import's emit reads the copy resolved for the judged copy. The C++
+     names of a namespace are judged across every cpp emit declaring it, and a package writes
+     defines when any of its cpp emits writes code or defines. Reason: roadmap §6, a service keeps
+     `baked` while a browser takes `data`; the copy machinery already resolves per root (probe: Go,
+     C++ and TS compile clean in both roots); stage E read only the first emit of a target, so a
+     second emit's name clash reached `build` as an internal error.
+
+613. **A binary data file is one output per value, owned by its marker (WIRE.md §8.6, §11;
+     CODEGEN.md §2.4; BINARY.md §9; IMPLEMENTATION-PLAN §10; extends 336, 356).**
+     `<out>/<value>.cbin` opens with the format's magic, its version and the value's schema
+     identifier, within its first 512 bytes; `canon build` overwrites a `.cbin` only with that
+     marker (`E8001`), never adopts one, and a marked `.cbin` no emit writes is a stray (`E8029`,
+     `W8030`), never deleted. `canon.outputs` stays text-only, so a `bin` copy may lie under a
+     consumer root, which `--only-root` writes. For `E8152` and `E8026` a value's file is one output
+     whose name is known without encoding. Binary files are exempt from the UTF-8 and LF rules, and
+     repositories mark `*.cbin binary`. The extension is one constant, `types.BinaryDataExt`.
+     Reason: consumer roots, where browser data goes, are never in `canon.outputs`, which refuses
+     text copies there (343); a marker proves ownership as a JSON file's `$schema` does; one file
+     per value keeps collisions and strays as simple as JSON's, and `check` never encodes (355).
+
+614. **Every output line of a JSON build report carries its SHA-256 (CLI.md §3.4, §6.6; API.md
+     §13.1; IMPLEMENTATION-PLAN §8.1).** `{"output":{…,"status":…,"sha256":…}}`, the lowercase hex
+     SHA-256 of the bytes the build writes, keeps or would write, for every target and status,
+     consumer roots under `--only-root` included, omitted for a removal; `api.Output.SHA256`. No
+     manifest file is written; content-hashed names and the splitting of a file by its chunks stay
+     the deploy step's. Reason: roadmap §6 ("every output is listed with its SHA-256"; handoff L5);
+     hashing all 186 outputs (35 MB) of Sovereign's build costs 0.03 CPU-s; a manifest file per
+     package or directory would churn on every compiler upgrade or collide (326).
+
+615. **`canon decode <file> [packages…]` prints a binary data file as the JSON document `emit json`
+     writes (CLI.md §3.20; API.md §13.3; ERRORS.md E8154).** It checks the selection as
+     `canon check` does, matches the file's identifier among the values the selection's `emit bin`
+     writes (`E8154` `noValue` for none), checks the whole file as a Go or C++ reader does, with the
+     reader's `E8154` variant and text on a refusal, and prints the WIRE.md §8.2 document of the
+     value, `$fns` included when the file carries them. Exit 0, 1, 2 or 3. `canon explain`, the
+     language server, edits, the view model, `canon test` and `canon graph` are unchanged. Reason:
+     agents edit sources and people read text (274); binary data needs one reader that is not
+     generated code, and it is the oracle the generated readers and the JSON goldens are compared
+     with.
+
+616. **The binary encoding lives in `internal/binwire`, the `emit bin` generator in
+     `internal/gen/bin`, both of the IR role (IMPLEMENTATION-PLAN §3, §4.5, §5.1, §7.1, §12.4).**
+     `binwire` holds the bit plan (`Plan`), the encoder, the checked reference decoder and its
+     verdict, the canonical dump (`DumpValue`, `DumpNode`), the golden listing (`Listing`), the
+     marker reader and the limit walk (`Limits`); the three generators read its `Plan` and
+     constants; `gen/bin` consumes `ir` and `binwire` only, the `$` method index being
+     `ir.DataMethods`. `ir.TargetBin` and `ir.Package.FnsValue` are added (§4 review rule). Build
+     judges every limit but the file size after stage E, without encoding, so `canon check` reports
+     them; phase 8 encodes once per build, never in `check`. A `.cbin` golden has a generated
+     `.dump` companion that reviewers read, and decodes to the JSON golden of the same value.
+     Reason: one bit plan in one place keeps the encoder, the decoder and three readers in step;
+     goldens are generated and their diff read (DOCTRINE §4), and a byte diff cannot be read.
+
+617. **v0.5's binary surface changes no existing source's meaning: the language stays
+     `canon: "0.2"`, and `canon version` names the binary format (SPEC §3.1; CLI.md §3.14; API.md
+     §14; amends 568; applies 422, 452).** `emit bin` and several code emits per target are additive
+     (they were `E8003` and `E8002`). An existing `data`-mode source is refused (`E8153`, naming
+     `emit bin`), never reinterpreted. `canon version` prints
+     `formats canon-fp v2, canon-bin/1, canon-vm/1, canon.lock v1`; `VersionInfo.Binary` and the
+     JSON key `"binary"` give `canon-bin/1`. Reason: 422's rule.
+
+618. **Generated binary readers share one contract (CODEGEN.md §5.9 R1-R7, §5.11).** A from-bytes
+     entry with no I/O in every target, and Go and C++ `Load<V>(path)` reading the whole file, never
+     a mapping; TypeScript never reads a file and asks its caller for byte ranges. The head is
+     checked at open in BINARY.md §6's order, the schema identifier against `ir.Value.Schema` byte
+     for byte. Go and C++ check every chunk, build every row and resolve refs before `Open` returns
+     an immutable container whose getters cannot fail, and keep no byte of the input; TypeScript
+     checks a chunk whole and builds its rows at attach or first read, keeps them, keeps the bytes
+     it was given, and alone has partial tables, a read of a chunk not held throwing an `Error`
+     naming it. Refusals are values in each target's idiom, with `E8154`'s texts. Each reader's
+     verdict equals `binwire.Verdict` in its mode with its held set: for the same mode and the same
+     held set, every target and `canon decode` accept and refuse the same bytes with the same first
+     failure and text. A reader given a path refuses a file past 2^30 bytes (`length`) before
+     reading it. Go and C++ snapshots load their `@reload` values under the same rules, in one
+     order: each file read and head-checked in turn, in the values' declaration order, stopping at
+     the first failure (I/O or head), then each file's rows in that order, each ref checked against
+     its target's key column as it is read; TypeScript reads a `@reload` value with `open<V>`.
+     `types` mode keeps its JSON decoders; `embedded`, once built, reads the same binary file whole.
+     Reason: three readers and `canon decode` must accept and refuse exactly the same bytes, for the
+     same mode and the same set of held ids; a lazy getter in Go or C++ would turn a refinement
+     narrowed under an unchanged `$schema` into a failure inside a getter, and eager costs 2-3 ms
+     for the largest real table (robustness before speed).
+     [amended by 622, 627]
+
+619. **A stable table whose record has a `@stable` integer field is a coded table, and its id
+     carries each entry's code in every target and mode (LOCK.md §1, §7; TYPES.md §9.3; GRAMMAR.md
+     §8.3; CODEGEN.md §2.1, §3.3, §5.2, §5.3, §5.6, §5.8, §5.9, §7.9, §8.2; WIRE.md §5.9; SPEC
+     §14.2; ERRORS.md E6003, E8009, E8012; IMPLEMENTATION-PLAN §4.2, §4.5; follows 319, 379, 395,
+     402; extends 339, 362, 369, 413; amends 348, 390, 432, 569).** The element record of a stable
+     table has at most one `@stable` integer field (`E6003` `codes`; the way out is a stable table
+     of its own for a second number). The coded id is closed and the same in `baked`, `embedded`,
+     `data` and `types` mode:
+
+     - Go: an opaque `struct{ position }` with `Code`, `<Rec>IDFromCode`, `<Rec>IDCount` and the
+       members lists.
+     - C++: an `enum class` whose underlying value is the code, with `<Rec>IdFromCode`,
+       `detail::<Rec>IdOrdinalOfCode`, `ToPosition` and the members arrays.
+     - TypeScript: the key union with `<Rec>IdCodes` and `<rec>IdFromCode`, every construction
+       tree-shakable (433).
+
+     `types` mode may open it with `open: [<let>]` (an open `@codes` enum's shapes); a table without
+     codes there is `E8009` `openTable`. Every container mode has `Get(id)`, and `FindBy<code>` is
+     `Get` of `FromCode`. A data container's reader refuses a code no member holds, a repeated code,
+     a member with no row and a row whose code field differs from its key (609). A ref into a coded
+     table is held as its id in every mode (its owner's emit for the target is required, `E8004`),
+     sorted by code in C++ lookup and branch tables. Two coded tables of one record, or a coded
+     table and a `table` field of its record, are `E8005` `idType` in every mode. A coded table's id
+     has its members in every mode, not only `baked` and `embedded` (extends 413). A literal union
+     over a coded ref stays its key. An empty coded table has an id with no member. `@stable` values
+     are unique in every file `canon build` writes (LOCK §1, `E3102`); a reader checks repeats only
+     for a coded table's codes, and for any other `@stable` field `FindBy<F>` gives the first row in
+     file order, in every target (a file `canon build` did not write). `@cpp(defines:)` on its `let`
+     writes each entry's code in code order (`E8012` `definesTable` elsewhere). The JSON wire is
+     unchanged (refs and `$id` are keys); the binary encoding writes the code (609). The id set
+     joins the fingerprint (621). A `local` coded table has no id: its refs are keys. Canon source
+     is unchanged, so the language version stays (422, 568).
+
+     Reason (handoff 2026-10-12 N2): a stored id with data was declared twice. Resource has 10
+     `@codes` enums bound to rows by checks, 18 "has no row" checks, 197 uses of
+     `LiveItem`/`LiveMover`, and a hand-written C++ `NameFxId` beside `ui.namefx.styles`. All 3 of
+     Resource's 13 stable tables that carry a `@stable` integer mean exactly "the entry's permanent
+     number".
+
+     Rejected:
+     - An explicit marker: a second spelling of what an integer `@stable` already says.
+     - "Exactly one, else positional": adding a field would silently turn C++ codes back into
+       positions.
+     - A Go integer type: untyped constants compile where an id is expected.
+     - Open-by-data ids in `data` mode: arrays sized by the build would overflow, and keys from
+       other packages would have no code.
+     - Refs written as codes in JSON: a new wire form, two forms for one meaning.
+
+620. **A code finds its member's position in one of three ways, the same for closed `@codes` enums
+     and coded ids, in Go and C++ (CODEGEN.md §5.2; amends 430; extends 402).**
+
+     - Offset, when every code is the first plus its position.
+     - A direct table, when the span is at most 8 × the members and at most 1,048,576 (a hole holds
+       the member count).
+     - A binary search of the sorted codes otherwise.
+
+     Every subtraction is in `uint64`. C++ `detail::<E>OrdinalOfCode` holds the strategy,
+     `detail::<E>Ordinal` and `ToPosition` read it. TypeScript's `@codes` enums, opened ones
+     included, and coded ids get `<x>FromCode`, reading a `Map` built once from `<X>Codes`
+     (`canonFromCode`). Opened enums keep their tables. Answers and the other APIs are unchanged.
+
+     Reason (N2 measurements): ItemId's 7,761 codes over a span of 40,483 take 0.21 ns per lookup
+     direct against 17-23 ns searched, for +34 KB of rodata. TextId (span 1.48 × its members) is 14
+     KB smaller and about 250× faster direct. Over Resource's 27 id families, 8N gives O(1) to 22
+     for 11% more index bytes than all-search. Always-direct was refused: MusicId's span is 68× its
+     member count.
+
+621. **A coded table's ids are schema: `canon-fp v2` writes an `id` block (`id codes=<type>`, one
+     `member "<key>" code=<n>` per entry in ascending code order, retired included) for the table
+     (`table(T,@N)`) and every ref into it (`ref(@N)`), wherever the ref stands (FINGERPRINT.md
+     §2-§8; SPEC §14.4; WIRE.md §12; IMPLEMENTATION-PLAN §9; DOCTRINE §7; follows 619; amends 118:
+     the vector test reads twelve vectors; ships in compiler 0.5 with `canon-bin/1`).** The id block
+     is numbered once per table, at its first meeting in the pre-order walk. A `local` coded table
+     prints `table(T)` and `ref(String)`. For a shape that reaches no coded table the v2 text is the
+     v1 text with its first line changed; every `$schema` changes once. A fingerprint version may
+     change in a minor release while the compiler major is 0 (FINGERPRINT §6). Adding an entry to a
+     coded table changes the hash, as an enum member does; retiring one does not; entry order never
+     enters it (379).
+
+     Reason: the program's coded ids decide how a key or a code decodes, which FINGERPRINT §1 says
+     the hash covers; a stale program then refuses a newer file at `$schema` instead of meeting an
+     unknown key or code mid-file, and the binary encoding, which writes codes and no keys, reads
+     nothing the hash leaves out (605).
+
+622. **C++ reads binary data whole at Open and keeps none of its bytes (CODEGEN.md §2.11, §5.9,
+     §5.11, §7.6; follows 618 as B1 amends its R3, R5 and R6 for C++; 634, 635; extends 435 with
+     `Read<T><N>` parts).** `<C>::Open(data, size, error)` checks the head, then every chunk in
+     BINARY.md §6's order, reads every row into its record, sets the value's refs and returns an
+     immutable `shared_ptr<const C>`; `Load(path, error)` reads the whole file with `fopen`/`fread`
+     and reads it as Open does; nothing is mapped, nothing is lazy, nothing is locked. The caller
+     may free the bytes once Open returns. Every refusal is E8154's text for the first failure,
+     `<value>.cbin` or the path as its file. Nothing is sized by a count before its bytes are proved
+     present, a file of n bytes allocates at most n × S (S generated per value type), and repeats
+     are found by sorting. A snapshot checks every head first, then every file's rows, as Go does.
+     Reason: measured on Sovereign's `items` (7,696 rows): Open and every field 2.0 ms CPU against
+     294 ms for the JSON parse; a lazy variant (`call_once` per chunk) opened no faster (1.72-1.92
+     ms against 1.86-1.96, since validation decodes every row), read every field 1.7x slower, made
+     each `At` 2.3-4.6 ns, kept the bytes and needed an abort for a re-read that cannot fail; lazy
+     validation would let a getter fail, and a refinement narrowed under an unchanged `$schema`
+     would fail inside one. An immutable container is thread-safe by construction (TSan clean, 8
+     threads).
+
+623. **A C++ class stores its optionals in a private nested `opt_t` whose setters take the presence
+     (CODEGEN.md §7.2, §7.3, §4.3, §5.14, §7.9; ADR-0026 §6 decision 6, built; amends 432's wait).**
+     Every optional field and optional precomputed result (not one boxed in `std::unique_ptr`) is a
+     value and one bit of `opt_t`, member `opt`, in every mode; its public `get_<f>` returns the
+     getter's unchanged type and its public `set_<f>(std::optional<T>)` stores the value and sets
+     the bit to its presence. Every writer calls the setter for every optional, absent ones
+     included, so a `none` given for a field whose default is not `none` stays `none`. A class's
+     friends cannot reach `opt_t`'s private members, so a value stored without its presence, the
+     silent `none` ADR-0026 feared, does not compile. Members are ordered by alignment. Getter
+     types, make-hook parameters (`std::optional<T>` for an optional, `std::unique_ptr<T>` for a
+     boxed one, fields in declaration order) and addresses (401) are unchanged; `opt` and `opt_t`
+     are reserved (E8005), and the new names are plan names under 566. Reason: Sovereign's `Item`
+     falls from 880 to 568 bytes and its loaded rows from 1,037 to 725 bytes (−30%), getters cost
+     the same (0.3-1.5 ns), and 58 hand-written hook calls and every getter call compile unchanged.
+
+624. **C++ records keep `std::string` and `std::vector<std::string>`; no string views (CODEGEN.md
+     §4.1, §4.2; refuses ADR-0026 §6 decision 5's views for loaded data).** Reason: views save
+     122-263 more bytes per `items` row but change the getter type at ≥ 640 (String) and ≥ 69
+     (`[String]`) hand-written Sovereign call sites, and bring silent faults the current API cannot
+     have: a copied record outliving the bytes it views, a hook taking a view of a temporary,
+     `.data()` that is not NUL-terminated. Row views (a pointer and offsets per row) keep 354 bytes
+     per row but cost 1.2-9.5 ns per getter against 0.3-1.5, on paths read per frame.
+
+625. **Baked `[String]` fields stay copies (ADR-0026 §6 decision 5 and 0026:849, ruled out of
+     v0.5).** Measured: every baked accessor of Sovereign's tree copies 2.53 MB in 31,003
+     allocations at first use, 2.41 MB and 1.4 ms of it `IdHeaders`. A view needs a changed getter
+     type and a backing store in every mode that builds the record (323). Re-entry: a consumer's
+     first-use copies of baked accessors past 10 MB or 50 ms CPU at -O2, or a string type of Canon's
+     own in the C++ API (v0.6).
+
+626. **Binary data has its own C++ runtime file, and the stamp covers three texts (CODEGEN.md §7.4,
+     §7.5, §7.5a; amends 436, 415's list).** `canon_runtime_bin.h` (standard headers only, stamp
+     guard, bytes composed by shifts, CRC-32C slicing-by-8 from constexpr tables, bounded `Cursor`,
+     head and chunk checks in BINARY.md §6's order, E8154's helper templates and `canon::bin::Fail`,
+     whole-file read) is written in `data` mode; `canon_runtime_json.h` in `types` mode only,
+     without `ParseDataFile`; the stamp hashes `canon_runtime.h`, `canon_runtime_json.h` and
+     `canon_runtime_bin.h` in that order. Reason: data mode leaves nlohmann (a data emit's reader TU
+     compiles in 2.1-3.3 CPU-s against 11-16 s), and one stamp must still name every copy one
+     compiler writes. Slicing-by-8 checks 1.8-2.6 GB/s against 0.4-0.5 for one table, identical on
+     every input.
+
+627. **A Go `data` reader builds the whole value at open and keeps none of its bytes (CODEGEN.md
+     §2.11, §5.9, §5.11; BINARY.md §6.4; follows 618, 634, 636, 401; extends 435).** `Load<V>(path)`
+     refuses a file over 2^30 bytes before reading it; `Open<V>(b)` and `Load<V>` read the head,
+     then each chunk in ascending order, every row of a chunk checked and built before the next,
+     rows preallocated only when the bytes after the head can hold them; the container is then never
+     written, so concurrent readers need nothing, no getter fails, and every refusal is an `E8154`
+     error at open. Strings, ids and the key order are copies; Go never imports `unsafe` and reads
+     multi-byte values through `binary.LittleEndian` only. Refs into the value or its snapshot are
+     checked and resolved while reading, through the key column; `Find` binary-searches the copied
+     order; repeated keys are found by sorting; a file of `n` bytes allocates at most
+     `n × <V>AllocPerByte`, a constant of the value's type (637). The binary reader `bin<T>` is cut
+     into `bin<T>_<N>` parts and another package's class is read by `bin_<pkg>_<T>`, exempt like
+     `decode_<pkg>_<T>` (435). Reason (real `items`, 7,696 rows × 90 fields): open plus every field
+     costs 3.1 ms CPU against 644 ms for the JSON decoder, 33,778 mallocs against 6.29 M, 566 B kept
+     per row against 1,304; a lazy reader reads its first row in 0.23 ms but would turn a refinement
+     narrowed under an unchanged `$schema` (FINGERPRINT.md §5) into a getter panic, and would need
+     container pointers for refs across chunks.
+
+628. **Go records keep optional presence in bits and their members in alignment order, in every mode
+     (CODEGEN.md §6.1; extends 4, 14).** An optional field or precomputed result read as `(T, bool)`
+     holds its value and one bit of `present_bits` (fields, then results, in declaration order);
+     members are grouped by alignment (8, 4, 2, 1 bytes), declaration order within a group. Getters,
+     hooks and every signature are unchanged. Reason: `Item` falls from 696 to 448 bytes (1,032
+     today in `types` mode) and bytes kept per row from 814 to 566, which is what 642's B6 needs (Go
+     ≤ 0.5 × canon 0.4.0's layout, adjudication R22); one layout for every mode keeps one storage
+     path in the generator and makes copies of different modes (612) alike.
+
+629. **The Go binary reader is `rt/bin.go`, written by `data` emits only (CODEGEN.md §2.3, §6.3;
+     follows 415).** It is an embedded text whose contract the spec fixes; `rt.go` loses the JSON
+     data file reader (`ReadDataFile`, `ParseDataFile` and their helpers) and keeps what `types`
+     decoders call; `bin.go` has its own file error and uses no name `rt.go` declares. Reason: about
+     20 KB per copy where data mode needs it, none in the baked and types copies (220 in Sovereign),
+     which never read binary.
+
+630. **The generated Go reader and `binwire` cannot drift (IMPLEMENTATION-PLAN §7; follows 604,
+     634).** The generator takes each record's bit allocation and field order from `binwire.PlanOf`;
+     a test pins `rt/bin.go`'s constants to `binwire`'s; the templates the generator writes are
+     `diag`'s `E8154` templates, checked by a test; every example and a generated corpus are read
+     through the public getters and compared with `binwire`'s verdicts, byte for byte. Reason:
+     readers written apart agree only if one plan and one oracle bind them.
+
+631. **A TypeScript decoder finds an enum member in constant time (CODEGEN.md §8.1; extends 433).**
+     The runtime's member and code lookups build one `Set` or `Map` per enum on first use, cached in
+     a module-level `/*#__PURE__*/` `WeakMap`, and no longer search the members list. Reason:
+     decoding Resource's `textClient.json` (13,353 keys of a 12,316-member enum) took 3.1 s,
+     quadratic in the enum's size; with the index it takes 17 ms, and Go and C++ already
+     binary-search.
+
+632. **TypeScript reads binary data through `open<V>` over bytes its caller fetches (CODEGEN.md
+     §8.1, §8.3, §5.9; BINARY.md §6.4; ERRORS.md E8154; follows 618, 634; amends 278).**
+     `open<V>(bytes)` takes a prefix of a file from offset 0, a multiple of 8 bytes and at least its
+     head, and returns a `CanonData<K, T>`, a `CanonTable<K, T>` with chunk operations (`indexOf`,
+     `chunkOf`, `rangeOf`, `attached`, `attach`, `load`), or the record of a record file. Generated
+     code does no I/O: `load(fetchRange, keys?)` and `canonFetchHead(fetchRange)` only call the
+     caller's `CanonFetchRange(start, end, chunk)`; the head is one request of its first 65,536
+     bytes, and a second only when it is longer. A read needing a chunk not held throws, naming the
+     chunk and its byte range; bytes that are not that chunk throw; every refusal is an `E8154`
+     text, five of them TypeScript's alone. Data mode writes no JSON decoder. Reason: on `items`
+     (7,696 rows), one row costs the head and one 27 KB chunk in 1.15 ms and the module 57 KB
+     against the baked module's 15.9 MB; a fetch hook alone forbids caller transport, `attach` alone
+     makes every caller do range arithmetic, and an async opener puts a Promise where baked code has
+     a value.
+
+633. **A TypeScript data reader builds a chunk's rows when it checks the chunk, and keeps them
+     (CODEGEN.md §8.3; applies 401; extends 433).** Rows are frozen plain objects of the baked row
+     type, so `find(k) === at(i)` and code written against a baked copy compiles against a data
+     copy; there are no Proxy or getter views and no async iteration; `all` on a partial table
+     throws. Integers are composed by shifts, floats read through `DataView` little-endian, strings
+     decoded by a fatal `TextDecoder` keeping a leading U+FEFF, never by `+=` per byte; repeated
+     keys are found by sorting. Reason: one pass checks and builds (9.3 ms for every row of `items`,
+     0.24 of `JSON.parse` plus `decode`); a getter view loses its fields to `{...row}` and
+     `JSON.stringify` silently; per-byte string building doubled the kept heap (2,013 against 1,008
+     B per row).
+
+634. **Binary readers give one verdict (BINARY.md §6; CONFORMANCE.md §9; ERRORS.md E8154; extends
+     604, 618).** Each reader's verdict (the generated Go, C++ and TypeScript readers' and
+     `canon decode`'s) equals the reference decoder's, `binwire.Verdict`, in its mode (TypeScript's
+     per BINARY.md §6.4) with its held set (§6.3); for the same mode and the same held set, readers
+     accept the same files with the same values and refuse the rest with the same first failure.
+     BINARY.md §6 orders every rule (the head, each section's fit before its content, each chunk,
+     each row in decode order, each item's bytes then form then range, a record's bit area whole
+     before its body, a refinement right after its value, a row's key or code field right after the
+     row). A lazy reader reports each attached chunk's first failure. Reason: P1's order left the
+     head partial; 608 of 20,734 mutants and 2,377 of 49,150 three-fault ones got different first
+     errors in three prototype readers, none after the order (ADR-0028 §9; 0 read or dump
+     differences in 2,942 accepted files, real Sovereign files included).
+
+635. **A binary refusal's text is an E8154 template, rendered alike everywhere (ERRORS.md §1.6,
+     §2.1, §2.2, E8154; BINARY.md §6.5; follows 27, 49, 415).** `{file}: byte {offset}: …`, a static
+     site for semantic rules, the way out at the end; `file` is the `Load` path, `<v>.cbin` for
+     `Open` from bytes, the display path in `canon decode`. binwire and the generators take the
+     templates from diag; the runtime helpers hold the variants without a site as literals that
+     `diaggen -runtime` checks against E8154 and across targets, TypeScript's also the five a
+     TypeScript reader alone meets. Reason: run-time paths cost every target a per-level unwind for
+     failures whose way out is a rebuild, and English passed as a Text argument breaks ERRORS.md
+     §1.3.
+
+636. **A binary reader takes a dependent value's arm from its tag (BINARY.md §4.11; CODEGEN.md §5.6,
+     §5.13; FINGERPRINT.md §3; amends 350; extends 606).** It refuses a tag that disagrees with a
+     discriminant read inside the same record and consults no key-to-branch table; only types-mode
+     decoders keep 350's tables, regenerated with their sources. Reason: on canon 0.4.0 a data
+     loader given a rebuilt file whose referenced entry changed its discriminant read the wrong arm
+     silently in Go, C++ and TypeScript (the fingerprint leaves that data out, FINGERPRINT.md §3);
+     refusing instead would make every such data change a recompile, against data mode's promise.
+
+637. **A binary reader's memory and time follow the bytes it reads (BINARY.md §7; extends 607).** A
+     reader never allocates from a claimed count before checking that the count fits the bytes left
+     (times 8 only for a list or keyed list of Bool or optional elements); for a file of n bytes it
+     allocates at most n × S, S a constant of the value's type that its generator computes and
+     names: 8 times the largest in-memory size of an element the format writes in one bit (an absent
+     optional element or a Bool), or the largest in-memory size of a one-byte element, whichever is
+     larger. Repeated keys are found in O(n log n), never by an unseeded hash. Each target's test,
+     after a warm-up open of a valid file, bounds allocated bytes (TypeScript through a heap cap),
+     never RSS, on the hostile files and on none8x. Reason: a 1 MB head claiming 16,777,215 rows
+     made the prototype allocate 268 MB while its RSS stayed at 18 MB; a universal bytes-per-byte
+     number would be a guess, while S follows from the type.
+
+638. **A differential of four binary readers gates every release (IMPLEMENTATION-PLAN.md §7.7 item
+     6; CONFORMANCE.md §9).** Deterministic structure-aware mutants (checksums recomputed), a
+     directed hostile file per E8154 variant and per tie of BINARY.md §6, generated programs and the
+     coverage-guided corpora of libFuzzer and Go's fuzzer go through binwire.Verdict and the
+     generated readers' drivers, verdict by verdict; a run whose corpus misses a variant as a first
+     failure fails, and a binwire with one check removed must disagree with a driver, or, for a
+     check no generated reader meets, with the reviewed verdict file. Reason: with one check knocked
+     out of a reader, random mutants never exposed the Bool-byte and nesting rules and exposed the
+     absent-Bool rule once in 20,734.
+
+639. **BINARY.md §11's vectors are a test project with a verdict file (CONFORMANCE.md §9.3).**
+     internal/binwire/testdata/vectors: §11's source, compiler-written .cbin goldens checked against
+     §11's SHA-256, a generated hostile/ set and expected/verdicts.txt, which any implementation
+     reads to check itself. Reason: a package's name is its directory's path (E2006), so §11's
+     packages `vec`, `flow` and `coded` cannot live inside the examples project without changing
+     every vector's bytes.
+
+640. **The formula fuzzer reaches four owed gaps (IMPLEMENTATION-PLAN.md §7.7 item 5; extends
+     546).** Productions for a ranged Float32 refinement at a branch result, a call argument and a
+     ?? operand; computed lookup keys at the domain edges; unclamped arguments at 1 call site in 16;
+     and a counted coverage row for the C++ exclusion of precomputed-method readers. Reason: v0.4
+     run notes (ADR-0028 §12, rows 61, 82, 99, 100).
+
+641. **The binary data form is accepted by one example read alike in three targets
+     (IMPLEMENTATION-PLAN §7.9; follows 401).** `examples/features/binary` holds every type the
+     encoding covers, a keyed list of at least three chunks, a copy choosing its own mode,
+     id-indexed access and generated hostile files. In `make check`, `canon decode` of each binary
+     golden equals its `emit json` golden byte for byte; the generated Go, C++ (every toolchain row,
+     with sanitizers for the hostile files) and TypeScript readers give the reference decoder's
+     verdict, in their mode and with their held set (BINARY.md §6.3, §6.4), on every golden, hostile
+     file and mutant; they return one address for one row however often it is read and after other
+     rows are read (401); and in TypeScript one row by id fetches the head, in one request when it
+     is at most 64 KiB, and exactly one chunk. Reason: a format proven only by the compiler's own
+     decoder can still be misread by a generated one; Sovereign uses no `data` mode, so nothing else
+     exercises it.
+
+642. **Binary data must beat JSON by stated ratios at 1x, 10x and 100x of a table shaped like the
+     largest real one (IMPLEMENTATION-PLAN §7.6; a release gate, unlike `bench-scale`, which
+     reports).** `make bench-binary` compares each target's generated binary reader with the
+     `types`-mode decoder of the same value's JSON text, in one run, CPU time, minimum of 5, and
+     fails when the file passes 0.10 of the JSON text (B1); opening and reading every field passes
+     0.10 of the JSON parse in C++ and Go, or in TypeScript 0.10 of `parse<V>` or 0.5 of
+     `JSON.parse` plus `decode<V>` (B2); one row by id passes, in TypeScript, 5 ms at 1x or at 100x
+     1.5 times 100 opens at 1x plus one row at 1x, both warm, and in C++ and Go, opening the file in
+     memory plus one row passes 0.02 of the JSON parse (B3); C++ `operator new` calls or Go mallocs
+     pass 0.05 of the parse's (B4); peak memory growth passes 0.25 of the parse's in C++ and Go, 0.6
+     in TypeScript (B5); the bytes the binary reader keeps per row pass, in C++ and Go, 1.05 times
+     what the same run's `types` decoder keeps for its rows (rows only: the head's ids and order are
+     not counted), or 0.75 (C++) and 0.5 (Go) of canon 0.4.0's per-row figure on the bench table,
+     two constants measured once with the released 0.4.0, and in TypeScript 0.5 of `JSON.parse` plus
+     `decode<V>`, counting the file and the JSON text the JSON rows retain (B6); 100x costs over 12
+     times 10x in CPU or memory, or exceeds 3 GB (B7); or `canon build` with `emit bin` costs over
+     1.25 times the CPU or 1.10 times the peak memory of the same build with `emit json`, or the
+     binary emit over 1.5 times the JSON emit of the same values (B8). Reason: on Resource's
+     `propItem` the JSON parses cost 294 ms (C++), 644 ms to 1.7 s (Go, across runs; 644 ms in the
+     run that measured the binary reader) and 0.73 s (TypeScript), 1.45 M allocations and 138 MB of
+     transient memory, against 2.0, 3.1 and 15.3 ms for the prototype binary readers; a speed
+     feature without a number is not done. C++ and Go read a file whole, so their one-row bound is a
+     ratio; the head check is O(rows) in every target, so TypeScript's 100x bound scales with the
+     open; v0.5 gives `types` mode the binary reader's record layout, so the layout gain is held
+     against 0.4.0's fixed figure; C++ keeps `std::string`, so its bound there is 0.75; V8's heap
+     slack sets TypeScript's memory bound.
+
+643. **A release proves binary equals JSON on the real project (extends 394).**
+     `make realdata-binary` applies the orchestrator's `BIN_PATCH` (the largest values moved from
+     `@text` plus `types` to `data` mode, written by `emit bin` and `emit json`, the text files
+     kept), then requires no new finding, unchanged `@text` outputs, `canon decode` of every binary
+     file equal to its `emit json` file byte for byte, every row of every file read by the Go, C++
+     and TypeScript readers as the reference decoder reads it, 100 mutants per file on which each
+     reader's verdict equals `binwire.Verdict` in its mode (TypeScript's per BINARY.md §6.4) with
+     its held set (§6.3), and 642's ratios on each value. Reason: Sovereign has no `data`-mode emit,
+     so no consumer would otherwise exercise the form before it ships.
+
+644. **A package-level export fn returns its declared result type whatever its class (CODEGEN.md
+     §5.10; follows 524, 529, 530).** A translated package-level fn whose result is a sized integer,
+     a `Duration` or an optional of either has a public function apart from its pure one: it takes
+     the pure parameter types (`int64`, milliseconds), as a lookup's integer parameters do (530),
+     and returns its result as a getter of the type does (Go `uint8`, `time.Duration`; C++
+     `uint8_t`, `std::chrono::milliseconds`), converted after the exit check. TypeScript is
+     unchanged. Three differences between a lookup and a translation stay, documented: C++
+     `constexpr`, a C++ `String` result (`std::string_view` against `std::string`), and a Go `ref`
+     result (the row against the key). Reason: ADR-0027 §24: a function whose domain grew past 8,192
+     cells changed its Go and C++ result types, and adding a record parameter changed them too;
+     Sovereign's 17 translated functions return none of these types, so no consumer changes.
+
+645. **A refused read names its own way out (CONFORMANCE.md §2.1, §2.3; ERRORS.md E9001; follows
+     305, 571).** A read whose CONFORMANCE §2.3 name a local or a parameter already takes is `E9001`
+     `name`, which names the clash and says to rename the local or the parameter; one whose name
+     another read takes is `E9001` `readName`, which names both reads and says to rename one of the
+     fields they read; a method call on an element read by key is `E9001` `keyMethod`, whose way out
+     is the entry's record as a parameter; and the uses of a parameter that `E9006` refuses report
+     nothing more, the `E9006` being the function's finding. Reason: ADR-0027 §5 gap 3 and §24:
+     `let heal = …; min(self.heal, heal)` was told that `self.heal` is "outside the portable
+     subset", a list, map or ref parameter added a second finding per use naming a way out that
+     contradicted `E9006`'s, and `items[k].sellPrice()` with a `String` key was told to compute it
+     over finite parameters.
+
+646. **A `Bool` and a table `ref` interpolate in translated templates (CONFORMANCE.md §2.2, §3;
+     STDLIB.md §9.1; extends 539).** A translated template writes a `Bool` as `true` or `false` and
+     a `ref` into a table as its key, the evaluator's text: Go `strconv.FormatBool` and the id's
+     `String()`, C++ a literal choice and `ToWire`, TypeScript `String(b)` and the id. A `ref` into
+     a keyed list or a `local let` table stays `E9001`. Reason: ADR-0027 §10 gap 9 and §24: both
+     texts are fixed by STDLIB §9.1 and portable by construction, and their refusal said they were
+     outside the portable subset.
+
+647. **A Go `*rt.EvalError` is recognised across output directories by its method (CODEGEN.md §6.3;
+     follows 19, 547).** `EvalError` has `CanonEvalCode() string`, its code; the type stays one per
+     output directory, and `interface{ CanonEvalCode() string }` matches the panic of any
+     directory's translated function. Reason: ADR-0027 §24: a consumer recovering an error from
+     another directory's function missed it silently, the Go twin of what 547 fixed in TypeScript;
+     an error type a later runtime adds carries the same method.
+
+648. **A dependent field whose driver path passes a ref takes its type from `Evaluate` (VIEWMODEL.md
+     J13, J14; API.md §11; closes 411's open item).** The view model writes such a driver as any
+     other (`{"field": f, "path": [g, …]}`) and holds no entry's fields, so the studio does not
+     resolve it from the view model: `Evaluate`'s `types` gives the field's type for the value and
+     its draft. No view-model member is added. Reason: 411 left J13/J14 through a ref open as a
+     view-model format choice; Resource's `ExpReward.param: EventParamValue(eventType.shape)?` is
+     that shape, and `Evaluate` already resolves it (probe), while a precomputed table would
+     duplicate every referenced entry's discriminant in the view model and go stale under a draft.
+
+649. **A renamed entry's file goes where its template places the entry the rename leaves (API.md
+     E11, §10.1, E22; follows 256, 310, 570).** When E11 renames an entry's or a keyed-list
+     element's `@files` file, the new path is the template expanded on the item as the rename leaves
+     it: its new key, the references the rename rewrites in its fields and defaults, and the code it
+     rewrites in the methods the template names; the edit expands it on the state the rename's edits
+     produce, after they are made, and a template whose only segments are `{id}` is expanded on the
+     key at once. The old path is still judged on the item before the rename. Other entries whose
+     templates read a rewritten reference keep their files (256, 570; `W0006` reports them). Reason:
+     v0.5 research: with `@files("entries/{parent}/{id}.canon")` and
+     `entry nodes.root { parent: root }`, renaming `root` to `top` wrote `entries/root/top.canon`,
+     which the template places at `entries/top/top.canon`, and the rename's Undo left
+     `entry nodes.root` in `top.canon`; a method segment reading the ref did the same.
+
+650. **Entry-file placement is judged on the value without layers (API.md L7, E11; follows 256, 494,
+     570).** A `Rename` under active layers places its file by the value without them, as its ref
+     scan reads it (494), and `canon lint` with an active layer does not report `W0006`, which a run
+     without layers judges. Reason: v0.5 research: with a layer changing the field a template reads,
+     `canon lint --layer` reported the base-placed file off its path, at a path no edit uses;
+     ADR-0027 §24 recorded the rename as placing by the layered value, which probes on 0.4.0 refute.
+
+651. **The known limits v0.5 keeps, without a version (DECISIONS 494, 509, 513, 552, 553;
+     EVALUATION.md §4.1; API.md B5; WIRE.md §10).** An invalid value shared through distinct record
+     instances is verified once per instance, a `where` leaf runs once per path and an invalid leaf
+     reports once per path, so such trees stay exponential; a value-size cap is Louis's call (195).
+     A `var` read by a function call is copied whole at its next element assignment, so growing it
+     around such calls is quadratic in time, never in steps. `canon test`'s static block is
+     `canon check`'s warnings: a header's `W7101` counts check's prefixes, and past the findings
+     limit it keeps the first of what each run kept, with exact counts; its manifest lists the test
+     run's reads until the on-disk cache's unit makes it the union. A shared list, map or pair
+     verified only inside a precomputed result's or a kept literal's walk is not reused by 577 or
+     654, so a chain of dependent maps checked only through such a walk stays exponential. Under
+     stacked layers, when an earlier layer replaced an ancestor or the entry, a later layer's key
+     segment is judged against the source before any layer, and such a `Rename` is refused by the
+     re-check with nothing written. Each returns on its trigger: a real or fuzzed input over 10 s or
+     1 GB of `check`; a real site over 5 s of `check` CPU; a real or fuzzed input over 10 s or 1 GB
+     of `check` from a chain verified only in a precomputed result's or kept literal's walk; the two
+     test runs merging; a stacked-layer rename a consumer needs. Amends 494's and 513's dated "Known
+     limit, v0.3/v0.4", and 509's "Known limit, queued (VERIFY-SHAREDFOUND)", to these words.
+     Reason: v0.4 left these limits in ADR prose and logs only, and two promised notes were never
+     written (ADR-0028, the §24 sweep).
+
+652. **A rename never retargets a read under any declared layer, active or not (API.md E12, E17a,
+     E18; amends 506; follows 463, 489, 494, 561, 574).** 506's refusal of a key token whose base
+     reading reaches the target while a layered reading does not is judged in every world the
+     re-check judges: the session's, and the session's stack with each inactive declared layer last,
+     for every layer amending a let the token's reading passes through (the target's root let, the
+     token's, or a let of 489's history). The refusal is `computed` and its `Detail` names the
+     layer; `Layer` stays empty (W10). These analyses join E17a's list and judge tokens only; the
+     ref scan and the file's placement stay on the edit's own analysis (494). Reason: v0.4 run
+     (log-2026-11-15 EDIT-REFSBASE round 3; reproduced on 0.4.0): renaming `x` to `z` with `dev`
+     inactive turned `hasKey("x")` under `dev` from false to true with no finding.
+
+653. **A translated `match` on `Bool` or `Bool?` writes each arm once (CODEGEN.md §5.10; amends
+     520's "a `match` on an optional tests presence first"; follows 525).** An arm covering every
+     value of the scrutinee is written with no test, the scrutinee still evaluated once; on an
+     optional `Bool`, an arm that covers `none` and one of `true`, `false` (by `_` or by naming
+     both) is the single branch of an `if` whose condition joins presence and value, the value read
+     only when present; an arm covering `true` and `false` is the branch the presence test alone
+     leaves; three distinct arms test presence first, as before. Results, error codes and
+     conformance vectors are unchanged. Reason: v0.4 run (log-2026-11-15, queued and never built)
+     and v0.5 research: one `_` arm was placed in both branches, so a nest of matches doubled the
+     generated text per level: a `Bool` nest wrote 57 MB of Go at depth 20 and its build was
+     OOM-killed at depth 22 under 3 GB; an optional-`Bool` nest took 67 s and 2.18 GB to build in Go
+     at depth 20 and wrote 18 MB of C++ at depth 16.
+
+654. **Stage B reuses a shared visit that charged type-function steps by charging them at once, at a
+     closed type (EVALUATION.md §5, §12.1; amends 509, 577).** A declared type is closed when each
+     type application in it sits under a dependent map binder the type binds or inside a type
+     function's result, reads only such binders or that function's parameters, and no part is a
+     record, case, table or ref type, no keyed list, function type or dependent union, and no type
+     function it applies is recursive: a visit at it evaluates every application in an environment
+     it binds itself and reads nothing of the one it starts in. A list, map or pair visit at a
+     closed type that charged steps, moved no other step, found nothing (a ref's target looked up is
+     not a finding here) and was not stopped, outside a precomputed result's or kept literal's walk,
+     stands for a later visit of the same value, declared type and scope but environment, when no
+     value was marked invalid since: its steps are charged at once, in one charge, when they stay
+     strictly below the budget left, it counts as having read the environment and charged its
+     applications, and the dependent map entries it judged are judged again; otherwise the visit is
+     made, so step counts and where `E4401` lands never change. The reused converted value is the
+     first visit's, shared as 577's. 577's own memo is unchanged. Reason: v0.4.0 `canon check` of
+     nested dependent maps sharing a chain cost 2^depth (d18: 5–15 s, 1.6 GB; out of memory before
+     `E4401`); prototype P12: flat to d22 (0.04 s, 24 MB), 0 differences in 11,820 differential
+     runs, budget sweeps included.
+
+655. **A baked C++ emit cannot carry a define record or table (CODEGEN.md §4.4; amends 180, 194).**
+     Reason: `canon check` accepted `let defs: table Define` under `emit cpp { mode: baked }`, and
+     `canon build` stopped on malformed IR (37).
+
+656. **A literal compared with a ref is a key (TYPES.md §7.5; amends 495's comparison sentence;
+     follows 334, 496).** In `==` and `!=`, a string or integer literal operand beside a `ref C` or
+     `ref C?` operand is checked against `ref C` as a key, in either operand order; any other
+     operand that is no ref stays `E3002` in either order. Reason: 496 prints a word key as a string
+     where a name of that word is in scope, and 495 then refused that string in a comparison, so
+     renaming an entry to `max` with `one == k` in the package was refused with no spelling left
+     (305).
+
+657. **`a ?? none` is `T?` without an expected type too (TYPES.md §5.1, §5.7; follows the
+     CHECK-COALNONE ruling of log-2026-11-23).** Without an expected type, `b` is checked against
+     `T`, and `none` or an operand of type `T?` is accepted and makes the whole `T?`. Reason:
+     `let x = a ?? none` was `E3403` while §5.7's table types it `T?`.
+
+658. **W0008 offers `@cpp(defines:)` only where the declaration can take it (API.md L9; ERRORS.md
+     W0008; follows 305).** An enum, a constant whose type has a C++ literal, or the `let` of a
+     coded stable table is offered `@cpp(defines:)`; any other declaration is offered `@cpp(name:)`
+     alone (`renameOnly`). Reason: for a list constant the advice led to `E8012`.
+
+659. **A language version is written one way (GRAMMAR.md §7.1; ERRORS.md E1010; follows 305, 319,
+     568).** `"0.02"` and `"00.2"` are `E1010`, whose message names the form without leading zeros
+     (`"0.2"`). `"0.0"` is no version. Reason: v0.4 run (LANG-02, log-2026-11-30): GRAMMAR's pattern
+     accepted leading zeros, so `"0.02"` read as 0.2, and `"0.0"` was reported as a newer version.
+
+661. **A field typed by a type function that is no `match` stands for its expansion in a let path
+     (TYPES.md §10.2, §11.4; amends 567).** In a `ref` target path `v.f….g`, a field whose type is a
+     type function whose body is no `match` is read as its expansion, as an alias is and as a key
+     read already reads it: with `type SA(k) = Sub(k)`, `ref h.sa.subs` is accepted and targets the
+     collection `h.sa.subs` holds. A finding on a ref path names the step's static view (`demo.HB`,
+     not `demo.Bag`), for a plain alias too, as an expression read does. Reason: v0.4 run
+     (CHECK-REFAPPLIED, log-2026-11-15, entry of 2026-11-16 12:38; log-2026-11-22): `ref h.sa.subs`
+     was `E3504` while `h.sa.subs.keys()` typed `[ref h.sa.subs]`, the gap 567 exists to close; two
+     of the three shapes failed in 0.3 too.
+
+662. **In generated C++, a `match` arm ends in `break;` unless its written code cannot complete, and
+     a translated body's local is renamed when its name meets one the code writes (CODEGEN.md §3.4,
+     §5.10; follows 520, 521).** A C++ `case` body is closed by `break;` unless the C++ written for
+     it ends in `return`, `continue` or `goto` on every path. This is judged on the code written,
+     not on the Canon arm, so a nested `match` without `_` inside a loop completes after its `E8304`
+     and gets `break;`. A local, or a loop variable, is a fresh `t<N>` when its initializer reads
+     its own name, when the name is one the function's body writes unqualified, or when it is a plan
+     name a body can write (a type, a table's id enum, an enum or kind enum, an enumerator, a helper
+     such as `ToName`, a function, a constant, a `<cstdint>` type). One rule covers the loop
+     variable and every local. Reason: v0.4 run (CPP-CONTROL, log-2026-11-15, entries of 2026-11-16
+     10:47, 11:43, 13:11): valid source gave C++ that fell through into the next case
+     (`ir.Terminates` is not C++'s "can complete"); the loop variable skipped the rename rule; a
+     local named like a type, helper, id enum or `<cstdint>` name the body uses did not compile (the
+     `let` case since 0.3); and `const int64_t total = total + 1` read itself.
+
+663. **No valid Canon generates TypeScript that `tsc` refuses (CODEGEN.md §5.10, §9; follows 320,
+     520, 521, 522).** Where TypeScript's control-flow narrowing would refuse code Canon accepts,
+     the generator writes the smallest general form that passes. An operand of `===` or `!==` is
+     written `(x as T)`, and a `switch` subject `x as T`, T being the value's declared TypeScript
+     type, unless TypeScript already types it as T. A literal operand stays bare unless the other
+     operand is a literal too; the left one is then widened. A literal `switch` subject, and the
+     subject of a variant test, are always widened. A `var` is `let x: T = v;`. A local whose name
+     an input, an enclosing local, or a module-level name the body can reference already takes is
+     renamed `$<N><name>`, since a TypeScript declaration hides the outer name in its whole block,
+     its own initializer included. Only a literal `for` bound is inlined; any other bound is read
+     once into a local, as a `var` bound may change in the body. Reason: v0.4 run (TS-CONTROL,
+     log-2026-11-15, entries of 2026-11-16 10:00, 10:47, 11:28): `let a = 5; if a == 6` failed `tsc`
+     with TS2367 on `main` since 0.3; a `match` on a name after an early-returning `match` on it, a
+     `var` initialised from a literal then compared, and a literal compared with another literal
+     failed too (93 TS2367 in the round-3 sweep before the fix); a local named like a package fn its
+     initializer calls hit the temporal dead zone.
+
+664. **The TypeScript-mode evaluation reads each entry path once and rereads it for free; its step
+     count is not compared with the native one (CONFORMANCE.md §4, §6.5; amends the "eval round 2"
+     ruling of log-2026-09-24).** The TS-mode evaluation of a vector reads each path of the receiver
+     and of a structured parameter once, on entry, and charges it there, a value it first forces
+     included; it rereads the path in the body for free. Where it completes it may spend more steps
+     than the native evaluation (a path under a branch not taken) or fewer (a path reread in a
+     loop). No vector depends on it: the native evaluation runs first, and a vector it cannot finish
+     is `E9009`. Reason: v0.4 run (EVAL-STRUCT, log-2026-11-15, entries of 2026-11-16 11:11 and
+     11:40): the 2026-09-24 ruling held both "rereads in the body are free" and "a TS vector never
+     spends fewer steps than the native one", which cannot both hold once translated bodies loop
+     (`for k in 0..10 { t += stats.atk }`: native 52, TS 34).
+
+665. **A translated function's expected values are one sequence of named columns, and a read names
+     its structured parameter by a 1-based position (CONFORMANCE.md §7.2; IMPLEMENTATION-PLAN §4.5;
+     follows 527, 528).** `ir.ResultColumns` is the one sequence of a translated function's
+     expected-value columns: every generator and `conform` walks it, and none rebuilds it. The names
+     are built on the expected value's name `want`: a scalar result is `want`; an optional result
+     puts its presence `wantOk` first, then `want` or its record's columns; a record result is
+     `want1`, `want2`, … in sequence order, scalar fields depth first in declaration order, an
+     optional sub-record's presence column numbered with the rest, before its fields; an optional
+     scalar field is one column. The C++ list pool `k<Fn><Input>Pool` takes the stem of the
+     function's vector table (a method carries its owner). `Read.Param` is the 1-based position in
+     `Params` of the structured parameter a read is rooted at; zero reads `self`, through one method
+     (`Read.Root`). Reason: v0.4 run (IR-SIG, log-2026-11-15, entries of 2026-11-16 11:24 and
+     11:53): ADR-0027 fixed the column sequence, not its spelling, so each consumer would have
+     spelled it alone; ADR §5.2's "−1 is self" made the zero value mean parameter 0, which about 30
+     hand-built reads that omit the field would have read silently.
+
+666. **A key read never narrows its key, and the key helpers' names are reserved
+     (IMPLEMENTATION-PLAN §4.5; CODEGEN.md §3.4; ERRORS.md E8005; follows 305, 442, 531).** In a
+     translated body's key read (`c[k]`, `c.get(k)`, `c.find(k)`, `c.hasKey(k)`, `c.contains(k)`,
+     `k in c`), an integer key keeps its own type and is never converted to the key type. A key
+     outside the key type matches no element: `c[k]` is `E4002`, `get` and `find` give `none`, and
+     the has-forms give `false`, as the evaluator gives. Each helper name (`keyAt_`, `keyGet_` or
+     `keyHas_`, then the value and the path fields, `_`-joined) is reserved by the Go, C++ and
+     TypeScript plans against package names, locals and parameters: Go escapes a colliding local or
+     parameter; in C++ and TypeScript, which cannot rename a parameter, a read or parameter spelled
+     like a helper its body calls is `E8005` `derived`; every collision with a pure function's local
+     or parameter is `derived` too, since no annotation renames a `let` or a parameter. Reason: v0.4
+     run (LK-IR-KEY, log-2026-11-23): its review found helper names unreserved against locals and
+     parameters and the key's conversion unstated; the evaluator matches no element for a key
+     outside the key type.
+
+667. **A C++ conformance test calls the function under test qualified, and a C++ key read of a type
+     with no zero aborts (CONFORMANCE.md §2.4, §7.2; follows 593, 594).** The C++ conformance loop
+     calls every function under test, lookup or translated, as `::<ns>::<fn>(…)`, never by its bare
+     name. In a C++ key read whose key is absent, a value type with no zero (an empty enum) signals
+     `E4002` and then, when the handler returns, aborts (`canon::KeyNotFound(); std::abort();`), as
+     a lookup over an empty enum does. Reason: v0.4 run (LK-CPP, log-2026-11-23): a lookup (and,
+     before the unit, a translated function) renamed by `@cpp(name:)` to `v`, `got` or `e` met the
+     loop's own names and did not compile, and `c[k]` over an empty-enum value type stopped the
+     build.
+
+668. **A function's name never meets a name its Go or TypeScript conformance test binds
+     (CONFORMANCE.md §7.2; CODEGEN.md §5.10; follows 667).** TypeScript: a function under test whose
+     name the conformance file declares (`got`, `gotCode`, `want`, `want<N>`, `code`, `vectors`,
+     `test`, `assert`, `canonCatch`) is imported `name as name$` and called by the alias. Go: the
+     split pure function of a method or of a function with a structured parameter
+     (`goLowerFirst(name)`) is escaped with `_` also when it equals a name the Go test binds around
+     its call: `v`, `vectors`, `got`, `code`, `t`, `testing`. Reason: v0.4 run (TS-RENAMED,
+     GO-PURENAMES, log-2026-11-23): `@ts(name:)` to one of those names broke the conformance file
+     (TS2300, TS2440, TS7022, TS2349), and `@go(name: "V")`, `"T"`, `"Vectors"` or `"Testing"`
+     passed check and build and then failed vet.
+
+669. **Converting a list to another element type is `E9001` `list`; the key of `in` may be an `if`,
+     `match` or `??` (CONFORMANCE.md §2.2; ERRORS.md E9001; follows 526, 531).** In a translated
+     body, a list value that meets a type of another element type is `E9001` `list`, at that point,
+     wherever it meets it: a call argument, an `if`, `match` or `??` branch, a `let` or `var` with a
+     written type, an assignment. It is judged by the generated element type: the same scalar type,
+     width and signedness, or the same enum; the element's range and the list's count may differ,
+     since the callee checks them on entry. A list return is left to `E9004`. The way out is a `for`
+     loop. The key of a key read is any expression of the key type, an `if`, `match` or `??` whose
+     every branch gives a key included; `in` checks it as the optional key. Reason: v0.4 run
+     (FUZZ-V04, IR-FUZZV04, log-2026-11-28): the formula fuzzer found a list argument of another
+     element type that Go and C++ did not compile, the review found the same through branches and
+     typed lets, and `(if …) in m` was wrongly `E9001`.
+
+670. **Self-evident conditions: precomputed reads, checked self-assignments and written optionals
+     (CODEGEN.md §5.10; CONFORMANCE.md §2.2; amends 602).** A precomputed method read of `self` or
+     of a structured parameter is a plain read for 602's folds, since the pure function receives its
+     stored value as a parameter: `self.pm1() and self.pm1()` folds. A self-assignment (a plain read
+     assigned to itself, or an optional local, narrowed or not) is dropped only when it applies no
+     check: its target has a written type its value was checked against when stored, or its type
+     carries no check (`Int`, `Float`, `Float32`, `Bool`, `String`, an enum, a list). One that
+     checks (a `Duration`, a sized integer, or a range refinement, one carried from the initializer
+     included) is written as its check, which no tool refuses and which may signal; for an optional
+     local, the check runs only where the value is present. A local with a written optional checked
+     type (`var wo: Duration? = …`, `Int8?`) checks its value at declaration in every target, as an
+     assignment already did. Reason: v0.4 release (fuzz-formulas seed 1, GEN-TAUTOLOGY-PM,
+     log-2026-11-30): Go wrote `pm1 && pm1`, which vet refuses, because 602's text excluded such a
+     read as a call; `v0 = v0` on a `Duration` local without a written type was dropped though the
+     assignment applies the range check; and a written `Duration?` local was stored unchecked in Go,
+     C++ and TypeScript while the evaluator signals `E3201`.
+
+671. **A key in a finding prints by its key type, and the checker and the evaluator print one
+     finding alike (ERRORS.md §1.3; STDLIB.md §9.1; follows 31, 456, 585).** A `Value` argument
+     prints its canonical text with strings quoted (31). A key in a finding (a collection key, a
+     ref's target, an amend segment, or a selector written as a word) prints by its key type: a
+     `String` key or a table key quoted, an enum key as its member name, an integer as its decimal.
+     A ref chain's key prints by its leaf (456). `E3101` and `E6002` take their key as a `Value`; a
+     key inside a value path (`E3103`) or inside source text a message suggests (`E6001`) stays a
+     `Name`, written as source; `E3322` prints by the map's key type. Reason: v0.4 run
+     (DIAG-VALUEQUOTE, log-2026-11-28, log-2026-11-30): quoting followed whether a value was a
+     string, not its key type, so check quoted enum keys, the evaluator printed `String` keys bare,
+     check and eval disagreed on `E3102` and `E1913`, and ref-chain keys ending in an enum were
+     quoted.
+
+672. **What a `defines` emit is judged by, and what it turns off (CODEGEN.md §2.1, §2.2, §2.8,
+     §2.10; EVALUATION.md §2.3; ERRORS.md E8004, E8009, E8014, E8019; amends 569; follows 275,
+     529).** `E8009` `definesEmpty` judges what would be written: a `defines` emit of a package with
+     no public enum carrying `@cpp(defines:)` and at least one member, and no public constant
+     carrying it, is `definesEmpty`, at the target word, once per package, as `textEmpty` is. A
+     `values` name in a `defines` emit is still recorded in the name index, unjudged (275). `E8004`
+     `definesOnly` stands alone for its import: no `E8019` (`noIDEnum`, `foreignReaches`) and no
+     `E8014` beside it. A `defines` emit is no data emit and translates nothing, so a package whose
+     every emit is a `defines` emit (a `view` beside it included) gets no stage-E precompute and no
+     `W8031`; that it gets no signature rule is 529's note of 2026-11-28 (`DECISIONS.md:6217-6219`).
+     Reason: v0.4 run (CHECK-DEFINESMODE, log-2026-11-27; IR-CPPDEFINESONLY, log-2026-11-28): an
+     annotated enum with no member wrote no header, so the generator would meet check-accepted input
+     it refuses; 275 outranks 569's "not judged" for `values`; and a defines-only package got
+     cascades and signature findings from rules about code it never writes.
+
+673. **A `@files` method reads its stores' predicates and the keys it converts to refs; two segment
+     types settled (GRAMMAR.md §8.4; ERRORS.md E1119; amends 570).** In a `@files` method, a value
+     converted to a `ref` other than an entry named (`self`, a parameter, a local, a conditional, a
+     call) reads that entry's key, which only `{id}` writes, whether the ref is returned, passed to
+     a `ref` parameter or stored in a `ref` field: `filesRead`, at the conversion. The method also
+     reads what the `where` predicates of the types its run stores into read: its result type, the
+     types written in its body, the parameter types of the methods it calls, and the type each
+     record, case, list or map literal it builds is given, written or from its context, through
+     optionals, lists, maps, pairs, record fields, variant cases, aliases and a dependent type's
+     branches; a `ref` stores a key and runs none of its target's predicates; such a read is named
+     at its place in the predicate. A string-literal union is a segment type N2 writes, as its text;
+     a dependent field's `Never` branch holds no value and is not judged; `filesField` lands at the
+     last name of `{f.g}`. Reason: v0.4 run (FILES-CHECK, log-2026-11-27): a method read the entry's
+     key through `selfRef` and `same(self)`; a `where` predicate on a result, local or parameter
+     type read a `let`; and the predicates of a record or case literal built in the method were not
+     walked.
+
+674. **A C++ parameter or read named like an identifier generated code writes bare gets `_`; an
+     override naming one is `E8011` `written` (CODEGEN.md §3.4; ERRORS.md E8005, E8011; follows
+     600).** A parameter or read of a translated function or lookup whose C++ spelling is an
+     identifier generated code writes bare (`int8_t` … `uint64_t`, `size_t`, `double`, `float`,
+     `bool`, `ToName`, `ToWire`, `IsRetired`, `IsKnown`, `ToCode`) gets a `_` suffix, and so does
+     one named like any package function's C++ name, or any translated method's pure name, called or
+     not, so the signature stays the body's to change. A constant named like a written identifier is
+     escaped the same way, from the same list. Two parameters, or a parameter and a read, whose
+     spellings meet after these escapes are `E8005` `derived` (rename one in Canon), in every lookup
+     and translated function, methods included, in every mode, never an internal error. A
+     `@cpp(name:)` equal to such a written identifier is `E8011` `written`: refused, never escaped.
+     Reason: v0.4 run (CPP-TYPENAMES, IR-OWED, CPP-OWED, log-2026-11-28): a parameter named like a
+     type or a package fn the body calls passed check and gave C++ that does not compile
+     (`p1(Helper: Int) { return helper(Helper) }` wrote `Helper(Helper)`).
+
+675. **An example's Go conformance runs from a module with its own `go.mod` under `expected/`
+     (IMPLEMENTATION-PLAN §7.1, §7.8; CONFORMANCE.md §7.1; follows 201, 545).** `goldens-vet` vets
+     and tests every Go module under an example's `expected/` that holds a `go.mod`: `go vet`,
+     `go test -race`, and again at `GOAMD64=v3` where the CPU has it. That `go.mod` is kept by hand,
+     not written by the compiler, and `goldens-check` excepts it from `MANIFEST`. Reason: v0.4 run
+     (EX-GUIDE, log-2026-11-28): the review found Go conformance tests of `guide/legacyformula`,
+     `features/math` and `features/lookup` that no `make check` target ran; a `go.mod` was added for
+     each.
+
+676. **`canonBig` is a predicate, and `Float32` of a bigint rounds once (CODEGEN.md §8.2; ERRORS.md
+     §1.6, §2.1; EVALUATION.md §6.2; follows 320, 597).** In generated TypeScript, `canonBig(x)`
+     answers whether a bigint fits `Int`; each `…Big` twin that checks a result calls it and signals
+     with its own literal §1.6 text (`canonFail("E4101", "integer overflow in +")`), since ERRORS.md
+     §2.1 refuses a variable message. `Float32(i)` inside a `@ts(bigint)` function is written, never
+     refused: `canonF32OfBig` rounds the bigint to odd at 53 bits, which a number holds exactly,
+     then once to the nearest binary32, so it is `Float32(i)`'s value everywhere, rounded once,
+     never through binary64. Reason: v0.4 run (TS-BIG, log-2026-11-23): ADR-0027's
+     `canonBig(x, message)` passed a variable message; `Math.fround(n)` throws on a bigint and
+     `Math.fround(Number(n))` rounds twice (2^53+2^29+1), so `Float32(n)` in a bigint function had
+     no exact form, and stopping the build on it would refuse valid source (320).
+
+677. **`make check` runs every package under one 60-minute `go test` timeout and stamps each target
+     (IMPLEMENTATION-PLAN §12.2; amends log-2026-11-16's "the Makefile's timeout is not raised").**
+     One invocation keeps packages in parallel; a hung compile or run still fails within
+     `internal/testkit/cxx`'s 5 minutes, a hung test within 60. Each prerequisite of `check` first
+     prints `== <target> <UTC time>`. Reason: `internal/ir` and `internal/gen/cpp` compile and run
+     generated C++ (482 and 2,158 compiler runs) and took 12-38 minutes of v0.4's gates; 7 of 94
+     gates failed on the 30-minute limit with no failing test.
+
+678. **A package's literals live where their kind says: generated text of two or more lines in
+     embedded template files, text that varies by kind in tables beside the dispatch, failure texts
+     in `errors.go`, tables in `tables.go`, and only names, one-line formats and numbers in
+     `constants.go`.**
+     - A multi-name constant line declares at most three names of one fact varying on one axis.
+     - A full `constants.go` gets room by these moves, each proven by the goldens. Never by a second
+       constants file the audit refuses, by packing unrelated names, by a non-failure constant in
+       `errors.go`, or by escaping the audit (a literal-only spec in a mixed `var` block, a
+       conversion around a literal, a hand-written `*.gen.go`).
+
+     Reason: DECISIONS 25 places constants in `<pkg>/constants.go` and caps files at 500 lines, and
+     the audit enforces both with an empty baseline. Seven packages' `constants.go` reached the cap
+     at v0.2–v0.4 and v0.4 squeezed them by packing. A reader written template-first needs about a
+     ninth of the constants of one written line by line (measured 3 against about 28). Extends 25,
+     26 and 136.

@@ -32,10 +32,12 @@ Placement rules:
 - A `@stable` field's type must be an integer type or `String` (aliases and refinements allowed), and
   not optional.
 
-Breaking any of these three placement rules is `E6003`, at the type or the field.
+Breaking any of these placement rules, or giving one element two integer `@stable` fields, is `E6003`, at the type or the field.
 
 A `@stable` field's values must be unique among all entries of the table, retired entries included
 (`E3102`, TYPES.md).
+
+A stable table whose element record has a `@stable` field of an integer type is a **coded table**, and that field's value is each entry's **code** (CODEGEN.md §5.3). The element record of a stable table has at most one `@stable` field of an integer type [`E6003` `codes`]: an entry carries one code, which its generated id holds, and a second locked number is a second identity, declared as a stable table of its own that a `ref` names. A `@stable String` field is never a code. A coded table is locked as any stable table: its keys are `table` facts and its codes the field's `field` facts, so a code never changes and is never reused, retired codes included (§4.2), and a coded table stays coded: removing its code field or the field's `@stable` is `E6001` (§4.1). When two integer `@stable` fields of one element are already locked, the way out of `E6003` `codes` is to move one number to a stable table of its own and delete the moved field's `field` lines in the same commit (§4.6, deliberate forgetting).
 
 Nothing else is locked: variant cases, plain enums, keyed lists and plain tables may change freely.
 `load.defines` tables are not stable.
@@ -278,6 +280,7 @@ Retired entries and members are part of every output; only `.active()` leaves th
 | generated code, `baked` and `embedded` | in the table, in its iteration, found by `Find`, flagged retired (CODEGEN.md names the getter); still members of the id enum, so stored data decodes |
 | generated code, `data` mode | loaded from the data file like live ones, flagged retired |
 | generated enums (`@codes`) | retired members stay, with their code |
+| the id of a coded table (CODEGEN.md §5.3), every mode | retired entries stay members with their codes; `<Id>FromCode` finds them, the live members list leaves them out |
 | lookup tables of finite `export fn`s | retired members and entries are part of the domain (CG-08) |
 | view model | flagged `retired`; search rows flagged; never offered in pickers (MOCKUP-GAPS 21) |
 | Canon expressions | `for`, `len()`, `keys()`, `first()`, `t.k` see them; `.active()` does not; `.retired` is `true` |
