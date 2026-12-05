@@ -34,7 +34,7 @@ E1009 consumerRoot: consumer_roots: "resource.vocab.items" is not a declared roo
 E1009 consumerDuplicate: consumer_roots: "resource.vocab.items" is listed twice
 E1009 templateRoot: out_templates: "resource.vocab.items" is not a declared root
 E1009 templateRootQuoted: out_templates: the root "resource.vocab.items" is written as a string: write it as a word, resource.vocab.items
-E1010 -: "canon" must be "MAJOR.MINOR", found "0.9"
+E1010 -: "canon" must be "MAJOR.MINOR" with no leading zero and not 0.0, as "0.2", found "0.9"
 E1011 outside: a project declaration is only allowed in project.canon
 E1011 inside: project.canon may only contain the project declaration
 E1011 local: project.local.canon may only contain the project declaration
