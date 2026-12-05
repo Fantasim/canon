@@ -8138,7 +8138,8 @@ round 2", "PS1 review", "PS2 round 2"):
      (IMPLEMENTATION-PLAN §7.1, §7.8; CONFORMANCE.md §7.1; follows 201, 545).** `goldens-vet` vets
      and tests every Go module under an example's `expected/` that holds a `go.mod`: `go vet`,
      `go test -race`, and again at `GOAMD64=v3` where the CPU has it. That `go.mod` is kept by hand,
-     not written by the compiler, and `goldens-check` excepts it from `MANIFEST`. Reason: v0.4 run
+     not written by the compiler, and `goldens-check` excepts it from `MANIFEST`. An example whose Go
+     emit writes a conformance test keeps a `go.mod` in that output directory. Reason: v0.4 run
      (EX-GUIDE, log-2026-11-28): the review found Go conformance tests of `guide/legacyformula`,
      `features/math` and `features/lookup` that no `make check` target ran; a `go.mod` was added for
      each.
