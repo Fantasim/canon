@@ -125,7 +125,7 @@ func execExpect(r *run, s syntax.Stmt) flow {
 	return flowNext
 }
 
-// describe adds a failed expect's finite comparison operands, or its Boolean's value (CLI.md §3.5, ADR-0028 §12.10).
+// describe adds a failed expect's finite comparison operands, or its Boolean's value (CLI.md §3.5, DECISIONS 679).
 func describe(ex *Expect, b built) {
 	switch {
 	case b.cmp != nil && b.cmp.left != nil && b.cmp.right != nil:
