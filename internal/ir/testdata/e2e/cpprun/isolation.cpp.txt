@@ -1,0 +1,30 @@
+// Writes a file whose content names this build, waits, and reads it back: a run sharing its directory sees another build's write.
+#include <cstdio>
+#include <string>
+#include <unistd.h>
+
+int main() {
+#ifdef __cpp_exceptions
+  const std::string mark = "exceptions";
+#else
+  const std::string mark = "no-exceptions";
+#endif
+#ifdef __clang__
+  const std::string cc = "clang";
+#else
+  const std::string cc = "gcc";
+#endif
+  const std::string mine = cc + "/" + mark;
+  std::FILE* w = std::fopen("shared.txt", "w");
+  if (w == nullptr) return 1;
+  std::fputs(mine.c_str(), w);
+  std::fclose(w);
+  usleep(300000);
+  char buf[64] = {0};
+  std::FILE* r = std::fopen("shared.txt", "r");
+  if (r == nullptr) return 1;
+  if (std::fread(buf, 1, sizeof buf - 1, r) == 0) return 1;
+  std::fclose(r);
+  std::printf("%s|%s\n", mine.c_str(), buf);
+  return 0;
+}

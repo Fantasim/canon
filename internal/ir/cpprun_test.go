@@ -32,9 +32,9 @@ type cppRunFile struct {
 	quiet            bool
 }
 
-// cppRunJob is one (compiler, mode) build of cppRunSourcesOutputs: i is the mode's index in cxx.Modes.
+// cppRunJob is one (compiler, mode) build of cppRunSourcesOutputs: i is the mode's index in cxx.Modes, cases the private copy of the whole project dir its run executes in (the probe reads paths beside its cases directory).
 type cppRunJob struct {
-	dir, cc, include           string
+	dir, cases, cc, include    string
 	i                          int
 	mode, sources, extra, args []string
 }
@@ -79,7 +79,7 @@ func cppRunWrite(t *testing.T, dir string, files []cppRunFile) []string {
 	return names
 }
 
-// cppRunOutputs links the probe with every .gen.cpp under dir's gen, once per compiler found and per mode of cxx.Modes (exceptions on, then off), runs it in the cases directory on args and returns each run's output; the compile and the run each get their own cxx.Timeout.
+// cppRunOutputs links the probe with every .gen.cpp under dir's gen, once per compiler found and per mode of cxx.Modes (exceptions on, then off), runs it on args, each run in a private copy of dir (ADR-0028 §13.4), and returns each run's output; the compile and the run each get their own cxx.Timeout.
 func cppRunOutputs(t *testing.T, dir string, args []string) []string {
 	t.Helper()
 	sources := append([]string{cppRunProbe}, filesUnder(t, filepath.Join(dir, e2eGenRoot), e2eCppSuffix)...)
@@ -97,6 +97,10 @@ func cppRunSourcesOutputs(t *testing.T, dir string, sources, extra, args []strin
 		for i, mode := range cxx.Modes {
 			wg.Add(1)
 			slot := ci*len(cxx.Modes) + i
+			cases := t.TempDir()
+			if err := os.CopyFS(cases, os.DirFS(dir)); err != nil {
+				t.Fatal(err)
+			}
 			go func() {
 				defer wg.Done()
 				defer func() {
@@ -104,7 +108,7 @@ func cppRunSourcesOutputs(t *testing.T, dir string, sources, extra, args []strin
 						errs[slot] = fmt.Errorf("%s: %v", cppRunPanic, r)
 					}
 				}()
-				outs[slot], errs[slot] = cppRunOne(cppRunJob{dir: dir, cc: cc, include: include, i: i, mode: mode, sources: sources, extra: extra, args: args})
+				outs[slot], errs[slot] = cppRunOne(cppRunJob{dir: dir, cases: cases, cc: cc, include: include, i: i, mode: mode, sources: sources, extra: extra, args: args})
 			}()
 		}
 	}
@@ -117,7 +121,7 @@ func cppRunSourcesOutputs(t *testing.T, dir string, sources, extra, args []strin
 	return outs
 }
 
-// cppRunOne compiles the probe with cc in one mode (the i-th of cxx.Modes), runs it on args in the cases directory and returns its output.
+// cppRunOne compiles the probe with cc in one mode (the i-th of cxx.Modes), runs it on args in the cases directory of the job's private copy of dir and returns its output.
 func cppRunOne(j cppRunJob) (string, error) {
 	bin := filepath.Join(j.dir, cppRunBin+cppRunSep+filepath.Base(j.cc)+strings.Repeat(cppRunSep, j.i+1))
 	cmd := slices.Concat(cxx.Flags, j.mode, j.extra, []string{cppRunFlagI, j.include, cppRunFlagI, e2eGenRoot, cppRunFlagO, bin}, j.sources)
@@ -129,7 +133,7 @@ func cppRunOne(j cppRunJob) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), cxx.Timeout)
 	defer cancel()
 	run := exec.CommandContext(ctx, bin, j.args...)
-	run.Dir = filepath.Join(j.dir, cppRunCases)
+	run.Dir = filepath.Join(j.cases, cppRunCases)
 	out, err := run.CombinedOutput()
 	if err != nil {
 		return "", fmt.Errorf("%s %s: %w\n%s", filepath.Base(j.cc), strings.Join(j.mode, " "), err, out)
