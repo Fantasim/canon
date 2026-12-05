@@ -164,6 +164,9 @@ type EvalError struct {
 
 func (e *EvalError) Error() string { return e.Code + ": " + e.Message }
 
+// CanonEvalCode is the code, so interface{ CanonEvalCode() string } recognises the EvalError of any output directory.
+func (e *EvalError) CanonEvalCode() string { return e.Code }
+
 // Fail panics with an *EvalError.
 func Fail(code, message string) { panic(&EvalError{Code: code, Message: message}) }
 
