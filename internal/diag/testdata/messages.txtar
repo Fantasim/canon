@@ -398,6 +398,7 @@ E6002 conflict: canon.lock holds two facts for resource.vocab.items: 0.9 and 0.9
 E6003 table: stable table must be the whole type of a top-level let
 E6003 field: @stable needs a field of the element of a stable table
 E6003 type: @stable field must be an integer type or String, not Int
+E6003 codes: resource.vocab.items has two @stable integer fields, resource.vocab.items and resource.vocab.items: the entries of a stable table carry one code, which their id holds; keep @stable on one, and give the other number a stable table of its own that a ref names; if both are already locked, delete the moved field's field lines from canon.lock in the same commit
 E6004 entry: layer resource.vocab.items cannot add an entry to stable table resource.vocab.items
 E6004 field: layer resource.vocab.items cannot change stable field resource.vocab.items
 E6005 header: canon.lock: missing header
@@ -490,7 +491,7 @@ E8009 valuesTwice: values of emit resource.vocab.items: resource.vocab.items is 
 E8009 kind: option resource.vocab.items of emit resource.vocab.items must be a constant string
 E8009 missing: emit resource.vocab.items is missing resource.vocab.items
 E8009 reservedNamespace: invalid namespace "0.9" for emit cpp: canon, std and nlohmann are reserved
-E8009 cName: invalid namespace "0.9" for emit cpp: its first segment resource.vocab.items is a global name of the C library, which generated C++ includes; give the emit another namespace, or rename the package
+E8009 cName: invalid namespace "0.9" for emit cpp: its first segment resource.vocab.items is a global name of the C library; give the emit another namespace, or rename the package
 E8009 outEmpty: out of emit resource.vocab.items is an empty list: give at least one path
 E8009 valuesEmpty: values of emit resource.vocab.items is an empty list: omit values to emit every public value
 E8009 outRoot: @resource/Server/Item/propItem.json and @resource/Server/Item/propItem.json in out of emit resource.vocab.items share the root resource.vocab.items: each copy needs a root of its own
@@ -508,6 +509,8 @@ E8009 outQuoted: out of emit resource.vocab.items holds the path "resource.vocab
 E8009 definesOption: option resource.vocab.items of emit cpp is not written in defines mode, which writes only the #define header: remove it
 E8009 definesEmpty: emit cpp in defines mode writes nothing: no public enum or constant of this package has @cpp(defines:)
 E8009 optionTwice: option resource.vocab.items of emit resource.vocab.items is given twice: keep one
+E8009 binFile: invalid out "0.9" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name
+E8009 openTable: open of emit resource.vocab.items: the ids of table resource.vocab.items carry no code, and types mode already holds them as strings that accept any key: remove resource.vocab.items from open
 E8010 -: ordered enum resource.vocab.items has codes that do not increase in declaration order
 E8011 override: 0.9 is not a valid resource.vocab.items identifier for @resource.vocab.items(name:)
 E8011 written: 0.9 is a name the generated resource.vocab.items code writes bare: choose another @resource.vocab.items(name:)
@@ -518,6 +521,7 @@ E8011 macro: 0.9, the C++ name derived for resource.vocab.items, is a macro of t
 E8012 type: resource.vocab.items cannot be emitted: Int has no representation in generated code
 E8012 define: resource.vocab.items cannot be emitted: a load.defines table or record has no representation in generated code
 E8012 cppDefine: resource.vocab.items cannot be a #define: Int has no C++ literal
+E8012 definesTable: @cpp(defines:) on resource.vocab.items writes nothing: only a stable table whose record has a @stable integer field has codes to define; give its record one, or declare the numbers as an enum with @codes
 E8013 package: resource.vocab.items needs baked mode: data files cannot hold package functions
 E8013 refParam: resource.vocab.items needs baked mode: data files cannot hold a method with a ref parameter
 E8013 tableRead: resource.vocab.items needs baked mode: it reads resource.vocab.items by key, and a data emit gives generated code no value to read; pass what it reads as a parameter, or read it through a precomputed method of self
@@ -559,11 +563,16 @@ E8109 field: @cpp(struct:) on resource.vocab.items: field resource.vocab.items c
 E8150 -: emit json out "0.9" is a file but values has -42 elements
 E8151 type: value resource.vocab.items of type Int has no wire form
 E8151 define: value resource.vocab.items is a load.defines table or record, which has no wire form
+E8151 zeroSize: value resource.vocab.items has no binary form: Int is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead
 E8152 file: outputs collide: @resource/Server/Item/propItem.json and @resource/Server/Item/propItem.json
 E8152 dirCase: output directories @resource/Server/Item/propItem.json and @resource/Server/Item/propItem.json differ only in letter case
 E8153 notWritten: resource.vocab.items is emitted in data mode but not written by emit json
 E8153 fileName: resource.vocab.items is emitted in data mode but its file must be resource.vocab.items.json
 E8153 directory: resource.vocab.items is emitted in data mode but @reload files must share a directory
+E8155 fileSize: the binary file of resource.vocab.items would be -42 bytes, past the limit of -42; split the value into several values
+E8155 count: resource.vocab.items holds -42 elements at resource.vocab.items, past the binary limit of -42; split the collection
+E8155 depth: resource.vocab.items nests deeper than -42 levels at resource.vocab.items; flatten its type
+E8155 schema: the schema identifier of resource.vocab.items is -42 bytes, past the binary limit of -42; shorten its package path or type name
 E8201 -: @reload on resource.vocab.items: resource.vocab.items maps onto legacy struct resource.vocab.items in resource.vocab.items mode, whose pointers legacy code keeps
 E8202 -: @reload on resource.vocab.items: the resource.vocab.items emit is in resource.vocab.items mode, which has no file to reload
 E8301 -: embedded data of resource.vocab.items failed to decode: 0.9
@@ -578,6 +587,9 @@ E9001 record: a b is not allowed in translated function resource.vocab.items: a 
 E9001 default: a b is not allowed in translated function resource.vocab.items: it omits field resource.vocab.items, whose default is computed from other fields; write resource.vocab.items in the literal
 E9001 value: a b reads resource.vocab.items in translated function resource.vocab.items, and no generated code of this package holds it: read a public value of the package, pass what it reads as a parameter, or compute it at build time, in an export fn over finite parameters that this function calls
 E9001 realExponent: a b is not allowed in translated function resource.vocab.items: pow with a Float exponent has no portable definition; give it an Int exponent, pow(x, n), or compute it at build time, in an export fn over finite parameters that this function calls
+E9001 name: a b reaches the generated code of translated function resource.vocab.items as resource.vocab.items, a name a local or a parameter of its body already takes: rename that local or parameter
+E9001 readName: a b and a b both reach the generated code of translated function resource.vocab.items as resource.vocab.items: rename one of the fields they read
+E9001 keyMethod: a b calls a method of an element read by key in translated function resource.vocab.items: take the entry's record as a parameter and call the method on it, or pass the method's result as a parameter
 E9002 cells: lookup table of resource.vocab.items would have -42 cells (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry
 E9002 translated: resource.vocab.items takes -42 combinations of finite inputs, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset
 E9002 cellsHuge: lookup table of resource.vocab.items would have more cells than a 64-bit count holds (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry

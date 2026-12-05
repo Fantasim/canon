@@ -102,7 +102,7 @@ error[E8009]  empty/empty.canon:8:62
   option values of emit cpp is not written in defines mode, which writes only the #define header: remove it
 
 error[E8009]  fma/y/y.canon:8:6
-  invalid namespace "fma::y" for emit cpp: its first segment fma is a global name of the C library, which generated C++ includes; give the emit another namespace, or rename the package
+  invalid namespace "fma::y" for emit cpp: its first segment fma is a global name of the C library; give the emit another namespace, or rename the package
 
 error[E8009]  gots/gots.canon:3:33
   invalid mode defines for emit go: expected one of baked, embedded, data, types

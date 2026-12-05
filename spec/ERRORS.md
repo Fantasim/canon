@@ -403,7 +403,7 @@ func (codeE2103) AtSeveral(span source.Span, typ string, colls []string) *Builde
 
 ---
 
-The catalogue holds 345 codes: 307 errors, 34 warnings and 4 run-time codes, with 644 messages.
+The catalogue holds 346 codes: 308 errors, 34 warnings and 4 run-time codes, with 656 messages.
 
 ## W00xx: Lints
 
@@ -1183,7 +1183,7 @@ Owner: LOCK.md.
 |---|---|---|---|---|
 | E6001 | error | lock | LOCK.md §4.1 | a locked id, code or stable value was removed or renamed |
 | E6002 | error | lock | LOCK.md §4.2 | a locked value reused, moved, changed or un-retired, or conflicting lock lines |
-| E6003 | error | check | LOCK.md §1 | `stable table` or `@stable` in a position that does not allow it |
+| E6003 | error | check | LOCK.md §1 | `stable table` or `@stable` in a position that does not allow it, or two integer `@stable` fields on one element |
 | E6004 | error | lock | LOCK.md §6.1 | a layer adds a stable entry or changes a stable value |
 | E6005 | error | lock | LOCK.md §2.4 | `canon.lock` cannot be read (header, version, syntax, merge markers) |
 | W6006 | warning | lock | LOCK.md §8 | stable values not yet in `canon.lock` (`canon lock check` only) |
@@ -1204,6 +1204,7 @@ Owner: LOCK.md.
 | E6003 | table | - | `stable table must be the whole type of a top-level let` |
 | E6003 | field | - | `@stable needs a field of the element of a stable table` |
 | E6003 | type | typ:Type | `@stable field must be an integer type or String, not {typ}` |
+| E6003 | codes | record:Name, a:Name, b:Name | `{record} has two @stable integer fields, {a} and {b}: the entries of a stable table carry one code, which their id holds; keep @stable on one, and give the other number a stable table of its own that a ref names; if both are already locked, delete the moved field's field lines from canon.lock in the same commit` |
 | E6004 | entry | layer:Name, table:Name | `layer {layer} cannot add an entry to stable table {table}` |
 | E6004 | field | layer:Name, field:Name | `layer {layer} cannot change stable field {field}` |
 | E6005 | header | - | `canon.lock: missing header` |
@@ -1324,10 +1325,10 @@ Owner: CODEGEN.md, WIRE.md.
 | W8006 | warning | ir | CODEGEN.md §3.5 | a generated C++ name is a common platform macro |
 | E8007 | error | ir | CODEGEN.md §2.8 | a Go output under no root mapped by `go_module` |
 | E8008 | error | ir | CODEGEN.md §2.3 | two Go emits write into one directory |
-| E8009 | error | check | CODEGEN.md §2.1, §2.8 | invalid emit option value (mode, package, namespace, out, values, an empty `values`), option of the wrong kind, an option given twice, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439); `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write |
+| E8009 | error | check | CODEGEN.md §2.1, §2.8 | invalid emit option value (mode, package, namespace, out, values, an empty `values`), option of the wrong kind, an option given twice, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362, 619: a name that is no public enum or coded table's `let`, or a table whose ids carry no code), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439); `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write; a `bin` `out` entry naming a file |
 | E8010 | error | ir | CODEGEN.md §5.2 | an `ordered` enum whose codes do not increase |
 | E8011 | error | ir | CODEGEN.md §3.5 | an override or a derived name that is not a usable identifier in the target |
-| E8012 | error | ir | CODEGEN.md §4.4 | an emitted type or value with no representation in generated code |
+| E8012 | error | ir | CODEGEN.md §4.4, §7.9 | an emitted type or value with no representation in generated code; `@cpp(defines:)` on a `let` that is not a coded table |
 | E8013 | error | ir | CODEGEN.md §5.10 | an export fn that `data` mode cannot hold; the message names the mode that builds it |
 | E8014 | error | ir | CODEGEN.md §5.13 | something `types` mode cannot emit (precomputed data, computed default, a key read), on the emit's own records or on another package's records it reads |
 | E8015 | error | ir | CODEGEN.md §2.2 | a `data`/`embedded` value that is not a table, keyed list or record |
@@ -1354,15 +1355,16 @@ Owner: CODEGEN.md, WIRE.md.
 | E8108 | error | ir | CODEGEN.md §7.8.1 | a case of an inline variant on a legacy struct lacks `@cpp(value:)` |
 | E8109 | error | ir | CODEGEN.md §7.8 | invalid `@cpp(struct:)` mapping (missing header, bad access, unmappable field) |
 | E8150 | error | check | WIRE.md §8.1 | `emit json` file mode with other than one value |
-| E8151 | error | ir | WIRE.md §5.9 | a value with no wire form (`Range`, function, `Pair`, variant kind) emitted to JSON or written by a `@text` fn (DECISIONS 308) |
-| E8152 | error | build | WIRE.md §8.1 | two outputs of a build with the same path, or paths differing only in letter case, or output directories, or one and a package directory, differing only in letter case |
+| E8151 | error | ir | WIRE.md §5.9, BINARY.md §4.13 | a value with no wire form (`Range`, function, `Pair`, variant kind) emitted to JSON or binary, or written by a `@text` fn (DECISIONS 308); or a list of a zero-size record emitted to binary |
+| E8152 | error | build | WIRE.md §8.1, §8.6 | two outputs of a build with the same path, or paths differing only in letter case, or output directories, or one and a package directory, differing only in letter case |
 | E8153 | error | ir | WIRE.md §8.1 | a `data`-mode or `@reload` value not written by the package's `emit json` as `<value>.json` |
+| E8155 | error | build | BINARY.md §5.3, §7 | a value past a limit of the binary encoding: file size, element count, nesting, schema identifier length |
 | E8201 | error | ir | CODEGEN.md §5.11 | `@reload` on data mapped to a legacy struct in `fields` or `both` mode |
 | E8202 | error | ir | CODEGEN.md §5.11 | `@reload` on a value emitted in a mode that has no file to reload |
-| E8301 | runtime | gen | CODEGEN.md §5.9 | embedded data failed to decode (signalled at run time) |
+| E8301 | runtime | gen | CODEGEN.md §5.9 | embedded binary data failed to decode (signalled at run time) |
 | E8302 | runtime | gen | CODEGEN.md §5.12 | an input getter called before `LoadInputs` (signalled at run time) |
 | E8303 | runtime | gen | CODEGEN.md §8.2 | an integer outside the TypeScript safe range in translated code (signalled at run time) |
-| E8304 | runtime | gen | CODEGEN.md §5.10 | a translated `match` without `_` met a value no Canon program holds |
+| E8304 | runtime | gen | CODEGEN.md §5.10 | a translated `match` without `_` met a value no Canon program holds; `fn` is `<package>.<fn>`, a method as `<package>.<Type>.<method>` |
 
 | Code | Variant | Args | Template |
 |---|---|---|---|
@@ -1399,7 +1401,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8009 | kind | option:Name, target:Name, expected:Kind | `option {option} of emit {target} must be {expected}` |
 | E8009 | missing | option:Name, target:Name | `emit {target} is missing {option}` |
 | E8009 | reservedNamespace | value:Text | `invalid namespace "{value}" for emit cpp: canon, std and nlohmann are reserved` |
-| E8009 | cName | value:Text, segment:Name | `invalid namespace "{value}" for emit cpp: its first segment {segment} is a global name of the C library, which generated C++ includes; give the emit another namespace, or rename the package` |
+| E8009 | cName | value:Text, segment:Name | `invalid namespace "{value}" for emit cpp: its first segment {segment} is a global name of the C library; give the emit another namespace, or rename the package` |
 | E8009 | outEmpty | target:Name | `out of emit {target} is an empty list: give at least one path` |
 | E8009 | valuesEmpty | target:Name | `values of emit {target} is an empty list: omit values to emit every public value` |
 | E8009 | outRoot | a:Path, b:Path, root:Name, target:Name | `{a} and {b} in out of emit {target} share the root {root}: each copy needs a root of its own` |
@@ -1417,6 +1419,8 @@ Owner: CODEGEN.md, WIRE.md.
 | E8009 | definesOption | option:Name | `option {option} of emit cpp is not written in defines mode, which writes only the #define header: remove it` |
 | E8009 | definesEmpty | - | `emit cpp in defines mode writes nothing: no public enum or constant of this package has @cpp(defines:)` |
 | E8009 | optionTwice | option:Name, target:Name | `option {option} of emit {target} is given twice: keep one` |
+| E8009 | binFile | value:Text | `invalid out "{value}" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name` |
+| E8009 | openTable | target:Name, name:Name | `open of emit {target}: the ids of table {name} carry no code, and types mode already holds them as strings that accept any key: remove {name} from open` |
 | E8010 | - | enum:Name | `ordered enum {enum} has codes that do not increase in declaration order` |
 | E8011 | override | name:Text, target:Name | `{name} is not a valid {target} identifier for @{target}(name:)` |
 | E8011 | written | name:Text, target:Name | `{name} is a name the generated {target} code writes bare: choose another @{target}(name:)` |
@@ -1427,6 +1431,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8012 | type | typ:Name, what:Type | `{typ} cannot be emitted: {what} has no representation in generated code` |
 | E8012 | define | typ:Name | `{typ} cannot be emitted: a load.defines table or record has no representation in generated code` |
 | E8012 | cppDefine | name:Name, what:Type | `{name} cannot be a #define: {what} has no C++ literal` |
+| E8012 | definesTable | name:Name | `@cpp(defines:) on {name} writes nothing: only a stable table whose record has a @stable integer field has codes to define; give its record one, or declare the numbers as an enum with @codes` |
 | E8013 | package | fn:Name, modes:Kind | `{fn} needs {modes} mode: data files cannot hold package functions` |
 | E8013 | refParam | fn:Name, modes:Kind | `{fn} needs {modes} mode: data files cannot hold a method with a ref parameter` |
 | E8013 | tableRead | fn:Name, modes:Kind, value:Name | `{fn} needs {modes} mode: it reads {value} by key, and a data emit gives generated code no value to read; pass what it reads as a parameter, or read it through a precomputed method of self` |
@@ -1472,11 +1477,16 @@ Owner: CODEGEN.md, WIRE.md.
 | E8150 | - | out:Text, n:Int | `emit json out "{out}" is a file but values has {n} elements` |
 | E8151 | type | value:Name, typ:Type | `value {value} of type {typ} has no wire form` |
 | E8151 | define | value:Name | `value {value} is a load.defines table or record, which has no wire form` |
+| E8151 | zeroSize | value:Name, typ:Type | `value {value} has no binary form: {typ} is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead` |
 | E8152 | file | a:Path, b:Path | `outputs collide: {a} and {b}` |
 | E8152 | dirCase | a:Path, b:Path | `output directories {a} and {b} differ only in letter case` |
 | E8153 | notWritten | value:Name | `{value} is emitted in data mode but not written by emit json` |
 | E8153 | fileName | value:Name | `{value} is emitted in data mode but its file must be {value}.json` |
 | E8153 | directory | value:Name | `{value} is emitted in data mode but @reload files must share a directory` |
+| E8155 | fileSize | value:Name, n:Int, limit:Int | `the binary file of {value} would be {n} bytes, past the limit of {limit}; split the value into several values` |
+| E8155 | count | value:Name, path:Name, n:Int, limit:Int | `{value} holds {n} elements at {path}, past the binary limit of {limit}; split the collection` |
+| E8155 | depth | value:Name, path:Name, limit:Int | `{value} nests deeper than {limit} levels at {path}; flatten its type` |
+| E8155 | schema | value:Name, n:Int, limit:Int | `the schema identifier of {value} is {n} bytes, past the binary limit of {limit}; shorten its package path or type name` |
 | E8201 | - | value:Name, typ:Name, legacy:Name, access:Name | `@reload on {value}: {typ} maps onto legacy struct {legacy} in {access} mode, whose pointers legacy code keeps` |
 | E8202 | - | value:Name, target:Name, mode:Name | `@reload on {value}: the {target} emit is in {mode} mode, which has no file to reload` |
 | E8301 | - | value:Name, cause:Text | `embedded data of {value} failed to decode: {cause}` |
@@ -1509,6 +1519,9 @@ Owner: CONFORMANCE.md.
 | E9001 | default | construct:Expr, fn:Name, field:Name | `{construct} is not allowed in translated function {fn}: it omits field {field}, whose default is computed from other fields; write {field} in the literal` |
 | E9001 | value | construct:Expr, value:Name, fn:Name | `{construct} reads {value} in translated function {fn}, and no generated code of this package holds it: read a public value of the package, pass what it reads as a parameter, or compute it at build time, in an export fn over finite parameters that this function calls` |
 | E9001 | realExponent | construct:Expr, fn:Name | `{construct} is not allowed in translated function {fn}: pow with a Float exponent has no portable definition; give it an Int exponent, pow(x, n), or compute it at build time, in an export fn over finite parameters that this function calls` |
+| E9001 | name | construct:Expr, name:Name, fn:Name | `{construct} reaches the generated code of translated function {fn} as {name}, a name a local or a parameter of its body already takes: rename that local or parameter` |
+| E9001 | readName | construct:Expr, other:Expr, name:Name, fn:Name | `{construct} and {other} both reach the generated code of translated function {fn} as {name}: rename one of the fields they read` |
+| E9001 | keyMethod | construct:Expr, fn:Name | `{construct} calls a method of an element read by key in translated function {fn}: take the entry's record as a parameter and call the method on it, or pass the method's result as a parameter` |
 | E9002 | cells | fn:Name, n:Int | `lookup table of {fn} would have {n} cells (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry` |
 | E9002 | translated | fn:Name, n:Int | `{fn} takes {n} combinations of finite inputs, more than the 8192 a lookup table holds, so it is translated, and its translation is refused: give it fewer or smaller parameters, or keep its signature and body in the portable subset` |
 | E9002 | cellsHuge | fn:Name | `lookup table of {fn} would have more cells than a 64-bit count holds (limit 8192); a function taking a ref is never translated: split its parameters, or make it a method of the record the ref names, computed per entry` |

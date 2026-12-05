@@ -13,6 +13,6 @@ package sov.gen
 emit cpp { out: "@source/sov", namespace: "sov::fma" }
 -- findings.txt --
 error[E8009]  fma/gen/gen.canon:3:6
-  invalid namespace "fma::gen" for emit cpp: its first segment fma is a global name of the C library, which generated C++ includes; give the emit another namespace, or rename the package
+  invalid namespace "fma::gen" for emit cpp: its first segment fma is a global name of the C library; give the emit another namespace, or rename the package
 
 1 error, 0 warnings in 3 packages (…)
