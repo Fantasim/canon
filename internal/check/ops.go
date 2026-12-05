@@ -194,7 +194,7 @@ func (c *checker) operands(env *env, e *syntax.BinaryExpr) (tx, ty types.Type, o
 	case dx:
 		ty = c.synth(env, e.Y)
 		tx = c.comparedOperand(env, e, e.X, ty)
-	case isEquality(e.Op) && isStringLiteral(e.X):
+	case isEquality(e.Op) && isStringLiteral(e.X) && !c.lexError(literalOf(e.X)): // a rejected literal is the error type, which silences y (TYPES.md §1)
 		tx, ty = c.literalLeft(env, e)
 	default:
 		tx = c.synth(env, e.X)

@@ -369,3 +369,12 @@ func TestRefusedJSONCodes(t *testing.T) {
 		{"no @codes", "local enum T @json(codes) { a }\n\nlocal type U = T | \"all\"\n", diag.E1119.Def()},
 	})
 }
+
+// TYPES.md §1, §7.5, DECISIONS 215, 656: a string literal the lexer rejects, left of `==`, is the error type, so the other operand reports nothing: the lexer's finding alone.
+func TestLexErrorLeftOfComparison(t *testing.T) {
+	runCascades(t, []cascadeCase{
+		{"an empty list", "local let b: Bool = \"\\q\" == []\n", diag.E1109.Def()},
+		{"an empty brace", "local let b: Bool = \"\\q\" == {}\n", diag.E1109.Def()},
+		{"a name found nowhere", "local let b: Bool = \"\\q\" == nope\n", diag.E1109.Def()},
+	})
+}
