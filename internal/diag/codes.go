@@ -628,7 +628,7 @@ var Registry = []Def{
 	{
 		Code: "E1010", Severity: Error, Package: "project",
 		Variants: []Variant{
-			{Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "\"canon\" must be \"MAJOR.MINOR\", found \"{value}\""},
+			{Args: []Arg{{Name: "value", Type: ArgTypeText}}, Template: "\"canon\" must be \"MAJOR.MINOR\" with no leading zero and not 0.0, as \"0.2\", found \"{value}\""},
 		},
 	},
 	{
@@ -3247,7 +3247,7 @@ func (codeE1009) AtTemplateRootQuoted(span source.Span, name string) *Builder {
 	return newBuilder(&Registry[8], 7, span, name)
 }
 
-// E1010: `canon` is not `"MAJOR.MINOR"` (GRAMMAR.md §7.1).
+// E1010: `canon` is not `"MAJOR.MINOR"` without leading zeros, or is 0.0 (GRAMMAR.md §7.1).
 var E1010 codeE1010
 
 type codeE1010 struct{}
@@ -3255,7 +3255,7 @@ type codeE1010 struct{}
 // Def is the registry entry of E1010.
 func (codeE1010) Def() *Def { return &Registry[9] }
 
-// At reports: "canon" must be "MAJOR.MINOR", found "{value}"
+// At reports: "canon" must be "MAJOR.MINOR" with no leading zero and not 0.0, as "0.2", found "{value}"
 func (codeE1010) At(span source.Span, value string) *Builder {
 	return newBuilder(&Registry[9], 0, span, value)
 }

@@ -469,7 +469,7 @@ Owner: GRAMMAR.md.
 | E1007 | error | project | GRAMMAR.md §7.1 | invalid root name or path (absolute, empty, `\`) |
 | E1008 | error | project | GRAMMAR.md §7.1 | invalid or duplicate language code in `languages` |
 | E1009 | error | project | GRAMMAR.md §7.1 | a `go_module` key or an `optional_roots` or `consumer_roots` name is not a declared root, an `optional_roots` or `consumer_roots` name is listed twice, or a `go_module` module path is empty or invalid (DECISIONS 343), or an `out_templates` root is not a declared root or written as a string |
-| E1010 | error | project | GRAMMAR.md §7.1 | `canon` is not `"MAJOR.MINOR"` |
+| E1010 | error | project | GRAMMAR.md §7.1 | `canon` is not `"MAJOR.MINOR"` without leading zeros, or is 0.0 |
 | E1011 | error | syntax | GRAMMAR.md §5.2 | a `project` declaration outside `project.canon` and `project.local.canon`, or anything else inside them |
 | E1012 | error | project | GRAMMAR.md §7.1 | `studio` names a package that does not exist |
 | E1013 | error | project | GRAMMAR.md §7.1 | a required root outside the project whose directory does not exist on this machine (DECISIONS 332) |
@@ -518,7 +518,7 @@ Owner: GRAMMAR.md.
 | E1009 | consumerDuplicate | name:Name | `consumer_roots: "{name}" is listed twice` |
 | E1009 | templateRoot | name:Name | `out_templates: "{name}" is not a declared root` |
 | E1009 | templateRootQuoted | name:Name | `out_templates: the root "{name}" is written as a string: write it as a word, {name}` |
-| E1010 | - | value:Text | `"canon" must be "MAJOR.MINOR", found "{value}"` |
+| E1010 | - | value:Text | `"canon" must be "MAJOR.MINOR" with no leading zero and not 0.0, as "0.2", found "{value}"` |
 | E1011 | outside | - | `a project declaration is only allowed in project.canon` |
 | E1011 | inside | - | `project.canon may only contain the project declaration` |
 | E1011 | local | - | `project.local.canon may only contain the project declaration` |
