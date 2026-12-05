@@ -23,3 +23,7 @@ unruled (ADR-0028 §16).
 | 15 | 2026-12-05 | S1 review | BINARY.md l.17 cites CONFORMANCE.md §9 before it exists (held) | GOLDEN-BINVERDICT (its reviewer confirms) |
 | 16 | 2026-12-05 | SYNTAX-DEFINESLET | an `internal/ir` E1118 txtar: `@cpp(defines:)` on a `local let` | IR-CODED |
 | 17 | 2026-12-05 | TYPES-CODEFIELD review | IMPLEMENTATION-PLAN §4.2's `CodeField` comment could state the two-fields ruling (the first in field order, log-2026-12-05) | out: the code's comment and test carry it; §4.2's comment already says "the @stable integer field"; spec text unchanged (no DECISIONS item: a recovery after E6003, not a rule) |
+| 18 | 2026-12-05 | BIN-TEXTS | `diag.ErrVariant` is unexported (`errVariant`) until a package outside `diag` matches it; ERRORS.md §2.2 names `diag.ErrVariant` | BIN-DECODE or BUILD-DECODE (exports it when it first uses it) |
+| 19 | 2026-12-05 | BIN-TEXTS audit | 81 literals (3 in `ir/constants.go`, 78 in tests) hold E8154 template runs: `diag-message-inline` | TEXTS-SOURCE (added; lands with BIN-TEXTS, LG-BINTEXTS) |
+| 20 | 2026-12-05 | TEST-LIMITS-PIN review | `canon test`'s test-run error cut (`addErrors` add-back of truncated errors, project.go ~l.269) is not pinned | TIDY-V05 (build): a pin with 4+ phase-2 errors under MaxFindings 3 |
+| 21 | 2026-12-05 | BIN-TEXTS review | `reCppBinDef` could also match `if (!Fail(...)) {` and misses a trailing return type; call regexes match in comments | CPP-BINRT (the first unit with a `namespace bin` text; its reviewer checks the definition recognised) |
