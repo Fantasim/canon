@@ -103,7 +103,7 @@ const (
 	canonF32OfBigName       = "canonF32OfBig"
 )
 
-// Failure texts the generated code reports (CODEGEN.md §5.13).
+// Failure texts: what generated code reports when a read fails (CODEGEN.md §5.13), and a kind's name in this package's errors.
 const (
 	expectedNumber    = "expected a number"
 	unknownCaseFormat = "\"unknown case \" + %s"
