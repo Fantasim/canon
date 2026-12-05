@@ -80,3 +80,15 @@ func TestTemplateExpand(t *testing.T) {
 		}
 	}
 }
+
+// GRAMMAR.md §7.1: bin is an out_templates target; its template is stored like the others.
+func TestTemplateBinTarget(t *testing.T) {
+	p := loadTemplates(t, "project acme {\n  canon: \"0.2\"\n  roots { web: \"../web\" }\n  out_templates { bin: { web: \"data/{dir}\" } }\n}\n")
+	var got []string
+	for _, tpl := range p.Templates {
+		got = append(got, tpl.Target+"/"+tpl.Root)
+	}
+	if want := []string{"bin/web"}; !slices.Equal(got, want) {
+		t.Errorf("Templates = %v, want %v", got, want)
+	}
+}

@@ -12,7 +12,7 @@ project acme {
 }
 -- findings.txt --
 error[E1019]  project.canon:7:5
-  out_templates: "rust" is not an emit target: expected go, cpp, ts, json, view or text
+  out_templates: "rust" is not an emit target: expected go, cpp, ts, json, bin, view or text
 
 error[E1019]  project.canon:8:5
   out_templates: the target "go" is written as a string: write it as a word, go

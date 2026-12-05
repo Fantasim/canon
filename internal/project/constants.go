@@ -142,7 +142,7 @@ const (
 var placeholders = map[string]partKind{"{dir}": partDir, "{dotted}": partDotted}
 
 // emitTargets are the targets an out_templates entry may name, each with the ending its template needs.
-var emitTargets = map[string]string{"go": "", "cpp": "", tsTarget: dot + tsTarget, "json": "", "view": "", "text": ""}
+var emitTargets = map[string]string{"go": "", "cpp": "", tsTarget: dot + tsTarget, "json": "", "view": "", "text": "", "bin": ""}
 
 var tsTarget = "ts"
 
