@@ -44,7 +44,7 @@ func expandPattern(p string) ([]string, error) {
 	if body, ok2 := strings.CutSuffix(body, wordBoundary); ok && ok2 {
 		words, err := expandBody(body, p)
 		if err == nil && slices.ContainsFunc(words, notWord) {
-			err = fmt.Errorf(stdPatternFormat, errStdPattern, p)
+			return nil, fmt.Errorf(stdPatternFormat, errStdPattern, p)
 		}
 		return words, err
 	}
