@@ -35,6 +35,7 @@ func TestCodeField(t *testing.T) {
 	brokenRefined := stableField("lost", &types.Refined{Of: types.ErrorType}, true)
 	optional := stableField("maybe", &types.OptionalType{Elem: types.UInt8Type}, true)
 	unstable := stableField("count", types.UInt16Type, false)
+	untyped := stableField("untyped", nil, true)
 	cases := []struct {
 		name  string
 		table *types.TableType
@@ -51,6 +52,8 @@ func TestCodeField(t *testing.T) {
 		{"a field in error gives nil", codedTable(true, plainRecord, broken), nil},
 		{"a refinement of a field in error gives nil", codedTable(true, plainRecord, brokenRefined), nil},
 		{"a field in error is skipped", codedTable(true, plainRecord, broken, byte8), byte8},
+		{"two integer @stable fields give the first", codedTable(true, plainRecord, byte8, refined), byte8},
+		{"a field with no type is skipped", codedTable(true, plainRecord, untyped, byte8), byte8},
 		{"an optional integer gives nil", codedTable(true, plainRecord, optional), nil},
 		{"an element in error gives nil", &types.TableType{Elem: types.ErrorType, Stable: true}, nil},
 		{"no table gives nil", nil, nil},
