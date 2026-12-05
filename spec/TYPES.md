@@ -856,6 +856,7 @@ Rules:
 to `ref T`/`T`. `none == none` is `true`; `none` equals only `none`. Comparing refs into two
 different collections is `E3309`. Comparing function values is `E3007`. Other mismatches are
 `E3002`.
+A string or integer literal compared with a `ref C` or `ref C?`, in either order, is checked against `ref C`, so it is a key (§10.1; DECISIONS 656): `one == "max"`, `"max" == one`. Any other operand that is no ref stays `E3002` (DECISIONS 495).
 
 Equality at evaluation:
 

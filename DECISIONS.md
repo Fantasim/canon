@@ -5489,7 +5489,9 @@ round 2", "PS1 review", "PS2 round 2"):
      is not a value, or a value that is no ref, is `E3027`; an optional of the ref is `E3403`; a ref
      into another collection, optional or not, is `E3002`, or `E3309` in `==`/`!=`, in either
      operand order. An `==` or `!=` operand that is no ref, against a ref, is `E3002` in either
-     order (§7.5): the key rule does not apply to a comparison operand. `E3027`'s hint in a ref
+     order (§7.5): the key rule does not apply to a comparison operand. (Amended by 656: a
+     string or integer literal is a key there, in either order; any other non-ref operand stays
+     `E3002`.) `E3027`'s hint in a ref
      position whose key, read at its leaf, is an integer type says to write the key as a literal
      (`valueRefLiteral`: "write the key as a literal of type Int"); only a literal is a key there
      (§4.1). A name there that is not a value gets `notValueTyped`. Reason: v0.3 run
