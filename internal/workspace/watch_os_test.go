@@ -20,7 +20,7 @@ import (
 )
 
 // osProject is files written under a temporary directory, the project in its proj/, opened on
-// the OS's files, read, analyzed and revised; skipped where the OS cannot notify changes.
+// the OS's files, read, analyzed and revised; skipped where the OS cannot notify changes (a failure under CANON_REQUIRE_WATCH=1).
 func osProject(t *testing.T, files map[string]string) (string, *workspace.Project) {
 	t.Helper()
 	probe, err := fsnotify.NewWatcher()
@@ -74,7 +74,7 @@ func osWatch(t *testing.T, p *workspace.Project, clk *fakeClock) <-chan workspac
 func cannotNotify(t testing.TB, err error) {
 	t.Helper()
 	if os.Getenv("CANON_REQUIRE_WATCH") == "1" {
-		t.Fatalf("the OS cannot notify changes here (raise fs.inotify.max_user_watches): %v", err)
+		t.Fatalf("the OS cannot notify changes here (raise fs.inotify.max_user_watches or max_user_instances): %v", err)
 		return
 	}
 	t.Skipf("the OS cannot notify changes here: %v", err)

@@ -91,7 +91,7 @@ func (c *fakeClock) idleWithin(d time.Duration) bool {
 	return false
 }
 
-// skipIfExhausted skips the test once the hub fell back to polling for want of inotify watches or
+// skipIfExhausted skips (fails under CANON_REQUIRE_WATCH=1) the test once the hub fell back to polling for want of inotify watches or
 // instances (the machine's per-user limits, shared with every editor and test on it): the OS
 // notifications these tests exist to prove cannot run there.
 func (c *fakeClock) skipIfExhausted(t *testing.T) {
