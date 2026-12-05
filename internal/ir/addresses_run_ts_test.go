@@ -15,8 +15,6 @@ const (
 	addressesData   = "da/out/items.json"
 	addressesTSOut  = "js"
 	addressesTSMain = "probe.mjs"
-	addressesTSPkg  = "package.json"
-	addressesTSType = "{\"type\": \"module\"}\n"
 	// The checks the probe holds, pinned here so that deleting one from its source fails the test.
 	addressesTSChecks = 7
 )

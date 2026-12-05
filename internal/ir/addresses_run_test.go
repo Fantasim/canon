@@ -12,13 +12,13 @@ const (
 	addressesProject = "testdata/e2e/addresses/project.txtar"
 	addressesDir     = "testdata/e2e/addresses"
 	addressesOK      = " ok"
+	addressesVerbose = "-v"
+	addressesTSPkg   = "package.json"
+	addressesTSType  = "{\"type\": \"module\"}\n"
 )
 
 // addressesCheck is the name a probe gives each of its checks: Check("name", …) in C++, check("name", …) in TypeScript, check(t, "name", …) in Go.
 var addressesCheck = regexp.MustCompile(`[Cc]heck\((?:t, )?"([^"]+)"`)
-
-// addressesLine is a line a probe prints for a check that holds.
-var addressesLine = regexp.MustCompile(`^[a-z0-9-]+ ok$`)
 
 // addressesWant is the output a probe prints when every check holds: `<name> ok` for each check of its source, in order, the number of them being the one pinned for that probe.
 func addressesWant(t *testing.T, name string, checks int) string {

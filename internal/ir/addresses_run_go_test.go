@@ -3,6 +3,7 @@ package ir_test
 import (
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -11,10 +12,12 @@ const (
 	addressesGoSrc   = "probe_go.txt"
 	addressesGoProbe = "probe"
 	addressesGoFile  = "probe_test.go"
-	addressesVerbose = "-v"
 	// The checks the probe holds, pinned here so that deleting one from its source fails the test.
 	addressesGoChecks = 18
 )
+
+// addressesLine is a line a probe prints for a check that holds.
+var addressesLine = regexp.MustCompile(`^[a-z0-9-]+ ok$`)
 
 // TestStableAddressesGo is DECISIONS 401 and CODEGEN.md §5.9 (Addresses) built and run in Go: in baked data `At(0)` is `Find(k)`, `Get(id)`, the first of `All()`, a copied KeyedList gives the same pointer, a resolved getter and a resolved element are `Find` on their target; a decoded holder's keyed list gives one pointer per row however it is reached; a pointer into a snapshot survives `Store.Reload` and the held snapshot still gives it.
 func TestStableAddressesGo(t *testing.T) {
