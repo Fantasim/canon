@@ -112,7 +112,7 @@ inline uint32_t Float32Bits(float f) {
 /// The float32 values around `a` (not below zero, not a float32 itself, at most
 /// kFloat32Overflow): `lo` < a < `hi`, `hi` infinity above FLT_MAX.
 inline void Float32Around(double a, float& lo, float& hi) {
-    lo = a >= kFloat32Overflow ? std::numeric_limits<float>::max() : static_cast<float>(a);
+    lo = a >= kFloat32Overflow ? (std::numeric_limits<float>::max)() : static_cast<float>(a);
     uint32_t bits = Float32Bits(lo);
     if (static_cast<double>(lo) > a) {
         --bits;
@@ -190,7 +190,7 @@ inline bool Exponent(std::string_view t, size_t& i, int64_t& exp) {
     const bool negative = ++i < t.size() && t[i] == '-';
     if (i < t.size() && (t[i] == '-' || t[i] == '+')) ++i;
     const size_t from = i;
-    for (; i < t.size() && t[i] >= '0' && t[i] <= '9'; ++i) exp = std::min(exp * 10 + (t[i] - '0'), kExponentCap);
+    for (; i < t.size() && t[i] >= '0' && t[i] <= '9'; ++i) exp = (std::min)(exp * 10 + (t[i] - '0'), kExponentCap);
     if (negative) exp = -exp;
     return i != from;
 }
@@ -933,7 +933,7 @@ inline bool ParseTextFile(const std::string& name, std::string_view text, Json& 
     const size_t bom = text.substr(0, 3) == "\xEF\xBB\xBF" ? 3 : 0;
     const std::string_view body = text.substr(bom);
     const size_t syntax = detail::SyntaxScan(body).Offset();
-    detail::TextScan scan(body.substr(0, std::min(syntax, body.size())));
+    detail::TextScan scan(body.substr(0, (std::min)(syntax, body.size())));
     if (!scan.Scan()) {
         error = name + ": " + scan.Error();
         return false;
@@ -1185,9 +1185,9 @@ public:
             if (!AsString(v, key, wire)) return false;
             e = parse(std::string_view(wire));
         } else {
-            constexpr int64_t lo = std::is_signed_v<W> ? static_cast<int64_t>(std::numeric_limits<W>::min()) : 0;
-            constexpr bool wide = static_cast<uint64_t>(std::numeric_limits<W>::max()) > static_cast<uint64_t>(kIntMax);
-            constexpr int64_t hi = wide ? kIntMax : static_cast<int64_t>(std::numeric_limits<W>::max());
+            constexpr int64_t lo = std::is_signed_v<W> ? static_cast<int64_t>((std::numeric_limits<W>::min)()) : 0;
+            constexpr bool wide = static_cast<uint64_t>((std::numeric_limits<W>::max)()) > static_cast<uint64_t>(kIntMax);
+            constexpr int64_t hi = wide ? kIntMax : static_cast<int64_t>((std::numeric_limits<W>::max)());
             int64_t n = 0;
             if (!AsIntIn(v, key, lo, hi, n)) return false;
             e = parse(static_cast<W>(n));

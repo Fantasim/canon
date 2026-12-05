@@ -2596,8 +2596,8 @@ inline void OnEvalError(std::string_view code, std::string_view message) {
 // Duration is int64_t milliseconds.
 // ---------------------------------------------------------------------------
 
-inline constexpr int64_t kIntMin = std::numeric_limits<int64_t>::min();
-inline constexpr int64_t kIntMax = std::numeric_limits<int64_t>::max();
+inline constexpr int64_t kIntMin = (std::numeric_limits<int64_t>::min)();
+inline constexpr int64_t kIntMax = (std::numeric_limits<int64_t>::max)();
 
 inline int64_t AddInt(int64_t a, int64_t b) {
     if ((b > 0 && a > kIntMax - b) || (b < 0 && a < kIntMin - b)) {
