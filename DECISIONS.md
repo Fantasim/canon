@@ -7912,7 +7912,9 @@ round 2", "PS1 review", "PS2 round 2"):
      first visit's, shared as 577's. 577's own memo is unchanged. Reason: v0.4.0 `canon check` of
      nested dependent maps sharing a chain cost 2^depth (d18: 5–15 s, 1.6 GB; out of memory before
      `E4401`); prototype P12: flat to d22 (0.04 s, 24 MB), 0 differences in 11,820 differential
-     runs, budget sweeps included.
+     runs, budget sweeps included. [amended in the v0.5 run (log-2026-12-05): closed is EVALUATION.md
+     §5's allow-list; a part a visit skipped because a visit that found something stands for it is
+     a finding, so such a visit is never reused]
 
 655. **A baked C++ emit cannot carry a define record or table (CODEGEN.md §4.4; amends 180, 194).**
      Reason: `canon check` accepted `let defs: table Define` under `emit cpp { mode: baked }`, and
