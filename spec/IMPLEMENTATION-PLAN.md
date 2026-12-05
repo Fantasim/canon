@@ -622,6 +622,7 @@ type Read struct {
 func (r *Read) Root() (param int, ok bool)   // the index in Params of r's structured parameter, and true; false for a read of self
 type ResultColumn struct { Name string; Path []string; Type TypeRef; Presence, Optional bool }
 func ResultColumns(fn *ExportFn) []ResultColumn   // the one sequence of a translated fn's expected-value columns (CONFORMANCE.md §7.2; DECISIONS 527, 528): every consumer walks it, none rebuilds it
+func PublicApart(fn *ExportFn) bool   // a translated package-level fn whose public function is apart from its pure one: HasStructured(fn), or its Result, unwrapped from Optional, is a types.Int with Bits != 64 || !Signed, or a types.Duration; GoPure's Public and Pure and CppNamePlan.SplitPureName split on it, TypeScript's plan on HasStructured alone (CODEGEN.md §5.10; DECISIONS 524, 644; §4 review rule)
 type Emit struct {
     Target Target; Out string              // Out as written, or a root name's expansion (CODEGEN.md §2.1): a resolvable path, for messages and build's checks
     Dir      string                        // output directory (a ts emit's: its file's), project-relative through the declared roots
