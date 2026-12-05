@@ -297,6 +297,7 @@ place receives the first visit's result, the same converted value, at no step. I
 invalid mark for `E3317` is not finding something here. Records are left to §4.2's instance memo. The memo does not watch written flags (TYPES.md §11.4): a written value moves only into slots of its own application.
 The first path down a shared value, which charges its type functions, keeps its own copies, so a
 shared chain holds two values per level (DECISIONS 577).
+A declared type is **closed** when every type application in it sits under a dependent map binder the type binds itself, or inside a type function's result, and reads only such binders or that function's own parameters, and no part of it is a record, case, table or ref type, no keyed list, function type or dependent union, and no type function it applies is recursive. A visit at a closed type evaluates every application in an environment it binds itself, so it reads nothing of the environment it starts in. A list, map or pair visit at a closed type that charged type-function steps and moved no other step, found nothing (looking a ref's target up is not finding something here) and was not stopped, outside a precomputed result's or a kept literal's walk, stands for a later visit of the same value at the same declared type in the same scope but its environment, when no value has been marked invalid since it ended: the later place receives the first visit's result, the same converted value, its steps are charged at once when they stay below the budget left, and the dependent map entries it judged are judged again (TYPES.md §11.5); otherwise the visit is made (§12.1). A chain of dependent maps sharing one value (`m_i = {a: m_{i-1}, b: m_{i-1}}`) is so walked once per level and still charged per place (DECISIONS 654).
 
 | Check | Code | Located at |
 |---|---|---|
@@ -776,8 +777,7 @@ time and memory and `E4401` is the only way evaluation runs long:
 **Free:** reading and decoding files, conversions and refinement checks other than `where`,
 verification other than type functions, the traversal of instance checks, layer path
 resolution, the `@stable` comparisons made while applying an amendment, formatting findings, and
-skipping a value already verified (§5); a visit that spends a step is never skipped, and a
-converting visit is reused only if it moved no step counter (DECISIONS 577).
+skipping a value already verified (§5); a visit that spends a step is never skipped without its steps: a converting visit is reused only if it moved no step counter (DECISIONS 577), or, at a closed type (§5), by charging at once the steps its first visit charged when they stay below the budget left, else it is made, so step counts and where `E4401` lands never change (DECISIONS 654).
 Every run of a `where` predicate that verification (stage B) makes is free, whether or not a conversion ran it on that value first: a re-run the conversion already paid, and the first run on a value an amendment or a re-derived default replaced (§9.3), whose enclosing refinements no conversion judged whole. A kept literal (§5) that such a run builds is judged free with it. Each run is capped at the budget; past it that run alone stops, its value is poisoned, no `E4401` is reported and evaluation continues.
 
 ### 12.2 Budget

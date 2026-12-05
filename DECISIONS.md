@@ -5853,7 +5853,9 @@ round 2", "PS1 review", "PS2 round 2"):
      and places verified again, each report, and §14 keeps the least of their identical
      findings. A revisit costs no step. A visit that converted or spent is never reused, so
      step counts and where `E4401` lands do not change. [amended by 577: a converting
-     visit that found nothing and moved no step counter is reused] Tables, scalars and refs are walked at
+     visit that found nothing and moved no step counter is reused] [amended by 654: a visit
+     at a closed type that charged is reused by charging its steps at once] Tables, scalars
+     and refs are walked at
      each place. Amends 195: a shared tree is no longer exponential under the free verification
      walk. Known limit, queued (VERIFY-SHAREDFOUND): a value with a finding, reached inside
      distinct record instances, is verified again inside each, so such a tree stays exponential
@@ -6903,8 +6905,8 @@ round 2", "PS1 review", "PS2 round 2"):
      computes alike, and its flag is cleared only where it fits unconverted. The memo lives as
      509's. Known limits: the first path down, which charges, keeps its own copies, so a
      shared chain holds two values per level; a chain of dependent maps (`{k in c: T(k)}`)
-     binds a fresh env per visit, so it stays exponential and charges per place (queued, its
-     own unit). Reason (v0.4 run, VERIFY-SHAREDCONV): verification retyped every list or map
+     binds a fresh env per visit, so it stays exponential and charges per place [amended by 654:
+     reused by charging, at a closed type]. Reason (v0.4 run, VERIFY-SHAREDCONV): verification retyped every list or map
      whose declared type holds a type application at every place it met it, and 509 never
      reused a visit that converted or spent, a cache hit included, so
      `w_i = [w_{i-1}, w_{i-1}]` in a field typed `[..[P(k)]]` cost 2^depth in `canon check`
