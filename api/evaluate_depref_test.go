@@ -5,65 +5,72 @@ import (
 	"testing"
 
 	canon "github.com/fantasim/canonlang/api"
+	"github.com/fantasim/canonlang/internal/diag"
 )
 
-// depRefLaw has a dependent field whose driver path passes a ref: `param: Param(ev.shape)`.
+// depRefLaw is probe B/depref: `param: Param(ev.shape)` where `ev` is a ref.
 var depRefLaw = map[string]string{
-	"project.canon": "project demo {\n  canon: \"0.2\"\n}\n",
-	"w/w.canon": `/// W.
-package w
-
-/// A shape.
-enum Shape { count, label }
-
-/// What a shape carries.
-type Param(s: Shape) = match s {
-  count => Int
-  label => String
+	"project.canon": `project acme {
+  canon: "0.2"
 }
+`,
+	"w/w.canon": `package w
 
-/// An event.
-record Event {
+/// What a parameter holds.
+enum Shape { none_, item, level }
+
+/// An event and its parameter's shape.
+record Ev {
+  /// Its name.
+  name: String
   /// Its shape.
   shape: Shape
 }
 
 /// The events.
-let events: table Event = {
-  few { shape: count }
-  tag { shape: label }
+let events: [Ev] keyed by name = [{ name: "kill", shape: level }, { name: "drop", shape: item }]
+
+/// A parameter by shape.
+type Param(s: Shape) = match s {
+  item => String
+  level => Int(1..)
+  _ => Bool
 }
 
 /// A reward.
 record Reward {
-  /// Its event.
+  /// The event.
   ev: ref events
-  /// Its parameter.
+  /// Its filter.
   param: Param(ev.shape)
 }
 
 /// The rewards.
-let rewards: table Reward = {
-  a { ev: few, param: 3 }
-  b { ev: tag, param: "x" }
-}
+let rewards: [Reward] = [{ ev: "kill", param: 5 }, { ev: "drop", param: "sword" }]
 `,
 }
 
-// typeKind is the "kind" of the resolved type Evaluate gives for the dependent field param.
-func typeKind(t *testing.T, res *canon.EvalResult) string {
+const (
+	depRefInt    = `{"bits":64,"kind":"int","min":1,"signed":true}`
+	depRefString = `{"kind":"string"}`
+)
+
+// depRefType is the resolved type Evaluate gives for the dependent field param, as compact JSON with keys in byte order.
+func depRefType(t *testing.T, res *canon.EvalResult) string {
 	t.Helper()
 	raw, ok := res.Types["param"]
 	if !ok {
 		t.Fatalf("VIEWMODEL J13: no type for param among %d", len(res.Types))
 	}
-	var ty struct {
-		Kind string `json:"kind"`
-	}
-	if err := json.Unmarshal(raw, &ty); err != nil {
+	var v any
+	if err := json.Unmarshal(raw, &v); err != nil {
 		t.Fatalf("VIEWMODEL J13: type %s: %v", raw, err)
 	}
-	return ty.Kind
+	out, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(out)
 }
 
 // VIEWMODEL J13, VIEWMODEL J14, API.md §11.
@@ -71,20 +78,25 @@ func TestEvaluateTypesThroughRef(t *testing.T) {
 	p, _ := openLaw(t, depRefLaw)
 	cases := []struct {
 		name, path, want string
+		findings         int
 		draft            []canon.Op
 	}{
-		{"value few", "w:rewards.a", "int", nil},
-		{"value tag", "w:rewards.b", "string", nil},
-		{"draft few to tag", "w:rewards.a", "string", []canon.Op{canon.Set("w:rewards.a.ev", canon.Key("tag")), canon.Set("w:rewards.a.param", canon.Str("y"))}},
-		{"draft tag to few", "w:rewards.b", "int", []canon.Op{canon.Set("w:rewards.b.ev", canon.Key("few")), canon.Set("w:rewards.b.param", canon.Int(5))}},
+		{"value kill", "w:rewards[0]", depRefInt, 0, nil},
+		{"value drop", "w:rewards[1]", depRefString, 0, nil},
+		{"draft kill to drop", "w:rewards[0]", depRefString, 0, []canon.Op{canon.Set("w:rewards[0].ev", canon.Key("drop")), canon.Set("w:rewards[0].param", canon.Str("y"))}},
+		{"draft drop to kill", "w:rewards[1]", depRefInt, 0, []canon.Op{canon.Set("w:rewards[1].ev", canon.Key("kill")), canon.Set("w:rewards[1].param", canon.Int(7))}},
+		{"ev only", "w:rewards[0]", depRefString, 1, []canon.Op{canon.Set("w:rewards[0].ev", canon.Key("drop"))}},
 	}
 	for _, c := range cases {
 		res := evalDraft(t, p, c.path, c.draft...)
-		if len(res.Findings) != 0 {
-			t.Errorf("VIEWMODEL J13 (%s): findings %+v", c.name, res.Findings)
+		if len(res.Findings) != c.findings {
+			t.Errorf("VIEWMODEL J13 (%s): %d findings, want %d: %+v", c.name, len(res.Findings), c.findings, res.Findings)
 		}
-		if got := typeKind(t, res); got != c.want {
-			t.Errorf("VIEWMODEL J14 (%s): param kind %q, want %q", c.name, got, c.want)
+		if c.findings == 1 && res.Findings[0].Code != string(diag.E3802.Def().Code) {
+			t.Errorf("VIEWMODEL J13 (%s): finding %s, want %s", c.name, res.Findings[0].Code, diag.E3802.Def().Code)
+		}
+		if got := depRefType(t, res); got != c.want {
+			t.Errorf("VIEWMODEL J14 (%s): param type %s, want %s", c.name, got, c.want)
 		}
 	}
 }
