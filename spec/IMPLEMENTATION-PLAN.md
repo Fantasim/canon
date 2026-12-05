@@ -1507,10 +1507,11 @@ authority on the rules; this section says how the compiler applies them.
 
 The one gate, the same for every contributor (the repository is public) and in CI. The
 [Makefile](../Makefile) runs, in order, stopping at the first failure:
+Each target first prints `== <target> <UTC time>`, so a gate log shows each target's duration (DECISIONS 677).
 
 1. **format**: `gofmt -l` prints nothing for the hand-written Go files;
 2. **vet**: `go vet ./...`;
-3. **tests**: `go test ./...` (CI adds `-race`);
+3. **tests**: `go test -timeout 60m ./...`, one invocation, so packages run in parallel (CI adds `-race`; DECISIONS 677);
 4. **goldens**: each golden Go module under `examples/**/expected/` is vetted and tested in a
    temporary copy, with its smoke test from `internal/testkit/golden/testdata/smoke/<example>/`
    (DECISIONS 201);

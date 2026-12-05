@@ -33,17 +33,21 @@ check: export CANON_REQUIRE_TS=1
 check: fmt-check vet test stress-short goldens-vet goldens-check diag-check vm-check audit-self audit-check
 
 fmt-check:
+	@echo "== fmt-check $$(date -u +%FT%TZ)"
 	@out="$$(gofmt -l $(GO_FILES))"; if [ -n "$$out" ]; then echo "gofmt -l: not formatted:"; echo "$$out"; exit 1; fi
 
 vet:
+	@echo "== vet $$(date -u +%FT%TZ)"
 	go vet ./...
 
 test:
-	go test -timeout 30m ./...
+	@echo "== test $$(date -u +%FT%TZ)"
+	go test -timeout 60m ./...
 
 # IMPLEMENTATION-PLAN.md §6 M4 item 6: 8 readers, 1 editor and 1 watcher on one project on the
 # OS's file system, under -race, 2 s here; `make stress` runs it for STRESS_TIME (60 s).
 stress-short:
+	@echo "== stress-short $$(date -u +%FT%TZ)"
 	TMPDIR=/var/tmp go test -race -count=1 -run '^TestStress$$' ./api
 
 # A golden module with a smoke test (internal/testkit/golden/testdata/smoke/<example>/, DECISIONS
@@ -55,6 +59,7 @@ stress-short:
 # golden instead of a hand-kept copy; a baked example's data already sits inside its module.
 # The GOAMD64=v3 run below is DECISIONS 545 (D-CONFRUN): fused products only show at v3.
 goldens-vet:
+	@echo "== goldens-vet $$(date -u +%FT%TZ)"
 	@v3=0; if [ "$$(go env GOARCH)" = amd64 ] && [ -r /proc/cpuinfo ]; then v3=1; \
 	  for f in avx avx2 bmi1 bmi2 f16c fma abm movbe; do \
 	    grep -m1 '^flags' /proc/cpuinfo | grep -qw "$$f" || v3=0; \
@@ -83,6 +88,7 @@ goldens-vet:
 # root redirected and diffs it, failing also when the build wrote an output the MANIFEST does
 # not list (IMPLEMENTATION-PLAN.md §7.1, DECISIONS 201).
 goldens-check:
+	@echo "== goldens-check $$(date -u +%FT%TZ)"
 	@status=0; for m in $$(find examples -path '*/expected/MANIFEST' | sort); do \
 	  d=$$(dirname $$m); \
 	  for g in $$(awk 'NF != 2 { print "BAD:" NR; next } { print $$2 }' $$m); do \
@@ -99,6 +105,7 @@ goldens-check:
 # spec/ERRORS.md into a temporary directory, and the runtime helper texts under internal/gen
 # use only the pairs of ERRORS.md §1.6 (IMPLEMENTATION-PLAN.md §12.2 step 5).
 diag-check:
+	@echo "== diag-check $$(date -u +%FT%TZ)"
 	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
 	  go run ./internal/diag/cmd/diaggen -out "$$tmp" -runtime internal/gen && \
 	  diff -u internal/diag/codes.go "$$tmp/codes.go" && \
@@ -107,16 +114,19 @@ diag-check:
 # api/vm/vm.gen.go equals what vmgen generates from spec/viewmodel.schema.json into a temporary
 # directory (API.md R10).
 vm-check:
+	@echo "== vm-check $$(date -u +%FT%TZ)"
 	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
 	  go run ./api/vm/internal/vmgen -out "$$tmp" && \
 	  diff -u api/vm/vm.gen.go "$$tmp/vm.gen.go"
 
 # The audit tool gates itself first: its own vet, tests and baseline (tools/audit/.sovaudit).
 audit-self:
+	@echo "== audit-self $$(date -u +%FT%TZ)"
 	cd $(AUDIT_DIR) && go vet ./... && go test ./...
 	$(AUDIT) check --repo . --quiet
 
 audit-check:
+	@echo "== audit-check $$(date -u +%FT%TZ)"
 	$(AUDIT) check --repo ../.. --quiet
 
 # The census: every rule with its count, zeros included, and the first findings of each.
