@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,10 +12,11 @@ import (
 )
 
 // bareMinMax is a call of a qualified min or max whose name is not itself parenthesised: `(std::min)(a, b)` and `(std::numeric_limits<T>::max)()` pass, `std::min(a, b)` and `T::max()` do not (CODEGEN.md §7.4: a TU defining function-like min/max macros compiles).
-var bareMinMax = regexp.MustCompile(`::(min|max)\(`)
+var bareMinMax = regexp.MustCompile(`::(min|max)\s*\(`)
 
 const (
 	textGlob   = "*.h.txt"
+	libcxxName = "libcxx"
 	macroLines = "#define min(a, b) (a)\n#define max(a, b) (b)\n"
 )
 
@@ -40,6 +42,9 @@ func TestRuntimeMinMaxParenthesised(t *testing.T) {
 // TestRuntimeUnderMinMaxMacros proves CODEGEN.md §7.4: a TU defining function-like min/max macros before each runtime header compiles on every toolchain row.
 func TestRuntimeUnderMinMaxMacros(t *testing.T) {
 	rows, include := cxx.Toolchain(t)
+	if !slices.ContainsFunc(rows, func(row string) bool { return strings.Contains(name(row), libcxxName) }) {
+		t.Log("no clang++ -stdlib=libc++ row on this host: the failing-first row was missing")
+	}
 	for _, header := range []string{headerFile, "canon_runtime_json.h"} {
 		for _, compiler := range rows {
 			t.Run(name(compiler)+"/"+header, func(t *testing.T) {
