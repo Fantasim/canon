@@ -42,7 +42,11 @@ func parseStdUses(text string) ([]stdUse, error) {
 func expandPattern(p string) ([]string, error) {
 	body, ok := strings.CutPrefix(p, wordBoundary)
 	if body, ok2 := strings.CutSuffix(body, wordBoundary); ok && ok2 {
-		return expandBody(body, p)
+		words, err := expandBody(body, p)
+		if err == nil && slices.ContainsFunc(words, notWord) {
+			err = fmt.Errorf(stdPatternFormat, errStdPattern, p)
+		}
+		return words, err
 	}
 	return nil, fmt.Errorf(stdPatternFormat, errStdPattern, p)
 }
@@ -51,22 +55,31 @@ func expandPattern(p string) ([]string, error) {
 func expandBody(body, p string) ([]string, error) {
 	words := []string{""}
 	for body != "" {
-		var alts []string
-		var n int
-		if inner, rest, ok := strings.Cut(strings.TrimPrefix(body, groupOpen), groupClose); strings.HasPrefix(body, groupOpen) && ok {
-			alts, n = strings.Split(inner, altSep), len(body)-len(rest)
-		} else {
-			alts, n = []string{body[:1]}, 1
-			if strings.HasPrefix(body[1:], optionalMark) {
-				alts, n = []string{"", body[:1]}, 1+len(optionalMark)
-			}
-		}
+		alts, n := nextAlts(body)
 		if slices.ContainsFunc(alts, notLiteral) {
 			return nil, fmt.Errorf(stdPatternFormat, errStdPattern, p)
 		}
 		words, body = product(words, alts), body[n:]
 	}
 	return words, nil
+}
+
+// nextAlts are the alternatives of the construct that starts body, and its length: a `(?:a|b)` group, an optional character, or one literal character.
+func nextAlts(body string) ([]string, int) {
+	if group, ok := strings.CutPrefix(body, groupOpen); ok {
+		if inner, rest, ok := strings.Cut(group, groupClose); ok {
+			return strings.Split(inner, altSep), len(body) - len(rest)
+		}
+	}
+	if strings.HasPrefix(body[1:], optionalMark) {
+		return []string{"", body[:1]}, 1 + len(optionalMark)
+	}
+	return []string{body[:1]}, 1
+}
+
+// notWord reports whether w is empty or starts or ends with a non-word byte: only a word that begins and ends with word characters makes usesWord RE2's `\b`.
+func notWord(w string) bool {
+	return w == "" || !wordByte(w[0]) || !wordByte(w[len(w)-1])
 }
 
 // notLiteral reports whether s holds a regexp metacharacter.
@@ -123,15 +136,10 @@ func usesWord(code, w string) bool {
 		}
 		start := from + i
 		end := start + len(w)
-		if (start == 0 || !isWordByte(code[start-1])) && (end == len(code) || !isWordByte(code[end])) {
+		if (start == 0 || !wordByte(code[start-1])) && (end == len(code) || !wordByte(code[end])) {
 			return true
 		}
 		from = start + 1
 	}
 	return false
-}
-
-// isWordByte reports whether c is an ASCII word character, `[0-9A-Za-z_]`.
-func isWordByte(c byte) bool {
-	return strings.IndexByte(wordBytes, c) >= 0
 }

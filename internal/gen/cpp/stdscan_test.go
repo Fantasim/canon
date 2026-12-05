@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -48,7 +49,7 @@ func TestStdHeadersExpand(t *testing.T) {
 
 // ADR-0028 §13.2: a pattern outside literals, (?:|) groups and one optional character is refused.
 func TestStdHeadersRefuseOtherConstructs(t *testing.T) {
-	for _, p := range []string{`std::a+`, `\bstd::[ab]\b`, `\bstd::a.b\b`, `std::a`, `\bstd::(?:a|b\b`, `\b?a\b`, `\bstd::(?:a|b)?\b`, `\bstd::(a|b)\b`, `\bstd::a*\b`} {
+	for _, p := range []string{`std::a+`, `\bstd::[ab]\b`, `\bstd::a.b\b`, `std::a`, `\bstd::(?:a|b\b`, `\b?a\b`, `\bstd::(?:a|b)?\b`, `\bstd::(a|b)\b`, `\bstd::a*\b`, `\b\b`, `\b(?:|a)\b`, `\b::x\b`, `\bx::\b`} {
 		if words, err := expandPattern(p); err == nil {
 			t.Errorf("%s expanded to %q", p, words)
 		}
@@ -78,10 +79,6 @@ func goldenTexts(t *testing.T) []string {
 	return out
 }
 
-func sameStrings(a, b []string) bool {
-	return strings.Join(a, space) == strings.Join(b, space)
-}
-
 // mutated is a text of one to three table words, each between chosen neighbours (a word character, a colon, a space or nothing).
 func mutated(r *rand.Rand, words []string) string {
 	fill := []string{"", "_", "0", "a", ":", " ", "(", "\n", "// ", "\"", "Z"}
@@ -90,7 +87,9 @@ func mutated(r *rand.Rand, words []string) string {
 		b.WriteString(fill[r.IntN(len(fill))])
 		b.WriteString(words[r.IntN(len(words))])
 		b.WriteString(fill[r.IntN(len(fill))])
-		b.WriteString(" ")
+		if r.IntN(2) == 0 {
+			b.WriteString(" ")
+		}
 	}
 	return b.String()
 }
@@ -110,7 +109,7 @@ func TestStdIncludesEqualsTheRegexps(t *testing.T) {
 		texts = append(texts, mutated(r, words))
 	}
 	for i, text := range texts {
-		if got, want := stdIncludes(text), regexpIncludes(t, text); !sameStrings(got, want) {
+		if got, want := stdIncludes(text), regexpIncludes(t, text); !slices.Equal(got, want) {
 			t.Fatalf("text %d: includes %v, regexps %v:\n%s", i, got, want, text)
 		}
 	}
@@ -122,7 +121,7 @@ func FuzzStdIncludesMatchesRegexps(f *testing.F) {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, text string) {
-		if got, want := stdIncludes(text), regexpIncludes(t, text); !sameStrings(got, want) {
+		if got, want := stdIncludes(text), regexpIncludes(t, text); !slices.Equal(got, want) {
 			t.Fatalf("includes %v, regexps %v", got, want)
 		}
 	})

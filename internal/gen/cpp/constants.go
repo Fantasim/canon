@@ -478,5 +478,4 @@ const (
 	altSep       = "|"
 	optionalMark = "?"
 	regexpMeta   = `\.+*?()[]{}|^$`
-	wordBytes    = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz"
 )
