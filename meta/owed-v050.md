@@ -17,7 +17,7 @@ unruled (ADR-0028 §16).
 | 9 | 2026-12-05 | S1 | CLI.md §3.14's "on three lines" sentence, held with the formats line | BIN-ENCODE |
 | 10 | 2026-12-05 | S1 (§12.14) | DECISIONS 660 (D-OPTTWICEEACH), held | IR-OPTFIRST (orchestrator writes it in that commit) |
 | 11 | 2026-12-05 | S1 (§12.14) | DECISIONS 675's last ruling sentence (`go.mod` per conformance output directory), held | EX-GOMOD |
-| 12 | 2026-12-05 | S1 (§12.14 S-8) | API.md N1: NB1's `format` refusal's Detail, anchor not placeable without the code | EDIT-RENAMEPLACE (builder locates and tests; orchestrator writes S-8) |
+| 12 | 2026-12-05 | S1 (§12.14 S-8) | API.md N1: NB1's `format` refusal's Detail, anchor not placeable without the code | out: S-8's Detail would be false for NB1 (its file parses) and break API.md W5 / DECISIONS 305; not applied, empty Detail pinned (log-2026-12-05) |
 | 13 | 2026-12-05 | S2 | `internal/check/emit.go:225` comment keeps E8009 `cName`'s old wording | TIDY-V05 (check) |
 | 14 | 2026-12-05 | S1 review | CODEGEN.md names `canonFromCode`/`canonLive` before §8.2 defines them (held) | GEN-TS-CODED (its reviewer confirms the references) |
 | 15 | 2026-12-05 | S1 review | BINARY.md l.17 cites CONFORMANCE.md §9 before it exists (held) | GOLDEN-BINVERDICT (its reviewer confirms) |
@@ -34,3 +34,6 @@ unruled (ADR-0028 §16).
 | 26 | 2026-12-05 | BIN-IR-ENTRY review (G2) | refs through a let path, into define tables or field collections on a discriminant path are not in `Package.Entry` | IR-BIN / GEN-BIN (decide with the encoder; refuse at build time or index, failing test first) |
 | 27 | 2026-12-05 | BIN-IR-ENTRY review (G3) | BINARY §4.7: a record with a stored function is never zero-size although its stored part can write no byte, so a list of it takes 0 bytes per element against DECISIONS 607's reader bound | IR-BIN (owner of E8151 `zeroSize`; rule with a failing test, a DECISIONS item if the spec changes) |
 | 28 | 2026-12-05 | BIN-IR-ENTRY review | IMPLEMENTATION-PLAN §4.5 does not list `Package.Entry`, `ZeroSize`, `DataMethods`, `PackageFns`, `StoredError` | TIDY-V05 (orchestrator spec sync of the frozen contract, DECISIONS 207) |
+| 29 | 2026-12-05 | EVAL-EXPECTNONFINITE | a non-finite float inside a composite expect operand still prints `[-+.Inf]` (`types.FloatText` renders an unrounded Float32 overflow; TYPES §7.3: never a value) | out: message wording only, the finding is already reported (ADR-0028 §0: wording goes to the owed list); recorded for v0.6 in the reply |
+| 30 | 2026-12-05 | EVAL-EXPECTNONFINITE review | an overflow widened by `Float(...)` still prints `got: -1e+39` (the check is by width); no CLI txtar for an overflow outside the expect (only the eval golden pins it) | out: message wording, the finding is reported (§0); the CLI case to TIDY-V05 (cli) |
+| 31 | 2026-12-05 | TS-ENUM-INDEX | tsc's type-check of a generated module grows quadratically with an enum's size (5.6 s at 5k members, 20 s at 10k; ~30 s per compiler for Sovereign's 12,316-member text.client) | out: TypeScript's own checker cost on the union and member arrays; recorded in the reply for consumers |
