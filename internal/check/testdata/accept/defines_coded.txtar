@@ -1,0 +1,15 @@
+CODEGEN.md §7.9, §2.1, DECISIONS 569, 619: a defines emit whose package's only @cpp(defines:) is on the let of a coded table writes that table's defines: no E8009 definesEmpty.
+-- a/a.canon --
+package a
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt16 @stable
+}
+
+/// The tiers.
+@cpp(defines: "TIER_")
+let tiers: stable table Tier = { bronze { code: 1 }, silver { code: 2 } }
+
+emit cpp { out: "@a/a", mode: defines }

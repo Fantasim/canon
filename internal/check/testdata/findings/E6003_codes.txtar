@@ -1,0 +1,31 @@
+LOCK.md §1, DECISIONS 619: the element of a stable table has at most one integer @stable field (E6003 codes), counted after aliases and refinements, at each later integer field's @stable, naming the first; a @stable String field never counts, so Medal (one integer, one String) has no finding.
+-- a/a.canon --
+package a
+
+local type Code = UInt16(1..)
+
+local record Tier {
+  code: Code @stable
+  label: String @stable
+  rank: Int @stable
+  slot: UInt8 @stable
+}
+
+/// The tiers.
+let tiers: stable table Tier = {}
+
+local record Medal {
+  code: Int @stable
+  label: String @stable
+}
+
+/// The medals.
+let medals: stable table Medal = {}
+-- findings.txt --
+error[E6003]  a/a.canon:8:13
+  Tier has two @stable integer fields, code and rank: the entries of a stable table carry one code, which their id holds; keep @stable on one, and give the other number a stable table of its own that a ref names; if both are already locked, delete the moved field's field lines from canon.lock in the same commit
+
+error[E6003]  a/a.canon:9:15
+  Tier has two @stable integer fields, code and slot: the entries of a stable table carry one code, which their id holds; keep @stable on one, and give the other number a stable table of its own that a ref names; if both are already locked, delete the moved field's field lines from canon.lock in the same commit
+
+2 errors, 0 warnings in 1 package (…)

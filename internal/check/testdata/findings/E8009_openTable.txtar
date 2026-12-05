@@ -1,0 +1,34 @@
+CODEGEN.md §2.1, §5.3, DECISIONS 619: open names a table whose ids carry no code (a stable table with only a @stable String field, a plain table): E8009 openTable, at each occurrence, since types mode already holds those ids as strings that accept any key.
+-- a/a.canon --
+package a
+
+/// A status.
+record Status {
+  /// Its label.
+  label: String @stable
+}
+
+/// The statuses.
+let statuses: stable table Status = { open { label: "Open" } }
+
+/// A note.
+record Note {
+  /// Its text.
+  text: String
+}
+
+/// The notes.
+let notes: table Note = { a { text: "A" } }
+
+emit go { out: "@sovcommon/a", mode: types, open: [statuses, notes, statuses] }
+-- findings.txt --
+error[E8009]  a/a.canon:21:52
+  open of emit go: the ids of table statuses carry no code, and types mode already holds them as strings that accept any key: remove statuses from open
+
+error[E8009]  a/a.canon:21:62
+  open of emit go: the ids of table notes carry no code, and types mode already holds them as strings that accept any key: remove notes from open
+
+error[E8009]  a/a.canon:21:69
+  open of emit go: the ids of table statuses carry no code, and types mode already holds them as strings that accept any key: remove statuses from open
+
+3 errors, 0 warnings in 1 package (…)

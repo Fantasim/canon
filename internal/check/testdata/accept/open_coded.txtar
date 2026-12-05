@@ -1,0 +1,35 @@
+CODEGEN.md §2.1, §5.3, DECISIONS 619: open accepts the let of a public coded stable table in each code target's types mode, its code field counted after aliases and refinements, beside an enum.
+-- a/a.canon --
+package a
+
+/// A destination.
+enum Dst { str, sta }
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt16 @stable
+  /// Its label.
+  label: String @stable
+}
+
+/// The tiers.
+let tiers: stable table Tier = { bronze { code: 1, label: "Bronze" }, silver { code: 2, label: "Silver" } }
+
+/// A badge's code.
+type BadgeCode = Int(1..)
+
+/// A badge.
+record Badge {
+  /// Its code.
+  code: BadgeCode @stable
+}
+
+/// The badges.
+let badges: stable table Badge = { gold { code: 7 } }
+
+emit go { out: "@sovcommon/a", mode: types, open: [tiers, Dst, badges] }
+
+emit cpp { out: "@sovcommon/a", mode: types, open: [badges] }
+
+emit ts { out: "@sovcommon/a.ts", mode: types, open: [tiers] }

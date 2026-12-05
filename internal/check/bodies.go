@@ -244,9 +244,10 @@ func (c *checker) noneDefault(env *env, d *syntax.FieldDecl, f *types.Field) {
 	}
 }
 
-// stableFields is E6003 for `@stable` off a stable table's element or of a wrong type, unless the table or type is in error (LOCK.md §1, TYPES.md §1).
+// stableFields is E6003 for `@stable` off a stable table's element or of a wrong type, unless the table or type is in error, and `codes` at each integer `@stable` field of a stable table's element after its first, aliases and refinements followed (LOCK.md §1, TYPES.md §1, DECISIONS 619).
 func (c *checker) stableFields(o *object, r *types.RecordType) {
 	env := c.declEnv(o)
+	var code *types.Field // the element's first integer @stable field, its code
 	for _, fo := range o.body.order {
 		if !fo.field.Stable {
 			continue
@@ -257,6 +258,10 @@ func (c *checker) stableFields(o *object, r *types.RecordType) {
 			c.report(env, diag.E6003.AtField(at))
 		case k != types.Int && k != types.String && k != types.Error:
 			c.report(env, diag.E6003.AtType(at, fo.field.Type))
+		case k == types.Int && c.stableOf[r] && code != nil: // an entry carries one code: a second number is a table of its own
+			c.report(env, diag.E6003.AtCodes(at, o.name, code.Name, fo.field.Name))
+		case k == types.Int && c.stableOf[r]:
+			code = fo.field
 		}
 	}
 }

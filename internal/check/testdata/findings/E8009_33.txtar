@@ -29,15 +29,15 @@ enum Dst { str, sta }
 emit ts { out: "@sovcommon/u.ts", mode: types, open: Dst }
 -- findings.txt --
 error[E8009]  c/c.canon:6:52
-  open of emit cpp is an empty list: omit open to keep every enum closed
+  open of emit cpp is an empty list: omit open to keep every enum and coded id closed
 
 error[E8009]  d/d.canon:6:52
-  option open of emit cpp must be a list of enum names
+  option open of emit cpp must be a list of enum or coded table names
 
 error[E8009]  t/t.canon:6:54
-  open of emit ts is an empty list: omit open to keep every enum closed
+  open of emit ts is an empty list: omit open to keep every enum and coded id closed
 
 error[E8009]  u/u.canon:6:54
-  option open of emit ts must be a list of enum names
+  option open of emit ts must be a list of enum or coded table names
 
 4 errors, 0 warnings in 4 packages (…)

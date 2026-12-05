@@ -40,33 +40,33 @@ package b
 enum Far { one, two }
 -- findings.txt --
 error[E8009]  c/c.canon:16:53
-  open of emit cpp: Thing is not a public enum of this package
+  open of emit cpp: Thing is not a public enum or coded stable table of this package
 
 error[E8009]  c/c.canon:16:60
-  open of emit cpp: Hidden is not a public enum of this package
+  open of emit cpp: Hidden is not a public enum or coded stable table of this package
 
 error[E8009]  c/c.canon:16:68
-  open of emit cpp: Missing is not a public enum of this package
+  open of emit cpp: Missing is not a public enum or coded stable table of this package
 
 error[E8009]  c/c.canon:16:77
-  open of emit cpp: Far is not a public enum of this package
+  open of emit cpp: Far is not a public enum or coded stable table of this package
 
 error[E8009]  c/c.canon:16:82
-  option open of emit cpp must be a list of enum names
+  option open of emit cpp must be a list of enum or coded table names
 
 error[E8009]  t/t.canon:16:55
-  open of emit ts: Thing is not a public enum of this package
+  open of emit ts: Thing is not a public enum or coded stable table of this package
 
 error[E8009]  t/t.canon:16:62
-  open of emit ts: Hidden is not a public enum of this package
+  open of emit ts: Hidden is not a public enum or coded stable table of this package
 
 error[E8009]  t/t.canon:16:70
-  open of emit ts: Missing is not a public enum of this package
+  open of emit ts: Missing is not a public enum or coded stable table of this package
 
 error[E8009]  t/t.canon:16:79
-  open of emit ts: Far is not a public enum of this package
+  open of emit ts: Far is not a public enum or coded stable table of this package
 
 error[E8009]  t/t.canon:16:84
-  option open of emit ts must be a list of enum names
+  option open of emit ts must be a list of enum or coded table names
 
 10 errors, 0 warnings in 3 packages (…)

@@ -46,7 +46,7 @@ func (c *checker) recordValues(env *env, fi *syntax.FieldItem) {
 	}
 }
 
-// emitDefinesEmpty is E8009 `definesEmpty`, once per package, at the target word of a defines emit when nothing would be written: no public enum with a member and `@cpp(defines:)`, no public const with it; it reports whether it fired (CODEGEN.md §2.1, §2.2, DECISIONS 569).
+// emitDefinesEmpty is E8009 `definesEmpty`, once per package, at the target word of a defines emit when nothing would be written: no public enum with a member and `@cpp(defines:)`, no public const or let with it; it reports whether it fired (CODEGEN.md §2.1, §2.2, §7.9, DECISIONS 569, 619).
 func (c *checker) emitDefinesEmpty(env *env, p *pkgState, e *syntax.EmitDecl, done bool) bool {
 	if done || e.Target == nil || !definesMode(e, e.Target.Name) || packageDefines(p) {
 		return done
@@ -55,7 +55,7 @@ func (c *checker) emitDefinesEmpty(env *env, p *pkgState, e *syntax.EmitDecl, do
 	return true
 }
 
-// packageDefines reports a public enum or const of p with `@cpp(defines:)`.
+// packageDefines reports a public enum, const or let of p with `@cpp(defines:)`.
 func packageDefines(p *pkgState) bool {
 	for _, f := range p.files {
 		for _, d := range f.Decls {
@@ -67,7 +67,7 @@ func packageDefines(p *pkgState) bool {
 	return false
 }
 
-// declDefines reports d a public enum with a member, or a const, whose own annotations carry `@cpp(defines:)`.
+// declDefines reports d a public enum with a member, a const or a let, whose own annotations carry `@cpp(defines:)`: a let's is a coded table's defines, else ir's E8012 `definesTable` (CODEGEN.md §7.9, DECISIONS 619).
 func declDefines(d syntax.Decl) bool {
 	var anns []*syntax.Annotation
 	var mods *syntax.Modifiers
@@ -78,6 +78,8 @@ func declDefines(d syntax.Decl) bool {
 		}
 		anns, mods = x.Annotations, x.Mods
 	case *syntax.ConstDecl:
+		anns, mods = x.Annotations, x.Mods
+	case *syntax.LetDecl:
 		anns, mods = x.Annotations, x.Mods
 	default:
 		return false

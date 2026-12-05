@@ -1,0 +1,39 @@
+CODEGEN.md §2.1, §5.3, DECISIONS 339, 362, 619: open names a list let, a local coded table and the record of a coded table: E8009 open with its text naming coded stable tables; open names the let, never the record; a coded table listed twice is openTwice.
+-- a/a.canon --
+package a
+
+/// A reward.
+record Reward {
+  /// Its amount.
+  amount: Int
+}
+
+/// The rewards.
+let rewards: [Reward] = []
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+local let hidden: stable table Tier = {}
+
+/// The tiers.
+let tiers: stable table Tier = { bronze { code: 1 } }
+
+emit ts { out: "@sovcommon/a.ts", mode: types, open: [rewards, hidden, Tier, tiers, tiers] }
+-- findings.txt --
+error[E8009]  a/a.canon:23:55
+  open of emit ts: rewards is not a public enum or coded stable table of this package
+
+error[E8009]  a/a.canon:23:64
+  open of emit ts: hidden is not a public enum or coded stable table of this package
+
+error[E8009]  a/a.canon:23:72
+  open of emit ts: Tier is not a public enum or coded stable table of this package
+
+error[E8009]  a/a.canon:23:85
+  open of emit ts: tiers is listed twice
+
+4 errors, 0 warnings in 1 package (…)

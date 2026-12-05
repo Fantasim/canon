@@ -15,9 +15,9 @@ enum Dst { str, sta }
 emit go { out: "@sovcommon/b", mode: types, open: Dst }
 -- findings.txt --
 error[E8009]  a/a.canon:6:51
-  open of emit go is an empty list: omit open to keep every enum closed
+  open of emit go is an empty list: omit open to keep every enum and coded id closed
 
 error[E8009]  b/b.canon:6:51
-  option open of emit go must be a list of enum names
+  option open of emit go must be a list of enum or coded table names
 
 2 errors, 0 warnings in 2 packages (…)

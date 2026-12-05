@@ -23,18 +23,18 @@ package b
 enum Far { one, two }
 -- findings.txt --
 error[E8009]  a/a.canon:16:52
-  open of emit go: Thing is not a public enum of this package
+  open of emit go: Thing is not a public enum or coded stable table of this package
 
 error[E8009]  a/a.canon:16:59
-  open of emit go: Hidden is not a public enum of this package
+  open of emit go: Hidden is not a public enum or coded stable table of this package
 
 error[E8009]  a/a.canon:16:67
-  open of emit go: Missing is not a public enum of this package
+  open of emit go: Missing is not a public enum or coded stable table of this package
 
 error[E8009]  a/a.canon:16:76
-  open of emit go: Far is not a public enum of this package
+  open of emit go: Far is not a public enum or coded stable table of this package
 
 error[E8009]  a/a.canon:16:81
-  option open of emit go must be a list of enum names
+  option open of emit go must be a list of enum or coded table names
 
 5 errors, 0 warnings in 2 packages (…)
