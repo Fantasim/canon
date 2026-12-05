@@ -8,7 +8,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// matchExpr is a `match` expression (CONFORMANCE.md §2.5): a Match, an If on a Bool.
+// matchExpr is a `match` expression (CONFORMANCE.md §2.5): a Match, on a Bool or Bool? its lowering (boolLowerExpr).
 func (t *translator) matchExpr(e syntax.Expr) PExpr {
 	x := e.(*syntax.MatchExpr)
 	scrut, kind, ok := t.scrutinee(x.Scrutinee)
@@ -39,20 +39,14 @@ func (t *translator) matchExpr(e syntax.Expr) PExpr {
 	if then == nil || els == nil {
 		return nil
 	}
-	if !optionalType(t.s.info.Types[syntax.Unparen(x.Scrutinee)]) {
-		return &If{T: ty, Cond: scrut, Then: then.X, Else: els.X}
-	}
-	absent := covering(live, check.NoneIndex)
-	if absent == nil {
-		t.broken = true
+	absent, ok := t.absentArm(x.Scrutinee, live)
+	if !ok {
 		return nil
 	}
-	return t.bindOnce(scrut, func(v PExpr) PExpr {
-		return &If{T: ty, Cond: t.isNone(v), Then: absent.X, Else: &If{T: ty, Cond: presentValue(v), Then: then.X, Else: els.X}}
-	})
+	return t.boolLowerExpr(scrut, ty, then, els, absent)
 }
 
-// matchStmt is a `match` statement (CONFORMANCE.md §2.5): a MatchStmt, an IfStmt on a Bool.
+// matchStmt is a `match` statement (CONFORMANCE.md §2.5): a MatchStmt, on a Bool or Bool? its lowering (boolLower).
 func (t *translator) matchStmt(st syntax.Stmt) Stmt {
 	x := st.(*syntax.MatchStmt)
 	scrut, kind, ok := t.scrutinee(x.Scrutinee)
@@ -76,17 +70,98 @@ func (t *translator) matchStmt(st syntax.Stmt) Stmt {
 	if then == nil || els == nil {
 		return nil
 	}
-	if !optionalType(t.s.info.Types[syntax.Unparen(x.Scrutinee)]) {
-		return &IfStmt{Cond: scrut, Then: then.Body, Else: els.Body}
-	}
-	absent := covering(live, check.NoneIndex)
-	if absent == nil || scrut == nil {
-		t.broken = t.broken || absent == nil
+	absent, ok := t.absentArm(x.Scrutinee, live)
+	if !ok {
 		return nil
 	}
-	v := t.bindStmt(scrut)
-	inner := &IfStmt{Cond: presentValue(v), Then: then.Body, Else: els.Body}
-	return &IfStmt{Cond: t.isNone(v), Then: absent.Body, Else: &Block{T: t.site.fn.Result, Stmts: []Stmt{inner}}}
+	return t.boolLower(scrut, then, els, absent)
+}
+
+// absentArm is the arm covering none when the scrutinee e is optional, nil on a Bool; false, breaking the fn, when no arm covers none.
+func (t *translator) absentArm(e syntax.Expr, arms []*MatchArm) (*MatchArm, bool) {
+	if !optionalType(t.s.info.Types[syntax.Unparen(e)]) {
+		return nil, true
+	}
+	absent := covering(arms, check.NoneIndex)
+	if absent == nil {
+		t.broken = true
+	}
+	return absent, absent != nil
+}
+
+// boolLowerExpr is a match expression of type ty on the Bool or Bool? v, each arm's value written once (CODEGEN.md §5.10; DECISIONS 653): absent is the arm covering none, nil on a Bool; v, read twice, is bound once, before any arm, unless a leaf. An arm covering every value of a v no leaf holds takes every branch of the test, so v is read: a bound name nothing reads fails the C++ (-Werror) and TypeScript (--noUnusedLocals) compiles.
+func (t *translator) boolLowerExpr(v PExpr, ty TypeRef, then, els, absent *MatchArm) PExpr {
+	tested := !leaf(v) && then == els && (absent == nil || absent == then)
+	lower := func(v PExpr) PExpr {
+		if distinct(then, els, absent) || tested {
+			return &If{T: ty, Cond: t.isNone(v), Then: absent.X, Else: &If{T: ty, Cond: presentValue(v), Then: then.X, Else: els.X}}
+		}
+		cond, yes, no := t.boolTest(v, then, els, absent)
+		if cond == nil {
+			return yes.X
+		}
+		return &If{T: ty, Cond: cond, Then: yes.X, Else: no.X}
+	}
+	if absent == nil && (then != els || tested) {
+		return &If{T: ty, Cond: v, Then: then.X, Else: els.X}
+	}
+	return t.bindOnce(v, lower)
+}
+
+// boolLower is a match statement on the Bool or Bool? v, each arm's block written once (CODEGEN.md §5.10; DECISIONS 653), as boolLowerExpr: an arm covering every value is its statements in place, the names it declares renamed (inline); a refused v takes both branches of the test.
+func (t *translator) boolLower(v PExpr, then, els, absent *MatchArm) Stmt {
+	whole := then == els && (absent == nil || absent == then)
+	if absent == nil && (!whole || v == nil) {
+		return &IfStmt{Cond: v, Then: then.Body, Else: els.Body}
+	}
+	if v == nil {
+		return nil // refused or broken, already noted
+	}
+	v = t.bindStmt(v)
+	if distinct(then, els, absent) {
+		inner := &IfStmt{Cond: presentValue(v), Then: then.Body, Else: els.Body}
+		return &IfStmt{Cond: t.isNone(v), Then: absent.Body, Else: &Block{T: t.site.fn.Result, Stmts: []Stmt{inner}}}
+	}
+	cond, yes, no := t.boolTest(v, then, els, absent)
+	if cond == nil {
+		return t.inline(yes.Body)
+	}
+	return &IfStmt{Cond: cond, Then: yes.Body, Else: no.Body}
+}
+
+// boolTest is the one test over v of a Bool or Bool? match whose arms are not an optional's three distinct ones, and the arms it selects (CODEGEN.md §5.10; DECISIONS 653): none when one arm covers every value; v on a Bool; on an optional, the presence test joined to the value by `and` when none shares the arm of false, by `or` when it shares the arm of true, so the value is read only when present, and the presence test alone when true and false share an arm.
+func (t *translator) boolTest(v PExpr, then, els, absent *MatchArm) (cond PExpr, yes, no *MatchArm) {
+	switch {
+	case then == els && (absent == nil || absent == then):
+		return nil, then, nil
+	case absent == nil:
+		return v, then, els
+	case then == els:
+		return t.isNone(v), absent, then
+	case absent == els:
+		present := &Unary{T: t.s.ref(types.BoolType), Op: OpNot, X: t.isNone(v)}
+		return &Binary{T: present.T, Op: OpAnd, X: present, Y: presentValue(v)}, then, els
+	}
+	return &Binary{T: t.s.ref(types.BoolType), Op: OpOr, X: t.isNone(v), Y: presentValue(v)}, then, els
+}
+
+// distinct reports an optional's three arms, none shared.
+func distinct(then, els, absent *MatchArm) bool {
+	return absent != nil && absent != then && absent != els && then != els
+}
+
+// inline writes the statements of b where the statement that holds it stands, the names b declares renamed (renameDecls): all but the last before it, as a bound operand is (bindStmt), and the last as that statement; nil for none.
+func (t *translator) inline(b *Block) Stmt {
+	if b != nil {
+		t.renameDecls(b)
+		t.pre = append(t.pre, b.Stmts...)
+	}
+	if len(t.pre) == 0 {
+		return nil
+	}
+	last := t.pre[len(t.pre)-1]
+	t.pre = t.pre[:len(t.pre)-1]
+	return last
 }
 
 // scrutinee is an enum, a Bool, an optional of these, or a variant read of self or of a structured parameter (its case kind, as `is` reads it; DECISIONS 438, 520 (D-CTLMATCH)), and its kind, an optional's value's; false refuses the match. An optional Bool, tested then read, is bound once unless a leaf (bindOnce, bindStmt; DECISIONS 525 (D-OPTPARAM)).

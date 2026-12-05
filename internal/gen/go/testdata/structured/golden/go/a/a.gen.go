@@ -1501,18 +1501,11 @@ func MatchSet(n int64) bool {
 	opt1, opt1Ok = t1, t2
 	var t3 Tone
 	var t4 bool
-	if !opt1Ok {
-		t3, t4 = Tone{}, false
-	} else {
-		var t5 Tone
-		var t6 bool
-		if opt1 {
-			t7, t8 := ToneOf(n)
-			t5, t6 = t7, t8
-		} else {
-			t5, t6 = Tone{}, false
-		}
+	if opt1Ok && opt1 {
+		t5, t6 := ToneOf(n)
 		t3, t4 = t5, t6
+	} else {
+		t3, t4 = Tone{}, false
 	}
 	_ = t3
 	return t4

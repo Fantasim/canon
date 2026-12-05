@@ -207,10 +207,7 @@ export function tier(t: Tone | null, n: number): number {
 /** A `match` on an optional `Bool` whose `_` covers both `false` and `none`. */
 export function flagged(b: boolean | null, n: number): number {
   n = canonInt(n);
-  if (b === null) {
-    return n;
-  }
-  if (b!) {
+  if ((!(b === null)) && b!) {
     return 1;
   }
   return n;

@@ -1,0 +1,357 @@
+CODEGEN.md §5.10 (DECISIONS 653): a `match` on a `Bool` or a `Bool?`, as an expression and as a statement, in every
+form its arms take: one arm for both values (`_`, or both named), two arms; on an optional, three distinct arms, `none`
+with `false`, `none` with `true`, `true` with `false`, one arm for all three; a scrutinee no leaf holds, bound once,
+whose division signals before any arm; an arm holding a `let` and a `var` whose names shadow and are shadowed, renamed
+when the arm is written in place; and a nest four deep of each shape that doubled per level.
+The package builds for go, cpp and ts, and every target's conformance file passes against the evaluator's vectors.
+-- bm/bm.canon --
+/// Bool and optional-Bool matches, each arm written once.
+package bm
+
+/// One arm for both values.
+export fn eAll(b: Bool, x: Int) -> Int {
+  return match b {
+    _ => x + 101
+  }
+}
+
+/// One arm naming both values.
+export fn eBoth(b: Bool, x: Int) -> Int {
+  return match b {
+    true, false => x + 101
+  }
+}
+
+/// Two arms.
+export fn eTwo(b: Bool, x: Int) -> Int {
+  return match b {
+    true => x + 101
+    false => x + 202
+  }
+}
+
+/// Three distinct arms.
+export fn eThree(o: Bool?, x: Int) -> Int {
+  return match o {
+    true => x + 101
+    false => x + 202
+    none => x + 303
+  }
+}
+
+/// none and false share an arm.
+export fn eNoneFalse(o: Bool?, x: Int) -> Int {
+  return match o {
+    true => x + 101
+    _ => x + 202
+  }
+}
+
+/// none and true share an arm, named.
+export fn eNoneTrue(o: Bool?, x: Int) -> Int {
+  return match o {
+    false => x + 202
+    none, true => x + 101
+  }
+}
+
+/// true and false share an arm.
+export fn ePresent(o: Bool?, x: Int) -> Int {
+  return match o {
+    none => x + 303
+    _ => x + 101
+  }
+}
+
+/// One arm for all three values.
+export fn eOptAll(o: Bool?, x: Int) -> Int {
+  return match o {
+    _ => x + 101
+  }
+}
+
+/// One arm for both values of a scrutinee that divides.
+export fn eFault(x: Int, y: Int) -> Int {
+  return match x / y > 0 {
+    _ => x + 101
+  }
+}
+
+/// none and false share an arm of a bound scrutinee that divides.
+export fn eOptFault(o: Bool?, x: Int, y: Int) -> Int {
+  return match (if x / y > 0 { o } else { none }) {
+    true => x + 101
+    _ => x + 202
+  }
+}
+
+/// One arm for all three values of a bound scrutinee that divides.
+export fn eOptAllFault(o: Bool?, x: Int, y: Int) -> Int {
+  return match (if x / y > 0 { o } else { none }) {
+    _ => x + 101
+  }
+}
+
+/// One arm for both values, a statement.
+export fn sAll(b: Bool, x: Int) -> Int {
+  var r = x
+  match b {
+    _ => {
+      r += 101
+    }
+  }
+  return r
+}
+
+/// Two arms, a statement.
+export fn sTwo(b: Bool, x: Int) -> Int {
+  match b {
+    true => {
+      return x + 101
+    }
+    false => {
+      return x + 202
+    }
+  }
+}
+
+/// Three distinct arms, a statement.
+export fn sThree(o: Bool?, x: Int) -> Int {
+  match o {
+    true => {
+      return x + 101
+    }
+    false => {
+      return x + 202
+    }
+    none => {
+      return x + 303
+    }
+  }
+}
+
+/// none and false share an arm, a statement.
+export fn sNoneFalse(o: Bool?, x: Int) -> Int {
+  var r = x
+  match o {
+    true => {
+      r += 101
+    }
+    _ => {
+      r += 202
+    }
+  }
+  return r
+}
+
+/// none and true share an arm, a statement.
+export fn sNoneTrue(o: Bool?, x: Int) -> Int {
+  match o {
+    false => {
+      return x + 202
+    }
+    _ => {
+      return x + 101
+    }
+  }
+}
+
+/// true and false share an arm, named, a statement.
+export fn sPresent(o: Bool?, x: Int) -> Int {
+  match o {
+    none => {
+      return x + 303
+    }
+    true, false => {
+      return x + 101
+    }
+  }
+}
+
+/// One arm for all three values, a statement.
+export fn sOptAll(o: Bool?, x: Int) -> Int {
+  match o {
+    _ => {
+      return x + 101
+    }
+  }
+}
+
+/// One arm for both values of a scrutinee that divides, a statement.
+export fn sFault(x: Int, y: Int) -> Int {
+  var r = x
+  match x / y > 0 {
+    _ => {
+      r += 101
+    }
+  }
+  return r
+}
+
+/// none and true share an arm of a bound scrutinee that divides, a statement.
+export fn sOptFault(o: Bool?, x: Int, y: Int) -> Int {
+  match (if x / y > 0 { o } else { none }) {
+    false => {
+      return x + 202
+    }
+    _ => {
+      return x + 101
+    }
+  }
+}
+
+/// One arm for all three values of a bound scrutinee that divides, a statement.
+export fn sOptAllFault(o: Bool?, x: Int, y: Int) -> Int {
+  var r = x
+  match (if x / y > 0 { o } else { none }) {
+    _ => {
+      r += 101
+    }
+  }
+  return r
+}
+
+/// One arm for both values holding a let that shadows one outside and reads it, a var, and a block that shadows the var.
+export fn sLet(b: Bool, x: Int) -> Int {
+  let z = x
+  var r = 0
+  match b {
+    _ => {
+      let z = z + 101
+      var w = z
+      if x > 0 {
+        let w = 1
+        r = w
+      }
+      w += r
+      r = w
+    }
+  }
+  return r + z
+}
+
+/// A Bool nest four deep, each one arm for both values.
+export fn boolDeep(b: Bool, x: Int) -> Int {
+  var y = x
+  match b {
+    _ => {
+      y += 1
+      match b {
+        _ => {
+          y += 2
+          match b {
+            _ => {
+              y += 3
+              match b {
+                _ => {
+                  y += 4
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return y
+}
+
+/// An optional-Bool nest four deep, none and false sharing each level's arm.
+export fn optDeep(x: Int, b0: Bool?, b1: Bool?, b2: Bool?, b3: Bool?) -> Int {
+  return match b0 {
+    true => x + 1
+    _ => match b1 {
+      true => x + 2
+      _ => match b2 {
+        true => x + 3
+        _ => match b3 {
+          true => x + 4
+          _ => x
+        }
+      }
+    }
+  }
+}
+
+emit go { out: "@features/bm", package: "bm", mode: baked }
+emit cpp { out: "@features/bmc", namespace: "bm", mode: baked }
+emit ts { out: "@features/bm.ts", mode: baked }
+-- vectors.txt --
+func TestBoolDeepConformance(t *testing.T) {
+	vectors := []struct {
+		b    bool
+		x    int64
+		want int64
+		code string // expected error code; empty when want is expected
+	}{
+		{false, math.MinInt64, -9223372036854775798, ""},
+		{false, -1, 9, ""},
+		{false, 0, 10, ""},
+		{false, 1, 11, ""},
+		{false, math.MaxInt64, 0, "E4101"},
+		{true, math.MinInt64, -9223372036854775798, ""},
+		{true, -1, 9, ""},
+		{true, 0, 10, ""},
+		{true, 1, 11, ""},
+		{true, math.MaxInt64, 0, "E4101"},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() int64 { return BoolDeep(v.b, v.x) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("boolDeep(b=%v, x=%d) = %d [%s], canon says %d [%s]",
+				v.b, v.x, got, code, v.want, v.code)
+		}
+	}
+}
+func TestOptDeepConformance(t *testing.T) {
+	vectors := []struct {
+		x    int64
+		b0   bool
+		b0Ok bool
+		b1   bool
+		b1Ok bool
+		b2   bool
+		b2Ok bool
+		b3   bool
+		b3Ok bool
+		want int64
+		code string // expected error code; empty when want is expected
+	}{
+		{math.MinInt64, false, false, false, false, false, false, false, false, math.MinInt64, ""},
+		{math.MinInt64, false, false, false, true, false, false, false, false, math.MinInt64, ""},
+		{math.MinInt64, false, true, false, true, false, false, true, true, -9223372036854775804, ""},
+		{math.MinInt64, false, true, false, true, false, true, false, true, math.MinInt64, ""},
+		{math.MinInt64, true, true, false, true, true, true, true, true, -9223372036854775807, ""},
+		{math.MinInt64, true, true, true, true, true, true, true, true, -9223372036854775807, ""},
+		{-1, false, false, false, false, false, false, false, false, -1, ""},
+		{-1, false, false, false, false, true, true, false, false, 2, ""},
+		{-1, false, false, true, true, false, true, false, true, 1, ""},
+		{-1, false, true, false, true, false, true, false, true, -1, ""},
+		{-1, true, true, true, true, false, true, false, false, 0, ""},
+		{-1, true, true, true, true, true, true, true, true, 0, ""},
+		{0, false, false, false, false, false, false, false, false, 0, ""},
+		{0, false, false, false, false, false, true, true, true, 4, ""},
+		{0, false, true, false, false, true, true, true, true, 3, ""},
+		{0, false, true, false, true, false, true, false, true, 0, ""},
+		{0, true, true, false, true, false, false, false, true, 1, ""},
+		{0, true, true, true, true, true, true, true, true, 1, ""},
+		{1, false, false, false, false, false, false, false, false, 1, ""},
+		{1, false, false, true, true, true, true, true, true, 3, ""},
+		{1, false, true, false, true, false, true, false, true, 1, ""},
+		{1, false, true, false, true, true, true, false, true, 4, ""},
+		{1, false, true, true, true, false, false, false, false, 3, ""},
+		{1, true, true, true, true, true, true, true, true, 2, ""},
+		{math.MaxInt64, false, false, false, false, false, false, false, false, math.MaxInt64, ""},
+		{math.MaxInt64, false, true, false, true, false, true, false, true, math.MaxInt64, ""},
+		{math.MaxInt64, true, true, false, false, false, false, false, false, 0, "E4101"},
+		{math.MaxInt64, true, true, false, false, false, true, false, true, 0, "E4101"},
+		{math.MaxInt64, true, true, true, true, true, true, true, true, 0, "E4101"},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() int64 { return OptDeep(v.x, v.b0, v.b0Ok, v.b1, v.b1Ok, v.b2, v.b2Ok, v.b3, v.b3Ok) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("optDeep(x=%d, b0=%s, b1=%s, b2=%s, b3=%s) = %d [%s], canon says %d [%s]",
+				v.x, canonShow(v.b0, v.b0Ok), canonShow(v.b1, v.b1Ok), canonShow(v.b2, v.b2Ok), canonShow(v.b3, v.b3Ok), got, code, v.want, v.code)
+		}
+	}
+}

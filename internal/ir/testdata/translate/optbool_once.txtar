@@ -1,0 +1,62 @@
+CODEGEN.md §5.10 (DECISIONS 653): a `match` on an optional Bool whose `_` arm covers none and false, nested two deep,
+as an expression and as a statement, writes each arm once: each level is one if whose condition joins the presence test
+to the value, `(and (not (isnone b)) (unwrap b))`, the shared arm its else; `x` is returned once.
+-- a/a.canon --
+package a
+
+/// An optional-Bool nest two deep, an expression.
+export fn nestExpr(x: Int, b0: Bool?, b1: Bool?) -> Int {
+  return match b0 {
+    true => x + 1
+    _ => match b1 {
+      true => x + 2
+      _ => x
+    }
+  }
+}
+
+/// An optional-Bool nest two deep, a statement.
+export fn nestStmt(x: Int, b0: Bool?, b1: Bool?) -> Int {
+  match b0 {
+    true => {
+      return x + 1
+    }
+    _ => {
+      match b1 {
+        true => {
+          return x + 2
+        }
+        _ => {
+          return x
+        }
+      }
+    }
+  }
+}
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package a dir=a
+fn nestExpr file=a.canon order=0 kind=translated
+  param 1 b0 opt(Bool)
+  param 2 b1 opt(Bool)
+  body (if:Int (and:Bool (not:Bool (isnone param1:opt(Bool))) (unwrap:Bool param1:opt(Bool)))
+    then (+:Int param0:Int 1:Int)
+    else (if:Int (and:Bool (not:Bool (isnone param2:opt(Bool))) (unwrap:Bool param2:opt(Bool)))
+      then (+:Int param0:Int 2:Int)
+      else param0:Int))
+fn nestStmt file=a.canon order=1 kind=translated
+  param 1 b0 opt(Bool)
+  param 2 b1 opt(Bool)
+  body {:Int
+    if (and:Bool (not:Bool (isnone param1:opt(Bool))) (unwrap:Bool param1:opt(Bool))) then {:Int
+      return (+:Int param0:Int 1:Int)
+    } else {:Int
+      if (and:Bool (not:Bool (isnone param2:opt(Bool))) (unwrap:Bool param2:opt(Bool))) then {:Int
+        return (+:Int param0:Int 2:Int)
+      } else {:Int
+        return param0:Int
+      }
+    }
+  }
+0 errors, 0 warnings in 1 package (…)

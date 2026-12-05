@@ -409,10 +409,7 @@ func Tier(t Tone, tOk bool, n int64) int64 {
 
 // Flagged: A `match` on an optional `Bool` whose `_` covers both `false` and `none`.
 func Flagged(b bool, bOk bool, n int64) int64 {
-	if !bOk {
-		return n
-	}
-	if b {
+	if bOk && b {
 		return 1
 	}
 	return n
