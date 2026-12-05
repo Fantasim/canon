@@ -1,0 +1,59 @@
+CODEGEN.md §2.8, DECISIONS 339, 612, 680: q has two types-mode go emits, the one under srv opening Tone. p's baked copies, under srv and web, use copies of q with different open names: E8004 `copyOptions` at p's emit. p2 is p with its out entries in the other order: the same finding, its roots named in that order (the result does not depend on the order).
+-- project.canon --
+project probe {
+  canon: "0.2"
+  roots {
+    srv: "srv"
+    web: "web"
+  }
+  go_module {
+    srv: "example.com/srv"
+    web: "example.com/web"
+  }
+}
+-- q/q.canon --
+package q
+
+/// A colour.
+enum Tone { red, blue }
+
+emit go { out: "@srv/q", mode: types, open: [Tone] }
+emit go { out: "@web/q", mode: types }
+-- p/p.canon --
+package p
+
+import q { Tone }
+
+/// A badge.
+record Badge {
+  /// Its colour.
+  tone: Tone
+}
+
+/// The badge.
+let badge: Badge = { tone: red }
+
+emit go { out: ["@srv/p", "@web/p"] }
+-- p2/p2.canon --
+package p2
+
+import q { Tone }
+
+/// A badge.
+record Badge {
+  /// Its colour.
+  tone: Tone
+}
+
+/// The badge.
+let badge: Badge = { tone: red }
+
+emit go { out: ["@web/p2", "@srv/p2"] }
+-- findings.txt --
+error[E8004]  p/p.canon:14:6
+  the copies of this emit of package p under roots srv and web use copies of package q with different modes or options: declare one emit of p per root
+
+error[E8004]  p2/p2.canon:14:6
+  the copies of this emit of package p2 under roots web and srv use copies of package q with different modes or options: declare one emit of p2 per root
+
+2 errors, 0 warnings in 3 packages (…)

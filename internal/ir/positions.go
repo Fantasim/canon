@@ -75,7 +75,7 @@ func (w *positionWalk) defaults() {
 	if !tsData(w.u) {
 		return
 	}
-	for _, es := range w.u.emits {
+	for _, es := range w.u.emits { // the first ts data emit stands for all: each would walk the same defaults, and alike findings are one (DECISIONS 612)
 		if es.e.Target == TargetTS && es.e.Mode == ModeData {
 			// the root's name is never shown: a default leaf cannot be marked (TYPES.md §15), so every finding here names a method result
 			w.root(w.u.cp.Path, es.span(), false, ownDefaults(w.u.p)...)

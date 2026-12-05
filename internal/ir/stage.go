@@ -116,6 +116,8 @@ type unit struct {
 	textOnly     map[string]bool   // the packages only a @text result of its types-mode code emits reaches (textImports), never a use E8004 or E8007 judges
 	cppNames     []cppHolder       // the names its cpp emits' headers declare in namespaces other packages share, each with its emit
 	variantCalls []source.Span     // translated calls of a variant-level export fn (E8019 VariantMethod)
+
+	copyRefused map[*syntax.EmitDecl]bool // the emits E8004 copyOptions refuses, which no other per-emit rule judges (DECISIONS 680)
 }
 
 // constSite is a public const with its IR and declaration.

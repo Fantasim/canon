@@ -32,6 +32,7 @@ func (s *stage) validate(u *unit) {
 	if hasCodeEmit(u) || hasTarget(u, TargetCpp) {
 		s.checkOverrideNames(u)
 	}
+	s.checkCopyOptions(u) // before any rule judges an emit through its first copy (DECISIONS 680)
 	if hasCodeEmit(u) {
 		s.checkOrderedCodes(u)
 		s.checkRepresentable(u)
@@ -45,8 +46,8 @@ func (s *stage) validate(u *unit) {
 	for _, es := range u.emits {
 		s.checkCopies(u, es)
 		s.checkAboveProject(u, es)
-		if es.index > 0 || es.e.Mode == ModeDefines {
-			continue // a further copy: the same options, judged once (CODEGEN.md §2.1); a defines emit has no emit rule but its out's
+		if es.index > 0 || es.e.Mode == ModeDefines || u.copyRefused[es.decl] {
+			continue // a further copy: the same options, judged once (CODEGEN.md §2.1); a defines emit has no emit rule but its out's; nor an emit copyOptions refuses
 		}
 		for _, rule := range emitRules[es.e.Target] {
 			rule(s, u, es)
@@ -103,7 +104,7 @@ func emittedValues(u *unit) []*valueSite {
 
 func (v *valueSite) span() declSite { return declSite{file: v.obj.File(), node: v.decl.Name} }
 
-// checkImports is E8004: a package whose types this code emit uses has an emit of its target, `noEmit` otherwise, and for cpp, in the copy each copy of this emit uses, one that writes code, `definesOnly` otherwise (CODEGEN.md §2.8, DECISIONS 569 (D-CPPDEFINESONLY), 612), and the copies of this emit use its copies in one mode, `copyModes` otherwise (DECISIONS 680), the packages it reaches through other packages' types included (DECISIONS 279(b), 323).
+// checkImports is E8004: a package whose types this code emit uses has an emit of its target, `noEmit` otherwise, and for cpp, in the copy each copy of this emit uses, one that writes code, `definesOnly` otherwise (CODEGEN.md §2.8, DECISIONS 569 (D-CPPDEFINESONLY), 612), the packages it reaches through other packages' types included (DECISIONS 279(b), 323).
 func (s *stage) checkImports(u *unit, es *emitSite) {
 	for _, imp := range u.p.Imports {
 		first, used := u.importUse(imp.Name, es.e.Target)
@@ -113,8 +114,6 @@ func (s *stage) checkImports(u *unit, es *emitSite) {
 			u.report(diag.E8004.AtNoEmit(es.span(), first, imp.Name, targetWords[es.e.Target]))
 		case slices.ContainsFunc(u.copiesOf(es), func(c *emitSite) bool { return definesOnly(s.in.Project, imp.Emits, c.e) }):
 			u.report(diag.E8004.AtDefinesOnly(es.span(), first, imp.Name))
-		default:
-			s.checkCopyModes(u, es, imp)
 		}
 	}
 	if es.e.Target == TargetGo {

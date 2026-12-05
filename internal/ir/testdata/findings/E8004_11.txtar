@@ -1,14 +1,16 @@
-CODEGEN.md §2.8, DECISIONS 612, 680: p's one go emit has a copy under srv and one under web; q has a baked go emit under srv and a data one under web, so p's two copies use copies of q in different modes: E8004 `copyModes`, once, at p's emit. r's copies use q2's one emit's two copies, both baked: no finding (a pin).
+CODEGEN.md §2.8, DECISIONS 612, 680: p's one go emit has copies under srv, web and cli; q has a baked go emit under srv and a data one under web, and q3 a baked one under srv and a types one under web, so p's srv and web copies use copies of q, and of q3, with different options: E8004 `copyOptions`, once, at p's emit, naming q, the first import whose copies differ. p's cli copy finds no copy of q or q3 there: it is not compared, and is E8004 `noCopy`'s alone. r's copies use q2's one emit's two copies, both baked: no finding (a pin).
 -- project.canon --
 project probe {
   canon: "0.2"
   roots {
     srv: "srv"
     web: "web"
+    cli: "cli"
   }
   go_module {
     srv: "example.com/srv"
     web: "example.com/web"
+    cli: "example.com/cli"
   }
 }
 -- q/q.canon --
@@ -19,18 +21,29 @@ enum Tone { red, blue }
 
 emit go { out: "@srv/q", mode: baked }
 emit go { out: "@web/q", mode: data }
+-- q3/q3.canon --
+package q3
+
+/// A size.
+enum Size { small, large }
+
+emit go { out: "@srv/q3", mode: baked }
+emit go { out: "@web/q3", mode: types }
 -- p/p.canon --
 package p
 
 import q { Tone }
+import q3 { Size }
 
 /// A badge.
 record Badge {
   /// Its colour.
   tone: Tone
+  /// Its size.
+  size: Size
 }
 
-emit go { out: ["@srv/p", "@web/p"] }
+emit go { out: ["@srv/p", "@cli/p", "@web/p"] }
 -- q2/q2.canon --
 package q2
 
@@ -51,7 +64,13 @@ record Badge {
 
 emit go { out: ["@srv/r", "@web/r"] }
 -- findings.txt --
-error[E8004]  p/p.canon:11:6
-  the copies of this emit of package p under roots srv and web use copies of package q in different modes: declare one emit of p per root
+error[E8004]  p/p.canon:14:6
+  the copies of this emit of package p under roots srv and web use copies of package q with different modes or options: declare one emit of p per root
 
-1 error, 0 warnings in 4 packages (…)
+error[E8004]  p/p.canon:14:27
+  q.Tone of package q is used by this go copy under root cli, but q has several go copies and none under cli
+
+error[E8004]  p/p.canon:14:27
+  q3.Size of package q3 is used by this go copy under root cli, but q3 has several go copies and none under cli
+
+3 errors, 0 warnings in 5 packages (…)

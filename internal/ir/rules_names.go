@@ -35,7 +35,7 @@ func tsValidOverride(site nameSite) bool {
 
 // checkTSNames reports each ts emit's names from the name plan gen/ts writes from (CODEGEN.md §3.5, DECISIONS 278): E8005 for two names of one scope, a helper's included; for a mode check refused, the collisions of every mode (decision 213, log-2026-11-01). Each emit is judged by its own plan, through its first copy (§2.1, DECISIONS 612).
 func (s *stage) checkTSNames(u *unit) {
-	for _, es := range emitsFor(u, TargetTS) {
+	for _, es := range judgedEmits(u, TargetTS) {
 		s.checkTSEmitNames(u, es)
 	}
 }
@@ -130,7 +130,7 @@ func commonCollision(pr GoNameProblem, held []modeHolds) (GoNameProblem, bool) {
 
 // checkGoNames reports each go emit's names (CODEGEN.md §3.5): E8011 for a @go(name:) that is not an exported identifier (decision 182), in every mode; in a mode gen/go writes (baked, data, types), from the name plan it writes from (decisions 194, 203), E8011 for a derived name that is no Go identifier (decision 202) and E8005 for two names of one scope, at the item named second, or at the emit for an import or the package's own names. Embedded mode has no generator, hence no plan yet. Each emit is judged by its own plan, through its first copy, a finding two plans give alike being one (§2.1, DECISIONS 612).
 func (s *stage) checkGoNames(u *unit) {
-	for _, es := range emitsFor(u, TargetGo) {
+	for _, es := range judgedEmits(u, TargetGo) {
 		s.checkGoEmitNames(u, es)
 	}
 }
@@ -198,7 +198,7 @@ func (s *stage) checkCppNames(u *unit) {
 		ok, _ := cppValidIdent(site.cpp)
 		refused[site.item] = site.cpp != "" && !ok // checkOverrideNames reported it
 	}
-	for _, es := range emitsFor(u, TargetCpp) {
+	for _, es := range judgedEmits(u, TargetCpp) {
 		s.checkCppEmitNames(u, es, refused)
 	}
 }
@@ -341,6 +341,11 @@ func emitsFor(u *unit, t Target) []*emitSite {
 		}
 	}
 	return out
+}
+
+// judgedEmits are emitsFor(u, t) but those E8004 `copyOptions` refuses: their first copy stands for none of the others, so no rule judges them through it (DECISIONS 680).
+func judgedEmits(u *unit, t Target) []*emitSite {
+	return slices.DeleteFunc(emitsFor(u, t), func(es *emitSite) bool { return u.copyRefused[es.decl] })
 }
 
 // anyEmit reports an emit of target t of u, through its first copy, for which holds reports true.
