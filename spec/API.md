@@ -1231,7 +1231,7 @@ type expected at the path **before** anything is written (CLI.md §5.3 "values, 
   every such reference, in R8 order, judged on either analysis while layers are active, and says so when they cannot be computed
   (DECISIONS 503). Under active layers a computed ref is never rewritten, and a key token whose
   rewrite would retarget its layered read refuses the rename `computed` (DECISIONS 506). The key field of a keyed-list element is not refused: E11 rewrites it
-  (DECISIONS 310).
+  (DECISIONS 310). The same holds for each layer the re-check judges (E18) that the session does not activate, when one of its `amend` lines names a let the token's reading passes through (the target's root let, the token's, or a let of the base evaluation's history, DECISIONS 489): a token whose reading with that layer stacked last does not reach the target refuses the rename `computed`, and `Detail` names that layer after the refs (W10's `Layer` stays empty) (DECISIONS 652).
 - **E13.** `Rename` of a key in a dependent map is `ErrNotEditable` with reason `key`
   (MOCKUP-GAPS 17). `Rename` in a stable table is `ErrStableKey` (E4).
 
@@ -1289,6 +1289,7 @@ inside the same edit and reports it, so every client behaves the same.
     `RenameName`, every package importing one of those, directly or not, where its references and
     occurrences lie (E11, E33). A root that names no package adds none; its op fails in E21's
     order. Each op is resolved and applied against the scope's analysis (E1);
+  - before its first op, for a `Rename`, once per declared layer that is not active and amends a let the rename's key tokens read through (E12), the scope under the active layers and that one last; these analyses judge tokens only, and nothing more is analysed when no such layer exists (NFR-01; DECISIONS 652);
   - after the ops, the affected packages (E17, E18), and, once per inactive layer E18 checks, the
     affected packages importing a package that declares it, under the active layers and that one
     last; and, while layers are active, the affected packages once with no layer, and, once per
