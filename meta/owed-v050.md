@@ -27,3 +27,6 @@ unruled (ADR-0028 §16).
 | 19 | 2026-12-05 | BIN-TEXTS audit | 81 literals (3 in `ir/constants.go`, 78 in tests) hold E8154 template runs: `diag-message-inline` | TEXTS-SOURCE (added; lands with BIN-TEXTS, LG-BINTEXTS) |
 | 20 | 2026-12-05 | TEST-LIMITS-PIN review | `canon test`'s test-run error cut (`addErrors` add-back of truncated errors, project.go ~l.269) is not pinned | TIDY-V05 (build): a pin with 4+ phase-2 errors under MaxFindings 3 |
 | 21 | 2026-12-05 | BIN-TEXTS review | `reCppBinDef` could also match `if (!Fail(...)) {` and misses a trailing return type; call regexes match in comments | CPP-BINRT (the first unit with a `namespace bin` text; its reviewer checks the definition recognised) |
+| 22 | 2026-12-05 | CHECK-MULTIEMIT | `internal/cli/guide/emit.md:74` still says "One emit per target per package (`E8002`)" | CLI-DECODE (writes emit.md's §4 lines: several emits of one code target) |
+| 23 | 2026-12-05 | CHECK-MULTIEMIT | two comments in `internal/ir/emits.go` describe the old one-emit E8002 | IR-MULTIEMIT |
+| 24 | 2026-12-05 | BIN-IR-ENTRY | `Package.Entry` indexes no `@reload` let (refPath rejects them); the encoder may need entries for a discriminant path through one (DECISIONS 636: readers take the arm from the tag) | IR-BIN / GEN-BIN (decide when the encoder computes a member; failing test first if a path is unencodable) |
