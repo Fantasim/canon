@@ -181,13 +181,14 @@ func (sc *nameScan) reaches(e syntax.Expr) (*value.Identity, bool) {
 }
 
 // unalias is p read through the lets whose value is a static path, each root once: `s2.k` of
-// `let s2 = aa.second.oo` is `aa.second.oo.k`, the instance the let's re-adopted copy holds (DECISIONS 315).
+// `let s2 = aa.second.oo` is `aa.second.oo.k`, the instance the let's re-adopted copy holds (DECISIONS 315);
+// never past a let whose value at p a layer s stacks set, which its initializer no longer reads (506, 652).
 func (s *Snapshot) unalias(p Path) Path {
 	seen := map[string]bool{}
 	for !seen[p.Package+packageMark+p.Root] {
 		seen[p.Package+packageMark+p.Root] = true
 		r, err := s.lookup(p)
-		if err != nil || r.obj.Kind() != check.ObjLet {
+		if err != nil || r.obj.Kind() != check.ObjLet || s.layerSet(p) {
 			return p
 		}
 		init := initializer(r.obj.Decl())
@@ -198,6 +199,16 @@ func (s *Snapshot) unalias(p Path) Path {
 		p = Path{Package: q.Package, Root: q.Root, Segs: slices.Concat(q.Segs, p.Segs)}
 	}
 	return p
+}
+
+// layerSet reports a value on p's way in s, the one p reads or one holding it, that a layer s stacks
+// states: its amendment replaced the let's copy there (DECISIONS 489, 506, 652).
+func (s *Snapshot) layerSet(p Path) bool {
+	if len(s.a.Layers()) == 0 {
+		return false
+	}
+	res, err := s.open(p)
+	return err == nil && slices.ContainsFunc(res.Steps, func(st Step) bool { return s.stackStated(st.Value) })
 }
 
 // refuse keeps the token at sp among those no rename can judge: the rename is refused `computed`.
