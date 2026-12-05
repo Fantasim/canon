@@ -1,11 +1,8 @@
 package check
 
 import (
-	"slices"
-
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/syntax"
-	"github.com/fantasim/canonlang/internal/types"
 )
 
 // The object kinds; ObjParam is any parameter, lambdas' included, ObjLocal any other binder.
@@ -108,40 +105,15 @@ const (
 	nameLayer   = "Layer"
 )
 
-var objNames = [...]string{
-	ObjConst: "Const", ObjLet: "Let", ObjFn: nameFn, ObjMethod: nameMethod, ObjParam: "Param",
-	ObjLocal: "Local", ObjField: nameField, ObjMember: "Member", ObjCase: "Case", ObjEntry: nameEntry,
-	ObjBuiltin: nameBuiltin, ObjTypeName: "TypeName", ObjPackage: "Package", ObjLayer: nameLayer,
-	ObjCheck: nameCheck, ObjTest: "Test", ObjWidget: "Widget",
-}
-
-var selNames = [...]string{
-	SelField: nameField, SelEntry: nameEntry, SelBuiltinMember: "BuiltinMember", SelMethod: nameMethod,
-}
-
 var convNames = [...]string{
 	ConvWrap: "Wrap", ConvDeref: "Deref", ConvEntryToRef: "EntryToRef", ConvIntLitToFloat: "IntLitToFloat",
 	ConvCaseToVariant: "CaseToVariant", ConvToList: "ToList", ConvElements: "Elements", ConvPresent: "Present",
 	ConvFloatWiden: "FloatWiden", ConvFloatRound: "FloatRound",
 }
 
-var calleeNames = [...]string{
-	CalleeFn: nameFn, CalleeMethod: nameMethod, CalleeBuiltin: nameBuiltin, CalleeConvert: "Convert",
-	CalleeLambda: "Lambda",
-}
-
 var litNames = [...]string{
 	LitRecord: "RecordLit", LitTable: "TableLit", LitMap: "MapLit", LitMapComp: "MapComp", LitError: "ErrorLit",
 }
-
-var occNames = [...]string{
-	OccDecl: "Decl", OccUse: "Use", OccQualified: "Qualified", OccImport: "Import", OccSelector: "Selector",
-	OccLiteralField: "LiteralField", OccNamedArg: "NamedArg", OccPattern: "Pattern", OccKeyedBy: "KeyedBy",
-	OccRef: "Ref", OccEntry: nameEntry, OccViewItem: "ViewItem", OccAmend: "Amend",
-	OccTranslationKey: "TranslationKey", OccEmitValues: "EmitValues", OccFilesVar: "FilesVar",
-}
-
-var siteNames = [...]string{SiteCode: "Code", SiteView: "View", SiteCheck: nameCheck, SiteLayer: nameLayer}
 
 // The resolution states of a top-level declaration.
 const (
@@ -314,12 +286,6 @@ const (
 	oneDigit        = '1'
 )
 
-// pairSlot is the position variable of a `@json(pairs:)` template (WIRE.md §5.14).
-var pairSlot = openBrace + paramI + closeBrace
-
-// unitSymbols are the wire units in types.Unit order.
-var unitSymbols = [...]string{types.UnitMs: "ms", types.UnitS: letterS, types.UnitM: "m", types.UnitH: "h", types.UnitD: "d"}
-
 // Emit targets and options (CODEGEN.md §2.1, WIRE.md §8.1).
 const (
 	TargetGo     = "go"
@@ -340,18 +306,6 @@ const (
 	ModeTypes    = "types"
 	ModeDefines  = "defines"
 )
-
-var codeModes = []string{ModeBaked, ModeEmbedded, ModeData, ModeTypes}
-
-// emitSpecs are the targets of CODEGEN.md §2.1 with their options and modes.
-var emitSpecs = map[string]emitSpec{
-	TargetGo:   {options: []string{OptOut, OptMode, OptPackage, OptValues, OptOpen}, modes: codeModes},
-	TargetCpp:  {options: []string{OptOut, OptMode, OptNamespace, OptValues, OptOpen}, modes: append(slices.Clone(codeModes), ModeDefines)},
-	TargetTS:   {options: []string{OptOut, OptMode, OptValues, OptOpen}, modes: codeModes},
-	TargetJSON: {options: []string{OptOut, OptValues}},
-	TargetView: {options: []string{OptOut}},
-	TargetText: {options: []string{OptOut}},
-}
 
 // Load forms and options (WIRE.md §6.1).
 const (

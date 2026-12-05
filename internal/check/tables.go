@@ -1,6 +1,11 @@
 package check
 
-import "strings"
+import (
+	"slices"
+	"strings"
+
+	"github.com/fantasim/canonlang/internal/types"
+)
 
 // goKeywords are Go's keywords, which a Go package name may not be (CODEGEN.md §2.1).
 var goKeywords map[string]bool
@@ -149,4 +154,47 @@ func cLibraryLower() string {
 	wcstold wcstoll wcstombs wcstoul wcstoull wcstoumax wcsxfrm wctob wctomb wctrans wctrans_t wctype wctype_t
 	wint_t wmemchr wmemcmp wmemcpy wmemmove wmemset wprintf wscanf
 `
+}
+
+var objNames = [...]string{
+	ObjConst: "Const", ObjLet: "Let", ObjFn: nameFn, ObjMethod: nameMethod, ObjParam: "Param",
+	ObjLocal: "Local", ObjField: nameField, ObjMember: "Member", ObjCase: "Case", ObjEntry: nameEntry,
+	ObjBuiltin: nameBuiltin, ObjTypeName: "TypeName", ObjPackage: "Package", ObjLayer: nameLayer,
+	ObjCheck: nameCheck, ObjTest: "Test", ObjWidget: "Widget",
+}
+
+var selNames = [...]string{
+	SelField: nameField, SelEntry: nameEntry, SelBuiltinMember: "BuiltinMember", SelMethod: nameMethod,
+}
+
+var calleeNames = [...]string{
+	CalleeFn: nameFn, CalleeMethod: nameMethod, CalleeBuiltin: nameBuiltin, CalleeConvert: "Convert",
+	CalleeLambda: "Lambda",
+}
+
+var occNames = [...]string{
+	OccDecl: "Decl", OccUse: "Use", OccQualified: "Qualified", OccImport: "Import", OccSelector: "Selector",
+	OccLiteralField: "LiteralField", OccNamedArg: "NamedArg", OccPattern: "Pattern", OccKeyedBy: "KeyedBy",
+	OccRef: "Ref", OccEntry: nameEntry, OccViewItem: "ViewItem", OccAmend: "Amend",
+	OccTranslationKey: "TranslationKey", OccEmitValues: "EmitValues", OccFilesVar: "FilesVar",
+}
+
+var siteNames = [...]string{SiteCode: "Code", SiteView: "View", SiteCheck: nameCheck, SiteLayer: nameLayer}
+
+// pairSlot is the position variable of a `@json(pairs:)` template (WIRE.md §5.14).
+var pairSlot = openBrace + paramI + closeBrace
+
+// unitSymbols are the wire units in types.Unit order.
+var unitSymbols = [...]string{types.UnitMs: "ms", types.UnitS: letterS, types.UnitM: "m", types.UnitH: "h", types.UnitD: "d"}
+
+var codeModes = []string{ModeBaked, ModeEmbedded, ModeData, ModeTypes}
+
+// emitSpecs are the targets of CODEGEN.md §2.1 with their options and modes.
+var emitSpecs = map[string]emitSpec{
+	TargetGo:   {options: []string{OptOut, OptMode, OptPackage, OptValues, OptOpen}, modes: codeModes},
+	TargetCpp:  {options: []string{OptOut, OptMode, OptNamespace, OptValues, OptOpen}, modes: append(slices.Clone(codeModes), ModeDefines)},
+	TargetTS:   {options: []string{OptOut, OptMode, OptValues, OptOpen}, modes: codeModes},
+	TargetJSON: {options: []string{OptOut, OptValues}},
+	TargetView: {options: []string{OptOut}},
+	TargetText: {options: []string{OptOut}},
 }
