@@ -14,7 +14,12 @@ int main() {
 #else
   const std::string cc = "gcc";
 #endif
-  const std::string mine = cc + "/" + mark;
+#ifdef _LIBCPP_VERSION
+  const std::string lib = "libcxx";
+#else
+  const std::string lib = "libstdcxx";
+#endif
+  const std::string mine = cc + "/" + lib + "/" + mark;
   std::FILE* w = std::fopen("shared.txt", "w");
   if (w == nullptr) return 1;
   std::fputs(mine.c_str(), w);

@@ -12,7 +12,7 @@ const (
 	cppRunIsoSep   = "|"
 )
 
-// TestCppRunIsolation is ADR-0028 §13.4 (DOCTRINE §5): every concurrent (compiler, mode) run executes in a private copy of the cases directory, so the file it writes is the file it reads back. It fails when the runs share the directory, since a run of the other mode rewrites the file during the pause.
+// TestCppRunIsolation is ADR-0028 §13.4 (DOCTRINE §5): every concurrent (compiler, mode) run executes in a private copy of the project directory, so the file it writes is the file it reads back. It fails when the runs share the directory, since a run of the other mode rewrites the file during the pause.
 func TestCppRunIsolation(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {

@@ -86,31 +86,34 @@ func cppRunOutputs(t *testing.T, dir string, args []string) []string {
 	return cppRunSourcesOutputs(t, dir, sources, nil, args)
 }
 
-// cppRunSourcesOutputs is cppRunOutputs for the given sources, compiled with the extra flags.
+// cppRunSourcesOutputs is cppRunOutputs for the given sources, compiled with the extra flags; every private copy of dir is made before any build starts (ADR-0028 §13.4: t.Fatal only after wg.Wait once goroutines run).
 func cppRunSourcesOutputs(t *testing.T, dir string, sources, extra, args []string) []string {
 	t.Helper()
 	compilers, include := cxx.Toolchain(t)
 	outs := make([]string, len(compilers)*len(cxx.Modes))
 	errs := make([]error, len(outs))
-	var wg sync.WaitGroup
+	jobs := make([]cppRunJob, len(outs))
 	for ci, cc := range compilers {
 		for i, mode := range cxx.Modes {
-			wg.Add(1)
-			slot := ci*len(cxx.Modes) + i
 			cases := t.TempDir()
 			if err := os.CopyFS(cases, os.DirFS(dir)); err != nil {
 				t.Fatal(err)
 			}
-			go func() {
-				defer wg.Done()
-				defer func() {
-					if r := recover(); r != nil {
-						errs[slot] = fmt.Errorf("%s: %v", cppRunPanic, r)
-					}
-				}()
-				outs[slot], errs[slot] = cppRunOne(cppRunJob{dir: dir, cases: cases, cc: cc, include: include, i: i, mode: mode, sources: sources, extra: extra, args: args})
-			}()
+			jobs[ci*len(cxx.Modes)+i] = cppRunJob{dir: dir, cases: cases, cc: cc, include: include, i: i, mode: mode, sources: sources, extra: extra, args: args}
 		}
+	}
+	var wg sync.WaitGroup
+	for slot, job := range jobs {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			defer func() {
+				if r := recover(); r != nil {
+					errs[slot] = fmt.Errorf("%s: %v", cppRunPanic, r)
+				}
+			}()
+			outs[slot], errs[slot] = cppRunOne(job)
+		}()
 	}
 	wg.Wait()
 	for _, err := range errs {
