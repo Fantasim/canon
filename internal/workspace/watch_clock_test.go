@@ -100,7 +100,7 @@ func (c *fakeClock) skipIfExhausted(t *testing.T) {
 		return
 	}
 	if err := c.exhausted(); err != nil {
-		t.Skipf("the OS cannot notify changes here: %v", err)
+		cannotNotify(t, err)
 	}
 }
 

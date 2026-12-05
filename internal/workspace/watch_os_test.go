@@ -25,7 +25,7 @@ func osProject(t *testing.T, files map[string]string) (string, *workspace.Projec
 	t.Helper()
 	probe, err := fsnotify.NewWatcher()
 	if err != nil {
-		t.Skipf("the OS cannot notify changes here: %v", err)
+		cannotNotify(t, err)
 	}
 	_ = probe.Close()
 	root := t.TempDir()
@@ -68,6 +68,16 @@ func osWatch(t *testing.T, p *workspace.Project, clk *fakeClock) <-chan workspac
 	clk.skipIfExhausted(t)
 	clk.step(t, quietForTest) // the directories first watched were a change: nothing changed
 	return changes
+}
+
+// ADR-0028 §12.11
+func cannotNotify(t testing.TB, err error) {
+	t.Helper()
+	if os.Getenv("CANON_REQUIRE_WATCH") == "1" {
+		t.Fatalf("the OS cannot notify changes here (raise fs.inotify.max_user_watches): %v", err)
+		return
+	}
+	t.Skipf("the OS cannot notify changes here: %v", err)
 }
 
 // limitLog is a log handler that keeps the error the hub gave when it fell back to polling for
