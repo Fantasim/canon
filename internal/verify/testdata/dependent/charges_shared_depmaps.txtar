@@ -1,0 +1,39 @@
+DECISIONS 509, 577, 654: a chain of dependent maps sharing one value, m_i = {i1: m_{i-1}, i2:
+m_{i-1}}, under a leaf type function that converts (Int(0..50)): each visit of m_{i-1} binds a
+fresh env, and at a closed type the visit at the second key may stand for the first, its steps
+charged at once. outer holds inner under two keys whose R(e, f) reads the outer binder: inner's
+type is not closed, so it is visited at each key. The threshold is the one of a walk of every
+place.
+-- a/a.canon --
+/// A.
+package a
+
+local enum K { one, two }
+
+local record It {
+  k: K
+}
+
+local let items: table It = { i1 { k: one }, i2 { k: two } }
+
+local type P(e: It) = match e.k { one => Int(0..50), two => String }
+
+local type R(e: It, f: It) = match f.k { one => Int, two => P(e) }
+
+local let m0: {e0 in items: P(e0)} = { i1: 1, i2: "x" }
+local let m1: {e1 in items: {e0 in items: P(e0)}} = { i1: m0, i2: m0 }
+local let m2: {e2 in items: {e1 in items: {e0 in items: P(e0)}}} = { i1: m1, i2: m1 }
+local let m3: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}} = { i1: m2, i2: m2 }
+local let m4: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}} = { i1: m3, i2: m3 }
+local let m5: {e5 in items: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}}} = { i1: m4, i2: m4 }
+
+local let inner: {f in items: Int} = { i1: 1, i2: 2 }
+local let outer: {e in items: {f in items: R(e, f)}} = { i1: inner, i2: inner }
+
+/// Full.
+let full: {e5 in items: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}}} = m5
+
+/// Outer.
+let outerFull: {e in items: {f in items: R(e, f)}} = outer
+-- threshold.txt --
+threshold 865

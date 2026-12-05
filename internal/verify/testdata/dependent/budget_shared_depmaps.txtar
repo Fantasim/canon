@@ -1,0 +1,44 @@
+DECISIONS 509, 577, 654: charges_shared_depmaps one step short. E4401 lands where a walk of
+every place runs out, at a place that charges: a visit is reused only when its steps stay below
+the budget left, else it is made.
+-- a/a.canon --
+/// A.
+package a
+
+local enum K { one, two }
+
+local record It {
+  k: K
+}
+
+local let items: table It = { i1 { k: one }, i2 { k: two } }
+
+local type P(e: It) = match e.k { one => Int(0..50), two => String }
+
+local type R(e: It, f: It) = match f.k { one => Int, two => P(e) }
+
+local let m0: {e0 in items: P(e0)} = { i1: 1, i2: "x" }
+local let m1: {e1 in items: {e0 in items: P(e0)}} = { i1: m0, i2: m0 }
+local let m2: {e2 in items: {e1 in items: {e0 in items: P(e0)}}} = { i1: m1, i2: m1 }
+local let m3: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}} = { i1: m2, i2: m2 }
+local let m4: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}} = { i1: m3, i2: m3 }
+local let m5: {e5 in items: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}}} = { i1: m4, i2: m4 }
+
+local let inner: {f in items: Int} = { i1: 1, i2: 2 }
+local let outer: {e in items: {f in items: R(e, f)}} = { i1: inner, i2: inner }
+
+/// Full.
+let full: {e5 in items: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}}} = m5
+
+/// Outer.
+let outerFull: {e in items: {f in items: R(e, f)}} = outer
+-- budget.txt --
+error[E4401]  a/a.canon:14:61
+  evaluation budget of 865 steps exhausted
+  heaviest: m5 (261 steps)
+
+error[E3802]  a/a.canon:23:51
+  outer[i2][i2]: value does not match R(e, f) = String
+  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
+
+2 errors, 0 warnings in 1 package (…)

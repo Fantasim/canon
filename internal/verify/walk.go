@@ -345,5 +345,6 @@ func basicOf(t, stored types.Type) types.Basic {
 func (w *walker) judgedEntry(v value.Value, t *types.DepMapType, key value.Value) {
 	if w.judged != nil {
 		w.judged.JudgedEntry(v, t, key)
+		w.noteJudged(judgedCall{v: v, t: t, key: key})
 	}
 }

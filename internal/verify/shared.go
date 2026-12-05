@@ -39,22 +39,25 @@ type convVisit struct {
 	marks int
 }
 
-// memos are what a walk keeps of its shared visits: those that spent nothing (DECISIONS 509), and
-// those that converted or spent without a charge (DECISIONS 577).
+// memos are what a walk keeps of its shared visits: those that spent nothing (DECISIONS 509), those
+// that converted or spent without a charge (DECISIONS 577), and those at a closed type that charged (DECISIONS 654).
 type memos struct {
 	visits    map[sharedKey]sharedVisit
 	converted map[convKey]convVisit
+	charged   map[chargedKey]chargedVisit
 }
 
-// visitStart is the counters a visit starts from: judgements and reads, effects, key marks read, evaluator steps.
+// visitStart is the counters a visit starts from: judgements and reads, effects, key marks read,
+// evaluator steps, then type-function steps and applications charged, targets looked up, unbound refs.
 type visitStart struct {
 	spent, effects, markReads int
-	steps                     int64
+	steps, chargedSteps       int64
+	apps, looked, unbound     int
 }
 
 // visit verifies v at at once per walk when it is a container: a later visit is skipped when the
 // first spent nothing and would find nothing new, its findings kept at the first place (DECISIONS 509),
-// or given the first's result when that one converted or spent, found nothing and charged nothing (DECISIONS 577).
+// or given its result when it found nothing and charged nothing (577), or charged at a closed type (654).
 func (w *walker) visit(v value.Value, t types.Type, at *Path, sc scope) value.Value {
 	switch v.(type) {
 	case *value.Record, *value.List, *value.Map, *value.Pair:
@@ -69,8 +72,16 @@ func (w *walker) visit(v value.Value, t types.Type, at *Path, sc scope) value.Va
 	if nv, ok := w.reused(ck); ok {
 		return nv
 	}
+	hk := chargedKey{v: v, t: t, sc: sc.unplaced()}
+	if nv, ok := w.reusedCharged(hk); ok {
+		return nv
+	}
 	from := w.started()
+	collecting := w.enterCharged(v, t)
 	nv := w.verified(v, t, at, sc)
+	if collecting {
+		w.keepCharged(hk, nv, from)
+	}
 	if nv != v || w.spent != from.spent || w.stopped() {
 		w.keepConverted(ck, nv, from)
 		return nv
@@ -88,7 +99,10 @@ func (w *walker) visit(v value.Value, t types.Type, at *Path, sc scope) value.Va
 
 // started is the counters now, the start of a visit.
 func (w *walker) started() visitStart {
-	s := visitStart{spent: w.spent, effects: w.effects, markReads: w.markReads}
+	s := visitStart{
+		spent: w.spent, effects: w.effects, markReads: w.markReads,
+		chargedSteps: w.chargedSteps, apps: w.charged, looked: w.looked, unbound: len(w.res.Unbound),
+	}
 	if w.stage != nil {
 		s.steps = w.stage.Steps()
 	}
@@ -177,5 +191,6 @@ func (w *walker) apart() memos {
 func (w *walker) together(outer memos) {
 	clear(w.shared.visits)
 	clear(w.shared.converted)
+	clear(w.shared.charged)
 	w.spare, w.shared = w.shared, outer
 }

@@ -172,6 +172,7 @@ type walker struct {
 	branches   map[branchKey]branchOut
 	cachedOnly bool
 	result     *result // a precomputed result's walk, nil for any other (precomputed.go)
+	chargeState
 }
 
 // scope is where a value sits: its table entry, the env its type arguments read, its field, a past slot.

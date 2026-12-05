@@ -1,0 +1,237 @@
+DECISIONS 654: charges_shared_depmaps at budgets around five reused visits' charges and around
+its threshold: one short of the budget left, at it and past it, every budget gives the findings,
+the E4401 place and the heaviest line of a walk of every place.
+-- a/a.canon --
+/// A.
+package a
+
+local enum K { one, two }
+
+local record It {
+  k: K
+}
+
+local let items: table It = { i1 { k: one }, i2 { k: two } }
+
+local type P(e: It) = match e.k { one => Int(0..50), two => String }
+
+local type R(e: It, f: It) = match f.k { one => Int, two => P(e) }
+
+local let m0: {e0 in items: P(e0)} = { i1: 1, i2: "x" }
+local let m1: {e1 in items: {e0 in items: P(e0)}} = { i1: m0, i2: m0 }
+local let m2: {e2 in items: {e1 in items: {e0 in items: P(e0)}}} = { i1: m1, i2: m1 }
+local let m3: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}} = { i1: m2, i2: m2 }
+local let m4: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}} = { i1: m3, i2: m3 }
+local let m5: {e5 in items: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}}} = { i1: m4, i2: m4 }
+
+local let inner: {f in items: Int} = { i1: 1, i2: 2 }
+local let outer: {e in items: {f in items: R(e, f)}} = { i1: inner, i2: inner }
+
+/// Full.
+let full: {e5 in items: {e4 in items: {e3 in items: {e2 in items: {e1 in items: {e0 in items: P(e0)}}}}}} = m5
+
+/// Outer.
+let outerFull: {e in items: {f in items: R(e, f)}} = outer
+-- budgets --
+104
+105
+106
+107
+296
+297
+298
+299
+552
+553
+554
+555
+708
+709
+710
+711
+836
+837
+838
+839
+864
+865
+866
+-- budgets.txt --
+budget 104
+error[E4401]  a/a.canon:18:57
+  evaluation budget of 104 steps exhausted
+  heaviest: m2 (37 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 105
+error[E4401]  a/a.canon:18:57
+  evaluation budget of 105 steps exhausted
+  heaviest: m2 (37 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 106
+error[E4401]  a/a.canon:19:71
+  evaluation budget of 106 steps exhausted
+  heaviest: m2 (37 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 107
+error[E4401]  a/a.canon:19:71
+  evaluation budget of 107 steps exhausted
+  heaviest: m2 (37 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 296
+error[E4401]  a/a.canon:20:85
+  evaluation budget of 296 steps exhausted
+  heaviest: m4 (133 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 297
+error[E4401]  a/a.canon:20:85
+  evaluation budget of 297 steps exhausted
+  heaviest: m4 (133 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 298
+error[E4401]  a/a.canon:21:99
+  evaluation budget of 298 steps exhausted
+  heaviest: m4 (133 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 299
+error[E4401]  a/a.canon:21:99
+  evaluation budget of 299 steps exhausted
+  heaviest: m4 (133 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 552
+error[E4401]  a/a.canon:21:99
+  evaluation budget of 552 steps exhausted
+  heaviest: m5 (261 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 553
+error[E4401]  a/a.canon:21:99
+  evaluation budget of 553 steps exhausted
+  heaviest: m5 (261 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 554
+error[E4401]  a/a.canon:24:44
+  evaluation budget of 554 steps exhausted
+  heaviest: m5 (261 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 555
+error[E4401]  a/a.canon:24:44
+  evaluation budget of 555 steps exhausted
+  heaviest: m5 (261 steps)
+
+1 error, 0 warnings in 1 package (…)
+budget 708
+error[E3802]  a/a.canon:23:51
+  outer[i2][i2]: value does not match R(e, f) = String
+  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
+
+error[E4401]  a/a.canon:27:95
+  evaluation budget of 708 steps exhausted
+  heaviest: m5 (261 steps)
+
+2 errors, 0 warnings in 1 package (…)
+budget 709
+error[E3802]  a/a.canon:23:51
+  outer[i2][i2]: value does not match R(e, f) = String
+  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
+
+error[E4401]  a/a.canon:27:95
+  evaluation budget of 709 steps exhausted
+  heaviest: m5 (261 steps)
+
+2 errors, 0 warnings in 1 package (…)
+budget 710
+error[E3802]  a/a.canon:23:51
+  outer[i2][i2]: value does not match R(e, f) = String
+  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
+
+error[E4401]  a/a.canon:27:95
+  evaluation budget of 710 steps exhausted
+  heaviest: m5 (261 steps)
+
+2 errors, 0 warnings in 1 package (…)
+budget 711
+error[E3802]  a/a.canon:23:51
+  outer[i2][i2]: value does not match R(e, f) = String
+  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
+
+error[E4401]  a/a.canon:27:95
+  evaluation budget of 711 steps exhausted
+  heaviest: m5 (261 steps)
+
+2 errors, 0 warnings in 1 package (…)
+budget 836
+error[E3802]  a/a.canon:23:51
+  outer[i2][i2]: value does not match R(e, f) = String
+  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
+
+error[E4401]  a/a.canon:27:95
+  evaluation budget of 836 steps exhausted
+  heaviest: m5 (261 steps)
+
+2 errors, 0 warnings in 1 package (…)
+budget 837
+error[E3802]  a/a.canon:23:51
+  outer[i2][i2]: value does not match R(e, f) = String
+  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
+
+error[E4401]  a/a.canon:27:95
+  evaluation budget of 837 steps exhausted
+  heaviest: m5 (261 steps)
+
+2 errors, 0 warnings in 1 package (…)
+budget 838
+error[E3802]  a/a.canon:23:51
+  outer[i2][i2]: value does not match R(e, f) = String
+  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
+
+error[E4401]  a/a.canon:30:42
+  evaluation budget of 838 steps exhausted
+  heaviest: m5 (261 steps)
+
+2 errors, 0 warnings in 1 package (…)
+budget 839
+error[E3802]  a/a.canon:23:51
+  outer[i2][i2]: value does not match R(e, f) = String
+  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
+
+error[E4401]  a/a.canon:30:42
+  evaluation budget of 839 steps exhausted
+  heaviest: m5 (261 steps)
+
+2 errors, 0 warnings in 1 package (…)
+budget 864
+error[E4401]  a/a.canon:14:61
+  evaluation budget of 864 steps exhausted
+  heaviest: m5 (261 steps)
+
+error[E3802]  a/a.canon:23:51
+  outer[i2][i2]: value does not match R(e, f) = String
+  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
+
+2 errors, 0 warnings in 1 package (…)
+budget 865
+error[E4401]  a/a.canon:14:61
+  evaluation budget of 865 steps exhausted
+  heaviest: m5 (261 steps)
+
+error[E3802]  a/a.canon:23:51
+  outer[i2][i2]: value does not match R(e, f) = String
+  expected by a/a.canon:24 (outer: {e in items: {f in items: R(e, f)}})
+
+2 errors, 0 warnings in 1 package (…)
+budget 866
+error[E3802]  a/a.canon:23:51
+  outerFull[i2][i2]: value does not match R(e, f) = String
+  expected by a/a.canon:30 (outerFull: {e in items: {f in items: R(e, f)}})
+
+1 error, 0 warnings in 1 package (…)

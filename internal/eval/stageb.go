@@ -70,6 +70,15 @@ func (s *StageB) Charge(n int, at source.Span) bool {
 	return s.r.spend(n, func() source.Span { return at })
 }
 
+// Left is the steps this verification may still charge, 0 once it can charge none: fewer charged at once never report E4401 (DECISIONS 654).
+func (s *StageB) Left() int64 {
+	r := s.r
+	if r.failed || r.ev.exhausted || !r.free && r.ev.spentOut(r.charge.pkg) {
+		return 0
+	}
+	return int64(r.remaining())
+}
+
 // Store converts v to t as any storage point does, its findings related to rel and at path; false: a hard error (TYPES.md §6.2).
 func (s *StageB) Store(v value.Value, t types.Type, rel source.Span, path string) (value.Value, bool) {
 	r, at := s.r, rootPath(path)

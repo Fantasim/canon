@@ -115,9 +115,10 @@ func (w *walker) target(c *types.Collection, key value.Key) (reach, *value.Recor
 	return reached, w.targets.of(follow(v, c.FieldPath))[key]
 }
 
-// noteRef records a ref's target looked up; one owned by an instance (TYPES.md §10.2) voids it.
+// noteRef records a ref's target looked up, an effect that finds nothing for DECISIONS 654; one owned by an instance (TYPES.md §10.2) voids it.
 func (w *walker) noteRef(c *types.Collection, key value.Key, how reach, target *value.Record) {
 	w.effects++
+	w.looked++
 	if w.rec == nil {
 		return
 	}

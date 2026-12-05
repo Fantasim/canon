@@ -152,7 +152,10 @@ func (w *walker) charge(app *types.TypeAppType) bool {
 		n += 1 + len(s.Path)
 	}
 	w.charged++
-	if w.stage.Charge(n, w.src.types[app].typ) {
+	at := w.src.types[app].typ
+	if w.stage.Charge(n, at) {
+		w.chargedSteps += int64(n)
+		w.chargedAt(at)
 		return true
 	}
 	w.halted, w.res.Valid = true, false
