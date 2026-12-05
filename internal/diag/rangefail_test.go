@@ -8,6 +8,8 @@ func TestRangeFailPrefix(t *testing.T) {
 		{"value", "expected a value in "},
 		{"byteLength", "expected a byte length in "},
 		{"elementCount", "expected an element count in "},
+		{"domain", ""},
+		{"notData", ""},
 		{"nope", ""},
 		{"", ""},
 	} {

@@ -14,9 +14,14 @@ func renderText(def *Def, variant int, args ...any) string {
 	return renderer{}.template(v.Template, v.Args, args)
 }
 
+// variantIndex is the position of def's variant named name, -1 for none.
+func variantIndex(def *Def, name string) int {
+	return slices.IndexFunc(def.Variants, func(v Variant) bool { return v.Name == name })
+}
+
 // atVariant builds the finding of the variant of def named name, with no span (ERRORS.md §2.2).
 func atVariant(def *Def, name string, args []any) (*Builder, error) {
-	i := slices.IndexFunc(def.Variants, func(v Variant) bool { return v.Name == name })
+	i := variantIndex(def, name)
 	if i < 0 {
 		return nil, fmt.Errorf("%w: %s has no variant %q", errVariant, def.Code, name)
 	}
@@ -58,11 +63,15 @@ func holds[T any](a any) bool {
 
 // RangeFailPrefix is the fixed run between {site}: and {bound} in E8154's variant named variant, "" for none: the prefix every target's decoder writes before a refinement's range (CODEGEN.md §5.15, ADR-0028 §9.2 Decision 2).
 func RangeFailPrefix(variant string) string {
-	i := slices.IndexFunc(E8154.Def().Variants, func(v Variant) bool { return v.Name == variant })
+	def := E8154.Def()
+	i := variantIndex(def, variant)
 	if i < 0 {
 		return ""
 	}
-	_, rest, _ := strings.Cut(E8154.Def().Variants[i].Template, failSiteMark)
-	run, _, _ := strings.Cut(rest, failBoundMark)
+	_, rest, hasSite := strings.Cut(def.Variants[i].Template, failSiteMark)
+	run, _, hasBound := strings.Cut(rest, failBoundMark)
+	if !hasSite || !hasBound {
+		return ""
+	}
 	return run
 }

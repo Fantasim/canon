@@ -164,5 +164,5 @@ var jsonDecodedEscapes = map[byte]byte{
 	't':  '\t',
 }
 
-// The marks around E8154's fixed run in a refinement variant: the run between the site and the bound (CODEGEN.md §5.15).
+// The marks around E8154's fixed run in a refinement variant: the run between the site and the bound (CODEGEN.md §5.15, ADR-0028 §9.2 Decision 1).
 const failSiteMark, failBoundMark = "{site}: ", "{bound}"
