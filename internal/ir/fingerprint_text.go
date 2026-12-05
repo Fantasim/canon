@@ -139,14 +139,16 @@ func discWires(disc *TypeRef) ([]string, error) {
 // appendSource is field<path>, param<i> or key (§4.4).
 func appendSource(s *Source) []byte {
 	var arg string
-	switch s.From {
+	from := s.From
+	switch from {
 	case types.ArgField:
 		arg = string(appendPath(s.WirePath))
 	case types.ArgParam:
 		arg = strconv.Itoa(s.Param)
 	default:
+		from = types.ArgKey
 	}
-	return fmt.Appendf(nil, fpSources[s.From], arg)
+	return fmt.Appendf(nil, fpSources[from], arg)
 }
 
 // appendPath is a JSON array of JSON strings with no spaces (§4.1).
