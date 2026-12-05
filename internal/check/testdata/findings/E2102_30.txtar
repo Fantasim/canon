@@ -1,4 +1,4 @@
-TYPES.md §1, CODEGEN.md §2.1, DECISIONS 364, 427, 619: the error type produces no further diagnostics, so open names a public table let whose type is in error (others), or whose element's @stable field is (tiers, the field CodeField skips), with no E8009 open or openTable: only the unknown names are reported.
+TYPES.md §1, CODEGEN.md §2.1, DECISIONS 364, 427, 619: a public let in error that could still be a coded table, its type the error type (others) or a stable table whose element's @stable field is (tiers, the field CodeField skips), gets no E8009 open or openTable, which would depend on the missing type; a repeat of it is still openTwice. What does not depend on it is judged: a list of an unknown type (xs) is open, a plain table of an unknown record (notes) and a plain table whose record's @stable field is unknown (plain) are openTable.
 -- a/a.canon --
 package a
 
@@ -14,7 +14,22 @@ let tiers: stable table Tier = {}
 /// The others.
 let others: stable table Missing = {}
 
-emit go { out: "@sovcommon/a", mode: types, open: [tiers, others] }
+/// The xs.
+let xs: [Missing] = []
+
+/// The notes.
+let notes: table Missing = {}
+
+/// A bad row.
+record Bad {
+  /// Its code.
+  code: Typo @stable
+}
+
+/// The plain rows.
+let plain: table Bad = {}
+
+emit go { out: "@sovcommon/a", mode: types, open: [tiers, others, xs, notes, plain, tiers] }
 -- findings.txt --
 error[E2102]  a/a.canon:6:9
   unknown name UInt8Typo
@@ -22,4 +37,25 @@ error[E2102]  a/a.canon:6:9
 error[E2102]  a/a.canon:13:26
   unknown name Missing
 
-2 errors, 0 warnings in 1 package (…)
+error[E2102]  a/a.canon:16:10
+  unknown name Missing
+
+error[E2102]  a/a.canon:19:18
+  unknown name Missing
+
+error[E2102]  a/a.canon:24:9
+  unknown name Typo
+
+error[E8009]  a/a.canon:30:67
+  open of emit go: xs is not a public enum or coded stable table of this package
+
+error[E8009]  a/a.canon:30:71
+  open of emit go: the ids of table notes carry no code, and types mode already holds them as strings that accept any key: remove notes from open
+
+error[E8009]  a/a.canon:30:78
+  open of emit go: the ids of table plain carry no code, and types mode already holds them as strings that accept any key: remove plain from open
+
+error[E8009]  a/a.canon:30:85
+  open of emit go: tiers is listed twice
+
+9 errors, 0 warnings in 1 package (…)
