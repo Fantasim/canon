@@ -1,0 +1,71 @@
+CLI.md §3.5 (ADR-0028 §12.10): a failing comparison whose operand is a non-finite float (an
+overflow into Float32 that E3202 reports and evaluation goes on past) prints only its finding: no
+expected and no got value, so no `-+.Inf` or `+.Inf` text; a conversion that stops at E4104
+compares nothing either; a finite operand still prints both values.
+-- args --
+test
+-- project.canon --
+project probe {
+  canon: "0.2"
+}
+-- p/p.canon --
+package p
+
+/// F.
+fn f(x: Float32) -> Float32 {
+  return x
+}
+
+/// H.
+fn h(x: Float) -> Float32 {
+  return f(x * 2.0)
+}
+
+/// Big.
+let big: Float = -1e38
+
+test "neg" {
+  expect h(big * 10.0) == 0.0
+}
+
+test "neg2" {
+  expect Float32(big * 10.0) == 0.0
+}
+
+test "pos" {
+  expect h(-big * 10.0) == 0.0
+}
+
+test "right" {
+  expect 0.0 == h(-big * 10.0)
+}
+
+test "finite" {
+  expect h(1.5) == 2.0
+}
+-- want --
+[exit 1]
+[stdout]
+FAIL  p/p.canon:16  neg
+  p/p.canon:17  expect h(big * 10.0) == 0.0
+  got: error[E3202]  -2e+39 overflows Float32
+
+FAIL  p/p.canon:20  neg2
+  p/p.canon:21  expect Float32(big * 10.0) == 0.0
+  got: error[E4104]  Float32(big * 10.0) is not a finite number
+
+FAIL  p/p.canon:24  pos
+  p/p.canon:25  expect h(-big * 10.0) == 0.0
+  got: error[E3202]  2e+39 overflows Float32
+
+FAIL  p/p.canon:28  right
+  p/p.canon:29  expect 0.0 == h(-big * 10.0)
+  got: error[E3202]  2e+39 overflows Float32
+
+FAIL  p/p.canon:32  finite
+  p/p.canon:33  expect h(1.5) == 2.0
+  expected: 2
+  got: 3
+
+0 passed, 5 failed (…)
+[stderr]

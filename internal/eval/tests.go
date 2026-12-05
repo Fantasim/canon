@@ -125,15 +125,30 @@ func execExpect(r *run, s syntax.Stmt) flow {
 	return flowNext
 }
 
-// describe adds a failed expect's comparison operands, or its Boolean's value (CLI.md §3.5).
+// describe adds a failed expect's finite comparison operands, or its Boolean's value (CLI.md §3.5, ADR-0028 §12.10).
 func describe(ex *Expect, b built) {
 	switch {
 	case b.cmp != nil && b.cmp.left != nil && b.cmp.right != nil:
+		if !finite(b.cmp.left) || !finite(b.cmp.right) {
+			return
+		}
 		ex.Left, ex.Right = value.TextUpTo(b.cmp.left, operandText), value.TextUpTo(b.cmp.right, operandText)
 		ex.Op, ex.Compared = b.cmp.op, true
 	case b.cmp == nil && ex.Stmt.Outcome == nil && !b.aborted && b.v != nil:
 		ex.Value = value.TextUpTo(b.v, operandText)
 	}
+}
+
+// finite is whether v is no float, or one finite at its width, as no Float32 overflow kept past E3202 is (DECISIONS 587).
+func finite(v value.Value) bool {
+	f, ok := v.(*value.Float)
+	switch {
+	case !ok:
+		return true
+	case isFloat32(f.T):
+		return math.Abs(f.V) < float32Max
+	}
+	return math.Abs(f.V) <= math.MaxFloat64
 }
 
 // built is an expect's subject once built: the expect so far, its value, whether evaluating

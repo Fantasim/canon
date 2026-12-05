@@ -1,0 +1,57 @@
+CLI.md §3.5, EVALUATION.md §10.3 (ADR-0028 §12.10): a failed comparison whose operand is a
+non-finite float, kept by an overflow's soft E3202, records no operand text, so only its finding
+shows; either operand, from a call or a let; a finite operand and a list holding one keep theirs.
+-- a/a.canon --
+package a
+
+local fn narrow(x: Float32) -> Float32 { return x }
+
+local fn twice(x: Float) -> Float32 { return narrow(x * 2.0) }
+
+local let big: Float = -1e38
+
+test "a negative overflow on the left" {
+  expect twice(big * 10.0) == 0.0
+}
+
+test "a positive overflow on the right" {
+  expect 0.0 == twice(-big * 10.0)
+}
+
+test "both operands" {
+  expect twice(big * 10.0) != twice(big * 10.0)
+}
+
+test "a let holding one" {
+  let o: Float32? = twice(big * 10.0)
+  expect o == 0.0
+}
+
+test "finite operands" {
+  expect twice(1.5) == 2.0
+}
+
+test "a list holding one" {
+  expect [twice(big * 10.0)] == [0.0]
+}
+
+-- outcomes.txt --
+a "a negative overflow on the left": failed true, stopped false, broken false
+  expect line 10: passed false [E3202 -2e+39 overflows Float32]
+a "a positive overflow on the right": failed true, stopped false, broken false
+  expect line 14: passed false [E3202 2e+39 overflows Float32]
+a "both operands": failed true, stopped false, broken false
+  expect line 18: passed false [E3202 -2e+39 overflows Float32]
+a "a let holding one": failed true, stopped false, broken false, broke by E3202 at line 5
+  expect line 23: passed false
+a "finite operands": failed true, stopped false, broken false
+  expect line 27: passed false (left "3" == right "2")
+a "a list holding one": failed true, stopped false, broken false
+  expect line 31: passed false [E3202 -2e+39 overflows Float32] (left "[-+.Inf]" == right "[0]")
+
+error[E3202]  a/a.canon:5:53
+  -2e+39 overflows Float32
+  expected by a/a.canon:3 (x: Float32)
+  in twice (a/a.canon:22)
+
+1 error, 0 warnings in 1 package (…)
