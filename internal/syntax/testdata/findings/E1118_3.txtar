@@ -1,4 +1,4 @@
-GRAMMAR.md §8.3, DECISIONS 619: @cpp(defines:) stands on a public let (a coded stable table's); the syntax layer reports no E1118 there. A local let is judged by ir (E1118, GRAMMAR.md §8.3).
+GRAMMAR.md §8.3, DECISIONS 619: on a public let the syntax layer reports no E1118 for @cpp(defines:); whether the let is a coded table is ir's E8012, and a local let is ir's E1118 (GRAMMAR.md §8.3).
 -- a/a.canon --
 package a
 
