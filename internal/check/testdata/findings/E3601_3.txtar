@@ -1,4 +1,4 @@
-TYPES.md §1, §12.6: an arm whose qualifier is unknown (`Zz.ring`, E2102) covers nothing, so a match that names no other arm for a member is still E3601, listing every member no arm covers, the one the unknown arm spells included (`missing`); with `_` it is E2102 alone (`wildcard`).
+TYPES.md §1, §12.6 (today's behaviour, pinned until owed row 47 is ruled): an arm whose qualifier is unknown (`Zz.ring`, E2102) covers nothing, so a match that names no other arm for a member is still E3601, listing every member no arm covers, the one the unknown arm spells included (`missing`); with `_` it is E2102 alone (`wildcard`).
 -- a/a.canon --
 package a
 
