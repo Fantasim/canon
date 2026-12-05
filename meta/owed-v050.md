@@ -21,3 +21,4 @@ unruled (ADR-0028 §16).
 | 13 | 2026-12-05 | S2 | `internal/check/emit.go:225` comment keeps E8009 `cName`'s old wording | TIDY-V05 (check) |
 | 14 | 2026-12-05 | S1 review | CODEGEN.md names `canonFromCode`/`canonLive` before §8.2 defines them (held) | GEN-TS-CODED (its reviewer confirms the references) |
 | 15 | 2026-12-05 | S1 review | BINARY.md l.17 cites CONFORMANCE.md §9 before it exists (held) | GOLDEN-BINVERDICT (its reviewer confirms) |
+| 16 | 2026-12-05 | SYNTAX-DEFINESLET | an `internal/ir` E1118 txtar: `@cpp(defines:)` on a `local let` | IR-CODED |
