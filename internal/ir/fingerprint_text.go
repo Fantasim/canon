@@ -1,6 +1,7 @@
 package ir
 
 import (
+	"bytes"
 	"fmt"
 	"strconv"
 
@@ -8,30 +9,30 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// typ appends the `type` production of FINGERPRINT.md §4.2 for t (§4.4).
-func (fp *fingerprint) typ(b []byte, t *TypeRef) ([]byte, error) {
+// typ is the `type` production of FINGERPRINT.md §4.2 for t (§4.4).
+func (fp *fingerprint) typ(t *TypeRef) ([]byte, error) {
 	switch t.Kind {
 	case types.Enum, types.Record, types.Variant:
-		return fp.namedRef(b, t)
+		return fp.namedRef(t)
 	case types.TypeApp:
-		return fp.dep(b, t)
+		return fp.dep(t)
 	case types.Case:
-		return fp.caseRef(b, t)
+		return fp.caseRef(t)
 	case types.Never:
-		return append(b, fpNever...), nil
+		return []byte(fpNever), nil
 	case types.List, types.Table, types.Optional, types.Map, types.DepMap, types.Ref, types.LitUnion:
-		return fp.composite(b, t)
+		return fp.composite(t)
 	default:
 	}
 	name := types.Basic{K: t.Kind, Bits: t.Bits, Signed: t.Signed}.String()
 	if name == "" {
 		return nil, fmt.Errorf("%w: kind %d, %d bits", ErrFingerprint, t.Kind, t.Bits)
 	}
-	return append(b, name...), nil
+	return []byte(name), nil
 }
 
-// composite appends list(T), keyed(path,T), table(T), opt(T), map(K,V), ref(K) or union(T,"l"…).
-func (fp *fingerprint) composite(b []byte, t *TypeRef) ([]byte, error) {
+// composite is list(T), keyed(path,T), table(T), opt(T), map(K,V), ref(K) or union(T,"l"…).
+func (fp *fingerprint) composite(t *TypeRef) ([]byte, error) {
 	subs := []*TypeRef{t.Elem}
 	switch t.Kind {
 	case types.Map, types.DepMap:
@@ -40,63 +41,56 @@ func (fp *fingerprint) composite(b []byte, t *TypeRef) ([]byte, error) {
 		subs = []*TypeRef{t.Key}
 	default:
 	}
-	if t.Kind == types.List && t.KeyedBy != nil {
-		b = append(appendPath(append(b, fpKeyed...), t.KeyedBy.WirePath), fpComma...)
-	} else {
-		b = append(b, fpComposites[t.Kind]...)
-	}
-	var err error
-	for i, sub := range subs {
+	parts := make([][]byte, 0, len(subs)+len(t.Literals))
+	for _, sub := range subs {
 		if sub == nil {
 			return nil, fmt.Errorf("%w: kind %d without its type", ErrFingerprint, t.Kind)
 		}
-		if i > 0 {
-			b = append(b, fpComma...)
-		}
-		if b, err = fp.typ(b, sub); err != nil {
+		typ, err := fp.typ(sub)
+		if err != nil {
 			return nil, err
 		}
+		parts = append(parts, typ)
 	}
 	for _, lit := range t.Literals {
-		b = diag.AppendJSONString(append(b, fpComma...), lit)
+		parts = append(parts, jsonText(lit))
 	}
-	return append(b, fpClose...), nil
+	if t.Kind == types.List && t.KeyedBy != nil {
+		return fmt.Appendf(nil, fpKeyed, appendPath(t.KeyedBy.WirePath), joinForms(parts...)), nil
+	}
+	return fmt.Appendf(nil, fpComposites[t.Kind], joinForms(parts...)), nil
 }
 
-// namedRef appends @N, with its parameter bindings <s1,…> when applied (§4.3, §4.4).
-func (fp *fingerprint) namedRef(b []byte, t *TypeRef) ([]byte, error) {
+// namedRef is @N, with its parameter bindings <s1,…> when applied (§4.3, §4.4).
+func (fp *fingerprint) namedRef(t *TypeRef) ([]byte, error) {
 	n, ok := fp.num[t.Named]
 	if !ok {
 		return nil, fmt.Errorf("%w: unnumbered %v", ErrFingerprint, t.Named)
 	}
-	b = strconv.AppendInt(append(b, fpAt...), int64(n), decimalBase)
 	if len(t.Args) == 0 {
-		return b, nil
+		return fmt.Appendf(nil, fpNamed, n), nil
 	}
-	b = append(b, fpArgsOpen...)
+	args := make([][]byte, len(t.Args))
 	for i, s := range t.Args {
-		if i > 0 {
-			b = append(b, fpComma...)
-		}
-		b = appendSource(b, s)
+		args[i] = appendSource(s)
 	}
-	return append(b, fpArgsClose...), nil
+	return fmt.Appendf(nil, fpNamedArgs, n, joinForms(args...)), nil
 }
 
-// caseRef appends case(@N,"<case wire tag>"): a case used as a type, N its variant's number (FINGERPRINT.md §4.4, decision 219).
-func (fp *fingerprint) caseRef(b []byte, t *TypeRef) ([]byte, error) {
+// caseRef is case(@N,"<case wire tag>"): a case used as a type, N its variant's number (FINGERPRINT.md §4.4, decision 219).
+func (fp *fingerprint) caseRef(t *TypeRef) ([]byte, error) {
 	if t.Case == nil {
 		return nil, fmt.Errorf("%w: case type without its case", ErrFingerprint)
 	}
-	b, err := fp.namedRef(append(b, fpCaseType...), &TypeRef{Kind: types.Variant, Named: t.Named})
+	named, err := fp.namedRef(&TypeRef{Kind: types.Variant, Named: t.Named})
 	if err != nil {
 		return nil, err
 	}
-	return append(diag.AppendJSONString(append(b, fpComma...), t.Case.Wire), fpClose...), nil
+	return fmt.Appendf(nil, fpCaseType, named, jsonText(t.Case.Wire)), nil
 }
 
-// dep appends dep(source,path,"m1"=T1,…), one arm per discriminant member (FINGERPRINT.md §4.4).
-func (fp *fingerprint) dep(b []byte, t *TypeRef) ([]byte, error) {
+// dep is dep(source,path,"m1"=T1,…), one arm per discriminant member (FINGERPRINT.md §4.4).
+func (fp *fingerprint) dep(t *TypeRef) ([]byte, error) {
 	d, ok := t.Named.(*Dependent)
 	if !ok {
 		return nil, fmt.Errorf("%w: type application of %T", ErrFingerprint, t.Named)
@@ -105,23 +99,22 @@ func (fp *fingerprint) dep(b []byte, t *TypeRef) ([]byte, error) {
 	if err != nil || d.DiscParam < 0 || d.DiscParam >= len(t.Args) || len(wires) != len(d.ByMember) {
 		return nil, fmt.Errorf("%w: dependent %s", ErrFingerprint, d.QName())
 	}
-	b = appendSource(append(b, fpDep...), t.Args[d.DiscParam])
-	b = appendPath(append(b, fpComma...), d.DiscPath)
+	var arms []byte
 	for i, w := range wires {
-		b = append(diag.AppendJSONString(append(b, fpComma...), w), fpEquals...)
 		arm := d.ByMember[i]
+		typ := []byte(fpNever)
 		switch {
 		case arm == NoBranch:
-			b = append(b, fpNever...)
 		case arm < 0 || arm >= len(d.Branches):
 			return nil, fmt.Errorf("%w: arm %d of %s", ErrFingerprint, arm, d.QName())
 		default:
-			if b, err = fp.typ(b, &d.Branches[arm].Type); err != nil {
+			if typ, err = fp.typ(&d.Branches[arm].Type); err != nil {
 				return nil, err
 			}
 		}
+		arms = fmt.Appendf(arms, fpArm, jsonText(w), typ)
 	}
-	return append(b, fpClose...), nil
+	return fmt.Appendf(nil, fpDep, appendSource(t.Args[d.DiscParam]), appendPath(d.DiscPath), arms), nil
 }
 
 // discWires is the wire value of each discriminant member: an enum's, or false and true.
@@ -143,26 +136,30 @@ func discWires(disc *TypeRef) ([]string, error) {
 	return wires, nil
 }
 
-// appendSource appends field<path>, param<i> or key (§4.4).
-func appendSource(b []byte, s *Source) []byte {
+// appendSource is field<path>, param<i> or key (§4.4).
+func appendSource(s *Source) []byte {
+	var arg string
 	switch s.From {
 	case types.ArgField:
-		return appendPath(append(b, fpSourceField...), s.WirePath)
+		arg = string(appendPath(s.WirePath))
 	case types.ArgParam:
-		return strconv.AppendInt(append(b, fpSourceParam...), int64(s.Param), decimalBase)
+		arg = strconv.Itoa(s.Param)
 	default:
-		return append(b, fpSourceKey...)
 	}
+	return fmt.Appendf(nil, fpSources[s.From], arg)
 }
 
-// appendPath appends a JSON array of JSON strings with no spaces (§4.1).
-func appendPath(b []byte, path []string) []byte {
-	b = append(b, fpPathOpen...)
+// appendPath is a JSON array of JSON strings with no spaces (§4.1).
+func appendPath(path []string) []byte {
+	items := make([][]byte, len(path))
 	for i, p := range path {
-		if i > 0 {
-			b = append(b, fpComma...)
-		}
-		b = diag.AppendJSONString(b, p)
+		items[i] = jsonText(p)
 	}
-	return append(b, fpPathClose...)
+	return fmt.Appendf(nil, fpPath, joinForms(items...))
 }
+
+// jsonText is s as a JSON string (§4.1).
+func jsonText(s string) []byte { return diag.AppendJSONString(nil, s) }
+
+// joinForms joins the arguments of one composite form with commas.
+func joinForms(parts ...[]byte) []byte { return bytes.Join(parts, []byte(fpComma)) }

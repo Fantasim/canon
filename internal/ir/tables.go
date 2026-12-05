@@ -118,14 +118,16 @@ var unaryOps = map[syntax.TokenKind]unarySpec{
 	syntax.KwNot:    {op: OpNot, kinds: kindSet(types.Bool)},
 }
 
-// fpComposites opens each composite type of FINGERPRINT.md §4.4 but the keyed list.
+// fpComposites is the form of each composite type of FINGERPRINT.md §4.4 but the keyed list, one %s for its arguments.
 var fpComposites = map[types.Kind]string{
-	types.List: "list(", types.Table: "table(", types.Optional: "opt(", types.Map: fpMap,
-	types.DepMap: fpMap, types.Ref: "ref(", types.LitUnion: "union(",
+	types.List: "list(%s)", types.Table: "table(%s)", types.Optional: "opt(%s)", types.Map: fpMap,
+	types.DepMap: fpMap, types.Ref: "ref(%s)", types.LitUnion: "union(%s)",
 }
 
 // fpEncNames is `enc=` of a field (FINGERPRINT.md §4.5).
 var fpEncNames = [...]string{types.EncPlain: fpNone, types.EncInt: fpEncInt, types.EncBits: "bits"}
+
+var fpSources = [...]string{types.ArgField: "field%s", types.ArgParam: "param%s", types.ArgKey: "key%s"}
 
 // The words of targets, modes and @cpp(access:) (CODEGEN.md §2.1, CPP-01), by value.
 var (

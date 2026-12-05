@@ -54,11 +54,11 @@ func Fingerprint(t *TypeRef, fns []*ExportFn) ([]byte, error) {
 
 // text prints the header, the root and `fn` lines, then one block per number (§4.2).
 func (fp *fingerprint) text(t *TypeRef, fns []*ExportFn) ([]byte, error) {
-	b, err := fp.typ(append([]byte(fpHeader), fpRoot...), t)
+	root, err := fp.typ(t)
 	if err != nil {
 		return nil, err
 	}
-	b = append(b, fpNewline...)
+	b := fmt.Appendf([]byte(fpHeader), fpRootLine, root)
 	for _, fn := range fns {
 		if b, err = fp.fnLine(b, "", fn.Name, fn); err != nil {
 			return nil, err

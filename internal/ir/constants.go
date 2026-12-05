@@ -97,61 +97,47 @@ const (
 	workCap       = 1_000_000 // the most work of a translated loop no other encloses (CONFORMANCE.md §2.5)
 )
 
-// Where a path is read.
 const (
 	ctxValue readCtx = iota
 	ctxIs
 )
 
-// The tokens of canon-fp v1 (FINGERPRINT.md §4.2).
+// The line and composite formats of canon-fp v1, one per line kind and per form (FINGERPRINT.md §4.2, §4.4, §4.5).
 const (
 	fpHeader      = "canon-fp v1\n"
-	fpRoot        = "root "
-	fpFn          = "fn "
-	fpType        = "type @"
-	fpRecord      = " record params="
-	fpVariant     = " variant tag="
-	fpEnum        = " enum wire="
-	fpWireString  = "string"
-	fpWireCode    = "code"
-	fpCodes       = " codes="
-	fpCase        = "case "
-	fpMember      = "member "
-	fpCode        = " code="
-	fpField       = "field "
-	fpInline      = "inline"
-	fpPairs       = "pairs("
-	fpOpt         = " opt="
-	fpOptNo       = "0"
-	fpOptYes      = "1"
-	fpNoneKey     = " none="
-	fpUnit        = " unit="
-	fpEnc         = " enc="
-	fpNone        = "-"
-	fpNull        = "null"
-	fpNever       = "never"
-	fpKeyed       = "keyed("
-	fpDep         = "dep("
-	fpCaseType    = "case("
-	fpMap         = "map("
-	fpEncInt      = "int"
-	fpSourceField = "field"
-	fpSourceParam = "param"
-	fpSourceKey   = "key"
-	fpArgsOpen    = "<"
-	fpArgsClose   = ">"
-	fpPathOpen    = "["
-	fpPathClose   = "]"
-	fpComma       = ","
-	fpEquals      = "="
-	fpClose       = ")"
-	fpSpace       = " "
-	fpIndent      = "  "
-	fpNewline     = "\n"
-	fpAt          = "@"
-	fpDollar      = "$"
-	fpHashChars   = 8 // FINGERPRINT.md §2.1: the first 8 hex digits of the SHA-256
-	decimalBase   = 10
+	fpRootLine    = "root %s\n"
+	fpFnLine      = "%sfn %s %s\n"
+	fpRecordHead  = "type @%d record params=%d\n"
+	fpVariantHead = "type @%d variant tag=%s\n"
+	fpEnumHead    = "type @%d enum wire=%s codes=%s\n"
+	fpCaseLine    = "  case %s\n"
+	fpMemberLine  = "  member %s code=%s\n"
+	fpFieldLine   = "%sfield %s %s opt=%s none=%s unit=%s enc=%s\n"
+	fpMap         = "map(%s)"
+	fpKeyed       = "keyed(%s,%s)"
+	fpDep         = "dep(%s,%s%s)"
+	fpArm         = ",%s=%s"
+	fpCaseType    = "case(%s,%s)"
+	fpPairs       = "pairs(%s,%s,%d)"
+	fpNamed       = "@%d"
+	fpNamedArgs   = "@%d<%s>"
+	fpPath        = "[%s]"
+)
+
+const (
+	fpWireString, fpWireCode = "string", "code"
+	fpInline                 = "inline"
+	fpOptNo, fpOptYes        = "0", "1"
+	fpNone                   = "-"
+	fpNull                   = "null"
+	fpNever                  = "never"
+	fpEncInt                 = "int"
+	fpComma                  = ","
+	fpIndent                 = "  "
+	fpAt                     = "@"
+	fpDollar                 = "$"
+	fpHashChars              = 8 // FINGERPRINT.md §2.1: the first 8 hex digits of the SHA-256
+	decimalBase              = 10
 )
 
 // Paths, separators and names stage E composes.
@@ -182,7 +168,6 @@ const (
 	pairsClose           = "}"
 )
 
-// The states of a class in classGraph's depth-first order.
 const (
 	unvisited = iota
 	visiting
@@ -329,7 +314,6 @@ const (
 	cppBranchesSuffix    = "Branches" // detail::k<T><F>Branches (CODEGEN.md §5.6, DECISIONS 350)
 )
 
-// The reasons of LoadInputs' failure lines (InputReasonText).
 const (
 	InputNotSet InputReason = iota
 	InputNotValid
@@ -384,7 +368,6 @@ const (
 	goWant              = "want" // a vector's expected value, and a loader's local
 )
 
-// The kinds of GoNameProblem.
 const (
 	// GoCollision is two names equal in one scope (E8005).
 	GoCollision GoProblemKind = iota
@@ -406,7 +389,6 @@ const (
 	PatternStep                    // consume one code point within Runes, continue at Out
 )
 
-// The positions a PatternAnchor state asserts, as flags.
 const (
 	PatternAtBegin PatternAt = 1 << iota // the start of the text: `^`
 	PatternAtEnd                         // its end: `$`
@@ -454,22 +436,6 @@ const (
 	macroStdSection, macroWarnSection, macroComment = "std", "warn", "#" // the non-name lines of text/cpp_macros.txt
 )
 
-// ErrInternal messages of a `@text` fn left without a value, or whose value has no JSON form (DECISIONS 308).
-const (
-	fmtNoText   = "%w: package %s: @text fn %s has no value of its result type"
-	fmtTextWire = "%w: package %s: @text fn %s: %w"
-)
-
-// inputReasons are the failure-line reasons, byte for byte in every target (CODEGEN.md §5.12).
-var inputReasons = [...]string{
-	InputNotSet:       "not set",
-	InputNotValid:     "not a valid %s",
-	InputOutsideRange: "outside its refinement range",
-	InputNoMatch:      "does not match its pattern",
-	InputNotMember:    "not a member of %s",
-}
-
-// The steps of a bound constant's path below its field (CODEGEN.md §5.15).
 const (
 	StepElem BoundStep = iota
 	StepKey
@@ -491,9 +457,6 @@ const (
 	rangeFloatBits                           = 64
 	boundMin, boundMax, boundEnd             = "Min", "Max", "End"
 	rangeExclusive, rangeInclusive           = "..", "..="
-	failValue                                = "expected a value in "
-	failBytes                                = "expected a byte length in "
-	failCount                                = "expected an element count in "
 	textLower, textUpper, textExclusive      = "lower bound", "upper bound", "exclusive upper bound"
 	textEachElem, textEachKey, textEachValue = "each element of ", "each key of ", "each value of "
 	boundBytesText, boundCountText           = "the byte length of ", "the element count of "

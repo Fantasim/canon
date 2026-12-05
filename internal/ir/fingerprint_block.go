@@ -2,37 +2,35 @@ package ir
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 
-	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/types"
 )
 
 // block appends `type @N …` and the lines of the named type numbered n (FINGERPRINT.md §4.5).
 func (fp *fingerprint) block(b []byte, n int, t Type) ([]byte, error) {
-	b = strconv.AppendInt(append(b, fpType...), int64(n), decimalBase)
 	switch x := t.(type) {
 	case *Record:
-		b = append(strconv.AppendInt(append(b, fpRecord...), int64(x.Params), decimalBase), fpNewline...)
-		return fp.body(b, fpIndent, x.Fields, x.Methods)
+		return fp.body(fmt.Appendf(b, fpRecordHead, n, x.Params), fpIndent, x.Fields, x.Methods)
 	case *Variant:
-		b = append(diag.AppendJSONString(append(b, fpVariant...), x.Tag), fpNewline...)
+		b = fmt.Appendf(b, fpVariantHead, n, jsonText(x.Tag))
 		var err error
 		for _, c := range x.Cases {
-			b = append(diag.AppendJSONString(append(b, fpIndent+fpCase...), c.Wire), fpNewline...)
+			b = fmt.Appendf(b, fpCaseLine, jsonText(c.Wire))
 			if b, err = fp.body(b, fpIndent+fpIndent, c.Fields, c.Methods); err != nil {
 				return nil, err
 			}
 		}
 		return b, nil
 	case *Enum:
-		return enumBlock(b, x)
+		return enumBlock(b, n, x)
 	}
 	return nil, fmt.Errorf("%w: named type %T", ErrFingerprint, t)
 }
 
 // enumBlock appends an enum's head and one member line per member, retired included.
-func enumBlock(b []byte, e *Enum) ([]byte, error) {
+func enumBlock(b []byte, n int, e *Enum) ([]byte, error) {
 	wire, codes := fpWireString, fpNone
 	if e.JSONCodes {
 		wire = fpWireCode
@@ -43,16 +41,13 @@ func enumBlock(b []byte, e *Enum) ([]byte, error) {
 			return nil, fmt.Errorf("%w: @codes type of %s", ErrFingerprint, e.QName())
 		}
 	}
-	b = append(append(append(append(b, fpEnum...), wire...), fpCodes...), codes+fpNewline...)
+	b = fmt.Appendf(b, fpEnumHead, n, wire, codes)
 	for _, m := range e.Members {
-		b = diag.AppendJSONString(append(b, fpIndent+fpMember...), m.Wire)
-		b = append(b, fpCode...)
-		if e.Codes == nil {
-			b = append(b, fpNone...)
-		} else {
-			b = strconv.AppendInt(b, m.Code, decimalBase)
+		code := fpNone
+		if e.Codes != nil {
+			code = strconv.FormatInt(m.Code, decimalBase)
 		}
-		b = append(b, fpNewline...)
+		b = fmt.Appendf(b, fpMemberLine, jsonText(m.Wire), code)
 	}
 	return b, nil
 }
@@ -81,20 +76,18 @@ func (fp *fingerprint) field(b []byte, indent string, f *Field) ([]byte, error) 
 	if int(f.Enc) >= len(fpEncNames) {
 		return nil, fmt.Errorf("%w: encoding %d", ErrFingerprint, f.Enc)
 	}
-	b = append(b, indent+fpField...)
+	var path []byte
 	switch {
 	case f.Inline:
-		b = append(b, fpInline...)
+		path = []byte(fpInline)
 	case f.Pairs != nil:
-		b = diag.AppendJSONString(append(b, fpPairs...), f.Pairs.Keys[0])
-		b = diag.AppendJSONString(append(b, fpComma...), f.Pairs.Keys[1])
-		b = append(strconv.AppendInt(append(b, fpComma...), int64(f.Pairs.Slots), decimalBase), fpClose...)
+		path = fmt.Appendf(nil, fpPairs, jsonText(f.Pairs.Keys[0]), jsonText(f.Pairs.Keys[1]), f.Pairs.Slots)
 	case len(f.WirePath) == 0:
 		return nil, fmt.Errorf("%w: no wire path", ErrFingerprint)
 	default:
-		b = appendPath(b, f.WirePath)
+		path = appendPath(f.WirePath)
 	}
-	b, err := fp.typ(append(b, fpSpace...), &f.Type)
+	typ, err := fp.typ(&f.Type)
 	if err != nil {
 		return nil, err
 	}
@@ -108,27 +101,27 @@ func (fp *fingerprint) field(b []byte, indent string, f *Field) ([]byte, error) 
 	if holdsDuration(&f.Type) {
 		unit = f.Unit.String()
 	}
-	b = append(b, fpOpt+opt+fpNoneKey+none+fpUnit+unit+fpEnc...)
-	return append(b, fpEncNames[f.Enc]+fpNewline...), nil
+	return fmt.Appendf(b, fpFieldLine, indent, path, typ, opt, none, unit, fpEncNames[f.Enc]), nil
 }
 
 // fnLine appends `fn <key> <type>`: the result, under one map level per finite parameter.
 func (fp *fingerprint) fnLine(b []byte, indent, key string, fn *ExportFn) ([]byte, error) {
-	b = append(diag.AppendJSONString(append(b, indent+fpFn...), key), fpSpace...)
-	var err error
-	for _, p := range fn.Params {
-		if b, err = fp.typ(append(b, fpMap...), &p.Type); err != nil {
+	params := make([][]byte, len(fn.Params))
+	for i, p := range fn.Params {
+		typ, err := fp.typ(&p.Type)
+		if err != nil {
 			return nil, err
 		}
-		b = append(b, fpComma...)
+		params[i] = typ
 	}
-	if b, err = fp.typ(b, &fn.Result); err != nil {
+	typ, err := fp.typ(&fn.Result)
+	if err != nil {
 		return nil, err
 	}
-	for range fn.Params {
-		b = append(b, fpClose...)
+	for _, p := range slices.Backward(params) {
+		typ = fmt.Appendf(nil, fpMap, joinForms(p, typ))
 	}
-	return append(b, fpNewline...), nil
+	return fmt.Appendf(b, fpFnLine, indent, jsonText(key), typ), nil
 }
 
 // holdsDuration says whether t holds a Duration outside named types (FINGERPRINT.md §4.5).
