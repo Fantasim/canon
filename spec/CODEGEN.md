@@ -1966,7 +1966,9 @@ from `[&]() -> T { switch … }()`, TypeScript from `(($<N>m: X): T => { switch 
 A `match` on a `Bool` is an `if`. A `match` on an optional first tests presence (Go `if !xOk`, C++
 `if (!x)`, TypeScript `if (x === null)`), runs the arm covering `none` or `_` when absent, and
 otherwise switches on the value (C++ `*x`; TypeScript the subject written `x as T`, unless
-TypeScript already types it T). TypeScript writes a `Let` in expression position (IMPLEMENTATION-PLAN
+TypeScript already types it T).
+Each arm is written once (DECISIONS 653). A `match` on a `Bool` whose one arm covers both values is that arm, with no test. On an optional `Bool`, an arm that covers `none` and one value is the branch of a single `if` whose condition joins the presence test to the value: `_` (or `none`) with `false` is the `else` of Go `if xOk && x`, C++ `if (x && *x)`, TypeScript `if (x !== null && x)`; `_` (or `none`) with `true` is the `then` of Go `if !xOk || x`, C++ `if (!x || *x)`, TypeScript `if (x === null || x)`; the value is read only when present. An arm that covers `true` and `false` but not `none` is the branch the presence test alone leaves, and one arm covering all three values is written with no test. Three distinct arms keep the presence test first. A scrutinee that is no plain name is evaluated once, before any arm. Generated text grows linearly with the nesting of `match`es.
+TypeScript writes a `Let` in expression position (IMPLEMENTATION-PLAN
 §4.5) as an arrow function called with the value, `((opt1: T): R => body)(value)`, and the checks of
 a stored optional value that is not an identifier through one too, `(($0v: T | null): T | null =>
 $0v === null ? null : <checks of $0v>)(value)`, so the value is evaluated once and checked only when
