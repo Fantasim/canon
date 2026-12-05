@@ -274,7 +274,10 @@ const (
 )
 
 // The member names of an operation's JSON form that other names here do not spell (API.md §8.8).
-const opPathName, opKeyName, opNameName = "path", "key", "name"
+const (
+	opPathName, opKeyName, opNameName = "path", "key", "name"
+	opCaseName                        = "case"
+)
 
 // The entries of jsonMembers, in the order the JSON form writes them.
 const (

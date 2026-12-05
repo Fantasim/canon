@@ -8,7 +8,7 @@ import (
 // kindNames name a kind in a message.
 var kindNames = [...]string{
 	types.Bool: kindBoolName, types.Int: "Int", types.Float: "Float", types.String: kindStringName, types.Duration: kindDurationName,
-	types.Enum: "enum", types.Record: "record", types.Variant: "variant", types.Case: "case", types.VariantKind: "variant kind",
+	types.Enum: "enum", types.Record: "record", types.Variant: "variant", types.Case: kindCaseName, types.VariantKind: "variant kind",
 	types.Optional: "optional", types.List: "list", types.Map: "map", types.DepMap: "dependent map", types.Table: "table",
 	types.Ref: "ref", types.LitUnion: "literal union", types.Never: "Never", types.Range: "Range", types.Func: "function",
 	types.TypeApp: "dependent type",

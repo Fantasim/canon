@@ -112,6 +112,7 @@ const (
 	stringFn                       = "String"
 	kindStringName                 = stringFn // the type String, named as its kind
 	kindBoolName, kindDurationName = "Bool", "Duration"
+	kindCaseName                   = "case"
 )
 
 // Names of generated items (CODEGEN.md §3.3).
