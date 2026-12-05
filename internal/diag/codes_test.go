@@ -473,7 +473,7 @@ var constructed = []*Builder{
 	E8004.AtNoCopy(sampleSpan, sampleName, sampleName, sampleName, sampleName),
 	E8004.AtConsumerCopy(sampleSpan, sampleName, sampleName, sampleName, sampleName),
 	E8004.AtDefinesOnly(sampleSpan, sampleName, sampleName),
-	E8004.AtCopyModes(sampleSpan, sampleName, sampleName, sampleName, sampleName),
+	E8004.AtCopyOptions(sampleSpan, sampleName, sampleName, sampleName, sampleName),
 	E8005.AtBoth(sampleSpan, sampleName, sampleName, sampleName, sampleName),
 	E8005.AtReached(sampleSpan, sampleName, sampleName, sampleName, sampleName),
 	E8005.AtReachedImport(sampleSpan, sampleName, sampleName, sampleName, sampleName),

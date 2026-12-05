@@ -8193,12 +8193,15 @@ round 2", "PS1 review", "PS2 round 2"):
      expect, or its own line when produced before it. An operand nested in a composite is still
      written. Reason: v0.4 run (log-2026-11-15 l.1555; ADR-0028 §12.1 row 52): the detail lines
      printed `-+.Inf`, a text no Canon value has, beside the overflow already reported.
-680. **Two copies of one emit may not use an imported package's copies in different modes (CODEGEN.md
-     §2.1, §2.8; ERRORS.md E8004 `copyModes`; follows 612).** With several emits of one code
-     target per package (612), copies of one emit of P can resolve, under their roots, copies of an
-     imported Q in different modes (P `out: [srv, web]`, Q `baked` under srv and `data` under web).
-     A copy's generated code follows its imports' modes, and stage E judges an emit's generation
-     rules once, so such copies would differ in more than their import paths and one of them could
-     be judged wrongly. They are `E8004` `copyModes`, once per emit, at its target word, naming the
-     two roots and Q; one emit of P per root is the way out. Reason: v0.5 run (IR-MULTIEMIT,
-     log-2026-12-05): found while judging every emit per copy.
+680. **Two copies of one emit may not use an imported package's copies that differ in mode or options
+     (CODEGEN.md §2.1, §2.8; ERRORS.md E8004 `copyOptions`; follows 612).** With several emits of one
+     code target per package (612), copies of one emit of P can resolve, under their roots, copies of
+     an imported Q that differ in mode, values, Go `package`, C++ `namespace` or `open` (P `out:
+     [srv, web]`, Q `baked` under srv and `data` under web, or a Go `package` written under one root
+     only). A copy's generated code follows its imports' options, and stage E judges an emit's rules
+     through its first copy, so such copies would differ in more than their import paths and a later
+     one could reach the generators unjudged. They are `E8004` `copyOptions`, once per emit (its first
+     such import, in import order), at its target word, naming the two roots and Q; a copy that uses
+     no copy of Q, or is placed nowhere, is not compared; one emit of P per root is the way out.
+     Reason: v0.5 run (IR-MULTIEMIT, log-2026-12-05): found while judging every emit per copy; its
+     review reproduced the "malformed IR" crash through a non-first copy differing in `package`.

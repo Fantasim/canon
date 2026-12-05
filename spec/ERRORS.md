@@ -1338,7 +1338,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8001 | error | build | CODEGEN.md §2.4 | refuses to overwrite a file that `canon` did not generate |
 | E8002 | error | check | CODEGEN.md §2.1 | two emits of `json`, `bin`, `view` or `text` in one package; two emits of a code target whose copies share an owning root or whose options are the same; two `cpp` emits outside `defines` mode with one namespace |
 | E8003 | error | check | CODEGEN.md §2.1 | unknown emit target or emit option |
-| E8004 | error | ir | CODEGEN.md §2.8 | a type of a package that has no emit for the same target, or no copy this copy can use (none under its root among several, or its only copy under another consumer root); or a type of a package whose cpp copy this copy uses is in `defines` mode (DECISIONS 569, 612); or two copies of one emit using copies of an imported package in different modes (DECISIONS 680) |
+| E8004 | error | ir | CODEGEN.md §2.8 | a type of a package that has no emit for the same target, or no copy this copy can use (none under its root among several, or its only copy under another consumer root); or a type of a package whose cpp copy this copy uses is in `defines` mode (DECISIONS 569, 612); or two copies of one emit using copies of an imported package that differ in mode or options (DECISIONS 680) |
 | E8005 | error | ir | CODEGEN.md §3.5 | two generated names collide in one scope (two packages a Go emit reaches included), or a C++ name equals a #define of a package it does not read |
 | W8006 | warning | ir | CODEGEN.md §3.5 | a generated C++ name is a common platform macro |
 | E8007 | error | ir | CODEGEN.md §2.8 | a Go output under no root mapped by `go_module` |
@@ -1399,7 +1399,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8004 | noCopy | typ:Name, pkg:Name, target:Name, root:Name | `{typ} of package {pkg} is used by this {target} copy under root {root}, but {pkg} has several {target} copies and none under {root}` |
 | E8004 | consumerCopy | pkg:Name, target:Name, root:Name, other:Name | `package {pkg} is used by this {target} copy under root {root}, but its only {target} copy is under consumer root {other}, which builds alone: give the {target} emit of {pkg} a copy under {root}` |
 | E8004 | definesOnly | typ:Name, pkg:Name | `{typ} of package {pkg} is used by this cpp emit, but the cpp copy of {pkg} this copy uses is in defines mode, which writes only its #define header: give {pkg} a baked, data or types cpp emit under this root` |
-| E8004 | copyModes | pkg:Name, imp:Name, root:Name, other:Name | `the copies of this emit of package {pkg} under roots {root} and {other} use copies of package {imp} in different modes: declare one emit of {pkg} per root` |
+| E8004 | copyOptions | pkg:Name, imp:Name, root:Name, other:Name | `the copies of this emit of package {pkg} under roots {root} and {other} use copies of package {imp} with different modes or options: declare one emit of {pkg} per root` |
 | E8005 | both | target:Name, name:Name, a:Name, b:Name | `{target}: {name} is generated for both {a} and {b}; rename one of them with @{target}(name:)` |
 | E8005 | reached | target:Name, name:Name, a:Name, b:Name | `{target}: {name} is generated for both {a} and {b}; give one of their emits a distinct package option` |
 | E8005 | reachedImport | target:Name, name:Name, a:Name, b:Name | `{target}: {name} is generated for both {a} and {b}; give the emit of {b}'s package a distinct package option` |

@@ -2333,7 +2333,7 @@ var Registry = []Def{
 			{Name: "noCopy", Args: []Arg{{Name: "typ", Type: ArgTypeName}, {Name: "pkg", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}}, Template: "{typ} of package {pkg} is used by this {target} copy under root {root}, but {pkg} has several {target} copies and none under {root}"},
 			{Name: "consumerCopy", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "target", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}, {Name: "other", Type: ArgTypeName}}, Template: "package {pkg} is used by this {target} copy under root {root}, but its only {target} copy is under consumer root {other}, which builds alone: give the {target} emit of {pkg} a copy under {root}"},
 			{Name: "definesOnly", Args: []Arg{{Name: "typ", Type: ArgTypeName}, {Name: "pkg", Type: ArgTypeName}}, Template: "{typ} of package {pkg} is used by this cpp emit, but the cpp copy of {pkg} this copy uses is in defines mode, which writes only its #define header: give {pkg} a baked, data or types cpp emit under this root"},
-			{Name: "copyModes", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "imp", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}, {Name: "other", Type: ArgTypeName}}, Template: "the copies of this emit of package {pkg} under roots {root} and {other} use copies of package {imp} in different modes: declare one emit of {pkg} per root"},
+			{Name: "copyOptions", Args: []Arg{{Name: "pkg", Type: ArgTypeName}, {Name: "imp", Type: ArgTypeName}, {Name: "root", Type: ArgTypeName}, {Name: "other", Type: ArgTypeName}}, Template: "the copies of this emit of package {pkg} under roots {root} and {other} use copies of package {imp} with different modes or options: declare one emit of {pkg} per root"},
 		},
 	},
 	{
@@ -7434,7 +7434,7 @@ func (codeE8003) AtOption(span source.Span, option string, target string) *Build
 	return newBuilder(&Registry[262], 1, span, option, target)
 }
 
-// E8004: a type of a package that has no emit for the same target, or no copy this copy can use (none under its root among several, or its only copy under another consumer root); or a type of a package whose cpp copy this copy uses is in `defines` mode (DECISIONS 569, 612); or two copies of one emit using copies of an imported package in different modes (DECISIONS 680) (CODEGEN.md §2.8).
+// E8004: a type of a package that has no emit for the same target, or no copy this copy can use (none under its root among several, or its only copy under another consumer root); or a type of a package whose cpp copy this copy uses is in `defines` mode (DECISIONS 569, 612); or two copies of one emit using copies of an imported package that differ in mode or options (DECISIONS 680) (CODEGEN.md §2.8).
 var E8004 codeE8004
 
 type codeE8004 struct{}
@@ -7462,8 +7462,8 @@ func (codeE8004) AtDefinesOnly(span source.Span, typ string, pkg string) *Builde
 	return newBuilder(&Registry[263], 3, span, typ, pkg)
 }
 
-// AtCopyModes reports: the copies of this emit of package {pkg} under roots {root} and {other} use copies of package {imp} in different modes: declare one emit of {pkg} per root
-func (codeE8004) AtCopyModes(span source.Span, pkg string, imp string, root string, other string) *Builder {
+// AtCopyOptions reports: the copies of this emit of package {pkg} under roots {root} and {other} use copies of package {imp} with different modes or options: declare one emit of {pkg} per root
+func (codeE8004) AtCopyOptions(span source.Span, pkg string, imp string, root string, other string) *Builder {
 	return newBuilder(&Registry[263], 4, span, pkg, imp, root, other)
 }
 
