@@ -3,6 +3,7 @@ package diag
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/fantasim/canonlang/internal/source"
 )
@@ -53,4 +54,15 @@ var argFits = [...]func(any) bool{
 func holds[T any](a any) bool {
 	_, ok := a.(T)
 	return ok
+}
+
+// RangeFailPrefix is the fixed run between {site}: and {bound} in E8154's variant named variant, "" for none: the prefix every target's decoder writes before a refinement's range (CODEGEN.md §5.15, ADR-0028 §9.2 Decision 2).
+func RangeFailPrefix(variant string) string {
+	i := slices.IndexFunc(E8154.Def().Variants, func(v Variant) bool { return v.Name == variant })
+	if i < 0 {
+		return ""
+	}
+	_, rest, _ := strings.Cut(E8154.Def().Variants[i].Template, failSiteMark)
+	run, _, _ := strings.Cut(rest, failBoundMark)
+	return run
 }

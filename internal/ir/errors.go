@@ -26,8 +26,6 @@ const cppNames, cppByWire, cppCodeAt, cppRows, cppPool = "Names", "ByWire", "Cod
 // PartLines is the most lines between a generated function's braces: the budget every target cuts a growing body to (CODEGEN.md §2.11, DECISIONS 435).
 const PartLines = 1000
 
-const goLookupKeys, goLookupAt, noMemberKindFormat, loopLabelPrefix = "lookupKeys", "lookupAt", "Kind(%s)", "loop"
-
 const (
 	fmtUntranslated = "%w: translated fn %s has no body and no finding explains it"
 	fmtEndlessChain = "%w: stored fn %s met its own receiver's declaration below its results, though refused as cyclic"

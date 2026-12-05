@@ -268,20 +268,7 @@ var (
 
 // The decoder's failure prefixes of a refinement (CODEGEN.md §5.15), each the run of E8154's variant between its site and its bound: one source for the text in every target.
 var (
-	FailValue = failPrefix(variantValue)
-	FailBytes = failPrefix(variantByteLength)
-	FailCount = failPrefix(variantElementCount)
+	FailValue = diag.RangeFailPrefix(variantValue)
+	FailBytes = diag.RangeFailPrefix(variantByteLength)
+	FailCount = diag.RangeFailPrefix(variantElementCount)
 )
-
-// failPrefix is the fixed run between {site}: and {bound} of E8154's variant named name, "" for none.
-func failPrefix(name string) string {
-	for _, v := range diag.E8154.Def().Variants {
-		if v.Name != name {
-			continue
-		}
-		_, rest, _ := strings.Cut(v.Template, failSiteMark)
-		run, _, _ := strings.Cut(rest, failBoundMark)
-		return run
-	}
-	return ""
-}

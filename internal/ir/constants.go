@@ -462,5 +462,6 @@ const (
 	boundBytesText, boundCountText           = "the byte length of ", "the element count of "
 )
 
-// E8154's refinement variants and the marks around their fixed run: the run between the site and the bound is the prefix of a RangeFailure (CODEGEN.md §5.15).
-const variantValue, variantByteLength, variantElementCount, failSiteMark, failBoundMark = "value", "byteLength", "elementCount", "{site}: ", "{bound}"
+const variantValue, variantByteLength, variantElementCount = "value", "byteLength", "elementCount"
+
+const goLookupKeys, goLookupAt, noMemberKindFormat, loopLabelPrefix = "lookupKeys", "lookupAt", "Kind(%s)", "loop" // loopLabelPrefix starts LoopLabel; noMemberKindFormat is E8304's typ for a variant's case kind; a lookup's enum tables lookupKeys_<E>, lookupAt_<E> (CODEGEN.md §5.10)
