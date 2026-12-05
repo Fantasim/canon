@@ -35,7 +35,7 @@ jobs:
           node-version: "node"
       - run: npm ci --prefix tools/tsc --no-audit --no-fund
       - run: make check
-      # The Makefile's test timeout (now 60m): three C++ toolchain rows under -race outlast go test's 10m
+      # The Makefile's test timeout: three C++ toolchain rows under -race outlast go test's 10m
       # default in internal/gen/cpp on a 2-core runner.
       - run: go test -race -timeout 60m ./...
 
