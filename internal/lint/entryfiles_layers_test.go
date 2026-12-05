@@ -49,17 +49,17 @@ func TestEntryFilesSkippedUnderLayers(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			build := func() mapFS {
+			fixture := func() mapFS {
 				return mapFS{
 					"p/m/m.canon":             file(layerHome),
 					"p/m/staging.layer.canon": file(layerStaging),
 					"p/" + c.hunt:             file("package m\n\nentry items.hunt { kind: bow }\n"),
 				}
 			}
-			if got := countW0006(t, build(), nil); got != c.plain {
+			if got := countW0006(t, fixture(), nil); got != c.plain {
 				t.Errorf("no layers: %d entry-file warnings, want %d", got, c.plain)
 			}
-			if got := countW0006(t, build(), []string{"staging"}); got != c.on {
+			if got := countW0006(t, fixture(), []string{"staging"}); got != c.on {
 				t.Errorf("--layer staging: %d entry-file warnings, want %d", got, c.on)
 			}
 		})
