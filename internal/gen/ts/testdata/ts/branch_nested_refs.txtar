@@ -405,12 +405,19 @@ function decUnique<R extends ReadonlyArray<unknown>, K>(rows: R, path: string, k
   return rows;
 }
 
+/** Each members list as a Set, built on its first lookup, so a member is found in constant time (CODEGEN.md §8.1, DECISIONS 631). */
+const decEnumSets = /*#__PURE__*/ new WeakMap<ReadonlyArray<string>, ReadonlySet<string>>();
+
 /** One of members; a string no member has is refused with its value, as every target does (CODEGEN.md §5.13). */
 function decEnum<T extends string>(raw: unknown, path: string, members: ReadonlyArray<T>): T {
   const s = decString(raw, path);
-  const m = members.find((x) => x === s);
-  if (m === undefined) decFail(path, "unknown value " + s);
-  return m;
+  let set = decEnumSets.get(members);
+  if (set === undefined) {
+    set = new Set<string>(members);
+    decEnumSets.set(members, set);
+  }
+  if (!set.has(s)) decFail(path, "unknown value " + s);
+  return s as T;
 }
 
 function decList<T>(raw: unknown, path: string, read: (x: unknown, p: string) => T): T[] {
@@ -888,12 +895,19 @@ function decIn(v: number, path: string, lo: number, hi: number, inclusive: boole
   return v;
 }
 
+/** Each members list as a Set, built on its first lookup, so a member is found in constant time (CODEGEN.md §8.1, DECISIONS 631). */
+const decEnumSets = /*#__PURE__*/ new WeakMap<ReadonlyArray<string>, ReadonlySet<string>>();
+
 /** One of members; a string no member has is refused with its value, as every target does (CODEGEN.md §5.13). */
 function decEnum<T extends string>(raw: unknown, path: string, members: ReadonlyArray<T>): T {
   const s = decString(raw, path);
-  const m = members.find((x) => x === s);
-  if (m === undefined) decFail(path, "unknown value " + s);
-  return m;
+  let set = decEnumSets.get(members);
+  if (set === undefined) {
+    set = new Set<string>(members);
+    decEnumSets.set(members, set);
+  }
+  if (!set.has(s)) decFail(path, "unknown value " + s);
+  return s as T;
 }
 
 function decList<T>(raw: unknown, path: string, read: (x: unknown, p: string) => T): T[] {

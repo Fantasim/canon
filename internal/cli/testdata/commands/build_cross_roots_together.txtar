@@ -168,12 +168,19 @@ function decString(raw: unknown, path: string): string {
   return raw;
 }
 
+/** Each members list as a Set, built on its first lookup, so a member is found in constant time (CODEGEN.md §8.1, DECISIONS 631). */
+const decEnumSets = /*#__PURE__*/ new WeakMap<ReadonlyArray<string>, ReadonlySet<string>>();
+
 /** One of members; a string no member has is refused with its value, as every target does (CODEGEN.md §5.13). */
 function decEnum<T extends string>(raw: unknown, path: string, members: ReadonlyArray<T>): T {
   const s = decString(raw, path);
-  const m = members.find((x) => x === s);
-  if (m === undefined) decFail(path, "unknown value " + s);
-  return m;
+  let set = decEnumSets.get(members);
+  if (set === undefined) {
+    set = new Set<string>(members);
+    decEnumSets.set(members, set);
+  }
+  if (!set.has(s)) decFail(path, "unknown value " + s);
+  return s as T;
 }
 
 /** Reads JSON text the way WIRE.md §3.1 to §3.3 read a file, the first failure in document order, placed where it becomes certain. A types-mode decoder (root `$`): a syntax error is `<T>: invalid JSON at byte N`, N the 0-based UTF-8 offset of the first byte that cannot continue the document (a BOM counted) or the text's length when it ends too early; a repeated key, an unpaired surrogate, a lone surrogate code unit in a string (`not UTF-8`) and nesting past 512 are named at their `$` path (`<T>: $.a[1]: …`). A data file (root ""): a syntax error, invalid UTF-8 or an unpaired surrogate is `<file>: not a canon data file (invalid JSON)`, as the loaders print it; a repeated key and nesting past 512 are named at their path (`<file>: a[1]: …`) (DECISIONS 361). */

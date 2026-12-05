@@ -19,7 +19,7 @@ const (
 )
 
 // constructionCall is a call or `new` the generator writes to build a table, a frozen value or an enum table at the top level of a module.
-var constructionCall = regexp.MustCompile(`Object\.freeze\(|canonFreeze[<(]|canonList<|canonTable\(|canonIndex\(|new (?:CanonMap|Map)<`)
+var constructionCall = regexp.MustCompile(`Object\.freeze\(|canonFreeze[<(]|canonList<|canonTable\(|canonIndex\(|new (?:CanonMap|Map|WeakMap)<`)
 
 // withoutHelperBlock is the text without the lines from the first banner to the third (CODEGEN.md §8.2).
 func withoutHelperBlock(src string) string {
@@ -69,7 +69,7 @@ func constructionsOf(src string) (seen int, unmarked []string) {
 	return seen, unmarked
 }
 
-// CODEGEN.md §8.1 "Bundlers", §2.5 T22, DECISIONS 433: every call or `new` that builds a top-level table, frozen value or enum table is marked /*#__PURE__*/, however deep in the expression, so a bundler drops the declaration when nothing reads it.
+// CODEGEN.md §8.1 "Bundlers", §2.5 T22, DECISIONS 433, 631: every call or `new` that builds a top-level table, frozen value or enum table is marked /*#__PURE__*/, however deep in the expression, so a bundler drops the declaration when nothing reads it.
 func TestTopLevelConstructionsArePure(t *testing.T) {
 	total := 0
 	for _, f := range append(generatedFiles(t), exampleFiles(t)...) {
