@@ -132,6 +132,8 @@ func kindFacts(n syntax.Node, info *check.Info) []string {
 		add("view broken=%v", info.BrokenViews[x])
 	case *syntax.TranslationEntry:
 		add("translation broken=%v", info.BrokenTranslations[x])
+	case *syntax.EmitDecl:
+		add("emit refused=%v", info.RefusedEmits[x])
 	}
 	return out
 }
@@ -155,9 +157,9 @@ func broken(b *strings.Builder, info *check.Info) {
 
 // sizes prints the size of every map of Info: a fact about a node of no checked file shows.
 func sizes(b *strings.Builder, i *check.Info) {
-	fmt.Fprintf(b, "sizes %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n", len(i.Types), len(i.TypeExprs), len(i.Defs),
+	fmt.Fprintf(b, "sizes %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n", len(i.Types), len(i.TypeExprs), len(i.Defs),
 		len(i.Uses), len(i.NameUses), len(i.Selections), len(i.Conv), len(i.Keys), len(i.Symbols), len(i.Calls),
-		len(i.Literals), len(i.Matches), len(i.Broken), len(i.BrokenViews), len(i.BrokenTranslations), len(i.NameKeys))
+		len(i.Literals), len(i.Matches), len(i.Broken), len(i.BrokenViews), len(i.BrokenTranslations), len(i.NameKeys), len(i.RefusedEmits))
 }
 
 // findingsJSON renders the findings of every bag as JSON, with their summary.

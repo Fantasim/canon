@@ -15,22 +15,36 @@ type emitSpec struct {
 	modes   []string
 }
 
-// checkEmits checks every `emit` of p against its target's schema, in phase 2: one emit per
-// target (E8002), known targets and options (E8003), valid values (E8009, E8150), and p's
-// `@text` fns (E8021). Nothing in an emit is an expression or is resolved in scope.
+// emitSite is one emit of a known target as phase 2 read it: its file's env, its declaration and
+// the out entries check accepted.
+type emitSite struct {
+	env    *env
+	decl   *syntax.EmitDecl
+	target string
+	out    outOption
+}
+
+// checkEmits checks every `emit` of p against its target's schema, in phase 2: known targets and
+// options (E8003), valid values (E8009, E8150), p's `@text` fns (E8021), then the emits of each
+// target together (E8002). Nothing in an emit is an expression or is resolved in scope.
 func (c *checker) checkEmits(p *pkgState) {
 	texts, empty := c.checkTexts(p), false
-	seen := map[string]bool{}
+	var sites []emitSite // in file path, then source order
 	for _, f := range p.files {
 		for _, d := range f.Decls {
-			if e, ok := d.(*syntax.EmitDecl); ok {
-				env := c.fileEnv(p, f, nil)
-				c.checkEmit(env, e, seen)
-				texts = c.emitTextEmpty(env, e, texts)
-				empty = c.emitDefinesEmpty(env, p, e, empty)
+			e, ok := d.(*syntax.EmitDecl)
+			if !ok {
+				continue
 			}
+			env := c.fileEnv(p, f, nil)
+			if site, known := c.checkEmit(env, e); known {
+				sites = append(sites, site)
+			}
+			texts = c.emitTextEmpty(env, e, texts)
+			empty = c.emitDefinesEmpty(env, p, e, empty)
 		}
 	}
+	c.checkEmitGroups(sites)
 }
 
 // emitTextEmpty is E8009 `textEmpty`, once, at an `emit text` of a package with no `@text` fn (CODEGEN.md §2.9); it reports whether no further one is due.
@@ -42,17 +56,14 @@ func (c *checker) emitTextEmpty(env *env, e *syntax.EmitDecl, texts bool) bool {
 	return true
 }
 
-func (c *checker) checkEmit(env *env, e *syntax.EmitDecl, seen map[string]bool) {
+// checkEmit checks one emit against its target's schema; false for an unknown target (E8003).
+func (c *checker) checkEmit(env *env, e *syntax.EmitDecl) (emitSite, bool) {
 	target := e.Target.Name
 	spec, ok := emitSpecs[target]
 	if !ok {
 		c.report(env, diag.E8003.AtTarget(env.span(e.Target), target))
-		return
+		return emitSite{}, false
 	}
-	if seen[target] {
-		c.report(env, diag.E8002.At(env.span(e.Target), env.pkg.path, target))
-	}
-	seen[target] = true
 	values := -1
 	var out outOption
 	c.emitRequired(env, e, target)
@@ -89,6 +100,7 @@ func (c *checker) checkEmit(env *env, e *syntax.EmitDecl, seen map[string]bool) 
 	case target == TargetCpp && !hasOption(e, OptNamespace) && !definesMode(e, target):
 		c.defaultCppNamespace(env, e)
 	}
+	return emitSite{env: env, decl: e, target: target, out: out}, true
 }
 
 // optionTwice is E8009 `optionTwice` at an option already given in this emit, which is then not read again: one finding per extra occurrence (CODEGEN.md §2.1, DECISIONS 565).
@@ -304,11 +316,16 @@ func JSONFile(out string) bool {
 
 // publicLets counts the public top-level lets of p, the default values of `emit json`.
 func (c *checker) publicLets(p *pkgState) int {
-	n := 0
+	return len(publicLetNames(p))
+}
+
+// publicLetNames are the names of the public top-level lets of p, an emit's default values (CODEGEN.md §2.1).
+func publicLetNames(p *pkgState) []string {
+	var names []string
 	for _, o := range p.all {
 		if o.kind == ObjLet && !o.local {
-			n++
+			names = append(names, o.name)
 		}
 	}
-	return n
+	return names
 }

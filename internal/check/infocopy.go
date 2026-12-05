@@ -27,6 +27,7 @@ func (i *Info) cloned(broken map[Object]bool, views map[*syntax.ViewDecl]bool) *
 
 		BrokenTranslations: maps.Clone(i.BrokenTranslations),
 		NameKeys:           maps.Clone(i.NameKeys),
+		RefusedEmits:       maps.Clone(i.RefusedEmits),
 	}
 }
 

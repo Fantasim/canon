@@ -172,6 +172,9 @@ func TestRecheckEqualsCold(t *testing.T) {
 		{"a let whose annotation is broken is refused", brokenAnnotation, []step{
 			{"b/lets.canon", "", "", false},
 		}},
+		{"an emit refused by its root", refusedEmits, []step{
+			{"e/lets.canon", "\"b\": 1", "\"b\": 2", true},
+		}},
 		{"duplicate keys across files", dups, []step{
 			{"dup/a.canon", "n: 1", "n: 11\n\n\n", true},
 			{"dup/b.canon", "n: 2", "n: 22", true},
@@ -222,6 +225,12 @@ var brokenLater = map[string]string{
 var brokenCheck = map[string]string{
 	"b/b.canon":    "package b\n\nlocal record R {\n  n: Int\n\n  check n in 3 else \"x\"\n}\n\ncheck {\n  for k, r in rs {\n    if r.n < 0 {\n      fail(r, \"{k}\")\n    }\n  }\n}\n",
 	"b/lets.canon": "package b\n\nlocal let rs: {String: R} = {\n  \"a\": { n: 1 }\n}\n",
+}
+
+// refusedEmits holds a refused emit beside a let an edit checks again: Recheck keeps Info.RefusedEmits (CODEGEN.md §2.1).
+var refusedEmits = map[string]string{
+	"e/e.canon":    "package e\n\nemit go { out: \"@sovcommon/a\", package: \"a\" }\nemit go { out: \"@sovcommon/b\", package: \"b\" }\n",
+	"e/lets.canon": "package e\n\nlocal let ms: {String: Int} = {\n  \"b\": 1\n}\n",
 }
 
 // brokenRefSig is a let whose annotation is a ref into a table of a record broken by its check:

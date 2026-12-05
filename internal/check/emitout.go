@@ -8,6 +8,7 @@ import (
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/source"
 	"github.com/fantasim/canonlang/internal/syntax"
+	"github.com/fantasim/canonlang/internal/types"
 )
 
 // outEntry is one path of an emit's out, its text as written and its node.
@@ -56,6 +57,9 @@ func (c *checker) outPath(env *env, x syntax.Expr, target string, expected diag.
 	if target == TargetTS && !strings.HasSuffix(text, tsSuffix) {
 		c.report(env, diag.E8009.AtTsOut(env.span(x), text))
 	}
+	if target == targetBin && strings.HasSuffix(path.Base(text), types.BinaryDataExt) { // out names the directory (WIRE.md §8.6)
+		c.report(env, diag.E8009.AtBinFile(env.span(x), text))
+	}
 	if resolved, judged := c.judgedOut(env, text); judged && !portableOut(resolved) {
 		c.report(env, diag.E8009.AtOutChars(env.span(x), text, resolved, target))
 		return text, false
@@ -82,22 +86,38 @@ func portableOut(resolved string) bool {
 
 // emitRoots is E8009 `outRoot` at the later of two entries owned by one root; an entry that does not resolve has its own finding (CODEGEN.md §2.8).
 func (c *checker) emitRoots(env *env, target string, out outOption) {
-	if len(out.entries) < sharingEntries || c.declaredLayout(env.pkg) == nil {
+	if len(out.entries) < sharingEntries {
 		return
 	}
 	first := map[string]string{} // owning root → display path of its first entry
-	for _, en := range out.entries {
-		at, ok := c.resolveOut(env, en.text, source.Span{}, scratchBag(env))
-		if !ok {
+	for _, cp := range c.copyRoots(env, target, out) {
+		if prev, shared := first[cp.owner]; shared {
+			c.report(env, diag.E8009.AtOutRoot(env.span(cp.at), prev, cp.display, RootLabel(c.proj, cp.owner), target))
 			continue
 		}
-		owner := OwningRoot(c.proj, outputDir(at.Abs, en.text, target))
-		if prev, shared := first[owner]; shared {
-			c.report(env, diag.E8009.AtOutRoot(env.span(en.at), prev, at.Display, RootLabel(c.proj, owner), target))
-			continue
-		}
-		first[owner] = at.Display
+		first[cp.owner] = cp.display
 	}
+}
+
+// rootedCopy is one entry of an out that resolves: its node, its path as findings show it and its owning root.
+type rootedCopy struct {
+	at      syntax.Expr
+	display string
+	owner   string
+}
+
+// copyRoots are the entries of out that resolve, each with its owning root, in list order; none without a layout (CODEGEN.md §2.8).
+func (c *checker) copyRoots(env *env, target string, out outOption) []rootedCopy {
+	if c.declaredLayout(env.pkg) == nil {
+		return nil
+	}
+	var copies []rootedCopy
+	for _, en := range out.entries {
+		if at, ok := c.resolveOut(env, en.text, source.Span{}, scratchBag(env)); ok {
+			copies = append(copies, rootedCopy{at: en.at, display: at.Display, owner: OwningRoot(c.proj, outputDir(at.Abs, en.text, target))})
+		}
+	}
+	return copies
 }
 
 // outputDir is the directory of an output resolved to abs, written as out: abs, or its parent for a ts or json file (CODEGEN.md §2.8).

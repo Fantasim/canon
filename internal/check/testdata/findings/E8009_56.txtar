@@ -1,0 +1,10 @@
+CODEGEN.md §2.1, DECISIONS 270: two copies of one emit under one root are E8009 outRoot's alone, with no E8002 root, which compares copies of two different emits.
+-- a/a.canon --
+package a
+
+emit go { out: ["@sovcommon/a", "@sovcommon/b"], package: "a" }
+-- findings.txt --
+error[E8009]  a/a.canon:3:33
+  @sovcommon/a and @sovcommon/b in out of emit go share the root sovcommon: each copy needs a root of its own
+
+1 error, 0 warnings in 1 package (…)

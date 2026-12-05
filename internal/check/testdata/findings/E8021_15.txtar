@@ -14,6 +14,6 @@ error[E8021]  a/a.canon:4:1
   @text belongs on a public package-level export fn with no parameter, returning String or a value with a wire form
 
 error[E8002]  a/a.canon:9:6
-  package a has two emits for target text
+  package a has two emits for target text, which a package declares once: list every place in the out of one emit
 
 2 errors, 0 warnings in 1 package (…)

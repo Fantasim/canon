@@ -1,0 +1,11 @@
+CODEGEN.md §2.1: a package declares emit view once, written to one place: E8002 view at the second.
+-- a/a.canon --
+package a
+
+emit view { out: "@generated/a.view.json" }
+emit view { out: "@web/a.view.json" }
+-- findings.txt --
+error[E8002]  a/a.canon:4:6
+  package a has two emits for target view: a package has one view model, written to one place; keep one emit view
+
+1 error, 0 warnings in 1 package (…)

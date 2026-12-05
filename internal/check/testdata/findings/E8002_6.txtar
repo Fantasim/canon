@@ -1,0 +1,14 @@
+WIRE.md §8.6: a package declares emit bin once: E8002 once at the second.
+-- a/a.canon --
+package a
+
+/// One.
+let one: Int = 1
+
+emit bin { out: "@sovcommon/a" }
+emit bin { out: "@web/a" }
+-- findings.txt --
+error[E8002]  a/a.canon:7:6
+  package a has two emits for target bin, which a package declares once: list every place in the out of one emit
+
+1 error, 0 warnings in 1 package (…)

@@ -1,11 +1,11 @@
-CODEGEN.md §2.1: two emits of one target.
+CODEGEN.md §2.1: two emits of one code target whose copies share an owning root are E8002 root, at the later copy's out entry, naming the first copy under that root.
 -- a/a.canon --
 package a
 
 emit go { out: "@sovcommon/a", package: "a" }
 emit go { out: "@sovcommon/b", package: "b" }
 -- findings.txt --
-error[E8002]  a/a.canon:4:6
-  package a has two emits for target go
+error[E8002]  a/a.canon:4:16
+  @sovcommon/a and @sovcommon/b, copies of two emits go of this package, share the root sovcommon: each copy needs a root of its own, so an importing copy knows which one it uses
 
 1 error, 0 warnings in 1 package (…)

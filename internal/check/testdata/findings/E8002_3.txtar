@@ -1,0 +1,11 @@
+CODEGEN.md §2.1: a cpp baked emit and a cpp data emit under two roots differ in mode but both declare the default namespace: E8002 namespace at the later target word.
+-- a/a.canon --
+package a
+
+emit cpp { out: "@sovcommon/a" }
+emit cpp { out: "@web/a", mode: data }
+-- findings.txt --
+error[E8002]  a/a.canon:4:6
+  package a has two emits cpp in namespace a: a program linking both would hold two definitions of one C++ class; give one emit another namespace
+
+1 error, 0 warnings in 1 package (…)

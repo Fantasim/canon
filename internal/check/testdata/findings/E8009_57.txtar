@@ -1,0 +1,23 @@
+WIRE.md §8.6: the out of emit bin is the directory each value is written to, so an entry whose last segment ends in .cbin is E8009 binFile, alone or in a list.
+-- a/a.canon --
+package a
+
+/// One.
+let one: Int = 1
+
+emit bin { out: "@w/items.cbin" }
+-- b/b.canon --
+package b
+
+/// One.
+let one: Int = 1
+
+emit bin { out: ["@web/b", "@sovcommon/b/one.cbin"] }
+-- findings.txt --
+error[E8009]  a/a.canon:6:17
+  invalid out "@w/items.cbin" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name
+
+error[E8009]  b/b.canon:6:28
+  invalid out "@sovcommon/b/one.cbin" for emit bin: out is the directory each value is written to as <value>.cbin; remove the file name
+
+2 errors, 0 warnings in 2 packages (…)

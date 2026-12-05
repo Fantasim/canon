@@ -195,6 +195,10 @@ var emitSpecs = map[string]emitSpec{
 	TargetCpp:  {options: []string{OptOut, OptMode, OptNamespace, OptValues, OptOpen}, modes: append(slices.Clone(codeModes), ModeDefines)},
 	TargetTS:   {options: []string{OptOut, OptMode, OptValues, OptOpen}, modes: codeModes},
 	TargetJSON: {options: []string{OptOut, OptValues}},
+	targetBin:  {options: []string{OptOut, OptValues}},
 	TargetView: {options: []string{OptOut}},
 	TargetText: {options: []string{OptOut}},
 }
+
+// codeGroupRules are the E8002 rules judging several emits of one code target, in order (CODEGEN.md §2.1, DECISIONS 612).
+var codeGroupRules = []emitGroupRule{(*checker).emitsShareRoot, (*checker).emitsSameOptions, (*checker).emitsShareNamespace}

@@ -10,6 +10,6 @@ error[E8009]  a/a.canon:3:6
   emit text writes nothing: no export fn of this package has @text
 
 error[E8002]  a/a.canon:5:6
-  package a has two emits for target text
+  package a has two emits for target text, which a package declares once: list every place in the out of one emit
 
 2 errors, 0 warnings in 1 package (…)

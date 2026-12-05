@@ -52,6 +52,8 @@ type Info struct {
 	BrokenTranslations map[*syntax.TranslationEntry]bool // a translation entry holding an error (I18N.md T2, ADR-0009)
 
 	NameKeys map[*syntax.Ident]*types.Collection // Keys for a key written as an Ident: `name:`, an amend `.k` (DECISIONS 470)
+
+	RefusedEmits map[*syntax.EmitDecl]bool // emits E8002 refuses, which stage E leaves out (CODEGEN.md §2.1, 612)
 }
 
 // ObjectOf is the object an *Ident declares or names, or an *IdentExpr names; else nil.
@@ -78,8 +80,7 @@ type Object interface {
 	File() *syntax.File
 }
 
-// Selection is one `.name` on a value, Deref through a ref; Obj is nil for an entry of a
-// collection whose keys are dynamic.
+// Selection is one `.name` on a value, Deref through a ref; Obj is nil for an entry of a collection whose keys are dynamic.
 type Selection struct {
 	Kind  SelKind
 	Obj   Object

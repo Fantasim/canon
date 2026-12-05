@@ -1,0 +1,11 @@
+CODEGEN.md §2.1: two go emits under two roots, both baked by default, whose package is the same last element of out once defaulted, have the same options: E8002 options at the later target word.
+-- a/a.canon --
+package a
+
+emit go { out: "@sovcommon/x" }
+emit go { out: "@web/x" }
+-- findings.txt --
+error[E8002]  a/a.canon:4:6
+  package a has two emits for target go with the same options: write one emit whose out lists both places
+
+1 error, 0 warnings in 1 package (…)

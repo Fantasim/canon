@@ -1,0 +1,17 @@
+CODEGEN.md §2.1: options are compared once defaulted: mode baked written equals no mode, and values are a set, so one order equals the other: E8002 options.
+-- a/a.canon --
+package a
+
+/// One.
+let one: Int = 1
+
+/// Two.
+let two: Int = 2
+
+emit go { out: "@sovcommon/x", mode: baked, values: [one, two] }
+emit go { out: "@web/x", values: [two, one] }
+-- findings.txt --
+error[E8002]  a/a.canon:10:6
+  package a has two emits for target go with the same options: write one emit whose out lists both places
+
+1 error, 0 warnings in 1 package (…)
