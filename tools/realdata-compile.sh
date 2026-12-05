@@ -5,7 +5,7 @@
 # Builds the real Sovereign Canon project with the compiler built from this tree, then compiles
 # every generated unit separately at the consumer's flags, each under a memory cap:
 #   - C++        every *.gen.cpp: clang++ -O3 -g -std=c++20 -Wall -Wextra -Werror -c
-#   - Go         every generated package of the four services: go build, one compile per package
+#   - Go         every generated package of the five services: go build, one compile per package
 #   - TypeScript every generated *.ts, once per compiler of tools/tsc, with the repository's flags
 # A unit that does not compile, goes over MAX_RSS_KB of peak RSS or MAX_SECS seconds fails the
 # gate. Prints a table sorted by unit (kind, unit, peak RSS, time) and a PASS/FAIL line.
@@ -32,7 +32,7 @@ readonly MAX_SECS=60
 readonly KILL_SECS=300
 readonly MEM_CAP=4G
 readonly MAX_JOBS=4
-readonly SERVICES=(monitoring admin website trello)
+readonly SERVICES=(monitoring admin website trello wiki)
 readonly TS_COMPILERS=(typescript5 typescript-latest)
 readonly TS_FLAGS=(--noEmit --strict --noUnusedLocals --target ES2020 --module ES2020 --moduleResolution Bundler --types node)
 readonly FAIL_LINES=30 # lines of a failing unit's output shown
