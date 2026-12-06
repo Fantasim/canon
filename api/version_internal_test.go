@@ -75,7 +75,7 @@ func TestVersionLanguages(t *testing.T) {
 	}
 }
 
-// API.md B1b-adjacent, §13.1, DECISIONS 614: a removal carries no hash; any other output carries build's.
+// API.md §13.1, DECISIONS 614: a removal carries no hash; any other output carries build's.
 func TestBuildResultOfSHA256(t *testing.T) {
 	r := &build.BuildResult{Outputs: []build.Output{{Path: "a", SHA256: "ab"}, {Path: "b"}}}
 	out := buildResultOf(r, 0)

@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,14 +15,23 @@ import (
 // API.md B1b, DECISIONS 614: a build selecting TargetBin succeeds. Until BUILD-BINOWN gives build a
 // bin generator it writes nothing: this test then moves to assert the .cbin outputs.
 func TestBuildTargetBin(t *testing.T) {
-	fsys := newMemFS(map[string][]byte{"/law/project.canon": []byte(buildTestProject), "/law/a/a.canon": tierPackage("a")})
+	pkg := append(tierPackage("a"), []byte("emit bin { out: \"@out/a/\" }\n")...)
+	fsys := newMemFS(map[string][]byte{"/law/project.canon": []byte(buildTestProject), "/law/a/a.canon": pkg})
 	p := openTierProject(t, fsys)
 	res, err := p.Build(context.Background(), canon.BuildOptions{Targets: []canon.Target{canon.TargetBin}})
 	if err != nil {
 		t.Fatalf("Build(TargetBin): %v", err)
 	}
+	if len(res.Check.Findings) != 0 {
+		t.Errorf("findings = %v, want none", res.Check.Findings)
+	}
 	if len(res.Outputs) != 0 {
 		t.Errorf("Build(TargetBin) outputs = %v, want none before BUILD-BINOWN", res.Outputs)
+	}
+	for _, name := range slices.Sorted(maps.Keys(fsys.files)) {
+		if strings.HasPrefix(name, "/law/out/a/") {
+			t.Errorf("Build(TargetBin) wrote %s", name)
+		}
 	}
 	if canon.TargetBin != "bin" {
 		t.Errorf("TargetBin = %q, want bin", canon.TargetBin)
