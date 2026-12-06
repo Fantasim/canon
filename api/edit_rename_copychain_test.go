@@ -19,7 +19,7 @@ const (
 // ccIndexSrc is ccHead with hi reading x's w by an index instead of hk and hw's key tests.
 const ccIndexSrc = ccHead + "let hi: Int = {reader}[\"x\"].w\n"
 
-// ccDev is layer dev amending let with line: replacing its oo whole with z and q, or amending y's w.
+// ccDev is layer dev amending let with the given line.
 func ccDev(let, line string) string {
 	return "package p\nlayer dev\n\namend " + let + " {\n  " + line + "\n}\n"
 }
@@ -99,7 +99,7 @@ func ccRefusedRows(tmpl string) []ccRefusedRow {
 }
 
 // API.md E12 (DECISIONS 506, 652): hk and hw read x through copies of src that dev, amending one, leaves
-// with no x or its own: the rename, which would move hk under dev to true or hw from 9 to 1, is refused
+// with no x, its own, or src's oo restated whole (DECISIONS 574): the rename, which would move hk under dev to true or hw from 9 to 1, is refused
 // `computed` with dev active (506) or inactive (652, Detail naming dev), Layer empty, nothing written.
 func TestRenameRefusedThroughCopyChain(t *testing.T) {
 	for _, r := range ccRefusedRows(ccSrc) {
