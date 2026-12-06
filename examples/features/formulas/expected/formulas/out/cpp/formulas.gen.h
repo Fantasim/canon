@@ -85,9 +85,27 @@ bool IsRetired(LevelCut v);
 std::optional<LevelCut> LevelCutFromWire(std::string_view wire);
 std::optional<LevelCut> LevelCutFromCode(uint8_t code);
 
+/// The key of an entry of tiers. Store or send ToWire(id): the underlying value is
+/// a position, not an id, and changes when entry files move.
+enum class TierId : uint8_t {
+    bronze,
+    silver,
+    gold,
+};
+
+std::string_view ToWire(TierId v);
+bool IsRetired(TierId v);
+std::optional<TierId> TierIdFromWire(std::string_view key);
+
+/// nlohmann/json would write the position: write ToWire(id), read TierIdFromWire(s).
+template <typename J> void to_json(J&, TierId) = delete;
+template <typename J> void from_json(const J&, TierId&) = delete;
+
 class UpgradeStep;
 class Instance;
+class Tier;
 class UpgradeSteps;
+class Tiers;
 
 inline constexpr int64_t UpgradeFlat(int64_t level);
 inline constexpr float RarityRate(Rarity r);
@@ -97,6 +115,8 @@ inline int64_t ScaleEffect(int64_t value, int64_t effect);
 inline std::optional<int64_t> RequiredLevel(std::optional<int64_t> limit, LevelCut cut);
 inline int64_t UpgradedPrice(int64_t price, int64_t upgrade);
 inline std::string ExpText(int64_t exp, int64_t maxExp);
+inline std::string ExpiryText(int64_t left, bool expired);
+inline std::string TierText(int64_t level);
 
 namespace detail {
 struct FormulasAccess;
@@ -205,6 +225,26 @@ private:
     int64_t flags_ = 0;
 };
 
+/// A gear tier, kept apart from the rest: the stored code never changes, the key is the name.
+class Tier {
+public:
+    TierId GetId() const { return id_; }
+    bool GetRetired() const { return retired_; }
+    /// The code stored in the item blob (`@stable`): never renumbered, never reused.
+    uint8_t GetCode() const { return code_; }
+    /// The name shown in the tooltip.
+    const std::string& GetTitle() const { return title_; }
+
+private:
+    friend struct detail::FormulasAccess;
+    friend struct detail::FormulasMake;
+
+    TierId id_{};
+    bool retired_ = false;
+    uint8_t code_ = 0;
+    std::string title_;
+};
+
 namespace detail {
 struct FormulasMake {
     static ::features::formulas::UpgradeStep UpgradeStep(int64_t level_, int64_t weapon_, int64_t other_) {
@@ -224,6 +264,21 @@ struct FormulasMake {
         out.rarity_ = std::move(rarity_);
         out.ascension_ = std::move(ascension_);
         out.flags_ = std::move(flags_);
+        return out;
+    }
+
+    static ::features::formulas::Tier Tier(uint8_t code_, std::string title_) {
+        ::features::formulas::Tier out;
+        out.code_ = std::move(code_);
+        out.title_ = std::move(title_);
+        return out;
+    }
+
+    static ::features::formulas::Tier Entry_Tier(::features::formulas::Tier record, ::features::formulas::TierId id, bool retired) {
+        ::features::formulas::Tier out;
+        out = std::move(record);
+        out.id_ = std::move(id);
+        out.retired_ = retired;
         return out;
     }
 };
@@ -250,8 +305,33 @@ private:
     std::vector<UpgradeStep> rows_;
 };
 
+/// The gear tiers; a tier is written by its key in text, never by its code.
+class Tiers {
+public:
+    Tiers() = default;
+    Tiers(const Tiers&) = delete;
+    Tiers& operator=(const Tiers&) = delete;
+    Tiers(Tiers&&) = default;
+    Tiers& operator=(Tiers&&) = default;
+
+    size_t Len() const { return rows_.size(); }
+    const Tier& At(size_t i) const { return rows_[i]; }
+    const std::vector<Tier>& All() const { return rows_; }
+    const Tier& Get(TierId id) const { const size_t i = static_cast<size_t>(id); if (i >= rows_.size()) std::abort(); return rows_[i]; }
+    /// Binary search by id. Never allocates; nullptr when absent.
+    const Tier* Find(std::string_view id) const;
+    const Tier* FindByCode(uint8_t code) const;
+
+private:
+    friend struct detail::FormulasAccess;
+
+    std::vector<Tier> rows_;
+};
+
 /// One row per upgrade level, read by level (D-KEYREAD) in `upgradeMultiplier`.
 const UpgradeSteps& GetUpgradeSteps();
+/// The gear tiers; a tier is written by its key in text, never by its code.
+const Tiers& GetTiers();
 
 namespace detail {
 inline constexpr std::array<int64_t, 11> kUpgradeFlatCells = {0, 1, 2, 3, 5, 6, 8, 10, 12, 13, 15};
@@ -359,6 +439,17 @@ inline std::string ExpText(int64_t exp, int64_t maxExp) {
         return std::string("MAX");
     }
     return canon::FixedText(static_cast<float>(pct), 2) + "%";
+}
+
+/// The tooltip line of an expiry flag: a `Bool` is written `true` or `false`.
+inline std::string ExpiryText(int64_t left, bool expired) {
+    return std::string("left=") + std::to_string(left) + " expired=" + std::string(expired ? "true" : "false");
+}
+
+/// The tooltip line of a tier: a `ref` into a table is written by its key (`gold`), never by its code (7).
+inline std::string TierText(int64_t level) {
+    const TierId t = (level < 10) ? TierId::bronze : ((level < 20) ? TierId::silver : TierId::gold);
+    return std::string("level=") + std::to_string(level) + " tier=" + std::string(ToWire(t));
 }
 
 namespace conformance {

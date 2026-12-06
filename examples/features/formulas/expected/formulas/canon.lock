@@ -2,3 +2,9 @@
 enum   features.formulas.LevelCut  0  whole
 enum   features.formulas.LevelCut  1  minus5
 enum   features.formulas.LevelCut  2  minus10
+field  features.formulas.tiers.code  1  bronze
+field  features.formulas.tiers.code  2  silver
+field  features.formulas.tiers.code  7  gold
+table  features.formulas.tiers  bronze
+table  features.formulas.tiers  gold
+table  features.formulas.tiers  silver

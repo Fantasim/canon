@@ -5228,3 +5228,56 @@ func TestExpTextConformance(t *testing.T) {
 		}
 	}
 }
+
+func TestExpiryTextConformance(t *testing.T) {
+	vectors := []struct {
+		left    int64
+		expired bool
+		want    string
+		code    string // expected error code; empty when want is expected
+	}{
+		{3, true, "left=3 expired=true", ""},
+		{-1, false, "left=-1 expired=false", ""},
+		{math.MinInt64, false, "left=-9223372036854775808 expired=false", ""},
+		{math.MinInt64, true, "left=-9223372036854775808 expired=true", ""},
+		{-1, true, "left=-1 expired=true", ""},
+		{0, false, "left=0 expired=false", ""},
+		{0, true, "left=0 expired=true", ""},
+		{1, false, "left=1 expired=false", ""},
+		{1, true, "left=1 expired=true", ""},
+		{3, false, "left=3 expired=false", ""},
+		{math.MaxInt64, false, "left=9223372036854775807 expired=false", ""},
+		{math.MaxInt64, true, "left=9223372036854775807 expired=true", ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() string { return ExpiryText(v.left, v.expired) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("expiryText(left=%d, expired=%v) = %q [%s], canon says %q [%s]",
+				v.left, v.expired, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestTierTextConformance(t *testing.T) {
+	vectors := []struct {
+		level int64
+		want  string
+		code  string // expected error code; empty when want is expected
+	}{
+		{5, "level=5 tier=bronze", ""},
+		{15, "level=15 tier=silver", ""},
+		{25, "level=25 tier=gold", ""},
+		{math.MinInt64, "level=-9223372036854775808 tier=bronze", ""},
+		{-1, "level=-1 tier=bronze", ""},
+		{0, "level=0 tier=bronze", ""},
+		{1, "level=1 tier=bronze", ""},
+		{math.MaxInt64, "level=9223372036854775807 tier=gold", ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() string { return TierText(v.level) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("tierText(level=%d) = %q [%s], canon says %q [%s]",
+				v.level, got, code, v.want, v.code)
+		}
+	}
+}

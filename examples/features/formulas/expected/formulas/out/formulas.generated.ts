@@ -69,6 +69,9 @@ export interface CanonTable<K, T> {
   find(key: K): T | null;
 }
 
+/** A row of a table: its record, with this table's id and retired flag present. */
+export type CanonRow<T, K> = Omit<T, "id" | "retired"> & { readonly id: K; readonly retired: boolean };
+
 /** A table or keyed list, and a lookup per @stable field (`by`: the method name to the field's property): each an index built once, never a scan (CODEGEN.md §5.9). */
 function canonTable<K, T, B extends Record<string, keyof T> = {}>(rows: ReadonlyArray<T>, keyOf: (row: T) => K, by?: B): CanonTable<K, T> & { readonly [P in keyof B]: (value: T[B[P]]) => T | null } {
   const index = new Map<K, number>();
@@ -139,6 +142,10 @@ export const LevelCutLiveMembers: ReadonlyArray<LevelCut> = /*#__PURE__*/ Object
 export const LevelCutNames: Readonly<Record<LevelCut, string>> = /*#__PURE__*/ Object.freeze({ whole: "whole", minus5: "minus5", minus10: "minus10" });
 export const LevelCutCodes: Readonly<Record<LevelCut, number>> = /*#__PURE__*/ Object.freeze({ whole: 0, minus5: 1, minus10: 2 });
 
+export type TierId = "bronze" | "silver" | "gold";
+export const TierIdMembers: ReadonlyArray<TierId> = /*#__PURE__*/ Object.freeze(["bronze", "silver", "gold"]);
+export const TierIdLiveMembers: ReadonlyArray<TierId> = /*#__PURE__*/ Object.freeze(["bronze", "silver", "gold"]);
+
 /** Percent an upgrade level adds, for a weapon and for every other slot. */
 export interface UpgradeStep {
   /** The upgrade level this row is for (the key). */
@@ -204,6 +211,16 @@ export const Instance_FlagsMin: number = 0;
 /** The upper bound of flags, from its refinement 0..=255. */
 export const Instance_FlagsMax: number = 255;
 
+/** A gear tier, kept apart from the rest: the stored code never changes, the key is the name. */
+export interface Tier {
+  readonly id?: TierId;
+  readonly retired?: boolean;
+  /** The code stored in the item blob (`@stable`): never renumbered, never reused. */
+  readonly code: number;
+  /** The name shown in the tooltip. */
+  readonly title: string;
+}
+
 /** One row per upgrade level, read by level (D-KEYREAD) in `upgradeMultiplier`. */
 export const upgradeSteps: CanonTable<number, UpgradeStep> = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<UpgradeStep>(($r) => [
   $r({ level: 0, weapon: 0, other: 0 }),
@@ -218,6 +235,13 @@ export const upgradeSteps: CanonTable<number, UpgradeStep> = /*#__PURE__*/ canon
   $r({ level: 9, weapon: 21, other: 18 }),
   $r({ level: 10, weapon: 24, other: 20 }),
 ])), ($e) => $e.level);
+
+/** The gear tiers; a tier is written by its key in text, never by its code. */
+export const tiers: CanonTable<TierId, CanonRow<Tier, TierId>> & { findByCode(code: number): CanonRow<Tier, TierId> | null } = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Tier, TierId>>(($r) => [
+  $r({ id: "bronze", retired: false, code: 1, title: "Bronze" }),
+  $r({ id: "silver", retired: false, code: 2, title: "Silver" }),
+  $r({ id: "gold", retired: false, code: 7, title: "Gold" }),
+])), ($e) => $e.id, { findByCode: "code" });
 
 function keyAt_upgradeSteps_weapon($k: number): number {
   const $e = upgradeSteps.find($k);
@@ -375,4 +399,17 @@ export function expText(exp: number, maxExp: number): string {
     return "MAX";
   }
   return canonFixed(pct, 2) + "%";
+}
+
+/** The tooltip line of an expiry flag: a `Bool` is written `true` or `false`. */
+export function expiryText(left: number, expired: boolean): string {
+  left = canonInt(left);
+  return "left=" + String(left) + " expired=" + expired;
+}
+
+/** The tooltip line of a tier: a `ref` into a table is written by its key (`gold`), never by its code (7). */
+export function tierText(level: number): string {
+  level = canonInt(level);
+  const t = (level < 10) ? "bronze" : ((level < 20) ? "silver" : "gold");
+  return "level=" + String(level) + " tier=" + t;
 }

@@ -5144,6 +5144,45 @@ constexpr ExpTextVector kExpText[] = {
     {canon::kIntMax, canon::kIntMax, {"", 0}, "E3204"},
 };
 
+struct ExpiryTextVector {
+    int64_t left;
+    bool expired;
+    struct { const char* p; std::size_t n; } want;
+    const char* code;  // expected error code; empty when `want` is expected
+};
+
+constexpr ExpiryTextVector kExpiryText[] = {
+    {3, true, {"left=3 expired=true", 19}, ""},
+    {-1, false, {"left=-1 expired=false", 21}, ""},
+    {canon::kIntMin, false, {"left=-9223372036854775808 expired=false", 39}, ""},
+    {canon::kIntMin, true, {"left=-9223372036854775808 expired=true", 38}, ""},
+    {-1, true, {"left=-1 expired=true", 20}, ""},
+    {0, false, {"left=0 expired=false", 20}, ""},
+    {0, true, {"left=0 expired=true", 19}, ""},
+    {1, false, {"left=1 expired=false", 20}, ""},
+    {1, true, {"left=1 expired=true", 19}, ""},
+    {3, false, {"left=3 expired=false", 20}, ""},
+    {canon::kIntMax, false, {"left=9223372036854775807 expired=false", 38}, ""},
+    {canon::kIntMax, true, {"left=9223372036854775807 expired=true", 37}, ""},
+};
+
+struct TierTextVector {
+    int64_t level;
+    struct { const char* p; std::size_t n; } want;
+    const char* code;  // expected error code; empty when `want` is expected
+};
+
+constexpr TierTextVector kTierText[] = {
+    {5, {"level=5 tier=bronze", 19}, ""},
+    {15, {"level=15 tier=silver", 20}, ""},
+    {25, {"level=25 tier=gold", 18}, ""},
+    {canon::kIntMin, {"level=-9223372036854775808 tier=bronze", 38}, ""},
+    {-1, {"level=-1 tier=bronze", 20}, ""},
+    {0, {"level=0 tier=bronze", 19}, ""},
+    {1, {"level=1 tier=bronze", 19}, ""},
+    {canon::kIntMax, {"level=9223372036854775807 tier=gold", 35}, ""},
+};
+
 }  // namespace
 
 int RunFormulasConformance() {
@@ -5265,6 +5304,29 @@ int RunFormulasConformance() {
                          static_cast<long long>(v.exp), static_cast<long long>(v.maxExp),
                          static_cast<int>(got.size()), got.data(), static_cast<int>(g_code.size()), g_code.data(),
                          static_cast<int>(v.want.n), v.want.p, v.code);
+            ++failures;
+        }
+    }
+    for (const ExpiryTextVector& v : kExpiryText) {
+        g_code = std::string_view();
+        const std::string got = ::features::formulas::ExpiryText(v.left, v.expired);
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
+            std::fprintf(stderr,
+                         "features.formulas: expiryText(left=%lld, expired=%s) = %.*s [%.*s], canon says %.*s [%s]\n",
+                         static_cast<long long>(v.left), v.expired ? "true" : "false",
+                         static_cast<int>(got.size()), got.data(), static_cast<int>(g_code.size()), g_code.data(),
+                         static_cast<int>(v.want.n), v.want.p, v.code);
+            ++failures;
+        }
+    }
+    for (const TierTextVector& v : kTierText) {
+        g_code = std::string_view();
+        const std::string got = ::features::formulas::TierText(v.level);
+        if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != std::string_view(v.want.p, v.want.n))) {
+            std::fprintf(stderr,
+                         "features.formulas: tierText(level=%lld) = %.*s [%.*s], canon says %.*s [%s]\n",
+                         static_cast<long long>(v.level), static_cast<int>(got.size()), got.data(),
+                         static_cast<int>(g_code.size()), g_code.data(), static_cast<int>(v.want.n), v.want.p, v.code);
             ++failures;
         }
     }

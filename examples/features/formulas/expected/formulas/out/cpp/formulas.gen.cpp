@@ -60,6 +60,7 @@ constexpr int64_t kBulk2[] = {
 struct FormulasAccess {
     struct Data {
         UpgradeSteps upgradeSteps;
+        Tiers tiers;
     };
     static Data Build();
     static const Data& Get() {
@@ -71,11 +72,30 @@ struct FormulasAccess {
 FormulasAccess::Data FormulasAccess::Build() {
     Data d;
     d.upgradeSteps.rows_.resize(11);
+    d.tiers.rows_.resize(3);
     for (size_t i = 0; i < 11; ++i) {
         auto& r2 = d.upgradeSteps.rows_[i];
         r2.level_ = kBulk0[i];
         r2.weapon_ = kBulk1[i];
         r2.other_ = kBulk2[i];
+    }
+    {
+        auto& r2 = d.tiers.rows_[0];
+        r2.id_ = TierId::bronze;
+        r2.code_ = 1;
+        r2.title_ = "Bronze";
+    }
+    {
+        auto& r2 = d.tiers.rows_[1];
+        r2.id_ = TierId::silver;
+        r2.code_ = 2;
+        r2.title_ = "Silver";
+    }
+    {
+        auto& r2 = d.tiers.rows_[2];
+        r2.id_ = TierId::gold;
+        r2.code_ = 7;
+        r2.title_ = "Gold";
     }
     return d;
 }
@@ -210,6 +230,40 @@ std::optional<LevelCut> LevelCutFromCode(uint8_t code) {
 
 namespace detail {
 namespace {
+constexpr std::array<std::string_view, 3> kTierIdWires = {"bronze", "silver", "gold"};
+constexpr std::array<uint8_t, 3> kTierIdByWire = {0, 2, 1};
+constexpr std::array<bool, 3> kTierIdRetired = {false, false, false};
+}  // namespace
+}  // namespace detail
+
+std::string_view ToWire(TierId v) {
+    const size_t i = static_cast<size_t>(v);
+    if (i >= detail::kTierIdWires.size()) return {};
+    return detail::kTierIdWires[i];
+}
+
+bool IsRetired(TierId v) {
+    const size_t i = static_cast<size_t>(v);
+    return i < detail::kTierIdRetired.size() && detail::kTierIdRetired[i];
+}
+
+std::optional<TierId> TierIdFromWire(std::string_view key) {
+    size_t lo = 0;
+    size_t hi = detail::kTierIdByWire.size();
+    while (lo < hi) {
+        const size_t mid = lo + (hi - lo) / 2;
+        if (detail::kTierIdWires[detail::kTierIdByWire[mid]] < key) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    if (lo < detail::kTierIdByWire.size() && detail::kTierIdWires[detail::kTierIdByWire[lo]] == key) return static_cast<TierId>(detail::kTierIdByWire[lo]);
+    return std::nullopt;
+}
+
+namespace detail {
+namespace {
 constexpr std::array<int64_t, 11> kUpgradeStepsFindKeys = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
 constexpr std::array<uint32_t, 11> kUpgradeStepsFindRows = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
 }  // namespace
@@ -230,7 +284,36 @@ const UpgradeStep* UpgradeSteps::Find(int64_t key) const {
     return nullptr;
 }
 
+namespace detail {
+namespace {
+constexpr std::array<uint8_t, 3> kTiersFindByCodeKeys = {1, 2, 7};
+constexpr std::array<uint32_t, 3> kTiersFindByCodeRows = {0, 1, 2};
+}  // namespace
+}  // namespace detail
+
+const Tier* Tiers::Find(std::string_view key) const {
+    const std::optional<TierId> id = TierIdFromWire(key);
+    if (!id) return nullptr;
+    return &rows_[static_cast<size_t>(*id)];
+}
+
+const Tier* Tiers::FindByCode(uint8_t key) const {
+    size_t lo = 0;
+    size_t hi = detail::kTiersFindByCodeKeys.size();
+    while (lo < hi) {
+        const size_t mid = lo + (hi - lo) / 2;
+        if (detail::kTiersFindByCodeKeys[mid] < key) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    if (lo < detail::kTiersFindByCodeKeys.size() && detail::kTiersFindByCodeKeys[lo] == key) return &rows_[detail::kTiersFindByCodeRows[lo]];
+    return nullptr;
+}
+
 const UpgradeSteps& GetUpgradeSteps() { return detail::FormulasAccess::Get().upgradeSteps; }
+const Tiers& GetTiers() { return detail::FormulasAccess::Get().tiers; }
 
 namespace detail {
 

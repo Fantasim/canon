@@ -2,7 +2,7 @@
 // Conformance vectors of package features.formulas, computed by the Canon evaluator.
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
-import { $attackAfter, CanonEvalError, ascensionRate, expText, requiredLevel, scaleEffect, upgradeFlat, upgradeMultiplier, upgradedPrice } from "./formulas.generated.js";
+import { $attackAfter, CanonEvalError, ascensionRate, expText, expiryText, requiredLevel, scaleEffect, tierText, upgradeFlat, upgradeMultiplier, upgradedPrice } from "./formulas.generated.js";
 
 function canonCatch<T>(f: () => T): [T | undefined, string] {
   try {
@@ -5131,5 +5131,45 @@ test("expText conformance", () => {
     const [got, gotCode] = canonCatch(() => expText(exp, maxExp));
     assert.equal(gotCode, code, `expText(exp=${exp}, maxExp=${maxExp})`);
     if (code === "") assert.ok(Object.is(got, want), `expText(exp=${exp}, maxExp=${maxExp}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("expiryText conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, boolean, string, string]> = [
+    [3, true, "left=3 expired=true", ""],
+    [-1, false, "left=-1 expired=false", ""],
+    [-9223372036854776000, false, "", "E8303"],
+    [-9223372036854776000, true, "", "E8303"],
+    [-1, true, "left=-1 expired=true", ""],
+    [0, false, "left=0 expired=false", ""],
+    [0, true, "left=0 expired=true", ""],
+    [1, false, "left=1 expired=false", ""],
+    [1, true, "left=1 expired=true", ""],
+    [3, false, "left=3 expired=false", ""],
+    [9223372036854776000, false, "", "E8303"],
+    [9223372036854776000, true, "", "E8303"],
+  ];
+  for (const [left, expired, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => expiryText(left, expired));
+    assert.equal(gotCode, code, `expiryText(left=${left}, expired=${expired})`);
+    if (code === "") assert.ok(Object.is(got, want), `expiryText(left=${left}, expired=${expired}) = ${got}, canon says ${want}`);
+  }
+});
+
+test("tierText conformance", () => {
+  const vectors: ReadonlyArray<readonly [number, string, string]> = [
+    [5, "level=5 tier=bronze", ""],
+    [15, "level=15 tier=silver", ""],
+    [25, "level=25 tier=gold", ""],
+    [-9223372036854776000, "", "E8303"],
+    [-1, "level=-1 tier=bronze", ""],
+    [0, "level=0 tier=bronze", ""],
+    [1, "level=1 tier=bronze", ""],
+    [9223372036854776000, "", "E8303"],
+  ];
+  for (const [level, want, code] of vectors) {
+    const [got, gotCode] = canonCatch(() => tierText(level));
+    assert.equal(gotCode, code, `tierText(level=${level})`);
+    if (code === "") assert.ok(Object.is(got, want), `tierText(level=${level}) = ${got}, canon says ${want}`);
   }
 });

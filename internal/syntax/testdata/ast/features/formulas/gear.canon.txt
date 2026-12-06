@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-171:1
+File: File FileKind=source @1:1-205:1
   Doc: DocComment "Instance formulas of a gear item, written the Canon way (v0.4's translated subset): the\nattack of an upgraded weapon, an upgrade's price, a pet's experience text. Each formula\ncomputes in `Float32` where the legacy C++ computes in `float`, so a rounding such as\n`(int)(20 * 1.05f) == 21` is the same in every target. `captured.canon` holds the legacy\nclient's answers, printed by `legacy/capture.cpp`." @1:1-5:55
   Package: QualifiedName features.formulas @6:9-6:26
   Decls[0]: EnumDecl @9:1-9:59
@@ -755,191 +755,351 @@ File: File FileKind=source @1:1-171:1
           Parts[0]: Interp Spec=":.2" @145:12-145:18
             X: IdentExpr pct @145:12-145:15
           Parts[1]: text "%"
-  Decls[16]: TestDecl @148:1-166:2
-    Name: StringLit @148:6-148:27
+  Decls[16]: RecordDecl @149:1-154:2
+    Doc: DocComment "A gear tier, kept apart from the rest: the stored code never changes, the key is the name." @148:1-148:95
+    Name: Ident Tier @149:8-149:12
+    Body: RecordBody @149:13-154:2
+      Items[0]: FieldDecl @151:3-151:22
+        Doc: DocComment "The code stored in the item blob (`@stable`): never renumbered, never reused." @150:3-150:84
+        Name: Ident code @151:3-151:7
+        Type: NamedType @151:9-151:14
+          Name: QualifiedName UInt8 @151:9-151:14
+        Annotations[0]: Annotation @151:15-151:22
+          Name: Ident stable @151:16-151:22
+      Items[1]: FieldDecl @153:3-153:16
+        Doc: DocComment "The name shown in the tooltip." @152:3-152:37
+        Name: Ident title @153:3-153:8
+        Type: NamedType @153:10-153:16
+          Name: QualifiedName String @153:10-153:16
+  Decls[17]: LetDecl @157:1-161:2
+    Doc: DocComment "The gear tiers; a tier is written by its key in text, never by its code." @156:1-156:77
+    Name: Ident tiers @157:5-157:10
+    Type: TableType Stable="stable" @157:12-157:29
+      Name: QualifiedName Tier @157:25-157:29
+    Value: BraceLit @157:32-161:2
+      Items[0]: EntryItem @158:3-158:38
+        Key: Ident bronze @158:3-158:9
+        Value: BraceLit @158:10-158:38
+          Items[0]: FieldItem @158:12-158:19
+            Name: Ident code @158:12-158:16
+            Value: IntLit Value=1 @158:18-158:19
+          Items[1]: FieldItem @158:21-158:36
+            Name: Ident title @158:21-158:26
+            Value: StringLit @158:28-158:36
+              Parts[0]: text "Bronze"
+      Items[1]: EntryItem @159:3-159:38
+        Key: Ident silver @159:3-159:9
+        Value: BraceLit @159:10-159:38
+          Items[0]: FieldItem @159:12-159:19
+            Name: Ident code @159:12-159:16
+            Value: IntLit Value=2 @159:18-159:19
+          Items[1]: FieldItem @159:21-159:36
+            Name: Ident title @159:21-159:26
+            Value: StringLit @159:28-159:36
+              Parts[0]: text "Silver"
+      Items[2]: EntryItem @160:3-160:34
+        Key: Ident gold @160:3-160:7
+        Value: BraceLit @160:8-160:34
+          Items[0]: FieldItem @160:10-160:17
+            Name: Ident code @160:10-160:14
+            Value: IntLit Value=7 @160:16-160:17
+          Items[1]: FieldItem @160:19-160:32
+            Name: Ident title @160:19-160:24
+            Value: StringLit @160:26-160:32
+              Parts[0]: text "Gold"
+  Decls[18]: FnDecl @164:1-166:2
+    Doc: DocComment "The tooltip line of an expiry flag: a `Bool` is written `true` or `false`." @163:1-163:79
+    Mods: Modifiers Export="export" @164:1-164:7
+    Name: Ident expiryText @164:11-164:21
+    Params[0]: Param @164:22-164:31
+      Name: Ident left @164:22-164:26
+      Type: NamedType @164:28-164:31
+        Name: QualifiedName Int @164:28-164:31
+    Params[1]: Param @164:33-164:46
+      Name: Ident expired @164:33-164:40
+      Type: NamedType @164:42-164:46
+        Name: QualifiedName Bool @164:42-164:46
+    Result: NamedType @164:51-164:57
+      Name: QualifiedName String @164:51-164:57
+    Body: Block @164:58-166:2
+      Stmts[0]: ReturnStmt @165:3-165:41
+        Value: StringLit @165:10-165:41
+          Parts[0]: text "left="
+          Parts[1]: Interp @165:17-165:21
+            X: IdentExpr left @165:17-165:21
+          Parts[2]: text " expired="
+          Parts[3]: Interp @165:32-165:39
+            X: IdentExpr expired @165:32-165:39
+  Decls[19]: FnDecl @169:1-172:2
+    Doc: DocComment "The tooltip line of a tier: a `ref` into a table is written by its key (`gold`), never by its code (7)." @168:1-168:108
+    Mods: Modifiers Export="export" @169:1-169:7
+    Name: Ident tierText @169:11-169:19
+    Params[0]: Param @169:20-169:30
+      Name: Ident level @169:20-169:25
+      Type: NamedType @169:27-169:30
+        Name: QualifiedName Int @169:27-169:30
+    Result: NamedType @169:35-169:41
+      Name: QualifiedName String @169:35-169:41
+    Body: Block @169:42-172:2
+      Stmts[0]: LetStmt @170:3-170:90
+        Name: Ident t @170:7-170:8
+        Type: RefType @170:10-170:19
+          Name: QualifiedName tiers @170:14-170:19
+        Value: IfExpr @170:22-170:90
+          Cond: BinaryExpr Op=< @170:25-170:35
+            X: IdentExpr level @170:25-170:30
+            Y: IntLit Value=10 @170:33-170:35
+          Then: ExprBody @170:36-170:46
+            X: IdentExpr bronze @170:38-170:44
+          ElseIf: IfExpr @170:52-170:90
+            Cond: BinaryExpr Op=< @170:55-170:65
+              X: IdentExpr level @170:55-170:60
+              Y: IntLit Value=20 @170:63-170:65
+            Then: ExprBody @170:66-170:76
+              X: IdentExpr silver @170:68-170:74
+            Else: ExprBody @170:82-170:90
+              X: IdentExpr gold @170:84-170:88
+      Stmts[1]: ReturnStmt @171:3-171:34
+        Value: StringLit @171:10-171:34
+          Parts[0]: text "level="
+          Parts[1]: Interp @171:18-171:23
+            X: IdentExpr level @171:18-171:23
+          Parts[2]: text " tier="
+          Parts[3]: Interp @171:31-171:32
+            X: IdentExpr t @171:31-171:32
+  Decls[20]: TestDecl @174:1-192:2
+    Name: StringLit @174:6-174:27
       Parts[0]: text "hand-derived values"
-    Body: Block @148:28-166:2
-      Stmts[0]: ExpectStmt @150:3-150:37
-        X: BinaryExpr Op=== @150:10-150:37
-          X: CallExpr @150:10-150:30
-            Fun: IdentExpr upgradedPrice @150:10-150:23
-            Args[0]: Arg @150:24-150:26
-              Value: IntLit Value=45 @150:24-150:26
-            Args[1]: Arg @150:28-150:29
-              Value: IntLit Value=9 @150:28-150:29
-          Y: IntLit Value=252 @150:34-150:37
-      Stmts[1]: ExpectStmt @151:3-151:36
-        X: BinaryExpr Op=== @151:10-151:36
-          X: CallExpr @151:10-151:30
-            Fun: IdentExpr upgradedPrice @151:10-151:23
-            Args[0]: Arg @151:24-151:26
-              Value: IntLit Value=45 @151:24-151:26
-            Args[1]: Arg @151:28-151:29
-              Value: IntLit Value=0 @151:28-151:29
-          Y: IntLit Value=45 @151:34-151:36
-      Stmts[2]: ExpectStmt @153:3-153:39
-        X: BinaryExpr Op=== @153:10-153:39
-          X: CallExpr @153:10-153:31
-            Fun: IdentExpr scaleEffect @153:10-153:21
-            Args[0]: Arg @153:22-153:26
-              Value: IntLit Value=1234 @153:22-153:26
-            Args[1]: Arg @153:28-153:30
-              Value: IntLit Value=15 @153:28-153:30
-          Y: IntLit Value=1419 @153:35-153:39
-      Stmts[3]: ExpectStmt @154:3-154:41
-        X: BinaryExpr Op=== @154:10-154:41
-          X: CallExpr @154:10-154:32
-            Fun: IdentExpr scaleEffect @154:10-154:21
-            Args[0]: Arg @154:22-154:27
-              Value: IntLit Value=-1234 @154:22-154:27
-            Args[1]: Arg @154:29-154:31
-              Value: IntLit Value=15 @154:29-154:31
-          Y: IntLit Value=-1419 @154:36-154:41
-      Stmts[4]: ExpectStmt @155:3-155:35
-        X: BinaryExpr Op=== @155:10-155:35
-          X: CallExpr @155:10-155:29
-            Fun: IdentExpr scaleEffect @155:10-155:21
-            Args[0]: Arg @155:22-155:24
-              Value: IntLit Value=-1 @155:22-155:24
-            Args[1]: Arg @155:26-155:28
-              Value: IntLit Value=99 @155:26-155:28
-          Y: IntLit Value=-1 @155:33-155:35
-      Stmts[5]: ExpectStmt @157:3-157:94
-        X: BinaryExpr Op=== @157:10-157:94
-          X: CallExpr @157:10-157:88
-            Fun: IdentExpr attackAfter @157:10-157:21
-            Args[0]: Arg @157:22-157:83
-              Value: BraceLit @157:22-157:83
-                Items[0]: FieldItem @157:24-157:37
-                  Name: Ident attackLow @157:24-157:33
-                  Value: IntLit Value=20 @157:35-157:37
-                Items[1]: FieldItem @157:39-157:53
-                  Name: Ident attackHigh @157:39-157:49
-                  Value: IntLit Value=30 @157:51-157:53
-                Items[2]: FieldItem @157:55-157:67
-                  Name: Ident slot @157:55-157:59
-                  Value: IdentExpr weapon @157:61-157:67
-                Items[3]: FieldItem @157:69-157:81
-                  Name: Ident ascension @157:69-157:78
-                  Value: IntLit Value=1 @157:80-157:81
-            Args[1]: Arg @157:85-157:87
-              Value: IntLit Value=20 @157:85-157:87
-          Y: IntLit Value=21 @157:92-157:94
-      Stmts[6]: ExpectStmt @158:3-158:95
-        X: BinaryExpr Op=== @158:10-158:95
-          X: CallExpr @158:10-158:88
-            Fun: IdentExpr attackAfter @158:10-158:21
-            Args[0]: Arg @158:22-158:82
-              Value: BraceLit @158:22-158:82
-                Items[0]: FieldItem @158:24-158:37
-                  Name: Ident attackLow @158:24-158:33
-                  Value: IntLit Value=20 @158:35-158:37
-                Items[1]: FieldItem @158:39-158:53
-                  Name: Ident attackHigh @158:39-158:49
-                  Value: IntLit Value=30 @158:51-158:53
-                Items[2]: FieldItem @158:55-158:67
-                  Name: Ident slot @158:55-158:59
-                  Value: IdentExpr helmet @158:61-158:67
-                Items[3]: FieldItem @158:69-158:80
-                  Name: Ident upgrade @158:69-158:76
-                  Value: IntLit Value=10 @158:78-158:80
-            Args[1]: Arg @158:84-158:87
-              Value: IntLit Value=100 @158:84-158:87
-          Y: IntLit Value=135 @158:92-158:95
-      Stmts[7]: ExpectStmt @159:3-159:31
-        X: BinaryExpr Op=== @159:10-159:31
-          X: CallExpr @159:10-159:25
-            Fun: IdentExpr upgradeFlat @159:10-159:21
-            Args[0]: Arg @159:22-159:24
-              Value: IntLit Value=10 @159:22-159:24
-          Y: IntLit Value=15 @159:29-159:31
-      Stmts[8]: ExpectStmt @160:3-160:40
-        X: BinaryExpr Op=== @160:10-160:40
-          X: CallExpr @160:10-160:35
-            Fun: IdentExpr requiredLevel @160:10-160:23
-            Args[0]: Arg @160:24-160:25
-              Value: IntLit Value=5 @160:24-160:25
-            Args[1]: Arg @160:27-160:34
-              Value: IdentExpr minus10 @160:27-160:34
-          Y: IntLit Value=0 @160:39-160:40
-      Stmts[9]: ExpectStmt @161:3-161:46
-        X: BinaryExpr Op=== @161:10-161:46
-          X: CallExpr @161:10-161:38
-            Fun: IdentExpr requiredLevel @161:10-161:23
-            Args[0]: Arg @161:24-161:28
-              Value: IntLit Value=1005 @161:24-161:28
-            Args[1]: Arg @161:30-161:37
-              Value: IdentExpr minus10 @161:30-161:37
-          Y: IntLit Value=1005 @161:42-161:46
-      Stmts[10]: ExpectStmt @162:3-162:44
-        X: BinaryExpr Op=== @162:10-162:44
-          X: CallExpr @162:10-162:36
-            Fun: IdentExpr requiredLevel @162:10-162:23
-            Args[0]: Arg @162:24-162:28
-              Value: NoneLit @162:24-162:28
-            Args[1]: Arg @162:30-162:35
-              Value: IdentExpr whole @162:30-162:35
-          Y: NoneLit @162:40-162:44
-      Stmts[11]: ExpectStmt @163:3-163:35
-        X: BinaryExpr Op=== @163:10-163:35
-          X: CallExpr @163:10-163:23
-            Fun: IdentExpr expText @163:10-163:17
-            Args[0]: Arg @163:18-163:19
-              Value: IntLit Value=1 @163:18-163:19
-            Args[1]: Arg @163:21-163:22
-              Value: IntLit Value=3 @163:21-163:22
-          Y: StringLit @163:27-163:35
+    Body: Block @174:28-192:2
+      Stmts[0]: ExpectStmt @176:3-176:37
+        X: BinaryExpr Op=== @176:10-176:37
+          X: CallExpr @176:10-176:30
+            Fun: IdentExpr upgradedPrice @176:10-176:23
+            Args[0]: Arg @176:24-176:26
+              Value: IntLit Value=45 @176:24-176:26
+            Args[1]: Arg @176:28-176:29
+              Value: IntLit Value=9 @176:28-176:29
+          Y: IntLit Value=252 @176:34-176:37
+      Stmts[1]: ExpectStmt @177:3-177:36
+        X: BinaryExpr Op=== @177:10-177:36
+          X: CallExpr @177:10-177:30
+            Fun: IdentExpr upgradedPrice @177:10-177:23
+            Args[0]: Arg @177:24-177:26
+              Value: IntLit Value=45 @177:24-177:26
+            Args[1]: Arg @177:28-177:29
+              Value: IntLit Value=0 @177:28-177:29
+          Y: IntLit Value=45 @177:34-177:36
+      Stmts[2]: ExpectStmt @179:3-179:39
+        X: BinaryExpr Op=== @179:10-179:39
+          X: CallExpr @179:10-179:31
+            Fun: IdentExpr scaleEffect @179:10-179:21
+            Args[0]: Arg @179:22-179:26
+              Value: IntLit Value=1234 @179:22-179:26
+            Args[1]: Arg @179:28-179:30
+              Value: IntLit Value=15 @179:28-179:30
+          Y: IntLit Value=1419 @179:35-179:39
+      Stmts[3]: ExpectStmt @180:3-180:41
+        X: BinaryExpr Op=== @180:10-180:41
+          X: CallExpr @180:10-180:32
+            Fun: IdentExpr scaleEffect @180:10-180:21
+            Args[0]: Arg @180:22-180:27
+              Value: IntLit Value=-1234 @180:22-180:27
+            Args[1]: Arg @180:29-180:31
+              Value: IntLit Value=15 @180:29-180:31
+          Y: IntLit Value=-1419 @180:36-180:41
+      Stmts[4]: ExpectStmt @181:3-181:35
+        X: BinaryExpr Op=== @181:10-181:35
+          X: CallExpr @181:10-181:29
+            Fun: IdentExpr scaleEffect @181:10-181:21
+            Args[0]: Arg @181:22-181:24
+              Value: IntLit Value=-1 @181:22-181:24
+            Args[1]: Arg @181:26-181:28
+              Value: IntLit Value=99 @181:26-181:28
+          Y: IntLit Value=-1 @181:33-181:35
+      Stmts[5]: ExpectStmt @183:3-183:94
+        X: BinaryExpr Op=== @183:10-183:94
+          X: CallExpr @183:10-183:88
+            Fun: IdentExpr attackAfter @183:10-183:21
+            Args[0]: Arg @183:22-183:83
+              Value: BraceLit @183:22-183:83
+                Items[0]: FieldItem @183:24-183:37
+                  Name: Ident attackLow @183:24-183:33
+                  Value: IntLit Value=20 @183:35-183:37
+                Items[1]: FieldItem @183:39-183:53
+                  Name: Ident attackHigh @183:39-183:49
+                  Value: IntLit Value=30 @183:51-183:53
+                Items[2]: FieldItem @183:55-183:67
+                  Name: Ident slot @183:55-183:59
+                  Value: IdentExpr weapon @183:61-183:67
+                Items[3]: FieldItem @183:69-183:81
+                  Name: Ident ascension @183:69-183:78
+                  Value: IntLit Value=1 @183:80-183:81
+            Args[1]: Arg @183:85-183:87
+              Value: IntLit Value=20 @183:85-183:87
+          Y: IntLit Value=21 @183:92-183:94
+      Stmts[6]: ExpectStmt @184:3-184:95
+        X: BinaryExpr Op=== @184:10-184:95
+          X: CallExpr @184:10-184:88
+            Fun: IdentExpr attackAfter @184:10-184:21
+            Args[0]: Arg @184:22-184:82
+              Value: BraceLit @184:22-184:82
+                Items[0]: FieldItem @184:24-184:37
+                  Name: Ident attackLow @184:24-184:33
+                  Value: IntLit Value=20 @184:35-184:37
+                Items[1]: FieldItem @184:39-184:53
+                  Name: Ident attackHigh @184:39-184:49
+                  Value: IntLit Value=30 @184:51-184:53
+                Items[2]: FieldItem @184:55-184:67
+                  Name: Ident slot @184:55-184:59
+                  Value: IdentExpr helmet @184:61-184:67
+                Items[3]: FieldItem @184:69-184:80
+                  Name: Ident upgrade @184:69-184:76
+                  Value: IntLit Value=10 @184:78-184:80
+            Args[1]: Arg @184:84-184:87
+              Value: IntLit Value=100 @184:84-184:87
+          Y: IntLit Value=135 @184:92-184:95
+      Stmts[7]: ExpectStmt @185:3-185:31
+        X: BinaryExpr Op=== @185:10-185:31
+          X: CallExpr @185:10-185:25
+            Fun: IdentExpr upgradeFlat @185:10-185:21
+            Args[0]: Arg @185:22-185:24
+              Value: IntLit Value=10 @185:22-185:24
+          Y: IntLit Value=15 @185:29-185:31
+      Stmts[8]: ExpectStmt @186:3-186:40
+        X: BinaryExpr Op=== @186:10-186:40
+          X: CallExpr @186:10-186:35
+            Fun: IdentExpr requiredLevel @186:10-186:23
+            Args[0]: Arg @186:24-186:25
+              Value: IntLit Value=5 @186:24-186:25
+            Args[1]: Arg @186:27-186:34
+              Value: IdentExpr minus10 @186:27-186:34
+          Y: IntLit Value=0 @186:39-186:40
+      Stmts[9]: ExpectStmt @187:3-187:46
+        X: BinaryExpr Op=== @187:10-187:46
+          X: CallExpr @187:10-187:38
+            Fun: IdentExpr requiredLevel @187:10-187:23
+            Args[0]: Arg @187:24-187:28
+              Value: IntLit Value=1005 @187:24-187:28
+            Args[1]: Arg @187:30-187:37
+              Value: IdentExpr minus10 @187:30-187:37
+          Y: IntLit Value=1005 @187:42-187:46
+      Stmts[10]: ExpectStmt @188:3-188:44
+        X: BinaryExpr Op=== @188:10-188:44
+          X: CallExpr @188:10-188:36
+            Fun: IdentExpr requiredLevel @188:10-188:23
+            Args[0]: Arg @188:24-188:28
+              Value: NoneLit @188:24-188:28
+            Args[1]: Arg @188:30-188:35
+              Value: IdentExpr whole @188:30-188:35
+          Y: NoneLit @188:40-188:44
+      Stmts[11]: ExpectStmt @189:3-189:35
+        X: BinaryExpr Op=== @189:10-189:35
+          X: CallExpr @189:10-189:23
+            Fun: IdentExpr expText @189:10-189:17
+            Args[0]: Arg @189:18-189:19
+              Value: IntLit Value=1 @189:18-189:19
+            Args[1]: Arg @189:21-189:22
+              Value: IntLit Value=3 @189:21-189:22
+          Y: StringLit @189:27-189:35
             Parts[0]: text "33.33%"
-      Stmts[12]: ExpectStmt @164:3-164:43
-        X: BinaryExpr Op=== @164:10-164:43
-          X: CallExpr @164:10-164:31
-            Fun: IdentExpr expText @164:10-164:17
-            Args[0]: Arg @164:18-164:22
-              Value: IntLit Value=9998 @164:18-164:22
-            Args[1]: Arg @164:24-164:30
-              Value: IntLit Value=10000 @164:24-164:30
-          Y: StringLit @164:35-164:43
+      Stmts[12]: ExpectStmt @190:3-190:43
+        X: BinaryExpr Op=== @190:10-190:43
+          X: CallExpr @190:10-190:31
+            Fun: IdentExpr expText @190:10-190:17
+            Args[0]: Arg @190:18-190:22
+              Value: IntLit Value=9998 @190:18-190:22
+            Args[1]: Arg @190:24-190:30
+              Value: IntLit Value=10000 @190:24-190:30
+          Y: StringLit @190:35-190:43
             Parts[0]: text "99.98%"
-      Stmts[13]: ExpectStmt @165:3-165:40
-        X: BinaryExpr Op=== @165:10-165:40
-          X: CallExpr @165:10-165:31
-            Fun: IdentExpr expText @165:10-165:17
-            Args[0]: Arg @165:18-165:22
-              Value: IntLit Value=9999 @165:18-165:22
-            Args[1]: Arg @165:24-165:30
-              Value: IntLit Value=10000 @165:24-165:30
-          Y: StringLit @165:35-165:40
+      Stmts[13]: ExpectStmt @191:3-191:40
+        X: BinaryExpr Op=== @191:10-191:40
+          X: CallExpr @191:10-191:31
+            Fun: IdentExpr expText @191:10-191:17
+            Args[0]: Arg @191:18-191:22
+              Value: IntLit Value=9999 @191:18-191:22
+            Args[1]: Arg @191:24-191:30
+              Value: IntLit Value=10000 @191:24-191:30
+          Y: StringLit @191:35-191:40
             Parts[0]: text "MAX"
-  Decls[17]: EmitDecl @168:1-168:61
-    Target: Ident go @168:6-168:8
-    Options: BraceLit @168:9-168:61
-      Items[0]: FieldItem @168:11-168:25
-        Name: Ident out @168:11-168:14
-        Value: StringLit @168:16-168:25
+  Decls[21]: TestDecl @194:1-200:2
+    Name: StringLit @194:6-194:30
+      Parts[0]: text "Bool and ref templates"
+    Body: Block @194:31-200:2
+      Stmts[0]: ExpectStmt @195:3-195:54
+        X: BinaryExpr Op=== @195:10-195:54
+          X: CallExpr @195:10-195:29
+            Fun: IdentExpr expiryText @195:10-195:20
+            Args[0]: Arg @195:21-195:22
+              Value: IntLit Value=3 @195:21-195:22
+            Args[1]: Arg @195:24-195:28
+              Value: BoolLit Value @195:24-195:28
+          Y: StringLit @195:33-195:54
+            Parts[0]: text "left=3 expired=true"
+      Stmts[1]: ExpectStmt @196:3-196:58
+        X: BinaryExpr Op=== @196:10-196:58
+          X: CallExpr @196:10-196:31
+            Fun: IdentExpr expiryText @196:10-196:20
+            Args[0]: Arg @196:21-196:23
+              Value: IntLit Value=-1 @196:21-196:23
+            Args[1]: Arg @196:25-196:30
+              Value: BoolLit @196:25-196:30
+          Y: StringLit @196:35-196:58
+            Parts[0]: text "left=-1 expired=false"
+      Stmts[2]: ExpectStmt @197:3-197:46
+        X: BinaryExpr Op=== @197:10-197:46
+          X: CallExpr @197:10-197:21
+            Fun: IdentExpr tierText @197:10-197:18
+            Args[0]: Arg @197:19-197:20
+              Value: IntLit Value=5 @197:19-197:20
+          Y: StringLit @197:25-197:46
+            Parts[0]: text "level=5 tier=bronze"
+      Stmts[3]: ExpectStmt @198:3-198:48
+        X: BinaryExpr Op=== @198:10-198:48
+          X: CallExpr @198:10-198:22
+            Fun: IdentExpr tierText @198:10-198:18
+            Args[0]: Arg @198:19-198:21
+              Value: IntLit Value=15 @198:19-198:21
+          Y: StringLit @198:26-198:48
+            Parts[0]: text "level=15 tier=silver"
+      Stmts[4]: ExpectStmt @199:3-199:46
+        X: BinaryExpr Op=== @199:10-199:46
+          X: CallExpr @199:10-199:22
+            Fun: IdentExpr tierText @199:10-199:18
+            Args[0]: Arg @199:19-199:21
+              Value: IntLit Value=25 @199:19-199:21
+          Y: StringLit @199:26-199:46
+            Parts[0]: text "level=25 tier=gold"
+  Decls[22]: EmitDecl @202:1-202:61
+    Target: Ident go @202:6-202:8
+    Options: BraceLit @202:9-202:61
+      Items[0]: FieldItem @202:11-202:25
+        Name: Ident out @202:11-202:14
+        Value: StringLit @202:16-202:25
           Parts[0]: text "out/go/"
-      Items[1]: FieldItem @168:27-168:46
-        Name: Ident package @168:27-168:34
-        Value: StringLit @168:36-168:46
+      Items[1]: FieldItem @202:27-202:46
+        Name: Ident package @202:27-202:34
+        Value: StringLit @202:36-202:46
           Parts[0]: text "formulas"
-      Items[2]: FieldItem @168:48-168:59
-        Name: Ident mode @168:48-168:52
-        Value: IdentExpr baked @168:54-168:59
-  Decls[18]: EmitDecl @169:1-169:42
-    Target: Ident cpp @169:6-169:9
-    Options: BraceLit @169:10-169:42
-      Items[0]: FieldItem @169:12-169:27
-        Name: Ident out @169:12-169:15
-        Value: StringLit @169:17-169:27
+      Items[2]: FieldItem @202:48-202:59
+        Name: Ident mode @202:48-202:52
+        Value: IdentExpr baked @202:54-202:59
+  Decls[23]: EmitDecl @203:1-203:42
+    Target: Ident cpp @203:6-203:9
+    Options: BraceLit @203:10-203:42
+      Items[0]: FieldItem @203:12-203:27
+        Name: Ident out @203:12-203:15
+        Value: StringLit @203:17-203:27
           Parts[0]: text "out/cpp/"
-      Items[1]: FieldItem @169:29-169:40
-        Name: Ident mode @169:29-169:33
-        Value: IdentExpr baked @169:35-169:40
-  Decls[19]: EmitDecl @170:1-170:45
-    Target: Ident ts @170:6-170:8
-    Options: BraceLit @170:9-170:45
-      Items[0]: FieldItem @170:11-170:43
-        Name: Ident out @170:11-170:14
-        Value: StringLit @170:16-170:43
+      Items[1]: FieldItem @203:29-203:40
+        Name: Ident mode @203:29-203:33
+        Value: IdentExpr baked @203:35-203:40
+  Decls[24]: EmitDecl @204:1-204:45
+    Target: Ident ts @204:6-204:8
+    Options: BraceLit @204:9-204:45
+      Items[0]: FieldItem @204:11-204:43
+        Name: Ident out @204:11-204:14
+        Value: StringLit @204:16-204:43
           Parts[0]: text "out/formulas.generated.ts"
 == findings
 0 errors, 0 warnings in 1 package (…)

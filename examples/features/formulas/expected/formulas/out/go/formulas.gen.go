@@ -290,6 +290,65 @@ func LevelCutFromCode(code uint8) (LevelCut, bool) {
 	return 0, false
 }
 
+// TierID is the key of an entry of tiers: compare it, switch on it, look it up with Get.
+// To store or send it, write its key (String, or MarshalText through encoding/json):
+// its position is not an id, and changes when entry files move.
+type TierID struct{ position uint8 }
+
+var (
+	TierIDBronze = TierID{0}
+	TierIDSilver = TierID{1}
+	TierIDGold   = TierID{2}
+)
+
+var enumNames_TierID = [...]string{"bronze", "silver", "gold"}
+
+func (self TierID) String() string {
+	if i := uint(self.position); i < uint(len(enumNames_TierID)) {
+		return enumNames_TierID[i]
+	}
+	return "TierID(" + strconv.FormatInt(int64(self.position), 10) + ")"
+}
+
+// Position is the entry's place in tiers in this build, for array indexes in memory.
+// It is not an id: it changes when entry files move.
+func (self TierID) Position() int { return int(self.position) }
+
+// MarshalText writes the key, never the position.
+func (self TierID) MarshalText() ([]byte, error) {
+	key := self.String()
+	if _, ok := ParseTierID(key); !ok {
+		return nil, errors.New("TierID: no entry " + strconv.Itoa(int(self.position)))
+	}
+	return []byte(key), nil
+}
+
+// UnmarshalText reads a key; an unknown one is an error.
+func (self *TierID) UnmarshalText(text []byte) error {
+	v, ok := ParseTierID(string(text))
+	if !ok {
+		return errors.New("TierID: no entry " + strconv.Quote(string(text)))
+	}
+	*self = v
+	return nil
+}
+
+var enumByWire_TierID = [...]uint8{0, 2, 1}
+
+func ParseTierID(key string) (TierID, bool) {
+	if i, ok := slices.BinarySearchFunc(enumByWire_TierID[:], key, func(at uint8, text string) int { return strings.Compare(enumNames_TierID[at], text) }); ok {
+		return TierID{enumByWire_TierID[i]}, true
+	}
+	return TierID{}, false
+}
+
+// Retired reports whether the member is retired; a value that is no member is not.
+func (self TierID) Retired() bool {
+	const flags = "000"
+	i := uint(self.position)
+	return i < uint(len(flags)) && flags[i] == '1'
+}
+
 // UpgradeStep: Percent an upgrade level adds, for a weapon and for every other slot.
 type UpgradeStep struct {
 	level  int64
@@ -377,6 +436,24 @@ func (self *Instance) Ascension() int64 { return self.ascension }
 // Flags: Bit 0 is set on an expired item; the others are not read here.
 func (self *Instance) Flags() int64 { return self.flags }
 
+// Tier: A gear tier, kept apart from the rest: the stored code never changes, the key is the name.
+type Tier struct {
+	id      TierID
+	retired bool
+	code    uint8
+	title   string
+}
+
+func (self *Tier) ID() TierID { return self.id }
+
+func (self *Tier) Retired() bool { return self.retired }
+
+// Code: The code stored in the item blob (`@stable`): never renumbered, never reused.
+func (self *Tier) Code() uint8 { return self.code }
+
+// Title: The name shown in the tooltip.
+func (self *Tier) Title() string { return self.title }
+
 // Make_UpgradeStep is for generated code.
 func Make_UpgradeStep(level int64, weapon int64, other int64) UpgradeStep {
 	return UpgradeStep{
@@ -399,6 +476,20 @@ func Make_Instance(attackLow int64, attackHigh int64, slot Slot, upgrade int64, 
 	}
 }
 
+// Make_Tier is for generated code.
+func Make_Tier(code uint8, title string) Tier {
+	return Tier{
+		code:  code,
+		title: title,
+	}
+}
+
+// MakeEntry_Tier is for generated code.
+func MakeEntry_Tier(record Tier, id TierID, retired bool) Tier {
+	record.id, record.retired = id, retired
+	return record
+}
+
 // UpgradeSteps: One row per upgrade level, read by level (D-KEYREAD) in `upgradeMultiplier`.
 type UpgradeSteps struct {
 	rows rt.KeyedList[int64, UpgradeStep]
@@ -416,8 +507,59 @@ func (self *UpgradeSteps) All() iter.Seq[*UpgradeStep] { return self.rows.All() 
 // Find returns the entry whose level is key.
 func (self *UpgradeSteps) Find(key int64) (*UpgradeStep, bool) { return self.rows.Find(key) }
 
+// Tiers: The gear tiers; a tier is written by its key in text, never by its code.
+type Tiers struct {
+	rows []Tier
+}
+
+// Len returns the number of entries.
+func (self *Tiers) Len() int { return len(self.rows) }
+
+// At returns entry i, in source order.
+func (self *Tiers) At(i int) *Tier { return &self.rows[i] }
+
+// All yields every entry in source order.
+func (self *Tiers) All() iter.Seq[*Tier] {
+	return func(yield func(*Tier) bool) {
+		for i := range self.rows {
+			if !yield(&self.rows[i]) {
+				return
+			}
+		}
+	}
+}
+
+// Find returns the entry whose id is key.
+func (self *Tiers) Find(key string) (*Tier, bool) {
+	id, ok := ParseTierID(key)
+	if !ok {
+		return nil, false
+	}
+	return &self.rows[id.Position()], true
+}
+
+func (self *Tiers) Get(id TierID) *Tier { return &self.rows[id.Position()] }
+
+var tiersCodeIndex = sync.OnceValue(func() map[uint8]int {
+	rows := GetTiers().rows
+	idx := make(map[uint8]int, len(rows))
+	for i, r := range rows {
+		idx[r.code] = i
+	}
+	return idx
+})
+
+func (self *Tiers) FindByCode(key uint8) (*Tier, bool) {
+	i, ok := tiersCodeIndex()[key]
+	if !ok {
+		return nil, false
+	}
+	return &self.rows[i], true
+}
+
 type formulasData struct {
 	upgradeSteps UpgradeSteps
+	tiers        Tiers
 }
 
 var formulasValues = sync.OnceValue(buildFormulas)
@@ -425,6 +567,7 @@ var formulasValues = sync.OnceValue(buildFormulas)
 func buildFormulas() *formulasData {
 	d := &formulasData{}
 	d.upgradeSteps.rows = rt.MakeKeyedList(make([]UpgradeStep, 11), []int64{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10})
+	d.tiers.rows = make([]Tier, 3)
 	*d.upgradeSteps.At(0) = UpgradeStep{
 		level:  0,
 		weapon: 0,
@@ -480,11 +623,29 @@ func buildFormulas() *formulasData {
 		weapon: 24,
 		other:  20,
 	}
+	d.tiers.rows[0] = Tier{
+		id:    TierIDBronze,
+		code:  1,
+		title: "Bronze",
+	}
+	d.tiers.rows[1] = Tier{
+		id:    TierIDSilver,
+		code:  2,
+		title: "Silver",
+	}
+	d.tiers.rows[2] = Tier{
+		id:    TierIDGold,
+		code:  7,
+		title: "Gold",
+	}
 	return d
 }
 
 // GetUpgradeSteps: One row per upgrade level, read by level (D-KEYREAD) in `upgradeMultiplier`.
 func GetUpgradeSteps() *UpgradeSteps { return &formulasValues().upgradeSteps }
+
+// GetTiers: The gear tiers; a tier is written by its key in text, never by its code.
+func GetTiers() *Tiers { return &formulasValues().tiers }
 
 var upgradeFlatTable = [11]int64{0, 1, 2, 3, 5, 6, 8, 10, 12, 13, 15}
 
@@ -620,6 +781,29 @@ func ExpText(exp int64, maxExp int64) string {
 		return "MAX"
 	}
 	return rt.FixedText(float64(pct), 2) + "%"
+}
+
+// ExpiryText: The tooltip line of an expiry flag: a `Bool` is written `true` or `false`.
+func ExpiryText(left int64, expired bool) string {
+	return "left=" + strconv.FormatInt(left, 10) + " expired=" + strconv.FormatBool(expired)
+}
+
+// TierText: The tooltip line of a tier: a `ref` into a table is written by its key (`gold`), never by its code (7).
+func TierText(level int64) string {
+	var t1 TierID
+	if level < 10 {
+		t1 = TierIDBronze
+	} else {
+		var t2 TierID
+		if level < 20 {
+			t2 = TierIDSilver
+		} else {
+			t2 = TierIDGold
+		}
+		t1 = t2
+	}
+	t := t1
+	return "level=" + strconv.FormatInt(level, 10) + " tier=" + t.String()
 }
 
 // keyAt_upgradeSteps_weapon reads upgradeSteps.weapon at a key and fails as a missing key does when no entry has it (CODEGEN.md §5.10).
