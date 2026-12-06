@@ -47,7 +47,7 @@ func (r *run) listings(outputs []*output, opt BuildOptions, failed bool) []*outp
 	names := map[string][]listEntry{}
 	for _, o := range outputs {
 		if o.Target == ir.TargetText && o.consumer == "" { // canon.outputs never lists a consumer root (DECISIONS 343)
-			names[o.Package] = append(names[o.Package], listEntry{sum: sumHex(o.Content), path: o.Path})
+			names[o.Package] = append(names[o.Package], listEntry{sum: o.hash(), path: o.Path})
 		}
 	}
 	var out []*output

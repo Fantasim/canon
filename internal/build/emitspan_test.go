@@ -37,23 +37,38 @@ func TestEmitSpanPerDecl(t *testing.T) {
 func TestOutputSHA256(t *testing.T) {
 	fsys := consumerTree()
 	for _, c := range []struct {
-		name string
-		opt  build.BuildOptions
+		name   string
+		fsys   mapFS
+		opt    build.BuildOptions
+		status build.Status
+		prefix string
 	}{
-		{"written", build.BuildOptions{}},
-		{"unchanged", build.BuildOptions{}},
-		{"check", build.BuildOptions{Check: true}},
-		{"only-root", build.BuildOptions{OnlyRoot: "admin"}},
+		{"written", fsys, build.BuildOptions{}, build.StatusWritten, ""},
+		{"unchanged", fsys, build.BuildOptions{}, build.StatusUnchanged, ""},
+		{"check", consumerTree(), build.BuildOptions{Check: true}, build.StatusStale, ""},
+		{"only-root", fsys, build.BuildOptions{OnlyRoot: "admin"}, build.StatusWritten, "@admin/"},
 	} {
-		res := buildTree(t, fsys, c.opt)
+		res := buildTree(t, c.fsys, c.opt)
 		if len(res.Outputs) == 0 {
 			t.Fatalf("%s: no output", c.name)
 		}
 		for _, o := range res.Outputs {
 			sum := sha256.Sum256(o.Content)
-			if o.SHA256 != hex.EncodeToString(sum[:]) {
-				t.Errorf("%s: %s SHA256 %q", c.name, o.Path, o.SHA256)
+			if o.SHA256 != hex.EncodeToString(sum[:]) || o.Status != c.status || !strings.HasPrefix(o.Path, c.prefix) {
+				t.Errorf("%s: %s status %v SHA256 %q", c.name, o.Path, o.Status, o.SHA256)
 			}
+		}
+	}
+}
+
+// CODEGEN.md §2.9, D-OUTSHA: a canon.outputs line carries its file's SHA256, hashed once.
+func TestListingSumIsOutputSHA256(t *testing.T) {
+	fsys := consumerTree()
+	res := buildTree(t, fsys, build.BuildOptions{})
+	list := string(fsys["p/a/canon.outputs"].Data)
+	for _, o := range res.Outputs {
+		if o.Path == "@out/notes/note.txt" && !strings.Contains(list, o.SHA256+"  "+o.Path) {
+			t.Errorf("canon.outputs lacks %s %s:\n%s", o.SHA256, o.Path, list)
 		}
 	}
 }

@@ -173,6 +173,14 @@ type output struct {
 	respell  string // the same file on disk under another spelling its package listed, which takes this one (DECISIONS 357)
 }
 
+// hash is the SHA-256 of o's content, computed on first use and kept (D-OUTSHA).
+func (o *output) hash() string {
+	if o.SHA256 == "" {
+		o.SHA256 = sumHex(o.Content)
+	}
+	return o.SHA256
+}
+
 // emit runs the generator of every emit (each copy in list order, CODEGEN.md §2.8) of the selected packages whose target opt selects, in package then source order, always on p narrowed by ir.CopyOf; after an error, only the views run.
 func (r *run) emit(ctx context.Context, opt BuildOptions, failed bool) ([]*output, error) {
 	var out []*output
@@ -284,7 +292,7 @@ func (r *run) outputs(p *ir.Package, e *ir.Emit, files []ir.File) ([]*output, er
 	return out, nil
 }
 
-// emitSpan locates the out entry e writes, walking p's emit declarations of its target in source order, each consuming its own entries (CODEGEN.md §2.4).
+// emitSpan locates the writing copy's out entry of e, walking p's emit declarations of its target in source order, each consuming its own entries as stage E enumerates them (CODEGEN.md §2.4).
 func (r *run) emitSpan(p *ir.Package, e *ir.Emit) source.Span {
 	i := slices.IndexFunc(r.cps, func(cp *check.Package) bool { return cp.Path == p.Name })
 	if i < 0 {
@@ -294,10 +302,10 @@ func (r *run) emitSpan(p *ir.Package, e *ir.Emit) source.Span {
 	for _, f := range r.cps[i].Files {
 		for _, d := range f.Decls {
 			ed, ok := d.(*syntax.EmitDecl)
-			if !ok || ed.Target == nil || ed.Target.Name != targetWords[e.Target] || ed.Options == nil {
+			if !ok || f.FileKind != syntax.FileSource || ed.Target == nil || ed.Target.Name != targetWords[e.Target] || ed.Options == nil || r.prog.Info.RefusedEmits[ed] {
 				continue
 			}
-			n := outEntries(ed)
+			n := r.outEntries(p, ed)
 			if k < n {
 				return f.Span(outOption(ed, k))
 			}
@@ -307,12 +315,13 @@ func (r *run) emitSpan(p *ir.Package, e *ir.Emit) source.Span {
 	return source.Span{}
 }
 
-// outEntries is the number of copies an emit declaration writes: the entries of a list out, else one.
-func outEntries(ed *syntax.EmitDecl) int {
-	if list, isList := check.EmitOption(ed, check.OptOut).(*syntax.ListLit); isList {
-		return len(list.Elems)
+// outEntries is the number of copies stage E makes of an emit declaration: one per out entry, at least one.
+func (r *run) outEntries(p *ir.Package, ed *syntax.EmitDecl) int {
+	value := check.EmitOption(ed, check.OptOut)
+	if value == nil {
+		return 1
 	}
-	return 1
+	return max(1, len(check.OutTexts(r.s.proj, p.Name, ed.Target.Name, value)))
 }
 
 // copyIndex is the position of e among p's emits of its target in list order (CODEGEN.md §2.1).
