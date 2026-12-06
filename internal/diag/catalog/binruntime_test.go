@@ -256,7 +256,12 @@ func TestParseRefusesABadTSOnlyList(t *testing.T) {
 		{"empty", "()"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := Parse([]byte(doc+"\nthe five TypeScript-only variants "+c.list+" end.\n"), plan)
+			bad := "five TypeScript-only variants " + c.list
+			text := reBinTSOnly.ReplaceAllLiteralString(doc, bad)
+			if text == doc {
+				text = doc + "\nthe " + bad + " end.\n"
+			}
+			_, err := Parse([]byte(text), plan)
 			if !errors.Is(err, errBinTSOnly) {
 				t.Errorf("got %v, want %v", err, errBinTSOnly)
 			}
