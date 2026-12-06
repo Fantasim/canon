@@ -384,7 +384,7 @@ With `n` the file's length:
       first), a multiple of 8 and at most `n`, else `chunkEnd` (offset: the entry); then the last
       end (`H` when there is no chunk) equals `n`, else `trailing` (offset: that end);
     - **key column**: key `i` in row order: a `String` key's `keyEnd` at least the previous one
-      (0 for the first), else `keyEnd` (offset: the `keyEnd`), then its bytes UTF-8, else `keyText`
+      (0 for the first) and its bytes ending at most at `H − 8`, else `keyEnd` (offset: the `keyEnd`), then its bytes UTF-8, else `keyText`
       (offset: its first byte); an integer key within its key type, an enum key below its member
       count, a code within its code type, else `keyRange` (offset: the key); then a code held by a
       member of the id block, else `keyCode` (offset: the key); then the padding;

@@ -118,7 +118,7 @@ one position type; JSON sources get their own syntax tree (`jsonsrc`) because bo
 | `i18n` | key catalogue, translation files, fallback, `i18n stub`/`status` | I18N.md | check |
 | `api/vm` (package `vm`) | view-model Go structs, generated from `spec/viewmodel.schema.json`; `ViewModel.Decode` targets them (API.md §5.4) | VIEWMODEL.md, viewmodel.schema.json | — |
 | `views` | view resolution (groups, controls, labels, `when`/`show`, usage, search index) shared by `gen/view` and `Evaluate` | VIEWMODEL.md, MOCKUP-GAPS | check, eval, i18n, api/vm |
-| `gen/cpp/runtime` | package `cppruntime`: the texts of `canon_runtime.h` and `canon_runtime_json.h` and their identifier set (DECISIONS 389) | CODEGEN.md §2.3, §7.4, §7.5, §7.9 | — |
+| `gen/cpp/runtime` | package `cppruntime`: the texts of `canon_runtime.h`, `canon_runtime_json.h` and `canon_runtime_bin.h` and their identifier set (DECISIONS 389, 626) | CODEGEN.md §2.3, §7.4, §7.5, §7.5a, §7.9 | — |
 | `ir` | target-neutral emit IR (§4.5 of this plan), fingerprint, emit validation (stage E), portable-subset check (`E9xxx`) | §4.5, FINGERPRINT.md, CODEGEN.md (what the IR must carry) | check, verify, value, types, project, wire (E8102, DECISIONS 283), gen/cpp/runtime (DECISIONS 389) |
 | `conform` | conformance vector selection and expected results | CONFORMANCE.md | ir, eval |
 | `binwire` | the binary data encoding `canon-bin/1`: bit plan, encoder, checked reference decoder and verdict, canonical dump, golden listing, marker, limits | BINARY.md | ir, value, types, wire |
