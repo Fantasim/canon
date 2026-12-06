@@ -35,9 +35,9 @@ func params(t ir.TypeRef, names ...string) []*ir.Param {
 	return out
 }
 
-// build turns a spec into the IR of stage E (CONFORMANCE.md §6.5: a result or a code).
+// build turns a spec into the IR of stage E (CONFORMANCE.md §6.5: a result or a code), in shop.canon: a split fn's pure function names its source (CODEGEN.md §5.10, T3).
 func (f fnSpec) build() *ir.ExportFn {
-	fn := &ir.ExportFn{Name: f.name, Kind: ir.FnTranslated, Params: f.params, Result: f.result, Body: f.body}
+	fn := &ir.ExportFn{Name: f.name, File: shopFile, Kind: ir.FnTranslated, Params: f.params, Result: f.result, Body: f.body}
 	for i, v := range f.vectors {
 		var code diag.Code
 		if i < len(f.codes) {

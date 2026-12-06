@@ -67,7 +67,6 @@ class D;
 class W;
 class Kept;
 
-inline std::optional<int64_t> Odur(int64_t k);
 inline D Dd(int64_t n);
 inline W Ww(int64_t n);
 inline std::optional<int64_t> Pick(std::optional<int64_t> x, std::optional<std::string_view> s, int64_t n);
@@ -141,13 +140,24 @@ inline int64_t Kept_bound(std::optional<int64_t> n, int64_t z) {
     return 0;
 }
 
+// Translated from s/s.canon (s.odur). The public function and the
+// conformance test both call it, so the test checks the code that runs.
+inline std::optional<int64_t> odur(int64_t k) {
+    if (k > 0) {
+        const std::optional<int64_t> t1 = std::optional<int64_t>();
+        return t1 ? std::optional<int64_t>(canon::CheckIntWidth(*t1, -9223372036854, 9223372036854)) : std::optional<int64_t>(t1);
+    }
+    const std::optional<int64_t> t2 = std::optional<int64_t>(canon::MulInt(1, k));
+    return t2 ? std::optional<int64_t>(canon::CheckIntWidth(*t2, -9223372036854, 9223372036854)) : std::optional<int64_t>(t2);
+}
+
 inline Tg copyT(int64_t h_t_x, std::optional<std::string_view> h_t_tag, std::string_view h_t_nm);
 
 inline std::optional<Tg> copyO(bool h_o, std::optional<int64_t> h_o_x, std::optional<std::string_view> h_o_tag, std::optional<std::string_view> h_o_nm);
 
 inline H copyH(int64_t h_t_x, std::optional<std::string_view> h_t_tag, std::string_view h_t_nm, bool h_o, std::optional<int64_t> h_o_x, std::optional<std::string_view> h_o_tag, std::optional<std::string_view> h_o_nm);
 
-// Translated from s/s.canon (s.power). The method and the
+// Translated from s/s.canon (s.power). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline int64_t power(int64_t i_stats_atk, std::optional<int64_t> i_bonus_atk, const std::vector<int8_t>& i_counts, std::string_view i_name, int64_t i_heavy, int64_t n) {
     int64_t t = canon::AddInt(canon::AddInt(canon::AddInt(canon::AddInt(i_stats_atk, i_bonus_atk ? (*i_bonus_atk) : 0), i_heavy), static_cast<int64_t>(i_counts.size())), n);
@@ -157,7 +167,7 @@ inline int64_t power(int64_t i_stats_atk, std::optional<int64_t> i_bonus_atk, co
     return canon::AddInt(t, static_cast<int64_t>(canon::At(i_counts, 0)));
 }
 
-// Translated from s/s.canon (s.opt). The method and the
+// Translated from s/s.canon (s.opt). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline int64_t opt(bool q, std::optional<int64_t> q_atk, int64_t n) {
     if (q) {
@@ -166,7 +176,7 @@ inline int64_t opt(bool q, std::optional<int64_t> q_atk, int64_t n) {
     return q_atk ? (*q_atk) : n;
 }
 
-// Translated from s/s.canon (s.side). The method and the
+// Translated from s/s.canon (s.side). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline int64_t side(ShapeKind v, std::optional<int64_t> v_box_side, int64_t n) {
     if (v == ShapeKind::dot) {
@@ -186,7 +196,7 @@ inline int64_t side(ShapeKind v, std::optional<int64_t> v_box_side, int64_t n) {
     }
 }
 
-// Translated from s/s.canon (s.boxTone). The method and the
+// Translated from s/s.canon (s.boxTone). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline int64_t boxTone(ShapeKind v, std::optional<Tone> v_box_tone, int64_t n) {
     switch (v) {
@@ -203,7 +213,7 @@ inline int64_t boxTone(ShapeKind v, std::optional<Tone> v_box_tone, int64_t n) {
     }
 }
 
-// Translated from s/s.canon (s.shaped). The method and the
+// Translated from s/s.canon (s.shaped). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline int64_t shaped(ShapeKind h_shape, std::optional<int64_t> h_shape_box_side, int64_t n) {
     switch (h_shape) {
@@ -220,7 +230,7 @@ inline int64_t shaped(ShapeKind h_shape, std::optional<int64_t> h_shape_box_side
     }
 }
 
-// Translated from s/s.canon (s.deep). The method and the
+// Translated from s/s.canon (s.deep). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline int64_t deep(bool h_item, std::optional<int64_t> h_item_stats_atk, int64_t n) {
     if (!h_item) {
@@ -229,7 +239,7 @@ inline int64_t deep(bool h_item, std::optional<int64_t> h_item_stats_atk, int64_
     return canon::AddInt(*h_item_stats_atk, n);
 }
 
-// Translated from s/s.canon (s.badged). The method and the
+// Translated from s/s.canon (s.badged). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline int64_t badged(int64_t b_level, std::string_view b_note, int64_t n) {
     if (b_note == "x") {
@@ -590,13 +600,13 @@ inline View Item_seen(int64_t stats_atk, float stats_speed, int64_t stats_wait, 
     return detail::SMake::View(t1, t2, "plain", std::optional<int64_t>(k), 0.5f, std::nullopt);
 }
 
-// Translated from s/s.canon (s.copyT). The method and the
+// Translated from s/s.canon (s.copyT). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline Tg copyT(int64_t h_t_x, std::optional<std::string_view> h_t_tag, std::string_view h_t_nm) {
     return detail::SMake::Tg(h_t_x, std::optional<std::string>(h_t_tag), std::string(h_t_nm));
 }
 
-// Translated from s/s.canon (s.copyO). The method and the
+// Translated from s/s.canon (s.copyO). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline std::optional<Tg> copyO(bool h_o, std::optional<int64_t> h_o_x, std::optional<std::string_view> h_o_tag, std::optional<std::string_view> h_o_nm) {
     if (h_o) {
@@ -605,7 +615,7 @@ inline std::optional<Tg> copyO(bool h_o, std::optional<int64_t> h_o_x, std::opti
     return std::optional<Tg>();
 }
 
-// Translated from s/s.canon (s.copyH). The method and the
+// Translated from s/s.canon (s.copyH). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline H copyH(int64_t h_t_x, std::optional<std::string_view> h_t_tag, std::string_view h_t_nm, bool h_o, std::optional<int64_t> h_o_x, std::optional<std::string_view> h_o_tag, std::optional<std::string_view> h_o_nm) {
     const Tg t1 = detail::SMake::Tg(h_t_x, std::optional<std::string>(h_t_tag), std::string(h_t_nm));
@@ -613,7 +623,7 @@ inline H copyH(int64_t h_t_x, std::optional<std::string_view> h_t_tag, std::stri
     return detail::SMake::H(t1, t2);
 }
 
-// Translated from s/s.canon (s.shown). The method and the
+// Translated from s/s.canon (s.shown). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline View shown(int64_t i_stats_atk, float i_stats_speed, int64_t i_stats_wait, bool i_bonus, std::optional<int64_t> i_bonus_atk, std::optional<float> i_bonus_speed, std::optional<int64_t> i_bonus_wait, int64_t n) {
     const Stats t1 = detail::SMake::Stats(static_cast<int16_t>(i_stats_atk), i_stats_speed, std::chrono::milliseconds(i_stats_wait));
@@ -623,7 +633,7 @@ inline View shown(int64_t i_stats_atk, float i_stats_speed, int64_t i_stats_wait
     return detail::SMake::View(t1, t2, "plain", std::optional<int64_t>(n), 0.5f, std::optional<std::chrono::milliseconds>(t4));
 }
 
-// Translated from s/s.canon (s.picked). The method and the
+// Translated from s/s.canon (s.picked). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline View picked(int64_t i_stats_atk, float i_stats_speed, int64_t i_stats_wait, bool i_bonus, std::optional<int64_t> i_bonus_atk, std::optional<float> i_bonus_speed, std::optional<int64_t> i_bonus_wait, int64_t n) {
     if (n > 0) {
@@ -637,7 +647,7 @@ inline View picked(int64_t i_stats_atk, float i_stats_speed, int64_t i_stats_wai
     return detail::SMake::View(t4, t5, "plain", std::optional<int64_t>(), 0.5f, std::nullopt);
 }
 
-// Translated from s/s.canon (s.maybe). The method and the
+// Translated from s/s.canon (s.maybe). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline std::optional<Stats> maybe(bool i_bonus, std::optional<int64_t> i_bonus_atk, std::optional<float> i_bonus_speed, std::optional<int64_t> i_bonus_wait, int64_t n) {
     if (n > 1) {
@@ -659,13 +669,8 @@ inline int64_t Item::Plus(const Item& o, int64_t n) const { return detail::Item_
 inline View Item::Seen(int64_t k) const { return detail::Item_seen(stats_.GetAtk(), stats_.GetSpeed(), stats_.GetWait().count(), static_cast<bool>(bonus_), [&]() -> std::optional<int64_t> { const auto& s0 = bonus_; if (!s0) return std::nullopt; return s0->GetAtk(); }(), [&]() -> std::optional<float> { const auto& s0 = bonus_; if (!s0) return std::nullopt; return s0->GetSpeed(); }(), [&]() -> std::optional<int64_t> { const auto& s0 = bonus_; if (!s0) return std::nullopt; return s0->GetWait().count(); }(), k); }
 
 /// An optional Duration result of a package fn.
-inline std::optional<int64_t> Odur(int64_t k) {
-    if (k > 0) {
-        const std::optional<int64_t> t1 = std::optional<int64_t>();
-        return t1 ? std::optional<int64_t>(canon::CheckIntWidth(*t1, -9223372036854, 9223372036854)) : std::optional<int64_t>(t1);
-    }
-    const std::optional<int64_t> t2 = std::optional<int64_t>(canon::MulInt(1, k));
-    return t2 ? std::optional<int64_t>(canon::CheckIntWidth(*t2, -9223372036854, 9223372036854)) : std::optional<int64_t>(t2);
+inline std::optional<std::chrono::milliseconds> Odur(int64_t k) {
+    return std::optional<std::chrono::milliseconds>(detail::odur(k));
 }
 
 /// A copy of a record path holding an optional String.

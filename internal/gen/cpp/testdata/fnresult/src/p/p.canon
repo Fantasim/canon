@@ -1,0 +1,59 @@
+/// A package fn returns its declared result type whatever its class: DECISIONS 644.
+package p
+
+/// A UInt8 lookup over 8,192 cells.
+export fn fU8(x: Int(0..=8191)) -> UInt8 { return x % 256 }
+
+/// A UInt8 translation over 8,193 cells.
+export fn gU8(x: Int(0..=8192)) -> UInt8 { return x % 256 }
+
+/// An Int8? lookup over 8,192 cells.
+export fn fI8(x: Int(0..=8191)) -> Int8? {
+  if x > 100 {
+    return none
+  }
+  return x
+}
+
+/// An Int8? translation over 8,193 cells.
+export fn gI8(x: Int(0..=8192)) -> Int8? {
+  if x > 100 {
+    return none
+  }
+  return x
+}
+
+/// A Duration lookup over 8,192 cells.
+export fn fDur(x: Int(0..=8191)) -> Duration { return 1ms * x }
+
+/// A Duration translation over 8,193 cells.
+export fn gDur(x: Int(0..=8192)) -> Duration { return 1ms * x }
+
+/// An Int32 lookup over 8,192 cells.
+export fn fI32(x: Int(0..=8191)) -> Int32 { return x }
+
+/// An Int32 translation over 8,193 cells.
+export fn gI32(x: Int(0..=8192)) -> Int32 { return x }
+
+/// A lookup with a sized parameter, over 32 × 256 cells.
+export fn fPair(x: Int(0..=31), y: UInt8) -> UInt8 { return (x + y) % 256 }
+
+/// A translation with a sized parameter, over 33 × 256 cells.
+export fn gPair(x: Int(0..=32), y: UInt8) -> UInt8 { return (x + y) % 256 }
+
+/// A translation with a UInt16 and an Int8 parameter.
+export fn wide(x: UInt16, y: Int8) -> UInt16 { return x + y }
+
+/// Calls a: its pure function, at the pure type.
+export fn b(x: Int) -> Int { return a(x) + 1 }
+
+/// A translated UInt8 result another translated body calls.
+export fn a(x: Int) -> UInt8 { return x % 256 }
+
+/// Calls c, declared after it: its pure function, in milliseconds.
+export fn d(x: Int) -> Duration { return c(x) + 1ms }
+
+/// A translated Duration result another translated body calls.
+export fn c(x: Int) -> Duration { return 1ms * x }
+
+emit cpp { out: "@out/cpp/p", namespace: "fr::p", mode: baked }

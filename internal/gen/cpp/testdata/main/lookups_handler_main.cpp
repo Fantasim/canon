@@ -59,7 +59,7 @@ int main() {
     Show("bonus(nope)", Int(Bonus("nope")));
     Show("bonusPlus(nope)", Int(BonusPlus("nope")));
     Show("nameAt(nope)", "\"" + NameAt("nope") + "\"");
-    Show("waitAt(nope)", Int(WaitAt("nope")));
+    Show("waitAt(nope)", Int(WaitAt("nope").count()));
     Show("ratioAt(nope)", std::to_string(RatioAt("nope")));
     Show("scaleAt(nope)", std::to_string(ScaleAt("nope")));
     Show("tierAt(nope)", std::string(ToName(TierAt("nope"))));

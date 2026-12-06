@@ -103,7 +103,7 @@ func (g *gen) publicMethod(owner string, fields []*ir.Field, fn *ir.ExportFn, na
 	return fmt.Sprintf(methodFormat, g.storage(fn.Result), name, params, body)
 }
 
-// publicCall is a public function's parameter list and the value it returns: the pure function pure called on the reads of self (fields) and of the structured parameters, then the other parameters converted.
+// publicCall is a public function's parameter list and the value it returns: the pure function pure called on the reads of self (fields) and of the structured parameters, then the other parameters converted, or passed as they are when the public function takes the pure types (takesPure).
 func (g *gen) publicCall(fields []*ir.Field, fn *ir.ExportFn, pure string) (params, result string) {
 	var decls, args []string
 	for _, r := range fn.Reads {
@@ -113,10 +113,16 @@ func (g *gen) publicCall(fields []*ir.Field, fn *ir.ExportFn, pure string) (para
 			args = append(args, g.readExpr(fields, r))
 		}
 	}
+	whole := g.takesPure(fn)
 	for _, p := range fn.Params {
-		decls = append(decls, g.publicParam(p.Type)+space+g.fnParam(p.Name))
-		if !ir.Structured(p.Type) {
-			args = append(args, toPure(p.Type, g.fnParam(p.Name)))
+		name := g.fnParam(p.Name)
+		switch {
+		case whole:
+			decls, args = append(decls, g.pureType(p.Type)+space+name), append(args, name)
+		case ir.Structured(p.Type):
+			decls = append(decls, g.publicParam(p.Type)+space+name)
+		default:
+			decls, args = append(decls, g.publicParam(p.Type)+space+name), append(args, toPure(p.Type, name))
 		}
 	}
 	call := fmt.Sprintf(helperFormat, pure, strings.Join(args, listSep))

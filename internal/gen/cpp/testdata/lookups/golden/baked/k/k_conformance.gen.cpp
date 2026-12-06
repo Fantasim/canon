@@ -1244,7 +1244,7 @@ int RunKConformance() {
     }
     for (const WaitAtVector& v : kWaitAt) {
         g_code = std::string_view();
-        const int64_t got = ::lk::k::WaitAt(std::string_view(v.k.p, v.k.n));
+        const int64_t got = ::lk::k::detail::waitAt(std::string_view(v.k.p, v.k.n));
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "k: waitAt(k=%.*s) = %lld [%.*s], canon says %lld [%s]\n",

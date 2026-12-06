@@ -105,7 +105,6 @@ inline bool HasOpt(std::string_view x);
 inline bool HasNote(std::string_view x);
 inline int64_t Bonus(std::string_view k);
 inline std::string NameAt(std::string_view k);
-inline int64_t WaitAt(std::string_view k);
 inline float RatioAt(std::string_view k);
 inline double ScaleAt(std::string_view k);
 inline Tier TierAt(std::string_view k);
@@ -161,6 +160,12 @@ int64_t keyAt_extra(std::string_view k);
 // conformance test both call it, so the test checks the code that runs.
 inline int64_t Item_price(int64_t base, std::string_view k) {
     return canon::AddInt(base, detail::keyAt_rates_bonus(k));
+}
+
+// Translated from k/k.canon (k.waitAt). The public function and the
+// conformance test both call it, so the test checks the code that runs.
+inline int64_t waitAt(std::string_view k) {
+    return canon::CheckIntWidth(detail::keyAt_rates_wait(k), -9223372036854, 9223372036854);
 }
 }  // namespace detail
 
@@ -708,8 +713,8 @@ inline std::string NameAt(std::string_view k) {
 }
 
 /// Duration.
-inline int64_t WaitAt(std::string_view k) {
-    return canon::CheckIntWidth(detail::keyAt_rates_wait(k), -9223372036854, 9223372036854);
+inline std::chrono::milliseconds WaitAt(std::string_view k) {
+    return std::chrono::milliseconds(detail::waitAt(k));
 }
 
 /// Float32.

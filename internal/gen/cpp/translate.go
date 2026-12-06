@@ -339,7 +339,7 @@ func atWidth(t ir.TypeRef, v string) string {
 	return v
 }
 
-// callFn calls a package-level translated fn, or a baked lookup converted to the pure type; a method call is not emitted yet.
+// callFn calls a package-level translated fn (a split one's pure function), or a baked lookup converted to the pure type; a method call is not emitted yet.
 func (t *tr) callFn(x *ir.CallFn, b *block) string {
 	stored := x.Fn != nil && x.Fn.Kind == ir.FnLookup && t.g.baked() && slices.Contains(t.g.p.Fns, x.Fn)
 	if !stored && (x.Fn == nil || x.Fn.Kind != ir.FnTranslated || !slices.Contains(t.g.pkgFns, x.Fn)) {
@@ -356,7 +356,7 @@ func (t *tr) callFn(x *ir.CallFn, b *block) string {
 	for i := range args {
 		args[i] = unparen(args[i])
 	}
-	call := fmt.Sprintf(helperFormat, t.g.pl.FnName(x.Fn), strings.Join(args, listSep))
+	call := fmt.Sprintf(helperFormat, t.g.calleeName(x.Fn), strings.Join(args, listSep))
 	if !stored {
 		return call
 	}

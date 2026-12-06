@@ -38,7 +38,7 @@ func (g *gen) detailDecls() {
 		for _, fn := range g.p.Fns {
 			leave := g.enter(fn.Name)
 			switch {
-			case g.pl.SplitPureName(fn) != "": // no translated body calls a fn taking a record (CONFORMANCE.md §2.2)
+			case g.pl.SplitPureName(fn) != "": // its pure function is declared in detail (splitProtos)
 			case fn.Kind == ir.FnTranslated:
 				g.h.printf(protoFormat, g.pureSignature(g.pl.FnName(fn), fn))
 			case g.pl.Constexpr(fn):
@@ -70,7 +70,7 @@ func (g *gen) detailDecls() {
 	g.h.blank()
 }
 
-// packageFns are the package-level export fns in declaration order: a translated one public and pure at once, a baked stored one constexpr in the header or declared here and defined in the source (CODEGEN.md §5.10, decision 293).
+// packageFns are the package-level export fns in declaration order: a translated one public and pure at once unless split, a baked stored one constexpr in the header or declared here and defined in the source (CODEGEN.md §5.10, decision 293).
 func (g *gen) packageFns() {
 	for _, fn := range g.p.Fns {
 		leave := g.enter(fn.Name)

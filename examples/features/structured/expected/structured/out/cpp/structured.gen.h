@@ -71,7 +71,7 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Stats& out);
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Item& out);
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, View& out);
 
-// Translated from features/structured/structured.canon (features.structured.power). The method and the
+// Translated from features/structured/structured.canon (features.structured.power). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline int64_t power(int64_t i_stats_atk, std::optional<int64_t> i_bonus_atk, bool i_heavy, int64_t n) {
     const int64_t extra = i_bonus_atk ? (*i_bonus_atk) : 0;
@@ -80,7 +80,7 @@ inline int64_t power(int64_t i_stats_atk, std::optional<int64_t> i_bonus_atk, bo
     return canon::AddInt(t1, t2);
 }
 
-// Translated from features/structured/structured.canon (features.structured.sizeOf). The method and the
+// Translated from features/structured/structured.canon (features.structured.sizeOf). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline int64_t sizeOf(ShapeKind v, std::optional<int64_t> v_box_side, std::optional<int64_t> v_ring_radius, int64_t n) {
     switch (v) {
@@ -278,7 +278,7 @@ struct StructuredMake {
 
 namespace detail {
 
-// Translated from features/structured/structured.canon (features.structured.summary). The method and the
+// Translated from features/structured/structured.canon (features.structured.summary). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline View summary(int64_t i_stats_atk, float i_stats_speed, bool i_bonus, std::optional<int64_t> i_bonus_atk, std::optional<float> i_bonus_speed, int64_t level) {
     const Stats t1 = detail::StructuredMake::Stats(static_cast<int16_t>(i_stats_atk), i_stats_speed);
@@ -286,7 +286,7 @@ inline View summary(int64_t i_stats_atk, float i_stats_speed, bool i_bonus, std:
     return detail::StructuredMake::View(t1, t2, "plain", std::optional<int64_t>(level));
 }
 
-// Translated from features/structured/structured.canon (features.structured.maybe). The method and the
+// Translated from features/structured/structured.canon (features.structured.maybe). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline std::optional<Stats> maybe(bool i_bonus, std::optional<int64_t> i_bonus_atk, std::optional<float> i_bonus_speed, int64_t n) {
     if (n > 1) {

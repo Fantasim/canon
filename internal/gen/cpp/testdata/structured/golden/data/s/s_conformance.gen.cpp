@@ -2079,7 +2079,7 @@ int RunSConformance() {
     }
     for (const OdurVector& v : kOdur) {
         g_code = std::string_view();
-        const std::optional<int64_t> got = ::st::s::Odur(v.k);
+        const std::optional<int64_t> got = ::st::s::detail::odur(v.k);
         if (g_code != std::string_view(v.code)) {
             std::fprintf(stderr,
                          "s: odur(k=%lld) [%.*s], canon says [%s]\n",

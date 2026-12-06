@@ -104,7 +104,7 @@ struct FormulasMake;
 int64_t keyAt_upgradeSteps_weapon(int64_t k);
 int64_t keyAt_upgradeSteps_other(int64_t k);
 
-// Translated from features/formulas/gear.canon (features.formulas.attackAfter). The method and the
+// Translated from features/formulas/gear.canon (features.formulas.attackAfter). The public function and the
 // conformance test both call it, so the test checks the code that runs.
 inline int64_t attackAfter(Slot g_slot, int64_t g_upgrade, Rarity g_rarity, int64_t g_ascension, int64_t g_flags, int64_t base) {
     base = canon::CheckIntRange(base, 0, 1000000);

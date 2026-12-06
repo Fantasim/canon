@@ -59,14 +59,28 @@ func structuredSignals(n ir.PExpr) bool {
 
 // callsPackageFn reports a translated body calling a package-level fn: it then needs prototypes.
 func (g *gen) callsPackageFn() bool {
-	bodies := make([]ir.PExpr, 0, len(g.pkgFns)+len(g.methods))
+	return slices.ContainsFunc(g.bodies(), func(n ir.PExpr) bool { return anyNode(n, g.isPackageCall) })
+}
+
+// called reports a translated body calling fn.
+func (g *gen) called(fn *ir.ExportFn) bool {
+	calls := func(n ir.PExpr) bool {
+		c, ok := n.(*ir.CallFn)
+		return ok && c.Fn == fn
+	}
+	return slices.ContainsFunc(g.bodies(), func(n ir.PExpr) bool { return anyNode(n, calls) })
+}
+
+// bodies are the translated bodies this emit writes, the package fns' then the methods'.
+func (g *gen) bodies() []ir.PExpr {
+	out := make([]ir.PExpr, 0, len(g.pkgFns)+len(g.methods))
 	for _, fn := range g.pkgFns {
-		bodies = append(bodies, fn.Body)
+		out = append(out, fn.Body)
 	}
 	for _, m := range g.methods {
-		bodies = append(bodies, m.fn.Body)
+		out = append(out, m.fn.Body)
 	}
-	return slices.ContainsFunc(bodies, func(n ir.PExpr) bool { return anyNode(n, g.isPackageCall) })
+	return out
 }
 
 func (g *gen) isPackageCall(n ir.PExpr) bool {

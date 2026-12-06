@@ -241,8 +241,6 @@ inline int64_t Mix(int64_t a, int64_t b, int64_t c, int64_t d);
 inline std::string Label(Tone t, int64_t n);
 inline std::string NulLabel(int64_t n);
 inline double Ratio(double a, double b);
-inline int64_t Grow(int64_t x);
-inline int64_t Half(int64_t d);
 inline int64_t Pick(bool flag, int64_t a, int64_t b);
 inline bool Safe(int64_t a, int64_t b);
 inline int64_t Around(int64_t x);
@@ -319,6 +317,20 @@ inline std::string Item_noteOr(std::optional<std::string_view> note, std::string
 // conformance test both call it, so the test checks the code that runs.
 inline std::string Node_nextLabel(std::optional<std::string_view> next_label, std::string_view s) {
     return next_label ? std::string(*next_label) : std::string(s);
+}
+
+// Translated from demo/shop/shop.canon (demo.shop.grow). The public function and the
+// conformance test both call it, so the test checks the code that runs.
+inline int64_t grow(int64_t x) {
+    x = canon::CheckIntWidth(x, -128, 127);
+    return canon::CheckIntWidth(canon::MulInt(x, 2), -128, 127);
+}
+
+// Translated from demo/shop/shop.canon (demo.shop.half). The public function and the
+// conformance test both call it, so the test checks the code that runs.
+inline int64_t half(int64_t d) {
+    d = canon::CheckIntWidth(d, -9223372036854, 9223372036854);
+    return canon::CheckIntWidth(canon::DivInt(d, 2), -9223372036854, 9223372036854);
 }
 }  // namespace detail
 
@@ -779,14 +791,12 @@ inline double Ratio(double a, double b) {
     return canon::DivFloat(a, b);
 }
 
-inline int64_t Grow(int64_t x) {
-    x = canon::CheckIntWidth(x, -128, 127);
-    return canon::CheckIntWidth(canon::MulInt(x, 2), -128, 127);
+inline int8_t Grow(int64_t x) {
+    return static_cast<int8_t>(detail::grow(x));
 }
 
-inline int64_t Half(int64_t d) {
-    d = canon::CheckIntWidth(d, -9223372036854, 9223372036854);
-    return canon::CheckIntWidth(canon::DivInt(d, 2), -9223372036854, 9223372036854);
+inline std::chrono::milliseconds Half(int64_t d) {
+    return std::chrono::milliseconds(detail::half(d));
 }
 
 inline int64_t Pick(bool flag, int64_t a, int64_t b) {

@@ -526,7 +526,7 @@ int RunShopConformance() {
     }
     for (const GrowVector& v : kGrow) {
         g_code = std::string_view();
-        const int64_t got = ::demo::shop::Grow(v.x);
+        const int64_t got = ::demo::shop::detail::grow(v.x);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: grow(x=%lld) = %lld [%.*s], canon says %lld [%s]\n",
@@ -537,7 +537,7 @@ int RunShopConformance() {
     }
     for (const HalfVector& v : kHalf) {
         g_code = std::string_view();
-        const int64_t got = ::demo::shop::Half(v.d);
+        const int64_t got = ::demo::shop::detail::half(v.d);
         if (g_code != std::string_view(v.code) || (v.code[0] == '\0' && got != v.want)) {
             std::fprintf(stderr,
                          "demo.shop: half(d=%lld) = %lld [%.*s], canon says %lld [%s]\n",
