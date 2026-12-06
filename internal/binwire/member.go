@@ -1,0 +1,240 @@
+package binwire
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
+)
+
+// scope is what a type argument reads where a value stands, as the verifier's env (internal/verify/env.go): the
+// record whose fields an `ArgField` source reads, the arguments of the enclosing application an `ArgParam` source
+// names, and the enclosing dependent map's key an `ArgKey` source reads.
+type scope struct {
+	rec    *value.Record
+	params []value.Value
+	key    value.Value
+}
+
+// dependent is a dependent value: the uvarint of its discriminant's member ordinal, then the value as the type of that member's arm, one level below (BINARY.md §4.11). The member is computed as internal/verify/dependent.go `selected` computes it, never guessed from the value; a `never` arm admits only none, written as absence.
+func (e *encoder) dependent(t *ir.TypeRef, v value.Value) error {
+	d, ok := t.Named.(*ir.Dependent)
+	if !ok || d.Disc == nil || d.DiscParam < 0 || d.DiscParam >= len(t.Args) {
+		return mismatch(t, v)
+	}
+	args, err := e.args(t.Args)
+	if err != nil {
+		return err
+	}
+	m, arm, err := e.member(d, args, v)
+	if err != nil {
+		return err
+	}
+	e.uvarint(m)
+	outer := e.sc
+	e.sc = scope{params: args}
+	defer func() { e.sc = outer }()
+	return e.child(arm, v, step{index: noIndex})
+}
+
+// member is the discriminant member d's arguments select and its arm's type, which must fit v: the value at d's discriminant path from argument d.DiscParam, a member's ordinal or a Bool's 0 or 1 (TYPES.md §11.2).
+func (e *encoder) member(d *ir.Dependent, args []value.Value, v value.Value) (uint64, *ir.TypeRef, error) {
+	disc, err := e.follow(args[d.DiscParam], d.DiscPath)
+	if err != nil {
+		return e.dryArm(d, v, err)
+	}
+	m, ok := value.ArmIndex(disc)
+	if !ok || m < 0 || m >= len(d.ByMember) || d.ByMember[m] < 0 || d.ByMember[m] >= len(d.Branches) {
+		return 0, nil, fmt.Errorf(fmtAt, ErrInternal, whyMember)
+	}
+	arm := &d.Branches[d.ByMember[m]].Type
+	if !fits(arm, v) {
+		return 0, nil, fmt.Errorf(fmtAt, ErrInternal, whyArm)
+	}
+	return uint64(m), arm, nil
+}
+
+// dryArm is, for Limits only, which has no package to resolve a ref, the first arm whose type fits v: the walk
+// measures counts and depth and writes no tag. Encode returns err.
+func (e *encoder) dryArm(d *ir.Dependent, v value.Value, err error) (uint64, *ir.TypeRef, error) {
+	if !e.dry {
+		return 0, nil, err
+	}
+	for m, b := range d.ByMember {
+		if b >= 0 && b < len(d.Branches) && fits(&d.Branches[b].Type, v) {
+			return uint64(m), &d.Branches[b].Type, nil
+		}
+	}
+	return 0, nil, err
+}
+
+// args are the values the sources read in the current scope (TYPES.md §11.1); a source that reads none, which computes Never, leaves only a none value to write, which no caller of args reaches.
+func (e *encoder) args(srcs []*ir.Source) ([]value.Value, error) {
+	if len(srcs) == 0 {
+		return nil, nil
+	}
+	out := make([]value.Value, len(srcs))
+	for i, s := range srcs {
+		v, err := e.arg(s)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = v
+	}
+	return out, nil
+}
+
+// arg is the value source s reads: down its wire path from the holding record, from an argument of the enclosing
+// application, or from the enclosing dependent map's key.
+func (e *encoder) arg(s *ir.Source) (value.Value, error) {
+	var base value.Value
+	switch s.From {
+	case types.ArgField:
+		if e.sc.rec != nil {
+			base = e.sc.rec
+		}
+	case types.ArgParam:
+		if s.Param >= 0 && s.Param < len(e.sc.params) {
+			base = e.sc.params[s.Param]
+		}
+	case types.ArgKey:
+		base = e.sc.key
+	}
+	if base == nil {
+		return nil, fmt.Errorf(fmtAt, ErrInternal, whyMember)
+	}
+	return e.follow(base, s.WirePath)
+}
+
+// follow reads v down the wire path segs through records and refs, a ref resolved to the entry it names through Pkg.Entry (BINARY.md §4.11); a ref the package cannot resolve is ErrInternal, never a guessed arm.
+func (e *encoder) follow(v value.Value, segs []string) (value.Value, error) {
+	for len(segs) > 0 {
+		r, err := e.deref(v)
+		if err != nil {
+			return nil, err
+		}
+		f := wireField(r.T, segs)
+		if f == nil || f.Index >= len(r.Fields) {
+			return nil, fmt.Errorf(fmtAt, ErrInternal, whyMember)
+		}
+		v, segs = r.Fields[f.Index], segs[len(f.WirePath):]
+	}
+	if isNone(v) {
+		return nil, fmt.Errorf(fmtAt, ErrInternal, whyMember)
+	}
+	return v, nil
+}
+
+// deref is the record v is, or the entry the ref v names.
+func (e *encoder) deref(v value.Value) (*value.Record, error) {
+	switch x := v.(type) {
+	case *value.Record:
+		return x, nil
+	case *value.Ref:
+		if e.pkg == nil || e.pkg.Entry == nil {
+			return nil, fmt.Errorf(fmtAt, ErrInternal, whyEntry)
+		}
+		if r := e.pkg.Entry(x); r != nil {
+			return r, nil
+		}
+		return nil, fmt.Errorf(fmtAt, ErrInternal, whyEntry)
+	}
+	return nil, fmt.Errorf(fmtAt, ErrInternal, whyMember)
+}
+
+// wireField is the field of a record of type t whose wire path starts segs; nil for none.
+func wireField(t types.Type, segs []string) *types.Field {
+	for _, f := range recordFields(t) {
+		if n := len(f.WirePath); !f.Inline && f.Pairs == nil && n > 0 && n <= len(segs) && slices.Equal(f.WirePath, segs[:n]) {
+			return f
+		}
+	}
+	return nil
+}
+
+// recordFields are the fields of a record, applied record or case type.
+func recordFields(t types.Type) []*types.Field {
+	if t == nil {
+		return nil
+	}
+	switch d := t.Base().(type) {
+	case *types.RecordType:
+		return d.Fields
+	case *types.AppliedRecord:
+		return d.Rec.Fields
+	case *types.CaseType:
+		return d.Fields
+	}
+	return nil
+}
+
+// fitters is fits's check of a non-none value per kind of its type; nil for a kind no arm is.
+var fitters [types.Error + 1]func(*ir.TypeRef, value.Value) bool
+
+func init() {
+	fitters[types.Bool], fitters[types.Int] = isA[*value.Bool], fitsInt
+	fitters[types.Float], fitters[types.String] = isA[*value.Float], isA[*value.Str]
+	fitters[types.Duration], fitters[types.Enum] = isA[*value.Dur], fitsEnum
+	fitters[types.Record], fitters[types.Variant] = fitsRecord, fitsVariant
+	fitters[types.Case], fitters[types.List] = fitsCase, isA[*value.List]
+	fitters[types.Map], fitters[types.DepMap] = isA[*value.Map], isA[*value.Map]
+	fitters[types.Table], fitters[types.Ref] = isA[*value.Table], isA[*value.Ref]
+	fitters[types.LitUnion], fitters[types.Optional] = fitsUnion, fitsElem
+	fitters[types.TypeApp] = isA[value.Value]
+}
+
+// fits reports v a value of arm type t, the encoder's assertion on the arm its member selects: the kind, the
+// declaration and an integer's range; a nested dependent type is judged when it is written.
+func fits(t *ir.TypeRef, v value.Value) bool {
+	if isNone(v) || int(t.Kind) >= len(fitters) || fitters[t.Kind] == nil {
+		return false
+	}
+	return fitters[t.Kind](t, v)
+}
+
+func isA[T value.Value](_ *ir.TypeRef, v value.Value) bool {
+	_, ok := v.(T)
+	return ok
+}
+
+func fitsInt(t *ir.TypeRef, v value.Value) bool {
+	x, ok := v.(*value.Int)
+	lo, hi, bounded := (types.Basic{K: types.Int, Bits: t.Bits, Signed: t.Signed}).Limits()
+	return ok && bounded && x.V >= lo && x.V <= hi
+}
+
+func fitsEnum(t *ir.TypeRef, v value.Value) bool {
+	x, ok := v.(*value.Member)
+	en, isEnum := t.Named.(*ir.Enum)
+	return ok && isEnum && x.Enum != nil && x.Enum.Pkg == en.Pkg && x.Enum.Name == en.Name
+}
+
+func fitsRecord(t *ir.TypeRef, v value.Value) bool {
+	x, ok := v.(*value.Record)
+	rec, isRec := t.Named.(*ir.Record)
+	return ok && isRec && sameClass(x.T, rec.Pkg, rec.Name, "")
+}
+
+func fitsVariant(t *ir.TypeRef, v value.Value) bool {
+	x, ok := v.(*value.Record)
+	vt, isVariant := t.Named.(*ir.Variant)
+	c, isCase := caseOf(x)
+	return ok && isVariant && isCase && sameClass(x.T, vt.Pkg, vt.Name, c.Name)
+}
+
+func fitsCase(t *ir.TypeRef, v value.Value) bool {
+	x, ok := v.(*value.Record)
+	vt, isVariant := t.Named.(*ir.Variant)
+	return ok && isVariant && t.Case != nil && sameClass(x.T, vt.Pkg, vt.Name, t.Case.Name)
+}
+
+func fitsUnion(t *ir.TypeRef, v value.Value) bool {
+	if s, ok := wireString(v); ok && slices.Contains(t.Literals, s) {
+		return true
+	}
+	return t.Elem != nil && fits(t.Elem, v)
+}
+
+func fitsElem(t *ir.TypeRef, v value.Value) bool { return t.Elem != nil && fits(t.Elem, v) }

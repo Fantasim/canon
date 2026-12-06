@@ -1,0 +1,40 @@
+/// BINARY.md §11, Vectors 8-10: coded tables and refs into them.
+package coded
+
+/// A coded table's record.
+record Badge {
+  code: UInt16 @stable
+  label: String
+}
+
+/// Vector 8.
+let badges: stable table Badge = {
+  founder { code: 1, label: "Founder" }
+  veteran { code: 2, label: "Veteran" }
+  retired legacy { code: 3, label: "Legacy" }
+  champion { code: 7, label: "Champion" }
+}
+
+/// A coded table's record with a signed code.
+record Stream {
+  index: Int32(0..) @stable
+}
+
+/// Vector 9.
+let streams: stable table Stream = {
+  main { index: 0 }
+  side { index: 5 }
+}
+
+/// Refs into coded tables.
+record Reward {
+  badge: ref badges
+  extra: [ref badges] = []
+  stream: ref streams?
+}
+
+/// Vector 10.
+let rewards: [Reward] = [{ badge: champion, extra: [founder, veteran], stream: side }, { badge: veteran }]
+
+emit bin { out: "bin/" }
+emit json { out: "json/" }

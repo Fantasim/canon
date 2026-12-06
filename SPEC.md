@@ -1584,10 +1584,10 @@ Canon names, doc comments, refinements and defaults are **not** part of the hash
 field therefore never changes the fingerprint, just as it never changes a data file (DECISIONS 3).
 Values do not affect it either.
 
-Every generated `data`-mode loader has the whole `$schema` string compiled in and refuses a file
-whose `$schema` differs, byte for byte, with a message naming both. This catches the one dangerous
-deployment: data built from one schema read by a binary built from another, where a changed wire
-name or unit would otherwise load silently wrong.
+Every generated `data`-mode reader has the whole `$schema` string compiled in and refuses a binary
+data file whose identifier differs, byte for byte, with a message naming both. This catches the one
+dangerous deployment: data built from one schema read by a binary built from another, where a
+changed wire name or unit would otherwise load silently wrong.
 
 Details and test vectors: [spec/FINGERPRINT.md](spec/FINGERPRINT.md).
 

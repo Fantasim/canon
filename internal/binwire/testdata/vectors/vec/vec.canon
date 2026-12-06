@@ -1,0 +1,98 @@
+/// BINARY.md §11, Vectors 1-6: scalars, optionals, variants, tables, chunks, maps and unions.
+package vec
+
+/// An enum with codes and a retired member.
+enum Element @codes(UInt8) { FIRE = 1, WATER = 2, retired WIND = 3 }
+
+/// The members of a bits field.
+enum Flag @codes(UInt32) { tradable = 1, droppable = 2, soulbound = 4 }
+
+/// A literal union's base.
+enum Side { left, right = "RIGHT" }
+
+/// Vector 1.
+record Scalars {
+  b: Bool
+  i: Int
+  i8: Int8
+  u16: UInt16
+  u64: UInt64
+  f: Float
+  f32: Float32
+  s: String
+  d: Duration
+  e: Element
+}
+
+/// Vector 1.
+let scalars: Scalars = { b: true, i: -3, i8: -128, u16: 300, u64: 9223372036854775807, f: 0.1, f32: 1.5, s: "é", d: 90s, e: WATER }
+
+/// Vector 2.
+record Opts {
+  name: String
+  hp: Int?
+  alive: Bool?
+  tags: [String?] = []
+  flags: [Flag] where it.isUnique() = [] @json(bits)
+  /// A stored Bool.
+  export fn hasHp(self) -> Bool { return hp != none }
+}
+
+/// Vector 2.
+let opts: Opts = { name: "a", hp: 7, tags: ["x", none], flags: [soulbound, tradable] }
+
+/// Vector 3.
+variant Reward {
+  item { id: String, count: Int = 1 }
+  gold { amount: Int }
+  nothing
+}
+
+/// Vector 3.
+record Drop {
+  main: Reward
+  alt: Reward?
+}
+
+/// Vector 3.
+let drop: Drop = { main: item { id: "sword" }, alt: gold { amount: 50 } }
+
+/// Vector 4.
+record Status {
+  label: String
+  next: [ref Status] = []
+  /// A stored Bool.
+  export fn isTerminal(self) -> Bool { return next.isEmpty() }
+  /// A lookup.
+  export fn weight(self, e: Element) -> Int { return e.code + next.len() }
+}
+
+/// Vector 4.
+let statuses: table Status = {
+  open { label: "Open", next: [closed] }
+  closed { label: "Closed" }
+  retired stale { label: "Stale" }
+}
+
+/// Vector 5.
+record Cell {
+  n: Int
+  sq: Int?
+}
+
+/// Vector 5: c000 … c299, n = 0 … 299, sq = n² when n is a multiple of 3.
+let cells: table Cell = load("cells.json")
+
+/// Vector 6.
+record Misc {
+  weights: {Element: Float32}
+  side: Side | "both" = "both"
+  sub: table Cell = {}
+  span: Duration?
+}
+
+/// Vector 6.
+let misc: Misc = { weights: { FIRE: 0.5, WATER: 1.25 }, sub: { a { n: 1 }, b { n: -1, sq: 1 } }, span: 2s }
+
+emit bin { out: "bin/" }
+emit json { out: "json/" }

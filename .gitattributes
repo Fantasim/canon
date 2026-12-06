@@ -6,6 +6,7 @@
 # Binary fixtures.
 *.png binary
 *.dds binary
+*.cbin binary
 
 # Findings cases whose bytes are the test: they carry CR (a CRLF or a lone CR) or other
 # control bytes on purpose and must never be normalised.

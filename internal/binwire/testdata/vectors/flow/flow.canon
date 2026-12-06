@@ -1,0 +1,23 @@
+/// BINARY.md §11, Vector 7: package functions (WIRE.md §8.3).
+package flow
+
+/// A status.
+record Status {
+  label: String
+  next: [ref Status] = []
+  /// A stored Bool.
+  export fn isTerminal(self) -> Bool { return next.isEmpty() }
+}
+
+/// Vector 7.
+let statuses: stable table Status = {
+  open { label: "Open", next: [closed] }
+  closed { label: "Closed" }
+  retired stale { label: "Stale" }
+}
+
+/// A stored package function over two ref domains.
+export fn canTransition(from: ref Status, to: ref Status) -> Bool { return from.next.contains(to) }
+
+emit json { out: "json/" }
+emit bin { out: "bin/" }

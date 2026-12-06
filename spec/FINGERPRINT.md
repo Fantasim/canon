@@ -20,6 +20,10 @@ unit or a new field would otherwise load silently wrong. The fingerprint is a ha
 that decides how the data wire (WIRE.md §5) of one value must be decoded, and of nothing else.
 Values never affect it.
 
+A binary data file (BINARY.md) carries the same identifier and is refused on the same comparison:
+the fingerprint covers every fact its encoding reads (BINARY.md §2), so there is no second
+fingerprint.
+
 ---
 
 ## 2. The `$schema` identifier
@@ -80,7 +84,7 @@ both identifiers (CODEGEN.md). Two consequences:
 | dependent types: what the branch depends on, the discriminant path, and each branch's wire type | `stable` (a stable table has the same wire as a table), `ordered`, `@reload`, `@cpp`, `@go`, `@ts`, `@files`, views, translations |
 | key types of maps and refs (`String`, `Int`, an enum, a coded table's id) | the target collection of a `ref` (only its key's wire type matters to the decoder), except a coded table's id (left) |
 | record parameters (their count) and how each application binds them | asset roots and extensions (an asset is a `String` on the wire) |
-| types of other packages reached from the value (visited like local ones) | the data of other packages (for example which event has which `param`) |
+| types of other packages reached from the value (visited like local ones) | the data of other packages (for example which event has which `param`) (a binary file carries each dependent value's arm, BINARY.md §4.11; only a `types` decoder holds it, CODEGEN.md §5.13) |
 | a coded table's id (LOCK.md §1): its entries' keys and codes, retired included, in code order, and the code's integer type, for the table and for every `ref` into it (DECISIONS 621) | entry order, and the keys of a `local` coded table (it has no id) |
 
 The fingerprint is **structural**: it is computed from the type graph reachable from the value,
@@ -269,6 +273,9 @@ A refinement is outside the hash: a file built before a refinement narrowed keep
 - The first line names the algorithm: `canon-fp v2`. Any change to this document that changes the text for some type, and any change to WIRE.md that changes the data wire for an unchanged shape, requires a new version line (`canon-fp v3`). Every hash then changes, so every runtime refuses every data file until rebuilt: such a change ships only in a major compiler release, or in a minor one while the major is 0.
 - `canon-fp v1` was the text of compilers 0.1 to 0.4. `canon-fp v2` (compiler 0.5, DECISIONS 621) adds a coded table's id block (§4.2-§4.5); for a shape that reaches no coded table, its text is v1's with the first line `canon-fp v2`.
 - A compiler implements exactly one fingerprint version.
+- The binary encoding has its own version, `canon-bin/N` (BINARY.md §10). A change to it does not
+  change the fingerprint version, and a new fingerprint version refuses binary files as it refuses
+  JSON ones.
 - The view model has its own format identifier (`canon-vm/N`, VIEWMODEL.md), unrelated to this one.
 
 ---

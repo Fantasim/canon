@@ -1,0 +1,4 @@
+/// The ten vectors of BINARY.md §11.
+project vectors {
+  canon: "0.2"
+}

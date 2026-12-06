@@ -608,7 +608,7 @@ Prints the compiler version and the build's commit, the language versions it rea
 ```
 canon 0.4.0 (<commit>)
 language 0.2
-formats canon-fp v1, canon-vm/1, canon.lock v1
+formats canon-fp v2, canon-vm/1, canon.lock v1
 ```
 
 The compiler version is the one set at link time by `make dist`, else the module version of a

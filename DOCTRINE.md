@@ -59,7 +59,7 @@ force (per-file and per-entry memoization from M4) is designed in from M1, not r
 ## §7 Versioning
 
 IMPLEMENTATION-PLAN §9: language `MAJOR.MINOR` in `project.canon`, compiler semver `0.x.y`,
-`canon-fp v2`, `canon-vm/N`, `canon.lock v1`, runtime helpers `rt_v1`. No API compatibility
+`canon-fp v2`, `canon-bin/1`, `canon-vm/N`, `canon.lock v1`, runtime helpers `rt_v1`. No API compatibility
 promise before 1.0; a breaking change to a versioned format bumps its version, never silently.
 
 ## §8 What agents never do

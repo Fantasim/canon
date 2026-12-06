@@ -1186,7 +1186,7 @@ the `Undo`. A coverage test lists the rule ids found in API.md and fails when on
   Linux goldens byte for byte (NFR-04).
 - **No map order.** The audit rule `maprange` (`tools/audit`, run by `make check`, DECISIONS
   110) reports every `range` over a Go map, or over `maps.Keys`, `maps.Values` or `maps.All`,
-  tests included, in the packages `api`, `build`, `diag`, `edit`, `format`, `gen`, `i18n`, `ir`,
+  tests included, in the packages `api`, `binwire`, `build`, `diag`, `edit`, `format`, `gen`, `i18n`, `ir`,
   `jsonsrc`, `lint`, `lock`, `views`, `wire` and the packages under them. A loop that is
   order-independent is annotated `//canon:unordered` with a reason.
 - **Race.** Every test runs under `-race` in CI.
@@ -1344,7 +1344,7 @@ order shown, and ends with one `summary` object:
 | `lint` (always) | with `--fix`, first `{"fix":{"code","file","line","col","request":{…}}}` per fix in finding order; then one finding per line (API.md F5); then the summary line in `check`'s form, counting the lint's own findings |
 | `fmt` | in every mode: findings, then `{"file":…,"formatted":false}` per unformatted file (with `"diff":…` under `--diff`), then `{"summary":{"files":n,"unformatted":k}}` |
 | `i18n status` | `{"i18n":{"package":…,"lang":…,"translated":…,"missing":…,"unknown":…}}` per pair |
-| `version` | `{"version":{"compiler":…,"languages":[…],"fingerprint":"canon-fp v1","viewModel":"canon-vm/1","lock":"canon.lock v1","commit":…}}` |
+| `version` | `{"version":{"compiler":…,"languages":[…],"fingerprint":"canon-fp v2","viewModel":"canon-vm/1","lock":"canon.lock v1","commit":…}}` |
 | `convert` | `{"convert":{"written":[…],"adopted":[…],"delete":[…]}}` |
 | `--watch` (check, build) | per cycle: `{"cycle":{"revision":…,"files":[…],"packages":[…]}}`, then each finding that appeared with `"change":"added"` and each that disappeared with `"change":"removed"` (`change` the last key), then, for `build`, the outputs and locks as the one-shot build prints them, then the summary; outputs that did not settle: a `cycle` line with `"settled":false`, then the last build's summary |
 
@@ -1449,7 +1449,7 @@ Not part of v0.1 (DECISIONS 188).
   in byte order, then the locks that gained lines; under `--check` each is prefixed `stale `;
   unchanged outputs are listed only in the JSON form (CLI.md §3.4, DECISIONS 201).
 - **`canon version`** prints three lines: `canon <compiler version> (<commit>)`, `language 0.2`,
-  `formats canon-fp v1, canon-vm/1, canon.lock v1`.
+  `formats canon-fp v2, canon-vm/1, canon.lock v1`.
 
 ---
 
