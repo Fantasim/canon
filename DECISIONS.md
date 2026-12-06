@@ -2695,6 +2695,8 @@ Choices made while Louis was away are listed here, each with its reason, so he c
      no value path (API.md F1) and sits at the literal, else the fn. Package `$fns` are checked
      whenever the package has a `json` emit, which writes them. A `none: {}` marker compares
      against what the encoder writes (`$` keys of stored fns only). Reason: W1, log-2026-10-03.
+     Note (v0.5 run, IR-BIN): an `emit bin` writes them too (BINARY.md §4.5, §5.7), so the same
+     check runs when the package has a `json` or a `bin` emit.
 284. **A stored result that reaches its own receiver's type is refused (EVALUATION.md §2.3;
      WIRE.md §5.11; CODEGEN.md §2.7; ERRORS.md E8019).** Stage E precomputes the stored export fns of
      every receiver a stored result holds, transitively (WIRE §5.11 writes their `$` keys). A stored
@@ -2705,6 +2707,8 @@ Choices made while Louis was away are listed here, each with its reason, so he c
      build crash or an endless precompute. `E8019` gains a `json` variant, an `emit json` having no
      mode. Reason: WB2 and the wire self-cycle bug, log-2026-10-03.
      [amended by 324]
+     Note (v0.5 run, IR-BIN): an `emit bin` writes stored results as `emit json` does, so it is
+     judged too, through the variant `E8019` `bin`.
 
 285. **Language server queries over values (IMPLEMENTATION-PLAN §8.4; CLI.md §4; follows 274).**
      Definition and references start from a position inside a JSON buffer as from a Canon one. A
