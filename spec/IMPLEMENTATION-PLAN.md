@@ -638,13 +638,15 @@ as copy `e` sees it, each import's emits narrowed to the copy it uses (CODEGEN.m
 precondition, not a type change, added under §4's review rule (DECISIONS 270).
 The C++ name plan also reserves, additively (ADR-0028 §6.4, under §4's review rule): in each class that
 stores a non-boxed optional, the members `opt` and `opt_t`, and in `opt_t` the names `presence`, `get_<f>` and
-`set_<f>`; in a `data` emit a container's `Open`, `order_` and `rowOf_`, the access struct's `Open<V>` and
+`set_<f>`; in a `data` emit a container's `Open`, `order_` and `rowOf_`, a record value's class's `Open`, the
+free `Open<V>` of another package's record value, the access struct's `Open<V>` and
 `Read<T>`, and detail's `<T>ReadState`, `k<T>MinRow` and `k<V>AllocPerByte`, `Read<T><N>` judged by pattern.
 `ir` exports their names (`CppOptMember`, `CppOptClass`, `CppPresenceMember`, `CppGetPrefix`, `CppSetPrefix`,
 `CppOpen`, `CppReadState`, `CppMinRow`, `CppAllocPerByte`, `CppOrderMember`, `CppRowOfMember`; `CppNamePlan.OpenName`,
-`ReadName`, `ReadStateName`, `MinRowName`, `AllocPerByteName`) for gen/cpp to write; only a getter, type or case
-override equal to `opt` or `opt_t` in such a class, or a `#define` equal to a new plan name, is newly refused
-(CODEGEN.md §7.9); `CppHookMember` is unchanged.
+`ReadName`, `ReadStateName`, `MinRowName`, `AllocPerByteName`) for gen/cpp to write; newly refused are a getter,
+type or case override equal to `opt`, `opt_t` or (data mode) `Open` in such a class, a `#define` equal to a new
+plan name (CODEGEN.md §7.9), and, in a `data` emit, a namespace name equal to a new access or detail name
+(`E8005`, §3.5's in-plan collisions, as `Load<V>` and `Decode<Alias>` already are); `CppHookMember` is unchanged.
 Codegen agents start from hand-built `ir.Package` fixtures in `internal/gen/<t>/testdata/`,
 before the front end exists. **Generators never resolve roots** (DECISIONS 108): stage E fills
 every emit's `Dir`, `FileName` and `GoImport`, those of the imported packages' emits
