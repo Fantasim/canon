@@ -1771,6 +1771,8 @@ Choices made while Louis was away are listed here, each with its reason, so he c
     test lives in `internal/testkit/golden/testdata/smoke/<example>/`, copied beside a temporary
     copy of the module by goldens-vet (expected/ holds only compiler output).
 
+     Note (v0.5 run, API-OUTSHA): the expected list grew with the targets: today "go, cpp, ts, json, bin,
+     view or text" (API.md §13.1 B1b, ERRORS.md E1019/E8003).
 202. **Generated names that are not identifiers, and imports in the name plan (IR round 2).** A
     name derived without an override that is not a valid identifier in its target (a field `_1`
     whose Go getter would be `1`, or `__` giving an empty name) is `E8011` at the declaration,
