@@ -47,6 +47,8 @@ func (t *tr) digits(x ir.PExpr, s *ir.FormatSpec) string {
 		return t.intDigits(x, spec)
 	case types.Float:
 		return t.floatDigits(x, typ.Bits == float32Bits, spec.Decimals)
+	case types.Bool: // CONFORMANCE.md §3, DECISIONS 646: `true`/`false`, a string whatever the neighbours
+		return fmt.Sprintf(callFormat, stringFn, t.expr(x))
 	case types.Duration:
 		return fmt.Sprintf(callFormat, t.g.helper(t.pick(canonDurationTextName)), t.expr(x))
 	case types.Enum:

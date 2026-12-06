@@ -56,6 +56,12 @@ export fn thingText(x: Int) -> String {
 /// A lone Bool part.
 export fn loneBool(b: Bool) -> String { return "{b}" }
 
+/// A lone Bool part with a non-finite parameter, so it is not tabulated.
+export fn loneBool2(b: Bool, n: Int) -> String { return "{b}" }
+
+/// Two adjacent Bool parts.
+export fn twoBools(a: Bool, b: Bool, n: Int) -> String { return "{a}{b}" }
+
 /// A lone ref part, a Bool first, and a ref then a Bool.
 export fn loneRef(x: Int) -> String {
   let t: ref things = if x == 0 { t1 } else { t2 }
@@ -74,7 +80,7 @@ emit ts { out: "@features/a/a.ts"%s }
 // kindsDriver calls the three fns and compares with the evaluator's text.
 const kindsDriver = `import { test } from "node:test";
 import * as assert from "node:assert/strict";
-import { flagText, rowText, thingText, loneBool, loneRef, mixed } from "./features/a/a.js";
+import { flagText, rowText, thingText, loneBool, loneBool2, twoBools, loneRef, mixed } from "./features/a/a.js";
 
 test("a Bool and a table ref are the evaluator's text", () => {
   assert.equal(flagText(true, 1), "flag=true n=1");
@@ -85,6 +91,10 @@ test("a Bool and a table ref are the evaluator's text", () => {
   assert.equal(thingText(1), "thing=t2");
   assert.equal(loneBool(true), "true");
   assert.equal(loneBool(false), "false");
+  assert.equal(loneBool2(true, 1), "true");
+  assert.equal(loneBool2(false, 1), "false");
+  assert.equal(twoBools(true, false, 1), "truefalse");
+  assert.equal(twoBools(false, false, 1), "falsefalse");
   assert.equal(loneRef(0), "t1");
   assert.equal(loneRef(1), "t2");
   assert.equal(mixed(true, 0), "truer1false");
@@ -104,7 +114,7 @@ func TestTemplatesBoolAndTableRef(t *testing.T) {
 			var paths []string
 			src := fmt.Sprintf(kindsSource, mode)
 			for _, o := range buildWorld(t, []txtar.File{{Name: "a/a.canon", Data: []byte(src)}}).generate(t) {
-				if strings.HasSuffix(o.Path, "a.ts") && strings.Contains(string(o.Content), "return b;") {
+				if strings.HasSuffix(o.Path, "a.ts") && (strings.Contains(string(o.Content), "return b;") || strings.Contains(string(o.Content), "return a + b;")) {
 					t.Errorf("a lone Bool part is not a string expression:\n%s", o.Content[strings.Index(string(o.Content), "export function loneBool"):])
 				}
 				paths = append(paths, writeOutputs(t, root, []output{o})...)
