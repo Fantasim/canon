@@ -159,7 +159,7 @@ func (c *calc) sizes() *ir.Value {
 	}
 }
 
-// tiers is a coded table: each entry's `code` is a @stable Int, its key a different text (DECISIONS 646).
+// tiers is a plain table whose record has a @stable `code` Int, its key a different text (DECISIONS 646); a coded table's template case is GEN-GO-CODED's.
 func (c *calc) tiers() *ir.Value {
 	twin := &types.RecordType{Pkg: "calc", Name: "Tier", Fields: []*types.Field{{Name: "code"}}}
 	coll := &types.Collection{Kind: types.CollLet, Pkg: "calc", Name: "tiers"}

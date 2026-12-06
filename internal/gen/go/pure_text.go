@@ -41,10 +41,8 @@ func (g *gen) canonText(t ir.TypeRef, v string) string {
 		return v + dot + ir.GoString + callSuffix
 	case t.Kind == types.Bool:
 		return fmt.Sprintf(formatBoolFormat, g.use(strconvPkg, strconvPkg), v)
-	case t.Kind == types.Ref && g.enumIDs(t.Ref.Pkg): // a baked id's key, never its code (CONFORMANCE.md §2.2, DECISIONS 646)
-		return v + dot + ir.GoString + callSuffix
-	case t.Kind == types.Ref && ir.IsTableRef(t.Ref): // a data or types id is a string type: its key
-		return goString + lparen + v + rparen
+	case t.Kind == types.Ref:
+		return g.refText(t, v)
 	case f32(t):
 		return g.rtCall(textHelper.float32, v)
 	case t.Kind == types.Float:
@@ -53,6 +51,18 @@ func (g *gen) canonText(t ir.TypeRef, v string) string {
 		return g.rtCall(textHelper.duration, v)
 	}
 	return v
+}
+
+// refText is a table ref's key as text, by its id type: a struct id's String(), a string id converted; never its code (CONFORMANCE.md §2.2, DECISIONS 646).
+func (g *gen) refText(t ir.TypeRef, v string) string {
+	if !ir.IsTableRef(t.Ref) {
+		g.failf(ErrMalformed, noTableRefFormat, g.at)
+		return v
+	}
+	if g.stringIDRef(t.Ref) {
+		return goString + lparen + v + rparen
+	}
+	return v + dot + ir.GoString + callSuffix
 }
 
 // widened is v, the Go text of x, as a float64: a Float32 converts, exactly; a Float32 literal first becomes a typed float32 constant, so the binary32 value is widened, never the untyped constant (DECISIONS 535).
