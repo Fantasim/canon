@@ -66,10 +66,18 @@ func TestListingSumIsOutputSHA256(t *testing.T) {
 	fsys := consumerTree()
 	res := buildTree(t, fsys, build.BuildOptions{})
 	list := string(fsys["p/a/canon.outputs"].Data)
+	found := false
 	for _, o := range res.Outputs {
-		if o.Path == "@out/notes/note.txt" && !strings.Contains(list, o.SHA256+"  "+o.Path) {
+		if o.Path != "@out/notes/note.txt" {
+			continue
+		}
+		found = true
+		if !strings.Contains(list, o.SHA256+"  "+o.Path) {
 			t.Errorf("canon.outputs lacks %s %s:\n%s", o.SHA256, o.Path, list)
 		}
+	}
+	if !found {
+		t.Fatal("no output @out/notes/note.txt")
 	}
 }
 
