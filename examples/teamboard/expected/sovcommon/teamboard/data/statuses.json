@@ -1,5 +1,5 @@
 {
-  "$schema": "teamboard.Status@4aed3fde",
+  "$schema": "teamboard.Status@a6f7545a",
   "rows": [
     {"$id": "open", "tone": "warning", "label": "Open", "terminal": false, "next": ["taken", "wont_do", "duplicate"], "requires": [], "optional": [], "by": null},
     {"$id": "taken", "tone": "info", "label": "Taken", "terminal": false, "next": ["open", "fixed", "wont_do", "duplicate"], "requires": ["assignee"], "optional": [], "by": null},

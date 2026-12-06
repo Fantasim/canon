@@ -374,13 +374,13 @@ export interface Mark {
   readonly narrow: number;
 }
 
-export const skillsSchema = "a.Skill@501a34bd";
+export const skillsSchema = "a.Skill@e1ca431f";
 
-export const statusesSchema = "a.Status@42961b38";
+export const statusesSchema = "a.Status@243679cb";
 
-export const objectiveSchema = "a.Objective@6eaf8bca";
+export const objectiveSchema = "a.Objective@823a0dfa";
 
-export const marksSchema = "a.Mark@470e5705";
+export const marksSchema = "a.Mark@9ed3c004";
 
 const decOrder = Symbol.for("canon.order");
 

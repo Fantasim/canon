@@ -1,5 +1,5 @@
 {
-  "$schema": "features.ts.Skill@1f1b519a",
+  "$schema": "features.ts.Skill@808efeea",
   "rows": [
     {"name": "slash", "rarity": "common", "cost": 5, "reward": {"type": "nothing"}, "note": null, "weights": {"fire": 2, "ice": 1}, "serial": 0, "next": "cleave"},
     {"name": "cleave", "rarity": "rare", "cost": 12, "reward": {"type": "gold", "amount": 500}, "note": "area", "weights": {}, "serial": 9007199254740993, "next": null},

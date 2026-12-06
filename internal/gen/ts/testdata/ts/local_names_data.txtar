@@ -161,7 +161,7 @@ export interface Holder {
   readonly weight: Readonly<Record<p.Tone, number>>;
 }
 
-export const holdersSchema = "a.Holder@b866f89b";
+export const holdersSchema = "a.Holder@55b99825";
 
 const decOrder = Symbol.for("canon.order");
 

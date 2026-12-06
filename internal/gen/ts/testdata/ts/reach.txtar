@@ -131,7 +131,7 @@ export interface Rates {
   readonly byStatus: ReadonlyMap<SId, Rate>;
 }
 
-export const statusesSchema = "a.S@845886c0";
+export const statusesSchema = "a.S@1834d224";
 
 const decOrder = Symbol.for("canon.order");
 

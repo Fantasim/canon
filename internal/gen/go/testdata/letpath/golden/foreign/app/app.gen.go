@@ -16,7 +16,7 @@ import (
 
 // RowsSchema is the fingerprint of the schema of rows.json (types, wire names,
 // units), not of its values. The loader refuses a file built from another schema.
-const RowsSchema = "app.Row@34adebf8"
+const RowsSchema = "app.Row@2950281a"
 
 type RowID string
 

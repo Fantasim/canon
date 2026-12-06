@@ -66,14 +66,14 @@ project demo {
 0 errors, 0 warnings in 1 package (…)
 -- @out/tags.json
 {
-  "$schema": "a.Tag@845886c0",
+  "$schema": "a.Tag@1834d224",
   "rows": [
     {"$id": "red", "label": "red"}
   ]
 }
 -- @out/things.json
 {
-  "$schema": "a.Thing@8a190944",
+  "$schema": "a.Thing@66dd25b9",
   "rows": [
     {"k": "two", "p": "red", "ps": ["red", "red"]},
     {"k": "col", "p": "red", "ps": ["blue"]},

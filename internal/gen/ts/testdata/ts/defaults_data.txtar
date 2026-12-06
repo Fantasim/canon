@@ -155,7 +155,7 @@ export interface O {
   readonly sh: Shape;
 }
 
-export const osSchema = "a.O@8b8be352";
+export const osSchema = "a.O@afde26a4";
 
 const decOrder = Symbol.for("canon.order");
 

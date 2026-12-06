@@ -1,5 +1,5 @@
 {
-  "$schema": "features.renames.Capacity@3bcde219",
+  "$schema": "features.renames.Capacity@140b74cf",
   "value": {
     "players": 200,
     "queue": 20

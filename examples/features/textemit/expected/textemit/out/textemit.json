@@ -1,5 +1,5 @@
 {
-  "$schema": "features.textemit.Column@60c734ab",
+  "$schema": "features.textemit.Column@28ab726e",
   "rows": [
     {"name": "id", "sql": "BIGINT"},
     {"name": "kind", "sql": "SMALLINT"},

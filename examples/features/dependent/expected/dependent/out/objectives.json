@@ -1,5 +1,5 @@
 {
-  "$schema": "features.dependent.Objective@07274bc0",
+  "$schema": "features.dependent.Objective@ee9085f2",
   "rows": [
     {"$id": "slay", "goal": "kill", "target": "wolf", "itemRewards": false, "rewards": [100, 50], "place": {"items": true}, "bonus": "map"},
     {"$id": "gather", "goal": "collect", "target": 10, "itemRewards": true, "rewards": ["potion"], "place": {"items": false}, "bonus": 5},

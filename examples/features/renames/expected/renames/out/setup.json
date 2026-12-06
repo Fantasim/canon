@@ -1,5 +1,5 @@
 {
-  "$schema": "features.renames.Setup@9d3247a1",
+  "$schema": "features.renames.Setup@3f1c749d",
   "value": {
     "max_players": 8,
     "welcome_text": "Welcome"

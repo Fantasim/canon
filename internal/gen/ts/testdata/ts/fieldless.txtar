@@ -135,7 +135,7 @@ export interface H {
   readonly s: Shape;
 }
 
-export const hsSchema = "a.H@6d3b2141";
+export const hsSchema = "a.H@caf84ad9";
 
 const decOrder = Symbol.for("canon.order");
 

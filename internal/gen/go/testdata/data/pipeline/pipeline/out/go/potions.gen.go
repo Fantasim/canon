@@ -17,7 +17,7 @@ import (
 
 // PotionsSchema is the fingerprint of the schema of potions.json (types, wire names,
 // units), not of its values. The loader refuses a file built from another schema.
-const PotionsSchema = "pipeline.Potion@f750790e"
+const PotionsSchema = "pipeline.Potion@4a455977"
 
 // Potion: A healing potion. Each one is a file under data/.
 type Potion struct {

@@ -131,11 +131,11 @@ export interface Q {
   readonly slots: ReadonlyArray<CanonRow<P, string>>;
 }
 
-export const psSchema = "a.P@b5a47a2e";
+export const psSchema = "a.P@f2070830";
 
-export const singleSchema = "a.P@275fcd97";
+export const singleSchema = "a.P@dd081a34";
 
-export const qsSchema = "a.Q@6173575e";
+export const qsSchema = "a.Q@0dafbc92";
 
 const decOrder = Symbol.for("canon.order");
 

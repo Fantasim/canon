@@ -15,8 +15,8 @@ import (
 
 const (
 	potionsGolden = "../../../examples/pipeline/expected/potions.json"
-	potionsSHA    = "2a51028fc9ef1b8b783b4a1c6f8470f61cfc81e06c3f06ef96c738ab7d29bb75"
-	potionsSchema = "pipeline.Potion@f750790e"
+	potionsSHA    = "6244bbb8dcd06df2d9e378a7f183b9e7463c8f8281049bea07f490b61b3f409f"
+	potionsSchema = "pipeline.Potion@4a455977"
 )
 
 // pipeline is examples/pipeline after stage E: `potions`, @reload, emitted to one json file

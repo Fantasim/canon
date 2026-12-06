@@ -16,7 +16,7 @@ import (
 
 // BadgesSchema is the fingerprint of the schema of badges.json (types, wire names,
 // units), not of its values. The loader refuses a file built from another schema.
-const BadgesSchema = "features.copies.Badge@e275e30d"
+const BadgesSchema = "features.copies.Badge@40a78b03"
 
 type BadgeID string
 

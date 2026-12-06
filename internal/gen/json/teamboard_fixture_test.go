@@ -89,7 +89,7 @@ func (x *taxonomy) statusValues() *ir.Value {
 			r.requires, r.optional, by)
 	}
 	v := x.statuses.value(entries...)
-	v.Schema = "teamboard.Status@4aed3fde" // FINGERPRINT.md vector 2
+	v.Schema = "teamboard.Status@a6f7545a" // FINGERPRINT.md vector 2
 	return v
 }
 

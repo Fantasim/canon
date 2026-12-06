@@ -1,5 +1,5 @@
 {
-  "$schema": "teamboard.AreaGroup@845886c0",
+  "$schema": "teamboard.AreaGroup@1834d224",
   "rows": [
     {"$id": "in_game", "label": "In game"},
     {"$id": "out_game", "label": "Out of game"},

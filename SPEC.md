@@ -1569,11 +1569,11 @@ Details, with byte-exact samples: [spec/WIRE.md](spec/WIRE.md).
 ### 14.4 The schema fingerprint
 
 `$schema` is `<name>@<hash>`. `<hash>` is the first 8 lowercase hex digits of a SHA-256 over a
-canonical text serialization (`canon-fp v1`) of the **wire shape** of the emitted type graph:
+canonical text serialization (`canon-fp v2`) of the **wire shape** of the emitted type graph:
 wire names, field types, optionality and `none` encoding, `@json(path)`, `inline`, units, `int`
-and `bits`, enum wire values and codes, variant tags and cases, and the `$` keys with their types,
+and `bits`, enum wire values and codes, a coded table's keys and codes, variant tags and cases, and the `$` keys with their types,
 in order. Types are numbered, not named, so recursive and cross-package types serialize the same
-way everywhere; a `ref` contributes only the wire type of its key.
+way everywhere; a `ref` contributes only the wire type of its key, except a ref into a coded table (LOCK.md §1), which contributes the table's id: its keys and codes in code order.
 
 `<name>` is for people reading the file. It is the package-qualified name of the value's type,
 after removing one optional and one level of list, keyed list or table (`pipeline.Potion` for

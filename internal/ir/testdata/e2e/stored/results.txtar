@@ -158,7 +158,7 @@ emit ts { out: "@gen/e/ts/e.ts", mode: embedded }
 -- json.golden --
 == a/json/items.json
 {
-  "$schema": "a.Item@c4709932",
+  "$schema": "a.Item@79e5a04c",
   "rows": [
     {"id": "x", "weight": 3, "shape": {"kind": "box", "side": 4, "$grade": {"points": 4, "$next": 5}}, "$graded": {"points": 3, "$next": 4}, "$gradeFor": {"reader": {"points": 0, "$next": 1}, "writer": {"points": 3, "$next": 4}}},
     {"id": "y", "weight": 5, "shape": {"kind": "box", "side": 6, "$grade": {"points": 6, "$next": 7}}, "$graded": {"points": 5, "$next": 6}, "$gradeFor": {"reader": {"points": 0, "$next": 1}, "writer": {"points": 5, "$next": 6}}}
@@ -182,21 +182,21 @@ emit ts { out: "@gen/e/ts/e.ts", mode: embedded }
 }
 == d/json/items.json
 {
-  "$schema": "d.Item@a725d402",
+  "$schema": "d.Item@334d1ad4",
   "rows": [
     {"id": "x", "weight": 3, "$graded": {"points": 3, "$next": 4}}
   ]
 }
 == e/json/items.json
 {
-  "$schema": "e.Item@a725d402",
+  "$schema": "e.Item@334d1ad4",
   "rows": [
     {"id": "x", "weight": 3, "$graded": {"points": 3, "$next": 4}}
   ]
 }
 == f/json/holders.json
 {
-  "$schema": "f.Holder@7242c0ad",
+  "$schema": "f.Holder@8361af0e",
   "rows": [
     {"id": "h", "level": 7, "$mark": {"level": 7, "$twice": 14}}
   ]

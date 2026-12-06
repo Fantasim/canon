@@ -4135,7 +4135,7 @@ The MSVC row is verified only by the golden compile on a Windows runner with `cl
 | `potions.json` | WIRE.md | regenerated here following WIR-01 and WIR-06; its byte layout is WIRE.md's to fix |
 | `potion.view.json` | VIEWMODEL.md | not touched |
 
-- The fingerprint in every golden is `pipeline.Potion@f750790e` (FINGERPRINT.md vector 1), the
+- The fingerprint in every golden is `pipeline.Potion@4a455977` (FINGERPRINT.md vector 1), the
   same in `potions.json`, `kPotionsSchema` and `PotionsSchema`.
 - The Go goldens assume a root `pipeline_go: "pipeline/out/go"` and `go_module { pipeline_go:
   "example.com/potions" }` in `project.canon`, so `rt` is imported as `example.com/potions/rt`.
@@ -4166,7 +4166,7 @@ applied every item; each rule now lives in its owning document:
 | `@cpp(value:)`, `@cpp(unit:)` | GRAMMAR.md §8.3 |
 | the `Duration` range ±9 223 372 036 854 ms | TYPES.md §7.2, EVALUATION.md §6.3 |
 | `-0.0` before `+0.0` in `min`, `max`, `clamp` | STDLIB.md §2.2 |
-| the pipeline fingerprint `pipeline.Potion@f750790e` | WIRE.md §8.3, FINGERPRINT.md §7, the goldens (§10) |
+| the pipeline fingerprint `pipeline.Potion@4a455977` | WIRE.md §8.3, FINGERPRINT.md §7, the goldens (§10) |
 | a root and a `go_module` entry for every Go emit | `examples/project.canon` |
 | an `emit cpp` for `sovcommon.time`, in any mode (`E8004`; DECISIONS 323 removed `E8018`) | `examples/sovcommon/time/time.canon` |
 

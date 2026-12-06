@@ -1,5 +1,5 @@
 {
-  "$schema": "features.refdep.Label@a7607733",
+  "$schema": "features.refdep.Label@7cb26880",
   "rows": [
     {"$id": "north", "text": "North"},
     {"$id": "south", "text": "South"}

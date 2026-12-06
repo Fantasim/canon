@@ -68,8 +68,8 @@ func teamboard() *ir.Package {
 	x := newTaxonomy()
 	intents, statuses, groups, areas := x.intentValues(), x.statusValues(), x.areaGroupValues(), x.areaValues()
 	values := []*ir.Value{intents, statuses,
-		{Name: "assigneeMinRole", Type: x.role.typ().ir, V: x.role.m("maintainer"), Schema: "sovcommon.roles.Role@dc935485"},
-		{Name: "deck", Type: x.deck.typ().ir, V: x.deck.rec(list(tString, str("4:1"), str("2:2")), num(2)), Schema: "teamboard.Deck@02af81fb"},
+		{Name: "assigneeMinRole", Type: x.role.typ().ir, V: x.role.m("maintainer"), Schema: "sovcommon.roles.Role@0866d8d5"},
+		{Name: "deck", Type: x.deck.typ().ir, V: x.deck.rec(list(tString, str("4:1"), str("2:2")), num(2)), Schema: "teamboard.Deck@76c0f00f"},
 		groups, areas,
 		{Name: "initialStatus", Type: x.statusRef.ir, V: x.statuses.ref("open")},
 	}
@@ -133,7 +133,7 @@ func TestFnsGoToTheFirstValue(t *testing.T) {
 	if !bytes.Contains(files[0].Content, []byte(`"$fns"`)) || bytes.Contains(files[1].Content, []byte(`"$fns"`)) {
 		t.Errorf("values [deck, intents]: $fns not in deck.json only")
 	}
-	if bytes.Contains(files[0].Content, []byte("Deck@02af81fb")) {
+	if bytes.Contains(files[0].Content, []byte("Deck@76c0f00f")) {
 		t.Errorf("deck.json with $fns kept the schema without them:\n%s", files[0].Content)
 	}
 }
@@ -142,9 +142,9 @@ func TestFnsGoToTheFirstValue(t *testing.T) {
 func TestTeamboardSamples(t *testing.T) {
 	p := teamboard()
 	files := generate(t, p, p.Emits[2])
-	role := "{\n  \"$schema\": \"sovcommon.roles.Role@dc935485\",\n  \"value\": \"maintainer\"\n}\n"
+	role := "{\n  \"$schema\": \"sovcommon.roles.Role@0866d8d5\",\n  \"value\": \"maintainer\"\n}\n"
 	sum := sha256.Sum256(files[3].Content)
-	if string(files[2].Content) != role || hex.EncodeToString(sum[:]) != "3d47a2ebd8ea6ff139c1479016e382b989bc81678df76ee2c974ca2f00c9d87c" {
+	if string(files[2].Content) != role || hex.EncodeToString(sum[:]) != "4669040ef944bb254a27bb4ad1074b12d35557c0599b1562b231696ff6f9c6d7" {
 		t.Errorf("samples:\n%s\n%s", files[2].Content, files[3].Content)
 	}
 }

@@ -17,7 +17,7 @@ var (
 	tFloat    = ir.TypeRef{Kind: types.Float, Bits: 64}
 )
 
-const pipelineSchema = "pipeline.Potion@f750790e"
+const pipelineSchema = "pipeline.Potion@4a455977"
 
 func num(v int64) *value.Int                  { return &value.Int{V: v} }
 func flt(v float64) *value.Float              { return &value.Float{V: v} }

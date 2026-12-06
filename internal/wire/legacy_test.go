@@ -41,7 +41,7 @@ func TestSampleLegacyRow(t *testing.T) {
 	isFree := methods(skill, "isFree", func(r *value.Record) value.Value {
 		return boolean(r.Fields[1].(*value.Int).V == 0 && r.Fields[2].(*value.Int).V == 0)
 	})
-	doc := encode(t, &wire.Document{Schema: "fpdemo.Skill@ae120ca0", Kind: types.List, V: list(skill, v), Methods: isFree})
+	doc := encode(t, &wire.Document{Schema: "fpdemo.Skill@d2d373e5", Kind: types.List, V: list(skill, v), Methods: isFree})
 	want := `{"dwID": "SI_FIREBALL", "legacy": {"reqMp": 12, "reqFp": 0}, "element": 1, "flags": 5, "bTwoHanded": 0, "side": "both", "cast_time": 2, "weights": {"1": 0.5, "2": 1.25}, "$isFree": false}`
 	if got := row(t, doc, 0); got != want {
 		t.Errorf("row:\n%s\nwant:\n%s", got, want)
@@ -49,7 +49,7 @@ func TestSampleLegacyRow(t *testing.T) {
 	v.Fields[3], v.Fields[5], v.Fields[7] = none(skill.Fields[3].Type), boolean(true), none(skill.Fields[7].Type)
 	v.Fields[4] = list(flag)
 	want = `{"dwID": "SI_FIREBALL", "legacy": {"reqMp": 12, "reqFp": 0}, "element": 0, "flags": 0, "bTwoHanded": 1, "side": "both", "cast_time": null, "weights": {"1": 0.5, "2": 1.25}, "$isFree": false}`
-	doc = encode(t, &wire.Document{Schema: "fpdemo.Skill@ae120ca0", Kind: types.List, V: list(skill, v), Methods: isFree})
+	doc = encode(t, &wire.Document{Schema: "fpdemo.Skill@d2d373e5", Kind: types.List, V: list(skill, v), Methods: isFree})
 	if got := row(t, doc, 0); got != want {
 		t.Errorf("none markers, empty bits, int true:\n%s\nwant:\n%s", got, want)
 	}
@@ -149,7 +149,7 @@ func TestRefusals(t *testing.T) {
 		{"key collision", wire.Document{Kind: types.Map, V: &value.Map{T: key, Keys: []value.Value{str("default"), str("default")}, Vals: []value.Value{num(1), num(2)}}}, wire.ErrKeyCollision},
 		{"range", wire.Document{Kind: types.Range, V: &value.Range{Start: 1, End: 2, HasEnd: true}}, wire.ErrNoWire},
 		{"shape", wire.Document{Kind: types.List, V: member(element, 0)}, wire.ErrShape},
-		{"schema", wire.Document{Schema: "Potion@f750790e", Kind: types.Int, V: num(1)}, wire.ErrSchema},
+		{"schema", wire.Document{Schema: "Potion@4a455977", Kind: types.Int, V: num(1)}, wire.ErrSchema},
 	}
 	for _, c := range cases {
 		if c.doc.Schema == "" {

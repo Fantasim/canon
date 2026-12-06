@@ -50,7 +50,7 @@ int main(int argc, char** argv) {
     Check(!PipelineStore::Reload(root + "/stale", error), "Reload(stale) fails");
     std::printf("stale: %s\n", error.c_str());
     Check(error.find("pipeline.Potion@00000000") != std::string::npos, "the error names the file's schema");
-    Check(error.find("pipeline.Potion@f750790e") != std::string::npos, "the error names the binary's schema");
+    Check(error.find("pipeline.Potion@4a455977") != std::string::npos, "the error names the binary's schema");
     Check(PipelineStore::Current() == snap, "the old snapshot stays after a failed Reload");
 
     error.clear();

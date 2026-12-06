@@ -121,11 +121,11 @@ export interface Holder {
   readonly b: base.Badge;
 }
 
-export const hsSchema = "a.Holder@14271b55";
+export const hsSchema = "a.Holder@3014b5de";
 
-export const badgesSchema = "base.Badge@a7afb69a";
+export const badgesSchema = "base.Badge@38ab20a4";
 
-export const bestSchema = "base.Badge@8d557240";
+export const bestSchema = "base.Badge@8a42c7d6";
 
 const decOrder = Symbol.for("canon.order");
 

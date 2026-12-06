@@ -211,7 +211,7 @@ export interface Row {
   readonly c: lrl.Cell;
 }
 
-export const rowsSchema = "lrd.Row@3faae605";
+export const rowsSchema = "lrd.Row@021124b3";
 
 const decOrder = Symbol.for("canon.order");
 

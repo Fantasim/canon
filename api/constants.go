@@ -231,7 +231,7 @@ var severities = map[Severity]diag.Severity{
 // The versions Version reports (API.md §14, IMPLEMENTATION-PLAN.md §9).
 const (
 	languageVersion   = "0.2"
-	fingerprintFormat = "canon-fp v1"
+	fingerprintFormat = "canon-fp v2"
 	lockFormat        = "canon.lock v1"
 	vcsRevisionKey    = "vcs.revision"
 	vcsModifiedKey    = "vcs.modified"

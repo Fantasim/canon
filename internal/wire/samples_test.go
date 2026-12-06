@@ -23,7 +23,7 @@ func TestSamplePotions(t *testing.T) {
 	isStrong := methods(potion, "isStrong", func(r *value.Record) value.Value {
 		return boolean(r.Fields[2].(*value.Int).V >= 2000)
 	})
-	got := encode(t, &wire.Document{Schema: "pipeline.Potion@f750790e", Kind: types.List, V: potions, Methods: isStrong})
+	got := encode(t, &wire.Document{Schema: "pipeline.Potion@4a455977", Kind: types.List, V: potions, Methods: isStrong})
 	want, err := os.ReadFile("../../examples/pipeline/expected/potions.json")
 	if err != nil {
 		t.Fatal(err)
@@ -31,7 +31,7 @@ func TestSamplePotions(t *testing.T) {
 	if got != string(want) {
 		t.Errorf("potions.json:\n%s\nwant:\n%s", got, want)
 	}
-	if len(got) != 334 || sha(got) != "2a51028fc9ef1b8b783b4a1c6f8470f61cfc81e06c3f06ef96c738ab7d29bb75" {
+	if len(got) != 334 || sha(got) != "6244bbb8dcd06df2d9e378a7f183b9e7463c8f8281049bea07f490b61b3f409f" {
 		t.Errorf("potions.json: %d bytes, SHA-256 %s", len(got), sha(got))
 	}
 }
@@ -41,10 +41,10 @@ func TestSampleDeck(t *testing.T) {
 	layout := &types.Alias{Pkg: "teamboard", Name: "Layout", Def: types.StringType}
 	deck := record("teamboard", "Deck", field("layouts", &types.ListType{Elem: layout}), field("maxHidden", types.IntType))
 	v := rec(deck, list(layout, str("4:1"), str("2:2")), num(2))
-	got := encode(t, &wire.Document{Schema: "teamboard.Deck@02af81fb", Kind: types.Record, V: v})
-	want := "{\n  \"$schema\": \"teamboard.Deck@02af81fb\",\n  \"value\": {\n    \"layouts\": [\n      \"4:1\",\n" +
+	got := encode(t, &wire.Document{Schema: "teamboard.Deck@76c0f00f", Kind: types.Record, V: v})
+	want := "{\n  \"$schema\": \"teamboard.Deck@76c0f00f\",\n  \"value\": {\n    \"layouts\": [\n      \"4:1\",\n" +
 		"      \"2:2\"\n    ],\n    \"maxHidden\": 2\n  }\n}\n"
-	if got != want || sha(got) != "3d47a2ebd8ea6ff139c1479016e382b989bc81678df76ee2c974ca2f00c9d87c" {
+	if got != want || sha(got) != "4669040ef944bb254a27bb4ad1074b12d35557c0599b1562b231696ff6f9c6d7" {
 		t.Errorf("deck.json:\n%s\nwant:\n%s", got, want)
 	}
 }
@@ -52,8 +52,8 @@ func TestSampleDeck(t *testing.T) {
 // WIRE.md §8.3: a scalar value, an enum of another package.
 func TestSampleScalar(t *testing.T) {
 	role := enum("sovcommon.roles", "Role", "member", "gm_junior", "gm_senior", "maintainer", "owner", "admin")
-	got := encode(t, &wire.Document{Schema: "sovcommon.roles.Role@dc935485", Kind: types.Enum, V: member(role, 3)})
-	if want := "{\n  \"$schema\": \"sovcommon.roles.Role@dc935485\",\n  \"value\": \"maintainer\"\n}\n"; got != want {
+	got := encode(t, &wire.Document{Schema: "sovcommon.roles.Role@0866d8d5", Kind: types.Enum, V: member(role, 3)})
+	if want := "{\n  \"$schema\": \"sovcommon.roles.Role@0866d8d5\",\n  \"value\": \"maintainer\"\n}\n"; got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
@@ -95,9 +95,9 @@ func flowStatuses() (*value.Table, wire.Methods, []wire.Fn) {
 // WIRE.md §8.3: `$id`, `$retired`, a `$` key and `$fns` over a domain with a retired entry.
 func TestSampleFlow(t *testing.T) {
 	table, isTerminal, fns := flowStatuses()
-	got := encode(t, &wire.Document{Schema: "flow.Status@b330a789", Kind: types.Table, V: table, Methods: isTerminal, Fns: fns})
+	got := encode(t, &wire.Document{Schema: "flow.Status@ef8c2811", Kind: types.Table, V: table, Methods: isTerminal, Fns: fns})
 	want := `{
-  "$schema": "flow.Status@b330a789",
+  "$schema": "flow.Status@ef8c2811",
   "rows": [
     {"$id": "open", "label": "Open", "next": ["closed"], "$isTerminal": false},
     {"$id": "closed", "label": "Closed", "next": [], "$isTerminal": true},
@@ -124,16 +124,16 @@ func TestSampleFlow(t *testing.T) {
   }
 }
 `
-	if got != want || sha(got) != "43bc3a5f90c30a159149a5df47092f0e9a4710997841bb53161e64fbc9dd7821" {
+	if got != want || sha(got) != "09182ba6faa7ddb733af14938d0ac26f212b4cab54fdc82c1c9dd3bf3e75f587" {
 		t.Errorf("statuses.json:\n%s\nwant:\n%s", got, want)
 	}
 	table.Entries = nil
-	got = encode(t, &wire.Document{Schema: "flow.Status@b330a789", Kind: types.Table, V: table, Methods: isTerminal})
-	if want := "{\n  \"$schema\": \"flow.Status@b330a789\",\n  \"rows\": []\n}\n"; got != want {
+	got = encode(t, &wire.Document{Schema: "flow.Status@ef8c2811", Kind: types.Table, V: table, Methods: isTerminal})
+	if want := "{\n  \"$schema\": \"flow.Status@ef8c2811\",\n  \"rows\": []\n}\n"; got != want {
 		t.Errorf("empty table:\n%s\nwant:\n%s", got, want)
 	}
 	fns[0].Domains, fns[0].Cells = [][]value.Value{{}, {}}, nil
-	got = encode(t, &wire.Document{Schema: "flow.Status@b330a789", Kind: types.Table, V: table, Methods: isTerminal, Fns: fns})
+	got = encode(t, &wire.Document{Schema: "flow.Status@ef8c2811", Kind: types.Table, V: table, Methods: isTerminal, Fns: fns})
 	if want := "  \"rows\": [],\n  \"$fns\": {\n    \"canTransition\": {}\n  }\n}\n"; !strings.HasSuffix(got, want) {
 		t.Errorf("empty domains:\n%s", got)
 	}

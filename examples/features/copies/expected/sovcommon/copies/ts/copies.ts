@@ -85,7 +85,7 @@ export interface Badge {
   readonly tone: features_copies_base.Tone;
 }
 
-export const badgesSchema = "features.copies.Badge@e275e30d";
+export const badgesSchema = "features.copies.Badge@40a78b03";
 
 const decOrder = Symbol.for("canon.order");
 

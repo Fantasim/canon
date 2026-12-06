@@ -18,7 +18,7 @@ namespace sov::gen {
 
 /// Fingerprint of the schema of potions.json (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
-inline constexpr std::string_view kPotionsSchema = "pipeline.Potion@f750790e";
+inline constexpr std::string_view kPotionsSchema = "pipeline.Potion@4a455977";
 
 class Potion;
 class Potions;

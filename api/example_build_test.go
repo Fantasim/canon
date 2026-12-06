@@ -159,5 +159,5 @@ func ExampleVersion() {
 	fmt.Println(v.Compiler, v.Languages)
 	fmt.Println(v.Fingerprint, v.ViewModel, v.Lock)
 	// Output: dev [0.2]
-	// canon-fp v1 canon-vm/1 canon.lock v1
+	// canon-fp v2 canon-vm/1 canon.lock v1
 }

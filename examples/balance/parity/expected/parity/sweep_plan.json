@@ -1,5 +1,5 @@
 {
-  "$schema": "balance.parity.Plan@a2305fd5",
+  "$schema": "balance.parity.Plan@223ee7f9",
   "value": {
     "charName": "ClaudeBot1",
     "hitsPerBlock": 120,

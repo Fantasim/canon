@@ -1,0 +1,38 @@
+DECISIONS 619, 621: the values of the coded tables FINGERPRINT vectors 4, 10, 11 and 12 reach, in entry order, as the world decodes them (it does not evaluate lets, so every defaulted field is written): resource.vocab eventTypes and features.ids badges.
+-- resource.vocab.eventTypes.json --
+{
+  "COMBAT_KILL_MONSTER": { "code": 0, "display": "Monster Kill", "param": "monster" },
+  "COMBAT_KILL_GIANT": { "code": 1, "display": "Giant Kill", "param": "monster" },
+  "COMBAT_KILL_BOSS": { "code": 2, "display": "Boss Kill", "param": "monster" },
+  "COMBAT_KILL_WORLD_BOSS": { "code": 3, "display": "World Boss Kill", "param": "monster" },
+  "COMBAT_KILL_BY_ELEMENT": { "code": 5, "display": "Elemental Kill", "param": "element" },
+  "COMBAT_DAMAGE_PVE": { "code": 10, "display": "PvE AA Damage", "param": "monster" },
+  "COMBAT_DAMAGE_PVP_EVENT": { "code": 12, "display": "PvP Event Damage", "param": "none_" },
+  "COMBAT_KILL_FFA": { "code": 30, "display": "FFA Kill", "param": "none_" },
+  "COMBAT_KILL_GUILD_SIEGE": { "code": 31, "display": "Guild Siege Kill", "param": "none_" },
+  "COMBAT_KILL_TDM": { "code": 32, "display": "TDM Kill", "param": "none_" },
+  "COMBAT_GAME_MODE_START": { "code": 50, "display": "Game Mode Start", "param": "gameMode" },
+  "ECONOMY_DROP_PENYAS": { "code": 1000, "display": "Penya Drop", "param": "monster" },
+  "ECONOMY_DROP_ITEM": { "code": 1001, "display": "Item Drop", "param": "item" },
+  "ECONOMY_SPEND_VOTE_POINTS": { "code": 1031, "display": "Vote Points Spent", "param": "none_" },
+  "ECONOMY_CONSUME_ITEM": { "code": 1050, "display": "Item Consumed", "param": "item" },
+  "PROGRESSION_COLLECT_MONSTER": { "code": 2030, "display": "Monster Collected", "param": "monster" },
+  "PROGRESSION_COLLECT_ITEM": { "code": 2031, "display": "Item Collected", "param": "item" },
+  "PROGRESSION_CARD_DRAWN": { "code": 2090, "display": "Cards Drawn", "param": "none_" },
+  "CONTENT_COMPLETE_DUNGEON": { "code": 4000, "display": "Dungeon Clear", "param": "dungeon" },
+  "CONTENT_COMPLETE_ADVENTURE_QUEST": { "code": 4010, "display": "Adventure Quest", "param": "questStyle" },
+  "CONTENT_WHEEL_OF_FORTUNE": { "code": 4050, "display": "Wheel of Fortune", "param": "none_" },
+  "CONTENT_LOTTERY_BUY_TICKETS": { "code": 4080, "display": "Lottery Tickets", "param": "none_" },
+  "ITEMS_CRAFTED": { "code": 5000, "display": "Item Crafted", "param": "item" },
+  "ITEMS_RECYCLED": { "code": 5001, "display": "Item Recycled", "param": "item" },
+  "ITEMS_PERFORM_UPGRADE": { "code": 5010, "display": "Item Upgrade", "param": "upgradeType" },
+  "MISC_ACTIVE_PLAYTIME": { "code": 8000, "display": "Active Playtime", "param": "none_" },
+  "MISC_STATS_SNAPSHOT": { "code": 8100, "display": "Stats Snapshot", "param": "stat" }
+}
+-- features.ids.badges.json --
+{
+  "founder": { "code": 1, "label": "Founder", "fame": 0 },
+  "veteran": { "code": 2, "label": "Veteran", "fame": 500 },
+  "pioneer": { "$retired": true, "code": 3, "label": "Pioneer", "fame": 0 },
+  "champion": { "code": 7, "label": "Champion", "fame": 5000 }
+}

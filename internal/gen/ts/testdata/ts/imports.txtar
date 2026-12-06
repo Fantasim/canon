@@ -667,7 +667,7 @@ export interface Award {
   readonly tones: ReadonlyArray<base.Tone>;
 }
 
-export const awardsSchema = "user.Award@f642ad05";
+export const awardsSchema = "user.Award@3180ce3b";
 
 const decOrder = Symbol.for("canon.order");
 

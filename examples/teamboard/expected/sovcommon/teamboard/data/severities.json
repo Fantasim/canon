@@ -1,5 +1,5 @@
 {
-  "$schema": "teamboard.Severity@25e4faea",
+  "$schema": "teamboard.Severity@0283d852",
   "rows": [
     {"$id": "low", "tone": "neutral", "label": "Low", "default": false},
     {"$id": "normal", "tone": "info", "label": "Normal", "default": true},

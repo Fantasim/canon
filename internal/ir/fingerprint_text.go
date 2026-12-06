@@ -31,17 +31,35 @@ func (fp *fingerprint) typ(t *TypeRef) ([]byte, error) {
 	return []byte(name), nil
 }
 
-// composite is list(T), keyed(path,T), table(T), opt(T), map(K,V), ref(K) or union(T,"l"…).
+// composite is list(T), keyed(path,T), table(T), table(T,@N), opt(T), map(K,V), ref(K), ref(@N) or union(T,"l"…).
 func (fp *fingerprint) composite(t *TypeRef) ([]byte, error) {
+	parts, err := fp.subForms(t)
+	if err != nil {
+		return nil, err
+	}
+	for _, lit := range t.Literals {
+		parts = append(parts, jsonText(lit))
+	}
+	if t.Kind == types.List && t.KeyedBy != nil {
+		return fmt.Appendf(nil, fpKeyed, appendPath(t.KeyedBy.WirePath), joinForms(parts...)), nil
+	}
+	return fmt.Appendf(nil, fpComposites[t.Kind], joinForms(parts...)), nil
+}
+
+// subForms are the forms of t's sub-types, its key before its element; a coded table's id after T, and a coded ref's id in place of its key (FINGERPRINT.md §4.4, DECISIONS 621).
+func (fp *fingerprint) subForms(t *TypeRef) ([][]byte, error) {
+	set := codedID(t)
 	subs := []*TypeRef{t.Elem}
-	switch t.Kind {
-	case types.Map, types.DepMap:
+	switch {
+	case t.Kind == types.Map || t.Kind == types.DepMap:
 		subs = []*TypeRef{t.Key, t.Elem}
-	case types.Ref:
+	case t.Kind == types.Ref && set != nil:
+		subs = nil
+	case t.Kind == types.Ref:
 		subs = []*TypeRef{t.Key}
 	default:
 	}
-	parts := make([][]byte, 0, len(subs)+len(t.Literals))
+	parts := make([][]byte, 0, len(subs)+1+len(t.Literals))
 	for _, sub := range subs {
 		if sub == nil {
 			return nil, fmt.Errorf("%w: kind %d without its type", ErrFingerprint, t.Kind)
@@ -52,13 +70,14 @@ func (fp *fingerprint) composite(t *TypeRef) ([]byte, error) {
 		}
 		parts = append(parts, typ)
 	}
-	for _, lit := range t.Literals {
-		parts = append(parts, jsonText(lit))
+	if set == nil {
+		return parts, nil
 	}
-	if t.Kind == types.List && t.KeyedBy != nil {
-		return fmt.Appendf(nil, fpKeyed, appendPath(t.KeyedBy.WirePath), joinForms(parts...)), nil
+	n, ok := fp.ids[set.Table]
+	if !ok {
+		return nil, fmt.Errorf("%w: unnumbered id of %s", ErrFingerprint, set.Table)
 	}
-	return fmt.Appendf(nil, fpComposites[t.Kind], joinForms(parts...)), nil
+	return append(parts, fmt.Appendf(nil, fpNamed, n)), nil
 }
 
 // namedRef is @N, with its parameter bindings <s1,…> when applied (§4.3, §4.4).

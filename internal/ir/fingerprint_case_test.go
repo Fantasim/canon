@@ -16,7 +16,7 @@ func TestFingerprintCaseType(t *testing.T) {
 	caseOf := func(i int) ir.TypeRef { return ir.TypeRef{Kind: types.Case, Named: shape, Case: shape.Cases[i]} }
 	row := &ir.Record{Pkg: "a", Name: "Row", Fields: []*ir.Field{fld(caseOf(1), "b"), fld(caseOf(0), "d")}}
 	root := named(row)
-	want := "canon-fp v1\nroot @0\ntype @0 record params=0\n" +
+	want := "canon-fp v2\nroot @0\ntype @0 record params=0\n" +
 		"  field [\"b\"] case(@1,\"box\") opt=0 none=- unit=- enc=-\n" +
 		"  field [\"d\"] case(@1,\"dot\") opt=0 none=- unit=- enc=-\n" +
 		"type @1 variant tag=\"kind\"\n  case \"dot\"\n  case \"box\"\n" +

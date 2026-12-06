@@ -17,23 +17,23 @@ namespace features::shared {
 
 /// Fingerprint of the schema of zones.json (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
-inline constexpr std::string_view kZonesSchema = "features.shared.Zone@07bc93ba";
+inline constexpr std::string_view kZonesSchema = "features.shared.Zone@2d154d95";
 
 /// Fingerprint of the schema of bands.json (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
-inline constexpr std::string_view kBandsSchema = "features.shared.core.LevelRange@c25fe789";
+inline constexpr std::string_view kBandsSchema = "features.shared.core.LevelRange@ae74488e";
 
 /// Fingerprint of the schema of moods.json (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
-inline constexpr std::string_view kMoodsSchema = "features.shared.core.Status@845886c0";
+inline constexpr std::string_view kMoodsSchema = "features.shared.core.Status@1834d224";
 
 /// Fingerprint of the schema of start.json (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
-inline constexpr std::string_view kStartSchema = "features.shared.core.LevelRange@ddda2e94";
+inline constexpr std::string_view kStartSchema = "features.shared.core.LevelRange@a09fefb2";
 
 /// Fingerprint of the schema of shelf.json (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
-inline constexpr std::string_view kShelfSchema = "features.shared.core.Shelf@fadf87b0";
+inline constexpr std::string_view kShelfSchema = "features.shared.core.Shelf@bc2db952";
 
 class Zone;
 class LevelRangeRow;

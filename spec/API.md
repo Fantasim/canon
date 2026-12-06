@@ -2075,7 +2075,7 @@ func Version() VersionInfo
 type VersionInfo struct {
     Compiler    string   // semver, "0.4.0"
     Languages   []string // supported language versions, ascending: ["0.2"]
-    Fingerprint string   // "canon-fp v1"
+    Fingerprint string   // "canon-fp v2"
     ViewModel   string   // "canon-vm/1"
     Lock        string   // "canon.lock v1"
     Commit      string   // VCS revision of the compiler build, "" if unknown

@@ -38,7 +38,7 @@ table  a.tiers  high
 table  a.tiers  low
 [file out/tiers.json]
 {
-  "$schema": "a.Tier@86740929",
+  "$schema": "a.Tier@edcb79b9",
   "rows": [
     {"$id": "low", "weight": 1},
     {"$id": "high", "weight": 2}

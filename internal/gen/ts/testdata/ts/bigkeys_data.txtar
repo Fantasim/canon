@@ -130,7 +130,7 @@ export interface R {
   readonly w: ReadonlyMap<bigint, number>;
 }
 
-export const rsSchema = "a.R@07c96d87";
+export const rsSchema = "a.R@2bf66568";
 
 const decOrder = Symbol.for("canon.order");
 

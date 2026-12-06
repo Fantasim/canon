@@ -241,7 +241,7 @@ document in `spec/`, then the summaries in SPEC.md and CLI.md.
 | [spec/STDLIB.md](spec/STDLIB.md) | every standard function: signature, costs, errors |
 | [spec/FORMATTER.md](spec/FORMATTER.md) | the canonical layout, and canonical JSON for sources |
 | [spec/WIRE.md](spec/WIRE.md) | JSON reading and writing, `load.*` formats, `emit json` layout |
-| [spec/FINGERPRINT.md](spec/FINGERPRINT.md) | the schema fingerprint `canon-fp v1` and its test vectors |
+| [spec/FINGERPRINT.md](spec/FINGERPRINT.md) | the schema fingerprint `canon-fp v2` and its test vectors |
 | [spec/BINARY.md](spec/BINARY.md) | the binary data format `canon-bin/1`: encoding, file layout, reader checks, vectors |
 | [spec/LOCK.md](spec/LOCK.md) | `canon.lock`: format, retire/rename/reuse, merges |
 | [spec/CODEGEN.md](spec/CODEGEN.md) | generated Go, C++17 and TypeScript: names, files, APIs, legacy C++ structs |

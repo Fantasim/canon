@@ -1,5 +1,5 @@
 {
-  "$schema": "features.refdep.EventShape@a77a0374",
+  "$schema": "features.refdep.EventShape@05ce2e9e",
   "rows": [
     {"event": "beat_monster", "shape": "count"},
     {"event": "reach_place", "shape": "place"},

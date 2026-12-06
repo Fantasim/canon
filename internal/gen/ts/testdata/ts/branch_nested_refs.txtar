@@ -300,15 +300,15 @@ export interface RF {
   readonly rewards: ReadonlyArray<Reward>;
 }
 
-export const eeSchema = "bd.ER@96bcb477";
+export const eeSchema = "bd.ER@2844387c";
 
-export const ee2Schema = "bd.E2@2913c1bc";
+export const ee2Schema = "bd.E2@3344ffd2";
 
-export const nbSchema = "bd.NB@f0f96a84";
+export const nbSchema = "bd.NB@7fe406a0";
 
-export const nb2Schema = "bd.N2@38787e25";
+export const nb2Schema = "bd.N2@da761a1e";
 
-export const rewardsSchema = "bd.RF@b2ec7faa";
+export const rewardsSchema = "bd.RF@f2872522";
 
 const decOrder = Symbol.for("canon.order");
 

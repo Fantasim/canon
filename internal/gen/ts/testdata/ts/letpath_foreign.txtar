@@ -232,7 +232,7 @@ export interface Row {
   readonly p: lpl.QId;
 }
 
-export const rowsSchema = "lpd.Row@cf57fdea";
+export const rowsSchema = "lpd.Row@ef76d9e2";
 
 const decOrder = Symbol.for("canon.order");
 

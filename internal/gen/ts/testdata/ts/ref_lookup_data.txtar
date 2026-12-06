@@ -115,7 +115,7 @@ export interface Zone {
   readonly band: b.Band;
 }
 
-export const zoneSchema = "a.Zone@493f8749";
+export const zoneSchema = "a.Zone@9f8d63e7";
 
 const decOrder = Symbol.for("canon.order");
 

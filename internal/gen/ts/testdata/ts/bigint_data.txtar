@@ -139,7 +139,7 @@ export interface Vault {
   readonly pair: ReadonlyArray<bigint | null>;
 }
 
-export const vaultsSchema = "a.Vault@9dd2931c";
+export const vaultsSchema = "a.Vault@83c67446";
 
 const decOrder = Symbol.for("canon.order");
 

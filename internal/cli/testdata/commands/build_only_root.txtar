@@ -40,7 +40,7 @@ json:
 [stderr]
 [file p/admin/json/tiers.json]
 {
-  "$schema": "a.Tier@86740929",
+  "$schema": "a.Tier@edcb79b9",
   "rows": [
     {"$id": "low", "weight": 1}
   ]

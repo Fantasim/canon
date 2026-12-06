@@ -25,5 +25,5 @@ func Example() {
 	var gen ir.Generator = jsongen.Generate
 	files, err := gen(p, e)
 	fmt.Println(files[0].Path, err, strings.Split(string(files[0].Content), "\n")[1:3])
-	// Output: triageMinRole.json <nil> [  "$schema": "sovcommon.roles.Role@9e4c5be5",   "value": "admin"]
+	// Output: triageMinRole.json <nil> [  "$schema": "sovcommon.roles.Role@edad7ed7",   "value": "admin"]
 }

@@ -34,7 +34,7 @@ let cfg: Cfg = { weight: prev.weight + 1 }
 emit json { out: "@out/" }
 -- out/cfg.json --
 {
-  "$schema": "a.Cfg@0df3c93b",
+  "$schema": "a.Cfg@339002c9",
   "value": {
     "weight": 1
   }

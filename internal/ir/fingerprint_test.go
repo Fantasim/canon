@@ -13,6 +13,9 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
+// fpVectorCount is how many vectors FINGERPRINT.md §7 holds (DECISIONS 621: twelve under canon-fp v2).
+const fpVectorCount = 12
+
 // fpVector is a test vector of FINGERPRINT.md §7, read from the document itself.
 type fpVector struct {
 	text, sha, schema string
@@ -34,8 +37,8 @@ func vectors(t *testing.T) map[int]fpVector {
 		n, _ := strconv.Atoi(m[1])
 		out[n] = fpVector{text: m[2], sha: m[3], schema: m[4]}
 	}
-	if len(out) != 10 {
-		t.Fatalf("FINGERPRINT.md §7 holds %d vectors, want 10", len(out))
+	if len(out) != fpVectorCount {
+		t.Fatalf("FINGERPRINT.md §7 holds %d vectors, want %d", len(out), fpVectorCount)
 	}
 	return out
 }
@@ -47,11 +50,11 @@ type fpCase struct {
 	fns        []*ir.ExportFn
 }
 
-// FINGERPRINT.md §7: every vector's serialization, its SHA-256 and its `$schema`.
+// FINGERPRINT.md §7 (DECISIONS 621): every vector's canon-fp v2 serialization, its SHA-256 and its `$schema`, the twelve of the document.
 func TestFingerprintVectors(t *testing.T) {
 	builds := []func() fpCase{
 		vectorPotions, vectorStatuses, vectorEventConfig, vectorHeistia, vectorPlan,
-		vectorSkills, vectorDeck, vectorRole, vectorFlow, vectorAdventureQuests,
+		vectorSkills, vectorDeck, vectorRole, vectorFlow, vectorAdventureQuests, vectorBadges, vectorRewards,
 	}
 	all := vectors(t)
 	for i, build := range builds {

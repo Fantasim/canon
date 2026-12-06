@@ -1,6 +1,8 @@
 package ir_test
 
 import (
+	"slices"
+
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -122,4 +124,63 @@ func paramOf(questStyle *ir.Enum) *ir.Dependent {
 // questStyleOf is resource.vocab's QuestStyle.
 func questStyleOf() *ir.Enum {
 	return withCodes(enumOf("resource.vocab", "QuestStyle", "daily", "weekly", "forever", "season_pass", "pvp", "azure"), uint8Ref(), 1)
+}
+
+// eventTypeKeys and eventTypeCodes are resource.vocab's eventTypes, the coded table of vectors 4 and 10, in entry order.
+var (
+	eventTypeKeys = []string{
+		"COMBAT_KILL_MONSTER", "COMBAT_KILL_GIANT", "COMBAT_KILL_BOSS", "COMBAT_KILL_WORLD_BOSS", "COMBAT_KILL_BY_ELEMENT",
+		"COMBAT_DAMAGE_PVE", "COMBAT_DAMAGE_PVP_EVENT", "COMBAT_KILL_FFA", "COMBAT_KILL_GUILD_SIEGE", "COMBAT_KILL_TDM",
+		"COMBAT_GAME_MODE_START", "ECONOMY_DROP_PENYAS", "ECONOMY_DROP_ITEM", "ECONOMY_SPEND_VOTE_POINTS",
+		"ECONOMY_CONSUME_ITEM", "PROGRESSION_COLLECT_MONSTER", "PROGRESSION_COLLECT_ITEM", "PROGRESSION_CARD_DRAWN",
+		"CONTENT_COMPLETE_DUNGEON", "CONTENT_COMPLETE_ADVENTURE_QUEST", "CONTENT_WHEEL_OF_FORTUNE",
+		"CONTENT_LOTTERY_BUY_TICKETS", "ITEMS_CRAFTED", "ITEMS_RECYCLED", "ITEMS_PERFORM_UPGRADE", "MISC_ACTIVE_PLAYTIME",
+		"MISC_STATS_SNAPSHOT",
+	}
+	eventTypeCodes = []int64{
+		0, 1, 2, 3, 5, 10, 12, 30, 31, 32, 50, 1000, 1001, 1031, 1050, 2030, 2031, 2090, 4000, 4010, 4050, 4080,
+		5000, 5001, 5010, 8000, 8100,
+	}
+)
+
+// eventTypesSet is the IDSet of resource.vocab's eventTypes (`code: UInt16 @stable`).
+func eventTypesSet() *ir.IDSet {
+	return &ir.IDSet{
+		Table: "resource.vocab.eventTypes", Bits: 16, Keys: slices.Clone(eventTypeKeys), Codes: slices.Clone(eventTypeCodes),
+		Retired: make([]bool, len(eventTypeKeys)),
+	}
+}
+
+// badgesSet is the IDSet of features.ids's badges (vectors 11 and 12), in entry order: pioneer, retired, is third.
+func badgesSet() *ir.IDSet {
+	return &ir.IDSet{
+		Table: "features.ids.badges", Bits: 16, Keys: []string{"founder", "veteran", "pioneer", "champion"},
+		Codes: []int64{1, 2, 3, 7}, Retired: []bool{false, false, true, false},
+	}
+}
+
+// codedRef is `ref c` into the coded table whose id is set.
+func codedRef(set *ir.IDSet) ir.TypeRef {
+	r := refString()
+	r.Coded = set
+	return r
+}
+
+// badgeRecord is features.ids's Badge: its refinements and its default are not covered.
+func badgeRecord() *ir.Record {
+	return &ir.Record{Pkg: "features.ids", Name: "Badge", Fields: []*ir.Field{
+		fld(ir.TypeRef{Kind: types.Int, Bits: 16}, "code"), fld(str(), "label"), fld(integer(), "fame"),
+	}}
+}
+
+// Vector 11, features.ids's `let badges: stable table Badge`: a coded table.
+func vectorBadges() fpCase {
+	elem := named(badgeRecord())
+	return fpCase{"features.ids", "badges", ir.TypeRef{Kind: types.Table, Elem: &elem, Coded: badgesSet()}, nil}
+}
+
+// Vector 12, features.ids's `let rewards: [Reward]`: refs into the coded table badges.
+func vectorRewards() fpCase {
+	reward := &ir.Record{Pkg: "features.ids", Name: "Reward", Fields: []*ir.Field{fld(codedRef(badgesSet()), "badge"), fld(integer(), "count")}}
+	return fpCase{"features.ids", "rewards", listOf(named(reward)), nil}
 }

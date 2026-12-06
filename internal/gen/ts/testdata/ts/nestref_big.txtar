@@ -439,13 +439,13 @@ export interface H {
   readonly param: Param | null;
 }
 
-export const b1Schema = "bgd.B1R@f0f96a84";
+export const b1Schema = "bgd.B1R@7fe406a0";
 
-export const b2Schema = "bgd.B2R@c606526b";
+export const b2Schema = "bgd.B2R@515016b6";
 
-export const b3Schema = "bgd.B3R@5a500aa1";
+export const b3Schema = "bgd.B3R@cd2aad84";
 
-export const hSchema = "bgd.H@06909638";
+export const hSchema = "bgd.H@d1c220b6";
 
 const decOrder = Symbol.for("canon.order");
 

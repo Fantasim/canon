@@ -1,6 +1,7 @@
 package ir
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -8,9 +9,12 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// block appends `type @N …` and the lines of the named type numbered n (FINGERPRINT.md §4.5).
-func (fp *fingerprint) block(b []byte, n int, t Type) ([]byte, error) {
-	switch x := t.(type) {
+// block appends `type @N …` and the lines of the named type or the coded table's id numbered n (FINGERPRINT.md §4.5).
+func (fp *fingerprint) block(b []byte, n int, at fpBlock) ([]byte, error) {
+	if at.id != nil {
+		return idBlock(b, n, at.id)
+	}
+	switch x := at.named.(type) {
 	case *Record:
 		return fp.body(fmt.Appendf(b, fpRecordHead, n, x.Params), fpIndent, x.Fields, x.Methods)
 	case *Variant:
@@ -26,7 +30,25 @@ func (fp *fingerprint) block(b []byte, n int, t Type) ([]byte, error) {
 	case *Enum:
 		return enumBlock(b, n, x)
 	}
-	return nil, fmt.Errorf("%w: named type %T", ErrFingerprint, t)
+	return nil, fmt.Errorf("%w: named type %T", ErrFingerprint, at.named)
+}
+
+// idBlock appends a coded table's id: its code type, then one member line per entry, retired included, by code ascending; entry order is never read (FINGERPRINT.md §4.5, DECISIONS 621).
+func idBlock(b []byte, n int, set *IDSet) ([]byte, error) {
+	codes := types.Basic{K: types.Int, Bits: set.Bits, Signed: set.Signed}.String()
+	if codes == "" || len(set.Keys) != len(set.Codes) {
+		return nil, fmt.Errorf("%w: id of %s", ErrFingerprint, set.Table)
+	}
+	byCode := make([]int, len(set.Codes))
+	for i := range byCode {
+		byCode[i] = i
+	}
+	slices.SortStableFunc(byCode, func(i, j int) int { return cmp.Compare(set.Codes[i], set.Codes[j]) })
+	b = fmt.Appendf(b, fpIDHead, n, codes)
+	for _, i := range byCode {
+		b = fmt.Appendf(b, fpMemberLine, jsonText(set.Keys[i]), strconv.FormatInt(set.Codes[i], decimalBase))
+	}
+	return b, nil
 }
 
 // enumBlock appends an enum's head and one member line per member, retired included.

@@ -967,12 +967,12 @@ Every default is filled in, every field is present (§5.4), `input` fields are a
 **The pipeline** (`examples/pipeline`, GEN-01). `potions` is `[Potion] keyed by id` loaded from
 `data/II_POT_HEAL_L.json` then `data/II_POT_HEAL_S.json` (path order). `II_POT_HEAL_S` has no
 `nStack`: the default `99` is written. `$isStrong` is `heal >= 2000`. The schema identifier is
-`pipeline.Potion@f750790e` (FINGERPRINT.md, vector 1). `out/potions.json` is exactly these 334 bytes
-(SHA-256 `2a51028fc9ef1b8b783b4a1c6f8470f61cfc81e06c3f06ef96c738ab7d29bb75`):
+`pipeline.Potion@4a455977` (FINGERPRINT.md, vector 1). `out/potions.json` is exactly these 334 bytes
+(SHA-256 `6244bbb8dcd06df2d9e378a7f183b9e7463c8f8281049bea07f490b61b3f409f`):
 
 ```json
 {
-  "$schema": "pipeline.Potion@f750790e",
+  "$schema": "pipeline.Potion@4a455977",
   "rows": [
     {"dwID": "II_POT_HEAL_L", "szName": "IDS_PROPITEM_TXT_POT_L", "nHeal": 2500, "dwCooldownMs": 8000, "nStack": 20, "$isStrong": true},
     {"dwID": "II_POT_HEAL_S", "szName": "IDS_PROPITEM_TXT_POT_S", "nHeal": 500, "dwCooldownMs": 3000, "nStack": 99, "$isStrong": false}
@@ -983,11 +983,11 @@ Every default is filled in, every field is present (§5.4), `input` fields are a
 `examples/pipeline/expected/potions.json` holds exactly these bytes.
 
 **A record value.** If taxonomy.canon had `emit json { out: "out/deck.json", values: [deck] }`
-(SHA-256 `3d47a2ebd8ea6ff139c1479016e382b989bc81678df76ee2c974ca2f00c9d87c`):
+(SHA-256 `4669040ef944bb254a27bb4ad1074b12d35557c0599b1562b231696ff6f9c6d7`):
 
 ```json
 {
-  "$schema": "teamboard.Deck@02af81fb",
+  "$schema": "teamboard.Deck@76c0f00f",
   "value": {
     "layouts": [
       "4:1",
@@ -1003,7 +1003,7 @@ Every default is filled in, every field is present (§5.4), `input` fields are a
 
 ```json
 {
-  "$schema": "sovcommon.roles.Role@dc935485",
+  "$schema": "sovcommon.roles.Role@0866d8d5",
   "value": "maintainer"
 }
 ```
@@ -1030,11 +1030,11 @@ export fn canTransition(from: ref Status, to: ref Status) -> Bool { return from.
 emit json { out: "out/statuses.json", values: [statuses] }
 ```
 
-`out/statuses.json` (SHA-256 `43bc3a5f90c30a159149a5df47092f0e9a4710997841bb53161e64fbc9dd7821`):
+`out/statuses.json` (SHA-256 `09182ba6faa7ddb733af14938d0ac26f212b4cab54fdc82c1c9dd3bf3e75f587`):
 
 ```json
 {
-  "$schema": "flow.Status@b330a789",
+  "$schema": "flow.Status@ef8c2811",
   "rows": [
     {"$id": "open", "label": "Open", "next": ["closed"], "$isTerminal": false},
     {"$id": "closed", "label": "Closed", "next": [], "$isTerminal": true},
@@ -1066,7 +1066,7 @@ The same table with no entry:
 
 ```json
 {
-  "$schema": "flow.Status@b330a789",
+  "$schema": "flow.Status@ef8c2811",
   "rows": []
 }
 ```
@@ -1309,7 +1309,7 @@ list <sha256> <directory>          every directory listing consulted, sorted by 
 ## 12. Versioning (NFR-03, wire part)
 
 - The data wire has no version number of its own: `$schema` identifies the shape, and the
-  fingerprint version (`canon-fp v1`, FINGERPRINT.md §6) covers the encoding rules of this
+  fingerprint version (`canon-fp v2`, FINGERPRINT.md §6) covers the encoding rules of this
   document. A change to this document that changes the data wire bytes a loader must accept for an
   unchanged shape (a new encoding of `none`, of enums, of rows…) requires a new fingerprint version,
   so that old binaries refuse the new files.

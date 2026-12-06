@@ -41,7 +41,7 @@ json:
 [stderr]
 [file out/rows.json]
 {
-  "$schema": "a.Row@cdc0018f",
+  "$schema": "a.Row@87daaf47",
   "rows": [
     {"$id": "one", "v": 1}
   ]

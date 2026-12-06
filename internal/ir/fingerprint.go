@@ -37,9 +37,9 @@ func schemaName(pkg, name string, t *TypeRef) string {
 	}
 }
 
-// Fingerprint is the canon-fp v1 text of a value of type t with `$fns` fns (FINGERPRINT.md §4).
+// Fingerprint is the canon-fp v2 text of a value of type t with `$fns` fns (FINGERPRINT.md §4).
 func Fingerprint(t *TypeRef, fns []*ExportFn) ([]byte, error) {
-	fp := &fingerprint{num: map[Type]int{}}
+	fp := &fingerprint{num: map[Type]int{}, ids: map[string]int{}}
 	stored := precomputed(fns)
 	if err := fp.walk(t); err != nil {
 		return nil, err
@@ -72,13 +72,20 @@ func (fp *fingerprint) text(t *TypeRef, fns []*ExportFn) ([]byte, error) {
 	return b, nil
 }
 
-// fingerprint numbers the named types in walk order (FINGERPRINT.md §4.3).
+// fingerprint numbers the named types and the coded tables' ids in walk order (FINGERPRINT.md §4.3).
 type fingerprint struct {
 	num   map[Type]int
-	order []Type
+	ids   map[string]int // a coded table's id, by its qualified let: one block per table, whatever the IDSet pointer (DECISIONS 621)
+	order []fpBlock
 }
 
-// walk numbers named types depth first, pre-order, left to right (FINGERPRINT.md §4.3).
+// fpBlock is what a number names: a named type, or a coded table's id.
+type fpBlock struct {
+	named Type
+	id    *IDSet
+}
+
+// walk numbers named types and coded tables' ids depth first, pre-order, left to right (FINGERPRINT.md §4.3).
 func (fp *fingerprint) walk(t *TypeRef) error {
 	if t == nil {
 		return fmt.Errorf("%w: missing type", ErrFingerprint)
@@ -90,13 +97,38 @@ func (fp *fingerprint) walk(t *TypeRef) error {
 		return fp.walkArms(t)
 	default:
 	}
-	for _, sub := range [...]*TypeRef{t.Key, t.Elem} {
+	set := codedID(t)
+	subs := []*TypeRef{t.Key, t.Elem}
+	if set != nil && t.Kind == types.Ref {
+		subs = nil // ref(@N): the id, never its key
+	}
+	for _, sub := range subs {
 		if sub == nil {
 			continue
 		}
 		if err := fp.walk(sub); err != nil {
 			return err
 		}
+	}
+	if set != nil {
+		fp.numberID(set) // table(T,@N) walks T first (FINGERPRINT.md §4.3)
+	}
+	return nil
+}
+
+// numberID numbers a coded table's id at its first meeting (FINGERPRINT.md §4.3, DECISIONS 621).
+func (fp *fingerprint) numberID(set *IDSet) {
+	if _, seen := fp.ids[set.Table]; seen {
+		return
+	}
+	fp.ids[set.Table] = len(fp.order)
+	fp.order = append(fp.order, fpBlock{id: set})
+}
+
+// codedID is the id that table(T,@N) or ref(@N) prints: a table's or a ref's IDSet, nil for any other kind (DECISIONS 621).
+func codedID(t *TypeRef) *IDSet {
+	if t.Kind == types.Table || t.Kind == types.Ref {
+		return t.Coded
 	}
 	return nil
 }
@@ -126,7 +158,7 @@ func (fp *fingerprint) named(n Type) error {
 		return nil
 	}
 	fp.num[n] = len(fp.order)
-	fp.order = append(fp.order, n)
+	fp.order = append(fp.order, fpBlock{named: n})
 	switch x := n.(type) {
 	case *Record:
 		return fp.walkBody(x.Fields, x.Methods)

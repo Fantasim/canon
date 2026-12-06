@@ -113,29 +113,29 @@ record teamboard.AreaSection params=0 doc="One group header with the areas shown
   field group wire=[group] ref(String coll=0 teamboard.areaGroups[] keyed=false local=false) opt=false none="" unit=ms enc=0 inline=false pairs=<nil> default=- computed=false deprecated=false stable=false input=<nil> cpp={Name: Member: Type: Unit:ms HasUnit:false} bigint=false doc="The header."
   field areas wire=[areas] list(ref(String coll=0 teamboard.areas[] keyed=false local=false)) opt=false none="" unit=ms enc=0 inline=false pairs=<nil> default=- computed=false deprecated=false stable=false input=<nil> cpp={Name: Member: Type: Unit:ms HasUnit:false} bigint=false doc="The areas under it, in declaration order."
 const VERSION Int = 7
-value intents table(teamboard.Intent) schema=teamboard.Intent@b1dcfafc reload=false ids=[issue idea]
+value intents table(teamboard.Intent) schema=teamboard.Intent@ff2a4546 reload=false ids=[issue idea]
   = {issue: Intent{tone: warning, icon: alert_triangle, label: "Something is wrong", minRole: gm_junior}, idea: Intent{tone: accent, icon: lightbulb, label: "Idea or request", minRole: gm_junior}}
-value flags table(teamboard.Flag) schema=teamboard.Flag@2b89460f reload=false ids=[blocking sensitive]
+value flags table(teamboard.Flag) schema=teamboard.Flag@d58684b0 reload=false ids=[blocking sensitive]
   = {blocking: Flag{tone: danger, icon: hand, label: "This blocks my work", hint: none, setBy: reporter, viewMinRole: none}, sensitive: Flag{tone: warning, icon: lock, label: "Only the dev team should see", hint: "Exploits, dupes, security problems.", setBy: reporter, viewMinRole: maintainer}}
-value statuses table(teamboard.Status) schema=teamboard.Status@4aed3fde reload=false ids=[open taken fixed verified wont_do duplicate]
+value statuses table(teamboard.Status) schema=teamboard.Status@a6f7545a reload=false ids=[open taken fixed verified wont_do duplicate]
   = {open: Status{tone: warning, label: "Open", terminal: false, next: [taken, wont_do, duplicate], requires: [], optional: [], by: none}, taken: Status{tone: info, label: "Taken", terminal: false, next: [open, fixed, wont_do, duplicate], requires: [assignee], optional: [], by: none}, fixed: Status{tone: accent, label: "Fixed", terminal: false, next: [verified, open], requires: [], optional: [fixed_in], by: none}, verified: Status{tone: success, label: "Verified", terminal: true, next: [open], requires: [], optional: [], by: reporter_or_triager}, wont_do: Status{tone: neutral, label: "Won't do", terminal: true, next: [open], requires: [reason], optional: [], by: none}, duplicate: Status{tone: neutral, label: "Duplicate", terminal: true, next: [open], requires: [duplicate_of], optional: [], by: none}}
-value assigneeMinRole sovcommon.roles.Role schema=sovcommon.roles.Role@dc935485 reload=false ids=[]
+value assigneeMinRole sovcommon.roles.Role schema=sovcommon.roles.Role@0866d8d5 reload=false ids=[]
   = maintainer
-value triageMinRole sovcommon.roles.Role schema=sovcommon.roles.Role@dc935485 reload=false ids=[]
+value triageMinRole sovcommon.roles.Role schema=sovcommon.roles.Role@0866d8d5 reload=false ids=[]
   = maintainer
-value deck teamboard.Deck schema=teamboard.Deck@02af81fb reload=false ids=[]
+value deck teamboard.Deck schema=teamboard.Deck@76c0f00f reload=false ids=[]
   = Deck{layouts: ["4:1", "2:2"], maxHidden: 2}
-value columns table(teamboard.Column) schema=teamboard.Column@b3a0dc32 reload=false ids=[unclaimed taken fixed done]
+value columns table(teamboard.Column) schema=teamboard.Column@eb4e96ef reload=false ids=[unclaimed taken fixed done]
   = {unclaimed: Column{label: "Unclaimed", icon: inbox, statuses: [open], assigneeFilter: false, hideable: true}, taken: Column{label: "Taken", icon: hand, statuses: [taken], assigneeFilter: true, hideable: true}, fixed: Column{label: "Fixed, to verify", icon: check, statuses: [fixed], assigneeFilter: false, hideable: true}, done: Column{label: "Done", icon: archive, statuses: [verified, wont_do, duplicate], assigneeFilter: false, hideable: true}}
-value severities table(teamboard.Severity) schema=teamboard.Severity@25e4faea reload=false ids=[low normal critical]
+value severities table(teamboard.Severity) schema=teamboard.Severity@0283d852 reload=false ids=[low normal critical]
   = {low: Severity{tone: neutral, label: "Low", default: false}, normal: Severity{tone: info, label: "Normal", default: true}, critical: Severity{tone: danger, label: "Critical", default: false}}
-value areaGroups table(teamboard.AreaGroup) schema=teamboard.AreaGroup@845886c0 reload=false ids=[in_game out_game internal]
+value areaGroups table(teamboard.AreaGroup) schema=teamboard.AreaGroup@1834d224 reload=false ids=[in_game out_game internal]
   = {in_game: AreaGroup{label: "In game"}, out_game: AreaGroup{label: "Out of game"}, internal: AreaGroup{label: "Internal"}}
-value areas table(teamboard.Area) schema=teamboard.Area@a5984b53 reload=false ids=[game balance website resource_studio game_server client resource sovcommon admin_panel analytics team_board internal]
+value areas table(teamboard.Area) schema=teamboard.Area@291c8d54 reload=false ids=[game balance website resource_studio game_server client resource sovcommon admin_panel analytics team_board internal]
   = {game: Area{group: in_game, tone: series_1, icon: gamepad, label: "Game", hint: "Anything you saw while playing.", minRole: gm_junior, routesTo: [game_server, client, resource, balance]}, balance: Area{group: in_game, tone: series_1, icon: scale, label: "Balance", hint: "Nothing is broken, the numbers feel wrong.", minRole: gm_junior, routesTo: []}, website: Area{group: out_game, tone: series_2, icon: globe, label: "Website", hint: "The site, accounts, rankings, donations and payments.", minRole: gm_junior, routesTo: []}, resource_studio: Area{group: internal, tone: series_3, icon: layers, label: "Resource Studio", hint: none, minRole: maintainer, routesTo: []}, game_server: Area{group: in_game, tone: series_1, icon: server, label: "Game server", hint: none, minRole: admin, routesTo: []}, client: Area{group: in_game, tone: series_1, icon: monitor, label: "Game client", hint: none, minRole: maintainer, routesTo: []}, resource: Area{group: in_game, tone: series_1, icon: database, label: "Game data (Resource)", hint: none, minRole: maintainer, routesTo: []}, sovcommon: Area{group: internal, tone: series_3, icon: package, label: "sovcommon", hint: none, minRole: admin, routesTo: []}, admin_panel: Area{group: internal, tone: series_2, icon: shield, label: "Admin panel", hint: none, minRole: admin, routesTo: []}, analytics: Area{group: internal, tone: series_2, icon: bar_chart, label: "Analytics panel", hint: none, minRole: admin, routesTo: []}, team_board: Area{group: internal, tone: series_2, icon: columns, label: "Team board", hint: "This board itself: something broken or missing here.", minRole: gm_junior, routesTo: []}, internal: Area{group: internal, tone: series_4, icon: terminal, label: "Internal (sov, boxes, deploy)", hint: none, minRole: admin, routesTo: []}}
-value initialStatus ref(String coll=0 teamboard.statuses[] keyed=false local=false) schema=teamboard.initialStatus@21631b93 reload=false ids=[]
+value initialStatus ref(String coll=0 teamboard.statuses[] keyed=false local=false) schema=teamboard.initialStatus@270319ab reload=false ids=[]
   = open
-value defaultSeverity ref(String coll=0 teamboard.severities[] keyed=false local=false) schema=teamboard.defaultSeverity@21631b93 reload=false ids=[]
+value defaultSeverity ref(String coll=0 teamboard.severities[] keyed=false local=false) schema=teamboard.defaultSeverity@270319ab reload=false ids=[]
   = normal
 fn canTransition(from: ref(String coll=0 teamboard.statuses[] keyed=false local=false), to: ref(String coll=0 teamboard.statuses[] keyed=false local=false)) -> Bool kind=lookup doc="sovcommon's CanTransition."
   domain 0: [open, taken, fixed, verified, wont_do, duplicate]

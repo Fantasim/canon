@@ -1,0 +1,40 @@
+DECISIONS 621: FINGERPRINT vectors 11 and 12, the coded table badges and the refs into it; examples/features/ids/ids.canon holds the same text.
+-- features/ids/ids.canon --
+/// One declaration per id (LOCK.md §1, CODEGEN.md §5.3): a stable table whose record has a
+/// @stable integer field is coded. Each entry declares its key, its code and its row once.
+package features.ids
+
+/// A guild badge. The database and the packets store `code`.
+record Badge {
+  /// The number stored and sent; never renumbered or reused (canon.lock).
+  code: UInt16 @stable
+  /// Shown name.
+  label: String(1..)
+  /// Fame needed to earn it.
+  fame: Int(0..) = 0
+}
+
+/// Codes 1, 2, 3 and 7: a hole at 4-6, so code to id reads a direct table.
+@cpp(defines: "BADGE_")
+let badges: stable table Badge = {
+  founder { code: 1, label: "Founder" }
+  veteran { code: 2, label: "Veteran", fame: 500 }
+  retired pioneer { code: 3, label: "Pioneer" }
+  champion { code: 7, label: "Champion", fame: 5_000 }
+}
+
+/// A reward grants a badge, held as the badge's id.
+record Reward {
+  /// The badge granted.
+  badge: ref badges
+  /// How many.
+  count: Int(1..) = 1
+}
+
+/// A season's rewards.
+let rewards: [Reward] = [{ badge: founder }, { badge: champion, count: 2 }]
+
+emit go { out: "out/go/ids/", mode: baked }
+emit cpp { out: "out/cpp/ids/", namespace: "features::ids" }
+emit ts { out: "out/ts/ids.ts" }
+emit json { out: "out/data/" }

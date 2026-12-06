@@ -142,11 +142,11 @@ export interface Label {
   readonly text: string;
 }
 
-export const eventShapesSchema = "features.refdep.EventShape@a77a0374";
+export const eventShapesSchema = "features.refdep.EventShape@05ce2e9e";
 
-export const regionNamesSchema = "features.refdep.Label@a7607733";
+export const regionNamesSchema = "features.refdep.Label@7cb26880";
 
-export const stageNamesSchema = "features.refdep.Label@a7607733";
+export const stageNamesSchema = "features.refdep.Label@7cb26880";
 
 const decOrder = Symbol.for("canon.order");
 

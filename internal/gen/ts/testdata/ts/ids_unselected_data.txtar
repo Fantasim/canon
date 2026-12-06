@@ -143,7 +143,7 @@ export interface Other {
   readonly tier: TierId;
 }
 
-export const othersSchema = "a.Other@a3aef9f7";
+export const othersSchema = "a.Other@d288ebb0";
 
 const decOrder = Symbol.for("canon.order");
 
@@ -480,7 +480,7 @@ export interface B {
   readonly tier: a.TierId;
 }
 
-export const bsSchema = "b.B@a3aef9f7";
+export const bsSchema = "b.B@d288ebb0";
 
 const decOrder = Symbol.for("canon.order");
 

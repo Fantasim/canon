@@ -117,7 +117,7 @@ export interface Status {
 /** The lower bound of code, from its refinement 1... */
 export const Status_CodeMin: number = 1;
 
-export const statusesSchema = "a.Status@74307057";
+export const statusesSchema = "a.Status@fb4af0aa";
 
 const decOrder = Symbol.for("canon.order");
 

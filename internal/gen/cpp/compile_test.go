@@ -66,7 +66,7 @@ func TestPipelineCompilesAndRuns(t *testing.T) {
 		if !strings.Contains(out, "failures: 0\n") {
 			t.Errorf("driver output:\n%s", out)
 		}
-		want := "stale: " + diag.E8154.TextSchema(filepath.Join(dir, "stale", "potions.json"), "pipeline.Potion@00000000", "pipeline.Potion@f750790e") + "\n"
+		want := "stale: " + diag.E8154.TextSchema(filepath.Join(dir, "stale", "potions.json"), "pipeline.Potion@00000000", "pipeline.Potion@4a455977") + "\n"
 		if !strings.Contains(out, want) {
 			t.Errorf("schema refusal:\n%s\nwant the line\n%s", out, want)
 		}

@@ -102,14 +102,15 @@ const (
 	ctxIs
 )
 
-// The line and composite formats of canon-fp v1, one per line kind and per form (FINGERPRINT.md §4.2, §4.4, §4.5).
+// The line and composite formats of canon-fp v2, one per line kind and per form (FINGERPRINT.md §4.2, §4.4, §4.5).
 const (
-	fpHeader      = "canon-fp v1\n"
+	fpHeader      = "canon-fp v2\n"
 	fpRootLine    = "root %s\n"
 	fpFnLine      = "%sfn %s %s\n"
 	fpRecordHead  = "type @%d record params=%d\n"
 	fpVariantHead = "type @%d variant tag=%s\n"
 	fpEnumHead    = "type @%d enum wire=%s codes=%s\n"
+	fpIDHead      = "type @%d id codes=%s\n"
 	fpCaseLine    = "  case %s\n"
 	fpMemberLine  = "  member %s code=%s\n"
 	fpFieldLine   = "%sfield %s %s opt=%s none=%s unit=%s enc=%s\n"

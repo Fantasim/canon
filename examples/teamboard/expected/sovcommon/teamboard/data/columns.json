@@ -1,5 +1,5 @@
 {
-  "$schema": "teamboard.Column@b3a0dc32",
+  "$schema": "teamboard.Column@eb4e96ef",
   "rows": [
     {"$id": "unclaimed", "label": "Unclaimed", "icon": "inbox", "statuses": ["open"], "assigneeFilter": false, "hideable": true},
     {"$id": "taken", "label": "Taken", "icon": "hand", "statuses": ["taken"], "assigneeFilter": true, "hideable": true},

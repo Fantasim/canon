@@ -1459,7 +1459,7 @@ Not part of v0.1 (DECISIONS 188).
 |---|---|---|
 | language | `MAJOR.MINOR` in `project.canon` (`canon: "0.2"`) | A compiler lists the versions it reads and refuses every other with `E1001`: `retired` for a version whose meaning changed, else `newer` (SPEC §3.1). While the major is 0, each minor may break the previous one and a compiler supports only the minors it lists (compiler 0.4: 0.2 only, DECISIONS 568). |
 | compiler | semver `0.x.y` | Printed by `canon version`. A new language minor is a new compiler minor. |
-| fingerprint | `canon-fp v1` (FINGERPRINT.md) | Changing the algorithm is a new compiler major. |
+| fingerprint | `canon-fp v2` (FINGERPRINT.md) | Changing the algorithm is a new compiler major, or a new minor while the major is 0 (compiler 0.5: `canon-fp v2`, DECISIONS 621). |
 | view model | `canon-vm/N` in `$schema` | A breaking change bumps `N`; the studio refuses a version it does not know. |
 | lock | `# canon.lock v1` header (LOCK.md) | A new format is read by the next compiler and rewritten by `build`. |
 | runtime helpers | C++ `namespace canon { inline namespace rt_v1_<stamp> }` (CODEGEN.md §7.4); Go `rt` package with `const Version = 1`; TS header comment | Any change to the C++ runtime's text changes its stamp; two stamps link into one binary and never meet in one translation unit; a change to the guards or the check is `rt_v2`. |

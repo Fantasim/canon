@@ -33,6 +33,6 @@ json:
 [stderr]
 [file Ext/json/v.json]
 {
-  "$schema": "a.v@f51a4c21",
+  "$schema": "a.v@75a340dc",
   "value": 1
 }

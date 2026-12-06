@@ -176,7 +176,7 @@ func TestDecodePipelineData(t *testing.T) {
 	isStrong := methods(potion, "isStrong", func(r *value.Record) value.Value {
 		return boolean(r.Fields[2].(*value.Int).V >= 2000)
 	})
-	got := encode(t, &wire.Document{Schema: "pipeline.Potion@f750790e", Kind: types.List, V: v, Methods: isStrong})
+	got := encode(t, &wire.Document{Schema: "pipeline.Potion@4a455977", Kind: types.List, V: v, Methods: isStrong})
 	want, err := os.ReadFile("../../examples/pipeline/expected/potions.json")
 	if err != nil || got != string(want) {
 		t.Errorf("decode then encode:\n%s\nwant:\n%s", got, want)

@@ -186,7 +186,7 @@ export const SkillEntry_NameLenMin: number = 1;
 /** The lower bound of cost, from its refinement 0... */
 export const SkillEntry_CostMin: number = 0;
 
-export const skillsSchema = "features.ts.Skill@1f1b519a";
+export const skillsSchema = "features.ts.Skill@808efeea";
 
 /** Checked integer arithmetic, translated for TypeScript (canonAdd and friends). */
 export function addInt(a: number, b: number): number {

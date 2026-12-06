@@ -149,11 +149,11 @@ export interface H {
   readonly bk: ReadonlyMap<bigint, number>;
 }
 
-export const ksSchema = "a.K@f0f96a84";
+export const ksSchema = "a.K@7fe406a0";
 
-export const bsSchema = "a.B@f0f96a84";
+export const bsSchema = "a.B@7fe406a0";
 
-export const hSchema = "a.H@9e14c824";
+export const hSchema = "a.H@e3277ece";
 
 const decOrder = Symbol.for("canon.order");
 

@@ -1,5 +1,5 @@
 {
-  "$schema": "teamboard.Area@a5984b53",
+  "$schema": "teamboard.Area@291c8d54",
   "rows": [
     {"$id": "game", "group": "in_game", "tone": "series-1", "icon": "gamepad", "label": "Game", "hint": "Anything you saw while playing.", "minRole": "gm_junior", "routesTo": ["game_server", "client", "resource", "balance"]},
     {"$id": "balance", "group": "in_game", "tone": "series-1", "icon": "scale", "label": "Balance", "hint": "Nothing is broken, the numbers feel wrong.", "minRole": "gm_junior", "routesTo": []},

@@ -46,6 +46,6 @@ CREATE TABLE t (id INT);[file out/sql/_version.sql]
 SELECT 1;
 [file out/x.json]
 {
-  "$schema": "a.x@f51a4c21",
+  "$schema": "a.x@75a340dc",
   "value": 1
 }

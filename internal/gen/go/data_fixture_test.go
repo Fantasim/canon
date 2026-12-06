@@ -13,7 +13,7 @@ const (
 	dataModule   = "example.com/data"
 	shopPkg      = "demo.shop"
 	basePkg      = "demo.base"
-	potionSchema = "pipeline.Potion@f750790e" // FINGERPRINT.md vector 1
+	potionSchema = "pipeline.Potion@4a455977" // FINGERPRINT.md vector 1
 )
 
 var (

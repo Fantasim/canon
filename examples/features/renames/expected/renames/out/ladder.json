@@ -1,5 +1,5 @@
 {
-  "$schema": "features.renames.Rung@845886c0",
+  "$schema": "features.renames.Rung@1834d224",
   "rows": [
     {"$id": "bronze", "label": "Bronze"},
     {"$id": "silver", "label": "Silver"}

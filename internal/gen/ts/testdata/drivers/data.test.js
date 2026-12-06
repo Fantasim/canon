@@ -123,7 +123,7 @@ test("parse refuses a number token of the wrong form for an Int (E7103) and read
 test("parse is strict JSON (WIRE.md §3)", () => {
   const bad = ["", "{", "[1,]", '{"a":1,}', "01", ".5", "+1", "NaN", "{'a':1}", '{"a":1 "b":2}', "[1] 2", '"\\u00"', '"\\ud800"', '"\\x"', '"a\tb"'];
   for (const t of bad) assert.throws(() => parseObjective(t), Error, t);
-  assert.throws(() => parseObjective('{"$schema": "a.Objective@6eaf8bca", "$schema": "x"}'), /^Error: objective\.json: \$schema: duplicate key$/);
+  assert.throws(() => parseObjective('{"$schema": "a.Objective@823a0dfa", "$schema": "x"}'), /^Error: objective\.json: \$schema: duplicate key$/);
   assert.throws(() => parseObjective("[".repeat(600)), /^Error: objective\.json: (\[0\]){512}: nested deeper than 512 levels$/);
   assert.equal(parseObjective("﻿" + text("objective.json")).goal, "collect");
 });

@@ -44,12 +44,12 @@ func vectorEventConfig() fpCase {
 }
 
 // Vector 4, examples/resource/heistia/heistia.canon: `filterParam: Param(eventType)?` reads
-// its discriminant from the entry the earlier field eventType refers to.
+// its discriminant from the entry the earlier field eventType refers to, a ref into the coded table eventTypes.
 func vectorHeistia() fpCase {
 	param := named(paramOf(questStyleOf()))
 	param.Kind, param.Args = types.TypeApp, []*ir.Source{{From: types.ArgField, WirePath: []string{"eventType"}}}
 	task := &ir.Record{Pkg: "resource.heistia", Name: "Task", Fields: []*ir.Field{
-		fld(refString(), "eventType"), opt(fld(param, "filterParam"), `""`), fld(integer(), "targetPerPlayer"),
+		fld(codedRef(eventTypesSet()), "eventType"), opt(fld(param, "filterParam"), `""`), fld(integer(), "targetPerPlayer"),
 		unit(fld(duration(), "maxDurationMin"), types.UnitM), fld(str(), "description"),
 	}}
 	reward := &ir.Record{Pkg: "resource.heistia", Name: "Reward", Fields: []*ir.Field{
@@ -66,9 +66,10 @@ func vectorHeistia() fpCase {
 }
 
 // Vector 10, examples/resource/adventurequest/adventurequest.canon: HourlyTarget(e) bound to
-// the dependent map's key, SpecificKey(e) = Param(e) | "default" reading param0.
+// the dependent map's key, SpecificKey(e) = Param(e) | "default" reading param0; every ref into
+// eventTypes, the dependent map's domain included, shares its one IDSet.
 func vectorAdventureQuests() fpCase {
-	qs := questStyleOf()
+	qs, events := questStyleOf(), eventTypesSet()
 	stage := withCodes(enumOf("resource.vocab", "Stage", "Stage_1", "Stage_2", "Stage_3"), &ir.TypeRef{Kind: types.Int, Bits: 16}, 100)
 	rewardType := withCodes(enumOf("resource.vocab", "RewardType", "activity_points", "season_pass_exp"), uint8Ref(), 1)
 	levelDiff := &ir.Record{Pkg: "resource.adventurequest", Name: "LevelDiff", Fields: []*ir.Field{
@@ -84,11 +85,11 @@ func vectorAdventureQuests() fpCase {
 	style := &ir.Record{Pkg: "resource.adventurequest", Name: "Style", Fields: []*ir.Field{
 		unit(opt(fld(duration(), "reroll_time_sec"), ""), types.UnitS), unit(fld(duration(), "target_time_sec"), types.UnitS),
 		fld(integer(), "max_target_days"), fld(listOf(integer()), "task_slot_weights"),
-		fld(mapOf(refString(), integer()), "task_weights"), opt(fld(named(rewards), "rewards"), "{}"),
+		fld(mapOf(codedRef(events), integer()), "task_weights"), opt(fld(named(rewards), "rewards"), "{}"),
 	}}
 	taskCount := enumOf("resource.adventurequest", "TaskCount", "2_tasks", "3_tasks")
 	multiplier := &ir.Record{Pkg: "resource.adventurequest", Name: "Multiplier", Fields: []*ir.Field{
-		fld(float(), "default"), fld(mapOf(refString(), float()), "overrides"),
+		fld(float(), "default"), fld(mapOf(codedRef(events), float()), "overrides"),
 	}}
 	hourly := hourlyTarget(qs, stage)
 	condition := enumOf("resource.adventurequest", "Condition", "net_worth", "level")
@@ -98,13 +99,13 @@ func vectorAdventureQuests() fpCase {
 	}}
 	levelRange := &ir.Record{Pkg: "resource.adventurequest", Name: "LevelRange", Fields: []*ir.Field{fld(integer(), "min"), fld(integer(), "max")}}
 	taskFilter := &ir.Record{Pkg: "resource.adventurequest", Name: "TaskFilter", Fields: []*ir.Field{fld(named(levelRange), "level")}}
-	hourlyRef, key := named(hourly), refString()
+	hourlyRef, key := named(hourly), codedRef(events)
 	hourlyRef.Args = []*ir.Source{{From: types.ArgKey}}
 	config := &ir.Record{Pkg: "resource.adventurequest", Name: "AdventureQuestConfig", Fields: []*ir.Field{
-		fld(integer(), "version"), fld(named(global), "global"), fld(listOf(refString()), "unique_per_batch"),
+		fld(integer(), "version"), fld(named(global), "global"), fld(listOf(codedRef(events)), "unique_per_batch"),
 		fld(mapOf(named(qs), named(style)), "styles"), fld(mapOf(named(taskCount), named(multiplier)), "target_multipliers"),
 		fld(ir.TypeRef{Kind: types.DepMap, Key: &key, Elem: &hourlyRef}, "hourly_targets"),
-		fld(mapOf(refString(), listOf(named(amplifier))), "rate_amplifiers"), fld(mapOf(refString(), named(taskFilter)), "task_filters"),
+		fld(mapOf(codedRef(events), listOf(named(amplifier))), "rate_amplifiers"), fld(mapOf(codedRef(events), named(taskFilter)), "task_filters"),
 	}}
 	return fpCase{"resource.adventurequest", "adventureQuests", named(config), nil}
 }

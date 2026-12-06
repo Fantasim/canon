@@ -27,7 +27,7 @@ var collectionCases = []struct {
 	{"§5.7 table", &types.TableType{Elem: status}, `{"open": {"label": "O"}, "taken": {"$retired": true, "label": "T"}}`,
 		`{open: Status{label: "O"}, taken: Status{label: "T"}}`},
 	{"§5.7 table key", &types.TableType{Elem: status}, `{"not-id": {"label": "O"}, "_": {"label": "U"}}`, findings(at(diag.E7114, "1:2", "/not-id"), at(diag.E7114, "1:28", "/_"))},
-	{"§5.12 $schema at the root", &types.TableType{Elem: status}, `{"$schema": "flow.Status@b330a789", "a": {"label": "A"}}`, `{a: Status{label: "A"}}`},
+	{"§5.12 $schema at the root", &types.TableType{Elem: status}, `{"$schema": "flow.Status@ef8c2811", "a": {"label": "A"}}`, `{a: Status{label: "A"}}`},
 	{"§5.7 reserved word key", &types.TableType{Elem: status}, `{"record": {"label": "R"}}`, `{record: Status{label: "R"}}`},
 	{"§5.7 $retired false", &types.TableType{Elem: status}, `{"a": {"$retired": false, "label": "A"}}`, at(diag.E7110, "1:20", "/a/$retired")},
 	{"§5.7 $retired kind", &types.TableType{Elem: status}, `{"a": {"$retired": {}, "label": "A"}}`, at(diag.E7110, "1:20", "/a/$retired")},

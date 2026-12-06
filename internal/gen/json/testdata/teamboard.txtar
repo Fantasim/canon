@@ -2,7 +2,7 @@ WIRE.md §8.1 directory mode: the teamboard fixture of teamboard_test.go, one se
 output file, written by go test -update.
 -- intents.json --
 {
-  "$schema": "teamboard.Intent@f8b4a7c0",
+  "$schema": "teamboard.Intent@9a46d9d5",
   "rows": [
     {"$id": "issue", "tone": "warning", "icon": "alert-triangle", "label": "Something is wrong", "minRole": "gm_junior"},
     {"$id": "idea", "tone": "accent", "icon": "lightbulb", "label": "Idea or request", "minRole": "gm_junior"}
@@ -109,7 +109,7 @@ output file, written by go test -update.
 }
 -- statuses.json --
 {
-  "$schema": "teamboard.Status@4aed3fde",
+  "$schema": "teamboard.Status@a6f7545a",
   "rows": [
     {"$id": "open", "tone": "warning", "label": "Open", "terminal": false, "next": ["taken", "wont_do", "duplicate"], "requires": [], "optional": [], "by": null},
     {"$id": "taken", "tone": "info", "label": "Taken", "terminal": false, "next": ["open", "fixed", "wont_do", "duplicate"], "requires": ["assignee"], "optional": [], "by": null},
@@ -121,12 +121,12 @@ output file, written by go test -update.
 }
 -- assigneeMinRole.json --
 {
-  "$schema": "sovcommon.roles.Role@dc935485",
+  "$schema": "sovcommon.roles.Role@0866d8d5",
   "value": "maintainer"
 }
 -- deck.json --
 {
-  "$schema": "teamboard.Deck@02af81fb",
+  "$schema": "teamboard.Deck@76c0f00f",
   "value": {
     "layouts": [
       "4:1",
@@ -137,7 +137,7 @@ output file, written by go test -update.
 }
 -- areaGroups.json --
 {
-  "$schema": "teamboard.AreaGroup@845886c0",
+  "$schema": "teamboard.AreaGroup@1834d224",
   "rows": [
     {"$id": "in_game", "label": "In game"},
     {"$id": "out_game", "label": "Out of game"},
@@ -146,7 +146,7 @@ output file, written by go test -update.
 }
 -- areas.json --
 {
-  "$schema": "teamboard.Area@a5984b53",
+  "$schema": "teamboard.Area@291c8d54",
   "rows": [
     {"$id": "game", "group": "in_game", "tone": "series-1", "icon": "gamepad", "label": "Game", "hint": "Anything you saw while playing.", "minRole": "gm_junior", "routesTo": ["game_server", "client", "resource", "balance"]},
     {"$id": "balance", "group": "in_game", "tone": "series-1", "icon": "scale", "label": "Balance", "hint": "Nothing is broken, the numbers feel wrong.", "minRole": "gm_junior", "routesTo": []},
@@ -164,6 +164,6 @@ output file, written by go test -update.
 }
 -- initialStatus.json --
 {
-  "$schema": "teamboard.initialStatus@21631b93",
+  "$schema": "teamboard.initialStatus@270319ab",
   "value": "open"
 }
