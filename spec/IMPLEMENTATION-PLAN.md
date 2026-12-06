@@ -579,7 +579,9 @@ type PExpr interface{ pexpr() }   // Lit, ParamRef, ReadRef, LocalRef, Unary, Bi
 // RecordLit{T, Fields []RecordField{Index, X}, Copy}: fields in written order, each checked when written; Copy: every field in declaration order, leaves are reads, nothing checked.
 // Index{T, X, I}: xs[i] on a list parameter or read, a negative i counting from the end (E4002); Len{T Int, X}: xs.len().
 // Let{T, Name, Value, Body}: Value evaluated once, first; may stand wherever an expression does. The translator binds so an operand that is no
-//   ParamRef/LocalRef/ReadRef and that the lowering tests then reads (an optional changing float width, an optional-Bool match scrutinee);
+//   ParamRef/LocalRef/ReadRef and that the lowering tests then reads (an optional changing float width, an optional-Bool match scrutinee),
+//   or a Bool or Bool? match scrutinee whose one arm covers every value, bound for its faults and read by nothing: every consumer marks
+//   such a name read (UnreadLets; DECISIONS 653);
 //   Name is opt<N>, no other name of the fn. The statement form is a LetStmt the enclosing Block holds just before the statement.
 // Coalesce{T, X, Y}: Y evaluated only when X is none, Y of T's type (the place's wrap is outside); X's type is optional (a ReadRef's
 //   T included), its present value of T's type up to refinements, except an Optional read changing float width: Convert{T elem at
