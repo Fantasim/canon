@@ -99,7 +99,7 @@ func (g *gen) domainSize(origin string, fn *ir.ExportFn, i int, t ir.TypeRef) in
 				return len(v.IDs)
 			}
 		}
-	case t.Kind == types.Ref && ir.IsTableRef(t.Ref) && g.enumIDs(t.Ref.Pkg):
+	case t.Kind == types.Ref && g.idRef(t):
 		if d, ok := tableDomain(fn, i); ok {
 			return len(d)
 		}
@@ -299,7 +299,7 @@ func (g *gen) paramIndex(prelude *strings.Builder, name, local string, p *ir.Par
 		prelude.WriteString(g.codesIndex(local, name, t))
 	case t.Kind == types.Enum && g.opaqueEnum(t.Named):
 		return positionOf(name) // an enum without @codes indexes through Position (CODEGEN.md §5.2)
-	case t.Kind == types.Ref && g.enumIDs(t.Ref.Pkg):
+	case t.Kind == types.Ref && g.idRef(t):
 		return positionOf(name) // an opaque id indexes through Position (CODEGEN.md §5.3)
 	default:
 		return name

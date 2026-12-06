@@ -297,7 +297,7 @@ func (g *gen) untypedLit(t ir.TypeRef) bool {
 	}
 	t = ir.RefLeaf(t) // a chain of refs ends in the key that types its literal
 	if ir.IsTableRef(t.Ref) {
-		return g.stringIDRef(t.Ref)
+		return g.stringIDRef(t)
 	}
 	return t.Key != nil && t.Key.Kind == types.Int
 }

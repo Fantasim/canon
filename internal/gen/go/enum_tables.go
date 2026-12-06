@@ -24,7 +24,9 @@ type enumView struct {
 	Names, Wires, Keys, ByWire, CodeKeys, Members, Numbers, ByCode                    string
 	Retired, Flags, Value, Search, FlagRetired                                        string // Retired(): its name, the flag string, the receiver's index value, the sorted table it is searched in
 	Index, CodeIndex, CodeArg, Wide, First, Found, ByWireIdx, Item                    string // a value's index, a code's, the name of FromCode's parameter, the type both are compared as, the first dense code, the member Parse finds at the by-wire index i, the by-wire index type, what Members yields for m
-	Sparse, Named                                                                     bool   // the codes are searched in their sorted table; an opened enum has a names table
+	Sparse, Named                                                                     bool   // the codes are in their sorted table; an opened enum has a names table
+	Direct                                                                            bool   // a code finds its position in the direct slots (DECISIONS 620)
+	Slots, SlotIndex, SlotCode                                                        string // the slots table, and the slot of the value and of FromCode's code: each less the smallest code in uint64
 }
 
 // enumView names the tables and methods of s; a table's name is the plan's (DECISIONS 393, 430).
@@ -43,12 +45,40 @@ func (g *gen) enumView(s *enumSpec) enumView {
 		Wide: goUint, Index: fmt.Sprintf(convFormat, goUint, value), First: s.first, Sparse: s.codes != "" && s.first == "", Named: !s.wiresAreNames,
 		Item: memberItem(s, table(ir.GoTableKeys)),
 	}
+	if s.codes != "" && s.index.Kind == ir.CodeDirect {
+		v.Direct, v.Slots = true, table(ir.GoTableCodeSlots)
+		v.SlotIndex, v.SlotCode = slotOf(value, s.index.First), slotOf(codeParam, s.index.First)
+	}
 	if s.first != "" {
 		v.Wide = goUint64
 		v.Index = fmt.Sprintf(denseIndexFormat, goUint64, goInt64, value, s.first)
 		v.CodeIndex = fmt.Sprintf(denseIndexFormat, goUint64, goInt64, codeParam, s.first)
 	}
 	return v
+}
+
+// slotOf is operand x less first in uint64, the subtraction exact over the whole Int range: a negative first is added back as its magnitude, an untyped constant (CODEGEN.md §5.2, DECISIONS 620).
+func slotOf(x string, first int64) string {
+	at := fmt.Sprintf(convFormat, goUint64, x)
+	switch {
+	case first > 0:
+		return fmt.Sprintf(uintMinusFormat, at, first)
+	case first < 0:
+		return fmt.Sprintf(uintPlusFormat, at, strings.TrimPrefix(strconv.FormatInt(first, decimal), minus))
+	}
+	return at
+}
+
+// codeSlots is the direct strategy's table for codes in the member tables' order: for each code from the smallest, the position holding it, the member count at a code no member holds (CODEGEN.md §5.2).
+func codeSlots(codes []int64, k ir.CodeIndex) []string {
+	var out []string
+	for range k.Span {
+		out = append(out, strconv.Itoa(len(codes)))
+	}
+	for i, c := range codes {
+		out[c-k.First] = strconv.Itoa(i)
+	}
+	return out
 }
 
 // memberItem is what <E>Members yields for the element m of its table: m itself, or for an opened enum, whose table holds indexes, the key at m (DECISIONS 430).
@@ -140,6 +170,15 @@ func (s *enumSpec) found(v enumView) string {
 // byCode is the member indexes sorted by code.
 func (s *enumSpec) byCode() []int {
 	return order(len(s.consts), func(a, b int) int { return cmp.Compare(s.consts[a].code, s.consts[b].code) })
+}
+
+// codeValues is the code of every member.
+func (s *enumSpec) codeValues() []int64 {
+	out := make([]int64, len(s.consts))
+	for i, c := range s.consts {
+		out[i] = c.code
+	}
+	return out
 }
 
 // constNames is the constant of every member.

@@ -1439,6 +1439,24 @@ var enumCodes_GrantKind = [...]GrantKind{
 	GrantKindGuildDisbandBank, GrantKindAuctionEscrowRecovery,
 }
 
+var enumCodeSlots_GrantKind = [...]uint8{
+	0, 1, 2, 3,
+	14, 14, 14, 14,
+	14, 14, 14, 14,
+	14, 14, 4, 5,
+	6, 14, 14, 14,
+	14, 14, 7, 8,
+	14, 14, 14, 9,
+	14, 14, 14, 14,
+	14, 14, 14, 10,
+	14, 14, 14, 14,
+	14, 14, 14, 14,
+	14, 14, 14, 11,
+	12, 14, 14, 14,
+	14, 14, 14, 14,
+	14, 14, 14, 13,
+}
+
 var enumNames_GrantKind = [...]string{
 	"UNKNOWN", "BUYBACK_DELIVERY", "BUFF_REWARD", "LEVEL_UP_GIFT",
 	"BOSS_REWARD_MAIL", "WORLD_BOSS_REWARD_MAIL", "EVENT_REWARD", "MAIL_RETURN",
@@ -1447,15 +1465,15 @@ var enumNames_GrantKind = [...]string{
 }
 
 func (self GrantKind) String() string {
-	if i, ok := slices.BinarySearch(enumCodes_GrantKind[:], self); ok {
-		return enumNames_GrantKind[i]
+	if i := uint64(self); i < uint64(len(enumCodeSlots_GrantKind)) && int(enumCodeSlots_GrantKind[i]) < len(enumNames_GrantKind) {
+		return enumNames_GrantKind[enumCodeSlots_GrantKind[i]]
 	}
 	return "GrantKind(" + strconv.FormatInt(int64(self), 10) + ")"
 }
 
 func (self GrantKind) Wire() string {
-	if i, ok := slices.BinarySearch(enumCodes_GrantKind[:], self); ok {
-		return enumNames_GrantKind[i]
+	if i := uint64(self); i < uint64(len(enumCodeSlots_GrantKind)) && int(enumCodeSlots_GrantKind[i]) < len(enumNames_GrantKind) {
+		return enumNames_GrantKind[enumCodeSlots_GrantKind[i]]
 	}
 	return "GrantKind(" + strconv.FormatInt(int64(self), 10) + ")"
 }
@@ -1477,8 +1495,8 @@ func ParseGrantKind(wire string) (GrantKind, bool) {
 // Retired reports whether the member is retired; a value that is no member is not.
 func (self GrantKind) Retired() bool {
 	const flags = "00010100000010"
-	i, ok := slices.BinarySearch(enumCodes_GrantKind[:], self)
-	return ok && flags[i] == '1'
+	i := uint64(self)
+	return i < uint64(len(enumCodeSlots_GrantKind)) && int(enumCodeSlots_GrantKind[i]) < len(flags) && flags[enumCodeSlots_GrantKind[i]] == '1'
 }
 
 var enumMembers_GrantKind = [...]GrantKind{
@@ -1513,9 +1531,8 @@ func GrantKindLiveMembers() iter.Seq[GrantKind] {
 func (self GrantKind) Code() uint8 { return uint8(self) }
 
 func GrantKindFromCode(code uint8) (GrantKind, bool) {
-	v := GrantKind(code)
-	if _, ok := slices.BinarySearch(enumCodes_GrantKind[:], v); ok {
-		return v, true
+	if i := uint64(code); i < uint64(len(enumCodeSlots_GrantKind)) && int(enumCodeSlots_GrantKind[i]) < len(enumNames_GrantKind) {
+		return GrantKind(code), true
 	}
 	return 0, false
 }

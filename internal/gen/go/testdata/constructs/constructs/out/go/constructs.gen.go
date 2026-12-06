@@ -53,18 +53,20 @@ const (
 
 var enumCodes_Element = [...]Element{ElementFire, ElementWater, ElementEarth}
 
+var enumCodeSlots_Element = [...]uint8{0, 1, 3, 2}
+
 var enumNames_Element = [...]string{"FIRE", "WATER", "EARTH"}
 
 func (self Element) String() string {
-	if i, ok := slices.BinarySearch(enumCodes_Element[:], self); ok {
-		return enumNames_Element[i]
+	if i := uint64(self) - 1; i < uint64(len(enumCodeSlots_Element)) && int(enumCodeSlots_Element[i]) < len(enumNames_Element) {
+		return enumNames_Element[enumCodeSlots_Element[i]]
 	}
 	return "Element(" + strconv.FormatInt(int64(self), 10) + ")"
 }
 
 func (self Element) Wire() string {
-	if i, ok := slices.BinarySearch(enumCodes_Element[:], self); ok {
-		return enumNames_Element[i]
+	if i := uint64(self) - 1; i < uint64(len(enumCodeSlots_Element)) && int(enumCodeSlots_Element[i]) < len(enumNames_Element) {
+		return enumNames_Element[enumCodeSlots_Element[i]]
 	}
 	return "Element(" + strconv.FormatInt(int64(self), 10) + ")"
 }
@@ -81,8 +83,8 @@ func ParseElement(wire string) (Element, bool) {
 // Retired reports whether the member is retired; a value that is no member is not.
 func (self Element) Retired() bool {
 	const flags = "001"
-	i, ok := slices.BinarySearch(enumCodes_Element[:], self)
-	return ok && flags[i] == '1'
+	i := uint64(self) - 1
+	return i < uint64(len(enumCodeSlots_Element)) && int(enumCodeSlots_Element[i]) < len(flags) && flags[enumCodeSlots_Element[i]] == '1'
 }
 
 var enumMembers_Element = [...]Element{ElementFire, ElementWater, ElementEarth}
@@ -112,9 +114,8 @@ func ElementLiveMembers() iter.Seq[Element] {
 func (self Element) Code() uint8 { return uint8(self) }
 
 func ElementFromCode(code uint8) (Element, bool) {
-	v := Element(code)
-	if _, ok := slices.BinarySearch(enumCodes_Element[:], v); ok {
-		return v, true
+	if i := uint64(code) - 1; i < uint64(len(enumCodeSlots_Element)) && int(enumCodeSlots_Element[i]) < len(enumNames_Element) {
+		return Element(code), true
 	}
 	return 0, false
 }

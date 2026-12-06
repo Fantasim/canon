@@ -1,0 +1,8 @@
+func (self *%[1]s) %[2]s(%[3]s %[4]s) (*%[5]s, bool) {
+id, ok := %[6]s(%[3]s)
+if !ok {
+return nil, false
+}
+return self.%[7]s(id), true
+}
+

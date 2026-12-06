@@ -242,7 +242,7 @@ func (g *gen) readRef(b *strings.Builder, l leaf, raw string, loc location) stri
 		g.foreignKeyCheck(b, l, t, x, loc)
 		return x
 	}
-	if g.enumIDs(t.Ref.Pkg) {
+	if g.idRef(t) {
 		text := unknownValueText
 		if l.owned || g.holder() != g.p.Name { // any ref of another package's class, key-only ones included (log-2026-10-06 "gen/go re-verify FAIL")
 			text = noEntryText
@@ -258,14 +258,20 @@ func (g *gen) enumIDs(pkg string) bool {
 	if pkg == g.p.Name {
 		return !g.isData()
 	}
+	e := g.goEmitOf(pkg)
+	return e != nil && (e.Mode == ir.ModeBaked || e.Mode == ir.ModeEmbedded)
+}
+
+// goEmitOf is the go emit of imported package pkg, nil when it has none.
+func (g *gen) goEmitOf(pkg string) *ir.Emit {
 	for _, ref := range g.p.Imports {
 		for _, e := range ref.Emits {
 			if ref.Name == pkg && e.Target == ir.TargetGo {
-				return e.Mode == ir.ModeBaked || e.Mode == ir.ModeEmbedded
+				return e
 			}
 		}
 	}
-	return false
+	return nil
 }
 
 // stringWire refuses a literal union whose other arm is not written as a string (WIRE.md §5.9).
@@ -370,8 +376,8 @@ func (g *gen) refKeyToken(t ir.TypeRef, expr string) string {
 		return g.ownRT() + wireTokenCall + goString + lparen + expr + rparen + rparen
 	}
 	if ir.IsTableRef(t.Ref) {
-		if g.enumIDs(t.Ref.Pkg) {
-			return g.ownRT() + wireTokenCall + expr + dot + ir.GoString + callSuffix + rparen
+		if g.idRef(t) {
+			return g.idToken(expr)
 		}
 		return g.ownRT() + wireTokenCall + goString + lparen + expr + rparen + rparen
 	}
@@ -380,6 +386,11 @@ func (g *gen) refKeyToken(t ir.TypeRef, expr string) string {
 	}
 	g.failf(ErrMalformed, noKeyType)
 	return expr
+}
+
+// idToken is the wire token of an id that enumerates its entries: its key (WIRE.md §5.8).
+func (g *gen) idToken(expr string) string {
+	return g.ownRT() + wireTokenCall + expr + dot + ir.GoString + callSuffix + rparen
 }
 
 // readBits lists the members a mask sets, in code order; a bit no code holds fails (WIRE.md §5.3).

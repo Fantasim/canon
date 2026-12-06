@@ -1,6 +1,10 @@
 package ir
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/fantasim/canonlang/internal/types"
+)
 
 // OpenID reports a coded table value v that emit e opens: a types-mode emit naming its let in `open` (CODEGEN.md §2.1, §5.3; DECISIONS 619).
 func OpenID(e *Emit, v *Value) bool {
@@ -58,4 +62,9 @@ func openIDRoles(set *IDSet) []string {
 		roles = append(roles, GoTableCodes, GoTableByCode)
 	}
 	return append(roles, GoTableMembers)
+}
+
+// codeField reports f the code field of coded table value v, its @stable integer field (CODEGEN.md §5.3, §5.9; DECISIONS 619).
+func codeField(v *Value, f *Field) bool {
+	return v.Type.Coded != nil && f.Stable && f.Type.Kind == types.Int
 }

@@ -18,6 +18,8 @@ var (
 	findByIndexFormat string
 	//go:embed text/find_by.txt
 	findByFormat string
+	//go:embed text/find_by_code.txt
+	findByCodeFormat string
 )
 
 // containers writes the class of every emitted table and keyed list (CODEGEN.md §5.9).
@@ -46,7 +48,10 @@ func (g *gen) tableContainer(v *ir.Value) {
 	g.printf(tableContainerFormat, name, elem, g.use(iterPkg, iterPkg), g.idType(rec),
 		ir.GoRows, ir.GoLen, ir.GoAt, ir.GoAll, ir.GoFind, ir.GoGet)
 	for _, f := range rec.Fields {
-		if f.Stable {
+		switch {
+		case codeFieldOf(v, f): // Get of <Id>FromCode, no index (CODEGEN.md §5.9, DECISIONS 619)
+			g.printf(findByCodeFormat, name, g.names.FindByName(f), codeParam, g.goType(f.Type), elem, g.names.FromCodeName(g.idType(rec)), ir.GoGet)
+		case f.Stable:
 			g.findBy(v, rec, elem, f)
 		}
 	}

@@ -109,6 +109,9 @@ const (
 	storedFnFormat   = "a record literal of %s, which holds a stored export fn, in %s"
 )
 
+// A coded table whose id holds another number of codes than of entries (CODEGEN.md §5.3, DECISIONS 619): malformed IR.
+const codedCountFormat = "coded table %s: %d codes for %d entries"
+
 // How a getter marks what it reads absent (CODEGEN.md §4.3, §5.5): it cannot, returns `(T, bool)`, returns nil, or is a variant's As<Case>.
 const (
 	stepPlain stepKind = iota

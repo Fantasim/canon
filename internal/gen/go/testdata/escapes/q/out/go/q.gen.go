@@ -20,18 +20,23 @@ const (
 
 var enumCodes_Q = [...]Q{QLow, QHigh}
 
+var enumCodeSlots_Q = [...]uint8{
+	0, 2, 2, 2,
+	1,
+}
+
 var enumNames_Q = [...]string{"LOW", "HIGH"}
 
 func (self Q) String() string {
-	if i, ok := slices.BinarySearch(enumCodes_Q[:], self); ok {
-		return enumNames_Q[i]
+	if i := uint64(self) - 3; i < uint64(len(enumCodeSlots_Q)) && int(enumCodeSlots_Q[i]) < len(enumNames_Q) {
+		return enumNames_Q[enumCodeSlots_Q[i]]
 	}
 	return "Q(" + strconv.FormatInt(int64(self), 10) + ")"
 }
 
 func (self Q) Wire() string {
-	if i, ok := slices.BinarySearch(enumCodes_Q[:], self); ok {
-		return enumNames_Q[i]
+	if i := uint64(self) - 3; i < uint64(len(enumCodeSlots_Q)) && int(enumCodeSlots_Q[i]) < len(enumNames_Q) {
+		return enumNames_Q[enumCodeSlots_Q[i]]
 	}
 	return "Q(" + strconv.FormatInt(int64(self), 10) + ")"
 }
@@ -48,8 +53,8 @@ func ParseQ(wire string) (Q, bool) {
 // Retired reports whether the member is retired; a value that is no member is not.
 func (self Q) Retired() bool {
 	const flags = "00"
-	i, ok := slices.BinarySearch(enumCodes_Q[:], self)
-	return ok && flags[i] == '1'
+	i := uint64(self) - 3
+	return i < uint64(len(enumCodeSlots_Q)) && int(enumCodeSlots_Q[i]) < len(flags) && flags[enumCodeSlots_Q[i]] == '1'
 }
 
 var enumMembers_Q = [...]Q{QLow, QHigh}
@@ -79,9 +84,8 @@ func QLiveMembers() iter.Seq[Q] {
 func (self Q) Code() uint8 { return uint8(self) }
 
 func QFromCode(code uint8) (Q, bool) {
-	v := Q(code)
-	if _, ok := slices.BinarySearch(enumCodes_Q[:], v); ok {
-		return v, true
+	if i := uint64(code) - 3; i < uint64(len(enumCodeSlots_Q)) && int(enumCodeSlots_Q[i]) < len(enumNames_Q) {
+		return Q(code), true
 	}
 	return 0, false
 }

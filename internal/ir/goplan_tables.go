@@ -12,17 +12,20 @@ func (pl *GoNamePlan) declareTables(top *nameScope, enum, origin string, item an
 	}
 }
 
-// enumTableRoles are the tables gen/go writes for an enum (CODEGEN.md §5.2, DECISIONS 430, 620): an opened one has its members sorted by wire and indexes into them; a closed one reads names and wires by index (by code with sparse @codes, through direct slots when CodeIndexOf picks them) and searches the by-wire indexes.
+// enumTableRoles are the tables gen/go writes for an enum (CODEGEN.md §5.2, DECISIONS 430, 620): an opened one has its members sorted by wire and indexes into them; a closed one reads names and wires by index (a @codes one by CodeIndexOf's strategy over its codes in code order: the code less the first, the direct slots beside the sorted codes, or a search of the sorted codes) and searches the by-wire indexes.
 func enumTableRoles(e *Enum, open bool) []string {
 	if open {
 		return openTableRoles(e)
 	}
 	roles := closedTableRoles(EnumWiresAreNames(e))
-	if _, dense := DenseCodes(e); e.Codes != nil && !dense {
-		roles = append(roles, GoTableCodes)
+	if e.Codes == nil {
+		return append(roles, GoTableMembers)
 	}
-	if e.Codes != nil && CodeIndexOf(slices.Sorted(slices.Values(enumCodes(e)))).Kind == CodeDirect { // Go's tables are in code order (DECISIONS 620)
-		roles = append(roles, GoTableCodeSlots)
+	switch k := CodeIndexOf(slices.Sorted(slices.Values(enumCodes(e)))).Kind; { // Go's tables are in code order (DECISIONS 620)
+	case len(e.Members) == 0 || k == CodeSearch:
+		roles = append(roles, GoTableCodes)
+	case k == CodeDirect: // the sorted codes Parse returns, beside the slots
+		roles = append(roles, GoTableCodes, GoTableCodeSlots)
 	}
 	return append(roles, GoTableMembers)
 }

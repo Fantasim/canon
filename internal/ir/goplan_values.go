@@ -31,12 +31,20 @@ func (pl *GoNamePlan) declareContainers(top *nameScope) {
 			continue
 		}
 		pl.declare(sc, GoGet, pl.valueOrigin(v), v)
-		for _, f := range rec.Fields {
-			if f.Stable {
-				pl.declare(top, pl.FindByIndex(v, f), pl.valueOrigin(v)+qnameSep+f.Name, f)
-				pl.declare(sc, pl.FindByName(f), pl.valueOrigin(v)+qnameSep+f.Name, f)
-			}
+		pl.declareFinders(top, sc, v, rec)
+	}
+}
+
+// declareFinders declares, for each @stable field of table v's record rec, FindBy<F> in the container's scope sc and its package-level index, except for a coded table's code field, whose FindBy is Get of <Id>FromCode with no index (CODEGEN.md §5.9, DECISIONS 193, 619).
+func (pl *GoNamePlan) declareFinders(top, sc *nameScope, v *Value, rec *Record) {
+	for _, f := range rec.Fields {
+		if !f.Stable {
+			continue
 		}
+		if !codeField(v, f) {
+			pl.declare(top, pl.FindByIndex(v, f), pl.valueOrigin(v)+qnameSep+f.Name, f)
+		}
+		pl.declare(sc, pl.FindByName(f), pl.valueOrigin(v)+qnameSep+f.Name, f)
 	}
 }
 

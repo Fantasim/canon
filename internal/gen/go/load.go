@@ -12,7 +12,7 @@ import (
 type loadView struct {
 	Func, Type, Schema, Decode, RT, JSON, FMT  string
 	Elem, Key, KeyStore, IDStore, RetiredStore string
-	Resolve, Target                            string
+	Resolve, Target, Parse, IDValue            string
 	DupKey, DupToken                           string
 	Count, CountFail                           string
 	Record, Table                              bool
@@ -62,6 +62,10 @@ func (g *gen) rows(view *loadView, v *ir.Value, rec *ir.Record) {
 		view.Indexes = g.indexes(v, rec)
 		view.DupKey = strconv.Quote("$id") // where jsonRowID (text/data.txt) writes it
 		view.DupToken = g.keyTokenExpr(ir.TypeRef{Kind: types.String}, keyExpr)
+		view.IDValue = view.Key + lparen + view.L.ID + rparen
+		if v.Type.Coded != nil { // a key the closed coded id lacks is refused (CODEGEN.md §5.3, DECISIONS 619)
+			view.Parse, view.IDValue, view.DupToken = g.names.ParseName(view.Key), view.L.K, g.idToken(keyExpr)
+		}
 	} else {
 		kf := g.keyField(v.Type)
 		view.Key, view.KeyStore = g.goType(kf.Type), g.keyMember(rec, kf)

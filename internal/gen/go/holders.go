@@ -1,6 +1,8 @@
 package gogen
 
 import (
+	"slices"
+
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -8,8 +10,22 @@ import (
 // isData reports a data- or types-mode emit: classes decoded from JSON, table ids strings, refs keys unless a load resolves them (CODEGEN.md §2.2, §5.3, §5.13).
 func (g *gen) isData() bool { return g.e.Mode == ir.ModeData || g.isTypes() }
 
-// stringIDRef reports a table ref whose package's go emit gives ids a string type, whatever this emit's mode (CODEGEN.md §5.3, §5.8).
-func (g *gen) stringIDRef(r *ir.RefTarget) bool { return ir.IsTableRef(r) && !g.enumIDs(r.Pkg) }
+// stringIDRef reports a table ref whose id is a string type, whatever this emit's mode: a table that is not coded of a package whose go emit is in data or types mode, or an opened coded id (CODEGEN.md §5.3, §5.8); never a closed coded id.
+func (g *gen) stringIDRef(t ir.TypeRef) bool { return ir.IsTableRef(t.Ref) && !g.idRef(t) }
+
+// idRef reports a table ref held as an id that enumerates its table's entries: a coded table's closed id in every mode (CODEGEN.md §5.3, DECISIONS 619), or any table of a package whose go emit is baked or embedded.
+func (g *gen) idRef(t ir.TypeRef) bool {
+	return ir.IsTableRef(t.Ref) && (t.Coded != nil && !g.openedID(t.Ref) || g.enumIDs(t.Ref.Pkg))
+}
+
+// openedID reports a ref into a coded table whose owner's go emit opens its let: a types emit naming it in `open`, this one or the imported package's (CODEGEN.md §5.3, DECISIONS 619).
+func (g *gen) openedID(r *ir.RefTarget) bool {
+	owner := g.e
+	if r.Pkg != g.p.Name {
+		owner = g.goEmitOf(r.Pkg)
+	}
+	return owner != nil && owner.Mode == ir.ModeTypes && slices.Contains(owner.Open, r.Value)
+}
 
 // isTypes reports a types-mode emit: public decoders of the source wire, no value (CODEGEN.md §5.13).
 func (g *gen) isTypes() bool { return g.e.Mode == ir.ModeTypes }

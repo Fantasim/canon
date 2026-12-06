@@ -40,7 +40,7 @@ func literalGuard(t ir.TypeRef, s string) string {
 
 // unionIDCheck refuses, in a data loader, a union's string that is none of its literals and no id of its ref arm's table, when that package's go emit gives ids an enum its reader parses; the ref check's own text: `unknown value`, `no entry` in another package's class (CODEGEN.md §5.3, §5.8, §2.8; DECISIONS 387). A types-mode decoder checks no key (§5.13).
 func (g *gen) unionIDCheck(b *strings.Builder, l leaf, r ir.TypeRef, s string, loc location) {
-	if g.isTypes() || !ir.IsTableRef(r.Ref) || !g.enumIDs(r.Ref.Pkg) {
+	if g.isTypes() || !g.idRef(r) {
 		return
 	}
 	text := unknownValueText
@@ -78,7 +78,7 @@ func (g *gen) keyParse(r ir.TypeRef) (string, bool) {
 		return g.qualify(e.Pkg, g.names.ParseName(g.goName(e))), true
 	}
 	leaf := ir.RefLeaf(r)
-	if !ir.IsTableRef(leaf.Ref) || !g.enumIDs(leaf.Ref.Pkg) {
+	if !g.idRef(leaf) {
 		return "", false
 	}
 	return g.idParse(leaf.Ref), true

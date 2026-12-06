@@ -85,12 +85,15 @@ func dataFile(v *ir.Value) string { return v.Name + ir.JSONExt }
 func (g *gen) dataTable(v *ir.Value, rec *ir.Record) {
 	name := g.names.ContainerName(v)
 	view := struct {
-		Doc, Name, ID, Elem, RT, Iter string
-		M                             members
-		Indexes                       []index
+		Doc, Name, ID, Elem, RT, Iter, Parse string
+		M                                    members
+		Indexes                              []index
 	}{
 		Doc: docFor(name, v.Doc), Name: name, ID: g.idType(rec), Elem: g.rowElem(rec, true),
 		RT: g.rt(), Iter: g.use(iterPkg, iterPkg), M: containerMembers, Indexes: g.indexes(v, rec),
+	}
+	if v.Type.Coded != nil { // the closed coded id, never a string (CODEGEN.md §5.3, DECISIONS 619)
+		view.Parse = g.names.ParseName(view.ID)
 	}
 	g.exec(tableTemplate, view)
 }

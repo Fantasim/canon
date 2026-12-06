@@ -1,9 +1,12 @@
 {{define "enumText"}}func (self {{.Name}}) {{.Method}}() string {
-{{if .Sparse}}if i, ok := {{.Slices}}.BinarySearch({{.CodeKeys}}[:], self); ok {
+{{if .Direct}}if i := {{.SlotIndex}}; i < uint64(len({{.Slots}})) && int({{.Slots}}[i]) < len({{.Table}}) {
+return {{.Table}}[{{.Slots}}[i]]
+}
+{{else}}{{if .Sparse}}if i, ok := {{.Slices}}.BinarySearch({{.CodeKeys}}[:], self); ok {
 {{else}}if i := {{.Index}}; i < {{.Wide}}(len({{.Table}})) {
 {{end}}return {{.Table}}[i]
 }
-return "{{.Name}}(" + {{.Strconv}}.FormatInt(int64({{.Value}}), 10) + ")"
+{{end}}return "{{.Name}}(" + {{.Strconv}}.FormatInt(int64({{.Value}}), 10) + ")"
 }
 
 {{end}}
@@ -17,6 +20,9 @@ return {{.Zero}}, false
 {{end}}
 {{define "enumFromCode"}}func {{.FromCode}}({{.CodeArg}} {{.Codes}}) ({{.Name}}, bool) {
 {{if .First}}if {{.CodeIndex}} < uint64(len({{.Names}})) {
+return {{.Name}}({{.CodeArg}}), true
+}
+{{else if .Direct}}if i := {{.SlotCode}}; i < uint64(len({{.Slots}})) && int({{.Slots}}[i]) < len({{.Names}}) {
 return {{.Name}}({{.CodeArg}}), true
 }
 {{else}}v := {{.Name}}({{.CodeArg}})
@@ -69,10 +75,60 @@ return {{.Keys}}[{{.ByCode}}[i]], true
 {{define "enumRetired"}}// {{.Retired}} reports whether the member is retired; a value that is no member is not.
 func (self {{.Name}}) {{.Retired}}() bool {
 const flags = {{.Flags}}
-{{if .Search}}i, ok := {{.Slices}}.BinarySearch({{.Search}}[:], self)
+{{if .Direct}}i := {{.SlotIndex}}
+return i < uint64(len({{.Slots}})) && int({{.Slots}}[i]) < len(flags) && flags[{{.Slots}}[i]] == '{{.FlagRetired}}'
+{{else if .Search}}i, ok := {{.Slices}}.BinarySearch({{.Search}}[:], self)
 return ok && flags[i] == '{{.FlagRetired}}'
 {{else}}i := {{.Index}}
 return i < {{.Wide}}(len(flags)) && flags[i] == '{{.FlagRetired}}'
 {{end}}}
+
+{{end}}
+{{define "codedID"}}// {{.Count}} is the number of entries of {{.Value}}, retired ones included.
+const {{.Count}} = {{.N}}
+
+// {{.Code}} is the entry's code, its @stable field; 0 for a value that is no entry.
+func (self {{.Name}}) {{.Code}}() {{.Type}} {
+if i := uint(self.position); i < uint(len({{.CodeOf}})) {
+return {{.CodeOf}}[i]
+}
+return 0
+}
+
+// {{.FromCode}} is the entry holding code, retired ones included; false when none does.
+func {{.FromCode}}({{.Arg}} {{.Type}}) ({{.Name}}, bool) {
+{{if .Direct}}if i := {{.Slot}}; i < uint64(len({{.Slots}})) && int({{.Slots}}[i]) < len({{.CodeOf}}) {
+return {{.Name}}{ {{- .Under}}({{.Slots}}[i])}, true
+}
+{{else if .Search}}if i, ok := {{.Slices}}.BinarySearch({{.Codes}}[:], {{.Arg}}); ok {
+return {{.Name}}{ {{- .ByCode}}[i]}, true
+}
+{{else}}if i := {{.Slot}}; i < uint64(len({{.CodeOf}})) {
+return {{.Name}}{ {{- .Under}}(i)}, true
+}
+{{end}}return {{.Name}}{}, false
+}
+
+// {{.Members}} yields every entry in entry order, retired ones included.
+func {{.Members}}() {{.Iter}}.Seq[{{.Name}}] {
+return func(yield func({{.Name}}) bool) {
+for i := range {{.Count}} {
+if !yield({{.Name}}{ {{- .Under}}(i)}) {
+return
+}
+}
+}
+}
+
+// {{.Live}} yields the entries not retired, in {{.Members}} order.
+func {{.Live}}() {{.Iter}}.Seq[{{.Name}}] {
+return func(yield func({{.Name}}) bool) {
+for m := range {{.Members}}() {
+if !m.{{.Retired}}() && !yield(m) {
+return
+}
+}
+}
+}
 
 {{end}}

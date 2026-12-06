@@ -212,18 +212,20 @@ const (
 
 var enumCodes_Flag = [...]Flag{FlagA, FlagB, FlagC}
 
+var enumCodeSlots_Flag = [...]uint8{0, 1, 3, 2}
+
 var enumNames_Flag = [...]string{"a", "b", "c"}
 
 func (self Flag) String() string {
-	if i, ok := slices.BinarySearch(enumCodes_Flag[:], self); ok {
-		return enumNames_Flag[i]
+	if i := uint64(self) - 1; i < uint64(len(enumCodeSlots_Flag)) && int(enumCodeSlots_Flag[i]) < len(enumNames_Flag) {
+		return enumNames_Flag[enumCodeSlots_Flag[i]]
 	}
 	return "Flag(" + strconv.FormatInt(int64(self), 10) + ")"
 }
 
 func (self Flag) Wire() string {
-	if i, ok := slices.BinarySearch(enumCodes_Flag[:], self); ok {
-		return enumNames_Flag[i]
+	if i := uint64(self) - 1; i < uint64(len(enumCodeSlots_Flag)) && int(enumCodeSlots_Flag[i]) < len(enumNames_Flag) {
+		return enumNames_Flag[enumCodeSlots_Flag[i]]
 	}
 	return "Flag(" + strconv.FormatInt(int64(self), 10) + ")"
 }
@@ -240,8 +242,8 @@ func ParseFlag(wire string) (Flag, bool) {
 // Retired reports whether the member is retired; a value that is no member is not.
 func (self Flag) Retired() bool {
 	const flags = "000"
-	i, ok := slices.BinarySearch(enumCodes_Flag[:], self)
-	return ok && flags[i] == '1'
+	i := uint64(self) - 1
+	return i < uint64(len(enumCodeSlots_Flag)) && int(enumCodeSlots_Flag[i]) < len(flags) && flags[enumCodeSlots_Flag[i]] == '1'
 }
 
 var enumMembers_Flag = [...]Flag{FlagA, FlagC, FlagB}
@@ -271,9 +273,8 @@ func FlagLiveMembers() iter.Seq[Flag] {
 func (self Flag) Code() uint8 { return uint8(self) }
 
 func FlagFromCode(code uint8) (Flag, bool) {
-	v := Flag(code)
-	if _, ok := slices.BinarySearch(enumCodes_Flag[:], v); ok {
-		return v, true
+	if i := uint64(code) - 1; i < uint64(len(enumCodeSlots_Flag)) && int(enumCodeSlots_Flag[i]) < len(enumNames_Flag) {
+		return Flag(code), true
 	}
 	return 0, false
 }

@@ -15,7 +15,17 @@ func (self *{{.Name}}) {{.M.At}}(i int) *{{.Elem}} { return self.{{.M.Rows}}.At(
 func (self *{{.Name}}) {{.M.All}}() {{.Iter}}.Seq[*{{.Elem}}] { return self.{{.M.Rows}}.All() }
 
 // Find returns the entry whose id is key.
+{{- if .Parse}}
+func (self *{{.Name}}) {{.M.Find}}(key string) (*{{.Elem}}, bool) {
+	id, ok := {{.Parse}}(key)
+	if !ok {
+		return nil, false
+	}
+	return self.{{.M.Rows}}.Find(id)
+}
+{{- else}}
 func (self *{{.Name}}) {{.M.Find}}(key string) (*{{.Elem}}, bool) { return self.{{.M.Rows}}.Find({{.ID}}(key)) }
+{{- end}}
 {{range .Indexes}}
 func (self *{{$.Name}}) {{.Method}}(key {{.Type}}) (*{{$.Elem}}, bool) {
 	i, ok := self.{{.Member}}[key]
@@ -68,8 +78,14 @@ func (self *{{$.Name}}) {{.Method}}(key {{.Type}}) (*{{$.Elem}}, bool) {
 		if {{.L.Err}} := {{.Decode}}({{.L.Path}}, {{.FMT}}.Sprintf("rows[%d].", {{.L.I}}), {{.L.Raw}}, &{{.L.Values}}[{{.L.I}}]{{.Target}}); {{.L.Err}} != nil {
 			return {{.L.Err}}
 		}
+{{- if .Parse}}
+		{{.L.K}}, {{.L.OK}} := {{.Parse}}({{.L.ID}})
+		if !{{.L.OK}} {
+			return {{.FMT}}.Errorf("%s: rows[%d].$id: unknown value %s", {{.L.Path}}, {{.L.I}}, {{.L.ID}})
+		}
+{{- end}}
 {{- if .Table}}
-		{{.L.Values}}[{{.L.I}}].{{.IDStore}}, {{.L.Values}}[{{.L.I}}].{{.RetiredStore}} = {{.Key}}({{.L.ID}}), {{.L.Retired}}
+		{{.L.Values}}[{{.L.I}}].{{.IDStore}}, {{.L.Values}}[{{.L.I}}].{{.RetiredStore}} = {{.IDValue}}, {{.L.Retired}}
 {{- end}}
 		{{.L.Keys}}[{{.L.I}}] = {{.L.Values}}[{{.L.I}}].{{.KeyStore}}
 	}

@@ -1,0 +1,128 @@
+CODEGEN.md §3.5, §5.2, §5.3, §5.9; decisions 194, 619, 620: a coded table's closed id is planned exactly as gen/go writes it, the tables of its CodeIndexOf strategy only (offset, direct, search, and an empty table), FindBy of its code field with no index; a closed @codes enum's tables follow CodeIndexOf over its codes in code order (direct slots beside the sorted codes; an offset once sorted has no codes table); a types emit's closed coded id reads refs with Parse, and an opened one is an opened @codes enum named as the id.
+-- a/a.canon --
+/// Baked.
+package a
+
+/// Direct codes.
+enum Element @codes(UInt8) { FIRE = 1, WATER = 9 }
+
+/// An offset once in code order.
+enum Shuffled @codes(UInt8) { B = 2, A = 1 }
+
+/// Offset codes.
+record Tone {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// Direct codes.
+record Style {
+  /// Its code.
+  code: Int @stable
+}
+
+/// Searched codes.
+record Rank {
+  /// Its code.
+  code: UInt16 @stable
+}
+
+/// No entry.
+record Void {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The tones.
+let tones: stable table Tone = { low { code: 3 }, high { code: 4 } }
+
+/// The styles.
+let styles: stable table Style = { p { code: 7 }, s { code: -1 } }
+
+/// The ranks.
+let ranks: stable table Rank = { f { code: 1 }, l { code: 1000 } }
+
+/// The voids.
+let voids: stable table Void = {}
+
+emit go { out: "@features/a", package: "a" }
+-- b/b.canon --
+/// Types, closed.
+package b
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The tiers.
+let tiers: stable table Tier = { gold { code: 1 }, silver { code: 5 } }
+
+/// A pick.
+record Pick {
+  /// Its tier.
+  tier: ref tiers
+}
+
+emit go { out: "@features/b", package: "b", mode: types }
+-- c/c.canon --
+/// Types, opened.
+package c
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The tiers.
+let tiers: stable table Tier = { gold { code: 1 }, silver { code: 5 } }
+
+/// A pick.
+record Pick {
+  /// Its tier.
+  tier: ref tiers
+}
+
+emit go { out: "@features/c", package: "c", mode: types, open: [tiers] }
+-- a.tones.json --
+{ "low": { "code": 3 }, "high": { "code": 4 } }
+-- a.styles.json --
+{ "p": { "code": 7 }, "s": { "code": -1 } }
+-- a.ranks.json --
+{ "f": { "code": 1 }, "l": { "code": 1000 } }
+-- a.voids.json --
+{}
+-- b.tiers.json --
+{ "gold": { "code": 1 }, "silver": { "code": 5 } }
+-- c.tiers.json --
+{ "gold": { "code": 1 }, "silver": { "code": 5 } }
+-- plan.txt --
+Element: Code Retired String Wire
+Rank: Code ID Retired code id retired
+RankID: Code MarshalText Position Retired String UnmarshalText position
+Ranks: All At Find FindByCode Get Len rows
+Shuffled: Code Retired String Wire
+Style: Code ID Retired code id retired
+StyleID: Code MarshalText Position Retired String UnmarshalText position
+Styles: All At Find FindByCode Get Len rows
+Tone: Code ID Retired code id retired
+ToneID: Code MarshalText Position Retired String UnmarshalText position
+Tones: All At Find FindByCode Get Len rows
+Void: Code ID Retired code id retired
+VoidID: Code MarshalText Position Retired String UnmarshalText position
+Voids: All At Find FindByCode Get Len rows
+aData: ranks styles tones voids
+package: Element ElementFire ElementFromCode ElementLiveMembers ElementMembers ElementWater GetRanks GetStyles GetTones GetVoids MakeEntry_Rank MakeEntry_Style MakeEntry_Tone MakeEntry_Void Make_Rank Make_Style Make_Tone Make_Void ParseElement ParseRankID ParseShuffled ParseStyleID ParseToneID ParseVoidID Rank RankID RankIDCount RankIDF RankIDFromCode RankIDL RankIDLiveMembers RankIDMembers Ranks Shuffled ShuffledA ShuffledB ShuffledFromCode ShuffledLiveMembers ShuffledMembers Style StyleID StyleIDCount StyleIDFromCode StyleIDLiveMembers StyleIDMembers StyleIDP StyleIDS Styles Tone ToneID ToneIDCount ToneIDFromCode ToneIDHigh ToneIDLiveMembers ToneIDLow ToneIDMembers Tones Void VoidID VoidIDCount VoidIDFromCode VoidIDLiveMembers VoidIDMembers Voids aData aValues buildA enumByCode_RankID enumByWire_Element enumByWire_RankID enumByWire_Shuffled enumByWire_StyleID enumByWire_ToneID enumByWire_VoidID enumCodeOf_RankID enumCodeOf_StyleID enumCodeOf_ToneID enumCodeOf_VoidID enumCodeSlots_Element enumCodeSlots_StyleID enumCodes_Element enumCodes_RankID enumMembers_Element enumMembers_Shuffled enumNames_Element enumNames_RankID enumNames_Shuffled enumNames_StyleID enumNames_ToneID enumNames_VoidID errors iter slices strconv strings sync
+Pick: TierID tier_id
+Tier: Code ID Retired code id retired
+TierID: Code MarshalText Position Retired String UnmarshalText position
+locals: a af at bad c ctx dir disc dst empty err f first hasK hasV hi i id k key keys kr lo m marker mf n name obj ok out path r raw retired rows s tag unit v values vr want
+package: DecodePick DecodeTier MakeEntry_Tier Make_Pick Make_Tier ParseTierID Pick Tier TierID TierIDCount TierIDFromCode TierIDGold TierIDLiveMembers TierIDMembers TierIDSilver decodePick decodeTier enumByWire_TierID enumCodeOf_TierID enumCodeSlots_TierID enumNames_TierID errors fmt iter json jsonCell jsonDocument jsonInt jsonKeys jsonMay jsonNeed jsonObject jsonRead jsonSame jsonSlot rt slices strconv strings utf8
+Pick: TierID tier_id
+Tier: Code ID Retired code id retired
+TierID: Code Known Retired String Wire
+locals: a af at bad c ctx dir disc dst empty err f first hasK hasV hi i id k key keys kr lo m marker mf n name obj ok out path r raw retired rows s tag unit v values vr want
+package: DecodePick DecodeTier MakeEntry_Tier Make_Pick Make_Tier ParseTierID Pick Tier TierID TierIDFromCode TierIDGold TierIDLiveMembers TierIDMembers TierIDSilver decodePick decodeTier enumByCode_TierID enumCodes_TierID enumKeys_TierID enumMembers_TierID enumNumbers_TierID fmt iter json jsonCell jsonDocument jsonInt jsonKeys jsonMay jsonNeed jsonObject jsonRead jsonSame jsonSlot rt slices strings utf8
+0 errors, 0 warnings in 3 packages (…)

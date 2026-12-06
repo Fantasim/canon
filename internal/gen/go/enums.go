@@ -2,6 +2,7 @@ package gogen
 
 import (
 	_ "embed"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -25,19 +26,20 @@ type enumSpec struct {
 	doc           string
 	under         string
 	consts        []enumConst
-	names         []string // String(): the Canon name, or the key of an id
-	wires         []string // Wire(); nil for an id enum
-	parseArg      string   // parameter of Parse<E>: wire or key
-	members       bool     // <E>Members()
-	codes         string   // the @codes Go type: Code() and <E>FromCode
-	open          bool     // an opened enum, whose values are its wire values (DECISIONS 339)
-	numbers       []string // an opened enum's codes, in member order
-	value         string   // an id enum: the table value its keys name (CODEGEN.md §5.3)
-	id            bool     // an opaque id struct (a baked table's id), not an integer enum
-	text          bool     // an opaque enum or kind enum: a struct holding its position, with MarshalText and UnmarshalText of the wire value (§5.2, DECISIONS 379, 402)
-	branch        bool     // an opaque dependent-type branch enum, named by its branch (§5.6, DECISIONS 402)
-	wiresAreNames bool     // no wire differs from its name: Wire reads the names, an opened enum has no names table (DECISIONS 430)
-	first         string   // the first code, as an operand, when the @codes are dense in declaration order (DECISIONS 430); else empty
+	names         []string     // String(): the Canon name, or the key of an id
+	wires         []string     // Wire(); nil for an id enum
+	parseArg      string       // parameter of Parse<E>: wire or key
+	members       bool         // <E>Members()
+	codes         string       // the @codes Go type: Code() and <E>FromCode
+	open          bool         // an opened enum, whose values are its wire values (DECISIONS 339)
+	numbers       []string     // an opened enum's codes, in member order
+	value         string       // an id enum: the table value its keys name (CODEGEN.md §5.3)
+	id            bool         // an opaque id struct (a baked table's id), not an integer enum
+	text          bool         // an opaque enum or kind enum: a struct holding its position, with MarshalText and UnmarshalText of the wire value (§5.2, DECISIONS 379, 402)
+	branch        bool         // an opaque dependent-type branch enum, named by its branch (§5.6, DECISIONS 402)
+	wiresAreNames bool         // no wire differs from its name: Wire reads the names, an opened enum has no names table (DECISIONS 430)
+	first         string       // the first code, as an operand, when the codes find their position by offset (DECISIONS 430, 620); else empty
+	index         ir.CodeIndex // a closed @codes enum's strategy over its codes in code order (CODEGEN.md §5.2, DECISIONS 620)
 }
 
 // opaque reports a type that is a struct holding a declaration position: an id, an enum without @codes, a kind enum, a branch enum (CODEGEN.md §5.2, DECISIONS 402).
@@ -62,9 +64,7 @@ func (g *gen) enums() {
 func (g *gen) enumSpec(e *ir.Enum) *enumSpec {
 	defer g.enter(e.QName())()
 	s := &enumSpec{name: g.goName(e), doc: e.Doc, parseArg: wireArg, members: true, open: ir.OpenEnum(g.p, g.e, e), wiresAreNames: ir.EnumWiresAreNames(e)}
-	if first, dense := ir.DenseCodes(e); dense {
-		s.first = firstLiteral(first)
-	}
+	s.setIndex(e)
 	s.under = smallestUint(len(e.Members))
 	if e.Codes != nil {
 		s.codes = g.goType(*e.Codes)
@@ -87,6 +87,28 @@ func (g *gen) enumSpec(e *ir.Enum) *enumSpec {
 		s.wires = append(s.wires, m.Wire)
 	}
 	return s
+}
+
+// setIndex chooses how a @codes enum finds a member's position from its code: an opened one keeps its open tables, dense in declaration order or searched (DECISIONS 339, 430); a closed one takes CodeIndexOf's strategy over its codes in code order, its tables' order (CODEGEN.md §5.2, DECISIONS 620).
+func (s *enumSpec) setIndex(e *ir.Enum) {
+	if s.open {
+		if first, dense := ir.DenseCodes(e); dense {
+			s.first = firstLiteral(first)
+		}
+		return
+	}
+	if e.Codes == nil || len(e.Members) == 0 {
+		return
+	}
+	codes := make([]int64, len(e.Members))
+	for i, m := range e.Members {
+		codes[i] = m.Code
+	}
+	slices.Sort(codes)
+	s.index = ir.CodeIndexOf(codes)
+	if s.index.Kind == ir.CodeOffset {
+		s.first = firstLiteral(s.index.First)
+	}
 }
 
 // smallestUint is the smallest of uint8, uint16, uint32 that holds n indexes (§5.2).
@@ -144,18 +166,27 @@ func (g *gen) idEnums() {
 		switch {
 		case !ok:
 			continue
+		case v.Type.Coded != nil && ir.OpenID(g.e, v):
+			g.writeEnum(g.openIDSpec(v, rec))
+		case v.Type.Coded != nil:
+			g.writeCodedID(g.idSpec(v, rec), v.Type.Coded)
 		case g.isData():
 			g.stringID(written, g.names.IDTypeName(rec)) // CODEGEN.md §5.3: data mode keys are strings
-			continue
+		default:
+			g.writeEnum(g.idSpec(v, rec))
 		}
-		s := &enumSpec{name: g.names.IDTypeName(rec), under: smallestUint(len(v.IDs)), parseArg: keyArg, id: true, value: v.Name}
-		for i, id := range v.IDs {
-			s.consts = append(s.consts, enumConst{name: g.names.IDMemberName(rec, id), value: strconv.Itoa(i), retired: ir.EntryRetired(v, i)})
-			s.names = append(s.names, id)
-		}
-		g.writeEnum(s)
 	}
 	g.nestedIDs(written)
+}
+
+// idSpec is the opaque id of table value v of rec: a struct holding the entry position, a var per key in entry order (CODEGEN.md §5.3, DECISIONS 379).
+func (g *gen) idSpec(v *ir.Value, rec *ir.Record) *enumSpec {
+	s := &enumSpec{name: g.names.IDTypeName(rec), under: smallestUint(len(v.IDs)), parseArg: keyArg, id: true, value: v.Name}
+	for i, id := range v.IDs {
+		s.consts = append(s.consts, enumConst{name: g.names.IDMemberName(rec, id), value: strconv.Itoa(i), retired: ir.EntryRetired(v, i)})
+		s.names = append(s.names, id)
+	}
+	return s
 }
 
 // stringID writes the string id type name unless written holds it: tables whose id types are named alike share one (CODEGEN.md §5.3, DECISIONS 348).
@@ -198,6 +229,9 @@ func (g *gen) writeClosed(s *enumSpec) {
 	if v.Sparse {
 		g.writeTable(v.CodeKeys, s.name, pick(s.constNames(), idx))
 	}
+	if v.Direct {
+		g.writeTable(v.Slots, smallestUint(len(idx)+1), codeSlots(pick(s.codeValues(), idx), s.index))
+	}
 	g.writeText(v, v.Names, ir.GoString, pick(quoted(s.names), idx))
 	if s.wiresAreNames { // no wires table: the wires are the names
 		g.textMethod(v, v.Names, ir.GoWire)
@@ -220,7 +254,7 @@ func (g *gen) writeClosed(s *enumSpec) {
 // writeClosedRetired writes Retired: by index, by the code minus the first when the @codes are dense, or searched in the sorted codes (DECISIONS 395, 430).
 func (g *gen) writeClosedRetired(s *enumSpec, v enumView, idx []int) {
 	search := ""
-	if v.Sparse {
+	if v.Sparse && !v.Direct {
 		search = v.CodeKeys
 	}
 	g.writeRetired(s, v, search, idx)

@@ -296,11 +296,18 @@ func (pl *GoNamePlan) textImports(u *goImportUse) {
 		u.std[goSlices] = u.std[goSlices] || branch
 		u.std[goStrings] = u.std[goStrings] || branch
 	}
+	pl.idImports(u)
+}
+
+// idImports marks what the id of each table value writes: a baked table's or a closed coded one's text methods and Parse strconv, slices, strings and errors; every coded id's members iter and its code tables slices, in every mode (CODEGEN.md §5.3, DECISIONS 619).
+func (pl *GoNamePlan) idImports(u *goImportUse) {
 	for _, v := range pl.p.Values {
-		baked := pl.data == nil && tableRecord(v) != nil
+		coded := tableRecord(v) != nil && v.Type.Coded != nil
+		baked := tableRecord(v) != nil && (pl.data == nil || coded && !OpenID(pl.e, v))
 		u.std[goStrconv] = u.std[goStrconv] || baked
-		u.std[goSlices] = u.std[goSlices] || baked
+		u.std[goSlices] = u.std[goSlices] || baked || coded
 		u.std[goStrings] = u.std[goStrings] || baked
 		u.std[goErrors] = u.std[goErrors] || baked
+		u.std[goIter] = u.std[goIter] || coded
 	}
 }

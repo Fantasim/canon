@@ -179,7 +179,7 @@ func verb(g *gen, t ir.TypeRef) string {
 		if !ir.IsTableRef(t.Ref) && t.Key != nil {
 			return verb(g, *t.Key)
 		}
-		if g.stringIDRef(t.Ref) {
+		if g.stringIDRef(t) {
 			return verbQuoted
 		}
 	default:
@@ -299,9 +299,9 @@ func (g *gen) zeroOf(t ir.TypeRef) string {
 		return g.floatVector(0, float64Bits)
 	case t.Kind == types.String, t.Kind == types.LitUnion:
 		return emptyString
-	case t.Kind == types.Ref && ir.IsTableRef(t.Ref) && g.enumIDs(t.Ref.Pkg):
+	case t.Kind == types.Ref && g.idRef(t):
 		return g.keyType(t) + emptyBraces // an opaque id's zero struct, never an untyped 0 (CODEGEN.md §5.3)
-	case t.Kind == types.Ref && g.stringIDRef(t.Ref):
+	case t.Kind == types.Ref && g.stringIDRef(t):
 		return emptyString
 	case t.Kind == types.Ref && !ir.IsTableRef(t.Ref) && t.Key != nil:
 		return g.zeroOf(*t.Key)

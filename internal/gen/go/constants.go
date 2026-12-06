@@ -26,6 +26,7 @@ const (
 	enumConstFormat                              = "%s %s = %s\n"
 	tableRowEnd, tableOpen                       = ",\n", "\n"
 	tableRowItems, idLiteralFormat, idZeroFormat = 4, "{%s}", "%s{}"
+	uintMinusFormat, uintPlusFormat              = "%s - %d", "%s + %s" // a code less the smallest, in uint64 (DECISIONS 620)
 )
 
 // The opaque id (CODEGEN.md §5.3, T15; DECISIONS 379): its type with the fixed comment and its vars.
@@ -138,6 +139,7 @@ const (
 	tmplPublicDecoder, helperDocument, helperDuration = "publicDecoder", "jsonDocument", "jsonDuration"
 	tmplTextDecoder, tmplOpenEnum, tmplOpenCodes      = "textDecoder", "openEnum", "openCodes" // DECISIONS 339, 340
 	tmplEnumText, tmplEnumParse, tmplEnumFromCode     = "enumText", "enumParse", "enumFromCode"
+	tmplCodedID                                       = "codedID"               // DECISIONS 619
 	tmplEnumRetired, flagLive, flagRetired            = "enumRetired", '0', '1' // DECISIONS 395: Retired's template, a byte of its flag string
 	selfName, selfPosition                            = "self", "self.position"
 	utf8Path, utf8Pkg                                 = "unicode/utf8", "utf8"

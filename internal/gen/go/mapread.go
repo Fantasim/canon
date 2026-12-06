@@ -71,7 +71,7 @@ func (g *gen) enumKeyText(t ir.TypeRef, expr string) string {
 
 // refKeyText is a ref key's file text, mirroring keyType's cases (gotype.go): an id enum's wire value, a string id, else its key type's.
 func (g *gen) refKeyText(t ir.TypeRef, expr string) string {
-	if ir.IsTableRef(t.Ref) && g.enumIDs(t.Ref.Pkg) {
+	if g.idRef(t) {
 		return expr + dot + ir.GoString + callSuffix
 	}
 	if t.Key != nil && !ir.IsTableRef(t.Ref) && !isFieldRef(t.Ref) {
