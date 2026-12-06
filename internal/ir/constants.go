@@ -497,7 +497,4 @@ const variantValue, variantByteLength, variantElementCount = "value", "byteLengt
 const goLookupKeys, goLookupAt, noMemberKindFormat, loopLabelPrefix = "lookupKeys", "lookupAt", "Kind(%s)", "loop" // loopLabelPrefix starts LoopLabel; noMemberKindFormat is E8304's typ for a variant's case kind; a lookup's enum tables lookupKeys_<E>, lookupAt_<E> (CODEGEN.md §5.10)
 
 // A pure function's caller beside the conformance test, the wording both generators share (DECISIONS 644 (D-FNRESULT)).
-const (
-	PureCallerMethod = "The method"
-	PureCallerFn     = "The public function"
-)
+const PureCallerMethod, PureCallerFn = "The method", "The public function"
