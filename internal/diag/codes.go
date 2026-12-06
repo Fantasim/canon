@@ -2425,6 +2425,7 @@ var Registry = []Def{
 			{Name: "define", Args: []Arg{{Name: "typ", Type: ArgTypeName}}, Template: "{typ} cannot be emitted: a load.defines table or record has no representation in generated code"},
 			{Name: "cppDefine", Args: []Arg{{Name: "name", Type: ArgTypeName}, {Name: "what", Type: ArgTypeType}}, Template: "{name} cannot be a #define: {what} has no C++ literal"},
 			{Name: "definesTable", Args: []Arg{{Name: "name", Type: ArgTypeName}}, Template: "@cpp(defines:) on {name} writes nothing: only a stable table whose record has a @stable integer field has codes to define; give its record one, or declare the numbers as an enum with @codes"},
+			{Name: "definesLoaded", Args: []Arg{{Name: "name", Type: ArgTypeName}}, Template: "@cpp(defines:) on {name} needs its entries written in Canon: other packages judge their names against its defines from the project's sources, without evaluating a load; write its entries in .canon files, or drop the annotation"},
 		},
 	},
 	{
@@ -7776,7 +7777,7 @@ func (codeE8011) AtMacro(span source.Span, name string, origin string) *Builder 
 	return newBuilder(&Registry[269], 5, span, name, origin)
 }
 
-// E8012: an emitted type or value with no representation in generated code; `@cpp(defines:)` on a `let` that is not a coded table (CODEGEN.md §4.4, §7.9).
+// E8012: an emitted type or value with no representation in generated code; `@cpp(defines:)` on a `let` that is not a coded table, or on one whose entries a `load` gives (CODEGEN.md §4.4, §7.9).
 var E8012 codeE8012
 
 type codeE8012 struct{}
@@ -7802,6 +7803,11 @@ func (codeE8012) AtCppDefine(span source.Span, name string, what TypeArg) *Build
 // AtDefinesTable reports: @cpp(defines:) on {name} writes nothing: only a stable table whose record has a @stable integer field has codes to define; give its record one, or declare the numbers as an enum with @codes
 func (codeE8012) AtDefinesTable(span source.Span, name string) *Builder {
 	return newBuilder(&Registry[270], 3, span, name)
+}
+
+// AtDefinesLoaded reports: @cpp(defines:) on {name} needs its entries written in Canon: other packages judge their names against its defines from the project's sources, without evaluating a load; write its entries in .canon files, or drop the annotation
+func (codeE8012) AtDefinesLoaded(span source.Span, name string) *Builder {
+	return newBuilder(&Registry[270], 4, span, name)
 }
 
 // E8013: an export fn that `data` mode cannot hold; the message names the mode that builds it (CODEGEN.md §5.10).

@@ -528,6 +528,7 @@ E8012 type: resource.vocab.items cannot be emitted: Int has no representation in
 E8012 define: resource.vocab.items cannot be emitted: a load.defines table or record has no representation in generated code
 E8012 cppDefine: resource.vocab.items cannot be a #define: Int has no C++ literal
 E8012 definesTable: @cpp(defines:) on resource.vocab.items writes nothing: only a stable table whose record has a @stable integer field has codes to define; give its record one, or declare the numbers as an enum with @codes
+E8012 definesLoaded: @cpp(defines:) on resource.vocab.items needs its entries written in Canon: other packages judge their names against its defines from the project's sources, without evaluating a load; write its entries in .canon files, or drop the annotation
 E8013 package: resource.vocab.items needs baked mode: data files cannot hold package functions
 E8013 refParam: resource.vocab.items needs baked mode: data files cannot hold a method with a ref parameter
 E8013 tableRead: resource.vocab.items needs baked mode: it reads resource.vocab.items by key, and a data emit gives generated code no value to read; pass what it reads as a parameter, or read it through a precomputed method of self

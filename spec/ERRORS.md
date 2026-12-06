@@ -435,7 +435,7 @@ func (codeE8154) AtVariant(variant string, args ...any) (*Builder, error)
 
 ---
 
-The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 727 messages.
+The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 728 messages.
 
 ## W00xx: Lints
 
@@ -1361,7 +1361,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8009 | error | check | CODEGEN.md §2.1, §2.8 | invalid emit option value (mode, package, namespace, out, values, an empty `values`), option of the wrong kind, an option given twice, or an invalid `out` path (a character outside the portable set, DECISIONS 424) or `out` list (empty, two entries sharing an owning root, different last elements without `package`, JSON files mixed with directories, a `text` copy under a consumer root), or an invalid `open` (DECISIONS 339, 343, 362, 619: a name that is no public enum or coded table's `let`, or a table whose ids carry no code), an `out` root name with no template for the target, or a quoted root name (DECISIONS 439); `namespace` or `values` on a `defines`-mode cpp emit, or one with no `@cpp(defines:)` to write; a `bin` `out` entry naming a file |
 | E8010 | error | ir | CODEGEN.md §5.2 | an `ordered` enum whose codes do not increase |
 | E8011 | error | ir | CODEGEN.md §3.5 | an override or a derived name that is not a usable identifier in the target |
-| E8012 | error | ir | CODEGEN.md §4.4, §7.9 | an emitted type or value with no representation in generated code; `@cpp(defines:)` on a `let` that is not a coded table |
+| E8012 | error | ir | CODEGEN.md §4.4, §7.9 | an emitted type or value with no representation in generated code; `@cpp(defines:)` on a `let` that is not a coded table, or on one whose entries a `load` gives |
 | E8013 | error | ir | CODEGEN.md §5.10 | an export fn that `data` mode cannot hold; the message names the mode that builds it |
 | E8014 | error | ir | CODEGEN.md §5.13 | something `types` mode cannot emit (precomputed data, computed default, a key read), on the emit's own records or on another package's records it reads |
 | E8015 | error | ir | CODEGEN.md §2.2 | a `data`/`embedded` value that is not a table, keyed list or record |
@@ -1471,6 +1471,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8012 | define | typ:Name | `{typ} cannot be emitted: a load.defines table or record has no representation in generated code` |
 | E8012 | cppDefine | name:Name, what:Type | `{name} cannot be a #define: {what} has no C++ literal` |
 | E8012 | definesTable | name:Name | `@cpp(defines:) on {name} writes nothing: only a stable table whose record has a @stable integer field has codes to define; give its record one, or declare the numbers as an enum with @codes` |
+| E8012 | definesLoaded | name:Name | `@cpp(defines:) on {name} needs its entries written in Canon: other packages judge their names against its defines from the project's sources, without evaluating a load; write its entries in .canon files, or drop the annotation` |
 | E8013 | package | fn:Name, modes:Kind | `{fn} needs {modes} mode: data files cannot hold package functions` |
 | E8013 | refParam | fn:Name, modes:Kind | `{fn} needs {modes} mode: data files cannot hold a method with a ref parameter` |
 | E8013 | tableRead | fn:Name, modes:Kind, value:Name | `{fn} needs {modes} mode: it reads {value} by key, and a data emit gives generated code no value to read; pass what it reads as a parameter, or read it through a precomputed method of self` |

@@ -530,6 +530,7 @@ var constructed = []*Builder{
 	E8012.AtDefine(sampleSpan, sampleName),
 	E8012.AtCppDefine(sampleSpan, sampleName, sampleType),
 	E8012.AtDefinesTable(sampleSpan, sampleName),
+	E8012.AtDefinesLoaded(sampleSpan, sampleName),
 	E8013.AtPackage(sampleSpan, sampleName, KindBakedMode),
 	E8013.AtRefParam(sampleSpan, sampleName, KindBakedMode),
 	E8013.AtTableRead(sampleSpan, sampleName, KindBakedMode, sampleName),

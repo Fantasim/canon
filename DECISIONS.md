@@ -8209,3 +8209,13 @@ round 2", "PS1 review", "PS2 round 2"):
      no copy of Q, or is placed nowhere, is not compared; one emit of P per root is the way out.
      Reason: v0.5 run (IR-MULTIEMIT, log-2026-12-05): found while judging every emit per copy; its
      review reproduced the "malformed IR" crash through a non-first copy differing in `package`.
+
+681. **A coded table's define names are read from its written entries (CODEGEN.md §7.9; ERRORS.md
+     `E8012` `definesLoaded`; amends 619, keeps 403).** The defines of a coded table are its entry
+     keys as its declaration and its package's entry files write them, read from the sources without
+     evaluating the table, as every other foreign define is; `@cpp(defines:)` on a coded table whose
+     entries a `load` gives is `E8012` `definesLoaded`, at the annotation. Reason: v0.5 run
+     (IR-CODED review, log-2026-12-06): reading the keys from the table's value counted the defines
+     only of packages the run loaded, so another package's `E8005` `foreignDefine` appeared or
+     vanished with the selection, against 403; a loaded table's keys exist only once it is
+     evaluated, and a define table whose names a data file moves is no stable C++ contract anyway.
