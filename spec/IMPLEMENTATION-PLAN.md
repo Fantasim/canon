@@ -641,7 +641,7 @@ as copy `e` sees it, each import's emits narrowed to the copy it uses (CODEGEN.m
 precondition, not a type change, added under §4's review rule (DECISIONS 270).
 The C++ name plan also reserves, additively (ADR-0028 §6.4, under §4's review rule): in each class that
 stores a non-boxed optional, the members `opt` and `opt_t`, and in `opt_t` the names `presence`, `get_<f>` and
-`set_<f>`; in a `data` emit a container's `Open`, `order_` and `rowOf_`, a record value's class's `Open`, the
+`set_<f>`; in a `data` emit a container's `Open` and `order_`, a coded table's `rowOf_`, a record value's class's `Open`, the
 free `Open<V>` of another package's record value, the access struct's `Open<V>` and
 `Read<T>`, and detail's `<T>ReadState`, `k<T>MinRow` and `k<V>AllocPerByte`, `Read<T><N>` judged by pattern.
 `ir` exports their names (`CppOptMember`, `CppOptClass`, `CppPresenceMember`, `CppGetPrefix`, `CppSetPrefix`,
@@ -650,6 +650,17 @@ free `Open<V>` of another package's record value, the access struct's `Open<V>` 
 type or case override equal to `opt`, `opt_t` or (data mode) `Open` in such a class, a `#define` equal to a new
 plan name (CODEGEN.md §7.9), and, in a `data` emit, a namespace name equal to a new access or detail name
 (`E8005`, §3.5's in-plan collisions, as `Load<V>` and `Decode<Alias>` already are); `CppHookMember` is unchanged.
+Coded ids (ADR-0028 §5, IR-CODED, under §4's review rule): `CodeIndexKind` values `CodeOffset`, `CodeDirect`,
+`CodeSearch`; `CodeIndex.First` is the first code for `CodeOffset` (0 with none) and the smallest code otherwise;
+`CodeIndex.Span` is `CodeDirect`'s slot count (largest − smallest + 1), 0 otherwise; `CodeDirectSlotsPerMember = 8`,
+`CodeDirectMaxSlots = 1 << 20`. `OpenID(e *Emit, v *Value) bool` reports a coded table's let that a types-mode emit
+opens. The three plans reserve, additively and in every mode, the names CODEGEN.md §5.2 and §5.3 give a coded id (an
+opened one's as an opened `@codes` enum's), and for a closed `@codes` enum Go `enumCodeSlots_<E>`, C++
+`detail::<E>OrdinalOfCode`, `detail::k<E>CodeSlots` and `ToPosition`, TypeScript `<e>FromCode`, keeping the
+dense-based tables the generators write until GEN-*-CODED. `ir` exports `GoTableCodeOf`, `GoTableCodeSlots`,
+`GoNamePlan.CountName`, `CppEnumHelpers.CodeSlots` and `.OrdinalOfCode`, `CppToPosition` and `TSFromCodeName`. A coded
+table's `@cpp(defines:)` names are in `CppDefineNames` (hence `PackageRef.CppDefines` and `CppGuardNames`), not yet in
+`CppDefineLines`.
 Codegen agents start from hand-built `ir.Package` fixtures in `internal/gen/<t>/testdata/`,
 before the front end exists. **Generators never resolve roots** (DECISIONS 108): stage E fills
 every emit's `Dir`, `FileName` and `GoImport`, those of the imported packages' emits
