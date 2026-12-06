@@ -1,0 +1,48 @@
+CONFORMANCE.md §2.3 (DECISIONS 645): a read whose pure-function name a local or a parameter of the body already takes is
+E9001 `name`, which names the clash and says to rename the local or the parameter: `self.heal` against a local `heal`,
+`stats.heal` against a local `stats_heal`, `p.heal` against a parameter `p_heal`. A read that takes no taken name passes.
+-- a/a.canon --
+package a
+
+/// Healing stats.
+record Stats {
+  /// Its heal.
+  heal: Int
+}
+
+/// A potion.
+record Potion {
+  /// How much it heals.
+  heal: Int
+
+  /// The heal for a missing amount.
+  export fn healFor(self, missingHp: Int) -> Int {
+    let heal = missingHp * 2
+    return min(self.heal, heal)
+  }
+
+  /// The heal, capped by stats.
+  export fn healWith(self, stats: Stats, missingHp: Int) -> Int {
+    let stats_heal = missingHp * 2
+    return min(stats.heal, stats_heal)
+  }
+}
+
+/// The heal of p, capped.
+export fn capped(p: Stats, p_heal: Int) -> Int { return min(p.heal, p_heal) }
+
+/// The heal of p, unclashed.
+export fn plain(p: Stats, cap: Int) -> Int { return min(p.heal, cap) }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:17:16
+  self.heal reaches the generated code of translated function Potion.healFor as heal, a name a local or a parameter of its body already takes: rename that local or parameter
+
+error[E9001]  a/a.canon:23:16
+  stats.heal reaches the generated code of translated function Potion.healWith as stats_heal, a name a local or a parameter of its body already takes: rename that local or parameter
+
+error[E9001]  a/a.canon:28:61
+  p.heal reaches the generated code of translated function capped as p_heal, a name a local or a parameter of its body already takes: rename that local or parameter
+
+3 errors, 0 warnings in 1 package (…)

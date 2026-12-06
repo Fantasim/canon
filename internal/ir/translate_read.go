@@ -395,7 +395,7 @@ func (t *translator) register(pr *pendingRead, at syntax.Expr) *pendingRead {
 	return pr
 }
 
-// nameReads orders the reads, self's first, then each structured parameter's in parameter order, each by declaration, depth first, and names them (CONFORMANCE.md §2.3): `<path>` for self, `<param>_<path>` (the parameter itself `<param>`); a self read named like a declared parameter or a structured read takes `self_`; a name another read, a parameter or a `let` local already holds is refused, false then.
+// nameReads orders the reads, self's first, then each structured parameter's in parameter order, each by declaration, depth first, and names them (CONFORMANCE.md §2.3): `<path>` for self, `<param>_<path>` (the parameter itself `<param>`); a self read named like a declared parameter or a structured read takes `self_`; a name a parameter or a local already holds is E9001 `name`, one another read holds E9001 `readName` (DECISIONS 645); false then.
 func (t *translator) nameReads() bool {
 	slices.SortStableFunc(t.order, func(a, b *pendingRead) int { return slices.Compare(a.key, b.key) })
 	params, taken := map[string]bool{}, t.locals()
@@ -408,16 +408,31 @@ func (t *translator) nameReads() bool {
 			params[pr.read.Name] = true
 		}
 	}
+	byRead := map[string]*pendingRead{}
 	for _, pr := range t.order {
 		if pr.read.Param == 0 && params[pr.read.Name] {
 			pr.read.Name = selfPrefix + pr.read.Name // a self read named like a parameter or a structured read (CONFORMANCE.md §2.3)
 		}
-		if taken[pr.read.Name] && (pr.read.Param == 0 || pr.read.Name != t.site.fn.Params[pr.read.Param-1].Name) {
-			t.refuse(pr.at)
+		t.clash(pr, taken[pr.read.Name], byRead[pr.read.Name])
+		if byRead[pr.read.Name] == nil {
+			byRead[pr.read.Name] = pr
 		}
-		taken[pr.read.Name] = true
 	}
 	return !t.refused
+}
+
+// clash is E9001 `name` on pr when a parameter or a local of the body holds its name (local), `readName` when the read other does, naming both; a structured parameter's own read takes that parameter's name (DECISIONS 645).
+func (t *translator) clash(pr *pendingRead, local bool, other *pendingRead) {
+	name := pr.read.Name
+	switch {
+	case pr.read.Param > 0 && name == t.site.fn.Params[pr.read.Param-1].Name:
+	case local:
+		t.report(t.headSpan(pr.at), func(sp source.Span) *diag.Builder { return diag.E9001.AtName(sp, sp, name, t.site.label) })
+	case other != nil:
+		t.report(t.headSpan(pr.at), func(sp source.Span) *diag.Builder {
+			return diag.E9001.AtReadName(sp, sp, t.headSpan(other.at), name, t.site.label)
+		})
+	}
 }
 
 // readName is a read's path joined with `_`, prefixed by its structured parameter's name.

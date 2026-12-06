@@ -1,0 +1,35 @@
+CONFORMANCE.md §2.3 (DECISIONS 645): a read whose pure-function name another read takes is E9001 `readName`, naming both
+reads and saying to rename one of the fields they read: `self.a_b` and `self.a.b` are both `a_b`, and `p.a_b` and
+`p.a.b` both `p_a_b`; the read met first in declaration order keeps the name, the other is reported.
+-- a/a.canon --
+package a
+
+/// An inner part.
+record Inner {
+  /// Its b.
+  b: Int
+}
+
+/// A box.
+record Box {
+  /// Its a_b.
+  a_b: Int
+  /// Its a.
+  a: Inner
+
+  /// Both reads.
+  export fn sum(self, n: Int) -> Int { return self.a_b + self.a.b + n }
+}
+
+/// Both reads of a parameter.
+export fn sumOf(p: Box, n: Int) -> Int { return p.a.b + p.a_b + n }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:17:58
+  self.a.b and self.a_b both reach the generated code of translated function Box.sum as a_b: rename one of the fields they read
+
+error[E9001]  a/a.canon:21:49
+  p.a.b and p.a_b both reach the generated code of translated function sumOf as p_a_b: rename one of the fields they read
+
+2 errors, 0 warnings in 1 package (…)

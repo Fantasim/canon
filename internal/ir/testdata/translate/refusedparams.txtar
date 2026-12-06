@@ -1,0 +1,83 @@
+CONFORMANCE.md §2.1 (DECISIONS 571, 645): a parameter E9006 refuses is the function's finding, and only the expressions
+rooted at it report nothing more, a `for` binder over it included. A refusal of another cause in the same body is still
+reported (`while`, a call of a non-exported function), and so is one rooted at a local that shadows the refused
+parameter's name in an inner block (`m.len()` on a String local `m`: a string method), or at a binder of the same name
+as one over the refused parameter that loops over another list (`p.len()` in mixed).
+-- a/a.canon --
+package a
+
+/// A lane.
+record Lane {
+  /// Its key.
+  id: String
+  /// Its score.
+  score: Int
+}
+
+/// A helper no translation calls.
+fn helper(n: Int) -> Int { return n }
+
+/// The first score, after a loop that has no bound.
+export fn first(xs: [Lane], n: Int) -> Int {
+  var t = n
+  while t < xs[0].score {
+    t += 1
+  }
+  return t + helper(xs.len())
+}
+
+/// A score by name, or the length of a local of the parameter's name.
+export fn look(m: {String: Int}, k: String) -> Int {
+  if k == "" {
+    let m = "abc"
+    return m.len()
+  }
+  return m[k]
+}
+
+/// Lane scores and word lengths: the binder over the refused list reports nothing, the same-named binder over a String list is still judged.
+export fn mixed(ps: [Lane], ws: [String], n: Int) -> Int {
+  var t = n
+  for p in ps {
+    t += p.score
+  }
+  for p in ws {
+    t += p.len()
+  }
+  return t
+}
+
+emit go { out: "@features/a", package: "a" }
+-- bodies.txt --
+package a dir=a
+fn first file=a.canon order=0 kind=translated
+  param 0 xs list(a.Lane)
+  body none
+fn look file=a.canon order=1 kind=translated
+  body none
+fn mixed file=a.canon order=2 kind=translated
+  param 0 ps list(a.Lane)
+  param 1 ws list(String)
+  body none
+error[E9006]  a/a.canon:15:17
+  parameter xs of first has type [a.Lane]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+error[E9001]  a/a.canon:17:3
+  while t < xs[0].score is not allowed in translated function first: generated code has no step budget, so its loops must end by construction; write it as a for over a range whose bounds are integer literals or refined values, or compute it at build time in an export fn over finite parameters
+
+error[E9001]  a/a.canon:20:14
+  helper(xs.len()) is not allowed in translated function first: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9006]  a/a.canon:24:16
+  parameter m of look has type {String: Int}: a translated function takes no map; pass the values the body looks up as parameters, or the keys and the values as two lists
+
+error[E9001]  a/a.canon:27:12
+  m.len() is not allowed in translated function look: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9006]  a/a.canon:33:17
+  parameter ps of mixed has type [a.Lane]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+error[E9001]  a/a.canon:39:10
+  p.len() is not allowed in translated function mixed: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+7 errors, 0 warnings in 1 package (…)

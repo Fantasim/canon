@@ -30,9 +30,9 @@ record Potion {
 emit go { out: "@features/a", package: "a" }
 -- findings.txt --
 error[E9001]  a/a.canon:17:12
-  self.bonus.value is not allowed in translated function Potion.boosted: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+  self.bonus.value reaches the generated code of translated function Potion.boosted as bonus_value, a name a local or a parameter of its body already takes: rename that local or parameter
 
 error[E9001]  a/a.canon:24:12
-  self.bonus.value is not allowed in translated function Potion.raised: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+  self.bonus.value reaches the generated code of translated function Potion.raised as bonus_value, a name a local or a parameter of its body already takes: rename that local or parameter
 
 2 errors, 0 warnings in 1 package (…)

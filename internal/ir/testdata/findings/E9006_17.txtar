@@ -1,0 +1,55 @@
+CONFORMANCE.md §2.1 (DECISIONS 571, 645): a parameter E9006 refuses is the function's finding, and its uses in the body
+report nothing more: a list of records indexed, measured and looped over (its loop binder's uses are its uses), a map read by key, a ref dereferenced, each
+gives exactly its E9006.
+-- a/a.canon --
+package a
+
+/// A lane.
+record Lane {
+  /// Its key.
+  id: String
+  /// Its score.
+  score: Int
+}
+
+/// The lanes.
+let lanes: [Lane] keyed by id = [ { id: "x", score: 1 } ]
+
+/// The first lane's score.
+export fn first(xs: [Lane], n: Int) -> Int {
+  if xs.len() == 0 {
+    return n
+  }
+  return xs[0].score + n
+}
+
+/// Every lane's score, summed.
+export fn total(ps: [Lane], n: Int) -> Int {
+  var s = n
+  for p in ps {
+    s += p.score
+  }
+  return s
+}
+
+/// A score by name.
+export fn look(m: {String: Int}, k: String) -> Int { return m[k] + (m.get(k) ?? 0) }
+
+/// The score of a lane.
+export fn scoreOf(l: ref lanes, n: Int) -> Int { return l.score + n }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9006]  a/a.canon:15:17
+  parameter xs of first has type [a.Lane]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+error[E9006]  a/a.canon:23:17
+  parameter ps of total has type [a.Lane]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+error[E9006]  a/a.canon:32:16
+  parameter m of look has type {String: Int}: a translated function takes no map; pass the values the body looks up as parameters, or the keys and the values as two lists
+
+error[E9006]  a/a.canon:35:19
+  parameter l of scoreOf has type ref a.lanes: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
+
+4 errors, 0 warnings in 1 package (…)

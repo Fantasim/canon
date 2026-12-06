@@ -68,12 +68,22 @@ func (t *translator) call(e syntax.Expr) PExpr {
 		}
 		return t.builtin(x, spec)
 	}
-	operands := argValues(x)
+	operands, at := argValues(x), diag.E9001.AtConstruct
 	if sel, ok := x.Fun.(*syntax.SelectorExpr); ok {
-		operands = append([]syntax.Expr{sel.X}, operands...)
+		operands, at = append([]syntax.Expr{sel.X}, operands...), t.receiverRefusal(sel, c)
 	}
-	t.refuseScan(x, operands...)
+	t.refuseScanAs(x, at, operands...)
 	return nil
+}
+
+// receiverRefusal is the E9001 variant of a refused call on sel's receiver: `keyMethod` for a method of an element read by key (`items[k].sellPrice()`), whose way out is the entry's record as a parameter, else `construct` (DECISIONS 645).
+func (t *translator) receiverRefusal(sel *syntax.SelectorExpr, c *check.Callee) e9001At {
+	if c.Kind == check.CalleeMethod && sel.X != nil {
+		if _, _, keyed := t.keyChainOf(sel.X); keyed {
+			return diag.E9001.AtKeyMethod
+		}
+	}
+	return diag.E9001.AtConstruct
 }
 
 // callFn calls a translated or lookup export fn of the package, arguments in parameter order; CONFORMANCE.md §2.2 lists no precomputed package fn, and a lookup whose result is optional or composite holds no value of the subset (meta/decisions/log-2026-09-24.md "gen/go translated fns").

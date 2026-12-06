@@ -1,0 +1,35 @@
+CONFORMANCE.md §2.2, ERRORS.md E9001 (DECISIONS 645): a method call on an element read by key (`items[k].sellPrice()`,
+the same after `get`) is E9001 `keyMethod`, whose way out is the entry's record as a parameter, or the method's result
+passed as one.
+-- a/a.canon --
+package a
+
+/// An item.
+record Item {
+  /// Its price.
+  price: Int
+
+  /// What a shop pays for it.
+  export fn sellPrice(self) -> Int { return price / 2 }
+}
+
+/// The items.
+let items: table Item = {
+  sword { price: 10 }
+}
+
+/// The sell price of the item named k.
+export fn sellOf(k: String) -> Int { return items[k].sellPrice() }
+
+/// The same, through get.
+export fn sellOr(k: String) -> Int { return items.get(k)?.sellPrice() ?? 0 }
+
+emit go { out: "@features/a", package: "a" }
+-- findings.txt --
+error[E9001]  a/a.canon:18:45
+  items[k].sellPrice() calls a method of an element read by key in translated function sellOf: take the entry's record as a parameter and call the method on it, or pass the method's result as a parameter
+
+error[E9001]  a/a.canon:21:45
+  items.get(k)?.sellPrice() calls a method of an element read by key in translated function sellOr: take the entry's record as a parameter and call the method on it, or pass the method's result as a parameter
+
+2 errors, 0 warnings in 1 package (…)

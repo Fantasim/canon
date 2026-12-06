@@ -13,19 +13,19 @@ import (
 // e9006At is one E9006 variant's constructor (ERRORS.md E9006).
 type e9006At func(span source.Span, param, fn string, typ diag.TypeArg) *diag.Builder
 
-// checkTranslatedParams is E9006 on a parameter of a kind CONFORMANCE.md §2.1 refuses, its variant naming the way out, and E9007 on a refinement not checkable at run time; false when one is refused (DECISIONS 524 (D-STRUCTPARAM), 525 (D-OPTPARAM), 526 (D-LISTPARAM), 531 (D-KEYREAD)).
-func (s *stage) checkTranslatedParams(u *unit, site *fnSite) bool {
-	ok := true
+// checkTranslatedParams is E9006 on a parameter of a kind CONFORMANCE.md §2.1 refuses, its variant naming the way out, and E9007 on a refinement not checkable at run time; false when one is refused (DECISIONS 524 (D-STRUCTPARAM), 525 (D-OPTPARAM), 526 (D-LISTPARAM), 531 (D-KEYREAD)). refused names the parameters E9006 refuses, whose uses report nothing more (DECISIONS 645).
+func (s *stage) checkTranslatedParams(u *unit, site *fnSite) (refused map[string]bool, ok bool) {
+	ok, refused = true, map[string]bool{}
 	file := site.obj.File()
 	for i, p := range site.sig.Params {
 		if i >= len(site.decl.Params) || i >= len(site.fn.Params) {
-			return false
+			return refused, false
 		}
 		dp, name := site.decl.Params[i], site.fn.Params[i].Name
 		at := file.Span(dp.Name)
 		if refuse := paramRefusal(p); refuse != nil {
 			u.report(refuse(at, name, site.label, p))
-			ok = false
+			ok, refused[name] = false, true
 			continue
 		}
 		if r := uncheckableParam(p); r != nil {
@@ -33,7 +33,7 @@ func (s *stage) checkTranslatedParams(u *unit, site *fnSite) bool {
 			ok = false
 		}
 	}
-	return ok
+	return refused, ok
 }
 
 // paramRefusal is the E9006 variant refusing a parameter of type t, nil for an admitted one: a scalar, `T?` and `[T]` of a scalar, a record, `R?`, a variant (CONFORMANCE.md §2.1). A map is `map`, a list of anything else or `[T]?` is `list`, a ref (optional or not) is `ref`; `V?`, an asset, a table, a define record and a dependent type are `param`.

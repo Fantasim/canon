@@ -200,7 +200,7 @@ error[E9001]  a/a.canon:80:45
   bonusOf.get(k) is not allowed in translated function known: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
 error[E9001]  a/a.canon:83:48
-  rates[k].doubled() is not allowed in translated function doubledOf: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+  rates[k].doubled() calls a method of an element read by key in translated function doubledOf: take the entry's record as a parameter and call the method on it, or pass the method's result as a parameter
 
 error[E9001]  a/a.canon:86:45
   cfg.lists[k] is not allowed in translated function nested: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
