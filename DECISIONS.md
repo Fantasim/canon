@@ -8219,3 +8219,6 @@ round 2", "PS1 review", "PS2 round 2"):
      only of packages the run loaded, so another package's `E8005` `foreignDefine` appeared or
      vanished with the selection, against 403; a loaded table's keys exist only once it is
      evaluated, and a define table whose names a data file moves is no stable C++ contract anyway.
+     Since the read resolves no type, any `stable table` `let` with `@cpp(defines:)` and written
+     entries counts for other packages, coded or not; an uncoded one is also its own package's
+     `E8012` `definesTable`, whose way out clears both (IR-CODED review round 2).
