@@ -188,17 +188,22 @@ func hasInterp(x *syntax.StringLit) bool {
 	return false
 }
 
-// interpolated is one `{x}` of a template: a value of a template kind, any other E9001 (CONFORMANCE.md §2.2).
+// interpolated is one `{x}` of a template: a value of a template kind, a ref only into a public table; any other E9001 (CONFORMANCE.md §2.2).
 func (t *translator) interpolated(in *syntax.Interp) PExpr {
 	ty := t.checked(in.X)
 	switch {
 	case ty == nil:
 		return nil
-	case !templateKinds[ty.Base().Kind()]:
+	case !templateKinds[ty.Base().Kind()], ty.Base().Kind() == types.Ref && !t.tableKeyed(in.X):
 		t.refuse(in.X)
 		return nil
 	}
 	return t.expr(in.X)
+}
+
+// tableKeyed reports a ref into a public table, which a template writes by its key, a coded table's included; a ref into a keyed list, a `local let` table or a table a let path reaches has no id type to write and is not (DECISIONS 646 (D-TPLBOOLREF)).
+func (t *translator) tableKeyed(e syntax.Expr) bool {
+	return IsTableRef(t.typ(e).Ref)
 }
 
 // formatSpec is an interpolation's spec as written, nil without one (STDLIB.md §9.5); the checker admits one only on an integer or a float.

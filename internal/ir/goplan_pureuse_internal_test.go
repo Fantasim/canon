@@ -86,12 +86,13 @@ func TestStructuredNodesImports(t *testing.T) {
 	}
 }
 
-// CONFORMANCE.md §3 (template), ADR-0027 §10.1: rt for a template part that is a Float of either width or a Duration or has a spec, strconv for an Int part written by strconv.FormatInt, neither for a String or an enum part.
+// CONFORMANCE.md §3 (template), ADR-0027 §10.1: rt for a template part that is a Float of either width or a Duration or has a spec, strconv for an Int part written by strconv.FormatInt and a Bool part by strconv.FormatBool, neither for a String, an enum or a table ref part, written by its id's String() (DECISIONS 646 (D-TPLBOOLREF)).
 func TestTemplatePartsImports(t *testing.T) {
 	i64 := TypeRef{Kind: types.Int, Bits: types.IntType.Bits, Signed: true}
 	f32 := TypeRef{Kind: types.Float, Bits: types.Float32Type.Bits}
 	f64 := TypeRef{Kind: types.Float, Bits: types.FloatType.Bits}
 	str := TypeRef{Kind: types.String}
+	row := TypeRef{Kind: types.Ref, Key: &str, Ref: &RefTarget{Coll: types.CollLet, Pkg: "a", Value: "rows"}}
 	for _, c := range []struct {
 		name         string
 		x            TypeRef
@@ -108,6 +109,8 @@ func TestTemplatePartsImports(t *testing.T) {
 		{"float32", f32, nil, true, false},
 		{"float32 decimals", f32, &FormatSpec{Decimals: 1}, true, false},
 		{"duration", TypeRef{Kind: types.Duration}, nil, true, false},
+		{"bool", TypeRef{Kind: types.Bool}, nil, false, true},
+		{"table ref", row, nil, false, false},
 	} {
 		u := &goImportUse{std: map[string]bool{}, pkgs: map[string]bool{}}
 		u.pexpr(&Template{T: str, Parts: []TemplatePart{{X: &ReadRef{T: c.x}, Spec: c.spec}}})

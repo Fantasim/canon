@@ -54,7 +54,8 @@ var (
 	resultKinds = kindSet(types.Bool, types.Int, types.Float, types.String, types.Duration,
 		types.Enum, types.Ref)
 	checkedRanges = kindSet(types.Int, types.Float, types.Duration)
-	templateKinds = kindSet(types.String, types.Int, types.Enum, types.Float, types.Duration) // DECISIONS 539 (D-FPTEXT)
+	// templateKinds are the kinds a template interpolates; a ref only into a public table (DECISIONS 539 (D-FPTEXT), 646 (D-TPLBOOLREF)).
+	templateKinds = kindSet(types.String, types.Int, types.Enum, types.Bool, types.Ref, types.Float, types.Duration)
 	// recordValueKinds are the values read only through their fields: E9001 `record` when used whole (DECISIONS 524 (D-STRUCTPARAM)).
 	recordValueKinds = kindSet(types.Record, types.Variant, types.Case, types.Ref)
 )

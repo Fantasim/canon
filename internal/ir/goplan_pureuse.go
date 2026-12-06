@@ -99,14 +99,14 @@ func (u *goImportUse) node(n PExpr) {
 	}
 }
 
-// part marks what an interpolation writes (CONFORMANCE.md §3, template): strconv for an integer in plain decimal, rt for a float, a Duration and every spec that is not a plain integer's.
+// part marks what an interpolation writes (CONFORMANCE.md §3, template): strconv for an integer in plain decimal and a Bool (DECISIONS 646 (D-TPLBOOLREF)), rt for a float, a Duration and every spec that is not a plain integer's.
 func (u *goImportUse) part(p TemplatePart) {
 	if p.X == nil {
 		return
 	}
 	s, kind := p.Spec, p.X.Type().Kind
 	text := s != nil && (s.Hex || s.Decimals >= 0)
-	u.std[goStrconv] = u.std[goStrconv] || kind == types.Int && !text
+	u.std[goStrconv] = u.std[goStrconv] || kind == types.Int && !text || kind == types.Bool
 	u.std[GoRT] = u.std[GoRT] || kind == types.Float || kind == types.Duration || text ||
 		s != nil && (s.Plus || s.Comma || s.Width > 0)
 }

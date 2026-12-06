@@ -1,0 +1,197 @@
+CONFORMANCE.md §2.2, STDLIB.md §9.1 (DECISIONS 539 (D-FPTEXT), 646 (D-TPLBOOLREF)): a translated template interpolates a
+Bool, a parameter or a read through self, and a ref into a public table, its key; a ref into a coded table is one too,
+written by its key. A ref into a keyed list, a `local let` table, a table a let path reaches or a load.defines table has
+no id type and stays E9001; a format spec on a Bool stays E4503.
+-- a/a.canon --
+/// Rows.
+package a
+
+/// A row.
+record Row {
+  /// Its count.
+  n: Int
+  /// Whether it is on.
+  on: Bool
+
+  /// A Bool read through self.
+  export fn describe(self, k: Int) -> String { return "on={on} k={k}" }
+}
+
+/// The rows.
+let rows: table Row = {
+  r1 { n: 1, on: true }
+  r2 { n: 2, on: false }
+}
+
+/// A coded thing.
+record Thing {
+  /// Its code.
+  code: Int @stable
+}
+
+/// The things, coded.
+let things: stable table Thing = {
+  t1 { code: 7 }
+  t2 { code: 9 }
+}
+
+/// An item.
+record Item {
+  /// Its id.
+  id: String
+}
+
+/// The items, keyed by id.
+let items: [Item] keyed by id = [
+  { id: "i1" }
+]
+
+/// Kept here.
+local let cols: table Row = {
+  c1 { n: 3, on: true }
+}
+
+/// A Bool parameter.
+export fn flagText(b: Bool, n: Int) -> String { return "flag={b} n={n}" }
+
+/// A ref into a table, its key.
+export fn rowText(x: Int) -> String {
+  let r: ref rows = if x == 0 { r1 } else { r2 }
+  return "row={r}"
+}
+
+/// A ref into a coded table, its key.
+export fn thingText(x: Int) -> String {
+  let t: ref things = if x == 0 { t1 } else { t2 }
+  return "thing={t}"
+}
+
+/// The item for a flag, stored.
+export fn itemOf(b: Bool) -> ref items { return i1 }
+
+/// A ref into a keyed list stays refused.
+export fn itemText(x: Int) -> String {
+  let i = itemOf(x == 0)
+  return "item={i}"
+}
+
+/// A ref into a local table stays refused.
+export fn colText(x: Int) -> String {
+  let c: ref cols = if x == 0 { c1 } else { c1 }
+  return "col={c}"
+}
+
+emit go { out: "@features/a", package: "a" }
+-- b/b.canon --
+/// Specs.
+package b
+
+/// A format spec on a Bool stays refused.
+export fn flagSpec(b: Bool, n: Int) -> String { return "{b:5} {n}" }
+
+emit go { out: "@features/b", package: "b" }
+-- c/c.canon --
+/// Defines.
+package c
+
+/// The kinds, from a header.
+let kinds: table Define = load.defines("@features/c/kinds.h")
+
+/// The kind for a flag, stored.
+export fn kindOf(b: Bool) -> ref kinds { return if b { K_A } else { K_B } }
+
+/// A ref into a load.defines table stays refused.
+export fn kindText(x: Int) -> String {
+  let k = kindOf(x == 0)
+  return "kind={k}"
+}
+
+emit go { out: "@features/c", package: "c" }
+-- d/d.canon --
+/// Let paths.
+package d
+
+/// A row.
+record Row {
+  /// Its count.
+  n: Int
+}
+
+/// What holds rows.
+record Holder {
+  /// Its rows.
+  rows: table Row
+}
+
+/// The holder.
+let h: Holder = {
+  rows: {
+    x1 { n: 4 }
+    x2 { n: 5 }
+  }
+}
+
+/// The row for a flag, stored.
+export fn heldOf(b: Bool) -> ref h.rows { return if b { x1 } else { x2 } }
+
+/// A ref into a table a let path reaches stays refused.
+export fn heldText(x: Int) -> String {
+  let p = heldOf(x == 0)
+  return "held={p}"
+}
+
+emit ts { out: "@features/d/d.ts" }
+-- bodies.txt --
+package a dir=a
+fn Row.describe file=a.canon order=0 kind=translated
+  read 0 on [on] Bool opt=false
+  body (template:String "on=" read0:Bool " k=" param0:Int)
+fn flagText file=a.canon order=1 kind=translated
+  body (template:String "flag=" param0:Bool " n=" param1:Int)
+fn rowText file=a.canon order=2 kind=translated
+  body {:String
+    let r = (if:ref(String coll=0 a.rows[] keyed=false local=false) (==:Bool param0:Int 0:Int)
+      then r1:ref(String coll=0 a.rows[] keyed=false local=false)
+      else r2:ref(String coll=0 a.rows[] keyed=false local=false))
+    return (template:String "row=" r:ref(String coll=0 a.rows[] keyed=false local=false))
+  }
+fn thingText file=a.canon order=3 kind=translated
+  body {:String
+    let t = (if:ref(String coll=0 a.things[] keyed=false local=false) (==:Bool param0:Int 0:Int)
+      then t1:ref(String coll=0 a.things[] keyed=false local=false)
+      else t2:ref(String coll=0 a.things[] keyed=false local=false))
+    return (template:String "thing=" t:ref(String coll=0 a.things[] keyed=false local=false))
+  }
+fn itemOf file=a.canon order=4 kind=lookup
+fn itemText file=a.canon order=5 kind=translated
+  body none
+fn colText file=a.canon order=6 kind=translated
+  body none
+package b dir=b
+package c dir=c
+fn kindOf file=c.canon order=0 kind=lookup
+fn kindText file=c.canon order=1 kind=translated
+  body none
+package d dir=d
+fn heldOf file=d.canon order=0 kind=lookup
+fn heldText file=d.canon order=1 kind=translated
+  body none
+error[E9001]  a/a.canon:70:17
+  i is not allowed in translated function itemText: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  a/a.canon:76:16
+  c is not allowed in translated function colText: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E4503]  b/b.canon:5:58
+  cannot format Bool with :5
+
+error[E8012]  c/c.canon:5:5
+  kinds cannot be emitted: a load.defines table or record has no representation in generated code
+
+error[E9001]  c/c.canon:13:17
+  k is not allowed in translated function kindText: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9001]  d/d.canon:30:17
+  p is not allowed in translated function heldText: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+6 errors, 0 warnings in 4 packages (…)
