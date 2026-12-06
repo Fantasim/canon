@@ -1,8 +1,10 @@
-CONFORMANCE.md §2.1 (DECISIONS 571, 645): a parameter E9006 refuses is the function's finding, and only the expressions
-rooted at it report nothing more, a `for` binder over it included. A refusal of another cause in the same body is still
-reported (`while`, a call of a non-exported function), and so is one rooted at a local that shadows the refused
-parameter's name in an inner block (`m.len()` on a String local `m`: a string method), or at a binder of the same name
-as one over the refused parameter that loops over another list (`p.len()` in mixed).
+CONFORMANCE.md §2.1 (DECISIONS 571, 645): a parameter E9006 refuses is the function's finding: a use rooted at it reports
+nothing more, through selectors, indexes, call receivers, `?.`, `!`, the right of `in`, a comprehension's source, a
+`for`, comprehension or lambda binder over it and a shorthand lambda's root. Every refusal of another cause is still
+reported, beside such a use, inside it or in a body under it: `while`, a call of a non-exported function (idx, marg,
+rarg, oarg, sl, lam, fmap, fref, nest, force, has, comp and short each report only theirs), one rooted at a local that
+shadows the refused parameter's name in an inner block (`m.len()` on a String local `m`: a string method), and one at
+a binder of the same name as a binder over the refused parameter that loops over another list (`p.len()` in mixed).
 -- a/a.canon --
 package a
 
@@ -12,7 +14,15 @@ record Lane {
   id: String
   /// Its score.
   score: Int
+  /// Its sub-scores.
+  subs: [Int]
+
+  /// Its score, scaled.
+  export fn scaled(self, k: Int) -> Int { return score * k }
 }
+
+/// The lanes.
+let lanes: [Lane] keyed by id = [ { id: "x", score: 1, subs: [1] } ]
 
 /// A helper no translation calls.
 fn helper(n: Int) -> Int { return n }
@@ -47,37 +57,214 @@ export fn mixed(ps: [Lane], ws: [String], n: Int) -> Int {
   return t
 }
 
+/// An index a refused call computes.
+export fn idx(xs: [Lane], n: Int) -> Int { return xs[helper(n)].score }
+
+/// A method argument a refused call computes, on an element of the refused list.
+export fn marg(ps: [Lane], n: Int) -> Int { return ps[0].scaled(helper(n)) }
+
+/// The same on a refused ref.
+export fn rarg(l: ref lanes, n: Int) -> Int { return l.scaled(helper(n)) }
+
+/// The same through `?.`.
+export fn oarg(l: ref lanes?, n: Int) -> Int { return l?.scaled(helper(n)) ?? 0 }
+
+/// A slice bound a refused call computes.
+export fn sl(xs: [Lane], n: Int) -> Int { return xs[0..helper(n)].len() }
+
+/// A lambda over the refused list that calls a refused function.
+export fn lam(ps: [Lane], n: Int) -> Bool { return ps.any(p => helper(p.score) > n) }
+
+/// A for over the refused map, its body calling a refused function.
+export fn fmap(m: {String: Int}, n: Int) -> Int {
+  var t = n
+  for k, v in m {
+    t += helper(v)
+  }
+  return t
+}
+
+/// A for over the refused ref's list, its body holding a while.
+export fn fref(l: ref lanes, n: Int) -> Int {
+  var t = n
+  for s in l.subs {
+    while t < s {
+      t += 1
+    }
+  }
+  return t
+}
+
+/// A for over a binder over the refused list, its body calling a refused function.
+export fn nest(ps: [Lane], n: Int) -> Int {
+  var t = n
+  for p in ps {
+    for s in p.subs {
+      t += helper(s)
+    }
+  }
+  return t
+}
+
+/// The refused optional ref forced, beside a refused call.
+export fn force(l: ref lanes?, n: Int) -> Int { return l!.score + helper(n) }
+
+/// Membership in the refused map of a key a refused call computes.
+export fn has(m: {Int: Int}, n: Int) -> Bool { return helper(n) in m }
+
+/// A comprehension over the refused list whose element calls a refused function.
+export fn comp(ps: [Lane], n: Int) -> Int { return [p.score + helper(n) for p in ps].len() }
+
+/// A shorthand lambda over the refused list whose argument calls a refused function.
+export fn short(ps: [Lane], n: Int) -> Int { return ps.map(.scaled(helper(n))).len() + ps.map(.score).len() }
+
 emit go { out: "@features/a", package: "a" }
 -- bodies.txt --
 package a dir=a
-fn first file=a.canon order=0 kind=translated
+fn Lane.scaled file=a.canon order=0 kind=translated
+  read 0 score [score] Int opt=false
+  body (*:Int read0:Int param0:Int)
+fn first file=a.canon order=1 kind=translated
   param 0 xs list(a.Lane)
   body none
-fn look file=a.canon order=1 kind=translated
+fn look file=a.canon order=2 kind=translated
   body none
-fn mixed file=a.canon order=2 kind=translated
+fn mixed file=a.canon order=3 kind=translated
   param 0 ps list(a.Lane)
   param 1 ws list(String)
   body none
-error[E9006]  a/a.canon:15:17
+fn idx file=a.canon order=4 kind=translated
+  param 0 xs list(a.Lane)
+  body none
+fn marg file=a.canon order=5 kind=translated
+  param 0 ps list(a.Lane)
+  body none
+fn rarg file=a.canon order=6 kind=translated
+  body none
+fn oarg file=a.canon order=7 kind=translated
+  param 0 l opt(ref(String coll=0 a.lanes[] keyed=true local=false))
+  body none
+fn sl file=a.canon order=8 kind=translated
+  param 0 xs list(a.Lane)
+  body none
+fn lam file=a.canon order=9 kind=translated
+  param 0 ps list(a.Lane)
+  body none
+fn fmap file=a.canon order=10 kind=translated
+  body none
+fn fref file=a.canon order=11 kind=translated
+  body none
+fn nest file=a.canon order=12 kind=translated
+  param 0 ps list(a.Lane)
+  body none
+fn force file=a.canon order=13 kind=translated
+  param 0 l opt(ref(String coll=0 a.lanes[] keyed=true local=false))
+  body none
+fn has file=a.canon order=14 kind=translated
+  body none
+fn comp file=a.canon order=15 kind=translated
+  param 0 ps list(a.Lane)
+  body none
+fn short file=a.canon order=16 kind=translated
+  param 0 ps list(a.Lane)
+  body none
+error[E9006]  a/a.canon:23:17
   parameter xs of first has type [a.Lane]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
 
-error[E9001]  a/a.canon:17:3
+error[E9001]  a/a.canon:25:3
   while t < xs[0].score is not allowed in translated function first: generated code has no step budget, so its loops must end by construction; write it as a for over a range whose bounds are integer literals or refined values, or compute it at build time in an export fn over finite parameters
 
-error[E9001]  a/a.canon:20:14
+error[E9001]  a/a.canon:28:14
   helper(xs.len()) is not allowed in translated function first: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
-error[E9006]  a/a.canon:24:16
+error[E9006]  a/a.canon:32:16
   parameter m of look has type {String: Int}: a translated function takes no map; pass the values the body looks up as parameters, or the keys and the values as two lists
 
-error[E9001]  a/a.canon:27:12
+error[E9001]  a/a.canon:35:12
   m.len() is not allowed in translated function look: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
-error[E9006]  a/a.canon:33:17
+error[E9006]  a/a.canon:41:17
   parameter ps of mixed has type [a.Lane]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
 
-error[E9001]  a/a.canon:39:10
+error[E9001]  a/a.canon:47:10
   p.len() is not allowed in translated function mixed: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
-7 errors, 0 warnings in 1 package (…)
+error[E9006]  a/a.canon:53:15
+  parameter xs of idx has type [a.Lane]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+error[E9001]  a/a.canon:53:54
+  helper(n) is not allowed in translated function idx: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9006]  a/a.canon:56:16
+  parameter ps of marg has type [a.Lane]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+error[E9001]  a/a.canon:56:65
+  helper(n) is not allowed in translated function marg: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9006]  a/a.canon:59:16
+  parameter l of rarg has type ref a.lanes: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
+
+error[E9001]  a/a.canon:59:63
+  helper(n) is not allowed in translated function rarg: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9006]  a/a.canon:62:16
+  parameter l of oarg has type ref a.lanes?: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
+
+error[E9001]  a/a.canon:62:65
+  helper(n) is not allowed in translated function oarg: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9006]  a/a.canon:65:14
+  parameter xs of sl has type [a.Lane]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+error[E9001]  a/a.canon:65:56
+  helper(n) is not allowed in translated function sl: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9006]  a/a.canon:68:15
+  parameter ps of lam has type [a.Lane]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+error[E9001]  a/a.canon:68:64
+  helper(p.score) is not allowed in translated function lam: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9006]  a/a.canon:71:16
+  parameter m of fmap has type {String: Int}: a translated function takes no map; pass the values the body looks up as parameters, or the keys and the values as two lists
+
+error[E9001]  a/a.canon:74:10
+  helper(v) is not allowed in translated function fmap: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9006]  a/a.canon:80:16
+  parameter l of fref has type ref a.lanes: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
+
+error[E9001]  a/a.canon:83:5
+  while t < s is not allowed in translated function fref: generated code has no step budget, so its loops must end by construction; write it as a for over a range whose bounds are integer literals or refined values, or compute it at build time in an export fn over finite parameters
+
+error[E9006]  a/a.canon:91:16
+  parameter ps of nest has type [a.Lane]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+error[E9001]  a/a.canon:95:12
+  helper(s) is not allowed in translated function nest: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9006]  a/a.canon:102:17
+  parameter l of force has type ref a.lanes?: a translated function takes no ref; take the entry's record as a parameter, or, for a public table of the package, its key, and read the table by key
+
+error[E9001]  a/a.canon:102:67
+  helper(n) is not allowed in translated function force: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9006]  a/a.canon:105:15
+  parameter m of has has type {Int: Int}: a translated function takes no map; pass the values the body looks up as parameters, or the keys and the values as two lists
+
+error[E9001]  a/a.canon:105:55
+  helper(n) is not allowed in translated function has: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9006]  a/a.canon:108:16
+  parameter ps of comp has type [a.Lane]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+error[E9001]  a/a.canon:108:63
+  helper(n) is not allowed in translated function comp: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+error[E9006]  a/a.canon:111:17
+  parameter ps of short has type [a.Lane]: a translated function takes lists of Bool, integers, Float, Float32, String, Duration and enums only; pass one list per field the body reads
+
+error[E9001]  a/a.canon:111:68
+  helper(n) is not allowed in translated function short: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
+
+33 errors, 0 warnings in 1 package (…)

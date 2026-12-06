@@ -11,6 +11,12 @@ import (
 // forStmt is a one-binder `for` over a range written in its header or over a list, any other refused at its head (CONFORMANCE.md §2.5, DECISIONS 522 (D-CTLFOR)).
 func (t *translator) forStmt(st syntax.Stmt) Stmt {
 	x := st.(*syntax.ForStmt)
+	if t.rootedAtRefusedParam(x.Iter) { // a use of a refused parameter: its list and body judged as anywhere (DECISIONS 645)
+		t.refused = true
+		t.useOperands(x.Iter)
+		t.loopBody(x)
+		return nil
+	}
 	if len(x.Vars) != 1 {
 		t.refuse(x)
 		t.scanLoop(x)

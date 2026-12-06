@@ -1,4 +1,6 @@
-CONFORMANCE.md §2.3: a read of self named like a `let` local of the body would be declared twice in the pure function; it is refused, and so is one named like a `var` (DECISIONS 521).
+CONFORMANCE.md §2.3 (DECISIONS 521, 645): a read of self named like a `let` local of the body would be declared twice in
+the pure function; it is E9001 `name`, which names the clash and says to rename the local, and so is one named like a
+`var`.
 -- a/a.canon --
 package a
 

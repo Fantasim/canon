@@ -320,8 +320,13 @@ func (t *translator) refuseScan(n syntax.Node, operands ...syntax.Expr) {
 	t.refuseScanAs(n, diag.E9001.AtConstruct, operands...)
 }
 
-// refuseScanAs is refuseScan in the variant at builds.
+// refuseScanAs is refuseScan in the variant at builds; a use rooted at a refused parameter reports nothing, its operands judged as anywhere (useOperands, DECISIONS 645).
 func (t *translator) refuseScanAs(n syntax.Node, at func(span, construct source.Span, fn string) *diag.Builder, operands ...syntax.Expr) {
+	if t.rootedAtRefusedParam(n) {
+		t.refused = true
+		t.useOperands(operands...)
+		return
+	}
 	t.refuseAs(n, at)
 	t.within(func() {
 		for _, x := range operands {

@@ -1,4 +1,6 @@
-CONFORMANCE.md §2.3: two reads of self whose names join to the same `a_b`; the later in declaration order is refused (§2.3 has no other rename than `self_`).
+CONFORMANCE.md §2.3 (DECISIONS 645): two reads of self whose names join to the same `a_b` (`self.a.b` and `a_b`); the
+later in declaration order is E9001 `readName`, which names both reads and says to rename one of the fields they read
+(§2.3 has no other rename than `self_`).
 -- a/a.canon --
 package a
 

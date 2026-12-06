@@ -38,8 +38,9 @@ type translator struct {
 	refused  bool
 	broken   bool
 
-	refusedParams map[string]bool       // the parameters E9006 refuses: an expression rooted at one reports nothing more (rootedAtRefusedParam)
-	refusedLoops  map[check.Object]bool // the `for` binders over an expression rooted at one, rooted at it too (refusedBinders)
+	refusedParams map[string]bool               // the parameters E9006 refuses: an expression rooted at one reports nothing more (rootedAtRefusedParam)
+	refusedLoops  map[check.Object]bool         // the `for`, comprehension and lambda binders over a use rooted at one, rooted at it too (refusedBinders)
+	refusedRoots  map[*syntax.SelectorExpr]bool // the implicit roots of shorthand lambdas over such a use (refusedBinders)
 }
 
 // translation is a translated fn's translator and the body it built, kept until the whole package
@@ -78,7 +79,7 @@ func (s *stage) translateFn(u *unit, site *fnSite) *translation {
 		loopAt: map[Stmt]source.Span{}, callAt: map[*CallFn]source.Span{}, open: map[*ForRange]bool{}, badRes: !resultOK,
 		refusedParams: refusedParams,
 	}
-	t.refusedLoops = t.refusedBinders()
+	t.refusedBinders()
 	body := t.body(site.decl.Body.Stmts)
 	t.broken = t.broken || untypedNone(body) // a `none` no place typed: no target writes it (decision 196)
 	return &translation{t: t, body: body, paramsOK: paramsOK, resultOK: resultOK}
@@ -252,57 +253,4 @@ func (t *translator) headSpan(n syntax.Node) source.Span {
 		sp.End = t.file.Span(tail).End
 	}
 	return sp
-}
-
-// rootedAtRefusedParam reports n as an expression rooted at a parameter E9006 refuses: its selectors, indexes, call receivers and `?.` lead down to that parameter's name, which then reports nothing more, its E9006 being the fn's finding (CONFORMANCE.md §2.1, DECISIONS 645). A local that shadows the parameter's name is not the parameter.
-func (t *translator) rootedAtRefusedParam(n syntax.Node) bool {
-	e, isExpr := n.(syntax.Expr)
-	for isExpr && e != nil && len(t.refusedParams) > 0 {
-		switch x := syntax.Unparen(e).(type) {
-		case *syntax.SelectorExpr:
-			e = x.X
-		case *syntax.IndexExpr:
-			e = x.X
-		case *syntax.CallExpr:
-			e = x.Fun
-		case *syntax.IdentExpr:
-			return t.refusedParam(x)
-		default:
-			return false
-		}
-	}
-	return false
-}
-
-// refusedParam reports x as naming a declared parameter of the fn that E9006 refuses, or the binder of a `for` over an expression rooted at one (refusedBinders).
-func (t *translator) refusedParam(x *syntax.IdentExpr) bool {
-	o := t.s.info.Uses[x]
-	if o == nil || t.refusedLoops[o] {
-		return o != nil
-	}
-	if o.Kind() != check.ObjParam {
-		return false
-	}
-	i := t.paramIndex(o)
-	return i >= 0 && t.refusedParams[t.site.fn.Params[i].Name]
-}
-
-// refusedBinders are the binders of the body's `for` loops whose list is rooted at a parameter E9006 refuses, an outer such binder included: their uses are that parameter's (DECISIONS 645). Each is the checker's object, so a local of the same name elsewhere is still judged.
-func (t *translator) refusedBinders() map[check.Object]bool {
-	out := map[check.Object]bool{}
-	if len(t.refusedParams) == 0 {
-		return out
-	}
-	t.refusedLoops = out // an outer loop's binders are known before an inner loop's list is judged
-	syntax.Inspect(t.site.decl.Body, func(n syntax.Node) bool {
-		if x, isFor := n.(*syntax.ForStmt); isFor && x.Iter != nil && t.rootedAtRefusedParam(x.Iter) {
-			for _, v := range x.Vars {
-				if o := t.s.info.Defs[v]; v != nil && o != nil {
-					out[o] = true
-				}
-			}
-		}
-		return true
-	})
-	return out
 }

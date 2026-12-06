@@ -67,6 +67,11 @@ func (t *translator) listOperand(es ...syntax.Expr) bool {
 
 // comprehension is the list or map comprehension e, E9001: `list` when a clause iterates a list, whose way out is a for loop (DECISIONS 526 (D-LISTPARAM)); the operands of lit, e's literal, are still translated, so a finding of another cause in it is reported (decision 194).
 func (t *translator) comprehension(e syntax.Expr, lit syntax.Node, clauses []*syntax.CompClause) {
+	if t.rootedAtRefusedParam(e) { // a use of a refused parameter: its operands judged as anywhere (DECISIONS 645)
+		t.refused = true
+		t.compOperands(lit, clauses)
+		return
+	}
 	at := diag.E9001.AtConstruct
 	if slices.ContainsFunc(clauses, func(c *syntax.CompClause) bool { return c.Keyword == syntax.KwFor && c.X != nil && t.listOperand(c.X) }) {
 		at = diag.E9001.AtList
