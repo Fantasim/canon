@@ -7,6 +7,12 @@ export fn bound(n: Int, o: Int?) -> Int {
   return y ?? 0
 }
 
+/// n, or none: an untyped local of Int? (DECISIONS 657).
+export fn plain2(n: Int) -> Int {
+  let y = n ?? none
+  return y ?? 0
+}
+
 /// n, or none: a typed local of Int?.
 export fn typed(n: Int) -> Int {
   let y: Int? = n ?? none
@@ -31,7 +37,7 @@ export fn wide(f: Float32) -> Float {
 
 /// An optional left: x, or none.
 export fn sameOr(x: Int?) -> Int {
-  let y: Int? = x ?? none
+  let y = x ?? none
   return y ?? 0
 }
 
@@ -47,6 +53,7 @@ export fn plain(n: Int) -> Int { return n ?? 3 }
 test "present lefts" {
   expect bound(4, none) == 4
   expect bound(4, 5) == 4
+  expect plain2(6) == 6
   expect typed(7) == 7
   expect back(2) == 2
   expect kept(4, none) == 1

@@ -1,6 +1,6 @@
 DECISIONS 525 (D-OPTPARAM), 657: a left of `??` the checker knows present (W3401) is that left, but where the `??` is optional
 (its fallback is `none` or optional, the place typed or not) the left is the present optional the `??` is, wrapped once, so a
-local bound to it is optional and its later `??` reads an optional (bound, typed, back, kept, wide). An optional left keeps its
+local bound to it is optional and its later `??` reads an optional (bound, plain2, typed, back, kept, wide). An optional left keeps its
 Coalesce, and a present left of a `??` typed its element stays that left (sameOr, literal, plain).
 -- a/a.canon --
 package a
@@ -8,6 +8,12 @@ package a
 /// n, or o: an untyped local of Int?.
 export fn bound(n: Int, o: Int?) -> Int {
   let y = n ?? o
+  return y ?? 0
+}
+
+/// n, or none: an untyped local of Int? (DECISIONS 657).
+export fn plain2(n: Int) -> Int {
+  let y = n ?? none
   return y ?? 0
 }
 
@@ -35,7 +41,7 @@ export fn wide(f: Float32) -> Float {
 
 /// An optional left: x, or none.
 export fn sameOr(x: Int?) -> Int {
-  let y: Int? = x ?? none
+  let y = x ?? none
   return y ?? 0
 }
 
@@ -57,57 +63,65 @@ fn bound file=a.canon order=0 kind=translated
     let y = (wrap:opt(Int) param0:Int)
     return (??:Int y:opt(Int) 0:Int)
   }
-fn typed file=a.canon order=1 kind=translated
+fn plain2 file=a.canon order=1 kind=translated
   body {:Int
     let y = (wrap:opt(Int) param0:Int)
     return (??:Int y:opt(Int) 0:Int)
   }
-fn back file=a.canon order=2 kind=translated
+fn typed file=a.canon order=2 kind=translated
+  body {:Int
+    let y = (wrap:opt(Int) param0:Int)
+    return (??:Int y:opt(Int) 0:Int)
+  }
+fn back file=a.canon order=3 kind=translated
   column wantOk [] Bool presence=true opt=false
   column want [] Int presence=false opt=false
   body (wrap:opt(Int) param0:Int)
-fn kept file=a.canon order=3 kind=translated
+fn kept file=a.canon order=4 kind=translated
   param 1 o opt(Int)
   body {:Int
     var y:opt(Int) = (wrap:opt(Int) param0:Int)
     y:opt(Int) := param1:opt(Int)
     return (??:Int y:opt(Int) 1:Int)
   }
-fn wide file=a.canon order=4 kind=translated
+fn wide file=a.canon order=5 kind=translated
   body {:Float
     let y = (wrap:opt(Float) (convert:Float param0:Float32))
     return (??:Float y:opt(Float) 0.5:Float)
   }
-fn sameOr file=a.canon order=5 kind=translated
+fn sameOr file=a.canon order=6 kind=translated
   param 0 x opt(Int)
   body {:Int
     let y = (??:opt(Int) param0:opt(Int) none:opt(Int))
     return (??:Int y:opt(Int) 0:Int)
   }
-fn literal file=a.canon order=6 kind=translated
+fn literal file=a.canon order=7 kind=translated
   param 0 x opt(Int)
   body {:Int
     let y = (??:Int param0:opt(Int) 3:Int)
     return y:Int
   }
-fn plain file=a.canon order=7 kind=translated
+fn plain file=a.canon order=8 kind=translated
   body param0:Int
 warning[W3401]  a/a.canon:5:11
   n is never none: ?? has no effect
 
-warning[W3401]  a/a.canon:11:17
+warning[W3401]  a/a.canon:11:11
   n is never none: ?? has no effect
 
-warning[W3401]  a/a.canon:16:41
+warning[W3401]  a/a.canon:17:17
   n is never none: ?? has no effect
 
-warning[W3401]  a/a.canon:20:11
+warning[W3401]  a/a.canon:22:41
   n is never none: ?? has no effect
 
-warning[W3401]  a/a.canon:27:19
+warning[W3401]  a/a.canon:26:11
+  n is never none: ?? has no effect
+
+warning[W3401]  a/a.canon:33:19
   f is never none: ?? has no effect
 
-warning[W3401]  a/a.canon:44:41
+warning[W3401]  a/a.canon:50:41
   n is never none: ?? has no effect
 
-0 errors, 6 warnings in 1 package (…)
+0 errors, 7 warnings in 1 package (…)
