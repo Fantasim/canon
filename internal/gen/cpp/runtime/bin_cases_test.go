@@ -5,27 +5,28 @@ import (
 )
 
 // Places in vector 1 (scalars: H 64, schema vec.Scalars@a1874cf7, one chunk from 64 to 104) and vector 4
-// (statuses: H 120, key ends at 0x38, keys at 0x44, order at 0x58, retired bits at 0x68, one chunk from 0x78).
+// (statuses: H 120, key ends at 0x38, keys at 0x44, order at 0x58, retired bits at 0x68, one chunk from 0x78), and
+// the code vector 8's keyTwice case writes twice.
 const (
-	v1HeadCrc     = 56
-	v1HeadZero    = 60
-	v1SchemaAt    = 37
-	v1DigitAt     = 45
-	v1PadAt       = 46
-	v1Chunk       = 64
-	v1ChunkEnd    = 104
-	v1ChunkPad    = 102
-	v1Schema      = "vec.Scalars@a1874cf7"
-	v1Other       = "vec.Scalars@a1874cf8"
-	v4KeyEnds     = 0x38
-	v4Keys        = 0x44
-	v4KeysPad     = 0x53
-	v4Order       = 0x58
-	v4OrderPad    = 0x64
-	v4Retired     = 0x68
-	v4Tail        = 0x70
-	v4Chunk       = 0x78
-	v4KeyRepeated = 2
+	v1HeadCrc      = 56
+	v1HeadZero     = 60
+	v1SchemaAt     = 37
+	v1DigitAt      = 45
+	v1PadAt        = 46
+	v1Chunk        = 64
+	v1ChunkEnd     = 104
+	v1ChunkPad     = 102
+	v1Schema       = "vec.Scalars@a1874cf7"
+	v1Other        = "vec.Scalars@a1874cf8"
+	v4KeyEnds      = 0x38
+	v4Keys         = 0x44
+	v4KeysPad      = 0x53
+	v4Order        = 0x58
+	v4OrderPad     = 0x64
+	v4Retired      = 0x68
+	v4Tail         = 0x70
+	v4Chunk        = 0x78
+	v8RepeatedCode = 2
 )
 
 // headCases are BINARY.md §6.1's steps 1-11 and their ties, on vector 1.
@@ -121,7 +122,7 @@ func codedCases() []headCase {
 		{name: "keyRange UInt16", vector: 8, edit: put64(v8Keys, 1<<16), want: func(f string) string { return e.TextKeyRange(f, v8Keys, 0) }},
 		{name: "keyRange Int32", vector: 9, edit: put64(v8Keys, 1<<31), want: func(f string) string { return e.TextKeyRange(f, v8Keys, 0) }},
 		{name: "keyCode", vector: 8, edit: put64(v8Keys+24, 5), want: func(f string) string { return e.TextKeyCode(f, v8Keys+24, 3, "5") }},
-		{name: "keyTwice", vector: 8, edit: put64(v8Keys+16, v4KeyRepeated), want: func(f string) string { return e.TextKeyTwice(f, v8Order+8, 1, 2) }},
+		{name: "keyTwice", vector: 8, edit: put64(v8Keys+16, v8RepeatedCode), want: func(f string) string { return e.TextKeyTwice(f, v8Order+8, 1, 2) }},
 		{name: "keySort codes", vector: 8, edit: both(put32(v8Order, 1), put32(v8Order+4, 0)), want: func(f string) string { return e.TextKeySort(f, v8Order+4) }},
 		{name: "noRow middle", vector: 8, reader: members([]int64{1, 2, 3, 5, 7}, "founder", "veteran", "legacy", "fifth", "champion"), want: func(f string) string { return e.TextNoRow(f, "fifth") }},
 		{name: "noRow last", vector: 8, reader: members([]int64{1, 2, 3, 7, 9}, "founder", "veteran", "legacy", "champion", "ninth"), want: func(f string) string { return e.TextNoRow(f, "ninth") }},

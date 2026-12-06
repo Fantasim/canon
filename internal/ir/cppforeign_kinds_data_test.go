@@ -72,8 +72,8 @@ record Unit {
 /// The unit.
 let unit: Unit = { tier: "x" }
 
-/// The names.
-export fn names() -> [String] { return ["a"] }
+/// The listing.
+export fn listing() -> [String] { return ["a"] }
 
 emit cpp { out: "@features/p", namespace: "p", mode: baked }
 emit json { out: "out/" }
@@ -89,11 +89,11 @@ record Potion {
   heal: Int
 
   /// What it heals of missing.
-  export fn healFor(self, missing: Int) -> Int { return min(heal, missing) }
+  export fn healFor(self, missing: Int) -> Int? { return min(heal, missing) }
 }
 
 /// Doubles.
-export fn twice(n: Int) -> Int { return n * 2 }
+export fn twice(n: Int) -> Int? { return n * 2 }
 
 emit cpp { out: "@features/p", namespace: "p", mode: types }
 `
@@ -290,7 +290,7 @@ var hintPrograms = []hintProgram{
 		fixedRow("Get", "p.tiers"), fixedRow("Get", "p"), fixedRow("Data", "p"), fixedRow("Build", "p"), fixedRow("Build3", "p"), fixedRow("kBulk2", "p"), fixedRow("PAccess", "p"),
 		fixedRow("to_json", "p"), fixedRow("GetRetired", "p.Tier"),
 		derivedRow("tier_ref_", "p.Unit.tier", "tier:", "slot:", `"tier"`, `"slot"`),
-		derivedRow("names", "p.names", "fn names", "fn labels"),
+		derivedRow("listing", "p.listing", "fn listing", "fn labels"),
 		idRow("zed", "p.tiers.zed", "zed", "zee"),
 	}},
 	{files: map[string]string{canonFile: hintTypesSrc}, rows: []hintRow{
@@ -303,7 +303,7 @@ var hintPrograms = []hintProgram{
 		derivedRow("heal_", "p.Potion.heal", "heal:", "cure:", "min(heal", "min(cure"),
 		defineRow("GetHeal", "p.Potion.heal", "heal: Int", `heal: Int @cpp(name: "Cure")`),
 		defineRow("Twice", "p.twice", "export fn twice", "@cpp(name: \"Doubler\")\nexport fn twice"),
-		fixedRow("want", "p.Potion.healFor"), fixedRow("want", "p.twice"), fixedRow("g_code", "p.conformance"),
+		fixedRow("wantOk", "p.Potion.healFor"), fixedRow("wantOk", "p.twice"), fixedRow("g_code", "p.conformance"),
 		fixedRow("Capture", "p.conformance"), fixedRow("RunPConformance", "p"), fixedRow("ToName", "p"),
 		fixedRow("Decode", "p.Potion"), fixedRow("Decode", "p"), fixedRow("Parse", "p.Potion"),
 	}},

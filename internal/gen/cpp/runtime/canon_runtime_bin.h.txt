@@ -426,7 +426,8 @@ inline bool Bit(const unsigned char* bits, std::size_t i) { return ((bits[i >> 3
 
 // ---- the head (BINARY.md §5, §6.1) -----------------------------------------------------------
 
-/// A head ReadHead has checked: where its sections lie in the file.
+/// A head ReadHead has checked: where its sections lie in the file. Its accessors take a chunk
+/// below `chunks` and a row below `rows`, and read only the sections the head's kind holds.
 struct Head {
     const unsigned char* b = nullptr;
     uint64_t size = 0;
@@ -470,6 +471,7 @@ struct Expect {
     Kind kind = Kind::value;
     /// Flag bit 0 when the identifier covers package functions (never in data mode, E8013).
     uint8_t flags = 0;
+    /// Never KeyForm::none for kinds 2 and 3, whose key column it reads.
     KeyForm keys = KeyForm::none;
     /// KeyForm::integer: the key type's range (a coded id's code type's).
     int64_t keyMin = 0;
@@ -483,7 +485,8 @@ struct Expect {
     bool (*fns)(Cursor& row, void* out) = nullptr;
     void* fnsOut = nullptr;
     /// Step 14: the value's count refinement and its elementCount template, site and bound, copied
-    /// from diag by the generator; none when countTemplate is nullptr.
+    /// from diag by the generator; none when countTemplate is nullptr, else countSite and countBound
+    /// are set too.
     uint64_t countMin = 0;
     uint64_t countMax = kMaxCount;
     const char* countTemplate = nullptr;
@@ -735,7 +738,7 @@ struct Chunk {
     const unsigned char* rows = nullptr;
     uint32_t count = 0;
     uint64_t first = 0;
-    /// A cursor over row j's bytes.
+    /// A cursor over row j's bytes, j below count.
     Cursor Row(uint32_t j, Refusal& r) const {
         const uint32_t s = j == 0 ? 0 : Le32(ends + 4 * std::size_t{j - 1});
         return Cursor(file, rows + s, rows + Le32(ends + 4 * std::size_t{j}), r);
@@ -744,6 +747,7 @@ struct Chunk {
 
 /// Checks chunk c of a checked head in BINARY.md §6.2's steps 1-3: its CRC, its row ends, its length
 /// and its padding. The generated reader then reads each row (step 4).
+/// c is below the head's chunks.
 inline bool ReadChunk(const Head& h, uint32_t c, Chunk& out, Refusal& r) {
     const uint64_t s = h.ChunkBegin(c);
     const uint64_t e = h.ChunkEnd(c);
