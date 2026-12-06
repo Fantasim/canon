@@ -357,7 +357,9 @@ of the file, of the first byte of the smallest encoded item whose rule fails, as
 With `n` the file's length:
 
 1. `n` is at most 2^30, else `length`. A reader given a path learns `n` from the file's size before
-   reading it and reads nothing of a longer file; a reader given bytes checks their count.
+   reading it and reads nothing of a longer file, or, where its language has no portable file size (C++
+   `ReadFile`, CODEGEN.md §7.5a), keeps at most 2^30 bytes and counts the rest without keeping them; a reader
+   given bytes checks their count.
 2. `n` is at least 32 and the file starts with the magic, else `notData`.
 3. The version is 1, else `version`.
 4. `n` is a multiple of 8, else `length`.

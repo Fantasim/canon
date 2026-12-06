@@ -3510,8 +3510,8 @@ applies).
 
 - A define name is the member's or constant's name if it starts with the prefix, else prefix +
   name; `""` keeps every name. It must be an identifier (`E8011` `derived`); not a name §3.4 reserves (C++ keywords, alternative
-  tokens, `detail`, `conformance`, `canon`, `std`, `nlohmann`) nor an identifier `canon_runtime.h` or
-  `canon_runtime_json.h` uses, nor one of the C++ standard library that generated code writes (a function,
+  tokens, `detail`, `conformance`, `canon`, `std`, `nlohmann`) nor an identifier `canon_runtime.h`,
+  `canon_runtime_json.h` or `canon_runtime_bin.h` uses (DECISIONS 626), nor one of the C++ standard library that generated code writes (a function,
   type or member it names, such as `memcmp`, `get_if` or `remove_prefix`), since neither those headers nor the
   standard headers can be wrapped (`E8011` `reserved`); nor a C++
   standard-library macro (`E8011` `macro`, §3.4). The `_`-uppercase and `__` shapes are allowed, a
