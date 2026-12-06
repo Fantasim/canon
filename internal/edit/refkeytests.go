@@ -208,6 +208,7 @@ func (s *Snapshot) layerSet(p Path) bool {
 		return false
 	}
 	res, err := s.open(p)
+	// p unresolved (an optional on its way set to none) reads nothing in s under any key: no rewrite retargets it.
 	return err == nil && slices.ContainsFunc(res.Steps, func(st Step) bool { return s.stackStated(st.Value) })
 }
 
