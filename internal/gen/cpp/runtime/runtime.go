@@ -17,25 +17,29 @@ var (
 	headerText string
 	//go:embed canon_runtime_json.h.txt
 	jsonText string
-	// Stamp names this compiler's C++ runtime: the first 12 hex digits of the SHA-256 of the two texts, canon_runtime.h's then canon_runtime_json.h's (CODEGEN.md §7.4).
-	Stamp = stampOf(headerText, jsonText)
-	// Header and JSON are canon_runtime.h and canon_runtime_json.h as written: each @CANON_STAMP@ replaced by Stamp.
+	//go:embed canon_runtime_bin.h.txt
+	binText string
+	// Stamp names this compiler's C++ runtime: the first 12 hex digits of the SHA-256 of the three texts, canon_runtime.h's, canon_runtime_json.h's, then canon_runtime_bin.h's (CODEGEN.md §7.4).
+	Stamp = stampOf(headerText, jsonText, binText)
+	// Header, JSON and Bin are canon_runtime.h, canon_runtime_json.h and canon_runtime_bin.h as written: each @CANON_STAMP@ replaced by Stamp.
 	Header = strings.ReplaceAll(headerText, stampMark, Stamp)
 	JSON   = strings.ReplaceAll(jsonText, stampMark, Stamp)
+	Bin    = strings.ReplaceAll(binText, stampMark, Stamp)
 )
 
-// stampOf is the stamp of two runtime texts: the first stampLen hex digits of the SHA-256 of header then json (CODEGEN.md §7.4, DECISIONS 436).
-func stampOf(header, json string) string {
-	sum := sha256.Sum256([]byte(header + json))
+// stampOf is the stamp of the three runtime texts: the first stampLen hex digits of the SHA-256 of header, json, then bin (CODEGEN.md §7.4, DECISIONS 436, 626).
+func stampOf(header, json, bin string) string {
+	sum := sha256.Sum256([]byte(header + json + bin))
 	return hex.EncodeToString(sum[:])[:stampLen]
 }
 
-// Identifiers are the identifier tokens of Header and JSON outside comments, string and character literals, sorted and distinct: the names a macro of a translation unit that includes them would rewrite (CODEGEN.md §7.9).
+// Identifiers are the identifier tokens of Header, JSON and Bin outside comments, string and character literals, sorted and distinct: the names a macro of a translation unit that includes them would rewrite (CODEGEN.md §7.9).
 var Identifiers = sync.OnceValue(func() []string {
 	found := map[string]bool{}
 	add := func(word string) { found[word] = true }
 	Scan(Header, add)
 	Scan(JSON, add)
+	Scan(Bin, add)
 	return slices.Sorted(maps.Keys(found))
 })
 

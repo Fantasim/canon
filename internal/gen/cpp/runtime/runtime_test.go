@@ -37,11 +37,11 @@ func TestScan(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §7.9: the identifiers of the runtime headers hold the names a define must not take.
+// CODEGEN.md §7.9, §7.5a: the identifiers of the three runtime headers hold the names a define must not take.
 func TestIdentifiers(t *testing.T) {
 	t.Parallel()
 	ids := Identifiers()
-	for _, want := range []string{"json", "FlatMap", "CANON_RUNTIME_RT_V1", "canon", "std"} {
+	for _, want := range []string{"json", "FlatMap", "CANON_RUNTIME_RT_V1", "canon", "std", "bin", "Cursor", "CANON_RUNTIME_BIN_RT_V1"} {
 		if !slices.Contains(ids, want) {
 			t.Errorf("%s missing from the identifiers", want)
 		}

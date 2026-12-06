@@ -45,10 +45,10 @@ func TestRuntimeUnderMinMaxMacros(t *testing.T) {
 	if !slices.ContainsFunc(rows, func(row string) bool { return strings.Contains(name(row), libcxxName) }) {
 		t.Log("no clang++ -stdlib=libc++ row on this host: the failing-first row was missing")
 	}
-	for _, header := range []string{headerFile, "canon_runtime_json.h"} {
+	for _, header := range []string{headerFile, "canon_runtime_json.h", binHeaderFile} {
 		for _, compiler := range rows {
 			t.Run(name(compiler)+"/"+header, func(t *testing.T) {
-				dir := scratch(t, Header)
+				dir := binScratch(t)
 				if err := os.WriteFile(filepath.Join(dir, "canon_runtime_json.h"), []byte(JSON), filePerm); err != nil {
 					t.Fatal(err)
 				}

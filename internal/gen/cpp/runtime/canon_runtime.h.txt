@@ -549,12 +549,12 @@ LookupKey<K> AsLookup(const K& k) {
     return LookupKey<K>(k);
 }
 
-/// Positions of `keys`, sorted by key.
+/// Positions of `keys`, sorted by key, equal keys in position order (CODEGEN.md §5.9).
 template <class K>
 std::vector<uint32_t> SortedIndex(const std::vector<K>& keys) {
     std::vector<uint32_t> index(keys.size());
     for (uint32_t i = 0; i < index.size(); ++i) index[i] = i;
-    std::sort(index.begin(), index.end(), [&keys](uint32_t a, uint32_t b) {
+    std::stable_sort(index.begin(), index.end(), [&keys](uint32_t a, uint32_t b) {
         return AsLookup(keys[a]) < AsLookup(keys[b]);
     });
     return index;

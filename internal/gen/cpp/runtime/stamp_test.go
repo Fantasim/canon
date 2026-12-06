@@ -1,6 +1,8 @@
 package cppruntime
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 	"testing"
 )
@@ -8,7 +10,7 @@ import (
 // marksPerText is how many times each runtime text holds the stamp: the check, the guard's define and the namespace's two lines.
 const marksPerText = 4
 
-// CODEGEN.md §7.4, DECISIONS 436: each embedded text holds @CANON_STAMP@ four times; the stamp is the first 12 lowercase hex digits of the SHA-256 of both texts, held by the written texts at those four places and nowhere else, and a one-byte change to either text gives another.
+// CODEGEN.md §7.4, DECISIONS 436, 626: each embedded text holds @CANON_STAMP@ four times; the stamp is the first 12 lowercase hex digits of the SHA-256 of the three texts, held by the written texts at those four places and nowhere else.
 func TestStamp(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
@@ -16,6 +18,7 @@ func TestStamp(t *testing.T) {
 	}{
 		{"canon_runtime.h", headerText, Header, "CANON_RUNTIME_RT_V1"},
 		{"canon_runtime_json.h", jsonText, JSON, "CANON_RUNTIME_JSON_RT_V1"},
+		{"canon_runtime_bin.h", binText, Bin, "CANON_RUNTIME_BIN_RT_V1"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -42,12 +45,27 @@ func TestStamp(t *testing.T) {
 		if len(Stamp) != stampLen || strings.Trim(Stamp, "0123456789abcdef") != "" {
 			t.Errorf("stamp %q is not %d lowercase hexadecimal digits", Stamp, stampLen)
 		}
-		if got := stampOf(headerText, jsonText); got != Stamp {
+		if got := stampOf(headerText, jsonText, binText); got != Stamp {
 			t.Errorf("stampOf(the texts) = %s, Stamp %s", got, Stamp)
 		}
-		edit := func(s string) string { return s[:len(s)-1] + "\t" }
-		if stampOf(edit(headerText), jsonText) == Stamp || stampOf(headerText, edit(jsonText)) == Stamp {
-			t.Error("a one-byte change to a runtime text keeps the stamp")
-		}
 	})
+}
+
+// TestStampThreeTexts proves CODEGEN.md §7.4 (DECISIONS 436 as 626 amends it): the stamp is sha256(header + json + bin)[:12], and a one-byte change to any one of the three texts moves it.
+func TestStampThreeTexts(t *testing.T) {
+	t.Parallel()
+	sum := sha256.Sum256([]byte(headerText + jsonText + binText))
+	if want := hex.EncodeToString(sum[:])[:stampLen]; Stamp != want {
+		t.Errorf("Stamp %s, want sha256(header + json + bin)[:12] = %s", Stamp, want)
+	}
+	edit := func(s string) string { return s[:len(s)-1] + "\t" }
+	for i, texts := range [][3]string{
+		{edit(headerText), jsonText, binText},
+		{headerText, edit(jsonText), binText},
+		{headerText, jsonText, edit(binText)},
+	} {
+		if stampOf(texts[0], texts[1], texts[2]) == Stamp {
+			t.Errorf("a one-byte change to text %d of three keeps the stamp", i+1)
+		}
+	}
 }
