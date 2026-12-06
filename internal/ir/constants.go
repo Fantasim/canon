@@ -356,24 +356,26 @@ const inputFieldPlaceholder = "{%s}"
 
 // Data mode's generated names and its loaders' fixed locals (CODEGEN.md §3.3, §5.9–§6.1).
 const (
-	goSchemaSuffix    = "Schema"
-	goLoadPrefix      = "Load"
-	goLoadLocalPrefix = "load"
-	goDecodePrefix    = "decode"
-	branchesPrefix    = "branches" // a build-time branch table, Go and TS (CODEGEN.md §5.6, DECISIONS 350)
-	goResolvePrefix   = "resolve"
-	goSnapshotSuffix  = "Snapshot"
-	goStoreSuffix     = "Store" // also the store variable
-	goJSONRowID       = "jsonRowID"
-	goJSONTable       = "jsonTable"
-	goJSONMap         = "jsonMap"
-	goJSONKeyPath     = "jsonKeyPath"
-	goPublicDecode    = CppDecode // types mode's public Decode<T> (CODEGEN.md §5.13)
-	goTextFileSuffix  = "File"    // a @text fn's types-mode Decode<Fn>File (DECISIONS 340)
-	goJSONDocument    = "jsonDocument"
-	goPkgSuffix       = "pkg" // the alias of an import Go-named like a predeclared identifier, maxpkg (CODEGEN.md §3.4)
-	goJSONDuration    = "jsonDuration"
-	goInt64Bits       = 64
+	goSchemaSuffix                                     = "Schema"
+	goLoadPrefix                                       = "Load"
+	goLoadLocalPrefix                                  = "load"
+	goDecodePrefix                                     = "decode"
+	branchesPrefix                                     = "branches" // a build-time branch table, Go and TS (CODEGEN.md §5.6, DECISIONS 350)
+	goResolvePrefix                                    = "resolve"
+	goSnapshotSuffix                                   = "Snapshot"
+	goStoreSuffix                                      = "Store" // also the store variable
+	goBinPrefix                                        = "bin"
+	goMembersPrefix                                    = "members"
+	goMinRowPrefix                                     = "binMinRow"
+	goOpenPrefix                                       = "Open"
+	goAllocSuffix                                      = "AllocPerByte"
+	goJSONRowID, goJSONTable, goJSONMap, goJSONKeyPath = "jsonRowID", "jsonTable", "jsonMap", "jsonKeyPath"
+	goPublicDecode                                     = CppDecode // types mode's public Decode<T> (CODEGEN.md §5.13)
+	goTextFileSuffix                                   = "File"    // a @text fn's types-mode Decode<Fn>File (DECISIONS 340)
+	goJSONDocument                                     = "jsonDocument"
+	goPkgSuffix                                        = "pkg" // the alias of an import Go-named like a predeclared identifier, maxpkg (CODEGEN.md §3.4)
+	goJSONDuration                                     = "jsonDuration"
+	goInt64Bits                                        = 64
 )
 
 // Make hooks, rows and readers of other packages' classes (CODEGEN.md §2.8, §5.9, §5.14; DECISIONS 323).

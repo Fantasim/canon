@@ -1,0 +1,86 @@
+ADR-0028 §7 (IR-GOBIN), CODEGEN.md §3.5: the names a data-mode go emit declares for its binary readers (Open<V>, open<V>, bin<T>, binMinRow<T>, members<Pkg><E>, <V>AllocPerByte) are none of a baked emit's: the same names are accepted there, and the plan holds exactly the names gen/go writes.
+-- b/b.canon --
+package b
+
+/// A rank.
+enum Rank { low, high }
+
+emit go { out: "@features/b", package: "binRow", mode: baked }
+-- c/c.canon --
+package c
+
+/// A tone.
+enum Tone { soft, loud }
+
+emit go { out: "@features/c", package: "openRows", mode: baked }
+-- d/d.canon --
+package d
+
+/// A size.
+enum Size { small, large }
+
+emit go { out: "@features/d", package: "binMinRowRow", mode: baked }
+-- e/e.canon --
+package e
+
+/// A hue.
+enum Hue { warm, cool }
+
+emit go { out: "@features/e", package: "membersBRank", mode: baked }
+-- a/a.canon --
+package a
+
+import b { Rank }
+import c { Tone }
+import d { Size }
+import e { Hue }
+
+/// A row.
+record Row {
+  /// Its key.
+  k: Int
+  /// Its rank.
+  rank: Rank
+  /// Its tone.
+  tone: Tone
+  /// Its size.
+  size: Size
+  /// Its hue.
+  hue: Hue
+}
+
+/// Named like Open<V> of data mode.
+record OpenRows {
+  /// How many.
+  count: Int
+}
+
+/// Named like <V>AllocPerByte of data mode.
+record RowsAllocPerByte {
+  /// How many.
+  count: Int
+}
+
+/// The rows.
+let rows: [Row] keyed by k = [{ k: 1, rank: Rank.low, tone: Tone.soft, size: Size.small, hue: Hue.warm }]
+
+emit go { out: "@features/a", package: "a", mode: baked }
+emit json { out: "out/" }
+-- a.rows.json --
+[{ "k": 1, "rank": "low", "tone": "soft", "size": "small", "hue": "warm" }]
+-- plan.txt --
+Rank: MarshalText Position Retired String UnmarshalText Wire position
+package: ParseRank Rank RankHigh RankLiveMembers RankLow RankMembers enumByWire_Rank enumMembers_Rank enumNames_Rank errors iter slices strconv strings
+Tone: MarshalText Position Retired String UnmarshalText Wire position
+package: ParseTone Tone ToneLiveMembers ToneLoud ToneMembers ToneSoft enumByWire_Tone enumMembers_Tone enumNames_Tone errors iter slices strconv strings
+Size: MarshalText Position Retired String UnmarshalText Wire position
+package: ParseSize Size SizeLarge SizeLiveMembers SizeMembers SizeSmall enumByWire_Size enumMembers_Size enumNames_Size errors iter slices strconv strings
+Hue: MarshalText Position Retired String UnmarshalText Wire position
+package: Hue HueCool HueLiveMembers HueMembers HueWarm ParseHue enumByWire_Hue enumMembers_Hue enumNames_Hue errors iter slices strconv strings
+OpenRows: Count count
+Row: Hue K Rank Size Tone hue k rank size tone
+Rows: All At Find Len rows
+RowsAllocPerByte: Count count
+aData: rows
+package: GetRows Make_OpenRows Make_Row Make_RowsAllocPerByte OpenRows Row Rows RowsAllocPerByte aData aValues binMinRowRow binRow buildA iter membersBRank openRows rt sync
+0 errors, 0 warnings in 5 packages (…)

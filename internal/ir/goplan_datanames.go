@@ -31,6 +31,23 @@ func (pl *GoNamePlan) DecodeFunc(class any) string { return goDecodePrefix + pl.
 // ResolveFunc is the function resolving a class's refs after a load (CODEGEN.md §5.8).
 func (pl *GoNamePlan) ResolveFunc(class any) string { return goResolvePrefix + pl.goNameOf[class] }
 
+// OpenName is data mode's public Open<V>, the reader of a value's bytes (CODEGEN.md §5.9, §6.1; ADR-0028 D2): built on the Canon name, which @go(name:) does not change.
+func (pl *GoNamePlan) OpenName(v *Value) string { return goOpenPrefix + pl.ContainerName(v) }
+
+// OpenFunc is the private opener of a value's bytes, open<V> (ADR-0028 D2): Open<V>, Load<V> and the snapshot call it.
+func (pl *GoNamePlan) OpenFunc(v *Value) string {
+	return goLowerFirst(goOpenPrefix) + pl.ContainerName(v)
+}
+
+// AllocName is the exported bound of what reading a value allocates per byte of file, <V>AllocPerByte (CODEGEN.md §3.3, BINARY.md §7).
+func (pl *GoNamePlan) AllocName(v *Value) string { return pl.ContainerName(v) + goAllocSuffix }
+
+// BinFunc is a read class's binary reader bin<T>, T a case's case type (CODEGEN.md §6.1); class is an own *Record, *Variant, *Case or *Dependent.
+func (pl *GoNamePlan) BinFunc(class any) string { return goBinPrefix + pl.goNameOf[class] }
+
+// MinRowName is the constant binMinRow<T>, the fewest bytes a row of the container's record T encodes in (ADR-0028 D5).
+func (pl *GoNamePlan) MinRowName(rec *Record) string { return goMinRowPrefix + pl.TypeName(rec) }
+
 // Snapshot are the snapshot's names, P the UpperCamel of the package's last segment (CODEGEN.md §3.3).
 func (pl *GoNamePlan) Snapshot() GoSnapshot {
 	segs := strings.Split(pl.p.Name, qnameSep)
@@ -214,4 +231,42 @@ func (pl *GoNamePlan) declareFixedLocal(sc *nameScope, name string) {
 		pl.problems = append(pl.problems, GoNameProblem{Kind: GoCollision, Scope: sc.what, Name: local, First: pl.imports[local], Origin: pl.p.Name})
 	}
 	pl.declare(sc, local, pl.p.Name, nil)
+}
+
+// declareBinNames declares, in data mode, what the binary readers add (ADR-0028 §7, adjudication R3: nothing is removed): <V>AllocPerByte per value, open<V> beside load<V>, Open<V> of each value that is not @reload, bin<T> per read class, binMinRow<T> per container row class, then the foreign readers and members (CODEGEN.md §6.1).
+func (pl *GoNamePlan) declareBinNames(top *nameScope) {
+	if pl.e.Mode != ModeData {
+		return
+	}
+	for _, v := range pl.emitted {
+		origin := pl.valueOrigin(v)
+		pl.declareOwn(top, pl.AllocName(v), origin, v)
+		if GoRootClass(v) == nil {
+			continue
+		}
+		pl.declareOwn(top, pl.OpenFunc(v), origin, v)
+		if !v.Reload {
+			pl.declareOwn(top, pl.OpenName(v), origin, v)
+		}
+	}
+	for _, class := range pl.classes() {
+		if pl.Decoded(class) {
+			pl.declare(top, pl.BinFunc(class), pl.originOf[class], class)
+		}
+	}
+	pl.declareMinRows(top)
+	pl.declareBinForeign(top)
+}
+
+// declareMinRows declares binMinRow<T> of the record of each emitted table and keyed list, once per record.
+func (pl *GoNamePlan) declareMinRows(top *nameScope) {
+	seen := map[*Record]bool{}
+	for _, v := range pl.emitted {
+		rec, _ := GoRootClass(v).(*Record)
+		if rec == nil || !IsContainer(v) || seen[rec] {
+			continue
+		}
+		seen[rec] = true
+		pl.declare(top, pl.MinRowName(rec), pl.valueOrigin(v), v)
+	}
 }

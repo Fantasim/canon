@@ -1,0 +1,33 @@
+ADR-0028 §7 (IR-GOBIN), CODEGEN.md §3.5, DECISIONS 435: a data-mode go emit declares bin<T>, the binary reader of the record Row; an imported package whose Go package is binRow meets it, E8005 at the import (a baked emit declares none of them).
+-- b/b.canon --
+package b
+
+/// A rank.
+enum Rank { low, high }
+
+emit go { out: "@features/b", package: "binRow", mode: baked }
+-- a/a.canon --
+package a
+
+import b { Rank }
+
+/// A row.
+record Row {
+  /// Its key.
+  k: Int
+  /// Its rank.
+  rank: Rank
+}
+
+/// The rows.
+let rows: [Row] keyed by k = [{ k: 1, rank: Rank.low }]
+
+emit go { out: "@features/a", package: "a", mode: data }
+emit json { out: "out/" }
+-- a.rows.json --
+[{ "k": 1, "rank": "low" }]
+-- findings.txt --
+error[E8005]  a/a.canon:3:1
+  go: binRow is generated for both a.Row and example.com/features/b; give the emit of example.com/features/b's package a distinct package option
+
+1 error, 0 warnings in 2 packages (…)

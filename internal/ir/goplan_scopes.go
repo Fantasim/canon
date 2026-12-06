@@ -181,6 +181,7 @@ func (pl *GoNamePlan) declareAll() {
 		pl.declareReaders(top)
 		pl.declareResolvers(top)
 		pl.declareLoads(top)
+		pl.declareBinNames(top)
 		pl.declareDataLocals()
 	}
 	pl.declareConformance(top)
@@ -188,7 +189,7 @@ func (pl *GoNamePlan) declareAll() {
 	pl.reserveParts(top)
 }
 
-// reserveParts is E8005 for a name of the package scope that a part of a function would redeclare: build<Last>_<N> of a baked emit's build (data and types modes have none), decode<T>_<N> of each decoded class's decoder, whatever the data's size and the class's width (CODEGEN.md §2.11, §5.9, DECISIONS 435).
+// reserveParts is E8005 for a name of the package scope that a part of a function would redeclare: build<Last>_<N> of a baked emit's build (data and types modes have none), decode<T>_<N> of each decoded class's decoder and bin<T>_<N> of its binary reader in data mode, whatever the data's size and the class's width (CODEGEN.md §2.11, §5.9, DECISIONS 435).
 func (pl *GoNamePlan) reserveParts(top *nameScope) {
 	var fns []string
 	if pl.data == nil && len(pl.emitted) > 0 {
@@ -197,6 +198,9 @@ func (pl *GoNamePlan) reserveParts(top *nameScope) {
 	for _, class := range pl.classes() {
 		if pl.Decoded(class) {
 			fns = append(fns, pl.DecodeFunc(class))
+		}
+		if pl.Decoded(class) && pl.e.Mode == ModeData {
+			fns = append(fns, pl.BinFunc(class))
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(top.names)) {

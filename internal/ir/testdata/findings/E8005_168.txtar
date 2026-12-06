@@ -1,0 +1,28 @@
+ADR-0028 §7 (IR-GOBIN), CODEGEN.md §3.3, §3.5: a data-mode go emit declares <V>AllocPerByte beside <V>Schema, so a record RowsAllocPerByte meets the bound of the value rows.
+-- a/a.canon --
+package a
+
+/// A row.
+record Row {
+  /// Its key.
+  k: Int
+}
+
+/// Named like <V>AllocPerByte.
+record RowsAllocPerByte {
+  /// How many.
+  count: Int
+}
+
+/// The rows.
+let rows: [Row] keyed by k = [{ k: 1 }]
+
+emit go { out: "@features/a", package: "a", mode: data }
+emit json { out: "out/" }
+-- a.rows.json --
+[{ "k": 1 }]
+-- findings.txt --
+error[E8005]  a/a.canon:16:5
+  go: RowsAllocPerByte is generated for both a.RowsAllocPerByte and a.rows; rename one of them with @go(name:)
+
+1 error, 0 warnings in 1 package (…)

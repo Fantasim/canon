@@ -1,0 +1,33 @@
+ADR-0028 §7 (IR-GOBIN), CODEGEN.md §2.11, §3.5: bin<T>_<N> parts of a data-mode binary reader are reserved as decode<T>_<N> are: an imported package whose Go package is binRow_0 meets the first part of bin<T> of the record Row.
+-- b/b.canon --
+package b
+
+/// A rank.
+enum Rank { low, high }
+
+emit go { out: "@features/b", package: "binRow_0", mode: baked }
+-- a/a.canon --
+package a
+
+import b { Rank }
+
+/// A row.
+record Row {
+  /// Its key.
+  k: Int
+  /// Its rank.
+  rank: Rank
+}
+
+/// The rows.
+let rows: [Row] keyed by k = [{ k: 1, rank: Rank.low }]
+
+emit go { out: "@features/a", package: "a", mode: data }
+emit json { out: "out/" }
+-- a.rows.json --
+[{ "k": 1, "rank": "low" }]
+-- findings.txt --
+error[E8005]  a/a.canon:3:1
+  go: binRow_0 is generated for both a and example.com/features/b; give the emit of example.com/features/b's package a distinct package option
+
+1 error, 0 warnings in 2 packages (…)

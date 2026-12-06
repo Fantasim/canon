@@ -1,6 +1,10 @@
 package ir
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/fantasim/canonlang/internal/types"
+)
 
 // GoRow is this package's row type of another package's record (CODEGEN.md §5.9, DECISIONS 323): Name is `<Element>Row`, ID this package's `<Element>ID`; it holds the record in `record` with `id` and `retired`, has ID, Retired and Record, and forwards each method of the record: every getter of Slots (GoSlot.members, a lookup's GoFinite) and each Translated method.
 type GoRow struct {
@@ -35,14 +39,88 @@ func (pl *GoNamePlan) Row(rec *Record) GoRow {
 }
 
 // ReaderName is this package's data-mode reader of a class of another package (CODEGEN.md §2.8): decode_<gopkg>_<T>, T the class's Go name in its package, a case's its case type; the interior _ keeps it apart from decode<T> of this package's classes.
-func (pl *GoNamePlan) ReaderName(class any) string {
-	pkg := pl.foreign.classPkg(class)
-	e := ownerEmit(pl.p, pkg, TargetGo)
+func (pl *GoNamePlan) ReaderName(class any) string { return pl.foreignReader(goDecodePrefix, class) }
+
+// BinReaderName is this package's binary reader of a class of another package (CODEGEN.md §2.8), bin_<gopkg>_<T>, named as ReaderName is.
+func (pl *GoNamePlan) BinReaderName(class any) string { return pl.foreignReader(goBinPrefix, class) }
+
+// foreignReader is prefix, the owner's Go package and the class's name apart by underscores; "" when the owner has no go emit.
+func (pl *GoNamePlan) foreignReader(prefix string, class any) string {
+	e := ownerEmit(pl.p, pl.foreign.classPkg(class), TargetGo)
 	if e == nil {
 		return ""
 	}
-	name := pl.goNameOfAny(class)
-	return goDecodePrefix + underscore + e.GoPackage + underscore + name
+	return prefix + underscore + e.GoPackage + underscore + pl.goNameOfAny(class)
+}
+
+// MembersVar is the private table of another package's enum read from its ordinals, members<Pkg><E> (ADR-0028 D11): Pkg the UpperCamel of the owner's Go package; "" when the owner has no go emit.
+func (pl *GoNamePlan) MembersVar(e *Enum) string {
+	own := ownerEmit(pl.p, e.Pkg, TargetGo)
+	if own == nil {
+		return ""
+	}
+	return goMembersPrefix + goUpperCamel(own.GoPackage) + pl.TypeName(e)
+}
+
+// ForeignEnums are the enums of other packages a data reader builds from an ordinal: those the classes it reads, own or another package's, and its emitted values hold, in first-reach order.
+func (pl *GoNamePlan) ForeignEnums() []*Enum {
+	var out []*Enum
+	visit := func(t TypeRef) {
+		if e, ok := t.Named.(*Enum); ok && t.Kind == types.Enum && e.Pkg != pl.p.Name && !slices.Contains(out, e) {
+			out = append(out, e)
+		}
+	}
+	for _, class := range slices.Concat(pl.ownRead(), pl.foreign.Read) {
+		for _, t := range classRefs(class) {
+			walkTypeRef(t, visit)
+		}
+	}
+	for _, v := range pl.emitted {
+		walkTypeRef(v.Type, visit)
+	}
+	return out
+}
+
+// ownRead are the package's classes a data reader reads, in declaration order.
+func (pl *GoNamePlan) ownRead() []any {
+	return slices.DeleteFunc(pl.classes(), func(class any) bool { return !pl.Decoded(class) })
+}
+
+// classRefs are the types a class stores: a dependent type's branches, a record's or case's fields and precomputed fns' results.
+func classRefs(class any) []TypeRef {
+	var out []TypeRef
+	if d, ok := class.(*Dependent); ok {
+		for _, b := range d.Branches {
+			out = append(out, b.Type)
+		}
+		return out
+	}
+	fields, fns := classBody(class)
+	for _, f := range fields {
+		if f.Input == nil {
+			out = append(out, f.Type)
+		}
+	}
+	for _, fn := range fns {
+		if fn.Kind != FnTranslated {
+			out = append(out, fn.Result)
+		}
+	}
+	return out
+}
+
+// declareBinForeign declares data mode's binary reader of each class of another package its loaders read, bin_<gopkg>_<T>, and members<Pkg><E> of each enum of another package, at this package's import of the owner (CODEGEN.md §2.8; ADR-0028 D11).
+func (pl *GoNamePlan) declareBinForeign(top *nameScope) {
+	for _, c := range pl.foreign.Read {
+		if name := pl.BinReaderName(c); name != "" {
+			pl.declare(top, name, pl.foreign.classOrigin(c), pl.importRef(pl.foreign.classPkg(c)))
+		}
+	}
+	for _, e := range pl.ForeignEnums() {
+		if name := pl.MembersVar(e); name != "" {
+			pl.declare(top, name, e.QName(), pl.importRef(e.Pkg))
+		}
+	}
 }
 
 // goNameOfAny is a class's Go type name, of any package: a case's is its case type.
