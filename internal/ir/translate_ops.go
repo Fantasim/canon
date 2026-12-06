@@ -152,7 +152,7 @@ func (t *translator) caseOf(x *syntax.IsExpr) *types.CaseType {
 	return c
 }
 
-// stringLit is a constant string, or a template of Strings, integers, enums, Floats of either width and Durations, each with its format spec (CONFORMANCE.md §2.2; DECISIONS 539 (D-FPTEXT)).
+// stringLit is a constant string, or a template of Strings, integers, enums, Bools, table refs, Floats of either width and Durations, each with its format spec (CONFORMANCE.md §2.2; DECISIONS 539 (D-FPTEXT), 646 (D-TPLBOOLREF)).
 func (t *translator) stringLit(e syntax.Expr) PExpr {
 	x := e.(*syntax.StringLit)
 	if !hasInterp(x) {
@@ -201,7 +201,7 @@ func (t *translator) interpolated(in *syntax.Interp) PExpr {
 	return t.expr(in.X)
 }
 
-// tableKeyed reports a ref into a public table, which a template writes by its key, a coded table's included; a ref into a keyed list, a `local let` table or a table a let path reaches has no id type to write and is not (DECISIONS 646 (D-TPLBOOLREF)).
+// tableKeyed reports a ref into a public table, which a template writes by its key, a coded table's included; a ref into a keyed list, a `local let` table, a table a let path reaches, a load.defines table or a sibling table field (CollField) has no id type to write and is not (DECISIONS 646 (D-TPLBOOLREF)).
 func (t *translator) tableKeyed(e syntax.Expr) bool {
 	return IsTableRef(t.typ(e).Ref)
 }

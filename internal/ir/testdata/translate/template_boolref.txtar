@@ -1,7 +1,7 @@
 CONFORMANCE.md §2.2, STDLIB.md §9.1 (DECISIONS 539 (D-FPTEXT), 646 (D-TPLBOOLREF)): a translated template interpolates a
 Bool, a parameter or a read through self, and a ref into a public table, its key; a ref into a coded table is one too,
 written by its key. A ref into a keyed list, a `local let` table, a table a let path reaches or a load.defines table has
-no id type and stays E9001; a format spec on a Bool stays E4503.
+no id type and stays E9001; a format spec on a Bool or a ref stays E4503.
 -- a/a.canon --
 /// Rows.
 package a
@@ -88,6 +88,23 @@ package b
 
 /// A format spec on a Bool stays refused.
 export fn flagSpec(b: Bool, n: Int) -> String { return "{b:5} {n}" }
+
+/// A tier.
+record Tier {
+  /// Its rank.
+  rank: Int
+}
+
+/// The tiers.
+let tiers: table Tier = {
+  low { rank: 1 }
+}
+
+/// A format spec on a table ref stays refused.
+export fn tierSpec(x: Int) -> String {
+  let r: ref tiers = low
+  return "{r:5} {x}"
+}
 
 emit go { out: "@features/b", package: "b" }
 -- c/c.canon --
@@ -185,6 +202,9 @@ error[E9001]  a/a.canon:76:16
 error[E4503]  b/b.canon:5:58
   cannot format Bool with :5
 
+error[E4503]  b/b.canon:21:12
+  cannot format ref b.tiers with :5
+
 error[E8012]  c/c.canon:5:5
   kinds cannot be emitted: a load.defines table or record has no representation in generated code
 
@@ -194,4 +214,4 @@ error[E9001]  c/c.canon:13:17
 error[E9001]  d/d.canon:30:17
   p is not allowed in translated function heldText: it is outside the portable subset; compute it at build time, in an export fn over finite parameters that this function calls, or keep that logic out of translated functions
 
-6 errors, 0 warnings in 4 packages (…)
+7 errors, 0 warnings in 4 packages (…)
