@@ -512,8 +512,9 @@ on its kind-enum member (§5.5). Undocumented items get no comment (the build wa
   the header, in declaration order; (4) `namespace detail {`: `struct <P>Access;`, `struct
   <P>Make;`, the decoder declarations (one per class of the package decoded from JSON,
   declaration order), the key-read helpers' declarations (§5.10, first met order), then the pure translated functions (T3): the translated methods' in
-  declaration order, then those of the package-level fns with a structured parameter
-  ([§5.10](#510-exported-functions)), each defined here, but one whose result is a record or an
+  declaration order, then those of the package-level fns split from their public function
+  (a structured parameter, or a sized-integer or `Duration` result, [§5.10](#510-exported-functions);
+  each split pure a translated body calls is first declared at the head of these), each defined here, but one whose result is a record or an
   optional record, which is only declared (`inline R f(…);`), `}  // namespace detail`; (5) the
   classes: records, variants and rows of other packages' records (topologically sorted, above; a
   translated method whose signature names a record, a variant or a ref is only declared in its
@@ -524,7 +525,7 @@ on its kind-enum member (§5.5). Undocumented items get no comment (the build wa
   here since they read the value accessors), then, in `namespace detail {` … `}  // namespace
   detail`, the definitions of the pure functions (4) declares, in its order, then the definitions
   of the translated methods declared in their class (`inline R C::f(…) const { … }`, declaration
-  order), package-level export fns (one with a structured parameter as its public function, its
+  order), package-level export fns (one split as in (4) as its public function, its
   pure one being (4)'s), snapshot and store, inputs; (6) `namespace conformance {` with the entry point declaration
   (T10), when the package has translated functions or a lookup with vectors (CONFORMANCE.md §6). The `.gen.cpp` holds, inside `namespace
   detail`, the decoder definitions, an unnamed namespace of the `kBulk<N>` arrays `Build` reads

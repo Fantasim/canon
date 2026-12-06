@@ -162,7 +162,7 @@ evaluator's TS mode (§4) all follow it (DECISIONS 311).
 
 **On exit**, the result's sized type or `Duration` range (`E3201`) and range refinement (`E3204`)
 are checked; a `Float` value returned as a `Float32` result is rounded to nearest-even binary32, and one that overflows is `E3202`; a `Float32` value is returned as it is; a sized result is narrowed after the check. The public method converts its arguments to the pure types (sized integers widen, Go `time.Duration`
-becomes `rt.DurationToMs(d)`) and converts the result back.
+becomes `rt.DurationToMs(d)`) and converts the result back; the public function of a package-level fn split only for its result (CODEGEN.md §5.10, DECISIONS 644) takes the pure types and passes them unconverted, converting only the result.
 
 **Width conversions.** A float passed, returned or bound where the other width is expected converts as TYPES.md §6.2 says, at that point, in evaluation order: a `Float` argument of a `Float32` parameter of a called translated or lookup function is rounded (`ToFloat32`, `E3202`) at the argument, before the next argument is evaluated and before the call, and the callee's entry checks the rest (DECISIONS 587); a `Float32` widens explicitly (`float64(x)`, `static_cast<double>(x)`, nothing in TypeScript).
 

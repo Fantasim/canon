@@ -38,7 +38,7 @@ func (g *gen) detailDecls() {
 		for _, fn := range g.p.Fns {
 			leave := g.enter(fn.Name)
 			switch {
-			case g.pl.SplitPureName(fn) != "": // its pure function is declared in detail (splitProtos)
+			case g.pl.SplitPureName(fn) != "": // its pure function is in detail (pureDecls; splitProtos declares a called one)
 			case fn.Kind == ir.FnTranslated:
 				g.h.printf(protoFormat, g.pureSignature(g.pl.FnName(fn), fn))
 			case g.pl.Constexpr(fn):
