@@ -24,7 +24,7 @@ func goBinPending(p *ir.Package, pl *ir.GoNamePlan) []string {
 func goBinFuncs(p *ir.Package, pl *ir.GoNamePlan) []string {
 	var out []string
 	add := func(class any) {
-		if pl.Decoded(class) {
+		if pl.BinRead(class) {
 			out = append(out, pl.BinFunc(class))
 		}
 	}

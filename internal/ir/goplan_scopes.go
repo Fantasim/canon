@@ -199,7 +199,7 @@ func (pl *GoNamePlan) reserveParts(top *nameScope) {
 		if pl.Decoded(class) {
 			fns = append(fns, pl.DecodeFunc(class))
 		}
-		if pl.Decoded(class) && pl.e.Mode == ModeData {
+		if pl.e.Mode == ModeData && pl.BinRead(class) {
 			fns = append(fns, pl.BinFunc(class))
 		}
 	}

@@ -1,0 +1,46 @@
+ADR-0028 §7 (IR-GOBIN), CODEGEN.md §2.8, §3.5: a data-mode go emit reads another package's class Shelf with bin_<gopkg>_<T>, here bin_lib_Shelf; an imported package whose Go package is bin_lib_Shelf meets it, E8005 at the import.
+-- lib/lib.canon --
+package lib
+
+/// A shelf.
+record Shelf {
+  /// Its label.
+  label: String
+}
+
+emit go { out: "@features/lib", package: "lib", mode: baked }
+-- other/other.canon --
+package other
+
+/// A flag.
+enum Flag { on, off }
+
+emit go { out: "@features/other", package: "bin_lib_Shelf", mode: baked }
+-- a/a.canon --
+package a
+
+import lib { Shelf }
+import other { Flag }
+
+/// A row.
+record Row {
+  /// Its key.
+  k: Int
+  /// Its shelf.
+  shelf: Shelf
+  /// Its flag.
+  flag: Flag
+}
+
+/// The rows.
+let rows: [Row] keyed by k = [{ k: 1, shelf: { label: "x" }, flag: Flag.on }]
+
+emit go { out: "@features/a", package: "a", mode: data }
+emit json { out: "out/" }
+-- a.rows.json --
+[{ "k": 1, "shelf": { "label": "x" }, "flag": "on" }]
+-- findings.txt --
+error[E8005]  a/a.canon:4:1
+  go: bin_lib_Shelf is generated for both lib.Shelf and example.com/features/other; give one of their emits a distinct package option
+
+1 error, 0 warnings in 3 packages (…)

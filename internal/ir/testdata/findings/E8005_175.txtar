@@ -1,0 +1,51 @@
+ADR-0028 §7 (IR-GOBIN), CODEGEN.md §3.5, §5.6: a data-mode go emit reads a dependent type P with bin<T>, here binP; an imported package whose Go package is binP meets it, E8005 at the import.
+-- b/b.canon --
+package b
+
+/// A rank.
+enum Rank { low, high }
+
+emit go { out: "@features/b", package: "b", mode: baked }
+-- c/c.canon --
+package c
+
+/// A tone.
+enum Tone { soft, loud }
+
+emit go { out: "@features/c", package: "binP", mode: baked }
+-- a/a.canon --
+package a
+
+import b { Rank }
+import c { Tone }
+
+/// A kind.
+enum K { one, two }
+
+/// A payload.
+type P(k: K) = match k { one => Rank, two => Int }
+
+/// A thing.
+record Thing {
+  /// Its key.
+  n: Int
+  /// Its kind.
+  k: K
+  /// Its payload.
+  p: P(k)
+  /// Its tone.
+  tone: Tone
+}
+
+/// The things.
+let things: [Thing] keyed by n = [{ n: 1, k: one, p: Rank.low, tone: Tone.soft }]
+
+emit go { out: "@features/a", package: "a", mode: data }
+emit json { out: "out/" }
+-- a.things.json --
+[{ "n": 1, "k": "one", "p": "low", "tone": "soft" }]
+-- findings.txt --
+error[E8005]  a/a.canon:4:1
+  go: binP is generated for both a.P and example.com/features/c; give the emit of example.com/features/c's package a distinct package option
+
+1 error, 0 warnings in 3 packages (…)

@@ -1,6 +1,7 @@
 package ir
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/types"
@@ -249,10 +250,8 @@ func (pl *GoNamePlan) declareBinNames(top *nameScope) {
 			pl.declareOwn(top, pl.OpenName(v), origin, v)
 		}
 	}
-	for _, class := range pl.classes() {
-		if pl.Decoded(class) {
-			pl.declare(top, pl.BinFunc(class), pl.originOf[class], class)
-		}
+	for _, class := range pl.binRead() {
+		pl.declare(top, pl.BinFunc(class), pl.originOf[class], class)
 	}
 	pl.declareMinRows(top)
 	pl.declareBinForeign(top)
@@ -269,4 +268,47 @@ func (pl *GoNamePlan) declareMinRows(top *nameScope) {
 		seen[rec] = true
 		pl.declare(top, pl.MinRowName(rec), pl.valueOrigin(v), v)
 	}
+}
+
+// binRead are the package's classes the binary reader reads, in declaration order, own dependent types after the classes: every class an emitted value holds by value, a @json(pairs:) one included, and the own dependent types they hold (ADR-0028 D-GOBINREAD; the JSON loader's decoded set leaves pairs records out).
+func (pl *GoNamePlan) binRead() []any {
+	if pl.data == nil {
+		return nil
+	}
+	var out []any
+	held := map[*Dependent]bool{}
+	for _, class := range pl.classes() {
+		if len(pl.data.holders[class]) == 0 {
+			continue
+		}
+		out = append(out, class)
+		for _, d := range binDependents(class) {
+			held[d] = true
+		}
+	}
+	for _, t := range pl.p.Types {
+		if d, ok := t.(*Dependent); ok && held[d] {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// BinRead reports a class the binary reader reads: it gets bin<T> (binRead).
+func (pl *GoNamePlan) BinRead(class any) bool { return slices.Contains(pl.binRead(), class) }
+
+// binDependents are the dependent types a class's stored fields hold, through lists and optionals, pairs fields included.
+func binDependents(class any) []*Dependent {
+	fields, _ := classBody(class)
+	var out []*Dependent
+	for _, f := range fields {
+		t := &f.Type
+		for t.Elem != nil && (t.Kind == types.List || t.Kind == types.Optional) {
+			t = t.Elem
+		}
+		if d, ok := t.Named.(*Dependent); ok && f.Input == nil && t.Kind == types.TypeApp {
+			out = append(out, d)
+		}
+	}
+	return out
 }

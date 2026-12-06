@@ -65,12 +65,20 @@ func (pl *GoNamePlan) MembersVar(e *Enum) string {
 // ForeignEnums are the enums of other packages a data reader builds from an ordinal: those the classes it reads, own or another package's, and its emitted values hold, in first-reach order.
 func (pl *GoNamePlan) ForeignEnums() []*Enum {
 	var out []*Enum
-	visit := func(t TypeRef) {
+	seen := map[*Dependent]bool{}
+	var visit func(TypeRef)
+	visit = func(t TypeRef) {
 		if e, ok := t.Named.(*Enum); ok && t.Kind == types.Enum && e.Pkg != pl.p.Name && !slices.Contains(out, e) {
 			out = append(out, e)
 		}
+		if d, ok := t.Named.(*Dependent); ok && !seen[d] {
+			seen[d] = true
+			for _, t := range classRefs(d) {
+				walkTypeRef(t, visit)
+			}
+		}
 	}
-	for _, class := range slices.Concat(pl.ownRead(), pl.foreign.Read) {
+	for _, class := range slices.Concat(pl.binRead(), pl.foreign.Read) {
 		for _, t := range classRefs(class) {
 			walkTypeRef(t, visit)
 		}
@@ -79,11 +87,6 @@ func (pl *GoNamePlan) ForeignEnums() []*Enum {
 		walkTypeRef(v.Type, visit)
 	}
 	return out
-}
-
-// ownRead are the package's classes a data reader reads, in declaration order.
-func (pl *GoNamePlan) ownRead() []any {
-	return slices.DeleteFunc(pl.classes(), func(class any) bool { return !pl.Decoded(class) })
 }
 
 // classRefs are the types a class stores: a dependent type's branches, a record's or case's fields and precomputed fns' results.

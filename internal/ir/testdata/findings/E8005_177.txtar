@@ -1,0 +1,49 @@
+ADR-0028 §7 (IR-GOBIN), D11: the binary reader builds the enum Hue of package b held only by a record read through @json(pairs:) from its ordinal, membersBHue; an imported package whose Go package is membersBHue meets it.
+-- b/b.canon --
+package b
+
+/// A hue.
+enum Hue { warm, cool }
+
+emit go { out: "@features/b", package: "b", mode: baked }
+-- c/c.canon --
+package c
+
+/// A tone.
+enum Tone { soft, loud }
+
+emit go { out: "@features/c", package: "membersBHue", mode: baked }
+-- a/a.canon --
+package a
+
+import b { Hue }
+import c { Tone }
+
+/// A pair.
+record Pr {
+  /// Its hue.
+  hue: Hue
+  /// Its tone.
+  tone: Tone
+}
+
+/// A row.
+record Row {
+  /// Its key.
+  k: Int
+  /// Its pairs.
+  prs: [Pr](..=2) @json(pairs: ["hue{i}", "tone{i}"])
+}
+
+/// The rows.
+let rows: [Row] keyed by k = [{ k: 1, prs: [{ hue: Hue.warm, tone: Tone.soft }] }]
+
+emit go { out: "@features/a", package: "a", mode: data }
+emit json { out: "out/" }
+-- a.rows.json --
+[{ "k": 1, "hue0": "warm", "tone0": "soft" }]
+-- findings.txt --
+error[E8005]  a/a.canon:4:1
+  go: membersBHue is generated for both b.Hue and example.com/features/c; give one of their emits a distinct package option
+
+1 error, 0 warnings in 3 packages (…)
