@@ -1,2 +1,2 @@
-// %s is translated from %s (%s). The method
+// %s is translated from %s (%s). %s
 // and the conformance test both call it, so the test checks the code that runs.

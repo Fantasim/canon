@@ -277,7 +277,7 @@ func (t *tr) callFn(x *ir.CallFn, b *lines) string {
 	args := lparen + strings.Join(t.flatOperands(x.Args, b), listSep) + rparen
 	switch {
 	case fn.Kind == ir.FnTranslated:
-		return t.g.names.MethodSlot(fn).Getter + args
+		return t.g.calleeName(fn) + args
 	case fn.Kind == ir.FnLookup && scalarKinds[fn.Result.Kind]:
 		return t.g.toPure(fn.Result, t.g.names.Finite(fn).Name+args)
 	case fn.Kind == ir.FnLookup && fn.Result.Kind == types.Ref:
@@ -286,6 +286,14 @@ func (t *tr) callFn(x *ir.CallFn, b *lines) string {
 	// ir's translator calls a lookup only when its result is a scalar or a ref (E9001 otherwise).
 	t.g.fail(newDetail(ErrMalformed, fn.Name, "a call of %s, whose result is an optional or composite lookup, in %s", fn.Name, t.g.at))
 	return nilLit
+}
+
+// calleeName is the function a translated body calls for a translated package fn: its pure one, which computes at the pure types, apart from its public one when ir.PublicApart splits them (CONFORMANCE.md §2.2; CODEGEN.md §5.10; DECISIONS 644 (D-FNRESULT)).
+func (g *gen) calleeName(fn *ir.ExportFn) string {
+	if plan := g.names.Pure(fn); plan != nil {
+		return plan.Pure
+	}
+	return g.names.MethodSlot(fn).Getter
 }
 
 // lookupKey is the key a package lookup of a ref result returns: read off its entry when the lookup resolves it, as a derived key getter does (CODEGEN.md §5.8, §5.10).

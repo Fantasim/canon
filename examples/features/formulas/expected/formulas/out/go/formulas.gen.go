@@ -539,7 +539,7 @@ func AttackAfter(g *Instance, base int64) int64 {
 	return attackAfter(g.Slot(), g.Upgrade(), g.Rarity(), g.Ascension(), g.Flags(), base)
 }
 
-// attackAfter is translated from features/formulas/gear.canon (attackAfter). The method
+// attackAfter is translated from features/formulas/gear.canon (attackAfter). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func attackAfter(g_slot Slot, g_upgrade int64, g_rarity Rarity, g_ascension int64, g_flags int64, base int64) int64 {
 	base = rt.CheckIntRange(base, 0, 1000000)

@@ -69,10 +69,13 @@ func (g *gen) publicCall(p *pure, call string) (pre, ret string) {
 	return fmt.Sprintf(definePairFormat, v, ok, call), g.fromPure(*t.Elem, v) + listSep + ok
 }
 
-// publicFn writes a package function with a structured parameter: the public function, which reads the paths through the getters and calls the pure one apart from it (CODEGEN.md §5.10; DECISIONS 524 (D-STRUCTPARAM)).
+// publicFn writes a package function's public function apart from its pure one (CODEGEN.md §5.10): with a structured parameter it reads the paths through the getters and converts the others (DECISIONS 524 (D-STRUCTPARAM)); without one, split for its result alone, it takes the pure parameters and passes them as they are, only the result converting (DECISIONS 644 (D-FNRESULT)).
 func (g *gen) publicFn(p *pure) {
 	pre, args := g.readArgs(nil, p)
 	params, rest := g.publicParams(p)
+	if !ir.HasStructured(p.fn) {
+		params, rest = g.pureParams(p), p.pureArgs()
+	}
 	tail, call := g.publicCall(p, p.plan.Pure+lparen+strings.Join(append(args, rest...), listSep)+rparen)
 	g.exec(fnTemplate, fnView{
 		Doc: docFor(p.plan.Public, p.fn.Doc), Name: p.plan.Public, Params: strings.Join(params, listSep),
@@ -100,6 +103,18 @@ func (g *gen) pureParams(p *pure) []string {
 		}
 	}
 	return params
+}
+
+// pureArgs are the pure function's declared parameters as its own locals, an optional scalar with its presence: what a public function taking the pure types passes on unconverted (DECISIONS 644 (D-FNRESULT)).
+func (p *pure) pureArgs() []string {
+	args := make([]string, 0, len(p.fn.Params))
+	for i, prm := range p.fn.Params {
+		args = append(args, p.plan.Locals[prm.Name])
+		if pairOptional(prm.Type) {
+			args = append(args, p.plan.ParamOKs[i])
+		}
+	}
+	return args
 }
 
 // paramEntry is parameter i's entry checks in order (CONFORMANCE.md §2.3): a list element by element then its count, an optional scalar's own only when present, the others' as before.

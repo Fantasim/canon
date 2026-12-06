@@ -2871,7 +2871,7 @@ func TestSpansConformance(t *testing.T) {
 		{rt.MakeList([]time.Duration{9223372036854 * time.Millisecond}), 9223372036854, ""},
 	}
 	for _, v := range vectors {
-		got, code := canonCatch(func() int64 { return Spans(v.ds) })
+		got, code := canonCatch(func() int64 { return spans(v.ds) })
 		if code != v.code || (v.code == "" && got != v.want) {
 			t.Errorf("spans(ds=%v) = %d [%s], canon says %d [%s]",
 				func() string {
@@ -2904,7 +2904,7 @@ func TestNarrowConformance(t *testing.T) {
 		var gotOk bool
 		got, code := canonCatch(func() int64 {
 			var r int64
-			r, gotOk = Narrow(v.n)
+			r, gotOk = narrow(v.n)
 			return r
 		})
 		if code != v.code {
@@ -2943,7 +2943,7 @@ func TestSpanConformance(t *testing.T) {
 		var gotOk bool
 		got, code := canonCatch(func() int64 {
 			var r int64
-			r, gotOk = Span(v.n)
+			r, gotOk = span(v.n)
 			return r
 		})
 		if code != v.code {

@@ -339,7 +339,7 @@ func Power(i *Item, n int64) int64 {
 	return power(int64(i.Stats().Atk()), i_bonus_atk, i_bonus_atkOk, i.Heavy(), n)
 }
 
-// power is translated from features/structured/structured.canon (power). The method
+// power is translated from features/structured/structured.canon (power). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func power(i_stats_atk int64, i_bonus_atk int64, i_bonus_atkOk bool, i_heavy bool, n int64) int64 {
 	t1 := i_bonus_atk
@@ -373,7 +373,7 @@ func SizeOf(v *Shape, n int64) int64 {
 	return sizeOf(v.Kind(), v_box_side, v_box_sideOk, v_ring_radius, v_ring_radiusOk, n)
 }
 
-// sizeOf is translated from features/structured/structured.canon (sizeOf). The method
+// sizeOf is translated from features/structured/structured.canon (sizeOf). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func sizeOf(v ShapeKind, v_box_side int64, v_box_sideOk bool, v_ring_radius int64, v_ring_radiusOk bool, n int64) int64 {
 	switch v {
@@ -472,7 +472,7 @@ func Summary(i *Item, level int64) *View {
 	return summary(int64(i.Stats().Atk()), i.Stats().Speed(), i.Bonus() != nil, i_bonus_atk, i_bonus_atkOk, i_bonus_speed, i_bonus_speedOk, level)
 }
 
-// summary is translated from features/structured/structured.canon (summary). The method
+// summary is translated from features/structured/structured.canon (summary). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func summary(i_stats_atk int64, i_stats_speed float32, i_bonus bool, i_bonus_atk int64, i_bonus_atkOk bool, i_bonus_speed float32, i_bonus_speedOk bool, level int64) *View {
 	r1 := Make_Stats(int16(i_stats_atk), i_stats_speed)
@@ -505,7 +505,7 @@ func Maybe(i *Item, n int64) *Stats {
 	return maybe(i.Bonus() != nil, i_bonus_atk, i_bonus_atkOk, i_bonus_speed, i_bonus_speedOk, n)
 }
 
-// maybe is translated from features/structured/structured.canon (maybe). The method
+// maybe is translated from features/structured/structured.canon (maybe). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func maybe(i_bonus bool, i_bonus_atk int64, i_bonus_atkOk bool, i_bonus_speed float32, i_bonus_speedOk bool, n int64) *Stats {
 	if n > 1 {

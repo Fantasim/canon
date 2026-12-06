@@ -780,7 +780,13 @@ func CmpTenth(y float64) bool {
 }
 
 // Grow: Translated grow.
-func Grow(x int64) int64 {
+func Grow(x int64) int8 {
+	return int8(grow(x))
+}
+
+// grow is translated from calc/calc.canon (grow). The public function
+// and the conformance test both call it, so the test checks the code that runs.
+func grow(x int64) int64 {
 	x = rt.CheckIntWidth(x, -128, 127)
 	return rt.CheckIntWidth(rt.MulInt(x, 2), -128, 127)
 }

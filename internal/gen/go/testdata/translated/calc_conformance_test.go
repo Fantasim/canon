@@ -901,7 +901,7 @@ func TestGrowConformance(t *testing.T) {
 		{200, 0, "E3201"},
 	}
 	for _, v := range vectors {
-		got, code := canonCatch(func() int64 { return Grow(v.x) })
+		got, code := canonCatch(func() int64 { return grow(v.x) })
 		if code != v.code || (v.code == "" && got != v.want) {
 			t.Errorf("grow(x=%d) = %d [%s], canon says %d [%s]",
 				v.x, got, code, v.want, v.code)

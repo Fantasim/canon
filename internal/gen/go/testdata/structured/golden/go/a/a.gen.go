@@ -846,7 +846,7 @@ func Power(i *Item, n int64) int64 {
 	return power(int64(i.Stats().Atk()), i_bonus_atk, i_bonus_atkOk, i.Heavy(), n)
 }
 
-// power is translated from a/a.canon (power). The method
+// power is translated from a/a.canon (power). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func power(i_stats_atk int64, i_bonus_atk int64, i_bonus_atkOk bool, i_heavy int64, n int64) int64 {
 	t1 := i_bonus_atk
@@ -861,7 +861,7 @@ func Far(s *b.Spot, j *Item, n int64) int64 {
 	return far(s.X(), j.Weight(), n)
 }
 
-// far is translated from a/a.canon (far). The method
+// far is translated from a/a.canon (far). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func far(s_x int64, j_weight int64, n int64) int64 {
 	return rt.AddInt(rt.AddInt(j_weight, s_x), n)
@@ -872,7 +872,7 @@ func Packed(p *b.Pack, n int64) int64 {
 	return packed(rt.MakeList(p.Tags().Clone()), n)
 }
 
-// packed is translated from a/a.canon (packed). The method
+// packed is translated from a/a.canon (packed). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func packed(p_tags rt.List[int8], n int64) int64 {
 	return rt.AddInt(rt.AddInt(int64(p_tags.Len()), int64(rt.Index(p_tags, 0))), n)
@@ -888,7 +888,7 @@ func Side(v *Shape, n int64) int64 {
 	return side(v.Kind(), v_box_side, v_box_sideOk, n)
 }
 
-// side is translated from a/a.canon (side). The method
+// side is translated from a/a.canon (side). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func side(v ShapeKind, v_box_side int64, v_box_sideOk bool, n int64) int64 {
 	if v == ShapeKindBox {
@@ -907,7 +907,7 @@ func Shaped(v *Shape, n int64) int64 {
 	return shaped(v.Kind(), v_box_side, v_box_sideOk, n)
 }
 
-// shaped is translated from a/a.canon (shaped). The method
+// shaped is translated from a/a.canon (shaped). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func shaped(v ShapeKind, v_box_side int64, v_box_sideOk bool, n int64) int64 {
 	switch v {
@@ -930,7 +930,7 @@ func Present(q *Stats, n int64) int64 {
 	return present(q != nil, q_atk, q_atkOk, n)
 }
 
-// present is translated from a/a.canon (present). The method
+// present is translated from a/a.canon (present). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func present(q bool, q_atk int64, q_atkOk bool, n int64) int64 {
 	if q {
@@ -972,7 +972,7 @@ func Picked(i *Item, n int64) *View {
 	return picked(int64(i.Stats().Atk()), i.Stats().Speed(), i.Bonus() != nil, i_bonus_atk, i_bonus_atkOk, i_bonus_speed, i_bonus_speedOk, n)
 }
 
-// picked is translated from a/a.canon (picked). The method
+// picked is translated from a/a.canon (picked). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func picked(i_stats_atk int64, i_stats_speed float32, i_bonus bool, i_bonus_atk int64, i_bonus_atkOk bool, i_bonus_speed float32, i_bonus_speedOk bool, n int64) *View {
 	if n > 0 {
@@ -1015,7 +1015,7 @@ func Maybe(i *Item, n int64) *Stats {
 	return maybe(i.Bonus() != nil, i_bonus_atk, i_bonus_atkOk, i_bonus_speed, i_bonus_speedOk, n)
 }
 
-// maybe is translated from a/a.canon (maybe). The method
+// maybe is translated from a/a.canon (maybe). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func maybe(i_bonus bool, i_bonus_atk int64, i_bonus_atkOk bool, i_bonus_speed float32, i_bonus_speedOk bool, n int64) *Stats {
 	if n > 1 {
@@ -1049,7 +1049,7 @@ func Sizes(xs rt.List[int64], h *Item, n int64) int64 {
 	return sizes(h.Counts(), xs, n)
 }
 
-// sizes is translated from a/a.canon (sizes). The method
+// sizes is translated from a/a.canon (sizes). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func sizes(h_counts rt.List[int8], xs rt.List[int64], n int64) int64 {
 	_ = rt.CheckIntRange(int64(xs.Len()), -9223372036854775808, 9)
@@ -1078,7 +1078,7 @@ func Summed(h *Item, n int64) int64 {
 	return summed(h.Counts(), n)
 }
 
-// summed is translated from a/a.canon (summed). The method
+// summed is translated from a/a.canon (summed). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func summed(h_counts rt.List[int8], n int64) int64 {
 	t := n
@@ -1324,7 +1324,7 @@ func Has(o *Out, n int64) int64 {
 	return has(o_mid_core, n)
 }
 
-// has is translated from a/a.canon (has). The method
+// has is translated from a/a.canon (has). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func has(o_mid_core bool, n int64) int64 {
 	if o_mid_core {
@@ -1349,7 +1349,7 @@ func CoreOf(o *Out) *Core {
 	return coreOf(o_mid_core, o_mid_core_x, o_mid_core_xOk)
 }
 
-// coreOf is translated from a/a.canon (coreOf). The method
+// coreOf is translated from a/a.canon (coreOf). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func coreOf(o_mid_core bool, o_mid_core_x int64, o_mid_core_xOk bool) *Core {
 	if o_mid_core {
@@ -1368,7 +1368,7 @@ func Boxed(v *Crate, n int64) int64 {
 	return boxed(v.Kind(), v_box_extra, n)
 }
 
-// boxed is translated from a/a.canon (boxed). The method
+// boxed is translated from a/a.canon (boxed). The public function
 // and the conformance test both call it, so the test checks the code that runs.
 func boxed(v CrateKind, v_box_extra bool, n int64) int64 {
 	if v == CrateKindBox {
@@ -1564,7 +1564,13 @@ func Digits(xs rt.List[int8]) int64 {
 }
 
 // Spans: A list of Durations, summed in milliseconds.
-func Spans(ds rt.List[time.Duration]) int64 {
+func Spans(ds rt.List[time.Duration]) time.Duration {
+	return rt.DurationFromMs(spans(ds))
+}
+
+// spans is translated from a/a.canon (spans). The public function
+// and the conformance test both call it, so the test checks the code that runs.
+func spans(ds rt.List[time.Duration]) int64 {
 	t := rt.CheckIntWidth(0, -9223372036854, 9223372036854)
 	for x2 := range ds.All() {
 		d := rt.DurationToMs(x2)
@@ -1574,23 +1580,37 @@ func Spans(ds rt.List[time.Duration]) int64 {
 }
 
 // Narrow: A sized optional result, checked only when present.
-func Narrow(n int64) (int64, bool) {
+func Narrow(n int64) (int8, bool) {
+	t1, t2 := narrow(n)
+	return int8(t1), t2
+}
+
+// narrow is translated from a/a.canon (narrow). The public function
+// and the conformance test both call it, so the test checks the code that runs.
+func narrow(n int64) (int64, bool) {
 	if n > 1000 {
 		return 0, false
 	}
-	var t1 int64 = n
-	t1 = rt.CheckIntWidth(t1, -128, 127)
-	return t1, true
+	var t3 int64 = n
+	t3 = rt.CheckIntWidth(t3, -128, 127)
+	return t3, true
 }
 
 // Span: A Duration optional result, in the public function converted from milliseconds.
-func Span(n int64) (int64, bool) {
+func Span(n int64) (time.Duration, bool) {
+	t1, t2 := span(n)
+	return rt.DurationFromMs(t1), t2
+}
+
+// span is translated from a/a.canon (span). The public function
+// and the conformance test both call it, so the test checks the code that runs.
+func span(n int64) (int64, bool) {
 	if n < 0 {
 		return 0, false
 	}
-	var t1 int64 = rt.MulInt(1000, n)
-	t1 = rt.CheckIntWidth(t1, -9223372036854, 9223372036854)
-	return t1, true
+	var t3 int64 = rt.MulInt(1000, n)
+	t3 = rt.CheckIntWidth(t3, -9223372036854, 9223372036854)
+	return t3, true
 }
 
 // Small: A refined optional parameter, checked only when present.
