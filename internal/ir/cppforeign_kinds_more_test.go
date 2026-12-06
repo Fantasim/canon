@@ -165,19 +165,19 @@ record Thing {
   note: String?
   /// Its half.
   half: Int?
-  /// Its key.
-  a: Int
+  /// Its code: things is a coded table, whose data container holds rowOf_ (DECISIONS 619).
+  a: Int @stable
 }
 
 /// The things.
-let things: table Thing = {
+let things: stable table Thing = {
   one { a: 1 }
 }
 
 emit cpp { out: "@features/p", namespace: "p", mode: data }
 emit json { out: "out/" }
 `
-	hintOptThings  = "let things: table Thing"
+	hintOptThings  = "let things: stable table Thing"
 	hintToneSwap   = "enum Tone {"
 	hintGradeSwap  = "enum Grade @codes(UInt8) {"
 	hintShapeSwap  = "variant Shape {"
@@ -317,7 +317,7 @@ func thingRow(name string) hintRow {
 
 // thingsRow is a row of the value things of hintOptSrc, renamed in Canon with its data file.
 func thingsRow(name string) hintRow {
-	return derivedRow(name, "p.things", hintOptThings, "let items: table Thing", "p.things.json", "p.items.json")
+	return derivedRow(name, "p.things", hintOptThings, "let items: stable table Thing", "p.things.json", "p.items.json")
 }
 
 // hintOptPrograms are the names of a class's optional storage and of a data emit's readers (ADR-0028 §6.4, §6.6): the fixed ones keep a use of a type, the derived ones clear by a Canon rename of a field or a value, the built ones by a rename of the type.
