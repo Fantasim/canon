@@ -1,7 +1,6 @@
 # C++ standard-library names generated code writes that the runtime headers do not (CODEGEN.md section 7.9): a define holding one is E8011 reserved. Sorted bytewise; TestStdNamesMatchGeneratedCpp keeps it.
 classic
 copy
-count
 eof
 fail
 front
@@ -18,13 +17,10 @@ locale
 make_shared
 make_unique
 maybe_unused
-memcmp
 monostate
 remove_prefix
 resize
 snprintf
 strtoll
-uint16_t
-uint8_t
 unique_ptr
 variant

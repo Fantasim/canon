@@ -49,7 +49,6 @@ mid1+
 values
 [snapshot]
 # access.go snapshotLoader, snapshot_load_def.txt, reload_def.txt
-dir
 fresh
 snap
 [resolve]
@@ -106,7 +105,6 @@ epos
 [MatchPattern]
 add
 cur
-list
 pos
 prog
 stack
