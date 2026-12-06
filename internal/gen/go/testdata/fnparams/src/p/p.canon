@@ -1,0 +1,15 @@
+/// A split package fn takes its pure parameter types, a Duration's milliseconds included, in a file that uses no time otherwise: DECISIONS 644.
+package p
+
+/// A Duration parameter on a fn split for its UInt8 result.
+export fn h(w: Duration) -> UInt8 {
+  if w > 1s {
+    return 2
+  }
+  return 1
+}
+
+/// An optional UInt8 parameter on a fn split for its UInt8 result.
+export fn k(x: Int, y: UInt8?) -> UInt8 { return y ?? 3 }
+
+emit go { out: "@out/go/p", package: "p" }

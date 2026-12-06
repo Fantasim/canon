@@ -35,6 +35,9 @@ func (e *DetailError) Error() string { return e.err.Error() + ": " + e.message }
 
 func (e *DetailError) Unwrap() error { return e.err }
 
+// noPlanCallFormat is a call of a translated fn the name plan holds no pure function for (ir declares one for every translated fn).
+const noPlanCallFormat = "translated fn %s, called in %s, has no plan"
+
 // What data mode finds malformed (ErrMalformed: stage E refuses it first, DECISIONS 320) and the collision its name check finds.
 const (
 	packageFnFormat      = "package-level export fn %s in data mode (CODEGEN.md §5.10)"

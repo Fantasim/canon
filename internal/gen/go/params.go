@@ -72,9 +72,9 @@ func (g *gen) publicCall(p *pure, call string) (pre, ret string) {
 // publicFn writes a package function's public function apart from its pure one (CODEGEN.md §5.10): with a structured parameter it reads the paths through the getters and converts the others (DECISIONS 524 (D-STRUCTPARAM)); without one, split for its result alone, it takes the pure parameters and passes them as they are, only the result converting (DECISIONS 644 (D-FNRESULT)).
 func (g *gen) publicFn(p *pure) {
 	pre, args := g.readArgs(nil, p)
-	params, rest := g.publicParams(p)
-	if !ir.HasStructured(p.fn) {
-		params, rest = g.pureParams(p), p.pureArgs()
+	params, rest := g.pureParams(p), p.pureArgs()
+	if ir.HasStructured(p.fn) { // only then a getter type: goType records the import it names (time for a Duration)
+		params, rest = g.publicParams(p)
 	}
 	tail, call := g.publicCall(p, p.plan.Pure+lparen+strings.Join(append(args, rest...), listSep)+rparen)
 	g.exec(fnTemplate, fnView{

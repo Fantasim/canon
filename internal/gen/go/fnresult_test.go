@@ -14,6 +14,8 @@ const (
 	fnResultSrc = "testdata/fnresult/src"
 	fnResultMod = "example.com/fnresult"
 	fnResultGen = "go/p/p.gen.go"
+	fnParamsSrc = "testdata/fnparams/src"
+	fnParamsMod = "example.com/fnparams"
 )
 
 // fnResultDecls parses the fixture's generated Go and returns its package-level functions by name.
@@ -67,6 +69,15 @@ func TestPublicResultIgnoresClass(t *testing.T) {
 			if typ != "int64" {
 				t.Errorf("%s's parameter %d is %s, want int64 (DECISIONS 530, 644)", c.g, i, typ)
 			}
+		}
+	}
+	// A Duration parameter is its milliseconds and an optional UInt8 its int64 value beside its presence, in a file no time otherwise imports (CONFORMANCE.md §2.3).
+	params := fnResultDecls(t, projectFiles(t, fnParamsSrc))
+	for _, c := range []struct{ name, want string }{{"H", "int64"}, {"K", "int64,int64,bool"}} {
+		if fn := params[c.name]; fn == nil {
+			t.Errorf("fnparams lacks %s", c.name)
+		} else if got := strings.Join(fieldTypes(fn.Type.Params), ","); got != c.want {
+			t.Errorf("%s takes %s, want %s (DECISIONS 644)", c.name, got, c.want)
 		}
 	}
 }
@@ -139,6 +150,50 @@ func TestPublicResultRuns(t *testing.T) {
 	files := projectFiles(t, fnResultSrc)
 	files["go.mod"] = []byte("module " + fnResultMod + "\n\ngo " + goVersion(t) + "\n")
 	text := strings.NewReplacer("MOD", fnResultMod, "CODE_RANGE", string(eRange), "CODE_WIDTH", string(eWidth)).Replace(fnResultRuns)
+	src, err := format.Source([]byte(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	files["go/p/runs_test.go"] = src
+	if out, err := goTest(t, files); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+}
+
+// fnParamsRuns drives the split fns of fnparams at their pure parameter types (CONFORMANCE.md §2.3; DECISIONS 644).
+const fnParamsRuns = `package p
+
+import (
+	"testing"
+
+	"MOD/go/p/rt"
+)
+
+func TestPureParameters(t *testing.T) {
+	var h, k uint8 = H(2000), K(0, 5, true)
+	if h != 2 || H(1000) != 1 || k != 5 || K(0, 0, false) != 3 {
+		t.Errorf("H %d, K %d", h, k)
+	}
+	code := func() (code string) {
+		defer func() {
+			if r := recover(); r != nil {
+				code = r.(*rt.EvalError).Code
+			}
+		}()
+		K(0, 256, true)
+		return ""
+	}()
+	if code != "CODE_WIDTH" {
+		t.Errorf("K(0, 256, true): %q, want %q", code, "CODE_WIDTH")
+	}
+}
+`
+
+// CODEGEN.md §5.10, CONFORMANCE.md §2.3, §7.2, DECISIONS 644 (D-FNRESULT): a split fn with a Duration or optional sized parameter, in a file that uses no time otherwise, is gofmt- and vet-clean (no unused import), its vectors pass, and its public function takes the milliseconds and the int64 value as they are.
+func TestPublicPureParamsRun(t *testing.T) {
+	files := projectFiles(t, fnParamsSrc)
+	files["go.mod"] = []byte("module " + fnParamsMod + "\n\ngo " + goVersion(t) + "\n")
+	text := strings.NewReplacer("MOD", fnParamsMod, "CODE_WIDTH", string(eWidth)).Replace(fnParamsRuns)
 	src, err := format.Source([]byte(text))
 	if err != nil {
 		t.Fatal(err)

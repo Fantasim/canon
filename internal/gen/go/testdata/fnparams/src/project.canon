@@ -1,0 +1,9 @@
+project fnparams {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+  go_module {
+    out: "example.com/fnparams"
+  }
+}

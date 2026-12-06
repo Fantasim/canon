@@ -290,10 +290,12 @@ func (t *tr) callFn(x *ir.CallFn, b *lines) string {
 
 // calleeName is the function a translated body calls for a translated package fn: its pure one, which computes at the pure types, apart from its public one when ir.PublicApart splits them (CONFORMANCE.md §2.2; CODEGEN.md §5.10; DECISIONS 644 (D-FNRESULT)).
 func (g *gen) calleeName(fn *ir.ExportFn) string {
-	if plan := g.names.Pure(fn); plan != nil {
-		return plan.Pure
+	plan := g.names.Pure(fn)
+	if plan == nil {
+		g.failf(ErrMalformed, noPlanCallFormat, fn.Name, g.at)
+		return nilLit
 	}
-	return g.names.MethodSlot(fn).Getter
+	return plan.Pure
 }
 
 // lookupKey is the key a package lookup of a ref result returns: read off its entry when the lookup resolves it, as a derived key getter does (CODEGEN.md §5.8, §5.10).
