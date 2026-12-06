@@ -46,6 +46,9 @@ func (r *run) ordered(out *BuildResult, outputs []*output, locks []*lockOut) []c
 		case written:
 			changes = append(changes, change{abs: o.Abs, display: o.Path, data: o.Content, old: o.old, existed: o.existed, respell: o.respell})
 		}
+		if !o.remove {
+			o.SHA256 = sumHex(o.Content)
+		}
 		out.Outputs = append(out.Outputs, o.Output)
 	}
 	for _, l := range locks {

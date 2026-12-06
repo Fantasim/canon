@@ -37,6 +37,7 @@ type Output struct {
 	Package string
 	Status  Status
 	Content []byte
+	SHA256  string // lowercase hex SHA-256 of Content; empty for a removal (D-OUTSHA)
 }
 
 // Lock is the canon.lock of one selected package after the build (LOCK.md §5).
@@ -283,24 +284,38 @@ func (r *run) outputs(p *ir.Package, e *ir.Emit, files []ir.File) ([]*output, er
 	return out, nil
 }
 
-// emitSpan locates the out entry e writes, in p's first emit of e's target, the one stage E
-// reads: the copy's own entry of a list out (DECISIONS 229); no location when there is none.
+// emitSpan locates the out entry e writes, walking p's emit declarations of its target in source order, each consuming its own entries (CODEGEN.md §2.4).
 func (r *run) emitSpan(p *ir.Package, e *ir.Emit) source.Span {
 	i := slices.IndexFunc(r.cps, func(cp *check.Package) bool { return cp.Path == p.Name })
 	if i < 0 {
 		return source.Span{}
 	}
+	k := copyIndex(p, e)
 	for _, f := range r.cps[i].Files {
 		for _, d := range f.Decls {
-			if ed, ok := d.(*syntax.EmitDecl); ok && ed.Target != nil && ed.Target.Name == targetWords[e.Target] && ed.Options != nil {
-				return f.Span(outOption(ed, copyIndex(p, e)))
+			ed, ok := d.(*syntax.EmitDecl)
+			if !ok || ed.Target == nil || ed.Target.Name != targetWords[e.Target] || ed.Options == nil {
+				continue
 			}
+			n := outEntries(ed)
+			if k < n {
+				return f.Span(outOption(ed, k))
+			}
+			k -= n
 		}
 	}
 	return source.Span{}
 }
 
-// copyIndex is the entry of its emit's out list e writes, its copies being p's emits of its target in list order (CODEGEN.md §2.1).
+// outEntries is the number of copies an emit declaration writes: the entries of a list out, else one.
+func outEntries(ed *syntax.EmitDecl) int {
+	if list, isList := check.EmitOption(ed, check.OptOut).(*syntax.ListLit); isList {
+		return len(list.Elems)
+	}
+	return 1
+}
+
+// copyIndex is the position of e among p's emits of its target in list order (CODEGEN.md §2.1).
 func copyIndex(p *ir.Package, e *ir.Emit) int {
 	n := 0
 	for _, o := range p.Emits {
