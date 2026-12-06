@@ -183,7 +183,7 @@ func (g *gen) tableDecoder(v *ir.Value, name, label string) string {
 	rec := g.recordOf(g.tableElem(v))
 	g.use(canonTableName, canonFreezeName)
 	row := g.rowType(rec, idName(rec))
-	finds, readers := g.finders(rec, row)
+	finds, readers := g.finders(rec, row, nil)
 	ret := fmt.Sprintf(tableTypeFormat, idName(rec), row) + finds
 	g.add(fmt.Sprintf(tableDecoderFormat, name, ret, ir.TSEffective(v.TS, v.Name)+schemaSuffix, quote(label), g.rowsRead(v, label, g.rowRead(rec, row)), idProp, readers))
 	return ret
@@ -194,7 +194,7 @@ func (g *gen) keyedDecoder(v *ir.Value, name, label string) string {
 	rec := g.recordOf(g.elem(v.Type).Named)
 	key := g.keyField(v.Type, rec)
 	g.use(canonTableName, canonFreezeName)
-	finds, readers := g.finders(rec, g.named(rec))
+	finds, readers := g.finders(rec, g.named(rec), nil)
 	ret := fmt.Sprintf(tableTypeFormat, g.tsType(key.Type, key.BigInt), g.named(rec)) + finds
 	g.add(fmt.Sprintf(tableDecoderFormat, name, ret, ir.TSEffective(v.TS, v.Name)+schemaSuffix, quote(label), g.rowsRead(v, label, g.decClass(rec, lambdaRaw, lambdaPath)), fieldProp(key), readers))
 	return ret

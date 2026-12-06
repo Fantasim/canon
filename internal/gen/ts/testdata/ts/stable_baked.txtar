@@ -134,8 +134,8 @@ export interface Status {
 export const Status_CodeMin: number = 1;
 
 /** The statuses. */
-export const statuses: CanonTable<StatusId, CanonRow<Status, StatusId>> & { findByCode(code: number): CanonRow<Status, StatusId> | null; findByTag(tag: string): CanonRow<Status, StatusId> | null } = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Status, StatusId>>(($r) => [
+export const statuses: CanonTable<StatusId, CanonRow<Status, StatusId>> & { findByCode(code: number): CanonRow<Status, StatusId> | null; findByTag(tag: string): CanonRow<Status, StatusId> | null } = /*#__PURE__*/ (($t) => /*#__PURE__*/ Object.freeze({ ...$t, findByCode: ($code: number): CanonRow<Status, StatusId> | null => { const $id = statusIdFromCode($code); return $id === null ? null : $t.find($id); } }))(/*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Status, StatusId>>(($r) => [
   $r({ id: "open", retired: false, code: 1, tag: "OPEN", label: "Open" }),
   $r({ id: "closed", retired: false, code: 2, tag: "CLOSED", label: "Closed" }),
   $r({ id: "stale", retired: true, code: 7, tag: "STALE", label: "Stale" }),
-])), ($e) => $e.id, { findByCode: "code", findByTag: "tag" });
+])), ($e) => $e.id, { findByTag: "tag" }));

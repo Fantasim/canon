@@ -275,33 +275,33 @@ export interface Holder {
 }
 
 /** The badges. */
-export const badges: CanonTable<BadgeId, CanonRow<Badge, BadgeId>> & { findByCode(code: number): CanonRow<Badge, BadgeId> | null } = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Badge, BadgeId>>(($r) => [
+export const badges: CanonTable<BadgeId, CanonRow<Badge, BadgeId>> & { findByCode(code: number): CanonRow<Badge, BadgeId> | null } = /*#__PURE__*/ (($t) => /*#__PURE__*/ Object.freeze({ ...$t, findByCode: ($code: number): CanonRow<Badge, BadgeId> | null => { const $id = badgeIdFromCode($code); return $id === null ? null : $t.find($id); } }))(/*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Badge, BadgeId>>(($r) => [
   $r({ id: "bronze", retired: false, code: 4 }),
   $r({ id: "silver", retired: true, code: 5 }),
   $r({ id: "gold", retired: false, code: 6 }),
-])), ($e) => $e.id, { findByCode: "code" });
+])), ($e) => $e.id));
 
 /** The ranks. */
-export const ranks: CanonTable<RankId, CanonRow<Rank, RankId>> & { findByCode(code: number): CanonRow<Rank, RankId> | null } = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Rank, RankId>>(($r) => [
+export const ranks: CanonTable<RankId, CanonRow<Rank, RankId>> & { findByCode(code: number): CanonRow<Rank, RankId> | null } = /*#__PURE__*/ (($t) => /*#__PURE__*/ Object.freeze({ ...$t, findByCode: ($code: number): CanonRow<Rank, RankId> | null => { const $id = rankIdFromCode($code); return $id === null ? null : $t.find($id); } }))(/*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Rank, RankId>>(($r) => [
   $r({ id: "high", retired: false, code: 9 }),
   $r({ id: "low", retired: false, code: -3 }),
   $r({ id: "mid", retired: false, code: 2 }),
-])), ($e) => $e.id, { findByCode: "code" });
+])), ($e) => $e.id));
 
 /** The zones. */
-export const zones: CanonTable<ZoneId, CanonRow<Zone, ZoneId>> & { findByCode(code: number): CanonRow<Zone, ZoneId> | null } = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Zone, ZoneId>>(($r) => [
+export const zones: CanonTable<ZoneId, CanonRow<Zone, ZoneId>> & { findByCode(code: number): CanonRow<Zone, ZoneId> | null } = /*#__PURE__*/ (($t) => /*#__PURE__*/ Object.freeze({ ...$t, findByCode: ($code: number): CanonRow<Zone, ZoneId> | null => { const $id = zoneIdFromCode($code); return $id === null ? null : $t.find($id); } }))(/*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Zone, ZoneId>>(($r) => [
   $r({ id: "north", retired: false, code: 1000 }),
   $r({ id: "south", retired: false, code: 1 }),
-])), ($e) => $e.id, { findByCode: "code" });
+])), ($e) => $e.id));
 
 /** The huges. */
-export const huges: CanonTable<HugeId, CanonRow<Huge, HugeId>> & { findByCode(code: bigint): CanonRow<Huge, HugeId> | null } = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Huge, HugeId>>(($r) => [
+export const huges: CanonTable<HugeId, CanonRow<Huge, HugeId>> & { findByCode(code: bigint): CanonRow<Huge, HugeId> | null } = /*#__PURE__*/ (($t) => /*#__PURE__*/ Object.freeze({ ...$t, findByCode: ($code: bigint): CanonRow<Huge, HugeId> | null => { const $id = hugeIdFromCode($code); return $id === null ? null : $t.find($id); } }))(/*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Huge, HugeId>>(($r) => [
   $r({ id: "far", retired: false, code: 9007199254740993n }),
   $r({ id: "near", retired: false, code: 1n }),
-])), ($e) => $e.id, { findByCode: "code" });
+])), ($e) => $e.id));
 
 /** No voids. */
-export const voids: CanonTable<VoidId, CanonRow<Void, VoidId>> & { findByCode(code: number): CanonRow<Void, VoidId> | null } = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze<ReadonlyArray<CanonRow<Void, VoidId>>>([]), ($e) => $e.id, { findByCode: "code" });
+export const voids: CanonTable<VoidId, CanonRow<Void, VoidId>> & { findByCode(code: number): CanonRow<Void, VoidId> | null } = /*#__PURE__*/ (($t) => /*#__PURE__*/ Object.freeze({ ...$t, findByCode: ($code: number): CanonRow<Void, VoidId> | null => { const $id = voidIdFromCode($code); return $id === null ? null : $t.find($id); } }))(/*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze<ReadonlyArray<CanonRow<Void, VoidId>>>([]), ($e) => $e.id));
 
 /** The holder. */
 export const holder: Holder = /*#__PURE__*/ canonFreeze<Holder>({ badge: "gold", ranks: ["low", "high"], byZone: /*#__PURE__*/ new CanonMap<ZoneId, number>(/*#__PURE__*/ canonList<readonly [ZoneId, number]>(($r) => [$r(["north", 1])])) });

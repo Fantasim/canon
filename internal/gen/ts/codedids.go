@@ -87,14 +87,23 @@ func retiredKeys(set *ir.IDSet) []string {
 	return out
 }
 
-// codeBig reports a coded table's code field, its record's @stable integer field, carrying @ts(bigint): every code is then a bigint (CODEGEN.md §5.3).
+// codeBig reports a coded table's code field carrying @ts(bigint): every code is then a bigint (CODEGEN.md §5.3).
 func codeBig(elem ir.Type) bool {
-	rec, ok := elem.(*ir.Record)
-	if !ok {
-		return false
+	rec, _ := elem.(*ir.Record)
+	f := codeField(rec)
+	return f != nil && f.BigInt
+}
+
+// codeField is the code field of a coded table's record rec, its @stable integer field (types.CodeField); nil for none.
+func codeField(rec *ir.Record) *ir.Field {
+	if rec == nil {
+		return nil
 	}
 	i := slices.IndexFunc(rec.Fields, func(f *ir.Field) bool { return f.Stable && f.Type.Kind == types.Int })
-	return i >= 0 && rec.Fields[i].BigInt
+	if i < 0 {
+		return nil
+	}
+	return rec.Fields[i]
 }
 
 // codedMembers is the Members table of the coded id a ref t targets, imported when another package's: a decoder checks a key against it (CODEGEN.md §5.3, §5.13).

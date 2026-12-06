@@ -258,11 +258,11 @@ export const upgradeSteps: CanonTable<number, UpgradeStep> = /*#__PURE__*/ canon
 ])), ($e) => $e.level);
 
 /** The gear tiers; a tier is written by its key in text, never by its code. */
-export const tiers: CanonTable<TierId, CanonRow<Tier, TierId>> & { findByCode(code: number): CanonRow<Tier, TierId> | null } = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Tier, TierId>>(($r) => [
+export const tiers: CanonTable<TierId, CanonRow<Tier, TierId>> & { findByCode(code: number): CanonRow<Tier, TierId> | null } = /*#__PURE__*/ (($t) => /*#__PURE__*/ Object.freeze({ ...$t, findByCode: ($code: number): CanonRow<Tier, TierId> | null => { const $id = tierIdFromCode($code); return $id === null ? null : $t.find($id); } }))(/*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Tier, TierId>>(($r) => [
   $r({ id: "bronze", retired: false, code: 1, title: "Bronze" }),
   $r({ id: "silver", retired: false, code: 2, title: "Silver" }),
   $r({ id: "gold", retired: false, code: 7, title: "Gold" }),
-])), ($e) => $e.id, { findByCode: "code" });
+])), ($e) => $e.id));
 
 function keyAt_upgradeSteps_weapon($k: number): number {
   const $e = upgradeSteps.find($k);

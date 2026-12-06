@@ -231,6 +231,7 @@ const (
 	freezeBareFormat       = pureCall + "%s(%s)"
 	frozenConstFormat      = "const %[1]s: %[2]s = " + pureCall + "%[3]s<%[2]s>(%[4]s);\n"
 	tableFormat            = "export const %[1]s: CanonTable<%[2]s, %[3]s>%[6]s = " + pureCall + "canonTable(%[4]s, ($e) => $e.%[5]s%[7]s);\n"
+	codedTableFormat       = "export const %[1]s: CanonTable<%[2]s, %[3]s>%[6]s = " + pureCall + "(($t) => " + pureCall + "Object.freeze({ ...$t, %[8]s: ($code: %[9]s): %[3]s | null => { const $id = %[10]s($code); return $id === null ? null : $t.find($id); } }))(" + pureCall + "canonTable(%[4]s, ($e) => $e.%[5]s%[7]s));\n"
 	findSigFormat          = "%s(%s: %s): %s | null"
 	findReadFormat         = "%s: %s"
 	findersTypeFormat      = " & { %s }"

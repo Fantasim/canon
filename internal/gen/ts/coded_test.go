@@ -27,6 +27,7 @@ const (
 	codesName     = "Codes"
 	fromCodeName  = "FromCode"
 	keysOf        = "Object.keys("
+	badgesDecl    = "\nexport const badges: "
 )
 
 var (
@@ -173,6 +174,28 @@ func TestCodedIdTypeErrors(t *testing.T) {
 			case p.code != "" && (err == nil || !strings.Contains(out, p.code)):
 				t.Errorf("%s %s %q: err %v, want %s\n%s", c.Name, p.kase, p.body, err, p.code, out)
 			}
+		}
+	}
+}
+
+// codedFinds are the baked and embedded cases, and what their badges container's line must and must not hold.
+var codedFinds = []struct{ kase, holds, lacks string }{
+	{"coded_baked", "badgeIdFromCode($code)", "findByCode: \"code\""},
+	{"coded_embedded", "badgeIdFromCode($code)", "findByCode: \"code\""},
+}
+
+// TestCodedFindByHasNoIndex proves CODEGEN.md §5.9 (DECISIONS 619): a baked or embedded coded table's findBy<code> is null when <id>FromCode(code) is null, else find of that id, with no index of its own: canonTable gets no lookup for the code field (the drivers check its answers).
+func TestCodedFindByHasNoIndex(t *testing.T) {
+	outs := codedOutputs(t)
+	for _, c := range codedFinds {
+		var item string
+		for _, o := range outs[c.kase] {
+			if _, rest, ok := strings.Cut(string(o.Content), badgesDecl); ok {
+				item, _, _ = strings.Cut(rest, itemSep)
+			}
+		}
+		if !strings.Contains(item, c.holds) || strings.Contains(item, c.lacks) {
+			t.Errorf("%s: badges is %q, want %q and no %q", c.kase, item, c.holds, c.lacks)
 		}
 	}
 }

@@ -83,7 +83,11 @@ func (g *gen) tableValue(name string, v *ir.Value) string {
 	for i, r := range tab.Entries {
 		rows[i] = g.rowLit(rec, r)
 	}
-	return g.tableDecl(name, tableShape{elem: g.rowType(rec, idName(rec)), key: idName(rec), prop: idProp, rec: rec}, rows)
+	t := tableShape{elem: g.rowType(rec, idName(rec)), key: idName(rec), prop: idProp, rec: rec}
+	if v.Type.Coded != nil {
+		t.coded = codeField(rec)
+	}
+	return g.tableDecl(name, t, rows)
 }
 
 // keyedValue is a keyed list: its rows in order, found by the key field.
@@ -98,17 +102,23 @@ func (g *gen) keyedValue(name string, v *ir.Value) string {
 	return g.tableDecl(name, tableShape{elem: g.named(rec), key: g.tsType(key.Type, key.BigInt), prop: fieldProp(key), rec: rec}, rows)
 }
 
-// tableShape is what a container's declaration needs: its element type (a row type for a table), its key type, the property holding the key, and the record whose @stable fields it finds by.
+// tableShape is what a container's declaration needs: its element type (a row type for a table), its key type, the property holding the key, the record whose @stable fields it finds by, and a coded table's code field.
 type tableShape struct {
 	elem, key, prop string
 	rec             *ir.Record
+	coded           *ir.Field
 }
 
-// tableDecl is `export const name: CanonTable<K, T> & { findBy<F>(v): T | null } = canonTable(canonFreeze(canonList<T>(($r) => [$r(row), ...])), (e) => e.key, { findBy<F>: (e) => e.f });`, the lookups only for a record with @stable fields (CODEGEN.md §5.9).
+// tableDecl is `export const name: CanonTable<K, T> & { findBy<F>(v): T | null } = canonTable(canonFreeze(canonList<T>(($r) => [$r(row), ...])), (e) => e.key, { findBy<F>: (e) => e.f });`, the lookups only for a record with @stable fields; a coded table's findBy<code> is added around canonTable's result and finds the row of <id>FromCode(code), with no index of its own (CODEGEN.md §5.9).
 func (g *gen) tableDecl(name string, t tableShape, rows []string) string {
 	g.helper(canonTableName)
-	finds, readers := g.finders(t.rec, t.elem)
-	return fmt.Sprintf(tableFormat, name, t.key, t.elem, g.frozenArray(t.elem, rows, true, blockArray), t.prop, finds, readers)
+	finds, readers := g.finders(t.rec, t.elem, t.coded)
+	array := g.frozenArray(t.elem, rows, true, blockArray)
+	if t.coded == nil {
+		return fmt.Sprintf(tableFormat, name, t.key, t.elem, array, t.prop, finds, readers)
+	}
+	code := g.tsType(t.coded.Type, t.coded.BigInt)
+	return fmt.Sprintf(codedTableFormat, name, t.key, t.elem, array, t.prop, finds, readers, ir.TSFinderName(t.coded), code, ir.TSFromCodeName(t.key))
 }
 
 // keyField is the key field of a keyed list's element record.

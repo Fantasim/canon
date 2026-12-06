@@ -142,10 +142,10 @@ export const Item_TheCodeLenMin: number = 1;
 export const Item_SerialMin: bigint = 0n;
 
 /** Items. */
-export const items: CanonTable<ItemId, CanonRow<Item, ItemId>> & { findByCode(code: string): CanonRow<Item, ItemId> | null; findBySerial(serial: bigint): CanonRow<Item, ItemId> | null } = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Item, ItemId>>(($r) => [
+export const items: CanonTable<ItemId, CanonRow<Item, ItemId>> & { findByCode(code: string): CanonRow<Item, ItemId> | null; findBySerial(serial: bigint): CanonRow<Item, ItemId> | null } = /*#__PURE__*/ (($t) => /*#__PURE__*/ Object.freeze({ ...$t, findBySerial: ($code: bigint): CanonRow<Item, ItemId> | null => { const $id = itemIdFromCode($code); return $id === null ? null : $t.find($id); } }))(/*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<CanonRow<Item, ItemId>>(($r) => [
   $r({ id: "a", retired: false, name: "a", theCode: "c1", serial: 9007199254740993n }),
   $r({ id: "b", retired: false, name: "b", theCode: "c2", serial: 5n }),
-])), ($e) => $e.id, { findByCode: "theCode", findBySerial: "serial" });
+])), ($e) => $e.id, { findByCode: "theCode" }));
 
 /** Listed. */
 export const listed: CanonTable<string, Item> & { findByCode(code: string): Item | null; findBySerial(serial: bigint): Item | null } = /*#__PURE__*/ canonTable(/*#__PURE__*/ canonFreeze(/*#__PURE__*/ canonList<Item>(($r) => [
