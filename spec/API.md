@@ -2076,6 +2076,7 @@ type VersionInfo struct {
     Compiler    string   // semver, "0.4.0"
     Languages   []string // supported language versions, ascending: ["0.2"]
     Fingerprint string   // "canon-fp v2"
+    Binary      string   // "canon-bin/1": the binary data format (BINARY.md)
     ViewModel   string   // "canon-vm/1"
     Lock        string   // "canon.lock v1"
     Commit      string   // VCS revision of the compiler build, "" if unknown

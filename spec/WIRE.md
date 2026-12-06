@@ -1316,6 +1316,10 @@ list <sha256> <directory>          every directory listing consulted, sorted by 
 - A change of layout only (whitespace, §7.4) does not: loaders do not depend on it. It still
   changes the goldens.
 - The manifest has its own version line (`canon-manifest v1`).
+- The binary form of the data wire, the `<value>.cbin` files of §8.6, has its own version,
+  `canon-bin/1`, in its header (BINARY.md §10). A change that changes the bytes of an unchanged
+  shape bumps that version, and a reader refuses a version it was not built for. A change here that
+  changes what a data-wire value means (not only its JSON spelling) changes BINARY.md too.
 
 ---
 

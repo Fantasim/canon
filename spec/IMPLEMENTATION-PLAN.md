@@ -885,6 +885,34 @@ type LoadInputs any                                  // what a LoadMemo recorded
 
 ---
 
+### 4.9 The bit plan — `internal/binwire/plan.go`
+
+The bit area of a record or a case (BINARY.md §4.5) is one plan the encoder, the decoder and the three generated
+readers share (ADR-0028 §3, adjudications A19, C17). Owner IR; frozen since BIN-ENCODE, before any reader unit; a
+change follows §4's review rule with the owners of GO, CPP, TS, VM and API.
+
+```go
+package binwire
+
+type Slot struct {
+    Field    *ir.Field    // nil for a stored function
+    Fn       *ir.ExportFn // nil for a field
+    Presence int          // bit index, -1 when not optional
+    Value    int          // bit index, -1 when the type (outer ? removed) is not Bool
+}
+
+// Slots: non-input fields in declaration order, then stored fns without parameters in order.
+type Plan struct {
+    Bits  int
+    Slots []Slot
+}
+
+func PlanOf(fields []*ir.Field, fns []*ir.ExportFn) *Plan
+```
+
+Bits are given slot by slot, a presence bit before a value bit; no consumer counts them again. `TestPlanShape` pins
+the shape.
+
 ## 5. Owners and order of work
 
 ### 5.1 Agents
@@ -1460,6 +1488,7 @@ Not part of v0.1 (DECISIONS 188).
 | language | `MAJOR.MINOR` in `project.canon` (`canon: "0.2"`) | A compiler lists the versions it reads and refuses every other with `E1001`: `retired` for a version whose meaning changed, else `newer` (SPEC §3.1). While the major is 0, each minor may break the previous one and a compiler supports only the minors it lists (compiler 0.4: 0.2 only, DECISIONS 568). |
 | compiler | semver `0.x.y` | Printed by `canon version`. A new language minor is a new compiler minor. |
 | fingerprint | `canon-fp v2` (FINGERPRINT.md) | Changing the algorithm is a new compiler major, or a new minor while the major is 0 (compiler 0.5: `canon-fp v2`, DECISIONS 621). |
+| binary data | `canon-bin/N`, the u32 at offset 8 of every `<value>.cbin` (BINARY.md §10); now `canon-bin/1` | A change to the bytes of an unchanged shape bumps `N`; a compiler writes one version and its readers refuse every other, before the schema. |
 | view model | `canon-vm/N` in `$schema` | A breaking change bumps `N`; the studio refuses a version it does not know. |
 | lock | `# canon.lock v1` header (LOCK.md) | A new format is read by the next compiler and rewritten by `build`. |
 | runtime helpers | C++ `namespace canon { inline namespace rt_v1_<stamp> }` (CODEGEN.md §7.4); Go `rt` package with `const Version = 1`; TS header comment | Any change to the C++ runtime's text changes its stamp; two stamps link into one binary and never meet in one translation unit; a change to the guards or the check is `rt_v2`. |
@@ -1605,6 +1634,7 @@ The module layout keeps packages inside the limits; each owner plans files per c
 | `check` | one file per concern: scopes and resolution, contextual names, brace-literal classification, expressions by operator family, calls, flow narrowing, refs, dependent types, views, translations, layers |
 | `eval`, `eval/std` | the interpreter by construct; the stdlib by receiver (`seq.go`, `keyed.go`, `map.go`, `string.go`, `math.go`, `graph.go`, `sort.go`) and `format.go` (canonical text, format specs) |
 | `wire` | decoding by kind (`decode_scalar.go`, `decode_record.go`, `decode_variant.go`, `decode_pairs.go`), `encode.go`, `float.go` (ECMAScript number text) |
+| `binwire` | `constants.go`, `errors.go`, `prim.go` (varints, bit sets, CRC-32C), `plan.go`, the encoder by construct (`encode.go`, `record.go`, `collections.go`, `refs.go`, `member.go`, `fns.go`, `file.go`), `limits.go`, `marker.go`, `head.go` (`HeadSchema`), the checked decoder (`decode.go`, `decode_head.go`, `decode_chunk.go`, `decode_value.go`), `refusal.go`, `site.go`, `verdict.go`, `dump.go` (`DumpValue`, `DumpNode`), `document.go`, `listing.go` (BINARY.md; ADR-0028 §3, §9) |
 | `gen/go`, `gen/cpp`, `gen/ts` | one file per construct of CODEGEN.md §5. The runtime helper texts are **data, not Go**: `runtime/rt.go.txt`, `runtime/canon_runtime.h.txt`, `runtime/canon_runtime_json.h.txt`, `runtime/canon_runtime.ts.txt`, embedded with `//go:embed` and written out under their real names (`rt/rt.go`, …). No `.go` file of the compiler module holds them, so `go vet`, `go build` and the auditor never see them and no exemption exists (DECISIONS 26); the goldens pin their bytes, and `diag-check` their (code, text) pairs (ERRORS.md §1.6) |
 | `api` | `doc.go` (the package comment), `project.go` (kept as `canon.go` until the documents linking it are next edited, DECISIONS 68: options, FS, project, open and close, packages, revisions, overlays), `findings.go`, `value.go`, `graph.go` (API.md §5.6), `ops.go`, `edit.go`, `evaluate.go`, `watch.go`, `build.go` (build and test, and the helpers `Format`, `FormatJSONSource` and `Version` of API.md §14), `errors.go`, `constants.go` (the enum types with their values, DECISIONS 69, and the unexported texts), `example_test.go` and the `example_<concern>_test.go` files beside it: the frozen contract `api/canon.go` (a single file of over a thousand lines; its package comment is already in `api/doc.go`) is split this way in M0, with no API change but one: the sentinel `ErrSyntax` that `*SyntaxError` wraps (API.md §15) is added to `api/errors.go`. The split lands with the example test and the first `cmd/canon` path that reaches the API, which use `ErrSyntax` and the stubs: added earlier, the sentinel alone would be an exported name no other package uses, and a test alone would make the auditor's `deadcode -test` report every stub unreachable |
 
