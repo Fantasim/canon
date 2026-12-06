@@ -259,12 +259,16 @@ func (pl *GoNamePlan) declareMethods(goType, origin string, item any, methods []
 	}
 }
 
-// declareIDEnums declares the id type of every public table value, emitted or not (decision 124): in baked mode an enum with its members, Parse and String; in data and types mode a string, declared once per name, so tables whose id types are named alike share it (CODEGEN.md §5.3, DECISIONS 348). It returns the string id types it declared.
+// declareIDEnums declares the id type of every public table value, emitted or not (decision 124): in baked mode an enum with its members, Parse and String; in data and types mode a string, declared once per name, so tables whose id types are named alike share it (CODEGEN.md §5.3, DECISIONS 348); a coded table's in every mode (declareCodedID). It returns the string id types it declared.
 func (pl *GoNamePlan) declareIDEnums(top *nameScope) map[string]bool {
 	strs := map[string]bool{}
 	for _, v := range pl.p.Values {
 		rec := tableRecord(v)
 		if rec == nil {
+			continue
+		}
+		if v.Type.Coded != nil { // its own keys in every mode, never a shared string (DECISIONS 619)
+			pl.declareCodedID(top, v, rec)
 			continue
 		}
 		name := pl.IDTypeName(rec)

@@ -1,0 +1,39 @@
+DECISIONS 348, 619: a coded id enumerates its own table's keys in every mode, so two coded tables of one record collide in data mode too, E8005 `idType` at the later table, in each target (a table without a code would share one string id type).
+-- a/a.canon --
+package a
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The first tiers.
+let first: stable table Tier = {
+  one { code: 1 }
+}
+
+/// The second tiers.
+let second: stable table Tier = {
+  two { code: 2 }
+}
+
+emit go { out: "@features/a/go", package: "a", mode: data }
+emit cpp { out: "@features/a/cpp", namespace: "a", mode: data }
+emit ts { out: "@features/a/a.ts", mode: data }
+emit json { out: "out/" }
+-- a.first.json --
+{ "one": { "code": 1 } }
+-- a.second.json --
+{ "two": { "code": 2 } }
+-- findings.txt --
+error[E8005]  a/a.canon:15:5
+  cpp: TierId is generated for both a.first and a.second; hold one of them in a keyed list
+
+error[E8005]  a/a.canon:15:5
+  go: TierID is generated for both a.first and a.second; hold one of them in a keyed list
+
+error[E8005]  a/a.canon:15:5
+  ts: TierId is generated for both a.first and a.second; hold one of them in a keyed list
+
+3 errors, 0 warnings in 1 package (…)

@@ -22,11 +22,12 @@ type CppVector struct {
 	Struct, Table string
 }
 
-// CppEnumHelpers are an enum's k<E>Members, k<E>LiveMembers (DECISIONS 395), <E>FromWire and, with @codes, <E>FromCode; a closed @codes enum's detail::k<E>Codes and detail::k<E>CodeOrdinals (not when its codes are dense) and detail::<E>Ordinal; the .gen.cpp's detail::k<E>Names, k<E>Wires (only when a wire differs from its name, always for an id enum) and k<E>ByWire and k<E>Retired (the retired flags in declaration order, IsRetired's table) of a closed enum, a kind enum and an id enum; an opened enum's detail::k<E>Wires, k<E>WireNames (only when a name differs from its wire), k<E>Retired (flags parallel to k<E>Wires) and, with @codes, k<E>WireCodes, k<E>Codes (ascending) and k<E>CodeAt (the place in k<E>Wires of each of those codes) (CODEGEN.md §5.2, DECISIONS 383, 395, 430).
+// CppEnumHelpers are an enum's k<E>Members, k<E>LiveMembers (DECISIONS 395), <E>FromWire and, with @codes, <E>FromCode; a closed @codes enum's or coded id's detail::k<E>Codes and detail::k<E>CodeOrdinals (search), detail::k<E>CodeSlots (direct), detail::<E>Ordinal and detail::<E>OrdinalOfCode (DECISIONS 620); the .gen.cpp's detail::k<E>Names, k<E>Wires (only when a wire differs from its name, always for an id enum) and k<E>ByWire and k<E>Retired (the retired flags in declaration order, IsRetired's table) of a closed enum, a kind enum and an id enum; an opened enum's detail::k<E>Wires, k<E>WireNames (only when a name differs from its wire), k<E>Retired (flags parallel to k<E>Wires) and, with @codes, k<E>WireCodes, k<E>Codes (ascending) and k<E>CodeAt (the place in k<E>Wires of each of those codes) (CODEGEN.md §5.2, DECISIONS 383, 395, 430).
 type CppEnumHelpers struct {
 	Members, LiveMembers         string
 	FromWire, FromCode           string
 	Codes, CodeOrdinals, Ordinal string
+	CodeSlots, OrdinalOfCode     string
 	Wires, WireNames, WireCodes  string
 	Names, ByWire, Retired       string
 	CodeAt                       string
@@ -116,7 +117,7 @@ func (pl *CppNamePlan) EnumHelpers(enum string) CppEnumHelpers {
 		Codes: cppConstPrefix + enum + cppCodes, CodeOrdinals: cppConstPrefix + enum + cppCodeOrdinals, Ordinal: enum + cppOrdinal,
 		Wires: cppConstPrefix + enum + cppWires, WireNames: cppConstPrefix + enum + cppWireNames, WireCodes: cppConstPrefix + enum + cppWireCodes,
 		Names: cppConstPrefix + enum + cppNames, ByWire: cppConstPrefix + enum + cppByWire, Retired: cppConstPrefix + enum + GoRetired,
-		CodeAt: cppConstPrefix + enum + cppCodeAt,
+		CodeAt: cppConstPrefix + enum + cppCodeAt, CodeSlots: cppConstPrefix + enum + cppCodeSlots, OrdinalOfCode: enum + cppOrdinalOfCode,
 	}
 }
 
@@ -137,14 +138,17 @@ func (pl *CppNamePlan) declareWireTables(detail *nameScope) {
 	}
 }
 
-// declareOrdinals declares, in detail, each closed @codes enum's <E>Ordinal, which the header defines, and, unless its codes are dense, its k<E>Codes and k<E>CodeOrdinals (CODEGEN.md §5.2, §7.1; DECISIONS 383, 430).
+// declareOrdinals declares, in detail, each closed @codes enum's <E>Ordinal and <E>OrdinalOfCode, which the header defines, unless its codes are dense its k<E>Codes and k<E>CodeOrdinals, and its k<E>CodeSlots when CodeIndexOf picks direct (CODEGEN.md §5.2, §7.1; DECISIONS 383, 430, 620).
 func (pl *CppNamePlan) declareOrdinals(detail *nameScope) {
 	for _, t := range pl.p.Types {
 		if e, ok := t.(*Enum); ok && e.Codes != nil && !OpenEnum(pl.p, pl.e, e) {
 			h := pl.EnumHelpers(pl.TypeName(e))
-			names := []string{h.Ordinal}
+			names := []string{h.Ordinal, h.OrdinalOfCode}
 			if _, dense := DenseCodes(e); !dense {
 				names = append(names, h.Codes, h.CodeOrdinals)
+			}
+			if CodeIndexOf(enumCodes(e)).Kind == CodeDirect { // an enum's codes in declaration order (DECISIONS 620)
+				names = append(names, h.CodeSlots)
 			}
 			for _, n := range names {
 				pl.renamed(detail, n, func() { pl.shareInner(detail, n, e.QName(), e) })

@@ -1,0 +1,108 @@
+CODEGEN.md §5.2, §5.3, §5.9, §7.9 (DECISIONS 619, 620): the Go and C++ plans name coded ids before gen/go and gen/cpp write them: a's tiers (codes 1 and 40: search) and @codes Element (1 and 9: direct) in data mode, b's ranks (3, 4, 5: offset) opened by a go types emit, c's steps (1, 3, 8: direct) in baked mode; a data container's rowOf_ only for a coded table.
+-- a/a.canon --
+package a
+
+/// An element.
+enum Element @codes(UInt8) { FIRE = 1, WATER = 9 }
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// A colour: no code.
+record Colour {
+  /// Its name.
+  name: String
+}
+
+/// The tiers.
+let tiers: stable table Tier = {
+  gold { code: 1 }
+  silver { code: 40 }
+}
+
+/// The colours.
+let colours: table Colour = {
+  red { name: "r" }
+}
+
+emit go { out: "@features/a/go", package: "a", mode: data }
+emit cpp { out: "@features/a/cpp", namespace: "a", mode: data }
+emit json { out: "out/" }
+-- a.tiers.json --
+{ "gold": { "code": 1 }, "silver": { "code": 40 } }
+-- a.colours.json --
+{ "red": { "name": "r" } }
+-- b/b.canon --
+package b
+
+/// A rank.
+record Rank {
+  /// Its code.
+  code: Int @stable
+}
+
+/// The ranks.
+let ranks: stable table Rank = {
+  low { code: 3 }
+  mid { code: 4 }
+  high { code: 5 }
+}
+
+emit go { out: "@features/b/go", package: "b", mode: types, open: [ranks] }
+-- b.ranks.json --
+{ "low": { "code": 3 }, "mid": { "code": 4 }, "high": { "code": 5 } }
+-- c/c.canon --
+package c
+
+/// A step.
+record Step {
+  /// Its code.
+  code: UInt16 @stable
+}
+
+/// The steps.
+let steps: stable table Step = {
+  one { code: 1 }
+  three { code: 3 }
+  retired eight { code: 8 }
+}
+
+emit go { out: "@features/c/go", package: "c" }
+-- c.steps.json --
+{ "one": { "code": 1 }, "three": { "code": 3 }, "eight": { "$retired": true, "code": 8 } }
+-- plan.txt --
+== go a
+Colour: ID Name Retired id name retired
+Colours: All At Find Len rows
+Element: Code Retired String Wire
+Tier: Code ID Retired code id retired
+TierID: Code MarshalText Position Retired String UnmarshalText position
+Tiers: All At Find FindByCode Len rows tiersCodeIndex
+locals: a af at bad c ctx dir disc dst empty err f first hasK hasV hi i id k key keys kr lo m marker mf n name obj ok out path r raw retired rows s tag unit v values vr want
+package: Colour ColourID Colours ColoursSchema Element ElementFire ElementFromCode ElementLiveMembers ElementMembers ElementWater LoadColours LoadTiers MakeEntry_Colour MakeEntry_Tier Make_Colour Make_Tier ParseElement ParseTierID Tier TierID TierIDCount TierIDFromCode TierIDGold TierIDLiveMembers TierIDMembers TierIDSilver Tiers TiersSchema decodeColour decodeTier enumByCode_TierID enumByWire_Element enumByWire_TierID enumCodeOf_TierID enumCodeSlots_Element enumCodes_Element enumCodes_TierID enumMembers_Element enumNames_Element enumNames_TierID fmt iter json jsonCell jsonInt jsonKeys jsonMay jsonNeed jsonObject jsonRead jsonRowID jsonSame jsonSlot loadColours loadTiers rt slices strconv strings
+== cpp a
+AAccess: LoadColours LoadTiers OpenColours OpenTiers ReadColour ReadTier
+AMake: Colour Entry_Colour Entry_Tier Tier
+Colour: GetId GetName GetRetired id_ name_ retired_
+Colours: All At Find Len Load Open order_ rows_
+Element: FIRE WATER
+Tier: GetCode GetId GetRetired code_ id_ retired_
+TierId: gold silver
+Tiers: All At Find FindByCode Len Load Open byCodeKeys_ byCode_ order_ rowOf_ rows_
+a: Colour Colours Element ElementFromCode ElementFromWire IsRetired Tier TierId TierIdFromCode TierIdFromWire Tiers ToName ToPosition ToWire from_json kColoursSchema kElementLiveMembers kElementMembers kTierIdLiveMembers kTierIdMembers kTiersSchema to_json
+detail: AAccess AMake ColourReadState Decode ElementOrdinal ElementOrdinalOfCode TierIdOrdinal TierIdOrdinalOfCode TierReadState kColourMinRow kColoursAllocPerByte kElementByWire kElementCodeOrdinals kElementCodeSlots kElementCodes kElementNames kElementRetired kTierIdByWire kTierIdCodeOrdinals kTierIdCodes kTierIdRetired kTierIdWires kTierMinRow kTiersAllocPerByte
+== go b
+Rank: Code ID Retired code id retired
+RankID: Code Known Retired String Wire
+locals: a af at bad c ctx dir disc dst empty err f first hasK hasV hi i id k key keys kr lo m marker mf n name obj ok out path r raw retired rows s tag unit v values vr want
+package: DecodeRank MakeEntry_Rank Make_Rank ParseRankID Rank RankID RankIDFromCode RankIDHigh RankIDLiveMembers RankIDLow RankIDMembers RankIDMid decodeRank enumKeys_RankID enumMembers_RankID enumNumbers_RankID fmt json jsonCell jsonDocument jsonInt jsonKeys jsonMay jsonNeed jsonObject jsonRead jsonSame jsonSlot rt slices strings utf8
+== go c
+Step: Code ID Retired code id retired
+StepID: Code MarshalText Position Retired String UnmarshalText position
+Steps: All At Find FindByCode Get Len rows
+cData: steps
+package: GetSteps MakeEntry_Step Make_Step ParseStepID Step StepID StepIDCount StepIDEight StepIDFromCode StepIDLiveMembers StepIDMembers StepIDOne StepIDThree Steps buildC cData cValues enumByWire_StepID enumCodeOf_StepID enumCodeSlots_StepID enumNames_StepID errors iter slices stepsCodeIndex strconv strings sync
+0 errors, 0 warnings in 3 packages (…)

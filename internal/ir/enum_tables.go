@@ -20,6 +20,15 @@ func DenseCodes(e *Enum) (first int64, ok bool) {
 	return e.Members[0].Code, true
 }
 
+// enumCodes are e's members' codes in declaration order.
+func enumCodes(e *Enum) []int64 {
+	out := make([]int64, len(e.Members))
+	for i, m := range e.Members {
+		out[i] = m.Code
+	}
+	return out
+}
+
 // EnumWiresAreNames reports whether no member's wire differs from its name, vacuously with no member: such an enum has no wires table, Wire reads the names (CODEGEN.md §5.2, DECISIONS 430).
 func EnumWiresAreNames(e *Enum) bool {
 	return !slices.ContainsFunc(e.Members, func(m *EnumMember) bool { return m.Name != m.Wire })

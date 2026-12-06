@@ -31,6 +31,7 @@ func (pl *CppNamePlan) declareAll() {
 	if pl.baked() {
 		pl.declareBaked()
 	}
+	pl.declareCodedIDs()
 	if pl.reloads() {
 		pl.shareNS(pl.SnapshotName(), pl.p.Name, nil)
 		pl.shareNS(pl.StoreName(), pl.p.Name, nil)
@@ -57,7 +58,7 @@ func (pl *CppNamePlan) declareNamespaceTypes() {
 			overloads = []string{CppToWire, CppIsRetired}
 		}
 	}
-	for _, n := range append(overloads, pl.openOverloads()...) {
+	for _, n := range pl.codedOverloads(append(overloads, pl.openOverloads()...)) {
 		pl.declare(pl.ns, n, pl.p.Name, nil)
 		pl.shareAs(pl.e.Namespace, n, pl.p.Name, nil, meetsOverload)
 	}

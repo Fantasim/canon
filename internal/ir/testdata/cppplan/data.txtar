@@ -90,7 +90,7 @@ emit json { out: "out/" }
 Item: After AfterKey Dear GetCooldown GetId GetNext GetNextKey GetPrice GetRelated GetRelatedKeys GetRetired GetReward GetTone PriceFor Times after_ after_ref_ cooldown_ dear_ id_ next_ next_ref_ opt opt_t priceFor_ price_ related_ related_ref_ retired_ reward_ tone_
 Item::opt_t: get_next presence set_next
 ItemTimesVector: code n price want
-Items: All At Find Len Load Open order_ rowOf_ rows_
+Items: All At Find Len Load Open order_ rows_
 Reward: AsGold GetKind value_
 RewardGold: GetAmount amount_
 RewardKind: gold nothing

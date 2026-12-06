@@ -257,6 +257,7 @@ var (
 	goVariantMembers   = []string{GoKindStore, GoCaseStore, GoKind}
 	goIDEnumMethods    = []string{GoString, goMarshalText, goUnmarshalText, GoRetired} // CODEGEN.md §5.2, §5.3 (DECISIONS 379)
 	goIDMethods        = append(slices.Clone(goIDEnumMethods), goPosition)
+	goCodedIDMethods   = append(slices.Clone(goIDMethods), GoCode) // a closed coded id (CODEGEN.md §5.3)
 	goEnumMethods      = []string{GoString, GoWire, GoRetired}     // @codes and open enums keep these (DECISIONS 194, 379)
 	goTextEnumMethods  = append(slices.Clone(goIDMethods), GoWire) // a closed enum without @codes, a kind enum
 	goBranchMethods    = []string{GoString, goMarshalText, goUnmarshalText, goPosition}

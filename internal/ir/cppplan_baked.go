@@ -104,8 +104,8 @@ func (pl *CppNamePlan) declareBaked() {
 	}
 }
 
-// declareIDEnum declares table value v's id enum <Rec>Id and <Rec>IdFromWire, which a foreign define's finding names after rec, whose @cpp(name:) renames them, then the enum's members, each a table id (CODEGEN.md §3.5, §5.3, §7.9).
-func (pl *CppNamePlan) declareIDEnum(v *Value, rec *Record) {
+// declareIDEnum declares table value v's id enum <Rec>Id and <Rec>IdFromWire, which a foreign define's finding names after rec, whose @cpp(name:) renames them, then the enum's members, each a table id, in the scope it returns (CODEGEN.md §3.5, §5.3, §7.9).
+func (pl *CppNamePlan) declareIDEnum(v *Value, rec *Record) *nameScope {
 	origin, byRecord := pl.valueOrigin(v), foreignNote{origin: rec.QName(), renamed: true}
 	for _, build := range []func() string{func() string { return pl.IDName(rec) }, func() string { return pl.IDName(rec) + cppFromWire }} {
 		pl.noteDeclared(pl.ns, build(), byRecord, func() { pl.shareNSFrom(origin, v, derivation{rec, build}) })
@@ -115,6 +115,7 @@ func (pl *CppNamePlan) declareIDEnum(v *Value, rec *Record) {
 	for _, id := range v.IDs {
 		pl.declare(sc, pl.IDMember(id), origin+qnameSep+id, v)
 	}
+	return sc
 }
 
 // declareBakedDetail declares detail's constexpr cells, and the access struct's Data, Build and Get with Data's members: each value, a ref value's resolved entries, each package fn stored there (CODEGEN.md §5.10, §7.3).
@@ -150,7 +151,7 @@ func (pl *CppNamePlan) resolvesBaked(r *RefTarget) bool {
 
 // declareJSONHooks declares the deleted nlohmann hooks to_json and from_json that gen/cpp writes for the id enums and for every enum, kind and branch enum whose values are positions, shared as overloads by the packages emitted into one namespace (CODEGEN.md §3.5, §5.2, §5.3; DECISIONS 379, 402).
 func (pl *CppNamePlan) declareJSONHooks() {
-	if pl.JSONHooksOrigin() == "" {
+	if pl.JSONHooksOrigin() == "" && !pl.codedJSONHooks() {
 		return
 	}
 	for _, n := range cppJSONHooks {

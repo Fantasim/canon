@@ -1,0 +1,24 @@
+DECISIONS 619: a ts emit declares a coded table's id in every mode, its codes in <Id>Codes, so a UInt64 code past 2^53 without @ts(bigint) on the code field is E8101 `field` in types mode too, which writes no value.
+-- a/a.canon --
+package a
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt64 @stable
+}
+
+/// The tiers.
+let tiers: stable table Tier = {
+  small { code: 1 }
+  huge { code: 9_007_199_254_740_993 }
+}
+
+emit ts { out: "@features/a/a.ts", mode: types }
+-- a.tiers.json --
+{ "small": { "code": 1 }, "huge": { "code": 9007199254740993 } }
+-- findings.txt --
+error[E8101]  a/a.canon:10:5
+  9007199254740993 does not fit a TypeScript number; add @ts(bigint) to code
+
+1 error, 0 warnings in 1 package (…)

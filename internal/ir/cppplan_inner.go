@@ -14,7 +14,9 @@ func (pl *CppNamePlan) declareDetail() {
 	var members *nameScope
 	pl.localInner(sc, access, pl.p.Name, nil, meetsNever)
 	pl.declareOrdinals(sc)
+	pl.declareCodedOrdinals(sc)
 	pl.declareEnumTables(sc)
+	pl.declareCodedTables(sc)
 	pl.declareWireTables(sc)
 	pl.declareMake(sc)
 	pl.declareElems(sc)

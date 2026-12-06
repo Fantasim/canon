@@ -131,6 +131,12 @@ func (s *stage) addDefines(pkg string, d syntax.Decl) {
 		if present && !local(x.Mods) && !s.broken(x.Name) {
 			s.addDefine(defineName(prefix, x.Name.Name), defineSource{pkg, pkg + qnameSep + x.Name.Name})
 		}
+	case *syntax.LetDecl:
+		if set := s.codedSet(pkg, x.Name.Name); set != nil && set.defines.present { // a coded table's keys are its value's: a package the run loaded
+			for _, d := range tableDefines(set, nil) {
+				s.addDefine(d.Name, defineSource{pkg, d.origin()})
+			}
+		}
 	}
 }
 

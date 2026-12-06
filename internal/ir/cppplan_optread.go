@@ -44,7 +44,7 @@ func (pl *CppNamePlan) declareOptional(sc *nameScope, c any, origin string) {
 	}
 }
 
-// declareDataContainer declares a data container's Open and order_, and a table's rowOf_ (CODEGEN.md §5.9; ADR-0028 §6.4): fixed names. The IR does not tell a coded table, so every table's holds rowOf_.
+// declareDataContainer declares a data container's Open and order_, and a coded table's rowOf_, its index from an id's position to its row (CODEGEN.md §5.9; ADR-0028 §6.4): fixed names.
 func (pl *CppNamePlan) declareDataContainer(sc *nameScope, v *Value, origin string) {
 	if pl.e.Mode != ModeData {
 		return
@@ -52,7 +52,7 @@ func (pl *CppNamePlan) declareDataContainer(sc *nameScope, v *Value, origin stri
 	for _, n := range cppDataContainer {
 		pl.declare(sc, n, origin, v)
 	}
-	if tableRecord(v) != nil {
+	if v.Type.Coded != nil {
 		pl.declare(sc, CppRowOfMember, origin, v)
 	}
 }

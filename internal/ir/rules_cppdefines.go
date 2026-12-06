@@ -19,7 +19,7 @@ type defineCheck struct {
 	reported map[any]bool
 }
 
-// checkCppDefines is the rules of @cpp(defines:) on a package with a cpp emit that writes them (CODEGEN.md §7.9, DECISIONS 389, 390): E8012 `cppDefine` for a constant no #define holds; E8011 once per declaration, at its first bad name; E8005 for a name a line before wrote, at the later declaration. Every mode gen/cpp writes writes the defines, defines mode alone (DECISIONS 569 (D-CPPDEFINESONLY)), so a mode check refused keeps them judged (decision 213); an unbuilt one does not. The defines header is the package's, whichever of its cpp emits writes it (DECISIONS 612): it is judged once.
+// checkCppDefines is the rules of @cpp(defines:) on a package with a cpp emit that writes them (CODEGEN.md §7.9, DECISIONS 389, 390, 619): E8012 `cppDefine` for a constant no #define holds, `definesTable` for a let that is no coded table; E8011 once per declaration, at its first bad name; E8005 for a name a line before wrote, at the later declaration. Every mode gen/cpp writes writes the defines, defines mode alone (DECISIONS 569 (D-CPPDEFINESONLY)), so a mode check refused keeps them judged (decision 213); an unbuilt one does not. The defines header is the package's, whichever of its cpp emits writes it (DECISIONS 612): it is judged once.
 func (s *stage) checkCppDefines(u *unit) {
 	if !anyEmit(u, TargetCpp, func(e *Emit) bool { return definesMode(e.Mode) }) {
 		return
@@ -28,8 +28,18 @@ func (s *stage) checkCppDefines(u *unit) {
 	for _, site := range u.consts {
 		c.consts[site.c] = site
 	}
-	for _, d := range CppDefineLines(u.p) {
+	for _, d := range defineLines(u.p) {
 		c.line(d)
+	}
+	c.definesTables()
+}
+
+// definesTables is E8012 `definesTable` at each public let whose @cpp(defines:) writes nothing, no coded table (CODEGEN.md §7.9, DECISIONS 390, 619); a local one is E1118's (checkTargetAnnotations).
+func (c *defineCheck) definesTables() {
+	for _, v := range c.u.values {
+		if _, present := definesOf(v.decl.Annotations); present && !codedType(v.t) {
+			c.u.report(diag.E8012.AtDefinesTable(v.span().span(), v.v.Name))
+		}
 	}
 }
 

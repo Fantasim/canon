@@ -174,9 +174,10 @@ func (s *stage) constDecl(obj check.Object, d *syntax.ConstDecl) *Const {
 	return c
 }
 
-// letDecl is a public let as declared: its type, @reload and name overrides, without its value.
+// letDecl is a public let as declared: its type, a coded table's IDSet included, @reload and name overrides, without its value.
 func (s *stage) letDecl(obj check.Object, d *syntax.LetDecl) *Value {
 	v := &Value{Name: obj.Name(), Doc: docOf(d.Doc), Type: s.ref(obj.Type()), Reload: annotation(d.Annotations, syntax.AnnReload) != nil}
+	v.Type.Coded = s.codedSet(obj.Pkg(), obj.Name())
 	n := nameOverrides(d.Annotations)
 	v.Go, v.Cpp, v.TS = n.goName, n.cpp, n.ts
 	return v

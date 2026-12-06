@@ -60,7 +60,7 @@ func compareCpp(t *testing.T, p *ir.Package, e *ir.Emit, pl *ir.CppNamePlan) {
 			scan.file(string(f.Content))
 		}
 	}
-	want := optReadWithoutPending(cppPlanned(p, pl), scan.names, p, pl)
+	want := withoutPending(optReadWithoutPending(cppPlanned(p, pl), scan.names, p, pl), scan.names, cppCodedPending(p, pl, e.Namespace))
 	for class, names := range cppBoundNames(p, pl) { //canon:unordered each class alone
 		scan.names[class] = withoutNames(scan.names[class], names)
 	}

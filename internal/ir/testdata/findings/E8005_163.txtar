@@ -1,0 +1,28 @@
+DECISIONS 390, 391, 619: a coded table's @cpp(defines:) writes one define per entry by the member rule, so an entry's define equal to an enum member's is E8005 `define`, at the later declaration, the table.
+-- a/a.canon --
+package a
+
+/// Kinds.
+enum Kind @cpp(defines: "T_") { gold }
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The tiers.
+@cpp(defines: "T_")
+let tiers: stable table Tier = {
+  silver { code: 2 }
+  gold { code: 1 }
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: types }
+-- a.tiers.json --
+{ "silver": { "code": 2 }, "gold": { "code": 1 } }
+-- findings.txt --
+error[E8005]  a/a.canon:14:5
+  #define T_gold is written for both a.Kind.gold and a.tiers.gold; change one prefix, or rename one declaration
+
+1 error, 0 warnings in 1 package (…)

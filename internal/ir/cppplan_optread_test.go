@@ -14,6 +14,8 @@ const (
 	optReadThing   = "package b\n\n/// A thing.\nrecord Thing {\n%s  /// Its key.\n  a: Int%s\n}\n\n/// The things.\n%s\n\nemit cpp { out: \"@features/b\", namespace: \"b\", mode: %s }\nemit json { out: \"out/\" }\n"
 	optReadList    = "let things: [Thing] keyed by a = [{ a: 1 }]"
 	optReadTable   = "let things: table Thing = {\n  one { a: 1 }\n}"
+	optReadCoded   = "let things: stable table Thing = {\n  one { a: 1 }\n}"
+	optReadStable  = " @stable" // Thing.a is the code: things is a coded table
 	optReadListRow = `[{ "a": 1 }]`
 	optReadTabRow  = `{ "one": { "a": 1 } }`
 	optReadNote    = "  /// Its note.\n  note: String?\n"
@@ -28,39 +30,40 @@ var optReadE8005 = "[" + string(diag.E8005.Def().Code) + "]"
 // optReadRow is a define of a package b does not read (or a getter override) against b's record Thing in a mode: want is the text the findings hold.
 type optReadRow struct {
 	name, define, optional, override, mode, want string
-	table                                        bool
+	table, coded                                 bool
 }
 
 // optReadRows are CODEGEN.md §7.2 and §7.9's names of a class's optional storage and of a data emit's readers (ADR-0028 §6.4, §6.6; DECISIONS 566): reserved only in a class that stores an optional, the readers' only in a data emit.
 var optReadRows = []optReadRow{
-	{"opt is a plan name of a class that stores an optional", "opt", optReadNote, "", "baked", optReadE8005, false},
-	{"opt_t too", "opt_t", optReadNote, "", "types", optReadE8005, false},
-	{"presence too", ir.CppPresenceMember, optReadNote, "", "baked", optReadE8005, false},
-	{"get_<f> is built on the field's Canon name", ir.CppGetPrefix + "note", optReadNote, "", "baked", optReadE8005, false},
-	{"set_<f> too", ir.CppSetPrefix + "note", optReadNote, "", "baked", optReadE8005, false},
-	{"a class with no optional declares none of them (opt)", "opt", "", "", "baked", optReadClean, false},
-	{"a class with no optional declares none of them (get_<f>)", "get_a", "", "", "baked", optReadClean, false},
-	{"a getter named opt of a class without an optional is accepted", "zzfree", "", ` @cpp(name: "opt")`, "baked", optReadClean, false},
-	{"a class holding only a boxed optional gets no opt", ir.CppOptMember, "  /// Next.\n  next: Thing?\n", "", "baked", optReadClean, false},
-	{"a class holding only a Never? field gets no opt", ir.CppOptMember, "  /// Gone.\n  gone: Never?\n", "", "baked", optReadClean, false},
-	{"a class holding only a lookup fn gets no opt", ir.CppOptMember, "  /// Pick.\n  export fn pick(self, b: Bool) -> Int? { return if b { a } else { none } }\n", "", "baked", optReadClean, false},
-	{"a precomputed optional result is stored in opt_t", ir.CppOptMember, "  /// Half.\n  export fn half(self) -> Int? { return a }\n", "", "baked", optReadE8005, false},
-	{"<T>ReadState is no name of a baked emit", "Thing" + ir.CppReadState, "", "", "baked", optReadClean, false},
-	{"<T>ReadState is no name of a types emit", "Thing" + ir.CppReadState, "", "", "types", optReadClean, false},
-	{"k<T>MinRow is no name of a baked emit", "kThing" + ir.CppMinRow, "", "", "baked", optReadClean, false},
-	{"Open<V> is a plan name of a data emit", "OpenThings", "", "", "data", optReadE8005, false},
-	{"Open<V> is no name of a baked emit", "OpenThings", "", "", "baked", optReadClean, false},
-	{"Read<T> is a plan name of a data emit", "ReadThing", "", "", "data", optReadE8005, false},
-	{"Read<T><N> is judged by its pattern in a data emit", "ReadThing7", "", "", "data", optReadE8005, false},
-	{"Read<T> is no name of a types emit", "ReadThing", "", "", "types", optReadClean, false},
-	{"<T>ReadState is a plan name of a data emit", "Thing" + ir.CppReadState, "", "", "data", optReadE8005, false},
-	{"k<T>MinRow is a plan name of a data emit", "kThing" + ir.CppMinRow, "", "", "data", optReadE8005, false},
-	{"k<V>AllocPerByte is a plan name of a data emit", "kThings" + ir.CppAllocPerByte, "", "", "data", optReadE8005, false},
-	{"k<V>AllocPerByte is no name of a baked emit", "kThings" + ir.CppAllocPerByte, "", "", "baked", optReadClean, false},
-	{"order_ is a plan name of a data container", "order_", "", "", "data", optReadE8005, false},
-	{"rowOf_ is a plan name of a data table", "rowOf_", "", "", "data", optReadE8005, true},
-	{"rowOf_ is no name of a data keyed list", "rowOf_", "", "", "data", optReadClean, false},
-	{"order_ is no name of a baked container", "order_", "", "", "baked", optReadClean, false},
+	{"opt is a plan name of a class that stores an optional", "opt", optReadNote, "", "baked", optReadE8005, false, false},
+	{"opt_t too", "opt_t", optReadNote, "", "types", optReadE8005, false, false},
+	{"presence too", ir.CppPresenceMember, optReadNote, "", "baked", optReadE8005, false, false},
+	{"get_<f> is built on the field's Canon name", ir.CppGetPrefix + "note", optReadNote, "", "baked", optReadE8005, false, false},
+	{"set_<f> too", ir.CppSetPrefix + "note", optReadNote, "", "baked", optReadE8005, false, false},
+	{"a class with no optional declares none of them (opt)", "opt", "", "", "baked", optReadClean, false, false},
+	{"a class with no optional declares none of them (get_<f>)", "get_a", "", "", "baked", optReadClean, false, false},
+	{"a getter named opt of a class without an optional is accepted", "zzfree", "", ` @cpp(name: "opt")`, "baked", optReadClean, false, false},
+	{"a class holding only a boxed optional gets no opt", ir.CppOptMember, "  /// Next.\n  next: Thing?\n", "", "baked", optReadClean, false, false},
+	{"a class holding only a Never? field gets no opt", ir.CppOptMember, "  /// Gone.\n  gone: Never?\n", "", "baked", optReadClean, false, false},
+	{"a class holding only a lookup fn gets no opt", ir.CppOptMember, "  /// Pick.\n  export fn pick(self, b: Bool) -> Int? { return if b { a } else { none } }\n", "", "baked", optReadClean, false, false},
+	{"a precomputed optional result is stored in opt_t", ir.CppOptMember, "  /// Half.\n  export fn half(self) -> Int? { return a }\n", "", "baked", optReadE8005, false, false},
+	{"<T>ReadState is no name of a baked emit", "Thing" + ir.CppReadState, "", "", "baked", optReadClean, false, false},
+	{"<T>ReadState is no name of a types emit", "Thing" + ir.CppReadState, "", "", "types", optReadClean, false, false},
+	{"k<T>MinRow is no name of a baked emit", "kThing" + ir.CppMinRow, "", "", "baked", optReadClean, false, false},
+	{"Open<V> is a plan name of a data emit", "OpenThings", "", "", "data", optReadE8005, false, false},
+	{"Open<V> is no name of a baked emit", "OpenThings", "", "", "baked", optReadClean, false, false},
+	{"Read<T> is a plan name of a data emit", "ReadThing", "", "", "data", optReadE8005, false, false},
+	{"Read<T><N> is judged by its pattern in a data emit", "ReadThing7", "", "", "data", optReadE8005, false, false},
+	{"Read<T> is no name of a types emit", "ReadThing", "", "", "types", optReadClean, false, false},
+	{"<T>ReadState is a plan name of a data emit", "Thing" + ir.CppReadState, "", "", "data", optReadE8005, false, false},
+	{"k<T>MinRow is a plan name of a data emit", "kThing" + ir.CppMinRow, "", "", "data", optReadE8005, false, false},
+	{"k<V>AllocPerByte is a plan name of a data emit", "kThings" + ir.CppAllocPerByte, "", "", "data", optReadE8005, false, false},
+	{"k<V>AllocPerByte is no name of a baked emit", "kThings" + ir.CppAllocPerByte, "", "", "baked", optReadClean, false, false},
+	{"order_ is a plan name of a data container", "order_", "", "", "data", optReadE8005, false, false},
+	{"rowOf_ is a plan name of a data coded table", "rowOf_", "", optReadStable, "data", optReadE8005, true, true},
+	{"rowOf_ is no name of a data table without a code (DECISIONS 619)", "rowOf_", "", "", "data", optReadClean, true, false},
+	{"rowOf_ is no name of a data keyed list", "rowOf_", "", "", "data", optReadClean, false, false},
+	{"order_ is no name of a baked container", "order_", "", "", "baked", optReadClean, false, false},
 }
 
 // TestOptionalAndReaderNames is E8005 for the names of CODEGEN.md §7.2's optional storage and §7.6's readers, judged by §7.9's foreign-define rule where the class or the emit declares them.
@@ -72,6 +75,9 @@ func TestOptionalAndReaderNames(t *testing.T) {
 			value, rows := optReadList, optReadListRow
 			if r.table {
 				value, rows = optReadTable, optReadTabRow
+			}
+			if r.coded {
+				value = optReadCoded
 			}
 			thing := optReadThing
 			for _, part := range []string{r.optional, r.override, value, r.mode} {

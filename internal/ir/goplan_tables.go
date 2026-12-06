@@ -1,5 +1,7 @@
 package ir
 
+import "slices"
+
 // TableName is the package-level table of role (GoTableNames...) of the enum, kind enum or id enum named enum (CODEGEN.md §5.2, §5.3, DECISIONS 393).
 func (pl *GoNamePlan) TableName(role, enum string) string { return role + underscore + enum }
 
@@ -10,7 +12,7 @@ func (pl *GoNamePlan) declareTables(top *nameScope, enum, origin string, item an
 	}
 }
 
-// enumTableRoles are the tables gen/go writes for an enum (CODEGEN.md §5.2, DECISIONS 430): an opened one has its members sorted by wire and indexes into them; a closed one reads names and wires by index (by code with sparse @codes) and searches the by-wire indexes.
+// enumTableRoles are the tables gen/go writes for an enum (CODEGEN.md §5.2, DECISIONS 430, 620): an opened one has its members sorted by wire and indexes into them; a closed one reads names and wires by index (by code with sparse @codes, through direct slots when CodeIndexOf picks them) and searches the by-wire indexes.
 func enumTableRoles(e *Enum, open bool) []string {
 	if open {
 		return openTableRoles(e)
@@ -18,6 +20,9 @@ func enumTableRoles(e *Enum, open bool) []string {
 	roles := closedTableRoles(EnumWiresAreNames(e))
 	if _, dense := DenseCodes(e); e.Codes != nil && !dense {
 		roles = append(roles, GoTableCodes)
+	}
+	if e.Codes != nil && CodeIndexOf(slices.Sorted(slices.Values(enumCodes(e)))).Kind == CodeDirect { // Go's tables are in code order (DECISIONS 620)
+		roles = append(roles, GoTableCodeSlots)
 	}
 	return append(roles, GoTableMembers)
 }

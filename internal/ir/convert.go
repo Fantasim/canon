@@ -135,7 +135,11 @@ func (s *stage) collRef(c *types.Collection) TypeRef {
 	if e := s.ref(c.Elem); e.Named != nil {
 		target.Elem = e.Named
 	}
-	return TypeRef{Kind: types.Ref, Key: &key, Ref: target}
+	r := TypeRef{Kind: types.Ref, Key: &key, Ref: target}
+	if c.Kind == types.CollLet && len(c.FieldPath) == 0 {
+		r.Coded = s.codedSet(c.Pkg, c.Name) // a ref into a public coded table, at any depth: a dependent map's domain too (DECISIONS 619)
+	}
+	return r
 }
 
 func (s *stage) unionRef(t types.Type) TypeRef {

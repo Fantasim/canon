@@ -62,9 +62,9 @@ func compareModes(t *testing.T, p *ir.Package, e *ir.Emit) {
 		t.Fatalf("%s: %v", p.Name, err) // the golden's findings say why
 	}
 	pl := ir.PlanGoNames(p, e)
-	want := goPlanned(p, pl)
 	got := declaredNames(t, goFile(t, files))
 	got[""] = withoutNames(got[""], goBoundNames(p, pl))
+	want := goWithoutPending(goPlanned(p, pl), got, goCodedPending(p, pl))
 	imports := map[string]bool{}
 	for _, f := range files {
 		if strings.HasSuffix(f.Path, conformanceSuffix) {

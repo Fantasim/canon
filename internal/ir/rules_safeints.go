@@ -9,13 +9,15 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// checkSafeInts is E8101: every integer a TypeScript emit writes fits a number, unless its field or fn has @ts(bigint) (CODEGEN.md §4.1, DECISIONS 279(d), 540 (D-TSBIGFN)): values with the stored results of the records they hold, constants, ref keys, and the package's precomputed fn results and lookup tables, whose finding (variant `result`) names the fn. A fn or value the mode already refuses gets none, one finding per cause: no value's own data in `types` mode, which emits none (decision 194; selectedValues), nothing in a refused mode (decision 213), no package fn in data mode (E8013) or types mode (E8014), no method table keyed by a ref in data mode (E8013).
+// checkSafeInts is E8101: every integer a TypeScript emit writes fits a number, unless its field or fn has @ts(bigint) (CODEGEN.md §4.1, DECISIONS 279(d), 540 (D-TSBIGFN)): values with the stored results of the records they hold, coded ids' codes, constants, ref keys, and the package's precomputed fn results and lookup tables, whose finding (variant `result`) names the fn. A fn or value the mode already refuses gets none, one finding per cause: no value's own data in `types` mode, which emits none (decision 194; selectedValues), nothing in a refused mode (decision 213), no package fn in data mode (E8013) or types mode (E8014), no method table keyed by a ref in data mode (E8013).
 func (s *stage) checkSafeInts(u *unit, es *emitSite) {
 	c := &safeInts{s: s, u: u, mode: es.e.Mode, byRecv: map[*ExportFn]map[*value.Record]*Instance{}, seen: map[*value.Record]bool{}, walked: map[intWalk]bool{}}
 	if !modeRefused(es.e) {
-		for _, v := range selectedValues(u, es.e) {
+		written := selectedValues(u, es.e)
+		for _, v := range written {
 			c.check(v.v.V, intSite{field: v.v.Name}, v.span().span())
 		}
+		c.codedIDs(written)
 	}
 	for _, cs := range u.consts {
 		c.check(cs.c.V, intSite{field: cs.c.Name}, cs.span())
@@ -27,6 +29,23 @@ func (s *stage) checkSafeInts(u *unit, es *emitSite) {
 		if site.fn.Kind != FnTranslated && !site.text {
 			c.span = site.span()
 			c.results(site.fn, site.fn.Value, site.fn.Table)
+		}
+	}
+}
+
+// codedIDs is E8101 `field` at each coded table whose id the ts emit declares without writing its rows (types mode, a value its values leaves out): <Id>Codes holds every code, a number unless the code field has @ts(bigint) (CODEGEN.md §5.3, DECISIONS 619); a written table's codes are its rows' fields, reported there.
+func (c *safeInts) codedIDs(written []*valueSite) {
+	for _, v := range c.u.values {
+		f, _ := codeFieldAt(v.t)
+		if f == nil || v.v.Type.Coded == nil || bigField(f) || slices.Contains(written, v) {
+			continue
+		}
+		c.span = v.span().span()
+		label := c.fieldLabel(v.t.Base().(*types.TableType).Elem, f.Name)
+		for _, code := range v.v.Type.Coded.Codes {
+			if outsideSafe(code) {
+				c.report(&value.Int{V: code}, intSite{field: label})
+			}
 		}
 	}
 }

@@ -16,6 +16,7 @@ type TypeRef struct {
 	Literals []string
 	Args     []*Source
 	Range    *types.Bound
+	Coded    *IDSet // a public coded table's own type and every ref into one, one shared pointer per table; nil for a local one (DECISIONS 619; IMPLEMENTATION-PLAN §4.5)
 }
 
 // KeyField is the key field of a keyed list.

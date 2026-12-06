@@ -8,9 +8,26 @@ type TSOpenNames struct {
 }
 
 // TSOpenEnumNames are the names opened enum e adds in TypeScript.
-func TSOpenEnumNames(e *Enum) TSOpenNames {
-	name := tsName(e)
+func TSOpenEnumNames(e *Enum) TSOpenNames { return tsOpenNames(tsName(e)) }
+
+// tsOpenNames are the names an opened enum or coded id named name adds (DECISIONS 362, 619).
+func tsOpenNames(name string) TSOpenNames {
 	return TSOpenNames{Known: name + openKnown, IsKnown: tsIsPrefix + name + openKnown, Name: TSLowerCamel(name) + tsNameSuffix}
+}
+
+// TSFromCodeName is lowerCamel(name) + FromCode, of an @codes enum or a coded id named name (CODEGEN.md §5.2, §5.3; DECISIONS 620).
+func TSFromCodeName(name string) string { return TSLowerCamel(name) + goFromCodeSuffix }
+
+// declareCodedID declares coded table value v's id, named id, in every mode: the union, Members, LiveMembers and the private Index, Codes and <id>FromCode, and an opened one's names (CODEGEN.md §5.3, DECISIONS 362, 619).
+func (pl *tsNamePlan) declareCodedID(mod *nameScope, v *Value, org, id string) {
+	names := []string{id, id + tsMembersName, TSLiveMembersName(id), id + tsIndexName, id + tsCodesName, TSFromCodeName(id)}
+	if OpenID(pl.e, v) {
+		n := tsOpenNames(id)
+		names = append(names, n.Known, n.IsKnown, n.Name)
+	}
+	for _, n := range names {
+		pl.declare(mod, n, org, v)
+	}
 }
 
 // TSFinderName is the container method of a @stable field f, findBy + UpperCamel of f's Canon name; a @ts(name:) override renames the row property, not the method (CODEGEN.md §5.9, DECISIONS 369).

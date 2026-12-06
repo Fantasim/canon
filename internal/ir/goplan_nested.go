@@ -49,14 +49,65 @@ func (pl *GoNamePlan) HasNestedTables() bool {
 	})
 }
 
-// declareNestedIDs declares the id type of each record only a table field holds, a string in both modes: a nested table has no id constants (CODEGEN.md §5.3). In data and types mode one named like a string id type of strs is that type (DECISIONS 348).
+// declareNestedIDs declares the id type of each record only a table field holds, a string in both modes: a nested table has no id constants (CODEGEN.md §5.3). In data and types mode one named like a string id type of strs is that type (DECISIONS 348); a coded table's record held by a table field is a second id type, at that field (E8005 `idType`, DECISIONS 619).
 func (pl *GoNamePlan) declareNestedIDs(top *nameScope, strs map[string]bool) {
 	for _, rec := range pl.nested {
-		if pl.isTableValueRecord(rec) || strs[pl.IDTypeName(rec)] {
-			continue
+		switch {
+		case pl.isCodedRecord(rec):
+			origin, f := nestedField(pl.p, rec)
+			pl.declareFrom(top, origin, f, derivation{rec, func() string { return pl.IDTypeName(rec) }})
+		case pl.isTableValueRecord(rec) || strs[pl.IDTypeName(rec)]:
+		default:
+			pl.declareFrom(top, rec.QName(), rec, derivation{rec, func() string { return pl.IDTypeName(rec) }})
 		}
-		pl.declareFrom(top, rec.QName(), rec, derivation{rec, func() string { return pl.IDTypeName(rec) }})
 	}
+}
+
+// isCodedRecord reports a record some public coded table value holds (CODEGEN.md §5.3).
+func (pl *GoNamePlan) isCodedRecord(rec *Record) bool {
+	return slices.ContainsFunc(pl.p.Values, func(v *Value) bool { return v.Type.Coded != nil && tableRecord(v) == rec })
+}
+
+// nestedField is the first field of p's own records and cases, in declaration order, that holds a table of rec, with its qualified name.
+func nestedField(p *Package, rec *Record) (string, *Field) {
+	for _, t := range p.Types {
+		switch x := t.(type) {
+		case *Record:
+			if f := tableField(x.Fields, rec); f != nil {
+				return x.QName() + qnameSep + f.Name, f
+			}
+		case *Variant:
+			if origin, f := caseTableField(x, rec); f != nil {
+				return origin, f
+			}
+		}
+	}
+	return rec.QName(), nil
+}
+
+// caseTableField is the first field of v's cases holding a table of rec, with its qualified name.
+func caseTableField(v *Variant, rec *Record) (string, *Field) {
+	for _, c := range v.Cases {
+		if f := tableField(c.Fields, rec); f != nil {
+			return v.QName() + qnameSep + c.Name + qnameSep + f.Name, f
+		}
+	}
+	return "", nil
+}
+
+// tableField is the first of fields holding a table of rec, at any depth, nil when none does.
+func tableField(fields []*Field, rec *Record) *Field {
+	for _, f := range fields {
+		held := false
+		walkTypeRef(f.Type, func(t TypeRef) {
+			r, ok := tableElem(t)
+			held = held || ok && r == rec
+		})
+		if held {
+			return f
+		}
+	}
+	return nil
 }
 
 // isTableValueRecord reports a record some public table value holds, emitted or not (decision 124).

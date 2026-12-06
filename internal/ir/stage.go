@@ -97,6 +97,7 @@ type stage struct {
 	projCopiesByPkg map[string][]*Emit                  // the cpp copies of each package among their sources, as declared (projectDefines, DECISIONS 569 (D-CPPDEFINESONLY), 612)
 	projNames       []string                            // their names sorted, once (sortedDefines)
 	fieldOwners     map[*RefTarget]string               // a let-path ref's field-declaring record, qualified: what E8004 names for its FieldPkg (reachImports)
+	idSets          map[string]*IDSet                   // each coded table's one IDSet by qualified let, nil for a let that is none (codedSet)
 }
 
 // unit is one checked package on its way to IR; firstUse is the first type of each imported
@@ -164,7 +165,7 @@ func newStage(ctx context.Context, in Input) *stage {
 		branchTypes: map[*Branch]types.Type{}, members: map[*Variant][]source.Span{},
 		variantFns: map[*syntax.FnDecl]bool{}, cyclic: map[*ExportFn]bool{}, cycleReported: map[cycleReport]bool{},
 		owners: map[ownerKey]func(Type, *Case) bool{}, targets: map[defineKey][]*value.Record{}, defineNames: map[string][]string{},
-		fieldOwners: map[*RefTarget]string{},
+		fieldOwners: map[*RefTarget]string{}, idSets: map[string]*IDSet{},
 	}
 	// nil overrides (decision 108) never name an undeclared root, so NewLayout's ok is always true.
 	s.layout, _ = project.NewLayout(in.Project, curDir, nil, nil)

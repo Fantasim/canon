@@ -205,8 +205,8 @@ func (pl *tsNamePlan) declareAll() {
 		pl.declareType(mod, t)
 	}
 	for _, v := range pl.p.Values {
-		if pl.e.Mode != ModeTypes {
-			pl.declareTableID(mod, v) // values never selects ids (CODEGEN.md §2.1, DECISIONS 413)
+		if pl.e.Mode != ModeTypes || v.Type.Coded != nil {
+			pl.declareTableID(mod, v) // values never selects ids (CODEGEN.md §2.1, DECISIONS 413); a coded one is in every mode (619)
 		}
 		if slices.Contains(pl.values, v) {
 			pl.declareValue(mod, v)
@@ -273,7 +273,7 @@ func (pl *tsNamePlan) declareType(mod *nameScope, t Type) {
 // TSLiveMembersName is <E>LiveMembers of an enum, <Id>LiveMembers of a table's id type: the members not retired (CODEGEN.md §5.2, §5.3, DECISIONS 395).
 func TSLiveMembersName(name string) string { return name + tsLiveMembers }
 
-// declareEnumTables declares an enum's Members, Names and Index, and Codes with @codes.
+// declareEnumTables declares an enum's Members, Names and Index, and Codes and <e>FromCode with @codes.
 func (pl *tsNamePlan) declareEnumTables(mod *nameScope, e *Enum, name string) {
 	for _, suffix := range []string{tsMembersName, tsNamesName, tsIndexName} {
 		pl.declare(mod, name+suffix, e.QName(), e)
@@ -281,6 +281,7 @@ func (pl *tsNamePlan) declareEnumTables(mod *nameScope, e *Enum, name string) {
 	pl.declare(mod, TSLiveMembersName(name), e.QName(), e) // DECISIONS 395
 	if e.Codes != nil {
 		pl.declare(mod, name+tsCodesName, e.QName(), e)
+		pl.declare(mod, TSFromCodeName(name), e.QName(), e) // every @codes enum, opened ones too (DECISIONS 620)
 	}
 	pl.declareOpenEnum(mod, e)
 }
@@ -303,13 +304,15 @@ func (pl *tsNamePlan) declareRead(mod *nameScope, name, origin string, item any)
 	}
 }
 
-// declareTableID declares the id type of a public table, selected or not: <Id>, Members, LiveMembers and the private Index, a data-mode string id type once per name (CODEGEN.md §5.3, DECISIONS 348, 413).
+// declareTableID declares the id type of a public table, selected or not: <Id>, Members, LiveMembers and the private Index, a data-mode string id type once per name, a coded table's its own in every mode (CODEGEN.md §5.3, DECISIONS 348, 413, 619).
 func (pl *tsNamePlan) declareTableID(mod *nameScope, v *Value) {
 	if v.Type.Kind != types.Table || v.Type.Elem == nil || v.Type.Elem.Named == nil {
 		return
 	}
 	org, id := pl.origin(v.Name), tsName(v.Type.Elem.Named)+tsIDSuffix
 	switch {
+	case v.Type.Coded != nil:
+		pl.declareCodedID(mod, v, org, id)
 	case pl.e.Mode != ModeData: // Members and the private Index are reserved unconditionally, a safe over-reservation (ADR-0021 §3 point 5)
 		pl.declare(mod, id, org, v)
 		pl.declare(mod, id+tsMembersName, org, v)      // CODEGEN.md §5.3

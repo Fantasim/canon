@@ -168,6 +168,15 @@ const (
 	pairsClose           = "}"
 )
 
+// CodeIndexOf's strategies, from a code to a position, and a direct table's limits (CODEGEN.md §5.2, DECISIONS 620).
+const (
+	CodeOffset CodeIndexKind = iota
+	CodeDirect
+	CodeSearch
+	CodeDirectSlotsPerMember = 8
+	CodeDirectMaxSlots       = 1 << 20
+)
+
 const (
 	unvisited = iota
 	visiting
@@ -190,6 +199,8 @@ const (
 	cppCodes         = "Codes" // a closed @codes enum's detail::k<E>Codes, k<E>CodeOrdinals, <E>Ordinal (CODEGEN.md §5.2)
 	cppCodeOrdinals  = "CodeOrdinals"
 	cppOrdinal       = "Ordinal"
+	cppOrdinalOfCode = "OrdinalOfCode" // detail::<E>OrdinalOfCode and k<E>CodeSlots of a code to a position (§5.2, DECISIONS 620)
+	cppCodeSlots     = "CodeSlots"
 	cppWires         = "Wires" // an opened enum's detail::k<E>Wires, k<E>WireNames, k<E>WireCodes of its .gen.cpp (§5.2)
 	cppWireNames     = "WireNames"
 	cppWireCodes     = "WireCodes"
@@ -207,6 +218,7 @@ const (
 	CppIsKnown       = "IsKnown" // an opened enum's helpers, one overload per enum (DECISIONS 362)
 	CppToCode        = "ToCode"
 	CppIsRetired     = "IsRetired"
+	CppToPosition    = "ToPosition"
 	CppOpenWire      = "wire_"
 	CppMatchPattern  = "MatchPattern" // §7.7's pattern search, the input helper a loader calls by name
 	CppEnvText       = "EnvText"      // §7.7's variable reader, the input helper each LoadInputs block calls
@@ -267,6 +279,7 @@ const (
 	goMembersSuffix   = "Members"
 	liveMembersSuffix = "LiveMembers"
 	goFromCodeSuffix  = "FromCode"
+	goCountSuffix     = "Count"
 	goFindByPrefix    = "FindBy"
 	goIndexSuffix     = "Index"
 	goTableSuffix     = "Table"
@@ -281,6 +294,7 @@ const (
 	// The package-level tables an enum's methods read, by role; the type's name follows after an underscore (DECISIONS 393).
 	GoTableNames, GoTableWires, GoTableKeys, GoTableByWire      = "enumNames", "enumWires", "enumKeys", "enumByWire"
 	GoTableCodes, GoTableMembers, GoTableNumbers, GoTableByCode = "enumCodes", "enumMembers", "enumNumbers", "enumByCode"
+	GoTableCodeOf, GoTableCodeSlots                             = "enumCodeOf", "enumCodeSlots" // a coded id's codes in entry order; a direct strategy's slots (DECISIONS 620)
 )
 
 // The standard packages generated Go imports, by the name code uses; GoRT names the runtime's directory too (CODEGEN.md §2.3, §2.8).

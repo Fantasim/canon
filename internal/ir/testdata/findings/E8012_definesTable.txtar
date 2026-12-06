@@ -1,0 +1,41 @@
+DECISIONS 390, 619: @cpp(defines:) on a let that is not a coded table writes nothing, E8012 `definesTable` at the let: a table without @stable, and a stable table whose only @stable field is a String, which is never a code.
+-- a/a.canon --
+package a
+
+/// A colour.
+record Colour {
+  /// Its name.
+  name: String @stable
+}
+
+/// A step.
+record Step {
+  /// Its size.
+  size: Int
+}
+
+/// The steps: no @stable field.
+@cpp(defines: "S_")
+let steps: table Step = {
+  one { size: 1 }
+}
+
+/// The colours: a String code is no code.
+@cpp(defines: "C_")
+let colours: stable table Colour = {
+  red { name: "red" }
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: types }
+-- a.steps.json --
+{ "one": { "size": 1 } }
+-- a.colours.json --
+{ "red": { "name": "red" } }
+-- findings.txt --
+error[E8012]  a/a.canon:17:5
+  @cpp(defines:) on steps writes nothing: only a stable table whose record has a @stable integer field has codes to define; give its record one, or declare the numbers as an enum with @codes
+
+error[E8012]  a/a.canon:23:5
+  @cpp(defines:) on colours writes nothing: only a stable table whose record has a @stable integer field has codes to define; give its record one, or declare the numbers as an enum with @codes
+
+2 errors, 0 warnings in 1 package (…)
