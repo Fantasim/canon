@@ -121,12 +121,12 @@ func reachedClasses(u *unit) []any {
 	return out
 }
 
-// carriesResults reports an emit that writes stored results: json, and a code emit that writes code (writesCode: not cpp defines, DECISIONS 569 (D-CPPDEFINESONLY)) in any mode but types, where E8014 refuses them (DECISIONS 284).
+// carriesResults reports an emit that writes stored results: json and bin (WIRE.md §8.6, BINARY.md §4.5), and a code emit that writes code (writesCode: not cpp defines, DECISIONS 569 (D-CPPDEFINESONLY)) in any mode but types, where E8014 refuses them (DECISIONS 284).
 func carriesResults(e *Emit) bool {
-	return e.Target == TargetJSON || writesCode(e) && e.Mode != ModeTypes
+	return e.Target == TargetJSON || e.Target == TargetBin || writesCode(e) && e.Mode != ModeTypes
 }
 
-// checkMethodCycles is E8019 `RecordCycleThroughMethod` (DECISIONS 284): every cyclic stored method an emit of u writes, at the fn, in its own package's findings; the json variant for `emit json`, which has no mode.
+// checkMethodCycles is E8019 `RecordCycleThroughMethod` (DECISIONS 284): every cyclic stored method an emit of u writes, at the fn, in its own package's findings; the json and bin variants for `emit json` and `emit bin`, which have no mode.
 func (s *stage) checkMethodCycles(u *unit) {
 	var classes []any
 	for _, es := range u.emits {
@@ -163,6 +163,10 @@ func (s *stage) reportCycle(e *Emit, fn *ExportFn) {
 	s.cycleReported[key] = true
 	if e.Target == TargetJSON {
 		s.units[site.pkg].report(diag.E8019.AtJson(site.span(), diag.KindRecordCycleThroughMethod, wayOf[diag.KindRecordCycleThroughMethod]))
+		return
+	}
+	if e.Target == TargetBin {
+		s.units[site.pkg].report(diag.E8019.AtBin(site.span(), diag.KindRecordCycleThroughMethod, wayOf[diag.KindRecordCycleThroughMethod]))
 		return
 	}
 	s.units[site.pkg].report(diag.E8019.AtMode(site.span(), targetWords[e.Target], modeWords[e.Mode], diag.KindRecordCycleThroughMethod, wayOf[diag.KindRecordCycleThroughMethod]))

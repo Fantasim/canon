@@ -135,7 +135,7 @@ var (
 	targetWords = [...]string{
 		TargetGo: check.TargetGo, TargetCpp: check.TargetCpp, TargetTS: check.TargetTS,
 		TargetJSON: check.TargetJSON, TargetView: check.TargetView, TargetText: check.TargetText,
-		TargetBin: "bin",
+		TargetBin: check.TargetBin,
 	}
 	modeWords = [...]string{
 		ModeNone: "", ModeBaked: check.ModeBaked, ModeEmbedded: check.ModeEmbedded,

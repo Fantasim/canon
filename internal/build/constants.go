@@ -149,7 +149,7 @@ var (
 	targetWords = [...]string{
 		ir.TargetGo: check.TargetGo, ir.TargetCpp: check.TargetCpp, ir.TargetTS: check.TargetTS,
 		ir.TargetJSON: check.TargetJSON, ir.TargetView: check.TargetView, ir.TargetText: check.TargetText,
-		ir.TargetBin: "bin",
+		ir.TargetBin: check.TargetBin,
 	}
 )
 
