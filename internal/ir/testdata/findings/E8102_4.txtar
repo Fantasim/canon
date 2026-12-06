@@ -1,0 +1,45 @@
+WIRE.md §5.11, §8.6, BINARY.md §4.5, §5.7, decision 283: emit bin writes a method's precomputed result in its receiver and the package fns in its `$fns` carrier, so with no emit json a record either returns whose field has no wire form is still E8102 at stage E; a result in whole units is fine.
+-- a/a.canon --
+package a
+
+/// Inner.
+record Inner {
+  /// Wait.
+  wait: Duration @json(unit: s)
+}
+
+/// Box.
+record Box {
+  /// N.
+  n: Int
+
+  /// Inner.
+  export fn inner(self) -> Inner { return { wait: 1500ms } }
+
+  /// Whole.
+  export fn whole(self) -> Inner { return { wait: 2s } }
+}
+
+/// Once.
+export fn once() -> Inner { return { wait: 2500ms } }
+
+/// Box.
+let box: Box = { n: 1 }
+
+emit bin { out: "out/" }
+-- a.box.json --
+{ "n": 1 }
+-- a.inner.calls.json --
+{ "": { "wait": 1.5 } }
+-- a.whole.calls.json --
+{ "": { "wait": 2 } }
+-- a.once.calls.json --
+{ "": { "wait": 2.5 } }
+-- findings.txt --
+error[E8102]  a.inner.calls.json:1:17
+  1s500ms has no wire form for wait: not a whole number of s
+
+error[E8102]  a.once.calls.json:1:17
+  2s500ms has no wire form for wait: not a whole number of s
+
+2 errors, 0 warnings in 1 package (…)

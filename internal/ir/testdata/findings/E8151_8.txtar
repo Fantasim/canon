@@ -1,0 +1,29 @@
+BINARY.md §4.7, §4.13, WIRE.md §8.6: emit bin of a list of a record with one required Int field is written (b, no finding); of a list of a record with no field, which encodes to no byte, it is E8151 `zeroSize` (c).
+-- b/b.canon --
+package b
+
+/// A row.
+record Row {
+  /// Its number.
+  n: Int
+}
+
+/// The rows.
+let rows: [Row] = [{ n: 1 }]
+
+emit bin { out: "out/" }
+-- c/c.canon --
+package c
+
+/// A mark.
+record Mark {}
+
+/// The marks.
+let marks: [Mark] = [{}, {}]
+
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8151]  c/c.canon:7:5
+  value marks has no binary form: [c.Mark] is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead
+
+1 error, 0 warnings in 2 packages (…)

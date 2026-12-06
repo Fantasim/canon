@@ -1,0 +1,22 @@
+BINARY.md §4.7: a list of a zero-size record is refused wherever the encoding writes it: here a field of the record the value holds.
+-- a/a.canon --
+package a
+
+/// A mark.
+record M {}
+
+/// A holder.
+record R {
+  /// Its marks.
+  ms: [M]
+}
+
+/// The holder.
+let r: R = { ms: [{}] }
+
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8151]  a/a.canon:13:5
+  value r has no binary form: [a.M] is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead
+
+1 error, 0 warnings in 1 package (…)

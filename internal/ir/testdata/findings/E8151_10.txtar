@@ -1,0 +1,16 @@
+BINARY.md §4.7: a list of lists of a zero-size record holds a list of a zero-size record, its elements: E8151 `zeroSize`, naming the inner list.
+-- a/a.canon --
+package a
+
+/// A mark.
+record M {}
+
+/// The groups of marks.
+let groups: [[M]] = [[{}], []]
+
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8151]  a/a.canon:7:5
+  value groups has no binary form: [a.M] is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead
+
+1 error, 0 warnings in 1 package (…)

@@ -7,7 +7,7 @@ import (
 	"github.com/fantasim/canonlang/internal/wire"
 )
 
-// resultForms walks the precomputed results a JSON emit writes; stored are the records its values hold, verified in stage B.
+// resultForms walks the precomputed results a json or bin emit writes; stored are the records its values hold, verified in stage B.
 type resultForms struct {
 	u      *unit
 	stored map[*value.Record]bool
@@ -15,7 +15,7 @@ type resultForms struct {
 	walked map[value.Value]bool // the lists, maps and tables value already walked
 }
 
-// checkFnResultForms is E8102: a stored export fn result a JSON emit writes, `$` keys and `$fns`, has a wire form (WIRE.md §5.1, §5.11; decision 283).
+// checkFnResultForms is E8102: a stored export fn result a json or bin emit writes, `$` keys and `$fns`, has a wire form (WIRE.md §5.1, §5.11, §8.6; BINARY.md §4.5, §5.7; decision 283).
 func (s *stage) checkFnResultForms(u *unit, es *emitSite) {
 	rf := &resultForms{u: u, stored: map[*value.Record]bool{}, seen: map[*value.Record]bool{}, walked: map[value.Value]bool{}}
 	var recvs []*value.Record

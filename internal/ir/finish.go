@@ -14,10 +14,10 @@ import (
 // finish fills what needs the whole IR: each value's `$schema`, the imported packages and the
 // define tables the package's refs target.
 func (s *stage) finish(u *unit) {
-	first := firstJSONValue(u)
+	u.p.FnsValue = fnsValue(u)
 	for _, vs := range u.values {
 		var fns []*ExportFn
-		if vs.v.Name == first {
+		if vs.v.Name == u.p.FnsValue {
 			fns = u.p.Fns
 		}
 		// Schema fails on a define record, which canon-fp has no form for (decision 126): validate refuses it where an emit needs the fingerprint (E8151, E8012, decision 194); check's phase 2 refuses its other failures.
@@ -30,10 +30,15 @@ func (s *stage) finish(u *unit) {
 	u.p.Defines = s.defines(u)
 }
 
-// firstJSONValue is the value whose file carries `$fns`: the first of the json emit's values (WIRE.md §5.11, decisions 118 and 128); "" without a json emit or with `values: []`.
-func firstJSONValue(u *unit) string {
+// fnsValue is the package's `$fns` carrier, the one value whose data files carry its stored package fns and whose `$schema` covers them: the first value its emit json selects, else the first its emit bin selects, else "" (WIRE.md §5.11, §8.6; BINARY.md §5.7; decisions 118, 128, DECISIONS 611).
+func fnsValue(u *unit) string {
+	return cmp.Or(firstSelected(u, TargetJSON), firstSelected(u, TargetBin))
+}
+
+// firstSelected is the first value an emit of target t selects; "" without such an emit, or when it selects none.
+func firstSelected(u *unit, t Target) string {
 	for _, es := range u.emits {
-		if es.e.Target != TargetJSON {
+		if es.e.Target != t {
 			continue
 		}
 		names := selectedNames(u, es.e)

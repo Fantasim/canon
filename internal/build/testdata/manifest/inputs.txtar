@@ -79,6 +79,7 @@ language 0.2
 layer dev
 lang en
 command check
+target bin
 target cpp
 target go
 target json
@@ -128,6 +129,7 @@ language 0.2
 layer dev
 lang en
 command test
+target bin
 target cpp
 target go
 target json

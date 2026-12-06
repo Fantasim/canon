@@ -18,6 +18,7 @@ func init() {
 	emitRules[TargetGo], emitRules[TargetCpp] = code, code
 	emitRules[TargetTS] = append(slices.Clone(code), (*stage).checkSafeInts, (*stage).checkNoInputs)
 	emitRules[TargetJSON] = []func(*stage, *unit, *emitSite){(*stage).checkWireForms, (*stage).checkFnResultForms}
+	emitRules[TargetBin] = []func(*stage, *unit, *emitSite){(*stage).checkWireForms, (*stage).checkFnResultForms, (*stage).checkZeroSize}
 	emitRules[TargetText] = []func(*stage, *unit, *emitSite){(*stage).checkTextResults}
 	modeRules[ModeEmbedded] = []func(*stage, *unit, *emitSite){(*stage).checkContainers, (*stage).checkFingerprinted}
 	modeRules[ModeData] = []func(*stage, *unit, *emitSite){(*stage).checkContainers, (*stage).checkDataFns, (*stage).checkFingerprinted}

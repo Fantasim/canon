@@ -259,11 +259,14 @@ func (r *run) generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	return files, err
 }
 
-// generateOnce runs e's generator: its target's, or textFiles for a text emit (CODEGEN.md §2.9).
+// generateOnce runs e's generator: its target's, or textFiles for a text emit (CODEGEN.md §2.9); a target with no generator yet writes no file.
 func (r *run) generateOnce(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	gen := generators[e.Target]
 	if e.Target == ir.TargetText {
 		gen = r.textFiles
+	}
+	if gen == nil {
+		return nil, nil
 	}
 	files, err := gen(p, e)
 	if err != nil {

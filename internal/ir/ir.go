@@ -21,6 +21,8 @@ type Package struct {
 	Defines []*DefineTable
 	Emits   []*Emit
 	Entry   func(*value.Ref) *value.Record
+	// FnsValue is the package's `$fns` carrier: the value whose data files carry its stored package fns and whose Schema alone covers them, the first value its emit json selects, else the first its emit bin selects, else "" (WIRE.md §8.6, BINARY.md §5.7, DECISIONS 611).
+	FnsValue string
 }
 
 // DefineTable is a load.defines table a ref targets, its entries sorted by name (CODEGEN.md §5.8).

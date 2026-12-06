@@ -1,0 +1,13 @@
+WIRE.md §5.9, §8.6: emit bin writes no value whose type has no wire form: a Range let is E8151 `type`, as under emit json.
+-- a/a.canon --
+package a
+
+/// The allowed span.
+let span: Range = 0..3
+
+emit bin { out: "out/" }
+-- findings.txt --
+error[E8151]  a/a.canon:4:5
+  value span of type Range has no wire form
+
+1 error, 0 warnings in 1 package (…)

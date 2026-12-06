@@ -10,6 +10,7 @@ const (
 	TargetJSON
 	TargetView
 	TargetText
+	TargetBin
 	targetCount
 )
 
@@ -87,14 +88,12 @@ const (
 
 // The built-in functions and conversions of the portable subset, by name (CONFORMANCE.md §2.2).
 const (
-	fnMin         = "min"
-	fnMax         = "max"
-	listLenMethod = "len"
-	convFloat     = "Float"
-	convInt       = "Int"
-	minMinMax     = 2
-	clampArity    = 3
-	workCap       = 1_000_000 // the most work of a translated loop no other encloses (CONFORMANCE.md §2.5)
+	fnMin, fnMax       = "min", "max"
+	listLenMethod      = "len"
+	convFloat, convInt = "Float", "Int"
+	minMinMax          = 2
+	clampArity         = 3
+	workCap            = 1_000_000 // the most work of a translated loop no other encloses (CONFORMANCE.md §2.5)
 )
 
 const (

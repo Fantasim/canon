@@ -1,0 +1,86 @@
+BINARY.md §4.7, §4.12, §5.7, WIRE.md §8.6: the zero-size walk visits a map's values (a), a dependent arm (b), a record's stored result (c), and the package functions' results for the `$fns` carrier only (d: the first value of emit bin, `first`, and not `second`).
+-- a/a.canon --
+package a
+
+/// A mark.
+record M {}
+
+/// The marks by name.
+let byName: {String: [M]} = { "x": [{}] }
+
+emit bin { out: "out/" }
+-- b/b.canon --
+package b
+
+/// A mark.
+record M {}
+
+/// A kind.
+enum K { one, two }
+
+/// The field's type.
+type F(k: K) = match k {
+  one => Int
+  _ => [M]
+}
+
+/// A row.
+record R {
+  /// Its kind.
+  k: K
+  /// Its value.
+  v: F(k)
+}
+
+/// The row.
+let row: R = { k: one, v: 1 }
+
+emit bin { out: "out/" }
+-- c/c.canon --
+package c
+
+/// A mark.
+record M {}
+
+/// A thing.
+record Thing {
+  /// Its number.
+  n: Int
+  /// Its marks.
+  export fn marks(self) -> [M] { return [] }
+}
+
+/// The thing.
+let thing: Thing = { n: 1 }
+
+emit bin { out: "out/" }
+-- d/d.canon --
+package d
+
+/// A mark.
+record M {}
+
+/// The marks.
+export fn marks() -> [M] { return [] }
+
+/// The first.
+let first: Int = 1
+
+/// The second.
+let second: Int = 2
+
+emit bin { out: "out/", values: [first, second] }
+-- findings.txt --
+error[E8151]  a/a.canon:7:5
+  value byName has no binary form: [a.M] is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead
+
+error[E8151]  b/b.canon:24:5
+  value row has no binary form: [b.M] is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead
+
+error[E8151]  c/c.canon:15:5
+  value thing has no binary form: [c.M] is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead
+
+error[E8151]  d/d.canon:10:5
+  value first has no binary form: [d.M] is a list of a record that encodes to no byte; give the record a field that is optional, a Bool or holds a value, or keep a count instead
+
+4 errors, 0 warnings in 4 packages (…)

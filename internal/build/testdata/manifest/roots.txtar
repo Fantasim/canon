@@ -32,6 +32,7 @@ compiler dev
 language 0.2
 lang en
 command check
+target bin
 target cpp
 target go
 target json
@@ -61,6 +62,7 @@ compiler dev
 language 0.2
 lang en
 command test
+target bin
 target cpp
 target go
 target json
