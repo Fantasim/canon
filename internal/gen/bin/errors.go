@@ -12,6 +12,6 @@ var (
 	ErrSchema = errors.New("bingen: Value.Schema differs from its file")
 	// ErrFn is a stored export fn without its stored results.
 	ErrFn = errors.New("bingen: export fn without its stored results")
-	// ErrInternal is a refusal of the encoder other than a limit: a value unlike its type.
+	// ErrInternal is any refusal of the encoder but the file-size limit: check judges the other limits before build.
 	ErrInternal = errors.New("bingen: internal error")
 )

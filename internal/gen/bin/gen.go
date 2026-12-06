@@ -9,7 +9,7 @@ import (
 	"github.com/fantasim/canonlang/internal/wire"
 )
 
-// Generate is the bin generator (ir.Generator): a file `<value>.cbin` per selected value, each the bytes of binwire.Encode; the `$fns` ride in p.FnsValue's file (WIRE.md §8.6, BINARY.md §5.7). A value past a limit is a wrapped *binwire.LimitError, which build reports as E8155.
+// Generate is the bin generator (ir.Generator): a file `<value>.cbin` per selected value, each the bytes of binwire.Encode; the `$fns` ride in p.FnsValue's file (WIRE.md §8.6, BINARY.md §5.7). A value past the file-size limit is a wrapped *binwire.LimitError, which build reports as E8155 fileSize; any other encoder refusal is ErrInternal.
 func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	values, err := selection(p, e)
 	if err != nil {
