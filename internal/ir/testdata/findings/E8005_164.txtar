@@ -1,0 +1,33 @@
+ADR-0028 §6.6, CODEGEN.md §3.5, DECISIONS 442: in a data emit the access struct's Read<T> of a class hides a namespace type of the same name, which the struct's other readers name: a record ReadThing beside Thing is E8005.
+-- a/a.canon --
+package a
+
+/// A thing.
+record Thing {
+  /// Its key.
+  n: Int
+}
+
+/// Named like the reader of Thing.
+record ReadThing {
+  /// Its key.
+  m: Int
+}
+
+/// The things.
+let things: [Thing] keyed by n = [{ n: 1 }]
+
+/// The others.
+let others: [ReadThing] keyed by m = [{ m: 1 }]
+
+emit cpp { out: "@features/a", namespace: "a", mode: data }
+emit json { out: "out/" }
+-- a.things.json --
+[{ "n": 1 }]
+-- a.others.json --
+[{ "m": 1 }]
+-- findings.txt --
+error[E8005]  a/a.canon:10:8
+  cpp: ReadThing is generated for both a.ReadThing and a.Thing; rename one of them with @cpp(name:)
+
+1 error, 0 warnings in 1 package (…)

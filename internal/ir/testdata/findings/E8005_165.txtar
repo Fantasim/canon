@@ -1,0 +1,33 @@
+ADR-0028 §6.6, CODEGEN.md §3.5, DECISIONS 442: in a data emit detail's <T>ReadState of a class hides a namespace type of the same name: a record ThingReadState beside Thing is E8005.
+-- a/a.canon --
+package a
+
+/// A thing.
+record Thing {
+  /// Its key.
+  n: Int
+}
+
+/// Named like the read state of Thing.
+record ThingReadState {
+  /// Its key.
+  m: Int
+}
+
+/// The things.
+let things: [Thing] keyed by n = [{ n: 1 }]
+
+/// The others.
+let others: [ThingReadState] keyed by m = [{ m: 1 }]
+
+emit cpp { out: "@features/a", namespace: "a", mode: data }
+emit json { out: "out/" }
+-- a.things.json --
+[{ "n": 1 }]
+-- a.others.json --
+[{ "m": 1 }]
+-- findings.txt --
+error[E8005]  a/a.canon:10:8
+  cpp: ThingReadState is generated for both a.ThingReadState and a.Thing; rename one of them with @cpp(name:)
+
+1 error, 0 warnings in 1 package (…)

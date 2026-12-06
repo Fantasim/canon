@@ -114,6 +114,9 @@ func (pl *CppNamePlan) declarePublicDecode(sc *nameScope, origin string, item an
 func (pl *CppNamePlan) declareRecordOwn(sc *nameScope, rec *Record, origin string) {
 	if i := slices.IndexFunc(pl.values, func(v *Value) bool { return !v.Reload && v.Type.Kind == types.Record && v.Type.Named == rec }); i >= 0 && !pl.baked() {
 		pl.declare(sc, CppLoad, pl.valueOrigin(pl.values[i]), pl.values[i])
+		if pl.e.Mode == ModeData {
+			pl.declare(sc, CppOpen, pl.valueOrigin(pl.values[i]), pl.values[i])
+		}
 	}
 	if pl.NestedRow(rec) || slices.ContainsFunc(pl.values, func(v *Value) bool { return tableRecord(v) == rec }) {
 		for _, n := range cppEntryMembers {

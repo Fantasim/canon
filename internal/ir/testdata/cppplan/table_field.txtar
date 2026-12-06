@@ -26,7 +26,7 @@ emit json { out: "out/" }
 -- plan.txt --
 AAccess: LoadShelf OpenShelf ReadShelf ReadSlot
 AMake: Entry_Slot Shelf Slot
-Shelf: GetSlots GetSpare Load opt opt_t slots_ spare_
+Shelf: GetSlots GetSpare Load Open opt opt_t slots_ spare_
 Shelf::opt_t: get_spare presence set_spare
 Slot: GetId GetN GetRetired id_ n_ retired_
 a: Shelf Slot kShelfSchema

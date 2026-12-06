@@ -63,18 +63,14 @@ func (pl *CppNamePlan) OpenName(v *Value) string { return CppOpen + UpperCamel(v
 // ReadName is the access struct's Read<T> of a class this package reads, built on the class's C++ name (ADR-0028 §6.6).
 func (pl *CppNamePlan) ReadName(class any) string { return cppReadPrefix + pl.className(class) }
 
-// declareBuilt declares in sc the name build makes on class c's C++ name, a renamed one (E8005 foreignDefine), none for a class whose own name is E8011 (DECISIONS 213: that finding is the class's); inner names detail's, which hides a namespace name of the same spelling.
-func (pl *CppNamePlan) declareBuilt(sc *nameScope, c any, inner bool, build func() string) {
+// declareBuilt declares in sc the name build makes on class c's C++ name, a renamed one (E8005 foreignDefine), none for a class whose own name is E8011 (DECISIONS 213: that finding is the class's); it hides a namespace name of the same spelling inside its struct or namespace, so that is a collision (declareInner).
+func (pl *CppNamePlan) declareBuilt(sc *nameScope, c any, build func() string) {
 	if pl.refused(c) || pl.refusedVariant(c) {
 		return
 	}
 	origin, name := pl.classOrigin(c), build()
 	pl.renamed(sc, name, func() {
-		if inner {
-			pl.declareInner(sc, name, origin, c)
-			return
-		}
-		pl.declare(sc, name, origin, c)
+		pl.declareInner(sc, name, origin, c)
 	})
 }
 
@@ -110,7 +106,7 @@ func (pl *CppNamePlan) declareDataAccess(sc *nameScope) {
 		pl.declareDerived(sc, pl.OpenName(v), v)
 	}
 	for _, c := range pl.classes() {
-		pl.declareBuilt(sc, c, false, func() string { return pl.ReadName(c) })
+		pl.declareBuilt(sc, c, func() string { return pl.ReadName(c) })
 	}
 }
 
@@ -120,8 +116,8 @@ func (pl *CppNamePlan) declareDataDetail(sc *nameScope) {
 		return
 	}
 	for _, c := range pl.classes() {
-		pl.declareBuilt(sc, c, true, func() string { return pl.ReadStateName(c) })
-		pl.declareBuilt(sc, c, true, func() string { return pl.MinRowName(c) })
+		pl.declareBuilt(sc, c, func() string { return pl.ReadStateName(c) })
+		pl.declareBuilt(sc, c, func() string { return pl.MinRowName(c) })
 	}
 	for _, v := range pl.values {
 		name := pl.AllocPerByteName(v)
@@ -136,6 +132,9 @@ func (pl *CppNamePlan) readFamilies() []nameFamily {
 	}
 	var out []nameFamily
 	for _, c := range pl.classes() {
+		if pl.refused(c) || pl.refusedVariant(c) {
+			continue
+		}
 		out = append(out, nameFamily{prefix: pl.ReadName(c), origin: pl.classOrigin(c), item: c, note: foreignNote{renamed: true}})
 	}
 	return out

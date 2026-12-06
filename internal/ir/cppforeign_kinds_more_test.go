@@ -1,5 +1,7 @@
 package ir_test
 
+import "slices"
+
 const (
 	hintMoreTypesSrc = `package p
 
@@ -155,11 +157,33 @@ export fn items() -> [Item] { return [{ n: 1 }] }
 emit cpp { out: "@features/p", namespace: "p", mode: types }
 emit text { out: "out/p" }
 `
+	hintOptSrc = `package p
+
+/// A thing.
+record Thing {
+  /// Its note.
+  note: String?
+  /// Its half.
+  half: Int?
+  /// Its key.
+  a: Int
+}
+
+/// The things.
+let things: table Thing = {
+  one { a: 1 }
+}
+
+emit cpp { out: "@features/p", namespace: "p", mode: data }
+emit json { out: "out/" }
+`
+	hintOptThings  = "let things: table Thing"
 	hintToneSwap   = "enum Tone {"
 	hintGradeSwap  = "enum Grade @codes(UInt8) {"
 	hintShapeSwap  = "variant Shape {"
 	hintCircleSwap = "circle {"
 	hintTierSwap   = "record Tier {"
+	hintThingSwap  = "record Thing {"
 	hintHolderSwap = "record Holder {"
 	hintBookSwap   = "record Book {"
 	hintTierJ      = `{ "x": { "rank": 1 } }`
@@ -286,7 +310,29 @@ var hintMorePrograms = []hintProgram{
 	}},
 }
 
+// thingRow is a row of the record Thing of hintOptSrc, renamed on its declaration.
+func thingRow(name string) hintRow {
+	return defineRow(name, "p.Thing", hintThingSwap, `record Thing @cpp(name: "Item") {`)
+}
+
+// thingsRow is a row of the value things of hintOptSrc, renamed in Canon with its data file.
+func thingsRow(name string) hintRow {
+	return derivedRow(name, "p.things", hintOptThings, "let items: table Thing", "p.things.json", "p.items.json")
+}
+
+// hintOptPrograms are the names of a class's optional storage and of a data emit's readers (ADR-0028 §6.4, §6.6): the fixed ones keep a use of a type, the derived ones clear by a Canon rename of a field or a value, the built ones by a rename of the type.
+var hintOptPrograms = []hintProgram{
+	{files: map[string]string{canonFile: hintOptSrc, "p.things.json": `{ "one": { "a": 1 } }`}, rows: []hintRow{
+		fixedRow("opt", "p.Thing"), fixedRow("opt_t", "p.Thing"), fixedRow("presence", "p.Thing"),
+		fixedRow("order_", "p.things"), fixedRow("rowOf_", "p.things"),
+		derivedRow("get_note", "p.Thing.note", "note: String?", "memo: String?"),
+		derivedRow("set_half", "p.Thing.half", "half: Int?", "part: Int?"),
+		thingsRow("OpenThings"), thingsRow("kThingsAllocPerByte"),
+		thingRow("ReadThing"), thingRow("ReadThing3"), thingRow("ThingReadState"), thingRow("kThingMinRow"),
+	}},
+}
+
 // allHintPrograms are hintPrograms and hintMorePrograms.
 func allHintPrograms() []hintProgram {
-	return append(append([]hintProgram{}, hintPrograms...), hintMorePrograms...)
+	return slices.Concat(hintPrograms, hintMorePrograms, hintOptPrograms)
 }

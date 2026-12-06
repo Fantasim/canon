@@ -1,0 +1,22 @@
+ADR-0028 §6.1, CODEGEN.md §7.9, DECISIONS 442: a data emit's record value has the static `Open` beside `Load`, a member of the class the value holds, so a getter overridden to Open is E8005 at the override.
+-- a/a.canon --
+package a
+
+/// A config.
+record Config {
+  /// Its size, a getter named like the static Open.
+  size: Int @cpp(name: "Open")
+}
+
+/// The config.
+let config: Config = { size: 1 }
+
+emit cpp { out: "@features/a", namespace: "a", mode: data }
+emit json { out: "out/" }
+-- a.config.json --
+{ "size": 1 }
+-- findings.txt --
+error[E8005]  a/a.canon:6:3
+  cpp: Open is generated for both a.config and a.Config.size; rename one of them with @cpp(name:)
+
+1 error, 0 warnings in 1 package (…)

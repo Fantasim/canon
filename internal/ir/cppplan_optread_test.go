@@ -41,6 +41,13 @@ var optReadRows = []optReadRow{
 	{"a class with no optional declares none of them (opt)", "opt", "", "", "baked", optReadClean, false},
 	{"a class with no optional declares none of them (get_<f>)", "get_a", "", "", "baked", optReadClean, false},
 	{"a getter named opt of a class without an optional is accepted", "zzfree", "", ` @cpp(name: "opt")`, "baked", optReadClean, false},
+	{"a class holding only a boxed optional gets no opt", ir.CppOptMember, "  /// Next.\n  next: Thing?\n", "", "baked", optReadClean, false},
+	{"a class holding only a Never? field gets no opt", ir.CppOptMember, "  /// Gone.\n  gone: Never?\n", "", "baked", optReadClean, false},
+	{"a class holding only a translated or lookup fn gets no opt", ir.CppOptMember, "  /// Pick.\n  export fn pick(self, b: Bool) -> Int? { return if b { a } else { none } }\n", "", "baked", optReadClean, false},
+	{"a precomputed optional result is stored in opt_t", ir.CppOptMember, "  /// Half.\n  export fn half(self) -> Int? { return a }\n", "", "baked", optReadE8005, false},
+	{"<T>ReadState is no name of a baked emit", "Thing" + ir.CppReadState, "", "", "baked", optReadClean, false},
+	{"<T>ReadState is no name of a types emit", "Thing" + ir.CppReadState, "", "", "types", optReadClean, false},
+	{"k<T>MinRow is no name of a baked emit", "kThing" + ir.CppMinRow, "", "", "baked", optReadClean, false},
 	{"Open<V> is a plan name of a data emit", "OpenThings", "", "", "data", optReadE8005, false},
 	{"Open<V> is no name of a baked emit", "OpenThings", "", "", "baked", optReadClean, false},
 	{"Read<T> is a plan name of a data emit", "ReadThing", "", "", "data", optReadE8005, false},
@@ -102,6 +109,9 @@ func optReadPending(p *ir.Package, pl *ir.CppNamePlan) map[string][]string {
 	for _, v := range p.Values {
 		out[pl.AccessName()] = append(out[pl.AccessName()], pl.OpenName(v))
 		out[optReadDetail] = append(out[optReadDetail], pl.AllocPerByteName(v))
+		if rec, ok := v.Type.Named.(*ir.Record); ok {
+			out[pl.TypeName(rec)] = append(out[pl.TypeName(rec)], ir.CppOpen)
+		}
 		out[pl.ContainerName(v)] = append(out[pl.ContainerName(v)], ir.CppOpen, ir.CppOrderMember, ir.CppRowOfMember)
 	}
 	return out

@@ -35,7 +35,7 @@ AAccess: LoadSettings OpenSettings ReadGen
 AInputs: Gen
 AInputs::Gen: code_ plain_
 AMake: Gen
-Gen: GetCode GetPlain Load
+Gen: GetCode GetPlain Load Open
 a: EnvText Gen LoadInputs MatchPattern ParseStringLiteral kSettingsSchema
 detail: AAccess AInputs AInputsLoaded AMake Decode GenReadState kGenMinRow kSettingsAllocPerByte
 0 errors, 0 warnings in 1 package (…)
