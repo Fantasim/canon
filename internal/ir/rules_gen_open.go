@@ -1,13 +1,15 @@
 package ir
 
 import (
+	"slices"
+
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// checkForeignOpenEnums is E8019 `OpenEnum` once per enum of another package that its types-mode emit of a target opens and that an emit of u of that target in another mode references, at the first site holding it, through the types it reaches at any depth: only a types-mode decoder reads an opened enum's unknown members (DECISIONS 339, 362).
+// checkForeignOpenEnums is E8019 `OpenEnum` once per enum or coded table of another package that its types-mode emit of a target opens and that an emit of u of that target in another mode references, at the first site holding it, through the types it reaches at any depth: only a types-mode decoder reads an opened enum's unknown members or an opened id's unknown keys (DECISIONS 339, 362, 619).
 func (s *stage) checkForeignOpenEnums(u *unit, es *emitSite) {
-	reported, view := map[*Enum]bool{}, s.view(u, es)
+	reported, view := map[any]bool{}, s.view(u, es)
 	for _, site := range s.openSites(u, es) {
 		w := openWalk{p: view, e: es.e, seen: map[any]bool{}}
 		w.typ(site.t)
@@ -37,12 +39,12 @@ func (s *stage) openSites(u *unit, es *emitSite) []typeSite {
 	return out
 }
 
-// openWalk collects the opened enums of other packages a type holds, those of p too with own, through the records, variants, cases and dependent types it reaches, each once.
+// openWalk collects the opened enums and coded ids (each *Enum or *IDSet) of other packages a type holds, those of p too with own, through the records, variants, cases and dependent types it reaches, each once.
 type openWalk struct {
 	p     *Package
 	e     *Emit
 	seen  map[any]bool
-	found []*Enum
+	found []any
 	own   bool
 }
 
@@ -52,6 +54,7 @@ func (w *openWalk) typ(t *TypeRef) {
 	}
 	w.typ(t.Elem)
 	w.typ(t.Key)
+	w.codedRef(t)
 	if t.Case != nil && !w.seen[t.Case] {
 		w.seen[t.Case] = true
 		w.fields(t.Case.Fields)
@@ -77,6 +80,26 @@ func (w *openWalk) typ(t *TypeRef) {
 			w.typ(&x.Branches[i].Type)
 		}
 	}
+}
+
+// codedRef collects the coded id a ref into a coded table holds when its owner's emit opens it (CODEGEN.md §5.8, DECISIONS 619).
+func (w *openWalk) codedRef(t *TypeRef) {
+	if t.Coded == nil || t.Ref == nil || w.seen[t.Coded] || !w.own && t.Ref.Pkg == w.p.Name {
+		return
+	}
+	w.seen[t.Coded] = true
+	if openedRef(w.p, w.e, t.Ref) {
+		w.found = append(w.found, t.Coded)
+	}
+}
+
+// openedRef reports a ref's coded table that the types-mode emit of e's target of its package opens: e's own open for a table of p, else that of its package's emit of e's target as p imports it (DECISIONS 339, 362, 619).
+func openedRef(p *Package, e *Emit, r *RefTarget) bool {
+	owner := e
+	if r.Pkg != p.Name {
+		owner = ownerEmit(p, r.Pkg, e.Target)
+	}
+	return owner != nil && owner.Target == e.Target && owner.Mode == ModeTypes && slices.Contains(owner.Open, r.Value)
 }
 
 // fields walks the types of a class's fields.

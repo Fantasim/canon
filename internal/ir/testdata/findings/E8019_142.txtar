@@ -1,0 +1,84 @@
+DECISIONS 339, 362, 619: an emit of another package that holds a ref into a coded table the types emit of its package opens must be in types mode too, as for an opened enum: b's go data emit, c's cpp baked emit and d's ts data emit are each E8019 `OpenEnum` at the first field holding the ref; e's go types emit is not refused.
+-- a/a.canon --
+/// A.
+package a
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The tiers.
+let tiers: stable table Tier = {
+  gold { code: 1 }
+}
+
+emit go { out: "@features/a/go", package: "a", mode: types, open: [tiers] }
+emit cpp { out: "@features/a/cpp", namespace: "a", mode: types, open: [tiers] }
+emit ts { out: "@features/a/a.ts", mode: types, open: [tiers] }
+-- b/b.canon --
+/// B.
+package b
+
+import a
+
+/// A badge.
+record Badge {
+  /// Its tier.
+  tier: ref a.tiers
+}
+
+emit go { out: "@features/b/go", package: "b", mode: data }
+-- c/c.canon --
+/// C.
+package c
+
+import a
+
+/// A badge.
+record Badge {
+  /// Its tier.
+  tier: ref a.tiers
+}
+
+emit cpp { out: "@features/c/cpp", namespace: "c" }
+-- d/d.canon --
+/// D.
+package d
+
+import a
+
+/// A badge.
+record Badge {
+  /// Its tier.
+  tier: ref a.tiers
+}
+
+emit ts { out: "@features/d/d.ts", mode: data }
+-- e/e.canon --
+/// E.
+package e
+
+import a
+
+/// A badge.
+record Badge {
+  /// Its tier.
+  tier: ref a.tiers
+}
+
+emit go { out: "@features/e/go", package: "e", mode: types }
+-- a.tiers.json --
+{ "gold": { "code": 1 } }
+-- findings.txt --
+error[E8019]  b/b.canon:9:3
+  emit go in data mode cannot generate an enum its package's emit of this target opens; emit this package in types mode too, or take the enum out of open
+
+error[E8019]  c/c.canon:9:3
+  emit cpp in baked mode cannot generate an enum its package's emit of this target opens; emit this package in types mode too, or take the enum out of open
+
+error[E8019]  d/d.canon:9:3
+  emit ts in data mode cannot generate an enum its package's emit of this target opens; emit this package in types mode too, or take the enum out of open
+
+3 errors, 0 warnings in 5 packages (…)
