@@ -8,28 +8,13 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
-// selection is the emit's values in listed order, else every public value (WIRE.md §8.1).
+// selection is the emit's values (ir.EmitValues), its refusal ErrValues.
 func selection(p *ir.Package, e *ir.Emit) ([]*ir.Value, error) {
-	byName := make(map[string]*ir.Value, len(p.Values))
-	for _, v := range p.Values {
-		if v == nil || byName[v.Name] != nil {
-			return nil, fmt.Errorf("%w: public values of %s", ErrValues, p.Name)
-		}
-		byName[v.Name] = v
+	values, err := ir.EmitValues(p, e)
+	if err != nil {
+		return nil, fmt.Errorf(fmtWrapped, ErrValues, err)
 	}
-	if len(e.Values) == 0 {
-		return p.Values, nil
-	}
-	out := make([]*ir.Value, 0, len(e.Values))
-	listed := make(map[string]bool, len(e.Values))
-	for _, name := range e.Values {
-		if byName[name] == nil || listed[name] {
-			return nil, fmt.Errorf(fmtNamed, ErrValues, name)
-		}
-		listed[name] = true
-		out = append(out, byName[name])
-	}
-	return out, nil
+	return values, nil
 }
 
 // layout is each value's path in Dir: FileName in file mode, else `<value>.json` (decision 127).

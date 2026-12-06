@@ -11,6 +11,9 @@ var ErrInternal = errors.New("ir: internal error")
 // ErrFingerprint is a type the canon-fp v2 grammar cannot print: a malformed TypeRef or a kind with no wire form (E8151).
 var ErrFingerprint = errors.New("ir: type has no canon-fp v2 form")
 
+// ErrEmitValues is an emit whose values list names no public value of the package, or one twice, or a package that declares one twice (WIRE.md §8.1).
+var ErrEmitValues = errors.New("ir: values do not select public values once each")
+
 // ErrPattern is a pattern CompilePattern has no automaton for: one outside EVALUATION.md §11.3's portable subset, which check refuses first (E1904).
 var ErrPattern = errors.New("ir: pattern outside the portable subset")
 
@@ -34,6 +37,8 @@ const (
 	fmtNoText       = "%w: package %s: @text fn %s has no value of its result type"
 	fmtTextWire     = "%w: package %s: @text fn %s: %w"
 	fmtStored       = "ir: export fn without its stored results: %s"
+	fmtEmitNamed    = "%w: %s"
+	fmtEmitPackage  = "%w: public values of %s"
 )
 
 var inputReasons = [...]string{

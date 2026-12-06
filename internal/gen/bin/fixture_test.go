@@ -14,7 +14,7 @@ const (
 
 var intType = ir.TypeRef{Kind: types.Int, Bits: 64, Signed: true}
 
-// pointRecord is `Point { on: Bool, x: Int }`.
+// pointRecord is `Point { on: Bool, x: Int, label: String }`.
 func pointRecord() (*types.RecordType, *ir.Record) {
 	on := &types.Field{Name: "on", WirePath: []string{"on"}, Type: types.BoolType}
 	x := &types.Field{Name: "x", Index: 1, WirePath: []string{"x"}, Type: types.IntType}
@@ -71,4 +71,13 @@ func storedFn() *ir.ExportFn {
 
 func binEmit(values ...string) *ir.Emit {
 	return &ir.Emit{Target: ir.TargetBin, Out: "data/", Dir: "data", Values: values}
+}
+
+// schemaWith is v's Value.Schema when fns are covered too.
+func schemaWith(v *ir.Value, fns []*ir.ExportFn) string {
+	s, err := ir.Schema(pkgName, v.Name, &v.Type, fns)
+	if err != nil {
+		panic(err)
+	}
+	return s
 }

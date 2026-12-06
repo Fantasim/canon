@@ -24,6 +24,9 @@ func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 		}
 		files[i] = ir.File{Path: v.Name + ext, Content: content}
 	}
+	if err := fnError(failed()); err != nil {
+		return nil, err
+	}
 	return files, nil
 }
 
@@ -40,30 +43,39 @@ func Paths(p *ir.Package, e *ir.Emit) ([]string, error) {
 	return paths, nil
 }
 
-// encode is v's file; its `$` keys are methods', failed their first failure, checked after the value (DECISIONS 128).
+// encode is v's file; its `$` keys are methods', failed their first failure, checked after the value (DECISIONS 128). Value.Schema is the fingerprint of the file written for it, the `$fns` included for their carrier (DECISIONS 128, 611).
 func encode(p *ir.Package, v *ir.Value, methods wire.Methods, failed func() error) ([]byte, error) {
-	var fns []wire.Fn
+	var fns []*ir.ExportFn
+	var stored []wire.Fn
 	if v.Name == p.FnsValue {
-		stored, err := ir.PackageFns(p.Fns)
+		fns = p.Fns
+		w, err := ir.PackageFns(fns)
 		if err != nil {
 			return nil, fnError(err)
 		}
-		fns = stored
+		stored = w
 	}
-	b, err := binwire.Encode(&binwire.Input{Pkg: p, Value: v, Methods: methods, Fns: fns})
+	schema, err := ir.Schema(p.Name, v.Name, &v.Type, fns)
+	if err != nil {
+		return nil, err
+	}
+	if v.Schema != "" && v.Schema != schema {
+		return nil, fmt.Errorf(fmtDeclared, ErrSchema, v.Schema, schema)
+	}
+	b, err := binwire.Encode(&binwire.Input{Pkg: p, Value: v, Methods: methods, Fns: stored})
 	if ferr := failed(); ferr != nil {
 		return nil, fnError(ferr)
 	}
 	return b, refusal(err)
 }
 
-// refusal keeps a limit as the encoder gave it and makes any other refusal an internal error.
+// refusal passes the file size limit, the one limit stage E leaves to build (E8155 fileSize), as the encoder gave it; any other refusal, any other limit included (check judged them through binwire.Limits), is ErrInternal with the encoder's error in its chain.
 func refusal(err error) error {
 	var limit *binwire.LimitError
-	if err == nil || errors.As(err, &limit) {
+	if err == nil || errors.As(err, &limit) && limit.What == binwire.LimitFile {
 		return err
 	}
-	return fmt.Errorf(fmtNamed, ErrInternal, err)
+	return fmt.Errorf(fmtWrapped, ErrInternal, err)
 }
 
 // fnError is err in this package's words: a stored fn without its stored results is ErrFn naming it; any other error is returned as it is.
@@ -75,29 +87,14 @@ func fnError(err error) error {
 	return err
 }
 
-// selection is the emit's values in listed order, else every public value (WIRE.md §8.1).
+// selection is the emit's values (ir.EmitValues), its refusal ErrValues; a package or emit that is no bin emit's is ErrEmit.
 func selection(p *ir.Package, e *ir.Emit) ([]*ir.Value, error) {
 	if p == nil || e == nil || e.Target != ir.TargetBin {
 		return nil, ErrEmit
 	}
-	byName := make(map[string]*ir.Value, len(p.Values))
-	for _, v := range p.Values {
-		if v == nil || byName[v.Name] != nil {
-			return nil, fmt.Errorf(fmtPackage, ErrValues, p.Name)
-		}
-		byName[v.Name] = v
+	values, err := ir.EmitValues(p, e)
+	if err != nil {
+		return nil, fmt.Errorf(fmtWrapped, ErrValues, err)
 	}
-	if len(e.Values) == 0 {
-		return p.Values, nil
-	}
-	out := make([]*ir.Value, 0, len(e.Values))
-	listed := make(map[string]bool, len(e.Values))
-	for _, name := range e.Values {
-		if byName[name] == nil || listed[name] {
-			return nil, fmt.Errorf(fmtNamed, ErrValues, name)
-		}
-		listed[name] = true
-		out = append(out, byName[name])
-	}
-	return out, nil
+	return values, nil
 }
