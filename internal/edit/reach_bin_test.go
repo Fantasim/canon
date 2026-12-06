@@ -21,7 +21,10 @@ record Binned {
 }
 
 /// A row nothing writes.
-record Kept { n: Int = 0 }
+record Kept {
+  /// A count.
+  n: Int = 0
+}
 
 /// The rows.
 let binned: [Binned] = [{ count: 1 }]
