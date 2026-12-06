@@ -9,13 +9,14 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// scope is what a type argument reads where a value stands, as the verifier's env (internal/verify/env.go): the
-// record whose fields an `ArgField` source reads, the arguments of the enclosing application an `ArgParam` source
-// names, and the enclosing dependent map's key an `ArgKey` source reads.
+// scope is what a type argument reads, as verify's env: the record an `ArgField` source reads, the arguments an
+// `ArgParam` source names, the dependent map key an `ArgKey` source reads, and how many such keys are in scope:
+// past one, ir.Source names no binder, so arg refuses with ErrInternal rather than guess.
 type scope struct {
 	rec    *value.Record
 	params []value.Value
 	key    value.Value
+	keys   int
 }
 
 // dependent is a dependent value: the uvarint of its discriminant's member ordinal, then the value as the type of that member's arm, one level below (BINARY.md §4.11). The member is computed as internal/verify/dependent.go `selected` computes it, never guessed from the value; a `never` arm admits only none, written as absence.
@@ -43,7 +44,7 @@ func (e *encoder) dependent(t *ir.TypeRef, v value.Value) error {
 func (e *encoder) member(d *ir.Dependent, args []value.Value, v value.Value) (uint64, *ir.TypeRef, error) {
 	disc, err := e.follow(args[d.DiscParam], d.DiscPath)
 	if err != nil {
-		return e.dryArm(d, v, err)
+		return 0, nil, err
 	}
 	m, ok := value.ArmIndex(disc)
 	if !ok || m < 0 || m >= len(d.ByMember) || d.ByMember[m] < 0 || d.ByMember[m] >= len(d.Branches) {
@@ -54,20 +55,6 @@ func (e *encoder) member(d *ir.Dependent, args []value.Value, v value.Value) (ui
 		return 0, nil, fmt.Errorf(fmtAt, ErrInternal, whyArm)
 	}
 	return uint64(m), arm, nil
-}
-
-// dryArm is, for Limits only, which has no package to resolve a ref, the first arm whose type fits v: the walk
-// measures counts and depth and writes no tag. Encode returns err.
-func (e *encoder) dryArm(d *ir.Dependent, v value.Value, err error) (uint64, *ir.TypeRef, error) {
-	if !e.dry {
-		return 0, nil, err
-	}
-	for m, b := range d.ByMember {
-		if b >= 0 && b < len(d.Branches) && fits(&d.Branches[b].Type, v) {
-			return uint64(m), &d.Branches[b].Type, nil
-		}
-	}
-	return 0, nil, err
 }
 
 // args are the values the sources read in the current scope (TYPES.md §11.1); a source that reads none, which computes Never, leaves only a none value to write, which no caller of args reaches.
@@ -100,6 +87,9 @@ func (e *encoder) arg(s *ir.Source) (value.Value, error) {
 			base = e.sc.params[s.Param]
 		}
 	case types.ArgKey:
+		if e.sc.keys > 1 {
+			return nil, fmt.Errorf(fmtAt, ErrInternal, whyBinder)
+		}
 		base = e.sc.key
 	}
 	if base == nil {
@@ -231,7 +221,7 @@ func fitsCase(t *ir.TypeRef, v value.Value) bool {
 }
 
 func fitsUnion(t *ir.TypeRef, v value.Value) bool {
-	if s, ok := wireString(v); ok && slices.Contains(t.Literals, s) {
+	if s, ok := wireString(t.Elem, v); ok && slices.Contains(t.Literals, s) {
 		return true
 	}
 	return t.Elem != nil && fits(t.Elem, v)

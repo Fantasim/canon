@@ -100,7 +100,7 @@ func (e *encoder) union(t *ir.TypeRef, v value.Value) error {
 	if t.Elem == nil {
 		return mismatch(t, v)
 	}
-	if s, ok := wireString(v); ok {
+	if s, ok := wireString(t.Elem, v); ok {
 		if i := slices.Index(t.Literals, s); i >= 0 {
 			e.uvarint(uint64(i + 1))
 			return nil
@@ -110,8 +110,8 @@ func (e *encoder) union(t *ir.TypeRef, v value.Value) error {
 	return e.value(t.Elem, v)
 }
 
-// wireString is v's JSON wire when it is a string: a String's text, an enum member's wire without @json(codes).
-func wireString(v value.Value) (string, bool) {
+// wireString is v's JSON wire, a value of base, when it is a string (WIRE.md §5.9): a String's text, an enum member's wire without @json(codes), a ref's key at its chain's leaf when that key is a string, an enum leaf's member wire without @json(codes).
+func wireString(base *ir.TypeRef, v value.Value) (string, bool) {
 	switch x := v.(type) {
 	case *value.Str:
 		return x.V, true
@@ -119,6 +119,23 @@ func wireString(v value.Value) (string, bool) {
 		if x.Enum != nil && !x.Enum.WireCodes && x.Index >= 0 && x.Index < len(x.Enum.Members) {
 			return x.Enum.Members[x.Index].Wire, true
 		}
+	case *value.Ref:
+		return refWire(base, x.Key)
+	}
+	return "", false
+}
+
+// refWire is the JSON wire of key k of a ref of type t when it is a string: an integer key's is a number, an enum leaf's its member's wire, or its code under @json(codes) (WIRE.md §5.9, DECISIONS 456).
+func refWire(t *ir.TypeRef, k value.Key) (string, bool) {
+	if k.IsInt || t == nil || t.Kind != types.Ref {
+		return "", false
+	}
+	en, isEnum := ir.RefKeyEnum(*t)
+	if !isEnum {
+		return k.S, true
+	}
+	if i := ir.MemberIndex(en, k.S); i >= 0 && !en.JSONCodes {
+		return en.Members[i].Wire, true
 	}
 	return "", false
 }

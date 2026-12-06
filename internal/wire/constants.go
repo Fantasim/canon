@@ -56,8 +56,8 @@ const (
 	float64Bits = 64
 )
 
-// schemaPattern is the generated-file marker a `$schema` must match (WIRE.md §8.4).
-var schemaPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+@[0-9a-f]{8}$`)
+// SchemaPattern is the generated-file marker a `$schema` must match (WIRE.md §8.4), a binary file's identifier too.
+var SchemaPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+@[0-9a-f]{8}$`)
 
 // Decoding: exact numbers (WIRE.md §3.3, §5.1), Canon literals in CSV cells (GRAMMAR.md §2.4).
 const (

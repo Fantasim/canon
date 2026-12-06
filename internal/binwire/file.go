@@ -77,6 +77,7 @@ func (e *encoder) file(v *ir.Value, fns []*ir.ExportFn, ws []wire.Fn) ([]byte, e
 // chunks encodes the rows, 256 per chunk (BINARY.md §5.4): each chunk its row ends, its rows, its padding.
 func (e *encoder) chunks(set rowSet) ([]chunk, error) {
 	var out []chunk
+	total := 0
 	for start := 0; start < len(set.rows); start += ChunkRows {
 		rows := set.rows[start:min(start+ChunkRows, len(set.rows))]
 		body, ends, err := e.rowBytes(set, rows, start)
@@ -84,6 +85,9 @@ func (e *encoder) chunks(set rowSet) ([]chunk, error) {
 			return nil, err
 		}
 		out = append(out, chunk(pad8(append(ends, body...))))
+		if total += len(out[len(out)-1]); total > MaxFileBytes {
+			return nil, checkFile(e.name, total)
+		}
 	}
 	return out, nil
 }
@@ -139,7 +143,11 @@ func columns(t *ir.TypeRef, set rowSet) (*keyColumn, error) {
 	col := &keyColumn{keys: make([]keyOf, len(set.rows))}
 	keyed, at := keyField(t, set)
 	for i, row := range set.rows {
-		k, err := rowKey(t, row.(*value.Record), keyed, at)
+		r, ok := row.(*value.Record)
+		if !ok {
+			return nil, mismatch(set.elem, row)
+		}
+		k, err := rowKey(t, r, keyed, at)
 		if err != nil {
 			return nil, err
 		}
@@ -318,8 +326,12 @@ func (e *encoder) post(h head) ([]byte, error) {
 	}
 	if h.set.kind == KindTable {
 		retired := make([]bool, len(h.set.rows))
-		for i, r := range h.set.rows {
-			retired[i] = r.(*value.Record).Ident.Retired
+		for i, row := range h.set.rows {
+			r, ok := row.(*value.Record)
+			if !ok || r.Ident == nil {
+				return nil, mismatch(h.set.elem, row)
+			}
+			retired[i] = r.Ident.Retired
 		}
 		b = pad8(appendBits(b, retired))
 	}
@@ -345,18 +357,18 @@ func (e *encoder) appendColumn(b []byte, col *keyColumn) ([]byte, error) {
 		}
 	case keyEnum:
 		for i := 0; i < len(col.keys) && err == nil; i++ {
-			b, err = e.appendSize(b, ordinalOf(col.keys[i].n))
+			b, err = appendOrdinal(b, col.keys[i].n)
 		}
 	}
 	return pad8(b), err
 }
 
-// ordinalOf is an enum key's ordinal, an index of its members; −1 for a number no ordinal is.
-func ordinalOf(n int64) int {
+// appendOrdinal is b with an enum key's ordinal as a u32; a number no ordinal is, which no checked key holds, is ErrInternal.
+func appendOrdinal(b []byte, n int64) ([]byte, error) {
 	if n < 0 || n > MaxCount {
-		return noIndex
+		return nil, fmt.Errorf(fmtAt, ErrInternal, whyRange)
 	}
-	return int(n)
+	return appendU32(b, uint32(n)), nil
 }
 
 // appendOrder is the order: the row numbers sorted by key, as u32, then padding (BINARY.md §5.5).

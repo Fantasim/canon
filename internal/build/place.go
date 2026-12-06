@@ -118,7 +118,7 @@ func marked(o Output, content []byte) bool {
 	case o.Target == ir.TargetView:
 		return jsonMarked(content, viewMarker)
 	case path.Ext(o.Abs) == ir.JSONExt:
-		return jsonMarked(content, schemaMarker)
+		return jsonMarked(content, wire.SchemaPattern)
 	}
 	return firstLineMatches(content, codeMarker)
 }

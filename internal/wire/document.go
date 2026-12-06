@@ -32,7 +32,7 @@ type Document struct {
 
 // Encode is the file's canonical bytes (WIRE.md §7, §8.2).
 func (d *Document) Encode() ([]byte, error) {
-	if !schemaPattern.MatchString(d.Schema) {
+	if !SchemaPattern.MatchString(d.Schema) {
 		return nil, fmt.Errorf("%w: %q", ErrSchema, d.Schema)
 	}
 	e := &encoder{methods: d.Methods}

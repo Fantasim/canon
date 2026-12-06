@@ -10,17 +10,25 @@ import (
 	"github.com/fantasim/canonlang/internal/wire"
 )
 
-// Limits checks v against the limits of BINARY.md §5.3 and §7 that need no bytes, without encoding it: its schema identifier, then each count and the nesting, in the order Encode meets them; the first one passed is a *LimitError (E8155 `schema`, `count`, `depth`). A value Encode refuses otherwise is that error. File size needs the bytes: Encode reports it. Stored results are read from the IR's instances; package functions, which only the package knows, are judged by Encode alone.
-func Limits(v *ir.Value) error {
-	if v == nil {
-		return fmt.Errorf(fmtAt, ErrInternal, whyStored)
+// Limits checks v, a value of package p, against the limits of BINARY.md §5.3 and §7 that need no bytes, without encoding it: its schema identifier, each count and the nesting, in the order Encode meets them, refs resolved through p.Entry, stored results read from the IR's instances, and the package functions when v is p.FnsValue; the first limit passed is a *LimitError (E8155 `schema`, `count`, `depth`), a value Encode refuses otherwise is that error. File size needs the bytes: Encode reports it.
+func Limits(p *ir.Package, v *ir.Value) error {
+	if p == nil || v == nil {
+		return fmt.Errorf(fmtAt, ErrInternal, whyInput)
 	}
 	if err := checkSchema(v); err != nil {
 		return err
 	}
-	e := newEncoder(v.Name, nil, instanceResults())
+	var fns []*ir.ExportFn
+	if v.Name == p.FnsValue {
+		fns = storedFns(p.Fns)
+	}
+	ws, err := ir.PackageFns(fns)
+	if err != nil {
+		return fmt.Errorf(fmtWrap, ErrInternal, err)
+	}
+	e := newEncoder(v.Name, p, instanceResults())
 	e.dry = true
-	_, err := e.file(v, nil, nil)
+	_, err = e.file(v, fns, ws)
 	return err
 }
 
@@ -29,7 +37,7 @@ func checkSchema(v *ir.Value) error {
 	if n := len(v.Schema); n > MaxSchemaBytes {
 		return &LimitError{What: LimitSchema, N: int64(n), Max: MaxSchemaBytes, Path: v.Name}
 	}
-	if !schemaForm.MatchString(v.Schema) {
+	if !wire.SchemaPattern.MatchString(v.Schema) {
 		return fmt.Errorf(fmtAt, ErrInternal, whySchema)
 	}
 	return nil

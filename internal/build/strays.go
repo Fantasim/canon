@@ -12,6 +12,7 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/source"
+	"github.com/fantasim/canonlang/internal/wire"
 )
 
 // strayDir is a directory an emit of the selected packages writes into, with the emit whose
@@ -151,7 +152,7 @@ func (r *run) markerOf(abs string) (marker, bool, error) {
 		if err != nil {
 			return marker{}, false, ignoreGone(err)
 		}
-		schema, ok := jsonSchema(data, schemaMarker)
+		schema, ok := jsonSchema(data, wire.SchemaPattern)
 		typ, _, _ := strings.Cut(schema, schemaTypeSep)
 		return marker{name: typ[:max(strings.LastIndex(typ, qnameSep), 0)]}, ok, nil
 	}

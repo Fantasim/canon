@@ -40,6 +40,7 @@ func (e *LimitError) Error() string {
 const (
 	fmtLimit    = "binwire: %s limit at %s: %d past %d"
 	fmtAt       = "%w: %s"
+	fmtWrap     = "%w: %w"
 	fmtKind     = "%w: kind %d"
 	fmtValue    = "%w: %T for kind %d"
 	fmtCount    = "%w: %d values for %d"
@@ -54,5 +55,7 @@ const (
 	whyKeys     = "two rows with one key"
 	whyDomain   = "a lookup domain the format cannot write"
 	whyStored   = "stored results unlike the record's stored functions"
+	whyInput    = "no value or no package to encode"
+	whyBinder   = "a dependent-map key read with another dependent map's key in scope"
 	whyZeroSize = "a list of a zero-size type"
 )

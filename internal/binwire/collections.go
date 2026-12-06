@@ -63,7 +63,7 @@ func (e *encoder) elem(t *ir.TypeRef, v value.Value, keys []value.Value, i int) 
 		return e.child(t, v, indexStep(i))
 	}
 	outer := e.sc
-	e.sc.key = keys[i]
+	e.sc.key, e.sc.keys = keys[i], e.sc.keys+1
 	err := e.child(t, v, valueStep())
 	e.sc = outer
 	return err

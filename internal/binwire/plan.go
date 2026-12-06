@@ -1,8 +1,6 @@
 package binwire
 
 import (
-	"sync"
-
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -61,25 +59,13 @@ func optionalOf(t *ir.TypeRef) (bool, *ir.TypeRef) {
 	return false, t
 }
 
-// planCache holds the plan of each *ir.Record and *ir.Case, computed once per class, behind a mutex.
-type planCache struct {
-	sync.Mutex
-	of map[any]*Plan
-}
-
-// plans is the package's plan cache.
-var plans = newPlanCache()
-
-func newPlanCache() *planCache { return &planCache{of: map[any]*Plan{}} }
-
-// planOf is the cached plan of class, a *ir.Record or a *ir.Case, with its fields and functions.
-func planOf(class any, fields []*ir.Field, fns []*ir.ExportFn) *Plan {
-	plans.Lock()
-	defer plans.Unlock()
-	if p, ok := plans.of[class]; ok {
+// planOf is the plan of class, a *ir.Record or a *ir.Case, with its fields and functions, computed once per class
+// in one Encode or Limits call: the cache dies with the call, so it pins no build's IR.
+func (e *encoder) planOf(class any, fields []*ir.Field, fns []*ir.ExportFn) *Plan {
+	if p, ok := e.plans[class]; ok {
 		return p
 	}
 	p := PlanOf(fields, fns)
-	plans.of[class] = p
+	e.plans[class] = p
 	return p
 }

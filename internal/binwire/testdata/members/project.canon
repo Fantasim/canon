@@ -1,0 +1,4 @@
+/// Dependent values decided by every kind of type argument, and a literal union over a ref.
+project members {
+  canon: "0.2"
+}

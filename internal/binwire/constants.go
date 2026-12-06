@@ -1,7 +1,5 @@
 package binwire
 
-import "regexp"
-
 // The format's fixed numbers, which the generated readers pin theirs to (BINARY.md §5.2, §5.4, §7, §9, §10).
 const (
 	Version        = 1
@@ -59,9 +57,6 @@ const (
 	stepOpen  = "["
 	stepClose = "]"
 )
-
-// schemaForm is WIRE.md §8.4's identifier pattern, which a marker's identifier matches (BINARY.md §9).
-var schemaForm = regexp.MustCompile(`^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+@[0-9a-f]{8}$`)
 
 // The forms of a key (BINARY.md §5.5).
 const (

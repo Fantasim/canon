@@ -15,8 +15,8 @@ import (
 func TestLimitsAndMarker(t *testing.T) {
 	pkgs := analyze(t, vectorsDir, nil)
 	for _, vc := range vectors {
-		_, v := valueIn(t, pkgs, vc.pkg, vc.name)
-		if err := binwire.Limits(v); err != nil {
+		p, v := valueIn(t, pkgs, vc.pkg, vc.name)
+		if err := binwire.Limits(p, v); err != nil {
 			t.Errorf("Limits(%s.%s): %v", vc.pkg, vc.name, err)
 		}
 		b, err := os.ReadFile(filepath.Join(vectorsDir, vc.pkg+"."+vc.name+types.BinaryDataExt))
@@ -25,15 +25,15 @@ func TestLimitsAndMarker(t *testing.T) {
 		}
 	}
 	for _, ev := range exampleValues(t) {
-		if err := binwire.Limits(ev.v); err != nil {
+		if err := binwire.Limits(ev.p, ev.v); err != nil {
 			t.Errorf("Limits(%s.%s): %v", ev.p.Name, ev.v.Name, err)
 		}
 	}
-	_, v := valueIn(t, pkgs, "vec", "scalars")
+	p, v := valueIn(t, pkgs, "vec", "scalars")
 	long := *v
 	long.Schema = "vec." + strings.Repeat("S", binwire.MaxSchemaBytes+1-len("vec.@a1874cf7")) + "@a1874cf7"
 	var le *binwire.LimitError
-	if err := binwire.Limits(&long); !errors.As(err, &le) || le.What != binwire.LimitSchema {
+	if err := binwire.Limits(p, &long); !errors.As(err, &le) || le.What != binwire.LimitSchema {
 		t.Errorf("Limits of a %d-byte identifier: %v", len(long.Schema), err)
 	}
 }

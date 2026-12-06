@@ -24,7 +24,7 @@ type Input struct {
 // Encode is the value's binary data file, `<value>.cbin` (BINARY.md §2-§5): one byte sequence per value. A value past a limit of §7 is a *LimitError (E8155); a list of a zero-size type is ErrNoForm; Fns given for a value that is not Pkg.FnsValue, or a value unlike its type, is ErrInternal.
 func Encode(in *Input) ([]byte, error) {
 	if in == nil || in.Pkg == nil || in.Value == nil {
-		return nil, fmt.Errorf(fmtAt, ErrInternal, whyStored)
+		return nil, fmt.Errorf(fmtAt, ErrInternal, whyInput)
 	}
 	if err := checkSchema(in.Value); err != nil {
 		return nil, err
@@ -88,10 +88,11 @@ type encoder struct {
 	path    []step
 	sc      scope
 	zero    map[*ir.TypeRef]bool
+	plans   map[any]*Plan
 }
 
 func newEncoder(name string, pkg *ir.Package, r results) *encoder {
-	return &encoder{name: name, pkg: pkg, results: r, zero: map[*ir.TypeRef]bool{}}
+	return &encoder{name: name, pkg: pkg, results: r, zero: map[*ir.TypeRef]bool{}, plans: map[any]*Plan{}}
 }
 
 // valueEncoders dispatches a value written as its own bytes on its type's kind (DECISIONS 26); nil has no form.

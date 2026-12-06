@@ -113,7 +113,7 @@ type walkResult struct {
 // bothWalks are Limits and Encode of v, as the only value of a hand-built package.
 func bothWalks(v *ir.Value) []walkResult {
 	_, err := Encode(&Input{Pkg: &ir.Package{Name: "fix"}, Value: v})
-	return []walkResult{{"Limits", Limits(v)}, {"Encode", err}}
+	return []walkResult{{"Limits", Limits(&ir.Package{Name: "fix"}, v)}, {"Encode", err}}
 }
 
 // BINARY.md §7 (BIN-25): `record Node { next: Node? }` nests 512 levels, not 513, in Limits and Encode alike.
@@ -261,5 +261,34 @@ func TestMarker(t *testing.T) {
 	prefix := append(append(Magic[:0:0], Magic[:]...), make([]byte, markerFixed-len(Magic))...)
 	if got, ok := Marker(prefix); ok {
 		t.Errorf("Marker of L = 0: %q, want none", got)
+	}
+}
+
+// BINARY.md §5.7, §7 (BIN-22, BIN-25): the package functions' results nest from level 2 (the block's row is level 1): in the carrier, a result 511 records deep is within the limit and one 512 deep is LimitDepth, in Limits and Encode alike.
+func TestLimitsPackageFns(t *testing.T) {
+	node := newClass("fix", "Node")
+	node.t.Fields = []*types.Field{{Name: "next", WirePath: []string{"next"}}}
+	node.ir.Fields = []*ir.Field{{Name: "next", WirePath: []string{"next"}, Type: node.ref(), Optional: true}}
+	a := &ir.Value{Name: "a", Schema: "fix.a@00000000", Type: irInt, V: num(1)}
+	for _, c := range []struct {
+		levels int
+		deep   bool
+	}{{MaxDepth - 1, false}, {MaxDepth, true}} {
+		var deep value.Value = none()
+		for range c.levels {
+			deep = node.value(deep)
+		}
+		p := &ir.Package{Name: "fix", FnsValue: "a", Fns: []*ir.ExportFn{{Name: "f", Kind: ir.FnPrecomputed, Result: node.ref(), Value: deep}}}
+		fns, err := ir.PackageFns(p.Fns)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, encErr := Encode(&Input{Pkg: p, Value: a, Fns: fns})
+		for _, w := range []walkResult{{"Limits", Limits(p, a)}, {"Encode", encErr}} {
+			var le *LimitError
+			if got := errors.As(w.err, &le) && le.What == LimitDepth; got != c.deep || !c.deep && w.err != nil {
+				t.Errorf("%s of a %d-deep package fn result: %v", w.name, c.levels, w.err)
+			}
+		}
 	}
 }

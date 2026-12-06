@@ -11,101 +11,141 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// depMapPkg holds a dependent map whose key, a ref, decides each value's arm through a record parameter.
-const depMapPkg = "resource.adventurequest"
+const (
+	membersDir = "testdata/members"
+	membersPkg = "mem"
+	depMapPkg  = "resource.adventurequest"
+)
 
-// memberWalk visits every record a value holds, with its IR fields, to judge the members of its dependent fields.
+// typed is a value with its IR type, which tells the fields a wire path steps through.
+type typed struct {
+	v value.Value
+	t *ir.TypeRef
+}
+
+// oscope is what a type argument reads, as the test reads it: through IR fields and Package.Entry, not the encoder's
+// own walk over the values' types.
+type oscope struct {
+	holder *value.Record
+	fields []*ir.Field
+	params []typed
+	key    typed
+	keys   int
+}
+
+// memberWalk judges each dependent value a value holds, counting the judged ones by the kind of source deciding it.
 type memberWalk struct {
 	t       *testing.T
 	p       *ir.Package
 	checked map[string]int
 }
 
-// BINARY.md §4.11 (BIN-12): every dependent field of examples/ (heistia, features.dependent, features.shared) whose discriminant its record's own fields give is tagged with the member the build reads: through a ref, the build-time key-to-branch table's (ir.RefBranch, from the build's values); else the discriminant read down ir.DiscFields. Every example value encodes, the encoder's fits assertion run on each arm; with a nil Entry, a discriminant crossing a ref is ErrInternal, never a guess, adventurequest's dependent map keyed by a ref included.
+// BINARY.md §4.11 (BIN-12): every dependent value of examples/ and of testdata/members is tagged with the member internal/verify's `selected` reads, here read independently down IR fields and Package.Entry: across a ref, from an earlier field, a record parameter (ArgParam) and a dependent map's key (ArgKey), adventurequest's map included; a key read under two dependent maps' keys is ErrInternal, never a guess; with a nil Entry a ref crossing is ErrInternal.
 func TestDependentMember(t *testing.T) {
 	w := &memberWalk{t: t, checked: map[string]int{}}
-	refCrossed := 0
-	for _, ev := range exampleValues(t) {
+	values := exampleValues(t)
+	for _, p := range analyze(t, membersDir, nil) {
+		for _, v := range p.Values {
+			values = append(values, exampleValue{p, v})
+		}
+	}
+	for _, ev := range values {
 		w.p = ev.p
-		w.value(&ev.v.Type, ev.v.V)
-		if _, err := binwire.Encode(inputOf(t, ev.p, ev.v)); err != nil {
+		w.walk(&ev.v.Type, ev.v.V, oscope{})
+		_, err := binwire.Encode(inputOf(t, ev.p, ev.v))
+		if nested := ev.p.Name == membersPkg && ev.v.Name == "nested"; nested != errors.Is(err, binwire.ErrInternal) || !nested && err != nil {
 			t.Errorf("%s.%s: %v", ev.p.Name, ev.v.Name, err)
 		}
-		if w.checked["ref:"+ev.p.Name] > 0 || ev.p.Name == depMapPkg {
+		if ev.p.Name == depMapPkg || ev.p.Name == membersPkg && ev.v.Name == "rewards" {
 			blind := *ev.p
 			blind.Entry = nil
-			in := inputOf(t, &blind, ev.v)
-			if _, err := binwire.Encode(in); !errors.Is(err, binwire.ErrInternal) {
+			if _, err := binwire.Encode(inputOf(t, &blind, ev.v)); !errors.Is(err, binwire.ErrInternal) {
 				t.Errorf("%s.%s with a nil Entry: %v, want ErrInternal", ev.p.Name, ev.v.Name, err)
 			}
-			refCrossed++
 		}
 	}
-	for _, pkg := range []string{"resource.heistia", "features.dependent", "features.shared"} {
-		if w.checked["ref:"+pkg]+w.checked["field:"+pkg] == 0 {
-			t.Errorf("no dependent value of %s judged", pkg)
+	for _, kind := range []string{"ref", "field", "param", "key", "binders", depMapPkg} {
+		if w.checked[kind] == 0 {
+			t.Errorf("no dependent value judged for %s", kind)
 		}
-	}
-	if refCrossed == 0 {
-		t.Error("no value crosses a ref to its discriminant")
 	}
 	t.Logf("members judged: %v", w.checked)
 }
 
-func (w *memberWalk) value(t *ir.TypeRef, v value.Value) {
+func (w *memberWalk) walk(t *ir.TypeRef, v value.Value, sc oscope) {
+	if _, none := v.(*value.None); none || v == nil || t == nil {
+		return
+	}
+	switch t.Kind {
+	case types.Optional, types.List, types.Table:
+		w.elems(t.Elem, v, sc)
+	case types.LitUnion:
+		if s, ok := v.(*value.Str); !ok || !slices.Contains(t.Literals, s.V) {
+			w.walk(t.Elem, v, sc)
+		}
+	case types.Map, types.DepMap:
+		w.mapValue(t, v, sc)
+	case types.Record, types.Variant, types.Case:
+		w.record(t, v, sc)
+	case types.TypeApp:
+		w.dependent(t, v, sc)
+	default:
+	}
+}
+
+// elems walks a list's elements, a table's records, or an optional's value, as values of t.
+func (w *memberWalk) elems(t *ir.TypeRef, v value.Value, sc oscope) {
 	switch x := v.(type) {
-	case *value.Record:
-		w.record(t, x)
 	case *value.List:
 		for _, e := range x.Elems {
-			w.value(elemOf(t), e)
+			w.walk(t, e, sc)
 		}
 	case *value.Table:
 		for _, e := range x.Entries {
-			w.value(elemOf(t), e)
+			w.walk(t, e, sc)
 		}
-	case *value.Map:
-		for _, e := range x.Vals {
-			w.value(elemOf(t), e)
-		}
+	default:
+		w.walk(t, v, sc)
 	}
 }
 
-// elemOf is the element type of a collection type t, an optional's removed.
-func elemOf(t *ir.TypeRef) *ir.TypeRef {
-	if t.Kind == types.Optional {
-		t = t.Elem
-	}
-	if t.Elem != nil {
-		return t.Elem
-	}
-	return t
-}
-
-// record judges the dependent fields of r, then walks its fields.
-func (w *memberWalk) record(t *ir.TypeRef, r *value.Record) {
-	fields := classFields(t, r)
-	if len(fields) != len(r.Fields) {
+// mapValue walks a map's keys, then its values, a dependent map's key in scope for its value.
+func (w *memberWalk) mapValue(t *ir.TypeRef, v value.Value, sc oscope) {
+	m, ok := v.(*value.Map)
+	if !ok {
 		return
 	}
+	for i, k := range m.Keys {
+		w.walk(t.Key, k, sc)
+		inner := sc
+		if t.Kind == types.DepMap {
+			inner.key, inner.keys = typed{k, t.Key}, sc.keys+1
+		}
+		w.walk(t.Elem, m.Vals[i], inner)
+	}
+}
+
+// record walks r's fields with r in scope, a record applied to arguments binding them, read where it stands.
+func (w *memberWalk) record(t *ir.TypeRef, v value.Value, sc oscope) {
+	r, ok := v.(*value.Record)
+	fields := classFields(t, r)
+	if !ok || len(fields) != len(r.Fields) {
+		return
+	}
+	params, _, err := w.args(t.Args, sc)
+	if err != nil {
+		return
+	}
+	inner := oscope{holder: r, fields: fields, params: params}
 	for i, f := range fields {
-		v := r.Fields[i]
-		if _, none := v.(*value.None); none || v == nil || f.Input != nil {
-			continue
+		if f.Input == nil {
+			w.walk(&f.Type, r.Fields[i], inner)
 		}
-		if f.Type.Kind == types.TypeApp {
-			w.member(fields, f, r, v)
-			continue
-		}
-		w.value(&f.Type, v)
 	}
 }
 
 // classFields are the IR fields of r, a record of t or a case of t's variant.
 func classFields(t *ir.TypeRef, r *value.Record) []*ir.Field {
-	if t.Kind == types.Optional {
-		t = t.Elem
-	}
 	switch n := t.Named.(type) {
 	case *ir.Record:
 		return n.Fields
@@ -118,39 +158,113 @@ func classFields(t *ir.TypeRef, r *value.Record) []*ir.Field {
 	return nil
 }
 
-// member compares the member Encode writes for f's value v with the build's own reading of its discriminant.
-func (w *memberWalk) member(fields []*ir.Field, f *ir.Field, r *value.Record, v value.Value) {
-	d := f.Type.Named.(*ir.Dependent)
-	m, err := binwire.MemberOf(w.p, r, &f.Type, v)
-	switch {
-	case f.Branches != nil:
-		br, ok := ir.RefBranch(fields, f, r)
-		if err != nil || !ok || d.ByMember[m] != br {
-			w.t.Errorf("%s.%s: member %d (%v), the build's table says branch %d (%v)", w.p.Name, f.Name, m, err, br, ok)
+// dependent compares the member Encode writes for v with the one its discriminant reads, then walks its arm.
+func (w *memberWalk) dependent(t *ir.TypeRef, v value.Value, sc oscope) {
+	d := t.Named.(*ir.Dependent)
+	got, err := binwire.MemberIn(w.p, scopeOf(sc), t, v)
+	args, kind, argErr := w.args(t.Args, sc)
+	if argErr != nil {
+		if sc.keys > 1 && errors.Is(err, binwire.ErrInternal) {
+			w.checked["binders"]++
+			return
 		}
-		w.checked["ref:"+w.p.Name]++
-	case ir.DiscFields(fields, f.Type) != nil:
-		want, ok := discMember(fields, ir.DiscFields(fields, f.Type), r)
-		if err != nil || !ok || m != want {
-			w.t.Errorf("%s.%s: member %d (%v), the discriminant reads %d", w.p.Name, f.Name, m, err, want)
-		}
-		w.checked["field:"+w.p.Name]++
+		w.t.Errorf("%s: %v (encoder: %d, %v)", w.p.Name, argErr, got, err)
+		return
 	}
+	disc, crossed, ok := w.follow(args[d.DiscParam], d.DiscPath)
+	want, isMember := value.ArmIndex(disc.v)
+	if !ok || !isMember || err != nil || got != want {
+		w.t.Errorf("%s: member %d (%v), the discriminant reads %d", w.p.Name, got, err, want)
+		return
+	}
+	if crossed {
+		kind = "ref"
+	}
+	w.checked[kind]++
+	if w.p.Name == depMapPkg {
+		w.checked[depMapPkg]++
+	}
+	w.walk(&d.Branches[d.ByMember[want]].Type, v, oscope{params: args})
 }
 
-// discMember is the member the discriminant read down path from r selects.
-func discMember(fields []*ir.Field, path []*ir.Field, r *value.Record) (int, bool) {
-	var v value.Value = r
-	for _, pf := range path {
-		rec, ok := v.(*value.Record)
-		i := slices.Index(fields, pf)
-		if !ok || i < 0 || i >= len(rec.Fields) {
-			return 0, false
+// scopeOf is sc as the encoder's hook takes it.
+func scopeOf(sc oscope) binwire.MemberScope {
+	params := make([]value.Value, len(sc.params))
+	for i, p := range sc.params {
+		params[i] = p.v
+	}
+	return binwire.MemberScope{Holder: sc.holder, Params: params, Key: sc.key.v, Keys: sc.keys}
+}
+
+// argKinds names the kind of each source.
+var argKinds = map[types.ArgSource]string{types.ArgField: "field", types.ArgParam: "param", types.ArgKey: "key"}
+
+// args are the values srcs read in sc, and the kind of the last; a key read under two dependent maps' keys cannot be
+// placed (ir.Source names no binder).
+func (w *memberWalk) args(srcs []*ir.Source, sc oscope) ([]typed, string, error) {
+	out := make([]typed, len(srcs))
+	kind := ""
+	for i, s := range srcs {
+		var base typed
+		segs := s.WirePath
+		switch s.From {
+		case types.ArgField:
+			f := fieldAt(sc.fields, segs)
+			if f == nil || sc.holder == nil {
+				return nil, "", errors.New("no field for a field source")
+			}
+			base, segs = typed{sc.holder.Fields[slices.Index(sc.fields, f)], &f.Type}, segs[len(f.WirePath):]
+		case types.ArgParam:
+			base = sc.params[s.Param]
+		case types.ArgKey:
+			if sc.keys > 1 {
+				return nil, "", errors.New("a key under two dependent maps' keys")
+			}
+			base = sc.key
 		}
-		v = rec.Fields[i]
-		if next, ok := pf.Type.Named.(*ir.Record); ok {
-			fields = next.Fields
+		x, _, ok := w.follow(base, segs)
+		if !ok {
+			return nil, "", errors.New("a source path that cannot be followed")
+		}
+		out[i], kind = x, argKinds[s.From]
+	}
+	return out, kind, nil
+}
+
+// follow reads x down segs through IR fields, a ref resolved by Package.Entry; crossed reports a ref met.
+func (w *memberWalk) follow(x typed, segs []string) (typed, bool, bool) {
+	crossed := false
+	for len(segs) > 0 {
+		var fields []*ir.Field
+		rec, isRec := x.v.(*value.Record)
+		switch {
+		case x.t.Kind == types.Ref && w.p.Entry != nil:
+			r, _ := x.v.(*value.Ref)
+			target, _ := x.t.Ref.Elem.(*ir.Record)
+			rec, isRec, crossed = w.p.Entry(r), target != nil, true
+			if target != nil {
+				fields = target.Fields
+			}
+		case x.t.Kind == types.Record:
+			if n, ok := x.t.Named.(*ir.Record); ok {
+				fields = n.Fields
+			}
+		}
+		f := fieldAt(fields, segs)
+		if !isRec || rec == nil || f == nil {
+			return typed{}, crossed, false
+		}
+		x, segs = typed{rec.Fields[slices.Index(fields, f)], &f.Type}, segs[len(f.WirePath):]
+	}
+	return x, crossed, true
+}
+
+// fieldAt is the field of fields whose wire path starts segs.
+func fieldAt(fields []*ir.Field, segs []string) *ir.Field {
+	for _, f := range fields {
+		if n := len(f.WirePath); n > 0 && n <= len(segs) && slices.Equal(f.WirePath, segs[:n]) {
+			return f
 		}
 	}
-	return value.ArmIndex(v)
+	return nil
 }

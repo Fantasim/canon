@@ -1,0 +1,120 @@
+/// Dependent values decided by every kind of type argument, and a literal union over a ref.
+package mem
+
+/// A parameter's shape.
+enum Shape {
+  /// An integer.
+  count
+  /// A narrower integer.
+  place
+}
+
+/// An event key.
+enum Event {
+  /// First.
+  ea
+  /// Second.
+  eb
+}
+
+/// An event and its shape.
+record Ev {
+  /// The key.
+  event: Event
+  /// The shape.
+  shape: Shape
+}
+
+/// The events.
+let evs: [Ev] keyed by event = [{ event: ea, shape: count }, { event: eb, shape: place }]
+
+/// An inner key.
+enum Slot {
+  /// The only one.
+  sx
+}
+
+/// An inner entry, of the other shape.
+record In {
+  /// The key.
+  slot: Slot
+  /// The shape.
+  shape: Shape
+}
+
+/// The inner entries.
+let ins: [In] keyed by slot = [{ slot: sx, shape: place }]
+
+/// A parameter by shape, arms of one wire shape.
+type Param(s: Shape) = match s {
+  count => Int
+  place => Int32
+}
+
+/// A discriminant across a ref.
+record Reward {
+  /// The event.
+  ev: ref evs
+  /// Its parameter.
+  param: Param(ev.shape)
+}
+
+/// Across a ref.
+let rewards: [Reward] = [{ ev: eb, param: 7 }, { ev: ea, param: 1 }]
+
+/// A record parameter bound to a dependent map's key.
+record Target(e: Ev) {
+  /// Its parameter.
+  param: Param(e.shape)
+}
+
+/// A dependent map key, read directly and through a record parameter.
+record ByKey {
+  /// Read directly.
+  direct: {e in evs: Param(e.shape)}
+  /// Read through a record parameter.
+  targets: {e in evs: Target(e)}
+}
+
+/// Dependent map keys.
+let bykey: ByKey = { direct: { ea: 1, eb: 2 }, targets: { eb: { param: 3 }, ea: { param: 4 } } }
+
+/// A record parameter bound to an earlier field.
+record Holder(s: Shape) {
+  /// Its parameter.
+  param: Param(s)
+}
+
+/// An earlier field bound to a record parameter.
+record Outer {
+  /// The shape.
+  shape: Shape
+  /// The holder.
+  h: Holder(shape)
+}
+
+/// A record parameter.
+let outers: [Outer] = [{ shape: place, h: { param: 5 } }, { shape: count, h: { param: 6 } }]
+
+/// A dependent map inside another, reading the outer key.
+record Nested {
+  /// Nested maps.
+  m: {e in evs: {i in ins: Param(e.shape)}}
+}
+
+/// Nested dependent maps.
+let nested: Nested = { m: { ea: { sx: 3 } } }
+
+/// A literal union whose base is a ref.
+record H {
+  /// A ref.
+  other: ref evs
+  /// A ref or a literal.
+  u: ref evs | "ea" = other
+}
+
+/// A ref equal to the literal.
+let h: H = { other: ea }
+
+emit bin { out: "bin/" }
+emit json { out: "json/" }

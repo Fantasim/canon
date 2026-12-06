@@ -85,7 +85,12 @@ func (e *encoder) class(class any, fields []*ir.Field, fns []*ir.ExportFn, r *va
 	if err != nil {
 		return err
 	}
-	plan := planOf(class, fields, fns)
+	for i, fn := range stored {
+		if res[i].Name != fn.Name {
+			return fmt.Errorf(fmtAt, ErrInternal, whyStored)
+		}
+	}
+	plan := e.planOf(class, fields, fns)
 	e.bits(bitArea(plan, r, fields, stored, res))
 	outer := e.sc
 	e.sc = sc

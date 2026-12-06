@@ -78,7 +78,7 @@ func digestLines(out string) string {
 	return b.String()
 }
 
-// BINARY.md §2 (BIN-01): encodings running at once, sharing the plan cache, give each vector its golden bytes.
+// BINARY.md §2 (BIN-01): encodings running at once, over one IR, give each vector its golden bytes.
 func TestConcurrentEncode(t *testing.T) {
 	pkgs := analyze(t, vectorsDir, nil)
 	var wg sync.WaitGroup
