@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/build"
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/format"
@@ -41,6 +42,7 @@ type Output struct {
 	Target  Target
 	Package string
 	Status  OutputStatus
+	SHA256  string // lowercase hex SHA-256 of the bytes written, kept or (Check) that would be written; "" for a removal (API.md §13.1)
 }
 
 // LockChange lists the canon.lock lines a build appended (or would append).
@@ -136,7 +138,7 @@ func targetKey(targets []ir.Target) string {
 func buildResultOf(r *build.BuildResult, d time.Duration) *BuildResult {
 	out := &BuildResult{Check: checkResultOf(r.Result, d), Stale: r.Stale}
 	for _, o := range r.Outputs {
-		out.Outputs = append(out.Outputs, Output{Path: o.Path, Target: apiTarget(o.Target), Package: o.Package, Status: apiStatus(o.Status)})
+		out.Outputs = append(out.Outputs, Output{Path: o.Path, Target: apiTarget(o.Target), Package: o.Package, Status: apiStatus(o.Status), SHA256: o.SHA256})
 	}
 	for _, l := range r.Locks {
 		if len(l.Lines) == 0 {
@@ -149,7 +151,7 @@ func buildResultOf(r *build.BuildResult, d time.Duration) *BuildResult {
 
 // targetNames maps every ir.Target to the API's Target, table-driven both ways (SPEC §14).
 var targetNames = [...]Target{
-	ir.TargetGo: TargetGo, ir.TargetCpp: TargetCpp, ir.TargetTS: TargetTS, ir.TargetJSON: TargetJSON, ir.TargetView: TargetView, ir.TargetText: TargetText,
+	ir.TargetGo: TargetGo, ir.TargetCpp: TargetCpp, ir.TargetTS: TargetTS, ir.TargetJSON: TargetJSON, ir.TargetBin: TargetBin, ir.TargetView: TargetView, ir.TargetText: TargetText,
 }
 
 // irTargets is ts translated to ir.Target; an unknown value is *ValueError (rule V1, DECISIONS
@@ -343,6 +345,7 @@ type VersionInfo struct {
 	Compiler    string
 	Languages   []string
 	Fingerprint string
+	Binary      string
 	ViewModel   string
 	Lock        string
 	Commit      string
@@ -354,6 +357,7 @@ func Version() VersionInfo {
 		Compiler:    build.Compiler(),
 		Languages:   []string{languageVersion},
 		Fingerprint: fingerprintFormat,
+		Binary:      binwire.FormatVersion,
 		ViewModel:   views.SchemaVersion,
 		Lock:        lockFormat,
 		Commit:      buildCommit(),

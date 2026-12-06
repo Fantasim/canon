@@ -150,6 +150,7 @@ const (
 	TargetCpp  Target = "cpp"
 	TargetTS   Target = "ts"
 	TargetJSON Target = "json"
+	TargetBin  Target = "bin"
 	TargetView Target = "view"
 	TargetText Target = "text"
 )
@@ -276,7 +277,7 @@ const (
 	fmtUnknown       = "%w: %s"
 	fmtMixed         = "%w: %s: %w"
 	fmtQuoted        = "%q"
-	expectedTargets  = "go, cpp, ts, json, view or text"
+	expectedTargets  = "go, cpp, ts, json, bin, view or text"
 	expectedPattern  = "an RE2 regular expression"
 )
 

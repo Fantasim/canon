@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/fantasim/canonlang/internal/build"
 )
 
 // API.md T3: Commit is the compiler's revision, not the embedding program's; "" when unknown.
@@ -70,5 +72,14 @@ func TestVersionLanguages(t *testing.T) {
 	}
 	if got := string(m.JSON()); !strings.Contains(got, "\"language\": \"0.2\"") {
 		t.Errorf("view model lacks \"language\": \"0.2\":\n%s", got)
+	}
+}
+
+// API.md B1b-adjacent, §13.1, DECISIONS 614: a removal carries no hash; any other output carries build's.
+func TestBuildResultOfSHA256(t *testing.T) {
+	r := &build.BuildResult{Outputs: []build.Output{{Path: "a", SHA256: "ab"}, {Path: "b"}}}
+	out := buildResultOf(r, 0)
+	if out.Outputs[0].SHA256 != "ab" || out.Outputs[1].SHA256 != "" {
+		t.Errorf("SHA256 = %q, %q", out.Outputs[0].SHA256, out.Outputs[1].SHA256)
 	}
 }
