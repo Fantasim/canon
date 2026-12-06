@@ -451,7 +451,7 @@ func (t *tr) template(x *ir.Template, b *block) string {
 			terms = append(terms, stringLit(p.Text))
 		}
 		if p.X != nil {
-			terms = append(terms, stringOf(p, unparen(vals[k])))
+			terms = append(terms, t.g.stringOf(p, unparen(vals[k])))
 			k++
 		}
 	}

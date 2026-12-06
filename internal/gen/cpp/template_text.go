@@ -8,7 +8,7 @@ import (
 )
 
 // stringOf is an interpolated value as a std::string: its canonical text (STDLIB.md §9.1-§9.3), then its format spec (§9.5; CONFORMANCE.md §2.2, §3).
-func stringOf(p ir.TemplatePart, v string) string {
+func (g *gen) stringOf(p ir.TemplatePart, v string) string {
 	ty := p.X.Type()
 	var text string
 	switch ty.Kind {
@@ -20,6 +20,8 @@ func stringOf(p ir.TemplatePart, v string) string {
 		text = fmt.Sprintf(durationTextFmt, v)
 	case types.Enum:
 		return fmt.Sprintf(stringOfFormat, fmt.Sprintf(helperFormat, ir.CppToName, v))
+	case types.Bool, types.Ref:
+		return g.showText(ty, v) // true or false; a table's id by its key: ToWire of an enum class id, the std::string id itself (CONFORMANCE.md §2.2, DECISIONS 646)
 	default:
 		return fmt.Sprintf(stringOfFormat, v)
 	}
