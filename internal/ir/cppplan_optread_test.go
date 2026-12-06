@@ -43,7 +43,7 @@ var optReadRows = []optReadRow{
 	{"a getter named opt of a class without an optional is accepted", "zzfree", "", ` @cpp(name: "opt")`, "baked", optReadClean, false},
 	{"a class holding only a boxed optional gets no opt", ir.CppOptMember, "  /// Next.\n  next: Thing?\n", "", "baked", optReadClean, false},
 	{"a class holding only a Never? field gets no opt", ir.CppOptMember, "  /// Gone.\n  gone: Never?\n", "", "baked", optReadClean, false},
-	{"a class holding only a translated or lookup fn gets no opt", ir.CppOptMember, "  /// Pick.\n  export fn pick(self, b: Bool) -> Int? { return if b { a } else { none } }\n", "", "baked", optReadClean, false},
+	{"a class holding only a lookup fn gets no opt", ir.CppOptMember, "  /// Pick.\n  export fn pick(self, b: Bool) -> Int? { return if b { a } else { none } }\n", "", "baked", optReadClean, false},
 	{"a precomputed optional result is stored in opt_t", ir.CppOptMember, "  /// Half.\n  export fn half(self) -> Int? { return a }\n", "", "baked", optReadE8005, false},
 	{"<T>ReadState is no name of a baked emit", "Thing" + ir.CppReadState, "", "", "baked", optReadClean, false},
 	{"<T>ReadState is no name of a types emit", "Thing" + ir.CppReadState, "", "", "types", optReadClean, false},
