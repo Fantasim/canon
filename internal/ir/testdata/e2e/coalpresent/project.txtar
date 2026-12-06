@@ -1,0 +1,69 @@
+DECISIONS 525 (D-OPTPARAM), 657: a `??` whose left the checker knows present (W3401) and whose fallback is `none` or an
+optional is the present optional it is typed: bound untyped or typed, returned, held by a var, widened. Optional lefts and a
+present left of a `??` typed its element are unchanged. The package builds for go, cpp and ts, and every target's conformance
+file passes with the evaluator's vectors.
+-- cp/cp.canon --
+/// Present lefts of ??.
+package cp
+
+/// n, or o: an untyped local of Int?.
+export fn bound(n: Int, o: Int?) -> Int {
+  let y = n ?? o
+  return y ?? 0
+}
+
+/// n, or none: a typed local of Int?.
+export fn typed(n: Int) -> Int {
+  let y: Int? = n ?? none
+  return y ?? 0
+}
+
+/// n, or none, returned.
+export fn back(n: Int) -> Int? { return n ?? none }
+
+/// n, or o, held by a var then reassigned.
+export fn kept(n: Int, o: Int?) -> Int {
+  var y = n ?? o
+  y = o
+  return y ?? 1
+}
+
+/// f widened, or none, in a typed local of Float?.
+export fn wide(f: Float32) -> Float {
+  let y: Float? = f ?? none
+  return y ?? 0.5
+}
+
+/// An optional left: x, or none.
+export fn sameOr(x: Int?) -> Int {
+  let y: Int? = x ?? none
+  return y ?? 0
+}
+
+/// An optional left: x, or a literal.
+export fn literal(x: Int?) -> Int {
+  let y = x ?? 3
+  return y
+}
+
+/// A present left of a `??` typed its element is that left.
+export fn plain(n: Int) -> Int { return n ?? 3 }
+
+test "present lefts" {
+  expect bound(4, none) == 4
+  expect bound(4, 5) == 4
+  expect typed(7) == 7
+  expect back(2) == 2
+  expect kept(4, none) == 1
+  expect kept(4, 6) == 6
+  expect wide(1.5) == 1.5
+  expect sameOr(none) == 0
+  expect sameOr(8) == 8
+  expect literal(none) == 3
+  expect literal(9) == 9
+  expect plain(5) == 5
+}
+
+emit go { out: "@features/cp", package: "cp", mode: baked }
+emit cpp { out: "@features/cpc", namespace: "cp", mode: baked }
+emit ts { out: "@features/cp.ts", mode: baked }

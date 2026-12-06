@@ -129,7 +129,7 @@ func (t *translator) presenceRef(pr *pendingRead, at syntax.Expr) PExpr {
 	return t.readRef(t.register(p, at))
 }
 
-// coalesce is `x ?? y` on any optional x, y evaluated only when x is none (DECISIONS 525 (D-OPTPARAM)): `none ?? y` is y, and a left the checker knows present (W3401) is that left, so no target meets a `??` it refuses (TypeScript TS2871, TS2869); y is still translated, each finding in it reported, and reads nothing. A left whose present value changes float width is widthCoalesce's, but a read (optionalOperand). A left `c.get(k)` or `c.find(k)` with its steps is the key read it closes (keyGet, 531 (D-KEYREAD)).
+// coalesce is `x ?? y` on any optional x, y evaluated only when x is none (DECISIONS 525 (D-OPTPARAM)): `none ?? y` is y, and a left the checker knows present (W3401) is that left (presentLeft), so no target meets a `??` it refuses (TypeScript TS2871, TS2869); y is still translated, each finding in it reported, and reads nothing. A left whose present value changes float width is widthCoalesce's, but a read (optionalOperand). A left `c.get(k)` or `c.find(k)` with its steps is the key read it closes (keyGet, 531 (D-KEYREAD)).
 func (t *translator) coalesce(x *syntax.BinaryExpr) PExpr {
 	left, ty := syntax.Unparen(x.X), t.typ(x)
 	if _, isNone := left.(*syntax.NoneLit); isNone {
@@ -137,7 +137,7 @@ func (t *translator) coalesce(x *syntax.BinaryExpr) PExpr {
 	}
 	if !optionalType(t.s.info.Types[left]) {
 		t.folded(func() { t.fallback(x, ty) })
-		return t.withoutWrap(left)
+		return t.presentLeft(left, ty)
 	}
 	l, width := t.coalesceLeft(left)
 	y := t.fallback(x, ty)
@@ -148,6 +148,15 @@ func (t *translator) coalesce(x *syntax.BinaryExpr) PExpr {
 		return t.widthCoalesce(l, y, width, ty)
 	}
 	return &Coalesce{T: ty, X: l, Y: y}
+}
+
+// presentLeft is the value of `x ?? y` whose left the checker knows present (W3401): that left at the type ty the `??` gives. A `??` typed the element (TYPES.md §6.5: y never none) is the left itself, the place's optional wrapping the whole outside (fallback); a `??` that is itself optional (y none or optional, DECISIONS 657) is the left wrapped once into ty, so what binds or returns it holds the optional the checker typed.
+func (t *translator) presentLeft(left syntax.Expr, ty TypeRef) PExpr {
+	n := t.withoutWrap(left)
+	if n == nil || ty.Kind != types.Optional {
+		return n
+	}
+	return &Wrap{T: ty, X: n}
 }
 
 // fallback is the right side of `??` at the type ty the `??` gives. The checker checks it against the type the whole is expected as (TYPES.md §5.1), an optional one included; where the `??` is typed that optional's element (§7: its right side is never none), the wrap is the whole's own conversion, applied once outside the Coalesce (IMPLEMENTATION-PLAN §4.5; DECISIONS 320, 525 (D-OPTPARAM)), and is not applied here.
