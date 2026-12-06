@@ -443,7 +443,7 @@ inline std::string ExpText(int64_t exp, int64_t maxExp) {
 
 /// The tooltip line of an expiry flag: a `Bool` is written `true` or `false`.
 inline std::string ExpiryText(int64_t left, bool expired) {
-    return std::string("left=") + std::to_string(left) + " expired=" + std::string(expired ? "true" : "false");
+    return std::string("left=") + std::to_string(left) + " expired=" + std::string((expired) ? "true" : "false");
 }
 
 /// The tooltip line of a tier: a `ref` into a table is written by its key (`gold`), never by its code (7).

@@ -404,7 +404,7 @@ export function expText(exp: number, maxExp: number): string {
 /** The tooltip line of an expiry flag: a `Bool` is written `true` or `false`. */
 export function expiryText(left: number, expired: boolean): string {
   left = canonInt(left);
-  return "left=" + String(left) + " expired=" + expired;
+  return "left=" + String(left) + " expired=" + String(expired);
 }
 
 /** The tooltip line of a tier: a `ref` into a table is written by its key (`gold`), never by its code (7). */
