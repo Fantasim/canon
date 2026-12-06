@@ -2,7 +2,6 @@ package ir
 
 import (
 	"math"
-	"math/big"
 	"slices"
 
 	"github.com/fantasim/canonlang/internal/syntax"
@@ -22,10 +21,11 @@ type IDSet struct {
 	defines letDefines
 }
 
-// letDefines is the let's @cpp(defines:) and its place among the package's declarations, which order its defines (CODEGEN.md §2.7, §7.9).
+// letDefines is the let's @cpp(defines:), present only when its entries are written (writtenEntries), their keys as written, and its place among the package's declarations, which orders its defines (CODEGEN.md §2.7, §7.9; DECISIONS 681).
 type letDefines struct {
 	prefix  string
 	present bool
+	keys    []string
 	order   int
 }
 
@@ -39,7 +39,7 @@ type CodeIndex struct {
 	Span  uint64
 }
 
-// CodeIndexOf is how a code finds its position (CODEGEN.md §5.2 "From a code to a position", DECISIONS 620), codes in the member tables' order: offset when each code is the first plus its position, else direct when the span is at most CodeDirectSlotsPerMember per member and CodeDirectMaxSlots, else search. The span less one is exact for the whole Int range and compared before one is added; the member count, never the span, is multiplied.
+// CodeIndexOf is how a code finds its position (CODEGEN.md §5.2 "From a code to a position", DECISIONS 620), codes in the member tables' order: offset when each code is the first plus its position, else direct when the span is at most CodeDirectSlotsPerMember per member and CodeDirectMaxSlots, else search. The span less one is computed in uint64, exact for the whole Int range, and compared before one is added; the member count, never the span, is multiplied.
 func CodeIndexOf(codes []int64) CodeIndex {
 	if offsetCodes(codes) {
 		first := int64(0)
@@ -49,12 +49,27 @@ func CodeIndexOf(codes []int64) CodeIndex {
 		return CodeIndex{Kind: CodeOffset, First: first}
 	}
 	lo, hi := slices.Min(codes), slices.Max(codes)
-	gap := new(big.Int).Sub(big.NewInt(hi), big.NewInt(lo)) // the span less one, exact: below 2^64
-	slots := big.NewInt(int64(len(codes)) * CodeDirectSlotsPerMember)
-	if gap.Cmp(slots) < 0 && gap.Cmp(big.NewInt(CodeDirectMaxSlots)) < 0 {
-		return CodeIndex{Kind: CodeDirect, First: lo, Span: gap.Uint64() + 1}
+	gap := codeGap(hi, lo) // the span less one
+	if gap < uint64(len(codes))*CodeDirectSlotsPerMember && gap < CodeDirectMaxSlots {
+		return CodeIndex{Kind: CodeDirect, First: lo, Span: gap + 1}
 	}
 	return CodeIndex{Kind: CodeSearch, First: lo}
+}
+
+// codeGap is hi − lo for hi ≥ lo, exact over the whole Int range, as uint64(hi) − uint64(lo) is: of one sign the int64 difference cannot overflow; else lo < 0 ≤ hi and hi − lo = hi + (−(lo+1)) + 1, each term in [0, MaxInt64], their sum at most 2^64 − 1.
+func codeGap(hi, lo int64) uint64 {
+	if lo >= 0 || hi < 0 {
+		return nonNegative(hi - lo)
+	}
+	return nonNegative(hi) + nonNegative(-(lo + 1)) + 1
+}
+
+// nonNegative is n ≥ 0 as a uint64, 0 for a negative n, which codeGap never passes.
+func nonNegative(n int64) uint64 {
+	if n < 0 {
+		return 0
+	}
+	return uint64(n)
 }
 
 // offsetCodes reports codes each the previous plus one, never wrapping past math.MaxInt64, vacuously with fewer than two.
@@ -131,8 +146,11 @@ func (s *stage) codedSet(pkg, name string) *IDSet {
 		return nil
 	}
 	set := buildIDSet(val, key, at, s.ref(f.Type))
-	set.defines.prefix, set.defines.present = definesOf(obj.Decl().(*syntax.LetDecl).Annotations)
-	set.defines.order = slices.Index(s.units[pkg].cp.Decls, obj)
+	d := obj.Decl().(*syntax.LetDecl)
+	keys, written := writtenEntries(sourceFiles(s.units[pkg].cp), d)
+	set.defines.prefix, set.defines.present = definesOf(d.Annotations)
+	set.defines.present = set.defines.present && written
+	set.defines.keys, set.defines.order = keys, slices.Index(s.units[pkg].cp.Decls, obj)
 	s.idSets[key] = set
 	return set
 }

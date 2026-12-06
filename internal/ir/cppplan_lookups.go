@@ -113,7 +113,7 @@ func (pl *CppNamePlan) Pool(owner string, fn *ExportFn, field string) string {
 // EnumHelpers are the helpers of the enum or kind enum named enum (CODEGEN.md §5.2, §5.5).
 func (pl *CppNamePlan) EnumHelpers(enum string) CppEnumHelpers {
 	return CppEnumHelpers{
-		Members: cppConstPrefix + enum + goMembersSuffix, LiveMembers: cppConstPrefix + enum + liveMembersSuffix, FromWire: enum + cppFromWire, FromCode: enum + goFromCodeSuffix,
+		Members: cppConstPrefix + enum + goMembersSuffix, LiveMembers: cppConstPrefix + enum + liveMembersSuffix, FromWire: enum + cppFromWire, FromCode: enum + fromCodeSuffix,
 		Codes: cppConstPrefix + enum + cppCodes, CodeOrdinals: cppConstPrefix + enum + cppCodeOrdinals, Ordinal: enum + cppOrdinal,
 		Wires: cppConstPrefix + enum + cppWires, WireNames: cppConstPrefix + enum + cppWireNames, WireCodes: cppConstPrefix + enum + cppWireCodes,
 		Names: cppConstPrefix + enum + cppNames, ByWire: cppConstPrefix + enum + cppByWire, Retired: cppConstPrefix + enum + GoRetired,

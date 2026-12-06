@@ -48,18 +48,32 @@ func defineLines(p *Package) []CppDefine {
 	return out
 }
 
-// tableDefines are the defines of coded table v, whose IDSet set is: one per entry, retired ones included, the key when it starts with the prefix, else prefix + key, the codes ascending, since entry order moves with entry files (CODEGEN.md §2.10, §7.9; DECISIONS 619).
+// tableDefines are the defines of coded table v, whose IDSet set is: one per entry key as written, retired ones included, the key when it starts with the prefix, else prefix + key (the names the project scan reads, DECISIONS 681), ordered by the codes ascending, since entry order moves with entry files (CODEGEN.md §2.10, §7.9; DECISIONS 619); a key the value lacks sorts last, by key.
 func tableDefines(set *IDSet, v *Value) []CppDefine {
-	byCode := make([]int, len(set.Keys))
-	for i := range byCode {
-		byCode[i] = i
+	codeOf := make(map[string]int64, len(set.Keys))
+	for i, k := range set.Keys {
+		codeOf[k] = set.Codes[i]
 	}
-	slices.SortStableFunc(byCode, func(a, b int) int { return cmp.Compare(set.Codes[a], set.Codes[b]) })
-	out := make([]CppDefine, 0, len(byCode))
-	for _, i := range byCode {
-		out = append(out, CppDefine{Name: defineName(set.defines.prefix, set.Keys[i]), order: set.defines.order, table: v, entry: set.Table + qnameSep + set.Keys[i]})
+	keys := slices.Clone(set.defines.keys)
+	slices.SortStableFunc(keys, func(a, b string) int { return compareCodes(codeOf, a, b) })
+	out := make([]CppDefine, 0, len(keys))
+	for _, k := range keys {
+		out = append(out, CppDefine{Name: defineName(set.defines.prefix, k), order: set.defines.order, table: v, entry: set.Table + qnameSep + k})
 	}
 	return out
+}
+
+// compareCodes orders keys a and b by their codes in codeOf, a key without one after every coded key, then by key.
+func compareCodes(codeOf map[string]int64, a, b string) int {
+	ca, okA := codeOf[a]
+	cb, okB := codeOf[b]
+	switch {
+	case okA && okB:
+		return cmp.Compare(ca, cb)
+	case okA != okB:
+		return cmp.Compare(BoolIndex(okB), BoolIndex(okA)) // the coded one first
+	}
+	return cmp.Compare(a, b)
 }
 
 // CppDefineNames are the macros p's defines header writes, coded tables' included, sorted and distinct (DECISIONS 391, 619).

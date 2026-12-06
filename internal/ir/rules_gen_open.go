@@ -1,8 +1,6 @@
 package ir
 
 import (
-	"slices"
-
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -88,18 +86,9 @@ func (w *openWalk) codedRef(t *TypeRef) {
 		return
 	}
 	w.seen[t.Coded] = true
-	if openedRef(w.p, w.e, t.Ref) {
+	if openedBy(w.p, w.e, t.Ref.Pkg, t.Ref.Value) {
 		w.found = append(w.found, t.Coded)
 	}
-}
-
-// openedRef reports a ref's coded table that the types-mode emit of e's target of its package opens: e's own open for a table of p, else that of its package's emit of e's target as p imports it (DECISIONS 339, 362, 619).
-func openedRef(p *Package, e *Emit, r *RefTarget) bool {
-	owner := e
-	if r.Pkg != p.Name {
-		owner = ownerEmit(p, r.Pkg, e.Target)
-	}
-	return owner != nil && owner.Target == e.Target && owner.Mode == ModeTypes && slices.Contains(owner.Open, r.Value)
 }
 
 // fields walks the types of a class's fields.

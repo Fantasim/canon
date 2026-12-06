@@ -1,0 +1,24 @@
+GRAMMAR.md §8.3, DECISIONS 443, 619: @cpp(defines:) on a local let is E1118, as every target annotation on a local declaration: a local coded table has no generated id, so nothing writes its defines.
+-- a/a.canon --
+package a
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The tiers, local.
+@cpp(defines: "T_")
+local let tiers: stable table Tier = {
+  one { code: 1 }
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: types }
+-- a.tiers.json --
+{ "one": { "code": 1 } }
+-- findings.txt --
+error[E1118]  a/a.canon:10:1
+  @cpp is not allowed on this local
+
+1 error, 0 warnings in 1 package (…)

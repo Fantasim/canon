@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
@@ -199,5 +200,52 @@ func TestCodedDefines(t *testing.T) {
 	}
 	if got := w.findings(t); !strings.HasPrefix(got, noFindings) {
 		t.Errorf("findings:\n%s", got)
+	}
+}
+
+const (
+	codedForeignB = `package b
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: Int @stable
+}
+
+/// The tiers: the key Box is a define.
+@cpp(defines: "")
+let tiers: stable table Tier = {
+  gold { code: 1 }
+}
+
+/// Box, in an entry declaration.
+entry tiers.Box { code: 2 }
+
+emit cpp { out: "@features/b", namespace: "b", mode: types }
+`
+	codedForeignA = `package a
+
+/// A box: named like a define of b, which a does not read.
+record Box {
+  /// Its size.
+  size: Int
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: types }
+`
+)
+
+// TestCodedForeignDefinesWhateverTheSelection proves CODEGEN.md §7.9 (DECISIONS 403, 681): a coded table's define names are its entry keys as written, an entry declaration's included, so a name of another package equal to one is E8005 `foreignDefine` whether or not the run selects the defining package.
+func TestCodedForeignDefinesWhateverTheSelection(t *testing.T) {
+	code := "[" + string(diag.E8005.Def().Code) + "]  a/a.canon"
+	for _, selected := range [][]string{nil, {"a"}} {
+		w := newWorld(t)
+		w.add(t, "a/a.canon", []byte(codedForeignA))
+		w.add(t, "b/b.canon", []byte(codedForeignB))
+		w.add(t, "b.tiers.json", []byte(`{ "gold": { "code": 1 }, "Box": { "code": 2 } }`))
+		w.build(t, selected...)
+		if out := w.findings(t); !strings.Contains(out, code) || !strings.Contains(out, "b.tiers.Box") {
+			t.Errorf("selection %v: want %s for b.tiers.Box:\n%s", selected, code, out)
+		}
 	}
 }

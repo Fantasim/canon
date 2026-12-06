@@ -2,6 +2,22 @@ package ir
 
 import "slices"
 
+// codedRecord reports a record some public coded table value of p holds (CODEGEN.md §5.3).
+func codedRecord(p *Package, rec *Record) bool {
+	return slices.ContainsFunc(codedValues(p), func(v *Value) bool { return tableRecord(v) == rec })
+}
+
+// codedRecords are the records p's coded table values hold, each once, in value order.
+func codedRecords(p *Package) []*Record {
+	var out []*Record
+	for _, v := range codedValues(p) {
+		if rec := tableRecord(v); !slices.Contains(out, rec) {
+			out = append(out, rec)
+		}
+	}
+	return out
+}
+
 // codedValues are p's public coded table values, in declaration order (CODEGEN.md §5.3, DECISIONS 619).
 func codedValues(p *Package) []*Value {
 	var out []*Value
@@ -13,22 +29,38 @@ func codedValues(p *Package) []*Value {
 	return out
 }
 
-// declareCodedIDs declares each coded table's id in a mode that declares no id enum for every table (declareBaked does in baked mode), then in every mode its <Rec>IdFromCode, k<Rec>IdMembers and k<Rec>IdLiveMembers, and an opened one's class names (CODEGEN.md §5.3, DECISIONS 362, 619).
+// declareCodedIDs declares, in value order, each coded table's id (declareCodedID), and the id of its record again for another table of it in a mode whose tables of no code hold string ids, then for the first table field holding its record: a record class has one id type, so either is E8005 `idType` (CODEGEN.md §5.3, DECISIONS 348, 619).
 func (pl *CppNamePlan) declareCodedIDs() {
-	for _, v := range codedValues(pl.p) {
+	for _, v := range pl.p.Values {
 		rec := tableRecord(v)
-		var sc *nameScope
-		if !pl.baked() {
-			sc = pl.declareIDEnum(v, rec)
+		switch {
+		case rec == nil:
+		case v.Type.Coded != nil:
+			pl.declareCodedID(v, rec)
+		case !pl.baked() && codedRecord(pl.p, rec): // a baked table's id enum already meets it (declareBaked)
+			pl.declare(pl.ns, pl.IDName(rec), pl.valueOrigin(v), v)
 		}
-		origin, byRecord := pl.valueOrigin(v), foreignNote{origin: rec.QName(), renamed: true}
-		for _, build := range pl.codedBuilders(rec) {
-			pl.noteDeclared(pl.ns, build(), byRecord, func() { pl.shareNSFrom(origin, v, derivation{rec, build}) })
+	}
+	for _, rec := range codedRecords(pl.p) {
+		if origin, f := nestedField(pl.p, rec); f != nil {
+			pl.declare(pl.ns, pl.IDName(rec), origin, f)
 		}
-		if OpenID(pl.e, v) { // an opened id is a class: its enumerators meet its own name and its wire storage (DECISIONS 362)
-			pl.declareRenamed(sc, pl.IDName(rec), origin, nil)
-			pl.declare(sc, CppOpenWire, origin, nil)
-		}
+	}
+}
+
+// declareCodedID declares coded table v's id in a mode that declares no id enum for every table (declareBaked does in baked mode), then in every mode its <Rec>IdFromCode, k<Rec>IdMembers and k<Rec>IdLiveMembers, and an opened one's class names (CODEGEN.md §5.3, DECISIONS 362, 619).
+func (pl *CppNamePlan) declareCodedID(v *Value, rec *Record) {
+	var sc *nameScope
+	if !pl.baked() {
+		sc = pl.declareIDEnum(v, rec)
+	}
+	origin, byRecord := pl.valueOrigin(v), foreignNote{origin: rec.QName(), renamed: true}
+	for _, build := range pl.codedBuilders(rec) {
+		pl.noteDeclared(pl.ns, build(), byRecord, func() { pl.shareNSFrom(origin, v, derivation{rec, build}) })
+	}
+	if OpenID(pl.e, v) { // an opened id is a class: its enumerators meet its own name and its wire storage (DECISIONS 362)
+		pl.declareRenamed(sc, pl.IDName(rec), origin, nil)
+		pl.declare(sc, CppOpenWire, origin, nil)
 	}
 }
 

@@ -16,7 +16,16 @@ func tsOpenNames(name string) TSOpenNames {
 }
 
 // TSFromCodeName is lowerCamel(name) + FromCode, of an @codes enum or a coded id named name (CODEGEN.md §5.2, §5.3; DECISIONS 620).
-func TSFromCodeName(name string) string { return TSLowerCamel(name) + goFromCodeSuffix }
+func TSFromCodeName(name string) string { return TSLowerCamel(name) + fromCodeSuffix }
+
+// declareCodedFields declares, for the first table field holding the record of a coded table, that record's id again: its rows' CanonRow id is the one id type of the record, so it is E8005 `idType` (CODEGEN.md §5.3, DECISIONS 348, 619).
+func (pl *tsNamePlan) declareCodedFields(mod *nameScope) {
+	for _, rec := range codedRecords(pl.p) {
+		if origin, f := nestedField(pl.p, rec); f != nil {
+			pl.declare(mod, tsIDName(rec), origin, f)
+		}
+	}
+}
 
 // declareCodedID declares coded table value v's id, named id, in every mode: the union, Members, LiveMembers and the private Index, Codes and <id>FromCode, and an opened one's names (CODEGEN.md §5.3, DECISIONS 362, 619).
 func (pl *tsNamePlan) declareCodedID(mod *nameScope, v *Value, org, id string) {

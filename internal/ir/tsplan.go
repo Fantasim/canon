@@ -213,6 +213,7 @@ func (pl *tsNamePlan) declareAll() {
 			pl.declareFinders(v)
 		}
 	}
+	pl.declareCodedFields(mod)
 	for _, fn := range pl.p.Fns {
 		pl.declareFn(mod, fn)
 	}

@@ -185,7 +185,7 @@ type Emit struct {
 	Values    []string
 	GoPackage string
 	Namespace string
-	Open      []string // types mode: the enums `open` names (DECISIONS 339, 362)
+	Open      []string // types mode: the opened enums' and coded tables' lets `open` names (DECISIONS 339, 362, 619)
 	NoHook    []string // go, cpp data: records and cases (V.Case) whose make hook this emit does not write (DECISIONS 363); filled only for packages a selected package imports, the only ones an importer reads
 }
 

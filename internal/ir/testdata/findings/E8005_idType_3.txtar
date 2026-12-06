@@ -1,0 +1,39 @@
+DECISIONS 348, 619: a record class has one id type, so a coded table and another table of its record collide in data mode in every target, E8005 `idType` at the later table (two tables of no code would share one string id type).
+-- a/a.canon --
+package a
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The coded tiers.
+let tiers: stable table Tier = {
+  one { code: 1 }
+}
+
+/// Plain tiers: no stable, no code.
+let plain: table Tier = {
+  two { code: 2 }
+}
+
+emit go { out: "@features/a/go", package: "a", mode: data }
+emit cpp { out: "@features/a/cpp", namespace: "a", mode: data }
+emit ts { out: "@features/a/a.ts", mode: data }
+emit json { out: "out/" }
+-- a.tiers.json --
+{ "one": { "code": 1 } }
+-- a.plain.json --
+{ "two": { "code": 2 } }
+-- findings.txt --
+error[E8005]  a/a.canon:15:5
+  cpp: TierId is generated for both a.tiers and a.plain; hold one of them in a keyed list
+
+error[E8005]  a/a.canon:15:5
+  go: TierID is generated for both a.tiers and a.plain; hold one of them in a keyed list
+
+error[E8005]  a/a.canon:15:5
+  ts: TierId is generated for both a.tiers and a.plain; hold one of them in a keyed list
+
+3 errors, 0 warnings in 1 package (…)

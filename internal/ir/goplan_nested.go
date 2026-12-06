@@ -53,7 +53,7 @@ func (pl *GoNamePlan) HasNestedTables() bool {
 func (pl *GoNamePlan) declareNestedIDs(top *nameScope, strs map[string]bool) {
 	for _, rec := range pl.nested {
 		switch {
-		case pl.isCodedRecord(rec):
+		case codedRecord(pl.p, rec):
 			origin, f := nestedField(pl.p, rec)
 			pl.declareFrom(top, origin, f, derivation{rec, func() string { return pl.IDTypeName(rec) }})
 		case pl.isTableValueRecord(rec) || strs[pl.IDTypeName(rec)]:
@@ -61,11 +61,6 @@ func (pl *GoNamePlan) declareNestedIDs(top *nameScope, strs map[string]bool) {
 			pl.declareFrom(top, rec.QName(), rec, derivation{rec, func() string { return pl.IDTypeName(rec) }})
 		}
 	}
-}
-
-// isCodedRecord reports a record some public coded table value holds (CODEGEN.md §5.3).
-func (pl *GoNamePlan) isCodedRecord(rec *Record) bool {
-	return slices.ContainsFunc(pl.p.Values, func(v *Value) bool { return v.Type.Coded != nil && tableRecord(v) == rec })
 }
 
 // nestedField is the first field of p's own records and cases, in declaration order, that holds a table of rec, with its qualified name.

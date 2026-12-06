@@ -1,0 +1,22 @@
+DECISIONS 619, 681: @cpp(defines:) on a coded table whose entries a load gives is E8012 `definesLoaded`, at the annotation: other packages judge their names against its defines from the sources, which hold no key of a loaded table.
+-- a/a.canon --
+package a
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The tiers, loaded.
+@cpp(defines: "T_")
+let tiers: stable table Tier = load("tiers.json")
+
+emit cpp { out: "@features/a", namespace: "a", mode: types }
+-- a.tiers.json --
+{ "gold": { "code": 1 } }
+-- findings.txt --
+error[E8012]  a/a.canon:10:1
+  @cpp(defines:) on tiers needs its entries written in Canon: other packages judge their names against its defines from the project's sources, without evaluating a load; write its entries in .canon files, or drop the annotation
+
+1 error, 0 warnings in 1 package (…)

@@ -278,7 +278,7 @@ const (
 	goParsePrefix     = "Parse"
 	goMembersSuffix   = "Members"
 	liveMembersSuffix = "LiveMembers"
-	goFromCodeSuffix  = "FromCode"
+	fromCodeSuffix    = "FromCode"
 	goCountSuffix     = "Count"
 	goFindByPrefix    = "FindBy"
 	goIndexSuffix     = "Index"

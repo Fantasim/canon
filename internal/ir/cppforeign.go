@@ -36,7 +36,7 @@ func (s *stage) projectDefines() map[string]defineSource {
 		s.projCopiesByPkg[sp.name] = copies
 		for _, f := range files {
 			for _, d := range f.Decls {
-				s.addDefines(sp.name, d)
+				s.addDefines(sp.name, files, d)
 			}
 		}
 	}
@@ -115,8 +115,8 @@ func declaredMode(ed *syntax.EmitDecl) Mode {
 	return mode
 }
 
-// addDefines records the macros of one public declaration of pkg, by §7.9's prefix rule, unless an earlier source already wrote the name; a declaration the checker broke writes none (DECISIONS 213), and a package that was not loaded has none broken.
-func (s *stage) addDefines(pkg string, d syntax.Decl) {
+// addDefines records the macros of one public declaration of pkg, whose files are files, by §7.9's prefix rule, unless an earlier source already wrote the name; a declaration the checker broke writes none (DECISIONS 213), and a package that was not loaded has none broken.
+func (s *stage) addDefines(pkg string, files []*syntax.File, d syntax.Decl) {
 	switch x := d.(type) {
 	case *syntax.EnumDecl:
 		prefix, present := definesOf(x.Annotations)
@@ -132,11 +132,7 @@ func (s *stage) addDefines(pkg string, d syntax.Decl) {
 			s.addDefine(defineName(prefix, x.Name.Name), defineSource{pkg, pkg + qnameSep + x.Name.Name})
 		}
 	case *syntax.LetDecl:
-		if set := s.codedSet(pkg, x.Name.Name); set != nil && set.defines.present { // a coded table's keys are its value's: a package the run loaded
-			for _, d := range tableDefines(set, nil) {
-				s.addDefine(d.Name, defineSource{pkg, d.origin()})
-			}
-		}
+		s.addTableDefines(pkg, files, x)
 	}
 }
 

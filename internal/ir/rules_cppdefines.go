@@ -34,11 +34,17 @@ func (s *stage) checkCppDefines(u *unit) {
 	c.definesTables()
 }
 
-// definesTables is E8012 `definesTable` at each public let whose @cpp(defines:) writes nothing, no coded table (CODEGEN.md §7.9, DECISIONS 390, 619); a local one is E1118's (checkTargetAnnotations).
+// definesTables is E8012 at each public let whose @cpp(defines:) has no written entries to define: `definesTable` at the let when it is no coded table, `definesLoaded` at the annotation when a load gives its entries, whose names the project scan cannot read (CODEGEN.md §7.9, DECISIONS 390, 619, 681); a local one is E1118's (checkTargetAnnotations).
 func (c *defineCheck) definesTables() {
 	for _, v := range c.u.values {
-		if _, present := definesOf(v.decl.Annotations); present && !codedType(v.t) {
+		_, present := definesOf(v.decl.Annotations)
+		if !present {
+			continue
+		}
+		if !codedType(v.t) {
 			c.u.report(diag.E8012.AtDefinesTable(v.span().span(), v.v.Name))
+		} else if _, written := writtenEntries(sourceFiles(c.u.cp), v.decl); !written {
+			c.u.report(diag.E8012.AtDefinesLoaded(v.obj.File().Span(annotation(v.decl.Annotations, syntax.AnnCpp)), v.v.Name))
 		}
 	}
 }

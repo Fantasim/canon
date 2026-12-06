@@ -177,7 +177,7 @@ func (pl *GoNamePlan) LiveMembersName(enum string) string { return enum + liveMe
 func (pl *GoNamePlan) MembersName(enum string) string { return enum + goMembersSuffix }
 
 // FromCodeName is <E>FromCode of an enum with @codes (CODEGEN.md §5.2).
-func (pl *GoNamePlan) FromCodeName(enum string) string { return enum + goFromCodeSuffix }
+func (pl *GoNamePlan) FromCodeName(enum string) string { return enum + fromCodeSuffix }
 
 // ConstName is a constant's Go name (CODEGEN.md §3.3).
 func (pl *GoNamePlan) ConstName(c *Const) string { return goExported(c.Go, c.Name) }

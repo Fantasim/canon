@@ -22,6 +22,10 @@ const (
 	foreignEmitGo       = "emit go { out: \"@features/p\", package: \"p\" }\n"
 	foreignKinds        = "package p\n\n/// Kinds.\nenum Kind @cpp(defines: \"K_\") {\n  /// One.\n  A\n  /// Two.\n  K_B\n  /// Gone.\n  retired C\n}\n\n"
 	foreignLimit        = "/// A limit.\n@cpp(defines: \"\")\nconst MAX = 3\n\n"
+	foreignTier         = "package p\n\n/// A tier.\nrecord Tier {\n  /// Its code.\n  code: Int @stable\n}\n\n"
+	foreignTiers        = foreignTier + "/// The tiers.\n@cpp(defines: \"T_\")\nlet tiers: stable table Tier = {\n  gold { code: 1 }\n  retired T_tin { code: 2 }\n}\n\n/// Silver.\nentry tiers.silver { code: 3 }\n\n"
+	foreignLoaded       = foreignTier + "/// The tiers.\n@cpp(defines: \"T_\")\nlet tiers: stable table Tier = load(\"tiers.json\")\n\n"
+	foreignPlainTable   = foreignTier + "/// The tiers.\n@cpp(defines: \"T_\")\nlet tiers: table Tier = {\n  gold { code: 1 }\n}\n\n"
 )
 
 // foreignPkg is one package's single source file for TestProjectDefines.
@@ -102,6 +106,14 @@ func TestProjectDefines(t *testing.T) {
 		{"refused mode still writes", []foreignPkg{{"p", foreignKinds + foreignEmitRefused}}, true, map[string]defineSource{
 			"K_A": kind, "K_B": {"p", "p.Kind.K_B"}, "K_C": {"p", "p.Kind.C"},
 		}, nil},
+		{"a stable table's entry keys as written, an entry declaration and a retired entry included (DECISIONS 681)", []foreignPkg{{"p", foreignTiers + foreignEmitData}}, true, map[string]defineSource{
+			"T_gold": {"p", "p.tiers.gold"}, "T_tin": {"p", "p.tiers.T_tin"}, "T_silver": {"p", "p.tiers.silver"},
+		}, nil},
+		{"the same keys from the program's packages (DECISIONS 403, 681)", []foreignPkg{{"p", foreignTiers + foreignEmitData}}, false, map[string]defineSource{
+			"T_gold": {"p", "p.tiers.gold"}, "T_tin": {"p", "p.tiers.T_tin"}, "T_silver": {"p", "p.tiers.silver"},
+		}, nil},
+		{"a loaded table writes none (definesLoaded, DECISIONS 681)", []foreignPkg{{"p", foreignLoaded + foreignEmitData}}, true, map[string]defineSource{}, nil},
+		{"a table not stable writes none (definesTable)", []foreignPkg{{"p", foreignPlainTable + foreignEmitData}}, true, map[string]defineSource{}, nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			s := foreignStage(t, c.pkgs, c.units)

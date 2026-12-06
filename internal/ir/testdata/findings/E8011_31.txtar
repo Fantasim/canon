@@ -1,0 +1,25 @@
+DECISIONS 389, 619: a coded table's define is its key under the member rule, so a key that is a C++ standard-library macro, NULL with the prefix "", is E8011 `macro`, once for the table, at the let.
+-- a/a.canon --
+package a
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The tiers.
+@cpp(defines: "")
+let tiers: stable table Tier = {
+  NULL { code: 1 }
+  gold { code: 2 }
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: types }
+-- a.tiers.json --
+{ "NULL": { "code": 1 }, "gold": { "code": 2 } }
+-- findings.txt --
+error[E8011]  a/a.canon:11:5
+  NULL, the C++ name derived for a.tiers.NULL, is a macro of the C++ standard library
+
+1 error, 0 warnings in 1 package (…)
