@@ -25,7 +25,7 @@ const (
 // boolRefKeys are the keys of the coded table; the code of each entry is never written (CONFORMANCE.md §2.2).
 var boolRefKeys = []string{"alpha", "beta"}
 
-// boolRefTable is the coded table `stable table kinds` of boardPkg, its record holding `code: Int @stable`.
+// boolRefTable is the coded table table `kinds` of boardPkg, its record holding a `code` Int field (a @stable coded table is GEN-CPP-CODED's, not covered here).
 func boolRefTable() (*ir.Record, *ir.Value) {
 	rec := &ir.Record{Pkg: boardPkg, Name: "Kind", Fields: []*ir.Field{field("code", "code", "", tInt)}}
 	recT := recordType("Kind", "code")
@@ -50,7 +50,17 @@ func boolRefFns(refT ir.TypeRef) []*ir.ExportFn {
 		vals(boolean(true), str("<true>")), vals(boolean(false), str("<false>")))}
 	kind := fnSpec{name: "kindText", params: params(tInt, "x"), result: tString, body: part(pick), vectors: vals2(
 		vals(num(0), str("<"+boolRefKeys[0]+boolRefTail)), vals(num(1), str("<"+boolRefKeys[1]+boolRefTail)))}
-	return []*ir.ExportFn{flag.build(), kind.build()}
+	// a Bool operand that is itself a ?: or a ?? must stay one operand of the text's own ?: (CONFORMANCE.md §2.2).
+	cond := &ir.If{T: tBool, Cond: bin(ir.OpEq, tBool, param(0, tInt), lit(tInt, num(0))), Then: lit(tBool, boolean(true)), Else: lit(tBool, boolean(false))}
+	branch := fnSpec{name: "branchText", params: params(tInt, "x"), result: tString, body: part(cond), vectors: vals2(
+		vals(num(0), str("<true>")), vals(num(1), str("<false>")))}
+	optBool := ir.TypeRef{Kind: types.Optional, Elem: &tBool}
+	coalesce := fnSpec{name: "coalesceText", result: tString, body: part(&ir.Coalesce{T: tBool, X: &ir.ReadRef{T: optBool, Index: 0}, Y: lit(tBool, boolean(false))}),
+		vectors: vals2(vals(str("<true>")), vals(str("<false>")))}.build()
+	coalesce.Reads = []*ir.Read{{Name: "o", Path: []string{"o"}, Type: tBool, Optional: true}}
+	coalesce.Vectors[0].Recv = []value.Value{boolean(true)}
+	coalesce.Vectors[1].Recv = []value.Value{&value.None{}}
+	return []*ir.ExportFn{flag.build(), kind.build(), branch.build(), coalesce}
 }
 
 func vals2(vs ...[]value.Value) [][]value.Value { return vs }

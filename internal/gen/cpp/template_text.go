@@ -20,7 +20,9 @@ func (g *gen) stringOf(p ir.TemplatePart, v string) string {
 		text = fmt.Sprintf(durationTextFmt, v)
 	case types.Enum:
 		return fmt.Sprintf(stringOfFormat, fmt.Sprintf(helperFormat, ir.CppToName, v))
-	case types.Bool, types.Ref:
+	case types.Bool:
+		return g.showText(ty, fmt.Sprintf(parenFormat, v)) // the operand's own ?: must not join the text's (CONFORMANCE.md §2.2, DECISIONS 646)
+	case types.Ref:
 		return g.showText(ty, v) // true or false; a table's id by its key: ToWire of an enum class id, the std::string id itself (CONFORMANCE.md §2.2, DECISIONS 646)
 	default:
 		return fmt.Sprintf(stringOfFormat, v)
