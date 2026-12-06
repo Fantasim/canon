@@ -335,7 +335,9 @@ The first line of every generated file is its **marker**:
 
 `canon build` overwrites a file only if its first line matches
 `^// (Code generated|GENERATED) by canon\b.* DO NOT EDIT\.$`, or, for `.json`, if its top-level `$schema` matches WIRE.md's pattern, or, for `.cbin`, if it opens with BINARY.md §9's marker, or, for a file of a `text` emit, if the `canon.outputs` of
-its package names it (§2.9). Otherwise the build fails with `E8001` and writes nothing.
+its package names it (§2.9). Otherwise the build fails with `E8001` and writes nothing; the finding is located at the
+`out` entry of the emit copy that would write the file, the second of two emits of one target at its own `out`
+(ADR-0028 §4).
 A new file is created with mode `0666 &^ umask` and a new directory `0777 &^ umask`; an
 overwritten file keeps its mode (DECISIONS 329).
 
