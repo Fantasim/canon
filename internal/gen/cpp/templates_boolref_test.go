@@ -22,10 +22,10 @@ const (
 	boolRefUserMain  = "demo::tref::conformance::RunTrefConformance"
 )
 
-// boolRefKeys are the keys of the coded table; the code of each entry is never written (CONFORMANCE.md §2.2).
+// boolRefKeys are the keys of the plain table; the code of each entry is never written (CONFORMANCE.md §2.2).
 var boolRefKeys = []string{"alpha", "beta"}
 
-// boolRefTable is the coded table table `kinds` of boardPkg, its record holding a `code` Int field (a @stable coded table is GEN-CPP-CODED's, not covered here).
+// boolRefTable is the plain table `kinds` of boardPkg, its record holding a `code` Int field (a @stable coded table is GEN-CPP-CODED's, not covered here).
 func boolRefTable() (*ir.Record, *ir.Value) {
 	rec := &ir.Record{Pkg: boardPkg, Name: "Kind", Fields: []*ir.Field{field("code", "code", "", tInt)}}
 	recT := recordType("Kind", "code")
