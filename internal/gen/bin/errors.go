@@ -1,0 +1,15 @@
+package bingen
+
+import "errors"
+
+// What Generate refuses instead of reporting a finding.
+var (
+	// ErrEmit is a nil package or emit, or an emit whose target is not bin.
+	ErrEmit = errors.New("bingen: not a bin emit")
+	// ErrValues is a values list naming no public value of the package, or one twice.
+	ErrValues = errors.New("bingen: values do not select public values once each")
+	// ErrFn is a stored export fn without its stored results.
+	ErrFn = errors.New("bingen: export fn without its stored results")
+	// ErrInternal is a refusal of the encoder other than a limit: a value unlike its type.
+	ErrInternal = errors.New("bingen: internal error")
+)
