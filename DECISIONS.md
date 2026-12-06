@@ -7816,6 +7816,10 @@ round 2", "PS1 review", "PS2 round 2"):
      a keyed list or a `local let` table stays `E9001`. Reason: ADR-0027 §10 gap 9 and §24: both
      texts are fixed by STDLIB §9.1 and portable by construction, and their refusal said they were
      outside the portable subset.
+     Note (v0.5 run, IR-TPLKINDS): the ref's text follows the id type of the table it names
+     (CODEGEN.md §5.3): a `string` id is its own text (Go `string(r)`, C++ the string); only a ref
+     with an id type (a public table `let`, not local, keyed, a let path, a table field or a
+     `load.defines` table) interpolates, the others staying `E9001`.
 
 647. **A Go `*rt.EvalError` is recognised across output directories by its method (CODEGEN.md §6.3;
      follows 19, 547).** `EvalError` has `CanonEvalCode() string`, its code; the type stays one per
