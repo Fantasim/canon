@@ -20,7 +20,9 @@ type Ident interface {
 }
 
 // Code is a code's Go type.
-type Code interface{ ~uint8 | ~uint16 | ~int64 }
+type Code interface {
+	~uint8 | ~uint16 | ~uint64 | ~int64
+}
 
 // Failed counts the failures printed.
 var Failed int
@@ -31,13 +33,26 @@ func Fail(format string, args ...any) {
 	fmt.Printf(format+"\n", args...)
 }
 
-// Table is one coded table's expectation: its keys, codes and retired keys in entry order, the codes tried.
+// Table is one coded table's expectation: its keys, codes and retired keys in entry order, the codes tried (Tries, else Lo to Hi).
 type Table struct {
 	Name    string
 	Keys    []string
 	Codes   []int64
 	Retired []string
 	Lo, Hi  int64
+	Tries   []int64
+}
+
+// tried are the codes t tries.
+func (t Table) tried() []int64 {
+	if t.Tries != nil {
+		return t.Tries
+	}
+	var out []int64
+	for c := t.Lo; c <= t.Hi; c++ {
+		out = append(out, c)
+	}
+	return out
 }
 
 // Check proves a coded id against t: its members, the zero value, Code and MarshalText of each, FromCode of every code tried, and FindBy of the code equal to Get of FromCode.
@@ -68,7 +83,7 @@ func Check[I Ident, C Code, R comparable](t Table, count int, members, live iter
 	if !slices.Equal(slices.Collect(live), wantLive) {
 		Fail("%s: live members %v, want %v", t.Name, slices.Collect(live), wantLive)
 	}
-	for c := t.Lo; c <= t.Hi; c++ {
+	for _, c := range t.tried() {
 		id, ok := fromCode(C(c))
 		at := slices.Index(t.Codes, c)
 		if ok != (at >= 0) || ok && id != got[at] {
@@ -85,6 +100,7 @@ func Check[I Ident, C Code, R comparable](t Table, count int, members, live iter
 
 import (
 	"fmt"
+	"math"
 
 	"example.com/gen/bk"
 	"example.com/gen/check"
@@ -100,6 +116,22 @@ func main() {
 		bk.RankIDCount, bk.RankIDMembers(), bk.RankIDLiveMembers(), bk.RankIDFromCode, bk.RankID.Code, ranks.Get, ranks.FindByCode)
 	check.Check(check.Table{Name: "voids", Lo: 0, Hi: 2},
 		bk.VoidIDCount, bk.VoidIDMembers(), bk.VoidIDLiveMembers(), bk.VoidIDFromCode, bk.VoidID.Code, voids.Get, voids.FindByCode)
+	lows, highs, wides := bk.GetLows(), bk.GetHighs(), bk.GetWides()
+	check.Check(check.Table{Name: "lows", Keys: []string{"a", "b"}, Codes: []int64{math.MinInt64, math.MinInt64 + 1},
+		Tries: []int64{math.MinInt64, math.MinInt64 + 1, math.MinInt64 + 2, -1, 0, 1, math.MaxInt64}},
+		bk.LowIDCount, bk.LowIDMembers(), bk.LowIDLiveMembers(), bk.LowIDFromCode, bk.LowID.Code, lows.Get, lows.FindByCode)
+	check.Check(check.Table{Name: "highs", Keys: []string{"a", "b"}, Codes: []int64{math.MaxInt64 - 1, math.MaxInt64},
+		Tries: []int64{0, 1, math.MaxInt64 - 2, math.MaxInt64 - 1, math.MaxInt64}},
+		bk.HighIDCount, bk.HighIDMembers(), bk.HighIDLiveMembers(), bk.HighIDFromCode, bk.HighID.Code, highs.Get, highs.FindByCode)
+	if _, ok := bk.HighIDFromCode(math.MaxUint64); ok {
+		check.Fail("highs: FromCode(MaxUint64) found an entry")
+	}
+	check.Check(check.Table{Name: "wides", Keys: []string{"min", "max"}, Codes: []int64{math.MinInt64, math.MaxInt64},
+		Tries: []int64{math.MinInt64, math.MinInt64 + 1, -1, 0, 1, math.MaxInt64 - 1, math.MaxInt64}},
+		bk.WideIDCount, bk.WideIDMembers(), bk.WideIDLiveMembers(), bk.WideIDFromCode, bk.WideID.Code, wides.Get, wides.FindByCode)
+	if a, b := bk.StyleText(1), bk.StyleText(0); a != "style=patron" || b != "style=guard" {
+		check.Fail("StyleText = %q %q, want the keys", a, b)
+	}
 	if g := styles.Get(bk.StyleIDGhost); g.Label() != "g" || !g.Retired() {
 		check.Fail("styles: Get(ghost) = %q retired %v", g.Label(), g.Retired())
 	}
@@ -155,6 +187,9 @@ func main() {
 		dt.StyleIDCount, dt.StyleIDMembers(), dt.StyleIDLiveMembers(), dt.StyleIDFromCode, dt.StyleID.Code,
 		func(id dt.StyleID) *dt.Style { r, _ := styles.Find(id.String()); return r },
 		styles.FindByCode)
+	if a, b := dt.StyleText(1), dt.StyleText(0); a != "style=patron" || b != "style=staff" {
+		check.Fail("StyleText = %q %q, want the keys", a, b)
+	}
 	if s, ok := styles.Find("staff"); !ok || s.ID() != dt.StyleIDStaff || s.Code() != 2 {
 		check.Fail("styles: Find(staff) %v", ok)
 	}
@@ -183,6 +218,7 @@ import (
 )
 
 func main() {
+	fmt.Println("text:", ty.TierText(1), ty.TierText(0), tx.StyleText(1), tx.StyleText(0))
 	if u, err := tx.DecodeUse([]byte(os.Args[2])); err != nil {
 		fmt.Println("tx:", err)
 	} else {

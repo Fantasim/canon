@@ -59,7 +59,7 @@ func (g *gen) refText(t ir.TypeRef, v string) string {
 		g.failf(ErrMalformed, noTableRefFormat, g.at)
 		return v
 	}
-	if g.stringIDRef(t.Ref) {
+	if g.stringIDRef(t) {
 		return goString + lparen + v + rparen
 	}
 	return v + dot + ir.GoString + callSuffix

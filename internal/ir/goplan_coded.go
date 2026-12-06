@@ -64,7 +64,16 @@ func openIDRoles(set *IDSet) []string {
 	return append(roles, GoTableMembers)
 }
 
-// codeField reports f the code field of coded table value v, its @stable integer field (CODEGEN.md §5.3, §5.9; DECISIONS 619).
-func codeField(v *Value, f *Field) bool {
-	return v.Type.Coded != nil && f.Stable && f.Type.Kind == types.Int
+// CodeField is the index, among the fields of coded table value v's record, of its code field, the @stable integer field whose FindBy is Get of <Id>FromCode with no index of its own; false when v is not a coded table (CODEGEN.md §5.3, §5.9; DECISIONS 619).
+func CodeField(v *Value) (int, bool) {
+	rec := tableRecord(v)
+	if v.Type.Coded == nil || rec == nil {
+		return 0, false
+	}
+	for i, f := range rec.Fields {
+		if f.Stable && f.Type.Kind == types.Int {
+			return i, true
+		}
+	}
+	return 0, false
 }

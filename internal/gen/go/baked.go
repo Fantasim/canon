@@ -47,10 +47,11 @@ func (g *gen) tableContainer(v *ir.Value) {
 	g.body.WriteString(docFor(name, v.Doc))
 	g.printf(tableContainerFormat, name, elem, g.use(iterPkg, iterPkg), g.idType(rec),
 		ir.GoRows, ir.GoLen, ir.GoAt, ir.GoAll, ir.GoFind, ir.GoGet)
-	for _, f := range rec.Fields {
+	code := g.codeFinder(v, rec)
+	for i, f := range rec.Fields {
 		switch {
-		case codeFieldOf(v, f): // Get of <Id>FromCode, no index (CODEGEN.md §5.9, DECISIONS 619)
-			g.printf(findByCodeFormat, name, g.names.FindByName(f), codeParam, g.goType(f.Type), elem, g.names.FromCodeName(g.idType(rec)), ir.GoGet)
+		case code != nil && i == code.At: // Get of <Id>FromCode, no index (CODEGEN.md §5.9, DECISIONS 619)
+			g.printf(findByCodeFormat, name, code.Method, codeParam, code.Type, elem, code.FromCode, ir.GoGet)
 		case f.Stable:
 			g.findBy(v, rec, elem, f)
 		}

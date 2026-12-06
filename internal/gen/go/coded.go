@@ -3,9 +3,9 @@ package gogen
 import (
 	"cmp"
 	"strconv"
+	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
-	"github.com/fantasim/canonlang/internal/types"
 )
 
 // codedView is the data of the codedID template: a closed coded id's count, Code, FromCode through its strategy, and members (CODEGEN.md §5.3, DECISIONS 619, 620).
@@ -81,7 +81,18 @@ func codeLiterals(codes []int64) []string {
 	return out
 }
 
-// codeFieldOf reports f the code field of coded table value v: its @stable integer field, whose FindBy is Get of <Id>FromCode with no index of its own (CODEGEN.md §5.9, DECISIONS 619).
-func codeFieldOf(v *ir.Value, f *ir.Field) bool {
-	return v.Type.Coded != nil && f.Stable && f.Type.Kind == types.Int
+// codeFinder is FindBy of a coded table's code field: Get, or a data container's Find, of <Id>FromCode, with no index of its own (CODEGEN.md §5.9, DECISIONS 619).
+type codeFinder struct {
+	Method, Type, FromCode, Store, Key string
+	At                                 int
+}
+
+// codeFinder is coded table value v's code finder, nil when v is not coded; Store reads the code field of an entry of rec, Key is its JSON key.
+func (g *gen) codeFinder(v *ir.Value, rec *ir.Record) *codeFinder {
+	at, ok := ir.CodeField(v)
+	if !ok || at >= len(rec.Fields) {
+		return nil
+	}
+	f := rec.Fields[at]
+	return &codeFinder{g.names.FindByName(f), g.goType(f.Type), g.names.FromCodeName(g.idType(rec)), g.fieldRead(rec, f), strings.Join(f.WirePath, dot), at}
 }

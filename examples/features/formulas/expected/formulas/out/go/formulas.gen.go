@@ -349,6 +349,54 @@ func (self TierID) Retired() bool {
 	return i < uint(len(flags)) && flags[i] == '1'
 }
 
+var enumCodeOf_TierID = [...]uint8{1, 2, 7}
+
+var enumCodeSlots_TierID = [...]uint8{
+	0, 1, 3, 3,
+	3, 3, 2,
+}
+
+// TierIDCount is the number of entries of tiers, retired ones included.
+const TierIDCount = 3
+
+// Code is the entry's code, its @stable field; 0 for a value that is no entry.
+func (self TierID) Code() uint8 {
+	if i := uint(self.position); i < uint(len(enumCodeOf_TierID)) {
+		return enumCodeOf_TierID[i]
+	}
+	return 0
+}
+
+// TierIDFromCode is the entry holding code, retired ones included; false when none does.
+func TierIDFromCode(code uint8) (TierID, bool) {
+	if i := uint64(code) - 1; i < uint64(len(enumCodeSlots_TierID)) && int(enumCodeSlots_TierID[i]) < len(enumCodeOf_TierID) {
+		return TierID{uint8(enumCodeSlots_TierID[i])}, true
+	}
+	return TierID{}, false
+}
+
+// TierIDMembers yields every entry in entry order, retired ones included.
+func TierIDMembers() iter.Seq[TierID] {
+	return func(yield func(TierID) bool) {
+		for i := range TierIDCount {
+			if !yield(TierID{uint8(i)}) {
+				return
+			}
+		}
+	}
+}
+
+// TierIDLiveMembers yields the entries not retired, in TierIDMembers order.
+func TierIDLiveMembers() iter.Seq[TierID] {
+	return func(yield func(TierID) bool) {
+		for m := range TierIDMembers() {
+			if !m.Retired() && !yield(m) {
+				return
+			}
+		}
+	}
+}
+
 // UpgradeStep: Percent an upgrade level adds, for a weapon and for every other slot.
 type UpgradeStep struct {
 	level  int64
@@ -540,21 +588,12 @@ func (self *Tiers) Find(key string) (*Tier, bool) {
 
 func (self *Tiers) Get(id TierID) *Tier { return &self.rows[id.Position()] }
 
-var tiersCodeIndex = sync.OnceValue(func() map[uint8]int {
-	rows := GetTiers().rows
-	idx := make(map[uint8]int, len(rows))
-	for i, r := range rows {
-		idx[r.code] = i
-	}
-	return idx
-})
-
-func (self *Tiers) FindByCode(key uint8) (*Tier, bool) {
-	i, ok := tiersCodeIndex()[key]
+func (self *Tiers) FindByCode(code uint8) (*Tier, bool) {
+	id, ok := TierIDFromCode(code)
 	if !ok {
 		return nil, false
 	}
-	return &self.rows[i], true
+	return self.Get(id), true
 }
 
 type formulasData struct {

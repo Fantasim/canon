@@ -100,7 +100,7 @@ ClubSnapshot: Club Members club members
 ClubStore: Current Reload current
 Member: Bonuses Code Deep Friend FriendID ID Retired Role Shape bonuses code deep friend friend_id friend_ok id retired role shape
 MemberID: Code MarshalText Position Retired String UnmarshalText position
-Members: All At Find FindByCode Len membersCodeIndex rows
+Members: All At Find FindByCode Len rows
 Settings: Title title
 Shape: AsCircle Kind kind value
 ShapeCircle: Radius Scaled radius

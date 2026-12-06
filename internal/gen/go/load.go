@@ -13,6 +13,7 @@ type loadView struct {
 	Func, Type, Schema, Decode, RT, JSON, FMT  string
 	Elem, Key, KeyStore, IDStore, RetiredStore string
 	Resolve, Target, Parse, IDValue            string
+	Code                                       *codeFinder
 	DupKey, DupToken                           string
 	Count, CountFail                           string
 	Record, Table                              bool
@@ -65,6 +66,7 @@ func (g *gen) rows(view *loadView, v *ir.Value, rec *ir.Record) {
 		view.IDValue = view.Key + lparen + view.L.ID + rparen
 		if v.Type.Coded != nil { // a key the closed coded id lacks is refused (CODEGEN.md §5.3, DECISIONS 619)
 			view.Parse, view.IDValue, view.DupToken = g.names.ParseName(view.Key), view.L.K, g.idToken(keyExpr)
+			view.Code = g.codeFinder(v, rec)
 		}
 	} else {
 		kf := g.keyField(v.Type)

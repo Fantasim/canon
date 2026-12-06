@@ -67,12 +67,7 @@ func (pl *GoNamePlan) declareDataContainers(top *nameScope) {
 		if rec == nil {
 			continue
 		}
-		for _, f := range rec.Fields {
-			if f.Stable {
-				pl.declare(sc, pl.FindByName(f), pl.valueOrigin(v)+qnameSep+f.Name, f)
-				pl.declare(sc, pl.FindByIndex(v, f), pl.valueOrigin(v)+qnameSep+f.Name, f)
-			}
-		}
+		pl.declareFinders(sc, sc, v, rec)
 	}
 }
 

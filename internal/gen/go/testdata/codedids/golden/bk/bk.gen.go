@@ -169,6 +169,313 @@ func ShuffledFromCode(code uint8) (Shuffled, bool) {
 	return 0, false
 }
 
+// LowID is the key of an entry of lows: compare it, switch on it, look it up with Get.
+// To store or send it, write its key (String, or MarshalText through encoding/json):
+// its position is not an id, and changes when entry files move.
+type LowID struct{ position uint8 }
+
+var (
+	LowIDA = LowID{0}
+	LowIDB = LowID{1}
+)
+
+var enumNames_LowID = [...]string{"a", "b"}
+
+func (self LowID) String() string {
+	if i := uint(self.position); i < uint(len(enumNames_LowID)) {
+		return enumNames_LowID[i]
+	}
+	return "LowID(" + strconv.FormatInt(int64(self.position), 10) + ")"
+}
+
+// Position is the entry's place in lows in this build, for array indexes in memory.
+// It is not an id: it changes when entry files move.
+func (self LowID) Position() int { return int(self.position) }
+
+// MarshalText writes the key, never the position.
+func (self LowID) MarshalText() ([]byte, error) {
+	key := self.String()
+	if _, ok := ParseLowID(key); !ok {
+		return nil, errors.New("LowID: no entry " + strconv.Itoa(int(self.position)))
+	}
+	return []byte(key), nil
+}
+
+// UnmarshalText reads a key; an unknown one is an error.
+func (self *LowID) UnmarshalText(text []byte) error {
+	v, ok := ParseLowID(string(text))
+	if !ok {
+		return errors.New("LowID: no entry " + strconv.Quote(string(text)))
+	}
+	*self = v
+	return nil
+}
+
+var enumByWire_LowID = [...]uint8{0, 1}
+
+func ParseLowID(key string) (LowID, bool) {
+	if i, ok := slices.BinarySearchFunc(enumByWire_LowID[:], key, func(at uint8, text string) int { return strings.Compare(enumNames_LowID[at], text) }); ok {
+		return LowID{enumByWire_LowID[i]}, true
+	}
+	return LowID{}, false
+}
+
+// Retired reports whether the member is retired; a value that is no member is not.
+func (self LowID) Retired() bool {
+	const flags = "00"
+	i := uint(self.position)
+	return i < uint(len(flags)) && flags[i] == '1'
+}
+
+var enumCodeOf_LowID = [...]int64{-9223372036854775808, -9223372036854775807}
+
+// LowIDCount is the number of entries of lows, retired ones included.
+const LowIDCount = 2
+
+// Code is the entry's code, its @stable field; 0 for a value that is no entry.
+func (self LowID) Code() int64 {
+	if i := uint(self.position); i < uint(len(enumCodeOf_LowID)) {
+		return enumCodeOf_LowID[i]
+	}
+	return 0
+}
+
+// LowIDFromCode is the entry holding code, retired ones included; false when none does.
+func LowIDFromCode(code int64) (LowID, bool) {
+	if i := uint64(code) + 9223372036854775808; i < uint64(len(enumCodeOf_LowID)) {
+		return LowID{uint8(i)}, true
+	}
+	return LowID{}, false
+}
+
+// LowIDMembers yields every entry in entry order, retired ones included.
+func LowIDMembers() iter.Seq[LowID] {
+	return func(yield func(LowID) bool) {
+		for i := range LowIDCount {
+			if !yield(LowID{uint8(i)}) {
+				return
+			}
+		}
+	}
+}
+
+// LowIDLiveMembers yields the entries not retired, in LowIDMembers order.
+func LowIDLiveMembers() iter.Seq[LowID] {
+	return func(yield func(LowID) bool) {
+		for m := range LowIDMembers() {
+			if !m.Retired() && !yield(m) {
+				return
+			}
+		}
+	}
+}
+
+// HighID is the key of an entry of highs: compare it, switch on it, look it up with Get.
+// To store or send it, write its key (String, or MarshalText through encoding/json):
+// its position is not an id, and changes when entry files move.
+type HighID struct{ position uint8 }
+
+var (
+	HighIDA = HighID{0}
+	HighIDB = HighID{1}
+)
+
+var enumNames_HighID = [...]string{"a", "b"}
+
+func (self HighID) String() string {
+	if i := uint(self.position); i < uint(len(enumNames_HighID)) {
+		return enumNames_HighID[i]
+	}
+	return "HighID(" + strconv.FormatInt(int64(self.position), 10) + ")"
+}
+
+// Position is the entry's place in highs in this build, for array indexes in memory.
+// It is not an id: it changes when entry files move.
+func (self HighID) Position() int { return int(self.position) }
+
+// MarshalText writes the key, never the position.
+func (self HighID) MarshalText() ([]byte, error) {
+	key := self.String()
+	if _, ok := ParseHighID(key); !ok {
+		return nil, errors.New("HighID: no entry " + strconv.Itoa(int(self.position)))
+	}
+	return []byte(key), nil
+}
+
+// UnmarshalText reads a key; an unknown one is an error.
+func (self *HighID) UnmarshalText(text []byte) error {
+	v, ok := ParseHighID(string(text))
+	if !ok {
+		return errors.New("HighID: no entry " + strconv.Quote(string(text)))
+	}
+	*self = v
+	return nil
+}
+
+var enumByWire_HighID = [...]uint8{0, 1}
+
+func ParseHighID(key string) (HighID, bool) {
+	if i, ok := slices.BinarySearchFunc(enumByWire_HighID[:], key, func(at uint8, text string) int { return strings.Compare(enumNames_HighID[at], text) }); ok {
+		return HighID{enumByWire_HighID[i]}, true
+	}
+	return HighID{}, false
+}
+
+// Retired reports whether the member is retired; a value that is no member is not.
+func (self HighID) Retired() bool {
+	const flags = "00"
+	i := uint(self.position)
+	return i < uint(len(flags)) && flags[i] == '1'
+}
+
+var enumCodeOf_HighID = [...]uint64{9223372036854775806, 9223372036854775807}
+
+// HighIDCount is the number of entries of highs, retired ones included.
+const HighIDCount = 2
+
+// Code is the entry's code, its @stable field; 0 for a value that is no entry.
+func (self HighID) Code() uint64 {
+	if i := uint(self.position); i < uint(len(enumCodeOf_HighID)) {
+		return enumCodeOf_HighID[i]
+	}
+	return 0
+}
+
+// HighIDFromCode is the entry holding code, retired ones included; false when none does.
+func HighIDFromCode(code uint64) (HighID, bool) {
+	if i := uint64(code) - 9223372036854775806; i < uint64(len(enumCodeOf_HighID)) {
+		return HighID{uint8(i)}, true
+	}
+	return HighID{}, false
+}
+
+// HighIDMembers yields every entry in entry order, retired ones included.
+func HighIDMembers() iter.Seq[HighID] {
+	return func(yield func(HighID) bool) {
+		for i := range HighIDCount {
+			if !yield(HighID{uint8(i)}) {
+				return
+			}
+		}
+	}
+}
+
+// HighIDLiveMembers yields the entries not retired, in HighIDMembers order.
+func HighIDLiveMembers() iter.Seq[HighID] {
+	return func(yield func(HighID) bool) {
+		for m := range HighIDMembers() {
+			if !m.Retired() && !yield(m) {
+				return
+			}
+		}
+	}
+}
+
+// WideID is the key of an entry of wides: compare it, switch on it, look it up with Get.
+// To store or send it, write its key (String, or MarshalText through encoding/json):
+// its position is not an id, and changes when entry files move.
+type WideID struct{ position uint8 }
+
+var (
+	WideIDMin = WideID{0}
+	WideIDMax = WideID{1}
+)
+
+var enumNames_WideID = [...]string{"min", "max"}
+
+func (self WideID) String() string {
+	if i := uint(self.position); i < uint(len(enumNames_WideID)) {
+		return enumNames_WideID[i]
+	}
+	return "WideID(" + strconv.FormatInt(int64(self.position), 10) + ")"
+}
+
+// Position is the entry's place in wides in this build, for array indexes in memory.
+// It is not an id: it changes when entry files move.
+func (self WideID) Position() int { return int(self.position) }
+
+// MarshalText writes the key, never the position.
+func (self WideID) MarshalText() ([]byte, error) {
+	key := self.String()
+	if _, ok := ParseWideID(key); !ok {
+		return nil, errors.New("WideID: no entry " + strconv.Itoa(int(self.position)))
+	}
+	return []byte(key), nil
+}
+
+// UnmarshalText reads a key; an unknown one is an error.
+func (self *WideID) UnmarshalText(text []byte) error {
+	v, ok := ParseWideID(string(text))
+	if !ok {
+		return errors.New("WideID: no entry " + strconv.Quote(string(text)))
+	}
+	*self = v
+	return nil
+}
+
+var enumByWire_WideID = [...]uint8{1, 0}
+
+func ParseWideID(key string) (WideID, bool) {
+	if i, ok := slices.BinarySearchFunc(enumByWire_WideID[:], key, func(at uint8, text string) int { return strings.Compare(enumNames_WideID[at], text) }); ok {
+		return WideID{enumByWire_WideID[i]}, true
+	}
+	return WideID{}, false
+}
+
+// Retired reports whether the member is retired; a value that is no member is not.
+func (self WideID) Retired() bool {
+	const flags = "00"
+	i := uint(self.position)
+	return i < uint(len(flags)) && flags[i] == '1'
+}
+
+var enumCodeOf_WideID = [...]int64{-9223372036854775808, 9223372036854775807}
+
+var enumCodes_WideID = [...]int64{-9223372036854775808, 9223372036854775807}
+
+var enumByCode_WideID = [...]uint8{0, 1}
+
+// WideIDCount is the number of entries of wides, retired ones included.
+const WideIDCount = 2
+
+// Code is the entry's code, its @stable field; 0 for a value that is no entry.
+func (self WideID) Code() int64 {
+	if i := uint(self.position); i < uint(len(enumCodeOf_WideID)) {
+		return enumCodeOf_WideID[i]
+	}
+	return 0
+}
+
+// WideIDFromCode is the entry holding code, retired ones included; false when none does.
+func WideIDFromCode(code int64) (WideID, bool) {
+	if i, ok := slices.BinarySearch(enumCodes_WideID[:], code); ok {
+		return WideID{enumByCode_WideID[i]}, true
+	}
+	return WideID{}, false
+}
+
+// WideIDMembers yields every entry in entry order, retired ones included.
+func WideIDMembers() iter.Seq[WideID] {
+	return func(yield func(WideID) bool) {
+		for i := range WideIDCount {
+			if !yield(WideID{uint8(i)}) {
+				return
+			}
+		}
+	}
+}
+
+// WideIDLiveMembers yields the entries not retired, in WideIDMembers order.
+func WideIDLiveMembers() iter.Seq[WideID] {
+	return func(yield func(WideID) bool) {
+		for m := range WideIDMembers() {
+			if !m.Retired() && !yield(m) {
+				return
+			}
+		}
+	}
+}
+
 // ToneID is the key of an entry of tones: compare it, switch on it, look it up with Get.
 // To store or send it, write its key (String, or MarshalText through encoding/json):
 // its position is not an id, and changes when entry files move.
@@ -722,6 +1029,48 @@ func (self *Holder) Ranks() rt.List[*Rank] { return self.ranks }
 
 func (self *Holder) RanksIDs() rt.List[RankID] { return self.ranks_ids }
 
+// Low: Codes from the smallest Int: an offset whose first is negative.
+type Low struct {
+	id      LowID
+	retired bool
+	code    int64
+}
+
+func (self *Low) ID() LowID { return self.id }
+
+func (self *Low) Retired() bool { return self.retired }
+
+// Code: Its code.
+func (self *Low) Code() int64 { return self.code }
+
+// High: Codes up to the largest UInt64: an offset whose first is near 2^63.
+type High struct {
+	id      HighID
+	retired bool
+	code    uint64
+}
+
+func (self *High) ID() HighID { return self.id }
+
+func (self *High) Retired() bool { return self.retired }
+
+// Code: Its code.
+func (self *High) Code() uint64 { return self.code }
+
+// Wide: Codes at both ends of Int: searched.
+type Wide struct {
+	id      WideID
+	retired bool
+	code    int64
+}
+
+func (self *Wide) ID() WideID { return self.id }
+
+func (self *Wide) Retired() bool { return self.retired }
+
+// Code: Its code.
+func (self *Wide) Code() int64 { return self.code }
+
 // Make_Tone is for generated code.
 func Make_Tone(code uint8) Tone {
 	return Tone{
@@ -767,6 +1116,27 @@ func Make_Holder(style_id StyleID, ranks_ids rt.List[RankID]) Holder {
 	return self
 }
 
+// Make_Low is for generated code.
+func Make_Low(code int64) Low {
+	return Low{
+		code: code,
+	}
+}
+
+// Make_High is for generated code.
+func Make_High(code uint64) High {
+	return High{
+		code: code,
+	}
+}
+
+// Make_Wide is for generated code.
+func Make_Wide(code int64) Wide {
+	return Wide{
+		code: code,
+	}
+}
+
 // MakeEntry_Tone is for generated code.
 func MakeEntry_Tone(record Tone, id ToneID, retired bool) Tone {
 	record.id, record.retired = id, retired
@@ -795,6 +1165,147 @@ func MakeEntry_Void(record Void, id VoidID, retired bool) Void {
 func MakeEntry_Holder(record Holder, id HolderID, retired bool) Holder {
 	record.id, record.retired = id, retired
 	return record
+}
+
+// MakeEntry_Low is for generated code.
+func MakeEntry_Low(record Low, id LowID, retired bool) Low {
+	record.id, record.retired = id, retired
+	return record
+}
+
+// MakeEntry_High is for generated code.
+func MakeEntry_High(record High, id HighID, retired bool) High {
+	record.id, record.retired = id, retired
+	return record
+}
+
+// MakeEntry_Wide is for generated code.
+func MakeEntry_Wide(record Wide, id WideID, retired bool) Wide {
+	record.id, record.retired = id, retired
+	return record
+}
+
+// Lows: The lows.
+type Lows struct {
+	rows []Low
+}
+
+// Len returns the number of entries.
+func (self *Lows) Len() int { return len(self.rows) }
+
+// At returns entry i, in source order.
+func (self *Lows) At(i int) *Low { return &self.rows[i] }
+
+// All yields every entry in source order.
+func (self *Lows) All() iter.Seq[*Low] {
+	return func(yield func(*Low) bool) {
+		for i := range self.rows {
+			if !yield(&self.rows[i]) {
+				return
+			}
+		}
+	}
+}
+
+// Find returns the entry whose id is key.
+func (self *Lows) Find(key string) (*Low, bool) {
+	id, ok := ParseLowID(key)
+	if !ok {
+		return nil, false
+	}
+	return &self.rows[id.Position()], true
+}
+
+func (self *Lows) Get(id LowID) *Low { return &self.rows[id.Position()] }
+
+func (self *Lows) FindByCode(code int64) (*Low, bool) {
+	id, ok := LowIDFromCode(code)
+	if !ok {
+		return nil, false
+	}
+	return self.Get(id), true
+}
+
+// Highs: The highs.
+type Highs struct {
+	rows []High
+}
+
+// Len returns the number of entries.
+func (self *Highs) Len() int { return len(self.rows) }
+
+// At returns entry i, in source order.
+func (self *Highs) At(i int) *High { return &self.rows[i] }
+
+// All yields every entry in source order.
+func (self *Highs) All() iter.Seq[*High] {
+	return func(yield func(*High) bool) {
+		for i := range self.rows {
+			if !yield(&self.rows[i]) {
+				return
+			}
+		}
+	}
+}
+
+// Find returns the entry whose id is key.
+func (self *Highs) Find(key string) (*High, bool) {
+	id, ok := ParseHighID(key)
+	if !ok {
+		return nil, false
+	}
+	return &self.rows[id.Position()], true
+}
+
+func (self *Highs) Get(id HighID) *High { return &self.rows[id.Position()] }
+
+func (self *Highs) FindByCode(code uint64) (*High, bool) {
+	id, ok := HighIDFromCode(code)
+	if !ok {
+		return nil, false
+	}
+	return self.Get(id), true
+}
+
+// Wides: The wides.
+type Wides struct {
+	rows []Wide
+}
+
+// Len returns the number of entries.
+func (self *Wides) Len() int { return len(self.rows) }
+
+// At returns entry i, in source order.
+func (self *Wides) At(i int) *Wide { return &self.rows[i] }
+
+// All yields every entry in source order.
+func (self *Wides) All() iter.Seq[*Wide] {
+	return func(yield func(*Wide) bool) {
+		for i := range self.rows {
+			if !yield(&self.rows[i]) {
+				return
+			}
+		}
+	}
+}
+
+// Find returns the entry whose id is key.
+func (self *Wides) Find(key string) (*Wide, bool) {
+	id, ok := ParseWideID(key)
+	if !ok {
+		return nil, false
+	}
+	return &self.rows[id.Position()], true
+}
+
+func (self *Wides) Get(id WideID) *Wide { return &self.rows[id.Position()] }
+
+func (self *Wides) FindByCode(code int64) (*Wide, bool) {
+	id, ok := WideIDFromCode(code)
+	if !ok {
+		return nil, false
+	}
+	return self.Get(id), true
 }
 
 // Tones: The tones.
@@ -995,6 +1506,9 @@ func (self *Holders) Find(key string) (*Holder, bool) {
 func (self *Holders) Get(id HolderID) *Holder { return &self.rows[id.Position()] }
 
 type bkData struct {
+	lows    Lows
+	highs   Highs
+	wides   Wides
 	tones   Tones
 	styles  Styles
 	ranks   Ranks
@@ -1006,11 +1520,38 @@ var bkValues = sync.OnceValue(buildBk)
 
 func buildBk() *bkData {
 	d := &bkData{}
+	d.lows.rows = make([]Low, 2)
+	d.highs.rows = make([]High, 2)
+	d.wides.rows = make([]Wide, 2)
 	d.tones.rows = make([]Tone, 3)
 	d.styles.rows = make([]Style, 4)
 	d.ranks.rows = make([]Rank, 3)
 	d.voids.rows = make([]Void, 0)
 	d.holders.rows = make([]Holder, 1)
+	d.lows.rows[0] = Low{
+		id:   LowIDA,
+		code: -9223372036854775808,
+	}
+	d.lows.rows[1] = Low{
+		id:   LowIDB,
+		code: -9223372036854775807,
+	}
+	d.highs.rows[0] = High{
+		id:   HighIDA,
+		code: 9223372036854775806,
+	}
+	d.highs.rows[1] = High{
+		id:   HighIDB,
+		code: 9223372036854775807,
+	}
+	d.wides.rows[0] = Wide{
+		id:   WideIDMin,
+		code: -9223372036854775808,
+	}
+	d.wides.rows[1] = Wide{
+		id:   WideIDMax,
+		code: 9223372036854775807,
+	}
 	d.tones.rows[0] = Tone{
 		id:   ToneIDLow,
 		code: 3,
@@ -1065,6 +1606,15 @@ func buildBk() *bkData {
 	return d
 }
 
+// GetLows: The lows.
+func GetLows() *Lows { return &bkValues().lows }
+
+// GetHighs: The highs.
+func GetHighs() *Highs { return &bkValues().highs }
+
+// GetWides: The wides.
+func GetWides() *Wides { return &bkValues().wides }
+
 // GetTones: The tones.
 func GetTones() *Tones { return &bkValues().tones }
 
@@ -1079,3 +1629,15 @@ func GetVoids() *Voids { return &bkValues().voids }
 
 // GetHolders: The holders.
 func GetHolders() *Holders { return &bkValues().holders }
+
+// StyleText: The style of a number as text: a ref in a template is written by its key, never by its code.
+func StyleText(n int64) string {
+	var t1 StyleID
+	if n > 0 {
+		t1 = StyleIDPatron
+	} else {
+		t1 = StyleIDGuard
+	}
+	s := t1
+	return "style=" + s.String()
+}

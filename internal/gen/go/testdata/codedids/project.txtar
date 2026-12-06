@@ -1,4 +1,4 @@
-DECISIONS 619, 620: a coded table's id is closed and the same in every mode; the struct holds the entry position, Code reads the codes in entry order, FromCode goes through the offset, direct or search strategy, and FindBy of the code field is Get of FromCode. Package bk is a baked emit (the golden) with one table per strategy, an empty one and two @codes enums; dt is a data emit and ty a types emit holding the closed id; op is a types emit that opens it.
+DECISIONS 619, 620: a coded table's id is closed and the same in every mode; the struct holds the entry position, Code reads the codes in entry order, FromCode goes through the offset, direct or search strategy, and FindBy of the code field is Get of FromCode. Package bk is a baked emit (the golden) with one table per strategy, an empty one two @codes enums and three tables at the ends of Int and UInt64; dt is a data emit and ty a types emit holding the closed id; op is a types emit that opens it; tx is a types emit holding dt's id. Each of bk, dt, ty and tx writes a ref into a coded table in a translated template: the key, never the code.
 -- project.canon --
 project codedids {
   canon: "0.2"
@@ -53,6 +53,42 @@ record Holder {
   ranks: [ref ranks]
 }
 
+/// Codes from the smallest Int: an offset whose first is negative.
+record Low {
+  /// Its code.
+  code: Int @stable
+}
+
+/// Codes up to the largest UInt64: an offset whose first is near 2^63.
+record High {
+  /// Its code.
+  code: UInt64 @stable
+}
+
+/// Codes at both ends of Int: searched.
+record Wide {
+  /// Its code.
+  code: Int @stable
+}
+
+/// The lows.
+let lows: stable table Low = {
+  a { code: -9223372036854775808 }
+  b { code: -9223372036854775807 }
+}
+
+/// The highs.
+let highs: stable table High = {
+  a { code: 9223372036854775806 }
+  b { code: 9223372036854775807 }
+}
+
+/// The wides.
+let wides: stable table Wide = {
+  min { code: -9223372036854775808 }
+  max { code: 9223372036854775807 }
+}
+
 /// The tones.
 let tones: stable table Tone = {
   low { code: 3 }
@@ -81,6 +117,13 @@ let voids: stable table Void = {}
 /// The holders.
 let holders: table Holder = {
   h1 { style: guard, ranks: [mid, first] }
+}
+
+
+/// The style of a number as text: a ref in a template is written by its key, never by its code.
+export fn styleText(n: Int) -> String {
+  let s: ref styles = if n > 0 { patron } else { guard }
+  return "style={s}"
 }
 
 emit go { out: "@gen/bk", package: "bk" }
@@ -124,6 +167,13 @@ export fn styleOf(n: Int) -> ref styles {
   return staff
 }
 
+
+/// The style of a number as text: a ref in a template is written by its key, never by its code.
+export fn styleText(n: Int) -> String {
+  let s: ref styles = if n > 0 { patron } else { staff }
+  return "style={s}"
+}
+
 emit json { out: "@gen/json" }
 emit go { out: "@gen/dt", package: "dt", mode: data }
 -- ty/ty.canon --
@@ -146,6 +196,13 @@ let tiers: stable table Tier = {
 record Pick {
   /// Its tier.
   tier: ref tiers
+}
+
+
+/// The tier of a number as text: a ref in a template is written by its key, never by its code.
+export fn tierText(n: Int) -> String {
+  let s: ref tiers = if n > 0 { gold } else { silver }
+  return "tier={s}"
 }
 
 emit go { out: "@gen/ty", package: "ty", mode: types }
@@ -182,6 +239,13 @@ import dt
 record Use {
   /// Its style.
   style: ref dt.styles
+}
+
+
+/// The style of a number as text: a ref in a template is written by its key, never by its code.
+export fn styleText(n: Int) -> String {
+  let s: ref dt.styles = if n > 0 { patron } else { staff }
+  return "style={s}"
 }
 
 emit go { out: "@gen/tx", package: "tx", mode: types }

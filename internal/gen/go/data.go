@@ -88,9 +88,10 @@ func (g *gen) dataTable(v *ir.Value, rec *ir.Record) {
 		Doc, Name, ID, Elem, RT, Iter, Parse string
 		M                                    members
 		Indexes                              []index
+		Code                                 *codeFinder
 	}{
 		Doc: docFor(name, v.Doc), Name: name, ID: g.idType(rec), Elem: g.rowElem(rec, true),
-		RT: g.rt(), Iter: g.use(iterPkg, iterPkg), M: containerMembers, Indexes: g.indexes(v, rec),
+		RT: g.rt(), Iter: g.use(iterPkg, iterPkg), M: containerMembers, Indexes: g.indexes(v, rec), Code: g.codeFinder(v, rec),
 	}
 	if v.Type.Coded != nil { // the closed coded id, never a string (CODEGEN.md §5.3, DECISIONS 619)
 		view.Parse = g.names.ParseName(view.ID)
@@ -98,10 +99,12 @@ func (g *gen) dataTable(v *ir.Value, rec *ir.Record) {
 	g.exec(tableTemplate, view)
 }
 
+// indexes are the FindBy<F> indexes of table or keyed list v of rec: every @stable field's but a coded table's code field (CODEGEN.md §5.9, DECISIONS 619).
 func (g *gen) indexes(v *ir.Value, rec *ir.Record) []index {
 	var out []index
-	for _, f := range rec.Fields {
-		if f.Stable {
+	code, coded := ir.CodeField(v)
+	for i, f := range rec.Fields {
+		if f.Stable && (!coded || i != code) {
 			out = append(out, index{
 				Member: g.names.FindByIndex(v, f), Method: g.names.FindByName(f),
 				Type: g.goType(f.Type), Store: g.fieldRead(rec, f),

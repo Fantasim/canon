@@ -222,7 +222,7 @@ func (g *gen) writeEnum(s *enumSpec) {
 	g.writeClosed(s)
 }
 
-// writeClosed writes the methods of a closed enum (an opaque struct, or an integer with @codes): String and Wire read tables by the member's index, or by its code minus the first when the @codes are dense, or in the sorted codes, and Parse<E> searches the by-wire indexes; the enum methods do not grow with the members (DECISIONS 393, 430).
+// writeClosed writes the methods of a closed enum (an opaque struct, or an integer with @codes): String and Wire read tables by the member's index, or with @codes by CodeIndexOf's strategy over the codes in code order (the code less the first, the direct slots, or a search of the sorted codes), and Parse<E> searches the by-wire indexes; the enum methods do not grow with the members (DECISIONS 393, 430, 620).
 func (g *gen) writeClosed(s *enumSpec) {
 	v := g.enumView(s)
 	idx := s.positions()
@@ -251,7 +251,7 @@ func (g *gen) writeClosed(s *enumSpec) {
 	}
 }
 
-// writeClosedRetired writes Retired: by index, by the code minus the first when the @codes are dense, or searched in the sorted codes (DECISIONS 395, 430).
+// writeClosedRetired writes Retired: by index, or with @codes by the code less the first (offset in code order), through the direct slots, or searched in the sorted codes (DECISIONS 395, 430, 620).
 func (g *gen) writeClosedRetired(s *enumSpec, v enumView, idx []int) {
 	search := ""
 	if v.Sparse && !v.Direct {
@@ -299,7 +299,7 @@ func (g *gen) writeMembers(s *enumSpec, v enumView, elem string, items []string)
 	g.writeLiveMembers(s, v)
 }
 
-// writeCodes writes Code and <E>FromCode of an enum whose values are its @codes (§5.2): the codes table is searched.
+// writeCodes writes Code and <E>FromCode of an enum whose values are its @codes (§5.2): FromCode by CodeIndexOf's strategy, offset, direct or search (DECISIONS 620).
 func (g *gen) writeCodes(s *enumSpec, v enumView) {
 	g.printf(codesFormat, s.name, s.codes, ir.GoCode)
 	g.exec(tmplEnumFromCode, v)

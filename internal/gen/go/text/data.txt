@@ -26,6 +26,16 @@ func (self *{{.Name}}) {{.M.Find}}(key string) (*{{.Elem}}, bool) {
 {{- else}}
 func (self *{{.Name}}) {{.M.Find}}(key string) (*{{.Elem}}, bool) { return self.{{.M.Rows}}.Find({{.ID}}(key)) }
 {{- end}}
+{{- with .Code}}
+
+func (self *{{$.Name}}) {{.Method}}(code {{.Type}}) (*{{$.Elem}}, bool) {
+	id, ok := {{.FromCode}}(code)
+	if !ok {
+		return nil, false
+	}
+	return self.{{$.M.Rows}}.Find(id)
+}
+{{- end}}
 {{range .Indexes}}
 func (self *{{$.Name}}) {{.Method}}(key {{.Type}}) (*{{$.Elem}}, bool) {
 	i, ok := self.{{.Member}}[key]
@@ -86,6 +96,11 @@ func (self *{{$.Name}}) {{.Method}}(key {{.Type}}) (*{{$.Elem}}, bool) {
 {{- end}}
 {{- if .Table}}
 		{{.L.Values}}[{{.L.I}}].{{.IDStore}}, {{.L.Values}}[{{.L.I}}].{{.RetiredStore}} = {{.IDValue}}, {{.L.Retired}}
+{{- end}}
+{{- with .Code}}
+		if {{$.L.Values}}[{{$.L.I}}].{{.Store}} != {{$.L.K}}.Code() {
+			return {{$.FMT}}.Errorf("%s: rows[%d].{{.Key}}: code %d of %s is not its code %d", {{$.L.Path}}, {{$.L.I}}, {{$.L.Values}}[{{$.L.I}}].{{.Store}}, {{$.L.ID}}, {{$.L.K}}.Code())
+		}
 {{- end}}
 		{{.L.Keys}}[{{.L.I}}] = {{.L.Values}}[{{.L.I}}].{{.KeyStore}}
 	}
