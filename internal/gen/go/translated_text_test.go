@@ -94,7 +94,7 @@ func (c *calc) textFns() []spec {
 	for _, x := range durEdges {
 		dv = append(dv, ok(nil, str("|"+types.DurationText(x)), ms(x)))
 	}
-	return append(append(c.textNamed(), c.textLits()...), []spec{
+	return append(append(append(c.textNamed(), c.textLits()...), c.textBoolRefs()...), []spec{
 		textFn("showFloat", fltT, floatSpecs, fv), textFn("showFloat32", f32T, floatSpecs, gv),
 		textFn("showInt", intT, intSpecs, iv), textFn("showDuration", durT, floatSpecs[:1], dv),
 	}...)
@@ -155,5 +155,27 @@ func (c *calc) textLits() []spec {
 	return []spec{
 		lits("lit32", f32T, f32Edges, f32Value),
 		lits("litFloat", fltT, floatEdges[2:], func(x float64) *value.Float { return &value.Float{V: x, T: types.FloatType} }),
+	}
+}
+
+// textBoolRefs are templates over a Bool and over refs into a table, one of them coded: the evaluator's text is `true`/`false` and the ref's key, never its code (CONFORMANCE.md §2.2, STDLIB.md §9.1, DECISIONS 646).
+func (c *calc) textBoolRefs() []spec {
+	part := func(t ir.TypeRef) *ir.Template {
+		return &ir.Template{T: strT, Parts: []ir.TemplatePart{{Text: "<", X: prm(0, t)}, {Text: ">"}}}
+	}
+	ref := func(k string) value.Value { return &value.Ref{Key: value.Key{S: k}} }
+	return []spec{
+		{
+			name: "showBool", params: params(boolT, "b"), result: strT, body: part(boolT),
+			vecs: []vec{ok(nil, str("<"+yes(false).CanonText()+">"), yes(false)), ok(nil, str("<"+yes(true).CanonText()+">"), yes(true))},
+		},
+		{
+			name: "showSize", params: params(c.sizeRef, "r"), result: strT, body: part(c.sizeRef),
+			vecs: []vec{ok(nil, str("<small>"), ref("small")), ok(nil, str("<large>"), ref("large"))},
+		},
+		{
+			name: "showTier", params: params(c.tierRef, "r"), result: strT, body: part(c.tierRef),
+			vecs: []vec{ok(nil, str("<bronze>"), ref("bronze")), ok(nil, str("<gold>"), ref("gold"))},
+		},
 	}
 }

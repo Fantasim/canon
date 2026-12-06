@@ -224,6 +224,64 @@ func (self SizeID) Retired() bool {
 	return i < uint(len(flags)) && flags[i] == '1'
 }
 
+// TierID is the key of an entry of tiers: compare it, switch on it, look it up with Get.
+// To store or send it, write its key (String, or MarshalText through encoding/json):
+// its position is not an id, and changes when entry files move.
+type TierID struct{ position uint8 }
+
+var (
+	TierIDBronze = TierID{0}
+	TierIDGold   = TierID{1}
+)
+
+var enumNames_TierID = [...]string{"bronze", "gold"}
+
+func (self TierID) String() string {
+	if i := uint(self.position); i < uint(len(enumNames_TierID)) {
+		return enumNames_TierID[i]
+	}
+	return "TierID(" + strconv.FormatInt(int64(self.position), 10) + ")"
+}
+
+// Position is the entry's place in tiers in this build, for array indexes in memory.
+// It is not an id: it changes when entry files move.
+func (self TierID) Position() int { return int(self.position) }
+
+// MarshalText writes the key, never the position.
+func (self TierID) MarshalText() ([]byte, error) {
+	key := self.String()
+	if _, ok := ParseTierID(key); !ok {
+		return nil, errors.New("TierID: no entry " + strconv.Itoa(int(self.position)))
+	}
+	return []byte(key), nil
+}
+
+// UnmarshalText reads a key; an unknown one is an error.
+func (self *TierID) UnmarshalText(text []byte) error {
+	v, ok := ParseTierID(string(text))
+	if !ok {
+		return errors.New("TierID: no entry " + strconv.Quote(string(text)))
+	}
+	*self = v
+	return nil
+}
+
+var enumByWire_TierID = [...]uint8{0, 1}
+
+func ParseTierID(key string) (TierID, bool) {
+	if i, ok := slices.BinarySearchFunc(enumByWire_TierID[:], key, func(at uint8, text string) int { return strings.Compare(enumNames_TierID[at], text) }); ok {
+		return TierID{enumByWire_TierID[i]}, true
+	}
+	return TierID{}, false
+}
+
+// Retired reports whether the member is retired; a value that is no member is not.
+func (self TierID) Retired() bool {
+	const flags = "00"
+	i := uint(self.position)
+	return i < uint(len(flags)) && flags[i] == '1'
+}
+
 // Shape: A shape.
 type Shape struct {
 	kind  ShapeKind
@@ -442,6 +500,20 @@ func (self *Size) Retired() bool { return self.retired }
 // Cap: Its cap.
 func (self *Size) Cap() int64 { return self.cap_ }
 
+// Tier: A tier.
+type Tier struct {
+	id      TierID
+	retired bool
+	code    int64
+}
+
+func (self *Tier) ID() TierID { return self.id }
+
+func (self *Tier) Retired() bool { return self.retired }
+
+// Code: Stored in saves.
+func (self *Tier) Code() int64 { return self.code }
+
 // Make_Shape_Circle is for generated code.
 func Make_Shape_Circle(r int64) Shape {
 	self := MakeCase_Shape_Circle(r)
@@ -496,8 +568,21 @@ func Make_Size(cap_ int64) Size {
 	}
 }
 
+// Make_Tier is for generated code.
+func Make_Tier(code int64) Tier {
+	return Tier{
+		code: code,
+	}
+}
+
 // MakeEntry_Size is for generated code.
 func MakeEntry_Size(record Size, id SizeID, retired bool) Size {
+	record.id, record.retired = id, retired
+	return record
+}
+
+// MakeEntry_Tier is for generated code.
+func MakeEntry_Tier(record Tier, id TierID, retired bool) Tier {
 	record.id, record.retired = id, retired
 	return record
 }
@@ -535,8 +620,59 @@ func (self *Sizes) Find(key string) (*Size, bool) {
 
 func (self *Sizes) Get(id SizeID) *Size { return &self.rows[id.Position()] }
 
+// Tiers: The tiers.
+type Tiers struct {
+	rows []Tier
+}
+
+// Len returns the number of entries.
+func (self *Tiers) Len() int { return len(self.rows) }
+
+// At returns entry i, in source order.
+func (self *Tiers) At(i int) *Tier { return &self.rows[i] }
+
+// All yields every entry in source order.
+func (self *Tiers) All() iter.Seq[*Tier] {
+	return func(yield func(*Tier) bool) {
+		for i := range self.rows {
+			if !yield(&self.rows[i]) {
+				return
+			}
+		}
+	}
+}
+
+// Find returns the entry whose id is key.
+func (self *Tiers) Find(key string) (*Tier, bool) {
+	id, ok := ParseTierID(key)
+	if !ok {
+		return nil, false
+	}
+	return &self.rows[id.Position()], true
+}
+
+func (self *Tiers) Get(id TierID) *Tier { return &self.rows[id.Position()] }
+
+var tiersCodeIndex = sync.OnceValue(func() map[int64]int {
+	rows := GetTiers().rows
+	idx := make(map[int64]int, len(rows))
+	for i, r := range rows {
+		idx[r.code] = i
+	}
+	return idx
+})
+
+func (self *Tiers) FindByCode(key int64) (*Tier, bool) {
+	i, ok := tiersCodeIndex()[key]
+	if !ok {
+		return nil, false
+	}
+	return &self.rows[i], true
+}
+
 type calcData struct {
 	sizes Sizes
+	tiers Tiers
 }
 
 var calcValues = sync.OnceValue(buildCalc)
@@ -544,6 +680,7 @@ var calcValues = sync.OnceValue(buildCalc)
 func buildCalc() *calcData {
 	d := &calcData{}
 	d.sizes.rows = make([]Size, 2)
+	d.tiers.rows = make([]Tier, 2)
 	d.sizes.rows[0] = Size{
 		id:   SizeIDSmall,
 		cap_: 1,
@@ -552,11 +689,22 @@ func buildCalc() *calcData {
 		id:   SizeIDLarge,
 		cap_: 9,
 	}
+	d.tiers.rows[0] = Tier{
+		id:   TierIDBronze,
+		code: 41,
+	}
+	d.tiers.rows[1] = Tier{
+		id:   TierIDGold,
+		code: 7,
+	}
 	return d
 }
 
 // GetSizes: The sizes.
 func GetSizes() *Sizes { return &calcValues().sizes }
+
+// GetTiers: The tiers.
+func GetTiers() *Tiers { return &calcValues().tiers }
 
 var loudTable = [2]bool{false, true}
 
@@ -1053,6 +1201,21 @@ func Lit32(n int64) string {
 // LitFloat: Translated litFloat.
 func LitFloat(n int64) string {
 	return "|" + rt.FloatText(1) + "|" + rt.FormatSpec(rt.FloatText(1), true, false, false, 0) + "|" + rt.FixedText(1, 2) + "|" + rt.FixedText(1, 0) + "|" + rt.FormatSpec(rt.FloatText(1), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(1), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(1, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(1, 20), false, false, false, 8) + "|" + rt.FloatText(-1) + "|" + rt.FormatSpec(rt.FloatText(-1), true, false, false, 0) + "|" + rt.FixedText(-1, 2) + "|" + rt.FixedText(-1, 0) + "|" + rt.FormatSpec(rt.FloatText(-1), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-1), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-1, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-1, 20), false, false, false, 8) + "|" + rt.FloatText(-1) + "|" + rt.FormatSpec(rt.FloatText(-1), true, false, false, 0) + "|" + rt.FixedText(-1, 2) + "|" + rt.FixedText(-1, 0) + "|" + rt.FormatSpec(rt.FloatText(-1), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-1), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-1, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-1, 20), false, false, false, 8) + "|" + rt.FloatText(1) + "|" + rt.FormatSpec(rt.FloatText(1), true, false, false, 0) + "|" + rt.FixedText(1, 2) + "|" + rt.FixedText(1, 0) + "|" + rt.FormatSpec(rt.FloatText(1), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(1), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(1, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(1, 20), false, false, false, 8) + "|" + rt.FloatText(0.5) + "|" + rt.FormatSpec(rt.FloatText(0.5), true, false, false, 0) + "|" + rt.FixedText(0.5, 2) + "|" + rt.FixedText(0.5, 0) + "|" + rt.FormatSpec(rt.FloatText(0.5), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(0.5), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(0.5, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(0.5, 20), false, false, false, 8) + "|" + rt.FloatText(-0.5) + "|" + rt.FormatSpec(rt.FloatText(-0.5), true, false, false, 0) + "|" + rt.FixedText(-0.5, 2) + "|" + rt.FixedText(-0.5, 0) + "|" + rt.FormatSpec(rt.FloatText(-0.5), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-0.5), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-0.5, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-0.5, 20), false, false, false, 8) + "|" + rt.FloatText(-0.5) + "|" + rt.FormatSpec(rt.FloatText(-0.5), true, false, false, 0) + "|" + rt.FixedText(-0.5, 2) + "|" + rt.FixedText(-0.5, 0) + "|" + rt.FormatSpec(rt.FloatText(-0.5), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-0.5), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-0.5, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-0.5, 20), false, false, false, 8) + "|" + rt.FloatText(0.5) + "|" + rt.FormatSpec(rt.FloatText(0.5), true, false, false, 0) + "|" + rt.FixedText(0.5, 2) + "|" + rt.FixedText(0.5, 0) + "|" + rt.FormatSpec(rt.FloatText(0.5), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(0.5), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(0.5, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(0.5, 20), false, false, false, 8) + "|" + rt.FloatText(0.30000000000000004) + "|" + rt.FormatSpec(rt.FloatText(0.30000000000000004), true, false, false, 0) + "|" + rt.FixedText(0.30000000000000004, 2) + "|" + rt.FixedText(0.30000000000000004, 0) + "|" + rt.FormatSpec(rt.FloatText(0.30000000000000004), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(0.30000000000000004), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(0.30000000000000004, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(0.30000000000000004, 20), false, false, false, 8) + "|" + rt.FloatText(-0.30000000000000004) + "|" + rt.FormatSpec(rt.FloatText(-0.30000000000000004), true, false, false, 0) + "|" + rt.FixedText(-0.30000000000000004, 2) + "|" + rt.FixedText(-0.30000000000000004, 0) + "|" + rt.FormatSpec(rt.FloatText(-0.30000000000000004), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-0.30000000000000004), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-0.30000000000000004, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-0.30000000000000004, 20), false, false, false, 8) + "|" + rt.FloatText(0.125) + "|" + rt.FormatSpec(rt.FloatText(0.125), true, false, false, 0) + "|" + rt.FixedText(0.125, 2) + "|" + rt.FixedText(0.125, 0) + "|" + rt.FormatSpec(rt.FloatText(0.125), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(0.125), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(0.125, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(0.125, 20), false, false, false, 8) + "|" + rt.FloatText(-0.125) + "|" + rt.FormatSpec(rt.FloatText(-0.125), true, false, false, 0) + "|" + rt.FixedText(-0.125, 2) + "|" + rt.FixedText(-0.125, 0) + "|" + rt.FormatSpec(rt.FloatText(-0.125), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-0.125), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-0.125, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-0.125, 20), false, false, false, 8) + "|" + rt.FloatText(-0.125) + "|" + rt.FormatSpec(rt.FloatText(-0.125), true, false, false, 0) + "|" + rt.FixedText(-0.125, 2) + "|" + rt.FixedText(-0.125, 0) + "|" + rt.FormatSpec(rt.FloatText(-0.125), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-0.125), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-0.125, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-0.125, 20), false, false, false, 8) + "|" + rt.FloatText(0.125) + "|" + rt.FormatSpec(rt.FloatText(0.125), true, false, false, 0) + "|" + rt.FixedText(0.125, 2) + "|" + rt.FixedText(0.125, 0) + "|" + rt.FormatSpec(rt.FloatText(0.125), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(0.125), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(0.125, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(0.125, 20), false, false, false, 8) + "|" + rt.FloatText(2.5) + "|" + rt.FormatSpec(rt.FloatText(2.5), true, false, false, 0) + "|" + rt.FixedText(2.5, 2) + "|" + rt.FixedText(2.5, 0) + "|" + rt.FormatSpec(rt.FloatText(2.5), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(2.5), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(2.5, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(2.5, 20), false, false, false, 8) + "|" + rt.FloatText(-2.5) + "|" + rt.FormatSpec(rt.FloatText(-2.5), true, false, false, 0) + "|" + rt.FixedText(-2.5, 2) + "|" + rt.FixedText(-2.5, 0) + "|" + rt.FormatSpec(rt.FloatText(-2.5), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-2.5), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-2.5, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-2.5, 20), false, false, false, 8) + "|" + rt.FloatText(-2.5) + "|" + rt.FormatSpec(rt.FloatText(-2.5), true, false, false, 0) + "|" + rt.FixedText(-2.5, 2) + "|" + rt.FixedText(-2.5, 0) + "|" + rt.FormatSpec(rt.FloatText(-2.5), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-2.5), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-2.5, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-2.5, 20), false, false, false, 8) + "|" + rt.FloatText(2.5) + "|" + rt.FormatSpec(rt.FloatText(2.5), true, false, false, 0) + "|" + rt.FixedText(2.5, 2) + "|" + rt.FixedText(2.5, 0) + "|" + rt.FormatSpec(rt.FloatText(2.5), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(2.5), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(2.5, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(2.5, 20), false, false, false, 8) + "|" + rt.FloatText(1.005) + "|" + rt.FormatSpec(rt.FloatText(1.005), true, false, false, 0) + "|" + rt.FixedText(1.005, 2) + "|" + rt.FixedText(1.005, 0) + "|" + rt.FormatSpec(rt.FloatText(1.005), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(1.005), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(1.005, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(1.005, 20), false, false, false, 8) + "|" + rt.FloatText(-1.005) + "|" + rt.FormatSpec(rt.FloatText(-1.005), true, false, false, 0) + "|" + rt.FixedText(-1.005, 2) + "|" + rt.FixedText(-1.005, 0) + "|" + rt.FormatSpec(rt.FloatText(-1.005), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-1.005), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-1.005, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-1.005, 20), false, false, false, 8) + "|" + rt.FloatText(1e+21) + "|" + rt.FormatSpec(rt.FloatText(1e+21), true, false, false, 0) + "|" + rt.FixedText(1e+21, 2) + "|" + rt.FixedText(1e+21, 0) + "|" + rt.FormatSpec(rt.FloatText(1e+21), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(1e+21), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(1e+21, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(1e+21, 20), false, false, false, 8) + "|" + rt.FloatText(-1e+21) + "|" + rt.FormatSpec(rt.FloatText(-1e+21), true, false, false, 0) + "|" + rt.FixedText(-1e+21, 2) + "|" + rt.FixedText(-1e+21, 0) + "|" + rt.FormatSpec(rt.FloatText(-1e+21), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-1e+21), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-1e+21, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-1e+21, 20), false, false, false, 8) + "|" + rt.FloatText(-1e+21) + "|" + rt.FormatSpec(rt.FloatText(-1e+21), true, false, false, 0) + "|" + rt.FixedText(-1e+21, 2) + "|" + rt.FixedText(-1e+21, 0) + "|" + rt.FormatSpec(rt.FloatText(-1e+21), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-1e+21), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-1e+21, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-1e+21, 20), false, false, false, 8) + "|" + rt.FloatText(1e+21) + "|" + rt.FormatSpec(rt.FloatText(1e+21), true, false, false, 0) + "|" + rt.FixedText(1e+21, 2) + "|" + rt.FixedText(1e+21, 0) + "|" + rt.FormatSpec(rt.FloatText(1e+21), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(1e+21), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(1e+21, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(1e+21, 20), false, false, false, 8) + "|" + rt.FloatText(1e+20) + "|" + rt.FormatSpec(rt.FloatText(1e+20), true, false, false, 0) + "|" + rt.FixedText(1e+20, 2) + "|" + rt.FixedText(1e+20, 0) + "|" + rt.FormatSpec(rt.FloatText(1e+20), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(1e+20), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(1e+20, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(1e+20, 20), false, false, false, 8) + "|" + rt.FloatText(-1e+20) + "|" + rt.FormatSpec(rt.FloatText(-1e+20), true, false, false, 0) + "|" + rt.FixedText(-1e+20, 2) + "|" + rt.FixedText(-1e+20, 0) + "|" + rt.FormatSpec(rt.FloatText(-1e+20), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-1e+20), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-1e+20, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-1e+20, 20), false, false, false, 8) + "|" + rt.FloatText(1e-07) + "|" + rt.FormatSpec(rt.FloatText(1e-07), true, false, false, 0) + "|" + rt.FixedText(1e-07, 2) + "|" + rt.FixedText(1e-07, 0) + "|" + rt.FormatSpec(rt.FloatText(1e-07), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(1e-07), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(1e-07, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(1e-07, 20), false, false, false, 8) + "|" + rt.FloatText(-1e-07) + "|" + rt.FormatSpec(rt.FloatText(-1e-07), true, false, false, 0) + "|" + rt.FixedText(-1e-07, 2) + "|" + rt.FixedText(-1e-07, 0) + "|" + rt.FormatSpec(rt.FloatText(-1e-07), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-1e-07), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-1e-07, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-1e-07, 20), false, false, false, 8) + "|" + rt.FloatText(1e-06) + "|" + rt.FormatSpec(rt.FloatText(1e-06), true, false, false, 0) + "|" + rt.FixedText(1e-06, 2) + "|" + rt.FixedText(1e-06, 0) + "|" + rt.FormatSpec(rt.FloatText(1e-06), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(1e-06), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(1e-06, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(1e-06, 20), false, false, false, 8) + "|" + rt.FloatText(-1e-06) + "|" + rt.FormatSpec(rt.FloatText(-1e-06), true, false, false, 0) + "|" + rt.FixedText(-1e-06, 2) + "|" + rt.FixedText(-1e-06, 0) + "|" + rt.FormatSpec(rt.FloatText(-1e-06), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-1e-06), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-1e-06, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-1e-06, 20), false, false, false, 8) + "|" + rt.FloatText(1.23456789125e+08) + "|" + rt.FormatSpec(rt.FloatText(1.23456789125e+08), true, false, false, 0) + "|" + rt.FixedText(1.23456789125e+08, 2) + "|" + rt.FixedText(1.23456789125e+08, 0) + "|" + rt.FormatSpec(rt.FloatText(1.23456789125e+08), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(1.23456789125e+08), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(1.23456789125e+08, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(1.23456789125e+08, 20), false, false, false, 8) + "|" + rt.FloatText(-1.23456789125e+08) + "|" + rt.FormatSpec(rt.FloatText(-1.23456789125e+08), true, false, false, 0) + "|" + rt.FixedText(-1.23456789125e+08, 2) + "|" + rt.FixedText(-1.23456789125e+08, 0) + "|" + rt.FormatSpec(rt.FloatText(-1.23456789125e+08), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-1.23456789125e+08), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-1.23456789125e+08, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-1.23456789125e+08, 20), false, false, false, 8) + "|" + rt.FloatText(5e-324) + "|" + rt.FormatSpec(rt.FloatText(5e-324), true, false, false, 0) + "|" + rt.FixedText(5e-324, 2) + "|" + rt.FixedText(5e-324, 0) + "|" + rt.FormatSpec(rt.FloatText(5e-324), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(5e-324), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(5e-324, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(5e-324, 20), false, false, false, 8) + "|" + rt.FloatText(-5e-324) + "|" + rt.FormatSpec(rt.FloatText(-5e-324), true, false, false, 0) + "|" + rt.FixedText(-5e-324, 2) + "|" + rt.FixedText(-5e-324, 0) + "|" + rt.FormatSpec(rt.FloatText(-5e-324), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-5e-324), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-5e-324, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-5e-324, 20), false, false, false, 8) + "|" + rt.FloatText(-5e-324) + "|" + rt.FormatSpec(rt.FloatText(-5e-324), true, false, false, 0) + "|" + rt.FixedText(-5e-324, 2) + "|" + rt.FixedText(-5e-324, 0) + "|" + rt.FormatSpec(rt.FloatText(-5e-324), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-5e-324), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-5e-324, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-5e-324, 20), false, false, false, 8) + "|" + rt.FloatText(5e-324) + "|" + rt.FormatSpec(rt.FloatText(5e-324), true, false, false, 0) + "|" + rt.FixedText(5e-324, 2) + "|" + rt.FixedText(5e-324, 0) + "|" + rt.FormatSpec(rt.FloatText(5e-324), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(5e-324), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(5e-324, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(5e-324, 20), false, false, false, 8) + "|" + rt.FloatText(1.7976931348623157e+308) + "|" + rt.FormatSpec(rt.FloatText(1.7976931348623157e+308), true, false, false, 0) + "|" + rt.FixedText(1.7976931348623157e+308, 2) + "|" + rt.FixedText(1.7976931348623157e+308, 0) + "|" + rt.FormatSpec(rt.FloatText(1.7976931348623157e+308), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(1.7976931348623157e+308), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(1.7976931348623157e+308, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(1.7976931348623157e+308, 20), false, false, false, 8) + "|" + rt.FloatText(-1.7976931348623157e+308) + "|" + rt.FormatSpec(rt.FloatText(-1.7976931348623157e+308), true, false, false, 0) + "|" + rt.FixedText(-1.7976931348623157e+308, 2) + "|" + rt.FixedText(-1.7976931348623157e+308, 0) + "|" + rt.FormatSpec(rt.FloatText(-1.7976931348623157e+308), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-1.7976931348623157e+308), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-1.7976931348623157e+308, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-1.7976931348623157e+308, 20), false, false, false, 8) + "|" + rt.FloatText(1.5e-323) + "|" + rt.FormatSpec(rt.FloatText(1.5e-323), true, false, false, 0) + "|" + rt.FixedText(1.5e-323, 2) + "|" + rt.FixedText(1.5e-323, 0) + "|" + rt.FormatSpec(rt.FloatText(1.5e-323), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(1.5e-323), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(1.5e-323, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(1.5e-323, 20), false, false, false, 8) + "|" + rt.FloatText(-1.5e-323) + "|" + rt.FormatSpec(rt.FloatText(-1.5e-323), true, false, false, 0) + "|" + rt.FixedText(-1.5e-323, 2) + "|" + rt.FixedText(-1.5e-323, 0) + "|" + rt.FormatSpec(rt.FloatText(-1.5e-323), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-1.5e-323), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-1.5e-323, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-1.5e-323, 20), false, false, false, 8) + "|" + rt.FloatText(1.1258999068426242e+15) + "|" + rt.FormatSpec(rt.FloatText(1.1258999068426242e+15), true, false, false, 0) + "|" + rt.FixedText(1.1258999068426242e+15, 2) + "|" + rt.FixedText(1.1258999068426242e+15, 0) + "|" + rt.FormatSpec(rt.FloatText(1.1258999068426242e+15), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(1.1258999068426242e+15), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(1.1258999068426242e+15, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(1.1258999068426242e+15, 20), false, false, false, 8) + "|" + rt.FloatText(-1.1258999068426242e+15) + "|" + rt.FormatSpec(rt.FloatText(-1.1258999068426242e+15), true, false, false, 0) + "|" + rt.FixedText(-1.1258999068426242e+15, 2) + "|" + rt.FixedText(-1.1258999068426242e+15, 0) + "|" + rt.FormatSpec(rt.FloatText(-1.1258999068426242e+15), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-1.1258999068426242e+15), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-1.1258999068426242e+15, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-1.1258999068426242e+15, 20), false, false, false, 8) + "|" + rt.FloatText(0.001) + "|" + rt.FormatSpec(rt.FloatText(0.001), true, false, false, 0) + "|" + rt.FixedText(0.001, 2) + "|" + rt.FixedText(0.001, 0) + "|" + rt.FormatSpec(rt.FloatText(0.001), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(0.001), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(0.001, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(0.001, 20), false, false, false, 8) + "|" + rt.FloatText(-0.001) + "|" + rt.FormatSpec(rt.FloatText(-0.001), true, false, false, 0) + "|" + rt.FixedText(-0.001, 2) + "|" + rt.FixedText(-0.001, 0) + "|" + rt.FormatSpec(rt.FloatText(-0.001), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-0.001), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-0.001, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-0.001, 20), false, false, false, 8) + "|" + rt.FloatText(-0.001) + "|" + rt.FormatSpec(rt.FloatText(-0.001), true, false, false, 0) + "|" + rt.FixedText(-0.001, 2) + "|" + rt.FixedText(-0.001, 0) + "|" + rt.FormatSpec(rt.FloatText(-0.001), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-0.001), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-0.001, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-0.001, 20), false, false, false, 8) + "|" + rt.FloatText(0.001) + "|" + rt.FormatSpec(rt.FloatText(0.001), true, false, false, 0) + "|" + rt.FixedText(0.001, 2) + "|" + rt.FixedText(0.001, 0) + "|" + rt.FormatSpec(rt.FloatText(0.001), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(0.001), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(0.001, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(0.001, 20), false, false, false, 8) + "|" + rt.FloatText(999.995) + "|" + rt.FormatSpec(rt.FloatText(999.995), true, false, false, 0) + "|" + rt.FixedText(999.995, 2) + "|" + rt.FixedText(999.995, 0) + "|" + rt.FormatSpec(rt.FloatText(999.995), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(999.995), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(999.995, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(999.995, 20), false, false, false, 8) + "|" + rt.FloatText(-999.995) + "|" + rt.FormatSpec(rt.FloatText(-999.995), true, false, false, 0) + "|" + rt.FixedText(-999.995, 2) + "|" + rt.FixedText(-999.995, 0) + "|" + rt.FormatSpec(rt.FloatText(-999.995), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-999.995), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-999.995, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-999.995, 20), false, false, false, 8) + "|" + rt.FloatText(1.234567891e+06) + "|" + rt.FormatSpec(rt.FloatText(1.234567891e+06), true, false, false, 0) + "|" + rt.FixedText(1.234567891e+06, 2) + "|" + rt.FixedText(1.234567891e+06, 0) + "|" + rt.FormatSpec(rt.FloatText(1.234567891e+06), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(1.234567891e+06), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(1.234567891e+06, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(1.234567891e+06, 20), false, false, false, 8) + "|" + rt.FloatText(-1.234567891e+06) + "|" + rt.FormatSpec(rt.FloatText(-1.234567891e+06), true, false, false, 0) + "|" + rt.FixedText(-1.234567891e+06, 2) + "|" + rt.FixedText(-1.234567891e+06, 0) + "|" + rt.FormatSpec(rt.FloatText(-1.234567891e+06), false, true, false, 0) + "|" + rt.FormatSpec(rt.FloatText(-1.234567891e+06), false, false, false, 12) + "|" + rt.FormatSpec(rt.FixedText(-1.234567891e+06, 1), true, true, true, 14) + "|" + rt.FormatSpec(rt.FixedText(-1.234567891e+06, 20), false, false, false, 8)
+}
+
+// ShowBool: Translated showBool.
+func ShowBool(b bool) string {
+	return "<" + strconv.FormatBool(b) + ">"
+}
+
+// ShowSize: Translated showSize.
+func ShowSize(r SizeID) string {
+	return "<" + r.String() + ">"
+}
+
+// ShowTier: Translated showTier.
+func ShowTier(r TierID) string {
+	return "<" + r.String() + ">"
 }
 
 // ShowFloat: Translated showFloat.

@@ -76,3 +76,34 @@ func TestPureRefsFollowTheOwnersMode(t *testing.T) {
 		}
 	})
 }
+
+// foreignShow is ui, a go emit in uiMode with a translated show(r ref core.sizes) -> String writing r; core's go emit is in coreMode.
+func foreignShow(uiMode, coreMode ir.Mode) *ir.Package {
+	p := foreignSizes(uiMode, coreMode)
+	refT := p.Fns[0].Result
+	p.Fns = []*ir.ExportFn{spec{
+		name: "show", params: params(refT, "r"), result: strT,
+		body: &ir.Template{T: strT, Parts: []ir.TemplatePart{{Text: "<", X: prm(0, refT)}, {Text: ">"}}},
+	}.build(1)}
+	return p
+}
+
+// CONFORMANCE.md §2.2, DECISIONS 646: a table ref's template text follows the target's id type: a baked id's String(), a data or types id converted to its string.
+func TestTemplateRefTextFollowsTheIDType(t *testing.T) {
+	for _, c := range []struct {
+		name       string
+		ui, core   ir.Mode
+		want, deny string
+	}{
+		{"baked id", ir.ModeData, ir.ModeBaked, `"<" + r.String() + ">"`, `string(r)`},
+		{"data id", ir.ModeBaked, ir.ModeData, `"<" + string(r) + ">"`, `r.String()`},
+		{"types id", ir.ModeBaked, ir.ModeTypes, `"<" + string(r) + ">"`, `r.String()`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			src := generatedText(t, foreignShow(c.ui, c.core))
+			if !strings.Contains(src, c.want) || strings.Contains(src, c.deny) {
+				t.Errorf("want %s and not %s:\n%s", c.want, c.deny, src)
+			}
+		})
+	}
+}

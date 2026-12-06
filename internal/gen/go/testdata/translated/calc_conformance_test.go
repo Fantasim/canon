@@ -1263,6 +1263,60 @@ func TestLitFloatConformance(t *testing.T) {
 	}
 }
 
+func TestShowBoolConformance(t *testing.T) {
+	vectors := []struct {
+		b    bool
+		want string
+		code string // expected error code; empty when want is expected
+	}{
+		{false, "<false>", ""},
+		{true, "<true>", ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() string { return ShowBool(v.b) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("showBool(b=%v) = %q [%s], canon says %q [%s]",
+				v.b, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestShowSizeConformance(t *testing.T) {
+	vectors := []struct {
+		r    SizeID
+		want string
+		code string // expected error code; empty when want is expected
+	}{
+		{SizeIDSmall, "<small>", ""},
+		{SizeIDLarge, "<large>", ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() string { return ShowSize(v.r) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("showSize(r=%v) = %q [%s], canon says %q [%s]",
+				v.r, got, code, v.want, v.code)
+		}
+	}
+}
+
+func TestShowTierConformance(t *testing.T) {
+	vectors := []struct {
+		r    TierID
+		want string
+		code string // expected error code; empty when want is expected
+	}{
+		{TierIDBronze, "<bronze>", ""},
+		{TierIDGold, "<gold>", ""},
+	}
+	for _, v := range vectors {
+		got, code := canonCatch(func() string { return ShowTier(v.r) })
+		if code != v.code || (v.code == "" && got != v.want) {
+			t.Errorf("showTier(r=%v) = %q [%s], canon says %q [%s]",
+				v.r, got, code, v.want, v.code)
+		}
+	}
+}
+
 func TestShowFloatConformance(t *testing.T) {
 	vectors := []struct {
 		x    float64

@@ -39,6 +39,12 @@ func (g *gen) canonText(t ir.TypeRef, v string) string {
 		return fmt.Sprintf(formatIntFormat, g.use(strconvPkg, strconvPkg), v)
 	case t.Kind == types.Enum:
 		return v + dot + ir.GoString + callSuffix
+	case t.Kind == types.Bool:
+		return fmt.Sprintf(formatBoolFormat, g.use(strconvPkg, strconvPkg), v)
+	case t.Kind == types.Ref && g.enumIDs(t.Ref.Pkg): // a baked id's key, never its code (CONFORMANCE.md §2.2, DECISIONS 646)
+		return v + dot + ir.GoString + callSuffix
+	case t.Kind == types.Ref && ir.IsTableRef(t.Ref): // a data or types id is a string type: its key
+		return goString + lparen + v + rparen
 	case f32(t):
 		return g.rtCall(textHelper.float32, v)
 	case t.Kind == types.Float:

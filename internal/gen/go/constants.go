@@ -321,6 +321,7 @@ const (
 	elseLine         = "} else {\n"
 	elseIfFormat     = "} else if %s {\n"
 	formatIntFormat  = "%s.FormatInt(%s, 10)"
+	formatBoolFormat = "%s.FormatBool(%s)"
 	not              = "!"
 	minus            = "-"
 	concat           = " + "

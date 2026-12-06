@@ -94,9 +94,9 @@ type calc struct {
 	tone             *ir.Enum
 	shape            *ir.Variant
 	bonus, potion    *ir.Record
-	size             *ir.Record
+	size, tier       *ir.Record
 	toneT, shapeT    ir.TypeRef
-	sizeRef          ir.TypeRef
+	sizeRef, tierRef ir.TypeRef
 	fns              []*ir.ExportFn
 	loud, pick, incr *ir.ExportFn
 }
@@ -118,6 +118,10 @@ func newCalc() *calc {
 	}}
 	c.size = &ir.Record{Pkg: "calc", Name: "Size", Doc: "A size.", Fields: []*ir.Field{wired("cap", "cap", "Its cap.", intT)}}
 	c.sizeRef = ir.TypeRef{Kind: types.Ref, Key: &strT, Ref: &ir.RefTarget{Coll: types.CollLet, Pkg: "calc", Value: "sizes", Elem: c.size}}
+	code := wired("code", "code", "Stored in saves.", intT)
+	code.Stable = true
+	c.tier = &ir.Record{Pkg: "calc", Name: "Tier", Doc: "A tier.", Fields: []*ir.Field{code}}
+	c.tierRef = ir.TypeRef{Kind: types.Ref, Key: &strT, Ref: &ir.RefTarget{Coll: types.CollLet, Pkg: "calc", Value: "tiers", Elem: c.tier}}
 	return c
 }
 
@@ -137,8 +141,8 @@ func (c *calc) pkg() *ir.Package {
 	}
 	emit := &ir.Emit{Target: ir.TargetGo, Out: "out/go/", Dir: "calc/out/go", GoImport: calcModule, Mode: ir.ModeBaked, GoPackage: "calc"}
 	return &ir.Package{
-		Name: "calc", Dir: "calc", Types: []ir.Type{c.tone, c.shape, c.bonus, c.potion, c.size},
-		Values: []*ir.Value{c.sizes()}, Fns: append([]*ir.ExportFn{c.loud, c.pick, c.incr}, c.fns...), Emits: []*ir.Emit{emit},
+		Name: "calc", Dir: "calc", Types: []ir.Type{c.tone, c.shape, c.bonus, c.potion, c.size, c.tier},
+		Values: []*ir.Value{c.sizes(), c.tiers()}, Fns: append([]*ir.ExportFn{c.loud, c.pick, c.incr}, c.fns...), Emits: []*ir.Emit{emit},
 	}
 }
 
@@ -152,6 +156,19 @@ func (c *calc) sizes() *ir.Value {
 	return &ir.Value{
 		Name: "sizes", Doc: "The sizes.", Type: ir.TypeRef{Kind: types.Table, Elem: &ir.TypeRef{Kind: types.Record, Named: c.size}},
 		IDs: []string{"small", "large"}, V: &value.Table{Entries: []*value.Record{entry("small", 1), entry("large", 9)}},
+	}
+}
+
+// tiers is a coded table: each entry's `code` is a @stable Int, its key a different text (DECISIONS 646).
+func (c *calc) tiers() *ir.Value {
+	twin := &types.RecordType{Pkg: "calc", Name: "Tier", Fields: []*types.Field{{Name: "code"}}}
+	coll := &types.Collection{Kind: types.CollLet, Pkg: "calc", Name: "tiers"}
+	entry := func(id string, n int64) *value.Record {
+		return &value.Record{T: twin, Fields: []value.Value{num(n)}, Ident: &value.Identity{Coll: coll, Key: value.Key{S: id}}}
+	}
+	return &ir.Value{
+		Name: "tiers", Doc: "The tiers.", Type: ir.TypeRef{Kind: types.Table, Elem: &ir.TypeRef{Kind: types.Record, Named: c.tier}},
+		IDs: []string{"bronze", "gold"}, V: &value.Table{Entries: []*value.Record{entry("bronze", 41), entry("gold", 7)}},
 	}
 }
 
