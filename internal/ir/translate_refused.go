@@ -32,11 +32,13 @@ func (t *translator) rootedAtRefusedParam(n syntax.Node) bool {
 	return false
 }
 
-// rootedUse reports `k in c` whose c is rooted at a refused parameter, and a comprehension one of whose `for` clauses iterates such a use (DECISIONS 645).
+// rootedUse reports a construct whose refusal an operand rooted at a refused parameter causes (DECISIONS 645): an operator on such an operand (rootedBinary), `x is c` on one, and a comprehension one of whose `for` clauses iterates one.
 func (t *translator) rootedUse(e syntax.Expr) bool {
 	switch x := e.(type) {
 	case *syntax.BinaryExpr:
-		return x.Op == syntax.KwIn && t.rootedAtRefusedParam(x.Y)
+		return t.rootedBinary(x)
+	case *syntax.IsExpr:
+		return t.rootedAtRefusedParam(x.X)
 	case *syntax.ListComp:
 		return t.rootedSource(x.Clauses)
 	case *syntax.BraceLit:
@@ -45,6 +47,22 @@ func (t *translator) rootedUse(e syntax.Expr) bool {
 		return x.Lit != nil && t.rootedSource(x.Lit.Clauses)
 	}
 	return false
+}
+
+// rootedBinary reports `k in c` with c rooted at a refused parameter, `x ?? y` with x rooted at one, and any other operator one of whose list, record, variant or ref operands, the ones its refusal is about (operandsRefusal), is rooted at one.
+func (t *translator) rootedBinary(x *syntax.BinaryExpr) bool {
+	if x.Op == syntax.KwIn {
+		return t.rootedAtRefusedParam(x.Y)
+	}
+	if x.Op == syntax.TokCoalesce {
+		return t.rootedAtRefusedParam(x.X)
+	}
+	return t.rootedSubject(x.X) || t.rootedSubject(x.Y)
+}
+
+// rootedSubject reports an operand an operator refuses for its kind, a list or a record, variant or ref value, that is rooted at a refused parameter.
+func (t *translator) rootedSubject(e syntax.Expr) bool {
+	return (t.listOperand(e) || t.valueOperand(e)) && t.rootedAtRefusedParam(e)
 }
 
 // rootedSource reports comprehension clauses one of whose `for` clauses iterates a use rooted at a refused parameter.
