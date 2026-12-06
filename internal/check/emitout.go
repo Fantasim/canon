@@ -57,7 +57,7 @@ func (c *checker) outPath(env *env, x syntax.Expr, target string, expected diag.
 	if target == TargetTS && !strings.HasSuffix(text, tsSuffix) {
 		c.report(env, diag.E8009.AtTsOut(env.span(x), text))
 	}
-	if target == targetBin && strings.HasSuffix(path.Base(text), types.BinaryDataExt) { // out names the directory (WIRE.md §8.6)
+	if target == TargetBin && strings.HasSuffix(path.Base(text), types.BinaryDataExt) { // out names the directory (WIRE.md §8.6)
 		c.report(env, diag.E8009.AtBinFile(env.span(x), text))
 	}
 	if resolved, judged := c.judgedOut(env, text); judged && !portableOut(resolved) {

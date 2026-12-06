@@ -292,7 +292,7 @@ const (
 	TargetCpp    = "cpp"
 	TargetTS     = "ts"
 	TargetJSON   = annotJSON
-	targetBin    = "bin"
+	TargetBin    = "bin"
 	TargetView   = "view"
 	TargetText   = syntax.WordText
 	OptOut       = "out"
@@ -309,7 +309,7 @@ const (
 )
 
 // oneEmitTargets are the targets a package declares once, E8002 `once` at each later emit (CODEGEN.md §2.1, DECISIONS 612).
-var oneEmitTargets = map[string]bool{TargetJSON: true, targetBin: true, TargetText: true}
+var oneEmitTargets = map[string]bool{TargetJSON: true, TargetBin: true, TargetText: true}
 
 // Load forms and options (WIRE.md §6.1).
 const (

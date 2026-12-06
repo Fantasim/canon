@@ -195,7 +195,7 @@ var emitSpecs = map[string]emitSpec{
 	TargetCpp:  {options: []string{OptOut, OptMode, OptNamespace, OptValues, OptOpen}, modes: append(slices.Clone(codeModes), ModeDefines)},
 	TargetTS:   {options: []string{OptOut, OptMode, OptValues, OptOpen}, modes: codeModes},
 	TargetJSON: {options: []string{OptOut, OptValues}},
-	targetBin:  {options: []string{OptOut, OptValues}},
+	TargetBin:  {options: []string{OptOut, OptValues}},
 	TargetView: {options: []string{OptOut}},
 	TargetText: {options: []string{OptOut}},
 }
