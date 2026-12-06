@@ -435,7 +435,7 @@ func (codeE8154) AtVariant(variant string, args ...any) (*Builder, error)
 
 ---
 
-The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 728 messages.
+The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 729 messages.
 
 ## W00xx: Lints
 
@@ -1480,6 +1480,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8017 | - | branch:Name, alias:Name, typ:Type | `branch {branch} of {alias} has type {typ}: dependent types may only have scalar, String, enum or ref branches` |
 | E8019 | mode | target:Name, mode:Name, what:Kind, way:Kind | `emit {target} in {mode} mode cannot generate {what}; {way}` |
 | E8019 | json | what:Kind, way:Kind | `emit json cannot generate {what}; {way}` |
+| E8019 | bin | what:Kind, way:Kind | `emit bin cannot generate {what}; {way}` |
 | E8019 | unbuilt | target:Name, mode:Name, alt:Name | `emit {target} cannot use {mode} mode yet; use {alt} mode` |
 | E8020 | - | name:Name | `constant {name} is -0.0, which a Go constant cannot hold: make it a let` |
 | E8021 | position | - | `@text belongs on a public package-level export fn with no parameter, returning String or a value with a wire form` |

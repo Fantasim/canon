@@ -2459,6 +2459,7 @@ var Registry = []Def{
 		Variants: []Variant{
 			{Name: "mode", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "mode", Type: ArgTypeName}, {Name: "what", Type: ArgTypeKind}, {Name: "way", Type: ArgTypeKind}}, Template: "emit {target} in {mode} mode cannot generate {what}; {way}"},
 			{Name: "json", Args: []Arg{{Name: "what", Type: ArgTypeKind}, {Name: "way", Type: ArgTypeKind}}, Template: "emit json cannot generate {what}; {way}"},
+			{Name: "bin", Args: []Arg{{Name: "what", Type: ArgTypeKind}, {Name: "way", Type: ArgTypeKind}}, Template: "emit bin cannot generate {what}; {way}"},
 			{Name: "unbuilt", Args: []Arg{{Name: "target", Type: ArgTypeName}, {Name: "mode", Type: ArgTypeName}, {Name: "alt", Type: ArgTypeName}}, Template: "emit {target} cannot use {mode} mode yet; use {alt} mode"},
 		},
 	},
@@ -7890,9 +7891,14 @@ func (codeE8019) AtJson(span source.Span, what Kind, way Kind) *Builder {
 	return newBuilder(&Registry[275], 1, span, what, way)
 }
 
+// AtBin reports: emit bin cannot generate {what}; {way}
+func (codeE8019) AtBin(span source.Span, what Kind, way Kind) *Builder {
+	return newBuilder(&Registry[275], 2, span, what, way)
+}
+
 // AtUnbuilt reports: emit {target} cannot use {mode} mode yet; use {alt} mode
 func (codeE8019) AtUnbuilt(span source.Span, target string, mode string, alt string) *Builder {
-	return newBuilder(&Registry[275], 2, span, target, mode, alt)
+	return newBuilder(&Registry[275], 3, span, target, mode, alt)
 }
 
 // E8020: a Go constant of -0.0, which Go constants cannot hold (CODEGEN.md §5.1).

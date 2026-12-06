@@ -537,6 +537,7 @@ E8015 -: resource.vocab.items has type Int: data and embedded modes emit tables,
 E8017 -: branch resource.vocab.items of resource.vocab.items has type Int: dependent types may only have scalar, String, enum or ref branches
 E8019 mode: emit resource.vocab.items in resource.vocab.items mode cannot generate a case used as a type; a case used as a type
 E8019 json: emit json cannot generate a case used as a type; a case used as a type
+E8019 bin: emit bin cannot generate a case used as a type; a case used as a type
 E8019 unbuilt: emit resource.vocab.items cannot use resource.vocab.items mode yet; use resource.vocab.items mode
 E8020 -: constant resource.vocab.items is -0.0, which a Go constant cannot hold: make it a let
 E8021 position: @text belongs on a public package-level export fn with no parameter, returning String or a value with a wire form

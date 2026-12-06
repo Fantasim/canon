@@ -539,6 +539,7 @@ var constructed = []*Builder{
 	E8017.At(sampleSpan, sampleName, sampleName, sampleType),
 	E8019.AtMode(sampleSpan, sampleName, sampleName, KindCaseField, KindCaseField),
 	E8019.AtJson(sampleSpan, KindCaseField, KindCaseField),
+	E8019.AtBin(sampleSpan, KindCaseField, KindCaseField),
 	E8019.AtUnbuilt(sampleSpan, sampleName, sampleName, sampleName),
 	E8020.At(sampleSpan, sampleName),
 	E8021.AtPosition(sampleSpan),
