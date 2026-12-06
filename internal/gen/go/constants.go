@@ -305,8 +305,6 @@ const (
 const (
 	methodTemplate   = "method"
 	pureTemplate     = "pure"
-	methodCaller     = "The method"          // who calls a method's pure function beside the conformance test (pureDocFormat)
-	fnCaller         = "The public function" // who calls a package fn's pure function beside the conformance test (DECISIONS 644 (D-FNRESULT))
 	pathSep          = "/"
 	tempLocal        = "t"
 	goFloat64        = "float64"

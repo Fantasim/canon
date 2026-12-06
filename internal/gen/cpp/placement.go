@@ -19,11 +19,11 @@ type detailPure struct {
 func (g *gen) detailPures() []detailPure {
 	var out []detailPure
 	for _, m := range g.methods {
-		out = append(out, detailPure{fn: m.fn, name: g.pl.PureName(g.className(m.class), m.fn), item: m.class.canonName(), caller: methodCaller})
+		out = append(out, detailPure{fn: m.fn, name: g.pl.PureName(g.className(m.class), m.fn), item: m.class.canonName(), caller: ir.PureCallerMethod})
 	}
 	for _, fn := range g.pkgFns {
 		if name := g.pl.SplitPureName(fn); name != "" {
-			out = append(out, detailPure{fn: fn, name: name, item: g.p.Name, caller: fnCaller})
+			out = append(out, detailPure{fn: fn, name: name, item: g.p.Name, caller: ir.PureCallerFn})
 		}
 	}
 	return out

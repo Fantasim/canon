@@ -313,7 +313,6 @@ const (
 	nativeFormat                                = "(%s %s %s)"
 	helperFormat                                = "%s(%s)"
 	helper2Format, helper3Format                = "%s(%s, %s)", "%s(%s, %s, %s)"
-	methodCaller, fnCaller                      = "The method", "The public function" // a pure function's caller beside the conformance test (DECISIONS 644 (D-FNRESULT))
 	ternaryFormat                               = "(%s ? %s : %s)"
 	parenFormat                                 = "(%s)"
 	stringOfFormat                              = "std::string(%s)"

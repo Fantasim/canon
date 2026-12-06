@@ -47,7 +47,7 @@ func (g *gen) translatedMethod(b *body, fn *ir.ExportFn) {
 	}
 	p := g.newPure(fn, label)
 	g.publicMethod(b, p)
-	g.writePure(p, fmt.Sprintf(pureDocFormat, p.plan.Pure, g.p.Dir+pathSep+fn.File, label, methodCaller))
+	g.writePure(p, fmt.Sprintf(pureDocFormat, p.plan.Pure, g.p.Dir+pathSep+fn.File, label, ir.PureCallerMethod))
 }
 
 // translatedFn writes a package-level translated fn, public and pure at once, or apart when ir.PublicApart splits them: a structured parameter, or a sized integer, Duration or optional of either as the result (CODEGEN.md §5.10; DECISIONS 524 (D-STRUCTPARAM), 644 (D-FNRESULT)).
@@ -62,7 +62,7 @@ func (g *gen) translatedFn(fn *ir.ExportFn) {
 		return
 	}
 	g.publicFn(p)
-	g.writePure(p, fmt.Sprintf(pureDocFormat, p.plan.Pure, g.p.Dir+pathSep+fn.File, p.label, fnCaller))
+	g.writePure(p, fmt.Sprintf(pureDocFormat, p.plan.Pure, g.p.Dir+pathSep+fn.File, p.label, ir.PureCallerFn))
 }
 
 // translatable refuses a translated fn stage E left without a body or a source file; one without vectors is written all the same, untested (DECISIONS 594).
