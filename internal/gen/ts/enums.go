@@ -12,11 +12,13 @@ import (
 
 // Generated text of two or more lines, read from text/.
 var (
-	//go:embed text/open_functions_format.txt
-	openFunctionsFormat string
+	//go:embed text/open_known_format.txt
+	openKnownFormat string
+	//go:embed text/open_name_format.txt
+	openNameFormat string
 )
 
-// enums writes every enum in declaration order: its union, and the Members and Names tables, and Codes for `@codes` (CODEGEN.md §5.2).
+// enums writes every enum in declaration order: its union, and the Members and Names tables, and Codes and <e>FromCode for `@codes` (CODEGEN.md §5.2, DECISIONS 620).
 func (g *gen) enums() {
 	for _, t := range g.p.Types {
 		if e, ok := t.(*ir.Enum); ok {
@@ -66,6 +68,7 @@ func (g *gen) enum(e *ir.Enum) {
 		b.WriteString(g.enumRecord(name, e, codesSuffix, tsNumber, func(m *ir.EnumMember, _ int) string {
 			return strconv.FormatInt(m.Code, decimal)
 		}))
+		b.WriteString(g.fromCode(name, g.tableKey(name, e), tsNumber, e.QName()))
 	}
 	if closed != name {
 		b.WriteString(g.openFunctions(e, name))
@@ -79,7 +82,8 @@ func (g *gen) openFunctions(e *ir.Enum, name string) string {
 	n := ir.TSOpenEnumNames(e)
 	g.declare(n.IsKnown, e.QName())
 	g.declare(n.Name, e.QName())
-	return fmt.Sprintf(openFunctionsFormat, n.IsKnown, name, n.Known, typeName(e)+namesSuffix, n.Name)
+	names := typeName(e) + namesSuffix
+	return fmt.Sprintf(openKnownFormat, n.IsKnown, name, n.Known, names) + newline + fmt.Sprintf(openNameFormat, n.Name, name, n.IsKnown, names)
 }
 
 // member is one string of a union, with the doc its line carries (CODEGEN.md §2.6, §5.2).
@@ -197,13 +201,16 @@ func (g *gen) branchEnums() {
 	}
 }
 
-// idTypes writes the id type of every public table, whatever `values` selects: the union of its keys and its Members in baked mode, string in data mode, once per name (CODEGEN.md §2.1, §5.3, DECISIONS 348, 413).
+// idTypes writes the id type of every public table, whatever `values` selects: a coded table's coded id in every mode, else the union of its keys and its Members in baked mode, string in data mode, once per name, none in types mode (CODEGEN.md §2.1, §5.3, DECISIONS 348, 413, 619).
 func (g *gen) idTypes() {
 	written := map[string]bool{}
 	for _, v := range g.p.Values {
 		elem := g.tableElem(v)
 		switch {
 		case elem == nil:
+		case v.Type.Coded != nil:
+			g.codedID(v, elem)
+		case g.isTypes():
 		case g.isData() && !written[idName(elem)]:
 			written[idName(elem)] = true
 			g.add(fmt.Sprintf(unionFormat, g.declare(idName(elem), v.Name), tsString))

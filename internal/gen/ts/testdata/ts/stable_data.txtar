@@ -89,6 +89,24 @@ function canonFreeze<T>(x: T): T {
   return x;
 }
 
+/** A code's member, for an @codes enum or a coded id: a Map built once from the codes record; null for any other code. */
+function canonFromCode<K extends string, C extends number | bigint>(codes: Readonly<Record<K, C>>): (code: C) => K | null {
+  let index: Map<C, K> | null = null;
+  return (code) => {
+    if (index === null) {
+      index = new Map();
+      for (const k of Object.keys(codes) as K[]) index.set(codes[k], k);
+    }
+    return index.get(code) ?? null;
+  };
+}
+
+/** The members not retired, in members order (DECISIONS 395). */
+function canonLive<K extends string>(members: ReadonlyArray<K>, retired: ReadonlyArray<K>): ReadonlyArray<K> {
+  const gone = new Set(retired);
+  return Object.freeze(members.filter((m) => !gone.has(m)));
+}
+
 /** Checks the "$schema" of a data file against the fingerprint compiled in. */
 function canonEnvelope(json: unknown, schema: string, name: string): Record<string, unknown> {
   const doc = json as Record<string, unknown> | null;
@@ -100,7 +118,11 @@ function canonEnvelope(json: unknown, schema: string, name: string): Record<stri
 }
 // ---------------------------------------------------------------------------
 
-export type StatusId = string;
+export type StatusId = "open" | "closed" | "stale";
+export const StatusIdCodes: Readonly<Record<StatusId, number>> = /*#__PURE__*/ Object.freeze({ open: 1, closed: 2, stale: 7 });
+export const StatusIdMembers: ReadonlyArray<StatusId> = /*#__PURE__*/ Object.freeze(/*#__PURE__*/ Object.keys(StatusIdCodes) as StatusId[]);
+export const StatusIdLiveMembers: ReadonlyArray<StatusId> = /*#__PURE__*/ canonLive(StatusIdMembers, ["stale"]);
+export const statusIdFromCode: (code: number) => StatusId | null = /*#__PURE__*/ canonFromCode(StatusIdCodes);
 
 /** A status. */
 export interface Status {
@@ -188,6 +210,21 @@ function decUnique<R extends ReadonlyArray<unknown>, K>(rows: R, path: string, k
     seen.set(k, i);
   }
   return rows;
+}
+
+/** Each members list as a Set, built on its first lookup, so a member is found in constant time (CODEGEN.md §8.1, DECISIONS 631). */
+const decEnumSets = /*#__PURE__*/ new WeakMap<ReadonlyArray<string>, ReadonlySet<string>>();
+
+/** One of members; a string no member has is refused with its value, as every target does (CODEGEN.md §5.13). */
+function decEnum<T extends string>(raw: unknown, path: string, members: ReadonlyArray<T>): T {
+  const s = decString(raw, path);
+  let set = decEnumSets.get(members);
+  if (set === undefined) {
+    set = new Set<string>(members);
+    decEnumSets.set(members, set);
+  }
+  if (!set.has(s)) decFail(path, "unknown value " + s);
+  return s as T;
 }
 
 function decList<T>(raw: unknown, path: string, read: (x: unknown, p: string) => T): T[] {
@@ -374,9 +411,9 @@ export function parseStatuses(text: string): CanonTable<StatusId, CanonRow<Statu
   return decodeStatuses(decParse(text, "statuses.json", ""));
 }
 
-function readStatus($raw: unknown, $path: string, $rowId?: string): Status {
+function readStatus($raw: unknown, $path: string, $rowId?: StatusId): Status {
   const $o = decObject($raw, $path);
-  const $v1 = $rowId ?? decString(decGet($o, "$id", $path + ".$id"), $path + ".$id");
+  const $v1 = $rowId ?? decEnum(decGet($o, "$id", $path + ".$id"), $path + ".$id", StatusIdMembers);
   const $v2 = decGet($o, "$retired") === undefined ? false : (decGet($o, "$retired") === true || decFail($path + ".$retired", "expected true"));
   const $v3: number = decIn(decInt(decGet($o, "code", $path + ".code"), $path + ".code", -9223372036854776000, 9223372036854776000), $path + ".code", 1, Infinity, true, "1..");
   const $v4: string = decString(decGet($o, "tag", $path + ".tag"), $path + ".tag");

@@ -194,19 +194,19 @@ func (g *gen) sections() []func() {
 	case ir.ModeData:
 		return []func(){g.constants, g.enums, g.kindEnums, g.branchEnums, g.idTypes, g.records, g.schemas, g.fns, g.decoders}
 	case ir.ModeTypes:
-		return []func(){g.constants, g.enums, g.kindEnums, g.branchEnums, g.records, g.fns, g.decoders}
+		return []func(){g.constants, g.enums, g.kindEnums, g.branchEnums, g.idTypes, g.records, g.fns, g.decoders}
 	default:
 		return []func(){g.constants, g.enums, g.kindEnums, g.branchEnums, g.idTypes, g.records, g.values, g.keyHelpers, g.fns}
 	}
 }
 
-// hasTableID reports whether this emit declares the id type of the public table of records elem: every emit but types does, selected or not (CODEGEN.md §2.1, §5.3, DECISIONS 413).
+// hasTableID reports whether this emit declares the id type of the public table of records elem: every emit but types does, selected or not, and types too for a coded table (CODEGEN.md §2.1, §5.3, DECISIONS 413, 619).
 func (g *gen) hasTableID(elem ir.Type) bool {
-	if elem == nil || g.isTypes() {
+	if elem == nil {
 		return false
 	}
 	for _, v := range g.p.Values {
-		if g.tableElem(v) == elem {
+		if g.tableElem(v) == elem && (!g.isTypes() || v.Type.Coded != nil) {
 			return true
 		}
 	}

@@ -228,6 +228,9 @@ func (g *gen) getKey(obj, key string) string {
 func (g *gen) rowRead(rec *ir.Record, row string) string {
 	if rec.Pkg != g.p.Name {
 		g.use(decStringName)
+		if id := g.rowIDType(rec); id != tsString {
+			return g.foreignRowRead(rec, fmt.Sprintf(foreignCodedIDFormat, g.helper(decEnumName), id+membersSuffix))
+		}
 		return g.foreignRowRead(rec, foreignRowID)
 	}
 	read := g.decClass(rec, lambdaRaw, lambdaPath)

@@ -119,7 +119,7 @@ emit cpp { out: "@features/a/cpp", namespace: "a", mode: types, open: [tiers] }
 emit ts { out: "@features/a/a.ts", mode: types, open: [tiers] }
 `
 
-// TestCodedOpenIDNames proves CODEGEN.md §5.3's opened coded id (DECISIONS 362, 619; ADR-0028 §5.4): open: [<let>] gives the id the opened @codes enum's names, named as the id, with <Id>FromCode, and none of the closed id's own (Count, Position).
+// TestCodedOpenIDNames proves CODEGEN.md §5.3's opened coded id (DECISIONS 362, 619; ADR-0028 §5.4): open: [<let>] gives the id the opened @codes enum's names, named as the id, with <Id>FromCode, and none of the closed id's own (Count, Position); in TypeScript the names §5.3 lists, <Id>Known, is<Id>Known, <Id>Codes and <id>FromCode, and no <id>Name: an id's keys are its names.
 func TestCodedOpenIDNames(t *testing.T) {
 	w := newWorld(t)
 	w.add(t, "a/a.canon", []byte(codedOpenSrc))
@@ -136,7 +136,7 @@ func TestCodedOpenIDNames(t *testing.T) {
 			"detail": {"kTierIdWires": true, "kTierIdCodes": true, "kTierIdCodeAt": true, "TierIdOrdinalOfCode": false},
 		},
 		ir.TargetTS: {
-			"module": {"TierId": true, "TierIdKnown": true, "isTierIdKnown": true, "tierIdName": true, "TierIdCodes": true, "tierIdFromCode": true},
+			"module": {"TierId": true, "TierIdKnown": true, "isTierIdKnown": true, "tierIdName": false, "TierIdNames": false, "TierIdCodes": true, "tierIdFromCode": true},
 		},
 	}
 	for _, e := range p.Emits {

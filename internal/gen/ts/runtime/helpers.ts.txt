@@ -380,6 +380,24 @@ function canonIndex<K extends string>(members: ReadonlyArray<K>): Readonly<Recor
   return Object.freeze(index);
 }
 
+/** A code's member, for an @codes enum or a coded id: a Map built once from the codes record; null for any other code. */
+function canonFromCode<K extends string, C extends number | bigint>(codes: Readonly<Record<K, C>>): (code: C) => K | null {
+  let index: Map<C, K> | null = null;
+  return (code) => {
+    if (index === null) {
+      index = new Map();
+      for (const k of Object.keys(codes) as K[]) index.set(codes[k], k);
+    }
+    return index.get(code) ?? null;
+  };
+}
+
+/** The members not retired, in members order (DECISIONS 395). */
+function canonLive<K extends string>(members: ReadonlyArray<K>, retired: ReadonlyArray<K>): ReadonlyArray<K> {
+  const gone = new Set(retired);
+  return Object.freeze(members.filter((m) => !gone.has(m)));
+}
+
 /** Checks the "$schema" of a data file against the fingerprint compiled in. */
 function canonEnvelope(json: unknown, schema: string, name: string): Record<string, unknown> {
   const doc = json as Record<string, unknown> | null;

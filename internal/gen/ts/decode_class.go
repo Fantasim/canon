@@ -44,17 +44,18 @@ func (g *gen) recordReader(r *ir.Record) string {
 	if row || len(r.Fields)+len(r.Methods) > 0 {
 		rd.stmts = append(rd.stmts, fmt.Sprintf(localFormat, objVar, g.call(decObjectName, rawParam, pathParam)))
 	}
+	id := g.rowIDType(r)
 	if row {
-		g.entryRead(rd, g.loose[r])
+		g.entryRead(rd, g.loose[r], id)
 	}
 	g.bodyRead(rd, r.Fields, r.Methods)
 	obj := g.objectText(rd)
 	params := rawParam + keyValueSep + tsUnknown + listSep + pathParam + keyValueSep + tsString
 	switch {
 	case row && g.loose[r]:
-		params += listSep + rowIDLocal + optionalMark + keyValueSep + tsString + unionSep + tsNull
+		params += listSep + rowIDLocal + optionalMark + keyValueSep + id + unionSep + tsNull
 	case row:
-		params += listSep + rowIDLocal + optionalMark + keyValueSep + tsString
+		params += listSep + rowIDLocal + optionalMark + keyValueSep + id
 	}
 	return fmt.Sprintf(readerFormat, name, params, g.named(r), g.readerBody(rd, obj))
 }
@@ -77,16 +78,28 @@ func (g *gen) objectText(rd *reading) string {
 	return lbrace + space + strings.Join(rd.props, listSep) + space + rbrace
 }
 
-// entryRead reads a table row's `$id` (its key when it is a nested table's) and `$retired` (WIRE.md §5.7); a loose row's reader reads them only in table position, where id is given, null for a top-level table (CODEGEN.md §5.4).
-func (g *gen) entryRead(rd *reading, loose bool) {
+// rowIDType is the type of the `$id` a reader of r's rows reads: string, or the coded id of r's coded table, whose members a key is checked against (CODEGEN.md §5.3, DECISIONS 619).
+func (g *gen) rowIDType(r *ir.Record) string {
+	if v := g.tableOf(r); v != nil && v.Type.Coded != nil {
+		return idName(r)
+	}
+	return tsString
+}
+
+// entryRead reads a table row's `$id` (its key when it is a nested table's), as a member of idType when it is a coded id, and `$retired` (WIRE.md §5.7); a loose row's reader reads them only in table position, where id is given, null for a top-level table (CODEGEN.md §5.4).
+func (g *gen) entryRead(rd *reading, loose bool, idType string) {
 	id, retired := g.local(), g.local()
 	g.use(decStringName, decGetName, decFailName)
+	read := idReadFormat
+	if idType != tsString {
+		read = fmt.Sprintf(codedIDReadFormat, g.helper(decEnumName), idType+membersSuffix)
+	}
 	if !loose {
-		rd.stmts = append(rd.stmts, fmt.Sprintf(localFormat, id, idReadFormat), fmt.Sprintf(localFormat, retired, retiredReadFormat))
+		rd.stmts = append(rd.stmts, fmt.Sprintf(localFormat, id, read), fmt.Sprintf(localFormat, retired, retiredReadFormat))
 		rd.props = append(rd.props, idProp+keyValueSep+id, retiredProp+keyValueSep+retired)
 		return
 	}
-	rd.stmts = append(rd.stmts, fmt.Sprintf(localFormat, id, looseIDFormat+idReadFormat), fmt.Sprintf(localFormat, retired, looseIDFormat+retiredReadFormat))
+	rd.stmts = append(rd.stmts, fmt.Sprintf(localFormat, id, looseIDFormat+read), fmt.Sprintf(localFormat, retired, looseIDFormat+retiredReadFormat))
 	rd.props = append(rd.props, fmt.Sprintf(looseEntryFormat, id, id, retired))
 }
 

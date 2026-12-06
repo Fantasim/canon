@@ -10,6 +10,9 @@ type TSOpenNames struct {
 // TSOpenEnumNames are the names opened enum e adds in TypeScript.
 func TSOpenEnumNames(e *Enum) TSOpenNames { return tsOpenNames(tsName(e)) }
 
+// TSOpenIDNames are the names a coded id named id adds when its ts types emit opens it: its Known and IsKnown; an id's keys are its names, so it has no Name (CODEGEN.md §5.3, DECISIONS 362, 619).
+func TSOpenIDNames(id string) TSOpenNames { return tsOpenNames(id) }
+
 // tsOpenNames are the names an opened enum or coded id named name adds (DECISIONS 362, 619).
 func tsOpenNames(name string) TSOpenNames {
 	return TSOpenNames{Known: name + openKnown, IsKnown: tsIsPrefix + name + openKnown, Name: TSLowerCamel(name) + tsNameSuffix}
@@ -27,12 +30,12 @@ func (pl *tsNamePlan) declareCodedFields(mod *nameScope) {
 	}
 }
 
-// declareCodedID declares coded table value v's id, named id, in every mode: the union, Members, LiveMembers and the private Index, Codes and <id>FromCode, and an opened one's names (CODEGEN.md §5.3, DECISIONS 362, 619).
+// declareCodedID declares coded table value v's id, named id, in every mode: the union, Members, LiveMembers and the private Index, Codes and <id>FromCode, and an opened one's Known and IsKnown, the names gen/ts writes (CODEGEN.md §5.3, DECISIONS 362, 619).
 func (pl *tsNamePlan) declareCodedID(mod *nameScope, v *Value, org, id string) {
 	names := []string{id, id + tsMembersName, TSLiveMembersName(id), id + tsIndexName, id + tsCodesName, TSFromCodeName(id)}
 	if OpenID(pl.e, v) {
-		n := tsOpenNames(id)
-		names = append(names, n.Known, n.IsKnown, n.Name)
+		n := TSOpenIDNames(id)
+		names = append(names, n.Known, n.IsKnown)
 	}
 	for _, n := range names {
 		pl.declare(mod, n, org, v)

@@ -136,6 +136,18 @@ function canonFreeze<T>(x: T): T {
   }
   return x;
 }
+
+/** A code's member, for an @codes enum or a coded id: a Map built once from the codes record; null for any other code. */
+function canonFromCode<K extends string, C extends number | bigint>(codes: Readonly<Record<K, C>>): (code: C) => K | null {
+  let index: Map<C, K> | null = null;
+  return (code) => {
+    if (index === null) {
+      index = new Map();
+      for (const k of Object.keys(codes) as K[]) index.set(codes[k], k);
+    }
+    return index.get(code) ?? null;
+  };
+}
 // ---------------------------------------------------------------------------
 
 /** Ranks, written as their code. */
@@ -144,6 +156,7 @@ export const RankMembers: ReadonlyArray<Rank> = /*#__PURE__*/ Object.freeze(["go
 export const RankLiveMembers: ReadonlyArray<Rank> = /*#__PURE__*/ Object.freeze(["gold", "silver"]);
 export const RankNames: Readonly<Record<Rank, string>> = /*#__PURE__*/ Object.freeze({ gold: "gold", silver: "silver" });
 export const RankCodes: Readonly<Record<Rank, number>> = /*#__PURE__*/ Object.freeze({ gold: 1, silver: 2 });
+export const rankFromCode: (code: number) => Rank | null = /*#__PURE__*/ canonFromCode(RankCodes);
 
 /** Sides, one with a renamed wire. */
 export type Side = "left" | "RIGHT";

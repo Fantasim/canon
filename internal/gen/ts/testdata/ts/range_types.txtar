@@ -164,6 +164,18 @@ function canonFreeze<T>(x: T): T {
   }
   return x;
 }
+
+/** A code's member, for an @codes enum or a coded id: a Map built once from the codes record; null for any other code. */
+function canonFromCode<K extends string, C extends number | bigint>(codes: Readonly<Record<K, C>>): (code: C) => K | null {
+  let index: Map<C, K> | null = null;
+  return (code) => {
+    if (index === null) {
+      index = new Map();
+      for (const k of Object.keys(codes) as K[]) index.set(codes[k], k);
+    }
+    return index.get(code) ?? null;
+  };
+}
 // ---------------------------------------------------------------------------
 
 /** Flags, written as one bitmask. */
@@ -172,6 +184,7 @@ export const FlagMembers: ReadonlyArray<Flag> = /*#__PURE__*/ Object.freeze(["a"
 export const FlagLiveMembers: ReadonlyArray<Flag> = /*#__PURE__*/ Object.freeze(["a", "b", "c"]);
 export const FlagNames: Readonly<Record<Flag, string>> = /*#__PURE__*/ Object.freeze({ a: "a", b: "b", c: "c" });
 export const FlagCodes: Readonly<Record<Flag, number>> = /*#__PURE__*/ Object.freeze({ a: 1, b: 2, c: 4 });
+export const flagFromCode: (code: number) => Flag | null = /*#__PURE__*/ canonFromCode(FlagCodes);
 
 export type ShapeKind =
   | "circle"

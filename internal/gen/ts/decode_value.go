@@ -316,8 +316,8 @@ func (g *gen) decRefKey(t ir.TypeRef, key, path string, big bool) string {
 	if index := g.entryIndex(t.Ref); index != "" {
 		return g.call(decEntryName, key, path, index)
 	}
-	if id := g.tableID(t.Ref); id != "" {
-		return key + asKw + id
+	if id := g.tableID(t); id != "" {
+		return g.idKey(t, key, key, path, id)
 	}
 	return g.decMapKey(*t.Key, key, path, big)
 }
@@ -340,10 +340,18 @@ func (g *gen) decKey(t ir.TypeRef, raw, path string, c decCtx) string {
 	if index := g.entryIndex(t.Ref); index != "" {
 		return g.call(decEntryName, raw, path, index)
 	}
-	if id := g.tableID(t.Ref); id != "" {
-		return g.call(decStringName, raw, path) + asKw + id
+	if id := g.tableID(t); id != "" {
+		return g.idKey(t, raw, g.call(decStringName, raw, path), path, id)
 	}
 	return g.dec(*t.Key, raw, path, c)
+}
+
+// idKey is raw, a ref t's key, held as the table's id type id: checked against a closed coded id's members (`unknown value <key>`, CODEGEN.md §5.3, §5.13; DECISIONS 619), else its string s taken as it is, as any table id and an opened id's key are.
+func (g *gen) idKey(t ir.TypeRef, raw, s, path, id string) string {
+	if g.closedCoded(t) {
+		return g.call(decEnumName, raw, path, g.codedMembers(t))
+	}
+	return s + asKw + id
 }
 
 // need marks a class as read by a decoder; another package's is kept in the order it was needed.

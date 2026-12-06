@@ -119,6 +119,18 @@ function canonFreeze<T>(x: T): T {
   }
   return x;
 }
+
+/** A code's member, for an @codes enum or a coded id: a Map built once from the codes record; null for any other code. */
+function canonFromCode<K extends string, C extends number | bigint>(codes: Readonly<Record<K, C>>): (code: C) => K | null {
+  let index: Map<C, K> | null = null;
+  return (code) => {
+    if (index === null) {
+      index = new Map();
+      for (const k of Object.keys(codes) as K[]) index.set(codes[k], k);
+    }
+    return index.get(code) ?? null;
+  };
+}
 // ---------------------------------------------------------------------------
 
 export type DstKnown =
@@ -132,7 +144,7 @@ export const DstMembers: ReadonlyArray<DstKnown> = /*#__PURE__*/ Object.freeze([
 export const DstLiveMembers: ReadonlyArray<DstKnown> = /*#__PURE__*/ Object.freeze(["DST_HP", "DST_MP"]);
 export const DstNames: Readonly<Record<DstKnown, string>> = /*#__PURE__*/ Object.freeze({ DST_HP: "DST_HP", DST_MP: "DST_MP", DST_OLD: "DST_OLD" });
 export const DstCodes: Readonly<Record<DstKnown, number>> = /*#__PURE__*/ Object.freeze({ DST_HP: 1, DST_MP: 2, DST_OLD: 3 });
-
+export const dstFromCode: (code: number) => DstKnown | null = /*#__PURE__*/ canonFromCode(DstCodes);
 export function isDstKnown(v: Dst): v is DstKnown {
   return Object.prototype.hasOwnProperty.call(DstNames, v);
 }
@@ -147,7 +159,6 @@ export type Tone = ToneKnown | (string & {});
 export const ToneMembers: ReadonlyArray<ToneKnown> = /*#__PURE__*/ Object.freeze(["calm", "LOUD"]);
 export const ToneLiveMembers: ReadonlyArray<ToneKnown> = /*#__PURE__*/ Object.freeze(["calm", "LOUD"]);
 export const ToneNames: Readonly<Record<ToneKnown, string>> = /*#__PURE__*/ Object.freeze({ calm: "calm", LOUD: "loud" });
-
 export function isToneKnown(v: Tone): v is ToneKnown {
   return Object.prototype.hasOwnProperty.call(ToneNames, v);
 }
@@ -163,7 +174,7 @@ export const GradeMembers: ReadonlyArray<GradeKnown> = /*#__PURE__*/ Object.free
 export const GradeLiveMembers: ReadonlyArray<GradeKnown> = /*#__PURE__*/ Object.freeze(["low", "high"]);
 export const GradeNames: Readonly<Record<GradeKnown, string>> = /*#__PURE__*/ Object.freeze({ low: "low", high: "high" });
 export const GradeCodes: Readonly<Record<GradeKnown, number>> = /*#__PURE__*/ Object.freeze({ low: 1, high: 2 });
-
+export const gradeFromCode: (code: number) => GradeKnown | null = /*#__PURE__*/ canonFromCode(GradeCodes);
 export function isGradeKnown(v: Grade): v is GradeKnown {
   return Object.prototype.hasOwnProperty.call(GradeNames, v);
 }
@@ -178,7 +189,6 @@ export type Goal = GoalKnown | (string & {});
 export const GoalMembers: ReadonlyArray<GoalKnown> = /*#__PURE__*/ Object.freeze(["kill", "visit"]);
 export const GoalLiveMembers: ReadonlyArray<GoalKnown> = /*#__PURE__*/ Object.freeze(["kill", "visit"]);
 export const GoalNames: Readonly<Record<GoalKnown, string>> = /*#__PURE__*/ Object.freeze({ kill: "kill", visit: "visit" });
-
 export function isGoalKnown(v: Goal): v is GoalKnown {
   return Object.prototype.hasOwnProperty.call(GoalNames, v);
 }

@@ -106,14 +106,15 @@ func (g *gen) keyType(t ir.TypeRef, big bool) string {
 		g.failf(ErrMalformed, malformedNoKey, g.at)
 		return tsUnknown
 	}
-	if id := g.tableID(t.Ref); id != "" {
+	if id := g.tableID(t); id != "" {
 		return id
 	}
 	return g.tsType(*t.Key, bigAt(t, big))
 }
 
-// tableID is the id type of the table a ref targets, imported when another package's; "" in types mode (CODEGEN.md §5.3, DECISIONS 413).
-func (g *gen) tableID(r *ir.RefTarget) string {
+// tableID is the id type of the table ref t targets, imported when another package's; "" in types mode, except a coded table's id, which its owner declares in every mode (CODEGEN.md §5.3, §5.8; DECISIONS 413, 619).
+func (g *gen) tableID(t ir.TypeRef) string {
+	r := t.Ref
 	if !ir.IsTableRef(r) || r.Elem == nil {
 		return ""
 	}
@@ -123,7 +124,7 @@ func (g *gen) tableID(r *ir.RefTarget) string {
 		}
 		return idName(r.Elem)
 	}
-	if !g.foreignHasIDs(r.Pkg) {
+	if !g.foreignHasIDs(r.Pkg) && (t.Coded == nil || g.tsEmit(r.Pkg) == nil) {
 		return ""
 	}
 	return g.importType(r.Pkg, idName(r.Elem))

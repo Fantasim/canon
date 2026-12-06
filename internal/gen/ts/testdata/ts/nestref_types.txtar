@@ -489,6 +489,18 @@ function canonIndex<K extends string>(members: ReadonlyArray<K>): Readonly<Recor
   members.forEach((m, i) => { index[m] = i; });
   return Object.freeze(index);
 }
+
+/** A code's member, for an @codes enum or a coded id: a Map built once from the codes record; null for any other code. */
+function canonFromCode<K extends string, C extends number | bigint>(codes: Readonly<Record<K, C>>): (code: C) => K | null {
+  let index: Map<C, K> | null = null;
+  return (code) => {
+    if (index === null) {
+      index = new Map();
+      for (const k of Object.keys(codes) as K[]) index.set(codes[k], k);
+    }
+    return index.get(code) ?? null;
+  };
+}
 // ---------------------------------------------------------------------------
 
 const nrlib_TIdIndex = /*#__PURE__*/ canonIndex(nrlib.TIdMembers);
@@ -505,6 +517,7 @@ export const RankMembers: ReadonlyArray<Rank> = /*#__PURE__*/ Object.freeze(["zu
 export const RankLiveMembers: ReadonlyArray<Rank> = /*#__PURE__*/ Object.freeze(["zulu", "alpha", "mid"]);
 export const RankNames: Readonly<Record<Rank, string>> = /*#__PURE__*/ Object.freeze({ zulu: "zulu", alpha: "alpha", mid: "mid" });
 export const RankCodes: Readonly<Record<Rank, number>> = /*#__PURE__*/ Object.freeze({ zulu: 4, alpha: 9, mid: 1 });
+export const rankFromCode: (code: number) => Rank | null = /*#__PURE__*/ canonFromCode(RankCodes);
 
 export type ParamBranch = "count" | "place";
 

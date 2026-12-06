@@ -117,6 +117,24 @@ function canonIndex<K extends string>(members: ReadonlyArray<K>): Readonly<Recor
   members.forEach((m, i) => { index[m] = i; });
   return Object.freeze(index);
 }
+
+/** A code's member, for an @codes enum or a coded id: a Map built once from the codes record; null for any other code. */
+function canonFromCode<K extends string, C extends number | bigint>(codes: Readonly<Record<K, C>>): (code: C) => K | null {
+  let index: Map<C, K> | null = null;
+  return (code) => {
+    if (index === null) {
+      index = new Map();
+      for (const k of Object.keys(codes) as K[]) index.set(codes[k], k);
+    }
+    return index.get(code) ?? null;
+  };
+}
+
+/** The members not retired, in members order (DECISIONS 395). */
+function canonLive<K extends string>(members: ReadonlyArray<K>, retired: ReadonlyArray<K>): ReadonlyArray<K> {
+  const gone = new Set(retired);
+  return Object.freeze(members.filter((m) => !gone.has(m)));
+}
 // ---------------------------------------------------------------------------
 
 /** The exponent of the flat attack an upgrade level adds. */
@@ -141,10 +159,13 @@ export const LevelCutMembers: ReadonlyArray<LevelCut> = /*#__PURE__*/ Object.fre
 export const LevelCutLiveMembers: ReadonlyArray<LevelCut> = /*#__PURE__*/ Object.freeze(["whole", "minus5", "minus10"]);
 export const LevelCutNames: Readonly<Record<LevelCut, string>> = /*#__PURE__*/ Object.freeze({ whole: "whole", minus5: "minus5", minus10: "minus10" });
 export const LevelCutCodes: Readonly<Record<LevelCut, number>> = /*#__PURE__*/ Object.freeze({ whole: 0, minus5: 1, minus10: 2 });
+export const levelCutFromCode: (code: number) => LevelCut | null = /*#__PURE__*/ canonFromCode(LevelCutCodes);
 
 export type TierId = "bronze" | "silver" | "gold";
-export const TierIdMembers: ReadonlyArray<TierId> = /*#__PURE__*/ Object.freeze(["bronze", "silver", "gold"]);
-export const TierIdLiveMembers: ReadonlyArray<TierId> = /*#__PURE__*/ Object.freeze(["bronze", "silver", "gold"]);
+export const TierIdCodes: Readonly<Record<TierId, number>> = /*#__PURE__*/ Object.freeze({ bronze: 1, silver: 2, gold: 7 });
+export const TierIdMembers: ReadonlyArray<TierId> = /*#__PURE__*/ Object.freeze(/*#__PURE__*/ Object.keys(TierIdCodes) as TierId[]);
+export const TierIdLiveMembers: ReadonlyArray<TierId> = /*#__PURE__*/ canonLive(TierIdMembers, []);
+export const tierIdFromCode: (code: number) => TierId | null = /*#__PURE__*/ canonFromCode(TierIdCodes);
 
 /** Percent an upgrade level adds, for a weapon and for every other slot. */
 export interface UpgradeStep {

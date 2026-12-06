@@ -92,11 +92,31 @@ function canonFreeze<T>(x: T): T {
 function canonList<T>(build: ($r: (x: T) => T) => ReadonlyArray<T>): ReadonlyArray<T> {
   return build((x) => x);
 }
+
+/** A code's member, for an @codes enum or a coded id: a Map built once from the codes record; null for any other code. */
+function canonFromCode<K extends string, C extends number | bigint>(codes: Readonly<Record<K, C>>): (code: C) => K | null {
+  let index: Map<C, K> | null = null;
+  return (code) => {
+    if (index === null) {
+      index = new Map();
+      for (const k of Object.keys(codes) as K[]) index.set(codes[k], k);
+    }
+    return index.get(code) ?? null;
+  };
+}
+
+/** The members not retired, in members order (DECISIONS 395). */
+function canonLive<K extends string>(members: ReadonlyArray<K>, retired: ReadonlyArray<K>): ReadonlyArray<K> {
+  const gone = new Set(retired);
+  return Object.freeze(members.filter((m) => !gone.has(m)));
+}
 // ---------------------------------------------------------------------------
 
 export type StatusId = "open" | "closed" | "stale";
-export const StatusIdMembers: ReadonlyArray<StatusId> = /*#__PURE__*/ Object.freeze(["open", "closed", "stale"]);
-export const StatusIdLiveMembers: ReadonlyArray<StatusId> = /*#__PURE__*/ Object.freeze(["open", "closed"]);
+export const StatusIdCodes: Readonly<Record<StatusId, number>> = /*#__PURE__*/ Object.freeze({ open: 1, closed: 2, stale: 7 });
+export const StatusIdMembers: ReadonlyArray<StatusId> = /*#__PURE__*/ Object.freeze(/*#__PURE__*/ Object.keys(StatusIdCodes) as StatusId[]);
+export const StatusIdLiveMembers: ReadonlyArray<StatusId> = /*#__PURE__*/ canonLive(StatusIdMembers, ["stale"]);
+export const statusIdFromCode: (code: number) => StatusId | null = /*#__PURE__*/ canonFromCode(StatusIdCodes);
 
 /** A status. */
 export interface Status {

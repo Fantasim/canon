@@ -102,10 +102,13 @@ test("a Bool and a table ref are the evaluator's text", () => {
 });
 `
 
+// thingCodes declares the coded id of things, which every mode writes (DECISIONS 619): the ref template parts read that id.
+const thingCodes = "export const ThingIdCodes: Readonly<Record<ThingId, number>>"
+
 // kindsModes are the emit options the fixture runs under: the default, types and data.
 var kindsModes = []string{"", ", mode: types", ", mode: data"}
 
-// CONFORMANCE.md §2.2 (Templates), STDLIB.md §9.1, DECISIONS 646 (D-TPLBOOLREF): a Bool is `true`/`false`, a ref into a table, coded or not, its key and never its code, in the default, types and data emits; a lone Bool part is a string expression, never the bare boolean; the module type-checks and runs under node.
+// CONFORMANCE.md §2.2 (Templates), STDLIB.md §9.1, DECISIONS 646 (D-TPLBOOLREF): a Bool is `true`/`false`, a ref into a table, coded or not, its key and never its code, in the default, types and data emits, a coded one held as its coded id in each (DECISIONS 619); a lone Bool part is a string expression, never the bare boolean; the module type-checks and runs under node.
 func TestTemplatesBoolAndTableRef(t *testing.T) {
 	tc := tsc.Find(t)
 	for _, mode := range kindsModes {
@@ -116,6 +119,9 @@ func TestTemplatesBoolAndTableRef(t *testing.T) {
 			for _, o := range buildWorld(t, []txtar.File{{Name: "a/a.canon", Data: []byte(src)}}).generate(t) {
 				if strings.HasSuffix(o.Path, "a.ts") && (strings.Contains(string(o.Content), "return b;") || strings.Contains(string(o.Content), "return a + b;")) {
 					t.Errorf("a lone Bool part is not a string expression:\n%s", o.Content[strings.Index(string(o.Content), "export function loneBool"):])
+				}
+				if strings.HasSuffix(o.Path, "a.ts") && !strings.Contains(string(o.Content), thingCodes) {
+					t.Errorf("things is not a coded id here (CODEGEN.md §5.3): no %q", thingCodes)
 				}
 				paths = append(paths, writeOutputs(t, root, []output{o})...)
 			}

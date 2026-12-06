@@ -54,6 +54,18 @@ export interface CanonTable<K, T> {
   at(i: number): T;
   find(key: K): T | null;
 }
+
+/** A code's member, for an @codes enum or a coded id: a Map built once from the codes record; null for any other code. */
+function canonFromCode<K extends string, C extends number | bigint>(codes: Readonly<Record<K, C>>): (code: C) => K | null {
+  let index: Map<C, K> | null = null;
+  return (code) => {
+    if (index === null) {
+      index = new Map();
+      for (const k of Object.keys(codes) as K[]) index.set(codes[k], k);
+    }
+    return index.get(code) ?? null;
+  };
+}
 // ---------------------------------------------------------------------------
 
 /** Tones of a sound. */
@@ -77,6 +89,7 @@ export const GradeMembers: ReadonlyArray<Grade> = /*#__PURE__*/ Object.freeze(["
 export const GradeLiveMembers: ReadonlyArray<Grade> = /*#__PURE__*/ Object.freeze(["bronze", "silver", "gold"]);
 export const GradeNames: Readonly<Record<Grade, string>> = /*#__PURE__*/ Object.freeze({ bronze: "bronze", silver: "silver", gold: "gold" });
 export const GradeCodes: Readonly<Record<Grade, number>> = /*#__PURE__*/ Object.freeze({ bronze: 1, silver: 2, gold: 3 });
+export const gradeFromCode: (code: number) => Grade | null = /*#__PURE__*/ canonFromCode(GradeCodes);
 
 export type LootKind = "coin" | "gem" | "key";
 
