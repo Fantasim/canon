@@ -1,4 +1,4 @@
 export function %[1]s(json: unknown): %[2]s {
   const $doc = canonEnvelope(json, %[3]s, %[4]s);
-  return canonTable(canonFreeze(%[5]s), ($e) => $e.%[6]s%[7]s);
+  return %[5]s;
 }

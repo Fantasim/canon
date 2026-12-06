@@ -28,6 +28,7 @@ const (
 	fromCodeName  = "FromCode"
 	keysOf        = "Object.keys("
 	badgesDecl    = "\nexport const badges: "
+	badgesDecoder = "\nexport function decodeBadges("
 )
 
 var (
@@ -178,19 +179,20 @@ func TestCodedIdTypeErrors(t *testing.T) {
 	}
 }
 
-// codedFinds are the baked and embedded cases, and what their badges container's line must and must not hold.
-var codedFinds = []struct{ kase, holds, lacks string }{
-	{"coded_baked", "badgeIdFromCode($code)", "findByCode: \"code\""},
-	{"coded_embedded", "badgeIdFromCode($code)", "findByCode: \"code\""},
+// codedFinds are the baked, embedded and data cases, where each declares its badges container, and what that item must and must not hold.
+var codedFinds = []struct{ kase, decl, holds, lacks string }{
+	{"coded_baked", badgesDecl, "badgeIdFromCode($code)", "findByCode: \"code\""},
+	{"coded_embedded", badgesDecl, "badgeIdFromCode($code)", "findByCode: \"code\""},
+	{"coded_data", badgesDecoder, "badgeIdFromCode($code)", "findByCode: \"code\""},
 }
 
-// TestCodedFindByHasNoIndex proves CODEGEN.md §5.9 (DECISIONS 619): a baked or embedded coded table's findBy<code> is null when <id>FromCode(code) is null, else find of that id, with no index of its own: canonTable gets no lookup for the code field (the drivers check its answers).
+// TestCodedFindByHasNoIndex proves CODEGEN.md §5.9 (DECISIONS 619): a baked, embedded or data coded table's findBy<code> is null when <id>FromCode(code) is null, else find of that id, with no index of its own: canonTable gets no lookup for the code field (the drivers check its answers).
 func TestCodedFindByHasNoIndex(t *testing.T) {
 	outs := codedOutputs(t)
 	for _, c := range codedFinds {
 		var item string
 		for _, o := range outs[c.kase] {
-			if _, rest, ok := strings.Cut(string(o.Content), badgesDecl); ok {
+			if _, rest, ok := strings.Cut(string(o.Content), c.decl); ok {
 				item, _, _ = strings.Cut(rest, itemSep)
 			}
 		}

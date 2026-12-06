@@ -11,7 +11,10 @@ type TSOpenNames struct {
 func TSOpenEnumNames(e *Enum) TSOpenNames { return tsOpenNames(tsName(e)) }
 
 // TSOpenIDNames are the names a coded id named id adds when its ts types emit opens it: its Known and IsKnown; an id's keys are its names, so it has no Name (CODEGEN.md §5.3, DECISIONS 362, 619).
-func TSOpenIDNames(id string) TSOpenNames { return tsOpenNames(id) }
+func TSOpenIDNames(id string) TSOpenNames {
+	n := tsOpenNames(id)
+	return TSOpenNames{Known: n.Known, IsKnown: n.IsKnown}
+}
 
 // tsOpenNames are the names an opened enum or coded id named name adds (DECISIONS 362, 619).
 func tsOpenNames(name string) TSOpenNames {

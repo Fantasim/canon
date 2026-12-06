@@ -268,6 +268,14 @@ function decEntry<K extends string>(raw: unknown, path: string, index: Readonly<
   return k as K;
 }
 
+/** A coded table's row read from a data file: its id is a member of the codes record, then its code field holds that member's code, the texts Go's loader writes (CODEGEN.md §5.9). */
+function decCoded<K extends string, C extends number | bigint, R extends { readonly id: K }>(row: R, path: string, codes: Readonly<Record<K, C>>, key: string, code: (r: R) => C): R {
+  if (!Object.prototype.hasOwnProperty.call(codes, row.id)) decFail(path + ".$id", "unknown value " + row.id);
+  const want = codes[row.id];
+  if (code(row) !== want) decFail(path + "." + key, "code " + String(code(row)) + " of " + row.id + " is not its code " + String(want));
+  return row;
+}
+
 function decBits<T extends string>(raw: unknown, path: string, members: ReadonlyArray<T>, codes: Readonly<Record<T, number>>): T[] {
   if (raw === null) decFail(path, "null");
   if (typeof raw !== "bigint" && (typeof raw !== "number" || !Number.isSafeInteger(raw))) decFail(path, "expected a non-negative integer");

@@ -18,8 +18,8 @@ const (
 	snippetLen   = 40
 )
 
-// constructionCall is a call or `new` the generator writes to build a table, a frozen value, an enum table or a coded id at the top level of a module: CODEGEN.md §8.1's closed list.
-var constructionCall = regexp.MustCompile(`Object\.freeze\(|Object\.keys\(|canonFreeze[<(]|canonList<|canonTable\(|canonIndex\(|canonFromCode\(|canonLive\(|new (?:CanonMap|Map|WeakMap)<`)
+// constructionCall is a call or `new` the generator writes to build a table, a frozen value, an enum table or a coded id at the top level of a module: CODEGEN.md §8.1's closed list, the immediately called arrow that adds a coded table's findBy<code> included.
+var constructionCall = regexp.MustCompile(`Object\.freeze\(|Object\.keys\(|canonFreeze[<(]|canonList<|canonTable\(|canonIndex\(|canonFromCode\(|canonLive\(|\(\(\$t\) => |new (?:CanonMap|Map|WeakMap)<`)
 
 // withoutHelperBlock is the text without the lines from the first banner to the third (CODEGEN.md §8.2).
 func withoutHelperBlock(src string) string {
@@ -82,7 +82,7 @@ func constructionsOf(src string) (seen int, unmarked []string) {
 	return seen, unmarked
 }
 
-// CODEGEN.md §8.1 "Bundlers", §2.5 T22, DECISIONS 433, 631: every call or `new` of §8.1's closed list (canonFromCode, canonLive and Object.keys included) that builds a top-level table, frozen value, enum table or coded id is marked /*#__PURE__*/, however deep in the expression, so a bundler drops the declaration when nothing reads it.
+// CODEGEN.md §8.1 "Bundlers", §2.5 T22, DECISIONS 433, 631: every call or `new` of §8.1's closed list (canonFromCode, canonLive, Object.keys and a coded table's findBy<code> arrow included) that builds a top-level table, frozen value, enum table or coded id is marked /*#__PURE__*/, however deep in the expression, so a bundler drops the declaration when nothing reads it.
 func TestTopLevelConstructionsArePure(t *testing.T) {
 	total := 0
 	for _, f := range append(generatedFiles(t), exampleFiles(t)...) {

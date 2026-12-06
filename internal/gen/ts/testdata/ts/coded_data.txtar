@@ -385,6 +385,14 @@ function decEnum<T extends string>(raw: unknown, path: string, members: Readonly
   return s as T;
 }
 
+/** A coded table's row read from a data file: its id is a member of the codes record, then its code field holds that member's code, the texts Go's loader writes (CODEGEN.md §5.9). */
+function decCoded<K extends string, C extends number | bigint, R extends { readonly id: K }>(row: R, path: string, codes: Readonly<Record<K, C>>, key: string, code: (r: R) => C): R {
+  if (!Object.prototype.hasOwnProperty.call(codes, row.id)) decFail(path + ".$id", "unknown value " + row.id);
+  const want = codes[row.id];
+  if (code(row) !== want) decFail(path + "." + key, "code " + String(code(row)) + " of " + row.id + " is not its code " + String(want));
+  return row;
+}
+
 function decList<T>(raw: unknown, path: string, read: (x: unknown, p: string) => T): T[] {
   return decArray(raw, path).map((x, i) => read(x, path + "[" + i + "]"));
 }
@@ -567,7 +575,7 @@ function decParse(text: string, label: string, root: string): unknown {
 
 export function decodeBadges(json: unknown): CanonTable<BadgeId, CanonRow<Badge, BadgeId>> & { findByCode(code: number): CanonRow<Badge, BadgeId> | null } {
   const $doc = canonEnvelope(json, badgesSchema, "badges.json");
-  return canonTable(canonFreeze(decUnique(decList(decGet($doc, "rows", "badges.json: rows"), "badges.json: rows", ($x, $p) => readBadge($x, $p) as CanonRow<Badge, BadgeId>), "badges.json: rows", ($e) => $e.id, "$id")), ($e) => $e.id, { findByCode: "code" });
+  return (($t) => Object.freeze({ ...$t, findByCode: ($code: number): CanonRow<Badge, BadgeId> | null => { const $id = badgeIdFromCode($code); return $id === null ? null : $t.find($id); } }))(canonTable(canonFreeze(decUnique(decList(decGet($doc, "rows", "badges.json: rows"), "badges.json: rows", ($x, $p) => decCoded(readBadge($x, $p) as CanonRow<Badge, BadgeId>, $p, BadgeIdCodes, "code", ($r) => $r.code)), "badges.json: rows", ($e) => $e.id, "$id")), ($e) => $e.id));
 }
 
 export function parseBadges(text: string): CanonTable<BadgeId, CanonRow<Badge, BadgeId>> & { findByCode(code: number): CanonRow<Badge, BadgeId> | null } {
@@ -576,7 +584,7 @@ export function parseBadges(text: string): CanonTable<BadgeId, CanonRow<Badge, B
 
 export function decodeRanks(json: unknown): CanonTable<RankId, CanonRow<Rank, RankId>> & { findByCode(code: number): CanonRow<Rank, RankId> | null } {
   const $doc = canonEnvelope(json, ranksSchema, "ranks.json");
-  return canonTable(canonFreeze(decUnique(decList(decGet($doc, "rows", "ranks.json: rows"), "ranks.json: rows", ($x, $p) => readRank($x, $p) as CanonRow<Rank, RankId>), "ranks.json: rows", ($e) => $e.id, "$id")), ($e) => $e.id, { findByCode: "code" });
+  return (($t) => Object.freeze({ ...$t, findByCode: ($code: number): CanonRow<Rank, RankId> | null => { const $id = rankIdFromCode($code); return $id === null ? null : $t.find($id); } }))(canonTable(canonFreeze(decUnique(decList(decGet($doc, "rows", "ranks.json: rows"), "ranks.json: rows", ($x, $p) => decCoded(readRank($x, $p) as CanonRow<Rank, RankId>, $p, RankIdCodes, "code", ($r) => $r.code)), "ranks.json: rows", ($e) => $e.id, "$id")), ($e) => $e.id));
 }
 
 export function parseRanks(text: string): CanonTable<RankId, CanonRow<Rank, RankId>> & { findByCode(code: number): CanonRow<Rank, RankId> | null } {
@@ -585,7 +593,7 @@ export function parseRanks(text: string): CanonTable<RankId, CanonRow<Rank, Rank
 
 export function decodeZones(json: unknown): CanonTable<ZoneId, CanonRow<Zone, ZoneId>> & { findByCode(code: number): CanonRow<Zone, ZoneId> | null } {
   const $doc = canonEnvelope(json, zonesSchema, "zones.json");
-  return canonTable(canonFreeze(decUnique(decList(decGet($doc, "rows", "zones.json: rows"), "zones.json: rows", ($x, $p) => readZone($x, $p) as CanonRow<Zone, ZoneId>), "zones.json: rows", ($e) => $e.id, "$id")), ($e) => $e.id, { findByCode: "code" });
+  return (($t) => Object.freeze({ ...$t, findByCode: ($code: number): CanonRow<Zone, ZoneId> | null => { const $id = zoneIdFromCode($code); return $id === null ? null : $t.find($id); } }))(canonTable(canonFreeze(decUnique(decList(decGet($doc, "rows", "zones.json: rows"), "zones.json: rows", ($x, $p) => decCoded(readZone($x, $p) as CanonRow<Zone, ZoneId>, $p, ZoneIdCodes, "code", ($r) => $r.code)), "zones.json: rows", ($e) => $e.id, "$id")), ($e) => $e.id));
 }
 
 export function parseZones(text: string): CanonTable<ZoneId, CanonRow<Zone, ZoneId>> & { findByCode(code: number): CanonRow<Zone, ZoneId> | null } {
@@ -594,7 +602,7 @@ export function parseZones(text: string): CanonTable<ZoneId, CanonRow<Zone, Zone
 
 export function decodeHuges(json: unknown): CanonTable<HugeId, CanonRow<Huge, HugeId>> & { findByCode(code: bigint): CanonRow<Huge, HugeId> | null } {
   const $doc = canonEnvelope(json, hugesSchema, "huges.json");
-  return canonTable(canonFreeze(decUnique(decList(decGet($doc, "rows", "huges.json: rows"), "huges.json: rows", ($x, $p) => readHuge($x, $p) as CanonRow<Huge, HugeId>), "huges.json: rows", ($e) => $e.id, "$id")), ($e) => $e.id, { findByCode: "code" });
+  return (($t) => Object.freeze({ ...$t, findByCode: ($code: bigint): CanonRow<Huge, HugeId> | null => { const $id = hugeIdFromCode($code); return $id === null ? null : $t.find($id); } }))(canonTable(canonFreeze(decUnique(decList(decGet($doc, "rows", "huges.json: rows"), "huges.json: rows", ($x, $p) => decCoded(readHuge($x, $p) as CanonRow<Huge, HugeId>, $p, HugeIdCodes, "code", ($r) => $r.code)), "huges.json: rows", ($e) => $e.id, "$id")), ($e) => $e.id));
 }
 
 export function parseHuges(text: string): CanonTable<HugeId, CanonRow<Huge, HugeId>> & { findByCode(code: bigint): CanonRow<Huge, HugeId> | null } {
@@ -603,7 +611,7 @@ export function parseHuges(text: string): CanonTable<HugeId, CanonRow<Huge, Huge
 
 export function decodeVoids(json: unknown): CanonTable<VoidId, CanonRow<Void, VoidId>> & { findByCode(code: number): CanonRow<Void, VoidId> | null } {
   const $doc = canonEnvelope(json, voidsSchema, "voids.json");
-  return canonTable(canonFreeze(decUnique(decList(decGet($doc, "rows", "voids.json: rows"), "voids.json: rows", ($x, $p) => readVoid($x, $p) as CanonRow<Void, VoidId>), "voids.json: rows", ($e) => $e.id, "$id")), ($e) => $e.id, { findByCode: "code" });
+  return (($t) => Object.freeze({ ...$t, findByCode: ($code: number): CanonRow<Void, VoidId> | null => { const $id = voidIdFromCode($code); return $id === null ? null : $t.find($id); } }))(canonTable(canonFreeze(decUnique(decList(decGet($doc, "rows", "voids.json: rows"), "voids.json: rows", ($x, $p) => decCoded(readVoid($x, $p) as CanonRow<Void, VoidId>, $p, VoidIdCodes, "code", ($r) => $r.code)), "voids.json: rows", ($e) => $e.id, "$id")), ($e) => $e.id));
 }
 
 export function parseVoids(text: string): CanonTable<VoidId, CanonRow<Void, VoidId>> & { findByCode(code: number): CanonRow<Void, VoidId> | null } {
@@ -621,7 +629,7 @@ export function parseHolder(text: string): Holder {
 
 function readBadge($raw: unknown, $path: string, $rowId?: BadgeId): Badge {
   const $o = decObject($raw, $path);
-  const $v1 = $rowId ?? decEnum(decGet($o, "$id", $path + ".$id"), $path + ".$id", BadgeIdMembers);
+  const $v1 = $rowId ?? decString(decGet($o, "$id", $path + ".$id"), $path + ".$id") as BadgeId;
   const $v2 = decGet($o, "$retired") === undefined ? false : (decGet($o, "$retired") === true || decFail($path + ".$retired", "expected true"));
   const $v3: number = decInt(decGet($o, "code", $path + ".code"), $path + ".code", 0, 65535);
   return { id: $v1, retired: $v2, code: $v3 };
@@ -629,7 +637,7 @@ function readBadge($raw: unknown, $path: string, $rowId?: BadgeId): Badge {
 
 function readRank($raw: unknown, $path: string, $rowId?: RankId): Rank {
   const $o = decObject($raw, $path);
-  const $v1 = $rowId ?? decEnum(decGet($o, "$id", $path + ".$id"), $path + ".$id", RankIdMembers);
+  const $v1 = $rowId ?? decString(decGet($o, "$id", $path + ".$id"), $path + ".$id") as RankId;
   const $v2 = decGet($o, "$retired") === undefined ? false : (decGet($o, "$retired") === true || decFail($path + ".$retired", "expected true"));
   const $v3: number = decInt(decGet($o, "code", $path + ".code"), $path + ".code", -128, 127);
   return { id: $v1, retired: $v2, code: $v3 };
@@ -637,7 +645,7 @@ function readRank($raw: unknown, $path: string, $rowId?: RankId): Rank {
 
 function readZone($raw: unknown, $path: string, $rowId?: ZoneId): Zone {
   const $o = decObject($raw, $path);
-  const $v1 = $rowId ?? decEnum(decGet($o, "$id", $path + ".$id"), $path + ".$id", ZoneIdMembers);
+  const $v1 = $rowId ?? decString(decGet($o, "$id", $path + ".$id"), $path + ".$id") as ZoneId;
   const $v2 = decGet($o, "$retired") === undefined ? false : (decGet($o, "$retired") === true || decFail($path + ".$retired", "expected true"));
   const $v3: number = decInt(decGet($o, "code", $path + ".code"), $path + ".code", 0, 4294967295);
   return { id: $v1, retired: $v2, code: $v3 };
@@ -645,7 +653,7 @@ function readZone($raw: unknown, $path: string, $rowId?: ZoneId): Zone {
 
 function readHuge($raw: unknown, $path: string, $rowId?: HugeId): Huge {
   const $o = decObject($raw, $path);
-  const $v1 = $rowId ?? decEnum(decGet($o, "$id", $path + ".$id"), $path + ".$id", HugeIdMembers);
+  const $v1 = $rowId ?? decString(decGet($o, "$id", $path + ".$id"), $path + ".$id") as HugeId;
   const $v2 = decGet($o, "$retired") === undefined ? false : (decGet($o, "$retired") === true || decFail($path + ".$retired", "expected true"));
   const $v3: bigint = decBig(decGet($o, "code", $path + ".code"), $path + ".code", 0n, 9223372036854775807n);
   return { id: $v1, retired: $v2, code: $v3 };
@@ -653,7 +661,7 @@ function readHuge($raw: unknown, $path: string, $rowId?: HugeId): Huge {
 
 function readVoid($raw: unknown, $path: string, $rowId?: VoidId): Void {
   const $o = decObject($raw, $path);
-  const $v1 = $rowId ?? decEnum(decGet($o, "$id", $path + ".$id"), $path + ".$id", VoidIdMembers);
+  const $v1 = $rowId ?? decString(decGet($o, "$id", $path + ".$id"), $path + ".$id") as VoidId;
   const $v2 = decGet($o, "$retired") === undefined ? false : (decGet($o, "$retired") === true || decFail($path + ".$retired", "expected true"));
   const $v3: number = decInt(decGet($o, "code", $path + ".code"), $path + ".code", 0, 255);
   return { id: $v1, retired: $v2, code: $v3 };

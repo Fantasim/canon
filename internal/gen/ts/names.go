@@ -70,8 +70,11 @@ func escape(name string) string {
 
 var identifier = regexp.MustCompile(identPattern)
 
-// property is a name as an object key: bare when it is an identifier, else a quoted string.
+// property is a name as an object key: bare when it is an identifier, else a quoted string; `__proto__` is the computed key `["__proto__"]`, since a plain or quoted one would set the literal's prototype and drop the entry (CODEGEN.md §8.2).
 func property(name string) string {
+	if name == protoKey {
+		return lbracket + quote(name) + rbracket
+	}
 	if identifier.MatchString(name) {
 		return name
 	}

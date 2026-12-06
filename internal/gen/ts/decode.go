@@ -178,14 +178,20 @@ func (g *gen) valueDecoder(v *ir.Value) {
 	g.add(fmt.Sprintf(parseFormat, g.declare(parsePrefix+base, v.Name), ret, name, quote(label), emptyString))
 }
 
-// tableDecoder is `decode<V>` of a table; it returns the table's type, its @stable lookups included.
+// tableDecoder is `decode<V>` of a table; it returns the table's type, its @stable lookups included, a coded table's findBy<code> through its id (CODEGEN.md §5.9).
 func (g *gen) tableDecoder(v *ir.Value, name, label string) string {
 	rec := g.recordOf(g.tableElem(v))
 	g.use(canonTableName, canonFreezeName)
 	row := g.rowType(rec, idName(rec))
-	finds, readers := g.finders(rec, row, nil)
+	code := codeField(v)
+	finds, readers := g.finders(rec, row, code)
 	ret := fmt.Sprintf(tableTypeFormat, idName(rec), row) + finds
-	g.add(fmt.Sprintf(tableDecoderFormat, name, ret, ir.TSEffective(v.TS, v.Name)+schemaSuffix, quote(label), g.rowsRead(v, label, g.rowRead(rec, row)), idProp, readers))
+	rows := fmt.Sprintf(callFormat, canonFreezeName, g.rowsRead(v, label, g.rowRead(rec, row, code)))
+	expr := fmt.Sprintf(canonTableCallFormat, rows, idProp, readers)
+	if code != nil {
+		expr = g.codedWrap("", code, idName(rec), row, expr)
+	}
+	g.add(fmt.Sprintf(tableDecoderFormat, name, ret, ir.TSEffective(v.TS, v.Name)+schemaSuffix, quote(label), expr))
 	return ret
 }
 
@@ -196,7 +202,9 @@ func (g *gen) keyedDecoder(v *ir.Value, name, label string) string {
 	g.use(canonTableName, canonFreezeName)
 	finds, readers := g.finders(rec, g.named(rec), nil)
 	ret := fmt.Sprintf(tableTypeFormat, g.tsType(key.Type, key.BigInt), g.named(rec)) + finds
-	g.add(fmt.Sprintf(tableDecoderFormat, name, ret, ir.TSEffective(v.TS, v.Name)+schemaSuffix, quote(label), g.rowsRead(v, label, g.decClass(rec, lambdaRaw, lambdaPath)), fieldProp(key), readers))
+	rows := fmt.Sprintf(callFormat, canonFreezeName, g.rowsRead(v, label, g.decClass(rec, lambdaRaw, lambdaPath)))
+	expr := fmt.Sprintf(canonTableCallFormat, rows, fieldProp(key), readers)
+	g.add(fmt.Sprintf(tableDecoderFormat, name, ret, ir.TSEffective(v.TS, v.Name)+schemaSuffix, quote(label), expr))
 	return ret
 }
 
@@ -224,25 +232,36 @@ func (g *gen) getKey(obj, key string) string {
 	return g.call(decGetName, obj, quote(key))
 }
 
-// rowRead is the expression reading a top-level table's row x at p as row, its CanonRow type: a record of this package through its reader, which reads `$id` and `$retired` (asserted present, as in table position they are); another package's through this file's reader of it, then `$id` and `$retired` here (CODEGEN.md §2.8, §5.9, WIRE.md §5.7; DECISIONS 323).
-func (g *gen) rowRead(rec *ir.Record, row string) string {
+// rowRead is the expression reading a top-level table's row x at p as row, its CanonRow type: a record of this package through its reader, which reads `$id` and `$retired` (asserted present, as in table position they are); another package's through this file's reader of it, then `$id` and `$retired` here (CODEGEN.md §2.8, §5.9, WIRE.md §5.7; DECISIONS 323). A coded table's row, code its code field, is then held to its id (codedRow).
+func (g *gen) rowRead(rec *ir.Record, row string, code *ir.Field) string {
 	if rec.Pkg != g.p.Name {
 		g.use(decStringName)
-		if id := g.rowIDType(rec); id != tsString {
-			return g.foreignRowRead(rec, fmt.Sprintf(foreignCodedIDFormat, g.helper(decEnumName), id+membersSuffix))
+		if code != nil {
+			head, tail := g.codedRow(rec, code)
+			return g.foreignRowRead(rec, fmt.Sprintf(foreignCodedIDFormat, idName(rec)), head, tail)
 		}
-		return g.foreignRowRead(rec, foreignRowID)
+		return g.foreignRowRead(rec, foreignRowID, "", "")
 	}
 	read := g.decClass(rec, lambdaRaw, lambdaPath)
 	if g.loose[rec] {
 		read = call1(g.readerName(rec), lambdaRaw, lambdaPath, tsNull)
 	}
-	return fmt.Sprintf(ownRowFormat, read, row)
+	read = fmt.Sprintf(ownRowFormat, read, row)
+	if code != nil {
+		head, tail := g.codedRow(rec, code)
+		return head + read + tail
+	}
+	return read
 }
 
-// foreignRowRead is the block reading a row of another package's record: the record through this file's reader, then the row's id (id, an expression of the block) and `$retired` (WIRE.md §5.7).
-func (g *gen) foreignRowRead(rec *ir.Record, id string) string {
+// codedRow is the head and tail of `decCoded(row, $p, <Id>Codes, "<key>", ($r) => $r.<code>)`: the interim JSON loader holds a coded table's row to its id, its `$id` a member (`unknown value <key>`), then its code field that member's code (`code <n> of <key> is not its code <m>`, Go's text), after the row's fields and before the rows' duplicates, as Go's loader checks (CODEGEN.md §5.9; owed 69: removed with the loader by TS-BINREAD).
+func (g *gen) codedRow(rec *ir.Record, code *ir.Field) (head, tail string) {
+	return g.helper(decCodedName) + lparen, fmt.Sprintf(codedRowTail, idName(rec)+codesSuffix, quote(strings.Join(code.WirePath, dot)), fieldProp(code))
+}
+
+// foreignRowRead is the block reading a row of another package's record: the record through this file's reader, then the row's id (id, an expression of the block) and `$retired` (WIRE.md §5.7); head and tail, codedRow's for a coded table, else empty, surround the row object.
+func (g *gen) foreignRowRead(rec *ir.Record, id, head, tail string) string {
 	g.need(rec)
 	g.use(decObjectName, decGetName, decFailName)
-	return fmt.Sprintf(foreignRowFormat, g.readerName(rec), id)
+	return fmt.Sprintf(foreignRowFormat, g.readerName(rec), id, head, tail)
 }

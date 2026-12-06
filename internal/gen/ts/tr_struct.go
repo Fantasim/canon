@@ -108,11 +108,11 @@ func (t *tr) recordLit(x *ir.RecordLit) string {
 		}
 		written[f.Index] = true
 		fd := rec.Fields[f.Index]
-		props = append(props, fmt.Sprintf(propInitFormat, fieldProp(fd), t.fieldValue(fd, f.X, x.Copy)))
+		props = append(props, fmt.Sprintf(propInitFormat, property(fieldProp(fd)), t.fieldValue(fd, f.X, x.Copy)))
 	}
 	for i, fd := range rec.Fields {
 		if !written[i] {
-			props = append(props, fmt.Sprintf(propInitFormat, fieldProp(fd), t.omitted(fd)))
+			props = append(props, fmt.Sprintf(propInitFormat, property(fieldProp(fd)), t.omitted(fd)))
 		}
 	}
 	return fmt.Sprintf(freezeObjFormat, t.g.helper(canonFreezeName), t.g.named(rec), fmt.Sprintf(objectFormat, strings.Join(props, listSep)))

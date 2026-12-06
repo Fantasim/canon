@@ -431,6 +431,7 @@ export type Dst = DstKnown | (string & {});
 export const DstMembers: ReadonlyArray<DstKnown> = /*#__PURE__*/ Object.freeze(["hp", "mp"]);
 export const DstLiveMembers: ReadonlyArray<DstKnown> = /*#__PURE__*/ Object.freeze(["hp", "mp"]);
 export const DstNames: Readonly<Record<DstKnown, string>> = /*#__PURE__*/ Object.freeze({ hp: "hp", mp: "mp" });
+
 export function isDstKnown(v: Dst): v is DstKnown {
   return Object.prototype.hasOwnProperty.call(DstNames, v);
 }

@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
-	"github.com/fantasim/canonlang/internal/types"
 )
 
 // codedID writes the id of coded table v, of records elem, the same in every mode: its key union, <Id>Codes the one table, <Id>Members Object.keys of it, <Id>LiveMembers canonLive of them and <id>FromCode canonFromCode of it, each top-level call with its own pure mark; an id the types emit opens is <Id>Known with the open union, its tables keyed by Known, and is<Id>Known (CODEGEN.md §5.2, §5.3, §8.2; DECISIONS 362, 433, 619, 620).
@@ -18,7 +17,8 @@ func (g *gen) codedID(v *ir.Value, elem ir.Type) {
 	codes, members := g.declare(name+codesSuffix, v.Name), g.declare(name+membersSuffix, v.Name)
 	g.declare(name+indexSuffix, v.Name) // the file's private canonIndex const, written when a lookup needs it
 	live := g.declare(ir.TSLiveMembersName(name), v.Name)
-	big := codeBig(elem)
+	f := codeField(v)
+	big := f != nil && f.BigInt
 	typ := tsNumber
 	if big {
 		typ = tsBigint
@@ -87,23 +87,17 @@ func retiredKeys(set *ir.IDSet) []string {
 	return out
 }
 
-// codeBig reports a coded table's code field carrying @ts(bigint): every code is then a bigint (CODEGEN.md §5.3).
-func codeBig(elem ir.Type) bool {
-	rec, _ := elem.(*ir.Record)
-	f := codeField(rec)
-	return f != nil && f.BigInt
-}
-
-// codeField is the code field of a coded table's record rec, its @stable integer field (types.CodeField); nil for none.
-func codeField(rec *ir.Record) *ir.Field {
-	if rec == nil {
+// codeField is the code field of coded table v, its record's @stable integer field (ir.CodeField); nil for a table that is not coded.
+func codeField(v *ir.Value) *ir.Field {
+	at, ok := ir.CodeField(v)
+	if !ok {
 		return nil
 	}
-	i := slices.IndexFunc(rec.Fields, func(f *ir.Field) bool { return f.Stable && f.Type.Kind == types.Int })
-	if i < 0 {
+	rec, _ := v.Type.Elem.Named.(*ir.Record)
+	if rec == nil || at >= len(rec.Fields) {
 		return nil
 	}
-	return rec.Fields[i]
+	return rec.Fields[at]
 }
 
 // codedMembers is the Members table of the coded id a ref t targets, imported when another package's: a decoder checks a key against it (CODEGEN.md §5.3, §5.13).

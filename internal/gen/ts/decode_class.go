@@ -78,7 +78,7 @@ func (g *gen) objectText(rd *reading) string {
 	return lbrace + space + strings.Join(rd.props, listSep) + space + rbrace
 }
 
-// rowIDType is the type of the `$id` a reader of r's rows reads: string, or the coded id of r's coded table, whose members a key is checked against (CODEGEN.md §5.3, DECISIONS 619).
+// rowIDType is the type of the `$id` a reader of r's rows reads: string, or the coded id of r's coded table (CODEGEN.md §5.3, DECISIONS 619).
 func (g *gen) rowIDType(r *ir.Record) string {
 	if v := g.tableOf(r); v != nil && v.Type.Coded != nil {
 		return idName(r)
@@ -86,13 +86,13 @@ func (g *gen) rowIDType(r *ir.Record) string {
 	return tsString
 }
 
-// entryRead reads a table row's `$id` (its key when it is a nested table's), as a member of idType when it is a coded id, and `$retired` (WIRE.md §5.7); a loose row's reader reads them only in table position, where id is given, null for a top-level table (CODEGEN.md §5.4).
+// entryRead reads a table row's `$id` (its key when it is a nested table's), typed idType when it is a coded id, whose membership the table's reader checks after the row's fields (codedRow), and `$retired` (WIRE.md §5.7); a loose row's reader reads them only in table position, where id is given, null for a top-level table (CODEGEN.md §5.4).
 func (g *gen) entryRead(rd *reading, loose bool, idType string) {
 	id, retired := g.local(), g.local()
 	g.use(decStringName, decGetName, decFailName)
 	read := idReadFormat
 	if idType != tsString {
-		read = fmt.Sprintf(codedIDReadFormat, g.helper(decEnumName), idType+membersSuffix)
+		read = fmt.Sprintf(codedIDReadFormat, idType)
 	}
 	if !loose {
 		rd.stmts = append(rd.stmts, fmt.Sprintf(localFormat, id, read), fmt.Sprintf(localFormat, retired, retiredReadFormat))

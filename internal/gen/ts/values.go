@@ -84,9 +84,7 @@ func (g *gen) tableValue(name string, v *ir.Value) string {
 		rows[i] = g.rowLit(rec, r)
 	}
 	t := tableShape{elem: g.rowType(rec, idName(rec)), key: idName(rec), prop: idProp, rec: rec}
-	if v.Type.Coded != nil {
-		t.coded = codeField(rec)
-	}
+	t.coded = codeField(v)
 	return g.tableDecl(name, t, rows)
 }
 
@@ -117,8 +115,13 @@ func (g *gen) tableDecl(name string, t tableShape, rows []string) string {
 	if t.coded == nil {
 		return fmt.Sprintf(tableFormat, name, t.key, t.elem, array, t.prop, finds, readers)
 	}
-	code := g.tsType(t.coded.Type, t.coded.BigInt)
-	return fmt.Sprintf(codedTableFormat, name, t.key, t.elem, array, t.prop, finds, readers, ir.TSFinderName(t.coded), code, ir.TSFromCodeName(t.key))
+	inner := fmt.Sprintf(canonTableCallFormat, array, t.prop, readers)
+	return fmt.Sprintf(codedTableFormat, name, t.key, t.elem, finds, g.codedWrap(pureCall, t.coded, t.key, t.elem, inner))
+}
+
+// codedWrap is inner, a coded table's canonTable call, with findBy<code> added by an immediately called arrow: the row of <id>FromCode(code), null when no entry holds the code, so the table keeps no index for its code field; pure marks the arrow's call and its freeze at the top level (CODEGEN.md §5.9, §8.1).
+func (g *gen) codedWrap(pure string, code *ir.Field, id, row, inner string) string {
+	return fmt.Sprintf(codedWrapFormat, pure, ir.TSFinderName(code), g.tsType(code.Type, code.BigInt), row, ir.TSFromCodeName(id), inner)
 }
 
 // keyField is the key field of a keyed list's element record.

@@ -161,6 +161,7 @@ export const ElementLiveMembers: ReadonlyArray<ElementKnown> = /*#__PURE__*/ Obj
 export const ElementNames: Readonly<Record<ElementKnown, string>> = /*#__PURE__*/ Object.freeze({ FIRE: "FIRE", WATER: "WATER", EARTH: "EARTH" });
 export const ElementCodes: Readonly<Record<ElementKnown, number>> = /*#__PURE__*/ Object.freeze({ FIRE: 1, WATER: 3, EARTH: 9 });
 export const elementFromCode: (code: number) => ElementKnown | null = /*#__PURE__*/ canonFromCode(ElementCodes);
+
 export function isElementKnown(v: Element): v is ElementKnown {
   return Object.prototype.hasOwnProperty.call(ElementNames, v);
 }
@@ -175,6 +176,7 @@ export const BadgeIdCodes: Readonly<Record<BadgeIdKnown, number>> = /*#__PURE__*
 export const BadgeIdMembers: ReadonlyArray<BadgeIdKnown> = /*#__PURE__*/ Object.freeze(/*#__PURE__*/ Object.keys(BadgeIdCodes) as BadgeIdKnown[]);
 export const BadgeIdLiveMembers: ReadonlyArray<BadgeIdKnown> = /*#__PURE__*/ canonLive(BadgeIdMembers, ["silver"]);
 export const badgeIdFromCode: (code: number) => BadgeIdKnown | null = /*#__PURE__*/ canonFromCode(BadgeIdCodes);
+
 export function isBadgeIdKnown(v: BadgeId): v is BadgeIdKnown {
   return Object.prototype.hasOwnProperty.call(BadgeIdCodes, v);
 }

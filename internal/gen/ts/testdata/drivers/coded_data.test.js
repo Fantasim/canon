@@ -44,5 +44,24 @@ test("the data decoders read coded refs and ids, refusing a key the id lacks (CO
   assert.throws(() => decodeHolder(value({ byZone: { west: 1 } })), /unknown value west/);
   const rows = JSON.parse(read("badges.json"));
   rows.rows[0].$id = "nope";
-  assert.throws(() => parseBadges(JSON.stringify(rows)), /rows\[0\]\.\$id: unknown value nope/);
+  assert.throws(() => parseBadges(JSON.stringify(rows)), new Error("badges.json: rows[0].$id: unknown value nope"));
+});
+
+test("findByCode is the row of <id>FromCode's entry, with no index of its own; a row whose code is not its id's is refused, Go's text (CODEGEN.md §5.9)", () => {
+  const badges = parseBadges(read("badges.json"));
+  for (let c = 0; c <= 7; c++) {
+    const id = badgeIdFromCode(c);
+    assert.equal(badges.findByCode(c), id === null ? null : badges.find(id), "code " + c);
+  }
+  const doc = JSON.parse(read("badges.json"));
+  doc.rows[2].code = 7;
+  assert.throws(() => parseBadges(JSON.stringify(doc)), new Error("badges.json: rows[2].code: code 7 of gold is not its code 6"));
+  const both = JSON.parse(read("badges.json"));
+  both.rows[0].$id = "nope";
+  both.rows[0].code = "x";
+  assert.throws(() => parseBadges(JSON.stringify(both)), /^Error: badges\.json: rows\[0\]\.code: (?!code )/, "the row's fields before its id, as Go's loader");
+  const order = JSON.parse(read("badges.json"));
+  order.rows[0].code = 9;
+  order.rows[2].$id = "bronze";
+  assert.throws(() => parseBadges(JSON.stringify(order)), new Error("badges.json: rows[0].code: code 9 of bronze is not its code 4"));
 });
