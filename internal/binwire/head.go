@@ -17,22 +17,22 @@ func HeadSchema(file []byte) (string, error) {
 
 // identifier is §6.1 steps 1 to 7 but the comparison: the identifier the file names.
 func (d *decoder) identifier() (string, error) {
-	if d.n > MaxFileBytes {
+	if d.n > MaxFileBytes && kept(vLength) {
 		return "", refuse(vLength, noOffset, d.n)
 	}
-	if d.n < MinHeadBytes || !bytes.HasPrefix(d.file, Magic[:]) {
+	if (d.n < MinHeadBytes || !bytes.HasPrefix(d.file, Magic[:])) && kept(vNotData) {
 		return "", refuse(vNotData, noOffset)
 	}
 	d.note(0, len(Magic), lsMagic)
-	if v := u32At(d.file, versionAt); v != Version {
+	if v := u32At(d.file, versionAt); v != Version && kept(vVersion) {
 		return "", refuse(vVersion, noOffset, v)
 	}
 	d.note(versionAt, u32Bytes, lsVersion)
-	if d.n%align != 0 {
+	if d.n%align != 0 && kept(vLength) {
 		return "", refuse(vLength, noOffset, d.n)
 	}
 	h := u32At(d.file, headSizeAt)
-	if h%align != 0 || h < MinHeadBytes || h > d.n {
+	if (h%align != 0 || h < MinHeadBytes || h > d.n) && kept(d.headSizeVariant(h)) {
 		return "", d.headSizeFailure(h)
 	}
 	d.h = int(h)
@@ -45,7 +45,7 @@ func (d *decoder) identifier() (string, error) {
 // headChecksum is step 6: the CRC of bytes 0 to H − 9 at H − 8, then four zero bytes, else `headChecksum` at H − 8.
 func (d *decoder) headChecksum() error {
 	at := d.h - headTail
-	if u32At(d.file, at) != int64(crc(d.file[:at])) || u32At(d.file, at+u32Bytes) != 0 {
+	if (u32At(d.file, at) != int64(crc(d.file[:at])) || u32At(d.file, at+u32Bytes) != 0) && kept(vHeadChecksum) {
 		return refuseAt(vHeadChecksum, int64(at))
 	}
 	d.note(at, headTail, lsHeadCRC)
@@ -55,11 +55,11 @@ func (d *decoder) headChecksum() error {
 // schemaText is step 7 up to the form: L from 1 to 486 within the head (`schemaLength`), then WIRE.md §8.4's pattern (`schemaForm`).
 func (d *decoder) schemaText() (string, error) {
 	l := int(binary.LittleEndian.Uint16(d.file[schemaAt:]))
-	if l < 1 || l > MaxSchemaBytes || markerFixed+l > d.h-headTail {
+	if (l < 1 || l > MaxSchemaBytes || markerFixed+l > d.h-headTail) && kept(vSchemaLength) {
 		return "", refuse(vSchemaLength, schemaAt, int64(l))
 	}
 	s := string(d.file[markerFixed : markerFixed+l])
-	if !wire.SchemaPattern.MatchString(s) {
+	if !wire.SchemaPattern.MatchString(s) && kept(vSchemaForm) {
 		return "", refuse(vSchemaForm, markerFixed)
 	}
 	d.note(schemaAt, u16Bytes, lsSchemaLength)
@@ -73,7 +73,7 @@ func (d *decoder) readHead() error {
 	if err != nil {
 		return err
 	}
-	if s != d.v.Schema {
+	if s != d.v.Schema && kept(vSchema) {
 		return refuse(vSchema, noOffset, s, d.v.Schema)
 	}
 	if err := d.fixedFields(); err != nil {
@@ -87,7 +87,7 @@ func (d *decoder) readHead() error {
 	if err != nil {
 		return err
 	}
-	if at != d.h-headTail {
+	if at != d.h-headTail && kept(vHeadEnd) {
 		return refuseAt(vHeadEnd, int64(at))
 	}
 	return d.rowsRefined()
@@ -96,7 +96,7 @@ func (d *decoder) readHead() error {
 // fixedFields are steps 8 to 10: the kind, the flags and reserved bytes, the row count.
 func (d *decoder) fixedFields() error {
 	want, got := int64(kindOf(&d.v.Type)), int64(d.file[kindAt])
-	if got != want {
+	if got != want && kept(vKind) {
 		return refuse(vKind, kindAt, got, want)
 	}
 	d.kind = d.file[kindAt]
@@ -104,16 +104,16 @@ func (d *decoder) fixedFields() error {
 	if len(d.fns) > 0 {
 		wantFlags = FlagFns
 	}
-	if flags := int64(d.file[flagsAt]); flags != wantFlags {
+	if flags := int64(d.file[flagsAt]); flags != wantFlags && kept(vFlags) {
 		return refuse(vFlags, flagsAt, flags, wantFlags)
 	}
 	for i := reservedAt; i < headSizeAt; i++ {
-		if d.file[i] != 0 {
+		if d.file[i] != 0 && kept(vReserved) {
 			return refuseAt(vReserved, int64(i))
 		}
 	}
 	r := u32At(d.file, rowCountAt)
-	if r > MaxCount || d.kind == KindValue && r != 1 {
+	if (r > MaxCount || d.kind == KindValue && r != 1) && kept(vRowCount) {
 		return refuse(vRowCount, rowCountAt, r)
 	}
 	d.r = int(r)
@@ -139,7 +139,7 @@ func kindOf(t *ir.TypeRef) byte {
 // padding is n zero bytes at at, else `padding` at the first one that is not (BINARY.md §3).
 func (d *decoder) padding(at, n int) error {
 	for i := at; i < at+n; i++ {
-		if d.file[i] != 0 {
+		if d.file[i] != 0 && kept(vPadding) {
 			return refuseAt(vPadding, int64(i))
 		}
 	}
@@ -150,7 +150,7 @@ func (d *decoder) padding(at, n int) error {
 // rowsRefined is step 14: the row count of a top-level list or keyed list within its count refinement, `elementCount`
 // at byte 20, the site the value's name.
 func (d *decoder) rowsRefined() error {
-	if d.kind != KindList && d.kind != KindKeyed || inBound(d.v.Type.Range, int64(d.r)) {
+	if d.kind != KindList && d.kind != KindKeyed || inBound(d.v.Type.Range, int64(d.r)) || !kept(vElementCount) {
 		return nil
 	}
 	return refuseAt(vElementCount, rowCountAt, d.v.Name, ir.RangeText(&d.v.Type))

@@ -1,0 +1,27 @@
+package bindiff
+
+import "errors"
+
+// The Go errors of the package: a file whose framing it cannot cut, a good file Hostile cannot start from, a driver that failed or broke the protocol (ADR-0028 §9.6 Decision 1), results that do not pair up.
+var (
+	errFraming   = errors.New("bindiff: the file's framing does not hold")
+	ErrNotGood   = errors.New("bindiff: not a good file of the value")
+	ErrDriver    = errors.New("bindiff: the driver failed")
+	ErrProtocol  = errors.New("bindiff: the driver broke the protocol")
+	ErrUnpaired  = errors.New("bindiff: results of other files")
+	errSections  = errors.New("bindiff: the head's sections do not hold")
+	errNoPackage = errors.New("bindiff: no package")
+)
+
+// The texts the errors above are wrapped with.
+const (
+	whyLine     = "a line before its `==` line"
+	whyStatus   = "no `OK` or `ERR` line"
+	whyAfterErr = "a line after an `ERR` line"
+	whyEnd      = "a line without its newline"
+	whyCount    = "%d blocks for %d files"
+	whyPath     = "block %d is %q, want %q"
+	whyStderr   = "%w: %w: %s"
+	whyWrap     = "%w: %w"
+	whyWrapText = "%w: %s"
+)

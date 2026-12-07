@@ -109,7 +109,7 @@ func (d *decoder) child(t *ir.TypeRef, s step) (Node, error) {
 func (d *decoder) down(s step, t *ir.TypeRef) error {
 	d.level++
 	d.path = append(d.path, s)
-	if d.level > MaxDepth && (t == nil || !ir.ZeroSize(t)) {
+	if d.level > MaxDepth && (t == nil || !ir.ZeroSize(t)) && kept(vDepth) {
 		return refuseAt(vDepth, int64(d.cur.pos))
 	}
 	return nil

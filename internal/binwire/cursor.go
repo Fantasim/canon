@@ -17,7 +17,7 @@ func (c *cursor) left() int { return c.end - c.pos }
 
 // take is the next n bytes of the row and their offset, `truncated` at at when they run past it.
 func (c *cursor) take(n, at int) ([]byte, error) {
-	if n < 0 || n > c.left() {
+	if (n < 0 || n > c.left()) && kept(vTruncated) {
 		return nil, refuseAt(vTruncated, int64(at))
 	}
 	b := c.b[c.pos : c.pos+n]
@@ -30,21 +30,24 @@ func (c *cursor) uvarint() (uint64, int, error) {
 	at := c.pos
 	var x uint64
 	for i := range maxVarintBytes {
-		if c.pos >= c.end {
+		if c.pos >= c.end && kept(vTruncated) {
 			return 0, at, refuseAt(vTruncated, int64(at))
 		}
 		b := c.b[c.pos]
 		c.pos++
-		if i == maxVarintBytes-1 && b != varintLast {
+		if i == maxVarintBytes-1 && b != varintLast && kept(vVarintLong) {
 			return 0, at, refuseAt(vVarintLong, int64(at))
 		}
 		x |= uint64(b&varintPayload) << (varintGroup * i)
 		if b < varintMore {
-			if b == 0 && i > 0 {
+			if b == 0 && i > 0 && kept(vVarintPadded) {
 				return 0, at, refuseAt(vVarintPadded, int64(at))
 			}
 			return x, at, nil
 		}
+	}
+	if !kept(vVarintLong) {
+		return x, at, nil
 	}
 	return 0, at, refuseAt(vVarintLong, int64(at))
 }
@@ -62,7 +65,7 @@ func (c *cursor) flag() (bool, int, error) {
 	if err != nil {
 		return false, at, err
 	}
-	if b[0] > 1 {
+	if b[0] > 1 && kept(vBoolByte) {
 		return false, at, refuseAt(vBoolByte, int64(at), int64(b[0]))
 	}
 	return b[0] == 1, at, nil
@@ -76,7 +79,7 @@ func (c *cursor) float(bits int) (float64, []byte, error) {
 		return 0, nil, err
 	}
 	f := floatBytes(b)
-	if math.IsNaN(f) || math.IsInf(f, 0) || f == 0 && math.Signbit(f) {
+	if (math.IsNaN(f) || math.IsInf(f, 0) || f == 0 && math.Signbit(f)) && kept(vFloat) {
 		return 0, nil, refuseAt(vFloat, int64(at))
 	}
 	return f, b, nil
@@ -115,11 +118,11 @@ func (c *cursor) text() (string, int, error) {
 	if err != nil {
 		return "", at, err
 	}
-	if n > toUint64(int64(c.left())) {
+	if n > toUint64(int64(c.left())) && kept(vTruncated) {
 		return "", at, refuseAt(vTruncated, int64(at))
 	}
 	b, _ := c.take(int(toInt64(n)), at)
-	if !utf8.Valid(b) {
+	if !utf8.Valid(b) && kept(vUTF8) {
 		return "", at, refuseAt(vUTF8, int64(at))
 	}
 	return string(b), at, nil
@@ -132,7 +135,7 @@ func (c *cursor) bitSet(n int) ([]byte, int, error) {
 	if err != nil {
 		return nil, at, err
 	}
-	if !spareClear(b, n) {
+	if !spareClear(b, n) && kept(vBitSet) {
 		return nil, at, refuseAt(vBitSet, int64(at))
 	}
 	return b, at, nil

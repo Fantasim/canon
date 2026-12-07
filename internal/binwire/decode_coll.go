@@ -16,10 +16,10 @@ func (d *decoder) count(perByte int) (int, int, error) {
 	if err != nil {
 		return 0, at, err
 	}
-	if u > MaxCount || u > toUint64(int64(d.cur.left()*perByte)) {
+	if (u > MaxCount || u > toUint64(int64(d.cur.left()*perByte))) && kept(vCount) {
 		return 0, at, refuseAt(vCount, int64(at))
 	}
-	d.noteItem(at, lsCount, int64(u))
+	d.noteItem(at, lsCount, toInt64(u))
 	return int(toInt64(u)), at, nil
 }
 
@@ -117,7 +117,7 @@ func (k *keyedList) repeatBefore(err error) error {
 	if k == nil {
 		return err
 	}
-	if i := firstRepeat(len(k.keys), k.compare); i >= 0 {
+	if i := firstRepeat(len(k.keys), k.compare); i >= 0 && kept(vKeyRepeat) {
 		return refuseAt(vKeyRepeat, int64(k.starts[i]))
 	}
 	return err
@@ -249,7 +249,7 @@ func (k *mapKeys) compare(a, b int) int { return strings.Compare(k.texts[a], k.t
 
 // repeatBefore is the first repeat among the keys read before err, else err.
 func (k *mapKeys) repeatBefore(err error) error {
-	if i := firstRepeat(len(k.texts), k.compare); i >= 0 {
+	if i := firstRepeat(len(k.texts), k.compare); i >= 0 && kept(vKeyRepeat) {
 		return refuseAt(vKeyRepeat, int64(k.starts[i]))
 	}
 	return err

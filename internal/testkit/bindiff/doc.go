@@ -1,0 +1,2 @@
+// Package bindiff is the binary readers' differential (ADR-0028 §9.6, D-BINDIFF): the structure-aware mutator and Reseal, the directed hostile set Hostile, the runner that feeds files to a driver and parses its `== <path>` blocks, the comparison of full verdict texts against binwire.Verdict, the coverage of E8154's variants, and HeldOf, the held-id set of a driver's copy (BINARY.md §6.3).
+package bindiff

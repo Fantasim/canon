@@ -1,0 +1,154 @@
+package bindiff
+
+import (
+	"bufio"
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"os/exec"
+	"slices"
+	"strings"
+
+	"github.com/fantasim/canonlang/internal/binwire"
+	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
+)
+
+// Request is one line a driver reads (ADR-0028 §9.6 Decision 1): the value to open, then the file's path.
+type Request struct {
+	Value, Path string
+}
+
+// Run runs cmd, a driver its caller built, on reqs: one `<value> <path>` line per request on its stdin, then its output parsed (Parse), one block per request in its order; ErrDriver when it fails, ErrProtocol when its blocks are not the requests' (ADR-0028 §9.6 Decision 1).
+func Run(cmd *exec.Cmd, reqs []Request) ([]Result, error) {
+	var in, out, stderr bytes.Buffer
+	for _, r := range reqs {
+		in.WriteString(r.Value + reqSep + r.Path + lineEnd)
+	}
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = &in, &out, &stderr
+	if err := cmd.Run(); err != nil {
+		return nil, fmt.Errorf(whyStderr, ErrDriver, err, stderr.String())
+	}
+	results, err := Parse(&out)
+	if err != nil {
+		return nil, err
+	}
+	if len(results) != len(reqs) {
+		return nil, fmt.Errorf(whyWrapText, ErrProtocol, fmt.Sprintf(whyCount, len(results), len(reqs)))
+	}
+	for i, r := range results {
+		if r.Path != reqs[i].Path {
+			return nil, fmt.Errorf(whyWrapText, ErrProtocol, fmt.Sprintf(whyPath, i, r.Path, reqs[i].Path))
+		}
+	}
+	return results, nil
+}
+
+// Parse reads a driver's output (ADR-0028 §9.6 Decision 1): blocks of a `== <path>` line, then `OK` and the verdict dump's lines, or one `ERR <text>` line; ErrProtocol for anything else, a last line without its newline included.
+func Parse(r io.Reader) ([]Result, error) {
+	br := bufio.NewReader(r)
+	var out []Result
+	for {
+		line, err := br.ReadString('\n')
+		if errors.Is(err, io.EOF) && line == "" {
+			return out, closeLast(out)
+		}
+		if err != nil {
+			return nil, fmt.Errorf(whyWrapText, ErrProtocol, whyEnd)
+		}
+		if out, err = step(out, strings.TrimSuffix(line, lineEnd)); err != nil {
+			return nil, err
+		}
+	}
+}
+
+// step reads one line into the blocks read so far.
+func step(out []Result, line string) ([]Result, error) {
+	if path, ok := strings.CutPrefix(line, blockMark); ok {
+		if err := closeLast(out); err != nil {
+			return nil, err
+		}
+		return append(out, Result{Path: path}), nil
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf(whyWrapText, ErrProtocol, whyLine)
+	}
+	last := &out[len(out)-1]
+	text, isErr := strings.CutPrefix(line, errMark)
+	switch {
+	case last.OK:
+		last.Dump += line + lineEnd
+	case last.Err != "" || last.done:
+		return nil, fmt.Errorf(whyWrapText, ErrProtocol, whyAfterErr)
+	case line == okMark:
+		last.OK = true
+	case isErr:
+		last.Err, last.done = text, true
+	default:
+		return nil, fmt.Errorf(whyWrapText, ErrProtocol, whyStatus)
+	}
+	return out, nil
+}
+
+// closeLast refuses a last block with no `OK` or `ERR` line.
+func closeLast(out []Result) error {
+	if len(out) > 0 && !out[len(out)-1].OK && !out[len(out)-1].done {
+		return fmt.Errorf(whyWrapText, ErrProtocol, whyStatus)
+	}
+	return nil
+}
+
+// HeldOf is the held-id set of a driver for emit e of package p, p as e's copy sees it (ir.CopyOf; BINARY.md §6.3, ADR-0028 §9.4 adjudication R23): every table, `<package>.<let>` with its entry keys, of each package p imports whose copy of e's target is baked or embedded and selects it; pkgs holds those packages. Nil when it holds none.
+func HeldOf(pkgs []*ir.Package, p *ir.Package, e *ir.Emit) binwire.Held {
+	var held binwire.Held
+	for _, imp := range p.Imports {
+		copyOf := copyFor(imp.Emits, e.Target)
+		i := slices.IndexFunc(pkgs, func(q *ir.Package) bool { return q.Name == imp.Name })
+		if copyOf != nil && i >= 0 {
+			held = tablesOf(held, pkgs[i], copyOf)
+		}
+	}
+	return held
+}
+
+// tablesOf adds to held each table of package q that copy selects, with its keys.
+func tablesOf(held binwire.Held, q *ir.Package, copyOf *ir.Emit) binwire.Held {
+	for _, v := range q.Values {
+		tbl, ok := v.V.(*value.Table)
+		if !ok || v.Type.Kind != types.Table || !selects(copyOf, v.Name) {
+			continue
+		}
+		if held == nil {
+			held = binwire.Held{}
+		}
+		held[q.Name+dot+v.Name] = keysOf(tbl)
+	}
+	return held
+}
+
+// copyFor is the first emit of target t, when it is baked or embedded: a copy that holds its tables' closed ids.
+func copyFor(emits []*ir.Emit, t ir.Target) *ir.Emit {
+	i := slices.IndexFunc(emits, func(e *ir.Emit) bool { return e.Target == t })
+	if i < 0 || emits[i].Mode != ir.ModeBaked && emits[i].Mode != ir.ModeEmbedded {
+		return nil
+	}
+	return emits[i]
+}
+
+// selects reports an emit that writes value name: every value, or the ones it names (EMT-06).
+func selects(e *ir.Emit, name string) bool {
+	return len(e.Values) == 0 || slices.Contains(e.Values, name)
+}
+
+// keysOf are a table's entry keys as their wire text, retired ones included (BINARY.md §6.5).
+func keysOf(t *value.Table) map[string]bool {
+	keys := map[string]bool{}
+	for _, e := range t.Entries {
+		if e.Ident != nil {
+			keys[e.Ident.Key.Text()] = true
+		}
+	}
+	return keys
+}

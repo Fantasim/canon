@@ -72,14 +72,14 @@ func (d *decoder) integer(t *ir.TypeRef) (Node, error) {
 func (d *decoder) intItem(signed bool, lo, hi int64, typ string) (int64, int, error) {
 	if signed {
 		n, at, err := d.cur.svarint()
-		if err == nil && (n < lo || n > hi) {
+		if err == nil && (n < lo || n > hi) && kept(vIntRange) {
 			err = refuseAt(vIntRange, int64(at), typeText(typ))
 		}
 		return n, at, d.afterRange(at, n, err)
 	}
 	u, at, err := d.cur.uvarint()
 	n := toInt64(u)
-	if err == nil && (u > math.MaxInt64 || n < lo || n > hi) {
+	if err == nil && (u > math.MaxInt64 || n < lo || n > hi) && kept(vIntRange) {
 		err = refuseAt(vIntRange, int64(at), typeText(typ))
 	}
 	return n, at, d.afterRange(at, n, err)
@@ -139,7 +139,7 @@ func (d *decoder) enum(t *ir.TypeRef) (Node, error) {
 func (d *decoder) ordinal(count int, variant string, t *ir.TypeRef) (int64, int, error) {
 	u, at, err := d.cur.uvarint()
 	n := toInt64(u)
-	if err == nil && (u > math.MaxInt64 || n >= int64(count)) {
+	if err == nil && (u > math.MaxInt64 || n >= int64(count)) && kept(variant) {
 		err = refuseAt(variant, int64(at), u, typeText(typeName(t)))
 	}
 	return n, at, err

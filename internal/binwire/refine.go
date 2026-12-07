@@ -37,7 +37,7 @@ func inBoundF(b *types.Bound, f float64) bool {
 
 // refine is `value` at at, with the current site and t's refinement, for a value outside it (CODEGEN.md §5.15).
 func (d *decoder) refine(t *ir.TypeRef, at int, ok bool) error {
-	if ok || t.Range == nil {
+	if ok || t.Range == nil || !kept(vValue) {
 		return nil
 	}
 	return refuseAt(vValue, int64(at), d.site.text(), ir.RangeText(t))
@@ -45,7 +45,7 @@ func (d *decoder) refine(t *ir.TypeRef, at int, ok bool) error {
 
 // refineLength is variant (`byteLength`, `elementCount`) at at for a length n outside t's refinement.
 func (d *decoder) refineLength(t *ir.TypeRef, at int, n int64, variant string) error {
-	if inBound(t.Range, n) {
+	if inBound(t.Range, n) || !kept(variant) {
 		return nil
 	}
 	return refuseAt(variant, int64(at), d.site.text(), ir.RangeText(t))

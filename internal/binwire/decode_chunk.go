@@ -33,7 +33,7 @@ func (d *decoder) fnsSection(at int) (int, error) {
 		d.doc.Fns = append(d.doc.Fns, n)
 	}
 	d.level = 0
-	if d.cur.pos != d.cur.end {
+	if d.cur.pos != d.cur.end && kept(vRowLength) {
 		return 0, refuseAt(vRowLength, int64(d.cur.pos), 0)
 	}
 	return int(end) + padLen(int(end%align)), nil
@@ -86,7 +86,7 @@ func (d *decoder) readChunks() error {
 // chunk is chunk c from s to e: its checksum (`chunkChecksum`), its row ends (`rowEnd`), its length (`chunkLength`)
 // and padding, then its rows in order.
 func (d *decoder) chunk(c, s, e int, elem *ir.TypeRef) error {
-	if int64(crc(d.file[s:e])) != d.crcs[c] {
+	if int64(crc(d.file[s:e])) != d.crcs[c] && kept(vChunkChecksum) {
 		return refuseAt(vChunkChecksum, int64(s), int64(c))
 	}
 	m, first := 1, c*ChunkRows
@@ -99,7 +99,7 @@ func (d *decoder) chunk(c, s, e int, elem *ir.TypeRef) error {
 	}
 	body := s + m*u32Bytes
 	last := body + ends[m-1]
-	if e != last+padLen(last) {
+	if e != last+padLen(last) && kept(vChunkLength) {
 		return refuseAt(vChunkLength, int64(last+padLen(last)), int64(c))
 	}
 	if err := d.padding(last, padLen(last)); err != nil {
@@ -118,13 +118,13 @@ func (d *decoder) chunk(c, s, e int, elem *ir.TypeRef) error {
 // rowEnds are a chunk's m row ends: the table within the chunk (`rowEnd` at s), each end at least the previous and
 // within the chunk (`rowEnd` at the entry).
 func (d *decoder) rowEnds(s, e, m, first int) ([]int, error) {
-	if e-s < m*u32Bytes {
+	if e-s < m*u32Bytes && kept(vRowEnd) {
 		return nil, refuseAt(vRowEnd, int64(s), int64(first))
 	}
 	ends, prev := make([]int, m), int64(0)
 	for j := range m {
 		x := u32At(d.file, s+j*u32Bytes)
-		if x < prev || int64(m*u32Bytes)+x > int64(e-s) {
+		if (x < prev || int64(m*u32Bytes)+x > int64(e-s)) && kept(vRowEnd) {
 			return nil, refuseAt(vRowEnd, int64(s+j*u32Bytes), int64(first+j))
 		}
 		ends[j], prev = int(x), x
@@ -149,7 +149,7 @@ func (d *decoder) row(i, start, end int, elem *ir.TypeRef) error {
 	if err != nil {
 		return err
 	}
-	if d.cur.pos != end {
+	if d.cur.pos != end && kept(vRowLength) {
 		return refuseAt(vRowLength, int64(d.cur.pos), int64(i))
 	}
 	d.doc.Rows = append(d.doc.Rows, n)
@@ -160,11 +160,11 @@ func (d *decoder) row(i, start, end int, elem *ir.TypeRef) error {
 func (d *decoder) rowKey(i, start int, n Node) error {
 	switch {
 	case d.kind == KindKeyed:
-		if k, ok := d.fieldKey(n, d.keyAt); !ok || compareKeys(k, d.col.keys[i]) != 0 {
+		if k, ok := d.fieldKey(n, d.keyAt); (!ok || compareKeys(k, d.col.keys[i]) != 0) && kept(vKeyField) {
 			return refuseAt(vKeyField, int64(start), int64(i))
 		}
 	case d.kind == KindTable && d.v.Type.Coded != nil:
-		if k, ok := d.fieldKey(n, d.keyAt); !ok || k.n != d.col.keys[i].n {
+		if k, ok := d.fieldKey(n, d.keyAt); (!ok || k.n != d.col.keys[i].n) && kept(vCodeField) {
 			return refuseAt(vCodeField, int64(start), int64(i))
 		}
 	}

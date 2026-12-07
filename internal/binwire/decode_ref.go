@@ -19,10 +19,10 @@ func (d *decoder) ref(t *ir.TypeRef) (Node, error) {
 		return Node{}, err
 	}
 	if d.selfRef(t) {
-		if !d.hasKey(node) {
+		if !d.hasKey(node) && kept(vNoEntry) {
 			return Node{}, refuseAt(vNoEntry, int64(at), d.site.text(), refKeyWire(t, node))
 		}
-	} else if keys, held := d.heldKeys(t); held && !keys[refKeyWire(t, node)] {
+	} else if keys, held := d.heldKeys(t); held && !keys[refKeyWire(t, node)] && kept(vUnknownValue) {
 		return Node{}, refuseAt(vUnknownValue, int64(at), d.site.text(), refKeyWire(t, node))
 	}
 	return node, nil
@@ -80,7 +80,7 @@ func (d *decoder) codedRef(set *ir.IDSet) (Node, error) {
 		return Node{}, err
 	}
 	i := slices.Index(set.Codes, code)
-	if i < 0 || i >= len(set.Keys) {
+	if (i < 0 || i >= len(set.Keys)) && kept(vUnknownValue) {
 		return Node{}, refuseAt(vUnknownValue, int64(at), d.site.text(), strconv.FormatInt(code, decimalBase))
 	}
 	node := Node{form: formRef, elem: elemCoded, n: code, kids: []Node{{form: formStr, s: set.Keys[i]}}}
@@ -143,7 +143,7 @@ func (d *decoder) union(t *ir.TypeRef) (Node, error) {
 	if err != nil {
 		return Node{}, err
 	}
-	if s, ok := wireText(t.Elem, base); ok && slices.Contains(t.Literals, s) {
+	if s, ok := wireText(t.Elem, base); ok && slices.Contains(t.Literals, s) && kept(vLiteral) {
 		return Node{}, refuseAt(vLiteral, int64(at), typeText(typeName(t)))
 	}
 	return Node{form: formUnion, kids: []Node{base}}, nil
@@ -174,7 +174,7 @@ func (d *decoder) dependent(t *ir.TypeRef) (Node, error) {
 	}
 	u, at, err := d.cur.uvarint()
 	m := toInt64(u)
-	if err == nil && (m >= int64(len(dep.ByMember)) || dep.ByMember[m] < 0 || dep.ByMember[m] >= len(dep.Branches)) {
+	if err == nil && (m >= int64(len(dep.ByMember)) || dep.ByMember[m] < 0 || dep.ByMember[m] >= len(dep.Branches)) && kept(vArm) {
 		err = refuseAt(vArm, int64(at), u, typeText(typeName(t)))
 	}
 	d.noteItem(at, lsTag, m)
@@ -224,7 +224,7 @@ func (d *decoder) fieldPath(args []*ir.Source, i int) ([]string, bool) {
 // armsMatch compares, in encoding order, the tag of each dependent value the record's fields and stored fns hold whose discriminant's path stays inside this record with the member the discriminant holds, `armMismatch` at the tag (BINARY.md §6.3); a path across a ref is not consulted.
 func (d *decoder) armsMatch(c classOf, node Node) error {
 	for _, r := range d.deps {
-		if disc, inside := discOf(c.fields, node, r.path); inside && disc.n != r.m {
+		if disc, inside := discOf(c.fields, node, r.path); inside && disc.n != r.m && kept(vArmMismatch) {
 			return refuseAt(vArmMismatch, int64(r.at), r.where.text(), memberName(r.dep, disc))
 		}
 	}

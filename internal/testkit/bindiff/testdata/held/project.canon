@@ -1,0 +1,12 @@
+/// HeldOf's fixture: a package whose refs name another package's table (BINARY.md §6.3; ADR-0028 §9.4, R23).
+project held {
+  canon: "0.2"
+
+  roots {
+    gen: "out"
+  }
+
+  go_module {
+    gen: "example.com/held"
+  }
+}

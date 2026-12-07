@@ -7,9 +7,17 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// headSizeFailure is BINARY.md §6.1 step 5's refusal of H: in TypeScript mode, an H that is a multiple of 8 and at least 32 but past the bytes given is `headShort` (§6.4), else `headSize`.
-func (d *decoder) headSizeFailure(h int64) *RefusalError {
+// headSizeVariant is BINARY.md §6.1 step 5's refusal of H: in TypeScript mode, an H that is a multiple of 8 and at least 32 but past the bytes given is `headShort` (§6.4), else `headSize`.
+func (d *decoder) headSizeVariant(h int64) string {
 	if d.ts && h%align == 0 && h >= MinHeadBytes {
+		return vHeadShort
+	}
+	return vHeadSize
+}
+
+// headSizeFailure is the refusal headSizeVariant names.
+func (d *decoder) headSizeFailure(h int64) *RefusalError {
+	if d.headSizeVariant(h) == vHeadShort {
 		return refuse(vHeadShort, noOffset, h, d.n)
 	}
 	return refuse(vHeadSize, headSizeAt, h)
@@ -35,9 +43,9 @@ func (d *decoder) trails(last int64) bool {
 func (d *decoder) heldChunk(c, s, e int) error {
 	last := int64(d.ends[len(d.ends)-1])
 	switch {
-	case (d.kind == KindValue || d.kind == KindList) && last > d.n:
+	case (d.kind == KindValue || d.kind == KindList) && last > d.n && kept(vWholeFile):
 		return refuse(vWholeFile, noOffset, last, d.n)
-	case int64(e) <= d.n:
+	case int64(e) <= d.n || !kept(vNotAttached):
 		return nil
 	}
 	return refuse(vNotAttached, noOffset, int64(c), int64(s), int64(e))
@@ -45,7 +53,7 @@ func (d *decoder) heldChunk(c, s, e int) error {
 
 // afterRange is an integer item's failure, its range's (err) first, then, in TypeScript mode, `tsUnsafe` at at for n outside ±(2^53 − 1) where the position read is not a bigint one (BINARY.md §6.3).
 func (d *decoder) afterRange(at int, n int64, err error) error {
-	if err != nil || !d.ts || d.site.big || safe(n) {
+	if err != nil || !d.ts || d.site.big || safe(n) || !kept(vTsUnsafe) {
 		return err
 	}
 	return refuseAt(vTsUnsafe, int64(at), d.site.text())
@@ -53,7 +61,7 @@ func (d *decoder) afterRange(at int, n int64, err error) error {
 
 // unsafeKey is, in TypeScript mode, `tsUnsafe` at the key at off for an integer key or code n of the key column outside ±(2^53 − 1) whose key is not a bigint position, the site the value's name, right after `keyRange` (BINARY.md §6.4).
 func (d *decoder) unsafeKey(off int, n int64) error {
-	if !d.ts || safe(n) || columnBig(&d.v.Type) {
+	if !d.ts || safe(n) || columnBig(&d.v.Type) || !kept(vTsUnsafe) {
 		return nil
 	}
 	return refuseAt(vTsUnsafe, int64(off), d.v.Name)

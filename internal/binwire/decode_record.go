@@ -98,7 +98,7 @@ func (d *decoder) bitArea(plan *Plan) ([]byte, error) {
 		return nil, err
 	}
 	for _, s := range plan.Slots {
-		if s.Presence >= 0 && s.Value >= 0 && !bitAt(area, s.Presence) && bitAt(area, s.Value) {
+		if s.Presence >= 0 && s.Value >= 0 && !bitAt(area, s.Presence) && bitAt(area, s.Value) && kept(vAbsentBit) {
 			return nil, refuseAt(vAbsentBit, int64(at))
 		}
 	}
@@ -173,7 +173,7 @@ func (d *decoder) bitsMask(t *ir.TypeRef) (Node, error) {
 			kids, rest = append(kids, scalar(formEnum, int64(m))), rest&^c
 		}
 	}
-	if mask > maxMask || rest != 0 {
+	if (mask > maxMask || rest != 0) && kept(vBitsMask) {
 		return Node{}, refuseAt(vBitsMask, int64(at))
 	}
 	node := Node{form: formBits, kids: kids}

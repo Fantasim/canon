@@ -1,0 +1,251 @@
+package bindiff
+
+// The file's layout (BINARY.md §3, §5.2-§5.8): the fixed header's fields, the schema, a directory entry, the head's checksum, a bit set's bytes, the widths of the integers.
+const (
+	versionAt   = 8
+	kindAt      = 12
+	flagsAt     = 13
+	reservedAt  = 15
+	headSizeAt  = 16
+	rowCountAt  = 20
+	schemaAt    = 24
+	schemaFirst = 26
+	entryBytes  = 8
+	headTail    = 8
+	align       = 8
+	bitsPerByte = 8
+	u32Bytes    = 4
+	u64Bytes    = 8
+	crcBytes    = 4
+	pair        = 2
+	wordRange   = 1 << 32
+)
+
+// The forms of a key column (BINARY.md §5.5).
+const (
+	keyString keyForm = iota
+	keyWide
+	keyEnum
+)
+
+// keyWidths are the bytes of an integer key and of an enum key.
+var keyWidths = [...]int{keyWide: u64Bytes, keyEnum: u32Bytes}
+
+// The mutator (ADR-0028 §9.6): 1 file in staleOneIn left stale, at most maxFaults faults, a head word among the first headWordsEnd bytes when H is unreadable, a splice of at most maxSplice bytes, at most maxGrow bytes appended.
+const (
+	staleOneIn   = 20
+	maxFaults    = 3
+	headWordsEnd = 64
+	maxSplice    = 3
+	maxGrow      = 16
+	spliceKinds  = 3
+	spliceInsert = 0
+	spliceDelete = 1
+)
+
+// SplitMix64's constants.
+const (
+	mixGamma  = 0x9e3779b97f4a7c15
+	mixMul1   = 0xbf58476d1ce4e5b9
+	mixMul2   = 0x94d049bb133111eb
+	mixShift1 = 30
+	mixShift2 = 27
+	mixShift3 = 31
+)
+
+// interesting are the bytes a reader judges at a boundary: varint ends and continuations, Bool bytes, UTF-8 leads.
+var interesting = []byte{0x00, 0x01, 0x02, 0x7f, 0x80, 0x81, 0xc0, 0xff}
+
+// wordEdit is a change to a head u32: add to it, or set it (set ≥ 0), or set it to the file's length.
+type wordEdit struct {
+	add, set int
+	toLen    bool
+}
+
+// wordEdits are ADR-0028 §9.6's head u32 changes: ±1, ±4, ±8, 0, the maximum, the length.
+var wordEdits = []wordEdit{
+	{add: 1, set: -1},
+	{add: -1, set: -1},
+	{add: 4, set: -1},
+	{add: -4, set: -1},
+	{add: 8, set: -1},
+	{add: -8, set: -1},
+	{set: 0},
+	{set: 0xffffffff},
+	{set: -1, toLen: true},
+}
+
+// rowEndMoves are the rowEnd changes: ±1, ±4.
+var rowEndMoves = []int{1, -1, 4, -4}
+
+// The mutator's operators.
+const (
+	opByte        = "byte"
+	opBit         = "bit"
+	opInteresting = "interesting"
+	opHeadWord    = "headWord"
+	opRowEnd      = "rowEnd"
+	opSplice      = "splice"
+	opTruncate    = "truncate"
+	opGrow        = "grow"
+)
+
+// The directed operators of the head, the sections and the chunks (ADR-0028 §9.2's last column).
+const (
+	opMagic      = "magic"
+	opShort      = "short"
+	opVersion    = "version2"
+	opAppend     = "append"
+	opHeadPlus4  = "headPlus4"
+	opHeadStale  = "headStale"
+	opZeroWord   = "zeroWord"
+	opSchemaZero = "schemaZero"
+	opSchemaBig  = "schemaBig"
+	opAtSign     = "atSign"
+	opHexDigit   = "hexDigit"
+	opKindSwap   = "kindSwap"
+	opFlagBit1   = "flagBit1"
+	opFlagBit0   = "flagBit0"
+	opReserved   = "byte15"
+	opRowCount   = "rowCountBad"
+	opSchemaPad  = "schemaPad"
+	opSectionPad = "sectionPad"
+	opChunkPad   = "chunkPad"
+	opFnsPad     = "fnsPad"
+	opDirFit     = "dirFit"
+	opFnsFit     = "fnsFit"
+	opEndOdd     = "endOdd"
+	opEndBack    = "endBack"
+	opTrailing   = "zeros8"
+	opKeyEndBack = "keyEndBack"
+	opKeyByte    = "keyByte"
+	opKeyBig     = "keyBig"
+	opKeyFree    = "keyFree"
+	opOrderR     = "orderR"
+	opKeyDup     = "keyDup"
+	opOrderSwap  = "orderSwap"
+	opDropRow    = "dropRow"
+	opRetired    = "retiredPastR"
+	opHeadGrow   = "headGrow"
+	opChunkStale = "chunkStale"
+	opRowEndBack = "rowEndBack"
+	opRowEndPast = "rowEndPast"
+	opChunkGrow  = "chunkGrow"
+	opRowGrow    = "rowGrow"
+	opFnsGrow    = "fnsGrow"
+	opDupRow     = "dupRow"
+	opTSHead     = "headPastLength"
+	opTSEnd      = "endPastLength"
+	opKey60      = "key2p60"
+)
+
+// The directed files' values: a magic byte's flip, `#` for the identifier's `@`, the digits of a fingerprint, flag bit
+// 1, H's step, R on a value file, a byte UTF-8 never holds, keys past Int32, past a few members, past 2^53.
+const (
+	magicByte      = 1
+	notMagic       = 0xff
+	schemaSep      = '@'
+	notAtSign      = '#'
+	digitZero      = '0'
+	digitOne       = '1'
+	flagBit1       = 2
+	headSizeStep   = 4
+	valueRowsBad   = 2
+	notUTF8        = 0xff
+	keyPastInt32   = 1 << 31
+	keyPastMembers = 0xffff
+	keyUnsafe      = 1 << 60
+)
+
+// The item operators (BINARY.md §6.3): the first itemBytes bytes of an item set or flipped, the first itemsPerRow items of the first itemRows rows changed, a long string of longString bytes, a record nested deepLevels levels deeper, an integer past 2^53 as the uvarint a svarint of 2^60 is.
+const (
+	itemBytes      = 3
+	itemRows       = 4
+	itemsPerRow    = 48
+	longString     = 64
+	longChar       = "a"
+	deepLevels     = 512
+	maxVarint      = 10
+	varintMore     = 0x80
+	tsUnsafeZigzag = 1 << 61
+	fnsLoc         = -1
+)
+
+// alphabet are the bytes an item's first bytes are set to: small ordinals and tags, a varint's last and continued
+// forms, bytes no UTF-8 holds.
+var alphabet = []byte{0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x7f, 0x80, 0xc0, 0xff}
+
+// varintForms are the varints an item's leading varint is rewritten as: 256 (past UInt8), 1 padded, ten bytes whose
+// tenth is 02, the largest count, 8,193 (one cell past 8,192), 2^31 as a svarint (past Int32).
+var varintForms = [][]byte{
+	{0x80, 0x02},
+	{0x81, 0x00},
+	{0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x02},
+	{0xff, 0xff, 0xff, 0x07},
+	{0x81, 0x40},
+	{0x80, 0x80, 0x80, 0x80, 0x10},
+}
+
+// badFloats are NaN and negative zero, as binary64 and binary32 (BINARY.md §4.1).
+var badFloats = [][]byte{
+	{0, 0, 0, 0, 0, 0, 0xf8, 0x7f}, {0, 0, 0, 0, 0, 0, 0, 0x80}, {0, 0, 0xc0, 0x7f}, {0, 0, 0, 0x80},
+}
+
+// The item operators' names.
+const (
+	opSet    = "set"
+	opVarint = "varint"
+	opInt60  = "int2p60"
+	opString = "string"
+	opFloat  = "float"
+	opFlip   = "flip"
+	opCopy   = "copy"
+	opSwap   = "swap"
+	opDup    = "dup"
+	opDeep   = "deep"
+	opFnsRow = "fns"
+)
+
+// binwire.Listing's lines: `<offset>  <bytes>  <path>: <what>`, the offset in hex; the item kinds the operators read.
+const (
+	lineEnd     = "\n"
+	listSep     = "  "
+	listParts   = 3
+	hexBase     = 16
+	decimalBase = 10
+	intBits     = 64
+	pathSep     = ": "
+	whatKey     = "key"
+	refMark     = "@"
+	strMark     = "s"
+	floatMark   = "f"
+	countMark   = "count "
+	bitArea     = "bit area"
+	bitWord     = "bit"
+	elemOpen    = "["
+	elemClose   = "]"
+	dot         = "."
+	pathSteps   = ".[{"
+)
+
+// Hostile's case names: `<variant>.<operator>`, `tie.<first>.<second>`; tieTries candidates of each variant tried.
+const (
+	tieName  = "tie"
+	tieTries = 8
+)
+
+// The ties (TestFirstErrorOrder's pairs, BINARY.md §6), each `<first> <second>`, and the variants only a TypeScript reader gives (§6.3, §6.4), as ERRORS.md names E8154's variants.
+const (
+	tieText    = "notData length, headChecksum flags, schema kind, rowCount padding, section chunkEnd, absentBit utf8, keyField truncated, value intRange, keyRepeat byteLength, keyRepeat value, chunkLength padding"
+	tsOnlyText = "tsUnsafe headShort wholeFile notAttached"
+	pairSep    = ","
+	pairFields = 2
+)
+
+// The drivers' protocol: `<value> <path>` lines in, `== <path>` blocks out, each `OK` and the dump's lines or `ERR <text>` (ADR-0028 §9.6 Decision 1).
+const (
+	reqSep    = " "
+	blockMark = "== "
+	okMark    = "OK"
+	errMark   = "ERR "
+)

@@ -1,0 +1,20 @@
+/// A table whose closed ids a copy holds when its emit is baked.
+package ids
+
+/// A tag.
+record Tag {
+  /// Its label.
+  label: String
+}
+
+/// The tags.
+let tags: table Tag = {
+  red { label: "Red" }
+  blue { label: "Blue" }
+}
+
+/// A keyed list: no closed id.
+let shades: [Tag] keyed by label = [{ label: "Dark" }]
+
+emit go { out: "@gen/go/ids", package: "ids", mode: baked }
+emit ts { out: "@gen/ts/ids.ts", mode: types }

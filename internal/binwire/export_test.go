@@ -324,3 +324,9 @@ func (w *weigher) fields(t *ir.TypeRef) {
 		}
 	}
 }
+
+// RemoveCheck removes variant's checks from the decoder until restore is called (ADR-0028 §9.6 Decision 4, TestPlantedCheck).
+func RemoveCheck(variant string) (restore func()) {
+	removedCheck.Store(&variant)
+	return func() { removedCheck.Store(nil) }
+}

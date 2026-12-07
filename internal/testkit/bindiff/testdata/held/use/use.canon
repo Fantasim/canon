@@ -1,0 +1,18 @@
+/// A value whose refs name ids' table.
+package use
+
+import ids { tags }
+
+/// A use of a tag.
+record Pick {
+  /// The tag.
+  tag: ref tags
+}
+
+/// The pick.
+let pick: Pick = { tag: red }
+
+emit go { out: "@gen/go/use", package: "use", mode: data }
+emit ts { out: "@gen/ts/use.ts", mode: data }
+emit json { out: "@gen/json/" }
+emit bin { out: "@gen/bin/" }

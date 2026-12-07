@@ -31,7 +31,7 @@ func (d *decoder) lookup(fn *ir.ExportFn) (Node, error) {
 		doms[i] = dom
 	}
 	cells, ok := cellCount(doms)
-	if !ok {
+	if !ok && kept(vCells) {
 		return Node{}, refuseAt(vCells, int64(start))
 	}
 	for i, p := range fn.Params {
@@ -161,7 +161,7 @@ func (d *decoder) domainKey(t *ir.TypeRef, i int) (Node, error) {
 func (d *decoder) sameDomain(t *ir.TypeRef, got readDomain, want []value.Value) error {
 	if t.Kind == types.Int {
 		lo, ok := intLo(want)
-		if !ok || got.lo != lo || got.count != toUint64(int64(len(want))) {
+		if (!ok || got.lo != lo || got.count != toUint64(int64(len(want)))) && kept(vDomain) {
 			return refuseAt(vDomain, int64(got.at), d.site.text())
 		}
 		return nil
@@ -170,11 +170,11 @@ func (d *decoder) sameDomain(t *ir.TypeRef, got readDomain, want []value.Value) 
 		return nil
 	}
 	for i := 1; i < len(got.keys); i++ {
-		if compareKeys(got.keys[i-1], got.keys[i]) >= 0 {
+		if compareKeys(got.keys[i-1], got.keys[i]) >= 0 && kept(vDomainOrder) {
 			return refuseAt(vDomainOrder, int64(got.where[i]), d.site.text())
 		}
 	}
-	if !slices.EqualFunc(got.keys, sortedKeys(t, want), func(a, b keyOf) bool { return compareKeys(a, b) == 0 }) {
+	if !slices.EqualFunc(got.keys, sortedKeys(t, want), func(a, b keyOf) bool { return compareKeys(a, b) == 0 }) && kept(vDomain) {
 		return refuseAt(vDomain, int64(got.at), d.site.text())
 	}
 	return nil

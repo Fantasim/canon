@@ -1,6 +1,8 @@
 package binwire
 
 import (
+	"sync/atomic"
+
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -92,6 +94,15 @@ var variantTexts = map[string]textFn{
 	vByteLength: text3(diag.E8154.TextByteLength), vElementCount: text3(diag.E8154.TextElementCount),
 	vTsUnsafe: text2(diag.E8154.TextTsUnsafe), vNotAttached: text3(diag.E8154.TextNotAttached),
 	vHeadShort: text2(diag.E8154.TextHeadShort), vWholeFile: text2(diag.E8154.TextWholeFile),
+}
+
+// removedCheck is the variant whose checks a test removed (RemoveCheck; ADR-0028 §9.6 Decision 4, TestPlantedCheck), nil for none.
+var removedCheck atomic.Pointer[string]
+
+// kept reports variant's checks in force, all but those a test removed: each refusing guard consults it once its own condition holds, never on the path that accepts.
+func kept(variant string) bool {
+	r := removedCheck.Load()
+	return r == nil || *r != variant
 }
 
 // refuse is the refusal of variant at offset with its arguments after `file`.

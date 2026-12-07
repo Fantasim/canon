@@ -40,7 +40,7 @@ func (d *decoder) fnsAfter(at int, err error) (int, error) {
 
 // fit is `section` naming the section at at, of size bytes, when it ends past H − 8 (§6.1 step 12).
 func (d *decoder) fit(at int, size int64, k diag.Kind) error {
-	if int64(at)+size > int64(d.h-headTail) {
+	if int64(at)+size > int64(d.h-headTail) && kept(vSection) {
 		return refuseAt(vSection, int64(at), k)
 	}
 	return nil
@@ -59,13 +59,13 @@ func (d *decoder) directory(at int) (int, error) {
 	prev := int64(d.h)
 	for i := range c {
 		e, entry := u32At(d.file, at+i*dirEntry), at+i*dirEntry
-		if e <= prev || e%align != 0 || e > d.endLimit() {
+		if (e <= prev || e%align != 0 || e > d.endLimit()) && kept(vChunkEnd) {
 			return 0, refuseAt(vChunkEnd, int64(entry), int64(i))
 		}
 		d.ends[i], d.crcs[i], prev = int(e), u32At(d.file, entry+u32Bytes), e
 		d.note(entry, dirEntry, lsDirectory)
 	}
-	if d.trails(prev) {
+	if d.trails(prev) && kept(vTrailing) {
 		return 0, refuseAt(vTrailing, prev)
 	}
 	return at + c*dirEntry, nil
@@ -197,10 +197,10 @@ func (d *decoder) stringKeys(at int) (int, error) {
 	base, prev := at+d.r*u32Bytes, 0
 	for i := range d.r {
 		end := int(u32At(d.file, at+i*u32Bytes))
-		if end < prev || base+end > d.h-headTail {
+		if (end < prev || base+end > d.h-headTail) && kept(vKeyEnd) {
 			return 0, refuseAt(vKeyEnd, int64(at+i*u32Bytes), int64(i))
 		}
-		if !utf8.Valid(d.file[base+prev : base+end]) {
+		if !utf8.Valid(d.file[base+prev:base+end]) && kept(vKeyText) {
 			return 0, refuseAt(vKeyText, int64(base+prev), int64(i))
 		}
 		d.col.keys[i] = keyOf{form: keyString, s: string(d.file[base+prev : base+end])}
@@ -225,13 +225,13 @@ func (d *decoder) intKeys(at int, spec columnSpec) (int, error) {
 	for i := range d.r {
 		off := at + i*u64Bytes
 		x := asInt64(binary.LittleEndian.Uint64(d.file[off:]))
-		if x < spec.lo || x > spec.hi {
+		if (x < spec.lo || x > spec.hi) && kept(vKeyRange) {
 			return 0, refuseAt(vKeyRange, int64(off), int64(i))
 		}
 		if err := d.unsafeKey(off, x); err != nil {
 			return 0, err
 		}
-		if spec.coded != nil && !slices.Contains(spec.coded.Codes, x) {
+		if spec.coded != nil && !slices.Contains(spec.coded.Codes, x) && kept(vKeyCode) {
 			return 0, refuseAt(vKeyCode, int64(off), int64(i), strconv.FormatInt(x, decimalBase))
 		}
 		d.col.keys[i] = keyOf{form: keyInt, n: x}
@@ -250,7 +250,7 @@ func (d *decoder) enumKeys(at int, spec columnSpec) (int, error) {
 	for i := range d.r {
 		off := at + i*u32Bytes
 		x := u32At(d.file, off)
-		if x >= spec.members {
+		if x >= spec.members && kept(vKeyRange) {
 			return 0, refuseAt(vKeyRange, int64(off), int64(i))
 		}
 		d.col.keys[i] = keyOf{form: keyEnum, n: x}
@@ -270,7 +270,7 @@ func (d *decoder) orderSection(at int) (int, error) {
 	for i := range d.r {
 		off := at + i*u32Bytes
 		e := u32At(d.file, off)
-		if e >= int64(d.r) || bitAt(seen, int(e)) {
+		if (e >= int64(d.r) || bitAt(seen, int(e))) && kept(vOrder) {
 			return 0, refuseAt(vOrder, int64(off))
 		}
 		seen[e/bitsPerByte] |= 1 << (e % bitsPerByte)
@@ -294,9 +294,9 @@ func (d *decoder) sorted(i, off int) error {
 	}
 	a, b := d.order[i-1], d.order[i]
 	switch c := compareKeys(d.col.keys[a], d.col.keys[b]); {
-	case c == 0:
+	case c == 0 && kept(vKeyTwice):
 		return refuseAt(vKeyTwice, int64(off), int64(a), int64(b))
-	case c > 0:
+	case c > 0 && kept(vKeySort):
 		return refuseAt(vKeySort, int64(off))
 	}
 	return nil
@@ -304,7 +304,7 @@ func (d *decoder) sorted(i, off int) error {
 
 // everyMember is `noRow` naming the first member of set, in code order, with no row, when R is not its member count.
 func (d *decoder) everyMember(set *ir.IDSet) error {
-	if d.r == len(set.Codes) {
+	if d.r == len(set.Codes) || !kept(vNoRow) {
 		return nil
 	}
 	byCode := identity(len(set.Codes))
@@ -327,7 +327,7 @@ func (d *decoder) retired(at int) (int, error) {
 		return 0, err
 	}
 	bits := d.file[at : at+n]
-	if !spareClear(bits, d.r) {
+	if !spareClear(bits, d.r) && kept(vBitSet) {
 		return 0, refuseAt(vBitSet, int64(at))
 	}
 	d.doc.Retired = make([]bool, d.r)
