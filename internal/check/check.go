@@ -115,7 +115,7 @@ type checker struct {
 	boundSpans   map[*types.Bound]boundAt // where each bound is written, for E3204
 	wheres       []whereJob
 	unions       []unionJob
-	optionals    []optionalJob
+	optionals    []*optionalJob
 	records      int                         // records and variants being completed, innermost last
 	funcDepth    map[*object]int             // records being completed when a type function began
 	syntaxHeld   map[syntax.Node]bool        // declarations holding a syntax error (DECISIONS 214)
@@ -147,6 +147,8 @@ type checker struct {
 	journal     *journal       // a session's record of its findings and folds, nil for Check (IMPLEMENTATION-PLAN §7.6)
 	inputs      []*syntax.File // a session's input files, each swapped one replaced: its fallback bags' index
 	override    *origin        // the origin of the findings a regenerable pass reports, instead of their declaration
+
+	waiting map[*types.OptionalType]*optionalJob
 
 	unsureState
 }
@@ -183,6 +185,7 @@ func newChecker(ctx context.Context, proj *project.Project, bags Bags, fold Fold
 		typeFuncs:    map[*object]*types.TypeFunc{},
 		fnParams:     map[*object][]*object{},
 		fieldJobs:    map[*types.Field]func(){},
+		waiting:      map[*types.OptionalType]*optionalJob{},
 		initDone:     map[*object]bool{},
 		boundSpans:   map[*types.Bound]boundAt{},
 		syntaxHeld:   map[syntax.Node]bool{},

@@ -1149,7 +1149,7 @@ required field whose values include `none` (it must be written; DECISIONS 685), 
 (an arm counts as optional through the applications it makes): `none` would have two encodings (BINARY.md §8).
 The way out is a required position over arms that are all optional, `v: M(o) = none`. An optional
 position so refused recovers as an error, so its reads add no finding (§1); one over a type function
-broken by `E3021` is not judged.
+with a branch in error (broken by `E3021`, or an unknown type) is not judged.
 A `DepUnion` supports only:
 
 - `==` and `!=` with the same `DepUnion` or with `none`, and flow narrowing on `!= none`;
