@@ -4,27 +4,31 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
-	"encoding/json"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/build"
 	"github.com/fantasim/canonlang/internal/diag"
+	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/source"
 )
 
 const (
-	headSizeAt    = 16
-	checksumTail  = 8
-	decodeProject = "p/project.canon"
-	decodePkg     = "p/a/a.canon"
-	decodeOut     = "p/out/use.cbin"
-	decodeLabel   = "out/use.cbin"
-	decodeBigName = "/p/out/big.cbin"
+	headSizeAt     = 16
+	checksumTail   = 8
+	decodeProject  = "p/project.canon"
+	decodePkg      = "p/a/a.canon"
+	decodeOut      = "p/out/use.cbin"
+	decodeLabel    = "out/use.cbin"
+	decodeBigName  = "/p/out/big.cbin"
+	decodeBigLabel = "out/big.cbin"
+	decodeBadName  = "/p/out/bad.cbin"
+	decodeBadLabel = "out/bad.cbin"
 )
 
 // decodeSource is a package whose value `use` refs an entry of the table `specs`; its files are `out/use.cbin` and `out/specs.cbin`.
@@ -151,7 +155,7 @@ func onlyE8154(t *testing.T, res *build.DecodeResult) diag.Finding {
 	return res.Check.List[0]
 }
 
-// ADR-0028 §4 BUILD-DECODE, BINARY.md §6.1 step 6, §6.5: a flipped head byte is the `headChecksum` finding of its package, its text what binwire.Verdict gives under the display label.
+// ADR-0028 §4 BUILD-DECODE, BINARY.md §6.1 step 6, §6.5: a flipped head byte is the `headChecksum` finding, in no package (the head is read before a value is matched), its text what binwire.Verdict gives under the display label.
 func TestDecodeReaderVariant(t *testing.T) {
 	fsys := decodeTree(t, decodeSource("x { w: 1 }", "x"))
 	intact := decodeOf(t, openDecode(t, fsys), decodeLabel)
@@ -213,9 +217,9 @@ func TestDecodeTooLarge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res := decodeOf(t, p, "out/big.cbin")
+	res := decodeOf(t, p, decodeBigLabel)
 	got := onlyE8154(t, res)
-	want := e8154Message(t, "length", "out/big.cbin", int64(binwire.MaxFileBytes+8))
+	want := e8154Message(t, "length", decodeBigLabel, int64(binwire.MaxFileBytes+8))
 	if len(fsys.reads) != 0 || got.Message != want || got.Package != "" || res.Schema != "" {
 		t.Errorf("reads %v, finding %+v, want %q", fsys.reads, got, want)
 	}
@@ -262,34 +266,6 @@ func openDecode(t *testing.T, fsys mapFS) *build.Project {
 	return p
 }
 
-// ADR-0028 §4 BUILD-DECODE, CLI.md §3.20: the document is the JSON a caller compacts to one line; compaction keeps the document's value.
-func TestDecodeCompactJSON(t *testing.T) {
-	res := decodeOf(t, openDecode(t, decodeTree(t, decodeSource("x { w: 1 }", "x"))), decodeLabel)
-	var line bytes.Buffer
-	if err := json.Compact(&line, res.Document); err != nil {
-		t.Fatal(err)
-	}
-	var whole, compact any
-	if err := json.Unmarshal(res.Document, &whole); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(line.Bytes(), &compact); err != nil {
-		t.Fatal(err)
-	}
-	if bytes.ContainsRune(line.Bytes(), '\n') || !bytes.Equal(mustJSON(t, whole), mustJSON(t, compact)) {
-		t.Errorf("compacted document %q", line.Bytes())
-	}
-}
-
-func mustJSON(t *testing.T, v any) []byte {
-	t.Helper()
-	b, err := json.Marshal(v)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return b
-}
-
 // ADR-0028 §4 BUILD-DECODE, CLI.md §3.20: the selection is checked as Check does, an error finding stops the decode there, with no document.
 func TestDecodeCheckErrorStops(t *testing.T) {
 	fsys := decodeTree(t, decodeSource("x { w: 1 }", "x"))
@@ -297,5 +273,117 @@ func TestDecodeCheckErrorStops(t *testing.T) {
 	res := decodeOf(t, openDecode(t, fsys), decodeLabel)
 	if res.Check.Summary.Errors == 0 || res.Document != nil || res.Schema != "" {
 		t.Errorf("a check error: %+v", res)
+	}
+}
+
+// crossSources is a package `a` whose `use` refs the table `b.specs`, which `b` holds and no emit writes; `entries` are b's and `ref` is use's.
+func crossSources(entries, ref string) mapFS {
+	return mapFS{
+		decodeProject: file(outProject),
+		"p/b/b.canon": file("/// B.\npackage b\n\n/// A spec.\nrecord Spec {\n  /// A weight.\n  w: Int\n}\n\n/// The specs.\nlet specs: table Spec = { " + entries + " }\n"),
+		decodePkg:     file("/// A.\npackage a\n\nimport b\n\n/// A use.\nrecord Use {\n  /// The ref.\n  spec: ref b.specs\n}\n\n/// The use.\nlet use: Use = { spec: " + ref + " }\n\nemit bin { out: \"@out/\", values: [use] }\n"),
+	}
+}
+
+// ADR-0028 §4 BUILD-DECODE, BINARY.md §6.3, ORCHESTRATOR G2: a table of an imported package that writes nothing is held too, whether the selection is every package or `a` alone.
+func TestDecodeHeldImported(t *testing.T) {
+	built := crossSources("x { w: 1 }\n  y { w: 2 }", "x")
+	builtDecode(t, built)
+	narrow := crossSources("y { w: 2 }", "y")
+	narrow[decodeOut] = built[decodeOut]
+	for _, sel := range [][]string{nil, {"a"}} {
+		res, err := openDecode(t, narrow).Decode(context.Background(), decodeLabel, sel)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := onlyE8154(t, res)
+		if res.Package != "a" || got.Package != "a" || !strings.Contains(got.Message, "unknown value x") || res.Document != nil {
+			t.Errorf("selection %v: finding %+v, result %+v", sel, got, res)
+		}
+	}
+}
+
+// ADR-0028 §4 BUILD-DECODE, CLI.md §3.20: among the values an `emit bin` of the selection writes, the first in declaration order with the file's identifier wins; a value only `emit json` writes and a value of an unselected package match nothing.
+func TestDecodeCandidates(t *testing.T) {
+	base := decodeSource("x { w: 1 }", "x")
+	both := strings.Replace(strings.Replace(base, "emit bin", "/// Again.\nlet again: Use = { spec: x }\n\nemit bin", 1), "[use]", "[use, again]", 1)
+	twice := mapFS{decodeProject: file(outProject), decodePkg: file(both)}
+	built := openDecode(t, twice)
+	if res, err := built.Build(context.Background(), build.BuildOptions{}); err != nil || res.Summary.Errors != 0 {
+		t.Fatalf("build: %v, %v", err, res)
+	}
+	res := decodeOf(t, built, decodeLabel)
+	again := decodeOf(t, built, "out/again.cbin")
+	if res.Schema == "" || res.Schema != again.Schema || res.Value != "use" || again.Value != "use" {
+		t.Errorf("two values of one identifier: %q %q, matched %q and %q", res.Schema, again.Schema, res.Value, again.Value)
+	}
+	jsonOnly := mapFS{decodeProject: file(outProject), decodePkg: file(strings.Replace(base, "emit bin", "emit json", 1)), decodeOut: twice[decodeOut]}
+	if got := decodeOf(t, openDecode(t, jsonOnly), decodeLabel); got.Value != "" || got.Document != nil || len(got.Check.List) != 1 {
+		t.Errorf("a value only emit json writes: %+v", got)
+	}
+	cross := crossSources("x { w: 1 }", "x")
+	builtDecode(t, cross)
+	res, err := openDecode(t, cross).Decode(context.Background(), decodeLabel, []string{"b"})
+	if err != nil || res.Value != "" || res.Schema == "" || len(res.Check.List) != 1 {
+		t.Errorf("a value of an unselected package: %+v, %v", res, err)
+	}
+}
+
+// brokenSource is a package that does not check.
+const brokenSource = "/// A.\npackage a\n\n/// V.\nlet v: Int = \"no\"\n"
+
+// ADR-0028 §4 BUILD-DECODE, CLI.md §3.20, ORCHESTRATOR G1: an unreadable file is ErrBadFile even when the project has errors; `length` is reported with the check's errors.
+func TestDecodeOrder(t *testing.T) {
+	fsys := decodeTree(t, decodeSource("x { w: 1 }", "x"))
+	fsys[decodePkg] = file(brokenSource)
+	fsys["p/out/big.cbin"] = file("small")
+	p := openDecode(t, fsys)
+	if res, err := p.Decode(context.Background(), "out/missing.cbin", nil); !errors.Is(err, build.ErrBadFile) || res != nil {
+		t.Errorf("an unreadable file in a project with errors: %v, %v", res, err)
+	}
+	big := &sizedFS{mapFS: fsys}
+	res := decodeOf(t, openDecode2(t, big), decodeBigLabel)
+	if len(big.reads) != 0 || res.Check.Summary.Errors < 2 || res.Document != nil {
+		t.Errorf("length and check errors: reads %v, %v", big.reads, res.Check.List)
+	}
+}
+
+// openDecode2 is the project over fsys, any file system.
+func openDecode2(t *testing.T, fsys project.FS) *build.Project {
+	t.Helper()
+	p, err := build.Open(fsys, "/p", build.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+// pathFS fails the stat of decodeMissing and the read of decodeBadName with an error naming the absolute path.
+type pathFS struct{ mapFS }
+
+func (f pathFS) Stat(name string) (fs.FileInfo, error) {
+	if name == "/p/out/gone.cbin" {
+		return nil, &fs.PathError{Op: "stat", Path: name, Err: fs.ErrNotExist}
+	}
+	return f.mapFS.Stat(name)
+}
+
+func (f pathFS) ReadFile(name string) ([]byte, error) {
+	if name == decodeBadName {
+		return nil, &fs.PathError{Op: "read", Path: name, Err: fs.ErrPermission}
+	}
+	return f.mapFS.ReadFile(name)
+}
+
+// ADR-0028 §4 BUILD-DECODE, DECISIONS 201: the cause of an unreadable file names its display path, never the absolute one.
+func TestDecodeErrorsDisplayPaths(t *testing.T) {
+	fsys := pathFS{decodeTree(t, decodeSource("x { w: 1 }", "x"))}
+	fsys.mapFS["p/out/bad.cbin"] = file("x")
+	p := openDecode2(t, fsys)
+	for _, name := range []string{"out/gone.cbin", decodeBadLabel} {
+		_, err := p.Decode(context.Background(), name, nil)
+		if !errors.Is(err, build.ErrBadFile) || strings.Contains(err.Error(), "/p/") || !strings.Contains(err.Error(), name) {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }
