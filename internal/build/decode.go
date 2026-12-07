@@ -24,7 +24,7 @@ type DecodeResult struct {
 	IRValue  *ir.Value   // the matched value, for the golden harness; nil when unmatched
 }
 
-// Decode is `canon decode` (CLI.md §3.20, BINARY.md §6.1, §6.5; ADR-0028 §4 BUILD-DECODE): the file's size is taken first and a file that cannot be stat'ed or read is ErrBadFile, before any check; one past binwire.MaxFileBytes is `E8154` `length` and is not read; the selection is checked as Check does, an error finding stopping there (the `length` finding with it); the identifier is matched among the values an `emit bin` of the selected packages writes, in package then declaration order (`noValue` for none); then one binwire decode holding every table of the checked packages, its keys. A refusal is the `E8154` finding of its binwire variant, its file the display label.
+// Decode is `canon decode` (CLI.md §3.20, BINARY.md §6.1, §6.5; ADR-0028 §4 BUILD-DECODE): the file's size is taken first and a file that cannot be stat'ed or read is ErrBadFile, before any check; one past binwire.MaxFileBytes is `E8154` `length` and is not read; the selection is checked as Check does, an error finding stopping there (the `length` finding with it); the identifier is matched among the values an `emit bin` of the selected packages writes, in package then declaration order (`noValue` for none); then one binwire decode holding the non-coded tables the value's refs, and the package functions' when it carries them, can name, with their keys. A refusal is the `E8154` finding of its binwire variant, its file the display label.
 func (p *Project) Decode(ctx context.Context, file string, selectors []string) (*DecodeResult, error) {
 	abs, size, err := p.statFile(file)
 	if err != nil {
@@ -52,7 +52,10 @@ func (p *Project) Decode(ctx context.Context, file string, selectors []string) (
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	return d.res, d.decode(ctx, data)
+	if err := d.decode(ctx, data); err != nil {
+		return nil, err
+	}
+	return d.res, nil
 }
 
 // readFile is the bytes of the file at abs, a failure ErrBadFile naming file.
