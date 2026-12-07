@@ -8,12 +8,8 @@ import (
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/binwire"
-	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/diag"
-	"github.com/fantasim/canonlang/internal/eval"
 	"github.com/fantasim/canonlang/internal/ir"
-	"github.com/fantasim/canonlang/internal/types"
-	"github.com/fantasim/canonlang/internal/value"
 )
 
 // DecodeResult is what Decode found: the check's findings, E8154 among them when the file does not decode; the file's display label; the identifier it names, "" when it has none; the matched value and its package, "" and nil when none; and the document, nil when the check has an error or the file does not decode (CLI.md §3.20, ADR-0028 API.md §13.3).
@@ -119,7 +115,7 @@ func (d *decoding) decode(ctx context.Context, data []byte) error {
 		return d.finding(variantNoValue, d.res.File, schema)
 	}
 	d.res.IRPkg, d.res.IRValue, d.res.Package, d.res.Value = p, v, p.Name, v.Name
-	held, err := d.held(ctx)
+	held, err := d.held(ctx, p, v)
 	if err != nil {
 		return err
 	}
@@ -166,35 +162,6 @@ func binWritten(p *ir.Package) (map[*ir.Value]bool, error) {
 		}
 	}
 	return written, nil
-}
-
-// held is every table let of every package the analysis loaded, the selection and its imports, with its entry keys' wire text (BINARY.md §6.3, ADR-0028 adjudications R23, R30). A public coded table is held too: its refs are read by code and their keys are the table's own, so holding it refuses nothing the code did not.
-func (d *decoding) held(ctx context.Context) (binwire.Held, error) {
-	held := binwire.Held{}
-	for _, cp := range d.a.Program().Packages {
-		for _, o := range cp.Decls {
-			if o.Kind() != check.ObjLet || o.Type() == nil || o.Type().Base().Kind() != types.Table {
-				continue
-			}
-			if err := ctx.Err(); err != nil {
-				return nil, err
-			}
-			v, ok := d.a.Loaded(ctx, eval.Root{Pkg: cp.Path, Name: o.Name()})
-			if table, isTable := v.(*value.Table); ok && isTable {
-				held[cp.Path+qnameSep+o.Name()] = entryKeys(table)
-			}
-		}
-	}
-	return held, nil
-}
-
-// entryKeys is the keys of table's entries.
-func entryKeys(table *value.Table) map[string]bool {
-	keys := make(map[string]bool, len(table.Entries))
-	for _, e := range table.Entries {
-		keys[e.Ident.Key.Text()] = true
-	}
-	return keys
 }
 
 // refusal reports err, a binwire refusal, as its E8154 finding; any other error is internal.

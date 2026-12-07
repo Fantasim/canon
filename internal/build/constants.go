@@ -130,6 +130,7 @@ const (
 	fmtBinLimit     = "unknown binary limit %d"
 	fmtDecodeFile   = "%w: %s: %w"
 	fmtDecodeValue  = "package %s, value %s: %w"
+	fmtHeldTarget   = "a ref names %s.%s, which no analysed package declares"
 	fmtUnknownLimit = "a vector cut short by an unknown limit %d"
 	// fmtDisplayCause and fmtDisplayOpCause name a write's display path in place of the absolute one a *fs.PathError carries, the op kept when there is one (DECISIONS 201).
 	fmtDisplayCause   = "%s: %w"

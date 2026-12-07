@@ -341,6 +341,10 @@ func TestDecodeOrder(t *testing.T) {
 	if res, err := p.Decode(context.Background(), "out/missing.cbin", nil); !errors.Is(err, build.ErrBadFile) || res != nil {
 		t.Errorf("an unreadable file in a project with errors: %v, %v", res, err)
 	}
+	fsys["p/out/bad.cbin"] = file("x")
+	if res, err := openDecode2(t, pathFS{fsys}).Decode(context.Background(), decodeBadLabel, nil); !errors.Is(err, build.ErrBadFile) || res != nil {
+		t.Errorf("a file that stats and does not read, in a project with errors: %v, %v", res, err)
+	}
 	big := &sizedFS{mapFS: fsys}
 	res := decodeOf(t, openDecode2(t, big), decodeBigLabel)
 	if len(big.reads) != 0 || res.Check.Summary.Errors < 2 || res.Document != nil {
@@ -358,7 +362,7 @@ func openDecode2(t *testing.T, fsys project.FS) *build.Project {
 	return p
 }
 
-// pathFS fails the stat of decodeMissing and the read of decodeBadName with an error naming the absolute path.
+// pathFS fails the stat of out/gone.cbin and the read of decodeBadName with an error naming the absolute path.
 type pathFS struct{ mapFS }
 
 func (f pathFS) Stat(name string) (fs.FileInfo, error) {
