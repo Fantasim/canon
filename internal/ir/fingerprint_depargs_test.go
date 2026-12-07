@@ -88,7 +88,7 @@ let flagged: Flagged = { flag: true, v: 1 }
 emit json { out: "out/" }
 `
 
-// FINGERPRINT.md §3, §4.2, §4.4, §5 (DECISIONS 682): a dependent application writes every argument it gives, in parameter order, then after `;` its scrutinee as a source of the function's own parameters and its arms, where `param<i>` is the function's parameter i; so F(e, i) and F(e, e) under two dependent maps, and F(a, b) and F(a, a) in a record, differ in text and hash; renaming the binders and the function's parameters keeps the hash; a one-parameter application writes its one argument (`alone`, `flagged`).
+// FINGERPRINT.md §3, §4.2, §4.4, §5 (DECISIONS 682, 683): a dependent application writes every argument it gives, in parameter order, then after `;` its scrutinee as a source of the function's own parameters and its arms, where `param<i>` is the function's parameter i; so F(e, i) and F(e, e) under two dependent maps, and F(a, b) and F(a, a) in a record, differ in text and hash; renaming the binders and the function's parameters keeps the hash; a one-parameter application writes its one argument (`alone`, `flagged`).
 func TestFingerprintDependentArgs(t *testing.T) {
 	vs := sourceValues(t, depArgsSource, "fei", "fee", "renamed", "swapped", "alone", "rab", "raa", "flagged")
 	inner := `dep(param1;param0["k"],"one"=Int,"two"=String)`
