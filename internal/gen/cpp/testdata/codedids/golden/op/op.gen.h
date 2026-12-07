@@ -9,6 +9,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 
 #include <nlohmann/json_fwd.hpp>
 
@@ -16,13 +17,40 @@
 
 namespace cd::op {
 
+/// What a tier's parameter holds.
+enum class Shape : uint8_t {
+    count,
+    word,
+};
+
+inline constexpr std::array<Shape, 2> kShapeMembers = {Shape::count, Shape::word};
+inline constexpr std::array<Shape, 2> kShapeLiveMembers = {Shape::count, Shape::word};
+
+std::string_view ToName(Shape v);
+std::string_view ToWire(Shape v);
+bool IsRetired(Shape v);
+std::optional<Shape> ShapeFromWire(std::string_view wire);
+
+/// nlohmann/json would write the position: write ToWire(v), read ShapeFromWire(s).
+template <typename J> void to_json(J&, Shape) = delete;
+template <typename J> void from_json(const J&, Shape&) = delete;
+
+enum class ParamBranch : uint8_t {
+    count,
+    word,
+};
+
+/// nlohmann/json would write the position: store the discriminant.
+template <typename J> void to_json(J&, ParamBranch) = delete;
+template <typename J> void from_json(const J&, ParamBranch&) = delete;
+
 class TierId {
 public:
     TierId() = default;
     explicit TierId(std::string wire) : wire_(std::move(wire)) {}
 
-    static const TierId gold;
     static const TierId silver;
+    static const TierId gold;
 
     friend bool operator==(const TierId& a, const TierId& b) noexcept { return a.wire_ == b.wire_; }
     friend bool operator!=(const TierId& a, const TierId& b) noexcept { return a.wire_ != b.wire_; }
@@ -33,11 +61,11 @@ private:
     std::string wire_;
 };
 
-inline const TierId TierId::gold{"gold"};
 inline const TierId TierId::silver{"silver"};
+inline const TierId TierId::gold{"gold"};
 
-inline const std::array<TierId, 2> kTierIdMembers = {TierId::gold, TierId::silver};
-inline const std::array<TierId, 2> kTierIdLiveMembers = {TierId::gold, TierId::silver};
+inline const std::array<TierId, 2> kTierIdMembers = {TierId::silver, TierId::gold};
+inline const std::array<TierId, 2> kTierIdLiveMembers = {TierId::silver, TierId::gold};
 
 inline std::string_view ToWire(const TierId& v) noexcept { return v.wire_; }
 
@@ -48,15 +76,34 @@ std::optional<TierId> TierIdFromWire(std::string_view wire);
 std::optional<uint8_t> ToCode(const TierId& v);
 std::optional<TierId> TierIdFromCode(uint8_t code);
 
+class Param;
 class Tier;
 class Pick;
+class Bet;
 
 namespace detail {
 struct OpAccess;
 struct OpMake;
+bool DecodeParam(const nlohmann::json& v, std::string_view key, ::cd::op::Shape disc, canon::json::Decoder& dec, ::cd::op::Param& out);
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Tier& out);
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Pick& out);
+bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Bet& out);
 }  // namespace detail
+
+/// A parameter, by shape.
+class Param {
+public:
+    ParamBranch GetBranch() const { return static_cast<ParamBranch>(value_.index()); }
+    std::optional<int64_t> AsCount() const { const auto* p = std::get_if<0>(&value_); return p ? std::optional<int64_t>(*p) : std::nullopt; }
+    const std::string* AsWord() const { return std::get_if<1>(&value_); }
+
+private:
+    friend struct detail::OpAccess;
+    friend struct detail::OpMake;
+    friend bool detail::DecodeParam(const nlohmann::json&, std::string_view, ::cd::op::Shape, canon::json::Decoder&, ::cd::op::Param&);
+
+    std::variant<int64_t, std::string> value_;
+};
 
 /// A tier.
 class Tier {
@@ -66,6 +113,8 @@ public:
     static std::optional<Tier> Parse(std::string_view text, std::string& error);
     /// Its code.
     uint8_t GetCode() const { return code_; }
+    /// Its parameter's shape.
+    Shape GetShape() const { return shape_; }
 
 private:
     friend struct detail::OpAccess;
@@ -73,6 +122,7 @@ private:
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Tier&);
 
     uint8_t code_ = 0;
+    Shape shape_{};
 };
 
 /// A pick.
@@ -92,17 +142,57 @@ private:
     TierId tier_;
 };
 
+/// A pick with a parameter, by its tier's shape.
+class Bet {
+public:
+    static std::optional<Bet> Decode(const nlohmann::json& v, std::string& error);
+    static std::optional<Bet> Decode(const nlohmann::ordered_json& v, std::string& error);
+    static std::optional<Bet> Parse(std::string_view text, std::string& error);
+    /// Its tier.
+    TierId GetTierKey() const { return tier_; }
+    /// Its parameter.
+    const Param& GetParam() const { return param_; }
+
+private:
+    friend struct detail::OpAccess;
+    friend struct detail::OpMake;
+    friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Bet&);
+
+    TierId tier_;
+    Param param_;
+};
+
 namespace detail {
 struct OpMake {
-    static ::cd::op::Tier Tier(uint8_t code_) {
+    static ::cd::op::Param Param_Count(int64_t value_) {
+        ::cd::op::Param out;
+        out.value_.emplace<0>(std::move(value_));
+        return out;
+    }
+
+    static ::cd::op::Param Param_Word(std::string value_) {
+        ::cd::op::Param out;
+        out.value_.emplace<1>(std::move(value_));
+        return out;
+    }
+
+    static ::cd::op::Tier Tier(uint8_t code_, ::cd::op::Shape shape_) {
         ::cd::op::Tier out;
         out.code_ = std::move(code_);
+        out.shape_ = std::move(shape_);
         return out;
     }
 
     static ::cd::op::Pick Pick(::cd::op::TierId tier_) {
         ::cd::op::Pick out;
         out.tier_ = std::move(tier_);
+        return out;
+    }
+
+    static ::cd::op::Bet Bet(::cd::op::TierId tier_, ::cd::op::Param param_) {
+        ::cd::op::Bet out;
+        out.tier_ = std::move(tier_);
+        out.param_ = std::move(param_);
         return out;
     }
 };

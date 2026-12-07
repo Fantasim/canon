@@ -66,12 +66,11 @@ func (g *gen) codedFindByDef(s containerSpec) {
 	g.c.printf(findByCodeText, sig, s.id, g.pl.EnumHelpers(s.id).FromCode)
 }
 
-// codedRowRead reads a loaded coded table's row: its $id through <Id>FromWire, a key the id lacks refused with `unknown value <key>`, then the row, whose code field must be its id's code (CODEGEN.md §5.3; owed 69: until the binary reader replaces this loader).
+// codedRowRead reads a loaded coded table's row: its $id and $retired, then the row, then its $id through <Id>FromWire, a key the id lacks refused with `unknown value <key>`, then its code field, which must be its id's code, in the order of Go's and TypeScript's loaders (CODEGEN.md §5.3; owed 69: until the binary reader replaces this loader).
 func (g *gen) codedRowRead(s containerSpec, rec *ir.Record, decode string) {
-	h := g.pl.EnumHelpers(s.id)
-	g.c.printf(entryReadCodedText, h.FromWire)
+	g.c.write(entryReadCodedText)
 	code := g.entryField(rec, s.code)
-	g.c.printf(rowDecodeCodedText, decode, idMember, code, g.storage(s.code.Type), quote(wireName(s.code)))
+	g.c.printf(rowDecodeCodedText, decode, idMember, code, g.storage(s.code.Type), quote(wireName(s.code)), g.pl.EnumHelpers(s.id).FromWire)
 }
 
 // codeRank is the place of key among C++'s values of coded id set: its code, the id's underlying value (CODEGEN.md §5.6, §5.9; DECISIONS 619). A key the id lacks is malformed IR, which valid IR never reaches.

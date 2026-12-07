@@ -1,0 +1,14 @@
+/// Types holding another package's opened coded id, a branch decided through it (CODEGEN.md §5.3, §5.6, §5.8; DECISIONS 362, 619).
+package ox
+
+import op
+
+/// A bet on a tier of package op.
+record Wager {
+  /// Its tier.
+  tier: ref op.tiers
+  /// Its parameter, by the tier's shape.
+  param: op.Param(tier.shape)
+}
+
+emit cpp { out: "@out/cpp/ox", namespace: "cd::ox", mode: types }

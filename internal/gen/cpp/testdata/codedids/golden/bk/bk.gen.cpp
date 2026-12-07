@@ -18,6 +18,7 @@ struct BkAccess {
         Tones tones;
         Ranks ranks;
         Voids voids;
+        Negs negs;
         Lows lows;
         Highs highs;
         Wides wides;
@@ -36,6 +37,7 @@ BkAccess::Data BkAccess::Build() {
     d.tones.rows_.resize(3);
     d.ranks.rows_.resize(3);
     d.voids.rows_.resize(0);
+    d.negs.rows_.resize(0);
     d.lows.rows_.resize(2);
     d.highs.rows_.resize(2);
     d.wides.rows_.resize(2);
@@ -507,6 +509,46 @@ std::optional<VoidId> VoidIdFromCode(uint8_t code) {
 
 namespace detail {
 namespace {
+constexpr std::array<std::string_view, 0> kNegIdWires = {};
+constexpr std::array<uint8_t, 0> kNegIdByWire = {};
+constexpr std::array<bool, 0> kNegIdRetired = {};
+}  // namespace
+}  // namespace detail
+
+std::string_view ToWire(NegId v) {
+    const size_t i = detail::NegIdOrdinal(v);
+    if (i >= detail::kNegIdWires.size()) return {};
+    return detail::kNegIdWires[i];
+}
+
+bool IsRetired(NegId v) {
+    const size_t i = detail::NegIdOrdinal(v);
+    return i < detail::kNegIdRetired.size() && detail::kNegIdRetired[i];
+}
+
+std::optional<NegId> NegIdFromWire(std::string_view key) {
+    size_t lo = 0;
+    size_t hi = detail::kNegIdByWire.size();
+    while (lo < hi) {
+        const size_t mid = lo + (hi - lo) / 2;
+        if (detail::kNegIdWires[detail::kNegIdByWire[mid]] < key) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    if (lo < detail::kNegIdByWire.size() && detail::kNegIdWires[detail::kNegIdByWire[lo]] == key) return kNegIdMembers[detail::kNegIdByWire[lo]];
+    return std::nullopt;
+}
+
+std::optional<NegId> NegIdFromCode(int8_t code) {
+    const size_t i = detail::NegIdOrdinalOfCode(code);
+    if (i >= kNegIdMembers.size()) return std::nullopt;
+    return kNegIdMembers[i];
+}
+
+namespace detail {
+namespace {
 constexpr std::array<std::string_view, 2> kLowIdWires = {"a", "b"};
 constexpr std::array<uint8_t, 2> kLowIdByWire = {0, 1};
 constexpr std::array<bool, 2> kLowIdRetired = {false, false};
@@ -673,6 +715,18 @@ const Void* Voids::FindByCode(uint8_t key) const {
     return &Get(*id);
 }
 
+const Neg* Negs::Find(std::string_view key) const {
+    const std::optional<NegId> id = NegIdFromWire(key);
+    if (!id) return nullptr;
+    return &rows_[detail::NegIdOrdinal(*id)];
+}
+
+const Neg* Negs::FindByCode(int8_t key) const {
+    const std::optional<NegId> id = NegIdFromCode(key);
+    if (!id) return nullptr;
+    return &Get(*id);
+}
+
 const Low* Lows::Find(std::string_view key) const {
     const std::optional<LowId> id = LowIdFromWire(key);
     if (!id) return nullptr;
@@ -735,6 +789,7 @@ const Badges& GetBadges() { return detail::BkAccess::Get().badges; }
 const Tones& GetTones() { return detail::BkAccess::Get().tones; }
 const Ranks& GetRanks() { return detail::BkAccess::Get().ranks; }
 const Voids& GetVoids() { return detail::BkAccess::Get().voids; }
+const Negs& GetNegs() { return detail::BkAccess::Get().negs; }
 const Lows& GetLows() { return detail::BkAccess::Get().lows; }
 const Highs& GetHighs() { return detail::BkAccess::Get().highs; }
 const Wides& GetWides() { return detail::BkAccess::Get().wides; }

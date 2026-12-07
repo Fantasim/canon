@@ -107,8 +107,10 @@ struct DtAccess {
             dec.Push("rows[" + std::to_string(i) + "]");
             std::string wire;
             canon::json::detail::Row((*rows)[i], dec, wire, values[i].retired_);
-            if (const auto entry = StyleIdFromWire(wire)) values[i].id_ = *entry; else if (dec.Ok()) dec.Fail("$id", "unknown value " + wire);
             Decode((*rows)[i], dec, values[i]);
+            if (dec.Ok()) {
+                if (const auto entry = StyleIdFromWire(wire)) values[i].id_ = *entry; else dec.Fail("$id", "unknown value " + wire);
+            }
             if (dec.Ok() && values[i].code_ != static_cast<int64_t>(values[i].id_)) dec.Fail("code", "code " + std::to_string(values[i].code_) + " of " + std::string(ToWire(values[i].id_)) + " is not its code " + std::to_string(static_cast<int64_t>(values[i].id_)));
             dec.Pop();
             if (!dec.Ok()) return error = dec.Error(), false;

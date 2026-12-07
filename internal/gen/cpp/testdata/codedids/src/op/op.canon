@@ -1,22 +1,41 @@
-/// Opened (CODEGEN.md §5.2, §5.3; DECISIONS 362, 619): the id is an open @codes enum class, holding any key.
+/// Opened (CODEGEN.md §5.2, §5.3, §5.6; DECISIONS 362, 619): the id is an open @codes enum class, holding any key; a branch decided through it is searched by its wire, and a key no branch covers is refused.
 package op
+
+/// What a tier's parameter holds.
+enum Shape { count, word }
+
+/// A parameter, by shape.
+type Param(s: Shape) = match s {
+  count => Int(0..)
+  word => String
+}
 
 /// A tier.
 record Tier {
   /// Its code.
   code: UInt8 @stable
+  /// Its parameter's shape.
+  shape: Shape
 }
 
 /// The tiers.
 let tiers: stable table Tier = {
-  gold { code: 1 }
-  silver { code: 2 }
+  silver { code: 2, shape: word }
+  gold { code: 1, shape: count }
 }
 
 /// A pick.
 record Pick {
   /// Its tier, gold by default.
   tier: ref tiers = gold
+}
+
+/// A pick with a parameter, by its tier's shape.
+record Bet {
+  /// Its tier.
+  tier: ref tiers
+  /// Its parameter.
+  param: Param(tier.shape)
 }
 
 emit cpp { out: "@out/cpp/op", namespace: "cd::op", mode: types, open: [tiers] }

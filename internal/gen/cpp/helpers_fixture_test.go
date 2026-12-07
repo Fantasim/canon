@@ -51,12 +51,15 @@ func helpersPackage() *ir.Package {
 	}
 }
 
-// bigCodedPackage is demo.big in baked mode with one @codes(UInt32) enum of n members, its codes descending, for the size test (DECISIONS 383).
-func bigCodedPackage(n int) *ir.Package {
+// bigCodedPackage is demo.big in baked mode with one @codes(UInt32) enum of n members, its codes descending 3 apart, for the size test (DECISIONS 383).
+func bigCodedPackage(n int) *ir.Package { return bigCodedPackageStep(n, 3) }
+
+// bigCodedPackageStep is bigCodedPackage with its codes step apart.
+func bigCodedPackageStep(n, step int) *ir.Package {
 	e := &ir.Enum{Pkg: "demo.big", Name: "Item", Codes: &ir.TypeRef{Kind: types.Int, Bits: 32}}
 	for i := range n {
 		name := fmt.Sprintf("ITEM_%05d", i)
-		e.Members = append(e.Members, &ir.EnumMember{Name: name, Wire: name, Index: i, Code: int64(3*(n-i) + 1)})
+		e.Members = append(e.Members, &ir.EnumMember{Name: name, Wire: name, Index: i, Code: int64(step*(n-i) + 1)})
 	}
 	return &ir.Package{
 		Name: "demo.big", Dir: "demo/big", Types: []ir.Type{e},

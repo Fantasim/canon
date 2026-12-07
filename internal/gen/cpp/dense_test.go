@@ -47,7 +47,7 @@ func TestDenseOrdinalHeader(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §5.2, DECISIONS 430, 620: k<E>ByWire takes the smallest of uint8_t, uint16_t and uint32_t that holds every ordinal, and a direct strategy's k<E>CodeSlots, span long, the smallest that holds the member count, a hole's value (demo.big's codes, 3 apart, span 3n − 2).
+// CODEGEN.md §5.2, DECISIONS 430, 620: k<E>ByWire takes the smallest of uint8_t, uint16_t and uint32_t that holds every ordinal, a direct strategy's k<E>CodeSlots, span long, the smallest that holds the member count, a hole's value (demo.big's codes, 3 apart, span 3n − 2), and a search's k<E>CodeOrdinals the smallest that holds every ordinal (codes 9 apart).
 func TestEnumIndexTablesSmallestType(t *testing.T) {
 	if testing.Short() {
 		t.Skip("generates enums of 65,537 members")
@@ -64,7 +64,19 @@ func TestEnumIndexTablesSmallestType(t *testing.T) {
 			}
 		}
 	}
+	for _, tc := range []struct {
+		members int
+		typ     string
+	}{{256, "uint8_t"}, {257, "uint16_t"}} { // codes 9 apart: span 9n − 8 > 8n, searched
+		want := "std::array<" + tc.typ + ", " + strconv.Itoa(tc.members) + "> kItemCodeOrdinals = "
+		if !strings.Contains(fileOf(t, generate(t, bigCodedPackageStep(tc.members, searchStep)), ".gen.h"), want) {
+			t.Errorf("%d members searched: no %s", tc.members, want)
+		}
+	}
 }
+
+// searchStep is a gap between codes past the direct strategy's 8 slots a member (CODEGEN.md §5.2).
+const searchStep = 9
 
 // denseWant is what dense_main.cpp prints (DECISIONS 430): every answer of today's search, kept by the subtraction.
 const denseWant = `Level: m0/m0/0/code/wire/0 m1/m1/1/code/wire/0 m2/m2/2/code/wire/0 | -125=3/[|]/none/0 0=3/[|]/none/0 127=3/[|]/none/0

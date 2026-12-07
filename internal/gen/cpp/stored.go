@@ -121,21 +121,30 @@ func (g *gen) lookupAccess(fn *ir.ExportFn, doms []domain) access {
 	}
 }
 
-// ordinalLines compute an argument's position in its domain, aborting on a value that is no member, checking an integer (CODEGEN.md §5.2, §5.10).
+// ordinalLines compute an argument's position in its domain, aborting on a value that is no member, checking an integer (CODEGEN.md §5.2, §5.10). A coded id's or a @codes enum's position goes through its ordinal, never a static_cast of its code, even over an empty domain, where a negative code would cast past the cells (CODEGEN.md §5.3, §5.9; DECISIONS 296, 619).
 func (g *gen) ordinalLines(d domain, arg, ord string) []string {
 	switch {
 	case d.num != nil:
 		return intOrdinalLines(d.num, arg, ord)
 	case d.enum == nil && !d.id:
 		return []string{fmt.Sprintf(ordinalFormat, ord, arg)}
-	case len(d.keys) == 0: // an empty domain holds no argument; the abort stays conditional, so a constexpr lookup stays valid (CODEGEN.md §5.10)
-		return []string{fmt.Sprintf(ordinalFormat, ord, arg), fmt.Sprintf(emptyCheckFormat, ord)}
-	case d.ordinal != "": // a coded id's position goes through its ordinal, never a static_cast of its code (CODEGEN.md §5.3)
-		return []string{fmt.Sprintf(ordinalCallFormat, ord, d.ordinal, arg), fmt.Sprintf(ordinalCheckFormat, ord, len(d.keys))}
-	case d.id || d.enum.Codes == nil:
-		return []string{fmt.Sprintf(ordinalFormat, ord, arg), fmt.Sprintf(ordinalCheckFormat, ord, len(d.keys))}
 	}
-	return []string{fmt.Sprintf(ordinalCallFormat, ord, g.enumHelpers(d.enum).Ordinal, arg), fmt.Sprintf(ordinalCheckFormat, ord, len(d.keys))}
+	first := fmt.Sprintf(ordinalFormat, ord, arg)
+	if name := g.domainOrdinal(d); name != "" {
+		first = fmt.Sprintf(ordinalCallFormat, ord, name, arg)
+	}
+	if len(d.keys) == 0 { // an empty domain holds no argument; the abort stays conditional, so a constexpr lookup stays valid (CODEGEN.md §5.10)
+		return []string{first, fmt.Sprintf(emptyCheckFormat, ord)}
+	}
+	return []string{first, fmt.Sprintf(ordinalCheckFormat, ord, len(d.keys))}
+}
+
+// domainOrdinal is the detail::<E>Ordinal a domain's argument finds its position through: a coded id's, a @codes enum's; "" for a positional one, its own position.
+func (g *gen) domainOrdinal(d domain) string {
+	if d.ordinal != "" || d.enum == nil || d.enum.Codes == nil {
+		return d.ordinal
+	}
+	return g.enumHelpers(d.enum).Ordinal
 }
 
 // freeName is name, with `_` added until no parameter of fn is called so.

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -126,10 +127,11 @@ func TestCodedIDsRun(t *testing.T) {
 var cdRefusals = []struct{ file, good, bad, want string }{
 	{cdStyles, `"$id": "staff"`, `"$id": "nope"`, "styles.json: rows[1].$id: unknown value nope"},
 	{cdStyles, `"code": 2,`, `"code": 77,`, "styles.json: rows[1].code: code 77 of staff is not its code 2"},
+	{cdStyles, `"$id": "staff", "code": 2, "label": "s"`, `"$id": "nope", "code": 2, "label": 5`, "styles.json: rows[1].label: expected a string"},
 	{cdHolder, `"style": "staff"`, `"style": "nope"`, "holders.json: rows[0].style: unknown value nope"},
 }
 
-// CODEGEN.md §5.3, §5.8 (DECISIONS 619; owed 69): the data loader refuses a row whose $id the coded id lacks, a row whose code differs from its id's code, and a ref naming no member, with every compiler.
+// CODEGEN.md §5.3, §5.8 (DECISIONS 619; owed 69): the data loader refuses a row whose $id the coded id lacks, a row whose code differs from its id's code, and a ref naming no member, with every compiler; as Go's and TypeScript's interim loaders do, it decodes the row before it judges the $id, so a row with both faults names its field.
 func TestCodedIDsDataRefusals(t *testing.T) {
 	dir, sources := cdLayout(t, "data.cpp")
 	compilers, include := cxx.Toolchain(t)
@@ -157,7 +159,7 @@ func TestCodedIDsDataRefusals(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §5.3, §5.9 (DECISIONS 296, 619): Get of a value that is no member, whose ordinal equals the member count, aborts with every compiler: a hole of a direct id, and any value of an empty one.
+// CODEGEN.md §5.3, §5.9, §5.10 (DECISIONS 296, 619): Get of a value that is no member, whose ordinal equals the member count, aborts with every compiler: a hole of a direct id, and any value of an empty one; so does a lookup over an empty id with a signed code, given a negative value (never an index past its cells).
 func TestCodedIDsGetAborts(t *testing.T) {
 	dir, sources := cdLayout(t, "abort.cpp")
 	compilers, include := cxx.Toolchain(t)
@@ -166,10 +168,10 @@ func TestCodedIDsGetAborts(t *testing.T) {
 		if _, err := buildOne(b, []string{"build"}); err == nil || !strings.Contains(err.Error(), "run:") {
 			t.Fatalf("%s: %v, want a run that aborts", filepath.Base(cc), err)
 		}
-		for _, arg := range []string{"hole", "empty"} {
+		for _, arg := range []string{"hole", "empty", "negative"} {
 			err := exec.Command(b.bin, arg).Run()
 			var exit *exec.ExitError
-			if !errors.As(err, &exit) || exit.Exited() {
+			if !errors.As(err, &exit) || exit.Exited() || runtime.GOOS != "windows" && !strings.Contains(err.Error(), "abort") {
 				t.Errorf("%s %s: %v, want an abort", filepath.Base(cc), arg, err)
 			}
 		}

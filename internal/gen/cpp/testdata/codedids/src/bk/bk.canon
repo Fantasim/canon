@@ -67,6 +67,20 @@ record Void {
 /// No entry.
 let voids: stable table Void = {}
 
+/// A negative.
+record Neg {
+  /// Its code, signed.
+  code: Int8 @stable
+}
+
+/// No entry, a signed code.
+let negs: stable table Neg = {}
+
+/// A negative's code, a lookup over an empty id.
+export fn negOf(n: ref negs) -> Int {
+  return n.code
+}
+
 /// A low.
 record Low {
   /// Its code.

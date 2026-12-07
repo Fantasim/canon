@@ -29,8 +29,11 @@ func (g *gen) leafDisc(fields []*ir.Field, f *ir.Field, app ir.TypeRef) (string,
 	return g.pathExpr(path), name
 }
 
-// wireKeyed reports a ref whose key is an enum the emit opens, or that is held as a positional table id enum, whose entry positions this IR does not hold: its branch table is keyed by the wire, in wire byte order, not by the class, and searched through ToWire; a coded id is keyed by its code (CODEGEN.md §5.3, §5.6, DECISIONS 362, 432, 456, 619).
+// wireKeyed reports a ref whose key is an enum the emit opens, an opened coded id (its own or another package's), or that is held as a positional table id enum, whose entry positions this IR does not hold: its branch table is keyed by the wire, in wire byte order, not by the class, and searched through ToWire; a closed coded id is keyed by its code (CODEGEN.md §5.3, §5.6, DECISIONS 362, 432, 456, 619).
 func (g *gen) wireKeyed(ref ir.TypeRef) bool {
+	if _, open := g.openIDRef(ir.RefLeaf(ref)); open {
+		return true
+	}
 	if _, held := g.idEnum(ir.RefLeaf(ref)); held {
 		return ir.RefLeaf(ref).Coded == nil
 	}
@@ -121,10 +124,11 @@ type branchEntry struct {
 func (g *gen) branchEntries(ref ir.TypeRef, t *ir.BranchTable) []branchEntry {
 	out := make([]branchEntry, len(t.Keys))
 	e, isEnum := ir.RefKeyEnum(ref)
-	byWire := isEnum && g.open(e)
+	_, openID := g.openIDRef(ir.RefLeaf(ref))
+	byWire := isEnum && g.open(e) || openID
 	id, coded := g.codedRef(ref)
 	for i, k := range t.Keys {
-		out[i] = branchEntry{key: viewLit(k.S), branch: t.Branches[i], rank: int64(i)}
+		out[i] = branchEntry{key: viewLit(k.S), wire: k.S, branch: t.Branches[i], rank: int64(i)}
 		switch {
 		case coded: // the coded id's member, by its code (CODEGEN.md §5.6, DECISIONS 619)
 			out[i].key, out[i].rank = id+scopeSep+g.pl.IDMember(k.S), g.codeRank(ir.RefLeaf(ref).Coded, k.S).n

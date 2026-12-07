@@ -24,7 +24,7 @@ inline constexpr std::string_view kStylesSchema = "dt.Style@48e00121";
 
 /// Fingerprint of the schema of holders.json (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
-inline constexpr std::string_view kHoldersSchema = "dt.Holder@2c85175b";
+inline constexpr std::string_view kHoldersSchema = "dt.Holder@94141f16";
 
 /// What a style's parameter holds.
 enum class Shape : uint8_t {

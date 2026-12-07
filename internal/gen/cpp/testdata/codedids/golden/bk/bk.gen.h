@@ -251,6 +251,29 @@ std::optional<VoidId> VoidIdFromCode(uint8_t code);
 template <typename J> void to_json(J&, VoidId) = delete;
 template <typename J> void from_json(const J&, VoidId&) = delete;
 
+/// The key of an entry of negs. The underlying value is the entry's code, which stays
+/// when entry files move; its position is detail::NegIdOrdinal(id).
+enum class NegId : int8_t {
+};
+
+inline constexpr std::array<NegId, 0> kNegIdMembers = {};
+inline constexpr std::array<NegId, 0> kNegIdLiveMembers = {};
+
+namespace detail {
+inline constexpr size_t NegIdOrdinalOfCode(int8_t) { return 0; }
+inline constexpr size_t NegIdOrdinal(NegId v) { return NegIdOrdinalOfCode(static_cast<int8_t>(v)); }
+}  // namespace detail
+
+inline constexpr size_t ToPosition(NegId v) { return detail::NegIdOrdinal(v); }
+std::string_view ToWire(NegId v);
+bool IsRetired(NegId v);
+std::optional<NegId> NegIdFromWire(std::string_view key);
+std::optional<NegId> NegIdFromCode(int8_t code);
+
+/// nlohmann/json would write the code: write ToWire(id), read NegIdFromWire(s).
+template <typename J> void to_json(J&, NegId) = delete;
+template <typename J> void from_json(const J&, NegId&) = delete;
+
 /// The key of an entry of lows. The underlying value is the entry's code, which stays
 /// when entry files move; its position is detail::LowIdOrdinal(id).
 enum class LowId : int64_t {
@@ -351,6 +374,7 @@ class Badge;
 class Tone;
 class Rank;
 class Void;
+class Neg;
 class Low;
 class High;
 class Wide;
@@ -359,6 +383,7 @@ class Badges;
 class Tones;
 class Ranks;
 class Voids;
+class Negs;
 class Lows;
 class Highs;
 class Wides;
@@ -445,6 +470,23 @@ private:
     VoidId id_{};
     bool retired_ = false;
     uint8_t code_ = 0;
+};
+
+/// A negative.
+class Neg {
+public:
+    NegId GetId() const { return id_; }
+    bool GetRetired() const { return retired_; }
+    /// Its code, signed.
+    int8_t GetCode() const { return code_; }
+
+private:
+    friend struct detail::BkAccess;
+    friend struct detail::BkMake;
+
+    NegId id_{};
+    bool retired_ = false;
+    int8_t code_ = 0;
 };
 
 /// A low.
@@ -551,6 +593,12 @@ struct BkMake {
         return out;
     }
 
+    static ::cd::bk::Neg Neg(int8_t code_) {
+        ::cd::bk::Neg out;
+        out.code_ = std::move(code_);
+        return out;
+    }
+
     static ::cd::bk::Low Low(int64_t code_) {
         ::cd::bk::Low out;
         out.code_ = std::move(code_);
@@ -597,6 +645,14 @@ struct BkMake {
 
     static ::cd::bk::Void Entry_Void(::cd::bk::Void record, ::cd::bk::VoidId id, bool retired) {
         ::cd::bk::Void out;
+        out = std::move(record);
+        out.id_ = std::move(id);
+        out.retired_ = retired;
+        return out;
+    }
+
+    static ::cd::bk::Neg Entry_Neg(::cd::bk::Neg record, ::cd::bk::NegId id, bool retired) {
+        ::cd::bk::Neg out;
         out = std::move(record);
         out.id_ = std::move(id);
         out.retired_ = retired;
@@ -721,6 +777,29 @@ private:
     std::vector<Void> rows_;
 };
 
+/// No entry, a signed code.
+class Negs {
+public:
+    Negs() = default;
+    Negs(const Negs&) = delete;
+    Negs& operator=(const Negs&) = delete;
+    Negs(Negs&&) = default;
+    Negs& operator=(Negs&&) = default;
+
+    size_t Len() const { return rows_.size(); }
+    const Neg& At(size_t i) const { return rows_[i]; }
+    const std::vector<Neg>& All() const { return rows_; }
+    const Neg& Get(NegId id) const { const size_t i = detail::NegIdOrdinal(id); if (i >= rows_.size()) std::abort(); return rows_[i]; }
+    /// Binary search by id. Never allocates; nullptr when absent.
+    const Neg* Find(std::string_view id) const;
+    const Neg* FindByCode(int8_t code) const;
+
+private:
+    friend struct detail::BkAccess;
+
+    std::vector<Neg> rows_;
+};
+
 /// From the smallest Int: an offset whose first is negative.
 class Lows {
 public:
@@ -819,6 +898,8 @@ const Tones& GetTones();
 const Ranks& GetRanks();
 /// No entry.
 const Voids& GetVoids();
+/// No entry, a signed code.
+const Negs& GetNegs();
 /// From the smallest Int: an offset whose first is negative.
 const Lows& GetLows();
 /// Up to the largest UInt64 Canon holds: an offset.
@@ -842,6 +923,17 @@ inline ::cd::bk::Slot BkMake::Slot(::cd::bk::BadgeId badge_, ::cd::bk::RankId ra
 }
 
 }  // namespace detail
+
+namespace detail {
+inline constexpr std::array<int64_t, 0> kNegOfCells = {};
+}  // namespace detail
+
+/// A negative's code, a lookup over an empty id.
+inline constexpr int64_t NegOf(NegId n) {
+    const size_t i0 = detail::NegIdOrdinal(n);
+    if (static_cast<int64_t>(i0) >= 0) std::abort();
+    return detail::kNegOfCells[i0];
+}
 
 namespace detail {
 inline constexpr std::array<int64_t, 4> kFameOfCells = {5000, 0, 500, 0};

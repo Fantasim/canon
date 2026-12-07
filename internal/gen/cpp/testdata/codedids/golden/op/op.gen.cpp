@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "canon_runtime_json.h"
 
@@ -14,12 +15,39 @@ namespace cd::op {
 
 namespace detail {
 
+constexpr std::array<std::pair<std::string_view, ::cd::op::Shape>, 2> kBetParamBranches = {{
+    {"gold", ::cd::op::Shape::count},
+    {"silver", ::cd::op::Shape::word},
+}};
+
+bool DecodeParam(const nlohmann::json& v, std::string_view key, ::cd::op::Shape disc, canon::json::Decoder& dec, ::cd::op::Param& out) {
+    switch (disc) {
+    case ::cd::op::Shape::count: {
+        int64_t t2{};
+        dec.AsInt(v, key, t2);
+        if (!(static_cast<int64_t>(t2) >= 0)) dec.Fail(key, "expected a value in 0..");
+        out.value_.emplace<0>(std::move(t2));
+        return dec.Ok();
+    }
+    case ::cd::op::Shape::word: {
+        std::string t2;
+        dec.AsString(v, key, t2);
+        out.value_.emplace<1>(std::move(t2));
+        return dec.Ok();
+    }
+    default: break;
+    }
+    dec.Fail(key, "no branch for this value");
+    return false;
+}
+
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Tier& out) {
     if (!canon::json::detail::Object(v, dec)) return false;
     if (const nlohmann::json* x1 = dec.Required(v, "code")) {
         int64_t n = 0;
         if (dec.AsIntIn((*x1), "code", 0, 255, n)) out.code_ = static_cast<uint8_t>(n);
     }
+    dec.Enum(v, "shape", &ShapeFromWire, out.shape_);
     return dec.Ok();
 }
 
@@ -33,10 +61,78 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Pick& out) {
     return dec.Ok();
 }
 
+bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Bet& out) {
+    if (!canon::json::detail::Object(v, dec)) return false;
+    if (const nlohmann::json* x1 = dec.Required(v, "tier")) {
+        dec.AsOpenEnum((*x1), "tier", out.tier_);
+    }
+    if (const nlohmann::json* x1 = dec.Required(v, "param")) {
+        {
+            const auto& key2 = out.GetTierKey();
+            size_t lo2 = 0;
+            size_t hi2 = kBetParamBranches.size();
+            while (lo2 < hi2) {
+                const size_t mid2 = lo2 + (hi2 - lo2) / 2;
+                if (kBetParamBranches[mid2].first < ToWire(key2)) {
+                    lo2 = mid2 + 1;
+                } else {
+                    hi2 = mid2;
+                }
+            }
+            if (lo2 == kBetParamBranches.size() || !(kBetParamBranches[lo2].first == ToWire(key2))) {
+                dec.Fail("param", "no branch for this value");
+            } else {
+                DecodeParam((*x1), "param", kBetParamBranches[lo2].second, dec, out.param_);
+            }
+        }
+    }
+    return dec.Ok();
+}
+
 struct OpAccess {
 };
 
 }  // namespace detail
+
+namespace detail {
+namespace {
+constexpr std::array<std::string_view, 2> kShapeNames = {"count", "word"};
+constexpr std::array<uint8_t, 2> kShapeByWire = {0, 1};
+constexpr std::array<bool, 2> kShapeRetired = {false, false};
+}  // namespace
+}  // namespace detail
+
+std::string_view ToName(Shape v) {
+    const size_t i = static_cast<size_t>(v);
+    if (i >= detail::kShapeNames.size()) return {};
+    return detail::kShapeNames[i];
+}
+
+std::string_view ToWire(Shape v) {
+    const size_t i = static_cast<size_t>(v);
+    if (i >= detail::kShapeNames.size()) return {};
+    return detail::kShapeNames[i];
+}
+
+bool IsRetired(Shape v) {
+    const size_t i = static_cast<size_t>(v);
+    return i < detail::kShapeRetired.size() && detail::kShapeRetired[i];
+}
+
+std::optional<Shape> ShapeFromWire(std::string_view wire) {
+    size_t lo = 0;
+    size_t hi = detail::kShapeByWire.size();
+    while (lo < hi) {
+        const size_t mid = lo + (hi - lo) / 2;
+        if (detail::kShapeNames[detail::kShapeByWire[mid]] < wire) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    if (lo < detail::kShapeByWire.size() && detail::kShapeNames[detail::kShapeByWire[lo]] == wire) return static_cast<Shape>(detail::kShapeByWire[lo]);
+    return std::nullopt;
+}
 
 namespace detail {
 namespace {
@@ -177,6 +273,32 @@ std::optional<Pick> Pick::Parse(std::string_view text, std::string& error) {
     canon::json::Decoder dec("Pick", tokens, orders);
     dec.Push("$");
     std::optional<Pick> out;
+    if (detail::Decode(doc, dec, out.emplace())) return out;
+    error = dec.Error();
+    return std::nullopt;
+}
+
+std::optional<Bet> Bet::Decode(const nlohmann::json& v, std::string& error) {
+    canon::json::Decoder dec("Bet");
+    dec.Push("$");
+    std::optional<Bet> out;
+    if (detail::Decode(v, dec, out.emplace())) return out;
+    error = dec.Error();
+    return std::nullopt;
+}
+
+std::optional<Bet> Bet::Decode(const nlohmann::ordered_json& v, std::string& error) {
+    return canon::json::detail::DecodeOrdered<Bet>(v, "Bet", &detail::Decode, error);
+}
+
+std::optional<Bet> Bet::Parse(std::string_view text, std::string& error) {
+    nlohmann::json doc;
+    canon::json::Float32Tokens tokens;
+    canon::json::KeyOrders orders;
+    if (!canon::json::ParseTextFile("Bet", text, doc, error, tokens, orders)) return std::nullopt;
+    canon::json::Decoder dec("Bet", tokens, orders);
+    dec.Push("$");
+    std::optional<Bet> out;
     if (detail::Decode(doc, dec, out.emplace())) return out;
     error = dec.Error();
     return std::nullopt;
