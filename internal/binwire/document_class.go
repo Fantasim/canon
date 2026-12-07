@@ -309,7 +309,7 @@ func (b *rebuilt) union(t *ir.TypeRef, tt types.Type, n Node) (value.Value, erro
 	return b.value(t.Elem, of, n.kids[0])
 }
 
-// dependent is its value as its arm's type, its tag recorded for the re-encode.
+// dependent is its value as its arm's type, its tag recorded for the re-encode before the tags of the dependent arms the value also is.
 func (b *rebuilt) dependent(t *ir.TypeRef, tt types.Type, n Node) (value.Value, error) {
 	dep, ok := t.Named.(*ir.Dependent)
 	app, isApp := tt.Base().(*types.TypeAppType)
@@ -323,7 +323,7 @@ func (b *rebuilt) dependent(t *ir.TypeRef, tt types.Type, n Node) (value.Value, 
 	}
 	v, err := b.value(&dep.Branches[n.n].Type, arm.Result, n.kids[0])
 	if err == nil {
-		b.tags[v] = toUint64(m)
+		b.tags[v] = append([]uint64{toUint64(m)}, b.tags[v]...)
 	}
 	return v, err
 }

@@ -10,29 +10,45 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// ref is a ref's key at its chain's leaf (BINARY.md §4.9): a coded table's code, within its code type (`intRange`) then held by a member (`unknownValue`); else the key, which a ref into the file's own value finds in its key column (`noEntry`) and a ref into a table the held set names finds among its keys (`unknownValue`, §6.3). Other refs are keys and are not looked up.
+// ref is a ref's key at its chain's leaf (BINARY.md §4.9): a coded table's code, within its code type (`intRange`) then held by a member (`unknownValue`), else the key; then, coded or not, a ref into the file's own value finds its key in the key column (`noEntry`) and a ref into a table the held set names finds its key's wire text there (`unknownValue`, §6.3). Other refs are not looked up.
 func (d *decoder) ref(t *ir.TypeRef) (Node, error) {
-	leaf := ir.RefLeaf(*t)
+	at := d.cur.pos
+	node, err := d.refKey(ir.RefLeaf(*t))
+	if err != nil {
+		return Node{}, err
+	}
+	if d.selfRef(t) {
+		if !d.hasKey(node) {
+			return Node{}, refuseAt(vNoEntry, int64(at), d.site.text(), refKeyWire(t, node))
+		}
+	} else if keys, held := d.heldKeys(t); held && !keys[refKeyWire(t, node)] {
+		return Node{}, refuseAt(vUnknownValue, int64(at), d.site.text(), refKeyWire(t, node))
+	}
+	return node, nil
+}
+
+// refKey is the node of a ref whose chain ends at leaf: a coded ref's code and entry key, else its key.
+func (d *decoder) refKey(leaf ir.TypeRef) (Node, error) {
 	if leaf.Coded != nil {
 		return d.codedRef(leaf.Coded)
 	}
 	if leaf.Key == nil {
-		return Node{}, fmt.Errorf(fmtKind, ErrInternal, t.Kind)
+		return Node{}, fmt.Errorf(fmtKind, ErrInternal, leaf.Kind)
 	}
-	at := d.cur.pos
 	k, err := d.keyValue(leaf.Key)
 	if err != nil {
 		return Node{}, err
 	}
-	node := Node{form: formRef, kids: []Node{k}}
-	if d.selfRef(t) {
-		if !d.hasKey(k) {
-			return Node{}, refuseAt(vNoEntry, int64(at), d.site.text(), keyText(k, leaf.Key))
-		}
-	} else if keys, held := d.heldKeys(t); held && !keys[keyWire(leaf.Key, k)] {
-		return Node{}, refuseAt(vUnknownValue, int64(at), d.site.text(), keyText(k, leaf.Key))
+	return Node{form: formRef, kids: []Node{k}}, nil
+}
+
+// refKeyWire is the wire text of the key a ref node of type t holds (BINARY.md §6.5, WIRE.md §5.9): a coded ref's entry key, a String, an enum member's wire or, under @json(codes), its code, an integer's decimal.
+func refKeyWire(t *ir.TypeRef, node Node) string {
+	kt := ir.RefLeaf(*t).Key
+	if kt == nil {
+		kt = t
 	}
-	return node, nil
+	return keyWire(kt, node.kids[0])
 }
 
 // heldKeys are the keys the held set holds for the table a ref names, `<package>.<let>`; false when it names none.
@@ -104,7 +120,7 @@ func (d *decoder) hasKey(n Node) bool {
 	return i < len(d.order) && compareKeys(d.col.keys[d.order[i]], k) == 0
 }
 
-// keyText is a key's text in a refusal: a String, a decimal integer, an enum member's name.
+// keyText is a key's Canon text, as a value.Key holds it: a String, a decimal integer, an enum member's name.
 func keyText(n Node, kt *ir.TypeRef) string {
 	if n.form == formStr {
 		return n.s
@@ -164,33 +180,30 @@ func (d *decoder) dependent(t *ir.TypeRef) (Node, error) {
 	if err != nil {
 		return Node{}, err
 	}
+	d.deps = append(d.deps, depRead{t: t, at: at, m: m, site: d.site.text()})
 	b := dep.ByMember[m]
 	v, err := d.child(&dep.Branches[b].Type, step{index: noIndex})
-	d.lastTag = at
 	return Node{form: formDep, n: int64(b), kids: []Node{v, scalar(formInt, m)}}, err
 }
 
-// armsMatch compares, in field order, the tag of each dependent field whose discriminant's path stays inside this record with the member the discriminant holds, `armMismatch` at the tag (BINARY.md §6.3); a discriminant across a ref or a record parameter is not consulted.
-func (d *decoder) armsMatch(c classOf, node Node, tags []int) error {
-	i := 0
-	for _, f := range c.fields {
-		if f.Input != nil {
+// depRead is a dependent value read in the current record: its type, its tag's first byte, the tag and its site.
+type depRead struct {
+	t    *ir.TypeRef
+	at   int
+	m    int64
+	site string
+}
+
+// armsMatch compares, in encoding order, the tag of each dependent value the record's fields and stored fns hold whose discriminant's path stays inside this record with the member the discriminant holds, `armMismatch` at the tag (BINARY.md §6.3); a discriminant across a ref, a record parameter or a map key is not consulted.
+func (d *decoder) armsMatch(c classOf, node Node) error {
+	for _, r := range d.deps {
+		dep, ok := r.t.Named.(*ir.Dependent)
+		if !ok || dep.DiscParam < 0 || dep.DiscParam >= len(r.t.Args) || r.t.Args[dep.DiscParam].From != types.ArgField {
 			continue
 		}
-		at := tags[i]
-		i++
-		dep, ok := f.Type.Named.(*ir.Dependent)
-		if at < 0 || !ok || dep.DiscParam < 0 || dep.DiscParam >= len(f.Type.Args) {
-			continue
-		}
-		src := f.Type.Args[dep.DiscParam]
-		if src.From != types.ArgField {
-			continue
-		}
-		disc, inside := discOf(c.fields, node, append(slices.Clone(src.WirePath), dep.DiscPath...))
-		tag := node.kids[i-1].kids[1].n
-		if inside && disc.n != tag {
-			return refuseAt(vArmMismatch, int64(at), SiteOf(c.owner, f.Name, nil), memberName(dep, disc))
+		path := append(slices.Clone(r.t.Args[dep.DiscParam].WirePath), dep.DiscPath...)
+		if disc, inside := discOf(c.fields, node, path); inside && disc.n != r.m {
+			return refuseAt(vArmMismatch, int64(r.at), r.site, memberName(dep, disc))
 		}
 	}
 	return nil

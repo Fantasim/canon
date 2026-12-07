@@ -5,34 +5,36 @@ import (
 	"fmt"
 
 	"github.com/fantasim/canonlang/internal/ir"
-	"github.com/fantasim/canonlang/internal/types"
 )
 
 // Held names the tables whose closed ids a reader holds, by `<package>.<let>`, each with its entry keys as the wire text a ref to it carries in JSON (BINARY.md §6.3, WIRE.md §5.9): a table not named is not looked up, nil names none, a table named with no key refuses every key.
 type Held map[string]map[string]bool
 
-// Decode is the checked reference decoder of a binary data file of value v (BINARY.md §6): every step in §6's total order, the first failure a *RefusalError (E8154); fns are the package's stored functions when v is its `$fns` carrier, else nil; a non-coded ref into a table held names is `unknownValue` when held lacks its key.
-func Decode(file []byte, v *ir.Value, fns []*ir.ExportFn, held Held) (*Doc, error) {
-	return decode(reading{file: file, n: int64(len(file)), v: v, fns: fns, held: held})
+// Decode is the checked reference decoder of a binary data file of value v of package p (BINARY.md §6): every step in §6's total order, the first failure a *RefusalError (E8154); the package functions are p's when v is p.FnsValue; a ref into a table held names is `unknownValue` when held lacks its key.
+func Decode(file []byte, p *ir.Package, v *ir.Value, held Held) (*Doc, error) {
+	return decode(reading{file: file, n: int64(len(file)), p: p, v: v, held: held})
 }
 
-// reading is what one decode reads: the file and the length it claims (a test claims a length no slice is made of), the value, its carried fns, the held tables, and the listing that records each item when it is not nil.
+// reading is what one decode reads: the file and the length it claims (a test claims a length no slice is made of), the package and its value, the held tables, and the listing that records each item when it is not nil.
 type reading struct {
 	file []byte
 	n    int64
+	p    *ir.Package
 	v    *ir.Value
-	fns  []*ir.ExportFn
 	held Held
 	list *listing
 }
 
 // decode is Decode of what r reads.
 func decode(r reading) (*Doc, error) {
-	if r.v == nil {
+	if r.p == nil || r.v == nil {
 		return nil, fmt.Errorf(fmtAt, ErrInternal, whyValue)
 	}
-	d := &decoder{file: r.file, n: r.n, v: r.v, fns: storedFns(r.fns), held: r.held, listed: r.list, plans: plans{}}
-	d.home = homeOf(r.v)
+	var fns []*ir.ExportFn
+	if r.v.Name == r.p.FnsValue {
+		fns = storedFns(r.p.Fns)
+	}
+	d := &decoder{file: r.file, n: r.n, v: r.v, fns: fns, held: r.held, home: r.p.Name, listed: r.list, plans: plans{}}
 	d.doc = &Doc{v: r.v, fns: d.fns}
 	err := d.read()
 	var refusal *RefusalError
@@ -64,7 +66,7 @@ type decoder struct {
 	order   []int
 	cur     cursor
 	keyAt   int
-	lastTag int
+	deps    []depRead
 	lastKey int
 	level   int
 	site    site
@@ -86,37 +88,6 @@ func (d *decoder) read() error {
 		return err
 	}
 	return d.readChunks()
-}
-
-// homeOf is the package v's sites are written in (BINARY.md §6.5): a table's or keyed list's own, from an entry's identity, else the package its identifier names (FINGERPRINT.md §2.2).
-func homeOf(v *ir.Value) string {
-	if pkg, ok := entryPkg(v); ok {
-		return pkg
-	}
-	name := schemaName(v.Schema)
-	if root := rootNamed(&v.Type); root != "" {
-		return trimLast(name, root)
-	}
-	return trimLast(name, v.Name)
-}
-
-// rootNamed is the name of the named type v's identifier is named by (FINGERPRINT.md §2.2 rules 1-3), "" for none.
-func rootNamed(t *ir.TypeRef) string {
-	if _, base := optionalOf(t); base.Kind == types.List || base.Kind == types.Table {
-		t = base.Elem
-	}
-	if _, base := optionalOf(t); base != nil {
-		t = base
-	}
-	switch n := t.Named.(type) {
-	case *ir.Record:
-		return n.Name
-	case *ir.Variant:
-		return n.Name
-	case *ir.Enum:
-		return n.Name
-	}
-	return ""
 }
 
 // child reads a value of t one level below the current one (BINARY.md §7) at the path step s.

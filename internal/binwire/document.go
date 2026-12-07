@@ -29,7 +29,7 @@ type rebuilt struct {
 	root    value.Value
 	methods map[*value.Record][]wire.Fn
 	fns     []wire.Fn
-	tags    map[value.Value]uint64
+	tags    map[value.Value][]uint64
 }
 
 func (b *rebuilt) dollars(r *value.Record) []wire.Fn { return b.methods[r] }
@@ -39,7 +39,7 @@ func (d *Doc) rebuild() (*rebuilt, error) {
 	if d.v.V == nil {
 		return nil, fmt.Errorf(fmtAt, ErrInternal, whyValue)
 	}
-	b := &rebuilt{methods: map[*value.Record][]wire.Fn{}, tags: map[value.Value]uint64{}}
+	b := &rebuilt{methods: map[*value.Record][]wire.Fn{}, tags: map[value.Value][]uint64{}}
 	root, err := b.rows(d, d.v.V.Type())
 	if err != nil {
 		return nil, err

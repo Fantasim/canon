@@ -179,6 +179,19 @@ var refusalCases = []refusalCase{
 		offset: 0x44 + 512, text: func(f string) string { return e.TextDepth(f, 0x44+512) }},
 	{name: "an in-record tag mismatch", sample: "fix.task", item: 19, mutate: editRow(at(2, 1)),
 		variant: "armMismatch", offset: 0x46, text: func(f string) string { return e.TextArmMismatch(f, 0x46, "Task.p", "a") }},
+	{name: "a ref ending at a code, into the file's own list, naming a key it lacks", sample: "fix.peers",
+		mutate: setByte(0x55, 2), variant: "noEntry", offset: 0x55,
+		text: func(f string) string { return e.TextNoEntry(f, 0x55, "Peer.peer", "veteran") }},
+	{name: "an enum-keyed ref naming a key the file lacks, by its wire", sample: "fix.shades", mutate: setByte(0x55, 1),
+		variant: "noEntry", offset: 0x55, text: func(f string) string { return e.TextNoEntry(f, 0x55, "Shade.next", "C") }},
+	{name: "a package lookup cell past its refinement", sample: "fns.carrier", mutate: setByte(0x3f, 0x0c), variant: "value",
+		offset: 0x3f, text: func(f string) string { return e.TextValue(f, 0x3f, "$cap()", "..=5") }},
+	{name: "a dependent element's tag 1 where kind is a", sample: "fix.multi", item: 19,
+		mutate: withRow([]byte{0, 1, 1, 0, 1, 1, 'x', 0, 2}), variant: "armMismatch", offset: 0x46,
+		text: func(f string) string { return e.TextArmMismatch(f, 0x46, "Multi.ps[]", "a") }},
+	{name: "a dependent map value's tag 1 where kind is a", sample: "fix.multi", item: 19,
+		mutate: withRow([]byte{0, 1, 0, 0, 1, 1, 'x', 1, 0}), variant: "armMismatch", offset: 0x4b,
+		text: func(f string) string { return e.TextArmMismatch(f, 0x4b, "Multi.byName{value}", "a") }},
 	{name: "a ref code 4", sample: "coded.rewards", item: 9, mutate: setByte(0x49, 4), variant: "unknownValue",
 		offset: 0x49, text: func(f string) string { return e.TextUnknownValue(f, 0x49, "Reward.badge", "4") }},
 	{name: "a same-value ref key no row has", sample: "vec.statuses", mutate: setByte(0x8e, 'x'),
@@ -325,7 +338,7 @@ func (c refusalCase) refusalOf(t *testing.T, all map[string]sample) *binwire.Ref
 	file, s := c.fileOf(t, all)
 	var err error
 	if c.claim > 0 {
-		_, err = binwire.DecodeSized(file, c.claim, s.v, carriedFns(s.p, s.v))
+		_, err = binwire.DecodeSized(file, c.claim, s.p, s.v)
 	} else {
 		_, err = decodeSample(s, file)
 	}

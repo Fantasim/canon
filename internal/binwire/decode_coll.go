@@ -63,7 +63,7 @@ type keyedList struct {
 
 func (k *keyedList) compare(a, b int) int { return compareKeys(k.keys[a], k.keys[b]) }
 
-// elems reads n values of t as list elements into node (BINARY.md §4.7): a Bool bit set; for `T?` a presence bit set then each present value as a T; otherwise each value, one level down. A keyed list's repeat among the elements read is judged before a later element's failure.
+// elems reads n values of t as list elements into node (BINARY.md §4.7): a Bool bit set; for `T?` a presence bit set then each present value as a T; otherwise each value, one level down. Each value takes a byte, so no more are allocated than the bytes left (a lookup's cells are counted by no byte, §7). A keyed list's repeat among the elements read is judged before a later element's failure.
 func (d *decoder) elems(t *ir.TypeRef, n int, node *Node, keyed *keyedList) error {
 	if t.Kind == types.Bool {
 		set, at, err := d.cur.bitSet(n)
@@ -80,10 +80,10 @@ func (d *decoder) elems(t *ir.TypeRef, n int, node *Node, keyed *keyedList) erro
 			return err
 		}
 		set, node.elem, node.s = bits, elemOpt, string(bits)
-		present = min(popCount(set), d.cur.left())
+		present = popCount(set)
 		d.noteItem(at, lsPresenceBits, int64(n))
 	}
-	node.kids = make([]Node, 0, present)
+	node.kids = make([]Node, 0, min(present, d.cur.left()))
 	for i := range n {
 		if opt && !bitAt(set, i) {
 			continue

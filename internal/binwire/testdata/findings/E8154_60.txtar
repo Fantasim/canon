@@ -1,0 +1,36 @@
+BINARY.md §6.3, §6.5 (BIN-24): value, a refinement broken in a value of another package's record, its site qualified from the value's own package.
+-- project.canon --
+/// A value whose type another package declares.
+project home {
+  canon: "0.2"
+}
+-- a/a.canon --
+/// The record's package.
+package a
+
+/// A record.
+record R {
+  /// A refined number.
+  n: Int(..=9)
+}
+-- b/b.canon --
+/// The value's package.
+package b
+
+import a { R }
+
+/// A value of a's record.
+let x: R = { n: 1 }
+
+emit json { out: "json/" }
+emit bin { out: "bin/" }
+-- value --
+b.x
+-- file.hex --
+89434e420d0a1a0a010000000000000038000000010000000c00612e52403137
+326564303765000040000000634f52571b29d163000000000100000014000000
+-- findings.txt --
+error[E8154]
+  x.cbin: byte 60: a.R.n: expected a value in ..=9; rebuild the data
+
+1 error, 0 warnings in 1 package (…)

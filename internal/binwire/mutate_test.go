@@ -41,7 +41,7 @@ func samples(t *testing.T) map[string]sample {
 
 // decodeSample is Decode of file against s's value.
 func decodeSample(s sample, file []byte) (*binwire.Doc, error) {
-	return binwire.Decode(file, s.v, carriedFns(s.p, s.v), nil)
+	return binwire.Decode(file, s.p, s.v, nil)
 }
 
 func u32(b []byte, at int) int        { return int(binary.LittleEndian.Uint32(b[at:])) }

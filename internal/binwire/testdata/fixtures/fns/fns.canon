@@ -1,0 +1,11 @@
+/// A package function whose lookup cells are refined (BINARY.md §6.5's `$<fn>()` site).
+package fns
+
+/// Two cells, each at most 5.
+export fn cap(n: Int(0..=1)) -> Int(..=5) { return n + 4 }
+
+/// The `$fns` carrier: the first value the json emit writes.
+let carrier: Int = 1
+
+emit json { out: "json/" }
+emit bin { out: "bin/" }

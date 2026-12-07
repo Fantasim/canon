@@ -148,7 +148,7 @@ func (d *decoder) keyColumn(at int) (int, error) {
 	return end, err
 }
 
-// keyNodes are the keys' nodes: a coded key its entry's key, a String (CONFORMANCE §9.2).
+// keyNodes are the keys' nodes: a coded key its entry's key, a String (ADR-0028 §9.2 (CONFORMANCE §9.2)).
 func keyNodes(keys []keyOf, coded *ir.IDSet) []Node {
 	out := make([]Node, len(keys))
 	for i, k := range keys {

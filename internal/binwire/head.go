@@ -3,11 +3,9 @@ package binwire
 import (
 	"bytes"
 	"encoding/binary"
-	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
-	"github.com/fantasim/canonlang/internal/value"
 	"github.com/fantasim/canonlang/internal/wire"
 )
 
@@ -156,40 +154,4 @@ func (d *decoder) rowsRefined() error {
 		return nil
 	}
 	return refuseAt(vElementCount, rowCountAt, d.v.Name, ir.RangeText(&d.v.Type))
-}
-
-// entryPkg is the package of the let v is, from the identity of one of its entries.
-func entryPkg(v *ir.Value) (string, bool) {
-	var first *value.Record
-	switch x := v.V.(type) {
-	case *value.Table:
-		if len(x.Entries) > 0 {
-			first = x.Entries[0]
-		}
-	case *value.List:
-		if len(x.Elems) > 0 {
-			first, _ = x.Elems[0].(*value.Record)
-		}
-	}
-	if first == nil || first.Ident == nil || first.Ident.Coll == nil || first.Ident.Coll.Pkg == "" {
-		return "", false
-	}
-	return first.Ident.Coll.Pkg, true
-}
-
-// schemaName is an identifier's name part (FINGERPRINT.md §2.1).
-func schemaName(id string) string {
-	name, _, _ := strings.Cut(id, schemaHashSep)
-	return name
-}
-
-// trimLast is name without its last dotted segment, which is last when the name ends with it.
-func trimLast(name, last string) string {
-	if pkg, ok := strings.CutSuffix(name, siteDot+last); ok {
-		return pkg
-	}
-	if i := strings.LastIndex(name, siteDot); i >= 0 {
-		return name[:i]
-	}
-	return name
 }

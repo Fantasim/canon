@@ -7,14 +7,14 @@ import (
 	"strings"
 )
 
-// DumpNode is a decoded value's verdict dump (CONFORMANCE §9.2): strings and floats in hex, a dependent value `D` and its arm's index among the arms that are not Never, stored results without `?`.
+// DumpNode is a decoded value's verdict dump (ADR-0028 §9.2 (CONFORMANCE §9.2)): strings and floats in hex, a dependent value `D` and its arm's index among the arms that are not Never, stored results without `?`.
 func DumpNode(n Node) string {
 	var b strings.Builder
 	dumpNode(&b, n)
 	return b.String()
 }
 
-// nodeDumpers write a node per its form (CONFORMANCE §9.2's rows).
+// nodeDumpers write a node per its form (the rows of ADR-0028 §9.2 (CONFORMANCE §9.2)).
 var nodeDumpers [formDomainRef + 1]func(*strings.Builder, Node)
 
 func init() {

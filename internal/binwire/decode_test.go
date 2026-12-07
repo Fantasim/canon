@@ -62,7 +62,7 @@ func TestRoundTripExamples(t *testing.T) {
 			continue
 		}
 		name := ev.p.Name + "." + ev.v.Name
-		doc, err := binwire.Decode(file, ev.v, carriedFns(ev.p, ev.v), nil)
+		doc, err := binwire.Decode(file, ev.p, ev.v, nil)
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
 			continue
@@ -107,7 +107,7 @@ func TestDocumentEqualsJSON(t *testing.T) {
 		if !ok {
 			continue
 		}
-		doc, err := binwire.Decode(file, ev.v, carriedFns(ev.p, ev.v), nil)
+		doc, err := binwire.Decode(file, ev.p, ev.v, nil)
 		if err != nil {
 			t.Errorf("%s.%s: %v", ev.p.Name, ev.v.Name, err)
 			continue
@@ -119,7 +119,7 @@ func TestDocumentEqualsJSON(t *testing.T) {
 	}
 }
 
-// CONFORMANCE §9.2, BINARY.md §4.11 (BIN-12): DumpValue computes a dependent value's arm through its discriminant as Encode does, refs resolved through the package: each row of mem's values dumps as Decode reads it, and mem.nested, which Encode refuses, dumps as "".
+// ADR-0028 §9.2 (CONFORMANCE §9.2), BINARY.md §4.11 (BIN-12): DumpValue computes a dependent value's arm through its discriminant as Encode does, refs resolved through the package: each row of mem's values dumps as Decode reads it, and mem.nested, which Encode refuses, dumps as "".
 func TestDumpValueMember(t *testing.T) {
 	pkgs := analyze(t, membersDir, nil)
 	for _, name := range []string{"rewards", "bykey", "outers", "h"} {
@@ -128,7 +128,7 @@ func TestDumpValueMember(t *testing.T) {
 		if !ok {
 			t.Fatalf("%s: no binary form", name)
 		}
-		doc, err := binwire.Decode(file, v, nil, nil)
+		doc, err := binwire.Decode(file, p, v, nil)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}

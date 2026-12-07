@@ -51,7 +51,7 @@ func TestFindings(t *testing.T) {
 		}
 		pkg, val, _ := strings.Cut(name, ".")
 		p, v := valueIn(t, analyze(t, dir, nil), pkg, val)
-		_, err := binwire.Decode(file, v, carriedFns(p, v), held)
+		_, err := binwire.Decode(file, p, v, held)
 		var r *binwire.RefusalError
 		if !errors.As(err, &r) {
 			t.Fatalf("%s: %v, want a refusal", name, err)

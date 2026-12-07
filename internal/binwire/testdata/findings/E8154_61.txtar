@@ -1,0 +1,43 @@
+BINARY.md §6.3 (BIN-24): armMismatch, a dependent list element's tag differing from its record's discriminant.
+-- project.canon --
+/// Dependent values inside a record's fields.
+project multi {
+  canon: "0.2"
+}
+-- m/m.canon --
+/// A dependent list element whose discriminant is in its record.
+package m
+
+/// A discriminant.
+enum Kind { a, b }
+
+/// An arm per kind.
+type P(k: Kind) = match k {
+  a => Int
+  b => String
+}
+
+/// Dependent elements.
+record Multi {
+  /// The discriminant.
+  kind: Kind
+  /// Dependent elements.
+  ps: [P(kind)]
+}
+
+/// Kind a, one element.
+let multi: Multi = { kind: a, ps: [0] }
+
+emit json { out: "json/" }
+emit bin { out: "bin/" }
+-- value --
+m.multi
+-- file.hex --
+89434e420d0a1a0a0100000000000000400000000100000010006d2e4d756c74
+6940643566376165343000000000000048000000ee3ad61baf9d690d00000000
+0400000000010100
+-- findings.txt --
+error[E8154]
+  multi.cbin: byte 70: Multi.ps[]: the arm differs from its discriminant a; rebuild or re-fetch the file
+
+1 error, 0 warnings in 1 package (…)

@@ -12,7 +12,7 @@ import (
 	"github.com/fantasim/canonlang/internal/wire"
 )
 
-// DumpValue is the verdict dump of value v of type t in package p (CONFORMANCE §9.2), m its records' `$` keys: what DumpNode gives for the bytes Encode writes for v, a dependent value's arm its discriminant's member as Encode computes it, refs resolved through p.Entry; a value Encode refuses dumps as "".
+// DumpValue is the verdict dump of value v of type t in package p (ADR-0028 §9.2 (CONFORMANCE §9.2)), m its records' `$` keys: what DumpNode gives for the bytes Encode writes for v, a dependent value's arm its discriminant's member as Encode computes it, refs resolved through p.Entry; a value Encode refuses dumps as "".
 func DumpValue(p *ir.Package, t *ir.TypeRef, v value.Value, m wire.Methods) string {
 	n, err := nodeOfValue(p, t, v, m)
 	if err != nil {

@@ -25,8 +25,8 @@ func (e *encoder) dependent(t *ir.TypeRef, v value.Value) error {
 	if !ok || d.Disc == nil || d.DiscParam < 0 || d.DiscParam >= len(t.Args) {
 		return mismatch(t, v)
 	}
-	args, err := e.args(t.Args)
-	if err != nil && e.tags == nil {
+	args, err := e.argsOf(t.Args)
+	if err != nil {
 		return err
 	}
 	m, arm, err := e.memberOf(d, args, v)
@@ -60,12 +60,14 @@ func (e *encoder) member(d *ir.Dependent, args []value.Value, v value.Value) (ui
 	return uint64(m), arm, nil
 }
 
-// memberOf is the tag a decoded value holds when the encoder has its tags (the re-encode of a Doc), else member.
+// memberOf is the next tag a decoded value holds when the encoder has its tags (the re-encode of a Doc: an outer dependent's tag, then the tag of a dependent arm it holds), else member.
 func (e *encoder) memberOf(d *ir.Dependent, args []value.Value, v value.Value) (uint64, *ir.TypeRef, error) {
-	m, ok := e.tags[v]
-	if !ok {
+	held := e.tags[v]
+	if len(held) == 0 {
 		return e.member(d, args, v)
 	}
+	m := held[0]
+	e.tags[v] = held[1:]
 	if m >= uint64(len(d.ByMember)) || d.ByMember[m] < 0 || d.ByMember[m] >= len(d.Branches) {
 		return 0, nil, fmt.Errorf(fmtAt, ErrInternal, whyMember)
 	}
@@ -74,6 +76,14 @@ func (e *encoder) memberOf(d *ir.Dependent, args []value.Value, v value.Value) (
 		return 0, nil, fmt.Errorf(fmtAt, ErrInternal, whyArm)
 	}
 	return m, arm, nil
+}
+
+// argsOf are args, but none in a re-encode, whose members all come from its tags: it reads no argument.
+func (e *encoder) argsOf(srcs []*ir.Source) ([]value.Value, error) {
+	if e.tags != nil {
+		return nil, nil
+	}
+	return e.args(srcs)
 }
 
 // args are the values the sources read in the current scope (TYPES.md §11.1); a source that reads none, which computes Never, leaves only a none value to write, which no caller of args reaches.

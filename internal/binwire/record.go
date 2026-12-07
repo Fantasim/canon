@@ -17,8 +17,8 @@ func (e *encoder) record(t *ir.TypeRef, v value.Value) error {
 	if !ok || !isRec || !sameClass(r.T, rec.Pkg, rec.Name, "") {
 		return mismatch(t, v)
 	}
-	params, err := e.args(t.Args)
-	if err != nil && e.tags == nil {
+	params, err := e.argsOf(t.Args)
+	if err != nil {
 		return err
 	}
 	return e.class(rec, rec.Fields, rec.Methods, r, scope{rec: r, params: params})

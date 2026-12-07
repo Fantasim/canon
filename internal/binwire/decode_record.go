@@ -55,7 +55,7 @@ func caseClass(d *decoder, vt *ir.Variant, c *ir.Case) classOf {
 	return classOf{fields: c.Fields, fns: c.Methods, owner: d.ownerName(vt.Pkg, vt.Name) + siteDot + c.Name}
 }
 
-// class reads the bit area whole, then each non-input field and each stored fn, then the tags of the dependent fields whose discriminant stays in this record (BINARY.md §6.3). The node holds the fields, then the stored results.
+// class reads the bit area whole, then each non-input field and each stored fn, then the tag of each dependent value they hold whose discriminant stays in this record (BINARY.md §6.3). The node holds the fields, then the stored results.
 func (d *decoder) class(key any, c classOf) (Node, error) {
 	plan := d.plans.of(key, c.fields, c.fns)
 	area, err := d.bitArea(plan)
@@ -64,7 +64,9 @@ func (d *decoder) class(key any, c classOf) (Node, error) {
 	}
 	stored := storedFns(c.fns)
 	kids := make([]Node, 0, len(plan.Slots)+len(stored))
-	tags := make([]int, 0, len(c.fields))
+	outer := d.deps
+	d.deps = nil
+	defer func() { d.deps = outer }()
 	slot := 0
 	for _, f := range c.fields {
 		if f.Input != nil {
@@ -74,11 +76,7 @@ func (d *decoder) class(key any, c classOf) (Node, error) {
 		if err != nil {
 			return Node{}, err
 		}
-		tag := noOffset
-		if f.Type.Kind == types.TypeApp {
-			tag = d.lastTag
-		}
-		kids, tags, slot = append(kids, n), append(tags, tag), slot+1
+		kids, slot = append(kids, n), slot+1
 	}
 	written := len(kids)
 	for _, fn := range stored {
@@ -89,7 +87,7 @@ func (d *decoder) class(key any, c classOf) (Node, error) {
 		kids = append(kids, n)
 	}
 	node := Node{form: formRecord, n: int64(written), kids: kids}
-	return node, d.armsMatch(c, node, tags)
+	return node, d.armsMatch(c, node)
 }
 
 // bitArea is the record's bit area, checked whole at its first byte: within the row (`truncated`), no bit past it
@@ -113,7 +111,6 @@ func (d *decoder) bitArea(plan *Plan) ([]byte, error) {
 // field is one non-input field: a Bool from the bit area, none for an absent optional, else its value one level
 // below, an `enc=bits` field as its mask.
 func (d *decoder) field(f *ir.Field, s Slot, area []byte, owner string) (Node, error) {
-	d.lastTag = noOffset
 	if s.Presence >= 0 && !bitAt(area, s.Presence) {
 		return noneNode(), nil
 	}

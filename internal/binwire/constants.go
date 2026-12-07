@@ -156,14 +156,11 @@ const (
 	varintGroup    = 7
 	float32Bits    = 32
 	float64Bits    = 64
-	negZero32      = 0x8000_0000
-	negZero64      = 0x8000_0000_0000_0000
 	maxMask        = 1<<63 - 1
 	decimalBase    = 10
-	hexBase        = 16
 )
 
-// The forms of a decoded Node (CONFORMANCE §9.2).
+// The forms of a decoded Node (ADR-0028 §9.2 (CONFORMANCE §9.2)).
 const (
 	formNone nodeForm = iota
 	formSome
@@ -197,7 +194,7 @@ const (
 	elemCoded
 )
 
-// The verdict dump's marks (CONFORMANCE §9.2) and a float's hex digits.
+// The verdict dump's marks (ADR-0028 §9.2 (CONFORMANCE §9.2)).
 const (
 	dmNone      = "~"
 	dmSome      = "?"
@@ -228,20 +225,16 @@ const (
 	dmDep       = "D"
 	dmSemicolon = ";"
 	dmSpace     = " "
-	zeroDigit   = "0"
-	f32Digits   = 8
-	f64Digits   = 16
 )
 
-// A refusal's texts: an identifier's hash separator, a dependent type's static view, a literal union's separator, a
-// refinement's parentheses, a lookup cell's site step.
+// A refusal's texts: a dependent type's static view, a literal union's separator, a refinement's parentheses, a lookup
+// cell's site step.
 const (
-	schemaHashSep = "@"
-	depAll        = "(*)"
-	unionSep      = " | "
-	stepParen     = "("
-	stepParenEnd  = ")"
-	stepCall      = "()"
+	depAll       = "(*)"
+	unionSep     = " | "
+	stepParen    = "("
+	stepParenEnd = ")"
+	stepCall     = "()"
 )
 
 // Listing's lines (the `.dump` companion): its header, each item's line, the bytes shown, and its labels.

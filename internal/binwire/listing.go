@@ -14,9 +14,9 @@ import (
 // Listing is a binary data file's annotated listing, the `.dump` companion of a `.cbin` golden: a header line naming
 // its schema identifier and its chunk count, then one line per encoded item in file order, `<offset as 8 hex>  <up to
 // 16 bytes in hex>  <value path>: <what the bytes encode>`. A file Decode refuses is its error.
-func Listing(file []byte, v *ir.Value, fns []*ir.ExportFn) ([]byte, error) {
+func Listing(file []byte, p *ir.Package, v *ir.Value) ([]byte, error) {
 	list := &listing{}
-	doc, err := decode(reading{file: file, n: int64(len(file)), v: v, fns: fns, list: list})
+	doc, err := decode(reading{file: file, n: int64(len(file)), p: p, v: v, list: list})
 	if err != nil {
 		return nil, err
 	}

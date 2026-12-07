@@ -85,7 +85,7 @@ func TestVarintTenthByte(t *testing.T) {
 	}
 }
 
-// BINARY.md §7 (BIN-25): after a warm-up, claim16M, count16M, cells2^48 and none8x allocate at most n × S bytes.
+// BINARY.md §7 (BIN-25; ADR-0028 §9.5): after a warm-up, claim16M, count16M, cells2^48, none8x, cells8100 (a lookup of 8,100 implicit cells with one byte) and every hostile file of TestRefusals allocate at most n × S bytes.
 func TestAllocBound(t *testing.T) {
 	all := samples(t)
 	probe := mustSample(t, all, "fix.slots")
@@ -98,16 +98,21 @@ func TestAllocBound(t *testing.T) {
 		{name: "count16M", sample: "fix.probe", mutate: editRow(spliced(4, 1, 0xff, 0xff, 0xff, 0x07))},
 		{name: "cells2^48", sample: "fix.carrier", mutate: cells48},
 		{name: "none8x", sample: "fix.slots", mutate: withRow(none8x)},
+		{name: "cells8100", sample: "fix.grid", mutate: withRow([]byte{0})},
+	}
+	for _, c := range refusalCases {
+		if c.claim == 0 {
+			cases = append(cases, c)
+		}
 	}
 	for _, c := range cases {
 		file, s := c.fileOf(t, all)
 		var before, after runtime.MemStats
 		runtime.GC()
 		runtime.ReadMemStats(&before)
-		_, err := decodeSample(s, file)
+		_, _ = decodeSample(s, file)
 		runtime.ReadMemStats(&after)
-		used, bound := after.TotalAlloc-before.TotalAlloc, uint64(len(file)*binwire.AllocFactor(s.v))
-		t.Logf("%s: %d bytes for a %d-byte file, bound %d (%v)", c.name, used, len(file), bound, err)
+		used, bound := after.TotalAlloc-before.TotalAlloc, uint64(len(file)*binwire.AllocFactor())
 		if used > bound {
 			t.Errorf("%s: %d bytes allocated, past n × S = %d", c.name, used, bound)
 		}
@@ -250,7 +255,7 @@ func TestListingCoversEveryByte(t *testing.T) {
 	all := samples(t)
 	for _, name := range sortedNames(all) {
 		s := all[name]
-		out, err := binwire.Listing(s.file, s.v, carriedFns(s.p, s.v))
+		out, err := binwire.Listing(s.file, s.p, s.v)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}

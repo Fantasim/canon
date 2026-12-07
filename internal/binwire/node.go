@@ -13,7 +13,7 @@ type Doc struct {
 	fns     []*ir.ExportFn
 }
 
-// Node is one decoded value, as CONFORMANCE §9.2's verdict dump reads it: its form and what that form holds.
+// Node is one decoded value, as the verdict dump of ADR-0028 §9.2 (CONFORMANCE §9.2) reads it: its form and what that form holds.
 type Node struct {
 	form nodeForm
 	elem elemForm
@@ -22,7 +22,7 @@ type Node struct {
 	kids []Node
 }
 
-// nodeForm is what a Node holds (CONFORMANCE §9.2's rows).
+// nodeForm is what a Node holds (the rows of ADR-0028 §9.2 (CONFORMANCE §9.2)).
 type nodeForm uint8
 
 // elemForm is how a list's, a map's or a lookup's elements are held (BINARY.md §4.7).

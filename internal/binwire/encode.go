@@ -77,7 +77,7 @@ func methodsOf(m wire.Methods) results {
 	}
 }
 
-// encoder writes one value's rows into b: level is the current value's nesting (BINARY.md §7), path the steps to it, sc what a type argument reads there (member.go); dry writes nothing (Limits); tags, when set, are the dependent tags a decoded value holds.
+// encoder writes one value's rows into b: level is the current value's nesting (BINARY.md §7), path the steps to it, sc what a type argument reads there (member.go); dry writes nothing (Limits); tags, when set, are the dependent tags each decoded value holds, outermost first.
 type encoder struct {
 	name    string
 	pkg     *ir.Package
@@ -89,7 +89,7 @@ type encoder struct {
 	sc      scope
 	zero    map[*ir.TypeRef]bool
 	plans   plans
-	tags    map[value.Value]uint64
+	tags    map[value.Value][]uint64
 }
 
 func newEncoder(name string, pkg *ir.Package, r results) *encoder {
