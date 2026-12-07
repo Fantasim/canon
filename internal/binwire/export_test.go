@@ -55,7 +55,7 @@ func DecodeSized(file []byte, n int64, p *ir.Package, v *ir.Value) (*Doc, error)
 	return decode(reading{file: file, n: n, p: p, v: v})
 }
 
-// AllocFactor is Decode's S for a file of v of package p (BINARY.md §7; ADR-0028 §9.5's rule over binwire's node sizes): over every position of v's type, the bytes Decode allocates for an element at its smallest encoding per byte of it, which is 8 times an element written in one bit and the element itself for one written in one byte.
+// AllocFactor is Decode's S for a file of v of package p (BINARY.md §7; ADR-0028 §9.5's rule over binwire's node sizes, as the allocator charges them): over every position of v's type, the bytes Decode allocates for an element at its smallest encoding per byte of it, which is 8 times an element written in one bit and the element itself for one written in one byte.
 func AllocFactor(p *ir.Package, v *ir.Value) int {
 	w := &weigher{node: int(reflect.TypeFor[Node]().Size()), seen: map[any]bool{}, sizes: map[any]weight{}}
 	w.visit(&v.Type)
@@ -68,8 +68,11 @@ func AllocFactor(p *ir.Package, v *ir.Value) int {
 			w.stored(fn)
 		}
 	}
-	return w.s
+	return charged(w.s)
 }
+
+// charged is what Go's allocator charges for n bytes of allocations of 56 bytes or more, size classes included (BINARY.md §7): at most 5/4 of n, since a class wastes at most 1/4 (64 for one 56-byte Node is 8/7, 4,864 for 4,097 is 1.19) and an allocation past 32 KiB is whole 8 KiB pages (40,960 for 32,776 is 1.25).
+func charged(n int) int { return (n*5 + 3) / 4 }
 
 // weight is a value's memory in Decode and its encoding's size in bits.
 type weight struct{ mem, bits int }

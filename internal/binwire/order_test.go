@@ -85,7 +85,7 @@ func TestVarintTenthByte(t *testing.T) {
 	}
 }
 
-// BINARY.md §7 (BIN-25; ADR-0028 §9.5): after a warm-up on the same file, averaged over runs, each value's own S (AllocFactor): claim16M, count16M, cells2^48, none8x, cells8100 (a lookup of 8,100 implicit cells with one byte), flags8x20000 (a valid list of 20,000 one-byte records of eight Bools) every hostile file of TestRefusals and every sample's own file allocate at most n × S bytes.
+// BINARY.md §7 (BIN-25; ADR-0028 §9.5): after a warm-up on the same file, averaged over runs, each value's own S (AllocFactor): claim16M, count16M, cells2^48, none8x, cells8100 (a lookup of 8,100 implicit cells with one byte), flags8x20000 and flags7x20000 (valid lists of 20,000 one-byte records of eight or seven Bools), ints600 (600 Ints, a kids array just past 32 KiB) every hostile file of TestRefusals and every sample's own file allocate at most n × S bytes.
 func TestAllocBound(t *testing.T) {
 	if raceOn {
 		t.Skip("the race detector's own allocations are counted as Decode's")
@@ -97,6 +97,8 @@ func TestAllocBound(t *testing.T) {
 	}
 	none8x := slices.Concat([]byte{0, 0xff, 0xff, 0xff, 0x07}, make([]byte, 1<<21))
 	flags8 := slices.Concat([]byte{0xa0, 0x9c, 0x01}, bytes.Repeat([]byte{0xff}, 20000))
+	flags7 := slices.Concat([]byte{0xa0, 0x9c, 0x01}, bytes.Repeat([]byte{0x7f}, 20000))
+	ints600 := slices.Concat([]byte{0xd8, 0x04}, make([]byte, 600))
 	cases := []refusalCase{
 		{name: "claim16M", sample: "vec.statuses", mutate: set32(20, 1<<24-1)},
 		{name: "count16M", sample: "fix.probe", mutate: editRow(spliced(4, 1, 0xff, 0xff, 0xff, 0x07))},
@@ -104,6 +106,8 @@ func TestAllocBound(t *testing.T) {
 		{name: "none8x", sample: "fix.slots", mutate: withRow(none8x)},
 		{name: "cells8100", sample: "fix.grid", mutate: withRow([]byte{0})},
 		{name: "flags8x20000", sample: "fix.holder8", mutate: withRow(flags8)},
+		{name: "flags7x20000", sample: "fix.holder7", mutate: withRow(flags7)},
+		{name: "ints600", sample: "fix.ints", mutate: withRow(ints600)},
 	}
 	for _, c := range refusalCases {
 		if c.claim == 0 {

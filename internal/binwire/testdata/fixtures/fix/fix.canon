@@ -208,6 +208,42 @@ record Holder8 {
 /// No record yet: TestAllocBound writes 20,000.
 let holder8: Holder8 = { xs: [] }
 
+/// Seven Bool fields: one byte, eight nodes, a kids array of 392 bytes the allocator charges 416.
+record Flags7 {
+  /// A flag.
+  a: Bool
+  /// A flag.
+  b: Bool
+  /// A flag.
+  c: Bool
+  /// A flag.
+  d: Bool
+  /// A flag.
+  e: Bool
+  /// A flag.
+  f: Bool
+  /// A flag.
+  g: Bool
+}
+
+/// A list of one-byte records.
+record Holder7 {
+  /// The records.
+  xs: [Flags7]
+}
+
+/// No record yet: TestAllocBound writes 20,000.
+let holder7: Holder7 = { xs: [] }
+
+/// A list of integers.
+record Ints {
+  /// The integers.
+  xs: [Int]
+}
+
+/// No integer yet: TestAllocBound writes 600, a kids array just past 32 KiB, rounded to whole pages.
+let ints: Ints = { xs: [] }
+
 /// An item of a keyed list inside a value.
 record Item {
   /// Its key.
