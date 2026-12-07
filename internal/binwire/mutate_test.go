@@ -24,7 +24,7 @@ type sample struct {
 }
 
 // samples are the files of the vectors and the fixtures, by `<package>.<value>`.
-func samples(t *testing.T) map[string]sample {
+func samples(t testing.TB) map[string]sample {
 	t.Helper()
 	out := map[string]sample{}
 	for _, p := range slices.Concat(analyze(t, vectorsDir, nil), analyze(t, fixturesProject, nil)) {
@@ -118,7 +118,7 @@ func editRow(f func(row []byte) []byte) func([]byte) []byte {
 func sortedNames(all map[string]sample) []string { return slices.Sorted(maps.Keys(all)) }
 
 // mustSample is the sample named name.
-func mustSample(t *testing.T, all map[string]sample, name string) sample {
+func mustSample(t testing.TB, all map[string]sample, name string) sample {
 	t.Helper()
 	s, ok := all[name]
 	if !ok {

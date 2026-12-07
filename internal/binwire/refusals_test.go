@@ -16,7 +16,7 @@ type refusalCase struct {
 	name, sample string
 	item         int
 	mutate       func([]byte) []byte
-	build        func(t *testing.T, all map[string]sample) []byte
+	build        func(t testing.TB, all map[string]sample) []byte
 	against      string
 	claim        int64
 	variant      string
@@ -309,7 +309,7 @@ func chunkGrown(b []byte) []byte {
 func deepRow() []byte { return append(slices.Repeat([]byte{1}, 512), 0) }
 
 // withoutLastRow is coded.badges encoded without its last row, under the same schema.
-func withoutLastRow(t *testing.T, all map[string]sample) []byte {
+func withoutLastRow(t testing.TB, all map[string]sample) []byte {
 	s := mustSample(t, all, "coded.badges")
 	v := *s.v
 	set := *v.Type.Coded
@@ -326,7 +326,7 @@ func withoutLastRow(t *testing.T, all map[string]sample) []byte {
 }
 
 // threeRows is fix.capped encoded with a third row, past its count refinement.
-func threeRows(t *testing.T, all map[string]sample) []byte {
+func threeRows(t testing.TB, all map[string]sample) []byte {
 	s := mustSample(t, all, "fix.capped")
 	v := *s.v
 	l := *v.V.(*value.List)
@@ -340,7 +340,7 @@ func threeRows(t *testing.T, all map[string]sample) []byte {
 }
 
 // fileOf is a case's hostile file and the sample its value is.
-func (c refusalCase) fileOf(t *testing.T, all map[string]sample) ([]byte, sample) {
+func (c refusalCase) fileOf(t testing.TB, all map[string]sample) ([]byte, sample) {
 	s := mustSample(t, all, c.sample)
 	file := slices.Clone(s.file)
 	switch {

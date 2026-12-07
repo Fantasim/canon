@@ -126,7 +126,7 @@ func compareGolden(t *testing.T, name string, got []byte) {
 
 // analyze runs the pipeline's analysis (stage E included) over the project in dir, with roots redirected, and fails
 // on any error finding.
-func analyze(t *testing.T, dir string, roots map[string]string) []*ir.Package {
+func analyze(t testing.TB, dir string, roots map[string]string) []*ir.Package {
 	t.Helper()
 	abs, err := filepath.Abs(dir)
 	if err != nil {
@@ -171,7 +171,7 @@ func carriedFns(p *ir.Package, v *ir.Value) []*ir.ExportFn {
 }
 
 // inputOf is Encode's input for v as gen/bin builds it: ir.DataMethods, and ir.PackageFns for the carrier only.
-func inputOf(t *testing.T, p *ir.Package, v *ir.Value) *binwire.Input {
+func inputOf(t testing.TB, p *ir.Package, v *ir.Value) *binwire.Input {
 	t.Helper()
 	methods, _ := ir.DataMethods(p)
 	in := &binwire.Input{Pkg: p, Value: v, Methods: methods}
