@@ -78,10 +78,8 @@ func (s *stage) scannedCppCopies(pkg string, files []*syntax.File) []*Emit {
 func (s *stage) declaredCopies(pkg string, f *syntax.File, ed *syntax.EmitDecl, bag *diag.Bag) []*Emit {
 	mode := declaredMode(ed)
 	var outs []check.OutText
-	for _, it := range ed.Options.Items {
-		if fi, ok := it.(*syntax.FieldItem); ok && fi.Name != nil && fi.Name.Name == check.OptOut {
-			outs = check.OutTexts(s.in.Project, pkg, ed.Target.Name, fi.Value)
-		}
+	if x := check.EmitOption(ed, check.OptOut); x != nil {
+		outs = check.OutTexts(s.in.Project, pkg, ed.Target.Name, x)
 	}
 	if len(outs) == 0 {
 		return []*Emit{{Target: TargetCpp, Mode: mode}}
@@ -104,15 +102,12 @@ func (s *stage) definesOnlyFor(pkg string, e *Emit) bool {
 	return definesOnly(s.in.Project, s.projCopiesByPkg[pkg], e)
 }
 
-// declaredMode is the mode an emit of a code target is written with: baked unless a `mode:` option says otherwise, the last one counting as readOptions reads it.
+// declaredMode is the mode an emit of a code target is written with: baked unless a `mode:` option says otherwise, the first one counting as check reads it (DECISIONS 584, D-OPTTWICEEACH).
 func declaredMode(ed *syntax.EmitDecl) Mode {
-	mode := ModeBaked
-	for _, it := range ed.Options.Items {
-		if fi, ok := it.(*syntax.FieldItem); ok && fi.Name != nil && fi.Name.Name == check.OptMode {
-			mode = modeOption(fi.Value)
-		}
+	if x := check.EmitOption(ed, check.OptMode); x != nil {
+		return modeOption(x)
 	}
-	return mode
+	return ModeBaked
 }
 
 // addDefines records the macros of one public declaration of pkg, whose files are files, by §7.9's prefix rule, unless an earlier source already wrote the name; a declaration the checker broke writes none (DECISIONS 213), and a package that was not loaded has none broken.

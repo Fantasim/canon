@@ -1,0 +1,31 @@
+DECISIONS 584, D-OPTTWICEEACH, CODEGEN.md §2.1: an option an emit gives twice keeps its first occurrence in every reader. d, not built (selected.txt names x), writes `mode: defines` and then `mode: types`: the cpp copy x reads is the defines one, so x's K_ONE is E8005 `foreignDefinesOnly` (no package can read d), not the types-mode `foreignDefine`.
+-- selected.txt --
+x
+-- d/d.canon --
+package d
+
+/// Kinds the legacy code includes.
+enum Kind @cpp(defines: "K_") {
+  /// One.
+  ONE
+}
+
+emit cpp { out: "@features/d", mode: defines, mode: types }
+-- x/x.canon --
+package x
+
+/// Others.
+enum Other {
+  /// Spelled like d's define.
+  K_ONE
+}
+
+emit cpp { out: "@features/x", namespace: "x" }
+-- findings.txt --
+error[E8009]  d/d.canon:9:47
+  option mode of emit cpp is given twice: keep one
+
+error[E8005]  x/x.canon:6:3
+  K_ONE is declared for x.Other.K_ONE and written as a #define for d.Kind.ONE by a package whose cpp emit writes only its defines, which no package can read, so no header of this one can guard it; change the @cpp(defines:) prefix that writes d.Kind.ONE, or give that package a baked, data or types cpp emit and use a type of it here
+
+2 errors, 0 warnings in 2 packages (…)

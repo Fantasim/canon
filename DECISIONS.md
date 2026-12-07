@@ -7957,6 +7957,13 @@ round 2", "PS1 review", "PS2 round 2"):
      (`"0.2"`). `"0.0"` is no version. Reason: v0.4 run (LANG-02, log-2026-11-30): GRAMMAR's pattern
      accepted leading zeros, so `"0.02"` read as 0.2, and `"0.0"` was reported as a newer version.
 
+660. **Each repeat of an emit option is its own `E8009` `optionTwice` (CODEGEN.md §2.1; ERRORS.md
+     E8009; follows 565).** The first occurrence of an option in an emit is kept and its repeats are
+     not read. Every occurrence after the first is one `E8009` `optionTwice`, at that occurrence, so
+     an option given three times gets two findings, as `project.canon` reports every repeated key
+     with `E1005`. Reason: v0.4 run (CHECK-EMITOPTTWICE, log-2026-11-23): 565 and CODEGEN §2.1 ("at
+     the second") said nothing of a third occurrence.
+
 661. **A field typed by a type function that is no `match` stands for its expansion in a let path
      (TYPES.md §10.2, §11.4; amends 567).** In a `ref` target path `v.f….g`, a field whose type is a
      type function whose body is no `match` is read as its expansion, as an alias is and as a key
