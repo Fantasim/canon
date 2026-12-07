@@ -450,7 +450,7 @@ Then:
   whose path does not leave this record (a type-function parameter the enclosing dependent's argument
   binds to a path in this record is followed to it) reads `none`, the value is `noneArg` (offset: its
   first byte, a dependent value's tag; a `Bool` in a bit area or a bit set, that area's or set's first
-  byte), as its type computes `Never` (TYPES.md §11.6, DECISIONS 685); then a dependent value whose
+  byte; a value of no byte, the byte after where it stands), as its type computes `Never` (TYPES.md §11.6, DECISIONS 685); then a dependent value whose
   discriminant's path does not leave this record: its tag equals the member it reads, else
   `armMismatch` (offset: the tag). A tag whose discriminant crosses a ref, or is a record parameter
   bound outside the record, is the value's arm: a reader consults no key-to-branch table

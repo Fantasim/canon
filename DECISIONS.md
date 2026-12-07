@@ -8275,7 +8275,7 @@ round 2", "PS1 review", "PS2 round 2"):
      FINGERPRINT.md §3, §4.2, §4.4-§6; BINARY.md §6.3, §8; ERRORS.md E8154; IMPLEMENTATION-PLAN §4.5; amends 307,
      683).** In `canon-fp v2` an application of a type function without a `match` that gives an argument that can read
      `none` (a path ending on an optional field) is `nn(<s0>,…;T)`: those arguments' sources in parameter order, the
-     application's own before those of the applications its expansion holds, then its expansion `T`; an application
+     application's own before those of the application its expansion is, then its expansion `T`; an application
      whose arguments cannot read `none` keeps its expansion. `ir.TypeRef` gains `NoneArgs []*Source`. A binary reader
      refuses a present value of a type application, with or without a `match`, one of whose arguments reads `none`
      along a path that does not leave its record: `E8154` `noneArg`, judged before a dependent's tag. Reason: v0.5
