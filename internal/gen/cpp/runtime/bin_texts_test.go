@@ -186,6 +186,8 @@ func sampleArg(a diag.Arg, i int) (any, string) {
 		return int64(sampleOffset), strconv.Itoa(sampleOffset)
 	case a.Type == diag.ArgTypeInt:
 		return int64(sampleBase + i), strconv.Itoa(sampleBase + i)
+	case a.Type == diag.ArgTypeUInt:
+		return uint64(sampleBase + i), strconv.Itoa(sampleBase + i)
 	case a.Type == diag.ArgTypeType:
 		return typeName("UInt16"), "UInt16"
 	case a.Type == diag.ArgTypeKind:
