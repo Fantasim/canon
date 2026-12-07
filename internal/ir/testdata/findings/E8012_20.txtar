@@ -1,0 +1,13 @@
+CODEGEN.md §4.4, DECISIONS 684: a public value holding a load.defines table under a types-mode go emit is E8012 at the value, though types mode writes no value: its generator gives every table an id type, and has no record for a define.
+-- a/a.canon --
+package a
+
+/// The legacy defines.
+let defs: table Define = load.defines("@features/a/legacy.h", prefix: "LVL_")
+
+emit go { out: "@features/a", package: "a", mode: types }
+-- findings.txt --
+error[E8012]  a/a.canon:4:5
+  defs cannot be emitted: a load.defines table or record has no representation in generated code
+
+1 error, 0 warnings in 1 package (…)

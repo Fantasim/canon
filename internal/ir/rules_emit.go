@@ -217,6 +217,25 @@ func bakedSelects(u *unit, t Target, v *valueSite) bool {
 	return anyEmit(u, t, func(e *Emit) bool { return e.Mode == ModeBaked && slices.Contains(selectedValues(u, e), v) })
 }
 
+// typesModeDefineValues are the public values, in declaration order, a types-mode go or cpp emit that judges them cannot hold: their type has a define, which gen/go's id types and gen/cpp's have no record for, though the mode writes no value; a value another emit already refuses is left to that one; a record another package declares counts too (DECISIONS 655, 684; selectedValues).
+func typesModeDefineValues(u *unit) []*valueSite {
+	judged := func(e *Emit) bool { return definesJudges(e) && e.Mode == ModeTypes }
+	if !anyEmit(u, TargetGo, judged) && !anyEmit(u, TargetCpp, judged) {
+		return nil
+	}
+	already := emittedValues(u)
+	var out []*valueSite
+	for _, v := range u.values {
+		if slices.Contains(already, v) {
+			continue
+		}
+		if wireFind(v.t, map[types.Type]bool{}, isDefineType) != nil {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
 // definesRefused reports a value an emit selects that cannot represent a define record: a baked go or cpp emit's, or any ts emit's (decision 180, DECISIONS 278, 612, 655).
 func definesRefused(u *unit, v *valueSite) bool {
 	return bakedSelects(u, TargetGo, v) || bakedSelects(u, TargetCpp, v) || anyEmit(u, TargetTS, func(e *Emit) bool { return slices.Contains(selectedValues(u, e), v) })

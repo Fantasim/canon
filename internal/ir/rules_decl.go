@@ -89,7 +89,7 @@ func (s *stage) checkOrderedCodes(u *unit) {
 	}
 }
 
-// checkRepresentable is E8012: no emitted type, value, constant or stored fn holds a Range, a Pair, a function type, `_` or a Never outside an optional field, nor a define wherever the emit has no define form (CODEGEN.md §4.4; DECISIONS 292, 655, 684).
+// checkRepresentable is E8012: no emitted type, value, constant or stored fn holds a Range, a Pair, a function type, `_` or a Never outside an optional field, nor a define wherever the emit has no define form (CODEGEN.md §4.4; DECISIONS 292, 655, 684), a types-mode go or cpp emit included, whose values are no value it writes (typesModeDefineValues).
 func (s *stage) checkRepresentable(u *unit) {
 	defines, fnDefines := definesRefusedTypes(u), definesRefusedFns(u)
 	s.eachOwnField(u, func(owner string, f *Field) {
@@ -102,6 +102,9 @@ func (s *stage) checkRepresentable(u *unit) {
 		if what := unrepresentableValue(u, v); what != nil {
 			u.report(unrepresentableFinding(v.span().span(), v.v.Name, what))
 		}
+	}
+	for _, v := range typesModeDefineValues(u) {
+		u.report(unrepresentableFinding(v.span().span(), v.v.Name, wireFind(v.t, map[types.Type]bool{}, isDefineType)))
 	}
 	for _, c := range u.consts {
 		if what := unrepresentable(c.obj.Type(), false, defines); what != nil {
