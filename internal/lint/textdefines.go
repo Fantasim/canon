@@ -48,11 +48,20 @@ func textDefines(p *pass, pkg *check.Package, bag *diag.Bag) {
 		c.files = append(c.files, files...)
 	}
 	for _, c := range clashes {
-		if span, ok := p.declSpan(pkg, c); ok {
+		if span, t, ok := p.declSpan(pkg, c); ok {
 			slices.Sort(c.files)
-			diag.W0008.At(span, c.decl, int64(len(c.names)), c.files[0], guardPrefix(c.names)).Report(bag)
+			defineOrRename(span, t, c).Report(bag)
 		}
 	}
+}
+
+// defineOrRename is the W0008 of clash c at span: `@cpp(defines:)` is offered only when the declaration of type t can take it (ir.CppDefinable, ADR-0028 §12.9), else `@cpp(name:)` alone.
+func defineOrRename(span source.Span, t types.Type, c *clash) *diag.Builder {
+	count := int64(len(c.names))
+	if ir.CppDefinable(t) {
+		return diag.W0008.AtDefines(span, c.decl, count, c.files[0], guardPrefix(c.names))
+	}
+	return diag.W0008.AtRenameOnly(span, c.decl, count, c.files[0])
 }
 
 // clashOf is the clash d belongs to in clashes, which gains one for a declaration not yet there.
@@ -87,16 +96,16 @@ func guardPrefix(names []string) string {
 	return prefix[:strings.LastIndexByte(prefix, prefixEnd)+1]
 }
 
-// declSpan is the span of the name of the sound enum or constant c is the clash of in pkg.
-func (p *pass) declSpan(pkg *check.Package, c *clash) (source.Span, bool) {
+// declSpan is the span of the name of the sound enum or constant c is the clash of in pkg, and its type.
+func (p *pass) declSpan(pkg *check.Package, c *clash) (source.Span, types.Type, bool) {
 	for _, f := range sources(pkg) {
 		for _, d := range f.Decls {
 			if name := declName(d, c.enum); name != nil && name.Name == c.decl && p.declared(name) != nil {
-				return f.Span(name), true
+				return f.Span(name), p.declared(name), true
 			}
 		}
 	}
-	return source.Span{}, false
+	return source.Span{}, nil, false
 }
 
 // declName is the name of d when it is an enum, or a constant when enum is false, else nil.

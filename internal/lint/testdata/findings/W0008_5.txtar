@@ -1,0 +1,31 @@
+API.md L9, DECISIONS D-W0008DEFINABLE: one package, two constants #defined by one header: the String one is still
+offered @cpp(defines:) (variant defines), the list one only @cpp(name:) (variant renameOnly).
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- m/m.canon --
+package m
+
+/// A title.
+const TITLE_A = "a"
+
+/// Levels.
+const LVL_A = [1, 2]
+
+/// The header.
+@text("ids.h")
+export fn header() -> String {
+  return "#define TITLE_A 1\n#define LVL_A 2\n"
+}
+
+emit cpp { out: "out/cpp", namespace: "Game", mode: types }
+emit text { out: "out/text" }
+-- findings.txt --
+warning[W0008]  m/m.canon:4:7
+  1 names of TITLE_A are #defined by m/out/text/ids.h, which no guard covers: add @cpp(defines: "TITLE_") to TITLE_A, or rename them with @cpp(name:)
+
+warning[W0008]  m/m.canon:7:7
+  1 names of LVL_A are #defined by m/out/text/ids.h, which no guard covers: rename them with @cpp(name:)
+
+0 errors, 2 warnings in 1 package (…)

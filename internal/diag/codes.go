@@ -2843,7 +2843,8 @@ var Registry = []Def{
 	{
 		Code: "W0008", Severity: Warning, Package: "lint",
 		Variants: []Variant{
-			{Args: []Arg{{Name: "decl", Type: ArgTypeName}, {Name: "count", Type: ArgTypeInt}, {Name: "file", Type: ArgTypePath}, {Name: "prefix", Type: ArgTypeName}}, Template: "{count} names of {decl} are #defined by {file}, which no guard covers: add @cpp(defines: \"{prefix}\") to {decl}, or rename them with @cpp(name:)"},
+			{Name: "defines", Args: []Arg{{Name: "decl", Type: ArgTypeName}, {Name: "count", Type: ArgTypeInt}, {Name: "file", Type: ArgTypePath}, {Name: "prefix", Type: ArgTypeName}}, Template: "{count} names of {decl} are #defined by {file}, which no guard covers: add @cpp(defines: \"{prefix}\") to {decl}, or rename them with @cpp(name:)"},
+			{Name: "renameOnly", Args: []Arg{{Name: "decl", Type: ArgTypeName}, {Name: "count", Type: ArgTypeInt}, {Name: "file", Type: ArgTypePath}}, Template: "{count} names of {decl} are #defined by {file}, which no guard covers: rename them with @cpp(name:)"},
 		},
 	},
 	{
@@ -9357,9 +9358,14 @@ type codeW0008 struct{}
 // Def is the registry entry of W0008.
 func (codeW0008) Def() *Def { return &Registry[320] }
 
-// At reports: {count} names of {decl} are #defined by {file}, which no guard covers: add @cpp(defines: "{prefix}") to {decl}, or rename them with @cpp(name:)
-func (codeW0008) At(span source.Span, decl string, count int64, file string, prefix string) *Builder {
+// AtDefines reports: {count} names of {decl} are #defined by {file}, which no guard covers: add @cpp(defines: "{prefix}") to {decl}, or rename them with @cpp(name:)
+func (codeW0008) AtDefines(span source.Span, decl string, count int64, file string, prefix string) *Builder {
 	return newBuilder(&Registry[320], 0, span, decl, count, file, prefix)
+}
+
+// AtRenameOnly reports: {count} names of {decl} are #defined by {file}, which no guard covers: rename them with @cpp(name:)
+func (codeW0008) AtRenameOnly(span source.Span, decl string, count int64, file string) *Builder {
+	return newBuilder(&Registry[320], 1, span, decl, count, file)
 }
 
 // W1001: a doc comment attaches to nothing (blank line, wrong position, after code) (GRAMMAR.md §9.1).

@@ -51,7 +51,7 @@ func (c *defineCheck) definesTables() {
 
 // line judges one define: its constant's type, then its name, then its duplicate.
 func (c *defineCheck) line(d CppDefine) {
-	if d.Const != nil && !slices.Contains(defineKinds, d.Const.Type.Kind) {
+	if d.Const != nil && !hasDefineLiteral(d.Const.Type.Kind) {
 		site := c.consts[d.Const]
 		c.u.report(diag.E8012.AtCppDefine(site.span(), d.Const.Name, site.obj.Type()))
 		return

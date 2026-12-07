@@ -1,0 +1,23 @@
+API.md L9, DECISIONS D-W0008DEFINABLE: a constant whose type has no C++ literal (a list) cannot take @cpp(defines:)
+(E8012 cppDefine), so a header that #defines its name earns the renameOnly message, which offers @cpp(name:) alone.
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- m/m.canon --
+package m
+
+/// Levels.
+const LVL_A = [1, 2]
+
+/// Levels in the legacy header.
+let defs: table Define = load.defines("legacy.h", prefix: "LVL_")
+
+emit cpp { out: "out/cpp", namespace: "Game", mode: types }
+-- m/legacy.h --
+#define LVL_A 1
+-- findings.txt --
+warning[W0008]  m/m.canon:4:7
+  1 names of LVL_A are #defined by m/legacy.h, which no guard covers: rename them with @cpp(name:)
+
+0 errors, 1 warning in 1 package (…)

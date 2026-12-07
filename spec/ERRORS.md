@@ -435,7 +435,7 @@ func (codeE8154) AtVariant(variant string, args ...any) (*Builder, error)
 
 ---
 
-The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 729 messages.
+The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 730 messages.
 
 ## W00xx: Lints
 
@@ -463,7 +463,8 @@ Owner: API.md §5.7. Reported by `canon lint` only (CLI.md §3.19, DECISIONS 440
 | W0005 | - | - | `this string holds the words of canon's generated marker: an output built from it claims to come from canon's generators; give it a marker of its own` |
 | W0006 | - | let:Name, count:Int, file:Path, want:Path | `{count} entry files of {let} are off the path its @files template gives; first: {file}, which belongs at {want}` |
 | W0007 | - | lines:Int, decl:Name, declLines:Int | `this file has {lines} lines, {declLines} of them in {decl}: hold its rows as entries in files of their own (@files)` |
-| W0008 | - | decl:Name, count:Int, file:Path, prefix:Name | `{count} names of {decl} are #defined by {file}, which no guard covers: add @cpp(defines: "{prefix}") to {decl}, or rename them with @cpp(name:)` |
+| W0008 | defines | decl:Name, count:Int, file:Path, prefix:Name | `{count} names of {decl} are #defined by {file}, which no guard covers: add @cpp(defines: "{prefix}") to {decl}, or rename them with @cpp(name:)` |
+| W0008 | renameOnly | decl:Name, count:Int, file:Path | `{count} names of {decl} are #defined by {file}, which no guard covers: rename them with @cpp(name:)` |
 
 ## E10xx, W10xx: Project file, doc comments and naming
 
