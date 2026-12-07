@@ -1,0 +1,20 @@
+TYPES.md §1, §11.4 (log-2026-12-07, CHECK-NNOPT): an optional position over a match whose arm holds an unknown type (`Nope?`) beside an optional arm is not judged: the unknown name has only its own finding.
+-- a/a.canon --
+package a
+
+local enum Ko { a, b }
+
+local type M(k: Ko) = match k {
+  a => Nope?
+  b => Int?
+}
+
+local record R {
+  o: Ko
+  w: M(o)?
+}
+-- findings.txt --
+error[E2102]  a/a.canon:6:8
+  unknown name Nope
+
+1 error, 0 warnings in 1 package (…)

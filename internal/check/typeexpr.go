@@ -410,7 +410,7 @@ func (c *checker) doubleOptional(j *optionalJob) bool {
 	view := erasedView(j.elem)
 	if d, dep := view.Base().(*types.DepUnionType); dep {
 		bs := branches(d.Fn)
-		if slices.ContainsFunc(bs, isErrorType) || !slices.ContainsFunc(bs, soundOptional) {
+		if slices.ContainsFunc(bs, holdsError) || !slices.ContainsFunc(bs, soundOptional) {
 			return false
 		}
 	} else if !soundOptional(view) {
@@ -419,9 +419,6 @@ func (c *checker) doubleOptional(j *optionalJob) bool {
 	c.report(j.env, diag.E3401.At(j.env.span(j.at), j.elem))
 	return true
 }
-
-// isErrorType reports the error type.
-func isErrorType(t types.Type) bool { return t != nil && t.Kind() == types.Error }
 
 // soundOptional reports an optional type holding no error (TYPES.md §1, §2).
 func soundOptional(t types.Type) bool {
