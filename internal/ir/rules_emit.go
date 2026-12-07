@@ -217,7 +217,7 @@ func bakedSelects(u *unit, t Target, v *valueSite) bool {
 	return anyEmit(u, t, func(e *Emit) bool { return e.Mode == ModeBaked && slices.Contains(selectedValues(u, e), v) })
 }
 
-// typesModeDefineValues are the public values, in declaration order, a types-mode go or cpp emit that judges them cannot hold: their type has a define, which gen/go's id types and gen/cpp's have no record for, though the mode writes no value; a value another emit already refuses is left to that one; a record another package declares counts too (DECISIONS 655, 684; selectedValues).
+// typesModeDefineValues are the public values, in declaration order, a types-mode go or cpp emit that judges them cannot hold: their type has a define, which a types-mode emit cannot carry (gen/go's id types have no record for it; for cpp, DECISIONS 684), though the mode writes no value; a value another emit already refuses is left to that one; a record another package declares counts too (DECISIONS 655, 684; selectedValues).
 func typesModeDefineValues(u *unit) []*valueSite {
 	judged := func(e *Emit) bool { return definesJudges(e) && e.Mode == ModeTypes }
 	if !anyEmit(u, TargetGo, judged) && !anyEmit(u, TargetCpp, judged) {

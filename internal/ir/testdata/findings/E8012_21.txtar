@@ -1,4 +1,4 @@
-CODEGEN.md §4.4, DECISIONS 684: a public value holding a load.defines table under a types-mode cpp emit is E8012 at the value, though types mode writes no value: it has no record for a define.
+CODEGEN.md §4.4, DECISIONS 684: a public value holding a load.defines table under a types-mode cpp emit is E8012 at the value, though types mode writes no value: DECISIONS 684 refuses a define under any types emit.
 -- a/a.canon --
 package a
 
