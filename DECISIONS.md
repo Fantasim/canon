@@ -8289,3 +8289,13 @@ round 2", "PS1 review", "PS2 round 2"):
      run (IR-TFNEXPAND review, owed 85; IR-TFNNONE, log-2026-12-07): `w: P(o)?` with `o: ref outs?` and
      `type P(k: Ko) = Int` had `w: Int?`'s fingerprint, and binwire accepted `{ w: 5 }` without `o`, which verify
      (`E3802` "= Never") and the JSON decoder refuse; binwire accepted `w: M(o)?` with a `match` too.
+
+686. **The binary encoder resolves a discriminant through a `@reload` let or a let path too (BINARY.md §4.11;
+     ERRORS.md E8019; amends 606).** `ir.Package.Entry` indexes every let a discriminant path crosses, `@reload` or
+     not, and the table a let path names, from the build's settled values. `emit bin` refuses at stage E only a
+     present dependent value whose discriminant path crosses a ref into a table field of an enclosing record:
+     `E8019` `DependentEnclosingTable` at the value, way out a ref into a top-level let or an enum field of the same
+     record. Reason: v0.5 run (IR-BINRELOAD review, owed 98, log-2026-12-08): 350 refused a `@reload` discriminant
+     because a reload may add keys a key-to-branch table lacks, but a binary reader takes the arm from the tag (636)
+     and consults no such table, so refusing it in binary had no reason left (305); an enclosing record's table
+     field stays refused because its target differs per enclosing value and the index is per let.

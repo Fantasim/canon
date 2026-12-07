@@ -205,10 +205,11 @@ a `never` arm admits only `none`, which is written as absence. A reader refuses 
 from the member its discriminant reads when the discriminant's path does not leave the record
 holding the value; when the path crosses a ref, `m` is the value's arm and no reader consults a
 key-to-branch table (DECISIONS 636).
-`emit bin` refuses at stage E, at the value, a present dependent value whose discriminant path crosses a ref
-the encoder cannot resolve: a ref into a `@reload` let, into an enclosing record's table field, into a define
-table or into a let path (`E8019` `DependentType`, its `bin` variant; DECISIONS 606). A record parameter, a
-dependent map's key and an optional on the path are decided at build time.
+The encoder follows a discriminant path through records and refs, a `@reload` let and a let path included
+(DECISIONS 606, 686). `emit bin` refuses at stage E, at the value, only a present dependent value whose
+discriminant path crosses a ref into a table field of an enclosing record, whose target differs per enclosing
+value (`E8019` `DependentEnclosingTable`). A record parameter, a dependent map's key and an optional argument
+are decided at build time.
 
 ### 4.12 Stored functions (BIN-13)
 

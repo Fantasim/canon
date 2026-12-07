@@ -129,6 +129,7 @@ wording is a variant, and a closed set of words is a `Kind`.
 | `DependentConstant` | a constant whose type holds a dependent type | `E8019` |
 | `DependentDefault` | a default holding a dependent value, read by a decoder | `E8019` |
 | `DependentOutsideField` | a dependent value outside a record field (in a map, a literal union, or a value or result of its own) | `E8019` |
+| `DependentEnclosingTable` | a dependent value decided through a ref into an enclosing record's table field | `E8019` |
 | `DependentType` | a dependent value decided through an optional, a record parameter, a ref into a `@reload` value or a ref into an enclosing record's table field | `E8019` |
 | `Emit` | emit | `E1133` |
 | `Entry` | entry | `E1133`, `E6002` |
@@ -228,6 +229,7 @@ wording is a variant, and a closed set of words is a `Kind`.
 | `WayDependentConstant` | hold the value in a record field beside its discriminant, in a let of that record | `E8019` |
 | `WayDependentDefault` | drop the default, or make the field optional | `E8019` |
 | `WayDependentOutsideField` | hold the value in a record field beside its discriminant | `E8019` |
+| `WayDependentEnclosingTable` | decide it by an enum field of the same record, or by a ref into a top-level let | `E8019` |
 | `WayDependentType` | decide it by an enum field of the same record, or by a ref into a let that is not `@reload` | `E8019` |
 | `WayFieldlessCaseExportFn` | give the case a field | `E8019` |
 | `WayForeignResolvedRef` | emit the owning package in baked mode, or keep the record inside the owner's value | `E8019` |
