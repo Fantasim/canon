@@ -436,7 +436,7 @@ func (codeE8154) AtVariant(variant string, args ...any) (*Builder, error)
 
 ---
 
-The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 731 messages.
+The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 733 messages.
 
 ## W00xx: Lints
 
