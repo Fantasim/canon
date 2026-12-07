@@ -77,5 +77,72 @@ record RG {
 /// The expansion none, its argument present.
 let rg: RG = { o: ka, w: none }
 
+/// A record holding a ref.
+record Sb2 {
+  /// The ref.
+  s: ref kouts
+}
+
+/// Records reached through a ref, read by applied records.
+let subs2: table Sb2 = {
+  sz { s: kb }
+}
+
+/// A record whose parameter nothing reads.
+record AR(k: Kd) {
+  /// A number.
+  n: Int
+}
+
+/// A record whose parameter a type function without a match reads.
+record AP(k: Kd) {
+  /// The value.
+  w: P(k)?
+}
+
+/// A dependent type whose arm applies a record to its other argument.
+type MA(k: Kd, j: Kd) = match k.kind {
+  a => AR(j)
+  b => String
+}
+
+/// An applied record's argument across a ref.
+record HA {
+  /// The ref.
+  r: ref subs2
+  /// The record.
+  h: AR(r.s)
+}
+
+/// AR across a ref.
+let ha: HA = { r: sz, h: { n: 1 } }
+
+/// An applied record reading its argument, across a ref.
+record HP {
+  /// The ref.
+  r: ref subs2
+  /// The record.
+  h: AP(r.s)
+}
+
+/// AP across a ref.
+let hp: HP = { r: sz, h: { w: 2 } }
+
+/// AR across a dependent map's key.
+let hk: {e in subs2: AR(e.s)} = { sz: { n: 3 } }
+
+/// A dependent arm's applied record across a ref.
+record HM {
+  /// The discriminant.
+  a: ref kouts
+  /// The ref.
+  r: ref subs2
+  /// The value.
+  w: MA(a, r.s)?
+}
+
+/// MA's arm a across a ref.
+let hm: HM = { a: ka, r: sz, w: { n: 4 } }
+
 emit json { out: "json/" }
 emit bin { out: "bin/" }

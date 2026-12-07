@@ -17,11 +17,7 @@ func (e *encoder) record(t *ir.TypeRef, v value.Value) error {
 	if !ok || !isRec || !sameClass(r.T, rec.Pkg, rec.Name, "") {
 		return mismatch(t, v)
 	}
-	params, err := e.argsOf(t.Args)
-	if err != nil {
-		return err
-	}
-	return e.class(rec, rec.Fields, rec.Methods, r, scope{rec: r, params: params})
+	return e.class(rec, rec.Fields, rec.Methods, r, scope{rec: r, params: e.readArgs(t.Args)})
 }
 
 // variant is the uvarint of its case's ordinal, retired cases counted, then the case's fields (BINARY.md §4.6).

@@ -116,44 +116,29 @@ func (e *encoder) memberOf(d *ir.Dependent, args []value.Value, v value.Value) (
 	return m, arm, nil
 }
 
-// argsOf are args, but none in a re-encode, whose members all come from its tags: it reads no argument.
-func (e *encoder) argsOf(srcs []*ir.Source) ([]value.Value, error) {
-	if e.tags != nil {
-		return nil, nil
+// readArgs are the values the sources read in the current scope (TYPES.md §11.1), none in a re-encode; one Package.Entry cannot resolve (it holds discriminant paths only, DECISIONS 606) or a none is nil, and a discriminant read through it fails (depArgs, arg).
+func (e *encoder) readArgs(srcs []*ir.Source) []value.Value {
+	if e.tags != nil || len(srcs) == 0 {
+		return nil
 	}
-	return e.args(srcs)
+	out := make([]value.Value, len(srcs))
+	for i, s := range srcs {
+		if v, err := e.arg(s); err == nil {
+			out[i] = v
+		}
+	}
+	return out
 }
 
-// depArgs are a dependent's arguments, none in a re-encode (argsOf): the discriminant's, at disc, read as args reads it, any other nil where it cannot be read (a ref Package.Entry does not index, which holds discriminant paths only, DECISIONS 606): only an application inside an arm reads it, and fails there.
+// depArgs are a dependent's arguments (readArgs), the discriminant's, at disc, read or its failure returned: a nil
+// argument never selects a member.
 func (e *encoder) depArgs(srcs []*ir.Source, disc int) ([]value.Value, error) {
-	if e.tags != nil {
-		return nil, nil
+	out := e.readArgs(srcs)
+	if out == nil || disc < 0 || disc >= len(out) || out[disc] != nil {
+		return out, nil
 	}
-	out := make([]value.Value, len(srcs))
-	for i, s := range srcs {
-		v, err := e.arg(s)
-		if err != nil && i == disc {
-			return nil, err
-		}
-		out[i] = v
-	}
-	return out, nil
-}
-
-// args are the values the sources read in the current scope (TYPES.md §11.1); a source that reads none, which computes Never, leaves only a none value to write, which no caller of args reaches.
-func (e *encoder) args(srcs []*ir.Source) ([]value.Value, error) {
-	if len(srcs) == 0 {
-		return nil, nil
-	}
-	out := make([]value.Value, len(srcs))
-	for i, s := range srcs {
-		v, err := e.arg(s)
-		if err != nil {
-			return nil, err
-		}
-		out[i] = v
-	}
-	return out, nil
+	_, err := e.arg(srcs[disc])
+	return nil, err
 }
 
 // arg is the value source s reads: down its wire path from the holding record, from an argument of the enclosing

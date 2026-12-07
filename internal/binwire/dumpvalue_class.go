@@ -16,11 +16,7 @@ func (c *converter) record(t *ir.TypeRef, v value.Value) (Node, error) {
 	if !ok || !isRec {
 		return Node{}, mismatch(t, v)
 	}
-	params, err := c.e.args(t.Args)
-	if err != nil {
-		return Node{}, err
-	}
-	return c.class(rec.Fields, rec.Methods, r, scope{rec: r, params: params})
+	return c.class(rec.Fields, rec.Methods, r, scope{rec: r, params: c.e.readArgs(t.Args)})
 }
 
 // variant is its case's ordinal and fields.

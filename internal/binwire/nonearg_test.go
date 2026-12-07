@@ -9,6 +9,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 )
 
@@ -60,10 +61,10 @@ func TestNoneArgEncode(t *testing.T) {
 // noneArgShapesDir holds values typed by applications whose arguments cross a ref or a key, or whose expansion is optional.
 const noneArgShapesDir = "testdata/nonearg"
 
-// TYPES.md §11.1, §11.6, BINARY.md §4.3, §4.11, §6.3 (DECISIONS 606, 685): a value whose type's argument crosses a ref or a key (rx, rk), and a dependent whose argument besides its discriminant crosses a ref (ry), are written: a source leaving the record is not judged, and only the discriminant is read through Package.Entry; a required field whose expansion is optional holds its own absence (rg, the `00` of BINARY.md §4.3). Each is encoded, decoded, dumped as Decode reads it and re-encoded byte for byte. It fails when Encode follows a source the decoder does not judge, or writes a none expansion as an absent field.
+// TYPES.md §11.1, §11.6, BINARY.md §4.3, §4.11, §6.3 (DECISIONS 606, 685): a value whose type's argument crosses a ref or a key (rx, rk), a dependent whose argument besides its discriminant crosses a ref (ry), and an applied record whose argument crosses a ref or a key, read by no match (ha, hp, hk, and hm in a dependent's arm), are written: a source leaving the record is not judged, and only a discriminant is read through Package.Entry; a required field whose expansion is optional holds its own absence (rg, the `00` of BINARY.md §4.3). Each is encoded, decoded, dumped as Decode reads it and re-encoded byte for byte. It fails when Encode follows a source the decoder does not judge, or writes a none expansion as an absent field.
 func TestNoneArgShapes(t *testing.T) {
 	pkgs := analyze(t, noneArgShapesDir, nil)
-	for _, name := range []string{"rx", "rk", "ry", "rg"} {
+	for _, name := range []string{"rx", "rk", "ry", "rg", "ha", "hp", "hk", "hm"} {
 		p, v := valueIn(t, pkgs, "na", name)
 		file, err := binwire.Encode(inputOf(t, p, v))
 		if err != nil {
@@ -96,5 +97,16 @@ func TestNoneArgEncodeWhy(t *testing.T) {
 	_, err := binwire.Encode(inputOf(t, p, &w))
 	if !errors.Is(err, binwire.ErrInternal) || strings.Contains(err.Error(), "discriminant") {
 		t.Errorf("rg with its argument none: %v, want ErrInternal without a discriminant", err)
+	}
+}
+
+// DECISIONS 606, TYPES.md §11.2: an argument that cannot be read is nil, and a discriminant read through it is ErrInternal, never a member: MemberIn of nonedisc's dependent type with its discriminant read from a parameter bound to nothing. A pin: it fails when a nil argument selects a member.
+func TestNilArgumentSelectsNoMember(t *testing.T) {
+	s := mustSample(t, samples(t), "fix.nonedisc")
+	dep := s.v.Type.Named.(*ir.Record).Fields[1].Type
+	dep.Args = []*ir.Source{{From: types.ArgParam}}
+	rec := s.v.V.(*value.Record)
+	if m, err := binwire.MemberIn(s.p, binwire.MemberScope{Params: []value.Value{nil}}, &dep, rec.Fields[1]); !errors.Is(err, binwire.ErrInternal) {
+		t.Errorf("a discriminant read from a nil argument: member %d (%v), want ErrInternal", m, err)
 	}
 }

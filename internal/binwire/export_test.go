@@ -24,7 +24,7 @@ func MemberIn(pkg *ir.Package, sc MemberScope, t *ir.TypeRef, v value.Value) (in
 	if !ok || d.DiscParam < 0 || d.DiscParam >= len(t.Args) {
 		return 0, ErrInternal
 	}
-	args, err := e.args(t.Args)
+	args, err := e.depArgs(t.Args, d.DiscParam)
 	if err != nil {
 		return 0, err
 	}
