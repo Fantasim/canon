@@ -10,7 +10,7 @@ import (
 // directedFile is one directed file of ADR-0028 §9.2's last column: the sample it is built from and the case Hostile names it.
 type directedFile struct{ sample, name string }
 
-// directedFiles are §9.2's directed files, in its table's order, that the vectors and fixtures have room for: one case each, so a file an operator builds second for its variant is never dropped.
+// directedFiles are §9.2's directed files, in its table's order, that the vectors and fixtures have room for: one case each, so a file an operator builds second for its variant is never dropped; then noneArg's, which §9.2 does not list (BINARY.md §6.3, DECISIONS 685): fix.nonearg's bit area set from 3 to 2, o absent and its value read as a present Plain(o), refused at the record's end before rowLength.
 var directedFiles = []directedFile{
 	{"vec.scalars", "notData.magic"}, {"vec.scalars", "notData.short"}, {"vec.scalars", "version.version2"},
 	{"vec.scalars", "length.append"}, {"vec.scalars", "headSize.headPlus4"}, {"vec.scalars", "headChecksum.headStale"},
@@ -39,6 +39,7 @@ var directedFiles = []directedFile{
 	{"fix.probe", "elementCount.set"}, {"fix.capped", "elementCount.dupRow"}, {"vec.scalars", "tsUnsafe.int2p60"}, {"wide.rows", "tsUnsafe.key2p60"},
 	{"vec.statuses", "notAttached.endPastLength"}, {"vec.scalars", "headShort.headPastLength"},
 	{"vec.scalars", "wholeFile.endPastLength"}, {"flow.statuses", "padding.fnsPad"}, {"flow.statuses", "rowLength.fnsGrow"},
+	{"fix.nonearg", "noneArg.set"},
 }
 
 // ADR-0028 §9.2's last column, §9.6: Hostile's set for each sample holds each directed file the table names for it, each under its own name, its variant the case's first failure (TestHostileCoverage checks the variant).

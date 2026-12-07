@@ -266,7 +266,7 @@ func (d *decoder) armsMatch(c classOf, node Node) error {
 // judge is r's refusal in its record node: `noneArg` when one of its arguments reads none, which makes its type Never (TYPES.md §11.6), then `armMismatch` at a dependent value's tag when it differs from the member its discriminant holds.
 func (r depRead) judge(fields []*ir.Field, node Node) error {
 	for _, p := range r.nones {
-		if arg, inside := nodeAt(fields, node, p); inside && arg.form == formNone {
+		if arg, inside := nodeAt(fields, node, p); inside && arg.form == formNone && kept(vNoneArg) {
 			return refuseAt(vNoneArg, int64(r.at), r.where.text())
 		}
 	}
