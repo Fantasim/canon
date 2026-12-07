@@ -1,4 +1,4 @@
-DECISIONS 606, 682: L2(k) is W2(k), whose arms share one shape, so only the source tells which member a value is written under: RR's f reads b, the inner key; a dependent map's value reads its key, one or two maps out; a record without parameters reads its earlier field. Each twin applies W2 itself.
+DECISIONS 606, 682: L2(k) is W2(k), whose arms share one shape, so only the source tells which member a value is written under: RR's f reads b, the inner key; a dependent map's value reads its key, one or two maps out; a record without parameters reads its earlier field. Each twin (krrD, loneD, deepD, rwd) applies W2 itself.
 -- project.canon --
 project demo {
   canon: "0.2"
@@ -31,6 +31,12 @@ record RR(a: Ko, b: Ko) {
   f: L2(b)
 }
 
+/// Reads its second parameter through W2.
+record RRD(a: Ko, b: Ko) {
+  /// The value.
+  f: W2(b)
+}
+
 /// Reads an earlier field through L2.
 record RW {
   /// A key.
@@ -60,6 +66,9 @@ let inns: table Ko = {
 /// RR under two keys.
 let krr: {o in outs: {i in inns: RR(o, i)}} = { oflag: { itext: { f: 5 } } }
 
+/// RRD under two keys.
+let krrD: {o in outs: {i in inns: RRD(o, i)}} = { oflag: { itext: { f: 5 } } }
+
 /// The key through L2.
 let lone: {o in outs: L2(o)} = { oflag: 5 }
 
@@ -68,6 +77,9 @@ let loneD: {o in outs: W2(o)} = { oflag: 5 }
 
 /// The outer key through L2.
 let deep: {o in outs: {i in inns: L2(o)}} = { oflag: { itext: 5 } }
+
+/// The outer key through W2.
+let deepD: {o in outs: {i in inns: W2(o)}} = { oflag: { itext: 5 } }
 
 /// A field through L2.
 let rws: [RW] = [{ e: oflag, w: 5 }]

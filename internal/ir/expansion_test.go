@@ -174,7 +174,7 @@ func sameChunks(t *testing.T, path string, pairs ...[2]string) {
 	}
 }
 
-// TYPES.md §11.4, DECISIONS 606, 682 (BINARY.md §4.11): L2(k) is W2(k), whose arms share one shape: RR's f, L2(b), reads param1; L2(o) as a dependent map's value reads key(0), one map further in key(1); L2(e) in a record without parameters reads field["e"]. Encoded, lone and rws write the member their twins applying W2 itself write (an encoder refused them, ErrInternal, when the source named a parameter that is not there).
+// TYPES.md §11.4, DECISIONS 606, 682 (BINARY.md §4.11): L2(k) is W2(k), whose arms share one shape: RR's f, L2(b), reads param1; L2(o) as a dependent map's value reads key(0), one map further in key(1); L2(e) in a record without parameters reads field["e"]. Encoded, krr, lone, deep and rws write the member their twins applying W2 itself write: krr wrote member flag, read from a, when its source was param0, and the others were refused (ErrInternal) when it named a parameter that is not there.
 func TestExpansionMembers(t *testing.T) {
 	path := "testdata/e2e/expansionmembers.txtar"
 	pkgs := analyzeE2E(t, path)
@@ -184,5 +184,18 @@ func TestExpansionMembers(t *testing.T) {
 		{"deep", nil, ir.Source{From: types.ArgKey, KeyDepth: 1}},
 		{"rws", []string{"w"}, ir.Source{From: types.ArgField, WirePath: []string{"e"}}},
 	})
-	sameChunks(t, path, [2]string{"lone", "loneD"}, [2]string{"rws", "rwd"})
+	sameChunks(t, path, [2]string{"krr", "krrD"}, [2]string{"lone", "loneD"}, [2]string{"deep", "deepD"}, [2]string{"rws", "rwd"})
+}
+
+// DECISIONS 350, TYPES.md §11.4 (CODEGEN.md §5.6): RW's w, L2(e), is W2(e) reading the earlier ref field e, so it has the build-time branch table RD's w, W2(e) itself, has, and a cpp loader reads it: no E8019 (analyzeE2E wants no error), where a source naming a parameter RW does not have left it DependentType.
+func TestExpansionBranches(t *testing.T) {
+	pkgs := analyzeE2E(t, "testdata/e2e/expansionrules.txtar")
+	table := func(name string) *ir.BranchTable {
+		rec := valueOf(pkgs, "a", name).Type.Elem.Named.(*ir.Record)
+		return rec.Fields[1].Branches
+	}
+	rw, rd := table("rws"), table("rwd")
+	if rw == nil || rd == nil || !slices.Equal(rw.Keys, rd.Keys) || !slices.Equal(rw.Branches, rd.Branches) {
+		t.Errorf("RW.w branches %+v, RD.w %+v: want one table", rw, rd)
+	}
 }

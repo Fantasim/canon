@@ -1,0 +1,56 @@
+DECISIONS 350, 606: RW's w is L2(e), the expansion W2(e) reading the earlier field e, a ref: a loader decides its branch by a build-time table, as for RD's w, and reads it.
+-- project.canon --
+project demo {
+  canon: "0.2"
+  roots {
+    gen: "gen"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// An arm.
+enum Arm { flag, text }
+
+/// A key.
+record Ko {
+  /// Its arm.
+  arm: Arm
+}
+
+/// One shape for both arms.
+type W2(k: Ko) = match k.arm { flag => Int, text => Int }
+
+/// W2 itself.
+type L2(k: Ko) = W2(k)
+
+/// Reads an earlier field through L2.
+record RW {
+  /// A key.
+  e: ref outs
+  /// The value.
+  w: L2(e)
+}
+
+/// Reads an earlier field through W2.
+record RD {
+  /// A key.
+  e: ref outs
+  /// The value.
+  w: W2(e)
+}
+
+/// The keys.
+let outs: table Ko = {
+  oflag { arm: flag }
+  otext { arm: text }
+}
+
+/// A field through L2.
+let rws: [RW] = [{ e: oflag, w: 5 }]
+
+/// A field through W2.
+let rwd: [RD] = [{ e: otext, w: 6 }]
+
+emit cpp { out: "@gen/a/", namespace: "a" }
