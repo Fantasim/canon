@@ -212,24 +212,20 @@ func (s *stage) checkTypesMode(u *unit, es *emitSite) {
 	})
 }
 
-// bakedGoSelects reports a value one of the package's baked go emits writes: that emit cannot hold a define record or table (decisions 180, 194, judged per emit; DECISIONS 612).
-func bakedGoSelects(u *unit, v *valueSite) bool {
-	return anyEmit(u, TargetGo, func(e *Emit) bool { return e.Mode == ModeBaked && slices.Contains(selectedValues(u, e), v) })
-}
-
-// bakedCppSelects reports a value one of the package's baked cpp emits writes: gen/cpp has no define form either (DECISIONS 655).
-func bakedCppSelects(u *unit, v *valueSite) bool {
-	return anyEmit(u, TargetCpp, func(e *Emit) bool { return e.Mode == ModeBaked && slices.Contains(selectedValues(u, e), v) })
+// bakedSelects reports a value one of the package's baked emits of target t writes: gen/go and gen/cpp have no define form (decisions 180, 194, judged per emit; DECISIONS 612, 655).
+func bakedSelects(u *unit, t Target, v *valueSite) bool {
+	return anyEmit(u, t, func(e *Emit) bool { return e.Mode == ModeBaked && slices.Contains(selectedValues(u, e), v) })
 }
 
 // definesRefused reports a value an emit selects that cannot represent a define record: a baked go or cpp emit's, or any ts emit's (decision 180, DECISIONS 278, 612, 655).
 func definesRefused(u *unit, v *valueSite) bool {
-	return bakedGoSelects(u, v) || bakedCppSelects(u, v) || anyEmit(u, TargetTS, func(e *Emit) bool { return slices.Contains(selectedValues(u, e), v) })
+	return bakedSelects(u, TargetGo, v) || bakedSelects(u, TargetCpp, v) || anyEmit(u, TargetTS, func(e *Emit) bool { return slices.Contains(selectedValues(u, e), v) })
 }
 
-// bakedFor reports a package one of whose emits of target t is in baked mode (DECISIONS 612).
-func bakedFor(u *unit, t Target) bool {
-	return anyEmit(u, t, func(e *Emit) bool { return e.Mode == ModeBaked })
+// definesRefusedTypes reports a package whose types and fields no define can enter: a baked or types go or cpp emit, or any ts emit (CODEGEN.md §4.4; DECISIONS 180, 655, 684).
+func definesRefusedTypes(u *unit) bool {
+	noDefine := func(e *Emit) bool { return e.Mode == ModeBaked || e.Mode == ModeTypes }
+	return anyEmit(u, TargetGo, noDefine) || anyEmit(u, TargetCpp, noDefine) || hasTarget(u, TargetTS)
 }
 
 // checkNoInputs is E8104: a package with input fields has no TypeScript emit (§5.12).
@@ -255,13 +251,14 @@ func (s *stage) checkWireForms(u *unit, es *emitSite) {
 	}
 }
 
-// checkFingerprinted is E8012 `define` for a data or embedded code emit: each value it selects carries its fingerprint, which a define record has none of (decisions 126, 194); a value a baked go emit or a ts emit selects, and so already refuses as a whole (checkRepresentable), is not reported twice.
+// checkFingerprinted is E8012 `define` for a data or embedded code emit: each value it selects carries its fingerprint, which a define record has none of (decisions 126, 194); a value a baked go or cpp emit or a ts emit selects, and so already refuses (checkRepresentable), is not reported twice.
 func (s *stage) checkFingerprinted(u *unit, es *emitSite) {
 	for _, v := range selectedValues(u, es.e) {
-		if definesRefused(u, v) && unrepresentable(v.t, false, true) != nil {
+		found := wireFind(v.t, map[types.Type]bool{}, isDefineType) != nil
+		if definesRefused(u, v) && found {
 			continue
 		}
-		if wireFind(v.t, map[types.Type]bool{}, isDefineType) != nil {
+		if found {
 			u.report(diag.E8012.AtDefine(v.span().span(), v.v.Name))
 		}
 	}

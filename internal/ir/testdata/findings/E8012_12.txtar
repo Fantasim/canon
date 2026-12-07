@@ -1,4 +1,4 @@
-CODEGEN.md §4.4, DECISIONS 655 (D-DEFINESCPPBAKED; amends 180, 194): a record field typed Define under a baked cpp emit is refused at check as well; under a types-mode cpp emit it is accepted (it writes no values).
+CODEGEN.md §4.4, DECISIONS 655, 684 (amends 180, 194): a record field typed Define is refused at check under a baked or a types-mode cpp emit alike.
 -- a/a.canon --
 package a
 

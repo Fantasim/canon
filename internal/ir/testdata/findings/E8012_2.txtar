@@ -16,4 +16,7 @@ emit go { out: "@features/a", package: "a" }
 error[E8012]  a/a.canon:6:3
   Rule.it cannot be emitted: a load.defines table or record has no representation in generated code
 
-1 error, 0 warnings in 1 package (…)
+error[E8012]  a/a.canon:10:5
+  rule cannot be emitted: a load.defines table or record has no representation in generated code
+
+2 errors, 0 warnings in 1 package (…)

@@ -1,0 +1,47 @@
+DECISIONS 655, 684 (CODEGEN.md §4.4), ADR-0028 §12.6: `canon build` of a value of a record another package declares with a define field, under a baked cpp emit, exits 1 with E8012 at check; it never reaches the generator as malformed IR.
+-- args --
+build
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}
+-- b/b.canon --
+/// B.
+package b
+
+/// A rule.
+record Rule {
+  /// Its define.
+  it: Define
+}
+
+emit cpp { out: "@out/b", namespace: "b", mode: types }
+-- a/a.canon --
+/// A.
+package a
+
+import b { Rule }
+
+/// The legacy defines.
+local let defs: table Define = load.defines("@out/legacy.h", prefix: "LVL_")
+
+/// The rule.
+let r: Rule = { it: defs[LVL_ONE] }
+
+emit cpp { out: "@out/a", namespace: "a", mode: baked }
+-- out/legacy.h --
+#define LVL_ONE 1
+-- want --
+[exit 1]
+[stdout]
+error[E8012]  a/a.canon:10:5
+  r cannot be emitted: a load.defines table or record has no representation in generated code
+
+error[E8012]  b/b.canon:7:3
+  Rule.it cannot be emitted: a load.defines table or record has no representation in generated code
+
+2 errors, 0 warnings in 2 packages (…)
+[stderr]
