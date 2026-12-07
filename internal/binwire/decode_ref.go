@@ -230,10 +230,15 @@ func (d *decoder) where() site {
 	return site{owner: d.site.owner, field: d.site.field, levels: slices.Clone(d.site.levels)}
 }
 
-// fieldPath is the wire path in the current record that argument i of args reads (BINARY.md §6.3): an `ArgField` source's own; an `ArgParam` source, a parameter of the type function whose arm holds the value, followed through the enclosing dependent's arguments to theirs; a record parameter, a map key or no binding is not one.
+// fieldPath is pathIn of argument i of args in the current record.
 func (d *decoder) fieldPath(args []*ir.Source, i int) ([]string, bool) {
+	return pathIn(d.binds, args, i)
+}
+
+// pathIn is the wire path in the current record that argument i of args reads (BINARY.md §6.3), binds the arguments of the dependents enclosing it in that record, innermost last: an `ArgField` source's own; an `ArgParam` source, a parameter of the type function whose arm holds the value, followed through the enclosing dependent's arguments to theirs; a record parameter, a map key or no binding is not one.
+func pathIn(binds [][]*ir.Source, args []*ir.Source, i int) ([]string, bool) {
 	var path []string
-	for level := len(d.binds); i >= 0 && i < len(args); {
+	for level := len(binds); i >= 0 && i < len(args); {
 		s := args[i]
 		path = append(slices.Clone(s.WirePath), path...)
 		if s.From == types.ArgField {
@@ -243,7 +248,7 @@ func (d *decoder) fieldPath(args []*ir.Source, i int) ([]string, bool) {
 			break
 		}
 		level--
-		args, i = d.binds[level], s.Param
+		args, i = binds[level], s.Param
 	}
 	return nil, false
 }

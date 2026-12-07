@@ -49,6 +49,7 @@ const (
 	whyEntry    = "a discriminant path crosses a ref the package cannot resolve"
 	whyArm      = "the discriminant's arm does not fit the value"
 	whyMember   = "no discriminant member"
+	whyNoneArg  = "an argument that reads none makes the value's type Never"
 	whyRange    = "a number outside its type"
 	whyText     = "a string that is not UTF-8"
 	whyCode     = "a key that is no code of its coded table"

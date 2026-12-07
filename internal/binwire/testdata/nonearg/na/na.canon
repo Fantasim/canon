@@ -1,0 +1,81 @@
+/// Type functions whose arguments can read none, crossing a ref or a key, or giving an optional expansion (TYPES.md §11.1, §11.6).
+package na
+
+/// A discriminant.
+enum Kind { a, b }
+
+/// A key's discriminant.
+record Kd {
+  /// The discriminant.
+  kind: Kind
+}
+
+/// The keys.
+let kouts: table Kd = {
+  ka { kind: a }
+  kb { kind: b }
+}
+
+/// A record holding an optional ref.
+record Sb {
+  /// The optional ref.
+  s: ref kouts?
+}
+
+/// Records reached through a ref.
+let subs: table Sb = {
+  sy { s: ka }
+}
+
+/// A type function without a match.
+type P(k: Kd) = Int
+
+/// One whose expansion is optional.
+type PO(k: Kd) = Int?
+
+/// A type function of two parameters, matching on the first.
+type Two(a: Kd, b: Kd) = match a.kind {
+  a => Int
+  b => String
+}
+
+/// An argument read across a ref.
+record RX {
+  /// The ref.
+  r: ref subs
+  /// The value.
+  w: P(r.s)?
+}
+
+/// Across a ref.
+let rx: RX = { r: sy, w: 5 }
+
+/// Across a dependent map's key.
+let rk: {e in subs: P(e.s)} = { sy: 5 }
+
+/// A dependent type whose other argument is read across a ref.
+record RY {
+  /// The discriminant.
+  a: ref kouts
+  /// The ref.
+  r: ref subs
+  /// The value.
+  w: Two(a, r.s)?
+}
+
+/// Its other argument across a ref.
+let ry: RY = { a: ka, r: sy, w: 5 }
+
+/// A required field whose expansion is optional.
+record RG {
+  /// The argument.
+  o: ref kouts?
+  /// The value.
+  w: PO(o)
+}
+
+/// The expansion none, its argument present.
+let rg: RG = { o: ka, w: none }
+
+emit json { out: "json/" }
+emit bin { out: "bin/" }

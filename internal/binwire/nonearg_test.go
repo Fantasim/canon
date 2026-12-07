@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
+	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/value"
 )
 
@@ -52,5 +54,47 @@ func TestNoneArgEncode(t *testing.T) {
 		if _, err := binwire.Encode(inputOf(t, s.p, &v)); !errors.Is(err, binwire.ErrInternal) {
 			t.Errorf("%s with its argument none: %v, want ErrInternal", c.name, err)
 		}
+	}
+}
+
+// noneArgShapesDir holds values typed by applications whose arguments cross a ref or a key, or whose expansion is optional.
+const noneArgShapesDir = "testdata/nonearg"
+
+// TYPES.md §11.1, §11.6, BINARY.md §4.3, §4.11, §6.3 (DECISIONS 606, 685): a value whose type's argument crosses a ref or a key (rx, rk), and a dependent whose argument besides its discriminant crosses a ref (ry), are written: a source leaving the record is not judged, and only the discriminant is read through Package.Entry; a required field whose expansion is optional holds its own absence (rg, the `00` of BINARY.md §4.3). Each is encoded, decoded, dumped as Decode reads it and re-encoded byte for byte. It fails when Encode follows a source the decoder does not judge, or writes a none expansion as an absent field.
+func TestNoneArgShapes(t *testing.T) {
+	pkgs := analyze(t, noneArgShapesDir, nil)
+	for _, name := range []string{"rx", "rk", "ry", "rg"} {
+		p, v := valueIn(t, pkgs, "na", name)
+		file, err := binwire.Encode(inputOf(t, p, v))
+		if err != nil {
+			t.Errorf("%s: Encode: %v", name, err)
+			continue
+		}
+		doc, err := binwire.Decode(file, p, v, nil)
+		if err != nil {
+			t.Errorf("%s: Decode: %v", name, err)
+			continue
+		}
+		methods, _ := ir.DataMethods(p)
+		if got, want := binwire.DumpNode(doc.Rows[0]), binwire.DumpValue(p, &v.Type, v.V, methods); got != want {
+			t.Errorf("%s: DumpValue %q, Decode %q", name, want, got)
+		}
+		if again, err := binwire.Reencode(doc); err != nil || !bytes.Equal(again, file) {
+			t.Errorf("%s: re-encode differs (%v)", name, err)
+		}
+	}
+}
+
+// TYPES.md §11.6 (DECISIONS 685): rg with its argument none is a required field computing Never, which verification refuses: Encode gives ErrInternal naming why, not the discriminant member a dependent type lacks.
+func TestNoneArgEncodeWhy(t *testing.T) {
+	p, v := valueIn(t, analyze(t, noneArgShapesDir, nil), "na", "rg")
+	w := *v
+	rec := *v.V.(*value.Record)
+	rec.Fields = slices.Clone(rec.Fields)
+	rec.Fields[0] = &value.None{}
+	w.V = &rec
+	_, err := binwire.Encode(inputOf(t, p, &w))
+	if !errors.Is(err, binwire.ErrInternal) || strings.Contains(err.Error(), "discriminant") {
+		t.Errorf("rg with its argument none: %v, want ErrInternal without a discriminant", err)
 	}
 }

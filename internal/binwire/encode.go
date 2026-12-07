@@ -111,19 +111,10 @@ func (e *encoder) value(t *ir.TypeRef, v value.Value) error {
 	if int(t.Kind) >= len(valueEncoders) || valueEncoders[t.Kind] == nil {
 		return fmt.Errorf(fmtKind, ErrNoForm, t.Kind)
 	}
-	if err := e.notNever(t); err != nil {
+	if err := e.noneIn(t.NoneArgs); err != nil {
 		return err
 	}
 	return valueEncoders[t.Kind](e, t, v)
-}
-
-// notNever is ErrInternal when an argument of t's NoneArgs reads none here, making t Never (TYPES.md §11.6); a re-encode reads none.
-func (e *encoder) notNever(t *ir.TypeRef) error {
-	if len(t.NoneArgs) == 0 || e.tags != nil {
-		return nil
-	}
-	_, err := e.args(t.NoneArgs)
-	return err
 }
 
 // child writes v, one level below the current value (BINARY.md §7), at the step s.

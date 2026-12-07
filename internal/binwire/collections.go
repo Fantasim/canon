@@ -72,7 +72,7 @@ func (e *encoder) elem(t *ir.TypeRef, v value.Value, keys []value.Value, i int) 
 // boolSet is a bit set of Bool values (BINARY.md §4.1, §4.7).
 func (e *encoder) boolSet(t *ir.TypeRef, vals []value.Value) error {
 	if len(vals) > 0 {
-		if err := e.notNever(t); err != nil {
+		if err := e.noneIn(t.NoneArgs); err != nil {
 			return err
 		}
 	}

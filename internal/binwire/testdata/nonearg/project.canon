@@ -1,0 +1,4 @@
+/// Values typed by type functions given arguments that cross a ref, a key, or an optional field.
+project nonearg {
+  canon: "0.2"
+}

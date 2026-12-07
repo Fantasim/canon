@@ -9,11 +9,13 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// scope is what a type argument reads, as verify's env: the record an `ArgField` source reads, the arguments an `ArgParam` source names, and the keys of the dependent maps holding the value, innermost last, of which an `ArgKey` source reads the one its KeyDepth counts out from the innermost (FINGERPRINT.md §4.4, TYPES.md §11.5).
+// scope is what a type argument reads, as verify's env: the record an `ArgField` source reads, the arguments an `ArgParam` source names, and the keys of the dependent maps holding the value, innermost last, of which an `ArgKey` source reads the one its KeyDepth counts out from the innermost (FINGERPRINT.md §4.4, TYPES.md §11.5); home is the record holding the value and binds the arguments of the dependents enclosing it there, innermost last, as the decoder judges an argument in its record (pathIn).
 type scope struct {
 	rec    *value.Record
 	params []value.Value
 	keys   []value.Value
+	home   *value.Record
+	binds  [][]*ir.Source
 }
 
 // withKey is sc with k the innermost dependent map key, in a slice of its own: sibling values never share one.
@@ -28,7 +30,10 @@ func (e *encoder) dependent(t *ir.TypeRef, v value.Value) error {
 	if !ok || d.Disc == nil || d.DiscParam < 0 || d.DiscParam >= len(t.Args) {
 		return mismatch(t, v)
 	}
-	args, err := e.argsOf(t.Args)
+	if err := e.noneIn(t.Args); err != nil {
+		return err
+	}
+	args, err := e.depArgs(t.Args, d.DiscParam)
 	if err != nil {
 		return err
 	}
@@ -38,9 +43,39 @@ func (e *encoder) dependent(t *ir.TypeRef, v value.Value) error {
 	}
 	e.uvarint(m)
 	outer := e.sc
-	e.sc = scope{params: args}
+	e.sc = scope{params: args, home: outer.home, binds: append(slices.Clip(outer.binds), t.Args)}
 	defer func() { e.sc = outer }()
 	return e.child(arm, v, step{index: noIndex})
+}
+
+// noneIn is ErrInternal when one of srcs whose path stays in the record holding the value reads none, which makes its type Never (TYPES.md §11.6): the sources the decoder judges (BINARY.md §6.3), none crossing a ref, a record parameter or a key, so no ref is resolved. A re-encode reads none.
+func (e *encoder) noneIn(srcs []*ir.Source) error {
+	if e.tags != nil || e.sc.home == nil {
+		return nil
+	}
+	for i := range srcs {
+		if path, inside := pathIn(e.sc.binds, srcs, i); inside && noneAt(e.sc.home, path) {
+			return fmt.Errorf(fmtAt, ErrInternal, whyNoneArg)
+		}
+	}
+	return nil
+}
+
+// noneAt reports that the wire path segs from record r reaches none through records only.
+func noneAt(r *value.Record, segs []string) bool {
+	var v value.Value = r
+	for len(segs) > 0 {
+		rec, ok := v.(*value.Record)
+		if !ok {
+			return false
+		}
+		f := wireField(rec.T, segs)
+		if f == nil || f.Index >= len(rec.Fields) {
+			return false
+		}
+		v, segs = rec.Fields[f.Index], segs[len(f.WirePath):]
+	}
+	return isNone(v)
 }
 
 // member is the discriminant member d's arguments select and its arm's type, which must fit v: the value at d's discriminant path from argument d.DiscParam, a member's ordinal or a Bool's 0 or 1 (TYPES.md §11.2).
@@ -87,6 +122,22 @@ func (e *encoder) argsOf(srcs []*ir.Source) ([]value.Value, error) {
 		return nil, nil
 	}
 	return e.args(srcs)
+}
+
+// depArgs are a dependent's arguments, none in a re-encode (argsOf): the discriminant's, at disc, read as args reads it, any other nil where it cannot be read (a ref Package.Entry does not index, which holds discriminant paths only, DECISIONS 606): only an application inside an arm reads it, and fails there.
+func (e *encoder) depArgs(srcs []*ir.Source, disc int) ([]value.Value, error) {
+	if e.tags != nil {
+		return nil, nil
+	}
+	out := make([]value.Value, len(srcs))
+	for i, s := range srcs {
+		v, err := e.arg(s)
+		if err != nil && i == disc {
+			return nil, err
+		}
+		out[i] = v
+	}
+	return out, nil
 }
 
 // args are the values the sources read in the current scope (TYPES.md §11.1); a source that reads none, which computes Never, leaves only a none value to write, which no caller of args reaches.

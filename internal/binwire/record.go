@@ -94,6 +94,7 @@ func (e *encoder) class(class any, fields []*ir.Field, fns []*ir.ExportFn, r *va
 	e.bits(bitArea(plan, r, fields, stored, res))
 	outer := e.sc
 	e.sc = sc
+	e.sc.home = r
 	defer func() { e.sc = outer }()
 	if err := e.fields(fields, r); err != nil {
 		return err
@@ -137,14 +138,14 @@ func (e *encoder) fields(fields []*ir.Field, r *value.Record) error {
 	return nil
 }
 
-// field writes the value v of a non-input field one level below; an input, a none and a Bool, which the bit area holds, write nothing, a Bool its type made Never by a none argument being ErrInternal (notNever).
+// field writes the value v of a non-input field one level below; an input, an optional field's none and a Bool, which the bit area holds, write nothing, a Bool its type made Never by a none argument being ErrInternal (noneIn). A required field whose type is optional (an expansion `T?`) writes its none (BINARY.md §4.3).
 func (e *encoder) field(f *ir.Field, v value.Value) error {
 	var err error
 	switch {
-	case f.Input != nil || isNone(v):
+	case f.Input != nil || isNone(v) && f.Optional:
 		return nil
 	case f.Type.Kind == types.Bool:
-		err = e.notNever(&f.Type)
+		err = e.noneIn(f.Type.NoneArgs)
 	case f.Enc == types.EncBits:
 		return e.below(fieldStep(f.Name), func() error { return e.bitsMask(&f.Type, v) })
 	default:

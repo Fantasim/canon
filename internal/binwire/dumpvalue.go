@@ -242,7 +242,7 @@ func (c *converter) dependent(t *ir.TypeRef, v value.Value) (Node, error) {
 	if !ok || d.DiscParam < 0 || d.DiscParam >= len(t.Args) {
 		return Node{}, mismatch(t, v)
 	}
-	args, err := c.e.args(t.Args)
+	args, err := c.e.depArgs(t.Args, d.DiscParam)
 	if err != nil {
 		return Node{}, err
 	}
