@@ -554,9 +554,11 @@ of more than 8,192 cells (§6.3).
 
 A reader sizes no allocation by a count before §6 has checked that the count's bytes are present
 (times 8 only for a list or keyed list of `Bool` or optional elements, §6.3). For a file of `n` bytes it allocates at most `n × S`
-bytes, where `S` is a constant of the value's type fixed when the reader is generated: 8 times the
-largest in-memory size of an element the format writes in one bit (an absent optional element or a
-`Bool`), or the largest in-memory size of an element written in one byte, whichever is larger. It
+bytes, where `S` is a constant of the value's type fixed when the reader is generated: the largest,
+over the elements the type can hold, of an element's in-memory size divided by the fewest bytes the
+format writes it in, a bit counting as 1/8 byte (so 8 times the size of an element written in one
+bit, an absent optional element or a `Bool`, and the size of one written in one byte, are two of its
+cases). It
 finds repeated keys in time `O(n log n)` (never an unseeded hash). No element of the encoding takes
 less than one bit, so a byte holds at most eight elements.
 
