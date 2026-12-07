@@ -91,7 +91,7 @@ func requestsOf(t *testing.T, dir string) ([]bindiff.Request, []bindiff.Result) 
 	var want []bindiff.Result
 	for _, name := range []string{"vec.scalars", "coded.badges", "fix.probe"} {
 		s := sampleNamed(t, name)
-		cases, err := bindiff.Hostile(s.file, s.p, s.v)
+		cases, err := bindiff.Hostile(s.file, s.p, s.v, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -153,6 +153,20 @@ func TestRunAgainstTheReference(t *testing.T) {
 	for _, mode := range []string{"drop", "rename"} {
 		if _, err := bindiff.Run(driver(mode), reqs); !errors.Is(err, bindiff.ErrProtocol) {
 			t.Errorf("driver %s: %v, want ErrProtocol", mode, err)
+		}
+	}
+}
+
+// ADR-0028 §9.6 Decision 1: a request is one line of a value and a path separated by a space, so Run refuses a path holding a space or a line break, or an empty one, before it starts the driver (ErrRequest).
+func TestRunRefusesARequestTheProtocolCannotCarry(t *testing.T) {
+	for _, path := range []string{"a b.cbin", "a\nb.cbin", ""} {
+		cmd := exec.CommandContext(context.Background(), os.Args[0])
+		cmd.Env = append(os.Environ(), fakeDriver+"=strict")
+		if _, err := bindiff.Run(cmd, []bindiff.Request{{Value: "vec.scalars", Path: path}}); !errors.Is(err, bindiff.ErrRequest) {
+			t.Errorf("path %q: %v, want ErrRequest", path, err)
+		}
+		if cmd.ProcessState != nil {
+			t.Errorf("path %q: the driver ran", path)
 		}
 	}
 }

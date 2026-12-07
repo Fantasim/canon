@@ -9,6 +9,7 @@ var (
 	ErrDriver    = errors.New("bindiff: the driver failed")
 	ErrProtocol  = errors.New("bindiff: the driver broke the protocol")
 	ErrUnpaired  = errors.New("bindiff: results of other files")
+	ErrRequest   = errors.New("bindiff: a request the protocol cannot carry")
 	errSections  = errors.New("bindiff: the head's sections do not hold")
 	errNoPackage = errors.New("bindiff: no package")
 )
@@ -23,5 +24,6 @@ const (
 	whyPath     = "block %d is %q, want %q"
 	whyStderr   = "%w: %w: %s"
 	whyWrap     = "%w: %w"
+	whyQuoted   = "%q"
 	whyWrapText = "%w: %s"
 )

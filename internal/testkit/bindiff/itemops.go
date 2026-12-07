@@ -29,7 +29,7 @@ func varintOps(s slot) []candidate {
 	lead := varintLen(s.bytesOf())
 	out := make([]candidate, 0, len(varintForms)+1)
 	for _, f := range varintForms {
-		out = append(out, s.replace(opVarint, s.rel, lead, f))
+		out = append(out, s.replace(f.name, s.rel, lead, f.b))
 	}
 	return append(out, inTS(s.replace(opInt60, s.rel, lead, binary.AppendUvarint(nil, tsUnsafeZigzag))))
 }
@@ -50,8 +50,29 @@ func stringOps(s slot) []candidate {
 		return nil
 	}
 	var out []candidate
-	for _, l := range append(slices.Clone(s.h.lits), strings.Repeat(longChar, longString)) {
-		out = append(out, s.replace(opString, s.rel, s.it.n, append(binary.AppendUvarint(nil, uint64(len(l))), l...)))
+	for _, l := range s.h.lits {
+		out = append(out, s.replace(opLiteral, s.rel, s.it.n, stringBytes(l)))
+	}
+	return append(out, s.replace(opLong, s.rel, s.it.n, stringBytes(strings.Repeat(longChar, longString))))
+}
+
+// stringBytes is a String's encoding: its length, then its bytes (BINARY.md §4.1).
+func stringBytes(l string) []byte { return append(binary.AppendUvarint(nil, uint64(len(l))), l...) }
+
+// heldOps write an item, a ref's key among them, as a long string or with another first byte, read with the value's own tables held: kept only for a key no held table holds (BINARY.md §6.3 `unknownValue`; ADR-0028 §9.2: a ref key no baked id holds). The listing shows a key, not a ref, so every item is tried.
+func heldOps(s slot) []candidate {
+	if s.h.held == nil {
+		return nil
+	}
+	var out []candidate
+	if isString(s.it.what) {
+		out = append(out, s.replace(opHeldKey, s.rel, s.it.n, stringBytes(strings.Repeat(longChar, longString))))
+	}
+	for _, x := range alphabet {
+		out = append(out, s.replace(opHeldKey, s.rel, 1, []byte{x}))
+	}
+	for i := range out {
+		out[i].held = true
 	}
 	return out
 }
@@ -70,22 +91,26 @@ func floatOps(s slot) []candidate {
 	}
 	var out []candidate
 	for _, f := range badFloats {
-		if len(f) == s.it.n {
-			out = append(out, s.replace(opFloat, s.rel, s.it.n, f))
+		if len(f.b) == s.it.n {
+			out = append(out, s.replace(f.name, s.rel, s.it.n, f.b))
 		}
 	}
 	return out
 }
 
-// flipOps flip each bit of a bit area's or bit set's first bytes: a bit past its n, a value bit of an absent Bool, a presence bit (BINARY.md §6.3 `bitSet`, `absentBit`).
+// flipOps flip each bit of a bit area's (flipArea) or bit set's (flipSet) first bytes: a bit past its n, a value bit of an absent Bool, a presence bit (BINARY.md §6.3 `bitSet`, `absentBit`).
 func flipOps(s slot) []candidate {
 	if !strings.Contains(s.it.what, bitWord) {
 		return nil
 	}
+	name := opFlipSet
+	if strings.HasPrefix(s.it.what, bitArea) {
+		name = opFlipArea
+	}
 	var out []candidate
 	for bit := range bitsPerByte * min(s.it.n, itemBytes) {
 		x := s.row[s.rel+bit/bitsPerByte] ^ 1<<(bit%bitsPerByte)
-		out = append(out, s.replace(opFlip, s.rel+bit/bitsPerByte, 1, []byte{x}))
+		out = append(out, s.replace(name, s.rel+bit/bitsPerByte, 1, []byte{x}))
 	}
 	return out
 }
@@ -101,19 +126,19 @@ func copyOps(s slot) []candidate {
 		if !ok || bytes.Equal(b, s.bytesOf()) {
 			return nil
 		}
-		return []candidate{s.replace(opCopy, s.rel, s.it.n, b)}
+		return []candidate{s.replace(opCopyKey, s.rel, s.it.n, b)}
 	}
 	return nil
 }
 
-// elemOps write element k as element k − 1, and swap the two when adjacent: a keyed list's or nested table's repeated key, a ref domain out of order (BINARY.md §6.3 `keyRepeat`, `domainOrder`).
+// elemOps write element k as element k − 1, and swap the two when adjacent, at the first item of element k: a keyed list's or nested table's repeated key, a ref domain out of order (BINARY.md §6.3 `keyRepeat`, `domainOrder`).
 func elemOps(s slot) []candidate {
-	base, k, ok := elemOf(s.it.path)
-	if !ok || k == 0 || s.i > s.lo && under(s.h.items[s.i-1].path, s.it.path) {
+	e, ok := elemOf(s.it.path)
+	if !ok || e.k == 0 || s.i > s.lo && under(s.h.items[s.i-1].path, e.path) {
 		return nil
 	}
-	pf, pt, ok1 := s.span(base + strconv.Itoa(k-1) + elemClose)
-	cf, ct, ok2 := s.span(s.it.path)
+	pf, pt, ok1 := s.span(e.base + strconv.Itoa(e.k-1) + elemClose)
+	cf, ct, ok2 := s.span(e.path)
 	if !ok1 || !ok2 {
 		return nil
 	}
@@ -122,24 +147,28 @@ func elemOps(s slot) []candidate {
 	if !ok1 || !ok2 || pAt >= cAt {
 		return nil
 	}
-	out := []candidate{s.replace(opCopy, cAt, len(cur), prev)}
+	out := []candidate{s.replace(opCopyElem, cAt, len(cur), prev)}
 	if pAt+len(prev) == cAt {
 		out = append(out, s.replace(opSwap, pAt, len(prev)+len(cur), slices.Concat(cur, prev)))
 	}
 	return out
 }
 
-// elemOf is a path's element index and the path before it, `p[` and k for `p[k]`.
-func elemOf(path string) (string, int, bool) {
-	if !strings.HasSuffix(path, elemClose) {
-		return "", 0, false
+// elemAt is an element's path, `p[k]`, the path before its index, `p[`, and k.
+type elemAt struct {
+	path, base string
+	k          int
+}
+
+// elemOf is the innermost element a path lies in: `p[k]` for `p[k].f`.
+func elemOf(path string) (elemAt, bool) {
+	end := strings.LastIndex(path, elemClose)
+	i := strings.LastIndex(path[:max(end, 0)], elemOpen)
+	if end < 0 || i < 0 {
+		return elemAt{}, false
 	}
-	i := strings.LastIndex(path, elemOpen)
-	if i < 0 {
-		return "", 0, false
-	}
-	k, err := strconv.Atoi(path[i+len(elemOpen) : len(path)-len(elemClose)])
-	return path[:i+len(elemOpen)], k, err == nil
+	k, err := strconv.Atoi(path[i+len(elemOpen) : end])
+	return elemAt{path: path[:end+len(elemClose)], base: path[:i+len(elemOpen)], k: k}, err == nil
 }
 
 // dupOps repeat a collection's first element, its count one more: a count refinement passed (`elementCount`), a repeated key (BINARY.md §6.3).

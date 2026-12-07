@@ -118,6 +118,7 @@ func (d *decoder) chunk(c, s, e int, elem *ir.TypeRef) error {
 // rowEnds are a chunk's m row ends: the table within the chunk (`rowEnd` at s), each end at least the previous and
 // within the chunk (`rowEnd` at the entry).
 func (d *decoder) rowEnds(s, e, m, first int) ([]int, error) {
+	// An equivalent mutant without this guard: the first entry's check below refuses at s with the same text.
 	if e-s < m*u32Bytes && kept(vRowEnd) {
 		return nil, refuseAt(vRowEnd, int64(s), int64(first))
 	}

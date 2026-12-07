@@ -175,35 +175,53 @@ const (
 // forms, bytes no UTF-8 holds.
 var alphabet = []byte{0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x7f, 0x80, 0xc0, 0xff}
 
-// varintForms are the varints an item's leading varint is rewritten as: 256 (past UInt8), 1 padded, ten bytes whose
-// tenth is 02, the largest count, 8,193 (one cell past 8,192), 2^31 as a svarint (past Int32).
-var varintForms = [][]byte{
-	{0x80, 0x02},
-	{0x81, 0x00},
-	{0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x02},
-	{0xff, 0xff, 0xff, 0x07},
-	{0x81, 0x40},
-	{0x80, 0x80, 0x80, 0x80, 0x10},
+// namedBytes are the bytes an item operator writes, under the name of the directed file they make (ADR-0028 §9.2).
+type namedBytes struct {
+	name string
+	b    []byte
+}
+
+// varintForms are the varints an item's leading varint is rewritten as: 256 (past UInt8), 1 padded, ten bytes whose tenth is 02, the largest count, 8,193 (one cell past 8,192), 2^31 as a svarint (past Int32).
+var varintForms = []namedBytes{
+	{opV256, []byte{0x80, 0x02}},
+	{opPadded, []byte{0x81, 0x00}},
+	{opTenth, []byte{0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x02}},
+	{opCount16M, []byte{0xff, 0xff, 0xff, 0x07}},
+	{opCells8193, []byte{0x81, 0x40}},
+	{opInt32Past, []byte{0x80, 0x80, 0x80, 0x80, 0x10}},
 }
 
 // badFloats are NaN and negative zero, as binary64 and binary32 (BINARY.md §4.1).
-var badFloats = [][]byte{
-	{0, 0, 0, 0, 0, 0, 0xf8, 0x7f}, {0, 0, 0, 0, 0, 0, 0, 0x80}, {0, 0, 0xc0, 0x7f}, {0, 0, 0, 0x80},
+var badFloats = []namedBytes{
+	{opNaN, []byte{0, 0, 0, 0, 0, 0, 0xf8, 0x7f}},
+	{opNegZero, []byte{0, 0, 0, 0, 0, 0, 0, 0x80}},
+	{opNaN, []byte{0, 0, 0xc0, 0x7f}},
+	{opNegZero, []byte{0, 0, 0, 0x80}},
 }
 
-// The item operators' names.
+// The item operators' names, one per directed file of ADR-0028 §9.2 an operator makes, so no file another one makes for the same variant is dropped.
 const (
-	opSet    = "set"
-	opVarint = "varint"
-	opInt60  = "int2p60"
-	opString = "string"
-	opFloat  = "float"
-	opFlip   = "flip"
-	opCopy   = "copy"
-	opSwap   = "swap"
-	opDup    = "dup"
-	opDeep   = "deep"
-	opFnsRow = "fns"
+	opSet       = "set"
+	opV256      = "v256"
+	opPadded    = "padded"
+	opTenth     = "tenth"
+	opCount16M  = "count16M"
+	opCells8193 = "cells8193"
+	opInt32Past = "int32Past"
+	opInt60     = "int2p60"
+	opLiteral   = "literal"
+	opLong      = "long"
+	opNaN       = "nan"
+	opNegZero   = "negZero"
+	opFlipArea  = "flipArea"
+	opFlipSet   = "flipSet"
+	opCopyKey   = "copyKey"
+	opCopyElem  = "copyElem"
+	opSwap      = "swap"
+	opDup       = "dup"
+	opDeep      = "deep"
+	opHeldKey   = "heldKey"
+	opFnsRow    = "fns"
 )
 
 // binwire.Listing's lines: `<offset>  <bytes>  <path>: <what>`, the offset in hex; the item kinds the operators read.
@@ -234,9 +252,12 @@ const (
 	tieTries = 8
 )
 
+// unknownValue is the variant of a ref a held table lacks (BINARY.md §6.3), the only one Hostile keeps from a held reading.
+const unknownValue = "unknownValue"
+
 // The ties (TestFirstErrorOrder's pairs, BINARY.md §6), each `<first> <second>`, and the variants only a TypeScript reader gives (§6.3, §6.4), as ERRORS.md names E8154's variants.
 const (
-	tieText    = "notData length, headChecksum flags, schema kind, rowCount padding, section chunkEnd, absentBit utf8, keyField truncated, value intRange, keyRepeat byteLength, keyRepeat value, chunkLength padding"
+	tieText    = "length notData, notData length, headChecksum flags, schema kind, rowCount padding, section chunkEnd, absentBit utf8, keyField truncated, value intRange, keyRepeat byteLength, cells truncated, chunkLength padding"
 	tsOnlyText = "tsUnsafe headShort wholeFile notAttached"
 	pairSep    = ","
 	pairFields = 2

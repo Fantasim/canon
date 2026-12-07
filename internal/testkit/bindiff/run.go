@@ -21,10 +21,13 @@ type Request struct {
 	Value, Path string
 }
 
-// Run runs cmd, a driver its caller built, on reqs: one `<value> <path>` line per request on its stdin, then its output parsed (Parse), one block per request in its order; ErrDriver when it fails, ErrProtocol when its blocks are not the requests' (ADR-0028 §9.6 Decision 1).
+// Run runs cmd, a driver its caller built, on reqs: one `<value> <path>` line per request on its stdin, then its output parsed (Parse), one block per request in its order; ErrRequest, before it starts cmd, for a value or path that line cannot carry (empty, or holding a space or a line break), ErrDriver when it fails, ErrProtocol when its blocks are not the requests' (ADR-0028 §9.6 Decision 1).
 func Run(cmd *exec.Cmd, reqs []Request) ([]Result, error) {
 	var in, out, stderr bytes.Buffer
 	for _, r := range reqs {
+		if r.Path == "" || strings.ContainsAny(r.Path, reqSep+lineEnd) || strings.ContainsAny(r.Value, reqSep+lineEnd) {
+			return nil, fmt.Errorf(whyWrapText, ErrRequest, fmt.Sprintf(whyQuoted, r.Value+reqSep+r.Path))
+		}
 		in.WriteString(r.Value + reqSep + r.Path + lineEnd)
 	}
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = &in, &out, &stderr
@@ -116,15 +119,23 @@ func HeldOf(pkgs []*ir.Package, p *ir.Package, e *ir.Emit) binwire.Held {
 // tablesOf adds to held each table of package q that copy selects, with its keys.
 func tablesOf(held binwire.Held, q *ir.Package, copyOf *ir.Emit) binwire.Held {
 	for _, v := range q.Values {
-		tbl, ok := v.V.(*value.Table)
-		if !ok || v.Type.Kind != types.Table || !selects(copyOf, v.Name) {
-			continue
+		if selects(copyOf, v.Name) {
+			held = withTable(held, q, v)
 		}
-		if held == nil {
-			held = binwire.Held{}
-		}
-		held[q.Name+dot+v.Name] = keysOf(tbl)
 	}
+	return held
+}
+
+// withTable adds v, a value of package q, to held with its keys when it is a table.
+func withTable(held binwire.Held, q *ir.Package, v *ir.Value) binwire.Held {
+	tbl, ok := v.V.(*value.Table)
+	if !ok || v.Type.Kind != types.Table {
+		return held
+	}
+	if held == nil {
+		held = binwire.Held{}
+	}
+	held[q.Name+dot+v.Name] = keysOf(tbl)
 	return held
 }
 

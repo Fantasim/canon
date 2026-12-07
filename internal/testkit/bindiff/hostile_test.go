@@ -29,7 +29,7 @@ func hostileOf(t *testing.T) map[string][]bindiff.Case {
 	hostileOnce.Do(func() {
 		hostileSets = map[string][]bindiff.Case{}
 		for _, s := range all {
-			cases, err := bindiff.Hostile(s.file, s.p, s.v)
+			cases, err := bindiff.Hostile(s.file, s.p, s.v, nil)
 			if err != nil {
 				hostileErr = fmt.Errorf("%s: %w", s.name, err)
 				return
@@ -49,7 +49,7 @@ func TestHostileCoverage(t *testing.T) {
 	cov := bindiff.Coverage{}
 	for _, s := range samples(t) {
 		for _, c := range all[s.name] {
-			got := variantOf(t, s, c.File, c.Mode)
+			got := variantOf(t, s, c)
 			if got != c.Want {
 				t.Errorf("%s %s: Verdict gives %q, the case says %q", s.name, c.Name, got, c.Want)
 			}
@@ -67,8 +67,8 @@ func TestHostileCoverage(t *testing.T) {
 func TestHostileDeterministic(t *testing.T) {
 	for _, name := range []string{"vec.scalars", "coded.badges", "flow.statuses", "fix.probe"} {
 		s := sampleNamed(t, name)
-		a, errA := bindiff.Hostile(s.file, s.p, s.v)
-		b, errB := bindiff.Hostile(s.file, s.p, s.v)
+		a, errA := bindiff.Hostile(s.file, s.p, s.v, nil)
+		b, errB := bindiff.Hostile(s.file, s.p, s.v, nil)
 		if errA != nil || errB != nil || len(a) != len(b) {
 			t.Fatalf("%s: %d and %d cases (%v, %v)", name, len(a), len(b), errA, errB)
 		}
@@ -80,26 +80,13 @@ func TestHostileDeterministic(t *testing.T) {
 	}
 }
 
-// BINARY.md §6 (the total order; TestFirstErrorOrder's pairs), ADR-0028 §9.6: Hostile's set holds a file for each tie the order closes, refused with the pair's first variant.
-func TestHostileTies(t *testing.T) {
-	want := []string{
-		"tie.notData.length", "tie.headChecksum.flags", "tie.schema.kind", "tie.rowCount.padding",
-		"tie.section.chunkEnd", "tie.absentBit.utf8", "tie.keyField.truncated", "tie.value.intRange",
-		"tie.keyRepeat.byteLength", "tie.chunkLength.padding",
-	}
-	seen := map[string]bool{}
-	for _, cases := range hostileOf(t) {
+// ADR-0028 §9.6 (review finding 4): a tie is kept only once binwire, its first fault's check removed, gives its second, so without that hook (RemoveCheck, binwire's tests) Hostile builds none; binwire's TestHostileTies checks the ties themselves.
+func TestHostileNoTieWithoutTheHook(t *testing.T) {
+	for name, cases := range hostileOf(t) {
 		for _, c := range cases {
-			first, _, _ := strings.Cut(strings.TrimPrefix(c.Name, "tie."), ".")
-			if strings.HasPrefix(c.Name, "tie.") && c.Want != first {
-				t.Errorf("%s: refused with %s", c.Name, c.Want)
+			if strings.HasPrefix(c.Name, "tie.") {
+				t.Errorf("%s: %s built without the hook", name, c.Name)
 			}
-			seen[c.Name] = true
-		}
-	}
-	for _, w := range want {
-		if !seen[w] {
-			t.Errorf("no file for %s", w)
 		}
 	}
 }
@@ -126,7 +113,7 @@ func TestHostileNeedsAGoodFile(t *testing.T) {
 	s := sampleNamed(t, "vec.scalars")
 	bad := slices.Clone(s.file)
 	bad[1] ^= 0xff
-	if _, err := bindiff.Hostile(bindiff.Reseal(bad), s.p, s.v); !errors.Is(err, bindiff.ErrNotGood) {
+	if _, err := bindiff.Hostile(bindiff.Reseal(bad), s.p, s.v, nil); !errors.Is(err, bindiff.ErrNotGood) {
 		t.Errorf("a refused file: %v, want ErrNotGood", err)
 	}
 }

@@ -55,6 +55,9 @@ func TestCompare(t *testing.T) {
 	if _, err := bindiff.Compare(got[:1], want); !errors.Is(err, bindiff.ErrUnpaired) {
 		t.Errorf("one result for two files: %v", err)
 	}
+	if _, err := bindiff.Compare([]bindiff.Result{want[0]}, []bindiff.Result{{OK: true, Dump: want[0].Dump}}); !errors.Is(err, bindiff.ErrUnpaired) {
+		t.Errorf("a reference result with no path: %v", err)
+	}
 	if _, err := bindiff.Compare([]bindiff.Result{want[1], want[0]}, want); !errors.Is(err, bindiff.ErrUnpaired) {
 		t.Errorf("results of other files: %v", err)
 	}
@@ -92,14 +95,14 @@ func plantedOf(s sample, variant string) bindiff.Reading {
 // referenceOf is binwire.Verdict's reading of a sample's cases, in each case's mode.
 func referenceOf(s sample) bindiff.Reading {
 	return func(c bindiff.Case) bindiff.Result {
-		r, _ := bindiff.Reference(s.p, s.v, c.File, c.Mode, nil)
+		r, _ := bindiff.Reference(s.p, s.v, c.File, c.Mode, c.Held)
 		return r
 	}
 }
 
 // variantIn is the reference's first refusal of a case, in its mode.
 func variantIn(s sample, c bindiff.Case) string {
-	_, err := binwire.Verdict(s.p, s.v, c.File, binwire.Reader{Label: s.v.Name + ".cbin", Mode: c.Mode})
+	_, err := binwire.Verdict(s.p, s.v, c.File, binwire.Reader{Label: s.v.Name + ".cbin", Mode: c.Mode, Held: c.Held})
 	var r *binwire.RefusalError
 	if errors.As(err, &r) {
 		return r.Variant

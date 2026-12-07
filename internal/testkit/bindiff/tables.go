@@ -2,6 +2,7 @@ package bindiff
 
 import (
 	"hash/crc32"
+	"slices"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/binwire"
@@ -23,7 +24,9 @@ var mutators = []mutator{
 }
 
 // itemOps are the operators Hostile applies to each item of a row (BINARY.md §6.3).
-var itemOps = []func(s slot) []candidate{setOps, varintOps, stringOps, floatOps, flipOps, copyOps, elemOps, dupOps, deepOps}
+var itemOps = []func(s slot) []candidate{
+	setOps, varintOps, stringOps, floatOps, flipOps, copyOps, elemOps, dupOps, deepOps, heldOps,
+}
 
 // directed are ADR-0028 §9.2's directed files of the head, the sections and the chunks, in its table's order, then the TypeScript readings of a whole file (BINARY.md §6.4).
 var directed = []candidate{
@@ -55,15 +58,18 @@ var tiePairs = pairsOf(tieText)
 // tsOnly are the refusals only a TypeScript reader given the whole file gives (BINARY.md §6.3, §6.4).
 var tsOnly = strings.Fields(tsOnlyText)
 
-// tiePair is a tie's two variants: the one the total order meets first, then the other.
-type tiePair struct{ first, second string }
+// Tie is a pair of TestFirstErrorOrder (BINARY.md §6, the total order): the variant a file holding both faults is refused with, and the one it gives once the first's check is removed.
+type Tie struct{ First, Second string }
+
+// Ties are the pairs Hostile builds a tie file for, as `tie.<first>.<second>`: TestFirstErrorOrder's, in its order.
+func Ties() []Tie { return slices.Clone(tiePairs) }
 
 // pairsOf reads pairs written `<first> <second>`, separated by commas.
-func pairsOf(text string) []tiePair {
-	var out []tiePair
+func pairsOf(text string) []Tie {
+	var out []Tie
 	for p := range strings.SplitSeq(text, pairSep) {
 		if f := strings.Fields(p); len(f) == pairFields {
-			out = append(out, tiePair{f[0], f[1]})
+			out = append(out, Tie{f[0], f[1]})
 		}
 	}
 	return out

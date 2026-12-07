@@ -13,6 +13,7 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
+	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
 // The binary vectors and fixtures binwire's own tests read (BINARY.md §11; ADR-0028 §9.8), and its TypeScript cases.
@@ -113,10 +114,10 @@ func sampleNamed(t testing.TB, name string) sample {
 	return all[i]
 }
 
-// variantOf is binwire.Verdict's first refusal of file in mode, "" when it accepts it.
-func variantOf(t testing.TB, s sample, file []byte, mode binwire.Mode) string {
+// variantOf is binwire.Verdict's first refusal of a case's file in its mode with its held set, "" when it accepts it.
+func variantOf(t testing.TB, s sample, c bindiff.Case) string {
 	t.Helper()
-	_, err := binwire.Verdict(s.p, s.v, file, binwire.Reader{Label: s.v.Name + ".cbin", Mode: mode})
+	_, err := binwire.Verdict(s.p, s.v, c.File, binwire.Reader{Label: s.v.Name + ".cbin", Mode: c.Mode, Held: c.Held})
 	if err == nil {
 		return ""
 	}

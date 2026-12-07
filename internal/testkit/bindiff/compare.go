@@ -49,15 +49,14 @@ type Disagreement struct {
 	Got, Want string
 }
 
-// Compare pairs a driver's results with the reference's, file by file in order, and returns the files on which they
-// disagree; ErrUnpaired when the two lists are not of the same files.
+// Compare pairs a driver's results with the reference's, file by file in order, their paths equal, and returns the files on which they disagree; ErrUnpaired when the two lists are not of the same files.
 func Compare(got, want []Result) ([]Disagreement, error) {
 	if len(got) != len(want) {
 		return nil, fmt.Errorf(whyWrapText, ErrUnpaired, fmt.Sprintf(whyCount, len(got), len(want)))
 	}
 	var out []Disagreement
 	for i := range got {
-		if want[i].Path != "" && got[i].Path != want[i].Path {
+		if got[i].Path != want[i].Path {
 			return nil, fmt.Errorf(whyWrapText, ErrUnpaired, fmt.Sprintf(whyPath, i, got[i].Path, want[i].Path))
 		}
 		if !Agree(got[i], want[i]) {

@@ -11,7 +11,7 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// refusalCase is one hostile file (ADR-0028 §9.2's directed set): a sample, the mutation of its file (checksums resealed unless said), the BINARY.md §8 item it breaks (0 for a §6 step no item lists), and the refusal Decode gives.
+// refusalCase is one hostile file (ADR-0028 §9.2's directed set): a sample, the mutation of its file (checksums resealed unless said), the BINARY.md §8 item it breaks (0 for a §6 step no item lists), the refusal Decode gives and, for a file of two faults, the variant of the other.
 type refusalCase struct {
 	name, sample string
 	item         int
@@ -20,6 +20,7 @@ type refusalCase struct {
 	against      string
 	claim        int64
 	variant      string
+	then         string
 	offset       int64
 	text         func(file string) string
 }

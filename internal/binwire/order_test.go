@@ -40,34 +40,36 @@ func then(a, b func([]byte) []byte) func([]byte) []byte {
 	return func(x []byte) []byte { return b(a(x)) }
 }
 
+// firstErrorCases are files of two faults each, refused with the one §6's total order meets first, then naming the other (TestFirstErrorOrder); bindiff.Ties lists their pairs (TestHostileTies).
+var firstErrorCases = []refusalCase{
+	{name: "size past 2^30, bad magic: length", sample: "vec.scalars", mutate: then(cutTo(32), setByte(0, 0)),
+		claim: 1<<30 + 8, variant: "length", then: "notData", offset: -1},
+	{name: "length and magic: notData", sample: "vec.scalars", mutate: then(setByte(1, 'X'), plus(0)),
+		variant: "notData", then: "length", offset: -1},
+	{name: "flags and checksum: headChecksum", sample: "vec.scalars", mutate: stale(13, 2),
+		variant: "headChecksum", then: "flags", offset: 56},
+	{name: "schema and kind: schema", sample: "vec.statuses", against: "vec.scalars", variant: "schema", then: "kind", offset: -1},
+	{name: "rowCount and padding: rowCount", sample: "vec.scalars", mutate: then(setByte(0x2e, 1), set32(20, 2)),
+		variant: "rowCount", then: "padding", offset: 20},
+	{name: "section fit and entry: section", sample: "vec.statuses", mutate: then(set32(0x30, 1), set32(20, 1<<24-1)),
+		variant: "section", then: "chunkEnd", offset: 0x30},
+	{name: "absent bit and a later bad string: absentBit", sample: "vec.opts", mutate: editRow(then(at(0, 0x0d), at(2, 0xc0))),
+		variant: "absentBit", then: "utf8", offset: 0x44},
+	{name: "key field row 0 and truncated row 1: keyField", sample: "fix.awards", mutate: then(setByte(0x63, 0x82), setByte(0x60, 1)),
+		variant: "keyField", then: "truncated", offset: 0x60},
+	{name: "a refinement and a later range: value", sample: "fix.probe", mutate: editRow(then(spliced(6, 1, 0x80, 2), at(0, 0))),
+		variant: "value", then: "intRange", offset: 0x44},
+	{name: "a repeat and a later key's refinement: keyRepeat", sample: "fix.refkeys",
+		mutate: editRow(spliced(0, 7, 3, 1, 'a', 1, 'a', 2, 'c', 'c')), variant: "keyRepeat", then: "byteLength", offset: 0x47},
+	{name: "cells and truncated cells: cells", sample: "fix.carrier", mutate: setAll(0x3d, 0x81, 0x40),
+		variant: "cells", then: "truncated", offset: 0x3c},
+	{name: "chunk length and padding: chunkLength", sample: "vec.scalars", mutate: then(chunkGrown, setByte(0x66, 1)),
+		variant: "chunkLength", then: "padding", offset: 104},
+}
+
 // BINARY.md §6 (BIN-24): of two faults, the one §6's total order meets first is the refusal.
 func TestFirstErrorOrder(t *testing.T) {
-	cases := []refusalCase{
-		{name: "size past 2^30, bad magic: length", sample: "vec.scalars", mutate: then(cutTo(32), setByte(0, 0)),
-			claim: 1<<30 + 8, variant: "length", offset: -1},
-		{name: "length and magic: notData", sample: "vec.scalars", mutate: then(setByte(1, 'X'), plus(0)),
-			variant: "notData", offset: -1},
-		{name: "flags and checksum: headChecksum", sample: "vec.scalars", mutate: stale(13, 2),
-			variant: "headChecksum", offset: 56},
-		{name: "schema and kind: schema", sample: "vec.statuses", against: "vec.scalars", variant: "schema", offset: -1},
-		{name: "rowCount and padding: rowCount", sample: "vec.scalars", mutate: then(setByte(0x2e, 1), set32(20, 2)),
-			variant: "rowCount", offset: 20},
-		{name: "section fit and entry: section", sample: "vec.statuses", mutate: then(set32(0x30, 1), set32(20, 1<<24-1)),
-			variant: "section", offset: 0x30},
-		{name: "absent bit and a later bad string: absentBit", sample: "vec.opts", mutate: editRow(then(at(0, 0x0d), at(2, 0xc0))),
-			variant: "absentBit", offset: 0x44},
-		{name: "key field row 0 and truncated row 1: keyField", sample: "fix.awards", mutate: then(setByte(0x63, 0x82), setByte(0x60, 1)),
-			variant: "keyField", offset: 0x60},
-		{name: "a refinement and a later range: value", sample: "fix.probe", mutate: editRow(then(spliced(6, 1, 0x80, 2), at(0, 0))),
-			variant: "value", offset: 0x44},
-		{name: "a repeat and a later key's refinement: keyRepeat", sample: "fix.refkeys",
-			mutate: editRow(spliced(0, 7, 3, 1, 'a', 1, 'a', 2, 'c', 'c')), variant: "keyRepeat", offset: 0x47},
-		{name: "cells and truncated cells: cells", sample: "fix.carrier", mutate: setAll(0x3d, 0x81, 0x40),
-			variant: "cells", offset: 0x3c},
-		{name: "chunk length and padding: chunkLength", sample: "vec.scalars", mutate: then(chunkGrown, setByte(0x6a, 1)),
-			variant: "chunkLength", offset: 104},
-	}
-	runCases(t, samples(t), cases)
+	runCases(t, samples(t), firstErrorCases)
 }
 
 // BINARY.md §3 (BIN-02), §6.3 (BIN-24), §8 item 6 (BIN-26): a tenth byte 0x81 with the row's end right after, 0x02 (past 2^64 − 1) or 0x00 (a tenth byte other than 01, before varintPadded) is varintLong; a tenth byte 01 is read.

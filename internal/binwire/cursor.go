@@ -46,6 +46,7 @@ func (c *cursor) uvarint() (uint64, int, error) {
 			return x, at, nil
 		}
 	}
+	// Unreachable while the tenth byte's check above holds: this guard alone removed is an equivalent mutant.
 	if !kept(vVarintLong) {
 		return x, at, nil
 	}
