@@ -114,7 +114,7 @@ func unbuiltMode(e *Emit) bool {
 	return int(e.Target) < len(unbuiltAlt) && unbuiltAlt[e.Target][e.Mode] != ModeNone
 }
 
-// readOptions types the options check validated (E8003, E8009), each at its first occurrence (DECISIONS 584, D-OPTTWICEEACH): out, mode (ModeNone when check refused it, `defines` on a go or ts emit included: DECISIONS 213, 429, 569 (D-CPPDEFINESONLY)), values, package, namespace, a go emit's open (only a go emit has it: E8003 elsewhere); an absent `values` and an explicit `values: []` both read as nil, so selectedNames expands either to every public value (decision 127).
+// readOptions types the options check validated (E8003, E8009), each at its first occurrence (DECISIONS 584, 660 (D-OPTTWICEEACH)): out, mode (ModeNone when check refused it, `defines` on a go or ts emit included: DECISIONS 213, 429, 569 (D-CPPDEFINESONLY)), values, package, namespace, open (a code emit's: go, cpp, ts; E8003 elsewhere); an absent `values` and an explicit `values: []` both read as nil, so selectedNames expands either to every public value (decision 127).
 func (s *stage) readOptions(u *unit, es *emitSite) {
 	e := es.e
 	if e.Target == TargetGo || e.Target == TargetCpp || e.Target == TargetTS {

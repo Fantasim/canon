@@ -1,4 +1,4 @@
-DECISIONS 584, D-OPTTWICEEACH, CODEGEN.md §2.1: an option an emit gives twice keeps its first occurrence in every reader. d, not built (selected.txt names x), writes `mode: defines` and then `mode: types`: the cpp copy x reads is the defines one, so x's K_ONE is E8005 `foreignDefinesOnly` (no package can read d), not the types-mode `foreignDefine`.
+DECISIONS 584, 660 (D-OPTTWICEEACH), CODEGEN.md §2.1: an option an emit gives twice keeps its first occurrence in every reader. d, not built (selected.txt names x), writes `mode: defines` and then `mode: types`: the cpp copy x reads is the defines one, so x's K_ONE is E8005 `foreignDefinesOnly` (no package can read d), not the types-mode `foreignDefine`.
 -- selected.txt --
 x
 -- d/d.canon --

@@ -102,7 +102,7 @@ func (s *stage) definesOnlyFor(pkg string, e *Emit) bool {
 	return definesOnly(s.in.Project, s.projCopiesByPkg[pkg], e)
 }
 
-// declaredMode is the mode an emit of a code target is written with: baked unless a `mode:` option says otherwise, the first one counting as check reads it (DECISIONS 584, D-OPTTWICEEACH).
+// declaredMode is the mode an emit of a code target is written with: baked unless a `mode:` option says otherwise, the first one counting as check reads it (DECISIONS 584, 660 (D-OPTTWICEEACH)).
 func declaredMode(ed *syntax.EmitDecl) Mode {
 	if x := check.EmitOption(ed, check.OptMode); x != nil {
 		return modeOption(x)
