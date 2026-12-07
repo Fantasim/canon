@@ -22,6 +22,11 @@ var (
 	// ErrStale is a build whose sources changed between its snapshot and its writer locks (DECISIONS 352).
 	ErrStale = errors.New("sources changed while the build ran")
 
+	// ErrBadFile is a file `canon decode` cannot take: it has no place, cannot be stat'ed or read, or is a directory (CLI.md §3.20, a usage error).
+	ErrBadFile = errors.New("the file cannot be read")
+
+	errNoPlace       = errors.New("the name has no place on disk")
+	errIsDir         = errors.New("it is a directory")
 	errNoProgram     = errors.New("the checker returned no program")
 	errLinkLoop      = errors.New("too many levels of symbolic links")
 	errNoLoadSite    = errors.New("a forced load expression is in no file of the program")

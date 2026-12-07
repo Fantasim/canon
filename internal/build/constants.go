@@ -128,6 +128,7 @@ const (
 	fmtUnplaced     = "package %s, emit %q: its out does not resolve"
 	fmtUnchecked    = "package %s: emitted but not checked"
 	fmtBinLimit     = "unknown binary limit %d"
+	fmtDecodeFile   = "%w: %s: %w"
 	fmtUnknownLimit = "a vector cut short by an unknown limit %d"
 	// fmtDisplayCause and fmtDisplayOpCause name a write's display path in place of the absolute one a *fs.PathError carries, the op kept when there is one (DECISIONS 201).
 	fmtDisplayCause   = "%s: %w"
@@ -202,4 +203,10 @@ var (
 const (
 	fmtOnlyRoot    = "%w: %q"
 	declaredAnchor = listingMark
+)
+
+// The E8154 variants canon decode reports itself: the rest are binwire's (BINARY.md §6.1, CLI.md §3.20).
+const (
+	variantLength  = "length"
+	variantNoValue = "noValue"
 )
