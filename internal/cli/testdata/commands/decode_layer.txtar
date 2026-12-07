@@ -1,0 +1,18 @@
+CLI.md §3.20: --layer is not taken: giving it is a usage error, exit 2.
+-- args --
+decode out/a.cbin --layer alice
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// V.
+let v: Int = 1
+-- want --
+[exit 2]
+[stdout]
+[stderr]
+canon: --layer: not taken by decode: a layer changes values, never a schema

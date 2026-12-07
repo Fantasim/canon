@@ -17,6 +17,7 @@ var (
 	errBadFormat      = errors.New("want --format text or json")
 	errBadColor       = errors.New("want --color auto, always or never")
 	errBadDecode      = errors.New("want: canon decode <file> [packages...]")
+	errLayerDecode    = errors.New("not taken by decode: a layer changes values, never a schema")
 	errBadLock        = errors.New("want: canon lock check [packages...]")
 	errBadMax         = errors.New("want a count of 0 or more")
 	errBadTarget      = errors.New("want go, cpp, ts, json, bin, view or text")

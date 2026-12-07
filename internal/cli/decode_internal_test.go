@@ -13,14 +13,17 @@ import (
 	"strings"
 	"testing"
 
+	canon "github.com/fantasim/canonlang/api"
 	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/build"
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 )
 
 const (
 	decodeProjectText = "project acme {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n}\n"
 	decodeOtherText   = "/// Other.\npackage other\n\n/// V.\nlet v: Int = 1\n\nemit bin { out: \"@out/\" }\n"
+	decodeWarnText    = "/// Warn.\npackage lax\n\n/// R.\nrecord R {\n  w: Int = 1\n}\n"
 	decodeEmits       = "emit json { out: \"@out/potions.json\", values: [potions] }\nemit bin { out: \"@out/\", values: [potions] }\n"
 	decodeCbin        = "out/potions.cbin"
 	decodeJSON        = "out/potions.json"
@@ -78,6 +81,7 @@ func decodeProject(t *testing.T) string {
 	}
 	decodeWrite(t, dir, "project.canon", []byte(decodeProjectText))
 	decodeWrite(t, dir, "pipeline/potion.canon", []byte(pipelineSource(string(src))))
+	decodeWrite(t, dir, "lax/lax.canon", []byte(decodeWarnText))
 	decodeWrite(t, dir, "other/other.canon", []byte(decodeOtherText))
 	for _, name := range []string{"II_POT_HEAL_L.json", "II_POT_HEAL_S.json"} {
 		data, err := os.ReadFile(filepath.Join(root, "data", name))
@@ -233,5 +237,73 @@ func TestDecodeErrors(t *testing.T) {
 	want, err := os.ReadFile(decodeGolden)
 	if err != nil || string(want) != text {
 		t.Errorf("%s differs (%v):\n%s\nwant\n%s", decodeGolden, err, text, want)
+	}
+}
+
+// CLI.md §3.20: a display path (from a directory holding no such file), `@out/…` and a project-relative path run from elsewhere read the same bytes as emit json wrote.
+func TestDecodeDisplayPaths(t *testing.T) {
+	dir := decodeProject(t)
+	want, err := os.ReadFile(filepath.Join(dir, decodeJSON))
+	if err != nil {
+		t.Fatal(err)
+	}
+	elsewhere := t.TempDir()
+	for _, arg := range []string{decodeCbin, "@out/potions.cbin"} {
+		code, out, errs := decodeRun(elsewhere, "--project", dir, arg)
+		if code != exitOK || out != string(want) || errs != "" {
+			t.Errorf("%s: exit %d, stderr %q", arg, code, errs)
+		}
+	}
+}
+
+// CLI.md §3.20: a file outside the project and every root is named by its absolute path, in the finding and in the JSON line.
+func TestDecodeOutsideFile(t *testing.T) {
+	dir := decodeProject(t)
+	data, err := os.ReadFile(filepath.Join(dir, decodeCbin))
+	if err != nil {
+		t.Fatal(err)
+	}
+	outside := t.TempDir()
+	decodeWrite(t, outside, "copy.cbin", data)
+	decodeWrite(t, outside, "bad.cbin", flip(magicAt, 0)(data))
+	abs := filepath.ToSlash(filepath.Join(outside, "copy.cbin"))
+	if code, out, _ := decodeRun(outside, "--project", dir, "--format", "json", abs); code != exitOK || !strings.HasPrefix(out, `{"decode":{"file":"`+abs+`"`) {
+		t.Errorf("success: exit %d, line %.120s", code, out)
+	}
+	bad := filepath.ToSlash(filepath.Join(outside, "bad.cbin"))
+	if code, out, _ := decodeRun(outside, "--project", dir, "bad.cbin"); code != exitErrors || !strings.Contains(out, bad+":") {
+		t.Errorf("refusal: exit %d\n%s", code, out)
+	}
+}
+
+// CLI.md §3.20: warnings are neither listed nor counted (text and JSON, truncated counts too) and do not fail --max-warnings 0.
+func TestDecodeWarnings(t *testing.T) {
+	dir := decodeProject(t)
+	w1002 := string(diag.W1002.Def().Code)
+	var chk, errs bytes.Buffer
+	if code := Main(context.Background(), []string{"check"}, Env{Stdout: &chk, Stderr: &errs, Dir: dir}); code != exitOK || !strings.Contains(chk.String(), w1002) {
+		t.Fatalf("the project has no warning of the lax package: exit %d\n%s", code, chk.String())
+	}
+	if code, out, e := decodeRun(dir, "--max-warnings", "0", decodeCbin); code != exitOK || e != "" || out == "" {
+		t.Errorf("success with --max-warnings 0: exit %d, stderr %q", code, e)
+	}
+	decodeWrite(t, dir, "out/bad.cbin", []byte("not binary data at all, but over thirty-two bytes long"))
+	for _, format := range []string{"text", "json"} {
+		code, out, _ := decodeRun(dir, "--format", format, "out/bad.cbin")
+		if code != exitErrors || strings.Contains(out, w1002) || strings.Contains(out, "warning[") || !strings.Contains(out, "0 warnings") && !strings.Contains(out, `"warnings":0`) {
+			t.Errorf("%s: exit %d\n%s", format, code, out)
+		}
+	}
+}
+
+// CLI.md §3.20: the truncated counts of a refusal's summary hold no warnings.
+func TestDecodeTruncatedWarnings(t *testing.T) {
+	var out, errs bytes.Buffer
+	opt := newOptions()
+	opt.format = formatJSON
+	inv := &invocation{ctx: context.Background(), env: Env{Stdout: &out, Stderr: &errs}, opt: opt}
+	res := &canon.DecodeResult{Check: &canon.CheckResult{Summary: canon.Summary{Errors: 1, Warnings: 2, Truncated: []canon.Truncation{{Package: "a", Errors: 1, Warnings: 5}}}}}
+	if code := inv.decodeFindings(res); code != exitErrors || !strings.Contains(out.String(), `"warnings":0`) || strings.Contains(out.String(), `"warnings":5`) {
+		t.Errorf("exit %d\n%s", code, out.String())
 	}
 }

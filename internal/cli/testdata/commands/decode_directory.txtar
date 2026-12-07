@@ -11,4 +11,4 @@ x
 [exit 2]
 [stdout]
 [stderr]
-canon: $TMP/out: invalid path: the name is a directory
+canon: out: invalid path: the name is a directory

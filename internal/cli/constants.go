@@ -319,5 +319,9 @@ const (
 	pluralSuffix       = "s"
 )
 
-// canon decode (CLI.md §3.20): the argument that names the file, and the case a path is left as given.
-const rootMarkArg = "@"
+// canon decode (CLI.md §3.20).
+const (
+	// rootMarkArg is the mark of a display path under a declared root (CLI.md §2.1).
+	rootMarkArg = "@"
+	flagPrefix  = "--"
+)

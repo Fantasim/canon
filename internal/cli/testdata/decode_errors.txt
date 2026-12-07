@@ -3,7 +3,7 @@
 error[E8154]
   out/notData.cbin: not a Canon binary data file; give the reader a file canon build writes for emit bin
 
-1 error, 0 warnings in 2 packages (…)
+1 error, 0 warnings in 3 packages (…)
 [stderr]
 
 [version] exit 1
@@ -11,7 +11,7 @@ error[E8154]
 error[E8154]
   out/version.cbin: binary data format canon-bin/2; this reader reads canon-bin/1: rebuild the file and the reader with one compiler
 
-1 error, 0 warnings in 2 packages (…)
+1 error, 0 warnings in 3 packages (…)
 [stderr]
 
 [length] exit 1
@@ -19,7 +19,7 @@ error[E8154]
 error[E8154]
   out/big.cbin: 1073741832 bytes is no binary data file's length (a multiple of 8, at most 1073741824); rebuild or re-fetch the file
 
-1 error, 0 warnings in 2 packages (…)
+1 error, 0 warnings in 3 packages (…)
 [stderr]
 
 [headChecksum] exit 1
@@ -27,7 +27,7 @@ error[E8154]
 error[E8154]
   out/headChecksum.cbin: byte 112: the head's checksum does not match; rebuild or re-fetch the file
 
-1 error, 0 warnings in 2 packages (…)
+1 error, 0 warnings in 3 packages (…)
 [stderr]
 
 [noValue] exit 1
