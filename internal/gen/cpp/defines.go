@@ -16,7 +16,7 @@ import (
 //go:embed text/defines.txt
 var definesText string
 
-// definesFile is <last>.defines.gen.h, nil when no enum or constant has @cpp(defines:) (CODEGEN.md §7.9, DECISIONS 389, 390); ir validates the names and the types first.
+// definesFile is <last>.defines.gen.h, nil when no enum, constant or coded table has @cpp(defines:) (CODEGEN.md §7.9, DECISIONS 389, 390, 619); ir validates the names and the types first.
 func (g *gen) definesFile() []byte {
 	var w writer
 	for _, d := range ir.CppDefineLines(g.p) {
@@ -30,9 +30,12 @@ func (g *gen) definesFile() []byte {
 	return out.bytes()
 }
 
-// defineValue is a define's value: a member's code with @codes else its index, a constant's literal (CODEGEN.md §7.9).
+// defineValue is a define's value: a member's code with @codes else its index, a coded table entry's code, a constant's literal (CODEGEN.md §7.9, DECISIONS 619).
 func (g *gen) defineValue(d ir.CppDefine) string {
-	if d.Const == nil {
+	switch {
+	case d.Table != nil:
+		return g.entryDefine(d)
+	case d.Const == nil:
 		return defineInt(enumDefine(d.Enum, d.Member))
 	}
 	leave := g.enter(d.Const.Name)
@@ -51,6 +54,17 @@ func (g *gen) defineValue(d ir.CppDefine) string {
 	}
 	g.malformed(fmt.Sprintf(valueFormat, d.Const.V), g.at) // stage E refuses any other type first (E8012 cppDefine)
 	return cppInvalid
+}
+
+// entryDefine is a coded table entry's define value, its code: a written key the table's id lacks has none, which valid IR never holds (CODEGEN.md §7.9; DECISIONS 619, 681).
+func (g *gen) entryDefine(d ir.CppDefine) string {
+	set := d.Table.Type.Coded
+	i := slices.Index(set.Keys, d.Key)
+	if i < 0 {
+		g.malformed(fmt.Sprintf(defineNoCodeFormat, d.Key), d.Table.Name)
+		return cppInvalid
+	}
+	return defineInt(set.Codes[i])
 }
 
 // enumDefine is a member's define value: its code with @codes, else its index.

@@ -20,8 +20,6 @@ var (
 	retiredText string
 	//go:embed text/enum_from_code.txt
 	fromCodeText string
-	//go:embed text/enum_dense_ordinal.txt
-	denseOrdinalText string
 )
 
 // search is a lower-bound binary search over sorted keys: the function's signature, the lines
@@ -97,7 +95,7 @@ func (g *gen) enumDefinitions() {
 	}
 }
 
-// closedDefinitions are a closed enum's or a kind enum's tables, ToName and ToWire indexing them by ordinal, <E>FromWire searching the positions sorted by wire, <E>FromCode searching the codes through detail::<E>Ordinal (CODEGEN.md §5.2, DECISIONS 430).
+// closedDefinitions are a closed enum's, a kind enum's or a coded id's tables, ToName (not an id's) and ToWire indexing them by ordinal, <E>FromWire searching the positions sorted by wire, <E>FromCode through detail::<E>OrdinalOfCode: with codes, every position goes through the ordinal, never a static_cast of the value (CODEGEN.md §5.2, §5.3; DECISIONS 430, 620).
 func (g *gen) closedDefinitions(s enumSpec) {
 	sigs, h := g.signatures(s, false), g.pl.EnumHelpers(s.name)
 	g.enumTables(s)
@@ -105,11 +103,15 @@ func (g *gen) closedDefinitions(s enumSpec) {
 	if s.codes != nil {
 		pos = fmt.Sprintf(helperFormat, detailPrefix+h.Ordinal, enumArg)
 	}
-	names, wires := detailPrefix+h.Names, detailPrefix+h.Wires
+	names, wires, key := detailPrefix+h.Names, detailPrefix+h.Wires, wireParam
 	if s.plainWires {
 		wires = names
 	}
-	g.c.printf(byOrdinalText, sigs.toName, pos, names)
+	if s.id {
+		key = keyParam
+	} else {
+		g.c.printf(byOrdinalText, sigs.toName, pos, names)
+	}
 	g.c.printf(byOrdinalText, sigs.toWire, pos, wires)
 	g.c.printf(retiredText, sigs.retired, detailPrefix+h.Retired, pos)
 	order := detailPrefix + h.ByWire
@@ -117,9 +119,9 @@ func (g *gen) closedDefinitions(s enumSpec) {
 	if s.codes != nil {
 		hit = fmt.Sprintf(indexFormat, h.Members, fmt.Sprintf(indexFormat, order, loVar))
 	}
-	g.c.write(byWireSearch(sigs.fromWire, wireParam, wires, order, hit))
+	g.c.write(byWireSearch(sigs.fromWire, key, wires, order, hit))
 	if s.codes != nil {
-		g.c.printf(fromCodeText, sigs.fromCode, detailPrefix+h.Ordinal, s.name, h.Members)
+		g.c.printf(fromCodeText, sigs.fromCode, detailPrefix+h.OrdinalOfCode, h.Members)
 	}
 }
 
@@ -229,10 +231,13 @@ func (h helperSigs) all() []string {
 	return out
 }
 
-// signatures are enum s's helper signatures, s opened or closed (CODEGEN.md §5.2).
+// signatures are enum s's helper signatures, s opened or closed; a closed id has no ToName, and its FromWire takes a key (CODEGEN.md §5.2, §5.3).
 func (g *gen) signatures(s enumSpec, open bool) helperSigs {
 	h := g.pl.EnumHelpers(s.name)
 	out := helperSigs{toName: fmt.Sprintf(nameSigFormat, ir.CppToName, s.name), fromWire: fmt.Sprintf(fromWireSigFormat, s.name, h.FromWire)}
+	if s.id && !open {
+		out.toName, out.fromWire = "", fmt.Sprintf(idFromWireSigFormat, s.name, h.FromWire)
+	}
 	if open {
 		out.toName, out.known = fmt.Sprintf(openNameSigFormat, s.name), fmt.Sprintf(openKnownSigFormat, s.name)
 		out.retired = fmt.Sprintf(openRetiredSigFormat, s.name)

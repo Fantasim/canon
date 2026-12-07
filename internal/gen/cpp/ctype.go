@@ -129,6 +129,9 @@ func (g *gen) refStorage(t ir.TypeRef) string {
 	if id, ok := g.idEnum(t); ok {
 		return id
 	}
+	if id, ok := g.openIDRef(t); ok {
+		return id
+	}
 	if t.Key == nil {
 		g.fail(fmt.Errorf("%w: ref without a key type at %s", ErrMalformed, g.at))
 		return cppInvalid
@@ -143,13 +146,14 @@ func (g *gen) byValue(t ir.TypeRef) bool {
 		return true
 	case types.Ref:
 		_, id := g.idEnum(t)
-		return id || t.Key != nil && g.byValue(*t.Key)
+		_, open := g.openIDRef(t)
+		return id || open || t.Key != nil && g.byValue(*t.Key)
 	default:
 		return false
 	}
 }
 
-// idEnum is the id enum keying a ref: a table of this package in a baked emit, a table of another package whose cpp emit is baked in any emit of this one (CODEGEN.md §5.3, §5.8, DECISIONS 312), qualified when imported; in another package's class, as its owner lays it out (§5.14); none for a ref through a let path, which ir's IDTable refuses, held by its key (the key field's type, a String for a table field).
+// idEnum is the id enum keying a ref: a table of this package in a baked emit, a table of another package whose cpp emit is baked in any emit of this one, a coded table its owner does not open in every mode (CODEGEN.md §5.3, §5.8, DECISIONS 312, 619), qualified when imported; in another package's class, as its owner lays it out (§5.14); none for a ref through a let path, which ir's IDTable refuses, held by its key (the key field's type, a String for a table field).
 func (g *gen) idEnum(t ir.TypeRef) (string, bool) {
 	if g.view != "" && g.view != g.p.Name {
 		return g.viewIDEnum(t)
@@ -162,10 +166,13 @@ func (g *gen) idEnum(t ir.TypeRef) (string, bool) {
 	return g.qualifier(t.Ref.Pkg) + g.pl.IDName(rec), true
 }
 
-// viewIDEnum is idEnum as package g.view's emit plans it, as ir's IDTable does: the table's package is g.view or another one whose cpp emit is baked or embedded (CODEGEN.md §5.3; gen/cpp writes no embedded emit, DECISIONS 320); none for a ref through a let path, a key only (§5.8).
+// viewIDEnum is idEnum as package g.view's emit plans it, as ir's IDTable does: the table's package is g.view or another one whose cpp emit is baked or embedded, or the table is coded and not opened (CODEGEN.md §5.3; gen/cpp writes no embedded emit, DECISIONS 320, 619); none for a ref through a let path, a key only (§5.8).
 func (g *gen) viewIDEnum(t ir.TypeRef) (string, bool) {
 	r := t.Ref
-	if t.Kind != types.Ref || r == nil || r.Coll != types.CollLet || len(r.Path) > 0 || r.Local || r.Keyed || !g.enumIDs(r.Pkg) {
+	if t.Kind != types.Ref || r == nil || r.Coll != types.CollLet || len(r.Path) > 0 || r.Local || r.Keyed || g.pl.CodedOpen(t) {
+		return "", false
+	}
+	if t.Coded == nil && !g.enumIDs(r.Pkg) { // a coded id in every mode (CODEGEN.md §5.3, DECISIONS 619)
 		return "", false
 	}
 	rec, ok := r.Elem.(*ir.Record)

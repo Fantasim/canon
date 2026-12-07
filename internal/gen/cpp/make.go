@@ -113,7 +113,7 @@ func (g *gen) recordHook(rec *ir.Record, h ir.CppHook) hook {
 // entryHook builds an entry of one of the package's tables from its record, id and retired flag, for another package building a record holding such a table (log-2026-10-06 "U1 review" 1).
 func (g *gen) entryHook(rec *ir.Record) hook {
 	id := cppString
-	if g.baked() && !g.pl.NestedRow(rec) {
+	if g.enumRow(rec) {
 		id = g.qualifier(g.p.Name) + g.pl.IDName(rec)
 	}
 	t := g.typeName(rec)

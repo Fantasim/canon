@@ -56,8 +56,7 @@ inline constexpr std::array<EventType, 7> kEventTypeLiveMembers = {EventType::it
 namespace detail {
 inline constexpr std::array<uint8_t, 9> kEventTypeCodes = {11, 20, 31, 70, 71, 110, 151, 152, 156};
 inline constexpr std::array<uint8_t, 9> kEventTypeCodeOrdinals = {0, 1, 2, 3, 4, 5, 6, 7, 8};
-inline constexpr size_t EventTypeOrdinal(EventType v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t EventTypeOrdinalOfCode(uint8_t code) {
     size_t lo = 0;
     size_t hi = kEventTypeCodes.size();
     while (lo < hi) {
@@ -71,8 +70,10 @@ inline constexpr size_t EventTypeOrdinal(EventType v) {
     if (lo < kEventTypeCodes.size() && kEventTypeCodes[lo] == code) return kEventTypeCodeOrdinals[lo];
     return kEventTypeCodes.size();
 }
+inline constexpr size_t EventTypeOrdinal(EventType v) { return EventTypeOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(EventType v) { return detail::EventTypeOrdinal(v); }
 std::string_view ToName(EventType v);
 std::string_view ToWire(EventType v);
 bool IsRetired(EventType v);
@@ -95,13 +96,14 @@ inline constexpr std::array<Tier, 5> kTierMembers = {Tier::HOT, Tier::WARM, Tier
 inline constexpr std::array<Tier, 5> kTierLiveMembers = {Tier::HOT, Tier::WARM, Tier::COOL, Tier::TINY, Tier::READONLY};
 
 namespace detail {
-inline constexpr size_t TierOrdinal(Tier v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t TierOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(0);
     return i < 5 ? static_cast<size_t>(i) : 5;
 }
+inline constexpr size_t TierOrdinal(Tier v) { return TierOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Tier v) { return detail::TierOrdinal(v); }
 std::string_view ToName(Tier v);
 std::string_view ToWire(Tier v);
 bool IsRetired(Tier v);
@@ -123,13 +125,14 @@ inline constexpr std::array<Producer, 7> kProducerMembers = {Producer::WorldServ
 inline constexpr std::array<Producer, 7> kProducerLiveMembers = {Producer::WorldServer, Producer::CoreServer, Producer::DatabaseServer, Producer::LoginServer, Producer::CacheServer, Producer::DataIngester, Producer::ItemTool};
 
 namespace detail {
-inline constexpr size_t ProducerOrdinal(Producer v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t ProducerOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
     return i < 7 ? static_cast<size_t>(i) : 7;
 }
+inline constexpr size_t ProducerOrdinal(Producer v) { return ProducerOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Producer v) { return detail::ProducerOrdinal(v); }
 std::string_view ToName(Producer v);
 std::string_view ToWire(Producer v);
 bool IsRetired(Producer v);
@@ -291,13 +294,14 @@ inline constexpr std::array<FarmEventKind, 10> kFarmEventKindMembers = {FarmEven
 inline constexpr std::array<FarmEventKind, 10> kFarmEventKindLiveMembers = {FarmEventKind::Purchase, FarmEventKind::ClaimBatch, FarmEventKind::ClaimSlot, FarmEventKind::LevelUp, FarmEventKind::SetupModel, FarmEventKind::RemoveModel, FarmEventKind::UnlockModel, FarmEventKind::EnterOwn, FarmEventKind::VisitOther, FarmEventKind::Leave};
 
 namespace detail {
-inline constexpr size_t FarmEventKindOrdinal(FarmEventKind v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t FarmEventKindOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
     return i < 10 ? static_cast<size_t>(i) : 10;
 }
+inline constexpr size_t FarmEventKindOrdinal(FarmEventKind v) { return FarmEventKindOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(FarmEventKind v) { return detail::FarmEventKindOrdinal(v); }
 std::string_view ToName(FarmEventKind v);
 std::string_view ToWire(FarmEventKind v);
 bool IsRetired(FarmEventKind v);
@@ -320,13 +324,14 @@ inline constexpr std::array<SovereignEventKind, 4> kSovereignEventKindMembers = 
 inline constexpr std::array<SovereignEventKind, 4> kSovereignEventKindLiveMembers = {SovereignEventKind::RoleAssigned, SovereignEventKind::DoctrineSet, SovereignEventKind::PowerTriggered, SovereignEventKind::RewardGranted};
 
 namespace detail {
-inline constexpr size_t SovereignEventKindOrdinal(SovereignEventKind v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t SovereignEventKindOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
     return i < 4 ? static_cast<size_t>(i) : 4;
 }
+inline constexpr size_t SovereignEventKindOrdinal(SovereignEventKind v) { return SovereignEventKindOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(SovereignEventKind v) { return detail::SovereignEventKindOrdinal(v); }
 std::string_view ToName(SovereignEventKind v);
 std::string_view ToWire(SovereignEventKind v);
 bool IsRetired(SovereignEventKind v);
@@ -348,13 +353,14 @@ inline constexpr std::array<SovereignRole, 6> kSovereignRoleMembers = {Sovereign
 inline constexpr std::array<SovereignRole, 6> kSovereignRoleLiveMembers = {SovereignRole::None, SovereignRole::Sovereign, SovereignRole::MinisterMilitary, SovereignRole::MinisterEconomy, SovereignRole::MinisterEnvironment, SovereignRole::MinisterCraftsmanship};
 
 namespace detail {
-inline constexpr size_t SovereignRoleOrdinal(SovereignRole v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t SovereignRoleOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(0);
     return i < 6 ? static_cast<size_t>(i) : 6;
 }
+inline constexpr size_t SovereignRoleOrdinal(SovereignRole v) { return SovereignRoleOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(SovereignRole v) { return detail::SovereignRoleOrdinal(v); }
 std::string_view ToName(SovereignRole v);
 std::string_view ToWire(SovereignRole v);
 bool IsRetired(SovereignRole v);
@@ -378,13 +384,14 @@ inline constexpr std::array<SovereignDoctrine, 8> kSovereignDoctrineMembers = {S
 inline constexpr std::array<SovereignDoctrine, 8> kSovereignDoctrineLiveMembers = {SovereignDoctrine::None, SovereignDoctrine::Mythic, SovereignDoctrine::Military, SovereignDoctrine::Merchant, SovereignDoctrine::Progressive, SovereignDoctrine::Chancellor, SovereignDoctrine::Craftsmanship, SovereignDoctrine::Familiar};
 
 namespace detail {
-inline constexpr size_t SovereignDoctrineOrdinal(SovereignDoctrine v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t SovereignDoctrineOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(0);
     return i < 8 ? static_cast<size_t>(i) : 8;
 }
+inline constexpr size_t SovereignDoctrineOrdinal(SovereignDoctrine v) { return SovereignDoctrineOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(SovereignDoctrine v) { return detail::SovereignDoctrineOrdinal(v); }
 std::string_view ToName(SovereignDoctrine v);
 std::string_view ToWire(SovereignDoctrine v);
 bool IsRetired(SovereignDoctrine v);
@@ -413,13 +420,14 @@ inline constexpr std::array<SovereignPower, 9> kSovereignPowerMembers = {Soverei
 inline constexpr std::array<SovereignPower, 8> kSovereignPowerLiveMembers = {SovereignPower::None, SovereignPower::MinisterBuffPrimary, SovereignPower::MinisterBuffSecondary, SovereignPower::HiddenBonds, SovereignPower::Heistia, SovereignPower::AzuriaAuction, SovereignPower::MinisterBuffTertiary, SovereignPower::CustomDrop};
 
 namespace detail {
-inline constexpr size_t SovereignPowerOrdinal(SovereignPower v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t SovereignPowerOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(0);
     return i < 9 ? static_cast<size_t>(i) : 9;
 }
+inline constexpr size_t SovereignPowerOrdinal(SovereignPower v) { return SovereignPowerOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(SovereignPower v) { return detail::SovereignPowerOrdinal(v); }
 std::string_view ToName(SovereignPower v);
 std::string_view ToWire(SovereignPower v);
 bool IsRetired(SovereignPower v);
@@ -436,13 +444,14 @@ inline constexpr std::array<LifecycleKind, 2> kLifecycleKindMembers = {Lifecycle
 inline constexpr std::array<LifecycleKind, 2> kLifecycleKindLiveMembers = {LifecycleKind::Start, LifecycleKind::Stop};
 
 namespace detail {
-inline constexpr size_t LifecycleKindOrdinal(LifecycleKind v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t LifecycleKindOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
     return i < 2 ? static_cast<size_t>(i) : 2;
 }
+inline constexpr size_t LifecycleKindOrdinal(LifecycleKind v) { return LifecycleKindOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(LifecycleKind v) { return detail::LifecycleKindOrdinal(v); }
 std::string_view ToName(LifecycleKind v);
 std::string_view ToWire(LifecycleKind v);
 bool IsRetired(LifecycleKind v);
@@ -489,25 +498,76 @@ inline constexpr std::array<GrantKind, 14> kGrantKindMembers = {GrantKind::UNKNO
 inline constexpr std::array<GrantKind, 11> kGrantKindLiveMembers = {GrantKind::UNKNOWN, GrantKind::BUYBACK_DELIVERY, GrantKind::BUFF_REWARD, GrantKind::BOSS_REWARD_MAIL, GrantKind::EVENT_REWARD, GrantKind::MAIL_RETURN, GrantKind::PERIN_OVERFLOW, GrantKind::PLAYER_MAIL, GrantKind::FARM_HARVEST, GrantKind::STARTER_ITEM, GrantKind::AUCTION_ESCROW_RECOVERY};
 
 namespace detail {
-inline constexpr std::array<uint8_t, 14> kGrantKindCodes = {0, 1, 2, 3, 14, 15, 16, 22, 23, 27, 35, 47, 48, 59};
-inline constexpr std::array<uint8_t, 14> kGrantKindCodeOrdinals = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13};
-inline constexpr size_t GrantKindOrdinal(GrantKind v) {
-    const uint8_t code = static_cast<uint8_t>(v);
-    size_t lo = 0;
-    size_t hi = kGrantKindCodes.size();
-    while (lo < hi) {
-        const size_t mid = lo + (hi - lo) / 2;
-        if (kGrantKindCodes[mid] < code) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    if (lo < kGrantKindCodes.size() && kGrantKindCodes[lo] == code) return kGrantKindCodeOrdinals[lo];
-    return kGrantKindCodes.size();
+inline constexpr std::array<uint8_t, 60> kGrantKindCodeSlots = {
+    0,
+    1,
+    2,
+    3,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    4,
+    5,
+    6,
+    14,
+    14,
+    14,
+    14,
+    14,
+    7,
+    8,
+    14,
+    14,
+    14,
+    9,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    10,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    11,
+    12,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    13,
+};
+inline constexpr size_t GrantKindOrdinalOfCode(uint8_t code) {
+    const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(0);
+    return i < kGrantKindCodeSlots.size() ? static_cast<size_t>(kGrantKindCodeSlots[i]) : 14;
 }
+inline constexpr size_t GrantKindOrdinal(GrantKind v) { return GrantKindOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(GrantKind v) { return detail::GrantKindOrdinal(v); }
 std::string_view ToName(GrantKind v);
 std::string_view ToWire(GrantKind v);
 bool IsRetired(GrantKind v);

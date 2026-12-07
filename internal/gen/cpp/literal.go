@@ -153,6 +153,9 @@ func (g *gen) refLit(t ir.TypeRef, k value.Key) string {
 	if id, ok := g.idEnum(t); ok {
 		return id + scopeSep + g.pl.IDMember(k.S)
 	}
+	if id, ok := g.openIDRef(t); ok {
+		return id + scopeSep + g.pl.IDMember(k.S)
+	}
 	if _, i := keyMember(t, k); i >= 0 {
 		return g.memberLit(*t.Key, i)
 	}

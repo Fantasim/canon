@@ -49,13 +49,14 @@ inline constexpr std::array<Grade, 3> kGradeMembers = {Grade::bronze, Grade::sil
 inline constexpr std::array<Grade, 3> kGradeLiveMembers = {Grade::bronze, Grade::silver, Grade::gold};
 
 namespace detail {
-inline constexpr size_t GradeOrdinal(Grade v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t GradeOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
     return i < 3 ? static_cast<size_t>(i) : 3;
 }
+inline constexpr size_t GradeOrdinal(Grade v) { return GradeOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Grade v) { return detail::GradeOrdinal(v); }
 std::string_view ToName(Grade v);
 std::string_view ToWire(Grade v);
 bool IsRetired(Grade v);

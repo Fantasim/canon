@@ -28,7 +28,7 @@ func (s *stage) checkCppDefines(u *unit) {
 	for _, site := range u.consts {
 		c.consts[site.c] = site
 	}
-	for _, d := range defineLines(u.p) {
+	for _, d := range CppDefineLines(u.p) {
 		c.line(d)
 	}
 	c.definesTables()

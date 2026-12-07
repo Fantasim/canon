@@ -116,7 +116,8 @@ func (g *gen) showText(t ir.TypeRef, v string) string {
 
 // showRef is a ref's key as a std::string, as printArg prints it: an id enum's wire, else its key type's text (CONFORMANCE.md §6.4, §7.2).
 func (g *gen) showRef(t ir.TypeRef, v string) string {
-	if _, id := g.idEnum(t); id {
+	_, open := g.openIDRef(t)
+	if _, id := g.idEnum(t); id || open {
 		return fmt.Sprintf(stringOfFormat, fmt.Sprintf(helperFormat, ir.CppToWire, v))
 	}
 	if t.Key != nil {

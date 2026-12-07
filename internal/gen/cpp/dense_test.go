@@ -20,7 +20,7 @@ var denseHeaderLines = []string{
 	"    const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);\n    return i < 1 ? static_cast<size_t>(i) : 1;\n",
 }
 
-// CODEGEN.md §5.2, DECISIONS 430: an @codes enum whose codes are dense in declaration order has an ordinal that subtracts the first code, and no k<E>Codes or k<E>CodeOrdinals; a wrapping pair, a pair with a gap and an enum without member keep the search, k<E>CodeOrdinals in the smallest unsigned type.
+// CODEGEN.md §5.2 "From a code to a position" (DECISIONS 430, 620): an @codes enum whose codes are dense in declaration order has an ordinal that subtracts the first code, and no k<E>Codes or k<E>CodeOrdinals; a wrapping pair, whose span passes 8 slots a member, keeps the search, k<E>CodeOrdinals in the smallest unsigned type; a pair with a gap of span 3 reads direct slots; an enum without member is an offset that finds nothing.
 func TestDenseOrdinalHeader(t *testing.T) {
 	header := fileOf(t, generate(t, densePackage()), ".gen.h")
 	for _, want := range denseHeaderLines {
@@ -38,9 +38,8 @@ func TestDenseOrdinalHeader(t *testing.T) {
 	for _, kept := range []string{
 		"inline constexpr std::array<int64_t, 2> kGapCodes = {canon::kIntMin, canon::kIntMax};\n",
 		"inline constexpr std::array<uint8_t, 2> kGapCodeOrdinals = {1, 0};\n",
-		"inline constexpr std::array<uint8_t, 2> kSkipCodeOrdinals = {0, 1};\n",
-		"inline constexpr std::array<uint8_t, 0> kVoidCodes = {};\n",
-		"inline constexpr std::array<uint8_t, 0> kVoidCodeOrdinals = {};\n",
+		"inline constexpr std::array<uint8_t, 3> kSkipCodeSlots = {0, 2, 1};\n",
+		"inline constexpr size_t VoidOrdinalOfCode(uint8_t) { return 0; }\n",
 	} {
 		if !strings.Contains(header, kept) {
 			t.Errorf("the header lacks %q", kept)
@@ -48,19 +47,20 @@ func TestDenseOrdinalHeader(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §5.2, DECISIONS 430: k<E>CodeOrdinals and k<E>ByWire take the smallest of uint8_t, uint16_t and uint32_t that holds every ordinal.
+// CODEGEN.md §5.2, DECISIONS 430, 620: k<E>ByWire takes the smallest of uint8_t, uint16_t and uint32_t that holds every ordinal, and a direct strategy's k<E>CodeSlots, span long, the smallest that holds the member count, a hole's value (demo.big's codes, 3 apart, span 3n − 2).
 func TestEnumIndexTablesSmallestType(t *testing.T) {
 	if testing.Short() {
 		t.Skip("generates enums of 65,537 members")
 	}
 	for _, tc := range []struct {
-		members int
-		typ     string
-	}{{256, "uint8_t"}, {257, "uint16_t"}, {65536, "uint16_t"}, {65537, "uint32_t"}} {
+		members         int
+		ordinal, counts string
+	}{{255, "uint8_t", "uint8_t"}, {256, "uint8_t", "uint16_t"}, {257, "uint16_t", "uint16_t"}, {65536, "uint16_t", "uint32_t"}, {65537, "uint32_t", "uint32_t"}} {
 		files := generate(t, bigCodedPackage(tc.members))
-		for _, want := range []struct{ suffix, array string }{{".gen.h", "kItemCodeOrdinals"}, {".gen.cpp", "kItemByWire"}} {
-			if !strings.Contains(fileOf(t, files, want.suffix), "std::array<"+tc.typ+", "+strconv.Itoa(tc.members)+"> "+want.array+" = ") {
-				t.Errorf("%d members: %s is not a %s array", tc.members, want.array, tc.typ)
+		span := strconv.Itoa(3*tc.members - 2)
+		for _, want := range []struct{ suffix, prefix string }{{".gen.h", tc.counts + ", " + span + "> kItemCodeSlots"}, {".gen.cpp", tc.ordinal + ", " + strconv.Itoa(tc.members) + "> kItemByWire"}} {
+			if !strings.Contains(fileOf(t, files, want.suffix), "std::array<"+want.prefix+" = ") {
+				t.Errorf("%d members: no std::array<%s", tc.members, want.prefix)
 			}
 		}
 	}

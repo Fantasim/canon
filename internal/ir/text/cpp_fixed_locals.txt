@@ -1,9 +1,9 @@
 # The locals and parameters gen/cpp names in the code it writes outside a translated body (CODEGEN.md section 7.9, TIDY fixed locals), by the code that writes them: only names a define can hold (E8011 refuses the runtime headers' and the standard names first). A name ending in + is the first of a numbered family: x1+ is x1, x2, ...
 [enum search]
-# lower_bound.txt: enum and kind helpers, a sparse ordinal, a baked IdFromWire and Find
+# lower_bound.txt: enum and kind helpers, a searched ordinal, a baked or coded IdFromWire and Find
 mid
 [json hooks]
-# enums.go deletedJSON: template <typename J>
+# enums.go deletedJSON: template <typename J>, a closed coded id's in every mode
 J
 [decoder]
 # decode.go, decode_more.go, decode_map.go, decode_wire.go, nested.go, define_refs.go, readers.go
@@ -47,6 +47,9 @@ mid1+
 [data loader]
 # rows_open.txt, rangecheck.go
 values
+[coded rows]
+# coded.go codedRowRead, entry_read_coded.txt: a coded table's $id read through its id (its wire, like FromWire's parameter, no define can hold)
+entry
 [snapshot]
 # access.go snapshotLoader, snapshot_load_def.txt, reload_def.txt
 fresh

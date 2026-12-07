@@ -48,13 +48,14 @@ inline constexpr std::array<Element, 3> kElementMembers = {Element::FIRE, Elemen
 inline constexpr std::array<Element, 2> kElementLiveMembers = {Element::FIRE, Element::WATER};
 
 namespace detail {
-inline constexpr size_t ElementOrdinal(Element v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t ElementOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
     return i < 3 ? static_cast<size_t>(i) : 3;
 }
+inline constexpr size_t ElementOrdinal(Element v) { return ElementOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Element v) { return detail::ElementOrdinal(v); }
 std::string_view ToName(Element v);
 std::string_view ToWire(Element v);
 bool IsRetired(Element v);

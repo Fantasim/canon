@@ -29,13 +29,14 @@ inline constexpr std::array<Element, 5> kElementMembers = {Element::FIRE, Elemen
 inline constexpr std::array<Element, 5> kElementLiveMembers = {Element::FIRE, Element::WATER, Element::ELECTRICITY, Element::WIND, Element::EARTH};
 
 namespace detail {
-inline constexpr size_t ElementOrdinal(Element v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t ElementOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
     return i < 5 ? static_cast<size_t>(i) : 5;
 }
+inline constexpr size_t ElementOrdinal(Element v) { return ElementOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Element v) { return detail::ElementOrdinal(v); }
 std::string_view ToName(Element v);
 std::string_view ToWire(Element v);
 bool IsRetired(Element v);
@@ -53,13 +54,14 @@ inline constexpr std::array<Stage, 3> kStageMembers = {Stage::Stage_1, Stage::St
 inline constexpr std::array<Stage, 3> kStageLiveMembers = {Stage::Stage_1, Stage::Stage_2, Stage::Stage_3};
 
 namespace detail {
-inline constexpr size_t StageOrdinal(Stage v) {
-    const uint16_t code = static_cast<uint16_t>(v);
+inline constexpr size_t StageOrdinalOfCode(uint16_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(100);
     return i < 3 ? static_cast<size_t>(i) : 3;
 }
+inline constexpr size_t StageOrdinal(Stage v) { return StageOrdinalOfCode(static_cast<uint16_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Stage v) { return detail::StageOrdinal(v); }
 std::string_view ToName(Stage v);
 std::string_view ToWire(Stage v);
 bool IsRetired(Stage v);
@@ -80,13 +82,14 @@ inline constexpr std::array<QuestStyle, 6> kQuestStyleMembers = {QuestStyle::dai
 inline constexpr std::array<QuestStyle, 6> kQuestStyleLiveMembers = {QuestStyle::daily, QuestStyle::weekly, QuestStyle::forever, QuestStyle::season_pass, QuestStyle::pvp, QuestStyle::azure};
 
 namespace detail {
-inline constexpr size_t QuestStyleOrdinal(QuestStyle v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t QuestStyleOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
     return i < 6 ? static_cast<size_t>(i) : 6;
 }
+inline constexpr size_t QuestStyleOrdinal(QuestStyle v) { return QuestStyleOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(QuestStyle v) { return detail::QuestStyleOrdinal(v); }
 std::string_view ToName(QuestStyle v);
 std::string_view ToWire(QuestStyle v);
 bool IsRetired(QuestStyle v);
@@ -103,13 +106,14 @@ inline constexpr std::array<RewardType, 2> kRewardTypeMembers = {RewardType::act
 inline constexpr std::array<RewardType, 2> kRewardTypeLiveMembers = {RewardType::activity_points, RewardType::season_pass_exp};
 
 namespace detail {
-inline constexpr size_t RewardTypeOrdinal(RewardType v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t RewardTypeOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
     return i < 2 ? static_cast<size_t>(i) : 2;
 }
+inline constexpr size_t RewardTypeOrdinal(RewardType v) { return RewardTypeOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(RewardType v) { return detail::RewardTypeOrdinal(v); }
 std::string_view ToName(RewardType v);
 std::string_view ToWire(RewardType v);
 bool IsRetired(RewardType v);
@@ -181,43 +185,124 @@ enum class ParamBranch : uint8_t {
 template <typename J> void to_json(J&, ParamBranch) = delete;
 template <typename J> void from_json(const J&, ParamBranch&) = delete;
 
-/// The key of an entry of eventTypes. Store or send ToWire(id): the underlying value is
-/// a position, not an id, and changes when entry files move.
-enum class EventTypeId : uint8_t {
-    COMBAT_KILL_MONSTER,
-    COMBAT_KILL_GIANT,
-    COMBAT_KILL_BOSS,
-    COMBAT_KILL_WORLD_BOSS,
-    COMBAT_KILL_BY_ELEMENT,
-    COMBAT_DAMAGE_PVE,
-    COMBAT_DAMAGE_PVP_EVENT,
-    COMBAT_KILL_FFA,
-    COMBAT_KILL_GUILD_SIEGE,
-    COMBAT_KILL_TDM,
-    COMBAT_GAME_MODE_START,
-    ECONOMY_DROP_PENYAS,
-    ECONOMY_DROP_ITEM,
-    ECONOMY_SPEND_VOTE_POINTS,
-    ECONOMY_CONSUME_ITEM,
-    PROGRESSION_COLLECT_MONSTER,
-    PROGRESSION_COLLECT_ITEM,
-    PROGRESSION_CARD_DRAWN,
-    CONTENT_COMPLETE_DUNGEON,
-    CONTENT_COMPLETE_ADVENTURE_QUEST,
-    CONTENT_WHEEL_OF_FORTUNE,
-    CONTENT_LOTTERY_BUY_TICKETS,
-    ITEMS_CRAFTED,
-    ITEMS_RECYCLED,
-    ITEMS_PERFORM_UPGRADE,
-    MISC_ACTIVE_PLAYTIME,
-    MISC_STATS_SNAPSHOT,
+/// The key of an entry of eventTypes. The underlying value is the entry's code, which stays
+/// when entry files move; its position is detail::EventTypeIdOrdinal(id).
+enum class EventTypeId : uint16_t {
+    COMBAT_KILL_MONSTER = 0,
+    COMBAT_KILL_GIANT = 1,
+    COMBAT_KILL_BOSS = 2,
+    COMBAT_KILL_WORLD_BOSS = 3,
+    COMBAT_KILL_BY_ELEMENT = 5,
+    COMBAT_DAMAGE_PVE = 10,
+    COMBAT_DAMAGE_PVP_EVENT = 12,
+    COMBAT_KILL_FFA = 30,
+    COMBAT_KILL_GUILD_SIEGE = 31,
+    COMBAT_KILL_TDM = 32,
+    COMBAT_GAME_MODE_START = 50,
+    ECONOMY_DROP_PENYAS = 1000,
+    ECONOMY_DROP_ITEM = 1001,
+    ECONOMY_SPEND_VOTE_POINTS = 1031,
+    ECONOMY_CONSUME_ITEM = 1050,
+    PROGRESSION_COLLECT_MONSTER = 2030,
+    PROGRESSION_COLLECT_ITEM = 2031,
+    PROGRESSION_CARD_DRAWN = 2090,
+    CONTENT_COMPLETE_DUNGEON = 4000,
+    CONTENT_COMPLETE_ADVENTURE_QUEST = 4010,
+    CONTENT_WHEEL_OF_FORTUNE = 4050,
+    CONTENT_LOTTERY_BUY_TICKETS = 4080,
+    ITEMS_CRAFTED = 5000,
+    ITEMS_RECYCLED = 5001,
+    ITEMS_PERFORM_UPGRADE = 5010,
+    MISC_ACTIVE_PLAYTIME = 8000,
+    MISC_STATS_SNAPSHOT = 8100,
 };
 
+inline constexpr std::array<EventTypeId, 27> kEventTypeIdMembers = {EventTypeId::COMBAT_KILL_MONSTER, EventTypeId::COMBAT_KILL_GIANT, EventTypeId::COMBAT_KILL_BOSS, EventTypeId::COMBAT_KILL_WORLD_BOSS, EventTypeId::COMBAT_KILL_BY_ELEMENT, EventTypeId::COMBAT_DAMAGE_PVE, EventTypeId::COMBAT_DAMAGE_PVP_EVENT, EventTypeId::COMBAT_KILL_FFA, EventTypeId::COMBAT_KILL_GUILD_SIEGE, EventTypeId::COMBAT_KILL_TDM, EventTypeId::COMBAT_GAME_MODE_START, EventTypeId::ECONOMY_DROP_PENYAS, EventTypeId::ECONOMY_DROP_ITEM, EventTypeId::ECONOMY_SPEND_VOTE_POINTS, EventTypeId::ECONOMY_CONSUME_ITEM, EventTypeId::PROGRESSION_COLLECT_MONSTER, EventTypeId::PROGRESSION_COLLECT_ITEM, EventTypeId::PROGRESSION_CARD_DRAWN, EventTypeId::CONTENT_COMPLETE_DUNGEON, EventTypeId::CONTENT_COMPLETE_ADVENTURE_QUEST, EventTypeId::CONTENT_WHEEL_OF_FORTUNE, EventTypeId::CONTENT_LOTTERY_BUY_TICKETS, EventTypeId::ITEMS_CRAFTED, EventTypeId::ITEMS_RECYCLED, EventTypeId::ITEMS_PERFORM_UPGRADE, EventTypeId::MISC_ACTIVE_PLAYTIME, EventTypeId::MISC_STATS_SNAPSHOT};
+inline constexpr std::array<EventTypeId, 27> kEventTypeIdLiveMembers = {EventTypeId::COMBAT_KILL_MONSTER, EventTypeId::COMBAT_KILL_GIANT, EventTypeId::COMBAT_KILL_BOSS, EventTypeId::COMBAT_KILL_WORLD_BOSS, EventTypeId::COMBAT_KILL_BY_ELEMENT, EventTypeId::COMBAT_DAMAGE_PVE, EventTypeId::COMBAT_DAMAGE_PVP_EVENT, EventTypeId::COMBAT_KILL_FFA, EventTypeId::COMBAT_KILL_GUILD_SIEGE, EventTypeId::COMBAT_KILL_TDM, EventTypeId::COMBAT_GAME_MODE_START, EventTypeId::ECONOMY_DROP_PENYAS, EventTypeId::ECONOMY_DROP_ITEM, EventTypeId::ECONOMY_SPEND_VOTE_POINTS, EventTypeId::ECONOMY_CONSUME_ITEM, EventTypeId::PROGRESSION_COLLECT_MONSTER, EventTypeId::PROGRESSION_COLLECT_ITEM, EventTypeId::PROGRESSION_CARD_DRAWN, EventTypeId::CONTENT_COMPLETE_DUNGEON, EventTypeId::CONTENT_COMPLETE_ADVENTURE_QUEST, EventTypeId::CONTENT_WHEEL_OF_FORTUNE, EventTypeId::CONTENT_LOTTERY_BUY_TICKETS, EventTypeId::ITEMS_CRAFTED, EventTypeId::ITEMS_RECYCLED, EventTypeId::ITEMS_PERFORM_UPGRADE, EventTypeId::MISC_ACTIVE_PLAYTIME, EventTypeId::MISC_STATS_SNAPSHOT};
+
+namespace detail {
+inline constexpr std::array<uint16_t, 27> kEventTypeIdCodes = {
+    0,
+    1,
+    2,
+    3,
+    5,
+    10,
+    12,
+    30,
+    31,
+    32,
+    50,
+    1000,
+    1001,
+    1031,
+    1050,
+    2030,
+    2031,
+    2090,
+    4000,
+    4010,
+    4050,
+    4080,
+    5000,
+    5001,
+    5010,
+    8000,
+    8100,
+};
+inline constexpr std::array<uint8_t, 27> kEventTypeIdCodeOrdinals = {
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+};
+inline constexpr size_t EventTypeIdOrdinalOfCode(uint16_t code) {
+    size_t lo = 0;
+    size_t hi = kEventTypeIdCodes.size();
+    while (lo < hi) {
+        const size_t mid = lo + (hi - lo) / 2;
+        if (kEventTypeIdCodes[mid] < code) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    if (lo < kEventTypeIdCodes.size() && kEventTypeIdCodes[lo] == code) return kEventTypeIdCodeOrdinals[lo];
+    return kEventTypeIdCodes.size();
+}
+inline constexpr size_t EventTypeIdOrdinal(EventTypeId v) { return EventTypeIdOrdinalOfCode(static_cast<uint16_t>(v)); }
+}  // namespace detail
+
+inline constexpr size_t ToPosition(EventTypeId v) { return detail::EventTypeIdOrdinal(v); }
 std::string_view ToWire(EventTypeId v);
 bool IsRetired(EventTypeId v);
 std::optional<EventTypeId> EventTypeIdFromWire(std::string_view key);
+std::optional<EventTypeId> EventTypeIdFromCode(uint16_t code);
 
-/// nlohmann/json would write the position: write ToWire(id), read EventTypeIdFromWire(s).
+/// nlohmann/json would write the code: write ToWire(id), read EventTypeIdFromWire(s).
 template <typename J> void to_json(J&, EventTypeId) = delete;
 template <typename J> void from_json(const J&, EventTypeId&) = delete;
 
@@ -313,8 +398,8 @@ private:
     };
     opt_t opt;
     std::string display_;
-    uint16_t code_ = 0;
     EventTypeId id_{};
+    uint16_t code_ = 0;
     bool retired_ = false;
     ParamKind param_{};
 };
@@ -433,7 +518,7 @@ public:
     size_t Len() const { return rows_.size(); }
     const EventType& At(size_t i) const { return rows_[i]; }
     const std::vector<EventType>& All() const { return rows_; }
-    const EventType& Get(EventTypeId id) const { const size_t i = static_cast<size_t>(id); if (i >= rows_.size()) std::abort(); return rows_[i]; }
+    const EventType& Get(EventTypeId id) const { const size_t i = detail::EventTypeIdOrdinal(id); if (i >= rows_.size()) std::abort(); return rows_[i]; }
     /// Binary search by id. Never allocates; nullptr when absent.
     const EventType* Find(std::string_view id) const;
     const EventType* FindByCode(uint16_t code) const;

@@ -52,8 +52,7 @@ inline constexpr std::array<Rank, 2> kRankLiveMembers = {Rank::low, Rank::high};
 namespace detail {
 inline constexpr std::array<uint8_t, 2> kRankCodes = {1, 200};
 inline constexpr std::array<uint8_t, 2> kRankCodeOrdinals = {0, 1};
-inline constexpr size_t RankOrdinal(Rank v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t RankOrdinalOfCode(uint8_t code) {
     size_t lo = 0;
     size_t hi = kRankCodes.size();
     while (lo < hi) {
@@ -67,8 +66,10 @@ inline constexpr size_t RankOrdinal(Rank v) {
     if (lo < kRankCodes.size() && kRankCodes[lo] == code) return kRankCodeOrdinals[lo];
     return kRankCodes.size();
 }
+inline constexpr size_t RankOrdinal(Rank v) { return RankOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Rank v) { return detail::RankOrdinal(v); }
 std::string_view ToName(Rank v);
 std::string_view ToWire(Rank v);
 bool IsRetired(Rank v);

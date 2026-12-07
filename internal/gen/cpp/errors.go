@@ -102,6 +102,7 @@ const (
 	inlineFoldKeys     = "an inline variant key equal to another key of its parent but for letter case"
 	bakedReload        = "a @reload value in baked mode"
 	bakedEntryKey      = "a container entry whose key is not its id, or a ref to no entry"
+	defineNoCodeFormat = "a define of key %s, which its coded table's id lacks"
 	bakedNoInstance    = "a stored method without a result for a receiver"
 	bakedNoField       = "a record value without one of its fields"
 	bakedCells         = "a lookup whose cells do not fill its domains"
@@ -278,11 +279,15 @@ const (
 	maybeUnused       = "[[maybe_unused]] "
 	idEnumDocFormat   = "The key of an entry of %s. Store or send ToWire(id): the underlying value is\na position, not an id, and changes when entry files move."
 	idJSONDocFormat   = "nlohmann/json would write the position: write ToWire(id), read %s(s)."
+	codedIDDocFormat  = "The key of an entry of %s. The underlying value is the entry's code, which stays\nwhen entry files move; its position is detail::%s(id)." // T15c
+	codedJSONDoc      = "nlohmann/json would write the code: write ToWire(id), read %s(s)."                                                                        // T17c
 	enumJSONDocFormat = "nlohmann/json would write the position: write ToWire(v), read %s(s)."
 	branchJSONDoc     = "nlohmann/json would write the position: store the discriminant."
 	idToJSONDeleted   = "template <typename J> void to_json(J&, %s) = delete;"
 	idFromJSONDeleted = "template <typename J> void from_json(const J&, %s&) = delete;"
 	getFormat         = "const %s& Get(%s id) const { const size_t i = static_cast<size_t>(id); if (i >= rows_.size()) std::abort(); return rows_[i]; }"
+	codedGetFormat    = "const %s& Get(%s id) const { const size_t i = %s(id); if (i >= rows_.size()) std::abort(); return rows_[i]; }"
+	codedFindFormat   = "const %[1]s* %[2]s(%[3]s %[4]s) const { const std::optional<%[5]s> %[6]s = %[7]s(%[4]s); return %[6]s ? rows_.Find(*%[6]s) : nullptr; }"
 	// maxInline is the widest initializer written on one line; a longer one puts one item per line.
 	maxInline = 80
 )
@@ -340,22 +345,25 @@ const (
 	dependentOrSep       = " || "
 )
 
-// The formats of the enum helpers the .gen.cpp defines as tables, and of a @codes enum's ordinal (CODEGEN.md §5.2, §5.3; DECISIONS 383).
+// The formats of the enum helpers the .gen.cpp defines as tables, and of a @codes enum's or coded id's ordinal (CODEGEN.md §5.2, §5.3; DECISIONS 383, 620).
 const (
-	nameSigFormat        = "std::string_view %s(%s v)"
-	fromWireSigFormat    = "std::optional<%s> %s(std::string_view wire)"
-	fromCodeSigFormat    = "std::optional<%s> %s(%s code)"
-	ordinalSigFormat     = "inline constexpr size_t %s(%s v)"
-	openNameSigFormat    = "std::string_view " + ir.CppToName + "(const %s& v)"
-	openKnownSigFormat   = "bool " + ir.CppIsKnown + "(const %s& v)"
-	retiredSigFormat     = "bool " + ir.CppIsRetired + "(%s v)"
-	openRetiredSigFormat = "bool " + ir.CppIsRetired + "(const %s& v)"
-	openToCodeSigFormat  = "std::optional<%s> " + ir.CppToCode + "(const %s& v)"
-	idFromWireSigFormat  = "std::optional<%s> %s(std::string_view key)"
-	wireKeyLineFormat    = indentUnit + "const std::string_view key = %s(v);\n"
-	codeLineFormat       = indentUnit + "const %[1]s code = static_cast<%[1]s>(v);\n"
-	sizeCallFormat       = "%s.size()"
-	localTableFormat     = "constexpr std::array<%s, %d> %s = %s;\n"
+	nameSigFormat          = "std::string_view %s(%s v)"
+	fromWireSigFormat      = "std::optional<%s> %s(std::string_view wire)"
+	fromCodeSigFormat      = "std::optional<%s> %s(%s code)"
+	ordinalSigFormat       = "inline constexpr size_t %s(%s v)"
+	ordinalOfCodeSigFormat = "inline constexpr size_t %s(%s code)"
+	emptyOrdinalFormat     = "inline constexpr size_t %s(%s) { return 0; }\n"
+	ordinalOfValueFormat   = "%s { return %s(static_cast<%s>(v)); }\n"
+	toPositionFormat       = "inline constexpr size_t %s(%s v) { return %s(v); }\n"
+	openNameSigFormat      = "std::string_view " + ir.CppToName + "(const %s& v)"
+	openKnownSigFormat     = "bool " + ir.CppIsKnown + "(const %s& v)"
+	retiredSigFormat       = "bool " + ir.CppIsRetired + "(%s v)"
+	openRetiredSigFormat   = "bool " + ir.CppIsRetired + "(const %s& v)"
+	openToCodeSigFormat    = "std::optional<%s> " + ir.CppToCode + "(const %s& v)"
+	idFromWireSigFormat    = "std::optional<%s> %s(std::string_view key)"
+	wireKeyLineFormat      = indentUnit + "const std::string_view key = %s(v);\n"
+	sizeCallFormat         = "%s.size()"
+	localTableFormat       = "constexpr std::array<%s, %d> %s = %s;\n"
 )
 
 // The tables an enum's helpers read, written once, and the searches over them (CODEGEN.md §5.2, §5.3; DECISIONS 430).

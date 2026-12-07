@@ -121,7 +121,7 @@ std::optional<Element> ElementFromWire(std::string_view wire) {
 }
 
 std::optional<Element> ElementFromCode(uint8_t code) {
-    const size_t i = detail::ElementOrdinal(static_cast<Element>(code));
+    const size_t i = detail::ElementOrdinalOfCode(code);
     if (i >= kElementMembers.size()) return std::nullopt;
     return kElementMembers[i];
 }
@@ -167,7 +167,7 @@ std::optional<Delta> DeltaFromWire(std::string_view wire) {
 }
 
 std::optional<Delta> DeltaFromCode(int16_t code) {
-    const size_t i = detail::DeltaOrdinal(static_cast<Delta>(code));
+    const size_t i = detail::DeltaOrdinalOfCode(code);
     if (i >= kDeltaMembers.size()) return std::nullopt;
     return kDeltaMembers[i];
 }
@@ -213,7 +213,7 @@ std::optional<Extreme> ExtremeFromWire(std::string_view wire) {
 }
 
 std::optional<Extreme> ExtremeFromCode(int64_t code) {
-    const size_t i = detail::ExtremeOrdinal(static_cast<Extreme>(code));
+    const size_t i = detail::ExtremeOrdinalOfCode(code);
     if (i >= kExtremeMembers.size()) return std::nullopt;
     return kExtremeMembers[i];
 }
@@ -340,7 +340,7 @@ std::optional<NoCode> NoCodeFromWire(std::string_view wire) {
 }
 
 std::optional<NoCode> NoCodeFromCode(uint8_t code) {
-    const size_t i = detail::NoCodeOrdinal(static_cast<NoCode>(code));
+    const size_t i = detail::NoCodeOrdinalOfCode(code);
     if (i >= kNoCodeMembers.size()) return std::nullopt;
     return kNoCodeMembers[i];
 }

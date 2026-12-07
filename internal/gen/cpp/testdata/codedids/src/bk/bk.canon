@@ -1,0 +1,135 @@
+/// Baked (CODEGEN.md §5.2, §5.3, §5.9, §7.9; DECISIONS 619, 620): a coded id per strategy, an empty one, the ends of Int and UInt64, @codes enums by strategy, refs held as coded ids, a keyed list keyed by one, a lookup over one and a template writing one.
+package bk
+
+/// An element: codes direct.
+enum Element @codes(UInt8) { FIRE = 1, WATER = 9 }
+
+/// Shuffled: in declaration order its codes are no offset, so direct.
+enum Shuffled @codes(UInt8) { B = 2, A = 1, C = 3 }
+
+/// Signed: an offset from -1.
+enum Signed @codes(Int8) { LOW = -1, MID = 0, HIGH = 1 }
+
+/// Sparse: searched.
+enum Sparse @codes(UInt32) { ONE = 1, BIG = 100000 }
+
+/// A guild badge.
+record Badge {
+  /// Its code.
+  code: UInt8 @stable
+  /// Shown name.
+  label: String(1..)
+  /// Fame needed to earn it.
+  fame: Int(0..) = 0
+}
+
+/// Codes 7, 1, 2 and 3 in entry order: a hole at 4-6, so direct; code order is not entry order.
+@cpp(defines: "BADGE_")
+let badges: stable table Badge = {
+  champion { code: 7, label: "Champion", fame: 5_000 }
+  founder { code: 1, label: "Founder" }
+  veteran { code: 2, label: "Veteran", fame: 500 }
+  retired pioneer { code: 3, label: "Pioneer" }
+}
+
+/// A tone.
+record Tone {
+  /// Its code.
+  code: Int8 @stable
+}
+
+/// Codes -1, 0 and 1: an offset.
+let tones: stable table Tone = {
+  low { code: -1 }
+  mid { code: 0 }
+  high { code: 1 }
+}
+
+/// A rank.
+record Rank {
+  /// Its code.
+  code: UInt16 @stable
+}
+
+/// Codes 1, 1000 and 40: searched.
+let ranks: stable table Rank = {
+  first { code: 1 }
+  last { code: 1000 }
+  mid { code: 40 }
+}
+
+/// A void.
+record Void {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// No entry.
+let voids: stable table Void = {}
+
+/// A low.
+record Low {
+  /// Its code.
+  code: Int @stable
+}
+
+/// From the smallest Int: an offset whose first is negative.
+let lows: stable table Low = {
+  a { code: -9223372036854775808 }
+  b { code: -9223372036854775807 }
+}
+
+/// A high.
+record High {
+  /// Its code.
+  code: UInt64 @stable
+}
+
+/// Up to the largest UInt64 Canon holds: an offset.
+let highs: stable table High = {
+  a { code: 9223372036854775806 }
+  b { code: 9223372036854775807 }
+}
+
+/// A wide.
+record Wide {
+  /// Its code.
+  code: Int @stable
+}
+
+/// Both ends of Int: searched.
+let wides: stable table Wide = {
+  least { code: -9223372036854775808 }
+  most { code: 9223372036854775807 }
+}
+
+/// A slot, keyed by its badge.
+record Slot {
+  /// Its badge.
+  badge: ref badges
+  /// Its rank.
+  rank: ref ranks
+  /// Its tones.
+  tones: [ref tones]
+}
+
+/// Keyed by a coded ref, in entry order founder, champion, veteran: found by code.
+let slots: [Slot] keyed by badge = [
+  { badge: champion, rank: last, tones: [high, low] },
+  { badge: founder, rank: first, tones: [] },
+  { badge: veteran, rank: mid, tones: [mid] },
+]
+
+/// A badge's fame, a lookup over the coded id.
+export fn fameOf(b: ref badges) -> Int {
+  return b.fame
+}
+
+/// The badge of a number as text: a ref in a template is written by its key, never by its code.
+export fn badgeText(n: Int) -> String {
+  let s: ref badges = if n > 0 { champion } else { founder }
+  return "badge={s}"
+}
+
+emit cpp { out: "@out/cpp/bk", namespace: "cd::bk", mode: baked }
+emit json { out: "@out/json/bk" }

@@ -91,9 +91,9 @@ Colours: All At Find Len Load Open order_ rows_
 Element: FIRE WATER
 Tier: GetCode GetId GetRetired code_ id_ retired_
 TierId: gold silver
-Tiers: All At Find FindByCode Len Load Open byCodeKeys_ byCode_ order_ rowOf_ rows_
+Tiers: All At Find FindByCode Len Load Open order_ rowOf_ rows_
 a: Colour Colours Element ElementFromCode ElementFromWire IsRetired Tier TierId TierIdFromCode TierIdFromWire Tiers ToName ToPosition ToWire from_json kColoursSchema kElementLiveMembers kElementMembers kTierIdLiveMembers kTierIdMembers kTiersSchema to_json
-detail: AAccess AMake ColourReadState Decode ElementOrdinal ElementOrdinalOfCode TierIdOrdinal TierIdOrdinalOfCode TierReadState kColourMinRow kColoursAllocPerByte kElementByWire kElementCodeOrdinals kElementCodeSlots kElementCodes kElementNames kElementRetired kTierIdByWire kTierIdCodeOrdinals kTierIdCodes kTierIdRetired kTierIdWires kTierMinRow kTiersAllocPerByte
+detail: AAccess AMake ColourReadState Decode ElementOrdinal ElementOrdinalOfCode TierIdOrdinal TierIdOrdinalOfCode TierReadState kColourMinRow kColoursAllocPerByte kElementByWire kElementCodeSlots kElementNames kElementRetired kTierIdByWire kTierIdCodeOrdinals kTierIdCodes kTierIdRetired kTierIdWires kTierMinRow kTiersAllocPerByte
 == go b
 Rank: Code ID Retired code id retired
 RankID: Code Known Retired String Wire

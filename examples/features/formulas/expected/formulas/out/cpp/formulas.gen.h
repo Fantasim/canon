@@ -72,32 +72,47 @@ inline constexpr std::array<LevelCut, 3> kLevelCutMembers = {LevelCut::whole, Le
 inline constexpr std::array<LevelCut, 3> kLevelCutLiveMembers = {LevelCut::whole, LevelCut::minus5, LevelCut::minus10};
 
 namespace detail {
-inline constexpr size_t LevelCutOrdinal(LevelCut v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t LevelCutOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(0);
     return i < 3 ? static_cast<size_t>(i) : 3;
 }
+inline constexpr size_t LevelCutOrdinal(LevelCut v) { return LevelCutOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(LevelCut v) { return detail::LevelCutOrdinal(v); }
 std::string_view ToName(LevelCut v);
 std::string_view ToWire(LevelCut v);
 bool IsRetired(LevelCut v);
 std::optional<LevelCut> LevelCutFromWire(std::string_view wire);
 std::optional<LevelCut> LevelCutFromCode(uint8_t code);
 
-/// The key of an entry of tiers. Store or send ToWire(id): the underlying value is
-/// a position, not an id, and changes when entry files move.
+/// The key of an entry of tiers. The underlying value is the entry's code, which stays
+/// when entry files move; its position is detail::TierIdOrdinal(id).
 enum class TierId : uint8_t {
-    bronze,
-    silver,
-    gold,
+    bronze = 1,
+    silver = 2,
+    gold = 7,
 };
 
+inline constexpr std::array<TierId, 3> kTierIdMembers = {TierId::bronze, TierId::silver, TierId::gold};
+inline constexpr std::array<TierId, 3> kTierIdLiveMembers = {TierId::bronze, TierId::silver, TierId::gold};
+
+namespace detail {
+inline constexpr std::array<uint8_t, 7> kTierIdCodeSlots = {0, 1, 3, 3, 3, 3, 2};
+inline constexpr size_t TierIdOrdinalOfCode(uint8_t code) {
+    const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
+    return i < kTierIdCodeSlots.size() ? static_cast<size_t>(kTierIdCodeSlots[i]) : 3;
+}
+inline constexpr size_t TierIdOrdinal(TierId v) { return TierIdOrdinalOfCode(static_cast<uint8_t>(v)); }
+}  // namespace detail
+
+inline constexpr size_t ToPosition(TierId v) { return detail::TierIdOrdinal(v); }
 std::string_view ToWire(TierId v);
 bool IsRetired(TierId v);
 std::optional<TierId> TierIdFromWire(std::string_view key);
+std::optional<TierId> TierIdFromCode(uint8_t code);
 
-/// nlohmann/json would write the position: write ToWire(id), read TierIdFromWire(s).
+/// nlohmann/json would write the code: write ToWire(id), read TierIdFromWire(s).
 template <typename J> void to_json(J&, TierId) = delete;
 template <typename J> void from_json(const J&, TierId&) = delete;
 
@@ -317,7 +332,7 @@ public:
     size_t Len() const { return rows_.size(); }
     const Tier& At(size_t i) const { return rows_[i]; }
     const std::vector<Tier>& All() const { return rows_; }
-    const Tier& Get(TierId id) const { const size_t i = static_cast<size_t>(id); if (i >= rows_.size()) std::abort(); return rows_[i]; }
+    const Tier& Get(TierId id) const { const size_t i = detail::TierIdOrdinal(id); if (i >= rows_.size()) std::abort(); return rows_[i]; }
     /// Binary search by id. Never allocates; nullptr when absent.
     const Tier* Find(std::string_view id) const;
     const Tier* FindByCode(uint8_t code) const;

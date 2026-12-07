@@ -6,24 +6,19 @@ import (
 	"strings"
 )
 
-// CppDefine is one line of a package's defines header, a member's, a constant's or a coded table entry's (CODEGEN.md §7.9): Const is nil for a member's, whose Enum and Member name it; an entry's names its let (table) and the entry (entry).
+// CppDefine is one line of a package's defines header, a member's, a constant's or a coded table entry's (CODEGEN.md §7.9): Const is nil for a member's, whose Enum and Member name it; an entry's names its coded table value (Table) and its key as written (Key).
 type CppDefine struct {
 	Name   string
 	Enum   *Enum
 	Member *EnumMember
 	Const  *Const
+	Table  *Value
+	Key    string
 	order  int
-	table  *Value
-	entry  string
 }
 
-// CppDefineLines are the enums' and constants' lines of p's defines, the lines gen/cpp writes: defineLines but a coded table's, which are judged and named (CppDefineNames) like the others (CODEGEN.md §7.9, DECISIONS 619).
+// CppDefineLines are the lines of p's defines header, which gen/cpp writes: in declaration order, the members of an enum in theirs, a coded table's entries by code ascending, retired ones included (CODEGEN.md §2.7, §7.9, DECISIONS 389, 390, 619).
 func CppDefineLines(p *Package) []CppDefine {
-	return slices.DeleteFunc(defineLines(p), func(d CppDefine) bool { return d.table != nil })
-}
-
-// defineLines are p's defines in declaration order, the members of an enum in theirs, a coded table's entries by code ascending, retired ones included (CODEGEN.md §2.7, §7.9, DECISIONS 389, 390, 619).
-func defineLines(p *Package) []CppDefine {
 	var out []CppDefine
 	for _, t := range p.Types {
 		e, ok := t.(*Enum)
@@ -58,7 +53,7 @@ func tableDefines(set *IDSet, v *Value) []CppDefine {
 	slices.SortStableFunc(keys, func(a, b string) int { return compareCodes(codeOf, a, b) })
 	out := make([]CppDefine, 0, len(keys))
 	for _, k := range keys {
-		out = append(out, CppDefine{Name: defineName(set.defines.prefix, k), order: set.defines.order, table: v, entry: set.Table + qnameSep + k})
+		out = append(out, CppDefine{Name: defineName(set.defines.prefix, k), order: set.defines.order, Table: v, Key: k})
 	}
 	return out
 }
@@ -79,7 +74,7 @@ func compareCodes(codeOf map[string]int64, a, b string) int {
 // CppDefineNames are the macros p's defines header writes, coded tables' included, sorted and distinct (DECISIONS 391, 619).
 func CppDefineNames(p *Package) []string {
 	var out []string
-	for _, d := range defineLines(p) {
+	for _, d := range CppDefineLines(p) {
 		out = append(out, d.Name)
 	}
 	slices.Sort(out)
@@ -109,8 +104,8 @@ func (d CppDefine) origin() string {
 	if d.Const != nil {
 		return d.Const.Name
 	}
-	if d.entry != "" {
-		return d.entry
+	if d.Table != nil {
+		return d.Table.Type.Coded.Table + qnameSep + d.Key
 	}
 	return d.Enum.QName() + qnameSep + d.Member.Name
 }
@@ -120,8 +115,8 @@ func (d CppDefine) decl() any {
 	switch {
 	case d.Const != nil:
 		return d.Const
-	case d.table != nil:
-		return d.table
+	case d.Table != nil:
+		return d.Table
 	}
 	return d.Enum
 }

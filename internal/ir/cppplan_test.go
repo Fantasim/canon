@@ -60,7 +60,10 @@ func compareCpp(t *testing.T, p *ir.Package, e *ir.Emit, pl *ir.CppNamePlan) {
 			scan.file(string(f.Content))
 		}
 	}
-	want := withoutPending(optReadWithoutPending(cppPlanned(p, pl), scan.names, p, pl), scan.names, cppCodedPending(p, pl, e.Namespace))
+	want := optReadWithoutPending(cppPlanned(p, pl), scan.names, p, pl)
+	for _, class := range cppOpenClasses(p, e, pl) {
+		want[class] = withoutNames(want[class], []string{class})
+	}
 	for class, names := range cppBoundNames(p, pl) { //canon:unordered each class alone
 		scan.names[class] = withoutNames(scan.names[class], names)
 	}
@@ -109,4 +112,18 @@ func TestSharedNamespaceUnselected(t *testing.T) {
 	if !strings.Contains(out, code+"  b/b.canon") || !strings.Contains(out, "a.Tone and b.Tone") {
 		t.Errorf("want %s at b for a.Tone and b.Tone:\n%s", code, out)
 	}
+}
+
+// cppOpenClasses are the classes of the opened enums and opened coded ids of e: each plans its own name in its scope, what its enumerators meet, while the scan, as C++ does, takes the name in a class's scope for its constructor, no member (CODEGEN.md §5.2, §5.3; DECISIONS 362, 619).
+func cppOpenClasses(p *ir.Package, e *ir.Emit, pl *ir.CppNamePlan) []string {
+	var out []string
+	for _, en := range pl.OpenEnums() {
+		out = append(out, pl.TypeName(en))
+	}
+	for _, v := range p.Values {
+		if rec, ok := tableElem(v); ok && ir.OpenID(e, v) {
+			out = append(out, pl.IDName(rec))
+		}
+	}
+	return out
 }

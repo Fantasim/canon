@@ -40,9 +40,9 @@ func (g *gen) rowBase(row string, rec *ir.Record) string {
 	return fmt.Sprintf(baseOfFormat, g.typeName(rec), row)
 }
 
-// rowIDType is the id a row class of another package's record holds: this package's id enum in a baked emit, unless a table field holds the rows, whose ids are strings in every mode (CODEGEN.md §5.3, §5.9).
+// rowIDType is the id a row class of another package's record holds: this package's id enum in a baked emit, unless a table field holds the rows, whose ids are strings in every mode, and a coded table's id in every mode (CODEGEN.md §5.3, §5.9; DECISIONS 619).
 func (g *gen) rowIDType(rec *ir.Record) string {
-	if _, inField := g.rowFriends[rec]; g.baked() && !inField {
+	if _, inField := g.rowFriends[rec]; g.codedTable(rec) != nil || g.baked() && !inField {
 		return g.qualifier(g.p.Name) + g.pl.IDName(rec)
 	}
 	return cppString

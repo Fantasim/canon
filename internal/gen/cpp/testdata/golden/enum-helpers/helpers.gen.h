@@ -50,8 +50,7 @@ inline constexpr std::array<Element, 2> kElementLiveMembers = {Element::FIRE, El
 namespace detail {
 inline constexpr std::array<uint8_t, 3> kElementCodes = {1, 3, 200};
 inline constexpr std::array<uint8_t, 3> kElementCodeOrdinals = {1, 0, 2};
-inline constexpr size_t ElementOrdinal(Element v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t ElementOrdinalOfCode(uint8_t code) {
     size_t lo = 0;
     size_t hi = kElementCodes.size();
     while (lo < hi) {
@@ -65,8 +64,10 @@ inline constexpr size_t ElementOrdinal(Element v) {
     if (lo < kElementCodes.size() && kElementCodes[lo] == code) return kElementCodeOrdinals[lo];
     return kElementCodes.size();
 }
+inline constexpr size_t ElementOrdinal(Element v) { return ElementOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Element v) { return detail::ElementOrdinal(v); }
 std::string_view ToName(Element v);
 std::string_view ToWire(Element v);
 bool IsRetired(Element v);
@@ -83,25 +84,15 @@ inline constexpr std::array<Delta, 3> kDeltaMembers = {Delta::up, Delta::down, D
 inline constexpr std::array<Delta, 3> kDeltaLiveMembers = {Delta::up, Delta::down, Delta::flat};
 
 namespace detail {
-inline constexpr std::array<int16_t, 3> kDeltaCodes = {-5, 0, 7};
-inline constexpr std::array<uint8_t, 3> kDeltaCodeOrdinals = {1, 2, 0};
-inline constexpr size_t DeltaOrdinal(Delta v) {
-    const int16_t code = static_cast<int16_t>(v);
-    size_t lo = 0;
-    size_t hi = kDeltaCodes.size();
-    while (lo < hi) {
-        const size_t mid = lo + (hi - lo) / 2;
-        if (kDeltaCodes[mid] < code) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    if (lo < kDeltaCodes.size() && kDeltaCodes[lo] == code) return kDeltaCodeOrdinals[lo];
-    return kDeltaCodes.size();
+inline constexpr std::array<uint8_t, 13> kDeltaCodeSlots = {1, 3, 3, 3, 3, 2, 3, 3, 3, 3, 3, 3, 0};
+inline constexpr size_t DeltaOrdinalOfCode(int16_t code) {
+    const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(-5);
+    return i < kDeltaCodeSlots.size() ? static_cast<size_t>(kDeltaCodeSlots[i]) : 3;
 }
+inline constexpr size_t DeltaOrdinal(Delta v) { return DeltaOrdinalOfCode(static_cast<int16_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Delta v) { return detail::DeltaOrdinal(v); }
 std::string_view ToName(Delta v);
 std::string_view ToWire(Delta v);
 bool IsRetired(Delta v);
@@ -120,8 +111,7 @@ inline constexpr std::array<Extreme, 3> kExtremeLiveMembers = {Extreme::LOW, Ext
 namespace detail {
 inline constexpr std::array<int64_t, 3> kExtremeCodes = {canon::kIntMin, 0, canon::kIntMax};
 inline constexpr std::array<uint8_t, 3> kExtremeCodeOrdinals = {0, 1, 2};
-inline constexpr size_t ExtremeOrdinal(Extreme v) {
-    const int64_t code = static_cast<int64_t>(v);
+inline constexpr size_t ExtremeOrdinalOfCode(int64_t code) {
     size_t lo = 0;
     size_t hi = kExtremeCodes.size();
     while (lo < hi) {
@@ -135,8 +125,10 @@ inline constexpr size_t ExtremeOrdinal(Extreme v) {
     if (lo < kExtremeCodes.size() && kExtremeCodes[lo] == code) return kExtremeCodeOrdinals[lo];
     return kExtremeCodes.size();
 }
+inline constexpr size_t ExtremeOrdinal(Extreme v) { return ExtremeOrdinalOfCode(static_cast<int64_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Extreme v) { return detail::ExtremeOrdinal(v); }
 std::string_view ToName(Extreme v);
 std::string_view ToWire(Extreme v);
 bool IsRetired(Extreme v);
@@ -183,25 +175,11 @@ inline constexpr std::array<NoCode, 0> kNoCodeMembers = {};
 inline constexpr std::array<NoCode, 0> kNoCodeLiveMembers = {};
 
 namespace detail {
-inline constexpr std::array<uint8_t, 0> kNoCodeCodes = {};
-inline constexpr std::array<uint8_t, 0> kNoCodeCodeOrdinals = {};
-inline constexpr size_t NoCodeOrdinal(NoCode v) {
-    const uint8_t code = static_cast<uint8_t>(v);
-    size_t lo = 0;
-    size_t hi = kNoCodeCodes.size();
-    while (lo < hi) {
-        const size_t mid = lo + (hi - lo) / 2;
-        if (kNoCodeCodes[mid] < code) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    if (lo < kNoCodeCodes.size() && kNoCodeCodes[lo] == code) return kNoCodeCodeOrdinals[lo];
-    return kNoCodeCodes.size();
-}
+inline constexpr size_t NoCodeOrdinalOfCode(uint8_t) { return 0; }
+inline constexpr size_t NoCodeOrdinal(NoCode v) { return NoCodeOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(NoCode v) { return detail::NoCodeOrdinal(v); }
 std::string_view ToName(NoCode v);
 std::string_view ToWire(NoCode v);
 bool IsRetired(NoCode v);

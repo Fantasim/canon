@@ -40,13 +40,14 @@ var cppFixedConstructs = []struct {
 	section string
 }{
 	{(*CppNamePlan).searchesEnums, "enum search"},
-	{func(pl *CppNamePlan) bool { return pl.JSONHooksOrigin() != "" }, "json hooks"},
+	{func(pl *CppNamePlan) bool { return pl.JSONHooksOrigin() != "" || pl.codedJSONHooks() }, "json hooks"},
 	{(*CppNamePlan).decodes, "decoder"},
 	{func(pl *CppNamePlan) bool { return pl.decodesClass(variantClass) }, "variant decoder"},
 	{func(pl *CppNamePlan) bool { return pl.decodesClass(dependentClass) }, "dependent decoder"},
 	{(*CppNamePlan).decodesEntryID, "entry id"},
 	{func(pl *CppNamePlan) bool { return len(pl.BranchTables()) > 0 }, "branch lookup"},
 	{(*CppNamePlan).loadsRows, "data loader"},
+	{(*CppNamePlan).loadsCodedRows, "coded rows"},
 	{(*CppNamePlan).reloads, "snapshot"},
 	{(*CppNamePlan).resolves, "resolve"},
 	{(*CppNamePlan).checksForeignKeys, "reader check"},
@@ -203,6 +204,11 @@ func (pl *CppNamePlan) decodesEntryID() bool {
 	return pl.decodesType(func(t TypeRef) bool { return pl.IDTable(t) != nil })
 }
 
+// loadsCodedRows reports a data loader reading a coded table's rows, each $id through the coded id (CODEGEN.md §5.3, DECISIONS 619).
+func (pl *CppNamePlan) loadsCodedRows() bool {
+	return pl.e.Mode == ModeData && slices.ContainsFunc(pl.values, func(v *Value) bool { return v.Type.Coded != nil })
+}
+
 // loadsRows reports a data loader reading a table's or a keyed list's rows.
 func (pl *CppNamePlan) loadsRows() bool {
 	return pl.e.Mode == ModeData && slices.ContainsFunc(pl.values, IsContainer)
@@ -228,13 +234,13 @@ func (pl *CppNamePlan) checksCells() bool {
 	})
 }
 
-// searchesEnums reports an emit writing a lower-bound search: an enum's or a variant's kind enum's helpers, in every mode, or, baked, a public table's <Rec>IdFromWire, selected or not (idenums.go), or a selected container's Find.
+// searchesEnums reports an emit writing a lower-bound search: an enum's or a variant's kind enum's helpers or a coded id's <Rec>IdFromWire, in every mode, or, baked, a public table's <Rec>IdFromWire, selected or not (idenums.go), or a selected container's Find.
 func (pl *CppNamePlan) searchesEnums() bool {
 	if slices.ContainsFunc(pl.p.Types, func(t Type) bool { return isVariant(t) || isEnum(t) }) {
 		return true
 	}
 	table := func(v *Value) bool { return tableRecord(v) != nil }
-	return pl.baked() && (slices.ContainsFunc(pl.values, IsContainer) || slices.ContainsFunc(pl.p.Values, table))
+	return len(codedValues(pl.p)) > 0 || pl.baked() && (slices.ContainsFunc(pl.values, IsContainer) || slices.ContainsFunc(pl.p.Values, table))
 }
 
 // isEnum reports an enum.

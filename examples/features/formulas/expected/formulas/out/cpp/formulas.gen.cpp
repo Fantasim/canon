@@ -223,7 +223,7 @@ std::optional<LevelCut> LevelCutFromWire(std::string_view wire) {
 }
 
 std::optional<LevelCut> LevelCutFromCode(uint8_t code) {
-    const size_t i = detail::LevelCutOrdinal(static_cast<LevelCut>(code));
+    const size_t i = detail::LevelCutOrdinalOfCode(code);
     if (i >= kLevelCutMembers.size()) return std::nullopt;
     return kLevelCutMembers[i];
 }
@@ -237,13 +237,13 @@ constexpr std::array<bool, 3> kTierIdRetired = {false, false, false};
 }  // namespace detail
 
 std::string_view ToWire(TierId v) {
-    const size_t i = static_cast<size_t>(v);
+    const size_t i = detail::TierIdOrdinal(v);
     if (i >= detail::kTierIdWires.size()) return {};
     return detail::kTierIdWires[i];
 }
 
 bool IsRetired(TierId v) {
-    const size_t i = static_cast<size_t>(v);
+    const size_t i = detail::TierIdOrdinal(v);
     return i < detail::kTierIdRetired.size() && detail::kTierIdRetired[i];
 }
 
@@ -258,8 +258,14 @@ std::optional<TierId> TierIdFromWire(std::string_view key) {
             hi = mid;
         }
     }
-    if (lo < detail::kTierIdByWire.size() && detail::kTierIdWires[detail::kTierIdByWire[lo]] == key) return static_cast<TierId>(detail::kTierIdByWire[lo]);
+    if (lo < detail::kTierIdByWire.size() && detail::kTierIdWires[detail::kTierIdByWire[lo]] == key) return kTierIdMembers[detail::kTierIdByWire[lo]];
     return std::nullopt;
+}
+
+std::optional<TierId> TierIdFromCode(uint8_t code) {
+    const size_t i = detail::TierIdOrdinalOfCode(code);
+    if (i >= kTierIdMembers.size()) return std::nullopt;
+    return kTierIdMembers[i];
 }
 
 namespace detail {
@@ -284,32 +290,16 @@ const UpgradeStep* UpgradeSteps::Find(int64_t key) const {
     return nullptr;
 }
 
-namespace detail {
-namespace {
-constexpr std::array<uint8_t, 3> kTiersFindByCodeKeys = {1, 2, 7};
-constexpr std::array<uint32_t, 3> kTiersFindByCodeRows = {0, 1, 2};
-}  // namespace
-}  // namespace detail
-
 const Tier* Tiers::Find(std::string_view key) const {
     const std::optional<TierId> id = TierIdFromWire(key);
     if (!id) return nullptr;
-    return &rows_[static_cast<size_t>(*id)];
+    return &rows_[detail::TierIdOrdinal(*id)];
 }
 
 const Tier* Tiers::FindByCode(uint8_t key) const {
-    size_t lo = 0;
-    size_t hi = detail::kTiersFindByCodeKeys.size();
-    while (lo < hi) {
-        const size_t mid = lo + (hi - lo) / 2;
-        if (detail::kTiersFindByCodeKeys[mid] < key) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    if (lo < detail::kTiersFindByCodeKeys.size() && detail::kTiersFindByCodeKeys[lo] == key) return &rows_[detail::kTiersFindByCodeRows[lo]];
-    return nullptr;
+    const std::optional<TierId> id = TierIdFromCode(key);
+    if (!id) return nullptr;
+    return &Get(*id);
 }
 
 const UpgradeSteps& GetUpgradeSteps() { return detail::FormulasAccess::Get().upgradeSteps; }

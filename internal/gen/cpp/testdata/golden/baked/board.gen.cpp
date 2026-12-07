@@ -271,7 +271,7 @@ std::optional<Element> ElementFromWire(std::string_view wire) {
 }
 
 std::optional<Element> ElementFromCode(uint8_t code) {
-    const size_t i = detail::ElementOrdinal(static_cast<Element>(code));
+    const size_t i = detail::ElementOrdinalOfCode(code);
     if (i >= kElementMembers.size()) return std::nullopt;
     return kElementMembers[i];
 }

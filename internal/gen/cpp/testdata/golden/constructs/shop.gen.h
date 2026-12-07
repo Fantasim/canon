@@ -89,8 +89,7 @@ inline constexpr std::array<Element, 2> kElementLiveMembers = {Element::FIRE, El
 namespace detail {
 inline constexpr std::array<uint16_t, 2> kElementCodes = {1, 300};
 inline constexpr std::array<uint8_t, 2> kElementCodeOrdinals = {0, 1};
-inline constexpr size_t ElementOrdinal(Element v) {
-    const uint16_t code = static_cast<uint16_t>(v);
+inline constexpr size_t ElementOrdinalOfCode(uint16_t code) {
     size_t lo = 0;
     size_t hi = kElementCodes.size();
     while (lo < hi) {
@@ -104,8 +103,10 @@ inline constexpr size_t ElementOrdinal(Element v) {
     if (lo < kElementCodes.size() && kElementCodes[lo] == code) return kElementCodeOrdinals[lo];
     return kElementCodes.size();
 }
+inline constexpr size_t ElementOrdinal(Element v) { return ElementOrdinalOfCode(static_cast<uint16_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Element v) { return detail::ElementOrdinal(v); }
 std::string_view ToName(Element v);
 std::string_view ToWire(Element v);
 bool IsRetired(Element v);
@@ -121,25 +122,15 @@ inline constexpr std::array<Kind1, 2> kKind1Members = {Kind1::IK1_WEAPON, Kind1:
 inline constexpr std::array<Kind1, 2> kKind1LiveMembers = {Kind1::IK1_WEAPON, Kind1::GENERAL};
 
 namespace detail {
-inline constexpr std::array<uint32_t, 2> kKind1Codes = {1, 4};
-inline constexpr std::array<uint8_t, 2> kKind1CodeOrdinals = {0, 1};
-inline constexpr size_t Kind1Ordinal(Kind1 v) {
-    const uint32_t code = static_cast<uint32_t>(v);
-    size_t lo = 0;
-    size_t hi = kKind1Codes.size();
-    while (lo < hi) {
-        const size_t mid = lo + (hi - lo) / 2;
-        if (kKind1Codes[mid] < code) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    if (lo < kKind1Codes.size() && kKind1Codes[lo] == code) return kKind1CodeOrdinals[lo];
-    return kKind1Codes.size();
+inline constexpr std::array<uint8_t, 4> kKind1CodeSlots = {0, 2, 2, 1};
+inline constexpr size_t Kind1OrdinalOfCode(uint32_t code) {
+    const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
+    return i < kKind1CodeSlots.size() ? static_cast<size_t>(kKind1CodeSlots[i]) : 2;
 }
+inline constexpr size_t Kind1Ordinal(Kind1 v) { return Kind1OrdinalOfCode(static_cast<uint32_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Kind1 v) { return detail::Kind1Ordinal(v); }
 std::string_view ToName(Kind1 v);
 std::string_view ToWire(Kind1 v);
 bool IsRetired(Kind1 v);
@@ -156,25 +147,15 @@ inline constexpr std::array<Flag, 3> kFlagMembers = {Flag::a, Flag::c, Flag::b};
 inline constexpr std::array<Flag, 3> kFlagLiveMembers = {Flag::a, Flag::c, Flag::b};
 
 namespace detail {
-inline constexpr std::array<uint8_t, 3> kFlagCodes = {1, 2, 4};
-inline constexpr std::array<uint8_t, 3> kFlagCodeOrdinals = {0, 2, 1};
-inline constexpr size_t FlagOrdinal(Flag v) {
-    const uint8_t code = static_cast<uint8_t>(v);
-    size_t lo = 0;
-    size_t hi = kFlagCodes.size();
-    while (lo < hi) {
-        const size_t mid = lo + (hi - lo) / 2;
-        if (kFlagCodes[mid] < code) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    if (lo < kFlagCodes.size() && kFlagCodes[lo] == code) return kFlagCodeOrdinals[lo];
-    return kFlagCodes.size();
+inline constexpr std::array<uint8_t, 4> kFlagCodeSlots = {0, 2, 3, 1};
+inline constexpr size_t FlagOrdinalOfCode(uint8_t code) {
+    const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
+    return i < kFlagCodeSlots.size() ? static_cast<size_t>(kFlagCodeSlots[i]) : 3;
 }
+inline constexpr size_t FlagOrdinal(Flag v) { return FlagOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Flag v) { return detail::FlagOrdinal(v); }
 std::string_view ToName(Flag v);
 std::string_view ToWire(Flag v);
 bool IsRetired(Flag v);

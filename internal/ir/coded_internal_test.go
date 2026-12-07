@@ -18,11 +18,11 @@ func TestCodedDefineLines(t *testing.T) {
 		Values: []*Value{{Name: "tiers", Type: TypeRef{Kind: types.Table, Coded: set}}, {Name: "plain", Type: TypeRef{Kind: types.Table}}},
 	}
 	var got []string
-	for _, d := range defineLines(p) {
+	for _, d := range CppDefineLines(p) {
 		got = append(got, d.Name)
 	}
 	if want := []string{"MAX", "T_silver", "T_bronze", "T_gold", "T_tin", "K_ONE"}; !slices.Equal(got, want) {
-		t.Errorf("defineLines = %v, want %v", got, want)
+		t.Errorf("CppDefineLines = %v, want %v", got, want)
 	}
 	if got := CppDefineNames(p); !slices.Equal(got, []string{"K_ONE", "MAX", "T_bronze", "T_gold", "T_silver", "T_tin"}) {
 		t.Errorf("CppDefineNames = %v", got)

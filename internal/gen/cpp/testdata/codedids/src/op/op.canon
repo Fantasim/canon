@@ -1,0 +1,22 @@
+/// Opened (CODEGEN.md §5.2, §5.3; DECISIONS 362, 619): the id is an open @codes enum class, holding any key.
+package op
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The tiers.
+let tiers: stable table Tier = {
+  gold { code: 1 }
+  silver { code: 2 }
+}
+
+/// A pick.
+record Pick {
+  /// Its tier, gold by default.
+  tier: ref tiers = gold
+}
+
+emit cpp { out: "@out/cpp/op", namespace: "cd::op", mode: types, open: [tiers] }

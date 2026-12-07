@@ -43,13 +43,13 @@ func (pl *CppNamePlan) CellsName(fn *ExportFn) string {
 	return cppConstPrefix + pl.FnName(fn) + cppCellsSuffix
 }
 
-// IDTable is the table value whose id enum keys a ref of this emit, or nil when the key is not an enum (a ref through a let path names a field of one instance and holds its key alone, TYPES.md §10.2, DECISIONS 567): a ref into a public table value, of this package in a baked emit, or of another one whose cpp emit is baked or embedded in any mode (CODEGEN.md §5.3, §5.8; DECISIONS 312).
+// IDTable is the table value whose id enum keys a ref of this emit, or nil when the key is not an enum (a ref through a let path names a field of one instance and holds its key alone, TYPES.md §10.2, DECISIONS 567): a ref into a public table value, of this package in a baked emit, or of another one whose cpp emit is baked or embedded in any mode, and a ref into a coded table its owner's types emit does not open, in every mode (CODEGEN.md §5.3, §5.8; DECISIONS 312, 619). An opened one is a class (CodedOpen).
 func (pl *CppNamePlan) IDTable(t TypeRef) *Value {
 	r := t.Ref
-	if t.Kind != types.Ref || r == nil || r.Coll != types.CollLet || r.Local || r.Keyed || len(r.Path) > 0 {
+	if t.Kind != types.Ref || r == nil || r.Coll != types.CollLet || r.Local || r.Keyed || len(r.Path) > 0 || pl.CodedOpen(t) {
 		return nil
 	}
-	if r.Pkg == pl.p.Name && !pl.baked() || r.Pkg != pl.p.Name && !enumIDs(pl.p, r.Pkg) {
+	if t.Coded == nil && (r.Pkg == pl.p.Name && !pl.baked() || r.Pkg != pl.p.Name && !enumIDs(pl.p, r.Pkg)) {
 		return nil
 	}
 	rec, ok := r.Elem.(*Record)
@@ -57,6 +57,11 @@ func (pl *CppNamePlan) IDTable(t TypeRef) *Value {
 		return nil
 	}
 	return &Value{Name: r.Value, Type: TypeRef{Kind: types.Table, Elem: &TypeRef{Kind: types.Record, Named: rec}}}
+}
+
+// CodedOpen reports a ref into a coded table its owner's types emit of this target opens: held as that open id class (CODEGEN.md §5.3, §5.8; DECISIONS 362, 619).
+func (pl *CppNamePlan) CodedOpen(t TypeRef) bool {
+	return t.Kind == types.Ref && t.Coded != nil && t.Ref != nil && openedBy(pl.p, pl.e, t.Ref.Pkg, t.Ref.Value)
 }
 
 // enumIDs reports an imported package whose cpp emit, as p's copy uses it (ownerEmit over CopyOf's view), keys its tables by an id enum: baked or embedded (CODEGEN.md §2.2).
@@ -271,7 +276,7 @@ func CppNestedContainer(t TypeRef) bool {
 	}
 }
 
-// ArrayHeld reports a type an `inline constexpr` array of the emit holds an element of, gen/cpp's array element types: a Bool, an integer, a Float, a Duration, a String or a literal union (as a view), an enum the emit does not open (an opened one is a class holding a std::string, no constant expression), a kind enum, a ref through its id enum or its key, and an optional of one of these; never a list, a map, a record or a variant (CODEGEN.md §5.1, §5.2, DECISIONS 362, 392).
+// ArrayHeld reports a type an `inline constexpr` array of the emit holds an element of, gen/cpp's array element types: a Bool, an integer, a Float, a Duration, a String or a literal union (as a view), an enum the emit does not open (an opened one is a class holding a std::string, no constant expression), a kind enum, a ref through its id enum or its key (not an opened coded id, a class), and an optional of one of these; never a list, a map, a record or a variant (CODEGEN.md §5.1, §5.2, DECISIONS 362, 392).
 func (pl *CppNamePlan) ArrayHeld(t TypeRef) bool {
 	switch t.Kind {
 	case types.Bool, types.Int, types.Float, types.Duration, types.String, types.LitUnion, types.VariantKind:
@@ -280,7 +285,7 @@ func (pl *CppNamePlan) ArrayHeld(t TypeRef) bool {
 		e, ok := t.Named.(*Enum)
 		return ok && !OpenEnum(pl.p, pl.e, e)
 	case types.Ref:
-		return pl.IDTable(t) != nil || t.Key != nil && pl.ArrayHeld(*t.Key)
+		return pl.IDTable(t) != nil || !pl.CodedOpen(t) && t.Key != nil && pl.ArrayHeld(*t.Key)
 	case types.Optional:
 		return t.Elem != nil && pl.ArrayHeld(*t.Elem)
 	default:

@@ -26,8 +26,8 @@ record Thing {
 
 /// A status.
 record Status {
-  /// Its code.
-  code: UInt16 @stable
+  /// Its code, a String: a coded table's code field holds no find tables.
+  code: String @stable
 }
 
 /// The things.
@@ -35,14 +35,14 @@ let things: [Thing] keyed by a = [{ a: 1 }]
 
 /// The statuses.
 let statuses: stable table Status = {
-  open { code: 1 }
+  open { code: "1" }
 }
 
 emit cpp { out: "@features/b", namespace: "b", mode: baked }
 -- b.things.json --
 [{ "a": 1 }]
 -- b.statuses.json --
-{ "open": { "code": 1 } }
+{ "open": { "code": "1" } }
 -- findings.txt --
 error[E8005]  b/b.canon:12:3
   kStatusesFindByCodeKeys is derived from b.Status.code and written as a #define for a.Word.kStatusesFindByCodeKeys, in a package this one does not read, so its headers cannot guard it; rename b.Status.code, or use a type of that package here

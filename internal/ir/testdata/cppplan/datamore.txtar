@@ -106,7 +106,7 @@ ClubStore: Current Reload current_
 Member: GetBonuses GetCode GetDeep GetFriend GetFriendKey GetId GetRetired GetRole GetShape bonuses_ code_ deep_ friend_ref_ id_ kBonusesLenMax opt opt_t retired_ role_ shape_
 Member::opt_t: friend_ get_friend presence set_friend
 MemberId: ann bob
-Members: All At Find FindByCode Len Open byCodeKeys_ byCode_ order_ rowOf_ rows_
+Members: All At Find FindByCode Len Open order_ rowOf_ rows_
 Settings: GetTitle Load Open title_
 Shape: AsCircle GetKind value_
 ShapeCircle: GetRadius Scaled radius_

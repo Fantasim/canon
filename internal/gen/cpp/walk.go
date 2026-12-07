@@ -183,7 +183,7 @@ func (g *gen) resolveSlot(r resolved, find string) {
 		key, ref, depth, wire = fmt.Sprintf(indexFormat, key, cellLoopVar), fmt.Sprintf(indexFormat, ref, cellLoopVar), depth+1, cellsKey
 		g.c.linef(depth, cellsArrayFormat, strings.Join(quoted, listSep))
 	}
-	text := g.keyText(r.slot.target().Key)
+	text := g.refText(r.slot.target())
 	switch {
 	case r.list && r.optional:
 		g.c.linef(depth, ifOpenFormat, key)
@@ -215,7 +215,7 @@ var (
 // resolveList resolves each key of keys into refs, a missing one named with its index (after
 // its cell's key path in a lookup table).
 func (g *gen) resolveList(depth int, keys, refs, find string, r resolved) {
-	wire, text := quote(r.wire), g.keyText(r.slot.target().Key)
+	wire, text := quote(r.wire), g.refText(r.slot.target())
 	if r.cells > 0 {
 		wire = cellsKey
 	}
@@ -227,8 +227,9 @@ func (g *gen) resolveList(depth int, keys, refs, find string, r resolved) {
 func (g *gen) keyText(k *ir.TypeRef) string {
 	t := k
 	if k != nil {
-		if _, held := g.idEnum(ir.RefLeaf(*k)); held {
-			return wireTextFormat // a chain of refs ending in a table held as its id enum (CODEGEN.md §5.3, §5.9)
+		_, open := g.openIDRef(ir.RefLeaf(*k))
+		if _, held := g.idEnum(ir.RefLeaf(*k)); held || open {
+			return wireTextFormat // a chain of refs ending in a table held as its id enum or an opened coded id (CODEGEN.md §5.3, §5.9)
 		}
 		base := keyBase(*k)
 		t = &base

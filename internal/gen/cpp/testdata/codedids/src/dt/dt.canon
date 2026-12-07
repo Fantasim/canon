@@ -1,0 +1,54 @@
+/// Data (CODEGEN.md §5.3, §5.6, §5.8, §5.9; DECISIONS 619): a coded id, the same as baked, refs read as ids, FindBy of the code through the id, a branch table keyed by code and a template writing a ref.
+package dt
+
+/// What a style's parameter holds.
+enum Shape { count, word }
+
+/// A parameter, by shape.
+type Param(s: Shape) = match s {
+  count => Int(0..)
+  word => String
+}
+
+/// A style.
+record Style {
+  /// Its code.
+  code: Int @stable
+  /// Its label.
+  label: String @stable
+  /// Its parameter's shape.
+  shape: Shape
+}
+
+/// Codes 7, 2, -1 and 5: direct, one negative.
+let styles: stable table Style = {
+  patron { code: 7, label: "p", shape: count }
+  staff { code: 2, label: "s", shape: word }
+  retired ghost { code: -1, label: "g", shape: count }
+  guard { code: 5, label: "d", shape: word }
+}
+
+/// A holder of refs.
+record Holder {
+  /// A style.
+  style: ref styles
+  /// An optional one.
+  other: ref styles?
+  /// Its parameter, by its style's shape.
+  param: Param(style.shape)
+}
+
+/// The holders.
+let holders: table Holder = {
+  h1 { style: staff, other: patron, param: "x" }
+  h2 { style: patron, param: 4 }
+}
+
+/// The style of a number as text: a ref in a template is written by its key, never by its code.
+export fn styleText(n: Int) -> String {
+  let s: ref styles = if n > 0 { patron } else { staff }
+  return "style={s}"
+}
+
+emit json { out: "@out/json/dt" }
+emit cpp { out: "@out/cpp/dt", namespace: "cd::dt", mode: data }

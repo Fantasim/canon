@@ -12,10 +12,11 @@ import (
 
 // domain is one finite parameter's values in domain order: their wire keys and its size.
 type domain struct {
-	keys []string
-	enum *ir.Enum // nil for Bool and a table id
-	id   bool     // a table id, its own ordinal (CODEGEN.md §5.3)
-	num  *intSpan // a package-level lookup's integer parameter, its values lo..=hi (DECISIONS 530 (D-INTLOOKUP))
+	keys    []string
+	enum    *ir.Enum // nil for Bool and a table id
+	id      bool     // a table id, its own ordinal (CODEGEN.md §5.3)
+	ordinal string   // a coded id's detail::<Id>Ordinal, qualified when imported; "" for a positional id (CODEGEN.md §5.3, DECISIONS 619)
+	num     *intSpan // a package-level lookup's integer parameter, its values lo..=hi (DECISIONS 530 (D-INTLOOKUP))
 }
 
 // domains lists each parameter's wire keys in domain order (CODEGEN.md §5.10, WIRE.md §5.11).
@@ -33,7 +34,7 @@ func (g *gen) domains(fn *ir.ExportFn) []domain {
 			}
 			out = append(out, d)
 		case isID:
-			out = append(out, domain{keys: ids, id: true})
+			out = append(out, domain{keys: ids, id: true, ordinal: g.codedOrdinal(p.Type)})
 		case p.Type.Kind == types.Int && i < len(fn.Domains):
 			out = append(out, g.intDomain(p.Type, fn.Domains[i]))
 		default:

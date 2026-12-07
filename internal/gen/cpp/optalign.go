@@ -170,8 +170,11 @@ func (g *gen) shapeAlign(c class) int {
 	return a
 }
 
-// idAlign is a table row's id member's: its id enum's width in a baked emit, else a String's.
+// idAlign is a table row's id member's: a coded id's code width in every mode, its id enum's width in a baked emit, else a String's.
 func (g *gen) idAlign(rec *ir.Record) int {
+	if v := g.codedTable(rec); v != nil { // its code's width (CODEGEN.md §5.3)
+		return v.Type.Coded.Bits / bitsPerByte
+	}
 	if !g.baked() || g.pl.NestedRow(rec) {
 		return alignWord
 	}

@@ -51,7 +51,7 @@ func (g *gen) recordClass(c class) {
 	}
 	if c.rec != nil && g.entries[c.rec] {
 		idLine, idDecl := getIDLine, idMemberDecl
-		if g.baked() && !g.pl.NestedRow(c.rec) {
+		if g.enumRow(c.rec) {
 			id := g.pl.IDName(c.rec)
 			idLine, idDecl = fmt.Sprintf(getterFormat, id, idGetter, "", fmt.Sprintf(returnFormat, idMember)), fmt.Sprintf(memberFormat, id, idMember, initBraces)
 		}

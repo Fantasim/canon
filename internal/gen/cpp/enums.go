@@ -8,15 +8,14 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
-// enumSpec is an enum as the header writes it: a declared enum, a variant's kind enum or a table's id enum. The same ir predicates as the name plan's decide its tables: plainWires when no wire differs from its name, dense with the first code when its codes are dense in declaration order (CODEGEN.md §5.2, DECISIONS 430).
+// enumSpec is an enum as the header writes it: a declared enum, a variant's kind enum or a table's id enum. The same ir predicates as the name plan's decide its tables: plainWires when no wire differs from its name, index how a code finds its position, from the codes in declaration order (entry order for an id) (CODEGEN.md §5.2, DECISIONS 430, 620).
 type enumSpec struct {
 	name, doc  string
 	underlying string
 	members    []enumMember
 	codes      *ir.TypeRef
-	first      int64
+	index      ir.CodeIndex
 	plainWires bool
-	dense      bool
 	id         bool
 }
 
@@ -67,13 +66,17 @@ func (g *gen) enums() {
 
 func (g *gen) declaredEnum(e *ir.Enum) enumSpec {
 	s := enumSpec{name: g.typeName(e), doc: e.Doc, codes: e.Codes, plainWires: ir.EnumWiresAreNames(e)}
-	s.first, s.dense = ir.DenseCodes(e)
-	for _, m := range e.Members {
+	codes := make([]int64, len(e.Members))
+	for i, m := range e.Members {
 		s.members = append(s.members, enumMember{
 			name: g.pl.Enumerator(m), canon: m.Name, wire: m.Wire, doc: m.Doc, code: m.Code, retired: m.Retired,
 		})
+		codes[i] = m.Code
 	}
 	s.underlying = underlying(e.Codes, len(s.members))
+	if e.Codes != nil {
+		s.index = ir.CodeIndexOf(codes) // C++ takes an enum's codes in declaration order (CODEGEN.md §5.2)
+	}
 	return s
 }
 
@@ -105,14 +108,14 @@ var (
 	enumMembersText string
 )
 
-// enum writes the declaration, k<E>Members, a @codes enum's ordinal, then the declarations of ToName, ToWire, <E>FromWire and <E>FromCode, which the .gen.cpp defines, and for an enum without @codes the deleted to_json and from_json pair (CODEGEN.md §5.2, DECISIONS 383).
+// enum writes the declaration, k<E>Members, a @codes enum's or a coded id's ordinal and ToPosition, then the declarations of ToName (not an id's), ToWire, <E>FromWire and <E>FromCode, which the .gen.cpp defines, and for an enum without @codes and a coded id the deleted to_json and from_json pair (CODEGEN.md §5.2, §5.3; DECISIONS 383, 619).
 func (g *gen) enum(s enumSpec) {
 	g.doc(0, s.doc)
 	g.h.printf(enumOpenFormat, s.name, s.underlying)
 	qualified, live := make([]string, len(s.members)), liveMembers(s)
 	for i, m := range s.members {
 		g.doc(1, m.doc)
-		if m.retired {
+		if m.retired && !s.id {
 			g.h.linef(1, docRetiredLine)
 		}
 		if s.codes != nil {
@@ -132,7 +135,10 @@ func (g *gen) enum(s enumSpec) {
 	for _, sig := range g.signatures(s, false).all() {
 		g.h.printf(declFormat, sig)
 	}
-	if s.codes == nil {
+	switch {
+	case s.id: // T17c (CODEGEN.md §2.5)
+		g.deletedJSON(s.name, fmt.Sprintf(codedJSONDoc, h.FromWire))
+	case s.codes == nil:
 		g.deletedJSON(s.name, fmt.Sprintf(enumJSONDocFormat, h.FromWire))
 	}
 	g.h.blank()
@@ -144,31 +150,6 @@ func (g *gen) deletedJSON(name, doc string) {
 	g.doc(0, doc)
 	g.h.linef(0, idToJSONDeleted, name)
 	g.h.linef(0, idFromJSONDeleted, name)
-}
-
-// ordinal writes, in detail, a @codes enum's constexpr function from a value to its position, the member count for a value that is no member: with codes dense in declaration order the subtraction of the first code, else a search of the codes ascending (CODEGEN.md §5.2, DECISIONS 383, 430).
-func (g *gen) ordinal(s enumSpec) {
-	h, code := g.pl.EnumHelpers(s.name), intType(*s.codes)
-	g.h.line(detailOpen)
-	if s.dense {
-		g.h.printf(denseOrdinalText, h.Ordinal, s.name, code, intLit(s.first), len(s.members))
-	} else {
-		g.sparseOrdinal(s, h, code)
-	}
-	g.h.line(detailClose)
-	g.h.blank()
-}
-
-// sparseOrdinal writes a @codes enum's codes ascending, their declaration positions in the smallest unsigned type, and the search of them (DECISIONS 383, 430).
-func (g *gen) sparseOrdinal(s enumSpec, h ir.CppEnumHelpers, code string) {
-	order := byCode(s.members)
-	codes := column(s.members, order, codeText)
-	g.h.printf(cellsFormat, code, len(order), h.Codes, braced(codes))
-	g.h.printf(cellsFormat, underlying(nil, len(order)), len(order), h.CodeOrdinals, braced(intTexts(order)))
-	g.h.write(strings.TrimSuffix(search{
-		sig: fmt.Sprintf(ordinalSigFormat, h.Ordinal, s.name), prelude: fmt.Sprintf(codeLineFormat, code),
-		keys: h.Codes, key: codeField, hit: fmt.Sprintf(indexFormat, h.CodeOrdinals, loVar), miss: fmt.Sprintf(sizeCallFormat, h.Codes),
-	}.text(), newline))
 }
 
 // kindMember is the qualified kind-enum member of case i (CODEGEN.md §3.3, §3.5).

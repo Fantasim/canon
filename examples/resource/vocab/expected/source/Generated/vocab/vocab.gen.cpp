@@ -281,7 +281,7 @@ std::optional<Element> ElementFromWire(std::string_view wire) {
 }
 
 std::optional<Element> ElementFromCode(uint8_t code) {
-    const size_t i = detail::ElementOrdinal(static_cast<Element>(code));
+    const size_t i = detail::ElementOrdinalOfCode(code);
     if (i >= kElementMembers.size()) return std::nullopt;
     return kElementMembers[i];
 }
@@ -327,7 +327,7 @@ std::optional<Stage> StageFromWire(std::string_view wire) {
 }
 
 std::optional<Stage> StageFromCode(uint16_t code) {
-    const size_t i = detail::StageOrdinal(static_cast<Stage>(code));
+    const size_t i = detail::StageOrdinalOfCode(code);
     if (i >= kStageMembers.size()) return std::nullopt;
     return kStageMembers[i];
 }
@@ -373,7 +373,7 @@ std::optional<QuestStyle> QuestStyleFromWire(std::string_view wire) {
 }
 
 std::optional<QuestStyle> QuestStyleFromCode(uint8_t code) {
-    const size_t i = detail::QuestStyleOrdinal(static_cast<QuestStyle>(code));
+    const size_t i = detail::QuestStyleOrdinalOfCode(code);
     if (i >= kQuestStyleMembers.size()) return std::nullopt;
     return kQuestStyleMembers[i];
 }
@@ -419,7 +419,7 @@ std::optional<RewardType> RewardTypeFromWire(std::string_view wire) {
 }
 
 std::optional<RewardType> RewardTypeFromCode(uint8_t code) {
-    const size_t i = detail::RewardTypeOrdinal(static_cast<RewardType>(code));
+    const size_t i = detail::RewardTypeOrdinalOfCode(code);
     if (i >= kRewardTypeMembers.size()) return std::nullopt;
     return kRewardTypeMembers[i];
 }
@@ -627,13 +627,13 @@ constexpr std::array<bool, 27> kEventTypeIdRetired = {
 }  // namespace detail
 
 std::string_view ToWire(EventTypeId v) {
-    const size_t i = static_cast<size_t>(v);
+    const size_t i = detail::EventTypeIdOrdinal(v);
     if (i >= detail::kEventTypeIdWires.size()) return {};
     return detail::kEventTypeIdWires[i];
 }
 
 bool IsRetired(EventTypeId v) {
-    const size_t i = static_cast<size_t>(v);
+    const size_t i = detail::EventTypeIdOrdinal(v);
     return i < detail::kEventTypeIdRetired.size() && detail::kEventTypeIdRetired[i];
 }
 
@@ -648,92 +648,26 @@ std::optional<EventTypeId> EventTypeIdFromWire(std::string_view key) {
             hi = mid;
         }
     }
-    if (lo < detail::kEventTypeIdByWire.size() && detail::kEventTypeIdWires[detail::kEventTypeIdByWire[lo]] == key) return static_cast<EventTypeId>(detail::kEventTypeIdByWire[lo]);
+    if (lo < detail::kEventTypeIdByWire.size() && detail::kEventTypeIdWires[detail::kEventTypeIdByWire[lo]] == key) return kEventTypeIdMembers[detail::kEventTypeIdByWire[lo]];
     return std::nullopt;
 }
 
-namespace detail {
-namespace {
-constexpr std::array<uint16_t, 27> kEventTypesFindByCodeKeys = {
-    0,
-    1,
-    2,
-    3,
-    5,
-    10,
-    12,
-    30,
-    31,
-    32,
-    50,
-    1000,
-    1001,
-    1031,
-    1050,
-    2030,
-    2031,
-    2090,
-    4000,
-    4010,
-    4050,
-    4080,
-    5000,
-    5001,
-    5010,
-    8000,
-    8100,
-};
-constexpr std::array<uint32_t, 27> kEventTypesFindByCodeRows = {
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    10,
-    11,
-    12,
-    13,
-    14,
-    15,
-    16,
-    17,
-    18,
-    19,
-    20,
-    21,
-    22,
-    23,
-    24,
-    25,
-    26,
-};
-}  // namespace
-}  // namespace detail
+std::optional<EventTypeId> EventTypeIdFromCode(uint16_t code) {
+    const size_t i = detail::EventTypeIdOrdinalOfCode(code);
+    if (i >= kEventTypeIdMembers.size()) return std::nullopt;
+    return kEventTypeIdMembers[i];
+}
 
 const EventType* EventTypes::Find(std::string_view key) const {
     const std::optional<EventTypeId> id = EventTypeIdFromWire(key);
     if (!id) return nullptr;
-    return &rows_[static_cast<size_t>(*id)];
+    return &rows_[detail::EventTypeIdOrdinal(*id)];
 }
 
 const EventType* EventTypes::FindByCode(uint16_t key) const {
-    size_t lo = 0;
-    size_t hi = detail::kEventTypesFindByCodeKeys.size();
-    while (lo < hi) {
-        const size_t mid = lo + (hi - lo) / 2;
-        if (detail::kEventTypesFindByCodeKeys[mid] < key) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    if (lo < detail::kEventTypesFindByCodeKeys.size() && detail::kEventTypesFindByCodeKeys[lo] == key) return &rows_[detail::kEventTypesFindByCodeRows[lo]];
-    return nullptr;
+    const std::optional<EventTypeId> id = EventTypeIdFromCode(key);
+    if (!id) return nullptr;
+    return &Get(*id);
 }
 
 const EventTypes& GetEventTypes() { return detail::VocabAccess::Get().eventTypes; }

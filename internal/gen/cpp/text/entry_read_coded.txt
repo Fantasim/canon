@@ -1,0 +1,3 @@
+            std::string wire;
+            canon::json::detail::Row((*rows)[i], dec, wire, values[i].retired_);
+            if (const auto entry = %[1]s(wire)) values[i].id_ = *entry; else if (dec.Ok()) dec.Fail("$id", "unknown value " + wire);

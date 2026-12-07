@@ -66,8 +66,9 @@ func (pl *CppNamePlan) declareFindTables(detail *nameScope) {
 		if v.Type.KeyedBy != nil {
 			pl.declareFindPair(detail, pl.FindTables(v), pl.valueOrigin(v), v)
 		}
-		for _, f := range rec.Fields {
-			if findsBy(f) {
+		code, coded := CodeField(v)
+		for i, f := range rec.Fields {
+			if findsBy(f) && (!coded || i != code) { // a coded table's code field finds through its id (CODEGEN.md §5.9, DECISIONS 619)
 				pl.declareFindPair(detail, pl.FindByTables(v, f), rec.QName()+qnameSep+f.Name, f)
 			}
 		}
@@ -138,18 +139,12 @@ func (pl *CppNamePlan) declareWireTables(detail *nameScope) {
 	}
 }
 
-// declareOrdinals declares, in detail, each closed @codes enum's <E>Ordinal and <E>OrdinalOfCode, which the header defines, unless its codes are dense its k<E>Codes and k<E>CodeOrdinals, and its k<E>CodeSlots when CodeIndexOf picks direct (CODEGEN.md §5.2, §7.1; DECISIONS 383, 430, 620).
+// declareOrdinals declares, in detail, each closed @codes enum's <E>Ordinal and <E>OrdinalOfCode, which the header defines, and the tables of the strategy CodeIndexOf picks from its codes in declaration order (CODEGEN.md §5.2, §7.1; DECISIONS 383, 430, 620).
 func (pl *CppNamePlan) declareOrdinals(detail *nameScope) {
 	for _, t := range pl.p.Types {
 		if e, ok := t.(*Enum); ok && e.Codes != nil && !OpenEnum(pl.p, pl.e, e) {
 			h := pl.EnumHelpers(pl.TypeName(e))
-			names := []string{h.Ordinal, h.OrdinalOfCode}
-			if _, dense := DenseCodes(e); !dense {
-				names = append(names, h.Codes, h.CodeOrdinals)
-			}
-			if CodeIndexOf(enumCodes(e)).Kind == CodeDirect { // an enum's codes in declaration order (DECISIONS 620)
-				names = append(names, h.CodeSlots)
-			}
+			names := append([]string{h.Ordinal, h.OrdinalOfCode}, codeIndexNames(h, CodeIndexOf(enumCodes(e)).Kind)...)
 			for _, n := range names {
 				pl.renamed(detail, n, func() { pl.shareInner(detail, n, e.QName(), e) })
 			}

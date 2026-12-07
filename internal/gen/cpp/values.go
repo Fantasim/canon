@@ -104,10 +104,11 @@ func (g *gen) containers() {
 	}
 }
 
-// containerSpec is what a container's text needs: element, key, @stable fields, wireKey (empty for a table's fixed row id, else the keyed-by field's full wire path) and render, the duplicate-id token renderer (WIRE.md §5.7, §7.2, §7.3).
+// containerSpec is what a container's text needs: element, key, @stable fields, wireKey (empty for a table's fixed row id, else the keyed-by field's full wire path) and render, the duplicate-id token renderer (WIRE.md §5.7, §7.2, §7.3); a coded table's code field and id (codedSpec).
 type containerSpec struct {
-	name, elem, key, keyName, wireKey, render string
-	stable                                    []*ir.Field
+	name, elem, key, keyName, wireKey, render, id string
+	stable                                        []*ir.Field
+	code                                          *ir.Field
 }
 
 func (g *gen) containerSpec(v *ir.Value) containerSpec {
@@ -133,12 +134,16 @@ func (g *gen) containerSpec(v *ir.Value) containerSpec {
 			s.stable = append(s.stable, f)
 		}
 	}
+	g.codedSpec(&s, v, rec)
 	return s
 }
 
 // keyRenderer is the C++ lambda CheckUnique renders a duplicate key's token with: generic KeyToken for String, an integer or a ref, else an enum's wire string or, under @json(codes), its code; a ref held as its table's id enum renders that enum's wire string (WIRE.md §5.3, §7.2, §7.3; CODEGEN.md §5.8).
 func (g *gen) keyRenderer(t ir.TypeRef) string {
 	if id, ok := g.idEnum(ir.RefLeaf(t)); ok {
+		return fmt.Sprintf(wireKeyRenderFormat, id)
+	}
+	if id, ok := g.openIDRef(ir.RefLeaf(t)); ok { // an opened coded id, by its wire (CODEGEN.md §5.3)
 		return fmt.Sprintf(wireKeyRenderFormat, id)
 	}
 	t = keyBase(t)
@@ -169,12 +174,21 @@ func (g *gen) container(v *ir.Value) {
 		g.h.linef(1, loadDeclFormat, s.name)
 	}
 	g.h.textf(1, g.form(rowsAccessText, bakedRowsAccessText), s.elem)
-	if rec, ok := v.Type.Elem.Named.(*ir.Record); ok && g.baked() && v.Type.Kind == types.Table {
+	rec, ok := v.Type.Elem.Named.(*ir.Record)
+	switch {
+	case ok && g.baked() && v.Type.Kind == types.Table && s.code != nil:
+		g.fail(sc.add(ir.GoGet, v.Name))
+		g.codedGet(s)
+	case ok && g.baked() && v.Type.Kind == types.Table:
 		g.fail(sc.add(ir.GoGet, v.Name))
 		g.h.linef(1, getFormat, s.elem, g.pl.IDName(rec))
 	}
 	g.h.linef(1, findDocFormat, s.keyName)
-	g.h.linef(1, g.form(findFormat, bakedFindFormat), s.elem, lookupType(s.key), verbatim(s.keyName))
+	if s.code != nil && !g.baked() {
+		g.codedFind(s, findName, verbatim(s.keyName), cppStringView, g.pl.EnumHelpers(s.id).FromWire)
+	} else {
+		g.h.linef(1, g.form(findFormat, bakedFindFormat), s.elem, lookupType(s.key), verbatim(s.keyName))
+	}
 	for _, f := range s.stable {
 		g.findBy(sc, s, f)
 	}
@@ -202,7 +216,7 @@ func (g *gen) rowsMembers(s containerSpec) {
 		return
 	}
 	g.h.linef(1, rowsMemberFormat, s.key, s.elem)
-	for _, f := range s.stable {
+	for _, f := range s.indexed() {
 		fb := g.pl.FindBy(f)
 		g.h.linef(1, vectorDeclFormat, g.storage(f.Type), fb.Keys)
 		g.h.linef(1, vectorDeclFormat, cppUint32, fb.Index)
@@ -217,14 +231,18 @@ func (g *gen) findBy(sc *scope, s containerSpec, f *ir.Field) {
 		local += underscore
 	}
 	names := []string{fb.Func}
-	if !g.baked() {
+	if !g.baked() && f != s.code {
 		names = append(names, fb.Keys, fb.Index)
 	}
 	for _, n := range names {
 		g.fail(sc.add(n, f.Name))
 	}
-	if g.baked() {
+	switch {
+	case g.baked():
 		g.h.linef(1, bakedFindByFormat, s.elem, fb.Func, lookupType(g.storage(f.Type)), param)
+		return
+	case f == s.code: // through <Id>FromCode, no index (CODEGEN.md §5.9, DECISIONS 619)
+		g.codedFind(s, fb.Func, param, g.storage(f.Type), g.pl.EnumHelpers(s.id).FromCode)
 		return
 	}
 	g.h.textf(1, findByDefText, s.elem, fb.Func, lookupType(g.storage(f.Type)), param, local, fb.Keys, fb.Index)

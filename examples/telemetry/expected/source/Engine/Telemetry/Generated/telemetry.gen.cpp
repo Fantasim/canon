@@ -671,7 +671,7 @@ std::optional<EventType> EventTypeFromWire(std::string_view wire) {
 }
 
 std::optional<EventType> EventTypeFromCode(uint8_t code) {
-    const size_t i = detail::EventTypeOrdinal(static_cast<EventType>(code));
+    const size_t i = detail::EventTypeOrdinalOfCode(code);
     if (i >= kEventTypeMembers.size()) return std::nullopt;
     return kEventTypeMembers[i];
 }
@@ -717,7 +717,7 @@ std::optional<Tier> TierFromWire(std::string_view wire) {
 }
 
 std::optional<Tier> TierFromCode(uint8_t code) {
-    const size_t i = detail::TierOrdinal(static_cast<Tier>(code));
+    const size_t i = detail::TierOrdinalOfCode(code);
     if (i >= kTierMembers.size()) return std::nullopt;
     return kTierMembers[i];
 }
@@ -771,7 +771,7 @@ std::optional<Producer> ProducerFromWire(std::string_view wire) {
 }
 
 std::optional<Producer> ProducerFromCode(uint8_t code) {
-    const size_t i = detail::ProducerOrdinal(static_cast<Producer>(code));
+    const size_t i = detail::ProducerOrdinalOfCode(code);
     if (i >= kProducerMembers.size()) return std::nullopt;
     return kProducerMembers[i];
 }
@@ -1080,7 +1080,7 @@ std::optional<FarmEventKind> FarmEventKindFromWire(std::string_view wire) {
 }
 
 std::optional<FarmEventKind> FarmEventKindFromCode(uint8_t code) {
-    const size_t i = detail::FarmEventKindOrdinal(static_cast<FarmEventKind>(code));
+    const size_t i = detail::FarmEventKindOrdinalOfCode(code);
     if (i >= kFarmEventKindMembers.size()) return std::nullopt;
     return kFarmEventKindMembers[i];
 }
@@ -1126,7 +1126,7 @@ std::optional<SovereignEventKind> SovereignEventKindFromWire(std::string_view wi
 }
 
 std::optional<SovereignEventKind> SovereignEventKindFromCode(uint8_t code) {
-    const size_t i = detail::SovereignEventKindOrdinal(static_cast<SovereignEventKind>(code));
+    const size_t i = detail::SovereignEventKindOrdinalOfCode(code);
     if (i >= kSovereignEventKindMembers.size()) return std::nullopt;
     return kSovereignEventKindMembers[i];
 }
@@ -1179,7 +1179,7 @@ std::optional<SovereignRole> SovereignRoleFromWire(std::string_view wire) {
 }
 
 std::optional<SovereignRole> SovereignRoleFromCode(uint8_t code) {
-    const size_t i = detail::SovereignRoleOrdinal(static_cast<SovereignRole>(code));
+    const size_t i = detail::SovereignRoleOrdinalOfCode(code);
     if (i >= kSovereignRoleMembers.size()) return std::nullopt;
     return kSovereignRoleMembers[i];
 }
@@ -1234,7 +1234,7 @@ std::optional<SovereignDoctrine> SovereignDoctrineFromWire(std::string_view wire
 }
 
 std::optional<SovereignDoctrine> SovereignDoctrineFromCode(uint8_t code) {
-    const size_t i = detail::SovereignDoctrineOrdinal(static_cast<SovereignDoctrine>(code));
+    const size_t i = detail::SovereignDoctrineOrdinalOfCode(code);
     if (i >= kSovereignDoctrineMembers.size()) return std::nullopt;
     return kSovereignDoctrineMembers[i];
 }
@@ -1290,7 +1290,7 @@ std::optional<SovereignPower> SovereignPowerFromWire(std::string_view wire) {
 }
 
 std::optional<SovereignPower> SovereignPowerFromCode(uint8_t code) {
-    const size_t i = detail::SovereignPowerOrdinal(static_cast<SovereignPower>(code));
+    const size_t i = detail::SovereignPowerOrdinalOfCode(code);
     if (i >= kSovereignPowerMembers.size()) return std::nullopt;
     return kSovereignPowerMembers[i];
 }
@@ -1336,7 +1336,7 @@ std::optional<LifecycleKind> LifecycleKindFromWire(std::string_view wire) {
 }
 
 std::optional<LifecycleKind> LifecycleKindFromCode(uint8_t code) {
-    const size_t i = detail::LifecycleKindOrdinal(static_cast<LifecycleKind>(code));
+    const size_t i = detail::LifecycleKindOrdinalOfCode(code);
     if (i >= kLifecycleKindMembers.size()) return std::nullopt;
     return kLifecycleKindMembers[i];
 }
@@ -1412,7 +1412,7 @@ std::optional<GrantKind> GrantKindFromWire(std::string_view wire) {
 }
 
 std::optional<GrantKind> GrantKindFromCode(uint8_t code) {
-    const size_t i = detail::GrantKindOrdinal(static_cast<GrantKind>(code));
+    const size_t i = detail::GrantKindOrdinalOfCode(code);
     if (i >= kGrantKindMembers.size()) return std::nullopt;
     return kGrantKindMembers[i];
 }

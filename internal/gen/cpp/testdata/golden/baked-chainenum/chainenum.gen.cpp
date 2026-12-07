@@ -212,7 +212,7 @@ std::optional<Rank> RankFromWire(std::string_view wire) {
 }
 
 std::optional<Rank> RankFromCode(uint8_t code) {
-    const size_t i = detail::RankOrdinal(static_cast<Rank>(code));
+    const size_t i = detail::RankOrdinalOfCode(code);
     if (i >= kRankMembers.size()) return std::nullopt;
     return kRankMembers[i];
 }

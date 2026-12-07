@@ -59,7 +59,7 @@ std::optional<Kind> KindFromWire(std::string_view wire) {
 }
 
 std::optional<Kind> KindFromCode(uint32_t code) {
-    const size_t i = detail::KindOrdinal(static_cast<Kind>(code));
+    const size_t i = detail::KindOrdinalOfCode(code);
     if (i >= kKindMembers.size()) return std::nullopt;
     return kKindMembers[i];
 }
@@ -146,7 +146,7 @@ std::optional<Extreme> ExtremeFromWire(std::string_view wire) {
 }
 
 std::optional<Extreme> ExtremeFromCode(int64_t code) {
-    const size_t i = detail::ExtremeOrdinal(static_cast<Extreme>(code));
+    const size_t i = detail::ExtremeOrdinalOfCode(code);
     if (i >= kExtremeMembers.size()) return std::nullopt;
     return kExtremeMembers[i];
 }

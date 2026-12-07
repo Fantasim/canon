@@ -306,14 +306,7 @@ func (g *gen) decodeKind(depth int, src, key string, l leaf) {
 		}
 		g.c.linef(depth, decCallFormat, as, src, key, g.shortcutExtra(l), l.dst)
 	case types.Ref:
-		if id, ok := g.idEnum(l.t); ok {
-			g.decodeEntryID(depth, src, key, id, l.dst)
-			return
-		}
-		g.decodeValue(depth, src, key, leaf{t: *l.t.Key, dst: l.dst})
-		if l.nested {
-			g.foreignRefCheck(depth, l.t, l.t, l.dst, key)
-		}
+		g.decodeRef(depth, src, key, l)
 	case types.Record, types.Variant:
 		g.decodeObject(depth, src, key, l)
 	case types.TypeApp:
@@ -332,6 +325,22 @@ func (g *gen) decodeKind(depth int, src, key string, l leaf) {
 		g.decodeOptional(depth, src, key, l)
 	default:
 		g.refuseKind(l.t.Kind, g.at)
+	}
+}
+
+// decodeRef reads a ref's key: into its id enum, through its FromWire; into an opened coded id, any key; else as its key type, a nested one checked against its owner (CODEGEN.md §5.3, §5.8; DECISIONS 619).
+func (g *gen) decodeRef(depth int, src, key string, l leaf) {
+	if id, ok := g.idEnum(l.t); ok {
+		g.decodeEntryID(depth, src, key, id, l.dst)
+		return
+	}
+	if _, ok := g.openIDRef(l.t); ok { // any key, known or not (CODEGEN.md §5.3)
+		g.c.linef(depth, decCallFormat, asOpenEnum, src, key, "", l.dst)
+		return
+	}
+	g.decodeValue(depth, src, key, leaf{t: *l.t.Key, dst: l.dst})
+	if l.nested {
+		g.foreignRefCheck(depth, l.t, l.t, l.dst, key)
 	}
 }
 

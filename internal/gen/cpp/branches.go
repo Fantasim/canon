@@ -29,10 +29,10 @@ func (g *gen) leafDisc(fields []*ir.Field, f *ir.Field, app ir.TypeRef) (string,
 	return g.pathExpr(path), name
 }
 
-// wireKeyed reports a ref whose key is an enum the emit opens, or that is held as another package's table id enum, whose entry positions this IR does not hold: its branch table is keyed by the wire, in wire byte order, not by the class, and searched through ToWire (CODEGEN.md §5.3, §5.6, DECISIONS 362, 432, 456).
+// wireKeyed reports a ref whose key is an enum the emit opens, or that is held as a positional table id enum, whose entry positions this IR does not hold: its branch table is keyed by the wire, in wire byte order, not by the class, and searched through ToWire; a coded id is keyed by its code (CODEGEN.md §5.3, §5.6, DECISIONS 362, 432, 456, 619).
 func (g *gen) wireKeyed(ref ir.TypeRef) bool {
 	if _, held := g.idEnum(ir.RefLeaf(ref)); held {
-		return true
+		return ir.RefLeaf(ref).Coded == nil
 	}
 	e, ok := ir.RefKeyEnum(ref)
 	return ok && g.open(e)
@@ -122,9 +122,12 @@ func (g *gen) branchEntries(ref ir.TypeRef, t *ir.BranchTable) []branchEntry {
 	out := make([]branchEntry, len(t.Keys))
 	e, isEnum := ir.RefKeyEnum(ref)
 	byWire := isEnum && g.open(e)
+	id, coded := g.codedRef(ref)
 	for i, k := range t.Keys {
 		out[i] = branchEntry{key: viewLit(k.S), branch: t.Branches[i], rank: int64(i)}
 		switch {
+		case coded: // the coded id's member, by its code (CODEGEN.md §5.6, DECISIONS 619)
+			out[i].key, out[i].rank = id+scopeSep+g.pl.IDMember(k.S), g.codeRank(ir.RefLeaf(ref).Coded, k.S).n
 		case k.IsInt:
 			out[i].key = intLit(k.I)
 		case isEnum:
@@ -156,8 +159,11 @@ func enumeratorValue(e *ir.Enum, m int) int64 {
 	return int64(m)
 }
 
-// branchKeyType is a table's key type: std::string_view for a string key, else the key's own.
+// branchKeyType is a table's key type: a coded id, std::string_view for a string key, else the key's own.
 func (g *gen) branchKeyType(ref ir.TypeRef) string {
+	if id, coded := g.codedRef(ref); coded {
+		return id
+	}
 	if e, ok := ir.RefKeyEnum(ref); ok && !g.open(e) {
 		return g.qualifiedOwn(e)
 	}

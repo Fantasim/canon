@@ -54,12 +54,15 @@ func (g *gen) containerFinds(v *ir.Value) {
 	if kf != nil {
 		lookups = append(lookups, g.lookupOf(findName, g.pl.FindTables(v), kf.Type, g.fieldValues(rows, kf.Name)))
 	}
-	for _, f := range s.stable {
+	for _, f := range s.indexed() {
 		lookups = append(lookups, g.lookupOf(g.pl.FindBy(f).Func, g.pl.FindByTables(v, f), f.Type, g.fieldValues(rows, f.Name)))
 	}
 	g.lookupTables(lookups)
 	if kf == nil {
 		g.tableFind(s, v)
+	}
+	if s.code != nil {
+		g.codedFindByDef(s)
 	}
 	for _, l := range lookups {
 		g.findDefinition(s, l)
@@ -75,14 +78,18 @@ func (g *gen) fieldValues(rows []*value.Record, name string) []value.Value {
 	return out
 }
 
-// tableFind is a table's Find: its id enum's <Rec>IdFromWire, then the row at that id (CODEGEN.md §5.3, §5.9).
+// tableFind is a table's Find: its id enum's <Rec>IdFromWire, then the row at that id's position, a coded id's through its ordinal (CODEGEN.md §5.3, §5.9; DECISIONS 619).
 func (g *gen) tableFind(s containerSpec, v *ir.Value) {
 	rec, ok := v.Type.Elem.Named.(*ir.Record)
 	if !ok {
 		return // containerSpec reported it
 	}
 	id := g.pl.IDName(rec)
-	g.c.printf(bakedTableFindText, fmt.Sprintf(findDefFormat, s.elem, s.name, findName, cppStringView), id, g.pl.EnumHelpers(id).FromWire)
+	pos := fmt.Sprintf(staticCastFormat, cppSize, derefStar+idKeyName)
+	if s.code != nil {
+		pos = g.idPosition(s, derefStar+idKeyName)
+	}
+	g.c.printf(bakedTableFindText, fmt.Sprintf(findDefFormat, s.elem, s.name, findName, cppStringView), id, g.pl.EnumHelpers(id).FromWire, pos)
 }
 
 // lookupOf is the lookup fn over vals, the key of each row of type t: the keys sorted in C++'s order and the positions of their rows, held in the tables the plan names (CODEGEN.md §5.9, DECISIONS 432).
@@ -124,11 +131,11 @@ func (g *gen) findDefinition(s containerSpec, l lookup) {
 	}.text())
 }
 
-// foreignID reports a key type held as the id enum of another package's table (CODEGEN.md §5.3).
+// foreignID reports a key type held as the positional id enum of another package's table, whose entry positions this IR does not hold; a coded id is held by its code, its own or another's (CODEGEN.md §5.3, §5.9; DECISIONS 619).
 func (g *gen) foreignID(t ir.TypeRef) bool {
 	t = ir.RefLeaf(t)
 	_, held := g.idEnum(t)
-	return held && t.Ref.Pkg != g.p.Name
+	return held && t.Ref.Pkg != g.p.Name && t.Coded == nil
 }
 
 // stringKeyed reports a key searched as a string: a String, or a ref held as another package's id enum, whose entry positions this IR does not hold: its wires are sorted by bytes and the key goes through the owner's ToWire, an id outside the enum giving no wire (CODEGEN.md §5.9, DECISIONS 432).
@@ -203,8 +210,11 @@ func (g *gen) refRank(t ir.TypeRef, k value.Key) keyRank {
 	return keyRank{s: k.S}
 }
 
-// idRank is the entry position of key k in the table t targets, the underlying value of its id enum member; of another package's table it is the key's wire, found through ToWire (CODEGEN.md §5.3).
+// idRank is the underlying value of key k's member of the id enum of the table t targets: a coded id's code, else the entry position; of another package's positional id it is the key's wire, found through ToWire (CODEGEN.md §5.3, §5.9; DECISIONS 619).
 func (g *gen) idRank(t ir.TypeRef, k value.Key) keyRank {
+	if set := t.Coded; set != nil {
+		return g.codeRank(set, k.S)
+	}
 	if g.foreignID(t) {
 		return keyRank{s: k.S}
 	}

@@ -714,7 +714,7 @@ std::optional<Element> ElementFromWire(std::string_view wire) {
 }
 
 std::optional<Element> ElementFromCode(uint16_t code) {
-    const size_t i = detail::ElementOrdinal(static_cast<Element>(code));
+    const size_t i = detail::ElementOrdinalOfCode(code);
     if (i >= kElementMembers.size()) return std::nullopt;
     return kElementMembers[i];
 }
@@ -760,7 +760,7 @@ std::optional<Kind1> Kind1FromWire(std::string_view wire) {
 }
 
 std::optional<Kind1> Kind1FromCode(uint32_t code) {
-    const size_t i = detail::Kind1Ordinal(static_cast<Kind1>(code));
+    const size_t i = detail::Kind1OrdinalOfCode(code);
     if (i >= kKind1Members.size()) return std::nullopt;
     return kKind1Members[i];
 }
@@ -806,7 +806,7 @@ std::optional<Flag> FlagFromWire(std::string_view wire) {
 }
 
 std::optional<Flag> FlagFromCode(uint8_t code) {
-    const size_t i = detail::FlagOrdinal(static_cast<Flag>(code));
+    const size_t i = detail::FlagOrdinalOfCode(code);
     if (i >= kFlagMembers.size()) return std::nullopt;
     return kFlagMembers[i];
 }

@@ -1,0 +1,41 @@
+/// Types (CODEGEN.md §5.3, §5.6, §5.13; DECISIONS 619): a closed coded id, a decoder refusing a key it lacks, a branch table keyed by code and a template writing a ref.
+package ty
+
+/// What a tier's parameter holds.
+enum Shape { count, word }
+
+/// A parameter, by shape.
+type Param(s: Shape) = match s {
+  count => Int(0..)
+  word => String
+}
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+  /// Its parameter's shape.
+  shape: Shape
+}
+
+/// Codes 9 and 2: entry order is not code order.
+let tiers: stable table Tier = {
+  gold { code: 9, shape: count }
+  silver { code: 2, shape: word }
+}
+
+/// A pick.
+record Pick {
+  /// Its tier.
+  tier: ref tiers
+  /// Its parameter, by its tier's shape.
+  param: Param(tier.shape)
+}
+
+/// The tier of a number as text: a ref in a template is written by its key, never by its code.
+export fn tierText(n: Int) -> String {
+  let s: ref tiers = if n > 0 { gold } else { silver }
+  return "tier={s}"
+}
+
+emit cpp { out: "@out/cpp/ty", namespace: "cd::ty", mode: types }

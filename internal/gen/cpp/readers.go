@@ -221,7 +221,7 @@ func (g *gen) ownerAccessor(t ir.TypeRef) string { return g.pl.OwnerAccessor(t.R
 
 // keyChecks refuse each key of slot s held in key at depth that find does not find, wire naming it.
 func (g *gen) keyChecks(depth int, find, key, wire string, s slot) {
-	text := g.keyText(s.target().Key)
+	text := g.refText(s.target())
 	check := func(depth int, k, at string) {
 		g.c.linef(depth, mapKeyCheckFmt, find, k, at, fmt.Sprintf(text, k))
 	}

@@ -1,0 +1,5 @@
+inline constexpr std::array<%[1]s, %[2]d> %[3]s = %[4]s;
+%[5]s {
+    const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(%[6]s);
+    return i < %[3]s.size() ? static_cast<size_t>(%[3]s[i]) : %[7]d;
+}

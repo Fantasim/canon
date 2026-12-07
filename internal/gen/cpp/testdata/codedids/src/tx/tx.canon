@@ -1,0 +1,18 @@
+/// Types holding another package's coded id (CODEGEN.md §5.8; DECISIONS 619).
+package tx
+
+import dt
+
+/// A use of a style of package dt.
+record Use {
+  /// Its style.
+  style: ref dt.styles
+}
+
+/// The style of a number as text: a ref in a template is written by its key, never by its code.
+export fn styleText(n: Int) -> String {
+  let s: ref dt.styles = if n > 0 { patron } else { staff }
+  return "style={s}"
+}
+
+emit cpp { out: "@out/cpp/tx", namespace: "cd::tx", mode: types }

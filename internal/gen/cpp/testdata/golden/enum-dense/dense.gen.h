@@ -21,13 +21,14 @@ inline constexpr std::array<Level, 3> kLevelMembers = {Level::m0, Level::m1, Lev
 inline constexpr std::array<Level, 3> kLevelLiveMembers = {Level::m0, Level::m1, Level::m2};
 
 namespace detail {
-inline constexpr size_t LevelOrdinal(Level v) {
-    const int8_t code = static_cast<int8_t>(v);
+inline constexpr size_t LevelOrdinalOfCode(int8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(-128);
     return i < 3 ? static_cast<size_t>(i) : 3;
 }
+inline constexpr size_t LevelOrdinal(Level v) { return LevelOrdinalOfCode(static_cast<int8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Level v) { return detail::LevelOrdinal(v); }
 std::string_view ToName(Level v);
 std::string_view ToWire(Level v);
 bool IsRetired(Level v);
@@ -44,13 +45,14 @@ inline constexpr std::array<Era, 3> kEraMembers = {Era::m0, Era::m1, Era::m2};
 inline constexpr std::array<Era, 3> kEraLiveMembers = {Era::m0, Era::m1, Era::m2};
 
 namespace detail {
-inline constexpr size_t EraOrdinal(Era v) {
-    const uint16_t code = static_cast<uint16_t>(v);
+inline constexpr size_t EraOrdinalOfCode(uint16_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(6000);
     return i < 3 ? static_cast<size_t>(i) : 3;
 }
+inline constexpr size_t EraOrdinal(Era v) { return EraOrdinalOfCode(static_cast<uint16_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Era v) { return detail::EraOrdinal(v); }
 std::string_view ToName(Era v);
 std::string_view ToWire(Era v);
 bool IsRetired(Era v);
@@ -66,13 +68,14 @@ inline constexpr std::array<Wide, 2> kWideMembers = {Wide::m0, Wide::m1};
 inline constexpr std::array<Wide, 2> kWideLiveMembers = {Wide::m0, Wide::m1};
 
 namespace detail {
-inline constexpr size_t WideOrdinal(Wide v) {
-    const int64_t code = static_cast<int64_t>(v);
+inline constexpr size_t WideOrdinalOfCode(int64_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(9223372036854775806);
     return i < 2 ? static_cast<size_t>(i) : 2;
 }
+inline constexpr size_t WideOrdinal(Wide v) { return WideOrdinalOfCode(static_cast<int64_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Wide v) { return detail::WideOrdinal(v); }
 std::string_view ToName(Wide v);
 std::string_view ToWire(Wide v);
 bool IsRetired(Wide v);
@@ -88,13 +91,14 @@ inline constexpr std::array<Floor, 2> kFloorMembers = {Floor::m0, Floor::m1};
 inline constexpr std::array<Floor, 2> kFloorLiveMembers = {Floor::m0, Floor::m1};
 
 namespace detail {
-inline constexpr size_t FloorOrdinal(Floor v) {
-    const int64_t code = static_cast<int64_t>(v);
+inline constexpr size_t FloorOrdinalOfCode(int64_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(canon::kIntMin);
     return i < 2 ? static_cast<size_t>(i) : 2;
 }
+inline constexpr size_t FloorOrdinal(Floor v) { return FloorOrdinalOfCode(static_cast<int64_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Floor v) { return detail::FloorOrdinal(v); }
 std::string_view ToName(Floor v);
 std::string_view ToWire(Floor v);
 bool IsRetired(Floor v);
@@ -112,13 +116,14 @@ inline constexpr std::array<Start, 4> kStartMembers = {Start::m0, Start::m1, Sta
 inline constexpr std::array<Start, 4> kStartLiveMembers = {Start::m0, Start::m1, Start::m2, Start::m3};
 
 namespace detail {
-inline constexpr size_t StartOrdinal(Start v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t StartOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(0);
     return i < 4 ? static_cast<size_t>(i) : 4;
 }
+inline constexpr size_t StartOrdinal(Start v) { return StartOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Start v) { return detail::StartOrdinal(v); }
 std::string_view ToName(Start v);
 std::string_view ToWire(Start v);
 bool IsRetired(Start v);
@@ -133,13 +138,14 @@ inline constexpr std::array<Single, 1> kSingleMembers = {Single::m0};
 inline constexpr std::array<Single, 1> kSingleLiveMembers = {Single::m0};
 
 namespace detail {
-inline constexpr size_t SingleOrdinal(Single v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t SingleOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
     return i < 1 ? static_cast<size_t>(i) : 1;
 }
+inline constexpr size_t SingleOrdinal(Single v) { return SingleOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Single v) { return detail::SingleOrdinal(v); }
 std::string_view ToName(Single v);
 std::string_view ToWire(Single v);
 bool IsRetired(Single v);
@@ -155,13 +161,14 @@ inline constexpr std::array<Spelled, 2> kSpelledMembers = {Spelled::a, Spelled::
 inline constexpr std::array<Spelled, 2> kSpelledLiveMembers = {Spelled::a, Spelled::b};
 
 namespace detail {
-inline constexpr size_t SpelledOrdinal(Spelled v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t SpelledOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
     return i < 2 ? static_cast<size_t>(i) : 2;
 }
+inline constexpr size_t SpelledOrdinal(Spelled v) { return SpelledOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Spelled v) { return detail::SpelledOrdinal(v); }
 std::string_view ToName(Spelled v);
 std::string_view ToWire(Spelled v);
 bool IsRetired(Spelled v);
@@ -179,8 +186,7 @@ inline constexpr std::array<Gap, 2> kGapLiveMembers = {Gap::m0, Gap::m1};
 namespace detail {
 inline constexpr std::array<int64_t, 2> kGapCodes = {canon::kIntMin, canon::kIntMax};
 inline constexpr std::array<uint8_t, 2> kGapCodeOrdinals = {1, 0};
-inline constexpr size_t GapOrdinal(Gap v) {
-    const int64_t code = static_cast<int64_t>(v);
+inline constexpr size_t GapOrdinalOfCode(int64_t code) {
     size_t lo = 0;
     size_t hi = kGapCodes.size();
     while (lo < hi) {
@@ -194,8 +200,10 @@ inline constexpr size_t GapOrdinal(Gap v) {
     if (lo < kGapCodes.size() && kGapCodes[lo] == code) return kGapCodeOrdinals[lo];
     return kGapCodes.size();
 }
+inline constexpr size_t GapOrdinal(Gap v) { return GapOrdinalOfCode(static_cast<int64_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Gap v) { return detail::GapOrdinal(v); }
 std::string_view ToName(Gap v);
 std::string_view ToWire(Gap v);
 bool IsRetired(Gap v);
@@ -211,25 +219,15 @@ inline constexpr std::array<Skip, 2> kSkipMembers = {Skip::m0, Skip::m1};
 inline constexpr std::array<Skip, 2> kSkipLiveMembers = {Skip::m0, Skip::m1};
 
 namespace detail {
-inline constexpr std::array<uint8_t, 2> kSkipCodes = {1, 3};
-inline constexpr std::array<uint8_t, 2> kSkipCodeOrdinals = {0, 1};
-inline constexpr size_t SkipOrdinal(Skip v) {
-    const uint8_t code = static_cast<uint8_t>(v);
-    size_t lo = 0;
-    size_t hi = kSkipCodes.size();
-    while (lo < hi) {
-        const size_t mid = lo + (hi - lo) / 2;
-        if (kSkipCodes[mid] < code) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    if (lo < kSkipCodes.size() && kSkipCodes[lo] == code) return kSkipCodeOrdinals[lo];
-    return kSkipCodes.size();
+inline constexpr std::array<uint8_t, 3> kSkipCodeSlots = {0, 2, 1};
+inline constexpr size_t SkipOrdinalOfCode(uint8_t code) {
+    const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
+    return i < kSkipCodeSlots.size() ? static_cast<size_t>(kSkipCodeSlots[i]) : 2;
 }
+inline constexpr size_t SkipOrdinal(Skip v) { return SkipOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Skip v) { return detail::SkipOrdinal(v); }
 std::string_view ToName(Skip v);
 std::string_view ToWire(Skip v);
 bool IsRetired(Skip v);
@@ -243,25 +241,11 @@ inline constexpr std::array<Void, 0> kVoidMembers = {};
 inline constexpr std::array<Void, 0> kVoidLiveMembers = {};
 
 namespace detail {
-inline constexpr std::array<uint8_t, 0> kVoidCodes = {};
-inline constexpr std::array<uint8_t, 0> kVoidCodeOrdinals = {};
-inline constexpr size_t VoidOrdinal(Void v) {
-    const uint8_t code = static_cast<uint8_t>(v);
-    size_t lo = 0;
-    size_t hi = kVoidCodes.size();
-    while (lo < hi) {
-        const size_t mid = lo + (hi - lo) / 2;
-        if (kVoidCodes[mid] < code) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    if (lo < kVoidCodes.size() && kVoidCodes[lo] == code) return kVoidCodeOrdinals[lo];
-    return kVoidCodes.size();
-}
+inline constexpr size_t VoidOrdinalOfCode(uint8_t) { return 0; }
+inline constexpr size_t VoidOrdinal(Void v) { return VoidOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Void v) { return detail::VoidOrdinal(v); }
 std::string_view ToName(Void v);
 std::string_view ToWire(Void v);
 bool IsRetired(Void v);

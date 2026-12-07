@@ -144,7 +144,7 @@ func (pl *CppNamePlan) slotNames(sc *nameScope, class any, s cppSlot) {
 	}
 }
 
-// declareContainer declares a container's members, its static Load unless @reload, and each non-optional @stable field's FindBy<F> and its two sorted indexes (CODEGEN.md §5.9).
+// declareContainer declares a container's members, its static Load unless @reload, and each non-optional @stable field's FindBy<F> and its two sorted indexes, none for a coded table's code field (CODEGEN.md §5.9).
 func (pl *CppNamePlan) declareContainer(v *Value) {
 	name, origin := pl.ContainerName(v), pl.valueOrigin(v)
 	sc := pl.containerScope(v, name)
@@ -162,12 +162,17 @@ func (pl *CppNamePlan) declareContainer(v *Value) {
 	if rec == nil {
 		return
 	}
-	for _, f := range rec.Fields {
+	code, coded := CodeField(v)
+	for i, f := range rec.Fields {
 		if !findsBy(f) {
 			continue
 		}
 		by := pl.FindBy(f)
-		for _, n := range []string{by.Func, by.Keys, by.Index} {
+		names := []string{by.Func, by.Keys, by.Index}
+		if coded && i == code { // Get of <Id>FromCode, no index of its own (CODEGEN.md §5.9, DECISIONS 619)
+			names = names[:1]
+		}
+		for _, n := range names {
 			pl.declareOwn(sc, n, rec.QName()+qnameSep+f.Name, f)
 		}
 	}

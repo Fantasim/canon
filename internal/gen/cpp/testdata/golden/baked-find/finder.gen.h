@@ -43,25 +43,15 @@ inline constexpr std::array<Rank, 3> kRankMembers = {Rank::high, Rank::low, Rank
 inline constexpr std::array<Rank, 3> kRankLiveMembers = {Rank::high, Rank::low, Rank::mid};
 
 namespace detail {
-inline constexpr std::array<uint8_t, 3> kRankCodes = {1, 4, 9};
-inline constexpr std::array<uint8_t, 3> kRankCodeOrdinals = {1, 2, 0};
-inline constexpr size_t RankOrdinal(Rank v) {
-    const uint8_t code = static_cast<uint8_t>(v);
-    size_t lo = 0;
-    size_t hi = kRankCodes.size();
-    while (lo < hi) {
-        const size_t mid = lo + (hi - lo) / 2;
-        if (kRankCodes[mid] < code) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    if (lo < kRankCodes.size() && kRankCodes[lo] == code) return kRankCodeOrdinals[lo];
-    return kRankCodes.size();
+inline constexpr std::array<uint8_t, 9> kRankCodeSlots = {1, 3, 3, 2, 3, 3, 3, 3, 0};
+inline constexpr size_t RankOrdinalOfCode(uint8_t code) {
+    const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
+    return i < kRankCodeSlots.size() ? static_cast<size_t>(kRankCodeSlots[i]) : 3;
 }
+inline constexpr size_t RankOrdinal(Rank v) { return RankOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Rank v) { return detail::RankOrdinal(v); }
 std::string_view ToName(Rank v);
 std::string_view ToWire(Rank v);
 bool IsRetired(Rank v);

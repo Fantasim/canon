@@ -54,7 +54,7 @@ std::optional<Level> LevelFromWire(std::string_view wire) {
 }
 
 std::optional<Level> LevelFromCode(int8_t code) {
-    const size_t i = detail::LevelOrdinal(static_cast<Level>(code));
+    const size_t i = detail::LevelOrdinalOfCode(code);
     if (i >= kLevelMembers.size()) return std::nullopt;
     return kLevelMembers[i];
 }
@@ -100,7 +100,7 @@ std::optional<Era> EraFromWire(std::string_view wire) {
 }
 
 std::optional<Era> EraFromCode(uint16_t code) {
-    const size_t i = detail::EraOrdinal(static_cast<Era>(code));
+    const size_t i = detail::EraOrdinalOfCode(code);
     if (i >= kEraMembers.size()) return std::nullopt;
     return kEraMembers[i];
 }
@@ -146,7 +146,7 @@ std::optional<Wide> WideFromWire(std::string_view wire) {
 }
 
 std::optional<Wide> WideFromCode(int64_t code) {
-    const size_t i = detail::WideOrdinal(static_cast<Wide>(code));
+    const size_t i = detail::WideOrdinalOfCode(code);
     if (i >= kWideMembers.size()) return std::nullopt;
     return kWideMembers[i];
 }
@@ -192,7 +192,7 @@ std::optional<Floor> FloorFromWire(std::string_view wire) {
 }
 
 std::optional<Floor> FloorFromCode(int64_t code) {
-    const size_t i = detail::FloorOrdinal(static_cast<Floor>(code));
+    const size_t i = detail::FloorOrdinalOfCode(code);
     if (i >= kFloorMembers.size()) return std::nullopt;
     return kFloorMembers[i];
 }
@@ -238,7 +238,7 @@ std::optional<Start> StartFromWire(std::string_view wire) {
 }
 
 std::optional<Start> StartFromCode(uint8_t code) {
-    const size_t i = detail::StartOrdinal(static_cast<Start>(code));
+    const size_t i = detail::StartOrdinalOfCode(code);
     if (i >= kStartMembers.size()) return std::nullopt;
     return kStartMembers[i];
 }
@@ -284,7 +284,7 @@ std::optional<Single> SingleFromWire(std::string_view wire) {
 }
 
 std::optional<Single> SingleFromCode(uint8_t code) {
-    const size_t i = detail::SingleOrdinal(static_cast<Single>(code));
+    const size_t i = detail::SingleOrdinalOfCode(code);
     if (i >= kSingleMembers.size()) return std::nullopt;
     return kSingleMembers[i];
 }
@@ -331,7 +331,7 @@ std::optional<Spelled> SpelledFromWire(std::string_view wire) {
 }
 
 std::optional<Spelled> SpelledFromCode(uint8_t code) {
-    const size_t i = detail::SpelledOrdinal(static_cast<Spelled>(code));
+    const size_t i = detail::SpelledOrdinalOfCode(code);
     if (i >= kSpelledMembers.size()) return std::nullopt;
     return kSpelledMembers[i];
 }
@@ -377,7 +377,7 @@ std::optional<Gap> GapFromWire(std::string_view wire) {
 }
 
 std::optional<Gap> GapFromCode(int64_t code) {
-    const size_t i = detail::GapOrdinal(static_cast<Gap>(code));
+    const size_t i = detail::GapOrdinalOfCode(code);
     if (i >= kGapMembers.size()) return std::nullopt;
     return kGapMembers[i];
 }
@@ -423,7 +423,7 @@ std::optional<Skip> SkipFromWire(std::string_view wire) {
 }
 
 std::optional<Skip> SkipFromCode(uint8_t code) {
-    const size_t i = detail::SkipOrdinal(static_cast<Skip>(code));
+    const size_t i = detail::SkipOrdinalOfCode(code);
     if (i >= kSkipMembers.size()) return std::nullopt;
     return kSkipMembers[i];
 }
@@ -469,7 +469,7 @@ std::optional<Void> VoidFromWire(std::string_view wire) {
 }
 
 std::optional<Void> VoidFromCode(uint8_t code) {
-    const size_t i = detail::VoidOrdinal(static_cast<Void>(code));
+    const size_t i = detail::VoidOrdinalOfCode(code);
     if (i >= kVoidMembers.size()) return std::nullopt;
     return kVoidMembers[i];
 }

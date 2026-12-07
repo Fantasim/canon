@@ -146,7 +146,7 @@ std::optional<Grade> GradeFromWire(std::string_view wire) {
 }
 
 std::optional<Grade> GradeFromCode(uint8_t code) {
-    const size_t i = detail::GradeOrdinal(static_cast<Grade>(code));
+    const size_t i = detail::GradeOrdinalOfCode(code);
     if (i >= kGradeMembers.size()) return std::nullopt;
     return kGradeMembers[i];
 }

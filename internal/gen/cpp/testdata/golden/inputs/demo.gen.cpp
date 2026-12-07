@@ -115,7 +115,7 @@ std::optional<Tier> TierFromWire(std::string_view wire) {
 }
 
 std::optional<Tier> TierFromCode(uint8_t code) {
-    const size_t i = detail::TierOrdinal(static_cast<Tier>(code));
+    const size_t i = detail::TierOrdinalOfCode(code);
     if (i >= kTierMembers.size()) return std::nullopt;
     return kTierMembers[i];
 }

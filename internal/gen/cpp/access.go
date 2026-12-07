@@ -2,6 +2,7 @@ package cppgen
 
 import (
 	_ "embed"
+	"fmt"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
@@ -82,22 +83,19 @@ func (g *gen) loader(v *ir.Value, resolve bool) {
 		key = g.entryField(rec, kf)
 	}
 	g.c.printf(rowsOpenText, s.elem, s.key, g.blankArg(s.elem, v.Type.Elem.Named))
-	if rec != nil && g.entries[rec] && v.Type.Kind == types.Table {
-		g.c.write(entryReadText)
-	}
-	g.c.printf(rowDecodeText, g.decodeFunc(*v.Type.Elem), key)
-	for _, f := range s.stable {
-		g.c.linef(depthThree, stableKeyFormat, g.pl.FindBy(f).Keys, g.entryField(rec, f))
-	}
+	g.rowRead(v, s, rec, key)
 	g.c.linef(depthTwo, closeBrace)
-	if s.wireKey == "" {
+	switch {
+	case s.code != nil:
+		g.c.linef(depthTwo, checkUniqueFormat, quote(dollar+idKeyName), fmt.Sprintf(wireKeyRenderFormat, s.id))
+	case s.wireKey == "":
 		g.c.lineAt(depthTwo, checkUniqueIDLine)
-	} else {
+	default:
 		g.c.linef(depthTwo, checkUniqueFormat, quote(s.wireKey), s.render)
 	}
 	g.rowsRange(v)
 	g.c.linef(depthTwo, fromRowsOutFormat, s.key, s.elem)
-	for _, f := range s.stable {
+	for _, f := range s.indexed() {
 		fb := g.pl.FindBy(f)
 		g.c.linef(depthTwo, sortedIndexFormat, fb.Index, fb.Keys)
 	}
@@ -106,6 +104,22 @@ func (g *gen) loader(v *ir.Value, resolve bool) {
 	}
 	g.c.linef(depthTwo, returnTrue)
 	g.c.linef(1, closeBrace)
+}
+
+// rowRead reads one row of container v into values[i] and its key into keys[i]: a table entry's $id and $retired first, a coded table's through its id, then the row, then each indexed @stable field's key (CODEGEN.md §5.3, §5.9, §7.6).
+func (g *gen) rowRead(v *ir.Value, s containerSpec, rec *ir.Record, key string) {
+	switch {
+	case s.code != nil && rec != nil:
+		g.codedRowRead(s, rec, g.decodeFunc(*v.Type.Elem))
+	case rec != nil && g.entries[rec] && v.Type.Kind == types.Table:
+		g.c.write(entryReadText)
+		fallthrough
+	default:
+		g.c.printf(rowDecodeText, g.decodeFunc(*v.Type.Elem), key)
+	}
+	for _, f := range s.indexed() {
+		g.c.linef(depthThree, stableKeyFormat, g.pl.FindBy(f).Keys, g.entryField(rec, f))
+	}
 }
 
 // snapshotLoader loads each @reload value from dir + "/" + its file (CODEGEN.md §5.11, §7.6).
@@ -136,6 +150,7 @@ func (g *gen) snapshotLoader(walks []class) {
 // outOfLine defines the members the header only declares, in class order (CODEGEN.md §2.7).
 func (g *gen) outOfLine() {
 	g.enumDefinitions()
+	g.idFromWires()
 	if g.baked() {
 		g.bakedDefinitions()
 		return

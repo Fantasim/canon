@@ -44,13 +44,14 @@ inline constexpr std::array<Tier, 3> kTierMembers = {Tier::low, Tier::mid, Tier:
 inline constexpr std::array<Tier, 3> kTierLiveMembers = {Tier::low, Tier::mid, Tier::high};
 
 namespace detail {
-inline constexpr size_t TierOrdinal(Tier v) {
-    const uint8_t code = static_cast<uint8_t>(v);
+inline constexpr size_t TierOrdinalOfCode(uint8_t code) {
     const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
     return i < 3 ? static_cast<size_t>(i) : 3;
 }
+inline constexpr size_t TierOrdinal(Tier v) { return TierOrdinalOfCode(static_cast<uint8_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Tier v) { return detail::TierOrdinal(v); }
 std::string_view ToName(Tier v);
 std::string_view ToWire(Tier v);
 bool IsRetired(Tier v);

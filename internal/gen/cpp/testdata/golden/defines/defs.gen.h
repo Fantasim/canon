@@ -57,25 +57,15 @@ inline constexpr std::array<Kind, 3> kKindMembers = {Kind::IK1_WEAPON, Kind::GEN
 inline constexpr std::array<Kind, 2> kKindLiveMembers = {Kind::IK1_WEAPON, Kind::GENERAL};
 
 namespace detail {
-inline constexpr std::array<uint32_t, 3> kKindCodes = {1, 4, 9};
-inline constexpr std::array<uint8_t, 3> kKindCodeOrdinals = {0, 1, 2};
-inline constexpr size_t KindOrdinal(Kind v) {
-    const uint32_t code = static_cast<uint32_t>(v);
-    size_t lo = 0;
-    size_t hi = kKindCodes.size();
-    while (lo < hi) {
-        const size_t mid = lo + (hi - lo) / 2;
-        if (kKindCodes[mid] < code) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    if (lo < kKindCodes.size() && kKindCodes[lo] == code) return kKindCodeOrdinals[lo];
-    return kKindCodes.size();
+inline constexpr std::array<uint8_t, 9> kKindCodeSlots = {0, 3, 3, 1, 3, 3, 3, 3, 2};
+inline constexpr size_t KindOrdinalOfCode(uint32_t code) {
+    const uint64_t i = static_cast<uint64_t>(code) - static_cast<uint64_t>(1);
+    return i < kKindCodeSlots.size() ? static_cast<size_t>(kKindCodeSlots[i]) : 3;
 }
+inline constexpr size_t KindOrdinal(Kind v) { return KindOrdinalOfCode(static_cast<uint32_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Kind v) { return detail::KindOrdinal(v); }
 std::string_view ToName(Kind v);
 std::string_view ToWire(Kind v);
 bool IsRetired(Kind v);
@@ -110,8 +100,7 @@ inline constexpr std::array<Extreme, 2> kExtremeLiveMembers = {Extreme::LOW, Ext
 namespace detail {
 inline constexpr std::array<int64_t, 2> kExtremeCodes = {canon::kIntMin, canon::kIntMax};
 inline constexpr std::array<uint8_t, 2> kExtremeCodeOrdinals = {0, 1};
-inline constexpr size_t ExtremeOrdinal(Extreme v) {
-    const int64_t code = static_cast<int64_t>(v);
+inline constexpr size_t ExtremeOrdinalOfCode(int64_t code) {
     size_t lo = 0;
     size_t hi = kExtremeCodes.size();
     while (lo < hi) {
@@ -125,8 +114,10 @@ inline constexpr size_t ExtremeOrdinal(Extreme v) {
     if (lo < kExtremeCodes.size() && kExtremeCodes[lo] == code) return kExtremeCodeOrdinals[lo];
     return kExtremeCodes.size();
 }
+inline constexpr size_t ExtremeOrdinal(Extreme v) { return ExtremeOrdinalOfCode(static_cast<int64_t>(v)); }
 }  // namespace detail
 
+inline constexpr size_t ToPosition(Extreme v) { return detail::ExtremeOrdinal(v); }
 std::string_view ToName(Extreme v);
 std::string_view ToWire(Extreme v);
 bool IsRetired(Extreme v);

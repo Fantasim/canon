@@ -1,0 +1,213 @@
+CODEGEN.md §3.3–§3.5, §5.2, §5.3, §5.9, §7.9 (DECISIONS 619, 620): the C++ name plan of coded ids and @codes enums holds exactly the names gen/cpp writes, in every mode: a's baked ids by strategy (badges direct, ranks searched, voids empty, tones an offset) with FindBy of the code through the id and no find tables of its own, @codes enums by strategy (Element direct, Shuffled direct in declaration order, Dense an offset, Sparse searched) and a keyed list keyed by a coded ref; b's data-mode coded id, its container keyed by the id with no code index; c's types-mode closed id; d's opened one, a class.
+-- a/a.canon --
+package a
+
+/// An element: direct.
+enum Element @codes(UInt8) { FIRE = 1, WATER = 9 }
+
+/// Shuffled: direct in declaration order.
+enum Shuffled @codes(UInt8) { B = 2, A = 1, C = 3 }
+
+/// Dense: an offset.
+enum Dense @codes(Int8) { LOW = -1, MID = 0, HIGH = 1 }
+
+/// Sparse: searched.
+enum Sparse @codes(UInt32) { ONE = 1, BIG = 100000 }
+
+/// A badge.
+record Badge {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// A rank.
+record Rank {
+  /// Its code.
+  code: UInt16 @stable
+}
+
+/// A void.
+record Void {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// A tone.
+record Tone {
+  /// Its code.
+  code: Int @stable
+}
+
+/// A slot keyed by a badge.
+record Slot {
+  /// Its badge.
+  badge: ref badges
+}
+
+/// The badges: direct.
+@cpp(defines: "BADGE_")
+let badges: stable table Badge = {
+  founder { code: 7 }
+  retired pioneer { code: 3 }
+  champion { code: 1 }
+}
+
+/// The ranks: searched.
+let ranks: stable table Rank = {
+  first { code: 1 }
+  last { code: 1000 }
+}
+
+/// The voids: none.
+let voids: stable table Void = {}
+
+/// The tones: an offset.
+let tones: stable table Tone = {
+  low { code: 3 }
+  high { code: 4 }
+}
+
+/// The slots.
+let slots: [Slot] keyed by badge = [{ badge: founder }, { badge: champion }]
+
+emit cpp { out: "@features/a", namespace: "a" }
+-- a.badges.json --
+{ "founder": { "code": 7 }, "pioneer": { "$retired": true, "code": 3 }, "champion": { "code": 1 } }
+-- a.ranks.json --
+{ "first": { "code": 1 }, "last": { "code": 1000 } }
+-- a.voids.json --
+{}
+-- a.tones.json --
+{ "low": { "code": 3 }, "high": { "code": 4 } }
+-- a.slots.json --
+[{ "badge": "founder" }, { "badge": "champion" }]
+-- b/b.canon --
+package b
+
+/// A style.
+record Style {
+  /// Its code.
+  code: Int @stable
+  /// Its label.
+  label: String @stable
+}
+
+/// A holder.
+record Holder {
+  /// Its style.
+  style: ref styles
+}
+
+/// The styles: an offset.
+let styles: stable table Style = {
+  patron { code: 1, label: "p" }
+  staff { code: 2, label: "s" }
+}
+
+/// The holders.
+let holders: table Holder = {
+  h1 { style: staff }
+}
+
+emit cpp { out: "@features/b", namespace: "b", mode: data }
+emit json { out: "out/" }
+-- b.styles.json --
+{ "patron": { "code": 1, "label": "p" }, "staff": { "code": 2, "label": "s" } }
+-- b.holders.json --
+{ "h1": { "style": "staff" } }
+-- c/c.canon --
+package c
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The tiers.
+let tiers: stable table Tier = {
+  gold { code: 1 }
+  silver { code: 5 }
+}
+
+/// A pick.
+record Pick {
+  /// Its tier.
+  tier: ref tiers
+}
+
+emit cpp { out: "@features/c", namespace: "c", mode: types }
+-- c.tiers.json --
+{ "gold": { "code": 1 }, "silver": { "code": 5 } }
+-- d/d.canon --
+package d
+
+/// A tier.
+record Tier {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The tiers.
+let tiers: stable table Tier = {
+  gold { code: 1 }
+  silver { code: 2 }
+}
+
+/// A pick.
+record Pick {
+  /// Its tier.
+  tier: ref tiers = gold
+}
+
+emit cpp { out: "@features/d", namespace: "d", mode: types, open: [tiers] }
+-- d.tiers.json --
+{ "gold": { "code": 1 }, "silver": { "code": 2 } }
+-- plan.txt --
+AAccess: Build Data Get
+AMake: Badge Entry_Badge Entry_Rank Entry_Tone Entry_Void Rank Slot Tone Void
+Badge: GetCode GetId GetRetired code_ id_ retired_
+BadgeId: champion founder pioneer
+Badges: All At Find FindByCode Get Len rows_
+Data: badges ranks slots tones voids
+Dense: HIGH LOW MID
+Element: FIRE WATER
+Rank: GetCode GetId GetRetired code_ id_ retired_
+RankId: first last
+Ranks: All At Find FindByCode Get Len rows_
+Shuffled: A B C
+Slot: GetBadge GetBadgeKey badge_ badge_ref_
+Slots: All At Find Len rows_
+Sparse: BIG ONE
+Tone: GetCode GetId GetRetired code_ id_ retired_
+ToneId: high low
+Tones: All At Find FindByCode Get Len rows_
+Void: GetCode GetId GetRetired code_ id_ retired_
+VoidId: 
+Voids: All At Find FindByCode Get Len rows_
+a: Badge BadgeId BadgeIdFromCode BadgeIdFromWire Badges Dense DenseFromCode DenseFromWire Element ElementFromCode ElementFromWire GetBadges GetRanks GetSlots GetTones GetVoids IsRetired Rank RankId RankIdFromCode RankIdFromWire Ranks Shuffled ShuffledFromCode ShuffledFromWire Slot Slots Sparse SparseFromCode SparseFromWire ToName ToPosition ToWire Tone ToneId ToneIdFromCode ToneIdFromWire Tones Void VoidId VoidIdFromCode VoidIdFromWire Voids from_json kBadgeIdLiveMembers kBadgeIdMembers kDenseLiveMembers kDenseMembers kElementLiveMembers kElementMembers kRankIdLiveMembers kRankIdMembers kShuffledLiveMembers kShuffledMembers kSparseLiveMembers kSparseMembers kToneIdLiveMembers kToneIdMembers kVoidIdLiveMembers kVoidIdMembers to_json
+detail: AAccess AMake BadgeIdOrdinal BadgeIdOrdinalOfCode DenseOrdinal DenseOrdinalOfCode ElementOrdinal ElementOrdinalOfCode RankIdOrdinal RankIdOrdinalOfCode ShuffledOrdinal ShuffledOrdinalOfCode SparseOrdinal SparseOrdinalOfCode ToneIdOrdinal ToneIdOrdinalOfCode VoidIdOrdinal VoidIdOrdinalOfCode kBadgeIdByWire kBadgeIdCodeSlots kBadgeIdRetired kBadgeIdWires kDenseByWire kDenseNames kDenseRetired kElementByWire kElementCodeSlots kElementNames kElementRetired kRankIdByWire kRankIdCodeOrdinals kRankIdCodes kRankIdRetired kRankIdWires kShuffledByWire kShuffledCodeSlots kShuffledNames kShuffledRetired kSlotsFindKeys kSlotsFindRows kSparseByWire kSparseCodeOrdinals kSparseCodes kSparseNames kSparseRetired kToneIdByWire kToneIdRetired kToneIdWires kVoidIdByWire kVoidIdRetired kVoidIdWires
+BAccess: LoadHolders LoadStyles OpenHolders OpenStyles ReadHolder ReadStyle
+BMake: Entry_Holder Entry_Style Holder Style
+Holder: GetId GetRetired GetStyleKey id_ retired_ style_
+Holders: All At Find Len Load Open order_ rows_
+Style: GetCode GetId GetLabel GetRetired code_ id_ label_ retired_
+StyleId: patron staff
+Styles: All At Find FindByCode FindByLabel Len Load Open byLabelKeys_ byLabel_ order_ rowOf_ rows_
+b: Holder Holders IsRetired Style StyleId StyleIdFromCode StyleIdFromWire Styles ToPosition ToWire from_json kHoldersSchema kStyleIdLiveMembers kStyleIdMembers kStylesSchema to_json
+detail: BAccess BMake Decode HolderReadState StyleIdOrdinal StyleIdOrdinalOfCode StyleReadState kHolderMinRow kHoldersAllocPerByte kStyleIdByWire kStyleIdRetired kStyleIdWires kStyleMinRow kStylesAllocPerByte
+CAccess: 
+CMake: Pick Tier
+Pick: Decode GetTierKey Parse tier_
+Tier: Decode GetCode Parse code_
+TierId: gold silver
+c: IsRetired Pick Tier TierId TierIdFromCode TierIdFromWire ToPosition ToWire from_json kTierIdLiveMembers kTierIdMembers to_json
+detail: CAccess CMake Decode TierIdOrdinal TierIdOrdinalOfCode kTierIdByWire kTierIdCodeSlots kTierIdRetired kTierIdWires
+DAccess: 
+DMake: Pick Tier
+Pick: Decode GetTierKey Parse tier_
+Tier: Decode GetCode Parse code_
+TierId: TierId gold silver wire_
+d: IsKnown IsRetired Pick Tier TierId TierIdFromCode TierIdFromWire ToCode ToName ToWire kTierIdLiveMembers kTierIdMembers
+detail: DAccess DMake Decode kTierIdCodeAt kTierIdCodes kTierIdRetired kTierIdWireCodes kTierIdWires
+0 errors, 0 warnings in 4 packages (…)
