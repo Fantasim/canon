@@ -1,0 +1,21 @@
+TYPES.md §11.4, §5.2 (log-2026-12-07, owed 94): a field typed by an application is required or optional by its own declaration: a required `w: PO(o)` over `type PO(k: Ko) = Int?` takes `none` but must be written.
+-- a/a.canon --
+package a
+
+local enum Ko { a, b }
+
+local type PO(k: Ko) = Int?
+
+local record R {
+  o: Ko?
+  w: PO(o)
+}
+
+local let given: R = { o: a, w: none }
+
+local let left: R = { o: a }
+-- findings.txt --
+error[E3302]  a/a.canon:14:21
+  a.R needs field w
+
+1 error, 0 warnings in 1 package (…)

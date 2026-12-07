@@ -1,0 +1,57 @@
+TYPES.md §2, §11.4, §3.1 (log-2026-12-07, owed 94): an optional position over an imported type function's application is E3401 as over a local one, whether its body is optional or one of its arms is; so is a dependent map's value `PN(x)?` or `MN(x)?`.
+-- a/a.canon --
+package a
+
+import b
+
+local record R {
+  o: b.Ko?
+  w: b.PO(o)?
+  v: b.M(o)?
+}
+
+local record Node {
+  k: b.Ko
+}
+
+local let nodes: table Node = { n { k: a } }
+
+local type PN(e: Node) = Int?
+
+local type MN(e: Node) = match e.k {
+  a => Int?
+  b => String
+}
+
+local record H {
+  ps: {x in nodes: PN(x)?} = {}
+  ms: {x in nodes: MN(x)?} = {}
+}
+-- b/b.canon --
+package b
+
+/// Ko.
+enum Ko { a, b }
+
+/// PO.
+type PO(k: Ko) = Int?
+
+/// M.
+type M(k: Ko) = match k {
+  a => Int?
+  b => String
+}
+-- findings.txt --
+error[E3401]  a/a.canon:7:6
+  b.PO(o)? is not a type: b.PO(o) is already optional
+
+error[E3401]  a/a.canon:8:6
+  b.M(o)? is not a type: b.M(o) is already optional
+
+error[E3401]  a/a.canon:25:20
+  a.PN(x)? is not a type: a.PN(x) is already optional
+
+error[E3401]  a/a.canon:26:20
+  a.MN(x)? is not a type: a.MN(x) is already optional
+
+4 errors, 0 warnings in 2 packages (…)

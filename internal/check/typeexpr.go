@@ -321,43 +321,74 @@ func (c *checker) tableElement(tc *typeCtx, t *syntax.TableType) (*types.RecordT
 	return rec, elem
 }
 
-// optionalJob is a `T??` whose E3401 is judged once the refs and type functions T holds are resolved.
+// optionalJob is a written `T?` whose E3401 waits for the refs and type functions T holds; opt is
+// the type it gave when T is an application, made the error type if E3401 is found.
 type optionalJob struct {
-	env  *env
-	at   *syntax.OptionalType
-	elem types.Type
+	env        *env
+	at         *syntax.OptionalType
+	elem, view types.Type
+	opt        *types.OptionalType
 }
 
-// resolveOptional is `T?`; `T??`, T optional in its erased view, is E3401, recovered to `T?` (TYPES.md §2, §11.4, §13.1).
+// resolveOptional is `T?`; `T??`, T optional in its erased view, is E3401, recovered to `T?`, or the error type for an application (TYPES.md §2, §11.4).
 func (c *checker) resolveOptional(tc *typeCtx, t *syntax.OptionalType) types.Type {
 	elem := c.resolveType(tc.inner(), t.Elem)
-	j := optionalJob{env: tc.env, at: t, elem: elem}
-	if c.optionalLater(j) {
-		c.optionals = append(c.optionals, j)
-	} else {
-		c.doubleOptional(j)
-	}
+	j := optionalJob{env: tc.env, at: t, elem: elem, view: erasedView(elem)}
 	if elem.Base().Kind() == types.Optional {
+		c.judgeOptional(j)
 		return elem
 	}
-	return &types.OptionalType{Elem: elem}
+	j.opt = &types.OptionalType{Elem: elem}
+	if c.judgeOptional(j) {
+		return types.ErrorType
+	}
+	return j.opt
 }
 
-// optionalLater reports a `T?` judged at the end of step 2: a dependent view whose function may be resolving, a pending ref.
-func (c *checker) optionalLater(j optionalJob) bool {
-	view := erasedView(j.elem)
-	if view.Base().Kind() == types.DepUnion {
-		return !j.env.pkg.optionalsJudged
+// judgeOptional is E3401 for j now, true when reported; j waits while its verdict can still change.
+func (c *checker) judgeOptional(j optionalJob) bool {
+	if j.view.Base().Kind() == types.Optional && c.pendingIn(j.view) { // a pending ref reads as the error type until its target is found
+		c.optionals = append(c.optionals, j)
+		return false
 	}
-	return view.Base().Kind() == types.Optional && c.pendingIn(view)
+	if c.doubleOptional(j) {
+		return true
+	}
+	if c.unsettled(j) {
+		c.optionals = append(c.optionals, j)
+	}
+	return false
 }
 
-// doubleOptional is E3401 for a `T??` unless T's view holds an error: `Nope??` has only Nope's finding (TYPES.md §1).
-func (c *checker) doubleOptional(j optionalJob) {
-	view := erasedView(j.elem)
-	if d, ok := view.Base().(*types.DepUnionType); (ok && slices.ContainsFunc(branches(d.Fn), soundOptional)) || soundOptional(view) {
-		c.report(j.env, diag.E3401.At(j.env.span(j.at), j.elem))
+// unsettled reports a dependent view met in step 2 whose type functions are still being resolved, or whose branches hold a pending ref.
+func (c *checker) unsettled(j optionalJob) bool {
+	d, ok := j.view.Base().(*types.DepUnionType)
+	if !ok || j.env.pkg.optionalsJudged {
+		return false
 	}
+	return !c.funcsResolved(d.Fn) || slices.ContainsFunc(branches(d.Fn), c.pendingIn)
+}
+
+// funcsResolved reports fn and every type function its branches go through resolved.
+func (c *checker) funcsResolved(fn *types.TypeFunc) bool {
+	w := &branchWalk{seen: map[*types.TypeFunc]bool{}}
+	w.walk(fn)
+	for f := range w.seen { //canon:unordered a conjunction over the walked functions
+		if o, _ := c.info.Defs[f.Decl.Name].(*object); o == nil || o.state != stateDone {
+			return false
+		}
+	}
+	return true
+}
+
+// doubleOptional is E3401 for a `T??`, true when reported, unless T's view holds an error: `Nope??` has only Nope's finding (TYPES.md §1).
+func (c *checker) doubleOptional(j optionalJob) bool {
+	d, dep := j.view.Base().(*types.DepUnionType)
+	if !soundOptional(j.view) && (!dep || !slices.ContainsFunc(branches(d.Fn), soundOptional)) {
+		return false
+	}
+	c.report(j.env, diag.E3401.At(j.env.span(j.at), j.elem))
+	return true
 }
 
 // soundOptional reports an optional type holding no error (TYPES.md §1, §2).
@@ -368,7 +399,14 @@ func soundOptional(t types.Type) bool {
 // checkOptionals judges the `T??` written in p's types, its refs and type functions now resolved.
 func (c *checker) checkOptionals(p *pkgState) {
 	p.optionalsJudged = true
-	drainPkgJobs(&c.optionals, p, func(j optionalJob) *pkgState { return j.env.pkg }, c.doubleOptional)
+	drainPkgJobs(&c.optionals, p, func(j optionalJob) *pkgState { return j.env.pkg }, c.judgeLate)
+}
+
+// judgeLate is E3401 for a waiting job; an application's `T?` then holds the error type (TYPES.md §1, §11.4).
+func (c *checker) judgeLate(j optionalJob) {
+	if c.doubleOptional(j) && j.opt != nil {
+		j.opt.Elem = types.ErrorType
+	}
 }
 
 // pendingIn reports a ref in t whose target is not found yet (TYPES.md §10.2).

@@ -36,3 +36,27 @@ func TestOptionalExpansionInError(t *testing.T) {
 			"local record R {\n  o: Ko?\n  w: PN(o)?\n}\n", diag.E2102.Def()},
 	})
 }
+
+// optReads reads a record's w as an optional, through `??` and through `!`.
+const optReads = "local let r: R = {}\n\nlocal let y: Int? = r.w\n\nlocal let z: Int = r.w ?? 0\n\nlocal let f: Int = r.w!\n"
+
+// optMatch declares M, a match one of whose arms is optional.
+const optMatch = "local type M(k: Ko) = match k {\n  a => Int?\n  b => Int\n}\n\n"
+
+// TYPES.md §1, §11.4: an application's E3401 position recovers as an error: an omitted w, its reads and an outer `?` add nothing.
+func TestOptionalExpansionRecovers(t *testing.T) {
+	for _, tc := range []struct{ name, src string }{
+		{"§11.4 PO(o)? read", optHead + "local record R {\n  o: Ko?\n  w: PO(o)?\n}\n\n" + optReads},
+		{"§11.4 M(o)? read", optHead + optMatch + "local record R {\n  o: Ko?\n  w: M(o)?\n}\n\n" + optReads},
+		{"§1 PO(o)??", optHead + "local record R {\n  o: Ko?\n  w: PO(o)??\n}\n\n" + optReads},
+		{"§1 M(o)??", optHead + optMatch + "local record R {\n  o: Ko?\n  w: M(o)??\n}\n\n" + optReads},
+		{"§1 judged at the end of step 2", "local enum Ko { a, b }\n\nlocal type F(k: Ko) = match k {\n  a => Box(k)?\n  b => Int\n}\n\n" +
+			"local record Box(p: Ko) {\n  w: F(p)?\n}\n\nlocal record H {\n  o: Ko\n  b: Box(o)\n}\n\n" +
+			"local let h: H = { o: a, b: {} }\n\nlocal let y: Int? = h.b.w\n\nlocal let z: Int = h.b.w ?? 0\n"},
+	} {
+		out := checkBuilt(t, "package a\n\n"+tc.src).out
+		if !only(out, diag.E3401.Def()) || strings.Count(out, "error[") != 1 {
+			t.Errorf("%s: want one %s and nothing else, got:\n%s", tc.name, diag.E3401.Def().Code, out)
+		}
+	}
+}

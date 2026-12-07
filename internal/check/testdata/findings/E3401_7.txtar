@@ -1,4 +1,4 @@
-TYPES.md §2, §11.4, §13.1 (log-2026-12-07 "IR-TFNNONE review", owed 94): the expansion of an application of a type function without a `match` goes through the body that is itself such an application, at any depth, so `P2(o)?` over `type P2(k: Ko) = PO(k)` and `type PO(k: Ko) = Int?` is E3401; so is a body `PO(k)?`, and an optional of an application of that body.
+TYPES.md §2, §11.4, §13.1 (log-2026-12-07 "IR-TFNNONE review", owed 94): the expansion of an application of a type function without a `match` goes through the body that is itself such an application, at any depth, so `P2(o)?` over `type P2(k: Ko) = PO(k)` and `type PO(k: Ko) = Int?` is E3401; so is a body `PO(k)?`, which then recovers as an error, so an optional of an application of that body adds nothing (§1).
 -- a/a.canon --
 package a
 
@@ -28,7 +28,4 @@ error[E3401]  a/a.canon:15:6
 error[E3401]  a/a.canon:16:6
   a.P3(o)? is not a type: a.P3(o) is already optional
 
-error[E3401]  a/a.canon:17:6
-  a.Q(o)? is not a type: a.Q(o) is already optional
-
-4 errors, 0 warnings in 1 package (…)
+3 errors, 0 warnings in 1 package (…)
