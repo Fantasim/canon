@@ -1142,7 +1142,11 @@ with parameters erased: a field whose type mentions a parameter has the static t
 A field or value whose declared type is an application `F(args)` of a `match`-bodied type
 function (or contains one) has the static type `DepUnion(F)`, printed `F(*)`. An application of
 any other type function is its expansion, like an alias (§13.1): `SK(k)` with `type SK(k: K) =
-P(k) | "none"` is `P(*) | "none"`. A `DepUnion` supports only:
+P(k) | "none"` is `P(*) | "none"`. A field whose declared type is such an application is required or
+optional by its own declaration, whatever its expansion: `w: PO(o)` with `type PO(k: K) = Int?` is a
+required field whose values include `none` (it must be written; DECISIONS 685), and `w: PO(o)?` is
+`T??`, `E3401`, as is an optional position applying a `match` function one of whose arms is optional.
+A `DepUnion` supports only:
 
 - `==` and `!=` with the same `DepUnion` or with `none`, and flow narrowing on `!= none`;
 - interpolation and `String(x)`;
