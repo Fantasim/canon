@@ -1,0 +1,15 @@
+WIRE.md §6.1: load.dir with format: text and header: over an empty directory is E7006, never the Go unsupported error (DECISIONS 196).
+-- call --
+load.dir("data/*", format: text, header: true)
+-- type --
+text
+-- data/.keep --
+x
+-- findings.txt --
+error[E7006]  call:1:1
+  option header is not valid for load.dir (text)
+
+warning[W7107]  call:1:1
+  glob data/* matches no file
+
+1 error, 1 warning in 1 package (…)

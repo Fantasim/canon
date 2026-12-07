@@ -32,7 +32,11 @@ func (l *Loader) dir(ctx context.Context, req Request, e *syntax.LoadExpr, t typ
 	if len(matches) == 0 {
 		req.report(diag.W7107.At(req.Span, c.path))
 	}
-	if ok, err := l.checkFormats(matches, forcedJSON, formatErr, req); err != nil || !ok || !optionsOK {
+	ok, err := l.checkFormats(matches, forcedJSON, formatErr, req)
+	if !optionsOK {
+		return nil, false, nil
+	}
+	if err != nil || !ok {
 		return nil, false, err
 	}
 	files, readOK := l.readFiles(matches, c.at, req)
