@@ -461,7 +461,7 @@ normative: a golden that holds other prose is wrong.
 | T14 | Go | row methods | on `ID`, `// ID is the row's key.`; on `Retired`, `// Retired reports whether the row is retired.`; on `Record`, `// Record is the row's <Held>.`; a forwarding getter carries the doc of the getter it forwards (§2.6) |
 | T15 | Go | `baked` id type | `// <Name> is the key of an entry of <value>: compare it, switch on it, look it up with Get.` / `// To store or send it, write its key (String, or MarshalText through encoding/json):` / `// its position is not an id, and changes when entry files move.` |
 | T15 | C++ | `baked` id enum | `/// The key of an entry of <value>. Store or send ToWire(id): the underlying value is` / `/// a position, not an id, and changes when entry files move.` |
-| T15c | C++ | coded id enum (§5.3), every mode | `/// The key of an entry of <value>. The underlying value is the entry's code, which stays` / `/// when entry files move; its position is detail::<Id>Ordinal(id).` |
+| T15c | C++ | closed coded id enum (§5.3), every mode; an opened id's class has none, having no position | `/// The key of an entry of <value>. The underlying value is the entry's code, which stays` / `/// when entry files move; its position is detail::<Id>Ordinal(id).` |
 | T16 | Go | id `Position` | `// Position is the entry's place in <value> in this build, for array indexes in memory.` / `// It is not an id: it changes when entry files move.` |
 | T17 | C++ | deleted `to_json`/`from_json` | `/// nlohmann/json would write the position: write ToWire(id), read <Id>FromWire(s).` |
 | T17c | C++ | a coded id's deleted `to_json`/`from_json` | `/// nlohmann/json would write the code: write ToWire(id), read <Id>FromWire(s).` |
@@ -511,8 +511,10 @@ on its kind-enum member (§5.5). Undocumented items get no comment (the build wa
   in the order the IR's foreign uses list them, then in the order first needed).
 - **C++ declares before use**, so a header refines that order: (1) constants, then the schema
   constants (T2); (2) enums, as above, each closed `@codes` enum followed by its `namespace detail {
-  … <E>Ordinal }` block (§5.2: `k<E>Codes` and `k<E>CodeOrdinals` first, unless the codes
-  are dense); (3) a forward declaration `class <T>;` of every class of
+  … <E>Ordinal }` block (§5.2: first the strategy tables §5.3's "From a code to a position"
+  chooses, `k<E>CodeSlots` for direct, `k<E>Codes` and `k<E>CodeOrdinals` for search, none for offset, then
+  `<E>OrdinalOfCode` and `<E>Ordinal`), and each closed coded id's enum and block (§5.3) after the dependent types'
+  branch enums; (3) a forward declaration `class <T>;` of every class of
   the header, in declaration order; (4) `namespace detail {`: `struct <P>Access;`, `struct
   <P>Make;`, the decoder declarations (one per class of the package decoded from JSON,
   declaration order), the key-read helpers' declarations (§5.10, first met order), then the pure translated functions (T3): the translated methods' in
