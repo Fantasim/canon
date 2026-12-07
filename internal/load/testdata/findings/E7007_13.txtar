@@ -1,0 +1,14 @@
+WIRE.md §6.2: a .cbin match is E7007 binaryData before the csv and text refusal of a sibling match (DECISIONS 614).
+-- call --
+load.dir("data/*")
+-- type --
+text
+-- data/a.csv --
+a
+-- data/b.cbin --
+{}
+-- findings.txt --
+error[E7007]  call:1:1
+  data/b.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+1 error, 0 warnings in 1 package (…)

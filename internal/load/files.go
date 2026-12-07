@@ -73,7 +73,7 @@ func (l *Loader) dirFiles(c parsedCall, req Request, jsonOnly bool) []File {
 		return nil
 	}
 	if jsonOnly {
-		if ok, err := l.checkFormats(matches, forcedJSON, req); err != nil || !ok {
+		if ok, err := l.checkFormats(matches, forcedJSON, err, req); err != nil || !ok {
 			return nil
 		}
 	}

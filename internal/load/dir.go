@@ -23,10 +23,7 @@ func (l *Loader) dir(ctx context.Context, req Request, e *syntax.LoadExpr, t typ
 	if !ok {
 		return nil, false, unsupported(causeDirOption)
 	}
-	forcedJSON, err := dirForcedJSON(c)
-	if err != nil {
-		return nil, false, err
-	}
+	forcedJSON, formatErr := dirForcedJSON(c)
 	if !checkOptions(methodDir, c, types.FormatJSON, req) {
 		return nil, false, nil
 	}
@@ -37,7 +34,7 @@ func (l *Loader) dir(ctx context.Context, req Request, e *syntax.LoadExpr, t typ
 	if len(matches) == 0 {
 		req.report(diag.W7107.At(req.Span, c.path))
 	}
-	if ok, err := l.checkFormats(matches, forcedJSON, req); err != nil || !ok {
+	if ok, err := l.checkFormats(matches, forcedJSON, formatErr, req); err != nil || !ok {
 		return nil, false, err
 	}
 	files, readOK := l.readFiles(matches, c.at, req)
@@ -121,9 +118,12 @@ func causeOf(err error) diag.Kind {
 	}
 }
 
-// checkFormats refuses a csv or text match first, then binaryData or unknown, by the match's own extension (WIRE.md §6.2, §6.5); format: json skips the refusal and unknown, never binaryData.
-func (l *Loader) checkFormats(matches []matchFile, forcedJSON bool, req Request) (bool, error) {
-	if !forcedJSON {
+// checkFormats refuses a .cbin match first, whatever format: says, then a csv or text match and formatErr, then unknown, by the match's own extension (WIRE.md §6.2, §6.5); format: json skips the csv, text and unknown refusals, never binaryData.
+func (l *Loader) checkFormats(matches []matchFile, forcedJSON bool, formatErr error, req Request) (bool, error) {
+	if !hasBinary(matches) && formatErr != nil {
+		return false, formatErr
+	}
+	if !forcedJSON && !hasBinary(matches) {
 		for _, m := range matches {
 			if f := types.FormatOfPath(m.Display); f == types.FormatCSV || f == types.FormatText {
 				return false, unsupported(causeDirFileFormat)
@@ -135,6 +135,16 @@ func (l *Loader) checkFormats(matches []matchFile, forcedJSON bool, req Request)
 		ok = reportMatchFormat(m, forcedJSON, req) && ok
 	}
 	return ok, nil
+}
+
+// hasBinary is whether one of matches ends in .cbin (WIRE.md §6.2).
+func hasBinary(matches []matchFile) bool {
+	for _, m := range matches {
+		if types.IsBinaryDataPath(m.Display) {
+			return true
+		}
+	}
+	return false
 }
 
 // reportMatchFormat is false after m's E7007, binaryData before unknown (WIRE.md §6.2).
