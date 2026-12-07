@@ -1145,7 +1145,10 @@ any other type function is its expansion, like an alias (§13.1): `SK(k)` with `
 P(k) | "none"` is `P(*) | "none"`. A field whose declared type is such an application is required or
 optional by its own declaration, whatever its expansion: `w: PO(o)` with `type PO(k: K) = Int?` is a
 required field whose values include `none` (it must be written; DECISIONS 685), and `w: PO(o)?` is
-`T??`, `E3401`, as is an optional position applying a `match` function one of whose arms is optional.
+`T??`, `E3401`, as is an optional position applying a `match` function one of whose arms is optional
+(an arm counts as optional through the applications it makes): `none` would have two encodings (BINARY.md §8).
+The way out is a required position over arms that are all optional, `v: M(o) = none`. Such a position
+recovers as an error, so its reads add no finding (§1).
 A `DepUnion` supports only:
 
 - `==` and `!=` with the same `DepUnion` or with `none`, and flow narrowing on `!= none`;
