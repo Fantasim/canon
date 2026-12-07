@@ -2053,6 +2053,25 @@ func (p *Project) LockCheck(ctx context.Context, packages ...string) (*CheckResu
 - **B4.** `LockCheck` evaluates only stable collections and what they depend on (LCK-03).
 - **B5.** `Check` holds the errors of phases 1–2 of every loaded package and of project.canon, and the warnings `canon check` reports for the run's selectors (the selected packages', project.canon's and a selected orphan directory's) (R2: the inactive layers' warnings too, counted by `--max-warnings`; their errors stay out, DECISIONS 472), and the run's own findings no test captures: `E3102` for a repeated `@codes` code, `E6004` for a refused stable amendment, and `W7101` (EVALUATION.md §10.5), with their summary (ADR-0004, DECISIONS 449). `Expect` is "" for what stopped or broke the test: one finding, or a poisoned read (`Poisoned`, its causes in `Cause`). `W7101` is `canon check`'s: a header both runs read is counted by the prefixes `check` reads it with, so skips only a test's own `load.defines` prefix makes are not counted; a header only the tests read reports the tests' `W7101`. Past `MaxFindings` in a package, the static block keeps the first in F2 order of what each run kept, which can differ from the findings one run would keep; its counts are exact (F7).
 
+### 13.3 Decode
+
+```go
+func (p *Project) Decode(ctx context.Context, file string, o DecodeOptions) (*DecodeResult, error)
+type DecodeOptions struct { Packages []string } // selectors (R1); none = all
+type DecodeResult struct {
+    Check    *CheckResult // the check's findings, and E8154 when the file does not decode
+    File     string       // the file: a display path under the project or a root, else as given
+    Schema   string       // the file's schema identifier, "" when it has none
+    Package  string       // the matched value's package, "" when none
+    Value    string       // the matched value, "" when none
+    Document []byte       // the WIRE.md §8.2 document of the value; nil when Check has an error
+}
+```
+
+- **DC1.** `file` is a display path or an absolute path, read through `Options.FS`, its size taken first with `FS.Stat` (past 2^30 bytes it is `E8154` `length` and is not read); a file that cannot be read is a `*PathError` (wraps `ErrBadPath`). `Decode` writes nothing; it is a shared read (S8).
+- **DC2.** `Decode` behaves as CLI.md §3.20: the selection is checked as `Check` does, the candidates are the values an `emit bin` of the selection writes, and the file is checked as a generated Go or C++ reader checks it.
+- **DC3.** An `E8154` finding has no span; its `package` is the matched value's, empty before a match.
+
 ---
 
 ## 14. Formatting helpers

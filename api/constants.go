@@ -302,3 +302,6 @@ var (
 	pointerEscaper = strings.NewReplacer(pointerTilde, "~0", pointerSep, "~1")
 	lineEnd        = []byte("\n")
 )
+
+// opDecode keys a shared Decode (rule S8).
+const opDecode = "decode"
