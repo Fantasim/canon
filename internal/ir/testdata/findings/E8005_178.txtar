@@ -1,0 +1,41 @@
+CODEGEN.md §8.1, ADR-0028 §8 (IR-TSBIN): a data-mode TS plan reserves open<V>, the reader of a value's bytes, so a fn openSkills beside the value skills in a data emit is E8005, while the same names in a baked emit are accepted.
+-- a/a.canon --
+/// A.
+package a
+
+/// A skills record.
+record Skills {
+  /// Level.
+  level: Int
+}
+
+/// The skills.
+let skills: Skills = { level: 1 }
+
+/// A name that meets the reader of skills.
+export fn openSkills(x: Int) -> Int { return x }
+
+emit ts { out: "@features/a/a.ts", mode: data }
+emit json { out: "out/" }
+-- b/b.canon --
+/// B.
+package b
+
+/// A skills record.
+record Skills {
+  /// Level.
+  level: Int
+}
+
+/// The skills.
+let skills: Skills = { level: 1 }
+
+/// A name free of any reader in a baked emit.
+export fn openSkills(x: Int) -> Int { return x }
+
+emit ts { out: "@features/b/b.ts", mode: baked }
+-- findings.txt --
+error[E8005]  a/a.canon:14:11
+  ts: openSkills is generated for both a.skills and a.openSkills; rename one of them with @ts(name:)
+
+1 error, 0 warnings in 2 packages (…)

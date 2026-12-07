@@ -366,8 +366,8 @@ const (
 	goBinPrefix                                        = "bin"
 	goMembersPrefix                                    = "members"
 	goMinRowPrefix                                     = "binMinRow"
-	goOpenPrefix                                       = "Open"
-	goAllocSuffix                                      = "AllocPerByte"
+	goOpenPrefix, tsOpenPrefix                         = "Open", "open"
+	goAllocSuffix, tsAllocSuffix                       = "AllocPerByte", "AllocPerByte"
 	goJSONRowID, goJSONTable, goJSONMap, goJSONKeyPath = "jsonRowID", "jsonTable", "jsonMap", "jsonKeyPath"
 	goPublicDecode                                     = CppDecode // types mode's public Decode<T> (CODEGEN.md §5.13)
 	goTextFileSuffix                                   = "File"    // a @text fn's types-mode Decode<Fn>File (DECISIONS 340)

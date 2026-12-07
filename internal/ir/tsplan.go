@@ -325,7 +325,7 @@ func (pl *tsNamePlan) declareTableID(mod *nameScope, v *Value) {
 	}
 }
 
-// declareValue declares an emitted value: its accessor, or in data mode its schema and its decode and parse functions (CODEGEN.md §5.9).
+// declareValue declares an emitted value: its accessor, or in data mode its schema, its decode and parse functions, its open<V> reader and its <v>AllocPerByte bound (CODEGEN.md §5.9).
 func (pl *tsNamePlan) declareValue(mod *nameScope, v *Value) {
 	org, eff := pl.origin(v.Name), TSEffective(v.TS, v.Name)
 	if pl.e.Mode != ModeData {
@@ -335,6 +335,8 @@ func (pl *tsNamePlan) declareValue(mod *nameScope, v *Value) {
 	pl.declare(mod, eff+tsSchemaSuffix, org, v)
 	pl.declare(mod, tsDecodePrefix+UpperCamel(eff), org, v)
 	pl.declare(mod, tsParsePrefix+UpperCamel(eff), org, v)
+	pl.declare(mod, tsOpenPrefix+UpperCamel(eff), org, v) // ADR-0028 §8, IR-TSBIN: the reader of the value's bytes
+	pl.declare(mod, eff+tsAllocSuffix, org, v)            // the bound of what reading it allocates per byte
 }
 
 // declareFn declares a package-level fn: its function, a translated one's pure `$` function when a structured parameter sets it apart (CODEGEN.md §5.10; DECISIONS 524 (D-STRUCTPARAM)), and the table or frozen value it reads.
