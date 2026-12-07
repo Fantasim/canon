@@ -52,6 +52,7 @@ const (
 	ArgTypeValue
 	ArgTypeExpr
 	ArgTypeInt
+	ArgTypeUInt
 	ArgTypeRune
 	ArgTypePath
 	ArgTypeLoc
@@ -223,6 +224,7 @@ var argTypeNames = [...]string{
 	"Value",
 	"Expr",
 	"Int",
+	"UInt",
 	"Rune",
 	"Path",
 	"Loc",
@@ -2647,10 +2649,10 @@ var Registry = []Def{
 			{Name: "float", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}}, Template: "{file}: byte {offset}: a float is NaN, infinite or negative zero; rebuild or re-fetch the file"},
 			{Name: "utf8", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}}, Template: "{file}: byte {offset}: a string is not UTF-8; rebuild or re-fetch the file"},
 			{Name: "absentBit", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}}, Template: "{file}: byte {offset}: the value bit of an absent Bool is set; rebuild or re-fetch the file"},
-			{Name: "member", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "got", Type: ArgTypeInt}, {Name: "typ", Type: ArgTypeType}}, Template: "{file}: byte {offset}: ordinal {got} names no member of {typ}; rebuild or re-fetch the file"},
-			{Name: "case", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "got", Type: ArgTypeInt}, {Name: "typ", Type: ArgTypeType}}, Template: "{file}: byte {offset}: ordinal {got} names no case of {typ}; rebuild or re-fetch the file"},
-			{Name: "selector", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "got", Type: ArgTypeInt}, {Name: "typ", Type: ArgTypeType}}, Template: "{file}: byte {offset}: selector {got} names no literal of {typ}; rebuild or re-fetch the file"},
-			{Name: "arm", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "got", Type: ArgTypeInt}, {Name: "typ", Type: ArgTypeType}}, Template: "{file}: byte {offset}: ordinal {got} names no arm of {typ} that holds a value; rebuild or re-fetch the file"},
+			{Name: "member", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "got", Type: ArgTypeUInt}, {Name: "typ", Type: ArgTypeType}}, Template: "{file}: byte {offset}: ordinal {got} names no member of {typ}; rebuild or re-fetch the file"},
+			{Name: "case", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "got", Type: ArgTypeUInt}, {Name: "typ", Type: ArgTypeType}}, Template: "{file}: byte {offset}: ordinal {got} names no case of {typ}; rebuild or re-fetch the file"},
+			{Name: "selector", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "got", Type: ArgTypeUInt}, {Name: "typ", Type: ArgTypeType}}, Template: "{file}: byte {offset}: selector {got} names no literal of {typ}; rebuild or re-fetch the file"},
+			{Name: "arm", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "got", Type: ArgTypeUInt}, {Name: "typ", Type: ArgTypeType}}, Template: "{file}: byte {offset}: ordinal {got} names no arm of {typ} that holds a value; rebuild or re-fetch the file"},
 			{Name: "literal", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "typ", Type: ArgTypeType}}, Template: "{file}: byte {offset}: a {typ} value equal to one of its literals is written as its base; rebuild or re-fetch the file"},
 			{Name: "bitsMask", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}}, Template: "{file}: byte {offset}: a bits mask holds a bit no member's code holds, or is past 2^63 - 1; rebuild or re-fetch the file"},
 			{Name: "count", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}}, Template: "{file}: byte {offset}: a count past 16777215 or the bytes left in its row; rebuild or re-fetch the file"},
@@ -8459,22 +8461,22 @@ func (codeE8154) AtAbsentBit(span source.Span, file string, offset int64) *Build
 }
 
 // AtMember reports: {file}: byte {offset}: ordinal {got} names no member of {typ}; rebuild or re-fetch the file
-func (codeE8154) AtMember(span source.Span, file string, offset int64, got int64, typ TypeArg) *Builder {
+func (codeE8154) AtMember(span source.Span, file string, offset int64, got uint64, typ TypeArg) *Builder {
 	return newBuilder(&Registry[297], 38, span, file, offset, got, typ)
 }
 
 // AtCase reports: {file}: byte {offset}: ordinal {got} names no case of {typ}; rebuild or re-fetch the file
-func (codeE8154) AtCase(span source.Span, file string, offset int64, got int64, typ TypeArg) *Builder {
+func (codeE8154) AtCase(span source.Span, file string, offset int64, got uint64, typ TypeArg) *Builder {
 	return newBuilder(&Registry[297], 39, span, file, offset, got, typ)
 }
 
 // AtSelector reports: {file}: byte {offset}: selector {got} names no literal of {typ}; rebuild or re-fetch the file
-func (codeE8154) AtSelector(span source.Span, file string, offset int64, got int64, typ TypeArg) *Builder {
+func (codeE8154) AtSelector(span source.Span, file string, offset int64, got uint64, typ TypeArg) *Builder {
 	return newBuilder(&Registry[297], 40, span, file, offset, got, typ)
 }
 
 // AtArm reports: {file}: byte {offset}: ordinal {got} names no arm of {typ} that holds a value; rebuild or re-fetch the file
-func (codeE8154) AtArm(span source.Span, file string, offset int64, got int64, typ TypeArg) *Builder {
+func (codeE8154) AtArm(span source.Span, file string, offset int64, got uint64, typ TypeArg) *Builder {
 	return newBuilder(&Registry[297], 41, span, file, offset, got, typ)
 }
 
@@ -8784,22 +8786,22 @@ func (codeE8154) TextAbsentBit(file string, offset int64) string {
 }
 
 // TextMember renders: {file}: byte {offset}: ordinal {got} names no member of {typ}; rebuild or re-fetch the file
-func (codeE8154) TextMember(file string, offset int64, got int64, typ TypeArg) string {
+func (codeE8154) TextMember(file string, offset int64, got uint64, typ TypeArg) string {
 	return renderText(&Registry[297], 38, file, offset, got, typ)
 }
 
 // TextCase renders: {file}: byte {offset}: ordinal {got} names no case of {typ}; rebuild or re-fetch the file
-func (codeE8154) TextCase(file string, offset int64, got int64, typ TypeArg) string {
+func (codeE8154) TextCase(file string, offset int64, got uint64, typ TypeArg) string {
 	return renderText(&Registry[297], 39, file, offset, got, typ)
 }
 
 // TextSelector renders: {file}: byte {offset}: selector {got} names no literal of {typ}; rebuild or re-fetch the file
-func (codeE8154) TextSelector(file string, offset int64, got int64, typ TypeArg) string {
+func (codeE8154) TextSelector(file string, offset int64, got uint64, typ TypeArg) string {
 	return renderText(&Registry[297], 40, file, offset, got, typ)
 }
 
 // TextArm renders: {file}: byte {offset}: ordinal {got} names no arm of {typ} that holds a value; rebuild or re-fetch the file
-func (codeE8154) TextArm(file string, offset int64, got int64, typ TypeArg) string {
+func (codeE8154) TextArm(file string, offset int64, got uint64, typ TypeArg) string {
 	return renderText(&Registry[297], 41, file, offset, got, typ)
 }
 

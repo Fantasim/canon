@@ -42,6 +42,18 @@ func TestParseAcceptsTheCatalogue(t *testing.T) {
 	}
 }
 
+// ERRORS.md §1.3: the UInt argument type is a uint64 and the ordinal variants of E8154 take it.
+func TestParseAcceptsUInt(t *testing.T) {
+	doc, plan := readSpec(t)
+	c, err := Parse([]byte(doc), plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(c.ArgTypes, ArgType{Name: "UInt", GoType: "uint64"}) {
+		t.Errorf("no UInt:uint64 among %v", c.ArgTypes)
+	}
+}
+
 // ERRORS.md §2.1: each refusal of the generator, provoked by one edit of the catalogue.
 func TestParseRefuses(t *testing.T) {
 	tests := []struct {
@@ -67,6 +79,8 @@ func TestParseRefuses(t *testing.T) {
 		{"reserved argument name", "| pkg:Name | `studio package \"{pkg}\"", "| type:Name | `studio package \"{type}\"", errArgs, false},
 		{"span argument name", "| pkg:Name | `studio package \"{pkg}\"", "| span:Name | `studio package \"{span}\"", errArgs, false},
 		{"unknown argument type", "| pkg:Name |", "| pkg:Nme |", errArgs, false},
+		{"unsigned argument type misspelt", "got:UInt, typ:Type | `{file}: byte {offset}: ordinal {got} names no member", "got:UIn, typ:Type | `{file}: byte {offset}: ordinal {got} names no member", errArgs, false},
+		{"unsigned argument type removed", "| `UInt` | `uint64` |", "| `UIntx` | `uint64` |", errArgs, false},
 		{"argument without type", "| pkg:Name |", "| pkg |", errArgs, false},
 		{"undeclared placeholder", `"{pkg}" does not exist`, `"{pkgs}" does not exist`, errTemplate, false},
 		{"unused argument", "| pkg:Name |", "| pkg:Name, other:Name |", errTemplate, false},

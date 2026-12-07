@@ -17,6 +17,7 @@ var variantArgSamples = map[ArgType]any{
 	ArgTypePath: samplePath,
 	ArgTypeText: sampleText,
 	ArgTypeInt:  sampleInt,
+	ArgTypeUInt: sampleUInt,
 	ArgTypeType: sampleType,
 	ArgTypeKind: KindBinDirectory,
 }

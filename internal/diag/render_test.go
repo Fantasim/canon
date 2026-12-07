@@ -21,7 +21,7 @@ var sampleFiles = MemFiles{
 var samples = map[ArgType]any{
 	ArgTypeName: sampleName, ArgTypeNames: sampleNames, ArgTypeChain: sampleChain,
 	ArgTypeType: sampleType, ArgTypeTypes: sampleTypes, ArgTypeValue: sampleValue,
-	ArgTypeExpr: sampleExpr, ArgTypeInt: sampleInt, ArgTypeRune: sampleRune,
+	ArgTypeExpr: sampleExpr, ArgTypeInt: sampleInt, ArgTypeUInt: sampleUInt, ArgTypeRune: sampleRune,
 	ArgTypePath: samplePath, ArgTypeLoc: sampleLoc, ArgTypePointer: samplePointer,
 	ArgTypeKind: KindEnumMember, ArgTypeText: sampleText, ArgTypeMessage: sampleMessage,
 }
@@ -122,6 +122,9 @@ func TestTemplateAndArguments(t *testing.T) {
 		{r.arg(ArgTypeLoc, sampleLoc), "@resource/Server/System/farm_config.json:1"},
 		{r.arg(ArgTypeChain, sampleChain), "a -> b -> a"},
 		{r.arg(ArgTypeInt, int64(-42)), "-42"},
+		{r.arg(ArgTypeUInt, uint64(0)), "0"},
+		{r.arg(ArgTypeUInt, uint64(1)<<63), "9223372036854775808"},
+		{r.arg(ArgTypeUInt, ^uint64(0)), "18446744073709551615"},
 		{r.arg(ArgTypePointer, "/modelTypes/3"), "#/modelTypes/3"},
 		{r.arg(ArgTypePointer, ""), "#"},
 		{r.arg(ArgTypePointer, "/a b/%/é/~1"), "#/a%20b/%25/%C3%A9/~1"},

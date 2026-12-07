@@ -88,6 +88,7 @@ The rendered message is `Finding.Message` (API.md §4.1); the path prefix, the l
 | `Value` | `diag.ValueArg` | the canonical text form (STDLIB.md §9): strings quoted, durations as `1m30s`; a literal prints its value's canonical text, never its spelling (`1_000` is `1000`, `0xFF` is `255`), in full; only a float literal no binary64 holds prints as written, with its value's sign (DECISIONS 585); a key (a collection key, a ref's target, an amend segment or selector written as a word) prints by its key type: a `String` key or a table key quoted, an enum key as its member name, an integer as its decimal, whose ref chain is followed to its leaf key (TYPES.md §9.1, DECISIONS 31, 456); a key inside a value path (`entry {table}.{key}`) or inside source text a message suggests (`retired {key} {{ … }}`) is a `Name`, written as source |
 | `Expr` | `source.Span` | the source text of the span, each run of whitespace (line breaks included) replaced by one space |
 | `Int` | `int64` | decimal, `-` for a negative number, no separators |
+| `UInt` | `uint64` | decimal, no separators, up to 2^64 − 1 (an unsigned number read from a file: BINARY.md §6.5) |
 | `Rune` | `rune` | `U+` and at least four upper-case hexadecimal digits (`U+001F`) |
 | `Path` | `string` | a display path (API.md §1.3): `@root/…` or project-relative; a directory outside the project and every root is written absolute, `/`-separated |
 | `Loc` | `source.Span` | `<display path>:<line>` of the span's start (the form of API.md F12) |
@@ -1563,10 +1564,10 @@ Owner: CODEGEN.md, WIRE.md.
 | E8154 | float | file:Path, offset:Int | `{file}: byte {offset}: a float is NaN, infinite or negative zero; rebuild or re-fetch the file` |
 | E8154 | utf8 | file:Path, offset:Int | `{file}: byte {offset}: a string is not UTF-8; rebuild or re-fetch the file` |
 | E8154 | absentBit | file:Path, offset:Int | `{file}: byte {offset}: the value bit of an absent Bool is set; rebuild or re-fetch the file` |
-| E8154 | member | file:Path, offset:Int, got:Int, typ:Type | `{file}: byte {offset}: ordinal {got} names no member of {typ}; rebuild or re-fetch the file` |
-| E8154 | case | file:Path, offset:Int, got:Int, typ:Type | `{file}: byte {offset}: ordinal {got} names no case of {typ}; rebuild or re-fetch the file` |
-| E8154 | selector | file:Path, offset:Int, got:Int, typ:Type | `{file}: byte {offset}: selector {got} names no literal of {typ}; rebuild or re-fetch the file` |
-| E8154 | arm | file:Path, offset:Int, got:Int, typ:Type | `{file}: byte {offset}: ordinal {got} names no arm of {typ} that holds a value; rebuild or re-fetch the file` |
+| E8154 | member | file:Path, offset:Int, got:UInt, typ:Type | `{file}: byte {offset}: ordinal {got} names no member of {typ}; rebuild or re-fetch the file` |
+| E8154 | case | file:Path, offset:Int, got:UInt, typ:Type | `{file}: byte {offset}: ordinal {got} names no case of {typ}; rebuild or re-fetch the file` |
+| E8154 | selector | file:Path, offset:Int, got:UInt, typ:Type | `{file}: byte {offset}: selector {got} names no literal of {typ}; rebuild or re-fetch the file` |
+| E8154 | arm | file:Path, offset:Int, got:UInt, typ:Type | `{file}: byte {offset}: ordinal {got} names no arm of {typ} that holds a value; rebuild or re-fetch the file` |
 | E8154 | literal | file:Path, offset:Int, typ:Type | `{file}: byte {offset}: a {typ} value equal to one of its literals is written as its base; rebuild or re-fetch the file` |
 | E8154 | bitsMask | file:Path, offset:Int | `{file}: byte {offset}: a bits mask holds a bit no member's code holds, or is past 2^63 - 1; rebuild or re-fetch the file` |
 | E8154 | count | file:Path, offset:Int | `{file}: byte {offset}: a count past 16777215 or the bytes left in its row; rebuild or re-fetch the file` |

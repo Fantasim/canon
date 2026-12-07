@@ -139,8 +139,8 @@ func (d *decoder) enum(t *ir.TypeRef) (Node, error) {
 func (d *decoder) ordinal(count int, variant string, t *ir.TypeRef) (int64, int, error) {
 	u, at, err := d.cur.uvarint()
 	n := toInt64(u)
-	if err == nil && n >= int64(count) {
-		err = refuseAt(variant, int64(at), n, typeText(typeName(t)))
+	if err == nil && (u > math.MaxInt64 || n >= int64(count)) {
+		err = refuseAt(variant, int64(at), u, typeText(typeName(t)))
 	}
 	return n, at, err
 }

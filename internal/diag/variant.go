@@ -47,6 +47,7 @@ var argFits = [...]func(any) bool{
 	ArgTypeValue:   holds[ValueArg],
 	ArgTypeExpr:    holds[source.Span],
 	ArgTypeInt:     holds[int64],
+	ArgTypeUInt:    holds[uint64],
 	ArgTypeRune:    holds[rune],
 	ArgTypePath:    holds[string],
 	ArgTypeLoc:     holds[source.Span],

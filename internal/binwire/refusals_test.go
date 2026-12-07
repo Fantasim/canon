@@ -2,6 +2,7 @@ package binwire_test
 
 import (
 	"errors"
+	"math"
 	"slices"
 	"testing"
 
@@ -155,6 +156,9 @@ var refusalCases = []refusalCase{
 		variant: "absentBit", offset: 0x44, text: func(f string) string { return e.TextAbsentBit(f, 0x44) }},
 	{name: "an ordinal at the member count", sample: "vec.scalars", item: 9, mutate: editRow(at(33, 3)),
 		variant: "member", offset: 0x65, text: func(f string) string { return e.TextMember(f, 0x65, 3, typ("vec.Element")) }},
+	{name: "an ordinal of 2^64-1", sample: "vec.scalars", item: 9,
+		mutate: editRow(spliced(33, 1, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01)), variant: "member",
+		offset: 0x65, text: func(f string) string { return e.TextMember(f, 0x65, math.MaxUint64, typ("vec.Element")) }},
 	{name: "a case at the case count", sample: "vec.drop", item: 9, mutate: editRow(at(1, 3)), variant: "case",
 		offset: 0x45, text: func(f string) string { return e.TextCase(f, 0x45, 3, typ("vec.Reward")) }},
 	{name: "a selector past the literals", sample: "vec.misc", item: 9, mutate: editRow(at(12, 2)),

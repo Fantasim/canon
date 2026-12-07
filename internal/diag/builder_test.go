@@ -26,6 +26,7 @@ var (
 	sampleValue   ValueArg = sampleValueArg(`"II_SYS_SYS_SCR_FARM3"`)
 	sampleExpr             = source.Span{File: 1, Start: 10, End: 14}
 	sampleInt     int64    = -42
+	sampleUInt    uint64   = 1<<64 - 1
 	sampleRune             = '\x1f'
 	samplePath             = "@resource/Server/Item/propItem.json"
 	sampleLoc              = source.Span{File: 2, Start: 0, End: 1}
@@ -44,6 +45,7 @@ var goTypes = map[ArgType]reflect.Type{
 	ArgTypeValue:   reflect.TypeFor[sampleValueArg](),
 	ArgTypeExpr:    reflect.TypeFor[source.Span](),
 	ArgTypeInt:     reflect.TypeFor[int64](),
+	ArgTypeUInt:    reflect.TypeFor[uint64](),
 	ArgTypeRune:    reflect.TypeFor[rune](),
 	ArgTypePath:    reflect.TypeFor[string](),
 	ArgTypeLoc:     reflect.TypeFor[source.Span](),

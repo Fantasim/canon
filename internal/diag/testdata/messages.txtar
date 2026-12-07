@@ -615,10 +615,10 @@ E8154 boolByte: @resource/Server/Item/propItem.json: byte -42: a Bool or presenc
 E8154 float: @resource/Server/Item/propItem.json: byte -42: a float is NaN, infinite or negative zero; rebuild or re-fetch the file
 E8154 utf8: @resource/Server/Item/propItem.json: byte -42: a string is not UTF-8; rebuild or re-fetch the file
 E8154 absentBit: @resource/Server/Item/propItem.json: byte -42: the value bit of an absent Bool is set; rebuild or re-fetch the file
-E8154 member: @resource/Server/Item/propItem.json: byte -42: ordinal -42 names no member of Int; rebuild or re-fetch the file
-E8154 case: @resource/Server/Item/propItem.json: byte -42: ordinal -42 names no case of Int; rebuild or re-fetch the file
-E8154 selector: @resource/Server/Item/propItem.json: byte -42: selector -42 names no literal of Int; rebuild or re-fetch the file
-E8154 arm: @resource/Server/Item/propItem.json: byte -42: ordinal -42 names no arm of Int that holds a value; rebuild or re-fetch the file
+E8154 member: @resource/Server/Item/propItem.json: byte -42: ordinal 18446744073709551615 names no member of Int; rebuild or re-fetch the file
+E8154 case: @resource/Server/Item/propItem.json: byte -42: ordinal 18446744073709551615 names no case of Int; rebuild or re-fetch the file
+E8154 selector: @resource/Server/Item/propItem.json: byte -42: selector 18446744073709551615 names no literal of Int; rebuild or re-fetch the file
+E8154 arm: @resource/Server/Item/propItem.json: byte -42: ordinal 18446744073709551615 names no arm of Int that holds a value; rebuild or re-fetch the file
 E8154 literal: @resource/Server/Item/propItem.json: byte -42: a Int value equal to one of its literals is written as its base; rebuild or re-fetch the file
 E8154 bitsMask: @resource/Server/Item/propItem.json: byte -42: a bits mask holds a bit no member's code holds, or is past 2^63 - 1; rebuild or re-fetch the file
 E8154 count: @resource/Server/Item/propItem.json: byte -42: a count past 16777215 or the bytes left in its row; rebuild or re-fetch the file

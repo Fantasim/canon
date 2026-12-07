@@ -91,6 +91,9 @@ func (r renderer) arg(t ArgType, a any) string {
 	case ArgTypeInt:
 		n, _ := a.(int64)
 		return strconv.FormatInt(n, decimalBase)
+	case ArgTypeUInt:
+		n, _ := a.(uint64)
+		return strconv.FormatUint(n, decimalBase)
 	case ArgTypeRune:
 		c, _ := a.(rune)
 		return runeText(c)

@@ -45,7 +45,7 @@ func detachedArg(t ArgType, a any) any {
 		if m, ok := a.(Message); ok && m.finding != nil {
 			return Message{finding: m.finding.Detached()}
 		}
-	case ArgTypeName, ArgTypeNames, ArgTypeChain, ArgTypeExpr, ArgTypeInt, ArgTypeRune, ArgTypePath,
+	case ArgTypeName, ArgTypeNames, ArgTypeChain, ArgTypeExpr, ArgTypeInt, ArgTypeUInt, ArgTypeRune, ArgTypePath,
 		ArgTypeLoc, ArgTypePointer, ArgTypeKind, ArgTypeText: // data already: strings, numbers, spans
 	}
 	return a

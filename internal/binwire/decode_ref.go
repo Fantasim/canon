@@ -175,7 +175,7 @@ func (d *decoder) dependent(t *ir.TypeRef) (Node, error) {
 	u, at, err := d.cur.uvarint()
 	m := toInt64(u)
 	if err == nil && (m >= int64(len(dep.ByMember)) || dep.ByMember[m] < 0 || dep.ByMember[m] >= len(dep.Branches)) {
-		err = refuseAt(vArm, int64(at), m, typeText(typeName(t)))
+		err = refuseAt(vArm, int64(at), u, typeText(typeName(t)))
 	}
 	d.noteItem(at, lsTag, m)
 	if err != nil {
