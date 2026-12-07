@@ -1287,7 +1287,7 @@ the `Undo`. A coverage test lists the rule ids found in API.md and fails when on
 Native Go fuzz targets, run 10 minutes nightly each: the lexer and parser (no panic; every error
 has a span), `Format` idempotence, `FormatJSONSource` idempotence, wire round trip
 (`decode(encode(v)) == v`, the `@text` JSON form of WIRE.md §8.5 included, DECISIONS 308), path
-`Parse`/`String` round trip, and edit invariants (API.md M6).
+`Parse`/`String` round trip, edit invariants (API.md M6), and the binary reference decoder (`FuzzBinDecode`: arbitrary bytes give a verdict, never a panic, and an accepted file re-encodes to its bytes from the value its decoding rebuilds; `FuzzBinMutate`: the same over structure-aware mutants with checksums recomputed; `FuzzBinRoundTrip`: an accepted file's JSON document is built, deterministic, and carries the value's `$schema`).
 The edit fuzz (`make fuzz-edit`) fails when it never leaves its baseline or falls under its
 throughput floor (§7.6): a fuzz run that does not fuzz is not a pass. The C++ reader's coverage-guided fuzz (`make fuzz-reader`) drives TestReaderMatchesV020's differential driver (v0.2.0's reader against this compiler's) with clang's libFuzzer under AddressSanitizer and UndefinedBehaviorSanitizer; it fails on a difference, a sanitizer report (in either reader), or a run that never leaves its seeds' coverage or falls under its execution floor, and it requires clang's libFuzzer: where a piece is missing the target fails, while the bare test skips. The other targets have no
 such judge yet (DECISIONS 261).
