@@ -511,7 +511,7 @@ on its kind-enum member (§5.5). Undocumented items get no comment (the build wa
   in the order the IR's foreign uses list them, then in the order first needed).
 - **C++ declares before use**, so a header refines that order: (1) constants, then the schema
   constants (T2); (2) enums, as above, each closed `@codes` enum followed by its `namespace detail {
-  … <E>Ordinal }` block (§5.2: first the strategy tables §5.3's "From a code to a position"
+  … <E>Ordinal }` block (§5.2: first the strategy tables §5.2's "From a code to a position"
   chooses, `k<E>CodeSlots` for direct, `k<E>Codes` and `k<E>CodeOrdinals` for search, none for offset, then
   `<E>OrdinalOfCode` and `<E>Ordinal`), and each closed coded id's enum and block (§5.3) after the dependent types'
   branch enums; (3) a forward declaration `class <T>;` of every class of
