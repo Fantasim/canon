@@ -1,0 +1,29 @@
+DECISIONS 305, 658: the ids of a coded table whose entries a load gives take no @cpp(defines:) (E8012 definesLoaded), so a header defining one is no W0008: the advice would be a false way out.
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- m/m.canon --
+package m
+
+/// A status.
+record Status {
+  /// Its code.
+  code: Int @stable
+}
+
+/// The statuses, loaded.
+let statuses: stable table Status = load("statuses.json")
+
+/// The header.
+@text("ids.h")
+export fn header() -> String {
+  return "#define ST_OPEN 1\n"
+}
+
+emit cpp { out: "out/cpp", namespace: "Game", mode: types }
+emit text { out: "out/text" }
+-- m/statuses.json --
+{ "ST_OPEN": { "code": 1 } }
+-- findings.txt --
+0 errors, 0 warnings in 1 package (…)

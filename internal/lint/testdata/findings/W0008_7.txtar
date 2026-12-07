@@ -1,0 +1,31 @@
+DECISIONS 658: a coded stable table that @cpp(defines:) guards has its id members covered, so a header defining them is not reported.
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- m/m.canon --
+package m
+
+/// A status.
+record Status {
+  /// Its code.
+  code: Int @stable
+}
+
+/// The statuses.
+@cpp(defines: "ST_")
+let statuses: stable table Status = {
+  ST_OPEN { code: 1 }
+  ST_DONE { code: 2 }
+}
+
+/// The header.
+@text("ids.h")
+export fn header() -> String {
+  return "#define ST_OPEN 1\n#define ST_DONE 2\n"
+}
+
+emit cpp { out: "out/cpp", namespace: "Game", mode: types }
+emit text { out: "out/text" }
+-- findings.txt --
+0 errors, 0 warnings in 1 package (…)

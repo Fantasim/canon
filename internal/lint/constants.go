@@ -76,3 +76,12 @@ const (
 const prefixEnd = '_'
 
 var headerExts = []string{".h", ".hh", ".hpp", ".hxx"}
+
+// declKind is what a W0008 clash's declaration is: an enum, a constant, or the let of a coded table whose ids the names are.
+type declKind int
+
+const (
+	kindEnum declKind = iota
+	kindConst
+	kindTable
+)

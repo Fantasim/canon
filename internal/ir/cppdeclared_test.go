@@ -86,3 +86,50 @@ func TestCppDeclaredNames(t *testing.T) {
 		})
 	}
 }
+
+// codedTableSrc is a package with a coded stable table and a table of no code.
+const codedTableSrc = `package a
+
+/// A status.
+record Status {
+  /// Its code.
+  code: Int @stable
+}
+
+/// A plain row.
+record Plain {
+  /// Its size.
+  size: Int
+}
+
+/// The statuses.
+let statuses: stable table Status = {
+  open { code: 1 }
+  done { code: 2 }
+}
+
+/// The plain rows.
+let plains: table Plain = {
+  one { size: 1 }
+}
+
+` + definesEmit
+
+// CODEGEN.md 5.3, 7.9: CppDeclaredNames lists the id members of a coded stable table, named for its let, and none of a table of no code.
+func TestCppDeclaredNamesCodedTable(t *testing.T) {
+	w := newWorld(t)
+	w.add(t, "a/a.canon", []byte(codedTableSrc))
+	w.add(t, "a.statuses.json", []byte(`{ "open": { "code": 1 }, "done": { "code": 2 } }`))
+	w.add(t, "a.plains.json", []byte(`{ "one": { "size": 1 } }`))
+	pkgs := w.build(t)
+	var got []string
+	for _, d := range ir.CppDeclaredNames(pkgs[0]) {
+		if d.Table == nil || d.Table.Name != "statuses" {
+			t.Errorf("%s: %+v is no id of statuses", d.Name, d)
+		}
+		got = append(got, d.Name)
+	}
+	if want := []string{"done", "open"}; !slices.Equal(got, want) {
+		t.Errorf("declared %v, want %v", got, want)
+	}
+}

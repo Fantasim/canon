@@ -19,7 +19,7 @@ import (
 // clash is the names of one enum or constant that a header #defines and no guard covers.
 type clash struct {
 	decl  string
-	enum  bool
+	kind  declKind
 	names []string
 	files []string
 }
@@ -66,23 +66,26 @@ func defineOrRename(span source.Span, t types.Type, c *clash) *diag.Builder {
 
 // clashOf is the clash d belongs to in clashes, which gains one for a declaration not yet there.
 func clashOf(clashes *[]*clash, d ir.CppDeclared) *clash {
-	decl, isEnum := declOf(d)
+	decl, kind := declOf(d)
 	for _, c := range *clashes {
-		if c.decl == decl && c.enum == isEnum {
+		if c.decl == decl && c.kind == kind {
 			return c
 		}
 	}
-	c := &clash{decl: decl, enum: isEnum}
+	c := &clash{decl: decl, kind: kind}
 	*clashes = append(*clashes, c)
 	return c
 }
 
-// declOf is the name of the enum or constant d is declared for, and whether it is an enum.
-func declOf(d ir.CppDeclared) (string, bool) {
-	if d.Enum != nil {
-		return d.Enum.Name, true
+// declOf is the name of the enum, constant or coded table let d is declared for, and which of them it is.
+func declOf(d ir.CppDeclared) (string, declKind) {
+	switch {
+	case d.Enum != nil:
+		return d.Enum.Name, kindEnum
+	case d.Table != nil:
+		return d.Table.Name, kindTable
 	}
-	return d.Const.Name, false
+	return d.Const.Name, kindConst
 }
 
 // guardPrefix is the `@cpp(defines:)` prefix that guards names: their longest common prefix cut after its last underscore.
@@ -96,15 +99,15 @@ func guardPrefix(names []string) string {
 	return prefix[:strings.LastIndexByte(prefix, prefixEnd)+1]
 }
 
-// declSpan is the span of the name of the sound enum or constant c is the clash of in pkg, and its type.
+// declSpan is the span of the name of the sound enum, constant or let c is the clash of in pkg, and its type.
 func (p *pass) declSpan(pkg *check.Package, c *clash) (source.Span, types.Type, bool) {
 	for _, f := range sources(pkg) {
 		for _, d := range f.Decls {
-			name := declName(d, c.enum)
+			name := declName(d, c.kind)
 			if name == nil || name.Name != c.decl {
 				continue
 			}
-			if t := p.declared(name); t != nil {
+			if t := p.declared(name); t != nil && !loadedTable(d, c.kind) {
 				return f.Span(name), t, true
 			}
 		}
@@ -112,19 +115,36 @@ func (p *pass) declSpan(pkg *check.Package, c *clash) (source.Span, types.Type, 
 	return source.Span{}, nil, false
 }
 
-// declName is the name of d when it is an enum, or a constant when enum is false, else nil.
-func declName(d syntax.Decl, enum bool) *syntax.Ident {
+// declName is the name of d when it is the declaration of kind, an enum, a constant or a let, else nil.
+func declName(d syntax.Decl, kind declKind) *syntax.Ident {
 	switch d := d.(type) {
 	case *syntax.EnumDecl:
-		if enum {
+		if kind == kindEnum {
 			return d.Name
 		}
 	case *syntax.ConstDecl:
-		if !enum {
+		if kind == kindConst {
+			return d.Name
+		}
+	case *syntax.LetDecl:
+		if kind == kindTable {
 			return d.Name
 		}
 	}
 	return nil
+}
+
+// loadedTable reports d a let whose entries are not written in Canon (E8012 `definesLoaded`'s reading): `@cpp(defines:)` is refused there, so the ids are no W0008 (DECISIONS 305).
+func loadedTable(d syntax.Decl, kind declKind) bool {
+	let, ok := d.(*syntax.LetDecl)
+	if !ok || kind != kindTable {
+		return false
+	}
+	lit, isLit := let.Value.(*syntax.BraceLit)
+	return !isLit || len(lit.Clauses) > 0 || slices.ContainsFunc(lit.Items, func(it syntax.BraceItem) bool {
+		e, isEntry := it.(*syntax.EntryItem)
+		return !isEntry || e.Key == nil
+	})
 }
 
 // irOf is the IR of the package named name, nil when the analysis built none.
