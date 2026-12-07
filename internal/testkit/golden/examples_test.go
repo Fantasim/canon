@@ -129,6 +129,7 @@ func runExample(t *testing.T, root, name, expected string) {
 	checkNothingUnlisted(t, res, listed)
 	checkNothingUnwritten(t, res, listed)
 	checkViewGoldens(t, expected, res)
+	compareDumps(t, expected, proj, selectors)
 }
 
 // openExamples copies root (examples/) into a temporary project and opens it with the read roots
