@@ -10,6 +10,8 @@ import (
 	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
 )
 
 // keyDepthValues are mem's values reading a dependent map's key by its depth (TYPES.md §11.5, DECISIONS 682): the outer key, the inner, the outer down a path (`U(o.x)`), the outermost and the middle of three, a shadowing binder; each writes arm 0 (a Bool), then arm 1 (the String "zz", the row's last bytes), where the key at any other depth selects the other arm.
@@ -89,4 +91,67 @@ func TestNestedBinder(t *testing.T) {
 	if err := binwire.Limits(p, v); err != nil {
 		t.Errorf("Limits: %v", err)
 	}
+}
+
+// TYPES.md §11.5, §11.1, FINGERPRINT.md §4.4: a key source reads only the keys of the dependent maps between it and its record or arm: MemberIn of kouter's inner value with no key or one key in scope is ErrInternal (key(1) out of range), with both keys member 0; a record field or a dependent arm reading a key of a map outside it is refused by Limits and DumpValue, never resolved to that outer key.
+func TestKeyScope(t *testing.T) {
+	pkgs := analyze(t, membersDir, nil)
+	p, kv := valueIn(t, pkgs, membersPkg, "kouter")
+	outer := kv.V.(*value.Map)
+	inner := outer.Vals[0].(*value.Map)
+	dep := kv.Type.Elem.Elem
+	for n, keys := range [][]value.Value{nil, {inner.Keys[0]}} {
+		if _, err := binwire.MemberIn(p, binwire.MemberScope{Keys: keys}, dep, inner.Vals[0]); !errors.Is(err, binwire.ErrInternal) {
+			t.Errorf("%d keys in scope: %v, want ErrInternal", n, err)
+		}
+	}
+	if m, err := binwire.MemberIn(p, binwire.MemberScope{Keys: []value.Value{outer.Keys[0], inner.Keys[0]}}, dep, inner.Vals[0]); err != nil || m != 0 {
+		t.Errorf("both keys in scope: member %d (%v), want 0", m, err)
+	}
+	_, bk := valueIn(t, pkgs, membersPkg, "bykey")
+	cases := []struct {
+		name string
+		t    *ir.TypeRef
+		v    value.Value
+	}{
+		{"record", recordReadingKey(bk.Type.Named.(*ir.Record).Fields[1].Type), bk.V.(*value.Record).Fields[1]},
+		{"arm", armReadingOuterKey(kv.Type), kv.V},
+	}
+	methods, _ := ir.DataMethods(p)
+	for _, c := range cases {
+		w := *kv
+		w.Type, w.V = *c.t, c.v
+		if err := binwire.Limits(p, &w); !errors.Is(err, binwire.ErrInternal) {
+			t.Errorf("%s reading an outer key: Limits %v, want ErrInternal", c.name, err)
+		}
+		if got := binwire.DumpValue(p, &w.Type, w.V, methods); got != "" {
+			t.Errorf("%s reading an outer key: DumpValue %q, want \"\"", c.name, got)
+		}
+	}
+}
+
+// recordReadingKey is bykey.targets' type `{e in evs: Target(e)}` with Target's field reading key(0)["shape"], a key of no map inside Target.
+func recordReadingKey(m ir.TypeRef) *ir.TypeRef {
+	elem := *m.Elem
+	rec := *elem.Named.(*ir.Record)
+	f := *rec.Fields[0]
+	f.Type.Args = []*ir.Source{{From: types.ArgKey, WirePath: []string{"shape"}}}
+	rec.Fields = []*ir.Field{&f}
+	elem.Named = &rec
+	m.Elem = &elem
+	return &m
+}
+
+// armReadingOuterKey is kouter's type with W's text arm itself W(key(1)), a key of a map outside the arm.
+func armReadingOuterKey(m ir.TypeRef) *ir.TypeRef {
+	in := *m.Elem
+	app := *in.Elem
+	w := *app.Named.(*ir.Dependent)
+	text := *w.Branches[1]
+	text.Type = ir.TypeRef{Kind: types.TypeApp, Named: app.Named, Args: app.Args}
+	w.Branches = []*ir.Branch{w.Branches[0], &text}
+	app.Named = &w
+	in.Elem = &app
+	m.Elem = &in
+	return &m
 }
