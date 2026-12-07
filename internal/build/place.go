@@ -10,10 +10,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/jsonsrc"
 	"github.com/fantasim/canonlang/internal/project"
+	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/wire"
 )
 
@@ -119,6 +121,9 @@ func marked(o Output, content []byte) bool {
 		return jsonMarked(content, viewMarker)
 	case path.Ext(o.Abs) == ir.JSONExt:
 		return jsonMarked(content, wire.SchemaPattern)
+	case path.Ext(o.Abs) == types.BinaryDataExt:
+		_, ok := binwire.Marker(content)
+		return ok
 	}
 	return firstLineMatches(content, codeMarker)
 }

@@ -8,10 +8,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
 	"github.com/fantasim/canonlang/internal/source"
+	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/wire"
 )
 
@@ -153,8 +155,10 @@ func (r *run) markerOf(abs string) (marker, bool, error) {
 			return marker{}, false, ignoreGone(err)
 		}
 		schema, ok := jsonSchema(data, wire.SchemaPattern)
-		typ, _, _ := strings.Cut(schema, schemaTypeSep)
-		return marker{name: typ[:max(strings.LastIndex(typ, qnameSep), 0)]}, ok, nil
+		return schemaMarker(schema), ok, nil
+	}
+	if path.Ext(abs) == types.BinaryDataExt {
+		return r.binMarker(abs)
 	}
 	head, err := r.readHead(abs)
 	if err != nil {
@@ -176,4 +180,20 @@ func ignoreGone(err error) error {
 		return nil
 	}
 	return err
+}
+
+// binMarker is the marker of the binary data file abs: read whole through FS.ReadFile, of which binwire.Marker examines at most MarkerBytes (BINARY.md §9); it names the identifier's package.
+func (r *run) binMarker(abs string) (marker, bool, error) {
+	data, err := r.p.fs.ReadFile(abs)
+	if err != nil {
+		return marker{}, false, ignoreGone(err)
+	}
+	schema, ok := binwire.Marker(data)
+	return schemaMarker(schema), ok, nil
+}
+
+// schemaMarker is the marker of a data file whose schema identifier is schema: its qualified type's package.
+func schemaMarker(schema string) marker {
+	typ, _, _ := strings.Cut(schema, schemaTypeSep)
+	return marker{name: typ[:max(strings.LastIndex(typ, qnameSep), 0)]}
 }

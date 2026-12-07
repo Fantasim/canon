@@ -1,8 +1,11 @@
-CLI.md §3.4, DECISIONS 614: --target bin is accepted and selects the `emit bin`; until BUILD-BINOWN the interim nil generator writes no .cbin, so the report is the summary only.
+CLI.md §3.4, DECISIONS 614: --target bin is accepted and selects the `emit bin`; under --check the JSON report carries the .cbin it would write with its sha256 (the bytes are no text a golden can hold).
 -- args --
 build
 --target
 bin
+--check
+--format
+json
 -- project.canon --
 project acme {
   canon: "0.2"
@@ -27,7 +30,8 @@ emit json { out: "@out/" }
 
 emit bin { out: "@out/" }
 -- want --
-[exit 0]
+[exit 1]
 [stdout]
-0 errors, 0 warnings in 1 package (…)
+{"output":{"path":"@out/tiers.cbin","target":"bin","package":"a","status":"stale","sha256":"b39ddab79043baf5afb900d65eccfb3da1186456df5efd15974515aefca12f59"}}
+{"summary":{"errors":0,"warnings":0,"packages":1,"ms":0,"written":0,"stale":1}}
 [stderr]

@@ -1,0 +1,31 @@
+DECISIONS 355, 613: two emit bin of two packages writing one .cbin collide (E8152), named without being encoded.
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// V.
+let v: Int = 1
+
+emit bin { out: "@out/" }
+-- b/b.canon --
+/// B.
+package b
+
+/// V.
+let v: Int = 2
+
+emit bin { out: "@out/" }
+-- check-only --
+
+-- findings.txt --
+error[E8152]  b/b.canon:7:17
+  outputs collide: @out/v.cbin and @out/v.cbin
+
+1 error, 0 warnings in 2 packages (…)

@@ -133,7 +133,10 @@ func (r *run) stages(ctx context.Context) error {
 		return err
 	}
 	free := r.errorFree()
-	r.collide(free)                               // DECISIONS 355
+	r.collide(free) // DECISIONS 355
+	if err := r.binLimits(free); err != nil {
+		return err
+	}
 	if err := r.feedback(ctx, free); err != nil { // DECISIONS 341
 		return err
 	}

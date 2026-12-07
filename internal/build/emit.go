@@ -226,7 +226,7 @@ func (r *run) emitOne(ctx context.Context, p *ir.Package, e *ir.Emit) ([]*output
 		files, err = r.generate(p, e)
 	}
 	if err != nil {
-		return nil, err
+		return nil, r.fileSizeFound(p, e, err)
 	}
 	return r.outputs(p, e, files)
 }
