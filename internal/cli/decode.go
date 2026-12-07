@@ -26,7 +26,7 @@ func (inv *invocation) decodeOn(fsys canon.FS) int {
 		return inv.fail(fmt.Errorf(fmtArgs, cmdDecode, errBadDecode))
 	}
 	if len(inv.opt.layers) > 0 {
-		return inv.fail(fmt.Errorf(fmtArgs, flagPrefix+flagLayer, errLayerDecode))
+		return inv.fail(fmt.Errorf(fmtArgs, endOfFlags+flagLayer, errLayerDecode))
 	}
 	p, err := inv.openProjectFS(fsys)
 	if err != nil {
@@ -36,7 +36,11 @@ func (inv *invocation) decodeOn(fsys canon.FS) int {
 	rest := *inv
 	rest.args = inv.args[1:]
 	selectors := rest.selectors(p.Root())
-	res, err := p.Decode(inv.ctx, inv.decodeFile(p, fsys, inv.args[0]), canon.DecodeOptions{Packages: selectors})
+	file, err := inv.decodeFile(p, fsys, inv.args[0])
+	if err != nil {
+		return inv.fail(err)
+	}
+	res, err := p.Decode(inv.ctx, file, canon.DecodeOptions{Packages: selectors})
 	if errors.Is(err, canon.ErrUnknownPackage) {
 		err = rest.asTyped(p, selectors, err)
 	}
@@ -53,9 +57,9 @@ func (inv *invocation) decodeOn(fsys canon.FS) int {
 }
 
 // decodeFile is arg as the API takes it (CLI.md §3.20): a path that names a file from the working directory is that file, as a display path when it lies in the project or under a root, else absolute; any other path is a display path as given.
-func (inv *invocation) decodeFile(p *canon.Project, fsys canon.FS, arg string) string {
+func (inv *invocation) decodeFile(p *canon.Project, fsys canon.FS, arg string) (string, error) {
 	if strings.HasPrefix(arg, rootMarkArg) {
-		return arg
+		return arg, nil
 	}
 	abs := arg
 	if !filepath.IsAbs(arg) {
@@ -64,26 +68,42 @@ func (inv *invocation) decodeFile(p *canon.Project, fsys canon.FS, arg string) s
 	if fsys == nil {
 		fsys = build.OS()
 	}
-	if _, err := fsys.Stat(abs); errors.Is(err, fs.ErrNotExist) && !filepath.IsAbs(arg) {
-		return arg
+	if _, err := fsys.Stat(abs); errors.Is(err, fs.ErrNotExist) && filepath.IsLocal(arg) {
+		return arg, nil
 	}
-	return inv.displayOf(p, fsys, filepath.ToSlash(abs))
+	return inv.displayOf(p, filepath.ToSlash(abs))
 }
 
-// displayOf is abs as a display path when it lies in the project or under a root, else abs itself (CLI.md §3.20).
-func (inv *invocation) displayOf(p *canon.Project, fsys canon.FS, abs string) string {
-	root := project.HostPaths().FromAPI(p.Root(), "")
-	if rel, ok := strings.CutPrefix(abs, strings.TrimSuffix(root, pathSep)+pathSep); ok {
-		return rel
+// displayOf is abs as a display path when it is the project directory or lies in it, else `@root/rest` under the longest root that holds it, else abs itself (CLI.md §3.20).
+func (inv *invocation) displayOf(p *canon.Project, abs string) (string, error) {
+	if rel, ok := under(project.HostPaths().FromAPI(p.Root(), ""), abs); ok {
+		return rel, nil
 	}
-	b, err := build.Open(fsys, root, build.Options{Roots: project.HostPaths().RootsFromAPI(inv.opt.roots, root)})
+	info, err := p.Info(inv.ctx)
 	if err != nil {
-		return abs
+		return "", err
 	}
-	if shown := b.Display(abs); strings.HasPrefix(shown, rootMarkArg) {
-		return shown
+	best, bestDir := abs, ""
+	for _, r := range info.Roots {
+		dir := strings.TrimSuffix(filepath.ToSlash(r.Dir), pathSep)
+		rel, ok := under(dir, abs)
+		if !ok || len(dir) <= len(bestDir) {
+			continue
+		}
+		best, bestDir = rootMarkArg+r.Name, dir
+		if rel != dotSep {
+			best += pathSep + rel
+		}
 	}
-	return abs
+	return best, nil
+}
+
+// under is abs relative to dir, "." for dir itself; false outside it.
+func under(dir, abs string) (string, bool) {
+	if abs == dir {
+		return dotSep, true
+	}
+	return strings.CutPrefix(abs, strings.TrimSuffix(dir, pathSep)+pathSep)
 }
 
 // decodeFindings prints the error findings, not the warnings, and the summary in check's form (CLI.md §3.20); exit 1.

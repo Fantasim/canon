@@ -323,5 +323,4 @@ const (
 const (
 	// rootMarkArg is the mark of a display path under a declared root (CLI.md §2.1).
 	rootMarkArg = "@"
-	flagPrefix  = "--"
 )

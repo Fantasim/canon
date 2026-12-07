@@ -307,3 +307,36 @@ func TestDecodeTruncatedWarnings(t *testing.T) {
 		t.Errorf("exit %d\n%s", code, out.String())
 	}
 }
+
+// CLI.md §3.20: a file under a declared root is named `@root/rest`, in the JSON line and in a finding; the project directory is `.`; a missing `../` path is a file that does not exist.
+func TestDecodeRootAndDots(t *testing.T) {
+	dir := decodeProject(t)
+	roots := t.TempDir()
+	rootFlag := "--root=out=" + filepath.ToSlash(roots)
+	var out, errs bytes.Buffer
+	if code := Main(context.Background(), []string{"build", rootFlag}, Env{Stdout: &out, Stderr: &errs, Dir: dir}); code != exitOK {
+		t.Fatalf("build: exit %d\n%s%s", code, out.String(), errs.String())
+	}
+	good := filepath.ToSlash(filepath.Join(roots, "potions.cbin"))
+	data, err := os.ReadFile(good)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decodeWrite(t, roots, "bad.cbin", flip(magicAt, 0)(data))
+	if code, line, _ := decodeRun(dir, rootFlag, "--format", "json", good); code != exitOK || !strings.Contains(line, `"file":"@out/potions.cbin"`) {
+		t.Errorf("success: exit %d, line %.120s", code, line)
+	}
+	if code, text, _ := decodeRun(dir, rootFlag, filepath.ToSlash(filepath.Join(roots, "bad.cbin"))); code != exitErrors || !strings.Contains(text, "@out/bad.cbin:") {
+		t.Errorf("refusal: exit %d\n%s", code, text)
+	}
+	decodeWrite(t, roots, "sub/keep.txt", []byte("x"))
+	if code, _, e := decodeRun(dir, rootFlag, filepath.ToSlash(filepath.Join(roots, "sub"))); code != exitUsage || !strings.HasPrefix(e, "canon: @out/sub: ") {
+		t.Errorf("a directory under a root: exit %d, stderr %q", code, e)
+	}
+	if code, _, e := decodeRun(dir, "."); code != exitUsage || !strings.HasPrefix(e, "canon: .: ") {
+		t.Errorf("project directory: exit %d, stderr %q", code, e)
+	}
+	if code, _, e := decodeRun(filepath.Join(dir, "out"), "../missing.cbin"); code != exitUsage || !strings.Contains(e, "does not exist") {
+		t.Errorf("missing ../ path: exit %d, stderr %q", code, e)
+	}
+}
