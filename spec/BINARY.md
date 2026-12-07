@@ -486,7 +486,8 @@ Then:
   `elementCount` (offset: its first byte, a collection's count), judged after its own rules above
   and, for a collection, after its elements, keys and duplicates.
 - **A TypeScript reader** refuses an integer outside ±(2^53 − 1) at a position that is not a
-  `bigint` position (§1) with `tsUnsafe`, right after its range.
+  `bigint` position (§1) with `tsUnsafe`, right after its range. A lookup's integer domain (its first
+  value and count) is no such position: it is judged against the reader's own domain (`domain`).
 
 ### 6.4 Whole, lazy and prefix reads
 
@@ -503,8 +504,10 @@ of bytes given to `open`: in §6.1's step 5, `H` a multiple of 8 and at least 32
 against 2^30 instead of `n`, a last end below `n` is still `trailing`, and a chunk that does not end
 within `n` is not held; an integer key or code of the key column outside ±(2^53 − 1), where the key
 is not a `bigint` position, is `tsUnsafe` right after `keyRange` (offset: the key; site: the value's
-name). After §6.1's step 14, a record file (kind 0) whose chunk is not held is `wholeFile`. A read
-that needs a chunk not held is `notAttached`; bytes given to `attach` that are not exactly the
+name). After §6.1's step 14, a file of kind 0 or 1 whose chunk is not held is `wholeFile` (only a table or
+keyed list is read from a prefix, CODEGEN.md §8.3; `data` mode emits no list and no kind-0 value other
+than a record, `E8015`, so the oracle alone meets those). A read of a table or keyed list that needs
+a chunk not held is `notAttached`; bytes given to `attach` that are not exactly the
 chunk's range are `attachLength`, before §6.2's steps; `canonFetchHead` refuses a response of
 another length than it asked for (`fetchLength`). Given the whole file and read row by row in
 ascending order, a TypeScript reader gives the verdict of `binwire.Verdict`'s TypeScript mode,
