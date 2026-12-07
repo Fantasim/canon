@@ -46,8 +46,15 @@ func (pl *GoNamePlan) AllocName(v *Value) string { return pl.ContainerName(v) + 
 // BinFunc is a read class's binary reader bin<T>, T a case's case type (CODEGEN.md §6.1); class is an own *Record, *Variant, *Case or *Dependent.
 func (pl *GoNamePlan) BinFunc(class any) string { return goBinPrefix + pl.goNameOf[class] }
 
-// MinRowName is the constant binMinRow<T>, the fewest bytes a row of the container's record T encodes in (ADR-0028 D5).
-func (pl *GoNamePlan) MinRowName(rec *Record) string { return goMinRowPrefix + pl.TypeName(rec) }
+// MinRowName is the constant binMinRow<T>, the fewest bytes a row of the container's record T encodes in (ADR-0028 D5); a record of another package takes the foreign-class form binMinRow_<gopkg>_<T>, as bin_<gopkg>_<T> does.
+func (pl *GoNamePlan) MinRowName(rec *Record) string {
+	if rec.Pkg != pl.p.Name {
+		if name := pl.foreignReader(goMinRowPrefix, rec); name != "" {
+			return name
+		}
+	}
+	return goMinRowPrefix + pl.TypeName(rec)
+}
 
 // Snapshot are the snapshot's names, P the UpperCamel of the package's last segment (CODEGEN.md §3.3).
 func (pl *GoNamePlan) Snapshot() GoSnapshot {
