@@ -37,13 +37,13 @@ const (
 record Tier {
   /// Its title.
   title: String
-  /// Its rank.
-  rank: Int @stable
+  /// Its rank, a String: an integer @stable field would make the table coded, whose code field has no index (CODEGEN.md §5.9).
+  rank: String @stable
 }
 
 /// The tiers.
 let tiers: stable table Tier = {
-  x { title: "a", rank: 1 }
+  x { title: "a", rank: "1" }
 }
 
 emit cpp { out: "@features/p", namespace: "p", mode: data }
@@ -270,8 +270,8 @@ emit json { out: "out/" }
 	hintPackage  = "package p\n"
 	hintImport   = "package p\n\nimport a { Word }\n\n/// Uses a type of a.\nrecord Uses {\n  /// Its word.\n  w: Word\n}\n"
 	hintAccessor = `title: String`
-	hintStable   = `rank: Int @stable`
-	hintTiersJ   = `{ "x": { "title": "a", "rank": 1 } }`
+	hintStable   = `rank: String @stable`
+	hintTiersJ   = `{ "x": { "title": "a", "rank": "1" } }`
 	hintUnitJ    = `{ "tier": "x" }`
 )
 

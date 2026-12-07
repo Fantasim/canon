@@ -8,8 +8,8 @@ const (
 /// A tone.
 enum Tone { red, blue }
 
-/// A level, with codes.
-enum Grade @codes(UInt8) { low = 1, high = 5 }
+/// A level, with codes searched: their span passes 8 slots a member (CODEGEN.md §5.2).
+enum Grade @codes(UInt8) { low = 1, high = 100 }
 
 /// A limit.
 const MAX = 3
@@ -248,7 +248,7 @@ var hintMorePrograms = []hintProgram{
 	{files: map[string]string{canonFile: hintMoreTypesSrc}, rows: []hintRow{
 		defineRow("red", "p.Tone.red", "red, blue", `red @cpp(name: "ruby"), blue`),
 		toneRow("Tone"), toneRow("kToneMembers"), toneRow("kToneLiveMembers"), toneRow("ToneFromWire"),
-		gradeRow("Grade"), gradeRow("GradeFromCode"), gradeRow("GradeOrdinal"), gradeRow("kGradeCodes"), gradeRow("kGradeCodeOrdinals"),
+		gradeRow("Grade"), gradeRow("GradeFromCode"), gradeRow("GradeOrdinal"), gradeRow("GradeOrdinalOfCode"), gradeRow("kGradeCodes"), gradeRow("kGradeCodeOrdinals"),
 		defineRow("MAX", "p.MAX", "const MAX", "@cpp(name: \"CAP\")\nconst MAX"),
 	}},
 	{files: map[string]string{canonFile: hintReadSrc, "lib/lib.canon": hintLib2Src, "p.top.json": `{ "rank": 1 }`}, rows: []hintRow{
