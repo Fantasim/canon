@@ -271,7 +271,7 @@ func (p *Project) Revision() Revision
 
 - **S7.** A `Project` is safe for concurrent use by any number of goroutines.
 - **S8.** Reads (`Check`, `CheckWith`, `Info`, `Value`, `Refs`, `Graph`, `Lint`, `ViewModel`, `Evaluate`, `Test`,
-  `LockCheck`, `Build` with `Check: true`) run in parallel with each other and with a writer. Identical
+  `LockCheck`, `Build` with `Check: true`, `Decode`) run in parallel with each other and with a writer. Identical
   concurrent reads of the same snapshot share one computation. A view model (R9) is kept per
   snapshot and package; a new snapshot invalidates it (DECISIONS 313).
 - **S9.** There is one writer at a time: `Edit`, `Build` that writes, `SetOverlay` and
@@ -2068,7 +2068,7 @@ type DecodeResult struct {
 }
 ```
 
-- **DC1.** `file` is a display path or an absolute path, read through `Options.FS`, its size taken first with `FS.Stat` (past 2^30 bytes it is `E8154` `length` and is not read); a file that cannot be read is a `*PathError` (wraps `ErrBadPath`). `Decode` writes nothing; it is a shared read (S8).
+- **DC1.** `file` is a display path or an absolute path, read through `Options.FS`, its size taken first with `FS.Stat` (past 2^30 bytes it is `E8154` `length` and is not read); a file that cannot be read is a `*PathError` (wraps `ErrBadPath`) whose `Detail` says why (missing, a directory, unreadable, no place on disk), naming paths as display paths. `Decode` writes nothing; it is a shared read (S8).
 - **DC2.** `Decode` behaves as CLI.md §3.20: the selection is checked as `Check` does, the candidates are the values an `emit bin` of the selection writes, and the file is checked as a generated Go or C++ reader checks it.
 - **DC3.** An `E8154` finding has no span; its `package` is the matched value's, empty before a match.
 
@@ -2121,7 +2121,7 @@ Errors are Go errors, distinct from findings. Every error type wraps one sentine
 | `ErrUnsupportedVersion` | `*ProjectError` | `E1001` | 2 |
 | `ErrUnknownPackage` | | a selector matches no package (R1) | 2 |
 | `ErrUnknownLayer` | | a layer name matches no file (O4, LAY-01) | 2 |
-| `ErrBadPath` | `*PathError` | path syntax, unsupported segment (§6); an overlay path outside the project (§3.4) | 2 |
+| `ErrBadPath` | `*PathError` | path syntax, unsupported segment (§6); an overlay path outside the project (§3.4); a file `Decode` cannot read (DC1) | 2 |
 | `ErrNoPath` | `*PathError` | nothing at that path | 2 |
 | `ErrAmbiguousPath` | `*PathError` | unqualified root matches several packages (P6); a rename name (E27) | 2 |
 | `ErrNoValue` | `*PathError` | the value is poisoned (R6) | 1 |
