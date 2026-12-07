@@ -58,4 +58,5 @@ const (
 	whyInput    = "no value or no package to encode"
 	whyBinder   = "a dependent-map key read with another dependent map's key in scope"
 	whyZeroSize = "a list of a zero-size type"
+	whyValue    = "no value to decode against"
 )

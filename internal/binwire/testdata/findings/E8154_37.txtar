@@ -1,0 +1,171 @@
+BINARY.md §6 (BIN-24): boolByte, a present [Bool?] element 2.
+-- project.canon --
+/// The binary decoder's refusal fixtures (ADR-0028, BIN-DECODE tests).
+project fixtures {
+  canon: "0.2"
+}
+-- fix/fix.canon --
+/// Values whose files the decoder's refusal tests mutate (BINARY.md §8).
+package fix
+
+/// A stored package function over an integer domain, carried by the first value.
+export fn bonus(n: Int(0..=3)) -> Int { return n * 2 }
+
+/// The `$fns` carrier: the first value the json emit writes.
+let carrier: Int = 1
+
+/// A recursive record.
+record Node {
+  /// The next level.
+  next: Node?
+}
+
+/// Two levels.
+let tree: Node = { next: { next: none } }
+
+/// A literal union over String.
+let tag: String | "a" = "x"
+
+/// A discriminant.
+enum Kind { a, b, c }
+
+/// An arm per kind; c holds nothing.
+type P(k: Kind) = match k {
+  a => Int
+  b => String
+  c => Never
+}
+
+/// A dependent field whose discriminant is in its record.
+record Task {
+  /// The discriminant.
+  kind: Kind
+  /// The dependent value.
+  p: P(kind)?
+}
+
+/// An in-record discriminant.
+let task: Task = { kind: a, p: 0 }
+
+/// A discriminant behind a ref.
+record Spec {
+  /// The discriminant.
+  kind: Kind
+}
+
+/// The specs.
+let specs: table Spec = { x { kind: a } }
+
+/// A dependent field whose discriminant crosses a ref.
+record Use {
+  /// The ref.
+  spec: ref specs
+  /// The dependent value.
+  q: P(spec.kind)?
+}
+
+/// A discriminant across a ref.
+let use: Use = { spec: x, q: 0 }
+
+/// An element with an optional field.
+record Rec {
+  /// Optional.
+  n: Int?
+}
+
+/// Lists of optional elements.
+record Slots {
+  /// Optional Bools: a present one is a byte.
+  flags: [Bool?]
+  /// Optional records.
+  slots: [Rec?]
+}
+
+/// Optional elements.
+let slots: Slots = { flags: [true, none], slots: [none, { n: 1 }] }
+
+/// A coded row.
+record Badge {
+  /// The code.
+  code: UInt16 @stable
+  /// A label.
+  label: String
+}
+
+/// A coded table.
+let badges: stable table Badge = {
+  founder { code: 1, label: "F" }
+  veteran { code: 2, label: "V" }
+}
+
+/// An award, keyed by a ref into a coded table.
+record Award {
+  /// The badge.
+  badge: ref badges
+  /// A count.
+  n: Int
+}
+
+/// A keyed list keyed by a coded ref.
+let awards: [Award] keyed by badge = [{ badge: veteran, n: 2 }, { badge: founder, n: 1 }]
+
+/// An item of a keyed list inside a value.
+record Item {
+  /// Its key.
+  id: String
+  /// A count.
+  n: Int
+}
+
+/// Refinements, a UInt8, a map and a keyed list inside a value.
+record Probe {
+  /// A refined Int.
+  level: Int(1..=120)
+  /// A refined String.
+  code: String(..=8)
+  /// A refined list.
+  tags: [Int](..=3)
+  /// A UInt8.
+  u8: UInt8
+  /// A map.
+  m: {String: Int}
+  /// A keyed list.
+  items: [Item] keyed by id
+}
+
+/// Refined values.
+let probe: Probe = { level: 5, code: "ab", tags: [1], u8: 7, m: { "a": 1, "b": 2 }, items: [{ id: "a", n: 1 }, { id: "b", n: 2 }] }
+
+/// A top-level list with a count refinement.
+let capped: [Int](..=2) = [1, 2]
+
+/// An enum key.
+enum Color { red, green, blue }
+
+/// A swatch, keyed by its color.
+record Swatch {
+  /// The key.
+  color: Color
+  /// A weight.
+  w: Int
+}
+
+/// A keyed list with an enum key column.
+let swatches: [Swatch] keyed by color = [{ color: green, w: 1 }, { color: red, w: 2 }]
+
+/// A map whose keys are refined.
+let refkeys: {String(..=1): Int} = { "a": 1, "b": 2, "c": 3 }
+
+emit json { out: "json/" }
+emit bin { out: "bin/" }
+-- value --
+fix.slots
+-- file.hex --
+89434e420d0a1a0a0100000000000000400000000100000012006669782e536c
+6f74734063663038656334660000000050000000cc24383df7a2735f00000000
+07000000020102020201020000000000
+-- findings.txt --
+error[E8154]
+  slots.cbin: byte 70: a Bool or presence byte is 2, not 0 or 1; rebuild or re-fetch the file
+
+1 error, 0 warnings in 1 package (…)

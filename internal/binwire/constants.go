@@ -70,3 +70,214 @@ const (
 	noIndex = -1
 	noBit   = -1
 )
+
+// The E8154 variants Decode reports (ERRORS.md, BINARY.md §6), in the order of their message rows.
+const (
+	vNotData       = "notData"
+	vVersion       = "version"
+	vLength        = "length"
+	vHeadSize      = "headSize"
+	vHeadChecksum  = "headChecksum"
+	vSchemaLength  = "schemaLength"
+	vSchemaForm    = "schemaForm"
+	vSchema        = "schema"
+	vKind          = "kind"
+	vFlags         = "flags"
+	vReserved      = "reserved"
+	vRowCount      = "rowCount"
+	vPadding       = "padding"
+	vSection       = "section"
+	vChunkEnd      = "chunkEnd"
+	vTrailing      = "trailing"
+	vKeyEnd        = "keyEnd"
+	vKeyText       = "keyText"
+	vKeyRange      = "keyRange"
+	vKeyCode       = "keyCode"
+	vOrder         = "order"
+	vKeyTwice      = "keyTwice"
+	vKeySort       = "keySort"
+	vNoRow         = "noRow"
+	vBitSet        = "bitSet"
+	vHeadEnd       = "headEnd"
+	vChunkChecksum = "chunkChecksum"
+	vRowEnd        = "rowEnd"
+	vChunkLength   = "chunkLength"
+	vTruncated     = "truncated"
+	vVarintLong    = "varintLong"
+	vVarintPadded  = "varintPadded"
+	vIntRange      = "intRange"
+	vBoolByte      = "boolByte"
+	vFloat         = "float"
+	vUTF8          = "utf8"
+	vAbsentBit     = "absentBit"
+	vMember        = "member"
+	vCase          = "case"
+	vSelector      = "selector"
+	vArm           = "arm"
+	vLiteral       = "literal"
+	vBitsMask      = "bitsMask"
+	vCount         = "count"
+	vCells         = "cells"
+	vKeyRepeat     = "keyRepeat"
+	vDepth         = "depth"
+	vRowLength     = "rowLength"
+	vKeyField      = "keyField"
+	vCodeField     = "codeField"
+	vArmMismatch   = "armMismatch"
+	vUnknownValue  = "unknownValue"
+	vNoEntry       = "noEntry"
+	vDomain        = "domain"
+	vDomainOrder   = "domainOrder"
+	vValue         = "value"
+	vByteLength    = "byteLength"
+	vElementCount  = "elementCount"
+)
+
+// The fixed header's fields (BINARY.md §5.2), the widths of fixed items, a directory entry, and an offset no text names.
+const (
+	versionAt  = 8
+	kindAt     = 12
+	flagsAt    = 13
+	reservedAt = 14
+	rowCountAt = 20
+	u16Bytes   = 2
+	u32Bytes   = 4
+	u64Bytes   = 8
+	dirEntry   = 8
+	noOffset   = -1
+)
+
+// The forms of a varint (BINARY.md §3) and of a float (§4.1), a bits mask's largest value (§4.2).
+const (
+	maxVarintBytes = 10
+	varintLast     = 0x01
+	varintMore     = 0x80
+	varintPayload  = 0x7f
+	varintGroup    = 7
+	float32Bits    = 32
+	float64Bits    = 64
+	negZero32      = 0x8000_0000
+	negZero64      = 0x8000_0000_0000_0000
+	maxMask        = 1<<63 - 1
+	decimalBase    = 10
+	hexBase        = 16
+)
+
+// The forms of a decoded Node (CONFORMANCE §9.2).
+const (
+	formNone nodeForm = iota
+	formSome
+	formBool
+	formInt
+	formDur
+	formF32
+	formF64
+	formStr
+	formEnum
+	formRef
+	formRecord
+	formVariant
+	formBits
+	formList
+	formTable
+	formMap
+	formUnion
+	formDep
+	formLookup
+	formDomainCount
+	formDomainInt
+	formDomainRef
+)
+
+// How a node holds its elements: each, behind a presence bit set, as a Bool bit set; a ref holding its code.
+const (
+	elemEach elemForm = iota
+	elemOpt
+	elemBool
+	elemCoded
+)
+
+// The verdict dump's marks (CONFORMANCE §9.2) and a float's hex digits.
+const (
+	dmNone      = "~"
+	dmSome      = "?"
+	dmTrue      = "T"
+	dmFalse     = "F"
+	dmMillis    = "ms"
+	dmFloat     = "f"
+	dmString    = "s"
+	dmEnum      = "#"
+	dmRef       = "@"
+	dmStored    = "|"
+	dmOpen      = "{"
+	dmClose     = "}"
+	dmCaseOpen  = "<"
+	dmCaseClose = ">"
+	dmListOpen  = "["
+	dmListClose = "]"
+	dmBits      = "B"
+	dmComma     = ","
+	dmTable     = "T["
+	dmMap       = "M["
+	dmLookup    = "F["
+	dmRetired   = "!"
+	dmColon     = ":"
+	dmEquals    = "="
+	dmLiteral   = "L"
+	dmBase      = "U"
+	dmDep       = "D"
+	dmSemicolon = ";"
+	dmSpace     = " "
+	zeroDigit   = "0"
+	f32Digits   = 8
+	f64Digits   = 16
+)
+
+// A refusal's texts: an identifier's hash separator, a dependent type's static view, a literal union's separator, a
+// refinement's parentheses, a lookup cell's site step.
+const (
+	schemaHashSep = "@"
+	depAll        = "(*)"
+	unionSep      = " | "
+	stepParen     = "("
+	stepParenEnd  = ")"
+	stepCall      = "()"
+)
+
+// Listing's lines (the `.dump` companion): its header, each item's line, the bytes shown, and its labels.
+const (
+	fmtListHead    = "%s: %d chunks\n"
+	fmtListLine    = "%08x  %s  %s: %s\n"
+	listBytes      = 16
+	listSep        = " "
+	lsMagic        = "magic"
+	lsVersion      = "format version"
+	lsFixed        = "kind, flags, reserved"
+	lsHeadSize     = "head size"
+	lsRowCount     = "row count"
+	lsSchemaLength = "schema length"
+	lsSchema       = "schema identifier"
+	lsPadding      = "padding"
+	lsHeadCRC      = "head checksum"
+	lsDirectory    = "chunk end, checksum"
+	lsKeyEnd       = "key end"
+	lsKey          = "key"
+	lsOrder        = "order entry"
+	lsRetired      = "retired bits"
+	lsRowEnd       = "row end"
+	lsPresence     = "presence"
+	lsBitArea      = "bit area of"
+	lsCase         = "case"
+	lsCount        = "count"
+	lsBits         = "bit set of"
+	lsPresenceBits = "presence bits of"
+	lsSelector     = "selector"
+	lsTag          = "tag"
+	lsDomainLo     = "first value"
+)
+
+// thirdArg is the index of a template's third argument after `file`.
+const thirdArg = 2
+
+// keyForms are the key form each key node holds (BINARY.md §5.5).
+var keyForms = map[nodeForm]keyForm{formStr: keyString, formInt: keyInt, formEnum: keyEnum, formRef: keyInt}

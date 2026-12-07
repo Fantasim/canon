@@ -1,0 +1,241 @@
+package binwire
+
+import (
+	"fmt"
+	"slices"
+	"sort"
+	"strconv"
+
+	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/types"
+)
+
+// ref is a ref's key at its chain's leaf (BINARY.md §4.9): a coded table's code, within its code type (`intRange`) then held by a member (`unknownValue`); else the key, which a ref into the file's own value finds in its key column (`noEntry`) and a ref into a table the held set names finds among its keys (`unknownValue`, §6.3). Other refs are keys and are not looked up.
+func (d *decoder) ref(t *ir.TypeRef) (Node, error) {
+	leaf := ir.RefLeaf(*t)
+	if leaf.Coded != nil {
+		return d.codedRef(leaf.Coded)
+	}
+	if leaf.Key == nil {
+		return Node{}, fmt.Errorf(fmtKind, ErrInternal, t.Kind)
+	}
+	at := d.cur.pos
+	k, err := d.keyValue(leaf.Key)
+	if err != nil {
+		return Node{}, err
+	}
+	node := Node{form: formRef, kids: []Node{k}}
+	if d.selfRef(t) {
+		if !d.hasKey(k) {
+			return Node{}, refuseAt(vNoEntry, int64(at), d.site.text(), keyText(k, leaf.Key))
+		}
+	} else if keys, held := d.heldKeys(t); held && !keys[keyWire(leaf.Key, k)] {
+		return Node{}, refuseAt(vUnknownValue, int64(at), d.site.text(), keyText(k, leaf.Key))
+	}
+	return node, nil
+}
+
+// heldKeys are the keys the held set holds for the table a ref names, `<package>.<let>`; false when it names none.
+func (d *decoder) heldKeys(t *ir.TypeRef) (map[string]bool, bool) {
+	r := t.Ref
+	if r == nil || r.Value == "" || len(r.Path) > 0 {
+		return nil, false
+	}
+	keys, ok := d.held[qualified(r.Pkg, r.Value)]
+	return keys, ok
+}
+
+// keyWire is a key's JSON wire text (WIRE.md §5.9): a String, an enum member's wire or, under @json(codes), its code, an integer's decimal.
+func keyWire(kt *ir.TypeRef, n Node) string {
+	if s, ok := wireText(kt, n); ok {
+		return s
+	}
+	if en, ok := kt.Named.(*ir.Enum); ok && n.form == formEnum && n.n >= 0 && n.n < int64(len(en.Members)) {
+		return strconv.FormatInt(en.Members[n.n].Code, decimalBase)
+	}
+	return strconv.FormatInt(n.n, decimalBase)
+}
+
+// codedRef is a ref into a coded table: its code, svarint for a signed code type, then a member's (BINARY.md §6.3).
+func (d *decoder) codedRef(set *ir.IDSet) (Node, error) {
+	code, at, err := d.codeItem(set)
+	if err != nil {
+		return Node{}, err
+	}
+	i := slices.Index(set.Codes, code)
+	if i < 0 || i >= len(set.Keys) {
+		return Node{}, refuseAt(vUnknownValue, int64(at), d.site.text(), strconv.FormatInt(code, decimalBase))
+	}
+	node := Node{form: formRef, elem: elemCoded, n: code, kids: []Node{{form: formStr, s: set.Keys[i]}}}
+	d.noteNode(at, node)
+	return node, nil
+}
+
+// codeItem is a code of set's code type, `intRange` outside it.
+func (d *decoder) codeItem(set *ir.IDSet) (int64, int, error) {
+	b := types.Basic{K: types.Int, Bits: set.Bits, Signed: set.Signed}
+	lo, hi, _ := b.Limits()
+	return d.intItem(set.Signed, lo, hi, b.String())
+}
+
+// keyValue is a key of type kt, a String, an integer or an enum's ordinal, with its own checks.
+func (d *decoder) keyValue(kt *ir.TypeRef) (Node, error) {
+	if kt.Kind != types.String && kt.Kind != types.Int && kt.Kind != types.Enum {
+		return Node{}, fmt.Errorf(fmtKind, ErrInternal, kt.Kind)
+	}
+	key := *kt
+	key.Range = nil
+	return d.value(&key)
+}
+
+// selfRef reports a ref into the value the file holds, whose keys its key column holds.
+func (d *decoder) selfRef(t *ir.TypeRef) bool {
+	r := t.Ref
+	return r != nil && (d.kind == KindKeyed || d.kind == KindTable) && r.Value == d.v.Name && r.Pkg == d.home
+}
+
+// hasKey reports a key the key column holds, by binary search over the order (BINARY.md §5.5).
+func (d *decoder) hasKey(n Node) bool {
+	k, ok := nodeKey(n)
+	if !ok {
+		return false
+	}
+	i := sort.Search(len(d.order), func(i int) bool { return compareKeys(d.col.keys[d.order[i]], k) >= 0 })
+	return i < len(d.order) && compareKeys(d.col.keys[d.order[i]], k) == 0
+}
+
+// keyText is a key's text in a refusal: a String, a decimal integer, an enum member's name.
+func keyText(n Node, kt *ir.TypeRef) string {
+	if n.form == formStr {
+		return n.s
+	}
+	if en, ok := kt.Named.(*ir.Enum); ok && n.form == formEnum && n.n >= 0 && n.n < int64(len(en.Members)) {
+		return en.Members[n.n].Name
+	}
+	return strconv.FormatInt(n.n, decimalBase)
+}
+
+// union is a literal union: a selector at most its literal count (`selector`), then for 0 its base, refused `literal` when its wire is a string equal to a literal (BINARY.md §4.10); the base adds no level.
+func (d *decoder) union(t *ir.TypeRef) (Node, error) {
+	sel, at, err := d.ordinal(len(t.Literals)+1, vSelector, t)
+	d.noteItem(at, lsSelector, sel)
+	if err != nil || sel > 0 {
+		return scalar(formUnion, sel), err
+	}
+	base, err := d.value(t.Elem)
+	if err != nil {
+		return Node{}, err
+	}
+	if s, ok := wireText(t.Elem, base); ok && slices.Contains(t.Literals, s) {
+		return Node{}, refuseAt(vLiteral, int64(at), typeText(typeName(t)))
+	}
+	return Node{form: formUnion, kids: []Node{base}}, nil
+}
+
+// wireText is a base value's JSON wire when it is a string: a String's text, an enum member's wire without @json(codes), a ref's key at its chain's leaf when that is one of these (TYPES.md §13.2, WIRE.md §5.9).
+func wireText(t *ir.TypeRef, n Node) (string, bool) {
+	if n.form == formRef && len(n.kids) > 0 {
+		if leaf := ir.RefLeaf(*t); leaf.Key != nil {
+			t = leaf.Key
+		}
+		n = n.kids[0]
+	}
+	if n.form == formStr {
+		return n.s, true
+	}
+	if en, ok := t.Named.(*ir.Enum); ok && n.form == formEnum && !en.JSONCodes && n.n < int64(len(en.Members)) {
+		return en.Members[n.n].Wire, true
+	}
+	return "", false
+}
+
+// dependent is the uvarint of its discriminant's member, naming an arm that holds a value (`arm`), then the value as that arm's type, one level below (BINARY.md §4.11). The node holds the arm's index among the arms that are not Never, the value and the tag.
+func (d *decoder) dependent(t *ir.TypeRef) (Node, error) {
+	dep, ok := t.Named.(*ir.Dependent)
+	if !ok {
+		return Node{}, fmt.Errorf(fmtKind, ErrInternal, t.Kind)
+	}
+	u, at, err := d.cur.uvarint()
+	m := toInt64(u)
+	if err == nil && (m >= int64(len(dep.ByMember)) || dep.ByMember[m] < 0 || dep.ByMember[m] >= len(dep.Branches)) {
+		err = refuseAt(vArm, int64(at), m, typeText(typeName(t)))
+	}
+	d.noteItem(at, lsTag, m)
+	if err != nil {
+		return Node{}, err
+	}
+	b := dep.ByMember[m]
+	v, err := d.child(&dep.Branches[b].Type, step{index: noIndex})
+	d.lastTag = at
+	return Node{form: formDep, n: int64(b), kids: []Node{v, scalar(formInt, m)}}, err
+}
+
+// armsMatch compares, in field order, the tag of each dependent field whose discriminant's path stays inside this record with the member the discriminant holds, `armMismatch` at the tag (BINARY.md §6.3); a discriminant across a ref or a record parameter is not consulted.
+func (d *decoder) armsMatch(c classOf, node Node, tags []int) error {
+	i := 0
+	for _, f := range c.fields {
+		if f.Input != nil {
+			continue
+		}
+		at := tags[i]
+		i++
+		dep, ok := f.Type.Named.(*ir.Dependent)
+		if at < 0 || !ok || dep.DiscParam < 0 || dep.DiscParam >= len(f.Type.Args) {
+			continue
+		}
+		src := f.Type.Args[dep.DiscParam]
+		if src.From != types.ArgField {
+			continue
+		}
+		disc, inside := discOf(c.fields, node, append(slices.Clone(src.WirePath), dep.DiscPath...))
+		tag := node.kids[i-1].kids[1].n
+		if inside && disc.n != tag {
+			return refuseAt(vArmMismatch, int64(at), SiteOf(c.owner, f.Name, nil), memberName(dep, disc))
+		}
+	}
+	return nil
+}
+
+// discOf is the node at the wire path segs from a record node with these fields, through records only; inside is
+// false when the path crosses a ref, a variant or none.
+func discOf(fields []*ir.Field, n Node, segs []string) (Node, bool) {
+	for len(segs) > 0 {
+		f, at := wireFieldOf(fields, segs)
+		if f == nil || n.form != formRecord || at >= int(n.n) {
+			return Node{}, false
+		}
+		n, segs = n.kids[at], segs[len(f.WirePath):]
+		if len(segs) == 0 {
+			break
+		}
+		rec, ok := f.Type.Named.(*ir.Record)
+		if !ok {
+			return Node{}, false
+		}
+		fields = rec.Fields
+	}
+	return n, n.form == formEnum || n.form == formBool
+}
+
+// wireFieldOf is the non-input field whose wire path starts segs and its index among the non-input fields.
+func wireFieldOf(fields []*ir.Field, segs []string) (*ir.Field, int) {
+	at := 0
+	for _, f := range fields {
+		if f.Input != nil {
+			continue
+		}
+		if n := len(f.WirePath); n > 0 && n <= len(segs) && slices.Equal(f.WirePath, segs[:n]) {
+			return f, at
+		}
+		at++
+	}
+	return nil, 0
+}
+
+// memberName is the name of the discriminant member a node holds: an enum member's, or false or true.
+func memberName(dep *ir.Dependent, disc Node) string {
+	if en, ok := dep.Disc.Named.(*ir.Enum); ok && disc.n >= 0 && disc.n < int64(len(en.Members)) {
+		return en.Members[disc.n].Name
+	}
+	return strconv.FormatBool(disc.n == 1)
+}

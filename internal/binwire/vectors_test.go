@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"flag"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,10 +16,9 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
+	"github.com/fantasim/canonlang/internal/testkit/golden"
 	"github.com/fantasim/canonlang/internal/types"
 )
-
-var update = flag.Bool("update", false, "rewrite the vector goldens under testdata/vectors instead of comparing")
 
 const vectorsDir = "testdata/vectors"
 
@@ -110,7 +108,7 @@ func TestVectors(t *testing.T) {
 // compareGolden compares got with the golden at name, or rewrites it under -update.
 func compareGolden(t *testing.T, name string, got []byte) {
 	t.Helper()
-	if *update {
+	if golden.Updating() {
 		if err := os.WriteFile(name, got, 0o644); err != nil {
 			t.Fatal(err)
 		}

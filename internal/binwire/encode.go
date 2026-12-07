@@ -77,7 +77,7 @@ func methodsOf(m wire.Methods) results {
 	}
 }
 
-// encoder writes one value's rows into b: level is the current value's nesting (BINARY.md §7), path the steps to it, sc what a type argument reads there (member.go); dry writes nothing (Limits).
+// encoder writes one value's rows into b: level is the current value's nesting (BINARY.md §7), path the steps to it, sc what a type argument reads there (member.go); dry writes nothing (Limits); tags, when set, are the dependent tags a decoded value holds.
 type encoder struct {
 	name    string
 	pkg     *ir.Package
@@ -88,26 +88,22 @@ type encoder struct {
 	path    []step
 	sc      scope
 	zero    map[*ir.TypeRef]bool
-	plans   map[any]*Plan
+	plans   plans
+	tags    map[value.Value]uint64
 }
 
 func newEncoder(name string, pkg *ir.Package, r results) *encoder {
-	return &encoder{name: name, pkg: pkg, results: r, zero: map[*ir.TypeRef]bool{}, plans: map[any]*Plan{}}
+	return &encoder{name: name, pkg: pkg, results: r, zero: map[*ir.TypeRef]bool{}, plans: plans{}}
 }
 
 // valueEncoders dispatches a value written as its own bytes on its type's kind (DECISIONS 26); nil has no form.
 var valueEncoders [types.Error + 1]func(*encoder, *ir.TypeRef, value.Value) error
 
 func init() {
-	valueEncoders[types.Bool], valueEncoders[types.Int] = (*encoder).boolean, (*encoder).integer
-	valueEncoders[types.Float], valueEncoders[types.String] = (*encoder).float, (*encoder).str
-	valueEncoders[types.Duration], valueEncoders[types.Enum] = (*encoder).duration, (*encoder).enum
-	valueEncoders[types.Record], valueEncoders[types.Variant] = (*encoder).record, (*encoder).variant
-	valueEncoders[types.Case], valueEncoders[types.Optional] = (*encoder).caseValue, (*encoder).optional
-	valueEncoders[types.List], valueEncoders[types.Map] = (*encoder).list, (*encoder).mapValue
-	valueEncoders[types.DepMap], valueEncoders[types.Table] = (*encoder).mapValue, (*encoder).nestedTable
-	valueEncoders[types.Ref], valueEncoders[types.LitUnion] = (*encoder).ref, (*encoder).union
-	valueEncoders[types.TypeApp] = (*encoder).dependent
+	valueEncoders = kindTable((*encoder).boolean, (*encoder).integer, (*encoder).float, (*encoder).str,
+		(*encoder).duration, (*encoder).enum, (*encoder).record, (*encoder).variant, (*encoder).caseValue,
+		(*encoder).optional, (*encoder).list, (*encoder).mapValue, (*encoder).mapValue, (*encoder).nestedTable,
+		(*encoder).ref, (*encoder).union, (*encoder).dependent)
 }
 
 // value writes v as a value of t anywhere outside a bit area (BINARY.md §4).

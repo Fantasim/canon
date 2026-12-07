@@ -59,13 +59,16 @@ func optionalOf(t *ir.TypeRef) (bool, *ir.TypeRef) {
 	return false, t
 }
 
-// planOf is the plan of class, a *ir.Record or a *ir.Case, with its fields and functions, computed once per class
-// in one Encode or Limits call: the cache dies with the call, so it pins no build's IR.
-func (e *encoder) planOf(class any, fields []*ir.Field, fns []*ir.ExportFn) *Plan {
-	if p, ok := e.plans[class]; ok {
+// plans holds the plan of each *ir.Record and *ir.Case one Encode, Limits or Decode call meets, computed once per
+// class: the cache dies with the call, so it pins no build's IR.
+type plans map[any]*Plan
+
+// of is the plan of class, a *ir.Record or a *ir.Case, with its fields and functions.
+func (c plans) of(class any, fields []*ir.Field, fns []*ir.ExportFn) *Plan {
+	if p, ok := c[class]; ok {
 		return p
 	}
 	p := PlanOf(fields, fns)
-	e.plans[class] = p
+	c[class] = p
 	return p
 }

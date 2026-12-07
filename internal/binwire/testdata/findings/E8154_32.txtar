@@ -1,0 +1,61 @@
+BINARY.md §6 (BIN-24): codeField, row 3's code field 6.
+-- project.canon --
+/// The ten vectors of BINARY.md §11.
+project vectors {
+  canon: "0.2"
+}
+-- coded/coded.canon --
+/// BINARY.md §11, Vectors 8-10: coded tables and refs into them.
+package coded
+
+/// A coded table's record.
+record Badge {
+  code: UInt16 @stable
+  label: String
+}
+
+/// Vector 8.
+let badges: stable table Badge = {
+  founder { code: 1, label: "Founder" }
+  veteran { code: 2, label: "Veteran" }
+  retired legacy { code: 3, label: "Legacy" }
+  champion { code: 7, label: "Champion" }
+}
+
+/// A coded table's record with a signed code.
+record Stream {
+  index: Int32(0..) @stable
+}
+
+/// Vector 9.
+let streams: stable table Stream = {
+  main { index: 0 }
+  side { index: 5 }
+}
+
+/// Refs into coded tables.
+record Reward {
+  badge: ref badges
+  extra: [ref badges] = []
+  stream: ref streams?
+}
+
+/// Vector 10.
+let rewards: [Reward] = [{ badge: champion, extra: [founder, veteran], stream: side }, { badge: veteran }]
+
+emit bin { out: "bin/" }
+emit json { out: "json/" }
+-- value --
+coded.badges
+-- file.hex --
+89434e420d0a1a0a010000000300000078000000040000001400636f6465642e
+42616467654034663039396439300000b0000000b0d3d8f00100000000000000
+0200000000000000030000000000000007000000000000000000000001000000
+020000000300000004000000000000008b6632cc000000000900000012000000
+1a000000240000000107466f756e64657202075665746572616e03064c656761
+637906084368616d70696f6e00000000
+-- findings.txt --
+error[E8154]
+  badges.cbin: byte 162: the code field of row 3 differs from its code in the head; rebuild or re-fetch the file
+
+1 error, 0 warnings in 1 package (…)

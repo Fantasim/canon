@@ -1,0 +1,4 @@
+/// The binary decoder's refusal fixtures (ADR-0028, BIN-DECODE tests).
+project fixtures {
+  canon: "0.2"
+}

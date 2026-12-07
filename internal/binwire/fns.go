@@ -80,20 +80,10 @@ func (e *encoder) intDomain(t *ir.TypeRef, dom []value.Value) ([]int, error) {
 
 // refDomain is the key count, then the keys in increasing key order, codes by value, each one level below; the entry order the values come in is JSON's, never binary's (BINARY.md §4.12, BIN-13).
 func (e *encoder) refDomain(t *ir.TypeRef, dom []value.Value) ([]int, error) {
-	keys := make([]keyOf, len(dom))
-	for i, v := range dom {
-		r, ok := v.(*value.Ref)
-		if !ok {
-			return nil, mismatch(t, v)
-		}
-		k, err := refKeyOf(t, r.Key)
-		if err != nil {
-			return nil, err
-		}
-		keys[i] = k
+	keys, perm, err := domainKeys(t, dom)
+	if err != nil {
+		return nil, err
 	}
-	perm := identity(len(dom))
-	slices.SortStableFunc(perm, func(a, b int) int { return compareKeys(keys[a], keys[b]) })
 	if err := e.count(len(dom)); err != nil {
 		return nil, err
 	}
@@ -103,6 +93,28 @@ func (e *encoder) refDomain(t *ir.TypeRef, dom []value.Value) ([]int, error) {
 		}
 	}
 	return perm, nil
+}
+
+// domainKeys are a parameter's domain values as keys and the order the file writes them in: a ref domain sorted by key (BINARY.md §4.12), any other domain as it comes.
+func domainKeys(t *ir.TypeRef, dom []value.Value) ([]keyOf, []int, error) {
+	perm := identity(len(dom))
+	if t.Kind != types.Ref {
+		return nil, perm, nil
+	}
+	keys := make([]keyOf, len(dom))
+	for i, v := range dom {
+		r, ok := v.(*value.Ref)
+		if !ok {
+			return nil, nil, mismatch(t, v)
+		}
+		k, err := refKeyOf(t, r.Key)
+		if err != nil {
+			return nil, nil, err
+		}
+		keys[i] = k
+	}
+	slices.SortStableFunc(perm, func(a, b int) int { return compareKeys(keys[a], keys[b]) })
+	return keys, perm, nil
 }
 
 // domainKey is a ref domain's key, a value one level below its lookup (BINARY.md §7).

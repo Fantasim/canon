@@ -18,7 +18,7 @@ func (e *encoder) record(t *ir.TypeRef, v value.Value) error {
 		return mismatch(t, v)
 	}
 	params, err := e.args(t.Args)
-	if err != nil {
+	if err != nil && e.tags == nil {
 		return err
 	}
 	return e.class(rec, rec.Fields, rec.Methods, r, scope{rec: r, params: params})
@@ -90,7 +90,7 @@ func (e *encoder) class(class any, fields []*ir.Field, fns []*ir.ExportFn, r *va
 			return fmt.Errorf(fmtAt, ErrInternal, whyStored)
 		}
 	}
-	plan := e.planOf(class, fields, fns)
+	plan := e.plans.of(class, fields, fns)
 	e.bits(bitArea(plan, r, fields, stored, res))
 	outer := e.sc
 	e.sc = sc

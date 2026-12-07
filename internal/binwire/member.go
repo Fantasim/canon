@@ -26,10 +26,10 @@ func (e *encoder) dependent(t *ir.TypeRef, v value.Value) error {
 		return mismatch(t, v)
 	}
 	args, err := e.args(t.Args)
-	if err != nil {
+	if err != nil && e.tags == nil {
 		return err
 	}
-	m, arm, err := e.member(d, args, v)
+	m, arm, err := e.memberOf(d, args, v)
 	if err != nil {
 		return err
 	}
@@ -42,6 +42,9 @@ func (e *encoder) dependent(t *ir.TypeRef, v value.Value) error {
 
 // member is the discriminant member d's arguments select and its arm's type, which must fit v: the value at d's discriminant path from argument d.DiscParam, a member's ordinal or a Bool's 0 or 1 (TYPES.md §11.2).
 func (e *encoder) member(d *ir.Dependent, args []value.Value, v value.Value) (uint64, *ir.TypeRef, error) {
+	if d.DiscParam < 0 || d.DiscParam >= len(args) {
+		return 0, nil, fmt.Errorf(fmtAt, ErrInternal, whyMember)
+	}
 	disc, err := e.follow(args[d.DiscParam], d.DiscPath)
 	if err != nil {
 		return 0, nil, err
@@ -55,6 +58,22 @@ func (e *encoder) member(d *ir.Dependent, args []value.Value, v value.Value) (ui
 		return 0, nil, fmt.Errorf(fmtAt, ErrInternal, whyArm)
 	}
 	return uint64(m), arm, nil
+}
+
+// memberOf is the tag a decoded value holds when the encoder has its tags (the re-encode of a Doc), else member.
+func (e *encoder) memberOf(d *ir.Dependent, args []value.Value, v value.Value) (uint64, *ir.TypeRef, error) {
+	m, ok := e.tags[v]
+	if !ok {
+		return e.member(d, args, v)
+	}
+	if m >= uint64(len(d.ByMember)) || d.ByMember[m] < 0 || d.ByMember[m] >= len(d.Branches) {
+		return 0, nil, fmt.Errorf(fmtAt, ErrInternal, whyMember)
+	}
+	arm := &d.Branches[d.ByMember[m]].Type
+	if !fits(arm, v) {
+		return 0, nil, fmt.Errorf(fmtAt, ErrInternal, whyArm)
+	}
+	return m, arm, nil
 }
 
 // args are the values the sources read in the current scope (TYPES.md §11.1); a source that reads none, which computes Never, leaves only a none value to write, which no caller of args reaches.
@@ -170,7 +189,7 @@ func init() {
 	fitters[types.Record], fitters[types.Variant] = fitsRecord, fitsVariant
 	fitters[types.Case], fitters[types.List] = fitsCase, isA[*value.List]
 	fitters[types.Map], fitters[types.DepMap] = isA[*value.Map], isA[*value.Map]
-	fitters[types.Table], fitters[types.Ref] = isA[*value.Table], isA[*value.Ref]
+	fitters[types.Table], fitters[types.Ref] = isA[*value.Table], fitsRef
 	fitters[types.LitUnion], fitters[types.Optional] = fitsUnion, fitsElem
 	fitters[types.TypeApp] = isA[value.Value]
 }
@@ -225,6 +244,19 @@ func fitsUnion(t *ir.TypeRef, v value.Value) bool {
 		return true
 	}
 	return t.Elem != nil && fits(t.Elem, v)
+}
+
+// fitsRef reports a ref into the collection an arm's ref type names, when both name a let.
+func fitsRef(t *ir.TypeRef, v value.Value) bool {
+	x, ok := v.(*value.Ref)
+	if !ok || x.T == nil || t.Ref == nil || t.Ref.Value == "" {
+		return ok
+	}
+	r, isRef := x.T.Base().(*types.RefType)
+	if !isRef || r.Target == nil || r.Target.Kind != types.CollLet {
+		return true
+	}
+	return r.Target.Pkg == t.Ref.Pkg && r.Target.Name == t.Ref.Value
 }
 
 func fitsElem(t *ir.TypeRef, v value.Value) bool { return t.Elem != nil && fits(t.Elem, v) }

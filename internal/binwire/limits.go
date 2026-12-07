@@ -123,11 +123,14 @@ func keyStep() step { return step{name: levelTexts[LevelKey], index: noIndex} }
 
 func valueStep() step { return step{name: levelTexts[LevelValue], index: noIndex} }
 
-// pathText is the value's name, then its steps: `.field`, `.$fn`, `[i]`, `{key}`, `{value}`.
-func (e *encoder) pathText() string {
+// pathText is the value's path: its name, then its steps.
+func (e *encoder) pathText() string { return pathText(e.name, e.path) }
+
+// pathText is name, then the steps: `.field`, `.$fn`, `[i]`, `{key}`, `{value}`.
+func pathText(name string, path []step) string {
 	var b strings.Builder
-	b.WriteString(e.name)
-	for _, s := range e.path {
+	b.WriteString(name)
+	for _, s := range path {
 		if s.index >= 0 {
 			b.WriteString(stepOpen + strconv.Itoa(s.index) + stepClose)
 			continue

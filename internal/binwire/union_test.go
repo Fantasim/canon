@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
+	"github.com/fantasim/canonlang/internal/diag"
 )
 
 // BINARY.md §4.10 (BIN-11), TYPES.md §13.2: `u: ref evs | "ea"` holding the ref ea, whose wire is the literal's string, is written as the literal: selector 1, no base (the row is 00 01 after `other`'s ordinal).
@@ -43,5 +44,22 @@ func TestLimitsResolvesRefs(t *testing.T) {
 		if err := binwire.Limits(p, v); err != nil {
 			t.Errorf("Limits(%s): %v", name, err)
 		}
+	}
+}
+
+// BINARY.md §6.3 (BIN-24), §8 item 17 (BIN-26): mem.h's `u` written as selector 0 and the base ref ea, whose wire is the literal's string, is `literal` at the selector.
+func TestUnionRefLiteral(t *testing.T) {
+	p, v := valueIn(t, analyze(t, membersDir, nil), membersPkg, "h")
+	b, err := binwire.Encode(inputOf(t, p, v))
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := withRow([]byte{0, 0, 0})(b)
+	_, err = binwire.Decode(file, v, nil, nil)
+	at := int64(headSize(file) + 4 + 1)
+	want := diag.E8154.TextLiteral(v.Name+".cbin", at, refUnion)
+	var r *binwire.RefusalError
+	if !errors.As(err, &r) || r.Variant != "literal" || r.Offset != at || r.Error() != want {
+		t.Errorf("Decode: %v, want %s", err, want)
 	}
 }

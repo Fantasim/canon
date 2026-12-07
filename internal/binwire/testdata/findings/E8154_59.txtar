@@ -1,0 +1,42 @@
+BINARY.md §6.3 (BIN-24): unknownValue, a non-coded ref's key the held set lacks.
+-- project.canon --
+/// A ref into a table whose closed id the reader holds.
+project held {
+  canon: "0.2"
+}
+-- h/h.canon --
+/// A ref into a held table.
+package h
+
+/// A spec.
+record Spec {
+  /// A weight.
+  w: Int
+}
+
+/// The specs.
+let specs: table Spec = { x { w: 1 } }
+
+/// A use of a spec.
+record Use {
+  /// The ref.
+  spec: ref specs
+}
+
+/// The use.
+let use: Use = { spec: x }
+
+emit json { out: "json/" }
+emit bin { out: "bin/" }
+-- value --
+h.use
+-- held --
+h.specs y
+-- file.hex --
+89434e420d0a1a0a010000000000000038000000010000000e00682e55736540
+363362343839316140000000fedac7adafa72919000000000200000001780000
+-- findings.txt --
+error[E8154]
+  use.cbin: byte 60: Use.spec: unknown value x; rebuild the data or regenerate the reader
+
+1 error, 0 warnings in 1 package (…)

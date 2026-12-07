@@ -40,6 +40,7 @@ var skippedTop = []string{"tools", "testdata-real", "spec", "meta", "examples"}
 
 // harnessDirs are the golden directories a harness reads; a txtar citing a rule elsewhere proves nothing.
 var harnessDirs = []string{
+	"internal/binwire/testdata/findings",
 	"internal/build/testdata/incremental", "internal/build/testdata/worlds",
 	"internal/check/testdata/findings",
 	"internal/cli/testdata/commands", "internal/cli/testdata/watch", "internal/diag/testdata/render",
