@@ -146,7 +146,7 @@ func lastByte(x byte) func([]byte) []byte {
 
 // tsFirstOnScalars are the hostile files of vec.scalars whose strict failure lies after its UInt64 field, holding 2^63 − 1, in its row: TypeScript meets that integer first (BINARY.md §6.3).
 var tsFirstOnScalars = []string{"a string's length past its row", "0x01 written 0x81 0x00", "a Float NaN",
-	"a string byte 0xC0", "an ordinal at the member count", "a row one byte longer"}
+	"a string byte 0xC0", "an ordinal at the member count", "a row one byte longer", "an ordinal of 2^64-1"}
 
 // BINARY.md §6.3, §6.4; CODEGEN.md §5.15 (ADR-0028 §9.1, §9.2): Verdict's TypeScript mode refuses an integer past ±(2^53 − 1) at a position that is not a bigint one (tsUnsafe), right after its range and before any later fault; on whole hostile files an H past the length is headShort, a table's chunk end past it notAttached when read, a value file's wholeFile (strict mode: headSize, chunkEnd, chunkEnd); every other hostile file and sample is judged as in strict mode.
 func TestVerdictTSMode(t *testing.T) {
