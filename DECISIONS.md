@@ -7532,10 +7532,10 @@ round 2", "PS1 review", "PS2 round 2"):
      the vector test reads twelve vectors; ships in compiler 0.5 with `canon-bin/1`).** The id block
      is numbered once per table, at its first meeting in the pre-order walk. A `local` coded table
      prints `table(T)` and `ref(String)`. For a shape that reaches no coded table the v2 text is the
-     v1 text with its first line changed (narrowed by 682); every `$schema` changes once. A fingerprint version may
-     change in a minor release while the compiler major is 0 (FINGERPRINT §6). Adding an entry to a
-     coded table changes the hash, as an enum member does; retiring one does not; entry order never
-     enters it (379).
+     v1 text with its first line changed (narrowed by 682); every `$schema` changes once. A
+     fingerprint version may change in a minor release while the compiler major is 0 (FINGERPRINT
+     §6). Adding an entry to a coded table changes the hash, as an enum member does; retiring one
+     does not; entry order never enters it (379).
 
      Reason: the program's coded ids decide how a key or a code decodes, which FINGERPRINT §1 says
      the hash covers; a stale program then refuses a newer file at `$schema` instead of meeting an
@@ -8247,5 +8247,5 @@ round 2", "PS1 review", "PS2 round 2"):
      against `V(e)` scrutinising `e.x.k`): accepted, as the text follows the declarations. Reason:
      v0.5 run (BIN-ENCODE review, owed 72; IR-KEYBINDER, log-2026-12-07): two shapes that read
      different keys or paths shared one fingerprint (`T(e)` and `T(i)` in nested dependent maps;
-     `T(e.x)` and `T(e)`), so a stale program could read a file of the other shape, and the binary
+     `U(e.x)` over `evs` and `U(e)` over `subs`), so a stale program could read a file of the other shape, and the binary
      encoder could not tell which key an argument reads.
