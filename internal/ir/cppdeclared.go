@@ -13,6 +13,8 @@ type CppDeclared struct {
 	Member *EnumMember
 	Const  *Const
 	Table  *Value
+	// Escaped is set for an id whose C++ name differs from its entry key (CODEGEN.md §3.4's escape of a reserved word): no `@cpp(defines:)` prefix guards it.
+	Escaped bool
 }
 
 // CppDeclaredNames are the names of p's cpp emits that §7.9's foreignDefine judges and `@cpp(defines:)` guards: the name of an enum member or a constant that `@cpp(name:)` does not rename (a prefix guard cannot cover a renamed one), and the id members of a coded stable table, which its let's `@cpp(defines:)` guards (CODEGEN.md §5.3, §7.9), from the name plan of each emit in a mode gen/cpp writes names for, each name and item once, sorted by name then declaration. Names the plan declares for anything else are not listed.
@@ -57,7 +59,7 @@ func scopeDeclared(sc *nameScope, name string, item any, enumOf map[*EnumMember]
 		return guardable(name, item, sc.notes[name], enumOf)
 	}
 	if v, ok := item.(*Value); ok && v.Type.Coded != nil {
-		return CppDeclared{Name: name, Table: v}, true
+		return CppDeclared{Name: name, Table: v, Escaped: !slices.Contains(v.IDs, name)}, true
 	}
 	return CppDeclared{}, false
 }
@@ -91,7 +93,7 @@ func compareDeclared(a, b CppDeclared) int {
 	return cmp.Or(strings.Compare(a.Name, b.Name), cmp.Compare(declOrder(a), declOrder(b)), strings.Compare(tableName(a), tableName(b)))
 }
 
-// declOrder is the position of d's declaration among the package's.
+// declOrder is the position of d's declaration among the package's: 0 for a coded table's id, which compareDeclared orders by its let's name.
 func declOrder(d CppDeclared) int {
 	switch {
 	case d.Const != nil:

@@ -16,15 +16,16 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// clash is the names of one enum or constant that a header #defines and no guard covers.
+// clash is the names of one enum, constant or coded table let that a header #defines and no guard covers.
 type clash struct {
-	decl  string
-	kind  declKind
-	names []string
-	files []string
+	decl    string
+	kind    declKind
+	names   []string
+	escaped bool // a coded table's id whose C++ name is not its key: no defines prefix guards it
+	files   []string
 }
 
-// textDefines reports W0008 (API.md L9): once per enum or constant of pkg whose C++ names a header of a @text
+// textDefines reports W0008 (API.md L9): once per enum, constant or coded table let of pkg whose C++ names a header of a @text
 // output, or a table of load.defines, #defines while the package's guard set lacks them.
 func textDefines(p *pass, pkg *check.Package, bag *diag.Bag) {
 	ip := p.irOf(pkg.Path)
@@ -45,6 +46,7 @@ func textDefines(p *pass, pkg *check.Package, bag *diag.Bag) {
 		}
 		c := clashOf(&clashes, d)
 		c.names = append(c.names, d.Name)
+		c.escaped = c.escaped || d.Escaped
 		c.files = append(c.files, files...)
 	}
 	for _, c := range clashes {
@@ -58,6 +60,12 @@ func textDefines(p *pass, pkg *check.Package, bag *diag.Bag) {
 // defineOrRename is the W0008 of clash c at span: `@cpp(defines:)` is offered only when the declaration of type t can take it (ir.CppDefinable, DECISIONS 658), else `@cpp(name:)` alone.
 func defineOrRename(span source.Span, t types.Type, c *clash) *diag.Builder {
 	count := int64(len(c.names))
+	if c.kind == kindTable {
+		if c.escaped {
+			return diag.W0008.AtRenameEntries(span, c.decl, count, c.files[0])
+		}
+		return diag.W0008.AtDefinesTable(span, c.decl, count, c.files[0], guardPrefix(c.names))
+	}
 	if ir.CppDefinable(t) {
 		return diag.W0008.AtDefines(span, c.decl, count, c.files[0], guardPrefix(c.names))
 	}
@@ -107,7 +115,7 @@ func (p *pass) declSpan(pkg *check.Package, c *clash) (source.Span, types.Type, 
 			if name == nil || name.Name != c.decl {
 				continue
 			}
-			if t := p.declared(name); t != nil && !loadedTable(d, c.kind) {
+			if t := p.declared(name); t != nil && writtenDecl(d, c.kind) {
 				return f.Span(name), t, true
 			}
 		}
@@ -134,17 +142,10 @@ func declName(d syntax.Decl, kind declKind) *syntax.Ident {
 	return nil
 }
 
-// loadedTable reports d a let whose entries are not written in Canon (E8012 `definesLoaded`'s reading): `@cpp(defines:)` is refused there, so the ids are no W0008 (DECISIONS 305).
-func loadedTable(d syntax.Decl, kind declKind) bool {
+// writtenDecl reports d fit for c's finding: any enum or constant, a let only when its entries are written in Canon (ir.WrittenTable), since `@cpp(defines:)` is refused on a loaded one (E8012 `definesLoaded`, DECISIONS 305).
+func writtenDecl(d syntax.Decl, kind declKind) bool {
 	let, ok := d.(*syntax.LetDecl)
-	if !ok || kind != kindTable {
-		return false
-	}
-	lit, isLit := let.Value.(*syntax.BraceLit)
-	return !isLit || len(lit.Clauses) > 0 || slices.ContainsFunc(lit.Items, func(it syntax.BraceItem) bool {
-		e, isEntry := it.(*syntax.EntryItem)
-		return !isEntry || e.Key == nil
-	})
+	return !ok || kind != kindTable || ir.WrittenTable(let)
 }
 
 // irOf is the IR of the package named name, nil when the analysis built none.

@@ -1,0 +1,29 @@
+DECISIONS 658: a table of no code has its ids declared in baked mode too, and W0008 does not judge them (E8005 does, against another package's defines).
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- m/m.canon --
+package m
+
+/// A row.
+record Row {
+  /// Its size.
+  size: Int
+}
+
+/// The rows.
+let rows: table Row = {
+  ST_OPEN { size: 1 }
+}
+
+/// The header.
+@text("ids.h")
+export fn header() -> String {
+  return "#define ST_OPEN 1\n"
+}
+
+emit cpp { out: "out/cpp", namespace: "Game", mode: baked }
+emit text { out: "out/text" }
+-- findings.txt --
+0 errors, 0 warnings in 1 package (…)

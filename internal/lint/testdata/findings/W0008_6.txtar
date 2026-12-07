@@ -1,4 +1,4 @@
-DECISIONS 658, 659: a coded stable table's id members are C++ names a header #define can shadow; the let is offered @cpp(defines:) (variant defines), the members one declaration of it, and a member a guard covers is not reported.
+DECISIONS 658, 681: a coded stable table whose entries are written has its id members judged: a header #defining two of them gives W0008 at the let, once, and a member no header defines is not counted.
 -- project.canon --
 project acme {
   canon: "0.2"
@@ -29,6 +29,6 @@ emit cpp { out: "out/cpp", namespace: "Game", mode: types }
 emit text { out: "out/text" }
 -- findings.txt --
 warning[W0008]  m/m.canon:10:5
-  2 names of statuses are #defined by m/out/text/ids.h, which no guard covers: add @cpp(defines: "ST_") to statuses, or rename them with @cpp(name:)
+  2 ids of statuses are #defined by m/out/text/ids.h, which no guard covers: add @cpp(defines: "ST_") to statuses, or rename those entries
 
 0 errors, 1 warning in 1 package (…)

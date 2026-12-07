@@ -1,0 +1,33 @@
+DECISIONS 658: a coded table's id whose C++ name is escaped (CODEGEN.md §3.4: delete is delete_) cannot be guarded by a defines prefix, so the let is told to rename those entries.
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- m/m.canon --
+package m
+
+/// A status.
+record Status {
+  /// Its code.
+  code: Int @stable
+}
+
+/// The statuses.
+let statuses: stable table Status = {
+  delete { code: 1 }
+  new { code: 2 }
+}
+
+/// The header.
+@text("ids.h")
+export fn header() -> String {
+  return "#define delete_ 1\n#define new_ 2\n"
+}
+
+emit cpp { out: "out/cpp", namespace: "Game", mode: types }
+emit text { out: "out/text" }
+-- findings.txt --
+warning[W0008]  m/m.canon:10:5
+  2 ids of statuses are #defined by m/out/text/ids.h, which no guard covers: rename those entries
+
+0 errors, 1 warning in 1 package (…)

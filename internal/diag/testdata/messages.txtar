@@ -699,6 +699,8 @@ W0006 -: -42 entry files of resource.vocab.items are off the path its @files tem
 W0007 -: this file has -42 lines, -42 of them in resource.vocab.items: hold its rows as entries in files of their own (@files)
 W0008 defines: -42 names of resource.vocab.items are #defined by @resource/Server/Item/propItem.json, which no guard covers: add @cpp(defines: "resource.vocab.items") to resource.vocab.items, or rename them with @cpp(name:)
 W0008 renameOnly: -42 names of resource.vocab.items are #defined by @resource/Server/Item/propItem.json, which no guard covers: rename them with @cpp(name:)
+W0008 definesTable: -42 ids of resource.vocab.items are #defined by @resource/Server/Item/propItem.json, which no guard covers: add @cpp(defines: "resource.vocab.items") to resource.vocab.items, or rename those entries
+W0008 renameEntries: -42 ids of resource.vocab.items are #defined by @resource/Server/Item/propItem.json, which no guard covers: rename those entries
 W1001 -: doc comment is not attached to anything
 W1002 -: enum resource.vocab.items has no doc comment
 W1003 -: const name "resource.vocab.items" should be const

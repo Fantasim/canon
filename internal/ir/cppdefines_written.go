@@ -1,22 +1,34 @@
 package ir
 
-import "github.com/fantasim/canonlang/internal/syntax"
+import (
+	"slices"
+
+	"github.com/fantasim/canonlang/internal/syntax"
+)
 
 // writtenEntries are the entry keys of table let d as its package's files write them (DECISIONS 619, 681): its table literal's entries, then each `entry <let>.<key>` declaration in file then source order, retired ones included, read without evaluating the table; false when its value is no table literal of entries (a load, a comprehension, any other expression), whose keys exist only once evaluated.
 func writtenEntries(files []*syntax.File, d *syntax.LetDecl) ([]string, bool) {
-	lit, ok := d.Value.(*syntax.BraceLit)
-	if !ok || len(lit.Clauses) > 0 || d.Name == nil {
+	if !WrittenTable(d) {
 		return nil, false
 	}
+	lit := d.Value.(*syntax.BraceLit)
 	var keys []string
 	for _, it := range lit.Items {
-		e, isEntry := it.(*syntax.EntryItem)
-		if !isEntry || e.Key == nil {
-			return nil, false
-		}
-		keys = append(keys, e.Key.Name)
+		keys = append(keys, it.(*syntax.EntryItem).Key.Name)
 	}
 	return append(keys, entryDeclKeys(files, d.Name.Name)...), true
+}
+
+// WrittenTable reports whether let d's value is a table literal of keyed entries, whose keys its package's files write: false for a load, a comprehension or any other expression, whose keys exist only once evaluated (E8012 `definesLoaded`'s reading, DECISIONS 619, 681).
+func WrittenTable(d *syntax.LetDecl) bool {
+	lit, ok := d.Value.(*syntax.BraceLit)
+	if !ok || len(lit.Clauses) > 0 || d.Name == nil {
+		return false
+	}
+	return !slices.ContainsFunc(lit.Items, func(it syntax.BraceItem) bool {
+		e, isEntry := it.(*syntax.EntryItem)
+		return !isEntry || e.Key == nil
+	})
 }
 
 // entryDeclKeys are the keys of files' `entry table.<key>` declarations, in file then source order.

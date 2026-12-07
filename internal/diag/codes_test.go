@@ -697,6 +697,8 @@ var constructed = []*Builder{
 	W0007.At(sampleSpan, sampleInt, sampleName, sampleInt),
 	W0008.AtDefines(sampleSpan, sampleName, sampleInt, samplePath, sampleName),
 	W0008.AtRenameOnly(sampleSpan, sampleName, sampleInt, samplePath),
+	W0008.AtDefinesTable(sampleSpan, sampleName, sampleInt, samplePath, sampleName),
+	W0008.AtRenameEntries(sampleSpan, sampleName, sampleInt, samplePath),
 	W1001.At(sampleSpan),
 	W1002.At(sampleSpan, KindEnum, sampleName),
 	W1003.At(sampleSpan, KindConst, sampleName, KindConst),

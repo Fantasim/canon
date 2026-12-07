@@ -2848,6 +2848,8 @@ var Registry = []Def{
 		Variants: []Variant{
 			{Name: "defines", Args: []Arg{{Name: "decl", Type: ArgTypeName}, {Name: "count", Type: ArgTypeInt}, {Name: "file", Type: ArgTypePath}, {Name: "prefix", Type: ArgTypeName}}, Template: "{count} names of {decl} are #defined by {file}, which no guard covers: add @cpp(defines: \"{prefix}\") to {decl}, or rename them with @cpp(name:)"},
 			{Name: "renameOnly", Args: []Arg{{Name: "decl", Type: ArgTypeName}, {Name: "count", Type: ArgTypeInt}, {Name: "file", Type: ArgTypePath}}, Template: "{count} names of {decl} are #defined by {file}, which no guard covers: rename them with @cpp(name:)"},
+			{Name: "definesTable", Args: []Arg{{Name: "decl", Type: ArgTypeName}, {Name: "count", Type: ArgTypeInt}, {Name: "file", Type: ArgTypePath}, {Name: "prefix", Type: ArgTypeName}}, Template: "{count} ids of {decl} are #defined by {file}, which no guard covers: add @cpp(defines: \"{prefix}\") to {decl}, or rename those entries"},
+			{Name: "renameEntries", Args: []Arg{{Name: "decl", Type: ArgTypeName}, {Name: "count", Type: ArgTypeInt}, {Name: "file", Type: ArgTypePath}}, Template: "{count} ids of {decl} are #defined by {file}, which no guard covers: rename those entries"},
 		},
 	},
 	{
@@ -9379,6 +9381,16 @@ func (codeW0008) AtDefines(span source.Span, decl string, count int64, file stri
 // AtRenameOnly reports: {count} names of {decl} are #defined by {file}, which no guard covers: rename them with @cpp(name:)
 func (codeW0008) AtRenameOnly(span source.Span, decl string, count int64, file string) *Builder {
 	return newBuilder(&Registry[320], 1, span, decl, count, file)
+}
+
+// AtDefinesTable reports: {count} ids of {decl} are #defined by {file}, which no guard covers: add @cpp(defines: "{prefix}") to {decl}, or rename those entries
+func (codeW0008) AtDefinesTable(span source.Span, decl string, count int64, file string, prefix string) *Builder {
+	return newBuilder(&Registry[320], 2, span, decl, count, file, prefix)
+}
+
+// AtRenameEntries reports: {count} ids of {decl} are #defined by {file}, which no guard covers: rename those entries
+func (codeW0008) AtRenameEntries(span source.Span, decl string, count int64, file string) *Builder {
+	return newBuilder(&Registry[320], 3, span, decl, count, file)
 }
 
 // W1001: a doc comment attaches to nothing (blank line, wrong position, after code) (GRAMMAR.md §9.1).
