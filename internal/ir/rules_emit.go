@@ -217,9 +217,14 @@ func bakedGoSelects(u *unit, v *valueSite) bool {
 	return anyEmit(u, TargetGo, func(e *Emit) bool { return e.Mode == ModeBaked && slices.Contains(selectedValues(u, e), v) })
 }
 
-// definesRefused reports a value an emit selects that cannot represent a define record: a baked go emit's, or any ts emit's (decision 180, DECISIONS 278, 612).
+// bakedCppSelects reports a value one of the package's baked cpp emits writes: gen/cpp has no define form either (DECISIONS 655).
+func bakedCppSelects(u *unit, v *valueSite) bool {
+	return anyEmit(u, TargetCpp, func(e *Emit) bool { return e.Mode == ModeBaked && slices.Contains(selectedValues(u, e), v) })
+}
+
+// definesRefused reports a value an emit selects that cannot represent a define record: a baked go or cpp emit's, or any ts emit's (decision 180, DECISIONS 278, 612, 655).
 func definesRefused(u *unit, v *valueSite) bool {
-	return bakedGoSelects(u, v) || anyEmit(u, TargetTS, func(e *Emit) bool { return slices.Contains(selectedValues(u, e), v) })
+	return bakedGoSelects(u, v) || bakedCppSelects(u, v) || anyEmit(u, TargetTS, func(e *Emit) bool { return slices.Contains(selectedValues(u, e), v) })
 }
 
 // bakedFor reports a package one of whose emits of target t is in baked mode (DECISIONS 612).

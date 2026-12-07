@@ -1,0 +1,16 @@
+CODEGEN.md §4.4, DECISIONS 655 (D-DEFINESCPPBAKED; amends 180, 194): a record field typed Define under a baked cpp emit is refused at check as well; under a types-mode cpp emit it is accepted (it writes no values).
+-- a/a.canon --
+package a
+
+/// A rule.
+record Rule {
+  /// Its define.
+  it: Define
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: baked }
+-- findings.txt --
+error[E8012]  a/a.canon:6:3
+  Rule.it cannot be emitted: a load.defines table or record has no representation in generated code
+
+1 error, 0 warnings in 1 package (…)

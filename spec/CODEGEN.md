@@ -1192,7 +1192,7 @@ In C++ these are the getters' types only. A class stores every optional field an
 representation. An emitted type or value that contains one is `E8012`. An optional `Never?` field is not emitted at all. The
 `Define` record of `load.defines`, and so a define table (`table Define`), has no `canon-fp` form
 (FINGERPRINT.md §8), so a `data` or `embedded` emit, whose loader checks the fingerprint, cannot
-carry one: a type or value of such an emit that contains one is `E8012` (for `emit json`, WIRE.md's
+carry one, and neither can a `baked` Go or C++ emit or any TypeScript emit, whose generators have no define form (DECISIONS 180, D-DEFINESCPPBAKED): a type or value of such an emit that contains one is `E8012` (for `emit json`, WIRE.md's
 `E8151`). A `ref` into a define table is a key and is emitted.
 A parameterized record `R(p)` is emitted once, erased (`HourlyTarget`); its dependent field types
 follow [§5.6](#56-dependent-types). A plain alias (`type Layout = String(/…/)`) has no name in
