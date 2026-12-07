@@ -247,31 +247,47 @@ func compareManifest(t *testing.T, expected, proj string, roots map[string]strin
 			t.Fatal(err)
 		}
 	}
-	data, err := os.ReadFile(manifest)
+	entries, err := parseManifest(expected)
 	if err != nil {
 		t.Fatal(err)
 	}
 	listed := map[string]bool{}
-	for _, line := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
-		if line == "" {
-			continue // an example with no outputs lists nothing
-		}
-		display, golden, ok := strings.Cut(line, " ")
+	for _, e := range entries {
+		listed[e.display] = true
+		src, ok := resolveDisplay(e.display, proj, roots)
 		if !ok {
-			t.Fatalf("MANIFEST: malformed line %q", line)
-		}
-		listed[display] = true
-		src, ok := resolveDisplay(display, proj, roots)
-		if !ok {
-			t.Fatalf("MANIFEST: %s: unknown root", display)
+			t.Fatalf("MANIFEST: %s: unknown root", e.display)
 		}
 		got, err := os.ReadFile(src)
 		if err != nil {
-			t.Fatalf("MANIFEST: %s: %v", display, err)
+			t.Fatalf("MANIFEST: %s: %v", e.display, err)
 		}
-		compareOrUpdate(t, filepath.Join(expected, golden), got)
+		compareOrUpdate(t, filepath.Join(expected, e.golden), got)
 	}
 	return listed
+}
+
+// manifestEntry is one MANIFEST line: the display path written and the golden's path relative to expected/.
+type manifestEntry struct{ display, golden string }
+
+// parseManifest is the lines of expected/MANIFEST, blank ones skipped; a line that is not two fields is errBadManifest.
+func parseManifest(expected string) ([]manifestEntry, error) {
+	data, err := os.ReadFile(filepath.Join(expected, manifestFile))
+	if err != nil {
+		return nil, err
+	}
+	var entries []manifestEntry
+	for line := range strings.Lines(string(data)) {
+		fields := strings.Fields(line)
+		if len(fields) == 0 {
+			continue
+		}
+		if len(fields) != manifestFields {
+			return nil, fmt.Errorf("%s: %q: %w", expected, line, errBadManifest)
+		}
+		entries = append(entries, manifestEntry{fields[0], fields[1]})
+	}
+	return entries, nil
 }
 
 // buildManifest is expected/MANIFEST's content for a build's result (IMPLEMENTATION-PLAN §7.1): one line per output, then per lock, "<display path written> <golden path relative to expected/>". Two display paths that would share one golden name are an error: one would silently overwrite the other's file.

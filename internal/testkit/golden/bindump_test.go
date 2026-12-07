@@ -13,96 +13,101 @@ import (
 
 	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/build"
+	"github.com/fantasim/canonlang/internal/check"
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/project"
+	"github.com/fantasim/canonlang/internal/source"
 	"github.com/fantasim/canonlang/internal/types"
 )
 
 const (
-	dumpExt      = ".dump"
-	fmtBinLine   = "%s: %w"
-	fmtBinNamed  = "%s: %s: %w"
-	fmtBinDecode = "%s: %v"
+	dumpExt     = ".dump"
+	fmtBinLine  = "%s: %w"
+	fmtBinNamed = "%s: %s: %w"
+	fmtBinDiff  = "%s: %w\n--- want\n%s\n--- got\n%s"
+	fmtJSONFile = "%s/%s" + ir.JSONExt
+	dirSep      = "/"
+	selectAll   = "..."
 )
 
 var (
-	errBinMalformed  = errors.New("malformed MANIFEST line")
 	errDumpMissing   = errors.New("a .cbin golden has no .dump companion")
 	errDumpStale     = errors.New("the .dump differs from binwire's listing of the .cbin golden")
-	errDumpListed    = errors.New("MANIFEST lists a .dump, which is never listed")
+	errDumpListed    = errors.New("MANIFEST lists the .dump of a listed .cbin golden, which is never listed")
 	errDumpOrphan    = errors.New("a .dump has no .cbin golden listed beside it")
 	errBinUndecoded  = errors.New("the .cbin golden does not decode")
 	errBinNoMate     = errors.New("the .cbin golden's value has no emit json golden listed")
 	errBinNotRoundTr = errors.New("the decoded .cbin golden differs from the emit json golden of the same value")
+	errBinPackage    = errors.New("the .cbin golden's value belongs to a package the example does not select")
+	errBinNoLayout   = errors.New("project.canon declares no layout")
+	errBinNoValue    = errors.New("the decoded value is in no emit json of its package")
 )
 
-// manifestGoldens is the golden names expected/MANIFEST lists, in order.
-func manifestGoldens(expected string) ([]string, error) {
-	data, err := os.ReadFile(filepath.Join(expected, manifestFile))
-	if err != nil {
-		return nil, err
-	}
-	var goldens []string
-	for _, line := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
-		if line == "" {
-			continue
-		}
-		_, golden, ok := strings.Cut(line, " ")
-		if !ok {
-			return nil, fmt.Errorf(fmtBinLine, line, errBinMalformed)
-		}
-		goldens = append(goldens, golden)
-	}
-	return goldens, nil
-}
-
-// binGoldens is the .cbin goldens of goldens.
-func binGoldens(goldens []string) []string {
+// binGoldens is the .cbin goldens of entries.
+func binGoldens(entries []manifestEntry) []string {
 	var bins []string
-	for _, g := range goldens {
-		if strings.HasSuffix(g, types.BinaryDataExt) {
-			bins = append(bins, g)
+	for _, e := range entries {
+		if strings.HasSuffix(e.golden, types.BinaryDataExt) {
+			bins = append(bins, e.golden)
 		}
 	}
 	return bins
 }
 
-// dumpProblems is what is wrong with the .dump files beside expected's goldens: a .cbin golden with none, a .dump MANIFEST lists, a .dump with no .cbin golden listed (ADR-0028 §4 TESTKIT-DUMP).
+// dumpProblems is what is wrong with the .dump files beside expected's goldens: a .cbin golden with none, a listed `<x>.cbin.dump` of a listed x.cbin, a .dump whose .cbin golden is not listed (ADR-0028 §4 TESTKIT-DUMP). Any other listed file ending in .dump is an ordinary golden.
 func dumpProblems(expected string) []error {
-	goldens, err := manifestGoldens(expected)
+	entries, err := parseManifest(expected)
 	if err != nil {
 		return []error{err}
 	}
-	var problems []error
 	listed := map[string]bool{}
-	for _, g := range goldens {
-		listed[g] = true
-		if strings.HasSuffix(g, dumpExt) {
-			problems = append(problems, fmt.Errorf(fmtBinLine, g, errDumpListed))
-		}
+	for _, e := range entries {
+		listed[e.golden] = true
 	}
-	for _, g := range binGoldens(goldens) {
+	var problems []error
+	bins := binGoldens(entries)
+	for _, g := range bins {
+		if listed[g+dumpExt] {
+			problems = append(problems, fmt.Errorf(fmtBinLine, g+dumpExt, errDumpListed))
+		}
 		if _, err := os.Stat(filepath.Join(expected, filepath.FromSlash(g+dumpExt))); err != nil {
 			problems = append(problems, fmt.Errorf(fmtBinLine, g, errDumpMissing))
 		}
 	}
-	return append(problems, orphanDumps(expected, listed)...)
+	return append(problems, orphanDumps(expected, listed, bins)...)
 }
 
-// orphanDumps is the .dump files under expected whose .cbin golden MANIFEST does not list.
-func orphanDumps(expected string, listed map[string]bool) []error {
+// orphanDumps is the .dump files under expected that are no listed golden and whose stripped name is not a listed .cbin golden; a walk that fails is a problem too.
+func orphanDumps(expected string, listed map[string]bool, bins []string) []error {
 	var problems []error
-	_ = filepath.WalkDir(expected, func(path string, d os.DirEntry, err error) error {
+	err := filepath.WalkDir(expected, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, dumpExt) {
 			return err
 		}
-		rel, err := filepath.Rel(expected, strings.TrimSuffix(path, dumpExt))
-		if err == nil && !listed[filepath.ToSlash(rel)] {
-			problems = append(problems, fmt.Errorf(fmtBinLine, filepath.ToSlash(rel)+dumpExt, errDumpOrphan))
+		rel, err := filepath.Rel(expected, path)
+		if err != nil {
+			return err
+		}
+		name := filepath.ToSlash(rel)
+		if !listed[name] && !slices.Contains(bins, strings.TrimSuffix(name, dumpExt)) {
+			problems = append(problems, fmt.Errorf(fmtBinLine, name, errDumpOrphan))
 		}
 		return nil
 	})
+	if err != nil {
+		problems = append(problems, err)
+	}
 	return problems
+}
+
+// findingsText is the messages of findings, one per line.
+func findingsText(res *build.DecodeResult) string {
+	lines := make([]string, 0, len(res.Check.List))
+	for _, f := range res.Check.List {
+		lines = append(lines, f.Message)
+	}
+	return strings.Join(lines, "\n")
 }
 
 // binDecode is Decode of the .cbin golden over p, every selector's package selected, and the golden's bytes; a refusal is an error.
@@ -117,7 +122,7 @@ func binDecode(p *build.Project, expected, golden string, selectors []string) (*
 		return nil, nil, err
 	}
 	if res.Check.Summary.Errors > 0 || res.Document == nil {
-		return nil, nil, fmt.Errorf(fmtBinNamed, golden, fmt.Sprint(res.Check.List), errBinUndecoded)
+		return nil, nil, fmt.Errorf(fmtBinNamed, golden, findingsText(res), errBinUndecoded)
 	}
 	return res, data, nil
 }
@@ -130,7 +135,7 @@ func compareDump(p *build.Project, expected, golden string, selectors []string, 
 	}
 	dump, err := binwire.Listing(data, res.IRPkg, res.IRValue)
 	if err != nil {
-		return fmt.Errorf(fmtBinDecode, golden, err)
+		return fmt.Errorf(fmtBinLine, golden, err)
 	}
 	path := filepath.Join(expected, filepath.FromSlash(golden+dumpExt))
 	if update {
@@ -141,39 +146,119 @@ func compareDump(p *build.Project, expected, golden string, selectors []string, 
 		return fmt.Errorf(fmtBinLine, golden, errors.Join(errDumpMissing, err))
 	}
 	if !bytes.Equal(dump, want) {
-		return fmt.Errorf("%s: %w\n--- want\n%s\n--- got\n%s", golden+dumpExt, errDumpStale, want, dump)
+		return fmt.Errorf(fmtBinDiff, golden+dumpExt, errDumpStale, want, dump)
 	}
 	return nil
 }
 
-// roundTrip is the check of TestBinaryRoundTrip for one .cbin golden: Project.Decode gives the bytes of the emit json golden of the same value (the golden of the same name, .json, which MANIFEST lists).
-func roundTrip(p *build.Project, expected, golden string, listed []string, selectors []string) error {
-	res, _, err := binDecode(p, expected, golden, selectors)
+// roundTripper is the context of TestBinaryRoundTrip for one example: the decoding project, the layout that places its emits, its expected/ directory, its MANIFEST and its selection.
+type roundTripper struct {
+	p         *build.Project
+	layout    *project.Layout
+	expected  string
+	entries   []manifestEntry
+	selectors []string
+}
+
+// jsonGoldens is the goldens MANIFEST pairs with the emit json files of value v of pkg: the out entry in file mode, `<out>/<v>.json` in directory mode, for each emit json that writes v (a copy is an emit of its own).
+func (r roundTripper) jsonGoldens(pkg *ir.Package, v string) ([]string, error) {
+	var goldens []string
+	for _, e := range pkg.Emits {
+		if e.Target != ir.TargetJSON {
+			continue
+		}
+		values, err := ir.EmitValues(pkg, e)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.ContainsFunc(values, func(w *ir.Value) bool { return w.Name == v }) {
+			continue
+		}
+		at, ok := r.layout.Resolve(e.Out, e.From, source.Span{}, diag.NewBag(nil, ""))
+		if !ok {
+			return nil, fmt.Errorf(fmtBinLine, e.Out, errBinNoValue)
+		}
+		display := at.Display
+		if !check.JSONFile(e.Out) {
+			display = fmt.Sprintf(fmtJSONFile, strings.TrimSuffix(display, dirSep), v)
+		}
+		goldens = append(goldens, manifestGolden(display))
+	}
+	return goldens, nil
+}
+
+// selects reports whether the selectors name pkg: exactly, or as a `x...` prefix; no selector names every package.
+func selects(selectors []string, pkg string) bool {
+	return len(selectors) == 0 || slices.ContainsFunc(selectors, func(s string) bool {
+		prefix, tree := strings.CutSuffix(s, selectAll)
+		return s == pkg || tree && strings.HasPrefix(pkg, prefix)
+	})
+}
+
+// check is TestBinaryRoundTrip's check for one .cbin golden: Project.Decode gives the bytes of the emit json golden of the same value of the same package, which MANIFEST lists.
+func (r roundTripper) check(golden string) error {
+	res, _, err := binDecode(r.p, r.expected, golden, r.selectors)
 	if err != nil {
 		return err
 	}
-	mate := strings.TrimSuffix(golden, types.BinaryDataExt) + ir.JSONExt
-	if !slices.Contains(listed, mate) {
-		return fmt.Errorf(fmtBinLine, golden, errBinNoMate)
+	if !selects(r.selectors, res.Package) {
+		return fmt.Errorf(fmtBinNamed, golden, res.Package, errBinPackage)
 	}
-	want, err := os.ReadFile(filepath.Join(expected, filepath.FromSlash(mate)))
+	mates, err := r.jsonGoldens(res.IRPkg, res.Value)
 	if err != nil {
 		return err
 	}
-	if !bytes.Equal(res.Document, want) {
-		return fmt.Errorf("%s: %w\n--- want\n%s\n--- got\n%s", golden, errBinNotRoundTr, want, res.Document)
+	if len(mates) == 0 {
+		return fmt.Errorf(fmtBinNamed, golden, res.Value, errBinNoValue)
 	}
-	return nil
+	for _, mate := range mates {
+		if !slices.ContainsFunc(r.entries, func(e manifestEntry) bool { return e.golden == mate }) {
+			continue
+		}
+		want, err := os.ReadFile(filepath.Join(r.expected, filepath.FromSlash(mate)))
+		if err != nil {
+			return err
+		}
+		if !bytes.Equal(res.Document, want) {
+			return fmt.Errorf(fmtBinDiff, golden, errBinNotRoundTr, want, res.Document)
+		}
+		return nil
+	}
+	return fmt.Errorf(fmtBinNamed, golden, strings.Join(mates, " "), errBinNoMate)
+}
+
+// layoutOf is the layout project.canon of the project at dir declares, no root overridden.
+func layoutOf(dir string) (*project.Layout, error) {
+	name := filepath.Join(dir, project.FileName)
+	data, err := os.ReadFile(name)
+	if err != nil {
+		return nil, err
+	}
+	set := &source.FileSet{}
+	src, err := set.Add(project.FileName, filepath.ToSlash(name), data)
+	if err != nil {
+		return nil, err
+	}
+	bag := diag.NewBag(set, "")
+	proj, err := project.Load(src, bag)
+	if err != nil {
+		return nil, err
+	}
+	layout, ok := project.NewLayout(proj, filepath.ToSlash(dir), nil, bag)
+	if !ok {
+		return nil, errBinNoLayout
+	}
+	return layout, nil
 }
 
 // compareDumps is compareDump of every .cbin golden expected/MANIFEST lists, over the example copy at proj: under -update it writes the .dump files, else it compares them.
 func compareDumps(t *testing.T, expected, proj string, selectors []string) {
 	t.Helper()
-	goldens, err := manifestGoldens(expected)
+	entries, err := parseManifest(expected)
 	if err != nil {
 		t.Fatal(err)
 	}
-	bins := binGoldens(goldens)
+	bins := binGoldens(entries)
 	if len(bins) == 0 {
 		return
 	}
@@ -190,7 +275,7 @@ func compareDumps(t *testing.T, expected, proj string, selectors []string) {
 }
 
 // openBin copies examples/ into a temporary project and opens it for Decode, the read roots redirected as TestExamples does.
-func openBin(t *testing.T, root string) *build.Project {
+func openBin(t *testing.T, root string) (*build.Project, string) {
 	t.Helper()
 	proj := exampleCopy(t.TempDir())
 	if err := copyProject(proj, root); err != nil {
@@ -201,13 +286,14 @@ func openBin(t *testing.T, root string) *build.Project {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return p
+	return p, proj
 }
 
 // exampleBin is an example's expected directory that has a .cbin golden, with its package name and goldens, in MANIFEST order.
 type exampleBin struct {
 	name, expected string
-	goldens, bins  []string
+	entries        []manifestEntry
+	bins           []string
 }
 
 // exampleBins is every example under root that has a .cbin golden, and how many MANIFEST files root has.
@@ -219,12 +305,12 @@ func exampleBins(t *testing.T, root string) (all []exampleBin, manifests int) {
 	}
 	for _, m := range found {
 		expected := filepath.Dir(m)
-		goldens, err := manifestGoldens(expected)
+		entries, err := parseManifest(expected)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if bins := binGoldens(goldens); len(bins) > 0 {
-			all = append(all, exampleBin{manifestName(root, expected), expected, goldens, bins})
+		if bins := binGoldens(entries); len(bins) > 0 {
+			all = append(all, exampleBin{manifestName(root, expected), expected, entries, bins})
 		}
 	}
 	return all, len(found)
@@ -259,11 +345,15 @@ func TestBinaryRoundTrip(t *testing.T) {
 		t.Log("no MANIFEST lists a .cbin golden: nothing to round-trip yet")
 		return
 	}
-	p := openBin(t, root)
+	p, proj := openBin(t, root)
+	layout, err := layoutOf(proj)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, ex := range all {
+		r := roundTripper{p, layout, ex.expected, ex.entries, append([]string{ex.name}, exampleExtra[ex.name]...)}
 		for _, golden := range ex.bins {
-			selectors := append([]string{ex.name}, exampleExtra[ex.name]...)
-			if err := roundTrip(p, ex.expected, golden, ex.goldens, selectors); err != nil {
+			if err := r.check(golden); err != nil {
 				t.Errorf("%s: %v", ex.name, err)
 			}
 		}

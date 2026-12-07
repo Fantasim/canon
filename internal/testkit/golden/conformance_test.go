@@ -113,23 +113,16 @@ func TestExamplesCppConformance(t *testing.T) {
 // conformanceUnits is every *_conformance.gen.cpp the MANIFEST of expected lists, read for its
 // namespace and entry points.
 func conformanceUnits(root, expected string) ([]conformanceUnit, error) {
-	manifest, err := os.ReadFile(filepath.Join(expected, manifestFile))
+	entries, err := parseManifest(expected)
 	if err != nil {
 		return nil, err
 	}
 	var units []conformanceUnit
-	for line := range strings.Lines(string(manifest)) {
-		fields := strings.Fields(line)
-		if len(fields) == 0 {
+	for _, e := range entries {
+		if !conformanceFileRe.MatchString(e.golden) {
 			continue
 		}
-		if len(fields) != manifestFields {
-			return nil, fmt.Errorf("%s: %q: %w", expected, line, errBadManifest)
-		}
-		if !conformanceFileRe.MatchString(fields[1]) {
-			continue
-		}
-		file := filepath.Join(expected, filepath.FromSlash(fields[1]))
+		file := filepath.Join(expected, filepath.FromSlash(e.golden))
 		src, err := os.ReadFile(file)
 		if err != nil {
 			return nil, err
