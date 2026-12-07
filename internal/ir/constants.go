@@ -204,8 +204,7 @@ const (
 	cppWires         = "Wires" // an opened enum's detail::k<E>Wires, k<E>WireNames, k<E>WireCodes of its .gen.cpp (§5.2)
 	cppWireNames     = "WireNames"
 	cppWireCodes     = "WireCodes"
-	cppKey           = "Key"
-	cppKeys          = "Keys"
+	cppKey, cppKeys  = "Key", "Keys"
 	CppLoad          = "Load" // static Load of records, containers, the snapshot; detail's Load<V>
 	cppByPrefix      = "by"
 	cppShow          = "Show"   // the conformance file's printer of an optional input
