@@ -1,4 +1,4 @@
-CODEGEN.md §3.4, §3.5, decision 203 (data mode's name plan): a lookup method's parameters a_b and aB are both the Go local aB.
+CODEGEN.md §3.4, §3.5, DECISIONS 305, 442: a lookup method's parameters a_b and aB are both the Go local aB; a parameter takes no @go(name:), so only a Canon rename separates them.
 -- a/a.canon --
 package a
 
@@ -22,6 +22,6 @@ emit json { out: "out/" }
 { "false false": false, "false true": false, "true false": false, "true true": true }
 -- findings.txt --
 error[E8005]  a/a.canon:9:35
-  go: aB is generated for both a.Thing.both.a_b and a.Thing.both.aB; rename one of them with @go(name:)
+  go: aB is generated for both a.Thing.both.a_b and a.Thing.both.aB, and @go(name:) renames neither; rename one of them in Canon
 
 1 error, 0 warnings in 1 package (…)

@@ -1,0 +1,13 @@
+CODEGEN.md §3.4, §3.5, DECISIONS 305, 442: a package fn's parameters size_t and size_t_ are both the C++ spelling size_t_ in a baked emit; a parameter takes no @cpp(name:), so only a Canon rename separates them.
+-- a/a.canon --
+package a
+
+/// What n adds to m.
+export fn plus(size_t: Int, size_t_: Int) -> Int { return size_t + size_t_ }
+
+emit cpp { out: "@features/a/cpp", namespace: "a", mode: baked }
+-- findings.txt --
+error[E8005]  a/a.canon:4:11
+  cpp: size_t_ is generated for both a.plus.size_t and a.plus.size_t_, and @cpp(name:) renames neither; rename one of them in Canon
+
+1 error, 0 warnings in 1 package (…)

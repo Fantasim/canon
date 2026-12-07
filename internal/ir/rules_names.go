@@ -248,7 +248,7 @@ func reportNames(u *unit, r nameReport, problems []GoNameProblem, refused map[an
 	}
 }
 
-// collisionFinding is E8005 with the way out its pair has (DECISIONS 305): `reached` for two imports a go emit reaches giving it one name, a distinct package option on either of their emits; `reachedImport` for an import's Go name meeting a name its importer declares, which only a distinct package option on the import's emit renames (DECISIONS 442); `idType` for two table holders whose records' id types are the colliding name, one held in a keyed list (log-2026-10-06 "Own table Badge beside table base.Badge", "U5 review FAIL" 4); `derived` for two names, or a pair with one such name among several it collides in, that no single @<target>(name:) renames without the other, the way out a Canon rename (DECISIONS 442, 458); `both` otherwise.
+// collisionFinding is E8005 with the way out its pair has (DECISIONS 305): `reached` for two imports a go emit reaches giving it one name, a distinct package option on either of their emits; `reachedImport` for an import's Go name meeting a name its importer declares, which only a distinct package option on the import's emit renames (DECISIONS 442); `idType` for two table holders whose records' id types are the colliding name, one held in a keyed list (log-2026-10-06 "Own table Badge beside table base.Badge", "U5 review FAIL" 4); `derived` for two parameters or locals of a function (bothOfFn), which take no annotation, and for two names, or a pair with one such name among several it collides in, that no single @<target>(name:) renames without the other, the way out a Canon rename (DECISIONS 442, 458); `both` otherwise.
 func (r nameReport) collisionFinding(pr GoNameProblem) *diag.Builder {
 	span := r.span(pr.Item)
 	switch {
@@ -264,12 +264,18 @@ func (r nameReport) collisionFinding(pr GoNameProblem) *diag.Builder {
 		return diag.E8005.AtFinder(span, r.target, pr.Name, pr.First, pr.Origin)
 	case pr.Item != pr.FirstItem && r.isIDType(pr.Name, pr.Item) && r.isIDType(pr.Name, pr.FirstItem):
 		return diag.E8005.AtIdType(span, r.target, pr.Name, pr.First, pr.Origin)
-	case pr.Derived:
+	case pr.Derived || bothOfFn(pr): // a function's parameters and locals take no @<target>(name:) (DECISIONS 305)
 		return diag.E8005.AtDerived(span, r.target, pr.Name, pr.First, pr.Origin)
 	case pr.Alt != nil: // the pair also collides in a derived name, which only a Canon rename fixes whole
 		return diag.E8005.AtDerived(r.span(pr.Alt.Item), r.target, pr.Alt.Name, pr.Alt.First, pr.Alt.Origin)
 	}
 	return diag.E8005.AtBoth(span, r.target, pr.Name, pr.First, pr.Origin)
+}
+
+// bothOfFn reports a collision in a function's scope (its parameters and locals, named origin+goParamsSuffix) between two names declared for that function's own parameters or locals: both origins lie under the function's, so neither is a type or a package name the scope hides.
+func bothOfFn(pr GoNameProblem) bool {
+	fn, scoped := strings.CutSuffix(pr.Scope, goParamsSuffix)
+	return scoped && strings.HasPrefix(pr.First, fn+qnameSep) && strings.HasPrefix(pr.Origin, fn+qnameSep)
 }
 
 // isIDType reports name the id type of a table item holds: a table value's record, or a table a field holds, at any depth.
