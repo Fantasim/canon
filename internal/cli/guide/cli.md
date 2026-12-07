@@ -209,14 +209,14 @@ version), entry keys (edit op `rename`; `ErrStableKey` when stable); a stable ta
 ## build and test JSON
 
 ```json
-{"output":{"path":"@gen/data/products.json","target":"json","package":"store","status":"written"}}
+{"output":{"path":"@gen/data/products.json","target":"json","package":"store","status":"written","sha256":"<64 lowercase hex digits>"}}
 {"lock":{"package":"shop","file":"shop/canon.lock","line":"table  shop.items  bow"}}
 {"summary":{"errors":0,"warnings":0,"packages":1,"ms":14,"written":2,"stale":0}}
 {"test":{"package":"calc","name":"band boundaries","file":"calc/calc.canon","line":56,"status":"fail","failures":[{"file":"calc/calc.canon","line":57,"col":3,"expect":"expect band(19) == mid","expected":"mid","got":"low","findings":[]}]}}
 {"summary":{"passed":1,"failed":1,"ms":3}}
 ```
 
-Output `status`: `written`, `unchanged`, `stale`, `adopted`. `fmt` prints
+Output `status`: `written`, `unchanged`, `stale`, `adopted`; `sha256` is the lowercase hex SHA-256 of the bytes written, kept or (under `--check`) that would be written, omitted for a removal. `fmt` prints
 `{"file":...,"formatted":false}` per file, then `{"summary":{"files":n,"unformatted":k}}`.
 
 ## Exit codes

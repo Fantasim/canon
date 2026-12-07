@@ -1,4 +1,4 @@
-CLI.md §3.4, DECISIONS 614: --target bin is accepted; until BUILD-BINOWN the build writes nothing for it.
+CLI.md §3.4, DECISIONS 614: --target bin is accepted and selects the `emit bin`; until BUILD-BINOWN the interim nil generator writes no .cbin, so the report is the summary only.
 -- args --
 build
 --target
@@ -24,6 +24,8 @@ record Tier {
 let tiers: table Tier = { low {} }
 
 emit json { out: "@out/" }
+
+emit bin { out: "@out/" }
 -- want --
 [exit 0]
 [stdout]

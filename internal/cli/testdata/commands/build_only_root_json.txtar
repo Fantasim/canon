@@ -1,0 +1,48 @@
+CLI.md §3.4 --only-root (DECISIONS 343, 614): in the JSON report the consumer root's output line carries sha256.
+-- dir --
+p
+-- args --
+build
+--only-root
+admin
+--format
+json
+-- p/project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    out: "out"
+    admin: "admin"
+  }
+  consumer_roots: [admin]
+}
+-- p/a/a.canon --
+/// A.
+package a
+
+/// Tier.
+record Tier {
+  /// Weight.
+  weight: Int = 1
+}
+
+/// Tiers.
+let tiers: stable table Tier = { low {} }
+
+emit json { out: ["@out/", "@admin/json/"] }
+-- p/a/canon.lock --
+# canon.lock v1
+table  a.tiers  low
+-- want --
+[exit 0]
+[stdout]
+{"output":{"path":"@admin/json/tiers.json","target":"json","package":"a","status":"written","sha256":"96ee0da53f095fca4f3ef45010888099bd2ed69a1e7627770232bd403fad7023"}}
+{"summary":{"errors":0,"warnings":0,"packages":1,"ms":0,"written":1,"stale":0}}
+[stderr]
+[file p/admin/json/tiers.json]
+{
+  "$schema": "a.Tier@edcb79b9",
+  "rows": [
+    {"$id": "low", "weight": 1}
+  ]
+}
