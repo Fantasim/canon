@@ -3,6 +3,7 @@ package ir
 import (
 	"errors"
 	"fmt"
+	"regexp"
 )
 
 // ErrInternal is a stage-E invariant broken: a translated fn left without a body, and no error reported that explains it (decision 196).
@@ -48,3 +49,37 @@ var inputReasons = [...]string{
 	InputNoMatch:      "does not match its pattern",
 	InputNotMember:    "not a member of %s",
 }
+
+// The reasons an input fails (E8302, E8304).
+const (
+	InputNotSet InputReason = iota
+	InputNotValid
+	InputOutsideRange
+	InputNoMatch
+	InputNotMember
+)
+
+// The separator of an input's line and a template's placeholder `{name}`, which failure fills (E8302, E8304).
+const (
+	inputLineSep          = ": "
+	inputFieldPlaceholder = "{%s}"
+)
+
+// The problems of a generated Go or C++ name that a plan reports (E8005, E8011, W8006).
+const (
+	GoCollision GoProblemKind = iota
+	GoNotIdentifier
+	GoUnexported
+	GoOverrideInvalid
+	goMacroName
+)
+
+// The words of the decoders' refinement failures, the same bytes in every target (CODEGEN.md §5.15).
+const (
+	textLower, textUpper, textExclusive      = "lower bound", "upper bound", "exclusive upper bound"
+	textEachElem, textEachKey, textEachValue = "each element of ", "each key of ", "each value of "
+	boundBytesText, boundCountText           = "the byte length of ", "the element count of "
+)
+
+// identPattern is a plain identifier: a letter or `_`, then letters, digits or `_` (E8011).
+var identPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)

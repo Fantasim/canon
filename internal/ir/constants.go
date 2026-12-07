@@ -183,9 +183,6 @@ const (
 	visited
 )
 
-// identPattern is a plain identifier: a letter or `_`, then letters, digits or `_` (E8011).
-var identPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-
 // A C++ name reserved to the implementation starts `_[A-Z]` or holds cppReservedRun (CODEGEN.md §3.4).
 var cppReservedStart = regexp.MustCompile(`^_[A-Z]`)
 
@@ -326,7 +323,6 @@ const (
 // Runtime inputs: LoadInputs, Go's input_<T>_<store>, C++'s detail::<P>Inputs (CODEGEN.md §5.12).
 const (
 	loadInputs           = "LoadInputs"
-	inputLineSep         = ": "
 	goInputPrefix        = "input_"
 	goInputOKSuffix      = "_OK"
 	goInputPatternSuffix = "_Pattern"
@@ -341,17 +337,6 @@ const (
 	cppDefinesSuffix     = "Defines"
 	cppBranchesSuffix    = "Branches" // detail::k<T><F>Branches (CODEGEN.md §5.6, DECISIONS 350)
 )
-
-const (
-	InputNotSet InputReason = iota
-	InputNotValid
-	InputOutsideRange
-	InputNoMatch
-	InputNotMember
-)
-
-// inputFieldPlaceholder is a runtime template's placeholder `{name}`, which failure fills (E8302, E8304).
-const inputFieldPlaceholder = "{%s}"
 
 // Data mode's generated names and its loaders' fixed locals (CODEGEN.md §3.3, §5.9–§6.1).
 const (
@@ -396,19 +381,6 @@ const (
 	goOKSuffix          = "Ok"
 	goTestingLocal      = "t"
 	goWant              = "want" // a vector's expected value, and a loader's local
-)
-
-const (
-	// GoCollision is two names equal in one scope (E8005).
-	GoCollision GoProblemKind = iota
-	// GoNotIdentifier is a generated name that is no Go identifier.
-	GoNotIdentifier
-	// GoUnexported is a @go(name:) override, an identifier but not exported (E8011).
-	GoUnexported
-	// GoOverrideInvalid is a @go(name:) override that is no Go identifier at all (E8011 `override`).
-	GoOverrideInvalid
-	// goMacroName is a generated C++ name that common platform headers define as a macro (W8006).
-	goMacroName
 )
 
 // The states of a pattern automaton (EVALUATION.md §11.3); gen/cpp writes each op as its number.
@@ -479,17 +451,14 @@ const (
 	SideEnd
 )
 
-// The words of bound constants and range texts, a Float bound's width, and the decoders' refinement failures, the same bytes in every target (CODEGEN.md §5.15).
+// The words of bound constants and range texts, and a Float bound's width, the same bytes in every target (CODEGEN.md §5.15).
 const (
-	boundElem                                = "Elem"
-	boundKey                                 = "Key"
-	boundValue                               = "Value"
-	rangeFloatBits                           = 64
-	boundMin, boundMax, boundEnd             = "Min", "Max", "End"
-	rangeExclusive, rangeInclusive           = "..", "..="
-	textLower, textUpper, textExclusive      = "lower bound", "upper bound", "exclusive upper bound"
-	textEachElem, textEachKey, textEachValue = "each element of ", "each key of ", "each value of "
-	boundBytesText, boundCountText           = "the byte length of ", "the element count of "
+	boundElem                      = "Elem"
+	boundKey                       = "Key"
+	boundValue                     = "Value"
+	rangeFloatBits                 = 64
+	boundMin, boundMax, boundEnd   = "Min", "Max", "End"
+	rangeExclusive, rangeInclusive = "..", "..="
 )
 
 const variantValue, variantByteLength, variantElementCount = "value", "byteLength", "elementCount"
