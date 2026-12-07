@@ -17,33 +17,55 @@ import (
 
 // hostileDir and verdictsFile are where GOLDEN-BINVERDICT writes its hostile set and the list of its files.
 const (
-	hostileDir   = "hostile"
-	verdictsFile = "expected/verdicts.txt"
-	verdictMark  = "== "
-	heldPrefix   = "held="
-	maxSamples   = 256
-	maxFaults    = 3
-	seedsPerFile = 4
+	hostileDir    = "hostile"
+	verdictsFile  = "expected/verdicts.txt"
+	verdictMark   = "== "
+	minLineFields = 3
+	maxSamples    = 256
+	maxFaults     = 3
+	seedsPerFile  = 4
 )
 
-// fuzzSeeds are the samples' names, the targets' index into them, and their files.
+// base is one seed file and the name of the sample it is read against.
+type base struct {
+	name string
+	file []byte
+}
+
+// fuzzSeeds are the samples, their names (the index FuzzBinDecode and FuzzBinRoundTrip fuzz) and the seed files: the
+// samples' files, then every TestRefusals file, then the hostile files (the index FuzzBinMutate fuzzes).
 type fuzzSeeds struct {
 	all   map[string]sample
 	names []string
+	bases []base
 }
 
-// seedsOf loads the samples; the index of a fuzzed value is a uint8, so more than 256 of them end the target.
+// seedsOf loads the samples and the seed files; an index is a uint8, so more than 256 of either end the target.
 func seedsOf(f *testing.F) fuzzSeeds {
 	all := samples(f)
-	names := sortedNames(all)
-	if len(names) > maxSamples {
-		f.Fatalf("%d samples, the targets index at most %d", len(names), maxSamples)
+	s := fuzzSeeds{all: all, names: sortedNames(all)}
+	for _, n := range s.names {
+		s.bases = append(s.bases, base{n, all[n].file})
 	}
-	return fuzzSeeds{all, names}
+	for _, c := range refusalCases {
+		file, v := c.fileOf(f, all)
+		s.bases = append(s.bases, base{v.p.Name + "." + v.v.Name, file})
+	}
+	s.bases = append(s.bases, s.hostile(f)...)
+	if len(s.names) > maxSamples || len(s.bases) > maxSamples {
+		f.Fatalf("%d samples and %d seed files, the targets index at most %d", len(s.names), len(s.bases), maxSamples)
+	}
+	return s
 }
 
 // pick is the sample the fuzzed index i selects.
 func (s fuzzSeeds) pick(i uint8) sample { return s.all[s.names[int(i)%len(s.names)]] }
+
+// pickBase is the seed file the fuzzed index i selects and its sample.
+func (s fuzzSeeds) pickBase(i uint8) (sample, []byte) {
+	b := s.bases[int(i)%len(s.bases)]
+	return s.all[b.name], b.file
+}
 
 // indexOf is a sample's index; a name with none ends the target.
 func (s fuzzSeeds) indexOf(f *testing.F, name string) uint8 {
@@ -54,40 +76,37 @@ func (s fuzzSeeds) indexOf(f *testing.F, name string) uint8 {
 	return uint8(i)
 }
 
-// addFiles seeds f with every sample's file, every TestRefusals file (resealed) and the hostile files verdicts.txt lists.
+// addFiles seeds f with every seed file.
 func (s fuzzSeeds) addFiles(f *testing.F) {
-	for i, n := range s.names {
-		f.Add(uint8(i), slices.Clone(s.all[n].file))
+	for _, b := range s.bases {
+		f.Add(s.indexOf(f, b.name), slices.Clone(b.file))
 	}
-	for _, c := range refusalCases {
-		file, v := c.fileOf(f, s.all)
-		f.Add(s.indexOf(f, v.p.Name+"."+v.v.Name), file)
-	}
-	s.addHostile(f)
 }
 
-// addHostile seeds f from `== <path> <value> held=<tables>` lines of verdicts.txt, a path relative to the vectors
-// directory. A hostile file without a line, a line naming an unknown value or a missing path fails; only an absent
-// verdicts.txt means the set is not there yet.
-func (s fuzzSeeds) addHostile(f *testing.F) {
+// hostile reads the hostile files from `== <path> <value> held=<tables>` lines of verdicts.txt, a path relative to
+// the vectors directory. A line of fewer than three fields, a line naming an unknown value, a missing path and a
+// hostile file without a line fail; only an absent verdicts.txt or hostile directory means the set is not there yet.
+func (s fuzzSeeds) hostile(f *testing.F) []base {
 	text, err := os.ReadFile(filepath.Join(vectorsDir, verdictsFile))
-	if errors.Is(err, fs.ErrNotExist) {
-		return
-	}
-	if err != nil {
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		f.Fatal(err)
 	}
+	var out []base
 	listed := map[string]bool{}
 	for _, line := range strings.Split(string(text), "\n") {
-		fields := strings.Fields(line)
-		if !strings.HasPrefix(line, verdictMark) || len(fields) < 3 {
+		if !strings.HasPrefix(line, verdictMark) {
 			continue
+		}
+		fields := strings.Fields(line)
+		if len(fields) < minLineFields {
+			f.Fatalf("%s: line %q has fewer than %d fields", verdictsFile, line, minLineFields)
 		}
 		b, err := os.ReadFile(filepath.Join(vectorsDir, filepath.FromSlash(fields[1])))
 		if err != nil {
 			f.Fatal(err)
 		}
-		f.Add(s.indexOf(f, fields[2]), b)
+		s.indexOf(f, fields[2])
+		out = append(out, base{fields[2], b})
 		listed[fields[1]] = true
 	}
 	err = filepath.WalkDir(filepath.Join(vectorsDir, hostileDir), func(p string, d fs.DirEntry, err error) error {
@@ -103,6 +122,7 @@ func (s fuzzSeeds) addHostile(f *testing.F) {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		f.Fatal(err)
 	}
+	return out
 }
 
 // checkDecode is FuzzBinDecode's property: a value or a *RefusalError, Decode and Verdict agreeing, and an accepted file re-encodes to its bytes.
@@ -132,17 +152,17 @@ func FuzzBinDecode(f *testing.F) {
 	f.Fuzz(func(t *testing.T, i uint8, file []byte) { checkDecode(t, set.pick(i), file) })
 }
 
-// BINARY.md §8 (BIN-26; ADR-0028 §3 BIN-FUZZ, §9.6): the property of FuzzBinDecode over bindiff.Mutate's mutants of the seeds, 1 to 3 faults, both checksums recomputed.
+// BINARY.md §8 (BIN-26; ADR-0028 §3 BIN-FUZZ, §9.6): the property of FuzzBinDecode over bindiff.Mutate's mutants of the seed files (samples, TestRefusals files, hostile files), 1 to 3 faults, checksums recomputed except in 1 mutant in 20, left stale.
 func FuzzBinMutate(f *testing.F) {
 	set := seedsOf(f)
-	for i := range set.names {
+	for i := range set.bases {
 		for n := range uint64(seedsPerFile) {
 			f.Add(uint8(i), n, uint8(n))
 		}
 	}
 	f.Fuzz(func(t *testing.T, i uint8, seed uint64, k uint8) {
-		s := set.pick(i)
-		checkDecode(t, s, bindiff.Mutate(s.file, seed, 1+int(k)%maxFaults).File)
+		s, file := set.pickBase(i)
+		checkDecode(t, s, bindiff.Mutate(file, seed, 1+int(k)%maxFaults).File)
 	})
 }
 
