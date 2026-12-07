@@ -222,15 +222,18 @@ func definesRefused(u *unit, v *valueSite) bool {
 	return bakedSelects(u, TargetGo, v) || bakedSelects(u, TargetCpp, v) || anyEmit(u, TargetTS, func(e *Emit) bool { return slices.Contains(selectedValues(u, e), v) })
 }
 
-// definesRefusedTypes reports a package whose types and fields no define can enter: any go or cpp emit that writes code, or any ts emit (CODEGEN.md §4.4; DECISIONS 180, 655, 684).
+// definesJudges reports an emit that judges a define: it writes code and its mode is not one already refused (DECISIONS 213).
+func definesJudges(e *Emit) bool { return writesCode(e) && !modeRefused(e) }
+
+// definesRefusedTypes reports a package whose types and fields no define can enter: any go or cpp emit that judges them, or any ts emit whose mode stands (CODEGEN.md §4.4; DECISIONS 180, 655, 684).
 func definesRefusedTypes(u *unit) bool {
-	return anyEmit(u, TargetGo, writesCode) || anyEmit(u, TargetCpp, writesCode) || hasTarget(u, TargetTS)
+	return anyEmit(u, TargetGo, definesJudges) || anyEmit(u, TargetCpp, definesJudges) || anyEmit(u, TargetTS, definesJudges)
 }
 
-// definesRefusedFns is definesRefusedTypes without the types-mode emits, which refuse every stored fn already (E8014).
+// definesRefusedFns is definesRefusedTypes without the types-mode and data-mode emits, which refuse every stored fn already (E8014, E8013).
 func definesRefusedFns(u *unit) bool {
-	notTypes := func(e *Emit) bool { return writesCode(e) && e.Mode != ModeTypes }
-	return anyEmit(u, TargetGo, notTypes) || anyEmit(u, TargetCpp, notTypes) || hasTarget(u, TargetTS)
+	storesFns := func(e *Emit) bool { return definesJudges(e) && e.Mode != ModeTypes && e.Mode != ModeData }
+	return anyEmit(u, TargetGo, storesFns) || anyEmit(u, TargetCpp, storesFns) || anyEmit(u, TargetTS, storesFns)
 }
 
 // checkNoInputs is E8104: a package with input fields has no TypeScript emit (§5.12).

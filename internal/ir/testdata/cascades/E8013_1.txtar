@@ -1,0 +1,16 @@
+DECISIONS 213, 684, CODEGEN.md §4.4: a data-mode emit refuses every stored fn (E8013), so a stored fn whose result is a define is not E8012 beside it.
+-- a/a.canon --
+package a
+
+/// A define table.
+local let defs: table Define = load.defines("@features/a/legacy.h", prefix: "LVL_")
+
+/// The first define.
+export fn pick() -> Define { return defs[LVL_ONE] }
+
+emit cpp { out: "@features/a", namespace: "a", mode: data }
+-- findings.txt --
+error[E8013]  a/a.canon:7:11
+  pick needs baked mode: data files cannot hold package functions
+
+1 error, 0 warnings in 1 package (…)
