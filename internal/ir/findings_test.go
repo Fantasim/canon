@@ -136,8 +136,9 @@ emit ts { out: "out/a.ts", mode: types }
 	}
 }
 
-// TestDefineWithoutBakedGoIsClean is decision 180 (only baked go refuses a define record) and decision 37 (check fails wherever build would, no more): a cpp-only emit of the same package gets no E8012.
-func TestDefineWithoutBakedGoIsClean(t *testing.T) {
+// TestDefineUnderBakedCppIsRefused is DECISIONS 655 (amending 180, 194) and 37: a baked C++ emit cannot carry a
+// define record either, so the record's field and the value are E8012 at check, never malformed IR at build.
+func TestDefineUnderBakedCppIsRefused(t *testing.T) {
 	w := newWorld(t)
 	w.add(t, "a/a.canon", []byte(`package a
 
@@ -154,8 +155,9 @@ emit cpp { out: "@features/a" }
 `))
 	w.calls = w.fixtureCalls
 	w.build(t)
-	if out := w.findings(t); !strings.HasPrefix(out, noFindings) {
-		t.Errorf("a define record with no baked go emit must not be %s:\n%s", string(diag.E8012.Def().Code), out)
+	out := w.findings(t)
+	if strings.Count(out, "error["+string(diag.E8012.Def().Code)+"]") != 2 {
+		t.Errorf("a define record under a baked cpp emit must be %s at the field and the value:\n%s", string(diag.E8012.Def().Code), out)
 	}
 }
 
