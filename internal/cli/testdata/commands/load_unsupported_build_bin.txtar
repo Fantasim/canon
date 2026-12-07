@@ -1,0 +1,24 @@
+DECISIONS 37, 196: a load.dir format other than json is a Go refusal (exit 2) naming its cause, in build, never an internal error (exit 3) with emit bin.
+-- args --
+build
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// Files.
+let files: [String] = load.dir("@out/*", format: text)
+
+emit bin { out: "@out/" }
+-- out/.keep --
+-- want --
+[exit 2]
+[stdout]
+[stderr]
+canon: load is not supported by this compiler yet (a load.dir format: this milestone reads only json): a/a.canon:5:23

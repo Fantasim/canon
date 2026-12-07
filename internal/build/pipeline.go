@@ -132,6 +132,9 @@ func (r *run) stages(ctx context.Context) error {
 	if err := r.stageE(ctx); err != nil {
 		return err
 	}
+	if r.host.refused() { // an unsupported load leaves values no emit may meet (DECISIONS 37, 196)
+		return r.host.failure(r.s.set, r.prog)
+	}
 	free := r.errorFree()
 	r.collide(free) // DECISIONS 355
 	if err := r.binLimits(free); err != nil {

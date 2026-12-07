@@ -256,6 +256,9 @@ func (h *evalHost) failure(set *source.FileSet, prog *check.Program) error {
 	return h.internalErrs()
 }
 
+// refused is whether a forced load was unsupported (ErrLoad, DECISIONS 196).
+func (h *evalHost) refused() bool { return len(h.loads) > 0 }
+
 // internalErrs is the internal errors of stage B, of the fold and of the evaluator (DECISIONS
 // 195); nil when there is none.
 func (h *evalHost) internalErrs() error {
