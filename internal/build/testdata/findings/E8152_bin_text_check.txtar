@@ -1,0 +1,27 @@
+DECISIONS 355, 613: a text emit's @text file and an emit bin writing one path collide across targets (E8152), found by canon check.
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// Items.
+let items: Int = 1
+
+/// Items file.
+@text("items.cbin")
+export fn itemsFile() -> String { return "x" }
+
+emit bin { out: "@out/" }
+emit text { out: "@out/" }
+-- check-only --
+-- findings.txt --
+error[E8152]  a/a.canon:12:18
+  outputs collide: @out/items.cbin and @out/items.cbin
+
+1 error, 0 warnings in 1 package (…)

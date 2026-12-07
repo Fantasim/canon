@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/build"
@@ -14,6 +15,9 @@ const (
 	binSource       = "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n\nemit bin { out: \"@out/\" }\n"
 	binBesideSource = "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n\nemit json { out: \"@out/\" }\nemit bin { out: \"@out/\" }\n"
 	binTwoSource    = "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n\n/// W.\nlet w: Int = 2\n\nemit bin { out: \"@out/\" }\n"
+	binTextSource   = "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n\n/// N.\n@text(\"n.txt\")\nexport fn n() -> String { return \"x\" }\n\nemit bin { out: \"@out/\" }\nemit text { out: \"@out/\" }\n"
+	binBigPad       = 15 << 20
+	binDataExt      = ".cbin"
 	binStrayPath    = "p/out/w.cbin"
 )
 
@@ -49,21 +53,39 @@ func TestEmitBinWritesCbin(t *testing.T) {
 	}
 }
 
-// ADR-0028 §4 BUILD-BINOWN, DECISIONS 355: `canon.outputs` never lists a `.cbin`, and a package writing only binary files gets none.
+// ADR-0028 §4 BUILD-BINOWN, CODEGEN.md §2.9, DECISIONS 355: `canon.outputs` never lists a `.cbin`: a package with `emit text` and `emit bin` in one directory gets its list, naming the text file alone; a package with no `emit text` gets none.
 func TestBinNeverListed(t *testing.T) {
-	res := buildTree(t, mapFS{"p/project.canon": file(outProject), "p/a/a.canon": file(binBesideSource)}, build.BuildOptions{})
-	cbins := 0
-	for _, o := range res.Outputs {
-		if strings.HasSuffix(o.Path, "canon.outputs") {
-			t.Errorf("a listing %s for a package writing a .cbin", o.Path)
+	for _, c := range []struct {
+		name, src string
+		listed    bool
+	}{
+		{"bin alone", binSource, false},
+		{"text and bin", binTextSource, true},
+	} {
+		res := buildTree(t, mapFS{"p/project.canon": file(outProject), "p/a/a.canon": file(c.src)}, build.BuildOptions{})
+		cbins, lists := countBinOutputs(t, c.name, res.Outputs)
+		if cbins != 1 || (lists == 1) != c.listed || lists > 1 {
+			t.Errorf("%s: %d .cbin outputs and %d lists, listed %v", c.name, cbins, lists, c.listed)
 		}
-		if strings.HasSuffix(o.Path, ".cbin") {
+	}
+}
+
+// countBinOutputs is how many .cbin files and canon.outputs lists outputs hold; a list naming a .cbin or missing the text file is reported.
+func countBinOutputs(t *testing.T, name string, outputs []build.Output) (cbins, lists int) {
+	t.Helper()
+	for _, o := range outputs {
+		if strings.HasSuffix(o.Path, binDataExt) {
 			cbins++
 		}
+		if !strings.HasSuffix(o.Path, "canon.outputs") {
+			continue
+		}
+		lists++
+		if strings.Contains(string(o.Content), binDataExt) || !strings.Contains(string(o.Content), "@out/n.txt") {
+			t.Errorf("%s: the list %q", name, o.Content)
+		}
 	}
-	if cbins != 1 {
-		t.Errorf("%d .cbin outputs, want 1", cbins)
-	}
+	return cbins, lists
 }
 
 // ADR-0028 §4 BUILD-BINOWN, CODEGEN.md §2.4, DECISIONS 356: a marked `.cbin` no emit writes is a stray, W8030 in a plain build and E8029 under --check, read through FS.ReadFile and never deleted.
@@ -99,6 +121,14 @@ func TestCbinOwnership(t *testing.T) {
 	res = buildTree(t, fsys, build.BuildOptions{})
 	if res.Summary.Errors != 0 || len(res.Outputs) != 1 || res.Outputs[0].Status != build.StatusWritten {
 		t.Errorf("a marked .cbin changed: %+v %v", res.Outputs, codes(res.List))
+	}
+	// a 15 MB file with canon's marker is still owned: the identifier is read from its first bytes whatever its size
+	big := append(slices.Clone(res.Outputs[0].Content), make([]byte, binBigPad)...)
+	fsys["p/out/v.cbin"] = &fstest.MapFile{Data: big}
+	fsys["p/a/a.canon"] = file(binSource)
+	res = buildTree(t, fsys, build.BuildOptions{})
+	if res.Summary.Errors != 0 || len(res.Outputs) != 1 || res.Outputs[0].Status != build.StatusWritten {
+		t.Errorf("a 15 MB marked .cbin: %+v %v", res.Outputs, codes(res.List))
 	}
 }
 

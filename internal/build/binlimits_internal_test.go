@@ -2,6 +2,7 @@ package build
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"testing"
@@ -11,6 +12,13 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/source"
 )
+
+// BINARY.md §7: a limit no variant names is an internal error, never a finding.
+func TestUnknownLimitIsInternal(t *testing.T) {
+	if _, err := limitFinding(source.Span{}, "v", &binwire.LimitError{What: binwire.LimitSchema + 1}); !errors.Is(err, ErrInternal) {
+		t.Errorf("an unknown limit: %v", err)
+	}
+}
 
 const binFileSizeSource = "project acme {\n  canon: \"0.2\"\n  roots {\n    out: \"out\"\n  }\n}\n"
 
@@ -49,10 +57,41 @@ func TestLimitFindingVariants(t *testing.T) {
 		{binwire.LimitSchema, diag.E8155.AtSchema(span, "v", n, limit)},
 	} {
 		got, want := diag.NewBag(&source.FileSet{}, "a"), diag.NewBag(&source.FileSet{}, "a")
-		limitFinding(span, "v", &binwire.LimitError{What: c.what, N: n, Max: limit, Path: "v.f"}).Report(got)
+		b, err := limitFinding(span, "v", &binwire.LimitError{What: c.what, N: n, Max: limit, Path: "v.f"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		b.Report(got)
 		c.want.Report(want)
 		if !reflect.DeepEqual(got.Findings(), want.Findings()) {
 			t.Errorf("%v: %v, want %v", c.what, got.Findings(), want.Findings())
 		}
+	}
+}
+
+// BINARY.md §7, CODEGEN.md §2.1: the file-size limit is reported once per value, at the span of its first copy, however many copies write it.
+func TestFileSizeOncePerValueAtFirstCopy(t *testing.T) {
+	src := "/// A.\npackage a\n\n/// V.\nlet v: Int = 1\n\nemit bin { out: [\"@out/\", \"@out/two/\"] }\n"
+	fsys := roFS{"p/project.canon": srcFile(binFileSizeSource), "p/a/a.canon": srcFile(src)}
+	old := generators[ir.TargetBin]
+	t.Cleanup(func() { generators[ir.TargetBin] = old })
+	generators[ir.TargetBin] = func(*ir.Package, *ir.Emit) ([]ir.File, error) {
+		return nil, fmt.Errorf("wrapped: %w", &binwire.LimitError{What: binwire.LimitFile, N: binwire.MaxFileBytes + 1, Max: binwire.MaxFileBytes, Path: "v"})
+	}
+	r := analyzedRun(t, fsys)
+	if _, err := r.emit(context.Background(), BuildOptions{}, false); err != nil {
+		t.Fatal(err)
+	}
+	var found []diag.Finding
+	for _, f := range r.bags["a"].Findings() {
+		if f.Code == diag.E8155.Def().Code {
+			found = append(found, f)
+		}
+	}
+	if len(found) != 1 {
+		t.Fatalf("%d fileSize findings for two copies, want 1", len(found))
+	}
+	if want := r.emitSpan(r.ir[0], r.ir[0].Emits[0]); want == (source.Span{}) || found[0].Span != want {
+		t.Errorf("span %v, want the first copy's %v", found[0].Span, want)
 	}
 }

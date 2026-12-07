@@ -1594,7 +1594,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8155 | fileSize | value:Name, n:Int, limit:Int | `the binary file of {value} would be {n} bytes, past the limit of {limit}; split the value into several values` |
 | E8155 | count | value:Name, path:Name, n:Int, limit:Int | `{value} holds {n} elements at {path}, past the binary limit of {limit}; split the collection` |
 | E8155 | depth | value:Name, path:Name, limit:Int | `{value} nests deeper than {limit} levels at {path}; flatten its type` |
-| E8155 | schema | value:Name, n:Int, limit:Int | `the schema identifier of {value} is {n} bytes, past the binary limit of {limit}; shorten its package path or type name` |
+| E8155 | schema | value:Name, n:Int, limit:Int | `the schema identifier of {value} is {n} bytes, past the binary limit of {limit}; shorten its package path, type or value name` |
 | E8201 | - | value:Name, typ:Name, legacy:Name, access:Name | `@reload on {value}: {typ} maps onto legacy struct {legacy} in {access} mode, whose pointers legacy code keeps` |
 | E8202 | - | value:Name, target:Name, mode:Name | `@reload on {value}: the {target} emit is in {mode} mode, which has no file to reload` |
 | E8301 | - | value:Name, cause:Text | `embedded data of {value} failed to decode: {cause}` |

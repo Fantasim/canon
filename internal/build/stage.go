@@ -146,6 +146,7 @@ type runWrites struct {
 	generated map[*ir.Emit]generation
 	collided  map[string]bool
 	dirCased  map[*ir.Emit]bool // the emits on either side of an E8152 dirCase: never written (DECISIONS 377)
+	sized     map[string]bool   // the values whose file-size limit E8155 reported: once per value, at its first copy (BINARY.md §7)
 	named     []string          // what the loads named when the run began, which a build re-reads (DECISIONS 352)
 }
 
@@ -159,7 +160,7 @@ type generation struct {
 func (r *run) writes() *runWrites {
 	if r.w == nil {
 		token, err := newToken()
-		r.w = &runWrites{token: token, err: err, listings: map[string][]string{}, generated: map[*ir.Emit]generation{}, collided: map[string]bool{}, dirCased: map[*ir.Emit]bool{}}
+		r.w = &runWrites{token: token, err: err, listings: map[string][]string{}, generated: map[*ir.Emit]generation{}, collided: map[string]bool{}, dirCased: map[*ir.Emit]bool{}, sized: map[string]bool{}}
 	}
 	return r.w
 }

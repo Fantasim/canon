@@ -1,0 +1,27 @@
+DECISIONS 614, 355: a load.dir matching the .cbin an emit bin writes is E7007 binaryData at the load, before any E8026: an output is no input.
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// V.
+let v: Int = 1
+
+/// Files.
+let files: [String] = load.dir("@out/*", format: json)
+
+emit bin { out: "@out/" }
+-- out/v.cbin --
+x
+-- check-only --
+-- findings.txt --
+error[E7007]  a/a.canon:8:23
+  @out/v.cbin is a Canon binary data file, an output of canon build that load does not read: load the sources it is built from, or import the package that emits it
+
+1 error, 0 warnings in 1 package (…)

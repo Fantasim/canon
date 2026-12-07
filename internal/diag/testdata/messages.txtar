@@ -645,7 +645,7 @@ E8154 fetchLength: @resource/Server/Item/propItem.json: fetchRange(-42, -42) gav
 E8155 fileSize: the binary file of resource.vocab.items would be -42 bytes, past the limit of -42; split the value into several values
 E8155 count: resource.vocab.items holds -42 elements at resource.vocab.items, past the binary limit of -42; split the collection
 E8155 depth: resource.vocab.items nests deeper than -42 levels at resource.vocab.items; flatten its type
-E8155 schema: the schema identifier of resource.vocab.items is -42 bytes, past the binary limit of -42; shorten its package path or type name
+E8155 schema: the schema identifier of resource.vocab.items is -42 bytes, past the binary limit of -42; shorten its package path, type or value name
 E8201 -: @reload on resource.vocab.items: resource.vocab.items maps onto legacy struct resource.vocab.items in resource.vocab.items mode, whose pointers legacy code keeps
 E8202 -: @reload on resource.vocab.items: the resource.vocab.items emit is in resource.vocab.items mode, which has no file to reload
 E8301 -: embedded data of resource.vocab.items failed to decode: 0.9

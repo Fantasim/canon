@@ -127,6 +127,7 @@ const (
 	fmtNoValue      = "package %s: %s has no value"
 	fmtUnplaced     = "package %s, emit %q: its out does not resolve"
 	fmtUnchecked    = "package %s: emitted but not checked"
+	fmtBinLimit     = "unknown binary limit %d"
 	fmtUnknownLimit = "a vector cut short by an unknown limit %d"
 	// fmtDisplayCause and fmtDisplayOpCause name a write's display path in place of the absolute one a *fs.PathError carries, the op kept when there is one (DECISIONS 201).
 	fmtDisplayCause   = "%s: %w"
