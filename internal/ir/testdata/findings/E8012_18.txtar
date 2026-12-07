@@ -1,0 +1,16 @@
+CODEGEN.md §4.4, DECISIONS 684: a type of a data-mode cpp emit that contains a define is E8012, with no value to carry it; the fingerprint path judges values only.
+-- a/a.canon --
+package a
+
+/// A rule.
+record Rule {
+  /// Its define.
+  it: Define
+}
+
+emit cpp { out: "@features/a", namespace: "a", mode: data }
+-- findings.txt --
+error[E8012]  a/a.canon:6:3
+  Rule.it cannot be emitted: a load.defines table or record has no representation in generated code
+
+1 error, 0 warnings in 1 package (…)

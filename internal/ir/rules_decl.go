@@ -89,9 +89,9 @@ func (s *stage) checkOrderedCodes(u *unit) {
 	}
 }
 
-// checkRepresentable is E8012: no emitted type, value, constant or stored fn holds a Range, a Pair, a function type, `_` or a Never outside an optional field (CODEGEN.md §4.4; DECISIONS 292); a value counts only where a code emit writes it (emittedValues); a define record or a table of one is added for a type or field when the package has a baked or types go or cpp emit or a ts emit (DECISIONS 684), and a value of a record another package declares is searched through its fields, and for a value when one of them selects it, since neither baked go, baked cpp nor gen/ts can represent one (decisions 180, 194: per emit; DECISIONS 278 for ts, 655 for cpp), so check fails wherever build would (decision 37). Data and embedded modes refuse one through their values' fingerprints (checkFingerprinted).
+// checkRepresentable is E8012: no emitted type, value, constant or stored fn holds a Range, a Pair, a function type, `_` or a Never outside an optional field, nor a define wherever the emit has no define form (CODEGEN.md §4.4; DECISIONS 292, 655, 684).
 func (s *stage) checkRepresentable(u *unit) {
-	defines := definesRefusedTypes(u)
+	defines, fnDefines := definesRefusedTypes(u), definesRefusedFns(u)
 	s.eachOwnField(u, func(owner string, f *Field) {
 		site := s.fieldSites[f]
 		if what := unrepresentable(site.tf.Type, true, defines); what != nil {
@@ -112,7 +112,7 @@ func (s *stage) checkRepresentable(u *unit) {
 		if site.fn.Kind == FnTranslated {
 			continue
 		}
-		if what := unrepresentable(site.sig.Result, false, defines); what != nil {
+		if what := unrepresentable(site.sig.Result, false, fnDefines); what != nil {
 			u.report(unrepresentableFinding(site.span(), site.label, what))
 		}
 	}

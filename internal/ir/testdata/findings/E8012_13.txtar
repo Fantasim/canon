@@ -10,7 +10,7 @@ record Rule {
   it: Define
 }
 
-emit cpp { out: "@features/b", namespace: "a", mode: types }
+emit cpp { out: "@features/b", namespace: "b", mode: types }
 -- a/a.canon --
 package a
 

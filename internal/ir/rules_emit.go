@@ -222,10 +222,15 @@ func definesRefused(u *unit, v *valueSite) bool {
 	return bakedSelects(u, TargetGo, v) || bakedSelects(u, TargetCpp, v) || anyEmit(u, TargetTS, func(e *Emit) bool { return slices.Contains(selectedValues(u, e), v) })
 }
 
-// definesRefusedTypes reports a package whose types and fields no define can enter: a baked or types go or cpp emit, or any ts emit (CODEGEN.md §4.4; DECISIONS 180, 655, 684).
+// definesRefusedTypes reports a package whose types and fields no define can enter: any go or cpp emit that writes code, or any ts emit (CODEGEN.md §4.4; DECISIONS 180, 655, 684).
 func definesRefusedTypes(u *unit) bool {
-	noDefine := func(e *Emit) bool { return e.Mode == ModeBaked || e.Mode == ModeTypes }
-	return anyEmit(u, TargetGo, noDefine) || anyEmit(u, TargetCpp, noDefine) || hasTarget(u, TargetTS)
+	return anyEmit(u, TargetGo, writesCode) || anyEmit(u, TargetCpp, writesCode) || hasTarget(u, TargetTS)
+}
+
+// definesRefusedFns is definesRefusedTypes without the types-mode emits, which refuse every stored fn already (E8014).
+func definesRefusedFns(u *unit) bool {
+	notTypes := func(e *Emit) bool { return writesCode(e) && e.Mode != ModeTypes }
+	return anyEmit(u, TargetGo, notTypes) || anyEmit(u, TargetCpp, notTypes) || hasTarget(u, TargetTS)
 }
 
 // checkNoInputs is E8104: a package with input fields has no TypeScript emit (§5.12).
