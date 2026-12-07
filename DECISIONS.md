@@ -8263,3 +8263,10 @@ round 2", "PS1 review", "PS2 round 2"):
      and `F(e, e)` in `{e in evs: {i in ins: …}}`, and `F(a, b)` and `F(a, a)` in `R(a, b)`, shared a fingerprint;
      the scrutinee names its parameter, or `F(x, y)` matching on `a.k` and `G(x, y)` matching on `b.k` with the same
      arms would share one too.
+
+684. **A `types` Go or C++ emit cannot carry a define record or table either (CODEGEN.md §4.4; extends 655).** A
+     type or value of a `types`-mode Go or C++ emit that contains a `Define` (a field, an element, a value of
+     another package's record holding one) is `E8012`, as under a `baked` one: neither generator has a define
+     form outside C++'s `defines` mode (569). Reason: v0.5 run (IR-DEFINESCPPBAKED review, log-2026-12-07): a
+     `Define` field under a `types` cpp or go emit passed `canon check` and crashed `canon build` with "malformed
+     IR"; check must report what build refuses (355).
