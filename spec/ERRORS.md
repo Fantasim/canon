@@ -466,6 +466,8 @@ Owner: API.md §5.7. Reported by `canon lint` only (CLI.md §3.19, DECISIONS 440
 | W0007 | - | lines:Int, decl:Name, declLines:Int | `this file has {lines} lines, {declLines} of them in {decl}: hold its rows as entries in files of their own (@files)` |
 | W0008 | defines | decl:Name, count:Int, file:Path, prefix:Name | `{count} names of {decl} are #defined by {file}, which no guard covers: add @cpp(defines: "{prefix}") to {decl}, or rename them with @cpp(name:)` |
 | W0008 | renameOnly | decl:Name, count:Int, file:Path | `{count} names of {decl} are #defined by {file}, which no guard covers: rename them with @cpp(name:)` |
+| W0008 | definesTable | decl:Name, count:Int, file:Path, prefix:Name | `{count} ids of {decl} are #defined by {file}, which no guard covers: add @cpp(defines: "{prefix}") to {decl}, or rename those entries` |
+| W0008 | renameEntries | decl:Name, count:Int, file:Path | `{count} ids of {decl} are #defined by {file}, which no guard covers: rename those entries` |
 
 ## E10xx, W10xx: Project file, doc comments and naming
 
