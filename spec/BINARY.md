@@ -444,8 +444,9 @@ Then:
 
 - **A record**: the bit area within the row (`truncated`), no bit past it set (`bitSet`), then no
   absent `Bool`'s value bit set (`absentBit`), all at the bit area's first byte, before any field;
-  then fields and stored functions (§4.5); then, in field order, each dependent field whose
-  discriminant's path does not leave this record: its tag equals the member it reads, else
+  then fields and stored functions (§4.5); then, in field order, each dependent value a field holds
+  (the field itself, or a dependent element, map value or lookup cell inside it, in encoding order)
+  whose discriminant's path does not leave this record: its tag equals the member it reads, else
   `armMismatch` (offset: the tag). A tag whose discriminant crosses a ref, or is a record parameter
   bound outside the record, is the value's arm: a reader consults no key-to-branch table
   (CODEGEN.md §5.6).
@@ -471,8 +472,8 @@ Then:
   the domain's count); then its cells.
 - **A literal union**: its selector, then its base value; a base value whose wire is a string equal
   to one of the literals is `literal` (offset: the selector).
-- **A ref**: a coded ref as above; a ref into the value the file holds (its key column) names a key
-  there, else `noEntry`; a ref into a table whose closed id the reader holds (its target's `baked`
+- **A ref**: a coded ref as above (a ref whose chain ends at a coded table's id is one), and then,
+  coded or not: a ref into the value the file holds (its key column) names a key there, else `noEntry`; a ref into a table whose closed id the reader holds (its target's `baked`
   or `embedded` copy of that table: the reader's `held` set) names a key of it, else
   `unknownValue`; any other ref is a key and is not looked up. `binwire.Decode` looks up the tables
   its `held` argument names (nil: none); `binwire.Verdict` passes the reader's `Reader.Held`, and
@@ -516,8 +517,10 @@ A failure is the `E8154` variant named above, rendered with `file`: the path giv
 `<Variant>.<case>.<field>`; a stored function `<Record>.$<fn>`, a lookup cell
 `<Record>.$<fn>()`), then one site step per step into its type: `[]` for an element of a list or
 keyed list or an entry of a nested table, `{key}` and `{value}` for a map's; a value's row in a file
-of a non-record type is the value's name (`scores[]`). An optional, a literal union's base and a
-dependent arm add no site step.
+of a non-record type is the value's name (`scores[]`); a package function is `$<fn>` (a lookup cell
+`$<fn>()`). An optional, a literal union's base and a dependent arm add no site step. A `got` read
+as a uvarint (an ordinal, case, selector or tag) is its unsigned decimal, up to 2^64 − 1; a `key`
+in `noEntry` or `unknownValue` is the key's wire text (WIRE.md), as `held` names it.
 
 ### 6.6 Byte order
 
