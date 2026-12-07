@@ -86,7 +86,7 @@ in [§12](#12-diagnostics).
 | `text` | directory | — | — | none ([§2.9](#29-text-files), DECISIONS 294) |
 
 - A package has at most one `emit` of `json`, `bin`, `view` or `text` (`E8002` `once`, `view`), and may have several of `go`, `cpp` or `ts` (**Several emits of one code target**, below). A target word not in this table, or an
-  unknown option, is `E8003`. An invalid option value is `E8009`: an option given twice in one emit (`E8009` `optionTwice`, once at each occurrence after the first; keep one, as a `project.canon` key given twice is `E1005`, DECISIONS 565); a mode the target does not
+  unknown option, is `E8003`. An invalid option value is `E8009`: an option given twice in one emit (`E8009` `optionTwice`, once at each occurrence after the first; keep one, as a `project.canon` key given twice is `E1005`, DECISIONS 565; the first occurrence is the one read, DECISIONS 660); a mode the target does not
   have, a `package` that is not a Go identifier or is a Go keyword, a `namespace` that is not
   `ident{::ident}` or uses a C++ keyword, a `namespace` with a segment `canon`, `std` or
   `nlohmann` (reserved: the runtime's and the libraries' namespaces), a `namespace` whose first
