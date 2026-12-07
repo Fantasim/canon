@@ -141,7 +141,7 @@ type      = scalar
           | "union(" type { "," jstr } ")"
           | "dep(" source "," path { "," jstr "=" type } ")"
           | "never" ;
-source    = "field" path | ( "param" N | "key(" N ")" ) [ path ] ;   (* key(N): a dependent map's key, by depth; the path read down from it, §4.4 *)
+source    = "field" path | ( "param" N | "key(" N ")" ) [ path ] ;   (* key(N): a dependent map's key, by depth; the path read down from it, written only when non-empty, §4.4 *)
 scalar    = "Bool" | "Int" | "Int8" | "Int16" | "Int32" | "UInt8" | "UInt16" | "UInt32" | "UInt64"
           | "Float" | "Float32" | "String" | "Duration" ;
 intType   = "Int8" | "Int16" | "Int32" | "Int" | "UInt8" | "UInt16" | "UInt32" | "UInt64" ;
@@ -196,7 +196,7 @@ numbered like local ones. A coded table's id is one block, numbered at its first
 | `T?` nested in a type | `opt(T)`; a field's own outer `?` is written `opt=1` instead |
 | `ref c` | `ref(K)`: `K` is `String` for tables and define tables; for a keyed list, the key field's type (`ref(Int)` for `nodes: [TalentNode] keyed by id` with `id: Int(0..)`). When that key type is an enum, it is walked and numbered like any named type (`ref(@N)`, with its block): its wire values decide how the key decodes. A ref into a coded table is `ref(@N)`, `@N` the table's id block (§4.5), wherever it stands (a field, a list element, a map key or value, a dependent map's domain, a lookup's domain, a dependent arm, a key field); a ref into a `local` coded table is `ref(String)` |
 | `A \| "lit1" \| "lit2"` | `union(A,"lit1","lit2")`, literals in source order |
-| dependent type, e.g. `Param(eventType)` | `dep(<source>,<path>,"<m1>"=T1,…)`: `<source>` is the type argument the discriminant is read from, written as in a parameterised record's bindings (`field["eventType"]`, `param0`, `key(0)`, `key(1)["x"]` for `T(e.x)`); `<path>` is the wire path from that argument to the discriminant, its scrutinee's path in the type function (`["param"]`, or `[]` when the source itself is the discriminant); one arm per member of the discriminant's enum in declaration order (retired included), keyed by the member's wire value (`"false"`, `"true"` for a `Bool` discriminant); a `Never` arm is `never` |
+| dependent type, e.g. `Param(eventType)` | `dep(<source>,<path>,"<m1>"=T1,…)`: `<source>` is the type argument the discriminant is read from, written as in a parameterised record's bindings (`field["eventType"]`, `param0`, `key(0)`, `key(1)["x"]` for `T(e.x)` inside `{e in evs: {i in ins: …}}`); `<path>` is the wire path from that argument to the discriminant, its scrutinee's path in the type function (`["param"]`, or `[]` when the source itself is the discriminant); one arm per member of the discriminant's enum in declaration order (retired included), keyed by the member's wire value (`"false"`, `"true"` for a `Bool` discriminant); a `Never` arm is `never` |
 | `Never` | `never` |
 | `Define` (element of `load.defines`) | none: refused (§8) |
 

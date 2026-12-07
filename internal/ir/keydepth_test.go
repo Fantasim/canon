@@ -33,6 +33,7 @@ func TestSourceKeyDepth(t *testing.T) {
 		{"outer", []int{1}, nil},
 		{"renamed", []int{1}, nil},
 		{"inner", []int{0}, nil},
+		{"shadow", []int{0}, nil},
 		{"three", []int{2, 1, 0}, nil},
 		{"outerPath", []int{1}, []string{"x"}},
 		{"innerPath", []int{0}, []string{"x"}},
