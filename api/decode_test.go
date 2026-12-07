@@ -220,7 +220,7 @@ func TestDecodeValue(t *testing.T) { // API.md DC2, DC3
 	})
 }
 
-// Identical concurrent Decode calls share one read of the file (API.md S8) and each gets a document of its own.
+// Identical concurrent Decode calls read the file once (the snapshot's cache, API.md S1; S8's sharing is workspace's TestShareOneComputation) and each gets a document of its own.
 func TestDecodeConcurrent(t *testing.T) { // API.md DC1, S8
 	p, fsys := builtDecode(t, decodeSource)
 	want, err := fsys.ReadFile("/p/out/use.json")
@@ -242,8 +242,13 @@ func TestDecodeConcurrent(t *testing.T) { // API.md DC1, S8
 			results[i] = res
 		}()
 	}
+	deadline := time.After(decodeSettle * decodeCalls)
 	for fsys.reading() == 0 {
-		time.Sleep(time.Millisecond)
+		select {
+		case <-deadline:
+			t.Fatal("no Decode call reached the file")
+		case <-time.After(time.Millisecond):
+		}
 	}
 	time.Sleep(decodeSettle)
 	if n := fsys.reading(); n != 1 { // every call is in by now
