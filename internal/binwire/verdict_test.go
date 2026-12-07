@@ -15,6 +15,7 @@ import (
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
+	"github.com/fantasim/canonlang/internal/value"
 )
 
 // verdictDir holds the verdict's own fixtures: integers past 2^53 at number and bigint positions, a local coded table.
@@ -35,7 +36,7 @@ func throughVerdict(file []byte, p *ir.Package, v *ir.Value, held binwire.Held) 
 	switch {
 	case err == nil && verr == nil && dump == docDump(doc):
 		return doc, nil
-	case errors.As(err, &want) && errors.As(verr, &got) && sameRefusal(want, got) && got.Error() == want.Text(label):
+	case errors.As(err, &want) && errors.As(verr, &got) && sameRefusal(want, got) && got.Text(label) == want.Text(label):
 		return doc, err
 	}
 	return nil, fmt.Errorf("%w: Decode %v, Verdict %q, %v", errDisagree, err, dump, verr)
@@ -119,7 +120,7 @@ func (j judge) expect(name string, s sample, file []byte, mode binwire.Mode, wan
 	case want.variant == "":
 	case !errors.As(err, &r):
 		t.Errorf("%s (mode %d): %v, want %s at %d", name, mode, err, want.variant, want.offset)
-	case r.Variant != want.variant || r.Offset != want.offset || r.Text(labelOf(s)) != want.text || r.Error() != want.text:
+	case r.Variant != want.variant || r.Offset != want.offset || r.Text(labelOf(s)) != want.text:
 		t.Errorf("%s (mode %d): %s at %d:\n got %s\nwant %s", name, mode, r.Variant, r.Offset, r.Text(labelOf(s)), want.text)
 	}
 	return dump
@@ -152,7 +153,10 @@ var tsFirstOnScalars = []string{"a string's length past its row", "0x01 written 
 func TestVerdictTSMode(t *testing.T) {
 	all := verdictSamples(t)
 	tsIntegers(t, all)
+	tsBoundary(t, all)
 	tsRefs(t, all)
+	tsKeyedByRef(t, all)
+	tsPackageFns(t, all)
 	tsWholeFiles(t, all)
 	tsLikeStrict(t, all)
 }
@@ -213,6 +217,62 @@ func tsRefs(t *testing.T, all map[string]sample) {
 	judge{t}.expect("a coded ref 2^60 + 1 no member holds", r, none, binwire.Strict,
 		verdictWant{"unknownValue", codeAt, diag.E8154.TextUnknownValue(labelOf(r), codeAt, "Refs.code", "1152921504606846977")})
 	judge{t}.expect("a coded ref 2^60 + 1 no member holds", r, none, binwire.TypeScript, tsUnsafeAt(r, codeAt, "Refs.code"))
+	keyAt := codeAt + 1 + int64(len(svarint(past53))) + 1
+	key := editRow(spliced(int(keyAt-at), 1, svarint(past53)...))(slices.Clone(r.file))
+	judge{t}.expect("a number ref key 2^60 in a bigint field's map", r, key, binwire.Strict, accepted)
+	judge{t}.expect("a number ref key 2^60 in a bigint field's map", r, key, binwire.TypeScript, tsUnsafeAt(r, keyAt, "Refs.byRow{key}"))
+}
+
+// tsBoundary: ±(2^53 − 1) is read in TypeScript mode, ±2^53 is tsUnsafe (BINARY.md §6.3).
+func tsBoundary(t *testing.T, all map[string]sample) {
+	t.Helper()
+	w := mustSample(t, all, "wide.wide")
+	for _, c := range []struct {
+		n    int64
+		safe bool
+	}{{1<<53 - 1, true}, {-(1<<53 - 1), true}, {1 << 53, false}, {-(1 << 53), false}} {
+		file := editRow(spliced(0, 1, svarint(c.n)...))(slices.Clone(w.file))
+		want := tsUnsafeAt(w, rowAt(file), "Wide.n")
+		if c.safe {
+			want = accepted
+		}
+		judge{t}.expect(fmt.Sprintf("Wide.n %d", c.n), w, file, binwire.TypeScript, want)
+	}
+}
+
+// tsKeyedByRef: a keyed list keyed by a ref holds its target's key form in its key column (CODEGEN.md §4.1): a bigint key is read, a number key past 2^53 is tsUnsafe; its K: lines are the bare leaf keys, a coded ref key's its entry's String (ADR-0028 §9.2).
+func tsKeyedByRef(t *testing.T, all map[string]sample) {
+	t.Helper()
+	big, num := mustSample(t, all, "wide.byBig"), mustSample(t, all, "wide.byNum")
+	for _, mode := range []binwire.Mode{binwire.Strict, binwire.TypeScript} {
+		dump := judge{t}.expect("keyed by a bigint ref", big, big.file, mode, accepted)
+		if dump != "{@1152921504606846976 1 }\nK:\n1152921504606846976\n" {
+			t.Errorf("wide.byBig (mode %d): dump %q, want its key column's bare key", mode, dump)
+		}
+	}
+	judge{t}.expect("keyed by a number ref", num, num.file, binwire.Strict, accepted)
+	judge{t}.expect("keyed by a number ref", num, num.file, binwire.TypeScript, tsUnsafeAt(num, int64(keyAt(num.file)), "byNum"))
+	aw := mustSample(t, all, "fix.awards")
+	want := "K:\ns" + hex.EncodeToString([]byte("veteran")) + "\ns" + hex.EncodeToString([]byte("founder")) + "\n"
+	if dump := (judge{t}).expect("keyed by a coded ref", aw, aw.file, binwire.Strict, accepted); !strings.HasSuffix(dump, want) {
+		t.Errorf("fix.awards: dump %q, want it to end with %q", dump, want)
+	}
+}
+
+// tsPackageFns: package functions' results and cells hold their fn's @ts(bigint), restored after a ref domain's keys, which take their target's form; an integer domain is no tsUnsafe position (BINARY.md §6.3; CODEGEN.md §4.1).
+func tsPackageFns(t *testing.T, all map[string]sample) {
+	t.Helper()
+	f := mustSample(t, all, "pfns.carrier")
+	row := int64(dirAt(f.file) + 8 + 4)
+	pk := 3 + 2*len(svarint(past53))
+	pd := len(svarint(past53)) + 1 + 2
+	pnum := row + int64(len(svarint(past53))+pk+pd)
+	judge{t}.expect("package fns past 2^53", f, f.file, binwire.Strict, accepted)
+	judge{t}.expect("package fns past 2^53", f, f.file, binwire.TypeScript, tsUnsafeAt(f, pnum, "$pnum"))
+	c := mustSample(t, all, "pcode.carrier")
+	key := int64(dirAt(c.file)+8+4) + 2
+	judge{t}.expect("a ref domain of number codes past 2^53", c, c.file, binwire.Strict, accepted)
+	judge{t}.expect("a ref domain of number codes past 2^53", c, c.file, binwire.TypeScript, tsUnsafeAt(c, key, "$pc"))
 }
 
 // tsWholeFiles: BINARY.md §6.4's readings of a whole file in TypeScript mode, each beside its strict verdict.
@@ -242,6 +302,7 @@ func tsWholeFiles(t *testing.T, all map[string]sample) {
 	judge{t}.expect("a value file's head alone", s, head, binwire.Strict, chunkEnd(dir, 0))
 	judge{t}.expect("a value file's head alone", s, head, binwire.TypeScript,
 		verdictWant{"wholeFile", -1, diag.E8154.TextWholeFile(l, int64(n), int64(h))})
+	tsLists(t, all)
 	tsTables(t, all)
 }
 
@@ -296,7 +357,7 @@ func tsLikeStrict(t *testing.T, all map[string]sample) {
 		judge{t}.expect(c.name, cs, file, binwire.TypeScript, want)
 	}
 	differ := map[string]verdictWant{"vec.scalars": u64}
-	for _, name := range []string{"wide.rows", "wide.codes", "wide.calc"} {
+	for _, name := range []string{"wide.rows", "wide.codes", "wide.calc", "wide.byNum", "pfns.carrier", "pcode.carrier", "pcode.codes"} {
 		differ[name] = verdictWant{variant: "tsUnsafe"}
 	}
 	for _, name := range sortedNames(all) {
@@ -393,7 +454,7 @@ func (c heldCase) check(t *testing.T, s sample, mode binwire.Mode) {
 	want := diag.E8154.TextUnknownValue(label, c.at(s.file), c.site, c.key)
 	_, err := binwire.Verdict(s.p, s.v, s.file, binwire.Reader{Label: label, Mode: mode, Held: binwire.Held{c.table: {"other": true}}})
 	var r *binwire.RefusalError
-	if !errors.As(err, &r) || r.Variant != "unknownValue" || r.Offset != c.at(s.file) || r.Text(label) != want || err.Error() != want {
+	if !errors.As(err, &r) || r.Variant != "unknownValue" || r.Offset != c.at(s.file) || r.Text(label) != want {
 		t.Errorf("%s held without %s (mode %d): %v, want %s", c.sample, c.key, mode, err, want)
 	}
 	for _, held := range []binwire.Held{nil, {}, {c.table: c.all}} {
@@ -431,4 +492,42 @@ func TestLocalCodedRefIsKey(t *testing.T) {
 	c := refusalNamed(t, "a ref code 4")
 	file, cs := c.fileOf(t, all)
 	judge{t}.expect(c.name, cs, file, binwire.Strict, verdictWant{c.variant, c.offset, c.text(labelOf(cs))})
+}
+
+// tsLists: a list file (kind 1) whose chunk is not held is wholeFile right after the head, before its first chunk, as a value file is; a keyed list's is notAttached (BINARY.md §6.4).
+func tsLists(t *testing.T, all map[string]sample) {
+	t.Helper()
+	c := mustSample(t, all, "fix.capped")
+	n, dir := len(c.file), dirAt(c.file)
+	past := set32(dir, n+8)(slices.Clone(c.file))
+	judge{t}.expect("a list's chunk past the length", c, past, binwire.Strict,
+		verdictWant{"chunkEnd", int64(dir), diag.E8154.TextChunkEnd(labelOf(c), int64(dir), 0)})
+	judge{t}.expect("a list's chunk past the length", c, past, binwire.TypeScript,
+		verdictWant{"wholeFile", -1, diag.E8154.TextWholeFile(labelOf(c), int64(n+8), int64(n))})
+	long := longList(t, c)
+	end0, end1 := u32(long.file, dir), u32(long.file, dir+8)
+	cut := stale(headSize(long.file)+9, 1)(slices.Clone(long.file[:end0]))
+	judge{t}.expect("a list's first chunk flipped, the second not given", long, cut, binwire.Strict,
+		verdictWant{"chunkEnd", int64(dir + 8), diag.E8154.TextChunkEnd(labelOf(long), int64(dir+8), 1)})
+	judge{t}.expect("a list's first chunk flipped, the second not given", long, cut, binwire.TypeScript,
+		verdictWant{"wholeFile", -1, diag.E8154.TextWholeFile(labelOf(long), int64(end1), int64(end0))})
+	k := mustSample(t, all, "fix.swatches")
+	kn, kh, kdir := len(k.file), headSize(k.file), dirAt(k.file)
+	judge{t}.expect("a keyed list's chunk past the length", k, set32(kdir, kn+8)(slices.Clone(k.file)), binwire.TypeScript,
+		verdictWant{"notAttached", -1, diag.E8154.TextNotAttached(labelOf(k), 0, int64(kh), int64(kn+8))})
+}
+
+// longList is fix.capped's list without its count refinement, 300 elements in two chunks.
+func longList(t *testing.T, c sample) sample {
+	t.Helper()
+	v := *c.v
+	v.Type.Range = nil
+	l := *v.V.(*value.List)
+	l.Elems = slices.Repeat(l.Elems[:1], 300)
+	v.V = &l
+	b, err := binwire.Encode(&binwire.Input{Pkg: c.p, Value: &v})
+	if err != nil || chunkCount(b) != 2 {
+		t.Fatalf("a list of 300: %d chunks, %v", chunkCount(b), err)
+	}
+	return sample{p: c.p, v: &v, file: b}
 }

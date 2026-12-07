@@ -36,7 +36,7 @@ func TestKeyDepth(t *testing.T) {
 			t.Errorf("%s: Encode: %v", name, err)
 			continue
 		}
-		doc, err := binwire.Decode(file, p, v, nil)
+		doc, err := throughVerdict(file, p, v, nil)
 		if err != nil {
 			t.Errorf("%s: Decode: %v", name, err)
 			continue
@@ -65,7 +65,7 @@ func otherTag(t *testing.T, name string, p *ir.Package, v *ir.Value, file []byte
 		return
 	}
 	other := editRow(func(r []byte) []byte { r[len(r)-len(zzTail)] = 0; return r })(slices.Clone(file))
-	_, err := binwire.Decode(other, p, v, nil)
+	_, err := throughVerdict(other, p, v, nil)
 	at := int64(headSize(file) + 4 + len(row) - len(zzTail) + 1)
 	want := diag.E8154.TextBoolByte(v.Name+".cbin", at, int64(zzTail[1]))
 	var r *binwire.RefusalError
@@ -81,7 +81,7 @@ func TestNestedBinder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Encode: %v", err)
 	}
-	doc, err := binwire.Decode(file, p, v, nil)
+	doc, err := throughVerdict(file, p, v, nil)
 	if err != nil {
 		t.Fatalf("Decode: %v", err)
 	}

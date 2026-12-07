@@ -76,6 +76,28 @@ record Refs {
 /// Refs whose keys past 2^53 are all at bigint positions.
 let refs: Refs = { row: 1, bigRow: 1152921504606846976, code: small, bigCode: big, byRow: { 1: 1152921504606846976 } }
 
+/// A row keyed by a ref into bigRows: its key column holds bigints.
+record ByBig {
+  /// The key.
+  r: ref bigRows
+  /// A weight.
+  w: Int
+}
+
+/// A key past 2^53 that TypeScript holds as a bigint, through a ref.
+let byBig: [ByBig] keyed by r = [{ r: 1152921504606846976, w: 1 }]
+
+/// A row keyed by a ref into rows: its key column holds numbers.
+record ByNum {
+  /// The key.
+  r: ref rows
+  /// A weight.
+  w: Int
+}
+
+/// A key past 2^53 that TypeScript holds as a number, through a ref.
+let byNum: [ByNum] keyed by r = [{ r: 1152921504606846976, w: 1 }]
+
 /// Stored results past 2^53, a bigint then a number.
 record Calc {
   /// The base.

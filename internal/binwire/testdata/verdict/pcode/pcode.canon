@@ -1,0 +1,24 @@
+/// A package function over a ref domain whose codes past 2^53 TypeScript holds as numbers (BINARY.md §6.3; CODEGEN.md §4.1).
+package pcode
+
+/// The `$fns` carrier: the first value the json emit writes.
+let carrier: Int = 1
+
+/// A coded row.
+record Code {
+  /// The code.
+  code: Int @stable
+}
+
+/// A code past 2^53, a number in TypeScript.
+let codes: stable table Code = {
+  big { code: 1152921504606846976 }
+  small { code: 1 }
+}
+
+/// Bigint cells over number codes: the domain's keys take their target's form.
+@ts(bigint)
+export fn pc(c: ref codes) -> Int { return c.code }
+
+emit json { out: "json/" }
+emit bin { out: "bin/" }

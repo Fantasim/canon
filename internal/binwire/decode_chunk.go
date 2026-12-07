@@ -194,9 +194,10 @@ func keyedIndex(t *ir.TypeRef) int {
 }
 
 // codeIndex is the index of a coded table's code field, its @stable integer field, among the non-input fields.
-func codeIndex(t *ir.TypeRef) int {
-	return fieldIndex(t, func(f *ir.Field) bool { return f.Stable && f.Type.Kind == types.Int })
-}
+func codeIndex(t *ir.TypeRef) int { return fieldIndex(t, isCodeField) }
+
+// isCodeField reports a coded table's code field: @stable and an integer.
+func isCodeField(f *ir.Field) bool { return f.Stable && f.Type.Kind == types.Int }
 
 // fieldIndex is the index among the row record's non-input fields of the first that is, −1 for none.
 func fieldIndex(t *ir.TypeRef, is func(*ir.Field) bool) int {

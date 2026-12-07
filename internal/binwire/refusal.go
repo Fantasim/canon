@@ -1,8 +1,6 @@
 package binwire
 
 import (
-	"cmp"
-
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -13,7 +11,6 @@ type RefusalError struct {
 	Offset  int64
 	Args    []any
 	label   string
-	file    string
 }
 
 // Text renders the refusal with file as its label (BINARY.md §6.5), through diag's E8154 renderers.
@@ -24,8 +21,8 @@ func (e *RefusalError) Text(file string) string {
 	return e.Variant
 }
 
-// Error is the text under the label of the reader whose verdict it is (Verdict), else of an Open from bytes, `<value>.cbin` (BINARY.md §6.5).
-func (e *RefusalError) Error() string { return e.Text(cmp.Or(e.file, e.label+types.BinaryDataExt)) }
+// Error is the text of an Open from bytes: the label `<value>.cbin` (BINARY.md §6.5).
+func (e *RefusalError) Error() string { return e.Text(e.label + types.BinaryDataExt) }
 
 // typeText is a `Type` argument (ERRORS.md §1.3): its canonical type text.
 type typeText string

@@ -1,7 +1,6 @@
 package binwire
 
 import (
-	"errors"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
@@ -17,13 +16,9 @@ type Reader struct {
 	Held  Held
 }
 
-// Verdict is the verdict reader r gives on file, a binary data file of value v of package p (BINARY.md §6; ADR-0028 §9.1, CONFORMANCE §9.1): the file's verdict dump when r accepts it, else the first failure in §6's total order, a *RefusalError whose text, Error's included, is under r's label. TypeScript mode adds §6.3's `tsUnsafe` and §6.4's readings of a whole file (`headShort`, `wholeFile`, `notAttached`). Another error is a Go error: a value with no binary form, or no value.
+// Verdict is the verdict reader r gives on file, a binary data file of value v of package p (BINARY.md §6; ADR-0028 §9.1, CONFORMANCE §9.1): the file's verdict dump when r accepts it, else the first failure in §6's total order, a *RefusalError, whose text is err.Text(r.Label). TypeScript mode adds §6.3's `tsUnsafe` and §6.4's readings of a whole file (`headShort`, `wholeFile`, `notAttached`). Another error is a Go error: a value with no binary form, or no value.
 func Verdict(p *ir.Package, v *ir.Value, file []byte, r Reader) (string, error) {
 	doc, err := decode(reading{file: file, n: int64(len(file)), p: p, v: v, held: r.Held, ts: r.Mode == TypeScript})
-	var refusal *RefusalError
-	if errors.As(err, &refusal) {
-		refusal.file = r.Label
-	}
 	if err != nil {
 		return "", err
 	}

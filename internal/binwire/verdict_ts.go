@@ -31,13 +31,14 @@ func (d *decoder) trails(last int64) bool {
 	return last != d.n
 }
 
-// heldChunk judges chunk c, from s to e, before it is read: a chunk that does not end within the bytes given is not held (BINARY.md §6.4), `wholeFile` for a value file, right after §6.1 step 14, else `notAttached`, when it is read. A strict reader holds every chunk: step 12 bounded each end by the file's length.
+// heldChunk judges chunk c, from s to e, before it is read: a chunk that does not end within the bytes given is not held (BINARY.md §6.4), `wholeFile` for a file of kind 0 or 1, its size the last end, before its first chunk, else `notAttached`, when it is read. A strict reader holds every chunk: step 12 bounded each end by the file's length.
 func (d *decoder) heldChunk(c, s, e int) error {
+	last := int64(d.ends[len(d.ends)-1])
 	switch {
+	case (d.kind == KindValue || d.kind == KindList) && last > d.n:
+		return refuse(vWholeFile, noOffset, last, d.n)
 	case int64(e) <= d.n:
 		return nil
-	case d.kind == KindValue:
-		return refuse(vWholeFile, noOffset, int64(e), d.n)
 	}
 	return refuse(vNotAttached, noOffset, int64(c), int64(s), int64(e))
 }
@@ -80,12 +81,12 @@ func refKeyBig(t *ir.TypeRef) bool {
 	return t.Ref != nil && t.Ref.BigInt
 }
 
-// codeFieldBig reports a coded table's record whose code field, its @stable integer field, has @ts(bigint).
+// codeFieldBig reports a coded table's record whose code field (isCodeField, a written one) has @ts(bigint).
 func codeFieldBig(rec *ir.Record) bool {
 	if rec == nil {
 		return false
 	}
-	i := slices.IndexFunc(rec.Fields, func(f *ir.Field) bool { return f.Input == nil && f.Stable && f.Type.Kind == types.Int })
+	i := slices.IndexFunc(rec.Fields, func(f *ir.Field) bool { return f.Input == nil && isCodeField(f) })
 	return i >= 0 && rec.Fields[i].BigInt
 }
 
@@ -94,19 +95,16 @@ func columnBig(t *ir.TypeRef) bool {
 	if t.Elem == nil {
 		return false
 	}
-	rec, ok := t.Elem.Named.(*ir.Record)
-	switch {
-	case !ok:
-		return false
-	case t.KeyedBy == nil:
+	if t.KeyedBy == nil {
+		rec, _ := t.Elem.Named.(*ir.Record)
 		return codeFieldBig(rec)
 	}
-	i := slices.IndexFunc(rec.Fields, func(f *ir.Field) bool { return f.Name == t.KeyedBy.Name })
+	f := keyFieldOf(t)
 	switch {
-	case i < 0:
+	case f == nil:
 		return false
-	case rec.Fields[i].Type.Kind == types.Ref:
-		return refKeyBig(&rec.Fields[i].Type)
+	case f.Type.Kind == types.Ref:
+		return refKeyBig(&f.Type)
 	}
-	return rec.Fields[i].BigInt
+	return f.BigInt
 }

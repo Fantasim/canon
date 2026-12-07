@@ -1,0 +1,34 @@
+/// Package functions TypeScript holds as bigints, then as numbers (BINARY.md §6.3; CODEGEN.md §4.1).
+package pfns
+
+/// The `$fns` carrier: the first value the json emit writes.
+let carrier: Int = 1
+
+/// A coded row with small codes.
+record Small {
+  /// The code.
+  code: Int @stable
+}
+
+/// Small codes, numbers in TypeScript.
+let smalls: stable table Small = {
+  a { code: 1 }
+  b { code: 2 }
+}
+
+/// A bigint result past 2^53.
+@ts(bigint)
+export fn pbig() -> Int { return 1152921504606846976 }
+
+/// Bigint cells past 2^53 over a domain of number codes.
+@ts(bigint)
+export fn pk(k: ref smalls) -> Int { return k.code + 1152921504606846975 }
+
+/// Number cells over an integer domain whose first value is past 2^53: a domain is no tsUnsafe position.
+export fn pd(n: Int(1152921504606846976..=1152921504606846977)) -> Int { return 1 }
+
+/// A number result past 2^53.
+export fn pnum() -> Int { return 1152921504606846976 }
+
+emit json { out: "json/" }
+emit bin { out: "bin/" }

@@ -117,6 +117,14 @@ func codedSpec(set *ir.IDSet) columnSpec {
 
 // keyFieldType is the type of a keyed list's key field, nil for none.
 func keyFieldType(t *ir.TypeRef) *ir.TypeRef {
+	if f := keyFieldOf(t); f != nil {
+		return &f.Type
+	}
+	return nil
+}
+
+// keyFieldOf is a keyed list's key field, nil for none.
+func keyFieldOf(t *ir.TypeRef) *ir.Field {
 	rec, ok := t.Elem.Named.(*ir.Record)
 	if !ok || t.KeyedBy == nil {
 		return nil
@@ -125,7 +133,7 @@ func keyFieldType(t *ir.TypeRef) *ir.TypeRef {
 	if i < 0 {
 		return nil
 	}
-	return &rec.Fields[i].Type
+	return rec.Fields[i]
 }
 
 // keyColumn is the key of each row, in row order (§5.5, §6.1 step 12), then its padding.
