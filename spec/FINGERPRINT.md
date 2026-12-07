@@ -184,6 +184,7 @@ numbered like local ones. A coded table's id is one block, numbered at its first
 |---|---|
 | `Bool`, `Int`, sized integers, `Float`, `Float32`, `String`, `Duration` | the scalar name; refinements dropped (`Int(1..=100_000)` → `Int`, `UInt32(1..)` → `UInt32`) |
 | alias | its expansion (`type Penya = Int(0..)` → `Int`; `type Layout = String(/…/)` → `String`) |
+| a type function without a `match` applied to arguments (`SK(k)`) | its expansion (TYPES.md §11.4, §13.1), each source in it that reads one of the function's parameters written as the argument the application gives that parameter: the argument's source, then the argument's path followed by the path read in the expansion (`F(w.ev)` with `type F(e: Ev) = [U(e.x)]` reads `key(0)["ev","x"]`), a key's depth counting also the dependent maps the expansion opens (`{e in evs: G(e)}` with `type G(p: Ev) = {i in ins: T(p)}` reads `key(1)`) |
 | asset | `String` |
 | record, variant, enum | `@N` |
 | a case of a variant used as a type (`Shape.box`) | `case(@N,"<case wire tag>")`: the variant's number and the case's wire tag (DECISIONS 219) |
@@ -259,6 +260,7 @@ built for", not "which of millions of shapes is this".
 | change a `ref items` into a `ref monsters` (both keyed by strings) | no, unless either table is coded |
 | rename the binder of a dependent map | no |
 | make a value nested in dependent maps read another map's binder (`T(e)` → `T(i)` in `{e in evs: {i in ins: …}}`) | yes |
+| make a value read another argument through a type function without a `match` (`SK(a)` → `SK(b)` in `R(a, b)`) | yes |
 | change the path a type argument reads down from a parameter or a key (`T(e)` → `T(e.x)`) | yes |
 | add an `input` field | no |
 | `table` → `stable table`, add `@reload` | no, unless the table becomes coded |

@@ -119,11 +119,11 @@ func (s *stage) keyDepth(binder string) int {
 	return 0
 }
 
-// outside clears the binders in scope for a named type's body, which reads none of them (TYPES.md §11.1); calling what it returns restores them.
+// outside clears the binders and the expansions in scope for a named type's body, which reads none of them (TYPES.md §11.1); calling what it returns restores them.
 func (s *stage) outside() func() {
-	saved := s.binders
-	s.binders = nil
-	return func() { s.binders = saved }
+	binders, expansions := s.binders, s.expansions
+	s.binders, s.expansions = nil, nil
+	return func() { s.binders, s.expansions = binders, expansions }
 }
 
 func (s *stage) tableRef(t types.Type) TypeRef {
@@ -169,19 +169,36 @@ func (s *stage) unionRef(t types.Type) TypeRef {
 	return TypeRef{Kind: types.LitUnion, Elem: s.refPtr(u.Of), Literals: u.Literals}
 }
 
-// appRef is a dependent type F(args); a type function without a match is its body.
+// appRef is a dependent type F(args); a type function without a match is its body with the application's arguments in place of its parameters (expand).
 func (s *stage) appRef(t types.Type) TypeRef {
 	a := t.(*types.TypeAppType)
 	if a.Fn.Scrutinee == nil {
-		return s.ref(a.Fn.Body)
+		return s.expand(a)
 	}
 	return TypeRef{Kind: types.TypeApp, Named: s.dependent(a.Fn), Args: s.sources(a.Args)}
+}
+
+// expansion is an application of a type function without a match whose body is being converted (stage.expansions, innermost last): the function's parameters, and where the application reads each.
+type expansion struct {
+	params []*types.Param
+	args   []*Source
+}
+
+// expand is a's expansion, like an alias's (TYPES.md §11.4): a source in it that reads one of the function's parameters reads the application's argument instead (substituted), as verification binds it; the body's own binders are the only ones in scope there, as for a named type's body (outside).
+func (s *stage) expand(a *types.TypeAppType) TypeRef {
+	x, binders := expansion{params: a.Fn.Params, args: s.sources(a.Args)}, s.binders
+	s.binders, s.expansions = nil, append(s.expansions, x)
+	defer func() { s.binders, s.expansions = binders, s.expansions[:len(s.expansions)-1] }()
+	return s.ref(a.Fn.Body)
 }
 
 // sources is where each type argument is read from (FINGERPRINT.md §4.4): its wire path, and a key's dependent map by its depth.
 func (s *stage) sources(args []*types.Arg) []*Source {
 	out := make([]*Source, len(args))
 	for i, a := range args {
+		if out[i] = s.substituted(a); out[i] != nil {
+			continue
+		}
 		src := &Source{From: a.Source, WirePath: wirePath(a.Path)}
 		if a.Param != nil {
 			src.Param = a.Param.Index
@@ -190,6 +207,24 @@ func (s *stage) sources(args []*types.Arg) []*Source {
 			src.KeyDepth = s.keyDepth(a.Binder)
 		}
 		out[i] = src
+	}
+	return out
+}
+
+// substituted is where a reads when it reads a parameter of the innermost expansion (TYPES.md §11.4, DECISIONS 606, 682): that application's argument, read down the argument's wire path then a's, a key one dependent map further out for each map of the body holding a (the body's binders, the only ones in scope there); nil for any other argument. Only the innermost is searched: a body reads only its own function's parameters (TYPES.md §11.1), and an inner application's arguments were substituted when it was met.
+func (s *stage) substituted(a *types.Arg) *Source {
+	if a.Source != types.ArgParam || a.Param == nil || len(s.expansions) == 0 {
+		return nil
+	}
+	x := s.expansions[len(s.expansions)-1]
+	i := slices.Index(x.params, a.Param)
+	if i < 0 || i >= len(x.args) {
+		return nil
+	}
+	arg := x.args[i]
+	out := &Source{From: arg.From, Param: arg.Param, WirePath: slices.Concat(arg.WirePath, wirePath(a.Path)), KeyDepth: arg.KeyDepth}
+	if out.From == types.ArgKey {
+		out.KeyDepth += len(s.binders)
 	}
 	return out
 }

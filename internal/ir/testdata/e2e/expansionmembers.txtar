@@ -1,0 +1,78 @@
+DECISIONS 606, 682: L2(k) is W2(k), whose arms share one shape, so only the source tells which member a value is written under: RR's f reads b, the inner key; a dependent map's value reads its key, one or two maps out; a record without parameters reads its earlier field. Each twin applies W2 itself.
+-- project.canon --
+project demo {
+  canon: "0.2"
+  roots {
+    gen: "gen"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// An arm.
+enum Arm { flag, text }
+
+/// A key.
+record Ko {
+  /// Its arm.
+  arm: Arm
+}
+
+/// One shape for both arms.
+type W2(k: Ko) = match k.arm { flag => Int, text => Int }
+
+/// W2 itself.
+type L2(k: Ko) = W2(k)
+
+/// Reads its second parameter through L2.
+record RR(a: Ko, b: Ko) {
+  /// The value.
+  f: L2(b)
+}
+
+/// Reads an earlier field through L2.
+record RW {
+  /// A key.
+  e: ref outs
+  /// The value.
+  w: L2(e)
+}
+
+/// Reads an earlier field through W2.
+record RD {
+  /// A key.
+  e: ref outs
+  /// The value.
+  w: W2(e)
+}
+
+/// The outer keys.
+let outs: table Ko = {
+  oflag { arm: flag }
+}
+
+/// The inner keys.
+let inns: table Ko = {
+  itext { arm: text }
+}
+
+/// RR under two keys.
+let krr: {o in outs: {i in inns: RR(o, i)}} = { oflag: { itext: { f: 5 } } }
+
+/// The key through L2.
+let lone: {o in outs: L2(o)} = { oflag: 5 }
+
+/// The key through W2.
+let loneD: {o in outs: W2(o)} = { oflag: 5 }
+
+/// The outer key through L2.
+let deep: {o in outs: {i in inns: L2(o)}} = { oflag: { itext: 5 } }
+
+/// A field through L2.
+let rws: [RW] = [{ e: oflag, w: 5 }]
+
+/// A field through W2.
+let rwd: [RD] = [{ e: oflag, w: 5 }]
+
+emit json { out: "@gen/a/" }

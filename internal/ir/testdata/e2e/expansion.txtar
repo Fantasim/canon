@@ -1,0 +1,185 @@
+DECISIONS 606, 682: inside the expansion of a type function without a match, a type argument reads what the application was given (a record's parameter, an earlier field, a dependent map's key by its depth), down that argument's path then its own; HoldT and HoldD read the same member, which their arms' shared shape does not tell.
+-- project.canon --
+project demo {
+  canon: "0.2"
+  roots {
+    gen: "gen"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// A kind.
+enum K { one, two }
+
+/// A part of an event.
+record Sub {
+  /// Its kind.
+  k: K
+}
+
+/// An event.
+record Ev {
+  /// Its kind.
+  k: K
+  /// A part.
+  x: Sub
+}
+
+/// An event held by value.
+record W {
+  /// The event.
+  ev: Ev
+}
+
+/// A key of the event's kind: both arms have one shape.
+type TS(e: Ev) = match e.k { one => ref evs, two => ref ins }
+
+/// A payload of a part.
+type U(s: Sub) = match s.k { one => Int, two => String }
+
+/// TS or a default.
+type SK(k: Ev) = TS(k) | "default"
+
+/// TS alone.
+type SK0(k: Ev) = TS(k)
+
+/// SK inside another expansion.
+type SK2(k: Ev) = [SK(k)]
+
+/// U read down a path from the parameter.
+type UE(e: Ev) = [U(e.x)]
+
+/// SK inside a dependent map of the expansion.
+type G(p: Ev) = {i in ins: SK(p)}
+
+/// RP applied to the parameter.
+type FR(p: Ev) = RP(p)
+
+/// Reads its second parameter through SK.
+record HT(a: Ev, b: Ev) {
+  /// The value.
+  v: SK(b)
+}
+
+/// Reads its first parameter through SK.
+record HU(a: Ev, b: Ev) {
+  /// The value.
+  v: SK(a)
+}
+
+/// Reads its second parameter through SK0.
+record HT0(a: Ev, b: Ev) {
+  /// The value.
+  v: SK0(b)
+}
+
+/// Reads its second parameter through TS itself.
+record HD(a: Ev, b: Ev) {
+  /// The value.
+  v: TS(b)
+}
+
+/// Reads its parameter down a path through UE.
+record RP(e: Ev) {
+  /// The value.
+  v: UE(e)
+}
+
+/// Reads earlier fields through expansions.
+record RF {
+  /// An event.
+  e: ref evs
+  /// A holder.
+  w: W
+  /// Through SK.
+  v: SK(e)
+  /// Down the holder's path, then the expansion's.
+  p: UE(w.ev)
+}
+
+/// HT0 applied to two refs.
+record HoldT {
+  /// The first.
+  a: ref evs
+  /// The second.
+  b: ref ins
+  /// The value.
+  h: HT0(a, b)
+}
+
+/// HD applied to two refs.
+record HoldD {
+  /// The first.
+  a: ref evs
+  /// The second.
+  b: ref ins
+  /// The value.
+  h: HD(a, b)
+}
+
+/// The outer keys.
+let evs: table Ev = {
+  e1 { k: one, x: { k: one } }
+}
+
+/// The inner keys.
+let ins: table Ev = {
+  i1 { k: two, x: { k: two } }
+}
+
+/// Holders.
+let ws: table W = {
+  w1 { ev: { k: one, x: { k: two } } }
+}
+
+/// HT under two keys.
+let ht: {e in evs: {j in ins: HT(e, j)}} = { e1: { i1: { v: i1 } } }
+
+/// HU under two keys.
+let hu: {e in evs: {j in ins: HU(e, j)}} = { e1: { i1: { v: e1 } } }
+
+/// The outer key through SK.
+let outer: {e in evs: {j in ins: SK(e)}} = { e1: { i1: e1 } }
+
+/// The inner key through SK.
+let inner: {e in evs: {j in ins: SK(j)}} = { e1: { i1: i1 } }
+
+/// A key read down a path through SK.
+let path: {w in ws: SK(w.ev)} = { w1: e1 }
+
+/// A key read down a path, then the expansion's path.
+let compose: {w in ws: UE(w.ev)} = { w1: ["x"] }
+
+/// SK inside SK2.
+let nested: {e in evs: {j in ins: SK2(e)}} = { e1: { i1: [e1, "default"] } }
+
+/// The key outside G's map.
+let gOuter: {e in evs: G(e)} = { e1: { i1: e1 } }
+
+/// A binder G's map shadows.
+let gShadow: {i in evs: G(i)} = { e1: { i1: e1 } }
+
+/// The inner key outside G's map.
+let gInner: {e in evs: {j in ins: G(j)}} = { e1: { i1: { i1: i1 } } }
+
+/// The outer key outside G's map.
+let gDeep: {e in evs: {j in ins: G(e)}} = { e1: { i1: { i1: e1 } } }
+
+/// RP under a key.
+let rp: {e in evs: RP(e)} = { e1: { v: [1] } }
+
+/// RP applied to the outer key through FR.
+let fr: {e in evs: {j in ins: FR(e)}} = { e1: { i1: { v: [1] } } }
+
+/// Field sources.
+let rfs: [RF] = [{ e: e1, w: { ev: { k: two, x: { k: one } } }, v: e1, p: [1] }]
+
+/// Through SK0.
+let holdT: HoldT = { a: e1, b: i1, h: { v: i1 } }
+
+/// Through TS.
+let holdD: HoldD = { a: e1, b: i1, h: { v: i1 } }
+
+emit json { out: "@gen/a/" }

@@ -1,0 +1,41 @@
+DECISIONS 606, 682: in nested dependent maps, L(e) expands to a list of T(e), which reads the outer map's key, so its discriminant path crosses evs; no path crosses ins.
+-- project.canon --
+project demo {
+  canon: "0.2"
+  roots {
+    gen: "gen"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// A kind.
+enum K { one, two }
+
+/// An event.
+record Ev {
+  /// Its kind.
+  k: K
+}
+
+/// A payload of an event.
+type T(e: Ev) = match e.k { one => Int, two => String }
+
+/// Payloads of an event.
+type L(e: Ev) = [T(e)]
+
+/// The outer keys.
+let evs: table Ev = {
+  e1 { k: one }
+}
+
+/// The inner keys.
+let ins: table Ev = {
+  i1 { k: two }
+}
+
+/// Values reading the outer key.
+let outer: {e in evs: {i in ins: L(e)}} = { e1: { i1: [1] } }
+
+emit json { out: "@gen/a/" }
