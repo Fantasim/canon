@@ -45,7 +45,7 @@ project demo {
 0 errors, 0 warnings in 1 package (…)
 -- @out/things.json
 {
-  "$schema": "a.Thing@1fb17477",
+  "$schema": "a.Thing@7c9d928d",
   "rows": [
     {"k": "one", "p": "red"},
     {"k": "many", "p": ["red", "blue"]},

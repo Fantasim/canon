@@ -388,11 +388,11 @@ export interface Mark {
   readonly narrow: number;
 }
 
-export const skillsSchema = "a.Skill@e1ca431f";
+export const skillsSchema = "a.Skill@9a6559ce";
 
 export const statusesSchema = "a.Status@243679cb";
 
-export const objectiveSchema = "a.Objective@823a0dfa";
+export const objectiveSchema = "a.Objective@47c79f70";
 
 export const marksSchema = "a.Mark@9ed3c004";
 

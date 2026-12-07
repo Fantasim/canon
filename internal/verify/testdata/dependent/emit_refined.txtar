@@ -50,7 +50,7 @@ project demo {
 0 errors, 0 warnings in 1 package (…)
 -- @out/things.json
 {
-  "$schema": "a.Thing@cc74ad75",
+  "$schema": "a.Thing@c57fb54d",
   "rows": [
     {"g": "kill", "p": ["red", "blue"]},
     {"g": "collect", "p": 3},

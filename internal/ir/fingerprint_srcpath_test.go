@@ -67,14 +67,14 @@ emit json { out: "out/" }
 // FINGERPRINT.md §3, §4.2, §4.4: a key or parameter source writes the wire path it reads down after it (`key(1)["x"]`, `param0["x"]`), as a field source does, so `U(e.x)` over evs and `U(e)` over subs differ in text and hash; a source without a path writes none.
 func TestFingerprintSourcePath(t *testing.T) {
 	vs := sourceValues(t, srcPathSource, "viaPath", "direct", "applied", "inBody")
-	arms := `["k"],"one"=Int,"two"=String)`
+	arms := `;param0["k"],"one"=Int,"two"=String)`
 	want := map[string]string{
-		"viaPath": fpLines("canon-fp v2", `root map(ref(String),map(ref(String),dep(key(1)["x"],`+arms+"))"),
-		"direct":  fpLines("canon-fp v2", "root map(ref(String),map(ref(String),dep(key(1),"+arms+"))"),
+		"viaPath": fpLines("canon-fp v2", `root map(ref(String),map(ref(String),dep(key(1)["x"]`+arms+"))"),
+		"direct":  fpLines("canon-fp v2", "root map(ref(String),map(ref(String),dep(key(1)"+arms+"))"),
 		"applied": fpLines("canon-fp v2", `root map(ref(String),@0<key(0)["x"]>)`,
-			"type @0 record params=1", `  field ["v"] dep(param0,`+arms+` opt=0 none=- unit=- enc=-`),
+			"type @0 record params=1", `  field ["v"] dep(param0`+arms+` opt=0 none=- unit=- enc=-`),
 		"inBody": fpLines("canon-fp v2", "root map(ref(String),@0<key(0)>)",
-			"type @0 record params=1", `  field ["v"] dep(param0["x"],`+arms+` opt=0 none=- unit=- enc=-`),
+			"type @0 record params=1", `  field ["v"] dep(param0["x"]`+arms+` opt=0 none=- unit=- enc=-`),
 	}
 	for _, name := range slices.Sorted(maps.Keys(want)) {
 		got, err := ir.Fingerprint(&vs[name].Type, nil)

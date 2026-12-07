@@ -445,7 +445,7 @@ export const b2Schema = "bgd.B2R@515016b6";
 
 export const b3Schema = "bgd.B3R@cd2aad84";
 
-export const hSchema = "bgd.H@d1c220b6";
+export const hSchema = "bgd.H@458ed78d";
 
 const decOrder = Symbol.for("canon.order");
 

@@ -513,7 +513,7 @@ export interface Perk {
   readonly bonus: game_core.Bonus;
 }
 
-export const zonesSchema = "game.world.Zone@81f29e7d";
+export const zonesSchema = "game.world.Zone@8280a00f";
 
 export const bandsSchema = "game.core.LevelRange@53cc9253";
 
@@ -525,7 +525,7 @@ export const startSchema = "game.core.LevelRange@bd853283";
 
 export const shelfSchema = "game.core.Shelf@bc2db952";
 
-export const perksSchema = "game.world.Perk@4f6e1ba8";
+export const perksSchema = "game.world.Perk@443d870b";
 
 const decOrder = Symbol.for("canon.order");
 

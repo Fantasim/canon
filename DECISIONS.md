@@ -8249,3 +8249,17 @@ round 2", "PS1 review", "PS2 round 2"):
      different keys or paths shared one fingerprint (`T(e)` and `T(i)` in nested dependent maps;
      `U(e.x)` over `evs` and `U(e)` over `subs`), so a stale program could read a file of the other shape, and the binary
      encoder could not tell which key an argument reads.
+
+683. **A dependent type's application writes every argument it gives (FINGERPRINT.md §3, §4.2, §4.4-§7; BINARY.md §11;
+     amends 682).** In `canon-fp v2` a dependent type is `dep(<s0>,<s1>,…;param<d><path>,"<m1>"=T1,…)`: every argument
+     of the application in parameter order, each a source as a parameterised record's bindings write it (`field…`,
+     `param<i>…`, `key(N)…` with its path); after `;` the type function's own scope, where `param<i>` is its parameter
+     `i` in every source: the scrutinee, `param<d>` the parameter it is rooted at followed by its wire path when
+     non-empty, then the arms. So 682's sentence becomes: v2 equals v1 with its first line changed only for a shape
+     that reaches no coded table, reads no dependent map's key, reads no type argument down a path from a parameter
+     and applies no dependent type. A parameter's or a binder's name is never written, so renaming one keeps the
+     hash. Reason: v0.5 run (IR-KEYBINDER review W2, owed 80; FP-DEPARGS, log-2026-12-07): `dep` wrote only the
+     argument the discriminant is read from while an arm's `param<i>` reads the function's parameter i, so `F(e, i)`
+     and `F(e, e)` in `{e in evs: {i in ins: …}}`, and `F(a, b)` and `F(a, a)` in `R(a, b)`, shared a fingerprint;
+     the scrutinee names its parameter, or `F(x, y)` matching on `a.k` and `G(x, y)` matching on `b.k` with the same
+     arms would share one too.

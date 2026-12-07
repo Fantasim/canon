@@ -73,7 +73,7 @@ project demo {
 }
 -- @out/things.json
 {
-  "$schema": "a.Thing@66dd25b9",
+  "$schema": "a.Thing@4f52ce55",
   "rows": [
     {"k": "two", "p": "red", "ps": ["red", "red"]},
     {"k": "col", "p": "red", "ps": ["blue"]},

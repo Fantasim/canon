@@ -20,7 +20,7 @@ namespace features::dependent {
 
 /// Fingerprint of the schema of objectives.json (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
-inline constexpr std::string_view kObjectivesSchema = "features.dependent.Objective@ee9085f2";
+inline constexpr std::string_view kObjectivesSchema = "features.dependent.Objective@f9f99655";
 
 /// What a daily objective counts.
 enum class Goal : uint8_t {

@@ -115,7 +115,7 @@ const (
 	fpFieldLine   = "%sfield %s %s opt=%s none=%s unit=%s enc=%s\n"
 	fpMap         = "map(%s)"
 	fpKeyed       = "keyed(%s,%s)"
-	fpDep         = "dep(%s,%s%s)"
+	fpDep         = "dep(%s;%s%s)"
 	fpArm         = ",%s=%s"
 	fpCaseType    = "case(%s,%s)"
 	fpPairs       = "pairs(%s,%s,%d)"

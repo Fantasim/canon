@@ -106,15 +106,15 @@ func schemaHash(id string) string { return id[strings.LastIndex(id, "@"):] }
 // FINGERPRINT.md §4.2, §4.4; TYPES.md §11.5: a key source names the dependent map whose key it reads by its depth, 0 the innermost map holding it, so `T(e)` and `T(i)` (and `U(e.x)` and `U(i.x)`) inside `{e in evs: {i in ins: …}}` differ in text and hash; a binder's name is not in the text (DECISIONS 446), so renaming the binders keeps both; a binder that shadows an outer one of its name is the inner one (TYPES.md §11.5, as verification binds it); an inner map that reads only its own binder writes the text it has alone.
 func TestFingerprintKeyBinder(t *testing.T) {
 	vs := binderValues(t)
-	arms := `["k"],"one"=Int,"two"=String)`
+	arms := `;param0["k"],"one"=Int,"two"=String)`
 	want := map[string]string{
-		"outer":   fpLines("canon-fp v2", "root map(ref(String),map(ref(String),dep(key(1),"+arms+"))"),
-		"inner":   fpLines("canon-fp v2", "root map(ref(String),map(ref(String),dep(key(0),"+arms+"))"),
-		"shadow":  fpLines("canon-fp v2", "root map(ref(String),map(ref(String),dep(key(0),"+arms+"))"),
-		"renamed": fpLines("canon-fp v2", "root map(ref(String),map(ref(String),dep(key(1),"+arms+"))"),
-		"alone":   fpLines("canon-fp v2", "root map(ref(String),dep(key(0),"+arms+")"),
+		"outer":   fpLines("canon-fp v2", "root map(ref(String),map(ref(String),dep(key(1)"+arms+"))"),
+		"inner":   fpLines("canon-fp v2", "root map(ref(String),map(ref(String),dep(key(0)"+arms+"))"),
+		"shadow":  fpLines("canon-fp v2", "root map(ref(String),map(ref(String),dep(key(0)"+arms+"))"),
+		"renamed": fpLines("canon-fp v2", "root map(ref(String),map(ref(String),dep(key(1)"+arms+"))"),
+		"alone":   fpLines("canon-fp v2", "root map(ref(String),dep(key(0)"+arms+")"),
 		"three": fpLines("canon-fp v2", "root map(ref(String),map(ref(String),map(ref(String),@0<key(2),key(1),key(0)>)))",
-			"type @0 record params=3", `  field ["v"] dep(param2,`+arms+` opt=0 none=- unit=- enc=-`),
+			"type @0 record params=3", `  field ["v"] dep(param2`+arms+` opt=0 none=- unit=- enc=-`),
 	}
 	text := map[string]string{}
 	for _, name := range slices.Sorted(maps.Keys(want)) {

@@ -17,7 +17,7 @@ namespace features::shared {
 
 /// Fingerprint of the schema of zones.json (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.
-inline constexpr std::string_view kZonesSchema = "features.shared.Zone@2d154d95";
+inline constexpr std::string_view kZonesSchema = "features.shared.Zone@c16e7fd6";
 
 /// Fingerprint of the schema of bands.json (types, wire names, units), not of
 /// its values. The loader refuses a file built from another schema.

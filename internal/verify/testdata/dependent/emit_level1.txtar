@@ -60,7 +60,7 @@ project demo {
 0 errors, 0 warnings in 1 package (…)
 -- @out/trees.json
 {
-  "$schema": "a.Tree@6b5511ed",
+  "$schema": "a.Tree@b37e7f65",
   "rows": [
     {"k": "col", "p": "red", "nodes": {"a": {"parent": null, "k": "col", "tag": "red"}, "b": {"parent": "a", "k": "col", "tag": "blue"}}, "top": "a"},
     {"k": "num", "p": 3, "nodes": {"a": {"parent": null, "k": "col", "tag": "red"}, "b": {"parent": "a", "k": "col", "tag": "blue"}}, "top": "a"}

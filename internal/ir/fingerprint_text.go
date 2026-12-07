@@ -89,11 +89,7 @@ func (fp *fingerprint) namedRef(t *TypeRef) ([]byte, error) {
 	if len(t.Args) == 0 {
 		return fmt.Appendf(nil, fpNamed, n), nil
 	}
-	args := make([][]byte, len(t.Args))
-	for i, s := range t.Args {
-		args[i] = appendSource(s)
-	}
-	return fmt.Appendf(nil, fpNamedArgs, n, joinForms(args...)), nil
+	return fmt.Appendf(nil, fpNamedArgs, n, appendSources(t.Args)), nil
 }
 
 // caseRef is case(@N,"<case wire tag>"): a case used as a type, N its variant's number (FINGERPRINT.md §4.4, decision 219).
@@ -108,7 +104,7 @@ func (fp *fingerprint) caseRef(t *TypeRef) ([]byte, error) {
 	return fmt.Appendf(nil, fpCaseType, named, jsonText(t.Case.Wire)), nil
 }
 
-// dep is dep(source,path,"m1"=T1,…), one arm per discriminant member (FINGERPRINT.md §4.4).
+// dep is dep(s0,s1,…;param<d><path>,"m1"=T1,…): every argument of the application in parameter order, then its scrutinee and its arms, where param<i> is the type function's parameter i; one arm per discriminant member (FINGERPRINT.md §4.2, §4.4).
 func (fp *fingerprint) dep(t *TypeRef) ([]byte, error) {
 	d, ok := t.Named.(*Dependent)
 	if !ok {
@@ -133,7 +129,8 @@ func (fp *fingerprint) dep(t *TypeRef) ([]byte, error) {
 		}
 		arms = fmt.Appendf(arms, fpArm, jsonText(w), typ)
 	}
-	return fmt.Appendf(nil, fpDep, appendSource(t.Args[d.DiscParam]), appendPath(d.DiscPath), arms), nil
+	scrutinee := appendSource(&Source{From: types.ArgParam, Param: d.DiscParam, WirePath: d.DiscPath})
+	return fmt.Appendf(nil, fpDep, appendSources(t.Args), scrutinee, arms), nil
 }
 
 // discWires is the wire value of each discriminant member: an enum's, or false and true.
@@ -153,6 +150,15 @@ func discWires(disc *TypeRef) ([]string, error) {
 		wires[i] = m.Wire
 	}
 	return wires, nil
+}
+
+// appendSources is the sources of a type application's arguments, in parameter order, joined with commas (§4.4).
+func appendSources(args []*Source) []byte {
+	out := make([][]byte, len(args))
+	for i, s := range args {
+		out[i] = appendSource(s)
+	}
+	return joinForms(out...)
 }
 
 // appendSource is field<path>, or param<i> or key(<depth>) followed by the path read down from it when there is one (§4.4).

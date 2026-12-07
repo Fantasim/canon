@@ -308,7 +308,7 @@ export const nbSchema = "bd.NB@7fe406a0";
 
 export const nb2Schema = "bd.N2@da761a1e";
 
-export const rewardsSchema = "bd.RF@f2872522";
+export const rewardsSchema = "bd.RF@86dab466";
 
 const decOrder = Symbol.for("canon.order");
 

@@ -94,9 +94,9 @@ func TestSourceOfExpansion(t *testing.T) {
 // FINGERPRINT.md §3, §4.4, §5 (TYPES.md §11.4; DECISIONS 682): an expansion's text is the expansion's with the application's arguments in place, so HT (SK(b)) and HU (SK(a)), and SK(e) and SK(j) under two dependent maps, differ in text and hash; SK0(b) writes the text TS(b) writes.
 func TestFingerprintExpansion(t *testing.T) {
 	pkgs := analyzeE2E(t, "testdata/e2e/expansion.txtar")
-	arms := `["k"],"one"=ref(String),"two"=ref(String))`
+	arms := `;param0["k"],"one"=ref(String),"two"=ref(String))`
 	field := func(src, before, after string) string {
-		return `  field ["v"] ` + before + `dep(` + src + `,` + arms + after + ` opt=0 none=- unit=- enc=-`
+		return `  field ["v"] ` + before + `dep(` + src + arms + after + ` opt=0 none=- unit=- enc=-`
 	}
 	applied := func(src string) string {
 		return fpLines("canon-fp v2", "root map(ref(String),map(ref(String),@0<key(1),key(0)>))", "type @0 record params=2", field(src, "union(", `,"default")`))
@@ -104,9 +104,9 @@ func TestFingerprintExpansion(t *testing.T) {
 	want := map[string]string{
 		"ht":    applied("param1"),
 		"hu":    applied("param0"),
-		"outer": fpLines("canon-fp v2", `root map(ref(String),map(ref(String),union(dep(key(1),`+arms+`,"default")))`),
-		"inner": fpLines("canon-fp v2", `root map(ref(String),map(ref(String),union(dep(key(0),`+arms+`,"default")))`),
-		"gDeep": fpLines("canon-fp v2", `root map(ref(String),map(ref(String),map(ref(String),union(dep(key(2),`+arms+`,"default"))))`),
+		"outer": fpLines("canon-fp v2", `root map(ref(String),map(ref(String),union(dep(key(1)`+arms+`,"default")))`),
+		"inner": fpLines("canon-fp v2", `root map(ref(String),map(ref(String),union(dep(key(0)`+arms+`,"default")))`),
+		"gDeep": fpLines("canon-fp v2", `root map(ref(String),map(ref(String),map(ref(String),union(dep(key(2)`+arms+`,"default"))))`),
 		"holdT": fpLines("canon-fp v2", "root @0", "type @0 record params=0",
 			`  field ["a"] ref(String) opt=0 none=- unit=- enc=-`, `  field ["b"] ref(String) opt=0 none=- unit=- enc=-`,
 			`  field ["h"] @1<field["a"],field["b"]> opt=0 none=- unit=- enc=-`, "type @1 record params=2", field("param1", "", "")),
