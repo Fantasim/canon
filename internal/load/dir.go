@@ -24,9 +24,7 @@ func (l *Loader) dir(ctx context.Context, req Request, e *syntax.LoadExpr, t typ
 		return nil, false, unsupported(causeDirOption)
 	}
 	forcedJSON, formatErr := dirForcedJSON(c)
-	if !checkOptions(methodDir, c, types.FormatJSON, req) {
-		return nil, false, nil
-	}
+	optionsOK := checkOptions(methodDir, c, dirFormat(c), req)
 	matches, ok := l.match(c.path, req)
 	if !ok {
 		return nil, false, nil
@@ -34,7 +32,7 @@ func (l *Loader) dir(ctx context.Context, req Request, e *syntax.LoadExpr, t typ
 	if len(matches) == 0 {
 		req.report(diag.W7107.At(req.Span, c.path))
 	}
-	if ok, err := l.checkFormats(matches, forcedJSON, formatErr, req); err != nil || !ok {
+	if ok, err := l.checkFormats(matches, forcedJSON, formatErr, req); err != nil || !ok || !optionsOK {
 		return nil, false, err
 	}
 	files, readOK := l.readFiles(matches, c.at, req)
@@ -118,21 +116,23 @@ func causeOf(err error) diag.Kind {
 	}
 }
 
-// checkFormats refuses a .cbin match first, whatever format: says, then a csv or text match and formatErr, then unknown, by the match's own extension (WIRE.md §6.2, §6.5); format: json skips the csv, text and unknown refusals, never binaryData.
+// checkFormats refuses a .cbin match first, whatever format: says, then formatErr, then a csv or text match, then unknown, by the match's own extension (WIRE.md §6.2, §6.5); format: json skips the csv, text and unknown refusals, never binaryData.
 func (l *Loader) checkFormats(matches []matchFile, forcedJSON bool, formatErr error, req Request) (bool, error) {
-	if !hasBinary(matches) && formatErr != nil {
+	binary := hasBinary(matches)
+	if !binary && formatErr != nil {
 		return false, formatErr
 	}
-	if !forcedJSON && !hasBinary(matches) {
+	if !forcedJSON && !binary {
 		for _, m := range matches {
 			if f := types.FormatOfPath(m.Display); f == types.FormatCSV || f == types.FormatText {
 				return false, unsupported(causeDirFileFormat)
 			}
 		}
 	}
+	named := forcedJSON || formatErr != nil
 	ok := true
 	for _, m := range matches {
-		ok = reportMatchFormat(m, forcedJSON, req) && ok
+		ok = reportMatchFormat(m, named, req) && ok
 	}
 	return ok, nil
 }
@@ -147,12 +147,12 @@ func hasBinary(matches []matchFile) bool {
 	return false
 }
 
-// reportMatchFormat is false after m's E7007, binaryData before unknown (WIRE.md §6.2).
-func reportMatchFormat(m matchFile, forcedJSON bool, req Request) bool {
+// reportMatchFormat is false after m's E7007, binaryData before unknown, which only a call without format: gets (WIRE.md §6.2).
+func reportMatchFormat(m matchFile, named bool, req Request) bool {
 	switch {
 	case types.IsBinaryDataPath(m.Display):
 		diag.E7007.AtBinaryData(req.Span, m.Display).Report(req.Bag)
-	case !forcedJSON && types.FormatOfPath(m.Display) == types.FormatUnknown:
+	case !named && types.FormatOfPath(m.Display) == types.FormatUnknown:
 		diag.E7007.AtUnknown(req.Span, m.Display).Report(req.Bag)
 	default:
 		return true

@@ -1,4 +1,4 @@
-WIRE.md §6.2: a .cbin match is E7007 binaryData before the csv and text refusal of a sibling match (DECISIONS 614).
+WIRE.md §6.2: a .cbin match is E7007 binaryData before the csv and text refusal of a sibling match (DECISIONS 611).
 -- call --
 load.dir("data/*")
 -- type --

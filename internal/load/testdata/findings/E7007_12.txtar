@@ -1,4 +1,4 @@
-WIRE.md §6.2: a load.dir match ending in .cbin is E7007 binaryData with format: csv too, never an unsupported load (DECISIONS 614).
+WIRE.md §6.2: a load.dir match ending in .cbin is E7007 binaryData with format: csv too, never an unsupported load (DECISIONS 611).
 -- call --
 load.dir("data/*", format: csv)
 -- type --
