@@ -85,38 +85,58 @@ func TestVarintTenthByte(t *testing.T) {
 	}
 }
 
-// BINARY.md §7 (BIN-25; ADR-0028 §9.5): after a warm-up, claim16M, count16M, cells2^48, none8x, cells8100 (a lookup of 8,100 implicit cells with one byte) and every hostile file of TestRefusals allocate at most n × S bytes.
+// BINARY.md §7 (BIN-25; ADR-0028 §9.5): after a warm-up on the same file, averaged over runs, each value's own S (AllocFactor): claim16M, count16M, cells2^48, none8x, cells8100 (a lookup of 8,100 implicit cells with one byte), flags8x20000 (a valid list of 20,000 one-byte records of eight Bools) every hostile file of TestRefusals and every sample's own file allocate at most n × S bytes.
 func TestAllocBound(t *testing.T) {
+	if raceOn {
+		t.Skip("the race detector's own allocations are counted as Decode's")
+	}
 	all := samples(t)
 	probe := mustSample(t, all, "fix.slots")
 	if _, err := decodeSample(probe, probe.file); err != nil {
 		t.Fatal(err)
 	}
 	none8x := slices.Concat([]byte{0, 0xff, 0xff, 0xff, 0x07}, make([]byte, 1<<21))
+	flags8 := slices.Concat([]byte{0xa0, 0x9c, 0x01}, bytes.Repeat([]byte{0xff}, 20000))
 	cases := []refusalCase{
 		{name: "claim16M", sample: "vec.statuses", mutate: set32(20, 1<<24-1)},
 		{name: "count16M", sample: "fix.probe", mutate: editRow(spliced(4, 1, 0xff, 0xff, 0xff, 0x07))},
 		{name: "cells2^48", sample: "fix.carrier", mutate: cells48},
 		{name: "none8x", sample: "fix.slots", mutate: withRow(none8x)},
 		{name: "cells8100", sample: "fix.grid", mutate: withRow([]byte{0})},
+		{name: "flags8x20000", sample: "fix.holder8", mutate: withRow(flags8)},
 	}
 	for _, c := range refusalCases {
 		if c.claim == 0 {
 			cases = append(cases, c)
 		}
 	}
+	for _, name := range sortedNames(all) {
+		cases = append(cases, refusalCase{name: name, sample: name})
+	}
 	for _, c := range cases {
 		file, s := c.fileOf(t, all)
-		var before, after runtime.MemStats
-		runtime.GC()
-		runtime.ReadMemStats(&before)
-		_, _ = decodeSample(s, file)
-		runtime.ReadMemStats(&after)
-		used, bound := after.TotalAlloc-before.TotalAlloc, uint64(len(file)*binwire.AllocFactor())
+		_, err := decodeSample(s, file)
+		used, bound := allocated(func() { _, _ = decodeSample(s, file) }), uint64(len(file)*binwire.AllocFactor(s.p, s.v))
 		if used > bound {
-			t.Errorf("%s: %d bytes allocated, past n × S = %d", c.name, used, bound)
+			t.Errorf("%s: %d bytes allocated, past n × S = %d (%v)", c.name, used, bound, err)
 		}
 	}
+}
+
+// allocReps is how many runs allocated averages, so that the runtime's own allocations around a collection are not
+// one run's.
+const allocReps = 4
+
+// allocated is the bytes one run of f allocates, averaged over allocReps runs after a collection.
+func allocated(f func()) uint64 {
+	var before, after runtime.MemStats
+	runtime.GC()
+	runtime.ReadMemStats(&before)
+	for range allocReps {
+		f()
+	}
+	runtime.ReadMemStats(&after)
+	return (after.TotalAlloc - before.TotalAlloc) / allocReps
 }
 
 // cells48 writes fix.bonus's domain count as 2^48 (an 8-byte uvarint) in the package functions' block.

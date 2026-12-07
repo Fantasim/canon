@@ -23,6 +23,7 @@ func (d *decoder) fnsSection(at int) (int, error) {
 	}
 	d.note(at, u32Bytes, lsRowEnd)
 	d.cur, d.level = cursor{b: d.file, pos: at + u32Bytes, end: int(end)}, 1
+	d.deps, d.binds = nil, nil
 	d.doc.Fns = make([]Node, 0, len(d.fns))
 	for _, fn := range d.fns {
 		n, err := d.packageFn(fn)
@@ -132,6 +133,7 @@ func (d *decoder) rowEnds(s, e, m, first int) ([]int, error) {
 // keyed list's key field equal to its key (`keyField`), a coded table's code field equal to its code (`codeField`).
 func (d *decoder) row(i, start, end int, elem *ir.TypeRef) error {
 	d.cur, d.level = cursor{b: d.file, pos: start, end: end}, 0
+	d.deps, d.binds = nil, nil
 	d.site = site{field: d.v.Name}
 	s := indexStep(i)
 	if d.kind == KindValue {

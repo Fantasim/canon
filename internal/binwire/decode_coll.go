@@ -40,7 +40,7 @@ func (d *decoder) list(t *ir.TypeRef) (Node, error) {
 	node := Node{form: formList, n: int64(n)}
 	var keyed *keyedList
 	if t.KeyedBy != nil {
-		keyed = &keyedList{at: keyedIndex(t)}
+		keyed = &keyedList{at: keyedIndex(t), keys: make([]keyOf, 0, n), starts: make([]int, 0, n)}
 	}
 	d.push(LevelElem)
 	err = d.elems(t.Elem, n, &node, keyed)
@@ -63,7 +63,7 @@ type keyedList struct {
 
 func (k *keyedList) compare(a, b int) int { return compareKeys(k.keys[a], k.keys[b]) }
 
-// elems reads n values of t as list elements into node (BINARY.md §4.7): a Bool bit set; for `T?` a presence bit set then each present value as a T; otherwise each value, one level down. Each value takes a byte, so no more are allocated than the bytes left (a lookup's cells are counted by no byte, §7). A keyed list's repeat among the elements read is judged before a later element's failure.
+// elems reads n values of t as list elements into node, after any kids it holds (BINARY.md §4.7): a Bool bit set; for `T?` a presence bit set then each present value as a T; otherwise each value, one level down. Each value takes a byte, so no more are allocated than the bytes left (a lookup's cells are counted by no byte, §7). A keyed list's repeat among the elements read is judged before a later element's failure.
 func (d *decoder) elems(t *ir.TypeRef, n int, node *Node, keyed *keyedList) error {
 	if t.Kind == types.Bool {
 		set, at, err := d.cur.bitSet(n)
@@ -83,7 +83,7 @@ func (d *decoder) elems(t *ir.TypeRef, n int, node *Node, keyed *keyedList) erro
 		present = popCount(set)
 		d.noteItem(at, lsPresenceBits, int64(n))
 	}
-	node.kids = make([]Node, 0, min(present, d.cur.left()))
+	node.kids = slices.Grow(node.kids, min(present, d.cur.left()))
 	for i := range n {
 		if opt && !bitAt(set, i) {
 			continue
@@ -159,8 +159,8 @@ func (d *decoder) mapValue(t *ir.TypeRef) (Node, error) {
 	if err != nil {
 		return Node{}, err
 	}
-	node := Node{form: formMap, n: int64(n), kids: make([]Node, 0, n)}
-	keys := &mapKeys{}
+	node := Node{form: formMap, n: int64(n), kids: make([]Node, 0, n+n)}
+	keys := &mapKeys{texts: make([]string, 0, n), starts: make([]int, 0, n)}
 	d.push(LevelKey)
 	for range n {
 		start := d.cur.pos
@@ -176,14 +176,12 @@ func (d *decoder) mapValue(t *ir.TypeRef) (Node, error) {
 	if err := keys.repeatBefore(nil); err != nil {
 		return Node{}, err
 	}
-	vals := Node{}
 	d.push(LevelValue)
-	err = d.elems(t.Elem, n, &vals, nil)
+	err = d.elems(t.Elem, n, &node, nil)
 	d.pop()
 	if err != nil {
 		return Node{}, err
 	}
-	node.elem, node.s, node.kids = vals.elem, vals.s, append(node.kids, vals.kids...)
 	return node, d.refineLength(t, at, int64(n), vElementCount)
 }
 
@@ -198,8 +196,8 @@ func (d *decoder) nestedTable(t *ir.TypeRef) (Node, error) {
 		return Node{}, err
 	}
 	d.noteItem(bitsAt, lsRetired, int64(n))
-	node := Node{form: formTable, n: int64(n), s: string(retired), kids: make([]Node, 0, n)}
-	keys := &mapKeys{}
+	node := Node{form: formTable, n: int64(n), s: string(retired), kids: make([]Node, 0, n+n)}
+	keys := &mapKeys{texts: make([]string, 0, n), starts: make([]int, 0, n)}
 	d.push(LevelElem)
 	defer d.pop()
 	for i := range n {

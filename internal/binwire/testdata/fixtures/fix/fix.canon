@@ -179,6 +179,35 @@ record Grid {
 /// A grid.
 let grid: Grid = {}
 
+/// Eight Bool fields: one byte, nine nodes.
+record Flags8 {
+  /// A flag.
+  a: Bool
+  /// A flag.
+  b: Bool
+  /// A flag.
+  c: Bool
+  /// A flag.
+  d: Bool
+  /// A flag.
+  e: Bool
+  /// A flag.
+  f: Bool
+  /// A flag.
+  g: Bool
+  /// A flag.
+  h: Bool
+}
+
+/// A list of one-byte records.
+record Holder8 {
+  /// The records.
+  xs: [Flags8]
+}
+
+/// No record yet: TestAllocBound writes 20,000.
+let holder8: Holder8 = { xs: [] }
+
 /// An item of a keyed list inside a value.
 record Item {
   /// Its key.

@@ -64,9 +64,9 @@ func (d *decoder) class(key any, c classOf) (Node, error) {
 	}
 	stored := storedFns(c.fns)
 	kids := make([]Node, 0, len(plan.Slots)+len(stored))
-	outer := d.deps
-	d.deps = nil
-	defer func() { d.deps = outer }()
+	outer, binds := d.deps, d.binds
+	d.deps, d.binds = nil, nil
+	defer func() { d.deps, d.binds = outer, binds }()
 	slot := 0
 	for _, f := range c.fields {
 		if f.Input != nil {

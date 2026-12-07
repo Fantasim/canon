@@ -180,30 +180,51 @@ func (d *decoder) dependent(t *ir.TypeRef) (Node, error) {
 	if err != nil {
 		return Node{}, err
 	}
-	d.deps = append(d.deps, depRead{t: t, at: at, m: m, site: d.site.text()})
+	path, inside := d.fieldPath(t.Args, dep.DiscParam)
+	if inside {
+		where := site{owner: d.site.owner, field: d.site.field, levels: slices.Clone(d.site.levels)}
+		d.deps = append(d.deps, depRead{dep: dep, path: append(path, dep.DiscPath...), at: at, m: m, where: where})
+	}
 	b := dep.ByMember[m]
+	d.binds = append(d.binds, t.Args)
 	v, err := d.child(&dep.Branches[b].Type, step{index: noIndex})
+	d.binds = d.binds[:len(d.binds)-1]
 	return Node{form: formDep, n: int64(b), kids: []Node{v, scalar(formInt, m)}}, err
 }
 
-// depRead is a dependent value read in the current record: its type, its tag's first byte, the tag and its site.
+// depRead is a dependent value read in the current record whose discriminant is a path in it: its dependent type,
+// that path, its tag's first byte, the tag and its site.
 type depRead struct {
-	t    *ir.TypeRef
-	at   int
-	m    int64
-	site string
+	dep   *ir.Dependent
+	path  []string
+	at    int
+	m     int64
+	where site
 }
 
-// armsMatch compares, in encoding order, the tag of each dependent value the record's fields and stored fns hold whose discriminant's path stays inside this record with the member the discriminant holds, `armMismatch` at the tag (BINARY.md §6.3); a discriminant across a ref, a record parameter or a map key is not consulted.
+// fieldPath is the wire path in the current record that argument i of args reads (BINARY.md §6.3): an `ArgField` source's own; an `ArgParam` source, a parameter of the type function whose arm holds the value, followed through the enclosing dependent's arguments to theirs; a record parameter, a map key or no binding is not one.
+func (d *decoder) fieldPath(args []*ir.Source, i int) ([]string, bool) {
+	var path []string
+	for level := len(d.binds); i >= 0 && i < len(args); {
+		s := args[i]
+		path = append(slices.Clone(s.WirePath), path...)
+		if s.From == types.ArgField {
+			return path, true
+		}
+		if s.From != types.ArgParam || level == 0 {
+			break
+		}
+		level--
+		args, i = d.binds[level], s.Param
+	}
+	return nil, false
+}
+
+// armsMatch compares, in encoding order, the tag of each dependent value the record's fields and stored fns hold whose discriminant's path stays inside this record with the member the discriminant holds, `armMismatch` at the tag (BINARY.md §6.3); a path across a ref is not consulted.
 func (d *decoder) armsMatch(c classOf, node Node) error {
 	for _, r := range d.deps {
-		dep, ok := r.t.Named.(*ir.Dependent)
-		if !ok || dep.DiscParam < 0 || dep.DiscParam >= len(r.t.Args) || r.t.Args[dep.DiscParam].From != types.ArgField {
-			continue
-		}
-		path := append(slices.Clone(r.t.Args[dep.DiscParam].WirePath), dep.DiscPath...)
-		if disc, inside := discOf(c.fields, node, path); inside && disc.n != r.m {
-			return refuseAt(vArmMismatch, int64(r.at), r.site, memberName(dep, disc))
+		if disc, inside := discOf(c.fields, node, r.path); inside && disc.n != r.m {
+			return refuseAt(vArmMismatch, int64(r.at), r.where.text(), memberName(r.dep, disc))
 		}
 	}
 	return nil

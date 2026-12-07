@@ -67,6 +67,7 @@ type decoder struct {
 	cur     cursor
 	keyAt   int
 	deps    []depRead
+	binds   [][]*ir.Source
 	lastKey int
 	level   int
 	site    site
