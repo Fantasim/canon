@@ -15,7 +15,7 @@ func Decode(file []byte, p *ir.Package, v *ir.Value, held Held) (*Doc, error) {
 	return decode(reading{file: file, n: int64(len(file)), p: p, v: v, held: held})
 }
 
-// reading is what one decode reads: the file and the length it claims (a test claims a length no slice is made of), the package and its value, the held tables, and the listing that records each item when it is not nil.
+// reading is what one decode reads: the file and the length it claims (a test claims a length no slice is made of), the package and its value, the held tables, the listing that records each item when it is not nil, and whether it reads in Verdict's TypeScript mode.
 type reading struct {
 	file []byte
 	n    int64
@@ -23,6 +23,7 @@ type reading struct {
 	v    *ir.Value
 	held Held
 	list *listing
+	ts   bool
 }
 
 // decode is Decode of what r reads.
@@ -34,7 +35,7 @@ func decode(r reading) (*Doc, error) {
 	if r.v.Name == r.p.FnsValue {
 		fns = storedFns(r.p.Fns)
 	}
-	d := &decoder{file: r.file, n: r.n, v: r.v, fns: fns, held: r.held, home: r.p.Name, listed: r.list, plans: plans{}}
+	d := &decoder{file: r.file, n: r.n, v: r.v, fns: fns, held: r.held, home: r.p.Name, listed: r.list, plans: plans{}, ts: r.ts}
 	d.doc = &Doc{v: r.v, fns: d.fns}
 	err := d.read()
 	var refusal *RefusalError
@@ -73,12 +74,14 @@ type decoder struct {
 	site    site
 	path    []step
 	plans   plans
+	ts      bool
 }
 
-// site is where the current value stands, statically (BINARY.md §6.5): its owner, its field and the levels below it.
+// site is where the current value stands, statically (BINARY.md §6.5): its owner, its field and the levels below it; big when TypeScript holds its integers as bigints (CODEGEN.md §4.1: its field's or fn's @ts(bigint), a ref's key's).
 type site struct {
 	owner, field string
 	levels       []Level
+	big          bool
 }
 
 func (s site) text() string { return SiteOf(s.owner, s.field, s.levels) }

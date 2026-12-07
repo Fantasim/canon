@@ -131,7 +131,20 @@ const (
 	vValue         = "value"
 	vByteLength    = "byteLength"
 	vElementCount  = "elementCount"
+	vTsUnsafe      = "tsUnsafe"
+	vNotAttached   = "notAttached"
+	vHeadShort     = "headShort"
+	vWholeFile     = "wholeFile"
 )
+
+// The modes of a reader's verdict (BINARY.md §6, §6.4): Go's, C++'s and `canon decode`'s, and TypeScript's.
+const (
+	Strict Mode = iota
+	TypeScript
+)
+
+// maxSafe is the largest integer a TypeScript number holds exactly, 2^53 − 1 (BINARY.md §6.3).
+const maxSafe = 1<<53 - 1
 
 // The fixed header's fields (BINARY.md §5.2), the widths of fixed items, a directory entry, and an offset no text names.
 const (
@@ -225,6 +238,12 @@ const (
 	dmDep       = "D"
 	dmSemicolon = ";"
 	dmSpace     = " "
+	dmLine      = "\n"
+	dmKeys      = "K:"
+	dmRows      = "R:"
+	dmLive      = "0"
+	dmGone      = "1"
+	dmFns       = "$fns "
 )
 
 // A refusal's texts: a dependent type's static view, a literal union's separator, a refinement's parentheses, a lookup

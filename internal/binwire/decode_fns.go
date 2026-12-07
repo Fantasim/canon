@@ -137,6 +137,7 @@ func (d *decoder) refDomain(t *ir.TypeRef) (readDomain, error) {
 
 // domainKey is a ref domain's key i, a value one level below the lookup (BINARY.md §7).
 func (d *decoder) domainKey(t *ir.TypeRef, i int) (Node, error) {
+	defer d.restoreBig(d.refBig(t))
 	err := d.down(indexStep(i), nil)
 	defer d.up()
 	d.lastKey = d.cur.pos

@@ -1,6 +1,8 @@
 package binwire
 
 import (
+	"cmp"
+
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/types"
 )
@@ -11,6 +13,7 @@ type RefusalError struct {
 	Offset  int64
 	Args    []any
 	label   string
+	file    string
 }
 
 // Text renders the refusal with file as its label (BINARY.md §6.5), through diag's E8154 renderers.
@@ -21,8 +24,8 @@ func (e *RefusalError) Text(file string) string {
 	return e.Variant
 }
 
-// Error is the text of an Open from bytes: the label `<value>.cbin` (BINARY.md §6.5).
-func (e *RefusalError) Error() string { return e.Text(e.label + types.BinaryDataExt) }
+// Error is the text under the label of the reader whose verdict it is (Verdict), else of an Open from bytes, `<value>.cbin` (BINARY.md §6.5).
+func (e *RefusalError) Error() string { return e.Text(cmp.Or(e.file, e.label+types.BinaryDataExt)) }
 
 // typeText is a `Type` argument (ERRORS.md §1.3): its canonical type text.
 type typeText string
@@ -59,7 +62,7 @@ func argAt[T any](a []any, i int) T {
 	return zero
 }
 
-// variantTexts are the renderers of the variants Decode reports, keyed by variant name (ERRORS.md E8154).
+// variantTexts are the renderers of the variants Decode and Verdict report, keyed by variant name (ERRORS.md E8154).
 var variantTexts = map[string]textFn{
 	vNotData: text0(diag.E8154.TextNotData), vVersion: text1(diag.E8154.TextVersion),
 	vLength: text1(diag.E8154.TextLength), vHeadSize: text1(diag.E8154.TextHeadSize),
@@ -90,6 +93,8 @@ var variantTexts = map[string]textFn{
 	vNoEntry: text3(diag.E8154.TextNoEntry), vDomain: text2(diag.E8154.TextDomain),
 	vDomainOrder: text2(diag.E8154.TextDomainOrder), vValue: text3(diag.E8154.TextValue),
 	vByteLength: text3(diag.E8154.TextByteLength), vElementCount: text3(diag.E8154.TextElementCount),
+	vTsUnsafe: text2(diag.E8154.TextTsUnsafe), vNotAttached: text3(diag.E8154.TextNotAttached),
+	vHeadShort: text2(diag.E8154.TextHeadShort), vWholeFile: text2(diag.E8154.TextWholeFile),
 }
 
 // refuse is the refusal of variant at offset with its arguments after `file`.

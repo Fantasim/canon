@@ -1,0 +1,117 @@
+/// Integers past 2^53 at positions TypeScript holds as numbers or as bigints (BINARY.md §6.3, §6.4; CODEGEN.md §4.1, §5.3), and refs into a local coded table (ADR-0028 adjudication A18).
+package wide
+
+/// A number, then bigints, then a string.
+record Wide {
+  /// A number in TypeScript.
+  n: Int
+  /// A bigint in TypeScript.
+  b: Int @ts(bigint)
+  /// Bigints in TypeScript, as elements and map values.
+  bs: {String: [Int]} @ts(bigint)
+  /// A string after the integers.
+  s: String
+}
+
+/// Bigints past 2^53.
+let wide: Wide = { n: 1, b: 1152921504606846976, bs: { "a": [1152921504606846976] }, s: "x" }
+
+/// A row keyed by a number.
+record Row {
+  /// The key.
+  id: Int
+  /// A weight.
+  w: Int
+}
+
+/// A key past 2^53 that TypeScript holds as a number.
+let rows: [Row] keyed by id = [{ id: 1152921504606846976, w: 1 }, { id: 1, w: 2 }]
+
+/// A row keyed by a bigint.
+record BigRow {
+  /// The key.
+  id: Int @ts(bigint)
+  /// A weight.
+  w: Int
+}
+
+/// A key past 2^53 that TypeScript holds as a bigint.
+let bigRows: [BigRow] keyed by id = [{ id: 1152921504606846976, w: 1 }]
+
+/// A coded row whose code is a number in TypeScript.
+record Code {
+  /// The code.
+  code: Int @stable
+}
+
+/// A code past 2^53.
+let codes: stable table Code = {
+  big { code: 1152921504606846976 }
+  small { code: 1 }
+}
+
+/// A coded row whose code is a bigint in TypeScript.
+record BigCode {
+  /// The code.
+  code: Int @stable @ts(bigint)
+}
+
+/// A bigint code past 2^53.
+let bigCodes: stable table BigCode = { big { code: 1152921504606846976 } }
+
+/// Refs keyed past 2^53, by numbers and by bigints, in a bigint field.
+record Refs {
+  /// A ref into rows.
+  row: ref rows
+  /// A ref into bigRows.
+  bigRow: ref bigRows
+  /// A coded ref into codes.
+  code: ref codes
+  /// A coded ref into bigCodes.
+  bigCode: ref bigCodes
+  /// A bigint map value past 2^53 after a number ref key.
+  byRow: {ref rows: Int} @ts(bigint)
+}
+
+/// Refs whose keys past 2^53 are all at bigint positions.
+let refs: Refs = { row: 1, bigRow: 1152921504606846976, code: small, bigCode: big, byRow: { 1: 1152921504606846976 } }
+
+/// Stored results past 2^53, a bigint then a number.
+record Calc {
+  /// The base.
+  x: Int
+
+  /// A bigint result.
+  @ts(bigint)
+  export fn big(self) -> Int { return x * 1024 }
+
+  /// A number result.
+  export fn plain(self) -> Int { return x * 1024 }
+}
+
+/// Stored results past 2^53.
+let calc: Calc = { x: 1125899906842624 }
+
+/// A coded row in a local table.
+record Medal {
+  /// The code.
+  code: UInt16 @stable
+}
+
+/// A local coded table: no generated id and no file, so a ref into it is its String key.
+local let medals: stable table Medal = {
+  gold { code: 1 }
+  silver { code: 2 }
+}
+
+/// A ref into the local coded table.
+record Award {
+  /// The medal.
+  medal: ref medals
+}
+
+/// A ref into a local coded table.
+let award: Award = { medal: silver }
+
+emit json { out: "json/" }
+emit bin { out: "bin/" }

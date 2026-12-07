@@ -120,7 +120,7 @@ func TestAllocBound(t *testing.T) {
 	for _, c := range cases {
 		file, s := c.fileOf(t, all)
 		_, err := decodeSample(s, file)
-		used, bound := allocated(func() { _, _ = decodeSample(s, file) }), uint64(len(file)*binwire.AllocFactor(s.p, s.v))
+		used, bound := allocated(func() { _, _ = binwire.Decode(file, s.p, s.v, nil) }), uint64(len(file)*binwire.AllocFactor(s.p, s.v))
 		if used > bound {
 			t.Errorf("%s: %d bytes allocated, past n × S = %d (%v)", c.name, used, bound, err)
 		}

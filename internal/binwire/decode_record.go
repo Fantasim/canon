@@ -118,6 +118,7 @@ func (d *decoder) field(f *ir.Field, s Slot, area []byte, owner string) (Node, e
 		return boolNode(bitAt(area, s.Value)), nil
 	}
 	defer d.leave(d.enter(owner, f.Name))
+	d.site.big = f.BigInt
 	if f.Enc == types.EncBits {
 		err := d.down(fieldStep(f.Name), &f.Type)
 		defer d.up()
@@ -132,6 +133,7 @@ func (d *decoder) field(f *ir.Field, s Slot, area []byte, owner string) (Node, e
 // storedFn is a stored fn's data: a result without parameter from the bit area or as its value, its outer `?` removed; a lookup per §4.12, one level below.
 func (d *decoder) storedFn(fn *ir.ExportFn, plan *Plan, slot *int, area []byte, owner string) (Node, error) {
 	defer d.leave(d.enter(owner, stepFn+fn.Name))
+	d.site.big = fn.BigInt
 	if len(fn.Params) > 0 {
 		err := d.down(fnStep(fn.Name), nil)
 		defer d.up()

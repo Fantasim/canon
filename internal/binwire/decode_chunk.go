@@ -42,6 +42,7 @@ func (d *decoder) fnsSection(at int) (int, error) {
 // packageFn is one package function's data in the block: its result as a value of its type, a lookup per §4.12.
 func (d *decoder) packageFn(fn *ir.ExportFn) (Node, error) {
 	defer d.leave(d.enter("", stepFn+fn.Name))
+	d.site.big = fn.BigInt
 	if len(fn.Params) > 0 {
 		err := d.down(fnStep(fn.Name), nil)
 		defer d.up()
@@ -71,6 +72,9 @@ func (d *decoder) readChunks() error {
 	}
 	start := d.h
 	for c, e := range d.ends {
+		if err := d.heldChunk(c, start, e); err != nil {
+			return err
+		}
 		if err := d.chunk(c, start, e, elem); err != nil {
 			return err
 		}

@@ -43,7 +43,7 @@ func TestUnionRefLiteral(t *testing.T) {
 		t.Fatal(err)
 	}
 	file := withRow([]byte{0, 0, 0})(b)
-	_, err = binwire.Decode(file, p, v, nil)
+	_, err = throughVerdict(file, p, v, nil)
 	at := int64(headSize(file) + 4 + 1)
 	want := diag.E8154.TextLiteral(v.Name+".cbin", at, refUnion)
 	var r *binwire.RefusalError

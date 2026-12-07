@@ -12,6 +12,7 @@ import (
 
 // ref is a ref's key at its chain's leaf (BINARY.md §4.9): a coded table's code, within its code type (`intRange`) then held by a member (`unknownValue`), else the key; then, coded or not, a ref into the file's own value finds its key in the key column (`noEntry`) and a ref into a table the held set names finds its key's wire text there (`unknownValue`, §6.3). Other refs are not looked up.
 func (d *decoder) ref(t *ir.TypeRef) (Node, error) {
+	defer d.restoreBig(d.refBig(t))
 	at := d.cur.pos
 	node, err := d.refKey(ir.RefLeaf(*t))
 	if err != nil {

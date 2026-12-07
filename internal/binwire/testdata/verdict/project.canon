@@ -1,0 +1,4 @@
+/// The verdict's fixtures: TypeScript's numbers and bigints, and a local coded table (ADR-0028 §9, BIN-VERDICT tests).
+project verdict {
+  canon: "0.2"
+}

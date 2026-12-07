@@ -33,7 +33,7 @@ func (d *decoder) identifier() (string, error) {
 	}
 	h := u32At(d.file, headSizeAt)
 	if h%align != 0 || h < MinHeadBytes || h > d.n {
-		return "", refuse(vHeadSize, headSizeAt, h)
+		return "", d.headSizeFailure(h)
 	}
 	d.h = int(h)
 	if err := d.headChecksum(); err != nil {

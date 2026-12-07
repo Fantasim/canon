@@ -12,11 +12,11 @@ import (
 func TestHeldRefs(t *testing.T) {
 	all := samples(t)
 	flow := mustSample(t, all, "flow.statuses")
-	if _, err := binwire.Decode(flow.file, flow.p, flow.v, binwire.Held{"flow.statuses": {}}); err != nil {
+	if _, err := throughVerdict(flow.file, flow.p, flow.v, binwire.Held{"flow.statuses": {}}); err != nil {
 		t.Errorf("flow.statuses, its own table held with no key: %v", err)
 	}
 	awards := mustSample(t, all, "fix.awards")
-	_, err := binwire.Decode(awards.file, awards.p, awards.v, binwire.Held{"fix.badges": {"founder": true}})
+	_, err := throughVerdict(awards.file, awards.p, awards.v, binwire.Held{"fix.badges": {"founder": true}})
 	wantAward := diag.E8154.TextUnknownValue("awards.cbin", 0x60, "Award.badge", "veteran")
 	if r := (*binwire.RefusalError)(nil); !errors.As(err, &r) || r.Variant != "unknownValue" || r.Offset != 0x60 || r.Error() != wantAward {
 		t.Errorf("fix.awards, its coded ref's key not held: %v, want %s", err, wantAward)
@@ -36,7 +36,7 @@ func TestHeldRefs(t *testing.T) {
 		{"no key held", binwire.Held{"fix.specs": {}}, true},
 	}
 	for _, c := range cases {
-		_, err := binwire.Decode(s.file, s.p, s.v, c.held)
+		_, err := throughVerdict(s.file, s.p, s.v, c.held)
 		var r *binwire.RefusalError
 		switch {
 		case !c.refused && err != nil:

@@ -62,7 +62,7 @@ func TestRoundTripExamples(t *testing.T) {
 			continue
 		}
 		name := ev.p.Name + "." + ev.v.Name
-		doc, err := binwire.Decode(file, ev.p, ev.v, nil)
+		doc, err := throughVerdict(file, ev.p, ev.v, nil)
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
 			continue
@@ -107,7 +107,7 @@ func TestDocumentEqualsJSON(t *testing.T) {
 		if !ok {
 			continue
 		}
-		doc, err := binwire.Decode(file, ev.p, ev.v, nil)
+		doc, err := throughVerdict(file, ev.p, ev.v, nil)
 		if err != nil {
 			t.Errorf("%s.%s: %v", ev.p.Name, ev.v.Name, err)
 			continue
@@ -128,7 +128,7 @@ func TestDumpValueMember(t *testing.T) {
 		if !ok {
 			t.Fatalf("%s: no binary form", name)
 		}
-		doc, err := binwire.Decode(file, p, v, nil)
+		doc, err := throughVerdict(file, p, v, nil)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}

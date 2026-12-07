@@ -39,9 +39,9 @@ func samples(t *testing.T) map[string]sample {
 	return out
 }
 
-// decodeSample is Decode of file against s's value.
+// decodeSample is Decode of file against s's value, which also passes through Verdict (throughVerdict).
 func decodeSample(s sample, file []byte) (*binwire.Doc, error) {
-	return binwire.Decode(file, s.p, s.v, nil)
+	return throughVerdict(file, s.p, s.v, nil)
 }
 
 func u32(b []byte, at int) int        { return int(binary.LittleEndian.Uint32(b[at:])) }

@@ -59,13 +59,13 @@ func (d *decoder) directory(at int) (int, error) {
 	prev := int64(d.h)
 	for i := range c {
 		e, entry := u32At(d.file, at+i*dirEntry), at+i*dirEntry
-		if e <= prev || e%align != 0 || e > d.n {
+		if e <= prev || e%align != 0 || e > d.endLimit() {
 			return 0, refuseAt(vChunkEnd, int64(entry), int64(i))
 		}
 		d.ends[i], d.crcs[i], prev = int(e), u32At(d.file, entry+u32Bytes), e
 		d.note(entry, dirEntry, lsDirectory)
 	}
-	if prev != d.n {
+	if d.trails(prev) {
 		return 0, refuseAt(vTrailing, prev)
 	}
 	return at + c*dirEntry, nil
@@ -219,6 +219,9 @@ func (d *decoder) intKeys(at int, spec columnSpec) (int, error) {
 		x := asInt64(binary.LittleEndian.Uint64(d.file[off:]))
 		if x < spec.lo || x > spec.hi {
 			return 0, refuseAt(vKeyRange, int64(off), int64(i))
+		}
+		if err := d.unsafeKey(off, x); err != nil {
+			return 0, err
 		}
 		if spec.coded != nil && !slices.Contains(spec.coded.Codes, x) {
 			return 0, refuseAt(vKeyCode, int64(off), int64(i), strconv.FormatInt(x, decimalBase))

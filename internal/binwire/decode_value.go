@@ -75,14 +75,14 @@ func (d *decoder) intItem(signed bool, lo, hi int64, typ string) (int64, int, er
 		if err == nil && (n < lo || n > hi) {
 			err = refuseAt(vIntRange, int64(at), typeText(typ))
 		}
-		return n, at, err
+		return n, at, d.afterRange(at, n, err)
 	}
 	u, at, err := d.cur.uvarint()
 	n := toInt64(u)
 	if err == nil && (u > math.MaxInt64 || n < lo || n > hi) {
 		err = refuseAt(vIntRange, int64(at), typeText(typ))
 	}
-	return n, at, err
+	return n, at, d.afterRange(at, n, err)
 }
 
 // float is 8 bytes, or 4 for a Float32, finite and not negative zero, then within its refinement (BINARY.md §4.1).
