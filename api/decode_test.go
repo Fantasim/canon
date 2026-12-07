@@ -148,6 +148,7 @@ func TestDecode(t *testing.T) {
 		fsys.files["/p/a/a.canon"] = []byte(decodeSource + "let bad: Int = 1 / 0\n")
 		fsys.stamp("/p/a/a.canon")
 		fsys.refused = decodeAbs
+		fsys.stamp(decodeAbs) // the build keeps what it read before, by modification time
 		if check, err := p.Check(context.Background()); err != nil || !check.HasErrors() {
 			t.Fatalf("the project must have a check error: %v, %v", check, err)
 		}
