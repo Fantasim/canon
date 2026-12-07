@@ -216,7 +216,8 @@ version), entry keys (edit op `rename`; `ErrStableKey` when stable); a stable ta
 {"summary":{"passed":1,"failed":1,"ms":3}}
 ```
 
-Output `status`: `written`, `unchanged`, `stale`, `adopted`; `sha256` is the lowercase hex SHA-256 of the bytes written, kept or (under `--check`) that would be written, omitted for a removal. `fmt` prints
+Output `status`: `written`, `unchanged`, `stale`, `adopted`; `sha256` is the lowercase hex SHA-256 of
+the bytes written, kept or (under `--check`) that would be written, omitted for a removal. `fmt` prints
 `{"file":...,"formatted":false}` per file, then `{"summary":{"files":n,"unformatted":k}}`.
 
 ## Exit codes
