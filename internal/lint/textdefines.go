@@ -57,7 +57,7 @@ func textDefines(p *pass, pkg *check.Package, bag *diag.Bag) {
 	}
 }
 
-// defineOrRename is the W0008 of clash c at span: `@cpp(defines:)` is offered only when the declaration of type t can take it (ir.CppDefinable, DECISIONS 658), else `@cpp(name:)` alone.
+// defineOrRename is the W0008 of clash c at span: a coded table's let is `definesTable`, or `renameEntries` when an id is escaped; otherwise `@cpp(defines:)` only where t can take it (ir.CppDefinable, DECISIONS 658), else `@cpp(name:)` alone.
 func defineOrRename(span source.Span, t types.Type, c *clash) *diag.Builder {
 	count := int64(len(c.names))
 	if c.kind == kindTable {
