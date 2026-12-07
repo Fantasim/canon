@@ -444,11 +444,15 @@ Then:
 
 - **A record**: the bit area within the row (`truncated`), no bit past it set (`bitSet`), then no
   absent `Bool`'s value bit set (`absentBit`), all at the bit area's first byte, before any field;
-  then fields and stored functions (§4.5); then, in field order, each dependent value a field holds
-  (the field itself, or a dependent element, map value or lookup cell inside it, in encoding order)
-  whose discriminant's path does not leave this record (a type-function parameter the enclosing
-  dependent's argument binds to a path in this record is followed to it): its tag equals the member it
-  reads, else `armMismatch` (offset: the tag). A tag whose discriminant crosses a ref, or is a record parameter
+  then fields and stored functions (§4.5); then, in field order, each value of a type application a
+  field holds (the field itself, or an element, map key or value or lookup cell inside it, in encoding
+  order): first, when one of its arguments (a `dep`'s, or an `nn(…)`'s sources, FINGERPRINT.md §4.4)
+  whose path does not leave this record (a type-function parameter the enclosing dependent's argument
+  binds to a path in this record is followed to it) reads `none`, the value is `noneArg` (offset: its
+  first byte, a dependent value's tag; a `Bool` in a bit area or a bit set, that area's or set's first
+  byte), as its type computes `Never` (TYPES.md §11.6, DECISIONS 685); then a dependent value whose
+  discriminant's path does not leave this record: its tag equals the member it reads, else
+  `armMismatch` (offset: the tag). A tag whose discriminant crosses a ref, or is a record parameter
   bound outside the record, is the value's arm: a reader consults no key-to-branch table
   (CODEGEN.md §5.6).
 - **A count** (a list, keyed list, nested table or map, or a ref domain's key count): at most
@@ -600,7 +604,9 @@ A reader refuses a file in which:
     entries, retired ones included);
 19. a dependent value whose arm differs from the member a discriminant inside its record reads
     (§4.11);
-20. a schema identifier that does not match WIRE.md §8.4's pattern.
+20. a schema identifier that does not match WIRE.md §8.4's pattern;
+21. a present value of a type application one of whose arguments reads `none` along a path inside its
+    record (`noneArg`, §6.3).
 
 Every other byte sequence is the encoding of exactly one value: each rule of §3-§5 leaves no choice
 to the writer. A `@stable` field's values are unique among its table's entries, retired ones

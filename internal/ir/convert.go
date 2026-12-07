@@ -184,12 +184,29 @@ type expansion struct {
 	args   []*Source
 }
 
-// expand is a's expansion, like an alias's (TYPES.md §11.4): a source in it that reads one of the function's parameters reads the application's argument instead (substituted), as verification binds it; the body's own binders are the only ones in scope there, as for a named type's body (outside).
+// expand is a's expansion, like an alias's (TYPES.md §11.4): a source in it that reads one of the function's parameters reads the application's argument instead (substituted), as verification binds it; the body's own binders are the only ones in scope there, as for a named type's body (outside). The arguments that can read none mark it, before those of the application its body is (TYPES.md §11.6, DECISIONS 685).
 func (s *stage) expand(a *types.TypeAppType) TypeRef {
 	x, binders := expansion{params: a.Fn.Params, args: s.sources(a.Args)}, s.binders
 	s.binders, s.expansions = nil, append(s.expansions, x)
 	defer func() { s.binders, s.expansions = binders, s.expansions[:len(s.expansions)-1] }()
-	return s.ref(a.Fn.Body)
+	r := s.ref(a.Fn.Body)
+	if own := noneable(a.Args, x.args); len(own) > 0 {
+		r.NoneArgs = slices.Concat(own, r.NoneArgs)
+	}
+	return r
+}
+
+// noneable are the sources of the arguments that can read none: a path ending on an optional field, which TYPES.md §11.1 lets a type function take (DECISIONS 307).
+func noneable(args []*types.Arg, srcs []*Source) []*Source {
+	var out []*Source
+	for i, a := range args {
+		if n := len(a.Path); n > 0 && i < len(srcs) {
+			if _, opt := unwrapOptional(a.Path[n-1].Type); opt {
+				out = append(out, srcs[i])
+			}
+		}
+	}
+	return out
 }
 
 // sources is where each type argument is read from (FINGERPRINT.md §4.4): its wire path, and a key's dependent map by its depth.

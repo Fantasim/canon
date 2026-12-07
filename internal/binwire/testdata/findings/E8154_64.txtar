@@ -1,0 +1,53 @@
+BINARY.md §6.3 (BIN-24), TYPES.md §11.6: noneArg at the tag, a dependent value whose discriminant, an optional field, is absent.
+-- project.canon --
+/// Values typed by an application given an optional field.
+project nonearg {
+  canon: "0.2"
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// An arm.
+enum Arm { flag, text }
+
+/// A key.
+record Ko {
+  /// Its arm.
+  arm: Arm
+}
+
+/// An arm per key's arm.
+type M(k: Ko) = match k.arm {
+  flag => Int
+  text => String
+}
+
+/// An optional discriminant.
+record RM {
+  /// The discriminant.
+  o: ref outs?
+  /// The value.
+  w: M(o)?
+}
+
+/// The keys.
+let outs: table Ko = {
+  oflag { arm: flag }
+}
+
+/// The discriminant present.
+let rm: RM = { o: oflag, w: 5 }
+
+emit json { out: "json/" }
+emit bin { out: "bin/" }
+-- value --
+a.rm
+-- file.hex --
+89434e420d0a1a0a010000000000000038000000010000000d00612e524d4032
+34366533326565004000000034e55a52bb3dd11c000000000300000002000a00
+-- findings.txt --
+error[E8154]
+  rm.cbin: byte 61: RM.w: a value whose type is Never, as an argument of it reads none; rebuild or re-fetch the file
+
+1 error, 0 warnings in 1 package (…)

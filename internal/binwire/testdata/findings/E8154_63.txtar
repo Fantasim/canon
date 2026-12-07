@@ -1,0 +1,50 @@
+BINARY.md §6.3 (BIN-24), TYPES.md §11.6: noneArg, a type function without a match given an optional field that is absent while its value is present.
+-- project.canon --
+/// Values typed by an application given an optional field.
+project nonearg {
+  canon: "0.2"
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// An arm.
+enum Arm { flag, text }
+
+/// A key.
+record Ko {
+  /// Its arm.
+  arm: Arm
+}
+
+/// A type function without a match.
+type P(k: Ko) = Int
+
+/// An optional argument.
+record RO {
+  /// The argument.
+  o: ref outs?
+  /// The value.
+  w: P(o)?
+}
+
+/// The keys.
+let outs: table Ko = {
+  oflag { arm: flag }
+}
+
+/// The argument present.
+let ro: RO = { o: oflag, w: 5 }
+
+emit json { out: "json/" }
+emit bin { out: "bin/" }
+-- value --
+a.ro
+-- file.hex --
+89434e420d0a1a0a010000000000000038000000010000000d00612e524f4032
+3833373163323600400000008d0709d6b2c1e27a0000000002000000020a0000
+-- findings.txt --
+error[E8154]
+  ro.cbin: byte 61: RO.w: a value whose type is Never, as an argument of it reads none; rebuild or re-fetch the file
+
+1 error, 0 warnings in 1 package (…)

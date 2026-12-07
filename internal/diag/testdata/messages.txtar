@@ -629,6 +629,7 @@ E8154 rowLength: @resource/Server/Item/propItem.json: byte -42: row -42 holds by
 E8154 keyField: @resource/Server/Item/propItem.json: byte -42: the key field of row -42 differs from its key in the head; rebuild or re-fetch the file
 E8154 codeField: @resource/Server/Item/propItem.json: byte -42: the code field of row -42 differs from its code in the head; rebuild or re-fetch the file
 E8154 armMismatch: @resource/Server/Item/propItem.json: byte -42: resource.vocab.items: the arm differs from its discriminant resource.vocab.items; rebuild or re-fetch the file
+E8154 noneArg: @resource/Server/Item/propItem.json: byte -42: resource.vocab.items: a value whose type is Never, as an argument of it reads none; rebuild or re-fetch the file
 E8154 unknownValue: @resource/Server/Item/propItem.json: byte -42: resource.vocab.items: unknown value 0.9; rebuild the data or regenerate the reader
 E8154 noEntry: @resource/Server/Item/propItem.json: byte -42: resource.vocab.items: no entry 0.9; rebuild the data
 E8154 domain: @resource/Server/Item/propItem.json: byte -42: resource.vocab.items: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader

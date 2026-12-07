@@ -2663,6 +2663,7 @@ var Registry = []Def{
 			{Name: "keyField", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "row", Type: ArgTypeInt}}, Template: "{file}: byte {offset}: the key field of row {row} differs from its key in the head; rebuild or re-fetch the file"},
 			{Name: "codeField", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "row", Type: ArgTypeInt}}, Template: "{file}: byte {offset}: the code field of row {row} differs from its code in the head; rebuild or re-fetch the file"},
 			{Name: "armMismatch", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "site", Type: ArgTypeName}, {Name: "want", Type: ArgTypeName}}, Template: "{file}: byte {offset}: {site}: the arm differs from its discriminant {want}; rebuild or re-fetch the file"},
+			{Name: "noneArg", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "site", Type: ArgTypeName}}, Template: "{file}: byte {offset}: {site}: a value whose type is Never, as an argument of it reads none; rebuild or re-fetch the file"},
 			{Name: "unknownValue", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "site", Type: ArgTypeName}, {Name: "key", Type: ArgTypeText}}, Template: "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader"},
 			{Name: "noEntry", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "site", Type: ArgTypeName}, {Name: "key", Type: ArgTypeText}}, Template: "{file}: byte {offset}: {site}: no entry {key}; rebuild the data"},
 			{Name: "domain", Args: []Arg{{Name: "file", Type: ArgTypePath}, {Name: "offset", Type: ArgTypeInt}, {Name: "site", Type: ArgTypeName}}, Template: "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader"},
@@ -8530,69 +8531,74 @@ func (codeE8154) AtArmMismatch(span source.Span, file string, offset int64, site
 	return newBuilder(&Registry[297], 51, span, file, offset, site, want)
 }
 
+// AtNoneArg reports: {file}: byte {offset}: {site}: a value whose type is Never, as an argument of it reads none; rebuild or re-fetch the file
+func (codeE8154) AtNoneArg(span source.Span, file string, offset int64, site string) *Builder {
+	return newBuilder(&Registry[297], 52, span, file, offset, site)
+}
+
 // AtUnknownValue reports: {file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader
 func (codeE8154) AtUnknownValue(span source.Span, file string, offset int64, site string, key string) *Builder {
-	return newBuilder(&Registry[297], 52, span, file, offset, site, key)
+	return newBuilder(&Registry[297], 53, span, file, offset, site, key)
 }
 
 // AtNoEntry reports: {file}: byte {offset}: {site}: no entry {key}; rebuild the data
 func (codeE8154) AtNoEntry(span source.Span, file string, offset int64, site string, key string) *Builder {
-	return newBuilder(&Registry[297], 53, span, file, offset, site, key)
+	return newBuilder(&Registry[297], 54, span, file, offset, site, key)
 }
 
 // AtDomain reports: {file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader
 func (codeE8154) AtDomain(span source.Span, file string, offset int64, site string) *Builder {
-	return newBuilder(&Registry[297], 54, span, file, offset, site)
+	return newBuilder(&Registry[297], 55, span, file, offset, site)
 }
 
 // AtDomainOrder reports: {file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file
 func (codeE8154) AtDomainOrder(span source.Span, file string, offset int64, site string) *Builder {
-	return newBuilder(&Registry[297], 55, span, file, offset, site)
+	return newBuilder(&Registry[297], 56, span, file, offset, site)
 }
 
 // AtValue reports: {file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data
 func (codeE8154) AtValue(span source.Span, file string, offset int64, site string, bound string) *Builder {
-	return newBuilder(&Registry[297], 56, span, file, offset, site, bound)
+	return newBuilder(&Registry[297], 57, span, file, offset, site, bound)
 }
 
 // AtByteLength reports: {file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data
 func (codeE8154) AtByteLength(span source.Span, file string, offset int64, site string, bound string) *Builder {
-	return newBuilder(&Registry[297], 57, span, file, offset, site, bound)
+	return newBuilder(&Registry[297], 58, span, file, offset, site, bound)
 }
 
 // AtElementCount reports: {file}: byte {offset}: {site}: expected an element count in {bound}; rebuild the data
 func (codeE8154) AtElementCount(span source.Span, file string, offset int64, site string, bound string) *Builder {
-	return newBuilder(&Registry[297], 58, span, file, offset, site, bound)
+	return newBuilder(&Registry[297], 59, span, file, offset, site, bound)
 }
 
 // AtTsUnsafe reports: {file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader
 func (codeE8154) AtTsUnsafe(span source.Span, file string, offset int64, site string) *Builder {
-	return newBuilder(&Registry[297], 59, span, file, offset, site)
+	return newBuilder(&Registry[297], 60, span, file, offset, site)
 }
 
 // AtNotAttached reports: {file}: chunk {chunk} (bytes {start} to {end}) is not attached: fetch those bytes and attach({chunk}, bytes) them, or await load(fetchRange) first
 func (codeE8154) AtNotAttached(span source.Span, file string, chunk int64, start int64, end int64) *Builder {
-	return newBuilder(&Registry[297], 60, span, file, chunk, start, end)
+	return newBuilder(&Registry[297], 61, span, file, chunk, start, end)
 }
 
 // AtAttachLength reports: {file}: chunk {chunk} is {size} bytes, and attach was given {got}: give it exactly rangeOf({chunk}) of the file, uncompressed
 func (codeE8154) AtAttachLength(span source.Span, file string, chunk int64, size int64, got int64) *Builder {
-	return newBuilder(&Registry[297], 61, span, file, chunk, size, got)
+	return newBuilder(&Registry[297], 62, span, file, chunk, size, got)
 }
 
 // AtHeadShort reports: {file}: the head is {size} bytes, and open was given {got}: give it at least canonHeadSize(bytes) bytes from the start of the file
 func (codeE8154) AtHeadShort(span source.Span, file string, size int64, got int64) *Builder {
-	return newBuilder(&Registry[297], 62, span, file, size, got)
+	return newBuilder(&Registry[297], 63, span, file, size, got)
 }
 
 // AtWholeFile reports: {file}: open reads a value from its whole file, {size} bytes, and was given {got}: give it the whole file
 func (codeE8154) AtWholeFile(span source.Span, file string, size int64, got int64) *Builder {
-	return newBuilder(&Registry[297], 63, span, file, size, got)
+	return newBuilder(&Registry[297], 64, span, file, size, got)
 }
 
 // AtFetchLength reports: {file}: fetchRange({start}, {end}) gave {got} bytes: serve the file with Range requests and no content coding, or split it at deploy
 func (codeE8154) AtFetchLength(span source.Span, file string, start int64, end int64, got int64) *Builder {
-	return newBuilder(&Registry[297], 64, span, file, start, end, got)
+	return newBuilder(&Registry[297], 65, span, file, start, end, got)
 }
 
 // TextNotData renders: {file}: not a Canon binary data file; give the reader a file canon build writes for emit bin
@@ -8855,69 +8861,74 @@ func (codeE8154) TextArmMismatch(file string, offset int64, site string, want st
 	return renderText(&Registry[297], 51, file, offset, site, want)
 }
 
+// TextNoneArg renders: {file}: byte {offset}: {site}: a value whose type is Never, as an argument of it reads none; rebuild or re-fetch the file
+func (codeE8154) TextNoneArg(file string, offset int64, site string) string {
+	return renderText(&Registry[297], 52, file, offset, site)
+}
+
 // TextUnknownValue renders: {file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader
 func (codeE8154) TextUnknownValue(file string, offset int64, site string, key string) string {
-	return renderText(&Registry[297], 52, file, offset, site, key)
+	return renderText(&Registry[297], 53, file, offset, site, key)
 }
 
 // TextNoEntry renders: {file}: byte {offset}: {site}: no entry {key}; rebuild the data
 func (codeE8154) TextNoEntry(file string, offset int64, site string, key string) string {
-	return renderText(&Registry[297], 53, file, offset, site, key)
+	return renderText(&Registry[297], 54, file, offset, site, key)
 }
 
 // TextDomain renders: {file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader
 func (codeE8154) TextDomain(file string, offset int64, site string) string {
-	return renderText(&Registry[297], 54, file, offset, site)
+	return renderText(&Registry[297], 55, file, offset, site)
 }
 
 // TextDomainOrder renders: {file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file
 func (codeE8154) TextDomainOrder(file string, offset int64, site string) string {
-	return renderText(&Registry[297], 55, file, offset, site)
+	return renderText(&Registry[297], 56, file, offset, site)
 }
 
 // TextValue renders: {file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data
 func (codeE8154) TextValue(file string, offset int64, site string, bound string) string {
-	return renderText(&Registry[297], 56, file, offset, site, bound)
+	return renderText(&Registry[297], 57, file, offset, site, bound)
 }
 
 // TextByteLength renders: {file}: byte {offset}: {site}: expected a byte length in {bound}; rebuild the data
 func (codeE8154) TextByteLength(file string, offset int64, site string, bound string) string {
-	return renderText(&Registry[297], 57, file, offset, site, bound)
+	return renderText(&Registry[297], 58, file, offset, site, bound)
 }
 
 // TextElementCount renders: {file}: byte {offset}: {site}: expected an element count in {bound}; rebuild the data
 func (codeE8154) TextElementCount(file string, offset int64, site string, bound string) string {
-	return renderText(&Registry[297], 58, file, offset, site, bound)
+	return renderText(&Registry[297], 59, file, offset, site, bound)
 }
 
 // TextTsUnsafe renders: {file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader
 func (codeE8154) TextTsUnsafe(file string, offset int64, site string) string {
-	return renderText(&Registry[297], 59, file, offset, site)
+	return renderText(&Registry[297], 60, file, offset, site)
 }
 
 // TextNotAttached renders: {file}: chunk {chunk} (bytes {start} to {end}) is not attached: fetch those bytes and attach({chunk}, bytes) them, or await load(fetchRange) first
 func (codeE8154) TextNotAttached(file string, chunk int64, start int64, end int64) string {
-	return renderText(&Registry[297], 60, file, chunk, start, end)
+	return renderText(&Registry[297], 61, file, chunk, start, end)
 }
 
 // TextAttachLength renders: {file}: chunk {chunk} is {size} bytes, and attach was given {got}: give it exactly rangeOf({chunk}) of the file, uncompressed
 func (codeE8154) TextAttachLength(file string, chunk int64, size int64, got int64) string {
-	return renderText(&Registry[297], 61, file, chunk, size, got)
+	return renderText(&Registry[297], 62, file, chunk, size, got)
 }
 
 // TextHeadShort renders: {file}: the head is {size} bytes, and open was given {got}: give it at least canonHeadSize(bytes) bytes from the start of the file
 func (codeE8154) TextHeadShort(file string, size int64, got int64) string {
-	return renderText(&Registry[297], 62, file, size, got)
+	return renderText(&Registry[297], 63, file, size, got)
 }
 
 // TextWholeFile renders: {file}: open reads a value from its whole file, {size} bytes, and was given {got}: give it the whole file
 func (codeE8154) TextWholeFile(file string, size int64, got int64) string {
-	return renderText(&Registry[297], 63, file, size, got)
+	return renderText(&Registry[297], 64, file, size, got)
 }
 
 // TextFetchLength renders: {file}: fetchRange({start}, {end}) gave {got} bytes: serve the file with Range requests and no content coding, or split it at deploy
 func (codeE8154) TextFetchLength(file string, start int64, end int64, got int64) string {
-	return renderText(&Registry[297], 64, file, start, end, got)
+	return renderText(&Registry[297], 65, file, start, end, got)
 }
 
 // AtVariant builds the finding of the variant named variant from its arguments in order, with no

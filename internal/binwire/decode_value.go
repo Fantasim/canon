@@ -35,11 +35,12 @@ func kindTable[F any](handlers ...F) [types.Error + 1]F {
 	return t
 }
 
-// value reads a value of t written outside a bit area (BINARY.md §4, §6.3).
+// value reads a value of t written outside a bit area (BINARY.md §4, §6.3); one whose type an argument reading none makes Never is judged at its first byte with its record.
 func (d *decoder) value(t *ir.TypeRef) (Node, error) {
 	if int(t.Kind) >= len(valueDecoders) || valueDecoders[t.Kind] == nil {
 		return Node{}, fmt.Errorf(fmtKind, ErrNoForm, t.Kind)
 	}
+	d.noteNoneArgs(t.NoneArgs, d.cur.pos)
 	return valueDecoders[t.Kind](d, t)
 }
 

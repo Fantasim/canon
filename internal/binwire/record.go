@@ -130,19 +130,28 @@ func setBits(bits []bool, s Slot, v value.Value) {
 // fields writes each non-input field in declaration order but a Bool and a none, one level below (BINARY.md §4.5).
 func (e *encoder) fields(fields []*ir.Field, r *value.Record) error {
 	for i, f := range fields {
-		v := r.Fields[i]
-		if f.Input != nil || f.Type.Kind == types.Bool || isNone(v) {
-			continue
+		if err := e.field(f, r.Fields[i]); err != nil {
+			return err
 		}
-		if f.Enc == types.EncBits {
-			if err := e.below(fieldStep(f.Name), func() error { return e.bitsMask(&f.Type, v) }); err != nil {
-				return err
-			}
-			continue
-		}
-		if err := e.child(&f.Type, v, fieldStep(f.Name)); err != nil {
-			return fmt.Errorf(fmtAt, err, f.Name)
-		}
+	}
+	return nil
+}
+
+// field writes the value v of a non-input field one level below; an input, a none and a Bool, which the bit area holds, write nothing, a Bool its type made Never by a none argument being ErrInternal (notNever).
+func (e *encoder) field(f *ir.Field, v value.Value) error {
+	var err error
+	switch {
+	case f.Input != nil || isNone(v):
+		return nil
+	case f.Type.Kind == types.Bool:
+		err = e.notNever(&f.Type)
+	case f.Enc == types.EncBits:
+		return e.below(fieldStep(f.Name), func() error { return e.bitsMask(&f.Type, v) })
+	default:
+		err = e.child(&f.Type, v, fieldStep(f.Name))
+	}
+	if err != nil {
+		return fmt.Errorf(fmtAt, err, f.Name)
 	}
 	return nil
 }

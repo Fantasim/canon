@@ -55,7 +55,7 @@ func caseClass(d *decoder, vt *ir.Variant, c *ir.Case) classOf {
 	return classOf{fields: c.Fields, fns: c.Methods, owner: d.ownerName(vt.Pkg, vt.Name) + siteDot + c.Name}
 }
 
-// class reads the bit area whole, then each non-input field and each stored fn, then the tag of each dependent value they hold whose discriminant stays in this record (BINARY.md §6.3). The node holds the fields, then the stored results.
+// class reads the bit area whole, then each non-input field and each stored fn, then judges each value they hold whose type reads arguments in this record: none of them none, a dependent tag the member its discriminant holds (BINARY.md §6.3). The node holds the fields, then the stored results.
 func (d *decoder) class(key any, c classOf) (Node, error) {
 	plan := d.plans.of(key, c.fields, c.fns)
 	area, err := d.bitArea(plan)
@@ -90,35 +90,41 @@ func (d *decoder) class(key any, c classOf) (Node, error) {
 	return node, d.armsMatch(c, node)
 }
 
+// areaBits is a record's bit area and its first byte.
+type areaBits struct {
+	bits []byte
+	at   int
+}
+
 // bitArea is the record's bit area, checked whole at its first byte: within the row (`truncated`), no bit past it
 // (`bitSet`), no absent Bool's value bit (`absentBit`).
-func (d *decoder) bitArea(plan *Plan) ([]byte, error) {
+func (d *decoder) bitArea(plan *Plan) (areaBits, error) {
 	area, at, err := d.cur.bitSet(plan.Bits)
 	if err != nil {
-		return nil, err
+		return areaBits{}, err
 	}
 	for _, s := range plan.Slots {
 		if s.Presence >= 0 && s.Value >= 0 && !bitAt(area, s.Presence) && bitAt(area, s.Value) && kept(vAbsentBit) {
-			return nil, refuseAt(vAbsentBit, int64(at))
+			return areaBits{}, refuseAt(vAbsentBit, int64(at))
 		}
 	}
 	if plan.Bits > 0 {
 		d.noteItem(at, lsBitArea, int64(plan.Bits))
 	}
-	return area, nil
+	return areaBits{bits: area, at: at}, nil
 }
 
-// field is one non-input field: a Bool from the bit area, none for an absent optional, else its value one level
-// below, an `enc=bits` field as its mask.
-func (d *decoder) field(f *ir.Field, s Slot, area []byte, owner string) (Node, error) {
-	if s.Presence >= 0 && !bitAt(area, s.Presence) {
+// field is one non-input field: a Bool from the bit area, judged at the area's first byte when an argument reading none makes its type Never (BINARY.md §6.3), none for an absent optional, else its value one level below, an `enc=bits` field as its mask.
+func (d *decoder) field(f *ir.Field, s Slot, area areaBits, owner string) (Node, error) {
+	if s.Presence >= 0 && !bitAt(area.bits, s.Presence) {
 		return noneNode(), nil
-	}
-	if s.Value >= 0 {
-		return boolNode(bitAt(area, s.Value)), nil
 	}
 	defer d.leave(d.enter(owner, f.Name))
 	d.site.big = f.BigInt
+	if s.Value >= 0 {
+		d.noteNoneArgs(f.Type.NoneArgs, area.at)
+		return boolNode(bitAt(area.bits, s.Value)), nil
+	}
 	if f.Enc == types.EncBits {
 		err := d.down(fieldStep(f.Name), &f.Type)
 		defer d.up()
@@ -131,7 +137,7 @@ func (d *decoder) field(f *ir.Field, s Slot, area []byte, owner string) (Node, e
 }
 
 // storedFn is a stored fn's data: a result without parameter from the bit area or as its value, its outer `?` removed; a lookup per §4.12, one level below.
-func (d *decoder) storedFn(fn *ir.ExportFn, plan *Plan, slot *int, area []byte, owner string) (Node, error) {
+func (d *decoder) storedFn(fn *ir.ExportFn, plan *Plan, slot *int, area areaBits, owner string) (Node, error) {
 	defer d.leave(d.enter(owner, stepFn+fn.Name))
 	d.site.big = fn.BigInt
 	if len(fn.Params) > 0 {
@@ -144,11 +150,11 @@ func (d *decoder) storedFn(fn *ir.ExportFn, plan *Plan, slot *int, area []byte, 
 	}
 	s := plan.Slots[*slot]
 	*slot++
-	if s.Presence >= 0 && !bitAt(area, s.Presence) {
+	if s.Presence >= 0 && !bitAt(area.bits, s.Presence) {
 		return noneNode(), nil
 	}
 	if s.Value >= 0 {
-		return boolNode(bitAt(area, s.Value)), nil
+		return boolNode(bitAt(area.bits, s.Value)), nil
 	}
 	_, base := optionalOf(&fn.Result)
 	return d.child(base, fnStep(fn.Name))

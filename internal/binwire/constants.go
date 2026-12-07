@@ -124,6 +124,7 @@ const (
 	vKeyField      = "keyField"
 	vCodeField     = "codeField"
 	vArmMismatch   = "armMismatch"
+	vNoneArg       = "noneArg"
 	vUnknownValue  = "unknownValue"
 	vNoEntry       = "noEntry"
 	vDomain        = "domain"

@@ -69,6 +69,9 @@ func (d *decoder) elems(t *ir.TypeRef, n int, node *Node, keyed *keyedList) erro
 		set, at, err := d.cur.bitSet(n)
 		node.elem, node.s = elemBool, string(set)
 		d.noteItem(at, lsBits, int64(n))
+		if n > 0 {
+			d.noteNoneArgs(t.NoneArgs, at)
+		}
 		return err
 	}
 	opt, inner := optionalOf(t)

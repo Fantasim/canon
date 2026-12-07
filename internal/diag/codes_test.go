@@ -631,6 +631,7 @@ var constructed = []*Builder{
 	E8154.AtKeyField(sampleSpan, samplePath, sampleInt, sampleInt),
 	E8154.AtCodeField(sampleSpan, samplePath, sampleInt, sampleInt),
 	E8154.AtArmMismatch(sampleSpan, samplePath, sampleInt, sampleName, sampleName),
+	E8154.AtNoneArg(sampleSpan, samplePath, sampleInt, sampleName),
 	E8154.AtUnknownValue(sampleSpan, samplePath, sampleInt, sampleName, sampleText),
 	E8154.AtNoEntry(sampleSpan, samplePath, sampleInt, sampleName, sampleText),
 	E8154.AtDomain(sampleSpan, samplePath, sampleInt, sampleName),

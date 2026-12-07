@@ -11,6 +11,9 @@ import (
 
 // typ is the `type` production of FINGERPRINT.md §4.2 for t (§4.4).
 func (fp *fingerprint) typ(t *TypeRef) ([]byte, error) {
+	if len(t.NoneArgs) > 0 {
+		return fp.noneArgs(t)
+	}
 	switch t.Kind {
 	case types.Enum, types.Record, types.Variant:
 		return fp.namedRef(t)
@@ -29,6 +32,17 @@ func (fp *fingerprint) typ(t *TypeRef) ([]byte, error) {
 		return nil, fmt.Errorf("%w: kind %d, %d bits", ErrFingerprint, t.Kind, t.Bits)
 	}
 	return []byte(name), nil
+}
+
+// noneArgs is nn(s0,…;T): the arguments whose none makes t Never, then t without them (FINGERPRINT.md §4.2, §4.4).
+func (fp *fingerprint) noneArgs(t *TypeRef) ([]byte, error) {
+	inner := *t
+	inner.NoneArgs = nil
+	body, err := fp.typ(&inner)
+	if err != nil {
+		return nil, err
+	}
+	return fmt.Appendf(nil, fpNoneArgs, appendSources(t.NoneArgs), body), nil
 }
 
 // composite is list(T), keyed(path,T), table(T), table(T,@N), opt(T), map(K,V), ref(K), ref(@N) or union(T,"l"…).

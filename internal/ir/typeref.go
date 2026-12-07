@@ -2,7 +2,7 @@ package ir
 
 import "github.com/fantasim/canonlang/internal/types"
 
-// TypeRef is a type as generators and the fingerprint see it (GEN-02). Named is the IR type (a *Dependent for TypeApp); Elem is also a map's value and a union's base; Key a ref's key; Range the level's range or length refinement, alias chain intersected (TYPES.md §7.4), nil on a ref's key, read by decoders and bound constants (CODEGEN.md §5.15), by no generated type and no fingerprint (FINGERPRINT.md §5).
+// TypeRef is a type as generators and the fingerprint see it (GEN-02). Named is the IR type (a *Dependent for TypeApp); Elem is also a map's value and a union's base; Key a ref's key; Range the level's range or length refinement, alias chain intersected (TYPES.md §7.4), nil on a ref's key, read by decoders and bound constants (CODEGEN.md §5.15), by no generated type and no fingerprint (FINGERPRINT.md §5); NoneArgs, on a type function's expansion without a match, the arguments that can read none and make it Never, the outermost application's first (TYPES.md §11.6, DECISIONS 685).
 type TypeRef struct {
 	Kind     types.Kind
 	Bits     int
@@ -17,6 +17,7 @@ type TypeRef struct {
 	Args     []*Source
 	Range    *types.Bound
 	Coded    *IDSet // a public coded table's own type and every ref into one, one shared pointer per table; nil for a local one (DECISIONS 619; IMPLEMENTATION-PLAN §4.5)
+	NoneArgs []*Source
 }
 
 // KeyField is the key field of a keyed list.

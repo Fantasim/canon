@@ -116,6 +116,7 @@ const (
 	fpMap         = "map(%s)"
 	fpKeyed       = "keyed(%s,%s)"
 	fpDep         = "dep(%s;%s%s)"
+	fpNoneArgs    = "nn(%s;%s)"
 	fpArm         = ",%s=%s"
 	fpCaseType    = "case(%s,%s)"
 	fpPairs       = "pairs(%s,%s,%d)"

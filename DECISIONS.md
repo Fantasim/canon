@@ -8270,3 +8270,15 @@ round 2", "PS1 review", "PS2 round 2"):
      form outside C++'s `defines` mode (569). Reason: v0.5 run (IR-DEFINESCPPBAKED review, log-2026-12-07): a
      `Define` field under a `types` cpp or go emit passed `canon check` and crashed `canon build` with "malformed
      IR"; check must report what build refuses (355).
+
+685. **A type function's argument that reads `none` makes its value `Never` in binary too (TYPES.md §11.1, §11.6;
+     FINGERPRINT.md §3, §4.2, §4.4-§6; BINARY.md §6.3, §8; ERRORS.md E8154; IMPLEMENTATION-PLAN §4.5; amends 307,
+     683).** In `canon-fp v2` an application of a type function without a `match` that gives an argument that can read
+     `none` (a path ending on an optional field) is `nn(<s0>,…;T)`: those arguments' sources in parameter order, the
+     application's own before those of the applications its expansion holds, then its expansion `T`; an application
+     whose arguments cannot read `none` keeps its expansion. `ir.TypeRef` gains `NoneArgs []*Source`. A binary reader
+     refuses a present value of a type application, with or without a `match`, one of whose arguments reads `none`
+     along a path that does not leave its record: `E8154` `noneArg`, judged before a dependent's tag. Reason: v0.5
+     run (IR-TFNEXPAND review, owed 85; IR-TFNNONE, log-2026-12-07): `w: P(o)?` with `o: ref outs?` and
+     `type P(k: Ko) = Int` had `w: Int?`'s fingerprint, and binwire accepted `{ w: 5 }` without `o`, which verify
+     (`E3802` "= Never") and the JSON decoder refuse; binwire accepted `w: M(o)?` with a `match` too.

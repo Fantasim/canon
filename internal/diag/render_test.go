@@ -8,8 +8,8 @@ import (
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 )
 
-// catalogueMessages is the count ERRORS.md states (730 messages).
-const catalogueMessages = 730
+// catalogueMessages is the count ERRORS.md states (731 messages).
+const catalogueMessages = 731
 
 // sampleFiles holds the files the sample spans point into: sampleExpr covers "a\n\tb".
 var sampleFiles = MemFiles{

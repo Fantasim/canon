@@ -81,7 +81,7 @@ both identifiers (CODEGEN.md). Two consequences:
 | variant tag key and cases' wire names, in order, retired included, with their fields | `retired` flags of members, cases and entries; table entries and their keys (data), except a coded table's keys and codes (below, left) |
 | `$` keys of export functions and the wire type of their results (and argument domains, as map keys) | translated export functions and every function body |
 | `$fns` of the package, in the file that carries it | `input` fields (not on the wire); record and package `check`s and `warn`s |
-| dependent types: every argument the application gives, which of them the branch depends on, the discriminant path, and each branch's wire type | `stable` (a stable table has the same wire as a table), `ordered`, `@reload`, `@cpp`, `@go`, `@ts`, `@files`, views, translations |
+| dependent types: every argument the application gives, which of them the branch depends on, the discriminant path, and each branch's wire type; a type function without a `match`: its expansion, and the arguments it gives that can read `none` (§4.4) | `stable` (a stable table has the same wire as a table), `ordered`, `@reload`, `@cpp`, `@go`, `@ts`, `@files`, views, translations |
 | key types of maps and refs (`String`, `Int`, an enum, a coded table's id) | the target collection of a `ref` (only its key's wire type matters to the decoder), except a coded table's id (left) |
 | record parameters (their count) and how each application binds them | asset roots and extensions (an asset is a `String` on the wire) |
 | types of other packages reached from the value (visited like local ones) | the data of other packages (for example which event has which `param`) (a binary file carries each dependent value's arm, BINARY.md §4.11; only a `types` decoder holds it, CODEGEN.md §5.13) |
@@ -140,6 +140,7 @@ type      = scalar
           | "ref(" type ")"                                 (* ref(@N): a ref into a coded table, @N its id block *)
           | "union(" type { "," jstr } ")"
           | "dep(" source { "," source } ";" "param" N [ path ] { "," jstr "=" type } ")"   (* the application's arguments; after ";" the scrutinee and the arms, where "param" N is the type function's parameter N, §4.4 *)
+          | "nn(" source { "," source } ";" type ")"        (* a type function without a match given arguments that can read none: those arguments, then its expansion, §4.4 *)
           | "never" ;
 source    = "field" path | ( "param" N | "key(" N ")" ) [ path ] ;   (* key(N): a dependent map's key, by depth; the path read down from it, written only when non-empty, §4.4 *)
 scalar    = "Bool" | "Int" | "Int8" | "Int16" | "Int32" | "UInt8" | "UInt16" | "UInt32" | "UInt64"
@@ -184,7 +185,7 @@ numbered like local ones. A coded table's id is one block, numbered at its first
 |---|---|
 | `Bool`, `Int`, sized integers, `Float`, `Float32`, `String`, `Duration` | the scalar name; refinements dropped (`Int(1..=100_000)` → `Int`, `UInt32(1..)` → `UInt32`) |
 | alias | its expansion (`type Penya = Int(0..)` → `Int`; `type Layout = String(/…/)` → `String`) |
-| a type function without a `match` applied to arguments (`SK(k)`) | its expansion (TYPES.md §11.4, §13.1), each source in it that reads one of the function's parameters written as the argument the application gives that parameter: the argument's source, then the argument's path followed by the path read in the expansion (`{w in ws: F(w.ev)}` with `type F(e: Ev) = [U(e.x)]` reads `key(0)["ev","x"]`), a key's depth counting also the expansion's dependent maps that hold the source (`{e in evs: G(e)}` with `type G(p: Ev) = {i in ins: T(p)}` reads `key(1)`) |
+| a type function without a `match` applied to arguments (`SK(k)`) | its expansion (TYPES.md §11.4, §13.1), each source in it that reads one of the function's parameters written as the argument the application gives that parameter: the argument's source, then the argument's path followed by the path read in the expansion (`{w in ws: F(w.ev)}` with `type F(e: Ev) = [U(e.x)]` reads `key(0)["ev","x"]`), a key's depth counting also the expansion's dependent maps that hold the source (`{e in evs: G(e)}` with `type G(p: Ev) = {i in ins: T(p)}` reads `key(1)`). When the application gives arguments that can read `none` (a path ending on an optional field, TYPES.md §11.1), it is `nn(<s0>,…;T)`: those arguments' sources in parameter order, written as above, the application's own before those of the application its expansion is, then the expansion `T`, which `none` in one of them makes `Never` (TYPES.md §11.6, DECISIONS 685): `w: P(o)?` with `type P(k: Ko) = Int` and `o: ref outs?` is `nn(field["o"];Int)`, where `o: ref outs` gives `Int` |
 | asset | `String` |
 | record, variant, enum | `@N` |
 | a case of a variant used as a type (`Shape.box`) | `case(@N,"<case wire tag>")`: the variant's number and the case's wire tag (DECISIONS 219) |
@@ -261,6 +262,7 @@ built for", not "which of millions of shapes is this".
 | rename the binder of a dependent map | no |
 | make a value nested in dependent maps read another map's binder (`T(e)` → `T(i)` in `{e in evs: {i in ins: …}}`) | yes |
 | make a value read another argument through a type function without a `match` (`SK(a)` → `SK(b)` in `R(a, b)`) | yes |
+| write a type function without a `match` given an argument that can read `none` in place of its expansion (`w: Int?` → `w: P(o)?` with `o: ref outs?`) | yes |
 | change the path a type argument reads down from a parameter or a key (`T(e)` → `T(e.x)`) | yes |
 | change which value a dependent type's non-discriminant argument reads (`F(e, i)` → `F(e, e)` in `{e in evs: {i in ins: …}}`, `F(a, b)` → `F(a, a)` in `R(a, b)`) | yes |
 | add an `input` field | no |
@@ -277,7 +279,7 @@ A refinement is outside the hash: a file built before a refinement narrowed keep
 ## 6. Versioning (NFR-03)
 
 - The first line names the algorithm: `canon-fp v2`. Any change to this document that changes the text for some type, and any change to WIRE.md that changes the data wire for an unchanged shape, requires a new version line (`canon-fp v3`). Every hash then changes, so every runtime refuses every data file until rebuilt: such a change ships only in a major compiler release, or in a minor one while the major is 0.
-- `canon-fp v1` was the text of compilers 0.1 to 0.4. `canon-fp v2` (compiler 0.5, DECISIONS 621, 682, 683) adds a coded table's id block (§4.2-§4.5), writes the key of a dependent map with its depth, `key(N)` where v1 wrote `key`, writes the path a type argument reads down from a parameter or a key after its source (§4.4), and writes every argument of a dependent type's application, then its scrutinee as the type function's parameter and path (`dep(<s0>,…;param<d><path>,…)` where v1 wrote `dep(<source>,<path>,…)`, §4.2, §4.4); for a shape that reaches no coded table, reads no dependent map's key, reads no type argument down a path from a parameter and applies no dependent type, its text is v1's with the first line `canon-fp v2`.
+- `canon-fp v1` was the text of compilers 0.1 to 0.4. `canon-fp v2` (compiler 0.5, DECISIONS 621, 682, 683, 685) adds a coded table's id block (§4.2-§4.5), writes the key of a dependent map with its depth, `key(N)` where v1 wrote `key`, writes the path a type argument reads down from a parameter or a key after its source (§4.4), and writes every argument of a dependent type's application, then its scrutinee as the type function's parameter and path (`dep(<s0>,…;param<d><path>,…)` where v1 wrote `dep(<source>,<path>,…)`, §4.2, §4.4), and writes a type function without a `match` given arguments that can read `none` as `nn(<sources>;T)` (§4.4); for a shape that reaches no coded table, reads no dependent map's key, reads no type argument down a path from a parameter, applies no dependent type and gives no type function without a `match` an argument that can read `none`, its text is v1's with the first line `canon-fp v2`.
 - A compiler implements exactly one fingerprint version.
 - The binary encoding has its own version, `canon-bin/N` (BINARY.md §10). A change to it does not
   change the fingerprint version, and a new fingerprint version refuses binary files as it refuses

@@ -182,9 +182,12 @@ func (d *decoder) dependent(t *ir.TypeRef) (Node, error) {
 		return Node{}, err
 	}
 	path, inside := d.fieldPath(t.Args, dep.DiscParam)
-	if inside {
-		where := site{owner: d.site.owner, field: d.site.field, levels: slices.Clone(d.site.levels)}
-		d.deps = append(d.deps, depRead{dep: dep, path: append(path, dep.DiscPath...), at: at, m: m, where: where})
+	if nones := d.insidePaths(t.Args); inside || len(nones) > 0 {
+		r := depRead{dep: dep, disc: inside, nones: nones, at: at, m: m, where: d.where()}
+		if inside {
+			r.path = append(path, dep.DiscPath...)
+		}
+		d.deps = append(d.deps, r)
 	}
 	b := dep.ByMember[m]
 	d.binds = append(d.binds, t.Args)
@@ -193,14 +196,38 @@ func (d *decoder) dependent(t *ir.TypeRef) (Node, error) {
 	return Node{form: formDep, n: int64(b), kids: []Node{v, scalar(formInt, m)}}, err
 }
 
-// depRead is a dependent value read in the current record whose discriminant is a path in it: its dependent type,
-// that path, its tag's first byte, the tag and its site.
+// depRead is a value read in the current record whose type reads arguments in it (BINARY.md §6.3): a dependent value's type, whether its discriminant is a path in it and that path, the paths of its arguments in it (a dependent's, or the sources an expansion is Never by when one reads none), its first byte (a tag's, or the bit area's or bit set's of a Bool), the tag and its site.
 type depRead struct {
 	dep   *ir.Dependent
+	disc  bool
 	path  []string
+	nones [][]string
 	at    int
 	m     int64
 	where site
+}
+
+// noteNoneArgs records a value at its first byte at whose type srcs, read in the current record, make Never when one reads none (TYPES.md §11.6, BINARY.md §6.3): judged with the record, after its fields.
+func (d *decoder) noteNoneArgs(srcs []*ir.Source, at int) {
+	if nones := d.insidePaths(srcs); len(nones) > 0 {
+		d.deps = append(d.deps, depRead{nones: nones, at: at, where: d.where()})
+	}
+}
+
+// insidePaths are the wire paths in the current record that the sources read, in order, those leaving it left out.
+func (d *decoder) insidePaths(srcs []*ir.Source) [][]string {
+	var out [][]string
+	for i := range srcs {
+		if path, inside := d.fieldPath(srcs, i); inside {
+			out = append(out, path)
+		}
+	}
+	return out
+}
+
+// where is the current site, its levels its own.
+func (d *decoder) where() site {
+	return site{owner: d.site.owner, field: d.site.field, levels: slices.Clone(d.site.levels)}
 }
 
 // fieldPath is the wire path in the current record that argument i of args reads (BINARY.md §6.3): an `ArgField` source's own; an `ArgParam` source, a parameter of the type function whose arm holds the value, followed through the enclosing dependent's arguments to theirs; a record parameter, a map key or no binding is not one.
@@ -221,19 +248,42 @@ func (d *decoder) fieldPath(args []*ir.Source, i int) ([]string, bool) {
 	return nil, false
 }
 
-// armsMatch compares, in encoding order, the tag of each dependent value the record's fields and stored fns hold whose discriminant's path stays inside this record with the member the discriminant holds, `armMismatch` at the tag (BINARY.md §6.3); a path across a ref is not consulted.
+// armsMatch judges, in encoding order, each value the record's fields and stored fns hold whose type reads arguments inside this record (BINARY.md §6.3): a path across a ref is not consulted.
 func (d *decoder) armsMatch(c classOf, node Node) error {
 	for _, r := range d.deps {
-		if disc, inside := discOf(c.fields, node, r.path); inside && disc.n != r.m && kept(vArmMismatch) {
-			return refuseAt(vArmMismatch, int64(r.at), r.where.text(), memberName(r.dep, disc))
+		if err := r.judge(c.fields, node); err != nil {
+			return err
 		}
 	}
 	return nil
 }
 
-// discOf is the node at the wire path segs from a record node with these fields, through records only; inside is
-// false when the path crosses a ref, a variant or none.
+// judge is r's refusal in its record node: `noneArg` when one of its arguments reads none, which makes its type Never (TYPES.md §11.6), then `armMismatch` at a dependent value's tag when it differs from the member its discriminant holds.
+func (r depRead) judge(fields []*ir.Field, node Node) error {
+	for _, p := range r.nones {
+		if arg, inside := nodeAt(fields, node, p); inside && arg.form == formNone {
+			return refuseAt(vNoneArg, int64(r.at), r.where.text())
+		}
+	}
+	if !r.disc {
+		return nil
+	}
+	if disc, inside := discOf(fields, node, r.path); inside && disc.n != r.m && kept(vArmMismatch) {
+		return refuseAt(vArmMismatch, int64(r.at), r.where.text(), memberName(r.dep, disc))
+	}
+	return nil
+}
+
+// discOf is the enum or Bool node at the wire path segs from a record node with these fields (nodeAt); inside is false
+// for any other node.
 func discOf(fields []*ir.Field, n Node, segs []string) (Node, bool) {
+	n, inside := nodeAt(fields, n, segs)
+	return n, inside && (n.form == formEnum || n.form == formBool)
+}
+
+// nodeAt is the node at the wire path segs from a record node with these fields, through records only; inside is
+// false when the path crosses a ref, a variant or none.
+func nodeAt(fields []*ir.Field, n Node, segs []string) (Node, bool) {
 	for len(segs) > 0 {
 		f, at := wireFieldOf(fields, segs)
 		if f == nil || n.form != formRecord || at >= int(n.n) {
@@ -249,7 +299,7 @@ func discOf(fields []*ir.Field, n Node, segs []string) (Node, bool) {
 		}
 		fields = rec.Fields
 	}
-	return n, n.form == formEnum || n.form == formBool
+	return n, true
 }
 
 // wireFieldOf is the non-input field whose wire path starts segs and its index among the non-input fields.

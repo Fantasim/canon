@@ -319,5 +319,66 @@ type PK(k: Kd) = match k.kind {
 /// Nested dependent maps, the value read by the outer key.
 let deep: {o in kouts: {i in kins: PK(o)}} = { ka: { ib: 7 }, kb: { ia: "s" } }
 
+/// A type function without a match: Never when its argument reads none (TYPES.md §11.6).
+type Plain(k: Kd) = Int
+
+/// A Bool by its argument.
+type Flag(k: Kd) = Bool
+
+/// A type function of two parameters, matching on the first.
+type Two(a: Kd, b: Kd) = match a.kind {
+  a => Int
+  b => String
+  c => Never
+}
+
+/// A type function without a match given an optional field.
+record NoneArg {
+  /// The optional argument.
+  o: ref kouts?
+  /// The value.
+  w: Plain(o)?
+}
+
+/// Its argument present.
+let nonearg: NoneArg = { o: ka, w: 5 }
+
+/// A dependent type whose discriminant is an optional field.
+record NoneDisc {
+  /// The optional discriminant.
+  o: ref kouts?
+  /// The value.
+  w: PK(o)?
+}
+
+/// Its discriminant present.
+let nonedisc: NoneDisc = { o: ka, w: 5 }
+
+/// A dependent type with an optional argument besides its discriminant.
+record NoneOther {
+  /// The discriminant.
+  a: ref kouts
+  /// The optional argument.
+  b: ref kouts?
+  /// The value.
+  w: Two(a, b)?
+}
+
+/// Both arguments present.
+let noneother: NoneOther = { a: ka, b: kb, w: 5 }
+
+/// Bools by an optional argument: one in the bit area, a list of them.
+record NoneFlags {
+  /// The optional argument.
+  o: ref kouts?
+  /// A Bool.
+  f: Flag(o)?
+  /// Bools.
+  fs: [Flag(o)]
+}
+
+/// Its argument present.
+let noneflags: NoneFlags = { o: ka, f: true, fs: [true] }
+
 emit json { out: "json/" }
 emit bin { out: "bin/" }

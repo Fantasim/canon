@@ -436,7 +436,7 @@ func (codeE8154) AtVariant(variant string, args ...any) (*Builder, error)
 
 ---
 
-The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 730 messages.
+The catalogue holds 347 codes: 309 errors, 34 warnings and 4 run-time codes, with 731 messages.
 
 ## W00xx: Lints
 
@@ -1578,6 +1578,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8154 | keyField | file:Path, offset:Int, row:Int | `{file}: byte {offset}: the key field of row {row} differs from its key in the head; rebuild or re-fetch the file` |
 | E8154 | codeField | file:Path, offset:Int, row:Int | `{file}: byte {offset}: the code field of row {row} differs from its code in the head; rebuild or re-fetch the file` |
 | E8154 | armMismatch | file:Path, offset:Int, site:Name, want:Name | `{file}: byte {offset}: {site}: the arm differs from its discriminant {want}; rebuild or re-fetch the file` |
+| E8154 | noneArg | file:Path, offset:Int, site:Name | `{file}: byte {offset}: {site}: a value whose type is Never, as an argument of it reads none; rebuild or re-fetch the file` |
 | E8154 | unknownValue | file:Path, offset:Int, site:Name, key:Text | `{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader` |
 | E8154 | noEntry | file:Path, offset:Int, site:Name, key:Text | `{file}: byte {offset}: {site}: no entry {key}; rebuild the data` |
 | E8154 | domain | file:Path, offset:Int, site:Name | `{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader` |
