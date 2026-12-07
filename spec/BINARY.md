@@ -482,7 +482,8 @@ Then:
   or `embedded` copy of that table: the reader's `held` set) names a key of it, else
   `unknownValue`; any other ref is a key and is not looked up. `binwire.Decode` looks up the tables
   its `held` argument names (nil: none); `binwire.Verdict` passes the reader's `Reader.Held`, and
-  `canon decode` every non-coded table of the checked packages.
+  `canon decode` every non-coded table of the checked packages (those the value's refs and the package's
+  functions can name suffice: no other is looked up).
 - **Nesting**: on entering a value at level 513 (§7), before its first item, `depth`
   (offset: its first byte). A value with no byte of its own (a `Bool` in a bit area or bit set, an
   absent optional) is not judged.
