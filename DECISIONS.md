@@ -7532,7 +7532,7 @@ round 2", "PS1 review", "PS2 round 2"):
      the vector test reads twelve vectors; ships in compiler 0.5 with `canon-bin/1`).** The id block
      is numbered once per table, at its first meeting in the pre-order walk. A `local` coded table
      prints `table(T)` and `ref(String)`. For a shape that reaches no coded table the v2 text is the
-     v1 text with its first line changed; every `$schema` changes once. A fingerprint version may
+     v1 text with its first line changed (narrowed by 682); every `$schema` changes once. A fingerprint version may
      change in a minor release while the compiler major is 0 (FINGERPRINT §6). Adding an entry to a
      coded table changes the hash, as an enum member does; retiring one does not; entry order never
      enters it (379).
@@ -8232,3 +8232,20 @@ round 2", "PS1 review", "PS2 round 2"):
      Since the read resolves no type, any `stable table` `let` with `@cpp(defines:)` and written
      entries counts for other packages, coded or not; an uncoded one is also its own package's
      `E8012` `definesTable`, whose way out clears both (IR-CODED review round 2).
+
+682. **A type argument says which key and which path it reads (FINGERPRINT.md §4.2, §4.4-§7; BINARY.md
+     §11; IMPLEMENTATION-PLAN §4.5; TYPES.md §11.5; amends 621, keeps 446).** In `canon-fp v2` the key
+     of a dependent map is written `key(N)`, `N` the number of dependent maps between the argument and
+     the map whose key it reads, counted out from the innermost one holding it (0: that map); a binder
+     name is never written, so renaming one keeps the hash. An argument read down a path from a
+     parameter or a key writes that wire path after its source (`param0["x"]`, `key(1)["x"]`); a
+     field source writes its path as before, and an argument that is the parameter or key itself
+     writes none. `ir.Source` carries the depth as `KeyDepth`. So v2 equals v1 with its first line
+     changed only for a shape that reaches no coded table, reads no dependent map's key and reads no
+     type argument down a path from a parameter. One wire shape may keep two texts where the path
+     sits on the source in one and on the discriminant in the other (`U(e.x)` scrutinising `s.k`
+     against `V(e)` scrutinising `e.x.k`): accepted, as the text follows the declarations. Reason:
+     v0.5 run (BIN-ENCODE review, owed 72; IR-KEYBINDER, log-2026-12-07): two shapes that read
+     different keys or paths shared one fingerprint (`T(e)` and `T(i)` in nested dependent maps;
+     `T(e.x)` and `T(e)`), so a stale program could read a file of the other shape, and the binary
+     encoder could not tell which key an argument reads.

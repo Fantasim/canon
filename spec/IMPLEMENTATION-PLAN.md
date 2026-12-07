@@ -521,6 +521,7 @@ type TypeRef struct {
     Range *types.Bound // this level's range or length refinement; nil on a ref's key (DECISIONS 399, 400; §4 review rule)
 }
 // TypeRef gains Coded *IDSet: set on a public coded table's own type and on every ref into one, one shared pointer per table; nil for a local coded table (619, §4 review rule).
+// TypeRef gains Args []*Source (a dependent or applied record's arguments): Source{From types.ArgSource; Param int; WirePath []string; KeyDepth int}; KeyDepth, for From == ArgKey, counts the dependent maps out from the innermost one holding the argument to the one whose key it reads (0 that innermost), 0 otherwise, never a binder name (FINGERPRINT.md §4.4; DECISIONS 446, 682; §4 review rule).
 type IDSet struct { Table string; Bits int; Signed bool; Keys []string; Codes []int64; Retired []bool; Index CodeIndex } // Keys, Codes, Retired in entry order; Table the qualified let
 type CodeIndexKind uint8 // CodeOffset | CodeDirect | CodeSearch (620)
 type CodeIndex struct { Kind CodeIndexKind; First int64; Span uint64 }
