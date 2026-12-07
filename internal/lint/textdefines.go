@@ -55,7 +55,7 @@ func textDefines(p *pass, pkg *check.Package, bag *diag.Bag) {
 	}
 }
 
-// defineOrRename is the W0008 of clash c at span: `@cpp(defines:)` is offered only when the declaration of type t can take it (ir.CppDefinable, ADR-0028 §12.9), else `@cpp(name:)` alone.
+// defineOrRename is the W0008 of clash c at span: `@cpp(defines:)` is offered only when the declaration of type t can take it (ir.CppDefinable, DECISIONS 658), else `@cpp(name:)` alone.
 func defineOrRename(span source.Span, t types.Type, c *clash) *diag.Builder {
 	count := int64(len(c.names))
 	if ir.CppDefinable(t) {
@@ -100,8 +100,12 @@ func guardPrefix(names []string) string {
 func (p *pass) declSpan(pkg *check.Package, c *clash) (source.Span, types.Type, bool) {
 	for _, f := range sources(pkg) {
 		for _, d := range f.Decls {
-			if name := declName(d, c.enum); name != nil && name.Name == c.decl && p.declared(name) != nil {
-				return f.Span(name), p.declared(name), true
+			name := declName(d, c.enum)
+			if name == nil || name.Name != c.decl {
+				continue
+			}
+			if t := p.declared(name); t != nil {
+				return f.Span(name), t, true
 			}
 		}
 	}

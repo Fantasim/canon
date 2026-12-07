@@ -1,4 +1,4 @@
-API.md L9, DECISIONS D-W0008DEFINABLE: a constant whose type has no C++ literal (a list) cannot take @cpp(defines:)
+API.md L9, DECISIONS 658: a constant whose type has no C++ literal (a list) cannot take @cpp(defines:)
 (E8012 cppDefine), so a header that #defines its name earns the renameOnly message, which offers @cpp(name:) alone.
 -- project.canon --
 project acme {

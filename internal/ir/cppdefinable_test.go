@@ -12,7 +12,7 @@ func tableOf(stable bool, field *types.Field) *types.TableType {
 	return &types.TableType{Stable: stable, Elem: &types.RecordType{Name: "Row", Fields: []*types.Field{field}}}
 }
 
-// CODEGEN.md §7.9 (E8012 `cppDefine`), ADR-0028 §12.9: @cpp(defines:) fits an enum, a constant whose type has a C++ literal, and the let of a coded stable table; a list constant and a plain table do not.
+// CODEGEN.md §7.9 (E8012 `cppDefine`), DECISIONS 658: @cpp(defines:) fits an enum, a constant whose type has a C++ literal, and the let of a coded stable table; a list constant and a plain table do not.
 func TestCppDefinable(t *testing.T) {
 	enum := &types.EnumType{Name: "Kind"}
 	cases := []struct {

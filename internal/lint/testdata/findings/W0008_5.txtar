@@ -1,4 +1,4 @@
-API.md L9, DECISIONS D-W0008DEFINABLE: one package, two constants #defined by one header: the String one is still
+API.md L9, DECISIONS 658: one package, two constants #defined by one header: the String one is still
 offered @cpp(defines:) (variant defines), the list one only @cpp(name:) (variant renameOnly).
 -- project.canon --
 project acme {
