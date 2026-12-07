@@ -139,7 +139,9 @@ func (pl *CppNamePlan) slotNames(sc *nameScope, class any, s cppSlot) {
 		pl.declareOwn(sc, pl.RefMember(s.canon), s.origin, s.item)
 	}
 	pl.declareRenamed(sc, s.getter, s.origin, s.item)
-	pl.declareOwn(sc, pl.Member(s.canon), s.origin, s.item)
+	if !pl.storesOptional(class, s.item) { // its opt_t holds it (declareOptional)
+		pl.declareOwn(sc, pl.Member(s.canon), s.origin, s.item)
+	}
 }
 
 // declareContainer declares a container's members, its static Load unless @reload, and each non-optional @stable field's FindBy<F> and its two sorted indexes (CODEGEN.md §5.9).

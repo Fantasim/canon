@@ -1,0 +1,33 @@
+/// Defaults holding their own type through a class that holds them by value, whose writers construct it without opt_t() (DECISIONS 623).
+package n
+
+/// An a, holding a b.
+record A {
+  /// Its id.
+  id: Int
+  /// Its b.
+  b: B
+}
+
+/// A b, whose default holds an a.
+record B {
+  /// As, one by default.
+  xs: [A]? = [{ id: 1, b: { xs: none } }]
+}
+
+/// A variant whose first case's default holds the variant.
+variant V {
+  /// With vs.
+  vc {
+    /// Vs, one by default.
+    w: [V]? = [vp]
+  }
+  /// Plain.
+  vp
+}
+
+/// An a.
+let root: A = { id: 0, b: {} }
+
+emit cpp { out: "@out/cpp/n", namespace: "st::n", mode: baked }
+emit json { out: "@out/json/n" }

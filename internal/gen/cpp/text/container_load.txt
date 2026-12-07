@@ -1,5 +1,5 @@
 std::shared_ptr<const %[1]s> %[1]s::%[4]s(const std::string& path, std::string& error) {
-    auto out = std::make_shared<%[1]s>();
+    auto out = std::make_shared<%[1]s>(%[5]s);
     if (!detail::%[2]s::%[3]s(path, *out, error)) return nullptr;
     return out;
 }

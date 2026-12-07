@@ -1,0 +1,41 @@
+/// A default holding a ref into the table being built, in the package's stored results, which only a baked emit holds (DECISIONS 623).
+package n
+
+/// A link to an item.
+record Link {
+  /// Its target.
+  to: ref items
+}
+
+/// A sub.
+record Sub {
+  /// Its n.
+  n: Int
+  /// A link, to a by default.
+  link: Link? = { to: a }
+}
+
+/// An item.
+record Item {
+  /// Its name.
+  name: String
+}
+
+/// The items.
+let items: table Item = {
+  a { name: "a" }
+  b { name: "b" }
+}
+
+/// A sub per flag, of the package.
+export fn pickp(on: Bool) -> Sub {
+  if on {
+    return { n: 5, link: none }
+  }
+  return { n: 6 }
+}
+
+/// A sub, of the package.
+export fn first() -> Sub { return { n: 7 } }
+
+emit cpp { out: "@out/cpp/n", namespace: "st::n", mode: baked }

@@ -81,7 +81,7 @@ func (g *gen) loader(v *ir.Value, resolve bool) {
 	if kf := g.keyFieldOf(v); kf != nil && rec != nil {
 		key = g.entryField(rec, kf)
 	}
-	g.c.printf(rowsOpenText, s.elem, s.key)
+	g.c.printf(rowsOpenText, s.elem, s.key, g.blankArg(s.elem, v.Type.Elem.Named))
 	if rec != nil && g.entries[rec] && v.Type.Kind == types.Table {
 		g.c.write(entryReadText)
 	}
@@ -142,12 +142,12 @@ func (g *gen) outOfLine() {
 	}
 	for _, c := range g.classes {
 		if v := g.loaders[c.rec]; c.rec != nil && v != nil {
-			g.c.printf(containerLoadText, g.typeName(c.rec), g.pl.AccessName(), g.pl.AccessLoader(v), ir.CppLoad)
+			g.c.printf(containerLoadText, g.typeName(c.rec), g.pl.AccessName(), g.pl.AccessLoader(v), ir.CppLoad, g.blankExpr(g.typeName(c.rec), c.rec))
 		}
 	}
 	for _, v := range g.values {
 		if !v.Reload && v.Type.Kind != types.Record {
-			g.c.printf(containerLoadText, g.pl.ContainerName(v), g.pl.AccessName(), g.pl.AccessLoader(v), ir.CppLoad)
+			g.c.printf(containerLoadText, g.pl.ContainerName(v), g.pl.AccessName(), g.pl.AccessLoader(v), ir.CppLoad, "")
 		}
 	}
 	for _, v := range g.values {

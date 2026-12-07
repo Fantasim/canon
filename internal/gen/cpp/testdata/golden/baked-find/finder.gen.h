@@ -117,9 +117,9 @@ private:
     friend struct detail::FinderAccess;
     friend struct detail::FinderMake;
 
+    std::string label_;
     KindId id_{};
     bool retired_ = false;
-    std::string label_;
 };
 
 class Entry {
@@ -133,8 +133,8 @@ private:
     friend struct detail::FinderMake;
 
     std::string name_;
-    uint16_t code_ = 0;
     std::string alias_;
+    uint16_t code_ = 0;
 };
 
 class Number {
@@ -159,8 +159,8 @@ private:
     friend struct detail::FinderAccess;
     friend struct detail::FinderMake;
 
-    Tone tone_{};
     std::string label_;
+    Tone tone_{};
 };
 
 class RankRow {
@@ -172,8 +172,8 @@ private:
     friend struct detail::FinderAccess;
     friend struct detail::FinderMake;
 
-    Rank rank_{};
     std::string label_;
+    Rank rank_{};
 };
 
 class KindRow {
@@ -186,9 +186,9 @@ private:
     friend struct detail::FinderAccess;
     friend struct detail::FinderMake;
 
-    KindId kind_{};
     const Kind* kind_ref_ = nullptr;
     std::string label_;
+    KindId kind_{};
 };
 
 class LinkRow {

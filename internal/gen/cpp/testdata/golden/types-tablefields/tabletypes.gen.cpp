@@ -61,8 +61,9 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Shelf& out) {
         }
         dec.Pop();
     }
+    std::optional<canon::KeyedList<std::string, ::demo::tabletypes::Slot>> spare_;
     if (const nlohmann::json* x1 = dec.Optional(v, "spare")) {
-        auto& o1 = out.spare_.emplace();
+        auto& o1 = spare_.emplace();
         dec.Push("spare");
         std::vector<canon::json::detail::TableEntry> tab2;
         if (canon::json::detail::Table((*x1), dec, tab2)) {
@@ -80,6 +81,7 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Shelf& out) {
         }
         dec.Pop();
     }
+    out.opt.set_spare(std::move(spare_));
     return dec.Ok();
 }
 

@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "canon_runtime_json.h"
 
@@ -62,12 +63,14 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Item& out) {
         Decode((*x1), dec, out.stats_);
         dec.Pop();
     }
+    std::optional<::features::structured::Stats> bonus_;
     if (const nlohmann::json* x1 = dec.Optional(v, "bonus")) {
-        auto& o1 = out.bonus_.emplace();
+        auto& o1 = bonus_.emplace();
         dec.Push("bonus");
         Decode((*x1), dec, o1);
         dec.Pop();
     }
+    out.opt.set_bonus(std::move(bonus_));
     dec.Int(v, "weight", out.weight_);
     dec.Bool(v, "$heavy", out.heavy_);
     return dec.Ok();
@@ -80,17 +83,21 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, View& out) {
         Decode((*x1), dec, out.stats_);
         dec.Pop();
     }
+    std::optional<::features::structured::Stats> bonus_;
     if (const nlohmann::json* x1 = dec.Optional(v, "bonus")) {
-        auto& o1 = out.bonus_.emplace();
+        auto& o1 = bonus_.emplace();
         dec.Push("bonus");
         Decode((*x1), dec, o1);
         dec.Pop();
     }
+    out.opt.set_bonus(std::move(bonus_));
     dec.String(v, "label", out.label_);
+    std::optional<int64_t> level_;
     if (const nlohmann::json* x1 = dec.Optional(v, "level")) {
-        auto& o1 = out.level_.emplace();
+        auto& o1 = level_.emplace();
         dec.AsInt((*x1), "level", o1);
     }
+    out.opt.set_level(std::move(level_));
     return dec.Ok();
 }
 

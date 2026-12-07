@@ -1,0 +1,27 @@
+CODEGEN.md §5.14, DECISIONS 623: a package with an optional whose default holds a record has detail::<P>NoDefaults, the tag its writers construct its classes through, so a record of the package named NNoDefaults is E8005.
+-- n/n.canon --
+package n
+
+/// A node.
+record N {
+  /// Its id.
+  id: Int
+  /// Children, one by default.
+  kids: [N]? = [{ id: 1, kids: none }]
+}
+
+/// A record named like the tag.
+record NNoDefaults {
+  /// Its x.
+  x: Int
+}
+
+/// A value.
+let root: N = { id: 0 }
+
+emit cpp { out: "@features/n", namespace: "st::n", mode: baked }
+-- findings.txt --
+error[E8005]  n/n.canon:12:8
+  cpp: NNoDefaults is generated for both n.NNoDefaults and n; rename one of them with @cpp(name:)
+
+1 error, 0 warnings in 1 package (…)

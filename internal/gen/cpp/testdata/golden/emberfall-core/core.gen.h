@@ -92,9 +92,9 @@ private:
     friend struct detail::CoreAccess;
     friend struct detail::CoreMake;
 
+    std::string label_;
     StatusId id_{};
     bool retired_ = false;
-    std::string label_;
 };
 
 /// A level band.
@@ -120,10 +120,10 @@ private:
     int64_t min_ = 0;
     int64_t max_ = 0;
     std::vector<std::string> labels_;
-    ::game::tone::Tone tone_{};
-    StatusId status_{};
     const Status* status_ref_ = nullptr;
     int64_t width_ = 0;
+    ::game::tone::Tone tone_{};
+    StatusId status_{};
 };
 
 class RewardCoins {
@@ -203,8 +203,8 @@ private:
     friend struct detail::CoreMake;
 
     std::string id_;
-    bool retired_ = false;
     std::string name_;
+    bool retired_ = false;
 };
 
 class Kit {

@@ -63,10 +63,12 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, EventKindSpawnMo
         Decode((*x1), dec, out.spawnRegion_);
         dec.Pop();
     }
+    std::optional<std::chrono::milliseconds> monsterLifetime_;
     if (const nlohmann::json* x1 = dec.Optional(v, "monsterLifetimeSec")) {
-        auto& o1 = out.monsterLifetime_.emplace();
+        auto& o1 = monsterLifetime_.emplace();
         canon::json::detail::SourceDuration((*x1), dec, "monsterLifetimeSec", 1000, o1);
     }
+    out.opt.set_monsterLifetime(std::move(monsterLifetime_));
     return dec.Ok();
 }
 
@@ -94,10 +96,12 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, EventKindSpawnIt
         Decode((*x1), dec, out.spawnRegion_);
         dec.Pop();
     }
+    std::optional<std::chrono::milliseconds> groundLifetime_;
     if (const nlohmann::json* x1 = dec.Optional(v, "groundLifetimeSec")) {
-        auto& o1 = out.groundLifetime_.emplace();
+        auto& o1 = groundLifetime_.emplace();
         canon::json::detail::SourceDuration((*x1), dec, "groundLifetimeSec", 1000, o1);
     }
+    out.opt.set_groundLifetime(std::move(groundLifetime_));
     return dec.Ok();
 }
 
@@ -200,12 +204,14 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Extras& out) {
     } else {
         out.reqMp_ = 7;
     }
+    std::optional<std::string> label_;
     if (!v.contains("label")) {
-        out.label_ = "x";
+        label_ = "x";
     } else if (const nlohmann::json* x1 = dec.Optional(v, "label"); x1 != nullptr && !(x1->is_string() && x1->get_ref<const std::string&>() == "")) {
-        auto& o1 = out.label_.emplace();
+        auto& o1 = label_.emplace();
         dec.AsString((*x1), "label", o1);
     }
+    out.opt.set_label(std::move(label_));
     if (!v.contains("mode")) {
         out.mode_ = "authoritative";
     } else if (const nlohmann::json* x1 = dec.Required(v, "mode")) {

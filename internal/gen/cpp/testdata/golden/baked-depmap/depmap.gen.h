@@ -99,10 +99,10 @@ private:
     friend struct detail::DepmapAccess;
     friend struct detail::DepmapMake;
 
-    RowId id_{};
-    bool retired_ = false;
     int64_t n_ = 0;
     canon::FlatMap<RowId, int64_t> scores_;
+    RowId id_{};
+    bool retired_ = false;
 };
 
 /// A wide row.
@@ -122,11 +122,11 @@ private:
     friend struct detail::DepmapAccess;
     friend struct detail::DepmapMake;
 
-    CellId id_{};
-    bool retired_ = false;
     int64_t n_ = 0;
     canon::FlatMap<RowId, int64_t> links_;
     canon::FlatMap<RowId, int64_t> hops_;
+    CellId id_{};
+    bool retired_ = false;
 };
 
 /// A point.
@@ -175,9 +175,9 @@ public:
     /// A list of them.
     const std::vector<canon::FlatMap<RowId, int64_t>>& GetMany() const { return many_; }
     /// Weights, if any.
-    const canon::FlatMap<RowId, int64_t>* GetOpt() const { return opt_ ? &*opt_ : nullptr; }
+    const canon::FlatMap<RowId, int64_t>* GetOpt() const { return opt.get_opt(); }
     /// Weights, if none.
-    const canon::FlatMap<RowId, int64_t>* GetAbsent() const { return absent_ ? &*absent_ : nullptr; }
+    const canon::FlatMap<RowId, int64_t>* GetAbsent() const { return opt.get_absent(); }
     /// Maps of them.
     const canon::FlatMap<std::string, canon::FlatMap<RowId, int64_t>>& GetByName() const { return byName_; }
     /// Records by row.
@@ -195,10 +195,20 @@ private:
     friend struct detail::DepmapAccess;
     friend struct detail::DepmapMake;
 
+    class opt_t {
+    public:
+        const canon::FlatMap<::demo::depmap::RowId, int64_t>* get_opt() const { return (presence[0] & 0x01u) != 0 ? &opt_ : nullptr; }
+        void set_opt(std::optional<canon::FlatMap<::demo::depmap::RowId, int64_t>> v) { if (v) { opt_ = std::move(*v); presence[0] |= 0x01u; } else { opt_ = canon::FlatMap<::demo::depmap::RowId, int64_t>(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        const canon::FlatMap<::demo::depmap::RowId, int64_t>* get_absent() const { return (presence[0] & 0x02u) != 0 ? &absent_ : nullptr; }
+        void set_absent(std::optional<canon::FlatMap<::demo::depmap::RowId, int64_t>> v) { if (v) { absent_ = std::move(*v); presence[0] |= 0x02u; } else { absent_ = canon::FlatMap<::demo::depmap::RowId, int64_t>(); presence[0] &= static_cast<unsigned char>(~0x02u); } }
+    private:
+        canon::FlatMap<::demo::depmap::RowId, int64_t> opt_;
+        canon::FlatMap<::demo::depmap::RowId, int64_t> absent_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     canon::FlatMap<RowId, int64_t> m_;
     std::vector<canon::FlatMap<RowId, int64_t>> many_;
-    std::optional<canon::FlatMap<RowId, int64_t>> opt_;
-    std::optional<canon::FlatMap<RowId, int64_t>> absent_;
     canon::FlatMap<std::string, canon::FlatMap<RowId, int64_t>> byName_;
     canon::FlatMap<RowId, Pt> recs_;
     Shape shape_;
@@ -252,8 +262,8 @@ struct DepmapMake {
         ::demo::depmap::Holder out;
         out.m_ = std::move(m_);
         out.many_ = std::move(many_);
-        out.opt_ = std::move(opt_);
-        out.absent_ = std::move(absent_);
+        out.opt.set_opt(std::move(opt_));
+        out.opt.set_absent(std::move(absent_));
         out.byName_ = std::move(byName_);
         out.recs_ = std::move(recs_);
         out.shape_ = std::move(shape_);

@@ -10,19 +10,29 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// fillDependent writes a dependent value, or each element of a list of them, into the branch the record's own discriminant selects (CODEGEN.md §5.6).
-func (g *gen) fillDependent(a at, key string, fields []*ir.Field, f *ir.Field, r *value.Record) {
+// fillDependent writes a dependent value, or each element of a list of them, into the branch the record's own discriminant selects (CODEGEN.md §5.6), an optional opt_t stores through its setter (§7.2).
+func (g *gen) fillDependent(a at, p place, fields []*ir.Field, f *ir.Field, r *value.Record) {
 	v := g.fieldOf(r, f.Name)
-	d, br := g.recordBranch(fields, f, r, v)
-	if d == nil {
+	if p.opt != nil && absent(v) {
+		g.fillOpt(a, *p.opt, f.Type, v)
 		return
 	}
-	bt := d.Branches[br].Type
-	target := key
-	if f.Optional {
-		a.line(emplaceStmtFormat, key)
-		target = fmt.Sprintf(derefFormat, key)
+	d, br := g.recordBranch(fields, f, r, v)
+	switch {
+	case d == nil:
+	case p.opt != nil:
+		g.optBlock(a, *p.opt, g.globalStorage(f.Type, false), func(in at, local string) { g.fillBranch(in, local, d, br, v) })
+	case f.Optional:
+		a.line(emplaceStmtFormat, p.key, "")
+		g.fillBranch(a, fmt.Sprintf(derefFormat, p.key), d, br, v)
+	default:
+		g.fillBranch(a, p.key, d, br, v)
 	}
+}
+
+// fillBranch writes v, a dependent value of branch br of d or a list of them, into target.
+func (g *gen) fillBranch(a at, target string, d *ir.Dependent, br int, v value.Value) {
+	bt := d.Branches[br].Type
 	one := func(lhs string, e value.Value) {
 		if d.Pkg != g.p.Name { // another package's: its branch hook (CODEGEN.md §5.14)
 			args := []string{g.element(bt, e)}
@@ -42,7 +52,7 @@ func (g *gen) fillDependent(a at, key string, fields []*ir.Field, f *ir.Field, r
 		one(target, v)
 		return
 	}
-	a.line(resizeFormat, target, len(l.Elems))
+	a.line(resizeFormat, target, strconv.Itoa(len(l.Elems)))
 	if g.dependentLoop(a, target, d, br, l) {
 		return
 	}

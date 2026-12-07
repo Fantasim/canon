@@ -220,18 +220,18 @@ const (
 	rowRefFormat          = "auto& %s = %s.rows_[%d];"
 	rowVarFormat          = "r%d"
 	rowAliasFormat        = "auto& %s = %s;"
-	emplaceStmtFormat     = "%s.emplace();"
-	makeUniqueFormat      = "%s = std::make_unique<%s>();"
+	emplaceStmtFormat     = "%s.emplace(%s);"
+	makeUniqueFormat      = "%s = std::make_unique<%s>(%s);"
 	entryAddrFormat       = "&%s.rows_[%d]"
 	emplaceCaseFormat     = "%s." + ir.CppVariantMember + ".emplace<%d>();"
-	caseRefFormat         = "auto& %s = %s." + ir.CppVariantMember + ".emplace<%d>();"
+	caseRefFormat         = "auto& %s = %s." + ir.CppVariantMember + ".emplace<%d>(%s);"
 	emplaceBranchFormat   = "%s." + ir.CppVariantMember + ".emplace<%d>(%s);"
-	resizeFormat          = "%s.resize(%d);"
-	entriesFormat         = "std::vector<%s::Entry> %s(%d);"
+	resizeFormat          = "%s.resize(%s);"
+	entriesFormat         = "std::vector<%s::Entry> %s(%s);"
 	entryFirst            = ".first"
 	entrySecond           = ".second"
 	fromEntriesMoveFormat = "%s::FromEntries(std::move(%s))"
-	keyedRowsFormat       = "%s = canon::KeyedList<%s, %s>::FromRows(std::vector<%s>(%d), {%s});"
+	keyedRowsFormat       = "%s = canon::KeyedList<%s, %s>::FromRows(std::vector<%s>(%s), {%s});"
 	// bulkMinElems is the fewest elements read from an array, not written inline (DECISIONS 392).
 	bulkMinElems = ir.CppBulkMinElems
 	rowsField    = "rows_"
@@ -268,7 +268,7 @@ const (
 	fromArrayFormat   = "%s::FromEntries(%s)"
 	entryVectorFormat = "std::vector<%s::Entry>"
 	entriesLoopFormat = "[&d] { %s v; v.reserve(%d); for (const size_t i : %s) v.push_back(&%s.rows_[i]); return v; }()"
-	keyedFromFormat   = "%s = canon::KeyedList<%s, %s>::FromRows(std::vector<%s>(%d), %s);"
+	keyedFromFormat   = "%s = canon::KeyedList<%s, %s>::FromRows(std::vector<%s>(%s), %s);"
 	cellsCopyFormat   = "std::copy(std::begin(%s), std::end(%s), %s.begin());"
 	declFormat        = "%s;\n"
 	funcLineFormat    = "%s { %s }\n"
@@ -374,11 +374,20 @@ const (
 // Built defaults of types-mode decoders (CODEGEN.md §5.13; DECISIONS 386).
 const (
 	defaultStaticFormat  = "static const %s %s = [] {"
-	defaultLocalFormat   = "%s %s;"
+	defaultLocalFormat   = "%s %s%s;"
 	defaultCloseLine     = "}();"
 	defaultBuilt         = "db"
 	defaultKeptFormat    = "dk_%s"
 	makeUniqueCopyFormat = "std::make_unique<%s>(%s)"
+)
+
+// A class built without its opt_t() defaults: its default constructor kept public, its NoDefaults constructor, New and its cells (CODEGEN.md §5.14, §7.2).
+const (
+	defaultCtorFormat    = "%s() = default;"
+	noDefaultsCtorFormat = "explicit %s(%s) : %s {}"
+	noDefaultsOptFormat  = "explicit %s(%s) {}"
+	blankNewFormat       = "%s::%s<%s>()"
+	blankCellsFormat     = "%s::%s<%s>(std::make_index_sequence<%d>{})"
 )
 
 // Literal unions over a ref (CODEGEN.md §4.1, §5.8; DECISIONS 387).

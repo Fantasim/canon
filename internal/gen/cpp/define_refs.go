@@ -51,20 +51,18 @@ func (g *gen) defineGetter(sc *scope, f *ir.Field) []string {
 	return []string{fmt.Sprintf(memberFormat, g.memberType(t, f.Optional), member, g.memberInit(t, f.Optional))}
 }
 
-// defineLookup looks a define ref's keys up once read, key naming them in load errors (CODEGEN.md §5.8).
-func (g *gen) defineLookup(depth int, f *ir.Field, recv, key string) {
+// defineLookup looks a define ref's keys up once read into keys, key naming them in load errors, its values written into recv's member (CODEGEN.md §5.8).
+func (g *gen) defineLookup(depth int, f *ir.Field, recv, keys, key string) {
 	_, member, ok := g.pl.DefineValue(f)
 	if !ok {
 		return
 	}
 	d := ir.DefinesOf(g.p, ir.DefineTarget(f.Type))
-	m, err := g.member(f.Name)
-	g.fail(err)
 	if d == nil {
 		g.malformed(defineMissing, g.at)
 		return
 	}
-	keys, values := recv+m, recv+member
+	values := recv + member
 	call := func(depth int, key, name, dst string) {
 		g.c.linef(depth, defineCallFormat, g.pl.DefinesName(d), quote(ir.DefineTableName(d)), key, name, dst)
 	}
@@ -83,7 +81,7 @@ func (g *gen) defineLookup(depth int, f *ir.Field, recv, key string) {
 	default:
 		vs := fmt.Sprintf(optVarFormat, depth)
 		g.c.linef(depth, ifOpenFormat, keys)
-		g.c.linef(depth+1, emplaceFormat, vs, values)
+		g.c.linef(depth+1, emplaceFormat, vs, values, "")
 		g.c.linef(depth+1, forFormat, i, i, fmt.Sprintf(derefFormat, keys), i)
 		call(depth+depthTwo, elemKey(key, i), fmt.Sprintf(indexFormat, fmt.Sprintf(derefFormat, keys), i), vs+emplaceBackCall)
 		g.c.linef(depth+1, closeBrace)

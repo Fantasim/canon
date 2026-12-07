@@ -2,7 +2,6 @@ package cppgen
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
@@ -102,26 +101,26 @@ func (g *gen) recordValue(t ir.TypeRef, r *value.Record) string {
 		return cppInvalid
 	}
 	h := g.pl.RecordHook(rec)
-	args := make([]string, 0, len(h.Members))
-	for _, m := range h.Members {
-		i := slices.Index(rec.Fields, m.Field)
-		if i < 0 || i >= len(r.Fields) {
-			g.malformed(noHookText, rec.QName())
-			return cppInvalid
+	return g.makeCall(rec.Pkg, h.Name, g.hookArgs(h.Members, r, rec.QName()))
+}
+
+// hookArgs are a hook's arguments building constant r, each member from its field's constant; a member r holds no constant of (a stored result) is malformed IR, at what.
+func (g *gen) hookArgs(members []ir.CppHookMember, r *value.Record, what string) []string {
+	args := make([]string, 0, len(members))
+	for _, m := range members {
+		var v value.Value
+		ok := m.Field != nil
+		if ok {
+			v, ok = ir.FieldValue(r, m.Field.Name)
 		}
-		args = append(args, g.memberConst(m.Field, r.Fields[i]))
+		if !ok {
+			g.malformed(noHookText, what)
+			return nil
+		}
+		args = append(args, g.memberConst(m.Field, v))
 	}
-	return g.makeCall(rec.Pkg, h.Name, args)
+	return args
 }
 
 // memberConst is a constant as a hook argument of field f.
-func (g *gen) memberConst(f *ir.Field, v value.Value) string {
-	switch x := v.(type) {
-	case nil, *value.None:
-		return cppNullopt
-	case *value.Record:
-		return g.recordValue(f.Type, x)
-	default:
-		return g.element(f.Type, v)
-	}
-}
+func (g *gen) memberConst(f *ir.Field, v value.Value) string { return g.builtValue(f.Type, v) }

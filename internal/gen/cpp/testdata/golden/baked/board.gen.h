@@ -155,9 +155,9 @@ private:
     friend struct detail::BoardAccess;
     friend struct detail::BoardMake;
 
+    std::string title_;
     ColumnId id_{};
     bool retired_ = false;
-    std::string title_;
 };
 
 class Point {
@@ -213,7 +213,7 @@ public:
     const std::vector<StatusId>& GetNextKeys() const { return next_; }
     const Reward& GetReward() const { return reward_; }
     /// Where it sits.
-    const Point* GetAt() const { return at_ ? &*at_ : nullptr; }
+    const Point* GetAt() const { return opt.get_at(); }
     int64_t GetWeight() const { return weight_; }
 
     /// Whether nothing follows it.
@@ -240,20 +240,28 @@ private:
     friend struct detail::BoardAccess;
     friend struct detail::BoardMake;
 
-    StatusId id_{};
-    bool retired_ = false;
+    class opt_t {
+    public:
+        const ::demo::board::Point* get_at() const { return (presence[0] & 0x01u) != 0 ? &at_ : nullptr; }
+        void set_at(std::optional<::demo::board::Point> v) { if (v) { at_ = std::move(*v); presence[0] |= 0x01u; } else { at_ = ::demo::board::Point(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        ::demo::board::Point at_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string label_;
-    ColumnId column_{};
     const Column* column_ref_ = nullptr;
     std::vector<StatusId> next_;
     std::vector<const Status*> next_ref_;
     Reward reward_;
-    std::optional<Point> at_;
     int64_t weight_ = 0;
-    bool final_ = false;
     std::array<int64_t, 3> rank_{};
-    std::array<ColumnId, 3> columnFor_{};
     std::array<const Column*, 3> columnFor_ref_{};
+    StatusId id_{};
+    bool retired_ = false;
+    ColumnId column_{};
+    bool final_ = false;
+    std::array<ColumnId, 3> columnFor_{};
 };
 
 class Slot {
@@ -267,8 +275,8 @@ private:
     friend struct detail::BoardMake;
 
     std::string id_;
-    bool retired_ = false;
     int64_t n_ = 0;
+    bool retired_ = false;
 };
 
 class Shelf {
@@ -464,7 +472,7 @@ inline ::demo::board::Status BoardMake::Status(std::string label_, ::demo::board
     out.column_ = std::move(column_);
     out.next_ = std::move(next_);
     out.reward_ = std::move(reward_);
-    out.at_ = std::move(at_);
+    out.opt.set_at(std::move(at_));
     out.weight_ = std::move(weight_);
     out.final_ = std::move(final_);
     out.rank_ = std::move(rank_);

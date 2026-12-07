@@ -63,14 +63,14 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.name_ = "item_instance_id";
             r3.sql_ = SqlType::UBIGINT;
             r3.kind_ = FieldKind::scalar;
-            r3.since_ = 3;
+            r3.opt.set_since(3);
         }
         {
             auto& r3 = const_cast<Column&>(r2[0].second.columns_.At(1));
             r3.name_ = "grant_kind";
             r3.sql_ = SqlType::UTINYINT;
             r3.kind_ = FieldKind::enum8;
-            r3.values_ = Vocabulary::grant_kind;
+            r3.opt.set_values(Vocabulary::grant_kind);
         }
         {
             auto& r3 = const_cast<Column&>(r2[0].second.columns_.At(2));
@@ -89,14 +89,14 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.name_ = "via_mail";
             r3.sql_ = SqlType::UTINYINT;
             r3.kind_ = FieldKind::scalar;
-            r3.since_ = 4;
+            r3.opt.set_since(4);
         }
         {
             auto& r3 = const_cast<Column&>(r2[0].second.columns_.At(5));
             r3.name_ = "fact_id";
             r3.sql_ = SqlType::UBIGINT;
             r3.kind_ = FieldKind::scalar;
-            r3.since_ = 5;
+            r3.opt.set_since(5);
         }
         r2[0].second.ledger_.resize(9);
         {
@@ -113,9 +113,9 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::mint;
             r3.sign_ = 1;
             r3.token_ = "system_grant";
-            r3.filter_ = "COALESCE(via_mail, 0) = 0";
-            r3.amount_ = "quantity";
-            r3.item_ = "item_id";
+            r3.opt.set_filter("COALESCE(via_mail, 0) = 0");
+            r3.opt.set_amount("quantity");
+            r3.opt.set_item("item_id");
             r3.counted_ = true;
             r3.note_ = "SendSystemItem: a direct inventory grant (mail only on overflow, counted at its claim)";
         }
@@ -131,8 +131,8 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::mint;
             r3.sign_ = 1;
             r3.token_ = "mail_grant";
-            r3.amount_ = "quantity";
-            r3.item_ = "item_id";
+            r3.opt.set_amount("quantity");
+            r3.opt.set_item("item_id");
             r3.counted_ = false;
             r3.note_ = "MAIL-BORNE: lands in game.mail, not in a container, until claimed";
         }
@@ -148,9 +148,9 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::transfer;
             r3.sign_ = 1;
             r3.token_ = "mail_return";
-            r3.leg_ = Leg::in;
-            r3.amount_ = "quantity";
-            r3.item_ = "item_id";
+            r3.opt.set_leg(Leg::in);
+            r3.opt.set_amount("quantity");
+            r3.opt.set_item("item_id");
             r3.counted_ = false;
             r3.note_ = "NOT A MINT: re-posts items that already exist; the claim inflow is mail_items_claimed";
         }
@@ -166,9 +166,9 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::transfer;
             r3.sign_ = 1;
             r3.token_ = "mail_out";
-            r3.leg_ = Leg::in;
-            r3.amount_ = "quantity";
-            r3.item_ = "item_id";
+            r3.opt.set_leg(Leg::in);
+            r3.opt.set_amount("quantity");
+            r3.opt.set_item("item_id");
             r3.counted_ = false;
             r3.note_ = "NOT A MINT: the counted leg is the sender's mail_items_sent row";
         }
@@ -184,9 +184,9 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::transfer;
             r3.sign_ = 1;
             r3.token_ = "auction_return";
-            r3.leg_ = Leg::in;
-            r3.amount_ = "quantity";
-            r3.item_ = "item_id";
+            r3.opt.set_leg(Leg::in);
+            r3.opt.set_amount("quantity");
+            r3.opt.set_item("item_id");
             r3.counted_ = false;
             r3.note_ = "MAIL-BORNE, NOT A MINT: an escrow re-mailed after a restart";
         }
@@ -202,9 +202,9 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::mint;
             r3.sign_ = 1;
             r3.token_ = "perin_overflow";
-            r3.filter_ = "COALESCE(via_mail, 0) = 0";
-            r3.amount_ = "quantity";
-            r3.item_ = "item_id";
+            r3.opt.set_filter("COALESCE(via_mail, 0) = 0");
+            r3.opt.set_amount("quantity");
+            r3.opt.set_item("item_id");
             r3.counted_ = true;
             r3.note_ = "EmitPerinMinted (gold.cpp): perin minted straight into the inventory";
         }
@@ -220,9 +220,9 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::mint;
             r3.sign_ = 1;
             r3.token_ = "farm_harvest";
-            r3.filter_ = "COALESCE(via_mail, 0) = 0";
-            r3.amount_ = "quantity";
-            r3.item_ = "item_id";
+            r3.opt.set_filter("COALESCE(via_mail, 0) = 0");
+            r3.opt.set_amount("quantity");
+            r3.opt.set_item("item_id");
             r3.counted_ = true;
             r3.note_ = "FarmManager::ClaimModel: farm production granted to the inventory";
         }
@@ -238,9 +238,9 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::mint;
             r3.sign_ = 1;
             r3.token_ = "starter_item";
-            r3.filter_ = "COALESCE(via_mail, 0) = 0";
-            r3.amount_ = "quantity";
-            r3.item_ = "item_id";
+            r3.opt.set_filter("COALESCE(via_mail, 0) = 0");
+            r3.opt.set_amount("quantity");
+            r3.opt.set_item("item_id");
             r3.counted_ = true;
             r3.note_ = "CDbManager::CreatePlayer: one row per starting item, after the container saved";
         }
@@ -256,11 +256,11 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::nothing;
             r3.sign_ = 0;
             r3.token_ = "unknown_grant";
-            r3.item_ = "item_id";
+            r3.opt.set_item("item_id");
             r3.counted_ = false;
             r3.note_ = "NOT A LEDGER LEG: no caller passes GrantKind 0";
         }
-        r2[0].second.ledgerKinds_ = "grant_kind";
+        r2[0].second.opt.set_ledgerKinds("grant_kind");
         r2[1].first = EventType::item_consumed;
         r2[1].second.description_ = "An item consumed (used up) by a player; READONLY, item_removed(Consumed) replaces it";
         r2[1].second.version_ = 3;
@@ -274,7 +274,7 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.name_ = "item_instance_id";
             r3.sql_ = SqlType::UBIGINT;
             r3.kind_ = FieldKind::scalar;
-            r3.since_ = 3;
+            r3.opt.set_since(3);
         }
         {
             auto& r3 = const_cast<Column&>(r2[1].second.columns_.At(1));
@@ -290,9 +290,9 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::sink;
             r3.sign_ = -1;
             r3.token_ = "consume";
-            r3.item_ = "item_id";
+            r3.opt.set_item("item_id");
             r3.counted_ = false;
-            r3.dedupOf_ = "consume";
+            r3.opt.set_dedupOf("consume");
             r3.note_ = "no quantity column; item_removed(Consumed) is the quantity-bearing sink";
         }
         r2[2].first = EventType::penya_drops;
@@ -323,7 +323,7 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::mint;
             r3.sign_ = 1;
             r3.token_ = "mob_drop";
-            r3.amount_ = "amount";
+            r3.opt.set_amount("amount");
             r3.counted_ = true;
             r3.note_ = "CMover::PickupGoldCore on the kill's auto-loot (GameEventGeneral::OnPenyasDropped)";
         }
@@ -367,10 +367,10 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::transfer;
             r3.sign_ = -1;
             r3.token_ = "trade";
-            r3.leg_ = Leg::out;
-            r3.amount_ = "amount";
-            r3.player_ = "giver_player_id";
-            r3.counterparty_ = "receiver_player_id";
+            r3.opt.set_leg(Leg::out);
+            r3.opt.set_amount("amount");
+            r3.opt.set_player("giver_player_id");
+            r3.opt.set_counterparty("receiver_player_id");
             r3.counted_ = true;
             r3.note_ = "GameEventGeneral::OnTradeGold from CVTInfo::TradeLastConfirm: one row per giver leg";
         }
@@ -381,10 +381,10 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::transfer;
             r3.sign_ = 1;
             r3.token_ = "trade";
-            r3.leg_ = Leg::in;
-            r3.amount_ = "amount";
-            r3.player_ = "receiver_player_id";
-            r3.counterparty_ = "giver_player_id";
+            r3.opt.set_leg(Leg::in);
+            r3.opt.set_amount("amount");
+            r3.opt.set_player("receiver_player_id");
+            r3.opt.set_counterparty("giver_player_id");
             r3.counted_ = true;
             r3.note_ = "the receiving half of the same row";
         }
@@ -401,7 +401,7 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.name_ = "kind";
             r3.sql_ = SqlType::UTINYINT;
             r3.kind_ = FieldKind::enum8;
-            r3.values_ = Vocabulary::lifecycle_kind;
+            r3.opt.set_values(Vocabulary::lifecycle_kind);
         }
         r2[4].second.ledger_.resize(0);
         r2[5].first = EventType::farm_events;
@@ -417,7 +417,7 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.name_ = "kind";
             r3.sql_ = SqlType::UTINYINT;
             r3.kind_ = FieldKind::enum8;
-            r3.values_ = Vocabulary::farm_event_kind;
+            r3.opt.set_values(Vocabulary::farm_event_kind);
         }
         {
             auto& r3 = const_cast<Column&>(r2[5].second.columns_.At(1));
@@ -448,14 +448,14 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.name_ = "cost";
             r3.sql_ = SqlType::BIGINT;
             r3.kind_ = FieldKind::scalar;
-            r3.retiredIn_ = 2;
+            r3.opt.set_retiredIn(2);
         }
         {
             auto& r3 = const_cast<Column&>(r2[5].second.columns_.At(6));
             r3.name_ = "fact_id";
             r3.sql_ = SqlType::UBIGINT;
             r3.kind_ = FieldKind::scalar;
-            r3.since_ = 2;
+            r3.opt.set_since(2);
         }
         r2[5].second.ledger_.resize(1);
         {
@@ -472,11 +472,11 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::sink;
             r3.sign_ = -1;
             r3.token_ = "farm";
-            r3.filter_ = "cost <> 0";
-            r3.amount_ = "cost";
+            r3.opt.set_filter("cost <> 0");
+            r3.opt.set_amount("cost");
             r3.counted_ = false;
-            r3.dedupOf_ = "farm";
-            r3.untilVersion_ = 1;
+            r3.opt.set_dedupOf("farm");
+            r3.opt.set_untilVersion(1);
             r3.note_ = "MIRROR, never summed: the requested price; gold_changes(Farm) is the reconciling leg";
         }
         r2[6].first = EventType::sovereign_events;
@@ -492,28 +492,28 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.name_ = "kind";
             r3.sql_ = SqlType::UTINYINT;
             r3.kind_ = FieldKind::enum8;
-            r3.values_ = Vocabulary::sovereign_event_kind;
+            r3.opt.set_values(Vocabulary::sovereign_event_kind);
         }
         {
             auto& r3 = const_cast<Column&>(r2[6].second.columns_.At(1));
             r3.name_ = "role";
             r3.sql_ = SqlType::UTINYINT;
             r3.kind_ = FieldKind::enum8;
-            r3.values_ = Vocabulary::sovereign_role;
+            r3.opt.set_values(Vocabulary::sovereign_role);
         }
         {
             auto& r3 = const_cast<Column&>(r2[6].second.columns_.At(2));
             r3.name_ = "doctrine";
             r3.sql_ = SqlType::UTINYINT;
             r3.kind_ = FieldKind::enum8;
-            r3.values_ = Vocabulary::sovereign_doctrine;
+            r3.opt.set_values(Vocabulary::sovereign_doctrine);
         }
         {
             auto& r3 = const_cast<Column&>(r2[6].second.columns_.At(3));
             r3.name_ = "power";
             r3.sql_ = SqlType::UTINYINT;
             r3.kind_ = FieldKind::enum8;
-            r3.values_ = Vocabulary::sovereign_power;
+            r3.opt.set_values(Vocabulary::sovereign_power);
         }
         {
             auto& r3 = const_cast<Column&>(r2[6].second.columns_.At(4));
@@ -558,10 +558,10 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::mint;
             r3.sign_ = 1;
             r3.token_ = "sovereign_reward";
-            r3.filter_ = "gold <> 0";
-            r3.amount_ = "gold";
+            r3.opt.set_filter("gold <> 0");
+            r3.opt.set_amount("gold");
             r3.counted_ = false;
-            r3.dedupOf_ = "mail_claim";
+            r3.opt.set_dedupOf("mail_claim");
             r3.note_ = "MIRROR, never summed: the reward is mailed; the penya enters at gold_changes(MailClaim)";
         }
         {
@@ -571,11 +571,11 @@ TelemetryAccess::Data TelemetryAccess::Build() {
             r3.bucket_ = Bucket::nothing;
             r3.sign_ = 0;
             r3.token_ = "sovereign";
-            r3.filter_ = "gold = 0";
+            r3.opt.set_filter("gold = 0");
             r3.counted_ = false;
             r3.note_ = "NOT A LEDGER LEG: role assignments, the doctrine choice and power triggers move nothing";
         }
-        r2[6].second.ledgerKinds_ = "kind";
+        r2[6].second.opt.set_ledgerKinds("kind");
         d.events = canon::FlatMap<EventType, Event>::FromEntries(std::move(r2));
     }
     {

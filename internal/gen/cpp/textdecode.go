@@ -36,7 +36,8 @@ func (g *gen) textHelpers() {
 // textDecoders define Decode<Fn>File: the parse, with the file's name on every error, then detail's reader.
 func (g *gen) textDecoders() {
 	for _, fn := range g.pl.TextDecoders() {
-		g.c.printf(textDecodeText, g.storage(ir.TextResult(fn)), g.pl.TextDecoder(fn), quote(g.pl.TextFile(fn)))
+		t := ir.TextResult(fn)
+		g.c.printf(textDecodeText, g.storage(t), g.pl.TextDecoder(fn), quote(g.pl.TextFile(fn)), g.blankExpr(g.storage(t), t.Named))
 	}
 }
 

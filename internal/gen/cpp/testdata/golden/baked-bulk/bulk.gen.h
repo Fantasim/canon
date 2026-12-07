@@ -216,14 +216,14 @@ public:
     int64_t GetCode() const { return code_; }
     const std::vector<std::string>& GetTags() const { return tags_; }
     Tier GetTier() const { return tier_; }
-    const std::string* GetNote() const { return note_ ? &*note_ : nullptr; }
+    const std::string* GetNote() const { return opt.get_note(); }
     const Item& GetNext() const { return *next_ref_; }
     ItemId GetNextKey() const { return next_; }
     const Prize& GetPrize() const { return prize_; }
     double GetRatio() const { return ratio_; }
     float GetWeight() const { return weight_; }
     int64_t GetBig() const { return big_; }
-    std::optional<std::chrono::milliseconds> GetWait() const { return wait_; }
+    std::optional<std::chrono::milliseconds> GetWait() const { return opt.get_wait(); }
     const std::vector<std::optional<std::string>>& GetOpts() const { return opts_; }
 
     int64_t Twice() const { return twice_; }
@@ -238,23 +238,33 @@ private:
     friend struct detail::BulkAccess;
     friend struct detail::BulkMake;
 
-    ItemId id_{};
-    bool retired_ = false;
+    class opt_t {
+    public:
+        const std::string* get_note() const { return (presence[0] & 0x01u) != 0 ? &note_ : nullptr; }
+        void set_note(std::optional<std::string> v) { if (v) { note_ = std::move(*v); presence[0] |= 0x01u; } else { note_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        std::optional<std::chrono::milliseconds> get_wait() const { return (presence[0] & 0x02u) != 0 ? std::optional<std::chrono::milliseconds>(wait_) : std::nullopt; }
+        void set_wait(std::optional<std::chrono::milliseconds> v) { if (v) { wait_ = *v; presence[0] |= 0x02u; } else { wait_ = std::chrono::milliseconds{}; presence[0] &= static_cast<unsigned char>(~0x02u); } }
+    private:
+        std::string note_;
+        std::chrono::milliseconds wait_{0};
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string name_;
     int64_t code_ = 0;
     std::vector<std::string> tags_;
-    Tier tier_{};
-    std::optional<std::string> note_;
-    ItemId next_{};
     const Item* next_ref_ = nullptr;
     Prize prize_;
     double ratio_ = 0.0;
-    float weight_ = 0.0f;
     int64_t big_ = 0;
-    std::optional<std::chrono::milliseconds> wait_;
     std::vector<std::optional<std::string>> opts_;
     int64_t twice_ = 0;
     std::array<int64_t, 8> bonus_{};
+    float weight_ = 0.0f;
+    ItemId id_{};
+    bool retired_ = false;
+    Tier tier_{};
+    ItemId next_{};
 };
 
 class Crew {
@@ -368,13 +378,13 @@ inline ::demo::bulk::Item BulkMake::Item(std::string name_, int64_t code_, std::
     out.code_ = std::move(code_);
     out.tags_ = std::move(tags_);
     out.tier_ = std::move(tier_);
-    out.note_ = std::move(note_);
+    out.opt.set_note(std::move(note_));
     out.next_ = std::move(next_);
     out.prize_ = std::move(prize_);
     out.ratio_ = std::move(ratio_);
     out.weight_ = std::move(weight_);
     out.big_ = std::move(big_);
-    out.wait_ = std::move(wait_);
+    out.opt.set_wait(std::move(wait_));
     out.opts_ = std::move(opts_);
     out.twice_ = std::move(twice_);
     out.bonus_ = std::move(bonus_);

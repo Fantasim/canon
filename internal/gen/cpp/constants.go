@@ -74,8 +74,6 @@ const (
 const (
 	cppBool           = "bool"
 	cppInt64          = "int64_t"
-	cppUint8          = "uint8_t"
-	cppUint16         = "uint16_t"
 	cppUint32         = "uint32_t"
 	cppFloat          = "float"
 	cppDouble         = "double"
@@ -188,7 +186,7 @@ const (
 	requiredOpenFormat      = "if (const nlohmann::json* %s = dec.Required(%s, %s)) {"
 	optionalOpenFormat      = "if (const nlohmann::json* %s = dec.Optional(%s, %s)) {"
 	markerOpenFormat        = "if (const nlohmann::json* %s = dec.Optional(%s, %s); %s != nullptr && !(%s)) {"
-	emplaceFormat           = "auto& %s = %s.emplace();"
+	emplaceFormat           = "auto& %s = %s.emplace(%s);"
 	pushFormat              = "dec.Push(%s);"
 	popLine                 = "dec.Pop();"
 	decCallFormat           = "dec.%s(%s, %s, %s%s);"
@@ -227,7 +225,7 @@ const (
 	ifTagFormat             = "if (tag == %s) {"
 	elseIfTagFormat         = "} else if (tag == %s) {"
 	emplaceIndexFormat      = "out." + ir.CppVariantMember + ".emplace<%d>();"
-	emplaceDecodeFormat     = "" + ir.CppDecode + "(v, dec, out." + ir.CppVariantMember + ".emplace<%d>());"
+	emplaceDecodeFormat     = "" + ir.CppDecode + "(v, dec, out." + ir.CppVariantMember + ".emplace<%d>(%s));"
 	markerIntFormat         = "%s->is_number_integer() && %s->get<int64_t>() == %s"
 	markerNumberFormat      = "%s->is_number() && %s->get<double>() == %s"
 	markerStringFormat      = "%s->is_string() && %s->get_ref<const std::string&>() == %s"
@@ -399,7 +397,7 @@ const (
 	docRetiredLine     = "/// Retired."
 	uniquePtrFormat    = "std::unique_ptr<%s>"
 	returnGetFormat    = "return %s.get();"
-	boxFormat          = "auto& %s = *(%s = std::make_unique<%s>());"
+	boxFormat          = "auto& %s = *(%s = std::make_unique<%s>(%s));"
 	pairFields         = 2
 	slotLetter         = "i"
 	slotVar            = "s"
@@ -478,4 +476,19 @@ const (
 	altSep       = "|"
 	optionalMark = "?"
 	regexpMeta   = `\.+*?()[]{}|^$`
+)
+
+// A class's opt_t: its presence bits, its setters' values, and the alignments its members are ordered by, a reference 64-bit ABI's (CODEGEN.md §7.2; DECISIONS 623).
+const (
+	presenceFormat                 = "unsigned char %s[%d] = {%s};"
+	bitMaskFormat                  = "0x%02xu"
+	initValueFormat                = " = %s"
+	optValue, optMoved             = "*v", "std::move(*v)"
+	valueInitFormat                = "%s{}"
+	ctorInitFormat                 = "%s()"
+	constPtrCastFormat             = "const_cast<%s*>(%s)"
+	fromRowsCallFormat             = "%s::FromRows(%s{%s}, {%s})"
+	bitsPerByte                    = 8
+	alignByte, alignTwo, alignFour = 1, 2, 4
+	alignWord                      = 8 // a pointer's: a String's, a container's, a Duration's
 )

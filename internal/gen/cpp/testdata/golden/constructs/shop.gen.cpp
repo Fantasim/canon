@@ -85,20 +85,26 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Item& out) {
     dec.Enum(v, "tone", &ToneFromWire, out.tone_);
     dec.Enum(v, "element", &ElementFromCode, out.element_);
     dec.Duration(v, "delaySec", 1000, out.delay_);
+    std::optional<std::string> note_;
     if (const nlohmann::json* x1 = dec.Optional(v, "note"); x1 != nullptr && !(x1->is_string() && x1->get_ref<const std::string&>() == "")) {
-        auto& o1 = out.note_.emplace();
+        auto& o1 = note_.emplace();
         dec.AsString((*x1), "note", o1);
     }
+    out.opt.set_note(std::move(note_));
+    std::optional<int64_t> bonus_;
     if (const nlohmann::json* x1 = dec.Optional(v, "bonus")) {
-        auto& o1 = out.bonus_.emplace();
+        auto& o1 = bonus_.emplace();
         dec.AsInt((*x1), "bonus", o1);
     }
+    out.opt.set_bonus(std::move(bonus_));
+    std::optional<::demo::shop::Point> origin_;
     if (const nlohmann::json* x1 = dec.Optional(v, "origin")) {
-        auto& o1 = out.origin_.emplace();
+        auto& o1 = origin_.emplace();
         dec.Push("origin");
         Decode((*x1), dec, o1);
         dec.Pop();
     }
+    out.opt.set_origin(std::move(origin_));
     if (const nlohmann::json* x1 = dec.Required(v, "tags")) {
         if (!(*x1).is_array()) {
             dec.Fail("tags", "expected an array");
@@ -129,10 +135,12 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Item& out) {
         Decode((*x1), dec, out.reward_);
         dec.Pop();
     }
+    std::optional<std::string> shelf_;
     if (const nlohmann::json* x1 = dec.Optional(v, "shelf")) {
-        auto& o1 = out.shelf_.emplace();
+        auto& o1 = shelf_.emplace();
         dec.AsString((*x1), "shelf", o1);
     }
+    out.opt.set_shelf(std::move(shelf_));
     if (const nlohmann::json* p0 = canon::json::detail::Step(v, dec, "legacy")) {
         dec.Push("legacy");
         canon::json::detail::Keys((*p0), dec, {"max"});
@@ -142,10 +150,12 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Item& out) {
         dec.Fail("legacy.max", "missing");
     }
     dec.Bool(v, "$heavy", out.heavy_);
+    std::optional<std::string> nick_;
     if (const nlohmann::json* x1 = dec.Optional(v, "$nick")) {
-        auto& o1 = out.nick_.emplace();
+        auto& o1 = nick_.emplace();
         dec.AsString((*x1), "$nick", o1);
     }
+    out.opt.set_nick(std::move(nick_));
     if (const nlohmann::json* f0 = dec.Object(v, "$rank")) {
         dec.Push("$rank");
         constexpr const char* w0[] = {"warning", "info", "series-1", "legacy"};
@@ -180,8 +190,9 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Item& out) {
     if (const nlohmann::json* x1 = dec.Required(v, "$best")) {
         dec.AsString((*x1), "$best", out.best_);
     }
+    std::optional<std::vector<std::string>> related_;
     if (const nlohmann::json* x1 = dec.Optional(v, "$related")) {
-        auto& o1 = out.related_.emplace();
+        auto& o1 = related_.emplace();
         if (!(*x1).is_array()) {
             dec.Fail("$related", "expected an array");
         } else {
@@ -193,6 +204,7 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Item& out) {
             }
         }
     }
+    out.opt.set_related(std::move(related_));
     if (const nlohmann::json* f0 = dec.Object(v, "$pairFor")) {
         dec.Push("$pairFor");
         constexpr const char* w0[] = {"warning", "info", "series-1", "legacy"};
@@ -254,10 +266,12 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Shelf& out) {
             }
         }
     }
+    std::optional<std::string> next_;
     if (const nlohmann::json* x1 = dec.Optional(v, "next")) {
-        auto& o1 = out.next_.emplace();
+        auto& o1 = next_.emplace();
         dec.AsString((*x1), "next", o1);
     }
+    out.opt.set_next(std::move(next_));
     dec.Int(v, "delete", out.delete_);
     dec.Int(v, "i", out.i_);
     {
@@ -317,10 +331,12 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Config& out) {
             }
         }
     }
+    std::optional<double> scale_;
     if (const nlohmann::json* x1 = dec.Optional(v, "scale")) {
-        auto& o1 = out.scale_.emplace();
+        auto& o1 = scale_.emplace();
         dec.AsFloat((*x1), "scale", o1);
     }
+    out.opt.set_scale(std::move(scale_));
     if (const nlohmann::json* x1 = dec.Required(v, "tree")) {
         dec.Push("tree");
         Decode((*x1), dec, out.tree_);
@@ -341,8 +357,9 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Config& out) {
             }
         }
     }
+    std::optional<std::vector<std::string>> alts_;
     if (const nlohmann::json* x1 = dec.Optional(v, "alts")) {
-        auto& o1 = out.alts_.emplace();
+        auto& o1 = alts_.emplace();
         if (!(*x1).is_array()) {
             dec.Fail("alts", "expected an array");
         } else {
@@ -354,6 +371,7 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Config& out) {
             }
         }
     }
+    out.opt.set_alts(std::move(alts_));
     return dec.Ok();
 }
 
@@ -379,16 +397,20 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Node& out) {
             }
         }
     }
+    std::optional<std::string> hot_;
     if (const nlohmann::json* x1 = dec.Optional(v, "hot")) {
-        auto& o1 = out.hot_.emplace();
+        auto& o1 = hot_.emplace();
         dec.AsString((*x1), "hot", o1);
     }
+    out.opt.set_hot(std::move(hot_));
+    std::optional<::demo::shop::Badge> badge_;
     if (const nlohmann::json* x1 = dec.Optional(v, "badge")) {
-        auto& o1 = out.badge_.emplace();
+        auto& o1 = badge_.emplace();
         dec.Push("badge");
         Decode((*x1), dec, o1);
         dec.Pop();
     }
+    out.opt.set_badge(std::move(badge_));
     return dec.Ok();
 }
 
@@ -528,11 +550,11 @@ struct ShopAccess {
 
     static bool Resolve(Item& x, const ShopSnapshot& ctx, canon::json::Decoder& dec) {
         if ((x.best_ref_ = ctx.items_.rows_.Find(x.best_)) == nullptr) return dec.Fail("$best", "no entry " + std::string(x.best_)), false;
-        if (x.related_) {
+        if (x.opt.get_related()) {
             auto& refs = x.related_ref_.emplace();
-            for (size_t i = 0; i < (*x.related_).size(); ++i) {
-                const auto* e = ctx.items_.rows_.Find((*x.related_)[i]);
-                if (e == nullptr) return dec.Fail("$related[" + std::to_string(i) + "]", "no entry " + std::string((*x.related_)[i])), false;
+            for (size_t i = 0; i < (*x.opt.get_related()).size(); ++i) {
+                const auto* e = ctx.items_.rows_.Find((*x.opt.get_related())[i]);
+                if (e == nullptr) return dec.Fail("$related[" + std::to_string(i) + "]", "no entry " + std::string((*x.opt.get_related())[i])), false;
                 refs.push_back(e);
             }
         }
@@ -552,7 +574,7 @@ struct ShopAccess {
     }
 
     static bool Resolve(Shelf& x, const Shelves& ctx, canon::json::Decoder& dec) {
-        if (x.next_ && (x.next_ref_ = ctx.rows_.Find(*x.next_)) == nullptr) return dec.Fail("next", "no entry " + std::string(*x.next_)), false;
+        if (x.opt.get_next() && (x.next_ref_ = ctx.rows_.Find(*x.opt.get_next())) == nullptr) return dec.Fail("next", "no entry " + std::string(*x.opt.get_next())), false;
         return true;
     }
 
@@ -567,7 +589,7 @@ struct ShopAccess {
     }
 
     static bool Resolve(Node& x, const ShopSnapshot& ctx, canon::json::Decoder& dec) {
-        if (x.hot_ && (x.hot_ref_ = ctx.items_.rows_.Find(*x.hot_)) == nullptr) return dec.Fail("hot", "no entry " + std::string(*x.hot_)), false;
+        if (x.opt.get_hot() && (x.hot_ref_ = ctx.items_.rows_.Find(*x.opt.get_hot())) == nullptr) return dec.Fail("hot", "no entry " + std::string(*x.opt.get_hot())), false;
         if (x.next_) {
             dec.Push("next");
             if (!Resolve((*x.next_), ctx, dec)) return false;
@@ -578,9 +600,9 @@ struct ShopAccess {
             if (!Resolve(x.kids_[i2], ctx, dec)) return false;
             dec.Pop();
         }
-        if (x.badge_) {
+        if (const_cast<::demo::shop::Badge*>(x.opt.get_badge())) {
             dec.Push("badge");
-            if (!Resolve((*x.badge_), ctx, dec)) return false;
+            if (!Resolve((*const_cast<::demo::shop::Badge*>(x.opt.get_badge())), ctx, dec)) return false;
             dec.Pop();
         }
         return true;
@@ -593,11 +615,11 @@ struct ShopAccess {
             if (e == nullptr) return dec.Fail("picks[" + std::to_string(i) + "]", "no entry " + std::string(x.picks_[i])), false;
             x.picks_ref_.push_back(e);
         }
-        if (x.alts_) {
+        if (x.opt.get_alts()) {
             auto& refs = x.alts_ref_.emplace();
-            for (size_t i = 0; i < (*x.alts_).size(); ++i) {
-                const auto* e = ctx.items_.rows_.Find((*x.alts_)[i]);
-                if (e == nullptr) return dec.Fail("alts[" + std::to_string(i) + "]", "no entry " + std::string((*x.alts_)[i])), false;
+            for (size_t i = 0; i < (*x.opt.get_alts()).size(); ++i) {
+                const auto* e = ctx.items_.rows_.Find((*x.opt.get_alts())[i]);
+                if (e == nullptr) return dec.Fail("alts[" + std::to_string(i) + "]", "no entry " + std::string((*x.opt.get_alts())[i])), false;
                 refs.push_back(e);
             }
         }

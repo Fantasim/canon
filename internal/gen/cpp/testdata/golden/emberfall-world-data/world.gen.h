@@ -84,12 +84,10 @@ private:
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Zone&);
 
     std::string id_;
-    bool retired_ = false;
     ::game::core::LevelRange levels_;
     std::vector<::game::core::LevelRange> trail_;
     canon::FlatMap<std::string, ::game::core::LevelRange> byName_;
     ::game::core::Reward reward_;
-    ::game::tone::Tone tone_{};
     ::game::core::Param param_;
     canon::KeyedList<std::string, MarkerRow> markers_;
     std::vector<::game::core::StatBonus> bonuses_;
@@ -97,6 +95,8 @@ private:
     ::game::core::Bell bell_;
     ::game::core::Gear gear_;
     ::game::core::LevelRange band_;
+    bool retired_ = false;
+    ::game::tone::Tone tone_{};
 };
 
 class LevelRangeRow : public ::game::core::LevelRange {

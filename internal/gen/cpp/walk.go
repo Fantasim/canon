@@ -126,7 +126,7 @@ func (g *gen) resolveBody(c class, snapshot bool) {
 		if f.Inline {
 			key = ""
 		}
-		g.walkValue(depthTwo, f.Type, f.Optional, xPrefix+m, key)
+		g.walkValue(depthTwo, f.Type, f.Optional, g.walkRead(f.Name, m, f.Type, g.optField(f)), key)
 	}
 }
 
@@ -139,7 +139,7 @@ func (g *gen) walkResult(c class, fn *ir.ExportFn) {
 	m, err := g.member(fn.Name)
 	g.fail(err)
 	if fn.Kind != ir.FnLookup {
-		g.walkValue(depthTwo, t, optional, xPrefix+m, quote(dollar+fn.Name))
+		g.walkValue(depthTwo, t, optional, g.walkRead(fn.Name, m, t, optFn(fn)), quote(dollar+fn.Name))
 		return
 	}
 	doms := g.domains(fn)
@@ -173,7 +173,7 @@ func wireName(f *ir.Field) string {
 
 // resolveSlot points a slot at its entries, a list's one by one, through a present optional.
 func (g *gen) resolveSlot(r resolved, find string) {
-	key, ref, depth, wire := xPrefix+r.member, xPrefix+r.ref, depthTwo, quote(r.wire)
+	key, ref, depth, wire := xPrefix+r.read, xPrefix+r.ref, depthTwo, quote(r.wire)
 	if r.cells > 0 {
 		quoted := make([]string, len(r.paths))
 		for i, p := range r.paths {
@@ -187,7 +187,7 @@ func (g *gen) resolveSlot(r resolved, find string) {
 	switch {
 	case r.list && r.optional:
 		g.c.linef(depth, ifOpenFormat, key)
-		g.c.linef(depth+1, emplaceFormat, refsVar, ref)
+		g.c.linef(depth+1, emplaceFormat, refsVar, ref, "")
 		g.resolveList(depth+1, fmt.Sprintf(derefFormat, key), refsVar, find, r)
 		g.c.linef(depth, closeBrace)
 	case r.list:

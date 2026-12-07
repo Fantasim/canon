@@ -1,0 +1,12 @@
+/// A foreign package whose record holds optionals another package fills through its hook: DECISIONS 623 (D-OPTSTORE).
+package f
+
+/// A spot.
+record Spot {
+  /// Its x.
+  sx: Int
+  /// Its tag, maybe, "t" by default.
+  tag: String? = "t"
+}
+
+emit cpp { out: "@out/cpp/f", namespace: "os::f", mode: baked }

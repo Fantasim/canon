@@ -53,8 +53,8 @@ public:
     const ::demo::base::Pt& GetAt() const { return at_; }
     const std::vector<::demo::base::Pt>& GetTrail() const { return trail_; }
     const ::demo::base::Paint& GetPaint() const { return paint_; }
-    const ::demo::base::Pt* GetAlt() const { return alt_ ? &*alt_ : nullptr; }
-    const ::demo::base::Shade* GetShade() const { return shade_ ? &*shade_ : nullptr; }
+    const ::demo::base::Pt* GetAlt() const { return opt.get_alt(); }
+    const ::demo::base::Shade* GetShade() const { return opt.get_shade(); }
 
     int64_t Hue(::demo::base::Color c) const {
         const size_t i0 = static_cast<size_t>(c);
@@ -67,14 +67,24 @@ private:
     friend struct detail::AppMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Order&);
 
+    class opt_t {
+    public:
+        const ::demo::base::Pt* get_alt() const { return (presence[0] & 0x01u) != 0 ? &alt_ : nullptr; }
+        void set_alt(std::optional<::demo::base::Pt> v) { if (v) { alt_ = std::move(*v); presence[0] |= 0x01u; } else { alt_ = ::demo::base::Pt(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        const ::demo::base::Shade* get_shade() const { return (presence[0] & 0x02u) != 0 ? &shade_ : nullptr; }
+        void set_shade(std::optional<::demo::base::Shade> v) { if (v) { shade_ = std::move(*v); presence[0] |= 0x02u; } else { shade_ = ::demo::base::Shade(); presence[0] &= static_cast<unsigned char>(~0x02u); } }
+    private:
+        ::demo::base::Shade shade_;
+        ::demo::base::Pt alt_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string id_;
-    ::demo::base::Color color_{};
-    ::demo::base::Pt at_;
     std::vector<::demo::base::Pt> trail_;
-    ::demo::base::Paint paint_;
-    std::optional<::demo::base::Pt> alt_;
-    std::optional<::demo::base::Shade> shade_;
     std::array<int64_t, 3> hue_{};
+    ::demo::base::Pt at_;
+    ::demo::base::Color color_{};
+    ::demo::base::Paint paint_;
 };
 
 namespace detail {
@@ -92,8 +102,8 @@ struct AppMake {
         out.at_ = std::move(at_);
         out.trail_ = std::move(trail_);
         out.paint_ = std::move(paint_);
-        out.alt_ = std::move(alt_);
-        out.shade_ = std::move(shade_);
+        out.opt.set_alt(std::move(alt_));
+        out.opt.set_shade(std::move(shade_));
         out.hue_ = std::move(hue_);
         return out;
     }

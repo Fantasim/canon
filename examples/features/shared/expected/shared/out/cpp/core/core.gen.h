@@ -122,9 +122,9 @@ private:
     friend struct detail::CoreAccess;
     friend struct detail::CoreMake;
 
+    std::string label_;
     StatusId id_{};
     bool retired_ = false;
-    std::string label_;
 };
 
 /// A band of levels.
@@ -147,9 +147,9 @@ private:
 
     int64_t min_ = 0;
     int64_t max_ = 0;
-    StatusId status_{};
     const Status* status_ref_ = nullptr;
     int64_t width_ = 0;
+    StatusId status_{};
 };
 
 /// Some coins.
@@ -204,8 +204,8 @@ private:
     friend struct detail::CoreAccess;
     friend struct detail::CoreMake;
 
-    Aim aim_{};
     Bonus bonus_;
+    Aim aim_{};
 };
 
 /// A marker on a map.
@@ -221,8 +221,8 @@ private:
     friend struct detail::CoreMake;
 
     std::string id_;
-    bool retired_ = false;
     std::string code_;
+    bool retired_ = false;
 };
 
 /// A shelf of markers: a table the core's own record holds.

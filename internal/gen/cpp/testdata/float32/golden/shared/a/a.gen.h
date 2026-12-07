@@ -134,37 +134,47 @@ public:
     /// A scale.
     float GetScale() const { return scale_; }
     /// An optional reading.
-    std::optional<float> GetReading() const { return reading_; }
+    std::optional<float> GetReading() const { return opt.get_reading(); }
     /// An optional Float.
-    std::optional<double> GetWide() const { return wide_; }
+    std::optional<double> GetWide() const { return opt.get_wide(); }
 
     /// The level times k, in binary32.
     float Scaled(float k) const { return detail::Gauge_scaled(level_, scale_, k); }
 
     /// A ?? whose literal fallback is a Float32.
-    float OrHalf(float k) const { return detail::Gauge_orHalf([&]() -> std::optional<float> { const auto& s0 = reading_; if (!s0) return std::nullopt; return (*s0); }(), k); }
+    float OrHalf(float k) const { return detail::Gauge_orHalf([&]() -> std::optional<float> { const auto& s0 = opt.get_reading(); if (!s0) return std::nullopt; return (*s0); }(), k); }
 
     /// A ?? joined at Float: the read's value widens.
-    double OrWide(double f) const { return detail::Gauge_orWide([&]() -> std::optional<float> { const auto& s0 = reading_; if (!s0) return std::nullopt; return (*s0); }(), f); }
+    double OrWide(double f) const { return detail::Gauge_orWide([&]() -> std::optional<float> { const auto& s0 = opt.get_reading(); if (!s0) return std::nullopt; return (*s0); }(), f); }
 
     /// A ?? at a Float32 position: the Float read's value rounds.
-    float OrRound(float k) const { return detail::Gauge_orRound([&]() -> std::optional<double> { const auto& s0 = wide_; if (!s0) return std::nullopt; return (*s0); }(), k); }
+    float OrRound(float k) const { return detail::Gauge_orRound([&]() -> std::optional<double> { const auto& s0 = opt.get_wide(); if (!s0) return std::nullopt; return (*s0); }(), k); }
 
     /// A ?? of two Float32s.
-    float OrSame(float k) const { return detail::Gauge_orSame(level_, [&]() -> std::optional<float> { const auto& s0 = reading_; if (!s0) return std::nullopt; return (*s0); }(), k); }
+    float OrSame(float k) const { return detail::Gauge_orSame(level_, [&]() -> std::optional<float> { const auto& s0 = opt.get_reading(); if (!s0) return std::nullopt; return (*s0); }(), k); }
 
     /// A ?? operand checked against a refined parameter, then a second argument that fails for a large y.
-    float ByCoalesce(float y) const { return detail::Gauge_byCoalesce([&]() -> std::optional<float> { const auto& s0 = reading_; if (!s0) return std::nullopt; return (*s0); }(), y); }
+    float ByCoalesce(float y) const { return detail::Gauge_byCoalesce([&]() -> std::optional<float> { const auto& s0 = opt.get_reading(); if (!s0) return std::nullopt; return (*s0); }(), y); }
 
 private:
     friend struct detail::AAccess;
     friend struct detail::AMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Gauge&);
 
+    class opt_t {
+    public:
+        std::optional<float> get_reading() const { return (presence[0] & 0x01u) != 0 ? std::optional<float>(reading_) : std::nullopt; }
+        void set_reading(std::optional<float> v) { if (v) { reading_ = *v; presence[0] |= 0x01u; } else { reading_ = float{}; presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        std::optional<double> get_wide() const { return (presence[0] & 0x02u) != 0 ? std::optional<double>(wide_) : std::nullopt; }
+        void set_wide(std::optional<double> v) { if (v) { wide_ = *v; presence[0] |= 0x02u; } else { wide_ = double{}; presence[0] &= static_cast<unsigned char>(~0x02u); } }
+    private:
+        double wide_ = 0.0;
+        float reading_ = 0.0f;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     float level_ = 0.0f;
     float scale_ = 0.0f;
-    std::optional<float> reading_;
-    std::optional<double> wide_;
 };
 
 namespace detail {
@@ -173,8 +183,8 @@ struct AMake {
         ::f32::a::Gauge out;
         out.level_ = std::move(level_);
         out.scale_ = std::move(scale_);
-        out.reading_ = std::move(reading_);
-        out.wide_ = std::move(wide_);
+        out.opt.set_reading(std::move(reading_));
+        out.opt.set_wide(std::move(wide_));
         return out;
     }
 };

@@ -32,7 +32,7 @@ func (g *gen) decodeMap(depth int, src, key string, l leaf) {
 	d, body := depth, depth+depthTwo
 	g.c.textf(depth, mapOpenText, key, d, src, ks, vs)
 	g.c.linef(body, localFormat, ks, fmt.Sprintf(mapKeyLocal, d), g.elemInit(kt))
-	g.c.linef(body, localFormat, vs, fmt.Sprintf(mapValueLocal, d), g.elemInit(vt))
+	g.c.linef(body, localFormat, vs, fmt.Sprintf(mapValueLocal, d), g.blankInit(vs, vt.Named, g.elemInit(vt)))
 	g.mapKey(body, d, kt)
 	if nullRefused(vt) {
 		g.c.linef(body, nullElemFormat, fmt.Sprintf(mapValueExpr, d), fmt.Sprintf(mapKeyExpr, d))

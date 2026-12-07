@@ -1,0 +1,22 @@
+/// A default holding its own type, whose writers construct without opt_t() (DECISIONS 623).
+package n
+
+/// A node.
+record N {
+  /// Its number.
+  nid: Int
+  /// Children, one by default.
+  kids: [N]? = [{ nid: 1, kids: none }]
+}
+
+/// A value.
+let root: N = { nid: 0 }
+
+/// Nodes, whose rows a data loader builds without their defaults.
+let ns: table N = {
+  a { nid: 2 }
+  b { nid: 3, kids: none }
+}
+
+emit cpp { out: "@out/cpp/n", namespace: "st::n", mode: baked }
+emit json { out: "@out/json/n" }

@@ -547,7 +547,7 @@ on its kind-enum member (§5.5). Undocumented items get no comment (the build wa
     an included header already provides it, from this table: `std::chrono` `<chrono>`, `size_t`
     `<cstddef>`, `int64_t` and the other fixed-width integers `<cstdint>`, `std::fprintf`
     `<cstdio>`, `std::shared_ptr`/`std::make_shared` `<memory>`, `std::optional` `<optional>`,
-    `std::string`/`std::to_string` `<string>`, `std::string_view` `<string_view>`, `std::move`/`std::pair`
+    `std::string`/`std::to_string` `<string>`, `std::string_view` `<string_view>`, `std::move`/`std::pair`/`std::index_sequence`/`std::make_index_sequence`
     `<utility>`, `std::begin`/`std::end` `<iterator>`, `std::copy` `<algorithm>`, `std::vector` `<vector>`, `std::array` `<array>`, `errno`/`ERANGE` `<cerrno>`,
     `DBL_MIN` `<cfloat>`, `std::fabs`/`std::isfinite` `<cmath>`, `std::getenv`/`std::strtoll`
     `<cstdlib>`, `std::locale` `<locale>`, `std::istringstream`
@@ -1183,6 +1183,8 @@ TypeScript; JSON `null` inside a list or map is `none` (WIRE.md; DECISIONS 385).
 | map | `(rt.Map[K, E], bool)` | `const canon::FlatMap<K, V>*` | `ReadonlyMap<K, V> \| null` |
 | keyed list | `(rt.KeyedList[K, R], bool)` | `const canon::KeyedList<K, R>*` | `ReadonlyArray<R> \| null` |
 | `ref T` | [§5.8](#58-references) | [§5.8](#58-references) | key `\| null` |
+
+In C++ these are the getters' types only. A class stores every optional field and optional precomputed result, except one held through `std::unique_ptr` (§7.2), in its private `opt_t` (§7.2), as a value and a presence bit.
 
 ### 4.4 Types that are not emitted
 
@@ -2287,11 +2289,22 @@ generated code, not public API ([§1.3](#13-stability)), like a default-construc
   another package imports as `<gopkg>rt` ([§2.8](#28-cross-package-references)). Parameters are named
   as the storage they fill ([§6.1](#61-files-and-package)). A hook returns the value, not a
   pointer.
-- **C++ parameters** are the class's reference-layout storage members, in member order, each
-  passed by value and moved into place (fields then stored results, for records and cases alike),
-  except a resolved ref's pointer, which the hook fills, and a row's `id_` and `retired_`.
+- **C++ parameters** are the class's fields then its stored results, in declaration order, each as the type it is stored as, an optional (§4.3) as `std::optional<T>`, except one held through `std::unique_ptr<T>` (§7.2), which stays `std::unique_ptr<T>`, passed by value and moved into place (an optional in `opt_t` through its setter, unconditionally, so `std::nullopt` stores `none`, §7.2); a resolved ref's pointer, which the hook fills, and a row's `id_` and `retired_` are not parameters.
   `detail::<P>Make` is a struct of static inline member functions, defined in the header after the
-  records and variants (§2.7) and befriended by every class that has a hook (§7.2). Its members are
+  records and variants (§2.7) and befriended by every class that has a hook (§7.2). Right after it come the
+  constructors `<Class>::opt_t::opt_t()` of every class with an optional whose non-`none` default holds a record or
+  a variant (or a list or map of them): each stores that default through its setter, built by these hooks, so the
+  optional starts present (§5.4, §7.2). An optional whose default builds a record that has no hook in its mode (in
+  `data` mode, a record whose loader resolves a ref, a ref into a table loaded at run time among the reasons) starts
+  absent in a default-constructed value (§5.4's zeros: nothing could build it there), while every writer still sets
+  it. Only the class's
+  default constructor runs them: the hooks, `Build` and its
+  rows, and the decoders construct through a private constructor taking `detail::<P>NoDefaults` (a tag per package, whose
+  name is reserved whenever an optional's default holds a record, written or not, as `<P>Make`'s is),
+  which skips them, since they set every optional themselves. A class of the package that holds
+  such a class by value (a non-optional field, a non-optional precomputed result, a lookup's cells), and a variant
+  whose first case is one, has that constructor too, and it builds those members through theirs; so a default that
+  holds its own type, or a ref into the table being built, never re-enters itself, however deep it is held. Its members are
   named after the types they build, so every type it names is written fully qualified from the
   global namespace (`::sov::gen::Potion`), and §3.5's rule on a class member equal to a type the
   class body names does not apply to it.
@@ -2419,10 +2432,7 @@ Its text is the embedded file `internal/gen/go/runtime/rt.go.txt`, written byte 
 
 ### 7.2 Classes
 
-- Members are `f_`, private, initialized (`int64_t heal_ = 0;`). Storage is reference layout:
-  optional records use `std::optional<T>`, or `std::unique_ptr<T>` when `T` contains the
-  enclosing class; variants use `std::variant` of the case classes; keyed lists
-  `canon::KeyedList`.
+- Members are `f_`, private, initialized (`int64_t heal_ = 0;`). Storage is reference layout. Every optional field and optional precomputed result of a class (§4.3), except one held through `std::unique_ptr<T>` because `T` contains the enclosing class, is stored in the class's private nested class `opt_t`, member `opt`: per such value a member `<f>_` and one bit of `unsigned char presence[⌈n/8⌉]`, in declaration order; its only public members are `get_<f>() const`, which returns the class getter's type (§4.3) and which the getter returns, and `void set_<f>(std::optional<T> v)`, which stores `*v` and sets the bit when `v` holds a value, and stores `T{}` and clears the bit when it does not. Nothing else writes `opt_t`: the friends of a class (`detail::<P>Access`, `detail::<P>Make`, its decoders and readers) have no access to it but through its setters, which every writer calls for every optional it writes, absent ones included, so no generated code can store a value without its presence (DECISIONS 623). An optional whose default is not `none` starts present, and a writer given `none` for it stores `none`. The members of a class and of its `opt_t` are ordered by alignment (8, 4, 2, then 1 byte), declaration order within one alignment, `opt` first among the members of its own alignment. The names `opt` and `opt_t` are reserved in a class with such a member (`E8005`). Variants use `std::variant` of the case classes; keyed lists `canon::KeyedList`. An optional with a non-`none` literal default starts present through `presence`'s initialiser; one whose default holds a record or a variant starts present through a public constructor `opt_t()`, declared in `opt_t` and defined after `detail::<P>Make` (§5.14), which only the class's default constructor runs; every writer constructs through the private `detail::<P>NoDefaults` constructor, which skips it, as does every class that holds one by value (§5.14).
 - Every class declares `friend struct detail::<P>Access;`. Every class that has a hook (§5.14:
   records, cases, variants, dependent types, rows) also declares `friend struct detail::<P>Make;`;
   containers, the snapshot and the store do not. In `data`, `embedded` and `types` mode, each public record and
@@ -2455,15 +2465,23 @@ public:
     const std::string& GetDisplay() const { return display_; }
     ParamKind GetParam() const { return param_; }
     /// Compile flag the event only exists under.
-    const std::string* GetFlag() const { return flag_ ? &*flag_ : nullptr; }
+    const std::string* GetFlag() const { return opt.get_flag(); }
 private:
     friend struct detail::VocabAccess;
+    class opt_t {
+    public:
+        const std::string* get_flag() const { return (presence[0] & 0x01u) != 0 ? &flag_ : nullptr; }
+        void set_flag(std::optional<std::string> v) { if (v) { flag_ = std::move(*v); presence[0] |= 0x01u; } else { flag_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        std::string flag_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
+    std::string display_;
+    uint16_t code_ = 0;
     EventTypeId id_{};
     bool retired_ = false;
-    uint16_t code_ = 0;
-    std::string display_;
     ParamKind param_{};
-    std::optional<std::string> flag_;
 };
 
 class EventTypes {
@@ -3197,7 +3215,7 @@ Written next to `canon_runtime.h` when the emit is in `embedded`, `data` or `typ
 nlohmann/json ≥ 3.9 on the include path as `<nlohmann/json.hpp>`. Nothing in it throws: a file is read through nlohmann's `sax_parse`, whose failures come back to the handler, any other parse uses `allow_exceptions=false`, and every typed read checks the JSON type first, so it also builds with exceptions disabled. `ParseTextFile(name, text, doc, error, tokens, orders)` is the data
 loader's `ParseDataFile` without the `$schema` and envelope checks, accepting any top-level value
 and applying the same byte rules; `types`-mode `Parse` and `Decode<Fn>File` read through it
-(§5.13, DECISIONS 361, 363). Both read a file in one pass that checks the byte rules as it builds the document; a text that pass refuses is read again by the scans that name its first failure, so a verdict and its message never depend on the pass (DECISIONS 431). The pass records the key order of an object whose keys are not in byte order by the node that object becomes: a member's node at once, an array element's when its array ends (an array's elements move while it grows), the document's after it is moved into the caller's document; the `StrictCheck` constructor given a `KeyOrders` records them so, and its other constructors as RFC 6901 pointers (`TakeOrders`), as before (DECISIONS 548). A NUL byte, which nlohmann reads as the end of its input, is a byte like any other: outside a string it is a syntax error, after the document included (WIRE.md §3.1). `Decoder::AsOpenEnum` and the `OpenEnum` shortcut read an opened enum (§5.2) from any JSON string (DECISIONS 362), and `detail::DecodeOrdered` is `Decode` of an `nlohmann::ordered_json` (§5.13, DECISIONS 437).
+(§5.13, DECISIONS 361, 363). Both read a file in one pass that checks the byte rules as it builds the document; a text that pass refuses is read again by the scans that name its first failure, so a verdict and its message never depend on the pass (DECISIONS 431). The pass records the key order of an object whose keys are not in byte order by the node that object becomes: a member's node at once, an array element's when its array ends (an array's elements move while it grows), the document's after it is moved into the caller's document; the `StrictCheck` constructor given a `KeyOrders` records them so, and its other constructors as RFC 6901 pointers (`TakeOrders`), as before (DECISIONS 548). A NUL byte, which nlohmann reads as the end of its input, is a byte like any other: outside a string it is a syntax error, after the document included (WIRE.md §3.1). `Decoder::AsOpenEnum` and the `OpenEnum` shortcut read an opened enum (§5.2) from any JSON string (DECISIONS 362), and `detail::DecodeOrdered` is `Decode` of an `nlohmann::ordered_json` (§5.13, DECISIONS 437); it decodes into a given start value, `T()` by default, which a class built without its `opt_t()` defaults passes as `detail::<P>NoDefaults::New<T>()` (§5.14).
 
 Its text is the embedded file `internal/gen/cpp/runtime/canon_runtime_json.h.txt` (guard `CANON_RUNTIME_JSON_RT_V1`, preceded by §7.4's check on `CANON_RUNTIME_JSON_RT_V1_<stamp>`; namespace `json` of the inline namespace `rt_v1_<stamp>`), written byte for byte but for the stamp (§7.4); this section fixes its contract, not a listing (DECISIONS 415): the byte rules of WIRE.md §3.1–§3.3 and the first-failure messages of §5.13 for `ParseDataFile` and `ParseTextFile`, and a `Decoder` whose typed reads check the JSON type first and name the failing key path; the generated decoders also record a value outside its range or length refinement (§5.15) and check nothing else `canon build` checked.
 

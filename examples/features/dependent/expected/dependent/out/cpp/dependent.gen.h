@@ -130,7 +130,7 @@ public:
     /// What it counts.
     Goal GetGoal() const { return goal_; }
     /// What it aims at; none when the goal aims at nothing.
-    const Target* GetTarget() const { return target_ ? &*target_ : nullptr; }
+    const Target* GetTarget() const { return opt.get_target(); }
     /// Whether its rewards are items rather than gold.
     bool GetItemRewards() const { return itemRewards_; }
     /// What completing it gives.
@@ -145,14 +145,22 @@ private:
     friend struct detail::DependentMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Objective&);
 
+    class opt_t {
+    public:
+        const ::features::dependent::Target* get_target() const { return (presence[0] & 0x01u) != 0 ? &target_ : nullptr; }
+        void set_target(std::optional<::features::dependent::Target> v) { if (v) { target_ = std::move(*v); presence[0] |= 0x01u; } else { target_ = ::features::dependent::Target(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        ::features::dependent::Target target_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string id_;
+    std::vector<Reward> rewards_;
+    Reward bonus_;
     bool retired_ = false;
     Goal goal_{};
-    std::optional<Target> target_;
     bool itemRewards_ = false;
-    std::vector<Reward> rewards_;
     Place place_;
-    Reward bonus_;
 };
 
 namespace detail {
@@ -196,7 +204,7 @@ struct DependentMake {
     static ::features::dependent::Objective Objective(::features::dependent::Goal goal_, std::optional<::features::dependent::Target> target_, bool itemRewards_, std::vector<::features::dependent::Reward> rewards_, ::features::dependent::Place place_, ::features::dependent::Reward bonus_) {
         ::features::dependent::Objective out;
         out.goal_ = std::move(goal_);
-        out.target_ = std::move(target_);
+        out.opt.set_target(std::move(target_));
         out.itemRewards_ = std::move(itemRewards_);
         out.rewards_ = std::move(rewards_);
         out.place_ = std::move(place_);

@@ -94,8 +94,8 @@ private:
     friend struct detail::ChainenumAccess;
     friend struct detail::ChainenumMake;
 
-    Tone tone_{};
     std::string label_;
+    Tone tone_{};
 };
 
 class PickRow {
@@ -108,9 +108,9 @@ private:
     friend struct detail::ChainenumAccess;
     friend struct detail::ChainenumMake;
 
-    Tone pick_{};
     const ToneRow* pick_ref_ = nullptr;
     std::string label_;
+    Tone pick_{};
 };
 
 class OverRow {
@@ -123,9 +123,9 @@ private:
     friend struct detail::ChainenumAccess;
     friend struct detail::ChainenumMake;
 
-    Tone over_{};
     const PickRow* over_ref_ = nullptr;
     std::string label_;
+    Tone over_{};
 };
 
 class RankRow {
@@ -137,8 +137,8 @@ private:
     friend struct detail::ChainenumAccess;
     friend struct detail::ChainenumMake;
 
-    Rank rank_{};
     std::string label_;
+    Rank rank_{};
 };
 
 class RpickRow {
@@ -151,9 +151,9 @@ private:
     friend struct detail::ChainenumAccess;
     friend struct detail::ChainenumMake;
 
-    Rank rpick_{};
     const RankRow* rpick_ref_ = nullptr;
     std::string label_;
+    Rank rpick_{};
 };
 
 class RoverRow {
@@ -166,9 +166,9 @@ private:
     friend struct detail::ChainenumAccess;
     friend struct detail::ChainenumMake;
 
-    Rank rover_{};
     const RpickRow* rover_ref_ = nullptr;
     std::string label_;
+    Rank rover_{};
 };
 
 namespace detail {

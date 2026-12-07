@@ -179,7 +179,7 @@ public:
     static std::optional<Config> Decode(const nlohmann::ordered_json& v, std::string& error);
     static std::optional<Config> Parse(std::string_view text, std::string& error);
     Dst GetPrimary() const { return primary_; }
-    std::optional<Dst> GetExtra() const { return extra_; }
+    std::optional<Dst> GetExtra() const { return opt.get_extra(); }
     const std::vector<Dst>& GetList() const { return list_; }
     Stat GetStat() const { return stat_; }
     Rank GetRank() const { return rank_; }
@@ -194,8 +194,16 @@ private:
     friend struct detail::OpenMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Config&);
 
+    class opt_t {
+    public:
+        std::optional<::demo::openenum::Dst> get_extra() const { return (presence[0] & 0x01u) != 0 ? std::optional<::demo::openenum::Dst>(extra_) : std::nullopt; }
+        void set_extra(std::optional<::demo::openenum::Dst> v) { if (v) { extra_ = *v; presence[0] |= 0x01u; } else { extra_ = ::demo::openenum::Dst{}; presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        ::demo::openenum::Dst extra_{};
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     Dst primary_{};
-    std::optional<Dst> extra_;
     std::vector<Dst> list_;
     Stat stat_{};
     Rank rank_{};
@@ -230,7 +238,7 @@ struct OpenMake {
     static ::demo::openenum::Config Config(::demo::openenum::Dst primary_, std::optional<::demo::openenum::Dst> extra_, std::vector<::demo::openenum::Dst> list_, ::demo::openenum::Stat stat_, ::demo::openenum::Rank rank_, canon::KeyedList<::demo::openenum::Dst, ::demo::openenum::Entry> entries_, std::string mode_, std::vector<::demo::openenum::Stat> flags_, ::demo::openenum::Dst shadeOn_, ::demo::openenum::Shade shade_) {
         ::demo::openenum::Config out;
         out.primary_ = std::move(primary_);
-        out.extra_ = std::move(extra_);
+        out.opt.set_extra(std::move(extra_));
         out.list_ = std::move(list_);
         out.stat_ = std::move(stat_);
         out.rank_ = std::move(rank_);

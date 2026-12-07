@@ -165,8 +165,8 @@ private:
     friend struct detail::StructuredMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Stats&);
 
-    int16_t atk_ = 0;
     float speed_ = 0.0f;
+    int16_t atk_ = 0;
 };
 
 /// An item.
@@ -175,7 +175,7 @@ public:
     /// Its statistics.
     const Stats& GetStats() const { return stats_; }
     /// A bonus, maybe.
-    const Stats* GetBonus() const { return bonus_ ? &*bonus_ : nullptr; }
+    const Stats* GetBonus() const { return opt.get_bonus(); }
     /// Its weight.
     int64_t GetWeight() const { return weight_; }
 
@@ -188,9 +188,17 @@ private:
     friend struct detail::StructuredMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Item&);
 
-    Stats stats_;
-    std::optional<Stats> bonus_;
+    class opt_t {
+    public:
+        const ::features::structured::Stats* get_bonus() const { return (presence[0] & 0x01u) != 0 ? &bonus_ : nullptr; }
+        void set_bonus(std::optional<::features::structured::Stats> v) { if (v) { bonus_ = std::move(*v); presence[0] |= 0x01u; } else { bonus_ = ::features::structured::Stats(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        ::features::structured::Stats bonus_;
+        unsigned char presence[1] = {};
+    };
     int64_t weight_ = 0;
+    opt_t opt;
+    Stats stats_;
     bool heavy_ = false;
 };
 
@@ -200,21 +208,31 @@ public:
     /// The statistics.
     const Stats& GetStats() const { return stats_; }
     /// The bonus, maybe.
-    const Stats* GetBonus() const { return bonus_ ? &*bonus_ : nullptr; }
+    const Stats* GetBonus() const { return opt.get_bonus(); }
     /// A label, "plain" unless written.
     const std::string& GetLabel() const { return label_; }
     /// A level, maybe.
-    std::optional<int64_t> GetLevel() const { return level_; }
+    std::optional<int64_t> GetLevel() const { return opt.get_level(); }
 
 private:
     friend struct detail::StructuredAccess;
     friend struct detail::StructuredMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, View&);
 
-    Stats stats_;
-    std::optional<Stats> bonus_;
+    class opt_t {
+    public:
+        const ::features::structured::Stats* get_bonus() const { return (presence[0] & 0x01u) != 0 ? &bonus_ : nullptr; }
+        void set_bonus(std::optional<::features::structured::Stats> v) { if (v) { bonus_ = std::move(*v); presence[0] |= 0x01u; } else { bonus_ = ::features::structured::Stats(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        std::optional<int64_t> get_level() const { return (presence[0] & 0x02u) != 0 ? std::optional<int64_t>(level_) : std::nullopt; }
+        void set_level(std::optional<int64_t> v) { if (v) { level_ = *v; presence[0] |= 0x02u; } else { level_ = int64_t{}; presence[0] &= static_cast<unsigned char>(~0x02u); } }
+    private:
+        int64_t level_ = 0;
+        ::features::structured::Stats bonus_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string label_;
-    std::optional<int64_t> level_;
+    Stats stats_;
 };
 
 namespace detail {
@@ -259,7 +277,7 @@ struct StructuredMake {
     static ::features::structured::Item Item(::features::structured::Stats stats_, std::optional<::features::structured::Stats> bonus_, int64_t weight_, bool heavy_) {
         ::features::structured::Item out;
         out.stats_ = std::move(stats_);
-        out.bonus_ = std::move(bonus_);
+        out.opt.set_bonus(std::move(bonus_));
         out.weight_ = std::move(weight_);
         out.heavy_ = std::move(heavy_);
         return out;
@@ -268,9 +286,9 @@ struct StructuredMake {
     static ::features::structured::View View(::features::structured::Stats stats_, std::optional<::features::structured::Stats> bonus_, std::string label_, std::optional<int64_t> level_) {
         ::features::structured::View out;
         out.stats_ = std::move(stats_);
-        out.bonus_ = std::move(bonus_);
+        out.opt.set_bonus(std::move(bonus_));
         out.label_ = std::move(label_);
-        out.level_ = std::move(level_);
+        out.opt.set_level(std::move(level_));
         return out;
     }
 };

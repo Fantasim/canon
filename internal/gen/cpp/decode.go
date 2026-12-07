@@ -87,7 +87,10 @@ func (g *gen) decodeStored(fn *ir.ExportFn) {
 	switch fn.Kind {
 	case ir.FnPrecomputed:
 		g.fail(err)
+		var store string
+		l.dst, store = g.optRead(1, g.dst, fn.Name, t, optFn(fn))
 		g.decodeKey(1, sourceVar, quote(dollar+fn.Name), l)
+		g.storeRead(1, store)
 	case ir.FnLookup:
 		g.fail(err)
 		g.decodeTable(fn, l)
@@ -140,6 +143,8 @@ func (g *gen) decodeField(f *ir.Field, fields []*ir.Field) {
 	}
 	l := leaf{t: f.Type, optional: f.Optional, none: f.NoneWire, unit: f.Unit, enc: f.Enc, dst: g.dst + m, def: g.fieldDefault(f)}
 	l.kept = g.builtDefault(l, m)
+	var store string
+	l.dst, store = g.optRead(1, g.dst, f.Name, f.Type, g.optField(f))
 	obj, depth := g.openPath(f, fields)
 	if g.boxed[f] {
 		l.box = g.storage(f.Type)
@@ -149,7 +154,8 @@ func (g *gen) decodeField(f *ir.Field, fields []*ir.Field) {
 	}
 	g.decodeKey(depth, obj, quote(f.WirePath[len(f.WirePath)-1]), l)
 	g.closePath(f, depth, l)
-	g.defineLookup(1, f, g.dst, quote(wireName(f)))
+	g.defineLookup(1, f, g.dst, l.dst, quote(wireName(f)))
+	g.storeRead(1, store)
 }
 
 // openPath opens a path's intermediate objects, each on the decoder's path, and returns the innermost; a data loader also checks its keys (WIRE.md §5.5.3).
@@ -208,10 +214,10 @@ func (g *gen) decodeKey(depth int, obj, key string, l leaf) {
 	switch {
 	case l.box != "":
 		dst = fmt.Sprintf(optVarFormat, depth)
-		g.c.linef(depth+1, boxFormat, dst, l.dst, l.box)
+		g.c.linef(depth+1, boxFormat, dst, l.dst, l.box, g.blankExpr(l.box, l.t.Named))
 	case l.optional:
 		dst = fmt.Sprintf(optVarFormat, depth)
-		g.c.linef(depth+1, emplaceFormat, dst, l.dst)
+		g.c.linef(depth+1, emplaceFormat, dst, l.dst, g.blankExpr(g.globalStorage(l.t, false), l.t.Named))
 	}
 	g.decodeValue(depth+1, fmt.Sprintf(derefFormat, x), key, leaf{t: l.t, unit: l.unit, enc: l.enc, dst: dst, disc: l.disc, table: l.table, nested: l.nested})
 	g.c.linef(depth, closeBrace)
@@ -347,7 +353,7 @@ func (g *gen) decodeOptional(depth int, src, key string, l leaf) {
 	}
 	dst := fmt.Sprintf(optVarFormat, depth)
 	g.c.linef(depth, notNullOpenFormat, src)
-	g.c.linef(depth+1, emplaceFormat, dst, l.dst)
+	g.c.linef(depth+1, emplaceFormat, dst, l.dst, g.blankExpr(g.globalStorage(*l.t.Elem, false), l.t.Elem.Named))
 	g.decodeValue(depth+1, src, key, leaf{t: *l.t.Elem, unit: l.unit, enc: l.enc, dst: dst, disc: l.disc, table: l.table, nested: true})
 	g.c.linef(depth, closeBrace)
 }

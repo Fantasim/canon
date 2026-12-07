@@ -1,0 +1,41 @@
+/// A default holding a ref into the table being built, in a class its rows hold by value: a member and a lookup's cells (DECISIONS 623).
+package n
+
+/// A link to an item.
+record Link {
+  /// Its target.
+  to: ref items
+}
+
+/// A sub.
+record Sub {
+  /// Its n.
+  n: Int
+  /// A link, to a by default.
+  link: Link? = { to: a }
+}
+
+/// An item.
+record Item {
+  /// Its name.
+  name: String
+  /// Its sub.
+  sub: Sub
+
+  /// A sub per flag.
+  export fn pick(self, on: Bool) -> Sub {
+    if on {
+      return { n: 1, link: none }
+    }
+    return { n: 2 }
+  }
+}
+
+/// The items.
+let items: table Item = {
+  a { name: "a", sub: { n: 3 } }
+  b { name: "b", sub: { n: 4, link: none } }
+}
+
+emit cpp { out: "@out/cpp/n", namespace: "st::n", mode: baked }
+emit json { out: "@out/json/n" }

@@ -2,13 +2,13 @@ std::optional<%[1]s> %[1]s::%[2]s(const nlohmann::json& v, std::string& error) {
     canon::json::Decoder dec(%[3]s);
     dec.Push(%[4]s);
     std::optional<%[1]s> out;
-    if (detail::%[2]s(v, dec, out.emplace())) return out;
+    if (detail::%[2]s(v, dec, out.emplace(%[6]s))) return out;
     error = dec.Error();
     return std::nullopt;
 }
 
 std::optional<%[1]s> %[1]s::%[2]s(const nlohmann::ordered_json& v, std::string& error) {
-    return canon::json::detail::DecodeOrdered<%[1]s>(v, %[3]s, &detail::%[2]s, error);
+    return canon::json::detail::DecodeOrdered<%[1]s>(v, %[3]s, &detail::%[2]s, error%[7]s);
 }
 
 std::optional<%[1]s> %[1]s::%[5]s(std::string_view text, std::string& error) {
@@ -19,7 +19,7 @@ std::optional<%[1]s> %[1]s::%[5]s(std::string_view text, std::string& error) {
     canon::json::Decoder dec(%[3]s, tokens, orders);
     dec.Push(%[4]s);
     std::optional<%[1]s> out;
-    if (detail::%[2]s(doc, dec, out.emplace())) return out;
+    if (detail::%[2]s(doc, dec, out.emplace(%[6]s))) return out;
     error = dec.Error();
     return std::nullopt;
 }

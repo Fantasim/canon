@@ -28,15 +28,23 @@ public:
     /// Its x.
     int64_t GetX() const { return x_; }
     /// Its tag, maybe.
-    const std::string* GetTag() const { return tag_ ? &*tag_ : nullptr; }
+    const std::string* GetTag() const { return opt.get_tag(); }
 
 private:
     friend struct detail::FAccess;
     friend struct detail::FMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Spot&);
 
+    class opt_t {
+    public:
+        const std::string* get_tag() const { return (presence[0] & 0x01u) != 0 ? &tag_ : nullptr; }
+        void set_tag(std::optional<std::string> v) { if (v) { tag_ = std::move(*v); presence[0] |= 0x01u; } else { tag_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        std::string tag_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     int64_t x_ = 0;
-    std::optional<std::string> tag_;
 };
 
 /// A foreign badge.
@@ -52,8 +60,8 @@ private:
     friend struct detail::FMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Badge&);
 
-    int8_t level_ = 0;
     std::string note_;
+    int8_t level_ = 0;
 };
 
 namespace detail {
@@ -61,7 +69,7 @@ struct FMake {
     static ::st::f::Spot Spot(int64_t x_, std::optional<std::string> tag_) {
         ::st::f::Spot out;
         out.x_ = std::move(x_);
-        out.tag_ = std::move(tag_);
+        out.opt.set_tag(std::move(tag_));
         return out;
     }
 

@@ -45,8 +45,9 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Reward& out) {
     if (const nlohmann::json* x1 = dec.Required(v, "event")) {
         dec.AsOpenEnum((*x1), "event", out.event_);
     }
+    std::optional<::demo::refdep::Param> param_;
     if (const nlohmann::json* x1 = dec.Optional(v, "param"); x1 != nullptr && !(x1->is_number_integer() && x1->get<int64_t>() == 0)) {
-        auto& o1 = out.param_.emplace();
+        auto& o1 = param_.emplace();
         {
             const auto& key2 = out.GetEventKey();
             size_t lo2 = 0;
@@ -66,6 +67,7 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Reward& out) {
             }
         }
     }
+    out.opt.set_param(std::move(param_));
     dec.Int(v, "points", out.points_);
     return dec.Ok();
 }

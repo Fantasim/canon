@@ -123,7 +123,7 @@ func (w *walk) fieldStep(f *ir.Field, sep string) {
 	if w.self {
 		m, err := w.g.member(f.Name)
 		w.g.fail(err)
-		expr, w.self = m, false
+		expr, w.self = memberRead("", f.Name, m, w.g.optField(f)), false
 	}
 	w.reach(expr, f.Type, f.Optional)
 }

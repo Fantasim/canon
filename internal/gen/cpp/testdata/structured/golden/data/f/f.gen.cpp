@@ -2,6 +2,9 @@
 #include "f.gen.h"
 
 #include <cstdint>
+#include <optional>
+#include <string>
+#include <utility>
 
 #include "canon_runtime_json.h"
 
@@ -12,10 +15,12 @@ namespace detail {
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Spot& out) {
     if (!canon::json::detail::Keys(v, dec, {"tag", "x"})) return false;
     dec.Int(v, "x", out.x_);
+    std::optional<std::string> tag_;
     if (const nlohmann::json* x1 = dec.Optional(v, "tag")) {
-        auto& o1 = out.tag_.emplace();
+        auto& o1 = tag_.emplace();
         dec.AsString((*x1), "tag", o1);
     }
+    out.opt.set_tag(std::move(tag_));
     return dec.Ok();
 }
 

@@ -11,6 +11,7 @@ import (
 // after the optional, whether it is a list of refs, and its table's cell count (0 for none).
 type slot struct {
 	member   string
+	read     string // what reads the key from the class: member, or its opt_t getter (CODEGEN.md §7.2)
 	ref      string // the member holding the resolved entry, f_ref_ (CODEGEN.md §5.8)
 	wire     string // the key a load error names
 	t        ir.TypeRef

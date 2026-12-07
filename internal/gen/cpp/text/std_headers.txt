@@ -17,6 +17,6 @@
 \bstd::istringstream\b <sstream>
 \bstd::(?:string|to_string)\b <string>
 \bstd::string_view\b <string_view>
-\bstd::(?:move|pair)\b <utility>
+\bstd::(?:move|pair|index_sequence|make_index_sequence)\b <utility>
 \bstd::(?:variant|monostate|get_if)\b <variant>
 \bstd::vector\b <vector>

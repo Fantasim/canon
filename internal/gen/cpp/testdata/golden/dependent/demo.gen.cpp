@@ -106,10 +106,12 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Event& out) {
         DecodePayload((*x1), "payload", out.GetActive(), dec, out.payload_);
     }
     dec.Enum(v, "kind3", &Kind3FromWire, out.kind3_);
+    std::optional<::demo::Multi> multi_;
     if (const nlohmann::json* x1 = dec.Optional(v, "multi")) {
-        auto& o1 = out.multi_.emplace();
+        auto& o1 = multi_.emplace();
         DecodeMulti((*x1), "multi", out.GetKind3(), dec, o1);
     }
+    out.opt.set_multi(std::move(multi_));
     if (const nlohmann::json* x1 = dec.Required(v, "et")) {
         dec.Push("et");
         Decode((*x1), dec, out.et_);

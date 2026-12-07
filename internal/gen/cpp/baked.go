@@ -151,7 +151,11 @@ func (g *gen) dataMembers(w *writer, v *ir.Value) {
 		return
 	}
 	t, optional := resultType(v.Type)
-	w.linef(depthTwo, memberFormat, g.memberType(t, optional), m, g.memberInit(t, optional))
+	init := g.memberInit(t, optional)
+	if !optional {
+		init = g.blankInit(g.storage(t), t.Named, init)
+	}
+	w.linef(depthTwo, memberFormat, g.memberType(t, optional), m, init)
 	if list, isRef := refSlot(t); isRef && g.pl.Resolves(t, nil) {
 		storage, init := g.refStorageOf(t, list, optional)
 		w.linef(depthTwo, memberFormat, storage, g.pl.RefData(v.Name), init)
@@ -176,7 +180,7 @@ func (g *gen) refStorageOf(t ir.TypeRef, list, optional bool) (storage, init str
 
 // allocate gives a container its rows first, so that any entry can point at any other: the rows are sized once, with no key and no index, as its Find and FindBy<F> search constant tables (CODEGEN.md §5.9, DECISIONS 432).
 func (g *gen) allocate(w *writer, v *ir.Value) {
-	w.linef(1, resizeFormat, dataPrefix+g.pl.DataMember(v.Name)+memberAccess+rowsField, len(g.rows(v)))
+	w.linef(1, resizeFormat, dataPrefix+g.pl.DataMember(v.Name)+memberAccess+rowsField, g.resizeArgs(len(g.rows(v)), g.valueElem(v), v.Type.Elem.Named))
 }
 
 // keyFieldOf is a keyed list's key field, nil for a table, whose keys are its ids.

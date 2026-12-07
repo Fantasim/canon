@@ -19,6 +19,7 @@ func (pl *CppNamePlan) declareDetail() {
 	pl.declareCodedTables(sc)
 	pl.declareWireTables(sc)
 	pl.declareMake(sc)
+	pl.declareNoDefaults(sc)
 	pl.declareElems(sc)
 	if pl.baked() {
 		pl.declareBakedDetail(sc, pl.accessScope(access))

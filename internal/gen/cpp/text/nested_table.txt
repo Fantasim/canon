@@ -1,7 +1,7 @@
 dec.Push(%[1]s);
 std::vector<canon::json::detail::TableEntry> tab%[2]d;
 if (canon::json::detail::Table(%[3]s, dec, tab%[2]d)) {
-    std::vector<%[4]s> tv%[2]d(tab%[2]d.size());
+    std::vector<%[4]s> tv%[2]d(tab%[2]d.size()%[6]s);
     std::vector<std::string> tk%[2]d;
     for (size_t ti%[2]d = 0; ti%[2]d < tab%[2]d.size(); ++ti%[2]d) {
         dec.Push(*tab%[2]d[ti%[2]d].key);

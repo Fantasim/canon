@@ -74,13 +74,14 @@ func TestRuntimeCopiesMeet(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §7.5, DECISIONS 437: detail::DecodeOrdered reads an ordered_json's objects in its order, at every depth, and fails first where that order does.
+// CODEGEN.md §7.5, DECISIONS 437: detail::DecodeOrdered reads an ordered_json's objects in its order, at every depth, and fails first where that order does; given a start (§5.14), it decodes into that value.
 func TestDecodeOrderedHelper(t *testing.T) {
 	t.Parallel()
 	dir := stampTree(t)
 	want := "keys: b a d c l z y m e f \n" +
 		"keys: \n" +
-		"error: ordered: $.b.x[0]: expected an object\n"
+		"error: ordered: $.b.x[0]: expected an object\n" +
+		"start\n"
 	for _, out := range buildAndRun(t, dir, []string{"ordered_main.cpp"}) {
 		if out != want {
 			t.Errorf("driver output:\n%s\nwant\n%s", out, want)

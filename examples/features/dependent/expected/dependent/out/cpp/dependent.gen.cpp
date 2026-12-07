@@ -77,10 +77,12 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Place& out) {
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Objective& out) {
     if (!canon::json::detail::Keys(v, dec, {"$id", "$retired", "bonus", "goal", "itemRewards", "place", "rewards", "target"})) return false;
     dec.Enum(v, "goal", &GoalFromWire, out.goal_);
+    std::optional<::features::dependent::Target> target_;
     if (const nlohmann::json* x1 = dec.Optional(v, "target")) {
-        auto& o1 = out.target_.emplace();
+        auto& o1 = target_.emplace();
         DecodeTarget((*x1), "target", out.GetGoal(), dec, o1);
     }
+    out.opt.set_target(std::move(target_));
     dec.Bool(v, "itemRewards", out.itemRewards_);
     if (const nlohmann::json* x1 = dec.Required(v, "rewards")) {
         if (!(*x1).is_array()) {

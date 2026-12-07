@@ -87,8 +87,8 @@ emit json { out: "out/" }
 -- shop.MAX_PRICE.json --
 1000
 -- plan.txt --
-Item: After AfterKey Dear GetCooldown GetId GetNext GetNextKey GetPrice GetRelated GetRelatedKeys GetRetired GetReward GetTone PriceFor Times after_ after_ref_ cooldown_ dear_ id_ next_ next_ref_ opt opt_t priceFor_ price_ related_ related_ref_ retired_ reward_ tone_
-Item::opt_t: get_next presence set_next
+Item: After AfterKey Dear GetCooldown GetId GetNext GetNextKey GetPrice GetRelated GetRelatedKeys GetRetired GetReward GetTone PriceFor Times after_ after_ref_ cooldown_ dear_ id_ next_ref_ opt opt_t priceFor_ price_ related_ related_ref_ retired_ reward_ tone_
+Item::opt_t: get_next next_ presence set_next
 ItemTimesVector: code n price want
 Items: All At Find Len Load Open order_ rows_
 Reward: AsGold GetKind value_

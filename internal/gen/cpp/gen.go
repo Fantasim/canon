@@ -60,6 +60,8 @@ type gen struct {
 	taken map[string]bool // takenNames, once built
 	// defaultFriends are, per class of this package, the classes whose types-mode decoders build a default writing its members (DECISIONS 386).
 	defaultFriends map[any][]string
+	aligns         map[any]int  // per class, its alignment, once computed (CODEGEN.md §7.2)
+	blanks         map[any]bool // per class, whether writers build it without opt_t()'s defaults (blankClass), once computed
 }
 
 // method is a translated method with the class that owns it and that class's fields.
@@ -126,7 +128,7 @@ func newGen(p *ir.Package, e *ir.Emit) *gen {
 		entries: map[*ir.Record]bool{}, loaders: map[*ir.Record]*ir.Value{}, imported: map[string]bool{},
 		pairsFriends: map[*ir.Record][]string{}, holders: map[any][]*ir.Value{}, slots: map[any][]resolved{},
 		rowFriends: map[*ir.Record][]string{}, wireTables: map[string]bool{}, top: newScope(e.Namespace), dst: outPrefix,
-		defaultFriends: map[any][]string{},
+		defaultFriends: map[any][]string{}, aligns: map[any]int{}, blanks: map[any]bool{},
 	}
 }
 
@@ -239,7 +241,7 @@ func (g *gen) header() []byte {
 	g.h, g.afterNS = writer{}, writer{}
 	sections := []func(){
 		g.constants, g.schemaConstants, g.enums, g.enumConstants, g.forwards,
-		g.detailDecls, g.classDecls, g.makeStructDef, g.containers, g.accessors, g.foreignLoaderDecls, g.lateHooks, g.deferredDefs, g.textDeclarations,
+		g.detailDecls, g.classDecls, g.makeStructDef, g.optCtors, g.containers, g.accessors, g.foreignLoaderDecls, g.lateHooks, g.deferredDefs, g.textDeclarations,
 		g.packageFns, g.snapshot, g.inputsDecl,
 		g.conformanceDecl,
 	}

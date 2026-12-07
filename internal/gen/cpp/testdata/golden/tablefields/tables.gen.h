@@ -49,10 +49,10 @@ private:
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Shelf&);
 
     std::string id_;
-    bool retired_ = false;
     int64_t n_ = 0;
     std::string home_;
     const Shelf* home_ref_ = nullptr;
+    bool retired_ = false;
 };
 
 /// A shelf.
@@ -63,17 +63,25 @@ public:
     /// The slots by id.
     const canon::KeyedList<std::string, Slot>& GetSlots() const { return slots_; }
     /// Spare slots, if any.
-    const canon::KeyedList<std::string, Slot>* GetSpare() const { return spare_ ? &*spare_ : nullptr; }
+    const canon::KeyedList<std::string, Slot>* GetSpare() const { return opt.get_spare(); }
 
 private:
     friend struct detail::TablesAccess;
     friend struct detail::TablesMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Shelf&);
 
+    class opt_t {
+    public:
+        const canon::KeyedList<std::string, ::demo::tables::Slot>* get_spare() const { return (presence[0] & 0x01u) != 0 ? &spare_ : nullptr; }
+        void set_spare(std::optional<canon::KeyedList<std::string, ::demo::tables::Slot>> v) { if (v) { spare_ = std::move(*v); presence[0] |= 0x01u; } else { spare_ = canon::KeyedList<std::string, ::demo::tables::Slot>(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        canon::KeyedList<std::string, ::demo::tables::Slot> spare_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string id_;
-    bool retired_ = false;
     canon::KeyedList<std::string, Slot> slots_;
-    std::optional<canon::KeyedList<std::string, Slot>> spare_;
+    bool retired_ = false;
 };
 
 namespace detail {
@@ -81,7 +89,7 @@ struct TablesMake {
     static ::demo::tables::Shelf Shelf(canon::KeyedList<std::string, ::demo::tables::Slot> slots_, std::optional<canon::KeyedList<std::string, ::demo::tables::Slot>> spare_) {
         ::demo::tables::Shelf out;
         out.slots_ = std::move(slots_);
-        out.spare_ = std::move(spare_);
+        out.opt.set_spare(std::move(spare_));
         return out;
     }
 

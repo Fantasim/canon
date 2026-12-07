@@ -91,10 +91,10 @@ func (g *gen) fillForeignField(a at, prefix string, fields []*ir.Field, m ir.Cpp
 	case absent(v):
 		return
 	case g.boxed[f]:
-		a.line(makeUniqueFormat, local, g.storage(f.Type))
+		a.line(makeUniqueFormat, local, g.storage(f.Type), g.blankExpr(g.storage(f.Type), f.Type.Named))
 		g.fillValue(a, fmt.Sprintf(derefFormat, local), f.Type, false, v)
 	case ir.HeldApp(f.Type) != nil:
-		g.fillDependent(a, local, fields, f, r)
+		g.fillDependent(a, place{key: local}, fields, f, r)
 	default:
 		g.fillValue(a, local, f.Type, f.Optional, v)
 	}

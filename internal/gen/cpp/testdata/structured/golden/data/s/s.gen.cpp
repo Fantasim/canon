@@ -2,6 +2,7 @@
 #include "s.gen.h"
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -32,10 +33,12 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Shape& out) {
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, ShapeBox& out) {
     if (!canon::json::detail::Keys(v, dec, {"kind", "side", "tone"})) return false;
     dec.Int(v, "side", out.side_);
+    std::optional<::st::s::Tone> tone_;
     if (const nlohmann::json* x1 = dec.Optional(v, "tone")) {
-        auto& o1 = out.tone_.emplace();
+        auto& o1 = tone_.emplace();
         dec.AsEnum((*x1), "tone", &ToneFromWire, o1);
     }
+    out.opt.set_tone(std::move(tone_));
     return dec.Ok();
 }
 
@@ -60,12 +63,14 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Item& out) {
         Decode((*x1), dec, out.stats_);
         dec.Pop();
     }
+    std::optional<::st::s::Stats> bonus_;
     if (const nlohmann::json* x1 = dec.Optional(v, "bonus")) {
-        auto& o1 = out.bonus_.emplace();
+        auto& o1 = bonus_.emplace();
         dec.Push("bonus");
         Decode((*x1), dec, o1);
         dec.Pop();
     }
+    out.opt.set_bonus(std::move(bonus_));
     dec.Int(v, "weight", out.weight_);
     if (const nlohmann::json* x1 = dec.Required(v, "counts")) {
         if (!(*x1).is_array()) {
@@ -93,22 +98,26 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Item& out) {
             }
         }
     }
+    std::optional<std::string> note_;
     if (const nlohmann::json* x1 = dec.Optional(v, "note")) {
-        auto& o1 = out.note_.emplace();
+        auto& o1 = note_.emplace();
         dec.AsString((*x1), "note", o1);
     }
+    out.opt.set_note(std::move(note_));
     dec.Int(v, "$heavy", out.heavy_);
     return dec.Ok();
 }
 
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Holder& out) {
     if (!canon::json::detail::Keys(v, dec, {"item", "shape"})) return false;
+    std::optional<::st::s::Item> item_;
     if (const nlohmann::json* x1 = dec.Optional(v, "item")) {
-        auto& o1 = out.item_.emplace();
+        auto& o1 = item_.emplace();
         dec.Push("item");
         Decode((*x1), dec, o1);
         dec.Pop();
     }
+    out.opt.set_item(std::move(item_));
     if (const nlohmann::json* x1 = dec.Required(v, "shape")) {
         dec.Push("shape");
         Decode((*x1), dec, out.shape_);
@@ -124,34 +133,42 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, View& out) {
         Decode((*x1), dec, out.stats_);
         dec.Pop();
     }
+    std::optional<::st::s::Stats> bonus_;
     if (const nlohmann::json* x1 = dec.Optional(v, "bonus")) {
-        auto& o1 = out.bonus_.emplace();
+        auto& o1 = bonus_.emplace();
         dec.Push("bonus");
         Decode((*x1), dec, o1);
         dec.Pop();
     }
+    out.opt.set_bonus(std::move(bonus_));
     dec.String(v, "label", out.label_);
+    std::optional<int64_t> level_;
     if (const nlohmann::json* x1 = dec.Optional(v, "level")) {
-        auto& o1 = out.level_.emplace();
+        auto& o1 = level_.emplace();
         dec.AsInt((*x1), "level", o1);
     }
+    out.opt.set_level(std::move(level_));
     if (const nlohmann::json* x1 = dec.Required(v, "ratio")) {
         dec.AsFloat32((*x1), "ratio", out.ratio_);
     }
+    std::optional<std::chrono::milliseconds> when_;
     if (const nlohmann::json* x1 = dec.Optional(v, "when")) {
-        auto& o1 = out.when_.emplace();
+        auto& o1 = when_.emplace();
         dec.AsDuration((*x1), "when", 1, o1);
     }
+    out.opt.set_when(std::move(when_));
     return dec.Ok();
 }
 
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Tg& out) {
     if (!canon::json::detail::Keys(v, dec, {"nm", "tag", "x"})) return false;
     dec.Int(v, "x", out.x_);
+    std::optional<std::string> tag_;
     if (const nlohmann::json* x1 = dec.Optional(v, "tag")) {
-        auto& o1 = out.tag_.emplace();
+        auto& o1 = tag_.emplace();
         dec.AsString((*x1), "tag", o1);
     }
+    out.opt.set_tag(std::move(tag_));
     dec.String(v, "nm", out.nm_);
     return dec.Ok();
 }
@@ -163,12 +180,14 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, H& out) {
         Decode((*x1), dec, out.t_);
         dec.Pop();
     }
+    std::optional<::st::s::Tg> o_;
     if (const nlohmann::json* x1 = dec.Optional(v, "o")) {
-        auto& o1 = out.o_.emplace();
+        auto& o1 = o_.emplace();
         dec.Push("o");
         Decode((*x1), dec, o1);
         dec.Pop();
     }
+    out.opt.set_o(std::move(o_));
     return dec.Ok();
 }
 
@@ -189,22 +208,26 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, W& out) {
         Decode((*x1), dec, out.s_);
         dec.Pop();
     }
+    std::optional<::st::s::Stats> b_;
     if (const nlohmann::json* x1 = dec.Optional(v, "b")) {
-        auto& o1 = out.b_.emplace();
+        auto& o1 = b_.emplace();
         dec.Push("b");
         Decode((*x1), dec, o1);
         dec.Pop();
     }
+    out.opt.set_b(std::move(b_));
     dec.Int(v, "n", out.n_);
     return dec.Ok();
 }
 
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Kept& out) {
     if (!canon::json::detail::Keys(v, dec, {"n"})) return false;
+    std::optional<int64_t> n_;
     if (const nlohmann::json* x1 = dec.Optional(v, "n")) {
-        auto& o1 = out.n_.emplace();
+        auto& o1 = n_.emplace();
         dec.AsInt((*x1), "n", o1);
     }
+    out.opt.set_n(std::move(n_));
     return dec.Ok();
 }
 

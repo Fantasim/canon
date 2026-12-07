@@ -53,6 +53,7 @@ func (g *gen) detailDecls() {
 		g.h.blank()
 	}
 	g.h.textf(0, accessDeclsText, g.pl.AccessName(), g.pl.MakeStruct(g.p.Name))
+	g.noDefaultsDecl()
 	for _, c := range g.declared() {
 		if g.baked() {
 			break // nothing is decoded (CODEGEN.md §2.2)
@@ -265,7 +266,7 @@ func (g *gen) snapshot() {
 		g.h.blank()
 		g.doc(1, v.Doc)
 		g.getter(sc, name, fmt.Sprintf(getterFormat, fmt.Sprintf(constRefFormat, g.valueClass(v)), name, "", fmt.Sprintf(returnFormat, m)), m, v.Name)
-		members = append(members, fmt.Sprintf(memberFormat, g.valueClass(v), m, ""))
+		members = append(members, fmt.Sprintf(memberFormat, g.valueClass(v), m, g.blankInit(g.valueClass(v), v.Type.Named, "")))
 	}
 	g.h.blank()
 	g.h.line(privateLabel)

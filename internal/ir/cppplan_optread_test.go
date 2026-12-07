@@ -21,7 +21,6 @@ const (
 	optReadNote    = "  /// Its note.\n  note: String?\n"
 	optReadClean   = "0 errors"
 	optReadDetail  = "detail"
-	optReadNested  = "::" + ir.CppOptClass
 )
 
 // optReadE8005 is the code the findings of a row hold.
@@ -93,7 +92,7 @@ func TestOptionalAndReaderNames(t *testing.T) {
 	}
 }
 
-// optReadPending are the names the plan holds ahead of gen/cpp (CPP-OPTSTORE and CPP-BINREAD write them): each scope's, from the plan's own methods. TestCppNamePlanMatchesGeneratedCpp drops one the generator does not write yet, and this goes with those units.
+// optReadPending are the names the plan holds ahead of gen/cpp (CPP-BINREAD writes them): each scope's, from the plan's own methods. TestCppNamePlanMatchesGeneratedCpp drops one the generator does not write yet, and this goes with those units.
 func optReadPending(p *ir.Package, pl *ir.CppNamePlan) map[string][]string {
 	out := map[string][]string{}
 	var classes []any
@@ -123,15 +122,9 @@ func optReadPending(p *ir.Package, pl *ir.CppNamePlan) map[string][]string {
 	return out
 }
 
-// optReadWithoutPending is want less the optional storage and the readers' names the plan holds ahead of gen/cpp, kept where the generator writes one: every `opt_t` scope with its class's opt and opt_t, and optReadPending's names.
+// optReadWithoutPending is want less the readers' names the plan holds ahead of gen/cpp, kept where the generator writes one: optReadPending's names. The optional storage, which gen/cpp writes (CPP-OPTSTORE), is compared whole.
 func optReadWithoutPending(want, generated map[string]map[string]bool, p *ir.Package, pl *ir.CppNamePlan) map[string]map[string]bool {
 	out := maps.Clone(want)
-	for scope := range want { //canon:unordered each scope alone
-		if class, nested := strings.CutSuffix(scope, optReadNested); nested {
-			delete(out, scope)
-			out[class] = withoutNames(out[class], []string{ir.CppOptMember, ir.CppOptClass})
-		}
-	}
 	for scope, names := range optReadPending(p, pl) { //canon:unordered each scope alone
 		var drop []string
 		for _, n := range names {

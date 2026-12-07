@@ -11,6 +11,7 @@ import (
 // hook is one static member of detail::<P>Make (CODEGEN.md §5.14): the value it returns, its parameters, the statements filling `out`, and late ones, which fill the resolved getters from the package's baked data, so the hook is defined after the value accessors.
 type hook struct {
 	ret, name    string
+	init         string // how `out` is initialised: blankInit of the class built
 	params, body []string
 	late         []string
 }
@@ -61,7 +62,7 @@ func (g *gen) lateHooks() {
 // writeHookBody writes a hook's definition at depth: `out` default-constructed, filled, returned.
 func (g *gen) writeHookBody(depth int, sig string, h hook, late []string) {
 	g.h.linef(depth, funcOpenLine, sig)
-	g.h.linef(depth+1, localFormat, h.ret, outVar, "")
+	g.h.linef(depth+1, localFormat, h.ret, outVar, h.init)
 	for _, l := range append(append([]string(nil), h.body...), late...) {
 		g.h.lineAt(depth+1, l)
 	}
@@ -104,6 +105,7 @@ func (g *gen) ownHooks() []hook {
 // recordHook builds a record from its storage members, in member order; a data or types-mode class whose loader resolves a ref has none (log-2026-10-06 "U1 review" 3).
 func (g *gen) recordHook(rec *ir.Record, h ir.CppHook) hook {
 	out := hook{ret: g.typeName(rec), name: h.Name}
+	out.init = g.blankInit(out.ret, rec, "")
 	out.params, out.body, out.late = g.hookMembers(h.Members)
 	return out
 }
@@ -116,7 +118,7 @@ func (g *gen) entryHook(rec *ir.Record) hook {
 	}
 	t := g.typeName(rec)
 	return hook{
-		ret: t, name: g.pl.EntryHook(rec),
+		ret: t, name: g.pl.EntryHook(rec), init: g.blankInit(t, rec, ""),
 		params: []string{t + space + rowRecordParam, id + space + idKeyName, cppBool + space + rowRetiredParam},
 		body: []string{
 			fmt.Sprintf(assignFormat, outVar, fmt.Sprintf(moveFormat, rowRecordParam)),
@@ -135,12 +137,14 @@ func (g *gen) caseHooks(v *ir.Variant) []hook {
 			continue
 		}
 		vh := hook{ret: g.typeName(v), name: h.Name}
+		vh.init = g.blankInit(vh.ret, v, "")
 		if h.CaseType == "" {
 			vh.body = []string{fmt.Sprintf(emplaceIndexFormat, i)}
 			out = append(out, vh)
 			continue
 		}
 		ct := hook{ret: g.caseName(v, cs), name: h.CaseType}
+		ct.init = g.blankInit(ct.ret, cs, "")
 		ct.params, ct.body, ct.late = g.hookMembers(h.Members)
 		vh.params = ct.params
 		vh.body = []string{fmt.Sprintf(emplaceHookFormat, i, h.CaseType, strings.Join(movedLocals(h.Members, ""), listSep))}
@@ -170,7 +174,11 @@ func (g *gen) branchHooks(d *ir.Dependent) []hook {
 func (g *gen) hookMembers(members []ir.CppHookMember) (params, body, late []string) {
 	for _, m := range members {
 		params = append(params, g.hookStorage(m)+space+m.Member)
-		body = append(body, fmt.Sprintf(assignFormat, outPrefix+m.Member, fmt.Sprintf(moveFormat, m.Member)))
+		if name, stores := g.hookOpt(m); stores { // unconditionally: std::nullopt stores none (CODEGEN.md §5.14, §7.2)
+			body = append(body, g.optStmt(outVar, name, fmt.Sprintf(moveFormat, m.Member)))
+		} else {
+			body = append(body, fmt.Sprintf(assignFormat, outPrefix+m.Member, fmt.Sprintf(moveFormat, m.Member)))
+		}
 		if m.DefineMember != "" {
 			params = append(params, g.memberType(defineValueType(m.Field.Type), m.Field.Optional)+space+m.DefineMember)
 			body = append(body, fmt.Sprintf(assignFormat, outPrefix+m.DefineMember, fmt.Sprintf(moveFormat, m.DefineMember)))
@@ -196,6 +204,14 @@ func (g *gen) hookStorage(m ir.CppHookMember) string {
 		storage = fmt.Sprintf(arrayFormat, storage, cellCount(g.domains(m.Fn)))
 	}
 	return storage
+}
+
+// hookOpt is a hook member's Canon name, and whether opt_t stores it (CODEGEN.md §7.2).
+func (g *gen) hookOpt(m ir.CppHookMember) (string, bool) {
+	if m.Field != nil {
+		return m.Field.Name, g.optField(m.Field)
+	}
+	return m.Fn.Name, optFn(m.Fn)
 }
 
 // slotOf is a hook member's slot, its type, optional flag and cells (0 but for a lookup), and its Canon name.
@@ -228,7 +244,8 @@ func (g *gen) hookResolve(m ir.CppHookMember) []string {
 	if list {
 		target = *t.Elem
 	}
-	key, ref := outPrefix+m.Member, outPrefix+g.pl.RefMember(name)
+	_, stores := g.hookOpt(m)
+	key, ref := memberRead(outPrefix, name, m.Member, stores), outPrefix+g.pl.RefMember(name)
 	if cells > 0 {
 		key, ref = fmt.Sprintf(indexFormat, key, cellLoopVar), fmt.Sprintf(indexFormat, ref, cellLoopVar)
 	}
@@ -259,7 +276,7 @@ func (g *gen) resolveLines(v *ir.Value, key, ref string, list, optional bool) []
 	case list && optional:
 		return []string{
 			fmt.Sprintf(ifOpenFormat, key),
-			indentUnit + fmt.Sprintf(emplaceFormat, refsVar, ref),
+			indentUnit + fmt.Sprintf(emplaceFormat, refsVar, ref, ""),
 			indentUnit + fmt.Sprintf(hookEachFormat, derefStar+key, refsVar, at(hookKeyVar)),
 			closeBrace,
 		}

@@ -69,9 +69,12 @@ KAccess::Data KAccess::Build() {
         r2.scale_ = 4.0;
         r2.tier_ = Tier::high;
         r2.on_ = true;
-        r2.note_.emplace();
-        (*r2.note_).weight_ = 3;
-        r2.tag_ = "gold";
+        {
+            ::lk::k::Note r3;
+            r3.weight_ = 3;
+            r2.opt.set_note(std::move(r3));
+        }
+        r2.opt.set_tag("gold");
     }
     {
         auto& r2 = d.smalls.rows_[0];
@@ -119,18 +122,18 @@ KAccess::Data KAccess::Build() {
     d.pickOf[0].w_ = 0;
     d.pickOf[1].rate_ = RateId::rare;
     d.pickOf[1].rate_ref_ = &d.rates.rows_[1];
-    d.pickOf[1].small_ = -2;
+    d.pickOf[1].opt.set_small(-2);
     d.pickOf[1].small_ref_ = &d.smalls.rows_[1];
     d.pickOf[1].w_ = 1;
     d.pickOf[2].rate_ = RateId::rare;
     d.pickOf[2].rate_ref_ = &d.rates.rows_[1];
-    d.pickOf[2].small_ = -2;
+    d.pickOf[2].opt.set_small(-2);
     d.pickOf[2].small_ref_ = &d.smalls.rows_[1];
     d.pickOf[2].w_ = 2;
     d.outOf[0].fr_ = ::lk::ext::RowId::x;
     d.outOf[1].fr_ = ::lk::ext::RowId::y;
-    d.outOf[1].fo_ = ::lk::ext::RowId::x;
-    d.outOf[1].fl_ = 2;
+    d.outOf[1].opt.set_fo(::lk::ext::RowId::x);
+    d.outOf[1].opt.set_fl(2);
     d.holdOf[0] = ::lk::ext::detail::ExtMake::Hold(::lk::ext::RowId::x, std::optional<::lk::ext::RowId>{}, std::optional<int64_t>{});
     d.holdOf[1] = ::lk::ext::detail::ExtMake::Hold(::lk::ext::RowId::y, ::lk::ext::RowId::x, 2);
     return d;

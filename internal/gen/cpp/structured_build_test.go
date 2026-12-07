@@ -52,6 +52,21 @@ func buildFixture(src, mode string) (map[string][]byte, error) {
 
 // buildFixtureAccepting is buildFixture for a fixture that holds findings of the codes given, warnings it means to have: a parameter named like a C++ type is not lowerCamel (W1003).
 func buildFixtureAccepting(src, mode string, accept ...diag.Code) (map[string][]byte, error) {
+	all, err := fixtureOutputs(src, mode, accept...)
+	if err != nil {
+		return nil, err
+	}
+	files := map[string][]byte{}
+	for _, p := range slices.Sorted(maps.Keys(all)) {
+		if rel, ok := strings.CutPrefix(p, stRoot); ok {
+			files[rel] = all[p]
+		}
+	}
+	return files, nil
+}
+
+// fixtureOutputs are every output of the fixture under src built in mode, by their project paths, its JSON data files included.
+func fixtureOutputs(src, mode string, accept ...diag.Code) (map[string][]byte, error) {
 	dir, err := os.MkdirTemp("", "cppgen-st-")
 	if err != nil {
 		return nil, err
@@ -94,9 +109,7 @@ func buildFixtureAccepting(src, mode string, accept ...diag.Code) (map[string][]
 	}
 	files := map[string][]byte{}
 	for _, o := range res.Outputs {
-		if rel, ok := strings.CutPrefix(o.Path, stRoot); ok {
-			files[rel] = o.Content
-		}
+		files[o.Path] = o.Content
 	}
 	return files, nil
 }

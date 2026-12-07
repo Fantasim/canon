@@ -88,7 +88,7 @@ func (g *gen) fieldColumn(row string, f *ir.Field, rows []*value.Record) ([]stri
 	for i, r := range rows {
 		vals[i] = g.fieldOf(r, f.Name)
 	}
-	return g.columnFor(place{key: row + memberAccess + m, ref: row + memberAccess + g.pl.RefMember(f.Name)}, f.Type, f.Optional, vals)
+	return g.columnFor(place{key: row + memberAccess + m, ref: row + memberAccess + g.pl.RefMember(f.Name), opt: g.optOf(row, f)}, f.Type, f.Optional, vals)
 }
 
 // storedColumn is a precomputed method's result for every row from arrays, false for a lookup.
@@ -105,7 +105,11 @@ func (g *gen) storedColumn(row string, fn *ir.ExportFn, rows []*value.Record) ([
 		vals[i] = g.instanceOf(fn, r).Result
 	}
 	t, optional := resultType(fn.Result)
-	return g.columnFor(place{key: row + memberAccess + m, ref: row + memberAccess + g.pl.RefMember(fn.Name)}, t, optional, vals)
+	p := place{key: row + memberAccess + m, ref: row + memberAccess + g.pl.RefMember(fn.Name)}
+	if optFn(fn) {
+		p.opt = &optSlot{target: row, canon: fn.Name, named: t.Named}
+	}
+	return g.columnFor(p, t, optional, vals)
 }
 
 // columnFor is the statements filling slot p of every row from arrays of vals, its resolved
@@ -133,7 +137,7 @@ func (g *gen) columnFor(p place, t ir.TypeRef, optional bool, vals []value.Value
 	if !ok {
 		return nil, false
 	}
-	out := []string{fmt.Sprintf(assignFormat, p.key, columnAt(name))}
+	out := []string{g.columnStore(p, t, columnAt(name))}
 	if resolves {
 		pos, ok := g.entryPositions(t, vals)
 		if !ok {
@@ -142,6 +146,17 @@ func (g *gen) columnFor(p place, t ir.TypeRef, optional bool, vals []value.Value
 		out = append(out, fmt.Sprintf(assignFormat, p.ref, fmt.Sprintf(entryAtFormat, dataPrefix+g.pl.DataMember(t.Ref.Value), columnAt(pos))))
 	}
 	return out, true
+}
+
+// columnStore stores an array's element into slot p: assigned, or through the setter of the optional opt_t stores, an element held as a view built into the std::optional of its storage (CODEGEN.md §7.2).
+func (g *gen) columnStore(p place, t ir.TypeRef, elem string) string {
+	if p.opt == nil {
+		return fmt.Sprintf(assignFormat, p.key, elem)
+	}
+	if g.arrayType(t) != g.storage(t) {
+		elem = fmt.Sprintf(helperFormat, g.globalStorage(t, true), elem)
+	}
+	return g.optStmt(p.opt.target, p.opt.canon, elem)
 }
 
 // columnArray writes vals, each of type t, as one array; false for a type arrayElem refuses.

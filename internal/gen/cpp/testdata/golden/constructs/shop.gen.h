@@ -410,19 +410,19 @@ public:
     Element GetElement() const { return element_; }
     std::chrono::milliseconds GetDelay() const { return delay_; }
     /// A remark; the empty string is none on the wire.
-    const std::string* GetNote() const { return note_ ? &*note_ : nullptr; }
-    std::optional<int64_t> GetBonus() const { return bonus_; }
-    const Point* GetOrigin() const { return origin_ ? &*origin_ : nullptr; }
+    const std::string* GetNote() const { return opt.get_note(); }
+    std::optional<int64_t> GetBonus() const { return opt.get_bonus(); }
+    const Point* GetOrigin() const { return opt.get_origin(); }
     const std::vector<std::string>& GetTags() const { return tags_; }
     const std::vector<Point>& GetPath() const { return path_; }
     const Reward& GetReward() const { return reward_; }
-    const std::string* GetShelfKey() const { return shelf_ ? &*shelf_ : nullptr; }
+    const std::string* GetShelfKey() const { return opt.get_shelf(); }
     int64_t GetLegacyMax() const { return legacyMax_; }
 
     /// Weighs more than 10.
     bool Heavy() const { return heavy_; }
 
-    const std::string* Nick() const { return nick_ ? &*nick_ : nullptr; }
+    const std::string* Nick() const { return opt.get_nick(); }
 
     /// The price code after a discount.
     int64_t Discounted(int64_t pct) const { return detail::Item_discounted(code_, pct); }
@@ -448,7 +448,7 @@ public:
     const std::string& BestKey() const { return best_; }
 
     const std::vector<const Item*>* Related() const { return related_ref_ ? &*related_ref_ : nullptr; }
-    const std::vector<std::string>* RelatedKeys() const { return related_ ? &*related_ : nullptr; }
+    const std::vector<std::string>* RelatedKeys() const { return opt.get_related(); }
 
     const Item* PairFor(Tone tone) const {
         const size_t i0 = static_cast<size_t>(tone);
@@ -470,47 +470,65 @@ public:
         return kin_[i0];
     }
 
-    int64_t BonusOr(int64_t d) const { return detail::Item_bonusOr([&]() -> std::optional<int64_t> { const auto& s0 = bonus_; if (!s0) return std::nullopt; return (*s0); }(), d); }
+    int64_t BonusOr(int64_t d) const { return detail::Item_bonusOr([&]() -> std::optional<int64_t> { const auto& s0 = opt.get_bonus(); if (!s0) return std::nullopt; return (*s0); }(), d); }
 
-    int64_t OriginX(int64_t d) const { return detail::Item_originX([&]() -> std::optional<int64_t> { const auto& s0 = origin_; if (!s0) return std::nullopt; return s0->GetX(); }(), d); }
+    int64_t OriginX(int64_t d) const { return detail::Item_originX([&]() -> std::optional<int64_t> { const auto& s0 = opt.get_origin(); if (!s0) return std::nullopt; return s0->GetX(); }(), d); }
 
-    std::string NoteOr(std::string_view s) const { return detail::Item_noteOr([&]() -> std::optional<std::string_view> { const auto& s0 = note_; if (!s0) return std::nullopt; return (*s0); }(), s); }
+    std::string NoteOr(std::string_view s) const { return detail::Item_noteOr([&]() -> std::optional<std::string_view> { const auto& s0 = opt.get_note(); if (!s0) return std::nullopt; return (*s0); }(), s); }
 
 private:
     friend struct detail::ShopAccess;
     friend struct detail::ShopMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Item&);
 
+    class opt_t {
+    public:
+        const std::string* get_note() const { return (presence[0] & 0x01u) != 0 ? &note_ : nullptr; }
+        void set_note(std::optional<std::string> v) { if (v) { note_ = std::move(*v); presence[0] |= 0x01u; } else { note_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        std::optional<int64_t> get_bonus() const { return (presence[0] & 0x02u) != 0 ? std::optional<int64_t>(bonus_) : std::nullopt; }
+        void set_bonus(std::optional<int64_t> v) { if (v) { bonus_ = *v; presence[0] |= 0x02u; } else { bonus_ = int64_t{}; presence[0] &= static_cast<unsigned char>(~0x02u); } }
+        const ::demo::shop::Point* get_origin() const { return (presence[0] & 0x04u) != 0 ? &origin_ : nullptr; }
+        void set_origin(std::optional<::demo::shop::Point> v) { if (v) { origin_ = std::move(*v); presence[0] |= 0x04u; } else { origin_ = ::demo::shop::Point(); presence[0] &= static_cast<unsigned char>(~0x04u); } }
+        const std::string* get_shelf() const { return (presence[0] & 0x08u) != 0 ? &shelf_ : nullptr; }
+        void set_shelf(std::optional<std::string> v) { if (v) { shelf_ = std::move(*v); presence[0] |= 0x08u; } else { shelf_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x08u); } }
+        const std::string* get_nick() const { return (presence[0] & 0x10u) != 0 ? &nick_ : nullptr; }
+        void set_nick(std::optional<std::string> v) { if (v) { nick_ = std::move(*v); presence[0] |= 0x10u; } else { nick_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x10u); } }
+        const std::vector<std::string>* get_related() const { return (presence[0] & 0x20u) != 0 ? &related_ : nullptr; }
+        void set_related(std::optional<std::vector<std::string>> v) { if (v) { related_ = std::move(*v); presence[0] |= 0x20u; } else { related_ = std::vector<std::string>(); presence[0] &= static_cast<unsigned char>(~0x20u); } }
+    private:
+        std::string note_;
+        int64_t bonus_ = 0;
+        std::string shelf_;
+        std::string nick_;
+        std::vector<std::string> related_;
+        ::demo::shop::Point origin_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string id_;
-    bool retired_ = false;
-    uint16_t code_ = 0;
     std::string label_;
     double price_ = 0.0;
-    float weight_ = 0.0f;
-    bool tradable_ = false;
-    Tone tone_{};
-    Element element_{};
     std::chrono::milliseconds delay_{0};
-    std::optional<std::string> note_;
-    std::optional<int64_t> bonus_;
-    std::optional<Point> origin_;
     std::vector<std::string> tags_;
     std::vector<Point> path_;
     Reward reward_;
-    std::optional<std::string> shelf_;
     int64_t legacyMax_ = 0;
-    bool heavy_ = false;
-    std::optional<std::string> nick_;
     std::array<int64_t, 8> rank_{};
     std::array<std::optional<std::string>, 2> labelIn_{};
     std::string best_;
     const Item* best_ref_ = nullptr;
-    std::optional<std::vector<std::string>> related_;
     std::optional<std::vector<const Item*>> related_ref_;
     std::array<std::optional<std::string>, 4> pairFor_{};
     std::array<const Item*, 4> pairFor_ref_{};
     std::array<std::vector<std::string>, 2> kin_{};
     std::array<std::vector<const Item*>, 2> kin_ref_{};
+    float weight_ = 0.0f;
+    uint16_t code_ = 0;
+    Element element_{};
+    bool retired_ = false;
+    bool tradable_ = false;
+    Tone tone_{};
+    bool heavy_ = false;
 };
 
 class Bonus {
@@ -524,8 +542,8 @@ private:
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Bonus&);
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Shelf&);
 
-    Tone stat_{};
     int64_t amount_ = 0;
+    Tone stat_{};
 };
 
 class Shelf {
@@ -535,7 +553,7 @@ public:
     const std::vector<std::string>& GetItemsKeys() const { return items_; }
     /// The shelf after this one.
     const Shelf* GetNext() const { return next_ref_; }
-    const std::string* GetNextKey() const { return next_ ? &*next_ : nullptr; }
+    const std::string* GetNextKey() const { return opt.get_next(); }
     int64_t GetDelete() const { return delete_; }
     int64_t GetI() const { return i_; }
     const std::vector<Bonus>& GetBonuses() const { return bonuses_; }
@@ -547,16 +565,24 @@ private:
     friend struct detail::ShopMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Shelf&);
 
+    class opt_t {
+    public:
+        const std::string* get_next() const { return (presence[0] & 0x01u) != 0 ? &next_ : nullptr; }
+        void set_next(std::optional<std::string> v) { if (v) { next_ = std::move(*v); presence[0] |= 0x01u; } else { next_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        std::string next_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string id_;
-    int8_t slots_ = 0;
     std::vector<std::string> items_;
-    std::optional<std::string> next_;
     const Shelf* next_ref_ = nullptr;
     int64_t delete_ = 0;
     int64_t i_ = 0;
     std::vector<Bonus> bonuses_;
     std::vector<Flag> flags_;
     std::vector<std::chrono::milliseconds> waits_;
+    int8_t slots_ = 0;
 };
 
 class BadgeStar {
@@ -593,8 +619,8 @@ public:
     const Node* GetNext() const { return next_.get(); }
     const std::vector<Node>& GetKids() const { return kids_; }
     const Item* GetHot() const { return hot_ref_; }
-    const std::string* GetHotKey() const { return hot_ ? &*hot_ : nullptr; }
-    const Badge* GetBadge() const { return badge_ ? &*badge_ : nullptr; }
+    const std::string* GetHotKey() const { return opt.get_hot(); }
+    const Badge* GetBadge() const { return opt.get_badge(); }
 
     std::string NextLabel(std::string_view s) const { return detail::Node_nextLabel([&]() -> std::optional<std::string_view> { const auto& s0 = next_; if (!s0) return std::nullopt; return s0->GetLabel(); }(), s); }
 
@@ -603,12 +629,22 @@ private:
     friend struct detail::ShopMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Node&);
 
+    class opt_t {
+    public:
+        const std::string* get_hot() const { return (presence[0] & 0x01u) != 0 ? &hot_ : nullptr; }
+        void set_hot(std::optional<std::string> v) { if (v) { hot_ = std::move(*v); presence[0] |= 0x01u; } else { hot_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        const ::demo::shop::Badge* get_badge() const { return (presence[0] & 0x02u) != 0 ? &badge_ : nullptr; }
+        void set_badge(std::optional<::demo::shop::Badge> v) { if (v) { badge_ = std::move(*v); presence[0] |= 0x02u; } else { badge_ = ::demo::shop::Badge(); presence[0] &= static_cast<unsigned char>(~0x02u); } }
+    private:
+        std::string hot_;
+        ::demo::shop::Badge badge_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string label_;
     std::unique_ptr<Node> next_;
     std::vector<Node> kids_;
-    std::optional<std::string> hot_;
     const Item* hot_ref_ = nullptr;
-    std::optional<Badge> badge_;
 };
 
 /// The shop's settings.
@@ -619,7 +655,7 @@ public:
     const Point& GetSpawn() const { return spawn_; }
     const Reward& GetEvent() const { return event_; }
     const std::vector<Tone>& GetFlags() const { return flags_; }
-    std::optional<double> GetScale() const { return scale_; }
+    std::optional<double> GetScale() const { return opt.get_scale(); }
     const Node& GetTree() const { return tree_; }
     /// The item on the front page.
     const Item& GetFeatured() const { return *featured_ref_; }
@@ -627,25 +663,35 @@ public:
     const std::vector<const Item*>& GetPicks() const { return picks_ref_; }
     const std::vector<std::string>& GetPicksKeys() const { return picks_; }
     const std::vector<const Item*>* GetAlts() const { return alts_ref_ ? &*alts_ref_ : nullptr; }
-    const std::vector<std::string>* GetAltsKeys() const { return alts_ ? &*alts_ : nullptr; }
+    const std::vector<std::string>* GetAltsKeys() const { return opt.get_alts(); }
 
 private:
     friend struct detail::ShopAccess;
     friend struct detail::ShopMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Config&);
 
+    class opt_t {
+    public:
+        std::optional<double> get_scale() const { return (presence[0] & 0x01u) != 0 ? std::optional<double>(scale_) : std::nullopt; }
+        void set_scale(std::optional<double> v) { if (v) { scale_ = *v; presence[0] |= 0x01u; } else { scale_ = double{}; presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        const std::vector<std::string>* get_alts() const { return (presence[0] & 0x02u) != 0 ? &alts_ : nullptr; }
+        void set_alts(std::optional<std::vector<std::string>> v) { if (v) { alts_ = std::move(*v); presence[0] |= 0x02u; } else { alts_ = std::vector<std::string>(); presence[0] &= static_cast<unsigned char>(~0x02u); } }
+    private:
+        double scale_ = 0.0;
+        std::vector<std::string> alts_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string motd_;
-    Point spawn_;
     Reward event_;
     std::vector<Tone> flags_;
-    std::optional<double> scale_;
     Node tree_;
     std::string featured_;
     const Item* featured_ref_ = nullptr;
     std::vector<std::string> picks_;
     std::vector<const Item*> picks_ref_;
-    std::optional<std::vector<std::string>> alts_;
     std::optional<std::vector<const Item*>> alts_ref_;
+    Point spawn_;
 };
 
 namespace detail {

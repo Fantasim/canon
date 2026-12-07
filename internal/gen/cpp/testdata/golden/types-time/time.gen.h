@@ -77,9 +77,9 @@ private:
     friend struct detail::TimeMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Window&);
 
-    Weekday day_{};
     TimeOfDay startUtc_;
     TimeOfDay endUtc_;
+    Weekday day_{};
 };
 
 namespace detail {

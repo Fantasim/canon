@@ -250,11 +250,11 @@ public:
     /// Main kind. A row without one is armour, as the `defaults` block says.
     ItemKind1 GetKind() const { return kind_; }
     /// The only job that may use the item. "=" on the wire means any job.
-    const std::string* GetJobKey() const { return job_ ? &*job_ : nullptr; }
+    const std::string* GetJobKey() const { return opt.get_job(); }
     /// The only job that may use the item. "=" on the wire means any job.
     std::optional<int64_t> GetJobValue() const { return jobValue_; }
     /// Item level. Absent means 1; "=" means the item has no level.
-    std::optional<int64_t> GetLevel() const { return level_; }
+    std::optional<int64_t> GetLevel() const { return opt.get_level(); }
     /// How many fit in one inventory slot.
     int64_t GetStackMax() const { return stackMax_; }
     /// Shown as a thumbnail next to the item in lists and pickers.
@@ -264,14 +264,24 @@ private:
     friend struct detail::VocabAccess;
     friend struct detail::VocabMake;
 
+    class opt_t {
+    public:
+        const std::string* get_job() const { return (presence[0] & 0x01u) != 0 ? &job_ : nullptr; }
+        void set_job(std::optional<std::string> v) { if (v) { job_ = std::move(*v); presence[0] |= 0x01u; } else { job_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        std::optional<int64_t> get_level() const { return (presence[0] & 0x02u) != 0 ? std::optional<int64_t>(level_) : std::nullopt; }
+        void set_level(std::optional<int64_t> v) { if (v) { level_ = *v; presence[0] |= 0x02u; } else { level_ = int64_t{}; presence[0] &= static_cast<unsigned char>(~0x02u); } }
+    private:
+        std::string job_;
+        int64_t level_ = 1;
+        unsigned char presence[1] = {0x02u};
+    };
+    opt_t opt;
     std::string id_;
     std::string nameKey_;
-    ItemKind1 kind_{};
-    std::optional<std::string> job_;
     std::optional<int64_t> jobValue_;
-    std::optional<int64_t> level_;
     int64_t stackMax_ = 0;
     std::string icon_;
+    ItemKind1 kind_{};
 };
 
 /// One thing the game counts (a kill, a drop, a craft...). Quests, achievements and
@@ -287,18 +297,26 @@ public:
     /// What the event's filter parameter is: see `Param`.
     ParamKind GetParam() const { return param_; }
     /// Compile flag the event only exists under.
-    const std::string* GetFlag() const { return flag_ ? &*flag_ : nullptr; }
+    const std::string* GetFlag() const { return opt.get_flag(); }
 
 private:
     friend struct detail::VocabAccess;
     friend struct detail::VocabMake;
 
+    class opt_t {
+    public:
+        const std::string* get_flag() const { return (presence[0] & 0x01u) != 0 ? &flag_ : nullptr; }
+        void set_flag(std::optional<std::string> v) { if (v) { flag_ = std::move(*v); presence[0] |= 0x01u; } else { flag_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        std::string flag_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
+    std::string display_;
+    uint16_t code_ = 0;
     EventTypeId id_{};
     bool retired_ = false;
-    uint16_t code_ = 0;
-    std::string display_;
     ParamKind param_{};
-    std::optional<std::string> flag_;
 };
 
 /// What a filter parameter may be for event `e`. The type depends on the value.
@@ -331,9 +349,9 @@ struct VocabMake {
         out.id_ = std::move(id_);
         out.nameKey_ = std::move(nameKey_);
         out.kind_ = std::move(kind_);
-        out.job_ = std::move(job_);
+        out.opt.set_job(std::move(job_));
         out.jobValue_ = std::move(jobValue_);
-        out.level_ = std::move(level_);
+        out.opt.set_level(std::move(level_));
         out.stackMax_ = std::move(stackMax_);
         out.icon_ = std::move(icon_);
         return out;
@@ -344,7 +362,7 @@ struct VocabMake {
         out.code_ = std::move(code_);
         out.display_ = std::move(display_);
         out.param_ = std::move(param_);
-        out.flag_ = std::move(flag_);
+        out.opt.set_flag(std::move(flag_));
         return out;
     }
 

@@ -42,10 +42,12 @@ bool DecodeShade(const nlohmann::json& v, std::string_view key, ::demo::openenum
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Config& out) {
     if (!canon::json::detail::Object(v, dec)) return false;
     dec.OpenEnum(v, "primary", out.primary_);
+    std::optional<::demo::openenum::Dst> extra_;
     if (const nlohmann::json* x1 = dec.Optional(v, "extra")) {
-        auto& o1 = out.extra_.emplace();
+        auto& o1 = extra_.emplace();
         dec.AsOpenEnum((*x1), "extra", o1);
     }
+    out.opt.set_extra(std::move(extra_));
     if (const nlohmann::json* x1 = dec.Required(v, "list")) {
         if (!(*x1).is_array()) {
             dec.Fail("list", "expected an array");

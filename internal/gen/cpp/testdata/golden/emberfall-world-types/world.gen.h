@@ -66,12 +66,12 @@ private:
     ::game::core::LevelRange levels_;
     std::vector<::game::core::LevelRange> trail_;
     ::game::core::Reward reward_;
-    ::game::tone::Tone tone_{};
     ::game::core::Param param_;
     canon::KeyedList<std::string, MarkerRow> markers_;
     std::vector<::game::core::StatBonus> bonuses_;
     ::game::core::Kit kit_;
     ::game::core::Bell bell_;
+    ::game::tone::Tone tone_{};
 };
 
 namespace detail {

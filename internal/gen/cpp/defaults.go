@@ -16,7 +16,7 @@ func (g *gen) builtDefault(l leaf, member string) string {
 	}
 	storage, kept := g.storage(l.t), fmt.Sprintf(defaultKeptFormat, member)
 	g.c.linef(1, defaultStaticFormat, storage, kept)
-	g.c.linef(depthTwo, defaultLocalFormat, storage, defaultBuilt)
+	g.c.linef(depthTwo, defaultLocalFormat, storage, defaultBuilt, g.blankInit(storage, l.t.Named, ""))
 	g.fillValue(at{&g.c, depthTwo}, defaultBuilt, l.t, false, l.def)
 	g.c.linef(depthTwo, returnFormat, defaultBuilt)
 	g.c.linef(1, defaultCloseLine)

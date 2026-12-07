@@ -1,0 +1,2 @@
+%[1]s %[2]s() const { return (%[3]s[%[4]d] & %[5]s) != 0 ? %[6]s : %[7]s; }
+void %[8]s(std::optional<%[9]s> v) { if (v) { %[10]s = %[11]s; %[3]s[%[4]d] |= %[5]s; } else { %[10]s = %[12]s; %[3]s[%[4]d] &= static_cast<unsigned char>(~%[5]s); } }

@@ -257,6 +257,43 @@ func arrowBefore(toks []string) bool {
 	return false
 }
 
+// optAccessor is the Canon name an opt_t accessor get_<f> or set_<f> is built on (CODEGEN.md §7.2, §7.9), false for any other name.
+func optAccessor(n string) (string, bool) {
+	for _, prefix := range []string{ir.CppGetPrefix, ir.CppSetPrefix} {
+		if rest, ok := strings.CutPrefix(n, prefix); ok && rest != "" {
+			return rest, true
+		}
+	}
+	return "", false
+}
+
+// reOptClass is a class's opt_t, from its head to its closing line (CODEGEN.md §7.2).
+var reOptClass = regexp.MustCompile(`(?s)class ` + ir.CppOptClass + ` \{.*?\n\s*\};`)
+
+// optDeclared are the get_<f> and set_<f> accessors the opt_t classes of code declare.
+func optDeclared(code string) map[string]bool {
+	out := map[string]bool{}
+	for _, block := range reOptClass.FindAllString(code, -1) {
+		for _, w := range reCppToken.FindAllString(block, -1) {
+			if _, ok := optAccessor(w); ok {
+				out[w] = true
+			}
+		}
+	}
+	return out
+}
+
+// optAccessors are the opt_t accessors among a plan's names.
+func optAccessors(names map[string]bool) map[string]bool {
+	out := map[string]bool{}
+	for n := range names { //canon:unordered a set
+		if _, ok := optAccessor(n); ok {
+			out[n] = true
+		}
+	}
+	return out
+}
+
 // planNames are every name pl declares, in any scope.
 func planNames(pl *ir.CppNamePlan) map[string]bool {
 	out := map[string]bool{}
@@ -378,11 +415,12 @@ func fixtureWords(t *testing.T) map[string]bool {
 	return out
 }
 
-// TestStdNamesMatchGeneratedCpp is CODEGEN.md §7.9: every name the C++ gen/cpp writes after `std::`, and every lower-case member it calls that is no runtime-header identifier, a member or a Canon name, is E8011 `reserved` as a define; and every standard name ir lists is written somewhere, so the list holds no stale name.
+// TestStdNamesMatchGeneratedCpp is CODEGEN.md §7.9: every name the C++ gen/cpp writes after `std::`, and every lower-case member it calls that is no runtime-header identifier, a member or a Canon name, is E8011 `reserved` as a define, or a plan name the foreign-define rule judges (an opt_t's get_<f> and set_<f>: the emit's plan's, or, in a golden, which has no plan, an accessor an opt_t of its directory declares, which the plan builds on its field, DECISIONS 623); and every standard name ir lists is written somewhere, so the list holds no stale name.
 func TestStdNamesMatchGeneratedCpp(t *testing.T) {
-	seen, written := map[string]bool{}, map[string]bool{}
-	scan := func(code string) {
+	seen, written, planned := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	scan := func(code string) map[string]bool {
 		cppruntime.Scan(code, func(w string) { written[w] = true })
+		calls := map[string]bool{}
 		toks := reCppToken.FindAllString(reCppNoise.ReplaceAllString(code, " "), -1)
 		toks = slices.DeleteFunc(toks, func(s string) bool { return strings.TrimSpace(s) == "" })
 		for i := 1; i < len(toks); i++ {
@@ -390,21 +428,38 @@ func TestStdNamesMatchGeneratedCpp(t *testing.T) {
 				seen[toks[i+1]] = true
 			}
 			if (toks[i-1] == "." || toks[i-1] == "->") && reIdent.MatchString(toks[i]) && i+1 < len(toks) && toks[i+1] == "(" {
-				seen[toks[i]] = true
+				seen[toks[i]], calls[toks[i]] = true, true
 			}
 		}
+		return calls
 	}
-	eachCppEmit(t, func(t *testing.T, _ golden.Case, _ *ir.Package, _ *ir.Emit, files []ir.File) {
+	eachCppEmit(t, func(t *testing.T, _ golden.Case, p *ir.Package, e *ir.Emit, files []ir.File) {
 		t.Helper()
+		maps.Copy(planned, optAccessors(planNames(ir.PlanCppNames(p, e))))
 		for _, f := range files {
 			if !strings.HasPrefix(filepath.Base(f.Path), cppRuntimePrefix) {
 				scan(string(f.Content))
 			}
 		}
 	})
-	eachGolden(t, func(_, code string) { scan(code) })
+	declared, called := map[string]map[string]bool{}, map[string]map[string]bool{}
+	eachGolden(t, func(p, code string) {
+		dir := filepath.Dir(p)
+		if declared[dir] == nil {
+			declared[dir], called[dir] = map[string]bool{}, map[string]bool{}
+		}
+		maps.Copy(declared[dir], optDeclared(code))
+		maps.Copy(called[dir], scan(code))
+	})
+	for dir, calls := range called { //canon:unordered a set
+		for n := range calls { //canon:unordered a set
+			if _, ok := optAccessor(n); ok && declared[dir][n] {
+				planned[n] = true
+			}
+		}
+	}
 	for _, n := range slices.Sorted(maps.Keys(seen)) {
-		if n[0] >= 'a' && n[0] <= 'z' && !strings.HasSuffix(n, "_") && !ir.CppDefineRefused(n) && !ir.CppFixedLocal(n) {
+		if n[0] >= 'a' && n[0] <= 'z' && !strings.HasSuffix(n, "_") && !ir.CppDefineRefused(n) && !ir.CppFixedLocal(n) && !planned[n] {
 			t.Errorf("generated C++ calls or qualifies %s, which a define may still take", n)
 		}
 	}

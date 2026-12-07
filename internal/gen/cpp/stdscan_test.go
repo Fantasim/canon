@@ -13,7 +13,7 @@ import (
 )
 
 // stdWantWords are the word counts of std_headers.txt's rows, in order (ADR-0028 §13.2, test 1).
-var stdWantWords = []int{2, 1, 1, 1, 1, 2, 1, 8, 8, 3, 1, 1, 2, 1, 4, 2, 1, 2, 1, 2, 3, 1}
+var stdWantWords = []int{2, 1, 1, 1, 1, 2, 1, 8, 8, 3, 1, 1, 2, 1, 4, 2, 1, 2, 1, 4, 3, 1}
 
 // regexpIncludes is the standard headers as the table's regexps choose them: the reference stdIncludes must equal.
 func regexpIncludes(t testing.TB, text string) []string {

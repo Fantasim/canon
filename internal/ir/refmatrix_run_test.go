@@ -15,6 +15,7 @@ import (
 
 	"github.com/fantasim/canonlang/internal/build"
 	"github.com/fantasim/canonlang/internal/diag"
+	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 )
 
@@ -23,7 +24,7 @@ const (
 	mxCppSuffix  = ".gen.cpp"
 	mxErrorLines = 6
 	mxMaxDepth   = 3
-	mxFieldNames = `(\b%[1]s_\b|"%[1]s")` // a field in a .gen.cpp: the member of a decoder or of baked data, or the key of a reader
+	mxFieldNames = `(\b%[1]s_\b|"%[1]s"|\b%[2]s%[1]s\()` // a field in a .gen.cpp: the member of a decoder or of baked data, its opt_t setter (DECISIONS 623), or the key of a reader
 )
 
 // mxCases are the legal combinations of leaf, depth and mode, and how many the matrix leaves out.
@@ -299,7 +300,7 @@ func mxCaseFiles(t *testing.T, c mxCase, pos []mxPos) []mxFile {
 	return append(files, c.files(probe)...)
 }
 
-// mxCheckReached fails for every position a case keeps whose fields none of the case's packages names in its .gen.cpp (a position without a value in a baked package, which writes only the values it holds, in its .gen.h): a position the generator drops would compile without being tested. A field is named as a member (name_) or as a key ("name").
+// mxCheckReached fails for every position a case keeps whose fields none of the case's packages names in its .gen.cpp (a position without a value in a baked package, which writes only the values it holds, in its .gen.h): a position the generator drops would compile without being tested. A field is named as a member (name_), its opt_t setter (set_name(), or as a key ("name").
 func mxCheckReached(t *testing.T, m mxMatrix, sources []string) {
 	t.Helper()
 	sourceTexts, headerTexts := map[string]string{}, map[string]string{}
@@ -330,7 +331,7 @@ func mxMissing(p mxPos, text string) []string {
 	var missing []string
 	for _, field := range p.fields {
 		name, _, _ := strings.Cut(field, ":")
-		if !regexp.MustCompile(fmt.Sprintf(mxFieldNames, regexp.QuoteMeta(name))).MatchString(text) {
+		if !regexp.MustCompile(fmt.Sprintf(mxFieldNames, regexp.QuoteMeta(name), ir.CppSetPrefix)).MatchString(text) {
 			missing = append(missing, name)
 		}
 	}

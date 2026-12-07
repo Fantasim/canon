@@ -46,9 +46,9 @@ private:
     friend struct detail::BAccess;
     friend struct detail::BMake;
 
+    int64_t rank_ = 0;
     ItemId id_{};
     bool retired_ = false;
-    int64_t rank_ = 0;
 };
 
 class Band {

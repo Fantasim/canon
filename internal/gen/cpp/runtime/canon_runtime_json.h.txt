@@ -1296,11 +1296,12 @@ inline void RecordOrders(const nlohmann::ordered_json& in, const Json& out, KeyO
 }
 
 /// `T::Decode` of an nlohmann::ordered_json (CODEGEN.md §5.13): `v` converted to a Json, the order
-/// of each of its objects kept for maps and nested tables, then `decode` from `$` under `name`;
-/// no value unless all of it decodes.
+/// of each of its objects kept for maps and nested tables, then `decode` from `$` under `name` into
+/// `start`, `T()` unless the class is built without its opt_t() defaults (§5.14); no value unless
+/// all of it decodes.
 template <class T>
 std::optional<T> DecodeOrdered(const nlohmann::ordered_json& v, const char* name, bool (*decode)(const Json&, Decoder&, T&),
-                               std::string& error) {
+                               std::string& error, T start = T()) {
     const Json doc(v);
     KeyOrders orders;
     RecordOrders(v, doc, orders);
@@ -1308,7 +1309,7 @@ std::optional<T> DecodeOrdered(const nlohmann::ordered_json& v, const char* name
     Decoder dec(name, tokens, orders);
     dec.Push("$");
     std::optional<T> out;
-    if (decode(doc, dec, out.emplace())) return out;
+    if (decode(doc, dec, out.emplace(std::move(start)))) return out;
     error = dec.Error();
     return std::nullopt;
 }

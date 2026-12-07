@@ -68,9 +68,12 @@ BoardAccess::Data BoardAccess::Build() {
             auto& r3 = r2.reward_.value_.emplace<0>();
             r3.amount_ = 2;
         }
-        r2.at_.emplace();
-        (*r2.at_).x_ = 1;
-        (*r2.at_).y_ = 2;
+        {
+            ::demo::board::Point r3;
+            r3.x_ = 1;
+            r3.y_ = 2;
+            r2.opt.set_at(std::move(r3));
+        }
         r2.weight_ = 1;
         r2.final_ = false;
         r2.rank_[0] = 1;

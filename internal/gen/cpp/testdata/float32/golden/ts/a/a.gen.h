@@ -125,34 +125,44 @@ public:
     /// A Float.
     double GetB() const { return b_; }
     /// An optional Float32.
-    std::optional<float> GetOa() const { return oa_; }
+    std::optional<float> GetOa() const { return opt.get_oa(); }
     /// An optional Float.
-    std::optional<double> GetOb() const { return ob_; }
+    std::optional<double> GetOb() const { return opt.get_ob(); }
 
     /// A Float32 read at the width of its fallback.
-    float Same(float k) const { return detail::Pair_same(a_, [&]() -> std::optional<float> { const auto& s0 = oa_; if (!s0) return std::nullopt; return (*s0); }(), k); }
+    float Same(float k) const { return detail::Pair_same(a_, [&]() -> std::optional<float> { const auto& s0 = opt.get_oa(); if (!s0) return std::nullopt; return (*s0); }(), k); }
 
     /// A Float32 widened under a coalesce.
-    double WidenOpt(float k) const { return detail::Pair_widenOpt(b_, [&]() -> std::optional<float> { const auto& s0 = oa_; if (!s0) return std::nullopt; return (*s0); }(), k); }
+    double WidenOpt(float k) const { return detail::Pair_widenOpt(b_, [&]() -> std::optional<float> { const auto& s0 = opt.get_oa(); if (!s0) return std::nullopt; return (*s0); }(), k); }
 
     /// A Float rounded under a coalesce: the present value only.
-    float RoundOpt(float k) const { return detail::Pair_roundOpt(a_, [&]() -> std::optional<double> { const auto& s0 = ob_; if (!s0) return std::nullopt; return (*s0); }(), k); }
+    float RoundOpt(float k) const { return detail::Pair_roundOpt(a_, [&]() -> std::optional<double> { const auto& s0 = opt.get_ob(); if (!s0) return std::nullopt; return (*s0); }(), k); }
 
     /// A literal fallback at Float32.
-    float Lit(float k) const { return detail::Pair_lit([&]() -> std::optional<float> { const auto& s0 = oa_; if (!s0) return std::nullopt; return (*s0); }(), k); }
+    float Lit(float k) const { return detail::Pair_lit([&]() -> std::optional<float> { const auto& s0 = opt.get_oa(); if (!s0) return std::nullopt; return (*s0); }(), k); }
 
     /// Both reads at once.
-    float Sum(float k) const { return detail::Pair_sum(a_, [&]() -> std::optional<float> { const auto& s0 = oa_; if (!s0) return std::nullopt; return (*s0); }(), k); }
+    float Sum(float k) const { return detail::Pair_sum(a_, [&]() -> std::optional<float> { const auto& s0 = opt.get_oa(); if (!s0) return std::nullopt; return (*s0); }(), k); }
 
 private:
     friend struct detail::AAccess;
     friend struct detail::AMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Pair&);
 
-    float a_ = 0.0f;
+    class opt_t {
+    public:
+        std::optional<float> get_oa() const { return (presence[0] & 0x01u) != 0 ? std::optional<float>(oa_) : std::nullopt; }
+        void set_oa(std::optional<float> v) { if (v) { oa_ = *v; presence[0] |= 0x01u; } else { oa_ = float{}; presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        std::optional<double> get_ob() const { return (presence[0] & 0x02u) != 0 ? std::optional<double>(ob_) : std::nullopt; }
+        void set_ob(std::optional<double> v) { if (v) { ob_ = *v; presence[0] |= 0x02u; } else { ob_ = double{}; presence[0] &= static_cast<unsigned char>(~0x02u); } }
+    private:
+        double ob_ = 0.0;
+        float oa_ = 0.0f;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     double b_ = 0.0;
-    std::optional<float> oa_;
-    std::optional<double> ob_;
+    float a_ = 0.0f;
 };
 
 namespace detail {
@@ -161,8 +171,8 @@ struct AMake {
         ::f32ts::a::Pair out;
         out.a_ = std::move(a_);
         out.b_ = std::move(b_);
-        out.oa_ = std::move(oa_);
-        out.ob_ = std::move(ob_);
+        out.opt.set_oa(std::move(oa_));
+        out.opt.set_ob(std::move(ob_));
         return out;
     }
 };

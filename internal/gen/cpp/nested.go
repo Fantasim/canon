@@ -134,7 +134,8 @@ var (
 func (g *gen) decodeNested(depth int, src, key string, l leaf) {
 	rec := g.nestedRecord(l.t)
 	elem, d := g.rowClass(rec), depth
-	g.c.textf(depth, nestedTableText, key, d, src, elem, g.decodeFunc(*l.t.Elem))
+	// the rows built without their opt_t() defaults (CODEGEN.md §5.14)
+	g.c.textf(depth, nestedTableText, key, d, src, elem, g.decodeFunc(*l.t.Elem), g.blankArg(elem, l.t.Elem.Named))
 	if owner := g.owner(); owner != g.p.Name { // another package's table: its rows through their holder's hook (§5.14)
 		row := fmt.Sprintf(tableRowFormat, d)
 		base := fmt.Sprintf(moveFormat, g.rowBase(row, rec))

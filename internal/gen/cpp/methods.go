@@ -186,7 +186,7 @@ func (g *gen) hops(fields []*ir.Field, path []string) []hop {
 	}
 	m, err := g.member(f.Name)
 	g.fail(err)
-	out := []hop{{step: m, field: f}}
+	out := []hop{{step: memberRead("", f.Name, m, g.optField(f)), field: f}}
 	for _, seg := range path[1:] {
 		rec, ok := f.Type.Named.(*ir.Record)
 		if f.Type.Kind != types.Record || !ok {

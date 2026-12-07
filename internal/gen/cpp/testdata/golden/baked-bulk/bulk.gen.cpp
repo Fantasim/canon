@@ -452,13 +452,13 @@ BulkAccess::Data BulkAccess::Build() {
         r2.code_ = kBulk8[i];
         r2.tags_ = std::vector<std::string>(kBulk9 + kBulk10[i], kBulk9 + kBulk10[i + 1]);
         r2.tier_ = kBulk11[i];
-        r2.note_ = kBulk12[i];
+        r2.opt.set_note(std::optional<std::string>(kBulk12[i]));
         r2.next_ = kBulk13[i];
         r2.next_ref_ = &d.items.rows_[kBulk14[i]];
         r2.ratio_ = kBulk15[i];
         r2.weight_ = kBulk16[i];
         r2.big_ = kBulk17[i];
-        r2.wait_ = kBulk18[i];
+        r2.opt.set_wait(kBulk18[i]);
         r2.opts_ = std::vector<std::optional<std::string>>(kBulk19 + kBulk20[i], kBulk19 + kBulk20[i + 1]);
         r2.twice_ = kBulk21[i];
     }

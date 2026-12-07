@@ -38,7 +38,7 @@ func (g *gen) decodeList(depth int, src, key string, l leaf) {
 	if nullRefused(*l.t.Elem) {
 		g.c.linef(body, nullElemFormat, fmt.Sprintf(indexFormat, src, i), elemKey(key, i))
 	}
-	g.c.linef(body, localFormat, elem, e, g.elemInit(*l.t.Elem))
+	g.c.linef(body, localFormat, elem, e, g.blankInit(elem, l.t.Elem.Named, g.elemInit(*l.t.Elem)))
 	g.decodeValue(body, fmt.Sprintf(indexFormat, src, i), elemKey(key, i), leaf{t: *l.t.Elem, unit: l.unit, enc: l.enc, dst: e, disc: l.disc, table: l.table, nested: l.nested || l.t.Elem.Kind != types.Ref})
 	if kf != nil {
 		g.c.linef(body, pushBackKeyFormat, keys, e, g.getterName(kf))
@@ -91,7 +91,7 @@ func (g *gen) decodeVariant(v *ir.Variant) {
 		}
 		g.c.linef(1, open, viewLit(c.Wire))
 		if len(c.Fields) > 0 {
-			g.c.linef(depthTwo, emplaceDecodeFormat, i)
+			g.c.linef(depthTwo, emplaceDecodeFormat, i, g.blankExpr(g.caseName(v, c), c))
 		} else {
 			g.c.linef(depthTwo, emplaceIndexFormat, i)
 		}

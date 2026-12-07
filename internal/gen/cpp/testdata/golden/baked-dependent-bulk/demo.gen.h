@@ -149,7 +149,7 @@ public:
     bool GetActive() const { return active_; }
     const Payload& GetPayload() const { return payload_; }
     Kind3 GetKind3() const { return kind3_; }
-    const Multi* GetMulti() const { return multi_ ? &*multi_ : nullptr; }
+    const Multi* GetMulti() const { return opt.get_multi(); }
     const EventType& GetEt() const { return et_; }
     const Depth& GetDeep() const { return deep_; }
     const std::vector<Payload>& GetMany() const { return many_; }
@@ -161,16 +161,24 @@ private:
     friend struct detail::DemoAccess;
     friend struct detail::DemoMake;
 
-    bool active_ = false;
+    class opt_t {
+    public:
+        const ::demo::Multi* get_multi() const { return (presence[0] & 0x01u) != 0 ? &multi_ : nullptr; }
+        void set_multi(std::optional<::demo::Multi> v) { if (v) { multi_ = std::move(*v); presence[0] |= 0x01u; } else { multi_ = ::demo::Multi(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        ::demo::Multi multi_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     Payload payload_;
-    Kind3 kind3_{};
-    std::optional<Multi> multi_;
-    EventType et_;
     Depth deep_;
     std::vector<Payload> many_;
     std::vector<Multi> multis_;
     std::vector<std::string> monsters_;
     std::vector<int64_t> monstersValues_;
+    bool active_ = false;
+    Kind3 kind3_{};
+    EventType et_;
 };
 
 namespace detail {
@@ -229,7 +237,7 @@ struct DemoMake {
         out.active_ = std::move(active_);
         out.payload_ = std::move(payload_);
         out.kind3_ = std::move(kind3_);
-        out.multi_ = std::move(multi_);
+        out.opt.set_multi(std::move(multi_));
         out.et_ = std::move(et_);
         out.deep_ = std::move(deep_);
         out.many_ = std::move(many_);

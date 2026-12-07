@@ -62,7 +62,7 @@ func (g *gen) decodePairs(f *ir.Field, dst string) {
 	if rec.Pkg != g.p.Name {
 		g.foreignSlot(rec, dst)
 	} else {
-		g.c.linef(depthThree, localFormat, g.storage(*f.Type.Elem), slotElem, "")
+		g.c.linef(depthThree, localFormat, g.storage(*f.Type.Elem), slotElem, g.blankInit(g.storage(*f.Type.Elem), f.Type.Elem.Named, ""))
 		g.slotFields(rec, slotElem+memberAccess)
 		g.c.linef(depthThree, pushBackFormat, dst, slotElem)
 	}
@@ -79,7 +79,7 @@ func (g *gen) slotFields(rec *ir.Record, recv string) map[*ir.Field]string {
 		key := fmt.Sprintf(indexFormat, fmt.Sprintf(wireKeysFormat, k), slotVar)
 		keys[ef] = key
 		g.decodeKey(depthThree, sourceVar, key, leaf{t: ef.Type, unit: ef.Unit, enc: ef.Enc, dst: recv + m})
-		g.defineLookup(depthThree, ef, recv, key)
+		g.defineLookup(depthThree, ef, recv, recv+m, key)
 	}
 	return keys
 }

@@ -93,15 +93,10 @@ func (g *gen) kindEnum(v *ir.Variant) enumSpec {
 
 // underlying is the @codes type, else the smallest of uint8_t, uint16_t, uint32_t that holds every index (§5.2).
 func underlying(codes *ir.TypeRef, n int) string {
-	switch {
-	case codes != nil:
+	if codes != nil {
 		return intType(*codes)
-	case n <= maxUint8Members:
-		return cppUint8
-	case n <= maxUint16Members:
-		return cppUint16
 	}
-	return cppUint32
+	return fmt.Sprintf(unsignedIntFormat, enumBytes(nil, n)*bitsPerByte)
 }
 
 // enumMembersText declares an enum's k<E>Members and its live members (CODEGEN.md §5.2).

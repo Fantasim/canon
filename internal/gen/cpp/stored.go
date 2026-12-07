@@ -7,8 +7,8 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
-// fnMember writes a method and returns the members a stored one reads (CODEGEN.md §5.4, §5.10).
-func (g *gen) fnMember(sc *scope, c class, fields []*ir.Field, fn *ir.ExportFn) []string {
+// fnMember writes a method and returns the members a stored one reads but opt_t's (CODEGEN.md §5.4, §5.10, §7.2).
+func (g *gen) fnMember(sc *scope, c class, fields []*ir.Field, fn *ir.ExportFn) []member {
 	leave := g.enter(g.at + qnameSep + fn.Name)
 	defer leave()
 	name := g.pl.FnName(fn)
@@ -34,36 +34,46 @@ type access struct {
 }
 
 // storedGetter is a precomputed or lookup getter; a ref result gets <Name>Key() (log-2026-09-24).
-func (g *gen) storedGetter(sc *scope, c class, name string, fn *ir.ExportFn, doms []domain) []string {
+func (g *gen) storedGetter(sc *scope, c class, name string, fn *ir.ExportFn, doms []domain) []member {
 	m, err := g.member(fn.Name)
 	g.fail(err)
 	t, optional := resultType(fn.Result)
 	acc := g.lookupAccess(fn, doms)
-	var decls []string
+	stores := optFn(fn)
+	var decls []member
 	keyName, _ := g.pl.StoredGetter(fn)
 	doc := fn.Doc
 	if list, isRef := refSlot(t); isRef {
-		s := slot{member: m, ref: g.pl.RefMember(fn.Name), wire: dollar + fn.Name, t: t, optional: optional, list: list, cells: cellCount(doms), paths: cellPaths(fn.Name, doms)}
+		s := slot{member: m, read: memberRead("", fn.Name, m, stores), ref: g.pl.RefMember(fn.Name), wire: dollar + fn.Name, t: t, optional: optional, list: list, cells: cellCount(doms), paths: cellPaths(fn.Name, doms)}
 		if target := g.resolvedTarget(s.target(), c); target != nil {
 			g.doc(1, doc)
 			doc = ""
-			decls = append(decls, g.resolvedGetter(sc, name, acc, s, target))
+			decls = append(decls, member{g.resolvedGetter(sc, name, acc, s, target), alignWord})
 			g.noteSlot(c, s, target)
 		}
 	}
 	g.doc(1, doc)
 	body := fmt.Sprintf(returnFormat, acc.cell(m))
-	if optional && !g.byValue(t) {
+	switch {
+	case stores:
+		body = fmt.Sprintf(returnFormat, optGet("", fn.Name))
+	case optional && !g.byValue(t):
 		body = fmt.Sprintf(returnPtrFormat, acc.cell(m))
 	}
 	g.fail(sc.add(keyName, fn.Name))
 	g.fail(sc.add(m, fn.Name))
 	g.writeGetter(g.getterType(t, optional), keyName, acc, body)
+	if stores {
+		return decls
+	}
 	storage, init := g.memberType(t, optional), g.memberInit(t, optional)
 	if doms != nil {
 		storage, init = fmt.Sprintf(arrayFormat, storage, cellCount(doms)), initBraces
 	}
-	return append([]string{fmt.Sprintf(memberFormat, storage, m, init)}, decls...)
+	if !optional && g.blankValue(t) { // a class's cells: each default-constructed, unless its NoDefaults constructor builds them through New (CODEGEN.md §5.14)
+		init = ""
+	}
+	return append([]member{{fmt.Sprintf(memberFormat, storage, m, init), g.alignOf(t)}}, decls...)
 }
 
 // writeGetter writes a one-line getter, or a block when the cell needs computing first.

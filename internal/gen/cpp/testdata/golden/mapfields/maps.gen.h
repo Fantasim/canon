@@ -139,7 +139,7 @@ public:
     /// The slots by name.
     const canon::FlatMap<std::string, Slot>& GetSlots() const { return slots_; }
     /// Extra counts, if any.
-    const canon::FlatMap<std::string, int64_t>* GetExtra() const { return extra_ ? &*extra_ : nullptr; }
+    const canon::FlatMap<std::string, int64_t>* GetExtra() const { return opt.get_extra(); }
     /// The counts by rank, keyed by code.
     const canon::FlatMap<Rank, int64_t>& GetRanks() const { return ranks_; }
     /// The counts by tone or `all`.
@@ -179,14 +179,21 @@ private:
     friend struct detail::MapsMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Board&);
 
+    class opt_t {
+    public:
+        const canon::FlatMap<std::string, int64_t>* get_extra() const { return (presence[0] & 0x01u) != 0 ? &extra_ : nullptr; }
+        void set_extra(std::optional<canon::FlatMap<std::string, int64_t>> v) { if (v) { extra_ = std::move(*v); presence[0] |= 0x01u; } else { extra_ = canon::FlatMap<std::string, int64_t>(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        canon::FlatMap<std::string, int64_t> extra_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string id_;
-    bool retired_ = false;
     canon::FlatMap<Element, int64_t> power_;
     canon::FlatMap<std::string, std::string> names_;
     canon::FlatMap<int64_t, std::string> levels_;
     canon::FlatMap<std::string, std::vector<int64_t>> groups_;
     canon::FlatMap<std::string, Slot> slots_;
-    std::optional<canon::FlatMap<std::string, int64_t>> extra_;
     canon::FlatMap<Rank, int64_t> ranks_;
     canon::FlatMap<std::string, int64_t> tones_;
     canon::FlatMap<std::string, Slot> byLit_;
@@ -200,6 +207,7 @@ private:
     canon::FlatMap<std::string, int64_t> totals_;
     canon::FlatMap<std::string, int64_t> byBoardTotals_;
     std::array<canon::FlatMap<std::string, int64_t>, 2> perTone_{};
+    bool retired_ = false;
 };
 
 namespace detail {
@@ -211,7 +219,7 @@ struct MapsMake {
         out.levels_ = std::move(levels_);
         out.groups_ = std::move(groups_);
         out.slots_ = std::move(slots_);
-        out.extra_ = std::move(extra_);
+        out.opt.set_extra(std::move(extra_));
         out.ranks_ = std::move(ranks_);
         out.tones_ = std::move(tones_);
         out.byLit_ = std::move(byLit_);

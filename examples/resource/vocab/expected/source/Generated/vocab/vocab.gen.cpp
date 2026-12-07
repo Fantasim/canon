@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -232,7 +233,7 @@ VocabAccess::Data VocabAccess::Build() {
         r2.code_ = kBulk1[i];
         r2.display_ = kBulk2[i];
         r2.param_ = kBulk3[i];
-        r2.flag_ = kBulk4[i];
+        r2.opt.set_flag(std::optional<std::string>(kBulk4[i]));
     }
     return d;
 }

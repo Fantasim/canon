@@ -1,0 +1,136 @@
+/// Optional storage in C++, each writer of an optional: DECISIONS 623 (D-OPTSTORE).
+package o
+
+import f { Spot }
+
+/// A tone.
+enum Tone { soft, loud }
+
+/// A dot.
+record Dot {
+  /// Its x.
+  dx: Int
+  /// Its name, maybe.
+  nm: String?
+}
+
+/// A kind.
+variant Kind {
+  /// Plain.
+  plain
+  /// Tinted.
+  tinted {
+    /// Its tone, maybe.
+    tone: Tone?
+  }
+}
+
+/// An item: an optional of each storage kind, two starting present.
+record Item {
+  /// Its name.
+  name: String
+  /// Its price, maybe.
+  price: Int32?
+  /// Starts present.
+  x: Int? = 5
+  /// Starts absent.
+  y: Int?
+  /// A flag.
+  hot: Bool
+  /// A tone, maybe.
+  tone: Tone?
+  /// A note, maybe, "n" by default.
+  note: String? = "n"
+  /// A dot, maybe.
+  dot: Dot?
+  /// Tags, maybe.
+  tags: [String]?
+  /// A spot of another package, maybe.
+  spot: Spot?
+  /// A kind, maybe.
+  kind: Kind?
+  /// A ratio, maybe.
+  ratio: Float32?
+
+  /// None when hot, else 7.
+  export fn later(self) -> Int? {
+    if hot {
+      return none
+    }
+    return 7
+  }
+}
+
+/// The items: enough rows for the column fill (DECISIONS 392), and a row giving none to each defaulted optional.
+let items: table Item = {
+  a { name: "a", price: 1, hot: true, tone: loud, dot: { dx: 1, nm: "d" }, tags: ["p", "q"], spot: { sx: 2 }, kind: tinted { tone: soft }, ratio: 0.5 }
+  b { name: "b", x: none, hot: false, note: none }
+  c { name: "c", x: 3, y: 4, hot: false, spot: { sx: 3, tag: none } }
+  d { name: "d", hot: true, kind: plain }
+  e { name: "e", hot: false, dot: { dx: 5 } }
+  g { name: "g", hot: false, tags: [] }
+  h { name: "h", hot: true, price: 8 }
+  i { name: "i", hot: false, y: 9 }
+}
+
+/// A record whose optionals have defaults no initialiser writes: a record, a variant, another package's record, a list of records (as structured's W.b).
+record W {
+  /// A dot by default.
+  wb: Dot? = { dx: 5, nm: "w" }
+  /// A tinted kind by default.
+  wk: Kind? = tinted { tone: loud }
+  /// A spot by default.
+  ws: Spot? = { sx: 6 }
+  /// Two dots by default.
+  wl: [Dot]? = [{ dx: 1 }, { dx: 2, nm: "two" }]
+  /// Its n.
+  wn: Int
+}
+
+/// A W giving none to wb and wk.
+let wnone: W = { wb: none, wk: none, wn: 1 }
+
+/// A W taking its defaults.
+let wdefault: W = { wn: 2 }
+
+/// A variant whose first case holds a record default, which makes Vk built without it too.
+variant Vk {
+  /// With a dot by default.
+  vd {
+    /// A dot by default.
+    vdd: Dot? = { dx: 3 }
+  }
+  /// Plain.
+  vp
+}
+
+/// A holder of classes whose writers build them without opt_t()'s defaults: an optional, a list, a map, a variant case, and one by value, which makes Hw built so too.
+record Hw {
+  /// A W.
+  hwb: W
+  /// A W, maybe.
+  hw: W?
+  /// Ws.
+  hws: [W]
+  /// Ws by name.
+  hwm: {String: W}
+  /// A kind with a dot.
+  hv: Vk
+  /// Ws keyed by their n.
+  hwk: [W] keyed by wn
+}
+
+/// A holder value.
+let hold: Hw = { hwb: { wn: 3 }, hw: { wn: 4 }, hws: [{ wn: 5 }, { wn: 6, wb: none }], hwm: { "x": { wn: 7 } }, hv: vd { vdd: none }, hwk: [{ wn: 8 }, { wn: 9, wk: none }] }
+
+/// A holder of an item, maybe.
+record Holder {
+  /// The item, maybe.
+  item: Item?
+}
+
+/// A holder whose item gives none to x.
+let holder: Holder = { item: { name: "z", x: none, hot: false } }
+
+emit json { out: "@out/json/o" }
+emit cpp { out: "@out/cpp/o", namespace: "os::o", mode: baked }

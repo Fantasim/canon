@@ -1,6 +1,7 @@
 // detail::DecodeOrdered reads an nlohmann::ordered_json's objects in the order the value holds,
 // at every depth, arrays included, and names the first failure under the decoder's name
-// (CODEGEN.md §7.5, DECISIONS 437). Prints one line per text: the keys walked, or the error.
+// (CODEGEN.md §7.5, DECISIONS 437). Prints one line per text: the keys walked, or the error; then
+// the value an empty object decodes into from a given start.
 #include "a/canon_runtime_json.h"
 
 #include <cstdio>
@@ -53,5 +54,10 @@ int main() {
             canon::json::detail::DecodeOrdered<std::string>(v, "ordered", &Walk, error);
         std::printf("%s\n", keys ? ("keys: " + *keys).c_str() : ("error: " + error).c_str());
     }
+    // The value decoding starts from, given (a class built without its opt_t() defaults, §5.14).
+    std::string error;
+    const std::optional<std::string> started =
+        canon::json::detail::DecodeOrdered<std::string>(nlohmann::ordered_json::parse(texts[1]), "ordered", &Walk, error, "start");
+    std::printf("%s\n", started ? started->c_str() : ("error: " + error).c_str());
     return 0;
 }

@@ -54,24 +54,32 @@ public:
     static std::optional<Holder> Decode(const nlohmann::ordered_json& v, std::string& error);
     static std::optional<Holder> Parse(std::string_view text, std::string& error);
     /// An optional Float32.
-    std::optional<float> GetOa() const { return oa_; }
+    std::optional<float> GetOa() const { return opt.get_oa(); }
 
     /// The field or the fallback, as text.
-    std::string FieldCoal(float k) const { return detail::Holder_fieldCoal([&]() -> std::optional<float> { const auto& s0 = oa_; if (!s0) return std::nullopt; return (*s0); }(), k); }
+    std::string FieldCoal(float k) const { return detail::Holder_fieldCoal([&]() -> std::optional<float> { const auto& s0 = opt.get_oa(); if (!s0) return std::nullopt; return (*s0); }(), k); }
 
 private:
     friend struct detail::LAccess;
     friend struct detail::LMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Holder&);
 
-    std::optional<float> oa_;
+    class opt_t {
+    public:
+        std::optional<float> get_oa() const { return (presence[0] & 0x01u) != 0 ? std::optional<float>(oa_) : std::nullopt; }
+        void set_oa(std::optional<float> v) { if (v) { oa_ = *v; presence[0] |= 0x01u; } else { oa_ = float{}; presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        float oa_ = 0.0f;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
 };
 
 namespace detail {
 struct LMake {
     static ::f32::l::Holder Holder(std::optional<float> oa_) {
         ::f32::l::Holder out;
-        out.oa_ = std::move(oa_);
+        out.opt.set_oa(std::move(oa_));
         return out;
     }
 };

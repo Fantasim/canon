@@ -55,9 +55,9 @@ private:
     friend struct detail::NestrefAccess;
     friend struct detail::NestrefMake;
 
+    std::string label_;
     KindId id_{};
     bool retired_ = false;
-    std::string label_;
 };
 
 class KindRow {
@@ -70,9 +70,9 @@ private:
     friend struct detail::NestrefAccess;
     friend struct detail::NestrefMake;
 
-    KindId kind_{};
     const Kind* kind_ref_ = nullptr;
     std::string label_;
+    KindId kind_{};
 };
 
 class OuterRow {
@@ -85,9 +85,9 @@ private:
     friend struct detail::NestrefAccess;
     friend struct detail::NestrefMake;
 
-    KindId outer_{};
     const KindRow* outer_ref_ = nullptr;
     std::string label_;
+    KindId outer_{};
 };
 
 class DeepRow {
@@ -100,9 +100,9 @@ private:
     friend struct detail::NestrefAccess;
     friend struct detail::NestrefMake;
 
-    KindId deep_{};
     const OuterRow* deep_ref_ = nullptr;
     std::string label_;
+    KindId deep_{};
 };
 
 namespace detail {

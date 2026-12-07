@@ -4,6 +4,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "canon_runtime_json.h"
 
@@ -13,10 +14,12 @@ namespace detail {
 
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Holder& out) {
     if (!canon::json::detail::Object(v, dec)) return false;
+    std::optional<float> oa_;
     if (const nlohmann::json* x1 = dec.Optional(v, "oa")) {
-        auto& o1 = out.oa_.emplace();
+        auto& o1 = oa_.emplace();
         dec.AsFloat32((*x1), "oa", o1);
     }
+    out.opt.set_oa(std::move(oa_));
     return dec.Ok();
 }
 

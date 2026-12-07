@@ -95,9 +95,12 @@ DemoAccess::Data DemoAccess::Build() {
     d.event.active_ = true;
     d.event.payload_.value_.emplace<1>(Kind::despawn);
     d.event.kind3_ = Kind3::b;
-    d.event.multi_.emplace();
-    (*d.event.multi_).value_.emplace<1>("MI_B");
-    (*d.event.multi_).defineValue_ = 9;
+    {
+        ::demo::Multi r2;
+        r2.value_.emplace<1>("MI_B");
+        r2.defineValue_ = 9;
+        d.event.opt.set_multi(std::move(r2));
+    }
     d.event.et_.param_ = Kind3::a;
     d.event.deep_.value_.emplace<0>(true);
     d.event.many_.resize(8);

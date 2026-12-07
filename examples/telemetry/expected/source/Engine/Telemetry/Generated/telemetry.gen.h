@@ -599,23 +599,35 @@ public:
     /// How the column is streamed.
     FieldKind GetKind() const { return kind_; }
     /// The telemetry enum an `enum8` column holds.
-    std::optional<Vocabulary> GetValues() const { return values_; }
+    std::optional<Vocabulary> GetValues() const { return opt.get_values(); }
     /// The version that added the column; none: present from the table's first known version.
-    std::optional<int64_t> GetSince() const { return since_; }
+    std::optional<int64_t> GetSince() const { return opt.get_since(); }
     /// The version that retired it. A retired column stays in the DDL (after the live ones),
     /// is appended as NULL, and leaves the wire.
-    std::optional<int64_t> GetRetiredIn() const { return retiredIn_; }
+    std::optional<int64_t> GetRetiredIn() const { return opt.get_retiredIn(); }
 
 private:
     friend struct detail::TelemetryAccess;
     friend struct detail::TelemetryMake;
 
+    class opt_t {
+    public:
+        std::optional<::Telemetry::Vocabulary> get_values() const { return (presence[0] & 0x01u) != 0 ? std::optional<::Telemetry::Vocabulary>(values_) : std::nullopt; }
+        void set_values(std::optional<::Telemetry::Vocabulary> v) { if (v) { values_ = *v; presence[0] |= 0x01u; } else { values_ = ::Telemetry::Vocabulary{}; presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        std::optional<int64_t> get_since() const { return (presence[0] & 0x02u) != 0 ? std::optional<int64_t>(since_) : std::nullopt; }
+        void set_since(std::optional<int64_t> v) { if (v) { since_ = *v; presence[0] |= 0x02u; } else { since_ = int64_t{}; presence[0] &= static_cast<unsigned char>(~0x02u); } }
+        std::optional<int64_t> get_retiredIn() const { return (presence[0] & 0x04u) != 0 ? std::optional<int64_t>(retiredIn_) : std::nullopt; }
+        void set_retiredIn(std::optional<int64_t> v) { if (v) { retiredIn_ = *v; presence[0] |= 0x04u; } else { retiredIn_ = int64_t{}; presence[0] &= static_cast<unsigned char>(~0x04u); } }
+    private:
+        int64_t since_ = 0;
+        int64_t retiredIn_ = 0;
+        ::Telemetry::Vocabulary values_{};
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string name_;
     SqlType sql_{};
     FieldKind kind_{};
-    std::optional<Vocabulary> values_;
-    std::optional<int64_t> since_;
-    std::optional<int64_t> retiredIn_;
 };
 
 /// A provenance column the ingester prepends to every table: who sent the row, in which
@@ -668,8 +680,8 @@ private:
     friend struct detail::TelemetryAccess;
     friend struct detail::TelemetryMake;
 
-    Vocabulary of_{};
     std::vector<Member> kinds_;
+    Vocabulary of_{};
 };
 
 /// The rows of a table one ledger role covers.
@@ -705,23 +717,23 @@ public:
     /// The stable vocabulary the economy panel groups on.
     const std::string& GetToken() const { return token_; }
     /// The side a single-row transfer reads; none for a table with one row per side.
-    std::optional<Leg> GetLeg() const { return leg_; }
+    std::optional<Leg> GetLeg() const { return opt.get_leg(); }
     /// An extra predicate on the table's own columns (DuckDB SQL).
-    const std::string* GetFilter() const { return filter_ ? &*filter_ : nullptr; }
+    const std::string* GetFilter() const { return opt.get_filter(); }
     /// The magnitude; none for a row that documents a path with no amount.
-    const std::string* GetAmountKey() const { return amount_ ? &*amount_ : nullptr; }
+    const std::string* GetAmountKey() const { return opt.get_amount(); }
     /// For item legs: the column naming the item.
-    const std::string* GetItemKey() const { return item_ ? &*item_ : nullptr; }
+    const std::string* GetItemKey() const { return opt.get_item(); }
     /// Whose ledger the leg lands on; none: the header's player_id.
-    const std::string* GetPlayerKey() const { return player_ ? &*player_ : nullptr; }
+    const std::string* GetPlayerKey() const { return opt.get_player(); }
     /// The other side, if any.
-    const std::string* GetCounterpartyKey() const { return counterparty_ ? &*counterparty_ : nullptr; }
+    const std::string* GetCounterpartyKey() const { return opt.get_counterparty(); }
     /// Summed into the reconciliation (true), or real telemetry that must not be summed.
     bool GetCounted() const { return counted_; }
     /// The token this row would double-count with.
-    const std::string* GetDedupOf() const { return dedupOf_ ? &*dedupOf_ : nullptr; }
+    const std::string* GetDedupOf() const { return opt.get_dedupOf(); }
     /// The last version whose rows this role reads; none: every version.
-    std::optional<int64_t> GetUntilVersion() const { return untilVersion_; }
+    std::optional<int64_t> GetUntilVersion() const { return opt.get_untilVersion(); }
     /// Why, citing a function, never a line number.
     const std::string& GetNote() const { return note_; }
 
@@ -729,21 +741,43 @@ private:
     friend struct detail::TelemetryAccess;
     friend struct detail::TelemetryMake;
 
+    class opt_t {
+    public:
+        std::optional<::Telemetry::Leg> get_leg() const { return (presence[0] & 0x01u) != 0 ? std::optional<::Telemetry::Leg>(leg_) : std::nullopt; }
+        void set_leg(std::optional<::Telemetry::Leg> v) { if (v) { leg_ = *v; presence[0] |= 0x01u; } else { leg_ = ::Telemetry::Leg{}; presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        const std::string* get_filter() const { return (presence[0] & 0x02u) != 0 ? &filter_ : nullptr; }
+        void set_filter(std::optional<std::string> v) { if (v) { filter_ = std::move(*v); presence[0] |= 0x02u; } else { filter_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x02u); } }
+        const std::string* get_amount() const { return (presence[0] & 0x04u) != 0 ? &amount_ : nullptr; }
+        void set_amount(std::optional<std::string> v) { if (v) { amount_ = std::move(*v); presence[0] |= 0x04u; } else { amount_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x04u); } }
+        const std::string* get_item() const { return (presence[0] & 0x08u) != 0 ? &item_ : nullptr; }
+        void set_item(std::optional<std::string> v) { if (v) { item_ = std::move(*v); presence[0] |= 0x08u; } else { item_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x08u); } }
+        const std::string* get_player() const { return (presence[0] & 0x10u) != 0 ? &player_ : nullptr; }
+        void set_player(std::optional<std::string> v) { if (v) { player_ = std::move(*v); presence[0] |= 0x10u; } else { player_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x10u); } }
+        const std::string* get_counterparty() const { return (presence[0] & 0x20u) != 0 ? &counterparty_ : nullptr; }
+        void set_counterparty(std::optional<std::string> v) { if (v) { counterparty_ = std::move(*v); presence[0] |= 0x20u; } else { counterparty_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x20u); } }
+        const std::string* get_dedupOf() const { return (presence[0] & 0x40u) != 0 ? &dedupOf_ : nullptr; }
+        void set_dedupOf(std::optional<std::string> v) { if (v) { dedupOf_ = std::move(*v); presence[0] |= 0x40u; } else { dedupOf_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x40u); } }
+        std::optional<int64_t> get_untilVersion() const { return (presence[0] & 0x80u) != 0 ? std::optional<int64_t>(untilVersion_) : std::nullopt; }
+        void set_untilVersion(std::optional<int64_t> v) { if (v) { untilVersion_ = *v; presence[0] |= 0x80u; } else { untilVersion_ = int64_t{}; presence[0] &= static_cast<unsigned char>(~0x80u); } }
+    private:
+        std::string filter_;
+        std::string amount_;
+        std::string item_;
+        std::string player_;
+        std::string counterparty_;
+        std::string dedupOf_;
+        int64_t untilVersion_ = 0;
+        ::Telemetry::Leg leg_{};
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     Rows rows_;
-    Currency currency_{};
-    Bucket bucket_{};
     int64_t sign_ = 0;
     std::string token_;
-    std::optional<Leg> leg_;
-    std::optional<std::string> filter_;
-    std::optional<std::string> amount_;
-    std::optional<std::string> item_;
-    std::optional<std::string> player_;
-    std::optional<std::string> counterparty_;
-    bool counted_ = false;
-    std::optional<std::string> dedupOf_;
-    std::optional<int64_t> untilVersion_;
     std::string note_;
+    Currency currency_{};
+    Bucket bucket_{};
+    bool counted_ = false;
 };
 
 /// One telemetry table: the rows of one event type.
@@ -772,21 +806,29 @@ public:
     const std::vector<Role>& GetLedger() const { return ledger_; }
     /// The enum8 column the ledger is typed by. When set, every live member of its vocabulary
     /// is covered by some role (L-0111), so a new kind cannot ship without a ledger decision.
-    const std::string* GetLedgerKindsKey() const { return ledgerKinds_ ? &*ledgerKinds_ : nullptr; }
+    const std::string* GetLedgerKindsKey() const { return opt.get_ledgerKinds(); }
 
 private:
     friend struct detail::TelemetryAccess;
     friend struct detail::TelemetryMake;
 
+    class opt_t {
+    public:
+        const std::string* get_ledgerKinds() const { return (presence[0] & 0x01u) != 0 ? &ledgerKinds_ : nullptr; }
+        void set_ledgerKinds(std::optional<std::string> v) { if (v) { ledgerKinds_ = std::move(*v); presence[0] |= 0x01u; } else { ledgerKinds_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        std::string ledgerKinds_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string description_;
-    uint8_t version_ = 0;
     int64_t since_ = 0;
-    Tier tier_{};
     std::vector<Producer> producers_;
-    Enqueue enqueue_{};
     canon::KeyedList<std::string, Column> columns_;
     std::vector<Role> ledger_;
-    std::optional<std::string> ledgerKinds_;
+    uint8_t version_ = 0;
+    Tier tier_{};
+    Enqueue enqueue_{};
 };
 
 namespace detail {
@@ -796,9 +838,9 @@ struct TelemetryMake {
         out.name_ = std::move(name_);
         out.sql_ = std::move(sql_);
         out.kind_ = std::move(kind_);
-        out.values_ = std::move(values_);
-        out.since_ = std::move(since_);
-        out.retiredIn_ = std::move(retiredIn_);
+        out.opt.set_values(std::move(values_));
+        out.opt.set_since(std::move(since_));
+        out.opt.set_retiredIn(std::move(retiredIn_));
         return out;
     }
 
@@ -835,15 +877,15 @@ struct TelemetryMake {
         out.bucket_ = std::move(bucket_);
         out.sign_ = std::move(sign_);
         out.token_ = std::move(token_);
-        out.leg_ = std::move(leg_);
-        out.filter_ = std::move(filter_);
-        out.amount_ = std::move(amount_);
-        out.item_ = std::move(item_);
-        out.player_ = std::move(player_);
-        out.counterparty_ = std::move(counterparty_);
+        out.opt.set_leg(std::move(leg_));
+        out.opt.set_filter(std::move(filter_));
+        out.opt.set_amount(std::move(amount_));
+        out.opt.set_item(std::move(item_));
+        out.opt.set_player(std::move(player_));
+        out.opt.set_counterparty(std::move(counterparty_));
         out.counted_ = std::move(counted_);
-        out.dedupOf_ = std::move(dedupOf_);
-        out.untilVersion_ = std::move(untilVersion_);
+        out.opt.set_dedupOf(std::move(dedupOf_));
+        out.opt.set_untilVersion(std::move(untilVersion_));
         out.note_ = std::move(note_);
         return out;
     }
@@ -858,7 +900,7 @@ struct TelemetryMake {
         out.enqueue_ = std::move(enqueue_);
         out.columns_ = std::move(columns_);
         out.ledger_ = std::move(ledger_);
-        out.ledgerKinds_ = std::move(ledgerKinds_);
+        out.opt.set_ledgerKinds(std::move(ledgerKinds_));
         return out;
     }
 

@@ -86,9 +86,9 @@ private:
     friend struct detail::TriAccess;
     friend struct detail::TriMake;
 
+    std::string text_;
     NoteId id_{};
     bool retired_ = false;
-    std::string text_;
 };
 
 namespace detail {

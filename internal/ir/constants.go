@@ -233,6 +233,8 @@ const (
 	CppAllocPerByte   = "AllocPerByte"
 	CppOrderMember    = "order_"
 	CppRowOfMember    = "rowOf_"
+	cppNoDefaults     = "NoDefaults" // detail::<P>NoDefaults, the tag of the constructor writers build a class with (CODEGEN.md §5.14, §7.2)
+	CppNoDefaultsNew  = "New"        // its static New<T>(), which builds T through that constructor
 )
 
 // How another package's same C++ name meets a name: only overloads, TU-locals, namespaces pass.

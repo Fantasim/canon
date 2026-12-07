@@ -206,25 +206,35 @@ public:
     /// Whether it is on.
     bool GetOn() const { return on_; }
     /// Its note, if any.
-    const Note* GetNote() const { return note_ ? &*note_ : nullptr; }
+    const Note* GetNote() const { return opt.get_note(); }
     /// Its tag, if any.
-    const std::string* GetTag() const { return tag_ ? &*tag_ : nullptr; }
+    const std::string* GetTag() const { return opt.get_tag(); }
 
 private:
     friend struct detail::KAccess;
     friend struct detail::KMake;
 
-    RateId id_{};
-    bool retired_ = false;
+    class opt_t {
+    public:
+        const ::lk::k::Note* get_note() const { return (presence[0] & 0x01u) != 0 ? &note_ : nullptr; }
+        void set_note(std::optional<::lk::k::Note> v) { if (v) { note_ = std::move(*v); presence[0] |= 0x01u; } else { note_ = ::lk::k::Note(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        const std::string* get_tag() const { return (presence[0] & 0x02u) != 0 ? &tag_ : nullptr; }
+        void set_tag(std::optional<std::string> v) { if (v) { tag_ = std::move(*v); presence[0] |= 0x02u; } else { tag_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x02u); } }
+    private:
+        ::lk::k::Note note_;
+        std::string tag_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     int64_t bonus_ = 0;
     std::string name_;
     std::chrono::milliseconds wait_{0};
-    float ratio_ = 0.0f;
     double scale_ = 0.0;
+    float ratio_ = 0.0f;
+    RateId id_{};
+    bool retired_ = false;
     Tier tier_{};
     bool on_ = false;
-    std::optional<Note> note_;
-    std::optional<std::string> tag_;
 };
 
 /// A small row, keyed by an Int8.
@@ -239,8 +249,8 @@ private:
     friend struct detail::KAccess;
     friend struct detail::KMake;
 
-    int8_t n_ = 0;
     int64_t exp_ = 0;
+    int8_t n_ = 0;
 };
 
 /// A pick: a ref and an optional ref.
@@ -251,7 +261,7 @@ public:
     RateId GetRateKey() const { return rate_; }
     /// Its small row, if any.
     const Small* GetSmall() const { return small_ref_; }
-    std::optional<int8_t> GetSmallKey() const { return small_; }
+    std::optional<int8_t> GetSmallKey() const { return opt.get_small(); }
     /// Its weight.
     int64_t GetW() const { return w_; }
 
@@ -259,11 +269,19 @@ private:
     friend struct detail::KAccess;
     friend struct detail::KMake;
 
-    RateId rate_{};
+    class opt_t {
+    public:
+        std::optional<int8_t> get_small() const { return (presence[0] & 0x01u) != 0 ? std::optional<int8_t>(small_) : std::nullopt; }
+        void set_small(std::optional<int8_t> v) { if (v) { small_ = *v; presence[0] |= 0x01u; } else { small_ = int8_t{}; presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        int8_t small_ = 0;
+        unsigned char presence[1] = {};
+    };
     const Rate* rate_ref_ = nullptr;
-    std::optional<int8_t> small_;
     const Small* small_ref_ = nullptr;
     int64_t w_ = 0;
+    opt_t opt;
+    RateId rate_{};
 };
 
 /// Refs into another package.
@@ -272,17 +290,27 @@ public:
     /// A foreign ref.
     ::lk::ext::RowId GetFrKey() const { return fr_; }
     /// An optional foreign ref.
-    std::optional<::lk::ext::RowId> GetFoKey() const { return fo_; }
+    std::optional<::lk::ext::RowId> GetFoKey() const { return opt.get_fo(); }
     /// An optional foreign keyed-list ref.
-    std::optional<int64_t> GetFlKey() const { return fl_; }
+    std::optional<int64_t> GetFlKey() const { return opt.get_fl(); }
 
 private:
     friend struct detail::KAccess;
     friend struct detail::KMake;
 
+    class opt_t {
+    public:
+        std::optional<::lk::ext::RowId> get_fo() const { return (presence[0] & 0x01u) != 0 ? std::optional<::lk::ext::RowId>(fo_) : std::nullopt; }
+        void set_fo(std::optional<::lk::ext::RowId> v) { if (v) { fo_ = *v; presence[0] |= 0x01u; } else { fo_ = ::lk::ext::RowId{}; presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        std::optional<int64_t> get_fl() const { return (presence[0] & 0x02u) != 0 ? std::optional<int64_t>(fl_) : std::nullopt; }
+        void set_fl(std::optional<int64_t> v) { if (v) { fl_ = *v; presence[0] |= 0x02u; } else { fl_ = int64_t{}; presence[0] &= static_cast<unsigned char>(~0x02u); } }
+    private:
+        int64_t fl_ = 0;
+        ::lk::ext::RowId fo_{};
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     ::lk::ext::RowId fr_{};
-    std::optional<::lk::ext::RowId> fo_;
-    std::optional<int64_t> fl_;
 };
 
 /// An item.
@@ -318,8 +346,8 @@ struct KMake {
         out.scale_ = std::move(scale_);
         out.tier_ = std::move(tier_);
         out.on_ = std::move(on_);
-        out.note_ = std::move(note_);
-        out.tag_ = std::move(tag_);
+        out.opt.set_note(std::move(note_));
+        out.opt.set_tag(std::move(tag_));
         return out;
     }
 
@@ -335,8 +363,8 @@ struct KMake {
     static ::lk::k::Out Out(::lk::ext::RowId fr_, std::optional<::lk::ext::RowId> fo_, std::optional<int64_t> fl_) {
         ::lk::k::Out out;
         out.fr_ = std::move(fr_);
-        out.fo_ = std::move(fo_);
-        out.fl_ = std::move(fl_);
+        out.opt.set_fo(std::move(fo_));
+        out.opt.set_fl(std::move(fl_));
         return out;
     }
 
@@ -425,10 +453,10 @@ namespace detail {
 inline ::lk::k::Pick KMake::Pick(::lk::k::RateId rate_, std::optional<int8_t> small_, int64_t w_) {
     ::lk::k::Pick out;
     out.rate_ = std::move(rate_);
-    out.small_ = std::move(small_);
+    out.opt.set_small(std::move(small_));
     out.w_ = std::move(w_);
     out.rate_ref_ = &::lk::k::GetRates().Get(out.rate_);
-    if (out.small_) out.small_ref_ = ::lk::k::GetSmalls().Find(*out.small_);
+    if (out.opt.get_small()) out.small_ref_ = ::lk::k::GetSmalls().Find(*out.opt.get_small());
     return out;
 }
 

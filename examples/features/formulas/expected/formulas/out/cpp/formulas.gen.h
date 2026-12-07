@@ -218,11 +218,11 @@ private:
 
     int64_t attackLow_ = 0;
     int64_t attackHigh_ = 0;
-    Slot slot_{};
     int64_t upgrade_ = 0;
-    Rarity rarity_{};
     int64_t ascension_ = 0;
     int64_t flags_ = 0;
+    Slot slot_{};
+    Rarity rarity_{};
 };
 
 /// A gear tier, kept apart from the rest: the stored code never changes, the key is the name.
@@ -239,10 +239,10 @@ private:
     friend struct detail::FormulasAccess;
     friend struct detail::FormulasMake;
 
+    std::string title_;
     TierId id_{};
     bool retired_ = false;
     uint8_t code_ = 0;
-    std::string title_;
 };
 
 namespace detail {

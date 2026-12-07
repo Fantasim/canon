@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -51,16 +52,20 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Order& out) {
         }
     }
     Read_Demo_Base_Paint(v, dec, out.paint_);
+    std::optional<::demo::base::Pt> alt_;
     if (const nlohmann::json* x1 = dec.Optional(v, "alt")) {
-        auto& o1 = out.alt_.emplace();
+        auto& o1 = alt_.emplace();
         dec.Push("alt");
         Read_Demo_Base_Pt((*x1), dec, o1);
         dec.Pop();
     }
+    out.opt.set_alt(std::move(alt_));
+    std::optional<::demo::base::Shade> shade_;
     if (const nlohmann::json* x1 = dec.Optional(v, "shade")) {
-        auto& o1 = out.shade_.emplace();
+        auto& o1 = shade_.emplace();
         Read_Demo_Base_Shade((*x1), "shade", out.GetColor(), dec, o1);
     }
+    out.opt.set_shade(std::move(shade_));
     if (const nlohmann::json* f0 = dec.Object(v, "$hue")) {
         dec.Push("$hue");
         constexpr const char* w0[] = {"red", "green", "blue"};

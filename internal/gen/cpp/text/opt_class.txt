@@ -1,0 +1,4 @@
+class %[1]s {
+public:
+%[4]s%[2]sprivate:
+%[3]s};

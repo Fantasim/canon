@@ -58,8 +58,8 @@ P: AsOne AsText AsTwo GetBranch value_
 PBranch: one text two
 Tag: GetId GetLabel GetRetired id_ label_ retired_
 Tags: All At Find Len Load Open order_ rows_
-Thing: GetId GetK GetP GetRetired id_ k_ opt opt_t p_ retired_
-Thing::opt_t: get_p presence set_p
+Thing: GetId GetK GetP GetRetired id_ k_ opt opt_t retired_
+Thing::opt_t: get_p p_ presence set_p
 Things: All At Find Len Load Open order_ rows_
 a: IsRetired K KFromWire P PBranch Tag Tags Thing Things ToName ToWire from_json kKLiveMembers kKMembers kTagsSchema kThingsSchema to_json
 detail: AAccess AMake Decode DecodeP TagReadState ThingReadState kKByWire kKNames kKRetired kTagMinRow kTagsAllocPerByte kThingMinRow kThingsAllocPerByte

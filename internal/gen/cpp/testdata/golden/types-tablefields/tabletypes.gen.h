@@ -39,8 +39,8 @@ private:
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Shelf&);
 
     std::string id_;
-    bool retired_ = false;
     int64_t n_ = 0;
+    bool retired_ = false;
 };
 
 class Shelf {
@@ -51,17 +51,25 @@ public:
     const std::string& GetTitle() const { return title_; }
     const canon::KeyedList<std::string, Slot>& GetSlots() const { return slots_; }
     const canon::KeyedList<std::string, Slot>& GetExtra() const { return extra_; }
-    const canon::KeyedList<std::string, Slot>* GetSpare() const { return spare_ ? &*spare_ : nullptr; }
+    const canon::KeyedList<std::string, Slot>* GetSpare() const { return opt.get_spare(); }
 
 private:
     friend struct detail::TabletypesAccess;
     friend struct detail::TabletypesMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Shelf&);
 
+    class opt_t {
+    public:
+        const canon::KeyedList<std::string, ::demo::tabletypes::Slot>* get_spare() const { return (presence[0] & 0x01u) != 0 ? &spare_ : nullptr; }
+        void set_spare(std::optional<canon::KeyedList<std::string, ::demo::tabletypes::Slot>> v) { if (v) { spare_ = std::move(*v); presence[0] |= 0x01u; } else { spare_ = canon::KeyedList<std::string, ::demo::tabletypes::Slot>(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        canon::KeyedList<std::string, ::demo::tabletypes::Slot> spare_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string title_;
     canon::KeyedList<std::string, Slot> slots_;
     canon::KeyedList<std::string, Slot> extra_;
-    std::optional<canon::KeyedList<std::string, Slot>> spare_;
 };
 
 namespace detail {
@@ -77,7 +85,7 @@ struct TabletypesMake {
         out.title_ = std::move(title_);
         out.slots_ = std::move(slots_);
         out.extra_ = std::move(extra_);
-        out.spare_ = std::move(spare_);
+        out.opt.set_spare(std::move(spare_));
         return out;
     }
 

@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "canon_runtime_json.h"
 
@@ -20,14 +21,18 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Pair& out) {
         dec.AsFloat32((*x1), "a", out.a_);
     }
     dec.Float(v, "b", out.b_);
+    std::optional<float> oa_;
     if (const nlohmann::json* x1 = dec.Optional(v, "oa")) {
-        auto& o1 = out.oa_.emplace();
+        auto& o1 = oa_.emplace();
         dec.AsFloat32((*x1), "oa", o1);
     }
+    out.opt.set_oa(std::move(oa_));
+    std::optional<double> ob_;
     if (const nlohmann::json* x1 = dec.Optional(v, "ob")) {
-        auto& o1 = out.ob_.emplace();
+        auto& o1 = ob_.emplace();
         dec.AsFloat((*x1), "ob", o1);
     }
+    out.opt.set_ob(std::move(ob_));
     return dec.Ok();
 }
 

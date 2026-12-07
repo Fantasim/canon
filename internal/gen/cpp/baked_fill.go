@@ -22,8 +22,11 @@ func (a at) line(format string, args ...any) { a.w.linef(a.depth, format, args..
 // in is the block one level inside a.
 func (a at) in() at { return at{a.w, a.depth + 1} }
 
-// place is where Build writes a slot: its value or key member, and its resolved entries' member.
-type place struct{ key, ref string }
+// place is where Build writes a slot: its value or key member, its resolved entries' member, and the optional opt_t stores it as.
+type place struct {
+	key, ref string
+	opt      *optSlot
+}
 
 // absent reports a value Build leaves as constructed: an input field's, or none.
 func absent(v value.Value) bool {
@@ -33,11 +36,12 @@ func absent(v value.Value) bool {
 
 // fillSlot writes a field's, a value's or a stored result's value, and a ref's resolved entries when it resolves (CODEGEN.md §5.8, §5.9).
 func (g *gen) fillSlot(a at, p place, t ir.TypeRef, optional bool, v value.Value) {
-	if absent(v) {
-		return
+	if p.opt != nil {
+		g.fillOpt(a, *p.opt, t, v)
+	} else {
+		g.fillValue(a, p.key, t, optional, v)
 	}
-	g.fillValue(a, p.key, t, optional, v)
-	if list, isRef := refSlot(t); isRef && g.pl.Resolves(t, nil) {
+	if list, isRef := refSlot(t); isRef && !absent(v) && g.pl.Resolves(t, nil) {
 		g.fillResolved(a, p.ref, t, list, v)
 	}
 }
@@ -49,7 +53,7 @@ func (g *gen) fillValue(a at, lhs string, t ir.TypeRef, optional bool, v value.V
 	case g.literalType(t):
 		a.line(assignFormat, lhs, g.literalOf(t, v))
 	case optional:
-		a.line(emplaceStmtFormat, lhs)
+		a.line(emplaceStmtFormat, lhs, g.blankExpr(g.storage(t), t.Named))
 		g.fillValue(a, fmt.Sprintf(derefFormat, lhs), t, false, v)
 	case t.Kind == types.Optional && t.Elem != nil: // an optional element or map value (DECISIONS 385)
 		g.fillValue(a, lhs, *t.Elem, true, v)
@@ -163,16 +167,16 @@ func (g *gen) fillField(a at, lhs string, fields []*ir.Field, f *ir.Field, r *va
 	v := g.fieldOf(r, f.Name)
 	m, err := g.member(f.Name)
 	g.fail(err)
-	key := lhs + memberAccess + m
+	p := place{key: lhs + memberAccess + m, ref: lhs + memberAccess + g.pl.RefMember(f.Name), opt: g.optOf(lhs, f)}
 	switch {
-	case absent(v):
+	case absent(v) && p.opt == nil:
 	case g.boxed[f]:
-		a.line(makeUniqueFormat, key, g.storage(f.Type))
-		g.fillValue(a, fmt.Sprintf(derefFormat, key), f.Type, false, v)
+		a.line(makeUniqueFormat, p.key, g.storage(f.Type), g.blankExpr(g.storage(f.Type), f.Type.Named))
+		g.fillValue(a, fmt.Sprintf(derefFormat, p.key), f.Type, false, v)
 	case ir.HeldApp(f.Type) != nil:
-		g.fillDependent(a, key, fields, f, r)
+		g.fillDependent(a, p, fields, f, r)
 	default:
-		g.fillSlot(a, place{key: key, ref: lhs + memberAccess + g.pl.RefMember(f.Name)}, f.Type, f.Optional, v)
+		g.fillSlot(a, p, f.Type, f.Optional, v)
 		g.fillDefine(a, lhs, f, v)
 	}
 }
@@ -184,6 +188,9 @@ func (g *gen) fillStored(a at, lhs string, fn *ir.ExportFn, r *value.Record) {
 	g.fail(err)
 	p := place{key: lhs + memberAccess + m, ref: lhs + memberAccess + g.pl.RefMember(fn.Name)}
 	t, optional := resultType(fn.Result)
+	if optFn(fn) {
+		p.opt = &optSlot{target: lhs, canon: fn.Name, named: t.Named}
+	}
 	if fn.Kind == ir.FnPrecomputed {
 		g.fillSlot(a, p, t, optional, in.Result)
 		return
@@ -281,11 +288,11 @@ func (g *gen) fillVariant(a at, lhs string, t ir.TypeRef, v value.Value) {
 	var body writer
 	g.fillRecord(at{&body, a.depth + 1}, local, class{variant: vt, cs: cs}, r)
 	if body.size() == 0 { // every field is absent: the alternative alone
-		a.line(emplaceCaseFormat, lhs, ct.Index)
+		a.line(emplaceBranchFormat, lhs, ct.Index, g.blankExpr(g.caseName(vt, cs), cs))
 		return
 	}
 	a.line(openBrace)
-	a.in().line(caseRefFormat, local, lhs, ct.Index)
+	a.in().line(caseRefFormat, local, lhs, ct.Index, g.blankExpr(g.caseName(vt, cs), cs))
 	a.w.write(body.String())
 	a.line(closeBrace)
 }
@@ -316,7 +323,7 @@ func (g *gen) fillList(a at, lhs string, t ir.TypeRef, v value.Value) {
 		g.keyedRows(a, lhs, t, l)
 		elemAt = func(i int) string { return fmt.Sprintf(keyedElemFormat, elem, lhs, strconv.Itoa(i)) }
 	} else {
-		a.line(resizeFormat, lhs, len(l.Elems))
+		a.line(resizeFormat, lhs, g.resizeArgs(len(l.Elems), elem, t.Elem.Named))
 	}
 	for i, e := range l.Elems {
 		if absent(e) { // a none element stays std::nullopt (DECISIONS 385)
@@ -336,7 +343,7 @@ func (g *gen) fillMap(a at, lhs string, t ir.TypeRef, v value.Value) {
 	}
 	local, storage := rowVar(a.depth+1), g.storage(t)
 	a.line(openBrace)
-	a.in().line(entriesFormat, storage, local, len(m.Keys))
+	a.in().line(entriesFormat, storage, local, g.entriesArgs(len(m.Keys), *t.Elem))
 	for i, k := range m.Keys {
 		entry := fmt.Sprintf(indexFormat, local, strconv.Itoa(i))
 		a.in().line(assignFormat, entry+entryFirst, g.element(*t.Key, k))
@@ -364,7 +371,7 @@ func (g *gen) fillTable(a at, lhs string, t ir.TypeRef, v value.Value) {
 		keys[i] = stringLit(r.Ident.Key.S)
 	}
 	key := func(i int) string { return g.strLit(tab.Entries[i].Ident.Key.S) }
-	g.keyedFrom(a, lhs, keyedSpec{ir.TypeRef{Kind: types.String}, cppString, elem}, len(keys), key)
+	g.keyedFrom(a, lhs, keyedSpec{ir.TypeRef{Kind: types.String}, cppString, elem, rec}, len(keys), key)
 	for i, r := range tab.Entries {
 		local := rowVar(a.depth + 1)
 		a.line(openBrace)
@@ -404,26 +411,27 @@ func (g *gen) keyedRows(a at, lhs string, t ir.TypeRef, l *value.List) {
 		recs[i] = r
 	}
 	key := func(i int) string { return g.element(kf.Type, g.fieldOf(recs[i], kf.Name)) }
-	g.keyedFrom(a, lhs, keyedSpec{kf.Type, g.storage(kf.Type), g.storage(*t.Elem)}, len(recs), key)
+	g.keyedFrom(a, lhs, keyedSpec{kf.Type, g.storage(kf.Type), g.storage(*t.Elem), t.Elem.Named}, len(recs), key)
 }
 
 // keyedSpec is a keyed list's key type, its storage and the storage of its rows.
 type keyedSpec struct {
 	keyType   ir.TypeRef
 	key, elem string
+	named     any // the rows' class, which they are built as (resizeArgs)
 }
 
 // keyedFrom gives the keyed list lhs default rows and their keys, a long run of keys read from an array (DECISIONS 392).
 func (g *gen) keyedFrom(a at, lhs string, s keyedSpec, n int, key func(int) string) {
 	if from := g.hoistedKeys(s.keyType, s.key, n, key); from != "" {
-		a.line(keyedFromFormat, lhs, s.key, s.elem, s.elem, n, from)
+		a.line(keyedFromFormat, lhs, s.key, s.elem, s.elem, g.resizeArgs(n, s.elem, s.named), from)
 		return
 	}
 	keys := make([]string, n)
 	for i := range keys {
 		keys[i] = key(i)
 	}
-	a.line(keyedRowsFormat, lhs, s.key, s.elem, s.elem, n, strings.Join(keys, listSep))
+	a.line(keyedRowsFormat, lhs, s.key, s.elem, s.elem, g.resizeArgs(n, s.elem, s.named), strings.Join(keys, listSep))
 }
 
 // fnCellMembers is a stored package fn's member of Data: its result, or a lookup's cells, a resolved ref's entries instead of its keys (CODEGEN.md §5.10: a package fn has no key getter).
@@ -433,8 +441,12 @@ func (g *gen) fnCellMembers(w *writer, fn *ir.ExportFn) {
 	if list, isRef := refSlot(t); isRef && g.pl.Resolves(t, nil) {
 		storage, init = g.refStorageOf(t, list, optional)
 	}
-	if n := cellCount(g.fnDomains(fn)); n > 0 {
-		storage, init = fmt.Sprintf(arrayFormat, storage, n), initBraces
+	cells := cellCount(g.fnDomains(fn))
+	if cells > 0 {
+		storage, init = fmt.Sprintf(arrayFormat, storage, cells), initBraces
+	}
+	if e := g.blankValueExpr(g.storage(t), t, cells); !optional && e != "" { // built without opt_t()'s defaults (CODEGEN.md §5.14)
+		init = fmt.Sprintf(initValueFormat, e)
 	}
 	w.linef(depthTwo, memberFormat, storage, g.pl.DataMember(fn.Name), init)
 }

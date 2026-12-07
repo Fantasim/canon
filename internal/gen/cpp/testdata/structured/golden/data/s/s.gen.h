@@ -3,6 +3,7 @@
 
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -99,6 +100,10 @@ inline ::st::f::Spot Spot(int64_t n);
 namespace detail {
 struct SAccess;
 struct SMake;
+struct SNoDefaults {
+    template <typename T> static T New() { return T(SNoDefaults{}); }
+    template <typename T, size_t... I> static std::array<T, sizeof...(I)> New(std::index_sequence<I...>) { return {{(static_cast<void>(I), T(SNoDefaults{}))...}}; }
+};
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Shape& out);
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, ShapeBox& out);
 bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Stats& out);
@@ -261,15 +266,23 @@ public:
     /// Its side.
     int64_t GetSide() const { return side_; }
     /// Its tone, maybe.
-    std::optional<Tone> GetTone() const { return tone_; }
+    std::optional<Tone> GetTone() const { return opt.get_tone(); }
 
 private:
     friend struct detail::SAccess;
     friend struct detail::SMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, ShapeBox&);
 
+    class opt_t {
+    public:
+        std::optional<::st::s::Tone> get_tone() const { return (presence[0] & 0x01u) != 0 ? std::optional<::st::s::Tone>(tone_) : std::nullopt; }
+        void set_tone(std::optional<::st::s::Tone> v) { if (v) { tone_ = *v; presence[0] |= 0x01u; } else { tone_ = ::st::s::Tone{}; presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        ::st::s::Tone tone_{};
+        unsigned char presence[1] = {};
+    };
     int64_t side_ = 0;
-    std::optional<Tone> tone_;
+    opt_t opt;
 };
 
 /// A shape.
@@ -305,9 +318,9 @@ private:
     friend struct detail::SMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Stats&);
 
-    int16_t atk_ = 0;
-    float speed_ = 0.0f;
     std::chrono::milliseconds wait_{0};
+    float speed_ = 0.0f;
+    int16_t atk_ = 0;
 };
 
 /// An item.
@@ -316,7 +329,7 @@ public:
     /// Its stats.
     const Stats& GetStats() const { return stats_; }
     /// A bonus, maybe.
-    const Stats* GetBonus() const { return bonus_ ? &*bonus_ : nullptr; }
+    const Stats* GetBonus() const { return opt.get_bonus(); }
     /// Its weight.
     int64_t GetWeight() const { return weight_; }
     /// Its counts.
@@ -326,7 +339,7 @@ public:
     /// Its tags.
     const std::vector<std::string>& GetTags() const { return tags_; }
     /// A note, maybe.
-    const std::string* GetNote() const { return note_ ? &*note_ : nullptr; }
+    const std::string* GetNote() const { return opt.get_note(); }
 
     /// Twice the weight, stored.
     int64_t Heavy() const { return heavy_; }
@@ -345,13 +358,23 @@ private:
     friend struct detail::SMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Item&);
 
+    class opt_t {
+    public:
+        const ::st::s::Stats* get_bonus() const { return (presence[0] & 0x01u) != 0 ? &bonus_ : nullptr; }
+        void set_bonus(std::optional<::st::s::Stats> v) { if (v) { bonus_ = std::move(*v); presence[0] |= 0x01u; } else { bonus_ = ::st::s::Stats(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        const std::string* get_note() const { return (presence[0] & 0x02u) != 0 ? &note_ : nullptr; }
+        void set_note(std::optional<std::string> v) { if (v) { note_ = std::move(*v); presence[0] |= 0x02u; } else { note_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x02u); } }
+    private:
+        ::st::s::Stats bonus_;
+        std::string note_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     Stats stats_;
-    std::optional<Stats> bonus_;
     int64_t weight_ = 0;
     std::vector<int8_t> counts_;
     std::string name_;
     std::vector<std::string> tags_;
-    std::optional<std::string> note_;
     int64_t heavy_ = 0;
 };
 
@@ -359,7 +382,7 @@ private:
 class Holder {
 public:
     /// The item, maybe.
-    const Item* GetItem() const { return item_ ? &*item_ : nullptr; }
+    const Item* GetItem() const { return opt.get_item(); }
     /// A shape.
     const Shape& GetShape() const { return shape_; }
 
@@ -368,7 +391,15 @@ private:
     friend struct detail::SMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Holder&);
 
-    std::optional<Item> item_;
+    class opt_t {
+    public:
+        const ::st::s::Item* get_item() const { return (presence[0] & 0x01u) != 0 ? &item_ : nullptr; }
+        void set_item(std::optional<::st::s::Item> v) { if (v) { item_ = std::move(*v); presence[0] |= 0x01u; } else { item_ = ::st::s::Item(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        ::st::s::Item item_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     Shape shape_;
 };
 
@@ -378,27 +409,39 @@ public:
     /// The stats.
     const Stats& GetStats() const { return stats_; }
     /// A bonus, maybe.
-    const Stats* GetBonus() const { return bonus_ ? &*bonus_ : nullptr; }
+    const Stats* GetBonus() const { return opt.get_bonus(); }
     /// A label.
     const std::string& GetLabel() const { return label_; }
     /// A level, maybe.
-    std::optional<int64_t> GetLevel() const { return level_; }
+    std::optional<int64_t> GetLevel() const { return opt.get_level(); }
     /// A ratio.
     float GetRatio() const { return ratio_; }
     /// A wait, maybe.
-    std::optional<std::chrono::milliseconds> GetWhen() const { return when_; }
+    std::optional<std::chrono::milliseconds> GetWhen() const { return opt.get_when(); }
 
 private:
     friend struct detail::SAccess;
     friend struct detail::SMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, View&);
 
+    class opt_t {
+    public:
+        const ::st::s::Stats* get_bonus() const { return (presence[0] & 0x01u) != 0 ? &bonus_ : nullptr; }
+        void set_bonus(std::optional<::st::s::Stats> v) { if (v) { bonus_ = std::move(*v); presence[0] |= 0x01u; } else { bonus_ = ::st::s::Stats(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        std::optional<int64_t> get_level() const { return (presence[0] & 0x02u) != 0 ? std::optional<int64_t>(level_) : std::nullopt; }
+        void set_level(std::optional<int64_t> v) { if (v) { level_ = *v; presence[0] |= 0x02u; } else { level_ = int64_t{}; presence[0] &= static_cast<unsigned char>(~0x02u); } }
+        std::optional<std::chrono::milliseconds> get_when() const { return (presence[0] & 0x04u) != 0 ? std::optional<std::chrono::milliseconds>(when_) : std::nullopt; }
+        void set_when(std::optional<std::chrono::milliseconds> v) { if (v) { when_ = *v; presence[0] |= 0x04u; } else { when_ = std::chrono::milliseconds{}; presence[0] &= static_cast<unsigned char>(~0x04u); } }
+    private:
+        ::st::s::Stats bonus_;
+        int64_t level_ = 0;
+        std::chrono::milliseconds when_{0};
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     Stats stats_;
-    std::optional<Stats> bonus_;
     std::string label_;
-    std::optional<int64_t> level_;
     float ratio_ = 0.0f;
-    std::optional<std::chrono::milliseconds> when_;
 };
 
 /// A tag.
@@ -407,7 +450,7 @@ public:
     /// Its x.
     int64_t GetX() const { return x_; }
     /// Its tag, maybe.
-    const std::string* GetTag() const { return tag_ ? &*tag_ : nullptr; }
+    const std::string* GetTag() const { return opt.get_tag(); }
     /// Its name.
     const std::string& GetNm() const { return nm_; }
 
@@ -416,8 +459,16 @@ private:
     friend struct detail::SMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Tg&);
 
+    class opt_t {
+    public:
+        const std::string* get_tag() const { return (presence[0] & 0x01u) != 0 ? &tag_ : nullptr; }
+        void set_tag(std::optional<std::string> v) { if (v) { tag_ = std::move(*v); presence[0] |= 0x01u; } else { tag_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        std::string tag_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     int64_t x_ = 0;
-    std::optional<std::string> tag_;
     std::string nm_;
 };
 
@@ -427,15 +478,23 @@ public:
     /// A tag.
     const Tg& GetT() const { return t_; }
     /// A tag, maybe.
-    const Tg* GetO() const { return o_ ? &*o_ : nullptr; }
+    const Tg* GetO() const { return opt.get_o(); }
 
 private:
     friend struct detail::SAccess;
     friend struct detail::SMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, H&);
 
+    class opt_t {
+    public:
+        const ::st::s::Tg* get_o() const { return (presence[0] & 0x01u) != 0 ? &o_ : nullptr; }
+        void set_o(std::optional<::st::s::Tg> v) { if (v) { o_ = std::move(*v); presence[0] |= 0x01u; } else { o_ = ::st::s::Tg(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        ::st::s::Tg o_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     Tg t_;
-    std::optional<Tg> o_;
 };
 
 /// A record whose UInt64 field takes its default.
@@ -458,10 +517,11 @@ private:
 /// A record whose record fields take record defaults.
 class W {
 public:
+    W() = default;
     /// Its stats.
     const Stats& GetS() const { return s_; }
     /// Its bonus, maybe.
-    const Stats* GetB() const { return b_ ? &*b_ : nullptr; }
+    const Stats* GetB() const { return opt.get_b(); }
     /// Its n.
     int64_t GetN() const { return n_; }
 
@@ -470,8 +530,20 @@ private:
     friend struct detail::SMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, W&);
 
+    friend struct detail::SNoDefaults;
+    explicit W(detail::SNoDefaults) : opt(detail::SNoDefaults{}) {}
+    class opt_t {
+    public:
+        opt_t();
+        explicit opt_t(detail::SNoDefaults) {}
+        const ::st::s::Stats* get_b() const { return (presence[0] & 0x01u) != 0 ? &b_ : nullptr; }
+        void set_b(std::optional<::st::s::Stats> v) { if (v) { b_ = std::move(*v); presence[0] |= 0x01u; } else { b_ = ::st::s::Stats(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        ::st::s::Stats b_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     Stats s_;
-    std::optional<Stats> b_;
     int64_t n_ = 0;
 };
 
@@ -479,17 +551,25 @@ private:
 class Kept {
 public:
     /// A count, maybe.
-    std::optional<int64_t> GetN() const { return n_; }
+    std::optional<int64_t> GetN() const { return opt.get_n(); }
 
     /// The count plus z, bound first.
-    int64_t Bound(int64_t z) const { return detail::Kept_bound([&]() -> std::optional<int64_t> { const auto& s0 = n_; if (!s0) return std::nullopt; return (*s0); }(), z); }
+    int64_t Bound(int64_t z) const { return detail::Kept_bound([&]() -> std::optional<int64_t> { const auto& s0 = opt.get_n(); if (!s0) return std::nullopt; return (*s0); }(), z); }
 
 private:
     friend struct detail::SAccess;
     friend struct detail::SMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Kept&);
 
-    std::optional<int64_t> n_;
+    class opt_t {
+    public:
+        std::optional<int64_t> get_n() const { return (presence[0] & 0x01u) != 0 ? std::optional<int64_t>(n_) : std::nullopt; }
+        void set_n(std::optional<int64_t> v) { if (v) { n_ = *v; presence[0] |= 0x01u; } else { n_ = int64_t{}; presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        int64_t n_ = 0;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
 };
 
 namespace detail {
@@ -509,7 +589,7 @@ struct SMake {
     static ::st::s::ShapeBox Case_Shape_Box(int64_t side_, std::optional<::st::s::Tone> tone_) {
         ::st::s::ShapeBox out;
         out.side_ = std::move(side_);
-        out.tone_ = std::move(tone_);
+        out.opt.set_tone(std::move(tone_));
         return out;
     }
 
@@ -524,19 +604,19 @@ struct SMake {
     static ::st::s::Item Item(::st::s::Stats stats_, std::optional<::st::s::Stats> bonus_, int64_t weight_, std::vector<int8_t> counts_, std::string name_, std::vector<std::string> tags_, std::optional<std::string> note_, int64_t heavy_) {
         ::st::s::Item out;
         out.stats_ = std::move(stats_);
-        out.bonus_ = std::move(bonus_);
+        out.opt.set_bonus(std::move(bonus_));
         out.weight_ = std::move(weight_);
         out.counts_ = std::move(counts_);
         out.name_ = std::move(name_);
         out.tags_ = std::move(tags_);
-        out.note_ = std::move(note_);
+        out.opt.set_note(std::move(note_));
         out.heavy_ = std::move(heavy_);
         return out;
     }
 
     static ::st::s::Holder Holder(std::optional<::st::s::Item> item_, ::st::s::Shape shape_) {
         ::st::s::Holder out;
-        out.item_ = std::move(item_);
+        out.opt.set_item(std::move(item_));
         out.shape_ = std::move(shape_);
         return out;
     }
@@ -544,18 +624,18 @@ struct SMake {
     static ::st::s::View View(::st::s::Stats stats_, std::optional<::st::s::Stats> bonus_, std::string label_, std::optional<int64_t> level_, float ratio_, std::optional<std::chrono::milliseconds> when_) {
         ::st::s::View out;
         out.stats_ = std::move(stats_);
-        out.bonus_ = std::move(bonus_);
+        out.opt.set_bonus(std::move(bonus_));
         out.label_ = std::move(label_);
-        out.level_ = std::move(level_);
+        out.opt.set_level(std::move(level_));
         out.ratio_ = std::move(ratio_);
-        out.when_ = std::move(when_);
+        out.opt.set_when(std::move(when_));
         return out;
     }
 
     static ::st::s::Tg Tg(int64_t x_, std::optional<std::string> tag_, std::string nm_) {
         ::st::s::Tg out;
         out.x_ = std::move(x_);
-        out.tag_ = std::move(tag_);
+        out.opt.set_tag(std::move(tag_));
         out.nm_ = std::move(nm_);
         return out;
     }
@@ -563,7 +643,7 @@ struct SMake {
     static ::st::s::H H(::st::s::Tg t_, std::optional<::st::s::Tg> o_) {
         ::st::s::H out;
         out.t_ = std::move(t_);
-        out.o_ = std::move(o_);
+        out.opt.set_o(std::move(o_));
         return out;
     }
 
@@ -575,20 +655,24 @@ struct SMake {
     }
 
     static ::st::s::W W(::st::s::Stats s_, std::optional<::st::s::Stats> b_, int64_t n_) {
-        ::st::s::W out;
+        ::st::s::W out = ::st::s::detail::SNoDefaults::New<::st::s::W>();
         out.s_ = std::move(s_);
-        out.b_ = std::move(b_);
+        out.opt.set_b(std::move(b_));
         out.n_ = std::move(n_);
         return out;
     }
 
     static ::st::s::Kept Kept(std::optional<int64_t> n_) {
         ::st::s::Kept out;
-        out.n_ = std::move(n_);
+        out.opt.set_n(std::move(n_));
         return out;
     }
 };
 }  // namespace detail
+
+inline W::opt_t::opt_t() {
+    set_b(::st::s::detail::SMake::Stats(5, 0.5f, std::chrono::milliseconds{6}));
+}
 
 namespace detail {
 
@@ -666,7 +750,7 @@ inline std::optional<Stats> maybe(bool i_bonus, std::optional<int64_t> i_bonus_a
 }  // namespace detail
 
 inline int64_t Item::Plus(const Item& o, int64_t n) const { return detail::Item_plus(weight_, o.GetWeight(), n); }
-inline View Item::Seen(int64_t k) const { return detail::Item_seen(stats_.GetAtk(), stats_.GetSpeed(), stats_.GetWait().count(), static_cast<bool>(bonus_), [&]() -> std::optional<int64_t> { const auto& s0 = bonus_; if (!s0) return std::nullopt; return s0->GetAtk(); }(), [&]() -> std::optional<float> { const auto& s0 = bonus_; if (!s0) return std::nullopt; return s0->GetSpeed(); }(), [&]() -> std::optional<int64_t> { const auto& s0 = bonus_; if (!s0) return std::nullopt; return s0->GetWait().count(); }(), k); }
+inline View Item::Seen(int64_t k) const { return detail::Item_seen(stats_.GetAtk(), stats_.GetSpeed(), stats_.GetWait().count(), static_cast<bool>(opt.get_bonus()), [&]() -> std::optional<int64_t> { const auto& s0 = opt.get_bonus(); if (!s0) return std::nullopt; return s0->GetAtk(); }(), [&]() -> std::optional<float> { const auto& s0 = opt.get_bonus(); if (!s0) return std::nullopt; return s0->GetSpeed(); }(), [&]() -> std::optional<int64_t> { const auto& s0 = opt.get_bonus(); if (!s0) return std::nullopt; return s0->GetWait().count(); }(), k); }
 
 /// An optional Duration result of a package fn.
 inline std::optional<std::chrono::milliseconds> Odur(int64_t k) {

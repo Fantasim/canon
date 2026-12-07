@@ -83,11 +83,11 @@ private:
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Zone&);
 
     std::string id_;
-    bool retired_ = false;
     ::features::shared::core::LevelRange levels_;
     ::features::shared::core::Reward reward_;
     ::features::shared::core::Effect effect_;
     canon::KeyedList<std::string, MarkerRow> markers_;
+    bool retired_ = false;
 };
 
 class LevelRangeRow : public ::features::shared::core::LevelRange {

@@ -38,8 +38,9 @@ func (g *gen) recordClass(c class) {
 		g.doc(0, c.cs.Doc)
 	}
 	sc := newScope(name)
-	var members []string
+	var members []member
 	g.h.printf(classOpenFormat, name)
+	g.blankDefault(name, c.key())
 	if c.rec != nil && g.types() {
 		g.publicDecodeDecl(sc, name)
 	}
@@ -56,7 +57,7 @@ func (g *gen) recordClass(c class) {
 		}
 		g.getter(sc, idGetter, idLine, idMember, idDecl)
 		g.getter(sc, retiredGetter, getRetiredLine, retiredMember, retiredMemberDecl)
-		members = append(members, idDecl, retiredMemberDecl)
+		members = append(members, member{idDecl, g.idAlign(c.rec)}, member{retiredMemberDecl, alignByte})
 	}
 	for _, f := range fields {
 		members = append(members, g.fieldGetter(sc, c, f)...)
@@ -68,12 +69,24 @@ func (g *gen) recordClass(c class) {
 	if c.rec != nil {
 		friends = append(slices.Clone(g.pairsFriends[c.rec]), friends...)
 	}
-	g.private(name, len(members) > 0, friends...)
-	for _, m := range members {
-		g.h.lineAt(1, m)
-	}
+	g.private(name, len(members) > 0 || len(g.optMembers(c)) > 0, friends...)
+	g.storageMembers(sc, c, name, members)
 	g.h.line(closeClass)
 	g.h.blank()
+}
+
+// storageMembers writes a record's or case's private members: its NoDefaults constructor when it is a blankClass, its opt_t first when it stores an optional, then every member, opt among them, ordered by alignment (CODEGEN.md §7.2).
+func (g *gen) storageMembers(sc *scope, c class, name string, members []member) {
+	opts := g.optMembers(c)
+	if g.blankClass(c.key()) {
+		g.blankCtor(name, g.blankInits(c))
+	}
+	if len(opts) > 0 {
+		members = append([]member{g.optClass(sc, opts)}, members...)
+	}
+	for _, m := range storageOrder(members) {
+		g.h.lineAt(1, m.decl)
+	}
 }
 
 // legacy refuses a record mapped onto a hand-written struct: CODEGEN.md §7.8 is M6's, and stage E refuses it first (E8019 LegacyStruct, DECISIONS 320).
@@ -110,8 +123,8 @@ func (g *gen) getter(sc *scope, name, line, mem, origin string) {
 	g.h.lineAt(1, line)
 }
 
-// fieldGetter writes a field's getters, the resolved one first (CODEGEN.md §2.6, §3.3, §5.8).
-func (g *gen) fieldGetter(sc *scope, c class, f *ir.Field) []string {
+// fieldGetter writes a field's getters, the resolved one first, and returns the members it reads but opt_t's (CODEGEN.md §2.6, §3.3, §5.8, §7.2).
+func (g *gen) fieldGetter(sc *scope, c class, f *ir.Field) []member {
 	leave := g.enter(g.at + qnameSep + f.Name)
 	defer leave()
 	switch {
@@ -125,30 +138,36 @@ func (g *gen) fieldGetter(sc *scope, c class, f *ir.Field) []string {
 	}
 	m, err := g.member(f.Name)
 	g.fail(err)
-	var refs []string
+	var members []member
 	doc := f.Doc
+	stores := g.optField(f)
 	if list, isRef := refSlot(f.Type); isRef {
-		s := slot{member: m, ref: g.pl.RefMember(f.Name), wire: wireName(f), t: f.Type, optional: f.Optional, list: list}
+		s := slot{member: m, read: memberRead("", f.Name, m, stores), ref: g.pl.RefMember(f.Name), wire: wireName(f), t: f.Type, optional: f.Optional, list: list}
 		if target := g.resolvedTarget(s.target(), c); target != nil {
 			g.doc(1, doc)
 			doc = ""
-			refs = append(refs, g.resolvedGetter(sc, g.baseName(f), access{cell: plain}, s, target))
+			members = append(members, member{g.resolvedGetter(sc, g.baseName(f), access{cell: plain}, s, target), alignWord})
 			g.noteSlot(c, s, target)
 		}
 	}
 	name := g.getterName(f)
 	typ := g.getterType(f.Type, f.Optional)
-	body, storage := fmt.Sprintf(returnFormat, m), g.memberType(f.Type, f.Optional)
+	body, storage, align := fmt.Sprintf(returnFormat, m), g.memberType(f.Type, f.Optional), g.alignOf(f.Type)
 	switch {
+	case stores:
+		body = fmt.Sprintf(returnFormat, optGet("", f.Name))
 	case g.boxed[f]:
-		body, storage = fmt.Sprintf(returnGetFormat, m), fmt.Sprintf(uniquePtrFormat, g.storage(f.Type))
-	case f.Optional && !g.byValue(f.Type):
-		body = fmt.Sprintf(returnPtrFormat, m)
+		body, storage, align = fmt.Sprintf(returnGetFormat, m), fmt.Sprintf(uniquePtrFormat, g.storage(f.Type)), alignWord
 	}
 	g.doc(1, doc)
 	g.getter(sc, name, fmt.Sprintf(getterFormat, typ, name, "", body), m, f.Name)
-	members := append([]string{fmt.Sprintf(memberFormat, storage, m, g.memberInit(f.Type, f.Optional))}, refs...)
-	return append(members, g.defineGetter(sc, f)...)
+	if !stores {
+		members = append([]member{{fmt.Sprintf(memberFormat, storage, m, g.memberInit(f.Type, f.Optional)), align}}, members...)
+	}
+	for _, d := range g.defineGetter(sc, f) {
+		members = append(members, member{d, alignWord})
+	}
+	return members
 }
 
 // plain is a cell that is the member itself.
@@ -172,6 +191,7 @@ func (g *gen) variantClass(v *ir.Variant) {
 	kind := g.kindName(v)
 	g.doc(0, v.Doc)
 	g.h.printf(classOpenFormat, name)
+	g.blankDefault(name, v)
 	sc := newScope(name)
 	if g.types() {
 		g.publicDecodeDecl(sc, name)
@@ -191,6 +211,7 @@ func (g *gen) variantClass(v *ir.Variant) {
 		g.h.linef(1, asGetterFormat, cs, as, i)
 	}
 	g.private(name, true, g.defaultFriends[v]...)
+	g.variantBlankCtor(name, v)
 	g.h.linef(1, variantMemberFormat, strings.Join(alts, listSep))
 	g.h.line(closeClass)
 	g.h.blank()

@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -42,8 +43,9 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Shelf& out) {
         }
         dec.Pop();
     }
+    std::optional<canon::KeyedList<std::string, ::demo::tables::Slot>> spare_;
     if (const nlohmann::json* x1 = dec.Optional(v, "spare")) {
-        auto& o1 = out.spare_.emplace();
+        auto& o1 = spare_.emplace();
         dec.Push("spare");
         std::vector<canon::json::detail::TableEntry> tab2;
         if (canon::json::detail::Table((*x1), dec, tab2)) {
@@ -61,6 +63,7 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Shelf& out) {
         }
         dec.Pop();
     }
+    out.opt.set_spare(std::move(spare_));
     return dec.Ok();
 }
 
@@ -108,11 +111,11 @@ struct TablesAccess {
             dec.Pop();
         }
         dec.Pop();
-        if (x.spare_) {
+        if (const_cast<canon::KeyedList<std::string, ::demo::tables::Slot>*>(x.opt.get_spare())) {
             dec.Push("spare");
-            for (size_t i3 = 0; i3 < (*x.spare_).Len(); ++i3) {
-                dec.Push((*x.spare_).At(i3).id_);
-                if (!Resolve(const_cast<Slot&>((*x.spare_).At(i3)), ctx, dec)) return false;
+            for (size_t i3 = 0; i3 < (*const_cast<canon::KeyedList<std::string, ::demo::tables::Slot>*>(x.opt.get_spare())).Len(); ++i3) {
+                dec.Push((*const_cast<canon::KeyedList<std::string, ::demo::tables::Slot>*>(x.opt.get_spare())).At(i3).id_);
+                if (!Resolve(const_cast<Slot&>((*const_cast<canon::KeyedList<std::string, ::demo::tables::Slot>*>(x.opt.get_spare())).At(i3)), ctx, dec)) return false;
                 dec.Pop();
             }
             dec.Pop();

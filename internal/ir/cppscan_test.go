@@ -3,15 +3,18 @@ package ir_test
 import (
 	"regexp"
 	"strings"
+
+	"github.com/fantasim/canonlang/internal/ir"
 )
 
 // cppFrame is one open brace of generated C++: a scope that declares names (a namespace, a class, an enum) or a block, whose contents declare none.
 type cppFrame struct {
 	scope string // "" for a block
 	enum  bool
+	class bool // a class or struct, whose opt_t's scope is <scope>::opt_t, as the plan names it (DECISIONS 623)
 }
 
-// cppScan collects the names gen/cpp's files declare, by scope: a namespace by its plan name (the emit's namespace, detail, conformance), a class, struct or enum by its name; an out-of-line `C::m` goes to C. Function bodies and initializers are blocks.
+// cppScan collects the names gen/cpp's files declare, by scope: a namespace by its plan name (the emit's namespace, detail, conformance), a class, struct or enum by its name, a class's opt_t as `C::opt_t`; an out-of-line `C::m` goes to C. Function bodies and initializers are blocks.
 type cppScan struct {
 	ns     string
 	names  map[string]map[string]bool
@@ -59,11 +62,12 @@ func (s *cppScan) top() *cppFrame {
 
 // line declares what a line declares in the current scope, then opens and closes its braces.
 func (s *cppScan) line(line string) {
-	opened := ""
+	opened, class := "", false
 	if m := cppNamespaceLine.FindStringSubmatch(line); m != nil {
 		opened = s.namespace(m[1])
 	} else if top := s.top(); top != nil && top.scope != "" {
 		opened = s.decl(top, line)
+		class = opened != ""
 	}
 	first := true
 	for _, c := range line {
@@ -72,6 +76,7 @@ func (s *cppScan) line(line string) {
 			f := cppFrame{}
 			if first {
 				f.scope, f.enum = opened, strings.HasPrefix(line, "enum class")
+				f.class = class && !f.enum
 			}
 			first = false
 			s.frames = append(s.frames, f)
@@ -105,6 +110,9 @@ func (s *cppScan) decl(top *cppFrame, line string) string {
 	}
 	if m := cppTypeLine.FindStringSubmatch(line); m != nil {
 		s.add(top.scope, m[1])
+		if top.class && m[1] == ir.CppOptClass { // the plan's scope of a class's opt_t is <Class>::opt_t; a struct nested otherwise (an access struct's Data) is its own
+			return top.scope + "::" + m[1]
+		}
 		return m[1]
 	}
 	name := line
@@ -118,7 +126,7 @@ func (s *cppScan) decl(top *cppFrame, line string) string {
 	if i := strings.LastIndex(name, "::"); i >= 0 {
 		scope, name = name[:i], name[i+2:]
 	}
-	if name != "" && name != scope {
+	if name != "" && name != scope && !strings.HasSuffix(scope, "::"+name) { // a nested class's constructor names no member
 		s.add(scope, name)
 	}
 	return ""

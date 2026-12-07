@@ -72,9 +72,9 @@ private:
     friend struct detail::ExtAccess;
     friend struct detail::ExtMake;
 
+    int64_t n_ = 0;
     RowId id_{};
     bool retired_ = false;
-    int64_t n_ = 0;
 };
 
 /// A level.
@@ -98,21 +98,31 @@ public:
     RowId GetRKey() const { return r_; }
     /// An optional ref.
     const Row* GetO() const { return o_ref_; }
-    std::optional<RowId> GetOKey() const { return o_; }
+    std::optional<RowId> GetOKey() const { return opt.get_o(); }
     /// An optional keyed-list ref.
     const Lv* GetL() const { return l_ref_; }
-    std::optional<int64_t> GetLKey() const { return l_; }
+    std::optional<int64_t> GetLKey() const { return opt.get_l(); }
 
 private:
     friend struct detail::ExtAccess;
     friend struct detail::ExtMake;
 
-    RowId r_{};
+    class opt_t {
+    public:
+        std::optional<::lk::ext::RowId> get_o() const { return (presence[0] & 0x01u) != 0 ? std::optional<::lk::ext::RowId>(o_) : std::nullopt; }
+        void set_o(std::optional<::lk::ext::RowId> v) { if (v) { o_ = *v; presence[0] |= 0x01u; } else { o_ = ::lk::ext::RowId{}; presence[0] &= static_cast<unsigned char>(~0x01u); } }
+        std::optional<int64_t> get_l() const { return (presence[0] & 0x02u) != 0 ? std::optional<int64_t>(l_) : std::nullopt; }
+        void set_l(std::optional<int64_t> v) { if (v) { l_ = *v; presence[0] |= 0x02u; } else { l_ = int64_t{}; presence[0] &= static_cast<unsigned char>(~0x02u); } }
+    private:
+        int64_t l_ = 0;
+        ::lk::ext::RowId o_{};
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     const Row* r_ref_ = nullptr;
-    std::optional<RowId> o_;
     const Row* o_ref_ = nullptr;
-    std::optional<int64_t> l_;
     const Lv* l_ref_ = nullptr;
+    RowId r_{};
 };
 
 namespace detail {
@@ -196,11 +206,11 @@ namespace detail {
 inline ::lk::ext::Hold ExtMake::Hold(::lk::ext::RowId r_, std::optional<::lk::ext::RowId> o_, std::optional<int64_t> l_) {
     ::lk::ext::Hold out;
     out.r_ = std::move(r_);
-    out.o_ = std::move(o_);
-    out.l_ = std::move(l_);
+    out.opt.set_o(std::move(o_));
+    out.opt.set_l(std::move(l_));
     out.r_ref_ = &::lk::ext::GetRows().Get(out.r_);
-    if (out.o_) out.o_ref_ = &::lk::ext::GetRows().Get(*out.o_);
-    if (out.l_) out.l_ref_ = ::lk::ext::GetLvs().Find(*out.l_);
+    if (out.opt.get_o()) out.o_ref_ = &::lk::ext::GetRows().Get(*out.opt.get_o());
+    if (out.opt.get_l()) out.l_ref_ = ::lk::ext::GetLvs().Find(*out.opt.get_l());
     return out;
 }
 

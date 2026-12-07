@@ -1,0 +1,62 @@
+/// Types-mode decoders of optionals: DECISIONS 623 (D-OPTSTORE).
+package t
+
+/// A tone.
+enum Shade { pale, dark }
+
+/// A pin.
+record Pin {
+  /// Its x.
+  px: Int
+  /// Its label, maybe.
+  label: String?
+}
+
+/// A record whose x starts present and whose y starts absent.
+record Rec {
+  /// Starts present.
+  x: Int? = 5
+  /// Starts absent.
+  y: Int?
+  /// A shade, maybe.
+  shade: Shade?
+  /// A pin, maybe.
+  pin: Pin?
+  /// Names, maybe.
+  names: [String]?
+}
+
+/// A record whose optional pin has a record default (as structured's W.b).
+record Wt {
+  /// A pin by default.
+  tb: Pin? = { px: 5, label: "d" }
+}
+
+/// A variant whose first case holds a record default, which makes Vt built without it too.
+variant Vt {
+  /// With a pin by default.
+  td {
+    /// A pin by default.
+    tdd: Pin? = { px: 2 }
+  }
+  /// Plain.
+  tp
+}
+
+/// A holder of classes whose decoders build them without opt_t()'s defaults: an optional, a list, a map, a variant case, and one by value, which makes Ht built so too.
+record Ht {
+  /// A Wt.
+  htb: Wt
+  /// A Wt, maybe.
+  ht: Wt?
+  /// Wts.
+  hts: [Wt]
+  /// Wts by name.
+  htm: {String: Wt}
+  /// A kind with a pin.
+  hv: Vt
+  /// A table of Wts.
+  htt: table Wt
+}
+
+emit cpp { out: "@out/cpp/t", namespace: "os::t", mode: types }

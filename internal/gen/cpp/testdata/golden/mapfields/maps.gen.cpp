@@ -129,8 +129,9 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Board& out) {
         }
         dec.Pop();
     }
+    std::optional<canon::FlatMap<std::string, int64_t>> extra_;
     if (const nlohmann::json* x1 = dec.Optional(v, "extra")) {
-        auto& o1 = out.extra_.emplace();
+        auto& o1 = extra_.emplace();
         dec.Push("extra");
         std::vector<canon::json::detail::MapEntry> mm2;
         if (canon::json::detail::Members((*x1), dec, mm2)) {
@@ -148,6 +149,7 @@ bool Decode(const nlohmann::json& v, canon::json::Decoder& dec, Board& out) {
         }
         dec.Pop();
     }
+    out.opt.set_extra(std::move(extra_));
     if (const nlohmann::json* x1 = dec.Required(v, "ranks")) {
         dec.Push("ranks");
         std::vector<canon::json::detail::MapEntry> mm2;

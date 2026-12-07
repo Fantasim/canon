@@ -1,0 +1,25 @@
+/// A default holding a ref into the table being built, whose writers construct without opt_t() (DECISIONS 623).
+package n
+
+/// A link to an item.
+record Link {
+  /// Its target.
+  to: ref items
+}
+
+/// An item.
+record Item {
+  /// Its name.
+  name: String
+  /// A link, to a by default.
+  link: Link? = { to: a }
+}
+
+/// The items.
+let items: table Item = {
+  a { name: "a" }
+  b { name: "b", link: none }
+}
+
+emit cpp { out: "@out/cpp/n", namespace: "st::n", mode: baked }
+emit json { out: "@out/json/n" }

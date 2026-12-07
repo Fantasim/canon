@@ -106,7 +106,7 @@ public:
     static std::optional<Reward> Decode(const nlohmann::ordered_json& v, std::string& error);
     static std::optional<Reward> Parse(std::string_view text, std::string& error);
     Event GetEventKey() const { return event_; }
-    const Param* GetParam() const { return param_ ? &*param_ : nullptr; }
+    const Param* GetParam() const { return opt.get_param(); }
     int64_t GetPoints() const { return points_; }
 
 private:
@@ -114,8 +114,16 @@ private:
     friend struct detail::RefdepMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Reward&);
 
+    class opt_t {
+    public:
+        const ::demo::refdep::Param* get_param() const { return (presence[0] & 0x01u) != 0 ? &param_ : nullptr; }
+        void set_param(std::optional<::demo::refdep::Param> v) { if (v) { param_ = std::move(*v); presence[0] |= 0x01u; } else { param_ = ::demo::refdep::Param(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        ::demo::refdep::Param param_;
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     Event event_{};
-    std::optional<Param> param_;
     int64_t points_ = 0;
 };
 
@@ -136,7 +144,7 @@ struct RefdepMake {
     static ::demo::refdep::Reward Reward(::demo::refdep::Event event_, std::optional<::demo::refdep::Param> param_, int64_t points_) {
         ::demo::refdep::Reward out;
         out.event_ = std::move(event_);
-        out.param_ = std::move(param_);
+        out.opt.set_param(std::move(param_));
         out.points_ = std::move(points_);
         return out;
     }

@@ -111,17 +111,25 @@ public:
     const std::string& GetMonsterIdKey() const { return monsterId_; }
     int64_t GetMonsterIdValue() const { return monsterIdValue_; }
     const Rect& GetSpawnRegion() const { return spawnRegion_; }
-    std::optional<std::chrono::milliseconds> GetMonsterLifetime() const { return monsterLifetime_; }
+    std::optional<std::chrono::milliseconds> GetMonsterLifetime() const { return opt.get_monsterLifetime(); }
 
 private:
     friend struct detail::EventsAccess;
     friend struct detail::EventsMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, EventKindSpawnMonster&);
 
+    class opt_t {
+    public:
+        std::optional<std::chrono::milliseconds> get_monsterLifetime() const { return (presence[0] & 0x01u) != 0 ? std::optional<std::chrono::milliseconds>(monsterLifetime_) : std::nullopt; }
+        void set_monsterLifetime(std::optional<std::chrono::milliseconds> v) { if (v) { monsterLifetime_ = *v; presence[0] |= 0x01u; } else { monsterLifetime_ = std::chrono::milliseconds{}; presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        std::chrono::milliseconds monsterLifetime_{0};
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string monsterId_;
     int64_t monsterIdValue_ = 0;
     Rect spawnRegion_;
-    std::optional<std::chrono::milliseconds> monsterLifetime_;
 };
 
 class EventKindSpawnItem {
@@ -129,17 +137,25 @@ public:
     const std::string& GetItemIdKey() const { return itemId_; }
     const std::vector<int64_t>& GetItemCount() const { return itemCount_; }
     const Rect& GetSpawnRegion() const { return spawnRegion_; }
-    std::optional<std::chrono::milliseconds> GetGroundLifetime() const { return groundLifetime_; }
+    std::optional<std::chrono::milliseconds> GetGroundLifetime() const { return opt.get_groundLifetime(); }
 
 private:
     friend struct detail::EventsAccess;
     friend struct detail::EventsMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, EventKindSpawnItem&);
 
+    class opt_t {
+    public:
+        std::optional<std::chrono::milliseconds> get_groundLifetime() const { return (presence[0] & 0x01u) != 0 ? std::optional<std::chrono::milliseconds>(groundLifetime_) : std::nullopt; }
+        void set_groundLifetime(std::optional<std::chrono::milliseconds> v) { if (v) { groundLifetime_ = *v; presence[0] |= 0x01u; } else { groundLifetime_ = std::chrono::milliseconds{}; presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        std::chrono::milliseconds groundLifetime_{0};
+        unsigned char presence[1] = {};
+    };
+    opt_t opt;
     std::string itemId_;
     std::vector<int64_t> itemCount_;
     Rect spawnRegion_;
-    std::optional<std::chrono::milliseconds> groundLifetime_;
 };
 
 class EventKindMonsterDropInject {
@@ -196,10 +212,10 @@ private:
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Event&);
 
     std::string id_;
-    uint32_t worldId_ = 0;
     int64_t targetCount_ = 0;
     EventKind kind_;
     std::vector<::sov::time::Window> schedule_;
+    uint32_t worldId_ = 0;
     RollMode rollMode_{};
 };
 
@@ -226,7 +242,7 @@ public:
     static std::optional<Extras> Decode(const nlohmann::ordered_json& v, std::string& error);
     static std::optional<Extras> Parse(std::string_view text, std::string& error);
     int64_t GetReqMp() const { return reqMp_; }
-    const std::string* GetLabel() const { return label_ ? &*label_ : nullptr; }
+    const std::string* GetLabel() const { return opt.get_label(); }
     const std::string& GetMode() const { return mode_; }
     std::chrono::milliseconds GetDelay() const { return delay_; }
     float GetRatio() const { return ratio_; }
@@ -236,8 +252,16 @@ private:
     friend struct detail::EventsMake;
     friend bool detail::Decode(const nlohmann::json&, canon::json::Decoder&, Extras&);
 
+    class opt_t {
+    public:
+        const std::string* get_label() const { return (presence[0] & 0x01u) != 0 ? &label_ : nullptr; }
+        void set_label(std::optional<std::string> v) { if (v) { label_ = std::move(*v); presence[0] |= 0x01u; } else { label_ = std::string(); presence[0] &= static_cast<unsigned char>(~0x01u); } }
+    private:
+        std::string label_ = "x";
+        unsigned char presence[1] = {0x01u};
+    };
+    opt_t opt;
     int64_t reqMp_ = 0;
-    std::optional<std::string> label_;
     std::string mode_;
     std::chrono::milliseconds delay_{0};
     float ratio_ = 0.0f;
@@ -300,7 +324,7 @@ struct EventsMake {
         out.monsterId_ = std::move(monsterId_);
         out.monsterIdValue_ = std::move(monsterIdValue_);
         out.spawnRegion_ = std::move(spawnRegion_);
-        out.monsterLifetime_ = std::move(monsterLifetime_);
+        out.opt.set_monsterLifetime(std::move(monsterLifetime_));
         return out;
     }
 
@@ -315,7 +339,7 @@ struct EventsMake {
         out.itemId_ = std::move(itemId_);
         out.itemCount_ = std::move(itemCount_);
         out.spawnRegion_ = std::move(spawnRegion_);
-        out.groundLifetime_ = std::move(groundLifetime_);
+        out.opt.set_groundLifetime(std::move(groundLifetime_));
         return out;
     }
 
@@ -355,7 +379,7 @@ struct EventsMake {
     static ::NMEvent::gen::Extras Extras(int64_t reqMp_, std::optional<std::string> label_, std::string mode_, std::chrono::milliseconds delay_, float ratio_) {
         ::NMEvent::gen::Extras out;
         out.reqMp_ = std::move(reqMp_);
-        out.label_ = std::move(label_);
+        out.opt.set_label(std::move(label_));
         out.mode_ = std::move(mode_);
         out.delay_ = std::move(delay_);
         out.ratio_ = std::move(ratio_);

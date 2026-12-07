@@ -1,0 +1,4 @@
+struct %[1]s {
+    template <typename T> static T %[2]s() { return T(%[1]s{}); }
+    template <typename T, size_t... I> static std::array<T, sizeof...(I)> %[2]s(std::index_sequence<I...>) { return {{(static_cast<void>(I), T(%[1]s{}))...}}; }
+};

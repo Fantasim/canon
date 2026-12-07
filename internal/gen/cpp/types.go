@@ -54,7 +54,8 @@ func (g *gen) publicDecoders() {
 	for _, c := range g.classes {
 		if c.cs == nil && c.dependent == nil && c.row == nil {
 			name := g.className(c)
-			g.c.printf(publicDecodeText, name, ir.CppDecode, quote(name), quote(dollar), ir.CppParse)
+			blank := g.blankExpr(name, c.key())
+			g.c.printf(publicDecodeText, name, ir.CppDecode, quote(name), quote(dollar), ir.CppParse, blank, g.blankArg(name, c.key())) // the runtime's DecodeOrdered starts from New<T>() for a blankClass (CODEGEN.md §5.14)
 		}
 	}
 }

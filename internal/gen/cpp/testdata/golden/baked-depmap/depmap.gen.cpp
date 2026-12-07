@@ -238,7 +238,7 @@ DepmapAccess::Data DepmapAccess::Build() {
     }
     d.holder.m_ = canon::FlatMap<RowId, int64_t>::FromEntries({{RowId::a, 5}, {RowId::b, 6}});
     d.holder.many_ = std::vector<canon::FlatMap<RowId, int64_t>>{canon::FlatMap<RowId, int64_t>::FromEntries({{RowId::a, 7}, {RowId::b, 8}}), canon::FlatMap<RowId, int64_t>::FromEntries({}), canon::FlatMap<RowId, int64_t>::FromEntries({{RowId::b, 9}})};
-    d.holder.opt_ = canon::FlatMap<RowId, int64_t>::FromEntries({{RowId::a, 3}, {RowId::b, 4}});
+    d.holder.opt.set_opt(canon::FlatMap<RowId, int64_t>::FromEntries({{RowId::a, 3}, {RowId::b, 4}}));
     d.holder.byName_ = canon::FlatMap<std::string, canon::FlatMap<RowId, int64_t>>::FromEntries({{"x", canon::FlatMap<RowId, int64_t>::FromEntries({{RowId::a, 11}, {RowId::b, 12}})}, {"y", canon::FlatMap<RowId, int64_t>::FromEntries({})}});
     {
         std::vector<canon::FlatMap<RowId, Pt>::Entry> r2(2);

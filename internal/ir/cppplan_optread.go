@@ -1,6 +1,8 @@
 package ir
 
 import (
+	"slices"
+
 	"github.com/fantasim/canonlang/internal/types"
 )
 
@@ -27,7 +29,7 @@ func (pl *CppNamePlan) optionalSlots(c any, origin string) []optSlot {
 	return out
 }
 
-// declareOptional declares, for a class that stores an optional, opt and opt_t among its members, then opt_t's presence and each optional's get_<f> and set_<f>, built on the Canon name of the field or stored fn (E8005 foreignDerived; CODEGEN.md §7.2, §7.9).
+// declareOptional declares, for a class that stores an optional, opt and opt_t among its members, then opt_t's presence and each optional's storage <f>_, get_<f> and set_<f>, built on the Canon name of the field or stored fn (E8005 foreignDerived; CODEGEN.md §7.2, §7.9): the class itself holds no <f>_ of such an optional (slotNames).
 func (pl *CppNamePlan) declareOptional(sc *nameScope, c any, origin string) {
 	slots := pl.optionalSlots(c, origin)
 	if len(slots) == 0 {
@@ -39,9 +41,48 @@ func (pl *CppNamePlan) declareOptional(sc *nameScope, c any, origin string) {
 	opt := pl.scope(pl.className(c) + cppScope + CppOptClass)
 	pl.declare(opt, CppPresenceMember, origin, c)
 	for _, s := range slots {
+		pl.declareOwn(opt, pl.Member(s.canon), s.origin, s.item)
 		pl.declareOwn(opt, CppGetPrefix+s.canon, s.origin, s.item)
 		pl.declareOwn(opt, CppSetPrefix+s.canon, s.origin, s.item)
 	}
+}
+
+// NoDefaultsName is detail::<P>NoDefaults of package pkg, P the UpperCamel of its last segment: the tag of the private constructor every writer builds a class with, which skips opt_t()'s defaults (CODEGEN.md §5.14, §7.2); per package, as <P>Make is, so two packages of one namespace never define it twice.
+func (pl *CppNamePlan) NoDefaultsName(pkg string) string { return cppPkgUpper(pkg) + cppNoDefaults }
+
+// declareNoDefaults declares detail::<P>NoDefaults and its New when a class of the package has an optional whose default holds a record or a variant, which opt_t() stores (CODEGEN.md §7.2).
+func (pl *CppNamePlan) declareNoDefaults(detail *nameScope) {
+	for _, c := range ownClasses(pl.p) {
+		for _, s := range pl.optionalSlots(c, "") {
+			if f, ok := s.item.(*Field); ok && HoldsRecordValue(f.Default) {
+				name := pl.NoDefaultsName(pl.p.Name)
+				pl.localInner(detail, name, pl.p.Name, nil, meetsNever)
+				pl.declare(pl.scope(name), CppNoDefaultsNew, pl.p.Name, nil)
+				return
+			}
+		}
+	}
+}
+
+// ownClasses are the package's records and variant cases, in declaration order.
+func ownClasses(p *Package) []any {
+	var out []any
+	for _, t := range p.Types {
+		switch x := t.(type) {
+		case *Record:
+			out = append(out, x)
+		case *Variant:
+			for _, c := range x.Cases {
+				out = append(out, c)
+			}
+		}
+	}
+	return out
+}
+
+// storesOptional reports item, a field or stored fn of class c, as an optional c's opt_t stores (optionalSlots).
+func (pl *CppNamePlan) storesOptional(c, item any) bool {
+	return slices.ContainsFunc(pl.optionalSlots(c, ""), func(s optSlot) bool { return s.item == item })
 }
 
 // declareDataContainer declares a data container's Open and order_, and a coded table's rowOf_, its index from an id's position to its row (CODEGEN.md §5.9; ADR-0028 §6.4): fixed names.
