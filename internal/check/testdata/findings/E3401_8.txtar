@@ -1,0 +1,16 @@
+TYPES.md §2, §11.4, §13.1, §1 (log-2026-12-07 "IR-TFNNONE review", owed 94): an optional of an application met while its type function's body is still being resolved, through a record the body applies, is judged once the body is known, whatever the declaration order.
+-- a/a.canon --
+package a
+
+local enum Ko { a, b }
+
+local type F(k: Ko) = Box(k)?
+
+local record Box(p: Ko) {
+  x: F(p)?
+}
+-- findings.txt --
+error[E3401]  a/a.canon:8:6
+  a.F(p)? is not a type: a.F(p) is already optional
+
+1 error, 0 warnings in 1 package (…)

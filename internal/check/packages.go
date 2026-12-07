@@ -13,19 +13,20 @@ import (
 
 // pkgState is a package being checked.
 type pkgState struct {
-	path    string
-	files   []*syntax.File // source, layer and translation files, in path order
-	bag     *diag.Bag
-	names   map[string]*object // the package namespace (TYPES.md §3.2)
-	all     []*object          // every declaration that can be broken
-	layers  []*object          // every layer file's object, broken by what its amendments name (TYPES.md §1; DECISIONS 514)
-	imports []*pkgState        // direct imports, in path order
-	scopes  map[*syntax.File]*fileScope
-	pkg     *Package
-	entries []entryAt
-	edges   []importEdge
-	refKeys []refKey // ref key fields met while resolving, judged after it (DECISIONS 316)
-	keyed   bool     // the ref keys of resolution are judged: a later one is judged at once
+	path            string
+	files           []*syntax.File // source, layer and translation files, in path order
+	bag             *diag.Bag
+	names           map[string]*object // the package namespace (TYPES.md §3.2)
+	all             []*object          // every declaration that can be broken
+	layers          []*object          // every layer file's object, broken by what its amendments name (TYPES.md §1; DECISIONS 514)
+	imports         []*pkgState        // direct imports, in path order
+	scopes          map[*syntax.File]*fileScope
+	pkg             *Package
+	entries         []entryAt
+	edges           []importEdge
+	refKeys         []refKey // ref key fields met while resolving, judged after it (DECISIONS 316)
+	keyed           bool     // the ref keys of resolution are judged: a later one is judged at once
+	optionalsJudged bool     // the `T?` of resolution are judged: a later one is judged at once
 }
 
 // entryAt is an `entry` declaration, its file and its object.

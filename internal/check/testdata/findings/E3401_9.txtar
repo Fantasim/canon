@@ -1,0 +1,64 @@
+TYPES.md §2, §11.4 (log-2026-12-07, owed 94): an optional position applying a `match` type function one of whose arms is optional is E3401, directly, through a match-free body that applies it, through an arm that applies an optional-bodied function, and whatever the declaration order; an arm holding an error has only its own finding.
+-- a/a.canon --
+package a
+
+local enum Ko { a, b }
+
+local type M(k: Ko) = match k {
+  a => Int?
+  b => String
+}
+
+local type P2(k: Ko) = M(k)
+
+local type PO(k: Ko) = Int?
+
+local type MP(k: Ko) = match k {
+  a => PO(k)
+  b => String
+}
+
+local type MN(k: Ko) = match k {
+  a => Nope?
+  b => String
+}
+
+local record R {
+  o: Ko?
+  w: M(o)?
+  v: P2(o)?
+  x: MP(o)?
+  n: MN(o)?
+  ws: [M(o)?] = []
+}
+
+local let r: R = {}
+
+local type F(k: Ko) = match k {
+  a => Box(k)?
+  b => Int
+}
+
+local record Box(p: Ko) {
+  y: F(p)?
+}
+-- findings.txt --
+error[E2102]  a/a.canon:20:8
+  unknown name Nope
+
+error[E3401]  a/a.canon:26:6
+  a.M(o)? is not a type: a.M(o) is already optional
+
+error[E3401]  a/a.canon:27:6
+  a.P2(o)? is not a type: a.P2(o) is already optional
+
+error[E3401]  a/a.canon:28:6
+  a.MP(o)? is not a type: a.MP(o) is already optional
+
+error[E3401]  a/a.canon:30:8
+  a.M(o)? is not a type: a.M(o) is already optional
+
+error[E3401]  a/a.canon:41:6
+  a.F(p)? is not a type: a.F(p) is already optional
+
+6 errors, 0 warnings in 1 package (…)

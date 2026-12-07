@@ -1,0 +1,27 @@
+TYPES.md §2, §11.4, §13.1 (log-2026-12-07 "IR-TFNNONE review", owed 94): an application of a type function without a `match` is its expansion, like an alias, so `PO(o)?` over `type PO(k: Ko) = Int?` is E3401 as `OI?` over `type OI = Int?` is: a field, a list element, a map value. The field keeps its written type: a literal leaving it out draws no E3302.
+-- a/a.canon --
+package a
+
+local enum Ko { a, b }
+
+local type PO(k: Ko) = Int?
+
+local record R {
+  o: Ko?
+  w: PO(o)?
+  ws: [PO(o)?] = []
+  m: {String: PO(o)?} = {}
+}
+
+local let r: R = {}
+-- findings.txt --
+error[E3401]  a/a.canon:9:6
+  a.PO(o)? is not a type: a.PO(o) is already optional
+
+error[E3401]  a/a.canon:10:8
+  a.PO(o)? is not a type: a.PO(o) is already optional
+
+error[E3401]  a/a.canon:11:15
+  a.PO(o)? is not a type: a.PO(o) is already optional
+
+3 errors, 0 warnings in 1 package (…)

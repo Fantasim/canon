@@ -1,0 +1,34 @@
+TYPES.md §2, §11.4, §13.1 (log-2026-12-07 "IR-TFNNONE review", owed 94): the expansion of an application of a type function without a `match` goes through the body that is itself such an application, at any depth, so `P2(o)?` over `type P2(k: Ko) = PO(k)` and `type PO(k: Ko) = Int?` is E3401; so is a body `PO(k)?`, and an optional of an application of that body.
+-- a/a.canon --
+package a
+
+local enum Ko { a, b }
+
+local type PO(k: Ko) = Int?
+
+local type P2(k: Ko) = PO(k)
+
+local type P3(k: Ko) = P2(k)
+
+local type Q(k: Ko) = PO(k)?
+
+local record R {
+  o: Ko?
+  v: P2(o)?
+  u: P3(o)?
+  q: Q(o)?
+}
+-- findings.txt --
+error[E3401]  a/a.canon:11:23
+  a.PO(k)? is not a type: a.PO(k) is already optional
+
+error[E3401]  a/a.canon:15:6
+  a.P2(o)? is not a type: a.P2(o) is already optional
+
+error[E3401]  a/a.canon:16:6
+  a.P3(o)? is not a type: a.P3(o) is already optional
+
+error[E3401]  a/a.canon:17:6
+  a.Q(o)? is not a type: a.Q(o) is already optional
+
+4 errors, 0 warnings in 1 package (…)
