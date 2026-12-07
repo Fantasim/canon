@@ -1,0 +1,26 @@
+CLI.md §3.4, DECISIONS 614: under --check the JSON report carries the sha256 of the bytes that would be written.
+-- args --
+build
+--check
+--format
+json
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+let x: Int = 1
+
+emit json { out: "@out/" }
+-- want --
+[exit 1]
+[stdout]
+{"output":{"path":"@out/x.json","target":"json","package":"a","status":"stale","sha256":"33df888d4820b471bbb47b99cc2cd2766a8b85f80c03bd64e00425111301a31e"}}
+{"summary":{"errors":0,"warnings":0,"packages":1,"ms":0,"written":0,"stale":1}}
+[stderr]

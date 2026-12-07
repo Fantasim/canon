@@ -13,6 +13,7 @@ type versionJSON struct {
 	Compiler    string   `json:"compiler"`
 	Languages   []string `json:"languages"`
 	Fingerprint string   `json:"fingerprint"`
+	Binary      string   `json:"binary"`
 	ViewModel   string   `json:"viewModel"`
 	Lock        string   `json:"lock"`
 	Commit      string   `json:"commit"`
@@ -26,7 +27,7 @@ func runVersion(inv *invocation) int {
 	v := canon.Version()
 	if inv.opt.format == formatJSON {
 		line, err := json.Marshal(map[string]versionJSON{cmdVersion: {
-			Compiler: v.Compiler, Languages: v.Languages, Fingerprint: v.Fingerprint,
+			Compiler: v.Compiler, Languages: v.Languages, Fingerprint: v.Fingerprint, Binary: v.Binary,
 			ViewModel: v.ViewModel, Lock: v.Lock, Commit: v.Commit,
 		}})
 		if err != nil {
@@ -40,6 +41,6 @@ func runVersion(inv *invocation) int {
 		commit = unknownCommit
 	}
 	_, _ = fmt.Fprintf(inv.env.Stdout, versionFormat, v.Compiler, commit, strings.Join(v.Languages, listSep),
-		v.Fingerprint, v.ViewModel, v.Lock)
+		v.Fingerprint, v.Binary, v.ViewModel, v.Lock)
 	return exitOK
 }

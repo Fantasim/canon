@@ -132,7 +132,7 @@ self-update command. Releases are tagged `v<semver>`.
 $ canon version
 canon 0.4.0 (<commit>)
 language 0.2
-formats canon-fp v2, canon-vm/1, canon.lock v1
+formats canon-fp v2, canon-bin/1, canon-vm/1, canon.lock v1
 ```
 
 From source (Go 1.25):

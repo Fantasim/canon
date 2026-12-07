@@ -1,0 +1,31 @@
+CLI.md §3.4, DECISIONS 614: --target bin is accepted; until BUILD-BINOWN the build writes nothing for it.
+-- args --
+build
+--target
+bin
+-- project.canon --
+project acme {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// Tier.
+record Tier {
+  /// Weight.
+  weight: Int = 1
+}
+
+/// Tiers.
+let tiers: table Tier = { low {} }
+
+emit json { out: "@out/" }
+-- want --
+[exit 0]
+[stdout]
+0 errors, 0 warnings in 1 package (…)
+[stderr]

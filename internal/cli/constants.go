@@ -79,7 +79,7 @@ const (
 	usageQuiet       = "print errors only"
 	usageMaxWarnings = "exit with code 4 when there are more than `n` warnings"
 	usageName        = "project `name` (default: the directory's name)"
-	usageTarget      = "emit only this `target` (go, cpp, ts, json, view, text); repeatable"
+	usageTarget      = "emit only this `target` (go, cpp, ts, json, bin, view, text); repeatable"
 	usageCheck       = "write nothing; exit 1 if any output or lock would change"
 	usageAdopt       = "take over the hand-written file at `path` (repeatable)"
 	usageOnlyRoot    = "write only the outputs under the consumer root `name`, nothing of the project"
@@ -124,11 +124,11 @@ flags:
 `
 
 // buildTargets are the target words --target accepts, in SPEC §14's canonical order.
-var buildTargets = [...]canon.Target{canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetView, canon.TargetText}
+var buildTargets = [...]canon.Target{canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetBin, canon.TargetView, canon.TargetText}
 
 // Output of version (CLI.md §3.14, IMPLEMENTATION-PLAN.md §8.5).
 const (
-	versionFormat = "canon %s (%s)\nlanguage %s\nformats %s, %s, %s\n"
+	versionFormat = "canon %s (%s)\nlanguage %s\nformats %s, %s, %s, %s\n"
 	unknownCommit = "unknown"
 	listSep       = ", "
 )

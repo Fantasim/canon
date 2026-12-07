@@ -72,6 +72,6 @@ flags:
   -root name=dir
     	use name=dir for a declared root; repeatable
   -target target
-    	emit only this target (go, cpp, ts, json, view, text); repeatable
+    	emit only this target (go, cpp, ts, json, bin, view, text); repeatable
   -watch
     	run again after every change, printing what changed

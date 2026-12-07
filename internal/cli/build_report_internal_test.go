@@ -23,3 +23,28 @@ func TestBuildSummaryKeepsTruncated(t *testing.T) {
 		t.Errorf("got  %s\nwant %s", data, want)
 	}
 }
+
+// CLI.md §3.4, DECISIONS 614: an output line carries sha256 after status, omitted when empty (a removal).
+func TestOutputLineSHA256(t *testing.T) {
+	tests := []struct {
+		name string
+		out  canon.Output
+		want string
+	}{
+		{"written", canon.Output{Path: "@out/a.cbin", Target: canon.TargetBin, Package: "a", Status: canon.OutputWritten, SHA256: "ab"},
+			`{"output":{"path":"@out/a.cbin","target":"bin","package":"a","status":"written","sha256":"ab"}}`},
+		{"removal", canon.Output{Path: "@out/a.json", Target: canon.TargetJSON, Package: "a", Status: canon.OutputStale},
+			`{"output":{"path":"@out/a.json","target":"json","package":"a","status":"stale"}}`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			data, err := json.Marshal(newOutputLine(tc.out))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(data) != tc.want {
+				t.Errorf("got  %s\nwant %s", data, tc.want)
+			}
+		})
+	}
+}

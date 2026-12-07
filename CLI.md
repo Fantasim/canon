@@ -603,12 +603,12 @@ stderr); 2 for an argument; 130 when interrupted.
 ### 3.14 `canon version`
 
 Prints the compiler version and the build's commit, the language versions it reads (SPEC
-§3.1), and the format versions it writes, on three lines:
+§3.1), and the format versions it writes (the fingerprint, the binary data format, the view model, the lock), on three lines:
 
 ```
 canon 0.4.0 (<commit>)
 language 0.2
-formats canon-fp v2, canon-vm/1, canon.lock v1
+formats canon-fp v2, canon-bin/1, canon-vm/1, canon.lock v1
 ```
 
 The compiler version is the one set at link time by `make dist`, else the module version of a

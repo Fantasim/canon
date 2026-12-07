@@ -9,6 +9,7 @@ type outputLine struct {
 		Target  string `json:"target"`
 		Package string `json:"package"`
 		Status  string `json:"status"`
+		SHA256  string `json:"sha256,omitempty"`
 	} `json:"output"`
 }
 
@@ -16,6 +17,7 @@ func newOutputLine(o canon.Output) outputLine {
 	var l outputLine
 	l.Output.Path, l.Output.Target = o.Path, string(o.Target)
 	l.Output.Package, l.Output.Status = o.Package, string(o.Status)
+	l.Output.SHA256 = o.SHA256
 	return l
 }
 
