@@ -128,7 +128,7 @@ var fpComposites = map[types.Kind]string{
 // fpEncNames is `enc=` of a field (FINGERPRINT.md §4.5).
 var fpEncNames = [...]string{types.EncPlain: fpNone, types.EncInt: fpEncInt, types.EncBits: "bits"}
 
-var fpSources = [...]string{types.ArgField: "field%s", types.ArgParam: "param%s", types.ArgKey: "key%s"}
+var fpSources = [...]string{types.ArgField: "field%s", types.ArgParam: "param%s", types.ArgKey: "key(%s)"}
 
 // The words of targets, modes and @cpp(access:) (CODEGEN.md §2.1, CPP-01), by value.
 var (

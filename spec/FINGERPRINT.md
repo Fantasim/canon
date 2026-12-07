@@ -141,7 +141,7 @@ type      = scalar
           | "union(" type { "," jstr } ")"
           | "dep(" source "," path { "," jstr "=" type } ")"
           | "never" ;
-source    = "field" path | "param" N | "key" ;
+source    = "field" path | ( "param" N | "key(" N ")" ) [ path ] ;   (* key(N): a dependent map's key, by depth; the path read down from it, §4.4 *)
 scalar    = "Bool" | "Int" | "Int8" | "Int16" | "Int32" | "UInt8" | "UInt16" | "UInt32" | "UInt64"
           | "Float" | "Float32" | "String" | "Duration" ;
 intType   = "Int8" | "Int16" | "Int32" | "Int" | "UInt8" | "UInt16" | "UInt32" | "UInt64" ;
@@ -187,16 +187,16 @@ numbered like local ones. A coded table's id is one block, numbered at its first
 | asset | `String` |
 | record, variant, enum | `@N` |
 | a case of a variant used as a type (`Shape.box`) | `case(@N,"<case wire tag>")`: the variant's number and the case's wire tag (DECISIONS 219) |
-| parameterised record applied to arguments | `@N<s1,…>`, one `source` per parameter: `field<path>` when the argument is an earlier field of the enclosing record, `param<i>` when it is the enclosing record's `i`-th parameter (from 0), `key` when it is the key of a dependent map |
+| parameterised record applied to arguments | `@N<s1,…>`, one `source` per parameter: `field<path>` when the argument is an earlier field of the enclosing record, `param<i>` when it is the enclosing record's `i`-th parameter (from 0), `key(<d>)` when it is the key of a dependent map: `d` counts the dependent maps between the argument and that map, `0` when it is the innermost dependent map holding the argument. An argument read down a path from a parameter or a key writes that wire path after its source: `param0["x"]`, `key(0)["x"]` for `R(e.x)`; an argument that is the parameter or key itself writes none |
 | `[T]` | `list(T)` |
 | `[T] keyed by f` | `keyed(<wire path of f>,T)` |
 | `table T`, `stable table T` | `table(T)`; a coded table (LOCK.md §1) `table(T,@N)`, `@N` its id block (§4.5); a `local` coded table `table(T)` |
 | `{K: V}` | `map(K,V)` |
-| `{e in c: T(e)}` | `map(R,T')`: `R` what `ref c` gives (below), `T'` bound to `key` |
+| `{e in c: T(e)}` | `map(R,T')`: `R` what `ref c` gives (below), `T'` reading `e` as `key(0)`; inside nested dependent maps, a value that reads the binder of the `d`-th map out from the innermost holding it writes `key(d)` (TYPES.md §11.5): `{e in evs: {i in ins: T(e)}}` is `map(ref(String),map(ref(String),T'))` with `T'` reading `key(1)`, `T(i)` would read `key(0)`. A binder's name is never written: renaming one changes nothing (TYPES.md §11.6) |
 | `T?` nested in a type | `opt(T)`; a field's own outer `?` is written `opt=1` instead |
 | `ref c` | `ref(K)`: `K` is `String` for tables and define tables; for a keyed list, the key field's type (`ref(Int)` for `nodes: [TalentNode] keyed by id` with `id: Int(0..)`). When that key type is an enum, it is walked and numbered like any named type (`ref(@N)`, with its block): its wire values decide how the key decodes. A ref into a coded table is `ref(@N)`, `@N` the table's id block (§4.5), wherever it stands (a field, a list element, a map key or value, a dependent map's domain, a lookup's domain, a dependent arm, a key field); a ref into a `local` coded table is `ref(String)` |
 | `A \| "lit1" \| "lit2"` | `union(A,"lit1","lit2")`, literals in source order |
-| dependent type, e.g. `Param(eventType)` | `dep(<source>,<path>,"<m1>"=T1,…)`: `<source>` is what the discriminant is read from (`field["eventType"]`, `param0`, `key`); `<path>` is the wire path from that value to the discriminant (`["param"]`, or `[]` when the source itself is the discriminant); one arm per member of the discriminant's enum in declaration order (retired included), keyed by the member's wire value (`"false"`, `"true"` for a `Bool` discriminant); a `Never` arm is `never` |
+| dependent type, e.g. `Param(eventType)` | `dep(<source>,<path>,"<m1>"=T1,…)`: `<source>` is the type argument the discriminant is read from, written as in a parameterised record's bindings (`field["eventType"]`, `param0`, `key(0)`, `key(1)["x"]` for `T(e.x)`); `<path>` is the wire path from that argument to the discriminant, its scrutinee's path in the type function (`["param"]`, or `[]` when the source itself is the discriminant); one arm per member of the discriminant's enum in declaration order (retired included), keyed by the member's wire value (`"false"`, `"true"` for a `Bool` discriminant); a `Never` arm is `never` |
 | `Never` | `never` |
 | `Define` (element of `load.defines`) | none: refused (§8) |
 
@@ -257,6 +257,9 @@ built for", not "which of millions of shapes is this".
 | add a translated `export fn`, or change any function body | no |
 | a function's finite parameters cross 8 192 combinations | yes: its class changes (SPEC §9.4) and its `$` key comes or goes |
 | change a `ref items` into a `ref monsters` (both keyed by strings) | no, unless either table is coded |
+| rename the binder of a dependent map | no |
+| make a value nested in dependent maps read another map's binder (`T(e)` → `T(i)` in `{e in evs: {i in ins: …}}`) | yes |
+| change the path a type argument reads down from a parameter or a key (`T(e)` → `T(e.x)`) | yes |
 | add an `input` field | no |
 | `table` → `stable table`, add `@reload` | no, unless the table becomes coded |
 | change a `@json(pairs:)` template, or the list's upper length bound (the slot count) | yes |
@@ -271,7 +274,7 @@ A refinement is outside the hash: a file built before a refinement narrowed keep
 ## 6. Versioning (NFR-03)
 
 - The first line names the algorithm: `canon-fp v2`. Any change to this document that changes the text for some type, and any change to WIRE.md that changes the data wire for an unchanged shape, requires a new version line (`canon-fp v3`). Every hash then changes, so every runtime refuses every data file until rebuilt: such a change ships only in a major compiler release, or in a minor one while the major is 0.
-- `canon-fp v1` was the text of compilers 0.1 to 0.4. `canon-fp v2` (compiler 0.5, DECISIONS 621) adds a coded table's id block (§4.2-§4.5); for a shape that reaches no coded table, its text is v1's with the first line `canon-fp v2`.
+- `canon-fp v1` was the text of compilers 0.1 to 0.4. `canon-fp v2` (compiler 0.5, DECISIONS 621) adds a coded table's id block (§4.2-§4.5), writes the key of a dependent map with its depth, `key(N)` where v1 wrote `key`, and writes the path a type argument reads down from a parameter or a key after its source (§4.4); for a shape that reaches no coded table, reads no dependent map's key and reads no type argument down a path from a parameter, its text is v1's with the first line `canon-fp v2`.
 - A compiler implements exactly one fingerprint version.
 - The binary encoding has its own version, `canon-bin/N` (BINARY.md §10). A change to it does not
   change the fingerprint version, and a new fingerprint version refuses binary files as it refuses
@@ -622,7 +625,7 @@ type @0 record params=0
 
 `let adventureQuests: AdventureQuestConfig` in
 `examples/resource/adventurequest/adventurequest.canon`. `hourlyTargets: {e in eventTypes:
-HourlyTarget(e)}` binds `HourlyTarget`'s parameter to the map `key`; inside it, `SpecificKey(e) =
+HourlyTarget(e)}` binds `HourlyTarget`'s parameter to the map's key, `key(0)` (the innermost dependent map holding it); inside it, `SpecificKey(e) =
 Param(e) | "default"` reads its discriminant from `param0`. `LevelDiff` keeps camelCase: `case:
 snake` does not propagate. `Element` is first met inside the dependent arms. `uniquePerBatch`, `taskWeights`, `overrides`, `rateAmplifiers`, `taskFilters` and the domain of `hourlyTargets` are refs into the coded table `resource.vocab.eventTypes`: `ref(@3)`, numbered where `uniquePerBatch` first meets it.
 
@@ -635,7 +638,7 @@ type @0 record params=0
   field ["unique_per_batch"] list(ref(@3)) opt=0 none=- unit=- enc=-
   field ["styles"] map(@4,@5) opt=0 none=- unit=- enc=-
   field ["target_multipliers"] map(@9,@10) opt=0 none=- unit=- enc=-
-  field ["hourly_targets"] map(ref(@3),@11<key>) opt=0 none=- unit=- enc=-
+  field ["hourly_targets"] map(ref(@3),@11<key(0)>) opt=0 none=- unit=- enc=-
   field ["rate_amplifiers"] map(ref(@3),list(@13)) opt=0 none=- unit=- enc=-
   field ["task_filters"] map(ref(@3),@15) opt=0 none=- unit=- enc=-
 type @1 record params=0
@@ -734,8 +737,8 @@ type @16 record params=0
   field ["max"] Int opt=0 none=- unit=- enc=-
 ```
 
-- 4847 bytes, SHA-256 `38aba055ad60e9e9ac2a630d9c8c4f82a29382623e0bc41617895804d021ec59`
-- `$schema`: `resource.adventurequest.AdventureQuestConfig@38aba055`
+- 4850 bytes, SHA-256 `8ae63d5d8a25714e4993cf9d848e18d676e1c0a6ff0281a15c53ddc58c9105bb`
+- `$schema`: `resource.adventurequest.AdventureQuestConfig@8ae63d5d`
 
 ### Vector 11: A coded table
 

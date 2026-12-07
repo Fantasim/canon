@@ -46,7 +46,7 @@ func TestSchemasOfTheVectors(t *testing.T) {
 		{"teamboard", "deck", "teamboard.Deck@76c0f00f"},
 		{"teamboard", "assigneeMinRole", "sovcommon.roles.Role@0866d8d5"},
 		{"flow", "statuses", "flow.Status@ef8c2811"},
-		{"resource.adventurequest", "adventureQuests", "resource.adventurequest.AdventureQuestConfig@38aba055"},
+		{"resource.adventurequest", "adventureQuests", "resource.adventurequest.AdventureQuestConfig@8ae63d5d"},
 		{"features.ids", "badges", "features.ids.Badge@df51d334"},
 		{"features.ids", "rewards", "features.ids.Reward@798c3e66"},
 	}

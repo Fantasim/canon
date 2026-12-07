@@ -23,6 +23,7 @@ const (
 	entryReaders    = 8
 	entryRootMode   = 0o750
 	entryRecursive  = "testdata/e2e/entryrecursive.txtar"
+	entryOuterKey   = "testdata/e2e/entryouterkey.txtar"
 	entryGenRoot    = "gen"
 )
 
@@ -60,8 +61,17 @@ func TestPackageEntry(t *testing.T) {
 
 // DECISIONS 606: Entry covers a let that a recursive record's argument reaches only by extending its parameter's path, Node(e.successor): the walk enters the inner Node again with its longer argument, and stops once its arguments cross nothing new.
 func TestEntryRecursiveArgument(t *testing.T) {
+	pkgs := analyzeE2E(t, entryRecursive)
+	successor := fieldNamed(t, fieldNamed(t, valueOf(pkgs, "a", "root").V, "s"), "successor").(*value.Ref)
+	steps := valueOf(pkgs, "a", "steps").V.(*value.Table).Entries
+	checkEntries(t, irPackageNamed(t, pkgs, "a"), []*value.Ref{successor}, steps)
+}
+
+// analyzeE2E runs phases 1 to 7 over the project of the txtar at path, written to a temporary directory with its gen root, and wants it clean.
+func analyzeE2E(t *testing.T, path string) []*ir.Package {
+	t.Helper()
 	dir := t.TempDir()
-	writeProject(t, dir, entryRecursive)
+	writeProject(t, dir, path)
 	if err := os.MkdirAll(filepath.Join(dir, entryGenRoot), entryRootMode); err != nil {
 		t.Fatal(err)
 	}
@@ -76,10 +86,7 @@ func TestEntryRecursiveArgument(t *testing.T) {
 	if n := a.Result().Summary.Errors; n > 0 {
 		t.Fatalf("%d errors: %v", n, a.Result().List)
 	}
-	pkgs := a.IR()
-	successor := fieldNamed(t, fieldNamed(t, valueOf(pkgs, "a", "root").V, "s"), "successor").(*value.Ref)
-	steps := valueOf(pkgs, "a", "steps").V.(*value.Table).Entries
-	checkEntries(t, irPackageNamed(t, pkgs, "a"), []*value.Ref{successor}, steps)
+	return a.IR()
 }
 
 // checkEntries calls p.Entry for every ref from entryReaders goroutines at once (a read-only index, safe for concurrent calls) and wants each ref's entry of the table, the record whose key is the ref's.

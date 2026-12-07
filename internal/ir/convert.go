@@ -1,6 +1,8 @@
 package ir
 
 import (
+	"slices"
+
 	"github.com/fantasim/canonlang/internal/check"
 	"github.com/fantasim/canonlang/internal/syntax"
 	"github.com/fantasim/canonlang/internal/types"
@@ -97,11 +99,31 @@ func (s *stage) mapRef(t types.Type) TypeRef {
 	return TypeRef{Kind: types.Map, Key: s.refPtr(m.Key), Elem: s.refPtr(m.Value)}
 }
 
-// depMapRef is {e in c: T(e)}: its key a ref into c (decision 118), its value bound to `key`.
+// depMapRef is {e in c: T(e)}: its key a ref into c (decision 118), its value converted with e the innermost binder in scope (FINGERPRINT.md §4.4).
 func (s *stage) depMapRef(t types.Type) TypeRef {
 	d := t.(*types.DepMapType)
 	key := s.collRef(d.Coll)
-	return TypeRef{Kind: types.DepMap, Key: &key, Elem: s.refPtr(d.Value)}
+	s.binders = append(s.binders, d.Binder)
+	elem := s.refPtr(d.Value)
+	s.binders = s.binders[:len(s.binders)-1]
+	return TypeRef{Kind: types.DepMap, Key: &key, Elem: elem}
+}
+
+// keyDepth is how many dependent maps lie between a key argument and the one binding binder, 0 the innermost (FINGERPRINT.md §4.4): the innermost of that name, as verification binds it (TYPES.md §11.5); 0 for a binder none binds, which check refuses (E3803).
+func (s *stage) keyDepth(binder string) int {
+	for i, b := range slices.Backward(s.binders) {
+		if b == binder {
+			return len(s.binders) - 1 - i
+		}
+	}
+	return 0
+}
+
+// outside clears the binders in scope for a named type's body, which reads none of them (TYPES.md §11.1); calling what it returns restores them.
+func (s *stage) outside() func() {
+	saved := s.binders
+	s.binders = nil
+	return func() { s.binders = saved }
 }
 
 func (s *stage) tableRef(t types.Type) TypeRef {
@@ -156,13 +178,16 @@ func (s *stage) appRef(t types.Type) TypeRef {
 	return TypeRef{Kind: types.TypeApp, Named: s.dependent(a.Fn), Args: s.sources(a.Args)}
 }
 
-// sources is where each type argument is read from (FINGERPRINT.md §4.4): its wire path.
+// sources is where each type argument is read from (FINGERPRINT.md §4.4): its wire path, and a key's dependent map by its depth.
 func (s *stage) sources(args []*types.Arg) []*Source {
 	out := make([]*Source, len(args))
 	for i, a := range args {
 		src := &Source{From: a.Source, WirePath: wirePath(a.Path)}
 		if a.Param != nil {
 			src.Param = a.Param.Index
+		}
+		if a.Source == types.ArgKey {
+			src.KeyDepth = s.keyDepth(a.Binder)
 		}
 		out[i] = src
 	}

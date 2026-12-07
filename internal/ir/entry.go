@@ -72,11 +72,20 @@ type entryOrigin struct {
 	crossed []*RefTarget
 }
 
-// entryScope is what the arguments of a type are read from: the fields of the record holding it, the origins of its own parameters, the key of the dependent map holding it.
+// entryScope is what the arguments of a type are read from: the fields of the record holding it, the origins of its own parameters, the keys of the dependent maps holding it, innermost last.
 type entryScope struct {
 	fields []*Field
 	params []*entryOrigin
-	key    *entryOrigin
+	keys   []*entryOrigin
+}
+
+// keyAt is the key a key argument at depth reads: the dependent map's that many out from the innermost holding it (FINGERPRINT.md §4.4); nil past the outermost.
+func (sc entryScope) keyAt(depth int) *entryOrigin {
+	i := len(sc.keys) - 1 - depth
+	if i < 0 || i >= len(sc.keys) {
+		return nil
+	}
+	return sc.keys[i]
 }
 
 // entryWalk gathers the lets the discriminant paths of the types it walks cross; entered holds, per applied record and dependent type, the argument origins it was walked with, so that a recursive type whose argument extends a parameter's path (Node(e.successor)) is walked again only while its origins are new.
@@ -99,7 +108,7 @@ func (w *entryWalk) results(fns []*ExportFn) {
 	}
 }
 
-// typ walks t: a dependent type's discriminant path, an applied record's fields with its arguments, then every type t holds, a dependent map's value with its key in scope.
+// typ walks t: a dependent type's discriminant path, an applied record's fields with its arguments, then every type t holds, a dependent map's value with its key in scope beside the outer ones.
 func (w *entryWalk) typ(sc entryScope, t *TypeRef) {
 	if t == nil {
 		return
@@ -118,13 +127,14 @@ func (w *entryWalk) typ(sc entryScope, t *TypeRef) {
 	w.typ(sc, t.Key)
 }
 
-// depMap walks the dependent map t: its key, then its value with that key the origin a key argument reads.
+// depMap walks the dependent map t: its key, then its value with that key the innermost origin a key argument reads.
 func (w *entryWalk) depMap(sc entryScope, t *TypeRef) {
 	w.typ(sc, t.Key)
-	sc.key = &entryOrigin{}
+	key := &entryOrigin{}
 	if t.Key != nil {
-		sc.key.ref = t.Key.Ref
+		key.ref = t.Key.Ref
 	}
+	sc.keys = append(slices.Clip(sc.keys), key)
 	w.typ(sc, t.Elem)
 }
 
@@ -198,7 +208,7 @@ func (w *entryWalk) origins(sc entryScope, args []*Source) []*entryOrigin {
 	return out
 }
 
-// argOrigin is where a reads its value in sc: down a's path from the holding record's fields, a parameter's origin or the dependent map's key; nil when sc cannot place it or the path cannot be followed.
+// argOrigin is where a reads its value in sc: down a's path from the holding record's fields, a parameter's origin or the key of the dependent map a.KeyDepth names; nil when sc cannot place it or the path cannot be followed.
 func (w *entryWalk) argOrigin(sc entryScope, a *Source) *entryOrigin {
 	var base *entryOrigin
 	switch a.From {
@@ -209,7 +219,7 @@ func (w *entryWalk) argOrigin(sc entryScope, a *Source) *entryOrigin {
 			base = sc.params[a.Param]
 		}
 	case types.ArgKey:
-		base = sc.key
+		base = sc.keyAt(a.KeyDepth)
 	}
 	if base == nil {
 		return nil

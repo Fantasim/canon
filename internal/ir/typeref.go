@@ -40,9 +40,10 @@ type RefTarget struct {
 	FieldPkg string      // a ref through a let path to a table or keyed-list field: the package of the record declaring that field, whose `<id type>` the key has; "" otherwise (CODEGEN.md §4.2, §5.8; IMPLEMENTATION-PLAN.md §4.5)
 }
 
-// Source is where a type argument is read from (FINGERPRINT.md §4.4).
+// Source is where a type argument is read from (FINGERPRINT.md §4.4); KeyDepth, for ArgKey, counts the dependent maps out from the innermost holding the argument to the one whose key it reads, 0 that innermost.
 type Source struct {
 	From     types.ArgSource
 	Param    int
 	WirePath []string
+	KeyDepth int
 }

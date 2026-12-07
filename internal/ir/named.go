@@ -53,6 +53,7 @@ func (s *stage) record(r *types.RecordType) *Record {
 	if t, ok := s.named[r]; ok {
 		return t.(*Record)
 	}
+	defer s.outside()()
 	out := &Record{Pkg: r.Pkg, Name: r.Name, Doc: r.Doc, Params: len(r.Params)}
 	s.named[r] = out
 	var items []syntax.RecordItem
@@ -77,6 +78,7 @@ func (s *stage) variant(v *types.VariantType) *Variant {
 	if t, ok := s.named[v]; ok {
 		return t.(*Variant)
 	}
+	defer s.outside()()
 	out := &Variant{Pkg: v.Pkg, Name: v.Name, Doc: v.Doc, Tag: v.Tag}
 	s.named[v] = out
 	var items []syntax.VariantItem
@@ -131,6 +133,7 @@ func (s *stage) dependent(fn *types.TypeFunc) *Dependent {
 	if t, ok := s.named[fn]; ok {
 		return t.(*Dependent)
 	}
+	defer s.outside()()
 	sc := fn.Scrutinee
 	out := &Dependent{Pkg: fn.Pkg, Name: fn.Name, Doc: fn.Doc, Params: len(fn.Params), DiscPath: wirePath(sc.Path), Disc: s.refPtr(sc.Type)}
 	s.named[fn] = out

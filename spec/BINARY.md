@@ -633,8 +633,9 @@ too.
 ## 11. Test vectors
 
 Each vector is a file `canon build` writes for one value; offsets are hexadecimal; the files' SHA-256
-are given. Identifiers are under `canon-fp v2` (FINGERPRINT.md §6): for a shape with no coded table
-the v2 text is the v1 text with its first line `canon-fp v2`; Vectors 8-10 print their texts. The
+are given. Identifiers are under `canon-fp v2` (FINGERPRINT.md §6): for a shape that reaches no coded
+table, reads no dependent map's key and reads no type argument down a path from a parameter, the v2
+text is the v1 text with its first line `canon-fp v2`; Vectors 8-10 print their texts. The
 source's packages are named `vec`, `flow` and `coded`, which the identifiers' name parts hold; each
 package writes every value with `emit bin` and with `emit json`, in declaration order, so that
 `flow.statuses`, the first value of its package's `emit json`, carries the package functions (§5.7).
