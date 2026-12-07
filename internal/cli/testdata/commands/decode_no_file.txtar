@@ -1,0 +1,12 @@
+CLI.md §3.20: canon decode without a file is a usage error, exit 2.
+-- args --
+decode
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- want --
+[exit 2]
+[stdout]
+[stderr]
+canon: decode: want: canon decode <file> [packages...]

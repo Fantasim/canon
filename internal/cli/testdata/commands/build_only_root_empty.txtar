@@ -31,6 +31,7 @@ usage: canon <command> [arguments] [flags]
 commands:
   build [packages...]   check, then write the outputs of packages
   check [packages...]   parse and check packages, print findings
+  decode <file> [pkgs]  print the value a binary data file holds, as JSON
   edit [request.json]   apply an edit request (JSON) from the file or stdin
   explain <path>        print a value, its type and where each part was set
   fmt [paths...]        rewrite sources in the canonical layout

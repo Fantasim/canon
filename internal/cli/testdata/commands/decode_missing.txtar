@@ -1,0 +1,12 @@
+CLI.md §3.20: a file that cannot be read is a usage error, exit 2; the harness cannot hold a .cbin, so the unreadable ones are a missing file and a directory.
+-- args --
+decode out/none.cbin
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- want --
+[exit 2]
+[stdout]
+[stderr]
+canon: out/none.cbin: invalid path: the file does not exist

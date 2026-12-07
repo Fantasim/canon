@@ -1,0 +1,20 @@
+CLI.md §3.20: an unknown package is a usage error, exit 2.
+-- args --
+decode out/a.cbin zz
+-- project.canon --
+project acme {
+  canon: "0.2"
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// V.
+let v: Int = 1
+-- out/a.cbin --
+x
+-- want --
+[exit 2]
+[stdout]
+[stderr]
+canon: unknown package: zz

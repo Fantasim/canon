@@ -68,10 +68,12 @@ emit json { out: "@gen/data/" }
 | `cpp` | directory | `mode`, `namespace` (default: package path with `::`; not in `defines` mode), `values` (not in `defines` mode) |
 | `ts` | a `.ts` file | `mode`, `values` |
 | `json` | a `.json` file (one value) or a directory (`<value>.json` each) | `values` |
+| `bin` | a directory (`<value>.cbin` each) | `values` |
 | `view` | a file | none |
 | `text` | a directory | none (`## Text files`) |
 
-- One emit per target per package (`E8002`); unknown option `E8003`; bad value `E8009`.
+- One emit of `json`, `bin`, `view` or `text` per package; several `go`, `cpp` or `ts` emits
+  may differ in mode and options, never sharing an owning root (`E8002`); unknown option `E8003`; bad value `E8009`.
 - `out` is `@root/...` or relative to the file; a list of paths writes one copy per entry. Every
   segment of the project-relative path an `out` resolves to uses only `A-Z a-z 0-9 . _ -`, else
   `E8009` `outChars`. That path includes the root's own path and, for an `out` with no root, the
@@ -92,7 +94,7 @@ emit json { out: "@gen/data/" }
 - Go needs `go_module` for the root holding `out` (`E8007`).
 - `values: []` is refused (`E8009`): omit `values` for every value.
 - Generated: `go` and `cpp` in `baked`, `data` and `types`, `cpp` in `defines` (its defines header
-  alone), `ts`, `json`, `view`.
+  alone), `ts`, `json`, `bin`, `view`.
   `canon check` refuses what no generator builds, with a message naming the way out (`E8019`):
   `embedded` in Go and C++ (use `baked` or `data`); legacy C++ structs
   (`@cpp(struct:)`); a dependent value decided through an optional, a record parameter, a ref
@@ -120,12 +122,12 @@ emit json { out: "@gen/data/" }
 |---|---|---|
 | `baked` (default) | values compiled into the binary | an id enum |
 | `embedded` | refused by `check` in this release (`E8019`); use `baked` or `data` | an id enum |
-| `data` | a separate data file plus a loader that checks its fingerprint | strings |
-| `types` | types plus a decoder per public record (Go `Decode<X>(raw)`); the runtime reads its own file, e.g. a `@text` file | strings |
+| `data` | a separate binary data file written by `emit bin`, plus a reader that checks its schema identifier | strings (a coded table: its coded id) |
+| `types` | types plus a decoder per public record (Go `Decode<X>(raw)`); the runtime reads its own file, e.g. a `@text` file | strings (a coded table: its coded id) |
 | `defines` | C++ only: the `<last>.defines.gen.h` alone (no `namespace`, no `values`); no other package's cpp emit may use its types | — |
 
 In `data` mode a value change rebuilds only the data file. `@reload` on a `let` (data mode only,
-`E8202`) lets a runtime swap it while running; it must be written by the package's `emit json`.
+`E8202`) lets a runtime swap it while running; it must be written by the package's `emit bin`.
 `data` mode cannot hold a package-level `export fn` or a finite method with a `ref` parameter
 (`E8013`). `types` mode cannot hold precomputed results or computed defaults (`E8014`).
 
@@ -214,6 +216,9 @@ translated function with a structured parameter (a record, an optional record or
 - JSON data: `{"$schema", "rows": [...]}` for a list, table or keyed list (table rows start
   with `"$id"`, then `"$retired": true`), `"value"` otherwise; every field written, wire names
   applied, precomputed `export fn` results as `"$<name>"` keys, package-level ones in `"$fns"`.
+- Binary data (`emit bin`): `<value>.cbin`, one file per value,
+  the file `data`-mode readers read (`canon guide binary`); `canon decode <file>` prints one as the JSON `emit json`
+  writes. Mark `*.cbin binary` in `.gitattributes`.
 
 - Generated C++ never lets source text change how C++ reads it: a doc line ending in `\` is
   written as a `/** */` block; in docs `??/` is written `?\?/`, and in string and character
@@ -286,9 +291,10 @@ emit ts { out: "@gen/limits/limits.ts", mode: types }
   width message and reading 7 fails the refinement; a collection reports its elements, keys and
   duplicates before its count (a map is decoded entry by entry, key then value); the first
   failure in decode order is the one reported.
-- The `$schema` fingerprint does not include refinements. A data file built before a refinement
-  narrowed still loads where its values fit: the loader refuses each value outside the new
-  refinement at its path. Widening a refinement keeps every older file valid.
+- The `$schema` fingerprint does not include refinements. A data file built before a
+  refinement narrowed still opens where its values fit: Go and C++ refuse the first value outside the new refinement
+  at `Open`, TypeScript when it reads the chunk holding it, naming its field and its range. Widening a refinement keeps
+  every older file valid.
 - TypeScript decoders also refuse a repeated id of a keyed list or a data table, with the bytes of
   Go and C++ (`items.json: rows[1].name: duplicate id "a" (first at rows[0])`), and a map key `-0`
   or any non-canonical integer key (`expected a canonical decimal integer key`). A canonical key
@@ -483,9 +489,9 @@ emit cpp { out: "@gen/hud", namespace: "hud", mode: types }
   entry (`foreignId`); or, always, a use of a type of the defining package in this one, which
   makes this package read it and so guard its defines (the only way for `foreignFixed`, a name
   the generator fixes, such as `Get` or `Decode`).
-- A package writes defines when its first `emit cpp` is `baked`, `data`, `types` or `defines`
-  (`defines` mode writes nothing else, `## Modes`); a package whose first cpp emit is `defines`
-  is read by no package, so a name of another package that it defines is `E8005`
+- A package writes defines when any of its cpp emits is `baked`, `data`, `types` or `defines` (`defines` mode
+  writes nothing else, `## Modes`); a copy whose resolved cpp copy of the defining package is in `defines` mode reads
+  nothing of it, so a name of another package that it defines is `E8005`
   `foreignDefinesOnly`, whose ways out always work: another `@cpp(defines:)` prefix, or a code
   cpp emit for the defining package and a use of one of its types. A local or a
   parameter of a translated fn is no generated name, but for the fresh `t<N>` and `n<N>` names

@@ -19,6 +19,7 @@ const (
 // Command names (CLI.md §1).
 const (
 	cmdCheck   = "check"
+	cmdDecode  = "decode"
 	cmdBuild   = "build"
 	cmdInit    = "init"
 	cmdNew     = "new"
@@ -104,6 +105,7 @@ const usageText = `usage: canon <command> [arguments] [flags]
 commands:
   build [packages...]   check, then write the outputs of packages
   check [packages...]   parse and check packages, print findings
+  decode <file> [pkgs]  print the value a binary data file holds, as JSON
   edit [request.json]   apply an edit request (JSON) from the file or stdin
   explain <path>        print a value, its type and where each part was set
   fmt [paths...]        rewrite sources in the canonical layout
@@ -316,3 +318,6 @@ const (
 	graphExamples      = 3
 	pluralSuffix       = "s"
 )
+
+// canon decode (CLI.md §3.20): the argument that names the file, and the case a path is left as given.
+const rootMarkArg = "@"

@@ -32,6 +32,7 @@ func commands() map[string]command {
 	return map[string]command{
 		cmdBuild:   {flags: buildFlags, run: runBuild},
 		cmdCheck:   {flags: checkFlags, run: runCheck},
+		cmdDecode:  {run: runDecode},
 		cmdEdit:    {flags: editFlags, run: runEdit},
 		cmdExplain: {flags: explainFlags, run: runExplain},
 		cmdFmt:     {flags: fmtFlags, run: runFmt},
