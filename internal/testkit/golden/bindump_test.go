@@ -26,9 +26,8 @@ const (
 	fmtBinLine  = "%s: %w"
 	fmtBinNamed = "%s: %s: %w"
 	fmtBinDiff  = "%s: %w\n--- want\n%s\n--- got\n%s"
-	fmtJSONFile = "%s/%s" + ir.JSONExt
+	fmtBinDir   = "%s/%s%s"
 	dirSep      = "/"
-	selectAll   = "..."
 )
 
 var (
@@ -39,7 +38,9 @@ var (
 	errBinUndecoded  = errors.New("the .cbin golden does not decode")
 	errBinNoMate     = errors.New("the .cbin golden's value has no emit json golden listed")
 	errBinNotRoundTr = errors.New("the decoded .cbin golden differs from the emit json golden of the same value")
-	errBinPackage    = errors.New("the .cbin golden's value belongs to a package the example does not select")
+	errBinNoEmit     = errors.New("no emit bin of a selected package writes the .cbin golden's MANIFEST file")
+	errBinResolve    = errors.New("an emit's out does not resolve")
+	errBinSchema     = errors.New("the .cbin golden's schema is not its value's")
 	errBinNoLayout   = errors.New("project.canon declares no layout")
 	errBinNoValue    = errors.New("the decoded value is in no emit json of its package")
 )
@@ -127,37 +128,25 @@ func binDecode(p *build.Project, expected, golden string, selectors []string) (*
 	return res, data, nil
 }
 
-// compareDump writes golden's .dump under update, else compares it: binwire.Listing of the .cbin golden over the value Project.Decode matches (ADR-0028 §4 TESTKIT-DUMP).
-func compareDump(p *build.Project, expected, golden string, selectors []string, update bool) error {
-	res, data, err := binDecode(p, expected, golden, selectors)
-	if err != nil {
-		return err
-	}
-	dump, err := binwire.Listing(data, res.IRPkg, res.IRValue)
-	if err != nil {
-		return fmt.Errorf(fmtBinLine, golden, err)
-	}
-	path := filepath.Join(expected, filepath.FromSlash(golden+dumpExt))
-	if update {
-		return os.WriteFile(path, dump, filePerm)
-	}
-	want, err := os.ReadFile(path)
-	if err != nil {
-		return fmt.Errorf(fmtBinLine, golden, errors.Join(errDumpMissing, err))
-	}
-	if !bytes.Equal(dump, want) {
-		return fmt.Errorf(fmtBinDiff, golden+dumpExt, errDumpStale, want, dump)
-	}
-	return nil
-}
-
-// roundTripper is the context of TestBinaryRoundTrip for one example: the decoding project, the layout that places its emits, its expected/ directory, its MANIFEST and its selection.
+// roundTripper is the context of the binary checks for one example: the decoding project, the layout that places its emits, its expected/ directory, its MANIFEST and its selection.
 type roundTripper struct {
 	p         *build.Project
 	layout    *project.Layout
 	expected  string
 	entries   []manifestEntry
 	selectors []string
+}
+
+// emitDisplay is the display path an emit writes its file of value v at: its out entry in file mode, `<out>/<v><ext>` otherwise.
+func (r roundTripper) emitDisplay(e *ir.Emit, v, ext string) (string, error) {
+	at, ok := r.layout.Resolve(e.Out, e.From, source.Span{}, diag.NewBag(nil, ""))
+	if !ok {
+		return "", fmt.Errorf(fmtBinLine, e.Out, errBinResolve)
+	}
+	if e.Target == ir.TargetJSON && check.JSONFile(e.Out) {
+		return at.Display, nil
+	}
+	return fmt.Sprintf(fmtBinDir, strings.TrimSuffix(at.Display, dirSep), v, ext), nil
 }
 
 // jsonGoldens is the goldens MANIFEST pairs with the emit json files of value v of pkg: the out entry in file mode, `<out>/<v>.json` in directory mode, for each emit json that writes v (a copy is an emit of its own).
@@ -174,42 +163,111 @@ func (r roundTripper) jsonGoldens(pkg *ir.Package, v string) ([]string, error) {
 		if !slices.ContainsFunc(values, func(w *ir.Value) bool { return w.Name == v }) {
 			continue
 		}
-		at, ok := r.layout.Resolve(e.Out, e.From, source.Span{}, diag.NewBag(nil, ""))
-		if !ok {
-			return nil, fmt.Errorf(fmtBinLine, e.Out, errBinNoValue)
-		}
-		display := at.Display
-		if !check.JSONFile(e.Out) {
-			display = fmt.Sprintf(fmtJSONFile, strings.TrimSuffix(display, dirSep), v)
+		display, err := r.emitDisplay(e, v, ir.JSONExt)
+		if err != nil {
+			return nil, err
 		}
 		goldens = append(goldens, manifestGolden(display))
 	}
 	return goldens, nil
 }
 
-// selects reports whether the selectors name pkg: exactly, or as a `x...` prefix; no selector names every package.
-func selects(selectors []string, pkg string) bool {
-	return len(selectors) == 0 || slices.ContainsFunc(selectors, func(s string) bool {
-		prefix, tree := strings.CutSuffix(s, selectAll)
-		return s == pkg || tree && strings.HasPrefix(pkg, prefix)
-	})
+// binValue is the (package, value) a .cbin golden's own MANIFEST entry names: the value an emit bin of a selected package writes at the entry's display path. Project.Decode matches by schema, so it names the first of two values of one type; the harness does not.
+func (r roundTripper) binValue(golden string) (*ir.Package, *ir.Value, error) {
+	i := slices.IndexFunc(r.entries, func(e manifestEntry) bool { return e.golden == golden })
+	if i < 0 {
+		return nil, nil, fmt.Errorf(fmtBinLine, golden, errBinNoEmit)
+	}
+	a, err := r.p.Analyze(context.Background(), r.selectors)
+	if err != nil {
+		return nil, nil, err
+	}
+	selected := a.Selected()
+	for _, pkg := range a.IR() {
+		if !slices.Contains(selected, pkg.Name) {
+			continue
+		}
+		for _, e := range pkg.Emits {
+			v, err := r.emitWriting(pkg, e, r.entries[i].display)
+			if err != nil || v != nil {
+				return pkg, v, err
+			}
+		}
+	}
+	return nil, nil, fmt.Errorf(fmtBinLine, golden, errBinNoEmit)
 }
 
-// check is TestBinaryRoundTrip's check for one .cbin golden: Project.Decode gives the bytes of the emit json golden of the same value of the same package, which MANIFEST lists.
-func (r roundTripper) check(golden string) error {
-	res, _, err := binDecode(r.p, r.expected, golden, r.selectors)
+// emitWriting is the value of pkg the placed emit bin e writes at display; nil for none.
+func (r roundTripper) emitWriting(pkg *ir.Package, e *ir.Emit, display string) (*ir.Value, error) {
+	if e.Target != ir.TargetBin || e.Dir == "" {
+		return nil, nil
+	}
+	values, err := ir.EmitValues(pkg, e)
+	if err != nil {
+		return nil, err
+	}
+	for _, v := range values {
+		at, err := r.emitDisplay(e, v.Name, types.BinaryDataExt)
+		if err != nil {
+			return nil, err
+		}
+		if at == display {
+			return v, nil
+		}
+	}
+	return nil, nil
+}
+
+// decoded is Decode of the .cbin golden, its value found by binValue, and the golden's bytes; a refusal, or a schema that is not the value's, is an error.
+func (r roundTripper) decoded(golden string) (res *build.DecodeResult, pkg *ir.Package, v *ir.Value, data []byte, err error) {
+	if res, data, err = binDecode(r.p, r.expected, golden, r.selectors); err != nil {
+		return nil, nil, nil, nil, err
+	}
+	if pkg, v, err = r.binValue(golden); err != nil {
+		return nil, nil, nil, nil, err
+	}
+	if res.Schema != v.Schema {
+		return nil, nil, nil, nil, fmt.Errorf(fmtBinNamed, golden, res.Schema, errBinSchema)
+	}
+	return res, pkg, v, data, nil
+}
+
+// compareDump writes golden's .dump under update, else compares it: binwire.Listing of the .cbin golden over the value its MANIFEST entry names (ADR-0028 §4 TESTKIT-DUMP).
+func (r roundTripper) compareDump(golden string, update bool) error {
+	_, pkg, v, data, err := r.decoded(golden)
 	if err != nil {
 		return err
 	}
-	if !selects(r.selectors, res.Package) {
-		return fmt.Errorf(fmtBinNamed, golden, res.Package, errBinPackage)
+	dump, err := binwire.Listing(data, pkg, v)
+	if err != nil {
+		return fmt.Errorf(fmtBinLine, golden, err)
 	}
-	mates, err := r.jsonGoldens(res.IRPkg, res.Value)
+	path := filepath.Join(r.expected, filepath.FromSlash(golden+dumpExt))
+	if update {
+		return os.WriteFile(path, dump, filePerm)
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf(fmtBinLine, golden, errors.Join(errDumpMissing, err))
+	}
+	if !bytes.Equal(dump, want) {
+		return fmt.Errorf(fmtBinDiff, golden+dumpExt, errDumpStale, want, dump)
+	}
+	return nil
+}
+
+// check is TestBinaryRoundTrip's check for one .cbin golden: Project.Decode gives the bytes of the emit json golden of the value the golden's MANIFEST entry names, which MANIFEST lists.
+func (r roundTripper) check(golden string) error {
+	res, pkg, v, _, err := r.decoded(golden)
+	if err != nil {
+		return err
+	}
+	mates, err := r.jsonGoldens(pkg, v.Name)
 	if err != nil {
 		return err
 	}
 	if len(mates) == 0 {
-		return fmt.Errorf(fmtBinNamed, golden, res.Value, errBinNoValue)
+		return fmt.Errorf(fmtBinNamed, golden, v.Name, errBinNoValue)
 	}
 	for _, mate := range mates {
 		if !slices.ContainsFunc(r.entries, func(e manifestEntry) bool { return e.golden == mate }) {
@@ -229,18 +287,7 @@ func (r roundTripper) check(golden string) error {
 
 // layoutOf is the layout project.canon of the project at dir declares, no root overridden.
 func layoutOf(dir string) (*project.Layout, error) {
-	name := filepath.Join(dir, project.FileName)
-	data, err := os.ReadFile(name)
-	if err != nil {
-		return nil, err
-	}
-	set := &source.FileSet{}
-	src, err := set.Add(project.FileName, filepath.ToSlash(name), data)
-	if err != nil {
-		return nil, err
-	}
-	bag := diag.NewBag(set, "")
-	proj, err := project.Load(src, bag)
+	proj, bag, err := readProject(dir)
 	if err != nil {
 		return nil, err
 	}
@@ -267,8 +314,13 @@ func compareDumps(t *testing.T, expected, proj string, selectors []string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	layout, err := layoutOf(proj)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := roundTripper{p, layout, expected, entries, selectors}
 	for _, golden := range bins {
-		if err := compareDump(p, expected, golden, selectors, *update); err != nil {
+		if err := r.compareDump(golden, *update); err != nil {
 			t.Error(err)
 		}
 	}

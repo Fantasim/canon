@@ -204,21 +204,28 @@ func exampleRoots(t *testing.T, proj string) (all, read map[string]string) {
 // declaredRoots are the roots the copy's project.canon declares.
 func declaredRoots(t *testing.T, proj string) []project.Root {
 	t.Helper()
-	name := filepath.Join(proj, project.FileName)
-	data, err := os.ReadFile(name)
-	if err != nil {
-		t.Fatal(err)
-	}
-	set := &source.FileSet{}
-	src, err := set.Add(project.FileName, filepath.ToSlash(name), data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	p, err := project.Load(src, diag.NewBag(set, ""))
+	p, _, err := readProject(proj)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return p.Roots
+}
+
+// readProject is the project.canon of the project at dir, parsed once for every harness that needs it, and the bag of its findings.
+func readProject(dir string) (*project.Project, *diag.Bag, error) {
+	name := filepath.Join(dir, project.FileName)
+	data, err := os.ReadFile(name)
+	if err != nil {
+		return nil, nil, err
+	}
+	set := &source.FileSet{}
+	src, err := set.Add(project.FileName, filepath.ToSlash(name), data)
+	if err != nil {
+		return nil, nil, err
+	}
+	bag := diag.NewBag(set, "")
+	p, err := project.Load(src, bag)
+	return p, bag, err
 }
 
 // compareFindings compares (or, under -update, rewrites) expected/findings.txt: `canon check`'s text form, sorted per API.md F2, the duration replaced by "(…)" (IMPLEMENTATION-PLAN.md §7.2).
