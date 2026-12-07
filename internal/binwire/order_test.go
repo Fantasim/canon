@@ -151,7 +151,7 @@ func cells48(b []byte) []byte {
 	return reseal(b)
 }
 
-// BINARY.md §8 r17 (BIN-26; ADR-0028 finding B-13): every accepted seed re-encodes, its tags from its Doc, to its bytes; a String literal-union base equal to a literal is refused.
+// BINARY.md §8 r17 (BIN-26; ADR-0028 finding B-13): every accepted seed re-encodes, its tags from its Doc, to its bytes, fix.deep's nested dependent maps included (TYPES.md §11.5, DECISIONS 682); a String literal-union base equal to a literal is refused.
 func TestCanonicalReencode(t *testing.T) {
 	all := samples(t)
 	for _, name := range sortedNames(all) {

@@ -149,7 +149,7 @@ func (c *converter) elems(t *ir.TypeRef, vals, keys []value.Value, node *Node) e
 		}
 		outer := c.e.sc
 		if keys != nil {
-			c.e.sc.key, c.e.sc.keys = keys[i], c.e.sc.keys+1
+			c.e.sc = outer.withKey(keys[i])
 		}
 		n, err := c.node(inner, v)
 		c.e.sc = outer

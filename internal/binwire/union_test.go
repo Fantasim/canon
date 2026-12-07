@@ -24,18 +24,6 @@ func TestUnionRef(t *testing.T) {
 	}
 }
 
-// BINARY.md §4.11 (BIN-12): a dependent map inside another whose value reads the outer key cannot be placed (ir.Source names no binder): Encode and Limits refuse it with ErrInternal rather than write the inner key's member.
-func TestNestedBinder(t *testing.T) {
-	p, v := valueIn(t, analyze(t, membersDir, nil), membersPkg, "nested")
-	_, err := binwire.Encode(inputOf(t, p, v))
-	if !errors.Is(err, binwire.ErrInternal) {
-		t.Errorf("Encode: %v, want ErrInternal", err)
-	}
-	if err := binwire.Limits(p, v); !errors.Is(err, binwire.ErrInternal) {
-		t.Errorf("Limits: %v, want ErrInternal", err)
-	}
-}
-
 // BINARY.md §7 (BIN-25): Limits resolves refs through Package.Entry as Encode does: a discriminant across a ref, a record parameter and a dependent map's key are within the limits.
 func TestLimitsResolvesRefs(t *testing.T) {
 	pkgs := analyze(t, membersDir, nil)

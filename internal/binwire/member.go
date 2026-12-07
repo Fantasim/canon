@@ -9,14 +9,17 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// scope is what a type argument reads, as verify's env: the record an `ArgField` source reads, the arguments an
-// `ArgParam` source names, the dependent map key an `ArgKey` source reads, and how many such keys are in scope:
-// past one, ir.Source names no binder, so arg refuses with ErrInternal rather than guess.
+// scope is what a type argument reads, as verify's env: the record an `ArgField` source reads, the arguments an `ArgParam` source names, and the keys of the dependent maps holding the value, innermost last, of which an `ArgKey` source reads the one its KeyDepth counts out from the innermost (FINGERPRINT.md §4.4, TYPES.md §11.5).
 type scope struct {
 	rec    *value.Record
 	params []value.Value
-	key    value.Value
-	keys   int
+	keys   []value.Value
+}
+
+// withKey is sc with k the innermost dependent map key, in a slice of its own: sibling values never share one.
+func (sc scope) withKey(k value.Value) scope {
+	sc.keys = append(slices.Clip(sc.keys), k)
+	return sc
 }
 
 // dependent is a dependent value: the uvarint of its discriminant's member ordinal, then the value as the type of that member's arm, one level below (BINARY.md §4.11). The member is computed as internal/verify/dependent.go `selected` computes it, never guessed from the value; a `never` arm admits only none, written as absence.
@@ -103,7 +106,7 @@ func (e *encoder) args(srcs []*ir.Source) ([]value.Value, error) {
 }
 
 // arg is the value source s reads: down its wire path from the holding record, from an argument of the enclosing
-// application, or from the enclosing dependent map's key.
+// application, or from the key of the dependent map s.KeyDepth counts out from the innermost holding the value.
 func (e *encoder) arg(s *ir.Source) (value.Value, error) {
 	var base value.Value
 	switch s.From {
@@ -116,10 +119,9 @@ func (e *encoder) arg(s *ir.Source) (value.Value, error) {
 			base = e.sc.params[s.Param]
 		}
 	case types.ArgKey:
-		if e.sc.keys > 1 {
-			return nil, fmt.Errorf(fmtAt, ErrInternal, whyBinder)
+		if i := len(e.sc.keys) - 1 - s.KeyDepth; i >= 0 && i < len(e.sc.keys) {
+			base = e.sc.keys[i]
 		}
-		base = e.sc.key
 	}
 	if base == nil {
 		return nil, fmt.Errorf(fmtAt, ErrInternal, whyMember)

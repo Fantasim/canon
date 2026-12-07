@@ -291,5 +291,33 @@ let swatches: [Swatch] keyed by color = [{ color: green, w: 1 }, { color: red, w
 /// A map whose keys are refined.
 let refkeys: {String(..=1): Int} = { "a": 1, "b": 2, "c": 3 }
 
+/// A key's discriminant.
+record Kd {
+  /// The discriminant.
+  kind: Kind
+}
+
+/// The outer keys.
+let kouts: table Kd = {
+  ka { kind: a }
+  kb { kind: b }
+}
+
+/// The inner keys.
+let kins: table Kd = {
+  ia { kind: a }
+  ib { kind: b }
+}
+
+/// An arm per key's kind.
+type PK(k: Kd) = match k.kind {
+  a => Int
+  b => String
+  c => Never
+}
+
+/// Nested dependent maps, the value read by the outer key.
+let deep: {o in kouts: {i in kins: PK(o)}} = { ka: { ib: 7 }, kb: { ia: "s" } }
+
 emit json { out: "json/" }
 emit bin { out: "bin/" }

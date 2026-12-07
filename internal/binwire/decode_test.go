@@ -54,7 +54,7 @@ func allValues(t *testing.T) []exampleValue {
 	return out
 }
 
-// BINARY.md §2, §8 (BIN-01, BIN-26): every value of examples/, the vectors and the fixtures decodes; each row's DumpNode equals DumpValue of the value, and the re-encode of the Doc, its tags from the Doc, equals the file.
+// BINARY.md §2, §8 (BIN-01, BIN-26): every value of examples/, the vectors and the fixtures decodes, fix.deep's nested dependent maps read by the outer key included (TYPES.md §11.5, DECISIONS 682); each row's DumpNode equals DumpValue of the value, and the re-encode of the Doc, its tags from the Doc, equals the file.
 func TestRoundTripExamples(t *testing.T) {
 	for _, ev := range allValues(t) {
 		file, ok := encoded(t, ev)
@@ -119,10 +119,10 @@ func TestDocumentEqualsJSON(t *testing.T) {
 	}
 }
 
-// ADR-0028 §9.2 (CONFORMANCE §9.2), BINARY.md §4.11 (BIN-12): DumpValue computes a dependent value's arm through its discriminant as Encode does, refs resolved through the package: each row of mem's values dumps as Decode reads it, and mem.nested, which Encode refuses, dumps as "".
+// ADR-0028 §9.2 (CONFORMANCE §9.2), BINARY.md §4.11 (BIN-12), TYPES.md §11.5, DECISIONS 682: DumpValue computes a dependent value's arm through its discriminant as Encode does, refs resolved through the package and a key read by its depth: each row of mem's values dumps as Decode reads it, mem.nested's outer key included.
 func TestDumpValueMember(t *testing.T) {
 	pkgs := analyze(t, membersDir, nil)
-	for _, name := range []string{"rewards", "bykey", "outers", "h"} {
+	for _, name := range slices.Concat([]string{"rewards", "bykey", "outers", "h", "nested"}, keyDepthValues) {
 		p, v := valueIn(t, pkgs, membersPkg, name)
 		file, ok := encoded(t, exampleValue{p, v})
 		if !ok {
@@ -140,10 +140,5 @@ func TestDumpValueMember(t *testing.T) {
 				t.Errorf("%s row %d: DumpValue %q, want %q", name, i, got, want)
 			}
 		}
-	}
-	p, v := valueIn(t, pkgs, membersPkg, "nested")
-	methods, _ := ir.DataMethods(p)
-	if got := binwire.DumpValue(p, &v.Type, v.V, methods); got != "" {
-		t.Errorf("nested: DumpValue %q, want \"\"", got)
 	}
 }

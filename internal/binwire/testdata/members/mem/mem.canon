@@ -105,6 +105,70 @@ record Nested {
 /// Nested dependent maps.
 let nested: Nested = { m: { ea: { sx: 3 } } }
 
+/// Which arm a key selects, the arms of two wire shapes.
+enum Arm {
+  /// A Bool.
+  flag
+  /// A String.
+  text
+}
+
+/// An arm one record down.
+record Sub {
+  /// The arm.
+  arm: Arm
+}
+
+/// A key's entry: its arm, directly and one record down.
+record Ko {
+  /// The arm.
+  arm: Arm
+  /// The arm, down a path.
+  x: Sub
+}
+
+/// The outer keys.
+let outs: table Ko = {
+  otext { arm: text, x: { arm: text } }
+  oflag { arm: flag, x: { arm: flag } }
+}
+
+/// The inner keys.
+let inns: table Ko = {
+  itext { arm: text, x: { arm: text } }
+  iflag { arm: flag, x: { arm: flag } }
+}
+
+/// A value by a key's arm.
+type W(k: Ko) = match k.arm {
+  flag => Bool
+  text => String
+}
+
+/// A value by a sub-record's arm.
+type U(s: Sub) = match s.arm {
+  flag => Bool
+  text => String
+}
+
+/// The outer key read: key(1).
+let kouter: {o in outs: {i in inns: W(o)}} = { oflag: { itext: true }, otext: { iflag: "zz" } }
+
+/// The inner key read: key(0).
+let kinner: {o in outs: {i in inns: W(i)}} = { otext: { iflag: true }, oflag: { itext: "zz" } }
+
+/// The outer key read down a path: key(1)["x"].
+let kpath: {o in outs: {i in inns: U(o.x)}} = { oflag: { itext: true }, otext: { iflag: "zz" } }
+
+/// The outermost of three keys read: key(2).
+let kthree: {a in outs: {b in inns: {c in inns: W(a)}}} = { oflag: { itext: { itext: true } }, otext: { iflag: { iflag: "zz" } } }
+
+/// The middle of three keys read: key(1).
+let kmiddle: {a in outs: {b in inns: {c in inns: W(b)}}} = { otext: { iflag: { itext: true } }, oflag: { itext: { iflag: "zz" } } }
+
+/// A binder shadowing the outer one of its name: the inner key, key(0).
+let kshadow: {e in outs: {e in inns: W(e)}} = { otext: { iflag: true }, oflag: { itext: "zz" } }
+
 /// A literal union whose base is a ref.
 record H {
   /// A ref.

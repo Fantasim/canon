@@ -57,13 +57,13 @@ func (e *encoder) elems(t *ir.TypeRef, vals, keys []value.Value) error {
 	return nil
 }
 
-// elem writes element i, with keys[i] the dependent map key in scope when keys is not nil.
+// elem writes element i, with keys[i] the innermost dependent map key in scope when keys is not nil.
 func (e *encoder) elem(t *ir.TypeRef, v value.Value, keys []value.Value, i int) error {
 	if keys == nil {
 		return e.child(t, v, indexStep(i))
 	}
 	outer := e.sc
-	e.sc.key, e.sc.keys = keys[i], e.sc.keys+1
+	e.sc = outer.withKey(keys[i])
 	err := e.child(t, v, valueStep())
 	e.sc = outer
 	return err

@@ -9,18 +9,17 @@ import (
 )
 
 // MemberScope is what a type argument reads where a dependent value stands: the holding record, the enclosing
-// application's arguments, the enclosing dependent map's key and how many such keys are in scope.
+// application's arguments and the keys of the dependent maps holding it, innermost last.
 type MemberScope struct {
 	Holder *value.Record
 	Params []value.Value
-	Key    value.Value
-	Keys   int
+	Keys   []value.Value
 }
 
 // MemberIn is the discriminant member Encode writes for v, the dependent value of type t, in scope sc.
 func MemberIn(pkg *ir.Package, sc MemberScope, t *ir.TypeRef, v value.Value) (int, error) {
 	e := newEncoder("", pkg, nil)
-	e.sc = scope{rec: sc.Holder, params: sc.Params, key: sc.Key, keys: sc.Keys}
+	e.sc = scope{rec: sc.Holder, params: sc.Params, keys: sc.Keys}
 	d, ok := t.Named.(*ir.Dependent)
 	if !ok || d.DiscParam < 0 || d.DiscParam >= len(t.Args) {
 		return 0, ErrInternal

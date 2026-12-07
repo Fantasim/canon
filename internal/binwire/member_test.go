@@ -15,6 +15,7 @@ const (
 	membersDir = "testdata/members"
 	membersPkg = "mem"
 	depMapPkg  = "resource.adventurequest"
+	outerKey   = "outer key"
 )
 
 // typed is a value with its IR type, which tells the fields a wire path steps through.
@@ -29,8 +30,7 @@ type oscope struct {
 	holder *value.Record
 	fields []*ir.Field
 	params []typed
-	key    typed
-	keys   int
+	keys   []typed
 }
 
 // memberWalk judges each dependent value a value holds, counting the judged ones by the kind of source deciding it.
@@ -40,7 +40,7 @@ type memberWalk struct {
 	checked map[string]int
 }
 
-// BINARY.md §4.11 (BIN-12): every dependent value of examples/ and of testdata/members is tagged with the member internal/verify's `selected` reads, here read independently down IR fields and Package.Entry: across a ref, from an earlier field, a record parameter (ArgParam) and a dependent map's key (ArgKey), adventurequest's map included; a key read under two dependent maps' keys is ErrInternal, never a guess; with a nil Entry a ref crossing is ErrInternal.
+// BINARY.md §4.11 (BIN-12), TYPES.md §11.5, DECISIONS 682: every dependent value of examples/ and of testdata/members is tagged with the member internal/verify's `selected` reads, here read independently down IR fields and Package.Entry: across a ref, from an earlier field, a record parameter (ArgParam) and a dependent map's key (ArgKey), adventurequest's map included, and an outer dependent map's key, the one ir.Source.KeyDepth counts out from the innermost; with a nil Entry a ref crossing, an outer key's included, is ErrInternal.
 func TestDependentMember(t *testing.T) {
 	w := &memberWalk{t: t, checked: map[string]int{}}
 	values := exampleValues(t)
@@ -53,10 +53,10 @@ func TestDependentMember(t *testing.T) {
 		w.p = ev.p
 		w.walk(&ev.v.Type, ev.v.V, oscope{})
 		_, err := binwire.Encode(inputOf(t, ev.p, ev.v))
-		if nested := ev.p.Name == membersPkg && ev.v.Name == "nested"; nested != errors.Is(err, binwire.ErrInternal) || !nested && err != nil {
+		if err != nil {
 			t.Errorf("%s.%s: %v", ev.p.Name, ev.v.Name, err)
 		}
-		if ev.p.Name == depMapPkg || ev.p.Name == membersPkg && ev.v.Name == "rewards" {
+		if ev.p.Name == depMapPkg || ev.p.Name == membersPkg && (ev.v.Name == "rewards" || ev.v.Name == "kouter") {
 			blind := *ev.p
 			blind.Entry = nil
 			if _, err := binwire.Encode(inputOf(t, &blind, ev.v)); !errors.Is(err, binwire.ErrInternal) {
@@ -64,7 +64,7 @@ func TestDependentMember(t *testing.T) {
 			}
 		}
 	}
-	for _, kind := range []string{"ref", "field", "param", "key", "binders", depMapPkg} {
+	for _, kind := range []string{"ref", "field", "param", "key", outerKey, depMapPkg} {
 		if w.checked[kind] == 0 {
 			t.Errorf("no dependent value judged for %s", kind)
 		}
@@ -109,7 +109,7 @@ func (w *memberWalk) elems(t *ir.TypeRef, v value.Value, sc oscope) {
 	}
 }
 
-// mapValue walks a map's keys, then its values, a dependent map's key in scope for its value.
+// mapValue walks a map's keys, then its values, a dependent map's key in scope for its value, innermost last.
 func (w *memberWalk) mapValue(t *ir.TypeRef, v value.Value, sc oscope) {
 	m, ok := v.(*value.Map)
 	if !ok {
@@ -119,7 +119,7 @@ func (w *memberWalk) mapValue(t *ir.TypeRef, v value.Value, sc oscope) {
 		w.walk(t.Key, k, sc)
 		inner := sc
 		if t.Kind == types.DepMap {
-			inner.key, inner.keys = typed{k, t.Key}, sc.keys+1
+			inner.keys = append(slices.Clip(sc.keys), typed{k, t.Key})
 		}
 		w.walk(t.Elem, m.Vals[i], inner)
 	}
@@ -164,10 +164,6 @@ func (w *memberWalk) dependent(t *ir.TypeRef, v value.Value, sc oscope) {
 	got, err := binwire.MemberIn(w.p, scopeOf(sc), t, v)
 	args, kind, argErr := w.args(t.Args, sc)
 	if argErr != nil {
-		if sc.keys > 1 && errors.Is(err, binwire.ErrInternal) {
-			w.checked["binders"]++
-			return
-		}
 		w.t.Errorf("%s: %v (encoder: %d, %v)", w.p.Name, argErr, got, err)
 		return
 	}
@@ -181,6 +177,9 @@ func (w *memberWalk) dependent(t *ir.TypeRef, v value.Value, sc oscope) {
 		kind = "ref"
 	}
 	w.checked[kind]++
+	if slices.ContainsFunc(t.Args, func(s *ir.Source) bool { return s.From == types.ArgKey && s.KeyDepth > 0 }) {
+		w.checked[outerKey]++
+	}
 	if w.p.Name == depMapPkg {
 		w.checked[depMapPkg]++
 	}
@@ -193,14 +192,17 @@ func scopeOf(sc oscope) binwire.MemberScope {
 	for i, p := range sc.params {
 		params[i] = p.v
 	}
-	return binwire.MemberScope{Holder: sc.holder, Params: params, Key: sc.key.v, Keys: sc.keys}
+	keys := make([]value.Value, len(sc.keys))
+	for i, k := range sc.keys {
+		keys[i] = k.v
+	}
+	return binwire.MemberScope{Holder: sc.holder, Params: params, Keys: keys}
 }
 
 // argKinds names the kind of each source.
 var argKinds = map[types.ArgSource]string{types.ArgField: "field", types.ArgParam: "param", types.ArgKey: "key"}
 
-// args are the values srcs read in sc, and the kind of the last; a key read under two dependent maps' keys cannot be
-// placed (ir.Source names no binder).
+// args are the values srcs read in sc, and the kind of the last; a key source reads the key KeyDepth maps out from the innermost (FINGERPRINT.md §4.4).
 func (w *memberWalk) args(srcs []*ir.Source, sc oscope) ([]typed, string, error) {
 	out := make([]typed, len(srcs))
 	kind := ""
@@ -217,10 +219,11 @@ func (w *memberWalk) args(srcs []*ir.Source, sc oscope) ([]typed, string, error)
 		case types.ArgParam:
 			base = sc.params[s.Param]
 		case types.ArgKey:
-			if sc.keys > 1 {
-				return nil, "", errors.New("a key under two dependent maps' keys")
+			i := len(sc.keys) - 1 - s.KeyDepth
+			if i < 0 || i >= len(sc.keys) {
+				return nil, "", errors.New("a key depth past the dependent maps in scope")
 			}
-			base = sc.key
+			base = sc.keys[i]
 		}
 		x, _, ok := w.follow(base, segs)
 		if !ok {
