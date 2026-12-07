@@ -218,3 +218,11 @@ type InternalError struct {
 func (e *InternalError) Error() string { return errText(-1, "", ErrInternal, e.Msg) }
 
 func (e *InternalError) Unwrap() error { return ErrInternal }
+
+// Details of the *PathError of a file Decode cannot read (API.md DC1).
+const (
+	detailNoPlace    = "the name has no place on disk"
+	detailMissing    = "the file does not exist"
+	detailDirectory  = "the name is a directory"
+	detailUnreadable = "the file cannot be read"
+)

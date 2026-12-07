@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io/fs"
 	"time"
 
 	"github.com/fantasim/canonlang/internal/build"
@@ -47,16 +48,29 @@ func (p *Project) Decode(ctx context.Context, file string, o DecodeOptions) (res
 	return res, nil
 }
 
-// decodeOn is the build's decode on s, an unreadable file as *PathError (rule DC1).
+// decodeOn is the build's decode on s, an unreadable file as *PathError (rule DC1); any other error is share's to map.
 func decodeOn(ctx context.Context, s *workspace.Snapshot, file string, selectors []string) (*build.DecodeResult, error) {
-	r, err := s.Build().Decode(ctx, file, selectors)
+	b := s.Build()
+	r, err := b.Decode(ctx, file, selectors)
 	if errors.Is(err, build.ErrBadFile) {
-		return nil, &PathError{Op: -1, Path: file, Err: ErrBadPath}
+		return nil, &PathError{Op: -1, Path: file, Err: ErrBadPath, Detail: unreadableDetail(b, file, err)}
 	}
-	if err != nil {
-		return nil, apiError(err)
+	return r, err
+}
+
+// unreadableDetail says why file could not be read (rule DC1): no place on disk, missing, a directory, else unreadable; never a path.
+func unreadableDetail(b *build.Project, file string, cause error) string {
+	abs, ok := b.Abs(file)
+	if !ok {
+		return detailNoPlace
 	}
-	return r, nil
+	if errors.Is(cause, fs.ErrNotExist) {
+		return detailMissing
+	}
+	if info, err := b.FS().Stat(abs); err == nil && info.IsDir() {
+		return detailDirectory
+	}
+	return detailUnreadable
 }
 
 // decodeResultOf is r in the API's form; the result may be shared with another call (S8), so the document is copied.
