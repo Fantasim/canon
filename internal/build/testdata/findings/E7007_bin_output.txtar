@@ -1,4 +1,4 @@
-DECISIONS 614, 355: a load.dir matching the .cbin an emit bin writes is E7007 binaryData at the load, before any E8026: an output is no input.
+DECISIONS 611, 613: a load.dir matching the .cbin an emit bin writes is E7007 binaryData at the load, before any E8026: an output is no input.
 -- project.canon --
 project acme {
   canon: "0.2"
