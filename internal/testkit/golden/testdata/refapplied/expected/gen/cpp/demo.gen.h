@@ -107,9 +107,9 @@ private:
     friend struct detail::DemoAccess;
     friend struct detail::DemoMake;
 
-    K kind_{};
     canon::KeyedList<std::string, T> subs_;
     canon::KeyedList<int64_t, N> nums_;
+    K kind_{};
 };
 
 /// A middle record, applied.
@@ -139,9 +139,9 @@ private:
     friend struct detail::DemoAccess;
     friend struct detail::DemoMake;
 
-    K k_{};
     Sub sub_;
     Mid mid_;
+    K k_{};
 };
 
 /// A pick through the applied fields.
@@ -163,12 +163,12 @@ private:
     friend struct detail::DemoAccess;
     friend struct detail::DemoMake;
 
-    PickId id_{};
-    bool retired_ = false;
     std::string s_;
     int64_t n_ = 0;
     std::string d_;
     int64_t weight_ = 0;
+    PickId id_{};
+    bool retired_ = false;
 };
 
 namespace detail {
