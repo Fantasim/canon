@@ -446,8 +446,9 @@ Then:
   absent `Bool`'s value bit set (`absentBit`), all at the bit area's first byte, before any field;
   then fields and stored functions (§4.5); then, in field order, each dependent value a field holds
   (the field itself, or a dependent element, map value or lookup cell inside it, in encoding order)
-  whose discriminant's path does not leave this record: its tag equals the member it reads, else
-  `armMismatch` (offset: the tag). A tag whose discriminant crosses a ref, or is a record parameter
+  whose discriminant's path does not leave this record (a type-function parameter the enclosing
+  dependent's argument binds to a path in this record is followed to it): its tag equals the member it
+  reads, else `armMismatch` (offset: the tag). A tag whose discriminant crosses a ref, or is a record parameter
   bound outside the record, is the value's arm: a reader consults no key-to-branch table
   (CODEGEN.md §5.6).
 - **A count** (a list, keyed list, nested table or map, or a ref domain's key count): at most
