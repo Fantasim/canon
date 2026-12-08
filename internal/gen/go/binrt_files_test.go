@@ -34,6 +34,9 @@ const (
 	chunkRows      = 256
 )
 
+// driverAliases are driver readers of a value under another name: coded.badges read with its codes given out of order.
+var driverAliases = map[string]string{"coded.unsorted": "coded.badges"}
+
 // binValue is one value of a project as the runtime tests read it: its package and value, and its encoded file.
 type binValue struct {
 	p    *ir.Package
@@ -58,6 +61,9 @@ func binValues(t *testing.T) map[string]binValue {
 		for _, p := range a.IR() {
 			encodeValues(t, p, out)
 		}
+	}
+	for alias, name := range driverAliases { //canon:unordered each alias alone
+		out[alias] = out[name]
 	}
 	for _, name := range driverValues {
 		if _, ok := out[name]; !ok {

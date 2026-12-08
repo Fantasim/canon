@@ -10,11 +10,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
+	"github.com/fantasim/canonlang/internal/diag"
 	gogen "github.com/fantasim/canonlang/internal/gen/go"
 	"github.com/fantasim/canonlang/internal/ir"
 	cantypes "github.com/fantasim/canonlang/internal/types"
@@ -42,6 +44,8 @@ const (
 	runtimePkgName  = "rt"
 	runtimeTextGlob = "runtime/*" + txtSuffix
 	genFileSuffix   = ".gen.go"
+	fileArg         = "file"
+	offsetArg       = "offset"
 )
 
 // pinnedConstants are rt/bin.go's constants and the binwire, types and kind values each must equal (D-GOBINAGREE).
@@ -183,6 +187,32 @@ func specNames(s ast.Spec) []string {
 		return out
 	}
 	return nil
+}
+
+// placeholderName is a template's {name} (ERRORS.md §1.2); escapedBrace a literal brace.
+var (
+	placeholderName = regexp.MustCompile(`\{([A-Za-z][A-Za-z0-9]*)\}`)
+	escapedBrace    = strings.NewReplacer("{{", "", "}}", "")
+)
+
+// ERRORS.md §1.2, §1.6: in every E8154 template, the placeholders other than {file} and {offset}, in the order of their first use, are the variant's Args after file and offset, in diag's order, so binFail and Refuse fill them from args in that order.
+func TestBinTemplateArgOrder(t *testing.T) {
+	for _, v := range diag.E8154.Def().Variants {
+		var used, args []string
+		for _, m := range placeholderName.FindAllStringSubmatch(escapedBrace.Replace(v.Template), -1) {
+			if m[1] != fileArg && m[1] != offsetArg && !slices.Contains(used, m[1]) {
+				used = append(used, m[1])
+			}
+		}
+		for _, a := range v.Args {
+			if a.Name != fileArg && a.Name != offsetArg {
+				args = append(args, a.Name)
+			}
+		}
+		if !slices.Equal(used, args) {
+			t.Errorf("%s: placeholders %v, Args %v", v.Name, used, args)
+		}
+	}
 }
 
 // D-GOBINRT (ADR-0028 §7, adjudication R4): rt/bin.go declares no name rt/rt.go declares, so both compile in one package beside each other; its file error is its own binFileError.

@@ -5,7 +5,6 @@
 //	tpl <variant> <template>          an E8154 template whose arguments hold a site, from diag
 //	case <value> <schema> <hex>       the file's bytes, opened as <value> labelled the/data.cbin
 //	fuzz <value> <schema> <hex>       a case whose verdict is written at once
-//	big <value> <schema> <n>          n zero bytes, opened as <value>
 //	file <value> <schema> <path>      the file at path, read by rt.ReadBinFile then opened; the
 //	                                  verdict, a tab, and the bytes allocated by ReadBinFile
 package main
@@ -63,9 +62,6 @@ func verdict(mode, value, schema, arg string) string {
 			return err.Error()
 		}
 		return read(label, b, want, r.row)
-	case "big":
-		n, _ := strconv.Atoi(arg)
-		return read(label, make([]byte, n), want, r.row)
 	}
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)

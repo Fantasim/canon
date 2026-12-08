@@ -48,6 +48,7 @@ const (
 	varintBytes   = 10
 	boolsCount    = 100
 	boolsWithin   = "bitSet"
+	listPast      = 4
 )
 
 // binCase is one directed case: a file of a value, and the variant binwire's verdict on it is ("" accepting it).
@@ -59,7 +60,7 @@ type binCase struct {
 // binCases are the directed cases over the values: BINARY.md §6.1's head, §6.2's chunks, §6.3's items.
 func binCases(t *testing.T, values map[string]binValue) []binCase {
 	t.Helper()
-	return slices.Concat(binHeadCases(values), binSectionCases(values), binKeyCases(t, values), binChunkCases(values), binItemCases(t, values), binCollectionCases(t, values))
+	return slices.Concat(binHeadCases(values), binSectionCases(values), binKeyCases(t, values), binChunkCases(values), binItemCases(t, values), binCollectionCases(t, values), binListCases(t, values), binUnsortedCases(t, values))
 }
 
 func zigzag(n int64) []byte { return binary.AppendUvarint(nil, uint64(n<<1^n>>(widthBits-1))) }
@@ -221,7 +222,7 @@ func mutants(file []byte, name string) [][]byte {
 	out := make([][]byte, 0, mutantsEach)
 	for i := range mutantsEach {
 		at := rng.IntN(len(file))
-		if i%3 == 2 {
+		if i%3 == 2 && len(file) > h {
 			at = h + rng.IntN(len(file)-h)
 		}
 		e := setByte(at, byte(rng.IntN(1<<byteAlign)))
@@ -300,5 +301,57 @@ func binCollectionCases(t *testing.T, values map[string]binValue) []binCase {
 		{"depth 512", "rtv.node", "", resealed(node, splice(row, 2, append(ones(depthOK), 0)...))},
 		{"cells", "rtv.look", "cells", resealed(look.file, splice(domain, 1+3*2, cells...))},
 		{"domainOrder", "rtv.look", "domainOrder", resealed(look.file, replace(look.itemAt(t, "look.$w[1]")+1, 'c'), replace(look.itemAt(t, "look.$w[2]")+1, 'b'))},
+	}
+}
+
+// binListCases are plain lists and empty collections (BINARY.md §5.1, §5.4, §6.1 step 14): rtv.ints, [Int](1..=3), opened over its own file and over those of rtv.many (300 rows, two chunks) and rtv.blank (none), whose schema is its own; rtv.bare, an empty keyed list.
+func binListCases(t *testing.T, values map[string]binValue) []binCase {
+	ints, blank, many := values["rtv.ints"].file, values["rtv.blank"].file, values["rtv.many"].file
+	second := int(binary.LittleEndian.Uint32(many[layoutOf(many).dir:]))
+	return []binCase{
+		{"a list", "rtv.ints", "", ints},
+		{"elementCount past a list's bound", "rtv.ints", "elementCount", withElems(t, values["rtv.ints"], listPast)},
+		{"elementCount under a list's bound", "rtv.ints", "elementCount", withElems(t, values["rtv.ints"], 0)},
+		{"an empty list", "rtv.blank", "", blank},
+		{"an empty keyed list", "rtv.bare", "", values["rtv.bare"].file},
+		{"trailing after no chunk", "rtv.blank", "trailing", sealed(blank, appendBytes(make([]byte, byteAlign)...))},
+		{"a list of two chunks", "rtv.many", "", many},
+		{"chunkChecksum list chunk 1", "rtv.many", "chunkChecksum", stale(many, setByte(len(many)-headTail, badByte))},
+		{"rowEnd list chunk 1", "rtv.many", "rowEnd", sealed(many, setU32(second, uint32(len(many))))},
+		{"a list's row fault in chunk 1", "rtv.many", "varintPadded", sealed(many, padVarint(second+(len(values["rtv.many"].v.V.(*value.List).Elems)-chunkRows)*u32Width))},
+	}
+}
+
+// withElems is bv's list encoded with n copies of its first element, under its own schema: a row count its count refinement may refuse (BINARY.md §6.1 step 14).
+func withElems(t *testing.T, bv binValue, n int) []byte {
+	t.Helper()
+	list, ok := bv.v.V.(*value.List)
+	if !ok || len(list.Elems) == 0 {
+		t.Fatalf("%s is no list with an element", bv.v.Name)
+	}
+	long := *list
+	long.Elems = slices.Repeat(list.Elems[:1], n)
+	v := *bv.v
+	v.V = &long
+	file, err := binwire.Encode(&binwire.Input{Pkg: bv.p, Value: &v})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return file
+}
+
+// padVarint makes the varint at at non-minimal: its byte gains the continuation bit, and the next byte is read as its last.
+func padVarint(at int) edit {
+	return func(b []byte) []byte { b[at] |= moreBit; b[at+1] = 0; return b }
+}
+
+// binUnsortedCases are coded.badges read by a reader given its id block's codes out of order, with their keys alongside: OpenBin sorts them (BINARY.md §5.5).
+func binUnsortedCases(t *testing.T, values map[string]binValue) []binCase {
+	badges := values["coded.badges"].file
+	keys := layoutOf(badges).dir + dirEntryWidth
+	return []binCase{
+		{"codes in any order", "coded.unsorted", "", badges},
+		{"keyCode, codes in any order", "coded.unsorted", "keyCode", sealed(badges, setU64(keys+3*byteAlign, 5))},
+		{"noRow, codes in any order", "coded.unsorted", "noRow", withoutEntry(t, values["coded.badges"], removedBadge)},
 	}
 }

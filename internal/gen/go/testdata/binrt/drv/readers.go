@@ -22,12 +22,18 @@ var readers = map[string]reader{
 	"rtv.look":   {want: rt.BinExpect{Kind: rt.BinValue}, row: func(r *rt.BinReader, _ int) { readLook(r) }},
 	"rtv.items":  {want: rt.BinExpect{Kind: rt.BinKeyed, Key: rt.BinKeyString}, row: readItemRow},
 	"rtv.few":    {want: rt.BinExpect{Kind: rt.BinKeyed, Key: rt.BinKeyString, CountMax: 2, Site: "few", Bound: "..=2"}, row: readItemRow, count: true},
+	"rtv.ints":   {want: rt.BinExpect{Kind: rt.BinList, CountMin: 1, CountMax: 3, Site: "ints", Bound: "1..=3"}, row: readIntRow, count: true},
+	"rtv.blank":  {want: rt.BinExpect{Kind: rt.BinList}, row: readIntRow},
+	"rtv.many":   {want: rt.BinExpect{Kind: rt.BinList}, row: readIntRow},
+	"rtv.bare":   {want: rt.BinExpect{Kind: rt.BinKeyed, Key: rt.BinKeyString}, row: readItemRow},
 	"rtv.shades": {want: rt.BinExpect{Kind: rt.BinKeyed, Key: rt.BinKeyEnum, Members: 3}, row: readShade},
 	"rtv.steps":  {want: rt.BinExpect{Kind: rt.BinKeyed, Key: rt.BinKeyInt, KeyMin: math.MinInt8, KeyMax: math.MaxInt8}, row: readStep},
 	"rtv.tbl":    {want: rt.BinExpect{Kind: rt.BinTable, Key: rt.BinKeyString}, row: func(r *rt.BinReader, _ int) { readCell(r) }},
 	"vec.cells":  {want: rt.BinExpect{Kind: rt.BinTable, Key: rt.BinKeyString}, row: func(r *rt.BinReader, _ int) { readCell(r) }},
 	"coded.badges": {want: rt.BinExpect{Kind: rt.BinTable, Key: rt.BinKeyInt, KeyMax: math.MaxUint16,
 		Codes: []int64{1, 2, 3, 7}, CodeKeys: []string{"founder", "veteran", "legacy", "champion"}}, row: readBadge},
+	"coded.unsorted": {want: rt.BinExpect{Kind: rt.BinTable, Key: rt.BinKeyInt, KeyMax: math.MaxUint16,
+		Codes: []int64{7, 1, 3, 2}, CodeKeys: []string{"champion", "founder", "legacy", "veteran"}}, row: readBadge},
 	"coded.streams": {want: rt.BinExpect{Kind: rt.BinTable, Key: rt.BinKeyInt, KeyMin: math.MinInt32, KeyMax: math.MaxInt32,
 		Codes: []int64{0, 5}, CodeKeys: []string{"main", "side"}}, row: readStream},
 }
@@ -53,7 +59,7 @@ func readMix(r *rt.BinReader) {
 	in(r, func() { readInt(r) })
 	in(r, func() { r.Int(math.MinInt8, math.MaxInt8, "Int8") })
 	in(r, func() { r.Uint(math.MaxUint16, "UInt16") })
-	in(r, func() { r.Uint(math.MaxInt64, "UInt64") })
+	in(r, func() { r.Uint(math.MaxUint64, "UInt64") })
 	in(r, func() { r.Float64() })
 	in(r, func() { r.Float32() })
 	in(r, func() { _ = r.String() })
@@ -230,6 +236,9 @@ func readItem(r *rt.BinReader) string {
 	in(r, func() { readInt(r) })
 	return id
 }
+
+// readIntRow is a list's row, an Int.
+func readIntRow(r *rt.BinReader, _ int) { readInt(r) }
 
 func readItemRow(r *rt.BinReader, _ int) { r.CheckStringKey(readItem(r)) }
 

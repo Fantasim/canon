@@ -29,7 +29,6 @@ const (
 	lineSep       = "\n"
 	tabSep        = "\t"
 	caseMode      = "case"
-	bigMode       = "big"
 	fileMode      = "file"
 	tplMode       = "tpl"
 	pastMaxFile   = 1<<30 + 8
@@ -48,7 +47,7 @@ var binNightly = flag.Bool("gobinrt.nightly", false, "run TestBinReadFileLength:
 // driverValues are the values the driver holds a reader of, `<package>.<value>`.
 var driverValues = []string{
 	"rtv.mix", "rtv.node", "rtv.look", "rtv.items", "rtv.few", "rtv.shades", "rtv.steps", "rtv.tbl",
-	"vec.cells", "coded.badges", "coded.streams",
+	"rtv.ints", "rtv.blank", "rtv.many", "rtv.bare", "vec.cells", "coded.badges", "coded.unsorted", "coded.streams",
 }
 
 // buildDriver writes rt/rt.go and rt/bin.go from their embedded texts and the driver into a module, which it
@@ -176,7 +175,7 @@ func TestBinRuntimeMutants(t *testing.T) {
 	}
 }
 
-// BINARY.md §6.1 step 1, CODEGEN.md §5.9: OpenBin given more than 2^30 bytes refuses `length` before reading any; a file ReadBinFile cannot open is `cannot open <path>`, one it cannot read `cannot read <path>`; a valid file is read whole and opens.
+// CODEGEN.md §5.9: a file ReadBinFile cannot open is `cannot open <path>`, one it cannot read `cannot read <path>`; a valid file is read whole and opens.
 func TestBinRuntimeReadFile(t *testing.T) {
 	values := binValues(t)
 	bv := values[defaultReader]
@@ -187,12 +186,11 @@ func TestBinRuntimeReadFile(t *testing.T) {
 	}
 	missing := filepath.Join(dir, missingName)
 	lines := []string{
-		strings.Join([]string{bigMode, defaultReader, bv.v.Schema, itoa(pastMaxFile)}, fieldSep),
 		strings.Join([]string{fileMode, defaultReader, bv.v.Schema, missing}, fieldSep),
 		strings.Join([]string{fileMode, defaultReader, bv.v.Schema, dir}, fieldSep),
 		strings.Join([]string{fileMode, defaultReader, bv.v.Schema, valid}, fieldSep),
 	}
-	wants := []string{diag.E8154.TextLength(binLabel, pastMaxFile), openPrefix + missing, readPrefix + dir, okVerdict}
+	wants := []string{openPrefix + missing, readPrefix + dir, okVerdict}
 	got := drive(t, buildDriver(t), lines)
 	for i, want := range wants {
 		if text, _, _ := strings.Cut(got[i], tabSep); text != want {

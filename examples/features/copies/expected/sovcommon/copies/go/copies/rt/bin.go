@@ -234,8 +234,8 @@ type BinExpect struct {
 	KeyMin, KeyMax int64
 	// Members is an enum key's member count.
 	Members int
-	// Codes are the id block's codes in ascending order when the column holds codes (a coded
-	// table, or a keyed list keyed by a ref into one); CodeKeys are their entries' keys, in that order.
+	// Codes are the id block's codes when the column holds codes (a coded table, or a keyed list
+	// keyed by a ref into one), in any order; CodeKeys are their entries' keys, in that order.
 	Codes    []int64
 	CodeKeys []string
 	// Count is the elementCount template the generator copies from diag for a list or keyed list
@@ -269,6 +269,7 @@ type BinFile struct {
 // its content; the head's end; the row count's refinement last. It reads no chunk.
 func OpenBin(label string, b []byte, want BinExpect) (*BinFile, error) {
 	f := &BinFile{label: label, b: b, want: want}
+	f.want.Codes, f.want.CodeKeys = binByCode(want.Codes, want.CodeKeys)
 	at, err := f.fixed()
 	if err == nil {
 		at, err = f.directory(at)
@@ -289,6 +290,27 @@ func OpenBin(label string, b []byte, want BinExpect) (*BinFile, error) {
 		return nil, err
 	}
 	return f, nil
+}
+
+// binByCode is a copy of codes in ascending order and of keys permuted alongside: OpenBin does not
+// trust the order it is given, and searches codes, then names a missing one by its key (BINARY.md §5.5).
+func binByCode(codes []int64, keys []string) ([]int64, []string) {
+	if codes == nil {
+		return nil, nil
+	}
+	idx := make([]int, len(codes))
+	for i := range idx {
+		idx[i] = i
+	}
+	slices.SortStableFunc(idx, func(a, b int) int { return cmp.Compare(codes[a], codes[b]) })
+	sorted, named := make([]int64, len(codes)), make([]string, len(codes))
+	for i, j := range idx {
+		sorted[i] = codes[j]
+		if j < len(keys) {
+			named[i] = keys[j]
+		}
+	}
+	return sorted, named
 }
 
 // fixed is §6.1 steps 1 to 11: the identifier, then the fixed fields; it is where the schema's padding ends.
@@ -927,11 +949,12 @@ func (r *BinReader) Int(lo, hi int64, typ string) int64 {
 	return x
 }
 
-// Uint reads a uvarint at most hi, the largest value of the type typ, else `intRange` naming typ.
+// Uint reads a uvarint at most hi, the largest value of the type typ, and at most 2^63 − 1 whatever
+// the type (BINARY.md §4.1), else `intRange` naming typ.
 func (r *BinReader) Uint(hi uint64, typ string) uint64 {
 	at := r.pos
 	u, ok := r.uvarint()
-	if ok && u > hi {
+	if ok && (u > hi || u > math.MaxInt64) {
 		r.intRange(at, typ)
 		return 0
 	}
@@ -1112,9 +1135,9 @@ func (r *BinReader) Literal(at int64, typ string) {
 }
 
 // Cells is a lookup's cell count, the product of its domains' counts, computed without overflow:
-// past 8,192 it is `cells` at the lookup's first byte at, and 0 (BINARY.md §6.3).
+// past 8,192 it is `cells` at the lookup's first byte at, and 0 (BINARY.md §6.3); 0 after a failure.
 func (r *BinReader) Cells(at int64, counts ...uint64) int {
-	if slices.Contains(counts, 0) {
+	if r.err != nil || slices.Contains(counts, 0) {
 		return 0
 	}
 	n := uint64(1)
@@ -1142,8 +1165,10 @@ func (r *BinReader) Push() {
 func (r *BinReader) Pop() { r.level-- }
 
 // Refuse refuses the row at at with an E8154 template whose arguments hold a site, which the
-// generator copies from diag with its site, bound, type and member: args are its arguments after
-// {file} and {offset}, in order (CODEGEN.md §5.9, BINARY.md §6.5).
+// generator copies from diag with its site, bound, type and member (CODEGEN.md §5.9, BINARY.md
+// §6.5). binFail fills the placeholders other than {file} and {offset} with args in the order of
+// their first use in the template, which is the order of the variant's Args in diag for every
+// such variant: args are its Args after file and offset, in diag's order.
 func (r *BinReader) Refuse(at int64, template string, args ...string) {
 	r.set(binFail(r.f.label, at, template, args...))
 }
