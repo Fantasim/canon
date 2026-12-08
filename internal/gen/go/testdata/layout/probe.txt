@@ -11,20 +11,28 @@ import (
 var declared = []string{
 	"id", "retired", "on", "n", "maybeOn", "small", "maybeN", "mid", "maybeSmall", "wide", "maybeWide", "f", "g", "maybeG",
 	"s", "maybeS", "d", "maybeD", "tone", "maybeTone", "code", "maybeCode", "list", "maybeList", "dict", "inner", "maybeInner",
-	"shape", "maybeShape", "peer", "maybePeer", "group", "maybeGroup", "half", "large", "byTone", "present_bits",
+	"shape", "maybeShape", "peer", "maybePeer", "group", "maybeGroup", "goal", "target", "maybeTarget", "style", "maybeStyle",
+	"far", "maybeFar", "mon", "maybeMon", "half", "large", "byTone", "isGoal", "short", "present_bits",
 }
 
 // slots are Mix's optional slots in declaration order, fields then results, by getter name.
 var slots = []string{
 	"MaybeOn", "MaybeN", "Mid", "MaybeSmall", "MaybeWide", "MaybeG", "MaybeS", "MaybeD", "MaybeInner", "MaybeTone", "MaybeCode",
-	"MaybeList", "MaybeShape", "MaybePeer", "MaybeGroup", "Half",
+	"MaybeList", "MaybeShape", "MaybePeer", "MaybeGroup", "MaybeTarget", "MaybeStyle", "MaybeFar", "MaybeMon", "Half",
 }
+
+// placedAs is the alignment a member is grouped by when it is not its Go type's: another package's baked id, whose entry count
+// the emit cannot see, is placed as 4 bytes (CODEGEN.md §6.1).
+var placedAs = map[string]int{"far_id": 4, "maybeFar_id": 4}
+
+// suffixes are the getters a slot has beside its main one: a ref's keys, a define's value.
+var suffixes = []string{"ID", "IDs", "Value"}
 
 // present are the optional slots each row holds (the project's mixes).
 var present = map[string][]string{
 	"full": slots,
 	"bare": {"Half"},
-	"some": {"MaybeOn", "Mid", "MaybeWide", "MaybeS", "MaybeTone", "MaybeList", "MaybePeer", "Half"},
+	"some": {"MaybeOn", "Mid", "MaybeWide", "MaybeS", "MaybeTone", "MaybeList", "MaybePeer", "MaybeStyle", "MaybeMon", "Half"},
 }
 
 // DECISIONS 628: the members are in alignment groups 8, 4, 2, 1, declaration order inside a group, so the record is no larger
@@ -42,8 +50,9 @@ func TestLayout(t *testing.T) {
 			continue
 		}
 		prev := typ.Field(i - 1)
-		if f.Type.Align() > prev.Type.Align() || f.Type.Align() == prev.Type.Align() && rank(t, f.Name) < rank(t, prev.Name) {
-			t.Errorf("%s (align %d) after %s (align %d)", f.Name, f.Type.Align(), prev.Name, prev.Type.Align())
+		a, b := placed(f), placed(prev)
+		if a > b || a == b && rank(t, f.Name) < rank(t, prev.Name) {
+			t.Errorf("%s (align %d) after %s (align %d)", f.Name, a, prev.Name, b)
 		}
 	}
 	align := uintptr(typ.Align())
@@ -82,10 +91,11 @@ func TestPresence(t *testing.T) {
 			t.Errorf("%s: present_bits %v, want %v", name, got, want)
 		}
 		for _, slot := range pairs {
-			m, _ := getter(slot)
-			ok := reflect.ValueOf(row).MethodByName(m).Call(nil)[1].Bool()
-			if ok != slices.Contains(present[name], slot) {
-				t.Errorf("%s: %s() reports present %v", name, m, ok)
+			for _, m := range getters(slot) {
+				ok := reflect.ValueOf(row).MethodByName(m).Call(nil)[1].Bool()
+				if ok != slices.Contains(present[name], slot) {
+					t.Errorf("%s: %s() reports present %v", name, m, ok)
+				}
 			}
 		}
 	}
@@ -104,43 +114,63 @@ func rank(t *testing.T, member string) int {
 	return i
 }
 
-// getter is the getter a slot is read through: its own, else its key getter when it has no main one; ok reports one returning (T, bool).
-func getter(slot string) (string, bool) {
-	ptr := reflect.TypeOf(&Mix{})
-	if m, found := ptr.MethodByName(slot); found {
-		return slot, isPair(m.Type)
+// placed is the alignment a member is grouped by.
+func placed(f reflect.StructField) int {
+	if a, ok := placedAs[f.Name]; ok {
+		return a
 	}
-	for _, suffix := range []string{"ID", "IDs"} {
-		if m, found := ptr.MethodByName(slot + suffix); found {
-			return slot + suffix, isPair(m.Type)
+	return f.Type.Align()
+}
+
+// getters are the getters of a slot returning (T, bool): its main getter when it has one returning (T, bool), with its key
+// and value getters; none when its main getter returns a pointer, nil marking none; its key and value getters when it has
+// no main getter.
+func getters(slot string) []string {
+	ptr := reflect.TypeOf(&Mix{})
+	m, main := ptr.MethodByName(slot)
+	if main && !isPair(m.Type) {
+		return nil
+	}
+	var out []string
+	if main {
+		out = append(out, slot)
+	}
+	for _, suffix := range suffixes {
+		if m, found := ptr.MethodByName(slot + suffix); found && isPair(m.Type) {
+			out = append(out, slot+suffix)
 		}
 	}
-	return "", false
+	return out
 }
 
 // pairSlots are the slots read as (T, bool), in declaration order.
 func pairSlots() []string {
 	var out []string
 	for _, slot := range slots {
-		if _, ok := getter(slot); ok {
+		if len(getters(slot)) > 0 {
 			out = append(out, slot)
 		}
 	}
 	return out
 }
 
-// pairCount counts the getters of Mix returning (T, bool), a key getter beside a main getter counted with it.
+// pairCount counts the slots of Mix read as (T, bool), from its methods alone: each getter returning (T, bool) names its
+// slot, a key or value getter its main one's.
 func pairCount() int {
-	ptr, n := reflect.TypeOf(&Mix{}), 0
+	ptr, bases := reflect.TypeOf(&Mix{}), map[string]bool{}
 	for i := range ptr.NumMethod() {
-		m := ptr.Method(i)
-		base := strings.TrimSuffix(strings.TrimSuffix(m.Name, "IDs"), "ID")
-		if _, main := ptr.MethodByName(base); !isPair(m.Type) || base != m.Name && main {
-			continue
+		name := ptr.Method(i).Name
+		for _, suffix := range suffixes {
+			if base, ok := strings.CutSuffix(name, suffix); ok && base != "" {
+				name = base
+				break
+			}
 		}
-		n++
+		if len(getters(name)) > 0 {
+			bases[name] = true
+		}
 	}
-	return n
+	return len(bases)
 }
 
 func isPair(m reflect.Type) bool {

@@ -116,12 +116,16 @@ func (g *gen) slotPart(h *hookParts, s *slot) {
 			h.pairs = append(h.pairs, pair{p.name, p.name})
 		}
 	}
+	mark := ""
 	if presenceBit(s) >= 0 { // its presence parameter sets its bit (CODEGEN.md §6.1)
-		fmt.Fprintf(&h.stmts, ifOpenFormat, s.OKStore)
-		h.stmts.WriteString(presentSet(s, selfRecv) + closeBrace)
+		mark = presentSet(s, selfRecv)
 	}
-	if s.Resolved && !g.isData() {
-		h.stmts.WriteString(g.resolveHook(s))
+	switch {
+	case s.Resolved && !g.isData():
+		h.stmts.WriteString(g.resolveHook(s, mark))
+	case mark != "":
+		fmt.Fprintf(&h.stmts, ifOpenFormat, s.OKStore)
+		h.stmts.WriteString(mark + closeBrace)
 	}
 }
 
@@ -184,14 +188,15 @@ func avoid(name string, taken ...string) string {
 	return name
 }
 
-// resolveHook fills a resolved slot's entry, or entries, from the key parameter (CODEGEN.md §5.14).
-func (g *gen) resolveHook(s *slot) string {
+// resolveHook fills a resolved slot's entry, or entries, from the key parameter (CODEGEN.md §5.14); an optional one present also runs mark, which sets its presence bit.
+func (g *gen) resolveHook(s *slot, mark string) string {
 	find, keyed := g.hookFind(s.Ref)
 	dst := selfDot + s.Store
 	var b strings.Builder
 	switch {
 	case s.Optional:
 		fmt.Fprintf(&b, ifOpenFormat, s.OKStore)
+		b.WriteString(mark)
 	case s.List:
 		b.WriteString(lbrace + newline)
 	}

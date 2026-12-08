@@ -1,17 +1,63 @@
-DECISIONS 628: a Go record keeps each optional field or precomputed result read as (T, bool) in one bit of present_bits, fields then results in declaration order, and its members in alignment groups 8, 4, 2, 1, declaration order inside a group, in every mode. Package bk is a baked emit, dt a data emit and ty a types emit of the same record Mix, ty without its stored functions.
+DECISIONS 628: a Go record keeps each optional field or precomputed result read as (T, bool) in one bit of present_bits, fields then results in declaration order, and its members in alignment groups 8, 4, 2, 1, declaration order inside a group, in every mode; another package's baked id, whose entry count the emit cannot see, is placed as 4 bytes. Package bk is a baked emit, dt a data emit and ty a types emit of the same record Mix (ty without its stored functions), each holding a dependent value, a coded table's ref, lib's baked table's ref, a define ref and, in bk and dt, lookups.
 -- project.canon --
 project layout {
   canon: "0.2"
   roots {
     gen: "gen"
+    hdr: "hdr"
   }
   go_module {
     gen: "example.com/gen"
   }
 }
+-- hdr/defs.h --
+#define MI_A 7
+#define MI_B 9
+-- lib/lib.canon --
+/// Another package's baked table, whose id another package holds as 4 bytes.
+package lib
+
+/// A row.
+record Row {
+  /// A number.
+  n: Int
+}
+
+/// The rows.
+let rows: table Row = {
+  a { n: 1 }
+  b { n: 2 }
+}
+
+emit go { out: "@gen/lib", package: "lib" }
 -- bk/bk.canon --
 /// The layout fixture, bk.
 package bk
+
+import lib
+
+local let monsters = load.defines("@hdr/defs.h", prefix: "MI_")
+
+/// A goal.
+enum Goal { kill, collect }
+
+/// What a goal aims at.
+type Target(g: Goal) = match g {
+  kill => String
+  collect => Int
+}
+
+/// A coded row.
+record Style {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The styles.
+let styles: stable table Style = {
+  x { code: 1 }
+  y { code: 2 }
+}
 
 /// A sound.
 enum Tone { soft, loud, mid }
@@ -108,6 +154,24 @@ record Mix {
   group: [ref peers]
   /// Peers, maybe.
   maybeGroup: [ref peers]?
+  /// A goal.
+  goal: Goal
+  /// Its target.
+  target: Target(goal)
+  /// Its target, maybe.
+  maybeTarget: Target(goal)?
+  /// A style, a coded table's row.
+  style: ref styles
+  /// A style, maybe.
+  maybeStyle: ref styles?
+  /// Another package's row.
+  far: ref lib.rows
+  /// Another package's row, maybe.
+  maybeFar: ref lib.rows?
+  /// A define.
+  mon: ref monsters
+  /// A define, maybe.
+  maybeMon: ref monsters?
 
   /// Half the number, when even.
   export fn half(self) -> Int? { return if n % 2 == 0 { n / 2 } else { none } }
@@ -115,6 +179,10 @@ record Mix {
   export fn large(self) -> Bool { return n > 10 }
   /// The number by tone.
   export fn byTone(self, t: Tone) -> Int { return n }
+  /// Whether the goal is g.
+  export fn isGoal(self, g: Goal) -> Bool { return g == goal }
+  /// A short by goal, maybe.
+  export fn short(self, g: Goal) -> Int16? { return if g == goal { 1 } else { none } }
 }
 
 /// The peers.
@@ -130,16 +198,19 @@ let mixes: table Mix = {
     f: 1.5, g: 2.5, maybeG: 3.5, s: "s", maybeS: "t", d: 2s, maybeD: 3s, tone: loud, maybeTone: mid
     code: B, maybeCode: A, list: [1, 2], maybeList: [3], dict: {"k": 1}, inner: Inner { n: 1 }
     maybeInner: Inner { n: 2 }, shape: Shape.dot, maybeShape: Shape.box { side: 2, label: "b" }
-    peer: p, maybePeer: q, group: [p, q], maybeGroup: [q]
+    peer: p, maybePeer: q, group: [p, q], maybeGroup: [q], goal: kill, target: "w", maybeTarget: "v", style: x
+    maybeStyle: y, far: a, maybeFar: b, mon: MI_A, maybeMon: MI_B
   }
   bare {
     on: false, n: 4, small: 1, wide: 2, f: 0.5, g: 0.25, s: "", d: 1s, tone: soft, code: A, list: [], dict: {}
-    inner: Inner { n: 0 }, shape: Shape.box { side: 1 }, peer: q, group: []
+    inner: Inner { n: 0 }, shape: Shape.box { side: 1 }, peer: q, group: [], goal: collect, target: 3, style: y
+    far: b, mon: MI_B
   }
   some {
     on: true, n: 6, maybeOn: true, small: 2, mid: 5, wide: 3, maybeWide: 4, f: 1.0, g: 1.0, s: "x", maybeS: "y"
     d: 1s, tone: mid, maybeTone: soft, code: B, list: [], maybeList: [], dict: {}, inner: Inner { n: 1 }
-    shape: Shape.dot, peer: p, maybePeer: p, group: [p]
+    shape: Shape.dot, peer: p, maybePeer: p, group: [p], goal: kill, target: "w", style: x, maybeStyle: x, far: a
+    mon: MI_A, maybeMon: MI_A
   }
 }
 
@@ -148,6 +219,31 @@ emit go { out: "@gen/bk", package: "bk" }
 /// The layout fixture, dt.
 package dt
 
+import lib
+
+local let monsters = load.defines("@hdr/defs.h", prefix: "MI_")
+
+/// A goal.
+enum Goal { kill, collect }
+
+/// What a goal aims at.
+type Target(g: Goal) = match g {
+  kill => String
+  collect => Int
+}
+
+/// A coded row.
+record Style {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The styles.
+let styles: stable table Style = {
+  x { code: 1 }
+  y { code: 2 }
+}
+
 /// A sound.
 enum Tone { soft, loud, mid }
 
@@ -243,6 +339,24 @@ record Mix {
   group: [ref peers]
   /// Peers, maybe.
   maybeGroup: [ref peers]?
+  /// A goal.
+  goal: Goal
+  /// Its target.
+  target: Target(goal)
+  /// Its target, maybe.
+  maybeTarget: Target(goal)?
+  /// A style, a coded table's row.
+  style: ref styles
+  /// A style, maybe.
+  maybeStyle: ref styles?
+  /// Another package's row.
+  far: ref lib.rows
+  /// Another package's row, maybe.
+  maybeFar: ref lib.rows?
+  /// A define.
+  mon: ref monsters
+  /// A define, maybe.
+  maybeMon: ref monsters?
 
   /// Half the number, when even.
   export fn half(self) -> Int? { return if n % 2 == 0 { n / 2 } else { none } }
@@ -250,6 +364,10 @@ record Mix {
   export fn large(self) -> Bool { return n > 10 }
   /// The number by tone.
   export fn byTone(self, t: Tone) -> Int { return n }
+  /// Whether the goal is g.
+  export fn isGoal(self, g: Goal) -> Bool { return g == goal }
+  /// A short by goal, maybe.
+  export fn short(self, g: Goal) -> Int16? { return if g == goal { 1 } else { none } }
 }
 
 /// The peers.
@@ -265,16 +383,19 @@ let mixes: table Mix = {
     f: 1.5, g: 2.5, maybeG: 3.5, s: "s", maybeS: "t", d: 2s, maybeD: 3s, tone: loud, maybeTone: mid
     code: B, maybeCode: A, list: [1, 2], maybeList: [3], dict: {"k": 1}, inner: Inner { n: 1 }
     maybeInner: Inner { n: 2 }, shape: Shape.dot, maybeShape: Shape.box { side: 2, label: "b" }
-    peer: p, maybePeer: q, group: [p, q], maybeGroup: [q]
+    peer: p, maybePeer: q, group: [p, q], maybeGroup: [q], goal: kill, target: "w", maybeTarget: "v", style: x
+    maybeStyle: y, far: a, maybeFar: b, mon: MI_A, maybeMon: MI_B
   }
   bare {
     on: false, n: 4, small: 1, wide: 2, f: 0.5, g: 0.25, s: "", d: 1s, tone: soft, code: A, list: [], dict: {}
-    inner: Inner { n: 0 }, shape: Shape.box { side: 1 }, peer: q, group: []
+    inner: Inner { n: 0 }, shape: Shape.box { side: 1 }, peer: q, group: [], goal: collect, target: 3, style: y
+    far: b, mon: MI_B
   }
   some {
     on: true, n: 6, maybeOn: true, small: 2, mid: 5, wide: 3, maybeWide: 4, f: 1.0, g: 1.0, s: "x", maybeS: "y"
     d: 1s, tone: mid, maybeTone: soft, code: B, list: [], maybeList: [], dict: {}, inner: Inner { n: 1 }
-    shape: Shape.dot, peer: p, maybePeer: p, group: [p]
+    shape: Shape.dot, peer: p, maybePeer: p, group: [p], goal: kill, target: "w", style: x, maybeStyle: x, far: a
+    mon: MI_A, maybeMon: MI_A
   }
 }
 
@@ -285,6 +406,31 @@ emit go { out: "@gen/dt", package: "dt", mode: data }
 /// The layout fixture, ty: no stored function, which types mode has no data for.
 package ty
 
+import lib
+
+local let monsters = load.defines("@hdr/defs.h", prefix: "MI_")
+
+/// A goal.
+enum Goal { kill, collect }
+
+/// What a goal aims at.
+type Target(g: Goal) = match g {
+  kill => String
+  collect => Int
+}
+
+/// A coded row.
+record Style {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The styles.
+let styles: stable table Style = {
+  x { code: 1 }
+  y { code: 2 }
+}
+
 /// A sound.
 enum Tone { soft, loud, mid }
 
@@ -380,6 +526,24 @@ record Mix {
   group: [ref peers]
   /// Peers, maybe.
   maybeGroup: [ref peers]?
+  /// A goal.
+  goal: Goal
+  /// Its target.
+  target: Target(goal)
+  /// Its target, maybe.
+  maybeTarget: Target(goal)?
+  /// A style, a coded table's row.
+  style: ref styles
+  /// A style, maybe.
+  maybeStyle: ref styles?
+  /// Another package's row.
+  far: ref lib.rows
+  /// Another package's row, maybe.
+  maybeFar: ref lib.rows?
+  /// A define.
+  mon: ref monsters
+  /// A define, maybe.
+  maybeMon: ref monsters?
 }
 
 /// The peers.
@@ -395,16 +559,19 @@ let mixes: table Mix = {
     f: 1.5, g: 2.5, maybeG: 3.5, s: "s", maybeS: "t", d: 2s, maybeD: 3s, tone: loud, maybeTone: mid
     code: B, maybeCode: A, list: [1, 2], maybeList: [3], dict: {"k": 1}, inner: Inner { n: 1 }
     maybeInner: Inner { n: 2 }, shape: Shape.dot, maybeShape: Shape.box { side: 2, label: "b" }
-    peer: p, maybePeer: q, group: [p, q], maybeGroup: [q]
+    peer: p, maybePeer: q, group: [p, q], maybeGroup: [q], goal: kill, target: "w", maybeTarget: "v", style: x
+    maybeStyle: y, far: a, maybeFar: b, mon: MI_A, maybeMon: MI_B
   }
   bare {
     on: false, n: 4, small: 1, wide: 2, f: 0.5, g: 0.25, s: "", d: 1s, tone: soft, code: A, list: [], dict: {}
-    inner: Inner { n: 0 }, shape: Shape.box { side: 1 }, peer: q, group: []
+    inner: Inner { n: 0 }, shape: Shape.box { side: 1 }, peer: q, group: [], goal: collect, target: 3, style: y
+    far: b, mon: MI_B
   }
   some {
     on: true, n: 6, maybeOn: true, small: 2, mid: 5, wide: 3, maybeWide: 4, f: 1.0, g: 1.0, s: "x", maybeS: "y"
     d: 1s, tone: mid, maybeTone: soft, code: B, list: [], maybeList: [], dict: {}, inner: Inner { n: 1 }
-    shape: Shape.dot, peer: p, maybePeer: p, group: [p]
+    shape: Shape.dot, peer: p, maybePeer: p, group: [p], goal: kill, target: "w", style: x, maybeStyle: x, far: a
+    mon: MI_A, maybeMon: MI_A
   }
 }
 

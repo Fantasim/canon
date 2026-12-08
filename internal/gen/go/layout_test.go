@@ -4,10 +4,15 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"golang.org/x/tools/txtar"
+
+	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/types"
 )
 
 const (
@@ -19,6 +24,8 @@ const (
 	layoutPackage   = "package probe\n"
 	layoutBakedLit  = "present_bits: [2]uint8{"
 	layoutBaked     = "bk"
+	layoutKindCases = 300 // a kind enum held in uint16
+	layoutStruct    = "type Thing struct {\n"
 )
 
 // layoutPackages are the fixture's packages: baked, data and types.
@@ -72,4 +79,28 @@ func readLayout(t *testing.T, path string) string {
 // asPackage is a probe source in package pkg.
 func asPackage(src, pkg string) string {
 	return strings.Replace(src, layoutPackage, "package "+pkg+"\n", 1)
+}
+
+// DECISIONS 628 (CODEGEN.md §6.1): a variant kind member is grouped by its kind enum's position type, here uint16 for 300 cases, between an Int32 and a Bool declared around it; a kind value cannot be written in Canon source, so the record is built in IR, in baked mode, which reads no kind from a file.
+func TestGoLayoutKindMember(t *testing.T) {
+	v := &ir.Variant{Pkg: "demo", Name: "Wide", Tag: "kind"}
+	for i := range layoutKindCases {
+		name := "c" + strconv.Itoa(i)
+		v.Cases = append(v.Cases, &ir.Case{Name: name, Wire: name})
+	}
+	int32T := ir.TypeRef{Kind: types.Int, Bits: 32, Signed: true}
+	rec := &ir.Record{Pkg: "demo", Name: "Thing", Fields: []*ir.Field{
+		wired("b", "b", "", ir.TypeRef{Kind: types.Bool}), wired("k", "k", "", typed(v, types.VariantKind)), wired("w", "w", "", int32T),
+	}}
+	p := &ir.Package{Name: "demo", Dir: "demo", Types: []ir.Type{v, rec}, Emits: []*ir.Emit{goData("demo", "demo")}}
+	src := generated(t, p, ir.ModeBaked)
+	_, body, found := strings.Cut(src, layoutStruct)
+	body, _, _ = strings.Cut(body, "}")
+	var got []string
+	for _, line := range strings.Split(strings.TrimSpace(body), "\n") {
+		got = append(got, strings.Fields(line)[0])
+	}
+	if want := []string{"w", "k", "b"}; !found || !slices.Equal(got, want) {
+		t.Errorf("Thing's members %v, want %v", got, want)
+	}
 }

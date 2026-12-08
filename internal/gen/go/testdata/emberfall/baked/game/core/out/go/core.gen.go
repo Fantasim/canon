@@ -703,8 +703,6 @@ func Make_LevelRange(min_ int64, max_ int64, labels rt.List[string], tone Tone, 
 	}
 	if alts_ok {
 		self.present_bits[0] |= 1 << 1
-	}
-	if alts_ok {
 		entries := make([]*Rank, alts_ids.Len())
 		for i := range entries {
 			entries[i], _ = GetRanks().Find(alts_ids.At(i))
