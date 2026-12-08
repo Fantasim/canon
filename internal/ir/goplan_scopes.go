@@ -348,9 +348,10 @@ type bodyMember struct {
 	item         any
 }
 
-// bodyNames are a struct's names in gen/go's order: the slots' members, the tables' members, then the slots' getters, the table-read methods and the translated ones (CODEGEN.md §5.4, §5.10).
+// bodyNames are a struct's names in gen/go's order: the slots' members, the tables' members, then the slots' getters, the table-read methods and the translated ones (CODEGEN.md §5.4, §5.10); bits reports a slot whose presence is a bit of present_bits (§6.1).
 type bodyNames struct {
 	stores, tables, getters, finite []bodyMember
+	bits                            bool
 }
 
 // goStruct is a record or case and how its Go type is named, which a translated method's pure function and test are built on (decision 213); zero at package level.
@@ -386,6 +387,9 @@ func (pl *GoNamePlan) declareBody(owner string, st goStruct, fields []*Field, fn
 			b.finite = append(b.finite, bodyMember{goExported(fn.Go, fn.Name), origin, fn})
 			pl.declarePure(pl.scopes[0], origin, fn, st)
 		}
+	}
+	if b.bits {
+		b.stores = append(b.stores, bodyMember{GoPresentBits, owner, st.self})
 	}
 	sc := pl.scope(st.goName())
 	for _, list := range [][]bodyMember{b.getters, b.finite, b.stores, b.tables} {
@@ -424,9 +428,12 @@ func (pl *GoNamePlan) addFinite(b *bodyNames, origin string, fn *ExportFn) {
 	pl.declareParams(goSelf, origin, fn)
 }
 
-// addSlot adds a slot's members and getters, those it has.
+// addSlot adds a slot's members and getters, those it has; a struct holds an optional slot's presence as a bit of present_bits, never its own flag (CODEGEN.md §6.1, DECISIONS 628).
 func (b *bodyNames) addSlot(origin string, item any, s GoSlot) {
 	stores, getters := s.members()
+	if s.OK {
+		stores, b.bits = slices.DeleteFunc(stores, func(n string) bool { return n == s.OKStore }), true
+	}
 	b.stores = append(b.stores, asMembers(origin, item, stores)...)
 	b.getters = append(b.getters, asMembers(origin, item, getters)...)
 }

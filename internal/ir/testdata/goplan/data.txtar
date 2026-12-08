@@ -88,7 +88,7 @@ emit bin { out: "out/" }
 -- shop.MAX_PRICE.json --
 1000
 -- plan.txt --
-Item: After AfterID Cooldown Dear ID Next NextID Price PriceFor Related RelatedIDs Retired Reward Times Tone after after_id cooldown dear id next next_id next_ok price priceFor related related_ids retired reward tone
+Item: After AfterID Cooldown Dear ID Next NextID Price PriceFor Related RelatedIDs Retired Reward Times Tone after after_id cooldown dear id next next_id present_bits price priceFor related related_ids retired reward tone
 Items: All At Find Len rows
 Reward: AsGold Kind kind value
 RewardGold: Amount amount

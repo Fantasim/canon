@@ -55,7 +55,7 @@ func (g *gen) optionalRead(sb *strings.Builder, p *pure, hops []hop, v, ok strin
 	present := trueLit
 	switch {
 	case last.bit >= 0:
-		present = fmt.Sprintf(presentReadFormat, cur, presentBitsStore, last.bit/bitsPerByte, last.bit%bitsPerByte)
+		present = fmt.Sprintf(presentReadFormat, cur, ir.GoPresentBits, last.bit/bitsPerByte, last.bit%bitsPerByte)
 	case last.ok != "":
 		present = cur + dot + last.ok
 	case last.nilable:

@@ -25,7 +25,7 @@ emit json { out: "out/" }
 -- b.shelf.json --
 { "slots": { "a": { "n": 1 } } }
 -- plan.txt --
-Shelf: Slots Spare slots spare spare_ok
+Shelf: Slots Spare present_bits slots spare
 Slot: ID N Retired id n retired
 bData: shelf
 package: GetShelf MakeEntry_Slot Make_Shelf Make_Slot Shelf Slot SlotID bData bValues buildB rt sync

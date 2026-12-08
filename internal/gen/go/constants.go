@@ -400,7 +400,6 @@ const (
 
 // Record storage (CODEGEN.md §6.1, DECISIONS 628): the presence bits, a bit read, set and written in a literal, and the alignment classes that group members.
 const (
-	presentBitsStore                              = "present_bits"
 	presentBitsType                               = "[%d]uint8"
 	presentReadFormat                             = "%s.%s[%d]&(1<<%d) != 0"
 	presentSetFormat                              = "%s.%s[%d] |= 1 << %d\n"

@@ -220,7 +220,7 @@ func (g *gen) bodyLit(b *body, r *value.Record) []pair {
 		parts = append(parts, pair{f.store, lit})
 	}
 	if lit := presentLit(b.bits, set); lit != "" {
-		parts = append(parts, pair{presentBitsStore, lit})
+		parts = append(parts, pair{ir.GoPresentBits, lit})
 	}
 	return parts
 }

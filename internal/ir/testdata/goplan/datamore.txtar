@@ -99,7 +99,7 @@ Bonus: Stat Value stat value
 Club: Captain CaptainID Title captain captain_id title
 ClubSnapshot: Club Members club members
 ClubStore: Current Reload current
-Member: Bonuses Code Deep Friend FriendID ID Retired Role Shape bonuses code deep friend friend_id friend_ok id retired role shape
+Member: Bonuses Code Deep Friend FriendID ID Retired Role Shape bonuses code deep friend friend_id id present_bits retired role shape
 MemberID: Code MarshalText Position Retired String UnmarshalText position
 Members: All At Find FindByCode Len rows
 Settings: Title title

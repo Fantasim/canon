@@ -87,7 +87,7 @@ Role: MarshalText Position Retired String UnmarshalText Wire position
 package: Badge Make_Badge ParseRole Role RoleAdmin RoleLiveMembers RoleMembers RoleUser enumByWire_Role enumMembers_Role enumNames_Role errors iter slices strconv strings
 Bonus: Stat Value stat value
 Club: Members Title members title
-Member: Badge Bonuses Code Deep ID JSON Points Retired Role Shape Utf8 Wait badge bonuses code deep id json_ points retired role shape utf8_ wait wait_ok
+Member: Badge Bonuses Code Deep ID JSON Points Retired Role Shape Utf8 Wait badge bonuses code deep id json_ points present_bits retired role shape utf8_ wait
 Shape: AsCircle Kind kind value
 ShapeCircle: Radius Scaled radius
 ShapeKind: MarshalText Position Retired String UnmarshalText Wire position

@@ -45,7 +45,7 @@ func (g *gen) recordMembers(b *body) []member {
 		}
 	}
 	if b.bits > 0 {
-		ms = append(ms, placed{member{presentBitsStore, fmt.Sprintf(presentBitsType, presentBytes(b.bits))}, alignByte})
+		ms = append(ms, placed{member{ir.GoPresentBits, fmt.Sprintf(presentBitsType, presentBytes(b.bits))}, alignByte})
 	}
 	return storageOrder(ms)
 }
@@ -69,7 +69,7 @@ func presentBytes(n int) int { return (n + bitsPerByte - 1) / bitsPerByte }
 // presentRead is the expression reporting the slot present on recv: its bit, else its presence flag.
 func presentRead(s *slot, recv string) string {
 	if k := presenceBit(s); k >= 0 {
-		return fmt.Sprintf(presentReadFormat, recv, presentBitsStore, k/bitsPerByte, k%bitsPerByte)
+		return fmt.Sprintf(presentReadFormat, recv, ir.GoPresentBits, k/bitsPerByte, k%bitsPerByte)
 	}
 	return recv + dot + s.OKStore
 }
@@ -77,7 +77,7 @@ func presentRead(s *slot, recv string) string {
 // presentSet is the statement marking the slot present on recv: setting its bit, else its presence flag.
 func presentSet(s *slot, recv string) string {
 	if k := presenceBit(s); k >= 0 {
-		return fmt.Sprintf(presentSetFormat, recv, presentBitsStore, k/bitsPerByte, k%bitsPerByte)
+		return fmt.Sprintf(presentSetFormat, recv, ir.GoPresentBits, k/bitsPerByte, k%bitsPerByte)
 	}
 	return fmt.Sprintf(markFormat, recv+dot+s.OKStore)
 }
