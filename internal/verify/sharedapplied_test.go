@@ -36,8 +36,13 @@ const appliedHead = "/// P.\npackage p\n\n/// K.\nenum K { one, two }\n\n" +
 // appliedChain is package p: w0's t is {}, w_i's holds w_{i-1}'s at both l and r, each under
 // k = one, and b holds the top. No emit.
 func appliedChain(depth int) string {
+	return appliedChainOf(appliedHead, "{}", depth)
+}
+
+// appliedChainOf is appliedChain over head, w0's t being leaf.
+func appliedChainOf(head, leaf string, depth int) string {
 	var src strings.Builder
-	src.WriteString(appliedHead + "local let w0: B = { k: one, t: {} }\n")
+	src.WriteString(head + "local let w0: B = { k: one, t: " + leaf + " }\n")
 	for i := 1; i <= depth; i++ {
 		fmt.Fprintf(&src, "local let w%d: B = { k: one, t: { l: w%d.t, r: w%d.t } }\n", i, i-1, i-1)
 	}
@@ -86,13 +91,32 @@ func appliedFastest(t *testing.T, src string) time.Duration {
 	return best
 }
 
-// EVALUATION.md §5, TYPES.md §11.1 (owed 108): a value shared under an applied record checks in linear time with no emit.
+// EVALUATION.md §5, DECISIONS 687: a value shared under an applied record checks in linear time with no emit.
 func TestSharedAppliedScale(t *testing.T) {
 	first := appliedDepths[0]
 	small := appliedFastest(t, appliedChain(first))
 	for _, d := range appliedDepths[1:] {
 		if took := appliedFastest(t, appliedChain(d)); took > appliedGrowth*max(small, appliedFloor) {
 			t.Fatalf("depth %d: %v, depth %d: %v, more than %dx", first, small, d, took, appliedGrowth)
+		}
+	}
+}
+
+// limitDepths are the depths the known-limit shapes are timed at: each level doubles their walk.
+var limitDepths = []int{8, 11, 14}
+
+// limitShapes are the shapes DECISIONS 687 leaves to per-place walks (owed 117): T(k) holding, besides l and r, a
+// non-empty map, whose walk reads its keys' marks, or an Int under a where, which runs at each place; each its head and leaf.
+var limitShapes = []struct{ name, head, leaf string }{
+	{"map", strings.Replace(appliedHead, "  /// L.\n", "  /// M.\n  m: {String: Int} = {}\n  /// L.\n", 1), `{ m: { "a": 1 } }`},
+	{"where", strings.Replace(appliedHead, "  /// L.\n", "  /// N.\n  n: Int where it >= 0 = 0\n  /// L.\n", 1), "{ n: 1 }"},
+}
+
+// DECISIONS 687 (owed 117): the known-limit shapes' check times per depth, logged for the bench that starts from them.
+func TestSharedAppliedLimits(t *testing.T) {
+	for _, s := range limitShapes {
+		for _, d := range limitDepths {
+			t.Logf("%s depth %d: %v", s.name, d, appliedFastest(t, appliedChainOf(s.head, s.leaf, d)))
 		}
 	}
 }
@@ -269,7 +293,7 @@ func diffArchive(seed uint64) *txtar.Archive {
 }
 
 // diffFindings is a's findings, rendered, at the default budget, then the largest budget it
-// exhausts and that budget's findings and the next's, the instance walk memo on or off.
+// exhausts and that budget's findings and the next's, the applied walk memo on or off.
 func diffFindings(t *testing.T, a *txtar.Archive, memo bool) string {
 	t.Helper()
 	defer verify.SetAppliedMemo(memo)()
@@ -284,7 +308,7 @@ func diffFindings(t *testing.T, a *txtar.Archive, memo bool) string {
 	return out.String()
 }
 
-// EVALUATION.md §5, TYPES.md §11.1 (owed 108): drawn programs sharing applied records find the same with the memo on and off.
+// EVALUATION.md §5, DECISIONS 687: drawn programs sharing applied records find the same with the memo on and off.
 func TestSharedAppliedDifferential(t *testing.T) {
 	found := 0
 	for seed := range uint64(diffSeeds) {

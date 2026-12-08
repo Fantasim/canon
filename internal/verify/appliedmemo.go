@@ -7,7 +7,7 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// appliedOff turns the instance walk memo off, for the package's differential test only.
+// appliedOff turns the applied walk memo (DECISIONS 687) off, for the package's differential test only.
 var appliedOff atomic.Bool
 
 // appliedKey is a record, the type it is walked against and its entries: what its fields' walk reads of its place (TYPES.md §11.1).
