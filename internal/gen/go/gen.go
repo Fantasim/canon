@@ -52,7 +52,7 @@ type gen struct {
 	partLines int             // the most lines a function's body holds before it is cut into parts (CODEGEN.md §2.11); ir.PartLines, smaller in tests
 }
 
-// Generate is the Go generator (ir.Generator), in baked, data and types mode: <gopkg>.gen.go, rt/rt.go verbatim, and <gopkg>_conformance_test.go when the package has a translated fn (§2.3, §6.3); p is narrowed by ir.CopyOf.
+// Generate is the Go generator (ir.Generator), in baked, data and types mode: <gopkg>.gen.go, rt/rt.go verbatim, <gopkg>_conformance_test.go when the package has a translated fn, and in data mode rt/bin.go verbatim (§2.3, §6.3); p is narrowed by ir.CopyOf.
 func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	return generate(p, e, ir.PartLines)
 }
@@ -82,6 +82,9 @@ func generate(p *ir.Package, e *ir.Emit, partLines int) ([]ir.File, error) {
 	}
 	if test != nil {
 		files = append(files, ir.File{Path: e.GoPackage + conformanceSuffix, Content: test})
+	}
+	if e.Mode == ir.ModeData {
+		files = append(files, ir.File{Path: binRTPath, Content: []byte(binRTText)})
 	}
 	return files, nil
 }

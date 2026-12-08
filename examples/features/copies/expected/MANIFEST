@@ -12,6 +12,7 @@
 @sovcommon/copies/go/base/base.gen.go sovcommon/copies/go/base/base.gen.go
 @sovcommon/copies/go/base/rt/rt.go sovcommon/copies/go/base/rt/rt.go
 @sovcommon/copies/go/copies/copies.gen.go sovcommon/copies/go/copies/copies.gen.go
+@sovcommon/copies/go/copies/rt/bin.go sovcommon/copies/go/copies/rt/bin.go
 @sovcommon/copies/go/copies/rt/rt.go sovcommon/copies/go/copies/rt/rt.go
 @sovcommon/copies/ts/base.ts sovcommon/copies/ts/base.ts
 @sovcommon/copies/ts/copies.ts sovcommon/copies/ts/copies.ts
@@ -29,6 +30,7 @@ features/copies/out/data/fallback.json copies/out/data/fallback.json
 features/copies/out/go/base/base.gen.go copies/out/go/base/base.gen.go
 features/copies/out/go/base/rt/rt.go copies/out/go/base/rt/rt.go
 features/copies/out/go/copies/copies.gen.go copies/out/go/copies/copies.gen.go
+features/copies/out/go/copies/rt/bin.go copies/out/go/copies/rt/bin.go
 features/copies/out/go/copies/rt/rt.go copies/out/go/copies/rt/rt.go
 features/copies/out/ts/base.ts copies/out/ts/base.ts
 features/copies/out/ts/copies.ts copies/out/ts/copies.ts

@@ -7,5 +7,6 @@ features/control/out/cpp/control.gen.h control/out/cpp/control.gen.h
 features/control/out/cpp/control_conformance.gen.cpp control/out/cpp/control_conformance.gen.cpp
 features/control/out/go/control.gen.go control/out/go/control.gen.go
 features/control/out/go/control_conformance_test.go control/out/go/control_conformance_test.go
+features/control/out/go/rt/bin.go control/out/go/rt/bin.go
 features/control/out/go/rt/rt.go control/out/go/rt/rt.go
 features/control/canon.lock control/canon.lock

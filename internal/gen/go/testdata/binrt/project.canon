@@ -1,0 +1,4 @@
+/// The values whose files the runtime unit tests of rt/bin.go mutate (DECISIONS 415).
+project binrt {
+  canon: "0.2"
+}

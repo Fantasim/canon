@@ -10,6 +10,9 @@ import (
 //go:embed runtime/rt.go.txt
 var rtText string
 
+//go:embed runtime/bin.go.txt
+var binRTText string
+
 // helperOrder is the order a file with decoders writes its helpers in, jsonRowID after them.
 var helperOrder = []string{helperObject, helperKeys, helperNeed, helperMay, helperCell, helperRead, helperInt, helperSlot, helperSame}
 

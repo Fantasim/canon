@@ -10,6 +10,7 @@ import (
 const (
 	genSuffix = ".gen.go"
 	rtPath    = "rt/rt.go"
+	binRTPath = "rt/bin.go"
 	rtDir     = "/rt"
 )
 

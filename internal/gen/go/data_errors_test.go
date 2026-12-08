@@ -112,7 +112,7 @@ func TestDataLocalsEscaped(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src := string(files[len(files)-1].Content)
+	src := mainSource(files)
 	for _, want := range []string{"func decodeThing(name_, path string", ":= name.ParseRole(v"} {
 		if !strings.Contains(src, want) {
 			t.Errorf("no %q in\n%s", want, src)
@@ -174,7 +174,7 @@ func TestDataSeveralHoldersResolve(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", c.name, err)
 		}
-		src := string(files[len(files)-1].Content)
+		src := mainSource(files)
 		if !strings.Contains(src, id) || !strings.Contains(src, c.want) {
 			t.Errorf("%s: no %q or %q in\n%s", c.name, id, c.want, src)
 		}

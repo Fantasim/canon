@@ -1,0 +1,171 @@
+/// One value per reader shape of rt/bin.go's runtime unit tests (DECISIONS 415).
+package rtv
+
+/// The members of a bits field.
+enum Flag @codes(UInt32) { tradable = 1, droppable = 2, soulbound = 4 }
+
+/// An enum field and key.
+enum Tone { warm, cool, dim }
+
+/// A discriminant.
+enum Kind { a, b, c }
+
+/// An arm per kind; c holds nothing.
+type P(k: Kind) = match k {
+  a => Int
+  b => String
+  c => Never
+}
+
+/// A variant field.
+variant Prize {
+  /// Coins.
+  coins { n: Int }
+  /// Nothing.
+  empty
+}
+
+/// A keyed list's element.
+record Item {
+  /// The key.
+  id: String
+  /// A number.
+  n: Int
+}
+
+/// A table's record.
+record Cell {
+  /// A number.
+  n: Int
+  /// An optional number.
+  sq: Int?
+}
+
+/// Every item a row holds.
+record Mix {
+  /// A Bool in the bit area.
+  b: Bool
+  /// An optional Bool.
+  ob: Bool?
+  /// Integers.
+  i: Int
+  /// A sized integer.
+  i8: Int8
+  /// An unsigned integer.
+  u16: UInt16
+  /// The widest unsigned integer.
+  u64: UInt64
+  /// A float.
+  f: Float
+  /// A narrow float.
+  f32: Float32
+  /// A string.
+  s: String
+  /// A duration.
+  d: Duration
+  /// An enum.
+  t: Tone
+  /// A Bool list.
+  bl: [Bool]
+  /// Optional Bools: a present one is a byte.
+  obl: [Bool?]
+  /// A bits field.
+  fl: [Flag] @json(bits)
+  /// A map.
+  m: {String: Int}
+  /// A nested keyed list.
+  ks: [Item] keyed by id
+  /// A nested table.
+  tb: table Cell
+  /// A variant.
+  v: Prize
+  /// A literal union.
+  u: String | "both"
+  /// The discriminant.
+  kind: Kind
+  /// A dependent value.
+  p: P(kind)?
+}
+
+/// Every item.
+let mix: Mix = {
+  b: true
+  ob: false
+  i: -3
+  i8: -128
+  u16: 300
+  u64: 9223372036854775807
+  f: 0.5
+  f32: 1.5
+  s: "é"
+  d: 90s
+  t: cool
+  bl: [true, false, true]
+  obl: [true, none, false]
+  fl: [soulbound, tradable]
+  m: { "x": 1, "y": 2, "z": 3 }
+  ks: [{ id: "a", n: 1 }, { id: "b", n: 2 }, { id: "c", n: 3 }]
+  tb: { p { n: 1 }, q { n: 2, sq: 4 }, r { n: 3 } }
+  v: coins { n: 5 }
+  u: "z"
+  kind: a
+  p: 7
+}
+
+/// A recursive record.
+record Node {
+  /// The next level.
+  next: Node?
+}
+
+/// Two levels.
+let node: Node = { next: { next: none } }
+
+/// A lookup over a ref domain, whose key count the file holds.
+record Look {
+  /// A number its cells read.
+  k: Int
+  /// Its cells.
+  export fn w(self, c: ref tbl) -> Int { return c.n + k }
+}
+
+/// A lookup.
+let look: Look = { k: 10 }
+
+/// A keyed list of String keys.
+let items: [Item] keyed by id = [{ id: "a", n: 1 }, { id: "bb", n: 2 }, { id: "c", n: 3 }]
+
+/// The same shape, its count refined.
+let few: [Item](..=2) keyed by id = [{ id: "a", n: 1 }]
+
+/// A keyed list's element keyed by an enum.
+record Shade {
+  /// The key.
+  tone: Tone
+  /// A number.
+  n: Int
+}
+
+/// A keyed list of enum keys.
+let shades: [Shade] keyed by tone = [{ tone: warm, n: 1 }, { tone: dim, n: 2 }]
+
+/// A keyed list's element keyed by a sized integer.
+record Step {
+  /// The key.
+  at: Int8
+  /// A number.
+  n: Int
+}
+
+/// A keyed list of integer keys.
+let steps: [Step] keyed by at = [{ at: -1, n: 1 }, { at: 5, n: 2 }]
+
+/// A table with a retired entry.
+let tbl: table Cell = {
+  a { n: 1 }
+  retired b { n: 2, sq: 4 }
+  c { n: 3 }
+}
+
+emit bin { out: "bin/" }
+emit json { out: "json/" }

@@ -3,6 +3,7 @@ package gogen_test
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -90,7 +91,12 @@ func TestTranslatedDataMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(files) != 3 || files[2].Path != "demo_conformance_test.go" || !strings.Contains(string(files[1].Content), "func Twice(x int64) int64") {
-		t.Errorf("got %d files, want the main file with Twice and demo_conformance_test.go", len(files))
+	paths := []string{"rt/rt.go", "demo.gen.go", "demo_conformance_test.go", "rt/bin.go"}
+	got := make([]string, len(files))
+	for i, f := range files {
+		got[i] = f.Path
+	}
+	if !slices.Equal(got, paths) || !strings.Contains(mainSource(files), "func Twice(x int64) int64") {
+		t.Errorf("got %v, want %v, the main file with Twice", got, paths)
 	}
 }

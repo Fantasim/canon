@@ -245,7 +245,7 @@ func TestDependentNotDecodedNoDecoder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("got %v, want success", err)
 	}
-	src := string(files[len(files)-1].Content)
+	src := mainSource(files)
 	if !strings.Contains(src, "type P struct") {
 		t.Error("want the dependent type declared")
 	}
