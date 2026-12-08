@@ -121,6 +121,9 @@ func (w *walker) instance(r *value.Record, t types.Type, at *Path, sc scope) val
 		w.voidRec()
 		return w.asCopy(w.replay(m.(*memo), at, sc), r) // the seam keeps verify's memo opaque; only remembered puts one there
 	}
+	if k, ok := w.appliedKeyOf(r, t, sc); ok {
+		return w.walkedOnce(k, at, sc)
+	}
 	return w.remembered(r, t, at, sc)
 }
 

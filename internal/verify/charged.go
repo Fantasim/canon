@@ -74,9 +74,7 @@ func (w *walker) enterCharged(v value.Value, t types.Type) bool {
 // keepCharged ends the visit at k, keeping it when the walk goes on, it charged steps, the evaluator
 // moved no other step, its only effects looked a target up and no part was skipped for a finding visit (DECISIONS 654).
 func (w *walker) keepCharged(k chargedKey, nv value.Value, from visitStart) {
-	f := w.frames[len(w.frames)-1]
-	w.frames = w.frames[:len(w.frames)-1]
-	w.passUp(f)
+	f := w.popFrame()
 	steps := w.chargedSteps - from.chargedSteps
 	switch {
 	case w.stopped(), steps == 0, w.stage.Steps()-from.steps != steps:
@@ -91,6 +89,14 @@ func (w *walker) keepCharged(k chargedKey, nv value.Value, from visitStart) {
 		nv: nv, steps: steps, apps: w.charged - from.apps, at: f.at, judged: f.judged,
 		looked: w.looked != from.looked, markRead: w.markReads != from.markReads, marks: w.stage.Marks(),
 	}
+}
+
+// popFrame ends the innermost visit collecting, passing up what it collected, and is its frame.
+func (w *walker) popFrame() chargeFrame {
+	f := w.frames[len(w.frames)-1]
+	w.frames = w.frames[:len(w.frames)-1]
+	w.passUp(f)
+	return f
 }
 
 // passUp gives the visit collecting around f, if any, f's first charge and the entries it judged.

@@ -41,11 +41,13 @@ type convVisit struct {
 }
 
 // memos are what a walk keeps of its shared visits: those that spent nothing (DECISIONS 509), those
-// that converted or spent without a charge (DECISIONS 577), and those at a closed type that charged (DECISIONS 654).
+// that converted or spent without a charge (DECISIONS 577), those at a closed type that charged (DECISIONS 654),
+// and the record walks that read only their own arguments (appliedmemo.go).
 type memos struct {
 	visits    map[sharedKey]sharedVisit
 	converted map[convKey]convVisit
 	charged   map[chargedKey]chargedVisit
+	applied   map[appliedKey]appliedVisit
 }
 
 // visitStart is the counters a visit starts from: judgements and reads, effects, key marks read,
@@ -201,5 +203,6 @@ func (w *walker) together(outer memos) {
 	clear(w.shared.visits)
 	clear(w.shared.converted)
 	clear(w.shared.charged)
+	clear(w.shared.applied)
 	w.spare, w.shared = w.shared, outer
 }
