@@ -4074,7 +4074,7 @@ export function canonFetchHead(fetchRange: CanonFetchRange): Promise<Uint8Array>
   `findBy<F>` builds its index from `all` on its first call, keeping the first row of a repeated
   value, except a coded table's code field,
   which reads the head (`find(<id>FromCode(code))`, §5.3). A dependent value's arm is its tag (§5.6).
-  Repeated keys are found by sorting, never by a hash. Opening a file of `n` bytes and building every row retains at most `n × <v>AllocPerByte` bytes, a constant of the value's type that the file exports (BINARY.md §7): the heap the reader keeps once it returns, measured after garbage collection, so its temporaries (key and start arrays, a map's entry pairs, a lookup's cell array) are not counted, and its per-file fixed costs (the container, its head, its closures, each chunk array's fixed part) are a baseline outside the bound. Every array a reader keeps is built at its exact length; the generator computes the constant from upper bounds measured in V8 (the table below), each element charged against the fewest bytes the format writes it in. `at`, `chunkOf`, `rangeOf`
+  Repeated keys are found by sorting, never by a hash. Opening a file of `n` bytes and building every row retains at most `n × <v>AllocPerByte` bytes, a constant of the value's type that the file exports (BINARY.md §7): the heap the reader keeps once it returns, measured after garbage collection, so its temporaries (key and start arrays, a map's entry pairs, a lookup's cell array) are not counted, and its per-file fixed costs (the container, its head, its closures, each chunk array's fixed part, which grows with the chunk count by well under one byte per kilobyte of file) are a baseline outside the bound. Every array a reader keeps is built at its exact length; the generator computes the constant from upper bounds measured in V8 (the table below), each element charged against the fewest bytes the format writes it in. `at`, `chunkOf`, `rangeOf`
   and `attach` given an index outside the table or its chunks throw a `RangeError`.
 - **Bytes.** Integers are composed from their bytes by shifts, floats read with `DataView` getters
   with `littleEndian` `true`; no typed array is laid over the file's bytes (BINARY.md §6.6). Strings
@@ -4104,6 +4104,7 @@ export function canonFetchHead(fetchRange: CanonFetchRange): Promise<Uint8Array>
   | a `Float`, or an integer whose range passes ±(2^30 − 1) held as a number | 16 (written in 4 or 8 bytes; a boxed integer in 5 at least) |
   | a `bigint` | 24 |
   | a `String` of L UTF-8 bytes | 24 + 2L |
+  | a `@json(bits)` list | an array of its members: up to 7 members against its first byte, 7 per further byte |
 
 ### 8.4 Sample (teamboard, abridged)
 
