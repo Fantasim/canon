@@ -71,6 +71,9 @@ const (
 	noBit   = -1
 )
 
+// noLevel is the deepest level a shared node judged before it judged one: a row is level 1 (BINARY.md §7).
+const noLevel = 0
+
 // The E8154 variants Decode reports (ERRORS.md, BINARY.md §6), in the order of their message rows.
 const (
 	vNotData       = "notData"

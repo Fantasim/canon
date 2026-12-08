@@ -77,7 +77,7 @@ func methodsOf(m wire.Methods) results {
 	}
 }
 
-// encoder writes one value's rows into b: level is the current value's nesting (BINARY.md §7), path the steps to it, sc what a type argument reads there (member.go); dry writes nothing (Limits); tags, when set, are the dependent tags each decoded value holds, outermost first.
+// encoder writes one value's rows into b: level is the current value's nesting (BINARY.md §7), path the steps to it, sc what a type argument reads there (member.go); dry writes nothing (Limits); tags, when set, are the dependent tags each decoded value holds, outermost first; passed, when set, are the shared nodes judged within the limits, free the types whose values read no scope, deepest the deepest level judged (shared.go).
 type encoder struct {
 	name    string
 	pkg     *ir.Package
@@ -90,6 +90,9 @@ type encoder struct {
 	zero    map[*ir.TypeRef]bool
 	plans   plans
 	tags    map[value.Value][]uint64
+	passed  map[sharedKey]passed
+	free    map[*ir.TypeRef]bool
+	deepest int
 }
 
 func newEncoder(name string, pkg *ir.Package, r results) *encoder {
@@ -106,11 +109,21 @@ func init() {
 		(*encoder).ref, (*encoder).union, (*encoder).dependent)
 }
 
-// value writes v as a value of t anywhere outside a bit area (BINARY.md §4).
+// value writes v as a value of t anywhere outside a bit area (BINARY.md §4); Limits judges a node it meets again once (shared.go).
 func (e *encoder) value(t *ir.TypeRef, v value.Value) error {
 	if int(t.Kind) >= len(valueEncoders) || valueEncoders[t.Kind] == nil {
 		return fmt.Errorf(fmtKind, ErrNoForm, t.Kind)
 	}
+	if e.passed != nil {
+		if k, ok := e.sharedKeyOf(t, v); ok {
+			return e.once(k, t, v)
+		}
+	}
+	return e.write(t, v)
+}
+
+// write writes v as a value of t.
+func (e *encoder) write(t *ir.TypeRef, v value.Value) error {
 	if err := e.noneIn(t.NoneArgs); err != nil {
 		return err
 	}

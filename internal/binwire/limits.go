@@ -10,7 +10,7 @@ import (
 	"github.com/fantasim/canonlang/internal/wire"
 )
 
-// Limits checks v, a value of package p, against the limits of BINARY.md §5.3 and §7 that need no bytes, without encoding it: its schema identifier, each count and the nesting, in the order Encode meets them, refs resolved through p.Entry, stored results read from the IR's instances, and the package functions when v is p.FnsValue; the first limit passed is a *LimitError (E8155 `schema`, `count`, `depth`), a value Encode refuses otherwise is that error. File size needs the bytes: Encode reports it.
+// Limits checks v, a value of package p, against the limits of BINARY.md §5.3 and §7 that need no bytes, without encoding it: its schema identifier, each count and the nesting, in the order Encode meets them, refs resolved through p.Entry, stored results read from the IR's instances, and the package functions when v is p.FnsValue; the first limit passed is a *LimitError (E8155 `schema`, `count`, `depth`), a value Encode refuses otherwise is that error. A node met again is judged once (shared.go), so Limits is linear in the shared value graph. File size needs the bytes: Encode reports it.
 func Limits(p *ir.Package, v *ir.Value) error {
 	if p == nil || v == nil {
 		return fmt.Errorf(fmtAt, ErrInternal, whyInput)
@@ -27,7 +27,7 @@ func Limits(p *ir.Package, v *ir.Value) error {
 		return fmt.Errorf(fmtWrap, ErrInternal, err)
 	}
 	e := newEncoder(v.Name, p, instanceResults())
-	e.dry = true
+	e.dry, e.passed, e.free = true, map[sharedKey]passed{}, map[*ir.TypeRef]bool{}
 	_, err = e.file(v, fns, ws)
 	return err
 }
@@ -51,17 +51,18 @@ func (e *encoder) checkCount(n int) error {
 	return nil
 }
 
-// depth is LimitDepth for a value entered past MaxDepth (BINARY.md §7).
+// depth is LimitDepth for a value entered past MaxDepth (BINARY.md §7); the level judged is kept in deepest.
 func (e *encoder) depth() error {
+	e.deepest = max(e.deepest, e.level)
 	if e.level > MaxDepth {
 		return &LimitError{What: LimitDepth, N: int64(e.level), Max: MaxDepth, Path: e.pathText()}
 	}
 	return nil
 }
 
-// judgeDepth is depth for a value of t, which a zero-size type escapes: it has no byte of its own (BINARY.md §6.3).
+// judgeDepth is depth for a value of t, which a zero-size type escapes: it has no byte of its own (BINARY.md §6.3); Limits judges a level within MaxDepth too, for deepest.
 func (e *encoder) judgeDepth(t *ir.TypeRef) error {
-	if e.level <= MaxDepth || e.zeroSize(t) {
+	if e.level <= MaxDepth && e.passed == nil || e.zeroSize(t) {
 		return nil
 	}
 	return e.depth()

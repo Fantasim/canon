@@ -19,14 +19,14 @@ const sharedEmitFloor = 5 * time.Millisecond
 // that meets the shared list again takes 2^14 times what it takes at the smallest.
 var sharedEmitDepths = []int{12, 19, 26}
 
-// sharedEmitTargets are the emits the scale case runs, one project each: json, ts, go data, go baked, cpp.
+// sharedEmitTargets are the emits the scale case runs, one project each: json, ts, go data with its json and bin files, go baked, cpp.
 var sharedEmitTargets = []struct {
 	name, emit string
 	fns        bool // the record holds a stored method returning the shared list, and a @text fn returns it
 }{
 	{"json", `emit json { out: "out/p.json" }`, false},
 	{"ts", `emit ts { out: "out/p.ts" }`, false},
-	{"go-data", "emit json { out: \"out/data/\" }\n" + `emit go { out: "@goout/", package: "p", mode: data }`, false},
+	{"go-data", "emit json { out: \"out/data/\" }\nemit bin { out: \"out/data/\" }\n" + `emit go { out: "@goout/", package: "p", mode: data }`, false},
 	{"go-baked", `emit go { out: "@goout/", package: "p", mode: baked }`, false},
 	{"cpp", `emit cpp { out: "out/cpp/", namespace: "p" }`, false},
 	{"json-fns", "emit json { out: \"out/p.json\" }\nemit text { out: \"out/text/\" }", true},
