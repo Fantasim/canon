@@ -44,8 +44,11 @@ func rowsOf(t *ir.TypeRef, v value.Value) (rowSet, error) {
 	return rowSet{kind: KindValue, elem: t, rows: []value.Value{v}}, nil
 }
 
-// chunk is one chunk's bytes, its padding included (BINARY.md §5.4).
-type chunk []byte
+// chunkEntry is one chunk's directory entry (BINARY.md §5.4): its end in the chunks' bytes, its padding included, and its checksum.
+type chunkEntry struct {
+	end int
+	sum uint32
+}
 
 // file is v's binary data file, with the package functions fns and their data ws when it carries them (BINARY.md §5.2): the rows first, since the head's directory holds each chunk's end and checksum.
 func (e *encoder) file(v *ir.Value, fns []*ir.ExportFn, ws []wire.Fn) ([]byte, error) {
@@ -59,10 +62,11 @@ func (e *encoder) file(v *ir.Value, fns []*ir.ExportFn, ws []wire.Fn) ([]byte, e
 	if err := e.checkCount(len(set.rows)); err != nil {
 		return nil, err
 	}
-	chunks, err := e.chunks(set)
+	dir, err := e.chunks(set)
 	if err != nil {
 		return nil, err
 	}
+	body := e.out
 	cols, err := columns(&v.Type, set)
 	if err != nil {
 		return nil, err
@@ -71,31 +75,37 @@ func (e *encoder) file(v *ir.Value, fns []*ir.ExportFn, ws []wire.Fn) ([]byte, e
 	if err != nil || e.dry {
 		return nil, err
 	}
-	return e.assemble(head{v: v, set: set, cols: cols, block: block}, chunks)
+	return e.assemble(head{v: v, set: set, cols: cols, block: block}, body, dir)
 }
 
-// chunks encodes the rows, 256 per chunk (BINARY.md §5.4): each chunk its row ends, its rows, its padding.
-func (e *encoder) chunks(set rowSet) ([]chunk, error) {
-	var out []chunk
-	total := 0
+// chunks encodes the rows, 256 per chunk, back to back in e.out (BINARY.md §5.4): each chunk its row ends, its rows, its padding; none in a dry walk.
+func (e *encoder) chunks(set rowSet) ([]chunkEntry, error) {
+	e.out = pager{}
+	var dir []chunkEntry
 	for start := 0; start < len(set.rows); start += ChunkRows {
-		rows := set.rows[start:min(start+ChunkRows, len(set.rows))]
-		body, ends, err := e.rowBytes(set, rows, start)
-		if err != nil {
+		at := e.out.n
+		if err := e.rowBytes(set, set.rows[start:min(start+ChunkRows, len(set.rows))], start); err != nil {
 			return nil, err
 		}
-		out = append(out, chunk(pad8(append(ends, body...))))
-		if total += len(out[len(out)-1]); total > MaxFileBytes {
-			return nil, checkFile(e.name, total)
+		if e.dry {
+			continue
 		}
+		e.out.pad()
+		if err := checkFile(e.name, e.out.n); err != nil {
+			return nil, err
+		}
+		dir = append(dir, chunkEntry{end: e.out.n, sum: e.out.crc(at)})
 	}
-	return out, nil
+	return dir, nil
 }
 
-// rowBytes encodes rows of set, the first of number first, each one value of the row type at level 1, and their u32 row ends counted from the end of the row-end table (BINARY.md §5.4).
-func (e *encoder) rowBytes(set rowSet, rows []value.Value, first int) ([]byte, []byte, error) {
-	e.b = nil
-	var ends []byte
+// rowBytes encodes rows of set, the first of number first, each one value of the row type at level 1, after their u32 row ends counted from the end of the row-end table, which it fills in place (BINARY.md §5.4).
+func (e *encoder) rowBytes(set rowSet, rows []value.Value, first int) error {
+	ends := e.out.n
+	if !e.dry {
+		put(&e.out, make([]byte, len(rows)*u32Bytes))
+	}
+	base := e.out.n
 	for i, r := range rows {
 		e.sc = scope{}
 		s := indexStep(first + i)
@@ -103,15 +113,17 @@ func (e *encoder) rowBytes(set rowSet, rows []value.Value, first int) ([]byte, [
 			s.index = noIndex
 		}
 		if err := e.child(set.elem, r, s); err != nil {
-			return nil, nil, err
+			return err
 		}
-		end, err := e.size(len(e.b))
+		end, err := e.size(e.out.n - base)
 		if err != nil {
-			return nil, nil, err
+			return err
 		}
-		ends = appendU32(ends, end)
+		if !e.dry {
+			e.out.putU32(ends+i*u32Bytes, end)
+		}
 	}
-	return e.b, ends, nil
+	return nil
 }
 
 // fnsRow is the package functions' block (BINARY.md §5.7): a chunk of one row without a checksum; nil without fns.
@@ -119,14 +131,14 @@ func (e *encoder) fnsRow(fns []*ir.ExportFn, ws []wire.Fn) ([]byte, error) {
 	if len(fns) == 0 {
 		return nil, nil
 	}
-	e.b, e.sc, e.level = nil, scope{}, 1
+	e.out, e.sc, e.level = pager{}, scope{}, 1
 	err := e.fnsBlock(fns, ws)
 	e.level = 0
 	if err != nil {
 		return nil, err
 	}
-	end, err := e.appendSize(nil, len(e.b))
-	return pad8(append(end, e.b...)), err
+	end, err := e.appendSize(nil, e.out.n)
+	return pad8(e.out.appendTo(end)), err
 }
 
 // keyColumn is a key column's form and keys, in row order (BINARY.md §5.5).
@@ -226,8 +238,8 @@ type head struct {
 	block []byte
 }
 
-// assemble is the head, then the chunks (BINARY.md §5.2): the directory's ends follow from the head's size.
-func (e *encoder) assemble(h head, chunks []chunk) ([]byte, error) {
+// assemble is the head, then the chunks, body (BINARY.md §5.2): the directory's ends follow from the head's size.
+func (e *encoder) assemble(h head, body pager, dir []chunkEntry) ([]byte, error) {
 	pre, err := e.pre(h)
 	if err != nil {
 		return nil, err
@@ -236,40 +248,32 @@ func (e *encoder) assemble(h head, chunks []chunk) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	size := len(pre) + len(chunks)*align + len(post) + headTail
-	total := size
-	for _, c := range chunks {
-		total += len(c)
-	}
+	size := len(pre) + len(dir)*align + len(post) + headTail
+	total := size + body.n
 	if err := checkFile(e.name, total); err != nil {
 		return nil, err
 	}
 	b := append(make([]byte, 0, total), pre...)
-	if b, err = e.directory(b, size, chunks); err != nil {
+	if b, err = e.directory(b, size, dir); err != nil {
 		return nil, err
 	}
 	b = append(b, post...)
 	b = appendU32(appendU32(b, crc(b)), 0)
-	for _, c := range chunks {
-		b = append(b, c...)
-	}
-	return b, nil
+	return body.appendTo(b), nil
 }
 
 // directory sets the head size in the header b, then appends each chunk's end and checksum (BINARY.md §5.4).
-func (e *encoder) directory(b []byte, size int, chunks []chunk) ([]byte, error) {
+func (e *encoder) directory(b []byte, size int, dir []chunkEntry) ([]byte, error) {
 	h, err := e.size(size)
 	if err != nil {
 		return nil, err
 	}
 	binary.LittleEndian.PutUint32(b[headSizeAt:], h)
-	end := size
-	for _, c := range chunks {
-		end += len(c)
-		if b, err = e.appendSize(b, end); err != nil {
+	for _, d := range dir {
+		if b, err = e.appendSize(b, size+d.end); err != nil {
 			return nil, err
 		}
-		b = appendU32(b, crc(c))
+		b = appendU32(b, d.sum)
 	}
 	return b, nil
 }

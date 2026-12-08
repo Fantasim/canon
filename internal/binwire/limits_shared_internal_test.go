@@ -139,7 +139,7 @@ func TestLimitsSharedDepthThroughAMemo(t *testing.T) {
 	}
 }
 
-// BINARY.md §4.11 (BIN-12): a list two rows' dependent fields share is judged in each row's scope: an [Int] under `kind: a`, a [String] it does not fit under `kind: b`, ErrInternal as Encode finds it.
+// BINARY.md §4.11 (BIN-12): a list of memoSteps Ints two rows' dependent fields share is judged in each row's scope: an [Int] under `kind: a`, a [String] it does not fit under `kind: b`, ErrInternal as Encode finds it.
 func TestLimitsSharedDependentScope(t *testing.T) {
 	kind := &ir.Enum{Pkg: "fix", Name: "Kind", Members: []*ir.EnumMember{{Name: "a"}, {Name: "b", Index: 1}}}
 	kindT := &types.EnumType{Pkg: "fix", Name: "Kind", Members: []*types.Member{{Name: "a"}, {Name: "b", Index: 1}}}
@@ -147,7 +147,10 @@ func TestLimitsSharedDependentScope(t *testing.T) {
 	dep := &ir.Dependent{Pkg: "fix", Name: "P", Disc: &ir.TypeRef{Kind: types.Enum, Named: kind}, ByMember: []int{0, 1}, Branches: arms}
 	app := ir.TypeRef{Kind: types.TypeApp, Named: dep, Args: []*ir.Source{{From: types.ArgField, WirePath: []string{"kind"}}}}
 	task := newClass("fix", "Task", field{"kind", ir.TypeRef{Kind: types.Enum, Named: kind}, false}, field{"p", app, false})
-	shared := list(num(1))
+	shared := list(make([]value.Value, memoSteps)...)
+	for i := range shared.Elems {
+		shared.Elems[i] = num(1)
+	}
 	for _, c := range []struct {
 		name  string
 		kinds []int

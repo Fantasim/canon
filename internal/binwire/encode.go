@@ -77,21 +77,21 @@ func methodsOf(m wire.Methods) results {
 	}
 }
 
-// encoder writes one value's rows into b: level is the current value's nesting (BINARY.md §7), path the steps to it, sc what a type argument reads there (member.go); dry writes nothing (Limits); tags, when set, are the dependent tags each decoded value holds, outermost first; passed, when set, are the shared nodes judged within the limits, free the types whose values read no scope, deepest the deepest level judged (shared.go).
+// encoder writes one value's rows into out: level is the current value's nesting (BINARY.md §7), path the steps to it, sc what a type argument reads there (member.go); dry writes nothing (Limits); tags, when set, are the dependent tags each decoded value holds, outermost first; shared, when set, are the nodes Limits judged, steps the values met and deepest the deepest level entered (shared.go).
 type encoder struct {
 	name    string
 	pkg     *ir.Package
 	results results
 	dry     bool
-	b       []byte
+	out     pager
 	level   int
 	path    []step
 	sc      scope
 	zero    map[*ir.TypeRef]bool
 	plans   plans
 	tags    map[value.Value][]uint64
-	passed  map[sharedKey]passed
-	free    map[*ir.TypeRef]bool
+	shared  *shared
+	steps   int
 	deepest int
 }
 
@@ -114,10 +114,12 @@ func (e *encoder) value(t *ir.TypeRef, v value.Value) error {
 	if int(t.Kind) >= len(valueEncoders) || valueEncoders[t.Kind] == nil {
 		return fmt.Errorf(fmtKind, ErrNoForm, t.Kind)
 	}
-	if e.passed != nil {
-		if k, ok := e.sharedKeyOf(t, v); ok {
-			return e.once(k, t, v)
-		}
+	e.steps++
+	if e.out.n > MaxFileBytes {
+		return checkFile(e.name, e.out.n)
+	}
+	if e.shared != nil && memoized(v) {
+		return e.once(t, v)
 	}
 	return e.write(t, v)
 }
@@ -140,9 +142,10 @@ func (e *encoder) child(t *ir.TypeRef, v value.Value, s step) error {
 	})
 }
 
-// below runs write one level down at the step s.
+// below runs write one level down at the step s; deepest keeps the deepest level entered, an upper bound of the deepest judged.
 func (e *encoder) below(s step, write func() error) error {
 	e.level++
+	e.deepest = max(e.deepest, e.level)
 	e.path = append(e.path, s)
 	err := write()
 	e.path = e.path[:len(e.path)-1]
@@ -157,25 +160,26 @@ func mismatch(t *ir.TypeRef, v value.Value) error {
 
 func (e *encoder) raw(b ...byte) {
 	if !e.dry {
-		e.b = append(e.b, b...)
+		put(&e.out, b)
 	}
 }
 
 func (e *encoder) uvarint(x uint64) {
 	if !e.dry {
-		e.b = appendUvarint(e.b, x)
+		putVarint(&e.out, x, appendUvarint)
 	}
 }
 
 func (e *encoder) svarint(n int64) {
 	if !e.dry {
-		e.b = appendSvarint(e.b, n)
+		putVarint(&e.out, n, appendSvarint)
 	}
 }
 
 func (e *encoder) bits(set []bool) {
 	if !e.dry {
-		e.b = appendBits(e.b, set)
+		e.out.tmp = appendBits(e.out.tmp[:0], set)
+		put(&e.out, e.out.tmp)
 	}
 }
 
@@ -268,7 +272,7 @@ func (e *encoder) text(s string) error {
 	}
 	e.uvarint(uint64(len(s)))
 	if !e.dry {
-		e.b = append(e.b, s...)
+		put(&e.out, s)
 	}
 	return nil
 }
