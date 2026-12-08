@@ -24,6 +24,7 @@ type body struct {
 	foreign    bool        // another package's class, its slots as its make hook takes them (CODEGEN.md §5.14)
 	hook       []hookItem  // a foreign class's hook parameters, in order
 	variant    *ir.Variant // the variant a case body belongs to, nil for a record
+	bits       int         // the presence bits its slots hold (numberBits; CODEGEN.md §6.1)
 }
 
 // hookItem is one parameter group of a make hook: a stored field's or precomputed fn's slot, or a lookup's cells.
@@ -53,6 +54,7 @@ func (g *gen) recordBody(key any, owner, goName string, fields []*ir.Field, fns 
 	for _, fn := range fns {
 		g.addMethod(b, owner, fn)
 	}
+	numberBits(b)
 	return b
 }
 
@@ -87,22 +89,9 @@ func (g *gen) checkLookupParams(f *finiteMethod) {
 
 // typeDecl writes the struct and its getters, as the plan declared them.
 func (g *gen) typeDecl(b *body, doc string) {
-	var members []member
-	if b.idType != "" {
-		members = append(members, member{ir.GoIDStore, b.idType}, member{ir.GoRetiredStore, goBool})
-	}
-	for _, s := range b.slots {
-		members = append(members, g.storage(s)...)
-	}
-	for _, f := range b.finite {
-		members = append(members, member{f.store, g.storageType(f)})
-		if g.isData() && f.res.Resolved {
-			members = append(members, member{f.res.KeyStore, g.keyStorageType(f)})
-		}
-	}
 	g.body.WriteString(docFor(b.goName, doc))
 	g.printf(structOpen, b.goName)
-	for _, m := range members {
+	for _, m := range g.recordMembers(b) {
 		g.printf("%s %s\n", m.name, m.typ)
 	}
 	g.printf("}\n\n")
@@ -206,28 +195,46 @@ func (g *gen) recordLit(rec *ir.Record, r *value.Record) string {
 	return compositeLit(g.typeName(rec), parts)
 }
 
-// bodyLit is the storage of a record or case value: its fields, then its export fns.
+// bodyLit is the storage of a record or case value: its fields, then its export fns, then the presence bits of those present.
 func (g *gen) bodyLit(b *body, r *value.Record) []pair {
 	var parts []pair
+	var set []int
 	for _, s := range b.slots {
 		if s.isInput() {
 			continue
 		}
+		var ps []pair
 		switch {
 		case s.fn != nil:
-			parts = append(parts, g.assign(s, g.instanceOf(s.fn, s.origin, r).Result)...)
+			ps = g.assign(s, g.instanceOf(s.fn, s.origin, r).Result)
 		case ir.HeldApp(s.T) != nil:
-			parts = append(parts, g.assignDependent(b, r, s, g.fieldValue(r, s.field))...)
+			ps = g.assignDependent(b, r, s, g.fieldValue(r, s.field))
 		default:
-			parts = append(parts, g.assign(s, g.fieldValue(r, s.field))...)
+			ps = g.assign(s, g.fieldValue(r, s.field))
 		}
+		parts, set = appendStorage(parts, set, s, ps)
 	}
 	for _, f := range b.finite {
 		inst := g.instanceOf(f.fn, f.origin, r)
 		lit, _ := g.cellArray(f, inst.Table)
 		parts = append(parts, pair{f.store, lit})
 	}
+	if lit := presentLit(b.bits, set); lit != "" {
+		parts = append(parts, pair{presentBitsStore, lit})
+	}
 	return parts
+}
+
+// appendStorage appends a slot's members to parts, its presence flag as its bit in set when it has one (CODEGEN.md §6.1).
+func appendStorage(parts []pair, set []int, s *slot, ps []pair) ([]pair, []int) {
+	for _, p := range ps {
+		if k := presenceBit(s); k >= 0 && p.name == s.OKStore {
+			set = append(set, k)
+			continue
+		}
+		parts = append(parts, p)
+	}
+	return parts, set
 }
 
 // compositeLit is T{…} with one member per line.

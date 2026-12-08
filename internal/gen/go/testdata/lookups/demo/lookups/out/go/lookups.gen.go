@@ -130,11 +130,11 @@ func (self OtherID) Retired() bool {
 }
 
 type Status struct {
-	id      StatusID
-	retired bool
 	label   string
 	next    [2]*Status
 	peers   [2]rt.List[*Status]
+	id      StatusID
+	retired bool
 	other   [2]OtherID
 }
 
@@ -194,9 +194,9 @@ func (self *Status) OtherID(loud bool) OtherID {
 }
 
 type Other struct {
+	label   string
 	id      OtherID
 	retired bool
-	label   string
 }
 
 func (self *Other) ID() OtherID { return self.id }

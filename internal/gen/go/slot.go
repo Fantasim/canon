@@ -3,6 +3,7 @@ package gogen
 import (
 	_ "embed"
 	"fmt"
+	"slices"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/value"
@@ -24,6 +25,7 @@ type slot struct {
 	fn     *ir.ExportFn // the export fn of a precomputed result
 	rec    *ir.Record   // the owning record of an input field's slot (CODEGEN.md §5.12); nil otherwise
 	owned  bool         // another package's ref its make hook resolves: a reader refuses a key naming no entry (CODEGEN.md §2.8)
+	bit    int          // its bit in its record's present_bits (numberBits), -1 for none (CODEGEN.md §6.1)
 }
 
 // member is one storage field: a struct field or a member of the baked data.
@@ -42,7 +44,7 @@ type getter struct {
 }
 
 func (g *gen) newSlot(origin string, layout ir.GoSlot) *slot {
-	return &slot{GoSlot: layout, origin: origin}
+	return &slot{GoSlot: layout, origin: origin, bit: noBit}
 }
 
 // refType is the ref TypeRef itself: T, or the element of `[ref T]`.
@@ -87,7 +89,16 @@ func (g *gen) slotKeyType(s *slot) string {
 	return key
 }
 
-// storage is the slot's members: main, key, then the presence flag.
+// members are the slot's members in its record's struct: its storage but the presence flag a bit replaces (CODEGEN.md §6.1).
+func (g *gen) members(s *slot) []member {
+	ms := g.storage(s)
+	if presenceBit(s) < 0 {
+		return ms
+	}
+	return slices.DeleteFunc(ms, func(m member) bool { return m.name == s.OKStore })
+}
+
+// storage is the slot's values as a make hook takes them and a reader holds them: main, key, the presence flag, a define's value.
 func (g *gen) storage(s *slot) []member {
 	if s.isInput() {
 		return nil
@@ -118,7 +129,7 @@ func (g *gen) getters(s *slot, recv string) []getter {
 	if s.hasMain() {
 		out = append(out, getter{
 			name: s.Getter, result: results(g.mainType(s), s.mainOK()),
-			body: returns(recv+dot+s.Store, s.mainOK(), recv+dot+s.OKStore), doc: s.doc,
+			body: returns(recv+dot+s.Store, s.mainOK(), presentRead(s, recv)), doc: s.doc,
 		})
 	}
 	if s.Ref == nil {
@@ -129,14 +140,14 @@ func (g *gen) getters(s *slot, recv string) []getter {
 		key.doc = s.doc
 	}
 	if s.hasKey() {
-		key.body = returns(recv+dot+s.KeyStore, ok, recv+dot+s.OKStore)
+		key.body = returns(recv+dot+s.KeyStore, ok, presentRead(s, recv))
 	} else {
 		key.body = g.derivedKey(s, recv)
 		key.result = results(g.slotKeyType(s), s.Optional)
 	}
 	out = append(out, key)
 	if s.Define { // CODEGEN.md §5.8: the define's value, beside its key
-		out = append(out, getter{name: s.ValueGetter, result: results(g.defineType(s), ok), body: returns(recv+dot+s.ValueStore, ok, recv+dot+s.OKStore), doc: s.doc})
+		out = append(out, getter{name: s.ValueGetter, result: results(g.defineType(s), ok), body: returns(recv+dot+s.ValueStore, ok, presentRead(s, recv)), doc: s.doc})
 	}
 	return out
 }

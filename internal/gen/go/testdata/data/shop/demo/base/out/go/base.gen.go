@@ -157,9 +157,9 @@ func (self RankID) Retired() bool {
 }
 
 type Rank struct {
+	label   string
 	id      RankID
 	retired bool
-	label   string
 }
 
 func (self *Rank) ID() RankID { return self.id }

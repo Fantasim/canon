@@ -9,16 +9,16 @@ import (
 
 // Spot: A foreign point.
 type Spot struct {
-	x      int64
-	tag    string
-	tag_ok bool
+	x            int64
+	tag          string
+	present_bits [1]uint8
 }
 
 // X: Its x.
 func (self *Spot) X() int64 { return self.x }
 
 // Tag: Its tag.
-func (self *Spot) Tag() (string, bool) { return self.tag, self.tag_ok }
+func (self *Spot) Tag() (string, bool) { return self.tag, self.present_bits[0]&(1<<0) != 0 }
 
 // Pack: A foreign record holding a list, which another package's rt types.
 type Pack struct {
@@ -30,11 +30,14 @@ func (self *Pack) Tags() rt.List[int8] { return self.tags }
 
 // Make_Spot is for generated code.
 func Make_Spot(x int64, tag string, tag_ok bool) Spot {
-	return Spot{
-		x:      x,
-		tag:    tag,
-		tag_ok: tag_ok,
+	self := Spot{
+		x:   x,
+		tag: tag,
 	}
+	if tag_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	return self
 }
 
 // Make_Pack is for generated code.

@@ -286,9 +286,9 @@ func (self *Param) AsPlace() (string, bool) {
 
 // Reward: One reward: the points an event grants.
 type Reward struct {
-	event_id Event
 	param    *Param
 	points   int64
+	event_id Event
 }
 
 const (
@@ -316,8 +316,8 @@ func (self *RewardFile) Rewards() rt.List[*Reward] { return self.rewards }
 // Label: A displayed text.
 type Label struct {
 	id      LabelID
-	retired bool
 	text    string
+	retired bool
 }
 
 func (self *Label) ID() LabelID { return self.id }

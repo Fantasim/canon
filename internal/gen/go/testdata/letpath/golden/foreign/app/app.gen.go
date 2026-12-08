@@ -22,12 +22,12 @@ type RowID string
 
 // Row: A row.
 type Row struct {
-	id      RowID
-	retired bool
-	t_id    lib.QID
-	o_id    lib.QID
-	o_ok    bool
-	m       rt.Map[lib.QID, int64]
+	id           RowID
+	t_id         lib.QID
+	o_id         lib.QID
+	m            rt.Map[lib.QID, int64]
+	retired      bool
+	present_bits [1]uint8
 }
 
 func (self *Row) ID() RowID { return self.id }
@@ -38,19 +38,22 @@ func (self *Row) Retired() bool { return self.retired }
 func (self *Row) TID() lib.QID { return self.t_id }
 
 // OID: An optional one.
-func (self *Row) OID() (lib.QID, bool) { return self.o_id, self.o_ok }
+func (self *Row) OID() (lib.QID, bool) { return self.o_id, self.present_bits[0]&(1<<0) != 0 }
 
 // M: A map keyed by them.
 func (self *Row) M() rt.Map[lib.QID, int64] { return self.m }
 
 // Make_Row is for generated code.
 func Make_Row(t_id lib.QID, o_id lib.QID, o_ok bool, m rt.Map[lib.QID, int64]) Row {
-	return Row{
+	self := Row{
 		t_id: t_id,
 		o_id: o_id,
-		o_ok: o_ok,
 		m:    m,
 	}
+	if o_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	return self
 }
 
 // MakeEntry_Row is for generated code.
@@ -328,7 +331,8 @@ func decodeRow(name, path string, raw json.RawMessage, out *Row) error {
 		if err := jsonRead(name, path, "o", r3, &v4); err != nil {
 			return err
 		}
-		out.o_id, out.o_ok = v4, true
+		out.o_id = v4
+		out.present_bits[0] |= 1 << 0
 	}
 	r5, err := jsonNeed(name, path, obj, "m")
 	if err != nil {

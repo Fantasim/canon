@@ -358,9 +358,9 @@ type SpotID string
 
 // Status: A status.
 type Status struct {
+	label   string
 	id      StatusID
 	retired bool
-	label   string
 }
 
 func (self *Status) ID() StatusID { return self.id }
@@ -395,16 +395,12 @@ type LevelRange struct {
 	min_     int64
 	max_     int64
 	labels   rt.List[string]
-	tone     Tone
 	status   *Status
 	hint     string
-	hint_ok  bool
 	rank     *Rank
 	alts     rt.List[*Rank]
 	alts_ids rt.List[string]
-	alts_ok  bool
 	marks    rt.Map[string, StatusID]
-	marks_ok bool
 	boosts   rt.List[*Boost]
 	width    int64
 	scaled   [2]int64
@@ -419,6 +415,8 @@ type LevelRange struct {
 		v  rt.List[*Rank]
 		ok bool
 	}
+	tone         Tone
+	present_bits [1]uint8
 }
 
 // Min: Lowest.
@@ -439,7 +437,7 @@ func (self *LevelRange) Status() *Status { return self.status }
 func (self *LevelRange) StatusID() StatusID { return self.status.id }
 
 // Hint: A hint.
-func (self *LevelRange) Hint() (string, bool) { return self.hint, self.hint_ok }
+func (self *LevelRange) Hint() (string, bool) { return self.hint, self.present_bits[0]&(1<<0) != 0 }
 
 // Rank: Its rank.
 func (self *LevelRange) Rank() *Rank { return self.rank }
@@ -452,12 +450,18 @@ func (self *LevelRange) RankID() (string, bool) {
 }
 
 // Alts: Other ranks.
-func (self *LevelRange) Alts() (rt.List[*Rank], bool) { return self.alts, self.alts_ok }
+func (self *LevelRange) Alts() (rt.List[*Rank], bool) {
+	return self.alts, self.present_bits[0]&(1<<1) != 0
+}
 
-func (self *LevelRange) AltsIDs() (rt.List[string], bool) { return self.alts_ids, self.alts_ok }
+func (self *LevelRange) AltsIDs() (rt.List[string], bool) {
+	return self.alts_ids, self.present_bits[0]&(1<<1) != 0
+}
 
 // Marks: Its marks.
-func (self *LevelRange) Marks() (rt.Map[string, StatusID], bool) { return self.marks, self.marks_ok }
+func (self *LevelRange) Marks() (rt.Map[string, StatusID], bool) {
+	return self.marks, self.present_bits[0]&(1<<2) != 0
+}
 
 // Boosts: Its boosts.
 func (self *LevelRange) Boosts() rt.List[*Boost] { return self.boosts }
@@ -631,8 +635,8 @@ func markerHealFor(heal int64, missingHp int64) int64 {
 
 type Spot struct {
 	id      SpotID
-	retired bool
 	x       int64
+	retired bool
 }
 
 func (self *Spot) ID() SpotID { return self.id }
@@ -683,19 +687,22 @@ func Make_LevelRange(min_ int64, max_ int64, labels rt.List[string], tone Tone, 
 		labels:   labels,
 		tone:     tone,
 		hint:     hint,
-		hint_ok:  hint_ok,
 		alts_ids: alts_ids,
-		alts_ok:  alts_ok,
 		marks:    marks,
-		marks_ok: marks_ok,
 		boosts:   boosts,
 		width:    width,
 		scaled:   scaled,
 		bonusFor: bonusFor,
 	}
 	self.status = GetStatuses().Get(status_id)
+	if hint_ok {
+		self.present_bits[0] |= 1 << 0
+	}
 	if rank_ok {
 		self.rank, _ = GetRanks().Find(rank_id)
+	}
+	if alts_ok {
+		self.present_bits[0] |= 1 << 1
 	}
 	if alts_ok {
 		entries := make([]*Rank, alts_ids.Len())
@@ -703,6 +710,9 @@ func Make_LevelRange(min_ int64, max_ int64, labels rt.List[string], tone Tone, 
 			entries[i], _ = GetRanks().Find(alts_ids.At(i))
 		}
 		self.alts = rt.MakeList(entries)
+	}
+	if marks_ok {
+		self.present_bits[0] |= 1 << 2
 	}
 	for c0 := range self.labelFor {
 		self.labelFor[c0].v, self.labelFor[c0].ok = labelFor[c0], labelFor_ok[c0]

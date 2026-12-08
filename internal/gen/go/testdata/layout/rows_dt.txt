@@ -1,0 +1,20 @@
+package probe
+
+import "testing"
+
+// rows are the mixes the data loader reads from the project's data file.
+func rows(t *testing.T) map[string]*Mix {
+	mixes, err := LoadMixes("../json/mixes.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]*Mix{}
+	for name := range present {
+		row, ok := mixes.Find(name)
+		if !ok {
+			t.Fatalf("no mix %s", name)
+		}
+		out[name] = row
+	}
+	return out
+}

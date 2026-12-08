@@ -109,12 +109,16 @@ func ownSlot(b *body, hs ir.GoHookSlot) *slot {
 // slotPart takes a slot as the hook view lays it out, sets the members it shares with the slot, and resolves the entry a baked emit stores (CODEGEN.md §5.8, §5.14).
 func (g *gen) slotPart(h *hookParts, s *slot) {
 	ps := g.storage(viewSlot(s))
-	own := g.storage(s)
+	own := g.members(s)
 	h.params = append(h.params, ps...)
 	for _, p := range ps {
 		if slices.ContainsFunc(own, func(m member) bool { return m.name == p.name }) {
 			h.pairs = append(h.pairs, pair{p.name, p.name})
 		}
+	}
+	if presenceBit(s) >= 0 { // its presence parameter sets its bit (CODEGEN.md §6.1)
+		fmt.Fprintf(&h.stmts, ifOpenFormat, s.OKStore)
+		h.stmts.WriteString(presentSet(s, selfRecv) + closeBrace)
 	}
 	if s.Resolved && !g.isData() {
 		h.stmts.WriteString(g.resolveHook(s))

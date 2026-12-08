@@ -169,19 +169,17 @@ func (self *Bonus) Amount() int64 { return self.amount }
 
 // Item: An item of the catalogue.
 type Item struct {
-	id          int64
-	symbol      string
-	name        string
-	name_ok     bool
-	note        string
-	note_ok     bool
-	rarity      Rarity
-	element     Element
-	cooldown    time.Duration
-	lifetime    time.Duration
-	lifetime_ok bool
-	stack       int16
-	bonuses     rt.List[*Bonus]
+	id           int64
+	symbol       string
+	name         string
+	note         string
+	rarity       Rarity
+	element      Element
+	cooldown     time.Duration
+	lifetime     time.Duration
+	bonuses      rt.List[*Bonus]
+	stack        int16
+	present_bits [1]uint8
 }
 
 const (
@@ -196,10 +194,10 @@ func (self *Item) ID() int64 { return self.id }
 func (self *Item) Symbol() string { return self.symbol }
 
 // Name: Its displayed name; `=` on the wire means it has none.
-func (self *Item) Name() (string, bool) { return self.name, self.name_ok }
+func (self *Item) Name() (string, bool) { return self.name, self.present_bits[0]&(1<<0) != 0 }
 
 // Note: A remark, left out of the file when it has none.
-func (self *Item) Note() (string, bool) { return self.note, self.note_ok }
+func (self *Item) Note() (string, bool) { return self.note, self.present_bits[0]&(1<<1) != 0 }
 
 // Rarity: How rare it is.
 func (self *Item) Rarity() Rarity { return self.rarity }
@@ -211,7 +209,9 @@ func (self *Item) Element() Element { return self.element }
 func (self *Item) Cooldown() time.Duration { return self.cooldown }
 
 // Lifetime: How long it lasts; `none` means forever, written `null` over the default.
-func (self *Item) Lifetime() (time.Duration, bool) { return self.lifetime, self.lifetime_ok }
+func (self *Item) Lifetime() (time.Duration, bool) {
+	return self.lifetime, self.present_bits[0]&(1<<2) != 0
+}
 
 // Stack: How many fit in one slot.
 func (self *Item) Stack() int16 { return self.stack }
@@ -241,21 +241,28 @@ func Make_Bonus(stat int64, amount int64) Bonus {
 
 // Make_Item is for generated code.
 func Make_Item(id int64, symbol string, name string, name_ok bool, note string, note_ok bool, rarity Rarity, element Element, cooldown time.Duration, lifetime time.Duration, lifetime_ok bool, stack int16, bonuses rt.List[*Bonus]) Item {
-	return Item{
-		id:          id,
-		symbol:      symbol,
-		name:        name,
-		name_ok:     name_ok,
-		note:        note,
-		note_ok:     note_ok,
-		rarity:      rarity,
-		element:     element,
-		cooldown:    cooldown,
-		lifetime:    lifetime,
-		lifetime_ok: lifetime_ok,
-		stack:       stack,
-		bonuses:     bonuses,
+	self := Item{
+		id:       id,
+		symbol:   symbol,
+		name:     name,
+		note:     note,
+		rarity:   rarity,
+		element:  element,
+		cooldown: cooldown,
+		lifetime: lifetime,
+		stack:    stack,
+		bonuses:  bonuses,
 	}
+	if name_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	if note_ok {
+		self.present_bits[0] |= 1 << 1
+	}
+	if lifetime_ok {
+		self.present_bits[0] |= 1 << 2
+	}
+	return self
 }
 
 // Make_ItemFile is for generated code.
@@ -899,14 +906,16 @@ func decodeItem(name, path string, raw json.RawMessage, out *Item) error {
 		if err := jsonRead(name, path, "name", r5, &v6); err != nil {
 			return err
 		}
-		out.name, out.name_ok = v6, true
+		out.name = v6
+		out.present_bits[0] |= 1 << 0
 	}
 	if r7 := jsonMay(obj, "note"); r7 != nil {
 		var v8 string
 		if err := jsonRead(name, path, "note", r7, &v8); err != nil {
 			return err
 		}
-		out.note, out.note_ok = v8, true
+		out.note = v8
+		out.present_bits[0] |= 1 << 1
 	}
 	if _, ok10 := obj["rarity"]; !ok10 {
 		out.rarity = RarityCommon
@@ -948,13 +957,15 @@ func decodeItem(name, path string, raw json.RawMessage, out *Item) error {
 		out.cooldown = rt.DurationFromMs(n18)
 	}
 	if _, ok20 := obj["lifetimeMin"]; !ok20 {
-		out.lifetime, out.lifetime_ok = 3600000*time.Millisecond, true
+		out.lifetime = 3600000 * time.Millisecond
+		out.present_bits[0] |= 1 << 2
 	} else if r19 := jsonMay(obj, "lifetimeMin"); r19 != nil {
 		n21, err := jsonDuration(name, path, "lifetimeMin", r19, 60000)
 		if err != nil {
 			return err
 		}
-		out.lifetime, out.lifetime_ok = rt.DurationFromMs(n21), true
+		out.lifetime = rt.DurationFromMs(n21)
+		out.present_bits[0] |= 1 << 2
 	}
 	if r22, ok23 := obj["limits"]; ok23 {
 		o24, err := jsonObject(name, path+"limits.", r22)

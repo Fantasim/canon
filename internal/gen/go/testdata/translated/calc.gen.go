@@ -322,17 +322,17 @@ func (self *Bonus) Value() int64 { return self.value }
 
 // Potion: A potion.
 type Potion struct {
-	name     string
-	heal     int64
-	tone     Tone
-	bonus    *Bonus
-	level    int64
-	level_ok bool
-	cooldown time.Duration
-	weight   int32
-	ratio    float32
-	shape    *Shape
-	tenth    int64
+	name         string
+	heal         int64
+	bonus        *Bonus
+	level        int64
+	cooldown     time.Duration
+	shape        *Shape
+	tenth        int64
+	weight       int32
+	ratio        float32
+	tone         Tone
+	present_bits [1]uint8
 }
 
 // Name: Its name.
@@ -348,7 +348,7 @@ func (self *Potion) Tone() Tone { return self.tone }
 func (self *Potion) Bonus() *Bonus { return self.bonus }
 
 // Level: A level.
-func (self *Potion) Level() (int64, bool) { return self.level, self.level_ok }
+func (self *Potion) Level() (int64, bool) { return self.level, self.present_bits[0]&(1<<0) != 0 }
 
 // Cooldown: A cooldown.
 func (self *Potion) Cooldown() time.Duration { return self.cooldown }
@@ -401,7 +401,7 @@ func (self *Potion) WithBonus(n int64) int64 {
 	}
 	var level int64
 	var levelOk bool
-	level, levelOk = self.level, self.level_ok
+	level, levelOk = self.level, self.present_bits[0]&(1<<0) != 0
 	return potionWithBonus(bonus_value, bonus_valueOk, level, levelOk, n)
 }
 
@@ -488,9 +488,9 @@ func potionLabel(name string, tone Tone, n int64) string {
 
 // Size: A size.
 type Size struct {
+	cap_    int64
 	id      SizeID
 	retired bool
-	cap_    int64
 }
 
 func (self *Size) ID() SizeID { return self.id }
@@ -502,9 +502,9 @@ func (self *Size) Cap() int64 { return self.cap_ }
 
 // Tier: A tier.
 type Tier struct {
+	code    int64
 	id      TierID
 	retired bool
-	code    int64
 }
 
 func (self *Tier) ID() TierID { return self.id }
@@ -546,19 +546,22 @@ func Make_Bonus(value int64) Bonus {
 
 // Make_Potion is for generated code.
 func Make_Potion(name string, heal int64, tone Tone, bonus *Bonus, level int64, level_ok bool, cooldown time.Duration, weight int32, ratio float32, shape *Shape, tenth int64) Potion {
-	return Potion{
+	self := Potion{
 		name:     name,
 		heal:     heal,
 		tone:     tone,
 		bonus:    bonus,
 		level:    level,
-		level_ok: level_ok,
 		cooldown: cooldown,
 		weight:   weight,
 		ratio:    ratio,
 		shape:    shape,
 		tenth:    tenth,
 	}
+	if level_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	return self
 }
 
 // Make_Size is for generated code.

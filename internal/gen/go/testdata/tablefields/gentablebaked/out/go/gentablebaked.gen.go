@@ -14,8 +14,8 @@ type SlotID string
 // Slot: A slot.
 type Slot struct {
 	id      SlotID
-	retired bool
 	n       int64
+	retired bool
 }
 
 func (self *Slot) ID() SlotID { return self.id }
@@ -27,13 +27,12 @@ func (self *Slot) N() int64 { return self.n }
 
 // Shelf: A shelf.
 type Shelf struct {
-	title    string
-	slots    rt.KeyedList[SlotID, Slot]
-	spare    rt.KeyedList[SlotID, Slot]
-	spare_ok bool
-	fav_id   SlotID
-	next_id  SlotID
-	next_ok  bool
+	title        string
+	slots        rt.KeyedList[SlotID, Slot]
+	spare        rt.KeyedList[SlotID, Slot]
+	fav_id       SlotID
+	next_id      SlotID
+	present_bits [1]uint8
 }
 
 func (self *Shelf) Title() string { return self.title }
@@ -42,13 +41,15 @@ func (self *Shelf) Title() string { return self.title }
 func (self *Shelf) Slots() rt.KeyedList[SlotID, Slot] { return self.slots }
 
 // Spare slots, if any.
-func (self *Shelf) Spare() (rt.KeyedList[SlotID, Slot], bool) { return self.spare, self.spare_ok }
+func (self *Shelf) Spare() (rt.KeyedList[SlotID, Slot], bool) {
+	return self.spare, self.present_bits[0]&(1<<0) != 0
+}
 
 // FavID: The favourite slot.
 func (self *Shelf) FavID() SlotID { return self.fav_id }
 
 // NextID: The next slot, if any.
-func (self *Shelf) NextID() (SlotID, bool) { return self.next_id, self.next_ok }
+func (self *Shelf) NextID() (SlotID, bool) { return self.next_id, self.present_bits[0]&(1<<1) != 0 }
 
 // Make_Slot is for generated code.
 func Make_Slot(n int64) Slot {
@@ -59,15 +60,20 @@ func Make_Slot(n int64) Slot {
 
 // Make_Shelf is for generated code.
 func Make_Shelf(title string, slots rt.KeyedList[SlotID, Slot], spare rt.KeyedList[SlotID, Slot], spare_ok bool, fav_id SlotID, next_id SlotID, next_ok bool) Shelf {
-	return Shelf{
-		title:    title,
-		slots:    slots,
-		spare:    spare,
-		spare_ok: spare_ok,
-		fav_id:   fav_id,
-		next_id:  next_id,
-		next_ok:  next_ok,
+	self := Shelf{
+		title:   title,
+		slots:   slots,
+		spare:   spare,
+		fav_id:  fav_id,
+		next_id: next_id,
 	}
+	if spare_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	if next_ok {
+		self.present_bits[0] |= 1 << 1
+	}
+	return self
 }
 
 // MakeEntry_Slot is for generated code.
@@ -103,10 +109,9 @@ func buildGentablebaked() *gentablebakedData {
 				n:  3,
 			},
 		}, []SlotID{"c"}),
-		spare_ok: true,
-		fav_id:   "b",
-		next_id:  "a",
-		next_ok:  true,
+		fav_id:       "b",
+		next_id:      "a",
+		present_bits: [1]uint8{1<<0 | 1<<1},
 	}
 	return d
 }

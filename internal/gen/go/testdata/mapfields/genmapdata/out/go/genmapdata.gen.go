@@ -291,14 +291,12 @@ func (self *Slot) HomeID() BoardID { return self.home_id }
 // Board: A board.
 type Board struct {
 	id            BoardID
-	retired       bool
 	power         rt.Map[Element, int64]
 	names         rt.Map[string, string]
 	levels        rt.Map[int64, string]
 	groups        rt.Map[string, rt.List[int64]]
 	slots         rt.Map[string, *Slot]
 	extra         rt.Map[string, int64]
-	extra_ok      bool
 	ranks         rt.Map[Rank, int64]
 	tones         rt.Map[string, int64]
 	byLit         rt.Map[string, *Slot]
@@ -312,6 +310,8 @@ type Board struct {
 	totals        rt.Map[string, int64]
 	byBoardTotals rt.Map[BoardID, int64]
 	perTone       [2]rt.Map[BoardID, int64]
+	retired       bool
+	present_bits  [1]uint8
 }
 
 func (self *Board) ID() BoardID { return self.id }
@@ -334,7 +334,9 @@ func (self *Board) Groups() rt.Map[string, rt.List[int64]] { return self.groups 
 func (self *Board) Slots() rt.Map[string, *Slot] { return self.slots }
 
 // Extra counts, if any.
-func (self *Board) Extra() (rt.Map[string, int64], bool) { return self.extra, self.extra_ok }
+func (self *Board) Extra() (rt.Map[string, int64], bool) {
+	return self.extra, self.present_bits[0]&(1<<0) != 0
+}
 
 // Ranks: The counts by rank, keyed by code.
 func (self *Board) Ranks() rt.Map[Rank, int64] { return self.ranks }
@@ -379,14 +381,13 @@ func (self *Board) PerTone(t Tone) rt.Map[BoardID, int64] {
 
 // Make_Board is for generated code.
 func Make_Board(power rt.Map[Element, int64], names rt.Map[string, string], levels rt.Map[int64, string], groups rt.Map[string, rt.List[int64]], slots rt.Map[string, *Slot], extra rt.Map[string, int64], extra_ok bool, ranks rt.Map[Rank, int64], tones rt.Map[string, int64], byLit rt.Map[string, *Slot], moods rt.Map[string, string], small rt.Map[int8, string], byBoard rt.Map[BoardID, int64], byNode rt.Map[int64, string], deep rt.Map[string, rt.Map[int64, string]], rankSlots rt.Map[Rank, *Slot], elemSlots rt.Map[Element, *Slot], totals rt.Map[string, int64], byBoardTotals rt.Map[BoardID, int64], perTone [2]rt.Map[BoardID, int64]) Board {
-	return Board{
+	self := Board{
 		power:         power,
 		names:         names,
 		levels:        levels,
 		groups:        groups,
 		slots:         slots,
 		extra:         extra,
-		extra_ok:      extra_ok,
 		ranks:         ranks,
 		tones:         tones,
 		byLit:         byLit,
@@ -401,6 +402,10 @@ func Make_Board(power rt.Map[Element, int64], names rt.Map[string, string], leve
 		byBoardTotals: byBoardTotals,
 		perTone:       perTone,
 	}
+	if extra_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	return self
 }
 
 // MakeEntry_Board is for generated code.
@@ -840,7 +845,8 @@ func decodeBoard(name, path string, raw json.RawMessage, out *Board) error {
 			}
 			k61[j63], v62[j63] = v65, n66
 		}
-		out.extra, out.extra_ok = rt.MakeMap(k61, v62), true
+		out.extra = rt.MakeMap(k61, v62)
+		out.present_bits[0] |= 1 << 0
 	}
 	r67, err := jsonNeed(name, path, obj, "ranks")
 	if err != nil {

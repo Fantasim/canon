@@ -189,9 +189,9 @@ func (self *P) AsTwoValue() (int64, bool) {
 
 type Thing struct {
 	id      ThingID
+	p       *P
 	retired bool
 	k       K
-	p       *P
 }
 
 func (self *Thing) ID() ThingID { return self.id }

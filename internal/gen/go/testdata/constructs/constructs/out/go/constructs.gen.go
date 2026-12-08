@@ -423,29 +423,28 @@ type Potion struct {
 	heal      int64
 	cooldown  time.Duration
 	ratio     float64
-	weight    float32
-	element   Element
 	tags      rt.List[string]
 	bonus     rt.Map[string, int64]
 	note      string
-	note_ok   bool
-	level     int16
-	level_ok  bool
 	parent    *Potion
 	shape     *Shape
 	extra     *Shape
-	default_  bool
 	apiKey    string
 	hitPoints uint64
 	runes     rt.List[*Rune]
 	runes_ids rt.List[RuneID]
 	grades    rt.List[rt.List[Grade]]
-	isStrong  bool
-	canUse    [3][2]bool
 	costIn    [3]struct {
 		v  int64
 		ok bool
 	}
+	weight       float32
+	level        int16
+	element      Element
+	default_     bool
+	isStrong     bool
+	canUse       [3][2]bool
+	present_bits [1]uint8
 }
 
 // ID: Its key.
@@ -466,9 +465,9 @@ func (self *Potion) Tags() rt.List[string] { return self.tags }
 
 func (self *Potion) Bonus() rt.Map[string, int64] { return self.bonus }
 
-func (self *Potion) Note() (string, bool) { return self.note, self.note_ok }
+func (self *Potion) Note() (string, bool) { return self.note, self.present_bits[0]&(1<<0) != 0 }
 
-func (self *Potion) Level() (int16, bool) { return self.level, self.level_ok }
+func (self *Potion) Level() (int16, bool) { return self.level, self.present_bits[0]&(1<<1) != 0 }
 
 // Parent: The potion this one upgrades.
 func (self *Potion) Parent() *Potion { return self.parent }
@@ -517,10 +516,10 @@ func (self *Potion) CostIn(e Element) (int64, bool) {
 
 // Rune: A rune.
 type Rune struct {
+	label   string
+	code    uint16
 	id      RuneID
 	retired bool
-	code    uint16
-	label   string
 	mood    Feeling
 }
 
@@ -562,14 +561,14 @@ type ShapeCircle struct {
 func (self *ShapeCircle) Radius() float64 { return self.radius }
 
 type ShapeSquare struct {
-	side     int64
-	label    string
-	label_ok bool
+	side         int64
+	label        string
+	present_bits [1]uint8
 }
 
 func (self *ShapeSquare) Side() int64 { return self.side }
 
-func (self *ShapeSquare) Label() (string, bool) { return self.label, self.label_ok }
+func (self *ShapeSquare) Label() (string, bool) { return self.label, self.present_bits[0]&(1<<0) != 0 }
 
 // Make_Potion is for generated code.
 func Make_Potion(id string, heal int64, cooldown time.Duration, ratio float64, weight float32, element Element, tags rt.List[string], bonus rt.Map[string, int64], note string, note_ok bool, level int16, level_ok bool, parent_id string, parent_ok bool, shape *Shape, extra *Shape, default_ bool, apiKey string, hitPoints uint64, runes_ids rt.List[RuneID], grades rt.List[rt.List[Grade]], isStrong bool, canUse [3][2]bool, costIn [3]int64, costIn_ok [3]bool) Potion {
@@ -583,9 +582,7 @@ func Make_Potion(id string, heal int64, cooldown time.Duration, ratio float64, w
 		tags:      tags,
 		bonus:     bonus,
 		note:      note,
-		note_ok:   note_ok,
 		level:     level,
-		level_ok:  level_ok,
 		shape:     shape,
 		extra:     extra,
 		default_:  default_,
@@ -595,6 +592,12 @@ func Make_Potion(id string, heal int64, cooldown time.Duration, ratio float64, w
 		grades:    grades,
 		isStrong:  isStrong,
 		canUse:    canUse,
+	}
+	if note_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	if level_ok {
+		self.present_bits[0] |= 1 << 1
 	}
 	if parent_ok {
 		self.parent, _ = GetPotions().Find(parent_id)
@@ -648,11 +651,14 @@ func Make_Shape_Square(side int64, label string, label_ok bool) Shape {
 
 // MakeCase_Shape_Square is for generated code.
 func MakeCase_Shape_Square(side int64, label string, label_ok bool) ShapeSquare {
-	return ShapeSquare{
-		side:     side,
-		label:    label,
-		label_ok: label_ok,
+	self := ShapeSquare{
+		side:  side,
+		label: label,
 	}
+	if label_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	return self
 }
 
 // Make_Shape_None is for generated code.
@@ -814,9 +820,7 @@ func buildConstructs() *constructsData {
 		tags:     rt.List[string]{},
 		bonus:    rt.Map[string, int64]{},
 		note:     "big",
-		note_ok:  true,
 		level:    -3,
-		level_ok: true,
 		parent:   d.potions.At(0),
 		shape: &Shape{
 			kind: ShapeKindSquare,
@@ -843,6 +847,7 @@ func buildConstructs() *constructsData {
 			v  int64
 			ok bool
 		}{{}, {}, {}},
+		present_bits: [1]uint8{1<<0 | 1<<1},
 	}
 	d.favorite = d.potions.At(1)
 	d.limits = rt.MakeMap([]string{"hp", "mp"}, []int64{100, 50})
@@ -850,9 +855,9 @@ func buildConstructs() *constructsData {
 	d.origin = &Shape{
 		kind: ShapeKindSquare,
 		value: &ShapeSquare{
-			side:     1,
-			label:    "o",
-			label_ok: true,
+			side:         1,
+			label:        "o",
+			present_bits: [1]uint8{1 << 0},
 		},
 	}
 	d.zero = math.Copysign(0, -1)

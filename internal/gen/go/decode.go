@@ -245,11 +245,15 @@ func target(s *slot) string {
 
 // store writes x to the slot's members on recv, marking an optional one present.
 func (g *gen) store(b *strings.Builder, s *slot, recv, x string) {
-	if s.needsOK() {
+	switch {
+	case presenceBit(s) >= 0:
+		fmt.Fprintf(b, assignFormat, recv, target(s), x)
+		b.WriteString(presentSet(s, recv))
+	case s.needsOK():
 		fmt.Fprintf(b, assignOKFormat, recv, target(s), s.OKStore, x)
-		return
+	default:
+		fmt.Fprintf(b, assignFormat, recv, target(s), x)
 	}
-	fmt.Fprintf(b, assignFormat, recv, target(s), x)
 }
 
 // decodeVariant reads the tag, then the case's fields from the same object (WIRE.md §5.6).

@@ -962,10 +962,10 @@ func (self *Tone) Code() uint8 { return self.code }
 
 // Style: A style: codes direct, one negative.
 type Style struct {
-	id      StyleID
-	retired bool
 	code    int64
 	label   string
+	id      StyleID
+	retired bool
 }
 
 func (self *Style) ID() StyleID { return self.id }
@@ -980,9 +980,9 @@ func (self *Style) Label() string { return self.label }
 
 // Rank: A rank: codes searched.
 type Rank struct {
+	code    uint16
 	id      RankID
 	retired bool
-	code    uint16
 }
 
 func (self *Rank) ID() RankID { return self.id }
@@ -1008,11 +1008,11 @@ func (self *Void) Code() uint8 { return self.code }
 
 // Holder: A holder of refs.
 type Holder struct {
-	id        HolderID
-	retired   bool
 	style     *Style
 	ranks     rt.List[*Rank]
 	ranks_ids rt.List[RankID]
+	id        HolderID
+	retired   bool
 }
 
 func (self *Holder) ID() HolderID { return self.id }
@@ -1031,9 +1031,9 @@ func (self *Holder) RanksIDs() rt.List[RankID] { return self.ranks_ids }
 
 // Low: Codes from the smallest Int: an offset whose first is negative.
 type Low struct {
+	code    int64
 	id      LowID
 	retired bool
-	code    int64
 }
 
 func (self *Low) ID() LowID { return self.id }
@@ -1045,9 +1045,9 @@ func (self *Low) Code() int64 { return self.code }
 
 // High: Codes up to the largest UInt64: an offset whose first is near 2^63.
 type High struct {
+	code    uint64
 	id      HighID
 	retired bool
-	code    uint64
 }
 
 func (self *High) ID() HighID { return self.id }
@@ -1059,9 +1059,9 @@ func (self *High) Code() uint64 { return self.code }
 
 // Wide: Codes at both ends of Int: searched.
 type Wide struct {
+	code    int64
 	id      WideID
 	retired bool
-	code    int64
 }
 
 func (self *Wide) ID() WideID { return self.id }

@@ -74,9 +74,9 @@ func (self RowID) Retired() bool {
 
 // Row: A row.
 type Row struct {
+	v       int64
 	id      RowID
 	retired bool
-	v       int64
 }
 
 func (self *Row) ID() RowID { return self.id }

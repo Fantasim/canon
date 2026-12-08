@@ -138,7 +138,7 @@ func (g *gen) resolveSlot(b *strings.Builder, s *slot, target *ir.Value, snapsho
 	out := g.lc.Out + dot
 	c := refCell{keys: out + s.KeyStore, dst: out + s.Store, list: s.List, elem: g.entryType(s.Ref)}
 	if s.Optional {
-		c.ok = out + s.OKStore
+		c.ok = presentRead(s, g.lc.Out)
 	}
 	g.resolveRef(b, c, g.findIn(target, snapshot), g.keyLoc(messageKey(s)))
 }
@@ -215,7 +215,7 @@ func (g *gen) walkSlot(b *strings.Builder, s *slot) {
 	inline := s.src != nil && s.src.Inline
 	present := s.needsOK() && s.T.Kind == types.LitUnion // an optional union is its string and its presence flag
 	if present {
-		fmt.Fprintf(b, ifOpenFormat, g.lc.Out+dot+s.OKStore)
+		fmt.Fprintf(b, ifOpenFormat, presentRead(s, g.lc.Out))
 	}
 	expr, loc := g.lc.Out+dot+s.Store, g.keyLoc(messageKey(s))
 	if g.valueWalks(s.T) {
@@ -282,7 +282,7 @@ func (g *gen) walkPairs(b *strings.Builder, s *slot, snapshot bool) {
 		}
 		c := refCell{keys: e + dot + es.KeyStore, dst: e + dot + es.Store, list: es.List, elem: g.entryType(es.Ref)}
 		if es.Optional {
-			c.ok = e + dot + es.OKStore
+			c.ok = presentRead(es, e)
 		}
 		g.resolveRef(b, c, g.findIn(target, snapshot), loc)
 	}
@@ -293,7 +293,7 @@ func (g *gen) walkPairs(b *strings.Builder, s *slot, snapshot bool) {
 func (g *gen) pairUnion(b *strings.Builder, es *slot, e string, target *ir.Value, loc location) {
 	val := e + dot + es.Store
 	if es.needsOK() {
-		fmt.Fprintf(b, ifOpenFormat, e+dot+es.OKStore)
+		fmt.Fprintf(b, ifOpenFormat, presentRead(es, e))
 		defer b.WriteString(closeBrace)
 	}
 	g.unionCheck(b, es.T, g.findIn(target, g.walkSnap), val, g.errAt(loc, noEntryText, val))

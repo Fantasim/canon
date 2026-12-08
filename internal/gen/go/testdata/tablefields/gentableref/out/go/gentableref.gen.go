@@ -23,10 +23,10 @@ type SlotID string
 
 type Slot struct {
 	id      SlotID
-	retired bool
 	n       int64
 	home    *Shelf
 	home_id ShelfID
+	retired bool
 }
 
 func (self *Slot) ID() SlotID { return self.id }
@@ -41,8 +41,8 @@ func (self *Slot) HomeID() ShelfID { return self.home_id }
 
 type Shelf struct {
 	id      ShelfID
-	retired bool
 	slots   rt.KeyedList[SlotID, Slot]
+	retired bool
 }
 
 func (self *Shelf) ID() ShelfID { return self.id }

@@ -201,8 +201,8 @@ func (self *ShapeRing) Radius() int64 { return self.radius }
 
 // Stats: Combat statistics.
 type Stats struct {
-	atk   int16
 	speed float32
+	atk   int16
 }
 
 const (
@@ -241,11 +241,11 @@ func (self *Item) Heavy() bool { return self.heavy }
 
 // View: What a client shows of an item: buildable, so a translated function may return it.
 type View struct {
-	stats    *Stats
-	bonus    *Stats
-	label    string
-	level    int64
-	level_ok bool
+	stats        *Stats
+	bonus        *Stats
+	label        string
+	level        int64
+	present_bits [1]uint8
 }
 
 // Stats: The statistics.
@@ -258,7 +258,7 @@ func (self *View) Bonus() *Stats { return self.bonus }
 func (self *View) Label() string { return self.label }
 
 // Level: A level, maybe.
-func (self *View) Level() (int64, bool) { return self.level, self.level_ok }
+func (self *View) Level() (int64, bool) { return self.level, self.present_bits[0]&(1<<0) != 0 }
 
 // Make_Shape_Dot is for generated code.
 func Make_Shape_Dot() Shape {
@@ -319,13 +319,16 @@ func Make_Item(stats *Stats, bonus *Stats, weight int64, heavy bool) Item {
 
 // Make_View is for generated code.
 func Make_View(stats *Stats, bonus *Stats, label string, level int64, level_ok bool) View {
-	return View{
-		stats:    stats,
-		bonus:    bonus,
-		label:    label,
-		level:    level,
-		level_ok: level_ok,
+	self := View{
+		stats: stats,
+		bonus: bonus,
+		label: label,
+		level: level,
 	}
+	if level_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	return self
 }
 
 // Power: A record parameter read through a nested path, an optional path closed by `??`, and a

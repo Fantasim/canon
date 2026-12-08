@@ -398,6 +398,18 @@ const (
 	boundDeclFormat       = "%s%s = %s\n"
 )
 
+// Record storage (CODEGEN.md §6.1, DECISIONS 628): the presence bits, a bit read, set and written in a literal, and the alignment classes that group members.
+const (
+	presentBitsStore                              = "present_bits"
+	presentBitsType                               = "[%d]uint8"
+	presentReadFormat                             = "%s.%s[%d]&(1<<%d) != 0"
+	presentSetFormat                              = "%s.%s[%d] |= 1 << %d\n"
+	presentTermFormat, presentTermSep             = "1<<%d", " | "
+	bitsPerByte                                   = 8
+	noBit                                         = -1 // a slot without a presence bit
+	alignWord, alignHalf, alignQuarter, alignByte = 8, 4, 2, 1
+)
+
 // Go's binding of the native operators, tightest last (the Go spec, Operator precedence).
 var opPrecedence = map[ir.Op]int{ir.OpOr: 1, ir.OpAnd: 2, ir.OpEq: 3, ir.OpNe: 3, ir.OpLt: 3, ir.OpLe: 3, ir.OpGt: 3, ir.OpGe: 3, ir.OpNot: 4}
 

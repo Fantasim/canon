@@ -103,12 +103,11 @@ func (self *Tone) UnmarshalText(text []byte) error {
 
 // Gauge: A record of Float32s.
 type Gauge struct {
-	level      float32
-	scale      float32
-	reading    float32
-	reading_ok bool
-	wide       float64
-	wide_ok    bool
+	wide         float64
+	level        float32
+	scale        float32
+	reading      float32
+	present_bits [1]uint8
 }
 
 // Level: A level.
@@ -118,10 +117,10 @@ func (self *Gauge) Level() float32 { return self.level }
 func (self *Gauge) Scale() float32 { return self.scale }
 
 // Reading: An optional reading.
-func (self *Gauge) Reading() (float32, bool) { return self.reading, self.reading_ok }
+func (self *Gauge) Reading() (float32, bool) { return self.reading, self.present_bits[0]&(1<<0) != 0 }
 
 // Wide: An optional Float.
-func (self *Gauge) Wide() (float64, bool) { return self.wide, self.wide_ok }
+func (self *Gauge) Wide() (float64, bool) { return self.wide, self.present_bits[0]&(1<<1) != 0 }
 
 // Scaled: The level times k, in binary32.
 func (self *Gauge) Scaled(k float32) float32 { return gaugeScaled(self.level, self.scale, k) }
@@ -137,7 +136,7 @@ func gaugeScaled(level float32, scale float32, k float32) float32 {
 func (self *Gauge) OrHalf(k float32) float32 {
 	var reading float32
 	var readingOk bool
-	reading, readingOk = self.reading, self.reading_ok
+	reading, readingOk = self.reading, self.present_bits[0]&(1<<0) != 0
 	return gaugeOrHalf(reading, readingOk, k)
 }
 
@@ -156,7 +155,7 @@ func gaugeOrHalf(reading float32, readingOk bool, k float32) float32 {
 func (self *Gauge) OrWide(f float64) float64 {
 	var reading float32
 	var readingOk bool
-	reading, readingOk = self.reading, self.reading_ok
+	reading, readingOk = self.reading, self.present_bits[0]&(1<<0) != 0
 	return gaugeOrWide(reading, readingOk, f)
 }
 
@@ -177,7 +176,7 @@ func gaugeOrWide(reading float32, readingOk bool, f float64) float64 {
 func (self *Gauge) OrRound(k float32) float32 {
 	var wide float64
 	var wideOk bool
-	wide, wideOk = self.wide, self.wide_ok
+	wide, wideOk = self.wide, self.present_bits[0]&(1<<1) != 0
 	return gaugeOrRound(wide, wideOk, k)
 }
 
@@ -199,7 +198,7 @@ func gaugeOrRound(wide float64, wideOk bool, k float32) float32 {
 func (self *Gauge) OrSame(k float32) float32 {
 	var reading float32
 	var readingOk bool
-	reading, readingOk = self.reading, self.reading_ok
+	reading, readingOk = self.reading, self.present_bits[0]&(1<<0) != 0
 	return gaugeOrSame(self.level, reading, readingOk, k)
 }
 
@@ -218,7 +217,7 @@ func gaugeOrSame(level float32, reading float32, readingOk bool, k float32) floa
 func (self *Gauge) ByCoalesce(y float32) float32 {
 	var reading float32
 	var readingOk bool
-	reading, readingOk = self.reading, self.reading_ok
+	reading, readingOk = self.reading, self.present_bits[0]&(1<<0) != 0
 	return gaugeByCoalesce(reading, readingOk, y)
 }
 
@@ -235,14 +234,19 @@ func gaugeByCoalesce(reading float32, readingOk bool, y float32) float32 {
 
 // Make_Gauge is for generated code.
 func Make_Gauge(level float32, scale float32, reading float32, reading_ok bool, wide float64, wide_ok bool) Gauge {
-	return Gauge{
-		level:      level,
-		scale:      scale,
-		reading:    reading,
-		reading_ok: reading_ok,
-		wide:       wide,
-		wide_ok:    wide_ok,
+	self := Gauge{
+		level:   level,
+		scale:   scale,
+		reading: reading,
+		wide:    wide,
 	}
+	if reading_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	if wide_ok {
+		self.present_bits[0] |= 1 << 1
+	}
+	return self
 }
 
 // Add: x + y in binary32.

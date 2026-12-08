@@ -1,0 +1,148 @@
+package probe
+
+import (
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// declared is Mix's storage in declaration order: the row's id and retired flag, its fields, its stored functions, then present_bits.
+var declared = []string{
+	"id", "retired", "on", "n", "maybeOn", "small", "maybeN", "mid", "maybeSmall", "wide", "maybeWide", "f", "g", "maybeG",
+	"s", "maybeS", "d", "maybeD", "tone", "maybeTone", "code", "maybeCode", "list", "maybeList", "dict", "inner", "maybeInner",
+	"shape", "maybeShape", "peer", "maybePeer", "group", "maybeGroup", "half", "large", "byTone", "present_bits",
+}
+
+// slots are Mix's optional slots in declaration order, fields then results, by getter name.
+var slots = []string{
+	"MaybeOn", "MaybeN", "Mid", "MaybeSmall", "MaybeWide", "MaybeG", "MaybeS", "MaybeD", "MaybeInner", "MaybeTone", "MaybeCode",
+	"MaybeList", "MaybeShape", "MaybePeer", "MaybeGroup", "Half",
+}
+
+// present are the optional slots each row holds (the project's mixes).
+var present = map[string][]string{
+	"full": slots,
+	"bare": {"Half"},
+	"some": {"MaybeOn", "Mid", "MaybeWide", "MaybeS", "MaybeTone", "MaybeList", "MaybePeer", "Half"},
+}
+
+// DECISIONS 628: the members are in alignment groups 8, 4, 2, 1, declaration order inside a group, so the record is no larger
+// than its members' sizes rounded once; no presence flag is left, and present_bits holds one bit per slot read as (T, bool).
+func TestLayout(t *testing.T) {
+	typ := reflect.TypeOf(Mix{})
+	var sum uintptr
+	for i := range typ.NumField() {
+		f := typ.Field(i)
+		sum += f.Type.Size()
+		if strings.HasSuffix(f.Name, "_ok") {
+			t.Errorf("%s: a presence flag", f.Name)
+		}
+		if i == 0 {
+			continue
+		}
+		prev := typ.Field(i - 1)
+		if f.Type.Align() > prev.Type.Align() || f.Type.Align() == prev.Type.Align() && rank(t, f.Name) < rank(t, prev.Name) {
+			t.Errorf("%s (align %d) after %s (align %d)", f.Name, f.Type.Align(), prev.Name, prev.Type.Align())
+		}
+	}
+	align := uintptr(typ.Align())
+	if bound := (sum + align - 1) / align * align; typ.Size() > bound {
+		t.Errorf("Mix is %d bytes, its members %d rounded to %d", typ.Size(), sum, bound)
+	}
+	pairs := pairSlots()
+	if n := pairCount(); n != len(pairs) {
+		t.Errorf("%d getters read as (T, bool), %d of them slots %v", n, len(pairs), pairs)
+	}
+	bits, ok := typ.FieldByName("present_bits")
+	if want := reflect.ArrayOf((len(pairs)+7)/8, reflect.TypeOf(uint8(0))); !ok || bits.Type != want {
+		t.Errorf("present_bits is %v, want %v", bits.Type, want)
+	}
+}
+
+// DECISIONS 628: slot k is bit k&7 of present_bits[k>>3], fields then results in declaration order, and each getter reads its own bit.
+func TestPresence(t *testing.T) {
+	pairs := pairSlots()
+	for name, row := range rows(t) {
+		want := make([]uint64, (len(pairs)+7)/8)
+		for k, slot := range pairs {
+			if slices.Contains(present[name], slot) {
+				want[k>>3] |= 1 << (k & 7)
+			}
+		}
+		bits := reflect.ValueOf(row).Elem().FieldByName("present_bits")
+		if !bits.IsValid() {
+			t.Fatalf("%s: no present_bits", name)
+		}
+		got := make([]uint64, bits.Len())
+		for i := range got {
+			got[i] = bits.Index(i).Uint()
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: present_bits %v, want %v", name, got, want)
+		}
+		for _, slot := range pairs {
+			m, _ := getter(slot)
+			ok := reflect.ValueOf(row).MethodByName(m).Call(nil)[1].Bool()
+			if ok != slices.Contains(present[name], slot) {
+				t.Errorf("%s: %s() reports present %v", name, m, ok)
+			}
+		}
+	}
+}
+
+// rank is a member's place in declaration order: a ref's keys rank with its field.
+func rank(t *testing.T, member string) int {
+	base, _, _ := strings.Cut(member, "_")
+	if member == "present_bits" {
+		base = member
+	}
+	i := slices.Index(declared, base)
+	if i < 0 {
+		t.Fatalf("member %s is not declared", member)
+	}
+	return i
+}
+
+// getter is the getter a slot is read through: its own, else its key getter when it has no main one; ok reports one returning (T, bool).
+func getter(slot string) (string, bool) {
+	ptr := reflect.TypeOf(&Mix{})
+	if m, found := ptr.MethodByName(slot); found {
+		return slot, isPair(m.Type)
+	}
+	for _, suffix := range []string{"ID", "IDs"} {
+		if m, found := ptr.MethodByName(slot + suffix); found {
+			return slot + suffix, isPair(m.Type)
+		}
+	}
+	return "", false
+}
+
+// pairSlots are the slots read as (T, bool), in declaration order.
+func pairSlots() []string {
+	var out []string
+	for _, slot := range slots {
+		if _, ok := getter(slot); ok {
+			out = append(out, slot)
+		}
+	}
+	return out
+}
+
+// pairCount counts the getters of Mix returning (T, bool), a key getter beside a main getter counted with it.
+func pairCount() int {
+	ptr, n := reflect.TypeOf(&Mix{}), 0
+	for i := range ptr.NumMethod() {
+		m := ptr.Method(i)
+		base := strings.TrimSuffix(strings.TrimSuffix(m.Name, "IDs"), "ID")
+		if _, main := ptr.MethodByName(base); !isPair(m.Type) || base != m.Name && main {
+			continue
+		}
+		n++
+	}
+	return n
+}
+
+func isPair(m reflect.Type) bool {
+	return m.NumIn() == 1 && m.NumOut() == 2 && m.Out(1).Kind() == reflect.Bool
+}

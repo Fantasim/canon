@@ -22,7 +22,7 @@ func hookView(s ir.GoSlot) ir.GoSlot {
 func viewSlot(s *slot) *slot {
 	v := *s
 	v.GoSlot = hookView(s.GoSlot)
-	v.owned = s.Resolved
+	v.owned, v.bit = s.Resolved, noBit // a hook takes presence as a parameter, never a bit
 	return &v
 }
 

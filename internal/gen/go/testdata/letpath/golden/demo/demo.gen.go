@@ -158,9 +158,9 @@ func (self *N) W() int64 { return self.w }
 
 // R: A top-level row.
 type R struct {
+	w       int64
 	id      RID
 	retired bool
-	w       int64
 }
 
 func (self *R) ID() RID { return self.id }
@@ -173,8 +173,8 @@ func (self *R) W() int64 { return self.w }
 // Q: A row of the table field.
 type Q struct {
 	id      QID
-	retired bool
 	w       int64
+	retired bool
 }
 
 func (self *Q) ID() QID { return self.id }
@@ -210,18 +210,17 @@ func (self *Holder) Bag() *Bag { return self.bag }
 
 // Row: A row holding refs.
 type Row struct {
-	id      RowID
-	retired bool
-	s_id    string
-	o_id    string
-	o_ok    bool
-	l_ids   rt.List[string]
-	n_id    int64
-	t_id    QID
-	u_id    QID
-	u_ok    bool
-	p       *R
-	m       rt.Map[string, string]
+	s_id         string
+	o_id         string
+	l_ids        rt.List[string]
+	n_id         int64
+	t_id         QID
+	u_id         QID
+	p            *R
+	m            rt.Map[string, string]
+	id           RowID
+	retired      bool
+	present_bits [1]uint8
 }
 
 func (self *Row) ID() RowID { return self.id }
@@ -232,7 +231,7 @@ func (self *Row) Retired() bool { return self.retired }
 func (self *Row) SID() string { return self.s_id }
 
 // OID: An optional one.
-func (self *Row) OID() (string, bool) { return self.o_id, self.o_ok }
+func (self *Row) OID() (string, bool) { return self.o_id, self.present_bits[0]&(1<<0) != 0 }
 
 // LIDs: A list of them.
 func (self *Row) LIDs() rt.List[string] { return self.l_ids }
@@ -244,7 +243,7 @@ func (self *Row) NID() int64 { return self.n_id }
 func (self *Row) TID() QID { return self.t_id }
 
 // UID: An optional table row.
-func (self *Row) UID() (QID, bool) { return self.u_id, self.u_ok }
+func (self *Row) UID() (QID, bool) { return self.u_id, self.present_bits[0]&(1<<1) != 0 }
 
 // P: A top-level row.
 func (self *Row) P() *R { return self.p }
@@ -256,11 +255,11 @@ func (self *Row) M() rt.Map[string, string] { return self.m }
 
 // KRow: A keyed list of rows.
 type KRow struct {
-	id   string
-	s_id string
-	o_id string
-	o_ok bool
-	t_id QID
+	id           string
+	s_id         string
+	o_id         string
+	t_id         QID
+	present_bits [1]uint8
 }
 
 // ID: Its key.
@@ -270,7 +269,7 @@ func (self *KRow) ID() string { return self.id }
 func (self *KRow) SID() string { return self.s_id }
 
 // OID: An optional ref.
-func (self *KRow) OID() (string, bool) { return self.o_id, self.o_ok }
+func (self *KRow) OID() (string, bool) { return self.o_id, self.present_bits[0]&(1<<0) != 0 }
 
 // TID: A table row.
 func (self *KRow) TID() QID { return self.t_id }
@@ -326,13 +325,17 @@ func Make_Row(s_id string, o_id string, o_ok bool, l_ids rt.List[string], n_id i
 	self := Row{
 		s_id:  s_id,
 		o_id:  o_id,
-		o_ok:  o_ok,
 		l_ids: l_ids,
 		n_id:  n_id,
 		t_id:  t_id,
 		u_id:  u_id,
-		u_ok:  u_ok,
 		m:     m,
+	}
+	if o_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	if u_ok {
+		self.present_bits[0] |= 1 << 1
 	}
 	self.p = GetTop().Get(p_id)
 	return self
@@ -340,13 +343,16 @@ func Make_Row(s_id string, o_id string, o_ok bool, l_ids rt.List[string], n_id i
 
 // Make_KRow is for generated code.
 func Make_KRow(id string, s_id string, o_id string, o_ok bool, t_id QID) KRow {
-	return KRow{
+	self := KRow{
 		id:   id,
 		s_id: s_id,
 		o_id: o_id,
-		o_ok: o_ok,
 		t_id: t_id,
 	}
+	if o_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	return self
 }
 
 // MakeEntry_R is for generated code.
@@ -523,17 +529,16 @@ func buildDemo() *demoData {
 	d.t2_ids = rt.MakeList([]QID{"y", "x"})
 	d.p1 = d.top.At(1)
 	d.rows.rows[0] = Row{
-		id:    RowIDR1,
-		s_id:  "a",
-		o_id:  "b",
-		o_ok:  true,
-		l_ids: rt.MakeList([]string{"b", "a"}),
-		n_id:  7,
-		t_id:  "x",
-		u_id:  "y",
-		u_ok:  true,
-		p:     d.top.At(0),
-		m:     rt.MakeMap([]string{"k"}, []string{"b"}),
+		id:           RowIDR1,
+		s_id:         "a",
+		o_id:         "b",
+		l_ids:        rt.MakeList([]string{"b", "a"}),
+		n_id:         7,
+		t_id:         "x",
+		u_id:         "y",
+		p:            d.top.At(0),
+		m:            rt.MakeMap([]string{"k"}, []string{"b"}),
+		present_bits: [1]uint8{1<<0 | 1<<1},
 	}
 	d.rows.rows[1] = Row{
 		id:    RowIDR2,
@@ -550,11 +555,11 @@ func buildDemo() *demoData {
 		t_id: "y",
 	}
 	*d.krows.At(1) = KRow{
-		id:   "k2",
-		s_id: "a",
-		o_id: "a",
-		o_ok: true,
-		t_id: "x",
+		id:           "k2",
+		s_id:         "a",
+		o_id:         "a",
+		t_id:         "x",
+		present_bits: [1]uint8{1 << 0},
 	}
 	d.depth = rt.MakeMap([]string{"a", "b"}, []int64{10, 20})
 	d.depthRows = rt.MakeMap([]QID{"x", "y"}, []int64{30, 40})

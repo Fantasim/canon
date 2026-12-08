@@ -142,18 +142,18 @@ type MarkerID string
 
 // Zone: A zone.
 type Zone struct {
-	id      ZoneID
-	retired bool
 	levels  *core.LevelRange
 	bands   rt.List[*core.LevelRange]
 	named   rt.Map[string, *core.LevelRange]
 	reward  *core.Reward
-	kind    core.Kind
 	param   *core.Param
 	markers rt.KeyedList[MarkerID, MarkerRow]
 	region  *core.Region
 	coins   *core.RewardCoins
 	best    *core.LevelRange
+	id      ZoneID
+	retired bool
+	kind    core.Kind
 }
 
 func (self *Zone) ID() ZoneID { return self.id }

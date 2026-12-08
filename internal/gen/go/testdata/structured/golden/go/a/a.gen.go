@@ -315,8 +315,8 @@ func (self *ShapeBox) Side() int64 { return self.side }
 
 // Stats: Stats.
 type Stats struct {
-	atk   int16
 	speed float32
+	atk   int16
 }
 
 const (
@@ -391,11 +391,11 @@ func itemShown(stats_atk int64, stats_speed float32, bonus bool, bonus_atk int64
 
 // View: A view.
 type View struct {
-	stats    *Stats
-	bonus    *Stats
-	label    string
-	level    int64
-	level_ok bool
+	stats        *Stats
+	bonus        *Stats
+	label        string
+	level        int64
+	present_bits [1]uint8
 }
 
 // Stats: The stats.
@@ -408,7 +408,7 @@ func (self *View) Bonus() *Stats { return self.bonus }
 func (self *View) Label() string { return self.label }
 
 // Level: A level, maybe.
-func (self *View) Level() (int64, bool) { return self.level, self.level_ok }
+func (self *View) Level() (int64, bool) { return self.level, self.present_bits[0]&(1<<0) != 0 }
 
 // Holder: A holder.
 type Holder struct {
@@ -429,8 +429,8 @@ func holderSum(level int64, i_weight int64, n int64) int64 {
 
 // Tag: A tag, buildable: an enum, a Duration and a sized integer.
 type Tag struct {
-	tone  Tone
 	len_  time.Duration
+	tone  Tone
 	small int8
 }
 
@@ -599,18 +599,17 @@ func rewardItemSideOr(shape ShapeKind, shape_box_side int64, shape_box_sideOk bo
 
 // Bag: A bag.
 type Bag struct {
-	bonus    int64
-	bonus_ok bool
-	ratio    float32
-	ratio_ok bool
-	counts   rt.List[int8]
+	bonus        int64
+	counts       rt.List[int8]
+	ratio        float32
+	present_bits [1]uint8
 }
 
 // Bonus: A bonus, maybe.
-func (self *Bag) Bonus() (int64, bool) { return self.bonus, self.bonus_ok }
+func (self *Bag) Bonus() (int64, bool) { return self.bonus, self.present_bits[0]&(1<<0) != 0 }
 
 // Ratio: A ratio, maybe.
-func (self *Bag) Ratio() (float32, bool) { return self.ratio, self.ratio_ok }
+func (self *Bag) Ratio() (float32, bool) { return self.ratio, self.present_bits[0]&(1<<1) != 0 }
 
 // Counts: Its counts.
 func (self *Bag) Counts() rt.List[int8] { return self.counts }
@@ -619,7 +618,7 @@ func (self *Bag) Counts() rt.List[int8] { return self.counts }
 func (self *Bag) BonusOr(n int64) int64 {
 	var bonus int64
 	var bonusOk bool
-	bonus, bonusOk = self.bonus, self.bonus_ok
+	bonus, bonusOk = self.bonus, self.present_bits[0]&(1<<0) != 0
 	return bagBonusOr(bonus, bonusOk, n)
 }
 
@@ -637,7 +636,7 @@ func bagBonusOr(bonus int64, bonusOk bool, n int64) int64 {
 func (self *Bag) RatioOr(x float64) float64 {
 	var ratio float32
 	var ratioOk bool
-	ratio, ratioOk = self.ratio, self.ratio_ok
+	ratio, ratioOk = self.ratio, self.present_bits[0]&(1<<1) != 0
 	return bagRatioOr(ratio, ratioOk, x)
 }
 
@@ -724,13 +723,16 @@ func Make_Item(stats *Stats, bonus *Stats, weight int64, counts rt.List[int8], h
 
 // Make_View is for generated code.
 func Make_View(stats *Stats, bonus *Stats, label string, level int64, level_ok bool) View {
-	return View{
-		stats:    stats,
-		bonus:    bonus,
-		label:    label,
-		level:    level,
-		level_ok: level_ok,
+	self := View{
+		stats: stats,
+		bonus: bonus,
+		label: label,
+		level: level,
 	}
+	if level_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	return self
 }
 
 // Make_Holder is for generated code.
@@ -827,13 +829,18 @@ func MakeCase_Reward_Item(bonus *Stats, shape *Shape) RewardItem {
 
 // Make_Bag is for generated code.
 func Make_Bag(bonus int64, bonus_ok bool, ratio float32, ratio_ok bool, counts rt.List[int8]) Bag {
-	return Bag{
-		bonus:    bonus,
-		bonus_ok: bonus_ok,
-		ratio:    ratio,
-		ratio_ok: ratio_ok,
-		counts:   counts,
+	self := Bag{
+		bonus:  bonus,
+		ratio:  ratio,
+		counts: counts,
 	}
+	if bonus_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	if ratio_ok {
+		self.present_bits[0] |= 1 << 1
+	}
+	return self
 }
 
 // Power: Reads of a record parameter: nested, optional, a precomputed method, and the same path twice.

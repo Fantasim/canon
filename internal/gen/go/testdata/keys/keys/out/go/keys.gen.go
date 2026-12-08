@@ -132,9 +132,9 @@ func (self PostID) Retired() bool {
 
 // Status: A status.
 type Status struct {
+	label   string
 	id      StatusID
 	retired bool
-	label   string
 }
 
 func (self *Status) ID() StatusID { return self.id }
@@ -145,15 +145,14 @@ func (self *Status) Label() string { return self.label }
 
 // Post: A post.
 type Post struct {
-	id          PostID
-	retired     bool
-	status_id   StatusID
-	previous_id StatusID
-	previous_ok bool
-	seen_ids    rt.List[StatusID]
-	planned_ids rt.List[StatusID]
-	planned_ok  bool
-	reply       *Post
+	seen_ids     rt.List[StatusID]
+	planned_ids  rt.List[StatusID]
+	reply        *Post
+	id           PostID
+	retired      bool
+	status_id    StatusID
+	previous_id  StatusID
+	present_bits [1]uint8
 }
 
 func (self *Post) ID() PostID { return self.id }
@@ -163,11 +162,15 @@ func (self *Post) Retired() bool { return self.retired }
 // StatusID: Where the post is.
 func (self *Post) StatusID() StatusID { return self.status_id }
 
-func (self *Post) PreviousID() (StatusID, bool) { return self.previous_id, self.previous_ok }
+func (self *Post) PreviousID() (StatusID, bool) {
+	return self.previous_id, self.present_bits[0]&(1<<0) != 0
+}
 
 func (self *Post) SeenIDs() rt.List[StatusID] { return self.seen_ids }
 
-func (self *Post) PlannedIDs() (rt.List[StatusID], bool) { return self.planned_ids, self.planned_ok }
+func (self *Post) PlannedIDs() (rt.List[StatusID], bool) {
+	return self.planned_ids, self.present_bits[0]&(1<<1) != 0
+}
 
 func (self *Post) Reply() *Post { return self.reply }
 
@@ -190,10 +193,14 @@ func Make_Post(status_id StatusID, previous_id StatusID, previous_ok bool, seen_
 	self := Post{
 		status_id:   status_id,
 		previous_id: previous_id,
-		previous_ok: previous_ok,
 		seen_ids:    seen_ids,
 		planned_ids: planned_ids,
-		planned_ok:  planned_ok,
+	}
+	if previous_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	if planned_ok {
+		self.present_bits[0] |= 1 << 1
 	}
 	if reply_ok {
 		self.reply = GetPosts().Get(reply_id)
@@ -257,19 +264,19 @@ func buildKeys() *keysData {
 	d := &keysData{}
 	d.posts.rows = make([]Post, 2)
 	d.posts.rows[0] = Post{
-		id:          PostIDHello,
-		status_id:   StatusIDOpen,
-		seen_ids:    rt.MakeList([]StatusID{StatusIDOpen, StatusIDClosed}),
-		planned_ids: rt.MakeList([]StatusID{StatusIDClosed}),
-		planned_ok:  true,
+		id:           PostIDHello,
+		status_id:    StatusIDOpen,
+		seen_ids:     rt.MakeList([]StatusID{StatusIDOpen, StatusIDClosed}),
+		planned_ids:  rt.MakeList([]StatusID{StatusIDClosed}),
+		present_bits: [1]uint8{1 << 1},
 	}
 	d.posts.rows[1] = Post{
-		id:          PostIDBye,
-		status_id:   StatusIDClosed,
-		previous_id: StatusIDOpen,
-		previous_ok: true,
-		seen_ids:    rt.List[StatusID]{},
-		reply:       d.posts.At(0),
+		id:           PostIDBye,
+		status_id:    StatusIDClosed,
+		previous_id:  StatusIDOpen,
+		seen_ids:     rt.List[StatusID]{},
+		reply:        d.posts.At(0),
+		present_bits: [1]uint8{1 << 0},
 	}
 	d.first_id = StatusIDOpen
 	return d

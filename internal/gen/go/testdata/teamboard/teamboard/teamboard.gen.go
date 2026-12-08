@@ -636,11 +636,11 @@ func (self AreaID) Retired() bool {
 
 // Intent: What kind of post this is; `minRole` gates who may post it.
 type Intent struct {
+	label   string
 	id      IntentID
 	retired bool
 	tone    ui.Tone
 	icon    ui.Icon
-	label   string
 	minRole roles.Role
 }
 
@@ -662,16 +662,15 @@ func (self *Intent) MinRole() roles.Role { return self.minRole }
 
 // Flag: One of the reporter's booleans.
 type Flag struct {
-	id             FlagID
-	retired        bool
-	tone           ui.Tone
-	icon           ui.Icon
-	label          string
-	hint           string
-	hint_ok        bool
-	setBy          Actor
-	viewMinRole    roles.Role
-	viewMinRole_ok bool
+	label        string
+	hint         string
+	id           FlagID
+	retired      bool
+	tone         ui.Tone
+	icon         ui.Icon
+	setBy        Actor
+	viewMinRole  roles.Role
+	present_bits [1]uint8
 }
 
 func (self *Flag) ID() FlagID { return self.id }
@@ -688,27 +687,29 @@ func (self *Flag) Icon() ui.Icon { return self.icon }
 func (self *Flag) Label() string { return self.label }
 
 // Hint: Shown under the label.
-func (self *Flag) Hint() (string, bool) { return self.hint, self.hint_ok }
+func (self *Flag) Hint() (string, bool) { return self.hint, self.present_bits[0]&(1<<0) != 0 }
 
 // SetBy: Who may set the flag.
 func (self *Flag) SetBy() Actor { return self.setBy }
 
 // ViewMinRole: Who may see that the flag was set; `none` means whoever can see the post.
-func (self *Flag) ViewMinRole() (roles.Role, bool) { return self.viewMinRole, self.viewMinRole_ok }
+func (self *Flag) ViewMinRole() (roles.Role, bool) {
+	return self.viewMinRole, self.present_bits[0]&(1<<1) != 0
+}
 
 // Status: One point of the post lifecycle.
 type Status struct {
-	id       StatusID
-	retired  bool
-	tone     ui.Tone
-	label    string
-	terminal bool
-	next     rt.List[*Status]
-	next_ids rt.List[StatusID]
-	requires rt.List[PostField]
-	optional rt.List[PostField]
-	by       Actor
-	by_ok    bool
+	label        string
+	next         rt.List[*Status]
+	next_ids     rt.List[StatusID]
+	requires     rt.List[PostField]
+	optional     rt.List[PostField]
+	id           StatusID
+	retired      bool
+	tone         ui.Tone
+	terminal     bool
+	by           Actor
+	present_bits [1]uint8
 }
 
 func (self *Status) ID() StatusID { return self.id }
@@ -736,14 +737,14 @@ func (self *Status) Requires() rt.List[PostField] { return self.requires }
 func (self *Status) Optional() rt.List[PostField] { return self.optional }
 
 // By: Who, besides a triager, may make the transition into this status.
-func (self *Status) By() (Actor, bool) { return self.by, self.by_ok }
+func (self *Status) By() (Actor, bool) { return self.by, self.present_bits[0]&(1<<0) != 0 }
 
 // Severity: Set by a triager only. The reporter's single signal is the `blocking` flag.
 type Severity struct {
+	label    string
 	id       SeverityID
 	retired  bool
 	tone     ui.Tone
-	label    string
 	default_ bool
 }
 
@@ -762,9 +763,9 @@ func (self *Severity) Default() bool { return self.default_ }
 
 // AreaGroup: A header the area picker and the move-to-area menu group areas under.
 type AreaGroup struct {
+	label   string
 	id      AreaGroupID
 	retired bool
-	label   string
 }
 
 func (self *AreaGroup) ID() AreaGroupID { return self.id }
@@ -776,17 +777,17 @@ func (self *AreaGroup) Label() string { return self.label }
 
 // Area: Where the reporter stood, never which component is at fault.
 type Area struct {
-	id           AreaID
-	retired      bool
 	group        *AreaGroup
-	tone         ui.Tone
-	icon         ui.Icon
 	label        string
 	hint         string
-	hint_ok      bool
-	minRole      roles.Role
 	routesTo     rt.List[*Area]
 	routesTo_ids rt.List[AreaID]
+	id           AreaID
+	retired      bool
+	tone         ui.Tone
+	icon         ui.Icon
+	minRole      roles.Role
+	present_bits [1]uint8
 }
 
 func (self *Area) ID() AreaID { return self.id }
@@ -808,7 +809,7 @@ func (self *Area) Icon() ui.Icon { return self.icon }
 func (self *Area) Label() string { return self.label }
 
 // Hint: Shown under the label.
-func (self *Area) Hint() (string, bool) { return self.hint, self.hint_ok }
+func (self *Area) Hint() (string, bool) { return self.hint, self.present_bits[0]&(1<<0) != 0 }
 
 // MinRole: Gates posting AND viewing.
 func (self *Area) MinRole() roles.Role { return self.minRole }
@@ -820,12 +821,12 @@ func (self *Area) RoutesToIDs() rt.List[AreaID] { return self.routesTo_ids }
 
 // Column: One fixed column of the deck: a named set of statuses.
 type Column struct {
-	id             ColumnID
-	retired        bool
 	label          string
-	icon           ui.Icon
 	statuses       rt.List[*Status]
 	statuses_ids   rt.List[StatusID]
+	id             ColumnID
+	retired        bool
+	icon           ui.Icon
 	assigneeFilter bool
 	hideable       bool
 }
@@ -892,16 +893,21 @@ func Make_Intent(tone ui.Tone, icon ui.Icon, label string, minRole roles.Role) I
 
 // Make_Flag is for generated code.
 func Make_Flag(tone ui.Tone, icon ui.Icon, label string, hint string, hint_ok bool, setBy Actor, viewMinRole roles.Role, viewMinRole_ok bool) Flag {
-	return Flag{
-		tone:           tone,
-		icon:           icon,
-		label:          label,
-		hint:           hint,
-		hint_ok:        hint_ok,
-		setBy:          setBy,
-		viewMinRole:    viewMinRole,
-		viewMinRole_ok: viewMinRole_ok,
+	self := Flag{
+		tone:        tone,
+		icon:        icon,
+		label:       label,
+		hint:        hint,
+		setBy:       setBy,
+		viewMinRole: viewMinRole,
 	}
+	if hint_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	if viewMinRole_ok {
+		self.present_bits[0] |= 1 << 1
+	}
+	return self
 }
 
 // Make_Status is for generated code.
@@ -914,7 +920,6 @@ func Make_Status(tone ui.Tone, label string, terminal bool, next_ids rt.List[Sta
 		requires: requires,
 		optional: optional,
 		by:       by,
-		by_ok:    by_ok,
 	}
 	{
 		entries := make([]*Status, next_ids.Len())
@@ -922,6 +927,9 @@ func Make_Status(tone ui.Tone, label string, terminal bool, next_ids rt.List[Sta
 			entries[i] = GetStatuses().Get(next_ids.At(i))
 		}
 		self.next = rt.MakeList(entries)
+	}
+	if by_ok {
+		self.present_bits[0] |= 1 << 0
 	}
 	return self
 }
@@ -949,11 +957,13 @@ func Make_Area(group_id AreaGroupID, tone ui.Tone, icon ui.Icon, label string, h
 		icon:         icon,
 		label:        label,
 		hint:         hint,
-		hint_ok:      hint_ok,
 		minRole:      minRole,
 		routesTo_ids: routesTo_ids,
 	}
 	self.group = GetAreaGroups().Get(group_id)
+	if hint_ok {
+		self.present_bits[0] |= 1 << 0
+	}
 	{
 		entries := make([]*Area, routesTo_ids.Len())
 		for i := range entries {
@@ -1328,15 +1338,14 @@ func buildTeamboard() *teamboardData {
 		setBy: ActorReporter,
 	}
 	d.flags.rows[1] = Flag{
-		id:             FlagIDSensitive,
-		tone:           ui.ToneWarning,
-		icon:           ui.IconLock,
-		label:          "Only the dev team should see",
-		hint:           "Exploits, dupes, security problems.",
-		hint_ok:        true,
-		setBy:          ActorReporter,
-		viewMinRole:    roles.RoleMaintainer,
-		viewMinRole_ok: true,
+		id:           FlagIDSensitive,
+		tone:         ui.ToneWarning,
+		icon:         ui.IconLock,
+		label:        "Only the dev team should see",
+		hint:         "Exploits, dupes, security problems.",
+		setBy:        ActorReporter,
+		viewMinRole:  roles.RoleMaintainer,
+		present_bits: [1]uint8{1<<0 | 1<<1},
 	}
 	d.statuses.rows[0] = Status{
 		id:       StatusIDOpen,
@@ -1369,16 +1378,16 @@ func buildTeamboard() *teamboardData {
 		optional: rt.MakeList([]PostField{PostFieldFixedIn}),
 	}
 	d.statuses.rows[3] = Status{
-		id:       StatusIDVerified,
-		tone:     ui.ToneSuccess,
-		label:    "Verified",
-		terminal: true,
-		next:     rt.MakeList([]*Status{d.statuses.At(0)}),
-		next_ids: rt.MakeList([]StatusID{StatusIDOpen}),
-		requires: rt.List[PostField]{},
-		optional: rt.List[PostField]{},
-		by:       ActorReporterOrTriager,
-		by_ok:    true,
+		id:           StatusIDVerified,
+		tone:         ui.ToneSuccess,
+		label:        "Verified",
+		terminal:     true,
+		next:         rt.MakeList([]*Status{d.statuses.At(0)}),
+		next_ids:     rt.MakeList([]StatusID{StatusIDOpen}),
+		requires:     rt.List[PostField]{},
+		optional:     rt.List[PostField]{},
+		by:           ActorReporterOrTriager,
+		present_bits: [1]uint8{1 << 0},
 	}
 	d.statuses.rows[4] = Status{
 		id:       StatusIDWontDo,
@@ -1479,10 +1488,10 @@ func buildTeamboard() *teamboardData {
 		icon:         ui.IconGamepad,
 		label:        "Game",
 		hint:         "Anything you saw while playing.",
-		hint_ok:      true,
 		minRole:      roles.RoleGmJunior,
 		routesTo:     rt.MakeList([]*Area{d.areas.At(4), d.areas.At(5), d.areas.At(6), d.areas.At(1)}),
 		routesTo_ids: rt.MakeList([]AreaID{AreaIDGameServer, AreaIDClient, AreaIDResource, AreaIDBalance}),
+		present_bits: [1]uint8{1 << 0},
 	}
 	d.areas.rows[1] = Area{
 		id:           AreaIDBalance,
@@ -1491,10 +1500,10 @@ func buildTeamboard() *teamboardData {
 		icon:         ui.IconScale,
 		label:        "Balance",
 		hint:         "Nothing is broken, the numbers feel wrong.",
-		hint_ok:      true,
 		minRole:      roles.RoleGmJunior,
 		routesTo:     rt.List[*Area]{},
 		routesTo_ids: rt.List[AreaID]{},
+		present_bits: [1]uint8{1 << 0},
 	}
 	d.areas.rows[2] = Area{
 		id:           AreaIDWebsite,
@@ -1503,10 +1512,10 @@ func buildTeamboard() *teamboardData {
 		icon:         ui.IconGlobe,
 		label:        "Website",
 		hint:         "The site, accounts, rankings, donations and payments.",
-		hint_ok:      true,
 		minRole:      roles.RoleGmJunior,
 		routesTo:     rt.List[*Area]{},
 		routesTo_ids: rt.List[AreaID]{},
+		present_bits: [1]uint8{1 << 0},
 	}
 	d.areas.rows[3] = Area{
 		id:           AreaIDResourceStudio,
@@ -1585,10 +1594,10 @@ func buildTeamboard() *teamboardData {
 		icon:         ui.IconColumns,
 		label:        "Team board",
 		hint:         "This board itself: something broken or missing here.",
-		hint_ok:      true,
 		minRole:      roles.RoleGmJunior,
 		routesTo:     rt.List[*Area]{},
 		routesTo_ids: rt.List[AreaID]{},
+		present_bits: [1]uint8{1 << 0},
 	}
 	d.areas.rows[11] = Area{
 		id:           AreaIDInternal,

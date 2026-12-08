@@ -457,37 +457,23 @@ func (self *RewardGold) Amount() uint64 { return self.amount }
 // Prices are in gold.
 type Item struct {
 	id          ItemID
-	retired     bool
-	code        uint16
 	label       string
 	price       float64
-	weight      float32
-	tradable    bool
-	tone        Tone
-	element     Element
 	delay       time.Duration
 	note        string
-	note_ok     bool
 	bonus       int64
-	bonus_ok    bool
 	origin      *Point
 	tags        rt.List[string]
 	path        rt.List[*Point]
 	reward      *Reward
 	shelf_id    string
-	shelf_ok    bool
 	legacyMax   int64
-	role        base.Role
-	rank_id     base.RankID
 	odd         string
-	heavy       bool
 	nick        string
-	nick_ok     bool
 	best        *Item
 	best_id     ItemID
 	related     rt.List[*Item]
 	related_ids rt.List[ItemID]
-	related_ok  bool
 	score       [4][2]int64
 	labelIn     [2]struct {
 		v  string
@@ -502,8 +488,18 @@ type Item struct {
 		v  ItemID
 		ok bool
 	}
-	kin     [2]rt.List[*Item]
-	kin_ids [2]rt.List[ItemID]
+	kin          [2]rt.List[*Item]
+	kin_ids      [2]rt.List[ItemID]
+	weight       float32
+	rank_id      base.RankID
+	code         uint16
+	element      Element
+	retired      bool
+	tradable     bool
+	tone         Tone
+	role         base.Role
+	heavy        bool
+	present_bits [1]uint8
 }
 
 func (self *Item) ID() ItemID { return self.id }
@@ -528,9 +524,9 @@ func (self *Item) Element() Element { return self.element }
 func (self *Item) Delay() time.Duration { return self.delay }
 
 // Note: A remark; the empty string is none on the wire.
-func (self *Item) Note() (string, bool) { return self.note, self.note_ok }
+func (self *Item) Note() (string, bool) { return self.note, self.present_bits[0]&(1<<0) != 0 }
 
-func (self *Item) Bonus() (int64, bool) { return self.bonus, self.bonus_ok }
+func (self *Item) Bonus() (int64, bool) { return self.bonus, self.present_bits[0]&(1<<1) != 0 }
 
 func (self *Item) Origin() *Point { return self.origin }
 
@@ -540,7 +536,7 @@ func (self *Item) Path() rt.List[*Point] { return self.path }
 
 func (self *Item) Reward() *Reward { return self.reward }
 
-func (self *Item) ShelfID() (string, bool) { return self.shelf_id, self.shelf_ok }
+func (self *Item) ShelfID() (string, bool) { return self.shelf_id, self.present_bits[0]&(1<<2) != 0 }
 
 func (self *Item) LegacyMax() int64 { return self.legacyMax }
 
@@ -554,16 +550,20 @@ func (self *Item) Odd() string { return self.odd }
 // Heavy: Weighs more than 10.
 func (self *Item) Heavy() bool { return self.heavy }
 
-func (self *Item) Nick() (string, bool) { return self.nick, self.nick_ok }
+func (self *Item) Nick() (string, bool) { return self.nick, self.present_bits[0]&(1<<3) != 0 }
 
 // Best: The item to buy instead.
 func (self *Item) Best() *Item { return self.best }
 
 func (self *Item) BestID() ItemID { return self.best_id }
 
-func (self *Item) Related() (rt.List[*Item], bool) { return self.related, self.related_ok }
+func (self *Item) Related() (rt.List[*Item], bool) {
+	return self.related, self.present_bits[0]&(1<<4) != 0
+}
 
-func (self *Item) RelatedIDs() (rt.List[ItemID], bool) { return self.related_ids, self.related_ok }
+func (self *Item) RelatedIDs() (rt.List[ItemID], bool) {
+	return self.related_ids, self.present_bits[0]&(1<<4) != 0
+}
 
 // Score: A made-up score per tone and loudness.
 func (self *Item) Score(tone Tone, loud bool) int64 {
@@ -611,8 +611,8 @@ func (self *Item) KinIDs(loud bool) rt.List[ItemID] {
 }
 
 type Bonus struct {
-	stat   Tone
 	amount int64
+	stat   Tone
 }
 
 func (self *Bonus) Stat() Tone { return self.stat }
@@ -632,20 +632,20 @@ func (self *Link) ToID() string { return self.to_id }
 func (self *Link) Note() int64 { return self.note }
 
 type Shelf struct {
-	id        string
-	slots     int8
-	items_ids rt.List[ItemID]
-	next      *Shelf
-	next_id   string
-	next_ok   bool
-	delete_   int64
-	i         int64
-	bonuses   rt.List[*Bonus]
-	flags     rt.List[Flag]
-	waits     rt.List[time.Duration]
-	lit       bool
-	depth     int64
-	links     rt.List[*Link]
+	id           string
+	items_ids    rt.List[ItemID]
+	next         *Shelf
+	next_id      string
+	delete_      int64
+	i            int64
+	bonuses      rt.List[*Bonus]
+	flags        rt.List[Flag]
+	waits        rt.List[time.Duration]
+	depth        int64
+	links        rt.List[*Link]
+	slots        int8
+	lit          bool
+	present_bits [1]uint8
 }
 
 func (self *Shelf) ID() string { return self.id }
@@ -657,7 +657,7 @@ func (self *Shelf) ItemsIDs() rt.List[ItemID] { return self.items_ids }
 // Next: The shelf after this one.
 func (self *Shelf) Next() *Shelf { return self.next }
 
-func (self *Shelf) NextID() (string, bool) { return self.next_id, self.next_ok }
+func (self *Shelf) NextID() (string, bool) { return self.next_id, self.present_bits[0]&(1<<0) != 0 }
 
 func (self *Shelf) Delete() int64 { return self.delete_ }
 
@@ -677,20 +677,19 @@ func (self *Shelf) Links() rt.List[*Link] { return self.links }
 
 // Config: The shop's settings.
 type Config struct {
-	motd        string
-	spawn       *Point
-	event       *Reward
-	flags       rt.List[Tone]
-	scale       float64
-	scale_ok    bool
-	tree        *Node
-	featured    *Item
-	featured_id ItemID
-	picks       rt.List[*Item]
-	picks_ids   rt.List[ItemID]
-	alts        rt.List[*Item]
-	alts_ids    rt.List[ItemID]
-	alts_ok     bool
+	motd         string
+	spawn        *Point
+	event        *Reward
+	flags        rt.List[Tone]
+	scale        float64
+	tree         *Node
+	featured     *Item
+	featured_id  ItemID
+	picks        rt.List[*Item]
+	picks_ids    rt.List[ItemID]
+	alts         rt.List[*Item]
+	alts_ids     rt.List[ItemID]
+	present_bits [1]uint8
 }
 
 // Motd: Message of the day.
@@ -702,7 +701,7 @@ func (self *Config) Event() *Reward { return self.event }
 
 func (self *Config) Flags() rt.List[Tone] { return self.flags }
 
-func (self *Config) Scale() (float64, bool) { return self.scale, self.scale_ok }
+func (self *Config) Scale() (float64, bool) { return self.scale, self.present_bits[0]&(1<<0) != 0 }
 
 func (self *Config) Tree() *Node { return self.tree }
 
@@ -715,19 +714,21 @@ func (self *Config) Picks() rt.List[*Item] { return self.picks }
 
 func (self *Config) PicksIDs() rt.List[ItemID] { return self.picks_ids }
 
-func (self *Config) Alts() (rt.List[*Item], bool) { return self.alts, self.alts_ok }
+func (self *Config) Alts() (rt.List[*Item], bool) { return self.alts, self.present_bits[0]&(1<<1) != 0 }
 
-func (self *Config) AltsIDs() (rt.List[ItemID], bool) { return self.alts_ids, self.alts_ok }
+func (self *Config) AltsIDs() (rt.List[ItemID], bool) {
+	return self.alts_ids, self.present_bits[0]&(1<<1) != 0
+}
 
 // Node: A tree: a node holds itself.
 type Node struct {
-	label  string
-	next   *Node
-	kids   rt.List[*Node]
-	hot    *Item
-	hot_id ItemID
-	hot_ok bool
-	badge  *Badge
+	label        string
+	next         *Node
+	kids         rt.List[*Node]
+	hot          *Item
+	hot_id       ItemID
+	badge        *Badge
+	present_bits [1]uint8
 }
 
 func (self *Node) Label() string { return self.label }
@@ -738,7 +739,7 @@ func (self *Node) Kids() rt.List[*Node] { return self.kids }
 
 func (self *Node) Hot() *Item { return self.hot }
 
-func (self *Node) HotID() (ItemID, bool) { return self.hot_id, self.hot_ok }
+func (self *Node) HotID() (ItemID, bool) { return self.hot_id, self.present_bits[0]&(1<<0) != 0 }
 
 func (self *Node) Badge() *Badge { return self.badge }
 
@@ -1351,14 +1352,16 @@ func decodeItem(name, path string, raw json.RawMessage, out *Item) error {
 		if err := jsonRead(name, path, "note", r21, &v22); err != nil {
 			return err
 		}
-		out.note, out.note_ok = v22, true
+		out.note = v22
+		out.present_bits[0] |= 1 << 0
 	}
 	if r23 := jsonMay(obj, "bonus"); r23 != nil {
 		n24, err := jsonInt(name, path, "bonus", r23, -9223372036854775808, 9223372036854775807)
 		if err != nil {
 			return err
 		}
-		out.bonus, out.bonus_ok = n24, true
+		out.bonus = n24
+		out.present_bits[0] |= 1 << 1
 	}
 	if r25 := jsonMay(obj, "origin"); r25 != nil {
 		v26 := &Point{}
@@ -1415,7 +1418,8 @@ func decodeItem(name, path string, raw json.RawMessage, out *Item) error {
 		if err := jsonRead(name, path, "shelf", r41, &v42); err != nil {
 			return err
 		}
-		out.shelf_id, out.shelf_ok = v42, true
+		out.shelf_id = v42
+		out.present_bits[0] |= 1 << 2
 	}
 	if r43, ok44 := obj["legacy"]; ok44 {
 		o45, err := jsonObject(name, path+"legacy.", r43)
@@ -1486,7 +1490,8 @@ func decodeItem(name, path string, raw json.RawMessage, out *Item) error {
 		if err := jsonRead(name, path, "$nick", r60, &v61); err != nil {
 			return err
 		}
-		out.nick, out.nick_ok = v61, true
+		out.nick = v61
+		out.present_bits[0] |= 1 << 3
 	}
 	r62, err := jsonNeed(name, path, obj, "$best")
 	if err != nil {
@@ -1510,7 +1515,8 @@ func decodeItem(name, path string, raw json.RawMessage, out *Item) error {
 			}
 			v66[j67] = v69
 		}
-		out.related_ids, out.related_ok = rt.MakeList(v66), true
+		out.related_ids = rt.MakeList(v66)
+		out.present_bits[0] |= 1 << 4
 	}
 	r70, err := jsonNeed(name, path, obj, "$score")
 	if err != nil {
@@ -1706,7 +1712,8 @@ func decodeShelf(name, path string, raw json.RawMessage, out *Shelf) error {
 		if err := jsonRead(name, path, "next", r11, &v12); err != nil {
 			return err
 		}
-		out.next_id, out.next_ok = v12, true
+		out.next_id = v12
+		out.present_bits[0] |= 1 << 0
 	}
 	r13, err := jsonNeed(name, path, obj, "delete")
 	if err != nil {
@@ -1904,7 +1911,8 @@ func decodeConfig(name, path string, raw json.RawMessage, out *Config) error {
 		if err := jsonRead(name, path, "scale", r14, &v15); err != nil {
 			return err
 		}
-		out.scale, out.scale_ok = v15, true
+		out.scale = v15
+		out.present_bits[0] |= 1 << 0
 	}
 	r16, err := jsonNeed(name, path, obj, "tree")
 	if err != nil {
@@ -1954,7 +1962,8 @@ func decodeConfig(name, path string, raw json.RawMessage, out *Config) error {
 			}
 			v28[j29] = v31
 		}
-		out.alts_ids, out.alts_ok = rt.MakeList(v28), true
+		out.alts_ids = rt.MakeList(v28)
+		out.present_bits[0] |= 1 << 1
 	}
 	return nil
 }
@@ -2005,7 +2014,8 @@ func decodeNode(name, path string, raw json.RawMessage, out *Node) error {
 		if err := jsonRead(name, path, "hot", r11, &v12); err != nil {
 			return err
 		}
-		out.hot_id, out.hot_ok = v12, true
+		out.hot_id = v12
+		out.present_bits[0] |= 1 << 0
 	}
 	if r13 := jsonMay(obj, "badge"); r13 != nil {
 		v14 := &Badge{}
@@ -2074,7 +2084,7 @@ func resolveItem(name, path string, ctx *ShopSnapshot, out *Item) error {
 		return fmt.Errorf("%s: %s$best: no entry %v", name, path, out.best_id)
 	}
 	out.best = e1
-	if out.related_ok {
+	if out.present_bits[0]&(1<<4) != 0 {
 		v3 := make([]*Item, out.related_ids.Len())
 		for j4 := range v3 {
 			e5, ok6 := ctx.items.rows.Find(out.related_ids.At(j4))
@@ -2109,7 +2119,7 @@ func resolveItem(name, path string, ctx *ShopSnapshot, out *Item) error {
 }
 
 func resolveShelf(name, path string, ctx *Shelves, out *Shelf) error {
-	if out.next_ok {
+	if out.present_bits[0]&(1<<0) != 0 {
 		e1, ok2 := ctx.rows.Find(out.next_id)
 		if !ok2 {
 			return fmt.Errorf("%s: %snext: no entry %v", name, path, out.next_id)
@@ -2148,7 +2158,7 @@ func resolveConfig(name, path string, ctx *ShopSnapshot, out *Config) error {
 		v3[j4] = e5
 	}
 	out.picks = rt.MakeList(v3)
-	if out.alts_ok {
+	if out.present_bits[0]&(1<<1) != 0 {
 		v7 := make([]*Item, out.alts_ids.Len())
 		for j8 := range v7 {
 			e9, ok10 := ctx.items.rows.Find(out.alts_ids.At(j8))
@@ -2175,7 +2185,7 @@ func resolveNode(name, path string, ctx *ShopSnapshot, out *Node) error {
 			}
 		}
 	}
-	if out.hot_ok {
+	if out.present_bits[0]&(1<<0) != 0 {
 		e2, ok3 := ctx.items.rows.Find(out.hot_id)
 		if !ok3 {
 			return fmt.Errorf("%s: %shot: no entry %v", name, path, out.hot_id)

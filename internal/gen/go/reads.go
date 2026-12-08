@@ -13,6 +13,7 @@ type hop struct {
 	store, ok string
 	nilable   bool
 	t         ir.TypeRef
+	bit       int // the presence bit that marks it, noBit for a flag or none (CODEGEN.md §6.1)
 }
 
 // storageRead is the argument or arguments of read i of self, taken off its storage: `(x T, xOk bool)` for an optional path (CONFORMANCE.md §2.3).
@@ -53,6 +54,8 @@ func (g *gen) optionalRead(sb *strings.Builder, p *pure, hops []hop, v, ok strin
 	last := hops[len(hops)-1]
 	present := trueLit
 	switch {
+	case last.bit >= 0:
+		present = fmt.Sprintf(presentReadFormat, cur, presentBitsStore, last.bit/bitsPerByte, last.bit%bitsPerByte)
 	case last.ok != "":
 		present = cur + dot + last.ok
 	case last.nilable:
@@ -69,36 +72,32 @@ func (g *gen) hops(b *body, path []string) []hop {
 		g.failf(ErrMalformed, "a read of self without a path in %s", g.at)
 		return nil
 	}
-	fields := b.fields
+	fields, cur := b.fields, b
 	out := make([]hop, 0, len(path))
 	for i, seg := range path {
 		f := ir.FieldNamed(fields, seg)
 		switch {
 		case f != nil:
-			out = append(out, g.fieldHop(f))
+			out = append(out, slotHop(g.names.Slot(f), slotBit(cur, f, nil)))
 		case i == 0 && ir.MethodNamed(b.methods, seg) != nil:
-			s := g.names.MethodSlot(ir.MethodNamed(b.methods, seg))
-			out = append(out, g.slotHop(s))
+			fn := ir.MethodNamed(b.methods, seg)
+			out = append(out, slotHop(g.names.MethodSlot(fn), slotBit(cur, nil, fn)))
 		default:
 			g.failf(ErrMalformed, "a read of %s, which %s does not hold, in %s", strings.Join(path, dot), b.canon, g.at)
 			return nil
 		}
 		if rec, ok := out[i].t.Named.(*ir.Record); ok && out[i].t.Kind == types.Record {
-			fields = rec.Fields
+			fields, cur = rec.Fields, g.bodyOf(rec)
 		} else {
-			fields = nil
+			fields, cur = nil, nil
 		}
 	}
 	return out
 }
 
-func (g *gen) fieldHop(f *ir.Field) hop {
-	return g.slotHop(g.names.Slot(f))
-}
-
-// slotHop reads a slot's main storage; its flag when it has one (CODEGEN.md §4.3).
-func (g *gen) slotHop(s ir.GoSlot) hop {
-	h := hop{store: s.Store, t: s.T, nilable: s.Optional && !s.OK}
+// slotHop reads a slot's main storage; its bit or its flag when it has one (CODEGEN.md §4.3, §6.1).
+func slotHop(s ir.GoSlot, bit int) hop {
+	h := hop{store: s.Store, t: s.T, nilable: s.Optional && !s.OK, bit: bit}
 	if s.OK {
 		h.ok = s.OKStore
 	}

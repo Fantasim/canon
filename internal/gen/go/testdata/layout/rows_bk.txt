@@ -1,0 +1,16 @@
+package probe
+
+import "testing"
+
+// rows are the baked mixes.
+func rows(t *testing.T) map[string]*Mix {
+	out := map[string]*Mix{}
+	for name := range present {
+		row, ok := GetMixes().Find(name)
+		if !ok {
+			t.Fatalf("no mix %s", name)
+		}
+		out[name] = row
+	}
+	return out
+}

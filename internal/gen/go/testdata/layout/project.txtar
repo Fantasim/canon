@@ -1,0 +1,411 @@
+DECISIONS 628: a Go record keeps each optional field or precomputed result read as (T, bool) in one bit of present_bits, fields then results in declaration order, and its members in alignment groups 8, 4, 2, 1, declaration order inside a group, in every mode. Package bk is a baked emit, dt a data emit and ty a types emit of the same record Mix, ty without its stored functions.
+-- project.canon --
+project layout {
+  canon: "0.2"
+  roots {
+    gen: "gen"
+  }
+  go_module {
+    gen: "example.com/gen"
+  }
+}
+-- bk/bk.canon --
+/// The layout fixture, bk.
+package bk
+
+/// A sound.
+enum Tone { soft, loud, mid }
+
+/// A code, two bytes wide.
+enum Code @codes(UInt16) { A = 300, B = 301 }
+
+/// A shape.
+variant Shape {
+  /// A point.
+  dot
+  /// A box.
+  box {
+    /// Its side.
+    side: Int
+    /// A label, maybe.
+    label: String?
+  }
+}
+
+/// A part.
+record Inner {
+  /// A number.
+  n: Int
+}
+
+/// A peer.
+record Peer {
+  /// A number.
+  n: Int
+}
+
+/// Every field kind, required and optional, declared out of alignment order.
+record Mix {
+  /// A flag.
+  on: Bool
+  /// A number.
+  n: Int
+  /// A flag, maybe.
+  maybeOn: Bool?
+  /// A byte.
+  small: UInt8
+  /// A number, maybe.
+  maybeN: Int?
+  /// A short, maybe.
+  mid: Int16?
+  /// A byte, maybe.
+  maybeSmall: UInt8?
+  /// A word.
+  wide: Int32
+  /// A word, maybe.
+  maybeWide: UInt32?
+  /// A float.
+  f: Float
+  /// A binary32.
+  g: Float32
+  /// A binary32, maybe.
+  maybeG: Float32?
+  /// A text.
+  s: String
+  /// A text, maybe.
+  maybeS: String?
+  /// A span.
+  d: Duration
+  /// A span, maybe.
+  maybeD: Duration?
+  /// A tone.
+  tone: Tone
+  /// A tone, maybe.
+  maybeTone: Tone?
+  /// A code.
+  code: Code
+  /// A code, maybe.
+  maybeCode: Code?
+  /// Numbers.
+  list: [Int]
+  /// Numbers, maybe.
+  maybeList: [Int]?
+  /// A map.
+  dict: {String: Int}
+  /// A part.
+  inner: Inner
+  /// A part, maybe.
+  maybeInner: Inner?
+  /// A shape.
+  shape: Shape
+  /// A shape, maybe.
+  maybeShape: Shape?
+  /// A peer.
+  peer: ref peers
+  /// A peer, maybe.
+  maybePeer: ref peers?
+  /// Peers.
+  group: [ref peers]
+  /// Peers, maybe.
+  maybeGroup: [ref peers]?
+
+  /// Half the number, when even.
+  export fn half(self) -> Int? { return if n % 2 == 0 { n / 2 } else { none } }
+  /// Whether the number is large.
+  export fn large(self) -> Bool { return n > 10 }
+  /// The number by tone.
+  export fn byTone(self, t: Tone) -> Int { return n }
+}
+
+/// The peers.
+let peers: table Peer = {
+  p { n: 1 }
+  q { n: 2 }
+}
+
+/// The mixes: every optional present, none, then some.
+let mixes: table Mix = {
+  full {
+    on: true, n: 4, maybeOn: false, small: 7, maybeN: 5, mid: -3, maybeSmall: 9, wide: 70000, maybeWide: 80000
+    f: 1.5, g: 2.5, maybeG: 3.5, s: "s", maybeS: "t", d: 2s, maybeD: 3s, tone: loud, maybeTone: mid
+    code: B, maybeCode: A, list: [1, 2], maybeList: [3], dict: {"k": 1}, inner: Inner { n: 1 }
+    maybeInner: Inner { n: 2 }, shape: Shape.dot, maybeShape: Shape.box { side: 2, label: "b" }
+    peer: p, maybePeer: q, group: [p, q], maybeGroup: [q]
+  }
+  bare {
+    on: false, n: 4, small: 1, wide: 2, f: 0.5, g: 0.25, s: "", d: 1s, tone: soft, code: A, list: [], dict: {}
+    inner: Inner { n: 0 }, shape: Shape.box { side: 1 }, peer: q, group: []
+  }
+  some {
+    on: true, n: 6, maybeOn: true, small: 2, mid: 5, wide: 3, maybeWide: 4, f: 1.0, g: 1.0, s: "x", maybeS: "y"
+    d: 1s, tone: mid, maybeTone: soft, code: B, list: [], maybeList: [], dict: {}, inner: Inner { n: 1 }
+    shape: Shape.dot, peer: p, maybePeer: p, group: [p]
+  }
+}
+
+emit go { out: "@gen/bk", package: "bk" }
+-- dt/dt.canon --
+/// The layout fixture, dt.
+package dt
+
+/// A sound.
+enum Tone { soft, loud, mid }
+
+/// A code, two bytes wide.
+enum Code @codes(UInt16) { A = 300, B = 301 }
+
+/// A shape.
+variant Shape {
+  /// A point.
+  dot
+  /// A box.
+  box {
+    /// Its side.
+    side: Int
+    /// A label, maybe.
+    label: String?
+  }
+}
+
+/// A part.
+record Inner {
+  /// A number.
+  n: Int
+}
+
+/// A peer.
+record Peer {
+  /// A number.
+  n: Int
+}
+
+/// Every field kind, required and optional, declared out of alignment order.
+record Mix {
+  /// A flag.
+  on: Bool
+  /// A number.
+  n: Int
+  /// A flag, maybe.
+  maybeOn: Bool?
+  /// A byte.
+  small: UInt8
+  /// A number, maybe.
+  maybeN: Int?
+  /// A short, maybe.
+  mid: Int16?
+  /// A byte, maybe.
+  maybeSmall: UInt8?
+  /// A word.
+  wide: Int32
+  /// A word, maybe.
+  maybeWide: UInt32?
+  /// A float.
+  f: Float
+  /// A binary32.
+  g: Float32
+  /// A binary32, maybe.
+  maybeG: Float32?
+  /// A text.
+  s: String
+  /// A text, maybe.
+  maybeS: String?
+  /// A span.
+  d: Duration
+  /// A span, maybe.
+  maybeD: Duration?
+  /// A tone.
+  tone: Tone
+  /// A tone, maybe.
+  maybeTone: Tone?
+  /// A code.
+  code: Code
+  /// A code, maybe.
+  maybeCode: Code?
+  /// Numbers.
+  list: [Int]
+  /// Numbers, maybe.
+  maybeList: [Int]?
+  /// A map.
+  dict: {String: Int}
+  /// A part.
+  inner: Inner
+  /// A part, maybe.
+  maybeInner: Inner?
+  /// A shape.
+  shape: Shape
+  /// A shape, maybe.
+  maybeShape: Shape?
+  /// A peer.
+  peer: ref peers
+  /// A peer, maybe.
+  maybePeer: ref peers?
+  /// Peers.
+  group: [ref peers]
+  /// Peers, maybe.
+  maybeGroup: [ref peers]?
+
+  /// Half the number, when even.
+  export fn half(self) -> Int? { return if n % 2 == 0 { n / 2 } else { none } }
+  /// Whether the number is large.
+  export fn large(self) -> Bool { return n > 10 }
+  /// The number by tone.
+  export fn byTone(self, t: Tone) -> Int { return n }
+}
+
+/// The peers.
+let peers: table Peer = {
+  p { n: 1 }
+  q { n: 2 }
+}
+
+/// The mixes: every optional present, none, then some.
+let mixes: table Mix = {
+  full {
+    on: true, n: 4, maybeOn: false, small: 7, maybeN: 5, mid: -3, maybeSmall: 9, wide: 70000, maybeWide: 80000
+    f: 1.5, g: 2.5, maybeG: 3.5, s: "s", maybeS: "t", d: 2s, maybeD: 3s, tone: loud, maybeTone: mid
+    code: B, maybeCode: A, list: [1, 2], maybeList: [3], dict: {"k": 1}, inner: Inner { n: 1 }
+    maybeInner: Inner { n: 2 }, shape: Shape.dot, maybeShape: Shape.box { side: 2, label: "b" }
+    peer: p, maybePeer: q, group: [p, q], maybeGroup: [q]
+  }
+  bare {
+    on: false, n: 4, small: 1, wide: 2, f: 0.5, g: 0.25, s: "", d: 1s, tone: soft, code: A, list: [], dict: {}
+    inner: Inner { n: 0 }, shape: Shape.box { side: 1 }, peer: q, group: []
+  }
+  some {
+    on: true, n: 6, maybeOn: true, small: 2, mid: 5, wide: 3, maybeWide: 4, f: 1.0, g: 1.0, s: "x", maybeS: "y"
+    d: 1s, tone: mid, maybeTone: soft, code: B, list: [], maybeList: [], dict: {}, inner: Inner { n: 1 }
+    shape: Shape.dot, peer: p, maybePeer: p, group: [p]
+  }
+}
+
+emit json { out: "@gen/json" }
+emit bin { out: "@gen/json" }
+emit go { out: "@gen/dt", package: "dt", mode: data }
+-- ty/ty.canon --
+/// The layout fixture, ty: no stored function, which types mode has no data for.
+package ty
+
+/// A sound.
+enum Tone { soft, loud, mid }
+
+/// A code, two bytes wide.
+enum Code @codes(UInt16) { A = 300, B = 301 }
+
+/// A shape.
+variant Shape {
+  /// A point.
+  dot
+  /// A box.
+  box {
+    /// Its side.
+    side: Int
+    /// A label, maybe.
+    label: String?
+  }
+}
+
+/// A part.
+record Inner {
+  /// A number.
+  n: Int
+}
+
+/// A peer.
+record Peer {
+  /// A number.
+  n: Int
+}
+
+/// Every field kind, required and optional, declared out of alignment order.
+record Mix {
+  /// A flag.
+  on: Bool
+  /// A number.
+  n: Int
+  /// A flag, maybe.
+  maybeOn: Bool?
+  /// A byte.
+  small: UInt8
+  /// A number, maybe.
+  maybeN: Int?
+  /// A short, maybe.
+  mid: Int16?
+  /// A byte, maybe.
+  maybeSmall: UInt8?
+  /// A word.
+  wide: Int32
+  /// A word, maybe.
+  maybeWide: UInt32?
+  /// A float.
+  f: Float
+  /// A binary32.
+  g: Float32
+  /// A binary32, maybe.
+  maybeG: Float32?
+  /// A text.
+  s: String
+  /// A text, maybe.
+  maybeS: String?
+  /// A span.
+  d: Duration
+  /// A span, maybe.
+  maybeD: Duration?
+  /// A tone.
+  tone: Tone
+  /// A tone, maybe.
+  maybeTone: Tone?
+  /// A code.
+  code: Code
+  /// A code, maybe.
+  maybeCode: Code?
+  /// Numbers.
+  list: [Int]
+  /// Numbers, maybe.
+  maybeList: [Int]?
+  /// A map.
+  dict: {String: Int}
+  /// A part.
+  inner: Inner
+  /// A part, maybe.
+  maybeInner: Inner?
+  /// A shape.
+  shape: Shape
+  /// A shape, maybe.
+  maybeShape: Shape?
+  /// A peer.
+  peer: ref peers
+  /// A peer, maybe.
+  maybePeer: ref peers?
+  /// Peers.
+  group: [ref peers]
+  /// Peers, maybe.
+  maybeGroup: [ref peers]?
+}
+
+/// The peers.
+let peers: table Peer = {
+  p { n: 1 }
+  q { n: 2 }
+}
+
+/// The mixes: every optional present, none, then some.
+let mixes: table Mix = {
+  full {
+    on: true, n: 4, maybeOn: false, small: 7, maybeN: 5, mid: -3, maybeSmall: 9, wide: 70000, maybeWide: 80000
+    f: 1.5, g: 2.5, maybeG: 3.5, s: "s", maybeS: "t", d: 2s, maybeD: 3s, tone: loud, maybeTone: mid
+    code: B, maybeCode: A, list: [1, 2], maybeList: [3], dict: {"k": 1}, inner: Inner { n: 1 }
+    maybeInner: Inner { n: 2 }, shape: Shape.dot, maybeShape: Shape.box { side: 2, label: "b" }
+    peer: p, maybePeer: q, group: [p, q], maybeGroup: [q]
+  }
+  bare {
+    on: false, n: 4, small: 1, wide: 2, f: 0.5, g: 0.25, s: "", d: 1s, tone: soft, code: A, list: [], dict: {}
+    inner: Inner { n: 0 }, shape: Shape.box { side: 1 }, peer: q, group: []
+  }
+  some {
+    on: true, n: 6, maybeOn: true, small: 2, mid: 5, wide: 3, maybeWide: 4, f: 1.0, g: 1.0, s: "x", maybeS: "y"
+    d: 1s, tone: mid, maybeTone: soft, code: B, list: [], maybeList: [], dict: {}, inner: Inner { n: 1 }
+    shape: Shape.dot, peer: p, maybePeer: p, group: [p]
+  }
+}
+
+emit go { out: "@gen/ty", package: "ty", mode: types }

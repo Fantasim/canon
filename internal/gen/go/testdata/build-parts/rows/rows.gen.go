@@ -161,10 +161,10 @@ func (self ItemID) Retired() bool {
 }
 
 type Item struct {
-	id      ItemID
-	retired bool
 	label   string
 	n       int64
+	id      ItemID
+	retired bool
 	tone    Tone
 }
 

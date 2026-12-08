@@ -265,14 +265,14 @@ func (self *Note) Weight() int64 { return self.weight }
 
 // Rate: A rate row.
 type Rate struct {
-	id       RateID
-	retired  bool
-	bonus    int64
-	scale    *Scale
-	note     *Note
-	level    int64
-	level_ok bool
-	tier     Tier
+	bonus        int64
+	scale        *Scale
+	note         *Note
+	level        int64
+	id           RateID
+	retired      bool
+	tier         Tier
+	present_bits [1]uint8
 }
 
 const (
@@ -296,7 +296,7 @@ func (self *Rate) Scale() *Scale { return self.scale }
 func (self *Rate) Note() *Note { return self.note }
 
 // Level: Its level, if any.
-func (self *Rate) Level() (int64, bool) { return self.level, self.level_ok }
+func (self *Rate) Level() (int64, bool) { return self.level, self.present_bits[0]&(1<<0) != 0 }
 
 // Tier: Its tier.
 func (self *Rate) Tier() Tier { return self.tier }
@@ -315,8 +315,8 @@ func (self *Level) Exp() int64 { return self.exp }
 
 // Small: A small row.
 type Small struct {
-	n   int8
 	exp int64
+	n   int8
 }
 
 // N: Its key.
@@ -359,21 +359,20 @@ func (self *Pick) LevelID() (int64, bool) {
 
 // Far: A record holding refs into another package, whose go emit keeps their keys.
 type Far struct {
-	fr_id other.RowID
-	fo_id other.RowID
-	fo_ok bool
-	fl_id int64
-	fl_ok bool
+	fl_id        int64
+	fr_id        other.RowID
+	fo_id        other.RowID
+	present_bits [1]uint8
 }
 
 // FrID: A row.
 func (self *Far) FrID() other.RowID { return self.fr_id }
 
 // FoID: A maybe row.
-func (self *Far) FoID() (other.RowID, bool) { return self.fo_id, self.fo_ok }
+func (self *Far) FoID() (other.RowID, bool) { return self.fo_id, self.present_bits[0]&(1<<0) != 0 }
 
 // FlID: A maybe level.
-func (self *Far) FlID() (int64, bool) { return self.fl_id, self.fl_ok }
+func (self *Far) FlID() (int64, bool) { return self.fl_id, self.present_bits[0]&(1<<1) != 0 }
 
 // Make_Scale is for generated code.
 func Make_Scale(factor float64, narrow float32) Scale {
@@ -392,14 +391,17 @@ func Make_Note(weight int64) Note {
 
 // Make_Rate is for generated code.
 func Make_Rate(bonus int64, scale *Scale, note *Note, level int64, level_ok bool, tier Tier) Rate {
-	return Rate{
-		bonus:    bonus,
-		scale:    scale,
-		note:     note,
-		level:    level,
-		level_ok: level_ok,
-		tier:     tier,
+	self := Rate{
+		bonus: bonus,
+		scale: scale,
+		note:  note,
+		level: level,
+		tier:  tier,
 	}
+	if level_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	return self
 }
 
 // Make_Level is for generated code.
@@ -433,13 +435,18 @@ func Make_Pick(rate_id RateID, maybe_id RateID, maybe_ok bool, level_id int64, l
 
 // Make_Far is for generated code.
 func Make_Far(fr_id other.RowID, fo_id other.RowID, fo_ok bool, fl_id int64, fl_ok bool) Far {
-	return Far{
+	self := Far{
 		fr_id: fr_id,
 		fo_id: fo_id,
-		fo_ok: fo_ok,
 		fl_id: fl_id,
-		fl_ok: fl_ok,
 	}
+	if fo_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	if fl_ok {
+		self.present_bits[0] |= 1 << 1
+	}
+	return self
 }
 
 // MakeEntry_Rate is for generated code.
@@ -565,9 +572,9 @@ func buildA() *aData {
 		note: &Note{
 			weight: 3,
 		},
-		level:    4,
-		level_ok: true,
-		tier:     TierHigh,
+		level:        4,
+		tier:         TierHigh,
+		present_bits: [1]uint8{1 << 0},
 	}
 	*d.levels.At(0) = Level{
 		level: 1,
@@ -833,14 +840,14 @@ func PickOf(n int64) *Pick {
 
 var farOfTable = [2]*Far{
 	{
-		fr_id: other.RowIDR1,
-		fl_id: 2,
-		fl_ok: true,
+		fr_id:        other.RowIDR1,
+		fl_id:        2,
+		present_bits: [1]uint8{1 << 1},
 	},
 	{
-		fr_id: other.RowIDR2,
-		fo_id: other.RowIDR1,
-		fo_ok: true,
+		fr_id:        other.RowIDR2,
+		fo_id:        other.RowIDR1,
+		present_bits: [1]uint8{1 << 0},
 	},
 }
 

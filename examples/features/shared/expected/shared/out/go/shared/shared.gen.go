@@ -193,12 +193,12 @@ type MarkerID string
 
 // Zone: A zone of the world.
 type Zone struct {
-	id      ZoneID
-	retired bool
 	levels  *core.LevelRange
 	reward  *core.Reward
 	effect  *core.Effect
 	markers rt.KeyedList[MarkerID, MarkerRow]
+	id      ZoneID
+	retired bool
 }
 
 func (self *Zone) ID() ZoneID { return self.id }

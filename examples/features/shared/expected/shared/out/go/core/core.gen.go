@@ -362,9 +362,9 @@ type MarkerID string
 
 // Status: A status a zone can be in.
 type Status struct {
+	label   string
 	id      StatusID
 	retired bool
-	label   string
 }
 
 func (self *Status) ID() StatusID { return self.id }
@@ -443,8 +443,8 @@ func (self *Bonus) AsMood() (Mood, bool) {
 
 // Effect: An effect: its bonus's type follows its aim.
 type Effect struct {
-	aim   Aim
 	bonus *Bonus
+	aim   Aim
 }
 
 // Aim: What it aims at.
@@ -456,8 +456,8 @@ func (self *Effect) Bonus() *Bonus { return self.bonus }
 // Marker: A marker on a map.
 type Marker struct {
 	id      MarkerID
-	retired bool
 	code    string
+	retired bool
 }
 
 func (self *Marker) ID() MarkerID { return self.id }

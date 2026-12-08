@@ -433,11 +433,11 @@ func (self *UpgradeStep) Other() int64 { return self.other }
 type Instance struct {
 	attackLow  int64
 	attackHigh int64
-	slot       Slot
 	upgrade    int64
-	rarity     Rarity
 	ascension  int64
 	flags      int64
+	slot       Slot
+	rarity     Rarity
 }
 
 const (
@@ -486,10 +486,10 @@ func (self *Instance) Flags() int64 { return self.flags }
 
 // Tier: A gear tier, kept apart from the rest: the stored code never changes, the key is the name.
 type Tier struct {
+	title   string
 	id      TierID
 	retired bool
 	code    uint8
-	title   string
 }
 
 func (self *Tier) ID() TierID { return self.id }

@@ -157,9 +157,9 @@ func (self ItemID) Retired() bool {
 }
 
 type Item struct {
+	status  string
 	id      ItemID
 	retired bool
-	status  string
 }
 
 func (self *Item) ID() ItemID { return self.id }

@@ -107,9 +107,9 @@ func (self *Tone) UnmarshalText(text []byte) error {
 type Wide struct {
 	f00 int64
 	f01 string
-	f02 bool
 	f03 float64
 	f04 time.Duration
+	f02 bool
 }
 
 func (self *Wide) F00() int64 { return self.f00 }

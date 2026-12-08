@@ -1764,14 +1764,12 @@ func ParseMemberBranch(name string) (MemberBranch, bool) {
 // Column: One column of an event table, in wire order.
 type Column struct {
 	name         string
+	since        int64
+	retiredIn    int64
 	sql          SqlType
 	kind         FieldKind
 	values       Vocabulary
-	values_ok    bool
-	since        int64
-	since_ok     bool
-	retiredIn    int64
-	retiredIn_ok bool
+	present_bits [1]uint8
 }
 
 const (
@@ -1791,14 +1789,16 @@ func (self *Column) SQL() SqlType { return self.sql }
 func (self *Column) Kind() FieldKind { return self.kind }
 
 // Values: The telemetry enum an `enum8` column holds.
-func (self *Column) Values() (Vocabulary, bool) { return self.values, self.values_ok }
+func (self *Column) Values() (Vocabulary, bool) { return self.values, self.present_bits[0]&(1<<0) != 0 }
 
 // Since: The version that added the column; none: present from the table's first known version.
-func (self *Column) Since() (int64, bool) { return self.since, self.since_ok }
+func (self *Column) Since() (int64, bool) { return self.since, self.present_bits[0]&(1<<1) != 0 }
 
 // RetiredIn: The version that retired it. A retired column stays in the DDL (after the live ones),
 // is appended as NULL, and leaves the wire.
-func (self *Column) RetiredIn() (int64, bool) { return self.retiredIn, self.retiredIn_ok }
+func (self *Column) RetiredIn() (int64, bool) {
+	return self.retiredIn, self.present_bits[0]&(1<<2) != 0
+}
 
 // ProvenanceColumn: A provenance column the ingester prepends to every table: who sent the row, in which
 // batch, at which version. Never on the wire as a field.
@@ -1828,8 +1828,8 @@ func (self *Rows) AsSome() (*RowsSome, bool) {
 
 // RowsSome: The rows whose `of` column holds one of `kinds`; the table has exactly one such column.
 type RowsSome struct {
-	of    Vocabulary
 	kinds rt.List[*Member]
+	of    Vocabulary
 }
 
 const (
@@ -1846,28 +1846,21 @@ func (self *RowsSome) Kinds() rt.List[*Member] { return self.kinds }
 // Role: One ledger leg a table's rows contribute, or the statement that they move nothing.
 type Role struct {
 	rows            *Rows
-	currency        Currency
-	bucket          Bucket
 	sign            int64
 	token           string
-	leg             Leg
-	leg_ok          bool
 	filter          string
-	filter_ok       bool
 	amount_id       string
-	amount_ok       bool
 	item_id         string
-	item_ok         bool
 	player_id       string
-	player_ok       bool
 	counterparty_id string
-	counterparty_ok bool
-	counted         bool
 	dedupOf         string
-	dedupOf_ok      bool
 	untilVersion    int64
-	untilVersion_ok bool
 	note            string
+	currency        Currency
+	bucket          Bucket
+	leg             Leg
+	counted         bool
+	present_bits    [1]uint8
 }
 
 const (
@@ -1895,31 +1888,35 @@ func (self *Role) Sign() int64 { return self.sign }
 func (self *Role) Token() string { return self.token }
 
 // Leg: The side a single-row transfer reads; none for a table with one row per side.
-func (self *Role) Leg() (Leg, bool) { return self.leg, self.leg_ok }
+func (self *Role) Leg() (Leg, bool) { return self.leg, self.present_bits[0]&(1<<0) != 0 }
 
 // Filter: An extra predicate on the table's own columns (DuckDB SQL).
-func (self *Role) Filter() (string, bool) { return self.filter, self.filter_ok }
+func (self *Role) Filter() (string, bool) { return self.filter, self.present_bits[0]&(1<<1) != 0 }
 
 // AmountID: The magnitude; none for a row that documents a path with no amount.
-func (self *Role) AmountID() (string, bool) { return self.amount_id, self.amount_ok }
+func (self *Role) AmountID() (string, bool) { return self.amount_id, self.present_bits[0]&(1<<2) != 0 }
 
 // ItemID: For item legs: the column naming the item.
-func (self *Role) ItemID() (string, bool) { return self.item_id, self.item_ok }
+func (self *Role) ItemID() (string, bool) { return self.item_id, self.present_bits[0]&(1<<3) != 0 }
 
 // PlayerID: Whose ledger the leg lands on; none: the header's player_id.
-func (self *Role) PlayerID() (string, bool) { return self.player_id, self.player_ok }
+func (self *Role) PlayerID() (string, bool) { return self.player_id, self.present_bits[0]&(1<<4) != 0 }
 
 // CounterpartyID: The other side, if any.
-func (self *Role) CounterpartyID() (string, bool) { return self.counterparty_id, self.counterparty_ok }
+func (self *Role) CounterpartyID() (string, bool) {
+	return self.counterparty_id, self.present_bits[0]&(1<<5) != 0
+}
 
 // Counted: Summed into the reconciliation (true), or real telemetry that must not be summed.
 func (self *Role) Counted() bool { return self.counted }
 
 // DedupOf: The token this row would double-count with.
-func (self *Role) DedupOf() (string, bool) { return self.dedupOf, self.dedupOf_ok }
+func (self *Role) DedupOf() (string, bool) { return self.dedupOf, self.present_bits[0]&(1<<6) != 0 }
 
 // UntilVersion: The last version whose rows this role reads; none: every version.
-func (self *Role) UntilVersion() (int64, bool) { return self.untilVersion, self.untilVersion_ok }
+func (self *Role) UntilVersion() (int64, bool) {
+	return self.untilVersion, self.present_bits[0]&(1<<7) != 0
+}
 
 // Note: Why, citing a function, never a line number.
 func (self *Role) Note() string { return self.note }
@@ -1927,15 +1924,15 @@ func (self *Role) Note() string { return self.note }
 // Event: One telemetry table: the rows of one event type.
 type Event struct {
 	description    string
-	version        uint8
 	since          int64
-	tier           Tier
 	producers      rt.List[Producer]
-	enqueue        Enqueue
 	columns        rt.KeyedList[string, Column]
 	ledger         rt.List[*Role]
 	ledgerKinds_id string
-	ledgerKinds_ok bool
+	version        uint8
+	tier           Tier
+	enqueue        Enqueue
+	present_bits   [1]uint8
 }
 
 const (
@@ -1972,7 +1969,9 @@ func (self *Event) Ledger() rt.List[*Role] { return self.ledger }
 
 // LedgerKindsID: The enum8 column the ledger is typed by. When set, every live member of its vocabulary
 // is covered by some role (L-0111), so a new kind cannot ship without a ledger decision.
-func (self *Event) LedgerKindsID() (string, bool) { return self.ledgerKinds_id, self.ledgerKinds_ok }
+func (self *Event) LedgerKindsID() (string, bool) {
+	return self.ledgerKinds_id, self.present_bits[0]&(1<<0) != 0
+}
 
 // Member: A member of vocabulary `v`: what a ledger role splitting on a `v` column names.
 type Member struct {
@@ -2040,17 +2039,24 @@ func (self *Member) AsGrantKind() (GrantKind, bool) {
 
 // Make_Column is for generated code.
 func Make_Column(name string, sql SqlType, kind FieldKind, values Vocabulary, values_ok bool, since int64, since_ok bool, retiredIn int64, retiredIn_ok bool) Column {
-	return Column{
-		name:         name,
-		sql:          sql,
-		kind:         kind,
-		values:       values,
-		values_ok:    values_ok,
-		since:        since,
-		since_ok:     since_ok,
-		retiredIn:    retiredIn,
-		retiredIn_ok: retiredIn_ok,
+	self := Column{
+		name:      name,
+		sql:       sql,
+		kind:      kind,
+		values:    values,
+		since:     since,
+		retiredIn: retiredIn,
 	}
+	if values_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	if since_ok {
+		self.present_bits[0] |= 1 << 1
+	}
+	if retiredIn_ok {
+		self.present_bits[0] |= 1 << 2
+	}
+	return self
 }
 
 // Make_ProvenanceColumn is for generated code.
@@ -2087,36 +2093,53 @@ func MakeCase_Rows_Some(of Vocabulary, kinds rt.List[*Member]) RowsSome {
 
 // Make_Role is for generated code.
 func Make_Role(rows *Rows, currency Currency, bucket Bucket, sign int64, token string, leg Leg, leg_ok bool, filter string, filter_ok bool, amount_id string, amount_ok bool, item_id string, item_ok bool, player_id string, player_ok bool, counterparty_id string, counterparty_ok bool, counted bool, dedupOf string, dedupOf_ok bool, untilVersion int64, untilVersion_ok bool, note string) Role {
-	return Role{
+	self := Role{
 		rows:            rows,
 		currency:        currency,
 		bucket:          bucket,
 		sign:            sign,
 		token:           token,
 		leg:             leg,
-		leg_ok:          leg_ok,
 		filter:          filter,
-		filter_ok:       filter_ok,
 		amount_id:       amount_id,
-		amount_ok:       amount_ok,
 		item_id:         item_id,
-		item_ok:         item_ok,
 		player_id:       player_id,
-		player_ok:       player_ok,
 		counterparty_id: counterparty_id,
-		counterparty_ok: counterparty_ok,
 		counted:         counted,
 		dedupOf:         dedupOf,
-		dedupOf_ok:      dedupOf_ok,
 		untilVersion:    untilVersion,
-		untilVersion_ok: untilVersion_ok,
 		note:            note,
 	}
+	if leg_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	if filter_ok {
+		self.present_bits[0] |= 1 << 1
+	}
+	if amount_ok {
+		self.present_bits[0] |= 1 << 2
+	}
+	if item_ok {
+		self.present_bits[0] |= 1 << 3
+	}
+	if player_ok {
+		self.present_bits[0] |= 1 << 4
+	}
+	if counterparty_ok {
+		self.present_bits[0] |= 1 << 5
+	}
+	if dedupOf_ok {
+		self.present_bits[0] |= 1 << 6
+	}
+	if untilVersion_ok {
+		self.present_bits[0] |= 1 << 7
+	}
+	return self
 }
 
 // Make_Event is for generated code.
 func Make_Event(description string, version uint8, since int64, tier Tier, producers rt.List[Producer], enqueue Enqueue, columns rt.KeyedList[string, Column], ledger rt.List[*Role], ledgerKinds_id string, ledgerKinds_ok bool) Event {
-	return Event{
+	self := Event{
 		description:    description,
 		version:        version,
 		since:          since,
@@ -2126,8 +2149,11 @@ func Make_Event(description string, version uint8, since int64, tier Tier, produ
 		columns:        columns,
 		ledger:         ledger,
 		ledgerKinds_id: ledgerKinds_id,
-		ledgerKinds_ok: ledgerKinds_ok,
 	}
+	if ledgerKinds_ok {
+		self.present_bits[0] |= 1 << 0
+	}
+	return self
 }
 
 // Make_Member_FarmEventKind is for generated code.
@@ -2250,18 +2276,18 @@ func buildTelemetry() *telemetryData {
 			enqueue:     EnqueueGenerated,
 			columns: rt.MakeKeyedList([]Column{
 				{
-					name:     "item_instance_id",
-					sql:      SqlTypeUbigint,
-					kind:     FieldKindScalar,
-					since:    3,
-					since_ok: true,
+					name:         "item_instance_id",
+					sql:          SqlTypeUbigint,
+					kind:         FieldKindScalar,
+					since:        3,
+					present_bits: [1]uint8{1 << 1},
 				},
 				{
-					name:      "grant_kind",
-					sql:       SqlTypeUtinyint,
-					kind:      FieldKindEnum8,
-					values:    VocabularyGrantKind,
-					values_ok: true,
+					name:         "grant_kind",
+					sql:          SqlTypeUtinyint,
+					kind:         FieldKindEnum8,
+					values:       VocabularyGrantKind,
+					present_bits: [1]uint8{1 << 0},
 				},
 				{
 					name: "item_id",
@@ -2274,18 +2300,18 @@ func buildTelemetry() *telemetryData {
 					kind: FieldKindScalar,
 				},
 				{
-					name:     "via_mail",
-					sql:      SqlTypeUtinyint,
-					kind:     FieldKindScalar,
-					since:    4,
-					since_ok: true,
+					name:         "via_mail",
+					sql:          SqlTypeUtinyint,
+					kind:         FieldKindScalar,
+					since:        4,
+					present_bits: [1]uint8{1 << 1},
 				},
 				{
-					name:     "fact_id",
-					sql:      SqlTypeUbigint,
-					kind:     FieldKindScalar,
-					since:    5,
-					since_ok: true,
+					name:         "fact_id",
+					sql:          SqlTypeUbigint,
+					kind:         FieldKindScalar,
+					since:        5,
+					present_bits: [1]uint8{1 << 1},
 				},
 			}, []string{"item_instance_id", "grant_kind", "item_id", "quantity", "via_mail", "fact_id"}),
 			ledger: rt.MakeList([]*Role{
@@ -2310,18 +2336,16 @@ func buildTelemetry() *telemetryData {
 							}),
 						},
 					},
-					currency:  CurrencyItem,
-					bucket:    BucketMint,
-					sign:      1,
-					token:     "system_grant",
-					filter:    "COALESCE(via_mail, 0) = 0",
-					filter_ok: true,
-					amount_id: "quantity",
-					amount_ok: true,
-					item_id:   "item_id",
-					item_ok:   true,
-					counted:   true,
-					note:      "SendSystemItem: a direct inventory grant (mail only on overflow, counted at its claim)",
+					currency:     CurrencyItem,
+					bucket:       BucketMint,
+					sign:         1,
+					token:        "system_grant",
+					filter:       "COALESCE(via_mail, 0) = 0",
+					amount_id:    "quantity",
+					item_id:      "item_id",
+					counted:      true,
+					note:         "SendSystemItem: a direct inventory grant (mail only on overflow, counted at its claim)",
+					present_bits: [1]uint8{1<<1 | 1<<2 | 1<<3},
 				},
 				{
 					rows: &Rows{
@@ -2336,16 +2360,15 @@ func buildTelemetry() *telemetryData {
 							}),
 						},
 					},
-					currency:  CurrencyItem,
-					bucket:    BucketMint,
-					sign:      1,
-					token:     "mail_grant",
-					amount_id: "quantity",
-					amount_ok: true,
-					item_id:   "item_id",
-					item_ok:   true,
-					counted:   false,
-					note:      "MAIL-BORNE: lands in game.mail, not in a container, until claimed",
+					currency:     CurrencyItem,
+					bucket:       BucketMint,
+					sign:         1,
+					token:        "mail_grant",
+					amount_id:    "quantity",
+					item_id:      "item_id",
+					counted:      false,
+					note:         "MAIL-BORNE: lands in game.mail, not in a container, until claimed",
+					present_bits: [1]uint8{1<<2 | 1<<3},
 				},
 				{
 					rows: &Rows{
@@ -2360,18 +2383,16 @@ func buildTelemetry() *telemetryData {
 							}),
 						},
 					},
-					currency:  CurrencyItem,
-					bucket:    BucketTransfer,
-					sign:      1,
-					token:     "mail_return",
-					leg:       LegIn,
-					leg_ok:    true,
-					amount_id: "quantity",
-					amount_ok: true,
-					item_id:   "item_id",
-					item_ok:   true,
-					counted:   false,
-					note:      "NOT A MINT: re-posts items that already exist; the claim inflow is mail_items_claimed",
+					currency:     CurrencyItem,
+					bucket:       BucketTransfer,
+					sign:         1,
+					token:        "mail_return",
+					leg:          LegIn,
+					amount_id:    "quantity",
+					item_id:      "item_id",
+					counted:      false,
+					note:         "NOT A MINT: re-posts items that already exist; the claim inflow is mail_items_claimed",
+					present_bits: [1]uint8{1<<0 | 1<<2 | 1<<3},
 				},
 				{
 					rows: &Rows{
@@ -2386,18 +2407,16 @@ func buildTelemetry() *telemetryData {
 							}),
 						},
 					},
-					currency:  CurrencyItem,
-					bucket:    BucketTransfer,
-					sign:      1,
-					token:     "mail_out",
-					leg:       LegIn,
-					leg_ok:    true,
-					amount_id: "quantity",
-					amount_ok: true,
-					item_id:   "item_id",
-					item_ok:   true,
-					counted:   false,
-					note:      "NOT A MINT: the counted leg is the sender's mail_items_sent row",
+					currency:     CurrencyItem,
+					bucket:       BucketTransfer,
+					sign:         1,
+					token:        "mail_out",
+					leg:          LegIn,
+					amount_id:    "quantity",
+					item_id:      "item_id",
+					counted:      false,
+					note:         "NOT A MINT: the counted leg is the sender's mail_items_sent row",
+					present_bits: [1]uint8{1<<0 | 1<<2 | 1<<3},
 				},
 				{
 					rows: &Rows{
@@ -2412,18 +2431,16 @@ func buildTelemetry() *telemetryData {
 							}),
 						},
 					},
-					currency:  CurrencyItem,
-					bucket:    BucketTransfer,
-					sign:      1,
-					token:     "auction_return",
-					leg:       LegIn,
-					leg_ok:    true,
-					amount_id: "quantity",
-					amount_ok: true,
-					item_id:   "item_id",
-					item_ok:   true,
-					counted:   false,
-					note:      "MAIL-BORNE, NOT A MINT: an escrow re-mailed after a restart",
+					currency:     CurrencyItem,
+					bucket:       BucketTransfer,
+					sign:         1,
+					token:        "auction_return",
+					leg:          LegIn,
+					amount_id:    "quantity",
+					item_id:      "item_id",
+					counted:      false,
+					note:         "MAIL-BORNE, NOT A MINT: an escrow re-mailed after a restart",
+					present_bits: [1]uint8{1<<0 | 1<<2 | 1<<3},
 				},
 				{
 					rows: &Rows{
@@ -2438,18 +2455,16 @@ func buildTelemetry() *telemetryData {
 							}),
 						},
 					},
-					currency:  CurrencyItem,
-					bucket:    BucketMint,
-					sign:      1,
-					token:     "perin_overflow",
-					filter:    "COALESCE(via_mail, 0) = 0",
-					filter_ok: true,
-					amount_id: "quantity",
-					amount_ok: true,
-					item_id:   "item_id",
-					item_ok:   true,
-					counted:   true,
-					note:      "EmitPerinMinted (gold.cpp): perin minted straight into the inventory",
+					currency:     CurrencyItem,
+					bucket:       BucketMint,
+					sign:         1,
+					token:        "perin_overflow",
+					filter:       "COALESCE(via_mail, 0) = 0",
+					amount_id:    "quantity",
+					item_id:      "item_id",
+					counted:      true,
+					note:         "EmitPerinMinted (gold.cpp): perin minted straight into the inventory",
+					present_bits: [1]uint8{1<<1 | 1<<2 | 1<<3},
 				},
 				{
 					rows: &Rows{
@@ -2464,18 +2479,16 @@ func buildTelemetry() *telemetryData {
 							}),
 						},
 					},
-					currency:  CurrencyItem,
-					bucket:    BucketMint,
-					sign:      1,
-					token:     "farm_harvest",
-					filter:    "COALESCE(via_mail, 0) = 0",
-					filter_ok: true,
-					amount_id: "quantity",
-					amount_ok: true,
-					item_id:   "item_id",
-					item_ok:   true,
-					counted:   true,
-					note:      "FarmManager::ClaimModel: farm production granted to the inventory",
+					currency:     CurrencyItem,
+					bucket:       BucketMint,
+					sign:         1,
+					token:        "farm_harvest",
+					filter:       "COALESCE(via_mail, 0) = 0",
+					amount_id:    "quantity",
+					item_id:      "item_id",
+					counted:      true,
+					note:         "FarmManager::ClaimModel: farm production granted to the inventory",
+					present_bits: [1]uint8{1<<1 | 1<<2 | 1<<3},
 				},
 				{
 					rows: &Rows{
@@ -2490,18 +2503,16 @@ func buildTelemetry() *telemetryData {
 							}),
 						},
 					},
-					currency:  CurrencyItem,
-					bucket:    BucketMint,
-					sign:      1,
-					token:     "starter_item",
-					filter:    "COALESCE(via_mail, 0) = 0",
-					filter_ok: true,
-					amount_id: "quantity",
-					amount_ok: true,
-					item_id:   "item_id",
-					item_ok:   true,
-					counted:   true,
-					note:      "CDbManager::CreatePlayer: one row per starting item, after the container saved",
+					currency:     CurrencyItem,
+					bucket:       BucketMint,
+					sign:         1,
+					token:        "starter_item",
+					filter:       "COALESCE(via_mail, 0) = 0",
+					amount_id:    "quantity",
+					item_id:      "item_id",
+					counted:      true,
+					note:         "CDbManager::CreatePlayer: one row per starting item, after the container saved",
+					present_bits: [1]uint8{1<<1 | 1<<2 | 1<<3},
 				},
 				{
 					rows: &Rows{
@@ -2516,18 +2527,18 @@ func buildTelemetry() *telemetryData {
 							}),
 						},
 					},
-					currency: CurrencyNothing,
-					bucket:   BucketNothing,
-					sign:     0,
-					token:    "unknown_grant",
-					item_id:  "item_id",
-					item_ok:  true,
-					counted:  false,
-					note:     "NOT A LEDGER LEG: no caller passes GrantKind 0",
+					currency:     CurrencyNothing,
+					bucket:       BucketNothing,
+					sign:         0,
+					token:        "unknown_grant",
+					item_id:      "item_id",
+					counted:      false,
+					note:         "NOT A LEDGER LEG: no caller passes GrantKind 0",
+					present_bits: [1]uint8{1 << 3},
 				},
 			}),
 			ledgerKinds_id: "grant_kind",
-			ledgerKinds_ok: true,
+			present_bits:   [1]uint8{1 << 0},
 		},
 		{
 			description: "An item consumed (used up) by a player; READONLY, item_removed(Consumed) replaces it",
@@ -2538,11 +2549,11 @@ func buildTelemetry() *telemetryData {
 			enqueue:     EnqueueGenerated,
 			columns: rt.MakeKeyedList([]Column{
 				{
-					name:     "item_instance_id",
-					sql:      SqlTypeUbigint,
-					kind:     FieldKindScalar,
-					since:    3,
-					since_ok: true,
+					name:         "item_instance_id",
+					sql:          SqlTypeUbigint,
+					kind:         FieldKindScalar,
+					since:        3,
+					present_bits: [1]uint8{1 << 1},
 				},
 				{
 					name: "item_id",
@@ -2555,16 +2566,15 @@ func buildTelemetry() *telemetryData {
 					rows: &Rows{
 						kind: RowsKindEvery,
 					},
-					currency:   CurrencyItem,
-					bucket:     BucketSink,
-					sign:       -1,
-					token:      "consume",
-					item_id:    "item_id",
-					item_ok:    true,
-					counted:    false,
-					dedupOf:    "consume",
-					dedupOf_ok: true,
-					note:       "no quantity column; item_removed(Consumed) is the quantity-bearing sink",
+					currency:     CurrencyItem,
+					bucket:       BucketSink,
+					sign:         -1,
+					token:        "consume",
+					item_id:      "item_id",
+					counted:      false,
+					dedupOf:      "consume",
+					note:         "no quantity column; item_removed(Consumed) is the quantity-bearing sink",
+					present_bits: [1]uint8{1<<3 | 1<<6},
 				},
 			}),
 		},
@@ -2592,14 +2602,14 @@ func buildTelemetry() *telemetryData {
 					rows: &Rows{
 						kind: RowsKindEvery,
 					},
-					currency:  CurrencyGold,
-					bucket:    BucketMint,
-					sign:      1,
-					token:     "mob_drop",
-					amount_id: "amount",
-					amount_ok: true,
-					counted:   true,
-					note:      "CMover::PickupGoldCore on the kill's auto-loot (GameEventGeneral::OnPenyasDropped)",
+					currency:     CurrencyGold,
+					bucket:       BucketMint,
+					sign:         1,
+					token:        "mob_drop",
+					amount_id:    "amount",
+					counted:      true,
+					note:         "CMover::PickupGoldCore on the kill's auto-loot (GameEventGeneral::OnPenyasDropped)",
+					present_bits: [1]uint8{1 << 2},
 				},
 			}),
 		},
@@ -2642,15 +2652,12 @@ func buildTelemetry() *telemetryData {
 					sign:            -1,
 					token:           "trade",
 					leg:             LegOut,
-					leg_ok:          true,
 					amount_id:       "amount",
-					amount_ok:       true,
 					player_id:       "giver_player_id",
-					player_ok:       true,
 					counterparty_id: "receiver_player_id",
-					counterparty_ok: true,
 					counted:         true,
 					note:            "GameEventGeneral::OnTradeGold from CVTInfo::TradeLastConfirm: one row per giver leg",
+					present_bits:    [1]uint8{1<<0 | 1<<2 | 1<<4 | 1<<5},
 				},
 				{
 					rows: &Rows{
@@ -2661,15 +2668,12 @@ func buildTelemetry() *telemetryData {
 					sign:            1,
 					token:           "trade",
 					leg:             LegIn,
-					leg_ok:          true,
 					amount_id:       "amount",
-					amount_ok:       true,
 					player_id:       "receiver_player_id",
-					player_ok:       true,
 					counterparty_id: "giver_player_id",
-					counterparty_ok: true,
 					counted:         true,
 					note:            "the receiving half of the same row",
+					present_bits:    [1]uint8{1<<0 | 1<<2 | 1<<4 | 1<<5},
 				},
 			}),
 		},
@@ -2687,11 +2691,11 @@ func buildTelemetry() *telemetryData {
 			enqueue: EnqueueInternal,
 			columns: rt.MakeKeyedList([]Column{
 				{
-					name:      "kind",
-					sql:       SqlTypeUtinyint,
-					kind:      FieldKindEnum8,
-					values:    VocabularyLifecycleKind,
-					values_ok: true,
+					name:         "kind",
+					sql:          SqlTypeUtinyint,
+					kind:         FieldKindEnum8,
+					values:       VocabularyLifecycleKind,
+					present_bits: [1]uint8{1 << 0},
 				},
 			}, []string{"kind"}),
 			ledger: rt.List[*Role]{},
@@ -2705,11 +2709,11 @@ func buildTelemetry() *telemetryData {
 			enqueue:     EnqueueGenerated,
 			columns: rt.MakeKeyedList([]Column{
 				{
-					name:      "kind",
-					sql:       SqlTypeUtinyint,
-					kind:      FieldKindEnum8,
-					values:    VocabularyFarmEventKind,
-					values_ok: true,
+					name:         "kind",
+					sql:          SqlTypeUtinyint,
+					kind:         FieldKindEnum8,
+					values:       VocabularyFarmEventKind,
+					present_bits: [1]uint8{1 << 0},
 				},
 				{
 					name: "slot_index",
@@ -2736,14 +2740,14 @@ func buildTelemetry() *telemetryData {
 					sql:          SqlTypeBigint,
 					kind:         FieldKindScalar,
 					retiredIn:    2,
-					retiredIn_ok: true,
+					present_bits: [1]uint8{1 << 2},
 				},
 				{
-					name:     "fact_id",
-					sql:      SqlTypeUbigint,
-					kind:     FieldKindScalar,
-					since:    2,
-					since_ok: true,
+					name:         "fact_id",
+					sql:          SqlTypeUbigint,
+					kind:         FieldKindScalar,
+					since:        2,
+					present_bits: [1]uint8{1 << 1},
 				},
 			}, []string{
 				"kind",
@@ -2776,20 +2780,17 @@ func buildTelemetry() *telemetryData {
 							}),
 						},
 					},
-					currency:        CurrencyGold,
-					bucket:          BucketSink,
-					sign:            -1,
-					token:           "farm",
-					filter:          "cost <> 0",
-					filter_ok:       true,
-					amount_id:       "cost",
-					amount_ok:       true,
-					counted:         false,
-					dedupOf:         "farm",
-					dedupOf_ok:      true,
-					untilVersion:    1,
-					untilVersion_ok: true,
-					note:            "MIRROR, never summed: the requested price; gold_changes(Farm) is the reconciling leg",
+					currency:     CurrencyGold,
+					bucket:       BucketSink,
+					sign:         -1,
+					token:        "farm",
+					filter:       "cost <> 0",
+					amount_id:    "cost",
+					counted:      false,
+					dedupOf:      "farm",
+					untilVersion: 1,
+					note:         "MIRROR, never summed: the requested price; gold_changes(Farm) is the reconciling leg",
+					present_bits: [1]uint8{1<<1 | 1<<2 | 1<<6 | 1<<7},
 				},
 			}),
 		},
@@ -2802,32 +2803,32 @@ func buildTelemetry() *telemetryData {
 			enqueue:     EnqueueGenerated,
 			columns: rt.MakeKeyedList([]Column{
 				{
-					name:      "kind",
-					sql:       SqlTypeUtinyint,
-					kind:      FieldKindEnum8,
-					values:    VocabularySovereignEventKind,
-					values_ok: true,
+					name:         "kind",
+					sql:          SqlTypeUtinyint,
+					kind:         FieldKindEnum8,
+					values:       VocabularySovereignEventKind,
+					present_bits: [1]uint8{1 << 0},
 				},
 				{
-					name:      "role",
-					sql:       SqlTypeUtinyint,
-					kind:      FieldKindEnum8,
-					values:    VocabularySovereignRole,
-					values_ok: true,
+					name:         "role",
+					sql:          SqlTypeUtinyint,
+					kind:         FieldKindEnum8,
+					values:       VocabularySovereignRole,
+					present_bits: [1]uint8{1 << 0},
 				},
 				{
-					name:      "doctrine",
-					sql:       SqlTypeUtinyint,
-					kind:      FieldKindEnum8,
-					values:    VocabularySovereignDoctrine,
-					values_ok: true,
+					name:         "doctrine",
+					sql:          SqlTypeUtinyint,
+					kind:         FieldKindEnum8,
+					values:       VocabularySovereignDoctrine,
+					present_bits: [1]uint8{1 << 0},
 				},
 				{
-					name:      "power",
-					sql:       SqlTypeUtinyint,
-					kind:      FieldKindEnum8,
-					values:    VocabularySovereignPower,
-					values_ok: true,
+					name:         "power",
+					sql:          SqlTypeUtinyint,
+					kind:         FieldKindEnum8,
+					values:       VocabularySovereignPower,
+					present_bits: [1]uint8{1 << 0},
 				},
 				{
 					name: "task_id",
@@ -2879,35 +2880,33 @@ func buildTelemetry() *telemetryData {
 							}),
 						},
 					},
-					currency:   CurrencyGold,
-					bucket:     BucketMint,
-					sign:       1,
-					token:      "sovereign_reward",
-					filter:     "gold <> 0",
-					filter_ok:  true,
-					amount_id:  "gold",
-					amount_ok:  true,
-					counted:    false,
-					dedupOf:    "mail_claim",
-					dedupOf_ok: true,
-					note:       "MIRROR, never summed: the reward is mailed; the penya enters at gold_changes(MailClaim)",
+					currency:     CurrencyGold,
+					bucket:       BucketMint,
+					sign:         1,
+					token:        "sovereign_reward",
+					filter:       "gold <> 0",
+					amount_id:    "gold",
+					counted:      false,
+					dedupOf:      "mail_claim",
+					note:         "MIRROR, never summed: the reward is mailed; the penya enters at gold_changes(MailClaim)",
+					present_bits: [1]uint8{1<<1 | 1<<2 | 1<<6},
 				},
 				{
 					rows: &Rows{
 						kind: RowsKindEvery,
 					},
-					currency:  CurrencyNothing,
-					bucket:    BucketNothing,
-					sign:      0,
-					token:     "sovereign",
-					filter:    "gold = 0",
-					filter_ok: true,
-					counted:   false,
-					note:      "NOT A LEDGER LEG: role assignments, the doctrine choice and power triggers move nothing",
+					currency:     CurrencyNothing,
+					bucket:       BucketNothing,
+					sign:         0,
+					token:        "sovereign",
+					filter:       "gold = 0",
+					counted:      false,
+					note:         "NOT A LEDGER LEG: role assignments, the doctrine choice and power triggers move nothing",
+					present_bits: [1]uint8{1 << 1},
 				},
 			}),
 			ledgerKinds_id: "kind",
-			ledgerKinds_ok: true,
+			present_bits:   [1]uint8{1 << 0},
 		},
 	})
 	*d.headerColumns.At(0) = Column{

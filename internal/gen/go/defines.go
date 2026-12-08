@@ -100,7 +100,7 @@ func (g *gen) readDefine(s *slot, recv string, loc location) {
 	}
 	var b strings.Builder
 	if s.Optional {
-		fmt.Fprintf(&b, ifOpenFormat, recv+dot+s.OKStore)
+		fmt.Fprintf(&b, ifOpenFormat, presentRead(s, recv))
 	}
 	if !s.List {
 		fmt.Fprintf(&b, assignFormat, recv, s.ValueStore, lookup(&b, loc, keys))

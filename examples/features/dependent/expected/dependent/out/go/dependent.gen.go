@@ -326,14 +326,14 @@ func (self *Place) Items() bool { return self.items }
 
 // Objective: A daily objective.
 type Objective struct {
-	id          ObjectiveID
-	retired     bool
-	goal        Goal
 	target      *Target
-	itemRewards bool
 	rewards     rt.List[*Reward]
 	place       *Place
 	bonus       *Reward
+	id          ObjectiveID
+	retired     bool
+	goal        Goal
+	itemRewards bool
 }
 
 func (self *Objective) ID() ObjectiveID { return self.id }

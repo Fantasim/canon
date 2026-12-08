@@ -237,10 +237,10 @@ func (self *P) AsTwoValue() (int64, bool) {
 }
 
 type Thing struct {
+	p       *P
 	id      ThingID
 	retired bool
 	k       K
-	p       *P
 }
 
 func (self *Thing) ID() ThingID { return self.id }

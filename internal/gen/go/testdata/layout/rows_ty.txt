@@ -1,0 +1,42 @@
+package probe
+
+import (
+	"encoding/json"
+	"os"
+	"strings"
+	"testing"
+)
+
+// rows are the mixes of the project's data file, each decoded by DecodeMix without the keys of the stored functions, which types mode does not hold.
+func rows(t *testing.T) map[string]*Mix {
+	raw, err := os.ReadFile("../json/mixes.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct{ Rows []map[string]json.RawMessage }
+	if err := json.Unmarshal(raw, &file); err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]*Mix{}
+	for _, row := range file.Rows {
+		var id string
+		if err := json.Unmarshal(row["$id"], &id); err != nil {
+			t.Fatal(err)
+		}
+		for key := range row {
+			if strings.HasPrefix(key, "$") {
+				delete(row, key)
+			}
+		}
+		obj, err := json.Marshal(row)
+		if err != nil {
+			t.Fatal(err)
+		}
+		mix, err := DecodeMix(obj)
+		if err != nil {
+			t.Fatalf("%s: %v", id, err)
+		}
+		out[id] = mix
+	}
+	return out
+}
