@@ -1596,7 +1596,7 @@ Owner: CODEGEN.md, WIRE.md.
 | E8154 | headShort | file:Path, size:Int, got:Int | `{file}: the head is {size} bytes, and open was given {got}: give it at least canonHeadSize(bytes) bytes from the start of the file` |
 | E8154 | wholeFile | file:Path, size:Int, got:Int | `{file}: open reads a value from its whole file, {size} bytes, and was given {got}: give it the whole file` |
 | E8154 | fetchLength | file:Path, start:Int, end:Int, got:Int | `{file}: fetchRange({start}, {end}) gave {got} bytes: serve the file with Range requests and no content coding, or split it at deploy` |
-| E8155 | fileSize | value:Name, n:Int, limit:Int | `the binary file of {value} would be {n} bytes, past the limit of {limit}; split the value into several values` |
+| E8155 | fileSize | value:Name, n:Int, limit:Int | `the binary file of {value} would pass {n} bytes, the limit being {limit}; split the value into several values` |
 | E8155 | count | value:Name, path:Name, n:Int, limit:Int | `{value} holds {n} elements at {path}, past the binary limit of {limit}; split the collection` |
 | E8155 | depth | value:Name, path:Name, limit:Int | `{value} nests deeper than {limit} levels at {path}; flatten its type` |
 | E8155 | schema | value:Name, n:Int, limit:Int | `the schema identifier of {value} is {n} bytes, past the binary limit of {limit}; shorten its package path, type or value name` |
