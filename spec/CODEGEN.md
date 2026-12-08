@@ -4070,7 +4070,7 @@ export function canonFetchHead(fetchRange: CanonFetchRange): Promise<Uint8Array>
   (`find(k) === at(i)`, DECISIONS 401). `load` and `all` attach chunks in ascending order. A row is
   a frozen object of the package's row type, the same shape `baked` writes (`CanonRow<T, K>` with
   this emit's id type, §5.3). `all` builds every chunk; a read that needs a chunk not held throws,
-  naming the chunk and its bytes; a lookup that finds no key returns `null` without one.
+  naming the chunk and its bytes; a lookup that finds no key returns `null` without one. A lookup object a row holds is keyed in its domain's order (§5.10: entry order for a table, member order for an enum, read over `<E>Members`), the order `baked` writes, whatever order the file stores its cells in (BINARY.md §4.12).
   `findBy<F>` builds its index from `all` on its first call, keeping the first row of a repeated
   value, except a coded table's code field,
   which reads the head (`find(<id>FromCode(code))`, §5.3). A dependent value's arm is its tag (§5.6).
