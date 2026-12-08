@@ -148,7 +148,8 @@ var (
 var wayOf = map[diag.Kind]diag.Kind{
 	diag.KindCaseField: diag.KindWayCaseField, diag.KindDefineKey: diag.KindWayDefineKey,
 	diag.KindDependentDefault: diag.KindWayDependentDefault, diag.KindDependentOutsideField: diag.KindWayDependentOutsideField,
-	diag.KindDependentConstant: diag.KindWayDependentConstant, diag.KindDependentType: diag.KindWayDependentType, diag.KindFieldlessCaseExportFn: diag.KindWayFieldlessCaseExportFn,
+	diag.KindDependentConstant: diag.KindWayDependentConstant, diag.KindDependentType: diag.KindWayDependentType, diag.KindDependentEnclosingTable: diag.KindWayDependentEnclosingTable,
+	diag.KindFieldlessCaseExportFn:   diag.KindWayFieldlessCaseExportFn,
 	diag.KindForeignResolvedRef:      diag.KindWayForeignResolvedRef,
 	diag.KindForeignTableLookupParam: diag.KindWayForeignTableLookupParam, diag.KindInlineFoldedKey: diag.KindWayInlineFoldedKey,
 	diag.KindInputField: diag.KindWayInputField, diag.KindLegacyStruct: diag.KindWayLegacyStruct,

@@ -111,16 +111,6 @@ func (h *holdSearch) record(t *TypeRef, r *value.Record) bool {
 
 // bodyFields are the IR fields of a record value of type t: its record's, or its case's.
 func bodyFields(t *TypeRef, r *value.Record) []*Field {
-	switch n := t.Named.(type) {
-	case *Record:
-		return n.Fields
-	case *Variant:
-		if r.T == nil {
-			return nil
-		}
-		if ct, ok := r.T.Base().(*types.CaseType); ok && ct.Index >= 0 && ct.Index < len(n.Cases) {
-			return n.Cases[ct.Index].Fields
-		}
-	}
-	return nil
+	fields, _ := classBody(valueClass(t, r))
+	return fields
 }

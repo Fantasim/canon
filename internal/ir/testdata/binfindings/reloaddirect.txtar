@@ -1,0 +1,63 @@
+DECISIONS 606, 686, 636: W's w, F2(r.s, r.s)?, reads its discriminant through a ref into subs3, a @reload let: Package.Entry indexes it, so ws encodes, with no finding.
+-- project.canon --
+project demo {
+  canon: "0.2"
+  roots {
+    gen: "gen"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// A shape.
+enum Shape { num, text }
+
+/// A subscription.
+record Sub {
+  /// Its shape.
+  s: Shape
+}
+
+/// The subscriptions.
+@reload
+let subs3: table Sub = {
+  x { s: num }
+  y { s: text }
+}
+
+/// A payload of two shapes.
+type F2(a: Shape, b: Shape) = match a { num => Int, text => String }
+
+/// A payload of a subscription.
+type P(e: Sub) = match e.s { num => Int, text => String }
+
+/// Its payload decided through a ref.
+record W {
+  /// Its subscription.
+  r: ref subs3
+  /// Its payload.
+  w: F2(r.s, r.s)?
+}
+
+/// A payload of a shape parameter.
+record AD(x: Shape) {
+  /// Its payload.
+  v: F2(x, x)
+}
+
+/// Its payload decided through a record parameter.
+record H {
+  /// Its subscription.
+  r: ref subs3
+  /// Its payload.
+  h: AD(r.s)
+}
+
+/// The ws.
+let ws: [W] = [{ r: x, w: 1 }, { r: y, w: "t" }]
+
+emit json { out: "@gen/a/" }
+emit bin { out: "@gen/a/" }
+-- findings.txt --
+0 errors, 0 warnings in 1 package (…)

@@ -1,0 +1,48 @@
+DECISIONS 606, 686: E's p, P2(kind), reads its discriminant through a ref into the let path shelf.kinds, whose table Package.Entry indexes: es encodes, with no finding.
+-- project.canon --
+project demo {
+  canon: "0.2"
+  roots {
+    gen: "gen"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// A shape.
+enum Shape { num, text }
+
+/// A kind.
+record Kind {
+  /// Its shape.
+  shape: Shape
+}
+
+/// A payload of a kind.
+type P2(k: Kind) = match k.shape { num => Int, text => String }
+
+/// A shelf of kinds.
+record Shelf {
+  /// Its kinds.
+  kinds: table Kind
+}
+
+/// The shelf.
+let shelf: Shelf = { kinds: { k1 { shape: num }, k2 { shape: text } } }
+
+/// Its payload decided through a let path.
+record E {
+  /// Its kind.
+  kind: ref shelf.kinds
+  /// Its payload.
+  p: P2(kind)
+}
+
+/// The es.
+let es: [E] = [{ kind: k1, p: 1 }, { kind: k2, p: "t" }]
+
+emit json { out: "@gen/a/" }
+emit bin { out: "@gen/a/" }
+-- findings.txt --
+0 errors, 0 warnings in 1 package (…)

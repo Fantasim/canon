@@ -90,6 +90,7 @@ const (
 	KindDependentConstant
 	KindDependentDefault
 	KindDependentOutsideField
+	KindDependentEnclosingTable
 	KindDependentType
 	KindEmit
 	KindEntry
@@ -189,6 +190,7 @@ const (
 	KindWayDependentConstant
 	KindWayDependentDefault
 	KindWayDependentOutsideField
+	KindWayDependentEnclosingTable
 	KindWayDependentType
 	KindWayFieldlessCaseExportFn
 	KindWayForeignResolvedRef
@@ -258,6 +260,7 @@ var kindNames = [...]string{
 	"DependentConstant",
 	"DependentDefault",
 	"DependentOutsideField",
+	"DependentEnclosingTable",
 	"DependentType",
 	"Emit",
 	"Entry",
@@ -357,6 +360,7 @@ var kindNames = [...]string{
 	"WayDependentConstant",
 	"WayDependentDefault",
 	"WayDependentOutsideField",
+	"WayDependentEnclosingTable",
 	"WayDependentType",
 	"WayFieldlessCaseExportFn",
 	"WayForeignResolvedRef",
@@ -405,6 +409,7 @@ var kindWords = [...]string{
 	"a constant whose type holds a dependent type",
 	"a default holding a dependent value, read by a decoder",
 	"a dependent value outside a record field (in a map, a literal union, or a value or result of its own)",
+	"a dependent value decided through a ref into an enclosing record's table field",
 	"a dependent value decided through an optional, a record parameter, a ref into a `@reload` value or a ref into an enclosing record's table field",
 	"emit",
 	"entry",
@@ -504,6 +509,7 @@ var kindWords = [...]string{
 	"hold the value in a record field beside its discriminant, in a let of that record",
 	"drop the default, or make the field optional",
 	"hold the value in a record field beside its discriminant",
+	"decide it by an enum field of the same record, or by a ref into a top-level let",
 	"decide it by an enum field of the same record, or by a ref into a let that is not `@reload`",
 	"give the case a field",
 	"emit the owning package in baked mode, or keep the record inside the owner's value",

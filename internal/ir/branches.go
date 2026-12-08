@@ -265,6 +265,15 @@ func (s *stage) refEntries(ref *RefTarget) ([]*value.Record, bool) {
 	if !ok {
 		return nil, false
 	}
+	entries, ok := keyedEntries(v)
+	if ok {
+		s.targets[key] = entries
+	}
+	return entries, ok
+}
+
+// keyedEntries are the entries of a table or keyed list value v, sorted by key (compareKeys); false for any other value.
+func keyedEntries(v value.Value) ([]*value.Record, bool) {
 	entries := []*value.Record{} // empty, not nil: a let without entries is known
 	switch x := v.(type) {
 	case *value.Table:
@@ -279,7 +288,6 @@ func (s *stage) refEntries(ref *RefTarget) ([]*value.Record, bool) {
 		return nil, false
 	}
 	slices.SortStableFunc(entries, func(a, b *value.Record) int { return compareKeys(a.Ident.Key, b.Ident.Key) })
-	s.targets[key] = entries
 	return entries, true
 }
 

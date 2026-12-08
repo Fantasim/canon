@@ -70,6 +70,16 @@ func TestEntryRecursiveArgument(t *testing.T) {
 // analyzeE2E runs phases 1 to 7 over the project of the txtar at path, written to a temporary directory with its gen root, and wants it clean.
 func analyzeE2E(t *testing.T, path string) []*ir.Package {
 	t.Helper()
+	a := openE2E(t, path)
+	if n := a.Result().Summary.Errors; n > 0 {
+		t.Fatalf("%d errors: %v", n, a.Result().List)
+	}
+	return a.IR()
+}
+
+// openE2E is analyzeE2E's analysis, its findings kept.
+func openE2E(t *testing.T, path string) *build.Analysis {
+	t.Helper()
 	dir := t.TempDir()
 	writeProject(t, dir, path)
 	if err := os.MkdirAll(filepath.Join(dir, entryGenRoot), entryRootMode); err != nil {
@@ -83,10 +93,7 @@ func analyzeE2E(t *testing.T, path string) []*ir.Package {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n := a.Result().Summary.Errors; n > 0 {
-		t.Fatalf("%d errors: %v", n, a.Result().List)
-	}
-	return a.IR()
+	return a
 }
 
 // checkEntries calls p.Entry for every ref from entryReaders goroutines at once (a read-only index, safe for concurrent calls) and wants each ref's entry of the table, the record whose key is the ref's.

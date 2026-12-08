@@ -1,0 +1,76 @@
+DECISIONS 606, 686: arms.txtar's nested arm P2(k) and record arm Sub(k) reading the kind through kinds, a @reload let Package.Entry indexes: ns and rs encode, with no finding.
+-- project.canon --
+project demo {
+  canon: "0.2"
+  roots {
+    gen: "gen"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// A shape.
+enum Shape { num, text }
+
+/// A kind.
+record Kind {
+  /// Its shape.
+  shape: Shape
+}
+
+/// A payload of a kind.
+type P2(k: Kind) = match k.shape { num => Int, text => String }
+
+/// A mode.
+enum Mode { flat, deep }
+
+/// A payload whose deep arm is decided by the kind.
+type T(m: Mode, k: Kind) = match m { flat => Int, deep => P2(k) }
+
+/// A record arm read through the kind.
+record Sub(k: Kind) {
+  /// Its payload.
+  p: P2(k)
+}
+
+/// A payload whose deep arm is a record.
+type R(m: Mode, k: Kind) = match m { flat => Int, deep => Sub(k) }
+
+/// The kinds.
+@reload
+let kinds: table Kind = {
+  k1 { shape: num }
+  k2 { shape: text }
+}
+
+/// An entry: its arm decided by its own mode.
+record Entry {
+  /// Its mode.
+  mode: Mode
+  /// Its kind.
+  kind: ref kinds
+  /// Its payload.
+  w: T(mode, kind)
+}
+
+/// An entry whose arm is a record.
+record REntry {
+  /// Its mode.
+  mode: Mode
+  /// Its kind.
+  kind: ref kinds
+  /// Its payload.
+  w: R(mode, kind)
+}
+
+/// Deep entries.
+let ns: [Entry] = [{ mode: deep, kind: k1, w: 1 }, { mode: deep, kind: k2, w: "t" }, { mode: flat, kind: k2, w: 3 }]
+
+/// Deep record arms.
+let rs: [REntry] = [{ mode: deep, kind: k2, w: { p: "t" } }]
+
+emit json { out: "@gen/a/" }
+emit bin { out: "@gen/a/" }
+-- findings.txt --
+0 errors, 0 warnings in 1 package (…)

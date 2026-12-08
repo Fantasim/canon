@@ -1,0 +1,52 @@
+DECISIONS 686 (BINARY.md §4.11): N's w, T2(a, kind.shape), reads its second argument through a ref into the enclosing book's kinds, but its discriminant is its own field a: the encoder reads that argument leniently and never through the ref, so book encodes, with no finding.
+-- project.canon --
+project demo {
+  canon: "0.2"
+  roots {
+    gen: "gen"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// A shape.
+enum Shape { num, text }
+
+/// A kind.
+record Kind {
+  /// Its shape.
+  shape: Shape
+}
+
+/// A payload of a kind.
+type P2(k: Kind) = match k.shape { num => Int, text => String }
+
+/// A payload of its first shape alone.
+type T2(a: Shape, s: Shape) = match a { num => Int, text => String }
+
+/// An entry.
+record N {
+  /// Its shape.
+  a: Shape
+  /// Its kind.
+  kind: ref Kind
+  /// Its payload.
+  w: T2(a, kind.shape)
+}
+
+/// A book.
+record Book {
+  /// Its kinds.
+  kinds: table Kind
+  /// Its entries.
+  entries: [N]
+}
+
+/// The book.
+let book: Book = { kinds: { k1 { shape: text } }, entries: [{ a: num, kind: k1, w: 1 }] }
+
+emit json { out: "@gen/a/" }
+emit bin { out: "@gen/a/" }
+-- findings.txt --
+0 errors, 0 warnings in 1 package (…)

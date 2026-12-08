@@ -4,13 +4,17 @@ import (
 	"cmp"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// entryIndex is what Package.Entry reads (BINARY.md §4.11, DECISIONS 606): by let, the entries of every let a dependent type's discriminant path crosses where refPath accepts that path, sorted by key (refEntries). Stage E builds it whole before any package is returned and never writes it again, so concurrent calls are safe. Package.Entry is nil in a hand-built Package, and gives nil for any ref outside the index: a ref into a let no accepted path crosses, a @reload let, a define table, an enclosing field's collection or a let path.
-type entryIndex map[defineKey][]*value.Record
+// entryIndex is what Package.Entry reads (BINARY.md §4.11, DECISIONS 606, 686): by let, and by the table a let path names, the entries of every one a dependent type's discriminant path crosses to its discriminant, @reload or not, sorted by key (letEntries). Stage E builds it whole before any package is returned and never writes it again, so concurrent calls are safe. Package.Entry is nil in a hand-built Package, and gives nil for any ref outside the index: a ref into a let no such path crosses, a define table or an enclosing record's table field (emit bin refuses a value read through one, E8019 DependentEnclosingTable).
+type entryIndex map[entryKey][]*value.Record
+
+// entryKey names a let, or the table its field path names (Path joined by pathSep).
+type entryKey struct{ pkg, value, path string }
 
 // entry is the entry record r names, nil when r targets no let of the index or the let no entry of r's key.
 func (x entryIndex) entry(r *value.Ref) *value.Record {
@@ -18,10 +22,10 @@ func (x entryIndex) entry(r *value.Ref) *value.Record {
 		return nil
 	}
 	rt, ok := r.T.Base().(*types.RefType)
-	if !ok || rt.Target == nil || rt.Target.Kind != types.CollLet || len(rt.Target.FieldPath) > 0 {
+	if !ok || rt.Target == nil || rt.Target.Kind != types.CollLet {
 		return nil
 	}
-	entries := x[defineKey{rt.Target.Pkg, rt.Target.Name}]
+	entries := x[entryKey{rt.Target.Pkg, rt.Target.Name, strings.Join(rt.Target.FieldPath, pathSep)}]
 	i, found := slices.BinarySearchFunc(entries, r.Key, func(e *value.Record, k value.Key) int { return compareKeys(e.Ident.Key, k) })
 	if !found {
 		return nil
@@ -29,9 +33,9 @@ func (x entryIndex) entry(r *value.Ref) *value.Record {
 	return entries[i]
 }
 
-// fillEntries gives every package stage E built its Entry, at the end of stage E: the index of every ref target a dependent type's discriminant path crosses, whatever its source (an earlier field, a record parameter, a dependent map's key; DECISIONS 606), where the path is one refPath accepts (each ref on it into a let that is not @reload, ending at the discriminant), each let's entries loaded through Host.Value in key order.
+// fillEntries gives every package stage E built its Entry, at the end of stage E: the index of every ref target a dependent type's discriminant path crosses, whatever its source (an earlier field, a record parameter, a dependent map's key; DECISIONS 606), where each ref on the path is into a let or a let path, @reload or not (DECISIONS 686), and the path ends at the discriminant, each target's entries loaded through Host.Value in key order.
 func (s *stage) fillEntries(pkgs []*Package) {
-	w := &entryWalk{s: s, crossed: map[defineKey]*RefTarget{}, entered: map[Type][][]*entryOrigin{}}
+	w := &entryWalk{s: s, crossed: map[entryKey]*RefTarget{}, entered: map[Type][][]*entryOrigin{}}
 	for _, t := range s.named { //canon:unordered the walk only gathers a set of lets, loaded below in key order
 		for _, class := range typeClasses(t) {
 			fields, methods := classBody(class)
@@ -49,8 +53,8 @@ func (s *stage) fillEntries(pkgs []*Package) {
 		w.results(u.p.Fns)
 	}
 	idx := entryIndex{}
-	for _, k := range slices.SortedFunc(maps.Keys(w.crossed), compareDefineKeys) {
-		if entries, ok := s.refEntries(w.crossed[k]); ok {
+	for _, k := range slices.SortedFunc(maps.Keys(w.crossed), compareEntryKeys) {
+		if entries, ok := s.letEntries(w.crossed[k]); ok {
 			idx[k] = entries
 		}
 	}
@@ -59,9 +63,9 @@ func (s *stage) fillEntries(pkgs []*Package) {
 	}
 }
 
-// compareDefineKeys orders lets by package, then name.
-func compareDefineKeys(a, b defineKey) int {
-	return cmp.Or(cmp.Compare(a.pkg, b.pkg), cmp.Compare(a.value, b.value))
+// compareEntryKeys orders lets by package, then name, then field path.
+func compareEntryKeys(a, b entryKey) int {
+	return cmp.Or(cmp.Compare(a.pkg, b.pkg), cmp.Compare(a.value, b.value), cmp.Compare(a.path, b.path))
 }
 
 // entryOrigin is where a type argument's value lies: at the field at, or, when at is nil, in a ref into ref (a dependent map's key) or in the record of fields (a field argument before its path); crossed are the lets the way there crossed, sorted, each once. Two origins alike in these read alike down any path, and there are finitely many, which bounds the walk.
@@ -91,7 +95,7 @@ func (sc entryScope) keyAt(depth int) *entryOrigin {
 // entryWalk gathers the lets the discriminant paths of the types it walks cross; entered holds, per applied record and dependent type, the argument origins it was walked with, so that a recursive type whose argument extends a parameter's path (Node(e.successor)) is walked again only while its origins are new.
 type entryWalk struct {
 	s       *stage
-	crossed map[defineKey]*RefTarget
+	crossed map[entryKey]*RefTarget
 	entered map[Type][][]*entryOrigin
 }
 
@@ -196,8 +200,8 @@ func firstField(fields []*Field) *Field {
 // sameLet reports two targets of one let.
 func sameLet(a, b *RefTarget) bool { return letOf(a) == letOf(b) }
 
-// letOf is the let r targets.
-func letOf(r *RefTarget) defineKey { return defineKey{r.Pkg, r.Value} }
+// letOf is the let, or the let path, r targets.
+func letOf(r *RefTarget) entryKey { return entryKey{r.Pkg, r.Value, strings.Join(r.Path, pathSep)} }
 
 // origins is where each argument of args is read from in sc; nil for one sc cannot place.
 func (w *entryWalk) origins(sc entryScope, args []*Source) []*entryOrigin {
@@ -238,7 +242,7 @@ func (w *entryWalk) route(o *entryOrigin, d *Dependent) {
 	}
 }
 
-// follow is o extended down segs, through records held by value and refs into lets that are not @reload (stepFields), as refPath walks; false for a path that cannot be followed.
+// follow is o extended down segs, through records held by value and refs into lets and let paths, @reload or not (indexFields), as the encoder reads them; false for a path that cannot be followed.
 func (w *entryWalk) follow(o *entryOrigin, segs []string) (*entryOrigin, bool) {
 	if len(segs) == 0 {
 		return o, true
@@ -263,15 +267,15 @@ func (w *entryWalk) start(o *entryOrigin) ([]*Field, []*RefTarget, bool) {
 		return w.step(o.at, o.crossed)
 	}
 	if o.ref != nil {
-		fields, ok := w.s.targetFields(o.ref)
+		fields, ok := w.s.letFields(o.ref)
 		return fields, withLet(o.crossed, o.ref), ok
 	}
 	return o.fields, o.crossed, true
 }
 
-// step is the fields a path continues into after f (stepFields), and crossed with f's let when f is a ref.
+// step is the fields a path continues into after f (indexFields), and crossed with f's let when f is a ref.
 func (w *entryWalk) step(f *Field, crossed []*RefTarget) ([]*Field, []*RefTarget, bool) {
-	fields, ok := w.s.stepFields(f)
+	fields, ok := w.s.indexFields(f)
 	if f.Type.Kind == types.Ref {
 		crossed = withLet(crossed, f.Type.Ref)
 	}
@@ -280,7 +284,7 @@ func (w *entryWalk) step(f *Field, crossed []*RefTarget) ([]*Field, []*RefTarget
 
 // withLet is crossed with r's let, sorted by let and each once: a new slice when r's let is new, crossed itself unchanged.
 func withLet(crossed []*RefTarget, r *RefTarget) []*RefTarget {
-	i, found := slices.BinarySearchFunc(crossed, letOf(r), func(c *RefTarget, k defineKey) int { return compareDefineKeys(letOf(c), k) })
+	i, found := slices.BinarySearchFunc(crossed, letOf(r), func(c *RefTarget, k entryKey) int { return compareEntryKeys(letOf(c), k) })
 	if found {
 		return crossed
 	}
@@ -295,4 +299,45 @@ func (w *entryWalk) keepAt(f *Field, d *Dependent, crossed []*RefTarget) {
 	for _, r := range crossed {
 		w.crossed[letOf(r)] = r
 	}
+}
+
+// indexFields are the fields a path the encoder follows continues into after f: a record's held by value, or the target's of a ref into a let or a let path, @reload or not (letFields; DECISIONS 686).
+func (s *stage) indexFields(f *Field) ([]*Field, bool) {
+	if f.Type.Kind == types.Ref {
+		return s.letFields(f.Type.Ref)
+	}
+	return s.stepFields(f)
+}
+
+// letFields are the fields of the record ref targets when it is a let or a let path, @reload or not.
+func (s *stage) letFields(ref *RefTarget) ([]*Field, bool) {
+	if ref == nil || ref.Coll != types.CollLet || ref.Value == "" {
+		return nil, false
+	}
+	rec, ok := ref.Elem.(*Record)
+	if !ok {
+		return nil, false
+	}
+	return rec.Fields, true
+}
+
+// letEntries are the entries of the let ref targets, or of the table or keyed list its let path names, sorted by key (keyedEntries); false when its value is not known.
+func (s *stage) letEntries(ref *RefTarget) ([]*value.Record, bool) {
+	if len(ref.Path) == 0 {
+		return s.refEntries(ref)
+	}
+	return s.pathEntries(ref.Pkg, ref.Value, ref.Path)
+}
+
+// pathEntries are the entries of the table or keyed list the field path names in the let pkg.name, sorted by key.
+func (s *stage) pathEntries(pkg, name string, path []string) ([]*value.Record, bool) {
+	v, ok := s.in.Host.Value(s.ctx, pkg, name)
+	for _, name := range path {
+		if !ok {
+			return nil, false
+		}
+		v = recordField(v, name)
+		ok = v != nil
+	}
+	return keyedEntries(v)
 }

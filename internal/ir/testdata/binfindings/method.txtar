@@ -1,0 +1,59 @@
+DECISIONS 686, 128 (BINARY.md §4.5): Shelf's stored method book returns a Book whose entry reads its discriminant through a ref into that book's own kinds; it is written in the shelf: E8019 DependentEnclosingTable's bin variant at shelf, where binwire.Encode fails with ErrInternal.
+-- project.canon --
+project demo {
+  canon: "0.2"
+  roots {
+    gen: "gen"
+  }
+}
+-- a/a.canon --
+/// A.
+package a
+
+/// A shape.
+enum Shape { num, text }
+
+/// A kind.
+record Kind {
+  /// Its shape.
+  shape: Shape
+}
+
+/// A payload of a kind.
+type P2(k: Kind) = match k.shape { num => Int, text => String }
+
+/// An entry.
+record Entry {
+  /// Its kind.
+  kind: ref Kind
+  /// Its payload.
+  p: P2(kind)
+}
+
+/// A book.
+record Book {
+  /// Its kinds.
+  kinds: table Kind
+  /// Its entries.
+  entries: [Entry]
+}
+
+/// A shelf.
+record Shelf {
+  /// Its size.
+  n: Int
+
+  /// Its book, made.
+  export fn book(self) -> Book { return { kinds: { k1 { shape: num } }, entries: [{ kind: k1, p: n }] } }
+}
+
+/// The shelf.
+let shelf: Shelf = { n: 1 }
+
+emit json { out: "@gen/a/" }
+emit bin { out: "@gen/a/" }
+-- findings.txt --
+error[E8019]  a/a.canon:42:5
+  emit bin cannot generate a dependent value decided through a ref into an enclosing record's table field; decide it by an enum field of the same record, or by a ref into a top-level let
+
+1 error, 0 warnings in 1 package (…)
