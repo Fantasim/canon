@@ -1,0 +1,141 @@
+/// Every position a ref into a load.defines table can stand at: a field's own, a list field's elements and a dependent arm's are read with the define's value (CODEGEN.md §5.8); the others are keys only.
+package def
+
+local let codes = load.defines("codes.h", prefix: "C_")
+
+/// A stored package function whose result is a define ref, carried by the first value.
+export fn pick() -> ref codes { return C_ONE }
+
+/// The `$fns` carrier: the first value the bin emit writes.
+let carrier: Int = 1
+
+/// A discriminant.
+enum Kind { code, num }
+
+/// A define ref arm.
+type Arm(k: Kind) = match k {
+  code => ref codes
+  num => Int
+}
+
+/// A define ref list arm.
+type Arms(k: Kind) = match k {
+  code => [ref codes]
+  num => Int
+}
+
+/// A define ref field.
+record Field {
+  /// The code.
+  c: ref codes
+}
+
+/// An optional define ref field.
+record OptField {
+  /// The code.
+  c: ref codes?
+}
+
+/// A list field of define refs.
+record ListField {
+  /// The codes.
+  cs: [ref codes]
+}
+
+/// An optional list field of define refs.
+record OptListField {
+  /// The codes.
+  cs: [ref codes]?
+}
+
+/// A variant whose case holds a define ref field.
+variant Pick {
+  /// One.
+  one {
+    /// The code.
+    c: ref codes
+  }
+  /// None.
+  none_
+}
+
+/// A dependent field whose arm is a define ref.
+record ArmField {
+  /// The discriminant.
+  k: Kind
+  /// The arm.
+  v: Arm(k)
+}
+
+/// A dependent field whose arm is a list of define refs.
+record ArmsField {
+  /// The discriminant.
+  k: Kind
+  /// The arm.
+  v: Arms(k)
+}
+
+/// Dependent map values whose arm is a define ref.
+record ArmMap {
+  /// The discriminant.
+  k: Kind
+  /// The arms.
+  m: {String: Arm(k)}
+}
+
+/// Optional define ref elements.
+record OptElems {
+  /// The codes.
+  cs: [ref codes?]
+}
+
+/// A nested list of define refs.
+record Nested {
+  /// The codes.
+  cs: [[ref codes]]
+}
+
+/// A map whose values are define refs.
+record MapValues {
+  /// The codes.
+  m: {String: ref codes}
+}
+
+/// A literal union over a define ref.
+record Union {
+  /// The code.
+  u: ref codes | "none"
+}
+
+/// A field.
+let field: Field = { c: C_ONE }
+/// An optional field.
+let optField: OptField = { c: C_ONE }
+/// A list field.
+let listField: ListField = { cs: [C_TWO, C_ONE] }
+/// An optional list field.
+let optListField: OptListField = { cs: [C_ONE] }
+/// A case field.
+let caseField: Pick = one { c: C_ONE }
+/// An arm.
+let armField: ArmField = { k: code, v: C_ONE }
+/// A list arm.
+let armsField: ArmsField = { k: code, v: [C_ONE] }
+/// An arm in a map value.
+let armMap: ArmMap = { k: code, m: { "a": C_ONE } }
+/// Optional elements.
+let optElems: OptElems = { cs: [C_ONE] }
+/// A nested list.
+let nested: Nested = { cs: [[C_ONE]] }
+/// Map values.
+let mapValues: MapValues = { m: { "a": C_ONE } }
+/// A map key.
+let mapKey: {ref codes: Int} = { C_ONE: 1 }
+/// A union.
+let union: Union = { u: C_ONE }
+/// A value.
+let top: ref codes = C_ONE
+/// A list value.
+let topList: [ref codes] = [C_ONE]
+
+emit bin { out: "bin/", values: [carrier, field, optField, listField, optListField, caseField, armField, armsField, armMap, optElems, nested, mapValues, mapKey, union, top, topList] }

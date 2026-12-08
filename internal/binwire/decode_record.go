@@ -114,7 +114,7 @@ func (d *decoder) bitArea(plan *Plan) (areaBits, error) {
 	return areaBits{bits: area, at: at}, nil
 }
 
-// field is one non-input field: a Bool from the bit area, judged at the area's first byte when an argument reading none makes its type Never (BINARY.md §6.3), none for an absent optional, else its value one level below, an `enc=bits` field as its mask.
+// field is one non-input field: a Bool from the bit area, judged at the area's first byte when an argument reading none makes its type Never (BINARY.md §6.3), none for an absent optional, else its value one level below, an `enc=bits` field as its mask; a field of a ref into a load.defines table, or of a list of them, has its refs looked up (CODEGEN.md §5.8).
 func (d *decoder) field(f *ir.Field, s Slot, area areaBits, owner string) (Node, error) {
 	if s.Presence >= 0 && !bitAt(area.bits, s.Presence) {
 		return noneNode(), nil
@@ -133,7 +133,10 @@ func (d *decoder) field(f *ir.Field, s Slot, area areaBits, owner string) (Node,
 		}
 		return d.bitsMask(&f.Type)
 	}
-	return d.child(&f.Type, fieldStep(f.Name))
+	outer := d.atDefine(f.Type)
+	n, err := d.child(&f.Type, fieldStep(f.Name))
+	d.define = outer
+	return n, err
 }
 
 // storedFn is a stored fn's data: a result without parameter from the bit area or as its value, its outer `?` removed; a lookup per §4.12, one level below.

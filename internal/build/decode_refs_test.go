@@ -157,3 +157,92 @@ func TestDecodeViewErr(t *testing.T) {
 		t.Errorf("a held table that cannot be loaded: %v, %v", res, err)
 	}
 }
+
+// definesA is package a with refs into its load.defines table `codes` at positions a define value getter reads (`use`, `ev`) and at positions where they are keys only (the carrier's stored function, `keys`, `mapKey`, `top`), each naming KEY.
+const definesA = `/// A.
+package a
+
+local let codes = load.defines("codes.h", prefix: "C_")
+
+/// A kind.
+enum Kind { code, num }
+
+/// The arm.
+type Arm(k: Kind) = match k {
+  code => ref codes
+  num => Int
+}
+
+/// Define value getters.
+record Use {
+  /// The code.
+  c: ref codes
+  /// The codes.
+  cs: [ref codes]
+}
+
+/// A dependent field.
+record Ev {
+  /// K.
+  k: Kind
+  /// V.
+  v: Arm(k)
+}
+
+/// Keys only.
+record Keys {
+  /// Map values.
+  m: {String: ref codes}
+  /// A union.
+  u: ref codes | "none"
+}
+
+/// A carrier.
+let carrier: Int = 1
+
+/// A stored fn.
+export fn pickCode() -> ref codes { return KEY }
+
+/// Use.
+let use: Use = { c: KEY, cs: [KEY] }
+/// Ev.
+let ev: Ev = { k: code, v: KEY }
+/// Keys.
+let keys: Keys = { m: { "a": KEY }, u: KEY }
+/// Map key.
+let mapKey: {ref codes: Int} = { KEY: 1 }
+/// Top.
+let top: ref codes = KEY
+
+emit bin { out: "@out/", values: [carrier, use, ev, keys, mapKey, top] }
+`
+
+// definesTree is the project of package a, its header defining header and every ref of a naming key.
+func definesTree(header, key string) mapFS {
+	return mapFS{decodeProject: file(outProject), decodePkg: file(strings.ReplaceAll(definesA, "KEY", key)), "p/a/codes.h": file(header)}
+}
+
+// BINARY.md §6.3 "A ref", CODEGEN.md §5.8 (owed 112): canon decode holds the load.defines tables the value's refs name, so a file built with define C_X and decoded against a header that lacks it is `unknownValue` where a Go or C++ loader reads the define's value (a field's own, a list field's elements, a dependent arm's), and is read where a define ref is a key only (a stored function's result, a map value or key, a literal union, a value's own).
+func TestDecodeHeldDefines(t *testing.T) {
+	built := definesTree("#define C_X 1\n#define C_Y 2\n", "C_X")
+	builtDecode(t, built)
+	narrow := definesTree("#define C_Y 2\n", "C_Y")
+	looked := map[string]bool{"use": true, "ev": true}
+	for _, name := range []string{"carrier", "use", "ev", "keys", "mapKey", "top"} {
+		narrow["p/out/"+name+".cbin"] = built["p/out/"+name+".cbin"]
+		res, err := openDecode(t, narrow).Decode(context.Background(), "out/"+name+".cbin", nil)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if !looked[name] {
+			if len(res.Check.List) != 0 || res.Document == nil || res.Value != name {
+				t.Errorf("%s, a key only: findings %v, result %+v", name, res.Check.List, res)
+			}
+			continue
+		}
+		got := onlyE8154(t, res)
+		if res.Value != name || got.Package != "a" || !strings.Contains(got.Message, "unknown value C_X") || res.Document != nil {
+			t.Errorf("%s: finding %+v, result %+v", name, got, res)
+		}
+	}
+}

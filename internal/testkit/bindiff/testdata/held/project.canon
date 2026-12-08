@@ -1,4 +1,4 @@
-/// HeldOf's fixture: a package whose refs name another package's table (BINARY.md §6.3; ADR-0028 §9.4, R23).
+/// HeldOf's fixture: a package whose refs name another package's table and a load.defines table (BINARY.md §6.3; ADR-0028 §9.4, R23; CODEGEN.md §5.8).
 project held {
   canon: "0.2"
 

@@ -103,7 +103,7 @@ func closeLast(out []Result) error {
 	return nil
 }
 
-// HeldOf is the held-id set of a driver for emit e of package p, p as e's copy sees it (ir.CopyOf; BINARY.md §6.3, ADR-0028 §9.4 adjudication R23): every table, `<package>.<let>` with its entry keys, of each package p imports whose copy of e's target is baked or embedded and selects it; pkgs holds those packages. Nil when it holds none.
+// HeldOf is the held-id set of a driver for emit e of package p, p as e's copy sees it (ir.CopyOf; BINARY.md §6.3, ADR-0028 §9.4 adjudication R23): every table, `<package>.<let>` with its entry keys, of each package p imports whose copy of e's target is baked or embedded and selects it; pkgs holds those packages. A Go or C++ copy also holds each load.defines table p's refs name, with its define names, whose values it carries (CODEGEN.md §5.8). Nil when it holds none.
 func HeldOf(pkgs []*ir.Package, p *ir.Package, e *ir.Emit) binwire.Held {
 	var held binwire.Held
 	for _, imp := range p.Imports {
@@ -112,6 +112,24 @@ func HeldOf(pkgs []*ir.Package, p *ir.Package, e *ir.Emit) binwire.Held {
 		if copyOf != nil && i >= 0 {
 			held = tablesOf(held, pkgs[i], copyOf)
 		}
+	}
+	if e.Target == ir.TargetGo || e.Target == ir.TargetCpp {
+		held = definesOf(held, p)
+	}
+	return held
+}
+
+// definesOf adds to held each load.defines table of p.Defines, with its define names: the key a ref to it carries (CODEGEN.md §5.8).
+func definesOf(held binwire.Held, p *ir.Package) binwire.Held {
+	for _, d := range p.Defines {
+		if held == nil {
+			held = binwire.Held{}
+		}
+		names := make(map[string]bool, len(d.Names))
+		for _, n := range d.Names {
+			names[n] = true
+		}
+		held[d.Pkg+dot+d.Value] = names
 	}
 	return held
 }

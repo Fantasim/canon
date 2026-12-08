@@ -214,7 +214,7 @@ func sameResults(a, b []bindiff.Result) bool {
 	return true
 }
 
-// BINARY.md §6.3, ADR-0028 §9.4 (adjudication R23): a driver holds the tables of the packages its copy imports baked or embedded, with their keys; a copy whose import is in types mode holds none; a keyed list is no table.
+// BINARY.md §6.3, ADR-0028 §9.4 (adjudication R23): a driver holds the tables of the packages its copy imports baked or embedded, with their keys; a copy whose import is in types mode holds none; a keyed list is no table. CODEGEN.md §5.8 (owed 112): a Go or C++ driver also holds each load.defines table its package's refs name, with its define names; a TypeScript one holds none.
 func TestHeldOf(t *testing.T) {
 	pkgs, errText := analyze("testdata/held")
 	if errText != "" {
@@ -230,8 +230,9 @@ func TestHeldOf(t *testing.T) {
 		t.Fatal("no package use")
 	}
 	want := map[ir.Target]binwire.Held{
-		ir.TargetGo: {"ids.tags": {"red": true, "blue": true}},
-		ir.TargetTS: nil,
+		ir.TargetGo:  {"ids.tags": {"red": true, "blue": true}, "use.codes": {"C_ONE": true, "C_TWO": true}},
+		ir.TargetCpp: {"ids.tags": {"red": true, "blue": true}, "use.codes": {"C_ONE": true, "C_TWO": true}},
+		ir.TargetTS:  nil,
 	}
 	for _, e := range use.Emits {
 		w, ok := want[e.Target]

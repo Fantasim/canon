@@ -1,0 +1,4 @@
+/// Refs into a load.defines table at each position a value holds one (BINARY.md §6.3, CODEGEN.md §5.8; BIN-HELDDEFINES tests).
+project defines {
+  canon: "0.2"
+}

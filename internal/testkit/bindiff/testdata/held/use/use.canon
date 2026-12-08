@@ -1,18 +1,23 @@
-/// A value whose refs name ids' table.
+/// A value whose refs name ids' table and a load.defines table of its own.
 package use
 
 import ids { tags }
+
+local let codes = load.defines("codes.h", prefix: "C_")
 
 /// A use of a tag.
 record Pick {
   /// The tag.
   tag: ref tags
+  /// The code.
+  code: ref codes
 }
 
 /// The pick.
-let pick: Pick = { tag: red }
+let pick: Pick = { tag: red, code: C_ONE }
 
 emit go { out: "@gen/go/use", package: "use", mode: data }
+emit cpp { out: "@gen/cpp/use/", mode: data }
 emit ts { out: "@gen/ts/use.ts", mode: data }
 emit json { out: "@gen/json/" }
 emit bin { out: "@gen/bin/" }

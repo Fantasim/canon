@@ -10,7 +10,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// ref is a ref's key at its chain's leaf (BINARY.md §4.9): a coded table's code, within its code type (`intRange`) then held by a member (`unknownValue`), else the key; then, coded or not, a ref into the file's own value finds its key in the key column (`noEntry`) and a ref into a table the held set names finds its key's wire text there (`unknownValue`, §6.3). Other refs are not looked up.
+// ref is a ref's key at its chain's leaf (BINARY.md §4.9): a coded table's code, within its code type (`intRange`) then held by a member (`unknownValue`), else the key; then, coded or not, a ref into the file's own value finds its key in the key column (`noEntry`) and a ref into a table the held set names finds its key's wire text there (`unknownValue`, §6.3), a load.defines table's only where a define value getter reads it (CODEGEN.md §5.8). Other refs are not looked up.
 func (d *decoder) ref(t *ir.TypeRef) (Node, error) {
 	defer d.restoreBig(d.refBig(t))
 	at := d.cur.pos
@@ -52,10 +52,10 @@ func refKeyWire(t *ir.TypeRef, node Node) string {
 	return keyWire(kt, node.kids[0])
 }
 
-// heldKeys are the keys the held set holds for the table a ref names, `<package>.<let>`; false when it names none.
+// heldKeys are the keys the held set holds for the table a ref names, `<package>.<let>`; false when it names none, and for a ref into a load.defines table outside a value a define value getter reads (CODEGEN.md §5.8).
 func (d *decoder) heldKeys(t *ir.TypeRef) (map[string]bool, bool) {
 	r := t.Ref
-	if r == nil || r.Value == "" || len(r.Path) > 0 {
+	if r == nil || r.Value == "" || len(r.Path) > 0 || ir.DefinesRef(*t) && !d.define {
 		return nil, false
 	}
 	keys, ok := d.held[qualified(r.Pkg, r.Value)]
@@ -166,7 +166,14 @@ func wireText(t *ir.TypeRef, n Node) (string, bool) {
 	return "", false
 }
 
-// dependent is the uvarint of its discriminant's member, naming an arm that holds a value (`arm`), then the value as that arm's type, one level below (BINARY.md §4.11). The node holds the arm's index among the arms that are not Never, the value and the tag.
+// atDefine notes whether a value of type t, a field's or a dependent arm's, is one a define value getter reads: a ref into a load.defines table, or a list of them (CODEGEN.md §5.8, §5.6); it returns the previous note.
+func (d *decoder) atDefine(t ir.TypeRef) bool {
+	outer := d.define
+	d.define = ir.DefineTarget(t) != nil
+	return outer
+}
+
+// dependent is the uvarint of its discriminant's member, naming an arm that holds a value (`arm`), then the value as that arm's type, one level below (BINARY.md §4.11), its refs into a load.defines table looked up when it is one or a list of them (CODEGEN.md §5.6, §5.8). The node holds the arm's index among the arms that are not Never, the value and the tag.
 func (d *decoder) dependent(t *ir.TypeRef) (Node, error) {
 	dep, ok := t.Named.(*ir.Dependent)
 	if !ok {
@@ -191,8 +198,9 @@ func (d *decoder) dependent(t *ir.TypeRef) (Node, error) {
 	}
 	b := dep.ByMember[m]
 	d.binds = append(d.binds, t.Args)
+	outer := d.atDefine(dep.Branches[b].Type)
 	v, err := d.child(&dep.Branches[b].Type, step{index: noIndex})
-	d.binds = d.binds[:len(d.binds)-1]
+	d.binds, d.define = d.binds[:len(d.binds)-1], outer
 	return Node{form: formDep, n: int64(b), kids: []Node{v, scalar(formInt, m)}}, err
 }
 

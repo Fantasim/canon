@@ -13,7 +13,7 @@ import (
 	"github.com/fantasim/canonlang/internal/value"
 )
 
-// held is the non-coded tables the refs of v's type, and of p's functions' types when v carries them, can name, with their entry keys' wire text (BINARY.md §6.3, ADR-0028 adjudications R23, R30); only those are evaluated. A ref target no analysed package declares is an internal error, and so is a failure of an evaluation set aside.
+// held is the non-coded tables the refs of v's type, and of p's functions' types when v carries them, can name, with their entry keys' wire text, load.defines tables included with their define names, which binwire looks up only where a define value getter reads them (BINARY.md §6.3, CODEGEN.md §5.8, ADR-0028 adjudications R23, R30); only those are evaluated. A ref target no analysed package declares is an internal error, and so is a failure of an evaluation set aside.
 func (d *decoding) held(ctx context.Context, p *ir.Package, v *ir.Value) (binwire.Held, error) {
 	w := &refWalk{seen: map[ir.Type]bool{}, targets: map[string]*ir.RefTarget{}}
 	w.ref(&v.Type)
@@ -72,7 +72,7 @@ func (d *decoding) declares(t *ir.RefTarget) bool {
 	return false
 }
 
-// refWalk collects the ref targets binwire looks up in its held set: a ref to a let, not through a path, of no coded table.
+// refWalk collects the ref targets binwire looks up in its held set: a ref to a let, not through a path, of no coded table, a load.defines table's included.
 type refWalk struct {
 	seen    map[ir.Type]bool
 	targets map[string]*ir.RefTarget
