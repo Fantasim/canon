@@ -35,6 +35,7 @@ func emits(pkg, mode string, ts bool, values ...string) string {
 	var b strings.Builder
 	if mode == modeData {
 		fmt.Fprintf(&b, "emit json { out: \"@out/%s/json/\", values: [%s] }\n", pkg, strings.Join(values, ", "))
+		fmt.Fprintf(&b, "emit bin { out: \"@out/%s/json/\", values: [%s] }\n", pkg, strings.Join(values, ", "))
 	}
 	fmt.Fprintf(&b, "emit go { out: \"@out/%s/go\", package: \"%s\", mode: %s }\n", pkg, pkg, mode)
 	fmt.Fprintf(&b, "emit cpp { out: \"@out/%s/cpp\", namespace: \"%s\", mode: %s }\n", pkg, pkg, mode)

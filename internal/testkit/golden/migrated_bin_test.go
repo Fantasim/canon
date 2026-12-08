@@ -1,6 +1,7 @@
 package golden
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -23,21 +24,39 @@ var (
 	binEmitRe  = regexp.MustCompile(binEmitPattern)
 )
 
-// exampleSource is the text of the .canon files directly in dir, joined.
+// exampleSource is the text of the .canon files under dir, joined, skipping expected/ and any nested directory with its own MANIFEST (another example).
 func exampleSource(t *testing.T, dir string) string {
 	t.Helper()
-	files, err := filepath.Glob(filepath.Join(dir, "*"+canonExt))
-	if err != nil {
-		t.Fatal(err)
-	}
 	var b strings.Builder
-	for _, f := range files {
-		data, err := os.ReadFile(f)
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
-			t.Fatal(err)
+			return err
+		}
+		if d.IsDir() {
+			if path == dir {
+				return nil
+			}
+			if d.Name() == expectedDir {
+				return fs.SkipDir
+			}
+			if _, statErr := os.Stat(filepath.Join(path, expectedDir, manifestFile)); statErr == nil {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if filepath.Ext(path) != canonExt {
+			return nil
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
 		}
 		b.Write(data)
 		b.WriteString("\n")
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 	return b.String()
 }

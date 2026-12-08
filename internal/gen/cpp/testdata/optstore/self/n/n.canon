@@ -20,3 +20,4 @@ let ns: table N = {
 
 emit cpp { out: "@out/cpp/n", namespace: "st::n", mode: baked }
 emit json { out: "@out/json/n" }
+emit bin { out: "@out/json/n" }

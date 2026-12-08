@@ -133,4 +133,5 @@ record Holder {
 let holder: Holder = { item: { name: "z", x: none, hot: false } }
 
 emit json { out: "@out/json/o" }
+emit bin { out: "@out/json/o" }
 emit cpp { out: "@out/cpp/o", namespace: "os::o", mode: baked }

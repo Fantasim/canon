@@ -31,3 +31,4 @@ let root: A = { id: 0, b: {} }
 
 emit cpp { out: "@out/cpp/n", namespace: "st::n", mode: baked }
 emit json { out: "@out/json/n" }
+emit bin { out: "@out/json/n" }

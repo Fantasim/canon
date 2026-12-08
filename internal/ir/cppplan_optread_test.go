@@ -11,7 +11,7 @@ import (
 
 const (
 	optReadDefines = "package a\n\n/// Words; the defines keep the names.\nenum Word @cpp(defines: \"\") {\n  /// Spelled like a plan name.\n  %s\n}\n\nemit cpp { out: \"@features/a\", namespace: \"a\", mode: types }\n"
-	optReadThing   = "package b\n\n/// A thing.\nrecord Thing {\n%s  /// Its key.\n  a: Int%s\n}\n\n/// The things.\n%s\n\nemit cpp { out: \"@features/b\", namespace: \"b\", mode: %s }\nemit json { out: \"out/\" }\n"
+	optReadThing   = "package b\n\n/// A thing.\nrecord Thing {\n%s  /// Its key.\n  a: Int%s\n}\n\n/// The things.\n%s\n\nemit cpp { out: \"@features/b\", namespace: \"b\", mode: %s }\nemit json { out: \"out/\" }\nemit bin { out: \"out/\" }\n"
 	optReadList    = "let things: [Thing] keyed by a = [{ a: 1 }]"
 	optReadTable   = "let things: table Thing = {\n  one { a: 1 }\n}"
 	optReadCoded   = "let things: stable table Thing = {\n  one { a: 1 }\n}"
