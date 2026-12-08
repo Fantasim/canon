@@ -691,7 +691,7 @@ export const tb3Schema = "nrd.TbR3@9bb03fc9";
 
 export const htbSchema = "nrd.HTb@c3939dc3";
 
-export const ew1AllocPerByte = 24;
+export const ew1AllocPerByte = 44;
 
 export function openEw1(bytes: ArrayBuffer | Uint8Array): CanonData<Tone, EwR1> {
   const $h = binHead(bytes, "ew1.cbin", ew1Schema, { kind: 2, form: 2, lo: 0, hi: 3, big: false, unsafe: "", name: "ew1" });
@@ -700,7 +700,7 @@ export function openEw1(bytes: ArrayBuffer | Uint8Array): CanonData<Tone, EwR1> 
   return $r;
 }
 
-export const ew2AllocPerByte = 24;
+export const ew2AllocPerByte = 44;
 
 export function openEw2(bytes: ArrayBuffer | Uint8Array): CanonData<Tone, EwR2> {
   const $h = binHead(bytes, "ew2.cbin", ew2Schema, { kind: 2, form: 2, lo: 0, hi: 3, big: false, unsafe: "", name: "ew2" });
@@ -709,7 +709,7 @@ export function openEw2(bytes: ArrayBuffer | Uint8Array): CanonData<Tone, EwR2> 
   return $r;
 }
 
-export const ew3AllocPerByte = 24;
+export const ew3AllocPerByte = 44;
 
 export function openEw3(bytes: ArrayBuffer | Uint8Array): CanonData<Tone, EwR3> {
   const $h = binHead(bytes, "ew3.cbin", ew3Schema, { kind: 2, form: 2, lo: 0, hi: 3, big: false, unsafe: "", name: "ew3" });
@@ -724,7 +724,7 @@ export function openHew(bytes: ArrayBuffer | Uint8Array): HEw {
   return binValue(bytes, "hew.cbin", hewSchema, "hew", ($c) => readHEw($c));
 }
 
-export const ec1AllocPerByte = 24;
+export const ec1AllocPerByte = 44;
 
 export function openEc1(bytes: ArrayBuffer | Uint8Array): CanonData<Rank, EcR1> {
   const $h = binHead(bytes, "ec1.cbin", ec1Schema, { kind: 2, form: 2, lo: 0, hi: 3, big: false, unsafe: "", name: "ec1" });
@@ -733,7 +733,7 @@ export function openEc1(bytes: ArrayBuffer | Uint8Array): CanonData<Rank, EcR1> 
   return $r;
 }
 
-export const ec2AllocPerByte = 24;
+export const ec2AllocPerByte = 44;
 
 export function openEc2(bytes: ArrayBuffer | Uint8Array): CanonData<Rank, EcR2> {
   const $h = binHead(bytes, "ec2.cbin", ec2Schema, { kind: 2, form: 2, lo: 0, hi: 3, big: false, unsafe: "", name: "ec2" });
@@ -742,7 +742,7 @@ export function openEc2(bytes: ArrayBuffer | Uint8Array): CanonData<Rank, EcR2> 
   return $r;
 }
 
-export const ec3AllocPerByte = 24;
+export const ec3AllocPerByte = 44;
 
 export function openEc3(bytes: ArrayBuffer | Uint8Array): CanonData<Rank, EcR3> {
   const $h = binHead(bytes, "ec3.cbin", ec3Schema, { kind: 2, form: 2, lo: 0, hi: 3, big: false, unsafe: "", name: "ec3" });
@@ -757,7 +757,7 @@ export function openHec(bytes: ArrayBuffer | Uint8Array): HEc {
   return binValue(bytes, "hec.cbin", hecSchema, "hec", ($c) => readHEc($c));
 }
 
-export const st1AllocPerByte = 24;
+export const st1AllocPerByte = 44;
 
 export function openSt1(bytes: ArrayBuffer | Uint8Array): CanonData<string, StR1> {
   const $h = binHead(bytes, "st1.cbin", st1Schema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "st1" });
@@ -766,7 +766,7 @@ export function openSt1(bytes: ArrayBuffer | Uint8Array): CanonData<string, StR1
   return $r;
 }
 
-export const st2AllocPerByte = 24;
+export const st2AllocPerByte = 44;
 
 export function openSt2(bytes: ArrayBuffer | Uint8Array): CanonData<string, StR2> {
   const $h = binHead(bytes, "st2.cbin", st2Schema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "st2" });
@@ -775,7 +775,7 @@ export function openSt2(bytes: ArrayBuffer | Uint8Array): CanonData<string, StR2
   return $r;
 }
 
-export const st3AllocPerByte = 24;
+export const st3AllocPerByte = 44;
 
 export function openSt3(bytes: ArrayBuffer | Uint8Array): CanonData<string, StR3> {
   const $h = binHead(bytes, "st3.cbin", st3Schema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "st3" });
@@ -790,7 +790,7 @@ export function openHst(bytes: ArrayBuffer | Uint8Array): HSt {
   return binValue(bytes, "hst.cbin", hstSchema, "hst", ($c) => readHSt($c));
 }
 
-export const in1AllocPerByte = 24;
+export const in1AllocPerByte = 44;
 
 export function openIn1(bytes: ArrayBuffer | Uint8Array): CanonData<number, InR1> {
   const $h = binHead(bytes, "in1.cbin", in1Schema, { kind: 2, form: 1, lo: -9223372036854776000, hi: 9223372036854776000, big: false, unsafe: "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", name: "in1" });
@@ -799,7 +799,7 @@ export function openIn1(bytes: ArrayBuffer | Uint8Array): CanonData<number, InR1
   return $r;
 }
 
-export const in2AllocPerByte = 24;
+export const in2AllocPerByte = 44;
 
 export function openIn2(bytes: ArrayBuffer | Uint8Array): CanonData<number, InR2> {
   const $h = binHead(bytes, "in2.cbin", in2Schema, { kind: 2, form: 1, lo: -9223372036854776000, hi: 9223372036854776000, big: false, unsafe: "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", name: "in2" });
@@ -808,7 +808,7 @@ export function openIn2(bytes: ArrayBuffer | Uint8Array): CanonData<number, InR2
   return $r;
 }
 
-export const in3AllocPerByte = 24;
+export const in3AllocPerByte = 44;
 
 export function openIn3(bytes: ArrayBuffer | Uint8Array): CanonData<number, InR3> {
   const $h = binHead(bytes, "in3.cbin", in3Schema, { kind: 2, form: 1, lo: -9223372036854776000, hi: 9223372036854776000, big: false, unsafe: "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", name: "in3" });
@@ -823,7 +823,7 @@ export function openHin(bytes: ArrayBuffer | Uint8Array): HIn {
   return binValue(bytes, "hin.cbin", hinSchema, "hin", ($c) => readHIn($c));
 }
 
-export const tb1AllocPerByte = 24;
+export const tb1AllocPerByte = 44;
 
 export function openTb1(bytes: ArrayBuffer | Uint8Array): CanonData<nrlib.TId, TbR1> {
   const $h = binHead(bytes, "tb1.cbin", tb1Schema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "tb1" });
@@ -832,7 +832,7 @@ export function openTb1(bytes: ArrayBuffer | Uint8Array): CanonData<nrlib.TId, T
   return $r;
 }
 
-export const tb2AllocPerByte = 24;
+export const tb2AllocPerByte = 44;
 
 export function openTb2(bytes: ArrayBuffer | Uint8Array): CanonData<nrlib.TId, TbR2> {
   const $h = binHead(bytes, "tb2.cbin", tb2Schema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "tb2" });
@@ -841,7 +841,7 @@ export function openTb2(bytes: ArrayBuffer | Uint8Array): CanonData<nrlib.TId, T
   return $r;
 }
 
-export const tb3AllocPerByte = 24;
+export const tb3AllocPerByte = 44;
 
 export function openTb3(bytes: ArrayBuffer | Uint8Array): CanonData<nrlib.TId, TbR3> {
   const $h = binHead(bytes, "tb3.cbin", tb3Schema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "tb3" });
@@ -1444,6 +1444,11 @@ function binUnion<T>(c: BinCursor, lits: ReadonlyArray<string>, typ: string, wir
   return v;
 }
 
+/** An array of exactly n elements, its length fixed before they are set: V8 then allocates no spare capacity, which pushing would (a pushed array of 1 to 17 elements holds 17), so that every array a reader keeps costs at most tsArrayBytes plus a slot per element (BINARY.md §7, CODEGEN.md §8.3). */
+function binArray<T>(n: number): T[] {
+  return new Array<T>(n);
+}
+
 /** One value read one level down (BINARY.md §7); a value of a zero-size type (zero), written in no byte, read at its level, which depth never refuses (§6.3). */
 function binOne<T>(c: BinCursor, read: (c: BinCursor) => T, zero?: boolean): T {
   if (zero === true) return read(c);
@@ -1455,8 +1460,8 @@ function binOne<T>(c: BinCursor, read: (c: BinCursor) => T, zero?: boolean): T {
 
 /** n list elements, each one level down but of a zero-size type (zero) (BINARY.md §4.7). */
 function binEach<T>(c: BinCursor, n: number, read: (c: BinCursor) => T, zero?: boolean): ReadonlyArray<T> {
-  const out: T[] = [];
-  for (let i = 0; i < n; i++) out.push(binOne(c, read, zero));
+  const out = binArray<T>(n);
+  for (let i = 0; i < n; i++) out[i] = binOne(c, read, zero);
   return Object.freeze(out);
 }
 
@@ -1805,8 +1810,8 @@ class BinTable<K, T> implements CanonData<K, T> {
   }
   get all(): ReadonlyArray<T> {
     if (this.every.length === 0) {
-      const out: T[] = [];
-      for (let k = 0; k < this.chunks; k++) for (const row of this.chunk(k)) out.push(row);
+      const out = binArray<T>(this.length);
+      for (let k = 0, i = 0; k < this.chunks; k++) for (const row of this.chunk(k)) out[i++] = row;
       this.every.push(Object.freeze(out));
     }
     return this.every[0];
@@ -1880,9 +1885,9 @@ class BinTable<K, T> implements CanonData<K, T> {
     const last = 4 * m + prev;
     if (last + ((8 - (last % 8)) % 8) !== u8.length) canonBinFail(file, r.start + last + ((8 - (last % 8)) % 8), "{file}: byte {offset}: chunk {chunk} holds bytes after its padding; rebuild or re-fetch the file", String(k));
     binPad(u8, r.start, file, last);
-    const rows: T[] = [];
+    const rows = binArray<T>(m);
     const c = new BinCursor(u8, r.start, this.h);
-    for (let j = 0, from = 4 * m; j < m; from = c.end, j++) rows.push(this.row(c, first + j, from, 4 * m + binU32At(u8, 4 * j)));
+    for (let j = 0, from = 4 * m; j < m; from = c.end, j++) rows[j] = this.row(c, first + j, from, 4 * m + binU32At(u8, 4 * j));
     this.built[k] = Object.freeze(rows);
     return this.built[k] as ReadonlyArray<T>;
   }

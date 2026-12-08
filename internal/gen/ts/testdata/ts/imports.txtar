@@ -953,6 +953,11 @@ function binDown(c: BinCursor): void {
   if (++c.lv > binMaxDepth) canonBinFail(c.file, c.base + c.p, "{file}: byte {offset}: data nests deeper than 512 levels; rebuild or re-fetch the file");
 }
 
+/** An array of exactly n elements, its length fixed before they are set: V8 then allocates no spare capacity, which pushing would (a pushed array of 1 to 17 elements holds 17), so that every array a reader keeps costs at most tsArrayBytes plus a slot per element (BINARY.md §7, CODEGEN.md §8.3). */
+function binArray<T>(n: number): T[] {
+  return new Array<T>(n);
+}
+
 /** One value read one level down (BINARY.md §7); a value of a zero-size type (zero), written in no byte, read at its level, which depth never refuses (§6.3). */
 function binOne<T>(c: BinCursor, read: (c: BinCursor) => T, zero?: boolean): T {
   if (zero === true) return read(c);
@@ -964,8 +969,8 @@ function binOne<T>(c: BinCursor, read: (c: BinCursor) => T, zero?: boolean): T {
 
 /** n list elements, each one level down but of a zero-size type (zero) (BINARY.md §4.7). */
 function binEach<T>(c: BinCursor, n: number, read: (c: BinCursor) => T, zero?: boolean): ReadonlyArray<T> {
-  const out: T[] = [];
-  for (let i = 0; i < n; i++) out.push(binOne(c, read, zero));
+  const out = binArray<T>(n);
+  for (let i = 0; i < n; i++) out[i] = binOne(c, read, zero);
   return Object.freeze(out);
 }
 
@@ -1272,8 +1277,8 @@ class BinTable<K, T> implements CanonData<K, T> {
   }
   get all(): ReadonlyArray<T> {
     if (this.every.length === 0) {
-      const out: T[] = [];
-      for (let k = 0; k < this.chunks; k++) for (const row of this.chunk(k)) out.push(row);
+      const out = binArray<T>(this.length);
+      for (let k = 0, i = 0; k < this.chunks; k++) for (const row of this.chunk(k)) out[i++] = row;
       this.every.push(Object.freeze(out));
     }
     return this.every[0];
@@ -1347,9 +1352,9 @@ class BinTable<K, T> implements CanonData<K, T> {
     const last = 4 * m + prev;
     if (last + ((8 - (last % 8)) % 8) !== u8.length) canonBinFail(file, r.start + last + ((8 - (last % 8)) % 8), "{file}: byte {offset}: chunk {chunk} holds bytes after its padding; rebuild or re-fetch the file", String(k));
     binPad(u8, r.start, file, last);
-    const rows: T[] = [];
+    const rows = binArray<T>(m);
     const c = new BinCursor(u8, r.start, this.h);
-    for (let j = 0, from = 4 * m; j < m; from = c.end, j++) rows.push(this.row(c, first + j, from, 4 * m + binU32At(u8, 4 * j)));
+    for (let j = 0, from = 4 * m; j < m; from = c.end, j++) rows[j] = this.row(c, first + j, from, 4 * m + binU32At(u8, 4 * j));
     this.built[k] = Object.freeze(rows);
     return this.built[k] as ReadonlyArray<T>;
   }

@@ -323,8 +323,11 @@ func binNestedTable(g *gen, t ir.TypeRef, _ binSite) binCode {
 func (g *gen) binRowRead(rec *ir.Record, id, retired, idType string) string {
 	g.need(rec)
 	row := g.rowType(rec, idType)
-	if rec.Pkg != g.p.Name || !g.entries[rec] {
+	if g.copiedRow(rec) {
 		return fmt.Sprintf(binForeignRowFormat, id, retired, g.readerName(rec), row)
 	}
 	return fmt.Sprintf(binOwnRowFormat, g.readerName(rec), id, retired, row)
 }
+
+// copiedRow reports a row of rec built as a copy of the record its reader returns, its id and retired first (binForeignRowFormat): another package's record, or one of this package without its own row reader.
+func (g *gen) copiedRow(rec *ir.Record) bool { return rec.Pkg != g.p.Name || !g.entries[rec] }

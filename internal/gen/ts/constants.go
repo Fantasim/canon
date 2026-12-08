@@ -426,9 +426,11 @@ const (
 	canonDataName                         = "CanonData"
 	canonHeadSizeName, canonFetchHeadName = "canonHeadSize", "canonFetchHead"
 	tsSlotBytes                           = 8
-	tsObjectBytes                         = 24
-	tsArrayBytes                          = 48
-	tsMapBytes, tsMapEntrySlots           = 192, 3
+	tsObjectMin                           = 64
+	tsLiteralProps, tsFastProps           = 127, 1020
+	tsAddedPropSlots, tsDictPropSlots     = 2, 7
+	tsArrayBytes                          = 56
+	tsMapBytes, tsMapEntrySlots           = 192, 7
 	rowEndBits                            = 32
 	bitsPerByte                           = 8
 	rowProps                              = 2
@@ -463,7 +465,8 @@ const (
 	binOrdFormat                          = "binOrd($c, %d, %d, %s)"
 	binUnionFormat                        = "binUnion($c, [%s], %s, %t, %s)"
 	binCountFormat                        = "binCount($c, %t)"
-	binEachFormat, binZeroFlag            = "binEach($c, %s, %s%s)", ", true"
+	binEachFormat                         = "binEach($c, %s, %s%s)"
+	binZeroFlag                           = ", true"
 	binKeyedFormat                        = "binKeyed($c, %s, %s, ($x) => $x.%s)"
 	binMapFormat                          = "binMap($c, %s, %s, ($c, $n) => %s)"
 	binNestedFormat                       = "binNested($c, %s, ($c, $rowId, $rowRetired) => %s)"

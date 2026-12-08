@@ -9,4 +9,7 @@ func BinaryUnits() map[string]string {
 	return out
 }
 
-const TSSlotBytes, TSObjectBytes, TSArrayBytes, TSRowProps = tsSlotBytes, tsObjectBytes, tsArrayBytes, rowProps
+const TSSlotBytes, TSArrayBytes, TSMapBytes, TSMapEntrySlots, TSRowProps = tsSlotBytes, tsArrayBytes, tsMapBytes, tsMapEntrySlots, rowProps
+
+// TSLiteralBytes and TSAddedBytes are the model's objects (ADR-0028 §8 D4).
+var TSLiteralBytes, TSAddedBytes = tsLiteralBytes, tsAddedBytes

@@ -104,7 +104,7 @@ export const regionNamesSchema = "features.refdep.Label@7cb26880";
 
 export const stageNamesSchema = "features.refdep.Label@7cb26880";
 
-export const eventShapesAllocPerByte = 24;
+export const eventShapesAllocPerByte = 44;
 
 export function openEventShapes(bytes: ArrayBuffer | Uint8Array): CanonData<Event, EventShape> {
   const $h = binHead(bytes, "eventShapes.cbin", eventShapesSchema, { kind: 2, form: 2, lo: 0, hi: 3, big: false, unsafe: "", name: "eventShapes" });
@@ -113,7 +113,7 @@ export function openEventShapes(bytes: ArrayBuffer | Uint8Array): CanonData<Even
   return $r;
 }
 
-export const regionNamesAllocPerByte = 56;
+export const regionNamesAllocPerByte = 96;
 
 export function openRegionNames(bytes: ArrayBuffer | Uint8Array): CanonData<LabelId, CanonRow<Label, LabelId>> {
   const $h = binHead(bytes, "regionNames.cbin", regionNamesSchema, { kind: 3, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "regionNames" });
@@ -122,7 +122,7 @@ export function openRegionNames(bytes: ArrayBuffer | Uint8Array): CanonData<Labe
   return $r;
 }
 
-export const stageNamesAllocPerByte = 56;
+export const stageNamesAllocPerByte = 96;
 
 export function openStageNames(bytes: ArrayBuffer | Uint8Array): CanonData<LabelId, CanonRow<Label, LabelId>> {
   const $h = binHead(bytes, "stageNames.cbin", stageNamesSchema, { kind: 3, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "stageNames" });
@@ -387,6 +387,11 @@ function binStr(c: BinCursor): string {
   } catch {
     return canonBinFail(c.file, c.at, "{file}: byte {offset}: a string is not UTF-8; rebuild or re-fetch the file");
   }
+}
+
+/** An array of exactly n elements, its length fixed before they are set: V8 then allocates no spare capacity, which pushing would (a pushed array of 1 to 17 elements holds 17), so that every array a reader keeps costs at most tsArrayBytes plus a slot per element (BINARY.md §7, CODEGEN.md §8.3). */
+function binArray<T>(n: number): T[] {
+  return new Array<T>(n);
 }
 
 /** What a reader expects of a head (BINARY.md §6.1): the kind; for kinds 2 and 3 the key column's form (0 String, 1 integer or code, 2 enum ordinal), an integer key's range or an enum's member count (hi), whether its keys are bigints, the tsUnsafe template of its integer keys ("" when they are bigints); a coded table's id set; the value's name. */
@@ -676,8 +681,8 @@ class BinTable<K, T> implements CanonData<K, T> {
   }
   get all(): ReadonlyArray<T> {
     if (this.every.length === 0) {
-      const out: T[] = [];
-      for (let k = 0; k < this.chunks; k++) for (const row of this.chunk(k)) out.push(row);
+      const out = binArray<T>(this.length);
+      for (let k = 0, i = 0; k < this.chunks; k++) for (const row of this.chunk(k)) out[i++] = row;
       this.every.push(Object.freeze(out));
     }
     return this.every[0];
@@ -751,9 +756,9 @@ class BinTable<K, T> implements CanonData<K, T> {
     const last = 4 * m + prev;
     if (last + ((8 - (last % 8)) % 8) !== u8.length) canonBinFail(file, r.start + last + ((8 - (last % 8)) % 8), "{file}: byte {offset}: chunk {chunk} holds bytes after its padding; rebuild or re-fetch the file", String(k));
     binPad(u8, r.start, file, last);
-    const rows: T[] = [];
+    const rows = binArray<T>(m);
     const c = new BinCursor(u8, r.start, this.h);
-    for (let j = 0, from = 4 * m; j < m; from = c.end, j++) rows.push(this.row(c, first + j, from, 4 * m + binU32At(u8, 4 * j)));
+    for (let j = 0, from = 4 * m; j < m; from = c.end, j++) rows[j] = this.row(c, first + j, from, 4 * m + binU32At(u8, 4 * j));
     this.built[k] = Object.freeze(rows);
     return this.built[k] as ReadonlyArray<T>;
   }

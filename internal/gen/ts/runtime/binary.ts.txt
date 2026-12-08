@@ -360,15 +360,17 @@ function binDown(c: BinCursor): void {
 function binMask<T>(c: BinCursor, members: ReadonlyArray<T>, codes: ReadonlyArray<bigint>): ReadonlyArray<T> {
   const u = binUv(c);
   const mask = u < 0 ? c.wide : BigInt(u);
-  const out: T[] = [];
   let rest = mask;
+  let held = 0;
   for (let i = 0; i < members.length; i++) {
     if ((mask & codes[i]) === codes[i]) {
-      out.push(members[i]);
+      held++;
       rest &= ~codes[i];
     }
   }
   if (mask > 9223372036854775807n || rest !== 0n) canonBinFail(c.file, c.at, "{file}: byte {offset}: a bits mask holds a bit no member's code holds, or is past 2^63 - 1; rebuild or re-fetch the file");
+  const out = binArray<T>(held);
+  for (let i = 0, j = 0; i < members.length; i++) if ((mask & codes[i]) === codes[i]) out[j++] = members[i];
   return Object.freeze(out);
 }
 
@@ -380,6 +382,11 @@ function binUnion<T>(c: BinCursor, lits: ReadonlyArray<string>, typ: string, wir
   const v = base(c);
   if (wired && lits.indexOf(v as unknown as string) >= 0) canonBinFail(c.file, at, "{file}: byte {offset}: a {typ} value equal to one of its literals is written as its base; rebuild or re-fetch the file", typ);
   return v;
+}
+
+/** An array of exactly n elements, its length fixed before they are set: V8 then allocates no spare capacity, which pushing would (a pushed array of 1 to 17 elements holds 17), so that every array a reader keeps costs at most tsArrayBytes plus a slot per element (BINARY.md §7, CODEGEN.md §8.3). */
+function binArray<T>(n: number): T[] {
+  return new Array<T>(n);
 }
 
 /** One value read one level down (BINARY.md §7); a value of a zero-size type (zero), written in no byte, read at its level, which depth never refuses (§6.3). */
@@ -398,16 +405,16 @@ function binOpt<T>(c: BinCursor, read: (c: BinCursor) => T): T | null {
 
 /** n list elements, each one level down but of a zero-size type (zero) (BINARY.md §4.7). */
 function binEach<T>(c: BinCursor, n: number, read: (c: BinCursor) => T, zero?: boolean): ReadonlyArray<T> {
-  const out: T[] = [];
-  for (let i = 0; i < n; i++) out.push(binOne(c, read, zero));
+  const out = binArray<T>(n);
+  for (let i = 0; i < n; i++) out[i] = binOne(c, read, zero);
   return Object.freeze(out);
 }
 
 /** n optional elements: their presence bit set, then each present one, as binEach reads it. */
 function binOpts<T>(c: BinCursor, n: number, read: (c: BinCursor) => T, zero?: boolean): ReadonlyArray<T | null> {
   const a = binBitArea(c, n);
-  const out: Array<T | null> = [];
-  for (let i = 0; i < n; i++) out.push(binBit(c, a, i) ? binOne(c, read, zero) : null);
+  const out = binArray<T | null>(n);
+  for (let i = 0; i < n; i++) out[i] = binBit(c, a, i) ? binOne(c, read, zero) : null;
   return Object.freeze(out);
 }
 
@@ -415,8 +422,8 @@ function binOpts<T>(c: BinCursor, n: number, read: (c: BinCursor) => T, zero?: b
 function binBools(c: BinCursor, n: number, k: number): ReadonlyArray<boolean> {
   const a = binBitArea(c, n);
   if (k >= 0 && n > 0) c.deps.push(k, c.base + a, 0);
-  const out: boolean[] = [];
-  for (let i = 0; i < n; i++) out.push(binBit(c, a, i));
+  const out = binArray<boolean>(n);
+  for (let i = 0; i < n; i++) out[i] = binBit(c, a, i);
   return Object.freeze(out);
 }
 
@@ -455,13 +462,13 @@ function binKeys<K>(c: BinCursor, n: number, read: (c: BinCursor) => K): K[] {
 
 /** A keyed list inside a value: each element read whole, then its key, none a repeat (BINARY.md §6.3). */
 function binKeyed<T, K>(c: BinCursor, n: number, read: (c: BinCursor) => T, key: (x: T) => K): ReadonlyArray<T> {
-  const out: T[] = [];
+  const out = binArray<T>(n);
   const keys: K[] = [];
   const starts: number[] = [];
   for (let i = 0; i < n; i++) {
     starts.push(c.base + c.p);
     try {
-      out.push(binOne(c, read));
+      out[i] = binOne(c, read);
     } catch (e) {
       binRepeat(c, keys, starts);
       throw e;
@@ -483,8 +490,8 @@ function binMap<K, V>(c: BinCursor, n: number, key: (c: BinCursor) => K, values:
 function binNested<T>(c: BinCursor, n: number, read: (c: BinCursor, id: string, retired: boolean) => T): ReadonlyArray<T> {
   const a = binBitArea(c, n);
   const ids = binKeys(c, n, binStr);
-  const out: T[] = [];
-  for (let i = 0; i < n; i++) out.push(binOne(c, (r) => read(r, ids[i], binBit(c, a, i))));
+  const out = binArray<T>(n);
+  for (let i = 0; i < n; i++) out[i] = binOne(c, (r) => read(r, ids[i], binBit(c, a, i)));
   return Object.freeze(out);
 }
 
@@ -853,8 +860,8 @@ class BinTable<K, T> implements CanonData<K, T> {
   }
   get all(): ReadonlyArray<T> {
     if (this.every.length === 0) {
-      const out: T[] = [];
-      for (let k = 0; k < this.chunks; k++) for (const row of this.chunk(k)) out.push(row);
+      const out = binArray<T>(this.length);
+      for (let k = 0, i = 0; k < this.chunks; k++) for (const row of this.chunk(k)) out[i++] = row;
       this.every.push(Object.freeze(out));
     }
     return this.every[0];
@@ -928,9 +935,9 @@ class BinTable<K, T> implements CanonData<K, T> {
     const last = 4 * m + prev;
     if (last + ((8 - (last % 8)) % 8) !== u8.length) canonBinFail(file, r.start + last + ((8 - (last % 8)) % 8), "{file}: byte {offset}: chunk {chunk} holds bytes after its padding; rebuild or re-fetch the file", String(k));
     binPad(u8, r.start, file, last);
-    const rows: T[] = [];
+    const rows = binArray<T>(m);
     const c = new BinCursor(u8, r.start, this.h);
-    for (let j = 0, from = 4 * m; j < m; from = c.end, j++) rows.push(this.row(c, first + j, from, 4 * m + binU32At(u8, 4 * j)));
+    for (let j = 0, from = 4 * m; j < m; from = c.end, j++) rows[j] = this.row(c, first + j, from, 4 * m + binU32At(u8, 4 * j));
     this.built[k] = Object.freeze(rows);
     return this.built[k] as ReadonlyArray<T>;
   }
