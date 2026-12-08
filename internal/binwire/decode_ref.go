@@ -55,7 +55,7 @@ func refKeyWire(t *ir.TypeRef, node Node) string {
 // heldKeys are the keys the held set holds for the table a ref names, `<package>.<let>`; false when it names none, and for a ref into a load.defines table outside a value a define value getter reads (CODEGEN.md §5.8).
 func (d *decoder) heldKeys(t *ir.TypeRef) (map[string]bool, bool) {
 	r := t.Ref
-	if r == nil || r.Value == "" || len(r.Path) > 0 || ir.DefinesRef(*t) && !d.define {
+	if r == nil || r.Value == "" || len(r.Path) > 0 || (ir.DefinesRef(*t) && !d.define) {
 		return nil, false
 	}
 	keys, ok := d.held[qualified(r.Pkg, r.Value)]
