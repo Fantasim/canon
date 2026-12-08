@@ -34,6 +34,7 @@ let rules: table R = {
 emit go { out: "@features/a", package: "a", values: [r] }
 emit cpp { out: "@features/ac", namespace: "a", mode: data }
 emit json { out: "out/a/" }
+emit bin { out: "out/a/" }
 -- a.r.json --
 {"k": "n"}
 -- a.rules.json --

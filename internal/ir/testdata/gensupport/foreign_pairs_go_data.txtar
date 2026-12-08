@@ -12,6 +12,7 @@ record Bonus {
 
 emit go { out: "@features/b", package: "b", mode: data }
 emit json { out: "out/b/" }
+emit bin { out: "out/b/" }
 -- a/a.canon --
 package a
 
@@ -30,6 +31,7 @@ let items: table Item = {
 
 emit go { out: "@features/a", package: "a", mode: data }
 emit json { out: "out/a/" }
+emit bin { out: "out/a/" }
 -- a.items.json --
 {"one": {"s0": 1, "a0": 2}}
 -- findings.txt --

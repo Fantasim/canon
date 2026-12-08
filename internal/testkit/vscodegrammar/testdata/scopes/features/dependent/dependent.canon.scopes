@@ -171,3 +171,9 @@
 70:17-38 "\"out/objectives.json\"" string.quoted.double.canon
 70:40-46 "values" variable.other.property.canon
 70:46-47 ":" punctuation.separator.key.canon
+71:0-4 "emit" keyword.other.canon
+71:11-14 "out" variable.other.property.canon
+71:14-15 ":" punctuation.separator.key.canon
+71:16-22 "\"out/\"" string.quoted.double.canon
+71:24-30 "values" variable.other.property.canon
+71:30-31 ":" punctuation.separator.key.canon

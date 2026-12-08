@@ -17,6 +17,7 @@ let things: stable table Thing = {
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.things.json --
 { "x": { "fooBar": 1, "foo_bar": "b" } }
 -- findings.txt --

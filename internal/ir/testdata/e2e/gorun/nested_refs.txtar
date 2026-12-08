@@ -177,6 +177,7 @@ let h: H = { f: second, fs: [third, second], fm: { second: 1 }, fu: third, ev: s
 
 emit go { out: "@features/nr", package: "nr", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- nt/nt.canon --
 /// NT.
 package nt
@@ -302,6 +303,7 @@ let h: H = { f: second, fs: [third, second], fm: { second: 1 }, fu: third, fus: 
 
 emit go { out: "@features/nl", package: "nl", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- fl/fl.canon --
 /// FL.
 package fl
@@ -376,6 +378,7 @@ let items: table Item = {
 
 emit go { out: "@features/lb", package: "lb", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- sb/sb.canon --
 /// Package.
 package sb

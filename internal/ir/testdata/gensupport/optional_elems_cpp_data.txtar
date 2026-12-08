@@ -15,6 +15,7 @@ let rows: table Row = {
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.rows.json --
 {"one": {"cells": [1, null]}}
 -- findings.txt --

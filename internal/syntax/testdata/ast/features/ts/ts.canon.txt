@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-112:1
+File: File FileKind=source @1:1-113:1
   Doc: DocComment "TypeScript goldens: a `data` mode emit decoded from the emitted JSON (CODEGEN §8.1), and\ntranslated `export fn`s whose integer arithmetic is checked (CODEGEN §8.2, CONFORMANCE §4)." @1:1-2:98
   Package: QualifiedName features.ts @3:9-3:20
   Decls[0]: EnumDecl Ordered="ordered" @6:1-6:43
@@ -519,15 +519,26 @@ File: File FileKind=source @1:1-112:1
         Name: Ident values @110:37-110:43
         Value: ListLit @110:45-110:53
           Elems[0]: IdentExpr skills @110:46-110:52
-  Decls[17]: EmitDecl @111:1-111:55
-    Target: Ident ts @111:6-111:8
-    Options: BraceLit @111:9-111:55
-      Items[0]: FieldItem @111:11-111:41
-        Name: Ident out @111:11-111:14
-        Value: StringLit @111:16-111:41
+  Decls[17]: EmitDecl @111:1-111:43
+    Target: Ident bin @111:6-111:9
+    Options: BraceLit @111:10-111:43
+      Items[0]: FieldItem @111:12-111:23
+        Name: Ident out @111:12-111:15
+        Value: StringLit @111:17-111:23
+          Parts[0]: text "out/"
+      Items[1]: FieldItem @111:25-111:41
+        Name: Ident values @111:25-111:31
+        Value: ListLit @111:33-111:41
+          Elems[0]: IdentExpr skills @111:34-111:40
+  Decls[18]: EmitDecl @112:1-112:55
+    Target: Ident ts @112:6-112:8
+    Options: BraceLit @112:9-112:55
+      Items[0]: FieldItem @112:11-112:41
+        Name: Ident out @112:11-112:14
+        Value: StringLit @112:16-112:41
           Parts[0]: text "out/skills.generated.ts"
-      Items[1]: FieldItem @111:43-111:53
-        Name: Ident mode @111:43-111:47
-        Value: IdentExpr data @111:49-111:53
+      Items[1]: FieldItem @112:43-112:53
+        Name: Ident mode @112:43-112:47
+        Value: IdentExpr data @112:49-112:53
 == findings
 0 errors, 0 warnings in 1 package (…)

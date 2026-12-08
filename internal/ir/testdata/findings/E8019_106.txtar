@@ -21,6 +21,7 @@ emit go { out: "@features/store/go", package: "store", mode: data }
 emit cpp { out: "@features/store/cpp", namespace: "store", mode: data }
 emit ts { out: "@features/store/store.ts", mode: data }
 emit json { out: "out/store/" }
+emit bin { out: "out/store/" }
 -- app/app.canon --
 /// The app.
 package app
@@ -34,6 +35,7 @@ emit go { out: "@features/app/go", package: "app", mode: data }
 emit cpp { out: "@features/app/cpp", namespace: "app", mode: baked }
 emit ts { out: "@features/app/app.ts", mode: data }
 emit json { out: "out/app/" }
+emit bin { out: "out/app/" }
 -- findings.txt --
 error[E8019]  app/app.canon:7:5
   emit cpp in baked mode cannot generate a record of another package whose loader resolves one of its refs; emit the owning package in baked mode, or keep the record inside the owner's value

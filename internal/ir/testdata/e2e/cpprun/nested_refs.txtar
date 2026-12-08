@@ -204,6 +204,7 @@ let h: Holder = {
 
 emit cpp { out: "@features/nr", namespace: "nr", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- probe.cpp --
 // probe loads the snapshot of each directory argument and prints `ok` or the loader's error.
 #include <iostream>

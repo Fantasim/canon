@@ -108,4 +108,5 @@ test "int and float conversions" {
 }
 
 emit json { out: "out/skills.json", values: [skills] }
+emit bin { out: "out/", values: [skills] }
 emit ts { out: "out/skills.generated.ts", mode: data }

@@ -65,6 +65,7 @@ record BadgeId {
 let awards: [Award] keyed by code = [{ code: "a", tone: red, badge: gold, copy: { label: "g" }, mine: { note: "n" } }]
 
 emit json { out: "@features/user/data/" }
+emit bin { out: "@features/user/data/" }
 emit ts { out: "@features/user/user.ts", mode: data }
 -- findings.txt --
 error[E8005]  user/user.canon:33:8

@@ -12,6 +12,7 @@ record Place {
 @reload let places: [Place] keyed by id = [{ id: "home" }]
 
 emit json { out: ["@features/a/all.json", "@sovcommon/a/places.json"], values: [places] }
+emit bin { out: ["@features/a/", "@sovcommon/a/"], values: [places] }
 -- findings.txt --
 error[E8153]  a/a.canon:10:13
   places is emitted in data mode but its file must be places.json

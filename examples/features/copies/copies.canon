@@ -23,3 +23,4 @@ emit go { out: ["out/go/copies/", "@sovcommon/copies/go/copies/"], mode: data }
 emit cpp { out: ["out/cpp/copies/", "@sovcommon/copies/cpp/copies/"], mode: data }
 emit ts { out: ["out/ts/copies.ts", "@sovcommon/copies/ts/copies.ts"], mode: data }
 emit json { out: ["out/data/", "@sovcommon/copies/data/"] }
+emit bin { out: ["out/data/", "@sovcommon/copies/data/"] }

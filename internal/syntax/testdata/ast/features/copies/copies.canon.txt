@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-26:1
+File: File FileKind=source @1:1-27:1
   Doc: DocComment "Copies (CODEGEN §2.1, §2.8; DECISIONS 229, 269): an emit whose `out` is a list writes one\ncopy per entry, each with the same mode and options, so generated code can go straight into\nevery consumer. Each entry needs a root of its own: here the project's `features` root and\n`sovcommon`. A copy imports the copy of features.copies.base under its own root, and a Go\ncopy its own `rt`." @1:1-5:23
   Package: QualifiedName features.copies @6:9-6:24
   Imports[0]: Import @8:1-8:37
@@ -79,6 +79,16 @@ File: File FileKind=source @1:1-26:1
           Elems[0]: StringLit @25:19-25:30
             Parts[0]: text "out/data/"
           Elems[1]: StringLit @25:32-25:57
+            Parts[0]: text "@sovcommon/copies/data/"
+  Decls[6]: EmitDecl @26:1-26:59
+    Target: Ident bin @26:6-26:9
+    Options: BraceLit @26:10-26:59
+      Items[0]: FieldItem @26:12-26:57
+        Name: Ident out @26:12-26:15
+        Value: ListLit @26:17-26:57
+          Elems[0]: StringLit @26:18-26:29
+            Parts[0]: text "out/data/"
+          Elems[1]: StringLit @26:31-26:56
             Parts[0]: text "@sovcommon/copies/data/"
 == findings
 0 errors, 0 warnings in 1 package (…)

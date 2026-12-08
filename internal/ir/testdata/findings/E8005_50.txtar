@@ -41,6 +41,7 @@ let pair: Pair = { a: { labels: [] }, b: { labels: [] } }
 
 emit go { out: "@features/q/go", package: "q", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- findings.txt --
 error[E8005]  q/q.canon:5:1
   go: core is generated for both example.com/features/one/go and example.com/features/two/go; give one of their emits a distinct package option

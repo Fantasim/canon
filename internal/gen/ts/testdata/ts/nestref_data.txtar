@@ -331,6 +331,7 @@ record HTb {
 let htb: HTb = { f2: sword, f3: sword, fl: [shield], fm: { sword: 1 }, fu: sword, fus: ["none", shield], ev: sword, param: 3, ev2: shield, param2: "x" }
 
 emit json { out: "@features/nrd/json/" }
+emit bin { out: "@features/nrd/json/" }
 emit ts { out: "@features/nrd/nrd.ts", mode: data }
 -- ts.out --
 === features/nrd/nrd.ts ===

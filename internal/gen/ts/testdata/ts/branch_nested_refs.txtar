@@ -79,6 +79,7 @@ let rewards: RF = { rewards: [] }
 
 emit ts { out: "@features/bd/bd.ts", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- bt/bt.canon --
 /// Package.
 package bt

@@ -40,6 +40,7 @@ emit go { out: "@features/a/go", package: "a", mode: data }
 emit cpp { out: "@features/a/cpp", namespace: "a", mode: data }
 emit ts { out: "@features/a/a.ts", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 `
 
 // codedNames is, per scope, the names a plan must hold (true) or must not (false).

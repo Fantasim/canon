@@ -29,6 +29,7 @@ record Row {
 let rows: table Row = { r { t: x } }
 
 emit json { out: "@gen/json" }
+emit bin { out: "@gen/json" }
 emit go { out: "@gen/app", package: "app", mode: data }
 `
 	lpfQ = `/// A row.

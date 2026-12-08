@@ -19,5 +19,6 @@ record Node {
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/a/" }
+emit bin { out: "out/a/" }
 -- findings.txt --
 0 errors, 0 warnings in 1 package (…)

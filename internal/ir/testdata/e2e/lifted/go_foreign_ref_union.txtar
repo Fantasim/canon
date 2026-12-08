@@ -48,6 +48,7 @@ let offer: Offer = { give: "PENYA" }
 
 emit go { out: "@features/dt", package: "dt", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- ty/ty.canon --
 /// Types.
 package ty

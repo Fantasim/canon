@@ -90,3 +90,4 @@ let stageNames: table Label = {
 emit go { out: "out/go/refdep", package: "refdep", mode: types }
 emit ts { out: "out/ts/refdep.ts", mode: data }
 emit json { out: "out/json/" }
+emit bin { out: "out/json/" }

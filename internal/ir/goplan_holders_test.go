@@ -41,6 +41,7 @@ let club1: Club = { title: "a", captain: ann }
 emit go { out: "@features/club", package: "club", mode: data }
 emit cpp { out: "@features/club", namespace: "club", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 `
 }
 

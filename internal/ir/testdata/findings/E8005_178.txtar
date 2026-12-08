@@ -17,6 +17,7 @@ export fn openSkills(x: Int) -> Int { return x }
 
 emit ts { out: "@features/a/a.ts", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- b/b.canon --
 /// B.
 package b

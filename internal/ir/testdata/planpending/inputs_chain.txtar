@@ -22,6 +22,7 @@ let settings: Gen = {}
 emit go { out: "@features/a", package: "a" }
 emit cpp { out: "@features/ac", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.settings.json --
 {}
 -- plan.txt --

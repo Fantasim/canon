@@ -16,11 +16,11 @@ const twoRoots = "project probe {\n  canon: \"0.2\"\n  roots {\n    srv: \"srv\"
 // ownerItems is a package whose record Thing holds a ref its own table resolves, emitted baked under srv and in data mode under web: its data loader writes no make hook for Thing (CODEGEN.md §2.8 Refs, §5.14).
 const ownerItems = "package items\n\n/// A thing.\nrecord Thing {\n  /// Its label.\n  label: String\n  /// The next thing.\n  next: ref things?\n}\n\n" +
 	"/// The things.\nlet things: table Thing = {\n  a { label: \"a\" }\n  b { label: \"b\", next: a }\n}\n\n" +
-	"emit go { out: \"@srv/items\", mode: baked }\nemit go { out: \"@web/items\", mode: data }\nemit json { out: \"@web/json/items/\" }\n"
+	"emit go { out: \"@srv/items\", mode: baked }\nemit go { out: \"@web/items\", mode: data }\nemit json { out: \"@web/json/items/\" }\nemit bin { out: \"@web/json/items/\" }\n"
 
 // holderShop holds a Thing of items, emitted baked under srv and in data mode under web: each copy reads items' copy under its own root (CODEGEN.md §2.8).
 const holderShop = "package shop\n\nimport items { Thing }\n\n/// The chosen thing.\nlet chosen: Thing = { label: \"c\" }\n\n" +
-	"emit go { out: \"@srv/shop\", mode: baked }\nemit go { out: \"@web/shop\", mode: data }\nemit json { out: \"@web/json/shop/\" }\n"
+	"emit go { out: \"@srv/shop\", mode: baked }\nemit go { out: \"@web/shop\", mode: data }\nemit json { out: \"@web/json/shop/\" }\nemit bin { out: \"@web/json/shop/\" }\n"
 
 // ownerFiles are items and shop with their values.
 var ownerFiles = map[string]string{
@@ -40,7 +40,7 @@ type everyEmitRow struct {
 // everyEmitRows are the rules that read "the package's emit of target t" (the 11 emitFor sites, ADR-0028 §4.2), each with a two-emit case where only the second emit triggers it, then the rules that read an imported package's emit through the copy the judged copy resolves.
 var everyEmitRows = []everyEmitRow{
 	{name: "go names, checkGoNames", files: map[string]string{
-		"a/a.canon":    "package a\n\n/// An item.\nrecord Item {\n  /// Level.\n  level: Int\n}\n\n/// A load order.\nrecord LoadItems {\n  /// How many.\n  count: Int\n}\n\n/// Items.\nlet items: table Item = {\n  a { level: 3 }\n}\n\nemit go { out: \"@srv/a\", mode: baked }\nemit go { out: \"@web/a\", mode: data }\nemit json { out: \"@web/json/a/\" }\n",
+		"a/a.canon":    "package a\n\n/// An item.\nrecord Item {\n  /// Level.\n  level: Int\n}\n\n/// A load order.\nrecord LoadItems {\n  /// How many.\n  count: Int\n}\n\n/// Items.\nlet items: table Item = {\n  a { level: 3 }\n}\n\nemit go { out: \"@srv/a\", mode: baked }\nemit go { out: \"@web/a\", mode: data }\nemit json { out: \"@web/json/a/\" }\nemit bin { out: \"@web/json/a/\" }\n",
 		"a.items.json": `{"a": {"level": 3}}`}, want: []diag.Code{diag.E8005.Def().Code}},
 	{name: "ts names, checkTSNames", files: map[string]string{
 		"a/a.canon":          "package a\n\n/// Named like a TypeScript helper.\nlet canonFreeze: [Int] = [1]\n\nemit ts { out: \"@srv/a.ts\", mode: types }\nemit ts { out: \"@web/a.ts\", mode: baked }\n",
@@ -72,7 +72,7 @@ var everyEmitRows = []everyEmitRow{
 		"a/a.canon":    "package a\n\n/// A row.\nrecord Row {\n  /// Its x.\n  x: Int\n}\n\n/// The rates.\nlet rates: table Row = {\n  one { x: 1 }\n}\n\n/// Others.\nlet other: [Int] = [1]\n\n/// Reads rates by key.\nexport fn first(k: String) -> Int { return rates[k].x }\n\nemit go { out: \"@srv/a\" }\nemit go { out: \"@web/a\", values: [other] }\n",
 		"a.rates.json": `{"one": {"x": 1}}`, "a.other.json": `[1]`}, want: []diag.Code{diag.E8019.Def().Code}},
 	{name: "a reload value under a baked go emit, checkReload", files: map[string]string{
-		"a/a.canon":     "package a\n\n/// A place.\nrecord Place {\n  /// Its key.\n  id: String\n}\n\n/// Every place.\n@reload let places: [Place] keyed by id = [{ id: \"home\" }]\n\nemit go { out: \"@srv/a\", mode: data }\nemit go { out: \"@web/a\" }\nemit json { out: \"@srv/json/a/\" }\n",
+		"a/a.canon":     "package a\n\n/// A place.\nrecord Place {\n  /// Its key.\n  id: String\n}\n\n/// Every place.\n@reload let places: [Place] keyed by id = [{ id: \"home\" }]\n\nemit go { out: \"@srv/a\", mode: data }\nemit go { out: \"@web/a\" }\nemit json { out: \"@srv/json/a/\" }\nemit bin { out: \"@srv/json/a/\" }\n",
 		"a.places.json": `[{ "id": "home" }]`}, want: []diag.Code{diag.E8202.Def().Code}},
 	{name: "the owner's hooks per resolved copy, ownerWrites", files: ownerFiles, want: []diag.Code{diag.E8019.Def().Code}},
 	{name: "a data emit's NoHook beside a baked emit, noHooks", files: ownerFiles, want: []diag.Code{diag.E8019.Def().Code}, inspect: dataNoHook},

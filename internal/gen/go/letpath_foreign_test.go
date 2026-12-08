@@ -47,6 +47,7 @@ record Row {
 let rows: table Row = { r { t: x, o: y, m: { x: 1 } }, q { t: y, m: {} } }
 
 emit json { out: "@gen/json" }
+emit bin { out: "@gen/json" }
 emit go { out: "@gen/app", package: "app", mode: data }
 `
 	letPathDataGolden = "app/app.gen.go"

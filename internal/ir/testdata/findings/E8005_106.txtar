@@ -21,6 +21,7 @@ let modeFromWire: [Potion] keyed by name = [{ name: "b", mode: LoadMode.beta }]
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.potions.json --
 [{ "name": "a", "mode": "alpha" }]
 -- a.modeFromWire.json --

@@ -29,6 +29,7 @@ let items: table Item = {
 emit go { out: "@features/store/go", package: "store", mode: data }
 emit cpp { out: "@features/store/cpp", namespace: "store", mode: data }
 emit json { out: "out/store/" }
+emit bin { out: "out/store/" }
 -- app/app.canon --
 /// The app.
 package app

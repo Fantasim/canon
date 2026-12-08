@@ -16,6 +16,7 @@ let fooBar: [Row] keyed by k = [{ k: 2 }]
 
 emit go { out: "@features/a", package: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.foo_bar.json --
 [{ "k": 1 }]
 -- a.fooBar.json --

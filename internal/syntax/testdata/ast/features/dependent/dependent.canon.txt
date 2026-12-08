@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-71:1
+File: File FileKind=source @1:1-72:1
   Doc: DocComment "Dependent types (TYPES §11, CODEGEN §5.6): a field whose type an earlier field chooses.\nGenerated code holds the union of the branches with a branch enum; baked Go writes each\nvalue in the branch its record selects, and the C++ loader picks the branch from the\ndiscriminant it has already read." @1:1-4:38
   Package: QualifiedName features.dependent @5:9-5:27
   Decls[0]: EnumDecl @8:1-8:48
@@ -249,5 +249,16 @@ File: File FileKind=source @1:1-71:1
         Name: Ident values @70:41-70:47
         Value: ListLit @70:49-70:61
           Elems[0]: IdentExpr objectives @70:50-70:60
+  Decls[9]: EmitDecl @71:1-71:47
+    Target: Ident bin @71:6-71:9
+    Options: BraceLit @71:10-71:47
+      Items[0]: FieldItem @71:12-71:23
+        Name: Ident out @71:12-71:15
+        Value: StringLit @71:17-71:23
+          Parts[0]: text "out/"
+      Items[1]: FieldItem @71:25-71:45
+        Name: Ident values @71:25-71:31
+        Value: ListLit @71:33-71:45
+          Elems[0]: IdentExpr objectives @71:34-71:44
 == findings
 0 errors, 0 warnings in 1 package (…)

@@ -15,6 +15,7 @@ let tone: Tone = { level: 1 }
 
 emit cpp { out: "@features/a", namespace: "shared", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.tone.json --
 { "level": 1 }
 -- b/b.canon --

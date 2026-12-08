@@ -13,6 +13,7 @@ let decode: Decode = { n: 1 }
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.decode.json --
 { "n": 1 }
 -- findings.txt --

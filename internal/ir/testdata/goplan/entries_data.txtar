@@ -20,6 +20,7 @@ export fn tierFor(n: Int) -> ref Tier { return if n > 1 { tiers.high } else { ti
 
 emit go { out: "@features/b", package: "b", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- b.tiers.json --
 { "low": { "rank": 1 }, "high": { "rank": 2 } }
 -- plan.txt --

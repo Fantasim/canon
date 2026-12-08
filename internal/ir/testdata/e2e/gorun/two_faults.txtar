@@ -57,6 +57,7 @@ let h: H = { f: second, fm: { second: 1 }, n: 1 }
 emit go { out: "@features/rd", package: "rd", mode: data }
 emit cpp { out: "@features/rdc", namespace: "rd", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- ty/ty.canon --
 /// TY.
 package ty
@@ -137,6 +138,7 @@ let h: H = { f: sword, fm: { sword: 1 }, n: 1 }
 emit go { out: "@features/rd2", package: "rd2", mode: data }
 emit cpp { out: "@features/rd2c", namespace: "rd2", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- ty2/ty2.canon --
 /// TY2.
 package ty2

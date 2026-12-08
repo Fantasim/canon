@@ -32,6 +32,7 @@ let badges: table Badge = {
 
 emit ts { out: "@features/a/a.ts", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- b.tiers.json --
 { "gold": { "code": 1 } }
 -- a.badges.json --

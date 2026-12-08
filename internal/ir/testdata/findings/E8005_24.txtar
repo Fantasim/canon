@@ -13,6 +13,7 @@ let env: EnvText = {}
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.env.json --
 {}
 -- findings.txt --

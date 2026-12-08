@@ -168,7 +168,7 @@ func levelText(t *ir.TypeRef) string {
 }
 
 var (
-	targetNames    = []string{"go", "cpp", "ts", "json", "view"}
+	targetNames    = []string{"go", "cpp", "ts", "json", "view", "text", "bin"}
 	modeNames      = []string{"-", "baked", "embedded", "data", "types", "defines"}
 	kindNames      = []string{"precomputed", "lookup", "translated"}
 	compositeNames = map[types.Kind]string{

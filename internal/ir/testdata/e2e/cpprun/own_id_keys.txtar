@@ -81,6 +81,7 @@ let slot: Slot = { item: "sword", maybe: "shield", many: ["sword"], rows: [["swo
 
 emit cpp { out: "@features/dt", namespace: "dt", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- bk/bk.canon --
 /// The bank.
 package bk
@@ -125,6 +126,7 @@ let holder: Holder = { slot: { item: "sword", maybe: "shield", many: ["sword"], 
 
 emit cpp { out: "@features/qr", namespace: "qr", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- bb/bb.canon --
 /// A baked filler of dt's Slot.
 package bb

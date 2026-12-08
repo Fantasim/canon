@@ -13,6 +13,7 @@ let rows: [Decode3] keyed by n = [{ n: 1 }]
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.rows.json --
 [{ "n": 1 }]
 -- findings.txt --

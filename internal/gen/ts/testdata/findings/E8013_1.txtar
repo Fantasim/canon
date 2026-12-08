@@ -32,6 +32,7 @@ record T {
 let ts: table T = { a { n: "a" } }
 
 emit json { out: "@features/a/json/" }
+emit bin { out: "@features/a/json/" }
 emit ts { out: "@features/a/a.ts", mode: data }
 -- findings.txt --
 error[E8013]  a/a.canon:7:11

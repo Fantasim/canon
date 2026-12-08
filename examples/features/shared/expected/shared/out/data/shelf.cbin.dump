@@ -1,0 +1,17 @@
+features.shared.core.Shelf@bc2db952: 1 chunks
+00000000  89 43 4e 42 0d 0a 1a 0a  shelf: magic
+00000008  01 00 00 00  shelf: format version
+0000000c  00 00 00 00  shelf: kind, flags, reserved
+00000010  50 00 00 00  shelf: head size
+00000014  01 00 00 00  shelf: row count
+00000018  23 00  shelf: schema length
+0000001a  66 65 61 74 75 72 65 73 2e 73 68 61 72 65 64 2e  shelf: schema identifier
+0000003d  00 00 00  shelf: padding
+00000040  60 00 00 00 ab 6e 98 ea  shelf: chunk end, checksum
+00000048  3b 56 5b 07 00 00 00 00  shelf: head checksum
+00000050  08 00 00 00  shelf: row end
+00000054  01  shelf.slots: count 1
+00000055  00  shelf.slots: retired bits 1
+00000056  03 74 6f 70  shelf.slots[0]: s746f70
+0000005a  01 74  shelf.slots[0].code: s74
+0000005c  00 00 00 00  shelf: padding

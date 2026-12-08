@@ -53,6 +53,7 @@ let offer: Offer = { s: "a", u: "x", uo: "b", ul: ["a", "x"], uk: { "a": 1, "x":
 
 emit cpp { out: "@features/dt", namespace: "dt", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- ty/ty.canon --
 /// Types.
 package ty

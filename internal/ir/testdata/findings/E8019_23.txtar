@@ -26,6 +26,7 @@ let things: table Thing = {
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.things.json --
 {"one": {"Side": 1, "kind": "box", "side": 2}}
 -- findings.txt --

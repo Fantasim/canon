@@ -20,7 +20,7 @@ const (
 		"/// The badges.\nlet badges: table Badge = {\n  gold { tone: red }\n  iron { tone: blue }\n}\n\n" +
 		"emit go { out: [\"@east/a/\", \"@west/a/\"], mode: data }\n" +
 		"emit cpp { out: [\"@east/cpp/a/\", \"@west/deep/a/cpp/\"], mode: data }\n" +
-		"emit json { out: [\"@east/data/\", \"@west/data/\"] }\n"
+		"emit json { out: [\"@east/data/\", \"@west/data/\"] }\nemit bin { out: [\"@east/data/\", \"@west/data/\"] }\n"
 )
 
 // copiesTree is a project whose packages a and b each emit go, cpp and json copies under the

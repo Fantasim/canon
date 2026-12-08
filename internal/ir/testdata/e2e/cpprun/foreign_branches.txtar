@@ -67,6 +67,7 @@ let rewards: RF = { rewards: [] }
 
 emit cpp { out: "@features/fd", namespace: "fd", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- ft/ft.canon --
 /// Types.
 package ft

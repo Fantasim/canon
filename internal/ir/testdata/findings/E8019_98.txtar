@@ -44,6 +44,7 @@ let o: O = { goal: kill, m: { "x": "wolf" }, byStatus: { open: { value: 1 } } }
 emit go { out: "@features/a", package: "a", mode: data }
 emit cpp { out: "@features/ac", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- findings.txt --
 error[E8019]  a/a.canon:34:3
   emit cpp in data mode cannot generate a dependent value outside a record field (in a map, a literal union, or a value or result of its own); hold the value in a record field beside its discriminant

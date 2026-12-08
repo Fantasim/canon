@@ -191,5 +191,6 @@ emit go { out: "@gen/go/world/", mode: data }
 emit cpp { out: "@gen/cpp/world/", mode: data }
 emit ts { out: "@gen/ts/world/world.ts", mode: data }
 emit json { out: "@gen/json/world/" }
+emit bin { out: "@gen/json/world/" }
 -- findings.txt --
 0 errors, 0 warnings in 3 packages (…)

@@ -78,3 +78,4 @@ emit go { out: "@features/da", package: "da", mode: data }
 emit cpp { out: "@features/dac", namespace: "da", mode: data }
 emit ts { out: "@features/da.ts", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }

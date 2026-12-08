@@ -91,6 +91,7 @@ record Row {
 let rows: table Row = { r { p: p, t: x, k: c, s: a, c: lrl.Cell { p: q, t: y, k: d, s: b } } }
 
 emit json { out: "@features/lrd/data/" }
+emit bin { out: "@features/lrd/data/" }
 emit ts { out: "@features/lrd/lrd.ts", mode: data }
 -- lrt/lrt.canon --
 /// A types emit reading lrl's class.

@@ -39,6 +39,7 @@ let potions: [Potion] keyed by id = load.dir("data/*.json")
 view Potion {
 }
 emit json { out: "out/potions.json", values: [potions] }
+emit bin { out: "out/", values: [potions] }
 emit go { out: "out/go/", package: "potions", mode: data }
 -- project.canon --
 project sovereign {

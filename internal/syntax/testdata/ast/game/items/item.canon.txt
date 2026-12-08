@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-227:1
+File: File FileKind=source @1:1-228:1
   Doc: DocComment "Items, once converted: the domain as `canon infer` and `canon convert` leave it.\n\nToday the 6,944 items are rows of Server/Item/propItem.json (127 wire keys), read\nin place by resource.vocab for pickers. Converting them takes three steps (CLI §6.4):\n  1. `canon infer --by dwItemKind1,dwItemKind2` writes the first version of the types\n     below: one case per kind, one nested case per sub-kind, each allowing every\n     field its items set (DECISIONS 7);\n  2. the types are tightened in small reviewed steps;\n  3. `canon convert items` writes one entry file per item under entries/ (placed by\n     `@files`) and proves the round trip.\n\nThis sketch keeps two entries and the cases and fields they, the view and the checks\nuse. The inferred types cover all 29 (kind1, kind2) pairs found in propItem.json." @1:1-13:86
   Package: QualifiedName game.items @14:9-14:19
   Imports[0]: Import @16:1-16:35
@@ -748,26 +748,37 @@ File: File FileKind=source @1:1-227:1
         Name: Ident values @224:54-224:60
         Value: ListLit @224:62-224:69
           Elems[0]: IdentExpr items @224:63-224:68
-  Decls[19]: EmitDecl @225:1-225:79
-    Target: Ident cpp @225:6-225:9
-    Options: BraceLit @225:10-225:79
-      Items[0]: FieldItem @225:12-225:42
+  Decls[19]: EmitDecl @225:1-225:60
+    Target: Ident bin @225:6-225:9
+    Options: BraceLit @225:10-225:60
+      Items[0]: FieldItem @225:12-225:41
         Name: Ident out @225:12-225:15
-        Value: StringLit @225:17-225:42
+        Value: StringLit @225:17-225:41
+          Parts[0]: text "@resource/Server/Item/"
+      Items[1]: FieldItem @225:43-225:58
+        Name: Ident values @225:43-225:49
+        Value: ListLit @225:51-225:58
+          Elems[0]: IdentExpr items @225:52-225:57
+  Decls[20]: EmitDecl @226:1-226:79
+    Target: Ident cpp @226:6-226:9
+    Options: BraceLit @226:10-226:79
+      Items[0]: FieldItem @226:12-226:42
+        Name: Ident out @226:12-226:15
+        Value: StringLit @226:17-226:42
           Parts[0]: text "@source/Generated/items"
-      Items[1]: FieldItem @225:44-225:65
-        Name: Ident namespace @225:44-225:53
-        Value: StringLit @225:55-225:65
+      Items[1]: FieldItem @226:44-226:65
+        Name: Ident namespace @226:44-226:53
+        Value: StringLit @226:55-226:65
           Parts[0]: text "sov::gen"
-      Items[2]: FieldItem @225:67-225:77
-        Name: Ident mode @225:67-225:71
-        Value: IdentExpr data @225:73-225:77
-  Decls[20]: EmitDecl @226:1-226:48
-    Target: Ident view @226:6-226:10
-    Options: BraceLit @226:11-226:48
-      Items[0]: FieldItem @226:13-226:46
-        Name: Ident out @226:13-226:16
-        Value: StringLit @226:18-226:46
+      Items[2]: FieldItem @226:67-226:77
+        Name: Ident mode @226:67-226:71
+        Value: IdentExpr data @226:73-226:77
+  Decls[21]: EmitDecl @227:1-227:48
+    Target: Ident view @227:6-227:10
+    Options: BraceLit @227:11-227:48
+      Items[0]: FieldItem @227:13-227:46
+        Name: Ident out @227:13-227:16
+        Value: StringLit @227:18-227:46
           Parts[0]: text "@generated/items.view.json"
 == findings
 0 errors, 0 warnings in 1 package (…)

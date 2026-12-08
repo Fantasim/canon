@@ -193,6 +193,7 @@ func mxEmit(goGen bool, pkg string, mode string, json bool) string {
 	out := fmt.Sprintf("emit %[3]s { out: \"@features/%[1]s\", %[4]s: \"%[1]s\", mode: %[2]s }\n", pkg, mode, lang, key)
 	if json {
 		out += "emit json { out: \"out/\" }\n"
+		out += "emit bin { out: \"out/\" }\n"
 	}
 	return out
 }

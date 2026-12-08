@@ -46,3 +46,4 @@ let props: [Prop] keyed by id = load("data/props.json", at: "items")
 // (E8201 until the struct reaches `getters`).
 emit cpp { out: "out/", namespace: "sov::gen", mode: data }
 emit json { out: "out/props.json", values: [props] }
+emit bin { out: "out/", values: [props] }

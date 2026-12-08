@@ -402,12 +402,15 @@ func TestBinaryRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checked := 0
 	for _, ex := range all {
 		r := roundTripper{p, layout, ex.expected, ex.entries, append([]string{ex.name}, exampleExtra[ex.name]...)}
 		for _, golden := range ex.bins {
+			checked++
 			if err := r.check(golden); err != nil {
 				t.Errorf("%s: %v", ex.name, err)
 			}
 		}
 	}
+	t.Logf("%d .cbin goldens round-tripped", checked)
 }

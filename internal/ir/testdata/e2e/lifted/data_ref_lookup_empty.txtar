@@ -37,5 +37,6 @@ emit go { out: "@features/a/go", package: "a", mode: data }
 emit cpp { out: "@features/a/cpp", namespace: "a", mode: data }
 emit ts { out: "@features/a/a.ts", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- findings.txt --
 0 errors, 0 warnings in 2 packages (…)

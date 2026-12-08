@@ -33,6 +33,7 @@ let tints: [Tint] keyed by p = [
 
 emit go { out: "@features/ud", package: "ud", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- gen/probe/probe_test.go --
 package probe_test
 

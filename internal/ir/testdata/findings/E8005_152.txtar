@@ -18,6 +18,7 @@ record Item {
 let it: Item = Item { g: low }
 
 emit json { out: "@features/a/json" }
+emit bin { out: "@features/a/json" }
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 -- findings.txt --
 error[E8005]  a/a.canon:12:13

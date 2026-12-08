@@ -234,6 +234,7 @@ let links: table Linked = {
 
 emit go { out: "@gen/go/e", mode: data }
 emit json { out: "data/e/" }
+emit bin { out: "data/e/" }
 -- gen/go/b/open_test.go --
 package b
 

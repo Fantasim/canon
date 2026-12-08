@@ -39,8 +39,10 @@ let place: Place = { held: { w: 2 } }
 
 emit ts { out: "@gen/ts/a.ts", mode: data }
 emit json { out: "gen/json/" }
+emit bin { out: "gen/json/" }
 -- build.txt --
 0 errors, 0 warnings in 2 packages (…)
 output @gen/ts/a.ts 0
 output @gen/ts/b.ts 0
+output a/gen/json/place.cbin 0
 output a/gen/json/place.json 0

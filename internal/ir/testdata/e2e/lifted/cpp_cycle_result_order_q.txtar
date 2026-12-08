@@ -35,5 +35,6 @@ let xs: [X] keyed by id = [{ id: "x" }]
 
 emit cpp { out: "@gen/cpp/q", namespace: "q", mode: data }
 emit json { out: "@gen/json/" }
+emit bin { out: "@gen/json/" }
 -- findings.txt --
 0 errors, 0 warnings in 1 package (…)

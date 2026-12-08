@@ -50,6 +50,7 @@ let settings: Root = { gen: { size: 1 }, genFlag: {}, ab: {}, a: {} }
 emit go { out: "@features/a", package: "a" }
 emit cpp { out: "@features/ac", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.settings.json --
 { "gen": { "size": 1 }, "genFlag": {}, "ab": {}, "a": {} }
 -- plan.txt --

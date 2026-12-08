@@ -57,3 +57,4 @@ emit go { out: "out/go/shared/" }
 emit cpp { out: "out/cpp/shared/", mode: data }
 emit ts { out: "out/ts/shared.ts" }
 emit json { out: "out/data/", values: [zones, bands, moods, start, shelf] }
+emit bin { out: "out/data/", values: [zones, bands, moods, start, shelf] }

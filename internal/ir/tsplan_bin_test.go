@@ -15,7 +15,7 @@ func TestTSDataModeNames(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.mode, func(t *testing.T) {
 			w := newWorld(t)
-			w.add(t, "a/a.canon", []byte("/// A.\npackage a\n\n/// A record.\nrecord Skills {\n  /// Level.\n  level: Int\n}\n\n/// The skills.\nlet skills: Skills = { level: 1 }\n\nemit ts { out: \"@features/a/a.ts\", mode: "+c.mode+" }\nemit json { out: \"out/\" }\n"))
+			w.add(t, "a/a.canon", []byte("/// A.\npackage a\n\n/// A record.\nrecord Skills {\n  /// Level.\n  level: Int\n}\n\n/// The skills.\nlet skills: Skills = { level: 1 }\n\nemit ts { out: \"@features/a/a.ts\", mode: "+c.mode+" }\nemit json { out: \"out/\" }\nemit bin { out: \"out/\" }\n"))
 			w.calls = w.fixtureCalls
 			for _, p := range w.build(t) {
 				checkTSReaderNames(t, p, c.reserve)
@@ -49,7 +49,7 @@ func checkTSNames(t *testing.T, p *ir.Package, want map[string]bool) {
 // TestTSDataModeEffectiveNames is CODEGEN.md §3.3, §8.1, ADR-0028 §8 D1: open<V> and <v>AllocPerByte are built on the value's effective TS name, so @ts(name: "pots") reserves openPots and potsAllocPerByte, not openSkills.
 func TestTSDataModeEffectiveNames(t *testing.T) {
 	w := newWorld(t)
-	w.add(t, "a/a.canon", []byte("/// A.\npackage a\n\n/// A record.\nrecord Skills {\n  /// Level.\n  level: Int\n}\n\n/// The skills.\n@ts(name: \"pots\")\nlet skills: Skills = { level: 1 }\n\nemit ts { out: \"@features/a/a.ts\", mode: data }\nemit json { out: \"out/\" }\n"))
+	w.add(t, "a/a.canon", []byte("/// A.\npackage a\n\n/// A record.\nrecord Skills {\n  /// Level.\n  level: Int\n}\n\n/// The skills.\n@ts(name: \"pots\")\nlet skills: Skills = { level: 1 }\n\nemit ts { out: \"@features/a/a.ts\", mode: data }\nemit json { out: \"out/\" }\nemit bin { out: \"out/\" }\n"))
 	w.calls = w.fixtureCalls
 	want := map[string]bool{"openPots": true, "potsAllocPerByte": true, "openSkills": false, "skillsAllocPerByte": false}
 	for _, p := range w.build(t) {

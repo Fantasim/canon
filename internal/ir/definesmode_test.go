@@ -38,7 +38,7 @@ type definesRow struct {
 var definesRows = []definesRow{
 	{name: "legacy struct", body: "/// An item.\nrecord Item @cpp(struct: \"ItemProp\", header: \"ItemProp.h\", access: fields) {\n  /// Its key.\n  id: String\n}\n\n",
 		baked: []diag.Code{diag.E8019.Def().Code}},
-	{name: "reload", body: "/// A place.\nrecord Place {\n  /// Its key.\n  id: String\n}\n\n/// Every place.\n@reload let places: [Place] keyed by id = [{ id: \"home\" }]\n\nemit json { out: \"out/\" }\n",
+	{name: "reload", body: "/// A place.\nrecord Place {\n  /// Its key.\n  id: String\n}\n\n/// Every place.\n@reload let places: [Place] keyed by id = [{ id: \"home\" }]\n\nemit json { out: \"out/\" }\nemit bin { out: \"out/\" }\n",
 		files: map[string]string{"a.places.json": `[{ "id": "home" }]`}, baked: []diag.Code{diag.E8202.Def().Code}},
 	{name: "untranslatable fn", body: "/// Steps up to n.\nexport fn below(n: Int) -> Int {\n  var total = 0\n  while total < n {\n    total += 1\n  }\n  return total\n}\n\n",
 		baked: []diag.Code{diag.E9001.Def().Code}},

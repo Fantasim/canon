@@ -23,6 +23,7 @@ let gen: Gen = {}
 
 emit cpp { out: "@features/b", namespace: "sov::gen", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- b.gen.json --
 {}
 -- findings.txt --

@@ -93,6 +93,7 @@ let live: Mark = { weight: 3 }
 
 emit cpp { out: "@features/d", namespace: "d", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 `
 	foreignHintMarksJSON = `{ "one": { "weight": 1 } }`
 	foreignHintTopJSON   = `{ "rank": 1 }`

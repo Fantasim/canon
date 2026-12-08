@@ -16,6 +16,7 @@ let other: LoadGen = { n: 2 }
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.gen.json --
 { "n": 1 }
 -- a.other.json --

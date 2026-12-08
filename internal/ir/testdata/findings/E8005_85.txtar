@@ -51,6 +51,7 @@ let kinds: table Book = {
 
 emit cpp { out: "@features/app", namespace: "app", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- app.kinds.json --
 { "one": { "rank": 1, "monster": "M" } }
 -- findings.txt --

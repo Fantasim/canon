@@ -111,6 +111,7 @@ let holders: table Holder = {
 
 emit cpp { out: "@features/b", namespace: "b", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- b.styles.json --
 { "patron": { "code": 1, "label": "p" }, "staff": { "code": 2, "label": "s" } }
 -- b.holders.json --

@@ -34,6 +34,7 @@ let things: table Thing = {
 emit go { out: "@features/a", package: "a", mode: data }
 emit cpp { out: "@features/ac", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.evs.json --
 {"x": {"k": "one"}}
 -- a.things.json --

@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-93:1
+File: File FileKind=source @1:1-94:1
   Doc: DocComment "Go `types` mode for a package that two choices of the language used to refuse (DECISIONS 348,\n350; website handoff H-14 #4, reproduced with neutral names):\n\n- Two tables of one record, `regionNames` and `stageNames`, hold `Label` rows. In `data` and\n  `types` mode a table's id type is its key string (CODEGEN.md §5.3), so both tables share one\n  `LabelID` instead of being E8005 (and one `LabelId` in the TypeScript `data` emit).\n- A reward's `param` is a dependent value decided through a ref: `event` refs a keyed list,\n  and the event's `shape` picks the branch. The ref's targets are known at build time, so the\n  decoder holds a private table from the event key to the branch (`branchesRewardParam`), and\n  reads the key, then the branch; an event whose shape is `none_` holds no parameter.\n\nfeatures.refdep.content imports this package and emits Go types too." @1:1-12:73
   Package: QualifiedName features.refdep @13:9-13:24
   Decls[0]: EnumDecl @16:1-23:2
@@ -210,6 +210,13 @@ File: File FileKind=source @1:1-93:1
       Items[0]: FieldItem @92:13-92:29
         Name: Ident out @92:13-92:16
         Value: StringLit @92:18-92:29
+          Parts[0]: text "out/json/"
+  Decls[13]: EmitDecl @93:1-93:30
+    Target: Ident bin @93:6-93:9
+    Options: BraceLit @93:10-93:30
+      Items[0]: FieldItem @93:12-93:28
+        Name: Ident out @93:12-93:15
+        Value: StringLit @93:17-93:28
           Parts[0]: text "out/json/"
 == findings
 0 errors, 0 warnings in 1 package (…)

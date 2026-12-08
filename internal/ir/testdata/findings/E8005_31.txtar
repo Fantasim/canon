@@ -13,6 +13,7 @@ let gen: Gen = {}
 
 emit cpp { out: "@features/a", namespace: "sov::gen", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.gen.json --
 {}
 -- b/b.canon --
@@ -29,6 +30,7 @@ let conf: Conf = {}
 
 emit cpp { out: "@features/b", namespace: "sov::gen", mode: data }
 emit json { out: "out/b/" }
+emit bin { out: "out/b/" }
 -- b.conf.json --
 {}
 -- findings.txt --

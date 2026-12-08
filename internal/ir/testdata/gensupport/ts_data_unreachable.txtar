@@ -29,6 +29,7 @@ record Rates {
 let rates: Rates = { byStatus: { open: { value: 1 } } }
 
 emit json { out: "@features/a/data/", values: [statuses] }
+emit bin { out: "@features/a/data/", values: [statuses] }
 emit ts { out: "@features/a/a.ts", mode: data, values: [statuses] }
 -- findings.txt --
 0 errors, 0 warnings in 1 package (…)

@@ -83,6 +83,7 @@ let looses: table Loose = {
 emit go { out: "@gen/go/a", package: "a", mode: data }
 emit cpp { out: "@gen/cpp/a", namespace: "a", mode: data }
 emit json { out: "@gen/data/a/" }
+emit bin { out: "@gen/data/a/" }
 -- b/b.canon --
 /// B.
 package b
@@ -126,3 +127,4 @@ let full: Rule = { k: gone, on: false, s: 3, ev: { on: false }, ts: [1.5, 2.0] }
 emit go { out: "@gen/go/b", package: "b" }
 emit cpp { out: "@gen/cpp/b", namespace: "b", mode: data }
 emit json { out: "@gen/data/b/" }
+emit bin { out: "@gen/data/b/" }

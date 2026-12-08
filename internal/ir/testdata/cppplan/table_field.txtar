@@ -21,6 +21,7 @@ let shelf: Shelf = { slots: { a { n: 1 } }, spare: { b { n: 2 } } }
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.shelf.json --
 { "slots": { "a": { "n": 1 } }, "spare": { "b": { "n": 2 } } }
 -- plan.txt --

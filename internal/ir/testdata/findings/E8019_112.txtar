@@ -17,6 +17,7 @@ let items: table Item = {
 emit go { out: "@features/r/go", package: "r", mode: data }
 emit cpp { out: "@features/r/cpp", namespace: "r", mode: data }
 emit json { out: "out/r/" }
+emit bin { out: "out/r/" }
 -- p/p.canon --
 /// P.
 package p
@@ -47,6 +48,7 @@ let qs: table Holder = {
 emit go { out: "@features/q/go", package: "q", mode: data }
 emit cpp { out: "@features/q/cpp", namespace: "q", mode: data }
 emit json { out: "out/q/" }
+emit bin { out: "out/q/" }
 -- findings.txt --
 error[E8019]  p/p.canon:11:25
   emit cpp in baked mode cannot generate a lookup whose parameter is a ref into another package's table without an id enum; emit the table's package in baked mode, or take an enum parameter

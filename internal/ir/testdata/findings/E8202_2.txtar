@@ -13,6 +13,7 @@ record Place {
 
 emit go { out: "@features/a", package: "a", mode: types }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- findings.txt --
 error[E8202]  a/a.canon:10:13
   @reload on places: the go emit is in types mode, which has no file to reload

@@ -32,6 +32,7 @@ let slots: table Slot = {
 
 emit go { out: "@features/lib/go", package: "lib", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- app/app.canon --
 /// The app.
 package app

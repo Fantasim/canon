@@ -44,6 +44,7 @@ let rewards: RF = { rewards: [] }
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.ee2.json --
 [{ "k": 1, "shape": "count" }, { "k": 2, "shape": "place" }]
 -- a.rewards.json --

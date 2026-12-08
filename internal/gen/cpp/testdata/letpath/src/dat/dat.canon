@@ -22,4 +22,5 @@ let rows: table Row = {
 }
 
 emit json { out: "@out/json/dat" }
+emit bin { out: "@out/json/dat" }
 emit cpp { out: "@out/cpp/dat", namespace: "lp::dat", mode: data }

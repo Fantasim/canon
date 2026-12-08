@@ -35,6 +35,7 @@ let items: table Item = {
 emit go { out: "@srv/items", mode: baked }
 emit go { out: "@web/items", mode: data }
 emit json { out: "@web/json/" }
+emit bin { out: "@web/json/" }
 -- items.items.json --
 {"a": {"level": 3}, "b": {"level": 7}}
 -- findings.txt --

@@ -59,6 +59,7 @@ let slots: table Slot = {
 
 emit cpp { out: "@features/lib", namespace: "lib::LIMIT_NS", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- app/app.canon --
 /// The importer.
 package app

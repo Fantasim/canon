@@ -109,6 +109,7 @@ let gen: Gen = {}
 
 emit cpp { out: "@features/d", namespace: "d", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- d.members.json --
 {
   "ann": { "code": 1, "pos": { "item": "sword", "x": 1 }, "mark": { "mark": "blank" }, "who": "none" },

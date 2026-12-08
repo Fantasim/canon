@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-60:1
+File: File FileKind=source @1:1-61:1
   Doc: DocComment "Shared records (CODEGEN §2.8, §5.9, §5.14; DECISIONS 320, 323): a package holds another\npackage's records, variants, dependent types and tables in its own values and fields, in\nevery target and mode, without copying their types. features.shared.core is baked; the world\nbelow is baked in Go and TypeScript, read from data in C++. Each builds core's values itself,\nthrough core's make hooks in Go and C++ and object literals in TypeScript, and holds core's\nrecords in tables of its own row type, keyed by its own ids." @1:1-6:65
   Package: QualifiedName features.shared @7:9-7:24
   Imports[0]: Import @9:1-9:82
@@ -233,5 +233,20 @@ File: File FileKind=source @1:1-60:1
           Elems[2]: IdentExpr moods @59:54-59:59
           Elems[3]: IdentExpr start @59:61-59:66
           Elems[4]: IdentExpr shelf @59:68-59:73
+  Decls[10]: EmitDecl @60:1-60:75
+    Target: Ident bin @60:6-60:9
+    Options: BraceLit @60:10-60:75
+      Items[0]: FieldItem @60:12-60:28
+        Name: Ident out @60:12-60:15
+        Value: StringLit @60:17-60:28
+          Parts[0]: text "out/data/"
+      Items[1]: FieldItem @60:30-60:73
+        Name: Ident values @60:30-60:36
+        Value: ListLit @60:38-60:73
+          Elems[0]: IdentExpr zones @60:39-60:44
+          Elems[1]: IdentExpr bands @60:46-60:51
+          Elems[2]: IdentExpr moods @60:53-60:58
+          Elems[3]: IdentExpr start @60:60-60:65
+          Elems[4]: IdentExpr shelf @60:67-60:72
 == findings
 0 errors, 0 warnings in 1 package (…)

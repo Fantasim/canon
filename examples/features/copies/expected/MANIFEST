@@ -6,6 +6,7 @@
 @sovcommon/copies/cpp/copies/canon_runtime_json.h sovcommon/copies/cpp/copies/canon_runtime_json.h
 @sovcommon/copies/cpp/copies/copies.gen.cpp sovcommon/copies/cpp/copies/copies.gen.cpp
 @sovcommon/copies/cpp/copies/copies.gen.h sovcommon/copies/cpp/copies/copies.gen.h
+@sovcommon/copies/data/badges.cbin sovcommon/copies/data/badges.cbin
 @sovcommon/copies/data/badges.json sovcommon/copies/data/badges.json
 @sovcommon/copies/data/fallback.json sovcommon/copies/data/fallback.json
 @sovcommon/copies/go/base/base.gen.go sovcommon/copies/go/base/base.gen.go
@@ -22,6 +23,7 @@ features/copies/out/cpp/copies/canon_runtime.h copies/out/cpp/copies/canon_runti
 features/copies/out/cpp/copies/canon_runtime_json.h copies/out/cpp/copies/canon_runtime_json.h
 features/copies/out/cpp/copies/copies.gen.cpp copies/out/cpp/copies/copies.gen.cpp
 features/copies/out/cpp/copies/copies.gen.h copies/out/cpp/copies/copies.gen.h
+features/copies/out/data/badges.cbin copies/out/data/badges.cbin
 features/copies/out/data/badges.json copies/out/data/badges.json
 features/copies/out/data/fallback.json copies/out/data/fallback.json
 features/copies/out/go/base/base.gen.go copies/out/go/base/base.gen.go

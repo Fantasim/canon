@@ -236,6 +236,7 @@ record KRow {
 let krows: [KRow] keyed by id = [KRow { id: "k1", s: b, t: y }, KRow { id: "k2", s: a, o: a, t: x }]
 
 emit json { out: "@gen/json" }
+emit bin { out: "@gen/json" }
 emit go { out: "@gen/dat", package: "dat", mode: data }
 -- typ/typ.canon --
 /// Types.

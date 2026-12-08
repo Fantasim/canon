@@ -24,6 +24,7 @@ let ladder: Ladder = { rungs: { low { code: 2 } } }
 
 emit go { out: "@features/a/go", package: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.tiers.json --
 { "one": { "code": 1 } }
 -- a.ladder.json --

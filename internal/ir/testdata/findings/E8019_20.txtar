@@ -21,6 +21,7 @@ let potions: table Potion = {
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.potions.json --
 {"small": {"heal": 1}}
 -- findings.txt --

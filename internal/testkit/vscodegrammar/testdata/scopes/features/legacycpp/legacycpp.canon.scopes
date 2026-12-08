@@ -223,3 +223,9 @@
 48:17-33 "\"out/props.json\"" string.quoted.double.canon
 48:35-41 "values" variable.other.property.canon
 48:41-42 ":" punctuation.separator.key.canon
+49:0-4 "emit" keyword.other.canon
+49:11-14 "out" variable.other.property.canon
+49:14-15 ":" punctuation.separator.key.canon
+49:16-22 "\"out/\"" string.quoted.double.canon
+49:24-30 "values" variable.other.property.canon
+49:30-31 ":" punctuation.separator.key.canon

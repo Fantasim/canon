@@ -79,6 +79,7 @@ let top: Book = { rank: 1 }
 
 emit cpp { out: "@features/p", namespace: "p", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 `
 	hintLib3Src = `package lib
 
@@ -125,6 +126,7 @@ let kinds: table Book = {
 
 emit cpp { out: "@features/p", namespace: "p", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 `
 	hintBoundSrc = `package p
 
@@ -176,6 +178,7 @@ let things: stable table Thing = {
 
 emit cpp { out: "@features/p", namespace: "p", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 `
 	hintOptThings  = "let things: stable table Thing"
 	hintToneSwap   = "enum Tone {"

@@ -72,6 +72,7 @@ let things: [Thing] keyed by a = [{ a: 1 }]
 
 emit cpp { out: "@features/c", namespace: "c", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 `
 )
 

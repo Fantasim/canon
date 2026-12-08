@@ -82,6 +82,7 @@ let settings: Settings = { title: "s" }
 
 emit cpp { out: "@features/club", namespace: "club", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- club.members.json --
 {
   "ann": { "code": 1, "role": "admin", "shape": "dot", "a": { "b": 1 } },

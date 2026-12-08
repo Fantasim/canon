@@ -11,18 +11,18 @@ import (
 )
 
 // defaultTargets are the targets an example without its own row in exampleTargets is built for.
-var defaultTargets = []canon.Target{canon.TargetGo, canon.TargetTS, canon.TargetJSON}
+var defaultTargets = []canon.Target{canon.TargetGo, canon.TargetTS, canon.TargetJSON, canon.TargetBin}
 
 // exampleTargets overrides defaultTargets; an example with a row must have expected/MANIFEST (embedded: no Go emit, Go embedded mode is owed for v0.2, DECISIONS 320).
 var exampleTargets = map[string][]canon.Target{
-	"pipeline":             {canon.TargetGo, canon.TargetCpp, canon.TargetJSON, canon.TargetView},
-	"features.dependent":   {canon.TargetGo, canon.TargetCpp, canon.TargetJSON},
-	"features.copies":      {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON},
+	"pipeline":             {canon.TargetGo, canon.TargetCpp, canon.TargetJSON, canon.TargetBin, canon.TargetView},
+	"features.dependent":   {canon.TargetGo, canon.TargetCpp, canon.TargetJSON, canon.TargetBin},
+	"features.copies":      {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetBin},
 	"features.lookup":      {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.control":     {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.math":        {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.formulas":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
-	"features.shared":      {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON},
+	"features.shared":      {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetBin},
 	"features.structured":  {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.embedded":    {canon.TargetTS},
 	"features.textemit":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetText},

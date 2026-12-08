@@ -25,6 +25,7 @@ variant Reward {
 
 emit ts { out: "@features/a/a.ts", mode: data }
 emit json { out: "@features/a/data/" }
+emit bin { out: "@features/a/data/" }
 -- findings.txt --
 error[E8019]  a/a.canon:14:13
   emit ts in data mode cannot generate a variant-level method a generator must write; move the method onto each case

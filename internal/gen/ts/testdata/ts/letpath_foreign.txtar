@@ -104,6 +104,7 @@ let rows: table Row = {
 }
 
 emit json { out: "@features/lpd/data/" }
+emit bin { out: "@features/lpd/data/" }
 emit ts { out: "@features/lpd/lpd.ts", mode: data }
 -- lpt/lpt.canon --
 /// Another package reading the owner's let path, in types mode.

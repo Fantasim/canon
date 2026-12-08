@@ -68,3 +68,4 @@ let objectives: table Objective = {
 emit go { out: "out/go/", package: "dependent", mode: baked }
 emit cpp { out: "out/cpp/", namespace: "features::dependent", mode: data }
 emit json { out: "out/objectives.json", values: [objectives] }
+emit bin { out: "out/", values: [objectives] }

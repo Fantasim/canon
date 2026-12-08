@@ -13,6 +13,7 @@ let config: Config = { size: 1 }
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.config.json --
 { "size": 1 }
 -- findings.txt --

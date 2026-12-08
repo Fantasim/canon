@@ -153,3 +153,7 @@
 92:12-15 "out" variable.other.property.canon
 92:15-16 ":" punctuation.separator.key.canon
 92:17-28 "\"out/json/\"" string.quoted.double.canon
+93:0-4 "emit" keyword.other.canon
+93:11-14 "out" variable.other.property.canon
+93:14-15 ":" punctuation.separator.key.canon
+93:16-27 "\"out/json/\"" string.quoted.double.canon

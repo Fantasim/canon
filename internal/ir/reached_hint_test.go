@@ -49,7 +49,7 @@ func reachedPrograms() []reachedProgram {
 	cores := map[string]string{
 		"one/core/core.canon": core("one.core", "one"),
 		"two/core/core.canon": core("two.core", "two"),
-		"q/q.canon":           "/// Holds both tags.\npackage q\n\nimport one.core as first\nimport two.core as second\n\n/// A pair.\nrecord Pair {\n  /// One.\n  a: first.Tag\n  /// Two.\n  b: second.Tag\n}\n\n/// The pair.\nlet pair: Pair = { a: { labels: [] }, b: { labels: [] } }\n\nemit go { out: \"@features/q/go\", package: \"q\", mode: data }\nemit json { out: \"out/\" }\n",
+		"q/q.canon":           "/// Holds both tags.\npackage q\n\nimport one.core as first\nimport two.core as second\n\n/// A pair.\nrecord Pair {\n  /// One.\n  a: first.Tag\n  /// Two.\n  b: second.Tag\n}\n\n/// The pair.\nlet pair: Pair = { a: { labels: [] }, b: { labels: [] } }\n\nemit go { out: \"@features/q/go\", package: \"q\", mode: data }\nemit json { out: \"out/\" }\nemit bin { out: \"out/\" }\n",
 	}
 	return append(reachedImportPrograms(), []reachedProgram{
 		{name: "badge", files: badge,

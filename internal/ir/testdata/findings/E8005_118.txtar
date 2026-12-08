@@ -16,6 +16,7 @@ let fooBar: [Row] keyed by k = [{ k: 2 }]
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.foo_bar.json --
 [{ "k": 1 }]
 -- a.fooBar.json --

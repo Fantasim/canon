@@ -43,6 +43,7 @@ emit go { out: "@features/q", package: "q", mode: data }
 emit cpp { out: "@features/qc", namespace: "q", mode: data }
 emit ts { out: "@features/q.ts", mode: data }
 emit json { out: "out/q/" }
+emit bin { out: "out/q/" }
 -- t/t.canon --
 /// Types only.
 package t

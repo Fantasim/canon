@@ -5,10 +5,15 @@ features/shared/out/cpp/shared/canon_runtime.h shared/out/cpp/shared/canon_runti
 features/shared/out/cpp/shared/canon_runtime_json.h shared/out/cpp/shared/canon_runtime_json.h
 features/shared/out/cpp/shared/shared.gen.cpp shared/out/cpp/shared/shared.gen.cpp
 features/shared/out/cpp/shared/shared.gen.h shared/out/cpp/shared/shared.gen.h
+features/shared/out/data/bands.cbin shared/out/data/bands.cbin
 features/shared/out/data/bands.json shared/out/data/bands.json
+features/shared/out/data/moods.cbin shared/out/data/moods.cbin
 features/shared/out/data/moods.json shared/out/data/moods.json
+features/shared/out/data/shelf.cbin shared/out/data/shelf.cbin
 features/shared/out/data/shelf.json shared/out/data/shelf.json
+features/shared/out/data/start.cbin shared/out/data/start.cbin
 features/shared/out/data/start.json shared/out/data/start.json
+features/shared/out/data/zones.cbin shared/out/data/zones.cbin
 features/shared/out/data/zones.json shared/out/data/zones.json
 features/shared/out/go/core/core.gen.go shared/out/go/core/core.gen.go
 features/shared/out/go/core/rt/rt.go shared/out/go/core/rt/rt.go

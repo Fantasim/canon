@@ -71,6 +71,7 @@ const MAX_PRICE = 1_000
 
 emit go { out: "@features/shop", package: "shop", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- shop.items.json --
 {
   "cheap": { "price": 10, "tone": "soft", "related": [], "reward": { "kind": "nothing" }, "cooldown": 1000 },

@@ -42,6 +42,7 @@ let things: [Thing] keyed by n = [{ n: 1, k: one, p: Rank.low, tone: Tone.soft }
 
 emit go { out: "@features/a", package: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.things.json --
 [{ "n": 1, "k": "one", "p": "low", "tone": "soft" }]
 -- findings.txt --

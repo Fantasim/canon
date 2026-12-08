@@ -31,6 +31,7 @@ let colours: table Colour = {
 emit go { out: "@features/a/go", package: "a", mode: data }
 emit cpp { out: "@features/a/cpp", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.tiers.json --
 { "gold": { "code": 1 }, "silver": { "code": 40 } }
 -- a.colours.json --

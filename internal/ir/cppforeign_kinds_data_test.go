@@ -48,6 +48,7 @@ let tiers: stable table Tier = {
 
 emit cpp { out: "@features/p", namespace: "p", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 `
 	hintBakedSrc = `package p
 
@@ -135,6 +136,7 @@ let live: Mark = { weight: 3 }
 
 emit cpp { out: "@features/p", namespace: "p", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 `
 	hintBranchSrc = `package p
 
@@ -168,6 +170,7 @@ let thing: Thing = { ev: "x", r: 1 }
 
 emit cpp { out: "@features/p", namespace: "p", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 `
 	hintDefinesSrc = `package p
 
@@ -189,6 +192,7 @@ let books: table Book = {
 
 emit cpp { out: "@features/p", namespace: "p", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 `
 	hintNamespaceSrc = `package p
 
@@ -218,6 +222,7 @@ let kinds: table Book = {
 
 emit cpp { out: "@features/p", namespace: "p", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 `
 	hintEnumTablesSrc = `package p
 

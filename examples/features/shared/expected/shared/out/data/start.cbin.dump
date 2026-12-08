@@ -1,0 +1,17 @@
+features.shared.core.LevelRange@a09fefb2: 1 chunks
+00000000  89 43 4e 42 0d 0a 1a 0a  start: magic
+00000008  01 00 00 00  start: format version
+0000000c  00 00 00 00  start: kind, flags, reserved
+00000010  58 00 00 00  start: head size
+00000014  01 00 00 00  start: row count
+00000018  28 00  start: schema length
+0000001a  66 65 61 74 75 72 65 73 2e 73 68 61 72 65 64 2e  start: schema identifier
+00000042  00 00 00 00 00 00  start: padding
+00000048  68 00 00 00 26 af 16 73  start: chunk end, checksum
+00000050  c2 f9 b2 0e 00 00 00 00  start: head checksum
+00000058  08 00 00 00  start: row end
+0000005c  02  start.min: 1
+0000005d  04  start.max: 2
+0000005e  04 6f 70 65 6e  start.status: s6f70656e
+00000063  02  start.$width: 1
+00000064  00 00 00 00  start: padding

@@ -39,6 +39,7 @@ let members: [Member] keyed by id = [{ id: "ann", pos: { x: 1 } }]
 
 emit cpp { out: "@features/d", namespace: "d", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- d.members.json --
 [{ "id": "ann", "pos": { "x": 1 } }]
 -- t/t.canon --

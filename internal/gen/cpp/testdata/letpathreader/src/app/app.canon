@@ -24,4 +24,5 @@ let rows: table Row = { r { p: p, t: x, k: c, s: a, c: lib.Cell { p: q, t: y, k:
 let cells: table lib.Cell = { c1 { p: p, t: x, k: c, s: a } }
 
 emit json { out: "@out/cpp/json" }
+emit bin { out: "@out/cpp/json" }
 emit cpp { out: "@out/cpp/app", namespace: "lpr::app", mode: data }

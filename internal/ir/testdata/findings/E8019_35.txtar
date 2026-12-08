@@ -32,6 +32,7 @@ let rows: table Row = {
 
 emit go { out: "@features/a", package: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.rows.json --
 {"one": {"b": {"side": 1}}}
 -- findings.txt --

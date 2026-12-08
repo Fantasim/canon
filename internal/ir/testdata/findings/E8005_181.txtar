@@ -16,6 +16,7 @@ let things: [Thing] keyed by a = [{ a: 1 }]
 
 emit cpp { out: "@features/a/cpp", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.things.json --
 [{ "a": 1 }]
 -- a.both.calls.json --

@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-66:1
+File: File FileKind=source @1:1-67:1
   Doc: DocComment "A deliberately small object to show the whole pipeline, end to end.\n\"Potion\" is made up; the real item record has ~50 fields, but the pipeline is the same.\n\n  data/*.json      one file per potion, edited by hand or by the studio (like Items/**)\n  potion.canon     this file: the type, the rules, the view, what to emit\n  canon build      checks everything, then writes out/ (compare with expected/)" @1:1-6:84
   Package: QualifiedName pipeline @7:9-7:17
   Imports[0]: Import @9:1-9:14
@@ -240,40 +240,51 @@ File: File FileKind=source @1:1-66:1
         Name: Ident values @62:38-62:44
         Value: ListLit @62:46-62:55
           Elems[0]: IdentExpr potions @62:47-62:54
-  Decls[5]: EmitDecl @63:1-63:60
-    Target: Ident cpp @63:6-63:9
-    Options: BraceLit @63:10-63:60
+  Decls[5]: EmitDecl @63:1-63:44
+    Target: Ident bin @63:6-63:9
+    Options: BraceLit @63:10-63:44
       Items[0]: FieldItem @63:12-63:23
         Name: Ident out @63:12-63:15
         Value: StringLit @63:17-63:23
           Parts[0]: text "out/"
-      Items[1]: FieldItem @63:25-63:46
-        Name: Ident namespace @63:25-63:34
-        Value: StringLit @63:36-63:46
+      Items[1]: FieldItem @63:25-63:42
+        Name: Ident values @63:25-63:31
+        Value: ListLit @63:33-63:42
+          Elems[0]: IdentExpr potions @63:34-63:41
+  Decls[6]: EmitDecl @64:1-64:60
+    Target: Ident cpp @64:6-64:9
+    Options: BraceLit @64:10-64:60
+      Items[0]: FieldItem @64:12-64:23
+        Name: Ident out @64:12-64:15
+        Value: StringLit @64:17-64:23
+          Parts[0]: text "out/"
+      Items[1]: FieldItem @64:25-64:46
+        Name: Ident namespace @64:25-64:34
+        Value: StringLit @64:36-64:46
           Parts[0]: text "sov::gen"
-      Items[2]: FieldItem @63:48-63:58
-        Name: Ident mode @63:48-63:52
-        Value: IdentExpr data @63:54-63:58
-  Decls[6]: EmitDecl @64:1-64:59
-    Target: Ident go @64:6-64:8
-    Options: BraceLit @64:9-64:59
-      Items[0]: FieldItem @64:11-64:25
-        Name: Ident out @64:11-64:14
-        Value: StringLit @64:16-64:25
+      Items[2]: FieldItem @64:48-64:58
+        Name: Ident mode @64:48-64:52
+        Value: IdentExpr data @64:54-64:58
+  Decls[7]: EmitDecl @65:1-65:59
+    Target: Ident go @65:6-65:8
+    Options: BraceLit @65:9-65:59
+      Items[0]: FieldItem @65:11-65:25
+        Name: Ident out @65:11-65:14
+        Value: StringLit @65:16-65:25
           Parts[0]: text "out/go/"
-      Items[1]: FieldItem @64:27-64:45
-        Name: Ident package @64:27-64:34
-        Value: StringLit @64:36-64:45
+      Items[1]: FieldItem @65:27-65:45
+        Name: Ident package @65:27-65:34
+        Value: StringLit @65:36-65:45
           Parts[0]: text "potions"
-      Items[2]: FieldItem @64:47-64:57
-        Name: Ident mode @64:47-64:51
-        Value: IdentExpr data @64:53-64:57
-  Decls[7]: EmitDecl @65:1-65:42
-    Target: Ident view @65:6-65:10
-    Options: BraceLit @65:11-65:42
-      Items[0]: FieldItem @65:13-65:40
-        Name: Ident out @65:13-65:16
-        Value: StringLit @65:18-65:40
+      Items[2]: FieldItem @65:47-65:57
+        Name: Ident mode @65:47-65:51
+        Value: IdentExpr data @65:53-65:57
+  Decls[8]: EmitDecl @66:1-66:42
+    Target: Ident view @66:6-66:10
+    Options: BraceLit @66:11-66:42
+      Items[0]: FieldItem @66:13-66:40
+        Name: Ident out @66:13-66:16
+        Value: StringLit @66:18-66:40
           Parts[0]: text "out/potion.view.json"
 == findings
 0 errors, 0 warnings in 1 package (…)

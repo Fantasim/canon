@@ -15,6 +15,7 @@ let findByX: stable table Row = {
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.findByX.json --
 { "one": { "x": 1 } }
 -- findings.txt --

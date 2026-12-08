@@ -55,3 +55,8 @@
 25:15-16 ":" punctuation.separator.key.canon
 25:18-29 "\"out/data/\"" string.quoted.double.canon
 25:31-56 "\"@sovcommon/copies/data/\"" string.quoted.double.canon
+26:0-4 "emit" keyword.other.canon
+26:11-14 "out" variable.other.property.canon
+26:14-15 ":" punctuation.separator.key.canon
+26:17-28 "\"out/data/\"" string.quoted.double.canon
+26:30-55 "\"@sovcommon/copies/data/\"" string.quoted.double.canon

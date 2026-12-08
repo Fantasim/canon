@@ -13,6 +13,7 @@ let all: [Thing] keyed by a = [{ a: 1 }]
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.all.json --
 [{ "a": 1 }]
 -- findings.txt --

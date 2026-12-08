@@ -16,6 +16,7 @@ export fn loadInputs(n: Int) -> Int { return n * 2 }
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.gen.json --
 {}
 -- findings.txt --

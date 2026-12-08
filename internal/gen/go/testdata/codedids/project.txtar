@@ -175,6 +175,7 @@ export fn styleText(n: Int) -> String {
 }
 
 emit json { out: "@gen/json" }
+emit bin { out: "@gen/json" }
 emit go { out: "@gen/dt", package: "dt", mode: data }
 -- ty/ty.canon --
 /// Types.

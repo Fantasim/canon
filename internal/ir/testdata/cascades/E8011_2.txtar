@@ -24,6 +24,7 @@ let log: Log = { events: [] }
 
 emit cpp { out: "@features/a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- findings.txt --
 error[E8011]  a/a.canon:4:9
   3Bad is not a valid cpp identifier for @cpp(name:)

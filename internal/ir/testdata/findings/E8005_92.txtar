@@ -25,6 +25,7 @@ let marks: table Mark = {
 
 emit cpp { out: "@features/d", namespace: "d", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- d.marks.json --
 { "one": { "weight": 1 } }
 -- findings.txt --

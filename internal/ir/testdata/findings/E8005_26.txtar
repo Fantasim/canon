@@ -19,6 +19,7 @@ let item: Item = { n: 2 }
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.item.json --
 { "n": 2, "tone": "loud" }
 -- findings.txt --

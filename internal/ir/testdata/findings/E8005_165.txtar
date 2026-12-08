@@ -22,6 +22,7 @@ let others: [ThingReadState] keyed by m = [{ m: 1 }]
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.things.json --
 [{ "n": 1 }]
 -- a.others.json --

@@ -101,6 +101,7 @@ let rows: table Row = { r { p: p, t: x, k: c, s: a, c: lib.Cell { p: q, t: y, k:
 let cells: table lib.Cell = { c1 { p: p, t: x, k: c, s: a } }
 
 emit json { out: "@gen/json" }
+emit bin { out: "@gen/json" }
 emit go { out: "@gen/app", package: "app", mode: data }
 `
 	lpReaderTyp = `/// Types.

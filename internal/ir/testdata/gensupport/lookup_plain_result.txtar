@@ -25,6 +25,7 @@ let things: [Thing] keyed by a = [{ a: 1 }]
 
 emit go { out: "@features/a", package: "a", mode: data }
 emit json { out: "out/a/" }
+emit bin { out: "out/a/" }
 -- a.things.json --
 [{"a": 1, "$stat": {"soft": {"v": 1}, "loud": {"v": 1}}}]
 -- findings.txt --

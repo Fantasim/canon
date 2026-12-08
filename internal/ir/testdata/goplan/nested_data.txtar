@@ -22,6 +22,7 @@ let shelf: Shelf = { slots: { a { n: 1 } }, spare: none }
 
 emit go { out: "@features/b", package: "b", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- b.shelf.json --
 { "slots": { "a": { "n": 1 } } }
 -- plan.txt --

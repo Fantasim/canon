@@ -30,6 +30,7 @@ let points: [Point] keyed by x = [{ x: 1 }]
 
 emit go { out: "@features/a", package: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.places.json --
 {"one": {"at": {"x": 1}}}
 -- a.points.json --

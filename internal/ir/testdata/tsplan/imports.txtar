@@ -86,6 +86,7 @@ let awards: [Award] keyed by code = [
 
 emit ts { out: "@features/user/user.ts", mode: data }
 emit json { out: "@features/user/data/" }
+emit bin { out: "@features/user/data/" }
 -- show/show.canon --
 /// A type over an imported case, no value.
 package show

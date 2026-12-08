@@ -174,3 +174,9 @@
 59:17-28 "\"out/data/\"" string.quoted.double.canon
 59:30-36 "values" variable.other.property.canon
 59:36-37 ":" punctuation.separator.key.canon
+60:0-4 "emit" keyword.other.canon
+60:11-14 "out" variable.other.property.canon
+60:14-15 ":" punctuation.separator.key.canon
+60:16-27 "\"out/data/\"" string.quoted.double.canon
+60:29-35 "values" variable.other.property.canon
+60:35-36 ":" punctuation.separator.key.canon

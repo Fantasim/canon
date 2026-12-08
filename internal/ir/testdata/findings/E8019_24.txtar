@@ -26,6 +26,7 @@ let forests: table Forest = {
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.forests.json --
 {"one": {"tree": {"kind": "leaf"}}}
 -- findings.txt --

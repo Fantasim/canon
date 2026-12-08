@@ -73,6 +73,7 @@ let paths: table Path = {
 emit go { out: "@features/d/go", package: "d", mode: data }
 emit cpp { out: "@features/d/cpp", namespace: "d", mode: data }
 emit json { out: "out/d/" }
+emit bin { out: "out/d/" }
 -- a/a.canon --
 /// A.
 package a
@@ -114,6 +115,7 @@ emit text { out: "out/a" }
 == b @features/b/b.ts: decoders [] imports []
 == d @features/d/go: nohook [Link Step.hop]
 == d @features/d/cpp: nohook [Link Step.hop]
+== d out/d/: decoders []
 == d out/d/: decoders []
 == a @features/a/go: decoders [DecodeItemsFile DecodeTaggedFile DecodeCountsFile DecodeLooseFile]
 == a @features/a/cpp: decoders [DecodeItemsFile DecodeTaggedFile DecodeCountsFile DecodeLooseFile]

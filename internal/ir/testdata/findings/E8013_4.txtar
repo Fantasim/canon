@@ -33,6 +33,7 @@ export fn both(k: String, n: Int) -> Int { return rates[k].bonus + levels[n].exp
 
 emit go { out: "@features/a", package: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- findings.txt --
 error[E8013]  a/a.canon:9:13
   Rate.plus needs baked mode: it reads levels by key, and a data emit gives generated code no value to read; pass what it reads as a parameter, or read it through a precomputed method of self

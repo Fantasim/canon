@@ -19,5 +19,6 @@ let first: First = { second: none }
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- findings.txt --
 0 errors, 0 warnings in 1 package (…)

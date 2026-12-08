@@ -40,6 +40,7 @@ let exchanges: table Exchange = {
 
 emit cpp { out: "@features/ud", namespace: "ud", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- probe.cpp --
 // probe loads the exchanges of a data file (`data:<file>`) and prints `ok` or the loader's error.
 #include <iostream>

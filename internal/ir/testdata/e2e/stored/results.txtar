@@ -125,6 +125,7 @@ record Item {
 let items: [Item] keyed by id = [ Item { id: "x", weight: 3 } ]
 
 emit json { out: "@gen/d/json/" }
+emit bin { out: "@gen/d/json/" }
 emit go { out: "@gen/d/go/", package: "d", mode: data }
 emit cpp { out: "@gen/d/cpp/", namespace: "d", mode: data }
 emit ts { out: "@gen/d/ts/d.ts", mode: data }

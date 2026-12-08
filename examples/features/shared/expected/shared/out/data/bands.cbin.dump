@@ -1,0 +1,30 @@
+features.shared.core.LevelRange@ae74488e: 1 chunks
+00000000  89 43 4e 42 0d 0a 1a 0a  bands: magic
+00000008  01 00 00 00  bands: format version
+0000000c  03 00 00 00  bands: kind, flags, reserved
+00000010  78 00 00 00  bands: head size
+00000014  02 00 00 00  bands: row count
+00000018  28 00  bands: schema length
+0000001a  66 65 61 74 75 72 65 73 2e 73 68 61 72 65 64 2e  bands: schema identifier
+00000042  00 00 00 00 00 00  bands: padding
+00000048  90 00 00 00 e6 2a a1 39  bands: chunk end, checksum
+00000050  03 00 00 00  bands: key end
+00000054  06 00 00 00  bands: key end
+00000058  6c 6f 77  bands: key
+0000005b  6f 6c 64  bands: key
+0000005e  00 00  bands: padding
+00000060  00 00 00 00  bands: order entry
+00000064  01 00 00 00  bands: order entry
+00000068  02  bands: retired bits
+00000069  00 00 00 00 00 00 00  bands: padding
+00000070  59 83 e6 2b 00 00 00 00  bands: head checksum
+00000078  08 00 00 00  bands: row end
+0000007c  10 00 00 00  bands: row end
+00000080  02  bands[0].min: 1
+00000081  0a  bands[0].max: 5
+00000082  04 6f 70 65 6e  bands[0].status: s6f70656e
+00000087  08  bands[0].$width: 4
+00000088  00  bands[1].min: 0
+00000089  02  bands[1].max: 1
+0000008a  04 73 68 75 74  bands[1].status: s73687574
+0000008f  02  bands[1].$width: 1

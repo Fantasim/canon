@@ -35,6 +35,7 @@ let room: Room = { shelf: { slots: { a { n: 1 } }, weights: { "x": 2 } } }
 
 emit go { out: "@features/app", package: "app", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- app.room.json --
 { "shelf": { "slots": { "a": { "n": 1 } }, "weights": { "x": 2 } } }
 -- plan.txt --

@@ -51,4 +51,5 @@ export fn styleText(n: Int) -> String {
 }
 
 emit json { out: "@out/json/dt" }
+emit bin { out: "@out/json/dt" }
 emit cpp { out: "@out/cpp/dt", namespace: "cd::dt", mode: data }

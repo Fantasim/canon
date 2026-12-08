@@ -113,6 +113,7 @@ record H {
 let h: H = { two: 9_007_199_254_740_993, three: 9_007_199_254_740_993, l: [5, 9_007_199_254_740_993], m: { 9_007_199_254_740_993: 1 }, plain: 7, ev: 9_007_199_254_740_993, param: 3 }
 
 emit json { out: "@features/bgd/json/" }
+emit bin { out: "@features/bgd/json/" }
 emit ts { out: "@features/bgd/bgd.ts", mode: data }
 -- bgt/bgt.canon --
 /// Package.

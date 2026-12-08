@@ -21,6 +21,7 @@ let potions: [Potion] keyed by name = [{ name: "a", extra: [] }]
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- a.potions.json --
 [{ "name": "a", "extra": [] }]
 -- findings.txt --

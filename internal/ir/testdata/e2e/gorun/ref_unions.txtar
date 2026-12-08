@@ -100,6 +100,7 @@ let paints: [Paint] keyed by c = [{ c: red, p: green, ps: [red, "none"], by: { g
 
 emit go { out: "@features/ud", package: "ud", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- ut/ut.canon --
 /// UT.
 package ut

@@ -40,6 +40,7 @@ let rs: [R] keyed by id = [{ id: "x" }]
 
 emit cpp { out: "@features/c", namespace: "c", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- c.rs.json --
 [{ "id": "x" }]
 -- d/d.canon --

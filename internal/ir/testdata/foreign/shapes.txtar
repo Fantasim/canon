@@ -86,6 +86,7 @@ let items: table Item = {
 emit go { out: "@features/store/go", package: "store", mode: data }
 emit cpp { out: "@features/store/cpp", namespace: "shapes::store", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- shapes/app/app.canon --
 /// The app.
 package shapes.app
@@ -178,7 +179,7 @@ emit cpp { out: "@features/app/cpp", namespace: "shapes::app", mode: baked }
   entry hook Entry_Item
   define tables:  (0 loaded)
 == go shapes.app data
-  imports: shapes.kinds[go,cpp] shapes.lib[go,cpp] shapes.store[go,cpp,json]
+  imports: shapes.kinds[go,cpp] shapes.lib[go,cpp] shapes.store[go,cpp,json,bin]
   read: shapes.lib.Widget shapes.lib.P shapes.kinds.Flag shapes.lib.Part shapes.lib.Mood shapes.lib.Mood.angry shapes.store.Item
   written: 
   readers: decode_lib_Widget decode_lib_P decode_kinds_Flag decode_lib_Part decode_lib_Mood decode_lib_MoodAngry decode_store_Item
@@ -196,7 +197,7 @@ emit cpp { out: "@features/app/cpp", namespace: "shapes::app", mode: baked }
   table of shapes.lib.Part held by shapes.lib: MakeEntry_Part
   define tables: shapes.lib.monsters (0 loaded)
 == cpp shapes.app baked
-  imports: shapes.kinds[go,cpp] shapes.lib[go,cpp] shapes.store[go,cpp,json]
+  imports: shapes.kinds[go,cpp] shapes.lib[go,cpp] shapes.store[go,cpp,json,bin]
   read: 
   written: shapes.lib.Widget shapes.lib.P shapes.kinds.Flag shapes.lib.Part shapes.lib.Mood shapes.lib.Mood.angry shapes.store.Item
   make struct: AppMake

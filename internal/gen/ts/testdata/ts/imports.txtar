@@ -69,6 +69,7 @@ let awards: [Award] keyed by code = [
 
 emit ts { out: "@features/user/user.ts", mode: data }
 emit json { out: "@features/user/data/" }
+emit bin { out: "@features/user/data/" }
 -- lookups/lookups.canon --
 /// Lookups over imported vocabulary.
 package lookups

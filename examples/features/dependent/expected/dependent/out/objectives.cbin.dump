@@ -1,0 +1,56 @@
+features.dependent.Objective@f9f99655: 1 chunks
+00000000  89 43 4e 42 0d 0a 1a 0a  objectives: magic
+00000008  01 00 00 00  objectives: format version
+0000000c  03 00 00 00  objectives: kind, flags, reserved
+00000010  88 00 00 00  objectives: head size
+00000014  03 00 00 00  objectives: row count
+00000018  25 00  objectives: schema length
+0000001a  66 65 61 74 75 72 65 73 2e 64 65 70 65 6e 64 65  objectives: schema identifier
+0000003f  00  objectives: padding
+00000040  c0 00 00 00 38 ca 7f 6a  objectives: chunk end, checksum
+00000048  04 00 00 00  objectives: key end
+0000004c  0a 00 00 00  objectives: key end
+00000050  11 00 00 00  objectives: key end
+00000054  73 6c 61 79  objectives: key
+00000058  67 61 74 68 65 72  objectives: key
+0000005e  65 78 70 6c 6f 72 65  objectives: key
+00000065  00 00 00  objectives: padding
+00000068  02 00 00 00  objectives: order entry
+0000006c  01 00 00 00  objectives: order entry
+00000070  00 00 00 00  objectives: order entry
+00000074  00 00 00 00  objectives: padding
+00000078  00  objectives: retired bits
+00000079  00 00 00 00 00 00 00  objectives: padding
+00000080  49 b0 f1 07 00 00 00 00  objectives: head checksum
+00000088  14 00 00 00  objectives: row end
+0000008c  24 00 00 00  objectives: row end
+00000090  2a 00 00 00  objectives: row end
+00000094  01  objectives[0]: bit area of 2
+00000095  00  objectives[0].goal: #0
+00000096  00  objectives[0].target: tag 0
+00000097  04 77 6f 6c 66  objectives[0].target: s776f6c66
+0000009c  02  objectives[0].rewards: count 2
+0000009d  00  objectives[0].rewards[0]: tag 0
+0000009e  c8 01  objectives[0].rewards[0]: 100
+000000a0  00  objectives[0].rewards[1]: tag 0
+000000a1  64  objectives[0].rewards[1]: 50
+000000a2  01  objectives[0].place: bit area of 1
+000000a3  01  objectives[0].bonus: tag 1
+000000a4  03 6d 61 70  objectives[0].bonus: s6d6170
+000000a8  03  objectives[1]: bit area of 2
+000000a9  01  objectives[1].goal: #1
+000000aa  01  objectives[1].target: tag 1
+000000ab  14  objectives[1].target: 10
+000000ac  01  objectives[1].rewards: count 1
+000000ad  01  objectives[1].rewards[0]: tag 1
+000000ae  06 70 6f 74 69 6f 6e  objectives[1].rewards[0]: s706f74696f6e
+000000b5  00  objectives[1].place: bit area of 1
+000000b6  00  objectives[1].bonus: tag 0
+000000b7  0a  objectives[1].bonus: 5
+000000b8  00  objectives[2]: bit area of 2
+000000b9  03  objectives[2].goal: #3
+000000ba  00  objectives[2].rewards: count 0
+000000bb  00  objectives[2].place: bit area of 1
+000000bc  00  objectives[2].bonus: tag 0
+000000bd  28  objectives[2].bonus: 20
+000000be  00 00  objectives: padding

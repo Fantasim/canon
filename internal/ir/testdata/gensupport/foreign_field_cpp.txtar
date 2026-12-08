@@ -10,6 +10,7 @@ record Point {
 
 emit cpp { out: "@features/b", namespace: "b", mode: data }
 emit json { out: "out/b/" }
+emit bin { out: "out/b/" }
 -- a/a.canon --
 package a
 
@@ -28,6 +29,7 @@ let places: table Place = {
 
 emit cpp { out: "@features/a", namespace: "a", mode: data }
 emit json { out: "out/a/" }
+emit bin { out: "out/a/" }
 -- a.places.json --
 {"one": {"at": {"x": 1}}}
 -- findings.txt --

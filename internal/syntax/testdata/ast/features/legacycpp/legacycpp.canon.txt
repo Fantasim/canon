@@ -1,4 +1,4 @@
-File: File FileKind=source @1:1-49:1
+File: File FileKind=source @1:1-50:1
   Doc: DocComment "Legacy C++ structs (DECISIONS 5, SPEC §15.3). The server's hand-written ItemProp\n(Engine/Core/Project/ProjectCmn.h) is filled by generated code instead of a\ngenerated class: in `access: fields` every existing `pProp->dwItemKind1` read\ncompiles, lookups return `const ItemProp*`, and every write is a compile error.\nMoving to `both`, then `getters`, is one word per struct.\n\nA keyed list is used so that the key is a field with a legacy member (`dwID`)." @1:1-7:83
   Package: QualifiedName features.legacycpp @8:9-8:27
   Decls[0]: LetDecl @10:1-10:86
@@ -215,5 +215,16 @@ File: File FileKind=source @1:1-49:1
         Name: Ident values @48:36-48:42
         Value: ListLit @48:44-48:51
           Elems[0]: IdentExpr props @48:45-48:50
+  Decls[6]: EmitDecl @49:1-49:42
+    Target: Ident bin @49:6-49:9
+    Options: BraceLit @49:10-49:42
+      Items[0]: FieldItem @49:12-49:23
+        Name: Ident out @49:12-49:15
+        Value: StringLit @49:17-49:23
+          Parts[0]: text "out/"
+      Items[1]: FieldItem @49:25-49:40
+        Name: Ident values @49:25-49:31
+        Value: ListLit @49:33-49:40
+          Elems[0]: IdentExpr props @49:34-49:39
 == findings
 0 errors, 0 warnings in 1 package (…)

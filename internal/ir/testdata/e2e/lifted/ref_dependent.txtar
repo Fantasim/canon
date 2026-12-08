@@ -64,6 +64,7 @@ emit go { out: "@features/app", package: "app", mode: data }
 emit cpp { out: "@features/appc", namespace: "app", mode: data }
 emit ts { out: "@features/app.ts", mode: data }
 emit json { out: "out/app/" }
+emit bin { out: "out/app/" }
 -- bk/bk.canon --
 package bk
 

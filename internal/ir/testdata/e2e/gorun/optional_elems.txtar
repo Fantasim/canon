@@ -85,6 +85,7 @@ let sheet: Sheet = {
 
 emit go { out: "@features/od", package: "od", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- ot/ot.canon --
 /// OT.
 package ot

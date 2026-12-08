@@ -222,5 +222,6 @@ let items: stable table Item = {}
 // Data mode: the server loads items.json at startup. The legacy ItemProp struct is
 // not targeted here: see examples/features/legacycpp for `@cpp(struct:)`.
 emit json { out: "@resource/Server/Item/items.json", values: [items] }
+emit bin { out: "@resource/Server/Item/", values: [items] }
 emit cpp { out: "@source/Generated/items", namespace: "sov::gen", mode: data }
 emit view { out: "@generated/items.view.json" }

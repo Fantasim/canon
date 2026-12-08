@@ -88,6 +88,7 @@ let gammaRows: table GammaRow = {
 
 emit cpp { out: "@features/c", namespace: "sov::gen", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- d/d.canon --
 /// D.
 package d
@@ -105,6 +106,7 @@ let deltaCells: table DeltaCell = {
 
 emit cpp { out: "@features/d", namespace: "sov::gen", mode: data }
 emit json { out: "out/" }
+emit bin { out: "out/" }
 -- probe.cpp --
 // probe includes the headers of a, b, c and d, four packages of one namespace, in one translation unit,
 // and prints per argument: the ids of a and b, their lookups, their translated fns, their conformance
