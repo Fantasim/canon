@@ -32,6 +32,7 @@ export async function runCases(url) {
   const cases = JSON.parse(readFileSync(new URL("./cases.json", url), "utf8"));
   const blob = readFileSync(new URL("./cases.bin", url));
   for (const c of cases) {
+    if (c.open === "") continue; // a text a driver reads by name, no file
     const m = await import(new URL(c.module, url).href);
     const { got, value } = verdict(m, c.open, new Uint8Array(blob.subarray(c.at, c.at + c.len)));
     assert.equal(got, c.want, c.name);
@@ -43,4 +44,13 @@ export async function runCases(url) {
     }
   }
   return cases.length;
+}
+
+// caseNamed is the case of that name of the cases file beside the driver at url: its verdict text and its bytes.
+export function caseNamed(url, name) {
+  const cases = JSON.parse(readFileSync(new URL("./cases.json", url), "utf8"));
+  const blob = readFileSync(new URL("./cases.bin", url));
+  const c = cases.find((x) => x.name === name);
+  assert.ok(c !== undefined, name);
+  return { want: c.want, bytes: new Uint8Array(blob.subarray(c.at, c.at + c.len)) };
 }

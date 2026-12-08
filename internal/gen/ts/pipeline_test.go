@@ -16,6 +16,7 @@ import (
 	"github.com/fantasim/canonlang/internal/conform"
 	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/eval"
+	bingen "github.com/fantasim/canonlang/internal/gen/bin"
 	jsongen "github.com/fantasim/canonlang/internal/gen/json"
 	tsgen "github.com/fantasim/canonlang/internal/gen/ts"
 	"github.com/fantasim/canonlang/internal/ir"
@@ -189,6 +190,27 @@ func (w *world) generateJSON(t *testing.T) map[string][]byte {
 				continue
 			}
 			files, err := jsongen.Generate(ir.CopyOf(w.proj, p, e), e)
+			if err != nil {
+				t.Fatalf("%s: %v", p.Name, err)
+			}
+			for _, f := range files {
+				out[path.Base(f.Path)] = f.Content
+			}
+		}
+	}
+	return out
+}
+
+// generateBin runs the binary generator on every bin emit: the data files the data-mode readers open (WIRE.md §8.6, BINARY.md §5.7), by file name.
+func (w *world) generateBin(t *testing.T) map[string][]byte {
+	t.Helper()
+	out := map[string][]byte{}
+	for _, p := range w.pkgs {
+		for _, e := range p.Emits {
+			if e.Target != ir.TargetBin {
+				continue
+			}
+			files, err := bingen.Generate(ir.CopyOf(w.proj, p, e), e)
 			if err != nil {
 				t.Fatalf("%s: %v", p.Name, err)
 			}

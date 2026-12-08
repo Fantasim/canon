@@ -3,30 +3,31 @@ import * as assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as a from "./nestref_data/features/nrd/nrd.js";
 
-const text = (name) => readFileSync(new URL("./nestref_data/json/" + name, import.meta.url), "utf8");
+const bytes = (name) => new Uint8Array(readFileSync(new URL("./nestref_data/bin/" + name, import.meta.url)));
+// flip is the file with its last byte changed: a chunk or head checksum no longer holds (BINARY.md §6.1).
+const flip = (b) => {
+  const c = b.slice();
+  c[c.length - 1] ^= 1;
+  return c;
+};
 
-// the data wire of a ref keyed by a ref is its chain's leaf's wire: an enum's member wire, a @json(codes) enum's code, a string, an integer, a table id (DECISIONS 456, WIRE.md §5.8, §5.9).
+// a ref keyed by a ref reads as its chain's leaf: an enum's member, a @json(codes) enum's code, a string, an integer, a table id (DECISIONS 456, WIRE.md §5.8, §5.9).
 const chains = [
-  { name: "ew", parse: a.parseHew, tables: [a.parseEw1, a.parseEw2, a.parseEw3], wire: "z2", other: "third", mapKey: "z2", key: "z2" },
-  { name: "ec", parse: a.parseHec, tables: [a.parseEc1, a.parseEc2, a.parseEc3], wire: 9, other: 4, mapKey: "9", key: "alpha" },
-  { name: "st", parse: a.parseHst, tables: [a.parseSt1, a.parseSt2, a.parseSt3], wire: "q", other: "p", mapKey: "q", key: "q" },
-  { name: "in", parse: a.parseHin, tables: [a.parseIn1, a.parseIn2, a.parseIn3], wire: 20, other: 5, mapKey: "20", key: 20 },
-  { name: "tb", parse: a.parseHtb, tables: [a.parseTb1, a.parseTb2, a.parseTb3], wire: "sword", other: "shield", mapKey: "sword", key: "sword" },
+  { name: "ew", open: a.openHew, tables: [a.openEw1, a.openEw2, a.openEw3], key: "z2" },
+  { name: "ec", open: a.openHec, tables: [a.openEc1, a.openEc2, a.openEc3], key: "alpha" },
+  { name: "st", open: a.openHst, tables: [a.openSt1, a.openSt2, a.openSt3], key: "q" },
+  { name: "in", open: a.openHin, tables: [a.openIn1, a.openIn2, a.openIn3], key: 20 },
+  { name: "tb", open: a.openHtb, tables: [a.openTb1, a.openTb2, a.openTb3], key: "sword" },
 ];
 
 for (const c of chains) {
-  test(`${c.name}: the file's own wire is the leaf's and it loads (DECISIONS 456)`, () => {
-    const raw = JSON.parse(text("h" + c.name + ".json")).value;
-    assert.equal(raw.f2, c.wire);
-    assert.equal(raw.f3, c.wire);
-    assert.deepEqual(raw.fl, [c.other]);
-    assert.deepEqual(Object.keys(raw.fm), [c.mapKey]);
-    const h = c.parse(text("h" + c.name + ".json"));
+  test(`${c.name}: the file's own leaf wire loads (DECISIONS 456)`, () => {
+    const h = c.open(bytes("h" + c.name + ".cbin"));
     const key = c.key;
     assert.equal(h.f2, key);
     assert.equal(h.f3, key);
     assert.deepEqual([...h.fm.keys()], [key]);
-    const [one, two, three] = c.tables.map((p, i) => p(text(c.name + (i + 1) + ".json")));
+    const [one, two, three] = c.tables.map((p, i) => p(bytes(c.name + (i + 1) + ".cbin")));
     for (const t of [one, two, three]) {
       assert.equal(t.length, 2);
     }
@@ -40,8 +41,6 @@ for (const c of chains) {
   });
 }
 
-test("a ref chain's wire is checked at the leaf: an unknown member is an error (WIRE.md §5.8)", () => {
-  const bad = text("hew.json").replace('"f2": "z2"', '"f2": "second"');
-  assert.notEqual(bad, text("hew.json"));
-  assert.throws(() => a.parseHew(bad), /f2/);
+test("a ref chain's file is checked whole: a changed byte is refused (WIRE.md §5.8, BINARY.md §6.1)", () => {
+  assert.throws(() => a.openHew(flip(bytes("hew.cbin"))), /^Error: hew\.cbin: /);
 });

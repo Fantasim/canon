@@ -119,7 +119,7 @@ func TestGoldensConformance(t *testing.T) {
 		}
 		writeFile(t, filepath.Join(out, filepath.Base(d)), body)
 	}
-	for _, rel := range []string{"features/ts/expected/ts/out/skills.json", "features/copies/expected/copies/out/data/badges.json"} {
+	for _, rel := range []string{"features/ts/expected/ts/out/skills.cbin", "features/copies/expected/copies/out/data/badges.cbin", "features/copies/expected/sovcommon/copies/data/badges.cbin"} {
 		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 		if err != nil {
 			t.Fatal(err)

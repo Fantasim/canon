@@ -1,16 +1,20 @@
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseMedals, medalIdFromCode } from "./coded_foreign_row/features/a/a.js";
+import { openMedals, medalIdFromCode } from "./coded_foreign_row/features/a/a.js";
 
-const text = readFileSync(new URL("./coded_foreign_row/json/medals.json", import.meta.url), "utf8");
+const bytes = (name) => new Uint8Array(readFileSync(new URL("./coded_foreign_row/bin/" + name, import.meta.url)));
+// flip is the file with its last byte changed: a chunk or head checksum no longer holds (BINARY.md §6.1).
+const flip = (b) => {
+  const c = b.slice();
+  c[c.length - 1] ^= 1;
+  return c;
+};
 
 test("a coded table of another package's record reads its rows under this package's coded id (CODEGEN.md §2.8, §5.3)", () => {
-  const medals = parseMedals(text);
+  const medals = openMedals(bytes("medals.cbin"));
   assert.equal(medals.find("gold").name, "G");
   assert.equal(medals.findByCode(1).id, "tin");
   assert.equal(medalIdFromCode(3), "gold");
-  const doc = JSON.parse(text);
-  doc.rows[1].$id = "lead";
-  assert.throws(() => parseMedals(JSON.stringify(doc)), /rows\[1\]\.\$id: unknown value lead/);
+  assert.throws(() => openMedals(flip(bytes("medals.cbin"))).all, /^Error: medals\.cbin: /);
 });

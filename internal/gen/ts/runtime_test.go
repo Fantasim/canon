@@ -17,6 +17,7 @@ import (
 const (
 	driversGlob = "testdata/drivers/*.test.js"
 	jsonDir     = "json"
+	binDir      = "bin"
 	dirPerm     = 0o755
 	filePerm    = 0o644
 )
@@ -26,7 +27,7 @@ func driverCase(driver string) string {
 	return strings.TrimSuffix(filepath.Base(driver), ".test.js")
 }
 
-// CODEGEN.md §5.9, §5.13, §8, WIRE.md §5: the generated modules run under node. For each driver of testdata/drivers, its case is built, compiled and written beside the data files its json emit writes; the driver imports `./<case>/<path>.js` and reads `./<case>/json/<file>`.
+// CODEGEN.md §5.9, §5.13, §8, WIRE.md §5: the generated modules run under node. For each driver of testdata/drivers, its case is built, compiled and written beside the data files its json and bin emits write; the driver imports `./<case>/<path>.js` and reads `./<case>/bin/<file>.cbin` (ADR-0028 §8, TS-BINDRIVERS).
 func TestDrivers(t *testing.T) {
 	tc := tsc.Find(t)
 	drivers, err := filepath.Glob(driversGlob)
@@ -37,6 +38,7 @@ func TestDrivers(t *testing.T) {
 	type data struct {
 		name  string
 		files map[string][]byte
+		bins  map[string][]byte
 	}
 	var jsons []data
 	var paths []string
@@ -48,7 +50,7 @@ func TestDrivers(t *testing.T) {
 		}
 		w := buildWorld(t, cases[0].Archive.Files)
 		paths = append(paths, writeOutputs(t, filepath.Join(src, name), w.generate(t))...)
-		jsons = append(jsons, data{name, w.generateJSON(t)})
+		jsons = append(jsons, data{name, w.generateJSON(t), w.generateBin(t)})
 	}
 	out := compile(t, tc, src, paths...)
 	for i, d := range drivers {
@@ -59,6 +61,9 @@ func TestDrivers(t *testing.T) {
 		writeFile(t, filepath.Join(out, filepath.Base(d)), body)
 		for _, file := range slices.Sorted(maps.Keys(jsons[i].files)) {
 			writeFile(t, filepath.Join(out, jsons[i].name, jsonDir, file), jsons[i].files[file])
+		}
+		for _, file := range slices.Sorted(maps.Keys(jsons[i].bins)) {
+			writeFile(t, filepath.Join(out, jsons[i].name, binDir, file), jsons[i].bins[file])
 		}
 	}
 	runTests(t, tc, out)

@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { decodeSkills, parseSkills, roundHalf, addInt, divInt } from "./features/ts/expected/ts/out/skills.generated.js";
+import { openSkills, roundHalf, addInt, divInt } from "./features/ts/expected/ts/out/skills.generated.js";
 
-const text = readFileSync(new URL("./features/ts/expected/ts/out/skills.json", import.meta.url), "utf8");
+const bytes = new Uint8Array(readFileSync(new URL("./features/ts/expected/ts/out/skills.cbin", import.meta.url)));
 
-test("features.ts: the data file decodes, a bigint field included", () => {
-  const skills = parseSkills(text);
+test("features.ts: the data file opens, a bigint field included", () => {
+  const skills = openSkills(bytes);
   assert.equal(skills.length, 3);
   assert.equal(skills.find("cleave").serial, 9007199254740993n);
   assert.equal(skills.find("slash").serial, 0n);
@@ -18,8 +18,10 @@ test("features.ts: the data file decodes, a bigint field included", () => {
   assert.equal(skills.find("storm").rarity, "epic");
 });
 
-test("features.ts: decode sees a JSON.parse value, which cannot hold the bigint (CODEGEN.md §8.1)", () => {
-  assert.throws(() => decodeSkills(JSON.parse(text)), /rows\[1\]\.serial: integer outside the TypeScript safe range/);
+test("features.ts: a changed byte is refused, naming the file (BINARY.md §6.1)", () => {
+  const bad = bytes.slice();
+  bad[bad.length - 1] ^= 1;
+  assert.throws(() => openSkills(bad).all, /^Error: skills\.cbin: /);
 });
 
 test("features.ts: translated fns signal the evaluator's codes (CONFORMANCE.md §3, §4)", () => {
