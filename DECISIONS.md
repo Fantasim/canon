@@ -8303,8 +8303,8 @@ round 2", "PS1 review", "PS2 round 2"):
 687. **A record's fields walk that only bound its own arguments may be reused (EVALUATION.md §5; amends 509,
      577).** A record value whose own bound arguments bind every parameter its fields read, met again in one
      top-level entry at the same declared type, entry and retired entry, reuses its earlier fields walk when that
-     walk found nothing (target lookups apart), converted nothing, stopped nowhere, read no key mark, left no ref
-     unbound and moved no step counter; the place's arguments are still compared with the instance's at every
+     walk found nothing (target lookups apart), skipped no part for a finding visit, converted nothing, stopped
+     nowhere, read no key mark, left no ref unbound, moved no step counter and saw no value marked invalid since; the place's arguments are still compared with the instance's at every
      visit (`E3802`), and the reuse counts as the spending visit it stands for, so step counts and where `E4401`
      lands do not change. Reason: v0.5 run (EVAL-SHARESCALE, owed 108, log-2026-12-08): `canon check` was
      exponential in sharing depth on `record T(k: K) { l: T(k)?, r: T(k)? }` with no emit (2.67 s at depth 19),
