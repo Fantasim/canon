@@ -2688,7 +2688,7 @@ var Registry = []Def{
 	{
 		Code: "E8155", Severity: Error, Package: "build",
 		Variants: []Variant{
-			{Name: "fileSize", Args: []Arg{{Name: "value", Type: ArgTypeName}, {Name: "n", Type: ArgTypeInt}, {Name: "limit", Type: ArgTypeInt}}, Template: "the binary file of {value} would be {n} bytes, past the limit of {limit}; split the value into several values"},
+			{Name: "fileSize", Args: []Arg{{Name: "value", Type: ArgTypeName}, {Name: "n", Type: ArgTypeInt}, {Name: "limit", Type: ArgTypeInt}}, Template: "the binary file of {value} would pass {n} bytes, the limit being {limit}; split the value into several values"},
 			{Name: "count", Args: []Arg{{Name: "value", Type: ArgTypeName}, {Name: "path", Type: ArgTypeName}, {Name: "n", Type: ArgTypeInt}, {Name: "limit", Type: ArgTypeInt}}, Template: "{value} holds {n} elements at {path}, past the binary limit of {limit}; split the collection"},
 			{Name: "depth", Args: []Arg{{Name: "value", Type: ArgTypeName}, {Name: "path", Type: ArgTypeName}, {Name: "limit", Type: ArgTypeInt}}, Template: "{value} nests deeper than {limit} levels at {path}; flatten its type"},
 			{Name: "schema", Args: []Arg{{Name: "value", Type: ArgTypeName}, {Name: "n", Type: ArgTypeInt}, {Name: "limit", Type: ArgTypeInt}}, Template: "the schema identifier of {value} is {n} bytes, past the binary limit of {limit}; shorten its package path, type or value name"},
@@ -8953,7 +8953,7 @@ type codeE8155 struct{}
 // Def is the registry entry of E8155.
 func (codeE8155) Def() *Def { return &Registry[298] }
 
-// AtFileSize reports: the binary file of {value} would be {n} bytes, past the limit of {limit}; split the value into several values
+// AtFileSize reports: the binary file of {value} would pass {n} bytes, the limit being {limit}; split the value into several values
 func (codeE8155) AtFileSize(span source.Span, value string, n int64, limit int64) *Builder {
 	return newBuilder(&Registry[298], 0, span, value, n, limit)
 }
