@@ -4074,9 +4074,7 @@ export function canonFetchHead(fetchRange: CanonFetchRange): Promise<Uint8Array>
   `findBy<F>` builds its index from `all` on its first call, keeping the first row of a repeated
   value, except a coded table's code field,
   which reads the head (`find(<id>FromCode(code))`, §5.3). A dependent value's arm is its tag (§5.6).
-  Repeated keys are found by sorting, never by a hash, and opening a file of `n` bytes and building
-  every row allocates at most `n × <v>AllocPerByte` bytes, a constant of the value's type that the
-  file exports (BINARY.md §7). `at`, `chunkOf`, `rangeOf`
+  Repeated keys are found by sorting, never by a hash. Opening a file of `n` bytes and building every row retains at most `n × <v>AllocPerByte` bytes, a constant of the value's type that the file exports (BINARY.md §7): the heap the reader keeps once it returns, measured after garbage collection, so its temporaries (key and start arrays, a map's entry pairs, a lookup's cell array) are not counted, and its per-file fixed costs (the container, its head, its closures, each chunk array's fixed part) are a baseline outside the bound. Every array a reader keeps is built at its exact length; the generator computes the constant from upper bounds measured in V8 (the table below), each element charged against the fewest bytes the format writes it in. `at`, `chunkOf`, `rangeOf`
   and `attach` given an index outside the table or its chunks throw a `RangeError`.
 - **Bytes.** Integers are composed from their bytes by shifts, floats read with `DataView` getters
   with `littleEndian` `true`; no typed array is laid over the file's bytes (BINARY.md §6.6). Strings
@@ -4095,6 +4093,17 @@ export function canonFetchHead(fetchRange: CanonFetchRange): Promise<Uint8Array>
   a server that ignores `Range` is refused by `canonFetchHead` (`fetchLength`).
 - Every top-level constant a reader adds is a literal under one `/*#__PURE__*/` per call (§8.1,
   DECISIONS 433), an enum's members sorted by code included; caches are filled on first use.
+
+  | what a TypeScript reader keeps | bytes |
+  |---|---|
+  | a value slot (a property, an array element) | 8 |
+  | a frozen object literal of k properties (a record, a case, a row, `{ branch, value }`) | 64 + 8k up to 127 properties, 64 + 56k beyond |
+  | an object built by adds of k properties (a lookup level, a row copied from another package's record) | 64 + 16k up to 1,020 properties, 64 + 56k beyond |
+  | a frozen array of n elements | 56 + 8n |
+  | a `CanonMap` of e entries | 192 + 56e |
+  | a `Float`, or an integer whose range passes ±(2^30 − 1) held as a number | 16 (written in 4 or 8 bytes; a boxed integer in 5 at least) |
+  | a `bigint` | 24 |
+  | a `String` of L UTF-8 bytes | 24 + 2L |
 
 ### 8.4 Sample (teamboard, abridged)
 
