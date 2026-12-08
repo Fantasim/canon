@@ -6,37 +6,21 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// binModel is TypeScript's model of the V8 heap (ADR-0028 §8 D4), each number an upper bound measured in V8 (bin_heap_test.go): a value slot tsSlotBytes; an object literal tsLiteralBytes, an object built by adds (Object.fromEntries, a spread) tsAddedBytes; an array of exactly its length tsArrayBytes plus a slot per element; a CanonMap tsMapBytes plus tsMapEntrySlots slots per entry; every row object holding every property. most is the most bytes it charges per encoded byte so far, rounded up; seen the classes met; g the file, which says how a row is built.
+// binModel is TypeScript's model of the V8 heap a reader retains (ADR-0028 §8 D4), each number an upper bound measured in V8 (bin_heap_test.go): a value slot tsSlotBytes; an object literal tsLiteralBytes, an object built by adds (Object.fromEntries, a spread) tsAddedBytes; an array of exactly its length tsArrayBytes plus a slot per element; a CanonMap tsMapBytes plus tsMapEntrySlots slots per entry; a scalar's box (bin_heap.go); every row object holding every property. most is the most bytes it charges per encoded byte so far, rounded up; seen the classes met; g the file, which says how a row is built; big whether the integers read now are bigints (CODEGEN.md §4.1).
 type binModel struct {
 	most int
 	seen map[any]bool
 	g    *gen
+	big  bool
 }
 
-// tsLiteralBytes is a frozen object literal of props properties: tsObjectMin and a slot each while V8 keeps them in the object (up to tsLiteralProps), then a dictionary's tsDictPropSlots slots each.
-func tsLiteralBytes(props int) int {
-	slots := 1
-	if props > tsLiteralProps {
-		slots = tsDictPropSlots
-	}
-	return tsObjectMin + props*slots*tsSlotBytes
-}
-
-// tsAddedBytes is a frozen object of props properties added one by one (Object.fromEntries, a spread): tsObjectMin and tsAddedPropSlots slots each up to tsFastProps, then a dictionary's tsDictPropSlots.
-func tsAddedBytes(props int) int {
-	slots := tsAddedPropSlots
-	if props > tsFastProps {
-		slots = tsDictPropSlots
-	}
-	return tsObjectMin + props*slots*tsSlotBytes
-}
-
-// allocPerByte is S of value v (BINARY.md §7, CODEGEN.md §8.3): the most bytes an element its type can hold costs in the heap model, its slot included, per byte the format writes it in at least, a bit counting as an eighth; opening a file of n bytes and building every row allocates at most n × S. A row also takes a slot in `all` and is written in its 4-byte rowEnd, which a row of no byte of its own is charged against.
+// allocPerByte is S of value v (BINARY.md §7, CODEGEN.md §8.3): the most bytes an element its type can hold costs in the heap model, its slot included, per byte the format writes it in at least, a bit counting as an eighth; opening a file of n bytes and building every row allocates at most n × S. A row also takes a slot in `all` and is written in its 4-byte rowEnd, which a row of no byte of its own is charged against; a table row's id, a String or a boxed number or bigint at most, is charged against its key's 4 bytes at least in the head.
 func (g *gen) allocPerByte(v *ir.Value) int {
 	m := &binModel{seen: map[any]bool{}, g: g}
 	if v.Type.Kind == types.Table && v.Type.Elem != nil {
 		mem, bits := m.body(v.Type.Elem.Named, rowProps)
 		m.element(mem+tsSlotBytes, bits+rowEndBits)
+		m.element(tsStringBytes, rowEndBits)
 		m.class(v.Type.Elem.Named, rowProps, 0)
 		return m.most
 	}
@@ -82,11 +66,15 @@ func (m *binModel) visit(t ir.TypeRef) {
 	case types.Map, types.DepMap:
 		m.entries(t)
 		m.holds(t)
-	case types.List, types.Table, types.LitUnion:
+	case types.Table:
+		m.element(tsStringBytes, bitsPerByte)
+		m.holds(t)
+	case types.List, types.LitUnion:
 		m.holds(t)
 	case types.TypeApp:
 		m.arms(t)
 	default:
+		m.boxed(t)
 	}
 }
 
@@ -164,10 +152,12 @@ func (m *binModel) members(fields []*ir.Field, fns []*ir.ExportFn) {
 		if f.Optional || f.Type.Kind == types.Bool {
 			m.element(0, 1)
 		}
+		restore := m.at(f.BigInt)
 		if f.Optional {
 			m.present(f.Type)
 		}
 		m.visit(f.Type)
+		restore()
 	}
 	for _, fn := range fns {
 		if fn.Kind == ir.FnTranslated {
@@ -176,7 +166,9 @@ func (m *binModel) members(fields []*ir.Field, fns []*ir.ExportFn) {
 		if r := fn.Result.Kind; len(fn.Params) > 0 && (r == types.Bool || r == types.Optional) {
 			m.element(0, 1)
 		}
+		restore := m.at(fn.BigInt)
 		m.visit(fn.Result)
+		restore()
 	}
 }
 
@@ -203,7 +195,9 @@ func (m *binModel) body(named any, extra int) (mem, bits int) {
 		}
 		props++
 		if !f.Optional && f.Type.Kind != types.Bool {
+			restore := m.at(f.BigInt)
 			fm, fb := m.size(f.Type)
+			restore()
 			mem, bits = mem+fm, bits+fb
 		}
 	}
@@ -212,7 +206,9 @@ func (m *binModel) body(named any, extra int) (mem, bits int) {
 			continue
 		}
 		props++
+		restore := m.at(fn.BigInt)
 		fm, fb := m.stored(fn)
+		restore()
 		mem, bits = mem+fm, bits+fb
 	}
 	return mem + m.object(named, extra, props), bits
@@ -258,18 +254,15 @@ func (m *binModel) lookup(fn *ir.ExportFn) (mem, bits int) {
 	return mem + objects*cm, bits + objects*cb
 }
 
-// size is a value of t's own allocation, its slot excluded, and the fewest bits it is written in: a list's or table's empty array, a map's CanonMap, a dependent value's `{ branch, value }`, a record's body.
+// size is a value of t's own allocation, its slot excluded, and the fewest bits it is written in: a scalar's box, a list's or table's empty array, a map's CanonMap, a dependent value's `{ branch, value }`, a record's body.
 func (m *binModel) size(t ir.TypeRef) (mem, bits int) {
 	switch t.Kind {
 	case types.List, types.Table:
 		return tsArrayBytes, bitsPerByte
 	case types.Map, types.DepMap:
 		return tsMapBytes, bitsPerByte
-	case types.Float:
-		if t.Bits == float32Bits {
-			return 0, float32Bits
-		}
-		return 0, float64Bits
+	case types.Float, types.Int, types.Duration, types.String, types.Ref:
+		return m.scalar(t)
 	case types.Record:
 		if m.seen[t.Named] {
 			return tsObjectMin, bitsPerByte

@@ -170,7 +170,7 @@ export interface Row {
 
 export const rowsSchema = "lrd.Row@021124b3";
 
-export const rowsAllocPerByte = 28;
+export const rowsAllocPerByte = 52;
 
 export function openRows(bytes: ArrayBuffer | Uint8Array): CanonData<RowId, CanonRow<Row, RowId>> {
   const $h = binHead(bytes, "rows.cbin", rowsSchema, { kind: 3, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "rows" });

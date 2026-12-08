@@ -94,7 +94,7 @@ export interface H {
 
 export const hsSchema = "a.H@caf84ad9";
 
-export const hsAllocPerByte = 44;
+export const hsAllocPerByte = 56;
 
 export function openHs(bytes: ArrayBuffer | Uint8Array): CanonData<string, H> {
   const $h = binHead(bytes, "hs.cbin", hsSchema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "hs" });

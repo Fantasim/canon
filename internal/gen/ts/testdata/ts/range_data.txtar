@@ -114,7 +114,7 @@ export const itemsSchema = "a.Item@25ebe902";
 
 export const tagsSchema = "a.Tag@1834d224";
 
-export const itemsAllocPerByte = 50;
+export const itemsAllocPerByte = 56;
 
 export function openItems(bytes: ArrayBuffer | Uint8Array): CanonData<string, Item> {
   const $h = binHead(bytes, "items.cbin", itemsSchema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "items" });
@@ -124,7 +124,7 @@ export function openItems(bytes: ArrayBuffer | Uint8Array): CanonData<string, It
   return $r;
 }
 
-export const tagsAllocPerByte = 96;
+export const tagsAllocPerByte = 120;
 
 export function openTags(bytes: ArrayBuffer | Uint8Array): CanonData<TagId, CanonRow<Tag, TagId>> {
   const $h = binHead(bytes, "tags.cbin", tagsSchema, { kind: 3, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "tags" });

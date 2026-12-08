@@ -410,7 +410,7 @@ function binEach<T>(c: BinCursor, n: number, read: (c: BinCursor) => T, zero?: b
   return Object.freeze(out);
 }
 
-/** n optional elements: their presence bit set, then each present one, as binEach reads it. */
+/** n optional elements: their presence bit set, then each present one, one level down but of a zero-size type (zero). */
 function binOpts<T>(c: BinCursor, n: number, read: (c: BinCursor) => T, zero?: boolean): ReadonlyArray<T | null> {
   const a = binBitArea(c, n);
   const out = binArray<T | null>(n);

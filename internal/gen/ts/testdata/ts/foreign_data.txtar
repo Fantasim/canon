@@ -84,7 +84,7 @@ export const badgesSchema = "base.Badge@38ab20a4";
 
 export const bestSchema = "base.Badge@8a42c7d6";
 
-export const hsAllocPerByte = 17;
+export const hsAllocPerByte = 32;
 
 export function openHs(bytes: ArrayBuffer | Uint8Array): CanonData<string, Holder> {
   const $h = binHead(bytes, "hs.cbin", hsSchema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "hs" });
@@ -93,7 +93,7 @@ export function openHs(bytes: ArrayBuffer | Uint8Array): CanonData<string, Holde
   return $r;
 }
 
-export const badgesAllocPerByte = 10;
+export const badgesAllocPerByte = 32;
 
 export function openBadges(bytes: ArrayBuffer | Uint8Array): CanonData<string, base.Badge> {
   const $h = binHead(bytes, "badges.cbin", badgesSchema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "badges" });
@@ -102,7 +102,7 @@ export function openBadges(bytes: ArrayBuffer | Uint8Array): CanonData<string, b
   return $r;
 }
 
-export const bestAllocPerByte = 10;
+export const bestAllocPerByte = 32;
 
 export function openBest(bytes: ArrayBuffer | Uint8Array): base.Badge {
   return binValue(bytes, "best.cbin", bestSchema, "best", ($c) => read_base_Badge($c));

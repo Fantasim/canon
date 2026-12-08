@@ -757,7 +757,7 @@ export function openHec(bytes: ArrayBuffer | Uint8Array): HEc {
   return binValue(bytes, "hec.cbin", hecSchema, "hec", ($c) => readHEc($c));
 }
 
-export const st1AllocPerByte = 44;
+export const st1AllocPerByte = 56;
 
 export function openSt1(bytes: ArrayBuffer | Uint8Array): CanonData<string, StR1> {
   const $h = binHead(bytes, "st1.cbin", st1Schema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "st1" });
@@ -766,7 +766,7 @@ export function openSt1(bytes: ArrayBuffer | Uint8Array): CanonData<string, StR1
   return $r;
 }
 
-export const st2AllocPerByte = 44;
+export const st2AllocPerByte = 56;
 
 export function openSt2(bytes: ArrayBuffer | Uint8Array): CanonData<string, StR2> {
   const $h = binHead(bytes, "st2.cbin", st2Schema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "st2" });
@@ -775,7 +775,7 @@ export function openSt2(bytes: ArrayBuffer | Uint8Array): CanonData<string, StR2
   return $r;
 }
 
-export const st3AllocPerByte = 44;
+export const st3AllocPerByte = 56;
 
 export function openSt3(bytes: ArrayBuffer | Uint8Array): CanonData<string, StR3> {
   const $h = binHead(bytes, "st3.cbin", st3Schema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "st3" });
@@ -823,7 +823,7 @@ export function openHin(bytes: ArrayBuffer | Uint8Array): HIn {
   return binValue(bytes, "hin.cbin", hinSchema, "hin", ($c) => readHIn($c));
 }
 
-export const tb1AllocPerByte = 44;
+export const tb1AllocPerByte = 56;
 
 export function openTb1(bytes: ArrayBuffer | Uint8Array): CanonData<nrlib.TId, TbR1> {
   const $h = binHead(bytes, "tb1.cbin", tb1Schema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "tb1" });
@@ -832,7 +832,7 @@ export function openTb1(bytes: ArrayBuffer | Uint8Array): CanonData<nrlib.TId, T
   return $r;
 }
 
-export const tb2AllocPerByte = 44;
+export const tb2AllocPerByte = 56;
 
 export function openTb2(bytes: ArrayBuffer | Uint8Array): CanonData<nrlib.TId, TbR2> {
   const $h = binHead(bytes, "tb2.cbin", tb2Schema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "tb2" });
@@ -841,7 +841,7 @@ export function openTb2(bytes: ArrayBuffer | Uint8Array): CanonData<nrlib.TId, T
   return $r;
 }
 
-export const tb3AllocPerByte = 44;
+export const tb3AllocPerByte = 56;
 
 export function openTb3(bytes: ArrayBuffer | Uint8Array): CanonData<nrlib.TId, TbR3> {
   const $h = binHead(bytes, "tb3.cbin", tb3Schema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "tb3" });

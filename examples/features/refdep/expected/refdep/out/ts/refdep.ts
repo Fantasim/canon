@@ -113,7 +113,7 @@ export function openEventShapes(bytes: ArrayBuffer | Uint8Array): CanonData<Even
   return $r;
 }
 
-export const regionNamesAllocPerByte = 96;
+export const regionNamesAllocPerByte = 120;
 
 export function openRegionNames(bytes: ArrayBuffer | Uint8Array): CanonData<LabelId, CanonRow<Label, LabelId>> {
   const $h = binHead(bytes, "regionNames.cbin", regionNamesSchema, { kind: 3, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "regionNames" });
@@ -122,7 +122,7 @@ export function openRegionNames(bytes: ArrayBuffer | Uint8Array): CanonData<Labe
   return $r;
 }
 
-export const stageNamesAllocPerByte = 96;
+export const stageNamesAllocPerByte = 120;
 
 export function openStageNames(bytes: ArrayBuffer | Uint8Array): CanonData<LabelId, CanonRow<Label, LabelId>> {
   const $h = binHead(bytes, "stageNames.cbin", stageNamesSchema, { kind: 3, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "stageNames" });

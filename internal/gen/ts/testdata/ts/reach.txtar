@@ -90,7 +90,7 @@ export interface Rates {
 
 export const statusesSchema = "a.S@1834d224";
 
-export const statusesAllocPerByte = 96;
+export const statusesAllocPerByte = 120;
 
 export function openStatuses(bytes: ArrayBuffer | Uint8Array): CanonData<SId, CanonRow<S, SId>> {
   const $h = binHead(bytes, "statuses.cbin", statusesSchema, { kind: 3, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "statuses" });

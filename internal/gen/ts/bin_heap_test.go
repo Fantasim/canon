@@ -16,11 +16,13 @@ const (
 	// heapEnv opts in to TestTSHeapBounds: it runs node some seventy times and depends on the V8 it finds.
 	heapEnv    = "CANON_TS_HEAP"
 	heapDriver = "binheap.js"
-	// heapBudget is the bytes each run builds in all, so that the heap's own jitter (some 15 KB) is below a byte per copy of a small shape and below 0.01 % of a large one.
+	// heapBudget is the bytes each run builds in all, and heapMaxReps the most copies, so that the heap's own jitter (up to some 400 KB) is some 2 B per copy of a small shape and below 0.2 % of a large one.
 	heapBudget  = 256 << 20
 	heapMinReps = 20
-	heapMaxReps = 20000
+	heapMaxReps = 200000
 	heapFields  = 3
+	// heapTextByte is the most a String costs per UTF-8 byte: 2 B, a two-byte string's code unit for a byte of ASCII beside a non-Latin-1 character.
+	heapTextByte = 2
 )
 
 // heapShape is a shape a binary reader keeps, the sizes measured and the model's charge for one of n elements, entries, properties or fields.
@@ -37,9 +39,22 @@ var heapShapes = []heapShape{
 	{"literal", []int{0, 1, 2, 3, 4, 5, 8, 16, 17, 64, 100, 127, 128, 200, 1021}, tsgen.TSLiteralBytes},
 	{"fromEntries", []int{0, 1, 2, 4, 5, 8, 16, 17, 32, 64, 128, 200, 1000, 1020, 1021, 4096, 8192}, tsgen.TSAddedBytes},
 	{"spread", []int{0, 2, 8, 16, 100, 127, 128, 200}, func(n int) int { return tsgen.TSAddedBytes(n + tsgen.TSRowProps) }},
+	{"floats", []int{1, 2, 17, 1000}, func(n int) int { return tsgen.TSArrayBytes + n*(tsgen.TSSlotBytes+tsgen.TSNumberBytes) }},
+	{"ints", []int{1, 2, 17, 1000}, func(n int) int { return tsgen.TSArrayBytes + n*(tsgen.TSSlotBytes+tsgen.TSNumberBytes) }},
+	{"bigints", []int{1, 2, 17, 1000}, func(n int) int { return tsgen.TSArrayBytes + n*(tsgen.TSSlotBytes+tsgen.TSBigIntBytes) }},
+	{"intField", []int{0, 1 << 20}, func(int) int { return tsgen.TSLiteralBytes(1) + tsgen.TSNumberBytes }},
+	{"floatField", []int{0, 1 << 20}, func(int) int { return tsgen.TSLiteralBytes(1) + tsgen.TSNumberBytes }},
+	{"ascii", []int{1, 2, 8, 9, 32, 33, 100, 1000}, heapText},
+	{"twoByte", []int{3, 8, 9, 33, 100, 1000}, heapText},
+	{"threeByte", []int{3, 9, 33, 99, 999}, heapText},
 }
 
-// ADR-0028 §8 D4, BINARY.md §7, CODEGEN.md §8.3 (allocated ≤ n × S): every number of the heap model is an upper bound in V8. For each shape a reader keeps (binArray's exact array, a CanonMap, a record's frozen literal, binLookup's Object.fromEntries object, a copied row's spread) and each size, testdata/bindrivers/binheap.js builds it many times after a warm-up under `node --expose-gc` and divides the heapUsed growth after gc() by the copies; that is at most the model's charge. Opt-in (CANON_TS_HEAP=1): it depends on the V8 found.
+// heapText is a record holding a String of n UTF-8 bytes: its literal, the string's tsStringBytes and heapTextByte per byte, the most a two-byte string costs.
+func heapText(n int) int {
+	return tsgen.TSLiteralBytes(1) + tsgen.TSStringBytes + n*heapTextByte
+}
+
+// ADR-0028 §8 D4, BINARY.md §7, CODEGEN.md §8.3 (retained ≤ n × S): every number of the heap model is an upper bound in V8. For each shape a reader keeps (binArray's exact array, a CanonMap, a record's frozen literal, binLookup's Object.fromEntries object, a copied row's spread, boxed floats, integers and bigints, a String) and each size, testdata/bindrivers/binheap.js builds it many times after a warm-up under `node --expose-gc` and divides the heapUsed growth after gc() by the copies; that is at most the model's charge. Opt-in (CANON_TS_HEAP=1): it depends on the V8 found.
 func TestTSHeapBounds(t *testing.T) {
 	if os.Getenv(heapEnv) == "" {
 		t.Skip(heapEnv + " is not set")

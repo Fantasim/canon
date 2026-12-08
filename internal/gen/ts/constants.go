@@ -422,78 +422,79 @@ const (
 
 // The binary reader (CODEGEN.md §8.3, BINARY.md): its exported API, its heap model (ADR-0028 §8 D4), and the TypeScript its readers write.
 const (
-	binOpenPrefix, binAllocSuffix         = "open", "AllocPerByte"
-	canonDataName                         = "CanonData"
-	canonHeadSizeName, canonFetchHeadName = "canonHeadSize", "canonFetchHead"
-	tsSlotBytes                           = 8
-	tsObjectMin                           = 64
-	tsLiteralProps, tsFastProps           = 127, 1020
-	tsAddedPropSlots, tsDictPropSlots     = 2, 7
-	tsArrayBytes                          = 56
-	tsMapBytes, tsMapEntrySlots           = 192, 7
-	rowEndBits                            = 32
-	bitsPerByte                           = 8
-	rowProps                              = 2
-	branchProps                           = 2
-	binFormString, binFormInt, binFormOrd = 0, 1, 2
-	binCaseKind                           = 1
-	binNoBit                              = -1
-	binCursorParam                        = "$c: BinCursor"
-	binSiteParam                          = "$s"
-	binSiteParamDecl                      = ", $s: string"
-	binRetiredParam                       = "$rowRetired"
-	binIParam                             = "$i"
-	binN                                  = "$n"
-	binAt                                 = "$c.at"
-	binFile                               = "$c.file"
-	binSizeExpr                           = "$c.size"
-	binRowsExpr                           = "$h.rows"
-	binDownStmt, binUpStmt                = "binDown($c);", "$c.lv--;"
-	binFnMark, binCallMark                = "$", "()"
-	binDepAll                             = "(*)"
-	binLambdaFormat                       = "($c) => %s"
-	binBlockLambdaFormat                  = "($c) => { %s return %s; }"
-	binReadFormat                         = "%s($c)"
-	binNestParam, binNestParamDecl        = "$nest", ", $nest: number"
-	binCursorArg                          = "$c"
-	binFrozenFormat                       = "Object.freeze(%s)"
-	binF64Read, binF32Read                = "binF64($c)", "binF32($c)"
-	binOptFormat                          = "binOpt($c, %s)"
-	binIntFormat, binIntBigFormat         = "binInt($c, %t, %s)", "binIntBig($c, %t, %s)"
-	binSFormat, binUFormat                = "binS($c, %s, %s, %s)", "binU($c, %s, %s)"
-	binMemberFormat                       = "%s[binOrd($c, %d, 0, %s)]"
-	binOrdFormat                          = "binOrd($c, %d, %d, %s)"
-	binUnionFormat                        = "binUnion($c, [%s], %s, %t, %s)"
-	binCountFormat                        = "binCount($c, %t)"
-	binEachFormat                         = "binEach($c, %s, %s%s)"
-	binZeroFlag                           = ", true"
-	binKeyedFormat                        = "binKeyed($c, %s, %s, ($x) => $x.%s)"
-	binMapFormat                          = "binMap($c, %s, %s, ($c, $n) => %s)"
-	binNestedFormat                       = "binNested($c, %s, ($c, $rowId, $rowRetired) => %s)"
-	binOwnRowFormat                       = "%s($c, %s, %s) as %s"
-	binForeignRowFormat                   = "Object.freeze({ id: %s, retired: %s, ...%s($c) }) as %s"
-	binAreaFormat                         = "const $a = binBitArea($c, %d%s);"
-	binBitFormat                          = "binBit($c, $a, %d)"
-	binLetNullFormat                      = "let %s: %s = null;"
-	binSetFormat                          = "  %s = %s;"
-	binMaskFormat                         = "binMask<%s>($c, [%s], [%s])"
-	binLookupFormat                       = "binLookup($c, [%s], ($c, $n) => %s, %s, %s, %s) as %s"
-	binDomainFormat                       = "{ read: %s, want: [%s], keys: [%s], pos: [%s] }"
-	binRowParamsFormat                    = ", $rowId%s: %s, $rowRetired%s: boolean"
-	binRowLambdaFormat                    = "($c, $i) => %s"
-	binRetiredFormat                      = "binRetired($h, %s)"
-	binSameFormat                         = ", ($r, $i) => $r.%s === %s, %t"
-	binDataTypeFormat                     = "CanonData<%s, %s>"
-	binSpecFormat                         = "{ kind: %d, %s, name: %s }"
-	binSpecKeysFormat                     = "form: %d, lo: %v, hi: %v, big: %t, unsafe: %s"
-	binSpecCodedFormat                    = ", coded: { fromCode: %s, codes: %s }"
-	binKeyStrFormat                       = "binKey($h, %s)"
-	binKeyIntFormat, binKeyBigFormat      = "binKeyInt($h, %s)", "binKeyBig($h, %s)"
-	binKeyOrdFormat                       = "%s[binKeyOrd($h, %s)]"
-	binFindKeyLambda                      = "($k) => binFindKey($h, $k)"
-	binFindIntLambda                      = "($k) => binFindInt($h, $k)"
-	binFindOrdLambda                      = "($k) => binFindOrd($h, %s, $k)"
-	binCodedSearchFormat                  = "($k) => Object.prototype.hasOwnProperty.call(%s, $k) ? binFindInt($h, %s[$k]) : -1"
-	binCodedFindFormat                    = "%s: ($code: %s): %s | null => { const $id = %s($code); return $id === null ? null : $t.find($id); }"
-	binFindByFormat                       = "%s: binFindBy($t, %s)"
+	binOpenPrefix, binAllocSuffix               = "open", "AllocPerByte"
+	canonDataName                               = "CanonData"
+	canonHeadSizeName, canonFetchHeadName       = "canonHeadSize", "canonFetchHead"
+	tsSlotBytes                                 = 8
+	tsObjectMin                                 = 64
+	tsLiteralProps, tsFastProps                 = 127, 1020
+	tsAddedPropSlots, tsDictPropSlots           = 2, 7
+	tsArrayBytes                                = 56
+	tsMapBytes, tsMapEntrySlots                 = 192, 7
+	tsNumberBytes, tsBigIntBytes, tsStringBytes = 16, 24, 24
+	tsSmiMax, tsBoxedBits                       = 1<<30 - 1, 40
+	rowEndBits                                  = 32
+	bitsPerByte                                 = 8
+	rowProps, branchProps                       = 2, 2
+	binFormString, binFormInt, binFormOrd       = 0, 1, 2
+	binCaseKind                                 = 1
+	binNoBit                                    = -1
+	binCursorParam                              = "$c: BinCursor"
+	binSiteParam                                = "$s"
+	binSiteParamDecl                            = ", $s: string"
+	binRetiredParam                             = "$rowRetired"
+	binIParam                                   = "$i"
+	binN                                        = "$n"
+	binAt                                       = "$c.at"
+	binFile                                     = "$c.file"
+	binSizeExpr                                 = "$c.size"
+	binRowsExpr                                 = "$h.rows"
+	binDownStmt, binUpStmt                      = "binDown($c);", "$c.lv--;"
+	binFnMark, binCallMark                      = "$", "()"
+	binDepAll                                   = "(*)"
+	binLambdaFormat                             = "($c) => %s"
+	binBlockLambdaFormat                        = "($c) => { %s return %s; }"
+	binReadFormat                               = "%s($c)"
+	binNestParam, binNestParamDecl              = "$nest", ", $nest: number"
+	binCursorArg                                = "$c"
+	binFrozenFormat                             = "Object.freeze(%s)"
+	binF64Read, binF32Read                      = "binF64($c)", "binF32($c)"
+	binOptFormat                                = "binOpt($c, %s)"
+	binIntFormat, binIntBigFormat               = "binInt($c, %t, %s)", "binIntBig($c, %t, %s)"
+	binSFormat, binUFormat                      = "binS($c, %s, %s, %s)", "binU($c, %s, %s)"
+	binMemberFormat                             = "%s[binOrd($c, %d, 0, %s)]"
+	binOrdFormat                                = "binOrd($c, %d, %d, %s)"
+	binUnionFormat                              = "binUnion($c, [%s], %s, %t, %s)"
+	binCountFormat                              = "binCount($c, %t)"
+	binEachFormat                               = "binEach($c, %s, %s%s)"
+	binZeroFlag                                 = ", true"
+	binKeyedFormat                              = "binKeyed($c, %s, %s, ($x) => $x.%s)"
+	binMapFormat                                = "binMap($c, %s, %s, ($c, $n) => %s)"
+	binNestedFormat                             = "binNested($c, %s, ($c, $rowId, $rowRetired) => %s)"
+	binOwnRowFormat                             = "%s($c, %s, %s) as %s"
+	binForeignRowFormat                         = "Object.freeze({ id: %s, retired: %s, ...%s($c) }) as %s"
+	binAreaFormat                               = "const $a = binBitArea($c, %d%s);"
+	binBitFormat                                = "binBit($c, $a, %d)"
+	binLetNullFormat                            = "let %s: %s = null;"
+	binSetFormat                                = "  %s = %s;"
+	binMaskFormat                               = "binMask<%s>($c, [%s], [%s])"
+	binLookupFormat                             = "binLookup($c, [%s], ($c, $n) => %s, %s, %s, %s) as %s"
+	binDomainFormat                             = "{ read: %s, want: [%s], keys: [%s], pos: [%s] }"
+	binRowParamsFormat                          = ", $rowId%s: %s, $rowRetired%s: boolean"
+	binRowLambdaFormat                          = "($c, $i) => %s"
+	binRetiredFormat                            = "binRetired($h, %s)"
+	binSameFormat                               = ", ($r, $i) => $r.%s === %s, %t"
+	binDataTypeFormat                           = "CanonData<%s, %s>"
+	binSpecFormat                               = "{ kind: %d, %s, name: %s }"
+	binSpecKeysFormat                           = "form: %d, lo: %v, hi: %v, big: %t, unsafe: %s"
+	binSpecCodedFormat                          = ", coded: { fromCode: %s, codes: %s }"
+	binKeyStrFormat                             = "binKey($h, %s)"
+	binKeyIntFormat, binKeyBigFormat            = "binKeyInt($h, %s)", "binKeyBig($h, %s)"
+	binKeyOrdFormat                             = "%s[binKeyOrd($h, %s)]"
+	binFindKeyLambda                            = "($k) => binFindKey($h, $k)"
+	binFindIntLambda                            = "($k) => binFindInt($h, $k)"
+	binFindOrdLambda                            = "($k) => binFindOrd($h, %s, $k)"
+	binCodedSearchFormat                        = "($k) => Object.prototype.hasOwnProperty.call(%s, $k) ? binFindInt($h, %s[$k]) : -1"
+	binCodedFindFormat                          = "%s: ($code: %s): %s | null => { const $id = %s($code); return $id === null ? null : $t.find($id); }"
+	binFindByFormat                             = "%s: binFindBy($t, %s)"
 )

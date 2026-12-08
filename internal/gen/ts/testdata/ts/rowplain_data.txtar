@@ -109,7 +109,7 @@ export function openSingle(bytes: ArrayBuffer | Uint8Array): P {
   return binValue(bytes, "single.cbin", singleSchema, "single", ($c) => readP($c));
 }
 
-export const qsAllocPerByte = 80;
+export const qsAllocPerByte = 83;
 
 export function openQs(bytes: ArrayBuffer | Uint8Array): CanonData<string, Q> {
   const $h = binHead(bytes, "qs.cbin", qsSchema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "qs" });

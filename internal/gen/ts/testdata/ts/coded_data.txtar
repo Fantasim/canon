@@ -276,7 +276,7 @@ export function openZones(bytes: ArrayBuffer | Uint8Array): CanonData<ZoneId, Ca
   return $r;
 }
 
-export const hugesAllocPerByte = 96;
+export const hugesAllocPerByte = 120;
 
 export function openHuges(bytes: ArrayBuffer | Uint8Array): CanonData<HugeId, CanonRow<Huge, HugeId>> & { findByCode(code: bigint): CanonRow<Huge, HugeId> | null } {
   const $h = binHead(bytes, "huges.cbin", hugesSchema, { kind: 3, form: 1, lo: 0, hi: 9223372036854776000, big: true, unsafe: "", coded: { fromCode: hugeIdFromCode, codes: HugeIdCodes }, name: "huges" });

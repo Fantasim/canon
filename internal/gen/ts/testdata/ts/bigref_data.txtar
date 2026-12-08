@@ -121,7 +121,7 @@ export function openKs(bytes: ArrayBuffer | Uint8Array): CanonData<number, K> {
   return $r;
 }
 
-export const bsAllocPerByte = 80;
+export const bsAllocPerByte = 104;
 
 export function openBs(bytes: ArrayBuffer | Uint8Array): CanonData<bigint, B> {
   const $h = binHead(bytes, "bs.cbin", bsSchema, { kind: 2, form: 1, lo: -9223372036854776000, hi: 9223372036854776000, big: true, unsafe: "", name: "bs" });

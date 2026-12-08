@@ -399,7 +399,7 @@ export const b3Schema = "bgd.B3R@cd2aad84";
 
 export const hSchema = "bgd.H@458ed78d";
 
-export const b1AllocPerByte = 80;
+export const b1AllocPerByte = 104;
 
 export function openB1(bytes: ArrayBuffer | Uint8Array): CanonData<bigint, B1R> {
   const $h = binHead(bytes, "b1.cbin", b1Schema, { kind: 2, form: 1, lo: -9223372036854776000, hi: 9223372036854776000, big: true, unsafe: "", name: "b1" });
@@ -408,7 +408,7 @@ export function openB1(bytes: ArrayBuffer | Uint8Array): CanonData<bigint, B1R> 
   return $r;
 }
 
-export const b2AllocPerByte = 44;
+export const b2AllocPerByte = 56;
 
 export function openB2(bytes: ArrayBuffer | Uint8Array): CanonData<bigint, B2R> {
   const $h = binHead(bytes, "b2.cbin", b2Schema, { kind: 2, form: 1, lo: -9223372036854776000, hi: 9223372036854776000, big: true, unsafe: "", name: "b2" });
@@ -417,7 +417,7 @@ export function openB2(bytes: ArrayBuffer | Uint8Array): CanonData<bigint, B2R> 
   return $r;
 }
 
-export const b3AllocPerByte = 80;
+export const b3AllocPerByte = 104;
 
 export function openB3(bytes: ArrayBuffer | Uint8Array): CanonData<bigint, B3R> {
   const $h = binHead(bytes, "b3.cbin", b3Schema, { kind: 2, form: 1, lo: -9223372036854776000, hi: 9223372036854776000, big: true, unsafe: "", name: "b3" });

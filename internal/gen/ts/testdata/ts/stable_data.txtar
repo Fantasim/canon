@@ -98,7 +98,7 @@ export const Status_CodeMin: number = 1;
 
 export const statusesSchema = "a.Status@fb4af0aa";
 
-export const statusesAllocPerByte = 38;
+export const statusesAllocPerByte = 54;
 
 export function openStatuses(bytes: ArrayBuffer | Uint8Array): CanonData<StatusId, CanonRow<Status, StatusId>> & { findByCode(code: number): CanonRow<Status, StatusId> | null; findByTag(tag: string): CanonRow<Status, StatusId> | null } {
   const $h = binHead(bytes, "statuses.cbin", statusesSchema, { kind: 3, form: 1, lo: -9223372036854776000, hi: 9223372036854776000, big: false, unsafe: "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", coded: { fromCode: statusIdFromCode, codes: StatusIdCodes }, name: "statuses" });

@@ -502,7 +502,7 @@ export function openBands(bytes: ArrayBuffer | Uint8Array): CanonData<LevelRange
   return $r;
 }
 
-export const moodsAllocPerByte = 120;
+export const moodsAllocPerByte = 144;
 
 export function openMoods(bytes: ArrayBuffer | Uint8Array): CanonData<StatusId, CanonRow<game_core.Status, StatusId>> {
   const $h = binHead(bytes, "moods.cbin", moodsSchema, { kind: 3, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "moods" });
@@ -511,7 +511,7 @@ export function openMoods(bytes: ArrayBuffer | Uint8Array): CanonData<StatusId, 
   return $r;
 }
 
-export const medalsAllocPerByte = 120;
+export const medalsAllocPerByte = 144;
 
 export function openMedals(bytes: ArrayBuffer | Uint8Array): CanonData<BadgeId, CanonRow<game_core.Badge, BadgeId>> {
   const $h = binHead(bytes, "medals.cbin", medalsSchema, { kind: 3, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "medals" });

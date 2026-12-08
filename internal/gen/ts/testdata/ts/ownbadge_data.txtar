@@ -113,7 +113,7 @@ export const mineSchema = "a.Badge@73da736f";
 
 export const theirsSchema = "base.Badge@38ab20a4";
 
-export const holdersAllocPerByte = 44;
+export const holdersAllocPerByte = 56;
 
 export function openHolders(bytes: ArrayBuffer | Uint8Array): CanonData<string, Holder> {
   const $h = binHead(bytes, "holders.cbin", holdersSchema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "holders" });
@@ -122,7 +122,7 @@ export function openHolders(bytes: ArrayBuffer | Uint8Array): CanonData<string, 
   return $r;
 }
 
-export const mineAllocPerByte = 52;
+export const mineAllocPerByte = 64;
 
 export function openMine(bytes: ArrayBuffer | Uint8Array): CanonData<BadgeId, CanonRow<Badge, BadgeId>> {
   const $h = binHead(bytes, "mine.cbin", mineSchema, { kind: 3, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "mine" });
@@ -131,7 +131,7 @@ export function openMine(bytes: ArrayBuffer | Uint8Array): CanonData<BadgeId, Ca
   return $r;
 }
 
-export const theirsAllocPerByte = 10;
+export const theirsAllocPerByte = 32;
 
 export function openTheirs(bytes: ArrayBuffer | Uint8Array): CanonData<string, base.Badge> {
   const $h = binHead(bytes, "theirs.cbin", theirsSchema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "theirs" });

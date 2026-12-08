@@ -11,5 +11,8 @@ func BinaryUnits() map[string]string {
 
 const TSSlotBytes, TSArrayBytes, TSMapBytes, TSMapEntrySlots, TSRowProps = tsSlotBytes, tsArrayBytes, tsMapBytes, tsMapEntrySlots, rowProps
 
+// TSNumberBytes, TSBigIntBytes and TSStringBytes are the model's scalars (ADR-0028 §8 D4).
+const TSNumberBytes, TSBigIntBytes, TSStringBytes = tsNumberBytes, tsBigIntBytes, tsStringBytes
+
 // TSLiteralBytes and TSAddedBytes are the model's objects (ADR-0028 §8 D4).
 var TSLiteralBytes, TSAddedBytes = tsLiteralBytes, tsAddedBytes

@@ -362,7 +362,7 @@ export function openSkills(bytes: ArrayBuffer | Uint8Array): CanonData<string, S
   return $r;
 }
 
-export const statusesAllocPerByte = 80;
+export const statusesAllocPerByte = 92;
 
 export function openStatuses(bytes: ArrayBuffer | Uint8Array): CanonData<StatusId, CanonRow<Status, StatusId>> {
   const $h = binHead(bytes, "statuses.cbin", statusesSchema, { kind: 3, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "statuses" });
