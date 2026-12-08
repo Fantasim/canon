@@ -71,6 +71,7 @@ const (
 	malformedMember      = "member %d of an enum, at %s"
 	malformedMemberName  = "member %s of an enum, at %s"
 	malformedNoIdent     = "a table row without its identity, at %s"
+	malformedBinVariant  = "a binary refusal variant %s the catalogue lacks, at %s"
 	malformedNoInstance  = "no precomputed result of %s for a receiver, at %s"
 	malformedNoTable     = "no table of %s, at %s"
 	malformedNoTag       = "variant %s without a tag"

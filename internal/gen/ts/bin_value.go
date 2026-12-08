@@ -78,7 +78,7 @@ func binInteger(g *gen, t ir.TypeRef, s binSite) binCode {
 	v := g.local()
 	stmts := []string{fmt.Sprintf(localFormat, v, read)}
 	if wide && !s.big {
-		stmts = append(stmts, binFail(fmt.Sprintf(binIsBigFormat, v), binAt, binTsUnsafe, s))
+		stmts = append(stmts, g.binFail(fmt.Sprintf(binIsBigFormat, v), binAt, binTsUnsafe, s))
 	}
 	return binCode{stmts: append(stmts, g.binRefine(t, v, binAt, binValueVariant, s)...), expr: v}
 }
@@ -214,7 +214,7 @@ func (g *gen) binRefine(t ir.TypeRef, v, at, variant string, s binSite) []string
 	if cond == "" {
 		return nil
 	}
-	return []string{binFail(cond, at, variant, s, quote(ir.RangeText(&t)))}
+	return []string{g.binFail(cond, at, variant, s, quote(ir.RangeText(&t)))}
 }
 
 // binRefineCond is the condition that v is outside t's refinement, each side the stored type does not imply, "" for none: a value's bounds of t's kind (bigints when big), a length's or count's integers.
@@ -265,7 +265,7 @@ func binList(g *gen, t ir.TypeRef, s binSite) binCode {
 	})
 }
 
-// binElems are n elements of type elem: a bit set of Bools, a presence bit set then each present value, or each value; a keyed list's by key, none repeated.
+// binElems are n elements of type elem: a bit set of Bools, a presence bit set then each present value, or each value; a keyed list's by key, none repeated. An element of no byte (ir.ZeroSize) is read at its list's level, which depth never refuses (BINARY.md §6.3, §7), as binwire's decoder reads it.
 func (g *gen) binElems(t, elem ir.TypeRef, n string, s binSite) string {
 	switch elem.Kind {
 	case types.Bool:
@@ -275,15 +275,24 @@ func (g *gen) binElems(t, elem ir.TypeRef, n string, s binSite) string {
 		}
 		return fmt.Sprintf(binElemReads[types.Bool], n, id)
 	case types.Optional:
-		return fmt.Sprintf(binElemReads[types.Optional], n, g.binValue(g.elem(elem), s).lambda())
+		inner := g.elem(elem)
+		return fmt.Sprintf(binElemReads[types.Optional], n, g.binValue(inner, s).lambda(), binZeroArg(inner))
 	default:
 	}
 	read := g.binValue(elem, s).lambda()
 	rec, ok := elem.Named.(*ir.Record)
 	if t.KeyedBy == nil || !ok {
-		return fmt.Sprintf(binEachFormat, n, read)
+		return fmt.Sprintf(binEachFormat, n, read, binZeroArg(elem))
 	}
 	return fmt.Sprintf(binKeyedFormat, n, read, fieldProp(g.keyField(t, rec)))
+}
+
+// binZeroArg is the argument telling an element reader that its elements, of type t, are of no byte (ir.ZeroSize), "" for any other.
+func binZeroArg(t ir.TypeRef) string {
+	if ir.ZeroSize(&t) {
+		return binZeroFlag
+	}
+	return ""
 }
 
 // binMapValue is a map or dependent map: its count, its keys (none repeated), its values as list elements, then its count refinement (BINARY.md §4.8).

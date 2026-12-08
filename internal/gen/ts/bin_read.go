@@ -39,14 +39,14 @@ func (g *gen) binMismatch(c *binClass, check binCheck) string {
 	}
 	if f.Type.Kind == types.Bool {
 		cond := strings.Join(append(guards, fmt.Sprintf(binBoolArmFormat, expr)), andSep)
-		return binFail(cond, binCheckAt, binArmMismatch, check.site, fmt.Sprintf(callFormat, stringFn, expr))
+		return g.binFail(cond, binCheckAt, binArmMismatch, check.site, fmt.Sprintf(callFormat, stringFn, expr))
 	}
 	e, ok := f.Type.Named.(*ir.Enum)
 	if !ok || f.Type.Kind != types.Enum {
 		return ""
 	}
 	cond := strings.Join(append(guards, fmt.Sprintf(binEnumArmFormat, g.membersConst(e), expr)), andSep)
-	return binFail(cond, binCheckAt, binArmMismatch, check.site, fmt.Sprintf(indexOfFormat, g.enumConst(e, namesSuffix), expr))
+	return g.binFail(cond, binCheckAt, binArmMismatch, check.site, fmt.Sprintf(indexOfFormat, g.enumConst(e, namesSuffix), expr))
 }
 
 // pathTo is the expression of the value at the wire path segs of c's fields, through records only, with the guards that it is reached (each optional record present), and its field; a nil field for a path that leaves the records.

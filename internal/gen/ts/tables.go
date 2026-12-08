@@ -61,8 +61,8 @@ func init() {
 // binScalarReads are the reads of the kinds written as one item, their refinement aside: a Bool outside a bit set, a String, a Duration (BINARY.md §4.1).
 var binScalarReads = [types.Error + 1]string{types.Bool: "binByte01($c)", types.String: "binStr($c)", types.Duration: "binDur($c)"}
 
-// binElemReads are the reads of n list elements whose kind writes them as bits: a bit set of Bools, judged by its record at the set's first byte when it holds one and an argument of its type reads none, and a presence bit set then each present value (BINARY.md §4.7, §6.3); any other is binEachFormat.
-var binElemReads = map[types.Kind]string{types.Bool: "binBools($c, %s, %s)", types.Optional: "binOpts($c, %s, %s)"}
+// binElemReads are the reads of n list elements whose kind writes them as bits: a bit set of Bools, judged by its record at the set's first byte when it holds one and an argument of its type reads none, and a presence bit set then each present value, at the list's level when it is of no byte (BINARY.md §4.7, §6.3, §7); any other is binEachFormat.
+var binElemReads = map[types.Kind]string{types.Bool: "binBools($c, %s, %s)", types.Optional: "binOpts($c, %s, %s%s)"}
 
 // binaryAPI are the exported binary units a data-mode file with a table or keyed list holds for its callers (CODEGEN.md §8.3).
 var binaryAPI = []string{canonDataName, canonHeadSizeName, canonFetchHeadName}

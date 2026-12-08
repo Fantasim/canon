@@ -91,7 +91,7 @@ func (g *gen) binOpener(v *ir.Value, name string, kp binKeyPlan, finders string)
 	label := quote(v.Name + types.BinaryDataExt)
 	count := ""
 	if cond := g.binRefineCond(v.Type, binRowsExpr, binElementCount, false); cond != "" {
-		count = fmt.Sprintf(binOpenCountFormat, cond, label, binTemplate(binElementCount), quote(v.Name), quote(ir.RangeText(&v.Type)))
+		count = fmt.Sprintf(binOpenCountFormat, cond, label, g.binTemplate(binElementCount), quote(v.Name), quote(ir.RangeText(&v.Type)))
 	}
 	same := ""
 	if kp.field != "" {
@@ -158,7 +158,7 @@ func (g *gen) binUnsafe(big bool) string {
 	if big {
 		return emptyString
 	}
-	return binTemplate(binTsUnsafe)
+	return g.binTemplate(binTsUnsafe)
 }
 
 // binKeyedKeys are a keyed list's keys, as its key field f holds them at its chain's leaf: a String, an integer, an enum's ordinal, or a coded table's code (BINARY.md §5.5).

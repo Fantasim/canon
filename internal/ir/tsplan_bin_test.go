@@ -6,7 +6,7 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
-// TestTSDataModeNames is CODEGEN.md §8.1, ADR-0028 §8 (IR-TSBIN): a data-mode TS plan reserves open<V> and <v>AllocPerByte of each emitted value, a baked or types plan does not.
+// TestTSDataModeNames is CODEGEN.md §8.1, ADR-0028 §8 (IR-TSBIN, TS-BINREAD): a data-mode TS plan reserves open<V> and <v>AllocPerByte of each emitted value, and not decode<V> or parse<V>; a baked or types plan reserves neither of the first two.
 func TestTSDataModeNames(t *testing.T) {
 	cases := []struct {
 		mode    string
@@ -24,10 +24,14 @@ func TestTSDataModeNames(t *testing.T) {
 	}
 }
 
-// checkTSReaderNames reports each ts emit of p whose module scope holds open<V> or <v>AllocPerByte of skills against want.
+// checkTSReaderNames reports each ts emit of p whose module scope holds open<V> or <v>AllocPerByte of skills against want; and not decode<V> or parse<V> in data mode, which writes no JSON decoder (ADR-0028 §8 Tests, D-TSBINREAD).
 func checkTSReaderNames(t *testing.T, p *ir.Package, want bool) {
 	t.Helper()
-	checkTSNames(t, p, map[string]bool{"openSkills": want, "skillsAllocPerByte": want})
+	names := map[string]bool{"openSkills": want, "skillsAllocPerByte": want}
+	if want {
+		names["decodeSkills"], names["parseSkills"] = false, false
+	}
+	checkTSNames(t, p, names)
 }
 
 // checkTSNames reports each name of want that a ts emit of p's module scope holds or lacks against it.

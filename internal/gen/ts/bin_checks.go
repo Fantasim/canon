@@ -35,39 +35,13 @@ type binPos struct {
 	levels []binwire.Level
 }
 
-// binArmPositions are those values of d's arms, in reading order (the order its reader numbers them); none for a dependent type whose arms hold itself, whose numbers could not be bounded.
+// binArmPositions are those values of d's arms, in reading order (the order its reader numbers them).
 func binArmPositions(d *ir.Dependent) []binPos {
 	var out []binPos
 	for _, b := range d.Branches {
 		binWalkPositions(b.Type, nil, &out)
 	}
-	if binHoldsItself(out, map[*ir.Dependent]bool{d: true}) {
-		return nil
-	}
 	return out
-}
-
-// binHoldsItself reports positions that reach a dependent type of open through their arms.
-func binHoldsItself(ps []binPos, open map[*ir.Dependent]bool) bool {
-	for _, p := range ps {
-		if p.dep == nil {
-			continue
-		}
-		if open[p.dep] {
-			return true
-		}
-		var inner []binPos
-		for _, b := range p.dep.Branches {
-			binWalkPositions(b.Type, nil, &inner)
-		}
-		open[p.dep] = true
-		held := binHoldsItself(inner, open)
-		delete(open, p.dep)
-		if held {
-			return true
-		}
-	}
-	return false
 }
 
 // binWalkPositions adds the positions in a value of t, its own first, then those of its elements, keys and values, but not those of a record's or variant's, which judges its own.
@@ -208,7 +182,7 @@ func (g *gen) binChecks(c *binClass) string {
 		var lines strings.Builder
 		for _, p := range check.nones {
 			expr, guards, _ := c.pathTo(p)
-			fmt.Fprintf(&lines, binCheckFailFormat, binFail(strings.Join(append(guards, expr+binIsNull), andSep), binCheckAt, binNoneArg, check.site))
+			fmt.Fprintf(&lines, binCheckFailFormat, g.binFail(strings.Join(append(guards, expr+binIsNull), andSep), binCheckAt, binNoneArg, check.site))
 		}
 		if mismatch := g.binMismatch(c, check); mismatch != "" {
 			fmt.Fprintf(&lines, binCheckFailFormat, mismatch)

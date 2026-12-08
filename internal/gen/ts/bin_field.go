@@ -161,7 +161,7 @@ func (g *gen) binLookupFn(c *binClass, fn *ir.ExportFn, owner string) {
 	cellSite := s
 	cellSite.field += binCallMark
 	cells := g.binElems(ir.TypeRef{}, fn.Result, binN, cellSite)
-	read := fmt.Sprintf(binLookupFormat, joinArgs(doms), cells, s.expr(), binTemplate(binDomainVariant), binTemplate(binDomainOrder), g.fnType(fn))
+	read := fmt.Sprintf(binLookupFormat, joinArgs(doms), cells, s.expr(), g.binTemplate(binDomainVariant), g.binTemplate(binDomainOrder), g.fnType(fn))
 	v := g.binAssign(c, g.fnType(fn), binNoBit, g.binDeep(ir.TypeRef{}, binCode{expr: read}))
 	c.props = append(c.props, property(fnProp(fn))+keyValueSep+v)
 }
@@ -180,7 +180,7 @@ func (g *gen) binDomain(fn *ir.ExportFn, i int, t ir.TypeRef, s binSite) string 
 	return tsUndefined
 }
 
-// binRefDomain is a ref parameter's domain (BINARY.md §4.12): its keys read as the file writes them, Strings, or codes of a coded table, each code held by an entry (unknownValue), in increasing key order; the reader's are the parameter's entries, retired ones included.
+// binRefDomain is a ref parameter's domain (BINARY.md §4.12): its keys read as the file writes them, Strings, or codes of a coded table, each code held by an entry (unknownValue), in increasing key order; the reader's are the parameter's entries, retired ones included, which key the lookup's object in entry order, each through its position in the file's order (CODEGEN.md §5.10, §8.3).
 func (g *gen) binRefDomain(t ir.TypeRef, dom []value.Value, s binSite) string {
 	keys := make([]string, 0, len(dom))
 	for _, v := range dom {
@@ -189,20 +189,20 @@ func (g *gen) binRefDomain(t ir.TypeRef, dom []value.Value, s binSite) string {
 		}
 	}
 	leaf := ir.RefLeaf(t)
+	file := slices.Clone(keys)
 	if leaf.Coded == nil {
-		slices.Sort(keys)
-		quoted := quoteAll(keys)
-		return fmt.Sprintf(binDomainFormat, binCode{expr: binScalarReads[types.String]}.lambda(), joinArgs(quoted), joinArgs(quoted))
+		slices.Sort(file)
+		return fmt.Sprintf(binDomainFormat, binCode{expr: binScalarReads[types.String]}.lambda(), joinArgs(quoteAll(file)), joinArgs(quoteAll(keys)), binPositions(keys, file))
 	}
 	set := leaf.Coded
 	codes := map[string]int64{}
 	for j, k := range set.Keys {
 		codes[k] = set.Codes[j]
 	}
-	slices.SortStableFunc(keys, func(a, b string) int { return cmp.Compare(codes[a], codes[b]) })
+	slices.SortStableFunc(file, func(a, b string) int { return cmp.Compare(codes[a], codes[b]) })
 	rec, _ := leaf.Ref.Elem.(*ir.Record)
-	want := make([]string, len(keys))
-	for j, k := range keys {
+	want := make([]string, len(file))
+	for j, k := range file {
 		want[j] = intText(codes[k])
 		if codeFieldBig(rec) {
 			want[j] = bigText(codes[k])
@@ -210,7 +210,20 @@ func (g *gen) binRefDomain(t ir.TypeRef, dom []value.Value, s binSite) string {
 	}
 	code, local := g.binCodedRef(leaf, s)
 	read := binCode{stmts: code.stmts, expr: local}.lambda()
-	return fmt.Sprintf(binDomainFormat, read, joinArgs(want), joinArgs(quoteAll(keys)))
+	return fmt.Sprintf(binDomainFormat, read, joinArgs(want), joinArgs(quoteAll(keys)), binPositions(keys, file))
+}
+
+// binPositions is, for each of keys in domain order, its position in file, the order the file writes them in.
+func binPositions(keys, file []string) string {
+	at := make(map[string]int, len(file))
+	for i, k := range file {
+		at[k] = i
+	}
+	pos := make([]string, len(keys))
+	for i, k := range keys {
+		pos[i] = strconv.Itoa(at[k])
+	}
+	return joinArgs(pos)
 }
 
 // quoteAll is each string quoted.

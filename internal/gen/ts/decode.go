@@ -160,11 +160,11 @@ func (g *gen) getKey(obj, key string) string {
 	return g.call(decGetName, obj, quote(key))
 }
 
-// foreignRowRead is the block reading a row of a nested table of another package's record in types mode: the record through this file's reader, then the row's id (id, an expression of the block) and `$retired` (WIRE.md §5.7); head and tail surround the row object.
-func (g *gen) foreignRowRead(rec *ir.Record, id, head, tail string) string {
+// foreignRowRead is the block reading a row of a nested table of another package's record in types mode: the record through this file's reader, then the row's id (id, an expression of the block) and `$retired` (WIRE.md §5.7).
+func (g *gen) foreignRowRead(rec *ir.Record, id string) string {
 	g.need(rec)
 	g.use(decObjectName, decGetName, decFailName)
-	return fmt.Sprintf(foreignRowFormat, g.readerName(rec), id, head, tail)
+	return fmt.Sprintf(foreignRowFormat, g.readerName(rec), id)
 }
 
 // binReader is the binary reader of a class (BINARY.md §4.5-§4.11): a record's, a variant's with its cases', a dependent type's.

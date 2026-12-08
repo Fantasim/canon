@@ -626,7 +626,7 @@ export interface Award {
 
 export const awardsSchema = "user.Award@3180ce3b";
 
-export const awardsAllocPerByte = 56;
+export const awardsAllocPerByte = 200;
 
 export function openAwards(bytes: ArrayBuffer | Uint8Array): CanonData<string, Award> {
   const $h = binHead(bytes, "awards.cbin", awardsSchema, { kind: 2, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name: "awards" });
@@ -953,18 +953,19 @@ function binDown(c: BinCursor): void {
   if (++c.lv > binMaxDepth) canonBinFail(c.file, c.base + c.p, "{file}: byte {offset}: data nests deeper than 512 levels; rebuild or re-fetch the file");
 }
 
-/** One value read one level down (BINARY.md §7). */
-function binOne<T>(c: BinCursor, read: (c: BinCursor) => T): T {
+/** One value read one level down (BINARY.md §7); a value of a zero-size type (zero), written in no byte, read at its level, which depth never refuses (§6.3). */
+function binOne<T>(c: BinCursor, read: (c: BinCursor) => T, zero?: boolean): T {
+  if (zero === true) return read(c);
   binDown(c);
   const v = read(c);
   c.lv--;
   return v;
 }
 
-/** n list elements, each one level down (BINARY.md §4.7). */
-function binEach<T>(c: BinCursor, n: number, read: (c: BinCursor) => T): ReadonlyArray<T> {
+/** n list elements, each one level down but of a zero-size type (zero) (BINARY.md §4.7). */
+function binEach<T>(c: BinCursor, n: number, read: (c: BinCursor) => T, zero?: boolean): ReadonlyArray<T> {
   const out: T[] = [];
-  for (let i = 0; i < n; i++) out.push(binOne(c, read));
+  for (let i = 0; i < n; i++) out.push(binOne(c, read, zero));
   return Object.freeze(out);
 }
 
@@ -1302,10 +1303,10 @@ class BinTable<K, T> implements CanonData<K, T> {
   }
   attach(chunk: number, bytes: ArrayBuffer | Uint8Array): void {
     const r = this.rangeOf(chunk);
-    if (this.built[chunk] !== undefined) return;
     const u8 = binBytes(bytes);
     if (u8.length !== r.end - r.start) canonBinFail(this.h.file, -1, "{file}: chunk {chunk} is {size} bytes, and attach was given {got}: give it exactly rangeOf({chunk}) of the file, uncompressed", String(chunk), String(r.end - r.start), String(u8.length));
-    this.build(chunk, u8);
+    if (this.built[chunk] === undefined) this.build(chunk, u8);
+    else this.sum(chunk, u8);
   }
   load(fetchRange: CanonFetchRange, keys?: Iterable<K>): Promise<void> {
     const want: boolean[] = [];
@@ -1326,10 +1327,14 @@ class BinTable<K, T> implements CanonData<K, T> {
     if (u8 === undefined) return canonBinFail(this.h.file, -1, "{file}: chunk {chunk} (bytes {start} to {end}) is not attached: fetch those bytes and attach({chunk}, bytes) them, or await load(fetchRange) first", String(k), String(r.start), String(r.end));
     return this.build(k, u8);
   }
+  /** The chunk's checksum, from the directory, against its bytes: a built chunk attached again is checked by it, and its kept rows are left as they are. */
+  private sum(k: number, u8: Uint8Array): void {
+    if (binCrc(u8, 0, u8.length) !== binU32At(this.h.u8, this.h.dir + 8 * k + 4)) canonBinFail(this.h.file, this.rangeOf(k).start, "{file}: byte {offset}: the checksum of chunk {chunk} does not match; rebuild or re-fetch the file", String(k));
+  }
   private build(k: number, u8: Uint8Array): ReadonlyArray<T> {
     const r = this.rangeOf(k);
     const file = this.h.file;
-    if (binCrc(u8, 0, u8.length) !== binU32At(this.h.u8, this.h.dir + 8 * k + 4)) canonBinFail(file, r.start, "{file}: byte {offset}: the checksum of chunk {chunk} does not match; rebuild or re-fetch the file", String(k));
+    this.sum(k, u8);
     const first = k * binChunkRows;
     const m = Math.min(binChunkRows, this.length - first);
     if (u8.length < 4 * m) canonBinFail(file, r.start, "{file}: byte {offset}: the end of row {row} decreases or is past its chunk; rebuild or re-fetch the file", String(first));

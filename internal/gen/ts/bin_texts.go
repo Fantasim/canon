@@ -29,19 +29,20 @@ func (s binSite) down(l binwire.Level) binSite {
 	return s
 }
 
-// binTemplate is variant's E8154 template, quoted, as diag holds it (ERRORS.md; D-BINTEXTS).
-func binTemplate(variant string) string {
+// binTemplate is variant's E8154 template, quoted, as diag holds it (ERRORS.md; D-BINTEXTS); a variant E8154 lacks is malformed.
+func (g *gen) binTemplate(variant string) string {
 	def := diag.E8154.Def()
 	i := slices.IndexFunc(def.Variants, func(v diag.Variant) bool { return v.Name == variant })
 	if i < 0 {
+		g.failf(ErrMalformed, malformedBinVariant, variant, g.at)
 		return emptyString
 	}
 	return quote(def.Variants[i].Template)
 }
 
 // binFail is the statement refusing, when cond holds, with variant's template at the byte at, the site and args.
-func binFail(cond, at, variant string, s binSite, args ...string) string {
-	all := append([]string{binFile, at, binTemplate(variant), s.expr()}, args...)
+func (g *gen) binFail(cond, at, variant string, s binSite, args ...string) string {
+	all := append([]string{binFile, at, g.binTemplate(variant), s.expr()}, args...)
 	return fmt.Sprintf(binIfFailFormat, cond, joinArgs(all))
 }
 

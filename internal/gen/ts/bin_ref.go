@@ -32,7 +32,7 @@ func binRef(g *gen, t ir.TypeRef, s binSite) binCode {
 	stmts = append(stmts, g.binSelfRef(t, key, v, s)...)
 	if g.knownIDs(t.Ref) && len(t.Ref.Path) == 0 {
 		cond := notOp + fmt.Sprintf(binOwnFormat, g.foreignIDIndex(t.Ref), v)
-		stmts = append(stmts, binFail(cond, binAt, binUnknownValue, s, v))
+		stmts = append(stmts, g.binFail(cond, binAt, binUnknownValue, s, v))
 	}
 	return binCode{stmts: stmts, expr: v}
 }
@@ -56,7 +56,7 @@ func (g *gen) binSelfRef(t, key ir.TypeRef, v string, s binSite) []string {
 	default:
 	}
 	cond := fmt.Sprintf(binSelfFormat, quote(r.Value), find)
-	return []string{binFail(cond, binAt, binNoEntry, s, g.binKeyWire(key, v))}
+	return []string{g.binFail(cond, binAt, binNoEntry, s, g.binKeyWire(key, v))}
 }
 
 // binKeyWire is a key's JSON wire text in a refusal (BINARY.md §6.5, WIRE.md §5.9): a String, an enum member's wire or, under @json(codes), its code, an integer's decimal.
@@ -90,7 +90,7 @@ func (g *gen) binCodedRef(leaf ir.TypeRef, s binSite) (binCode, string) {
 	}
 	n, v := g.local(), g.local()
 	stmts := append(code.stmts, fmt.Sprintf(localFormat, n, code.expr), fmt.Sprintf(localFormat, v, fmt.Sprintf(callFormat, fromCode, n)))
-	stmts = append(stmts, binFail(v+binIsNull, binAt, binUnknownValue, s, fmt.Sprintf(callFormat, stringFn, n)))
+	stmts = append(stmts, g.binFail(v+binIsNull, binAt, binUnknownValue, s, fmt.Sprintf(callFormat, stringFn, n)))
 	return binCode{stmts: stmts, expr: v}, n
 }
 

@@ -43,16 +43,18 @@ const (
 	binChunk     = 256
 )
 
-// binCase is one file a binary driver opens (CODEGEN.md §8.3): its name, the module and the opener reading it, its bytes (a range of the cases' blob), the verdict binwire.Verdict gives it in TypeScript mode (its refusal's text, or "ok"), and, for the file the build wrote, the module and value of its baked copy, which it must equal.
+// binCase is one file a binary driver opens (CODEGEN.md §8.3): its name, the module and the opener reading it, its bytes (a range of the cases' blob), the verdict binwire.Verdict gives it in TypeScript mode (its refusal's text, or "ok"), and, for the file the build wrote, the module and value of its baked copy, which it must equal; when Keys is set, the object at Path in the value has those keys, in that order.
 type binCase struct {
-	Name   string `json:"name"`
-	Module string `json:"module"`
-	Open   string `json:"open"`
-	At     int    `json:"at"`
-	Len    int    `json:"len"`
-	Want   string `json:"want"`
-	Baked  string `json:"baked,omitempty"`
-	Value  string `json:"value,omitempty"`
+	Name   string   `json:"name"`
+	Module string   `json:"module"`
+	Open   string   `json:"open"`
+	At     int      `json:"at"`
+	Len    int      `json:"len"`
+	Want   string   `json:"want"`
+	Baked  string   `json:"baked,omitempty"`
+	Value  string   `json:"value,omitempty"`
+	Path   []string `json:"path,omitempty"`
+	Keys   []string `json:"keys,omitempty"`
 }
 
 // binCases collects the cases of one driver run, the blob of their bytes, and the modules they read.

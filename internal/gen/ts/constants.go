@@ -428,6 +428,8 @@ const (
 	tsSlotBytes                           = 8
 	tsObjectBytes                         = 24
 	tsArrayBytes                          = 48
+	tsMapBytes, tsMapEntrySlots           = 192, 3
+	rowEndBits                            = 32
 	bitsPerByte                           = 8
 	rowProps                              = 2
 	branchProps                           = 2
@@ -461,7 +463,7 @@ const (
 	binOrdFormat                          = "binOrd($c, %d, %d, %s)"
 	binUnionFormat                        = "binUnion($c, [%s], %s, %t, %s)"
 	binCountFormat                        = "binCount($c, %t)"
-	binEachFormat                         = "binEach($c, %s, %s)"
+	binEachFormat, binZeroFlag            = "binEach($c, %s, %s%s)", ", true"
 	binKeyedFormat                        = "binKeyed($c, %s, %s, ($x) => $x.%s)"
 	binMapFormat                          = "binMap($c, %s, %s, ($c, $n) => %s)"
 	binNestedFormat                       = "binNested($c, %s, ($c, $rowId, $rowRetired) => %s)"
@@ -473,7 +475,7 @@ const (
 	binSetFormat                          = "  %s = %s;"
 	binMaskFormat                         = "binMask<%s>($c, [%s], [%s])"
 	binLookupFormat                       = "binLookup($c, [%s], ($c, $n) => %s, %s, %s, %s) as %s"
-	binDomainFormat                       = "{ read: %s, want: [%s], keys: [%s] }"
+	binDomainFormat                       = "{ read: %s, want: [%s], keys: [%s], pos: [%s] }"
 	binRowParamsFormat                    = ", $rowId%s: %s, $rowRetired%s: boolean"
 	binRowLambdaFormat                    = "($c, $i) => %s"
 	binRetiredFormat                      = "binRetired($h, %s)"

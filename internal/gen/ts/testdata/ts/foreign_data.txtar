@@ -677,10 +677,10 @@ class BinTable<K, T> implements CanonData<K, T> {
   }
   attach(chunk: number, bytes: ArrayBuffer | Uint8Array): void {
     const r = this.rangeOf(chunk);
-    if (this.built[chunk] !== undefined) return;
     const u8 = binBytes(bytes);
     if (u8.length !== r.end - r.start) canonBinFail(this.h.file, -1, "{file}: chunk {chunk} is {size} bytes, and attach was given {got}: give it exactly rangeOf({chunk}) of the file, uncompressed", String(chunk), String(r.end - r.start), String(u8.length));
-    this.build(chunk, u8);
+    if (this.built[chunk] === undefined) this.build(chunk, u8);
+    else this.sum(chunk, u8);
   }
   load(fetchRange: CanonFetchRange, keys?: Iterable<K>): Promise<void> {
     const want: boolean[] = [];
@@ -701,10 +701,14 @@ class BinTable<K, T> implements CanonData<K, T> {
     if (u8 === undefined) return canonBinFail(this.h.file, -1, "{file}: chunk {chunk} (bytes {start} to {end}) is not attached: fetch those bytes and attach({chunk}, bytes) them, or await load(fetchRange) first", String(k), String(r.start), String(r.end));
     return this.build(k, u8);
   }
+  /** The chunk's checksum, from the directory, against its bytes: a built chunk attached again is checked by it, and its kept rows are left as they are. */
+  private sum(k: number, u8: Uint8Array): void {
+    if (binCrc(u8, 0, u8.length) !== binU32At(this.h.u8, this.h.dir + 8 * k + 4)) canonBinFail(this.h.file, this.rangeOf(k).start, "{file}: byte {offset}: the checksum of chunk {chunk} does not match; rebuild or re-fetch the file", String(k));
+  }
   private build(k: number, u8: Uint8Array): ReadonlyArray<T> {
     const r = this.rangeOf(k);
     const file = this.h.file;
-    if (binCrc(u8, 0, u8.length) !== binU32At(this.h.u8, this.h.dir + 8 * k + 4)) canonBinFail(file, r.start, "{file}: byte {offset}: the checksum of chunk {chunk} does not match; rebuild or re-fetch the file", String(k));
+    this.sum(k, u8);
     const first = k * binChunkRows;
     const m = Math.min(binChunkRows, this.length - first);
     if (u8.length < 4 * m) canonBinFail(file, r.start, "{file}: byte {offset}: the end of row {row} decreases or is past its chunk; rebuild or re-fetch the file", String(first));

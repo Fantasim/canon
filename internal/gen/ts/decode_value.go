@@ -245,7 +245,7 @@ func (g *gen) decNested(t ir.TypeRef, raw, path string) string {
 		return tsUndefined
 	}
 	if rec.Pkg != g.p.Name {
-		return g.call(decTableName, raw, path, fmt.Sprintf(tableLambdaFormat, g.foreignRowRead(rec, rowIDLocal, "", "")))
+		return g.call(decTableName, raw, path, fmt.Sprintf(tableLambdaFormat, g.foreignRowRead(rec, rowIDLocal)))
 	}
 	g.need(rec)
 	call := fmt.Sprintf(callFormat, g.readerName(rec), joinArgs([]string{lambdaRaw, lambdaPath, rowIDLocal}))

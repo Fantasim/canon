@@ -1,6 +1,7 @@
 // The cases a Go test wrote beside its driver (CODEGEN.md §8.3, BINARY.md §6.4): each case's bytes opened by its
 // data-mode module, a table's or keyed list's rows all read; the refusal's text, or "ok", is the verdict
-// binwire.Verdict gives in TypeScript mode; the file the build wrote equals its baked copy, row for row.
+// binwire.Verdict gives in TypeScript mode; the file the build wrote equals its baked copy, row for row; a case's object at
+// its path has its keys, in order.
 import * as assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -34,6 +35,7 @@ export async function runCases(url) {
     const m = await import(new URL(c.module, url).href);
     const { got, value } = verdict(m, c.open, new Uint8Array(blob.subarray(c.at, c.at + c.len)));
     assert.equal(got, c.want, c.name);
+    if (c.keys !== undefined) assert.deepEqual(Object.keys(c.path.reduce((x, step) => x[step], value)), c.keys, c.name);
     if (c.baked !== undefined && got === "ok") {
       const baked = (await import(new URL(c.baked, url).href))[c.value];
       assert.deepEqual(plain(value), plain(baked), c.name);

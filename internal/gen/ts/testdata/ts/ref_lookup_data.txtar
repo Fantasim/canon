@@ -115,16 +115,16 @@ function read_b_Band($c: BinCursor): b.Band {
   const $v1 = binInt($c, true, "Int");
   if (typeof $v1 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "b.Band.base");
   const $v2: number = $v1;
-  const $v4: Readonly<Record<b.TierId, number>> = binLookup($c, [{ read: ($c) => binStr($c), want: ["high", "low"], keys: ["high", "low"] }], ($c, $n) => binEach($c, $n, ($c) => { const $v3 = binInt($c, true, "Int"); if (typeof $v3 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "b.Band.$bonus()"); return $v3; }), "b.Band.$bonus", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<b.TierId, number>>;
-  const $v6: Readonly<Record<b.TierId, b.TierId>> = binLookup($c, [{ read: ($c) => binStr($c), want: ["high", "low"], keys: ["high", "low"] }], ($c, $n) => binEach($c, $n, ($c) => { const $v5 = binStr($c) as b.TierId; if (!Object.prototype.hasOwnProperty.call(b_TierIdIndex, $v5)) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "b.Band.$next()", $v5); return $v5; }), "b.Band.$next", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<b.TierId, b.TierId>>;
-  const $v8: Readonly<Record<b.TierId, Readonly<Record<"false" | "true", number>>>> = binLookup($c, [{ read: ($c) => binStr($c), want: ["high", "low"], keys: ["high", "low"] }, ["false", "true"]], ($c, $n) => binEach($c, $n, ($c) => { const $v7 = binInt($c, true, "Int"); if (typeof $v7 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "b.Band.$gated()"); return $v7; }), "b.Band.$gated", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<b.TierId, Readonly<Record<"false" | "true", number>>>>;
+  const $v4: Readonly<Record<b.TierId, number>> = binLookup($c, [{ read: ($c) => binStr($c), want: ["high", "low"], keys: ["low", "high"], pos: [1, 0] }], ($c, $n) => binEach($c, $n, ($c) => { const $v3 = binInt($c, true, "Int"); if (typeof $v3 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "b.Band.$bonus()"); return $v3; }), "b.Band.$bonus", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<b.TierId, number>>;
+  const $v6: Readonly<Record<b.TierId, b.TierId>> = binLookup($c, [{ read: ($c) => binStr($c), want: ["high", "low"], keys: ["low", "high"], pos: [1, 0] }], ($c, $n) => binEach($c, $n, ($c) => { const $v5 = binStr($c) as b.TierId; if (!Object.prototype.hasOwnProperty.call(b_TierIdIndex, $v5)) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "b.Band.$next()", $v5); return $v5; }), "b.Band.$next", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<b.TierId, b.TierId>>;
+  const $v8: Readonly<Record<b.TierId, Readonly<Record<"false" | "true", number>>>> = binLookup($c, [{ read: ($c) => binStr($c), want: ["high", "low"], keys: ["low", "high"], pos: [1, 0] }, ["false", "true"]], ($c, $n) => binEach($c, $n, ($c) => { const $v7 = binInt($c, true, "Int"); if (typeof $v7 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "b.Band.$gated()"); return $v7; }), "b.Band.$gated", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<b.TierId, Readonly<Record<"false" | "true", number>>>>;
   let $v10: number | null = null;
   if (binBit($c, $a, 0)) {
     const $v9 = binInt($c, true, "Int");
     if (typeof $v9 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "b.Band.$extra");
     $v10 = $v9;
   }
-  const $v12: Readonly<Record<b.TierId, number | null>> = binLookup($c, [{ read: ($c) => binStr($c), want: ["high", "low"], keys: ["high", "low"] }], ($c, $n) => binOpts($c, $n, ($c) => { const $v11 = binInt($c, true, "Int"); if (typeof $v11 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "b.Band.$maybe()"); return $v11; }), "b.Band.$maybe", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<b.TierId, number | null>>;
+  const $v12: Readonly<Record<b.TierId, number | null>> = binLookup($c, [{ read: ($c) => binStr($c), want: ["high", "low"], keys: ["low", "high"], pos: [1, 0] }], ($c, $n) => binOpts($c, $n, ($c) => { const $v11 = binInt($c, true, "Int"); if (typeof $v11 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "b.Band.$maybe()"); return $v11; }), "b.Band.$maybe", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<b.TierId, number | null>>;
   return Object.freeze({ base: $v2, bonus: $v4, next: $v6, gated: $v8, extra: $v10, maybe: $v12 });
 }
 
@@ -410,34 +410,36 @@ function binDown(c: BinCursor): void {
   if (++c.lv > binMaxDepth) canonBinFail(c.file, c.base + c.p, "{file}: byte {offset}: data nests deeper than 512 levels; rebuild or re-fetch the file");
 }
 
-/** One value read one level down (BINARY.md §7). */
-function binOne<T>(c: BinCursor, read: (c: BinCursor) => T): T {
+/** One value read one level down (BINARY.md §7); a value of a zero-size type (zero), written in no byte, read at its level, which depth never refuses (§6.3). */
+function binOne<T>(c: BinCursor, read: (c: BinCursor) => T, zero?: boolean): T {
+  if (zero === true) return read(c);
   binDown(c);
   const v = read(c);
   c.lv--;
   return v;
 }
 
-/** n list elements, each one level down (BINARY.md §4.7). */
-function binEach<T>(c: BinCursor, n: number, read: (c: BinCursor) => T): ReadonlyArray<T> {
+/** n list elements, each one level down but of a zero-size type (zero) (BINARY.md §4.7). */
+function binEach<T>(c: BinCursor, n: number, read: (c: BinCursor) => T, zero?: boolean): ReadonlyArray<T> {
   const out: T[] = [];
-  for (let i = 0; i < n; i++) out.push(binOne(c, read));
+  for (let i = 0; i < n; i++) out.push(binOne(c, read, zero));
   return Object.freeze(out);
 }
 
-/** n optional elements: their presence bit set, then each present one. */
-function binOpts<T>(c: BinCursor, n: number, read: (c: BinCursor) => T): ReadonlyArray<T | null> {
+/** n optional elements: their presence bit set, then each present one, as binEach reads it. */
+function binOpts<T>(c: BinCursor, n: number, read: (c: BinCursor) => T, zero?: boolean): ReadonlyArray<T | null> {
   const a = binBitArea(c, n);
   const out: Array<T | null> = [];
-  for (let i = 0; i < n; i++) out.push(binBit(c, a, i) ? binOne(c, read) : null);
+  for (let i = 0; i < n; i++) out.push(binBit(c, a, i) ? binOne(c, read, zero) : null);
   return Object.freeze(out);
 }
 
-/** A lookup parameter's domain the file writes (BINARY.md §4.12): a ref's keys, each read by read as the file orders them (a String, or a coded table's code), which must be the reader's, want, in that order; keys are the object's keys in it. */
+/** A lookup parameter's domain the file writes (BINARY.md §4.12): a ref's keys, each read by read as the file orders them (a String, or a coded table's code), which must be the reader's, want, in that order; keys are the object's keys in the domain's order (CODEGEN.md §5.10), pos each one's position in the file's. */
 interface BinDomain {
   read(c: BinCursor): string | number | bigint;
   readonly want: ReadonlyArray<string | number | bigint>;
   readonly keys: ReadonlyArray<string>;
+  readonly pos: ReadonlyArray<number>;
 }
 
 /** Key a before key b in a ref domain's order: Strings by UTF-8 bytes, codes by value (BINARY.md §5.5). */
@@ -449,11 +451,11 @@ function binBefore(a: string | number | bigint, b: string | number | bigint): bo
   return x.length < y.length;
 }
 
-/** A lookup (BINARY.md §4.12, §6.3): its domains, an enum's or a Bool's implicit (its keys), a ref's read; at most 8,192 cells (cells); each ref domain's keys increasing (domainOrder) and the reader's (domain), whose templates the generator gives with the site; then its cells, a frozen object keyed by each domain's keys in order, the first varying slowest. */
+/** A lookup (BINARY.md §4.12, §6.3): its domains, an enum's or a Bool's implicit (its keys), a ref's read; at most 8,192 cells (cells); each ref domain's keys increasing (domainOrder) and the reader's (domain), whose templates the generator gives with the site; then its cells, the first domain varying slowest, in a frozen object keyed by each domain's keys in the domain's order, as baked writes it, whatever the file's order (CODEGEN.md §8.3). */
 function binLookup<V>(c: BinCursor, doms: ReadonlyArray<ReadonlyArray<string> | BinDomain>, cells: (c: BinCursor, n: number) => ReadonlyArray<V>, site: string, domain: string, order: string): unknown {
   const start = c.base + c.p;
   const read = doms.map((d) => {
-    if (!("read" in d)) return { keys: d, got: d, at: 0, where: [] as number[] };
+    if (!("read" in d)) return { keys: d, got: d, at: 0, where: [] as number[], pos: undefined };
     const n = binCount(c, false);
     const at = c.at;
     const got: Array<string | number | bigint> = [];
@@ -462,7 +464,7 @@ function binLookup<V>(c: BinCursor, doms: ReadonlyArray<ReadonlyArray<string> | 
       where.push(c.base + c.p);
       got.push(binOne(c, d.read));
     }
-    return { keys: d.keys, got, at, where, want: d.want };
+    return { keys: d.keys, got, at, where, want: d.want, pos: d.pos };
   });
   let n = 1;
   for (const d of read) n = n > 8192 || d.got.length > 8192 ? 8193 : n * d.got.length;
@@ -474,7 +476,7 @@ function binLookup<V>(c: BinCursor, doms: ReadonlyArray<ReadonlyArray<string> | 
     if (want !== undefined && (want.length !== d.got.length || want.some((k, i) => k !== d.got[i]))) canonBinFail(c.file, d.at, domain, site);
   }
   const vals = cells(c, n);
-  const level = (k: number, at: number): unknown => k === read.length ? vals[at] : Object.freeze(Object.fromEntries(read[k].keys.map((key, i) => [key, level(k + 1, at * read[k].keys.length + i)])));
+  const level = (k: number, at: number): unknown => k === read.length ? vals[at] : Object.freeze(Object.fromEntries(read[k].keys.map((key, i) => [key, level(k + 1, at * read[k].keys.length + (read[k].pos?.[i] ?? i))])));
   return level(0, 0);
 }
 
@@ -749,10 +751,10 @@ class BinTable<K, T> implements CanonData<K, T> {
   }
   attach(chunk: number, bytes: ArrayBuffer | Uint8Array): void {
     const r = this.rangeOf(chunk);
-    if (this.built[chunk] !== undefined) return;
     const u8 = binBytes(bytes);
     if (u8.length !== r.end - r.start) canonBinFail(this.h.file, -1, "{file}: chunk {chunk} is {size} bytes, and attach was given {got}: give it exactly rangeOf({chunk}) of the file, uncompressed", String(chunk), String(r.end - r.start), String(u8.length));
-    this.build(chunk, u8);
+    if (this.built[chunk] === undefined) this.build(chunk, u8);
+    else this.sum(chunk, u8);
   }
   load(fetchRange: CanonFetchRange, keys?: Iterable<K>): Promise<void> {
     const want: boolean[] = [];
@@ -773,10 +775,14 @@ class BinTable<K, T> implements CanonData<K, T> {
     if (u8 === undefined) return canonBinFail(this.h.file, -1, "{file}: chunk {chunk} (bytes {start} to {end}) is not attached: fetch those bytes and attach({chunk}, bytes) them, or await load(fetchRange) first", String(k), String(r.start), String(r.end));
     return this.build(k, u8);
   }
+  /** The chunk's checksum, from the directory, against its bytes: a built chunk attached again is checked by it, and its kept rows are left as they are. */
+  private sum(k: number, u8: Uint8Array): void {
+    if (binCrc(u8, 0, u8.length) !== binU32At(this.h.u8, this.h.dir + 8 * k + 4)) canonBinFail(this.h.file, this.rangeOf(k).start, "{file}: byte {offset}: the checksum of chunk {chunk} does not match; rebuild or re-fetch the file", String(k));
+  }
   private build(k: number, u8: Uint8Array): ReadonlyArray<T> {
     const r = this.rangeOf(k);
     const file = this.h.file;
-    if (binCrc(u8, 0, u8.length) !== binU32At(this.h.u8, this.h.dir + 8 * k + 4)) canonBinFail(file, r.start, "{file}: byte {offset}: the checksum of chunk {chunk} does not match; rebuild or re-fetch the file", String(k));
+    this.sum(k, u8);
     const first = k * binChunkRows;
     const m = Math.min(binChunkRows, this.length - first);
     if (u8.length < 4 * m) canonBinFail(file, r.start, "{file}: byte {offset}: the end of row {row} decreases or is past its chunk; rebuild or re-fetch the file", String(first));
