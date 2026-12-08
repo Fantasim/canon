@@ -1,8 +1,9 @@
 // probe reads each case named on the command line, `<kind>:<path>`, with the generated TypeScript
 // readers and prints one `<reader> <verdict>` line each (TestRangeRoundTrip, CODEGEN.md §5.15):
 // a probe case with lib's parseProbe (the text), lib's decodeProbe (the parsed value) and app's
-// data parser on the file's .data twin; an items or tags file with app's data parser.
-import { readFileSync } from "node:fs";
+// open<V> on the file's .cbin twin; an items or tags file with open<V> on its .cbin twin. A case with no
+// .cbin twin (no binary form: `load` or the encoder refuses it at build time) prints `ts-data skip`.
+import { existsSync, readFileSync } from "node:fs";
 import * as app from "./app.js";
 import * as lib from "./lib.js";
 
@@ -16,6 +17,17 @@ function report(reader, read) {
   console.log(reader + " " + verdict);
 }
 
+function reportBin(path, open) {
+  if (!existsSync(path + ".cbin")) {
+    console.log("ts-data skip");
+    return;
+  }
+  report("ts-data", () => {
+    const value = open(new Uint8Array(readFileSync(path + ".cbin")));
+    if (typeof value.attach === "function") void value.all;
+  });
+}
+
 for (const arg of process.argv.slice(2)) {
   const colon = arg.indexOf(":");
   const kind = arg.slice(0, colon);
@@ -23,12 +35,12 @@ for (const arg of process.argv.slice(2)) {
   if (kind === "probe") {
     report("ts-parse", () => lib.parseProbe(text));
     report("ts-decode", () => lib.decodeProbe(JSON.parse(text)));
-    report("ts-data", () => app.parseProbe(readFileSync(arg.slice(colon + 1) + ".data", "utf8")));
+    reportBin(arg.slice(colon + 1), app.openProbe);
   } else if (kind === "caps") {
     report("ts-file", () => lib.parseCapsFile(text));
   } else if (kind === "items") {
-    report("ts-data", () => app.parseItems(text));
+    reportBin(arg.slice(colon + 1), app.openItems);
   } else if (kind === "tags") {
-    report("ts-data", () => app.parseTags(text));
+    reportBin(arg.slice(colon + 1), app.openTags);
   }
 }

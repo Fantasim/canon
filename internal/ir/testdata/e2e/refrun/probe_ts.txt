@@ -1,7 +1,7 @@
 // probe decodes each book file named on the command line with lib's types-mode decoder and
-// with app's data parser (the file's .data twin), printing one verdict line each
+// with app's open<V> (the file's .cbin twin), printing one verdict line each
 // (TestRefDependentRoundTrip, DECISIONS 350).
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import * as app from "./app.js";
 import * as lib from "./lib.js";
 
@@ -29,9 +29,15 @@ function verdict(read) {
   return "ok " + b.entries.map(entry).join("; ");
 }
 
+function bookOf(file) {
+  const book = app.openBook(new Uint8Array(readFileSync(file)));
+  void book.entries;
+  return book;
+}
+
 for (const path of process.argv.slice(2)) {
   const text = readFileSync(path, "utf8");
   console.log("ts-types " + verdict(() => lib.decodeBook(JSON.parse(text))));
-  const data = readFileSync(path + ".data", "utf8");
-  console.log("ts-data " + verdict(() => app.parseBook(data)));
+  // A book with no .cbin twin has no binary form (`load` refuses it at build time): its ts-data verdict is skip.
+  console.log("ts-data " + (existsSync(path + ".cbin") ? verdict(() => bookOf(path + ".cbin")) : "skip"));
 }

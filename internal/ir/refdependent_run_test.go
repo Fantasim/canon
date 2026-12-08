@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/build"
+	"github.com/fantasim/canonlang/internal/diag"
 	"github.com/fantasim/canonlang/internal/testkit/cxx"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
 )
@@ -22,11 +23,14 @@ const (
 	refRunProbes   = "testdata/e2e/refrun"
 	refRunData     = "app/out/app/book.json"
 	refRunLoaded   = "probe/out/book.json"
+	refRunLoadedBn = "probe/out/book.cbin"
+	refRunBinExt   = ".cbin"
+	refRunSkip     = "skip"
 	refRunDataExt  = ".data"
 	refRunLoadPkg  = "probe"
 	refRunLoadFile = "book.json"
-	// refRunLoader loads book.json as lib's Book and writes the value `load` gives as a data file.
-	refRunLoader  = "package probe\n\nimport lib { Book }\n\n/// The book under test.\nlet book: Book = load(\"book.json\")\n\nemit json { out: \"out/\" }\n"
+	// refRunLoader loads book.json as lib's Book and writes the value `load` gives as a data file, JSON and binary.
+	refRunLoader  = "package probe\n\nimport lib { Book }\n\n/// The book under test.\nlet book: Book = load(\"book.json\")\n\nemit json { out: \"out/\" }\nemit bin { out: \"out/\" }\n"
 	refRunOK      = "ok "
 	refRunNoBr    = "error no branch"
 	refRunOther   = "error other"
@@ -71,6 +75,8 @@ func refRunBook(entries ...string) string {
 type refRunCase struct {
 	name, json, want string
 	loads            bool
+	// refused is the code of the finding of the build where `load` refuses the book: the encoder builds no binary file of it, so its binary reader has no verdict (`skip`).
+	refused diag.Code
 }
 
 // refRunCases are DECISIONS 350's outcomes for each kind of key: a key the table holds decodes in its branch (a list sharing it, a none or an empty list where the path meets none or a Never arm); a key the table lacks, a value where the path meets none and a value in a Never arm are `no branch for this value`; a value of the other branch's type, or an enum key no member has, is refused otherwise.
@@ -80,17 +86,17 @@ var refRunCases = []refRunCase{
 		refRunEntry("kind", `"old"`, "payload", "", "more", "[]", "ev", `"c"`, "byEv", "")),
 		refRunOK + refRunBase +
 			"; kind=blank payload=none more=[] ev=a byEv=text:x num=2 byNum=num:5 flag=no byFlag=false:f alias=first byAlias=num:9" +
-			"; kind=old payload=none more=[] ev=c byEv=none num=10 byNum=text:t flag=yes byFlag=true:4 alias=second byAlias=text:s", true},
-	{"unknown_key", refRunBook(refRunEntry("kind", `"ghost"`)), refRunNoBr, false},
-	{"none_on_path", refRunBook(refRunEntry("kind", `"blank"`, "payload", "1", "more", "[]")), refRunNoBr, false},
-	{"never_arm", refRunBook(refRunEntry("kind", `"old"`, "payload", "1", "more", "[]")), refRunNoBr, false},
-	{"never_in_list", refRunBook(refRunEntry("kind", `"old"`, "payload", "", "more", "[2]")), refRunNoBr, false},
-	{"enum_key_never", refRunBook(refRunEntry("ev", `"c"`, "byEv", "1")), refRunNoBr, false},
-	{"int_key_missing", refRunBook(refRunEntry("num", "99")), refRunNoBr, false},
-	{"enum_key_unknown", refRunBook(refRunEntry("ev", `"zz"`)), refRunOther, false},
-	{"bool_branch_type", refRunBook(refRunEntry("flag", `"no"`)), refRunOther, false},
-	{"chain_branch_type", refRunBook(refRunEntry("alias", `"first"`)), refRunOther, false},
-	{"wrong_branch_type", refRunBook(refRunEntry("payload", `"x"`)), refRunOther, false},
+			"; kind=old payload=none more=[] ev=c byEv=none num=10 byNum=text:t flag=yes byFlag=true:4 alias=second byAlias=text:s", true, ""},
+	{"unknown_key", refRunBook(refRunEntry("kind", `"ghost"`)), refRunNoBr, false, diag.E3501.Def().Code},
+	{"none_on_path", refRunBook(refRunEntry("kind", `"blank"`, "payload", "1", "more", "[]")), refRunNoBr, false, diag.E3802.Def().Code},
+	{"never_arm", refRunBook(refRunEntry("kind", `"old"`, "payload", "1", "more", "[]")), refRunNoBr, false, diag.E3802.Def().Code},
+	{"never_in_list", refRunBook(refRunEntry("kind", `"old"`, "payload", "", "more", "[2]")), refRunNoBr, false, diag.E3802.Def().Code},
+	{"enum_key_never", refRunBook(refRunEntry("ev", `"c"`, "byEv", "1")), refRunNoBr, false, diag.E3802.Def().Code},
+	{"int_key_missing", refRunBook(refRunEntry("num", "99")), refRunNoBr, false, diag.E3501.Def().Code},
+	{"enum_key_unknown", refRunBook(refRunEntry("ev", `"zz"`)), refRunOther, false, diag.E7111.Def().Code},
+	{"bool_branch_type", refRunBook(refRunEntry("flag", `"no"`)), refRunOther, false, diag.E7110.Def().Code},
+	{"chain_branch_type", refRunBook(refRunEntry("alias", `"first"`)), refRunOther, false, diag.E7110.Def().Code},
+	{"wrong_branch_type", refRunBook(refRunEntry("payload", `"x"`)), refRunOther, false, diag.E7110.Def().Code},
 }
 
 // TestRefDependentRoundTrip is DECISIONS 350 and CODEGEN.md §5.6 end to end: on the same JSON, `load` and every reader generated for a dependent value decided through a ref agree, whatever the key (a table id, an enum with @codes out of member order, an Int, a ref to a ref) or the discriminant (an enum, a Bool). lib's types-mode decoders read the JSON; app's data loaders (reading lib's Entry with app's own readers and tables) read the data file Canon writes of the value `load` gave; both decode it as `load` did, in Go, C++ and TypeScript, and refuse what `load` refuses, a key their table lacks, a none on the path and a Never arm with `no branch for this value`.
@@ -154,11 +160,15 @@ func refRunSchema(t *testing.T, dir string) string {
 // refRunFile writes c's book under cases and its .data twin, the data file Canon writes of the value `load` gives (WIRE.md §8.1), or, where `load` refuses the book, the book wrapped as one; it returns the book's path.
 func refRunFile(t *testing.T, dir, cases, schema string, c refRunCase) string {
 	t.Helper()
-	data, loads := refRunLoads(t, dir, c)
-	if loads != c.loads {
-		t.Errorf("%s: load accepts it: %v, want %v", c.name, loads, c.loads)
+	loaded := refRunLoads(t, dir, c)
+	if loaded.ok != c.loads {
+		t.Errorf("%s: load accepts it: %v, want %v", c.name, loaded.ok, c.loads)
 	}
-	if !loads {
+	if !loaded.ok && !strings.Contains(loaded.findings, "error["+string(c.refused)+"]") {
+		t.Errorf("%s: the build refuses with %q, want %s", c.name, loaded.findings, c.refused)
+	}
+	data := loaded.data
+	if !loaded.ok {
 		data = []byte(`{"$schema": "` + schema + `", "value": ` + c.json + "}\n")
 	}
 	path := filepath.Join(cases, c.name+e2eJSONSuffix)
@@ -168,11 +178,23 @@ func refRunFile(t *testing.T, dir, cases, schema string, c refRunCase) string {
 	if err := os.WriteFile(path+refRunDataExt, data, e2eFileMode); err != nil {
 		t.Fatal(err)
 	}
+	if loaded.bin != nil { // the encoder builds no file of a book `load` refuses: its reader says `skip`
+		if err := os.WriteFile(path+refRunBinExt, loaded.bin, e2eFileMode); err != nil {
+			t.Fatal(err)
+		}
+	}
 	return path
 }
 
-// refRunLoads builds a package loading c's book as lib's Book (WIRE.md §5) and returns the data file its json emit writes, and whether the build accepts the book.
-func refRunLoads(t *testing.T, dir string, c refRunCase) ([]byte, bool) {
+// refRunLoad is what building a case's loader gives: whether the build accepts the book, the build's findings where it refuses it, and the files its json and bin emits write.
+type refRunLoad struct {
+	ok        bool
+	findings  string
+	data, bin []byte
+}
+
+// refRunLoads builds a package loading c's book as lib's Book (WIRE.md §5). The Go and C++ data readers read the data file (.data) until their binary readers land; they switch to the binary one (loaded.bin, written as .cbin) by reading path + ".cbin" for path + ".data" in probe_go.txt and probe_cpp.txt and printing `skip` for a case with none, as probe_ts.txt does.
+func refRunLoads(t *testing.T, dir string, c refRunCase) refRunLoad {
 	t.Helper()
 	pkg := filepath.Join(dir, refRunLoadPkg)
 	if err := os.MkdirAll(pkg, e2eDirMode); err != nil {
@@ -193,13 +215,17 @@ func refRunLoads(t *testing.T, dir string, c refRunCase) ([]byte, bool) {
 		t.Fatal(err) // a Go error is a broken build, never `load` refusing the book
 	}
 	if res.Summary.Errors > 0 {
-		return nil, false
+		return refRunLoad{findings: renderFindings(t, res.Findings)}
 	}
 	data, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(refRunLoaded)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return data, true
+	bin, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(refRunLoadedBn)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return refRunLoad{ok: true, data: data, bin: bin}
 }
 
 // refRunGo runs the Go probe, which decodes every book with lib's DecodeBook and app's LoadBook.
@@ -288,6 +314,9 @@ func refRunCompare(t *testing.T, lines []string) {
 		reader, got, _ := strings.Cut(line, " ")
 		i := readers[reader]
 		readers[reader]++
+		if got == refRunSkip {
+			continue
+		}
 		if i >= len(refRunCases) {
 			t.Errorf("%s: more verdicts than cases: %s", reader, line)
 			continue

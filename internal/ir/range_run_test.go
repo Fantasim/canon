@@ -37,8 +37,13 @@ const (
 	rangeRunLoaderPkg  = "loader"
 	rangeRunLoaderIn   = "value.json"
 	rangeRunLoaderOut  = "loader/out/value.json"
-	// rangeRunLoader loads value.json as lib's Probe and writes the value `load` gives as a data file.
-	rangeRunLoader     = "package loader\n\nimport lib { Probe }\n\n/// The probe under test.\nlet value: Probe = load(\"value.json\")\n\nemit json { out: \"out/\" }\n"
+	rangeRunLoaderBin  = "loader/out/value.cbin"
+	rangeRunBinExt     = ".cbin"
+	rangeRunSkip       = "skip"
+	rangeRunTSData     = "ts-data"
+	rangeRunEmitBin    = "app/out/app/"
+	// rangeRunLoader loads value.json as lib's Probe and writes the value `load` gives as a data file, JSON and binary.
+	rangeRunLoader     = "package loader\n\nimport lib { Probe }\n\n/// The probe under test.\nlet value: Probe = load(\"value.json\")\n\nemit json { out: \"out/\" }\nemit bin { out: \"out/\" }\n"
 	rangeRunKindProbe  = "probe"
 	rangeRunKindItems  = "items"
 	rangeRunKindTags   = "tags"
@@ -87,7 +92,7 @@ var rangeRunFirstAt = strings.NewReplacer("first at $.", "first at ", "first at 
 var (
 	rangeRunGoReaders  = []string{"go-types", "go-data", "go-file"}
 	rangeRunCppReaders = []string{"cpp-parse", "cpp-decode", "cpp-data", "cpp-file"}
-	rangeRunTSReaders  = []string{"ts-parse", "ts-decode", "ts-data", "ts-file"}
+	rangeRunTSReaders  = []string{"ts-parse", "ts-decode", rangeRunTSData, "ts-file"}
 )
 
 // rangeRunWidthForms are the TypeScript decoders' forms of the one accepted difference between the targets' messages, ADR-0023 Decision 5, listed in width_forms.txt: the width of an integer. Go and C++ write it as `expected an integer from <lo> to <hi>`, or as the short `expected an integer` for Int's full range, and their readers are compared as written; a message of a TypeScript reader that has one of these forms is compared as rangeRunWidth, and so is the want, when it is compared with a TypeScript reader.
@@ -110,6 +115,8 @@ func rangeRunWidthForms(t *testing.T) []*regexp.Regexp {
 type rangeRunCase struct {
 	name, kind, text, want, dataWant string
 	loads, textOnly, tsDecodeOnly    bool
+	// bin is the .cbin the binary data readers read of the case, empty where the case has none: `load` or the encoder refuses its value at build time, or it is an edit of a JSON data file no source builds.
+	bin []byte
 }
 
 // rangeRunRows reads the cases of name in rangeRunDir: one row of trimmed fields per line, the comments and blank lines skipped.
@@ -184,10 +191,23 @@ func rangeRunDataCases(t *testing.T, dir string) []rangeRunCase {
 			}
 			from, to := strings.ReplaceAll(f[2], rangeRunNewline, "\n"), strings.ReplaceAll(f[3], rangeRunNewline, "\n")
 			c.text = rangeRunEdit(t, f[0], string(raw), from, to)
+			if c.text == string(raw) {
+				c.bin = rangeRunRead(t, filepath.Join(dir, filepath.FromSlash(rangeRunEmitBin), f[1]+rangeRunBinExt))
+			}
 		}
 		cases = append(cases, c)
 	}
 	return cases
+}
+
+// rangeRunRead is the file at path.
+func rangeRunRead(t *testing.T, path string) []byte {
+	t.Helper()
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
 }
 
 // rangeRunReader is one reader's verdicts, in the order of the cases it reads.
@@ -269,17 +289,29 @@ func rangeRunFiles(t *testing.T, dir, schema string, cases []rangeRunCase) []str
 			t.Fatal(err)
 		}
 		if c.kind == rangeRunKindProbe {
-			rangeRunTwin(t, dir, schema, c, path)
+			c.bin = rangeRunTwin(t, dir, schema, c, path)
 		}
+		rangeRunWriteBin(t, path, c.bin)
 		args = append(args, c.kind+rangeRunKindSep+path)
 	}
 	return args
 }
 
-// rangeRunTwin writes the .data twin of a probe case at path: the data file Canon writes of the value `load` gives (WIRE.md §8.1), or, where `load` refuses the text, the text wrapped as one under the true $schema.
-func rangeRunTwin(t *testing.T, dir, schema string, c rangeRunCase, path string) {
+// rangeRunWriteBin writes bin as the .cbin twin of the case at path, the file the binary data readers read (BINARY.md §1); a case with none has no twin, and a reader of it says `skip`. The Go and C++ data readers read the .data twin until their binary readers land; they switch to this twin by reading path + ".cbin" for path + ".data" in probe_go.txt and probe_cpp.txt, and by printing `skip` for a case with no twin, as probe_ts.txt does.
+func rangeRunWriteBin(t *testing.T, path string, bin []byte) {
 	t.Helper()
-	data, loads := rangeRunLoads(t, dir, c)
+	if bin == nil {
+		return
+	}
+	if err := os.WriteFile(path+rangeRunBinExt, bin, e2eFileMode); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// rangeRunTwin writes the .data twin of a probe case at path: the data file Canon writes of the value `load` gives (WIRE.md §8.1), or, where `load` refuses the text, the text wrapped as one under the true $schema. It returns the binary file the same build wrote, nil where `load` refuses the text (the encoder builds no file of a value Canon refuses).
+func rangeRunTwin(t *testing.T, dir, schema string, c rangeRunCase, path string) []byte {
+	t.Helper()
+	data, bin, loads := rangeRunLoads(t, dir, c)
 	if loads != c.loads {
 		t.Errorf("%s: load accepts it: %v, want %v", c.name, loads, c.loads)
 	}
@@ -289,10 +321,11 @@ func rangeRunTwin(t *testing.T, dir, schema string, c rangeRunCase, path string)
 	if err := os.WriteFile(path+rangeRunDataExt, data, e2eFileMode); err != nil {
 		t.Fatal(err)
 	}
+	return bin
 }
 
-// rangeRunLoads builds a package loading c's text as lib's Probe (WIRE.md §5) and returns the data file its json emit writes, and whether the build accepts the text.
-func rangeRunLoads(t *testing.T, dir string, c rangeRunCase) ([]byte, bool) {
+// rangeRunLoads builds a package loading c's text as lib's Probe (WIRE.md §5) and returns the data file its json emit writes, the binary one its bin emit writes, and whether the build accepts the text.
+func rangeRunLoads(t *testing.T, dir string, c rangeRunCase) (data, bin []byte, loads bool) {
 	t.Helper()
 	pkg := filepath.Join(dir, rangeRunLoaderPkg)
 	if err := os.MkdirAll(pkg, e2eDirMode); err != nil {
@@ -309,13 +342,9 @@ func rangeRunLoads(t *testing.T, dir string, c rangeRunCase) ([]byte, bool) {
 		t.Fatal(err)
 	}
 	if rangeRunBuilt(t, dir, []string{rangeRunLoaderPkg}).Summary.Errors > 0 {
-		return nil, false
+		return nil, nil, false
 	}
-	data, err := os.ReadFile(out)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return data, true
+	return rangeRunRead(t, out), rangeRunRead(t, filepath.Join(dir, filepath.FromSlash(rangeRunLoaderBin))), true
 }
 
 // rangeRunCopy copies the probe source name to path.
@@ -376,7 +405,13 @@ func rangeRunTS(t *testing.T, gen string, files []string) map[string]rangeRunRea
 		}
 		out = append(out, refRunOutput(t, gen, c.Name, exec.Command(tc.Node, append([]string{filepath.Join(js, rangeRunTSMain)}, files...)...))...)
 	}
-	return rangeRunReaders(t, out, rangeRunTSReaders, tags)
+	readers := rangeRunReaders(t, out, rangeRunTSReaders, tags)
+	for _, tag := range tags {
+		if all := readers[rangeRunTSData+rangeRunReaderSep+tag]; !slices.ContainsFunc(all, func(v string) bool { return v != rangeRunSkip }) {
+			t.Errorf("%s read no .cbin", rangeRunTSData)
+		}
+	}
+	return readers
 }
 
 // rangeRunReaders groups probe lines, `<reader> <verdict>`, by reader, in the order printed, and fails the test for every reader of names, built with each of tags, that printed nothing (an empty tag is none).
@@ -495,8 +530,8 @@ func rangeRunCompare(t *testing.T, o rangeRunOracle, cases []rangeRunCase, reade
 			if next[reader] >= len(readers[reader]) {
 				t.Fatalf("%s gave %d verdicts, fewer than its cases", reader, len(readers[reader]))
 			}
-			if rangeRunCompared(reader, c) {
-				got[reader] = o.verdict(reader, c, readers[reader][next[reader]])
+			if raw := readers[reader][next[reader]]; rangeRunCompared(reader, c) && raw != rangeRunSkip {
+				got[reader] = o.verdict(reader, c, raw)
 			}
 			next[reader]++
 		}
