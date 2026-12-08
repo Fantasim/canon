@@ -17,5 +17,5 @@ test("a package's own Badge and another package's Badge each read by their own r
   assert.deepEqual({ ...h.theirs }, { label: "t", weight: 1 });
   assert.deepEqual({ ...openMine(bytes("mine.cbin")).find("gold") }, { id: "gold", retired: false, name: "Gold", rank: 0 });
   assert.deepEqual({ ...openTheirs(bytes("theirs.cbin")).find("Silver") }, { label: "Silver", weight: 0.5 });
-  assert.throws(() => openHolders(flip(bytes("holders.cbin"))).all, /^Error: holders\.cbin: /);
+  assert.throws(() => openHolders(flip(bytes("holders.cbin"))).all, /^Error: holders\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });

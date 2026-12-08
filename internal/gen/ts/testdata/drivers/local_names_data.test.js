@@ -18,5 +18,5 @@ test("packages named p and raw read through their imports, not the readers' own 
   assert.deepEqual({ ...h.note }, { kind: "big", tones: ["soft"] });
   assert.deepEqual(h.notes.map((n) => n.kind), ["small"]);
   assert.deepEqual({ ...h.weight }, { soft: 1, loud: 2 });
-  assert.throws(() => openHolders(flip(bytes("holders.cbin"))).all, /^Error: holders\.cbin: /);
+  assert.throws(() => openHolders(flip(bytes("holders.cbin"))).all, /^Error: holders\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });

@@ -22,5 +22,5 @@ test("data mode reads a record's stored @ts(bigint) methods exactly past 2^53, a
   const small = vs.find("small");
   assert.equal(small.doubled, 6n);
   assert.equal(small.waited, 6000n);
-  assert.throws(() => openVaults(flip(bytes("vaults.cbin"))).all, /^Error: vaults\.cbin: /);
+  assert.throws(() => openVaults(flip(bytes("vaults.cbin"))).all, /^Error: vaults\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });

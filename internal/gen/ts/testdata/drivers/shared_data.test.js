@@ -39,6 +39,6 @@ test("a table field, a variant and dependent values of another package's types (
 });
 
 test("a file of another package's class is refused at a changed byte, naming this file (CODEGEN.md §2.8, BINARY.md §6.1)", () => {
-  assert.throws(() => openBands(flip(bytes("bands.cbin"))).all, /^Error: bands\.cbin: /);
-  assert.throws(() => openZones(flip(bytes("zones.cbin"))).all, /^Error: zones\.cbin: /);
+  assert.throws(() => openBands(flip(bytes("bands.cbin"))).all, /^Error: bands\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
+  assert.throws(() => openZones(flip(bytes("zones.cbin"))).all, /^Error: zones\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });

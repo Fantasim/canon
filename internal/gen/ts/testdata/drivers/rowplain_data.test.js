@@ -22,5 +22,5 @@ test("a reader gives $id only in table position (CODEGEN.md §5.4)", () => {
   assert.deepEqual({ ...q.inner }, { x: 3 });
   assert.equal("id" in q.inner, false);
   assert.deepEqual(q.slots.map((s) => ({ ...s })), [{ id: "s1", retired: false, x: 4 }]);
-  assert.throws(() => openPs(flip(bytes("ps.cbin"))).all, /^Error: ps\.cbin: /);
+  assert.throws(() => openPs(flip(bytes("ps.cbin"))).all, /^Error: ps\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });

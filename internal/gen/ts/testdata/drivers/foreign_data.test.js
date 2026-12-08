@@ -16,5 +16,5 @@ test("another package's record reads through this file's own reader (DECISIONS 2
   const badges = openBadges(bytes("badges.cbin"));
   assert.equal(badges.find("gold").weight, 2.5);
   assert.deepEqual({ ...openBest(bytes("best.cbin")) }, { label: "best", weight: 1 });
-  assert.throws(() => openBadges(flip(bytes("badges.cbin"))).all, /^Error: badges\.cbin: /);
+  assert.throws(() => openBadges(flip(bytes("badges.cbin"))).all, /^Error: badges\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });

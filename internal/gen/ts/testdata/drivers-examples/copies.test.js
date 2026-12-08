@@ -16,5 +16,5 @@ test("copies: the data-mode copy reads the emitted file and imports the types-mo
   assert.equal(sovOpen(read("./features/copies/expected/sovcommon/copies/data/badges.cbin")).length, 2);
   const bad = bytes.slice();
   bad[bad.length - 1] ^= 1;
-  assert.throws(() => openBadges(bad).all, /^Error: badges\.cbin: /);
+  assert.throws(() => openBadges(bad).all, /^Error: badges\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });

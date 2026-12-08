@@ -66,8 +66,8 @@ test("a record value", () => {
 });
 
 test("a changed byte is refused, naming the file (BINARY.md §6.1, CODEGEN.md §5.13)", () => {
-  assert.throws(() => openSkills(flip(bytes("skills.cbin"))).all, /^Error: skills\.cbin: /);
-  assert.throws(() => openObjective(flip(bytes("objective.cbin"))), /^Error: objective\.cbin: /);
+  assert.throws(() => openSkills(flip(bytes("skills.cbin"))).all, /^Error: skills\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
+  assert.throws(() => openObjective(flip(bytes("objective.cbin"))), /^Error: objective\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });
 
 test("open reads the file exactly (CODEGEN.md §8.1, DECISIONS 278)", () => {

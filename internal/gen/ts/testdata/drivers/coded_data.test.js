@@ -41,7 +41,7 @@ test("the data readers read coded refs and ids (CODEGEN.md §5.3, §5.13)", () =
   assert.equal(holder.badge, "gold");
   assert.deepEqual([...holder.ranks], ["low", "high"]);
   assert.equal(holder.byZone.get("north"), 1);
-  assert.throws(() => openHolder(flip(read("holder.cbin"))), /^Error: holder\.cbin: /);
+  assert.throws(() => openHolder(flip(read("holder.cbin"))), /^Error: holder\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });
 
 test("findByCode is the row of <id>FromCode's entry, with no index of its own (CODEGEN.md §5.9)", () => {
@@ -50,5 +50,5 @@ test("findByCode is the row of <id>FromCode's entry, with no index of its own (C
     const id = badgeIdFromCode(c);
     assert.equal(badges.findByCode(c), id === null ? null : badges.find(id), "code " + c);
   }
-  assert.throws(() => openBadges(flip(read("badges.cbin"))).all, /^Error: badges\.cbin: /);
+  assert.throws(() => openBadges(flip(read("badges.cbin"))).all, /^Error: badges\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });

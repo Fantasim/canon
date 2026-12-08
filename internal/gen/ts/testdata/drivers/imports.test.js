@@ -26,7 +26,7 @@ test("an imported enum, table id and types-mode record are read across modules (
 });
 
 test("another module's file is refused at its checksum, naming the file (BINARY.md §6.1)", () => {
-  assert.throws(() => openAwards(flip(bytes("awards.cbin"))).all, /^Error: awards\.cbin: /);
+  assert.throws(() => openAwards(flip(bytes("awards.cbin"))).all, /^Error: awards\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });
 
 test("a lookup over an imported enum indexes through a private index of its Members (CODEGEN.md §5.10)", () => {

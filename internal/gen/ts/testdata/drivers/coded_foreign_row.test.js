@@ -16,5 +16,5 @@ test("a coded table of another package's record reads its rows under this packag
   assert.equal(medals.find("gold").name, "G");
   assert.equal(medals.findByCode(1).id, "tin");
   assert.equal(medalIdFromCode(3), "gold");
-  assert.throws(() => openMedals(flip(bytes("medals.cbin"))).all, /^Error: medals\.cbin: /);
+  assert.throws(() => openMedals(flip(bytes("medals.cbin"))).all, /^Error: medals\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });

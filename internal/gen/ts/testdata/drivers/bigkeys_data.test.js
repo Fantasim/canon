@@ -23,5 +23,5 @@ test("open reads bigint refs and keys past 2^53 exactly, as baked writes them (D
   assert.equal(a.mx, 9007199254740999n);
   assert.deepEqual([...a.w], [[1n, 2]]);
   assert.equal(rs.find(1n).mx, null);
-  assert.throws(() => openRs(flip(bytes("rs.cbin"))).all, /^Error: rs\.cbin: /);
+  assert.throws(() => openRs(flip(bytes("rs.cbin"))).all, /^Error: rs\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });

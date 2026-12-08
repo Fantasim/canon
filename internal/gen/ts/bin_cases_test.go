@@ -5,10 +5,10 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
-	bingen "github.com/fantasim/canonlang/internal/gen/bin"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
@@ -86,17 +86,8 @@ func binEmitCases(t *testing.T, w *world, cases *binCases, dir string, at binEmi
 func binFiles(t *testing.T, w *world, p *ir.Package) map[string][]byte {
 	t.Helper()
 	out := map[string][]byte{}
-	for _, e := range p.Emits {
-		if e.Target != ir.TargetBin {
-			continue
-		}
-		files, err := bingen.Generate(ir.CopyOf(w.proj, p, e), e)
-		if err != nil {
-			t.Fatalf("%s: %v", p.Name, err)
-		}
-		for _, f := range files {
-			out[f.Path[:len(f.Path)-len(types.BinaryDataExt)]] = f.Content
-		}
+	for name, file := range w.binOf(t, p) { //canon:unordered a map built from a map
+		out[strings.TrimSuffix(name, types.BinaryDataExt)] = file
 	}
 	return out
 }

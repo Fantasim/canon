@@ -15,8 +15,14 @@ test("a lookup over another package's table reads its cells by the owner's ids (
   const band = openZone(bytes("zone.cbin")).band;
   assert.deepEqual({ ...band.bonus }, { low: 4, high: 5 });
   assert.deepEqual({ ...band.next }, { low: "high", high: "low" });
-  // the file holds a lookup's cells by increasing key (BINARY.md §6.3), not in entry order.
-  assert.deepEqual(Object.keys(band.bonus), ["high", "low"]);
+  // a lookup object is keyed in its domain's entry order (CODEGEN.md §5.10, §8.3).
+  assert.deepEqual(Object.keys(band.bonus), ["low", "high"]);
+});
+
+test("a cell of an optional result is none where the fn gives none (WIRE.md §5.4, §5.11)", () => {
+  const band = openZone(bytes("zone.cbin")).band;
+  assert.equal(band.maybe.high, null);
+  assert.equal(band.maybe.low, 3);
 });
 
 test("a stored result of an optional type is none when the file holds none (WIRE.md §5.4, §5.11)", () => {
@@ -24,5 +30,5 @@ test("a stored result of an optional type is none when the file holds none (WIRE
 });
 
 test("a changed byte is refused, naming the file (BINARY.md §6.1)", () => {
-  assert.throws(() => openZone(flip(bytes("zone.cbin"))), /^Error: zone\.cbin: /);
+  assert.throws(() => openZone(flip(bytes("zone.cbin"))), /^Error: zone\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });

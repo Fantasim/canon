@@ -16,7 +16,7 @@ test("a let-path ref is a key only for a data file's reader, own or in another p
   const rows = openRows(bytes("rows.cbin"));
   assert.equal(rows.find("r").t, "x");
   assert.equal(rows.find("r").c.t, "y");
-  assert.throws(() => openRows(flip(bytes("rows.cbin"))).all, /^Error: rows\.cbin: /);
+  assert.throws(() => openRows(flip(bytes("rows.cbin"))).all, /^Error: rows\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });
 
 test("a types file's decoder of another package's class reads its let-path keys unchecked (CODEGEN.md §5.8)", () => {

@@ -42,5 +42,5 @@ for (const c of chains) {
 }
 
 test("a ref chain's file is checked whole: a changed byte is refused (WIRE.md §5.8, BINARY.md §6.1)", () => {
-  assert.throws(() => a.openHew(flip(bytes("hew.cbin"))), /^Error: hew\.cbin: /);
+  assert.throws(() => a.openHew(flip(bytes("hew.cbin"))), /^Error: hew\.cbin: byte \d+: the checksum of chunk \d+ does not match; rebuild or re-fetch the file$/);
 });
