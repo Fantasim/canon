@@ -1,0 +1,6 @@
+  const $m = binOrd($c, %[1]d, 3, %[2]s, [%[3]s]);
+  let $v: %[4]s;
+  switch ($m) {
+%[5]s  }
+  $c.tag = $m;
+  return $v;

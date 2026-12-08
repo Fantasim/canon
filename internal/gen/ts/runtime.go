@@ -7,6 +7,9 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/types"
 )
 
 var (
@@ -14,6 +17,8 @@ var (
 	helperText string
 	//go:embed runtime/decode.ts.txt
 	decodeText string
+	//go:embed runtime/binary.ts.txt
+	binaryText string
 	//go:embed text/marker.txt
 	markerFormat string
 	//go:embed text/conformance_doc.txt
@@ -22,10 +27,9 @@ var (
 
 // unit is one top-level declaration of a helper text, with the doc comment above it; group numbers the blocks the text separates by blank lines.
 type unit struct {
-	name    string
-	text    string
-	group   int
-	decoder bool
+	name  string
+	text  string
+	group int
 }
 
 // helperBlock is the fixed helper text of CODEGEN.md §8.2 split into its banner and its units.
@@ -37,13 +41,13 @@ type helperBlock struct {
 var declLine = regexp.MustCompile(declPattern)
 
 // parseUnits splits text into units: a declaration at column 0, the `/**` line above it included.
-func parseUnits(lines []string, decoder bool) []*unit {
+func parseUnits(lines []string) []*unit {
 	var out []*unit
 	var cur []string
 	name, group, blank := "", 0, true
 	flush := func() {
 		if name != "" {
-			out = append(out, &unit{name: name, text: strings.Join(cur, newline), group: group, decoder: decoder})
+			out = append(out, &unit{name: name, text: strings.Join(cur, newline), group: group})
 		}
 		cur, name = nil, ""
 	}
@@ -74,10 +78,14 @@ func parseUnits(lines []string, decoder bool) []*unit {
 
 var (
 	helpers    = sync.OnceValue(func() *helperBlock { return parseHelpers(helperText) })
-	decodeUnit = sync.OnceValue(func() []*unit {
-		return parseUnits(strings.Split(strings.TrimSuffix(decodeText, newline), newline), true)
-	})
+	decodeUnit = sync.OnceValue(func() []*unit { return textUnits(decodeText) })
+	binaryUnit = sync.OnceValue(func() []*unit { return textUnits(binaryText) })
 )
+
+// textUnits are the units of a runtime text.
+func textUnits(text string) []*unit {
+	return parseUnits(strings.Split(strings.TrimSuffix(text, newline), newline))
+}
 
 // parseHelpers splits the §8.2 text: three banner lines, the units, one closing banner line.
 func parseHelpers(text string) *helperBlock {
@@ -85,7 +93,7 @@ func parseHelpers(text string) *helperBlock {
 	return &helperBlock{
 		head:  strings.Join(lines[:bannerLines], newline),
 		foot:  lines[len(lines)-1],
-		units: parseUnits(lines[bannerLines:len(lines)-1], false),
+		units: parseUnits(lines[bannerLines : len(lines)-1]),
 	}
 }
 
@@ -162,17 +170,34 @@ func joinUnits(units []*unit) string {
 	return b.String()
 }
 
-// neededUnits are the units the file uses, helpers first then decoder helpers, each in text order.
-func (g *gen) neededUnits() (helper, decoder []*unit) {
-	all := append(slices.Clone(helpers().units), decodeUnit()...)
+// neededUnits are the units the file uses, helpers, decoder helpers and binary helpers, each in text order: every unit a written item names is used (CODEGEN.md §8.2, §8.3).
+func (g *gen) neededUnits() (helper, decoder, binary []*unit) {
+	all := slices.Concat(helpers().units, decodeUnit(), binaryUnit())
+	items := strings.Join(g.items, newline)
+	for _, u := range binaryUnit() {
+		if g.isData() && mentions(items, u.name) {
+			g.used[u.name] = true
+		}
+	}
+	if g.binTables() {
+		g.use(binaryAPI...)
+	}
 	for _, u := range closure(all, g.used, alwaysUnits...) {
-		if u.decoder {
+		switch {
+		case slices.Contains(decodeUnit(), u):
 			decoder = append(decoder, u)
-		} else {
+		case slices.Contains(binaryUnit(), u):
+			binary = append(binary, u)
+		default:
 			helper = append(helper, u)
 		}
 	}
-	return helper, decoder
+	return helper, decoder, binary
+}
+
+// binTables reports a data-mode file with a table or keyed list, whose callers fetch its head and chunks through the exported binary API (CODEGEN.md §8.3).
+func (g *gen) binTables() bool {
+	return g.isData() && slices.ContainsFunc(g.emitted, func(v *ir.Value) bool { return v.Type.Kind != types.Record })
 }
 
 // helperSource is the helper block with the units the file uses and no others, CanonEvalError and CanonTable always (CODEGEN.md §8.2).

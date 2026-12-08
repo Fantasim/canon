@@ -81,30 +81,11 @@ export interface CanonTable<K, T> {
   find(key: K): T | null;
 }
 
-/** Deep-freezes plain objects and arrays (CanonMaps are already read-only). */
-function canonFreeze<T>(x: T): T {
-  if (typeof x === "object" && x !== null && !Object.isFrozen(x)) {
-    Object.freeze(x);
-    for (const v of Object.values(x)) canonFreeze(v);
-  }
-  return x;
-}
-
 /** Each key's position, for this file's own lookups and checks: positions are not ids, so no file exports one. */
 function canonIndex<K extends string>(members: ReadonlyArray<K>): Readonly<Record<K, number>> {
   const index = Object.create(null) as Record<K, number>;
   members.forEach((m, i) => { index[m] = i; });
   return Object.freeze(index);
-}
-
-/** Checks the "$schema" of a data file against the fingerprint compiled in. */
-function canonEnvelope(json: unknown, schema: string, name: string): Record<string, unknown> {
-  const doc = json as Record<string, unknown> | null;
-  const got = doc !== null && typeof doc === "object" && typeof doc["$schema"] === "string" ? doc["$schema"] : "<none>";
-  if (got !== schema) {
-    throw new Error(name + ": built from schema " + got + ", this binary expects " + schema + ". Rebuild the data or deploy the matching binary");
-  }
-  return doc as Record<string, unknown>;
 }
 // ---------------------------------------------------------------------------
 
@@ -118,267 +99,711 @@ export interface Zone {
 
 export const zoneSchema = "a.Zone@9f8d63e7";
 
-const decOrder = Symbol.for("canon.order");
+export const zoneAllocPerByte = 64;
 
-const decTokenKey = Symbol.for("canon.token");
-
-/** A number token with a fraction or an exponent, as parse reads it: its exact text, under a key every generated file shares. */
-function decToken(text: string): unknown {
-  return Object.freeze(Object.defineProperty({}, decTokenKey, { value: text }));
+export function openZone(bytes: ArrayBuffer | Uint8Array): Zone {
+  return binValue(bytes, "zone.cbin", zoneSchema, "zone", ($c) => readZone($c));
 }
 
-/** Throws the failure at path, behind the name of what is read: `$`-rooted for a types-mode decoder (`Skill: $.events[1].level`), from the file's top for a data file (`skills.json: rows[1].level`) (CODEGEN.md §5.13, DECISIONS 361). */
-function decFail(path: string, message: string): never {
-  throw new Error(path + ": " + message);
+function readZone($c: BinCursor): Zone {
+  const $v1: b.Band = read_b_Band($c);
+  return Object.freeze({ band: $v1 });
 }
 
-/** An own key of o. With a `path`, the key is read by a field that is not optional (WIRE.md §5.5): null is `null` there and, unless `absentOk`, an absent key is `missing`, as every target writes them (CODEGEN.md §5.13). */
-function decGet(o: Record<string, unknown>, key: string, path?: string, absentOk = false): unknown {
-  const v = Object.prototype.hasOwnProperty.call(o, key) ? o[key] : undefined;
-  if (path !== undefined && v === undefined && !absentOk) decFail(path, "missing");
-  if (path !== undefined && v === null) decFail(path, "null");
-  return v;
-}
-
-function decIsObject(raw: unknown): raw is Record<string, unknown> {
-  return typeof raw === "object" && raw !== null && !Array.isArray(raw) && !Reflect.has(raw, decTokenKey);
-}
-
-function decObject(raw: unknown, path: string): Record<string, unknown> {
-  if (raw === null) decFail(path, "null");
-  if (!decIsObject(raw)) decFail(path, "expected an object");
-  return raw;
-}
-
-function decInt(raw: unknown, path: string, lo: number, hi: number): number {
-  if (raw === null) decFail(path, "null");
-  if (typeof raw === "bigint") decFail(path, "integer outside the TypeScript safe range");
-  if (typeof raw !== "number" || !Number.isInteger(raw)) decFail(path, "expected an integer");
-  if (!Number.isSafeInteger(raw)) decFail(path, "integer outside the TypeScript safe range");
-  if (raw < lo || raw > hi) decFail(path, "integer out of range");
-  return raw === 0 ? 0 : raw;
-}
-
-function decString(raw: unknown, path: string): string {
-  if (raw === null) decFail(path, "null");
-  if (typeof raw !== "string") decFail(path, "expected a string");
-  return raw;
-}
-
-/** A ref's key into a table whose ids the file knows through its Index: a key it does not hold names no entry. */
-function decEntry<K extends string>(raw: unknown, path: string, index: Readonly<Record<K, number>>): K {
-  const k = decString(raw, path);
-  if (!Object.prototype.hasOwnProperty.call(index, k)) decFail(path, "no entry " + k);
-  return k as K;
-}
-
-function decKeyed<K extends string, T>(raw: unknown, path: string, keys: ReadonlyArray<K>, wire: (k: K) => string, read: (x: unknown, p: string) => T, noneOk = false): Record<K, T> {
-  const o = decObject(raw, path);
-  const out = {} as Record<K, T>;
-  for (const k of keys) {
-    const at = path + "." + wire(k);
-    const v = decGet(o, wire(k), noneOk ? undefined : at);
-    if (v === undefined) decFail(at, "missing");
-    out[k] = read(v, at);
+function read_b_Band($c: BinCursor): b.Band {
+  const $a = binBitArea($c, 1);
+  const $v1 = binInt($c, true, "Int");
+  if (typeof $v1 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "b.Band.base");
+  const $v2: number = $v1;
+  const $v4: Readonly<Record<b.TierId, number>> = binLookup($c, [{ read: ($c) => binStr($c), want: ["high", "low"], keys: ["high", "low"] }], ($c, $n) => binEach($c, $n, ($c) => { const $v3 = binInt($c, true, "Int"); if (typeof $v3 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "b.Band.$bonus()"); return $v3; }), "b.Band.$bonus", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<b.TierId, number>>;
+  const $v6: Readonly<Record<b.TierId, b.TierId>> = binLookup($c, [{ read: ($c) => binStr($c), want: ["high", "low"], keys: ["high", "low"] }], ($c, $n) => binEach($c, $n, ($c) => { const $v5 = binStr($c) as b.TierId; if (!Object.prototype.hasOwnProperty.call(b_TierIdIndex, $v5)) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "b.Band.$next()", $v5); return $v5; }), "b.Band.$next", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<b.TierId, b.TierId>>;
+  const $v8: Readonly<Record<b.TierId, Readonly<Record<"false" | "true", number>>>> = binLookup($c, [{ read: ($c) => binStr($c), want: ["high", "low"], keys: ["high", "low"] }, ["false", "true"]], ($c, $n) => binEach($c, $n, ($c) => { const $v7 = binInt($c, true, "Int"); if (typeof $v7 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "b.Band.$gated()"); return $v7; }), "b.Band.$gated", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<b.TierId, Readonly<Record<"false" | "true", number>>>>;
+  let $v10: number | null = null;
+  if (binBit($c, $a, 0)) {
+    const $v9 = binInt($c, true, "Int");
+    if (typeof $v9 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "b.Band.$extra");
+    $v10 = $v9;
   }
-  return out;
+  const $v12: Readonly<Record<b.TierId, number | null>> = binLookup($c, [{ read: ($c) => binStr($c), want: ["high", "low"], keys: ["high", "low"] }], ($c, $n) => binOpts($c, $n, ($c) => { const $v11 = binInt($c, true, "Int"); if (typeof $v11 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "b.Band.$maybe()"); return $v11; }), "b.Band.$maybe", "{file}: byte {offset}: {site}: the lookup's domain differs from this reader's; rebuild the data or regenerate the reader", "{file}: byte {offset}: {site}: the lookup's keys do not increase; rebuild or re-fetch the file") as Readonly<Record<b.TierId, number | null>>;
+  return Object.freeze({ base: $v2, bonus: $v4, next: $v6, gated: $v8, extra: $v10, maybe: $v12 });
 }
 
-/** Reads JSON text the way WIRE.md §3.1 to §3.3 read a file, the first failure in document order, placed where it becomes certain. A types-mode decoder (root `$`): a syntax error is `<T>: invalid JSON at byte N`, N the 0-based UTF-8 offset of the first byte that cannot continue the document (a BOM counted) or the text's length when it ends too early; a repeated key, an unpaired surrogate, a lone surrogate code unit in a string (`not UTF-8`) and nesting past 512 are named at their `$` path (`<T>: $.a[1]: …`). A data file (root ""): a syntax error, invalid UTF-8 or an unpaired surrogate is `<file>: not a canon data file (invalid JSON)`, as the loaders print it; a repeated key and nesting past 512 are named at their path (`<file>: a[1]: …`) (DECISIONS 361). */
-function decParse(text: string, label: string, root: string): unknown {
-  let i = text.charCodeAt(0) === 0xfeff ? 1 : 0;
-  const escapes: Record<string, string> = { '"': '"', "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
-  const bytes = (end: number): number => {
-    let n = 0;
-    for (const ch of text.slice(0, end)) {
-      const cp = ch.codePointAt(0) as number;
-      n += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+/** Bytes [start, end) of a binary data file (BINARY.md §5.4). */
+export interface CanonRange {
+  readonly start: number;
+  readonly end: number;
+}
+
+/** The caller's read of bytes [start, end) of a binary data file, exactly end - start of them (fewer only when canonFetchHead asks for the first 65,536 bytes of a shorter file); chunk is the chunk's number, -1 for the head. Generated code does no I/O and calls it only from load and canonFetchHead. */
+export type CanonFetchRange = (start: number, end: number, chunk: number) => Promise<ArrayBuffer | Uint8Array>;
+
+/** A table or keyed list read from a binary data file. The head is checked at open; a chunk's rows are checked and built together at its first use, and kept. A row of a chunk not held throws, naming the chunk and its bytes. */
+export interface CanonData<K, T> extends CanonTable<K, T> {
+  /** How many chunks the file has; a chunk holds 256 rows, the last one the rest. */
+  readonly chunks: number;
+  /** The row number of key, or -1 when the file has no such row; reads only the head. */
+  indexOf(key: K): number;
+  /** The chunk holding row i. */
+  chunkOf(i: number): number;
+  /** Where the chunk lies in the file. */
+  rangeOf(chunk: number): CanonRange;
+  /** Whether the chunk's bytes are held. */
+  attached(chunk: number): boolean;
+  /** Holds the chunk's bytes, exactly rangeOf(chunk) of the file; checks and builds its rows first, and throws, naming the chunk, when they are not that chunk. */
+  attach(chunk: number, bytes: ArrayBuffer | Uint8Array): void;
+  /** Reads through fetchRange, and attaches, each chunk not held that holds one of keys, or every chunk not held without keys: one call per chunk, issued together, attached in chunk order. */
+  load(fetchRange: CanonFetchRange, keys?: Iterable<K>): Promise<void>;
+}
+
+/** The byte size of a binary data file's head, from at least its first 24 bytes; throws when they are not the start of a canon-bin/1 file. */
+export function canonHeadSize(prefix: ArrayBuffer | Uint8Array): number {
+  const u8 = binBytes(prefix);
+  const file = "canonHeadSize";
+  binMagicAt(u8, file, 24);
+  return binHeadAt(u8, file);
+}
+
+/** The head of a binary data file, for open: one fetchRange of its first 65,536 bytes, and one more only when the head is longer. */
+export function canonFetchHead(fetchRange: CanonFetchRange): Promise<Uint8Array> {
+  const file = "canonFetchHead";
+  return fetchRange(0, binHeadProbe, -1).then((b) => {
+    const first = binBytes(b);
+    if (first.length > binHeadProbe) canonBinFail(file, -1, "{file}: fetchRange({start}, {end}) gave {got} bytes: serve the file with Range requests and no content coding, or split it at deploy", String(0), String(binHeadProbe), String(first.length));
+    binMagicAt(first, file, binMinHead);
+    const size = binHeadAt(first, file);
+    if (size <= first.length) return first;
+    return fetchRange(first.length, size, -1).then((r) => {
+      const rest = binBytes(r);
+      if (rest.length !== size - first.length) canonBinFail(file, -1, "{file}: fetchRange({start}, {end}) gave {got} bytes: serve the file with Range requests and no content coding, or split it at deploy", String(first.length), String(size), String(rest.length));
+      const out = new Uint8Array(size);
+      out.set(first, 0);
+      out.set(rest, first.length);
+      return out;
+    });
+  });
+}
+
+/** Throws E8154's refusal (BINARY.md §6.5): template with {file}, {offset} and its other placeholders, in order of first use, filled by args. */
+function canonBinFail(file: string, offset: number, template: string, ...args: string[]): never {
+  const names: string[] = [];
+  throw new Error(template.replace(/\{([a-z]+)\}/g, (_m, name: string) => {
+    if (name === "file") return file;
+    if (name === "offset") return String(offset);
+    if (names.indexOf(name) < 0) names.push(name);
+    return args[names.indexOf(name)];
+  }));
+}
+
+/** The limits of BINARY.md §5.4, §6.1 and §7, and the head's first request (CODEGEN.md §8.3). */
+const binChunkRows = 256;
+const binMinHead = 32;
+const binMaxFile = 1073741824;
+const binMaxCount = 16777215;
+const binMaxDepth = 512;
+const binMaxSchema = 486;
+const binHeadProbe = 65536;
+
+/** One chunk, or one row, being read: its bytes, a DataView over them for floats, the file offset of their first byte, the file's head, the read position and the row's end (indexes into u8), the first byte of the last item (a file offset) and a string's byte length, the level (BINARY.md §7), a uvarint past 2^53 - 1, a dependent value's tag, the values whose checks wait for their record's end. */
+class BinCursor {
+  readonly u8: Uint8Array;
+  readonly dv: DataView;
+  readonly base: number;
+  readonly file: string;
+  readonly h: BinHead;
+  p = 0;
+  end = 0;
+  at = 0;
+  size = 0;
+  lv = 0;
+  wide = 0n;
+  tag = 0;
+  readonly deps: number[] = [];
+  constructor(u8: Uint8Array, base: number, h: BinHead) {
+    this.u8 = u8;
+    this.dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    this.base = base;
+    this.file = h.file;
+    this.h = h;
+  }
+}
+
+function binBytes(b: ArrayBuffer | Uint8Array): Uint8Array {
+  return b instanceof Uint8Array ? b : new Uint8Array(b);
+}
+
+/** BINARY.md §6.1 steps 1 to 3: at most 2^30 bytes (length), at least need of them and the magic (notData), version 1 (version). */
+function binMagicAt(u8: Uint8Array, file: string, need: number): void {
+  if (u8.length > binMaxFile) binLength(file, u8.length);
+  const magic = [0x89, 0x43, 0x4e, 0x42, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (u8.length < need || magic.some((b, i) => u8[i] !== b)) canonBinFail(file, -1, "{file}: not a Canon binary data file; give the reader a file canon build writes for emit bin");
+  const v = binU32At(u8, 8);
+  if (v !== 1) canonBinFail(file, -1, "{file}: binary data format canon-bin/{version}; this reader reads canon-bin/1: rebuild the file and the reader with one compiler", String(v));
+}
+
+function binLength(file: string, n: number): never {
+  return canonBinFail(file, -1, "{file}: {n} bytes is no binary data file's length (a multiple of 8, at most 1073741824); rebuild or re-fetch the file", String(n));
+}
+
+/** The head size H, a multiple of 8 and at least 32 (headSize, BINARY.md §6.1 step 5). */
+function binHeadAt(u8: Uint8Array, file: string): number {
+  const size = binU32At(u8, 16);
+  if (size % 8 !== 0 || size < binMinHead) canonBinFail(file, 16, "{file}: byte 16: head size {size} is not a multiple of 8 from 32 to the file's length; rebuild or re-fetch the file", String(size));
+  return size;
+}
+
+/** A little-endian u32 composed from its bytes by shifts, whatever the host's byte order (BINARY.md §6.6). */
+function binU32At(u8: Uint8Array, p: number): number {
+  return (u8[p] | (u8[p + 1] << 8) | (u8[p + 2] << 16) | (u8[p + 3] << 24)) >>> 0;
+}
+
+/** A little-endian i64 composed from its bytes, as a number: exact when it is within ±(2^53 - 1). */
+function binI64At(u8: Uint8Array, p: number): number {
+  return (binU32At(u8, p + 4) | 0) * 4294967296 + binU32At(u8, p);
+}
+
+/** A little-endian i64 composed from its bytes, exactly. */
+function binI64Big(u8: Uint8Array, p: number): bigint {
+  return BigInt.asIntN(64, (BigInt(binU32At(u8, p + 4)) << 32n) | BigInt(binU32At(u8, p)));
+}
+
+let binCrcTable: Int32Array | undefined;
+
+/** CRC-32C of u8[start, end) (BINARY.md §3): its 256-entry table, the runtime's own, is built at the first call. */
+function binCrc(u8: Uint8Array, start: number, end: number): number {
+  let t = binCrcTable;
+  if (t === undefined) {
+    t = new Int32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0x82f63b78 : c >>> 1;
+      t[i] = c;
     }
-    return n;
-  };
-  const data = root === "";
-  const member = (path: string, k: string): string => (path === label + ": " ? path + k : path + "." + k);
-  const bad = (): never => decFail(label, data ? "not a canon data file (invalid JSON)" : "invalid JSON at byte " + bytes(i));
-  const invalid = (path: string, message: string): never => (data ? bad() : decFail(path, message));
-  const ws = (): void => {
-    while (i < text.length && " \t\n\r".includes(text[i])) i++;
-  };
-  const digits = (): void => {
-    if (!(text[i] >= "0" && text[i] <= "9")) bad();
-    while (text[i] >= "0" && text[i] <= "9") i++;
-  };
-  const hex4 = (): number => {
-    for (let k = 0; k < 4; k++) {
-      if (!/^[0-9a-fA-F]$/.test(text[i + k] ?? "")) {
-        i += k;
-        bad();
-      }
-    }
-    i += 4;
-    return parseInt(text.slice(i - 4, i), 16);
-  };
-  const unicode = (path: string): string => {
-    const u = hex4();
-    if (u >= 0xdc00 && u <= 0xdfff) invalid(path, "unpaired surrogate");
-    if (u < 0xd800 || u > 0xdbff) return String.fromCharCode(u);
-    const next = text.slice(i, i + 2);
-    if (next.length < 2 && "\\u".startsWith(next)) {
-      i = text.length;
-      bad();
-    }
-    if (next !== "\\u") invalid(path, "unpaired surrogate");
-    i += 2;
-    const lo = hex4();
-    if (lo < 0xdc00 || lo > 0xdfff) invalid(path, "unpaired surrogate");
-    return String.fromCharCode(u, lo);
-  };
-  const str = (path: string): string => {
-    i++;
-    let out = "";
-    for (;;) {
-      if (i >= text.length || text[i] < " ") bad();
-      const c = text[i++];
-      if (c === '"') return out;
-      if (c >= "\ud800" && c <= "\udfff") {
-        i--;
-        if (c > "\udbff" || !(text[i + 1] >= "\udc00" && text[i + 1] <= "\udfff")) invalid(path, "not UTF-8");
-        out += text.slice(i, i + 2);
-        i += 2;
-      } else if (c !== "\\") {
-        out += c;
-      } else if (text[i] === "u") {
-        i++;
-        out += unicode(path);
-      } else if (Object.prototype.hasOwnProperty.call(escapes, text[i])) {
-        out += escapes[text[i++]];
-      } else {
-        bad();
-      }
-    }
-  };
-  const num = (): unknown => {
-    const start = i;
-    if (text[i] === "-") i++;
-    if (text[i] === "0") i++;
-    else digits();
-    let exact = false;
-    if (text[i] === ".") {
-      i++;
-      digits();
-      exact = true;
-    }
-    if (text[i] === "e" || text[i] === "E") {
-      i++;
-      if (text[i] === "+" || text[i] === "-") i++;
-      digits();
-      exact = true;
-    }
-    const token = text.slice(start, i);
-    if (exact) return decToken(token);
-    const n = Number(token);
-    return Number.isSafeInteger(n) ? n : BigInt(token);
-  };
-  const word = (w: string, v: unknown): unknown => {
-    for (let k = 0; k < w.length; k++) {
-      if (text[i + k] !== w[k]) {
-        i += k;
-        bad();
-      }
-    }
-    i += w.length;
-    return v;
-  };
-  const sep = (close: string): boolean => {
-    ws();
-    if (text[i] === ",") {
-      i++;
-      return true;
-    }
-    if (text[i] !== close) bad();
-    i++;
-    return false;
-  };
-  const open = (depth: number, path: string): void => {
-    if (depth >= 512) decFail(path, "nested deeper than 512 levels");
-    i++;
-    ws();
-  };
-  const obj = (depth: number, path: string): unknown => {
-    open(depth, path);
-    const o: Record<string, unknown> = {};
-    const order: string[] = [];
-    if (text[i] === "}") {
-      i++;
-    } else {
-      do {
-        ws();
-        if (text[i] !== '"') bad();
-        const k = str(path);
-        if (Object.prototype.hasOwnProperty.call(o, k)) decFail(member(path, k), "duplicate key");
-        ws();
-        if (text[i] !== ":") bad();
-        i++;
-        Object.defineProperty(o, k, { value: val(depth + 1, member(path, k)), enumerable: true, writable: true, configurable: true });
-        order.push(k);
-      } while (sep("}"));
-    }
-    Object.defineProperty(o, decOrder, { value: order });
-    return o;
-  };
-  const arr = (depth: number, path: string): unknown => {
-    open(depth, path);
-    const a: unknown[] = [];
-    if (text[i] === "]") {
-      i++;
-      return a;
-    }
-    do {
-      a.push(val(depth + 1, path + "[" + a.length + "]"));
-    } while (sep("]"));
-    return a;
-  };
-  const val = (depth: number, path: string): unknown => {
-    ws();
-    const c = text[i];
-    if (c === "{") return obj(depth, path);
-    if (c === "[") return arr(depth, path);
-    if (c === '"') return str(path);
-    if (c === "t") return word("true", true);
-    if (c === "f") return word("false", false);
-    if (c === "n") return word("null", null);
-    if (c === "-" || (c >= "0" && c <= "9")) return num();
-    return bad();
-  };
-  const v = val(0, label + ": " + root);
-  ws();
-  if (i < text.length) bad();
+    binCrcTable = t;
+  }
+  let c = -1;
+  for (let i = start; i < end; i++) c = t[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ -1) >>> 0;
+}
+
+/** The zero padding from p to the next multiple of 8, else padding at its first non-zero byte; the offset after it (base: u8[0]'s file offset). */
+function binPad(u8: Uint8Array, base: number, file: string, p: number): number {
+  const q = p + ((8 - ((base + p) % 8)) % 8);
+  for (let i = p; i < q; i++) if (u8[i] !== 0) canonBinFail(file, base + i, "{file}: byte {offset}: padding is not zero; rebuild or re-fetch the file");
+  return q;
+}
+
+/** A section of size bytes at at ends at most at the head's checksum, else section naming it (BINARY.md §6.1 step 12). */
+function binFit(file: string, at: number, size: number, end: number, name: string): void {
+  if (at + size > end) canonBinFail(file, at, "{file}: byte {offset}: the {section} runs past the head; rebuild or re-fetch the file", name);
+}
+
+/** A uvarint (BINARY.md §3, §6.3): truncated, varintLong or varintPadded at its first byte, which c.at then holds; its value when at most 2^53 - 1, else -1 with its exact value in c.wide. */
+function binUv(c: BinCursor): number {
+  const u8 = c.u8;
+  const start = c.p;
+  c.at = c.base + start;
+  if (start < c.end && u8[start] < 0x80) {
+    c.p = start + 1;
+    return u8[start];
+  }
+  let x = 0;
+  let mul = 1;
+  let p = start;
+  for (let i = 0; ; i++) {
+    if (p >= c.end) binShort(c, c.at);
+    const b = u8[p++];
+    if (i === 9 && b !== 1) canonBinFail(c.file, c.at, "{file}: byte {offset}: a varint is longer than 10 bytes or past 2^64 - 1; rebuild or re-fetch the file");
+    x += (b & 0x7f) * mul;
+    mul *= 128;
+    if (b >= 0x80) continue;
+    if (b === 0) canonBinFail(c.file, c.at, "{file}: byte {offset}: a varint is not minimal; rebuild or re-fetch the file");
+    break;
+  }
+  c.p = p;
+  if (p - start < 8) return x;
+  let w = 0n;
+  for (let i = p - 1; i >= start; i--) w = (w << 7n) | BigInt(u8[i] & 0x7f);
+  if (w <= 9007199254740991n) return Number(w);
+  c.wide = w;
+  return -1;
+}
+
+function binShort(c: BinCursor, at: number): never {
+  return canonBinFail(c.file, at, "{file}: byte {offset}: a value runs past the end of its row; rebuild or re-fetch the file");
+}
+
+function binRange(c: BinCursor, typ: string): never {
+  return canonBinFail(c.file, c.at, "{file}: byte {offset}: an integer outside {typ}; rebuild or re-fetch the file", typ);
+}
+
+/** An Int (signed) or a UInt64, at most 2^63 - 1 (intRange): a number when it is within ±(2^53 - 1), else exactly, a bigint, which a number position refuses (tsUnsafe, BINARY.md §6.3). */
+function binInt(c: BinCursor, signed: boolean, typ: string): number | bigint {
+  const u = binUv(c);
+  if (u >= 0) return signed ? (u % 2 === 0 ? u / 2 : -(u + 1) / 2) : u;
+  const w = c.wide;
+  if (!signed && w > 9223372036854775807n) binRange(c, typ);
+  const v = !signed ? w : (w & 1n) === 0n ? w >> 1n : -((w + 1n) >> 1n);
+  return v >= -9007199254740991n && v <= 9007199254740991n ? Number(v) : v;
+}
+
+let binUtf8: TextDecoder | undefined;
+
+/** The one strict UTF-8 decoder, created at its first use: fatal, and keeping a leading U+FEFF, which is text (BINARY.md §4.1). */
+function binText(): TextDecoder {
+  if (binUtf8 === undefined) binUtf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+  return binUtf8;
+}
+
+let binUtf8Out: TextEncoder | undefined;
+
+function binEncoder(): TextEncoder {
+  if (binUtf8Out === undefined) binUtf8Out = new TextEncoder();
+  return binUtf8Out;
+}
+
+/** A String: its length within the row (truncated), then UTF-8 (utf8), both at the length's first byte, which c.at holds, its byte length in c.size; ASCII up to 32 bytes is built without the decoder, never by += (BINARY.md §6.3). */
+function binStr(c: BinCursor): string {
+  const n = binUv(c);
+  if (n < 0 || n > c.end - c.p) binShort(c, c.at);
+  const u8 = c.u8;
+  const p = c.p;
+  c.p = p + n;
+  c.size = n;
+  let i = p;
+  while (n <= 32 && i < p + n && u8[i] < 0x80) i++;
+  if (n <= 32 && i === p + n) return String.fromCharCode.apply(null, u8.subarray(p, p + n) as unknown as number[]);
+  try {
+    return binText().decode(u8.subarray(p, p + n));
+  } catch {
+    return canonBinFail(c.file, c.at, "{file}: byte {offset}: a string is not UTF-8; rebuild or re-fetch the file");
+  }
+}
+
+/** A bit set of n bits within the row (truncated), its bits past n 0 (bitSet), then, for a record's bit area, no value bit set of an absent Bool (absentBit: presence and value bit pairs), all at its first byte; that byte's index (BINARY.md §3, §6.3). */
+function binBitArea(c: BinCursor, n: number, absent?: ReadonlyArray<number>): number {
+  const p = c.p;
+  const len = (n + 7) >> 3;
+  c.at = c.base + p;
+  if (len > c.end - p) binShort(c, c.at);
+  if ((n & 7) !== 0 && c.u8[p + len - 1] >> (n & 7) !== 0) canonBinFail(c.file, c.at, "{file}: byte {offset}: a bit past the end of a bit set is set; rebuild or re-fetch the file");
+  for (let i = 0; absent !== undefined && i < absent.length; i += 2) {
+    if (!binBit(c, p, absent[i]) && binBit(c, p, absent[i + 1])) canonBinFail(c.file, c.at, "{file}: byte {offset}: the value bit of an absent Bool is set; rebuild or re-fetch the file");
+  }
+  c.p = p + len;
+  return p;
+}
+
+/** Bit i of the bit set at index a. */
+function binBit(c: BinCursor, a: number, i: number): boolean {
+  return ((c.u8[a + (i >> 3)] >> (i & 7)) & 1) === 1;
+}
+
+/** A collection's count: at most 16,777,215 and the bytes left in its row, times 8 for elements written as bits (count, BINARY.md §6.3); its first byte in c.at. */
+function binCount(c: BinCursor, bits: boolean): number {
+  const u = binUv(c);
+  if (u < 0 || u > binMaxCount || u > (c.end - c.p) * (bits ? 8 : 1)) canonBinFail(c.file, c.at, "{file}: byte {offset}: a count past 16777215 or the bytes left in its row; rebuild or re-fetch the file");
+  return u;
+}
+
+/** Enters a value one level down: depth at its first byte past 512 levels (BINARY.md §6.3, §7); a reader leaves it with c.lv--. */
+function binDown(c: BinCursor): void {
+  if (++c.lv > binMaxDepth) canonBinFail(c.file, c.base + c.p, "{file}: byte {offset}: data nests deeper than 512 levels; rebuild or re-fetch the file");
+}
+
+/** One value read one level down (BINARY.md §7). */
+function binOne<T>(c: BinCursor, read: (c: BinCursor) => T): T {
+  binDown(c);
+  const v = read(c);
+  c.lv--;
   return v;
 }
 
-export function decodeZone(json: unknown): Zone {
-  const $doc = canonEnvelope(json, zoneSchema, "zone.json");
-  return canonFreeze(readZone(decGet($doc, "value", "zone.json: value"), "zone.json: value"));
+/** n list elements, each one level down (BINARY.md §4.7). */
+function binEach<T>(c: BinCursor, n: number, read: (c: BinCursor) => T): ReadonlyArray<T> {
+  const out: T[] = [];
+  for (let i = 0; i < n; i++) out.push(binOne(c, read));
+  return Object.freeze(out);
 }
 
-export function parseZone(text: string): Zone {
-  return decodeZone(decParse(text, "zone.json", ""));
+/** n optional elements: their presence bit set, then each present one. */
+function binOpts<T>(c: BinCursor, n: number, read: (c: BinCursor) => T): ReadonlyArray<T | null> {
+  const a = binBitArea(c, n);
+  const out: Array<T | null> = [];
+  for (let i = 0; i < n; i++) out.push(binBit(c, a, i) ? binOne(c, read) : null);
+  return Object.freeze(out);
 }
 
-function readZone($raw: unknown, $path: string): Zone {
-  const $o = decObject($raw, $path);
-  const $v1: b.Band = read_b_Band(decGet($o, "band", $path + ".band"), $path + ".band");
-  return { band: $v1 };
+/** A lookup parameter's domain the file writes (BINARY.md §4.12): a ref's keys, each read by read as the file orders them (a String, or a coded table's code), which must be the reader's, want, in that order; keys are the object's keys in it. */
+interface BinDomain {
+  read(c: BinCursor): string | number | bigint;
+  readonly want: ReadonlyArray<string | number | bigint>;
+  readonly keys: ReadonlyArray<string>;
 }
 
-function read_b_Band($raw: unknown, $path: string): b.Band {
-  const $o = decObject($raw, $path);
-  const $v1: number = decInt(decGet($o, "base", $path + ".base"), $path + ".base", -9223372036854776000, 9223372036854776000);
-  const $v2: Readonly<Record<b.TierId, number>> = decKeyed<b.TierId, number>(decGet($o, "$bonus", $path + ".$bonus"), $path + ".$bonus", ["low", "high"], ($k) => $k, ($x, $p) => decInt($x, $p, -9223372036854776000, 9223372036854776000));
-  const $v3: Readonly<Record<b.TierId, b.TierId>> = decKeyed<b.TierId, b.TierId>(decGet($o, "$next", $path + ".$next"), $path + ".$next", ["low", "high"], ($k) => $k, ($x, $p) => decEntry($x, $p, b_TierIdIndex));
-  const $v4: Readonly<Record<b.TierId, Readonly<Record<"false" | "true", number>>>> = decKeyed<b.TierId, Readonly<Record<"false" | "true", number>>>(decGet($o, "$gated", $path + ".$gated"), $path + ".$gated", ["low", "high"], ($k) => $k, ($x, $p) => decKeyed<"false" | "true", number>($x, $p, ["false", "true"], ($k) => $k, ($x, $p) => decInt($x, $p, -9223372036854776000, 9223372036854776000)));
-  const $v5: number | null = (decGet($o, "$extra") ?? null) === null ? null : decInt((decGet($o, "$extra") ?? null), $path + ".$extra", -9223372036854776000, 9223372036854776000);
-  const $v6: Readonly<Record<b.TierId, number | null>> = decKeyed<b.TierId, number | null>(decGet($o, "$maybe", $path + ".$maybe"), $path + ".$maybe", ["low", "high"], ($k) => $k, ($x, $p) => $x === null ? null : decInt($x, $p, -9223372036854776000, 9223372036854776000), true);
-  return { base: $v1, bonus: $v2, next: $v3, gated: $v4, extra: $v5, maybe: $v6 };
+/** Key a before key b in a ref domain's order: Strings by UTF-8 bytes, codes by value (BINARY.md §5.5). */
+function binBefore(a: string | number | bigint, b: string | number | bigint): boolean {
+  if (typeof a !== "string" || typeof b !== "string") return a < b;
+  const x = binEncoder().encode(a);
+  const y = binEncoder().encode(b);
+  for (let i = 0; i < x.length && i < y.length; i++) if (x[i] !== y[i]) return x[i] < y[i];
+  return x.length < y.length;
+}
+
+/** A lookup (BINARY.md §4.12, §6.3): its domains, an enum's or a Bool's implicit (its keys), a ref's read; at most 8,192 cells (cells); each ref domain's keys increasing (domainOrder) and the reader's (domain), whose templates the generator gives with the site; then its cells, a frozen object keyed by each domain's keys in order, the first varying slowest. */
+function binLookup<V>(c: BinCursor, doms: ReadonlyArray<ReadonlyArray<string> | BinDomain>, cells: (c: BinCursor, n: number) => ReadonlyArray<V>, site: string, domain: string, order: string): unknown {
+  const start = c.base + c.p;
+  const read = doms.map((d) => {
+    if (!("read" in d)) return { keys: d, got: d, at: 0, where: [] as number[] };
+    const n = binCount(c, false);
+    const at = c.at;
+    const got: Array<string | number | bigint> = [];
+    const where: number[] = [];
+    for (let i = 0; i < n; i++) {
+      where.push(c.base + c.p);
+      got.push(binOne(c, d.read));
+    }
+    return { keys: d.keys, got, at, where, want: d.want };
+  });
+  let n = 1;
+  for (const d of read) n = n > 8192 || d.got.length > 8192 ? 8193 : n * d.got.length;
+  if (read.some((d) => d.got.length === 0)) n = 0;
+  if (n > 8192) canonBinFail(c.file, start, "{file}: byte {offset}: a lookup of more than 8192 cells; rebuild or re-fetch the file");
+  for (const d of read) {
+    const want = "want" in d ? d.want : undefined;
+    for (let i = 1; want !== undefined && i < d.got.length; i++) if (!binBefore(d.got[i - 1], d.got[i])) canonBinFail(c.file, d.where[i], order, site);
+    if (want !== undefined && (want.length !== d.got.length || want.some((k, i) => k !== d.got[i]))) canonBinFail(c.file, d.at, domain, site);
+  }
+  const vals = cells(c, n);
+  const level = (k: number, at: number): unknown => k === read.length ? vals[at] : Object.freeze(Object.fromEntries(read[k].keys.map((key, i) => [key, level(k + 1, at * read[k].keys.length + i)])));
+  return level(0, 0);
+}
+
+/** What a reader expects of a head (BINARY.md §6.1): the kind; for kinds 2 and 3 the key column's form (0 String, 1 integer or code, 2 enum ordinal), an integer key's range or an enum's member count (hi), whether its keys are bigints, the tsUnsafe template of its integer keys ("" when they are bigints); a coded table's id set; the value's name. */
+interface BinSpec {
+  readonly kind: number;
+  readonly form: number;
+  readonly lo: number;
+  readonly hi: number;
+  readonly big: boolean;
+  readonly unsafe: string;
+  readonly coded?: { fromCode(code: number | bigint): string | null; readonly codes: Readonly<Record<string, number | bigint>> };
+  readonly name: string;
+}
+
+/** A checked head (BINARY.md §5, §6.1): the bytes given, the label, the value's name, the kind, H, R, the chunks, and where the directory, the key column, its keys' bytes, the order and the retired bits start. */
+interface BinHead {
+  readonly u8: Uint8Array;
+  readonly file: string;
+  readonly name: string;
+  readonly kind: number;
+  readonly size: number;
+  readonly rows: number;
+  readonly chunks: number;
+  readonly dir: number;
+  readonly form: number;
+  readonly keys: number;
+  readonly keyText: number;
+  readonly order: number;
+  readonly retired: number;
+}
+
+/** Reads and checks a head in BINARY.md §6.1's order, the bytes given a prefix of the file (§6.4): the fixed steps, the schema before the kind, the flags, the row count, then each section, its fit before its content. */
+function binHead(bytes: ArrayBuffer | Uint8Array, file: string, schema: string, spec: BinSpec): BinHead {
+  const u8 = binBytes(bytes);
+  const n = u8.length;
+  binMagicAt(u8, file, binMinHead);
+  if (n % 8 !== 0) binLength(file, n);
+  const size = binHeadAt(u8, file);
+  if (size > n) canonBinFail(file, -1, "{file}: the head is {size} bytes, and open was given {got}: give it at least canonHeadSize(bytes) bytes from the start of the file", String(size), String(n));
+  const end = size - 8;
+  if (binCrc(u8, 0, end) !== binU32At(u8, end) || binU32At(u8, size - 4) !== 0) canonBinFail(file, end, "{file}: byte {offset}: the head's checksum does not match; rebuild or re-fetch the file");
+  const len = u8[24] | (u8[25] << 8);
+  binSchema(u8, file, schema, len, end);
+  if (u8[12] !== spec.kind) canonBinFail(file, 12, "{file}: byte 12: kind {got} where its schema has kind {want}; rebuild or re-fetch the file", String(u8[12]), String(spec.kind));
+  if (u8[13] !== 0) canonBinFail(file, 13, "{file}: byte 13: flags {got} where its schema has flags {want}; rebuild or re-fetch the file", String(u8[13]), String(0));
+  for (let i = 14; i < 16; i++) if (u8[i] !== 0) canonBinFail(file, i, "{file}: byte {offset}: a reserved byte is not 0; rebuild or re-fetch the file");
+  const rows = binU32At(u8, 20);
+  if (rows > binMaxCount || (spec.kind === 0 && rows !== 1)) canonBinFail(file, 20, "{file}: byte 20: row count {count} is not 1 for a value file, or is past 16777215; rebuild or re-fetch the file", String(rows));
+  const dir = binPad(u8, 0, file, 26 + len);
+  const chunks = spec.kind === 0 ? 1 : Math.ceil(rows / binChunkRows);
+  const head = { u8, file, name: spec.name, kind: spec.kind, size, rows, chunks, dir, form: spec.form, keys: 0, keyText: 0, order: 0, retired: 0 };
+  let at = binDirectory(head, n, end);
+  if (spec.kind >= 2) at = binKeyColumn(head, at, end, spec);
+  if (at !== end) canonBinFail(file, at, "{file}: byte {offset}: the head holds bytes after its last section; rebuild or re-fetch the file");
+  return head;
+}
+
+/** Step 7: L from 1 to 486 within the head (schemaLength), the identifier's form (schemaForm), then the reader's identifier (schema). */
+function binSchema(u8: Uint8Array, file: string, schema: string, len: number, end: number): void {
+  if (len < 1 || len > binMaxSchema || 26 + len > end) canonBinFail(file, 24, "{file}: byte 24: a schema identifier of {length} bytes does not fit; rebuild or re-fetch the file", String(len));
+  const got = String.fromCharCode.apply(null, u8.subarray(26, 26 + len) as unknown as number[]);
+  if (got === schema) return;
+  if (!/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+@[0-9a-f]{8}$/.test(got)) canonBinFail(file, 26, "{file}: byte 26: the schema identifier is malformed; rebuild or re-fetch the file");
+  canonBinFail(file, -1, "{file}: built from schema {got}, this binary expects {want}. Rebuild the data or deploy the matching binary", got, schema);
+}
+
+/** The directory (step 12): each end greater than the previous, a multiple of 8 and at most 2^30, since the bytes given may be a prefix (chunkEnd); the last end below them is trailing. */
+function binDirectory(h: BinHead, n: number, end: number): number {
+  binFit(h.file, h.dir, 8 * h.chunks, end, "directory");
+  let prev = h.size;
+  for (let i = 0; i < h.chunks; i++) {
+    const e = binU32At(h.u8, h.dir + 8 * i);
+    if (e <= prev || e % 8 !== 0 || e > binMaxFile) canonBinFail(h.file, h.dir + 8 * i, "{file}: byte {offset}: the end of chunk {chunk} does not increase, is not a multiple of 8, or is past the file; rebuild or re-fetch the file", String(i));
+    prev = e;
+  }
+  if (prev < n) canonBinFail(h.file, prev, "{file}: byte {offset}: bytes follow the last chunk; rebuild or re-fetch the file");
+  return h.dir + 8 * h.chunks;
+}
+
+/** The key column, the order and, for a table, the retired bits (BINARY.md §5.5, §5.6, §6.1 step 12); where they end. */
+function binKeyColumn(h: { -readonly [P in keyof BinHead]: BinHead[P] }, at: number, end: number, spec: BinSpec): number {
+  h.keys = at;
+  at = spec.form === 0 ? binStringKeys(h, at, end) : spec.form === 1 ? binIntKeys(h, at, end, spec) : binOrdKeys(h, at, end, spec.hi);
+  h.order = at;
+  at = binOrder(h, at, end);
+  if (spec.kind === 3 && spec.coded !== undefined && h.rows !== Object.keys(spec.coded.codes).length) binNoRow(h, spec.coded.codes);
+  if (spec.kind !== 3) return at;
+  h.retired = at;
+  const n = (h.rows + 7) >> 3;
+  binFit(h.file, at, n + ((8 - (n % 8)) % 8), end, "retired bit set");
+  if ((h.rows & 7) !== 0 && h.u8[at + n - 1] >> (h.rows & 7) !== 0) canonBinFail(h.file, at, "{file}: byte {offset}: a bit past the end of a bit set is set; rebuild or re-fetch the file");
+  return binPad(h.u8, 0, h.file, at + n);
+}
+
+/** String keys, key by key: every end read up to the first bad one f (keyEnd); the bytes of the keys before f checked by one decode and a check at each key's first byte, then, when that fails, key by key (keyText). */
+function binStringKeys(h: { -readonly [P in keyof BinHead]: BinHead[P] }, at: number, end: number): number {
+  const u8 = h.u8;
+  const rows = h.rows;
+  binFit(h.file, at, 4 * rows, end, "key column");
+  const base = at + 4 * rows;
+  const size = 4 * rows + (rows > 0 ? binU32At(u8, base - 4) : 0);
+  binFit(h.file, at, size + ((8 - (size % 8)) % 8), end, "key column");
+  h.keyText = base;
+  let f = 0;
+  let prev = 0;
+  for (; f < rows; f++) {
+    const e = binU32At(u8, at + 4 * f);
+    if (e < prev || base + e > end) break;
+    prev = e;
+  }
+  binUtf8Keys(h, f);
+  if (f < rows) canonBinFail(h.file, at + 4 * f, "{file}: byte {offset}: the end of key {row} decreases or is past the head; rebuild or re-fetch the file", String(f));
+  return binPad(u8, 0, h.file, base + prev);
+}
+
+/** Keys 0 to f - 1 are UTF-8, else keyText at the first that is not: their bytes decoded at once, with a check at each key's first byte, then, when that fails, key by key. */
+function binUtf8Keys(h: BinHead, f: number): void {
+  let ok = true;
+  for (let i = 1; i < f && ok; i++) {
+    const s = h.keyText + binKeyEnd(h, i - 1);
+    ok = s === h.keyText + binKeyEnd(h, i) || (h.u8[s] & 0xc0) !== 0x80;
+  }
+  try {
+    if (ok) binText().decode(h.u8.subarray(h.keyText, h.keyText + binKeyEnd(h, f - 1)));
+    if (ok) return;
+  } catch {
+    ok = false;
+  }
+  for (let i = 0; i < f; i++) {
+    const s = h.keyText + binKeyEnd(h, i - 1);
+    try {
+      binText().decode(h.u8.subarray(s, h.keyText + binKeyEnd(h, i)));
+    } catch {
+      canonBinFail(h.file, s, "{file}: byte {offset}: key {row} is not UTF-8; rebuild or re-fetch the file", String(i));
+    }
+  }
+}
+
+/** Integer keys or codes: within their type (keyRange), within ±(2^53 - 1) where they are numbers (tsUnsafe, site the value), then a coded table's held by a member (keyCode), key by key (BINARY.md §6.1, §6.4). */
+function binIntKeys(h: BinHead, at: number, end: number, spec: BinSpec): number {
+  binFit(h.file, at, 8 * h.rows, end, "key column");
+  for (let i = 0; i < h.rows; i++) {
+    const off = at + 8 * i;
+    const x = binI64At(h.u8, off);
+    if (x < spec.lo || x > spec.hi) canonBinFail(h.file, off, "{file}: byte {offset}: key {row} is outside its key type; rebuild or re-fetch the file", String(i));
+    if (spec.unsafe !== "" && !Number.isSafeInteger(x)) canonBinFail(h.file, off, spec.unsafe, spec.name);
+    const code = spec.big ? binI64Big(h.u8, off) : x;
+    if (spec.coded !== undefined && spec.coded.fromCode(code) === null) canonBinFail(h.file, off, "{file}: byte {offset}: key {row}: unknown value {code}; rebuild the data or regenerate the reader", String(i), String(code));
+  }
+  return at + 8 * h.rows;
+}
+
+/** Enum keys: ordinals below the member count (keyRange), then the padding. */
+function binOrdKeys(h: BinHead, at: number, end: number, members: number): number {
+  binFit(h.file, at, 4 * h.rows + ((8 - ((4 * h.rows) % 8)) % 8), end, "key column");
+  for (let i = 0; i < h.rows; i++) if (binU32At(h.u8, at + 4 * i) >= members) canonBinFail(h.file, at + 4 * i, "{file}: byte {offset}: key {row} is outside its key type; rebuild or re-fetch the file", String(i));
+  return binPad(h.u8, 0, h.file, at + 4 * h.rows);
+}
+
+/** The order (BINARY.md §5.5): each entry below R and not seen before (order), its key other than the previous entry's (keyTwice), then greater (keySort); then the padding. */
+function binOrder(h: BinHead, at: number, end: number): number {
+  binFit(h.file, at, 4 * h.rows + ((8 - ((4 * h.rows) % 8)) % 8), end, "order");
+  const seen = new Uint8Array(h.rows);
+  for (let i = 0; i < h.rows; i++) {
+    const off = at + 4 * i;
+    const r = binU32At(h.u8, off);
+    if (r >= h.rows || seen[r] !== 0) canonBinFail(h.file, off, "{file}: byte {offset}: the order is not a permutation of the rows; rebuild or re-fetch the file");
+    seen[r] = 1;
+    const a = i > 0 ? binU32At(h.u8, off - 4) : r;
+    const d = i > 0 ? binKeyCmp(h, a, r) : -1;
+    if (d === 0) canonBinFail(h.file, off, "{file}: byte {offset}: rows {a} and {b} have one key; rebuild or re-fetch the file", String(a), String(r));
+    if (d > 0) canonBinFail(h.file, off, "{file}: byte {offset}: the keys do not increase along the order; rebuild or re-fetch the file");
+  }
+  return binPad(h.u8, 0, h.file, at + 4 * h.rows);
+}
+
+/** noRow naming the first member of a coded table's id set, in code order, that has no row (BINARY.md §6.1). */
+function binNoRow(h: BinHead, codes: Readonly<Record<string, number | bigint>>): void {
+  const members = Object.keys(codes).sort((a, b) => (BigInt(codes[a]) < BigInt(codes[b]) ? -1 : 1));
+  let j = 0;
+  for (const m of members) {
+    if (j < h.rows && binI64Big(h.u8, h.keys + 8 * binU32At(h.u8, h.order + 4 * j)) === BigInt(codes[m])) j++;
+    else canonBinFail(h.file, -1, "{file}: no row for {key}; rebuild the data or regenerate the reader", m);
+  }
+}
+
+/** The end of String key i's bytes, from the first key byte; 0 before the first key. */
+function binKeyEnd(h: BinHead, i: number): number {
+  return i < 0 ? 0 : binU32At(h.u8, h.keys + 4 * i);
+}
+
+/** Compares the keys of rows a and b: Strings by bytes, a prefix first; integers and codes by value; ordinals by value. */
+function binKeyCmp(h: BinHead, a: number, b: number): number {
+  const u8 = h.u8;
+  if (h.form === 1) {
+    const d = (binU32At(u8, h.keys + 8 * a + 4) | 0) - (binU32At(u8, h.keys + 8 * b + 4) | 0);
+    return d !== 0 ? d : binU32At(u8, h.keys + 8 * a) - binU32At(u8, h.keys + 8 * b);
+  }
+  if (h.form === 2) return binU32At(u8, h.keys + 4 * a) - binU32At(u8, h.keys + 4 * b);
+  const sa = h.keyText + binKeyEnd(h, a - 1);
+  const sb = h.keyText + binKeyEnd(h, b - 1);
+  const la = h.keyText + binKeyEnd(h, a) - sa;
+  const lb = h.keyText + binKeyEnd(h, b) - sb;
+  for (let i = 0; i < la && i < lb; i++) if (u8[sa + i] !== u8[sb + i]) return u8[sa + i] - u8[sb + i];
+  return la - lb;
+}
+
+/** The one value of a record file, its whole file given (wholeFile after the head, BINARY.md §6.4): its chunk checked and read at open. */
+function binValue<T>(bytes: ArrayBuffer | Uint8Array, file: string, schema: string, name: string, read: (c: BinCursor) => T): T {
+  const h = binHead(bytes, file, schema, { kind: 0, form: 0, lo: 0, hi: 0, big: false, unsafe: "", name });
+  const end = binU32At(h.u8, h.dir);
+  if (end > h.u8.length) canonBinFail(file, -1, "{file}: open reads a value from its whole file, {size} bytes, and was given {got}: give it the whole file", String(end), String(h.u8.length));
+  return new BinTable<never, T>(h, (c) => read(c), () => -1).at(0);
+}
+
+/** A table or keyed list over a checked head (CODEGEN.md §8.3): read builds row i from the cursor holding it alone; search finds a key's row; same, when given, judges a row's key field (keyField) or, coded, its code field (codeField) against its key. A chunk is checked whole and its rows built at its first use, then kept. */
+class BinTable<K, T> implements CanonData<K, T> {
+  readonly length: number;
+  readonly chunks: number;
+  private readonly h: BinHead;
+  private readonly read: (c: BinCursor, i: number) => T;
+  private readonly search: (key: K) => number;
+  private readonly same: ((row: T, i: number) => boolean) | undefined;
+  private readonly coded: boolean;
+  private readonly held: Array<Uint8Array | undefined> = [];
+  private readonly built: Array<ReadonlyArray<T> | undefined> = [];
+  private readonly every: Array<ReadonlyArray<T>> = [];
+  constructor(h: BinHead, read: (c: BinCursor, i: number) => T, search: (key: K) => number, same?: (row: T, i: number) => boolean, coded = false) {
+    this.h = h;
+    this.read = read;
+    this.search = search;
+    this.same = same;
+    this.coded = coded;
+    this.length = h.kind === 0 ? 1 : h.rows;
+    this.chunks = h.chunks;
+    for (let k = 0; k < h.chunks; k++) {
+      const r = this.rangeOf(k);
+      this.held.push(r.end <= h.u8.length ? h.u8.subarray(r.start, r.end) : undefined);
+    }
+  }
+  get all(): ReadonlyArray<T> {
+    if (this.every.length === 0) {
+      const out: T[] = [];
+      for (let k = 0; k < this.chunks; k++) for (const row of this.chunk(k)) out.push(row);
+      this.every.push(Object.freeze(out));
+    }
+    return this.every[0];
+  }
+  at(i: number): T {
+    return this.chunk(this.chunkOf(i))[i % binChunkRows];
+  }
+  find(key: K): T | null {
+    const i = this.indexOf(key);
+    return i < 0 ? null : this.at(i);
+  }
+  indexOf(key: K): number {
+    return this.search(key);
+  }
+  chunkOf(i: number): number {
+    if (!Number.isInteger(i) || i < 0 || i >= this.length) throw new RangeError(this.h.file + ": no row " + i + " in " + this.length);
+    return Math.floor(i / binChunkRows);
+  }
+  rangeOf(chunk: number): CanonRange {
+    if (!Number.isInteger(chunk) || chunk < 0 || chunk >= this.chunks) throw new RangeError(this.h.file + ": no chunk " + chunk + " in " + this.chunks);
+    const start = chunk === 0 ? this.h.size : binU32At(this.h.u8, this.h.dir + 8 * chunk - 8);
+    return Object.freeze({ start, end: binU32At(this.h.u8, this.h.dir + 8 * chunk) });
+  }
+  attached(chunk: number): boolean {
+    this.rangeOf(chunk);
+    return this.built[chunk] !== undefined || this.held[chunk] !== undefined;
+  }
+  attach(chunk: number, bytes: ArrayBuffer | Uint8Array): void {
+    const r = this.rangeOf(chunk);
+    if (this.built[chunk] !== undefined) return;
+    const u8 = binBytes(bytes);
+    if (u8.length !== r.end - r.start) canonBinFail(this.h.file, -1, "{file}: chunk {chunk} is {size} bytes, and attach was given {got}: give it exactly rangeOf({chunk}) of the file, uncompressed", String(chunk), String(r.end - r.start), String(u8.length));
+    this.build(chunk, u8);
+  }
+  load(fetchRange: CanonFetchRange, keys?: Iterable<K>): Promise<void> {
+    const want: boolean[] = [];
+    for (let k = 0; k < this.chunks; k++) want.push(keys === undefined);
+    for (const key of keys ?? []) {
+      const i = this.indexOf(key);
+      if (i >= 0) want[this.chunkOf(i)] = true;
+    }
+    const ks: number[] = [];
+    for (let k = 0; k < this.chunks; k++) if (want[k] && !this.attached(k)) ks.push(k);
+    return Promise.all(ks.map((k) => fetchRange(this.rangeOf(k).start, this.rangeOf(k).end, k))).then((got) => ks.forEach((k, j) => this.attach(k, got[j])));
+  }
+  private chunk(k: number): ReadonlyArray<T> {
+    const done = this.built[k];
+    if (done !== undefined) return done;
+    const u8 = this.held[k];
+    const r = this.rangeOf(k);
+    if (u8 === undefined) return canonBinFail(this.h.file, -1, "{file}: chunk {chunk} (bytes {start} to {end}) is not attached: fetch those bytes and attach({chunk}, bytes) them, or await load(fetchRange) first", String(k), String(r.start), String(r.end));
+    return this.build(k, u8);
+  }
+  private build(k: number, u8: Uint8Array): ReadonlyArray<T> {
+    const r = this.rangeOf(k);
+    const file = this.h.file;
+    if (binCrc(u8, 0, u8.length) !== binU32At(this.h.u8, this.h.dir + 8 * k + 4)) canonBinFail(file, r.start, "{file}: byte {offset}: the checksum of chunk {chunk} does not match; rebuild or re-fetch the file", String(k));
+    const first = k * binChunkRows;
+    const m = Math.min(binChunkRows, this.length - first);
+    if (u8.length < 4 * m) canonBinFail(file, r.start, "{file}: byte {offset}: the end of row {row} decreases or is past its chunk; rebuild or re-fetch the file", String(first));
+    let prev = 0;
+    for (let j = 0; j < m; j++) {
+      const x = binU32At(u8, 4 * j);
+      if (x < prev || 4 * m + x > u8.length) canonBinFail(file, r.start + 4 * j, "{file}: byte {offset}: the end of row {row} decreases or is past its chunk; rebuild or re-fetch the file", String(first + j));
+      prev = x;
+    }
+    const last = 4 * m + prev;
+    if (last + ((8 - (last % 8)) % 8) !== u8.length) canonBinFail(file, r.start + last + ((8 - (last % 8)) % 8), "{file}: byte {offset}: chunk {chunk} holds bytes after its padding; rebuild or re-fetch the file", String(k));
+    binPad(u8, r.start, file, last);
+    const rows: T[] = [];
+    const c = new BinCursor(u8, r.start, this.h);
+    for (let j = 0, from = 4 * m; j < m; from = c.end, j++) rows.push(this.row(c, first + j, from, 4 * m + binU32At(u8, 4 * j)));
+    this.built[k] = Object.freeze(rows);
+    return this.built[k] as ReadonlyArray<T>;
+  }
+  private row(c: BinCursor, i: number, from: number, to: number): T {
+    c.p = from;
+    c.end = to;
+    c.lv = 1;
+    const row = this.read(c, i);
+    if (c.p !== to) canonBinFail(c.file, c.base + c.p, "{file}: byte {offset}: row {row} holds bytes after its value; rebuild or re-fetch the file", String(i));
+    if (this.same !== undefined && !this.same(row, i)) canonBinFail(c.file, c.base + from, this.coded ? "{file}: byte {offset}: the code field of row {row} differs from its code in the head; rebuild or re-fetch the file" : "{file}: byte {offset}: the key field of row {row} differs from its key in the head; rebuild or re-fetch the file", String(i));
+    return row;
+  }
 }
 === features/b/b.ts ===
 // GENERATED by canon from b/. DO NOT EDIT.

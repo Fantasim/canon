@@ -38,7 +38,8 @@ type gen struct {
 	unionNames   map[string]string // a literal union's allowed-strings constant, by the union's text
 	unionConsts  []string          // their declarations, in the order they were needed
 	temps        int
-	decoderStart int // where the decoders begin among the items
+	decoderStart int  // where the decoders begin among the items
+	binDeepFile  bool // a value of a data-mode file can nest past 512 levels: its binary readers count levels (BINARY.md §7)
 
 	ownIDItems    map[string]int  // the item of each own id type or enum, by name
 	ownIDDone     map[string]bool // own ids or enums whose private index is written
@@ -169,9 +170,12 @@ func (g *gen) source() string {
 		section()
 	}
 	g.branchTables()
-	helperUnits, decoderUnits := g.neededUnits()
+	helperUnits, decoderUnits, binaryUnits := g.neededUnits()
 	if len(decoderUnits) > 0 {
 		g.items = slices.Insert(g.items, g.decoderStart, joinUnits(decoderUnits))
+	}
+	if len(binaryUnits) > 0 {
+		g.items = append(g.items, joinUnits(binaryUnits))
 	}
 	if len(g.foreignIDs) > 0 {
 		g.items = slices.Insert(g.items, 0, strings.Join(g.foreignIDs, newline))

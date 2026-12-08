@@ -397,14 +397,4 @@ function canonLive<K extends string>(members: ReadonlyArray<K>, retired: Readonl
   const gone = new Set(retired);
   return Object.freeze(members.filter((m) => !gone.has(m)));
 }
-
-/** Checks the "$schema" of a data file against the fingerprint compiled in. */
-function canonEnvelope(json: unknown, schema: string, name: string): Record<string, unknown> {
-  const doc = json as Record<string, unknown> | null;
-  const got = doc !== null && typeof doc === "object" && typeof doc["$schema"] === "string" ? doc["$schema"] : "<none>";
-  if (got !== schema) {
-    throw new Error(name + ": built from schema " + got + ", this binary expects " + schema + ". Rebuild the data or deploy the matching binary");
-  }
-  return doc as Record<string, unknown>;
-}
 // ---------------------------------------------------------------------------

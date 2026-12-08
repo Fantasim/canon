@@ -44,3 +44,25 @@ var reservedWords = ir.TSReservedWords()
 
 // need is how a field's key is read: as is, as a required one (absent is `missing`, null is `null`), or as one a default stands in for when absent (null is `null`) (WIRE.md §5.4, §5.5; CODEGEN.md §5.13).
 type need int
+
+// binKinds read a value of each kind written as its own bytes (BINARY.md §4; DECISIONS 26): nil has no binary form in a data-mode file.
+var binKinds [types.Error + 1]func(*gen, ir.TypeRef, binSite) binCode
+
+func init() {
+	binKinds = [types.Error + 1]func(*gen, ir.TypeRef, binSite) binCode{
+		types.Bool: binBool, types.Int: binInteger, types.Float: binFloat, types.String: binString,
+		types.Duration: binDuration, types.Enum: binEnum, types.Record: binClassValue, types.Variant: binClassValue,
+		types.Case: binCase, types.Optional: binOptional, types.List: binList, types.Map: binMapValue,
+		types.DepMap: binMapValue, types.Table: binNestedTable, types.Ref: binRef, types.LitUnion: binUnion,
+		types.TypeApp: binDependent,
+	}
+}
+
+// binScalarReads are the reads of the kinds written as one item, their refinement aside: a Bool outside a bit set, a String, a Duration (BINARY.md §4.1).
+var binScalarReads = [types.Error + 1]string{types.Bool: "binByte01($c)", types.String: "binStr($c)", types.Duration: "binDur($c)"}
+
+// binElemReads are the reads of n list elements whose kind writes them as bits: a bit set of Bools, judged by its record at the set's first byte when it holds one and an argument of its type reads none, and a presence bit set then each present value (BINARY.md §4.7, §6.3); any other is binEachFormat.
+var binElemReads = map[types.Kind]string{types.Bool: "binBools($c, %s, %s)", types.Optional: "binOpts($c, %s, %s)"}
+
+// binaryAPI are the exported binary units a data-mode file with a table or keyed list holds for its callers (CODEGEN.md §8.3).
+var binaryAPI = []string{canonDataName, canonHeadSizeName, canonFetchHeadName}

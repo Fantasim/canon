@@ -1,0 +1,6 @@
+  for (let $k = $mark; $k < $c.deps.length; $k += 3) {
+    const $at = $c.deps[$k + 1];
+%[1]s    switch ($c.deps[$k]) {
+%[2]s    }
+  }
+  $c.deps.length = $mark;

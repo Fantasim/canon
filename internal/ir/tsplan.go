@@ -325,7 +325,7 @@ func (pl *tsNamePlan) declareTableID(mod *nameScope, v *Value) {
 	}
 }
 
-// declareValue declares an emitted value: its accessor, or in data mode its schema, its decode and parse functions, its open<V> reader and its <v>AllocPerByte bound, all on the effective name (CODEGEN.md §3.3, §5.9, §8.1).
+// declareValue declares an emitted value: its accessor, or in data mode its schema, its open<V> reader and its <v>AllocPerByte bound, all on the effective name (CODEGEN.md §3.3, §5.9, §8.1, §8.3): data mode writes no JSON decoder (D-TSBINREAD).
 func (pl *tsNamePlan) declareValue(mod *nameScope, v *Value) {
 	org, eff := pl.origin(v.Name), TSEffective(v.TS, v.Name)
 	if pl.e.Mode != ModeData {
@@ -333,8 +333,6 @@ func (pl *tsNamePlan) declareValue(mod *nameScope, v *Value) {
 		return
 	}
 	pl.declare(mod, eff+tsSchemaSuffix, org, v)
-	pl.declare(mod, tsDecodePrefix+UpperCamel(eff), org, v)
-	pl.declare(mod, tsParsePrefix+UpperCamel(eff), org, v)
 	pl.declare(mod, tsOpenPrefix+UpperCamel(eff), org, v)
 	pl.declare(mod, eff+tsAllocSuffix, org, v)
 }

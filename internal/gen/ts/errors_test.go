@@ -37,11 +37,11 @@ func TestCollisionsAreE8005(t *testing.T) {
 	}
 }
 
-// The helper units the module writes are the names stage E reserves (ir.TSHelperNames): CODEGEN.md §8.2's block, CanonRow included (DECISIONS 323), and the decoders'.
+// The helper units the module writes are the names stage E reserves (ir.TSHelperNames): CODEGEN.md §8.2's block, CanonRow included (DECISIONS 323), the decoders', and the binary readers' of §8.3 (ADR-0028 §8, adjudication R3).
 func TestHelperNamesAreStageEs(t *testing.T) {
 	decl := regexp.MustCompile(multiline + tsgen.DeclPattern)
 	var got []string
-	for _, f := range []string{helperFile, "runtime/decode.ts.txt"} {
+	for _, f := range append([]string{helperFile, "runtime/decode.ts.txt"}, binRuntimeFiles...) {
 		data, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)

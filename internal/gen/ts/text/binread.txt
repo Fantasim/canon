@@ -1,0 +1,6 @@
+export function %[1]s(bytes: ArrayBuffer | Uint8Array): %[2]s {
+  const $h = binHead(bytes, %[3]s, %[4]s, %[5]s);
+%[6]s  const $t = new BinTable<%[7]s, %[8]s>($h, %[9]s, %[10]s%[11]s);
+  const $r = binFinders($t, %[12]s);
+  return $r;
+}

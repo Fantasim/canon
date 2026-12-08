@@ -1,4 +1,0 @@
-export function %[1]s(json: unknown): %[2]s {
-  const $doc = canonEnvelope(json, %[3]s, %[4]s);
-  return %[5]s;
-}

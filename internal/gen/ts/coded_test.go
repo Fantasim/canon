@@ -28,7 +28,7 @@ const (
 	fromCodeName  = "FromCode"
 	keysOf        = "Object.keys("
 	badgesDecl    = "\nexport const badges: "
-	badgesDecoder = "\nexport function decodeBadges("
+	badgesDecoder = "\nexport function openBadges("
 )
 
 var (
@@ -146,9 +146,9 @@ var codedProbes = []codedProbe{
 	{"coded_baked", "BadgeIdMembers", "export const bad = BadgeIdMembers.indexOf(\"nope\");\n", notAssignArg},
 	{"coded_baked", "hugeIdFromCode", "export const bad = hugeIdFromCode(1);\n", notAssignArg},
 	{"coded_baked", "badgeIdFromCode", "export const bad = badgeIdFromCode(4n);\n", notAssignArg},
-	{"coded_data", "parseBadges", "export const ok = parseBadges(\"\").find(\"gold\");\n", ""},
-	{"coded_data", "parseBadges", "export const bad = parseBadges(\"\").find(5);\n", notAssignArg},
-	{"coded_data", "parseBadges", "export const bad = parseBadges(\"\").find(\"nope\");\n", notAssignArg},
+	{"coded_data", "openBadges", "export const ok = openBadges(new Uint8Array(0)).find(\"gold\");\n", ""},
+	{"coded_data", "openBadges", "export const bad = openBadges(new Uint8Array(0)).find(5);\n", notAssignArg},
+	{"coded_data", "openBadges", "export const bad = openBadges(new Uint8Array(0)).find(\"nope\");\n", notAssignArg},
 	{"coded_types", "BadgeIdMembers", "export const bad = BadgeIdMembers.indexOf(\"nope\");\n", notAssignArg},
 	{"coded_types", "badgeIdFromCode", "export const ok: \"gold\" | \"bronze\" | \"silver\" | null = badgeIdFromCode(6);\n", ""},
 }
