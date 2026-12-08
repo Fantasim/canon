@@ -273,7 +273,7 @@ function binF64(c: BinCursor): number {
   return binFinite(c, c.dv.getFloat64(p, true));
 }
 
-/** An IEEE binary32, as binF64. */
+/** An IEEE binary32 read by DataView, little-endian; NaN, an infinity or -0 is float (BINARY.md §4.1, §6.6). */
 function binF32(c: BinCursor): number {
   const p = binFloatAt(c, 4);
   return binFinite(c, c.dv.getFloat32(p, true));

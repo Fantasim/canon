@@ -93,3 +93,33 @@ func smiRange(t ir.TypeRef) bool {
 	}
 	return lo >= -tsSmiMax-1 && hi <= tsSmiMax
 }
+
+// fieldSize is a field's value's own allocation, its slot excluded, and the fewest bits it is written in: an @json(bits) list's (mask), any other its type's size.
+func (m *binModel) fieldSize(f *ir.Field) (mem, bits int) {
+	if f.Enc == types.EncBits {
+		return mask(f.Type)
+	}
+	return m.size(f.Type)
+}
+
+// mask is an @json(bits) list (BINARY.md §4.2): the array of the members its mask holds, up to bitsPerByte - 1 of them (a varint byte's value bits) in its first byte (CODEGEN.md §8.3).
+func mask(t ir.TypeRef) (mem, bits int) {
+	members := 0
+	var e *ir.Enum
+	if t.Elem != nil {
+		e, _ = t.Elem.Named.(*ir.Enum)
+	}
+	for i := 0; e != nil && i < len(e.Members); i++ {
+		if e.Members[i].Code > 0 {
+			members++
+		}
+	}
+	return tsArrayBytes + min(members, bitsPerByte-1)*tsSlotBytes, bitsPerByte
+}
+
+// masks weighs an @json(bits) list's further members: bitsPerByte - 1 slots in each further byte of its mask.
+func (m *binModel) masks(f *ir.Field) {
+	if f.Enc == types.EncBits {
+		m.element((bitsPerByte-1)*tsSlotBytes-tsSlotBytes, bitsPerByte)
+	}
+}

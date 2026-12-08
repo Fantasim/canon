@@ -154,8 +154,10 @@ func (m *binModel) members(fields []*ir.Field, fns []*ir.ExportFn) {
 		}
 		restore := m.at(f.BigInt)
 		if f.Optional {
-			m.present(f.Type)
+			mem, bits := m.fieldSize(f)
+			m.element(mem, 1+bits)
 		}
+		m.masks(f)
 		m.visit(f.Type)
 		restore()
 	}
@@ -196,7 +198,7 @@ func (m *binModel) body(named any, extra int) (mem, bits int) {
 		props++
 		if !f.Optional && f.Type.Kind != types.Bool {
 			restore := m.at(f.BigInt)
-			fm, fb := m.size(f.Type)
+			fm, fb := m.fieldSize(f)
 			restore()
 			mem, bits = mem+fm, bits+fb
 		}

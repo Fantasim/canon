@@ -127,12 +127,21 @@ record W { w: Int @ts(bigint) }
 /// The bigint.
 let bigs: W = { w: 1 }
 
+/// Seven flags, one bit each.
+enum Flag @codes(UInt8) { a = 1, b = 2, c = 4, d = 8, e = 16, f = 32, g = 64 }
+
+/// A bits list.
+record BL { fs: [Flag] where it.isUnique() = [] @json(bits) }
+
+/// The bits list.
+let masks: BL = { fs: [] }
+
 emit ts { out: "@features/a/a.ts", mode: data }
 emit json { out: "@features/a/data/" }
 emit bin { out: "@features/a/data/" }
 `
 
-// D-BINRESOURCE, adjudication C1 (BINARY.md §7, CODEGEN.md §8.3, ADR-0028 §8 D4): <v>AllocPerByte is S, the most bytes the heap model charges an element per byte the format writes it in, a bit an eighth, each value derived by hand from the model's V8 bounds (bin_heap_test.go: a slot 8; a literal of k properties 64 + 8k up to 127; a fromEntries object 64 + 16k; an array 56 plus a slot each; a CanonMap 192 plus 56 per entry; a HeapNumber 16, a BigInt 24, a String 24 plus 2 per UTF-8 byte), never from the generator's formula.
+// D-BINRESOURCE, adjudication C1 (BINARY.md §7, CODEGEN.md §8.3, ADR-0028 §8 D4): <v>AllocPerByte is S, the most bytes the heap model charges an element per byte the format writes it in, a bit an eighth, each value derived by hand from the model's V8 bounds (bin_heap_test.go: a slot 8; a literal of k properties 64 + 8k up to 127; a fromEntries object 64 + 16k; an array 56 plus a slot each; a CanonMap 192 plus 56 per entry; a HeapNumber 16, a BigInt 24, a String 24 plus 2 per UTF-8 byte; a bits list up to 7 members in its mask's first byte), never from the generator's formula.
 func TestTSAllocPerByte(t *testing.T) {
 	want := map[string]int{
 		// a row of 16 optional fields: its slot 8 and a literal of 18 properties 64 + 18 × 8 = 208, 216 B in its 2-byte bit area.
@@ -159,6 +168,8 @@ func TestTSAllocPerByte(t *testing.T) {
 		"txt": 104,
 		// W { w: Int @ts(bigint) }: its slot 8, a literal of 1 property 72 and a BigInt 24, 104 B in its one varint byte.
 		"bigs": 104,
+		// BL { fs: [Flag] @json(bits) } of seven coded members: its slot 8, a literal of 1 property 72 and an array of all seven members 56 + 7 × 8, 192 B in the mask's one byte (seven members fit its 7 bits).
+		"masks": 192,
 	}
 	src := string(buildWorld(t, []txtar.File{{Name: "a/a.canon", Data: []byte(allocSource)}}).generate(t)[0].Content)
 	for name, s := range want { //canon:unordered each value checked alone

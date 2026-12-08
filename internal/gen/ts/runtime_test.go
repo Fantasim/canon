@@ -4,10 +4,12 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
+	tsgen "github.com/fantasim/canonlang/internal/gen/ts"
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
 )
@@ -69,5 +71,21 @@ func writeFile(t *testing.T, path string, content []byte) {
 	}
 	if err := os.WriteFile(path, content, filePerm); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// CODEGEN.md §8.2, §8.3: a file holds the runtime units it uses and no other (tsc's noUnusedLocals refuses an unused one), and closure keeps every unit a kept unit's text names, its comments included; so no unit's comment names a unit its code does not use, but an exported one, which tsc never calls unused (the §8.3 API's own comments name each other).
+func TestRuntimeCommentsNameNoUnit(t *testing.T) {
+	units := tsgen.RuntimeUnits()
+	comment := regexp.MustCompile(`(?s)/\*.*?\*/|//[^\n]*`)
+	exported := regexp.MustCompile(`(?m)^export `)
+	for name, text := range units { //canon:unordered each unit checked alone
+		code := comment.ReplaceAllString(text, "")
+		notes := strings.Join(comment.FindAllString(text, -1), "\n")
+		for other, body := range units { //canon:unordered each name checked alone
+			if other != name && !exported.MatchString(body) && tsgen.Mentions(notes, other) && !tsgen.Mentions(code, other) {
+				t.Errorf("%s's comment names %s, which its code does not use", name, other)
+			}
+		}
 	}
 }
