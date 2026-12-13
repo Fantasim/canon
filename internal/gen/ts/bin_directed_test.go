@@ -41,7 +41,7 @@ var binDirecteds = []binDirected{
 	{"data", "a", "skills", "skills[0].kind", "case", 0, []byte{9}},
 }
 
-// binSelfCodeds are BINARY.md §6.3's "A ref" for a ref into the file's own value whose chain ends at a coded table, one per position: a code a member holds and no row keys is `noEntry` in a plain ref, an optional, a list's element, an optional one, a map's key and value, a literal union's base, a dependent arm, a case field, a lookup cell, a chain of three steps, another package's coded table, a signed code, and a code past 2^53 - 1 of a bigint or at it of a number; before it, at the same byte, `intRange`, `tsUnsafe`, then `unknownValue`. others' ref into peers names a key peers lacks and others has no head for: accepted, variant "".
+// binSelfCodeds are BINARY.md §6.3's "A ref" for a ref into the file's own value whose chain ends at a coded table. The first fifteen prove the lookup, one per position: a code a member holds and no row keys is `noEntry` in a plain ref, an optional, a list's element, an optional one, a map's key and value, a literal union's base, a dependent arm, a case field, a lookup cell, a chain of three steps, another package's coded table, a signed code, a number code next to 2^53 - 1 and a bigint one past it. The last five, which a reader without the lookup passes too, pin its order and reach: `intRange`, `unknownValue` (of a number, of a bigint) and `tsUnsafe` come before it at the same byte, and others' ref into peers names a key others has no row for: accepted, variant "".
 var binSelfCodeds = []binDirected{
 	selfCoded("peers", "peers[0].plain", "noEntry", 0xc9, 1),
 	selfCoded("peers", "peers[0].maybe", "noEntry", 0xc9, 1),
@@ -70,6 +70,25 @@ func selfCoded(value, label, variant string, code ...byte) binDirected {
 	return binDirected{"selfcoded_data", "a", value, label, variant, 0, code}
 }
 
+// binLetPaths are CODEGEN.md §5.8 and BINARY.md §6.3 for let-path refs in the file of the record value their path starts from, which has no key column: the file the build wrote (no byte changed) is accepted, and so is a key no row of the collection holds, coded, String, integer or enum; a code no member holds is `unknownValue` all the same; a keyed list keyed by such a ref looks its own keys up (`noEntry`).
+var binLetPaths = []binDirected{
+	{"letpath_self_data", "a", "h", "h.pick", "", 0, nil},
+	{"letpath_self_data", "a", "s", "s.item", "", 0, nil},
+	{"letpath_self_data", "a", "marks", "marks[0].next", "", 0, nil},
+	{"letpath_self_data", "a", "h", "h.pick", "", 0, []byte{0xca, 1}},
+	{"letpath_self_data", "a", "h", "h.maybe", "", 0, []byte{0xca, 1}},
+	{"letpath_self_data", "a", "h", "h.picks[1]", "", 0, []byte{0xca, 1}},
+	{"letpath_self_data", "a", "h", "h.deep", "", 0, []byte{0xca, 1}},
+	{"letpath_self_data", "a", "s", "s.item", "", 1, []byte{binBadByte}},
+	{"letpath_self_data", "a", "s", "s.items[0]", "", 1, []byte{binBadByte}},
+	{"letpath_self_data", "a", "s", "s.cell", "", 1, []byte{binBadByte}},
+	{"letpath_self_data", "a", "s", "s.sub", "", 1, []byte{binBadByte}},
+	{"letpath_self_data", "a", "s", "s.num", "", 0, []byte{2}},
+	{"letpath_self_data", "a", "s", "s.shade", "", 0, []byte{1}},
+	{"letpath_self_data", "a", "h", "h.pick", "unknownValue", 0, []byte{0xcb, 1}},
+	{"letpath_self_data", "a", "marks", "marks[0].next", "noEntry", 0, []byte{0xc9, 1}},
+}
+
 // binPinHeld fails unless binwire.Verdict, in TypeScript mode with r's held set, refuses r's file with variant, or accepts it for "".
 func binPinHeld(t *testing.T, name string, r binRead, variant string) {
 	t.Helper()
@@ -95,6 +114,9 @@ func binDataModule(p *ir.Package, dir string) string {
 
 // TestBinarySelfCoded is BINARY.md §6.3 (binvariants.test.js): each mutation of binSelfCodeds is refused, or accepted, with the text binwire.Verdict gives in TypeScript mode, the id's wire named (§6.5).
 func TestBinarySelfCoded(t *testing.T) { runDirected(t, binSelfCodeds) }
+
+// TestBinaryLetPath is CODEGEN.md §5.8 and BINARY.md §6.3 (binvariants.test.js): each file of binLetPaths is accepted, or refused, as binwire.Verdict does in TypeScript mode.
+func TestBinaryLetPath(t *testing.T) { runDirected(t, binLetPaths) }
 
 // TestBinaryDirected is BINARY.md §6.3 (binvariants.test.js): the file the build wrote with bytes written at one item, resealed, as binorder does, is refused with the variant binwire.Verdict gives it in TypeScript mode, its text equal: unknownValue for a ref in a field, a map key, a lookup cell and a let-path field, codeField, arm, bitsMask, case and bitSet at the retired bits.
 func TestBinaryDirected(t *testing.T) { runDirected(t, binDirecteds) }

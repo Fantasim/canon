@@ -42,9 +42,10 @@ func binRef(g *gen, t ir.TypeRef, s binSite) binCode {
 	return binCode{stmts: stmts, expr: v}
 }
 
-// selfRef reports a ref into a value a file this module opens can hold: one of this package it emits (BINARY.md §6.3).
+// selfRef reports a ref into a table or keyed list this module opens, the one value whose file has the key column its keys are looked up in (BINARY.md §6.3): one of this package it emits, named directly; a ref through a let path is a key only (CODEGEN.md §5.8), and the record value its path starts from has no key column.
 func (g *gen) selfRef(r *ir.RefTarget) bool {
-	return r != nil && r.Pkg == g.p.Name && slices.ContainsFunc(g.emitted, func(x *ir.Value) bool { return x.Name == r.Value })
+	return r != nil && len(r.Path) == 0 && r.Pkg == g.p.Name &&
+		slices.ContainsFunc(g.emitted, func(v *ir.Value) bool { return v.Name == r.Value && ir.IsContainer(v) })
 }
 
 // binInFile is noEntry for a ref t selfRef reports, checked when the head read is its value's: find is the key's row among the head's keys, wire the key's wire text (BINARY.md §6.3, §6.5).
