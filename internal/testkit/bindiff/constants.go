@@ -270,3 +270,11 @@ const (
 	okMark    = "OK"
 	errMark   = "ERR "
 )
+
+// The text of a refusal as one `ERR` line (R1): a backslash, a line feed and a carriage return written \\, \n and \r.
+const (
+	backslash = `\`
+	carriage  = "\r"
+	letterLF  = "n"
+	letterCR  = "r"
+)

@@ -2,7 +2,6 @@ package tsgen_test
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -29,7 +28,6 @@ const (
 	driverReported  = 3
 	driverCut       = 300
 	driverModuleSfx = "_data"
-	lineBreak       = "\n"
 )
 
 // driverSubject is a built driver: the data emit of a package it reads, the held set of its copy, and the good file of each value the emit selects (ADR-0028 §9.6).
@@ -50,13 +48,19 @@ type driverFile struct {
 	bytes []byte
 }
 
-// values are the values of s's package its emit selects and that have a good file, in package order.
-func (s *driverSubject) values() []*ir.Value {
+// values are the values of s's package its emit selects, in package order; one without a good file is a test that proves less than it says.
+func (s *driverSubject) values(t *testing.T) []*ir.Value {
+	t.Helper()
 	var out []*ir.Value
 	for _, v := range s.p.Values {
-		if _, ok := s.files[v.Name]; ok && (len(s.e.Values) == 0 || slices.Contains(s.e.Values, v.Name)) {
-			out = append(out, v)
+		plain := v.Type.Kind == types.List && v.Type.KeyedBy == nil
+		if plain || v.Type.Kind != types.Table && v.Type.Kind != types.List && v.Type.Kind != types.Record || len(s.e.Values) > 0 && !slices.Contains(s.e.Values, v.Name) {
+			continue
 		}
+		if _, ok := s.files[v.Name]; !ok {
+			t.Fatalf("%s: %s is selected by %s and has no good file", s.p.Name, v.Name, s.e.FileName)
+		}
+		out = append(out, v)
 	}
 	return out
 }
@@ -65,11 +69,11 @@ func (s *driverSubject) values() []*ir.Value {
 func (s *driverSubject) corpus(t *testing.T) []driverFile {
 	t.Helper()
 	var out []driverFile
-	for _, v := range s.values() {
+	for _, v := range s.values(t) {
 		file := s.files[v.Name]
 		out = append(out, driverFile{v.Name + ".good", v, file})
 		cases, err := bindiff.Hostile(file, s.p, v, nil)
-		if err != nil && !errors.Is(err, bindiff.ErrNotGood) {
+		if err != nil {
 			t.Fatalf("%s: %v", v.Name, err)
 		}
 		for _, c := range cases {
@@ -82,32 +86,24 @@ func (s *driverSubject) corpus(t *testing.T) []driverFile {
 	return out
 }
 
-// write writes each file under a temporary directory and returns the files the line protocol can carry, the driver's requests for them and the reference's verdicts in TypeScript mode, with the driver's held set (ADR-0028 §9.6 Decision 2); a refusal whose text holds a line break (a mutated key) is no `ERR` line (bindiff.Parse), so its file is left out.
-func (s *driverSubject) write(t *testing.T, files []driverFile) (kept []driverFile, reqs []bindiff.Request, want []bindiff.Result) {
+// write writes each file under a temporary directory and returns the driver's requests and the reference's verdicts in TypeScript mode, with the driver's held set (ADR-0028 §9.6 Decision 2).
+func (s *driverSubject) write(t *testing.T, files []driverFile) ([]bindiff.Request, []bindiff.Result) {
 	t.Helper()
 	dir := t.TempDir()
-	skipped := 0
-	defer func() {
-		if skipped > 0 {
-			t.Logf("%s: %d of %d files left out: their refusal holds a line break", s.p.Name, skipped, len(files))
-		}
-	}()
-	for _, f := range files {
+	reqs := make([]bindiff.Request, len(files))
+	want := make([]bindiff.Result, len(files))
+	for i, f := range files {
 		r, err := bindiff.Reference(s.p, f.v, f.bytes, binwire.TypeScript, s.held)
 		if err != nil {
 			t.Fatalf("%s: %v", f.name, err)
 		}
-		if strings.Contains(r.Err, lineBreak) {
-			skipped++
-			continue
-		}
-		r.Path = filepath.Join(dir, strconv.Itoa(len(kept))+types.BinaryDataExt)
+		r.Path = filepath.Join(dir, strconv.Itoa(i)+types.BinaryDataExt)
 		if err := os.WriteFile(r.Path, f.bytes, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		kept, reqs, want = append(kept, f), append(reqs, bindiff.Request{Value: f.v.Name, Path: r.Path}), append(want, r)
+		reqs[i], want[i] = bindiff.Request{Value: f.v.Name, Path: r.Path}, r
 	}
-	return kept, reqs, want
+	return reqs, want
 }
 
 // command is node running the driver in mode (the verdict dump when empty), with the node flags given.
@@ -144,27 +140,36 @@ var driverGaps = []driverGap{
 	{"fix", "peers.noEntry.set", "binRef returns a coded leaf's read before binSelfRef: a ref into the file's own value whose chain ends at a coded table is never checked for noEntry (BINARY.md §6.3)"},
 }
 
+// gapOf is the driverGaps entry of the file a disagreement is on, -1 for none.
+func (s *driverSubject) gapOf(files []driverFile, d bindiff.Disagreement) int {
+	at, _ := strconv.Atoi(strings.TrimSuffix(filepath.Base(d.Path), types.BinaryDataExt))
+	return slices.IndexFunc(driverGaps, func(g driverGap) bool { return g.pkg == s.p.Name && g.file == files[at].name })
+}
+
+// unlisted are the disagreements driverGaps does not list: the files on which the driver is wrong, or a reader is that no listed gap names.
+func (s *driverSubject) unlisted(files []driverFile, bad []bindiff.Disagreement) []bindiff.Disagreement {
+	return slices.DeleteFunc(slices.Clone(bad), func(d bindiff.Disagreement) bool { return s.gapOf(files, d) >= 0 })
+}
+
 // report fails t for the files of bad, the first few with both texts, but for those driverGaps lists, which it logs; a listed file the driver and binwire now agree on fails it too.
 func (s *driverSubject) report(t *testing.T, files []driverFile, bad []bindiff.Disagreement) {
 	t.Helper()
 	seen := map[string]bool{}
-	shown, unexpected := 0, 0
 	for _, d := range bad {
-		at, _ := strconv.Atoi(strings.TrimSuffix(filepath.Base(d.Path), types.BinaryDataExt))
-		gap := slices.IndexFunc(driverGaps, func(g driverGap) bool { return g.pkg == s.p.Name && g.file == files[at].name })
-		if gap >= 0 {
-			seen[files[at].name] = true
+		if gap := s.gapOf(files, d); gap >= 0 {
+			seen[driverGaps[gap].file] = true
 			t.Logf("known reader gap, %s: %s\n driver: %.*s\n binwire: %.*s", s.p.Name, driverGaps[gap].why, driverCut, d.Got, driverCut, d.Want)
-			continue
 		}
-		unexpected++
-		if shown < driverReported {
-			shown++
+	}
+	unexpected := s.unlisted(files, bad)
+	for i, d := range unexpected {
+		if i < driverReported {
+			at, _ := strconv.Atoi(strings.TrimSuffix(filepath.Base(d.Path), types.BinaryDataExt))
 			t.Errorf("%s: %s\n driver: %.*s\n binwire: %.*s", s.p.Name, files[at].name, driverCut, d.Got, driverCut, d.Want)
 		}
 	}
-	if unexpected > 0 {
-		t.Errorf("%s: %d of %d files differ", s.p.Name, unexpected, len(files))
+	if len(unexpected) > 0 {
+		t.Errorf("%s: %d of %d files differ", s.p.Name, len(unexpected), len(files))
 	}
 	for _, g := range driverGaps {
 		if g.pkg == s.p.Name && !seen[g.file] && slices.ContainsFunc(files, func(f driverFile) bool { return f.name == g.file }) {
@@ -173,10 +178,23 @@ func (s *driverSubject) report(t *testing.T, files []driverFile, bad []bindiff.D
 	}
 }
 
+// detects reports whether the driver's output over s's corpus is not the reference's, a driver that fails on a file or a verdict that differs but for a listed gap: the test a planted fault must fail.
+func (s *driverSubject) detects(t *testing.T) bool {
+	t.Helper()
+	files := s.corpus(t)
+	reqs, want := s.write(t, files)
+	got, err := s.drive(reqs)
+	if err != nil {
+		return true
+	}
+	return len(s.unlisted(files, disagreements(t, got, want))) > 0
+}
+
 // check runs the driver over s's corpus and compares each verdict with binwire.Verdict's in TypeScript mode, byte for byte; it is the files and the files that differ.
 func (s *driverSubject) check(t *testing.T) (files []driverFile, bad []bindiff.Disagreement) {
 	t.Helper()
-	files, reqs, want := s.write(t, s.corpus(t))
+	files = s.corpus(t)
+	reqs, want := s.write(t, files)
 	got, err := s.drive(reqs)
 	if err != nil {
 		t.Fatalf("%s: %v", s.p.Name, err)
@@ -210,8 +228,32 @@ type driverPlan struct {
 	plant driverPlant
 }
 
-// driverPlant is a fault planted in the generated driver's text: old replaced by new, once; the zero value plants none.
-type driverPlant struct{ old, new string }
+// driverPlant is a fault planted in the generated driver's text, or in its module's when module is set: old replaced by new, once; the zero value plants none.
+type driverPlant struct {
+	old, new string
+	module   bool
+}
+
+// applyTo is a module's content with the fault planted if it holds its text: a project's other modules do not.
+func (p driverPlant) applyTo(t *testing.T, content []byte) []byte {
+	t.Helper()
+	if p.old == "" || !bytes.Contains(content, []byte(p.old)) {
+		return content
+	}
+	return p.apply(t, content, true)
+}
+
+// apply is content with the fault planted once, for the driver (module false) or for a module (true); content unchanged when the fault is for the other, a failure when it does not occur once.
+func (p driverPlant) apply(t *testing.T, content []byte, module bool) []byte {
+	t.Helper()
+	if p.old == "" || p.module != module {
+		return content
+	}
+	if n := bytes.Count(content, []byte(p.old)); n != 1 {
+		t.Fatalf("the text holds %q %d times, want once", p.old, n)
+	}
+	return bytes.Replace(content, []byte(p.old), []byte(p.new), 1)
+}
 
 // driverSource writes the driver of plan beside its module, rooted at dir, and returns its path and its compiled script's name.
 func driverSource(t *testing.T, dir string, plan driverPlan) (ts, js string) {
@@ -221,13 +263,7 @@ func driverSource(t *testing.T, dir string, plan driverPlan) (ts, js string) {
 		t.Fatalf("%s: %v", plan.p.Name, err)
 	}
 	ts = filepath.Join(dir, filepath.FromSlash(plan.e.Dir), files[0].Path)
-	content := files[0].Content
-	if plan.plant.old != "" {
-		if n := bytes.Count(content, []byte(plan.plant.old)); n != 1 {
-			t.Fatalf("the driver holds %q %d times, want once", plan.plant.old, n)
-		}
-		content = bytes.Replace(content, []byte(plan.plant.old), []byte(plan.plant.new), 1)
-	}
+	content := plan.plant.apply(t, files[0].Content, false)
 	writeFile(t, ts, content)
 	return ts, jsName(ts)
 }
@@ -244,11 +280,7 @@ func subjectsOf(t *testing.T, tc tsc.Toolchain, src string, plans []driverPlan, 
 	}
 	out := compile(t, tc, src, sources...)
 	for i, s := range subs {
-		rel, err := filepath.Rel(src, filepath.Join(src, filepath.FromSlash(plans[i].e.Dir), s.js))
-		if err != nil {
-			t.Fatal(err)
-		}
-		s.cwd, s.js = out, filepath.Join(out, rel)
+		s.cwd, s.js = out, filepath.Join(out, filepath.FromSlash(plans[i].e.Dir), s.js)
 	}
 	return subs
 }
@@ -273,7 +305,7 @@ func dirSubjects(t *testing.T, tc tsc.Toolchain, dir string, files func(p *ir.Pa
 		if err != nil {
 			t.Fatalf("%s: %v", p.Name, err)
 		}
-		writeFile(t, filepath.Join(src, e.FileName), module[0].Content)
+		writeFile(t, filepath.Join(src, e.FileName), plantOf(plant).applyTo(t, module[0].Content))
 		modules = append(modules, filepath.Join(src, e.FileName))
 		plans = append(plans, driverPlan{cp: p, p: p, pkgs: pkgs, e: e, files: files(p), plant: plantOf(plant)})
 	}

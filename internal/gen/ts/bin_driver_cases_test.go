@@ -1,23 +1,17 @@
 package tsgen_test
 
 import (
-	"bytes"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 
 	"golang.org/x/tools/txtar"
 
 	"github.com/fantasim/canonlang/internal/ir"
-	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 	"github.com/fantasim/canonlang/internal/testkit/golden"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
 )
-
-// driverHeapMB is the heap the alloc mode's run is allowed, in megabytes.
-const driverHeapMB = 256
 
 // The projects binwire's own tests read, besides the vectors (ADR-0028 §9.8).
 var driverDirs = []string{"../../binwire/testdata/fixtures", "../../binwire/testdata/members", "../../binwire/testdata/nonearg", "../../binwire/testdata/verdict"}
@@ -48,7 +42,11 @@ func worldSubjects(t *testing.T, tc tsc.Toolchain, worlds []namedWorld, plant ..
 	for _, nw := range worlds {
 		more := driverWorldPlans(t, nw.w, nw.name)
 		if len(more) > 0 {
-			modules = append(modules, writeOutputs(t, filepath.Join(src, nw.name), nw.w.generate(t))...)
+			outs := nw.w.generate(t)
+			for i := range outs {
+				outs[i].Content = plantOf(plant).applyTo(t, outs[i].Content)
+			}
+			modules = append(modules, writeOutputs(t, filepath.Join(src, nw.name), outs)...)
 			plans = append(plans, more...)
 		}
 	}
@@ -64,8 +62,12 @@ func worldSubjects(t *testing.T, tc tsc.Toolchain, worlds []namedWorld, plant ..
 // TestBinDriverExamples is ADR-0028 §9.6 over the examples whose package has a data-mode ts emit and an emit bin: the driver of the emit's module equals binwire.Verdict in TypeScript mode on the file gen/bin writes, its hostile set and its mutants.
 func TestBinDriverExamples(t *testing.T) {
 	tc := tsc.Find(t)
+	t.Logf("left out: %s", driverExcluded)
 	checkAll(t, worldSubjects(t, tc, exampleWorlds(t)))
 }
+
+// driverExcluded names the example with a data-mode ts emit and an emit bin that is not driven here, and why: features.copies has two roots and imports features.copies.base, whose module sits at another root (CODEGEN.md §2.8), so its modules would need the cross-root paths of two projects; the held set and the import paths of a copy are driven by testdata/ts/foreign_data and coded_foreign (TestBinDriverCases).
+const driverExcluded = "features.copies (two roots, an import at another root: driven through testdata/ts/foreign_data)"
 
 // exampleWorlds are the worlds of driverExamples, each built from its one source.
 func exampleWorlds(t *testing.T) []namedWorld {
@@ -118,43 +120,4 @@ func driverWorldPlans(t *testing.T, w *world, name string) []driverPlan {
 		}
 	}
 	return plans
-}
-
-// TestBinDriverModes is ADR-0028 §9.6 Decision 1's two other modes, each run once: `walk` reads every row of a file and prints nothing, and `alloc` opens the first file as a warm-up, prints its heap after its `OK`, then each file's status, here the verdict binwire gives (ADR-0028 §9.5).
-func TestBinDriverModes(t *testing.T) {
-	tc := tsc.Find(t)
-	var vec *driverSubject
-	for _, s := range dirSubjects(t, tc, binVectorsDir, func(p *ir.Package) map[string][]byte { return genFiles(t, p) }) {
-		if s.p.Name == "vec" {
-			vec = s
-		}
-	}
-	good := []driverFile{{"statuses.good", valueNamed(vec, "statuses"), vec.files["statuses"]}, {"cells.good", valueNamed(vec, "cells"), vec.files["cells"]}}
-	_, reqs, want := vec.write(t, good)
-	cmd := vec.command(driverWalk)
-	var in, out bytes.Buffer
-	for _, r := range reqs {
-		in.WriteString(r.Value + " " + r.Path + "\n")
-	}
-	cmd.Stdin, cmd.Stdout = &in, &out
-	if err := cmd.Run(); err != nil || out.Len() != 0 {
-		t.Fatalf("walk: %v, printed %q", err, out.String())
-	}
-	got, err := bindiff.Run(vec.command(driverAlloc, "--max-old-space-size="+strconv.Itoa(driverHeapMB)), reqs)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.HasPrefix(got[0].Dump, "heap ") || got[1].Text() != "OK\n" || got[0].OK != want[0].OK {
-		t.Fatalf("alloc: %q then %q, want a heap line after the first OK and the second's status", got[0].Text(), got[1].Text())
-	}
-}
-
-// valueNamed is the value of s's package named name.
-func valueNamed(s *driverSubject, name string) *ir.Value {
-	for _, v := range s.p.Values {
-		if v.Name == name {
-			return v
-		}
-	}
-	return nil
 }

@@ -2,7 +2,6 @@ package tsgen
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
@@ -17,7 +16,7 @@ var driverKinds [types.Error + 1]driverKind
 func init() {
 	driverKinds = [types.Error + 1]driverKind{
 		types.Bool: driverPlain, types.Int: driverPlain, types.Float: driverFloat, types.String: driverPlain,
-		types.Duration: driverPlain, types.Never: driverPlain, types.Enum: driverEnum, types.Record: driverRecord,
+		types.Duration: driverPlain, types.Enum: driverEnum, types.Record: driverRecord,
 		types.Variant: driverVariant, types.Case: driverCase, types.Optional: driverOne, types.List: driverOne,
 		types.Table: driverOne, types.Map: driverMap, types.DepMap: driverMap, types.Ref: driverRef,
 		types.LitUnion: driverUnion, types.TypeApp: driverDependent,
@@ -27,7 +26,7 @@ func init() {
 // driverTexts are the dump of each kind (ADR-0028 §9.2), a function of the generated driver's frame (text/bin_driver.txt); a Func is a lookup, a Record's text writes a case's fields too.
 var driverTexts = [types.Error + 1]string{
 	types.Bool: "dBool", types.Int: "dInt", types.Float: "dFloat(%d)", types.String: "dStr", types.Duration: "dDur",
-	types.Never: "dNever", types.Enum: "dEnum(%s)", types.Record: "dRecord([%s], [%s])", types.Variant: "dVariant([%s])",
+	types.Enum: "dEnum(%s)", types.Record: "dRecord([%s], [%s])", types.Variant: "dVariant([%s])",
 	types.Optional: "dOpt(%s)", types.List: "dList(%s)", types.Table: "dTable(%s)", types.Map: "dMap(%s, %s)",
 	types.Ref: "dRef(%s)", types.LitUnion: "dUnion([%s], %s)", types.TypeApp: "dDep([%s])", types.Func: "dLookup([%s], %s)",
 }
@@ -168,12 +167,13 @@ func enumDomain(d *driver, _ *ir.ExportFn, _ int, t ir.TypeRef) string {
 	return d.enumTable(e)
 }
 
-// refDomain is the keys of a ref parameter's domain, in the file's order (BINARY.md §4.12).
+// refDomain is the keys of a ref parameter's domain, in the entries' order, which keys the reader's object (CODEGEN.md §8.3), then in the file's (BINARY.md §4.12).
 func refDomain(d *driver, fn *ir.ExportFn, i int, t ir.TypeRef) string {
 	if i >= len(fn.Domains) {
 		d.g.failf(ErrMalformed, unsupportedFinite, d.g.at)
 		return tsUndefined
 	}
-	keys := refFileOrder(ir.RefLeaf(t), refDomainKeys(fn.Domains[i]))
-	return lbracket + strings.Join(quoteAll(keys), listSep) + rbracket
+	entry := refDomainKeys(fn.Domains[i])
+	file := refFileOrder(ir.RefLeaf(t), entry)
+	return lbracket + joinArgs(quoteAll(entry)) + rbracket + listSep + lbracket + joinArgs(quoteAll(file)) + rbracket
 }

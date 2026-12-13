@@ -4,53 +4,188 @@ import { getHeapStatistics } from "node:v8";
 import * as m from "./%[1]s.js";
 
 export const reader = m;
-export type D = (x: any) => string;
-export type Dom = { keys: string[]; text: string };
+export class DriverFault extends Error {}
+export interface Out {
+  t(s: string): void;
+  str(x: unknown): void;
+  num(x: unknown): void;
+  dur(x: unknown): void;
+  flt(width: number, x: unknown): void;
+  bool(x: unknown): void;
+  ord(i: number): void;
+}
+export type D = (x: any, o: Out) => void;
+export type Dom = { keys: string[]; order: string[]; text: string };
 export type Entry = [string, D];
 export type Value = { open: (bytes: Uint8Array) => any; kind: number; row: D; key?: D; keyOf?: (r: any) => unknown; code?: [string, string] };
 
 const utf8 = new TextEncoder();
 const bits = new DataView(new ArrayBuffer(8));
 export const hex = (b: Uint8Array): string => Array.from(b, (c) => c.toString(16).padStart(2, "0")).join("");
-export const dBool: D = (x) => (x ? "T" : "F");
-export const dInt: D = (x) => String(x);
-export const dDur: D = (x) => String(x) + "ms";
-export const dStr: D = (x) => "s" + hex(utf8.encode(x));
-export const dNever: D = () => "~";
-export const dFloat = (width: number): D => (x) => {
-  if (width === 32) bits.setFloat32(0, x);
-  else bits.setFloat64(0, x);
-  return "f" + hex(new Uint8Array(bits.buffer, 0, width / 8));
+const need = (x: unknown, type: string): void => {
+  if (typeof x !== type) throw new DriverFault("a " + typeof x + " where the reader gives a " + type);
 };
-export const dEnum = (members: string[]): D => (x) => "#" + members.indexOf(x);
-export const dBits = (members: string[]): D => (x) => "B" + Array.from(x as string[], (e) => "#" + members.indexOf(e) + ",").join("");
-export const dOpt = (d: D): D => (x) => (x === null ? "~" : "?" + d(x));
-export const dRef = (d: D): D => (x) => "@" + d(x);
-export const dList = (d: D): D => (x) => "[" + Array.from(x as any[], (e) => d(e) + " ").join("") + "]";
-export const dMap = (k: D, v: D): D => (x) => "M[" + Array.from(x as Map<any, any>, ([a, b]) => k(a) + "=" + v(b) + " ").join("") + "]";
-export const dTable = (d: D): D => (x) => "T[" + Array.from(x as any[], (r) => dStr(r.id) + (r.retired ? "!" : "") + ":" + d(r) + " ").join("") + "]";
-export const dUnion = (lits: string[], base: D): D => (x) => (lits.includes(x) ? "L" + (lits.indexOf(x) + 1) : "U" + base(x));
-export const dVariant = (cases: Entry[]): D => (x) => {
-  const i = cases.findIndex((c) => c[0] === x.kind);
-  return "<" + i + ">" + cases[i][1](x);
+const count = (x: unknown): number => {
+  if (typeof x !== "number" && typeof x !== "bigint") throw new DriverFault("a " + typeof x + " where the reader gives an integer or a float");
+  return Number(x);
 };
-export const dDep = (arms: Entry[]): D => (x) => {
-  const i = arms.findIndex((a) => a[0] === x.branch);
-  return "D" + i + arms[i][1](x.value);
+export const retired = (x: unknown): boolean => {
+  need(x, "boolean");
+  return x as boolean;
 };
-const dSlot = (x: any, e: Entry): string => (x[e[0]] == null ? "~" : e[1](x[e[0]])) + " ";
-export const dRecord = (fields: Entry[], stored: Entry[]): D => (x) => "{" + fields.map((e) => dSlot(x, e)).join("") + (stored.length > 0 ? "|" + stored.map((e) => dSlot(x, e)).join("") : "") + "}";
-export const dCount = (keys: string[]): Dom => ({ keys, text: String(keys.length) });
-export const dKeys = (keys: string[]): Dom => ({ keys, text: keys.map((k) => dStr(k) + ",").join("") });
-export const dLookup = (doms: Dom[], cell: D): D => (x) => {
-  const cells = (v: any, k: number): string => (k === doms.length ? (v == null ? "~" : cell(v)) + " " : doms[k].keys.map((key) => cells(v[key], k + 1)).join(""));
-  return "F[" + doms.map((d) => d.text + ";").join("") + cells(x, 0) + "]";
+
+// Dump formats the verdict dump of ADR-0028 §9.2; Touch reads every value the same way and formats nothing, folding each into sink.
+export class Dump implements Out {
+  parts: string[] = [];
+  t(s: string): void { this.parts.push(s); }
+  str(x: unknown): void { need(x, "string"); this.parts.push("s" + hex(utf8.encode(x as string))); }
+  num(x: unknown): void { count(x); this.parts.push(String(x)); }
+  dur(x: unknown): void { count(x); this.parts.push(String(x) + "ms"); }
+  flt(width: number, x: unknown): void {
+    if (width === 32) bits.setFloat32(0, count(x));
+    else bits.setFloat64(0, count(x));
+    this.parts.push("f" + hex(new Uint8Array(bits.buffer, 0, width / 8)));
+  }
+  bool(x: unknown): void { need(x, "boolean"); this.parts.push(x ? "T" : "F"); }
+  ord(i: number): void { this.parts.push(String(i)); }
+}
+export let sink = 0;
+export class Touch implements Out {
+  t(): void {}
+  str(x: unknown): void { need(x, "string"); sink = (sink * 31 + (x as string).length) | 0; }
+  num(x: unknown): void { sink = (sink * 31 + count(x)) | 0; }
+  dur(x: unknown): void { sink = (sink * 31 + count(x)) | 0; }
+  flt(_width: number, x: unknown): void { sink = (sink * 31 + count(x)) | 0; }
+  bool(x: unknown): void { need(x, "boolean"); sink = (sink * 31 + (x ? 1 : 0)) | 0; }
+  ord(i: number): void { sink = (sink * 31 + i) | 0; }
+}
+
+export const dBool: D = (x, o) => o.bool(x);
+export const dInt: D = (x, o) => o.num(x);
+export const dDur: D = (x, o) => o.dur(x);
+export const dStr: D = (x, o) => o.str(x);
+export const dFloat = (width: number): D => (x, o) => o.flt(width, x);
+export const dEnum = (members: string[]): D => (x, o) => {
+  o.t("#");
+  o.ord(members.indexOf(x));
+};
+export const dBits = (members: string[]): D => (x, o) => {
+  o.t("B");
+  for (const e of x as string[]) {
+    o.t("#");
+    o.ord(members.indexOf(e));
+    o.t(",");
+  }
+};
+export const dOpt = (d: D): D => (x, o) => {
+  if (x === null) o.t("~");
+  else {
+    o.t("?");
+    d(x, o);
+  }
+};
+export const dRef = (d: D): D => (x, o) => {
+  o.t("@");
+  d(x, o);
+};
+export const dList = (d: D): D => (x, o) => {
+  o.t("[");
+  for (const e of x as any[]) {
+    d(e, o);
+    o.t(" ");
+  }
+  o.t("]");
+};
+export const dMap = (k: D, v: D): D => (x, o) => {
+  o.t("M[");
+  for (const [a, b] of x as Map<any, any>) {
+    k(a, o);
+    o.t("=");
+    v(b, o);
+    o.t(" ");
+  }
+  o.t("]");
+};
+export const dTable = (d: D): D => (x, o) => {
+  o.t("T[");
+  for (const r of x as any[]) {
+    o.str(r.id);
+    if (retired(r.retired)) o.t("!");
+    o.t(":");
+    d(r, o);
+    o.t(" ");
+  }
+  o.t("]");
+};
+export const dUnion = (lits: string[], base: D): D => (x, o) => {
+  if (lits.includes(x)) {
+    o.t("L");
+    o.ord(lits.indexOf(x) + 1);
+  } else {
+    o.t("U");
+    base(x, o);
+  }
+};
+const arm = (arms: Entry[], name: unknown): number => {
+  const i = arms.findIndex((a) => a[0] === name);
+  if (i < 0) throw new DriverFault("no arm " + String(name));
+  return i;
+};
+export const dVariant = (cases: Entry[]): D => (x, o) => {
+  const i = arm(cases, x.kind);
+  o.t("<");
+  o.ord(i);
+  o.t(">");
+  cases[i][1](x, o);
+};
+export const dDep = (arms: Entry[]): D => (x, o) => {
+  const i = arm(arms, x.branch);
+  o.t("D");
+  o.ord(i);
+  arms[i][1](x.value, o);
+};
+const slot = (x: any, e: Entry, o: Out): void => {
+  if (x[e[0]] === null) o.t("~");
+  else e[1](x[e[0]], o);
+  o.t(" ");
+};
+export const dRecord = (fields: Entry[], stored: Entry[]): D => (x, o) => {
+  o.t("{");
+  for (const e of fields) slot(x, e, o);
+  if (stored.length > 0) {
+    o.t("|");
+    for (const e of stored) slot(x, e, o);
+  }
+  o.t("}");
+};
+const entryOrder = (keys: string[]): string[] => Object.keys(Object.fromEntries(keys.map((k) => [k, 0])));
+export const dCount = (keys: string[]): Dom => ({ keys: entryOrder(keys), order: keys, text: String(keys.length) });
+export const dKeys = (entry: string[], file: string[]): Dom => ({ keys: entryOrder(entry), order: file, text: file.map((k) => "s" + hex(utf8.encode(k)) + ",").join("") });
+export const dLookup = (doms: Dom[], cell: D): D => (x, o) => {
+  const level = (v: any, k: number): void => {
+    if (k === doms.length) {
+      if (v === null) o.t("~");
+      else cell(v, o);
+      o.t(" ");
+      return;
+    }
+    const got = Object.keys(v);
+    if (got.length !== doms[k].keys.length || got.some((key, i) => key !== doms[k].keys[i])) throw new DriverFault("a lookup's keys " + got.join(",") + " differ from its domain's " + doms[k].keys.join(","));
+    for (const key of doms[k].order) level(v[key], k + 1);
+  };
+  o.t("F[");
+  for (const d of doms) {
+    o.t(d.text);
+    o.t(";");
+  }
+  level(x, 0);
+  o.t("]");
 };
 export const lazy = (make: () => D): D => {
   let d: D | undefined;
-  return (x) => {
+  return (x, o) => {
     d = d ?? make();
-    return d(x);
+    d(x, o);
   };
 };
 
@@ -59,50 +194,94 @@ export const values: { [name: string]: Value } = {
 %[4]s
 };
 
-export function dumpOf(v: Value, t: any): string {
-  if (v.kind === 0) return v.row(t) + "\n";
+// walk reads every field of every row of an opened file through o, and the keys and retired marks of a table or keyed list: the dump of ADR-0028 §9.2 with Dump, a read that formats nothing with Touch.
+export function walk(v: Value, t: any, o: Out): void {
+  if (v.kind === 0) {
+    v.row(t, o);
+    o.t("\n");
+    return;
+  }
   const rows: any[] = Array.from(t.all);
-  const keys = rows.map((r) => (v.key as D)((v.keyOf as (r: any) => unknown)(r)) + "\n").join("");
-  const gone = v.kind === 3 ? "R:" + rows.map((r) => (r.retired ? "1" : "0")).join("") + "\n" : "";
-  return rows.map((r) => v.row(r) + "\n").join("") + "K:\n" + keys + gone;
+  for (const r of rows) {
+    v.row(r, o);
+    o.t("\n");
+  }
+  o.t("K:\n");
+  for (const r of rows) {
+    (v.key as D)((v.keyOf as (r: any) => unknown)(r), o);
+    o.t("\n");
+  }
+  if (v.kind !== 3) return;
+  o.t("R:");
+  for (const r of rows) o.t(retired(r.retired) ? "1" : "0");
+  o.t("\n");
 }
 
+// badRow is the first row whose address is not the one its position and key give (ADR-0028 §9.6 Decision 1): at(i) is all[i], find(key) is at(i), and for a coded table so is its finder by code; -1 for none.
 export function badRow(v: Value, t: any): number {
-  for (let i = 0; v.kind !== 0 && i < t.length; i++) {
+  if (v.kind === 0) return -1;
+  if (t.length !== t.all.length) return Math.min(t.length, t.all.length);
+  for (let i = 0; i < t.length; i++) {
     const r = t.at(i);
-    if (t.find((v.keyOf as (r: any) => unknown)(r)) !== r) return i;
+    if (r !== t.all[i] || t.find((v.keyOf as (r: any) => unknown)(r)) !== r) return i;
     if (v.code !== undefined && t[v.code[0]](r[v.code[1]]) !== r) return i;
   }
   return -1;
 }
 
-export function verdict(v: Value, bytes: Uint8Array): string {
+// escape is a refusal's text as one `ERR` line: a backslash, a line feed and a carriage return as \\, \n and \r (R1).
+const escape = (s: string): string => s.split("\\").join("\\\\").split("\n").join("\\n").split("\r").join("\\r");
+
+// open opens bytes and reads every field of every row: the only calls a reader may refuse in; its refusal's text, or null when it accepts them. An error of the driver's own is not one.
+function open(v: Value, bytes: Uint8Array, o: Out): { t: any; err: string | null } {
   try {
     const t = v.open(bytes);
-    const out = dumpOf(v, t);
-    const bad = badRow(v, t);
-    return bad < 0 ? "OK\n" + out : "ERR addr " + bad + "\n";
+    walk(v, t, o);
+    return { t, err: null };
   } catch (e) {
-    return "ERR " + (e instanceof Error ? e.message : String(e)) + "\n";
+    if (!(e instanceof Error) || e instanceof DriverFault) throw e;
+    return { t: null, err: e.message };
   }
 }
 
 const reqs = readFileSync(0, "utf8").split("\n").filter((l) => l !== "").map((l) => ({ name: l.slice(0, l.indexOf(" ")), path: l.slice(l.indexOf(" ") + 1) }));
-const run = (r: { name: string; path: string }): string => {
-  if (values[r.name] === undefined) throw new Error("no value " + r.name);
-  return verdict(values[r.name], new Uint8Array(readFileSync(r.path)));
-};
-const status = (s: string): string => s.slice(0, s.indexOf("\n") + 1);
-const out: string[] = [];
 const mode = process.argv[2];
-if (mode === "walk") {
-  for (const r of reqs) run(r);
-} else if (mode === "alloc") {
-  for (const [i, r] of reqs.entries()) {
-    const s = status(run(r));
-    out.push("== " + r.path + "\n" + s + (i === 0 && s === "OK\n" ? "heap " + getHeapStatistics().total_heap_size + "\n" : ""));
+let buf = 0;
+const sized = (target: any, args: any[]): number => {
+  const a = args[0];
+  const width = target.BYTES_PER_ELEMENT ?? 1;
+  if (typeof a === "number") return a * width;
+  if (a !== null && typeof a === "object" && !(a instanceof ArrayBuffer) && typeof a.length === "number") return a.length * width;
+  return 0;
+};
+// alloc counts what the reader builds in ArrayBuffers and typed arrays, which --max-old-space-size does not bound (R2): the constructors are replaced by counting ones, by length, before the first open.
+if (mode === "alloc") {
+  for (const n of ["ArrayBuffer", "Uint8Array", "Uint16Array", "Uint32Array", "Int8Array", "Int16Array", "Int32Array", "Float32Array", "Float64Array", "BigInt64Array", "BigUint64Array"]) {
+    const g = globalThis as any;
+    g[n] = new Proxy(g[n], { construct: (target, args, nt) => { buf += sized(target, args); return Reflect.construct(target, args, nt); } });
   }
-} else {
-  for (const r of reqs) out.push("== " + r.path + "\n" + run(r));
 }
-process.stdout.write(out.join(""));
+for (const [i, r] of reqs.entries()) {
+  const v = values[r.name];
+  if (v === undefined) throw new DriverFault("no value " + r.name);
+  const bytes = new Uint8Array(readFileSync(r.path));
+  buf = 0;
+  const o = mode === undefined ? new Dump() : new Touch();
+  const got = open(v, bytes, o);
+  const head = "== " + r.path + "\n";
+  if (mode === "walk") {
+    if (got.err !== null) {
+      process.stderr.write(r.path + ": " + got.err + "\n");
+      process.exit(1);
+    }
+  } else if (mode === "alloc") {
+    // The heap of the warm-up, the first file: the committed heap right after its open and read, without a collection (R3).
+    const heap = i === 0 && got.err === null ? "heap " + getHeapStatistics().total_heap_size + "\n" : "";
+    process.stdout.write(head + (got.err === null ? "OK\n" : "ERR " + escape(got.err) + "\n") + "buf " + buf + "\n" + heap);
+  } else if (got.err !== null) {
+    process.stdout.write(head + "ERR " + escape(got.err) + "\n");
+  } else {
+    const bad = badRow(v, got.t);
+    process.stdout.write(head + (bad < 0 ? "OK\n" + (o as Dump).parts.join("") : "ERR addr " + bad + "\n"));
+  }
+}

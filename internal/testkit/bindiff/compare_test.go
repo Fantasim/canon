@@ -1,8 +1,10 @@
 package bindiff_test
 
 import (
+	"bytes"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
@@ -130,5 +132,28 @@ func TestUnexposed(t *testing.T) {
 	}
 	if len(unexposed) > 0 {
 		t.Errorf("no file exposes a reader without %v", unexposed)
+	}
+}
+
+// ADR-0028 §9.6 Decision 1, R1: the expected side writes a refusal's text as one line, a backslash, a line feed and a carriage return as \\, \n and \r, so a refusal naming a key with them is an `ERR` line a driver prints; one place, Reference.
+func TestReferenceEscapesTheRefusalText(t *testing.T) {
+	s := sampleNamed(t, "vec.statuses")
+	file := slices.Clone(s.file)
+	at := bytes.LastIndex(file, []byte("closed"))
+	copy(file[at:], "c\n\\\rd")
+	file = bindiff.Reseal(file)
+	_, err := binwire.Verdict(s.p, s.v, file, binwire.Reader{Label: "statuses.cbin", Mode: binwire.TypeScript})
+	var r *binwire.RefusalError
+	if !errors.As(err, &r) {
+		t.Fatalf("the mutant is accepted: %v", err)
+	}
+	raw := r.Text("statuses.cbin")
+	got, err := bindiff.Reference(s.p, s.v, file, binwire.TypeScript, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(raw, `\`, `\\`), "\n", `\n`), "\r", `\r`)
+	if !strings.ContainsAny(raw, "\n\r") || got.Err != want || strings.ContainsAny(got.Err, "\n\r") {
+		t.Errorf("refused %q, Reference gives %q, want %q", raw, got.Err, want)
 	}
 }
