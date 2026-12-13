@@ -13,6 +13,7 @@ flight, per unit: [status](handoff/2026-12-05-v050-status.md), rewritten after e
 `canon-fp v2`, the Go record layout and runtime, the TypeScript reader (data mode reads only `.cbin`).
 **Open before anything else:** CPP-BINREAD (round 5) and GO-BIN-READ; nearly every remaining unit needs one of them. Then the
 drivers, DATA-LINK, the examples, guides, bench and fuzzers; S4; TIDY-V05; CLEANUP; the release (ADR §16).
+**PAUSED 2026-12-13** at Louis's word: resume with "Resume here" in [status](handoff/2026-12-05-v050-status.md).
 **Resume from:** [log 12-13](decisions/log-2026-12-13.md), then [12-08](decisions/log-2026-12-08.md).
 **Next for the Sovereign sessions:** the pin moved (Resource's pre-push and Scripts' `lib/canon_gate.sh` pin 0.2.0;
 Resource `23d54ac6`); the v0.3 reply's migrations remain (Go: wiki 5, monitoring 3, trello 2 sites; TS: admin 1,
