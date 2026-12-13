@@ -182,24 +182,13 @@ func (g *gen) binDomain(fn *ir.ExportFn, i int, t ir.TypeRef, s binSite) string 
 
 // binRefDomain is a ref parameter's domain (BINARY.md §4.12): its keys read as the file writes them, Strings, or codes of a coded table, each code held by an entry (unknownValue), in increasing key order; the reader's are the parameter's entries, retired ones included, which key the lookup's object in entry order, each through its position in the file's order (CODEGEN.md §5.10, §8.3).
 func (g *gen) binRefDomain(t ir.TypeRef, dom []value.Value, s binSite) string {
-	keys := make([]string, 0, len(dom))
-	for _, v := range dom {
-		if r, ok := v.(*value.Ref); ok {
-			keys = append(keys, r.Key.Text())
-		}
-	}
+	keys := refDomainKeys(dom)
 	leaf := ir.RefLeaf(t)
-	file := slices.Clone(keys)
+	file := refFileOrder(leaf, keys)
 	if leaf.Coded == nil {
-		slices.Sort(file)
 		return fmt.Sprintf(binDomainFormat, binCode{expr: binScalarReads[types.String]}.lambda(), joinArgs(quoteAll(file)), joinArgs(quoteAll(keys)), binPositions(keys, file))
 	}
-	set := leaf.Coded
-	codes := map[string]int64{}
-	for j, k := range set.Keys {
-		codes[k] = set.Codes[j]
-	}
-	slices.SortStableFunc(file, func(a, b string) int { return cmp.Compare(codes[a], codes[b]) })
+	codes := codedKeyCodes(leaf.Coded)
 	rec, _ := leaf.Ref.Elem.(*ir.Record)
 	want := make([]string, len(file))
 	for j, k := range file {
@@ -211,6 +200,38 @@ func (g *gen) binRefDomain(t ir.TypeRef, dom []value.Value, s binSite) string {
 	code, local := g.binCodedRef(leaf, s)
 	read := binCode{stmts: code.stmts, expr: local}.lambda()
 	return fmt.Sprintf(binDomainFormat, read, joinArgs(want), joinArgs(quoteAll(keys)), binPositions(keys, file))
+}
+
+// refDomainKeys are the keys of a ref domain's values, in the domain's order.
+func refDomainKeys(dom []value.Value) []string {
+	keys := make([]string, 0, len(dom))
+	for _, v := range dom {
+		if r, ok := v.(*value.Ref); ok {
+			keys = append(keys, r.Key.Text())
+		}
+	}
+	return keys
+}
+
+// codedKeyCodes is each key of a coded table's id set with its code.
+func codedKeyCodes(set *ir.IDSet) map[string]int64 {
+	codes := map[string]int64{}
+	for j, k := range set.Keys {
+		codes[k] = set.Codes[j]
+	}
+	return codes
+}
+
+// refFileOrder is a ref domain's keys in the order the file writes them (BINARY.md §4.12): a coded table's by code, any other's by bytes.
+func refFileOrder(leaf ir.TypeRef, keys []string) []string {
+	file := slices.Clone(keys)
+	if leaf.Coded == nil {
+		slices.Sort(file)
+		return file
+	}
+	codes := codedKeyCodes(leaf.Coded)
+	slices.SortStableFunc(file, func(a, b string) int { return cmp.Compare(codes[a], codes[b]) })
+	return file
 }
 
 // binPositions is, for each of keys in domain order, its position in file, the order the file writes them in.

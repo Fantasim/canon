@@ -8,7 +8,6 @@ const (
 	jsExt                     = ".js"
 	importTypeFormat          = "import type * as %s from \"%s\";"
 	importValueFormat         = "import * as %s from \"%s\";"
-	importPureFormat          = "import { %s } from \"%s\";\n"
 	importAliasFormat         = "%s as %s"
 	importNodeTest            = "import { test } from \"node:test\";"
 	importNodeAssert          = "import * as assert from \"node:assert/strict\";"
@@ -209,8 +208,6 @@ const (
 	unionFormat            = "export type %s = %s;\n"
 	openUnionFormat        = "export type %s = %s | (string & {});\n"
 	arrayConstFormat       = "const %s: ReadonlyArray<%s> = %s;\n"
-	unionOpenFormat        = "export type %s =\n"
-	unionMemberFormat      = "  | %s\n"
 	membersFormat          = "export const %s: ReadonlyArray<%s> = " + pureCall + "Object.freeze([%s]);\n"
 	recordConstFormat      = "export const %s: Readonly<Record<%s, %s>> = " + pureCall + "Object.freeze({ %s });\n"
 	emptyRecordConstFormat = "export const %s: Readonly<Record<%s, %s>> = " + pureCall + "Object.freeze({});\n"
@@ -225,7 +222,6 @@ const (
 	bareLitFormat          = "{ kind: %s }"
 	constFormat            = "export const %s = %s;\n"
 	typedConstFormat       = "export const %s: %s = %s;\n"
-	privateConstFormat     = "const %s: %s = %s;\n"
 	freezeFormat           = pureCall + "%s<%s>(%s)"
 	freezeBareFormat       = pureCall + "%s(%s)"
 	frozenConstFormat      = "const %[1]s: %[2]s = " + pureCall + "%[3]s<%[2]s>(%[4]s);\n"
@@ -238,7 +234,6 @@ const (
 	findersTypeFormat      = " & { %s }"
 	findersArgFormat       = ", { %s }"
 	findSep                = "; "
-	lookupBodyFormat       = "  return %s[%s];\n"
 	offsetFormat           = "(%s - %s)"
 	offsetUpFormat         = "(%s + %s)"
 	strideFormat           = "%s * %d"
@@ -438,6 +433,7 @@ const (
 	rowProps, branchProps                       = 2, 2
 	binFormString, binFormInt, binFormOrd       = 0, 1, 2
 	binCaseKind                                 = 1
+	driverSuffix                                = "_bindriver.ts"
 	binNoBit                                    = -1
 	binCursorParam                              = "$c: BinCursor"
 	binSiteParam                                = "$s"

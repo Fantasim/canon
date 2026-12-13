@@ -49,11 +49,8 @@ type gen struct {
 
 // Generate is the TypeScript generator (ir.Generator): the module of one ts emit, and its conformance file when the package has a translated fn (CODEGEN.md §2.3, §8); p is narrowed by ir.CopyOf.
 func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
-	if p == nil || e == nil || e.Target != ir.TargetTS {
-		return nil, ErrTarget
-	}
-	if e.FileName == "" || p.Dir == "" || p.Name == "" {
-		return nil, fmt.Errorf("%w: ts emit %s without a file name or a package directory", ErrMalformed, e.Out)
+	if err := checkEmit(p, e); err != nil {
+		return nil, err
 	}
 	g := newGen(p, e)
 	src := g.source()
@@ -66,6 +63,17 @@ func Generate(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 		files = append(files, ir.File{Path: last(p.Name) + conformanceSuffix, Content: []byte(test)})
 	}
 	return files, nil
+}
+
+// checkEmit is ErrTarget for a nil package or emit, or an emit that is not ts, and ErrMalformed for one without a file name or a package without a directory or a name.
+func checkEmit(p *ir.Package, e *ir.Emit) error {
+	if p == nil || e == nil || e.Target != ir.TargetTS {
+		return ErrTarget
+	}
+	if e.FileName == "" || p.Dir == "" || p.Name == "" {
+		return fmt.Errorf("%w: ts emit %s without a file name or a package directory", ErrMalformed, e.Out)
+	}
+	return nil
 }
 
 // last is the last segment of a Canon package path: the stem of the conformance file.

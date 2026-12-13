@@ -20,6 +20,8 @@ var (
 	testFormat string
 	//go:embed text/test_columns_format.txt
 	testColumnsFormat string
+	//go:embed text/import_pure_format.txt
+	importPureFormat string
 )
 
 //go:embed text/canon_catch.ts.txt

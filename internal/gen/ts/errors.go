@@ -43,6 +43,7 @@ const (
 // What this generator refuses or finds malformed.
 const (
 	unsupportedKind      = "the type kind %s of %s"
+	unsupportedDriver    = "a binary driver of the ts emit %s, whose mode is not data"
 	unsupportedNoDisc    = "a dependent value whose discriminant the decoder does not hold (in a map, a literal union or a fn result, or read through a ref), at %s"
 	malformedPairs       = "a pairs field whose record is not a two-field record, at %s"
 	malformedNoElem      = "a list, optional or table without its element type, at %s"

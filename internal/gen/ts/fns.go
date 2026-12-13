@@ -19,6 +19,10 @@ var (
 	getterFormat string
 	//go:embed text/function_format.txt
 	functionFormat string
+	//go:embed text/lookup_body_format.txt
+	lookupBodyFormat string
+	//go:embed text/private_const_format.txt
+	privateConstFormat string
 )
 
 // fnSite is an export fn with what owns it: a record or case for a method, nothing for a package fn.

@@ -25,3 +25,18 @@ func ExampleGenerate() {
 	fmt.Println(files[0].Path, strings.Contains(string(files[0].Content), `export type Size = "small" | "XL";`))
 	// Output: shop.ts true
 }
+
+// A data-mode ts emit's driver is written beside its module and imports it: a program that dumps what the module's binary readers accept or refuse (ADR-0028 §9.6).
+func ExampleDriverSource() {
+	p := &ir.Package{
+		Name: "shop", Dir: "shop",
+		Emits: []*ir.Emit{{Target: ir.TargetTS, Dir: "web", FileName: "shop.ts", Mode: ir.ModeData}},
+	}
+	files, err := tsgen.DriverSource(p, p.Emits[0])
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(files[0].Path, strings.Contains(string(files[0].Content), `from "./shop.js"`))
+	// Output: shop_bindriver.ts true
+}

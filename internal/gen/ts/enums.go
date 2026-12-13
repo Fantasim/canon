@@ -16,6 +16,10 @@ var (
 	openKnownFormat string
 	//go:embed text/open_name_format.txt
 	openNameFormat string
+	//go:embed text/union_open_format.txt
+	unionOpenFormat string
+	//go:embed text/union_member_format.txt
+	unionMemberFormat string
 )
 
 // enums writes every enum in declaration order: its union, and the Members and Names tables, and Codes and <e>FromCode for `@codes` (CODEGEN.md §5.2, DECISIONS 620).
