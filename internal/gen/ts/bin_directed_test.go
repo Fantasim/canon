@@ -41,10 +41,42 @@ var binDirecteds = []binDirected{
 	{"data", "a", "skills", "skills[0].kind", "case", 0, []byte{9}},
 }
 
-// binPinHeld fails unless binwire.Verdict, in TypeScript mode with r's held set, refuses r's file with variant.
+// binSelfCodeds are BINARY.md §6.3's "A ref" for a ref into the file's own value whose chain ends at a coded table, one per position: a code a member holds and no row keys is `noEntry` in a plain ref, an optional, a list's element, an optional one, a map's key and value, a literal union's base, a dependent arm, a case field, a lookup cell, a chain of three steps, another package's coded table, a signed code, and a code past 2^53 - 1 of a bigint or at it of a number; before it, at the same byte, `intRange`, `tsUnsafe`, then `unknownValue`. others' ref into peers names a key peers lacks and others has no head for: accepted, variant "".
+var binSelfCodeds = []binDirected{
+	selfCoded("peers", "peers[0].plain", "noEntry", 0xc9, 1),
+	selfCoded("peers", "peers[0].maybe", "noEntry", 0xc9, 1),
+	selfCoded("peers", "peers[0].list[1]", "noEntry", 0xc9, 1),
+	selfCoded("peers", "peers[0].gaps[1]", "noEntry", 0xc9, 1),
+	selfCoded("peers", "peers[0].byPeer{key}", "noEntry", 0xc9, 1),
+	selfCoded("peers", "peers[0].toPeer[0]", "noEntry", 0xc9, 1),
+	selfCoded("peers", "peers[0].either: @s6f6e65", "noEntry", 0xc9, 1),
+	selfCoded("peers", "peers[0].arm: @s6f6e65", "noEntry", 0xc9, 1),
+	selfCoded("peers", "peers[0].gift.peer", "noEntry", 0xc9, 1),
+	selfCoded("peers", "peers[0].$pick[1]", "noEntry", 0xc9, 1),
+	selfCoded("tags", "tags[0].next", "noEntry", 0xca, 1),
+	selfCoded("pins", "pins[0].next", "noEntry", 2),
+	selfCoded("steps", "steps[0].next", "noEntry", 4),
+	selfCoded("hops", "hops[0].next", "noEntry", 0xfe),
+	selfCoded("leaps", "leaps[0].next", "noEntry", 0x80),
+	selfCoded("peers", "peers[0].plain", "intRange", 0xac, 2),
+	selfCoded("peers", "peers[0].plain", "unknownValue", 0xcb, 1),
+	selfCoded("hops", "hops[0].next", "tsUnsafe", 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x1f),
+	selfCoded("leaps", "leaps[0].next", "unknownValue", 0x82),
+	selfCoded("others", "others[0].peer", "", 0xc9, 1),
+}
+
+// selfCoded is a mutation of testdata/ts/selfcoded_data.txtar: code written over the first item labelled label of value.
+func selfCoded(value, label, variant string, code ...byte) binDirected {
+	return binDirected{"selfcoded_data", "a", value, label, variant, 0, code}
+}
+
+// binPinHeld fails unless binwire.Verdict, in TypeScript mode with r's held set, refuses r's file with variant, or accepts it for "".
 func binPinHeld(t *testing.T, name string, r binRead, variant string) {
 	t.Helper()
 	_, err := binwire.Verdict(r.p, r.v, r.file, binwire.Reader{Label: r.v.Name + types.BinaryDataExt, Mode: binwire.TypeScript, Held: r.held})
+	if variant == "" && err == nil {
+		return
+	}
 	var refusal *binwire.RefusalError
 	if !errors.As(err, &refusal) || refusal.Variant != variant {
 		t.Errorf("%s: %v, want %s", name, err, variant)
@@ -61,13 +93,20 @@ func binDataModule(p *ir.Package, dir string) string {
 	return ""
 }
 
+// TestBinarySelfCoded is BINARY.md §6.3 (binvariants.test.js): each mutation of binSelfCodeds is refused, or accepted, with the text binwire.Verdict gives in TypeScript mode, the id's wire named (§6.5).
+func TestBinarySelfCoded(t *testing.T) { runDirected(t, binSelfCodeds) }
+
 // TestBinaryDirected is BINARY.md §6.3 (binvariants.test.js): the file the build wrote with bytes written at one item, resealed, as binorder does, is refused with the variant binwire.Verdict gives it in TypeScript mode, its text equal: unknownValue for a ref in a field, a map key, a lookup cell and a let-path field, codeField, arm, bitsMask, case and bitSet at the retired bits.
-func TestBinaryDirected(t *testing.T) {
+func TestBinaryDirected(t *testing.T) { runDirected(t, binDirecteds) }
+
+// runDirected writes each mutation and runs binvariants.test.js over them.
+func runDirected(t *testing.T, directeds []binDirected) {
+	t.Helper()
 	tc := tsc.Find(t)
 	src := t.TempDir()
 	cases := &binCases{}
 	built := map[string]bool{}
-	for _, d := range binDirecteds {
+	for _, d := range directeds {
 		loaded, err := golden.Load("testdata/ts/"+d.txtar+".txtar", golden.Expected(generatedTS))
 		if err != nil {
 			t.Fatal(err)

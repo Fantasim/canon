@@ -147,6 +147,7 @@ function readHolder($c: BinCursor): Holder {
   const $v1 = binU($c, 255, "UInt8");
   const $v2 = badgeIdFromCode($v1);
   if ($v2 === null) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Holder.badge", String($v1));
+  if ($c.h.name === "badges" && binFindInt($c.h, $v1) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Holder.badge", $v2);
   const $v3: BadgeId = $v2;
   const $v4: Element = ElementMembers[binOrd($c, 2, 0, "a.Element")];
   const $v5 = binInt($c, true, "Int");

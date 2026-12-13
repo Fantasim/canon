@@ -132,53 +132,19 @@ func disagreements(t *testing.T, got, want []bindiff.Result) []bindiff.Disagreem
 	return bad
 }
 
-// driverGap is a file on which the generated reader, not the driver, disagrees with binwire.Verdict: the driver prints what the reader gives, so it stays listed until its own unit fixes the reader, and the test fails once the reader agrees.
-type driverGap struct{ pkg, file, why string }
-
-// driverGaps are the files a reader refuses or accepts against binwire.Verdict, found by this test.
-var driverGaps = []driverGap{
-	{"fix", "peers.noEntry.set", "binRef returns a coded leaf's read before binSelfRef: a ref into the file's own value whose chain ends at a coded table is never checked for noEntry (BINARY.md §6.3)"},
-}
-
-// gapOf is the driverGaps entry of the file a disagreement is on, -1 for none.
-func (s *driverSubject) gapOf(files []driverFile, d bindiff.Disagreement) int {
-	at, _ := strconv.Atoi(strings.TrimSuffix(filepath.Base(d.Path), types.BinaryDataExt))
-	return slices.IndexFunc(driverGaps, func(g driverGap) bool { return g.pkg == s.p.Name && g.file == files[at].name })
-}
-
-// unlisted are the disagreements driverGaps does not list: the files on which the driver is wrong, or a reader is that no listed gap names.
-func (s *driverSubject) unlisted(files []driverFile, bad []bindiff.Disagreement) []bindiff.Disagreement {
-	return slices.DeleteFunc(slices.Clone(bad), func(d bindiff.Disagreement) bool { return s.gapOf(files, d) >= 0 })
-}
-
-// report fails t for the files of bad, the first few with both texts, but for those driverGaps lists, which it logs; a listed file the driver and binwire now agree on fails it too.
+// report fails t for the files of bad, the first few with both texts.
 func (s *driverSubject) report(t *testing.T, files []driverFile, bad []bindiff.Disagreement) {
 	t.Helper()
-	seen := map[string]bool{}
-	for _, d := range bad {
-		if gap := s.gapOf(files, d); gap >= 0 {
-			seen[driverGaps[gap].file] = true
-			t.Logf("known reader gap, %s: %s\n driver: %.*s\n binwire: %.*s", s.p.Name, driverGaps[gap].why, driverCut, d.Got, driverCut, d.Want)
-		}
+	for _, d := range bad[:min(len(bad), driverReported)] {
+		at, _ := strconv.Atoi(strings.TrimSuffix(filepath.Base(d.Path), types.BinaryDataExt))
+		t.Errorf("%s: %s\n driver: %.*s\n binwire: %.*s", s.p.Name, files[at].name, driverCut, d.Got, driverCut, d.Want)
 	}
-	unexpected := s.unlisted(files, bad)
-	for i, d := range unexpected {
-		if i < driverReported {
-			at, _ := strconv.Atoi(strings.TrimSuffix(filepath.Base(d.Path), types.BinaryDataExt))
-			t.Errorf("%s: %s\n driver: %.*s\n binwire: %.*s", s.p.Name, files[at].name, driverCut, d.Got, driverCut, d.Want)
-		}
-	}
-	if len(unexpected) > 0 {
-		t.Errorf("%s: %d of %d files differ", s.p.Name, len(unexpected), len(files))
-	}
-	for _, g := range driverGaps {
-		if g.pkg == s.p.Name && !seen[g.file] && slices.ContainsFunc(files, func(f driverFile) bool { return f.name == g.file }) {
-			t.Errorf("%s: %s agrees with binwire now: remove it from driverGaps", g.pkg, g.file)
-		}
+	if len(bad) > 0 {
+		t.Errorf("%s: %d of %d files differ", s.p.Name, len(bad), len(files))
 	}
 }
 
-// detects reports whether the driver's output over s's corpus is not the reference's, a driver that fails on a file or a verdict that differs but for a listed gap: the test a planted fault must fail.
+// detects reports whether the driver's output over s's corpus is not the reference's, a driver that fails on a file or a verdict that differs: the test a planted fault must fail.
 func (s *driverSubject) detects(t *testing.T) bool {
 	t.Helper()
 	files := s.corpus(t)
@@ -187,7 +153,7 @@ func (s *driverSubject) detects(t *testing.T) bool {
 	if err != nil {
 		return true
 	}
-	return len(s.unlisted(files, disagreements(t, got, want))) > 0
+	return len(disagreements(t, got, want)) > 0
 }
 
 // check runs the driver over s's corpus and compares each verdict with binwire.Verdict's in TypeScript mode, byte for byte; it is the files and the files that differ.

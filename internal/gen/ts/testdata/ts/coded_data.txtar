@@ -329,12 +329,13 @@ function readHolder($c: BinCursor): Holder {
   const $v1 = binU($c, 65535, "UInt16");
   const $v2 = badgeIdFromCode($v1);
   if ($v2 === null) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Holder.badge", String($v1));
+  if ($c.h.name === "badges" && binFindInt($c.h, $v1) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Holder.badge", $v2);
   const $v3: BadgeId = $v2;
   const $v4 = binCount($c, false);
-  const $v5 = binEach($c, $v4, ($c) => { const $v6 = binS($c, -128, 127, "Int8"); const $v7 = rankIdFromCode($v6); if ($v7 === null) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Holder.ranks[]", String($v6)); return $v7; });
+  const $v5 = binEach($c, $v4, ($c) => { const $v6 = binS($c, -128, 127, "Int8"); const $v7 = rankIdFromCode($v6); if ($v7 === null) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Holder.ranks[]", String($v6)); if ($c.h.name === "ranks" && binFindInt($c.h, $v6) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Holder.ranks[]", $v7); return $v7; });
   const $v8: ReadonlyArray<RankId> = $v5;
   const $v11 = binCount($c, false);
-  const $v12 = binMap($c, $v11, ($c) => { const $v9 = binU($c, 4294967295, "UInt32"); const $v10 = zoneIdFromCode($v9); if ($v10 === null) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Holder.byZone{key}", String($v9)); return $v10; }, ($c, $n) => binEach($c, $n, ($c) => { const $v13 = binInt($c, true, "Int"); if (typeof $v13 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "Holder.byZone{value}"); return $v13; }));
+  const $v12 = binMap($c, $v11, ($c) => { const $v9 = binU($c, 4294967295, "UInt32"); const $v10 = zoneIdFromCode($v9); if ($v10 === null) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Holder.byZone{key}", String($v9)); if ($c.h.name === "zones" && binFindInt($c.h, $v9) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Holder.byZone{key}", $v10); return $v10; }, ($c, $n) => binEach($c, $n, ($c) => { const $v13 = binInt($c, true, "Int"); if (typeof $v13 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "Holder.byZone{value}"); return $v13; }));
   const $v14: ReadonlyMap<ZoneId, number> = $v12;
   return Object.freeze({ badge: $v3, ranks: $v8, byZone: $v14 });
 }

@@ -8,11 +8,14 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// binRef is a ref (BINARY.md §4.9, §6.3): its key at its chain's leaf, a coded table's code taken through its id; then a ref into the file's own value names a key of its head (noEntry), and a ref held as another package's closed id is one of its ids (unknownValue). Any other ref is a key, unchecked.
+// binRef is a ref (BINARY.md §4.9, §6.3): its key at its chain's leaf, a coded table's code taken through its id; then, coded or not, a ref into the file's own value names a key of its head (noEntry), and a ref held as another package's closed id is one of its ids (unknownValue). Any other ref is a key, unchecked.
 func binRef(g *gen, t ir.TypeRef, s binSite) binCode {
 	leaf := ir.RefLeaf(t)
 	if leaf.Coded != nil {
-		code, _ := g.binCodedRef(leaf, s)
+		code, n := g.binCodedRef(leaf, s)
+		if g.selfRef(t.Ref) {
+			code.stmts = append(code.stmts, g.binInFile(t, fmt.Sprintf(binFindIntFormat, n), code.expr, s))
+		}
 		return code
 	}
 	if leaf.Key == nil || t.Ref == nil {
@@ -29,7 +32,9 @@ func binRef(g *gen, t ir.TypeRef, s binSite) binCode {
 		read += asKw + typ
 	}
 	stmts := append(code.stmts, fmt.Sprintf(localFormat, v, read))
-	stmts = append(stmts, g.binSelfRef(t, key, v, s)...)
+	if g.selfRef(t.Ref) {
+		stmts = append(stmts, g.binInFile(t, g.binFindOf(key, v), g.binKeyWire(key, v), s))
+	}
 	if g.knownIDs(t.Ref) && len(t.Ref.Path) == 0 {
 		cond := notOp + fmt.Sprintf(binOwnFormat, g.foreignIDIndex(t.Ref), v)
 		stmts = append(stmts, g.binFail(cond, binAt, binUnknownValue, s, v))
@@ -37,26 +42,26 @@ func binRef(g *gen, t ir.TypeRef, s binSite) binCode {
 	return binCode{stmts: stmts, expr: v}
 }
 
-// binSelfRef is noEntry for a ref into a value this file can hold, checked when the head read is that value's: its key, of type key, among the head's keys (BINARY.md §6.3).
-func (g *gen) binSelfRef(t, key ir.TypeRef, v string, s binSite) []string {
-	r := t.Ref
-	if r.Pkg != g.p.Name || !slices.ContainsFunc(g.emitted, func(x *ir.Value) bool { return x.Name == r.Value }) {
-		return nil
-	}
-	find := fmt.Sprintf(binFindKeyFormat, v)
-	switch key.Kind {
-	case types.Int:
-		find = fmt.Sprintf(binFindIntFormat, v)
-	case types.Enum:
-		e, _ := key.Named.(*ir.Enum)
-		if e == nil {
-			return nil
-		}
-		find = fmt.Sprintf(binFindOrdFormat, g.membersConst(e), v)
+// selfRef reports a ref into a value a file this module opens can hold: one of this package it emits (BINARY.md §6.3).
+func (g *gen) selfRef(r *ir.RefTarget) bool {
+	return r != nil && r.Pkg == g.p.Name && slices.ContainsFunc(g.emitted, func(x *ir.Value) bool { return x.Name == r.Value })
+}
+
+// binInFile is noEntry for a ref t selfRef reports, checked when the head read is its value's: find is the key's row among the head's keys, wire the key's wire text (BINARY.md §6.3, §6.5).
+func (g *gen) binInFile(t ir.TypeRef, find, wire string, s binSite) string {
+	return g.binFail(fmt.Sprintf(binSelfFormat, quote(t.Ref.Value), find), binAt, binNoEntry, s, wire)
+}
+
+// binFindOf is the row, in the head's key column, of the key of type key held in v: an integer's by value, an enum's by its ordinal, a String's by its bytes (BINARY.md §5.5); a coded ref's is its code's.
+func (g *gen) binFindOf(key ir.TypeRef, v string) string {
+	switch e, isEnum := key.Named.(*ir.Enum); {
+	case key.Kind == types.Int:
+		return fmt.Sprintf(binFindIntFormat, v)
+	case isEnum:
+		return fmt.Sprintf(binFindOrdFormat, g.membersConst(e), v)
 	default:
+		return fmt.Sprintf(binFindKeyFormat, v)
 	}
-	cond := fmt.Sprintf(binSelfFormat, quote(r.Value), find)
-	return []string{g.binFail(cond, binAt, binNoEntry, s, g.binKeyWire(key, v))}
 }
 
 // binKeyWire is a key's JSON wire text in a refusal (BINARY.md §6.5, WIRE.md §5.9): a String, an enum member's wire or, under @json(codes), its code, an integer's decimal.
