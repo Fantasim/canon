@@ -3,6 +3,7 @@ package cppgen
 import (
 	_ "embed"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/binwire"
@@ -141,16 +142,19 @@ func (b *binClassRead) declare(g *gen, state string, cut bool) {
 	}
 }
 
-// open writes the reader's state and its bit area, or marks its cursor and value used when it reads nothing.
+// open writes the reader's state and its bit area; it marks its value used when it reads nothing into it (no field, or only optional Never fields, whose presence bits the area holds: CODEGEN.md §4.4), and its cursor too when it has no bit area either.
 func (b *binClassRead) open(g *gen, state string, cut bool) {
 	if b.stated(cut) {
 		g.c.textf(depthTwo, binStateLocalText, state)
 	}
 	g.binArea(depthTwo, b.plan)
-	if len(b.units) == 0 && b.plan.Bits == 0 {
-		g.c.linef(depthTwo, unusedFormat, binCursorVar)
-		g.c.linef(depthTwo, unusedFormat, outVar)
+	if slices.ContainsFunc(b.units, func(u string) bool { return u != "" }) {
+		return
 	}
+	if b.plan.Bits == 0 {
+		g.c.linef(depthTwo, unusedFormat, binCursorVar)
+	}
+	g.c.linef(depthTwo, unusedFormat, outVar)
 }
 
 // binUnits are what a reader reads, one unit per non-input field in declaration order, then one per stored function: the pieces a cut reader keeps whole, with their line counts.

@@ -26,11 +26,15 @@ func newBinClass(fields []*ir.Field) *binClass {
 	return &binClass{locals: map[*ir.Field]string{}, fields: fields}
 }
 
-// binBody reads a record's or case's body (BINARY.md §4.5): its bit area, checked whole before the first field (binwire.PlanOf's bits, never recomputed), then each non-input field and each stored fn, in order.
+// binBody reads a record's or case's body (BINARY.md §4.5): its bit area, checked whole before the first field (binwire.PlanOf's bits, never recomputed), its offset kept in $a when a field or stored fn reads a bit of it, then each non-input field and each stored fn, in order.
 func (g *gen) binBody(c *binClass, fields []*ir.Field, fns []*ir.ExportFn, owner string) {
 	plan := binwire.PlanOf(fields, fns)
 	if plan.Bits > 0 {
-		c.stmts = append(c.stmts, fmt.Sprintf(binAreaFormat, plan.Bits, binAbsent(plan)))
+		format := binAreaReadFormat
+		if binAreaRead(plan) {
+			format = binAreaFormat
+		}
+		c.stmts = append(c.stmts, fmt.Sprintf(format, plan.Bits, binAbsent(plan)))
 	}
 	slot := 0
 	for _, f := range fields {
@@ -49,6 +53,14 @@ func (g *gen) binBody(c *binClass, fields []*ir.Field, fns []*ir.ExportFn, owner
 			slot++
 		}
 	}
+}
+
+// binAreaRead reports a bit area some field or stored fn reads a bit of: every bit but an optional Never field's presence bit, which only the area's checks read (CODEGEN.md §4.4).
+func binAreaRead(plan *binwire.Plan) bool {
+	return slices.ContainsFunc(plan.Slots, func(s binwire.Slot) bool {
+		never := s.Field != nil && s.Field.Optional && s.Field.Type.Kind == types.Never
+		return !never && (s.Presence >= 0 || s.Value >= 0)
+	})
 }
 
 // binAbsent is the bit area's presence and value bit pairs of its optional Bools, which absentBit judges: `, [p, v, …]`, or nothing.

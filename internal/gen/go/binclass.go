@@ -47,13 +47,12 @@ func (g *gen) binClassFunc(b *body, name string) {
 	if areaUsed {
 		g.printf(binOffsetFormat, rec.areaAt, g.lc.R)
 	}
-	if plan.Bits > 0 {
-		g.printf(binAreaFormat, g.local(localArea), g.lc.R, plan.Bits, binPairs(plan))
-	}
+	kept := binReadsArea(plan)
+	g.binArea(plan, kept)
 	if rec.used {
 		g.printf(varFormat, rec.later, binLaterType)
 	}
-	g.binPartCalls(units, ranges, name, rec, plan.Bits > 0)
+	g.binPartCalls(units, ranges, name, rec, kept)
 	if rec.used {
 		g.printf(binLaterCallFormat, rec.later)
 	}
@@ -119,6 +118,30 @@ func (g *gen) binArgs(b *body) []string {
 		args = append(args, g.local(localHold))
 	}
 	return args
+}
+
+// binArea writes the read of a class's bit area when it has a bit, checked whole before any field (BINARY.md §4.5, §6.3): kept in area when a field or stored result reads a bit of it, else the call alone, whose checks are made all the same (an optional Never field's presence bit, which nothing reads: CODEGEN.md §4.4).
+func (g *gen) binArea(plan *binwire.Plan, kept bool) {
+	if plan.Bits == 0 {
+		return
+	}
+	call := fmt.Sprintf(binAreaFormat, g.lc.R, plan.Bits, binPairs(plan))
+	if kept {
+		g.printf(defineFormat, g.local(localArea), call)
+		return
+	}
+	g.printf(binStatementFormat, call)
+}
+
+// binReadsArea reports a bit area with a bit some field or stored result reads: any bit but an optional Never field's presence bit (CODEGEN.md §4.4).
+func binReadsArea(plan *binwire.Plan) bool {
+	for _, s := range plan.Slots {
+		never := s.Field != nil && s.Field.Optional && s.Field.Type.Kind == types.Never
+		if (s.Presence >= 0 || s.Value >= 0) && !never {
+			return true
+		}
+	}
+	return false
 }
 
 // binPairs is Area's pairs argument: each optional Bool slot's presence bit and value bit, from the plan (D13).

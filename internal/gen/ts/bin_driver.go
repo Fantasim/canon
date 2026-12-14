@@ -121,8 +121,11 @@ func (d *driver) class(fields []*ir.Field, fns []*ir.ExportFn) string {
 	return fmt.Sprintf(driverTexts[types.Record], joinArgs(written), joinArgs(stored))
 }
 
-// field is a written field's entry: an `enc=bits` list as its mask, else its value.
+// field is a written field's entry: none for an optional Never field (CODEGEN.md §4.4), an `enc=bits` list as its mask, else its value.
 func (d *driver) field(f *ir.Field) string {
+	if f.Optional && f.Type.Kind == types.Never {
+		return d.pair(fieldProp(f), driverTexts[types.Never])
+	}
 	item := d.dump(f.Type)
 	if enc, ok := driverEncs[f.Enc]; ok {
 		item = fmt.Sprintf(enc, d.enumTable(d.listEnum(f.Type)))

@@ -2,6 +2,7 @@ package gogen_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -42,7 +43,7 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// bdProject is a Canon project whose data emits' drivers the tests build: a directory of sources (edited by edit, when set) or the texts of its files by path (sources), and the values a driver cannot open, each as "package.value" with its reason.
+// bdProject is a Canon project whose data emits' drivers the tests build: a directory of sources (edited by edit, when set) or the texts of its files by path (sources), the values a driver cannot open, each as "package.value" with its reason, and why a mutant binwire gives no verdict on (ErrNoForm) is left out (noForm; "" when none is, and such a mutant fails the test).
 type bdProject struct {
 	name    string
 	src     string
@@ -50,6 +51,7 @@ type bdProject struct {
 	edit    func(name string, s []byte) []byte
 	allow   []diag.Code
 	skip    map[string]string
+	noForm  string
 }
 
 // bdReload is why a @reload value is not driven.
@@ -147,33 +149,9 @@ var bdProjects = []bdProject{
 	{name: "depdef", sources: map[string]string{"dep/dep.canon": depDefineSource, "dep/monsters.h": monstersHeader}},
 	{name: "lp", sources: map[string]string{lpReaderLibFile: lpReaderLib, lpReaderAppFile: lpReaderApp, lpReaderTypFile: lpReaderTyp, lpReaderBakFile: lpReaderBak}},
 	{name: "uz", sources: bdUnsetSources},
-	{name: "nv", sources: map[string]string{"nv/nv.canon": bdNeverSrc}},
+	{name: "nv", sources: bdNeverSources, noForm: bdOwed113},
 	{name: "uk", sources: map[string]string{"uk/uk.canon": bdUnionKeySrc}},
 }
-
-// bdNeverSrc is a record with an optional Never field, which no byte of a file holds and no getter reads (CODEGEN.md §4.1).
-const bdNeverSrc = `/// A field of no value.
-package nv
-
-/// A record.
-record R {
-  /// A number.
-  a: Int
-  /// Never there.
-  n: Never?
-  /// Another number.
-  b: Int
-  /// A Bool, whose bit area the reader reads.
-  c: Bool
-}
-
-/// A value.
-let r: R = { a: 1, b: 2, c: true }
-
-emit json { out: "@out/json/nv/" }
-emit bin { out: "@out/bin/nv/" }
-emit go { out: "@out/go/nv", package: "nv", mode: data }
-`
 
 // bdUnionKeySrc is a literal union over a ref into a keyed list keyed by an enum: its base is that member's wire (CODEGEN.md §5.8).
 const bdUnionKeySrc = `/// A literal union over a ref keyed by an enum.
@@ -226,6 +204,7 @@ func bdWideDecl() string {
 
 // bdBuilt is a project built once, whatever test asks first, with its module on disk and the driver of each package built as asked.
 type bdBuilt struct {
+	pr   bdProject
 	once sync.Once
 	d    *dataBuild
 	dir  string
@@ -248,6 +227,7 @@ func bdBuild(t *testing.T, pr bdProject) *bdBuilt {
 	v, _ := bdCache.LoadOrStore(pr.name, &bdBuilt{exes: map[string]*bdExe{}})
 	b := v.(*bdBuilt)
 	b.once.Do(func() {
+		b.pr = pr
 		b.d = bdBuildData(t, pr)
 		files := maps.Clone(b.d.files)
 		for _, pkg := range bdPackages(b.d) {
@@ -336,7 +316,7 @@ func bdDifferential(t *testing.T, b *bdBuilt, pkg string, mode ...string) *diffe
 	return x
 }
 
-// bdFiles are, for each value of package pkg, its good file, its directed hostile files (strict mode) and n seeded mutants.
+// bdFiles are, for each value of package pkg, its good file, its directed hostile files (strict mode) and n seeded mutants, but for those its project leaves out (bdProject.noForm).
 func bdFiles(t *testing.T, b *bdBuilt, pkg string, n int) []diffFile {
 	t.Helper()
 	var out []diffFile
@@ -352,11 +332,25 @@ func bdFiles(t *testing.T, b *bdBuilt, pkg string, n int) []diffFile {
 				out = append(out, diffFile{v.Name, c.Name, c.File})
 			}
 		}
+		dropped := 0
 		for i, m := range bindiff.Mutants(bv.file, n) {
+			if b.pr.noForm != "" && bdNoForm(bv, m.File) {
+				dropped++
+				continue
+			}
 			out = append(out, diffFile{v.Name, fmt.Sprintf("mutant %d %v", i, m.Ops), m.File})
+		}
+		if dropped > 0 {
+			t.Logf("%s: %d mutants left out: %s", v.Name, dropped, b.pr.noForm)
 		}
 	}
 	return out
+}
+
+// bdNoForm reports a file of bv's value on which binwire.Verdict gives no verdict, ErrNoForm.
+func bdNoForm(bv binValue, file []byte) bool {
+	_, err := binwire.Verdict(bv.p, bv.v, file, binwire.Reader{})
+	return errors.Is(err, binwire.ErrNoForm)
 }
 
 // bdBuildData builds project pr through the real pipeline.

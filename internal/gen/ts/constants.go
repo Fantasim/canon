@@ -469,7 +469,7 @@ const (
 	binNestedFormat                             = "binNested($c, %s, ($c, $rowId, $rowRetired) => %s)"
 	binOwnRowFormat                             = "%s($c, %s, %s) as %s"
 	binForeignRowFormat                         = "Object.freeze({ id: %s, retired: %s, ...%s($c) }) as %s"
-	binAreaFormat                               = "const $a = binBitArea($c, %d%s);"
+	binAreaFormat, binAreaReadFormat            = "const $a = binBitArea($c, %d%s);", "binBitArea($c, %d%s);"
 	binBitFormat                                = "binBit($c, $a, %d)"
 	binLetNullFormat                            = "let %s: %s = null;"
 	binSetFormat                                = "  %s = %s;"

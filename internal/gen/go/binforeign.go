@@ -61,9 +61,7 @@ func (g *gen) binForeignBody(b *body, hook, dst string) {
 	if areaUsed {
 		g.printf(binOffsetFormat, rec.areaAt, g.lc.R)
 	}
-	if plan.Bits > 0 {
-		g.printf(binAreaFormat, g.local(localArea), g.lc.R, plan.Bits, binPairs(plan))
-	}
+	g.binArea(plan, binReadsArea(plan))
 	if rec.used {
 		g.printf(varFormat, rec.later, binLaterType)
 	}

@@ -64,6 +64,9 @@ func (s binStore) bit(g *gen, depth int, slot binwire.Slot) {
 
 // optional reads an optional value present when its presence bit is, through write; an absent one through its setter, so a default never survives a none (CODEGEN.md §7.2, DECISIONS D-OPTSTORE).
 func (s binStore) optional(g *gen, a binAt, present string, write func(binAt)) {
+	if s.t.Kind == types.Never {
+		return // `Never?` holds none only, and has no storage (CODEGEN.md §7.2): its presence bit is read with the bit area
+	}
 	storage := g.storage(s.t)
 	blank := g.blankExpr(storage, s.t.Named)
 	inner := binAt{depth: a.depth + 1, t: s.t, site: a.site, n: a.n, define: a.define}
@@ -80,8 +83,6 @@ func (s binStore) optional(g *gen, a binAt, present string, write func(binAt)) {
 		g.c.textf(a.depth, binOptBoxedText, present, s.dst, storage, blank)
 		inner.dst = fmt.Sprintf(derefFormat, s.dst)
 		write(inner)
-	case s.t.Kind == types.Never: // `Never?` holds none only, and has no storage (CODEGEN.md §7.2)
-		return
 	default:
 		g.c.textf(a.depth, binOptLocalText, present, s.dst, blank)
 		inner.dst = fmt.Sprintf(derefFormat, s.dst)

@@ -23,12 +23,13 @@ func init() {
 	}
 }
 
-// driverTexts are the dump of each kind (ADR-0028 §9.2), a function of the generated driver's frame (text/bin_driver.txt); a Func is a lookup, a Record's text writes a case's fields too.
+// driverTexts are the dump of each kind (ADR-0028 §9.2), a function of the generated driver's frame (text/bin_driver.txt); a Func is a lookup, a Record's text writes a case's fields too; Never is an optional Never field's, which the reader gives no property and the dump writes none (CODEGEN.md §4.4).
 var driverTexts = [types.Error + 1]string{
 	types.Bool: "dBool", types.Int: "dInt", types.Float: "dFloat(%d)", types.String: "dStr", types.Duration: "dDur",
 	types.Enum: "dEnum(%s)", types.Record: "dRecord([%s], [%s])", types.Variant: "dVariant([%s])",
 	types.Optional: "dOpt(%s)", types.List: "dList(%s)", types.Table: "dTable(%s)", types.Map: "dMap(%s, %s)",
 	types.Ref: "dRef(%s)", types.LitUnion: "dUnion([%s], %s)", types.TypeApp: "dDep([%s])", types.Func: "dLookup([%s], %s)",
+	types.Never: `(x, o) => { if (x !== undefined) throw new DriverFault("a value of a Never? field"); o.t("~"); }`,
 }
 
 // driverValueTexts are the entry of each kind of data-mode value: its opener, the kind of its file, its rows' dump, then its keys' dump and where they are read (BINARY.md §5.1).
