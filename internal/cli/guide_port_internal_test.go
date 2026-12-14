@@ -18,9 +18,10 @@ type guideExample struct {
 var guideExamples = []guideExample{
 	{"port", "guide/legacyport/", "../../examples/guide/legacyport"},
 	{"formulas", "guide/legacyformula/", "../../examples/guide/legacyformula"},
+	{"stable", "features/ids/", "../../examples/features/ids"},
 }
 
-// DECISIONS 276: a guide topic with an example under examples/guide holds its files, byte for byte.
+// DECISIONS 276: a guide topic with an example project holds its files, byte for byte.
 func TestGuideTopicsAreTheirExamples(t *testing.T) {
 	fences := allFences(t)
 	for _, ex := range guideExamples {
