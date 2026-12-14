@@ -1,0 +1,9 @@
+func %[1]s(o *out, v %[2]s) {
+	o.t("<")
+	k := v.Kind().Position()
+	o.idx(k)
+	o.t(">")
+	switch k {
+%[3]s	}
+}
+

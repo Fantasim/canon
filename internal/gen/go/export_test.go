@@ -48,3 +48,12 @@ var (
 	KindText = kindText
 	QName    = qname
 )
+
+// The texts of the binary driver's own failures (ADR-0028 §9.6).
+const (
+	DriverUnknownText = driverUnknownText
+	DriverModeText    = driverModeText
+	DriverNoPathText  = driverNoPathText
+	DriverUnreadText  = driverUnreadText
+	DriverFaultText   = driverFaultText
+)

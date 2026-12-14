@@ -1,0 +1,4 @@
+switch %[1]s {
+%[2]sdefault:
+o.t("U")
+%[3]s}

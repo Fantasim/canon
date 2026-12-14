@@ -1,0 +1,52 @@
+package gogen_test
+
+// bdExemptOwned are the files a Go reader refuses `noEntry` for a key missing from another package's keyed list it resolves (DECISIONS 688), 32: 31 of diff and one of lp.
+var bdExemptOwned = []string{
+	"lp/app/cells/mutant 39 [bit]",
+	"diff/counts/counted/mutant 24 [splice]",
+	"diff/counts/counted/mutant 30 [splice]",
+	"diff/counts/counted/mutant 4 [splice splice]",
+	"diff/counts/counted/rowLength.set",
+	"diff/use/directs/mutant 36 [bit]",
+	"diff/use/directs/mutant 54 [splice]",
+	"diff/use/directs/rowLength.set",
+	"diff/use/links/count.flipArea",
+	"diff/use/links/count.set",
+	"diff/use/links/keyRepeat.set",
+	"diff/use/links/literal.literal",
+	"diff/use/links/member.flipArea",
+	"diff/use/links/member.flipSet",
+	"diff/use/links/member.set",
+	"diff/use/links/mutant 12 [bit]",
+	"diff/use/links/mutant 15 [interesting]",
+	"diff/use/links/mutant 39 [byte]",
+	"diff/use/links/mutant 60 [splice]",
+	"diff/use/links/selector.set",
+	"diff/use/links/truncated.dup",
+	"diff/use/links/truncated.flipArea",
+	"diff/use/links/truncated.flipSet",
+	"diff/use/links/truncated.set",
+	"diff/use/stands/mutant 18 [interesting]",
+	"diff/use/tagged/count.set",
+	"diff/use/tagged/mutant 42 [splice]",
+	"diff/use/tagged/rowLength.set",
+	"diff/use/tagged2/mutant 21 [splice]",
+	"diff/use/tagged2/mutant 33 [splice]",
+	"diff/use/tagged2/mutant 63 [splice]",
+	"diff/use/tagged2/rowLength.set",
+}
+
+// bdExemptChained are the files it refuses `unknownValue` for a key no member of a held closed id has, a ref whose chain ends at that id (DECISIONS 689, owed 121), 11.
+var bdExemptChained = []string{
+	"diff/use/owns/unknownValue.heldKey",
+	"diff/use/owns/unknownValue.set",
+	"diff/use/rides/arm.flipArea",
+	"diff/use/rides/arm.set",
+	"diff/use/rides/rowLength.set",
+	"diff/use/stands/count.flipArea",
+	"diff/use/stands/count.set",
+	"diff/use/stands/mutant 0 [splice]",
+	"diff/use/stands/mutant 3 [splice]",
+	"diff/use/stands/selector.dup",
+	"diff/use/stands/selector.set",
+}

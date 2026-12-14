@@ -1,0 +1,8 @@
+func %[1]s(o *out, v %[2]s) {
+	o.t("D")
+	k := v.Branch().Position()
+	o.idx(k)
+	switch k {
+%[3]s	}
+}
+

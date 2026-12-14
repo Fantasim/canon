@@ -1,0 +1,2 @@
+	case %[1]s:
+		return run_%[2]s

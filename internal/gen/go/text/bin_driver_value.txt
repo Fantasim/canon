@@ -1,0 +1,12 @@
+func run_%[1]s(b []byte, o *out, _ bool) (string, bool) {
+	c, err := %[2]s(b)
+	if err != nil {
+		return err.Error(), false
+	}
+	clear(b)
+	mark()
+	%[3]s(o, c)
+	o.t("\n")
+	return "", true
+}
+

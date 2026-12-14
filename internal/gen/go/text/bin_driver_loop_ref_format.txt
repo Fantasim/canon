@@ -1,0 +1,4 @@
+for _, %[1]s := range [...]string{%[2]s} {
+%[3]s, ok := %[4]s(%[1]s)
+need(ok)
+%[5]s}

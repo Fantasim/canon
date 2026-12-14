@@ -1,0 +1,9 @@
+	o.t("R:")
+	for i := 0; i < c.Len(); i++ {
+		if c.At(i).Retired() {
+			o.t("1")
+		} else {
+			o.t("0")
+		}
+	}
+	o.t("\n")

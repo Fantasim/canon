@@ -1,0 +1,2 @@
+for _, %[1]s := range [...]bool{false, true} {
+%[2]s}

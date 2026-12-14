@@ -307,3 +307,20 @@ const (
 	binNoContainerFormat = "%s resolves a ref into no container of %s"
 	binNoWireFormat      = "%s keeps no wire text of a key its reader may leave holding no member"
 )
+
+// The binary driver's own failures (ADR-0028 §9.6): its texts, on stderr or in a panic, what its generator finds malformed, and its dump's marks ~ (none) and | (stored).
+const (
+	driverAddrText     = "addr"
+	driverUnknownText  = "no value named "
+	driverModeText     = "no such mode: "
+	driverNoPathText   = "the line holds no path"
+	driverUnreadText   = "no such file to read"
+	driverNoneText     = "~"
+	driverStoredText   = "|"
+	driverFaultText    = "a getter of a file its reader accepted gave no value"
+	driverValueFormat  = "%s: a value that is no table, keyed list or record"
+	driverNoSlotFormat = "%s: no stored slot of %s"
+	driverKindFormat   = "%s: no driver form of %s"
+	driverDomainFormat = "%s: a lookup over %s is not driven: the driver enumerates the domains of an enum, a Bool and a ref, and an integer parameter's (lo:count) waits for GOLDEN-BINVERDICT (owed 143)"
+	driverNoEmitFormat = "%s: package %s has no go emit"
+)

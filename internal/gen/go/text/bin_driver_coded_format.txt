@@ -1,0 +1,6 @@
+if c.Get(row.ID()) != row {
+return addr(i)
+}
+if got, ok := c.%[1]s(%[2]s); !ok || got != row {
+return addr(i)
+}

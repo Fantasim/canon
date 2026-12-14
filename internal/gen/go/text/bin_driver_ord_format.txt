@@ -1,0 +1,2 @@
+var %[1]s = ordinals(%[2]s)
+
