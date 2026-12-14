@@ -50,7 +50,7 @@ func getterFiles(t *testing.T, world *ir.Package, zones *ir.Value) ([]brFile, []
 	return files, want
 }
 
-// CODEGEN.md §2.8 Refs, §5.9 (review finding 2 of CPP-BINREAD round 3), BINARY.md §6.3: every file of game.world's zones' directed hostile set, seeded mutants of it and the four files naming no element of game.core's keyed list, read by the C++ data reader built with -fsanitize=address,undefined,alignment in every compiler: each accepted file has every resolved getter of every row called and read through (into kinds and into statuses, at a field, a list element, a map value, a pairs element, a stored result and lookup cells) without a sanitizer report, and each verdict is binwire.Verdict's, but for a key naming no element of kinds, which the C++ reader alone refuses `noEntry` as it reads it; the good file is accepted and each of emberBads refused.
+// CODEGEN.md §2.8 Refs, §5.9, BINARY.md §6.3: every file of game.world's zones' directed hostile set, seeded mutants of it and the four files naming no element of game.core's keyed list, read by the C++ data reader built with -fsanitize=address,undefined,alignment in every compiler: each accepted file has every resolved getter of every row called and read through (into kinds and into statuses, at a field, a list element, a map value, a pairs element, a stored result and lookup cells) without a sanitizer report, and each verdict is binwire.Verdict's, but for a key naming no element of kinds, which the C++ reader alone refuses `noEntry` as it reads it; the good file is accepted and each of emberBads refused.
 func TestBinReadForeignGettersSafe(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {

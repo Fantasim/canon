@@ -1,0 +1,7 @@
+/// A package with no value, so no value a driver can open (features.control, features.math, features.structured and pipeline are such packages).
+package e1
+
+/// Adds one.
+export fn inc(n: Int) -> Int { return n + 1 }
+
+emit cpp { out: "@out/cpp/e1", namespace: "e::e1", mode: baked }

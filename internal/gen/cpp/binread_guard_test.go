@@ -102,7 +102,7 @@ int main(int argc, char** argv) {
 }
 `
 
-// CODEGEN.md §5.9 (review finding 3 of CPP-BINREAD round 3): the heads a Load holds are cleared by a guard on every exit, an exception included: nodes' Open, made to throw std::bad_alloc at each of its allocations in turn (some after its head is held, while its rows are read), leaves no head behind, so links' Open on the same thread, whose link names q, no node, gives binwire.Verdict's verdict (it accepts: links' Load holds no head of nodes) each time, under -fsanitize=address,undefined,alignment with stack-use-after-return detection, in every compiler.
+// CODEGEN.md §5.9: the heads a Load holds are cleared by a guard on every exit, an exception included: nodes' Open, made to throw std::bad_alloc at each of its allocations in turn (some after its head is held, while its rows are read), leaves no head behind, so links' Open on the same thread, whose link names q, no node, gives binwire.Verdict's verdict (it accepts: links' Load holds no head of nodes) each time, under -fsanitize=address,undefined,alignment with stack-use-after-return detection, in every compiler.
 func TestBinReadHeadsGuard(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {

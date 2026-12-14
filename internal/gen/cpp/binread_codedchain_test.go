@@ -105,7 +105,7 @@ var codedEdits = []struct{ site, from, to string }{
 	{"by{key}", `{"x": 1, "y": 2}`, `{"x": 1, "z": 2}`}, {"to{value}", `{"a": "y"}`, `{"a": "z"}`},
 }
 
-// BINARY.md §4.9, §6.3 ("coded or not"), CODEGEN.md §5.3, §5.8 (CPP-BINREAD round 5, item 6): a ref into the file's own list, whose chain ends at a coded table one step or two down, of the package or of another, plain, optional, a list element, a map key and a map value, is read as a code: outside its type `intRange`, no member's `unknownValue`, then no key of the column `noEntry` naming the entry's key; every directed hostile file gives binwire.Verdict's verdict, byte for byte.
+// BINARY.md §4.9, §6.3 ("coded or not"), CODEGEN.md §5.3, §5.8: a ref into the file's own list, whose chain ends at a coded table one step or two down, of the package or of another, plain, optional, a list element, a map key and a map value, is read as a code: outside its type `intRange`, no member's `unknownValue`, then no key of the column `noEntry` naming the entry's key; every directed hostile file gives binwire.Verdict's verdict, byte for byte.
 func TestBinReadCodedChains(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {

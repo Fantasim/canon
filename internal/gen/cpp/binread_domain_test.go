@@ -81,7 +81,7 @@ int main(int argc, char** argv) {
 }
 `
 
-// CODEGEN.md §5.10, §2.8, §5.9, BINARY.md §4.12, §6.3 (round 3 of CPP-BINREAD): a data reader of another package's record whose lookup takes a ref into the owner's baked table reads the file's domain, its keys in key order (high, low), and the cells in that order, yet Bonus(id) gives each id its own cell (low 4, high 5, the ids in entry order); every directed hostile file of the zone, a domain out of order (domainOrder) and one not the build's (domain) among them, is refused with binwire.Verdict's text, byte for byte.
+// CODEGEN.md §5.10, §2.8, §5.9, BINARY.md §4.12, §6.3: a data reader of another package's record whose lookup takes a ref into the owner's baked table reads the file's domain, its keys in key order (high, low), and the cells in that order, yet Bonus(id) gives each id its own cell (low 4, high 5, the ids in entry order); every directed hostile file of the zone, a domain out of order (domainOrder) and one not the build's (domain) among them, is refused with binwire.Verdict's text, byte for byte.
 func TestBinReadForeignDomain(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
@@ -157,7 +157,7 @@ emit cpp { out: "@out/cpp/e/a/out", namespace: "e::a", mode: data }
 `,
 }
 
-// CODEGEN.md §5.3, §5.10, BINARY.md §4.9, §4.12, §6.3 (ruling 4 of CPP-BINREAD round 3: canon build reaches it): a data reader of another package's record whose lookup takes a ref into the owner's coded table reads the domain as codes, in increasing code order (high, mid, low), each within its code type and held by a member, and stores each cell where Bonus(id) finds it (low 4, high 5); every directed hostile file of the zone is refused with binwire.Verdict's text, byte for byte, domain and domainOrder among them.
+// CODEGEN.md §5.3, §5.10, BINARY.md §4.9, §4.12, §6.3 (canon build reaches it): a data reader of another package's record whose lookup takes a ref into the owner's coded table reads the domain as codes, in increasing code order (high, mid, low), each within its code type and held by a member, and stores each cell where Bonus(id) finds it (low 4, high 5); every directed hostile file of the zone is refused with binwire.Verdict's text, byte for byte, domain and domainOrder among them.
 func TestBinReadCodedDomain(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {

@@ -1,0 +1,6 @@
+template <class O>
+void Dump(O& o, [[maybe_unused]] const %[1]s& r) {
+    o += '{';
+%[2]s    o += '}';
+}
+

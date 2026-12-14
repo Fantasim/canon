@@ -1,0 +1,13 @@
+/// A record with no field.
+package e2
+
+/// Nothing.
+record Empty {
+}
+
+/// An empty value.
+let empty: Empty = {}
+
+emit json { out: "@out/json/e2" }
+emit bin { out: "@out/json/e2" }
+emit cpp { out: "@out/cpp/e2", namespace: "e::e2", mode: baked }

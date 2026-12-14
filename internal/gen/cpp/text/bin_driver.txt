@@ -1,0 +1,336 @@
+// A test-only driver of the generated binary reader (ADR-0028 §9.6). It reads `<value> <path>` lines on stdin and opens each
+// file from its bytes. With no argument it prints `== <path>` then `OK` and the verdict dump (CONFORMANCE §9.2), or
+// `ERR <text>`. `walk` reads every field of each file and prints nothing (a refused file exits 1 with its text on stderr).
+// In every mode a line with no path or a file that cannot be read exits 1 with its text on stderr, since a file is read before
+// the branch of its mode, and an unknown mode exits 2. `alloc` opens the first file as a warm-up (it must be accepted), then prints
+// `<path> <size> <bytes operator new gave Open> <S> <refusal text length> <operator new calls in Open> <operator new calls in the walk>`.
+#include "%[1]s"
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <initializer_list>
+#include <iostream>
+#include <memory>
+#include <new>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic ignored "-Wmismatched-new-delete"
+#endif
+
+// The counters see the plain, array and nothrow forms of operator new: the readers use no over-aligned type, so the align_val_t forms are not replaced.
+namespace {
+std::size_t g_bytes = 0;
+std::size_t g_news = 0;
+std::size_t g_opened = 0;
+std::size_t g_opened_news = 0;
+std::size_t g_read_news = 0;
+}  // namespace
+
+void* operator new(std::size_t n) {
+    g_bytes += n;
+    ++g_news;
+    if (void* p = std::malloc(n == 0 ? 1 : n)) return p;
+    std::abort();
+}
+void* operator new[](std::size_t n) { return operator new(n); }
+void* operator new(std::size_t n, const std::nothrow_t&) noexcept {
+    g_bytes += n;
+    ++g_news;
+    return std::malloc(n == 0 ? 1 : n);
+}
+void* operator new[](std::size_t n, const std::nothrow_t& t) noexcept { return operator new(n, t); }
+void operator delete(void* p, const std::nothrow_t&) noexcept { std::free(p); }
+void operator delete[](void* p, const std::nothrow_t&) noexcept { std::free(p); }
+void operator delete(void* p) noexcept { std::free(p); }
+void operator delete[](void* p) noexcept { std::free(p); }
+void operator delete(void* p, std::size_t) noexcept { std::free(p); }
+void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
+
+namespace {
+using Bytes = std::vector<unsigned char>;
+
+// Text is the dump being written; Walk is the sink a walk folds every value into, which formats nothing.
+class Text {
+public:
+    std::string s;
+    void operator+=(char c) { s += c; }
+    void operator+=(const char* p) { s += p; }
+    void Num(unsigned long long v) { s += std::to_string(v); }
+    void Int(long long v) { s += std::to_string(v); }
+    void Bool(bool v) { s += v ? 'T' : 'F'; }
+    void Millis(long long v) { s += std::to_string(v) + "ms"; }
+    void Str(const std::string& v) {
+        s += 's';
+        Hex(reinterpret_cast<const unsigned char*>(v.data()), v.size());
+    }
+    template <class F>
+    void Float(F f) {
+        unsigned char raw[sizeof f];
+        std::memcpy(raw, &f, sizeof f);
+        s += 'f';
+        for (std::size_t i = sizeof f; i > 0; --i) Hex(raw + i - 1, 1);
+    }
+
+private:
+    void Hex(const unsigned char* p, std::size_t n) {
+        static const char digits[] = "0123456789abcdef";
+        for (std::size_t i = 0; i < n; ++i) {
+            s += digits[p[i] >> 4];
+            s += digits[p[i] & 15];
+        }
+    }
+};
+class Walk {
+public:
+    std::size_t h = 0;
+    void operator+=(char c) { Num(static_cast<unsigned char>(c)); }
+    void operator+=(const char*) {}
+    void Num(unsigned long long v) { h = h * 31 + static_cast<std::size_t>(v); }
+    void Int(long long v) { Num(static_cast<unsigned long long>(v)); }
+    void Bool(bool v) { Num(v ? 1 : 0); }
+    void Millis(long long v) { Int(v); }
+    void Str(const std::string& v) {
+        for (const char c : v) Num(static_cast<unsigned char>(c));
+    }
+    template <class F>
+    void Float(F f) {
+        unsigned char raw[sizeof f];
+        std::memcpy(raw, &f, sizeof f);
+        for (const unsigned char c : raw) Num(c);
+    }
+};
+
+%[2]s
+template <class O>
+void Dump(O& o, bool v) { o.Bool(v); }
+template <class O>
+void Dump(O& o, float v) { o.Float(v); }
+template <class O>
+void Dump(O& o, double v) { o.Float(v); }
+template <class O>
+void Dump(O& o, const std::string& v) { o.Str(v); }
+template <class O>
+void Dump(O& o, std::chrono::milliseconds v) { o.Millis(static_cast<long long>(v.count())); }
+template <class O, class T, std::enable_if_t<std::is_integral_v<T> && !std::is_same_v<T, bool>, int> = 0>
+void Dump(O& o, T v) {
+    if constexpr (std::is_signed_v<T>) {
+        o.Int(static_cast<long long>(v));
+    } else {
+        o.Num(static_cast<unsigned long long>(v));
+    }
+}
+template <class E>
+auto PosOf(E v, int) -> decltype(static_cast<std::size_t>(ToPosition(v))) { return static_cast<std::size_t>(ToPosition(v)); }
+template <class E>
+std::size_t PosOf(E v, long) { return static_cast<std::size_t>(v); }
+template <class O, class T, std::enable_if_t<std::is_enum_v<T>, int> = 0>
+void Dump(O& o, T v) {
+    o += '#';
+    o.Num(PosOf(v, 0));
+}
+
+struct DumpFn {
+    template <class O, class T>
+    void operator()(O& o, const T& v) const { Dump(o, v); }
+};
+struct IdFn {
+    template <class O, class T>
+    void operator()(O& o, T v) const {
+        if constexpr (std::is_same_v<O, Walk>) {
+            o.Num(PosOf(v, 0));
+        } else {
+            o.Str(std::string(ToWire(v)));
+        }
+    }
+};
+struct BitsFn {
+    template <class O, class V>
+    void operator()(O& o, const V& v) const {
+        o += 'B';
+        for (const auto m : v) {
+            o += '#';
+            o.Num(PosOf(m, 0));
+            o += ',';
+        }
+    }
+};
+[[maybe_unused]] constexpr DumpFn kDump{};
+[[maybe_unused]] constexpr IdFn kId{};
+[[maybe_unused]] constexpr BitsFn kBits{};
+
+template <class O, class V, class F>
+void Opt(O& o, const V& v, F f) {
+    if (!v) {
+        o += '~';
+    } else {
+        f(o, *v);
+    }
+}
+template <class F>
+auto OptOf(F f) {
+    return [f](auto& o, const auto& v) {
+        if (!v) {
+            o += '~';
+        } else {
+            o += '?';
+            f(o, *v);
+        }
+    };
+}
+template <class F>
+auto ListOf(F f) {
+    return [f](auto& o, const auto& v) {
+        o += '[';
+        for (const auto& e : v) {
+            f(o, e);
+            o += ' ';
+        }
+        o += ']';
+    };
+}
+template <class K, class F>
+auto MapOf(K k, F f) {
+    return [k, f](auto& o, const auto& m) {
+        o += "M[";
+        for (const auto& e : m) {
+            k(o, e.first);
+            o += '=';
+            f(o, e.second);
+            o += ' ';
+        }
+        o += ']';
+    };
+}
+template <class F>
+auto TableOf(F f) {
+    return [f](auto& o, const auto& t) {
+        o += "T[";
+        for (const auto& r : t) {
+            Dump(o, r.GetId());
+            if (r.GetRetired()) o += '!';
+            o += ':';
+            f(o, r);
+            o += ' ';
+        }
+        o += ']';
+    };
+}
+template <class F>
+auto RefOf(F f) {
+    return [f](auto& o, const auto& k) {
+        o += '@';
+        f(o, k);
+    };
+}
+template <class F>
+auto UnionOf(const std::vector<std::string>& literals, F base) {
+    return [&literals, base](auto& o, const std::string& s) {
+        for (std::size_t i = 0; i < literals.size(); ++i) {
+            if (s == literals[i]) {
+                o += 'L';
+                o.Num(i + 1);
+                return;
+            }
+        }
+        o += 'U';
+        base(o, s);
+    };
+}
+
+%[3]s
+template <class O>
+bool Dispatch([[maybe_unused]] const std::string& value, [[maybe_unused]] const Bytes& b, [[maybe_unused]] O& o, std::string& e, [[maybe_unused]] std::size_t& s) {
+%[4]s    e = %[5]s + value;
+    return false;
+}
+
+bool Read(const std::string& path, Bytes& out) {
+    std::FILE* f = std::fopen(path.c_str(), "rb");
+    if (f == nullptr) return false;
+    unsigned char block[4096];
+    for (std::size_t n; (n = std::fread(block, 1, sizeof block, f)) > 0;) out.insert(out.end(), block, block + n);
+    const bool whole = std::ferror(f) == 0;
+    std::fclose(f);
+    return whole;
+}
+
+// Fail reports a file the driver cannot go on with, on stderr.
+int Fail(const std::string& path, const std::string& why) {
+    std::fprintf(stderr, "%%s: %%s\n", path.c_str(), why.c_str());
+    return 1;
+}
+
+// Escaped writes a refusal's text as one line: a backslash as two, a line feed as \n, a carriage return as \r.
+void Escaped(const std::string& e) {
+    for (const char c : e) {
+        if (c == '\\') {
+            std::fputs("\\\\", stdout);
+        } else if (c == '\n') {
+            std::fputs("\\n", stdout);
+        } else if (c == '\r') {
+            std::fputs("\\r", stdout);
+        } else {
+            std::fputc(c, stdout);
+        }
+    }
+}
+
+void Show(const std::string& path, bool ok, const Text& dump, const std::string& e) {
+    std::printf("== %%s\n", path.c_str());
+    if (ok) {
+        std::printf("OK\n%%s", dump.s.c_str());
+    } else {
+        std::fputs("ERR ", stdout);
+        Escaped(e);
+        std::fputc('\n', stdout);
+    }
+}
+volatile std::size_t g_sink = 0;
+}  // namespace
+
+int main(int argc, char** argv) {
+    const std::string mode = argc > 1 ? argv[1] : "";
+    if (!mode.empty() && mode != "walk" && mode != "alloc") {
+        std::fprintf(stderr, "%%s%%s\n", %[6]s, mode.c_str());
+        return 2;
+    }
+    bool warm = mode == "alloc";
+    std::string line;
+    while (std::getline(std::cin, line)) {
+        const std::size_t sp = line.find(' ');
+        if (sp == std::string::npos) return Fail(line, %[7]s);
+        const std::string value = line.substr(0, sp), path = line.substr(sp + 1);
+        Bytes b;
+        if (!Read(path, b)) return Fail(path, %[8]s);
+        std::string e;
+        std::size_t s = 0;
+        if (mode.empty()) {
+            Text dump;
+            const bool ok = Dispatch(value, b, dump, e, s);
+            Show(path, ok, dump, e);
+            continue;
+        }
+        Walk sink;
+        g_opened = g_opened_news = g_read_news = 0;
+        const bool ok = Dispatch(value, b, sink, e, s);
+        g_sink = g_sink + sink.h;
+        if (!ok && (mode == "walk" || warm)) return Fail(path, e);
+        if (mode == "alloc" && !warm) {
+            std::printf("%%s %%zu %%zu %%zu %%zu %%zu %%zu\n", path.c_str(), b.size(), g_opened, s, ok ? std::size_t{0} : e.size(), g_opened_news, g_read_news);
+        }
+        warm = false;
+    }
+    return 0;
+}

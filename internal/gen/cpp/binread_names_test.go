@@ -80,7 +80,7 @@ emit cpp { out: "@out/cpp/r", namespace: "sn::r", mode: data }
 // sameNamesValues are r's values and their classes.
 var sameNamesValues = []brClass{{"mine", "sn::r::Mine"}, {"more", "sn::r::More"}, {"ps", "sn::r::Ps"}, {"qs", "sn::r::Qs"}, {"marks", "sn::r::Marks"}}
 
-// CODEGEN.md §2.8, §7.6, §7.9, BINARY.md §7 (CPP-BINREAD round 5): a data emit reading classes of three packages named alike, its own among them, as rows and inside a class, declares one read state and one row bound for each, its package in the name of another's, and one row bound for a record two of its tables hold; it compiles and gives binwire.Verdict's verdict on every directed hostile file of each value.
+// CODEGEN.md §2.8, §7.6, §7.9, BINARY.md §7: a data emit reading classes of three packages named alike, its own among them, as rows and inside a class, declares one read state and one row bound for each, its package in the name of another's, and one row bound for a record two of its tables hold; it compiles and gives binwire.Verdict's verdict on every directed hostile file of each value.
 func TestBinReadSameNames(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {

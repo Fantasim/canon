@@ -113,6 +113,11 @@ const (
 	rankOutsideFormat  = "member %d outside enum %s"
 	exprFormat         = "expression %T"
 	kindNumberFormat   = "kind %d"
+	driverAddrText     = "addr "
+	driverUnknownText  = "unknown value "
+	driverModeText     = "unknown mode "
+	driverNoPathText   = "no path"
+	driverUnreadText   = "cannot read"
 )
 
 // modeNames and kindNames name a mode and a kind in messages.

@@ -1,0 +1,82 @@
+/// Forms of the verdict dump no other fixture of the C++ driver reaches (ADR-0028 §9.6): a literal union over a String, an enum, a ref, a coded ref and a ref keyed by an enum, each as its literal and as its base; a nested table with a retired entry; a list of Bool; maps keyed by an integer and by a ref; a coded id whose wire no small-string buffer holds; a keyed list keyed by an enum.
+package forms
+
+/// A hue.
+enum Hue { red, green, retired blue }
+
+/// A key's record.
+record Key {
+  /// Its label.
+  label: String
+}
+
+/// The keys.
+let keys: table Key = {
+  ka { label: "a" }
+  kb { label: "b" }
+}
+
+/// A coded entry's record.
+record Code {
+  /// Its code.
+  code: UInt8 @stable
+}
+
+/// The coded entries.
+let codes: stable table Code = {
+  first { code: 1 }
+  second { code: 2 }
+  aCodedIdLongerThanAnySmallString { code: 3 }
+}
+
+/// An event key.
+enum Event { ea, eb }
+
+/// An event.
+record Ev {
+  /// Its key.
+  event: Event
+  /// A number.
+  n: Int
+}
+
+/// The events, keyed by an enum.
+let evs: [Ev] keyed by event = [{ event: ea, n: 1 }, { event: eb, n: 2 }]
+
+/// A nested row.
+record Cell {
+  /// A number.
+  n: Int
+}
+
+/// A row.
+record Row {
+  /// A union over a String.
+  us: String | "none"
+  /// A union over an enum.
+  ue: Hue | "any"
+  /// A union over a ref.
+  ur: ref keys | "any"
+  /// A union over a coded ref.
+  uc: ref codes | "NONE"
+  /// A union over a ref keyed by an enum.
+  uk: ref evs | "ea"
+  /// A nested table.
+  cells: table Cell
+  /// Bools.
+  flags: [Bool]
+  /// A map keyed by an integer.
+  byInt: {Int: String}
+  /// A map keyed by a ref.
+  byRef: {ref keys: Int}
+}
+
+/// The rows: the first holds the literals, the second the bases.
+let rows: table Row = {
+  r1 { us: "none", ue: "any", ur: "any", uc: "NONE", uk: "ea", cells: { c1 { n: 1 }, retired c2 { n: 2 } }, flags: [true, false, true], byInt: { 1: "x", -2: "y" }, byRef: { ka: 1 } }
+  r2 { us: "other", ue: green, ur: kb, uc: second, uk: eb, cells: {}, flags: [], byInt: {}, byRef: { kb: 2, ka: 3 } }
+}
+
+emit json { out: "@out/json/forms" }
+emit bin { out: "@out/json/forms" }
+emit cpp { out: "@out/cpp/forms", namespace: "bf::forms", mode: baked }

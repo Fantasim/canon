@@ -1,0 +1,10 @@
+template <class O>
+void Dump(O& o, const %[1]s& v) {
+    o += '<';
+    o.Num(static_cast<std::size_t>(v.GetKind()));
+    o += '>';
+    switch (static_cast<std::size_t>(v.GetKind())) {
+%[2]s    default: break;
+    }
+}
+

@@ -153,7 +153,6 @@ const (
 	asGetterFormat      = "const %s* %s() const { return std::get_if<%d>(&" + ir.CppVariantMember + "); }"
 	variantMemberFormat = "std::variant<%s> " + ir.CppVariantMember + ";"
 	methodFormat        = "%s %s(%s) const { return %s; }"
-	pureCallFormat      = "detail::%s(%s)"
 	memberAccess        = "."
 	callSuffix          = "()"
 	countCall           = ".count()"
@@ -279,6 +278,8 @@ const (
 // Containers, loaders, snapshot and store (CODEGEN.md §5.9, §5.11, §7.6, T4–T6, T8, T9).
 const (
 	idKeyName         = "id"
+	driverDump        = "kDump"
+	driverID          = "kId"
 	loadDeclFormat    = "static std::shared_ptr<const %s> " + ir.CppLoad + "(const std::string& path, std::string& error);"
 	findDocFormat     = "/// Binary search by %s. Never allocates; nullptr when absent."
 	indexLocal        = "i"

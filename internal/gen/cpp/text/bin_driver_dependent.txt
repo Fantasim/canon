@@ -1,0 +1,9 @@
+template <class O>
+void Dump(O& o, const %[1]s& d) {
+    o += 'D';
+    o.Num(static_cast<std::size_t>(d.%[2]s()));
+    switch (static_cast<std::size_t>(d.%[2]s())) {
+%[3]s    default: break;
+    }
+}
+

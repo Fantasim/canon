@@ -1,0 +1,32 @@
+template <class O>
+bool Run_%[1]s(const Bytes& b, O& o, std::string& e) {
+    const std::size_t bytes = g_bytes, news = g_news;
+    const auto c = %[2]s(b.data(), b.size(), e);
+    g_opened = g_bytes - bytes;
+    g_opened_news = g_news - news;
+    if (!c) return false;
+    const std::size_t read = g_news;
+    for (std::size_t i = 0; i < c->Len(); ++i) {
+        Dump(o, c->At(i));
+        o += '\n';
+    }
+    o += "K:\n";
+    for (std::size_t i = 0; i < c->Len(); ++i) {
+        %[3]s;
+        o += '\n';
+    }
+    o += "R:";
+    for (std::size_t i = 0; i < c->Len(); ++i) o += c->At(i).GetRetired() ? '1' : '0';
+    o += '\n';
+    g_read_news = g_news - read;
+    if constexpr (!std::is_same_v<O, Walk>) {
+        for (std::size_t i = 0; i < c->Len(); ++i) {
+            if (%[4]s) {
+                e = %[5]s + std::to_string(i);
+                return false;
+            }
+        }
+    }
+    return true;
+}
+

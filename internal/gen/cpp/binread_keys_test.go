@@ -355,7 +355,7 @@ var keyFormFiles = []struct{ what, value, text string }{
 	{"string, no entry", "byName", `[{"key": "x", "next": "y"}]`},
 }
 
-// BINARY.md §4.9, §5.5, §6.3, CODEGEN.md §5.3, §5.8, §5.9 (CPP-BINREAD round 5): a key is read, held, looked up, compared with its head and found in every form it has, a closed id of another package alone and down chains, a coded id, an enum, an integer, a String; every directed hostile file of each list and the files above give binwire.Verdict's verdict, byte for byte, unknown refs (`noEntry`, `unknownValue`) and repeated keys (`keyRepeat`) among them.
+// BINARY.md §4.9, §5.5, §6.3, CODEGEN.md §5.3, §5.8, §5.9: a key is read, held, looked up, compared with its head and found in every form it has, a closed id of another package alone and down chains, a coded id, an enum, an integer, a String; every directed hostile file of each list and the files above give binwire.Verdict's verdict, byte for byte, unknown refs (`noEntry`, `unknownValue`) and repeated keys (`keyRepeat`) among them.
 func TestBinReadKeyForms(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {

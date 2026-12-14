@@ -68,7 +68,7 @@ emit bin { out: "@out/data/" }
 emit cpp { out: "@out/cpp/lp", namespace: "lp", mode: data }
 `
 
-// BINARY.md §6.3, CODEGEN.md §5.8, TYPES.md §10.2 (CPP-BINREAD round 5, item 6b): a ref through a let path, read in the file of the record value the path starts at, is a key and is not looked up: the file has no key column. The build's own file is accepted, its keys a coded id's, a String and a table field's; so is one whose keys name no row; a code no member holds stays `unknownValue`. Each directed hostile file gives binwire.Verdict's verdict.
+// BINARY.md §6.3, CODEGEN.md §5.8, TYPES.md §10.2: a ref through a let path, read in the file of the record value the path starts at, is a key and is not looked up: the file has no key column. The build's own file is accepted, its keys a coded id's, a String and a table field's; so is one whose keys name no row; a code no member holds stays `unknownValue`. Each directed hostile file gives binwire.Verdict's verdict.
 func TestBinReadLetPathSelf(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {

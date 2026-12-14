@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
+	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
@@ -103,11 +104,14 @@ func unsetWideFields() (canon, notation string) {
 	return c.String(), n.String()
 }
 
-// unsetCases change one field of the first zone, the others empty; rows zz and yy, ids no item has, follow it, so each ref to them stands in the key column: the file's first fault is the zz row's own key, `unknownValue`, unless repeat, where two equal keys, known or not, come first.
-var unsetCases = []struct {
+// unsetCase is a file of zones: its name, the field of the first zone it sets and its value, and whether a key repeats in it.
+type unsetCase struct {
 	name, field, value string
 	repeat             bool
-}{
+}
+
+// unsetCases change one field of the first zone, the others empty; rows zz and yy, ids no item has, follow it, so each ref to them stands in the key column: the file's first fault is the zz row's own key, `unknownValue`, unless repeat, where two equal keys, known or not, come first.
+var unsetCases = []unsetCase{
 	{"map, two unset", "by", `{"zz": 1, "yy": 2}`, false},
 	{"map, the first member and one unset", "by", `{"sword": 1, "zz": 2}`, false},
 	{"map, one unset twice", "by", `{"zz": 1, "sword": 2, "zz": 3}`, true},
@@ -136,7 +140,22 @@ func unsetRow(item, field, value string) string {
 	return row + "}"
 }
 
-// BINARY.md §6.3, §7, CODEGEN.md §5.8, §5.9 (CPP-BINREAD round 6): a key of the file's own list no member of the held id has is compared by the wire text read, never as a member: refs to two such rows, or to one and to the id's first member, repeat nothing in a map or in a keyed list inside a value, whichever field keys it, wherever it stands among the element's fields, in a reader cut or whole; the same such key twice is `keyRepeat`. Each file, and every directed hostile file, gives binwire.Verdict's verdict.
+// unsetFile is c's file of zones, value v of package p: the first zone with c's field, then rows zz and yy, notation standing for WIDE in c's value.
+func unsetFile(t *testing.T, p *ir.Package, v *ir.Value, c unsetCase, notation string) []byte {
+	t.Helper()
+	rows := []string{unsetRow("sword", c.field, strings.ReplaceAll(c.value, "WIDE", notation)), unsetRow("zz", "", ""), unsetRow("yy", "", "")}
+	return bvFile(t, p, v, "["+strings.Join(rows, ", ")+"]")
+}
+
+// unsetText is what binwire.Verdict's text on a case's file holds: the zz row's own key, or, when a key repeats, the repeat.
+func unsetText(repeat bool) string {
+	if repeat {
+		return ": a key repeats "
+	}
+	return "Zone.item: unknown value zz; "
+}
+
+// BINARY.md §6.3, §7, CODEGEN.md §5.8, §5.9: a key of the file's own list no member of the held id has is compared by the wire text read, never as a member: refs to two such rows, or to one and to the id's first member, repeat nothing in a map or in a keyed list inside a value, whichever field keys it, wherever it stands among the element's fields, in a reader cut or whole; the same such key twice is `keyRepeat`. Each file, and every directed hostile file, gives binwire.Verdict's verdict.
 func TestBinReadUnsetKeys(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
@@ -159,13 +178,8 @@ func TestBinReadUnsetKeys(t *testing.T) {
 	}
 	add("good", b.bins["zones"])
 	for _, c := range unsetCases {
-		rows := []string{unsetRow("sword", c.field, strings.ReplaceAll(c.value, "WIDE", notation)), unsetRow("zz", "", ""), unsetRow("yy", "", "")}
-		text := "Zone.item: unknown value zz; "
-		if c.repeat {
-			text = ": a key repeats "
-		}
-		if r := add(c.name, bvFile(t, p, v, "["+strings.Join(rows, ", ")+"]")); !strings.Contains(r.Err, text) {
-			t.Errorf("%s: binwire gives %q, want %q", c.name, r.Err, text)
+		if r := add(c.name, unsetFile(t, p, v, c, notation)); !strings.Contains(r.Err, unsetText(c.repeat)) {
+			t.Errorf("%s: binwire gives %q, want %q", c.name, r.Err, unsetText(c.repeat))
 		}
 	}
 	cases, err := bindiff.Hostile(b.bins["zones"], p, v, nil)
@@ -210,7 +224,7 @@ func unsetManyFile(t *testing.T, b *brProject, pad string) []byte {
 	return bvFile(t, p, v, "["+first+", "+strings.Join(rows, ", ")+"]")
 }
 
-// BINARY.md §7, CODEGEN.md §5.9 (CPP-BINREAD round 6): the wire texts a reader keeps of keys no member may have are within the bound n × detail::k<V>AllocPerByte, for a file of hundreds of them, short and past a std::string's own buffer, the good file and its hostile set.
+// BINARY.md §7, CODEGEN.md §5.9: the wire texts a reader keeps of keys no member may have are within the bound n × detail::k<V>AllocPerByte, for a file of hundreds of them, short and past a std::string's own buffer, the good file and its hostile set.
 func TestBinAllocUnsetKeys(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
@@ -285,7 +299,7 @@ emit bin { out: "@out/data/" }
 emit cpp { out: "@out/cpp/us", namespace: "un::us", mode: data }
 `
 
-// CODEGEN.md §5.9, §5.11, BINARY.md §6.2, §6.3 (CPP-BINREAD round 6): in a snapshot a list keyed by a ref into another whose one key no member has equals its own head, and passes; the list that holds the key itself, read last, is refused (`unknownValue`), one step up the chain and two; a key field that does differ from its head is `keyField`, its member known or not.
+// CODEGEN.md §5.9, §5.11, BINARY.md §6.2, §6.3: in a snapshot a list keyed by a ref into another whose one key no member has equals its own head, and passes; the list that holds the key itself, read last, is refused (`unknownValue`), one step up the chain and two; a key field that does differ from its head is `keyField`, its member known or not.
 func TestBinReadUnsetSnapshot(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {

@@ -98,3 +98,10 @@ func WidthAt(err error) (Width, bool) {
 
 // ErrFloatNode is the malformed IR of a float node the IR never builds (DECISIONS 534).
 var ErrFloatNode = errFloatNode
+
+// The driver's texts on stderr: an unknown mode, a line with no path, an unreadable file (ADR-0028 §9.6).
+var (
+	DriverModeText   = driverModeText
+	DriverNoPathText = driverNoPathText
+	DriverUnreadText = driverUnreadText
+)

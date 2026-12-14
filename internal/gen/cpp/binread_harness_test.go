@@ -31,19 +31,33 @@ type brProject struct {
 // brBuild builds the Canon sources under src, each `mode: baked` made `mode: <mode>` and edit applied to each source, through canon build; it fails the test on any finding.
 func brBuild(t *testing.T, src, mode string, edit func(name string, b []byte) []byte) *brProject {
 	t.Helper()
+	return brBuildWarn(t, src, mode, edit, false)
+}
+
+// brBuildWarn is brBuild with warnings accepted when warn is set (binwire's vectors hold no doc comments); an edit that returns nil leaves its source out, and a source's JSON files come along.
+func brBuildWarn(t *testing.T, src, mode string, edit func(name string, b []byte) []byte, warn bool) *brProject {
+	t.Helper()
+	return brAnalyzeWarn(t, brTree(t, src, mode, edit), warn)
+}
+
+// brTree writes the Canon sources under src, each `mode: baked` made `mode: <mode>` and edit applied, beside stProject, in a new directory.
+func brTree(t *testing.T, src, mode string, edit func(name string, b []byte) []byte) string {
+	t.Helper()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "project.canon"), []byte(stProject), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	err := fs.WalkDir(os.DirFS(src), ".", func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || path.Ext(p) != ".canon" {
+		if err != nil || d.IsDir() || path.Ext(p) != ".canon" && path.Ext(p) != ".json" {
 			return err
 		}
 		data, err := os.ReadFile(filepath.Join(src, filepath.FromSlash(p)))
 		if err != nil {
 			return err
 		}
-		data = edit(p, bytes.ReplaceAll(data, []byte(stBaked), []byte("mode: "+mode)))
+		if data = edit(p, bytes.ReplaceAll(data, []byte(stBaked), []byte("mode: "+mode))); data == nil {
+			return nil
+		}
 		full := filepath.Join(dir, filepath.FromSlash(p))
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			return err
@@ -53,26 +67,47 @@ func brBuild(t *testing.T, src, mode string, edit func(name string, b []byte) []
 	if err != nil {
 		t.Fatal(err)
 	}
-	return brAnalyze(t, dir)
+	return dir
 }
 
 // brAnalyze builds the project at dir and keeps its IR and outputs.
 func brAnalyze(t *testing.T, dir string) *brProject {
 	t.Helper()
-	proj, err := canonbuild.Open(canonbuild.OS(), dir, canonbuild.Options{})
+	return brAnalyzeWarn(t, dir, false)
+}
+
+// brAnalyzeWarn is brAnalyze, a warning no failure when warn is set.
+func brAnalyzeWarn(t *testing.T, dir string, warn bool) *brProject {
+	t.Helper()
+	b, findings, err := brAnalyzeTry(dir)
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, f := range findings {
+		if !warn || !strings.HasPrefix(f, "W") {
+			t.Fatal(f)
+		}
+	}
+	return b
+}
+
+// brAnalyzeTry builds the project at dir: its IR and outputs, each finding as `<code> <message>`, or the error that stopped the build.
+func brAnalyzeTry(dir string) (*brProject, []string, error) {
+	proj, err := canonbuild.Open(canonbuild.OS(), dir, canonbuild.Options{})
+	if err != nil {
+		return nil, nil, err
 	}
 	an, err := proj.Analyze(context.Background(), nil)
 	if err != nil {
-		t.Fatal(err)
+		return nil, nil, err
 	}
 	res, err := proj.Build(context.Background(), canonbuild.BuildOptions{Check: true})
 	if err != nil {
-		t.Fatal(err)
+		return nil, nil, err
 	}
+	var findings []string
 	for _, f := range res.Findings.List {
-		t.Fatalf("%s %s", f.Code, f.Message)
+		findings = append(findings, fmt.Sprintf("%s %s", f.Code, f.Message))
 	}
 	b := &brProject{pkgs: an.IR(), cpp: map[string][]byte{}, bins: map[string][]byte{}}
 	for _, o := range res.Outputs {
@@ -82,7 +117,7 @@ func brAnalyze(t *testing.T, dir string) *brProject {
 			b.bins[strings.TrimSuffix(path.Base(o.Path), binExt)] = o.Content
 		}
 	}
-	return b
+	return b, findings, nil
 }
 
 // brSources builds the project of src, each source's path under the project's root to its text, beside stProject, through canon build (brAnalyze).

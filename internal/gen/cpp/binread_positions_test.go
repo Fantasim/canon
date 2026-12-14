@@ -34,7 +34,7 @@ var keySlotFiles = []struct{ what, from, to, variant string }{
 	{"counts repeated", `"counts": {"sword": 2}`, `"counts": {"sword": 2, "shield": 1, "sword": 3}`, "repeats"},
 }
 
-// BINARY.md §4.9, §4.8, §6.3, CODEGEN.md §2.8, §5.8 (key type), DECISIONS 312, 387 (CPP-BINREAD round 5): a class holding another package's id enum at every position a ref stands refuses, read by its own package (slot) and by another (wrap), a key no member has (`unknownValue`) and a key repeated (`keyRepeat`), with binwire.Verdict's text, byte for byte.
+// BINARY.md §4.9, §4.8, §6.3, CODEGEN.md §2.8, §5.8 (key type), DECISIONS 312, 387: a class holding another package's id enum at every position a ref stands refuses, read by its own package (slot) and by another (wrap), a key no member has (`unknownValue`) and a key repeated (`keyRepeat`), with binwire.Verdict's text, byte for byte.
 func TestBinReadIDPositions(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
@@ -112,7 +112,7 @@ emit cpp { out: "@out/cpp/sn", namespace: "is::sn", mode: data }
 `,
 }
 
-// CODEGEN.md §5.9, §5.11, BINARY.md §6.3 (CPP-BINREAD round 5): in a snapshot a ref into a list keyed by another package's id is looked up in that list's head as it is read: a key the head lacks is `noEntry` at the ref, an id no member has included; one the head holds and no member has passes, as binwire lets it, and the list's own row, read later, is refused `unknownValue`. Where such a ref is itself a key, TestBinReadUnsetSnapshot and TestBinReadUnsetKeys.
+// CODEGEN.md §5.9, §5.11, BINARY.md §6.3: in a snapshot a ref into a list keyed by another package's id is looked up in that list's head as it is read: a key the head lacks is `noEntry` at the ref, an id no member has included; one the head holds and no member has passes, as binwire lets it, and the list's own row, read later, is refused `unknownValue`. Where such a ref is itself a key, TestBinReadUnsetSnapshot and TestBinReadUnsetKeys.
 func TestBinReadIDSnapshot(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {

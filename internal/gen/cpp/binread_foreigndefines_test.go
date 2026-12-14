@@ -78,7 +78,7 @@ func TestBinReadForeignDefines(t *testing.T) {
 	}
 }
 
-// foreignDefinesTypes is foreignDefines with fd.rd in types mode, its record Book holding a Hit and no value: fd.rd's types reader of Hit looks each key up in fd.own's table too (ruling 5 of CPP-BINREAD round 3).
+// foreignDefinesTypes is foreignDefines with fd.rd in types mode, its record Book holding a Hit and no value: fd.rd's types reader of Hit looks each key up in fd.own's table too.
 func foreignDefinesTypes() (owner, reader *ir.Package) {
 	owner, reader = foreignDefines()
 	hit := ir.TypeRef{Kind: types.Record, Named: owner.Types[0]}

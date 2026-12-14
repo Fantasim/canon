@@ -176,7 +176,7 @@ int main(int argc, char** argv) {
 // defineOne and defineUnknown are C_ONE as a file writes it and a define name of the same length codes.h lacks, so a file rekeyed to it keeps its framing (BINARY.md §4.4).
 var defineOne, defineUnknown = []byte("\x05C_ONE"), []byte("\x05C_ONX")
 
-// BINARY.md §6.3 "A ref" (BIN-24), CODEGEN.md §5.8, §5.6 (step 0 of CPP-BINREAD round 4, after BIN-HELDDEFINES): the C++ data reader looks a ref into a load.defines table up exactly where binwire.Verdict does, with bindiff.HeldOf's held set: a file naming a define codes.h lacks is refused `unknownValue` at a field's own ref, a list field's elements and a dependent arm's, binwire's text byte for byte, and read at an optional element, a nested list, a map value and a literal union, where the ref is a key only; each good file is accepted. In every compiler.
+// BINARY.md §6.3 "A ref" (BIN-24), CODEGEN.md §5.8, §5.6: the C++ data reader looks a ref into a load.defines table up exactly where binwire.Verdict does, with bindiff.HeldOf's held set: a file naming a define codes.h lacks is refused `unknownValue` at a field's own ref, a list field's elements and a dependent arm's, binwire's text byte for byte, and read at an optional element, a nested list, a map value and a literal union, where the ref is a key only; each good file is accepted. In every compiler.
 func TestBinReadDefineSites(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
