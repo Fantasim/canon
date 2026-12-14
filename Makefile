@@ -54,8 +54,8 @@ stress-short:
 # 201) is copied to a temporary directory with the smoke test added, so expected/ keeps holding
 # only compiler output; one without is vetted and tested in place. Assumes one golden Go module
 # per example: the smoke directory is named after the example two levels above expected/'s go.mod.
-# A data-mode example's own top-level *.json (examples/<ex>/expected/*.json, e.g. pipeline's
-# potions.json) is copied into the smoke module's data/ too, so the smoke test loads the real
+# A data-mode example's own top-level *.json and *.cbin (examples/<ex>/expected/, e.g. pipeline's
+# potions.cbin) are copied into the smoke module's data/ too, so the smoke test loads the real
 # golden instead of a hand-kept copy; a baked example's data already sits inside its module.
 # The GOAMD64=v3 run below is DECISIONS 545 (D-CONFRUN): fused products only show at v3.
 goldens-vet:
@@ -71,7 +71,7 @@ goldens-vet:
 	  if [ -d "$$smoke" ]; then \
 	    tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
 	    cp -r "$$m/." "$$tmp" && mkdir -p "$$tmp/smoke" && cp -r "$$smoke/." "$$tmp/smoke" && \
-	      for j in $$(find "$$(dirname $$m)" -maxdepth 1 -name '*.json'); do \
+	      for j in $$(find "$$(dirname $$m)" -maxdepth 1 \( -name '*.json' -o -name '*.cbin' \)); do \
 	        mkdir -p "$$tmp/smoke/data" && cp "$$j" "$$tmp/smoke/data/"; \
 	      done && \
 	      (cd "$$tmp" && go vet ./... && go test -race ./... && { [ $$v3 -eq 0 ] || GOAMD64=v3 go test -race ./...; }); \
