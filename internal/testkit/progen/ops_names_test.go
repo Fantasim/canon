@@ -449,10 +449,13 @@ func boundNames(tg target) map[string]bool {
 	return out
 }
 
-// unknownName misspells a bound name in a body, never beside a context-dependent operand (TYPES.md §5.1).
+// unknownName misspells a bound name in a body, never beside a context-dependent operand (TYPES.md §5.1) nor as a key (§4.1, §1).
 func unknownName(tg target) []progen.Site {
 	bound := boundNames(tg)
 	skip := contextOperands(tg, bound)
+	for id := range keyOperands(tg) { //canon:unordered builds a set
+		skip[id] = true
+	}
 	var out []progen.Site
 	for _, b := range nodes[*syntax.Block](tg) {
 		syntax.Inspect(b, func(n syntax.Node) bool {
