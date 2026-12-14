@@ -483,11 +483,16 @@ Then:
 - **A literal union**: its selector, then its base value; a base value whose wire is a string equal
   to one of the literals is `literal` (offset: the selector).
 - **A ref**: a coded ref as above (a ref whose chain ends at a coded table's id is one), and then,
-  coded or not: a ref into the value the file holds (its key column) names a key there, else `noEntry`; a ref into a table whose closed id the reader holds (its target's `baked`
-  or `embedded` copy of that table), or, where a Go or C++ loader reads the define's value (a field's
-  own, a list field's elements, a dependent arm's: CODEGEN.md §5.8, §5.6), into a load.defines table
-  whose values the reader holds (every Go and C++ reader; no TypeScript one): the reader's `held` set,
-  names a key of it, else `unknownValue`; any other ref is a key and is not looked up. `binwire.Decode` looks up the tables
+  coded or not: a ref whose chain ends at a table whose closed id the reader holds (its target's
+  `baked` or `embedded` copy of that table; a ref into such a table is one), or, where a Go or C++
+  loader reads the define's value (a field's own, a list field's elements, a dependent arm's:
+  CODEGEN.md §5.8, §5.6), a ref into a load.defines table whose values the reader holds (every Go and
+  C++ reader; no TypeScript one): the reader's `held` set, names a key of it (a member of that id, or a define name),
+  else `unknownValue`; only then does a ref into the value the file holds (its key column) name a key
+  there, else `noEntry`: the order a coded ref has (DECISIONS 689). The file's own value is never
+  looked up in `held`: its key column holds its keys. Any other ref is a key and is not looked up. A
+  key of the file's own list held as a closed id that names no member is compared, before its row is
+  refused, as the wire text read (its place in the key column's order, `keyTwice` and `keySort`). `binwire.Decode` looks up the tables
   its `held` argument names (nil: none); `binwire.Verdict` passes the reader's `Reader.Held`, and
   `canon decode` every non-coded table and every load.defines table of the checked packages (those the value's refs and the package's
   functions can name suffice: no other is looked up).

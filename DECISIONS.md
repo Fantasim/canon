@@ -8320,3 +8320,14 @@ round 2", "PS1 review", "PS2 round 2"):
      C++'s and Go's same check across a snapshot's values. Reason: v0.5 run (CPP-BINREAD review, log-2026-12-08;
      GO-BIN-READ, log-2026-12-13): "no getter fails" (§5.9), and a getter dereferenced null in C++ and panicked in Go
      on a file the reader had accepted.
+
+689. **A ref whose chain ends at a held closed id names a member of it before its own file's key column (BINARY.md
+     §6.3; ERRORS.md E8154).** A ref whose chain ends at a table whose closed id the reader holds (its `held` set),
+     a ref into that table included, names a member of that id, else `E8154` `unknownValue` at the ref's first
+     byte; only then does a ref into the file's own value name a key of its key column, else `noEntry`: the order
+     a coded ref has already. The file's own value is never looked up in `held`. A key of the file's own list held
+     as a closed id that names no member is compared, before its row is refused, as the wire text read. Every
+     reader, `binwire.Verdict` included, judges so. Reason: v0.5 run (GO-BIN-READ round 3, log-2026-12-13; owed
+     121, 124, 133): §6.3 named "a ref into a table", not a chain, so `binwire` and TypeScript read a key no member
+     of the chain's leaf id has, which the Go and C++ readers refuse; a first ruling that looked an own-file ref
+     up in its key column only made every reader hold a key that is no member of a closed id.
