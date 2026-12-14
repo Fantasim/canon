@@ -1,0 +1,12 @@
+/// A small project for RD-TRIGGERS: one wide class read across packages by two Go emits.
+project trigger {
+  canon: "0.2"
+
+  roots {
+    out: "out"
+  }
+
+  go_module {
+    out: "example.com/trigger"
+  }
+}

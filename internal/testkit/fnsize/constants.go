@@ -212,3 +212,28 @@ var tsControlWords = []string{wordIf, wordFor, wordWhile, wordSwitch, wordCatch,
 var tsTypePunct = []string{
 	punctDot, punctLess, punctGreater, punctComma, punctOpenBracket, punctCloseBracket, punctPipe, punctAmp, tsOptional, punctFatArrow,
 }
+
+// The foreign-reader trigger (ADR-0028 §11.8): its limit, the tree the release names, the row it logs.
+const (
+	ForeignReaderTrigger = 750
+	TriggerTreeEnv       = "CANON_FNSIZE_TREE"
+	triggerRowFormat     = "trigger foreign-reader %s %d %s"
+)
+
+// The project the firing test builds, and the readers of its wide class that it must find.
+const (
+	TriggerProject   = "testdata/trigger"
+	WideDecodeReader = "decode_core_Wide"
+	WideBinReader    = "bin_core_Wide"
+	WideCppReader    = "Read_Core_Wide"
+)
+
+// A generated file has genInfix in its name; the name patterns of the foreign readers by kind.
+const (
+	genInfix        = ".gen."
+	extGo           = ".go"
+	extCppSource    = ".cpp"
+	patternGoDecode = `^decode_[a-z0-9]+_[A-Za-z0-9_]+$`
+	patternGoBin    = `^bin_[a-z0-9]+_[A-Za-z0-9_]+$`
+	patternCppRead  = `Read_[A-Za-z0-9_]+$`
+)

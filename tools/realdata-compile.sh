@@ -8,7 +8,8 @@
 #   - Go         every generated package of the five services: go build, one compile per package
 #   - TypeScript every generated *.ts, once per compiler of tools/tsc, with the repository's flags
 # A unit that does not compile, goes over MAX_RSS_KB of peak RSS or MAX_SECS seconds fails the
-# gate. Prints a table sorted by unit (kind, unit, peak RSS, time) and a PASS/FAIL line.
+# gate. Prints a table sorted by unit (kind, unit, peak RSS, time) and a PASS/FAIL line, and
+# before it `trigger foreign-reader <target> <lines> <fn>` rows (ADR-0028 §11.8), logged only.
 #
 # The project is copied (Resource without its heavy asset trees, Source without its build output,
 # each service's go.mod and go.sum) into a scratch tree of the run, with the layout the project's
@@ -196,6 +197,18 @@ for svc in "${SERVICES[@]}"; do
   }
 done
 cd "$proj"
+
+# Foreign-reader trigger (ADR-0028 §11.8): the largest foreign reader per target, logged only; a
+# row over 750 lines opens the item in the next ADR and never changes PASS or FAIL.
+phase "foreign-reader trigger"
+trigger_out=$(cd "$repo" && CANON_FNSIZE_TREE="$proj" GOTOOLCHAIN=local go test -count=1 -v -run '^TestForeignReaderTrigger$' ./internal/testkit/fnsize 2>&1) || true
+trigger_rows=$(printf '%s\n' "$trigger_out" | sed -n 's/^ *[A-Za-z_]*\.go:[0-9]*: \(trigger foreign-reader .*\)$/\1/p') || true
+if [ -n "$trigger_rows" ]; then
+  printf '%s\n' "$trigger_rows"
+else
+  trigger_why=$(printf '%s\n' "$trigger_out" | grep -a -m 1 -E '_test\.go:[0-9]+: |^--- FAIL|^FAIL|^#|^ok ' || true)
+  echo "trigger foreign-reader: no row (${trigger_why:-no output})"
+fi
 
 phase "C++"
 find Source -name '*.gen.cpp' -print0 | sort -z | xargs -0 -r -P "$jobs" -n 1 "$self" _cxx

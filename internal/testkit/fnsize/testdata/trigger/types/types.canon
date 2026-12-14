@@ -1,0 +1,13 @@
+/// Holds the wide class; its Go emit is in types mode, so it reads the class by decode_core_Wide.
+package types
+
+import core { Wide }
+
+/// A holder of the wide class.
+record Holder {
+  /// The wide value.
+  wide: Wide
+}
+
+emit go { out: "@out/go/types/", mode: types }
+emit cpp { out: "@out/cpp/types/", mode: types }

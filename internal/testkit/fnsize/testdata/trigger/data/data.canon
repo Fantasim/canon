@@ -1,0 +1,19 @@
+/// Holds the wide class in a table; its Go emit is in data mode with its binary file, so it reads the class by bin_core_Wide.
+package data
+
+import core { Wide }
+
+/// A holder of the wide class.
+record Holder {
+  /// The wide value.
+  wide: Wide
+}
+
+/// Every holder.
+let holders: table Holder = {
+  one { wide: {} }
+}
+
+emit go { out: "@out/go/data/", mode: data }
+emit json { out: "@out/data/", values: [holders] }
+emit bin { out: "@out/data/", values: [holders] }
