@@ -23,6 +23,7 @@ conformance tests, and the test files themselves. Names, files and the pure-func
 6. [Vector selection](#6-vector-selection)
 7. [Test files](#7-test-files)
 8. [Diagnostics](#8-diagnostics)
+9. [Binary data readers](#9-binary-data-readers)
 
 ---
 
@@ -698,3 +699,67 @@ source of diagnostics (DECISIONS 27); this table says when each code fires.
 Codes signalled at runtime by translated code, and checked by the tests: `E3201`, `E3202`,
 `E3204` (TYPES.md), `E4002`, `E4101`–`E4104` (EVALUATION.md), `E4108`, `E4109` (STDLIB.md), `E8303`
 (CODEGEN.md §12) and `E8304` (CODEGEN.md §5.10). The single catalogue is [ERRORS.md](ERRORS.md).
+
+---
+
+## 9. Binary data readers
+
+### 9.1 Verdicts
+
+On a file, a binary data reader (BINARY.md §6) gives a **verdict**: the value's verdict dump
+(§9.2), or the text of its first failure (`E8154`, BINARY.md §6.5). `binwire.Verdict` is the
+reference, given the set of tables whose closed ids the reader holds (BINARY.md §6.3). Go and C++
+readers and `canon decode` give its strict verdict; a TypeScript reader, given the whole file or
+every chunk in ascending order, gives its TypeScript-mode verdict (`tsUnsafe`, and BINARY.md §6.4's
+readings).
+
+### 9.2 The verdict dump
+
+The verdict dump of a file is, one per line: each row's dump, in row order; for kinds 2 and 3, a
+line `K:` and then each key's dump on a line of its own, in row order (a coded table's key is its
+entry's key, a `String`, never its code); for kind 3, one line `R:` followed by one character per
+row, in row order, `1` for a retired row and `0` otherwise, with no space (`R:0010`); for a file
+with package functions, a line `$fns ` followed by each stored package function's dump in
+declaration order, each followed by a space. A value's dump:
+
+| Value | Dump |
+|---|---|
+| `Bool` | `T`, `F` |
+| integer | decimal, `-` when negative; `Duration`: the milliseconds then `ms` |
+| `Float`, `Float32` | `f` and its 16 or 8 lowercase hex digits: the IEEE bit pattern as an unsigned integer, most significant digit first (`1.0` is `f3ff0000000000000`) |
+| `String`, asset | `s` and its bytes in lowercase hex (`s` for `""`) |
+| enum | `#` and its ordinal |
+| ref | `@` and its key's dump (a coded ref: its entry's key, a `String`) |
+| record, case fields | `{`, each written field's dump followed by one space (`~` for `none`; a `bits` field is `B` and each member's `#ordinal,` in code order), then, only when the record has stored functions, `\|` and each stored function's dump in declaration order followed by one space (one without parameters: its result's dump; one with parameters: its lookup), then `}`; a lookup is `F[`, then for each parameter in order its domain followed by `;` (enum and `Bool`: the count; integer: `lo:count`; ref: each key's dump followed by `,`), then its cells each followed by a space, then `]` |
+| variant | `<` case ordinal `>` then the case's fields |
+| optional outside a record | `~`, or `?` and the value |
+| list, keyed list | `[`, each element followed by a space (an optional element `~` or `?` and its value), `]` |
+| nested table | `T[`, each entry as its key's dump, `!` when retired, `:`, its record, a space, `]` |
+| map | `M[`, each entry as key `=` value and a space, in file order, `]` |
+| literal union | `L` and the selector as the file writes it (1 for the first literal), or `U` and the base's dump |
+| dependent value | `D`, the arm's index among the arms that are not `Never`, then the value |
+
+A reader writes the dump through its public API alone: getters, positions of enum members and
+cases, a dependent value's branch, a map in file order, a lookup's domain and cells. A driver that
+prints a verdict prints `== <path>`, then `OK` and the dump's lines, or `ERR <text>`, the text on
+one line with a backslash written `\\`, a line feed `\n` and a carriage return `\r`.
+
+### 9.3 Vector files
+
+`internal/binwire/testdata/vectors` holds BINARY.md §11's source and two values beside it that the
+hostile set's ties need (`vec.probe`, `coded.awards`); the compiler writes their twelve `.cbin` files,
+the ten of §11 with §11's SHA-256. `hostile/` holds files `canon`'s test harness writes by
+mutating them, never typed. `expected/verdicts.txt` lists, for each file, `== <path> <value> held=<tables>`
+(the path under the project's directory, the value as `<package>.<let>`, and the held set its
+verdicts assume, as `<package>.<let>` names joined by `,`, empty for none) then its strict
+verdict, given that held set: `OK` and its dump lines, or `ERR` and its text with `file` =
+`<let>.cbin`; where a TypeScript reader's verdict differs, one more line `TS:` follows with it
+(`TS: ERR <text>` or `TS: OK`, the dump being the same). Any implementation checks itself by
+reading each file with its reader of `<value>` and comparing its verdict.
+
+### 9.4 Canon's own tests
+
+Canon's tests run the vector files, the acceptance package's binary files and hostile set, and
+deterministic mutants of them through `binwire.Verdict` and the generated Go, C++ and TypeScript
+readers of each value, compared verdict by verdict (IMPLEMENTATION-PLAN.md §7.7). The corpus reaches
+every `E8154` variant of BINARY.md §6 as a first failure, and each tie §6 orders.

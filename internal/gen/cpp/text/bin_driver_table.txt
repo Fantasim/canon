@@ -26,6 +26,17 @@ bool Run_%[1]s(const Bytes& b, O& o, std::string& e) {
                 return false;
             }
         }
+        const auto& all = c->All();
+        if (all.size() != c->Len()) {
+            e = %[5]s + std::to_string(all.size());
+            return false;
+        }
+        for (std::size_t i = 0; i < all.size(); ++i) {
+            if (&all[i] != &c->At(i)) {
+                e = %[5]s + std::to_string(i);
+                return false;
+            }
+        }
     }
     return true;
 }

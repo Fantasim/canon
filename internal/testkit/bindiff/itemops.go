@@ -200,19 +200,77 @@ func countOf(what string) (uint64, bool) {
 	return n, err == nil
 }
 
-// deepOps nest a record that holds a record of its own type through a field 512 levels deeper: its bytes before the inner record repeated before it, those after it repeated after (BINARY.md §6.3 `depth`; ADR-0028 §9.2: `tree`'s recursive record, written by bindiff's raw writer).
+// deepOps nest a record that holds a record of its own type 512 levels deeper: its bytes before the inner record repeated before it, those after it repeated after (BINARY.md §6.3 `depth`; ADR-0028 §9.2: `tree`'s recursive record, written by bindiff's raw writer). The inner record is a field's, with a bit area, or an element of a list or a map, or the value of an optional, of the same fields as the outer one.
 func deepOps(s slot) []candidate {
-	if !strings.HasPrefix(s.it.what, bitArea) {
+	if strings.HasPrefix(s.it.what, bitArea) {
+		ot := s.spanFrom(s.i)
+		for j := s.i + 1; j <= ot; j++ {
+			child := s.h.items[j]
+			if strings.HasPrefix(child.what, bitArea) && isField(child.path, s.it.path) {
+				return s.deep(s.i, ot, j, s.spanFrom(j))
+			}
+		}
+	}
+	return s.deepThrough()
+}
+
+// deepThrough nests the record that starts at s's item, when an element of a collection under it has the same fields.
+func (s slot) deepThrough() []candidate {
+	rec := recordPath(s.it.path)
+	if s.i > s.lo && under(s.h.items[s.i-1].path, rec) {
 		return nil
 	}
-	ot := s.spanFrom(s.i)
-	for j := s.i + 1; j <= ot; j++ {
-		child := s.h.items[j]
-		if strings.HasPrefix(child.what, bitArea) && isField(child.path, s.it.path) {
-			return s.deep(ot, j)
+	from, to, ok := s.recSpan(rec)
+	if !ok || from != s.i {
+		return nil
+	}
+	for j := from + 1; j <= to; j++ {
+		child := recordPath(s.h.items[j].path)
+		if !strings.HasSuffix(child, elemClose) && !strings.HasSuffix(child, mapClose) || !under(child, rec) || under(s.h.items[j-1].path, child) {
+			continue
+		}
+		if cf, ct, ok := s.recSpan(child); ok && slices.Equal(s.fieldsOf(from, to, rec), s.fieldsOf(cf, ct, child)) {
+			return s.deep(from, to, cf, ct)
 		}
 	}
 	return nil
+}
+
+// recSpan is the first and last items of s's row under the record at rec: unlike span, whose end is the last item under its first item's own path.
+func (s slot) recSpan(rec string) (int, int, bool) {
+	from, _, ok := s.span(rec)
+	if !ok {
+		return 0, 0, false
+	}
+	to := from
+	for to+1 < s.hi && under(s.h.items[to+1].path, rec) {
+		to++
+	}
+	return from, to, true
+}
+
+// recordPath is the path of the record an item of path lies in: the path without its last field.
+func recordPath(path string) string {
+	i := strings.LastIndex(path, dot)
+	if i < strings.LastIndexAny(path, elemClose+mapClose) {
+		return path
+	}
+	return path[:max(i, 0)]
+}
+
+// fieldsOf are the names of the fields, in order, of the record at rec, whose items are from to to: the first step of each item's path below rec.
+func (s slot) fieldsOf(from, to int, rec string) []string {
+	var out []string
+	for _, it := range s.h.items[from : to+1] {
+		rest := strings.TrimPrefix(it.path, rec)
+		if i := strings.IndexAny(rest[min(len(dot), len(rest)):], pathSteps); i >= 0 {
+			rest = rest[:i+len(dot)]
+		}
+		if len(out) == 0 || out[len(out)-1] != rest {
+			out = append(out, rest)
+		}
+	}
+	return out
 }
 
 // isField reports p a field of path: path, a dot, a name.
@@ -221,10 +279,10 @@ func isField(p, path string) bool {
 	return ok && rest != "" && !strings.ContainsAny(rest, pathSteps)
 }
 
-// deep is the outer record's bytes, items s.i to ot, with the record at item inner nested deepLevels times.
-func (s slot) deep(ot, inner int) []candidate {
-	outer, oAt, ok1 := s.bytesIn(s.i, ot)
-	in, iAt, ok2 := s.bytesIn(inner, s.spanFrom(inner))
+// deep is the outer record's bytes, items oFrom to oTo, with the record of items iFrom to iTo nested deepLevels times.
+func (s slot) deep(oFrom, oTo, iFrom, iTo int) []candidate {
+	outer, oAt, ok1 := s.bytesIn(oFrom, oTo)
+	in, iAt, ok2 := s.bytesIn(iFrom, iTo)
 	if !ok1 || !ok2 {
 		return nil
 	}

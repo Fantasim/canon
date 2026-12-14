@@ -36,5 +36,14 @@ record Reward {
 /// Vector 10.
 let rewards: [Reward] = [{ badge: champion, extra: [founder, veteran], stream: side }, { badge: veteran }]
 
+/// Beyond §11's ten: an award, keyed by a ref into a coded table.
+record Award {
+  badge: ref badges
+  n: Int
+}
+
+/// Beyond §11's ten: a keyed list keyed by a coded ref.
+let awards: [Award] keyed by badge = [{ badge: veteran, n: 2 }, { badge: founder, n: 1 }]
+
 emit bin { out: "bin/" }
 emit json { out: "json/" }

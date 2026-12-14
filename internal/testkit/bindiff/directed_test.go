@@ -1,6 +1,8 @@
 package bindiff_test
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -48,6 +50,54 @@ func TestHostileDirectedFiles(t *testing.T) {
 	for _, d := range directedFiles {
 		if !slices.ContainsFunc(all[d.sample], func(c bindiff.Case) bool { return c.Name == d.name }) {
 			t.Errorf("%s: no directed file %s", d.sample, d.name)
+		}
+	}
+}
+
+// depthSources are packages whose records recurse through one kind of step only: a list's elements, a map's values.
+var depthSources = map[string]string{
+	"list": "package list\n\nrecord Node {\n  label: String\n  kids: [Node] = []\n}\n\nlet tree: Node = { label: \"a\", kids: [{ label: \"b\" }, { label: \"c\", kids: [{ label: \"d\" }] }] }\n\nemit bin { out: \"out/\" }\n",
+	"map":  "package map\n\nrecord Node {\n  label: String\n  subs: {String: Node} = {}\n}\n\nlet tree: Node = { label: \"a\", subs: { \"x\": { label: \"b\" }, \"y\": { label: \"c\" } } }\n\nemit bin { out: \"out/\" }\n",
+}
+
+// depthSample is the good file of `tree` in the project depthSources[kind] makes.
+func depthSample(t *testing.T, kind string) sample {
+	t.Helper()
+	dir := t.TempDir()
+	for name, text := range map[string]string{"project.canon": "project d {\n  canon: \"0.2\"\n}\n", kind + "/" + kind + ".canon": depthSources[kind]} {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pkgs, why := analyze(dir)
+	if why != "" {
+		t.Fatal(why)
+	}
+	out, why := appendValues(nil, pkgs[0])
+	if why != "" || len(out) == 0 {
+		t.Fatal(why)
+	}
+	return out[0]
+}
+
+// ADR-0028 §9.2 (`depth`: a record written 513 levels deep wherever the layout recurses), BINARY.md §6.3: a record that recurses only through a list's elements, or a map's values, with no bit area, gets a `depth.deep` file that binwire.Verdict refuses with `depth`.
+func TestHostileDepthThroughCollections(t *testing.T) {
+	for _, kind := range []string{"list", "map"} {
+		s := depthSample(t, kind)
+		cases, err := bindiff.Hostile(s.file, s.p, s.v, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(cases, func(c bindiff.Case) bool { return c.Name == "depth.deep" })
+		if i < 0 {
+			t.Errorf("%s: no depth.deep file", kind)
+			continue
+		}
+		if got := variantOf(t, s, cases[i]); got != "depth" {
+			t.Errorf("%s: depth.deep is refused with %q, want depth", kind, got)
 		}
 	}
 }

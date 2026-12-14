@@ -124,9 +124,9 @@ func bdOnly(prefix string) func(string, []byte) []byte {
 // bdProjects are the fixtures: binwire's vectors and refusal fixtures, the optional-storage fixture, the coded-ids and binread fixtures, the optstore ones, the forms no other reaches, and a list keyed by a held closed id whose rows ref it.
 var bdProjects = []bdProject{
 	{name: "vec", src: "../../binwire/testdata/vectors", edit: bdVectors(false, false), pkg: "vec", warn: true, san: true, libcxx: true,
-		values: []string{"scalars", "opts", "drop", "statuses", "cells", "misc"}},
+		values: []string{"scalars", "opts", "drop", "statuses", "cells", "misc", "probe"}},
 	{name: "vcoded", src: "../../binwire/testdata/vectors", edit: bdVectors(false, false), pkg: "coded", warn: true,
-		values: []string{"badges", "streams"}},
+		values: []string{"badges", "streams", "awards"}},
 	{name: "o", src: osSrc, pkg: "o", san: true,
 		values: []string{"items", "wnone", "wdefault", "hold", "holder"}},
 	{name: "fix", src: "../../binwire/testdata/fixtures", edit: bdFixEdit(""), pkg: "fix", warn: true, san: true, libcxx: true,
@@ -480,7 +480,7 @@ func TestBinDriverAlloc(t *testing.T) {
 
 // bdNoNews are the values whose walk makes no call of operator new, and the calls of those whose getter returns by value (none is known: every getter of these fixtures returns a reference, a pointer or a scalar).
 var bdNoNews = map[string][]string{
-	"vec":    {"scalars", "opts", "drop", "statuses", "cells", "misc"},
+	"vec":    {"scalars", "opts", "drop", "statuses", "cells", "misc", "probe"},
 	"vcoded": {"badges", "streams"},
 	"forms":  {"keys", "codes", "evs", "rows"},
 }
@@ -550,9 +550,11 @@ var bdAddrs = []bdAddr{
 	{"table", "vec", "statuses", "c->Find(c->At(i).GetId()) != &c->At(i)", "(i >= 1 ? &c->At(0) : c->Find(c->At(i).GetId())) != &c->At(i)"},
 	{"keyed", "r", "places", "c->Find(c->At(i).GetName()) != &c->At(i)", "(i >= 1 ? &c->At(0) : c->Find(c->At(i).GetName())) != &c->At(i)"},
 	{"coded", "vcoded", "badges", "&c->Get(c->At(i).GetId()) != &c->At(i)", "(i >= 1 ? &c->At(0) : &c->Get(c->At(i).GetId())) != &c->At(i)"},
+	{"table All", "vec", "statuses", "&all[i] != &c->At(i)", "(i >= 1 ? &all[0] : &all[i]) != &c->At(i)"},
+	{"keyed All", "r", "places", "&all[i] != &c->At(i)", "(i >= 1 ? &all[0] : &all[i]) != &c->At(i)"},
 }
 
-// DECISIONS 401, ADR-0028 §9.6 Decision 1: the address rule is checked on every row and prints `ERR addr <row>`: a fault of a lookup that starts at row 1 is found at row 1, for a table's Find, a keyed list's Find and a coded table's Get.
+// DECISIONS 401, ADR-0028 §9.6 Decision 1: the address rule is checked on every row and prints `ERR addr <row>`: a fault of a lookup that starts at row 1 is found at row 1, for a table's Find, a keyed list's Find and a coded table's Get, and the row All() yields at row 1 for a table and a keyed list (owed 143 (b); CODEGEN §5.9 "Addresses").
 func TestBinDriverAddress(t *testing.T) {
 	t.Parallel()
 	for _, a := range bdAddrs {

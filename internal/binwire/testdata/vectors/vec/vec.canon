@@ -94,5 +94,25 @@ record Misc {
 /// Vector 6.
 let misc: Misc = { weights: { FIRE: 0.5, WATER: 1.25 }, sub: { a { n: 1 }, b { n: -1, sq: 1 } }, span: 2s }
 
+/// Beyond §11's ten: an element of a keyed list inside a value.
+record Entry {
+  id: String
+  n: Int
+}
+
+/// Beyond §11's ten: refinements, a map and a keyed list inside a value, which the order's ties between a value's refinement, its keys and its rows need.
+record Probe {
+  level: Int(1..=120)
+  code: String(..=8)
+  tags: [Int](..=3)
+  u8: UInt8
+  m: {String: Int}
+  short: {String(..=1): Int}
+  entries: [Entry] keyed by id
+}
+
+/// Beyond §11's ten.
+let probe: Probe = { level: 5, code: "ab", tags: [1], u8: 7, m: { "a": 1, "b": 2 }, short: { "a": 1, "b": 2, "c": 3 }, entries: [{ id: "a", n: 1 }, { id: "b", n: 2 }] }
+
 emit bin { out: "bin/" }
 emit json { out: "json/" }

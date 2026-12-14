@@ -242,6 +242,7 @@ const (
 	bitWord     = "bit"
 	elemOpen    = "["
 	elemClose   = "]"
+	mapClose    = "}"
 	dot         = "."
 	pathSteps   = ".[{"
 )

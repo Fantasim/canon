@@ -110,7 +110,7 @@ fuzz-open-binary:
 	    go test -count=1 -timeout 0 -run '^$$' -fuzz '^FuzzOpenBinary$$' -fuzztime $(FUZZ_TIME) -parallel 4 ./smoke
 
 # Every expected/MANIFEST line names a golden that exists, and every file of that expected/ is
-# listed (findings.txt, tests.txt, MANIFEST and go.mod excepted). internal/testkit/golden's TestExamples
+# listed (findings.txt, tests.txt, MANIFEST, go.mod, every *.cbin.dump and ./verdicts.txt, GOLDEN-BINVERDICT's, excepted). internal/testkit/golden's TestExamples
 # then rebuilds every buildable example into a temporary copy of examples/ with every outside
 # root redirected and diffs it, failing also when the build wrote an output the MANIFEST does
 # not list (IMPLEMENTATION-PLAN.md §7.1, DECISIONS 201).
@@ -121,7 +121,7 @@ goldens-check:
 	  for g in $$(awk 'NF != 2 { print "BAD:" NR; next } { print $$2 }' $$m); do \
 	    if [ ! -f "$$d/$$g" ]; then echo "goldens-check: $$m names $$g, which does not exist"; status=1; fi; \
 	  done; \
-	  for f in $$(cd $$d && find . -type f ! -name findings.txt ! -name tests.txt ! -name MANIFEST ! -name go.mod ! -name '*.cbin.dump' | sed 's|^\./||' | sort); do \
+	  for f in $$(cd $$d && find . -type f ! -name findings.txt ! -name tests.txt ! -name MANIFEST ! -name go.mod ! -name '*.cbin.dump' ! -path ./verdicts.txt | sed 's|^\./||' | sort); do \
 	    if ! awk '{ print $$2 }' $$m | grep -qx "$$f"; then echo "goldens-check: $$d/$$f is not listed in $$m"; status=1; fi; \
 	  done; \
 	done; \

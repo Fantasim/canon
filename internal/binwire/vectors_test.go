@@ -43,6 +43,12 @@ var vectors = []vector{
 	{"coded", "rewards", 88, "2453059abeaafcf0ef7111bb5c3db7d12e1881d1df09915c87f410ca2262dce5", fpRewards},
 }
 
+// extraVectors are values added beside BINARY.md §11's ten, so that the vectors' hostile set reaches every tie the order closes with a value a driver reads (ADR-0028 §9.6): their sizes and digests are the goldens', not the specification's.
+var extraVectors = []vector{
+	{"vec", "probe", 104, "7ca670d86e67520ced6eba1a0951038e68a86595fd14311ce9f8cf1c3d1df806", ""},
+	{"coded", "awards", 104, "c53abe42a0a154df47e9b72114a32c74c32cfe0c3f29e1cb41f66dcd4d813b67", ""},
+}
+
 const fpBadges = `canon-fp v2
 root table(@0,@1)
 type @0 record params=0
@@ -83,7 +89,7 @@ type @2 id codes=Int32
 // BINARY.md §11 (BIN-03..BIN-23): stage E over the §11 source, then each of the ten values encoded; Vectors 8-10's canon-fp v2 texts are checked against ir.Fingerprint first, then each file's length and SHA-256, then its bytes against its golden testdata/vectors/<pkg>.<value>.cbin, written by -update.
 func TestVectors(t *testing.T) {
 	pkgs := analyze(t, vectorsDir, nil)
-	for _, vc := range vectors {
+	for _, vc := range slices.Concat(vectors, extraVectors) {
 		p, v := valueIn(t, pkgs, vc.pkg, vc.name)
 		if vc.fp != "" {
 			text, err := ir.Fingerprint(&v.Type, carriedFns(p, v))
