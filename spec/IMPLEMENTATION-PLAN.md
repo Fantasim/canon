@@ -124,7 +124,7 @@ one position type; JSON sources get their own syntax tree (`jsonsrc`) because bo
 | `binwire` | the binary data encoding `canon-bin/1`: bit plan, encoder, checked reference decoder and verdict, canonical dump, golden listing, marker, limits | BINARY.md | ir, value, types, wire |
 | `gen/json` | `emit json` files | WIRE.md (emit layout) | ir, wire |
 | `gen/bin` | `emit bin` files, `<value>.cbin`, every byte `binwire`'s (package `bingen`; ADR-0028 §4) | WIRE.md §8.6, BINARY.md §5.7 | ir, binwire, types, wire |
-| `gen/go` | Go code, `rt` package, Go conformance tests | CODEGEN.md (Go), CONFORMANCE.md | ir, conform |
+| `gen/go` | Go code, `rt` package, Go conformance tests | CODEGEN.md (Go), CONFORMANCE.md | ir, binwire, conform |
 | `gen/cpp` | C++17 code, `canon_runtime.h`, legacy struct modes, C++ conformance | CODEGEN.md (C++), CONFORMANCE.md | ir, binwire, conform, gen/cpp/runtime |
 | `gen/ts` | TypeScript code, TS conformance | CODEGEN.md (TS), CONFORMANCE.md | ir, binwire, conform |
 | `gen/view` | view-model JSON | VIEWMODEL.md, viewmodel.schema.json | views, ir, api/vm |

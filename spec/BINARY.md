@@ -354,7 +354,7 @@ The last 8 bytes of the head: the u32 CRC of bytes 0 to `H − 9`, then `00 00 0
 A reader reads a file in the order of this section and stops at the first failure. Each reader's
 verdict equals `binwire.Verdict` in its mode (TypeScript's per §6.4) with its held set (§6.3): for
 the same mode and the same held set, every reader, generated or not, meets the same first failure on
-the same bytes and reports it with the same text (§6.5), save one refusal of C++ alone: a C++ reader that resolves a ref into another package's keyed list, or across a snapshot's values, refuses a key that list lacks with `noEntry` where `binwire` accepts the key (CODEGEN.md §2.8, §5.9). Each step names its `E8154` variant (ERRORS.md); `offset` is the byte offset, from the start
+the same bytes and reports it with the same text (§6.5), save one refusal of the Go and C++ readers: one that resolves a ref into another package's keyed list, or across a snapshot's values, refuses a key that list lacks with `noEntry` where `binwire` accepts the key (DECISIONS 688; CODEGEN.md §2.8, §5.9). Each step names its `E8154` variant (ERRORS.md); `offset` is the byte offset, from the start
 of the file, of the first byte of the smallest encoded item whose rule fails, as each step says.
 
 ### 6.1 The head
