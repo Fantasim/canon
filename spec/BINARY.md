@@ -354,7 +354,7 @@ The last 8 bytes of the head: the u32 CRC of bytes 0 to `H − 9`, then `00 00 0
 A reader reads a file in the order of this section and stops at the first failure. Each reader's
 verdict equals `binwire.Verdict` in its mode (TypeScript's per §6.4) with its held set (§6.3): for
 the same mode and the same held set, every reader, generated or not, meets the same first failure on
-the same bytes and reports it with the same text (§6.5). Each step names its `E8154` variant (ERRORS.md); `offset` is the byte offset, from the start
+the same bytes and reports it with the same text (§6.5), save one refusal of C++ alone: a C++ reader that resolves a ref into another package's keyed list, or across a snapshot's values, refuses a key that list lacks with `noEntry` where `binwire` accepts the key (CODEGEN.md §2.8, §5.9). Each step names its `E8154` variant (ERRORS.md); `offset` is the byte offset, from the start
 of the file, of the first byte of the smallest encoded item whose rule fails, as each step says.
 
 ### 6.1 The head
@@ -569,7 +569,7 @@ of more than 8,192 cells (§6.3).
 
 A reader sizes no allocation by a count before §6 has checked that the count's bytes are present
 (times 8 only for a list or keyed list of `Bool` or optional elements, §6.3). For a file of `n` bytes it allocates at most `n × S`
-bytes, where `S` is a constant of the value's type fixed when the reader is generated: the largest,
+bytes, plus, when it refuses, what rendering the refusal's text allocates (the text and the buffers it outgrows), where `S` is a constant of the value's type fixed when the reader is generated: the largest,
 over the elements the type can hold, of an element's in-memory size (what the target's allocator
 charges for it, its size classes' rounding included) divided by the fewest bytes the format writes it in, a bit counting as 1/8 byte (so 8 times the size of an element written in one
 bit, an absent optional element or a `Bool`, and the size of one written in one byte, are two of its
