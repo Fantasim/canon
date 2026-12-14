@@ -1,4 +1,4 @@
-DECISIONS 387, CODEGEN.md §4.1, §5.8, §5.13, WIRE.md §5.8, §5.9: the same Exchange and Paint in a baked (ub), a data (ud) and a types (ut) go emit hold `ref exchanges | "PENYA"` and `ref paints | "none"` (a keyed list keyed by an enum whose wire is not its name) as a Go string: the ref arm and the literal arm, optional, through an alias, in a list, in a list of optionals and as a map key. ub writes them; ud's loader accepts a literal or checks the key where a plain ref is checked (the refs resolve into the holding container; an enum key is read with its Parse), with the ref check's text, and checks each present element of a list of optional refs (DECISIONS 385); ut's decoders read them unchecked. probe_test.go reads each back.
+DECISIONS 387, CODEGEN.md §4.1, §5.8, §5.13, WIRE.md §5.8, §5.9: the same Exchange and Paint in a baked (ub), a data (ud) and a types (ut) go emit hold `ref exchanges | "PENYA"` and `ref paints | "none"` (a keyed list keyed by an enum whose wire is not its name) as a Go string: the ref arm and the literal arm, optional, through an alias, in a list, in a list of optionals and as a map key. ub writes them; ud's loader accepts a literal or checks the key where a plain ref is checked (the refs resolve into the holding container; an enum key is read as its ordinal), with `noEntry`, and checks each present element of a list of optional refs (DECISIONS 385; BINARY.md §6.3); ut's decoders read them unchecked. probe_test.go reads each back.
 -- ub/ub.canon --
 /// UB.
 package ub
@@ -156,9 +156,6 @@ package probe_test
 import (
 	"fmt"
 	"iter"
-	"os"
-	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -169,16 +166,11 @@ import (
 )
 
 const (
-	// bakedRows and bakedPaints are the containers ub bakes and ud's json emit writes, as the show functions print them.
+	// bakedRows and bakedPaints are the containers ub bakes and ud's bin emit writes, as the show functions print them.
 	bakedRows   = "give=b take=PENYA alias=PENYA all=[a,PENYA] counts={b=1,PENYA=2} maybe=[none,b,PENYA] refs=[b,none]; give=PENYA take=none alias=a all=[] counts={} maybe=[] refs=[]"
 	bakedPaints = "c=red p=GREEN ps=[red,none] by={GREEN=1,none=2}; c=GREEN p=none ps=[] by={}"
-	dataRows    = "../../ud/out/exchanges.json"
-	dataPaints  = "../../ud/out/paints.json"
-	// rowA, rowB, paintA and paintB are the rows of those files, each first row's keys replaced where a case gives them.
-	rowA   = `{"$id": "a", "give": "b", "take": "PENYA", "alias": "PENYA", "all": ["a", "PENYA"], "counts": {"b": 1, "PENYA": 2}, "maybe": [null, "b", "PENYA"], "refs": ["b", null]}`
-	rowB   = `{"$id": "b", "give": "PENYA", "take": null, "alias": "a", "all": [], "counts": {}, "maybe": [], "refs": []}`
-	paintA = `{"c": "red", "p": "GREEN", "ps": ["red", "none"], "by": {"GREEN": 1, "none": 2}}`
-	paintB = `{"c": "GREEN", "p": "none", "ps": [], "by": {}}`
+	dataRows    = "../../ud/out/exchanges.cbin"
+	dataPaints  = "../../ud/out/paints.cbin"
 )
 
 func opt(p *string) string {
@@ -301,48 +293,7 @@ func TestBaked(t *testing.T) {
 	}
 }
 
-// dataCase is a data file whose first row names, at one position, a key no entry has, and the error the loader gives.
-type dataCase struct{ name, from, to, want string }
-
-// exchangeCases: refused with the ref check's text where a plain ref is checked (CODEGEN.md §5.8, DECISIONS 312, 387), and at each present element of a list of optional unions or refs (DECISIONS 385).
-var exchangeCases = []dataCase{
-	{"give", `"give": "b"`, `"give": "zz"`, "rows[0].give: no entry zz"},
-	{"take", `"take": "PENYA"`, `"take": "zz"`, "rows[0].take: no entry zz"},
-	{"alias", `"alias": "PENYA"`, `"alias": "zz"`, "rows[0].alias: no entry zz"},
-	{"all", `"all": ["a", "PENYA"]`, `"all": ["a", "zz"]`, "rows[0].all[1]: no entry zz"},
-	{"counts", `"counts": {"b": 1`, `"counts": {"zz": 1`, "rows[0].counts.zz: no entry zz"},
-	{"maybe", `"maybe": [null, "b", "PENYA"]`, `"maybe": [null, "zz", "PENYA"]`, "rows[0].maybe[1]: no entry zz"},
-	{"refs", `"refs": ["b", null]`, `"refs": ["zz", null]`, "rows[0].refs[0]: no entry zz"},
-}
-
-// paintCases: a union over a keyed list keyed by an enum reads its key with the enum's Parse, so a member's name that is not its wire names no entry (DECISIONS 387).
-var paintCases = []dataCase{
-	{"paint_p", `"p": "GREEN"`, `"p": "green"`, "rows[0].p: no entry green"},
-	{"paint_ps", `"ps": ["red", "none"]`, `"ps": ["zz", "none"]`, "rows[0].ps[0]: no entry zz"},
-	{"paint_by", `"by": {"GREEN": 1`, `"by": {"zz": 1`, "rows[0].by.zz: no entry zz"},
-}
-
-func schemaOf(t *testing.T, path string) string {
-	t.Helper()
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(regexp.MustCompile(`"\$schema": "([^"]*)"`).FindSubmatch(raw)[1])
-}
-
-// write writes a data file of two rows under schema, the first with from replaced by to, and returns its path.
-func write(t *testing.T, schema, a, b string, c dataCase) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), c.name+".json")
-	doc := `{"$schema": "` + schema + `", "rows": [` + strings.Replace(a, c.from, c.to, 1) + ", " + b + "]}"
-	if err := os.WriteFile(path, []byte(doc), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	return path
-}
-
-// DECISIONS 387, CODEGEN.md §4.1, §5.8: a data loader accepts a literal, or checks the key where a plain ref is checked, with the ref check's text; the files its json emit wrote load whole.
+// DECISIONS 387, CODEGEN.md §4.1, §5.8: a data reader accepts a literal, or checks the key as a plain ref's (TestGoRefUnionsRun); the files its bin emit wrote load whole.
 func TestData(t *testing.T) {
 	ex, err := ud.LoadExchanges(dataRows)
 	if err != nil {
@@ -357,18 +308,6 @@ func TestData(t *testing.T) {
 	}
 	if got := rows(pa.Len(), func(i int) string { return showPaintUd(pa.At(i)) }); got != bakedPaints {
 		t.Errorf("paints = %s\nwant     %s", got, bakedPaints)
-	}
-	for _, c := range exchangeCases {
-		path := write(t, schemaOf(t, dataRows), rowA, rowB, c)
-		if _, err := ud.LoadExchanges(path); err == nil || err.Error() != path+": "+c.want {
-			t.Errorf("%s: got %v\nwant %s", c.name, err, c.want)
-		}
-	}
-	for _, c := range paintCases {
-		path := write(t, schemaOf(t, dataPaints), paintA, paintB, c)
-		if _, err := ud.LoadPaints(path); err == nil || err.Error() != path+": "+c.want {
-			t.Errorf("%s: got %v\nwant %s", c.name, err, c.want)
-		}
 	}
 }
 

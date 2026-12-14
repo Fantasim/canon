@@ -1,0 +1,21 @@
+/// Data whose only ref is an arm of another package's dependent type, keyed by a number.
+package arms
+
+import lib
+
+/// A value of it.
+record Arms {
+  /// Its key.
+  id: String
+  /// The discriminant.
+  k: lib.Kind
+  /// The arm.
+  v: lib.ByNum(k)
+}
+
+/// The values.
+let held: [Arms] keyed by id = [{ id: "a", k: a, v: 3 }, { id: "b", k: b, v: true }]
+
+emit json { out: "@out/json/arms/" }
+emit bin { out: "@out/bin/arms/" }
+emit go { out: "@out/go/arms", package: "arms", mode: data }

@@ -57,6 +57,7 @@ const (
 	binMaxDepth  = 512
 	binMaxSchema = 486
 	binMaxCells  = 8192
+	binArgsHeld  = 4
 )
 
 // The fixed header (BINARY.md §5.2, §5.3, §5.8) and the widths of fixed items.
@@ -144,9 +145,17 @@ func (e *binFileError) Unwrap() error { return e.err }
 
 // binFail is the refusal of the file labelled file: an E8154 template (ERRORS.md §1.6) with
 // {file}, {offset} and its named arguments, in order of first use, substituted (ERRORS.md §1.2).
+// The builder is sized once from the template and its arguments, so a refusal allocates its text
+// and little else (BINARY.md §7).
 func binFail(file string, offset int64, template string, args ...string) error {
 	var b strings.Builder
-	var names []string
+	size := len(template) + len(file) + binDecimal + binDecimal
+	for _, a := range args {
+		size += len(a)
+	}
+	b.Grow(size)
+	var held [binArgsHeld]string
+	names := held[:0]
 	for i := 0; i < len(template); i++ {
 		c, next := template[i], byte(0)
 		if i+1 < len(template) {
@@ -268,7 +277,8 @@ type BinFile struct {
 // size and checksum; the schema, then the kind, flags and row count; each section, its fit before
 // its content; the head's end; the row count's refinement last. It reads no chunk.
 func OpenBin(label string, b []byte, want BinExpect) (*BinFile, error) {
-	f := &BinFile{label: label, b: b, want: want}
+	var f BinFile // kept only once its head is checked: a refused head allocates its text alone (BINARY.md §7)
+	f.label, f.b, f.want = label, b, want
 	f.want.Codes, f.want.CodeKeys = binByCode(want.Codes, want.CodeKeys)
 	at, err := f.fixed()
 	if err == nil {
@@ -289,7 +299,8 @@ func OpenBin(label string, b []byte, want BinExpect) (*BinFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	return f, nil
+	kept := f
+	return &kept, nil
 }
 
 // binByCode is a copy of codes in ascending order and of keys permuted alongside: OpenBin does not
@@ -297,6 +308,9 @@ func OpenBin(label string, b []byte, want BinExpect) (*BinFile, error) {
 func binByCode(codes []int64, keys []string) ([]int64, []string) {
 	if codes == nil {
 		return nil, nil
+	}
+	if slices.IsSorted(codes) { // the generator writes them ascending: nothing is copied (BINARY.md §7)
+		return codes, keys
 	}
 	idx := make([]int, len(codes))
 	for i := range idx {
@@ -390,21 +404,23 @@ func binSchemaForm(s []byte) bool {
 			return false
 		}
 	}
-	parts := bytes.Split(s[:at], []byte{'.'})
-	if len(parts) < 2 {
-		return false
-	}
-	for _, p := range parts {
-		if len(p) == 0 || p[0] >= '0' && p[0] <= '9' {
-			return false
-		}
-		for _, c := range p {
-			if c != '_' && (c < '0' || c > '9') && (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') {
+	parts, start := 0, true
+	for _, c := range s[:at] {
+		switch {
+		case c == '.':
+			if start {
 				return false
 			}
+			parts, start = parts+1, true
+		case start && c >= '0' && c <= '9':
+			return false
+		case c != '_' && (c < '0' || c > '9') && (c < 'a' || c > 'z') && (c < 'A' || c > 'Z'):
+			return false
+		default:
+			start = false
 		}
 	}
-	return true
+	return !start && parts >= 1
 }
 
 // padding checks the zero padding from at to the next multiple of 8 (BINARY.md §3), else
@@ -1131,6 +1147,9 @@ func (r *BinReader) Mask(all uint64) uint64 {
 // Literal refuses a literal union's base value whose wire equals one of its literals, at its
 // selector's offset at, naming the union typ (`literal`, BINARY.md §6.3).
 func (r *BinReader) Literal(at int64, typ string) {
+	if r.err != nil {
+		return
+	}
 	r.set(binFail(r.f.label, at, "{file}: byte {offset}: a {typ} value equal to one of its literals is written as its base; rebuild or re-fetch the file", typ))
 }
 
@@ -1156,7 +1175,7 @@ func (r *BinReader) Cells(at int64, counts ...uint64) int {
 // not entered. Pop leaves it.
 func (r *BinReader) Push() {
 	r.level++
-	if r.level > binMaxDepth {
+	if r.level > binMaxDepth && r.err == nil {
 		r.set(binFail(r.f.label, int64(r.pos), "{file}: byte {offset}: data nests deeper than 512 levels; rebuild or re-fetch the file"))
 	}
 }
@@ -1170,7 +1189,9 @@ func (r *BinReader) Pop() { r.level-- }
 // their first use in the template, which is the order of the variant's Args in diag for every
 // such variant: args are its Args after file and offset, in diag's order.
 func (r *BinReader) Refuse(at int64, template string, args ...string) {
-	r.set(binFail(r.f.label, at, template, args...))
+	if r.err == nil { // a later refusal's text is never rendered (BINARY.md §7)
+		r.err = binFail(r.f.label, at, template, args...)
+	}
 }
 
 // CheckIntKey records the row's key field, an integer or a code, against its key in the head; Rows
@@ -1194,6 +1215,31 @@ func (r *BinReader) checkKey(equal bool) {
 	if equal {
 		r.key = binKeyEqual
 	}
+}
+
+// BinCompare compares two keys in a key column's order (BINARY.md §5.5): strings by bytes,
+// integers, codes and ordinals by value; a generated reader's Find and repeat finder call it.
+func BinCompare[K cmp.Ordered](a, b K) int { return cmp.Compare(a, b) }
+
+// BinRank is the ordinal of each member of a @codes enum, whose value is its code: the order of a key
+// column of it (BINARY.md §5.5).
+type BinRank[K comparable] map[K]int
+
+// BinRanks ranks members, an enum's in declaration order; a generated reader builds it once per enum.
+func BinRanks[K comparable](members []K) BinRank[K] {
+	out := make(BinRank[K], len(members))
+	for i, m := range members {
+		out[m] = i
+	}
+	return out
+}
+
+// Of is the ordinal of k, -1 for a value no member holds: Find given one finds no row.
+func (m BinRank[K]) Of(k K) int {
+	if i, ok := m[k]; ok {
+		return i
+	}
+	return -1
 }
 
 // FirstRepeat is the sort-based repeat finder of a map's keys, a nested table's keys or a keyed

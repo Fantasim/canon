@@ -42,6 +42,7 @@ const (
 	rangeRunSkip       = "skip"
 	rangeRunTSData     = "ts-data"
 	rangeRunCppData    = "cpp-data"
+	rangeRunGoData     = "go-data"
 	rangeRunEmitBin    = "app/out/app/"
 	// rangeRunLoader loads value.json as lib's Probe and writes the value `load` gives as a data file, JSON and binary.
 	rangeRunLoader     = "package loader\n\nimport lib { Probe }\n\n/// The probe under test.\nlet value: Probe = load(\"value.json\")\n\nemit json { out: \"out/\" }\nemit bin { out: \"out/\" }\n"
@@ -91,7 +92,7 @@ var rangeRunFirstAt = strings.NewReplacer("first at $.", "first at ", "first at 
 
 // The readers each target prints, by name; a name is followed by / and the compiler that built it, in C++ and TypeScript.
 var (
-	rangeRunGoReaders  = []string{"go-types", "go-data", "go-file"}
+	rangeRunGoReaders  = []string{"go-types", rangeRunGoData, "go-file"}
 	rangeRunCppReaders = []string{"cpp-parse", "cpp-decode", rangeRunCppData, "cpp-file"}
 	rangeRunTSReaders  = []string{"ts-parse", "ts-decode", rangeRunTSData, "ts-file"}
 )
@@ -298,7 +299,7 @@ func rangeRunFiles(t *testing.T, dir, schema string, cases []rangeRunCase) []str
 	return args
 }
 
-// rangeRunWriteBin writes bin as the .cbin twin of the case at path, the file the binary data readers read (BINARY.md §1); a case with none has no twin, and a reader of it says `skip`. The C++ and TypeScript data readers read this twin; the Go data reader reads the .data twin until its binary reader lands, and switches by reading path + ".cbin" for path + ".data" in probe_go.txt and printing `skip` for a case with no twin.
+// rangeRunWriteBin writes bin as the .cbin twin of the case at path, the file the binary data readers read (BINARY.md §1); a case with none has no twin, and a reader of it says `skip`. The Go, C++ and TypeScript data readers read this twin and print `skip` for a case with none.
 func rangeRunWriteBin(t *testing.T, path string, bin []byte) {
 	t.Helper()
 	if bin == nil {
@@ -369,7 +370,11 @@ func rangeRunGo(t *testing.T, gen string, files []string) map[string]rangeRunRea
 	writeGoMod(t, gen, e2eGoModule)
 	rangeRunCopy(t, rangeRunGoMain, filepath.Join(gen, rangeRunGoDir, rangeRunGoFile))
 	cmd := exec.Command(goRunBinary, append([]string{rangeRunGoRun, "./" + rangeRunGoDir}, files...)...)
-	return rangeRunReaders(t, refRunOutput(t, gen, "", cmd), rangeRunGoReaders, []string{""})
+	readers := rangeRunReaders(t, refRunOutput(t, gen, "", cmd), rangeRunGoReaders, []string{""})
+	if !slices.ContainsFunc(readers[rangeRunGoData], func(v string) bool { return v != rangeRunSkip }) {
+		t.Errorf("%s read no .cbin", rangeRunGoData)
+	}
+	return readers
 }
 
 // rangeRunCpp compiles and runs the C++ probe with each compiler found, against lib's and app's .gen.cpp; without one it skips, or fails where the C++ toolchain is required.

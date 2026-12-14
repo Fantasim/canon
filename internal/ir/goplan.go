@@ -28,6 +28,7 @@ type GoNamePlan struct {
 	branched    bool
 	lookups     map[string]GoLookupTables // each enum a lookup searches the index of → its tables (CODEGEN.md §5.10)
 	lookupEnums []*Enum                   // those enums, in the order the lookups meet them
+	ranked      []*Enum                   // the enums a data reader ranks, once found (rankedEnums)
 }
 
 // GoNameProblem is a name gen/go or gen/cpp cannot declare (CODEGEN.md §3.5, decision 182); both plans report it. Item is the IR node Origin names (a Type, *EnumMember, *Case, *Field, *ExportFn, *Param, *Const or *Value), nil for the package or an import. A collision's Derived is E8005 `derived` (DECISIONS 442, 458), and its Alt a later Derived collision of the same pair.
@@ -331,13 +332,13 @@ func (pl *GoNamePlan) DefinesVar(d *DefineTable) string {
 	return goDefinesPrefix + goUpperCamel(d.Value)
 }
 
-// declareDefines declares each define table the emit carries (EmitDefines), and data mode's lookup, jsonDefine, beside its decoders (CODEGEN.md §5.8).
+// declareDefines declares each define table the emit carries (EmitDefines), and types mode's lookup, jsonDefine, beside its decoders (CODEGEN.md §5.8); a data emit's binary reader looks a define up itself (ADR-0028 §7).
 func (pl *GoNamePlan) declareDefines(top *nameScope) {
 	tables := emitDefineRefs(pl.p, pl.e)
 	for _, d := range tables {
 		pl.declare(top, pl.DefinesVar(d), d.Pkg+qnameSep+d.Value, d)
 	}
-	if pl.data != nil && len(pl.data.decoded) > 0 && len(tables) > 0 {
+	if pl.e.Mode == ModeTypes && len(pl.data.decoded) > 0 && len(tables) > 0 {
 		pl.declare(top, goJSONDefine, pl.p.Name, nil)
 	}
 }

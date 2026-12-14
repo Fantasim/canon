@@ -1,0 +1,10 @@
+/// The values of the Go binary reader's differential (ADR-0028 §7 D16).
+project data {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+  go_module {
+    out: "example.com/data"
+  }
+}

@@ -22,15 +22,15 @@ func shop(target ir.Target) (*ir.Package, *ir.Record) {
 	return &ir.Package{Name: "shop", Types: []ir.Type{item}, Values: []*ir.Value{items}, Emits: []*ir.Emit{emit}}, item
 }
 
-// The Go name plan of a data-mode emit: what its loaders, snapshot and translated fns are called (CODEGEN.md §3.3, §5.9–§5.11).
+// The Go name plan of a data-mode emit: what its readers, snapshot and translated fns are called (CODEGEN.md §3.3, §5.9–§5.11).
 func ExamplePlanGoNames() {
 	p, item := shop(ir.TargetGo)
 	pl := ir.PlanGoNames(p, p.Emits[0])
 	v, snap := p.Values[0], pl.Snapshot()
-	fmt.Print(pl.SchemaName(v), " ", pl.LoaderName(v), " ", pl.LoadFunc(v), " ", snap.Type, " ", snap.Load, " ", snap.Store, " ", snap.Var, " ", pl.DataLocal("name"), " ")
-	fmt.Println(pl.Decoded(item), pl.NeedsWalk(item), len(pl.Holders(item)), pl.DecodeFunc(item), pl.ResolveFunc(item), len(pl.Problems()))
+	fmt.Print(pl.SchemaName(v), " ", pl.LoaderName(v), " ", pl.OpenFunc(v), " ", snap.Type, " ", snap.Load, " ", snap.Store, " ", snap.Var, " ", pl.DataLocal("name"), " ")
+	fmt.Println(pl.Decoded(item), pl.NeedsWalk(item), len(pl.Holders(item)), pl.DecodeFunc(item), pl.BinFunc(item), len(pl.Problems()))
 	// Output:
-	// ItemsSchema LoadItems loadItems ShopSnapshot LoadShopSnapshot ShopStore Store name true true 1 decodeItem resolveItem 0
+	// ItemsSchema LoadItems openItems ShopSnapshot LoadShopSnapshot ShopStore Store name true true 1 decodeItem binItem 0
 }
 
 // A translated method's Go names: its public method, its pure function, its test, its locals and vector fields, `int` escaped (CODEGEN.md §3.4, §5.10).

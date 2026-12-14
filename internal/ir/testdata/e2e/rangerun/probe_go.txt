@@ -1,7 +1,7 @@
 // Command probe reads each case named on the command line, `<kind>:<path>`, with the generated
 // Go readers and prints one `<reader> <verdict>` line each (TestRangeRoundTrip, CODEGEN.md §5.15):
-// a probe case with lib's types-mode DecodeProbe and with app's data loader on the file's .data
-// twin; an items or tags file with app's data loader.
+// a probe case with lib's types-mode DecodeProbe and with app's data reader on the file's .cbin
+// twin; an items or tags file's .cbin twin with app's data reader.
 package main
 
 import (
@@ -24,8 +24,7 @@ func main() {
 			}
 			_, err = lib.DecodeProbe(raw)
 			report("go-types", err)
-			_, err = app.LoadProbe(path + ".data")
-			report("go-data", err)
+			loadBin(path, app.LoadProbe)
 		case "caps":
 			raw, err := os.ReadFile(path)
 			if err != nil {
@@ -34,13 +33,22 @@ func main() {
 			_, err = lib.DecodeCapsFile(raw)
 			report("go-file", err)
 		case "items":
-			_, err := app.LoadItems(path)
-			report("go-data", err)
+			loadBin(path, app.LoadItems)
 		case "tags":
-			_, err := app.LoadTags(path)
-			report("go-data", err)
+			loadBin(path, app.LoadTags)
 		}
 	}
+}
+
+// loadBin loads the case's binary file, its .cbin twin, with load and reports it, or `skip` for a case with none: `load`
+// refuses it, so no file of it is ever written.
+func loadBin[T any](path string, load func(string) (T, error)) {
+	if _, err := os.Stat(path + ".cbin"); err != nil {
+		fmt.Println("go-data skip")
+		return
+	}
+	_, err := load(path + ".cbin")
+	report("go-data", err)
 }
 
 func report(reader string, err error) {

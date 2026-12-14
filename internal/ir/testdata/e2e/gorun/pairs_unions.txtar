@@ -1,4 +1,4 @@
-CODEGEN.md §5.8, §5.14, WIRE.md §5.14, DECISIONS 387: a union over a ref in the element record of a `@json(pairs:)` field is checked by a go data loader like a plain ref there (a pairs element's refs resolving into the table that holds it): a literal passes, a key naming no item is `no entry <key>` at its slot key (`s1`, `p0`). probe_test.go loads the file the json emit wrote, then the same file with a bad key at each slot.
+CODEGEN.md §5.8, WIRE.md §5.14, BINARY.md §6.3, DECISIONS 387: a union over a ref in the element record of a `@json(pairs:)` field is read by a go data reader like any list's: a binary data file knows no pairs. A key naming no item is `noEntry`. probe_test.go loads the file the bin emit wrote; the test that builds this archive (TestGoPairsUnionsRun) reads it again with every byte of its rows faulted, against binwire.Verdict.
 -- a/a.canon --
 /// A.
 package a
@@ -42,17 +42,14 @@ emit bin { out: "out/" }
 package probe_test
 
 import (
-	"os"
-	"path/filepath"
-	"strings"
 	"testing"
 
 	"example.com/gen/a"
 )
 
-const dataPath = "../../a/out/items.json"
+const dataPath = "../../a/out/items.cbin"
 
-// DECISIONS 387, CODEGEN.md §5.8: the file the json emit wrote loads, the literal arm and the keys naming an item passing.
+// DECISIONS 387, CODEGEN.md §5.8: the file the bin emit wrote loads, the literal arm and the keys naming an item passing.
 func TestGood(t *testing.T) {
 	items, err := a.LoadItems(dataPath)
 	if err != nil {
@@ -61,28 +58,5 @@ func TestGood(t *testing.T) {
 	sword := items.At(0)
 	if sword.Stats().Len() != 2 || sword.Stats().At(0).S() != "none" || sword.Stats().At(1).S() != "axe" {
 		t.Errorf("stats = %v", sword.Stats())
-	}
-}
-
-// DECISIONS 387, CODEGEN.md §5.8, WIRE.md §5.14: a union key in a pairs element naming no item is refused, as a plain ref's key is, at its slot key.
-func TestBad(t *testing.T) {
-	raw, err := os.ReadFile(dataPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range []struct{ name, from, to, want string }{
-		{"union", `"s1": "axe"`, `"s1": "zz"`, "rows[0].s1: no entry zz"},
-		{"plain", `"p0": "axe"`, `"p0": "zz"`, "rows[0].p0: no entry zz"},
-	} {
-		if !strings.Contains(string(raw), c.from) {
-			t.Fatalf("%s: no %s in the data file", c.name, c.from)
-		}
-		path := filepath.Join(t.TempDir(), c.name+".json")
-		if err := os.WriteFile(path, []byte(strings.Replace(string(raw), c.from, c.to, 1)), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := a.LoadItems(path); err == nil || err.Error() != path+": "+c.want {
-			t.Errorf("%s: got %v\nwant %s", c.name, err, c.want)
-		}
 	}
 }

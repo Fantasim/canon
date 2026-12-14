@@ -2,6 +2,7 @@ package ir
 
 import (
 	"math"
+	"slices"
 
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
@@ -14,7 +15,7 @@ type goImportUse struct {
 	pkgs map[string]bool
 }
 
-// importUse walks what gen/go writes (CODEGEN.md §2.8): enums need strconv, enums and containers iter, the baked data sync, a -0.0 literal math (decision 202), each type its kind's package, translated bodies their helpers; data mode's loaders and types mode's decoders rt, encoding/json, fmt, strings and slices, types mode's unicode/utf8 too, data mode's snapshot sync/atomic; another package's class built or forwarded, its package and what it names (DECISIONS 323).
+// importUse walks what gen/go writes (CODEGEN.md §2.8): enums need strconv, enums and containers iter, the baked data sync, a -0.0 literal math (decision 202), each type its kind's package, translated bodies their helpers; data mode's binary readers what readerImports says; types mode's decoders rt, encoding/json, fmt, strings, slices and unicode/utf8; another package's class built or forwarded, its package and what it names (DECISIONS 323).
 func (pl *GoNamePlan) importUse() *goImportUse {
 	u := &goImportUse{own: pl.p.Name, std: map[string]bool{}, pkgs: map[string]bool{}}
 	u.std[goMath] = pl.writesNegZero()
@@ -28,12 +29,8 @@ func (pl *GoNamePlan) importUse() *goImportUse {
 	for _, v := range pl.emitted {
 		u.ref(&v.Type)
 		u.std[goIter] = u.std[goIter] || IsContainer(v)
-		u.std[goSync] = pl.data == nil
-		if pl.data != nil && GoRootClass(v) != nil {
-			u.mark(goDataImports...)
-			u.std[goAtomic] = u.std[goAtomic] || v.Reload
-		}
 	}
+	pl.readerImports(u)
 	pl.typesImports(u)
 	u.std[goSlices] = u.std[goSlices] || len(pl.lookupEnums) > 0 // a lookup binary-searches an enum's tables (CODEGEN.md §5.10)
 	for _, fn := range pl.p.Fns {
@@ -46,6 +43,91 @@ func (pl *GoNamePlan) importUse() *goImportUse {
 		u.foreignClass(row.Record, row.Record.Pkg)
 	}
 	return u
+}
+
+// readerImports marks what baked data and data mode's binary readers write (CODEGEN.md §2.8, §6.1; ADR-0028 §7): baked data sync; a reader rt, a container's Find slices, a snapshot sync/atomic, another package's enum table sync and slices, a rank sync, then what reading the classes writes (binReadImports).
+func (pl *GoNamePlan) readerImports(u *goImportUse) {
+	if pl.data == nil {
+		u.std[goSync] = len(pl.emitted) > 0
+		return
+	}
+	if pl.e.Mode != ModeData {
+		return
+	}
+	for _, v := range pl.emitted {
+		if GoRootClass(v) != nil {
+			u.mark(GoRT)
+			u.std[goSlices] = u.std[goSlices] || IsContainer(v)
+			u.std[goAtomic] = u.std[goAtomic] || v.Reload
+		}
+	}
+	if slices.ContainsFunc(pl.ForeignEnums(), func(e *Enum) bool { return pl.MembersVar(e) != "" }) {
+		u.mark(goSync, goSlices)
+	}
+	u.std[goSync] = u.std[goSync] || slices.ContainsFunc(pl.rankedEnums(), func(e *Enum) bool { return e.Pkg == pl.p.Name })
+	for _, class := range slices.Concat(pl.binRead(), pl.foreign.Read) {
+		pl.binReadImports(u, class)
+	}
+}
+
+// binReadImports marks what a binary reader of class writes beyond its types (ADR-0028 §7): slices to look a define up in its table; strconv for the text of a coded ref's code, a lookup's domain included, or of an integer or @json(codes) enum key a ref is looked up by (RefCheck, OwnerChecks), in a refusal.
+func (pl *GoNamePlan) binReadImports(u *goImportUse, class any) {
+	fields, fns := classBody(class)
+	u.std[goSlices] = u.std[goSlices] || slices.ContainsFunc(fields, func(f *Field) bool { return f.Input == nil && DefineTarget(f.Type) != nil })
+	u.std[goStrconv] = u.std[goStrconv] || slices.ContainsFunc(fns, codedLookup)
+	seen := map[*Dependent]bool{}
+	for _, t := range classRefs(class) {
+		walkReadType(t, seen, func(t TypeRef) {
+			if d, ok := t.Named.(*Dependent); ok && t.Kind == types.TypeApp {
+				u.std[goSlices] = u.std[goSlices] || slices.ContainsFunc(d.Branches, func(b *Branch) bool { return DefineTarget(b.Type) != nil })
+			}
+			u.std[goStrconv] = u.std[goStrconv] || pl.refNeedsStrconv(t, class)
+		})
+	}
+}
+
+// refNeedsStrconv reports a ref t of class whose refusal writes a number: a code, or a looked-up key whose wire is one.
+func (pl *GoNamePlan) refNeedsStrconv(t TypeRef, class any) bool {
+	if t.Kind != types.Ref || t.Ref == nil {
+		return false
+	}
+	leaf := RefLeaf(t)
+	check, _ := pl.RefCheck(t.Ref, class)
+	return leaf.Coded != nil || (check != GoRefUnchecked || pl.ownerRead(t, class)) && wireNeedsStrconv(leaf.Key)
+}
+
+// ownerRead reports ref t, held by class or by a dependent type's arm class holds, looked up in its owner's keyed list: t's package is the holder's, another than this one (OwnerChecks).
+func (pl *GoNamePlan) ownerRead(t TypeRef, class any) bool {
+	return pl.foreign.classPkg(class) != pl.p.Name && pl.OwnerChecks(t, pl.foreign.classPkg(class)) || pl.armOwned(t, class)
+}
+
+// armOwned reports ref t as an arm of another package's dependent type that a class of this package holds.
+func (pl *GoNamePlan) armOwned(t TypeRef, class any) bool {
+	if t.Ref.Pkg == pl.p.Name || !pl.OwnerChecks(t, t.Ref.Pkg) {
+		return false
+	}
+	found := false
+	for _, held := range classRefs(class) {
+		walkTypeRef(held, func(x TypeRef) {
+			d, ok := x.Named.(*Dependent)
+			found = found || ok && d.Pkg == t.Ref.Pkg && slices.ContainsFunc(d.Branches, func(b *Branch) bool { return b.Type.Kind == types.Ref && b.Type.Ref.Value == t.Ref.Value })
+		})
+	}
+	return found
+}
+
+// codedLookup reports a stored fn whose domains hold a coded table's codes (BINARY.md §4.12).
+func codedLookup(fn *ExportFn) bool {
+	return fn.Kind == FnLookup && slices.ContainsFunc(fn.Params, func(p *Param) bool { return p.Type.Kind == types.Ref && RefLeaf(p.Type).Coded != nil })
+}
+
+// wireNeedsStrconv reports a key whose wire text Go writes with strconv: an integer, or an enum under @json(codes) (WIRE.md §5.9).
+func wireNeedsStrconv(kt *TypeRef) bool {
+	if kt == nil {
+		return false
+	}
+	e, ok := kt.Named.(*Enum)
+	return kt.Kind == types.Int || kt.Kind == types.Enum && ok && e.JSONCodes && e.Codes != nil
 }
 
 // typesImports marks what types mode's public decoders and their helpers write, when the package has a class to decode (CODEGEN.md §5.13).

@@ -1,0 +1,457 @@
+/// A value of every form a data reader reads, at every position a form stands at (BINARY.md §4, §6.3).
+package all
+
+import lib
+
+/// A discriminant.
+enum Kind { a, b, c }
+
+/// An element, keyed by code, its ordinals not in code order.
+enum Element @codes(UInt16) { water = 300, fire = 1, retired wind = 2 }
+
+/// A flag.
+enum Flag @codes(UInt8) { x = 4, y = 1, z = 2 }
+
+/// An enum whose wire is not its name.
+enum Side { left = "L", right }
+
+/// An arm per kind; c holds nothing.
+type Arm(k: Kind) = match k {
+  a => Int(0..=90)
+  b => String
+  c => Never
+}
+
+/// A field of no byte.
+record Empty {}
+
+/// A point.
+record Point {
+  /// Across.
+  x: Int16
+  /// Up.
+  y: Int16?
+}
+
+/// A recursive record.
+record Node {
+  /// Its label.
+  label: String
+  /// The next node.
+  next: Node?
+  /// Its kids.
+  kids: [Node]
+}
+
+/// A reward.
+variant Reward {
+  /// An item.
+  item {
+    /// Its name.
+    name: String
+    /// How many.
+    count: UInt32?
+    /// A spare Bool.
+    spare: Bool
+  }
+  /// Gold.
+  gold {
+    /// How much.
+    amount: UInt64
+  }
+  /// Nothing.
+  nothing
+}
+
+/// An element of a keyed list.
+record Item {
+  /// Its key.
+  id: Int(0..=50)
+  /// A weight.
+  w: Float
+}
+
+/// Numbers and texts.
+record Scalars {
+  /// A signed byte.
+  i8: Int8
+  /// A wide integer.
+  i: Int
+  /// An unsigned byte, refined.
+  u8: UInt8(1..=200)
+  /// A wide unsigned.
+  u64: UInt64
+  /// A float.
+  f: Float(-5.0..=5.0)
+  /// A narrow float.
+  f32: Float32
+  /// A text.
+  s: String(1..=4)
+  /// A span.
+  d: Duration(0s..=1h)
+  /// An enum.
+  k: Kind
+  /// A coded enum.
+  e: Element
+  /// Bits.
+  flags: [Flag](..=2) @json(bits)
+  /// A foreign enum.
+  tone: lib.Tone
+  /// A foreign coded enum.
+  grade: lib.Grade
+  /// A Bool.
+  on: Bool
+}
+
+/// Optional forms.
+record Opts {
+  /// A Bool.
+  b: Bool?
+  /// An Int.
+  i: Int?
+  /// A text.
+  s: String?
+  /// A record.
+  p: Point?
+  /// A variant.
+  r: Reward?
+  /// A list.
+  l: [Int]?
+  /// A map.
+  m: {String: Int}?
+  /// Bits.
+  flags: [Flag]? @json(bits)
+  /// A span.
+  d: Duration?
+  /// A foreign record.
+  t: lib.Tagged?
+}
+
+/// Collections.
+record Colls {
+  /// Texts.
+  ss: [String](..=3)
+  /// Optional numbers.
+  ints: [Int?]
+  /// Optional Bools.
+  bs: [Bool?]
+  /// Points.
+  ps: [Point]
+  /// Optional points.
+  qs: [Point?]
+  /// Rewards.
+  rs: [Reward]
+  /// Optional rewards.
+  ors: [Reward?]
+  /// Lists.
+  ll: [[Int8](..=2)]
+  /// A keyed list.
+  ks: [Item](..=3) keyed by id
+  /// A table.
+  tbl: table Point
+  /// A foreign table.
+  ft: table lib.Tagged
+}
+
+/// Maps.
+record Maps {
+  /// By number.
+  byInt: {Int(0..=9): Bool}(..=2)
+  /// By enum, optional values.
+  byKind: {Kind: Int?}
+  /// By coded enum.
+  byElement: {Element: Point}
+  /// By foreign coded enum.
+  byGrade: {lib.Grade: String}
+  /// By foreign enum.
+  byTone: {lib.Tone: [Int]}
+  /// By side or all.
+  bySide: {Side | "all": Duration}
+  /// By rank.
+  byRank: {ref lib.ranks: Int}
+  /// By badge.
+  byBadge: {ref lib.badges: Int}
+  /// By row.
+  byRow: {ref rows: Int}
+  /// Nested.
+  deep: {String: {Int: String?}}
+}
+
+/// Dependent values and unions.
+record Deps {
+  /// The discriminant.
+  k: Kind
+  /// Another record holding one.
+  inner: Inner
+  /// A Bool discriminant.
+  on: Bool
+  /// The value.
+  v: Arm(k)?
+  /// Values.
+  vs: [Arm(k)]
+  /// Through a record.
+  w: Arm(inner.k)?
+  /// By a Bool.
+  y: ByBool(on)
+  /// A side or all.
+  u: Side | "all" | "none"
+  /// A text or an odd word.
+  t: String(..=5) | "odd"
+  /// A row or none.
+  ru: ref rows | "none"
+  /// Optional unions.
+  us: [(Side | "all")?]
+}
+
+/// A record holding a discriminant.
+record Inner {
+  /// It.
+  k: Kind
+}
+
+/// An arm per Bool.
+type ByBool(b: Bool) = match b {
+  false => Float
+  true => Element
+}
+
+/// Refs.
+record Refs {
+  /// A row.
+  r: ref rows
+  /// Another.
+  o: ref rows?
+  /// Rows.
+  rs: [ref rows](..=4)
+  /// Optional rows.
+  ors: [ref rows?]
+  /// Nested rows.
+  nested: [[ref rows]]
+  /// A row of another value.
+  n: ref nums
+  /// A rank.
+  rank: ref lib.ranks
+  /// A badge.
+  badge: ref lib.badges?
+  /// Badges.
+  badges: [ref lib.badges]
+  /// A place, unchecked.
+  place: ref lib.sites
+}
+
+/// A row.
+record Row {
+  /// Scalars.
+  scalars: Scalars
+  /// Optional forms.
+  opts: Opts
+  /// Collections.
+  colls: Colls
+  /// Maps.
+  maps: Maps
+  /// Dependent values.
+  deps: Deps
+  /// Refs.
+  refs: Refs
+  /// A tree.
+  tree: Node
+  /// Nothing.
+  e: Empty
+  /// A stored Bool.
+  export fn on(self) -> Bool { return scalars.on }
+  /// A stored optional.
+  export fn half(self) -> Int(..=40)? { return if scalars.i > 0 { scalars.i / 2 } else { none } }
+  /// A stored ref.
+  export fn own(self) -> ref rows { return refs.r }
+  /// Stored refs.
+  export fn more(self) -> [ref rows]? { return if scalars.on { refs.rs } else { none } }
+  /// A Bool per kind and side.
+  export fn at(self, k: Kind, s: Side, b: Bool) -> Bool { return k == scalars.k and s == left and b }
+  /// A ref per element.
+  export fn by(self, e: Element) -> ref rows? { return if e == scalars.e { refs.r } else { none } }
+  /// A refined number per tone.
+  export fn num(self, t: lib.Tone) -> Int(0..=60) { return 7 }
+}
+
+/// The rows.
+let rows: table Row = {
+  r1 {
+    scalars: {
+      i8: -8, i: 64, u8: 9, u64: 9223372036854775807, f: 1.5, f32: 0.25, s: "ab", d: 90s, k: a, e: fire, flags: [x, z], tone: soft, grade: high, on: true
+    }
+    opts: {
+      b: false, i: 3, s: "o", p: { x: 1, y: 2 }, r: item { name: "n", count: 3, spare: true }, l: [1, 2], m: { "k": 1 }, flags: [y], d: 2s
+      t: { label: "T", grade: low, place: "here" }
+    }
+    colls: {
+      ss: ["a", "b"], ints: [1, none, 3], bs: [true, none], ps: [{ x: 1 }, { x: 2, y: 3 }], qs: [none, { x: 4 }]
+      rs: [nothing, gold { amount: 5 }], ors: [none, item { name: "z", spare: false }], ll: [[1, 2], []]
+      ks: [{ id: 2, w: 0.5 }, { id: 1, w: 1.5 }], tbl: { p1 { x: 5 }, retired p2 { x: 6, y: 7 } }, ft: { q { label: "Q", grade: high, place: "there" } }
+    }
+    maps: {
+      byInt: { 3: true, 1: false }, byKind: { b: 1, a: none }, byElement: { fire: { x: 1 }, water: { x: 2 } }, byGrade: { high: "h", low: "l" }
+      byTone: { loud: [1], soft: [] }, bySide: { right: 1s, "all": 2s }, byRank: { mid: 1, high: 2 }, byBadge: { gold: 1, tin: 2 }
+      byRow: { r2: 1, r1: 2 }, deep: { "q": { 2: "x", 1: none }, "a": {} }
+    }
+    deps: {
+      k: a, inner: { k: b }, on: true, v: 5, vs: [1, 2], w: "w", y: water, u: "all", t: "odd", ru: r2, us: [none, "all", left]
+    }
+    refs: {
+      r: r2, o: r1, rs: [r1, r2], ors: [none, r1], nested: [[r2], []], n: 7, rank: low, badge: tin, badges: [gold, silver], place: "here"
+    }
+    tree: { label: "t", next: { label: "u", kids: [] }, kids: [{ label: "v", kids: [] }] }
+    e: {}
+  }
+  r2 {
+    scalars: {
+      i8: 0, i: 0, u8: 1, u64: 0, f: 0.0, f32: -1.5, s: "c", d: 0s, k: c, e: water, flags: [], tone: loud, grade: low, on: false
+    }
+    opts: {}
+    colls: { ss: [], ints: [], bs: [], ps: [], qs: [], rs: [], ors: [], ll: [], ks: [], tbl: {}, ft: {} }
+    maps: { byInt: {}, byKind: {}, byElement: {}, byGrade: {}, byTone: {}, bySide: {}, byRank: {}, byBadge: {}, byRow: {}, deep: {} }
+    deps: { k: b, inner: { k: c }, on: false, vs: ["s"], y: 2.5, u: right, t: "x", ru: "none", us: [] }
+    refs: { r: r1, rs: [], ors: [], nested: [], n: 3, rank: high, badges: [], place: "there" }
+    tree: { label: "", kids: [] }
+    e: {}
+  }
+  retired r3 {
+    scalars: {
+      i8: 0, i: 0, u8: 1, u64: 0, f: 0.0, f32: -1.5, s: "c", d: 0s, k: c, e: wind, flags: [], tone: loud, grade: low, on: false
+    }
+    opts: {}
+    colls: { ss: [], ints: [], bs: [], ps: [], qs: [], rs: [], ors: [], ll: [], ks: [], tbl: {}, ft: {} }
+    maps: { byInt: {}, byKind: {}, byElement: {}, byGrade: {}, byTone: {}, bySide: {}, byRank: {}, byBadge: {}, byRow: {}, deep: {} }
+    deps: { k: b, inner: { k: c }, on: false, vs: ["s"], y: 2.5, u: right, t: "x", ru: "none", us: [] }
+    refs: { r: r1, rs: [], ors: [], nested: [], n: 3, rank: high, badges: [], place: "there" }
+    tree: { label: "", kids: [] }
+    e: {}
+  }
+}
+
+/// A number's row.
+record Num {
+  /// The key.
+  id: Int
+  /// Another.
+  peer: ref nums?
+  /// Others by key.
+  m: {ref nums: ref nums}
+}
+
+/// Keyed by a number, sharing Num with evens.
+let nums: [Num] keyed by id = [{ id: 7, peer: 3, m: { 3: 7 } }, { id: 3, peer: 7, m: {} }]
+
+/// The other holder of Num.
+let evens: [Num] keyed by id = [{ id: 2, peer: 7, m: { 7: 3 } }]
+
+/// An enum-keyed row.
+record Shade {
+  /// The key.
+  side: Side
+  /// Another.
+  next: ref shades?
+}
+
+/// Keyed by an enum.
+let shades: [Shade] keyed by side = [{ side: right, next: left }, { side: left }]
+
+/// A coded-enum-keyed row.
+record Elem {
+  /// The key.
+  e: Element
+  /// Another.
+  next: ref elems?
+}
+
+/// Keyed by a coded enum.
+let elems: [Elem] keyed by e = [{ e: water }, { e: fire, next: water }]
+
+/// A foreign-coded-enum-keyed row.
+record GradeRow {
+  /// The key.
+  g: lib.Grade
+  /// Another.
+  next: ref grades?
+}
+
+/// Keyed by a foreign coded enum.
+let grades: [GradeRow] keyed by g = [{ g: low, next: high }, { g: high }]
+
+/// A row keyed by a held id.
+record RankRow {
+  /// The key.
+  r: ref lib.ranks
+  /// Another row.
+  next: ref rankRows?
+}
+
+/// Keyed by lib's closed id.
+let rankRows: [RankRow] keyed by r = [{ r: mid, next: low }, { r: low }]
+
+/// A row keyed by a coded id.
+record BadgeRow {
+  /// The key.
+  b: ref lib.badges
+  /// Another row.
+  next: ref badgeRows?
+}
+
+/// Keyed by lib's coded id.
+let badgeRows: [BadgeRow] keyed by b = [{ b: gold, next: tin }, { b: tin }]
+
+/// A record value.
+let one: Opts = { i: 1 }
+
+/// A type function without a match: Never when its argument reads none.
+type Plain(k: Kind) = Int
+
+/// A Bool by its argument.
+type Flagged(k: Kind) = Bool
+
+/// Values whose types read an optional field: none makes them Never (TYPES.md §11.6).
+record NoneRow {
+  /// The key.
+  id: String
+  /// The argument.
+  o: Kind?
+  /// A number by it.
+  w: Plain(o)?
+  /// A Bool by it.
+  f: Flagged(o)?
+  /// Bools by it.
+  fs: [Flagged(o)]
+  /// Numbers by name.
+  m: {String: Plain(o)}
+  /// After them.
+  s: String
+}
+
+/// Present and absent arguments.
+let nones: [NoneRow] keyed by id = [
+  { id: "a", o: a, w: 6, f: true, fs: [true, false], m: { "x": 1 }, s: "z" },
+  { id: "b", fs: [], m: {}, s: "y" },
+]
+
+/// A coded row.
+record Medal {
+  /// Its code.
+  code: Int16 @stable
+  /// The medal after.
+  next: ref medals?
+  /// Medals by medal.
+  m: {ref medals: Int}
+  /// A medal or none.
+  u: ref medals | "none"
+}
+
+/// A coded table of this package, its codes signed and not in entry order.
+let medals: stable table Medal = {
+  first { code: 5, next: second, m: { fourth: 1, first: 2 }, u: second }
+  second { code: -2, m: {}, u: "none" }
+  retired third { code: 1, m: {}, u: first }
+  fourth { code: 3, m: {}, u: first }
+}
+
+emit json { out: "@out/json/all/" }
+emit bin { out: "@out/bin/all/" }
+emit go { out: "@out/go/all", package: "all", mode: data }

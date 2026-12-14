@@ -176,11 +176,11 @@ func (pl *GoNamePlan) declareAll() {
 	pl.declareLookupTables(top)
 	pl.declareDefines(top)
 	pl.declareInputs(top)
-	if pl.data != nil {
+	if pl.e.Mode == ModeTypes {
 		pl.declareDecoders(top)
 		pl.declareReaders(top)
-		pl.declareResolvers(top)
-		pl.declareLoads(top)
+	}
+	if pl.data != nil {
 		pl.declareBinNames(top)
 		pl.declareDataLocals()
 	}
@@ -189,14 +189,14 @@ func (pl *GoNamePlan) declareAll() {
 	pl.reserveParts(top)
 }
 
-// reserveParts is E8005 for a name of the package scope that a part of a function would redeclare: build<Last>_<N> of a baked emit's build (data and types modes have none), decode<T>_<N> of each decoded class's decoder and bin<T>_<N> of its binary reader in data mode, whatever the data's size and the class's width (CODEGEN.md §2.11, §5.9, DECISIONS 435).
+// reserveParts is E8005 for a name of the package scope that a part of a function would redeclare: build<Last>_<N> of a baked emit's build (data and types modes have none), decode<T>_<N> of each decoded class's decoder in types mode and bin<T>_<N> of each read class's binary reader in data mode, whatever the data's size and the class's width (CODEGEN.md §2.11, §5.9, DECISIONS 435; ADR-0028 D14).
 func (pl *GoNamePlan) reserveParts(top *nameScope) {
 	var fns []string
 	if pl.data == nil && len(pl.emitted) > 0 {
 		fns = append(fns, pl.Data().Build)
 	}
 	for _, class := range pl.classes() {
-		if pl.Decoded(class) {
+		if pl.e.Mode == ModeTypes && pl.Decoded(class) {
 			fns = append(fns, pl.DecodeFunc(class))
 		}
 		if pl.e.Mode == ModeData && pl.BinRead(class) {
@@ -229,6 +229,9 @@ func (pl *GoNamePlan) declareEnums(top *nameScope) {
 			pl.declare(top, pl.FromCodeName(name), origin, e)
 		}
 		pl.declareTables(top, name, origin, e, enumTableRoles(e, OpenEnum(pl.p, pl.e, e))...)
+		if pl.RanksEnum(e) {
+			pl.declareTables(top, name, origin, e, GoTableRank)
+		}
 		pl.declareMethods(name, origin, e, pl.enumMethods(e))
 		if pl.writesTextErrors(e) { // an opaque enum: the struct's position (DECISIONS 402)
 			pl.declare(pl.scope(name), goPositionField, origin, e)

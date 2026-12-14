@@ -4,11 +4,7 @@
 package rt
 
 import (
-	"bytes"
-	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
 	"iter"
 	"math"
 	"math/bits"
@@ -488,68 +484,8 @@ func DurationToMs(d time.Duration) int64 { return d.Milliseconds() }
 func DurationFromMs(ms int64) time.Duration { return time.Duration(ms) * time.Millisecond }
 
 // ---------------------------------------------------------------------------
-// Data files
+// JSON decoders of types mode (CODEGEN.md §5.13)
 // ---------------------------------------------------------------------------
-
-// DataFile is the envelope of a data file written by `canon build`.
-type DataFile struct {
-	Schema string          `json:"$schema"`
-	Rows   json.RawMessage `json:"rows"`
-	Value  json.RawMessage `json:"value"`
-}
-
-// fileError is the error of a data file that could not be opened or read: Error() is exactly
-// "cannot open <path>" or "cannot read <path>", and Unwrap returns the os error, so
-// errors.Is(err, fs.ErrNotExist) still holds.
-type fileError struct {
-	text string
-	err  error
-}
-
-func (e *fileError) Error() string { return e.text }
-func (e *fileError) Unwrap() error { return e.err }
-
-// ReadDataFile reads a data file and checks its $schema against schema.
-func ReadDataFile(path, schema string) (*DataFile, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, &fileError{text: "cannot open " + path, err: err}
-	}
-	defer f.Close()
-	raw, err := io.ReadAll(f)
-	if err != nil {
-		return nil, &fileError{text: "cannot read " + path, err: err}
-	}
-	return ParseDataFile(path, raw, schema)
-}
-
-// ParseDataFile parses a data file (name is used in messages) and checks its $schema. Keys
-// match exactly, and no object of the file may hold a key twice.
-func ParseDataFile(name string, raw []byte, schema string) (*DataFile, error) {
-	raw = bytes.TrimPrefix(raw, []byte("\xef\xbb\xbf"))
-	if err := checkObjects(name, raw); err != nil {
-		return nil, err
-	}
-	var top map[string]json.RawMessage
-	if json.Unmarshal(raw, &top) != nil {
-		return nil, notData(name)
-	}
-	if err := checkEnvelope(name, top); err != nil {
-		return nil, err
-	}
-	f := DataFile{Rows: top["rows"], Value: top["value"]}
-	got := "<none>"
-	if json.Unmarshal(top["$schema"], &f.Schema) == nil && bytes.HasPrefix(top["$schema"], []byte(`"`)) {
-		got = f.Schema
-	}
-	if got != schema {
-		return nil, fmt.Errorf("%s: built from schema %s, this binary expects %s. Rebuild the data or deploy the matching binary", name, got, schema)
-	}
-	return &f, nil
-}
-
-// notData is the error of a file that is not one valid JSON object.
-func notData(name string) error { return fmt.Errorf("%s: not a canon data file (invalid JSON)", name) }
 
 // EqualFold reports whether a and b are equal ignoring the case of ASCII letters, and only of
 // them. A generated loader refuses a key that matches an expected one only this way.
@@ -570,135 +506,6 @@ func lowerASCII(c byte) byte {
 		return c + 'a' - 'A'
 	}
 	return c
-}
-
-// envelopeKeys are the keys of a data file's top-level object.
-var envelopeKeys = []string{"$fns", "$schema", "rows", "value"}
-
-// checkEnvelope refuses a top-level key equal to an envelope key only ignoring letter case,
-// naming the smallest such key in byte order.
-func checkEnvelope(name string, top map[string]json.RawMessage) error {
-	bad, want := "", ""
-	for key := range top {
-		for _, k := range envelopeKeys {
-			if key != k && EqualFold(key, k) && (want == "" || key < bad) {
-				bad, want = key, k
-			}
-		}
-	}
-	if want != "" {
-		return fmt.Errorf("%s: %s: differs from \"%s\" only in letter case", name, bad, want)
-	}
-	return nil
-}
-
-// maxNesting is the deepest nesting of arrays and objects a data file may hold (WIRE.md §3.1).
-const maxNesting = 512
-
-// checkObjects reads the file once, in order: it must be one JSON object of valid UTF-8, with
-// no escaped unpaired surrogate and no number beyond float64; no object in it may hold a key
-// twice, and nothing may nest deeper than maxNesting. The first finding is the error.
-func checkObjects(name string, raw []byte) error {
-	type frame struct {
-		keys map[string]bool // the keys seen so far; nil in an array
-		path string          // the container's path
-		next int             // an array's next index
-	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.UseNumber()
-	next := func() (json.Token, bool) {
-		start := dec.InputOffset()
-		tok, err := dec.Token()
-		if err != nil || !validSpan(raw[start:dec.InputOffset()]) {
-			return nil, false
-		}
-		if n, isNumber := tok.(json.Number); isNumber {
-			if _, err := strconv.ParseFloat(string(n), 64); err != nil {
-				return nil, false
-			}
-		}
-		return tok, true
-	}
-	if tok, ok := next(); !ok || tok != json.Delim('{') {
-		return notData(name)
-	}
-	stack := []*frame{{keys: map[string]bool{}}}
-	for len(stack) > 0 {
-		tok, ok := next()
-		if !ok {
-			return notData(name)
-		}
-		top := stack[len(stack)-1]
-		if tok == json.Delim('}') || tok == json.Delim(']') {
-			stack = stack[:len(stack)-1]
-			continue
-		}
-		var at string
-		if top.keys != nil {
-			key, _ := tok.(string)
-			at = key
-			if top.path != "" {
-				at = top.path + "." + key
-			}
-			if top.keys[key] {
-				return fmt.Errorf("%s: %s: duplicate key", name, at)
-			}
-			top.keys[key] = true
-			if tok, ok = next(); !ok {
-				return notData(name)
-			}
-		} else {
-			at = top.path + "[" + strconv.Itoa(top.next) + "]"
-			top.next++
-		}
-		if (tok == json.Delim('{') || tok == json.Delim('[')) && len(stack) >= maxNesting {
-			return fmt.Errorf("%s: %s: nested deeper than %d levels", name, at, maxNesting)
-		}
-		switch tok {
-		case json.Delim('{'):
-			stack = append(stack, &frame{keys: map[string]bool{}, path: at})
-		case json.Delim('['):
-			stack = append(stack, &frame{path: at})
-		}
-	}
-	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
-		return notData(name)
-	}
-	return nil
-}
-
-// validSpan reports bytes of the file that are UTF-8 and escape no unpaired UTF-16 surrogate,
-// which encoding/json would read as U+FFFD.
-func validSpan(b []byte) bool {
-	if !utf8.Valid(b) {
-		return false
-	}
-	for i := 0; i+1 < len(b); i++ {
-		if b[i] != '\\' {
-			continue
-		}
-		i++
-		if b[i] != 'u' || i+4 >= len(b) {
-			continue
-		}
-		r, _ := strconv.ParseUint(string(b[i+1:i+5]), 16, 32)
-		switch {
-		case r >= 0xdc00 && r <= 0xdfff:
-			return false
-		case r >= 0xd800 && r <= 0xdbff:
-			low := uint64(0)
-			if i+10 < len(b) && b[i+5] == '\\' && b[i+6] == 'u' {
-				low, _ = strconv.ParseUint(string(b[i+7:i+11]), 16, 32)
-			}
-			if low < 0xdc00 || low > 0xdfff {
-				return false
-			}
-			i += 10
-		default:
-			i += 4
-		}
-	}
-	return true
 }
 
 // Missing is the error of a required key absent from a data file.

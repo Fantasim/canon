@@ -1,0 +1,1 @@
+if %[6]s := %[1]s.Rows(%[2]s, func(%[3]s *%[4]s.BinReader, %[5]s int) {

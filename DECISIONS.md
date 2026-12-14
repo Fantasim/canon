@@ -8311,3 +8311,12 @@ round 2", "PS1 review", "PS2 round 2"):
      because 509 never reused a visit that bound arguments and 577 left records to the instance memo, which keeps
      only converted or charged walks; a differential over random sharing programs shows findings, budget
      thresholds and their texts unchanged.
+
+688. **A Go or C++ data reader refuses a key missing from another package's keyed list it resolves (BINARY.md §6;
+     CODEGEN.md §2.8, §5.9).** Where a getter of the generated code resolves a ref into another package's keyed list,
+     the reader looks the key up in that list as it reads the ref, at `Open` and `Load`, and a key the list lacks is
+     `E8154` `noEntry`, at the ref's first byte, naming the key's wire text. `binwire` and TypeScript, which resolve
+     no such ref, accept the key; it is the one refusal a generated reader has that `binwire.Verdict` has not, with
+     C++'s and Go's same check across a snapshot's values. Reason: v0.5 run (CPP-BINREAD review, log-2026-12-08;
+     GO-BIN-READ, log-2026-12-13): "no getter fails" (§5.9), and a getter dereferenced null in C++ and panicked in Go
+     on a file the reader had accepted.

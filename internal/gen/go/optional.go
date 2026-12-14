@@ -51,15 +51,3 @@ func (g *gen) readOptional(b *strings.Builder, l leaf, raw string, loc location)
 	b.WriteString(closeBrace)
 	return v
 }
-
-// walkOptional walks an optional element or map value: a record or variant is its nilable pointer, any other element is dereferenced once present.
-func (g *gen) walkOptional(b *strings.Builder, t ir.TypeRef, expr string, loc location, inline bool) {
-	elem := g.sub(t.Elem)
-	if ir.GoPointerKind(elem.Kind) {
-		g.walkValue(b, elem, expr, loc, inline)
-		return
-	}
-	fmt.Fprintf(b, ifNotNilFormat, expr)
-	g.walkValue(b, elem, fmt.Sprintf(derefFormat, expr), loc, inline)
-	b.WriteString(closeBrace)
-}

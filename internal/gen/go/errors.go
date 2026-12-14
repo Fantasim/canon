@@ -46,6 +46,10 @@ const (
 	dataValueFormat      = "data value %s that is not a table, a keyed list or a record (CODEGEN.md §2.2)"
 	unionMalformedFormat = "%s: a literal union whose other arm is not string-wired"
 	inlineFormat         = "%s: an optional or non-variant @json(inline) field, in data mode"
+	noKeyedRecordFormat  = "a keyed list of no record at %s"
+	bitsNoCodesFormat    = "bits on a list of no @codes enum at %s"
+	noDefinesFormat      = "%s refs a load.defines table the package's IR does not hold"
+	noVariantFormat      = "%s has no variant %s"
 	foldFormat           = "%s: an inline variant key equal to another key of its parent but for letter case, in data mode"
 	noneMarkerFormat     = "%s: the none marker %s, a non-empty object or array, in data mode"
 	dataCollisionFormat  = "%s declares %s twice in data mode"
@@ -290,3 +294,16 @@ const (
 
 // intIndexSuffix names the local a lookup binds the index of an integer parameter to.
 const intIndexSuffix = "_i"
+
+// What the binary reader's generator finds malformed (ErrMalformed: the plan or stage E refuses it first; CODEGEN.md §2.11, §5.8, §5.9).
+const (
+	binCutAreaFormat     = "%s: a cut reader judging a Bool field at its bit area"
+	binNoSlotFormat      = "%s: no slot of %s"
+	binNoHolderArgFormat = "%s passes no holder to a reader taking one"
+	binNoCodeFieldFormat = "coded table %s without its code field"
+	binNoLookupFormat    = "%s: no table of %s"
+	binHoldersRefFormat  = "%s resolves a ref its holders do not share"
+	binHolderCheckFormat = "%s checks a ref by its holder in a reader taking none"
+	binNoContainerFormat = "%s resolves a ref into no container of %s"
+	binNoWireFormat      = "%s keeps no wire text of a key its reader may leave holding no member"
+)

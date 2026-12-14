@@ -54,12 +54,15 @@ func (pl *GoNamePlan) foreignReader(prefix string, class any) string {
 }
 
 // MembersVar is the private table of another package's enum read from its ordinals, members<Pkg><E> (ADR-0028 D11): Pkg the UpperCamel of the owner's Go package; "" when the owner has no go emit.
-func (pl *GoNamePlan) MembersVar(e *Enum) string {
+func (pl *GoNamePlan) MembersVar(e *Enum) string { return pl.foreignEnumVar(goMembersPrefix, e) }
+
+// foreignEnumVar is prefix, the UpperCamel of e's owner's Go package and e's Go name; "" when the owner has no go emit.
+func (pl *GoNamePlan) foreignEnumVar(prefix string, e *Enum) string {
 	own := ownerEmit(pl.p, e.Pkg, TargetGo)
 	if own == nil {
 		return ""
 	}
-	return goMembersPrefix + goUpperCamel(own.GoPackage) + pl.TypeName(e)
+	return prefix + goUpperCamel(own.GoPackage) + pl.TypeName(e)
 }
 
 // ForeignEnums are the enums of other packages a data reader builds from an ordinal: those the classes it reads, own or another package's, and its emitted values hold, in first-reach order.
@@ -112,15 +115,24 @@ func classRefs(class any) []TypeRef {
 	return out
 }
 
-// declareBinForeign declares data mode's binary reader of each class of another package its loaders read, bin_<gopkg>_<T>, and members<Pkg><E> of each enum of another package, at this package's import of the owner (CODEGEN.md §2.8; ADR-0028 D11).
+// RankVar is a data reader's rank of another package's @codes enum, rank<Pkg><E>, named as MembersVar is: a table of each member's ordinal (BINARY.md §5.5; RanksEnum).
+func (pl *GoNamePlan) RankVar(e *Enum) string { return pl.foreignEnumVar(goRankPrefix, e) }
+
+// declareBinForeign declares data mode's binary reader of each class of another package its loaders read, bin_<gopkg>_<T>, and members<Pkg><E> of each enum of another package with rank<Pkg><E> of one it ranks, at this package's import of the owner (CODEGEN.md §2.8; ADR-0028 D11).
 func (pl *GoNamePlan) declareBinForeign(top *nameScope) {
 	for _, c := range pl.foreign.Read {
+		if _, dependent := c.(*Dependent); dependent {
+			continue // read where it stands, as an own one is (binRead)
+		}
 		if name := pl.BinReaderName(c); name != "" {
 			pl.declare(top, name, pl.foreign.classOrigin(c), pl.importRef(pl.foreign.classPkg(c)))
 		}
 	}
 	for _, e := range pl.ForeignEnums() {
 		if name := pl.MembersVar(e); name != "" {
+			pl.declare(top, name, e.QName(), pl.importRef(e.Pkg))
+		}
+		if name := pl.RankVar(e); name != "" && pl.RanksEnum(e) {
 			pl.declare(top, name, e.QName(), pl.importRef(e.Pkg))
 		}
 	}
@@ -226,7 +238,7 @@ func slotName(s GoHookSlot) string {
 	return s.Fn.Name
 }
 
-// declareReaders declares data mode's reader of each class of another package its loaders read (CODEGEN.md §2.8); two reached packages giving one name are E8005 at this package's import of the later (log-2026-10-06 "U1 review" 4).
+// declareReaders declares types mode's decoder of each class of another package its decoders read (CODEGEN.md §2.8); two reached packages giving one name are E8005 at this package's import of the later (log-2026-10-06 "U1 review" 4).
 func (pl *GoNamePlan) declareReaders(top *nameScope) {
 	for _, c := range pl.foreign.Read {
 		if name := pl.ReaderName(c); name != "" {

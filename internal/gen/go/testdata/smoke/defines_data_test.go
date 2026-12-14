@@ -4,12 +4,13 @@ import (
 	"slices"
 	"testing"
 
-	defs "example.com/data/defsdata/out/go"
+	"example.com/data/bincases"
+	defs "example.com/data/go/defsdata"
 )
 
 // CODEGEN.md §5.8: the loader stores each define's value beside its key.
 func TestDefinesLoaded(t *testing.T) {
-	hits, err := defs.LoadHits("testdata/good/hits.json")
+	hits, err := defs.LoadHits("testdata/good/hits.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,11 +30,9 @@ func TestDefinesLoaded(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §5.8: a key missing from the table is the load error at its path.
+// CODEGEN.md §5.8, BINARY.md §6.3: a key missing from the table is `unknownValue`, binwire's verdict.
 func TestDefineMissing(t *testing.T) {
-	_, err := defs.LoadHits("testdata/bad/hits.json")
-	want := "testdata/bad/hits.json: rows[0].all[1]: define MI_C is not in this program's Monsters table"
-	if err == nil || err.Error() != want {
-		t.Fatalf("got %v, want %s", err, want)
-	}
+	bincases.Run(t, "testdata/cases.json", map[string]func(string) error{
+		"hits": func(path string) error { _, err := defs.LoadHits(path); return err },
+	})
 }

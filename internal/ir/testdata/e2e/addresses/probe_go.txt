@@ -1,6 +1,7 @@
 // Package probe_test checks DECISIONS 401 and CODEGEN.md §5.9 (Addresses) on generated Go
 // (TestStableAddressesGo): baked rows (bk), a types-mode holder (ty) and a reloadable snapshot
-// (da). It reads the data file the build wrote at ../../da/out/items.json, and prints one
+// (da). It reads the data file the build wrote at ../../da/out/items.cbin, and the one built again with the first
+// quantity 9 at ../../da/out/items-changed.cbin, and prints one
 // `<check> ok` line for each check that holds, the test failing for one that does not.
 package probe_test
 
@@ -8,7 +9,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"example.com/gen/bk"
@@ -72,12 +72,16 @@ func TestTypesAddresses(t *testing.T) {
 }
 
 func TestReloadKeepsAddresses(t *testing.T) {
-	raw, err := os.ReadFile("../../da/out/items.json")
+	raw, err := os.ReadFile("../../da/out/items.cbin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed, err := os.ReadFile("../../da/out/items-changed.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	path := filepath.Join(dir, "items.json")
+	path := filepath.Join(dir, "items.cbin")
 	if err := os.WriteFile(path, raw, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -87,8 +91,7 @@ func TestReloadKeepsAddresses(t *testing.T) {
 	old := da.Store.Current()
 	a, _ := old.Items().Find("a")
 	check(t, "data-find-is-at", a == old.Items().At(0))
-	changed := strings.Replace(string(raw), `"qty": 1`, `"qty": 9`, 1)
-	if err := os.WriteFile(path, []byte(changed), 0o600); err != nil {
+	if err := os.WriteFile(path, changed, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := da.Store.Reload(dir); err != nil {

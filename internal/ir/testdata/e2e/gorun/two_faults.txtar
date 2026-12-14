@@ -1,4 +1,4 @@
-DECISIONS 456, CODEGEN.md §5.8, §5.13 (first failure in order): rd and ty are a data-mode and a types-mode reader of another package's class ow.H, whose refs go into a list keyed by a ref into a list keyed by an enum (Tone.second is "z2" on the wire); rd2 and ty2 are the same for ow2.H, whose chain ends in the ids of a table of the baked package lt. The Go and the C++ types readers report the same first error for a file with two faults; the Go data readers read the JSON data file, the C++ ones a binary one: a ref's key is read at the chain's leaf, and a data reader checks it against the owner's outermost list once, after the object in JSON and as it is read in binary (BINARY.md §6.3), never against each hop. probe_test.go (Go) and probe.cpp (C++) read the files the test wrote and print the first error.
+DECISIONS 456, CODEGEN.md §5.8, §5.13 (first failure in order): rd and ty are a data-mode and a types-mode reader of another package's class ow.H, whose refs go into a list keyed by a ref into a list keyed by an enum (Tone.second is "z2" on the wire); rd2 and ty2 are the same for ow2.H, whose chain ends in the ids of a table of the baked package lt. The Go and the C++ types readers report the same first error for a file with two faults; the data readers of both targets read binary files: a ref's key is read at the chain's leaf and checked as it is read (BINARY.md §6.3), never against each hop, and the test that builds this archive (TestTwoFaultsRun) reads the Go readers' files against binwire.Verdict. probe_test.go (Go) and probe.cpp (C++) read the files the test wrote and print the first error.
 -- ow/ow.canon --
 /// OW.
 package ow
@@ -209,8 +209,6 @@ import (
 	"strings"
 	"testing"
 
-	"example.com/gen/rd"
-	"example.com/gen/rd2"
 	"example.com/gen/ty"
 	"example.com/gen/ty2"
 )
@@ -223,14 +221,6 @@ const (
 // load reads file with the reader named, and returns its first error.
 func load(t *testing.T, reader, file string) error {
 	t.Helper()
-	switch reader {
-	case "rd":
-		_, err := rd.LoadH(file)
-		return err
-	case "rd2":
-		_, err := rd2.LoadH(file)
-		return err
-	}
 	raw, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
@@ -243,7 +233,7 @@ func load(t *testing.T, reader, file string) error {
 	return err
 }
 
-// DECISIONS 456, CODEGEN.md §5.8, §5.13: each line of cases.txt is a file of cases/, the reader that loads it and the first error it gives, after the path for a data reader; the C++ loader gives the same.
+// DECISIONS 456, CODEGEN.md §5.8, §5.13: each line of cases.txt is a file of cases/, the decoder that reads it and the first error it gives; the C++ decoder gives the same.
 func TestFirstError(t *testing.T) {
 	raw, err := os.ReadFile(casesList)
 	if err != nil {
@@ -253,9 +243,6 @@ func TestFirstError(t *testing.T) {
 		f := strings.Split(line, "\t")
 		name, reader, want := f[0], f[1], f[2]
 		path := filepath.Join(casesDir, name)
-		if reader == "rd" || reader == "rd2" {
-			want = path + ": " + want
-		}
 		switch err := load(t, reader, path); {
 		case f[2] == "" && err != nil:
 			t.Errorf("%s: %v, want none", name, err)

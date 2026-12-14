@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/ir"
-	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
 )
 
@@ -92,13 +91,6 @@ func (g *gen) keyOfText(r ir.TypeRef, s string) string {
 	return s
 }
 
-// walkUnion checks a union value at loc where its ref arm resolves in the class being walked; nothing elsewhere, the key read unchecked as a plain ref's.
-func (g *gen) walkUnion(b *strings.Builder, t ir.TypeRef, expr string, loc location) {
-	if target := g.names.UnionTarget(t, g.walkClass); target != nil {
-		g.unionCheck(b, t, g.findIn(target, g.walkSnap), expr, g.errAt(loc, noEntryText, expr))
-	}
-}
-
 // ownerFind is the Find of the owner's keyed list ref r targets, the owner's accessor called (CODEGEN.md §5.9).
 func (g *gen) ownerFind(r ir.TypeRef) string {
 	return g.qualify(r.Ref.Pkg, g.names.OwnerAccessor(r.Ref)) + callSuffix + dot + ir.GoFind
@@ -121,45 +113,4 @@ func (g *gen) unionOwnerCheck(b *strings.Builder, l leaf, r ir.TypeRef, s string
 	if !g.isTypes() && g.ownerChecked(l, r) {
 		g.unionCheck(b, l.t, g.ownerFind(r), s, g.errAt(loc, noEntryText, s))
 	}
-}
-
-// walkChecked checks the unions and optional refs of a field's, stored result's or lookup cell's type t exactly where a plain ref is checked (CODEGEN.md §5.8; DECISIONS 385, 387): t itself, or the elements of a list one level deep; never under a map value or in a nested list, where a plain ref is a key only.
-func (g *gen) walkChecked(b *strings.Builder, t ir.TypeRef, expr string, loc location) {
-	if t.Kind == types.LitUnion {
-		g.walkUnion(b, t, expr, loc)
-		return
-	}
-	if t.Kind != types.List || !g.names.LeafChecked(t, g.walkClass) {
-		return
-	}
-	i := g.temp(tempIndex)
-	fmt.Fprintf(b, walkListFormat, i, expr)
-	g.walkLeaf(b, g.sub(t.Elem), expr+atCall+i+rparen, loc.index(i))
-	b.WriteString(closeBrace)
-}
-
-// walkLeaf checks the element e of a list at loc: a union, or a present optional union or ref.
-func (g *gen) walkLeaf(b *strings.Builder, e ir.TypeRef, expr string, loc location) {
-	if e.Kind != types.Optional {
-		g.walkUnion(b, e, expr, loc)
-		return
-	}
-	inner := g.sub(e.Elem)
-	fmt.Fprintf(b, ifNotNilFormat, expr)
-	if inner.Kind == types.Ref {
-		g.walkOptionalRef(b, inner, expr, loc)
-	} else {
-		g.walkUnion(b, inner, fmt.Sprintf(derefFormat, expr), loc)
-	}
-	b.WriteString(closeBrace)
-}
-
-// walkOptionalRef refuses a present optional ref element, expr non-nil, that names no entry of the table its ref resolves into in the class being walked (CODEGEN.md §5.8; DECISIONS 385).
-func (g *gen) walkOptionalRef(b *strings.Builder, r ir.TypeRef, expr string, loc location) {
-	target := g.names.ElemRefTarget(r, g.walkClass)
-	if target == nil {
-		return
-	}
-	key := pointer + expr
-	fmt.Fprintf(b, keyCheckFormat, g.temp(tempOK), g.findIn(target, g.walkSnap), key, g.errAt(loc, noEntryText, key))
 }

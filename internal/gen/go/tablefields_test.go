@@ -68,10 +68,30 @@ func TestTableFieldBakedCompiles(t *testing.T) {
 	runData(t, files, "gentablebaked/out/go", "testdata/smoke/tablefield_baked_test.go", nil)
 }
 
-// WIRE.md §5.7: a data loader reads a nested table's object in key order, `$retired` and its refusals.
+// tableFieldShelf is the shelf value of the data package name with its spare table replaced by spare.
+func tableFieldShelf(t *testing.T, name string, spare value.Value) binValue {
+	t.Helper()
+	p := tableFieldPkg(name, ir.ModeData)
+	p.Values[0].V.(*value.Record).Fields[2] = spare
+	return encodeValue(t, p, "shelf")
+}
+
+// BINARY.md §4.7, §6.3: a data reader reads a nested table's rows in key order with their retired bits, an absent optional table as none and an empty one as an empty table, and refuses a repeated key and a retired bit past the entries as binwire does, a ref into the table field naming no slot being a key only.
 func TestTableFieldDataRuns(t *testing.T) {
-	files := generateData(t, tableFieldPkg("gentabledata", ir.ModeData))
-	runData(t, files, "gentabledata/out/go", "testdata/smoke/tablefield_data_test.go", readData(t, "testdata/datafiles/tablefields"))
+	const name = "gentabledata"
+	files := generateData(t, tableFieldPkg(name, ir.ModeData))
+	shelf := encodeValue(t, tableFieldPkg(name, ir.ModeData), "shelf")
+	second := shelf.itemAt(t, "shelf.slots[1]")
+	retired, fav := shelf.itemAt(t, "shelf.slots")+1, shelf.itemAt(t, "shelf.fav")
+	data := badCasesOf(t, func(string) binValue { return shelf }, nil, []dataCase{
+		{"a repeated key", "shelf", sealed(shelf.file, replaceAt(second+1, "a")), "keyRepeat"},
+		{"a retired bit past the entries", "shelf", sealed(shelf.file, setByte(retired, 6)), "bitSet"},
+		{"a ref into the slots naming none is a key only", "shelf", sealed(shelf.file, replaceAt(fav+1, "z")), ""},
+	})
+	data["good/shelf.cbin"] = shelf.file
+	data["good/nospare.cbin"] = tableFieldShelf(t, name, &value.None{}).file
+	data["good/emptyspare.cbin"] = tableFieldShelf(t, name, &value.Table{}).file
+	runData(t, withCases(t, files), "gentabledata/out/go", "testdata/smoke/tablefield_data_test.go", data)
 }
 
 // CODEGEN.md §4.2, §5.3: what stage E refuses as E8019 `TableField` is ErrMalformed here: in baked mode a table field of the record of a table value, whose id is an enum (another package's record is this package's row since DECISIONS 323: TestEmberfallGoldens).
@@ -110,7 +130,16 @@ func tableRefPkg() *ir.Package {
 	slot.Fields = []*ir.Field{wired("n", "n", "", intT), wired("home", "home", "", refT(name, "shelves", shelf, false))}
 	shelf.Fields = []*ir.Field{wired("slots", "slots", "", ir.TypeRef{Kind: types.Table, Elem: &slotRef})}
 	shelfRef := ir.TypeRef{Kind: types.Record, Named: shelf}
-	shelves := &ir.Value{Name: "shelves", Schema: name + ".Shelf@0000000b", Type: ir.TypeRef{Kind: types.Table, Elem: &shelfRef}}
+	slotT := &types.RecordType{Pkg: name, Name: "Slot", Fields: []*types.Field{{Name: "n", Index: 0}, {Name: "home", Index: 1}}}
+	shelfT := &types.RecordType{Pkg: name, Name: "Shelf", Fields: []*types.Field{{Name: "slots", Index: 0}}}
+	slotRow := func(id string, n int64, home string) *value.Record {
+		return &value.Record{T: slotT, Ident: &value.Identity{Key: value.Key{S: id}}, Fields: []value.Value{&value.Int{V: n}, &value.Ref{Key: value.Key{S: home}}}}
+	}
+	shelfRow := func(id string, slots ...*value.Record) *value.Record {
+		return &value.Record{T: shelfT, Ident: &value.Identity{Key: value.Key{S: id}}, Fields: []value.Value{&value.Table{Entries: slots}}}
+	}
+	rows := &value.Table{Entries: []*value.Record{shelfRow("s1", slotRow("a", 1, "s1"), slotRow("b", 2, "s2")), shelfRow("s2")}}
+	shelves := &ir.Value{Name: "shelves", Schema: name + ".Shelf@0000000b", Type: ir.TypeRef{Kind: types.Table, Elem: &shelfRef}, IDs: []string{"s1", "s2"}, V: rows}
 	return &ir.Package{
 		Name: name, Dir: name, Types: []ir.Type{slot, shelf}, Values: []*ir.Value{shelves},
 		Emits: []*ir.Emit{{
@@ -119,9 +148,16 @@ func tableRefPkg() *ir.Package {
 	}
 }
 
-// CODEGEN.md §5.8, WIRE.md §5.7: the refs inside the rows of a nested table resolve at load, a missing entry named by its row.
+// CODEGEN.md §5.8, BINARY.md §6.3: the refs inside the rows of a nested table resolve at load to the entry of the holder's table, and a ref naming no row is `noEntry` (the same value's keys, read before its refs).
 func TestTableFieldRefsRun(t *testing.T) {
-	files := generateData(t, tableRefPkg())
+	p := tableRefPkg()
+	files := generateData(t, p)
 	checkGoldens(t, files, sortedPaths(files), tableFieldGoldens)
-	runData(t, files, "gentableref/out/go", "testdata/smoke/tablefield_ref_test.go", readData(t, "testdata/datafiles/tableref"))
+	shelves := encodeValue(t, p, "shelves")
+	home := shelves.itemAt(t, "shelves[0].slots[0].home")
+	data := badCasesOf(t, func(string) binValue { return shelves }, nil, []dataCase{
+		{"a home naming no shelf", "shelves", sealed(shelves.file, replaceAt(home+1, "zz")), "noEntry"},
+	})
+	data["good/shelves.cbin"] = shelves.file
+	runData(t, withCases(t, files), "gentableref/out/go", "testdata/smoke/tablefield_ref_test.go", data)
 }

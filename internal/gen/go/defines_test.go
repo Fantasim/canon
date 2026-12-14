@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/binwire"
 	gogen "github.com/fantasim/canonlang/internal/gen/go"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
@@ -52,20 +53,16 @@ func TestDefinesBakedCompiles(t *testing.T) {
 	runData(t, generateData(t, definesPkg("defsbaked", ir.ModeBaked)), "defsbaked/out/go", "testdata/smoke/defines_baked_test.go", nil)
 }
 
-// CODEGEN.md §5.8: the data loader looks each key up in defines<Table> and fails on a name it lacks.
+// CODEGEN.md §5.8, BINARY.md §6.3: the data reader looks each key up in defines<Table> and refuses a name it lacks (`unknownValue`).
 func TestDefinesDataCompiles(t *testing.T) {
-	data := map[string][]byte{
-		"good/hits.json": []byte(`{"$schema": "defsdata.Hit@00000001", "rows": [
-  {"$id": "a", "monster": "MI_A", "alt": "MI_B", "all": ["MI_A", "MI_B"], "maybe": null},
-  {"$id": "b", "monster": "MI_B", "alt": null, "all": [], "maybe": ["MI_A"]}
-]}
-`),
-		"bad/hits.json": []byte(`{"$schema": "defsdata.Hit@00000001", "rows": [
-  {"$id": "a", "monster": "MI_A", "alt": null, "all": ["MI_B", "MI_C"], "maybe": null}
-]}
-`),
-	}
-	runData(t, generateData(t, definesPkg("defsdata", ir.ModeData)), "defsdata/out/go", "testdata/smoke/defines_data_test.go", data)
+	d := buildDataSources(t, map[string]string{"defsdata/defsdata.canon": definesSource, "defsdata/monsters.h": monstersHeader})
+	hits := d.value(t, "defsdata", "hits")
+	held := binwire.Held{"defsdata.monsters": {"MI_A": true, "MI_B": true}}
+	data := d.badCases(t, "defsdata", held, []dataCase{
+		{"a key the table lacks", "hits", sealed(hits.file, replaceAt(hits.itemAt(t, "hits[0].all[1]")+1, "MI_C")), "unknownValue"},
+	})
+	data["good/hits.cbin"] = hits.file
+	d.runBuilt(t, "go/defsdata", "testdata/smoke/defines_data_test.go", data)
 }
 
 // CODEGEN.md §5.8: a ref into a define table the IR does not hold is malformed IR.

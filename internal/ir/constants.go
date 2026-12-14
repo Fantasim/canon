@@ -270,6 +270,8 @@ const (
 	GoKindStore     = "kind"
 	GoCaseStore     = "value"
 	GoPresentBits   = "present_bits" // a record's presence bits (CODEGEN.md §6.1, DECISIONS 628)
+	GoOrderStore    = "order"
+	GoFileStore     = "file"
 )
 
 // Generated Go names and the reference layout's own names (CODEGEN.md §3.3, §5.2–§6.2).
@@ -295,6 +297,7 @@ const (
 	GoTableNames, GoTableWires, GoTableKeys, GoTableByWire      = "enumNames", "enumWires", "enumKeys", "enumByWire"
 	GoTableCodes, GoTableMembers, GoTableNumbers, GoTableByCode = "enumCodes", "enumMembers", "enumNumbers", "enumByCode"
 	GoTableCodeOf, GoTableCodeSlots                             = "enumCodeOf", "enumCodeSlots" // a coded id's codes in entry order; a direct strategy's slots (DECISIONS 620)
+	GoTableRank                                                 = "enumRank"
 )
 
 // The standard packages generated Go imports, by the name code uses; GoRT names the runtime's directory too (CODEGEN.md §2.3, §2.8).
@@ -346,10 +349,8 @@ const (
 const (
 	goSchemaSuffix                                     = "Schema"
 	goLoadPrefix                                       = "Load"
-	goLoadLocalPrefix                                  = "load"
 	goDecodePrefix                                     = "decode"
 	branchesPrefix                                     = "branches" // a build-time branch table, Go and TS (CODEGEN.md §5.6, DECISIONS 350)
-	goResolvePrefix                                    = "resolve"
 	goSnapshotSuffix                                   = "Snapshot"
 	goStoreSuffix                                      = "Store" // also the store variable
 	goBinPrefix                                        = "bin"
@@ -364,7 +365,21 @@ const (
 	goPkgSuffix                                        = "pkg" // the alias of an import Go-named like a predeclared identifier, maxpkg (CODEGEN.md §3.4)
 	goJSONDuration                                     = "jsonDuration"
 	goInt64Bits                                        = 64
+	goRankPrefix, goExpectPrefix                       = "rank", "binExpect"
 )
+
+// How a data reader checks a ref (GoNamePlan.RefCheck; BINARY.md §6.3): not at all; in the file read, its target alone holding the class or one of several; in its target's file of the snapshot.
+const (
+	GoRefUnchecked GoRefCheck = iota
+	GoRefOwnFile
+	GoRefHolderFile
+	GoRefSnapshot
+)
+
+var goBinLocals = []string{ // the fixed locals of data mode's binary readers and openers (CODEGEN.md §3.4, decision 182)
+	"r", goOut, "ctx", "dst", "f", "err", "i", "c", "s", "dir", "path", "label", "b", "n", GoRows, "area", "later", "areaAt", "hold", "key", GoIDStore,
+	"wires",
+}
 
 // Make hooks, rows and readers of other packages' classes (CODEGEN.md §2.8, §5.9, §5.14; DECISIONS 323).
 const (

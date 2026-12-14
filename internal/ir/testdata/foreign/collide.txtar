@@ -82,7 +82,7 @@ emit cpp { out: "@features/q/cpp", namespace: "q", mode: data }
   hook Make_Pair [A B]
   hook Make_Tag [Labels]
   hook Make_Tag [Labels]
-  problem 0 package decode_core_Tag: one.core.Tag, two.core.Tag
+  problem 0 package bin_core_Tag: one.core.Tag, two.core.Tag
   problem 0 package core: example.com/features/one/go, example.com/features/two/go
   problem 0 package corert: example.com/features/one/go/rt, example.com/features/two/go/rt
   define tables:  (0 loaded)
@@ -97,13 +97,13 @@ emit cpp { out: "@features/q/cpp", namespace: "q", mode: data }
   hook Tag [labels_]
   define tables:  (0 loaded)
 error[E8005]  q/q.canon:5:1
+  go: bin_core_Tag is generated for both one.core.Tag and two.core.Tag; give one of their emits a distinct package option
+
+error[E8005]  q/q.canon:5:1
   go: core is generated for both example.com/features/one/go and example.com/features/two/go; give one of their emits a distinct package option
 
 error[E8005]  q/q.canon:5:1
   go: corert is generated for both example.com/features/one/go/rt and example.com/features/two/go/rt; give one of their emits a distinct package option
-
-error[E8005]  q/q.canon:5:1
-  go: decode_core_Tag is generated for both one.core.Tag and two.core.Tag; give one of their emits a distinct package option
 
 error[E8153]  q/q.canon:16:5
   pair is emitted in data mode but not written by emit json

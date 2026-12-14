@@ -64,7 +64,7 @@ func compareModes(t *testing.T, p *ir.Package, e *ir.Emit) {
 	pl := ir.PlanGoNames(p, e)
 	got := declaredNames(t, goFile(t, files))
 	got[""] = withoutNames(got[""], goBoundNames(p, pl))
-	want := goPlanned(p, pl, got[""])
+	want := goPlanned(p, pl)
 	imports := map[string]bool{}
 	for _, f := range files {
 		if strings.HasSuffix(f.Path, conformanceSuffix) {

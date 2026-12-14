@@ -195,10 +195,10 @@ func (d *goData) resolvesOwn(key any) bool {
 // Decoded reports a record, variant or case a data-mode loader decodes whole, or a dependent type one of them holds: it gets decode<T> (CODEGEN.md §5.6, §6.1).
 func (pl *GoNamePlan) Decoded(class any) bool { return pl.data != nil && pl.data.decoded[class] }
 
-// NeedsWalk reports a decoded class whose refs, or its held classes' refs, a data-mode loader resolves: it gets resolve<T> (CODEGEN.md §5.8).
+// NeedsWalk reports a decoded class whose refs, or its held classes' refs, a data-mode reader resolves as it reads them (CODEGEN.md §5.8).
 func (pl *GoNamePlan) NeedsWalk(class any) bool { return pl.Decoded(class) && pl.Walks(class) }
 
-// Walks is NeedsWalk for any class a data-mode load holds, decoded whole or not: a pairs-held class resolves its refs inline (log-2026-09-24 "Consumer units (A5)").
+// Walks is NeedsWalk for any class a data-mode value holds, a pairs-held one included.
 func (pl *GoNamePlan) Walks(class any) bool { return pl.data != nil && pl.data.needsWalk(class) }
 
 // Holders are the emitted values holding a class by value, in declaration order (data mode).
@@ -207,4 +207,77 @@ func (pl *GoNamePlan) Holders(class any) []*Value {
 		return nil
 	}
 	return pl.data.holders[class]
+}
+
+// GoRefCheck is how a data reader checks a ref against its target's key column (GoNamePlan.RefCheck).
+type GoRefCheck int
+
+// RefCheck is how a data reader of class checks ref r, and r's target (BINARY.md §6.3; CODEGEN.md §5.8, §5.11): a ref into an emitted container of this package is looked up in the snapshot when the target is @reload and class resolves through the snapshot; else in the file being read when the target holds class, always when it holds it alone, only while its own file is read when several values do (GoRefHolderFile); any other ref is not looked up.
+func (pl *GoNamePlan) RefCheck(r *RefTarget, class any) (GoRefCheck, *Value) {
+	if pl.data == nil || r == nil || r.Coll != types.CollLet || r.Local || len(r.Path) > 0 || r.Pkg != pl.p.Name {
+		return GoRefUnchecked, nil
+	}
+	target, holders := pl.byValue[r.Value], pl.data.holders[class]
+	switch {
+	case target == nil || !IsContainer(target):
+		return GoRefUnchecked, nil
+	case target.Reload && pl.data.snapshotCtx(class):
+		return GoRefSnapshot, target
+	case !slices.Contains(holders, target):
+		return GoRefUnchecked, nil
+	case len(holders) == 1:
+		return GoRefOwnFile, target
+	}
+	return GoRefHolderFile, target
+}
+
+// snapshotCtx reports a class whose resolved refs point into the snapshot: it resolves refs and every holder is @reload (CODEGEN.md §5.11).
+func (d *goData) snapshotCtx(class any) bool {
+	holders := d.holders[class]
+	return len(holders) > 0 && d.needsWalk(class) && !slices.ContainsFunc(holders, func(v *Value) bool { return !v.Reload })
+}
+
+// TakesHolder reports a class whose data reader takes the name of the value whose file it reads: several values hold it, and a ref it reads, or one a class it holds reads, is looked up only while its target's file is read (GoRefHolderFile; BINARY.md §6.3).
+func (pl *GoNamePlan) TakesHolder(class any) bool {
+	return pl.data != nil && len(pl.data.holders[class]) > 1 && pl.reachesHolderRef(class, map[any]bool{})
+}
+
+func (pl *GoNamePlan) reachesHolderRef(class any, seen map[any]bool) bool {
+	if seen[class] {
+		return false
+	}
+	seen[class] = true
+	found := false
+	for _, t := range classRefs(class) {
+		walkReadType(t, map[*Dependent]bool{}, func(t TypeRef) {
+			if c, _ := pl.RefCheck(t.Ref, class); t.Kind == types.Ref && c == GoRefHolderFile {
+				found = true
+			}
+		})
+	}
+	return found || slices.ContainsFunc(goHeldBy(class, true), func(to any) bool { return pl.reachesHolderRef(to, seen) })
+}
+
+// walkReadType visits t and the types a reader reads inline with it: its elements, keys and a dependent type's branches, never a record's fields.
+func walkReadType(t TypeRef, seen map[*Dependent]bool, visit func(TypeRef)) {
+	walkTypeRef(t, func(t TypeRef) {
+		visit(t)
+		if d, ok := t.Named.(*Dependent); ok && t.Kind == types.TypeApp && !seen[d] {
+			seen[d] = true
+			for _, b := range d.Branches {
+				walkReadType(b.Type, seen, visit)
+			}
+		}
+	})
+}
+
+// HoldsFile reports a @reload container whose file the snapshot keeps until every value is read: a snapshot ref may look a key up in it (GoRefSnapshot; ADR-0028 D9).
+func (pl *GoNamePlan) HoldsFile(v *Value) bool {
+	if pl.data == nil || !v.Reload || !IsContainer(v) {
+		return false
+	}
+	return slices.ContainsFunc(pl.emitted, func(w *Value) bool {
+		root := GoRootClass(w)
+		return w.Reload && root != nil && pl.data.needsWalk(root)
+	})
 }

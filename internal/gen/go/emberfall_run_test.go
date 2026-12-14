@@ -32,7 +32,7 @@ func TestEmberfallBakedRuns(t *testing.T) {
 	runData(t, emberFiles(t, ir.ModeBaked), emberWorld, "testdata/smoke/emberfall_baked_test.go", nil)
 }
 
-// CODEGEN.md §2.8, §5.9, §5.14: data game.world reads core's classes with its own readers and core's hooks, and refuses a ref core resolves to no entry with `no entry`.
+// CODEGEN.md §2.8, §5.9, §5.14, BINARY.md §6.3: data game.world reads core's classes with its own readers and core's hooks, and refuses a closed id of core's table naming no entry (`unknownValue`) as binwire does; a key core's hook resolves into its keyed list is no refusal of the reader's. The data are encoded from the hand-built value trees the baked emit builds its literals from.
 func TestEmberfallDataRuns(t *testing.T) {
-	runData(t, emberFiles(t, ir.ModeData), emberWorld, "testdata/smoke/emberfall_data_test.go", readData(t, "testdata/datafiles/emberfall"))
+	runData(t, withCases(t, emberFiles(t, ir.ModeData)), emberWorld, "testdata/smoke/emberfall_data_test.go", emberData(t))
 }

@@ -89,20 +89,20 @@ emit bin { out: "out/" }
 1000
 -- plan.txt --
 Item: After AfterID Cooldown Dear ID Next NextID Price PriceFor Related RelatedIDs Retired Reward Times Tone after after_id cooldown dear id next next_id present_bits price priceFor related related_ids retired reward tone
-Items: All At Find Len rows
+Items: All At Find Len order rows
 Reward: AsGold Kind kind value
 RewardGold: Amount amount
 RewardKind: MarshalText Position Retired String UnmarshalText Wire position
 Shop: BestID Name best_id name
 ShopSnapshot: Shops shops
 ShopStore: Current Reload current
-Shops: All At Find Len rows
+Shops: All At Find Len order rows
 TestItemTimesConformance vectors: code n price want
 TestTwiceConformance vectors: code want x
 Tone: MarshalText Position Retired String UnmarshalText Wire position
 conformance imports: math rt testing
-locals: a af at bad c ctx dir disc dst empty err f first hasK hasV hi i id k key keys kr lo m marker mf n name obj ok out path r raw retired rows s tag unit v values vr want
-package: Item ItemID Items ItemsAllocPerByte ItemsSchema LoadItems LoadShopSnapshot MakeCase_Reward_Gold MakeEntry_Item Make_Item Make_Reward_Gold Make_Reward_Nothing Make_Shop MaxPrice OpenItems ParseRewardKind ParseTone Reward RewardGold RewardKind RewardKindGold RewardKindNothing Shop ShopSnapshot ShopStore Shops ShopsAllocPerByte ShopsSchema Store TestItemTimesConformance TestTwiceConformance Tone ToneLiveMembers ToneLoud ToneMembers ToneSoft Twice atomic binItem binMinRowItem binMinRowShop binReward binRewardGold binShop canonCatch decodeItem decodeReward decodeRewardGold decodeShop enumByWire_RewardKind enumByWire_Tone enumMembers_Tone enumNames_RewardKind enumNames_Tone errors fmt itemTimes iter json jsonCell jsonInt jsonKeys jsonMay jsonNeed jsonObject jsonRead jsonRowID jsonSame jsonSlot loadItems loadShops openItems openShops resolveItem rt slices strconv strings time
+locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s wires
+package: Item ItemID Items ItemsAllocPerByte ItemsSchema LoadItems LoadShopSnapshot MakeCase_Reward_Gold MakeEntry_Item Make_Item Make_Reward_Gold Make_Reward_Nothing Make_Shop MaxPrice OpenItems ParseRewardKind ParseTone Reward RewardGold RewardKind RewardKindGold RewardKindNothing Shop ShopSnapshot ShopStore Shops ShopsAllocPerByte ShopsSchema Store TestItemTimesConformance TestTwiceConformance Tone ToneLiveMembers ToneLoud ToneMembers ToneSoft Twice atomic binExpectItems binExpectShops binItem binMinRowItem binMinRowShop binReward binRewardGold binShop canonCatch enumByWire_RewardKind enumByWire_Tone enumMembers_Tone enumNames_RewardKind enumNames_Tone errors itemTimes iter openItems openShops rt slices strconv strings time
 shop.Item.after(): self t
 shop.Item.priceFor(): self t
 shop.Item.times(): n price

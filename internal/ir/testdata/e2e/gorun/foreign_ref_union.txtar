@@ -1,4 +1,4 @@
-DECISIONS 387, 323 (CODEGEN.md §2.8, §4.1, §5.13) built and run: lib's Offer holds `ref items | "PENYA"`, optional, in a list and as a map key; bk bakes an Offer through lib's make hook, dt's data loader reads one with its own reader (a key that is no literal checked against lib's id enum with the plain ref's text for another package's class), ty's types decoder reads it unchecked. probe_test.go reads each back.
+DECISIONS 387, 323 (CODEGEN.md §2.8, §4.1, §5.13) built and run: lib's Offer holds `ref items | "PENYA"`, optional, in a list and as a map key; bk bakes an Offer through lib's make hook, dt's binary data reader reads one with its own reader (a key that is no literal checked against lib's id enum, `unknownValue`), ty's types decoder reads it unchecked. probe_test.go reads each back.
 -- lib/lib.canon --
 /// The library.
 package lib
@@ -46,6 +46,9 @@ import lib { Offer }
 /// The offer.
 let offer: Offer = { give: "PENYA" }
 
+/// Another.
+let more: Offer = { give: sword, take: "PENYA", all: [sword, "PENYA"], counts: { sword: 1, "PENYA": 2 } }
+
 emit go { out: "@features/dt", package: "dt", mode: data }
 emit json { out: "out/" }
 emit bin { out: "out/" }
@@ -66,9 +69,6 @@ emit go { out: "@features/ty", package: "ty", mode: types }
 package probe_test
 
 import (
-	"os"
-	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -77,7 +77,7 @@ import (
 	"example.com/gen/ty"
 )
 
-const dataPath = "../../dt/out/offer.json"
+const dataPath = "../../dt/out/offer.cbin"
 
 // DECISIONS 387, 323 (CODEGEN.md §2.8, §4.1): bk bakes lib's Offer through lib's make hook, a union over lib's baked table as its string, the ref arm's key as the wire writes it.
 func TestBaked(t *testing.T) {
@@ -95,7 +95,7 @@ func TestBaked(t *testing.T) {
 	}
 }
 
-// DECISIONS 387, 323: dt's loader reads lib's Offer with its own reader, a key that is no literal checked against lib's id enum with the plain ref's text for another package's class (`no entry`); a literal passes.
+// DECISIONS 387, 323, BINARY.md §6.3: dt's data reader reads lib's Offer with its own reader, a literal and a key lib's table holds accepted; a key it lacks is refused (TestGoForeignRefUnionRun).
 func TestData(t *testing.T) {
 	good, err := dt.LoadOffer(dataPath)
 	if err != nil {
@@ -104,30 +104,15 @@ func TestData(t *testing.T) {
 	if good.Give() != "PENYA" {
 		t.Errorf("give = %q", good.Give())
 	}
-	raw, err := os.ReadFile(dataPath)
+	more, err := dt.LoadMore("../../dt/out/more.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
-	schema := regexp.MustCompile(`"\$schema": "([^"]*)"`).FindSubmatch(raw)[1]
-	cases := []struct{ name, body, want string }{
-		{"ok", `{"give": "sword", "take": "PENYA", "all": ["sword", "PENYA"], "counts": {"sword": 1, "PENYA": 2}}`, ""},
-		{"give", `{"give": "zz"}`, "value.give: no entry zz"},
-		{"take", `{"give": "PENYA", "take": "zz"}`, "value.take: no entry zz"},
-		{"all", `{"give": "PENYA", "all": ["sword", "zz"]}`, "value.all[1]: no entry zz"},
-		{"counts", `{"give": "PENYA", "all": [], "counts": {"zz": 1}}`, "value.counts.zz: no entry zz"},
+	if take, ok := more.Take(); more.Give() != "sword" || take != "PENYA" || !ok || more.All().At(0) != "sword" || more.All().At(1) != "PENYA" {
+		t.Errorf("more = %q, %q, %v", more.Give(), take, more.All())
 	}
-	for _, c := range cases {
-		path := filepath.Join(t.TempDir(), c.name+".json")
-		if err := os.WriteFile(path, []byte(`{"$schema": "`+string(schema)+`", "value": `+c.body+"}"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		_, err := dt.LoadOffer(path)
-		switch {
-		case c.want == "" && err != nil:
-			t.Errorf("%s: %v", c.name, err)
-		case c.want != "" && (err == nil || err.Error() != path+": "+c.want):
-			t.Errorf("%s: got %v, want %s", c.name, err, c.want)
-		}
+	if n, ok := more.Counts().Get("sword"); n != 1 || !ok {
+		t.Errorf("counts[sword] = %d, %v", n, ok)
 	}
 }
 

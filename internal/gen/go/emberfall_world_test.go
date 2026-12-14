@@ -60,14 +60,12 @@ func (e *ember) values() {
 	zones := &ir.Value{Name: "zones", Doc: "The zones.", Schema: "game.world.Zone@00000001", Type: ir.TypeRef{Kind: types.Table, Elem: &zoneRow}, IDs: []string{"forest"}}
 	bands := &ir.Value{Name: "bands", Doc: "Level bands.", Schema: "game.core.LevelRange@00000002", Type: ir.TypeRef{Kind: types.Table, Elem: &levels}, IDs: []string{"low", "high"}}
 	start := &ir.Value{Name: "start", Doc: "The start band.", Schema: "game.core.LevelRange@00000003", Type: levels}
-	if e.baked {
-		zones.V = &value.Table{Entries: []*value.Record{e.forest()}}
-		bands.V = &value.Table{Entries: []*value.Record{e.entry("bands", "low", c.lr(1, 5, 0, "open"), false), e.entry("bands", "high", c.lr(6, 9, 1, "closed"), true)}}
-		begin := c.lr(1, 2, 1, "open")
-		begin.Fields[6] = &value.Ref{Key: value.Key{S: "r2"}} // a ref core's hook finds in its keyed list
-		begin.Fields[7] = &value.List{Elems: []value.Value{&value.Ref{Key: value.Key{S: "r1"}}, &value.Ref{Key: value.Key{S: "r2"}}}}
-		start.V = c.boosted(begin)
-	}
+	zones.V = &value.Table{Entries: []*value.Record{e.forest()}} // the values a data reader's files hold too (BINARY.md §5: encoded from them)
+	bands.V = &value.Table{Entries: []*value.Record{e.entry("bands", "low", c.lr(1, 5, 0, "open"), false), e.entry("bands", "high", c.lr(6, 9, 1, "closed"), true)}}
+	begin := c.lr(1, 2, 1, "open")
+	begin.Fields[6] = &value.Ref{Key: value.Key{S: "r2"}} // a ref core's hook finds in its keyed list
+	begin.Fields[7] = &value.List{Elems: []value.Value{&value.Ref{Key: value.Key{S: "r1"}}, &value.Ref{Key: value.Key{S: "r2"}}}}
+	start.V = c.boosted(begin)
 	e.p.Values = []*ir.Value{zones, bands, start}
 	preset := listT(levels)
 	e.p.Consts = []*ir.Const{{Name: "PRESET", Doc: "Preset bands.", Type: preset, V: &value.List{Elems: []value.Value{c.lr(3, 4, 0, "closed")}}}}
@@ -86,8 +84,11 @@ func (e *ember) forest() *value.Record {
 	fields := []value.Value{
 		c.lr(1, 5, 0, "open"), &value.List{Elems: []value.Value{c.lr(2, 3, 1, "closed")}},
 		&value.Map{Keys: []value.Value{&value.Str{V: "north"}}, Vals: []value.Value{c.lr(4, 6, 0, "open")}},
-		c.coins(3), &value.Member{Index: 1}, &value.Str{V: "wind"},
-		&value.Table{Entries: []*value.Record{gate}}, c.regionOf("r"), c.coins(7),
+		c.coins(3), &value.Member{Enum: c.kindT, Index: 1}, &value.Str{V: "wind"},
+		&value.Table{Entries: []*value.Record{gate}}, c.regionOf("r"),
+	}
+	if e.baked {
+		fields = append(fields, c.coins(7))
 	}
 	r := e.entry("zones", "forest", &value.Record{T: e.zoneT, Fields: fields}, false)
 	e.best.Instances = []*ir.Instance{{Recv: r, Result: c.lr(9, 12, 1, "closed")}}

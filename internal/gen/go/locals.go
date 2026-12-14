@@ -15,7 +15,20 @@ import (
 type locals struct {
 	Name, Path, Raw, Out, Obj, Err, F, Rows, Values, Keys, I, ID, Retired, Dir, S, Ctx, Tag, C          string
 	Key, K, R, OK, Bad, Want, Dst, N, Lo, Hi, V, Kr, Vr, HasK, HasV, First, Empty, Marker, A, M, Af, Mf string
-	At, Unit                                                                                            string
+	Unit                                                                                                string
+}
+
+// binLocals are the escaped locals of data mode's binary readers, openers and snapshot (CODEGEN.md §3.4, decision 182): the loaders' where they share a name.
+type binLocals struct {
+	R, Out, Ctx, Dst, F, Err, I, C, S, Dir, Path, Label, B, N, Rows string
+}
+
+// newBinLocals are the binary readers' locals, lc's and the new ones each escaped once.
+func (g *gen) newBinLocals(lc locals) binLocals {
+	return binLocals{
+		R: lc.R, Out: lc.Out, Ctx: lc.Ctx, Dst: lc.Dst, F: lc.F, Err: lc.Err, I: lc.I, C: lc.C, S: lc.S, Dir: lc.Dir,
+		Path: lc.Path, Label: g.local(localLabel), B: g.local(binBytesLocal), N: lc.N, Rows: lc.Rows,
+	}
 }
 
 // newLocals reads data mode's fixed loader locals off the plan (CODEGEN.md §3.4, decision 182).
@@ -32,7 +45,7 @@ func (g *gen) newLocals() locals {
 		Hi: n(localHi), V: n(tempValue), Kr: n(localKr), Vr: n(localVr), HasK: n(localHasK),
 		HasV: n(localHasV), First: n(localFirst), Empty: n(tempEmpty), Marker: n(localMarker),
 		A: n(localA), M: n(tempMember), Af: n(localAf), Mf: n(localMf),
-		At: n(localAt), Unit: n(localUnit),
+		Unit: n(localUnit),
 	}
 }
 

@@ -1,0 +1,69 @@
+/// Refs into a load.defines table at each position a data value holds one (BINARY.md §6.3, CODEGEN.md §5.8).
+package def
+
+local let codes = load.defines("codes.h", prefix: "C_")
+
+/// A discriminant.
+enum Kind { code, num }
+
+/// A define ref arm.
+type Arm(k: Kind) = match k {
+  code => ref codes
+  num => Int
+}
+
+/// What picks a code.
+variant Pick {
+  /// One.
+  one {
+    /// The code.
+    c: ref codes
+  }
+  /// None.
+  none_
+}
+
+/// Every position.
+record Row {
+  /// The key.
+  id: String
+  /// A field.
+  c: ref codes
+  /// An optional one.
+  o: ref codes?
+  /// A list.
+  l: [ref codes](..=3)
+  /// An optional list.
+  ol: [ref codes]?
+  /// A case's field.
+  p: Pick
+  /// The discriminant.
+  k: Kind
+  /// An arm.
+  v: Arm(k)
+  /// Arms.
+  vs: [Arm(k)]
+  /// Optional elements: keys only.
+  oe: [ref codes?]
+  /// A nested list: keys only.
+  nn: [[ref codes]]
+  /// Map values: keys only.
+  m: {String: ref codes}
+  /// Map keys: keys only.
+  mk: {ref codes: Int}
+  /// A union: a key only.
+  u: ref codes | "none"
+}
+
+/// The rows.
+let rows: [Row] keyed by id = [
+  {
+    id: "a", c: C_ONE, o: C_TWO, l: [C_TWO, C_ONE], ol: [C_ONE], p: one { c: C_TWO }, k: code, v: C_ONE, vs: [C_TWO], oe: [none, C_ONE]
+    nn: [[C_ONE], []], m: { "x": C_ONE }, mk: { C_TWO: 1, C_ONE: 2 }, u: C_TWO
+  },
+  { id: "b", c: C_TWO, l: [], p: none_, k: num, v: 4, vs: [1, 2], oe: [], nn: [], m: {}, mk: {}, u: "none" },
+]
+
+emit json { out: "@out/json/def/" }
+emit bin { out: "@out/bin/def/" }
+emit go { out: "@out/go/def", package: "def", mode: data }

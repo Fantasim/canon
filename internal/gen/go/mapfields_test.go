@@ -54,8 +54,24 @@ func TestMapFieldGolden(t *testing.T) {
 	checkGoldens(t, files, sortedPaths(files), mapFieldGoldens)
 }
 
-// WIRE.md §5.8, DECISIONS 312: a loader reads a map in file order, keys by their wire form, and refuses a key its type does not read.
+// BINARY.md §4.8, §6.3, CODEGEN.md §5.9 (DECISIONS 312): a data reader reads a map in file order, each key by its type, and refuses a key its type does not read, a repeated key and a ref naming no entry, in a key, a value, a record a map holds and a stored fn's map, as binwire does. The project is Canon source: the maps' values come from the evaluator.
 func TestMapFieldDataRuns(t *testing.T) {
-	files := generateData(t, mapFieldPkg("genmapdata"))
-	runData(t, files, "genmapdata/out/go", "testdata/smoke/mapfield_data_test.go", readData(t, "testdata/datafiles/mapfields"))
+	d := buildDataSources(t, map[string]string{"genmapdata/genmapdata.canon": mapFieldSource})
+	boards := d.value(t, "genmapdata", "boards")
+	at := func(label string) int { return boards.itemAt(t, label) }
+	power, ranks, tones := at("boards[0].power{key}"), at("boards[0].ranks{key}"), at("boards[0].tones{key}")
+	data := d.badCases(t, "genmapdata", nil, []dataCase{
+		{"an enum key past its members", "boards", sealed(boards.file, setByte(power, 9)), "member"},
+		{"a repeated enum key", "boards", sealed(boards.file, setByte(power, 0)), "keyRepeat"},
+		{"a coded enum key past its members", "boards", sealed(boards.file, setByte(ranks, 5)), "member"},
+		{"a literal union key of no selector", "boards", sealed(boards.file, setByte(tones, 2)), "selector"},
+		{"a ref key naming no board", "boards", sealed(boards.file, replaceAt(at("boards[0].byBoard{key}")+1, "zz")), "noEntry"},
+		{"a ref key into a keyed list is a key only", "boards", sealed(boards.file, setByte(at("boards[0].byNode{key}"), 5)), ""},
+		{"a ref in a record a map holds", "boards", sealed(boards.file, replaceAt(at("boards[0].slots[0].home")+1, "zz")), "noEntry"},
+		{"a ref key of a stored fn's map", "boards", sealed(boards.file, replaceAt(at("boards[0].$byBoardTotals{key}")+1, "zz")), "noEntry"},
+		{"a ref key of a lookup cell's map", "boards", sealed(boards.file, replaceAt(at("boards[0].$perTone[0]{key}")+1, "zz")), "noEntry"},
+	})
+	data["good/boards.cbin"] = boards.file
+	data["good/lone.cbin"] = d.value(t, "genmapdata", "lone").file
+	d.runBuilt(t, "go/genmapdata", "testdata/smoke/mapfield_data_test.go", data)
 }

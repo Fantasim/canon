@@ -70,21 +70,20 @@ func (s *shapes) row(id string, k int, on bool, evK int, ps []value.Value, q, r,
 	}}
 }
 
-// CODEGEN.md §5.6: the data loader reads a list sharing its field's discriminant, a Bool one, a match path, an argument through two fields, and refuses a value in a Never arm.
+// CODEGEN.md §5.6, BINARY.md §4.11 (D10): the data reader reads a list sharing its field's discriminant, a Bool one, a match path, an argument through two fields, and refuses a tag its record's discriminant does not select, and a Never arm.
 func TestDependentShapesDataCompiles(t *testing.T) {
-	files := generateData(t, shapesPkg("deps", ir.ModeData))
-	data := map[string][]byte{
-		"good/things.json": []byte(`{"$schema": "deps.Thing@00000001", "rows": [
-  {"$id": "a", "k": "one", "on": true, "ev": {"k": "one"}, "ps": [1, 2], "q": "yes", "r": 7, "s": 9},
-  {"$id": "b", "k": "two", "on": false, "ev": {"k": "three"}, "ps": ["p"], "q": 2.5, "r": "y"}
-]}
-`),
-		"bad/things.json": []byte(`{"$schema": "deps.Thing@00000001", "rows": [
-  {"$id": "c", "k": "one", "on": true, "ev": {"k": "three"}, "ps": [], "q": "x", "r": "z", "s": 1}
-]}
-`),
-	}
-	runData(t, files, "deps/out/go", "testdata/smoke/dependent_shapes_test.go", data)
+	d := buildDataSources(t, map[string]string{"deps/deps.canon": depShapesSource})
+	things := d.value(t, "deps", "things")
+	k, evK := things.itemAt(t, "things[0].k"), things.itemAt(t, "things[0].ev.k")
+	ps0, ps1, area := things.itemAt(t, "things[0].ps[0]"), things.itemAt(t, "things[0].ps[1]"), things.itemAt(t, "things[0]")
+	data := d.badCases(t, "deps", nil, []dataCase{
+		{"a list tag differing from the shared discriminant", "things", sealed(things.file, setByte(k, 1)), "armMismatch"},
+		{"a Never arm in a list", "things", sealed(things.file, setByte(k, 2), setByte(ps0, 2), setByte(ps1, 2)), "arm"},
+		{"a Bool's tag differing from it", "things", sealed(things.file, setByte(area, things.file[area]&^1)), "armMismatch"},
+		{"a match through a record: its discriminant changed", "things", sealed(things.file, setByte(evK, 2)), "armMismatch"},
+	})
+	data["good/things.cbin"] = things.file
+	d.runBuilt(t, "go/deps", "testdata/smoke/dependent_shapes_test.go", data)
 }
 
 // CODEGEN.md §5.6: a baked literal holds each value in its record's branch, typed as As<Branch> returns it (an Int32 is int32).

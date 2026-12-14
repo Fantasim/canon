@@ -36,11 +36,7 @@ func (g *gen) containers() {
 
 func (g *gen) tableContainer(v *ir.Value) {
 	rec, ok := g.sub(v.Type.Elem).Named.(*ir.Record)
-	switch {
-	case !ok:
-		return
-	case g.isData():
-		g.dataTable(v, rec)
+	if !ok {
 		return
 	}
 	name, elem := g.names.ContainerName(v), g.rowElem(rec, true)

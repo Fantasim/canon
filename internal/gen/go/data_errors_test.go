@@ -106,14 +106,14 @@ func TestDataNameCollision(t *testing.T) {
 func TestDataLocalsEscaped(t *testing.T) {
 	p := dataThing()
 	role := &ir.Enum{Pkg: "names", Name: "Role", Members: []*ir.EnumMember{{Name: "a", Wire: "a"}}}
-	p.Imports = []*ir.PackageRef{{Name: "names", Emits: []*ir.Emit{{Target: ir.TargetGo, GoImport: "example.com/name", GoPackage: "name", Mode: ir.ModeBaked}}}}
+	p.Imports = []*ir.PackageRef{{Name: "names", Emits: []*ir.Emit{{Target: ir.TargetGo, GoImport: "example.com/out", GoPackage: "out", Mode: ir.ModeBaked}}}}
 	addField(p, wired("role", "role", "", typed(role, types.Enum)))
 	files, err := gogen.Generate(p, p.Emits[0])
 	if err != nil {
 		t.Fatal(err)
 	}
 	src := mainSource(files)
-	for _, want := range []string{"func decodeThing(name_, path string", ":= name.ParseRole(v"} {
+	for _, want := range []string{"func binThing(r *rt.BinReader, out_ *Thing)", "out_.role = membersOutRole()[v", "func() []out.Role { return slices.Collect(out.RoleMembers()) }"} {
 		if !strings.Contains(src, want) {
 			t.Errorf("no %q in\n%s", want, src)
 		}

@@ -9,8 +9,6 @@ import (
 const (
 	rangeDir   = "demo/range/out/go"
 	rangeGoPkg = "rangeprobe"
-	itemsDir   = "demo/items/out/go"
-	itemsGoPkg = "items"
 )
 
 // within is t refined by r at its level (CODEGEN.md §5.15): the generator fixtures carry no Range of their own.
@@ -141,24 +139,5 @@ func rangePackage() *ir.Package {
 	return &ir.Package{
 		Name: rangeProbePkg, Dir: "demo/range", Types: []ir.Type{flag, subRec, slot, row, shape, pick, probe},
 		TextFns: []*ir.ExportFn{caps}, Emits: []*ir.Emit{rangeEmit(rangeDir, rangeGoPkg, ir.ModeTypes)},
-	}
-}
-
-// rangeItems is demo.items in data mode: a keyed list of at most two items, each name 1..=3 bytes.
-func rangeItems() *ir.Package {
-	item := &ir.Record{Pkg: "demo.items", Name: "Item", Fields: []*ir.Field{
-		wired("name", "name", "", within(strT, between(1, 3))), wired("qty", "qty", "", within(intT, between(0, 9))),
-	}}
-	tone := &ir.Enum{Pkg: "demo.items", Name: "Tone", Members: []*ir.EnumMember{{Name: "lo", Wire: "lo"}, {Name: "hi", Wire: "hi", Index: 1}}}
-	item.Methods = []*ir.ExportFn{ // a stored `$` result and a lookup cell, each refined
-		{Name: "score", Kind: ir.FnPrecomputed, Result: within(intT, between(0, 9))},
-		{Name: "rank", Kind: ir.FnLookup, Result: within(intT, between(1, 6)), Params: []*ir.Param{{Name: "t", Type: typed(tone, types.Enum)}}},
-	}
-	elem := typed(item, types.Record)
-	items := &ir.Value{Name: "items", Schema: "demo.items.Item@1", Type: within(
-		ir.TypeRef{Kind: types.List, Elem: &elem, KeyedBy: &ir.KeyField{Name: "name", WirePath: []string{"name"}}}, upTo(2))}
-	return &ir.Package{
-		Name: "demo.items", Dir: "demo/items", Types: []ir.Type{tone, item}, Values: []*ir.Value{items},
-		Emits: []*ir.Emit{rangeEmit(itemsDir, itemsGoPkg, ir.ModeData)},
 	}
 }

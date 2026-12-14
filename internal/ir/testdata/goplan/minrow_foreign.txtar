@@ -46,9 +46,9 @@ locals: a af at bad c ctx dir disc dst empty err f first hasK hasV hi i id k key
 package: Badge DecodeBadge Make_Badge decodeBadge fmt json jsonCell jsonDocument jsonInt jsonKeys jsonMay jsonNeed jsonObject jsonRead jsonSame jsonSlot rt slices strings utf8
 Badge: ID Note Retired id note retired
 BadgeRow: ID Label Record Retired id record retired
-Mine: All At Find Len rows
-More: All At Find Len rows
-Theirs: All At Find Len rows
-locals: a af at bad c ctx dir disc dst empty err f first hasK hasV hi i id k key keys kr lo m marker mf n name obj ok out path r raw retired rows s tag unit v values vr want
-package: Badge BadgeID BadgeRow LoadMine LoadMore LoadTheirs MakeEntry_Badge Make_Badge Make_BadgeRow Mine MineAllocPerByte MineSchema More MoreAllocPerByte MoreSchema OpenMine OpenMore OpenTheirs Theirs TheirsAllocPerByte TheirsSchema base binBadge binMinRowBadge binMinRow_base_Badge bin_base_Badge decodeBadge decode_base_Badge fmt iter json jsonCell jsonInt jsonKeys jsonMay jsonNeed jsonObject jsonRead jsonRowID jsonSame jsonSlot loadMine loadMore loadTheirs openMine openMore openTheirs rt slices strings
+Mine: All At Find Len order rows
+More: All At Find Len order rows
+Theirs: All At Find Len order rows
+locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s wires
+package: Badge BadgeID BadgeRow LoadMine LoadMore LoadTheirs MakeEntry_Badge Make_Badge Make_BadgeRow Mine MineAllocPerByte MineSchema More MoreAllocPerByte MoreSchema OpenMine OpenMore OpenTheirs Theirs TheirsAllocPerByte TheirsSchema base binBadge binExpectMine binExpectMore binExpectTheirs binMinRowBadge binMinRow_base_Badge bin_base_Badge iter openMine openMore openTheirs rt slices
 0 errors, 0 warnings in 2 packages (…)

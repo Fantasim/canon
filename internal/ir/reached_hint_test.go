@@ -63,13 +63,13 @@ func reachedPrograms() []reachedProgram {
 		{name: "cores", files: cores,
 			hints: []func(*diag.Bag){
 				func(b *diag.Bag) {
+					diag.E8005.AtReached(source.Span{}, reachedGo, "bin_core_Tag", "one.core.Tag", "two.core.Tag").Report(b)
+				},
+				func(b *diag.Bag) {
 					diag.E8005.AtReached(source.Span{}, reachedGo, "core", reachedACore, reachedBCore).Report(b)
 				},
 				func(b *diag.Bag) {
 					diag.E8005.AtReached(source.Span{}, reachedGo, "corert", reachedACore+"/rt", reachedBCore+"/rt").Report(b)
-				},
-				func(b *diag.Bag) {
-					diag.E8005.AtReached(source.Span{}, reachedGo, "decode_core_Tag", "one.core.Tag", "two.core.Tag").Report(b)
 				},
 			},
 			ways: []reachedWay{

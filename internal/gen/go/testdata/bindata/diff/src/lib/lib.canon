@@ -1,0 +1,328 @@
+/// The classes whose lookups use reads.
+package lib
+
+/// A kind.
+enum Kind { a, b, c }
+
+/// A rank.
+record Rank {
+  /// Its label.
+  label: String
+}
+
+/// The ranks, not in key order.
+let ranks: table Rank = {
+  low { label: "Low" }
+  mid { label: "Mid" }
+  high { label: "High" }
+}
+
+/// Nothing.
+record Nobody {
+  /// Its label.
+  label: String
+}
+
+/// No one at all.
+let voids: table Nobody = {}
+
+/// A badge.
+record Badge {
+  /// Its code.
+  code: UInt8 @stable
+  /// Its label.
+  label: String
+}
+
+/// The badges, not in code order.
+let badges: stable table Badge = {
+  gold { code: 7, label: "Gold" }
+  silver { code: 2, label: "Silver" }
+  tin { code: 5, label: "Tin" }
+}
+
+/// A tone.
+enum Tone { loud, soft }
+
+/// A grade, by code.
+enum Grade @codes(UInt8) { low = 9, high = 4 }
+
+/// A place.
+record Place {
+  /// Its name.
+  name: String
+}
+
+/// The places.
+let places: [Place] keyed by name = [{ name: "here" }, { name: "there" }]
+
+/// A spot, keyed by a closed id of this package.
+record Spot {
+  /// The rank.
+  r: ref ranks
+}
+
+/// The spots.
+let spots: [Spot] keyed by r = [{ r: mid }, { r: low }]
+
+/// A pin, keyed by a coded id of this package.
+record Pin {
+  /// The badge.
+  b: ref badges
+}
+
+/// The pins.
+let pins: [Pin] keyed by b = [{ b: tin }, { b: gold }]
+
+/// Refs into keyed lists keyed by this package's ids.
+record Stand {
+  /// Its key.
+  id: String
+  /// A spot.
+  s: ref spots
+  /// Another.
+  so: ref spots?
+  /// Spots.
+  sl: [ref spots]
+  /// Counts by spot.
+  sm: {ref spots: Int}
+  /// A pin.
+  p: ref pins
+  /// Pins.
+  pl: [ref pins]
+  /// A pin or none.
+  u: ref pins | "none"
+}
+
+/// Places, spots and pins no class of this package refs: a ref of another package's class into them is a key.
+let sites: [Place] keyed by name = [{ name: "here" }, { name: "there" }]
+
+/// Spots.
+let farSpots: [Spot] keyed by r = [{ r: mid }, { r: low }]
+
+/// Pins.
+let farPins: [Pin] keyed by b = [{ b: tin }, { b: gold }]
+
+/// A row keyed by a number.
+record NumRow {
+  /// The key.
+  n: Int
+}
+
+/// Keyed by a number.
+let numRows: [NumRow] keyed by n = [{ n: 5 }, { n: 3 }]
+
+/// A row keyed by a tone.
+record ToneRow {
+  /// The key.
+  t: Tone
+}
+
+/// Keyed by an enum, loud missing.
+let toneRows: [ToneRow] keyed by t = [{ t: soft }]
+
+/// A row keyed by a grade.
+record GradeRow {
+  /// The key.
+  g: Grade
+}
+
+/// Keyed by a coded enum, low missing.
+let gradeRows: [GradeRow] keyed by g = [{ g: high }]
+
+/// An arm that is a ref into a keyed list.
+type Via(k: Kind) = match k {
+  a => ref places
+  b => Int
+  c => Never
+}
+
+/// An arm that is a ref into a keyed list keyed by a number.
+type ByNum(k: Kind) = match k {
+  a => ref numRows
+  b => Bool
+  c => Never
+}
+
+/// A record whose only ref is keyed by a number.
+record Count {
+  /// Its key.
+  id: String
+  /// By a number.
+  n: ref numRows
+}
+
+/// A case that holds one.
+variant Stop {
+  /// At a place.
+  at {
+    /// The place.
+    p: ref places
+  }
+  /// Nowhere.
+  nowhere
+}
+
+/// A ref into this package's keyed lists at every position a ref stands.
+record Links {
+  /// Its key.
+  id: String
+  /// By a number.
+  n: ref numRows
+  /// By an enum.
+  t: ref toneRows
+  /// By a coded enum.
+  g: ref gradeRows
+  /// Optional.
+  o: ref places?
+  /// A list.
+  l: [ref places]
+  /// An optional list.
+  ol: [ref places]?
+  /// Optional elements.
+  oe: [(ref places)?]
+  /// A nested list.
+  nn: [[ref places]]
+  /// Map keys.
+  mk: {ref places: Int}
+  /// Map values.
+  mv: {String: ref places}
+  /// Optional map values.
+  mo: {String: (ref places)?}
+  /// A union.
+  u: ref places | "none"
+  /// Optional unions.
+  us: [(ref places | "none")?]
+  /// A discriminant.
+  k: Kind
+  /// An arm.
+  d: Via(k)?
+  /// A case's field.
+  v: Stop
+  /// A nested table.
+  tbl: table Tagged
+  /// A stored ref.
+  export fn first(self) -> ref places { return l[0] }
+  /// Stored refs.
+  export fn many(self) -> [ref places] { return l }
+  /// A ref per tone.
+  export fn per(self, x: Tone) -> ref places? { return if x == loud { l[0] } else { none } }
+  /// Refs per tone.
+  export fn each(self, x: Tone) -> [ref places] { return if x == soft { l } else { [] } }
+}
+
+/// A record other packages' tables hold.
+record Tagged {
+  /// Its label.
+  label: String
+  /// Its grade.
+  grade: Grade
+  /// Its place.
+  place: ref places
+  /// Its marks.
+  marks: [ref places]?
+}
+
+/// An arm per kind; c holds nothing.
+type Arm(k: Kind) = match k {
+  a => Int(0..=90)
+  b => ref ranks
+  c => Never
+}
+
+/// A kind's row.
+record KindRow {
+  /// The kind.
+  k: Kind
+}
+
+/// The kinds by name.
+let kinds: table KindRow = {
+  one { k: b }
+  two { k: a }
+  none0 { k: c }
+}
+
+/// A spot of a kind, keyed by a closed id of this package.
+record KindSpot {
+  /// Its row.
+  r: ref kinds
+}
+
+/// The spots of the kinds.
+let kindSpots: [KindSpot] keyed by r = [{ r: two }, { r: one }]
+
+/// What a deal gives.
+variant Gift {
+  /// Coins.
+  coins {
+    /// How many.
+    n: Int(0..)
+    /// Of a kind.
+    k: Kind
+    /// By it.
+    v: Arm(k)?
+  }
+  /// Nothing.
+  nothing
+}
+
+/// A deal.
+record Deal {
+  /// Its key.
+  id: String
+  /// The discriminant.
+  k: Kind
+  /// Its value.
+  v: Arm(k)?
+  /// Its values.
+  vs: [Arm(k)]
+  /// A gift.
+  g: Gift
+  /// Gifts.
+  gs: [Gift?]
+}
+
+/// A toll.
+record Toll {
+  /// Its key.
+  id: String
+  /// A base.
+  n: Int
+  /// A fee per badge.
+  export fn fee(self, b: ref badges) -> Int { return if b.label == "Tin" { n } else { n + 1 } }
+}
+
+/// What a row holds.
+record Perk {
+  /// Its key.
+  id: String
+  /// A base.
+  n: Int
+  /// A cost per rank.
+  export fn cost(self, r: ref ranks) -> Int {
+    return if r.label == "Low" { n } else if r.label == "Mid" { n + 1 } else { n + 2 }
+  }
+  /// A text per badge.
+  export fn tag(self, b: ref badges) -> String? {
+    return if b.label == "Tin" { none } else { b.label }
+  }
+  /// A Bool per badge, rank and kind.
+  export fn both(self, b: ref badges, r: ref ranks, k: Kind) -> Bool {
+    return b.label == "Gold" and r.label == "Mid" and k == c
+  }
+  /// The rank per badge.
+  export fn top(self, b: ref badges) -> ref ranks {
+    return if b.label == "Gold" { low } else { high }
+  }
+  /// The badge per rank.
+  export fn worn(self, r: ref ranks) -> ref badges? {
+    return if r.label == "Low" { tin } else { none }
+  }
+  /// No cell.
+  export fn nil0(self, r: ref voids) -> Int { return n }
+  /// No cell, by badge too.
+  export fn nil1(self, b: ref badges, r: ref voids, s: ref ranks) -> Int { return n }
+}
+
+emit go { out: "@out/go/lib", package: "lib", mode: baked }

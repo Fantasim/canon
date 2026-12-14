@@ -78,11 +78,14 @@ func TestDependentDeclarations(t *testing.T) {
 		"type P struct", "branch PBranch", "value  any",
 		"func (self *P) Branch() PBranch { return self.branch }",
 		"func (self *P) AsOne() (int64, bool)", "func (self *P) AsTwo() (string, bool)",
-		"func decodeP(", "func decodeThing(",
+		"func binThing(r *rt.BinReader, out *Thing)", "rt.BinArm, \"dep.P(*)\"", "case 0:",
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("want %q in generated source:\n%s", want, src)
 		}
+	}
+	if strings.Contains(src, "func binP(") || strings.Contains(src, "func decodeP(") { // a dependent value is read where it stands, its tag the arm (D10)
+		t.Errorf("a reader of the dependent type P apart from its record")
 	}
 	if i, j := strings.Index(src, "type K "), strings.Index(src, "type PBranch"); i < 0 || j < i {
 		t.Errorf("the branch enum PBranch must follow the plain enums section (CODEGEN.md §2.7)")
@@ -102,27 +105,17 @@ func TestDependentDeclarations(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §5.6, §6.1: decode<T> picks the branch the already-decoded discriminant selects.
+// CODEGEN.md §5.6, §6.1, BINARY.md §4.11 (D10): a data reader takes the branch from the value's tag, compares it with the discriminant of its own record at the record's end, and refuses a tag the discriminant does not select (`armMismatch`) and a Never arm (`arm`).
 func TestDependentDataCompiles(t *testing.T) {
-	files := generateData(t, dependentPkg())
-	data := map[string][]byte{
-		"good/things.json": []byte(`{
-  "$schema": "dep.Thing@00000001",
-  "rows": [
-    {"$id": "a", "k": "one", "p": 42},
-    {"$id": "b", "k": "two", "p": "hi"}
-  ]
-}
-`),
-		"bad/things.json": []byte(`{
-  "$schema": "dep.Thing@00000001",
-  "rows": [
-    {"$id": "c", "k": "three", "p": 0}
-  ]
-}
-`),
-	}
-	runData(t, files, "dep/out/go", "testdata/smoke/dependent_test.go", data)
+	d := buildDataSources(t, map[string]string{"dep/dep.canon": depSource})
+	things := d.value(t, "dep", "things")
+	kind, tag := things.itemAt(t, "things[0].k"), things.itemAt(t, "things[0].p")
+	data := d.badCases(t, "dep", nil, []dataCase{
+		{"a tag differing from the discriminant", "things", sealed(things.file, setByte(kind, 2)), "armMismatch"},
+		{"a discriminant no branch covers", "things", sealed(things.file, setByte(kind, 2), setByte(tag, 2)), "arm"},
+	})
+	data["good/things.cbin"] = things.file
+	d.runBuilt(t, "go/dep", "testdata/smoke/dependent_test.go", data)
 }
 
 // dependentRefusal is one dependent-type construct stage E refuses (E8019 DependentType, E8012, E3806), which the generator then finds malformed with its own text naming subject.

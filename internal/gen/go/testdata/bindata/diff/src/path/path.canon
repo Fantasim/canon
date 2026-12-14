@@ -1,0 +1,80 @@
+/// Refs through a let path into a record value's own file, which has no key column, and into a keyed list keyed by a coded ref, which has one (BINARY.md §5.5, §6.3).
+package path
+
+/// A badge.
+record Badge {
+  /// Its code.
+  code: UInt16 @stable
+  /// Its label.
+  label: String
+}
+
+/// The badges, not in code order.
+let badges: stable table Badge = {
+  founder { code: 4, label: "F" }
+  veteran { code: 2, label: "V" }
+  rookie { code: 9, label: "R" }
+}
+
+/// A row keyed by a badge.
+record Row {
+  /// The key.
+  badge: ref badges
+  /// A count.
+  n: Int
+}
+
+/// A keyed list and a ref into it.
+record Holder {
+  /// The rows.
+  rows: [Row] keyed by badge
+  /// One of them.
+  pick: ref h.rows
+  /// Another.
+  spare: ref h.rows?
+  /// Several.
+  picks: [ref h.rows]
+  /// Counts by one.
+  by: {ref h.rows: Int}
+}
+
+/// A record value holding its own rows.
+let h: Holder = { rows: [{ badge: veteran, n: 1 }, { badge: founder, n: 2 }], pick: founder, spare: veteran, picks: [veteran, founder], by: { founder: 3 } }
+
+/// A cell.
+record Cell {
+  /// A count.
+  n: Int
+}
+
+/// A table and a ref into it.
+record Shelf {
+  /// The cells.
+  cells: table Cell
+  /// One of them.
+  pick: ref s.cells
+  /// Another.
+  spare: ref s.cells?
+  /// Several.
+  picks: [ref s.cells]
+  /// Counts by one.
+  by: {ref s.cells: Int}
+}
+
+/// A record value holding its own table.
+let s: Shelf = { cells: { top { n: 1 }, low { n: 2 } }, pick: low, spare: top, picks: [top, low], by: { low: 3 } }
+
+/// A row keyed by a coded ref, with a ref into its own list.
+record Peer {
+  /// The key.
+  badge: ref badges
+  /// Another row.
+  peer: ref peers
+}
+
+/// The peers: the file's key column holds codes.
+let peers: [Peer] keyed by badge = [{ badge: founder, peer: founder }, { badge: rookie, peer: founder }]
+
+emit json { out: "@out/json/path/" }
+emit bin { out: "@out/bin/path/" }
+emit go { out: "@out/go/path", package: "path", mode: data }

@@ -1,5 +1,5 @@
 // Command probe decodes each book file named on the command line with lib's types-mode decoder
-// and with app's data loader (the file's .data twin), printing one verdict line each
+// and with app's data reader (the file's .cbin twin, `skip` for a book with none), printing one verdict line each
 // (TestRefDependentRoundTrip, DECISIONS 350).
 package main
 
@@ -21,7 +21,11 @@ func main() {
 		}
 		b, err := lib.DecodeBook(raw)
 		fmt.Println("go-types " + verdict(b, err))
-		b, err = app.LoadBook(path + ".data")
+		if _, err := os.Stat(path + ".cbin"); err != nil {
+			fmt.Println("go-data skip")
+			continue
+		}
+		b, err = app.LoadBook(path + ".cbin")
 		fmt.Println("go-data " + verdict(b, err))
 	}
 }

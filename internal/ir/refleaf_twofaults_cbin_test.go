@@ -55,7 +55,7 @@ const (
 	twoFaultsPast   = 9    // an ordinal past Tone's members
 )
 
-// twoFaultsBinArgs writes the files of twoFaultsBinCases under dir's cases and returns the probe's arguments, `reader:file`, and what it prints for them: binwire.Verdict's text, or the `noEntry` C++ alone gives for a key its owner's list lacks.
+// twoFaultsBinArgs writes the files of twoFaultsBinCases under dir's cases and returns the probe's arguments, `reader:file`, and what it prints for them: binwire.Verdict's text, or the `noEntry` the Go and C++ readers give for a key its owner's list lacks (DECISIONS 688).
 func twoFaultsBinArgs(t *testing.T, dir string) (args []string, want string) {
 	t.Helper()
 	var out strings.Builder

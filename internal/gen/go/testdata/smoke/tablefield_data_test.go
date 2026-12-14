@@ -3,12 +3,13 @@ package gentabledata_test
 import (
 	"testing"
 
+	"example.com/data/bincases"
 	p "example.com/data/gentabledata/out/go"
 )
 
-// WIRE.md §5.7: a nested table is an object keyed by entry id; its rows keep file order, a row's `$retired` is its retired flag.
+// BINARY.md §4.7: a nested table's rows keep file order, a row's retired bit is its retired flag.
 func TestTableFieldGood(t *testing.T) {
-	s, err := p.LoadShelf("testdata/good/shelf.json")
+	s, err := p.LoadShelf("testdata/good/shelf.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,50 +29,42 @@ func TestTableFieldGood(t *testing.T) {
 	}
 }
 
-// An absent or null optional table is none; an empty object is an empty table.
+// An absent optional table is none; a present one with no rows is an empty table.
 func TestTableFieldNone(t *testing.T) {
-	for _, file := range []string{"empty", "nullspare"} {
-		s, err := p.LoadShelf("testdata/good/" + file + ".json")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, ok := s.Spare(); ok {
-			t.Errorf("%s: spare is present", file)
-		}
+	s, err := p.LoadShelf("testdata/good/nospare.cbin")
+	if err != nil {
+		t.Fatal(err)
 	}
-	s, err := p.LoadShelf("testdata/good/empty.json")
-	if err != nil || s.Slots().Len() != 0 {
-		t.Errorf("empty: %v", err)
+	if _, ok := s.Spare(); ok {
+		t.Error("nospare: spare is present")
+	}
+	e, err := p.LoadShelf("testdata/good/emptyspare.cbin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if spare, ok := e.Spare(); !ok || spare.Len() != 0 {
+		t.Errorf("emptyspare: %v, %d rows", ok, spare.Len())
 	}
 }
 
-// WIRE.md §5.7 (E7114, E7110): a key that is no identifier, a `$retired` other than true, a non-object, a bad row and a repeated key fail the load at their place.
+// BINARY.md §4.7, §6.3: a key that is no word, a repeated key, a retired bit past the entries and a ref naming no slot fail the load as binwire's verdicts say.
 func TestTableFieldBad(t *testing.T) {
-	for file, want := range map[string]string{
-		"key":     `testdata/bad/key.json: value.slots: "a b" is not a valid table key (a Canon word)`,
-		"retired": `testdata/bad/retired.json: value.slots.a.$retired: expected true`,
-		"array":   `testdata/bad/array.json: value.slots: expected an object`,
-		"row":     `testdata/bad/row.json: value.slots.b.n: expected an integer`,
-		"dup":     `testdata/bad/dup.json: value.slots.a: duplicate key`,
-	} {
-		_, err := p.LoadShelf("testdata/bad/" + file + ".json")
-		if err == nil || err.Error() != want {
-			t.Errorf("%s: %v, want %s", file, err, want)
-		}
-	}
+	bincases.Run(t, "testdata/cases.json", map[string]func(string) error{
+		"shelf": func(path string) error { _, err := p.LoadShelf(path); return err },
+	})
 }
 
 // DECISIONS 288: a ref into a table field reads as the field's id type.
 func TestTableFieldRef(t *testing.T) {
-	s, err := p.LoadShelf("testdata/good/shelf.json")
+	s, err := p.LoadShelf("testdata/good/shelf.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fav, ok := s.Slots().Find(s.FavID()); !ok || fav.N() != 1 {
+	if fav, ok := s.Slots().Find(s.FavID()); !ok || fav.N() != 2 {
 		t.Errorf("fav = %v, %v", fav, ok)
 	}
 	next, ok := s.NextID()
-	if got, found := s.Slots().Find(next); !ok || !found || got.N() != 2 {
+	if got, found := s.Slots().Find(next); !ok || !found || got.N() != 1 {
 		t.Errorf("next = %v, %v", got, found)
 	}
 }

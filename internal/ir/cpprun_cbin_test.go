@@ -116,7 +116,7 @@ type cbinRead struct {
 	label string
 }
 
-// cbinNoEntry is the refusal of f by a C++ reader that resolves refs into lists, each by its name with the wire keys it holds: `noEntry`, which C++ alone gives where binwire accepts the key (BINARY.md §6; CODEGEN.md §5.9), at the byte, the site and the key binwire.Verdict names for a reader holding those keys; "ok" when it refuses nothing.
+// cbinNoEntry is the refusal of f by a C++ reader that resolves refs into lists, each by its name with the wire keys it holds: `noEntry`, which the Go and C++ readers give where binwire accepts the key (DECISIONS 688; BINARY.md §6; CODEGEN.md §5.9), at the byte, the site and the key binwire.Verdict names for a reader holding those keys; "ok" when it refuses nothing.
 func cbinNoEntry(t *testing.T, f cbinRead, lists binwire.Held) string {
 	t.Helper()
 	r := cbinRefusal(t, f.p, f.v, f.file, lists)

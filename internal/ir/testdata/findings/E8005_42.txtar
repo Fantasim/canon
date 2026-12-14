@@ -1,25 +1,25 @@
-CODEGEN.md §3.4, §3.5, decision 182: with two imported go packages named name_ (q and r) and one named name, data mode's loader local escapes to name_, which collides; its E8005 names the first import named name_, q, as the first one, and q and r collide with each other.
+CODEGEN.md §3.4, §3.5, decision 182: with two imported go packages named label_ (q and r) and one named label, data mode's reader local label escapes to label_, which collides; its E8005 names the first import named label_, q, as the first one, and q and r collide with each other.
 -- p/p.canon --
 package p
 
 /// A role.
 enum Role { user, admin }
 
-emit go { out: "@features/p", package: "name", mode: baked }
+emit go { out: "@features/p", package: "label", mode: baked }
 -- q/q.canon --
 package q
 
 /// A rank.
 enum Rank { low, high }
 
-emit go { out: "@features/q", package: "name_", mode: baked }
+emit go { out: "@features/q", package: "label_", mode: baked }
 -- r/r.canon --
 package r
 
 /// A size.
 enum Size { small, large }
 
-emit go { out: "@features/r", package: "name_", mode: baked }
+emit go { out: "@features/r", package: "label_", mode: baked }
 -- a/a.canon --
 package a
 
@@ -49,9 +49,9 @@ emit bin { out: "out/" }
 [{ "a": 1, "role": "user", "rank": "low", "size": "small" }]
 -- findings.txt --
 error[E8005]  a/a.canon:5:1
-  go: name_ is generated for both example.com/features/q and example.com/features/r; give one of their emits a distinct package option
+  go: label_ is generated for both example.com/features/q and example.com/features/r; give one of their emits a distinct package option
 
 error[E8005]  a/a.canon:22:6
-  go: name_ is generated for both example.com/features/q and a; rename one of them with @go(name:)
+  go: label_ is generated for both example.com/features/q and a; rename one of them with @go(name:)
 
 2 errors, 0 warnings in 4 packages (…)

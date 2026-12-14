@@ -96,11 +96,6 @@ func (g *gen) classPkg(key any) string {
 	return g.p.Name
 }
 
-func (g *gen) resolveFunc(key any) string {
-	g.checkClass(key)
-	return g.names.ResolveFunc(key)
-}
-
 // checkClass refuses a class the plan does not name: a *ir.Case without its variant, or
 // anything that is no ir.Type.
 func (g *gen) checkClass(key any) {

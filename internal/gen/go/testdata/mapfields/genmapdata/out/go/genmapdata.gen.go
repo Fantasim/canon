@@ -4,20 +4,22 @@
 package genmapdata
 
 import (
-	"encoding/json"
 	"errors"
-	"fmt"
 	"iter"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"example.com/data/genmapdata/out/go/rt"
 )
 
-// BoardsSchema is the fingerprint of the schema of boards.json (types, wire names,
+// BoardsSchema is the fingerprint of the schema of boards.cbin (types, wire names,
 // units), not of its values. The loader refuses a file built from another schema.
 const BoardsSchema = "genmapdata.Board@0000000a"
+
+// BoardsAllocPerByte bounds what reading a file of boards.cbin allocates: at most its length times BoardsAllocPerByte bytes (BINARY.md §7).
+const BoardsAllocPerByte = 448
 
 // Element: An element.
 type Element struct{ position uint8 }
@@ -415,903 +417,673 @@ func MakeEntry_Board(record Board, id BoardID, retired bool) Board {
 }
 
 type Boards struct {
-	rows rt.KeyedList[BoardID, Board]
+	rows  []Board
+	order []uint32
 }
 
 // Len returns the number of entries.
-func (self *Boards) Len() int { return self.rows.Len() }
+func (self *Boards) Len() int { return len(self.rows) }
 
 // At returns entry i, in source order.
-func (self *Boards) At(i int) *Board { return self.rows.At(i) }
+func (self *Boards) At(i int) *Board { return &self.rows[i] }
 
 // All yields every entry in source order.
-func (self *Boards) All() iter.Seq[*Board] { return self.rows.All() }
+func (self *Boards) All() iter.Seq[*Board] {
+	return func(yield func(*Board) bool) {
+		for i := range self.rows {
+			if !yield(&self.rows[i]) {
+				return
+			}
+		}
+	}
+}
 
-// Find returns the entry whose id is key.
-func (self *Boards) Find(key string) (*Board, bool) { return self.rows.Find(BoardID(key)) }
+// Find returns the entry whose key is key: a binary search of the file's key order.
+func (self *Boards) Find(key string) (*Board, bool) {
+	i, found := slices.BinarySearchFunc(self.order, key, func(row uint32, key string) int { return rt.BinCompare(string(self.rows[row].id), key) })
+	if !found {
+		return nil, false
+	}
+	return &self.rows[self.order[i]], true
+}
 
-func LoadBoards(path string) (*Boards, error) {
-	out := &Boards{}
-	if err := loadBoards(path, out); err != nil {
+const binMinRowBoard = 20
+
+var binExpectBoards = rt.BinExpect{Schema: BoardsSchema, Kind: rt.BinTable, Key: rt.BinKeyString}
+
+// openBoards reads the binary data file boards.cbin, held in b and labelled label in its refusals: its head, then each chunk in ascending order (CODEGEN.md §5.9).
+func openBoards(label string, b []byte) (*Boards, error) {
+	f, err := rt.OpenBin(label, b, binExpectBoards)
+	if err != nil {
 		return nil, err
 	}
+	out := &Boards{}
+	n := f.Len()
+	rows := min(n, 256)
+	if int64(f.Body()) >= int64(n)*(4+20) {
+		rows = n
+	}
+	out.rows = make([]Board, rows)
+	for c := range f.Chunks() {
+		if err := f.Rows(c, func(r *rt.BinReader, i int) {
+			e1 := &out.rows[i%len(out.rows)]
+			binBoard(r, e1, out)
+			e1.id, e1.retired = BoardID(f.Key(i)), f.Retired(i)
+		}); err != nil {
+			return nil, err
+		}
+	}
+	out.order = f.Order()
 	return out, nil
 }
 
-// jsonObject reads the object at path: null or another kind fails the load.
-func jsonObject(name, path string, raw json.RawMessage) (map[string]json.RawMessage, error) {
-	if string(raw) == "null" {
-		return nil, fmt.Errorf("%s: %s: null", name, strings.TrimSuffix(path, "."))
+// OpenBoards reads boards.cbin from its bytes, which it keeps none of. Every refusal is an error naming boards.cbin, the byte and the rule (BINARY.md §6.5).
+func OpenBoards(b []byte) (*Boards, error) { return openBoards("boards.cbin", b) }
+
+// LoadBoards reads the binary data file at path, refusing one longer than 2^30 bytes before reading it; every refusal names path.
+func LoadBoards(path string) (*Boards, error) {
+	b, err := rt.ReadBinFile(path)
+	if err != nil {
+		return nil, err
 	}
-	var obj map[string]json.RawMessage
-	if json.Unmarshal(raw, &obj) != nil {
-		return nil, fmt.Errorf("%s: %s: expected an object", name, strings.TrimSuffix(path, "."))
-	}
-	return obj, nil
+	return openBoards(path, b)
 }
 
-// jsonKeys fails the load on a key of obj that is none of keys, sorted, but differs from one
-// only in ASCII letter case: the smallest such key in byte order.
-func jsonKeys(name, path string, obj map[string]json.RawMessage, keys ...string) error {
-	bad, want := "", ""
-	for k := range obj {
-		if _, ok := slices.BinarySearch(keys, k); ok {
-			continue
+func binSlot(r *rt.BinReader, out *Slot, ctx *Boards) {
+	r.Push()
+	v1 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+	r.Pop()
+	out.n = v1
+	r.Push()
+	at2 := r.Offset()
+	v3 := r.String()
+	j5, ok4 := r.File().Find(v3)
+	if !ok4 {
+		r.Refuse(at2, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Slot.home", v3)
+	}
+	r.Pop()
+	out.home_id = BoardID(v3)
+	var e6 *Board
+	if ok4 && j5 < len(ctx.rows) {
+		e6 = &ctx.rows[j5]
+	}
+	out.home = e6
+}
+
+func binBoard(r *rt.BinReader, out *Board, ctx *Boards) {
+	area := r.Area(1, nil)
+	r.Push()
+	v1 := r.Count(1)
+	k2 := make([]Element, 0, v1)
+	at3 := make([]int64, 0, v1)
+	for range v1 {
+		at4 := r.Offset()
+		r.Push()
+		v5 := r.Ordinal(2, rt.BinMember, "genmapdata.Element")
+		r.Pop()
+		if r.Failed() {
+			break
 		}
-		for _, key := range keys {
-			if rt.EqualFold(k, key) && (want == "" || k < bad) {
-				bad, want = k, key
+		k2 = append(k2, Element{uint8(v5)})
+		at3 = append(at3, at4)
+	}
+	_ = rt.FirstRepeat(r, k2, at3, func(a6, a7 Element) int { return rt.BinCompare(int64(int(a6.Position())), int64(int(a7.Position()))) })
+	v8 := make([]int64, 0, v1)
+	for range v1 {
+		r.Push()
+		v10 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+		r.Pop()
+		v8 = append(v8, v10)
+	}
+	r.Pop()
+	out.power = rt.MakeMap(k2, v8)
+	r.Push()
+	v11 := r.Count(1)
+	k12 := make([]string, 0, v11)
+	at13 := make([]int64, 0, v11)
+	for range v11 {
+		at14 := r.Offset()
+		r.Push()
+		v15 := r.String()
+		r.Pop()
+		if r.Failed() {
+			break
+		}
+		k12 = append(k12, v15)
+		at13 = append(at13, at14)
+	}
+	_ = rt.FirstRepeat(r, k12, at13, func(a16, a17 string) int { return rt.BinCompare(a16, a17) })
+	v18 := make([]string, 0, v11)
+	for range v11 {
+		r.Push()
+		v20 := r.String()
+		r.Pop()
+		v18 = append(v18, v20)
+	}
+	r.Pop()
+	out.names = rt.MakeMap(k12, v18)
+	r.Push()
+	v21 := r.Count(1)
+	k22 := make([]int64, 0, v21)
+	at23 := make([]int64, 0, v21)
+	for range v21 {
+		at24 := r.Offset()
+		r.Push()
+		v25 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+		r.Pop()
+		if r.Failed() {
+			break
+		}
+		k22 = append(k22, v25)
+		at23 = append(at23, at24)
+	}
+	_ = rt.FirstRepeat(r, k22, at23, func(a26, a27 int64) int { return rt.BinCompare(a26, a27) })
+	v28 := make([]string, 0, v21)
+	for range v21 {
+		r.Push()
+		v30 := r.String()
+		r.Pop()
+		v28 = append(v28, v30)
+	}
+	r.Pop()
+	out.levels = rt.MakeMap(k22, v28)
+	r.Push()
+	v31 := r.Count(1)
+	k32 := make([]string, 0, v31)
+	at33 := make([]int64, 0, v31)
+	for range v31 {
+		at34 := r.Offset()
+		r.Push()
+		v35 := r.String()
+		r.Pop()
+		if r.Failed() {
+			break
+		}
+		k32 = append(k32, v35)
+		at33 = append(at33, at34)
+	}
+	_ = rt.FirstRepeat(r, k32, at33, func(a36, a37 string) int { return rt.BinCompare(a36, a37) })
+	v38 := make([]rt.List[int64], 0, v31)
+	for range v31 {
+		r.Push()
+		v40 := r.Count(1)
+		v41 := make([]int64, 0, v40)
+		for range v40 {
+			r.Push()
+			v43 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+			r.Pop()
+			v41 = append(v41, v43)
+		}
+		r.Pop()
+		v38 = append(v38, rt.MakeList(v41))
+	}
+	r.Pop()
+	out.groups = rt.MakeMap(k32, v38)
+	r.Push()
+	v44 := r.Count(1)
+	k45 := make([]string, 0, v44)
+	at46 := make([]int64, 0, v44)
+	for range v44 {
+		at47 := r.Offset()
+		r.Push()
+		v48 := r.String()
+		r.Pop()
+		if r.Failed() {
+			break
+		}
+		k45 = append(k45, v48)
+		at46 = append(at46, at47)
+	}
+	_ = rt.FirstRepeat(r, k45, at46, func(a49, a50 string) int { return rt.BinCompare(a49, a50) })
+	v53 := make([]Slot, v44)
+	v51 := make([]*Slot, v44)
+	for j52 := range v44 {
+		r.Push()
+		binSlot(r, &v53[j52], ctx)
+		r.Pop()
+		v51[j52] = &v53[j52]
+	}
+	r.Pop()
+	out.slots = rt.MakeMap(k45, v51)
+	if area[0]&(1<<0) != 0 {
+		r.Push()
+		v54 := r.Count(1)
+		k55 := make([]string, 0, v54)
+		at56 := make([]int64, 0, v54)
+		for range v54 {
+			at57 := r.Offset()
+			r.Push()
+			v58 := r.String()
+			r.Pop()
+			if r.Failed() {
+				break
 			}
+			k55 = append(k55, v58)
+			at56 = append(at56, at57)
 		}
-	}
-	if want == "" {
-		return nil
-	}
-	return fmt.Errorf("%s: %s%s: differs from \"%s\" only in letter case", name, path, bad, want)
-}
-
-// jsonNeed is obj[key], which must be present and not null.
-func jsonNeed(name, path string, obj map[string]json.RawMessage, key string) (json.RawMessage, error) {
-	r, ok := obj[key]
-	if !ok {
-		return nil, rt.Missing(name, path, key)
-	}
-	if string(r) == "null" {
-		return nil, fmt.Errorf("%s: %s%s: null", name, path, key)
-	}
-	return r, nil
-}
-
-// jsonMay is obj[key], nil when it is absent or null.
-func jsonMay(obj map[string]json.RawMessage, key string) json.RawMessage {
-	if r := obj[key]; string(r) != "null" {
-		return r
-	}
-	return nil
-}
-
-// jsonCell is a lookup cell of obj: absent fails the load, null is none (nil).
-func jsonCell(name, path string, obj map[string]json.RawMessage, key string) (json.RawMessage, error) {
-	if _, ok := obj[key]; !ok {
-		return nil, rt.Missing(name, path, key)
-	}
-	return jsonMay(obj, key), nil
-}
-
-// jsonRead reads raw into dst, a string, bool, float or array: null, or a value of another
-// kind, fails the load at path+key, naming what was expected. A Float result of exactly zero is
-// stored as +0 (WIRE.md §5.1: "-0"/"-0.0" read as 0); Float32 follows it too (A1 log).
-func jsonRead(name, path, key string, raw json.RawMessage, dst any) error {
-	if string(raw) == "null" {
-		return fmt.Errorf("%s: %s%s: null", name, path, key)
-	}
-	if json.Unmarshal(raw, dst) == nil {
-		if v, ok := dst.(*float64); ok && *v == 0 {
-			*v = 0
-		} else if v, ok := dst.(*float32); ok && *v == 0 {
-			*v = 0
+		_ = rt.FirstRepeat(r, k55, at56, func(a59, a60 string) int { return rt.BinCompare(a59, a60) })
+		v61 := make([]int64, 0, v54)
+		for range v54 {
+			r.Push()
+			v63 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+			r.Pop()
+			v61 = append(v61, v63)
 		}
-		return nil
-	}
-	want := "expected a string"
-	switch dst.(type) {
-	case *bool:
-		want = "expected true or false"
-	case *float64:
-		want = "expected a number"
-	case *float32:
-		want = "expected a number that fits Float32"
-	case *[]json.RawMessage:
-		want = "expected an array"
-	}
-	return fmt.Errorf("%s: %s%s: %s", name, path, key, want)
-}
-
-// jsonInt reads an integer token from lo to hi: null, or anything else, fails the load at
-// path+key.
-func jsonInt(name, path, key string, raw json.RawMessage, lo, hi int64) (int64, error) {
-	if string(raw) == "null" {
-		return 0, fmt.Errorf("%s: %s%s: null", name, path, key)
-	}
-	var n int64
-	if json.Unmarshal(raw, &n) == nil && n >= lo && n <= hi {
-		return n, nil
-	}
-	if lo == -1<<63 && hi == 1<<63-1 {
-		return 0, fmt.Errorf("%s: %s%s: expected an integer", name, path, key)
-	}
-	return 0, fmt.Errorf("%s: %s%s: expected an integer from %d to %d", name, path, key, lo, hi)
-}
-
-// jsonSlot reads pairs slot k, v of obj: nil, nil for an empty slot, which sets *empty; an
-// incomplete, null or late slot fails the load at its first key present.
-func jsonSlot(name, path string, obj map[string]json.RawMessage, k, v string, empty *bool) (json.RawMessage, json.RawMessage, error) {
-	kr, hasK := obj[k]
-	vr, hasV := obj[v]
-	first := k
-	if !hasK {
-		first = v
-	}
-	switch {
-	case !hasK && !hasV:
-		*empty = true
-		return nil, nil, nil
-	case hasK != hasV:
-		return nil, nil, fmt.Errorf("%s: %s%s: incomplete pairs slot", name, path, first)
-	case string(kr) == "null" || string(vr) == "null":
-		return nil, nil, fmt.Errorf("%s: %s%s: null in a pairs slot", name, path, first)
-	case *empty:
-		return nil, nil, fmt.Errorf("%s: %s%s: pairs slot after an empty one", name, path, first)
-	}
-	return kr, vr, nil
-}
-
-// jsonSame reports raw JSON-equal to the none marker: a string after decoding, an integer
-// only to an integer token, another number by value, [] and {} when empty.
-func jsonSame(raw json.RawMessage, marker string) bool {
-	switch marker[0] {
-	case '"':
-		var a, m string
-		return json.Unmarshal(raw, &a) == nil && json.Unmarshal([]byte(marker), &m) == nil && a == m
-	case '[':
-		var a []json.RawMessage
-		return json.Unmarshal(raw, &a) == nil && a != nil && len(a) == 0
-	case '{':
-		var a map[string]json.RawMessage
-		return json.Unmarshal(raw, &a) == nil && a != nil && len(a) == 0
-	case 't', 'f':
-		return string(raw) == marker
-	}
-	var a, m int64
-	if json.Unmarshal([]byte(marker), &m) == nil {
-		return json.Unmarshal(raw, &a) == nil && a == m
-	}
-	var af, mf float64
-	return json.Unmarshal(raw, &af) == nil && json.Unmarshal([]byte(marker), &mf) == nil && af == mf
-}
-
-// jsonKeyPath is the path of the member key of the object at path (which ends in a dot), an empty
-// key included: `<parent>.<key>`, so the member under "" is `<parent>.` (CODEGEN.md §5.13).
-func jsonKeyPath(path, key string) string {
-	return path + key
-}
-
-// jsonMap reads the map at path: an object whose members, in file order (the file reader has
-// refused a repeated key), are returned as their keys, each key as the JSON value its type
-// reads (a string, or with the flag a canonical decimal integer `0|-?[1-9][0-9]*`, WIRE.md §5.8,
-// which a range check then reads, nil for a key that is none: its entry fails when it is read, in
-// document order, CODEGEN.md §5.13), and values.
-func jsonMap(name, path string, raw json.RawMessage, hasK bool) ([]string, []json.RawMessage, []json.RawMessage, error) {
-	if _, err := jsonObject(name, path, raw); err != nil {
-		return nil, nil, nil, err
-	}
-	obj := json.NewDecoder(strings.NewReader(string(raw)))
-	if _, err := obj.Token(); err != nil {
-		return nil, nil, nil, fmt.Errorf("%s: %s: expected an object", name, strings.TrimSuffix(path, "."))
-	}
-	var keys []string
-	var values, rows []json.RawMessage
-	for obj.More() {
-		k, err := obj.Token()
-		if err != nil {
-			return nil, nil, nil, fmt.Errorf("%s: %s: expected an object", name, strings.TrimSuffix(path, "."))
-		}
-		key, _ := k.(string)
-		v := strings.TrimPrefix(key, "-")
-		ok := v != "" && (key == "0" || v[0] != '0')
-		for _, c := range v {
-			ok = ok && c >= '0' && c <= '9'
-		}
-		var kr json.RawMessage
-		switch {
-		case !hasK:
-			kr, _ = json.Marshal(key)
-		case ok:
-			kr = json.RawMessage(key)
-		}
-		var r json.RawMessage
-		if err := obj.Decode(&r); err != nil {
-			return nil, nil, nil, fmt.Errorf("%s: %s: expected a value", name, jsonKeyPath(path, key))
-		}
-		keys, values, rows = append(keys, key), append(values, kr), append(rows, r)
-	}
-	return keys, values, rows, nil
-}
-
-// jsonRowID reads a table row's $id, and its $retired, which must be true when present.
-func jsonRowID(name, path string, raw json.RawMessage) (string, bool, error) {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return "", false, err
-	}
-	r, err := jsonNeed(name, path, obj, "$id")
-	if err != nil {
-		return "", false, err
-	}
-	var id string
-	if err := jsonRead(name, path, "$id", r, &id); err != nil {
-		return "", false, err
-	}
-	r, ok := obj["$retired"]
-	if ok && string(r) != "true" {
-		return "", false, fmt.Errorf("%s: %s$retired: expected true", name, path)
-	}
-	return id, ok, nil
-}
-
-func decodeSlot(name, path string, raw json.RawMessage, out *Slot) error {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, path, obj, "home", "n"); err != nil {
-		return err
-	}
-	r1, err := jsonNeed(name, path, obj, "n")
-	if err != nil {
-		return err
-	}
-	n2, err := jsonInt(name, path, "n", r1, -9223372036854775808, 9223372036854775807)
-	if err != nil {
-		return err
-	}
-	out.n = n2
-	r3, err := jsonNeed(name, path, obj, "home")
-	if err != nil {
-		return err
-	}
-	var v4 BoardID
-	if err := jsonRead(name, path, "home", r3, &v4); err != nil {
-		return err
-	}
-	out.home_id = v4
-	return nil
-}
-
-func decodeBoard(name, path string, raw json.RawMessage, out *Board) error {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, path, obj, "$byBoardTotals", "$id", "$perTone", "$retired", "$totals", "byBoard", "byLit", "byNode", "deep", "elemSlots", "extra", "groups", "levels", "moods", "names", "power", "rankSlots", "ranks", "slots", "small", "tones"); err != nil {
-		return err
-	}
-	r1, err := jsonNeed(name, path, obj, "power")
-	if err != nil {
-		return err
-	}
-	k2, r3, v4, err := jsonMap(name, path+"power.", r1, false)
-	if err != nil {
-		return err
-	}
-	k5 := make([]Element, len(k2))
-	v6 := make([]int64, len(k2))
-	for j7 := range k2 {
-		kp8 := jsonKeyPath(path+"power.", k2[j7])
-		var v9 string
-		if err := jsonRead(name, kp8, "", r3[j7], &v9); err != nil {
-			return err
-		}
-		v10, ok11 := ParseElement(v9)
-		if !ok11 {
-			return fmt.Errorf("%s: %s: unknown value %s", name, kp8, v9)
-		}
-		n12, err := jsonInt(name, kp8, "", v4[j7], -9223372036854775808, 9223372036854775807)
-		if err != nil {
-			return err
-		}
-		k5[j7], v6[j7] = v10, n12
-	}
-	out.power = rt.MakeMap(k5, v6)
-	r13, err := jsonNeed(name, path, obj, "names")
-	if err != nil {
-		return err
-	}
-	k14, r15, v16, err := jsonMap(name, path+"names.", r13, false)
-	if err != nil {
-		return err
-	}
-	k17 := make([]string, len(k14))
-	v18 := make([]string, len(k14))
-	for j19 := range k14 {
-		kp20 := jsonKeyPath(path+"names.", k14[j19])
-		var v21 string
-		if err := jsonRead(name, kp20, "", r15[j19], &v21); err != nil {
-			return err
-		}
-		var v22 string
-		if err := jsonRead(name, kp20, "", v16[j19], &v22); err != nil {
-			return err
-		}
-		k17[j19], v18[j19] = v21, v22
-	}
-	out.names = rt.MakeMap(k17, v18)
-	r23, err := jsonNeed(name, path, obj, "levels")
-	if err != nil {
-		return err
-	}
-	k24, r25, v26, err := jsonMap(name, path+"levels.", r23, true)
-	if err != nil {
-		return err
-	}
-	k27 := make([]int64, len(k24))
-	v28 := make([]string, len(k24))
-	for j29 := range k24 {
-		kp30 := jsonKeyPath(path+"levels.", k24[j29])
-		if r25[j29] == nil {
-			return fmt.Errorf("%s: %s: expected a canonical decimal integer key", name, kp30)
-		}
-		n31, err := jsonInt(name, kp30, "", r25[j29], -9223372036854775808, 9223372036854775807)
-		if err != nil {
-			return err
-		}
-		var v32 string
-		if err := jsonRead(name, kp30, "", v26[j29], &v32); err != nil {
-			return err
-		}
-		k27[j29], v28[j29] = n31, v32
-	}
-	out.levels = rt.MakeMap(k27, v28)
-	r33, err := jsonNeed(name, path, obj, "groups")
-	if err != nil {
-		return err
-	}
-	k34, r35, v36, err := jsonMap(name, path+"groups.", r33, false)
-	if err != nil {
-		return err
-	}
-	k37 := make([]string, len(k34))
-	v38 := make([]rt.List[int64], len(k34))
-	for j39 := range k34 {
-		kp40 := jsonKeyPath(path+"groups.", k34[j39])
-		var v41 string
-		if err := jsonRead(name, kp40, "", r35[j39], &v41); err != nil {
-			return err
-		}
-		var v42 []json.RawMessage
-		if err := jsonRead(name, kp40, "", v36[j39], &v42); err != nil {
-			return err
-		}
-		v43 := make([]int64, len(v42))
-		for j44, x45 := range v42 {
-			n46, err := jsonInt(name, kp40, fmt.Sprintf("[%d]", j44), x45, -9223372036854775808, 9223372036854775807)
-			if err != nil {
-				return err
-			}
-			v43[j44] = n46
-		}
-		k37[j39], v38[j39] = v41, rt.MakeList(v43)
-	}
-	out.groups = rt.MakeMap(k37, v38)
-	r47, err := jsonNeed(name, path, obj, "slots")
-	if err != nil {
-		return err
-	}
-	k48, r49, v50, err := jsonMap(name, path+"slots.", r47, false)
-	if err != nil {
-		return err
-	}
-	k51 := make([]string, len(k48))
-	v52 := make([]*Slot, len(k48))
-	for j53 := range k48 {
-		kp54 := jsonKeyPath(path+"slots.", k48[j53])
-		var v55 string
-		if err := jsonRead(name, kp54, "", r49[j53], &v55); err != nil {
-			return err
-		}
-		v56 := &Slot{}
-		if err := decodeSlot(name, kp54+".", v50[j53], v56); err != nil {
-			return err
-		}
-		k51[j53], v52[j53] = v55, v56
-	}
-	out.slots = rt.MakeMap(k51, v52)
-	if r57 := jsonMay(obj, "extra"); r57 != nil {
-		k58, r59, v60, err := jsonMap(name, path+"extra.", r57, false)
-		if err != nil {
-			return err
-		}
-		k61 := make([]string, len(k58))
-		v62 := make([]int64, len(k58))
-		for j63 := range k58 {
-			kp64 := jsonKeyPath(path+"extra.", k58[j63])
-			var v65 string
-			if err := jsonRead(name, kp64, "", r59[j63], &v65); err != nil {
-				return err
-			}
-			n66, err := jsonInt(name, kp64, "", v60[j63], -9223372036854775808, 9223372036854775807)
-			if err != nil {
-				return err
-			}
-			k61[j63], v62[j63] = v65, n66
-		}
-		out.extra = rt.MakeMap(k61, v62)
+		r.Pop()
+		out.extra = rt.MakeMap(k55, v61)
 		out.present_bits[0] |= 1 << 0
 	}
-	r67, err := jsonNeed(name, path, obj, "ranks")
-	if err != nil {
-		return err
-	}
-	k68, r69, v70, err := jsonMap(name, path+"ranks.", r67, true)
-	if err != nil {
-		return err
-	}
-	k71 := make([]Rank, len(k68))
-	v72 := make([]int64, len(k68))
-	for j73 := range k68 {
-		kp74 := jsonKeyPath(path+"ranks.", k68[j73])
-		if r69[j73] == nil {
-			return fmt.Errorf("%s: %s: expected a canonical decimal integer key", name, kp74)
+	r.Push()
+	v64 := r.Count(1)
+	k65 := make([]Rank, 0, v64)
+	at66 := make([]int64, 0, v64)
+	for range v64 {
+		at67 := r.Offset()
+		r.Push()
+		v68 := r.Ordinal(2, rt.BinMember, "genmapdata.Rank")
+		r.Pop()
+		if r.Failed() {
+			break
 		}
-		n75, err := jsonInt(name, kp74, "", r69[j73], 0, 255)
-		if err != nil {
-			return err
-		}
-		v76, ok77 := RankFromCode(uint8(n75))
-		if !ok77 {
-			return fmt.Errorf("%s: %s: unknown value %d", name, kp74, n75)
-		}
-		n78, err := jsonInt(name, kp74, "", v70[j73], -9223372036854775808, 9223372036854775807)
-		if err != nil {
-			return err
-		}
-		k71[j73], v72[j73] = v76, n78
+		k65 = append(k65, enumMembers_Rank[v68])
+		at66 = append(at66, at67)
 	}
-	out.ranks = rt.MakeMap(k71, v72)
-	r79, err := jsonNeed(name, path, obj, "tones")
-	if err != nil {
-		return err
+	_ = rt.FirstRepeat(r, k65, at66, func(a69, a70 Rank) int {
+		return rt.BinCompare(int64(enumRank_Rank().Of(a69)), int64(enumRank_Rank().Of(a70)))
+	})
+	v71 := make([]int64, 0, v64)
+	for range v64 {
+		r.Push()
+		v73 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+		r.Pop()
+		v71 = append(v71, v73)
 	}
-	k80, r81, v82, err := jsonMap(name, path+"tones.", r79, false)
-	if err != nil {
-		return err
-	}
-	k83 := make([]string, len(k80))
-	v84 := make([]int64, len(k80))
-	for j85 := range k80 {
-		kp86 := jsonKeyPath(path+"tones.", k80[j85])
-		var v87 string
-		if err := jsonRead(name, kp86, "", r81[j85], &v87); err != nil {
-			return err
-		}
-		if v87 != "all" && v87 != "plain" && v87 != "series-1" {
-			return fmt.Errorf("%s: %s: unknown value %s", name, kp86, v87)
-		}
-		n88, err := jsonInt(name, kp86, "", v82[j85], -9223372036854775808, 9223372036854775807)
-		if err != nil {
-			return err
-		}
-		k83[j85], v84[j85] = v87, n88
-	}
-	out.tones = rt.MakeMap(k83, v84)
-	r89, err := jsonNeed(name, path, obj, "byLit")
-	if err != nil {
-		return err
-	}
-	k90, r91, v92, err := jsonMap(name, path+"byLit.", r89, false)
-	if err != nil {
-		return err
-	}
-	k93 := make([]string, len(k90))
-	v94 := make([]*Slot, len(k90))
-	for j95 := range k90 {
-		kp96 := jsonKeyPath(path+"byLit.", k90[j95])
-		var v97 string
-		if err := jsonRead(name, kp96, "", r91[j95], &v97); err != nil {
-			return err
-		}
-		if v97 != "all" && v97 != "plain" && v97 != "series-1" {
-			return fmt.Errorf("%s: %s: unknown value %s", name, kp96, v97)
-		}
-		v98 := &Slot{}
-		if err := decodeSlot(name, kp96+".", v92[j95], v98); err != nil {
-			return err
-		}
-		k93[j95], v94[j95] = v97, v98
-	}
-	out.byLit = rt.MakeMap(k93, v94)
-	r99, err := jsonNeed(name, path, obj, "moods")
-	if err != nil {
-		return err
-	}
-	k100, r101, v102, err := jsonMap(name, path+"moods.", r99, false)
-	if err != nil {
-		return err
-	}
-	k103 := make([]string, len(k100))
-	v104 := make([]string, len(k100))
-	for j105 := range k100 {
-		kp106 := jsonKeyPath(path+"moods.", k100[j105])
-		var v107 string
-		if err := jsonRead(name, kp106, "", r101[j105], &v107); err != nil {
-			return err
-		}
-		var v108 string
-		if err := jsonRead(name, kp106, "", v102[j105], &v108); err != nil {
-			return err
-		}
-		if v108 != "all" && v108 != "plain" && v108 != "series-1" {
-			return fmt.Errorf("%s: %s: unknown value %s", name, kp106, v108)
-		}
-		k103[j105], v104[j105] = v107, v108
-	}
-	out.moods = rt.MakeMap(k103, v104)
-	r109, err := jsonNeed(name, path, obj, "small")
-	if err != nil {
-		return err
-	}
-	k110, r111, v112, err := jsonMap(name, path+"small.", r109, true)
-	if err != nil {
-		return err
-	}
-	k113 := make([]int8, len(k110))
-	v114 := make([]string, len(k110))
-	for j115 := range k110 {
-		kp116 := jsonKeyPath(path+"small.", k110[j115])
-		if r111[j115] == nil {
-			return fmt.Errorf("%s: %s: expected a canonical decimal integer key", name, kp116)
-		}
-		n117, err := jsonInt(name, kp116, "", r111[j115], -128, 127)
-		if err != nil {
-			return err
-		}
-		var v118 string
-		if err := jsonRead(name, kp116, "", v112[j115], &v118); err != nil {
-			return err
-		}
-		k113[j115], v114[j115] = int8(n117), v118
-	}
-	out.small = rt.MakeMap(k113, v114)
-	r119, err := jsonNeed(name, path, obj, "byBoard")
-	if err != nil {
-		return err
-	}
-	k120, r121, v122, err := jsonMap(name, path+"byBoard.", r119, false)
-	if err != nil {
-		return err
-	}
-	k123 := make([]BoardID, len(k120))
-	v124 := make([]int64, len(k120))
-	for j125 := range k120 {
-		kp126 := jsonKeyPath(path+"byBoard.", k120[j125])
-		var v127 BoardID
-		if err := jsonRead(name, kp126, "", r121[j125], &v127); err != nil {
-			return err
-		}
-		n128, err := jsonInt(name, kp126, "", v122[j125], -9223372036854775808, 9223372036854775807)
-		if err != nil {
-			return err
-		}
-		k123[j125], v124[j125] = v127, n128
-	}
-	out.byBoard = rt.MakeMap(k123, v124)
-	r129, err := jsonNeed(name, path, obj, "byNode")
-	if err != nil {
-		return err
-	}
-	k130, r131, v132, err := jsonMap(name, path+"byNode.", r129, true)
-	if err != nil {
-		return err
-	}
-	k133 := make([]int64, len(k130))
-	v134 := make([]string, len(k130))
-	for j135 := range k130 {
-		kp136 := jsonKeyPath(path+"byNode.", k130[j135])
-		if r131[j135] == nil {
-			return fmt.Errorf("%s: %s: expected a canonical decimal integer key", name, kp136)
-		}
-		n137, err := jsonInt(name, kp136, "", r131[j135], -9223372036854775808, 9223372036854775807)
-		if err != nil {
-			return err
-		}
-		var v138 string
-		if err := jsonRead(name, kp136, "", v132[j135], &v138); err != nil {
-			return err
-		}
-		k133[j135], v134[j135] = n137, v138
-	}
-	out.byNode = rt.MakeMap(k133, v134)
-	r139, err := jsonNeed(name, path, obj, "deep")
-	if err != nil {
-		return err
-	}
-	k140, r141, v142, err := jsonMap(name, path+"deep.", r139, false)
-	if err != nil {
-		return err
-	}
-	k143 := make([]string, len(k140))
-	v144 := make([]rt.Map[int64, string], len(k140))
-	for j145 := range k140 {
-		kp146 := jsonKeyPath(path+"deep.", k140[j145])
-		var v147 string
-		if err := jsonRead(name, kp146, "", r141[j145], &v147); err != nil {
-			return err
-		}
-		k148, r149, v150, err := jsonMap(name, kp146+".", v142[j145], true)
-		if err != nil {
-			return err
-		}
-		k151 := make([]int64, len(k148))
-		v152 := make([]string, len(k148))
-		for j153 := range k148 {
-			kp154 := jsonKeyPath(kp146+".", k148[j153])
-			if r149[j153] == nil {
-				return fmt.Errorf("%s: %s: expected a canonical decimal integer key", name, kp154)
+	r.Pop()
+	out.ranks = rt.MakeMap(k65, v71)
+	r.Push()
+	v74 := r.Count(1)
+	k75 := make([]string, 0, v74)
+	at76 := make([]int64, 0, v74)
+	for range v74 {
+		at77 := r.Offset()
+		r.Push()
+		at78 := r.Offset()
+		v79 := r.Ordinal(2, rt.BinSelector, "genmapdata.Tone | \"all\"")
+		var v80 string
+		if v79 == 0 {
+			v81 := r.Ordinal(2, rt.BinMember, "genmapdata.Tone")
+			v80 = Tone{uint8(v81)}.Wire()
+			if v80 == "all" {
+				r.Literal(at78, "genmapdata.Tone | \"all\"")
 			}
-			n155, err := jsonInt(name, kp154, "", r149[j153], -9223372036854775808, 9223372036854775807)
-			if err != nil {
-				return err
+		} else {
+			v80 = [...]string{"all"}[v79-1]
+		}
+		r.Pop()
+		if r.Failed() {
+			break
+		}
+		k75 = append(k75, v80)
+		at76 = append(at76, at77)
+	}
+	_ = rt.FirstRepeat(r, k75, at76, func(a82, a83 string) int { return rt.BinCompare(a82, a83) })
+	v84 := make([]int64, 0, v74)
+	for range v74 {
+		r.Push()
+		v86 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+		r.Pop()
+		v84 = append(v84, v86)
+	}
+	r.Pop()
+	out.tones = rt.MakeMap(k75, v84)
+	r.Push()
+	v87 := r.Count(1)
+	k88 := make([]string, 0, v87)
+	at89 := make([]int64, 0, v87)
+	for range v87 {
+		at90 := r.Offset()
+		r.Push()
+		at91 := r.Offset()
+		v92 := r.Ordinal(2, rt.BinSelector, "genmapdata.Tone | \"all\"")
+		var v93 string
+		if v92 == 0 {
+			v94 := r.Ordinal(2, rt.BinMember, "genmapdata.Tone")
+			v93 = Tone{uint8(v94)}.Wire()
+			if v93 == "all" {
+				r.Literal(at91, "genmapdata.Tone | \"all\"")
 			}
-			var v156 string
-			if err := jsonRead(name, kp154, "", v150[j153], &v156); err != nil {
-				return err
+		} else {
+			v93 = [...]string{"all"}[v92-1]
+		}
+		r.Pop()
+		if r.Failed() {
+			break
+		}
+		k88 = append(k88, v93)
+		at89 = append(at89, at90)
+	}
+	_ = rt.FirstRepeat(r, k88, at89, func(a95, a96 string) int { return rt.BinCompare(a95, a96) })
+	v99 := make([]Slot, v87)
+	v97 := make([]*Slot, v87)
+	for j98 := range v87 {
+		r.Push()
+		binSlot(r, &v99[j98], ctx)
+		r.Pop()
+		v97[j98] = &v99[j98]
+	}
+	r.Pop()
+	out.byLit = rt.MakeMap(k88, v97)
+	r.Push()
+	v100 := r.Count(1)
+	k101 := make([]string, 0, v100)
+	at102 := make([]int64, 0, v100)
+	for range v100 {
+		at103 := r.Offset()
+		r.Push()
+		v104 := r.String()
+		r.Pop()
+		if r.Failed() {
+			break
+		}
+		k101 = append(k101, v104)
+		at102 = append(at102, at103)
+	}
+	_ = rt.FirstRepeat(r, k101, at102, func(a105, a106 string) int { return rt.BinCompare(a105, a106) })
+	v107 := make([]string, 0, v100)
+	for range v100 {
+		r.Push()
+		at109 := r.Offset()
+		v110 := r.Ordinal(2, rt.BinSelector, "genmapdata.Tone | \"all\"")
+		var v111 string
+		if v110 == 0 {
+			v112 := r.Ordinal(2, rt.BinMember, "genmapdata.Tone")
+			v111 = Tone{uint8(v112)}.Wire()
+			if v111 == "all" {
+				r.Literal(at109, "genmapdata.Tone | \"all\"")
 			}
-			k151[j153], v152[j153] = n155, v156
+		} else {
+			v111 = [...]string{"all"}[v110-1]
 		}
-		k143[j145], v144[j145] = v147, rt.MakeMap(k151, v152)
+		r.Pop()
+		v107 = append(v107, v111)
 	}
-	out.deep = rt.MakeMap(k143, v144)
-	r157, err := jsonNeed(name, path, obj, "rankSlots")
-	if err != nil {
-		return err
-	}
-	k158, r159, v160, err := jsonMap(name, path+"rankSlots.", r157, true)
-	if err != nil {
-		return err
-	}
-	k161 := make([]Rank, len(k158))
-	v162 := make([]*Slot, len(k158))
-	for j163 := range k158 {
-		kp164 := jsonKeyPath(path+"rankSlots.", k158[j163])
-		if r159[j163] == nil {
-			return fmt.Errorf("%s: %s: expected a canonical decimal integer key", name, kp164)
+	r.Pop()
+	out.moods = rt.MakeMap(k101, v107)
+	r.Push()
+	v113 := r.Count(1)
+	k114 := make([]int8, 0, v113)
+	at115 := make([]int64, 0, v113)
+	for range v113 {
+		at116 := r.Offset()
+		r.Push()
+		v117 := r.Int(-128, 127, "Int8")
+		r.Pop()
+		if r.Failed() {
+			break
 		}
-		n165, err := jsonInt(name, kp164, "", r159[j163], 0, 255)
-		if err != nil {
-			return err
+		k114 = append(k114, int8(v117))
+		at115 = append(at115, at116)
+	}
+	_ = rt.FirstRepeat(r, k114, at115, func(a118, a119 int8) int { return rt.BinCompare(a118, a119) })
+	v120 := make([]string, 0, v113)
+	for range v113 {
+		r.Push()
+		v122 := r.String()
+		r.Pop()
+		v120 = append(v120, v122)
+	}
+	r.Pop()
+	out.small = rt.MakeMap(k114, v120)
+	r.Push()
+	v123 := r.Count(1)
+	k124 := make([]BoardID, 0, v123)
+	at125 := make([]int64, 0, v123)
+	for range v123 {
+		at126 := r.Offset()
+		r.Push()
+		at127 := r.Offset()
+		v128 := r.String()
+		_, ok129 := r.File().Find(v128)
+		if !ok129 {
+			r.Refuse(at127, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Board.byBoard{key}", v128)
 		}
-		v166, ok167 := RankFromCode(uint8(n165))
-		if !ok167 {
-			return fmt.Errorf("%s: %s: unknown value %d", name, kp164, n165)
+		r.Pop()
+		if r.Failed() {
+			break
 		}
-		v168 := &Slot{}
-		if err := decodeSlot(name, kp164+".", v160[j163], v168); err != nil {
-			return err
+		k124 = append(k124, BoardID(v128))
+		at125 = append(at125, at126)
+	}
+	_ = rt.FirstRepeat(r, k124, at125, func(a130, a131 BoardID) int { return rt.BinCompare(a130, a131) })
+	v132 := make([]int64, 0, v123)
+	for range v123 {
+		r.Push()
+		v134 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+		r.Pop()
+		v132 = append(v132, v134)
+	}
+	r.Pop()
+	out.byBoard = rt.MakeMap(k124, v132)
+	r.Push()
+	v135 := r.Count(1)
+	k136 := make([]int64, 0, v135)
+	at137 := make([]int64, 0, v135)
+	for range v135 {
+		at138 := r.Offset()
+		r.Push()
+		v139 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+		r.Pop()
+		if r.Failed() {
+			break
 		}
-		k161[j163], v162[j163] = v166, v168
+		k136 = append(k136, v139)
+		at137 = append(at137, at138)
 	}
-	out.rankSlots = rt.MakeMap(k161, v162)
-	r169, err := jsonNeed(name, path, obj, "elemSlots")
-	if err != nil {
-		return err
+	_ = rt.FirstRepeat(r, k136, at137, func(a140, a141 int64) int { return rt.BinCompare(a140, a141) })
+	v142 := make([]string, 0, v135)
+	for range v135 {
+		r.Push()
+		v144 := r.String()
+		r.Pop()
+		v142 = append(v142, v144)
 	}
-	k170, r171, v172, err := jsonMap(name, path+"elemSlots.", r169, false)
-	if err != nil {
-		return err
-	}
-	k173 := make([]Element, len(k170))
-	v174 := make([]*Slot, len(k170))
-	for j175 := range k170 {
-		kp176 := jsonKeyPath(path+"elemSlots.", k170[j175])
-		var v177 string
-		if err := jsonRead(name, kp176, "", r171[j175], &v177); err != nil {
-			return err
+	r.Pop()
+	out.byNode = rt.MakeMap(k136, v142)
+	r.Push()
+	v145 := r.Count(1)
+	k146 := make([]string, 0, v145)
+	at147 := make([]int64, 0, v145)
+	for range v145 {
+		at148 := r.Offset()
+		r.Push()
+		v149 := r.String()
+		r.Pop()
+		if r.Failed() {
+			break
 		}
-		v178, ok179 := ParseElement(v177)
-		if !ok179 {
-			return fmt.Errorf("%s: %s: unknown value %s", name, kp176, v177)
-		}
-		v180 := &Slot{}
-		if err := decodeSlot(name, kp176+".", v172[j175], v180); err != nil {
-			return err
-		}
-		k173[j175], v174[j175] = v178, v180
+		k146 = append(k146, v149)
+		at147 = append(at147, at148)
 	}
-	out.elemSlots = rt.MakeMap(k173, v174)
-	r181, err := jsonNeed(name, path, obj, "$totals")
-	if err != nil {
-		return err
-	}
-	k182, r183, v184, err := jsonMap(name, path+"$totals.", r181, false)
-	if err != nil {
-		return err
-	}
-	k185 := make([]string, len(k182))
-	v186 := make([]int64, len(k182))
-	for j187 := range k182 {
-		kp188 := jsonKeyPath(path+"$totals.", k182[j187])
-		var v189 string
-		if err := jsonRead(name, kp188, "", r183[j187], &v189); err != nil {
-			return err
-		}
-		n190, err := jsonInt(name, kp188, "", v184[j187], -9223372036854775808, 9223372036854775807)
-		if err != nil {
-			return err
-		}
-		k185[j187], v186[j187] = v189, n190
-	}
-	out.totals = rt.MakeMap(k185, v186)
-	r191, err := jsonNeed(name, path, obj, "$byBoardTotals")
-	if err != nil {
-		return err
-	}
-	k192, r193, v194, err := jsonMap(name, path+"$byBoardTotals.", r191, false)
-	if err != nil {
-		return err
-	}
-	k195 := make([]BoardID, len(k192))
-	v196 := make([]int64, len(k192))
-	for j197 := range k192 {
-		kp198 := jsonKeyPath(path+"$byBoardTotals.", k192[j197])
-		var v199 BoardID
-		if err := jsonRead(name, kp198, "", r193[j197], &v199); err != nil {
-			return err
-		}
-		n200, err := jsonInt(name, kp198, "", v194[j197], -9223372036854775808, 9223372036854775807)
-		if err != nil {
-			return err
-		}
-		k195[j197], v196[j197] = v199, n200
-	}
-	out.byBoardTotals = rt.MakeMap(k195, v196)
-	r201, err := jsonNeed(name, path, obj, "$perTone")
-	if err != nil {
-		return err
-	}
-	p203 := path + "$perTone."
-	o202, err := jsonObject(name, p203, r201)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, p203, o202, "plain", "series-1"); err != nil {
-		return err
-	}
-	for j204, k205 := range [...]string{"plain", "series-1"} {
-		r206, err := jsonNeed(name, p203, o202, k205)
-		if err != nil {
-			return err
-		}
-		k207, r208, v209, err := jsonMap(name, fmt.Sprintf("%s%s.", p203, k205), r206, false)
-		if err != nil {
-			return err
-		}
-		k210 := make([]BoardID, len(k207))
-		v211 := make([]int64, len(k207))
-		for j212 := range k207 {
-			kp213 := jsonKeyPath(fmt.Sprintf("%s%s.", p203, k205), k207[j212])
-			var v214 BoardID
-			if err := jsonRead(name, kp213, "", r208[j212], &v214); err != nil {
-				return err
+	_ = rt.FirstRepeat(r, k146, at147, func(a150, a151 string) int { return rt.BinCompare(a150, a151) })
+	v152 := make([]rt.Map[int64, string], 0, v145)
+	for range v145 {
+		r.Push()
+		v154 := r.Count(1)
+		k155 := make([]int64, 0, v154)
+		at156 := make([]int64, 0, v154)
+		for range v154 {
+			at157 := r.Offset()
+			r.Push()
+			v158 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+			r.Pop()
+			if r.Failed() {
+				break
 			}
-			n215, err := jsonInt(name, kp213, "", v209[j212], -9223372036854775808, 9223372036854775807)
-			if err != nil {
-				return err
-			}
-			k210[j212], v211[j212] = v214, n215
+			k155 = append(k155, v158)
+			at156 = append(at156, at157)
 		}
-		out.perTone[j204] = rt.MakeMap(k210, v211)
+		_ = rt.FirstRepeat(r, k155, at156, func(a159, a160 int64) int { return rt.BinCompare(a159, a160) })
+		v161 := make([]string, 0, v154)
+		for range v154 {
+			r.Push()
+			v163 := r.String()
+			r.Pop()
+			v161 = append(v161, v163)
+		}
+		r.Pop()
+		v152 = append(v152, rt.MakeMap(k155, v161))
 	}
-	return nil
+	r.Pop()
+	out.deep = rt.MakeMap(k146, v152)
+	r.Push()
+	v164 := r.Count(1)
+	k165 := make([]Rank, 0, v164)
+	at166 := make([]int64, 0, v164)
+	for range v164 {
+		at167 := r.Offset()
+		r.Push()
+		v168 := r.Ordinal(2, rt.BinMember, "genmapdata.Rank")
+		r.Pop()
+		if r.Failed() {
+			break
+		}
+		k165 = append(k165, enumMembers_Rank[v168])
+		at166 = append(at166, at167)
+	}
+	_ = rt.FirstRepeat(r, k165, at166, func(a169, a170 Rank) int {
+		return rt.BinCompare(int64(enumRank_Rank().Of(a169)), int64(enumRank_Rank().Of(a170)))
+	})
+	v173 := make([]Slot, v164)
+	v171 := make([]*Slot, v164)
+	for j172 := range v164 {
+		r.Push()
+		binSlot(r, &v173[j172], ctx)
+		r.Pop()
+		v171[j172] = &v173[j172]
+	}
+	r.Pop()
+	out.rankSlots = rt.MakeMap(k165, v171)
+	r.Push()
+	v174 := r.Count(1)
+	k175 := make([]Element, 0, v174)
+	at176 := make([]int64, 0, v174)
+	for range v174 {
+		at177 := r.Offset()
+		r.Push()
+		v178 := r.Ordinal(2, rt.BinMember, "genmapdata.Element")
+		r.Pop()
+		if r.Failed() {
+			break
+		}
+		k175 = append(k175, Element{uint8(v178)})
+		at176 = append(at176, at177)
+	}
+	_ = rt.FirstRepeat(r, k175, at176, func(a179, a180 Element) int {
+		return rt.BinCompare(int64(int(a179.Position())), int64(int(a180.Position())))
+	})
+	v183 := make([]Slot, v174)
+	v181 := make([]*Slot, v174)
+	for j182 := range v174 {
+		r.Push()
+		binSlot(r, &v183[j182], ctx)
+		r.Pop()
+		v181[j182] = &v183[j182]
+	}
+	r.Pop()
+	out.elemSlots = rt.MakeMap(k175, v181)
+	r.Push()
+	v184 := r.Count(1)
+	k185 := make([]string, 0, v184)
+	at186 := make([]int64, 0, v184)
+	for range v184 {
+		at187 := r.Offset()
+		r.Push()
+		v188 := r.String()
+		r.Pop()
+		if r.Failed() {
+			break
+		}
+		k185 = append(k185, v188)
+		at186 = append(at186, at187)
+	}
+	_ = rt.FirstRepeat(r, k185, at186, func(a189, a190 string) int { return rt.BinCompare(a189, a190) })
+	v191 := make([]int64, 0, v184)
+	for range v184 {
+		r.Push()
+		v193 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+		r.Pop()
+		v191 = append(v191, v193)
+	}
+	r.Pop()
+	out.totals = rt.MakeMap(k185, v191)
+	r.Push()
+	v194 := r.Count(1)
+	k195 := make([]BoardID, 0, v194)
+	at196 := make([]int64, 0, v194)
+	for range v194 {
+		at197 := r.Offset()
+		r.Push()
+		at198 := r.Offset()
+		v199 := r.String()
+		_, ok200 := r.File().Find(v199)
+		if !ok200 {
+			r.Refuse(at198, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Board.$byBoardTotals{key}", v199)
+		}
+		r.Pop()
+		if r.Failed() {
+			break
+		}
+		k195 = append(k195, BoardID(v199))
+		at196 = append(at196, at197)
+	}
+	_ = rt.FirstRepeat(r, k195, at196, func(a201, a202 BoardID) int { return rt.BinCompare(a201, a202) })
+	v203 := make([]int64, 0, v194)
+	for range v194 {
+		r.Push()
+		v205 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+		r.Pop()
+		v203 = append(v203, v205)
+	}
+	r.Pop()
+	out.byBoardTotals = rt.MakeMap(k195, v203)
+	r.Push()
+	j206 := 0
+	for j207 := range 2 {
+		r.Push()
+		v208 := r.Count(1)
+		k209 := make([]BoardID, 0, v208)
+		at210 := make([]int64, 0, v208)
+		for range v208 {
+			at211 := r.Offset()
+			r.Push()
+			at212 := r.Offset()
+			v213 := r.String()
+			_, ok214 := r.File().Find(v213)
+			if !ok214 {
+				r.Refuse(at212, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Board.$perTone(){key}", v213)
+			}
+			r.Pop()
+			if r.Failed() {
+				break
+			}
+			k209 = append(k209, BoardID(v213))
+			at210 = append(at210, at211)
+		}
+		_ = rt.FirstRepeat(r, k209, at210, func(a215, a216 BoardID) int { return rt.BinCompare(a215, a216) })
+		v217 := make([]int64, 0, v208)
+		for range v208 {
+			r.Push()
+			v219 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+			r.Pop()
+			v217 = append(v217, v219)
+		}
+		r.Pop()
+		out.perTone[j207] = rt.MakeMap(k209, v217)
+		j206++
+	}
+	_ = j206
+	r.Pop()
 }
 
-func resolveSlot(name, path string, ctx *Boards, out *Slot) error {
-	e1, ok2 := ctx.rows.Find(out.home_id)
-	if !ok2 {
-		return fmt.Errorf("%s: %shome: no entry %v", name, path, out.home_id)
-	}
-	out.home = e1
-	return nil
-}
-
-func resolveBoard(name, path string, ctx *Boards, out *Board) error {
-	for k2, x1 := range out.slots.All() {
-		kp3 := jsonKeyPath(path+"slots.", k2)
-		if x1 != nil {
-			if err := resolveSlot(name, kp3+".", ctx, x1); err != nil {
-				return err
-			}
-		}
-	}
-	for k5, x4 := range out.byLit.All() {
-		kp6 := jsonKeyPath(path+"byLit.", k5)
-		if x4 != nil {
-			if err := resolveSlot(name, kp6+".", ctx, x4); err != nil {
-				return err
-			}
-		}
-	}
-	for k8 := range out.byBoard.All() {
-		kp9 := jsonKeyPath(path+"byBoard.", string(k8))
-		if _, ok10 := ctx.rows.Find(k8); !ok10 {
-			return fmt.Errorf("%s: %s: no entry %v", name, kp9, string(k8))
-		}
-	}
-	for k12, x11 := range out.rankSlots.All() {
-		kp13 := jsonKeyPath(path+"rankSlots.", strconv.FormatInt(int64(k12.Code()), 10))
-		if x11 != nil {
-			if err := resolveSlot(name, kp13+".", ctx, x11); err != nil {
-				return err
-			}
-		}
-	}
-	for k15, x14 := range out.elemSlots.All() {
-		kp16 := jsonKeyPath(path+"elemSlots.", k15.Wire())
-		if x14 != nil {
-			if err := resolveSlot(name, kp16+".", ctx, x14); err != nil {
-				return err
-			}
-		}
-	}
-	for k18 := range out.byBoardTotals.All() {
-		kp19 := jsonKeyPath(path+"$byBoardTotals.", string(k18))
-		if _, ok20 := ctx.rows.Find(k18); !ok20 {
-			return fmt.Errorf("%s: %s: no entry %v", name, kp19, string(k18))
-		}
-	}
-	for j21, k22 := range [...]string{"plain", "series-1"} {
-		for k24 := range out.perTone[j21].All() {
-			kp25 := jsonKeyPath(fmt.Sprintf("%s$perTone.%s.", path, k22), string(k24))
-			if _, ok26 := ctx.rows.Find(k24); !ok26 {
-				return fmt.Errorf("%s: %s: no entry %v", name, kp25, string(k24))
-			}
-		}
-	}
-	return nil
-}
-
-func loadBoards(path string, out *Boards) error {
-	f, err := rt.ReadDataFile(path, BoardsSchema)
-	if err != nil {
-		return err
-	}
-	if f.Rows == nil {
-		return rt.Missing(path, "", "rows")
-	}
-	var rows []json.RawMessage
-	if err := jsonRead(path, "", "rows", f.Rows, &rows); err != nil {
-		return err
-	}
-	values := make([]Board, len(rows))
-	keys := make([]BoardID, len(rows))
-	for i, raw := range rows {
-		id, retired, err := jsonRowID(path, fmt.Sprintf("rows[%d].", i), raw)
-		if err != nil {
-			return err
-		}
-		if err := decodeBoard(path, fmt.Sprintf("rows[%d].", i), raw, &values[i]); err != nil {
-			return err
-		}
-		values[i].id, values[i].retired = BoardID(id), retired
-		keys[i] = values[i].id
-	}
-	if at, first, ok := rt.FirstDup(keys); ok {
-		return rt.DupRow(path, fmt.Sprintf("rows[%d].", at), "$id", rt.WireToken(string(keys[at])), fmt.Sprintf("rows[%d]", first))
-	}
-	out.rows = rt.MakeKeyedList(values, keys)
-	for i := range out.rows.Len() {
-		if err := resolveBoard(path, fmt.Sprintf("rows[%d].", i), out, out.rows.At(i)); err != nil {
-			return err
-		}
-	}
-	return nil
-}
+// enumRank_Rank ranks a member of Rank by its place among the members: the order of a key column of Rank (BINARY.md §5.5).
+var enumRank_Rank = sync.OnceValue(func() rt.BinRank[Rank] { return rt.BinRanks(enumMembers_Rank[:]) })

@@ -1,16 +1,16 @@
 package dep_test
 
 import (
-	"strings"
 	"testing"
 
-	dep "example.com/data/dep/out/go"
+	"example.com/data/bincases"
+	dep "example.com/data/go/dep"
 )
 
 // CODEGEN.md §5.6: an untagged dependent value decoded from the discriminant an earlier field
 // of the same record already holds (ArgField, no further path).
 func TestDependentDecode(t *testing.T) {
-	things, err := dep.LoadThings("testdata/good/things.json")
+	things, err := dep.LoadThings("testdata/good/things.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,19 +40,9 @@ func TestDependentDecode(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §5.6, WIRE.md §5.9: a discriminant member no branch covers is a load error naming
-// the field's own path, without a trailing dot (rows[0].p, not rows[0].p.), the same text
-// gen/cpp writes for the same case.
+// CODEGEN.md §5.6, BINARY.md §4.11, §6.3 (D10): a tag the record's discriminant does not select is `armMismatch`, a discriminant selecting a Never arm is `arm`: binwire's verdicts, the files built by a test.
 func TestDependentUnknownCase(t *testing.T) {
-	_, err := dep.LoadThings("testdata/bad/things.json")
-	if err == nil {
-		t.Fatal("want an error: k selects a branch P does not cover")
-	}
-	msg := err.Error()
-	if !strings.Contains(msg, "rows[0].p: no branch for this value") {
-		t.Errorf("got %q, want it to name rows[0].p and the no-branch refusal", msg)
-	}
-	if strings.Contains(msg, "rows[0].p.:") {
-		t.Errorf("got %q, a trailing dot after the field path", msg)
-	}
+	bincases.Run(t, "testdata/cases.json", map[string]func(string) error{
+		"things": func(path string) error { _, err := dep.LoadThings(path); return err },
+	})
 }

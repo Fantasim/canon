@@ -1,0 +1,6 @@
+%[1]s, %[2]s := %[3]s.BinarySearchFunc(%[4]s, %[5]s, func(a struct {
+name  string
+value int64
+}, k string) int {
+return %[6]s.BinCompare(a.name, k)
+})

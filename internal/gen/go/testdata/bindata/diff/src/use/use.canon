@@ -1,0 +1,100 @@
+/// Data holding lib's classes.
+package use
+
+import lib
+
+/// The perks.
+let perks: [lib.Perk] keyed by id = [{ id: "p1", n: 10 }, { id: "p2", n: 20 }]
+
+/// Others, sharing the perks' class.
+let extras: [lib.Perk] keyed by id = [{ id: "x", n: 1 }]
+
+/// The stands, their refs into lib's lists keyed by lib's ids.
+let stands: [lib.Stand] keyed by id = [
+  { id: "a", s: mid, so: low, sl: [low, mid], sm: { low: 1, mid: 2 }, p: gold, pl: [tin, gold], u: tin },
+  { id: "b", s: low, sl: [], sm: {}, p: tin, pl: [], u: "none" },
+]
+
+/// The deals: another package's dependent values and variants.
+let deals: [lib.Deal] keyed by id = [
+  { id: "a", k: a, v: 5, vs: [1, 2], g: coins { n: 3, k: b, v: low }, gs: [none, nothing] },
+  { id: "b", k: b, vs: [mid], g: nothing, gs: [coins { n: 0, k: c }] },
+]
+
+/// An arm per kind of lib; c holds nothing.
+type Own1(k: lib.Kind) = match k {
+  a => Int(0..=90)
+  b => String(..=3)
+  c => Never
+}
+
+/// Values whose discriminant crosses a ref held as lib's closed id, alone or through a keyed list keyed by one: the tag is the arm.
+record Ride {
+  /// Its key.
+  id: String
+  /// A row of lib.
+  r: ref lib.kinds
+  /// Decided by it.
+  v: Own1(r.k)?
+  /// A spot of lib.
+  s: ref lib.kindSpots
+  /// Decided through both.
+  w: Own1(s.r.k)
+  /// Many.
+  ws: [Own1(s.r.k)]
+}
+
+/// The rides.
+let rides: [Ride] keyed by id = [
+  { id: "a", r: one, v: "x", s: two, w: 4, ws: [1, 2] },
+  { id: "b", r: none0, s: one, w: "yz", ws: ["q"] },
+]
+
+/// The links: lib's refs into its own keyed lists, at every position.
+let links: [lib.Links] keyed by id = [
+  {
+    id: "a", n: 3, t: soft, g: high, o: "here", l: ["there", "here"], ol: ["here"], oe: [none, "there"], nn: [["here"], []], mk: { "there": 1, "here": 2 }
+    mv: { "x": "here" }, mo: { "y": "there", "z": none }, u: "here", us: [none, "none", "there"], k: a, d: "there", v: at { p: "here" }
+    tbl: { q { label: "Q", grade: high, place: "there", marks: ["here"] } }
+  },
+  { id: "b", n: 5, t: soft, g: high, l: ["here"], oe: [], nn: [], mk: {}, mv: {}, mo: {}, u: "none", us: [], k: b, d: 4, v: nowhere, tbl: {} },
+]
+
+/// A dependent value of lib held by this package's own record.
+record Direct {
+  /// Its key.
+  id: String
+  /// The discriminant.
+  k: lib.Kind
+  /// The arm.
+  d: lib.Via(k)
+}
+
+/// The directs.
+let directs: [Direct] keyed by id = [{ id: "a", k: a, d: "here" }, { id: "b", k: b, d: 1 }]
+
+/// This package's own ref into such a list.
+record Own {
+  /// Its number.
+  n: Int
+  /// A spot.
+  s: ref lib.farSpots
+  /// A pin.
+  p: ref lib.farPins?
+}
+
+/// The owns.
+let owns: table Own = {
+  a { n: 1, s: mid, p: tin }
+  b { n: 2, s: low }
+}
+
+/// Tagged records of lib in a table, twice.
+let tagged: table lib.Tagged = { a { label: "A", grade: low, place: "here" }, b { label: "B", grade: high, place: "there", marks: ["here"] } }
+
+/// The same class again.
+let tagged2: table lib.Tagged = { c { label: "C", grade: low, place: "here" } }
+
+emit json { out: "@out/json/use/" }
+emit bin { out: "@out/bin/use/" }
+emit go { out: "@out/go/use", package: "use", mode: data }

@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/fantasim/canonlang/internal/binwire"
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/types"
 	"github.com/fantasim/canonlang/internal/value"
@@ -38,13 +39,17 @@ func TestDependentDefineGoldens(t *testing.T) {
 	checkGoldens(t, baked, sortedPaths(baked), filepath.Join(dataGoldens, "dependentdefinebaked"))
 }
 
-// CODEGEN.md §5.6, §5.8, DECISIONS 298: the data loader reads a define branch's value and refuses a define the table lacks, with §5.8's text.
+// CODEGEN.md §5.6, §5.8, DECISIONS 298: the data reader reads a define branch's value and refuses a define the table lacks (BINARY.md §6.3 `unknownValue`).
 func TestDependentDefineDataRuns(t *testing.T) {
-	data := map[string][]byte{
-		"good/things.json": []byte(`{"$schema": "dep.Thing@00000001", "rows": [{"$id": "a", "k": "one", "p": 42}, {"$id": "b", "k": "two", "p": "MI_B"}]}`),
-		"bad/things.json":  []byte(`{"$schema": "dep.Thing@00000001", "rows": [{"$id": "c", "k": "two", "p": "MI_Z"}]}`),
-	}
-	runData(t, generateData(t, defineDependentPkg(ir.ModeData)), "dep/out/go", "testdata/smoke/dependent_define_test.go", data)
+	d := buildDataSources(t, map[string]string{"dep/dep.canon": depDefineSource, "dep/monsters.h": monstersHeader})
+	things := d.value(t, "dep", "things")
+	b := things.itemAt(t, "things[1].p")
+	held := binwire.Held{"dep.monsters": {"MI_A": true, "MI_B": true}}
+	data := d.badCases(t, "dep", held, []dataCase{
+		{"a define the table lacks", "things", sealed(things.file, replaceAt(b+2, "MI_Z")), "unknownValue"},
+	})
+	data["good/things.cbin"] = things.file
+	d.runBuilt(t, "go/dep", "testdata/smoke/dependent_define_test.go", data)
 }
 
 // CODEGEN.md §5.6, DECISIONS 298: a baked define branch holds its key and its value.

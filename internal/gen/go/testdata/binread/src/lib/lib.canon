@@ -1,0 +1,31 @@
+/// The tables br's refs reach in another package: a baked table, whose closed id br holds,
+/// and a coded table (BINARY.md §6.3).
+package lib
+
+/// A rank.
+record Rank {
+  /// Its label.
+  label: String
+}
+
+/// The ranks: br holds their closed id.
+let ranks: table Rank = {
+  low { label: "Low" }
+  high { label: "High" }
+}
+
+/// A badge.
+record Badge {
+  /// Its code.
+  code: UInt8 @stable
+  /// Its label.
+  label: String
+}
+
+/// The badges: a ref into them is a code.
+let badges: stable table Badge = {
+  gold { code: 1, label: "Gold" }
+  silver { code: 2, label: "Silver" }
+}
+
+emit go { out: "@out/go/lib", package: "lib", mode: baked }

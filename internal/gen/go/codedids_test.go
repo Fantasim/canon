@@ -18,9 +18,8 @@ const (
 	codedCheck     = "check"
 	codedNeg       = "neg"
 	codedLibFile   = "check.go"
-	codedStyles    = "json/styles.json"
-	codedHolders   = "json/holders.json"
-	codedBadDir    = "bad"
+	codedStyles    = "json/styles.cbin"
+	codedHolders   = "json/holders.cbin"
 	codedRunBaked  = "./run/bk"
 	codedRunData   = "./run/dt"
 	codedRunTypes  = "./run/ty"
@@ -31,15 +30,6 @@ const (
 	codedOtherUse  = `{"style": "nope"}`
 	codedKnownWant = "text: tier=gold tier=silver style=patron style=staff\ntx: staff true\nty: silver 2 true\nop: silver true 2 true\n"
 	codedOtherWant = "text: tier=gold tier=silver style=patron style=staff\ntx: Use: $.style: unknown value nope\nty: Pick: $.tier: unknown value bronze\nop: bronze false 0 false\n"
-	codedBadKey    = `"style": "nope"`
-	codedGoodKey   = `"style": "staff"`
-	codedBadWant   = "unknown value nope"
-	codedGoodID    = `"$id": "staff"`
-	codedBadID     = `"$id": "nope"`
-	codedBadIDWant = "styles.json: rows[1].$id: unknown value nope"
-	codedGoodCode  = `"code": 2`
-	codedBadCode   = `"code": 77`
-	codedCodeWant  = "styles.json: rows[1].code: code 77 of staff is not its code 2"
 )
 
 // codedBuild writes the codedids project under a temporary directory and builds its Go and JSON.
@@ -94,7 +84,7 @@ func codedModule(t *testing.T) string {
 	return gen
 }
 
-// CODEGEN.md §5.2, §5.3, §5.8, §5.9; DECISIONS 619, 620 (ADR-0028 §5 Tests gen/go): FromCode of every code from below the smallest to past the largest under the offset, direct and search strategies, Code and MarshalText of every member, the zero value the first entry (no member for an empty id), FindByCode equal to Get of FromCode, the retired entry found and left out of the live members; the @codes enums under CodeIndexOf's strategy; in data mode the same id, refs read as ids, the conformance file's ref result as a key, FindByCode through FromCode and a row whose $id or code disagrees with the id refused; a ref into a coded table in a translated template written by its key in baked, data and types mode; the offset and search strategies at the ends of Int and UInt64; a types decoder refusing an unknown key of a closed id with `unknown value <key>`, its own or another package's, an opened one keeping it with Known false.
+// CODEGEN.md §5.2, §5.3, §5.8, §5.9; DECISIONS 619, 620 (ADR-0028 §5 Tests gen/go): FromCode of every code from below the smallest to past the largest under the offset, direct and search strategies, Code and MarshalText of every member, the zero value the first entry (no member for an empty id), FindByCode equal to Get of FromCode, the retired entry found and left out of the live members; the @codes enums under CodeIndexOf's strategy; in data mode the same id, refs read as ids, the conformance file's ref result as a key, FindByCode through FromCode, read from the binary data file (ADR-0028 §7; its refusals are binwire's, TestBinRefs and GO-BIN-CODED's test 10); a ref into a coded table in a translated template written by its key in baked, data and types mode; the offset and search strategies at the ends of Int and UInt64; a types decoder refusing an unknown key of a closed id with `unknown value <key>`, its own or another package's, an opened one keeping it with Known false.
 func TestCodedIDsRun(t *testing.T) {
 	if testing.Short() {
 		t.Skip("compiles generated code")
@@ -111,32 +101,6 @@ func TestCodedIDsRun(t *testing.T) {
 	for _, c := range []struct{ in, use, want string }{{codedKnownPick, codedKnownUse, codedKnownWant}, {codedOtherPick, codedOtherUse, codedOtherWant}} {
 		if got := run(t, gen, exec.Command("go", "run", codedRunTypes, c.in, c.use)); string(got) != c.want {
 			t.Errorf("types %s prints\n%s\nwant\n%s", c.in, got, c.want)
-		}
-	}
-	raw, err := os.ReadFile(holders)
-	if err != nil {
-		t.Fatal(err)
-	}
-	bad := filepath.Join(gen, codedBadDir, filepath.Base(holders))
-	letPathWrite(t, bad, []byte(strings.Replace(string(raw), codedGoodKey, codedBadKey, 1)))
-	if got := run(t, gen, exec.Command("go", "run", codedRunData, styles, bad)); !strings.Contains(string(got), codedBadWant) {
-		t.Errorf("data with an unknown key prints\n%s\nwant %q", got, codedBadWant)
-	}
-	codedRefusals(t, gen, styles, holders)
-}
-
-// codedRefusals proves the interim data loader refuses a styles file whose row $id the closed coded id lacks, and one whose row code differs from its id's code (CODEGEN.md §5.3, DECISIONS 619).
-func codedRefusals(t *testing.T, gen, styles, holders string) {
-	t.Helper()
-	raw, err := os.ReadFile(styles)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range []struct{ good, bad, want string }{{codedGoodID, codedBadID, codedBadIDWant}, {codedGoodCode, codedBadCode, codedCodeWant}} {
-		bad := filepath.Join(gen, codedBadDir, filepath.Base(styles))
-		letPathWrite(t, bad, []byte(strings.Replace(string(raw), c.good, c.bad, 1)))
-		if got := run(t, gen, exec.Command("go", "run", codedRunData, bad, holders)); !strings.Contains(string(got), c.want) {
-			t.Errorf("data with %s prints\n%s\nwant %q", c.bad, got, c.want)
 		}
 	}
 }

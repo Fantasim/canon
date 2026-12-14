@@ -318,7 +318,7 @@ func (g *gen) readList(b *strings.Builder, l leaf, raw string, loc location) str
 func (g *gen) readKeyed(b *strings.Builder, t ir.TypeRef, array string, loc location) string {
 	rec, ok := g.sub(t.Elem).Named.(*ir.Record)
 	if !ok {
-		g.failf(ErrMalformed, "a keyed list of no record at %s", g.at)
+		g.failf(ErrMalformed, noKeyedRecordFormat, g.at)
 		return nilLit
 	}
 	kf := g.keyField(t)
@@ -397,7 +397,7 @@ func (g *gen) idToken(expr string) string {
 func (g *gen) readBits(b *strings.Builder, t ir.TypeRef, raw string, loc location) string {
 	e, ok := g.sub(t.Elem).Named.(*ir.Enum)
 	if !ok || e.Codes == nil {
-		g.failf(ErrMalformed, "bits on a list of no @codes enum at %s", g.at)
+		g.failf(ErrMalformed, bitsNoCodesFormat, g.at)
 		return nilLit
 	}
 	mask := g.uint64Of(g.readInt(b, raw, loc, 0, math.MaxInt64))

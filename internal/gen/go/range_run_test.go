@@ -49,20 +49,17 @@ func TestGoRangeChecksRun(t *testing.T) {
 	runData(t, files, rangeDir, "testdata/smoke/range_types_test.go", casesFile(t, typesRuns(t)))
 }
 
-// dataRuns are rangeDataCases with the data file's name for their path.
-func dataRuns() []rangeRun {
-	var runs []rangeRun
-	for _, c := range rangeDataCases {
-		runs = append(runs, rangeRun{c.name, c.text, strings.ReplaceAll(c.want, "NAME", c.name)})
-	}
-	return runs
-}
-
-// CODEGEN.md §5.15, §5.9: a data loader refuses a row field outside its refinement at its path, a stored `$` result and a lookup cell too, and the rows' count after their duplicates.
+// CODEGEN.md §5.15, §5.9, BINARY.md §6.3: a data reader refuses a row field outside its refinement, a stored `$` result and a lookup cell too, and the rows' count, as binwire does (the reader is generated from the refined source, each file from the wide one: no refinement changes a $schema).
 func TestGoRangeDataRun(t *testing.T) {
-	data := casesFile(t, dataRuns())
-	for _, r := range dataRuns() {
-		data[r.Name+".json"] = []byte(r.Text)
+	d := buildDataSources(t, map[string]string{"items/items.canon": rangeItemsSource(false, itemRow("a", 1, 1, 1, 2), itemRow("b", 9, 1, 1, 2))})
+	items := d.value(t, "items", "items")
+	var cases []dataCase
+	for _, c := range rangeDataCases {
+		wide := buildDataSources(t, map[string]string{"items/items.canon": rangeItemsSource(true, c.rows...)}).value(t, "items", "items")
+		if wide.v.Schema != items.v.Schema {
+			t.Fatalf("%s: a refinement changed $schema: %s and %s", c.name, wide.v.Schema, items.v.Schema)
+		}
+		cases = append(cases, dataCase{c.name, "items", wide.file, c.variant})
 	}
-	runData(t, generateData(t, rangeItems()), itemsDir, "testdata/smoke/range_data_test.go", data)
+	d.runBuilt(t, "go/items", "testdata/smoke/range_data_test.go", d.badCases(t, "items", nil, cases))
 }

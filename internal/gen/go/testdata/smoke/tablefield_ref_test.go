@@ -3,12 +3,13 @@ package gentableref_test
 import (
 	"testing"
 
+	"example.com/data/bincases"
 	p "example.com/data/gentableref/out/go"
 )
 
 // CODEGEN.md §5.8: a ref in a row of a nested table resolves to the entry of the holder's table.
 func TestNestedRefs(t *testing.T) {
-	shelves, err := p.LoadShelves("testdata/good/shelves.json")
+	shelves, err := p.LoadShelves("testdata/good/shelves.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,11 +24,9 @@ func TestNestedRefs(t *testing.T) {
 	}
 }
 
-// A ref to no entry fails the load at the row of the nested table, named by its id.
+// A ref to no entry fails the load at the row of the nested table: binwire's verdict.
 func TestNestedRefMissing(t *testing.T) {
-	_, err := p.LoadShelves("testdata/bad/home.json")
-	want := "testdata/bad/home.json: rows[0].slots.a.home: no entry nowhere"
-	if err == nil || err.Error() != want {
-		t.Fatalf("%v, want %s", err, want)
-	}
+	bincases.Run(t, "testdata/cases.json", map[string]func(string) error{
+		"shelves": func(path string) error { _, err := p.LoadShelves(path); return err },
+	})
 }

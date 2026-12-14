@@ -4,20 +4,20 @@
 package potions
 
 import (
-	"encoding/json"
-	"fmt"
 	"iter"
 	"slices"
-	"strings"
 	"sync/atomic"
 	"time"
 
 	"example.com/potions/rt"
 )
 
-// PotionsSchema is the fingerprint of the schema of potions.json (types, wire names,
+// PotionsSchema is the fingerprint of the schema of potions.cbin (types, wire names,
 // units), not of its values. The loader refuses a file built from another schema.
 const PotionsSchema = "pipeline.Potion@4a455977"
+
+// PotionsAllocPerByte bounds what reading a file of potions.cbin allocates: at most its length times PotionsAllocPerByte bytes (BINARY.md §7).
+const PotionsAllocPerByte = 8
 
 // Potion: A healing potion. Each one is a file under data/.
 type Potion struct {
@@ -90,20 +90,54 @@ func Make_Potion(id string, name string, heal int64, cooldown time.Duration, sta
 // Reloadable: tuned live during balance sessions, and runtimes keep potion ids, never
 // Potion pointers, across ticks.
 type Potions struct {
-	rows rt.KeyedList[string, Potion]
+	rows  []Potion
+	order []uint32
 }
 
 // Len returns the number of entries.
-func (self *Potions) Len() int { return self.rows.Len() }
+func (self *Potions) Len() int { return len(self.rows) }
 
 // At returns entry i, in source order.
-func (self *Potions) At(i int) *Potion { return self.rows.At(i) }
+func (self *Potions) At(i int) *Potion { return &self.rows[i] }
 
 // All yields every entry in source order.
-func (self *Potions) All() iter.Seq[*Potion] { return self.rows.All() }
+func (self *Potions) All() iter.Seq[*Potion] {
+	return func(yield func(*Potion) bool) {
+		for i := range self.rows {
+			if !yield(&self.rows[i]) {
+				return
+			}
+		}
+	}
+}
 
-// Find returns the entry whose id is key.
-func (self *Potions) Find(key string) (*Potion, bool) { return self.rows.Find(key) }
+// Find returns the entry whose key is key: a binary search of the file's key order.
+func (self *Potions) Find(key string) (*Potion, bool) {
+	i, found := slices.BinarySearchFunc(self.order, key, func(row uint32, key string) int { return rt.BinCompare(self.rows[row].id, key) })
+	if !found {
+		return nil, false
+	}
+	return &self.rows[self.order[i]], true
+}
+
+const binMinRowPotion = 6
+
+var binExpectPotions = rt.BinExpect{Schema: PotionsSchema, Kind: rt.BinKeyed, Key: rt.BinKeyString}
+
+// openPotions checks the head of potions.cbin, held in b and labelled label in its refusals, and allocates out's rows; the snapshot reads its chunks (CODEGEN.md §5.9, §5.11).
+func openPotions(label string, b []byte, out *Potions) (*rt.BinFile, error) {
+	f, err := rt.OpenBin(label, b, binExpectPotions)
+	if err != nil {
+		return nil, err
+	}
+	n := f.Len()
+	rows := min(n, 256)
+	if int64(f.Body()) >= int64(n)*(4+6) {
+		rows = n
+	}
+	out.rows = make([]Potion, rows)
+	return f, nil
+}
 
 // PipelineSnapshot holds every @reload value of package pipeline, loaded together and
 // never modified. A reload builds a new snapshot; readers keep the one they hold.
@@ -116,14 +150,31 @@ type PipelineSnapshot struct {
 // Potion pointers, across ticks.
 func (self *PipelineSnapshot) Potions() *Potions { return &self.potions }
 
-// LoadPipelineSnapshot reads potions.json from dir. It fails if a file is missing, is not
-// JSON, was built from another schema, or holds a value outside its range or
-// length refinement; `canon build` made every other check.
+// LoadPipelineSnapshot reads each value's binary data file from dir and checks its head, in turn,
+// then reads each file's chunks in that order; a ref into another value of the snapshot is
+// checked against that value's keys as it is read. The first failure is the error, naming
+// its file, and no value of a failed snapshot is kept.
 func LoadPipelineSnapshot(dir string) (*PipelineSnapshot, error) {
 	s := &PipelineSnapshot{}
-	if err := loadPotions(dir+"/potions.json", &s.potions); err != nil {
+	b2, err := rt.ReadBinFile(dir + "/potions.cbin")
+	if err != nil {
 		return nil, err
 	}
+	f1, err := openPotions(dir+"/potions.cbin", b2, &s.potions)
+	if err != nil {
+		return nil, err
+	}
+	for c := range f1.Chunks() {
+		if err := f1.Rows(c, func(r *rt.BinReader, i int) {
+			e3 := &s.potions.rows[i%len(s.potions.rows)]
+			binPotion(r, e3)
+			r.CheckStringKey(string(e3.id))
+		}); err != nil {
+			return nil, err
+		}
+	}
+	s.potions.order = f1.Order()
+
 	return s, nil
 }
 
@@ -152,256 +203,40 @@ func (self *PipelineStore) Reload(dir string) error {
 // Store is the store of package pipeline.
 var Store PipelineStore
 
-// jsonObject reads the object at path: null or another kind fails the load.
-func jsonObject(name, path string, raw json.RawMessage) (map[string]json.RawMessage, error) {
-	if string(raw) == "null" {
-		return nil, fmt.Errorf("%s: %s: null", name, strings.TrimSuffix(path, "."))
+func binPotion(r *rt.BinReader, out *Potion) {
+	area := r.Area(1, nil)
+	r.Push()
+	v1 := r.String()
+	r.Pop()
+	out.id = v1
+	r.Push()
+	v2 := r.String()
+	r.Pop()
+	out.name = v2
+	r.Push()
+	at3 := r.Offset()
+	v4 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+	if !(v4 >= 1 && v4 <= 100000) {
+		r.Refuse(at3, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Potion.heal", "1..=100000")
 	}
-	var obj map[string]json.RawMessage
-	if json.Unmarshal(raw, &obj) != nil {
-		return nil, fmt.Errorf("%s: %s: expected an object", name, strings.TrimSuffix(path, "."))
+	r.Pop()
+	out.heal = v4
+	r.Push()
+	at5 := r.Offset()
+	v6 := r.Int(-9223372036854, 9223372036854, "Duration")
+	v7 := rt.DurationFromMs(v6)
+	if !(v7.Milliseconds() >= 0 && v7.Milliseconds() <= 600000) {
+		r.Refuse(at5, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Potion.cooldown", "0s..=10m")
 	}
-	return obj, nil
-}
-
-// jsonKeys fails the load on a key of obj that is none of keys, sorted, but differs from one
-// only in ASCII letter case: the smallest such key in byte order.
-func jsonKeys(name, path string, obj map[string]json.RawMessage, keys ...string) error {
-	bad, want := "", ""
-	for k := range obj {
-		if _, ok := slices.BinarySearch(keys, k); ok {
-			continue
-		}
-		for _, key := range keys {
-			if rt.EqualFold(k, key) && (want == "" || k < bad) {
-				bad, want = k, key
-			}
-		}
+	r.Pop()
+	out.cooldown = v7
+	r.Push()
+	at8 := r.Offset()
+	v9 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+	if !(v9 >= 1 && v9 <= 9999) {
+		r.Refuse(at8, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Potion.stack", "1..=9999")
 	}
-	if want == "" {
-		return nil
-	}
-	return fmt.Errorf("%s: %s%s: differs from \"%s\" only in letter case", name, path, bad, want)
-}
-
-// jsonNeed is obj[key], which must be present and not null.
-func jsonNeed(name, path string, obj map[string]json.RawMessage, key string) (json.RawMessage, error) {
-	r, ok := obj[key]
-	if !ok {
-		return nil, rt.Missing(name, path, key)
-	}
-	if string(r) == "null" {
-		return nil, fmt.Errorf("%s: %s%s: null", name, path, key)
-	}
-	return r, nil
-}
-
-// jsonMay is obj[key], nil when it is absent or null.
-func jsonMay(obj map[string]json.RawMessage, key string) json.RawMessage {
-	if r := obj[key]; string(r) != "null" {
-		return r
-	}
-	return nil
-}
-
-// jsonCell is a lookup cell of obj: absent fails the load, null is none (nil).
-func jsonCell(name, path string, obj map[string]json.RawMessage, key string) (json.RawMessage, error) {
-	if _, ok := obj[key]; !ok {
-		return nil, rt.Missing(name, path, key)
-	}
-	return jsonMay(obj, key), nil
-}
-
-// jsonRead reads raw into dst, a string, bool, float or array: null, or a value of another
-// kind, fails the load at path+key, naming what was expected. A Float result of exactly zero is
-// stored as +0 (WIRE.md §5.1: "-0"/"-0.0" read as 0); Float32 follows it too (A1 log).
-func jsonRead(name, path, key string, raw json.RawMessage, dst any) error {
-	if string(raw) == "null" {
-		return fmt.Errorf("%s: %s%s: null", name, path, key)
-	}
-	if json.Unmarshal(raw, dst) == nil {
-		if v, ok := dst.(*float64); ok && *v == 0 {
-			*v = 0
-		} else if v, ok := dst.(*float32); ok && *v == 0 {
-			*v = 0
-		}
-		return nil
-	}
-	want := "expected a string"
-	switch dst.(type) {
-	case *bool:
-		want = "expected true or false"
-	case *float64:
-		want = "expected a number"
-	case *float32:
-		want = "expected a number that fits Float32"
-	case *[]json.RawMessage:
-		want = "expected an array"
-	}
-	return fmt.Errorf("%s: %s%s: %s", name, path, key, want)
-}
-
-// jsonInt reads an integer token from lo to hi: null, or anything else, fails the load at
-// path+key.
-func jsonInt(name, path, key string, raw json.RawMessage, lo, hi int64) (int64, error) {
-	if string(raw) == "null" {
-		return 0, fmt.Errorf("%s: %s%s: null", name, path, key)
-	}
-	var n int64
-	if json.Unmarshal(raw, &n) == nil && n >= lo && n <= hi {
-		return n, nil
-	}
-	if lo == -1<<63 && hi == 1<<63-1 {
-		return 0, fmt.Errorf("%s: %s%s: expected an integer", name, path, key)
-	}
-	return 0, fmt.Errorf("%s: %s%s: expected an integer from %d to %d", name, path, key, lo, hi)
-}
-
-// jsonSlot reads pairs slot k, v of obj: nil, nil for an empty slot, which sets *empty; an
-// incomplete, null or late slot fails the load at its first key present.
-func jsonSlot(name, path string, obj map[string]json.RawMessage, k, v string, empty *bool) (json.RawMessage, json.RawMessage, error) {
-	kr, hasK := obj[k]
-	vr, hasV := obj[v]
-	first := k
-	if !hasK {
-		first = v
-	}
-	switch {
-	case !hasK && !hasV:
-		*empty = true
-		return nil, nil, nil
-	case hasK != hasV:
-		return nil, nil, fmt.Errorf("%s: %s%s: incomplete pairs slot", name, path, first)
-	case string(kr) == "null" || string(vr) == "null":
-		return nil, nil, fmt.Errorf("%s: %s%s: null in a pairs slot", name, path, first)
-	case *empty:
-		return nil, nil, fmt.Errorf("%s: %s%s: pairs slot after an empty one", name, path, first)
-	}
-	return kr, vr, nil
-}
-
-// jsonSame reports raw JSON-equal to the none marker: a string after decoding, an integer
-// only to an integer token, another number by value, [] and {} when empty.
-func jsonSame(raw json.RawMessage, marker string) bool {
-	switch marker[0] {
-	case '"':
-		var a, m string
-		return json.Unmarshal(raw, &a) == nil && json.Unmarshal([]byte(marker), &m) == nil && a == m
-	case '[':
-		var a []json.RawMessage
-		return json.Unmarshal(raw, &a) == nil && a != nil && len(a) == 0
-	case '{':
-		var a map[string]json.RawMessage
-		return json.Unmarshal(raw, &a) == nil && a != nil && len(a) == 0
-	case 't', 'f':
-		return string(raw) == marker
-	}
-	var a, m int64
-	if json.Unmarshal([]byte(marker), &m) == nil {
-		return json.Unmarshal(raw, &a) == nil && a == m
-	}
-	var af, mf float64
-	return json.Unmarshal(raw, &af) == nil && json.Unmarshal([]byte(marker), &mf) == nil && af == mf
-}
-
-func decodePotion(name, path string, raw json.RawMessage, out *Potion) error {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, path, obj, "$isStrong", "dwCooldownMs", "dwID", "nHeal", "nStack", "szName"); err != nil {
-		return err
-	}
-	r1, err := jsonNeed(name, path, obj, "dwID")
-	if err != nil {
-		return err
-	}
-	var v2 string
-	if err := jsonRead(name, path, "dwID", r1, &v2); err != nil {
-		return err
-	}
-	out.id = v2
-	r3, err := jsonNeed(name, path, obj, "szName")
-	if err != nil {
-		return err
-	}
-	var v4 string
-	if err := jsonRead(name, path, "szName", r3, &v4); err != nil {
-		return err
-	}
-	out.name = v4
-	r5, err := jsonNeed(name, path, obj, "nHeal")
-	if err != nil {
-		return err
-	}
-	n6, err := jsonInt(name, path, "nHeal", r5, -9223372036854775808, 9223372036854775807)
-	if err != nil {
-		return err
-	}
-	if !(n6 >= 1 && n6 <= 100000) {
-		return fmt.Errorf("%s: %snHeal: expected a value in 1..=100000", name, path)
-	}
-	out.heal = n6
-	r7, err := jsonNeed(name, path, obj, "dwCooldownMs")
-	if err != nil {
-		return err
-	}
-	n8, err := jsonInt(name, path, "dwCooldownMs", r7, -9223372036854, 9223372036854)
-	if err != nil {
-		return err
-	}
-	v9 := rt.DurationFromMs(n8)
-	if !(v9.Milliseconds() >= 0 && v9.Milliseconds() <= 600000) {
-		return fmt.Errorf("%s: %sdwCooldownMs: expected a value in 0s..=10m", name, path)
-	}
-	out.cooldown = v9
-	r10, err := jsonNeed(name, path, obj, "nStack")
-	if err != nil {
-		return err
-	}
-	n11, err := jsonInt(name, path, "nStack", r10, -9223372036854775808, 9223372036854775807)
-	if err != nil {
-		return err
-	}
-	if !(n11 >= 1 && n11 <= 9999) {
-		return fmt.Errorf("%s: %snStack: expected a value in 1..=9999", name, path)
-	}
-	out.stack = n11
-	r12, err := jsonNeed(name, path, obj, "$isStrong")
-	if err != nil {
-		return err
-	}
-	var v13 bool
-	if err := jsonRead(name, path, "$isStrong", r12, &v13); err != nil {
-		return err
-	}
-	out.isStrong = v13
-	return nil
-}
-
-func loadPotions(path string, out *Potions) error {
-	f, err := rt.ReadDataFile(path, PotionsSchema)
-	if err != nil {
-		return err
-	}
-	if f.Rows == nil {
-		return rt.Missing(path, "", "rows")
-	}
-	var rows []json.RawMessage
-	if err := jsonRead(path, "", "rows", f.Rows, &rows); err != nil {
-		return err
-	}
-	values := make([]Potion, len(rows))
-	keys := make([]string, len(rows))
-	for i, raw := range rows {
-		if err := decodePotion(path, fmt.Sprintf("rows[%d].", i), raw, &values[i]); err != nil {
-			return err
-		}
-		keys[i] = values[i].id
-	}
-	if at, first, ok := rt.FirstDup(keys); ok {
-		return rt.DupRow(path, fmt.Sprintf("rows[%d].", at), "dwID", rt.WireToken(string(keys[at])), fmt.Sprintf("rows[%d]", first))
-	}
-	out.rows = rt.MakeKeyedList(values, keys)
-	return nil
+	r.Pop()
+	out.stack = v9
+	out.isStrong = area[0]&(1<<0) != 0
 }

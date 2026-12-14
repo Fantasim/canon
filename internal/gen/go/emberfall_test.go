@@ -137,7 +137,7 @@ func (c *core) variant() {
 func (c *core) lr(lo, hi int64, tone int, status string) *value.Record {
 	r := &value.Record{T: c.levelsT, Fields: []value.Value{
 		&value.Int{V: lo}, &value.Int{V: hi}, &value.List{Elems: []value.Value{&value.Str{V: "a"}}},
-		&value.Member{Index: tone}, &value.Ref{Key: value.Key{S: status}}, &value.None{}, &value.None{}, &value.None{},
+		&value.Member{Enum: c.toneT, Index: tone}, &value.Ref{Key: value.Key{S: status}}, &value.None{}, &value.None{}, &value.None{},
 		&value.None{}, &value.List{},
 	}}
 	w := hi - lo

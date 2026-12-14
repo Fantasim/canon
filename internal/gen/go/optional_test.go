@@ -42,7 +42,7 @@ func generated(t *testing.T, p *ir.Package, mode ir.Mode) string {
 	return ""
 }
 
-// DECISIONS 385, CODEGEN.md §4.2: Go holds [T?] as rt.List[*T] and {K: V?} as rt.Map[K, *V], a record or variant element being [R]'s own pointer, in data and types mode; a loader and a decoder read null as nil, a present scalar through rt.Ptr.
+// DECISIONS 385, CODEGEN.md §4.2: Go holds [T?] as rt.List[*T] and {K: V?} as rt.Map[K, *V], a record or variant element being [R]'s own pointer, in data and types mode; a decoder reads null as nil, a present scalar through rt.Ptr; a binary reader reads the presence bit set, then each present element into a backing sized by them and the bytes left (BINARY.md §4.7, ADR-0028 D5).
 func TestOptionalElementsGenerate(t *testing.T) {
 	for _, mode := range []ir.Mode{ir.ModeData, ir.ModeTypes} {
 		p := dataThing()
@@ -53,10 +53,13 @@ func TestOptionalElementsGenerate(t *testing.T) {
 			addField(p, f)
 		}
 		src := generated(t, p, mode)
-		for _, want := range []string{
+		reads := []string{`if string(x`, `!= "null" {`, "rt.Ptr[int64](", "rt.Ptr[string]("}
+		if mode == ir.ModeData { // a binary reader's presence bit set, then the present elements' backing (BINARY.md §4.7; ADR-0028 D5)
+			reads = []string{"r.Count(8)", "r.Bits(", "make([]*int64, ", "make([]int64, 0, min(", "make([]Cell, 0, min(", "r.Left()))"}
+		}
+		for _, want := range append([]string{
 			"ints   rt.List[*int64]", "words  rt.List[*string]", "cells  rt.List[*Cell]", "counts rt.Map[string, *int64]", "byMood rt.Map[Mood, *Cell]",
-			`if string(x`, `!= "null" {`, "rt.Ptr[int64](", "rt.Ptr[string](",
-		} {
+		}, reads...) {
 			if !strings.Contains(src, want) {
 				t.Errorf("%v: no %q in\n%s", mode, want, src)
 			}
@@ -64,7 +67,7 @@ func TestOptionalElementsGenerate(t *testing.T) {
 	}
 }
 
-// DECISIONS 387, CODEGEN.md §4.1, §5.8: a data loader checks a literal union over a ref after the load, where a plain ref of it is resolved, accepting a literal as it is; a types-mode decoder reads the string unchecked (§5.13).
+// DECISIONS 387, CODEGEN.md §4.1, §5.8, BINARY.md §4.10, §6.3: a data reader checks a literal union's base, a ref into the value its file holds, in the key column as it reads it, wherever it stands, and refuses a base equal to a literal; a types-mode decoder reads the string unchecked (§5.13).
 func TestRefUnionGenerate(t *testing.T) {
 	rec := &ir.Record{Pkg: "demo", Name: "Thing"}
 	elem := typed(rec, types.Record)
@@ -74,9 +77,8 @@ func TestRefUnionGenerate(t *testing.T) {
 		{Name: "ts", Schema: "demo.Thing@00000001", IDs: []string{"x"}, Type: ir.TypeRef{Kind: types.Table, Elem: &elem}},
 	}}
 	src := generated(t, p, ir.ModeData)
-	for _, want := range []string{
-		`if out.u != "none" {`, `ctx.rows.Find(ThingID(out.u))`, `u: no entry %v`,
-		`(*out.us.At(`, `us[%d]: no entry %v`, `by.`, `kp`,
+	for _, want := range []string{ // BINARY.md §6.3: the base's key looked up in the file's key column as it is read, a literal refused at the selector
+		`r.File().Find(`, `"Thing.u", v`, `"Thing.us[]", v`, `"Thing.by{key}", v`, `r.Literal(at`, `if v2 == 0 {`,
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("data: no %q in\n%s", want, src)

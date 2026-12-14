@@ -1,0 +1,112 @@
+/// The values the Go binary reader's tests read and mutate (ADR-0028 §7): every check of
+/// BINARY.md §6.3 a generated reader makes itself.
+package br
+
+import lib
+
+/// A discriminant.
+enum Kind { a, b, c }
+
+/// An arm per kind; c holds nothing.
+type P(k: Kind) = match k {
+  a => Int
+  b => String
+  c => Never
+}
+
+/// A shape a ref reaches.
+record Shape {
+  /// The key.
+  id: String
+  /// The kind a dependent value reads through a ref.
+  kind: Kind
+}
+
+/// An element of a keyed list inside a row.
+record Item {
+  /// The key.
+  id: String
+  /// A number.
+  n: Int
+}
+
+/// A row of recs.
+record Rec {
+  /// The key.
+  id: String
+  /// A refined level.
+  level: Int(1..=99)
+  /// A Bool in the bit area.
+  flag: Bool
+  /// An optional Bool.
+  maybe: Bool?
+  /// An optional string.
+  note: String?
+  /// A map whose keys are refined.
+  tags: {Int(0..=9): Int}
+  /// A Bool list.
+  bits: [Bool]
+  /// The discriminant.
+  kind: Kind
+  /// Its dependent value.
+  p: P(kind)?
+  /// A ref into recs itself.
+  peer: ref recs?
+  /// A ref held as lib's closed id.
+  rank: ref lib.ranks
+  /// A coded ref.
+  badge: ref lib.badges?
+  /// A keyed list inside the row.
+  items: [Item] keyed by id
+  /// A ref a dependent value reads its discriminant through.
+  shape: ref shapes
+  /// Decided through the ref.
+  q: P(shape.kind)
+}
+
+/// The shapes.
+let shapes: [Shape] keyed by id = [{ id: "s1", kind: a }, { id: "s2", kind: b }]
+
+/// The rows.
+let recs: [Rec] keyed by id = [
+  {
+    id: "r1", level: 5, flag: true, maybe: false, note: "x"
+    tags: { 0: 10, 1: 11, 2: 12, 3: 13, 4: 14, 5: 15 }
+    bits: [true, false, true]
+    kind: a, p: 7, peer: "r2", rank: low, badge: gold
+    items: [{ id: "i1", n: 1 }, { id: "i2", n: 2 }, { id: "i3", n: 3 }]
+    shape: "s1", q: 4
+  },
+  {
+    id: "r2", level: 9, flag: false, tags: {}, bits: [], kind: b, p: "t", peer: "r1", rank: high
+    items: [], shape: "s2", q: "u"
+  },
+]
+
+/// A link from one @reload value into another.
+record Link {
+  /// The key.
+  id: String
+  /// The ref into rights.
+  to: ref rights
+}
+
+/// The target of links.
+record Right {
+  /// The key.
+  id: String
+  /// A number.
+  n: Int
+}
+
+/// The links, read first.
+@reload
+let lefts: [Link] keyed by id = [{ id: "l1", to: "x" }, { id: "l2", to: "y" }]
+
+/// Their targets, read second.
+@reload
+let rights: [Right] keyed by id = [{ id: "x", n: 1 }, { id: "y", n: 2 }]
+
+emit json { out: "@out/json/" }
+emit bin { out: "@out/bin/" }
+emit go { out: "@out/go/br", package: "br", mode: data }

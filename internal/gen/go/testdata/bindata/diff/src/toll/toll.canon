@@ -1,0 +1,11 @@
+/// Data whose only coded ref is a lookup's parameter: the reader names a code in a refusal of its domain alone.
+package toll
+
+import lib
+
+/// The tolls.
+let tolls: [lib.Toll] keyed by id = [{ id: "a", n: 1 }, { id: "b", n: 2 }]
+
+emit json { out: "@out/json/toll/" }
+emit bin { out: "@out/bin/toll/" }
+emit go { out: "@out/go/toll", package: "toll", mode: data }

@@ -96,16 +96,3 @@ func (g *gen) floatBound(f float64, bits int) string {
 	}
 	return shortestFloat(f, float64Bits)
 }
-
-// rowsRange is the test and the failure text for the count of a data file's rows, held in the slice values, once their duplicates are checked (CODEGEN.md §5.15); empty when the rows have no refinement to check.
-func (g *gen) rowsRange(v *ir.Value, values string) (cond, fail string) {
-	failure := ir.RangeFailure(&v.Type)
-	if failure == "" {
-		return "", ""
-	}
-	cond = g.rangeCond(v.Type, goInt64+lparen+lenCall+values+rparen+rparen)
-	if cond == "" {
-		return "", ""
-	}
-	return cond, escapeVerbs(failure)
-}

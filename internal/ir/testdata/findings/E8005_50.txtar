@@ -1,4 +1,4 @@
-CODEGEN.md §2.8, §3.5, DECISIONS 305, log-2026-10-06 "U1 review" 4 and "Ruling 4 refined": two packages whose go emits share the package name core give q's data emit one reader name, decode_core_Tag, and one rt import name, corert: each is E8005 `reached` at q's import of the later package, whose message names the way out (a distinct package option on one emit); the import name core itself is E8005 at the emit, as before.
+CODEGEN.md §2.8, §3.5, DECISIONS 305, log-2026-10-06 "U1 review" 4 and "Ruling 4 refined": two packages whose go emits share the package name core give q's data emit one reader name, bin_core_Tag, and one rt import name, corert: each is E8005 `reached` at q's import of the later package, whose message names the way out (a distinct package option on one emit); the import name core itself is E8005 at the emit, as before.
 -- one/core/core.canon --
 /// The first core.
 package one.core
@@ -44,12 +44,12 @@ emit json { out: "out/" }
 emit bin { out: "out/" }
 -- findings.txt --
 error[E8005]  q/q.canon:5:1
+  go: bin_core_Tag is generated for both one.core.Tag and two.core.Tag; give one of their emits a distinct package option
+
+error[E8005]  q/q.canon:5:1
   go: core is generated for both example.com/features/one/go and example.com/features/two/go; give one of their emits a distinct package option
 
 error[E8005]  q/q.canon:5:1
   go: corert is generated for both example.com/features/one/go/rt and example.com/features/two/go/rt; give one of their emits a distinct package option
-
-error[E8005]  q/q.canon:5:1
-  go: decode_core_Tag is generated for both one.core.Tag and two.core.Tag; give one of their emits a distinct package option
 
 3 errors, 0 warnings in 3 packages (…)

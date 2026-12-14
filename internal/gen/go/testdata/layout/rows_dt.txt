@@ -2,9 +2,9 @@ package probe
 
 import "testing"
 
-// rows are the mixes the data loader reads from the project's data file.
+// rows are the mixes the data reader reads from the project's binary data file (ADR-0028 §7).
 func rows(t *testing.T) map[string]*Mix {
-	mixes, err := LoadMixes("../json/mixes.json")
+	mixes, err := LoadMixes("../json/mixes.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}

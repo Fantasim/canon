@@ -32,8 +32,6 @@ const (
 	hugeFields     = 300
 	buildPartsMin  = 100
 	decodePartsMin = 2
-	// the parameters of a part holding an inline variant's field
-	inlinePartParams = "path string, raw json.RawMessage, obj map[string]json.RawMessage, out *"
 )
 
 // cutAt is the generator with a budget of limit lines for a function's body (CODEGEN.md §2.11).
@@ -197,16 +195,15 @@ func checkPartCount(t *testing.T, path string, funcs map[string]fnsize.Func) {
 	}
 }
 
-// CODEGEN.md §2.11, DECISIONS 435: with one unit to a part, every package of the golden suites still generates, formats and answers as it did: the parts of shop's data mode (every field kind, an inline variant that reads the whole object) and of the baked constructs, teamboard, escapes and emberfall packages vet and run their smoke tests.
+// CODEGEN.md §2.11, DECISIONS 435: with one unit to a part, every package of the golden suites still generates, formats and answers as it did: the parts of shop's data mode (every field kind) and of the baked constructs, teamboard, escapes and emberfall packages vet and run their smoke tests.
 func TestCutPackagesRun(t *testing.T) {
 	cut := cutAt(cutLimit)
 	t.Run("shop", func(t *testing.T) {
-		files := generateDataWith(t, cut, base(), newShop())
+		d := shopBuild(t)
+		files := generateGoWith(t, cut, d.pkgs["base"], d.pkgs["shop"])
 		requireAnyPart(t, files)
-		if !strings.Contains(string(files["demo/shop/out/go/shop.gen.go"]), inlinePartParams) {
-			t.Errorf("no part of shop's decoders takes the whole document for the inline variant")
-		}
-		runData(t, files, "demo/shop/out/go", "testdata/smoke/data_shop_test.go", readData(t, "testdata/datafiles/shop"))
+		d.files = replaceGo(d.files, files, "go/base/", "go/shop/")
+		d.runBuilt(t, "go/shop", "testdata/smoke/data_shop_test.go", shopData(t, d))
 	})
 	for name, mode := range map[string]ir.Mode{"ember-baked": ir.ModeBaked, "ember-data": ir.ModeData} { //canon:unordered each subtest alone
 		t.Run(name, func(t *testing.T) {
@@ -215,9 +212,9 @@ func TestCutPackagesRun(t *testing.T) {
 			requireAnyPart(t, files)
 			smoke, data := "testdata/smoke/emberfall_baked_test.go", map[string][]byte(nil)
 			if mode == ir.ModeData {
-				smoke, data = "testdata/smoke/emberfall_data_test.go", readData(t, "testdata/datafiles/emberfall")
+				smoke, data = "testdata/smoke/emberfall_data_test.go", emberData(t)
 			}
-			runData(t, files, emberWorld, smoke, data)
+			runData(t, withCases(t, files), emberWorld, smoke, data)
 		})
 	}
 	for _, c := range []struct{ name, ir, smoke, dest string }{

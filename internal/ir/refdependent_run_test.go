@@ -193,7 +193,7 @@ type refRunLoad struct {
 	data, bin []byte
 }
 
-// refRunLoads builds a package loading c's book as lib's Book (WIRE.md §5). The C++ and TypeScript data readers read the binary file (loaded.bin, written as .cbin) and print `skip` for a case with none; the Go data reader reads the data file (.data) until its binary reader lands, and switches by reading path + ".cbin" for path + ".data" in probe_go.txt.
+// refRunLoads builds a package loading c's book as lib's Book (WIRE.md §5). The Go, C++ and TypeScript data readers read the binary file (loaded.bin, written as .cbin) and print `skip` for a case with none.
 func refRunLoads(t *testing.T, dir string, c refRunCase) refRunLoad {
 	t.Helper()
 	pkg := filepath.Join(dir, refRunLoadPkg)

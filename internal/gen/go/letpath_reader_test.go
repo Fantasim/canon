@@ -1,9 +1,9 @@
 package gogen_test
 
 import (
-	"os/exec"
-	"path/filepath"
 	"testing"
+
+	"github.com/fantasim/canonlang/internal/binwire"
 )
 
 const (
@@ -73,7 +73,7 @@ record Cell {
   s: ref h.bag.subs
 }
 
-emit go { out: "@gen/lib", package: "lib" }
+emit go { out: "@out/go/lib", package: "lib" }
 `
 	lpReaderApp = `/// App.
 package app
@@ -100,9 +100,9 @@ let rows: table Row = { r { p: p, t: x, k: c, s: a, c: lib.Cell { p: q, t: y, k:
 /// Rows of lib's class.
 let cells: table lib.Cell = { c1 { p: p, t: x, k: c, s: a } }
 
-emit json { out: "@gen/json" }
-emit bin { out: "@gen/json" }
-emit go { out: "@gen/app", package: "app", mode: data }
+emit json { out: "@out/json/app/" }
+emit bin { out: "@out/bin/app/" }
+emit go { out: "@out/go/app", package: "app", mode: data }
 `
 	lpReaderTyp = `/// Types.
 package typ
@@ -115,7 +115,7 @@ record Box {
   c: lib.Cell
 }
 
-emit go { out: "@gen/typ", package: "typ", mode: types }
+emit go { out: "@out/go/typ", package: "typ", mode: types }
 `
 	lpReaderBak = `/// A baked holder of lib's class.
 package bak
@@ -125,99 +125,48 @@ import lib
 /// Rows of lib's class.
 let cells: table lib.Cell = { c1 { p: q, t: y, k: d, s: b } }
 
-emit go { out: "@gen/bak", package: "bak" }
+emit go { out: "@out/go/bak", package: "bak" }
 `
 	lpReaderLibFile = "lib/lib.canon"
 	lpReaderBakFile = "bak/bak.canon"
 	lpReaderAppFile = "app/app.canon"
 	lpReaderTypFile = "typ/typ.canon"
-	lpReaderData    = "json/rows.json"
-	lpReaderMain    = `package main
-
-import (
-	"fmt"
-	"os"
-	"path/filepath"
-	"strings"
-
-	"example.com/gen/app"
-	"example.com/gen/bak"
+	lpReaderSmoke   = "testdata/smoke/letpath_reader_test.go"
+	lpReaderPkgDir  = "go/app"
+	lpReaderLoader  = "rows"
 )
 
-func main() {
-	good, err := os.ReadFile(os.Args[1])
-	if err != nil {
-		panic(err)
-	}
-	cases := [][3]string{
-		{"valid", "", ""},
-		{"p", ` + "`" + `"p": "p"` + "`" + `, ` + "`" + `"p": "zz"` + "`" + `},
-		{"t", ` + "`" + `"t": "x"` + "`" + `, ` + "`" + `"t": "zz"` + "`" + `},
-		{"k", ` + "`" + `"k": "c"` + "`" + `, ` + "`" + `"k": "zz"` + "`" + `},
-		{"s", ` + "`" + `"s": "a"` + "`" + `, ` + "`" + `"s": "zz"` + "`" + `},
-		{"c.p", ` + "`" + `"p": "q"` + "`" + `, ` + "`" + `"p": "zz"` + "`" + `},
-		{"c.t", ` + "`" + `"t": "y"` + "`" + `, ` + "`" + `"t": "zz"` + "`" + `},
-		{"c.k", ` + "`" + `"k": "d"` + "`" + `, ` + "`" + `"k": "zz"` + "`" + `},
-		{"c.s", ` + "`" + `"s": "b"` + "`" + `, ` + "`" + `"s": "zz"` + "`" + `},
-	}
-	p := filepath.Join(os.Args[2], "rows.json")
-	for _, c := range cases {
-		data := string(good)
-		if c[1] != "" {
-			if !strings.Contains(data, c[1]) {
-				panic(c[1])
-			}
-			data = strings.Replace(data, c[1], c[2], 1)
-		}
-		if err := os.WriteFile(p, []byte(data), 0o644); err != nil {
-			panic(err)
-		}
-		if _, err := app.LoadRows(p); err != nil {
-			fmt.Println(c[0], strings.TrimPrefix(err.Error(), p+": "))
-		} else {
-			fmt.Println(c[0], "ok")
-		}
-	}
-	cells, err := app.LoadCells(filepath.Join(filepath.Dir(os.Args[1]), "cells.json"))
-	if err != nil {
-		panic(err)
-	}
-	row, _ := cells.Find("c1")
-	fmt.Println("cells", row.TID(), row.SID(), row.P().W(), row.KID())
-	baked, _ := bak.GetCells().Find("c1")
-	fmt.Println("bak", baked.TID(), baked.SID(), baked.P().W(), baked.KID())
+// lpReaderHeld is lib's baked table top, whose closed id a Go reader holds (BINARY.md §6.3): a ref through a let path is no table's id.
+var lpReaderHeld = binwire.Held{"lib.top": {"p": true, "q": true}}
+
+// lpReaderCases are rows.cbin with the first character of one ref's key replaced by z, and the variant of the refusal, "" for none: a plain ref into lib's table is `unknownValue`, any ref through a let path, or of app's own class into lib's keyed list, is a key only, and one of lib's class into it, which lib's hook resolves, is `noEntry` (CODEGEN.md §5.8, §2.8 Refs, §5.9).
+var lpReaderCases = []struct{ name, label, variant string }{
+	{"valid", "", ""},
+	{"p", "rows[0].p", "unknownValue"},
+	{"t", "rows[0].t", ""},
+	{"k", "rows[0].k", ""},
+	{"s", "rows[0].s", ""},
+	{"c.p", "rows[0].c.p", "unknownValue"},
+	{"c.t", "rows[0].c.t", ""},
+	{"c.k", "rows[0].c.k", ownerVariant},
+	{"c.s", "rows[0].c.s", ""},
 }
-`
-	lpReaderWant = "valid ok\n" +
-		"p rows[0].p: unknown value zz\n" +
-		"t ok\n" +
-		"k ok\n" +
-		"s ok\n" +
-		"c.p rows[0].c.p: no entry zz\n" +
-		"c.t ok\n" +
-		"c.k rows[0].c.k: no entry zz\n" +
-		"c.s ok\n" +
-		"cells x a 5 c\n" +
-		"bak y b 6 d\n"
-)
 
-// CODEGEN.md §5.8 (a ref through a let path is a key only wherever it is held: no loader resolves or checks it, in a class of its package or a reader of another package's class alike; the evaluator alone judges its key) and §2.8 Refs: a data emit reading another package's class that holds let-path refs, into a table field and a keyed list, compiles (it called `dst.S()`, a resolved getter lib never declares) beside a types emit reading the same class; a JSON row loads with an unknown let-path key, own or in lib's class, while the plain-ref controls still refuse an unknown key with today's texts (`unknown value` in this package's class, `no entry` in lib's). Rows of lib's class, in a data table of app and a baked table of bak (its make-hook literals), forward their getters: a let-path ref's key getter forwards the record's key getter (it forwarded `self.record.T()`, which lib never declares).
+// CODEGEN.md §5.8 (a ref through a let path is a key only wherever it is held: no reader resolves or checks it, in a class of its package or a reader of another package's class alike; the evaluator alone judges its key) and §2.8 Refs: a data emit reading another package's class that holds let-path refs, into a table field and a keyed list, compiles beside a types emit reading the same class; a binary row loads with an unknown let-path key, own or in lib's class, while the plain-ref controls still refuse an unknown key (`unknownValue`, BINARY.md §6.3; `noEntry` in lib's own keyed list, §5.9). Rows of lib's class, in a data table of app and a baked table of bak (its make-hook literals), forward their getters: a let-path ref's key getter forwards the record's key getter.
 func TestLetPathReaderKeyOnly(t *testing.T) {
-	if testing.Short() {
-		t.Skip("compiles generated code")
-	}
-	_, gen := letPathBuildFiles(t, map[string][]byte{
-		letPathShapeConfig: []byte(letPathShapeProject),
-		lpReaderLibFile:    []byte(lpReaderLib),
-		lpReaderAppFile:    []byte(lpReaderApp),
-		lpReaderTypFile:    []byte(lpReaderTyp),
-		lpReaderBakFile:    []byte(lpReaderBak),
+	d := buildDataSources(t, map[string]string{
+		lpReaderLibFile: lpReaderLib, lpReaderAppFile: lpReaderApp, lpReaderTypFile: lpReaderTyp, lpReaderBakFile: lpReaderBak,
 	})
-	letPathWrite(t, filepath.Join(gen, letPathGoMod), []byte(letPathModule+goVersion(t)+letPathModEnd))
-	letPathWrite(t, filepath.Join(gen, letPathRun, letPathMain), []byte(lpReaderMain))
-	run(t, gen, exec.Command("go", "vet", "./..."))
-	got := run(t, gen, exec.Command("go", "run", "./"+letPathRun, lpReaderData, t.TempDir()))
-	if string(got) != lpReaderWant {
-		t.Errorf("loads:\n%s\nwant:\n%s", got, lpReaderWant)
+	rows := d.value(t, "app", lpReaderLoader)
+	var cases []dataCase
+	for _, c := range lpReaderCases {
+		file := rows.file
+		if c.label != "" {
+			file = sealed(file, setByte(rows.itemAt(t, c.label)+1, 'z'))
+		}
+		cases = append(cases, dataCase{c.name, lpReaderLoader, file, c.variant})
 	}
+	data := d.badCases(t, "app", lpReaderHeld, cases)
+	data["good/cells.cbin"] = d.value(t, "app", "cells").file
+	d.runBuilt(t, lpReaderPkgDir, lpReaderSmoke, data)
 }

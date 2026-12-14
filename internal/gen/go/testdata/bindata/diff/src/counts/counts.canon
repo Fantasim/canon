@@ -1,0 +1,11 @@
+/// Data whose only ref is another package's, keyed by a number: the reader writes a number in that refusal alone.
+package counts
+
+import lib
+
+/// The counts.
+let counted: [lib.Count] keyed by id = [{ id: "a", n: 3 }, { id: "b", n: 5 }]
+
+emit json { out: "@out/json/counts/" }
+emit bin { out: "@out/bin/counts/" }
+emit go { out: "@out/go/counts", package: "counts", mode: data }

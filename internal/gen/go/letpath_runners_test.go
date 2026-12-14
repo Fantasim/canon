@@ -47,12 +47,12 @@ import (
 
 func main() {
 	dir := os.Args[1]
-	rows, err := dat.LoadRows(dir + "/rows.json")
+	rows, err := dat.LoadRows(dir + "/rows.cbin")
 	if err != nil {
 		fmt.Println(err)
 		os.Exit(1)
 	}
-	krows, err := dat.LoadKrows(dir + "/krows.json")
+	krows, err := dat.LoadKrows(dir + "/krows.cbin")
 	if err != nil {
 		fmt.Println(err)
 		os.Exit(1)

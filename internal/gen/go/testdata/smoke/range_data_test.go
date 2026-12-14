@@ -1,30 +1,15 @@
-package items
+package items_test
 
 import (
-	"encoding/json"
-	"os"
-	"strings"
 	"testing"
+
+	"example.com/data/bincases"
+	items "example.com/data/go/items"
 )
 
-// CODEGEN.md §5.15, §5.9: each run of cases.json loads its data file with LoadItems and prints "ok" or "error " and the loader's message, the directory of the file left out.
+// CODEGEN.md §5.15, §5.9, BINARY.md §6.3: each case's file is opened with LoadItems and its error is binwire's verdict, "ok" for none.
 func TestRangeData(t *testing.T) {
-	raw, err := os.ReadFile("testdata/cases.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var runs []struct{ Name, Want string }
-	if err := json.Unmarshal(raw, &runs); err != nil {
-		t.Fatal(err)
-	}
-	for _, r := range runs {
-		_, err := LoadItems("testdata/" + r.Name + ".json")
-		got := "ok"
-		if err != nil {
-			got = "error " + strings.TrimPrefix(err.Error(), "testdata/")
-		}
-		if got != r.Want {
-			t.Errorf("%s: got %q, want %q", r.Name, got, r.Want)
-		}
-	}
+	bincases.Run(t, "testdata/cases.json", map[string]func(string) error{
+		"items": func(path string) error { _, err := items.LoadItems(path); return err },
+	})
 }

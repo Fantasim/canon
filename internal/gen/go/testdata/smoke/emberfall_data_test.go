@@ -3,13 +3,14 @@ package world_test
 import (
 	"testing"
 
+	"example.com/data/bincases"
 	core "example.com/data/game/core/out/go"
 	p "example.com/data/game/world/out/go"
 )
 
 // CODEGEN.md §2.8, §5.14: world's readers read core's classes, which core's hooks build: getters, stored results, core's resolved ref.
 func TestEmberfallZones(t *testing.T) {
-	zones, err := p.LoadZones("testdata/good/zones.json")
+	zones, err := p.LoadZones("testdata/good/zones.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +44,7 @@ func TestEmberfallZones(t *testing.T) {
 
 // CODEGEN.md §5.9: a table field of core's records holds world's rows: ID, Retired, Record, forwarded getters.
 func TestEmberfallMarkerRows(t *testing.T) {
-	zones, err := p.LoadZones("testdata/good/zones.json")
+	zones, err := p.LoadZones("testdata/good/zones.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,9 +53,8 @@ func TestEmberfallMarkerRows(t *testing.T) {
 	if !ok || gate.ID() != "gate" || gate.Retired() || gate.Code() != "g" || gate.Record().Code() != "g" || gate.HealFor(3) != 3 {
 		t.Error("gate")
 	}
-	door, ok := markers.Find("door")
-	if !ok || !door.Retired() || markers.Len() != 2 {
-		t.Error("door")
+	if markers.Len() != 1 {
+		t.Error("markers")
 	}
 	spots := zones.At(0).Region().Spots() // core's own table: rows through core's entry hook
 	if b, ok := spots.Find("b"); !ok || b.ID() != "b" || !b.Retired() || b.X() != 2 || spots.At(0).ID() != "a" {
@@ -64,7 +64,7 @@ func TestEmberfallMarkerRows(t *testing.T) {
 
 // CODEGEN.md §5.9: a table value of core's record has world's rows and id type; a record value of core's type is core's type.
 func TestEmberfallBandsAndStart(t *testing.T) {
-	bands, err := p.LoadBands("testdata/good/bands.json")
+	bands, err := p.LoadBands("testdata/good/bands.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestEmberfallBandsAndStart(t *testing.T) {
 	if high.Scaled(true) != 6 || high.Width() != 3 || high.StatusID() != core.StatusIDClosed {
 		t.Error("forwarded methods")
 	}
-	start, err := p.LoadStart("testdata/good/start.json")
+	start, err := p.LoadStart("testdata/good/start.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,42 +127,11 @@ func TestEmberfallBandsAndStart(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §2.8: world reads core's wire with its own strictness, a key core resolves to no entry is `no entry`.
+// CODEGEN.md §2.8, BINARY.md §6.3: world reads core's classes with its own strictness: a closed id of core's table naming no entry is `noEntry`, a case no variant has is `case`, and a key core's hook resolves into its keyed list is none: binwire's verdicts.
 func TestEmberfallBad(t *testing.T) {
-	if _, err := p.LoadStart("testdata/bad/status.json"); err == nil || err.Error() != "testdata/bad/status.json: value.status: no entry nope" {
-		t.Errorf("status: %v", err)
-	}
-	if _, err := p.LoadStart("testdata/bad/rank.json"); err == nil || err.Error() != "testdata/bad/rank.json: value.rank: no entry zz" {
-		t.Errorf("rank: %v", err)
-	}
-	// log-2026-10-06 "U2 review FAIL" 2, 3: `no entry` covers a [ref T]? and lookup cells core resolves; a row of core's table field expects `$retired`.
-	for file, want := range map[string]string{
-		"alts":       "value.alts[1]: no entry zz",
-		"rankcell":   "value.$rankFor.true: no entry zz",
-		"statuscell": "value.$statusFor.false: no entry nope",
-		"bonuscell":  "value.$bonusFor.closed: missing",
-		"ranksfor":   "value.$ranksFor.closed[1]: no entry zz",
-		"boost":      "value.b0: no entry zz",
-		"mark":       "value.marks.a: no entry nope",
-	} {
-		path := "testdata/bad/" + file + ".json"
-		if _, err := p.LoadStart(path); err == nil || err.Error() != path+": "+want {
-			t.Errorf("%s: %v", file, err)
-		}
-	}
-	if _, err := p.LoadZones("testdata/bad/retired.json"); err == nil || err.Error() != `testdata/bad/retired.json: rows[0].region.spots.b.$Retired: differs from "$retired" only in letter case` {
-		t.Errorf("retired: %v", err)
-	}
-	if _, err := p.LoadZones("testdata/bad/rankat.json"); err == nil || err.Error() != "testdata/bad/rankat.json: rows[0].reward.$rankAt.true: no entry zz" {
-		t.Errorf("rankat: %v", err)
-	}
-	if _, err := p.LoadZones("testdata/bad/coinsrank.json"); err == nil || err.Error() != "testdata/bad/coinsrank.json: rows[0].reward.rank: no entry zz" {
-		t.Errorf("coinsrank: %v", err)
-	}
-	if _, err := p.LoadZones("testdata/bad/reward.json"); err == nil || err.Error() != "testdata/bad/reward.json: rows[0].reward.type: unknown case gems" {
-		t.Errorf("reward: %v", err)
-	}
-	if _, err := p.LoadBands("testdata/bad/case.json"); err == nil || err.Error() != `testdata/bad/case.json: rows[0].Status: differs from "status" only in letter case` {
-		t.Errorf("case: %v", err)
-	}
+	bincases.Run(t, "testdata/cases.json", map[string]func(string) error{
+		"zones": func(path string) error { _, err := p.LoadZones(path); return err },
+		"bands": func(path string) error { _, err := p.LoadBands(path); return err },
+		"start": func(path string) error { _, err := p.LoadStart(path); return err },
+	})
 }

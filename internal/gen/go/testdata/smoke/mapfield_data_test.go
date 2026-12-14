@@ -4,12 +4,13 @@ import (
 	"slices"
 	"testing"
 
-	p "example.com/data/genmapdata/out/go"
+	"example.com/data/bincases"
+	p "example.com/data/go/genmapdata"
 )
 
-// WIRE.md §5.8, CODEGEN.md §5.9, DECISIONS 312: a map is read in file order, each key by its wire form.
+// BINARY.md §4.8, CODEGEN.md §5.9, DECISIONS 312: a map is read in file order, each key by its type.
 func TestMapFieldGood(t *testing.T) {
-	boards, err := p.LoadBoards("testdata/good/board.json")
+	boards, err := p.LoadBoards("testdata/good/boards.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,25 +50,25 @@ func TestMapFieldGood(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §5.8: a ref in a record a map holds is resolved at load, to the board it names.
-func TestMapFieldRefsResolve(t *testing.T) {
-	boards, err := p.LoadBoards("testdata/good/board.json")
+// CODEGEN.md §5.8: a ref in a record a map holds is read as its board's key: the getter gives the key, the reader checks the board exists.
+func TestMapFieldRefsKeys(t *testing.T) {
+	boards, err := p.LoadBoards("testdata/good/boards.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
 	slots := boards.At(0).Slots()
 	y, ok := slots.Get("y")
-	if !ok || y.Home() != boards.At(1) {
-		t.Errorf("slot y home = %v, %v, want the second board", y.Home(), ok)
+	if !ok || y.HomeID() != "b2" {
+		t.Errorf("slot y home = %v, %v, want b2", y.HomeID(), ok)
 	}
-	if x, _ := slots.Get("x"); x.Home() != boards.At(0) {
-		t.Errorf("slot x home = %v, want the first board", x.Home())
+	if x, _ := slots.Get("x"); x.HomeID() != "b1" {
+		t.Errorf("slot x home = %v, want b1", x.HomeID())
 	}
 }
 
-// An empty object is an empty map; an absent optional map is none.
+// An empty map has no entry; an absent optional map is none.
 func TestMapFieldEmpty(t *testing.T) {
-	boards, err := p.LoadBoards("testdata/good/empty.json")
+	boards, err := p.LoadLone("testdata/good/lone.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,49 +81,16 @@ func TestMapFieldEmpty(t *testing.T) {
 	}
 }
 
-// WIRE.md §5.8 (E7103, E7111, E3501): a key that is not a canonical integer (`01`, `+1`, `-0`, empty), one out of its type's range, an unknown enum member or code, a ref key to no board, a value of the wrong kind, a non-object and a repeated key fail the load at their place, the path showing each key as the file wrote it; a resolve failure under an enum or a @json(codes) key too.
+// BINARY.md §4.8, §6.3: a key past its enum's members, a repeated key, a selector no union has and a ref naming no entry, in a key, a record a map holds or a stored fn's map, fail the load as binwire's verdicts say.
 func TestMapFieldBad(t *testing.T) {
-	for file, want := range map[string]string{
-		"intkey":     `rows[0].levels.01: expected a canonical decimal integer key`,
-		"plus":       `rows[0].levels.+1: expected a canonical decimal integer key`,
-		"negzero":    `rows[0].small.-0: expected a canonical decimal integer key`,
-		"emptykey":   `rows[0].small.: expected a canonical decimal integer key`,
-		"emptyname":  `rows[0].names.: expected a string`,
-		"keyorder":   `rows[0].levels.1: expected a string`,
-		"range":      `rows[0].small.300: expected an integer from -128 to 127`,
-		"huge":       `rows[0].levels.99999999999999999999: expected an integer`,
-		"enumkey":    `rows[0].power.earth: unknown value earth`,
-		"rankcode":   `rows[0].ranks.3: unknown value 3`,
-		"rankname":   `rows[0].ranks.low: expected a canonical decimal integer key`,
-		"tonekey":    `rows[0].tones.loud: unknown value loud`,
-		"moodvalue":  `rows[0].moods.a: unknown value loud`,
-		"resultkey":  `rows[0].$byBoardTotals.zz: no entry zz`,
-		"litnohome":  `rows[0].byLit.all.home: no entry zz`,
-		"pertone":    `rows[0].$perTone.series-1.zz: no entry zz`,
-		"boardkey":   `rows[0].byBoard.zz: no entry zz`,
-		"value":      `rows[0].power.fire: expected an integer`,
-		"deepkey":    `rows[0].deep.q.x: expected a canonical decimal integer key`,
-		"deepvalue":  `rows[0].deep.q.1: expected a string`,
-		"totalskey":  `rows[0].$totals.a: expected an integer`,
-		"array":      `rows[0].power: expected an object`,
-		"dup":        `rows[0].power.fire: duplicate key`,
-		"nohome":     `rows[0].slots.s.home: no entry nowhere`,
-		"ranknohome": `rows[0].rankSlots.200.home: no entry nowhere`,
-		"elemnohome": `rows[0].elemSlots.water.home: no entry nowhere`,
-		// CODEGEN.md §5.13, log-2026-10-31: the resolver's path under an empty key is `<parent>.` too.
-		"emptyboardkey": `rows[0].byBoard.: no entry `,
-		"emptynohome":   `rows[0].slots..home: no entry nowhere`,
-	} {
-		_, err := p.LoadBoards("testdata/bad/" + file + ".json")
-		if want = "testdata/bad/" + file + ".json: " + want; err == nil || err.Error() != want {
-			t.Errorf("%s: %v, want %s", file, err, want)
-		}
-	}
+	bincases.Run(t, "testdata/cases.json", map[string]func(string) error{
+		"boards": func(path string) error { _, err := p.LoadBoards(path); return err },
+	})
 }
 
-// WIRE.md §5.8: the keys of every kind read in file order, an enum with @json(codes) by its code, a literal union by its string, a ref by its key, nested maps and a stored fn's map too.
+// BINARY.md §4.8: the keys of every kind read in file order, an enum with @codes by its member, a literal union by its selector, a ref by its key, nested maps and a stored fn's map too.
 func TestMapFieldKinds(t *testing.T) {
-	boards, err := p.LoadBoards("testdata/good/board.json")
+	boards, err := p.LoadBoards("testdata/good/boards.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,10 +106,10 @@ func TestMapFieldKinds(t *testing.T) {
 	for k := range b.Tones().All() {
 		tones = append(tones, k)
 	}
-	if !slices.Equal(tones, []string{"series-1", "all", "plain"}) {
+	if !slices.Equal(tones, []string{"series1", "all", "plain"}) {
 		t.Errorf("tones keys %v", tones)
 	}
-	if m, ok := b.Moods().Get("b"); !ok || m != "series-1" {
+	if m, ok := b.Moods().Get("b"); !ok || m != "series1" {
 		t.Errorf("moods[b] = %q, %v", m, ok)
 	}
 	if n, ok := b.Small().Get(-5); !ok || n != "m" {
@@ -165,10 +133,10 @@ func TestMapFieldKinds(t *testing.T) {
 	if n := b.PerTone(p.ToneSeries1); n.Len() != 2 {
 		t.Errorf("perTone(series-1) = %v", n)
 	}
-	if s, ok := b.ByLit().Get("all"); !ok || s.Home() != boards.At(1) {
+	if s, ok := b.ByLit().Get("all"); !ok || s.HomeID() != "b2" {
 		t.Errorf("byLit[all] = %v, %v", s, ok)
 	}
-	if s, ok := b.RankSlots().Get(p.RankHigh); !ok || s.Home() != boards.At(0) {
+	if s, ok := b.RankSlots().Get(p.RankHigh); !ok || s.HomeID() != "b1" {
 		t.Errorf("rankSlots[high] = %v, %v", s, ok)
 	}
 }

@@ -44,7 +44,7 @@ func (g *gen) defineTables() {
 func (g *gen) defineTable(s *slot) *ir.DefineTable {
 	d := ir.DefinesOf(g.p, s.refType().Ref)
 	if d == nil {
-		g.failf(ErrMalformed, "%s refs a load.defines table the package's IR does not hold", s.origin)
+		g.failf(ErrMalformed, noDefinesFormat, s.origin)
 	}
 	return d
 }

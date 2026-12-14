@@ -9,7 +9,7 @@ import (
 	potions "example.com/data/pipeline/out/go"
 )
 
-// Smoke test of the pipeline in data mode: examples/pipeline/expected/potions.json loads.
+// Smoke test of the pipeline in data mode: examples/pipeline/expected/potions.cbin loads.
 func TestLoadAndReload(t *testing.T) {
 	if potions.Store.Current() != nil {
 		t.Fatal("a snapshot before the first Reload")

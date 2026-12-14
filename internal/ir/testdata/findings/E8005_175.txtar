@@ -1,4 +1,4 @@
-ADR-0028 §7 (IR-GOBIN), CODEGEN.md §3.5, §5.6: a data-mode go emit reads a dependent type P with bin<T>, here binP; an imported package whose Go package is binP meets it, E8005 at the import.
+ADR-0028 §7, CODEGEN.md §3.5, §5.6: a data-mode go emit reads a record Thing with bin<T>, here binThing; an imported package whose Go package is binThing meets it, E8005 at the import. Thing's dependent P is read where it stands and names no binP.
 -- b/b.canon --
 package b
 
@@ -12,7 +12,7 @@ package c
 /// A tone.
 enum Tone { soft, loud }
 
-emit go { out: "@features/c", package: "binP", mode: baked }
+emit go { out: "@features/c", package: "binThing", mode: baked }
 -- a/a.canon --
 package a
 
@@ -47,6 +47,6 @@ emit bin { out: "out/" }
 [{ "n": 1, "k": "one", "p": "low", "tone": "soft" }]
 -- findings.txt --
 error[E8005]  a/a.canon:4:1
-  go: binP is generated for both a.P and example.com/features/c; give the emit of example.com/features/c's package a distinct package option
+  go: binThing is generated for both a.Thing and example.com/features/c; give the emit of example.com/features/c's package a distinct package option
 
 1 error, 0 warnings in 3 packages (…)

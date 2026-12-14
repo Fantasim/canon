@@ -6,15 +6,14 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
-// goPlanned are the plan's names by scope less the hooks it reserves but gen/go does not write: a data loader resolves one of the class's refs (GoHook.Written, log-2026-10-06 "U1 review" 3); less the bound constants (CODEGEN.md §5.15); and less the binary readers' names the generated package scope (generated) does not hold yet (goBinPending).
-func goPlanned(p *ir.Package, pl *ir.GoNamePlan, generated map[string]bool) map[string]map[string]bool {
+// goPlanned are the plan's names by scope less the hooks it reserves but gen/go does not write: a data loader resolves one of the class's refs (GoHook.Written, log-2026-10-06 "U1 review" 3); and less the bound constants (CODEGEN.md §5.15).
+func goPlanned(p *ir.Package, pl *ir.GoNamePlan) map[string]map[string]bool {
 	want := ir.GoScopeNames(pl)
 	pkg := maps.Clone(want["package"])
 	for _, n := range goUnwrittenHooks(p, pl) {
 		delete(pkg, n)
 	}
 	want["package"] = withoutNames(pkg, goBoundNames(p, pl))
-	want["package"] = withoutNames(want["package"], absentFrom(generated, goBinPending(p, pl)))
 	return want
 }
 
@@ -77,15 +76,4 @@ func cppTypeHooks(p *ir.Package, pl *ir.CppNamePlan) []ir.CppHook {
 		}
 	}
 	return hooks
-}
-
-// absentFrom are the names of pending that generated does not hold: a pending name gen/go writes stays compared.
-func absentFrom(generated map[string]bool, pending []string) []string {
-	var out []string
-	for _, n := range pending {
-		if !generated[n] {
-			out = append(out, n)
-		}
-	}
-	return out
 }

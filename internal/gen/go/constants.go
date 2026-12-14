@@ -82,8 +82,6 @@ const (
 	makeList         = ".MakeList("
 	makeKeyedList    = ".MakeKeyedList("
 	makeMap          = ".MakeMap("
-	firstDupCall     = ".FirstDup("
-	dupRowCall       = ".DupRow("
 	wireTokenCall    = ".WireToken("
 	sliceOf          = "[]"
 	pointer          = "*"
@@ -182,16 +180,12 @@ var (
 
 // Data mode's generated names (CODEGEN.md §3.3, §5.9, §5.11, §6.1) and its templates.
 const (
-	dollar           = "$"
-	underscore       = "_"
-	packageScope     = "package"
-	dataTemplateSet  = "data"
-	tableTemplate    = "table"
-	loaderTemplate   = "loader"
-	loadTemplate     = "load"
-	snapshotTemplate = "snapshot"
-	slotLetter       = "i"
-	pairFields       = 2
+	dollar          = "$"
+	underscore      = "_"
+	packageScope    = "package"
+	dataTemplateSet = "data"
+	slotLetter      = "i"
+	pairFields      = 2
 )
 
 // The locals of data mode's functions (§3.4 escapes them) and the bases of numbered ones.
@@ -255,47 +249,47 @@ const (
 
 // Data mode's strict reads, CODEGEN.md §7.5's checks and messages: helper names and calls.
 const (
-	stringsPkg                                       = "strings"
-	slicesPkg                                        = "slices"
-	helperObject                                     = "jsonObject"
-	helperKeys                                       = "jsonKeys"
-	helperNeed                                       = "jsonNeed"
-	helperMay                                        = "jsonMay"
-	helperCell                                       = "jsonCell"
-	helperRead                                       = "jsonRead"
-	helperInt                                        = "jsonInt"
-	helperSlot                                       = "jsonSlot"
-	helperDefine                                     = "jsonDefine"
-	defineRowFormat                                  = "{%s, %d},\n"
-	helperSame                                       = "jsonSame"
-	helperRowID                                      = "jsonRowID"
-	helperTable, helperMap, tmplMapRead, tmplMapWalk = "jsonTable", "jsonMap", "mapRead", "mapWalk"
-	funcScopeSuffix                                  = "()"
-	tempEmpty                                        = "empty"
-	tempInt                                          = "n"
-	tempPrefix                                       = "p"
-	localBad                                         = "bad"
-	localWant                                        = "want"
-	localDst                                         = "dst"
-	localLo                                          = "lo"
-	localHi                                          = "hi"
-	localKr                                          = "kr"
-	localVr                                          = "vr"
-	localHasK                                        = "hasK"
-	localHasV                                        = "hasV"
-	localFirst                                       = "first"
-	localAt                                          = "at"
-	localMarker                                      = "marker"
-	localA                                           = "a"
-	localAf                                          = "af"
-	localMf                                          = "mf"
-	hexFormat                                        = "%#x"
-	durationMaxMs                                    = 9223372036854 // TYPES.md §7.2
-	notMarkerPrefix                                  = " && !"
-	mayFormat                                        = "if %[1]s := %[2]s(%[3]s, %[4]s); %[1]s != nil%[5]s {\n"
-	prefixFormat                                     = "%s := %s\n"
-	setRowFormat                                     = "%[1]s.%[2]s, %[1]s.%[3]s = %[4]s, %[5]s\n"
-	newValueFormat                                   = "%s := &%s{}\n"
+	stringsPkg                          = "strings"
+	slicesPkg                           = "slices"
+	helperObject                        = "jsonObject"
+	helperKeys                          = "jsonKeys"
+	helperNeed                          = "jsonNeed"
+	helperMay                           = "jsonMay"
+	helperCell                          = "jsonCell"
+	helperRead                          = "jsonRead"
+	helperInt                           = "jsonInt"
+	helperSlot                          = "jsonSlot"
+	helperDefine                        = "jsonDefine"
+	defineRowFormat                     = "{%s, %d},\n"
+	helperSame                          = "jsonSame"
+	helperRowID                         = "jsonRowID"
+	helperTable, helperMap, tmplMapRead = "jsonTable", "jsonMap", "mapRead"
+	funcScopeSuffix                     = "()"
+	tempEmpty                           = "empty"
+	tempInt                             = "n"
+	tempPrefix                          = "p"
+	localBad                            = "bad"
+	localWant                           = "want"
+	localDst                            = "dst"
+	localLo                             = "lo"
+	localHi                             = "hi"
+	localKr                             = "kr"
+	localVr                             = "vr"
+	localHasK                           = "hasK"
+	localHasV                           = "hasV"
+	localFirst                          = "first"
+	localAt                             = "at"
+	localMarker                         = "marker"
+	localA                              = "a"
+	localAf                             = "af"
+	localMf                             = "mf"
+	hexFormat                           = "%#x"
+	durationMaxMs                       = 9223372036854 // TYPES.md §7.2
+	notMarkerPrefix                     = " && !"
+	mayFormat                           = "if %[1]s := %[2]s(%[3]s, %[4]s); %[1]s != nil%[5]s {\n"
+	prefixFormat                        = "%s := %s\n"
+	setRowFormat                        = "%[1]s.%[2]s, %[1]s.%[3]s = %[4]s, %[5]s\n"
+	newValueFormat                      = "%s := &%s{}\n"
 )
 
 // Resolution by domain key and by pairs slot (log-2026-09-24, gen/go review calls).
@@ -422,3 +416,84 @@ var builtinHelper = map[ir.Builtin]helperPair{
 	ir.BuiltinMax: {"max", "MaxFloat"}, ir.BuiltinAbs: {"AbsInt", "AbsFloat"}, ir.BuiltinClamp: {"ClampInt", "ClampFloat"},
 	ir.BuiltinFloor: {"FloorFloat", "FloorFloat"}, ir.BuiltinCeil: {"CeilFloat", "CeilFloat"}, ir.BuiltinRound: {"RoundFloat", "RoundFloat"},
 }
+
+// The binary data reader's code (CODEGEN.md §5.9, §6.1; ADR-0028 §7): rt/bin.go's calls, kinds and names.
+const (
+	binPushFormat, binPopFormat                  = "%s.Push()\n", "%s.Pop()\n"
+	binOffsetFormat, binStatementFormat          = "%s := %s.Offset()\n", "%s\n"
+	binByteCall, binStringCall                   = "Byte()", "String()"
+	binFloat64Call, binFloat32Call               = "Float64()", "Float32()"
+	binIntCall, binUintCall                      = "Int(%s, %s, %s)", "Uint(%d, %s)"
+	binCountCall, binBitsCall, binMaskCall       = "Count(%d)", "Bits(%s)", "Mask(%s)"
+	binCellsCall, binUvarintCall                 = "Cells(%s, %s)", "Uvarint()"
+	binNotBefore, binIntTableOpen                = " >= 0", "[...]int{" // a lookup domain's first key out of order, found; a table of cell indexes
+	binOrdinalCall                               = "Ordinal(%d, %s.%s, %s%s)"
+	binMemberKind, binCaseKind                   = "BinMember", "BinCase"
+	binSelectorKind, binArmKind                  = "BinSelector", "BinArm"
+	binLiteralFormat                             = "%s.Literal(%s, %s)\n"
+	binLiteralPickFormat                         = "%s = [...]string{%s}[%s-1]\n"
+	binAreaFormat, binBitFormat                  = "%s := %s.Area(%d, %s)\n", "%s[%d]&(1<<%d) != 0"
+	binDynBitFormat                              = "%[1]s[%[2]s>>3]&(1<<(%[2]s&7)) != 0"
+	binFuncOpenFormat, binBlockOpen              = "func %s(%s)%s {\n", "{\n"
+	binMakeFormat, binMakeCapFormat              = "%s := make([]%s, %s)\n", "%s := make([]%s, 0, %s)\n"
+	binBackingFormat                             = "%s := make([]%s, 0, min(%s, %s.Left()))\n"
+	binIncFormat                                 = "%s++\n"
+	binAppendFormat, binNewFormat                = "%[1]s = append(%[1]s, %[2]s)\n", "%s := new(%s)\n"
+	binPointFormat, binLastPointFormat           = "%[1]s[%[2]s] = &%[3]s[%[2]s]\n", "%[1]s[%[2]s] = &%[3]s[len(%[3]s)-1]\n"
+	binFindFormat, binFindStringCall             = "%s, %s := %s\n", "Find(%s)"
+	binFindIntCall, binFileCall                  = "FindInt(%s)", ".File()"
+	binFirstRepeatFormat                         = "_ = %s.FirstRepeat(%s, %s, %s, func(%s, %s %s) int { return %s })\n"
+	binCheckKeyFormat, binCheckIntKey            = "%s.%s(%s)\n", "CheckIntKey"
+	binCheckEnumKey, binCheckStringKey           = "CheckEnumKey", "CheckStringKey"
+	binKeyCall, binIntKeyCall, binRetiredCall    = ".Key(", ".IntKey(", ".Retired("
+	binChunksOpenFormat, binRowAtFormat          = "for %s := range %s.Chunks() {\n", "%[1]s := &%[2]s.%[3]s[%[4]s%%len(%[2]s.%[3]s)]\n"
+	binOrderFormat, binMinRowFormat              = "%s.%s = %s.Order()\n", "const %s = %d\n\n"
+	binMembersFormat                             = "var %s = %s.OnceValue(func() []%s { return %s.Collect(%s()) })\n\n"
+	binLaterType, binReaderType, binRefuseCall   = "func()", ".BinReader", ".Refuse("
+	binAreaType, binPairsType                    = "[]byte", "[]uint16"
+	binDiffers, binIsZero, binIs                 = " != ", " == 0", " == "
+	binIndexCall, binWholeArray, binCompareCall  = ".Index(", "[:]", ".BinCompare("
+	binRowIndex, binIDLocal                      = "[row]", "id"
+	binExpectType, binCodesType, binCodeKeysType = ".BinExpect", "[]int64", "[]string"
+	tmplBinTable, tmplBinOpen                    = "binTable", "binOpen"
+	tmplBinSnapshot, tmplBinAlloc                = "binSnapshot", "binAlloc"
+	binRankCall                                  = "().Of("
+	binBoolNameFormat                            = `[...]string{"false", "true"}[%s]` // a Bool discriminant's member, by its ordinal
+	localLater, localAreaAt, localArea           = "later", "areaAt", "area"
+	localLabel, binBytesLocal, blankLocal        = "label", "b", "_"
+	localHold, localWires, binExpectVarFormat    = "hold", "wires", "var %s = %s\n\n" // the holder's name and the key texts a reader takes; a value's expected head, held once
+	goInt, oneLit                                = "int", "1"
+	binDependentAll, binUnionSep                 = "(*)", " | " // a dependent type's static view, a literal union's separator (ERRORS.md §1.3)
+	binWholeLines, binPartLines                  = 2, 1         // the lines a reader holds outside its units, and a part adds
+)
+
+// BinExpect's fields and the rt names of a file's kind and key form (BINARY.md §5.1, §5.5, §6.1).
+const (
+	binSchemaField, binKindField, binKeyField         = "Schema", "Kind", "Key"
+	binKeyMinField, binKeyMaxField, binMembersField   = "KeyMin", "KeyMax", "Members"
+	binCodesField, binCodeKeysField, binCountField    = "Codes", "CodeKeys", "Count"
+	binCountMinField, binCountMaxField                = "CountMin", "CountMax"
+	binSiteField, binBoundField                       = "Site", "Bound"
+	binKindValue, binKindList, binKindKeyed           = "BinValue", "BinList", "BinKeyed"
+	binKindTable, binKeyString, binKeyInt, binKeyEnum = "BinTable", "BinKeyString", "BinKeyInt", "BinKeyEnum"
+)
+
+// The E8154 variants a generated reader refuses with (ERRORS.md §1.6; CODEGEN.md §5.9): their templates are diag's; binRefinements (tables.go) gives a refinement's by kind (§5.15).
+const (
+	binValueRefusal, binByteLengthVariant, binElementCountVariant = "value", "byteLength", "elementCount"
+	binNoEntryVariant, binUnknownVariant                          = "noEntry", "unknownValue"
+	binArmMismatchVariant, binNoneArgVariant                      = "armMismatch", "noneArg"
+	binDomainRefusal, binDomainOrderVariant                       = "domain", "domainOrder"
+)
+
+// Go sizes layout.go counts (CODEGEN.md §6.1; ADR-0028 D5), a row's end in its chunk, a chunk's rows, and a Go map's spare room per entry.
+const (
+	sizeString, sizeSlice, sizePointer = 16, 24, 8
+	sizeRtList, sizeRtMap              = 24, 56
+	sizeRtKeyedList, sizeVariant       = 32, 24
+	binRowEndBytes, binChunkRows       = 4, 256
+	binMapSlack                        = 2
+	binOpenFile, binMapHeader, binPage = 352, 48, 8192 // what every open allocates (rt's BinFile in its size class), a Go map's header, the allocator's page (BINARY.md §7)
+	binLargestClass                    = 32768         // the Go allocator's largest size class
+	binSchemaTextAt, binHeadTail       = 26, 8         // a schema identifier's first byte and the head's checksum (BINARY.md §5.2)
+)

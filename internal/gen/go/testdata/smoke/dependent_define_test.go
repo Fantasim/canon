@@ -1,15 +1,15 @@
 package dep_test
 
 import (
-	"strings"
 	"testing"
 
-	dep "example.com/data/dep/out/go"
+	"example.com/data/bincases"
+	dep "example.com/data/go/dep"
 )
 
 // CODEGEN.md §5.6, §5.8, DECISIONS 298: a define branch's key and value, looked up as it is read.
 func TestDependentDefineDecode(t *testing.T) {
-	things, err := dep.LoadThings("testdata/good/things.json")
+	things, err := dep.LoadThings("testdata/good/things.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,10 +26,9 @@ func TestDependentDefineDecode(t *testing.T) {
 	}
 }
 
-// CODEGEN.md §5.8: a define the program's table lacks is the load error at the field.
+// CODEGEN.md §5.8, BINARY.md §6.3: a define the program's table lacks is `unknownValue`, binwire's verdict.
 func TestDependentDefineMissing(t *testing.T) {
-	_, err := dep.LoadThings("testdata/bad/things.json")
-	if err == nil || !strings.Contains(err.Error(), "rows[0].p: define MI_Z is not in this program's Monsters table") {
-		t.Errorf("got %v, want the missing-define error at rows[0].p", err)
-	}
+	bincases.Run(t, "testdata/cases.json", map[string]func(string) error{
+		"things": func(path string) error { _, err := dep.LoadThings(path); return err },
+	})
 }

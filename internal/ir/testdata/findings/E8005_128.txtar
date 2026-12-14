@@ -1,4 +1,4 @@
-CODEGEN.md §3.5, §5.6, ERRORS.md E8005 `derived`, DECISIONS 350, 442, 458: in go data mode two dependent fields by_ev and byEv of one record, their getters renamed apart by @go(name:), still give one branch table, branchesRewardByEv, built on the record's name (one owner) and the field's Canon name, which @go(name:) does not change, so the finding is `derived` and its way out a Canon rename.
+CODEGEN.md §3.5, §5.6, ERRORS.md E8005 `derived`, DECISIONS 350, 442, 458: in go types mode two dependent fields by_ev and byEv of one record, their getters renamed apart by @go(name:), still give one branch table, branchesRewardByEv, built on the record's name (one owner) and the field's Canon name, which @go(name:) does not change, so the finding is `derived` and its way out a Canon rename.
 -- a/a.canon --
 package a
 
@@ -42,7 +42,7 @@ record RF {
 /// The rewards.
 let rewards: RF = { rewards: [] }
 
-emit go { out: "@features/a", package: "a", mode: data }
+emit go { out: "@features/a", package: "a", mode: types }
 emit json { out: "out/" }
 emit bin { out: "out/" }
 -- a.ee2.json --

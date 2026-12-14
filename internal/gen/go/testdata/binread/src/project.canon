@@ -1,0 +1,10 @@
+/// The values the Go binary reader's tests read and mutate (ADR-0028 §7).
+project binread {
+  canon: "0.2"
+  roots {
+    out: "out"
+  }
+  go_module {
+    out: "example.com/binread"
+  }
+}

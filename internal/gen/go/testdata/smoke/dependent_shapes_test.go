@@ -1,16 +1,16 @@
 package deps_test
 
 import (
-	"strings"
 	"testing"
 
-	deps "example.com/data/deps/out/go"
+	"example.com/data/bincases"
+	deps "example.com/data/go/deps"
 )
 
 // CODEGEN.md §5.6: a list of dependent values shares the field's discriminant, a Bool selects
 // Q's branch, R's match reads ev.k through the record held by value, and s's argument is ev.k.
 func TestDependentShapes(t *testing.T) {
-	things, err := deps.LoadThings("testdata/good/things.json")
+	things, err := deps.LoadThings("testdata/good/things.cbin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,11 +42,9 @@ func TestDependentShapes(t *testing.T) {
 	}
 }
 
-// WIRE.md §5.9: a present value whose discriminant selects a Never arm is a load error at its
-// own path, the same text gen/cpp writes for the same case.
+// BINARY.md §4.11, §6.3 (D10): a tag the discriminant of a list, a Bool, a record read by value does not select is `armMismatch`, a Never arm is `arm`: binwire's verdicts.
 func TestDependentNeverArm(t *testing.T) {
-	_, err := deps.LoadThings("testdata/bad/things.json")
-	if err == nil || !strings.Contains(err.Error(), "rows[0].s: no branch for this value") {
-		t.Fatalf("got %v, want the Never arm refused at rows[0].s", err)
-	}
+	bincases.Run(t, "testdata/cases.json", map[string]func(string) error{
+		"things": func(path string) error { _, err := deps.LoadThings(path); return err },
+	})
 }

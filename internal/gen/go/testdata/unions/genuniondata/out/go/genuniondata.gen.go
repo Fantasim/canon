@@ -4,9 +4,7 @@
 package genuniondata
 
 import (
-	"encoding/json"
 	"errors"
-	"fmt"
 	"iter"
 	"slices"
 	"strconv"
@@ -15,9 +13,12 @@ import (
 	"example.com/data/genuniondata/out/go/rt"
 )
 
-// ItemsSchema is the fingerprint of the schema of items.json (types, wire names,
+// ItemsSchema is the fingerprint of the schema of items.cbin (types, wire names,
 // units), not of its values. The loader refuses a file built from another schema.
 const ItemsSchema = ""
+
+// ItemsAllocPerByte bounds what reading a file of items.cbin allocates: at most its length times ItemsAllocPerByte bytes (BINARY.md §7).
+const ItemsAllocPerByte = 11
 
 type Status struct{ position uint8 }
 
@@ -133,253 +134,92 @@ func MakeEntry_Item(record Item, id ItemID, retired bool) Item {
 }
 
 type Items struct {
-	rows rt.KeyedList[ItemID, Item]
+	rows  []Item
+	order []uint32
 }
 
 // Len returns the number of entries.
-func (self *Items) Len() int { return self.rows.Len() }
+func (self *Items) Len() int { return len(self.rows) }
 
 // At returns entry i, in source order.
-func (self *Items) At(i int) *Item { return self.rows.At(i) }
+func (self *Items) At(i int) *Item { return &self.rows[i] }
 
 // All yields every entry in source order.
-func (self *Items) All() iter.Seq[*Item] { return self.rows.All() }
-
-// Find returns the entry whose id is key.
-func (self *Items) Find(key string) (*Item, bool) { return self.rows.Find(ItemID(key)) }
-
-func LoadItems(path string) (*Items, error) {
-	out := &Items{}
-	if err := loadItems(path, out); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// jsonObject reads the object at path: null or another kind fails the load.
-func jsonObject(name, path string, raw json.RawMessage) (map[string]json.RawMessage, error) {
-	if string(raw) == "null" {
-		return nil, fmt.Errorf("%s: %s: null", name, strings.TrimSuffix(path, "."))
-	}
-	var obj map[string]json.RawMessage
-	if json.Unmarshal(raw, &obj) != nil {
-		return nil, fmt.Errorf("%s: %s: expected an object", name, strings.TrimSuffix(path, "."))
-	}
-	return obj, nil
-}
-
-// jsonKeys fails the load on a key of obj that is none of keys, sorted, but differs from one
-// only in ASCII letter case: the smallest such key in byte order.
-func jsonKeys(name, path string, obj map[string]json.RawMessage, keys ...string) error {
-	bad, want := "", ""
-	for k := range obj {
-		if _, ok := slices.BinarySearch(keys, k); ok {
-			continue
-		}
-		for _, key := range keys {
-			if rt.EqualFold(k, key) && (want == "" || k < bad) {
-				bad, want = k, key
+func (self *Items) All() iter.Seq[*Item] {
+	return func(yield func(*Item) bool) {
+		for i := range self.rows {
+			if !yield(&self.rows[i]) {
+				return
 			}
 		}
 	}
-	if want == "" {
-		return nil
-	}
-	return fmt.Errorf("%s: %s%s: differs from \"%s\" only in letter case", name, path, bad, want)
 }
 
-// jsonNeed is obj[key], which must be present and not null.
-func jsonNeed(name, path string, obj map[string]json.RawMessage, key string) (json.RawMessage, error) {
-	r, ok := obj[key]
-	if !ok {
-		return nil, rt.Missing(name, path, key)
+// Find returns the entry whose key is key: a binary search of the file's key order.
+func (self *Items) Find(key string) (*Item, bool) {
+	i, found := slices.BinarySearchFunc(self.order, key, func(row uint32, key string) int { return rt.BinCompare(string(self.rows[row].id), key) })
+	if !found {
+		return nil, false
 	}
-	if string(r) == "null" {
-		return nil, fmt.Errorf("%s: %s%s: null", name, path, key)
-	}
-	return r, nil
+	return &self.rows[self.order[i]], true
 }
 
-// jsonMay is obj[key], nil when it is absent or null.
-func jsonMay(obj map[string]json.RawMessage, key string) json.RawMessage {
-	if r := obj[key]; string(r) != "null" {
-		return r
-	}
-	return nil
-}
+const binMinRowItem = 1
 
-// jsonCell is a lookup cell of obj: absent fails the load, null is none (nil).
-func jsonCell(name, path string, obj map[string]json.RawMessage, key string) (json.RawMessage, error) {
-	if _, ok := obj[key]; !ok {
-		return nil, rt.Missing(name, path, key)
-	}
-	return jsonMay(obj, key), nil
-}
+var binExpectItems = rt.BinExpect{Schema: ItemsSchema, Kind: rt.BinTable, Key: rt.BinKeyString}
 
-// jsonRead reads raw into dst, a string, bool, float or array: null, or a value of another
-// kind, fails the load at path+key, naming what was expected. A Float result of exactly zero is
-// stored as +0 (WIRE.md §5.1: "-0"/"-0.0" read as 0); Float32 follows it too (A1 log).
-func jsonRead(name, path, key string, raw json.RawMessage, dst any) error {
-	if string(raw) == "null" {
-		return fmt.Errorf("%s: %s%s: null", name, path, key)
+// openItems reads the binary data file items.cbin, held in b and labelled label in its refusals: its head, then each chunk in ascending order (CODEGEN.md §5.9).
+func openItems(label string, b []byte) (*Items, error) {
+	f, err := rt.OpenBin(label, b, binExpectItems)
+	if err != nil {
+		return nil, err
 	}
-	if json.Unmarshal(raw, dst) == nil {
-		if v, ok := dst.(*float64); ok && *v == 0 {
-			*v = 0
-		} else if v, ok := dst.(*float32); ok && *v == 0 {
-			*v = 0
+	out := &Items{}
+	n := f.Len()
+	rows := min(n, 256)
+	if int64(f.Body()) >= int64(n)*(4+1) {
+		rows = n
+	}
+	out.rows = make([]Item, rows)
+	for c := range f.Chunks() {
+		if err := f.Rows(c, func(r *rt.BinReader, i int) {
+			e1 := &out.rows[i%len(out.rows)]
+			binItem(r, e1)
+			e1.id, e1.retired = ItemID(f.Key(i)), f.Retired(i)
+		}); err != nil {
+			return nil, err
 		}
-		return nil
 	}
-	want := "expected a string"
-	switch dst.(type) {
-	case *bool:
-		want = "expected true or false"
-	case *float64:
-		want = "expected a number"
-	case *float32:
-		want = "expected a number that fits Float32"
-	case *[]json.RawMessage:
-		want = "expected an array"
-	}
-	return fmt.Errorf("%s: %s%s: %s", name, path, key, want)
+	out.order = f.Order()
+	return out, nil
 }
 
-// jsonInt reads an integer token from lo to hi: null, or anything else, fails the load at
-// path+key.
-func jsonInt(name, path, key string, raw json.RawMessage, lo, hi int64) (int64, error) {
-	if string(raw) == "null" {
-		return 0, fmt.Errorf("%s: %s%s: null", name, path, key)
-	}
-	var n int64
-	if json.Unmarshal(raw, &n) == nil && n >= lo && n <= hi {
-		return n, nil
-	}
-	if lo == -1<<63 && hi == 1<<63-1 {
-		return 0, fmt.Errorf("%s: %s%s: expected an integer", name, path, key)
-	}
-	return 0, fmt.Errorf("%s: %s%s: expected an integer from %d to %d", name, path, key, lo, hi)
-}
+// OpenItems reads items.cbin from its bytes, which it keeps none of. Every refusal is an error naming items.cbin, the byte and the rule (BINARY.md §6.5).
+func OpenItems(b []byte) (*Items, error) { return openItems("items.cbin", b) }
 
-// jsonSlot reads pairs slot k, v of obj: nil, nil for an empty slot, which sets *empty; an
-// incomplete, null or late slot fails the load at its first key present.
-func jsonSlot(name, path string, obj map[string]json.RawMessage, k, v string, empty *bool) (json.RawMessage, json.RawMessage, error) {
-	kr, hasK := obj[k]
-	vr, hasV := obj[v]
-	first := k
-	if !hasK {
-		first = v
-	}
-	switch {
-	case !hasK && !hasV:
-		*empty = true
-		return nil, nil, nil
-	case hasK != hasV:
-		return nil, nil, fmt.Errorf("%s: %s%s: incomplete pairs slot", name, path, first)
-	case string(kr) == "null" || string(vr) == "null":
-		return nil, nil, fmt.Errorf("%s: %s%s: null in a pairs slot", name, path, first)
-	case *empty:
-		return nil, nil, fmt.Errorf("%s: %s%s: pairs slot after an empty one", name, path, first)
-	}
-	return kr, vr, nil
-}
-
-// jsonSame reports raw JSON-equal to the none marker: a string after decoding, an integer
-// only to an integer token, another number by value, [] and {} when empty.
-func jsonSame(raw json.RawMessage, marker string) bool {
-	switch marker[0] {
-	case '"':
-		var a, m string
-		return json.Unmarshal(raw, &a) == nil && json.Unmarshal([]byte(marker), &m) == nil && a == m
-	case '[':
-		var a []json.RawMessage
-		return json.Unmarshal(raw, &a) == nil && a != nil && len(a) == 0
-	case '{':
-		var a map[string]json.RawMessage
-		return json.Unmarshal(raw, &a) == nil && a != nil && len(a) == 0
-	case 't', 'f':
-		return string(raw) == marker
-	}
-	var a, m int64
-	if json.Unmarshal([]byte(marker), &m) == nil {
-		return json.Unmarshal(raw, &a) == nil && a == m
-	}
-	var af, mf float64
-	return json.Unmarshal(raw, &af) == nil && json.Unmarshal([]byte(marker), &mf) == nil && af == mf
-}
-
-// jsonRowID reads a table row's $id, and its $retired, which must be true when present.
-func jsonRowID(name, path string, raw json.RawMessage) (string, bool, error) {
-	obj, err := jsonObject(name, path, raw)
+// LoadItems reads the binary data file at path, refusing one longer than 2^30 bytes before reading it; every refusal names path.
+func LoadItems(path string) (*Items, error) {
+	b, err := rt.ReadBinFile(path)
 	if err != nil {
-		return "", false, err
+		return nil, err
 	}
-	r, err := jsonNeed(name, path, obj, "$id")
-	if err != nil {
-		return "", false, err
-	}
-	var id string
-	if err := jsonRead(name, path, "$id", r, &id); err != nil {
-		return "", false, err
-	}
-	r, ok := obj["$retired"]
-	if ok && string(r) != "true" {
-		return "", false, fmt.Errorf("%s: %s$retired: expected true", name, path)
-	}
-	return id, ok, nil
+	return openItems(path, b)
 }
 
-func decodeItem(name, path string, raw json.RawMessage, out *Item) error {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, path, obj, "$id", "$retired", "status"); err != nil {
-		return err
-	}
-	r1, err := jsonNeed(name, path, obj, "status")
-	if err != nil {
-		return err
-	}
-	var v2 string
-	if err := jsonRead(name, path, "status", r1, &v2); err != nil {
-		return err
-	}
-	if v2 != "unknown" && v2 != "open" && v2 != "closed" {
-		return fmt.Errorf("%s: %sstatus: unknown value %s", name, path, v2)
-	}
-	out.status = v2
-	return nil
-}
-
-func loadItems(path string, out *Items) error {
-	f, err := rt.ReadDataFile(path, ItemsSchema)
-	if err != nil {
-		return err
-	}
-	if f.Rows == nil {
-		return rt.Missing(path, "", "rows")
-	}
-	var rows []json.RawMessage
-	if err := jsonRead(path, "", "rows", f.Rows, &rows); err != nil {
-		return err
-	}
-	values := make([]Item, len(rows))
-	keys := make([]ItemID, len(rows))
-	for i, raw := range rows {
-		id, retired, err := jsonRowID(path, fmt.Sprintf("rows[%d].", i), raw)
-		if err != nil {
-			return err
+func binItem(r *rt.BinReader, out *Item) {
+	r.Push()
+	at1 := r.Offset()
+	v2 := r.Ordinal(2, rt.BinSelector, "genuniondata.Status | \"unknown\"")
+	var v3 string
+	if v2 == 0 {
+		v4 := r.Ordinal(2, rt.BinMember, "genuniondata.Status")
+		v3 = Status{uint8(v4)}.Wire()
+		if v3 == "unknown" {
+			r.Literal(at1, "genuniondata.Status | \"unknown\"")
 		}
-		if err := decodeItem(path, fmt.Sprintf("rows[%d].", i), raw, &values[i]); err != nil {
-			return err
-		}
-		values[i].id, values[i].retired = ItemID(id), retired
-		keys[i] = values[i].id
+	} else {
+		v3 = [...]string{"unknown"}[v2-1]
 	}
-	if at, first, ok := rt.FirstDup(keys); ok {
-		return rt.DupRow(path, fmt.Sprintf("rows[%d].", at), "$id", rt.WireToken(string(keys[at])), fmt.Sprintf("rows[%d]", first))
-	}
-	out.rows = rt.MakeKeyedList(values, keys)
-	return nil
+	r.Pop()
+	out.status = v3
 }

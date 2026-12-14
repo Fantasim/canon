@@ -122,40 +122,20 @@ func goVersion(t *testing.T) string {
 	return strings.TrimPrefix(lang, "go")
 }
 
-// readData reads the committed data files of one fixture, keyed by their path under it.
-func readData(t *testing.T, root string) map[string][]byte {
-	t.Helper()
-	out := map[string][]byte{}
-	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		b, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		rel, err := filepath.Rel(root, path)
-		out[filepath.ToSlash(rel)] = b
-		return err
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return out
-}
-
-// M2 items 3, 5, WIRE.md §8.3: potions.json loads, another fingerprint is refused naming both, a failed Reload keeps the snapshot.
+// M2 items 3, 5, BINARY.md §5.3, §6.1 step 7: the example's potions.cbin loads, another fingerprint, its bytes rewritten and its head resealed, is refused naming both, a failed Reload keeps the snapshot (ADR-0028 §7: the test the switch moves).
 func TestDataPipelineRuns(t *testing.T) {
-	potions, err := os.ReadFile(filepath.Join("..", "..", "..", "examples", "pipeline", "expected", "potions.json"))
+	potions, err := os.ReadFile(filepath.Join("..", "..", "..", "examples", "pipeline", "expected", "potions.cbin"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	stale := bytes.Replace(potions, []byte(potionSchema), []byte("pipeline.Potion@00000000"), 1)
-	data := map[string][]byte{"good/potions.json": potions, "stale/potions.json": stale}
+	at := bytes.Index(potions, []byte(potionSchema))
+	stale := sealed(potions, replaceAt(at, "pipeline.Potion@00000000"))
+	data := map[string][]byte{"good/potions.cbin": potions, "stale/potions.cbin": stale}
 	runData(t, generateData(t, potionPipeline()), "pipeline/out/go", "testdata/smoke/data_pipeline_test.go", data)
 }
 
-// CODEGEN.md §4–§6, WIRE.md §5: every construct loads, resolves and reports its failures.
+// CODEGEN.md §4–§6, BINARY.md §6: every construct reads, resolves and reports its failures: a Canon project, its stored results the evaluator's.
 func TestDataShopRuns(t *testing.T) {
-	runData(t, shopFiles(t), "demo/shop/out/go", "testdata/smoke/data_shop_test.go", readData(t, "testdata/datafiles/shop"))
+	d := shopBuild(t)
+	d.runBuilt(t, "go/shop", "testdata/smoke/data_shop_test.go", shopData(t, d))
 }

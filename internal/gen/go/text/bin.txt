@@ -1,0 +1,169 @@
+{{define "binTable"}}{{.Doc}}type {{.Name}} struct {
+	{{.M.Rows}} []{{.Elem}}
+	{{.Order}} []uint32
+{{- range .Indexes}}
+	{{.Member}} map[{{.Type}}]int
+{{- end}}
+{{- if .File}}
+	{{.File}} *{{.RT}}.BinFile
+{{- end}}
+}
+
+// Len returns the number of entries.
+func (self *{{.Name}}) {{.M.Len}}() int { return len(self.{{.M.Rows}}) }
+
+// At returns entry i, in source order.
+func (self *{{.Name}}) {{.M.At}}(i int) *{{.Elem}} { return &self.{{.M.Rows}}[i] }
+
+// All yields every entry in source order.
+func (self *{{.Name}}) {{.M.All}}() {{.Iter}}.Seq[*{{.Elem}}] {
+	return func(yield func(*{{.Elem}}) bool) {
+		for i := range self.{{.M.Rows}} {
+			if !yield(&self.{{.M.Rows}}[i]) {
+				return
+			}
+		}
+	}
+}
+
+// Find returns the entry whose key is key: a binary search of the file's key order.
+func (self *{{.Name}}) {{.M.Find}}(key {{.KeyType}}) (*{{.Elem}}, bool) {
+{{- if .Parse}}
+	id, ok := {{.Parse}}(key)
+	if !ok {
+		return nil, false
+	}
+{{- end}}
+	i, found := {{.Slices}}.BinarySearchFunc(self.{{.Order}}, {{.Search}}, func(row uint32, key {{.SearchType}}) int { return {{.Compare}} })
+	if !found {
+		return nil, false
+	}
+	return &self.{{.M.Rows}}[self.{{.Order}}[i]], true
+}
+{{- with .Code}}
+
+func (self *{{$.Name}}) {{.Method}}(key {{.Type}}) (*{{$.Elem}}, bool) {
+	i, found := {{$.Slices}}.BinarySearchFunc(self.{{$.Order}}, key, func(row uint32, key {{.Type}}) int { return {{.Compare}} })
+	if !found {
+		return nil, false
+	}
+	return &self.{{$.M.Rows}}[self.{{$.Order}}[i]], true
+}
+{{- end}}
+{{range .Indexes}}
+func (self *{{$.Name}}) {{.Method}}(key {{.Type}}) (*{{$.Elem}}, bool) {
+	i, ok := self.{{.Member}}[key]
+	if !ok {
+		return nil, false
+	}
+	return &self.{{$.M.Rows}}[i], true
+}
+{{end}}
+{{end}}
+
+{{define "binAlloc"}}	{{.L.N}} := {{.L.F}}.Len()
+	{{.L.Rows}} := min({{.L.N}}, {{.ChunkRows}})
+	if int64({{.L.F}}.Body()) >= int64({{.L.N}})*({{.RowEnd}}+{{.MinRow}}) {
+		{{.L.Rows}} = {{.L.N}}
+	}
+	{{.L.Out}}.{{.Rows}} = make([]{{.Elem}}, {{.L.Rows}})
+{{end}}
+
+{{define "binOpen"}}{{if .Reload -}}
+// {{.Func}} checks the head of {{.File}}, held in {{.L.B}} and labelled {{.L.Label}} in its refusals, and allocates out's rows; the snapshot reads its chunks (CODEGEN.md §5.9, §5.11).
+func {{.Func}}({{.L.Label}} string, {{.L.B}} []byte, {{.L.Out}} *{{.Type}}) (*{{.RT}}.BinFile, error) {
+	{{.L.F}}, {{.L.Err}} := {{.RT}}.OpenBin({{.L.Label}}, {{.L.B}}, {{.Expect}})
+	if {{.L.Err}} != nil {
+		return nil, {{.L.Err}}
+	}
+{{.Alloc}}	return {{.L.F}}, nil
+}
+{{- else -}}
+// {{.Func}} reads the binary data file {{.File}}, held in {{.L.B}} and labelled {{.L.Label}} in its refusals: its head, then each chunk in ascending order (CODEGEN.md §5.9).
+func {{.Func}}({{.L.Label}} string, {{.L.B}} []byte) (*{{.Type}}, error) {
+	{{.L.F}}, {{.L.Err}} := {{.RT}}.OpenBin({{.L.Label}}, {{.L.B}}, {{.Expect}})
+	if {{.L.Err}} != nil {
+		return nil, {{.L.Err}}
+	}
+	{{.L.Out}} := &{{.Type}}{}
+{{.Alloc}}{{.Rows}}	return {{.L.Out}}, nil
+}
+
+{{.Doc}}// {{.Open}} reads {{.File}} from its bytes, which it keeps none of. Every refusal is an error naming {{.File}}, the byte and the rule (BINARY.md §6.5).
+func {{.Open}}({{.L.B}} []byte) (*{{.Type}}, error) { return {{.Func}}({{.Label}}, {{.L.B}}) }
+
+// {{.Load}} reads the binary data file at path, refusing one longer than 2^30 bytes before reading it; every refusal names path.
+func {{.Load}}({{.L.Path}} string) (*{{.Type}}, error) {
+	{{.L.B}}, {{.L.Err}} := {{.RT}}.ReadBinFile({{.L.Path}})
+	if {{.L.Err}} != nil {
+		return nil, {{.L.Err}}
+	}
+	return {{.Func}}({{.L.Path}}, {{.L.B}})
+}
+{{- end}}
+
+{{end}}
+
+{{define "binSnapshot"}}// {{.Snap}} holds every @reload value of package {{.Pkg}}, loaded together and
+// never modified. A reload builds a new snapshot; readers keep the one they hold.
+type {{.Snap}} struct {
+{{- range .Values}}
+	{{.Store}} {{.Type}}
+{{- end}}
+}
+{{range .Values}}
+{{.Doc}}func (self *{{$.Snap}}) {{.Getter}}() *{{.Type}} { return &self.{{.Store}} }
+{{end}}
+// Load{{.Snap}} reads each value's binary data file from dir and checks its head, in turn,
+// then reads each file's chunks in that order; a ref into another value of the snapshot is
+// checked against that value's keys as it is read. The first failure is the error, naming
+// its file, and no value of a failed snapshot is kept.
+func Load{{.Snap}}({{.L.Dir}} string) (*{{.Snap}}, error) {
+	{{.L.S}} := &{{.Snap}}{}
+{{- range .Values}}
+	{{.B}}, {{$.L.Err}} := {{$.RT}}.ReadBinFile({{$.L.Dir}} + {{.File}})
+	if {{$.L.Err}} != nil {
+		return nil, {{$.L.Err}}
+	}
+	{{.F}}, {{$.L.Err}} := {{.Open}}({{$.L.Dir}}+{{.File}}, {{.B}}, &{{$.L.S}}.{{.Store}})
+	if {{$.L.Err}} != nil {
+		return nil, {{$.L.Err}}
+	}
+{{- if .FileStore}}
+	{{$.L.S}}.{{.Store}}.{{.FileStore}} = {{.F}}
+{{- end}}
+{{- end}}
+{{- range .Values}}
+{{.Rows}}{{end}}
+{{- range .Values}}{{if .FileStore}}
+	{{$.L.S}}.{{.Store}}.{{.FileStore}} = nil
+{{- end}}{{end}}
+	return {{.L.S}}, nil
+}
+
+// {{.StoreType}} holds the current snapshot of package {{.Pkg}}.
+//
+//	snap := {{.GoPkg}}.Store.Current()   // keep it for one tick or request
+//	err := {{.GoPkg}}.Store.Reload(dir)  // the old snapshot lives while someone holds it
+type {{.StoreType}} struct {
+	current {{.Atomic}}.Pointer[{{.Snap}}]
+}
+
+// Current returns the current snapshot, or nil before the first successful Reload.
+func (self *{{.StoreType}}) Current() *{{.Snap}} { return self.current.Load() }
+
+// Reload loads a new snapshot from dir and swaps it in. On failure the current
+// snapshot stays and the error is returned.
+func (self *{{.StoreType}}) Reload({{.L.Dir}} string) error {
+	{{.L.S}}, {{.L.Err}} := Load{{.Snap}}({{.L.Dir}})
+	if {{.L.Err}} != nil {
+		return {{.L.Err}}
+	}
+	self.current.Store({{.L.S}})
+	return nil
+}
+
+// Store is the store of package {{.Pkg}}.
+var Store {{.StoreType}}
+
+{{end}}

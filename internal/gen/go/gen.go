@@ -38,18 +38,19 @@ type gen struct {
 	at        string // the Canon item being written: the Subject of a kind refusal
 	bodies    map[any]*body
 	variantOf map[*ir.Case]*ir.Variant
-	lc        locals          // data mode: the escaped locals of loaders, decoders and resolvers
+	lc        locals          // data mode: the escaped locals of decoders and readers
+	bl        binLocals       // data mode: the escaped locals of the binary readers
 	inputErrs string          // LoadInputs' escaped local of failures (CODEGEN.md §5.12)
 	taken     map[string]bool // the Go names of the imported Canon packages, which locals avoid
 	temps     int             // the last numbered local of the function being written
-	walkClass any             // the class whose resolver is being written
-	walkSnap  bool            // that resolver finds entries in the snapshot, else its holder
 	pures     []*pure         // the translated fns written that have vectors, which the conformance file tests (DECISIONS 594)
 	pkgNames  map[string]bool // package-level names a translated fn's locals avoid, built once
 	rtPkg     string          // the Canon package whose rt types the code being written holds: "" for this one (CODEGEN.md §2.8)
 	called    map[string]bool // the loader helpers the decoders written so far call
 	readsDoc  bool            // a field read since the flag was cleared reads the whole document: an inline variant (CODEGEN.md §2.11)
 	partLines int             // the most lines a function's body holds before it is cut into parts (CODEGEN.md §2.11); ir.PartLines, smaller in tests
+	// wires are, in data mode, the key fields each record's reader hands the wire text of to its caller (binWireFields), found once.
+	wires map[*ir.Record][]*ir.Field
 }
 
 // Generate is the Go generator (ir.Generator), in baked, data and types mode: <gopkg>.gen.go, rt/rt.go verbatim, <gopkg>_conformance_test.go when the package has a translated fn, and in data mode rt/bin.go verbatim (§2.3, §6.3); p is narrowed by ir.CopyOf.
@@ -104,6 +105,7 @@ func newGen(p *ir.Package, e *ir.Emit) *gen {
 	if g.isData() {
 		g.indexVariants()
 		g.lc = g.newLocals()
+		g.bl = g.newBinLocals(g.lc)
 	}
 	return g
 }

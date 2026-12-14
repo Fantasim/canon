@@ -53,7 +53,7 @@ func letPathBuild(t *testing.T) (*canon.Project, string) {
 	return letPathBuildFiles(t, files)
 }
 
-// letPathBuildFiles builds the Go and JSON of the project files, named from its root.
+// letPathBuildFiles builds the Go, JSON and binary data files of the project files, named from its root.
 func letPathBuildFiles(t *testing.T, files map[string][]byte) (*canon.Project, string) {
 	t.Helper()
 	dir := t.TempDir()
@@ -64,7 +64,7 @@ func letPathBuildFiles(t *testing.T, files map[string][]byte) (*canon.Project, s
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := p.Build(context.Background(), canon.BuildOptions{Targets: []canon.Target{canon.TargetGo, canon.TargetJSON}})
+	res, err := p.Build(context.Background(), canon.BuildOptions{Targets: []canon.Target{canon.TargetGo, canon.TargetJSON, canon.TargetBin}})
 	if err != nil {
 		t.Fatalf("build: %v", err)
 	}

@@ -18,8 +18,6 @@ var (
 	nestedOpenFormat string
 	//go:embed text/nested_rows_format.txt
 	nestedRowsFormat string
-	//go:embed text/walk_one_format.txt
-	walkOneFormat string
 )
 
 // nestedRecord is the record a table field holds: stage E refuses any other, and a baked own one whose id type is a table value's enum (E8019 TableField, CODEGEN.md §4.2, §5.3).
@@ -137,15 +135,4 @@ func (g *gen) nestedIDs(written map[string]bool) {
 			g.stringID(written, g.idType(row.Record))
 		}
 	}
-}
-
-// walkTable resolves the refs of a table field's rows, each named by its id.
-func (g *gen) walkTable(b *strings.Builder, t ir.TypeRef, expr string, loc location) {
-	rec, lc := g.nestedRecord(t), g.lc
-	i := g.temp(tempIndex)
-	fmt.Fprintf(b, walkListFormat, i, expr)
-	row := expr + atCall + i + rparen
-	prefix := g.locExpr(loc.dot().arg(row + dot + ir.GoIDStore).dot())
-	fmt.Fprintf(b, walkOneFormat, row, lc.Err, g.resolveFunc(rec), lc.Name, prefix, lc.Ctx)
-	b.WriteString(closeBrace)
 }

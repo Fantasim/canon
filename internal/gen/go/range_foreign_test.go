@@ -1,12 +1,10 @@
 package gogen_test
 
 import (
-	"os"
-	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/ir"
+	"github.com/fantasim/canonlang/internal/value"
 )
 
 // emberRanged is game.core and game.world (data) with a refinement on each position world's readers read through core's classes (CODEGEN.md §2.8, §5.15): a field, a list, its element, a case field, both dependent branches, a stored `$` result, a lookup cell and a table row's fields.
@@ -25,45 +23,83 @@ func emberRanged() []*ir.Package {
 	return []*ir.Package{c.p, w}
 }
 
-// emberCases are good/zones.json with from replaced by to, and the loader's line.
-var emberCases = []struct{ name, from, to, want string }{
-	{"ok", "", "", "ok"},
-	{"field-hi", `"min": 1, "max": 5`, `"min": 10, "max": 5`, "error NAME.json: rows[0].levels.min: " + ir.FailValue + "0..=9"},
-	{"field-lo", `"min": 1, "max": 5`, `"min": -1, "max": 5`, "error NAME.json: rows[0].levels.min: " + ir.FailValue + "0..=9"},
-	{"field-in", `"min": 1, "max": 5`, `"min": 0, "max": 5`, "ok"},
-	{"labels-count", `"labels": ["a"]`, `"labels": ["a","b","c"]`, "error NAME.json: rows[0].levels.labels: " + ir.FailCount + "..=2"},
-	{"labels-elem", `"labels": ["a"]`, `"labels": ["abcde"]`, "error NAME.json: rows[0].levels.labels[0]: " + ir.FailBytes + "1..=4"},
-	{"band-elem", `"min": 2, "max": 3`, `"min": 20, "max": 3`, "error NAME.json: rows[0].bands[0].min: " + ir.FailValue + "0..=9"},
-	{"named-value", `"north": {"min": 4`, `"north": {"min": 40`, "error NAME.json: rows[0].named.north.min: " + ir.FailValue + "0..=9"},
-	{"case-hi", `"amount": 3`, `"amount": 300`, "error NAME.json: rows[0].reward.amount: " + ir.FailValue + "0..=100"},
-	{"case-lo", `"amount": 3`, `"amount": -1`, "error NAME.json: rows[0].reward.amount: " + ir.FailValue + "0..=100"},
-	{"branch-str", `"param": "wind"`, `"param": "w"`, "error NAME.json: rows[0].param: " + ir.FailBytes + "2..=8"},
-	{"cell-hi", `"$scaled": {"false": 4, "true": 8}`, `"$scaled": {"false": 4, "true": 80}`, "error NAME.json: rows[0].levels.$scaled.true: " + ir.FailValue + "0..=9"},
-	{"stored-hi", `"$width": 4`, `"$width": 40`, "error NAME.json: rows[0].levels.$width: " + ir.FailValue + "0..=9"},
-	{"marker-heal", `"heal": 5`, `"heal": 50`, "error NAME.json: rows[0].markers.gate.heal: " + ir.FailValue + "0..=9"},
-	{"marker-code", `"code": "g"`, `"code": "gggg"`, "error NAME.json: rows[0].markers.gate.code: " + ir.FailBytes + "1..=3"},
+// emberCase is a change of the zone forest's tree and the variant of binwire's refusal of the file encoded from it, "" for none.
+type emberCase struct {
+	name, variant string
+	edit          func(c *core, forest, levels *value.Record)
 }
 
-// CODEGEN.md §2.8, §5.15: world's readers of core's classes refuse a value outside its refinement at every position they read.
-func TestGoRangeForeignReadersRun(t *testing.T) {
-	zones, err := os.ReadFile(filepath.Join("testdata", "datafiles", "emberfall", "good", "zones.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var runs []rangeRun
-	for _, c := range emberCases {
-		text := string(zones)
-		if c.from != "" {
-			text = strings.Replace(text, c.from, c.to, 1)
-			if text == string(zones) {
-				t.Fatalf("%s: %q not in zones.json", c.name, c.from)
-			}
+// emberInstance is the instance of fn whose receiver is r.
+func emberInstance(t *testing.T, fn *ir.ExportFn, r *value.Record) *ir.Instance {
+	t.Helper()
+	for _, in := range fn.Instances {
+		if in.Recv == r {
+			return in
 		}
-		runs = append(runs, rangeRun{c.name, text, strings.ReplaceAll(c.want, "NAME", c.name)})
 	}
-	data := casesFile(t, runs)
-	for _, r := range runs {
-		data[r.Name+".json"] = []byte(r.Text)
+	t.Fatalf("no instance of %s for the receiver", fn.Name)
+	return nil
+}
+
+// emberCases are the zone forest changed at each position world's readers read through core's classes (CODEGEN.md §2.8, §5.15): a field, a list, its element, a band, a named level, a case field, both dependent branches, a stored `$` result, a lookup cell and a table row's fields.
+func emberCases(t *testing.T) []emberCase {
+	t.Helper()
+	field := func(i int, v value.Value) func(c *core, forest, levels *value.Record) {
+		return func(_ *core, _, levels *value.Record) { levels.Fields[i] = v }
 	}
-	runData(t, generateData(t, emberRanged()...), emberWorld, "testdata/smoke/range_ember_test.go", data)
+	strs := func(ss ...string) value.Value {
+		l := &value.List{}
+		for _, s := range ss {
+			l.Elems = append(l.Elems, &value.Str{V: s})
+		}
+		return l
+	}
+	return []emberCase{
+		{"ok", "", nil},
+		{"field-hi", "value", field(0, &value.Int{V: 10})},
+		{"field-lo", "value", field(0, &value.Int{V: -1})},
+		{"field-in", "", field(0, &value.Int{V: 0})},
+		{"labels-count", "elementCount", field(2, strs("a", "b", "c"))},
+		{"labels-elem", "byteLength", field(2, strs("abcde"))},
+		{"band-elem", "value", func(_ *core, forest, _ *value.Record) {
+			forest.Fields[1].(*value.List).Elems[0].(*value.Record).Fields[0] = &value.Int{V: 20}
+		}},
+		{"named-value", "value", func(_ *core, forest, _ *value.Record) {
+			forest.Fields[2].(*value.Map).Vals[0].(*value.Record).Fields[0] = &value.Int{V: 40}
+		}},
+		{"case-hi", "value", func(_ *core, forest, _ *value.Record) {
+			forest.Fields[3].(*value.Record).Fields[0] = &value.Int{V: 300}
+		}},
+		{"case-lo", "value", func(_ *core, forest, _ *value.Record) { forest.Fields[3].(*value.Record).Fields[0] = &value.Int{V: -1} }},
+		{"branch-str", "byteLength", func(_ *core, forest, _ *value.Record) { forest.Fields[5] = &value.Str{V: "w"} }},
+		{"cell-hi", "value", func(c *core, _, levels *value.Record) {
+			emberInstance(t, c.scaled, levels).Table.Cells[1] = &value.Int{V: 80}
+		}},
+		{"stored-hi", "value", func(c *core, _, levels *value.Record) { emberInstance(t, c.width, levels).Result = &value.Int{V: 40} }},
+		{"marker-heal", "value", func(_ *core, forest, _ *value.Record) {
+			forest.Fields[6].(*value.Table).Entries[0].Fields[1] = &value.Int{V: 50}
+		}},
+		{"marker-code", "byteLength", func(_ *core, forest, _ *value.Record) {
+			forest.Fields[6].(*value.Table).Entries[0].Fields[0] = &value.Str{V: "gggg"}
+		}},
+	}
+}
+
+// CODEGEN.md §2.8, §5.15, BINARY.md §6.3: world's readers of core's classes refuse a value outside its refinement at every position they read, as binwire does (the readers are generated from the refined packages, each file is encoded from the unrefined tree: no refinement changes a $schema).
+func TestGoRangeForeignReadersRun(t *testing.T) {
+	ranged := emberRanged()
+	world := ranged[1]
+	zones := world.Values[0]
+	var cases []dataCase
+	for _, c := range emberCases(t) {
+		file := emberFile(t, "zones", func(core *core, w *ir.Package) {
+			if c.edit != nil {
+				forest, levels := emberForest(w)
+				c.edit(core, forest, levels)
+			}
+		})
+		cases = append(cases, dataCase{c.name, "zones", file.file, c.variant})
+	}
+	data := badCasesOf(t, func(string) binValue { return binValue{p: world, v: zones} }, emberHeld, cases)
+	runData(t, withCases(t, generateData(t, ranged...)), emberWorld, "testdata/smoke/range_ember_test.go", data)
 }

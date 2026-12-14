@@ -4,13 +4,12 @@
 package shop
 
 import (
-	"encoding/json"
 	"errors"
-	"fmt"
 	"iter"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -18,21 +17,33 @@ import (
 	"example.com/data/demo/shop/out/go/rt"
 )
 
-// ItemsSchema is the fingerprint of the schema of items.json (types, wire names,
+// ItemsSchema is the fingerprint of the schema of items.cbin (types, wire names,
 // units), not of its values. The loader refuses a file built from another schema.
 const ItemsSchema = "demo.shop.Item@0000000a"
 
-// ShelvesSchema is the fingerprint of the schema of shelves.json (types, wire names,
+// ItemsAllocPerByte bounds what reading a file of items.cbin allocates: at most its length times ItemsAllocPerByte bytes (BINARY.md §7).
+const ItemsAllocPerByte = 384
+
+// ShelvesSchema is the fingerprint of the schema of shelves.cbin (types, wire names,
 // units), not of its values. The loader refuses a file built from another schema.
 const ShelvesSchema = "demo.shop.Shelf@0000000b"
 
-// ConfigSchema is the fingerprint of the schema of config.json (types, wire names,
+// ShelvesAllocPerByte bounds what reading a file of shelves.cbin allocates: at most its length times ShelvesAllocPerByte bytes (BINARY.md §7).
+const ShelvesAllocPerByte = 192
+
+// ConfigSchema is the fingerprint of the schema of config.cbin (types, wire names,
 // units), not of its values. The loader refuses a file built from another schema.
 const ConfigSchema = "demo.shop.Config@0000000c"
 
-// HomeSchema is the fingerprint of the schema of home.json (types, wire names,
+// ConfigAllocPerByte bounds what reading a file of config.cbin allocates: at most its length times ConfigAllocPerByte bytes (BINARY.md §7).
+const ConfigAllocPerByte = 384
+
+// HomeSchema is the fingerprint of the schema of home.cbin (types, wire names,
 // units), not of its values. The loader refuses a file built from another schema.
 const HomeSchema = "demo.shop.Point@0000000d"
+
+// HomeAllocPerByte bounds what reading a file of home.cbin allocates: at most its length times HomeAllocPerByte bytes (BINARY.md §7).
+const HomeAllocPerByte = 6
 
 // Tone: How a message sounds.
 type Tone struct{ position uint8 }
@@ -849,63 +860,179 @@ func MakeEntry_Item(record Item, id ItemID, retired bool) Item {
 
 // Items: Everything on sale.
 type Items struct {
-	rows           rt.KeyedList[ItemID, Item]
+	rows           []Item
+	order          []uint32
 	itemsCodeIndex map[uint16]int
+	file           *rt.BinFile
 }
 
 // Len returns the number of entries.
-func (self *Items) Len() int { return self.rows.Len() }
+func (self *Items) Len() int { return len(self.rows) }
 
 // At returns entry i, in source order.
-func (self *Items) At(i int) *Item { return self.rows.At(i) }
+func (self *Items) At(i int) *Item { return &self.rows[i] }
 
 // All yields every entry in source order.
-func (self *Items) All() iter.Seq[*Item] { return self.rows.All() }
+func (self *Items) All() iter.Seq[*Item] {
+	return func(yield func(*Item) bool) {
+		for i := range self.rows {
+			if !yield(&self.rows[i]) {
+				return
+			}
+		}
+	}
+}
 
-// Find returns the entry whose id is key.
-func (self *Items) Find(key string) (*Item, bool) { return self.rows.Find(ItemID(key)) }
+// Find returns the entry whose key is key: a binary search of the file's key order.
+func (self *Items) Find(key string) (*Item, bool) {
+	i, found := slices.BinarySearchFunc(self.order, key, func(row uint32, key string) int { return rt.BinCompare(string(self.rows[row].id), key) })
+	if !found {
+		return nil, false
+	}
+	return &self.rows[self.order[i]], true
+}
 
 func (self *Items) FindByCode(key uint16) (*Item, bool) {
 	i, ok := self.itemsCodeIndex[key]
 	if !ok {
 		return nil, false
 	}
-	return self.rows.At(i), true
+	return &self.rows[i], true
 }
 
 // Shelves: Where items stand.
 type Shelves struct {
-	rows rt.KeyedList[string, Shelf]
+	rows  []Shelf
+	order []uint32
 }
 
 // Len returns the number of entries.
-func (self *Shelves) Len() int { return self.rows.Len() }
+func (self *Shelves) Len() int { return len(self.rows) }
 
 // At returns entry i, in source order.
-func (self *Shelves) At(i int) *Shelf { return self.rows.At(i) }
+func (self *Shelves) At(i int) *Shelf { return &self.rows[i] }
 
 // All yields every entry in source order.
-func (self *Shelves) All() iter.Seq[*Shelf] { return self.rows.All() }
+func (self *Shelves) All() iter.Seq[*Shelf] {
+	return func(yield func(*Shelf) bool) {
+		for i := range self.rows {
+			if !yield(&self.rows[i]) {
+				return
+			}
+		}
+	}
+}
 
-// Find returns the entry whose id is key.
-func (self *Shelves) Find(key string) (*Shelf, bool) { return self.rows.Find(key) }
+// Find returns the entry whose key is key: a binary search of the file's key order.
+func (self *Shelves) Find(key string) (*Shelf, bool) {
+	i, found := slices.BinarySearchFunc(self.order, key, func(row uint32, key string) int { return rt.BinCompare(self.rows[row].id, key) })
+	if !found {
+		return nil, false
+	}
+	return &self.rows[self.order[i]], true
+}
 
-// LoadShelves: Where items stand.
-func LoadShelves(path string) (*Shelves, error) {
+const binMinRowItem = 39
+
+const binMinRowShelf = 11
+
+var binExpectItems = rt.BinExpect{Schema: ItemsSchema, Kind: rt.BinTable, Key: rt.BinKeyString}
+
+// openItems checks the head of items.cbin, held in b and labelled label in its refusals, and allocates out's rows; the snapshot reads its chunks (CODEGEN.md §5.9, §5.11).
+func openItems(label string, b []byte, out *Items) (*rt.BinFile, error) {
+	f, err := rt.OpenBin(label, b, binExpectItems)
+	if err != nil {
+		return nil, err
+	}
+	n := f.Len()
+	rows := min(n, 256)
+	if int64(f.Body()) >= int64(n)*(4+39) {
+		rows = n
+	}
+	out.rows = make([]Item, rows)
+	return f, nil
+}
+
+var binExpectShelves = rt.BinExpect{Schema: ShelvesSchema, Kind: rt.BinKeyed, Key: rt.BinKeyString}
+
+// openShelves reads the binary data file shelves.cbin, held in b and labelled label in its refusals: its head, then each chunk in ascending order (CODEGEN.md §5.9).
+func openShelves(label string, b []byte) (*Shelves, error) {
+	f, err := rt.OpenBin(label, b, binExpectShelves)
+	if err != nil {
+		return nil, err
+	}
 	out := &Shelves{}
-	if err := loadShelves(path, out); err != nil {
+	n := f.Len()
+	rows := min(n, 256)
+	if int64(f.Body()) >= int64(n)*(4+11) {
+		rows = n
+	}
+	out.rows = make([]Shelf, rows)
+	for c := range f.Chunks() {
+		if err := f.Rows(c, func(r *rt.BinReader, i int) {
+			e1 := &out.rows[i%len(out.rows)]
+			binShelf(r, e1, out)
+			r.CheckStringKey(string(e1.id))
+		}); err != nil {
+			return nil, err
+		}
+	}
+	out.order = f.Order()
+	return out, nil
+}
+
+// OpenShelves: Where items stand.
+// OpenShelves reads shelves.cbin from its bytes, which it keeps none of. Every refusal is an error naming shelves.cbin, the byte and the rule (BINARY.md §6.5).
+func OpenShelves(b []byte) (*Shelves, error) { return openShelves("shelves.cbin", b) }
+
+// LoadShelves reads the binary data file at path, refusing one longer than 2^30 bytes before reading it; every refusal names path.
+func LoadShelves(path string) (*Shelves, error) {
+	b, err := rt.ReadBinFile(path)
+	if err != nil {
+		return nil, err
+	}
+	return openShelves(path, b)
+}
+
+var binExpectConfig = rt.BinExpect{Schema: ConfigSchema, Kind: rt.BinValue}
+
+// openConfig checks the head of config.cbin, held in b and labelled label in its refusals, and allocates out's rows; the snapshot reads its chunks (CODEGEN.md §5.9, §5.11).
+func openConfig(label string, b []byte, out *Config) (*rt.BinFile, error) {
+	f, err := rt.OpenBin(label, b, binExpectConfig)
+	if err != nil {
+		return nil, err
+	}
+	return f, nil
+}
+
+var binExpectHome = rt.BinExpect{Schema: HomeSchema, Kind: rt.BinValue}
+
+// openHome reads the binary data file home.cbin, held in b and labelled label in its refusals: its head, then each chunk in ascending order (CODEGEN.md §5.9).
+func openHome(label string, b []byte) (*Point, error) {
+	f, err := rt.OpenBin(label, b, binExpectHome)
+	if err != nil {
+		return nil, err
+	}
+	out := &Point{}
+	if err := f.Rows(0, func(r *rt.BinReader, i int) {
+		binPoint(r, out)
+	}); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// LoadHome: Where the shop stands.
+// OpenHome: Where the shop stands.
+// OpenHome reads home.cbin from its bytes, which it keeps none of. Every refusal is an error naming home.cbin, the byte and the rule (BINARY.md §6.5).
+func OpenHome(b []byte) (*Point, error) { return openHome("home.cbin", b) }
+
+// LoadHome reads the binary data file at path, refusing one longer than 2^30 bytes before reading it; every refusal names path.
 func LoadHome(path string) (*Point, error) {
-	out := &Point{}
-	if err := loadHome(path, out); err != nil {
+	b, err := rt.ReadBinFile(path)
+	if err != nil {
 		return nil, err
 	}
-	return out, nil
+	return openHome(path, b)
 }
 
 // ShopSnapshot holds every @reload value of package demo.shop, loaded together and
@@ -920,25 +1047,53 @@ func (self *ShopSnapshot) Items() *Items { return &self.items }
 
 func (self *ShopSnapshot) Config() *Config { return &self.config }
 
-// LoadShopSnapshot reads items.json, config.json from dir. It fails if a file is missing, is not
-// JSON, was built from another schema, or holds a value outside its range or
-// length refinement; `canon build` made every other check.
+// LoadShopSnapshot reads each value's binary data file from dir and checks its head, in turn,
+// then reads each file's chunks in that order; a ref into another value of the snapshot is
+// checked against that value's keys as it is read. The first failure is the error, naming
+// its file, and no value of a failed snapshot is kept.
 func LoadShopSnapshot(dir string) (*ShopSnapshot, error) {
 	s := &ShopSnapshot{}
-	if err := loadItems(dir+"/items.json", &s.items); err != nil {
+	b3, err := rt.ReadBinFile(dir + "/items.cbin")
+	if err != nil {
 		return nil, err
 	}
-	if err := loadConfig(dir+"/config.json", &s.config); err != nil {
+	f2, err := openItems(dir+"/items.cbin", b3, &s.items)
+	if err != nil {
 		return nil, err
 	}
-	for i := range s.items.rows.Len() {
-		if err := resolveItem(dir+"/items.json", fmt.Sprintf("rows[%d].", i), s, s.items.rows.At(i)); err != nil {
+	s.items.file = f2
+	b6, err := rt.ReadBinFile(dir + "/config.cbin")
+	if err != nil {
+		return nil, err
+	}
+	f5, err := openConfig(dir+"/config.cbin", b6, &s.config)
+	if err != nil {
+		return nil, err
+	}
+	for c := range f2.Chunks() {
+		if err := f2.Rows(c, func(r *rt.BinReader, i int) {
+			e4 := &s.items.rows[i%len(s.items.rows)]
+			binItem(r, e4, s)
+			e4.id, e4.retired = ItemID(f2.Key(i)), f2.Retired(i)
+		}); err != nil {
 			return nil, err
 		}
 	}
-	if err := resolveConfig(dir+"/config.json", "value.", s, &s.config); err != nil {
+	s.items.order = f2.Order()
+	s.items.itemsCodeIndex = make(map[uint16]int, len(s.items.rows))
+	for i := range s.items.rows {
+		if _, dup := s.items.itemsCodeIndex[s.items.rows[i].code]; !dup {
+			s.items.itemsCodeIndex[s.items.rows[i].code] = i
+		}
+	}
+
+	if err := f5.Rows(0, func(r *rt.BinReader, i int) {
+		binConfig(r, &s.config, s)
+	}); err != nil {
 		return nil, err
 	}
+
+	s.items.file = nil
 	return s, nil
 }
 
@@ -971,1338 +1126,618 @@ var lookupKeys_Element = [...]Element{ElementFire, ElementWater}
 
 var lookupAt_Element = [...]uint8{0, 1}
 
-// jsonObject reads the object at path: null or another kind fails the load.
-func jsonObject(name, path string, raw json.RawMessage) (map[string]json.RawMessage, error) {
-	if string(raw) == "null" {
-		return nil, fmt.Errorf("%s: %s: null", name, strings.TrimSuffix(path, "."))
-	}
-	var obj map[string]json.RawMessage
-	if json.Unmarshal(raw, &obj) != nil {
-		return nil, fmt.Errorf("%s: %s: expected an object", name, strings.TrimSuffix(path, "."))
-	}
-	return obj, nil
+func binPoint(r *rt.BinReader, out *Point) {
+	r.Push()
+	v1 := r.Int(-32768, 32767, "Int16")
+	r.Pop()
+	out.x = int16(v1)
+	r.Push()
+	v2 := r.Int(-32768, 32767, "Int16")
+	r.Pop()
+	out.y = int16(v2)
 }
 
-// jsonKeys fails the load on a key of obj that is none of keys, sorted, but differs from one
-// only in ASCII letter case: the smallest such key in byte order.
-func jsonKeys(name, path string, obj map[string]json.RawMessage, keys ...string) error {
-	bad, want := "", ""
-	for k := range obj {
-		if _, ok := slices.BinarySearch(keys, k); ok {
-			continue
-		}
-		for _, key := range keys {
-			if rt.EqualFold(k, key) && (want == "" || k < bad) {
-				bad, want = k, key
-			}
-		}
-	}
-	if want == "" {
-		return nil
-	}
-	return fmt.Errorf("%s: %s%s: differs from \"%s\" only in letter case", name, path, bad, want)
-}
-
-// jsonNeed is obj[key], which must be present and not null.
-func jsonNeed(name, path string, obj map[string]json.RawMessage, key string) (json.RawMessage, error) {
-	r, ok := obj[key]
-	if !ok {
-		return nil, rt.Missing(name, path, key)
-	}
-	if string(r) == "null" {
-		return nil, fmt.Errorf("%s: %s%s: null", name, path, key)
-	}
-	return r, nil
-}
-
-// jsonMay is obj[key], nil when it is absent or null.
-func jsonMay(obj map[string]json.RawMessage, key string) json.RawMessage {
-	if r := obj[key]; string(r) != "null" {
-		return r
-	}
-	return nil
-}
-
-// jsonCell is a lookup cell of obj: absent fails the load, null is none (nil).
-func jsonCell(name, path string, obj map[string]json.RawMessage, key string) (json.RawMessage, error) {
-	if _, ok := obj[key]; !ok {
-		return nil, rt.Missing(name, path, key)
-	}
-	return jsonMay(obj, key), nil
-}
-
-// jsonRead reads raw into dst, a string, bool, float or array: null, or a value of another
-// kind, fails the load at path+key, naming what was expected. A Float result of exactly zero is
-// stored as +0 (WIRE.md §5.1: "-0"/"-0.0" read as 0); Float32 follows it too (A1 log).
-func jsonRead(name, path, key string, raw json.RawMessage, dst any) error {
-	if string(raw) == "null" {
-		return fmt.Errorf("%s: %s%s: null", name, path, key)
-	}
-	if json.Unmarshal(raw, dst) == nil {
-		if v, ok := dst.(*float64); ok && *v == 0 {
-			*v = 0
-		} else if v, ok := dst.(*float32); ok && *v == 0 {
-			*v = 0
-		}
-		return nil
-	}
-	want := "expected a string"
-	switch dst.(type) {
-	case *bool:
-		want = "expected true or false"
-	case *float64:
-		want = "expected a number"
-	case *float32:
-		want = "expected a number that fits Float32"
-	case *[]json.RawMessage:
-		want = "expected an array"
-	}
-	return fmt.Errorf("%s: %s%s: %s", name, path, key, want)
-}
-
-// jsonInt reads an integer token from lo to hi: null, or anything else, fails the load at
-// path+key.
-func jsonInt(name, path, key string, raw json.RawMessage, lo, hi int64) (int64, error) {
-	if string(raw) == "null" {
-		return 0, fmt.Errorf("%s: %s%s: null", name, path, key)
-	}
-	var n int64
-	if json.Unmarshal(raw, &n) == nil && n >= lo && n <= hi {
-		return n, nil
-	}
-	if lo == -1<<63 && hi == 1<<63-1 {
-		return 0, fmt.Errorf("%s: %s%s: expected an integer", name, path, key)
-	}
-	return 0, fmt.Errorf("%s: %s%s: expected an integer from %d to %d", name, path, key, lo, hi)
-}
-
-// jsonSlot reads pairs slot k, v of obj: nil, nil for an empty slot, which sets *empty; an
-// incomplete, null or late slot fails the load at its first key present.
-func jsonSlot(name, path string, obj map[string]json.RawMessage, k, v string, empty *bool) (json.RawMessage, json.RawMessage, error) {
-	kr, hasK := obj[k]
-	vr, hasV := obj[v]
-	first := k
-	if !hasK {
-		first = v
-	}
-	switch {
-	case !hasK && !hasV:
-		*empty = true
-		return nil, nil, nil
-	case hasK != hasV:
-		return nil, nil, fmt.Errorf("%s: %s%s: incomplete pairs slot", name, path, first)
-	case string(kr) == "null" || string(vr) == "null":
-		return nil, nil, fmt.Errorf("%s: %s%s: null in a pairs slot", name, path, first)
-	case *empty:
-		return nil, nil, fmt.Errorf("%s: %s%s: pairs slot after an empty one", name, path, first)
-	}
-	return kr, vr, nil
-}
-
-// jsonSame reports raw JSON-equal to the none marker: a string after decoding, an integer
-// only to an integer token, another number by value, [] and {} when empty.
-func jsonSame(raw json.RawMessage, marker string) bool {
-	switch marker[0] {
-	case '"':
-		var a, m string
-		return json.Unmarshal(raw, &a) == nil && json.Unmarshal([]byte(marker), &m) == nil && a == m
-	case '[':
-		var a []json.RawMessage
-		return json.Unmarshal(raw, &a) == nil && a != nil && len(a) == 0
-	case '{':
-		var a map[string]json.RawMessage
-		return json.Unmarshal(raw, &a) == nil && a != nil && len(a) == 0
-	case 't', 'f':
-		return string(raw) == marker
-	}
-	var a, m int64
-	if json.Unmarshal([]byte(marker), &m) == nil {
-		return json.Unmarshal(raw, &a) == nil && a == m
-	}
-	var af, mf float64
-	return json.Unmarshal(raw, &af) == nil && json.Unmarshal([]byte(marker), &mf) == nil && af == mf
-}
-
-// jsonRowID reads a table row's $id, and its $retired, which must be true when present.
-func jsonRowID(name, path string, raw json.RawMessage) (string, bool, error) {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return "", false, err
-	}
-	r, err := jsonNeed(name, path, obj, "$id")
-	if err != nil {
-		return "", false, err
-	}
-	var id string
-	if err := jsonRead(name, path, "$id", r, &id); err != nil {
-		return "", false, err
-	}
-	r, ok := obj["$retired"]
-	if ok && string(r) != "true" {
-		return "", false, fmt.Errorf("%s: %s$retired: expected true", name, path)
-	}
-	return id, ok, nil
-}
-
-func decodePoint(name, path string, raw json.RawMessage, out *Point) error {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, path, obj, "x", "y"); err != nil {
-		return err
-	}
-	r1, err := jsonNeed(name, path, obj, "x")
-	if err != nil {
-		return err
-	}
-	n2, err := jsonInt(name, path, "x", r1, -32768, 32767)
-	if err != nil {
-		return err
-	}
-	out.x = int16(n2)
-	r3, err := jsonNeed(name, path, obj, "y")
-	if err != nil {
-		return err
-	}
-	n4, err := jsonInt(name, path, "y", r3, -32768, 32767)
-	if err != nil {
-		return err
-	}
-	out.y = int16(n4)
-	return nil
-}
-
-func decodeReward(name, path string, raw json.RawMessage, out *Reward) error {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, path, obj, "type"); err != nil {
-		return err
-	}
-	r1, err := jsonNeed(name, path, obj, "type")
-	if err != nil {
-		return err
-	}
-	var tag string
-	if err := jsonRead(name, path, "type", r1, &tag); err != nil {
-		return err
-	}
-	switch tag {
-	case "item":
-		c := &RewardItem{}
-		if err := decodeRewardItem(name, path, raw, c); err != nil {
-			return err
-		}
-		*out = Reward{kind: RewardKindItem, value: c}
-	case "gold":
-		c := &RewardGold{}
-		if err := decodeRewardGold(name, path, raw, c); err != nil {
-			return err
-		}
-		*out = Reward{kind: RewardKindGold, value: c}
-	case "none":
+func binReward(r *rt.BinReader, out *Reward) {
+	v1 := r.Ordinal(3, rt.BinCase, "demo.shop.Reward")
+	switch v1 {
+	case 0:
+		v2 := &RewardItem{}
+		binRewardItem(r, v2)
+		*out = Reward{kind: RewardKindItem, value: v2}
+	case 1:
+		v3 := &RewardGold{}
+		binRewardGold(r, v3)
+		*out = Reward{kind: RewardKindGold, value: v3}
+	case 2:
 		*out = Reward{kind: RewardKindNothing}
-	default:
-		return fmt.Errorf("%s: %stype: unknown case %s", name, path, tag)
 	}
-	return nil
 }
 
-func decodeRewardItem(name, path string, raw json.RawMessage, out *RewardItem) error {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, path, obj, "count", "itemId", "type"); err != nil {
-		return err
-	}
-	r1, err := jsonNeed(name, path, obj, "itemId")
-	if err != nil {
-		return err
-	}
-	var v2 string
-	if err := jsonRead(name, path, "itemId", r1, &v2); err != nil {
-		return err
-	}
-	out.itemID = v2
-	r3, err := jsonNeed(name, path, obj, "count")
-	if err != nil {
-		return err
-	}
-	n4, err := jsonInt(name, path, "count", r3, -2147483648, 2147483647)
-	if err != nil {
-		return err
-	}
-	out.count = int32(n4)
-	return nil
+func binRewardItem(r *rt.BinReader, out *RewardItem) {
+	r.Push()
+	v1 := r.String()
+	r.Pop()
+	out.itemID = v1
+	r.Push()
+	v2 := r.Int(-2147483648, 2147483647, "Int32")
+	r.Pop()
+	out.count = int32(v2)
 }
 
-func decodeRewardGold(name, path string, raw json.RawMessage, out *RewardGold) error {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, path, obj, "amount", "type"); err != nil {
-		return err
-	}
-	r1, err := jsonNeed(name, path, obj, "amount")
-	if err != nil {
-		return err
-	}
-	n2, err := jsonInt(name, path, "amount", r1, 0, 9223372036854775807)
-	if err != nil {
-		return err
-	}
-	out.amount = uint64(n2)
-	return nil
+func binRewardGold(r *rt.BinReader, out *RewardGold) {
+	r.Push()
+	v1 := r.Uint(9223372036854775807, "UInt64")
+	r.Pop()
+	out.amount = v1
 }
 
-func decodeItem(name, path string, raw json.RawMessage, out *Item) error {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, path, obj, "$best", "$heavy", "$id", "$kin", "$labelIn", "$nick", "$pairFor", "$related", "$retired", "$score", "$shelfFor", "bonus", "code", "delaySec", "element", "isTradable", "label", "legacy", "note", "odd,key", "origin", "path", "price", "rank", "reward", "role", "shelf", "tags", "tone", "weight"); err != nil {
-		return err
-	}
-	r1, err := jsonNeed(name, path, obj, "code")
-	if err != nil {
-		return err
-	}
-	n2, err := jsonInt(name, path, "code", r1, 0, 65535)
-	if err != nil {
-		return err
-	}
-	out.code = uint16(n2)
-	r3, err := jsonNeed(name, path, obj, "label")
-	if err != nil {
-		return err
-	}
-	var v4 string
-	if err := jsonRead(name, path, "label", r3, &v4); err != nil {
-		return err
-	}
-	out.label = v4
-	r5, err := jsonNeed(name, path, obj, "price")
-	if err != nil {
-		return err
-	}
-	var v6 float64
-	if err := jsonRead(name, path, "price", r5, &v6); err != nil {
-		return err
-	}
-	out.price = v6
-	r7, err := jsonNeed(name, path, obj, "weight")
-	if err != nil {
-		return err
-	}
-	var v8 float32
-	if err := jsonRead(name, path, "weight", r7, &v8); err != nil {
-		return err
-	}
-	out.weight = v8
-	r9, err := jsonNeed(name, path, obj, "isTradable")
-	if err != nil {
-		return err
-	}
-	n10, err := jsonInt(name, path, "isTradable", r9, 0, 1)
-	if err != nil {
-		return err
-	}
-	out.tradable = n10 == 1
-	r11, err := jsonNeed(name, path, obj, "tone")
-	if err != nil {
-		return err
-	}
-	var v12 string
-	if err := jsonRead(name, path, "tone", r11, &v12); err != nil {
-		return err
-	}
-	v13, ok14 := ParseTone(v12)
-	if !ok14 {
-		return fmt.Errorf("%s: %stone: unknown value %s", name, path, v12)
-	}
-	out.tone = v13
-	r15, err := jsonNeed(name, path, obj, "element")
-	if err != nil {
-		return err
-	}
-	n16, err := jsonInt(name, path, "element", r15, 0, 65535)
-	if err != nil {
-		return err
-	}
-	v17, ok18 := ElementFromCode(uint16(n16))
-	if !ok18 {
-		return fmt.Errorf("%s: %selement: unknown value %d", name, path, n16)
-	}
-	out.element = v17
-	r19, err := jsonNeed(name, path, obj, "delaySec")
-	if err != nil {
-		return err
-	}
-	n20, err := jsonInt(name, path, "delaySec", r19, -9223372036, 9223372036)
-	if err != nil {
-		return err
-	}
-	out.delay = rt.DurationFromMs(n20 * 1000)
-	if r21 := jsonMay(obj, "note"); r21 != nil && !jsonSame(r21, "\"\"") {
-		var v22 string
-		if err := jsonRead(name, path, "note", r21, &v22); err != nil {
-			return err
-		}
-		out.note = v22
+func binItem(r *rt.BinReader, out *Item, ctx *ShopSnapshot) {
+	area := r.Area(8, nil)
+	r.Push()
+	v1 := r.Uint(65535, "UInt16")
+	r.Pop()
+	out.code = uint16(v1)
+	r.Push()
+	v2 := r.String()
+	r.Pop()
+	out.label = v2
+	r.Push()
+	v3 := r.Float64()
+	r.Pop()
+	out.price = v3
+	r.Push()
+	v4 := r.Float32()
+	r.Pop()
+	out.weight = v4
+	out.tradable = area[0]&(1<<0) != 0
+	r.Push()
+	v5 := r.Ordinal(4, rt.BinMember, "demo.shop.Tone")
+	r.Pop()
+	out.tone = Tone{uint8(v5)}
+	r.Push()
+	v6 := r.Ordinal(2, rt.BinMember, "demo.shop.Element")
+	r.Pop()
+	out.element = enumMembers_Element[v6]
+	r.Push()
+	v7 := r.Int(-9223372036854, 9223372036854, "Duration")
+	v8 := rt.DurationFromMs(v7)
+	r.Pop()
+	out.delay = v8
+	if area[0]&(1<<1) != 0 {
+		r.Push()
+		v9 := r.String()
+		r.Pop()
+		out.note = v9
 		out.present_bits[0] |= 1 << 0
 	}
-	if r23 := jsonMay(obj, "bonus"); r23 != nil {
-		n24, err := jsonInt(name, path, "bonus", r23, -9223372036854775808, 9223372036854775807)
-		if err != nil {
-			return err
-		}
-		out.bonus = n24
+	if area[0]&(1<<2) != 0 {
+		r.Push()
+		v10 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+		r.Pop()
+		out.bonus = v10
 		out.present_bits[0] |= 1 << 1
 	}
-	if r25 := jsonMay(obj, "origin"); r25 != nil {
-		v26 := &Point{}
-		if err := decodePoint(name, path+"origin.", r25, v26); err != nil {
-			return err
-		}
-		out.origin = v26
+	if area[0]&(1<<3) != 0 {
+		r.Push()
+		v11 := new(Point)
+		binPoint(r, v11)
+		r.Pop()
+		out.origin = v11
 	}
-	r27, err := jsonNeed(name, path, obj, "tags")
-	if err != nil {
-		return err
+	r.Push()
+	v12 := r.Count(1)
+	v13 := make([]string, 0, v12)
+	for range v12 {
+		r.Push()
+		v15 := r.String()
+		r.Pop()
+		v13 = append(v13, v15)
 	}
-	var v28 []json.RawMessage
-	if err := jsonRead(name, path, "tags", r27, &v28); err != nil {
-		return err
+	r.Pop()
+	out.tags = rt.MakeList(v13)
+	r.Push()
+	v16 := r.Count(1)
+	v19 := make([]Point, v16)
+	v17 := make([]*Point, v16)
+	for j18 := range v16 {
+		r.Push()
+		binPoint(r, &v19[j18])
+		r.Pop()
+		v17[j18] = &v19[j18]
 	}
-	v29 := make([]string, len(v28))
-	for j30, x31 := range v28 {
-		var v32 string
-		if err := jsonRead(name, path, fmt.Sprintf("tags[%d]", j30), x31, &v32); err != nil {
-			return err
-		}
-		v29[j30] = v32
-	}
-	out.tags = rt.MakeList(v29)
-	r33, err := jsonNeed(name, path, obj, "path")
-	if err != nil {
-		return err
-	}
-	var v34 []json.RawMessage
-	if err := jsonRead(name, path, "path", r33, &v34); err != nil {
-		return err
-	}
-	v35 := make([]*Point, len(v34))
-	for j36, x37 := range v34 {
-		v38 := &Point{}
-		if err := decodePoint(name, fmt.Sprintf("%spath[%d].", path, j36), x37, v38); err != nil {
-			return err
-		}
-		v35[j36] = v38
-	}
-	out.path = rt.MakeList(v35)
-	r39, err := jsonNeed(name, path, obj, "reward")
-	if err != nil {
-		return err
-	}
-	v40 := &Reward{}
-	if err := decodeReward(name, path+"reward.", r39, v40); err != nil {
-		return err
-	}
-	out.reward = v40
-	if r41 := jsonMay(obj, "shelf"); r41 != nil {
-		var v42 string
-		if err := jsonRead(name, path, "shelf", r41, &v42); err != nil {
-			return err
-		}
-		out.shelf_id = v42
+	r.Pop()
+	out.path = rt.MakeList(v17)
+	r.Push()
+	v20 := new(Reward)
+	binReward(r, v20)
+	r.Pop()
+	out.reward = v20
+	if area[0]&(1<<4) != 0 {
+		r.Push()
+		v21 := r.String()
+		r.Pop()
+		out.shelf_id = v21
 		out.present_bits[0] |= 1 << 2
 	}
-	if r43, ok44 := obj["legacy"]; ok44 {
-		o45, err := jsonObject(name, path+"legacy.", r43)
-		if err != nil {
-			return err
-		}
-		if err := jsonKeys(name, path+"legacy.", o45, "max"); err != nil {
-			return err
-		}
-		r46, err := jsonNeed(name, path+"legacy.", o45, "max")
-		if err != nil {
-			return err
-		}
-		n47, err := jsonInt(name, path, "legacy.max", r46, -9223372036854775808, 9223372036854775807)
-		if err != nil {
-			return err
-		}
-		out.legacyMax = n47
-	} else {
-		return rt.Missing(name, path, "legacy.max")
+	r.Push()
+	v22 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+	r.Pop()
+	out.legacyMax = v22
+	r.Push()
+	v23 := r.Ordinal(2, rt.BinMember, "demo.base.Role")
+	r.Pop()
+	out.role = membersBaseRole()[v23]
+	r.Push()
+	at24 := r.Offset()
+	v25 := r.String()
+	v26, ok27 := base.ParseRankID(v25)
+	if !ok27 {
+		r.Refuse(at24, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "Item.rank", v25)
 	}
-	r48, err := jsonNeed(name, path, obj, "role")
-	if err != nil {
-		return err
-	}
-	var v49 string
-	if err := jsonRead(name, path, "role", r48, &v49); err != nil {
-		return err
-	}
-	v50, ok51 := base.ParseRole(v49)
-	if !ok51 {
-		return fmt.Errorf("%s: %srole: unknown value %s", name, path, v49)
-	}
-	out.role = v50
-	r52, err := jsonNeed(name, path, obj, "rank")
-	if err != nil {
-		return err
-	}
-	var v53 string
-	if err := jsonRead(name, path, "rank", r52, &v53); err != nil {
-		return err
-	}
-	v54, ok55 := base.ParseRankID(v53)
-	if !ok55 {
-		return fmt.Errorf("%s: %srank: unknown value %s", name, path, v53)
-	}
-	out.rank_id = v54
-	r56, err := jsonNeed(name, path, obj, "odd,key")
-	if err != nil {
-		return err
-	}
-	var v57 string
-	if err := jsonRead(name, path, "odd,key", r56, &v57); err != nil {
-		return err
-	}
-	out.odd = v57
-	r58, err := jsonNeed(name, path, obj, "$heavy")
-	if err != nil {
-		return err
-	}
-	var v59 bool
-	if err := jsonRead(name, path, "$heavy", r58, &v59); err != nil {
-		return err
-	}
-	out.heavy = v59
-	if r60 := jsonMay(obj, "$nick"); r60 != nil {
-		var v61 string
-		if err := jsonRead(name, path, "$nick", r60, &v61); err != nil {
-			return err
-		}
-		out.nick = v61
+	r.Pop()
+	out.rank_id = v26
+	r.Push()
+	v28 := r.String()
+	r.Pop()
+	out.odd = v28
+	out.heavy = area[0]&(1<<5) != 0
+	if area[0]&(1<<6) != 0 {
+		r.Push()
+		v29 := r.String()
+		r.Pop()
+		out.nick = v29
 		out.present_bits[0] |= 1 << 3
 	}
-	r62, err := jsonNeed(name, path, obj, "$best")
-	if err != nil {
-		return err
+	r.Push()
+	at30 := r.Offset()
+	v31 := r.String()
+	j33, ok32 := ctx.items.file.Find(v31)
+	if !ok32 {
+		r.Refuse(at30, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.$best", v31)
 	}
-	var v63 ItemID
-	if err := jsonRead(name, path, "$best", r62, &v63); err != nil {
-		return err
+	r.Pop()
+	out.best_id = ItemID(v31)
+	var e34 *Item
+	if ok32 && j33 < len(ctx.items.rows) {
+		e34 = &ctx.items.rows[j33]
 	}
-	out.best_id = v63
-	if r64 := jsonMay(obj, "$related"); r64 != nil {
-		var v65 []json.RawMessage
-		if err := jsonRead(name, path, "$related", r64, &v65); err != nil {
-			return err
-		}
-		v66 := make([]ItemID, len(v65))
-		for j67, x68 := range v65 {
-			var v69 ItemID
-			if err := jsonRead(name, path, fmt.Sprintf("$related[%d]", j67), x68, &v69); err != nil {
-				return err
+	out.best = e34
+	if area[0]&(1<<7) != 0 {
+		r.Push()
+		v35 := r.Count(1)
+		k36 := make([]ItemID, 0, v35)
+		e37 := make([]*Item, 0, v35)
+		for range v35 {
+			r.Push()
+			at38 := r.Offset()
+			v39 := r.String()
+			j41, ok40 := ctx.items.file.Find(v39)
+			if !ok40 {
+				r.Refuse(at38, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.$related[]", v39)
 			}
-			v66[j67] = v69
+			r.Pop()
+			k36 = append(k36, ItemID(v39))
+			var e42 *Item
+			if ok40 && j41 < len(ctx.items.rows) {
+				e42 = &ctx.items.rows[j41]
+			}
+			e37 = append(e37, e42)
 		}
-		out.related_ids = rt.MakeList(v66)
+		out.related_ids = rt.MakeList(k36)
+		out.related = rt.MakeList(e37)
+		r.Pop()
 		out.present_bits[0] |= 1 << 4
 	}
-	r70, err := jsonNeed(name, path, obj, "$score")
-	if err != nil {
-		return err
-	}
-	p72 := path + "$score."
-	o71, err := jsonObject(name, p72, r70)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, p72, o71, "info", "legacy", "series-1", "warning"); err != nil {
-		return err
-	}
-	for j73, k74 := range [...]string{"warning", "info", "series-1", "legacy"} {
-		r75, err := jsonNeed(name, p72, o71, k74)
-		if err != nil {
-			return err
+	r.Push()
+	j43 := 0
+	for j44 := range 4 {
+		for j45 := range 2 {
+			r.Push()
+			v46 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+			r.Pop()
+			out.score[j44][j45] = v46
+			j43++
 		}
-		p76 := fmt.Sprintf("%s%s.", p72, k74)
-		o77, err := jsonObject(name, p76, r75)
-		if err != nil {
-			return err
+	}
+	_ = j43
+	r.Pop()
+	r.Push()
+	v47 := r.Bits(2)
+	j48 := 0
+	for j49 := range 2 {
+		if v47[j48>>3]&(1<<(j48&7)) != 0 {
+			r.Push()
+			v50 := r.String()
+			r.Pop()
+			out.labelIn[j49].v, out.labelIn[j49].ok = v50, true
 		}
-		if err := jsonKeys(name, p76, o77, "false", "true"); err != nil {
-			return err
+		j48++
+	}
+	_ = j48
+	r.Pop()
+	r.Push()
+	v51 := r.Bits(4)
+	j52 := 0
+	for j53 := range 4 {
+		if v51[j52>>3]&(1<<(j52&7)) != 0 {
+			r.Push()
+			v54 := r.String()
+			r.Pop()
+			out.shelfFor[j53].v, out.shelfFor[j53].ok = v54, true
 		}
-		for j78, k79 := range [...]string{"false", "true"} {
-			r80, err := jsonNeed(name, p76, o77, k79)
-			if err != nil {
-				return err
+		j52++
+	}
+	_ = j52
+	r.Pop()
+	r.Push()
+	v55 := r.Bits(4)
+	j56 := 0
+	for j57 := range 4 {
+		if v55[j56>>3]&(1<<(j56&7)) != 0 {
+			r.Push()
+			at58 := r.Offset()
+			v59 := r.String()
+			j61, ok60 := ctx.items.file.Find(v59)
+			if !ok60 {
+				r.Refuse(at58, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.$pairFor()", v59)
 			}
-			n81, err := jsonInt(name, p76, k79, r80, -9223372036854775808, 9223372036854775807)
-			if err != nil {
-				return err
+			r.Pop()
+			out.pairFor_id[j57].v, out.pairFor_id[j57].ok = ItemID(v59), true
+			var e62 *Item
+			if ok60 && j61 < len(ctx.items.rows) {
+				e62 = &ctx.items.rows[j61]
 			}
-			out.score[j73][j78] = n81
+			out.pairFor[j57] = e62
 		}
+		j56++
 	}
-	r82, err := jsonNeed(name, path, obj, "$labelIn")
-	if err != nil {
-		return err
-	}
-	p84 := path + "$labelIn."
-	o83, err := jsonObject(name, p84, r82)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, p84, o83, "1", "300"); err != nil {
-		return err
-	}
-	for j85, k86 := range [...]string{"1", "300"} {
-		r87, err := jsonCell(name, p84, o83, k86)
-		if err != nil {
-			return err
-		}
-		if r87 != nil {
-			var v88 string
-			if err := jsonRead(name, p84, k86, r87, &v88); err != nil {
-				return err
+	_ = j56
+	r.Pop()
+	r.Push()
+	j63 := 0
+	for j64 := range 2 {
+		r.Push()
+		v65 := r.Count(1)
+		k66 := make([]ItemID, 0, v65)
+		e67 := make([]*Item, 0, v65)
+		for range v65 {
+			r.Push()
+			at68 := r.Offset()
+			v69 := r.String()
+			j71, ok70 := ctx.items.file.Find(v69)
+			if !ok70 {
+				r.Refuse(at68, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Item.$kin()[]", v69)
 			}
-			out.labelIn[j85].v, out.labelIn[j85].ok = v88, true
-		}
-	}
-	r89, err := jsonNeed(name, path, obj, "$shelfFor")
-	if err != nil {
-		return err
-	}
-	p91 := path + "$shelfFor."
-	o90, err := jsonObject(name, p91, r89)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, p91, o90, "info", "legacy", "series-1", "warning"); err != nil {
-		return err
-	}
-	for j92, k93 := range [...]string{"warning", "info", "series-1", "legacy"} {
-		r94, err := jsonCell(name, p91, o90, k93)
-		if err != nil {
-			return err
-		}
-		if r94 != nil {
-			var v95 string
-			if err := jsonRead(name, p91, k93, r94, &v95); err != nil {
-				return err
+			r.Pop()
+			k66 = append(k66, ItemID(v69))
+			var e72 *Item
+			if ok70 && j71 < len(ctx.items.rows) {
+				e72 = &ctx.items.rows[j71]
 			}
-			out.shelfFor[j92].v, out.shelfFor[j92].ok = v95, true
+			e67 = append(e67, e72)
 		}
+		r.Pop()
+		out.kin_ids[j64] = rt.MakeList(k66)
+		out.kin[j64] = rt.MakeList(e67)
+		j63++
 	}
-	r96, err := jsonNeed(name, path, obj, "$pairFor")
-	if err != nil {
-		return err
-	}
-	p98 := path + "$pairFor."
-	o97, err := jsonObject(name, p98, r96)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, p98, o97, "info", "legacy", "series-1", "warning"); err != nil {
-		return err
-	}
-	for j99, k100 := range [...]string{"warning", "info", "series-1", "legacy"} {
-		r101, err := jsonCell(name, p98, o97, k100)
-		if err != nil {
-			return err
-		}
-		if r101 != nil {
-			var v102 ItemID
-			if err := jsonRead(name, p98, k100, r101, &v102); err != nil {
-				return err
-			}
-			out.pairFor_id[j99].v, out.pairFor_id[j99].ok = v102, true
-		}
-	}
-	r103, err := jsonNeed(name, path, obj, "$kin")
-	if err != nil {
-		return err
-	}
-	p105 := path + "$kin."
-	o104, err := jsonObject(name, p105, r103)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, p105, o104, "false", "true"); err != nil {
-		return err
-	}
-	for j106, k107 := range [...]string{"false", "true"} {
-		r108, err := jsonNeed(name, p105, o104, k107)
-		if err != nil {
-			return err
-		}
-		var v109 []json.RawMessage
-		if err := jsonRead(name, p105, k107, r108, &v109); err != nil {
-			return err
-		}
-		v110 := make([]ItemID, len(v109))
-		for j111, x112 := range v109 {
-			var v113 ItemID
-			if err := jsonRead(name, p105, fmt.Sprintf("%s[%d]", k107, j111), x112, &v113); err != nil {
-				return err
-			}
-			v110[j111] = v113
-		}
-		out.kin_ids[j106] = rt.MakeList(v110)
-	}
-	return nil
+	_ = j63
+	r.Pop()
 }
 
-func decodeShelf(name, path string, raw json.RawMessage, out *Shelf) error {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, path, obj, "b0", "b1", "b2", "delete", "flags", "i", "id", "items", "l0", "l1", "lit", "n0", "n1", "next", "size", "slots", "v0", "v1", "v2", "waits"); err != nil {
-		return err
-	}
-	r1, err := jsonNeed(name, path, obj, "id")
-	if err != nil {
-		return err
-	}
-	var v2 string
-	if err := jsonRead(name, path, "id", r1, &v2); err != nil {
-		return err
-	}
-	out.id = v2
-	r3, err := jsonNeed(name, path, obj, "slots")
-	if err != nil {
-		return err
-	}
-	n4, err := jsonInt(name, path, "slots", r3, -128, 127)
-	if err != nil {
-		return err
-	}
-	out.slots = int8(n4)
-	r5, err := jsonNeed(name, path, obj, "items")
-	if err != nil {
-		return err
-	}
-	var v6 []json.RawMessage
-	if err := jsonRead(name, path, "items", r5, &v6); err != nil {
-		return err
-	}
-	v7 := make([]ItemID, len(v6))
-	for j8, x9 := range v6 {
-		var v10 ItemID
-		if err := jsonRead(name, path, fmt.Sprintf("items[%d]", j8), x9, &v10); err != nil {
-			return err
-		}
-		v7[j8] = v10
-	}
-	out.items_ids = rt.MakeList(v7)
-	if r11 := jsonMay(obj, "next"); r11 != nil {
-		var v12 string
-		if err := jsonRead(name, path, "next", r11, &v12); err != nil {
-			return err
-		}
-		out.next_id = v12
-		out.present_bits[0] |= 1 << 0
-	}
-	r13, err := jsonNeed(name, path, obj, "delete")
-	if err != nil {
-		return err
-	}
-	n14, err := jsonInt(name, path, "delete", r13, -9223372036854775808, 9223372036854775807)
-	if err != nil {
-		return err
-	}
-	out.delete_ = n14
-	r15, err := jsonNeed(name, path, obj, "i")
-	if err != nil {
-		return err
-	}
-	n16, err := jsonInt(name, path, "i", r15, -9223372036854775808, 9223372036854775807)
-	if err != nil {
-		return err
-	}
-	out.i = n16
-	var v17 []*Bonus
-	empty18 := false
-	for j19, k20 := range [...]string{"b0", "b1", "b2"} {
-		k21 := [...]string{"v0", "v1", "v2"}[j19]
-		r22, r23, err := jsonSlot(name, path, obj, k20, k21, &empty18)
-		if err != nil {
-			return err
-		}
-		if r22 == nil {
-			continue
-		}
-		x24 := &Bonus{}
-		var v25 string
-		if err := jsonRead(name, path, k20, r22, &v25); err != nil {
-			return err
-		}
-		v26, ok27 := ParseTone(v25)
-		if !ok27 {
-			return fmt.Errorf("%s: %s%s: unknown value %s", name, path, k20, v25)
-		}
-		x24.stat = v26
-		n28, err := jsonInt(name, path, k21, r23, -9223372036854775808, 9223372036854775807)
-		if err != nil {
-			return err
-		}
-		x24.amount = n28
-		v17 = append(v17, x24)
-	}
-	out.bonuses = rt.MakeList(v17)
-	r29, err := jsonNeed(name, path, obj, "flags")
-	if err != nil {
-		return err
-	}
-	n30, err := jsonInt(name, path, "flags", r29, 0, 9223372036854775807)
-	if err != nil {
-		return err
-	}
-	if v31 := uint64(n30) &^ 0x7; v31 != 0 {
-		return fmt.Errorf("%s: %sflags: unknown bits %#x", name, path, v31)
-	}
-	var v32 []Flag
-	for _, m33 := range [...]Flag{FlagA, FlagB, FlagC} {
-		if uint64(n30)&uint64(m33) != 0 {
-			v32 = append(v32, m33)
-		}
-	}
-	out.flags = rt.MakeList(v32)
-	r34, err := jsonNeed(name, path, obj, "waits")
-	if err != nil {
-		return err
-	}
-	var v35 []json.RawMessage
-	if err := jsonRead(name, path, "waits", r34, &v35); err != nil {
-		return err
-	}
-	v36 := make([]time.Duration, len(v35))
-	for j37, x38 := range v35 {
-		n39, err := jsonInt(name, path, fmt.Sprintf("waits[%d]", j37), x38, -9223372036, 9223372036)
-		if err != nil {
-			return err
-		}
-		v36[j37] = rt.DurationFromMs(n39 * 1000)
-	}
-	out.waits = rt.MakeList(v36)
-	r40, err := jsonNeed(name, path, obj, "lit")
-	if err != nil {
-		return err
-	}
-	n41, err := jsonInt(name, path, "lit", r40, 0, 1)
-	if err != nil {
-		return err
-	}
-	out.lit = n41 == 1
-	if r42, ok43 := obj["size"]; ok43 {
-		o44, err := jsonObject(name, path+"size.", r42)
-		if err != nil {
-			return err
-		}
-		if err := jsonKeys(name, path+"size.", o44, "depth"); err != nil {
-			return err
-		}
-		r45, err := jsonNeed(name, path+"size.", o44, "depth")
-		if err != nil {
-			return err
-		}
-		n46, err := jsonInt(name, path, "size.depth", r45, -9223372036854775808, 9223372036854775807)
-		if err != nil {
-			return err
-		}
-		out.depth = n46
-	} else {
-		return rt.Missing(name, path, "size.depth")
-	}
-	var v47 []*Link
-	empty48 := false
-	for j49, k50 := range [...]string{"l0", "l1"} {
-		k51 := [...]string{"n0", "n1"}[j49]
-		r52, r53, err := jsonSlot(name, path, obj, k50, k51, &empty48)
-		if err != nil {
-			return err
-		}
-		if r52 == nil {
-			continue
-		}
-		x54 := &Link{}
-		var v55 string
-		if err := jsonRead(name, path, k50, r52, &v55); err != nil {
-			return err
-		}
-		x54.to_id = v55
-		n56, err := jsonInt(name, path, k51, r53, -9223372036854775808, 9223372036854775807)
-		if err != nil {
-			return err
-		}
-		x54.note = n56
-		v47 = append(v47, x54)
-	}
-	out.links = rt.MakeList(v47)
-	return nil
+func binBonus(r *rt.BinReader, out *Bonus) {
+	r.Push()
+	v1 := r.Ordinal(4, rt.BinMember, "demo.shop.Tone")
+	r.Pop()
+	out.stat = Tone{uint8(v1)}
+	r.Push()
+	v2 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+	r.Pop()
+	out.amount = v2
 }
 
-func decodeConfig(name, path string, raw json.RawMessage, out *Config) error {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return err
+func binLink(r *rt.BinReader, out *Link, ctx *Shelves) {
+	r.Push()
+	at1 := r.Offset()
+	v2 := r.String()
+	j4, ok3 := r.File().Find(v2)
+	if !ok3 {
+		r.Refuse(at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Link.to", v2)
 	}
-	if err := jsonKeys(name, path, obj, "alts", "amount", "count", "featured", "flags", "itemId", "motd", "picks", "scale", "spawn", "tree", "type"); err != nil {
-		return err
+	r.Pop()
+	out.to_id = v2
+	var e5 *Shelf
+	if ok3 && j4 < len(ctx.rows) {
+		e5 = &ctx.rows[j4]
 	}
-	r1, err := jsonNeed(name, path, obj, "motd")
-	if err != nil {
-		return err
+	out.to = e5
+	r.Push()
+	v6 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+	r.Pop()
+	out.note = v6
+}
+
+func binShelf(r *rt.BinReader, out *Shelf, ctx *Shelves) {
+	area := r.Area(2, nil)
+	r.Push()
+	v1 := r.String()
+	r.Pop()
+	out.id = v1
+	r.Push()
+	v2 := r.Int(-128, 127, "Int8")
+	r.Pop()
+	out.slots = int8(v2)
+	r.Push()
+	v3 := r.Count(1)
+	k4 := make([]ItemID, 0, v3)
+	for range v3 {
+		r.Push()
+		v5 := r.String()
+		r.Pop()
+		k4 = append(k4, ItemID(v5))
 	}
-	var v2 string
-	if err := jsonRead(name, path, "motd", r1, &v2); err != nil {
-		return err
-	}
-	out.motd = v2
-	r3, err := jsonNeed(name, path, obj, "spawn")
-	if err != nil {
-		return err
-	}
-	v4 := &Point{}
-	if err := decodePoint(name, path+"spawn.", r3, v4); err != nil {
-		return err
-	}
-	out.spawn = v4
-	v5 := &Reward{}
-	if err := decodeReward(name, path, raw, v5); err != nil {
-		return err
-	}
-	out.event = v5
-	r6, err := jsonNeed(name, path, obj, "flags")
-	if err != nil {
-		return err
-	}
-	var v7 []json.RawMessage
-	if err := jsonRead(name, path, "flags", r6, &v7); err != nil {
-		return err
-	}
-	v8 := make([]Tone, len(v7))
-	for j9, x10 := range v7 {
-		var v11 string
-		if err := jsonRead(name, path, fmt.Sprintf("flags[%d]", j9), x10, &v11); err != nil {
-			return err
+	out.items_ids = rt.MakeList(k4)
+	r.Pop()
+	if area[0]&(1<<0) != 0 {
+		r.Push()
+		at6 := r.Offset()
+		v7 := r.String()
+		j9, ok8 := r.File().Find(v7)
+		if !ok8 {
+			r.Refuse(at6, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Shelf.next", v7)
 		}
-		v12, ok13 := ParseTone(v11)
-		if !ok13 {
-			return fmt.Errorf("%s: %sflags[%d]: unknown value %s", name, path, j9, v11)
+		r.Pop()
+		out.next_id = v7
+		var e10 *Shelf
+		if ok8 && j9 < len(ctx.rows) {
+			e10 = &ctx.rows[j9]
 		}
-		v8[j9] = v12
-	}
-	out.flags = rt.MakeList(v8)
-	if r14 := jsonMay(obj, "scale"); r14 != nil {
-		var v15 float64
-		if err := jsonRead(name, path, "scale", r14, &v15); err != nil {
-			return err
-		}
-		out.scale = v15
+		out.next = e10
 		out.present_bits[0] |= 1 << 0
 	}
-	r16, err := jsonNeed(name, path, obj, "tree")
-	if err != nil {
-		return err
+	r.Push()
+	v11 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+	r.Pop()
+	out.delete_ = v11
+	r.Push()
+	v12 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+	r.Pop()
+	out.i = v12
+	r.Push()
+	v13 := r.Count(1)
+	v16 := make([]Bonus, v13)
+	v14 := make([]*Bonus, v13)
+	for j15 := range v13 {
+		r.Push()
+		binBonus(r, &v16[j15])
+		r.Pop()
+		v14[j15] = &v16[j15]
 	}
-	v17 := &Node{}
-	if err := decodeNode(name, path+"tree.", r16, v17); err != nil {
-		return err
-	}
-	out.tree = v17
-	r18, err := jsonNeed(name, path, obj, "featured")
-	if err != nil {
-		return err
-	}
-	var v19 ItemID
-	if err := jsonRead(name, path, "featured", r18, &v19); err != nil {
-		return err
-	}
-	out.featured_id = v19
-	r20, err := jsonNeed(name, path, obj, "picks")
-	if err != nil {
-		return err
-	}
-	var v21 []json.RawMessage
-	if err := jsonRead(name, path, "picks", r20, &v21); err != nil {
-		return err
-	}
-	v22 := make([]ItemID, len(v21))
-	for j23, x24 := range v21 {
-		var v25 ItemID
-		if err := jsonRead(name, path, fmt.Sprintf("picks[%d]", j23), x24, &v25); err != nil {
-			return err
+	r.Pop()
+	out.bonuses = rt.MakeList(v14)
+	r.Push()
+	v17 := r.Mask(0x7)
+	var v18 []Flag
+	for _, m19 := range [...]Flag{FlagA, FlagB, FlagC} {
+		if v17&uint64(m19) == uint64(m19) {
+			v18 = append(v18, m19)
 		}
-		v22[j23] = v25
 	}
-	out.picks_ids = rt.MakeList(v22)
-	if r26 := jsonMay(obj, "alts"); r26 != nil {
-		var v27 []json.RawMessage
-		if err := jsonRead(name, path, "alts", r26, &v27); err != nil {
-			return err
+	r.Pop()
+	out.flags = rt.MakeList(v18)
+	r.Push()
+	v20 := r.Count(1)
+	v21 := make([]time.Duration, 0, v20)
+	for range v20 {
+		r.Push()
+		v23 := r.Int(-9223372036854, 9223372036854, "Duration")
+		v24 := rt.DurationFromMs(v23)
+		r.Pop()
+		v21 = append(v21, v24)
+	}
+	r.Pop()
+	out.waits = rt.MakeList(v21)
+	out.lit = area[0]&(1<<1) != 0
+	r.Push()
+	v25 := r.Int(-9223372036854775808, 9223372036854775807, "Int")
+	r.Pop()
+	out.depth = v25
+	r.Push()
+	v26 := r.Count(1)
+	v29 := make([]Link, v26)
+	v27 := make([]*Link, v26)
+	for j28 := range v26 {
+		r.Push()
+		binLink(r, &v29[j28], ctx)
+		r.Pop()
+		v27[j28] = &v29[j28]
+	}
+	r.Pop()
+	out.links = rt.MakeList(v27)
+}
+
+func binConfig(r *rt.BinReader, out *Config, ctx *ShopSnapshot) {
+	area := r.Area(2, nil)
+	r.Push()
+	v1 := r.String()
+	r.Pop()
+	out.motd = v1
+	r.Push()
+	v2 := new(Point)
+	binPoint(r, v2)
+	r.Pop()
+	out.spawn = v2
+	r.Push()
+	v3 := new(Reward)
+	binReward(r, v3)
+	r.Pop()
+	out.event = v3
+	r.Push()
+	v4 := r.Count(1)
+	v5 := make([]Tone, 0, v4)
+	for range v4 {
+		r.Push()
+		v7 := r.Ordinal(4, rt.BinMember, "demo.shop.Tone")
+		r.Pop()
+		v5 = append(v5, Tone{uint8(v7)})
+	}
+	r.Pop()
+	out.flags = rt.MakeList(v5)
+	if area[0]&(1<<0) != 0 {
+		r.Push()
+		v8 := r.Float64()
+		r.Pop()
+		out.scale = v8
+		out.present_bits[0] |= 1 << 0
+	}
+	r.Push()
+	v9 := new(Node)
+	binNode(r, v9, ctx)
+	r.Pop()
+	out.tree = v9
+	r.Push()
+	at10 := r.Offset()
+	v11 := r.String()
+	j13, ok12 := ctx.items.file.Find(v11)
+	if !ok12 {
+		r.Refuse(at10, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Config.featured", v11)
+	}
+	r.Pop()
+	out.featured_id = ItemID(v11)
+	var e14 *Item
+	if ok12 && j13 < len(ctx.items.rows) {
+		e14 = &ctx.items.rows[j13]
+	}
+	out.featured = e14
+	r.Push()
+	v15 := r.Count(1)
+	k16 := make([]ItemID, 0, v15)
+	e17 := make([]*Item, 0, v15)
+	for range v15 {
+		r.Push()
+		at18 := r.Offset()
+		v19 := r.String()
+		j21, ok20 := ctx.items.file.Find(v19)
+		if !ok20 {
+			r.Refuse(at18, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Config.picks[]", v19)
 		}
-		v28 := make([]ItemID, len(v27))
-		for j29, x30 := range v27 {
-			var v31 ItemID
-			if err := jsonRead(name, path, fmt.Sprintf("alts[%d]", j29), x30, &v31); err != nil {
-				return err
+		r.Pop()
+		k16 = append(k16, ItemID(v19))
+		var e22 *Item
+		if ok20 && j21 < len(ctx.items.rows) {
+			e22 = &ctx.items.rows[j21]
+		}
+		e17 = append(e17, e22)
+	}
+	out.picks_ids = rt.MakeList(k16)
+	out.picks = rt.MakeList(e17)
+	r.Pop()
+	if area[0]&(1<<1) != 0 {
+		r.Push()
+		v23 := r.Count(1)
+		k24 := make([]ItemID, 0, v23)
+		e25 := make([]*Item, 0, v23)
+		for range v23 {
+			r.Push()
+			at26 := r.Offset()
+			v27 := r.String()
+			j29, ok28 := ctx.items.file.Find(v27)
+			if !ok28 {
+				r.Refuse(at26, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Config.alts[]", v27)
 			}
-			v28[j29] = v31
+			r.Pop()
+			k24 = append(k24, ItemID(v27))
+			var e30 *Item
+			if ok28 && j29 < len(ctx.items.rows) {
+				e30 = &ctx.items.rows[j29]
+			}
+			e25 = append(e25, e30)
 		}
-		out.alts_ids = rt.MakeList(v28)
+		out.alts_ids = rt.MakeList(k24)
+		out.alts = rt.MakeList(e25)
+		r.Pop()
 		out.present_bits[0] |= 1 << 1
 	}
-	return nil
 }
 
-func decodeNode(name, path string, raw json.RawMessage, out *Node) error {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return err
+func binNode(r *rt.BinReader, out *Node, ctx *ShopSnapshot) {
+	area := r.Area(3, nil)
+	r.Push()
+	v1 := r.String()
+	r.Pop()
+	out.label = v1
+	if area[0]&(1<<0) != 0 {
+		r.Push()
+		v2 := new(Node)
+		binNode(r, v2, ctx)
+		r.Pop()
+		out.next = v2
 	}
-	if err := jsonKeys(name, path, obj, "badge", "hot", "kids", "label", "next"); err != nil {
-		return err
+	r.Push()
+	v3 := r.Count(1)
+	v6 := make([]Node, v3)
+	v4 := make([]*Node, v3)
+	for j5 := range v3 {
+		r.Push()
+		binNode(r, &v6[j5], ctx)
+		r.Pop()
+		v4[j5] = &v6[j5]
 	}
-	r1, err := jsonNeed(name, path, obj, "label")
-	if err != nil {
-		return err
-	}
-	var v2 string
-	if err := jsonRead(name, path, "label", r1, &v2); err != nil {
-		return err
-	}
-	out.label = v2
-	if r3 := jsonMay(obj, "next"); r3 != nil {
-		v4 := &Node{}
-		if err := decodeNode(name, path+"next.", r3, v4); err != nil {
-			return err
+	r.Pop()
+	out.kids = rt.MakeList(v4)
+	if area[0]&(1<<1) != 0 {
+		r.Push()
+		at7 := r.Offset()
+		v8 := r.String()
+		j10, ok9 := ctx.items.file.Find(v8)
+		if !ok9 {
+			r.Refuse(at7, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Node.hot", v8)
 		}
-		out.next = v4
-	}
-	r5, err := jsonNeed(name, path, obj, "kids")
-	if err != nil {
-		return err
-	}
-	var v6 []json.RawMessage
-	if err := jsonRead(name, path, "kids", r5, &v6); err != nil {
-		return err
-	}
-	v7 := make([]*Node, len(v6))
-	for j8, x9 := range v6 {
-		v10 := &Node{}
-		if err := decodeNode(name, fmt.Sprintf("%skids[%d].", path, j8), x9, v10); err != nil {
-			return err
+		r.Pop()
+		out.hot_id = ItemID(v8)
+		var e11 *Item
+		if ok9 && j10 < len(ctx.items.rows) {
+			e11 = &ctx.items.rows[j10]
 		}
-		v7[j8] = v10
-	}
-	out.kids = rt.MakeList(v7)
-	if r11 := jsonMay(obj, "hot"); r11 != nil {
-		var v12 ItemID
-		if err := jsonRead(name, path, "hot", r11, &v12); err != nil {
-			return err
-		}
-		out.hot_id = v12
+		out.hot = e11
 		out.present_bits[0] |= 1 << 0
 	}
-	if r13 := jsonMay(obj, "badge"); r13 != nil {
-		v14 := &Badge{}
-		if err := decodeBadge(name, path+"badge.", r13, v14); err != nil {
-			return err
-		}
-		out.badge = v14
+	if area[0]&(1<<2) != 0 {
+		r.Push()
+		v12 := new(Badge)
+		binBadge(r, v12, ctx)
+		r.Pop()
+		out.badge = v12
 	}
-	return nil
 }
 
-func decodeBadge(name, path string, raw json.RawMessage, out *Badge) error {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return err
-	}
-	if err := jsonKeys(name, path, obj, "kind"); err != nil {
-		return err
-	}
-	r1, err := jsonNeed(name, path, obj, "kind")
-	if err != nil {
-		return err
-	}
-	var tag string
-	if err := jsonRead(name, path, "kind", r1, &tag); err != nil {
-		return err
-	}
-	switch tag {
-	case "star":
-		c := &BadgeStar{}
-		if err := decodeBadgeStar(name, path, raw, c); err != nil {
-			return err
-		}
-		*out = Badge{kind: BadgeKindStar, value: c}
-	case "plain":
+func binBadge(r *rt.BinReader, out *Badge, ctx *ShopSnapshot) {
+	v1 := r.Ordinal(2, rt.BinCase, "demo.shop.Badge")
+	switch v1 {
+	case 0:
+		v2 := &BadgeStar{}
+		binBadgeStar(r, v2, ctx)
+		*out = Badge{kind: BadgeKindStar, value: v2}
+	case 1:
 		*out = Badge{kind: BadgeKindPlain}
-	default:
-		return fmt.Errorf("%s: %skind: unknown case %s", name, path, tag)
 	}
-	return nil
 }
 
-func decodeBadgeStar(name, path string, raw json.RawMessage, out *BadgeStar) error {
-	obj, err := jsonObject(name, path, raw)
-	if err != nil {
-		return err
+func binBadgeStar(r *rt.BinReader, out *BadgeStar, ctx *ShopSnapshot) {
+	r.Push()
+	at1 := r.Offset()
+	v2 := r.String()
+	j4, ok3 := ctx.items.file.Find(v2)
+	if !ok3 {
+		r.Refuse(at1, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "Badge.star.of", v2)
 	}
-	if err := jsonKeys(name, path, obj, "kind", "of"); err != nil {
-		return err
+	r.Pop()
+	out.of_id = ItemID(v2)
+	var e5 *Item
+	if ok3 && j4 < len(ctx.items.rows) {
+		e5 = &ctx.items.rows[j4]
 	}
-	r1, err := jsonNeed(name, path, obj, "of")
-	if err != nil {
-		return err
-	}
-	var v2 ItemID
-	if err := jsonRead(name, path, "of", r1, &v2); err != nil {
-		return err
-	}
-	out.of_id = v2
-	return nil
+	out.of = e5
 }
 
-func resolveItem(name, path string, ctx *ShopSnapshot, out *Item) error {
-	e1, ok2 := ctx.items.rows.Find(out.best_id)
-	if !ok2 {
-		return fmt.Errorf("%s: %s$best: no entry %v", name, path, out.best_id)
-	}
-	out.best = e1
-	if out.present_bits[0]&(1<<4) != 0 {
-		v3 := make([]*Item, out.related_ids.Len())
-		for j4 := range v3 {
-			e5, ok6 := ctx.items.rows.Find(out.related_ids.At(j4))
-			if !ok6 {
-				return fmt.Errorf("%s: %s$related[%d]: no entry %v", name, path, j4, out.related_ids.At(j4))
-			}
-			v3[j4] = e5
-		}
-		out.related = rt.MakeList(v3)
-	}
-	for j7, k8 := range [...]string{"warning", "info", "series-1", "legacy"} {
-		if out.pairFor_id[j7].ok {
-			e9, ok10 := ctx.items.rows.Find(out.pairFor_id[j7].v)
-			if !ok10 {
-				return fmt.Errorf("%s: %s$pairFor.%s: no entry %v", name, path, k8, out.pairFor_id[j7].v)
-			}
-			out.pairFor[j7] = e9
-		}
-	}
-	for j11, k12 := range [...]string{"false", "true"} {
-		v13 := make([]*Item, out.kin_ids[j11].Len())
-		for j14 := range v13 {
-			e15, ok16 := ctx.items.rows.Find(out.kin_ids[j11].At(j14))
-			if !ok16 {
-				return fmt.Errorf("%s: %s$kin.%s[%d]: no entry %v", name, path, k12, j14, out.kin_ids[j11].At(j14))
-			}
-			v13[j14] = e15
-		}
-		out.kin[j11] = rt.MakeList(v13)
-	}
-	return nil
-}
-
-func resolveShelf(name, path string, ctx *Shelves, out *Shelf) error {
-	if out.present_bits[0]&(1<<0) != 0 {
-		e1, ok2 := ctx.rows.Find(out.next_id)
-		if !ok2 {
-			return fmt.Errorf("%s: %snext: no entry %v", name, path, out.next_id)
-		}
-		out.next = e1
-	}
-	for j3 := range out.links.Len() {
-		x4 := out.links.At(j3)
-		k5 := [...]string{"l0", "l1"}[j3]
-		e6, ok7 := ctx.rows.Find(x4.to_id)
-		if !ok7 {
-			return fmt.Errorf("%s: %s%s: no entry %v", name, path, k5, x4.to_id)
-		}
-		x4.to = e6
-	}
-	return nil
-}
-
-func resolveConfig(name, path string, ctx *ShopSnapshot, out *Config) error {
-	if out.tree != nil {
-		if err := resolveNode(name, path+"tree.", ctx, out.tree); err != nil {
-			return err
-		}
-	}
-	e1, ok2 := ctx.items.rows.Find(out.featured_id)
-	if !ok2 {
-		return fmt.Errorf("%s: %sfeatured: no entry %v", name, path, out.featured_id)
-	}
-	out.featured = e1
-	v3 := make([]*Item, out.picks_ids.Len())
-	for j4 := range v3 {
-		e5, ok6 := ctx.items.rows.Find(out.picks_ids.At(j4))
-		if !ok6 {
-			return fmt.Errorf("%s: %spicks[%d]: no entry %v", name, path, j4, out.picks_ids.At(j4))
-		}
-		v3[j4] = e5
-	}
-	out.picks = rt.MakeList(v3)
-	if out.present_bits[0]&(1<<1) != 0 {
-		v7 := make([]*Item, out.alts_ids.Len())
-		for j8 := range v7 {
-			e9, ok10 := ctx.items.rows.Find(out.alts_ids.At(j8))
-			if !ok10 {
-				return fmt.Errorf("%s: %salts[%d]: no entry %v", name, path, j8, out.alts_ids.At(j8))
-			}
-			v7[j8] = e9
-		}
-		out.alts = rt.MakeList(v7)
-	}
-	return nil
-}
-
-func resolveNode(name, path string, ctx *ShopSnapshot, out *Node) error {
-	if out.next != nil {
-		if err := resolveNode(name, path+"next.", ctx, out.next); err != nil {
-			return err
-		}
-	}
-	for j1 := range out.kids.Len() {
-		if out.kids.At(j1) != nil {
-			if err := resolveNode(name, fmt.Sprintf("%skids[%d].", path, j1), ctx, out.kids.At(j1)); err != nil {
-				return err
-			}
-		}
-	}
-	if out.present_bits[0]&(1<<0) != 0 {
-		e2, ok3 := ctx.items.rows.Find(out.hot_id)
-		if !ok3 {
-			return fmt.Errorf("%s: %shot: no entry %v", name, path, out.hot_id)
-		}
-		out.hot = e2
-	}
-	if out.badge != nil {
-		if err := resolveBadge(name, path+"badge.", ctx, out.badge); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func resolveBadge(name, path string, ctx *ShopSnapshot, out *Badge) error {
-	switch c := out.value.(type) {
-	case *BadgeStar:
-		return resolveBadgeStar(name, path, ctx, c)
-	}
-	return nil
-}
-
-func resolveBadgeStar(name, path string, ctx *ShopSnapshot, out *BadgeStar) error {
-	e1, ok2 := ctx.items.rows.Find(out.of_id)
-	if !ok2 {
-		return fmt.Errorf("%s: %sof: no entry %v", name, path, out.of_id)
-	}
-	out.of = e1
-	return nil
-}
-
-func loadItems(path string, out *Items) error {
-	f, err := rt.ReadDataFile(path, ItemsSchema)
-	if err != nil {
-		return err
-	}
-	if f.Rows == nil {
-		return rt.Missing(path, "", "rows")
-	}
-	var rows []json.RawMessage
-	if err := jsonRead(path, "", "rows", f.Rows, &rows); err != nil {
-		return err
-	}
-	values := make([]Item, len(rows))
-	keys := make([]ItemID, len(rows))
-	for i, raw := range rows {
-		id, retired, err := jsonRowID(path, fmt.Sprintf("rows[%d].", i), raw)
-		if err != nil {
-			return err
-		}
-		if err := decodeItem(path, fmt.Sprintf("rows[%d].", i), raw, &values[i]); err != nil {
-			return err
-		}
-		values[i].id, values[i].retired = ItemID(id), retired
-		keys[i] = values[i].id
-	}
-	if at, first, ok := rt.FirstDup(keys); ok {
-		return rt.DupRow(path, fmt.Sprintf("rows[%d].", at), "$id", rt.WireToken(string(keys[at])), fmt.Sprintf("rows[%d]", first))
-	}
-	out.rows = rt.MakeKeyedList(values, keys)
-	out.itemsCodeIndex = make(map[uint16]int, len(values))
-	for i := range values {
-		out.itemsCodeIndex[values[i].code] = i
-	}
-	return nil
-}
-
-func loadShelves(path string, out *Shelves) error {
-	f, err := rt.ReadDataFile(path, ShelvesSchema)
-	if err != nil {
-		return err
-	}
-	if f.Rows == nil {
-		return rt.Missing(path, "", "rows")
-	}
-	var rows []json.RawMessage
-	if err := jsonRead(path, "", "rows", f.Rows, &rows); err != nil {
-		return err
-	}
-	values := make([]Shelf, len(rows))
-	keys := make([]string, len(rows))
-	for i, raw := range rows {
-		if err := decodeShelf(path, fmt.Sprintf("rows[%d].", i), raw, &values[i]); err != nil {
-			return err
-		}
-		keys[i] = values[i].id
-	}
-	if at, first, ok := rt.FirstDup(keys); ok {
-		return rt.DupRow(path, fmt.Sprintf("rows[%d].", at), "id", rt.WireToken(string(keys[at])), fmt.Sprintf("rows[%d]", first))
-	}
-	out.rows = rt.MakeKeyedList(values, keys)
-	for i := range out.rows.Len() {
-		if err := resolveShelf(path, fmt.Sprintf("rows[%d].", i), out, out.rows.At(i)); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func loadConfig(path string, out *Config) error {
-	f, err := rt.ReadDataFile(path, ConfigSchema)
-	if err != nil {
-		return err
-	}
-	if f.Value == nil {
-		return rt.Missing(path, "", "value")
-	}
-	return decodeConfig(path, "value.", f.Value, out)
-}
-
-func loadHome(path string, out *Point) error {
-	f, err := rt.ReadDataFile(path, HomeSchema)
-	if err != nil {
-		return err
-	}
-	if f.Value == nil {
-		return rt.Missing(path, "", "value")
-	}
-	return decodePoint(path, "value.", f.Value, out)
-}
+var membersBaseRole = sync.OnceValue(func() []base.Role { return slices.Collect(base.RoleMembers()) })

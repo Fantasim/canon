@@ -236,3 +236,14 @@ func (g *gen) variantReader(v *ir.Variant) {
 	g.printf(unknownCaseFormat, g.errAt(loc, unknownCaseText, lc.Tag))
 	g.body.WriteString(returnNil)
 }
+
+// messageKey is the key a slot's value has in its object, for messages: its path, or `$<fn>`.
+func messageKey(s *slot) string {
+	switch {
+	case s.fn != nil:
+		return dollar + s.fn.Name
+	case s.src == nil || s.src.Inline || len(s.src.WirePath) == 0:
+		return s.field
+	}
+	return strings.Join(s.src.WirePath, dot)
+}

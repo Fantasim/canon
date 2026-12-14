@@ -1,0 +1,3 @@
+// %[1]s ranks a member of %[2]s by its place among the members: the order of a key column of %[2]s (BINARY.md §5.5).
+var %[1]s = %[3]s.OnceValue(func() %[4]s.BinRank[%[2]s] { return %[4]s.BinRanks(%[5]s) })
+
