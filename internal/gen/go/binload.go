@@ -18,10 +18,14 @@ type binTableView struct {
 	M                                              members
 	Indexes                                        []index
 	Code                                           *binCodeFind
+	RowOf                                          *binRowOf
 }
 
-// binCodeFind is a coded table's FindBy<F> of its code field: a binary search of the order, sorted by code (BINARY.md §5.5).
-type binCodeFind struct{ Method, Type, Compare string }
+// binCodeFind is a coded table's FindBy<F> of its code field: Get of <Rec>IDFromCode(code), with no index of its own (CODEGEN.md §5.9).
+type binCodeFind struct{ Method, Type, FromCode string }
+
+// binRowOf is a coded table's index from each id's position to its row, rowOf [<Rec>IDCount]uintN, built at open, and Get, which reads it (CODEGEN.md §5.9; ADR-0028 §5.6).
+type binRowOf struct{ Store, Count, Pos, ID, Get, Position string }
 
 // binContainers writes the class of every emitted table and keyed list (CODEGEN.md §5.9): its rows, held once in file order, and its order, copied from the file.
 func (g *gen) binContainers() {
@@ -49,7 +53,7 @@ func (g *gen) binContainer(v *ir.Value, rec *ir.Record) {
 	switch {
 	case table && v.Type.Coded != nil:
 		view.KeyType, view.Parse = goString, g.names.ParseName(g.idType(rec))
-		g.binCodedFind(&view, v, rec, row)
+		g.binCodedFind(&view, v, rec)
 	case table:
 		view.KeyType, view.Search, view.SearchType = goString, keyArg, goString
 		view.Compare = g.ownRT() + binCompareCall + goString + lparen + row + dot + ir.GoIDStore + rparen + listSep + keyArg + rparen
@@ -64,18 +68,19 @@ func (g *gen) binContainer(v *ir.Value, rec *ir.Record) {
 	g.exec(tmplBinTable, view)
 }
 
-// binCodedFind is a coded table's Find, its key's id then its code searched in the order, and FindBy<F> of its code field.
-func (g *gen) binCodedFind(view *binTableView, v *ir.Value, rec *ir.Record, row string) {
+// binCodedFind is a coded table's Find, Get of its key's id, and FindBy<F> of its code field, Get of its code's id (ADR-0028 D12).
+func (g *gen) binCodedFind(view *binTableView, v *ir.Value, rec *ir.Record) {
 	at, ok := ir.CodeField(v)
 	if !ok || at >= len(rec.Fields) {
 		g.failf(ErrMalformed, binNoCodeFieldFormat, v.Name)
 		return
 	}
 	f := rec.Fields[at]
-	code := g.goType(f.Type)
-	view.Search, view.SearchType = binIDLocal+dot+ir.GoCode+callSuffix, code
-	view.Compare = g.ownRT() + binCompareCall + row + dot + g.fieldRead(rec, f) + listSep + keyArg + rparen
-	view.Code = &binCodeFind{Method: g.names.FindByName(f), Type: code, Compare: view.Compare}
+	code, id := g.goType(f.Type), g.idType(rec)
+	view.Code = &binCodeFind{Method: g.names.FindByName(f), Type: code, FromCode: g.names.FromCodeName(id)}
+	view.RowOf = &binRowOf{
+		Store: ir.GoRowOfStore, Count: g.names.CountName(id), Pos: smallestUint(len(v.Type.Coded.Codes)), ID: id, Get: ir.GoGet, Position: positionMethod,
+	}
 }
 
 // binExpect is the head a value's reader expects (BINARY.md §6.1): its schema and kind, its key column's form, and its row count's refinement with its elementCount template (step 14), copied from diag.
@@ -228,7 +233,7 @@ func (g *gen) binAlloc(v *ir.Value) string {
 	return sb.String()
 }
 
-// binRowsText reads a value's chunks in ascending order into out, its rows built and checked one chunk at a time; a table's rows also take their ids and retired bits, a keyed list's or coded table's key field is judged against the head (BINARY.md §6.2), then the order, copied, and the FindBy indexes (CODEGEN.md §5.9; D5, D8). ctx is the context a row's reader takes.
+// binRowsText reads a value's chunks in ascending order into out, its rows built and checked one chunk at a time; a table's rows also take their ids and retired bits, a keyed list's or coded table's key field is judged against the head (BINARY.md §6.2), then the order, copied, the FindBy indexes, or for a coded table its rowOf from each row's id: rows stay in file order (CODEGEN.md §5.9; D5, D8). ctx is the context a row's reader takes.
 func (g *gen) binRowsText(v *ir.Value, out, ctx, file string) string {
 	var sb strings.Builder
 	rec, _ := ir.GoRootClass(v).(*ir.Record)
@@ -255,11 +260,16 @@ func (g *gen) binRowsText(v *ir.Value, out, ctx, file string) string {
 	g.binRowKey(&sb, v, row, file, text)
 	fmt.Fprintf(&sb, binRowsCloseFormat, bl.Err)
 	sb.WriteString(closeBrace)
-	fmt.Fprintf(&sb, binOrderFormat, out, ir.GoOrderStore, file)
+	if v.Type.Kind != types.Table || v.Type.Coded == nil {
+		fmt.Fprintf(&sb, binOrderFormat, out, ir.GoOrderStore, file)
+	}
 	if v.Type.Kind == types.Table {
 		for _, x := range g.indexes(v, rec) {
 			fmt.Fprintf(&sb, binIndexFormat, out, x.Member, x.Type, ir.GoRows, bl.I, x.Store)
 		}
+	}
+	if v.Type.Kind == types.Table && v.Type.Coded != nil {
+		fmt.Fprintf(&sb, binRowOfFormat, out, ir.GoRows, bl.I, ir.GoRowOfStore, ir.GoIDStore, positionMethod, smallestUint(len(v.Type.Coded.Codes)))
 	}
 	return sb.String()
 }

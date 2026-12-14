@@ -272,6 +272,7 @@ const (
 	GoPresentBits   = "present_bits" // a record's presence bits (CODEGEN.md §6.1, DECISIONS 628)
 	GoOrderStore    = "order"
 	GoFileStore     = "file"
+	GoRowOfStore    = "rowOf" // a coded data-mode table's index from id position to row (CODEGEN.md §5.9)
 )
 
 // Generated Go names and the reference layout's own names (CODEGEN.md §3.3, §5.2–§6.2).

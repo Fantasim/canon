@@ -43,12 +43,16 @@ type Slot struct {
 // Class is a record's or case's fields, then its stored results.
 type Class struct{ Fields, Fns []Slot }
 
-// Value is a value's kind and row type; Record is the getter of a foreign table row's record, Key a keyed list's key.
+// Value is a value's kind and row type; Record is the getter of a foreign table row's record, Key a keyed list's key, Coded a coded table's getters by id and by code.
 type Value struct {
 	Kind, Record string
 	Row          *Type
 	Key          *Slot
+	Coded        *Coded
 }
+
+// Coded names a coded table's Get, its FindBy<F> of its code field, and the record's getter of that field (CODEGEN.md §5.9).
+type Coded struct{ Get, FindBy, Code string }
 
 // Schema is what a driver dumps.
 type Schema struct {
@@ -138,6 +142,9 @@ func (d *Driver) value(s Value, v reflect.Value) string {
 			keys.WriteString(str(text(call(row, "ID")[0])) + "\n")
 			marks.WriteByte("01"[bit(call(row, "Retired")[0].Bool())])
 			d.found(v, reflect.ValueOf(text(call(row, "ID")[0])), row)
+			if s.Coded != nil {
+				coded(*s.Coded, v, row, rec)
+			}
 			continue
 		}
 		key := call(rec, s.Key.Get)[0]
@@ -155,6 +162,18 @@ func (d *Driver) value(s Value, v reflect.Value) string {
 func (d *Driver) found(v, key, row reflect.Value) {
 	if got := call(v, "Find", key); !got[1].Bool() || got[0].Pointer() != row.Pointer() {
 		panic(fmt.Sprintf("Find(%v) is not the row At returns", key))
+	}
+}
+
+// coded requires Get of a coded table row's id, and FindBy<F> of its code, to return its address (CODEGEN.md §5.9, DECISIONS 401): the container's index from each id's position to its row, built at open.
+func coded(c Coded, v, row, rec reflect.Value) {
+	id := call(row, "ID")[0]
+	if got := call(v, c.Get, id)[0]; got.Pointer() != row.Pointer() {
+		panic(fmt.Sprintf("%s(%v) is not the row At returns", c.Get, id))
+	}
+	code := call(rec, c.Code)[0]
+	if got := call(v, c.FindBy, code); !got[1].Bool() || got[0].Pointer() != row.Pointer() {
+		panic(fmt.Sprintf("%s(%v) is not the row At returns", c.FindBy, code))
 	}
 }
 

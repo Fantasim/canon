@@ -23,7 +23,7 @@ const (
 	idsOfTable = "ids of "
 )
 
-// dumpType, dumpArm, dumpSlot, dumpClass, dumpValue and dumpSchema are dumprt's schema, as the JSON it reads.
+// dumpType, dumpArm, dumpSlot, dumpClass, dumpValue, dumpCoded and dumpSchema are dumprt's schema, as the JSON it reads.
 type (
 	dumpType struct {
 		Form, Name string
@@ -46,7 +46,9 @@ type (
 		Kind, Record string
 		Row          *dumpType
 		Key          *dumpSlot
+		Coded        *dumpCoded
 	}
+	dumpCoded  struct{ Get, FindBy, Code string }
 	dumpSchema struct {
 		Classes map[string]dumpClass
 		Values  map[string]dumpValue
@@ -107,6 +109,9 @@ func (d *dumper) value(v *ir.Value) {
 		out.Kind = formTable
 		if rec.Pkg != d.p.Name {
 			out.Record = "Record"
+		}
+		if at, ok := ir.CodeField(v); ok && v.Type.Coded != nil {
+			out.Coded = &dumpCoded{Get: ir.GoGet, FindBy: d.pl.FindByName(rec.Fields[at]), Code: d.field(rec.Fields[at]).Get}
 		}
 	case ir.IsContainer(v):
 		out.Kind = "keyed"

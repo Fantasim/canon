@@ -73,7 +73,7 @@ func (pl *GoNamePlan) declareSchemas(top *nameScope) {
 	}
 }
 
-// declareDataContainers declares data mode's table and keyed-list classes: rows, the key order, a snapshot's held file, a table's FindBy indexes as members, the methods (CODEGEN.md §5.3, §5.9; log-2026-09-24 "gen/go data mode"; ADR-0028 D8, D9).
+// declareDataContainers declares data mode's table and keyed-list classes: rows, the key order (a coded table's Get and rowOf instead), a snapshot's held file, a table's FindBy indexes as members, the methods (CODEGEN.md §5.3, §5.9; log-2026-09-24 "gen/go data mode"; ADR-0028 D8, D9).
 func (pl *GoNamePlan) declareDataContainers(top *nameScope) {
 	for _, v := range pl.emitted {
 		rec := tableRecord(v)
@@ -86,9 +86,14 @@ func (pl *GoNamePlan) declareDataContainers(top *nameScope) {
 		for _, m := range goContainerMembers {
 			pl.declare(sc, m, pl.valueOrigin(v), v)
 		}
-		pl.declare(sc, GoOrderStore, pl.valueOrigin(v), v)
 		if pl.HoldsFile(v) {
 			pl.declare(sc, GoFileStore, pl.valueOrigin(v), v)
+		}
+		if v.Type.Kind == types.Table && v.Type.Coded != nil {
+			pl.declare(sc, GoGet, pl.valueOrigin(v), v)
+			pl.declare(sc, GoRowOfStore, pl.valueOrigin(v), v)
+		} else {
+			pl.declare(sc, GoOrderStore, pl.valueOrigin(v), v)
 		}
 		if rec == nil {
 			continue

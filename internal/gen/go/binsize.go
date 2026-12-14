@@ -199,26 +199,41 @@ func (g *gen) allocPerByte(v *ir.Value) int {
 	}
 	b := g.rowBody(v, rec)
 	if isContainer(v) {
-		w.ratio(g.structSize(b)+g.indexCost(v, rec), (binRowEndBytes+g.minRow(b, map[any]bool{}))*bitsPerByte)
+		w.ratio(g.structSize(b)+g.indexCost(v, rec)+rowOfCost(v), (binRowEndBytes+g.minRow(b, map[any]bool{}))*bitsPerByte)
 	}
 	w.class(b)
 	w.ratio(g.openCost(v, rec, b), binSmallestFile(v)*bitsPerByte)
 	return w.s
 }
 
-// openCost is what an open allocates whatever the file holds, each block rounded up to its size class: rt's BinFile, then the container (its rows, order, held file and FindBy maps, each map's header) or the record of a record value (BINARY.md §7).
+// openCost is what an open allocates whatever the file holds, each block rounded up to its size class: rt's BinFile, then the container (its rows, order, held file and FindBy maps, each map's header; a coded table's without the order and twice, its rowOf counted by rowOfCost) or the record of a record value (BINARY.md §7).
 func (g *gen) openCost(v *ir.Value, rec *ir.Record, b *body) int {
 	if !isContainer(v) {
 		return binOpenFile + binSizeClass(g.structSize(b))
 	}
 	n, maps := sizeSlice+sizeSlice, 0
+	if rowOfCost(v) > 0 {
+		n = sizeSlice // a coded table holds no key order
+	}
 	if v.Type.Kind == types.Table {
 		maps = len(g.indexes(v, rec))
 	}
 	if g.names.HoldsFile(v) {
 		n += sizePointer
 	}
-	return binOpenFile + binSizeClass(n+maps*sizePointer) + maps*binMapHeader
+	block := binSizeClass(n + maps*sizePointer)
+	if rowOfCost(v) > 0 {
+		block *= binClassSlack
+	}
+	return binOpenFile + block + maps*binMapHeader
+}
+
+// rowOfCost is what a coded table's rowOf adds per row, R being its member count once the head is read (CODEGEN.md §5.9): a position, twice, as the container's one block, rowOf in it, takes less than twice its bytes in its class, so at most twice its fixed part (openCost) plus twice rowOf (BINARY.md §7). It is accounting with no test that needs it.
+func rowOfCost(v *ir.Value) int {
+	if v.Type.Kind != types.Table || v.Type.Coded == nil {
+		return 0
+	}
+	return binClassSlack * positionAlign(len(v.Type.Coded.Codes))
 }
 
 // binSmallestFile is the length of the smallest file of v whose identifier a reader checks whole, so that it accepts it or refuses it past its header: the fixed header and v's schema identifier, padded, then the head's checksum (BINARY.md §5.2, §6.1 steps 1-7).

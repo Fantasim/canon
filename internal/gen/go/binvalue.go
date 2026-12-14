@@ -48,6 +48,8 @@ var (
 	binRowsCloseFormat string
 	//go:embed text/bin_index_format.txt
 	binIndexFormat string
+	//go:embed text/bin_row_of_format.txt
+	binRowOfFormat string
 	//go:embed text/bin_alloc_doc_format.txt
 	binAllocDocFormat string
 	//go:embed text/bin_rank_format.txt

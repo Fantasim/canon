@@ -1,11 +1,16 @@
 {{define "binTable"}}{{.Doc}}type {{.Name}} struct {
 	{{.M.Rows}} []{{.Elem}}
+{{- if not .RowOf}}
 	{{.Order}} []uint32
+{{- end}}
 {{- range .Indexes}}
 	{{.Member}} map[{{.Type}}]int
 {{- end}}
 {{- if .File}}
 	{{.File}} *{{.RT}}.BinFile
+{{- end}}
+{{- with .RowOf}}
+	{{.Store}} [{{.Count}}]{{.Pos}}
 {{- end}}
 }
 
@@ -26,28 +31,38 @@ func (self *{{.Name}}) {{.M.All}}() {{.Iter}}.Seq[*{{.Elem}}] {
 	}
 }
 
-// Find returns the entry whose key is key: a binary search of the file's key order.
+{{if .RowOf -}}
+// Find returns the entry whose key is key: Get of the id the key parses to.
 func (self *{{.Name}}) {{.M.Find}}(key {{.KeyType}}) (*{{.Elem}}, bool) {
-{{- if .Parse}}
 	id, ok := {{.Parse}}(key)
 	if !ok {
 		return nil, false
 	}
-{{- end}}
+	return self.{{.RowOf.Get}}(id), true
+}
+{{- else -}}
+// Find returns the entry whose key is key: a binary search of the file's key order.
+func (self *{{.Name}}) {{.M.Find}}(key {{.KeyType}}) (*{{.Elem}}, bool) {
 	i, found := {{.Slices}}.BinarySearchFunc(self.{{.Order}}, {{.Search}}, func(row uint32, key {{.SearchType}}) int { return {{.Compare}} })
 	if !found {
 		return nil, false
 	}
 	return &self.{{.M.Rows}}[self.{{.Order}}[i]], true
 }
+{{- end}}
+{{- with .RowOf}}
+
+// {{.Get}} returns the entry of id, retired or not: the row the index built at open names.
+func (self *{{$.Name}}) {{.Get}}(id {{.ID}}) *{{$.Elem}} { return &self.{{$.M.Rows}}[self.{{.Store}}[id.{{.Position}}()]] }
+{{- end}}
 {{- with .Code}}
 
 func (self *{{$.Name}}) {{.Method}}(key {{.Type}}) (*{{$.Elem}}, bool) {
-	i, found := {{$.Slices}}.BinarySearchFunc(self.{{$.Order}}, key, func(row uint32, key {{.Type}}) int { return {{.Compare}} })
-	if !found {
+	id, ok := {{.FromCode}}(key)
+	if !ok {
 		return nil, false
 	}
-	return &self.{{$.M.Rows}}[self.{{$.Order}}[i]], true
+	return self.{{$.RowOf.Get}}(id), true
 }
 {{- end}}
 {{range .Indexes}}

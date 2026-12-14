@@ -453,7 +453,7 @@ const (
 	binAreaType, binPairsType                    = "[]byte", "[]uint16"
 	binDiffers, binIsZero, binIs                 = " != ", " == 0", " == "
 	binIndexCall, binWholeArray, binCompareCall  = ".Index(", "[:]", ".BinCompare("
-	binRowIndex, binIDLocal                      = "[row]", "id"
+	binRowIndex                                  = "[row]"
 	binExpectType, binCodesType, binCodeKeysType = ".BinExpect", "[]int64", "[]string"
 	tmplBinTable, tmplBinOpen                    = "binTable", "binOpen"
 	tmplBinSnapshot, tmplBinAlloc                = "binSnapshot", "binAlloc"
@@ -494,6 +494,6 @@ const (
 	binRowEndBytes, binChunkRows       = 4, 256
 	binMapSlack                        = 2
 	binOpenFile, binMapHeader, binPage = 352, 48, 8192 // what every open allocates (rt's BinFile in its size class), a Go map's header, the allocator's page (BINARY.md §7)
-	binLargestClass                    = 32768         // the Go allocator's largest size class
+	binLargestClass, binClassSlack     = 32768, 2      // the Go allocator's largest size class, and the most times a block's bytes its class takes
 	binSchemaTextAt, binHeadTail       = 26, 8         // a schema identifier's first byte and the head's checksum (BINARY.md §5.2)
 )
