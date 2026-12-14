@@ -43,6 +43,6 @@ Shelf: Slots Weights slots weights
 Slot: ID N Retired id n retired
 package: MakeEntry_Slot Make_Shelf Make_Slot Shelf Slot SlotID rt
 Room: Shelf shelf
-locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s wires
+locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s
 package: LoadRoom Make_Room OpenRoom Room RoomAllocPerByte RoomSchema binExpectRoom binRoom bin_lib_Shelf bin_lib_Slot lib librt openRoom rt
 0 errors, 0 warnings in 2 packages (…)

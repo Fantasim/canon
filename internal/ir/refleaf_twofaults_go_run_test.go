@@ -138,7 +138,7 @@ func twoFaultsWant() string {
 	return want.String()
 }
 
-// TestTwoFaultsRun is DECISIONS 456 and CODEGEN.md §5.8, §5.13 (first failure in order) built and run on both targets: the Go loader and the C++ loader of a data reader and of a types reader of another package's class, whose refs go through a list keyed by a ref ending in an enum or in a table's ids, give the first error of a file with two faults: the types readers the same one; the C++ data reader, of a binary file, the one BINARY.md §6.3's order meets first; the Go data readers, binary, binwire.Verdict's on every faulted file of rd's holder, a key the owner's outermost list lacks being `noEntry` (CODEGEN.md §5.9), and one of rd2's that is none of lt's closed ids, where its chain ends, `unknownValue`.
+// TestTwoFaultsRun is DECISIONS 456 and CODEGEN.md §5.8, §5.13 (first failure in order) built and run on both targets: the Go loader and the C++ loader of a data reader and of a types reader of another package's class, whose refs go through a list keyed by a ref ending in an enum or in a table's ids, give the first error of a file with two faults: the types readers the same one; the C++ data reader, of a binary file, the one BINARY.md §6.3's order meets first; the Go data readers, binary, binwire.Verdict's on every faulted file of rd's holder, a key the owner's outermost list lacks being `noEntry` (CODEGEN.md §5.9), and one of rd2's that is none of lt's closed ids, where its chain ends, `unknownValue`, as binwire.Verdict says with bindiff.HeldOf's set (DECISIONS 689).
 func TestTwoFaultsRun(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
@@ -158,6 +158,5 @@ func TestTwoFaultsRun(t *testing.T) {
 	runIn(t, gen, exec.Command(goRunBinary, goRunTest, goRunNoCache, goRunAll))
 	goRunBinMet(t, dir, []string{goBinUnknown, goBinNoEntry},
 		goBinHeld{value: "rd.h", target: "ow.cs", keys: map[string]bool{"z2": true}, owner: true},
-		goBinHeld{value: "rd2.h", target: "ow2.l2", keys: map[string]bool{"sword": true, "shield": true}},
 		goBinHeld{value: "rd2.h", target: "ow2.l2", keys: map[string]bool{"sword": true}, owner: true})
 }

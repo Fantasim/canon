@@ -171,7 +171,7 @@ func (w *binWalk) optional(t ir.TypeRef) {
 	w.typ(inner)
 }
 
-// list is a list's or keyed list's element: a Bool's byte per bit; an optional element's pointer per presence bit, and a present one's backing; a record's backing and pointer; a keyed list's key, offset and sort index, and its key's wire text when kept (binwires.go); any other's value.
+// list is a list's or keyed list's element: a Bool's byte per bit; an optional element's pointer per presence bit, and a present one's backing; a record's backing and pointer; a keyed list's key, offset and sort index; any other's value.
 func (w *binWalk) list(t ir.TypeRef) {
 	elem := w.g.sub(t.Elem)
 	if elem.Kind == types.Bool {
@@ -191,9 +191,6 @@ func (w *binWalk) list(t ir.TypeRef) {
 	}
 	if t.KeyedBy != nil {
 		cost += binMapSlack * (sizeString + sizePointer)
-		if rec, ok := elem.Named.(*ir.Record); ok && w.g.binWireIndex(rec, w.g.keyField(t)) >= 0 {
-			cost += sizeString
-		}
 	}
 	w.ratio(cost, w.g.minBytes(elem, map[any]bool{})*bitsPerByte)
 	w.typ(elem)
@@ -210,7 +207,7 @@ func (w *binWalk) heldSize(t ir.TypeRef) int {
 	return w.g.goSize(t)
 }
 
-// mapping is a map's entry: its key twice (read, then kept), its offset and sort index, its key's wire text when kept (binwires.go), its value and the map's index, against its key's and value's bytes.
+// mapping is a map's entry: its key twice (read, then kept), its offset and sort index, its value and the map's index, against its key's and value's bytes.
 func (w *binWalk) mapping(t ir.TypeRef) {
 	key, val := w.g.sub(t.Key), w.g.sub(t.Elem)
 	bits := w.g.minBytes(key, map[any]bool{}) * bitsPerByte
@@ -220,11 +217,7 @@ func (w *binWalk) mapping(t ir.TypeRef) {
 		bits += w.g.minBytes(val, map[any]bool{}) * bitsPerByte
 	}
 	ks := w.g.goSize(key)
-	text := 0
-	if w.g.binUnsetKey(key, w.at) {
-		text = sizeString
-	}
-	w.ratio(ks+binMapSlack*(ks+sizePointer)+text+w.heldSize(val)+sizePointer+sizePointer, bits)
+	w.ratio(ks+binMapSlack*(ks+sizePointer)+w.heldSize(val)+sizePointer+sizePointer, bits)
 	w.typ(key)
 	w.typ(val)
 }

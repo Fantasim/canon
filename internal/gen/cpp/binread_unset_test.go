@@ -104,28 +104,28 @@ func unsetWideFields() (canon, notation string) {
 	return c.String(), n.String()
 }
 
-// unsetCase is a file of zones: its name, the field of the first zone it sets and its value, and whether a key repeats in it.
+// unsetCase is a file of zones: its name, the field of the first zone it sets and its value, and the site and key of its first refusal.
 type unsetCase struct {
 	name, field, value string
-	repeat             bool
+	site, key          string
 }
 
-// unsetCases change one field of the first zone, the others empty; rows zz and yy, ids no item has, follow it, so each ref to them stands in the key column: the file's first fault is the zz row's own key, `unknownValue`, unless repeat, where two equal keys, known or not, come first.
+// unsetCases change one field of the first zone, the others empty; rows zz and yy, ids no item has, follow it, so each ref to them stands in the key column: the file's first fault is the first ref naming one, `unknownValue` at the ref, before any repeat and before the row's own key (DECISIONS 689).
 var unsetCases = []unsetCase{
-	{"map, two unset", "by", `{"zz": 1, "yy": 2}`, false},
-	{"map, the first member and one unset", "by", `{"sword": 1, "zz": 2}`, false},
-	{"map, one unset twice", "by", `{"zz": 1, "sword": 2, "zz": 3}`, true},
-	{"nested list, two unset", "peers", `[{"to": "zz", "from": "sword", "more": []}, {"to": "yy", "from": "sword", "more": []}]`, false},
-	{"nested list, the first member and one unset", "peers", `[{"to": "sword", "from": "zz", "more": []}, {"to": "zz", "from": "zz", "more": []}]`, false},
-	{"nested list, one unset twice", "peers", `[{"to": "zz", "from": "sword", "more": []}, {"to": "zz", "from": "yy", "more": []}]`, true},
-	{"nested list by its second field", "back", `[{"to": "zz", "from": "zz", "more": []}, {"to": "zz", "from": "sword", "more": []}]`, false},
-	{"nested list by its second field, twice", "back", `[{"to": "zz", "from": "yy", "more": []}, {"to": "sword", "from": "yy", "more": []}]`, true},
-	{"lists inside the elements", "peers", `[{"to": "zz", "from": "zz", "more": [{"to": "yy", "from": "zz", "more": []}]}, {"to": "yy", "from": "zz", "more": [{"to": "yy", "from": "zz", "more": []}, {"to": "zz", "from": "zz", "more": []}]}]`, false},
-	{"the key after the elements it holds", "nests", `[{"inner": [{"inner": [], "at": "yy"}], "at": "zz"}, {"inner": [{"inner": [], "at": "zz"}], "at": "yy"}, {"inner": [], "at": "sword"}]`, false},
-	{"the key after the elements it holds, twice", "nests", `[{"inner": [], "at": "zz"}, {"inner": [{"inner": [], "at": "yy"}], "at": "zz"}]`, true},
-	{"a cut reader's key", "wides", `[{WIDE"key": "zz"}, {WIDE"key": "yy"}, {WIDE"key": "sword"}]`, false},
-	{"a cut reader's key, twice", "wides", `[{WIDE"key": "zz"}, {WIDE"key": "zz"}]`, true},
-	{"a union", "u", `"zz"`, false},
+	{"map, two unset", "by", `{"zz": 1, "yy": 2}`, "Zone.by{key}", "zz"},
+	{"map, the first member and one unset", "by", `{"sword": 1, "zz": 2}`, "Zone.by{key}", "zz"},
+	{"map, one unset twice", "by", `{"zz": 1, "sword": 2, "zz": 3}`, "Zone.by{key}", "zz"},
+	{"nested list, two unset", "peers", `[{"to": "zz", "from": "sword", "more": []}, {"to": "yy", "from": "sword", "more": []}]`, "Peer.to", "zz"},
+	{"nested list, the first member and one unset", "peers", `[{"to": "sword", "from": "zz", "more": []}, {"to": "zz", "from": "zz", "more": []}]`, "Peer.from", "zz"},
+	{"nested list, one unset twice", "peers", `[{"to": "zz", "from": "sword", "more": []}, {"to": "zz", "from": "yy", "more": []}]`, "Peer.to", "zz"},
+	{"nested list by its second field", "back", `[{"to": "sword", "from": "yy", "more": []}, {"to": "zz", "from": "sword", "more": []}]`, "Peer.from", "yy"},
+	{"nested list by its second field, twice", "back", `[{"to": "zz", "from": "yy", "more": []}, {"to": "sword", "from": "yy", "more": []}]`, "Peer.to", "zz"},
+	{"lists inside the elements", "peers", `[{"to": "sword", "from": "sword", "more": [{"to": "yy", "from": "zz", "more": []}]}]`, "Peer.to", "yy"},
+	{"the key after the elements it holds", "nests", `[{"inner": [{"inner": [], "at": "yy"}], "at": "zz"}, {"inner": [], "at": "sword"}]`, "Nest.at", "yy"},
+	{"the key after the elements it holds, twice", "nests", `[{"inner": [], "at": "zz"}, {"inner": [{"inner": [], "at": "yy"}], "at": "zz"}]`, "Nest.at", "zz"},
+	{"a cut reader's key", "wides", `[{WIDE"key": "sword"}, {WIDE"key": "yy"}]`, "Wide.key", "yy"},
+	{"a cut reader's key, twice", "wides", `[{WIDE"key": "zz"}, {WIDE"key": "zz"}]`, "Wide.key", "zz"},
+	{"a union", "u", `"zz"`, "Zone.u", "zz"},
 }
 
 // unsetRow is a zone of item in the notation, with field's value replaced when it is named.
@@ -147,15 +147,12 @@ func unsetFile(t *testing.T, p *ir.Package, v *ir.Value, c unsetCase, notation s
 	return bvFile(t, p, v, "["+strings.Join(rows, ", ")+"]")
 }
 
-// unsetText is what binwire.Verdict's text on a case's file holds: the zz row's own key, or, when a key repeats, the repeat.
-func unsetText(repeat bool) string {
-	if repeat {
-		return ": a key repeats "
-	}
-	return "Zone.item: unknown value zz; "
+// unsetText is what binwire.Verdict's text on c's file holds: the first ref naming a key no member has, refused there.
+func unsetText(c unsetCase) string {
+	return c.site + ": unknown value " + c.key + "; "
 }
 
-// BINARY.md §6.3, §7, CODEGEN.md §5.8, §5.9: a key of the file's own list no member of the held id has is compared by the wire text read, never as a member: refs to two such rows, or to one and to the id's first member, repeat nothing in a map or in a keyed list inside a value, whichever field keys it, wherever it stands among the element's fields, in a reader cut or whole; the same such key twice is `keyRepeat`. Each file, and every directed hostile file, gives binwire.Verdict's verdict.
+// BINARY.md §6.3, DECISIONS 689, CODEGEN.md §5.8, §5.9: a key of the file's own list no member of the held id has is refused `unknownValue` at the first ref naming it, before any repeat of it and before its own row: in a map's keys, in a keyed list inside a value whichever field keys it and wherever it stands among the element's fields, in lists inside the elements, in a reader cut or whole, as a union's base. The key column of a file whose rows zz and yy no member has is judged on the wire text read, `keyTwice` and `keySort` in its head before any row (unsetHeadOrder; owed 124). Each file, and every directed hostile file of the good one and of that one, gives binwire.Verdict's verdict.
 func TestBinReadUnsetKeys(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
@@ -178,21 +175,49 @@ func TestBinReadUnsetKeys(t *testing.T) {
 	}
 	add("good", b.bins["zones"])
 	for _, c := range unsetCases {
-		if r := add(c.name, unsetFile(t, p, v, c, notation)); !strings.Contains(r.Err, unsetText(c.repeat)) {
-			t.Errorf("%s: binwire gives %q, want %q", c.name, r.Err, unsetText(c.repeat))
+		if r := add(c.name, unsetFile(t, p, v, c, notation)); !strings.Contains(r.Err, unsetText(c)) {
+			t.Errorf("%s: binwire gives %q, want %q", c.name, r.Err, unsetText(c))
 		}
 	}
-	cases, err := bindiff.Hostile(b.bins["zones"], p, v, nil)
+	add("rows no member has", bvFile(t, p, v, "["+unsetRow("sword", "", "")+", "+unsetRow("yy", "", "")+", "+unsetRow("zz", "", "")+"]"))
+	for _, base := range []string{"good", "rows no member has"} {
+		cases, err := bindiff.Hostile(files[slices.Index(names, base)].data, p, v, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range cases {
+			if c.Mode == binwire.Strict {
+				add(base+": "+c.Name, c.File)
+			}
+		}
+	}
+	unsetHeadOrder(t, p, v, files[slices.Index(names, "rows no member has")].data, held)
+	driver := brShowDriver([]string{"uz/uz.gen.h"}, "template <class V>\nbool Found(const V&) { return true; }\n", []brClass{{"zones", "un::uz::Zones"}})
+	brCompare(t, brRun(t, b, driver, brSanitize, files), want, names)
+}
+
+// unsetHeadOrder requires the hostile files of file, zones whose rows yy and zz no member has, in key order, that repeat or misorder its key column to be refused there by binwire.Verdict, `keyTwice` and `keySort`, its keys judged as the wire text read (BINARY.md §6.3, owed 124).
+func unsetHeadOrder(t *testing.T, p *ir.Package, v *ir.Value, file []byte, held binwire.Held) {
+	t.Helper()
+	cases, err := bindiff.Hostile(file, p, v, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
+	seen := map[string]bool{}
 	for _, c := range cases {
-		if c.Mode == binwire.Strict {
-			add(c.Name, c.File)
+		if c.Mode != binwire.Strict || c.Want != "keyTwice" && c.Want != "keySort" {
+			continue
 		}
+		_, err := binwire.Verdict(p, v, c.File, binwire.Reader{Held: held})
+		var r *binwire.RefusalError
+		if !errors.As(err, &r) || r.Variant != c.Want {
+			t.Errorf("rows no member has: %s: %v, want %s", c.Name, err, c.Want)
+		}
+		seen[c.Want] = true
 	}
-	driver := brShowDriver([]string{"uz/uz.gen.h"}, "template <class V>\nbool Found(const V&) { return true; }\n", []brClass{{"zones", "un::uz::Zones"}})
-	brCompare(t, brRun(t, b, driver, brSanitize, files), want, names)
+	if !seen["keyTwice"] || !seen["keySort"] {
+		t.Errorf("the hostile set of the rows no member has reaches %v, want keyTwice and keySort", seen)
+	}
 }
 
 // unsetAllocMain is the main of brAllocDriver's text for uz: each `<value> <path>` pair's bytes opened as zones, its line as allocWithin reads it.
@@ -224,7 +249,7 @@ func unsetManyFile(t *testing.T, b *brProject, pad string) []byte {
 	return bvFile(t, p, v, "["+first+", "+strings.Join(rows, ", ")+"]")
 }
 
-// BINARY.md §7, CODEGEN.md §5.9: the wire texts a reader keeps of keys no member may have are within the bound n × detail::k<V>AllocPerByte, for a file of hundreds of them, short and past a std::string's own buffer, the good file and its hostile set.
+// BINARY.md §7, CODEGEN.md §5.9: a reader's allocations are within the bound n × detail::k<V>AllocPerByte for a file of hundreds of keys no member has, short and past a std::string's own buffer, the good file and its hostile set.
 func TestBinAllocUnsetKeys(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
@@ -257,6 +282,9 @@ func TestBinAllocUnsetKeys(t *testing.T) {
 		allocWithin(t, line)
 	}
 }
+
+// unsetBowLib is unsetLib with a third item, bow, as long as axe.
+var unsetBowLib = strings.Replace(unsetLib, "  axe { rank: 2 }\n", "  axe { rank: 2 }\n  bow { rank: 3 }\n", 1)
 
 // unsetSnapSrc is package us, in data mode, whose snapshot reads ups, keyed by a ref into zones, then tops, keyed by a ref into ups, then zones, keyed by an id of lib: a chain of heads, each list read before the one it names but tops.
 const unsetSnapSrc = `/// A snapshot of lists keyed by refs into one another.
@@ -299,13 +327,13 @@ emit bin { out: "@out/data/" }
 emit cpp { out: "@out/cpp/us", namespace: "un::us", mode: data }
 `
 
-// CODEGEN.md §5.9, §5.11, BINARY.md §6.2, §6.3: in a snapshot a list keyed by a ref into another whose one key no member has equals its own head, and passes; the list that holds the key itself, read last, is refused (`unknownValue`), one step up the chain and two; a key field that does differ from its head is `keyField`, its member known or not.
+// CODEGEN.md §5.9, §5.11, BINARY.md §6.2, §6.3, DECISIONS 689: in a snapshot, a key no member of lib's items has is refused `unknownValue` at the first ref naming it, in rows read in declaration order: ups' key, one step up the chain from the id, though zones' head holds it, and tops' key, two steps up; a key field that differs from its head, both members, is `keyField`.
 func TestBinReadUnsetSnapshot(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
 		t.Skip("compiles and runs generated C++")
 	}
-	b := brSources(t, map[string]string{"lib/lib.canon": unsetLib, "us/us.canon": unsetSnapSrc})
+	b := brSources(t, map[string]string{"lib/lib.canon": unsetBowLib, "us/us.canon": unsetSnapSrc})
 	p, ups := b.value(t, "us", "ups")
 	_, tops := b.value(t, "us", "tops")
 	_, zones := b.value(t, "us", "zones")
@@ -317,9 +345,9 @@ func TestBinReadUnsetSnapshot(t *testing.T) {
 		return "[" + strings.Join(keys, ", ") + "]"
 	}
 	upsZZ, topsZZ, zonesZZ := bvFile(t, p, ups, row("key", "zz")), bvFile(t, p, tops, row("key", "zz")), bvFile(t, p, zones, row("item", "zz"))
-	pair, zonesPair := bvFile(t, p, ups, row("key", "zz", "yy")), bvFile(t, p, zones, row("item", "zz", "yy"))
-	swapped := slices.Clone(pair) // row 0 holds yy, its head zz
-	copy(swapped[strings.LastIndex(string(swapped), "zz"):], "yy")
+	pair, zonesPair := bvFile(t, p, ups, row("key", "axe", "bow")), bvFile(t, p, zones, row("item", "axe", "bow"))
+	swapped := slices.Clone(pair) // row 0 holds bow, its head axe
+	copy(swapped[strings.LastIndex(string(swapped), "axe"):], "bow")
 	bindiff.Reseal(swapped)
 	verdict := func(file []byte, name string) func(dir string) (text, variant string) {
 		return func(dir string) (string, string) {
@@ -344,8 +372,9 @@ func TestBinReadUnsetSnapshot(t *testing.T) {
 		refused          string // the variant of the file named by want
 	}{
 		{"good", b.bins["ups"], b.bins["tops"], b.bins["zones"], nil, ""},
-		{"one key no member has", upsZZ, topsZZ, zonesZZ, verdict(zonesZZ, "zones"), "unknownValue"},
-		{"a row other than its head", swapped, topsZZ, zonesPair, verdict(swapped, "ups"), "keyField"},
+		{"one key no member has", upsZZ, topsZZ, zonesZZ, verdict(upsZZ, "ups"), "unknownValue"},
+		{"two steps up the chain", b.bins["ups"], topsZZ, b.bins["zones"], verdict(topsZZ, "tops"), "unknownValue"},
+		{"a row other than its head", swapped, b.bins["tops"], zonesPair, verdict(swapped, "ups"), "keyField"},
 	} {
 		dir := filepath.Join(run, "snap", c.name)
 		writeBytes(t, filepath.Join(dir, "ups"+binExt), c.ups)

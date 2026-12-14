@@ -1,7 +1,6 @@
 package gogen
 
 import (
-	"cmp"
 	_ "embed"
 	"fmt"
 	"strconv"
@@ -67,9 +66,8 @@ type binAt struct {
 	site   binSite
 	binds  [][]*ir.Source
 	rec    *binRec
-	class  any    // the class whose reader is written: its holders say which refs resolve and which file a ref is checked in
-	define bool   // a value a define value getter reads: its refs into a load.defines table are looked up (CODEGEN.md §5.8)
-	wires  string // the wire texts a keyed list's element reader fills (binWireFields), "" for none
+	class  any  // the class whose reader is written: its holders say which refs resolve and which file a ref is checked in
+	define bool // a value a define value getter reads: its refs into a load.defines table are looked up (CODEGEN.md §5.8)
 }
 
 // in is the position at site, inside the same record.
@@ -272,7 +270,7 @@ func (g *gen) binPointer(sb *strings.Builder, t ir.TypeRef, x string) string {
 	return ampersand + p
 }
 
-// binUnion is a literal union: its selector below the literal count plus one (`selector`), then for 0 its base, which adds no level; a base whose wire is a literal is `literal` at the selector (BINARY.md §4.10, §6.3), the wire of a key its reader may leave holding no member being the text read (binwires.go). The Go value is the union's wire string.
+// binUnion is a literal union: its selector below the literal count plus one (`selector`), then for 0 its base, which adds no level; a base whose wire is a literal is `literal` at the selector (BINARY.md §4.10, §6.3). The Go value is the union's wire string.
 func (g *gen) binUnion(sb *strings.Builder, t ir.TypeRef, at binAt) string {
 	g.stringWire(t) // Go holds a union as its wire string: stage E refuses any other (E8019)
 	off := g.binOffsetIf(sb, len(t.Literals) > 0)
@@ -281,11 +279,8 @@ func (g *gen) binUnion(sb *strings.Builder, t ir.TypeRef, at binAt) string {
 	fmt.Fprintf(sb, varFormat, v, goString)
 	fmt.Fprintf(sb, ifOpenFormat, sel+binIsZero)
 	base := g.sub(t.Elem)
-	x, text := g.binKeyValue(sb, base, at)
-	if text != "" {
-		fmt.Fprintf(sb, discardFormat, x) // a union holds its wire string, never the id
-	}
-	fmt.Fprintf(sb, assignLineFormat, v, cmp.Or(text, g.binWire(base, x)))
+	x := g.binValue(sb, base, at)
+	fmt.Fprintf(sb, assignLineFormat, v, g.binWire(base, x))
 	if len(t.Literals) > 0 {
 		fmt.Fprintf(sb, ifOpenFormat, strings.Join(literalTests(v, t.Literals), orSep))
 		fmt.Fprintf(sb, binLiteralFormat, g.lc.R, off, strconv.Quote(binTypeText(t)))

@@ -1,0 +1,26 @@
+/// Zones keyed by an item of lib, each naming a zone, and a link naming a zone.
+package hc
+
+import lib
+
+/// A zone of an item.
+record Zone {
+  /// Its item.
+  item: ref lib.items
+  /// The next zone, a ref into the file's own value.
+  next: ref zones
+}
+
+/// The zones: none for bow.
+let zones: [Zone] keyed by item = [{ item: sword, next: axe }, { item: axe, next: sword }]
+
+/// A link to a zone.
+record Link {
+  /// Its zone, a ref into another value.
+  to: ref zones
+}
+
+/// A link.
+let link: Link = { to: axe }
+
+emit bin { out: "bin/" }

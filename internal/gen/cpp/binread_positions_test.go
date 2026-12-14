@@ -112,7 +112,7 @@ emit cpp { out: "@out/cpp/sn", namespace: "is::sn", mode: data }
 `,
 }
 
-// CODEGEN.md §5.9, §5.11, BINARY.md §6.3: in a snapshot a ref into a list keyed by another package's id is looked up in that list's head as it is read: a key the head lacks is `noEntry` at the ref, an id no member has included; one the head holds and no member has passes, as binwire lets it, and the list's own row, read later, is refused `unknownValue`. Where such a ref is itself a key, TestBinReadUnsetSnapshot and TestBinReadUnsetKeys.
+// CODEGEN.md §5.9, §5.11, BINARY.md §6.3, DECISIONS 689: in a snapshot a ref into a list keyed by another package's id names a member of the id, else `unknownValue` at the ref, whether the list's head holds the key or not; only then is it looked up in that head as it is read, a member the head lacks `noEntry` at the ref. Where such a ref is itself a key, TestBinReadUnsetSnapshot and TestBinReadUnsetKeys.
 func TestBinReadIDSnapshot(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
@@ -137,11 +137,11 @@ func TestBinReadIDSnapshot(t *testing.T) {
 			return diag.E8154.TextNoEntry(dir+"/links.cbin", refAt(t, to("axe"), "axe"), "Link.to", "axe")
 		}},
 		{"no row, no member", to("zz"), b.bins["zones"], func(dir string) string {
-			return diag.E8154.TextNoEntry(dir+"/links.cbin", refAt(t, to("zz"), "zz"), "Link.to", "zz")
+			return diag.E8154.TextUnknownValue(dir+"/links.cbin", refAt(t, to("zz"), "zz"), "Link.to", "zz")
 		}},
 		{"a row of no member", to("zz"), bad, func(dir string) string {
 			held := brHeld(b.pkgs, p, nil)
-			return bvVerdict(t, p, zones, bad, binwire.Reader{Label: dir + "/zones.cbin", Held: held})
+			return bvVerdict(t, p, links, to("zz"), binwire.Reader{Label: dir + "/links.cbin", Held: held})
 		}},
 	} {
 		dir := filepath.Join(run, "snap", c.dir)

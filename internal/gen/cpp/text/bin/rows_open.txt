@@ -1,5 +1,5 @@
 static bool %[1]s(const canon::bin::Head& h, %[2]s& out, canon::bin::Refusal& r) {
-%[7]s    const bool whole = (h.size - h.headSize) / (4 + %[3]s) >= h.rows;
+    const bool whole = (h.size - h.headSize) / (4 + %[3]s) >= h.rows;
     if (whole) out.rows_.reserve(h.rows);
     for (uint32_t ch = 0; ch < h.chunks; ++ch) {
         canon::bin::Chunk k;

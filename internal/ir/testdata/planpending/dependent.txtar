@@ -49,7 +49,7 @@ Tag: ID Label Retired id label retired
 Tags: All At Find Len order rows
 Thing: ID K P Retired id k p retired
 Things: All At Find Len order rows
-locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s wires
+locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s
 package: K KGone KLiveMembers KMembers KOne KText KTwo LoadTags LoadThings MakeEntry_Tag MakeEntry_Thing Make_P_One Make_P_Text Make_P_Two Make_Tag Make_Thing OpenTags OpenThings P PBranch PBranchOne PBranchText PBranchTwo ParseK ParsePBranch Tag TagID Tags TagsAllocPerByte TagsSchema Thing ThingID Things ThingsAllocPerByte ThingsSchema binExpectTags binExpectThings binMinRowTag binMinRowThing binTag binThing enumByWire_K enumByWire_PBranch enumMembers_K enumNames_K enumNames_PBranch errors iter openTags openThings rt slices strconv strings
 == cpp a
 AAccess: LoadTags LoadThings OpenTags OpenThings ReadTag ReadThing heads_ heads_guard_

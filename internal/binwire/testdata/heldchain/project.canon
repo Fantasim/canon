@@ -1,0 +1,4 @@
+/// Refs whose chain ends at a table whose closed id a reader holds: into another value, and into the file's own (BINARY.md §6.3, DECISIONS 689; BIN-HELDCHAIN tests).
+project heldchain {
+  canon: "0.2"
+}

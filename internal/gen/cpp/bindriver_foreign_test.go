@@ -165,7 +165,7 @@ var bdIDKeyBads = []struct{ name, vault string }{
 	{"stored result", `{"perk": "sword", "many": [], "by": {}, "$best": "axe"}`},
 }
 
-// bdHeldChain are hold's hostile files and mutants whose key no item has: C++ holds a ref into perks as kl's closed item id, the chain's leaf, and refuses `unknownValue` there, where binwire.Verdict, which holds no chain yet, reads on (DECISIONS 689, owed 121).
+// bdHeldChain are hold's hostile files and mutants whose ref into perks names a key no item has: C++ holds that key as kl's closed item id, the chain's leaf, and binwire.Verdict with the reader's held set refuses each `unknownValue` there as C++ does (DECISIONS 689; owed 121, 133).
 var bdHeldChain = []string{
 	"hold: count.set", "hold: truncated.set", "hold: truncated.dup", "hold: mutant 24 [interesting]",
 	"hold: mutant 31 [splice splice]", "hold: mutant 33 [splice]", "hold: mutant 36 [splice]", "hold: mutant 54 [interesting]",
@@ -174,30 +174,17 @@ var bdHeldChain = []string{
 // bdUnknownValue is the E8154 variant of a key no member of a held closed id has (BINARY.md §6.3).
 const bdUnknownValue = "unknownValue"
 
-// bdHeldChainWant is the verdict C++ must give f, one of bdHeldChain: binwire.Verdict's with perks held as kl's items, which must be `unknownValue` on a key no item has, before binwire's own first fault or where binwire accepts the file.
-func bdHeldChainWant(t *testing.T, p *ir.Package, v *ir.Value, f bdFile, held binwire.Held) bindiff.Result {
+// bdHeldChainRefused requires f, one of bdHeldChain, refused by binwire.Verdict with the reader's held set `unknownValue` on a key no item has.
+func bdHeldChainRefused(t *testing.T, p *ir.Package, v *ir.Value, f bdFile, held binwire.Held) {
 	t.Helper()
-	chain := maps.Clone(held)
-	chain["kl.perks"] = held["kl.items"]
-	refusal := func(h binwire.Held) *binwire.RefusalError {
-		_, err := binwire.Verdict(p, v, f.data, binwire.Reader{Mode: binwire.Strict, Held: h})
-		var r *binwire.RefusalError
-		if errors.As(err, &r) {
-			return r
-		}
-		return nil
+	_, err := binwire.Verdict(p, v, f.data, binwire.Reader{Mode: binwire.Strict, Held: held})
+	var r *binwire.RefusalError
+	if !errors.As(err, &r) || r.Variant != bdUnknownValue || held["kl.items"][fmt.Sprint(r.Args[len(r.Args)-1])] {
+		t.Errorf("%s: %v, want unknownValue on a key no item has", f.name, err)
 	}
-	at, own := refusal(chain), refusal(held)
-	switch {
-	case at == nil || at.Variant != bdUnknownValue || held["kl.items"][fmt.Sprint(at.Args[len(at.Args)-1])]:
-		t.Errorf("%s: %+v with the chain held, want unknownValue on a key no item has", f.name, at)
-	case own != nil && own.Offset <= at.Offset:
-		t.Errorf("%s: binwire's own fault at byte %d is not after the key at byte %d", f.name, own.Offset, at.Offset)
-	}
-	return bdWant(t, p, v, f.data, chain)
 }
 
-// bdForeignIDKey: the driver of kh, whose row holds kl's Vault, refs into kl's keyed list perks keyed by an id enum, on its good file, its directed hostile set, its mutants and one file per position of the ref. The four whose key, a member of the id, names no perk are refused `noEntry` by every compiler (DECISIONS 688); each of bdHeldChain gives bdHeldChainWant's verdict; every other file binwire.Verdict's.
+// bdForeignIDKey: the driver of kh, whose row holds kl's Vault, refs into kl's keyed list perks keyed by an id enum, on its good file, its directed hostile set, its mutants and one file per position of the ref. The four whose key, a member of the id, names no perk are refused `noEntry` by every compiler (DECISIONS 688); every other file gives binwire.Verdict's verdict, each of bdHeldChain its `unknownValue` on a key no item has (DECISIONS 689) with no exemption.
 func bdForeignIDKey(t *testing.T) {
 	t.Parallel()
 	b := bdProjectOf(t, bdIDKey)
@@ -206,9 +193,10 @@ func bdForeignIDKey(t *testing.T) {
 	held := brHeld(b.pkgs, p, nil)
 	files := bdFiles(t, b, bdIDKey.pkg, bdIDKey.values, bdMutants)
 	chained := 0
-	for i, f := range files {
+	for _, f := range files {
 		if slices.Contains(bdHeldChain, f.name) {
-			files[i].want, chained = bdHeldChainWant(t, p, v, f, held), chained+1
+			bdHeldChainRefused(t, p, v, f, held)
+			chained++
 		}
 	}
 	if chained != len(bdHeldChain) {

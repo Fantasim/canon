@@ -326,7 +326,8 @@ func bdDifferential(t *testing.T, b *bdBuilt, pkg string, mode ...string) *diffe
 	for _, name := range slices.Sorted(maps.Keys(b.d.pkgs)) {
 		pkgs = append(pkgs, b.d.pkgs[name])
 	}
-	x := &differential{p: p, pkgs: pkgs, pl: ir.PlanGoNames(p, e), held: bindiff.HeldOf(pkgs, p, e), vals: map[string]*ir.Value{}, sets: map[string][2]binwire.Held{}}
+	pl, held := ir.PlanGoNames(p, e), bindiff.HeldOf(pkgs, p, e)
+	x := &differential{p: p, pkgs: pkgs, pl: pl, held: held, lists: ownerLists(p, pkgs, pl, held), vals: map[string]*ir.Value{}}
 	exe := bdExeOf(t, b, pkg)
 	x.cmd = bdCmd(exe, mode...)
 	for _, v := range p.Values {

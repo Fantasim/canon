@@ -52,7 +52,6 @@ var cppFixedConstructs = []struct {
 	{(*CppNamePlan).readsBinVariant, "data variant"},
 	{readsBinKind(types.List), "data list"},
 	{(*CppNamePlan).judgesRepeats, "data keys"},
-	{(*CppNamePlan).keepsWires, "data wires"},
 	{(*CppNamePlan).readsBinBits, "data bits"},
 	{(*CppNamePlan).readsBinMask, "data mask"},
 	{readsBinKind(types.Optional), "data optional"},

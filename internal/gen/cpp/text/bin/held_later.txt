@@ -1,3 +1,0 @@
-const auto y%[1]d = %[2]s(k%[1]d);
-if (!y%[1]d && heads_[%[7]d] == nullptr) return canon::bin::Fail(c.Failure(), %[3]s, %[4]s, %[5]s, k%[1]d);
-if (y%[1]d) %[6]s = *y%[1]d;

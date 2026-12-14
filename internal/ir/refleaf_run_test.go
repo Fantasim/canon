@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -26,6 +27,12 @@ var nestedRefsLists = binwire.Held{
 	"nr.cs": {"first": true, "third": true, "z2": true}, "nr.us": {"p": true, "q": true},
 	"nr.ms": {"alpha": true, "beta": true}, "nr.over": {"sword": true, "shield": true},
 }
+
+// nestedRefsIDs is lb's items, whose closed id the C++ reader of nr holds: a chain ending at it names a member, else `unknownValue` there (DECISIONS 689).
+var nestedRefsIDs = binwire.Held{"lb.items": {"sword": true, "shield": true, "axe": true}}
+
+// nestedRefsUnknown are the cases whose key no member of lb's items has: refused `unknownValue`, before any list is looked up.
+var nestedRefsUnknown = []string{"foreign_union_name"}
 
 // nestedRefsCase is the holder file with the key at edit's path replaced, and the site and the key the loader names, none for the build's own file.
 type nestedRefsCase struct {
@@ -55,7 +62,7 @@ var nestedRefsCases = []nestedRefsCase{
 	{cbinRekey{cbinEdit{name: "foreign_union_many", path: "fus[1]"}, "axe"}, "Holder.fus[]", "axe"},
 }
 
-// TestCppNestedRefsRun is CODEGEN.md §5.8, §5.9, BINARY.md §6.3 and DECISIONS 456 compiled and run: a data loader with @reload resolves a ref whose list is keyed by a ref, three deep, and refuses as it reads it a key the chain lacks (`noEntry`), named by the type that keys the chain's end, an enum's wire, a String or a table's id, at a field, a list element, a map key and a union.
+// TestCppNestedRefsRun is CODEGEN.md §5.8, §5.9, BINARY.md §6.3 and DECISIONS 456, 689 compiled and run: a data loader with @reload resolves a ref whose list is keyed by a ref, three deep, and refuses as it reads it a key the chain lacks (`noEntry`), named by the type that keys the chain's end, an enum's wire, a String or a table's id, at a field, a list element, a map key and a union; a key no member of the held id the chain ends at has is `unknownValue` first.
 func TestCppNestedRefsRun(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
@@ -73,8 +80,12 @@ func TestCppNestedRefsRun(t *testing.T) {
 		}
 		file := cbinFile(t, p, v, edits...)
 		nestedRefsWrite(t, dir, filepath.Join(dir, cppRunCases, name), file)
-		verdict := cbinNoEntry(t, cbinRead{p, v, file, name + "/h" + cbinExt}, nestedRefsLists)
-		if c.key != "" && !strings.Contains(verdict, ": "+c.site+": no entry "+c.key+"; ") {
+		verdict := nestedRefsVerdict(t, cbinRead{p, v, file, name + "/h" + cbinExt})
+		words := ": no entry "
+		if slices.Contains(nestedRefsUnknown, name) {
+			words = ": unknown value "
+		}
+		if c.key != "" && !strings.Contains(verdict, ": "+c.site+words+c.key+"; ") {
 			t.Errorf("%s: the reference gives %q, want %s naming %s", name, verdict, c.site, c.key)
 		}
 		args = append(args, name)
@@ -85,6 +96,15 @@ func TestCppNestedRefsRun(t *testing.T) {
 			t.Errorf("got:\n%s\nwant:\n%s", got, want.String())
 		}
 	}
+}
+
+// nestedRefsVerdict is the reference's verdict on f: `unknownValue` where a key no member of lb's items has ends a chain (DECISIONS 689), else the loader's `noEntry` where the chain's lists lack the key (cbinNoEntry).
+func nestedRefsVerdict(t *testing.T, f cbinRead) string {
+	t.Helper()
+	if r := cbinRefusal(t, f.p, f.v, f.file, nestedRefsIDs); r != nil {
+		return "error " + r.Text(f.label)
+	}
+	return cbinNoEntry(t, f, nestedRefsLists)
 }
 
 // nestedRefsWrite writes the data files of the build in dir to out, the holder's being holder.

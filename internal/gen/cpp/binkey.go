@@ -15,8 +15,6 @@ var (
 	binHeldKeyText string
 	//go:embed text/bin/held_ref.txt
 	binHeldRefText string
-	//go:embed text/bin/held_later.txt
-	binHeldLaterText string
 )
 
 // binKey is a ref's, a keyed list's key field's or a literal union's base's key, at its chain's leaf: what a file writes of it and what holds it in memory, which differ for an id (BINARY.md §4.9, §5.5; CODEGEN.md §5.3, §5.8). Every read, lookup, comparison and wire text of a key goes through it.
@@ -87,7 +85,7 @@ func (g *gen) binKeyDiffers(k binKey, x string) string {
 	return fmt.Sprintf(binStringDiffersFormat, x)
 }
 
-// binKeyRead are the key a reader has just read at nesting n into x, as HasKey takes it and as its wire text (WIRE.md §5.9), from the locals of its read: a held id's member may be unknown yet.
+// binKeyRead are the key a reader has just read at nesting n into x, as HasKey takes it and as its wire text (WIRE.md §5.9), from the locals of its read.
 func (g *gen) binKeyRead(k binKey, n int, x string) (column, wire string) {
 	switch {
 	case k.set != nil:
@@ -112,19 +110,10 @@ func (g *gen) binEnumWire(t ir.TypeRef, x string) string {
 	return fmt.Sprintf(stringOfFormat, fmt.Sprintf(helperFormat, ir.CppToWire, x))
 }
 
-// binHeldKey reads a key held as a closed id: its wire text, looked up in the head slot's key column when the reader holds one (`noEntry`), then its member (`unknownValue`). A key of that column no member has leaves a.dst at its first value, which nothing may compare: the row it names, whose key field is held as the same id, is refused when it is read, and until then its wire text, kept in a.wire, stands for it wherever its map, its list or its own head compares it (BINARY.md §6.3).
+// binHeldKey reads a key held as a closed id: its wire text, then its member (`unknownValue`), and only then, for a ref into a value whose head the reader holds, a key of its key column (`noEntry`): the order a coded ref has, so no key it holds is ever unset (BINARY.md §6.3, DECISIONS 689).
 func (g *gen) binHeldKey(a binAt, k binKey, at string) {
 	h, q := g.binKeyHelpers(k)
-	from := q + h.FromWire
-	site, text := quote(a.site.text()), g.siteTemplate(binVariantUnknownValue)
 	g.c.textf(a.depth, binHeldKeyText, a.n)
-	if slot := g.binHeadSlot(a.t); slot >= 0 {
-		g.binLookup(a, k, at)
-		g.c.textf(a.depth, binHeldLaterText, a.n, from, at, text, site, a.dst, slot)
-		if a.wire.dst != "" {
-			g.c.textf(a.depth, binWireKeyText, a.n, a.wire.guard, a.wire.dst)
-		}
-		return
-	}
-	g.c.textf(a.depth, binHeldRefText, a.n, from, at, text, site, a.dst)
+	g.c.textf(a.depth, binHeldRefText, a.n, q+h.FromWire, at, g.siteTemplate(binVariantUnknownValue), quote(a.site.text()), a.dst)
+	g.binLookup(a, k, at)
 }

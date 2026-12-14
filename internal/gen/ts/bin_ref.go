@@ -8,7 +8,7 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// binRef is a ref (BINARY.md §4.9, §6.3): its key at its chain's leaf, a coded table's code taken through its id; then, coded or not, a ref into the file's own value names a key of its head (noEntry), and a ref held as another package's closed id is one of its ids (unknownValue). Any other ref is a key, unchecked.
+// binRef is a ref (BINARY.md §4.9, §6.3): its key at its chain's leaf, a coded table's code taken through its id; then, coded or not, a key whose chain ends at another package's closed id the reader holds is one of its ids (unknownValue), and only then a ref into the file's own value names a key of its head (noEntry): the order a coded ref has (DECISIONS 689). Any other ref is a key, unchecked.
 func binRef(g *gen, t ir.TypeRef, s binSite) binCode {
 	leaf := ir.RefLeaf(t)
 	if leaf.Coded != nil {
@@ -32,12 +32,12 @@ func binRef(g *gen, t ir.TypeRef, s binSite) binCode {
 		read += asKw + typ
 	}
 	stmts := append(code.stmts, fmt.Sprintf(localFormat, v, read))
+	if g.knownIDs(leaf.Ref) && len(leaf.Ref.Path) == 0 {
+		cond := notOp + fmt.Sprintf(binOwnFormat, g.foreignIDIndex(leaf.Ref), v)
+		stmts = append(stmts, g.binFail(cond, binAt, binUnknownValue, s, v))
+	}
 	if g.selfRef(t.Ref) {
 		stmts = append(stmts, g.binInFile(t, g.binFindOf(key, v), g.binKeyWire(key, v), s))
-	}
-	if g.knownIDs(t.Ref) && len(t.Ref.Path) == 0 {
-		cond := notOp + fmt.Sprintf(binOwnFormat, g.foreignIDIndex(t.Ref), v)
-		stmts = append(stmts, g.binFail(cond, binAt, binUnknownValue, s, v))
 	}
 	return binCode{stmts: stmts, expr: v}
 }

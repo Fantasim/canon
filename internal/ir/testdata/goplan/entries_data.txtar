@@ -29,6 +29,6 @@ Tier: ID Rank Retired id rank retired
 Tiers: All At Find Len order rows
 b.tierFor(): n
 conformance imports: math rt testing
-locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s wires
+locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s
 package: LoadTiers MakeEntry_Tier Make_Tier OpenTiers TestTierForConformance Tier TierFor TierID Tiers TiersAllocPerByte TiersSchema binExpectTiers binMinRowTier binTier canonCatch iter openTiers rt slices
 0 errors, 0 warnings in 1 package (…)

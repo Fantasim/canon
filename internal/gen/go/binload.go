@@ -251,13 +251,12 @@ func (g *gen) binRowsText(v *ir.Value, out, ctx, file string) string {
 	fmt.Fprintf(&sb, binChunksOpenFormat, bl.C, file)
 	fmt.Fprintf(&sb, binRowsOpenFormat, file, bl.C, bl.R, g.ownRT(), bl.I, bl.Err)
 	fmt.Fprintf(&sb, binRowAtFormat, row, out, ir.GoRows, bl.I)
-	wires, text := g.binRowWires(&sb, v, rec)
 	if v.Type.Kind == types.Table && rec.Pkg != g.p.Name {
 		g.binRowRead(&sb, rec, ampersand+row+dot+rowRecordStore, binRowArgs{ctx: ctx})
 	} else {
-		g.binRowRead(&sb, rec, row, binRowArgs{ctx: ctx, holder: strconv.Quote(v.Name), wires: wires})
+		g.binRowRead(&sb, rec, row, binRowArgs{ctx: ctx, holder: strconv.Quote(v.Name)})
 	}
-	g.binRowKey(&sb, v, row, file, text)
+	g.binRowKey(&sb, v, row, file)
 	fmt.Fprintf(&sb, binRowsCloseFormat, bl.Err)
 	sb.WriteString(closeBrace)
 	if v.Type.Kind != types.Table || v.Type.Coded == nil {
@@ -274,8 +273,8 @@ func (g *gen) binRowsText(v *ir.Value, out, ctx, file string) string {
 	return sb.String()
 }
 
-// binRowArgs are what a row's reader is passed when it takes them: the context, the name of the value read, and the wire texts it fills (binWireFields), nil when "".
-type binRowArgs struct{ ctx, holder, wires string }
+// binRowArgs are what a row's reader is passed when it takes them: the context and the name of the value read.
+type binRowArgs struct{ ctx, holder string }
 
 // binRowRead reads one row's record into p with its reader, passing it the arguments it takes.
 func (g *gen) binRowRead(sb *strings.Builder, rec *ir.Record, p string, a binRowArgs) {
@@ -290,27 +289,11 @@ func (g *gen) binRowRead(sb *strings.Builder, rec *ir.Record, p string, a binRow
 	if g.names.TakesHolder(rec) {
 		args = append(args, a.holder)
 	}
-	if g.binTakesWires(rec) {
-		args = append(args, cmp.Or(a.wires, nilLit))
-	}
 	fmt.Fprintf(sb, binStatementFormat, g.names.BinFunc(rec)+lparen+strings.Join(args, listSep)+rparen)
 }
 
-// binRowWires declares the wire texts a keyed list's row reader fills when its key field is one of binWireFields (binwires.go): the local, and the text of the row's key in it, its head's key judged against that text; "" and "" for any other value.
-func (g *gen) binRowWires(sb *strings.Builder, v *ir.Value, rec *ir.Record) (string, string) {
-	if v.Type.Kind != types.List || v.Type.KeyedBy == nil {
-		return "", ""
-	}
-	i := g.binWireIndex(rec, g.keyField(v.Type))
-	if i < 0 {
-		return "", ""
-	}
-	w := g.binWiresLocal(sb, rec)
-	return w, w + lbracket + strconv.Itoa(i) + rbracket
-}
-
-// binRowKey sets a table row's id and retired flag from the head, and judges a keyed list's key field or a coded table's code field against its key (BINARY.md §6.2 step 4): the key's wire text, wire, when its reader may leave the field holding no member (binwires.go).
-func (g *gen) binRowKey(sb *strings.Builder, v *ir.Value, row, file, wire string) {
+// binRowKey sets a table row's id and retired flag from the head, and judges a keyed list's key field or a coded table's code field against its key (BINARY.md §6.2 step 4).
+func (g *gen) binRowKey(sb *strings.Builder, v *ir.Value, row, file string) {
 	rec, _ := ir.GoRootClass(v).(*ir.Record)
 	bl := g.bl
 	if v.Type.Kind == types.Table {
@@ -333,7 +316,7 @@ func (g *gen) binRowKey(sb *strings.Builder, v *ir.Value, row, file, wire string
 	text := goString + lparen + key + rparen
 	if kt.Kind == types.Ref {
 		leaf := ir.RefLeaf(kt)
-		text = cmp.Or(wire, g.binKeyText(kt, key))
+		text = g.binKeyText(kt, key)
 		if leaf.Coded != nil {
 			fmt.Fprintf(sb, binCheckKeyFormat, bl.R, binCheckIntKey, goInt64+lparen+key+dot+ir.GoCode+callSuffix+rparen)
 			return

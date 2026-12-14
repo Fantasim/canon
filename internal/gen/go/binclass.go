@@ -1,7 +1,6 @@
 package gogen
 
 import (
-	"cmp"
 	"fmt"
 	"strconv"
 	"strings"
@@ -98,7 +97,7 @@ func (g *gen) binPartCalls(units []string, ranges []partRange, name string, rec 
 	}
 }
 
-// binParams are a class reader's parameters: the reader, the value, the container or snapshot when the class resolves refs (CODEGEN.md §5.8), the name of the value whose file is read when the class checks a ref by its holder (ir.TakesHolder), and the wire texts of the keys it may leave holding no member when a keyed list is keyed by one (binWireFields).
+// binParams are a class reader's parameters: the reader, the value, the container or snapshot when the class resolves refs (CODEGEN.md §5.8), and the name of the value whose file is read when the class checks a ref by its holder (ir.TakesHolder).
 func (g *gen) binParams(b *body) []string {
 	params := []string{g.lc.R + space + pointer + g.ownRT() + binReaderType, g.lc.Out + space + pointer + b.goName}
 	if ctx := g.binCtxType(b.key); ctx != "" {
@@ -106,9 +105,6 @@ func (g *gen) binParams(b *body) []string {
 	}
 	if g.names.TakesHolder(b.key) {
 		params = append(params, g.local(localHold)+space+goString)
-	}
-	if w := g.binWiresParam(b.key); w != "" {
-		params = append(params, w)
 	}
 	return params
 }
@@ -121,9 +117,6 @@ func (g *gen) binArgs(b *body) []string {
 	}
 	if g.names.TakesHolder(b.key) {
 		args = append(args, g.local(localHold))
-	}
-	if g.binTakesWires(b.key) {
-		args = append(args, g.local(localWires))
 	}
 	return args
 }
@@ -319,7 +312,6 @@ func (g *gen) binSlotValue(sb *strings.Builder, s *slot, t ir.TypeRef, at binAt)
 		fmt.Fprintf(sb, binPushFormat, g.lc.R)
 		k := g.binRefRead(sb, t, at, s.Main)
 		fmt.Fprintf(sb, binPopFormat, g.lc.R)
-		g.binKeepWire(sb, s, k, at)
 		g.binRefStore(sb, s, k, at)
 	default:
 		g.binStore(sb, s, recv, g.binChild(sb, t, at))
@@ -361,14 +353,14 @@ func (g *gen) binVariantFunc(v *ir.Variant) {
 		cb := g.caseBody(v, cs)
 		x := g.temp(tempValue)
 		g.printf(newValueFormat, x, cb.goName)
-		g.printf(binStatementFormat, g.binCallClass(cb.key, x, g.binHolderOf(v), ""))
+		g.printf(binStatementFormat, g.binCallClass(cb.key, x, g.binHolderOf(v)))
 		g.printf(kindCaseFormat, g.lc.Out, typ, ir.GoKindStore, kind, ir.GoCaseStore, x)
 	}
 	g.body.WriteString(closeBrace + closeBrace + newline)
 }
 
-// binCallClass is the call of class's reader on the value x: this package's bin<T>, with the context when it takes one, the holder's name, holder, when it takes it, and wires, nil when "", when it takes them (binWireFields), or its reader of another package's class (CODEGEN.md §2.8).
-func (g *gen) binCallClass(class any, x, holder, wires string) string {
+// binCallClass is the call of class's reader on the value x: this package's bin<T>, with the context when it takes one and the holder's name, holder, when it takes it, or its reader of another package's class (CODEGEN.md §2.8).
+func (g *gen) binCallClass(class any, x, holder string) string {
 	if g.classPkg(class) != g.p.Name {
 		return g.names.BinReaderName(class) + lparen + g.lc.R + listSep + x + rparen
 	}
@@ -381,9 +373,6 @@ func (g *gen) binCallClass(class any, x, holder, wires string) string {
 			g.failf(ErrMalformed, binNoHolderArgFormat, g.at)
 		}
 		args = append(args, holder)
-	}
-	if g.binTakesWires(class) {
-		args = append(args, cmp.Or(wires, nilLit))
 	}
 	return g.names.BinFunc(class) + lparen + strings.Join(args, listSep) + rparen
 }
@@ -403,7 +392,7 @@ func (g *gen) binHolderOf(from any) string {
 func (g *gen) binRecordValue(sb *strings.Builder, t ir.TypeRef, at binAt) string {
 	x := g.temp(tempValue)
 	fmt.Fprintf(sb, binNewFormat, x, g.typeName(t.Named))
-	fmt.Fprintf(sb, binStatementFormat, g.binCallClass(t.Named, x, g.binHolderOf(at.class), ""))
+	fmt.Fprintf(sb, binStatementFormat, g.binCallClass(t.Named, x, g.binHolderOf(at.class)))
 	return x
 }
 
@@ -416,7 +405,7 @@ func (g *gen) binVariantValue(sb *strings.Builder, t ir.TypeRef, at binAt) strin
 func (g *gen) binCaseValue(sb *strings.Builder, t ir.TypeRef, at binAt) string {
 	x := g.temp(tempValue)
 	fmt.Fprintf(sb, binNewFormat, x, g.caseTypeName(t))
-	fmt.Fprintf(sb, binStatementFormat, g.binCallClass(t.Case, x, g.binHolderOf(at.class), ""))
+	fmt.Fprintf(sb, binStatementFormat, g.binCallClass(t.Case, x, g.binHolderOf(at.class)))
 	return x
 }
 

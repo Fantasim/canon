@@ -4,10 +4,12 @@ import (
 	"encoding/binary"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/fantasim/canonlang/internal/binwire"
+	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 )
 
@@ -41,11 +43,8 @@ var twoFaultsBinCases = []twoFaultsBinCase{
 	{"t_key_then_late", "rd2", []cbinRekey{twoFaultsFm("sword", "shield")}, false, true, "ow2.H.fm{key}: no entry shield"},
 }
 
-// The keys a ref of H can be held by, and those its owner's outermost list holds, by reader.
-var (
-	twoFaultsIDs   = map[string]binwire.Held{"rd2": {"ow2.l2": {"sword": true, "shield": true}}}
-	twoFaultsLists = map[string]binwire.Held{"rd": {"ow.cs": {"z2": true}}, "rd2": {"ow2.l2": {"sword": true}}}
-)
+// twoFaultsLists are the keys a ref of H's owner's outermost list holds, by reader (DECISIONS 688).
+var twoFaultsLists = map[string]binwire.Held{"rd": {"ow.cs": {"z2": true}}, "rd2": {"ow2.l2": {"sword": true}}}
 
 // Where the row of a file of one value stands (BINARY.md §5.2, §5.4): its head size, then the end of its one row, the row right after it.
 const (
@@ -59,6 +58,7 @@ const (
 func twoFaultsBinArgs(t *testing.T, dir string) (args []string, want string) {
 	t.Helper()
 	var out strings.Builder
+	pkgs := analyzed(t, dir)
 	for _, c := range twoFaultsBinCases {
 		p, v := cppRunValue(t, dir, c.reader, nestedHolder)
 		file := cbinFile(t, p, v, c.keys...)
@@ -73,7 +73,7 @@ func twoFaultsBinArgs(t *testing.T, dir string) (args []string, want string) {
 		if err := os.WriteFile(filepath.Join(dir, cppRunCases, name), bindiff.Reseal(file), e2eFileMode); err != nil {
 			t.Fatal(err)
 		}
-		verdict := twoFaultsVerdict(t, cbinRead{p, v, file, name}, c.reader)
+		verdict := twoFaultsVerdict(t, cbinRead{p, v, file, name}, twoFaultsHeld(t, pkgs, p), twoFaultsLists[c.reader])
 		if !strings.Contains(verdict, c.want) || (c.want == "") != (verdict == "ok") {
 			t.Errorf("%s: the reference gives %q, want %q", c.name, verdict, c.want)
 		}
@@ -83,12 +83,22 @@ func twoFaultsBinArgs(t *testing.T, dir string) (args []string, want string) {
 	return args, out.String()
 }
 
-// twoFaultsVerdict is what reader says of f: binwire.Verdict's refusal for a reader holding the ids its refs are held by, unless a key its owner's list lacks is met first.
-func twoFaultsVerdict(t *testing.T, f cbinRead, reader string) string {
+// twoFaultsHeld is the held set of p's C++ data reader, bindiff.HeldOf of its cpp emit: lt's items for rd2, where its refs' chain ends (BINARY.md §6.3, DECISIONS 689).
+func twoFaultsHeld(t *testing.T, pkgs []*ir.Package, p *ir.Package) binwire.Held {
 	t.Helper()
-	own, listed := cbinRefusal(t, f.p, f.v, f.file, twoFaultsIDs[reader]), cbinRefusal(t, f.p, f.v, f.file, twoFaultsLists[reader])
+	i := slices.IndexFunc(p.Emits, func(e *ir.Emit) bool { return e.Target == ir.TargetCpp })
+	if i < 0 {
+		t.Fatalf("%s has no cpp emit", p.Name)
+	}
+	return bindiff.HeldOf(pkgs, p, p.Emits[i])
+}
+
+// twoFaultsVerdict is what a reader holding held says of f: binwire.Verdict's refusal, unless a key its owner's list, of lists, lacks is met first.
+func twoFaultsVerdict(t *testing.T, f cbinRead, held, lists binwire.Held) string {
+	t.Helper()
+	own, listed := cbinRefusal(t, f.p, f.v, f.file, held), cbinRefusal(t, f.p, f.v, f.file, lists)
 	if listed != nil && (own == nil || own.Text(f.label) != listed.Text(f.label)) {
-		return cbinNoEntry(t, f, twoFaultsLists[reader])
+		return cbinNoEntry(t, f, lists)
 	}
 	if own != nil {
 		return "error " + own.Text(f.label)

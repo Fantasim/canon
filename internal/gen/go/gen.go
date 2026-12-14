@@ -49,8 +49,6 @@ type gen struct {
 	called    map[string]bool // the loader helpers the decoders written so far call
 	readsDoc  bool            // a field read since the flag was cleared reads the whole document: an inline variant (CODEGEN.md §2.11)
 	partLines int             // the most lines a function's body holds before it is cut into parts (CODEGEN.md §2.11); ir.PartLines, smaller in tests
-	// wires are, in data mode, the key fields each record's reader hands the wire text of to its caller (binWireFields), found once.
-	wires map[*ir.Record][]*ir.Field
 }
 
 // Generate is the Go generator (ir.Generator), in baked, data and types mode: <gopkg>.gen.go, rt/rt.go verbatim, <gopkg>_conformance_test.go when the package has a translated fn, and in data mode rt/bin.go verbatim (§2.3, §6.3); p is narrowed by ir.CopyOf.

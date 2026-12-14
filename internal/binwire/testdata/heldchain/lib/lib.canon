@@ -1,0 +1,17 @@
+/// Items, the table whose closed id a reader holds.
+package lib
+
+/// An item.
+record Item {
+  /// Its rank.
+  rank: Int
+}
+
+/// The items.
+let items: table Item = {
+  sword { rank: 1 }
+  axe { rank: 2 }
+  bow { rank: 3 }
+}
+
+emit bin { out: "bin/" }

@@ -379,7 +379,6 @@ const (
 
 var goBinLocals = []string{ // the fixed locals of data mode's binary readers and openers (CODEGEN.md §3.4, decision 182)
 	"r", goOut, "ctx", "dst", "f", "err", "i", "c", "s", "dir", "path", "label", "b", "n", GoRows, "area", "later", "areaAt", "hold", "key", GoIDStore,
-	"wires",
 }
 
 // Make hooks, rows and readers of other packages' classes (CODEGEN.md §2.8, §5.9, §5.14; DECISIONS 323).

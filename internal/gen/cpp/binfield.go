@@ -45,7 +45,6 @@ type binAt struct {
 	dst    string
 	site   binSite
 	n      int
-	wire   binWireTo
 	define string // the int64_t lvalue a ref into a load.defines table stores its define's value in (CODEGEN.md §5.8)
 }
 

@@ -57,10 +57,10 @@ package: Grade GradeFromCode GradeHigh GradeLiveMembers GradeLow GradeMembers Pa
 Even: All At Find Len order rows
 Num: N PeerID n peer_id present_bits
 Odd: All At Find Len order rows
-locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s wires
+locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s
 package: Even EvenAllocPerByte EvenSchema LoadEven LoadOdd Make_Num Num Odd OddAllocPerByte OddSchema OpenEven OpenOdd binExpectEven binExpectOdd binMinRowNum binNum iter openEven openOdd rt slices strconv
 Scores: ByGrade ByTier byGrade byTier
 Tier: Code Retired String Wire
-locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s wires
+locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s
 package: LoadScores Make_Scores OpenScores ParseTier Scores ScoresAllocPerByte ScoresSchema Tier TierFromCode TierGold TierIron TierLiveMembers TierMembers base binExpectScores binScores enumByWire_Tier enumCodeSlots_Tier enumCodes_Tier enumMembers_Tier enumNames_Tier enumRank_Tier iter membersBaseGrade openScores rankBaseGrade rt slices strconv strings sync
 0 errors, 0 warnings in 3 packages (…)

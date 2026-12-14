@@ -104,19 +104,17 @@ func (g *gen) binKeyedList(a binAt) {
 	g.binUsesDistinct()
 	n, at := g.binCount(a, 1)
 	elem, key := g.storage(*a.t.Elem), g.storage(kf.Type)
-	w := g.binElemWires(a, rec, kf)
-	w.open(g, a, n)
-	g.c.textf(a.depth, binKeyOpenText, a.n, n, elem, key, g.blankExpr(elem, rec), w.decl)
-	g.binChild(binAt{depth: a.depth + depthTwo, t: *a.t.Elem, dst: fmt.Sprintf(elemVarFormat, a.n) + w.arg, site: a.site.below(binwire.LevelElem), n: a.n + 1})
-	g.binKeysClose(a, w, fmt.Sprintf(elemVarFormat, a.n)+memberAccess+g.entryField(rec, kf))
+	g.c.textf(a.depth, binKeyOpenText, a.n, n, elem, key, g.blankExpr(elem, rec))
+	g.binChild(binAt{depth: a.depth + depthTwo, t: *a.t.Elem, dst: fmt.Sprintf(elemVarFormat, a.n), site: a.site.below(binwire.LevelElem), n: a.n + 1})
+	g.binKeysClose(a, fmt.Sprintf(elemVarFormat, a.n)+memberAccess+g.entryField(rec, kf))
 	g.binRefine(a, countType(a.t), n, at, binVariantElementCount)
 	g.c.textf(a.depth, binKeyedCloseText, a.n, a.dst, key, elem)
 }
 
-// binKeysClose ends the loop over the keys of a map, a keyed list or a nested table, key the element's, then judges their repeats, on their wire texts when w keeps them.
-func (g *gen) binKeysClose(a binAt, w binWires, key string) {
-	g.c.textf(a.depth, binKeyCloseText, a.n, key, w.judged(a), w.pushed(a))
-	g.c.textf(a.depth, binKeysDistinctText, a.n, w.judged(a))
+// binKeysClose ends the loop over the keys of a map, a keyed list or a nested table, key the element's, then judges their repeats: every key it holds is a member of its type, a closed id's too (DECISIONS 689).
+func (g *gen) binKeysClose(a binAt, key string) {
+	g.c.textf(a.depth, binKeyCloseText, a.n, key)
+	g.c.textf(a.depth, binKeysDistinctText, a.n)
 }
 
 // binMap is a map or dependent map: its count, its keys (each read, then its refinement, then not a repeat, `keyRepeat`), its values as list elements, then its count refinement (BINARY.md §4.8, §6.3).
@@ -129,11 +127,9 @@ func (g *gen) binMap(a binAt) {
 	kt, vt := *a.t.Key, *a.t.Elem
 	ks, vs := g.storage(kt), g.storage(vt)
 	n, at := g.binCount(a, 1)
-	w := g.binMapWires(a, kt)
-	w.open(g, a, n)
-	g.c.textf(a.depth, binMapKeysText, a.n, n, ks, w.decl)
-	g.binChild(binAt{depth: a.depth + depthTwo, t: kt, dst: fmt.Sprintf(elemVarFormat, a.n), site: a.site.below(binwire.LevelKey), n: a.n + 1, wire: binWireTo{dst: w.key}})
-	g.binKeysClose(a, w, fmt.Sprintf(moveFormat, fmt.Sprintf(elemVarFormat, a.n)))
+	g.c.textf(a.depth, binMapKeysText, a.n, n, ks)
+	g.binChild(binAt{depth: a.depth + depthTwo, t: kt, dst: fmt.Sprintf(elemVarFormat, a.n), site: a.site.below(binwire.LevelKey), n: a.n + 1})
+	g.binKeysClose(a, fmt.Sprintf(moveFormat, fmt.Sprintf(elemVarFormat, a.n)))
 	values := fmt.Sprintf(binValuesFormat, a.n)
 	g.c.textf(a.depth, binLocalText, fmt.Sprintf(vectorFormat, vs), values)
 	g.binElems(a, vt, n, values, a.site.below(binwire.LevelValue))
@@ -149,7 +145,7 @@ func (g *gen) binNestedTable(a binAt) {
 	n, _ := g.binCount(a, 1)
 	g.c.textf(a.depth, binTableOpenText, a.n, n)
 	g.binChild(binAt{depth: a.depth + depthTwo, t: ir.TypeRef{Kind: types.String}, dst: fmt.Sprintf(elemVarFormat, a.n), site: a.site, n: a.n + 1})
-	g.binKeysClose(a, binWires{}, fmt.Sprintf(moveFormat, fmt.Sprintf(elemVarFormat, a.n)))
+	g.binKeysClose(a, fmt.Sprintf(moveFormat, fmt.Sprintf(elemVarFormat, a.n)))
 	g.c.textf(a.depth, binTableRowText, a.n, n, row, g.blankExpr(row, rec))
 	e := fmt.Sprintf(elemVarFormat, a.n)
 	g.binChild(binAt{depth: a.depth + 1, t: *a.t.Elem, dst: g.rowBase(e, rec), site: a.site.below(binwire.LevelElem), n: a.n + 1})

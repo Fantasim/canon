@@ -28,6 +28,6 @@ emit bin { out: "out/" }
 -- plan.txt --
 Shelf: Slots Spare present_bits slots spare
 Slot: ID N Retired id n retired
-locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s wires
+locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s
 package: LoadShelf MakeEntry_Slot Make_Shelf Make_Slot OpenShelf Shelf ShelfAllocPerByte ShelfSchema Slot SlotID binExpectShelf binShelf binSlot openShelf rt
 0 errors, 0 warnings in 1 package (…)

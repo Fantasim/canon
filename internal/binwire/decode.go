@@ -7,10 +7,10 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 )
 
-// Held names the tables whose closed ids a reader holds, and the load.defines tables whose values it holds, by `<package>.<let>`, each with its entry keys as the wire text a ref to it carries in JSON (BINARY.md §6.3, WIRE.md §5.9): a table not named is not looked up, nil names none, a table named with no key refuses every key. A ref into a load.defines table is looked up only where a Go or C++ loader reads the define's value: a field's own, a list field's elements, a dependent arm's (CODEGEN.md §5.8, §5.6).
+// Held names the tables whose closed ids a reader holds, and the load.defines tables whose values it holds, by `<package>.<let>`, each with its entry keys as the wire text a ref to it carries in JSON (BINARY.md §6.3, WIRE.md §5.9): a ref whose chain ends at a table named, or into one, is looked up there (DECISIONS 689), the file's own value never; a table not named is not looked up, nil names none, a table named with no key refuses every key. A ref into a load.defines table is looked up only where a Go or C++ loader reads the define's value: a field's own, a list field's elements, a dependent arm's (CODEGEN.md §5.8, §5.6).
 type Held map[string]map[string]bool
 
-// Decode is the checked reference decoder of a binary data file of value v of package p (BINARY.md §6): every step in §6's total order, the first failure a *RefusalError (E8154); the package functions are p's when v is p.FnsValue; a ref into a table held names is `unknownValue` when held lacks its key.
+// Decode is the checked reference decoder of a binary data file of value v of package p (BINARY.md §6): every step in §6's total order, the first failure a *RefusalError (E8154); the package functions are p's when v is p.FnsValue; a ref whose chain ends at a table held names, or into one, is `unknownValue` when held lacks its key.
 func Decode(file []byte, p *ir.Package, v *ir.Value, held Held) (*Doc, error) {
 	return decode(reading{file: file, n: int64(len(file)), p: p, v: v, held: held})
 }

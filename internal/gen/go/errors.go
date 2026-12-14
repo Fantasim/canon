@@ -305,7 +305,6 @@ const (
 	binHoldersRefFormat  = "%s resolves a ref its holders do not share"
 	binHolderCheckFormat = "%s checks a ref by its holder in a reader taking none"
 	binNoContainerFormat = "%s resolves a ref into no container of %s"
-	binNoWireFormat      = "%s keeps no wire text of a key its reader may leave holding no member"
 )
 
 // The binary driver's own failures (ADR-0028 §9.6): its texts, on stderr or in a panic, what its generator finds malformed, and its dump's marks ~ (none) and | (stored).

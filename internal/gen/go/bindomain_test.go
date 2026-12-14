@@ -54,7 +54,7 @@ func TestBinLookupZeroDomain(t *testing.T) {
 	var files []diffFile
 	for _, c := range []struct{ voids, variant string }{{noVoid, "domainOrder"}, {oneVoid, "cells"}} {
 		file := spliceRows(bv.file, at, len(badgesWritten)+len(noVoid), append(append([]byte(nil), many...), c.voids...))
-		if _, variant := dataVerdict(t, bv, perksValue, file, x.heldOf(perksValue)); variant != c.variant {
+		if _, variant := dataVerdict(t, bv, perksValue, file, x.held); variant != c.variant {
 			t.Errorf("binwire says %s, the case wants %s", variant, c.variant)
 		}
 		files = append(files, diffFile{perksValue, c.variant, file})

@@ -132,18 +132,10 @@ func (g *gen) binAllocWalk(t ir.TypeRef, terms *[]string, seen map[any]bool) {
 func (g *gen) binAllocStep(t ir.TypeRef, terms *[]string) []ir.TypeRef {
 	switch {
 	case t.Kind == types.List && t.Elem != nil:
-		term := g.binElemTerm(*t.Elem, t.KeyedBy != nil)
-		if rec, ok := t.Elem.Named.(*ir.Record); ok && t.KeyedBy != nil && len(g.binWireFields(rec)) > 0 { // and its wire text
-			term += binWireTermText
-		}
-		*terms = append(*terms, term)
+		*terms = append(*terms, g.binElemTerm(*t.Elem, t.KeyedBy != nil))
 		return []ir.TypeRef{*t.Elem}
 	case (t.Kind == types.Map || t.Kind == types.DepMap) && t.Key != nil && t.Elem != nil:
-		term := fmt.Sprintf(binMapTermFormat, g.storage(*t.Key), g.storage(*t.Elem))
-		if g.binUnset(*t.Key) {
-			term += binWireTermText
-		}
-		*terms = append(*terms, term, g.binElemTerm(*t.Elem, false))
+		*terms = append(*terms, fmt.Sprintf(binMapTermFormat, g.storage(*t.Key), g.storage(*t.Elem)), g.binElemTerm(*t.Elem, false))
 		return []ir.TypeRef{*t.Key, *t.Elem}
 	case t.Kind == types.Table && t.Elem != nil:
 		*terms = append(*terms, fmt.Sprintf(binKeyedTermFormat, g.storage(*t.Elem), cppString))

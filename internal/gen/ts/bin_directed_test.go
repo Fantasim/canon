@@ -89,6 +89,15 @@ var binLetPaths = []binDirected{
 	{"letpath_self_data", "a", "marks", "marks[0].next", "noEntry", 0, []byte{0xc9, 1}},
 }
 
+// binHeldChains are BINARY.md §6.3's "A ref" for a ref whose chain ends at lib's baked items, whose closed id the reader holds (testdata/ts/heldchain_data.txtar; DECISIONS 689): link's ref into zones, another value, naming no item is `unknownValue`; zones' own ref naming no item is `unknownValue` before its key column is looked up, and one naming bow, an item no zone has, `noEntry`; the files the build wrote are accepted.
+var binHeldChains = []binDirected{
+	{"heldchain_data", "hc", "link", "link.to", "", 0, nil},
+	{"heldchain_data", "hc", "link", "link.to", "unknownValue", 1, []byte{binBadByte}},
+	{"heldchain_data", "hc", "zones", "zones[0].next", "", 0, nil},
+	{"heldchain_data", "hc", "zones", "zones[0].next", "unknownValue", 1, []byte{binBadByte}},
+	{"heldchain_data", "hc", "zones", "zones[0].next", "noEntry", 1, []byte("bow")},
+}
+
 // binPinHeld fails unless binwire.Verdict, in TypeScript mode with r's held set, refuses r's file with variant, or accepts it for "".
 func binPinHeld(t *testing.T, name string, r binRead, variant string) {
 	t.Helper()
@@ -120,6 +129,9 @@ func TestBinaryLetPath(t *testing.T) { runDirected(t, binLetPaths) }
 
 // TestBinaryDirected is BINARY.md §6.3 (binvariants.test.js): the file the build wrote with bytes written at one item, resealed, as binorder does, is refused with the variant binwire.Verdict gives it in TypeScript mode, its text equal: unknownValue for a ref in a field, a map key, a lookup cell and a let-path field, codeField, arm, bitsMask, case and bitSet at the retired bits.
 func TestBinaryDirected(t *testing.T) { runDirected(t, binDirecteds) }
+
+// TestBinaryHeldChain is BINARY.md §6.3 and DECISIONS 689 (binvariants.test.js): each file of binHeldChains is accepted, or refused, with the text binwire.Verdict gives in TypeScript mode, the member checked at the chain's leaf before the file's own key column.
+func TestBinaryHeldChain(t *testing.T) { runDirected(t, binHeldChains) }
 
 // runDirected writes each mutation and runs binvariants.test.js over them.
 func runDirected(t *testing.T, directeds []binDirected) {

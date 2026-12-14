@@ -44,33 +44,16 @@ type diffFile struct {
 	file        []byte
 }
 
-// differential is one data emit's generated reader, built with its dump, beside binwire: held is what it holds (bindiff.HeldOf), which heldOf widens per value read (chainHeld) and listOf with the keys of the owners' keyed lists (ownerLists), owned how many files a ref into one was refused in.
+// differential is one data emit's generated reader, built with its dump, beside binwire: held is what it holds (bindiff.HeldOf), a ref whose chain ends at a held id looked up at the leaf as binwire.Verdict looks it up (DECISIONS 689), lists that with the keys of the owners' keyed lists (ownerLists), owned how many files a ref into one was refused in.
 type differential struct {
 	p     *ir.Package
 	pkgs  []*ir.Package
 	pl    *ir.GoNamePlan
 	held  binwire.Held
+	lists binwire.Held
 	owned int
 	cmd   func() *exec.Cmd
 	vals  map[string]*ir.Value
-	sets  map[string][2]binwire.Held // heldOf and listOf per value, found once
-}
-
-// heldOf is what the reader of value holds as it reads that value's file (chainHeld).
-func (d *differential) heldOf(value string) binwire.Held { return d.heldSets(value)[0] }
-
-// listOf is heldOf with the keys of the owners' keyed lists (ownerLists).
-func (d *differential) listOf(value string) binwire.Held { return d.heldSets(value)[1] }
-
-// heldSets are heldOf and listOf of value, found once per value.
-func (d *differential) heldSets(value string) [2]binwire.Held {
-	if s, ok := d.sets[value]; ok {
-		return s
-	}
-	held := chainHeld(d.p, d.pkgs, d.pl, d.held, d.vals[value])
-	s := [2]binwire.Held{held, ownerLists(d.p, d.pkgs, d.pl, held)}
-	d.sets[value] = s
-	return s
 }
 
 // newDifferential builds the driver of package pkg's data emit in the module of d.
@@ -96,7 +79,8 @@ func newDifferential(t *testing.T, d *dataBuild, pkg string) *differential {
 	for _, name := range slices.Sorted(maps.Keys(d.pkgs)) {
 		pkgs = append(pkgs, d.pkgs[name])
 	}
-	out := &differential{p: p, pkgs: pkgs, pl: dump.pl, held: bindiff.HeldOf(pkgs, p, e), vals: map[string]*ir.Value{}, sets: map[string][2]binwire.Held{}}
+	held := bindiff.HeldOf(pkgs, p, e)
+	out := &differential{p: p, pkgs: pkgs, pl: dump.pl, held: held, lists: ownerLists(p, pkgs, dump.pl, held), vals: map[string]*ir.Value{}}
 	out.cmd = func() *exec.Cmd { return exec.Command(exe, filepath.Join(dir, diffSchema)) }
 	for _, v := range p.Values {
 		out.vals[v.Name] = v
@@ -144,34 +128,6 @@ func (d *differential) compare(t *testing.T, files []diffFile) int {
 	return accepted
 }
 
-// chainHeld is held, for the reader of read's file, with each keyed list keyed by a ref ending in a table's closed id, under that table's keys, of the packages p imports and of p itself: a ref into it is held as the id, so a reader refuses a key naming no entry of the table (`unknownValue`): the held check applies to a chain's leaf (DECISIONS 689; owed 121). It leaves out a list of p whose key column the reader looks such a ref up in as read's rows are read (ir.RefCheck: read's own, or another @reload value through the snapshot): there Go judges the key only as that column holds it, comparing its wire text until the row naming it is refused, as binwire judges it (binwires.go). binwire judges only the ref's own target until BIN-HELDCHAIN, which removes this.
-func chainHeld(p *ir.Package, pkgs []*ir.Package, pl *ir.GoNamePlan, held binwire.Held, read *ir.Value) binwire.Held {
-	out := maps.Clone(held)
-	for _, q := range pkgs {
-		for _, v := range q.Values {
-			rec, ok := ir.GoRootClass(v).(*ir.Record)
-			if !ok || v.Type.KeyedBy == nil || !slices.Contains(importNames(p), q.Name) && (q != p || lookedUp(pl, q.Name, v, read)) {
-				continue
-			}
-			i := slices.IndexFunc(rec.Fields, func(f *ir.Field) bool { return f.Name == v.Type.KeyedBy.Name })
-			if rec.Fields[i].Type.Kind != types.Ref {
-				continue
-			}
-			leaf := ir.RefLeaf(rec.Fields[i].Type)
-			if keys, ok := held[leaf.Ref.Pkg+"."+leaf.Ref.Value]; ok {
-				out[q.Name+"."+v.Name] = keys
-			}
-		}
-	}
-	return out
-}
-
-// lookedUp reports a keyed list v of package pkg, the reader's, whose key column the reader of read's file looks a ref into v up in, as the class of read's rows checks it (ir.RefCheck): read's own file, or v's through the snapshot; a ref into v read in any other file is parsed as v's chain's closed id.
-func lookedUp(pl *ir.GoNamePlan, pkg string, v, read *ir.Value) bool {
-	check, _ := pl.RefCheck(&ir.RefTarget{Coll: types.CollLet, Pkg: pkg, Value: v.Name, Keyed: true}, ir.GoRootClass(read))
-	return check == ir.GoRefSnapshot || check != ir.GoRefUnchecked && v == read
-}
-
 // ownerLists is held with each keyed list of another package that a class p reads of that package refs, under the list's own keys: the owner's hook resolves such a ref (ir.OwnerChecks), so a Go reader refuses a key the list lacks (CODEGEN.md §2.8, §5.9).
 func ownerLists(p *ir.Package, pkgs []*ir.Package, pl *ir.GoNamePlan, held binwire.Held) binwire.Held {
 	out := maps.Clone(held)
@@ -210,11 +166,11 @@ func keyTextOf(r *value.Record, name string) string {
 // expected is the verdict the Go reader must give on f: binwire.Verdict's, but where a ref its owner's hook resolves names a key its owner's keyed list lacks, which the reader refuses as it reads the ref, `noEntry` (CODEGEN.md §2.8, §5.9; a ruling binwire has no list to apply). That refusal is computed, never read off the Go reader: it is what binwire says holding those lists, its `unknownValue` reworded. It reports whether the two differ.
 func (d *differential) expected(t *testing.T, f diffFile) (bindiff.Result, bool) {
 	t.Helper()
-	plain, err := bindiff.Reference(d.p, d.vals[f.value], f.file, binwire.Strict, d.heldOf(f.value))
+	plain, err := bindiff.Reference(d.p, d.vals[f.value], f.file, binwire.Strict, d.held)
 	if err != nil {
 		t.Fatalf("%s: %v", f.name, err)
 	}
-	owner, err := bindiff.Reference(d.p, d.vals[f.value], f.file, binwire.Strict, d.listOf(f.value))
+	owner, err := bindiff.Reference(d.p, d.vals[f.value], f.file, binwire.Strict, d.lists)
 	if err != nil {
 		t.Fatalf("%s: %v", f.name, err)
 	}
@@ -337,7 +293,7 @@ func TestBinLetPathSelfRefs(t *testing.T) {
 	} {
 		bv := d.value(t, "path", c.value)
 		bad := sealed(bv.file, replaceAt(bv.itemAt(t, c.label)+c.off, c.to))
-		want, variant := dataVerdict(t, bv, c.value, bad, x.heldOf(c.value))
+		want, variant := dataVerdict(t, bv, c.value, bad, x.held)
 		if variant != c.variant || !strings.Contains(want, c.text) {
 			t.Errorf("%s of %q: binwire says %q (%s), want %s %s", c.label, c.to, want, variant, c.variant, c.text)
 		}
@@ -388,7 +344,7 @@ func TestBinOwnerRefs(t *testing.T) {
 	} {
 		bv := d.value(t, "use", c.value)
 		f := diffFile{c.value, c.label, sealed(bv.file, replaceAt(bv.itemAt(t, c.label)+c.off, c.to))}
-		if text, variant := dataVerdict(t, bv, c.value, f.file, x.heldOf(c.value)); variant != "" {
+		if text, variant := dataVerdict(t, bv, c.value, f.file, x.held); variant != "" {
 			t.Errorf("%s: binwire says %s: the case refuses elsewhere", c.label, text)
 		}
 		want, owned := x.expected(t, f)

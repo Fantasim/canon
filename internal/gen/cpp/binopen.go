@@ -112,12 +112,7 @@ func (g *gen) binOpen(v *ir.Value) {
 		return
 	}
 	s := g.containerSpec(v)
-	row, decl := g.rowBase(binRowVar, rec), ""
-	if g.binRowWire(v, rec) >= 0 { // reused from row to row: each read replaces its key field's text
-		row += listSep + binWiresVar
-		decl = fmt.Sprintf(binWireDeclFormat, fmt.Sprintf(binWireArrayFormat, binWiresVar, len(g.binWireFields(rec))))
-	}
-	g.c.textf(1, binRowsOpenText, g.pl.OpenName(v), s.name, g.pl.MinRowName(rec), g.blankExpr(s.elem, rec), g.binReaderOf(rec), row, decl)
+	g.c.textf(1, binRowsOpenText, g.pl.OpenName(v), s.name, g.pl.MinRowName(rec), g.blankExpr(s.elem, rec), g.binReaderOf(rec), g.rowBase(binRowVar, rec))
 	g.binRowKey(v, s, rec)
 	for _, f := range s.indexed() {
 		g.c.textf(binRowDepth, binPushKeyText, g.pl.FindBy(f).Keys, g.entryField(rec, f))
@@ -145,11 +140,7 @@ func (g *gen) binRowKey(v *ir.Value, s containerSpec, rec *ir.Record) {
 			g.malformed(kindText(kf.Type.Kind), g.at)
 			return
 		}
-		cond := g.binKeyDiffers(key, binRowVar+memberAccess+g.entryField(rec, kf))
-		if i := g.binRowWire(v, rec); i >= 0 {
-			cond = fmt.Sprintf(binStringDiffersFormat, fmt.Sprintf(indexFormat, binWiresVar, fmt.Sprint(i)))
-		}
-		g.c.textf(binRowDepth, binKeyFieldText, cond)
+		g.c.textf(binRowDepth, binKeyFieldText, g.binKeyDiffers(key, binRowVar+memberAccess+g.entryField(rec, kf)))
 	case s.code != nil:
 		code := g.entryField(rec, s.code)
 		set := v.Type.Coded
@@ -161,14 +152,6 @@ func (g *gen) binRowKey(v *ir.Value, s containerSpec, rec *ir.Record) {
 		g.c.textAt(binRowDepth, binIDRowText)
 		g.c.textAt(binRowDepth, binRetiredRowText)
 	}
-}
-
-// binRowWire is the place among rec's binWireFields of the key field of v's rows, records rec, -1 when v is no keyed list or its key is never unset.
-func (g *gen) binRowWire(v *ir.Value, rec *ir.Record) int {
-	if kf := g.keyFieldOf(v); v.Type.Kind == types.List && kf != nil {
-		return g.binWireField(rec, kf)
-	}
-	return -1
 }
 
 // binLoad writes Load<V>, which checks a file's head against what the reader expects (BINARY.md §6.1), reads its rows with Open<V>, sets the value's refs, and renders the first refusal with the file's label (§6.5).

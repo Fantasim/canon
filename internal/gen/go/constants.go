@@ -461,7 +461,7 @@ const (
 	binBoolNameFormat                            = `[...]string{"false", "true"}[%s]` // a Bool discriminant's member, by its ordinal
 	localLater, localAreaAt, localArea           = "later", "areaAt", "area"
 	localLabel, binBytesLocal, blankLocal        = "label", "b", "_"
-	localHold, localWires, binExpectVarFormat    = "hold", "wires", "var %s = %s\n\n" // the holder's name and the key texts a reader takes; a value's expected head, held once
+	localHold, binExpectVarFormat                = "hold", "var %s = %s\n\n" // the holder's name; a value's expected head, held once
 	goInt, oneLit                                = "int", "1"
 	binDependentAll, binUnionSep                 = "(*)", " | " // a dependent type's static view, a literal union's separator (ERRORS.md §1.3)
 	binWholeLines, binPartLines                  = 2, 1         // the lines a reader holds outside its units, and a part adds

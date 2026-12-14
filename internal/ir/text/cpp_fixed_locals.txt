@@ -79,10 +79,6 @@ r1+
 s1+
 starts
 v1+
-[data wires]
-# binwires.go, bin/wires_open.txt, wires_push.txt: the wire texts of keys a read may leave unset
-kt1+
-kw1+
 [data bits]
 # bin/bool_set.txt, opt_set.txt: a list's or map's Bool or optional elements
 ba1+
@@ -100,7 +96,7 @@ r1+
 # bin/optional.txt
 p1+
 [data id]
-# bin/held_key.txt, held_ref.txt, held_later.txt: a key held as a closed id
+# bin/held_key.txt, held_ref.txt: a key held as a closed id
 k1+
 y1+
 [data code]

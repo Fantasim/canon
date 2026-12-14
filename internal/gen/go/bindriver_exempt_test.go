@@ -35,18 +35,3 @@ var bdExemptOwned = []string{
 	"diff/use/tagged2/mutant 63 [splice]",
 	"diff/use/tagged2/rowLength.set",
 }
-
-// bdExemptChained are the files it refuses `unknownValue` for a key no member of a held closed id has, a ref whose chain ends at that id (DECISIONS 689, owed 121), 11.
-var bdExemptChained = []string{
-	"diff/use/owns/unknownValue.heldKey",
-	"diff/use/owns/unknownValue.set",
-	"diff/use/rides/arm.flipArea",
-	"diff/use/rides/arm.set",
-	"diff/use/rides/rowLength.set",
-	"diff/use/stands/count.flipArea",
-	"diff/use/stands/count.set",
-	"diff/use/stands/mutant 0 [splice]",
-	"diff/use/stands/mutant 3 [splice]",
-	"diff/use/stands/selector.dup",
-	"diff/use/stands/selector.set",
-}

@@ -16,10 +16,9 @@ type binKey struct {
 	row, found         string
 	define             string // a define ref's value, read where a define value getter reads it; "" for any other ref
 	parsed             string // whether the key parsed as another package's closed id, "" for a key held as it is
-	text               string // the wire text of a parsed key looked up in a key column, which every comparison before its row is judged reads (binwires.go); "" for any other key
 }
 
-// binRef is a ref's key, checked as BINARY.md §6.3 says: a coded ref's code within its type then held by a member; a key of the value the file holds found in its key column (`noEntry`); a key of a table whose closed id the reader holds, or of a load.defines table whose value it reads, found there (`unknownValue`).
+// binRef is a ref's key, checked as BINARY.md §6.3 says: a coded ref's code within its type then held by a member; a key whose chain ends at a table whose closed id the reader holds, or of a load.defines table whose value it reads, found there (`unknownValue`); only then a key of a value whose key column the reader holds found there (`noEntry`), the order a coded ref has (DECISIONS 689).
 func (g *gen) binRef(sb *strings.Builder, t ir.TypeRef, at binAt) string {
 	return g.binRefRead(sb, t, at, false).stored
 }
@@ -32,10 +31,11 @@ func (g *gen) binRefRead(sb *strings.Builder, t ir.TypeRef, at binAt, resolve bo
 	owned := g.holder() != g.p.Name && g.names.OwnerChecks(t, g.holder())
 	off := g.binOffsetIf(sb, file != "" || defines || owned || leaf.Coded != nil || g.idRef(leaf))
 	k := g.binLeafKey(sb, t, at, off)
+	if k.parsed != "" {
+		g.binUnparsed(sb, k, off, at)
+	}
 	if file != "" {
 		g.binFind(sb, &k, binLookup{file: file, holder: holder, off: off, resolve: resolve}, at)
-	} else if k.parsed != "" {
-		g.binUnparsed(sb, k, off, at)
 	}
 	if owned {
 		g.binOwnerFind(sb, t, k, off, at)
@@ -61,7 +61,7 @@ type binLookup struct {
 	resolve           bool
 }
 
-// binFind looks k up in its key column, `noEntry` when it lacks it (BINARY.md §6.3), keeping the row found when resolved; a ref looked up only while its target's file is read is looked up under that condition, and never resolves (CODEGEN.md §5.8). A key held as another package's closed id is not judged by its parse there: it keeps its wire text in k.text, which every comparison reads until its row is judged (binwires.go).
+// binFind looks k up in its key column, `noEntry` when it lacks it (BINARY.md §6.3), keeping the row found when resolved; a ref looked up only while its target's file is read is looked up under that condition, and never resolves (CODEGEN.md §5.8). A key held as another package's closed id is a member by then (binUnparsed).
 func (g *gen) binFind(sb *strings.Builder, k *binKey, l binLookup, at binAt) {
 	k.row, k.found = blankLocal, g.temp(tempOK)
 	if l.resolve {
@@ -77,23 +77,12 @@ func (g *gen) binFind(sb *strings.Builder, k *binKey, l binLookup, at binAt) {
 	fmt.Fprintf(sb, ifOpenFormat, not+k.found)
 	sb.WriteString(g.binRefuse(l.off, binNoEntryVariant, at.site, k.wire))
 	sb.WriteString(closeBrace)
-	if k.parsed != "" {
-		k.text = k.wire
+	if l.holder != "" {
+		sb.WriteString(closeBrace)
 	}
-	if l.holder == "" {
-		if k.parsed != "" {
-			fmt.Fprintf(sb, discardFormat, k.parsed)
-		}
-		return
-	}
-	if k.parsed != "" {
-		sb.WriteString(elseLine)
-		g.binUnparsed(sb, *k, l.off, at)
-	}
-	sb.WriteString(closeBrace)
 }
 
-// binUnparsed refuses a key held as another package's closed id that names none of its entries (`unknownValue`). A ref looked up in a key column is not judged so (binFind): the row it names holds the same key as its own, which is judged when that row is read (BINARY.md §6.3; DECISIONS 689's order changes in BIN-HELDCHAIN). Until then its slot holds the id's first member, which no judgment reads: its wire text stands for it (binwires.go).
+// binUnparsed refuses a key held as another package's closed id that names none of its entries (`unknownValue`), before any key column is looked up: the order a coded ref has, so no slot holds a key that is no member (BINARY.md §6.3, DECISIONS 689).
 func (g *gen) binUnparsed(sb *strings.Builder, k binKey, off string, at binAt) {
 	fmt.Fprintf(sb, ifOpenFormat, not+k.parsed)
 	sb.WriteString(g.binRefuse(off, binUnknownVariant, at.site, k.wire))

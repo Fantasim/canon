@@ -1098,6 +1098,7 @@ function readTbR1($c: BinCursor): TbR1 {
 
 function readTbR2($c: BinCursor): TbR2 {
   const $v1 = binStr($c) as nrlib.TId;
+  if (!Object.prototype.hasOwnProperty.call(nrlib_TIdIndex, $v1)) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "TbR2.k", $v1);
   if ($c.h.name === "tb1" && binFindKey($c.h, $v1) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "TbR2.k", $v1);
   const $v2: nrlib.TId = $v1;
   const $v3: nrlib.Shape = nrlib.ShapeMembers[binOrd($c, 3, 0, "nrlib.Shape")];
@@ -1106,6 +1107,7 @@ function readTbR2($c: BinCursor): TbR2 {
 
 function readTbR3($c: BinCursor): TbR3 {
   const $v1 = binStr($c) as nrlib.TId;
+  if (!Object.prototype.hasOwnProperty.call(nrlib_TIdIndex, $v1)) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "TbR3.k", $v1);
   if ($c.h.name === "tb2" && binFindKey($c.h, $v1) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "TbR3.k", $v1);
   const $v2: nrlib.TId = $v1;
   const $v3: nrlib.Shape = nrlib.ShapeMembers[binOrd($c, 3, 0, "nrlib.Shape")];
@@ -1115,26 +1117,30 @@ function readTbR3($c: BinCursor): TbR3 {
 function readHTb($c: BinCursor): HTb {
   const $a = binBitArea($c, 2);
   const $v1 = binStr($c) as nrlib.TId;
+  if (!Object.prototype.hasOwnProperty.call(nrlib_TIdIndex, $v1)) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "HTb.f2", $v1);
   if ($c.h.name === "tb2" && binFindKey($c.h, $v1) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "HTb.f2", $v1);
   const $v2: nrlib.TId = $v1;
   const $v3 = binStr($c) as nrlib.TId;
+  if (!Object.prototype.hasOwnProperty.call(nrlib_TIdIndex, $v3)) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "HTb.f3", $v3);
   if ($c.h.name === "tb3" && binFindKey($c.h, $v3) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "HTb.f3", $v3);
   const $v4: nrlib.TId = $v3;
   const $v5 = binCount($c, false);
-  const $v6 = binEach($c, $v5, ($c) => { const $v7 = binStr($c) as nrlib.TId; if ($c.h.name === "tb3" && binFindKey($c.h, $v7) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "HTb.fl[]", $v7); return $v7; });
+  const $v6 = binEach($c, $v5, ($c) => { const $v7 = binStr($c) as nrlib.TId; if (!Object.prototype.hasOwnProperty.call(nrlib_TIdIndex, $v7)) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "HTb.fl[]", $v7); if ($c.h.name === "tb3" && binFindKey($c.h, $v7) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "HTb.fl[]", $v7); return $v7; });
   const $v8: ReadonlyArray<nrlib.TId> = $v6;
   const $v10 = binCount($c, false);
-  const $v11 = binMap($c, $v10, ($c) => { const $v9 = binStr($c) as nrlib.TId; if ($c.h.name === "tb3" && binFindKey($c.h, $v9) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "HTb.fm{key}", $v9); return $v9; }, ($c, $n) => binEach($c, $n, ($c) => { const $v12 = binInt($c, true, "Int"); if (typeof $v12 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "HTb.fm{value}"); return $v12; }));
+  const $v11 = binMap($c, $v10, ($c) => { const $v9 = binStr($c) as nrlib.TId; if (!Object.prototype.hasOwnProperty.call(nrlib_TIdIndex, $v9)) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "HTb.fm{key}", $v9); if ($c.h.name === "tb3" && binFindKey($c.h, $v9) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "HTb.fm{key}", $v9); return $v9; }, ($c, $n) => binEach($c, $n, ($c) => { const $v12 = binInt($c, true, "Int"); if (typeof $v12 === "bigint") canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: integer outside the TypeScript safe range; narrow its range to ±(2^53 - 1) or mark it @ts(bigint), then rebuild the data and the reader", "HTb.fm{value}"); return $v12; }));
   const $v13: ReadonlyMap<nrlib.TId, number> = $v11;
-  const $v15: string = binUnion($c, ["none"], "ref nrd.tb2 | \"none\"", true, ($c) => { const $v14 = binStr($c) as nrlib.TId; if ($c.h.name === "tb2" && binFindKey($c.h, $v14) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "HTb.fu", $v14); return $v14; }) as string;
+  const $v15: string = binUnion($c, ["none"], "ref nrd.tb2 | \"none\"", true, ($c) => { const $v14 = binStr($c) as nrlib.TId; if (!Object.prototype.hasOwnProperty.call(nrlib_TIdIndex, $v14)) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "HTb.fu", $v14); if ($c.h.name === "tb2" && binFindKey($c.h, $v14) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "HTb.fu", $v14); return $v14; }) as string;
   const $v16 = binCount($c, false);
-  const $v17 = binEach($c, $v16, ($c) => binUnion($c, ["none"], "ref nrd.tb3 | \"none\"", true, ($c) => { const $v18 = binStr($c) as nrlib.TId; if ($c.h.name === "tb3" && binFindKey($c.h, $v18) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "HTb.fus[]", $v18); return $v18; }) as string);
+  const $v17 = binEach($c, $v16, ($c) => binUnion($c, ["none"], "ref nrd.tb3 | \"none\"", true, ($c) => { const $v18 = binStr($c) as nrlib.TId; if (!Object.prototype.hasOwnProperty.call(nrlib_TIdIndex, $v18)) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "HTb.fus[]", $v18); if ($c.h.name === "tb3" && binFindKey($c.h, $v18) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "HTb.fus[]", $v18); return $v18; }) as string);
   const $v19: ReadonlyArray<string> = $v17;
   const $v20 = binStr($c) as nrlib.TId;
+  if (!Object.prototype.hasOwnProperty.call(nrlib_TIdIndex, $v20)) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "HTb.ev", $v20);
   if ($c.h.name === "tb3" && binFindKey($c.h, $v20) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "HTb.ev", $v20);
   const $v21: nrlib.TId = $v20;
   const $v22: Param | null = binBit($c, $a, 0) ? readParam($c, "HTb.param") : null;
   const $v23 = binStr($c) as nrlib.TId;
+  if (!Object.prototype.hasOwnProperty.call(nrlib_TIdIndex, $v23)) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: unknown value {key}; rebuild the data or regenerate the reader", "HTb.ev2", $v23);
   if ($c.h.name === "tb2" && binFindKey($c.h, $v23) < 0) canonBinFail($c.file, $c.at, "{file}: byte {offset}: {site}: no entry {key}; rebuild the data", "HTb.ev2", $v23);
   const $v24: nrlib.TId = $v23;
   const $v25: Param | null = binBit($c, $a, 1) ? readParam($c, "HTb.param2") : null;

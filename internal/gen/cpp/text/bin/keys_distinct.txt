@@ -1,1 +1,1 @@
-if (!KeysDistinct(%[2]s, s%[1]d, c.Failure())) return false;
+if (!KeysDistinct(k%[1]d, s%[1]d, c.Failure())) return false;

@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/fantasim/canonlang/internal/binwire"
@@ -72,7 +71,7 @@ func (g *gen) binChildInto(sb *strings.Builder, t ir.TypeRef, p string, at binAt
 		fmt.Fprintf(sb, binPushFormat, g.lc.R)
 	}
 	g.binNoneArgs(sb, t.NoneArgs, at, "")
-	fmt.Fprintf(sb, binStatementFormat, g.binCallClass(t.Named, p, g.binHolderOf(at.class), at.wires))
+	fmt.Fprintf(sb, binStatementFormat, g.binCallClass(t.Named, p, g.binHolderOf(at.class)))
 	if push {
 		fmt.Fprintf(sb, binPopFormat, g.lc.R)
 	}
@@ -128,31 +127,15 @@ func (g *gen) binKeyed(sb *strings.Builder, t ir.TypeRef, n, off string, at binA
 	fmt.Fprintf(sb, binMakeFormat, rows, g.typeName(rec), n)
 	fmt.Fprintf(sb, binMakeCapFormat, keys, g.goType(kf.Type), n)
 	fmt.Fprintf(sb, binMakeCapFormat, ats, goInt64, n)
-	texts := g.binWireTexts(sb, rec, kf, n)
-	if texts.list != "" {
-		elemAt.wires = g.binWiresLocal(sb, rec)
-	}
 	fmt.Fprintf(sb, rangeOpenFormat, i, n)
 	start := g.binOffset(sb)
 	g.binChildInto(sb, g.sub(t.Elem), ampersand+rows+lbracket+i+rbracket, elemAt)
 	fmt.Fprintf(sb, binBreakFailedFormat, g.lc.R)
 	fmt.Fprintf(sb, binKeepKeyFormat, keys, rows, i, g.keyMember(rec, kf), ats, start)
-	if texts.list != "" {
-		fmt.Fprintf(sb, binAppendFormat, texts.list, elemAt.wires+lbracket+strconv.Itoa(texts.at)+rbracket)
-	}
 	sb.WriteString(closeBrace)
-	g.binRepeatOf(sb, kf.Type, keys, texts.list, ats)
+	g.binRepeat(sb, kf.Type, keys, ats)
 	g.binRefine(sb, t, rows, off, at)
 	return g.rt() + makeKeyedList + rows + listSep + keys + rparen
-}
-
-// binRepeatOf is binRepeat over the keys of type t, or over their wire texts, texts, when their reader may leave them holding no member (binwires.go): the same keys repeat in both, every key read whole being a member or no member's text.
-func (g *gen) binRepeatOf(sb *strings.Builder, t ir.TypeRef, keys, texts, ats string) {
-	if texts != "" {
-		g.binRepeat(sb, ir.TypeRef{Kind: types.String}, texts, ats)
-		return
-	}
-	g.binRepeat(sb, t, keys, ats)
 }
 
 // binRepeat finds the first repeat among keys, at their offsets ats, by a stable sort, never a hash: rt.FirstRepeat replaces the reader's failure with `keyRepeat` (BINARY.md §6.3, §7).
@@ -195,21 +178,13 @@ func (g *gen) binMap(sb *strings.Builder, t ir.TypeRef, at binAt) string {
 	keys, ats := g.temp(tempKey), g.temp(localAt)
 	fmt.Fprintf(sb, binMakeCapFormat, keys, g.goType(kt), n)
 	fmt.Fprintf(sb, binMakeCapFormat, ats, goInt64, n)
-	texts := ""
-	if g.binUnsetKey(kt, at.class) {
-		texts = g.temp(tempKey)
-		fmt.Fprintf(sb, binMakeCapFormat, texts, goString, n)
-	}
 	fmt.Fprintf(sb, rangeBareFormat, n)
 	start := g.binOffset(sb)
-	k, text := g.binKeyChild(sb, kt, at.below(binwire.LevelKey))
+	k := g.binChild(sb, kt, at.below(binwire.LevelKey))
 	fmt.Fprintf(sb, binBreakFailedFormat, g.lc.R)
 	fmt.Fprintf(sb, binKeepMapKeyFormat, keys, k, ats, start)
-	if texts != "" {
-		fmt.Fprintf(sb, binAppendFormat, texts, text)
-	}
 	sb.WriteString(closeBrace)
-	g.binRepeatOf(sb, kt, keys, texts, ats)
+	g.binRepeat(sb, kt, keys, ats)
 	vals := g.binElems(sb, vt, n, at.below(binwire.LevelValue))
 	g.binRefine(sb, t, keys, off, at)
 	return g.rt() + makeMap + keys + listSep + vals + rparen

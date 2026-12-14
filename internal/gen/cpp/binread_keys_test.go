@@ -376,9 +376,6 @@ func TestBinReadKeyForms(t *testing.T) {
 	k.run(brSanitize)
 }
 
-// keyFormsHeld are the lists a chain ending in an id of lib's items goes through: a reader holds such a key as the closed id of the chain's leaf (BINARY.md §4.9, CODEGEN.md §2.8), binwire's held set naming the list of the outer ref alone.
-var keyFormsHeld = []string{"lib.perks", "kd.byItem"}
-
 // keyFormsLists are lib's lists with their keys, which lib's hook resolves a ref of a Vault into.
 var keyFormsLists = binwire.Held{"lib.perks": {"shield": true, "sword": true}, "lib.grants": {"low": true, "high": true}}
 
@@ -405,14 +402,11 @@ func newKeyForms(t *testing.T) *keyFormsRun {
 	return &keyFormsRun{t: t, b: brSources(t, keyFormsSrc)}
 }
 
-// verdict is binwire.Verdict's verdict on file as value, its reader holding lib's items, down a chain too, and extra; or, for a ref of a Vault whose key the id holds and its owner's list lacks, the `noEntry` the Go and C++ readers give.
+// verdict is binwire.Verdict's verdict on file as value, its reader holding lib's items, which a chain ending in one is looked up in (DECISIONS 689), and extra; or, for a ref of a Vault whose key the id holds and its owner's list lacks, the `noEntry` the Go and C++ readers give.
 func (k *keyFormsRun) verdict(value string, file []byte, extra binwire.Held) bindiff.Result {
 	k.t.Helper()
 	p, v := k.b.value(k.t, k.pkgOf(value), value)
 	held := maps.Clone(brHeld(k.b.pkgs, p, extra))
-	for _, list := range keyFormsHeld {
-		held[list] = held["lib.items"]
-	}
 	want := brWant(k.t, p, v, file, held)
 	maps.Copy(held, keyFormsLists)
 	owner := brWant(k.t, p, v, file, held)

@@ -101,7 +101,7 @@ TestItemTimesConformance vectors: code n price want
 TestTwiceConformance vectors: code want x
 Tone: MarshalText Position Retired String UnmarshalText Wire position
 conformance imports: math rt testing
-locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s wires
+locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s
 package: Item ItemID Items ItemsAllocPerByte ItemsSchema LoadItems LoadShopSnapshot MakeCase_Reward_Gold MakeEntry_Item Make_Item Make_Reward_Gold Make_Reward_Nothing Make_Shop MaxPrice OpenItems ParseRewardKind ParseTone Reward RewardGold RewardKind RewardKindGold RewardKindNothing Shop ShopSnapshot ShopStore Shops ShopsAllocPerByte ShopsSchema Store TestItemTimesConformance TestTwiceConformance Tone ToneLiveMembers ToneLoud ToneMembers ToneSoft Twice atomic binExpectItems binExpectShops binItem binMinRowItem binMinRowShop binReward binRewardGold binShop canonCatch enumByWire_RewardKind enumByWire_Tone enumMembers_Tone enumNames_RewardKind enumNames_Tone errors itemTimes iter openItems openShops rt slices strconv strings time
 shop.Item.after(): self t
 shop.Item.priceFor(): self t

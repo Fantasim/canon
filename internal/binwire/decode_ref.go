@@ -10,20 +10,21 @@ import (
 	"github.com/fantasim/canonlang/internal/types"
 )
 
-// ref is a ref's key at its chain's leaf (BINARY.md §4.9): a coded table's code, within its code type (`intRange`) then held by a member (`unknownValue`), else the key; then, coded or not, a ref into the file's own value finds its key in the key column (`noEntry`) and a ref into a table the held set names finds its key's wire text there (`unknownValue`, §6.3), a load.defines table's only where a define value getter reads it (CODEGEN.md §5.8). Other refs are not looked up.
+// ref is a ref's key at its chain's leaf (BINARY.md §4.9): a coded table's code, within its code type (`intRange`) then held by a member (`unknownValue`), else the key; then, coded or not, a key the held set lacks for the table the chain ends at, or for the ref's own target, is `unknownValue` (heldLacks), and only then a ref into the file's own value finds its key in the key column (`noEntry`): the order a coded ref has (§6.3, DECISIONS 689). Other refs are not looked up.
 func (d *decoder) ref(t *ir.TypeRef) (Node, error) {
 	defer d.restoreBig(d.refBig(t))
 	at := d.cur.pos
-	node, err := d.refKey(ir.RefLeaf(*t))
+	leaf := ir.RefLeaf(*t)
+	node, err := d.refKey(leaf)
 	if err != nil {
 		return Node{}, err
 	}
-	if d.selfRef(t) {
-		if !d.hasKey(node) && kept(vNoEntry) {
-			return Node{}, refuseAt(vNoEntry, int64(at), d.site.text(), refKeyWire(t, node))
-		}
-	} else if keys, held := d.heldKeys(t); held && !keys[refKeyWire(t, node)] && kept(vUnknownValue) {
-		return Node{}, refuseAt(vUnknownValue, int64(at), d.site.text(), refKeyWire(t, node))
+	key := refKeyWire(t, node)
+	if (d.heldLacks(&leaf, key) || d.heldLacks(t, key)) && kept(vUnknownValue) {
+		return Node{}, refuseAt(vUnknownValue, int64(at), d.site.text(), key)
+	}
+	if d.selfRef(t) && !d.hasKey(node) && kept(vNoEntry) {
+		return Node{}, refuseAt(vNoEntry, int64(at), d.site.text(), key)
 	}
 	return node, nil
 }
@@ -52,14 +53,14 @@ func refKeyWire(t *ir.TypeRef, node Node) string {
 	return keyWire(kt, node.kids[0])
 }
 
-// heldKeys are the keys the held set holds for the table a ref names, `<package>.<let>`; false when it names none, and for a ref into a load.defines table outside a value a define value getter reads (CODEGEN.md §5.8).
-func (d *decoder) heldKeys(t *ir.TypeRef) (map[string]bool, bool) {
+// heldLacks reports a key the held set lacks for the table a ref of type t names, `<package>.<let>`: false when it names none, for a ref into a load.defines table outside a value a define value getter reads (CODEGEN.md §5.8), and for a ref into the file's own value, whose key column alone holds its keys (BINARY.md §6.3).
+func (d *decoder) heldLacks(t *ir.TypeRef, key string) bool {
 	r := t.Ref
-	if r == nil || r.Value == "" || len(r.Path) > 0 || (ir.DefinesRef(*t) && !d.define) {
-		return nil, false
+	if r == nil || r.Value == "" || len(r.Path) > 0 || (ir.DefinesRef(*t) && !d.define) || d.selfRef(t) {
+		return false
 	}
 	keys, ok := d.held[qualified(r.Pkg, r.Value)]
-	return keys, ok
+	return ok && !keys[key]
 }
 
 // keyWire is a key's JSON wire text (WIRE.md §5.9): a String, an enum member's wire or, under @json(codes), its code, an integer's decimal.

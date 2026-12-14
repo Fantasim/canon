@@ -51,7 +51,6 @@ var (
 // binClass is the class whose reader is being written: how its fields are reached, its judgements in encoding order, and the arguments of the dependent values enclosing the value being read (BINARY.md §6.3).
 type binClass struct {
 	recv   binRecv
-	rec    *ir.Record // the record it is, nil for a case
 	fields []*ir.Field
 	deps   []binDep
 	binds  [][]*ir.Source
@@ -97,7 +96,7 @@ func (g *gen) binRecordReader(c class) {
 	if ends != nil {
 		g.binParts(c, b.units, ends)
 	}
-	g.c.textf(1, binReaderOpenText, read, name, g.binWiresParam(c, "", initNull))
+	g.c.textf(1, binReaderOpenText, read, name)
 	b.open(g, state, ends != nil)
 	if ends == nil {
 		g.c.write(strings.Join(b.units, ""))
@@ -124,7 +123,7 @@ func (g *gen) binClassParts(c class, recv binRecv) *binClassRead {
 	fields, fns := c.shape()
 	b := &binClassRead{plan: binwire.PlanOf(fields, fns)}
 	outer := g.bin
-	g.bin = &binClass{recv: recv, rec: c.rec, fields: fields}
+	g.bin = &binClass{recv: recv, fields: fields}
 	b.units, b.lines = g.binUnits(c, b.plan)
 	b.judge = g.capture(func() { g.binJudge(depthTwo) })
 	b.deps = len(g.bin.deps) > 0
@@ -225,7 +224,7 @@ func (g *gen) binParts(c class, units []string, ends []int) {
 	start := 0
 	for n, end := range ends {
 		part := g.pl.ReadName(c.key()) + fmt.Sprint(n+1)
-		g.c.textf(1, binPartOpenText, part, g.pl.ReadStateName(c.key()), g.className(c), g.binWiresParam(c, maybeUnused, ""))
+		g.c.textf(1, binPartOpenText, part, g.pl.ReadStateName(c.key()), g.className(c))
 		g.c.write(strings.Join(units[start:end], ""))
 		g.c.linef(depthTwo, returnTrue)
 		g.c.linef(1, closeBrace)
@@ -237,12 +236,8 @@ func (g *gen) binParts(c class, units []string, ends []int) {
 // binPartCalls are the calls of a cut reader's parts, in order.
 func (g *gen) binPartCalls(c class, parts int) string {
 	var calls writer
-	keys := ""
-	if g.binTakesWires(c) {
-		keys = listSep + binWiresVar
-	}
 	for n := range parts {
-		calls.textf(depthTwo, binPartCallText, g.pl.ReadName(c.key())+fmt.Sprint(n+1), keys)
+		calls.textf(depthTwo, binPartCallText, g.pl.ReadName(c.key())+fmt.Sprint(n+1))
 	}
 	return calls.String()
 }
@@ -250,7 +245,7 @@ func (g *gen) binPartCalls(c class, parts int) string {
 // binVariantReader writes Read<V> of a variant: its case's ordinal, below the case count (`case`), then the case's fields (BINARY.md §4.6).
 func (g *gen) binVariantReader(v *ir.Variant) {
 	name := g.typeName(v)
-	g.c.textf(1, binReaderOpenText, g.pl.ReadName(v), name, "")
+	g.c.textf(1, binReaderOpenText, g.pl.ReadName(v), name)
 	typ := quote(canonType(ir.TypeRef{Kind: types.Variant, Named: v}))
 	g.c.textf(depthTwo, binVariantOpenText, len(v.Cases), typ)
 	for i, cs := range v.Cases {
@@ -280,7 +275,7 @@ func (g *gen) binField(f *ir.Field, s binwire.Slot, owner string) {
 	defer leave()
 	m, err := g.member(f.Name)
 	g.fail(err)
-	a := binAt{depth: depthTwo, t: f.Type, site: binSite{owner: owner, field: f.Name}, n: 1, wire: g.binFieldWire(f)}
+	a := binAt{depth: depthTwo, t: f.Type, site: binSite{owner: owner, field: f.Name}, n: 1}
 	store := g.bin.recv.store(f.Name, m, f.Type, g.optField(f), g.boxed[f])
 	write := g.binChild
 	if f.Enc == types.EncBits {

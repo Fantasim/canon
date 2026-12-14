@@ -74,7 +74,7 @@ type goBinValue struct {
 	lists binwire.Held
 }
 
-// goBinHeld is the keys of target, `<package>.<let>`, a reader of value holds. owner says target is a keyed list of the package whose class refs it: the reader refuses a key it lacks `noEntry`, where binwire, given the keys, says `unknownValue` (CODEGEN.md §2.8, §5.9). Else a ref's chain ends in target's closed ids, which binwire judges from BIN-HELDCHAIN on.
+// goBinHeld is the keys of target, `<package>.<let>`, a reader of value holds beyond bindiff.HeldOf. owner says target is a keyed list of the package whose class refs it: the reader refuses a key it lacks `noEntry`, where binwire, given the keys, says `unknownValue` (CODEGEN.md §2.8, §5.9; DECISIONS 688). Only an owner's list is one: a ref whose chain ends in a held closed id is bindiff.HeldOf's, judged by binwire.Verdict itself (DECISIONS 689).
 type goBinHeld struct {
 	value, target string
 	keys          map[string]bool
@@ -113,18 +113,12 @@ func goBinEmitted(t *testing.T, dir string, of goBinValue) []goBinValue {
 	return out
 }
 
-// holding is b with what a reader of it holds beyond bindiff.HeldOf, its owners' lists apart.
+// holding is b with its owners' keyed lists, those of also, beside bindiff.HeldOf's set in lists.
 func (b goBinValue) holding(also []goBinHeld) goBinValue {
-	b.held = maps.Clone(b.held)
-	if b.held == nil {
-		b.held = binwire.Held{}
-	}
-	for _, h := range also {
-		if h.value == b.name() && !h.owner {
-			b.held[h.target] = h.keys
-		}
-	}
 	b.lists = maps.Clone(b.held)
+	if b.lists == nil {
+		b.lists = binwire.Held{}
+	}
 	for _, h := range also {
 		if h.value == b.name() && h.owner {
 			b.lists[h.target] = h.keys
@@ -159,7 +153,7 @@ func goBinFiles(t *testing.T, b goBinValue) [][]byte {
 	return out
 }
 
-// goBinVariants checks every data reader of the project built in dir against binwire.Verdict (D-GOBINAGREE; BINARY.md §6, §6.5): each file of goBinFiles of each value that is not @reload is accepted or refused alike, with the same text, its path its label; it is the variants met. also is what a reader holds beyond bindiff.HeldOf (TestTwoFaultsRun).
+// goBinVariants checks every data reader of the project built in dir against binwire.Verdict (D-GOBINAGREE; BINARY.md §6, §6.5): each file of goBinFiles of each value that is not @reload is accepted or refused alike, with the same text, its path its label; it is the variants met. also are the owners' keyed lists a reader holds beyond bindiff.HeldOf (DECISIONS 688).
 func goBinVariants(t *testing.T, dir string, also ...goBinHeld) map[string]bool {
 	t.Helper()
 	var imports, loads strings.Builder

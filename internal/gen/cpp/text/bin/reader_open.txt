@@ -1,1 +1,1 @@
-static bool %[1]s(canon::bin::Cursor& c, %[2]s& out%[3]s) {
+static bool %[1]s(canon::bin::Cursor& c, %[2]s& out) {

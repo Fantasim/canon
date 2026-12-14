@@ -1,1 +1,1 @@
-if (!%[1]s(c, st, out%[2]s)) return false;
+if (!%[1]s(c, st, out)) return false;

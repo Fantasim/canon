@@ -485,9 +485,5 @@ const (
 	binMapTermFormat                                              = "2 * sizeof(%[1]s) + sizeof(std::pair<%[1]s, %[2]s>) + sizeof(%[2]s) + 16"
 	binEmptyValues, binUnionSep                                   = "std::vector<int64_t>{}", " | "
 	binU64Format, binDomainCountFormat, binDomainStartFormat      = "uint64_t{%s}", "dn%d", "const uint64_t ds%d = c.Offset();"
-	binWiresVar, binWiresGuard                                    = "keys", "if (keys != nullptr) " // binwires.go: a reader's wire texts of its key fields
-	binWiresParamText                                             = "std::string* keys"
-	binWireFormat, binWireArrayFormat, binWiresFormat             = "kt%d", "%s[%d]", "kw%d"
-	binWireDeclFormat, binWireTermText                            = "    std::string %s;\n", " + sizeof(std::string)"
 	binDomainSameFormat                                           = "        dsame%[1]d = dsame%[1]d && i < dwant%[1]d.size() && key == dwant%[1]d[i];\n"
 )

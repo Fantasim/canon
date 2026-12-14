@@ -109,6 +109,6 @@ ShapeKind: MarshalText Position Retired String UnmarshalText Wire position
 TestShapeCircleScaledConformance vectors: code n radius want
 club.Shape.circle.scaled(): n radius
 conformance imports: math rt testing
-locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s wires
+locals: area areaAt b c ctx dir dst err f hold i id key label later n out path r rows s
 package: Bonus Club ClubAllocPerByte ClubSchema ClubSnapshot ClubStore LoadClubSnapshot MakeCase_Shape_Circle MakeEntry_Member Make_Bonus Make_Club Make_Member Make_Settings Make_Shape_Circle Make_Shape_Dot Member MemberID MemberIDAnn MemberIDBob MemberIDCount MemberIDFromCode MemberIDLiveMembers MemberIDMembers Member_BonusesLenMax Members MembersAllocPerByte MembersSchema OpenSettings ParseMemberID ParseShapeKind ReadSettings Settings SettingsAllocPerByte SettingsSchema Shape ShapeCircle ShapeKind ShapeKindCircle ShapeKindDot Store TestShapeCircleScaledConformance atomic binBonus binClub binExpectClub binExpectMembers binExpectSettings binMember binMinRowMember binSettings binShape binShapeCircle canonCatch enumByWire_MemberID enumByWire_ShapeKind enumCodeOf_MemberID enumNames_MemberID enumNames_ShapeKind errors iter membersNameRole name openClub openMembers openSettings rt shapeCircleScaled slices strconv strings sync
 0 errors, 0 warnings in 2 packages (…)

@@ -86,32 +86,6 @@ func (pl *CppNamePlan) headRef(t TypeRef) bool {
 		slices.ContainsFunc(pl.values, func(v *Value) bool { return v.Name == t.Ref.Value && IsContainer(v) })
 }
 
-// keepsWires reports a data reader judging the repeats of keys on their wire texts: a map or a keyed list inside a value keyed by a ref into a list the emit reads, its chain ending in another package's closed id, whose member a file's key may lack (BINARY.md §6.3).
-func (pl *CppNamePlan) keepsWires() bool {
-	return pl.readsBinType(func(t TypeRef) bool {
-		key := t.Key
-		if t.Kind == types.List && t.KeyedBy != nil && t.Elem != nil {
-			key = keyFieldType(t)
-		} else if !isMapKind(t.Kind) {
-			return false
-		}
-		return key != nil && pl.headRef(*key) && RefLeaf(*key).Coded == nil && pl.IDTable(RefLeaf(*key)) != nil
-	})
-}
-
-// keyFieldType is the type of keyed list t's key field, nil when its element has none.
-func keyFieldType(t TypeRef) *TypeRef {
-	rec, ok := t.Elem.Named.(*Record)
-	if !ok {
-		return nil
-	}
-	i := slices.IndexFunc(rec.Fields, func(f *Field) bool { return f.Name == t.KeyedBy.Name })
-	if i < 0 {
-		return nil
-	}
-	return &rec.Fields[i].Type
-}
-
 // judgesRepeats reports a data reader judging repeated keys: a keyed list, a map or a nested table inside a value (BINARY.md §6.3).
 func (pl *CppNamePlan) judgesRepeats() bool { return pl.readsBinType(keyedBin) }
 

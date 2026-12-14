@@ -114,10 +114,10 @@ func unsetSnapWant(t *testing.T, b *dataBuild, dir string, files map[string][]by
 	pkgs := slices.Collect(maps.Values(b.pkgs))
 	slices.SortFunc(pkgs, func(a, c *ir.Package) int { return strings.Compare(a.Name, c.Name) })
 	e := p.Emits[slices.IndexFunc(p.Emits, func(e *ir.Emit) bool { return e.Target == ir.TargetGo })]
-	pl, held := ir.PlanGoNames(p, e), bindiff.HeldOf(pkgs, p, e)
+	held := bindiff.HeldOf(pkgs, p, e)
 	for _, name := range unsetSnapValues {
 		bv := b.value(t, "game", name)
-		text, variant := dataVerdict(t, bv, dir+"/"+name+dataExt, files[name], chainHeld(p, pkgs, pl, held, bv.v))
+		text, variant := dataVerdict(t, bv, dir+"/"+name+dataExt, files[name], held)
 		if variant != "" {
 			return "ERR " + text, variant
 		}
@@ -125,12 +125,16 @@ func unsetSnapWant(t *testing.T, b *dataBuild, dir string, files map[string][]by
 	return "OK", ""
 }
 
-// CODEGEN.md §5.9, §5.11, BINARY.md §6.2, §6.3 (GO-BIN-READ round 4): in a snapshot a list keyed by a ref into another, whose one key no member of the held id has, equals its own head and passes, one step up the chain (ups) and two (tops), and refs to two such keys repeat nothing in a map; the list that holds the keys itself, read last, is refused (`unknownValue`, zones.cbin's byte 84 for the one key); a key field that does differ from its head is `keyField`, its member known or not. Each Reload's verdict is binwire.Verdict's on the first file it refuses, in declaration order.
+// unsetSnapIDs are lib's ids when the snapshot's reader is built: axe and bow, as long as each other, let a row's key be written as another member's.
+var unsetSnapIDs = []string{"sword", "axe", "bow"}
+
+// CODEGEN.md §5.9, §5.11, BINARY.md §6.2, §6.3, DECISIONS 689: in a snapshot, a key no member of the held id has is refused `unknownValue` at the first ref naming it, in rows read in declaration order: ups' key, one step up the chain from the id, though zones' head holds it; tops' key, two steps up; a map's key in ups; a key field that differs from its head, both members, is `keyField`. Each Reload's verdict is binwire.Verdict's on the first file it refuses, in declaration order.
 func TestBinReadUnsetSnapshot(t *testing.T) {
-	b := unsetSnapBuild(t, unsetBuilt, unsetUps("sword"), []string{"sword"}, []string{"sword"})
-	one := unsetSnapBuild(t, unsetAll, unsetUps("zz"), []string{"zz"}, []string{"zz"})
-	pair := unsetSnapBuild(t, unsetAll, unsetUps("zz", "yy"), []string{"zz"}, []string{"zz", "yy"})
-	counts := unsetSnapBuild(t, unsetAll, []string{"{ key: zz, by: { zz: 1, yy: 2 } }"}, []string{"zz"}, []string{"zz", "yy"})
+	all := append(slices.Clone(unsetSnapIDs), "zz", "yy")
+	b := unsetSnapBuild(t, unsetSnapIDs, unsetUps("sword"), []string{"sword"}, []string{"sword"})
+	one := unsetSnapBuild(t, all, unsetUps("zz"), []string{"zz"}, []string{"zz"})
+	pair := unsetSnapBuild(t, unsetSnapIDs, unsetUps("axe", "bow"), []string{"axe"}, []string{"axe", "bow"})
+	counts := unsetSnapBuild(t, all, []string{"{ key: sword, by: { zz: 1, yy: 2 } }"}, []string{"sword"}, []string{"sword", "zz", "yy"})
 	files := func(d *dataBuild) map[string][]byte {
 		out := map[string][]byte{}
 		for _, name := range unsetSnapValues {
@@ -141,21 +145,23 @@ func TestBinReadUnsetSnapshot(t *testing.T) {
 		}
 		return out
 	}
-	swapped := files(pair) // ups' row 0 holds yy, its head zz
+	twoUp := files(b)
+	twoUp["tops"] = files(one)["tops"]
+	swapped := files(pair) // ups' row 0 holds bow, its head axe
 	h := layoutOf(swapped["ups"]).h
-	swapped["ups"] = sealed(swapped["ups"], replaceAt(h+bytes.Index(swapped["ups"][h:], []byte("\x02zz"))+1, "yy"))
+	swapped["ups"] = sealed(swapped["ups"], replaceAt(h+bytes.Index(swapped["ups"][h:], []byte("\x03axe"))+1, "bow"))
 	root := t.TempDir()
 	var args []string
 	var want strings.Builder
 	for _, c := range []struct {
-		name    string
-		files   map[string][]byte
-		refused string
+		name, refused, text string
+		files               map[string][]byte
 	}{
-		{"good", files(b), ""},
-		{"one key no member has", files(one), unsetUnknown},
-		{"a map of two keys no member has", files(counts), unsetUnknown},
-		{"a row other than its head", swapped, "keyField"},
+		{"good", "", "", files(b)},
+		{"one key no member has", unsetUnknown, "/ups.cbin: byte 84: Up.key: unknown value zz; ", files(one)},
+		{"two steps up the chain", unsetUnknown, "/tops.cbin: byte 84: Top.key: unknown value zz; ", twoUp},
+		{"a map of two keys no member has", unsetUnknown, "/ups.cbin: byte ", files(counts)},
+		{"a row other than its head", "keyField", "/ups.cbin: byte ", swapped},
 	} {
 		dir := filepath.Join(root, strings.ReplaceAll(c.name, " ", "-"))
 		for name, file := range c.files { //canon:unordered each file alone
@@ -170,8 +176,8 @@ func TestBinReadUnsetSnapshot(t *testing.T) {
 		if variant != c.refused {
 			t.Errorf("%s: binwire says %q, want %s", c.name, text, c.refused)
 		}
-		if c.refused == unsetUnknown && !strings.Contains(text, "/zones.cbin: byte ") || c.name == "one key no member has" && !strings.Contains(text, "/zones.cbin: byte 84: Zone.item: unknown value zz; ") {
-			t.Errorf("%s: binwire's first refusal is %q, want zones.cbin's byte 84 (ups.cbin and tops.cbin accepted)", c.name, text)
+		if !strings.Contains(text, c.text) {
+			t.Errorf("%s: binwire's first refusal is %q, want %q", c.name, text, c.text)
 		}
 		args = append(args, dir)
 		want.WriteString(text + "\n")
@@ -217,7 +223,7 @@ emit bin { out: "@out/bin/game/" }
 emit go { out: "@out/go/game", package: "game", mode: data }
 `
 
-// BINARY.md §6.3, DECISIONS 689, owed 121 (the 12-13 round-3 ruling, upheld 12-14): a ref into another value of the same package, whose chain ends at a closed id the reader holds, naming a key no member has is `unknownValue` in Go, where binwire, judging the ref's own target only, accepts the file until BIN-HELDCHAIN, which flips this pin. The differential sees it: chainHeld holds that value under the id's keys, so its oracle says what Go says.
+// BINARY.md §6.3, DECISIONS 689, owed 121: a ref into another value of the same package, whose chain ends at a closed id the reader holds, naming a key no member has is `unknownValue`: plain binwire.Verdict, holding lib's items only, says so, and the Go reader does.
 func TestBinHeldChainOtherValue(t *testing.T) {
 	src := func(ids []string, key string) map[string]string {
 		return map[string]string{
@@ -232,12 +238,8 @@ func TestBinHeldChainOtherValue(t *testing.T) {
 		t.Fatal("the file's schema is not the reader's")
 	}
 	x := newDifferential(t, b, "game")
-	if text, _ := dataVerdict(t, bv, "links.cbin", file, x.held); text != okVerdict {
-		t.Errorf("binwire, holding lib's items only, says %s, want ok until BIN-HELDCHAIN", text)
-	}
-	want, _ := x.expected(t, diffFile{"links", "zz", file})
-	if !strings.Contains(want.Err, ": Link.to: unknown value zz; ") {
-		t.Errorf("the oracle holding zones says %q, want Link.to: unknown value zz", want.Text())
+	if text, _ := dataVerdict(t, bv, "links.cbin", file, x.held); !strings.Contains(text, ": Link.to: unknown value zz; ") {
+		t.Errorf("binwire, holding lib's items only, says %s, want Link.to: unknown value zz", text)
 	}
 	if n := x.compare(t, []diffFile{{"links", "as built", bv.file}, {"links", "zz", file}}); n != 1 {
 		t.Errorf("%d files accepted, want the good one", n)
