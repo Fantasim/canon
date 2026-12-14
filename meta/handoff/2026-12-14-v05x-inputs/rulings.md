@@ -353,3 +353,12 @@ Every finding goes back to the assembler. Rulings on those that needed one:
 - P4. One flag list for the reference rows in both ADRs: hosted, `-std=c99 -O2` and `-Os`
   `-fno-stack-protector`; freestanding with gcc, `-std=c99 -ffreestanding -fno-stack-protector`; freestanding
   with clang, the same plus `-nostdlibinc`; `-fno-pic` on i386 and powerpc.
+
+## Q. The closing rounds
+
+- Q1. ADR-0029 passed at round 3, ADR-0030 at round 6, ADR-0031 at round 5. The minor findings of each last
+  round were applied by the same assembler and checked by the orchestrator, with no further review round.
+- Q2 (ADR-0030 T4). Every record and variant that has a view has a type block and a stamp object, `local`
+  ones included; this tightens P1's "public".
+- Q3 (ADR-0031 T1, T2). A collection's `Len` and the container's `Len` and `At` stay plain inline; a stale unit
+  that only calls them is a stated limit of the stamp rule.
