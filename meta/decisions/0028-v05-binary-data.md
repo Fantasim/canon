@@ -10097,7 +10097,9 @@ needs a final verdict consistent with the adjudications.
      walk). The sanitizer runs over the hostile set are `TestBinaryVerdicts`'s.
    - **TS**: `internal/gen/ts/testdata/drivers-examples/binary.test.js`, with a stub fetch that counts requests:
      - reading one row by id fetches the head (one request when it is at most 64 KiB, as here) and exactly one
-       chunk: 2 requests in all;
+       chunk: 2 requests in all; amended 2026-12-14 (log 12-14, EX-BINARY): the first read is 64 KiB, so `big`'s rows
+       are made large enough (about 150 bytes, 126 KB in four chunks) that chunk 0 arrives with the head and chunks 1-3
+       do not: a row of chunk 1 or 3 costs exactly one request after the head, and chunk 2 stays unattached;
      - reading a row of the last, partial chunk fetches the head and that chunk only;
      - the same row again fetches nothing and is `===` the first; `find(k) === at(i)`;
      - a row of a chunk not attached throws `E8154` `notAttached`'s text; `attach` given the wrong length throws
