@@ -1,7 +1,6 @@
 package golden
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -47,29 +46,6 @@ func idsPeerTree(t *testing.T) (string, *txtar.Archive) {
 		}
 	}
 	return dir, archive
-}
-
-// copyTree copies every file under from into to, keeping its relative path.
-func copyTree(t *testing.T, from, to string) {
-	t.Helper()
-	err := filepath.WalkDir(from, func(p string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		rel, err := filepath.Rel(from, p)
-		if err != nil {
-			return err
-		}
-		b, err := os.ReadFile(p)
-		if err != nil {
-			return err
-		}
-		writeTestFile(t, filepath.Join(to, rel), b)
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
 }
 
 // idsPeerCaseFiles are the absolute paths of the hand-made messages, in archive order (sorted by the archive's names).
