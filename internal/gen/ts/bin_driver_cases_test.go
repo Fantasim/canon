@@ -3,6 +3,7 @@ package tsgen_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -17,7 +18,7 @@ import (
 var driverDirs = []string{"../../binwire/testdata/fixtures", "../../binwire/testdata/members", "../../binwire/testdata/nonearg", "../../binwire/testdata/verdict"}
 
 // driverExamples are the examples that hold a data-mode ts emit and an emit bin.
-var driverExamples = []string{"features.ts", "features.refdep"}
+var driverExamples = []string{"features.ts", "features.refdep", "features.copies"}
 
 // TestBinDriverFixtures is ADR-0028 §9.6 over binwire's fixture projects (recursive records, in-record dependent values, type functions, coded tables, package functions, wide integers): the driver of each package's module equals binwire.Verdict in TypeScript mode on the file gen/bin writes for each value a data emit can select, on its directed hostile set and on 64 mutants of it.
 func TestBinDriverFixtures(t *testing.T) {
@@ -33,8 +34,8 @@ type namedWorld struct {
 	w    *world
 }
 
-// worldSubjects builds the driver of every data emit of each world that holds a value gen/bin writes a file for, the modules of the worlds written under one directory and compiled once.
-func worldSubjects(t *testing.T, tc tsc.Toolchain, worlds []namedWorld, plant ...driverPlant) []*driverSubject {
+// worldSubjects builds the driver of every data emit of each world that holds a value gen/bin writes a file for, the modules of the worlds written under one directory and compiled once; left names the modules left out, those an emit's copy writes outside the project.
+func worldSubjects(t *testing.T, tc tsc.Toolchain, worlds []namedWorld, plant ...driverPlant) (subs []*driverSubject, left []string) {
 	t.Helper()
 	src := t.TempDir()
 	var plans []driverPlan
@@ -43,6 +44,13 @@ func worldSubjects(t *testing.T, tc tsc.Toolchain, worlds []namedWorld, plant ..
 		more := driverWorldPlans(t, nw.w, nw.name)
 		if len(more) > 0 {
 			outs := nw.w.generate(t)
+			outs = slices.DeleteFunc(outs, func(o output) bool {
+				if filepath.IsLocal(o.Path) {
+					return false
+				}
+				left = append(left, o.Path)
+				return true
+			})
 			for i := range outs {
 				outs[i].Content = plantOf(plant).applyTo(t, outs[i].Content)
 			}
@@ -56,32 +64,55 @@ func worldSubjects(t *testing.T, tc tsc.Toolchain, worlds []namedWorld, plant ..
 	for i := range plans {
 		plans[i].plant = plantOf(plant)
 	}
-	return subjectsOf(t, tc, src, plans, modules...)
+	return subjectsOf(t, tc, src, plans, modules...), left
 }
 
 // TestBinDriverExamples is ADR-0028 §9.6 over the examples whose package has a data-mode ts emit and an emit bin: the driver of the emit's module equals binwire.Verdict in TypeScript mode on the file gen/bin writes, its hostile set and its mutants.
 func TestBinDriverExamples(t *testing.T) {
 	tc := tsc.Find(t)
-	t.Logf("left out: %s", driverExcluded)
-	checkAll(t, worldSubjects(t, tc, exampleWorlds(t)))
+	subs, left := worldSubjects(t, tc, exampleWorlds(t))
+	t.Logf("left out: %v", left)
+	if !slices.Equal(left, driverLeftOut) {
+		t.Errorf("left out %v, want only %v", left, driverLeftOut)
+	}
+	checkAll(t, subs)
 }
 
-// driverExcluded names the example with a data-mode ts emit and an emit bin that is not driven here, and why: features.copies has two roots and imports features.copies.base, whose module sits at another root (CODEGEN.md §2.8), so its modules would need the cross-root paths of two projects; the held set and the import paths of a copy are driven by testdata/ts/foreign_data and coded_foreign (TestBinDriverCases).
-const driverExcluded = "features.copies (two roots, an import at another root: driven through testdata/ts/foreign_data)"
+// driverLeftOut are the modules of driverExamples that are not driven: the second copy of features.copies and of the package it imports, written under the root sovcommon, outside the project, so outside the directory the modules are compiled from (tsc's rootDir); the first copies, under the root features, are driven.
+var driverLeftOut = []string{"../../sovcommon/copies/ts/base.ts", "../../sovcommon/copies/ts/copies.ts"}
 
-// exampleWorlds are the worlds of driverExamples, each built from its one source.
+// exampleWorlds are the worlds of driverExamples, each built from the sources in its directory and the ones below it.
 func exampleWorlds(t *testing.T) []namedWorld {
 	t.Helper()
 	var worlds []namedWorld
 	for _, name := range driverExamples {
-		file := strings.ReplaceAll(name, ".", "/")
-		data, err := os.ReadFile(filepath.Join(examplesDir, file, filepath.Base(file)+canonExt))
-		if err != nil {
-			t.Fatal(err)
+		var files []txtar.File
+		for _, pattern := range []string{"*" + canonExt, "*/*" + canonExt} {
+			paths, err := filepath.Glob(filepath.Join(examplesDir, filepath.FromSlash(strings.ReplaceAll(name, ".", "/")), pattern))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, p := range paths {
+				files = append(files, exampleFile(t, p))
+			}
 		}
-		worlds = append(worlds, namedWorld{name, buildWorld(t, []txtar.File{{Name: file + "/" + filepath.Base(file) + canonExt, Data: data}})})
+		worlds = append(worlds, namedWorld{name, buildWorld(t, files)})
 	}
 	return worlds
+}
+
+// exampleFile is the source at path under the examples, its name project-relative.
+func exampleFile(t *testing.T, path string) txtar.File {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name, err := filepath.Rel(examplesDir, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return txtar.File{Name: filepath.ToSlash(name), Data: data}
 }
 
 // TestBinDriverCases is ADR-0028 §9.6 over every case of testdata/ts and testdata/bindriver with a data-mode emit and an emit bin: the driver of each data emit's module, its copy of the package as ir.CopyOf narrows it and the held set of its copy, equals binwire.Verdict in TypeScript mode on each file gen/bin writes, its hostile set and its mutants.
@@ -101,7 +132,11 @@ func TestBinDriverCases(t *testing.T) {
 			worlds = append(worlds, namedWorld{filepath.Base(f), buildWorld(t, loaded[0].Archive.Files)})
 		}
 	}
-	checkAll(t, worldSubjects(t, tc, worlds))
+	subs, left := worldSubjects(t, tc, worlds)
+	if len(left) > 0 {
+		t.Errorf("left out %v, want none", left)
+	}
+	checkAll(t, subs)
 }
 
 // driverWorldPlans are the plans of every data emit of w that holds a value gen/bin writes a file for, its directory under the case's own.
@@ -111,7 +146,7 @@ func driverWorldPlans(t *testing.T, w *world, name string) []driverPlan {
 	for _, p := range w.pkgs {
 		files := binFiles(t, w, p)
 		for _, e := range p.Emits {
-			if e.Target != ir.TargetTS || e.Mode != ir.ModeData || len(files) == 0 {
+			if e.Target != ir.TargetTS || e.Mode != ir.ModeData || len(files) == 0 || !filepath.IsLocal(e.Dir) {
 				continue
 			}
 			own := *e

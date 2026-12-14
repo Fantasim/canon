@@ -135,7 +135,7 @@ func TestUnexposed(t *testing.T) {
 	}
 }
 
-// ADR-0028 §9.6 Decision 1, R1: the expected side writes a refusal's text as one line, a backslash, a line feed and a carriage return as \\, \n and \r, so a refusal naming a key with them is an `ERR` line a driver prints; one place, Reference.
+// ADR-0028 §9.6 Decision 1: the expected side writes a refusal's text as one line, a backslash, a line feed and a carriage return as \\, \n and \r, so a refusal naming a key with them is an `ERR` line a driver prints; one place, Reference.
 func TestReferenceEscapesTheRefusalText(t *testing.T) {
 	s := sampleNamed(t, "vec.statuses")
 	file := slices.Clone(s.file)

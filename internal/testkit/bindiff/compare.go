@@ -44,7 +44,7 @@ func Reference(p *ir.Package, v *ir.Value, file []byte, mode binwire.Mode, held 
 // errEscaper writes a refusal's text as one line: the backslash first, so the escapes are not escaped again.
 var errEscaper = strings.NewReplacer(backslash, backslash+backslash, lineEnd, backslash+letterLF, carriage, backslash+letterCR)
 
-// escapeErr is a refusal's text as the one line after `ERR ` that a driver prints (R1): the one place the expected side writes it.
+// escapeErr is a refusal's text as the one line after `ERR ` that a driver prints: the one place the expected side writes it.
 func escapeErr(text string) string { return errEscaper.Replace(text) }
 
 // Agree reports two verdicts of the same full text (ADR-0028 §9.6 Decision 2): both accept with the same dump, or both refuse with the same text, its offset included; a refusal of the same variant elsewhere is no agreement.

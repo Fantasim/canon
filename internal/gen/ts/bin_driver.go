@@ -31,7 +31,7 @@ type driver struct {
 	enums  []string
 }
 
-// DriverSource is the test-only driver of the binary readers of data-mode ts emit e of package p, p as e's copy sees it (ir.CopyOf): a program that reads `<value> <path>` lines on stdin, opens each file with open<V> from its bytes, and prints `== <path>`, then `OK` and the verdict dump of ADR-0028 §9.2 (CONFORMANCE.md §9.2) or `ERR <text>`; `walk` as its first argument reads every row and prints nothing, `alloc` prints each file's status and, after the first file's, the heap its reading holds (ADR-0028 §9.5, §9.6 Decision 1).
+// DriverSource is the test-only driver of the binary readers of data-mode ts emit e of package p, p as e's copy sees it (ir.CopyOf): a program that reads `<value> <path>` lines on stdin, opens each file with open<V> from its bytes, and prints `== <path>`, then `OK` and the verdict dump of ADR-0028 §9.2 (CONFORMANCE.md §9.2) or `ERR <text>`; `walk` as its first argument reads every row and prints nothing, `alloc` prints each file's status and `alloc <bytes>`, what reading it allocated in arrays, buffers and typed arrays built by length, and on stderr `heap <bytes>` after the first file, its warm-up, which must be accepted (ADR-0028 §9.5, §9.6 Decision 1).
 func DriverSource(p *ir.Package, e *ir.Emit) ([]ir.File, error) {
 	if err := checkEmit(p, e); err != nil {
 		return nil, err

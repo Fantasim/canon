@@ -263,15 +263,16 @@ const (
 	pairFields = 2
 )
 
-// The drivers' protocol: `<value> <path>` lines in, `== <path>` blocks out, each `OK` and the dump's lines or `ERR <text>` (ADR-0028 §9.6 Decision 1).
+// The drivers' protocol: `<value> <path>` lines in, `== <path>` blocks out, each `OK` and the dump's lines or `ERR <text>` (ADR-0028 §9.6 Decision 1); in the alloc mode each block is its status line and `alloc <bytes>` (§9.5).
 const (
 	reqSep    = " "
 	blockMark = "== "
 	okMark    = "OK"
 	errMark   = "ERR "
+	allocMark = "alloc "
 )
 
-// The text of a refusal as one `ERR` line (R1): a backslash, a line feed and a carriage return written \\, \n and \r.
+// The text of a refusal as one `ERR` line: a backslash, a line feed and a carriage return written \\, \n and \r.
 const (
 	backslash = `\`
 	carriage  = "\r"

@@ -60,6 +60,7 @@ var plantedForms = []planted{
 	{"dependent value", plantedFixtures, driverPlant{old: `o.t("D");`, new: `o.t("E");`}},
 	{"address of find", plantedVectors, driverPlant{old: `(v.keyOf as (r: any) => unknown)(r)) !== r) return i;`, new: `(v.keyOf as (r: any) => unknown)(r)) === r) return i;`}},
 	{"coded address", plantedVectors, driverPlant{old: `(r[v.code[1]]) !== r`, new: `(r[v.code[1]]) === r`}},
+	{"address of length", plantedVectors, driverPlant{old: `if (t.length !== t.all.length)`, new: `if (t.length === t.all.length)`}},
 	{"at is all", plantedVectors, driverPlant{old: `return Math.floor(i / binChunkRows);`, new: `return 0;`, module: true}},
 }
 
@@ -96,5 +97,6 @@ func plantedSubjects(t *testing.T, tc tsc.Toolchain, over string, plant driverPl
 	if err != nil {
 		t.Fatal(err)
 	}
-	return worldSubjects(t, tc, []namedWorld{{filepath.Base(over), buildWorld(t, append([]txtar.File(nil), loaded[0].Archive.Files...))}}, plant)
+	subs, _ := worldSubjects(t, tc, []namedWorld{{filepath.Base(over), buildWorld(t, append([]txtar.File(nil), loaded[0].Archive.Files...))}}, plant)
+	return subs
 }

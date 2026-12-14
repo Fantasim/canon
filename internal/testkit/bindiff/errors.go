@@ -19,6 +19,7 @@ const (
 	whyLine     = "a line before its `==` line"
 	whyStatus   = "no `OK` or `ERR` line"
 	whyAfterErr = "a line after an `ERR` line"
+	whyAlloc    = "no `alloc <bytes>` line"
 	whyEnd      = "a line without its newline"
 	whyCount    = "%d blocks for %d files"
 	whyPath     = "block %d is %q, want %q"

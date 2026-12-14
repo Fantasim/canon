@@ -3,11 +3,8 @@ package tsgen_test
 import (
 	"bytes"
 	"errors"
-	"math"
 	"os/exec"
-	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -15,16 +12,6 @@ import (
 	"github.com/fantasim/canonlang/internal/ir"
 	"github.com/fantasim/canonlang/internal/testkit/bindiff"
 	"github.com/fantasim/canonlang/internal/testkit/tsc"
-)
-
-const (
-	// driverHeapMB is the heap the alloc mode's run is allowed, in megabytes.
-	driverHeapMB = 256
-	// driverPlantedBytes is what a planted reader allocates in a typed array: a Uint32Array of this many elements.
-	driverPlantedBytes = 4_000_000
-	driverMiB          = 1 << 20
-	none8xTail         = 1 << 21
-	driverFixtures     = "../../binwire/testdata/fixtures"
 )
 
 // subjectOf is the driver of package name among s.
@@ -61,62 +48,30 @@ func (s *driverSubject) raw(mode string, reqs []bindiff.Request, flags ...string
 	return out.String(), errs.String(), err
 }
 
-// allocBlock is a file's block of the alloc mode: its status line, the bytes its typed arrays took, and the heap after the warm-up (0 for another file).
-type allocBlock struct {
-	status    string
-	buf, heap int
-}
-
-var allocLine = regexp.MustCompile(`(?m)^(buf|heap) ([0-9]+)$`)
-
-// allocBlocks parses the alloc mode's output: `== path`, the status line, `buf <n>`, and for the warm-up `heap <n>`.
-func allocBlocks(t *testing.T, out string) []allocBlock {
-	t.Helper()
-	var blocks []allocBlock
-	for _, part := range strings.Split(out, "== ")[1:] {
-		lines := strings.Split(part, "\n")
-		b := allocBlock{status: lines[1]}
-		for _, m := range allocLine.FindAllStringSubmatch(part, -1) {
-			n, _ := strconv.Atoi(m[2])
-			if m[1] == "buf" {
-				b.buf = n
-			} else {
-				b.heap = n
-			}
-		}
-		blocks = append(blocks, b)
-	}
-	return blocks
-}
-
 // vecSubject is the driver of the vector package vec, its files those gen/bin writes, built with plant.
 func vecSubject(t *testing.T, tc tsc.Toolchain, plant ...driverPlant) *driverSubject {
 	t.Helper()
 	return subjectOf(t, dirSubjects(t, tc, binVectorsDir, func(p *ir.Package) map[string][]byte { return genFiles(t, p) }, plant...), "vec")
 }
 
-// TestBinDriverModes is ADR-0028 §9.6 Decision 1's two other modes, each run once: `walk` reads every row of a file and prints nothing, and `alloc` opens the first file as a warm-up, prints its heap after its `OK`, then each file's status and the bytes its typed arrays took (R2, R3); a file the reader refuses ends `walk` non-zero with the text on stderr.
+// TestBinDriverModes is ADR-0028 §9.6 Decision 1's two other modes, each run once: `walk` reads every row of a file and prints nothing, and `alloc` opens the first file as a warm-up, gives its heap on stderr, then prints each file's status and the bytes its reading allocated (§9.5); a file the reader refuses ends `walk` non-zero with the text on stderr.
 func TestBinDriverModes(t *testing.T) {
 	vec := vecSubject(t, tsc.Find(t))
 	good := []driverFile{{"statuses.good", valueNamed(t, vec, "statuses"), vec.files["statuses"]}, {"cells.good", valueNamed(t, vec, "cells"), vec.files["cells"]}}
-	reqs, want := vec.write(t, good)
+	reqs, _ := vec.write(t, good)
 	if out, errs, err := vec.raw(driverWalk, reqs); err != nil || out != "" {
 		t.Fatalf("walk: %v, printed %q, stderr %q", err, out, errs)
 	}
-	out, _, err := vec.raw(driverAlloc, reqs, "--max-old-space-size="+strconv.Itoa(driverHeapMB))
-	if err != nil {
-		t.Fatal(err)
-	}
-	blocks := allocBlocks(t, out)
-	if len(blocks) != len(reqs) || blocks[0].status != "OK" || blocks[0].heap == 0 || blocks[1].status != "OK" || blocks[1].heap != 0 || !want[0].OK {
-		t.Fatalf("alloc printed %q, want an OK and a heap line, then an OK, for %d files", out, len(reqs))
+	blocks, heap := vec.alloc(t, good)
+	if heap == 0 || slices.ContainsFunc(blocks, func(b bindiff.Alloc) bool { return !b.OK || b.Bytes == 0 }) {
+		t.Fatalf("alloc: %+v and a heap of %d, want two files accepted, the bytes each took and the warm-up's heap", blocks, heap)
 	}
 	hostile, err := bindiff.Hostile(good[0].bytes, vec.p, good[0].v, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	refused := []driverFile{{"refused", good[0].v, hostile[0].File}}
-	reqs, want = vec.write(t, refused)
+	reqs, want := vec.write(t, refused)
 	_, stderr, err := vec.raw(driverWalk, reqs)
 	var exit *exec.ExitError
 	if !errors.As(err, &exit) || !strings.Contains(stderr, strings.Split(want[0].Err, ": ")[0]) {
@@ -156,61 +111,47 @@ func TestBinDriverWrongTypes(t *testing.T) {
 	}
 }
 
-// slotsFile is the file of fix.slots whose one row is claimed as 2^28-1 optional elements and has 2 MiB of zeros after: none8x of binwire's TestAllocBound (ADR-0028 §9.5).
-func slotsFile(t *testing.T, s *driverSubject) []byte {
-	t.Helper()
-	row := append([]byte{0, 0xff, 0xff, 0xff, 0x07}, make([]byte, none8xTail)...)
-	return binValueFile(valueNamed(t, s, "slots").Schema, row)
+// TestBinDriverOwnFaults is CODEGEN.md §8.3: a refusal is a plain Error, so an error of another class, a RangeError while the driver formats an accepted file or a TypeError in the reader, is a fault and not a verdict: the process ends non-zero, with the fault on stderr.
+func TestBinDriverOwnFaults(t *testing.T) {
+	vec := vecSubject(t, tsc.Find(t))
+	reqs, _ := vec.write(t, []driverFile{vec.good(t, "opts")})
+	for _, c := range []struct {
+		fault string
+		driverPlant
+	}{
+		{"RangeError: Invalid string length", driverPlant{old: `export const hex = (b) => `, new: `export const hex = (b) => "a".repeat(2 ** 30) + `}},
+		{"TypeError: Cannot read properties of null", driverPlant{`export function openOpts(bytes) {`, `export function openOpts(bytes) { null.length;`, true}},
+	} {
+		t.Run(c.fault, func(t *testing.T) {
+			got, err := vec.replanted(t, c.driverPlant).drive(reqs)
+			if !errors.Is(err, bindiff.ErrDriver) || !strings.Contains(err.Error(), c.fault) {
+				t.Errorf("driven: %+v, %v, want a driver that fails with the fault", got, err)
+			}
+		})
+	}
 }
 
-var allocPerByte = regexp.MustCompile(`slotsAllocPerByte = ([0-9]+);`)
-
-// TestBinDriverAllocBound is ADR-0028 §9.5 (R2, R3): the alloc mode reads a file without formatting it, so a correct reader on none8x, 2,097,232 bytes the format claims 2^28 elements of, runs under --max-old-space-size = the warm-up's heap + n × S, and its typed arrays took at most n × S.
-func TestBinDriverAllocBound(t *testing.T) {
-	tc := tsc.Find(t)
-	fix := subjectOf(t, dirSubjects(t, tc, driverFixtures, func(p *ir.Package) map[string][]byte { return genFiles(t, p) }), "fix")
-	slots := valueNamed(t, fix, "slots")
-	module, err := tsgen.Generate(fix.p, fix.e)
+// TestBinDriverEscapes is ADR-0028 §9.6 Decision 1: a refusal's text is one `ERR` line, a backslash, a line feed and a carriage return in it written \\, \n and \r, as bindiff writes the reference's, on a file whose refusal names a key holding the three; a driver that leaves any one as it is disagrees or breaks the protocol.
+func TestBinDriverEscapes(t *testing.T) {
+	vec := vecSubject(t, tsc.Find(t))
+	good := vec.good(t, "statuses")
+	file := slices.Clone(good.bytes)
+	copy(file[bytes.LastIndex(file, []byte("closed")):], "c\n\\\rd")
+	files := []driverFile{{"escaped key", good.v, bindiff.Reseal(file)}}
+	reqs, want := vec.write(t, files)
+	if !strings.Contains(want[0].Err, `c\n\\\rd`) {
+		t.Fatalf("the refusal %q does not name the key", want[0].Err)
+	}
+	got, err := vec.drive(reqs)
 	if err != nil {
 		t.Fatal(err)
 	}
-	perByte, _ := strconv.Atoi(string(allocPerByte.FindSubmatch(module[0].Content)[1]))
-	hostile := slotsFile(t, fix)
-	reqs, _ := fix.write(t, []driverFile{{"slots.good", slots, fix.files["slots"]}, {"none8x", slots, hostile}})
-	out, errs, err := fix.raw(driverAlloc, reqs[:1])
-	if err != nil {
-		t.Fatalf("baseline: %v %s", err, errs)
-	}
-	base := allocBlocks(t, out)[0].heap
-	bound := base + len(hostile)*perByte
-	flag := "--max-old-space-size=" + strconv.Itoa(int(math.Ceil(float64(bound)/driverMiB)))
-	out, errs, err = fix.raw(driverAlloc, reqs, flag)
-	if err != nil {
-		t.Fatalf("under %s: %v %s", flag, err, errs)
-	}
-	blocks := allocBlocks(t, out)
-	if len(blocks) != len(reqs) || blocks[1].buf > len(hostile)*perByte {
-		t.Errorf("none8x under %s: %+v, want %d blocks and its typed arrays at most n × S = %d", flag, blocks, len(reqs), len(hostile)*perByte)
-	}
-}
-
-// TestBinDriverAllocCountsTypedArrays is R2: a reader that allocates a Uint32Array of 4,000,000 elements, planted at the open of fix.slots, shows its 16,000,000 bytes in the file's buf line.
-func TestBinDriverAllocCountsTypedArrays(t *testing.T) {
-	tc := tsc.Find(t)
-	open := `export function openSlots(bytes: ArrayBuffer | Uint8Array): Slots {`
-	plant := driverPlant{old: open, new: open + "\n  void new Uint32Array(" + strconv.Itoa(driverPlantedBytes) + ");", module: true}
-	var buf [2]int
-	for i, p := range [][]driverPlant{nil, {plant}} {
-		fix := subjectOf(t, dirSubjects(t, tc, driverFixtures, func(q *ir.Package) map[string][]byte { return genFiles(t, q) }, p...), "fix")
-		reqs, _ := fix.write(t, []driverFile{{"slots.good", valueNamed(t, fix, "slots"), fix.files["slots"]}})
-		out, errs, err := fix.raw(driverAlloc, reqs)
-		if err != nil {
-			t.Fatalf("%v %s", err, errs)
+	vec.report(t, files, disagreements(t, got, want))
+	for _, step := range []string{`.split("\\").join("\\\\")`, `.split("\n").join("\\n")`, `.split("\r").join("\\r")`} {
+		got, err := vec.replanted(t, driverPlant{old: step}).drive(reqs)
+		if err == nil && len(disagreements(t, got, want)) == 0 {
+			t.Errorf("a driver without %s agrees", step)
 		}
-		buf[i] = allocBlocks(t, out)[0].buf
-	}
-	if buf[1]-buf[0] < 4*driverPlantedBytes {
-		t.Errorf("buf is %d, and %d with the planted array: it counts less than the 16,000,000 bytes the array took", buf[0], buf[1])
 	}
 }
 
