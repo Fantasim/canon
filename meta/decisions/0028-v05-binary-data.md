@@ -9200,7 +9200,8 @@ json`'s bytes) is progen `TestBinData`'s (§9.10), over generated values.
 
 - BINARY.md §11's ten vectors are normative (§3).
 - **Where they live: `internal/binwire/testdata/vectors/`**, the Canon project of §11's source (packages `vec`, `flow`,
-  `coded`), whose ten `.cbin` goldens §3's `TestVectors` writes with `-update` and checks against §11's SHA-256.
+  `coded`), whose ten `.cbin` goldens §3's `TestVectors` writes with `-update` and checks against §11's SHA-256; two
+  values beside them, `vec.probe` and `coded.awards`, reach the ties §9.6 drives (GOLDEN-BINVERDICT, log 12-15 03:20).
   §8's research asked for `examples/features/binary/vectors`; that place cannot hold them: a package's name is its
   directory's path from the project (SPEC §2, `E2006`), so there they would be `features.binary.vectors.vec` and their
   `$schema` bytes, CRCs and SHA-256 would differ from §11's (Considered and ruled out: the examples tree, by
