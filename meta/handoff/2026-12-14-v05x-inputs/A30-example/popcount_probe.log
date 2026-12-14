@@ -1,0 +1,8 @@
+gcc -O2 : builtin 8 instr (calls 1), portable 25 instr
+builtin 2.77 ns/op, portable 2.06 ns/op (incl. xorshift) acc=30064742086
+gcc -O2 -mpopcnt: builtin 5 instr (calls 0), portable 4 instr
+builtin 2.16 ns/op, portable 1.99 ns/op (incl. xorshift) acc=30064742086
+clang -O2 : builtin 25 instr (calls 0), portable 24 instr
+builtin 1.91 ns/op, portable 1.90 ns/op (incl. xorshift) acc=30064742086
+clang -O2 -mpopcnt: builtin 4 instr (calls 0), portable 2 instr
+builtin 1.64 ns/op, portable 1.66 ns/op (incl. xorshift) acc=30064742086

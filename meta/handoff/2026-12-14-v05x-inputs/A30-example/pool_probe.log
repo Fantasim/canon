@@ -1,0 +1,4 @@
+pool compile probe (A30, 2026-12-14, nice -n 19, load shared): an unsigned char brace pool of 3 MiB (18.8 MB of source)
+ gcc 15.2 -O2: 0.44 s wall, 0.40 s user, 72,392 KB peak; -O3 -g: 0.67 s, 71,992 KB
+ clang 21.1.8 -O2: 2.76 s wall, 2.61 s user, 393,024 KB peak; -O3 -g: 2.65 s, 393,444 KB
+ 1 MiB: gcc -O2 0.14 s, 37,788 KB; clang -O2 0.88 s, 190,540 KB

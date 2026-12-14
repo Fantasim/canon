@@ -1,0 +1,6 @@
+(o1) consumer against zoo's new header and shop's old header, linked with zoo's rebuilt object and shop's old object: 1 undefined references
+undefined reference to `zoo_d_MonsterId_La89ed86f4427a725'
+(o1) control: the old consumer with both old objects links
+(o1) favonly.c (calls only shop_Favourite) against zoo's new header and shop's old header, linked with zoo's rebuilt object and shop's old object: 1 undefined references
+undefined reference to `zoo_d_MonsterId_La89ed86f4427a725'
+(o1) control: favonly.c with both old objects links and prints bear

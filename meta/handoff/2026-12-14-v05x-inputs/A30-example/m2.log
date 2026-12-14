@@ -1,0 +1,6 @@
+(a) the new header with the new object links (control)
+(a) use_shop.c compiled against the old header, linked with the rebuilt .gen.c: 35 undefined references
+(a) enumonly.c (names only shop_Rarity) against the old header, linked with the rebuilt .gen.c: 1 undefined references (expected: 1 in (a), Rarity reordered; 0 in (b), Rarity unchanged)
+(b) the new header with the new object links (control)
+(b) use_shop.c compiled against the old header, linked with the rebuilt .gen.c: 45 undefined references
+(b) enumonly.c (names only shop_Rarity) against the old header, linked with the rebuilt .gen.c: 0 undefined references (expected: 1 in (a), Rarity reordered; 0 in (b), Rarity unchanged)

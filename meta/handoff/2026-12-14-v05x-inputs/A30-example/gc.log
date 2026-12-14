@@ -1,0 +1,5 @@
+type and value stamp objects defined in the two data objects: 37
+use_shop linked with --gc-sections keeps these stamp objects: [shop_d_Bulk_Lb6cf3d7f8eaa166a shop_d_Chain_L3c4d5e6f708192a3 shop_d_ElementCodes_L4e6f1a2b3c4d5e6f shop_d_ElementSlots_L4e6f1a2b3c4d5e6f shop_d_Forests_L4d5e6f708192a3b4 shop_d_ItemIdCodes_L75e12a753b204407 shop_d_ItemIdSlots_L75e12a753b204407 shop_d_Items_L03513a92ba55efb0 shop_d_Pairs_L5e6f708192a3b4c5 shop_d_PriceOf_Ld2ec4946f493e259 shop_d_Shapes_L1a2b3c4d5e6f7081 shop_d_Shelves_L2b3c4d5e6f708192 shop_d_Shop_Lbbe6d5d06c7273e4 shop_d_Tree_L5d1e7c0a9b3f2486 shop_d_Wildlife_L28ffb446eecc2a22 zoo_d_MonsterId_La89ed86f4427a725 zoo_d_Monster_Lb1c2d3e4f5061728 ]
+enumonly linked with --gc-sections keeps these stamp objects: []
+favonly linked with --gc-sections keeps these stamp objects: [zoo_d_MonsterId_La89ed86f4427a725 ]
+enumonly without --gc-sections keeps 37 stamp objects

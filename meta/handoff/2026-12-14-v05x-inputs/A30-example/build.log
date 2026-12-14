@@ -1,0 +1,143 @@
+runtime copies identical
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -c zoo/zoo.gen.c -o bin/zoo.gen.gcc.c99.o                       OK
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -c shop/shop.gen.c -o bin/shop.gen.gcc.c99.o                    OK
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -c big/big.gen.c -o bin/big.gen.gcc.c99.o                       OK
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -c use_shop.c -o bin/use_shop.gcc.c99.o                         OK
+gcc -std=c11 -Wall -Wextra -Werror -pedantic -O2 -c zoo/zoo.gen.c -o bin/zoo.gen.gcc.c11.o                       OK
+gcc -std=c11 -Wall -Wextra -Werror -pedantic -O2 -c shop/shop.gen.c -o bin/shop.gen.gcc.c11.o                    OK
+gcc -std=c11 -Wall -Wextra -Werror -pedantic -O2 -c big/big.gen.c -o bin/big.gen.gcc.c11.o                       OK
+gcc -std=c11 -Wall -Wextra -Werror -pedantic -O2 -c use_shop.c -o bin/use_shop.gcc.c11.o                         OK
+gcc -std=c17 -Wall -Wextra -Werror -pedantic -O2 -c zoo/zoo.gen.c -o bin/zoo.gen.gcc.c17.o                       OK
+gcc -std=c17 -Wall -Wextra -Werror -pedantic -O2 -c shop/shop.gen.c -o bin/shop.gen.gcc.c17.o                    OK
+gcc -std=c17 -Wall -Wextra -Werror -pedantic -O2 -c big/big.gen.c -o bin/big.gen.gcc.c17.o                       OK
+gcc -std=c17 -Wall -Wextra -Werror -pedantic -O2 -c use_shop.c -o bin/use_shop.gcc.c17.o                         OK
+gcc -std=c2x -Wall -Wextra -Werror -pedantic -O2 -c zoo/zoo.gen.c -o bin/zoo.gen.gcc.c2x.o                       OK
+gcc -std=c2x -Wall -Wextra -Werror -pedantic -O2 -c shop/shop.gen.c -o bin/shop.gen.gcc.c2x.o                    OK
+gcc -std=c2x -Wall -Wextra -Werror -pedantic -O2 -c big/big.gen.c -o bin/big.gen.gcc.c2x.o                       OK
+gcc -std=c2x -Wall -Wextra -Werror -pedantic -O2 -c use_shop.c -o bin/use_shop.gcc.c2x.o                         OK
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wundef -Wsign-conversion -Wdouble-promotion -Wvla -O2 -c shop/shop.gen.c -o /dev/null OK
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wundef -Wsign-conversion -Wdouble-promotion -Wvla -O2 -c zoo/zoo.gen.c -o /dev/null OK
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wundef -Wsign-conversion -Wdouble-promotion -Wvla -O2 -c big/big.gen.c -o /dev/null OK
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -DCANON_C_PORTABLE_BITS -O0 zoo/zoo.gen.c shop/shop.gen.c use_shop.c -o bin/use_shop.gcc.portable OK
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -ffreestanding -O2 -c shop/shop.gen.c -o bin/shop.gcc.free.O2.o     OK
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -ffreestanding -Os -c shop/shop.gen.c -o bin/shop.gcc.free.Os.o     OK
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -ffreestanding -O2 -c zoo/zoo.gen.c -o bin/zoo.gen.gcc.free.O2.o    OK
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -ffreestanding -Os -c zoo/zoo.gen.c -o bin/zoo.gen.gcc.free.Os.o    OK
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -ffreestanding -O2 -c big/big.gen.c -o bin/big.gen.gcc.free.O2.o    OK
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -ffreestanding -Os -c big/big.gen.c -o bin/big.gen.gcc.free.Os.o    OK
+gcc -std=c99 bin/zoo.gen.gcc.c99.o bin/shop.gen.gcc.c99.o bin/use_shop.gcc.c99.o -o bin/use_shop.gcc             OK
+gcc -std=c99 -fsanitize=address,undefined -fno-sanitize-recover=all -O1 zoo/zoo.gen.c shop/shop.gen.c use_shop.c -o bin/use_shop.gcc.san OK
+must fail: gcc -std=c99 -Wall -Wextra -Werror -pedantic -c wrongpos.c -o /dev/null                               refused OK (1 error lines)
+clang -std=c99 -Wall -Wextra -Werror -pedantic -O2 -c zoo/zoo.gen.c -o bin/zoo.gen.clang.c99.o                   OK
+clang -std=c99 -Wall -Wextra -Werror -pedantic -O2 -c shop/shop.gen.c -o bin/shop.gen.clang.c99.o                OK
+clang -std=c99 -Wall -Wextra -Werror -pedantic -O2 -c big/big.gen.c -o bin/big.gen.clang.c99.o                   OK
+clang -std=c99 -Wall -Wextra -Werror -pedantic -O2 -c use_shop.c -o bin/use_shop.clang.c99.o                     OK
+clang -std=c11 -Wall -Wextra -Werror -pedantic -O2 -c zoo/zoo.gen.c -o bin/zoo.gen.clang.c11.o                   OK
+clang -std=c11 -Wall -Wextra -Werror -pedantic -O2 -c shop/shop.gen.c -o bin/shop.gen.clang.c11.o                OK
+clang -std=c11 -Wall -Wextra -Werror -pedantic -O2 -c big/big.gen.c -o bin/big.gen.clang.c11.o                   OK
+clang -std=c11 -Wall -Wextra -Werror -pedantic -O2 -c use_shop.c -o bin/use_shop.clang.c11.o                     OK
+clang -std=c17 -Wall -Wextra -Werror -pedantic -O2 -c zoo/zoo.gen.c -o bin/zoo.gen.clang.c17.o                   OK
+clang -std=c17 -Wall -Wextra -Werror -pedantic -O2 -c shop/shop.gen.c -o bin/shop.gen.clang.c17.o                OK
+clang -std=c17 -Wall -Wextra -Werror -pedantic -O2 -c big/big.gen.c -o bin/big.gen.clang.c17.o                   OK
+clang -std=c17 -Wall -Wextra -Werror -pedantic -O2 -c use_shop.c -o bin/use_shop.clang.c17.o                     OK
+clang -std=c2x -Wall -Wextra -Werror -pedantic -O2 -c zoo/zoo.gen.c -o bin/zoo.gen.clang.c2x.o                   OK
+clang -std=c2x -Wall -Wextra -Werror -pedantic -O2 -c shop/shop.gen.c -o bin/shop.gen.clang.c2x.o                OK
+clang -std=c2x -Wall -Wextra -Werror -pedantic -O2 -c big/big.gen.c -o bin/big.gen.clang.c2x.o                   OK
+clang -std=c2x -Wall -Wextra -Werror -pedantic -O2 -c use_shop.c -o bin/use_shop.clang.c2x.o                     OK
+clang -std=c99 -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wundef -Wsign-conversion -Wdouble-promotion -Wvla -O2 -c shop/shop.gen.c -o /dev/null OK
+clang -std=c99 -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wundef -Wsign-conversion -Wdouble-promotion -Wvla -O2 -c zoo/zoo.gen.c -o /dev/null OK
+clang -std=c99 -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wundef -Wsign-conversion -Wdouble-promotion -Wvla -O2 -c big/big.gen.c -o /dev/null OK
+clang -std=c99 -Wall -Wextra -Werror -pedantic -DCANON_C_PORTABLE_BITS -O0 zoo/zoo.gen.c shop/shop.gen.c use_shop.c -o bin/use_shop.clang.portable OK
+clang -std=c99 -Wall -Wextra -Werror -pedantic -ffreestanding -O2 -c shop/shop.gen.c -o bin/shop.clang.free.O2.o OK
+clang -std=c99 -Wall -Wextra -Werror -pedantic -ffreestanding -Os -c shop/shop.gen.c -o bin/shop.clang.free.Os.o OK
+clang -std=c99 -Wall -Wextra -Werror -pedantic -ffreestanding -O2 -c zoo/zoo.gen.c -o bin/zoo.gen.clang.free.O2.o OK
+clang -std=c99 -Wall -Wextra -Werror -pedantic -ffreestanding -Os -c zoo/zoo.gen.c -o bin/zoo.gen.clang.free.Os.o OK
+clang -std=c99 -Wall -Wextra -Werror -pedantic -ffreestanding -O2 -c big/big.gen.c -o bin/big.gen.clang.free.O2.o OK
+clang -std=c99 -Wall -Wextra -Werror -pedantic -ffreestanding -Os -c big/big.gen.c -o bin/big.gen.clang.free.Os.o OK
+clang -std=c99 bin/zoo.gen.clang.c99.o bin/shop.gen.clang.c99.o bin/use_shop.clang.c99.o -o bin/use_shop.clang   OK
+clang -std=c99 -fsanitize=address,undefined -fno-sanitize-recover=all -O1 zoo/zoo.gen.c shop/shop.gen.c use_shop.c -o bin/use_shop.clang.san OK
+must fail: clang -std=c99 -Wall -Wextra -Werror -pedantic -c wrongpos.c -o /dev/null                             refused OK (2 error lines)
+clang --target=thumbv7em-none-eabi -mcpu=cortex-m4 -std=c99 -Wall -Wextra -Werror -pedantic -ffreestanding -Os -c shop/shop.gen.c -o bin/shop.m4.o OK
+clang --target=powerpc-linux-gnu -std=c99 -Wall -Wextra -Werror -pedantic -ffreestanding -DCANON_C_PORTABLE_BITS -O2 -c shop/shop.gen.c -o bin/shop.ppc.o OK
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow -O2 -c use_shop.cpp -o bin/usecpp.g++.c++17.o OK
+g++ -std=c++20 -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow -O2 -c use_shop.cpp -o bin/usecpp.g++.c++20.o OK
+g++ -std=c++17 -O2 bin/usecpp.g++.c++17.o bin/zoo.gen.gcc.c99.o bin/shop.gen.gcc.c99.o -o bin/use_shop_cpp.g++   OK
+must fail: g++ -std=c++17 -DWRONGPOS -c use_shop.cpp -o /dev/null                                                refused OK (1 error lines)
+must fail: g++ -std=c++17 -DMIX -c use_shop.cpp -o /dev/null                                                     refused OK (2 error lines)
+clang++ -std=c++17 -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow -O2 -c use_shop.cpp -o bin/usecpp.clang++.c++17.o OK
+clang++ -std=c++20 -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow -O2 -c use_shop.cpp -o bin/usecpp.clang++.c++20.o OK
+clang++ -std=c++17 -O2 bin/usecpp.clang++.c++17.o bin/zoo.gen.gcc.c99.o bin/shop.gen.gcc.c99.o -o bin/use_shop_cpp.clang++ OK
+must fail: clang++ -std=c++17 -DWRONGPOS -c use_shop.cpp -o /dev/null                                            refused OK (2 error lines)
+must fail: clang++ -std=c++17 -DMIX -c use_shop.cpp -o /dev/null                                                 refused OK (3 error lines)
+gcc, clang, sanitized and portable-bits outputs equal
+output equals use_shop.expected
+C++: sword gold=250 flags=2 target=1 bulk(4)=160
+C++: sword gold=250 flags=2 target=1 bulk(4)=160
+undefined symbols (nm -u), freestanding shop.gen.c: shop.gcc.free.O2.o=[] shop.gcc.free.Os.o=[] shop.clang.free.O2.o=[] shop.clang.free.Os.o=[] shop.m4.o=[] big.gen.clang.free.O2.o=[] big.gen.clang.free.Os.o=[] big.gen.gcc.free.O2.o=[] big.gen.gcc.free.Os.o=[] zoo.gen.clang.free.O2.o=[] zoo.gen.clang.free.Os.o=[] zoo.gen.gcc.free.O2.o=[] zoo.gen.gcc.free.Os.o=[] 
+undefined symbols (nm -u), hosted -O2: shop.gen.gcc.c99.o=[abort ] shop.gen.clang.c99.o=[abort ] zoo.gen.gcc.c99.o=[abort ] 
+undefined symbols (nm -u), hosted -O2 -fno-stack-protector (the reference flags): gcc/shop.gen.c=[abort ] gcc/zoo.gen.c=[abort ] gcc/big.gen.c=[abort ] clang/shop.gen.c=[abort ] clang/zoo.gen.c=[abort ] clang/big.gen.c=[abort ] 
+size -A of the data objects (x86-64 gcc -O2 c99, Cortex-M4 -Os):
+.text                6298      0
+.data                   0      0
+.bss                    0      0
+.text.unlikely         80      0
+.rodata               605      0
+.rodata.cst8            8      0
+.text             3450      0
+.rodata            553      0
+.rodata.str1.1       6      0
+relocation sections against data (shop, gcc -fPIC): 0
+exit=0
+
+stale-header link test (stale/): a header whose items stamp is changed, linked with the real objects: 33 undefined references, link refused
+
+M2 proofs (m2.sh):
+(a) the new header with the new object links (control)
+(a) use_shop.c compiled against the old header, linked with the rebuilt .gen.c: 35 undefined references
+(a) enumonly.c (names only shop_Rarity) against the old header, linked with the rebuilt .gen.c: 1 undefined references (expected: 1 in (a), Rarity reordered; 0 in (b), Rarity unchanged)
+(b) the new header with the new object links (control)
+(b) use_shop.c compiled against the old header, linked with the rebuilt .gen.c: 45 undefined references
+(b) enumonly.c (names only shop_Rarity) against the old header, linked with the rebuilt .gen.c: 0 undefined references (expected: 1 in (a), Rarity reordered; 0 in (b), Rarity unchanged)
+
+O1 and S2 proofs (o1.sh):
+(o1) consumer against zoo's new header and shop's old header, linked with zoo's rebuilt object and shop's old object: 1 undefined references
+undefined reference to `zoo_d_MonsterId_La89ed86f4427a725'
+(o1) control: the old consumer with both old objects links
+(o1) favonly.c (calls only shop_Favourite) against zoo's new header and shop's old header, linked with zoo's rebuilt object and shop's old object: 1 undefined references
+undefined reference to `zoo_d_MonsterId_La89ed86f4427a725'
+(o1) control: favonly.c with both old objects links and prints bear
+
+S1 --gc-sections (gc.sh):
+type and value stamp objects defined in the two data objects: 37
+use_shop linked with --gc-sections keeps these stamp objects: [shop_d_Bulk_Lb6cf3d7f8eaa166a shop_d_Chain_L3c4d5e6f708192a3 shop_d_ElementCodes_L4e6f1a2b3c4d5e6f shop_d_ElementSlots_L4e6f1a2b3c4d5e6f shop_d_Forests_L4d5e6f708192a3b4 shop_d_ItemIdCodes_L75e12a753b204407 shop_d_ItemIdSlots_L75e12a753b204407 shop_d_Items_L03513a92ba55efb0 shop_d_Pairs_L5e6f708192a3b4c5 shop_d_PriceOf_Ld2ec4946f493e259 shop_d_Shapes_L1a2b3c4d5e6f7081 shop_d_Shelves_L2b3c4d5e6f708192 shop_d_Shop_Lbbe6d5d06c7273e4 shop_d_Tree_L5d1e7c0a9b3f2486 shop_d_Wildlife_L28ffb446eecc2a22 zoo_d_MonsterId_La89ed86f4427a725 zoo_d_Monster_Lb1c2d3e4f5061728 ]
+enumonly linked with --gc-sections keeps these stamp objects: []
+favonly linked with --gc-sections keeps these stamp objects: [zoo_d_MonsterId_La89ed86f4427a725 ]
+enumonly without --gc-sections keeps 37 stamp objects
+
+CS-34 reference rows (refrows.sh):
+freestanding clang x86-64 -O2: nm -u=[]
+freestanding clang x86-64 -Os: nm -u=[]
+freestanding gcc x86-64 -O2: nm -u=[]
+freestanding gcc x86-64 -Os: nm -u=[]
+freestanding clang i386 -fno-pic -O2: nm -u=[]
+freestanding clang i386 -fno-pic -Os: nm -u=[]
+freestanding clang powerpc -fno-pic -O2: nm -u=[]
+freestanding clang powerpc -fno-pic -Os: nm -u=[]
+freestanding clang cortex-m4 -O2: nm -u=[]
+freestanding clang cortex-m4 -Os: nm -u=[]
+hosted gcc x86-64 -O2: nm -u=[abort ]
+hosted gcc x86-64 -Os: nm -u=[abort ]
+hosted clang x86-64 -O2: nm -u=[abort ]
+hosted clang x86-64 -Os: nm -u=[abort ]
+gcc -O2 : builtin 8 instr (calls 1), portable 25 instr
+builtin 2.77 ns/op, portable 2.06 ns/op (incl. xorshift) acc=30064742086
+gcc -O2 -mpopcnt: builtin 5 instr (calls 0), portable 4 instr
+builtin 2.16 ns/op, portable 1.99 ns/op (incl. xorshift) acc=30064742086
+clang -O2 : builtin 25 instr (calls 0), portable 24 instr
+builtin 1.91 ns/op, portable 1.90 ns/op (incl. xorshift) acc=30064742086
+clang -O2 -mpopcnt: builtin 4 instr (calls 0), portable 2 instr
+builtin 1.64 ns/op, portable 1.66 ns/op (incl. xorshift) acc=30064742086
+pool compile probe (A30, 2026-12-14, nice -n 19, load shared): an unsigned char brace pool of 3 MiB (18.8 MB of source)
+ gcc 15.2 -O2: 0.44 s wall, 0.40 s user, 72,392 KB peak; -O3 -g: 0.67 s, 71,992 KB
+ clang 21.1.8 -O2: 2.76 s wall, 2.61 s user, 393,024 KB peak; -O3 -g: 2.65 s, 393,444 KB
+ 1 MiB: gcc -O2 0.14 s, 37,788 KB; clang -O2 0.88 s, 190,540 KB

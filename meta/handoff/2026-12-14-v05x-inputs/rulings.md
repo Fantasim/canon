@@ -246,3 +246,110 @@ Every finding goes back to the assembler. Rulings on those that needed one:
   map `at_` is an offset from `p_`, and in a cursor an offset from the container's bytes.
 - J14. D-POINTREL (ADR-0029) says a new target's outputs and runtime are frozen from the release that ships
   them: 0.5.3 leaves every C output of 0.5.2 byte-identical.
+
+## K. ADR-0030, review round 2 (FAIL: 1 CRITICAL, 9 MAJOR; the reviewer's N1-N17)
+
+- K1 (N1). J1 covers every recursive type, not records only: variants and their cases, through every weak link
+  C++ `baked` accepts (list, map, dependent map, keyed list, table field, optional). `canon_rec` serves them.
+- K2 (N2). A home position always has its own segment; when it is a nested record of a parent's row, its first
+  rows stand one to one with the parent's rows (absent where the optional is none).
+- K3 (N3). The cut is a rule of the type, not of the value: every field on a cycle of the type graph is a cut
+  in every value and a `canon_rec` member of the view. One view per type stays possible under mutual recursion.
+- K4 (N4). CL-14 names CL-17's search form as its one exception (G3 keeps it when it saves at least 10%).
+- K5 (N5). An accessor of a value that returns data and takes no container (a scalar `String` value, a `ref T`
+  value with a string key, a precomputed `String` result, a constant-form `String` lookup cell) is defined in
+  `.gen.c`, in both header modes: nothing inline may read the pool at a literal offset without a stamped
+  symbol. A Canon `const` stays a macro: a compile-time constant of the header, as in any C library.
+- K6 (N6). CS-05 states what P2's 25.1% measured (layout changes of numeric columns) and that the inline header
+  also changes with every row count; `header: stable` is the answer for a consumer who minds. Inline stays the
+  default: it is the fastest form and a stale header fails at link.
+- K7 (N8). Getters are rendered from the same step table `TestFormsConstantTime` walks, and GEN-C-BAKED also
+  checks the compiled out-of-line getters on the reference toolchain: no backward branch, no call but the trap.
+- K8 (N9). The builtin population count is used under `__POPCNT__`, or `__aarch64__` with `__ARM_NEON`.
+- K9 (N17). C does not refuse `-ffast-math`: baked reads do no floating-point arithmetic (floats are stored
+  bits), and a C program built that way must still be able to read its config. Stated with its reason.
+
+## L. ADR-0031, review round 2 (FAIL: 1 CRITICAL, 4 MAJOR; the reviewer's N1-N15)
+
+- L1 (N1). `Open` checks a define-table key only where BINARY.md §6.3 holds the table: a field's own ref, a
+  list field's elements, a dependent arm's (`internal/binwire/decode_ref.go:13, 56-59`). Elsewhere a define ref
+  is a key only and an unknown key is accepted, as the reference does. The view's `<f>Value` exists in those
+  three places only. BINARY.md §6.3's sentence is amended to name C.
+- L2 (N2). I3's count was short: DIAG-CONLY is also granted `internal/gen/go/binrt_run_test.go`'s
+  `runtimeVariants` line and `internal/testkit/bindiff/compare_test.go`'s `TestUnexposed` line, and its
+  acceptance names the TypeScript helper's set.
+- L3 (N3). The undefined-symbol set is `abort` alone on hosted rows and empty on freestanding rows, in both ADRs.
+- L4 (N4). The fixed 512-level array is carried by every accessor that steps over, or measures, a value of a
+  recursive type: `Read`, `ReadRec`, `ReadAt`, `ReadValueAt`, `Next` and `ScratchSize`, listed alike in both
+  ADRs, with ADR-0030 CL-02's definition of a recursive type (as K1 and K3 extend it).
+- L5 (N5). An enum-keyed collection over more than 512 members detects repeats as integer keys do (4 bytes per
+  key), so the scratch bound keeps no term that the file does not pay for; the recursion term is stated as 512
+  times the level size.
+- L6 (N9). A `canon_str` of length 0 has a valid, non-null `ptr` in both modes (the pool in `baked`, the
+  container's bytes in `data`); absent strings are that value.
+
+## M. ADR-0030, review round 3 (FAIL: 4 MAJOR; the reviewer's N18-N24)
+
+- M1 (N18). One rule for every occurrence of a recursive class, which replaces K2's one-to-one rows: a value
+  has one segment per recursive class, holding every instance the value reaches; every occurrence of the class,
+  cut or not (a field, an optional, a list element, a map value, a table field's row), is stored as a row index
+  into that segment. Rows are appended by a single queue: the occurrences met outside the segment in the
+  value's walk order first, then each queued row's own occurrences. A row-index column gains an identity form
+  (index = row + base) costing no bytes, so the nested-field case K2 served still costs nothing. A cut is a
+  `canon_rec` in the view (K3); a non-cut member of a recursive class is held by value and filled through its
+  row index.
+- M2 (N19). A value's stamp also covers the definitions of the enum and id types its accessors name (member
+  names, order, codes): an inserted or reordered member, or reordered table entries, must change the stamp, so
+  that a stale header fails at link there too.
+- M3 (N20). No `c-refused/` copies: `examples/` is one project and a directory is a package (TYPES §3.1). The
+  three examples with translated functions carry no C emit; the refusal is proven by `E8019`'s findings txtar.
+- M4 (N21). The object-code check allows a getter to call other checked getters and `static` helpers of its
+  own `.gen.c`, and exempts CL-17's search form by name.
+- L2 as proven by ADR-0031 §6.1: six test lines outside `internal/diag/catalog` (I3 said three, L2 five).
+
+## N. ADR-0031, review round 3 (FAIL: 3 MAJOR; the reviewer's R1-R11). R1, R2, R5, R10 bind ADR-0030 too.
+
+- N1 (R1). The define-table rule is `binwire`'s predicate, in its words (`internal/ir/defines.go:10-18`,
+  `internal/binwire/decode_record.go:136-138`, `decode_ref.go:201-203`): a define ref is looked up where it is a record or case
+  field whose type, without its outer `?`, is `ref D` or a non-keyed list `[ref D]` of non-optional refs, or a
+  dependent arm of type `ref D`; at any depth, wherever the record stands. `[ref D?]` is a list of keys only.
+  The same words in ADR-0030 CS-20 and in BINARY.md §6.3's amended sentence.
+- N2 (R2). The reference rows name their flags, `-fno-stack-protector` among them; on those rows the undefined
+  set of a hosted object is a subset of {`abort`} and of a freestanding object is empty. A toolchain that
+  enables the stack protector adds its own `__stack_chk_fail` and `__stack_chk_guard`: documented, not ours.
+- N3 (R3). Inside a recursive type an enum-keyed keyed list detects repeats as integer keys do (4 bytes per
+  key), so no bitset is needed per open level and the scratch bound stands.
+- N4 (R4). The runtime renders 64-bit numbers without 64-bit division, so no compiler helper is called on
+  32-bit freestanding rows.
+- N5 (R5). A present empty string's pointer may be one past the file's last byte: valid to form, never
+  dereferenced. `pfx_<T>View_Get<F>` returns the member `Read` stored for an absent `canon_str`, not a literal
+  zero.
+- N6 (R10). The view has no branch member for a list of dependent values; the way both modes share is the
+  per-element `At<Branch>`. `Get<F>Branch` on such a list is a `baked` getter.
+
+## O. ADR-0030, review round 4 (FAIL: 1 MAJOR; the reviewer's R1-R6)
+
+- O1 (R1). M2 crosses packages: a value block that names an enum, id, kind or branch type of another package
+  references that type's stamped symbol, declared in the other package's header, so that an older header of
+  the naming package fails to link against a rebuilt owner. The naming package computes the stamp from the
+  owner's emit as copy resolution selects it (CODEGEN §2.8); blocks are hashed in package-path order, then
+  declaration order.
+- O2 (R4). The walk order of CL-02's queue (rows first, as written, or one field over all rows before the next)
+  is fixed once by LAYOUT-MODEL's measurement on the recursive fixture, by the fewest bytes, as G2 fixes the
+  string-length form; the text's row-major order stands until then.
+
+## P. Round 5 of ADR-0030 (2 MAJOR, S1-S2) and round 4 of ADR-0031 (2 MAJOR, S1-S2): the stamp rule, completed
+
+- P1. Every public record and variant, like every enum, id, kind and branch type, has a type block and a
+  stamp object unconditionally: an owner's C output never depends on its importers (the precedent is CODEGEN
+  §5.14's make hooks, written "used or not"). One byte of read-only data per type.
+- P2. Every accessor that returns or reads a type of another package references that type's stamp object, not
+  only `Get<V>()`: a function defined in `.gen.c` does it from its header wrapper.
+- P3. In `data` mode every out-of-line accessor is defined under a stamped name behind a `static inline`
+  wrapper of the public name, so a unit that only reads, given a container by another unit, fails to link on a
+  stale header too. `Open`'s and the snapshot `Open`'s wrappers perform P2's reads, one per foreign type, in
+  package-path then declaration order. The limit left is stated: a view filled in one unit and handed to a
+  stale unit.
+- P4. One flag list for the reference rows in both ADRs: hosted, `-std=c99 -O2` and `-Os`
+  `-fno-stack-protector`; freestanding with gcc, `-std=c99 -ffreestanding -fno-stack-protector`; freestanding
+  with clang, the same plus `-nostdlibinc`; `-fno-pic` on i386 and powerpc.
