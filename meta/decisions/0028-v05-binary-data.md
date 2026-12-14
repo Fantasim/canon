@@ -2241,7 +2241,7 @@ not exist. Each test cites its rule.
    re-appended from the bytes read. **The re-encode** is `Encode` of the value the `Doc` rebuilds (one unexported
    helper, shared with `Document()`), with each dependent tag taken from the `Doc`, not recomputed through
    `Pkg.Entry` (a tag across a ref is the value's arm, §6.3).
-2. `TestRefusals` (BIN-26 items 1-20, BIN-24): one table row per item, each a vector or a fixture mutated with checksums
+2. `TestRefusals` (BIN-26 items 1-21 since DECISIONS 690 inserted item 9, every later item one higher; BIN-24): one table row per item, each a vector or a fixture mutated with checksums
    recomputed, with its expected `E8154` variant and offset; plus schema mismatch, version, not-binary and a length of
    2^30 + 8 bytes (`length` before the magic, §6.1 step 1), given through an unexported test hook that hands the decoder
    a 32-byte slice and that length, so no large slice is ever made (the path case, a sparse file's `Stat`, is §4's
@@ -2255,7 +2255,7 @@ not exist. Each test cites its rule.
 3. `TestFindings` (adjudication C20): `internal/binwire/testdata/findings/E8154_<n>.txtar`, one per variant
    `Decode` reports, each holding a fixture source and the hex of a mutated file, through a harness in
    `internal/binwire` that renders the refusal as a finding of `E8154` (Package `binwire`).
-4. `TestCodedRefusals` (BIN-26 items 9, 12-15), on Vector 8 or 10 with checksums recomputed: a ref code 4 →
+4. `TestCodedRefusals` (BIN-26 items 10, 13-16), on Vector 8 or 10 with checksums recomputed: a ref code 4 →
    `unknownValue`; key column 1, 2, 2, 7 → `keyTwice`; order 1, 0, 2, 3 → `keySort`; row 3's code field 6 where the
    key column says 7 → `codeField`; `R` = 3 → `noRow` naming `champion`.
 5. `TestKeyedByCodedRef` (BIN-20): a fixture keyed list keyed by a ref into a coded table writes codes in its key
@@ -2265,7 +2265,7 @@ not exist. Each test cites its rule.
    `Package.FnsValue` (`flags`).
 7. `TestBitsOrder` (BIN-04): `05` decodes to `[tradable, soulbound]`, as JSON does.
 8. `TestNegativeZero` (BIN-03): the bytes `00 00 00 00 00 00 00 80` are `float`.
-9. `TestIntDomain` (BIN-13, BIN-26 item 18), on `fix`'s `bonus` and Vector 7: an integer domain whose `lo` or
+9. `TestIntDomain` (BIN-13, BIN-26 item 19), on `fix`'s `bonus` and Vector 7: an integer domain whose `lo` or
    count differs from the reader's is `domain` (a `lo` outside `Int(0..=3)` too, never `intRange`); Vector 7's ref
    domain in entry order is `domainOrder`; a ref domain missing `stale` is `domain`.
 10. `TestByteOrder` (BIN-24 §6.6): an import test: `binwire` imports neither `unsafe` nor uses
@@ -7324,7 +7324,7 @@ runtime small, remove the JSON data loader (A7), and agree with `binwire` by con
     `Left` (the bytes left in the row, for D5's preallocation test);
   - `FirstRepeat` (the sort-based repeat finder of D5);
   - kind constants `BinValue…BinTable`, `BinKeyNone…BinKeyEnum`.
-- `Area(bits int, pairs []uint16)` reads a record's bit area and checks it whole before any field (BINARY.md §6.3):
+- `Area(bits int, pairs []uint16, never ...uint16)` (the `never` bits since DECISIONS 690) reads a record's bit area and checks it whole before any field (BINARY.md §6.3):
   within the row (`truncated`), no bit past `bits` set (`bitSet`), no absent `Bool`'s value bit set (`absentBit`, the
   `pairs` being each optional `Bool` slot's presence and value bits from the plan), all at the area's first byte.
 - The reader's first failure sticks: later reads return zero values and zero counts, so decoders do not branch on every
@@ -8856,7 +8856,7 @@ reader that skips it.
    §9.4). `canon decode` reports the same variant through `E8154` (§4).
 3. **What §3's BINARY.md text carries from this section.** The rewrite of BINARY.md §6 (BIN-24, the total order, the
    texts paragraph §6.5, the site grammar, the byte-order paragraph as §6.6), the canonical-form rules R-1 to R-5
-   and the dependent-tag sentence R-6 (D-BINCANON2, D-BINDEPTAG), BIN-26's items 17-20 and BIN-25's allocation
+   and the dependent-tag sentence R-6 (D-BINCANON2, D-BINDEPTAG), BIN-26's items 18-21 and BIN-25's allocation
    sentence (D-BINRESOURCE) are §3's spec blocks. This section writes no second copy of them; the pointer table under
    "Spec text" lists each so the orchestrator can check that §3 holds it.
 
@@ -8974,6 +8974,7 @@ numbers of §3's BINARY.md §6.1, exactly.
 | `float` | 6.3 | the item's first byte | a `Float` set to NaN; to negative zero |
 | `utf8` | 6.3 | the length's first byte | a string byte set to `0xC0` |
 | `absentBit` | 6.3 record | the bit area's first byte | the value bit of a `none` `Bool?` set |
+| `neverPresent` | 6.3 record | the bit area's first byte | the presence bit of a `Never?` field or stored result set (DECISIONS 690, owed 113; added 2026-12-15) |
 | `member` | 6.3 | the item's first byte | an enum ordinal at the member count |
 | `case` | 6.3 | the item's first byte | a variant case ordinal at the case count |
 | `selector` | 6.3 | the item's first byte | a literal-union selector past its literals |
@@ -9316,7 +9317,7 @@ with `-race`.
 | §4.11 (BIN-12), last sentence | R-6: the dependent-tag rule of §9.3 | D-BINDEPTAG |
 | §4.12 (BIN-13), item 1 | R-1: a ref domain's keys in increasing key order; R-4: an integer domain's values fit the parameter's type | D-BINCANON2 |
 | §5.2, `flags` row | R-5: bit 0 set exactly when the identifier covers `$fns` | D-BINCANON2 |
-| §8 (BIN-26), items 17-20 | R-3 (literal-union base equal to a literal), R-4 (domains), the in-record arm rule, the identifier pattern | D-BINCANON2, D-BINDEPTAG |
+| §8 (BIN-26), items 18-21 (17-20 before DECISIONS 690) | R-3 (literal-union base equal to a literal), R-4 (domains), the in-record arm rule, the identifier pattern | D-BINCANON2, D-BINDEPTAG |
 | §7 (BIN-25), appended | §9.5's rule: fit before allocate, at most `n × S` with `S` a per-type constant (no number), duplicate detection in `O(n log n)` | D-BINRESOURCE |
 | §6.1, §6.3, §6.4 as the reviews fixed them | the size first (R16); the row count's refinement after the head's end (R5); a code's range before its membership (B-4); ×8 counts only for lists and keyed lists (B-5); the lookup checks per parameter, a ref domain equal to the reader's (B-6, B-7); a string as two items (B-9); a keyed list's repeat after the element, any bit set as one item (B-11); a ref into a non-coded table checked only by a reader holding its id (R23); the TypeScript-mode verdict on a whole file (B-15) | D-BINVERDICT, D-BINRESOURCE |
 
