@@ -100,8 +100,8 @@ func codeField(v *ir.Value) *ir.Field {
 	return rec.Fields[at]
 }
 
-// codedMembers is the Members table of the coded id a ref t targets, imported when another package's: a decoder checks a key against it (CODEGEN.md §5.3, §5.13).
-func (g *gen) codedMembers(t ir.TypeRef) string {
+// idMembers is the Members table of the id a ref t targets, a coded id or another package's baked or embedded table's, imported when another package's: a decoder of this package's class checks a key against it (CODEGEN.md §5.3, §5.8, §5.13).
+func (g *gen) idMembers(t ir.TypeRef) string {
 	name := idName(t.Ref.Elem) + membersSuffix
 	if t.Ref.Pkg != g.p.Name {
 		return g.importValue(t.Ref.Pkg, name)

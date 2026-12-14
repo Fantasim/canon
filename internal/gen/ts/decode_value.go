@@ -313,11 +313,11 @@ func (g *gen) decRefKey(t ir.TypeRef, key, path string, big bool) string {
 		g.failf(ErrMalformed, malformedNoKey, g.at)
 		return tsUndefined
 	}
-	if index := g.entryIndex(t.Ref); index != "" {
-		return g.call(decEntryName, key, path, index)
+	if read := g.idRead(t, key, path); read != "" {
+		return read
 	}
 	if id := g.tableID(t); id != "" {
-		return g.idKey(t, key, key, path, id)
+		return key + asKw + id
 	}
 	return g.decMapKey(*t.Key, key, path, big)
 }
@@ -337,21 +337,24 @@ func (g *gen) decKey(t ir.TypeRef, raw, path string, c decCtx) string {
 		g.failf(ErrMalformed, malformedNoKey, g.at)
 		return tsUndefined
 	}
-	if index := g.entryIndex(t.Ref); index != "" {
-		return g.call(decEntryName, raw, path, index)
+	if read := g.idRead(t, raw, path); read != "" {
+		return read
 	}
 	if id := g.tableID(t); id != "" {
-		return g.idKey(t, raw, g.call(decStringName, raw, path), path, id)
+		return g.call(decStringName, raw, path) + asKw + id
 	}
 	return g.dec(*t.Key, raw, path, c)
 }
 
-// idKey is raw, a ref t's key, held as the table's id type id: checked against a closed coded id's members (`unknown value <key>`, CODEGEN.md §5.3, §5.13; DECISIONS 619), else its string s taken as it is, as any table id and an opened id's key are.
-func (g *gen) idKey(t ir.TypeRef, raw, s, path, id string) string {
-	if g.closedCoded(t) {
-		return g.call(decEnumName, raw, path, g.codedMembers(t))
+// idRead is raw, a ref t's key, checked against the ids the generator knows for its table, in every position it is held: a closed coded id's (CODEGEN.md §5.3; DECISIONS 619), whatever its owner's mode, and another package's baked or embedded table's (§2.8 Refs) refuse a key they lack with `unknown value <key>` in this package's classes, through the id's Members, and with `no entry <key>` in this file's reader of another package's class, through its private index (§5.8). "" for any other ref: an opened id's key and any other table id are taken as they are.
+func (g *gen) idRead(t ir.TypeRef, raw, path string) string {
+	switch {
+	case !g.closedCoded(t) && !g.knownIDs(t.Ref):
+		return ""
+	case g.foreignReader:
+		return g.call(decEntryName, raw, path, g.foreignIDIndex(t.Ref))
 	}
-	return s + asKw + id
+	return g.call(decEnumName, raw, path, g.idMembers(t))
 }
 
 // need marks a class as read by a decoder; another package's is kept in the order it was needed.
@@ -360,14 +363,6 @@ func (g *gen) need(t ir.Type) {
 		g.needed = append(g.needed, t)
 	}
 	g.decoded[t] = true
-}
-
-// entryIndex is the private index of the id type of a table another package's baked or embedded ts emit holds, which a ref into it is checked against (`no entry <key>`, CODEGEN.md §2.8 Refs); "" when the generator does not know the ids: a table of this package (read in data or types mode, its ids are the file's), or of a data or types owner.
-func (g *gen) entryIndex(r *ir.RefTarget) string {
-	if !g.knownIDs(r) {
-		return ""
-	}
-	return g.foreignIDIndex(r)
 }
 
 // knownIDs reports a ref into a table another package's baked or embedded ts emit holds: its ids are that emit's id union, known when this file is generated.

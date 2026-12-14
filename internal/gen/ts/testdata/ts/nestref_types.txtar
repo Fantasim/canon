@@ -483,13 +483,6 @@ function canonList<T>(build: ($r: (x: T) => T) => ReadonlyArray<T>): ReadonlyArr
   return build((x) => x);
 }
 
-/** Each key's position, for this file's own lookups and checks: positions are not ids, so no file exports one. */
-function canonIndex<K extends string>(members: ReadonlyArray<K>): Readonly<Record<K, number>> {
-  const index = Object.create(null) as Record<K, number>;
-  members.forEach((m, i) => { index[m] = i; });
-  return Object.freeze(index);
-}
-
 /** A code's member, for an @codes enum or a coded id: a Map built once from the codes record; null for any other code. */
 function canonFromCode<K extends string, C extends number | bigint>(codes: Readonly<Record<K, C>>): (code: C) => K | null {
   let index: Map<C, K> | null = null;
@@ -502,8 +495,6 @@ function canonFromCode<K extends string, C extends number | bigint>(codes: Reado
   };
 }
 // ---------------------------------------------------------------------------
-
-const nrlib_TIdIndex = /*#__PURE__*/ canonIndex(nrlib.TIdMembers);
 
 /** Leaf ew. */
 export type Tone = "first" | "z2" | "third";
@@ -873,13 +864,6 @@ function decCode<T extends string>(raw: unknown, path: string, members: Readonly
   const m = byCode.get(raw);
   if (m === undefined) decFail(path, "unknown value " + String(raw));
   return m as T;
-}
-
-/** A ref's key into a table whose ids the file knows through its Index: a key it does not hold names no entry. */
-function decEntry<K extends string>(raw: unknown, path: string, index: Readonly<Record<K, number>>): K {
-  const k = decString(raw, path);
-  if (!Object.prototype.hasOwnProperty.call(index, k)) decFail(path, "no entry " + k);
-  return k as K;
 }
 
 function decList<T>(raw: unknown, path: string, read: (x: unknown, p: string) => T): T[] {
@@ -1375,7 +1359,7 @@ export function parseHIn(text: string): HIn {
 
 function readTbR1($raw: unknown, $path: string): TbR1 {
   const $o = decObject($raw, $path);
-  const $v1: nrlib.TId = decEntry(decGet($o, "k", $path + ".k"), $path + ".k", nrlib_TIdIndex);
+  const $v1: nrlib.TId = decEnum(decGet($o, "k", $path + ".k"), $path + ".k", nrlib.TIdMembers);
   const $v2: nrlib.Shape = decEnum(decGet($o, "shape", $path + ".shape"), $path + ".shape", nrlib.ShapeMembers);
   return { k: $v1, shape: $v2 };
 }
@@ -1391,7 +1375,7 @@ export function parseTbR1(text: string): TbR1 {
 
 function readTbR2($raw: unknown, $path: string): TbR2 {
   const $o = decObject($raw, $path);
-  const $v1: nrlib.TId = decEntry(decGet($o, "k", $path + ".k"), $path + ".k", nrlib_TIdIndex);
+  const $v1: nrlib.TId = decEnum(decGet($o, "k", $path + ".k"), $path + ".k", nrlib.TIdMembers);
   const $v2: nrlib.Shape = decEnum(decGet($o, "shape", $path + ".shape"), $path + ".shape", nrlib.ShapeMembers);
   return { k: $v1, shape: $v2 };
 }
@@ -1407,7 +1391,7 @@ export function parseTbR2(text: string): TbR2 {
 
 function readTbR3($raw: unknown, $path: string): TbR3 {
   const $o = decObject($raw, $path);
-  const $v1: nrlib.TId = decEntry(decGet($o, "k", $path + ".k"), $path + ".k", nrlib_TIdIndex);
+  const $v1: nrlib.TId = decEnum(decGet($o, "k", $path + ".k"), $path + ".k", nrlib.TIdMembers);
   const $v2: nrlib.Shape = decEnum(decGet($o, "shape", $path + ".shape"), $path + ".shape", nrlib.ShapeMembers);
   return { k: $v1, shape: $v2 };
 }
@@ -1423,16 +1407,16 @@ export function parseTbR3(text: string): TbR3 {
 
 function readHTb($raw: unknown, $path: string): HTb {
   const $o = decObject($raw, $path);
-  const $v1: nrlib.TId = decEntry(decGet($o, "f2", $path + ".f2"), $path + ".f2", nrlib_TIdIndex);
-  const $v2: nrlib.TId = decEntry(decGet($o, "f3", $path + ".f3"), $path + ".f3", nrlib_TIdIndex);
-  const $v3: ReadonlyArray<nrlib.TId> = decList(decGet($o, "fl", $path + ".fl"), $path + ".fl", ($x, $p) => decEntry($x, $p, nrlib_TIdIndex));
-  const $v4: ReadonlyMap<nrlib.TId, number> = decMap(decGet($o, "fm", $path + ".fm"), $path + ".fm", ($k, $p) => decEntry($k, $p, nrlib_TIdIndex), ($x, $p) => decInt($x, $p, -9223372036854776000, 9223372036854776000));
+  const $v1: nrlib.TId = decEnum(decGet($o, "f2", $path + ".f2"), $path + ".f2", nrlib.TIdMembers);
+  const $v2: nrlib.TId = decEnum(decGet($o, "f3", $path + ".f3"), $path + ".f3", nrlib.TIdMembers);
+  const $v3: ReadonlyArray<nrlib.TId> = decList(decGet($o, "fl", $path + ".fl"), $path + ".fl", ($x, $p) => decEnum($x, $p, nrlib.TIdMembers));
+  const $v4: ReadonlyMap<nrlib.TId, number> = decMap(decGet($o, "fm", $path + ".fm"), $path + ".fm", ($k, $p) => decEnum($k, $p, nrlib.TIdMembers), ($x, $p) => decInt($x, $p, -9223372036854776000, 9223372036854776000));
   const $v5: string = decString(decGet($o, "fu", $path + ".fu"), $path + ".fu") as string;
   const $v6: ReadonlyArray<string> = decList(decGet($o, "fus", $path + ".fus"), $path + ".fus", ($x, $p) => decString($x, $p) as string);
-  const $v7: nrlib.TId = decEntry(decGet($o, "ev", $path + ".ev"), $path + ".ev", nrlib_TIdIndex);
+  const $v7: nrlib.TId = decEnum(decGet($o, "ev", $path + ".ev"), $path + ".ev", nrlib.TIdMembers);
   const $r8 = decGet($o, "param");
   const $v8: Param | null = $r8 === undefined || $r8 === null || decSame($r8, "0") ? null : readParam($r8, $path + ".param", branchesHTbParam.get($v7)!);
-  const $v9: nrlib.TId = decEntry(decGet($o, "ev2", $path + ".ev2"), $path + ".ev2", nrlib_TIdIndex);
+  const $v9: nrlib.TId = decEnum(decGet($o, "ev2", $path + ".ev2"), $path + ".ev2", nrlib.TIdMembers);
   const $r10 = decGet($o, "param2");
   const $v10: Param | null = $r10 === undefined || $r10 === null || decSame($r10, "0") ? null : readParam($r10, $path + ".param2", branchesHTbParam2.get($v9)!);
   return { f2: $v1, f3: $v2, fl: $v3, fm: $v4, fu: $v5, fus: $v6, ev: $v7, param: $v8, ev2: $v9, param2: $v10 };

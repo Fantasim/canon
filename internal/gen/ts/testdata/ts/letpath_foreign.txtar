@@ -1110,16 +1110,7 @@ function canonFreeze<T>(x: T): T {
   }
   return x;
 }
-
-/** Each key's position, for this file's own lookups and checks: positions are not ids, so no file exports one. */
-function canonIndex<K extends string>(members: ReadonlyArray<K>): Readonly<Record<K, number>> {
-  const index = Object.create(null) as Record<K, number>;
-  members.forEach((m, i) => { index[m] = i; });
-  return Object.freeze(index);
-}
 // ---------------------------------------------------------------------------
-
-const lpl_QIdIndex = /*#__PURE__*/ canonIndex(lpl.QIdMembers);
 
 /** A row holding refs into another package's let path. */
 export interface Row {
@@ -1179,11 +1170,19 @@ function decString(raw: unknown, path: string): string {
   return raw;
 }
 
-/** A ref's key into a table whose ids the file knows through its Index: a key it does not hold names no entry. */
-function decEntry<K extends string>(raw: unknown, path: string, index: Readonly<Record<K, number>>): K {
-  const k = decString(raw, path);
-  if (!Object.prototype.hasOwnProperty.call(index, k)) decFail(path, "no entry " + k);
-  return k as K;
+/** Each members list as a Set, built on its first lookup, so a member is found in constant time (CODEGEN.md §8.1, DECISIONS 631). */
+const decEnumSets = /*#__PURE__*/ new WeakMap<ReadonlyArray<string>, ReadonlySet<string>>();
+
+/** One of members; a string no member has is refused with its value, as every target does (CODEGEN.md §5.13). */
+function decEnum<T extends string>(raw: unknown, path: string, members: ReadonlyArray<T>): T {
+  const s = decString(raw, path);
+  let set = decEnumSets.get(members);
+  if (set === undefined) {
+    set = new Set<string>(members);
+    decEnumSets.set(members, set);
+  }
+  if (!set.has(s)) decFail(path, "unknown value " + s);
+  return s as T;
 }
 
 function decList<T>(raw: unknown, path: string, read: (x: unknown, p: string) => T): T[] {
@@ -1368,7 +1367,7 @@ function readRow($raw: unknown, $path: string): Row {
   const $r3 = decGet($o, "u");
   const $v3: string | null = $r3 === undefined || $r3 === null ? null : decString($r3, $path + ".u");
   const $v4: ReadonlyArray<string> = decList(decGet($o, "l", $path + ".l"), $path + ".l", ($x, $p) => decString($x, $p));
-  const $v5: lpl.QId = decEntry(decGet($o, "p", $path + ".p"), $path + ".p", lpl_QIdIndex);
+  const $v5: lpl.QId = decEnum(decGet($o, "p", $path + ".p"), $path + ".p", lpl.QIdMembers);
   return { s: $v1, t: $v2, u: $v3, l: $v4, p: $v5 };
 }
 

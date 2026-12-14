@@ -45,6 +45,7 @@ type gen struct {
 	ownIDDone     map[string]bool // own ids or enums whose private index is written
 	foreignIDDone map[string]bool // foreign private indexes asked for
 	foreignIDs    []string        // their declarations, in the order they were needed
+	foreignReader bool            // CODEGEN.md §5.8
 }
 
 // Generate is the TypeScript generator (ir.Generator): the module of one ts emit, and its conformance file when the package has a translated fn (CODEGEN.md §2.3, §8); p is narrowed by ir.CopyOf.

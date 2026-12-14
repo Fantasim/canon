@@ -101,10 +101,13 @@ func (g *gen) foreignClasses() []ir.Type {
 	return out
 }
 
-// reader is the private reader of a class: the object it reads, a variant's tag, a dependent type's discriminant; in data mode, from binary data.
+// reader is the private reader of a class: the object it reads, a variant's tag, a dependent type's discriminant; in data mode, from binary data. While it is written, foreignReader tells whether the class is another package's (CODEGEN.md §2.8, §5.8).
 func (g *gen) reader(t ir.Type) string {
 	defer g.enter(t.QName())()
 	g.temps = 0
+	prev := g.foreignReader
+	g.foreignReader = ir.PkgOf(t) != g.p.Name
+	defer func() { g.foreignReader = prev }()
 	if g.isData() {
 		return g.binReader(t)
 	}
