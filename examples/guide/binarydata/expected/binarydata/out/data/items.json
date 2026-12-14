@@ -1,0 +1,8 @@
+{
+  "$schema": "guide.binarydata.Item@6c78573a",
+  "rows": [
+    {"$id": "club", "name": "Club", "price": 5, "material": "wood", "tags": ["blunt"]},
+    {"$id": "dagger", "name": "Dagger", "price": 40, "material": "iron", "tags": ["sharp", "small"]},
+    {"$id": "crown", "name": "Crown", "price": 900, "material": "gold", "tags": []}
+  ]
+}

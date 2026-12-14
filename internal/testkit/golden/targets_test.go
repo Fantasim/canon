@@ -34,6 +34,7 @@ var exampleTargets = map[string][]canon.Target{
 	"features.ids.peer":    {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"guide.legacyport":     {canon.TargetJSON, canon.TargetText},
 	"guide.legacyformula":  {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
+	"guide.binarydata":     {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetBin},
 	"resource.farm":        {canon.TargetGo, canon.TargetJSON, canon.TargetView},
 	"resource.events":      {canon.TargetGo, canon.TargetJSON, canon.TargetView},
 	"resource.vocab":       {canon.TargetCpp, canon.TargetView},

@@ -19,6 +19,7 @@ var guideExamples = []guideExample{
 	{"port", "guide/legacyport/", "../../examples/guide/legacyport"},
 	{"formulas", "guide/legacyformula/", "../../examples/guide/legacyformula"},
 	{"stable", "features/ids/", "../../examples/features/ids"},
+	{"binary", "guide/binarydata/", "../../examples/guide/binarydata"},
 }
 
 // DECISIONS 276: a guide topic with an example project holds its files, byte for byte.

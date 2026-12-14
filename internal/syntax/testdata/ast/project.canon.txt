@@ -1,15 +1,15 @@
-File: File FileKind=project @1:1-66:1
-  Project: ProjectDecl @6:1-65:2
+File: File FileKind=project @1:1-70:1
+  Project: ProjectDecl @6:1-69:2
     Doc: DocComment "The law repository of Sovereign. In the real setup this directory is its own\nrepository; here it is `services/configlang/examples/`.\n\nTests do not read the real repositories: the harness opens this project with every\nroot redirected (see _fixtures/README.md)." @1:1-5:47
     Name: Ident sovereign @6:9-6:18
     Items[0]: ProjectEntry Colon=":" @7:3-7:15
       Key: Ident canon @7:3-7:8
       Value: StringLit @7:10-7:15
         Parts[0]: text "0.2"
-    Items[1]: ProjectEntry @11:3-28:4
+    Items[1]: ProjectEntry @11:3-31:4
       Doc: DocComment "Named roots used by `load` and `emit` paths: \"@resource/Server/...\". A path never\nleaves its root (E7001), so every output location has a root of its own." @9:3-10:79
       Key: Ident roots @11:3-11:8
-      Value: ProjectMap @11:9-28:4
+      Value: ProjectMap @11:9-31:4
         Entries[0]: ProjectEntry Colon=":" @13:5-13:34
           Key: Ident resource @13:5-13:13
           Value: StringLit @13:15-13:34
@@ -58,86 +58,98 @@ File: File FileKind=project @1:1-66:1
           Key: Ident guide_go @27:5-27:13
           Value: StringLit @27:15-27:43
             Parts[0]: text "guide/legacyformula/out/go"
-    Items[2]: ProjectEntry Colon=":" @30:3-30:22
-      Key: Ident languages @30:3-30:12
-      Value: ProjectList @30:14-30:22
-        Items[0]: QualifiedName en @30:15-30:17
-        Items[1]: QualifiedName fr @30:19-30:21
-    Items[3]: ProjectEntry Colon=":" @31:3-31:17
-      Key: Ident studio @31:3-31:9
-      Value: QualifiedName studio @31:11-31:17
-    Items[4]: ProjectEntry Colon=":" @32:3-32:22
-      Key: Ident budget @32:3-32:9
-      Value: IntLit Value=100000000 @32:11-32:22
-    Items[5]: ProjectEntry @38:3-44:4
-      Doc: DocComment "Go module path of each root that receives Go code (CODEGEN §2.8). A Go output's import\npath is the module path of its closest mapped root plus the directories below it, so\n`@services/resourcestudio/internal/config` is\ngitlab.com/sovereign15/resourcestudio/internal/config, as in resourcestudio's go.mod." @34:3-37:92
-      Key: Ident go_module @38:3-38:12
-      Value: ProjectMap @38:13-44:4
-        Entries[0]: ProjectEntry Colon=":" @39:5-39:39
-          Key: Ident services @39:5-39:13
-          Value: StringLit @39:15-39:39
+        Entries[12]: ProjectEntry Colon=":" @29:5-29:44
+          Key: Ident guide_bin_go @29:5-29:17
+          Value: StringLit @29:19-29:44
+            Parts[0]: text "guide/binarydata/out/go"
+        Entries[13]: ProjectEntry Colon=":" @30:5-30:46
+          Key: Ident guide_bin_web @30:5-30:18
+          Value: StringLit @30:20-30:46
+            Parts[0]: text "guide/binarydata/out/web"
+    Items[2]: ProjectEntry Colon=":" @33:3-33:22
+      Key: Ident languages @33:3-33:12
+      Value: ProjectList @33:14-33:22
+        Items[0]: QualifiedName en @33:15-33:17
+        Items[1]: QualifiedName fr @33:19-33:21
+    Items[3]: ProjectEntry Colon=":" @34:3-34:17
+      Key: Ident studio @34:3-34:9
+      Value: QualifiedName studio @34:11-34:17
+    Items[4]: ProjectEntry Colon=":" @35:3-35:22
+      Key: Ident budget @35:3-35:9
+      Value: IntLit Value=100000000 @35:11-35:22
+    Items[5]: ProjectEntry @41:3-48:4
+      Doc: DocComment "Go module path of each root that receives Go code (CODEGEN §2.8). A Go output's import\npath is the module path of its closest mapped root plus the directories below it, so\n`@services/resourcestudio/internal/config` is\ngitlab.com/sovereign15/resourcestudio/internal/config, as in resourcestudio's go.mod." @37:3-40:92
+      Key: Ident go_module @41:3-41:12
+      Value: ProjectMap @41:13-48:4
+        Entries[0]: ProjectEntry Colon=":" @42:5-42:39
+          Key: Ident services @42:5-42:13
+          Value: StringLit @42:15-42:39
             Parts[0]: text "gitlab.com/sovereign15"
-        Entries[1]: ProjectEntry Colon=":" @40:5-40:50
-          Key: Ident sovcommon @40:5-40:14
-          Value: StringLit @40:16-40:50
+        Entries[1]: ProjectEntry Colon=":" @43:5-43:50
+          Key: Ident sovcommon @43:5-43:14
+          Value: StringLit @43:16-43:50
             Parts[0]: text "gitlab.com/sovereign15/sovcommon"
-        Entries[2]: ProjectEntry Colon=":" @41:5-41:39
-          Key: Ident pipeline_go @41:5-41:16
-          Value: StringLit @41:18-41:39
+        Entries[2]: ProjectEntry Colon=":" @44:5-44:39
+          Key: Ident pipeline_go @44:5-44:16
+          Value: StringLit @44:18-44:39
             Parts[0]: text "example.com/potions"
-        Entries[3]: ProjectEntry Colon=":" @42:5-42:37
-          Key: Ident features @42:5-42:13
-          Value: StringLit @42:15-42:37
+        Entries[3]: ProjectEntry Colon=":" @45:5-45:37
+          Key: Ident features @45:5-45:13
+          Value: StringLit @45:15-45:37
             Parts[0]: text "example.com/features"
-        Entries[4]: ProjectEntry Colon=":" @43:5-43:42
-          Key: Ident guide_go @43:5-43:13
-          Value: StringLit @43:15-43:42
+        Entries[4]: ProjectEntry Colon=":" @46:5-46:42
+          Key: Ident guide_go @46:5-46:13
+          Value: StringLit @46:15-46:42
             Parts[0]: text "example.com/legacyformula"
-    Items[6]: ProjectEntry @48:3-50:4
-      Doc: DocComment "Where an emit that names a root instead of a path writes (CODEGEN §2.1): telemetry's Go\noutput goes to @services/monitoring/gen/telemetry, `{dir}` being the package path with `/`." @46:3-47:98
-      Key: Ident out_templates @48:3-48:16
-      Value: ProjectMap @48:17-50:4
-        Entries[0]: ProjectEntry Colon=":" @49:5-49:45
-          Key: Ident go @49:5-49:7
-          Value: ProjectMap @49:9-49:45
-            Entries[0]: ProjectEntry Colon=":" @49:11-49:43
-              Key: Ident services @49:11-49:19
-              Value: StringLit @49:21-49:43
+        Entries[5]: ProjectEntry Colon=":" @47:5-47:43
+          Key: Ident guide_bin_go @47:5-47:17
+          Value: StringLit @47:19-47:43
+            Parts[0]: text "example.com/binarydata"
+    Items[6]: ProjectEntry @52:3-54:4
+      Doc: DocComment "Where an emit that names a root instead of a path writes (CODEGEN §2.1): telemetry's Go\noutput goes to @services/monitoring/gen/telemetry, `{dir}` being the package path with `/`." @50:3-51:98
+      Key: Ident out_templates @52:3-52:16
+      Value: ProjectMap @52:17-54:4
+        Entries[0]: ProjectEntry Colon=":" @53:5-53:45
+          Key: Ident go @53:5-53:7
+          Value: ProjectMap @53:9-53:45
+            Entries[0]: ProjectEntry Colon=":" @53:11-53:43
+              Key: Ident services @53:11-53:19
+              Value: StringLit @53:21-53:43
                 Parts[0]: text "monitoring/gen/"
-                Parts[1]: Interp @49:38-49:41
-                  X: IdentExpr dir @49:38-49:41
-    Items[7]: ProjectEntry @55:3-64:4
-      Doc: DocComment "Allowed import directions, lowest tier first (TYPES §3.1): a package imports only from its own\ntier and the tiers listed before it, and a longer path wins, so `features.tiers.ids` sits\nbelow the rest of `features`." @52:3-54:36
-      Key: Ident tiers @55:3-55:8
-      Value: ProjectMap @55:9-64:4
-        Entries[0]: ProjectEntry Colon=":" @57:5-57:24
-          Doc: DocComment "Helpers every package may use." @56:5-56:39
-          Key: Ident shared @57:5-57:11
-          Value: ProjectList @57:13-57:24
-            Items[0]: QualifiedName sovcommon @57:14-57:23
-        Entries[1]: ProjectEntry Colon=":" @59:5-59:21
-          Doc: DocComment "The studio view model." @58:5-58:31
-          Key: Ident studio @59:5-59:11
-          Value: ProjectList @59:13-59:21
-            Items[0]: QualifiedName studio @59:14-59:20
-        Entries[2]: ProjectEntry Colon=":" @61:5-61:46
-          Doc: DocComment "Identifier vocabularies, imported by data." @60:5-60:51
-          Key: Ident ids @61:5-61:8
-          Value: ProjectList @61:10-61:46
-            Items[0]: QualifiedName features.tiers.ids @61:11-61:29
-            Items[1]: QualifiedName resource.vocab @61:31-61:45
-        Entries[3]: ProjectEntry Colon=":" @63:5-63:94
-          Doc: DocComment "Data packages." @62:5-62:23
-          Key: Ident data @63:5-63:9
-          Value: ProjectList @63:11-63:94
-            Items[0]: QualifiedName balance @63:12-63:19
-            Items[1]: QualifiedName features @63:21-63:29
-            Items[2]: QualifiedName game @63:31-63:35
-            Items[3]: QualifiedName guide @63:37-63:42
-            Items[4]: QualifiedName pipeline @63:44-63:52
-            Items[5]: QualifiedName resource @63:54-63:62
-            Items[6]: QualifiedName service @63:64-63:71
-            Items[7]: QualifiedName teamboard @63:73-63:82
-            Items[8]: QualifiedName telemetry @63:84-63:93
+                Parts[1]: Interp @53:38-53:41
+                  X: IdentExpr dir @53:38-53:41
+    Items[7]: ProjectEntry @59:3-68:4
+      Doc: DocComment "Allowed import directions, lowest tier first (TYPES §3.1): a package imports only from its own\ntier and the tiers listed before it, and a longer path wins, so `features.tiers.ids` sits\nbelow the rest of `features`." @56:3-58:36
+      Key: Ident tiers @59:3-59:8
+      Value: ProjectMap @59:9-68:4
+        Entries[0]: ProjectEntry Colon=":" @61:5-61:24
+          Doc: DocComment "Helpers every package may use." @60:5-60:39
+          Key: Ident shared @61:5-61:11
+          Value: ProjectList @61:13-61:24
+            Items[0]: QualifiedName sovcommon @61:14-61:23
+        Entries[1]: ProjectEntry Colon=":" @63:5-63:21
+          Doc: DocComment "The studio view model." @62:5-62:31
+          Key: Ident studio @63:5-63:11
+          Value: ProjectList @63:13-63:21
+            Items[0]: QualifiedName studio @63:14-63:20
+        Entries[2]: ProjectEntry Colon=":" @65:5-65:46
+          Doc: DocComment "Identifier vocabularies, imported by data." @64:5-64:51
+          Key: Ident ids @65:5-65:8
+          Value: ProjectList @65:10-65:46
+            Items[0]: QualifiedName features.tiers.ids @65:11-65:29
+            Items[1]: QualifiedName resource.vocab @65:31-65:45
+        Entries[3]: ProjectEntry Colon=":" @67:5-67:94
+          Doc: DocComment "Data packages." @66:5-66:23
+          Key: Ident data @67:5-67:9
+          Value: ProjectList @67:11-67:94
+            Items[0]: QualifiedName balance @67:12-67:19
+            Items[1]: QualifiedName features @67:21-67:29
+            Items[2]: QualifiedName game @67:31-67:35
+            Items[3]: QualifiedName guide @67:37-67:42
+            Items[4]: QualifiedName pipeline @67:44-67:52
+            Items[5]: QualifiedName resource @67:54-67:62
+            Items[6]: QualifiedName service @67:64-67:71
+            Items[7]: QualifiedName teamboard @67:73-67:82
+            Items[8]: QualifiedName telemetry @67:84-67:93
 == findings
 0 errors, 0 warnings in 1 package (…)

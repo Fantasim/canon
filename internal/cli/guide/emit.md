@@ -126,6 +126,9 @@ emit json { out: "@gen/data/" }
 | `types` | types plus a decoder per public record (Go `Decode<X>(raw)`); the runtime reads its own file, e.g. a `@text` file | strings (a coded table: its coded id) |
 | `defines` | C++ only: the `<last>.defines.gen.h` alone (no `namespace`, no `values`); no other package's cpp emit may use its types | — |
 
+`canon guide binary` walks through `data` mode: moving a `@text` file or a `baked` package to it,
+and loading the file.
+
 In `data` mode a value change rebuilds only the data file. `@reload` on a `let` (data mode only,
 `E8202`) lets a runtime swap it while running; it must be written by the package's `emit bin`.
 `data` mode cannot hold a package-level `export fn` or a finite method with a `ref` parameter

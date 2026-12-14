@@ -25,6 +25,9 @@ project sovereign {
     // The data copy of the binary acceptance package's TypeScript (ADR-0028 §10.2): a second root, since two copies never share one.
     binary_web: "features/binary/out/web"
     guide_go: "guide/legacyformula/out/go"
+    // The binary guide example's Go copy and its data copy of the TypeScript (ADR-0028 §10.3).
+    guide_bin_go: "guide/binarydata/out/go"
+    guide_bin_web: "guide/binarydata/out/web"
   }
 
   languages: [en, fr]
@@ -41,6 +44,7 @@ project sovereign {
     pipeline_go: "example.com/potions"
     features: "example.com/features"
     guide_go: "example.com/legacyformula"
+    guide_bin_go: "example.com/binarydata"
   }
 
   /// Where an emit that names a root instead of a path writes (CODEGEN §2.1): telemetry's Go

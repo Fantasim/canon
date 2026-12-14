@@ -246,7 +246,7 @@ included, valued with its code:
 A `ref` into a coded table, in the same package or another, is held as that table's id in every
 mode. The holding package needs an emit of the same target for the table's package (`E8004`,
 `noEmit`). In `data` mode the binary file holds the code, and the reader turns it into the id;
-the JSON wire holds the key.
+the JSON wire holds the key. `canon guide binary` moves a package to `data` mode and loads its files.
 
 ```canon features/ids/loaded/loaded.canon
 /// Coded tables read from data (CODEGEN.md §5.3, BINARY.md §11): a coded key column of its own

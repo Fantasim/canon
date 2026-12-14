@@ -1,0 +1,126 @@
+1:0-99 "/// A shop's items, moved from a `@text` file read at run time to binary data. `canon guide binary`" comment.line.documentation.canon
+2:0-21 "/// walks through it." comment.line.documentation.canon
+3:0-7 "package" keyword.other.canon
+3:8-24 "guide.binarydata" entity.name.namespace.canon
+5:0-28 "/// What an item is made of." comment.line.documentation.canon
+6:0-4 "enum" storage.type.canon
+6:5-13 "Material" entity.name.type.canon
+8:0-25 "/// One item of the shop." comment.line.documentation.canon
+9:0-6 "record" storage.type.canon
+9:7-11 "Item" entity.name.type.canon
+10:0-17 "  /// Shown name." comment.line.documentation.canon
+11:2-6 "name" variable.other.property.canon
+11:6-7 ":" punctuation.separator.key.canon
+11:8-14 "String" entity.name.type.canon
+11:15-16 "1" constant.numeric.integer.canon
+11:16-18 ".." keyword.operator.canon
+12:0-20 "  /// Price in gold." comment.line.documentation.canon
+13:2-7 "price" variable.other.property.canon
+13:7-8 ":" punctuation.separator.key.canon
+13:9-12 "Int" entity.name.type.canon
+13:13-14 "0" constant.numeric.integer.canon
+13:14-16 ".." keyword.operator.canon
+13:18-19 "=" keyword.operator.canon
+13:20-21 "0" constant.numeric.integer.canon
+14:0-25 "  /// What it is made of." comment.line.documentation.canon
+15:2-10 "material" variable.other.property.canon
+15:10-11 ":" punctuation.separator.key.canon
+15:12-20 "Material" entity.name.type.canon
+15:21-22 "=" keyword.operator.canon
+16:0-37 "  /// Free words the search looks in." comment.line.documentation.canon
+17:2-6 "tags" variable.other.property.canon
+17:6-7 ":" punctuation.separator.key.canon
+17:9-15 "String" entity.name.type.canon
+17:17-18 "=" keyword.operator.canon
+20:0-84 "/// Every item. The data file `emit bin` writes holds it, and so does the text file." comment.line.documentation.canon
+21:0-3 "let" storage.type.canon
+21:4-9 "items" variable.other.property.canon
+21:9-10 ":" punctuation.separator.key.canon
+21:11-16 "table" storage.type.canon
+21:17-21 "Item" entity.name.type.canon
+21:22-23 "=" keyword.operator.canon
+22:9-13 "name" variable.other.property.canon
+22:13-14 ":" punctuation.separator.key.canon
+22:15-21 "\"Club\"" string.quoted.double.canon
+22:23-28 "price" variable.other.property.canon
+22:28-29 ":" punctuation.separator.key.canon
+22:30-31 "5" constant.numeric.integer.canon
+22:33-37 "tags" variable.other.property.canon
+22:37-38 ":" punctuation.separator.key.canon
+22:40-47 "\"blunt\"" string.quoted.double.canon
+23:11-15 "name" variable.other.property.canon
+23:15-16 ":" punctuation.separator.key.canon
+23:17-25 "\"Dagger\"" string.quoted.double.canon
+23:27-32 "price" variable.other.property.canon
+23:32-33 ":" punctuation.separator.key.canon
+23:34-36 "40" constant.numeric.integer.canon
+23:38-46 "material" variable.other.property.canon
+23:46-47 ":" punctuation.separator.key.canon
+23:54-58 "tags" variable.other.property.canon
+23:58-59 ":" punctuation.separator.key.canon
+23:61-68 "\"sharp\"" string.quoted.double.canon
+23:70-77 "\"small\"" string.quoted.double.canon
+24:10-14 "name" variable.other.property.canon
+24:14-15 ":" punctuation.separator.key.canon
+24:16-23 "\"Crown\"" string.quoted.double.canon
+24:25-30 "price" variable.other.property.canon
+24:30-31 ":" punctuation.separator.key.canon
+24:32-35 "900" constant.numeric.integer.canon
+24:37-45 "material" variable.other.property.canon
+24:45-46 ":" punctuation.separator.key.canon
+27:0-96 "/// The text file the old runtime reads: it returns the `let`, whose values it writes unchanged." comment.line.documentation.canon
+28:0-1 "@" meta.annotation.canon punctuation.definition.annotation.canon
+28:1-5 "text" meta.annotation.canon entity.name.function.decorator.canon
+28:5-6 "(" meta.annotation.canon
+28:6-18 "\"items.json\"" meta.annotation.canon string.quoted.double.canon
+28:18-19 ")" meta.annotation.canon
+29:0-6 "export" storage.modifier.canon
+29:7-9 "fn" storage.type.function.canon
+29:10-19 "itemsFile" entity.name.function.canon
+29:22-24 "->" keyword.operator.canon
+29:25-30 "table" storage.type.canon
+29:31-35 "Item" entity.name.type.canon
+29:38-44 "return" keyword.control.canon
+31:0-4 "emit" keyword.other.canon
+31:12-15 "out" variable.other.property.canon
+31:15-16 ":" punctuation.separator.key.canon
+31:17-28 "\"out/data/\"" string.quoted.double.canon
+31:30-36 "values" variable.other.property.canon
+31:36-37 ":" punctuation.separator.key.canon
+32:0-4 "emit" keyword.other.canon
+32:11-14 "out" variable.other.property.canon
+32:14-15 ":" punctuation.separator.key.canon
+32:16-27 "\"out/data/\"" string.quoted.double.canon
+32:29-35 "values" variable.other.property.canon
+32:35-36 ":" punctuation.separator.key.canon
+33:0-4 "emit" keyword.other.canon
+33:11-14 "out" variable.other.property.canon
+33:14-15 ":" punctuation.separator.key.canon
+33:16-26 "\"out/cpp/\"" string.quoted.double.canon
+33:28-32 "mode" variable.other.property.canon
+33:32-33 ":" punctuation.separator.key.canon
+33:40-46 "values" variable.other.property.canon
+33:46-47 ":" punctuation.separator.key.canon
+34:0-4 "emit" keyword.other.canon
+34:10-13 "out" variable.other.property.canon
+34:13-14 ":" punctuation.separator.key.canon
+34:15-24 "\"out/go/\"" string.quoted.double.canon
+34:26-33 "package" variable.other.property.canon
+34:33-34 ":" punctuation.separator.key.canon
+34:35-47 "\"binarydata\"" string.quoted.double.canon
+34:49-53 "mode" variable.other.property.canon
+34:53-54 ":" punctuation.separator.key.canon
+34:61-67 "values" variable.other.property.canon
+34:67-68 ":" punctuation.separator.key.canon
+35:0-4 "emit" keyword.other.canon
+35:10-13 "out" variable.other.property.canon
+35:13-14 ":" punctuation.separator.key.canon
+35:15-32 "\"out/ts/items.ts\"" string.quoted.double.canon
+36:0-4 "emit" keyword.other.canon
+36:10-13 "out" variable.other.property.canon
+36:13-14 ":" punctuation.separator.key.canon
+36:15-40 "\"@guide_bin_web/items.ts\"" string.quoted.double.canon
+36:42-46 "mode" variable.other.property.canon
+36:46-47 ":" punctuation.separator.key.canon
+36:54-60 "values" variable.other.property.canon
+36:60-61 ":" punctuation.separator.key.canon

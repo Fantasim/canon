@@ -1,0 +1,36 @@
+/// A shop's items, moved from a `@text` file read at run time to binary data. `canon guide binary`
+/// walks through it.
+package guide.binarydata
+
+/// What an item is made of.
+enum Material { wood, iron, gold }
+
+/// One item of the shop.
+record Item {
+  /// Shown name.
+  name: String(1..)
+  /// Price in gold.
+  price: Int(0..) = 0
+  /// What it is made of.
+  material: Material = wood
+  /// Free words the search looks in.
+  tags: [String] = []
+}
+
+/// Every item. The data file `emit bin` writes holds it, and so does the text file.
+let items: table Item = {
+  club { name: "Club", price: 5, tags: ["blunt"] }
+  dagger { name: "Dagger", price: 40, material: iron, tags: ["sharp", "small"] }
+  crown { name: "Crown", price: 900, material: gold }
+}
+
+/// The text file the old runtime reads: it returns the `let`, whose values it writes unchanged.
+@text("items.json")
+export fn itemsFile() -> table Item { return items }
+
+emit json { out: "out/data/", values: [items] }
+emit bin { out: "out/data/", values: [items] }
+emit cpp { out: "out/cpp/", mode: data, values: [items] }
+emit go { out: "out/go/", package: "binarydata", mode: data, values: [items] }
+emit ts { out: "out/ts/items.ts" }
+emit ts { out: "@guide_bin_web/items.ts", mode: data, values: [items] }

@@ -1,0 +1,11 @@
+@guide_bin_web/items.ts guide_bin_web/items.ts
+guide/binarydata/out/cpp/binarydata.gen.cpp binarydata/out/cpp/binarydata.gen.cpp
+guide/binarydata/out/cpp/binarydata.gen.h binarydata/out/cpp/binarydata.gen.h
+guide/binarydata/out/cpp/canon_runtime.h binarydata/out/cpp/canon_runtime.h
+guide/binarydata/out/cpp/canon_runtime_bin.h binarydata/out/cpp/canon_runtime_bin.h
+guide/binarydata/out/data/items.cbin binarydata/out/data/items.cbin
+guide/binarydata/out/data/items.json binarydata/out/data/items.json
+guide/binarydata/out/go/binarydata.gen.go binarydata/out/go/binarydata.gen.go
+guide/binarydata/out/go/rt/bin.go binarydata/out/go/rt/bin.go
+guide/binarydata/out/go/rt/rt.go binarydata/out/go/rt/rt.go
+guide/binarydata/out/ts/items.ts binarydata/out/ts/items.ts
