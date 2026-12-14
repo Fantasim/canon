@@ -88,7 +88,7 @@ func (d *Driver) Run(path string) {
 		v, err := d.Open[name](b)
 		clear(b) // a container keeps no byte of what it was opened over (CODEGEN.md §5.9)
 		if err != nil {
-			fmt.Fprintf(out, "== %s\nERR %s\n", file, strings.ReplaceAll(err.Error(), "\n", `\n`)) // a key may hold a line break
+			fmt.Fprintf(out, "== %s\nERR %s\n", file, errLine.Replace(err.Error())) // a key may hold a line break
 			continue
 		}
 		fmt.Fprintf(out, "== %s\nOK\n%s", file, d.value(d.Schema.Values[name], reflect.ValueOf(v)))
@@ -432,3 +432,6 @@ func (d *Driver) union(t *Type, v reflect.Value) string {
 	}
 	panic("a union holds " + s)
 }
+
+// errLine writes a refusal's text as one line, as bindiff's expected side does: the backslash first, then LF and CR.
+var errLine = strings.NewReplacer(`\`, `\\`, "\n", `\n`, "\r", `\r`)

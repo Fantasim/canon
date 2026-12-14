@@ -122,7 +122,6 @@ func (d *differential) compare(t *testing.T, files []diffFile) int {
 		if r.OK {
 			accepted++
 		}
-		r.Err = strings.ReplaceAll(r.Err, "\n", escapedLine)
 		r.Path = path
 		reqs[i], want[i], names[path] = bindiff.Request{Value: f.value, Path: path}, r, f.value+" "+f.name
 	}
