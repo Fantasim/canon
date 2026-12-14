@@ -1287,7 +1287,7 @@ the `Undo`. A coverage test lists the rule ids found in API.md and fails when on
 Native Go fuzz targets, run 10 minutes nightly each: the lexer and parser (no panic; every error
 has a span), `Format` idempotence, `FormatJSONSource` idempotence, wire round trip
 (`decode(encode(v)) == v`, the `@text` JSON form of WIRE.md §8.5 included, DECISIONS 308), path
-`Parse`/`String` round trip, edit invariants (API.md M6), and the binary reference decoder (`FuzzBinDecode`: arbitrary bytes give a verdict, never a panic, and an accepted file re-encodes to its bytes from the value its decoding rebuilds; `FuzzBinMutate`: the same over structure-aware mutants with checksums recomputed; `FuzzBinRoundTrip`: an accepted file's JSON document is built, deterministic, and carries the value's `$schema`).
+`Parse`/`String` round trip, edit invariants (API.md M6), and the binary reference decoder (`FuzzBinDecode`: arbitrary bytes give a verdict, never a panic, and an accepted file re-encodes to its bytes from the value its decoding rebuilds; `FuzzBinMutate`: the same over structure-aware mutants with checksums recomputed; `FuzzBinRoundTrip`: an accepted file's JSON document is built, deterministic, and carries the value's `$schema`). The acceptance package's generated Go binary readers are fuzzed too (`FuzzOpenBinary`: no panic, and every getter returns after an accepted open).
 The edit fuzz (`make fuzz-edit`) fails when it never leaves its baseline or falls under its
 throughput floor (§7.6): a fuzz run that does not fuzz is not a pass. The C++ reader's coverage-guided fuzz (`make fuzz-reader`) drives TestReaderMatchesV020's differential driver (v0.2.0's reader against this compiler's) with clang's libFuzzer under AddressSanitizer and UndefinedBehaviorSanitizer; it fails on a difference, a sanitizer report (in either reader), or a run that never leaves its seeds' coverage or falls under its execution floor, and it requires clang's libFuzzer: where a piece is missing the target fails, while the bare test skips. The other targets have no
 such judge yet (DECISIONS 261).
@@ -1345,6 +1345,7 @@ exists under `examples/features/<name>/` (the directory names, DECISIONS 262):
 | `tiers` | tiers in project.canon: a longer path placing a sub-package in an earlier tier, a downward import | v0.1.9 | present |
 | `pkgchecks` | expect package: substitutions, derived values, a named package check, CHK-05; `expected/tests.txt` (§7.2) | v0.2 | present |
 | `formulas` | v0.4's translated subset on an L-0148-shaped package: Float32 per operation, lookups over refined Ints (a real-exponent `pow` at build time), a keyed-list read by key, a record and an optional parameter, `match`, `var`, `bitAnd`, a Float template; its captured vectors equal `legacy/capture.cpp`'s output | v0.4 | present |
+| `binary` | v0.5's binary data form: every type the encoding covers, a chunked keyed list of at least three chunks, a copy choosing its own mode, id-indexed access, generated hostile files each target refuses; `canon decode` of each binary golden is its `emit json` golden byte for byte, and the Go, C++ and TypeScript readers read every row as the reference decoder does | v0.5 | present |
 
 ---
 

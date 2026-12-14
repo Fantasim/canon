@@ -1,0 +1,242 @@
+1:0-100 "/// The scalar values of the acceptance package (ADR-0028 §10.2): every integer type at its bounds," comment.line.documentation.canon
+2:0-93 "/// floats at their extremes, durations, strings that stress the encoding, and an enum of 300" comment.line.documentation.canon
+3:0-52 "/// members, whose ordinals need more than one byte." comment.line.documentation.canon
+4:0-7 "package" keyword.other.canon
+4:8-23 "features.binary" entity.name.namespace.canon
+6:0-103 "/// An enum of 300 members, written as source: its ordinals 256 and up are two bytes (BINARY.md §4.2)." comment.line.documentation.canon
+7:0-4 "enum" storage.type.canon
+7:5-9 "Wide" entity.name.type.canon
+310:0-57 "/// A stored record holding a value of every scalar type." comment.line.documentation.canon
+311:0-6 "record" storage.type.canon
+311:7-14 "Scalars" entity.name.type.canon
+312:0-15 "  /// Booleans." comment.line.documentation.canon
+313:2-7 "bools" variable.other.property.canon
+313:7-8 ":" punctuation.separator.key.canon
+313:10-14 "Bool" entity.name.type.canon
+314:0-44 "  /// `Int8` at its bounds, at 0 and at ±1." comment.line.documentation.canon
+315:2-4 "i8" variable.other.property.canon
+315:4-5 ":" punctuation.separator.key.canon
+315:7-11 "Int8" entity.name.type.canon
+316:0-46 "  /// `UInt8` at 0, 1, 127, 128 and its bound." comment.line.documentation.canon
+317:2-4 "u8" variable.other.property.canon
+317:4-5 ":" punctuation.separator.key.canon
+317:7-12 "UInt8" entity.name.type.canon
+318:0-54 "  /// `Int16` at its bounds, 0, ±1 and ±127 and 128." comment.line.documentation.canon
+319:2-5 "i16" variable.other.property.canon
+319:5-6 ":" punctuation.separator.key.canon
+319:8-13 "Int16" entity.name.type.canon
+320:0-47 "  /// `UInt16` at 0, 1, 255, 256 and its bound." comment.line.documentation.canon
+321:2-5 "u16" variable.other.property.canon
+321:5-6 ":" punctuation.separator.key.canon
+321:8-14 "UInt16" entity.name.type.canon
+322:0-52 "  /// `Int32` at its bounds, 0, ±1 and ±2^31 ± 1." comment.line.documentation.canon
+323:2-5 "i32" variable.other.property.canon
+323:5-6 ":" punctuation.separator.key.canon
+323:8-13 "Int32" entity.name.type.canon
+324:0-43 "  /// `UInt32` at 0, 1, 2^31 and its bound." comment.line.documentation.canon
+325:2-5 "u32" variable.other.property.canon
+325:5-6 ":" punctuation.separator.key.canon
+325:8-14 "UInt32" entity.name.type.canon
+326:0-102 "  /// `Int` at its bounds, 0, ±1, ±127, 128, ±2^31, ±(2^53 + 1) and ±2^62; a TypeScript `bigint`." comment.line.documentation.canon
+327:2-6 "ints" variable.other.property.canon
+327:6-7 ":" punctuation.separator.key.canon
+327:9-12 "Int" entity.name.type.canon
+327:14-15 "@" meta.annotation.canon punctuation.definition.annotation.canon
+327:15-17 "ts" meta.annotation.canon entity.name.function.decorator.canon
+327:17-25 "(bigint)" meta.annotation.canon
+328:0-103 "  /// `UInt64` at 0, 1, 2^53 + 1, 2^62 and its bound, 2^63 - 1 (TYPES.md §7.2); a TypeScript `bigint`." comment.line.documentation.canon
+329:2-5 "u64" variable.other.property.canon
+329:5-6 ":" punctuation.separator.key.canon
+329:8-14 "UInt64" entity.name.type.canon
+329:16-17 "@" meta.annotation.canon punctuation.definition.annotation.canon
+329:17-19 "ts" meta.annotation.canon entity.name.function.decorator.canon
+329:19-27 "(bigint)" meta.annotation.canon
+330:0-89 "  /// `Float`: 0.1, the smallest subnormal, the largest finite value and integral values." comment.line.documentation.canon
+331:2-8 "floats" variable.other.property.canon
+331:8-9 ":" punctuation.separator.key.canon
+331:11-16 "Float" entity.name.type.canon
+332:0-78 "  /// `Float32`: the largest finite value, the smallest subnormal, and others." comment.line.documentation.canon
+333:2-10 "floats32" variable.other.property.canon
+333:10-11 ":" punctuation.separator.key.canon
+333:13-20 "Float32" entity.name.type.canon
+334:0-47 "  /// `Duration`s, in milliseconds on the wire." comment.line.documentation.canon
+335:2-11 "durations" variable.other.property.canon
+335:11-12 ":" punctuation.separator.key.canon
+335:14-22 "Duration" entity.name.type.canon
+336:0-39 "  /// Strings that stress the encoding." comment.line.documentation.canon
+337:2-9 "strings" variable.other.property.canon
+337:9-10 ":" punctuation.separator.key.canon
+337:12-18 "String" entity.name.type.canon
+338:0-58 "  /// Members of the 300-member enum on both sides of 256." comment.line.documentation.canon
+339:2-6 "wide" variable.other.property.canon
+339:6-7 ":" punctuation.separator.key.canon
+339:9-13 "Wide" entity.name.type.canon
+340:0-57 "  /// An enum member and a string equal to its wire name." comment.line.documentation.canon
+341:2-8 "rarity" variable.other.property.canon
+341:8-9 ":" punctuation.separator.key.canon
+341:10-16 "Rarity" entity.name.type.canon
+342:0-44 "  /// A string equal to an enum's wire name." comment.line.documentation.canon
+343:2-12 "rarityName" variable.other.property.canon
+343:12-13 ":" punctuation.separator.key.canon
+343:14-20 "String" entity.name.type.canon
+346:0-16 "/// The scalars." comment.line.documentation.canon
+347:0-3 "let" storage.type.canon
+347:4-11 "scalars" variable.other.property.canon
+347:11-12 ":" punctuation.separator.key.canon
+347:13-20 "Scalars" entity.name.type.canon
+347:21-22 "=" keyword.operator.canon
+348:2-7 "bools" variable.other.property.canon
+348:7-8 ":" punctuation.separator.key.canon
+348:10-14 "true" constant.language.canon
+348:16-21 "false" constant.language.canon
+349:2-4 "i8" variable.other.property.canon
+349:4-5 ":" punctuation.separator.key.canon
+349:7-8 "-" keyword.operator.canon
+349:8-11 "128" constant.numeric.integer.canon
+349:13-14 "-" keyword.operator.canon
+349:14-17 "127" constant.numeric.integer.canon
+349:19-20 "-" keyword.operator.canon
+349:20-21 "1" constant.numeric.integer.canon
+349:23-24 "0" constant.numeric.integer.canon
+349:26-27 "1" constant.numeric.integer.canon
+349:29-32 "127" constant.numeric.integer.canon
+350:2-4 "u8" variable.other.property.canon
+350:4-5 ":" punctuation.separator.key.canon
+350:7-8 "0" constant.numeric.integer.canon
+350:10-11 "1" constant.numeric.integer.canon
+350:13-16 "127" constant.numeric.integer.canon
+350:18-21 "128" constant.numeric.integer.canon
+350:23-26 "255" constant.numeric.integer.canon
+351:2-5 "i16" variable.other.property.canon
+351:5-6 ":" punctuation.separator.key.canon
+351:8-9 "-" keyword.operator.canon
+351:9-14 "32768" constant.numeric.integer.canon
+351:16-17 "-" keyword.operator.canon
+351:17-20 "128" constant.numeric.integer.canon
+351:22-23 "-" keyword.operator.canon
+351:23-26 "127" constant.numeric.integer.canon
+351:28-29 "-" keyword.operator.canon
+351:29-30 "1" constant.numeric.integer.canon
+351:32-33 "0" constant.numeric.integer.canon
+351:35-36 "1" constant.numeric.integer.canon
+351:38-41 "127" constant.numeric.integer.canon
+351:43-46 "128" constant.numeric.integer.canon
+351:48-53 "32767" constant.numeric.integer.canon
+352:2-5 "u16" variable.other.property.canon
+352:5-6 ":" punctuation.separator.key.canon
+352:8-9 "0" constant.numeric.integer.canon
+352:11-12 "1" constant.numeric.integer.canon
+352:14-17 "127" constant.numeric.integer.canon
+352:19-22 "128" constant.numeric.integer.canon
+352:24-27 "255" constant.numeric.integer.canon
+352:29-32 "256" constant.numeric.integer.canon
+352:34-39 "65535" constant.numeric.integer.canon
+353:2-5 "i32" variable.other.property.canon
+353:5-6 ":" punctuation.separator.key.canon
+353:8-9 "-" keyword.operator.canon
+353:9-19 "2147483648" constant.numeric.integer.canon
+353:21-22 "-" keyword.operator.canon
+353:22-32 "2147483647" constant.numeric.integer.canon
+353:34-35 "-" keyword.operator.canon
+353:35-38 "128" constant.numeric.integer.canon
+353:40-41 "-" keyword.operator.canon
+353:41-44 "127" constant.numeric.integer.canon
+353:46-47 "-" keyword.operator.canon
+353:47-48 "1" constant.numeric.integer.canon
+353:50-51 "0" constant.numeric.integer.canon
+353:53-54 "1" constant.numeric.integer.canon
+353:56-59 "127" constant.numeric.integer.canon
+353:61-64 "128" constant.numeric.integer.canon
+353:66-76 "2147483646" constant.numeric.integer.canon
+353:78-88 "2147483647" constant.numeric.integer.canon
+354:2-5 "u32" variable.other.property.canon
+354:5-6 ":" punctuation.separator.key.canon
+354:8-9 "0" constant.numeric.integer.canon
+354:11-12 "1" constant.numeric.integer.canon
+354:14-17 "127" constant.numeric.integer.canon
+354:19-22 "128" constant.numeric.integer.canon
+354:24-34 "2147483648" constant.numeric.integer.canon
+354:36-46 "4294967295" constant.numeric.integer.canon
+355:2-6 "ints" variable.other.property.canon
+355:6-7 ":" punctuation.separator.key.canon
+356:4-5 "-" keyword.operator.canon
+356:5-24 "9223372036854775807" constant.numeric.integer.canon
+356:25-26 "-" keyword.operator.canon
+356:27-28 "1" constant.numeric.integer.canon
+357:4-5 "-" keyword.operator.canon
+357:5-24 "4611686018427387904" constant.numeric.integer.canon
+358:4-5 "-" keyword.operator.canon
+358:5-21 "9007199254740993" constant.numeric.integer.canon
+359:4-5 "-" keyword.operator.canon
+359:5-15 "2147483648" constant.numeric.integer.canon
+360:4-5 "-" keyword.operator.canon
+360:5-8 "128" constant.numeric.integer.canon
+361:4-5 "-" keyword.operator.canon
+361:5-8 "127" constant.numeric.integer.canon
+362:4-5 "-" keyword.operator.canon
+362:5-6 "1" constant.numeric.integer.canon
+363:4-5 "0" constant.numeric.integer.canon
+364:4-5 "1" constant.numeric.integer.canon
+365:4-7 "127" constant.numeric.integer.canon
+366:4-7 "128" constant.numeric.integer.canon
+367:4-14 "2147483647" constant.numeric.integer.canon
+368:4-14 "2147483648" constant.numeric.integer.canon
+369:4-20 "9007199254740993" constant.numeric.integer.canon
+370:4-23 "4611686018427387904" constant.numeric.integer.canon
+371:4-23 "9223372036854775807" constant.numeric.integer.canon
+373:2-5 "u64" variable.other.property.canon
+373:5-6 ":" punctuation.separator.key.canon
+373:8-9 "0" constant.numeric.integer.canon
+373:11-12 "1" constant.numeric.integer.canon
+373:14-17 "127" constant.numeric.integer.canon
+373:19-22 "128" constant.numeric.integer.canon
+373:24-34 "2147483648" constant.numeric.integer.canon
+373:36-52 "9007199254740993" constant.numeric.integer.canon
+373:54-73 "4611686018427387904" constant.numeric.integer.canon
+373:75-94 "9223372036854775807" constant.numeric.integer.canon
+374:2-8 "floats" variable.other.property.canon
+374:8-9 ":" punctuation.separator.key.canon
+374:11-14 "0.1" constant.numeric.float.canon
+374:16-22 "5e-324" constant.numeric.float.canon
+374:24-46 "1.7976931348623157e308" constant.numeric.float.canon
+374:48-51 "0.0" constant.numeric.float.canon
+374:53-56 "1.0" constant.numeric.float.canon
+374:58-59 "-" keyword.operator.canon
+374:59-62 "2.0" constant.numeric.float.canon
+374:64-68 "1e15" constant.numeric.float.canon
+374:70-88 "4503599627370496.0" constant.numeric.float.canon
+375:2-10 "floats32" variable.other.property.canon
+375:10-11 ":" punctuation.separator.key.canon
+375:13-25 "3.4028235e38" constant.numeric.float.canon
+375:27-34 "1.4e-45" constant.numeric.float.canon
+375:36-39 "0.5" constant.numeric.float.canon
+375:41-44 "1.0" constant.numeric.float.canon
+375:46-47 "-" keyword.operator.canon
+375:47-57 "16777216.0" constant.numeric.float.canon
+376:2-11 "durations" variable.other.property.canon
+376:11-12 ":" punctuation.separator.key.canon
+376:14-16 "0s" constant.numeric.duration.canon
+376:18-21 "1ms" constant.numeric.duration.canon
+376:23-28 "1m30s" constant.numeric.duration.canon
+376:30-32 "1h" constant.numeric.duration.canon
+377:2-9 "strings" variable.other.property.canon
+377:9-10 ":" punctuation.separator.key.canon
+378:4-6 "\"\"" string.quoted.double.canon
+379:4-8 "\"é\"" string.quoted.double.canon
+380:4-12 "\"日本\"" string.quoted.double.canon
+381:4-6 "\"a" string.quoted.double.canon
+381:6-11 "\\u{0}" string.quoted.double.canon constant.character.escape.canon
+381:11-13 "b\"" string.quoted.double.canon
+382:4-206 "\"01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789\"" string.quoted.double.canon
+383:4-12 "\"repeat\"" string.quoted.double.canon
+384:4-12 "\"repeat\"" string.quoted.double.canon
+385:4-12 "\"repeat\"" string.quoted.double.canon
+386:4-12 "\"common\"" string.quoted.double.canon
+387:4-10 "\"rare\"" string.quoted.double.canon
+389:2-6 "wide" variable.other.property.canon
+389:6-7 ":" punctuation.separator.key.canon
+390:2-8 "rarity" variable.other.property.canon
+390:8-9 ":" punctuation.separator.key.canon
+391:2-12 "rarityName" variable.other.property.canon
+391:12-13 ":" punctuation.separator.key.canon
+391:14-20 "\"epic\"" string.quoted.double.canon

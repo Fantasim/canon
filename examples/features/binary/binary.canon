@@ -1,0 +1,432 @@
+/// The acceptance package of v0.5's binary data form (ADR-0028 §10.2, BINARY.md): every type the
+/// encoding covers, tables and keyed lists with their refs, a keyed list of four chunks, coded and
+/// id-indexed access, and a copy that chooses its own mode. `emit bin` writes the data every
+/// reader reads; `emit json` keeps the same values for `canon decode` to be checked against.
+///
+/// The code is `data` mode in Go and C++ and in the second TypeScript copy; the first TypeScript
+/// copy is `baked`. The two are two emits of one target, each under a root of its own: `features`
+/// holds the baked copy and `binary_web` the data copy (CODEGEN.md §2.8, ADR-0028 §4.2).
+package features.binary
+
+import features.binary.ids { Badge, Medium, badges }
+
+/// An image file under Resource.
+type Icon = asset("@resource/Icon/Item", ext: [dds])
+
+/// A plain enum: a data file holds its member's name.
+enum Rarity { common, rare, epic }
+
+/// A coded enum with a retired member: the binary wire holds the member's ordinal, never the code.
+enum Grade @codes(UInt16) {
+  low = 0
+  mid = 7
+  high = 1000
+  top = 65535
+  retired old = 3
+}
+
+/// The members of a bits field.
+enum Perm @codes(UInt32) { read = 1, write = 2, admin = 4 }
+
+/// What an item's parameter holds.
+enum Shape { count, name, nothing }
+
+/// A parameter, by shape: `nothing` takes none.
+type Param(s: Shape) = match s {
+  count => Int(0..)
+  name => String(1..)
+  nothing => Never
+}
+
+/// A lesson, by what its badge teaches (a ref into `features.binary.ids` decides it).
+type Lesson(m: Medium) = match m {
+  text => String(1..)
+  sound => Int(1..)
+}
+
+/// An effect: a case with fields, a case without and a case with a default.
+variant Effect @json(tag: "kind") {
+  /// Restores health.
+  heal {
+    /// How much.
+    amount: Int(1..)
+    /// Over how long.
+    over: Duration = 0s
+  }
+  /// Removes every ailment.
+  cleanse
+  /// Raises a stat.
+  buff {
+    /// For which rarity.
+    stat: Rarity
+    /// By how much.
+    factor: Float32
+  }
+}
+
+/// A small record: a list of these holds none elements.
+record Probe {
+  /// Its number.
+  n: Int8
+}
+
+/// A part of an item.
+record Part {
+  /// Shown name.
+  name: String
+  /// How many.
+  count: UInt8 = 1
+}
+
+/// A level: a keyed list with `Int` keys, negative ones included.
+record Level {
+  /// Its number.
+  n: Int
+  /// Shown name.
+  name: String
+}
+
+/// Every level.
+let levels: [Level] keyed by n = [
+  { n: -1, name: "before" },
+  { n: 0, name: "start" },
+  { n: 5, name: "middle" },
+  { n: 100, name: "end" },
+]
+
+/// An item.
+record Item {
+  /// Shown name.
+  title: String
+  /// Its rarity; a data file holds the name.
+  rarity: Rarity = common
+  /// Its grade; a coded enum with a retired member.
+  grade: Grade = low
+  /// Its level, a refined integer with a default.
+  level: Int(0..=99) = 1
+  /// An optional string.
+  note: String?
+  /// An optional float.
+  weight: Float?
+  /// An optional string a data file writes as `"="` when it is none.
+  alias: String? @json(none: "=")
+  /// An asset: a file of an existing fixture.
+  icon: Icon?
+  /// A literal union: any string, or one of two words.
+  tag: String | "any" | "none" = "any"
+  /// A string with a length refinement.
+  code: String(..=8) = ""
+  /// Optional booleans.
+  flags: [Bool?] = []
+  /// Optional records.
+  slots: [Probe?] = []
+  /// A list with an element count refinement.
+  counts: [Int](..=4) = []
+  /// Scores: a list of 200 numbers, which needs a count of two bytes.
+  scores: [Int] = []
+  /// Optional strings.
+  tags: [String?] = []
+  /// A list of records.
+  parts: [Part] = []
+  /// Permissions, one mask on every data wire: a bits list loses its order (BINARY.md §1), so a value is written in code order to read back equal.
+  perms: [Perm] where it.isUnique() = [] @json(bits)
+  /// A map keyed by `String`.
+  byName: {String: Int} = {}
+  /// A map keyed by a negative `Int`.
+  byDelta: {Int: String} = {}
+  /// A map keyed by an enum.
+  byRarity: {Rarity: Int} = {}
+  /// A map keyed by a ref.
+  byItem: {ref items: Int} = {}
+  /// A variant, its tag and its case fields flat in the item.
+  effect: Effect @json(inline)
+  /// An optional variant.
+  alt: Effect?
+  /// What the parameter holds.
+  shape: Shape = nothing
+  /// A dependent field, decided by an earlier field of its record.
+  param: Param(shape)?
+  /// A cross-package coded ref.
+  badge: ref badges
+  /// A dependent field decided through a ref into another package.
+  lesson: Lesson(badge.medium)
+  /// A ref into the table's own keys.
+  next: ref items?
+  /// A ref into a keyed list with `Int` keys.
+  stage: ref levels?
+  /// A stored Bool, computed at build.
+  export fn isRare(self) -> Bool { return rarity == rare }
+}
+
+/// Every item. Its keys are `String`s, so the table is not coded.
+let items: stable table Item = {
+  sword {
+    title: "Sword"
+    rarity: rare
+    grade: mid
+    level: 7
+    note: "sharp"
+    weight: 1.5
+    alias: none
+    icon: "Itm_FaeryExperience.dds"
+    tag: "none"
+    code: "SW-1"
+    flags: [true, none, false]
+    slots: [{ n: 1 }, none, { n: -128 }]
+    counts: [1, 2, 3]
+    scores: [
+      -100,
+      -63,
+      -26,
+      11,
+      48,
+      85,
+      122,
+      -92,
+      -55,
+      -18,
+      19,
+      56,
+      93,
+      130,
+      -84,
+      -47,
+      -10,
+      27,
+      64,
+      101,
+      138,
+      -76,
+      -39,
+      -2,
+      35,
+      72,
+      109,
+      146,
+      -68,
+      -31,
+      6,
+      43,
+      80,
+      117,
+      -97,
+      -60,
+      -23,
+      14,
+      51,
+      88,
+      125,
+      -89,
+      -52,
+      -15,
+      22,
+      59,
+      96,
+      133,
+      -81,
+      -44,
+      -7,
+      30,
+      67,
+      104,
+      141,
+      -73,
+      -36,
+      1,
+      38,
+      75,
+      112,
+      149,
+      -65,
+      -28,
+      9,
+      46,
+      83,
+      120,
+      -94,
+      -57,
+      -20,
+      17,
+      54,
+      91,
+      128,
+      -86,
+      -49,
+      -12,
+      25,
+      62,
+      99,
+      136,
+      -78,
+      -41,
+      -4,
+      33,
+      70,
+      107,
+      144,
+      -70,
+      -33,
+      4,
+      41,
+      78,
+      115,
+      -99,
+      -62,
+      -25,
+      12,
+      49,
+      86,
+      123,
+      -91,
+      -54,
+      -17,
+      20,
+      57,
+      94,
+      131,
+      -83,
+      -46,
+      -9,
+      28,
+      65,
+      102,
+      139,
+      -75,
+      -38,
+      -1,
+      36,
+      73,
+      110,
+      147,
+      -67,
+      -30,
+      7,
+      44,
+      81,
+      118,
+      -96,
+      -59,
+      -22,
+      15,
+      52,
+      89,
+      126,
+      -88,
+      -51,
+      -14,
+      23,
+      60,
+      97,
+      134,
+      -80,
+      -43,
+      -6,
+      31,
+      68,
+      105,
+      142,
+      -72,
+      -35,
+      2,
+      39,
+      76,
+      113,
+      150,
+      -64,
+      -27,
+      10,
+      47,
+      84,
+      121,
+      -93,
+      -56,
+      -19,
+      18,
+      55,
+      92,
+      129,
+      -85,
+      -48,
+      -11,
+      26,
+      63,
+      100,
+      137,
+      -77,
+      -40,
+      -3,
+      34,
+      71,
+      108,
+      145,
+      -69,
+      -32,
+      5,
+      42,
+      79,
+      116,
+      -98,
+      -61,
+      -24,
+      13,
+      50,
+      87,
+      124,
+      -90,
+      -53,
+      -16,
+    ]
+    tags: ["a", none, "a", "é"]
+    parts: [{ name: "blade" }, { name: "hilt", count: 2 }]
+    perms: [read, write]
+    byName: { "x": 1, "y": -1 }
+    byDelta: { -2: "minus two", 3: "three" }
+    byRarity: { common: 1, epic: 3 }
+    byItem: { shield: 9, sword: 8 }
+    effect: heal { amount: 5, over: 30s }
+    alt: buff { stat: epic, factor: 1.5 }
+    shape: count
+    param: 12
+    badge: champion
+    lesson: 4
+    next: shield
+    stage: 5
+  }
+  shield {
+    title: "Shield"
+    grade: top
+    alias: "shielded"
+    tag: "vault"
+    flags: []
+    effect: cleanse
+    shape: name
+    param: "wall"
+    badge: founder
+    lesson: "Teaches the founders' rules"
+    stage: -1
+  }
+  potion {
+    title: ""
+    rarity: common
+    grade: high
+    level: 0
+    weight: 5e-324
+    tags: []
+    effect: heal { amount: 1 }
+    badge: veteran
+    lesson: 2
+  }
+  retired lost {
+    title: "Lost"
+    effect: cleanse
+    badge: eternal
+    lesson: "gone"
+  }
+}
+
+emit bin { out: "out/data/" }
+emit json { out: "out/data/" }
+emit go { out: "out/go/bindata/", package: "bindata", mode: data }
+emit cpp { out: "out/cpp/binary/", mode: data }
+emit ts { out: "out/ts/binary.ts" }
+emit ts { out: "@binary_web/binary.ts", mode: data }

@@ -1,0 +1,31 @@
+features.binary.Level@c83151fb: 1 chunks
+00000000  89 43 4e 42 0d 0a 1a 0a  levels: magic
+00000008  01 00 00 00  levels: format version
+0000000c  02 00 00 00  levels: kind, flags, reserved
+00000010  78 00 00 00  levels: head size
+00000014  04 00 00 00  levels: row count
+00000018  1e 00  levels: schema length
+0000001a  66 65 61 74 75 72 65 73 2e 62 69 6e 61 72 79 2e  levels: schema identifier
+00000038  a8 00 00 00 86 27 66 15  levels: chunk end, checksum
+00000040  ff ff ff ff ff ff ff ff  levels: key
+00000048  00 00 00 00 00 00 00 00  levels: key
+00000050  05 00 00 00 00 00 00 00  levels: key
+00000058  64 00 00 00 00 00 00 00  levels: key
+00000060  00 00 00 00  levels: order entry
+00000064  01 00 00 00  levels: order entry
+00000068  02 00 00 00  levels: order entry
+0000006c  03 00 00 00  levels: order entry
+00000070  e9 9e 62 28 00 00 00 00  levels: head checksum
+00000078  08 00 00 00  levels: row end
+0000007c  0f 00 00 00  levels: row end
+00000080  17 00 00 00  levels: row end
+00000084  1d 00 00 00  levels: row end
+00000088  01  levels[0].n: -1
+00000089  06 62 65 66 6f 72 65  levels[0].name: s6265666f7265
+00000090  00  levels[1].n: 0
+00000091  05 73 74 61 72 74  levels[1].name: s7374617274
+00000097  0a  levels[2].n: 5
+00000098  06 6d 69 64 64 6c 65  levels[2].name: s6d6964646c65
+0000009f  c8 01  levels[3].n: 100
+000000a1  03 65 6e 64  levels[3].name: s656e64
+000000a5  00 00 00  levels: padding

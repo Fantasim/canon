@@ -1,0 +1,882 @@
+File: File FileKind=source @1:1-393:1
+  Doc: DocComment "The scalar values of the acceptance package (ADR-0028 §10.2): every integer type at its bounds,\nfloats at their extremes, durations, strings that stress the encoding, and an enum of 300\nmembers, whose ordinals need more than one byte." @1:1-3:53
+  Package: QualifiedName features.binary @4:9-4:24
+  Decls[0]: EnumDecl @7:1-308:2
+    Doc: DocComment "An enum of 300 members, written as source: its ordinals 256 and up are two bytes (BINARY.md §4.2)." @6:1-6:104
+    Name: Ident Wide @7:6-7:10
+    Members[0]: EnumMember @8:3-8:7
+      Name: Ident w000 @8:3-8:7
+    Members[1]: EnumMember @9:3-9:7
+      Name: Ident w001 @9:3-9:7
+    Members[2]: EnumMember @10:3-10:7
+      Name: Ident w002 @10:3-10:7
+    Members[3]: EnumMember @11:3-11:7
+      Name: Ident w003 @11:3-11:7
+    Members[4]: EnumMember @12:3-12:7
+      Name: Ident w004 @12:3-12:7
+    Members[5]: EnumMember @13:3-13:7
+      Name: Ident w005 @13:3-13:7
+    Members[6]: EnumMember @14:3-14:7
+      Name: Ident w006 @14:3-14:7
+    Members[7]: EnumMember @15:3-15:7
+      Name: Ident w007 @15:3-15:7
+    Members[8]: EnumMember @16:3-16:7
+      Name: Ident w008 @16:3-16:7
+    Members[9]: EnumMember @17:3-17:7
+      Name: Ident w009 @17:3-17:7
+    Members[10]: EnumMember @18:3-18:7
+      Name: Ident w010 @18:3-18:7
+    Members[11]: EnumMember @19:3-19:7
+      Name: Ident w011 @19:3-19:7
+    Members[12]: EnumMember @20:3-20:7
+      Name: Ident w012 @20:3-20:7
+    Members[13]: EnumMember @21:3-21:7
+      Name: Ident w013 @21:3-21:7
+    Members[14]: EnumMember @22:3-22:7
+      Name: Ident w014 @22:3-22:7
+    Members[15]: EnumMember @23:3-23:7
+      Name: Ident w015 @23:3-23:7
+    Members[16]: EnumMember @24:3-24:7
+      Name: Ident w016 @24:3-24:7
+    Members[17]: EnumMember @25:3-25:7
+      Name: Ident w017 @25:3-25:7
+    Members[18]: EnumMember @26:3-26:7
+      Name: Ident w018 @26:3-26:7
+    Members[19]: EnumMember @27:3-27:7
+      Name: Ident w019 @27:3-27:7
+    Members[20]: EnumMember @28:3-28:7
+      Name: Ident w020 @28:3-28:7
+    Members[21]: EnumMember @29:3-29:7
+      Name: Ident w021 @29:3-29:7
+    Members[22]: EnumMember @30:3-30:7
+      Name: Ident w022 @30:3-30:7
+    Members[23]: EnumMember @31:3-31:7
+      Name: Ident w023 @31:3-31:7
+    Members[24]: EnumMember @32:3-32:7
+      Name: Ident w024 @32:3-32:7
+    Members[25]: EnumMember @33:3-33:7
+      Name: Ident w025 @33:3-33:7
+    Members[26]: EnumMember @34:3-34:7
+      Name: Ident w026 @34:3-34:7
+    Members[27]: EnumMember @35:3-35:7
+      Name: Ident w027 @35:3-35:7
+    Members[28]: EnumMember @36:3-36:7
+      Name: Ident w028 @36:3-36:7
+    Members[29]: EnumMember @37:3-37:7
+      Name: Ident w029 @37:3-37:7
+    Members[30]: EnumMember @38:3-38:7
+      Name: Ident w030 @38:3-38:7
+    Members[31]: EnumMember @39:3-39:7
+      Name: Ident w031 @39:3-39:7
+    Members[32]: EnumMember @40:3-40:7
+      Name: Ident w032 @40:3-40:7
+    Members[33]: EnumMember @41:3-41:7
+      Name: Ident w033 @41:3-41:7
+    Members[34]: EnumMember @42:3-42:7
+      Name: Ident w034 @42:3-42:7
+    Members[35]: EnumMember @43:3-43:7
+      Name: Ident w035 @43:3-43:7
+    Members[36]: EnumMember @44:3-44:7
+      Name: Ident w036 @44:3-44:7
+    Members[37]: EnumMember @45:3-45:7
+      Name: Ident w037 @45:3-45:7
+    Members[38]: EnumMember @46:3-46:7
+      Name: Ident w038 @46:3-46:7
+    Members[39]: EnumMember @47:3-47:7
+      Name: Ident w039 @47:3-47:7
+    Members[40]: EnumMember @48:3-48:7
+      Name: Ident w040 @48:3-48:7
+    Members[41]: EnumMember @49:3-49:7
+      Name: Ident w041 @49:3-49:7
+    Members[42]: EnumMember @50:3-50:7
+      Name: Ident w042 @50:3-50:7
+    Members[43]: EnumMember @51:3-51:7
+      Name: Ident w043 @51:3-51:7
+    Members[44]: EnumMember @52:3-52:7
+      Name: Ident w044 @52:3-52:7
+    Members[45]: EnumMember @53:3-53:7
+      Name: Ident w045 @53:3-53:7
+    Members[46]: EnumMember @54:3-54:7
+      Name: Ident w046 @54:3-54:7
+    Members[47]: EnumMember @55:3-55:7
+      Name: Ident w047 @55:3-55:7
+    Members[48]: EnumMember @56:3-56:7
+      Name: Ident w048 @56:3-56:7
+    Members[49]: EnumMember @57:3-57:7
+      Name: Ident w049 @57:3-57:7
+    Members[50]: EnumMember @58:3-58:7
+      Name: Ident w050 @58:3-58:7
+    Members[51]: EnumMember @59:3-59:7
+      Name: Ident w051 @59:3-59:7
+    Members[52]: EnumMember @60:3-60:7
+      Name: Ident w052 @60:3-60:7
+    Members[53]: EnumMember @61:3-61:7
+      Name: Ident w053 @61:3-61:7
+    Members[54]: EnumMember @62:3-62:7
+      Name: Ident w054 @62:3-62:7
+    Members[55]: EnumMember @63:3-63:7
+      Name: Ident w055 @63:3-63:7
+    Members[56]: EnumMember @64:3-64:7
+      Name: Ident w056 @64:3-64:7
+    Members[57]: EnumMember @65:3-65:7
+      Name: Ident w057 @65:3-65:7
+    Members[58]: EnumMember @66:3-66:7
+      Name: Ident w058 @66:3-66:7
+    Members[59]: EnumMember @67:3-67:7
+      Name: Ident w059 @67:3-67:7
+    Members[60]: EnumMember @68:3-68:7
+      Name: Ident w060 @68:3-68:7
+    Members[61]: EnumMember @69:3-69:7
+      Name: Ident w061 @69:3-69:7
+    Members[62]: EnumMember @70:3-70:7
+      Name: Ident w062 @70:3-70:7
+    Members[63]: EnumMember @71:3-71:7
+      Name: Ident w063 @71:3-71:7
+    Members[64]: EnumMember @72:3-72:7
+      Name: Ident w064 @72:3-72:7
+    Members[65]: EnumMember @73:3-73:7
+      Name: Ident w065 @73:3-73:7
+    Members[66]: EnumMember @74:3-74:7
+      Name: Ident w066 @74:3-74:7
+    Members[67]: EnumMember @75:3-75:7
+      Name: Ident w067 @75:3-75:7
+    Members[68]: EnumMember @76:3-76:7
+      Name: Ident w068 @76:3-76:7
+    Members[69]: EnumMember @77:3-77:7
+      Name: Ident w069 @77:3-77:7
+    Members[70]: EnumMember @78:3-78:7
+      Name: Ident w070 @78:3-78:7
+    Members[71]: EnumMember @79:3-79:7
+      Name: Ident w071 @79:3-79:7
+    Members[72]: EnumMember @80:3-80:7
+      Name: Ident w072 @80:3-80:7
+    Members[73]: EnumMember @81:3-81:7
+      Name: Ident w073 @81:3-81:7
+    Members[74]: EnumMember @82:3-82:7
+      Name: Ident w074 @82:3-82:7
+    Members[75]: EnumMember @83:3-83:7
+      Name: Ident w075 @83:3-83:7
+    Members[76]: EnumMember @84:3-84:7
+      Name: Ident w076 @84:3-84:7
+    Members[77]: EnumMember @85:3-85:7
+      Name: Ident w077 @85:3-85:7
+    Members[78]: EnumMember @86:3-86:7
+      Name: Ident w078 @86:3-86:7
+    Members[79]: EnumMember @87:3-87:7
+      Name: Ident w079 @87:3-87:7
+    Members[80]: EnumMember @88:3-88:7
+      Name: Ident w080 @88:3-88:7
+    Members[81]: EnumMember @89:3-89:7
+      Name: Ident w081 @89:3-89:7
+    Members[82]: EnumMember @90:3-90:7
+      Name: Ident w082 @90:3-90:7
+    Members[83]: EnumMember @91:3-91:7
+      Name: Ident w083 @91:3-91:7
+    Members[84]: EnumMember @92:3-92:7
+      Name: Ident w084 @92:3-92:7
+    Members[85]: EnumMember @93:3-93:7
+      Name: Ident w085 @93:3-93:7
+    Members[86]: EnumMember @94:3-94:7
+      Name: Ident w086 @94:3-94:7
+    Members[87]: EnumMember @95:3-95:7
+      Name: Ident w087 @95:3-95:7
+    Members[88]: EnumMember @96:3-96:7
+      Name: Ident w088 @96:3-96:7
+    Members[89]: EnumMember @97:3-97:7
+      Name: Ident w089 @97:3-97:7
+    Members[90]: EnumMember @98:3-98:7
+      Name: Ident w090 @98:3-98:7
+    Members[91]: EnumMember @99:3-99:7
+      Name: Ident w091 @99:3-99:7
+    Members[92]: EnumMember @100:3-100:7
+      Name: Ident w092 @100:3-100:7
+    Members[93]: EnumMember @101:3-101:7
+      Name: Ident w093 @101:3-101:7
+    Members[94]: EnumMember @102:3-102:7
+      Name: Ident w094 @102:3-102:7
+    Members[95]: EnumMember @103:3-103:7
+      Name: Ident w095 @103:3-103:7
+    Members[96]: EnumMember @104:3-104:7
+      Name: Ident w096 @104:3-104:7
+    Members[97]: EnumMember @105:3-105:7
+      Name: Ident w097 @105:3-105:7
+    Members[98]: EnumMember @106:3-106:7
+      Name: Ident w098 @106:3-106:7
+    Members[99]: EnumMember @107:3-107:7
+      Name: Ident w099 @107:3-107:7
+    Members[100]: EnumMember @108:3-108:7
+      Name: Ident w100 @108:3-108:7
+    Members[101]: EnumMember @109:3-109:7
+      Name: Ident w101 @109:3-109:7
+    Members[102]: EnumMember @110:3-110:7
+      Name: Ident w102 @110:3-110:7
+    Members[103]: EnumMember @111:3-111:7
+      Name: Ident w103 @111:3-111:7
+    Members[104]: EnumMember @112:3-112:7
+      Name: Ident w104 @112:3-112:7
+    Members[105]: EnumMember @113:3-113:7
+      Name: Ident w105 @113:3-113:7
+    Members[106]: EnumMember @114:3-114:7
+      Name: Ident w106 @114:3-114:7
+    Members[107]: EnumMember @115:3-115:7
+      Name: Ident w107 @115:3-115:7
+    Members[108]: EnumMember @116:3-116:7
+      Name: Ident w108 @116:3-116:7
+    Members[109]: EnumMember @117:3-117:7
+      Name: Ident w109 @117:3-117:7
+    Members[110]: EnumMember @118:3-118:7
+      Name: Ident w110 @118:3-118:7
+    Members[111]: EnumMember @119:3-119:7
+      Name: Ident w111 @119:3-119:7
+    Members[112]: EnumMember @120:3-120:7
+      Name: Ident w112 @120:3-120:7
+    Members[113]: EnumMember @121:3-121:7
+      Name: Ident w113 @121:3-121:7
+    Members[114]: EnumMember @122:3-122:7
+      Name: Ident w114 @122:3-122:7
+    Members[115]: EnumMember @123:3-123:7
+      Name: Ident w115 @123:3-123:7
+    Members[116]: EnumMember @124:3-124:7
+      Name: Ident w116 @124:3-124:7
+    Members[117]: EnumMember @125:3-125:7
+      Name: Ident w117 @125:3-125:7
+    Members[118]: EnumMember @126:3-126:7
+      Name: Ident w118 @126:3-126:7
+    Members[119]: EnumMember @127:3-127:7
+      Name: Ident w119 @127:3-127:7
+    Members[120]: EnumMember @128:3-128:7
+      Name: Ident w120 @128:3-128:7
+    Members[121]: EnumMember @129:3-129:7
+      Name: Ident w121 @129:3-129:7
+    Members[122]: EnumMember @130:3-130:7
+      Name: Ident w122 @130:3-130:7
+    Members[123]: EnumMember @131:3-131:7
+      Name: Ident w123 @131:3-131:7
+    Members[124]: EnumMember @132:3-132:7
+      Name: Ident w124 @132:3-132:7
+    Members[125]: EnumMember @133:3-133:7
+      Name: Ident w125 @133:3-133:7
+    Members[126]: EnumMember @134:3-134:7
+      Name: Ident w126 @134:3-134:7
+    Members[127]: EnumMember @135:3-135:7
+      Name: Ident w127 @135:3-135:7
+    Members[128]: EnumMember @136:3-136:7
+      Name: Ident w128 @136:3-136:7
+    Members[129]: EnumMember @137:3-137:7
+      Name: Ident w129 @137:3-137:7
+    Members[130]: EnumMember @138:3-138:7
+      Name: Ident w130 @138:3-138:7
+    Members[131]: EnumMember @139:3-139:7
+      Name: Ident w131 @139:3-139:7
+    Members[132]: EnumMember @140:3-140:7
+      Name: Ident w132 @140:3-140:7
+    Members[133]: EnumMember @141:3-141:7
+      Name: Ident w133 @141:3-141:7
+    Members[134]: EnumMember @142:3-142:7
+      Name: Ident w134 @142:3-142:7
+    Members[135]: EnumMember @143:3-143:7
+      Name: Ident w135 @143:3-143:7
+    Members[136]: EnumMember @144:3-144:7
+      Name: Ident w136 @144:3-144:7
+    Members[137]: EnumMember @145:3-145:7
+      Name: Ident w137 @145:3-145:7
+    Members[138]: EnumMember @146:3-146:7
+      Name: Ident w138 @146:3-146:7
+    Members[139]: EnumMember @147:3-147:7
+      Name: Ident w139 @147:3-147:7
+    Members[140]: EnumMember @148:3-148:7
+      Name: Ident w140 @148:3-148:7
+    Members[141]: EnumMember @149:3-149:7
+      Name: Ident w141 @149:3-149:7
+    Members[142]: EnumMember @150:3-150:7
+      Name: Ident w142 @150:3-150:7
+    Members[143]: EnumMember @151:3-151:7
+      Name: Ident w143 @151:3-151:7
+    Members[144]: EnumMember @152:3-152:7
+      Name: Ident w144 @152:3-152:7
+    Members[145]: EnumMember @153:3-153:7
+      Name: Ident w145 @153:3-153:7
+    Members[146]: EnumMember @154:3-154:7
+      Name: Ident w146 @154:3-154:7
+    Members[147]: EnumMember @155:3-155:7
+      Name: Ident w147 @155:3-155:7
+    Members[148]: EnumMember @156:3-156:7
+      Name: Ident w148 @156:3-156:7
+    Members[149]: EnumMember @157:3-157:7
+      Name: Ident w149 @157:3-157:7
+    Members[150]: EnumMember @158:3-158:7
+      Name: Ident w150 @158:3-158:7
+    Members[151]: EnumMember @159:3-159:7
+      Name: Ident w151 @159:3-159:7
+    Members[152]: EnumMember @160:3-160:7
+      Name: Ident w152 @160:3-160:7
+    Members[153]: EnumMember @161:3-161:7
+      Name: Ident w153 @161:3-161:7
+    Members[154]: EnumMember @162:3-162:7
+      Name: Ident w154 @162:3-162:7
+    Members[155]: EnumMember @163:3-163:7
+      Name: Ident w155 @163:3-163:7
+    Members[156]: EnumMember @164:3-164:7
+      Name: Ident w156 @164:3-164:7
+    Members[157]: EnumMember @165:3-165:7
+      Name: Ident w157 @165:3-165:7
+    Members[158]: EnumMember @166:3-166:7
+      Name: Ident w158 @166:3-166:7
+    Members[159]: EnumMember @167:3-167:7
+      Name: Ident w159 @167:3-167:7
+    Members[160]: EnumMember @168:3-168:7
+      Name: Ident w160 @168:3-168:7
+    Members[161]: EnumMember @169:3-169:7
+      Name: Ident w161 @169:3-169:7
+    Members[162]: EnumMember @170:3-170:7
+      Name: Ident w162 @170:3-170:7
+    Members[163]: EnumMember @171:3-171:7
+      Name: Ident w163 @171:3-171:7
+    Members[164]: EnumMember @172:3-172:7
+      Name: Ident w164 @172:3-172:7
+    Members[165]: EnumMember @173:3-173:7
+      Name: Ident w165 @173:3-173:7
+    Members[166]: EnumMember @174:3-174:7
+      Name: Ident w166 @174:3-174:7
+    Members[167]: EnumMember @175:3-175:7
+      Name: Ident w167 @175:3-175:7
+    Members[168]: EnumMember @176:3-176:7
+      Name: Ident w168 @176:3-176:7
+    Members[169]: EnumMember @177:3-177:7
+      Name: Ident w169 @177:3-177:7
+    Members[170]: EnumMember @178:3-178:7
+      Name: Ident w170 @178:3-178:7
+    Members[171]: EnumMember @179:3-179:7
+      Name: Ident w171 @179:3-179:7
+    Members[172]: EnumMember @180:3-180:7
+      Name: Ident w172 @180:3-180:7
+    Members[173]: EnumMember @181:3-181:7
+      Name: Ident w173 @181:3-181:7
+    Members[174]: EnumMember @182:3-182:7
+      Name: Ident w174 @182:3-182:7
+    Members[175]: EnumMember @183:3-183:7
+      Name: Ident w175 @183:3-183:7
+    Members[176]: EnumMember @184:3-184:7
+      Name: Ident w176 @184:3-184:7
+    Members[177]: EnumMember @185:3-185:7
+      Name: Ident w177 @185:3-185:7
+    Members[178]: EnumMember @186:3-186:7
+      Name: Ident w178 @186:3-186:7
+    Members[179]: EnumMember @187:3-187:7
+      Name: Ident w179 @187:3-187:7
+    Members[180]: EnumMember @188:3-188:7
+      Name: Ident w180 @188:3-188:7
+    Members[181]: EnumMember @189:3-189:7
+      Name: Ident w181 @189:3-189:7
+    Members[182]: EnumMember @190:3-190:7
+      Name: Ident w182 @190:3-190:7
+    Members[183]: EnumMember @191:3-191:7
+      Name: Ident w183 @191:3-191:7
+    Members[184]: EnumMember @192:3-192:7
+      Name: Ident w184 @192:3-192:7
+    Members[185]: EnumMember @193:3-193:7
+      Name: Ident w185 @193:3-193:7
+    Members[186]: EnumMember @194:3-194:7
+      Name: Ident w186 @194:3-194:7
+    Members[187]: EnumMember @195:3-195:7
+      Name: Ident w187 @195:3-195:7
+    Members[188]: EnumMember @196:3-196:7
+      Name: Ident w188 @196:3-196:7
+    Members[189]: EnumMember @197:3-197:7
+      Name: Ident w189 @197:3-197:7
+    Members[190]: EnumMember @198:3-198:7
+      Name: Ident w190 @198:3-198:7
+    Members[191]: EnumMember @199:3-199:7
+      Name: Ident w191 @199:3-199:7
+    Members[192]: EnumMember @200:3-200:7
+      Name: Ident w192 @200:3-200:7
+    Members[193]: EnumMember @201:3-201:7
+      Name: Ident w193 @201:3-201:7
+    Members[194]: EnumMember @202:3-202:7
+      Name: Ident w194 @202:3-202:7
+    Members[195]: EnumMember @203:3-203:7
+      Name: Ident w195 @203:3-203:7
+    Members[196]: EnumMember @204:3-204:7
+      Name: Ident w196 @204:3-204:7
+    Members[197]: EnumMember @205:3-205:7
+      Name: Ident w197 @205:3-205:7
+    Members[198]: EnumMember @206:3-206:7
+      Name: Ident w198 @206:3-206:7
+    Members[199]: EnumMember @207:3-207:7
+      Name: Ident w199 @207:3-207:7
+    Members[200]: EnumMember @208:3-208:7
+      Name: Ident w200 @208:3-208:7
+    Members[201]: EnumMember @209:3-209:7
+      Name: Ident w201 @209:3-209:7
+    Members[202]: EnumMember @210:3-210:7
+      Name: Ident w202 @210:3-210:7
+    Members[203]: EnumMember @211:3-211:7
+      Name: Ident w203 @211:3-211:7
+    Members[204]: EnumMember @212:3-212:7
+      Name: Ident w204 @212:3-212:7
+    Members[205]: EnumMember @213:3-213:7
+      Name: Ident w205 @213:3-213:7
+    Members[206]: EnumMember @214:3-214:7
+      Name: Ident w206 @214:3-214:7
+    Members[207]: EnumMember @215:3-215:7
+      Name: Ident w207 @215:3-215:7
+    Members[208]: EnumMember @216:3-216:7
+      Name: Ident w208 @216:3-216:7
+    Members[209]: EnumMember @217:3-217:7
+      Name: Ident w209 @217:3-217:7
+    Members[210]: EnumMember @218:3-218:7
+      Name: Ident w210 @218:3-218:7
+    Members[211]: EnumMember @219:3-219:7
+      Name: Ident w211 @219:3-219:7
+    Members[212]: EnumMember @220:3-220:7
+      Name: Ident w212 @220:3-220:7
+    Members[213]: EnumMember @221:3-221:7
+      Name: Ident w213 @221:3-221:7
+    Members[214]: EnumMember @222:3-222:7
+      Name: Ident w214 @222:3-222:7
+    Members[215]: EnumMember @223:3-223:7
+      Name: Ident w215 @223:3-223:7
+    Members[216]: EnumMember @224:3-224:7
+      Name: Ident w216 @224:3-224:7
+    Members[217]: EnumMember @225:3-225:7
+      Name: Ident w217 @225:3-225:7
+    Members[218]: EnumMember @226:3-226:7
+      Name: Ident w218 @226:3-226:7
+    Members[219]: EnumMember @227:3-227:7
+      Name: Ident w219 @227:3-227:7
+    Members[220]: EnumMember @228:3-228:7
+      Name: Ident w220 @228:3-228:7
+    Members[221]: EnumMember @229:3-229:7
+      Name: Ident w221 @229:3-229:7
+    Members[222]: EnumMember @230:3-230:7
+      Name: Ident w222 @230:3-230:7
+    Members[223]: EnumMember @231:3-231:7
+      Name: Ident w223 @231:3-231:7
+    Members[224]: EnumMember @232:3-232:7
+      Name: Ident w224 @232:3-232:7
+    Members[225]: EnumMember @233:3-233:7
+      Name: Ident w225 @233:3-233:7
+    Members[226]: EnumMember @234:3-234:7
+      Name: Ident w226 @234:3-234:7
+    Members[227]: EnumMember @235:3-235:7
+      Name: Ident w227 @235:3-235:7
+    Members[228]: EnumMember @236:3-236:7
+      Name: Ident w228 @236:3-236:7
+    Members[229]: EnumMember @237:3-237:7
+      Name: Ident w229 @237:3-237:7
+    Members[230]: EnumMember @238:3-238:7
+      Name: Ident w230 @238:3-238:7
+    Members[231]: EnumMember @239:3-239:7
+      Name: Ident w231 @239:3-239:7
+    Members[232]: EnumMember @240:3-240:7
+      Name: Ident w232 @240:3-240:7
+    Members[233]: EnumMember @241:3-241:7
+      Name: Ident w233 @241:3-241:7
+    Members[234]: EnumMember @242:3-242:7
+      Name: Ident w234 @242:3-242:7
+    Members[235]: EnumMember @243:3-243:7
+      Name: Ident w235 @243:3-243:7
+    Members[236]: EnumMember @244:3-244:7
+      Name: Ident w236 @244:3-244:7
+    Members[237]: EnumMember @245:3-245:7
+      Name: Ident w237 @245:3-245:7
+    Members[238]: EnumMember @246:3-246:7
+      Name: Ident w238 @246:3-246:7
+    Members[239]: EnumMember @247:3-247:7
+      Name: Ident w239 @247:3-247:7
+    Members[240]: EnumMember @248:3-248:7
+      Name: Ident w240 @248:3-248:7
+    Members[241]: EnumMember @249:3-249:7
+      Name: Ident w241 @249:3-249:7
+    Members[242]: EnumMember @250:3-250:7
+      Name: Ident w242 @250:3-250:7
+    Members[243]: EnumMember @251:3-251:7
+      Name: Ident w243 @251:3-251:7
+    Members[244]: EnumMember @252:3-252:7
+      Name: Ident w244 @252:3-252:7
+    Members[245]: EnumMember @253:3-253:7
+      Name: Ident w245 @253:3-253:7
+    Members[246]: EnumMember @254:3-254:7
+      Name: Ident w246 @254:3-254:7
+    Members[247]: EnumMember @255:3-255:7
+      Name: Ident w247 @255:3-255:7
+    Members[248]: EnumMember @256:3-256:7
+      Name: Ident w248 @256:3-256:7
+    Members[249]: EnumMember @257:3-257:7
+      Name: Ident w249 @257:3-257:7
+    Members[250]: EnumMember @258:3-258:7
+      Name: Ident w250 @258:3-258:7
+    Members[251]: EnumMember @259:3-259:7
+      Name: Ident w251 @259:3-259:7
+    Members[252]: EnumMember @260:3-260:7
+      Name: Ident w252 @260:3-260:7
+    Members[253]: EnumMember @261:3-261:7
+      Name: Ident w253 @261:3-261:7
+    Members[254]: EnumMember @262:3-262:7
+      Name: Ident w254 @262:3-262:7
+    Members[255]: EnumMember @263:3-263:7
+      Name: Ident w255 @263:3-263:7
+    Members[256]: EnumMember @264:3-264:7
+      Name: Ident w256 @264:3-264:7
+    Members[257]: EnumMember @265:3-265:7
+      Name: Ident w257 @265:3-265:7
+    Members[258]: EnumMember @266:3-266:7
+      Name: Ident w258 @266:3-266:7
+    Members[259]: EnumMember @267:3-267:7
+      Name: Ident w259 @267:3-267:7
+    Members[260]: EnumMember @268:3-268:7
+      Name: Ident w260 @268:3-268:7
+    Members[261]: EnumMember @269:3-269:7
+      Name: Ident w261 @269:3-269:7
+    Members[262]: EnumMember @270:3-270:7
+      Name: Ident w262 @270:3-270:7
+    Members[263]: EnumMember @271:3-271:7
+      Name: Ident w263 @271:3-271:7
+    Members[264]: EnumMember @272:3-272:7
+      Name: Ident w264 @272:3-272:7
+    Members[265]: EnumMember @273:3-273:7
+      Name: Ident w265 @273:3-273:7
+    Members[266]: EnumMember @274:3-274:7
+      Name: Ident w266 @274:3-274:7
+    Members[267]: EnumMember @275:3-275:7
+      Name: Ident w267 @275:3-275:7
+    Members[268]: EnumMember @276:3-276:7
+      Name: Ident w268 @276:3-276:7
+    Members[269]: EnumMember @277:3-277:7
+      Name: Ident w269 @277:3-277:7
+    Members[270]: EnumMember @278:3-278:7
+      Name: Ident w270 @278:3-278:7
+    Members[271]: EnumMember @279:3-279:7
+      Name: Ident w271 @279:3-279:7
+    Members[272]: EnumMember @280:3-280:7
+      Name: Ident w272 @280:3-280:7
+    Members[273]: EnumMember @281:3-281:7
+      Name: Ident w273 @281:3-281:7
+    Members[274]: EnumMember @282:3-282:7
+      Name: Ident w274 @282:3-282:7
+    Members[275]: EnumMember @283:3-283:7
+      Name: Ident w275 @283:3-283:7
+    Members[276]: EnumMember @284:3-284:7
+      Name: Ident w276 @284:3-284:7
+    Members[277]: EnumMember @285:3-285:7
+      Name: Ident w277 @285:3-285:7
+    Members[278]: EnumMember @286:3-286:7
+      Name: Ident w278 @286:3-286:7
+    Members[279]: EnumMember @287:3-287:7
+      Name: Ident w279 @287:3-287:7
+    Members[280]: EnumMember @288:3-288:7
+      Name: Ident w280 @288:3-288:7
+    Members[281]: EnumMember @289:3-289:7
+      Name: Ident w281 @289:3-289:7
+    Members[282]: EnumMember @290:3-290:7
+      Name: Ident w282 @290:3-290:7
+    Members[283]: EnumMember @291:3-291:7
+      Name: Ident w283 @291:3-291:7
+    Members[284]: EnumMember @292:3-292:7
+      Name: Ident w284 @292:3-292:7
+    Members[285]: EnumMember @293:3-293:7
+      Name: Ident w285 @293:3-293:7
+    Members[286]: EnumMember @294:3-294:7
+      Name: Ident w286 @294:3-294:7
+    Members[287]: EnumMember @295:3-295:7
+      Name: Ident w287 @295:3-295:7
+    Members[288]: EnumMember @296:3-296:7
+      Name: Ident w288 @296:3-296:7
+    Members[289]: EnumMember @297:3-297:7
+      Name: Ident w289 @297:3-297:7
+    Members[290]: EnumMember @298:3-298:7
+      Name: Ident w290 @298:3-298:7
+    Members[291]: EnumMember @299:3-299:7
+      Name: Ident w291 @299:3-299:7
+    Members[292]: EnumMember @300:3-300:7
+      Name: Ident w292 @300:3-300:7
+    Members[293]: EnumMember @301:3-301:7
+      Name: Ident w293 @301:3-301:7
+    Members[294]: EnumMember @302:3-302:7
+      Name: Ident w294 @302:3-302:7
+    Members[295]: EnumMember @303:3-303:7
+      Name: Ident w295 @303:3-303:7
+    Members[296]: EnumMember @304:3-304:7
+      Name: Ident w296 @304:3-304:7
+    Members[297]: EnumMember @305:3-305:7
+      Name: Ident w297 @305:3-305:7
+    Members[298]: EnumMember @306:3-306:7
+      Name: Ident w298 @306:3-306:7
+    Members[299]: EnumMember @307:3-307:7
+      Name: Ident w299 @307:3-307:7
+  Decls[1]: RecordDecl @311:1-344:2
+    Doc: DocComment "A stored record holding a value of every scalar type." @310:1-310:58
+    Name: Ident Scalars @311:8-311:15
+    Body: RecordBody @311:16-344:2
+      Items[0]: FieldDecl @313:3-313:16
+        Doc: DocComment "Booleans." @312:3-312:16
+        Name: Ident bools @313:3-313:8
+        Type: ListType @313:10-313:16
+          Elem: NamedType @313:11-313:15
+            Name: QualifiedName Bool @313:11-313:15
+      Items[1]: FieldDecl @315:3-315:13
+        Doc: DocComment "`Int8` at its bounds, at 0 and at ±1." @314:3-314:45
+        Name: Ident i8 @315:3-315:5
+        Type: ListType @315:7-315:13
+          Elem: NamedType @315:8-315:12
+            Name: QualifiedName Int8 @315:8-315:12
+      Items[2]: FieldDecl @317:3-317:14
+        Doc: DocComment "`UInt8` at 0, 1, 127, 128 and its bound." @316:3-316:47
+        Name: Ident u8 @317:3-317:5
+        Type: ListType @317:7-317:14
+          Elem: NamedType @317:8-317:13
+            Name: QualifiedName UInt8 @317:8-317:13
+      Items[3]: FieldDecl @319:3-319:15
+        Doc: DocComment "`Int16` at its bounds, 0, ±1 and ±127 and 128." @318:3-318:55
+        Name: Ident i16 @319:3-319:6
+        Type: ListType @319:8-319:15
+          Elem: NamedType @319:9-319:14
+            Name: QualifiedName Int16 @319:9-319:14
+      Items[4]: FieldDecl @321:3-321:16
+        Doc: DocComment "`UInt16` at 0, 1, 255, 256 and its bound." @320:3-320:48
+        Name: Ident u16 @321:3-321:6
+        Type: ListType @321:8-321:16
+          Elem: NamedType @321:9-321:15
+            Name: QualifiedName UInt16 @321:9-321:15
+      Items[5]: FieldDecl @323:3-323:15
+        Doc: DocComment "`Int32` at its bounds, 0, ±1 and ±2^31 ± 1." @322:3-322:53
+        Name: Ident i32 @323:3-323:6
+        Type: ListType @323:8-323:15
+          Elem: NamedType @323:9-323:14
+            Name: QualifiedName Int32 @323:9-323:14
+      Items[6]: FieldDecl @325:3-325:16
+        Doc: DocComment "`UInt32` at 0, 1, 2^31 and its bound." @324:3-324:44
+        Name: Ident u32 @325:3-325:6
+        Type: ListType @325:8-325:16
+          Elem: NamedType @325:9-325:15
+            Name: QualifiedName UInt32 @325:9-325:15
+      Items[7]: FieldDecl @327:3-327:26
+        Doc: DocComment "`Int` at its bounds, 0, ±1, ±127, 128, ±2^31, ±(2^53 + 1) and ±2^62; a TypeScript `bigint`." @326:3-326:103
+        Name: Ident ints @327:3-327:7
+        Type: ListType @327:9-327:14
+          Elem: NamedType @327:10-327:13
+            Name: QualifiedName Int @327:10-327:13
+        Annotations[0]: Annotation @327:15-327:26
+          Name: Ident ts @327:16-327:18
+          Args[0]: AnnotationArg @327:19-327:25
+            Value: QualifiedName bigint @327:19-327:25
+      Items[8]: FieldDecl @329:3-329:28
+        Doc: DocComment "`UInt64` at 0, 1, 2^53 + 1, 2^62 and its bound, 2^63 - 1 (TYPES.md §7.2); a TypeScript `bigint`." @328:3-328:104
+        Name: Ident u64 @329:3-329:6
+        Type: ListType @329:8-329:16
+          Elem: NamedType @329:9-329:15
+            Name: QualifiedName UInt64 @329:9-329:15
+        Annotations[0]: Annotation @329:17-329:28
+          Name: Ident ts @329:18-329:20
+          Args[0]: AnnotationArg @329:21-329:27
+            Value: QualifiedName bigint @329:21-329:27
+      Items[9]: FieldDecl @331:3-331:18
+        Doc: DocComment "`Float`: 0.1, the smallest subnormal, the largest finite value and integral values." @330:3-330:90
+        Name: Ident floats @331:3-331:9
+        Type: ListType @331:11-331:18
+          Elem: NamedType @331:12-331:17
+            Name: QualifiedName Float @331:12-331:17
+      Items[10]: FieldDecl @333:3-333:22
+        Doc: DocComment "`Float32`: the largest finite value, the smallest subnormal, and others." @332:3-332:79
+        Name: Ident floats32 @333:3-333:11
+        Type: ListType @333:13-333:22
+          Elem: NamedType @333:14-333:21
+            Name: QualifiedName Float32 @333:14-333:21
+      Items[11]: FieldDecl @335:3-335:24
+        Doc: DocComment "`Duration`s, in milliseconds on the wire." @334:3-334:48
+        Name: Ident durations @335:3-335:12
+        Type: ListType @335:14-335:24
+          Elem: NamedType @335:15-335:23
+            Name: QualifiedName Duration @335:15-335:23
+      Items[12]: FieldDecl @337:3-337:20
+        Doc: DocComment "Strings that stress the encoding." @336:3-336:40
+        Name: Ident strings @337:3-337:10
+        Type: ListType @337:12-337:20
+          Elem: NamedType @337:13-337:19
+            Name: QualifiedName String @337:13-337:19
+      Items[13]: FieldDecl @339:3-339:15
+        Doc: DocComment "Members of the 300-member enum on both sides of 256." @338:3-338:59
+        Name: Ident wide @339:3-339:7
+        Type: ListType @339:9-339:15
+          Elem: NamedType @339:10-339:14
+            Name: QualifiedName Wide @339:10-339:14
+      Items[14]: FieldDecl @341:3-341:17
+        Doc: DocComment "An enum member and a string equal to its wire name." @340:3-340:58
+        Name: Ident rarity @341:3-341:9
+        Type: NamedType @341:11-341:17
+          Name: QualifiedName Rarity @341:11-341:17
+      Items[15]: FieldDecl @343:3-343:21
+        Doc: DocComment "A string equal to an enum's wire name." @342:3-342:45
+        Name: Ident rarityName @343:3-343:13
+        Type: NamedType @343:15-343:21
+          Name: QualifiedName String @343:15-343:21
+  Decls[2]: LetDecl @347:1-392:2
+    Doc: DocComment "The scalars." @346:1-346:17
+    Name: Ident scalars @347:5-347:12
+    Type: NamedType @347:14-347:21
+      Name: QualifiedName Scalars @347:14-347:21
+    Value: BraceLit @347:24-392:2
+      Items[0]: FieldItem @348:3-348:23
+        Name: Ident bools @348:3-348:8
+        Value: ListLit @348:10-348:23
+          Elems[0]: BoolLit Value @348:11-348:15
+          Elems[1]: BoolLit @348:17-348:22
+      Items[1]: FieldItem @349:3-349:34
+        Name: Ident i8 @349:3-349:5
+        Value: ListLit @349:7-349:34
+          Elems[0]: IntLit Value=-128 @349:8-349:12
+          Elems[1]: IntLit Value=-127 @349:14-349:18
+          Elems[2]: IntLit Value=-1 @349:20-349:22
+          Elems[3]: IntLit Value=0 @349:24-349:25
+          Elems[4]: IntLit Value=1 @349:27-349:28
+          Elems[5]: IntLit Value=127 @349:30-349:33
+      Items[2]: FieldItem @350:3-350:28
+        Name: Ident u8 @350:3-350:5
+        Value: ListLit @350:7-350:28
+          Elems[0]: IntLit Value=0 @350:8-350:9
+          Elems[1]: IntLit Value=1 @350:11-350:12
+          Elems[2]: IntLit Value=127 @350:14-350:17
+          Elems[3]: IntLit Value=128 @350:19-350:22
+          Elems[4]: IntLit Value=255 @350:24-350:27
+      Items[3]: FieldItem @351:3-351:55
+        Name: Ident i16 @351:3-351:6
+        Value: ListLit @351:8-351:55
+          Elems[0]: IntLit Value=-32768 @351:9-351:15
+          Elems[1]: IntLit Value=-128 @351:17-351:21
+          Elems[2]: IntLit Value=-127 @351:23-351:27
+          Elems[3]: IntLit Value=-1 @351:29-351:31
+          Elems[4]: IntLit Value=0 @351:33-351:34
+          Elems[5]: IntLit Value=1 @351:36-351:37
+          Elems[6]: IntLit Value=127 @351:39-351:42
+          Elems[7]: IntLit Value=128 @351:44-351:47
+          Elems[8]: IntLit Value=32767 @351:49-351:54
+      Items[4]: FieldItem @352:3-352:41
+        Name: Ident u16 @352:3-352:6
+        Value: ListLit @352:8-352:41
+          Elems[0]: IntLit Value=0 @352:9-352:10
+          Elems[1]: IntLit Value=1 @352:12-352:13
+          Elems[2]: IntLit Value=127 @352:15-352:18
+          Elems[3]: IntLit Value=128 @352:20-352:23
+          Elems[4]: IntLit Value=255 @352:25-352:28
+          Elems[5]: IntLit Value=256 @352:30-352:33
+          Elems[6]: IntLit Value=65535 @352:35-352:40
+      Items[5]: FieldItem @353:3-353:90
+        Name: Ident i32 @353:3-353:6
+        Value: ListLit @353:8-353:90
+          Elems[0]: IntLit Value=-2147483648 @353:9-353:20
+          Elems[1]: IntLit Value=-2147483647 @353:22-353:33
+          Elems[2]: IntLit Value=-128 @353:35-353:39
+          Elems[3]: IntLit Value=-127 @353:41-353:45
+          Elems[4]: IntLit Value=-1 @353:47-353:49
+          Elems[5]: IntLit Value=0 @353:51-353:52
+          Elems[6]: IntLit Value=1 @353:54-353:55
+          Elems[7]: IntLit Value=127 @353:57-353:60
+          Elems[8]: IntLit Value=128 @353:62-353:65
+          Elems[9]: IntLit Value=2147483646 @353:67-353:77
+          Elems[10]: IntLit Value=2147483647 @353:79-353:89
+      Items[6]: FieldItem @354:3-354:48
+        Name: Ident u32 @354:3-354:6
+        Value: ListLit @354:8-354:48
+          Elems[0]: IntLit Value=0 @354:9-354:10
+          Elems[1]: IntLit Value=1 @354:12-354:13
+          Elems[2]: IntLit Value=127 @354:15-354:18
+          Elems[3]: IntLit Value=128 @354:20-354:23
+          Elems[4]: IntLit Value=2147483648 @354:25-354:35
+          Elems[5]: IntLit Value=4294967295 @354:37-354:47
+      Items[7]: FieldItem @355:3-372:4
+        Name: Ident ints @355:3-355:7
+        Value: ListLit @355:9-372:4
+          Elems[0]: BinaryExpr Op=- @356:5-356:29
+            X: IntLit Value=-9223372036854775807 @356:5-356:25
+            Y: IntLit Value=1 @356:28-356:29
+          Elems[1]: IntLit Value=-4611686018427387904 @357:5-357:25
+          Elems[2]: IntLit Value=-9007199254740993 @358:5-358:22
+          Elems[3]: IntLit Value=-2147483648 @359:5-359:16
+          Elems[4]: IntLit Value=-128 @360:5-360:9
+          Elems[5]: IntLit Value=-127 @361:5-361:9
+          Elems[6]: IntLit Value=-1 @362:5-362:7
+          Elems[7]: IntLit Value=0 @363:5-363:6
+          Elems[8]: IntLit Value=1 @364:5-364:6
+          Elems[9]: IntLit Value=127 @365:5-365:8
+          Elems[10]: IntLit Value=128 @366:5-366:8
+          Elems[11]: IntLit Value=2147483647 @367:5-367:15
+          Elems[12]: IntLit Value=2147483648 @368:5-368:15
+          Elems[13]: IntLit Value=9007199254740993 @369:5-369:21
+          Elems[14]: IntLit Value=4611686018427387904 @370:5-370:24
+          Elems[15]: IntLit Value=9223372036854775807 @371:5-371:24
+      Items[8]: FieldItem @373:3-373:96
+        Name: Ident u64 @373:3-373:6
+        Value: ListLit @373:8-373:96
+          Elems[0]: IntLit Value=0 @373:9-373:10
+          Elems[1]: IntLit Value=1 @373:12-373:13
+          Elems[2]: IntLit Value=127 @373:15-373:18
+          Elems[3]: IntLit Value=128 @373:20-373:23
+          Elems[4]: IntLit Value=2147483648 @373:25-373:35
+          Elems[5]: IntLit Value=9007199254740993 @373:37-373:53
+          Elems[6]: IntLit Value=4611686018427387904 @373:55-373:74
+          Elems[7]: IntLit Value=9223372036854775807 @373:76-373:95
+      Items[9]: FieldItem @374:3-374:90
+        Name: Ident floats @374:3-374:9
+        Value: ListLit @374:11-374:90
+          Elems[0]: FloatLit Coef=1 Exp=-1 @374:12-374:15
+          Elems[1]: FloatLit Coef=5 Exp=-324 @374:17-374:23
+          Elems[2]: FloatLit Coef=17976931348623157 Exp=292 @374:25-374:47
+          Elems[3]: FloatLit Coef=0 Exp=-1 @374:49-374:52
+          Elems[4]: FloatLit Coef=10 Exp=-1 @374:54-374:57
+          Elems[5]: FloatLit Neg Coef=20 Exp=-1 @374:59-374:63
+          Elems[6]: FloatLit Coef=1 Exp=15 @374:65-374:69
+          Elems[7]: FloatLit Coef=45035996273704960 Exp=-1 @374:71-374:89
+      Items[10]: FieldItem @375:3-375:59
+        Name: Ident floats32 @375:3-375:11
+        Value: ListLit @375:13-375:59
+          Elems[0]: FloatLit Coef=34028235 Exp=31 @375:14-375:26
+          Elems[1]: FloatLit Coef=14 Exp=-46 @375:28-375:35
+          Elems[2]: FloatLit Coef=5 Exp=-1 @375:37-375:40
+          Elems[3]: FloatLit Coef=10 Exp=-1 @375:42-375:45
+          Elems[4]: FloatLit Neg Coef=167772160 Exp=-1 @375:47-375:58
+      Items[11]: FieldItem @376:3-376:34
+        Name: Ident durations @376:3-376:12
+        Value: ListLit @376:14-376:34
+          Elems[0]: DurationLit Millis=0 @376:15-376:17
+          Elems[1]: DurationLit Millis=1 @376:19-376:22
+          Elems[2]: DurationLit Millis=90000 @376:24-376:29
+          Elems[3]: DurationLit Millis=3600000 @376:31-376:33
+      Items[12]: FieldItem @377:3-388:4
+        Name: Ident strings @377:3-377:10
+        Value: ListLit @377:12-388:4
+          Elems[0]: StringLit @378:5-378:7
+          Elems[1]: StringLit @379:5-379:9
+            Parts[0]: text "é"
+          Elems[2]: StringLit @380:5-380:13
+            Parts[0]: text "日本"
+          Elems[3]: StringLit @381:5-381:14
+            Parts[0]: text "a\x00b"
+          Elems[4]: StringLit @382:5-382:207
+            Parts[0]: text "01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
+          Elems[5]: StringLit @383:5-383:13
+            Parts[0]: text "repeat"
+          Elems[6]: StringLit @384:5-384:13
+            Parts[0]: text "repeat"
+          Elems[7]: StringLit @385:5-385:13
+            Parts[0]: text "repeat"
+          Elems[8]: StringLit @386:5-386:13
+            Parts[0]: text "common"
+          Elems[9]: StringLit @387:5-387:11
+            Parts[0]: text "rare"
+      Items[13]: FieldItem @389:3-389:39
+        Name: Ident wide @389:3-389:7
+        Value: ListLit @389:9-389:39
+          Elems[0]: IdentExpr w000 @389:10-389:14
+          Elems[1]: IdentExpr w001 @389:16-389:20
+          Elems[2]: IdentExpr w255 @389:22-389:26
+          Elems[3]: IdentExpr w256 @389:28-389:32
+          Elems[4]: IdentExpr w299 @389:34-389:38
+      Items[14]: FieldItem @390:3-390:15
+        Name: Ident rarity @390:3-390:9
+        Value: IdentExpr epic @390:11-390:15
+      Items[15]: FieldItem @391:3-391:21
+        Name: Ident rarityName @391:3-391:13
+        Value: StringLit @391:15-391:21
+          Parts[0]: text "epic"
+== findings
+0 errors, 0 warnings in 1 package (…)

@@ -1,0 +1,7 @@
+{
+  "$schema": "features.binary.staledep.Row@83ae0ca6",
+  "rows": [
+    {"$id": "r1", "spec": "x", "p": "boom.wav"},
+    {"$id": "r2", "spec": "y", "p": "hello"}
+  ]
+}

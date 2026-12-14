@@ -1,0 +1,25 @@
+{
+  "$schema": "features.binary.Node@5c97b667",
+  "value": {
+    "label": "root",
+    "kids": [
+      {
+        "label": "a",
+        "kids": [
+          {
+            "label": "a1",
+            "kids": []
+          },
+          {
+            "label": "a2",
+            "kids": []
+          }
+        ]
+      },
+      {
+        "label": "b",
+        "kids": []
+      }
+    ]
+  }
+}

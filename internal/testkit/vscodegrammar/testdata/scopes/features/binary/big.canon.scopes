@@ -1,0 +1,226 @@
+1:0-99 "/// The chunked and the bounded values of the acceptance package (ADR-0028 §10.2, BINARY.md §4.7," comment.line.documentation.canon
+2:0-92 "/// §5.4): a keyed list of four chunks, one that carries an element-count refinement, and a" comment.line.documentation.canon
+3:0-21 "/// recursive record." comment.line.documentation.canon
+4:0-7 "package" keyword.other.canon
+4:8-23 "features.binary" entity.name.namespace.canon
+6:0-63 "/// The rows of a chunk (`binwire.ChunkRows`, BINARY.md §5.4)." comment.line.documentation.canon
+7:0-5 "const" storage.type.canon
+7:6-16 "CHUNK_ROWS" constant.other.canon
+7:17-18 "=" keyword.operator.canon
+7:19-22 "256" constant.numeric.integer.canon
+9:0-40 "/// Three full chunks and a partial one." comment.line.documentation.canon
+10:0-5 "const" storage.type.canon
+10:6-14 "BIG_ROWS" constant.other.canon
+10:15-16 "=" keyword.operator.canon
+10:17-18 "3" constant.numeric.integer.canon
+10:19-20 "*" keyword.operator.canon
+10:21-31 "CHUNK_ROWS" constant.other.canon
+10:32-33 "+" keyword.operator.canon
+10:34-36 "17" constant.numeric.integer.canon
+12:0-94 "/// A row of the big keyed list. Its fields come from the row number, so magnitudes and `none`" comment.line.documentation.canon
+13:0-95 "/// patterns vary. A row is about 150 bytes, so the file is longer than the 64 KiB a TypeScript" comment.line.documentation.canon
+14:0-95 "/// reader fetches first, and a row of a later chunk costs one request more (CODEGEN.md §8.3)." comment.line.documentation.canon
+15:0-6 "record" storage.type.canon
+15:7-10 "Row" entity.name.type.canon
+16:0-30 "  /// The row number, the key." comment.line.documentation.canon
+17:2-3 "n" variable.other.property.canon
+17:3-4 ":" punctuation.separator.key.canon
+17:5-8 "Int" entity.name.type.canon
+18:0-42 "  /// A small value, one byte on the wire." comment.line.documentation.canon
+19:2-7 "small" variable.other.property.canon
+19:7-8 ":" punctuation.separator.key.canon
+19:9-12 "Int" entity.name.type.canon
+19:13-14 "0" constant.numeric.integer.canon
+19:14-17 "..=" keyword.operator.canon
+19:17-18 "6" constant.numeric.integer.canon
+20:0-52 "  /// A value of every magnitude up to 2^40, signed." comment.line.documentation.canon
+21:2-6 "wide" variable.other.property.canon
+21:6-7 ":" punctuation.separator.key.canon
+21:8-11 "Int" entity.name.type.canon
+22:0-52 "  /// A text of a fixed length, from the row number." comment.line.documentation.canon
+23:2-7 "label" variable.other.property.canon
+23:7-8 ":" punctuation.separator.key.canon
+23:9-15 "String" entity.name.type.canon
+24:0-36 "  /// Present for two rows of three." comment.line.documentation.canon
+25:2-5 "opt" variable.other.property.canon
+25:5-6 ":" punctuation.separator.key.canon
+25:7-10 "Int" entity.name.type.canon
+25:10-11 "?" keyword.operator.canon
+26:0-37 "  /// Present for three rows of four." comment.line.documentation.canon
+27:2-6 "text" variable.other.property.canon
+27:6-7 ":" punctuation.separator.key.canon
+27:8-14 "String" entity.name.type.canon
+27:14-15 "?" keyword.operator.canon
+28:0-34 "  /// Present for one row of five." comment.line.documentation.canon
+29:2-6 "half" variable.other.property.canon
+29:6-7 ":" punctuation.separator.key.canon
+29:8-15 "Float32" entity.name.type.canon
+29:15-16 "?" keyword.operator.canon
+30:0-14 "  /// A grade." comment.line.documentation.canon
+31:2-7 "grade" variable.other.property.canon
+31:7-8 ":" punctuation.separator.key.canon
+31:9-14 "Grade" entity.name.type.canon
+34:0-76 "/// Four chunks: rows 0-255, 256-511, 512-767 and 768-784 (BINARY.md §5.4)." comment.line.documentation.canon
+35:0-3 "let" storage.type.canon
+35:4-7 "big" variable.other.property.canon
+35:7-8 ":" punctuation.separator.key.canon
+35:10-13 "Row" entity.name.type.canon
+35:26-27 "=" keyword.operator.canon
+37:4-5 "n" variable.other.property.canon
+37:5-6 ":" punctuation.separator.key.canon
+38:4-9 "small" variable.other.property.canon
+38:9-10 ":" punctuation.separator.key.canon
+38:13-14 "%" keyword.operator.canon
+38:15-16 "7" constant.numeric.integer.canon
+39:4-8 "wide" variable.other.property.canon
+39:8-9 ":" punctuation.separator.key.canon
+39:13-14 "*" keyword.operator.canon
+39:17-18 "*" keyword.operator.canon
+39:19-28 "2_654_435" constant.numeric.integer.canon
+39:29-30 "+" keyword.operator.canon
+39:31-37 "12_345" constant.numeric.integer.canon
+39:39-40 "*" keyword.operator.canon
+39:42-44 "if" keyword.control.canon
+39:47-48 "%" keyword.operator.canon
+39:49-50 "2" constant.numeric.integer.canon
+39:51-53 "==" keyword.operator.canon
+39:54-55 "0" constant.numeric.integer.canon
+39:58-59 "1" constant.numeric.integer.canon
+39:62-66 "else" keyword.control.canon
+39:69-70 "-" keyword.operator.canon
+39:70-71 "1" constant.numeric.integer.canon
+40:4-9 "label" variable.other.property.canon
+40:9-10 ":" punctuation.separator.key.canon
+40:11-18 "\"label " string.quoted.double.canon
+40:18-19 "{" string.quoted.double.canon meta.interpolation.canon punctuation.section.interpolation.begin.canon
+40:19-20 "i" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon
+40:20-21 ":" string.quoted.double.canon meta.interpolation.canon punctuation.separator.format.canon
+40:21-24 "094" string.quoted.double.canon meta.interpolation.canon constant.other.format-spec.canon
+40:24-25 "}" string.quoted.double.canon meta.interpolation.canon punctuation.section.interpolation.end.canon
+40:25-26 "\"" string.quoted.double.canon
+41:4-7 "opt" variable.other.property.canon
+41:7-8 ":" punctuation.separator.key.canon
+41:9-11 "if" keyword.control.canon
+41:14-15 "%" keyword.operator.canon
+41:16-17 "3" constant.numeric.integer.canon
+41:18-20 "==" keyword.operator.canon
+41:21-22 "0" constant.numeric.integer.canon
+41:25-29 "none" constant.language.canon
+41:32-36 "else" keyword.control.canon
+41:41-42 "*" keyword.operator.canon
+41:43-47 "7919" constant.numeric.integer.canon
+42:4-8 "text" variable.other.property.canon
+42:8-9 ":" punctuation.separator.key.canon
+42:10-12 "if" keyword.control.canon
+42:15-16 "%" keyword.operator.canon
+42:17-18 "4" constant.numeric.integer.canon
+42:19-21 "==" keyword.operator.canon
+42:22-23 "0" constant.numeric.integer.canon
+42:26-30 "none" constant.language.canon
+42:33-37 "else" keyword.control.canon
+42:40-45 "\"row " string.quoted.double.canon
+42:45-46 "{" string.quoted.double.canon meta.interpolation.canon punctuation.section.interpolation.begin.canon
+42:46-47 "i" string.quoted.double.canon meta.interpolation.canon meta.embedded.line.canon
+42:47-48 ":" string.quoted.double.canon meta.interpolation.canon punctuation.separator.format.canon
+42:48-51 "040" string.quoted.double.canon meta.interpolation.canon constant.other.format-spec.canon
+42:51-52 "}" string.quoted.double.canon meta.interpolation.canon punctuation.section.interpolation.end.canon
+42:52-53 "\"" string.quoted.double.canon
+43:4-8 "half" variable.other.property.canon
+43:8-9 ":" punctuation.separator.key.canon
+43:10-12 "if" keyword.control.canon
+43:15-16 "%" keyword.operator.canon
+43:17-18 "5" constant.numeric.integer.canon
+43:19-21 "==" keyword.operator.canon
+43:22-23 "0" constant.numeric.integer.canon
+43:26-33 "Float32" entity.name.type.canon
+43:37-38 "*" keyword.operator.canon
+43:39-43 "0.25" constant.numeric.float.canon
+43:46-50 "else" keyword.control.canon
+43:53-57 "none" constant.language.canon
+44:4-9 "grade" variable.other.property.canon
+44:9-10 ":" punctuation.separator.key.canon
+44:11-13 "if" keyword.control.canon
+44:16-17 "%" keyword.operator.canon
+44:18-19 "2" constant.numeric.integer.canon
+44:20-22 "==" keyword.operator.canon
+44:23-24 "0" constant.numeric.integer.canon
+44:33-37 "else" keyword.control.canon
+46:2-5 "for" keyword.control.canon
+46:8-10 "in" keyword.operator.word.canon
+46:11-12 "0" constant.numeric.integer.canon
+46:12-14 ".." keyword.operator.canon
+46:14-22 "BIG_ROWS" constant.other.canon
+49:0-46 "/// A row whose list is held to four elements." comment.line.documentation.canon
+50:0-6 "record" storage.type.canon
+50:7-10 "Cap" entity.name.type.canon
+51:0-14 "  /// The key." comment.line.documentation.canon
+52:2-3 "k" variable.other.property.canon
+52:3-4 ":" punctuation.separator.key.canon
+52:5-8 "Int" entity.name.type.canon
+53:0-14 "  /// A value." comment.line.documentation.canon
+54:2-3 "v" variable.other.property.canon
+54:3-4 ":" punctuation.separator.key.canon
+54:5-11 "String" entity.name.type.canon
+57:0-74 "/// A keyed list whose count is refined: its row count is checked at open." comment.line.documentation.canon
+58:0-3 "let" storage.type.canon
+58:4-10 "capped" variable.other.property.canon
+58:10-11 ":" punctuation.separator.key.canon
+58:13-16 "Cap" entity.name.type.canon
+58:18-21 "..=" keyword.operator.canon
+58:21-22 "4" constant.numeric.integer.canon
+58:35-36 "=" keyword.operator.canon
+58:40-41 "k" variable.other.property.canon
+58:41-42 ":" punctuation.separator.key.canon
+58:43-44 "1" constant.numeric.integer.canon
+58:46-47 "v" variable.other.property.canon
+58:47-48 ":" punctuation.separator.key.canon
+58:49-54 "\"one\"" string.quoted.double.canon
+58:60-61 "k" variable.other.property.canon
+58:61-62 ":" punctuation.separator.key.canon
+58:63-64 "2" constant.numeric.integer.canon
+58:66-67 "v" variable.other.property.canon
+58:67-68 ":" punctuation.separator.key.canon
+58:69-74 "\"two\"" string.quoted.double.canon
+58:80-81 "k" variable.other.property.canon
+58:81-82 ":" punctuation.separator.key.canon
+58:83-84 "3" constant.numeric.integer.canon
+58:86-87 "v" variable.other.property.canon
+58:87-88 ":" punctuation.separator.key.canon
+58:89-96 "\"three\"" string.quoted.double.canon
+60:0-77 "/// A recursive record: a list holds its own class weakly (CODEGEN.md §2.7)." comment.line.documentation.canon
+61:0-6 "record" storage.type.canon
+61:7-11 "Node" entity.name.type.canon
+62:0-17 "  /// Shown name." comment.line.documentation.canon
+63:2-7 "label" variable.other.property.canon
+63:7-8 ":" punctuation.separator.key.canon
+63:9-15 "String" entity.name.type.canon
+64:0-19 "  /// Its children." comment.line.documentation.canon
+65:2-6 "kids" variable.other.property.canon
+65:6-7 ":" punctuation.separator.key.canon
+65:9-13 "Node" entity.name.type.canon
+65:15-16 "=" keyword.operator.canon
+68:0-29 "/// A tree three levels deep." comment.line.documentation.canon
+69:0-3 "let" storage.type.canon
+69:4-8 "tree" variable.other.property.canon
+69:8-9 ":" punctuation.separator.key.canon
+69:10-14 "Node" entity.name.type.canon
+69:15-16 "=" keyword.operator.canon
+70:2-7 "label" variable.other.property.canon
+70:7-8 ":" punctuation.separator.key.canon
+70:9-15 "\"root\"" string.quoted.double.canon
+71:2-6 "kids" variable.other.property.canon
+71:6-7 ":" punctuation.separator.key.canon
+71:11-16 "label" variable.other.property.canon
+71:16-17 ":" punctuation.separator.key.canon
+71:18-21 "\"a\"" string.quoted.double.canon
+71:23-27 "kids" variable.other.property.canon
+71:27-28 ":" punctuation.separator.key.canon
+71:32-37 "label" variable.other.property.canon
+71:37-38 ":" punctuation.separator.key.canon
+71:39-43 "\"a1\"" string.quoted.double.canon
+71:49-54 "label" variable.other.property.canon
+71:54-55 ":" punctuation.separator.key.canon
+71:56-60 "\"a2\"" string.quoted.double.canon
+71:69-74 "label" variable.other.property.canon
+71:74-75 ":" punctuation.separator.key.canon
+71:76-79 "\"b\"" string.quoted.double.canon

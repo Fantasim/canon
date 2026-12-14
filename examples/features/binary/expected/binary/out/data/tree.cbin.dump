@@ -1,0 +1,22 @@
+features.binary.Node@5c97b667: 1 chunks
+00000000  89 43 4e 42 0d 0a 1a 0a  tree: magic
+00000008  01 00 00 00  tree: format version
+0000000c  00 00 00 00  tree: kind, flags, reserved
+00000010  48 00 00 00  tree: head size
+00000014  01 00 00 00  tree: row count
+00000018  1d 00  tree: schema length
+0000001a  66 65 61 74 75 72 65 73 2e 62 69 6e 61 72 79 2e  tree: schema identifier
+00000037  00  tree: padding
+00000038  60 00 00 00 db dc ed a0  tree: chunk end, checksum
+00000040  ce dd 3c e7 00 00 00 00  tree: head checksum
+00000048  14 00 00 00  tree: row end
+0000004c  04 72 6f 6f 74  tree.label: s726f6f74
+00000051  02  tree.kids: count 2
+00000052  01 61  tree.kids[0].label: s61
+00000054  02  tree.kids[0].kids: count 2
+00000055  02 61 31  tree.kids[0].kids[0].label: s6131
+00000058  00  tree.kids[0].kids[0].kids: count 0
+00000059  02 61 32  tree.kids[0].kids[1].label: s6132
+0000005c  00  tree.kids[0].kids[1].kids: count 0
+0000005d  01 62  tree.kids[1].label: s62
+0000005f  00  tree.kids[1].kids: count 0

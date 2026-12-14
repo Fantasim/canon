@@ -18,6 +18,7 @@ var exampleTargets = map[string][]canon.Target{
 	"pipeline":             {canon.TargetGo, canon.TargetCpp, canon.TargetJSON, canon.TargetBin, canon.TargetView},
 	"features.dependent":   {canon.TargetGo, canon.TargetCpp, canon.TargetJSON, canon.TargetBin},
 	"features.copies":      {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetBin},
+	"features.binary":      {canon.TargetGo, canon.TargetCpp, canon.TargetTS, canon.TargetJSON, canon.TargetBin},
 	"features.lookup":      {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.control":     {canon.TargetGo, canon.TargetCpp, canon.TargetTS},
 	"features.math":        {canon.TargetGo, canon.TargetCpp, canon.TargetTS},

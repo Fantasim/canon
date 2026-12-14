@@ -1,0 +1,92 @@
+1:0-102 "/// The coded vocabulary of the binary acceptance package (ADR-0028 §10.2, BINARY.md §4.9, §5.5): a" comment.line.documentation.canon
+2:0-91 "/// coded `stable table`, one `@stable` `UInt16` field, a retired entry, and the refs other" comment.line.documentation.canon
+3:0-91 "/// packages hold into it. Baked in every target; one copy sits under each TypeScript root." comment.line.documentation.canon
+4:0-7 "package" keyword.other.canon
+4:8-27 "features.binary.ids" entity.name.namespace.canon
+6:0-85 "/// What a badge teaches; the discriminant of a dependent field in `features.binary`." comment.line.documentation.canon
+7:0-4 "enum" storage.type.canon
+7:5-11 "Medium" entity.name.type.canon
+9:0-70 "/// A badge. Its `code` is what the binary wire holds for a ref to it." comment.line.documentation.canon
+10:0-6 "record" storage.type.canon
+10:7-12 "Badge" entity.name.type.canon
+11:0-40 "  /// The permanent number of the badge." comment.line.documentation.canon
+12:2-6 "code" variable.other.property.canon
+12:6-7 ":" punctuation.separator.key.canon
+12:8-14 "UInt16" entity.name.type.canon
+12:15-16 "@" punctuation.definition.annotation.canon
+12:16-22 "stable" entity.name.function.decorator.canon
+13:0-17 "  /// Shown name." comment.line.documentation.canon
+14:2-7 "label" variable.other.property.canon
+14:7-8 ":" punctuation.separator.key.canon
+14:9-15 "String" entity.name.type.canon
+14:16-17 "1" constant.numeric.integer.canon
+14:17-19 ".." keyword.operator.canon
+15:0-22 "  /// What it teaches." comment.line.documentation.canon
+16:2-8 "medium" variable.other.property.canon
+16:8-9 ":" punctuation.separator.key.canon
+16:10-16 "Medium" entity.name.type.canon
+19:0-60 "/// Every badge. The code of a retired entry stays reserved." comment.line.documentation.canon
+20:0-3 "let" storage.type.canon
+20:4-10 "badges" variable.other.property.canon
+20:10-11 ":" punctuation.separator.key.canon
+20:12-18 "stable" storage.modifier.canon
+20:19-24 "table" storage.type.canon
+20:25-30 "Badge" entity.name.type.canon
+20:31-32 "=" keyword.operator.canon
+21:12-16 "code" variable.other.property.canon
+21:16-17 ":" punctuation.separator.key.canon
+21:18-19 "1" constant.numeric.integer.canon
+21:21-26 "label" variable.other.property.canon
+21:26-27 ":" punctuation.separator.key.canon
+21:28-37 "\"Founder\"" string.quoted.double.canon
+21:39-45 "medium" variable.other.property.canon
+21:45-46 ":" punctuation.separator.key.canon
+22:12-16 "code" variable.other.property.canon
+22:16-17 ":" punctuation.separator.key.canon
+22:18-19 "2" constant.numeric.integer.canon
+22:21-26 "label" variable.other.property.canon
+22:26-27 ":" punctuation.separator.key.canon
+22:28-37 "\"Veteran\"" string.quoted.double.canon
+22:39-45 "medium" variable.other.property.canon
+22:45-46 ":" punctuation.separator.key.canon
+23:2-9 "retired" storage.modifier.canon
+23:19-23 "code" variable.other.property.canon
+23:23-24 ":" punctuation.separator.key.canon
+23:25-26 "3" constant.numeric.integer.canon
+23:28-33 "label" variable.other.property.canon
+23:33-34 ":" punctuation.separator.key.canon
+23:35-43 "\"Legacy\"" string.quoted.double.canon
+23:45-51 "medium" variable.other.property.canon
+23:51-52 ":" punctuation.separator.key.canon
+24:13-17 "code" variable.other.property.canon
+24:17-18 ":" punctuation.separator.key.canon
+24:19-20 "7" constant.numeric.integer.canon
+24:22-27 "label" variable.other.property.canon
+24:27-28 ":" punctuation.separator.key.canon
+24:29-39 "\"Champion\"" string.quoted.double.canon
+24:41-47 "medium" variable.other.property.canon
+24:47-48 ":" punctuation.separator.key.canon
+25:12-16 "code" variable.other.property.canon
+25:16-17 ":" punctuation.separator.key.canon
+25:18-23 "65535" constant.numeric.integer.canon
+25:25-30 "label" variable.other.property.canon
+25:30-31 ":" punctuation.separator.key.canon
+25:32-41 "\"Eternal\"" string.quoted.double.canon
+25:43-49 "medium" variable.other.property.canon
+25:49-50 ":" punctuation.separator.key.canon
+28:0-4 "emit" keyword.other.canon
+28:10-13 "out" variable.other.property.canon
+28:13-14 ":" punctuation.separator.key.canon
+28:15-31 "\"../out/go/ids/\"" string.quoted.double.canon
+28:33-40 "package" variable.other.property.canon
+28:40-41 ":" punctuation.separator.key.canon
+28:42-47 "\"ids\"" string.quoted.double.canon
+29:0-4 "emit" keyword.other.canon
+29:11-14 "out" variable.other.property.canon
+29:14-15 ":" punctuation.separator.key.canon
+29:16-33 "\"../out/cpp/ids/\"" string.quoted.double.canon
+30:0-4 "emit" keyword.other.canon
+30:10-13 "out" variable.other.property.canon
+30:13-14 ":" punctuation.separator.key.canon
+30:16-34 "\"../out/ts/ids.ts\"" string.quoted.double.canon
+30:36-56 "\"@binary_web/ids.ts\"" string.quoted.double.canon

@@ -1,0 +1,9 @@
+{
+  "$schema": "features.binary.Level@c83151fb",
+  "rows": [
+    {"n": -1, "name": "before"},
+    {"n": 0, "name": "start"},
+    {"n": 5, "name": "middle"},
+    {"n": 100, "name": "end"}
+  ]
+}

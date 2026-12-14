@@ -1,0 +1,279 @@
+File: File FileKind=source @1:1-73:1
+  Doc: DocComment "The chunked and the bounded values of the acceptance package (ADR-0028 §10.2, BINARY.md §4.7,\n§5.4): a keyed list of four chunks, one that carries an element-count refinement, and a\nrecursive record." @1:1-3:22
+  Package: QualifiedName features.binary @4:9-4:24
+  Decls[0]: ConstDecl @7:1-7:23
+    Doc: DocComment "The rows of a chunk (`binwire.ChunkRows`, BINARY.md §5.4)." @6:1-6:64
+    Name: Ident CHUNK_ROWS @7:7-7:17
+    Value: IntLit Value=256 @7:20-7:23
+  Decls[1]: ConstDecl @10:1-10:37
+    Doc: DocComment "Three full chunks and a partial one." @9:1-9:41
+    Name: Ident BIG_ROWS @10:7-10:15
+    Value: BinaryExpr Op=+ @10:18-10:37
+      X: BinaryExpr Op=* @10:18-10:32
+        X: IntLit Value=3 @10:18-10:19
+        Y: IdentExpr CHUNK_ROWS @10:22-10:32
+      Y: IntLit Value=17 @10:35-10:37
+  Decls[2]: RecordDecl @15:1-32:2
+    Doc: DocComment "A row of the big keyed list. Its fields come from the row number, so magnitudes and `none`\npatterns vary. A row is about 150 bytes, so the file is longer than the 64 KiB a TypeScript\nreader fetches first, and a row of a later chunk costs one request more (CODEGEN.md §8.3)." @12:1-14:96
+    Name: Ident Row @15:8-15:11
+    Body: RecordBody @15:12-32:2
+      Items[0]: FieldDecl @17:3-17:9
+        Doc: DocComment "The row number, the key." @16:3-16:31
+        Name: Ident n @17:3-17:4
+        Type: NamedType @17:6-17:9
+          Name: QualifiedName Int @17:6-17:9
+      Items[1]: FieldDecl @19:3-19:20
+        Doc: DocComment "A small value, one byte on the wire." @18:3-18:43
+        Name: Ident small @19:3-19:8
+        Type: NamedType @19:10-19:20
+          Name: QualifiedName Int @19:10-19:13
+          Args: TypeArgs @19:13-19:20
+            Args[0]: RangeExpr Op=..= @19:14-19:19
+              Lo: IntLit Value=0 @19:14-19:15
+              Hi: IntLit Value=6 @19:18-19:19
+      Items[2]: FieldDecl @21:3-21:12
+        Doc: DocComment "A value of every magnitude up to 2^40, signed." @20:3-20:53
+        Name: Ident wide @21:3-21:7
+        Type: NamedType @21:9-21:12
+          Name: QualifiedName Int @21:9-21:12
+      Items[3]: FieldDecl @23:3-23:16
+        Doc: DocComment "A text of a fixed length, from the row number." @22:3-22:53
+        Name: Ident label @23:3-23:8
+        Type: NamedType @23:10-23:16
+          Name: QualifiedName String @23:10-23:16
+      Items[4]: FieldDecl @25:3-25:12
+        Doc: DocComment "Present for two rows of three." @24:3-24:37
+        Name: Ident opt @25:3-25:6
+        Type: OptionalType @25:8-25:12
+          Elem: NamedType @25:8-25:11
+            Name: QualifiedName Int @25:8-25:11
+      Items[5]: FieldDecl @27:3-27:16
+        Doc: DocComment "Present for three rows of four." @26:3-26:38
+        Name: Ident text @27:3-27:7
+        Type: OptionalType @27:9-27:16
+          Elem: NamedType @27:9-27:15
+            Name: QualifiedName String @27:9-27:15
+      Items[6]: FieldDecl @29:3-29:17
+        Doc: DocComment "Present for one row of five." @28:3-28:35
+        Name: Ident half @29:3-29:7
+        Type: OptionalType @29:9-29:17
+          Elem: NamedType @29:9-29:16
+            Name: QualifiedName Float32 @29:9-29:16
+      Items[7]: FieldDecl @31:3-31:15
+        Doc: DocComment "A grade." @30:3-30:15
+        Name: Ident grade @31:3-31:8
+        Type: NamedType @31:10-31:15
+          Name: QualifiedName Grade @31:10-31:15
+  Decls[3]: LetDecl @35:1-47:2
+    Doc: DocComment "Four chunks: rows 0-255, 256-511, 512-767 and 768-784 (BINARY.md §5.4)." @34:1-34:77
+    Name: Ident big @35:5-35:8
+    Type: KeyedType @35:10-35:26
+      List: ListType @35:10-35:15
+        Elem: NamedType @35:11-35:14
+          Name: QualifiedName Row @35:11-35:14
+      Key: Ident n @35:25-35:26
+    Value: ListComp @35:29-47:2
+      Elem: BraceLit @36:3-45:4
+        Items[0]: FieldItem @37:5-37:9
+          Name: Ident n @37:5-37:6
+          Value: IdentExpr i @37:8-37:9
+        Items[1]: FieldItem @38:5-38:17
+          Name: Ident small @38:5-38:10
+          Value: BinaryExpr Op=% @38:12-38:17
+            X: IdentExpr i @38:12-38:13
+            Y: IntLit Value=7 @38:16-38:17
+        Items[2]: FieldItem @39:5-39:75
+          Name: Ident wide @39:5-39:9
+          Value: BinaryExpr Op=* @39:11-39:75
+            X: ParenExpr @39:11-39:39
+              X: BinaryExpr Op=+ @39:12-39:38
+                X: BinaryExpr Op=* @39:12-39:29
+                  X: BinaryExpr Op=* @39:12-39:17
+                    X: IdentExpr i @39:12-39:13
+                    Y: IdentExpr i @39:16-39:17
+                  Y: IntLit Value=2654435 @39:20-39:29
+                Y: IntLit Value=12345 @39:32-39:38
+            Y: ParenExpr @39:42-39:75
+              X: IfExpr @39:43-39:74
+                Cond: BinaryExpr Op=== @39:46-39:56
+                  X: BinaryExpr Op=% @39:46-39:51
+                    X: IdentExpr i @39:46-39:47
+                    Y: IntLit Value=2 @39:50-39:51
+                  Y: IntLit Value=0 @39:55-39:56
+                Then: ExprBody @39:57-39:62
+                  X: IntLit Value=1 @39:59-39:60
+                Else: ExprBody @39:68-39:74
+                  X: IntLit Value=-1 @39:70-39:72
+        Items[3]: FieldItem @40:5-40:27
+          Name: Ident label @40:5-40:10
+          Value: StringLit @40:12-40:27
+            Parts[0]: text "label "
+            Parts[1]: Interp Spec=":094" @40:20-40:25
+              X: IdentExpr i @40:20-40:21
+        Items[4]: FieldItem @41:5-41:50
+          Name: Ident opt @41:5-41:8
+          Value: IfExpr @41:10-41:50
+            Cond: BinaryExpr Op=== @41:13-41:23
+              X: BinaryExpr Op=% @41:13-41:18
+                X: IdentExpr i @41:13-41:14
+                Y: IntLit Value=3 @41:17-41:18
+              Y: IntLit Value=0 @41:22-41:23
+            Then: ExprBody @41:24-41:32
+              X: NoneLit @41:26-41:30
+            Else: ExprBody @41:38-41:50
+              X: BinaryExpr Op=* @41:40-41:48
+                X: IdentExpr i @41:40-41:41
+                Y: IntLit Value=7919 @41:44-41:48
+        Items[5]: FieldItem @42:5-42:56
+          Name: Ident text @42:5-42:9
+          Value: IfExpr @42:11-42:56
+            Cond: BinaryExpr Op=== @42:14-42:24
+              X: BinaryExpr Op=% @42:14-42:19
+                X: IdentExpr i @42:14-42:15
+                Y: IntLit Value=4 @42:18-42:19
+              Y: IntLit Value=0 @42:23-42:24
+            Then: ExprBody @42:25-42:33
+              X: NoneLit @42:27-42:31
+            Else: ExprBody @42:39-42:56
+              X: StringLit @42:41-42:54
+                Parts[0]: text "row "
+                Parts[1]: Interp Spec=":040" @42:47-42:52
+                  X: IdentExpr i @42:47-42:48
+        Items[6]: FieldItem @43:5-43:60
+          Name: Ident half @43:5-43:9
+          Value: IfExpr @43:11-43:60
+            Cond: BinaryExpr Op=== @43:14-43:24
+              X: BinaryExpr Op=% @43:14-43:19
+                X: IdentExpr i @43:14-43:15
+                Y: IntLit Value=5 @43:18-43:19
+              Y: IntLit Value=0 @43:23-43:24
+            Then: ExprBody @43:25-43:46
+              X: BinaryExpr Op=* @43:27-43:44
+                X: CallExpr @43:27-43:37
+                  Fun: IdentExpr Float32 @43:27-43:34
+                  Args[0]: Arg @43:35-43:36
+                    Value: IdentExpr i @43:35-43:36
+                Y: FloatLit Coef=25 Exp=-2 @43:40-43:44
+            Else: ExprBody @43:52-43:60
+              X: NoneLit @43:54-43:58
+        Items[7]: FieldItem @44:5-44:46
+          Name: Ident grade @44:5-44:10
+          Value: IfExpr @44:12-44:46
+            Cond: BinaryExpr Op=== @44:15-44:25
+              X: BinaryExpr Op=% @44:15-44:20
+                X: IdentExpr i @44:15-44:16
+                Y: IntLit Value=2 @44:19-44:20
+              Y: IntLit Value=0 @44:24-44:25
+            Then: ExprBody @44:26-44:33
+              X: IdentExpr low @44:28-44:31
+            Else: ExprBody @44:39-44:46
+              X: IdentExpr mid @44:41-44:44
+      Clauses[0]: CompClause Keyword=for @46:3-46:23
+        Vars[0]: Ident i @46:7-46:8
+        X: RangeExpr Op=.. @46:12-46:23
+          Lo: IntLit Value=0 @46:12-46:13
+          Hi: IdentExpr BIG_ROWS @46:15-46:23
+  Decls[4]: RecordDecl @50:1-55:2
+    Doc: DocComment "A row whose list is held to four elements." @49:1-49:47
+    Name: Ident Cap @50:8-50:11
+    Body: RecordBody @50:12-55:2
+      Items[0]: FieldDecl @52:3-52:9
+        Doc: DocComment "The key." @51:3-51:15
+        Name: Ident k @52:3-52:4
+        Type: NamedType @52:6-52:9
+          Name: QualifiedName Int @52:6-52:9
+      Items[1]: FieldDecl @54:3-54:12
+        Doc: DocComment "A value." @53:3-53:15
+        Name: Ident v @54:3-54:4
+        Type: NamedType @54:6-54:12
+          Name: QualifiedName String @54:6-54:12
+  Decls[5]: LetDecl @58:1-58:100
+    Doc: DocComment "A keyed list whose count is refined: its row count is checked at open." @57:1-57:75
+    Name: Ident capped @58:5-58:11
+    Type: KeyedType @58:13-58:35
+      List: ListType @58:13-58:24
+        Elem: NamedType @58:14-58:17
+          Name: QualifiedName Cap @58:14-58:17
+        Args: TypeArgs @58:18-58:24
+          Args[0]: RangeExpr Op=..= @58:19-58:23
+            Hi: IntLit Value=4 @58:22-58:23
+      Key: Ident k @58:34-58:35
+    Value: ListLit @58:38-58:100
+      Elems[0]: BraceLit @58:39-58:57
+        Items[0]: FieldItem @58:41-58:45
+          Name: Ident k @58:41-58:42
+          Value: IntLit Value=1 @58:44-58:45
+        Items[1]: FieldItem @58:47-58:55
+          Name: Ident v @58:47-58:48
+          Value: StringLit @58:50-58:55
+            Parts[0]: text "one"
+      Elems[1]: BraceLit @58:59-58:77
+        Items[0]: FieldItem @58:61-58:65
+          Name: Ident k @58:61-58:62
+          Value: IntLit Value=2 @58:64-58:65
+        Items[1]: FieldItem @58:67-58:75
+          Name: Ident v @58:67-58:68
+          Value: StringLit @58:70-58:75
+            Parts[0]: text "two"
+      Elems[2]: BraceLit @58:79-58:99
+        Items[0]: FieldItem @58:81-58:85
+          Name: Ident k @58:81-58:82
+          Value: IntLit Value=3 @58:84-58:85
+        Items[1]: FieldItem @58:87-58:97
+          Name: Ident v @58:87-58:88
+          Value: StringLit @58:90-58:97
+            Parts[0]: text "three"
+  Decls[6]: RecordDecl @61:1-66:2
+    Doc: DocComment "A recursive record: a list holds its own class weakly (CODEGEN.md §2.7)." @60:1-60:78
+    Name: Ident Node @61:8-61:12
+    Body: RecordBody @61:13-66:2
+      Items[0]: FieldDecl @63:3-63:16
+        Doc: DocComment "Shown name." @62:3-62:18
+        Name: Ident label @63:3-63:8
+        Type: NamedType @63:10-63:16
+          Name: QualifiedName String @63:10-63:16
+      Items[1]: FieldDecl @65:3-65:20
+        Doc: DocComment "Its children." @64:3-64:20
+        Name: Ident kids @65:3-65:7
+        Type: ListType @65:9-65:15
+          Elem: NamedType @65:10-65:14
+            Name: QualifiedName Node @65:10-65:14
+        Default: ListLit @65:18-65:20
+  Decls[7]: LetDecl @69:1-72:2
+    Doc: DocComment "A tree three levels deep." @68:1-68:30
+    Name: Ident tree @69:5-69:9
+    Type: NamedType @69:11-69:15
+      Name: QualifiedName Node @69:11-69:15
+    Value: BraceLit @69:18-72:2
+      Items[0]: FieldItem @70:3-70:16
+        Name: Ident label @70:3-70:8
+        Value: StringLit @70:10-70:16
+          Parts[0]: text "root"
+      Items[1]: FieldItem @71:3-71:83
+        Name: Ident kids @71:3-71:7
+        Value: ListLit @71:9-71:83
+          Elems[0]: BraceLit @71:10-71:66
+            Items[0]: FieldItem @71:12-71:22
+              Name: Ident label @71:12-71:17
+              Value: StringLit @71:19-71:22
+                Parts[0]: text "a"
+            Items[1]: FieldItem @71:24-71:64
+              Name: Ident kids @71:24-71:28
+              Value: ListLit @71:30-71:64
+                Elems[0]: BraceLit @71:31-71:46
+                  Items[0]: FieldItem @71:33-71:44
+                    Name: Ident label @71:33-71:38
+                    Value: StringLit @71:40-71:44
+                      Parts[0]: text "a1"
+                Elems[1]: BraceLit @71:48-71:63
+                  Items[0]: FieldItem @71:50-71:61
+                    Name: Ident label @71:50-71:55
+                    Value: StringLit @71:57-71:61
+                      Parts[0]: text "a2"
+          Elems[1]: BraceLit @71:68-71:82
+            Items[0]: FieldItem @71:70-71:80
+              Name: Ident label @71:70-71:75
+              Value: StringLit @71:77-71:80
+                Parts[0]: text "b"
+== findings
+0 errors, 0 warnings in 1 package (…)

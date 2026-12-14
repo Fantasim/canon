@@ -1,0 +1,150 @@
+File: File FileKind=source @1:1-46:1
+  Doc: DocComment "ADR-0028 §9.3's Gap 3, with neutral names: a table of specs, a dependent type over their kind\nand rows decided through a ref. A reader built from one version of the data must read data\nrebuilt with the kinds swapped by the tag the file holds, never by a table baked into code." @1:1-3:96
+  Package: QualifiedName features.binary.staledep @4:9-4:33
+  Decls[0]: EnumDecl @7:1-7:26
+    Doc: DocComment "What a spec holds." @6:1-6:23
+    Name: Ident Kind @7:6-7:10
+    Members[0]: EnumMember @7:13-7:17
+      Name: Ident text @7:13-7:17
+    Members[1]: EnumMember @7:19-7:24
+      Name: Ident sound @7:19-7:24
+  Decls[1]: RecordDecl @10:1-13:2
+    Doc: DocComment "A spec." @9:1-9:12
+    Name: Ident Spec @10:8-10:12
+    Body: RecordBody @10:13-13:2
+      Items[0]: FieldDecl @12:3-12:13
+        Doc: DocComment "What its rows hold." @11:3-11:26
+        Name: Ident kind @12:3-12:7
+        Type: NamedType @12:9-12:13
+          Name: QualifiedName Kind @12:9-12:13
+  Decls[2]: LetDecl @16:1-19:2
+    Doc: DocComment "Every spec." @15:1-15:16
+    Name: Ident specs @16:5-16:10
+    Type: TableType @16:12-16:22
+      Name: QualifiedName Spec @16:18-16:22
+    Value: BraceLit @16:25-19:2
+      Items[0]: EntryItem @17:3-17:19
+        Key: Ident x @17:3-17:4
+        Value: BraceLit @17:5-17:19
+          Items[0]: FieldItem @17:7-17:17
+            Name: Ident kind @17:7-17:11
+            Value: IdentExpr text @17:13-17:17
+      Items[1]: EntryItem @18:3-18:20
+        Key: Ident y @18:3-18:4
+        Value: BraceLit @18:5-18:20
+          Items[0]: FieldItem @18:7-18:18
+            Name: Ident kind @18:7-18:11
+            Value: IdentExpr sound @18:13-18:18
+  Decls[3]: TypeDecl @22:1-25:2
+    Doc: DocComment "A row's payload, by the kind of its spec." @21:1-21:46
+    Name: Ident Payload @22:6-22:13
+    Params[0]: Param @22:14-22:21
+      Name: Ident k @22:14-22:15
+      Type: NamedType @22:17-22:21
+        Name: QualifiedName Kind @22:17-22:21
+    Type: MatchType @22:25-25:2
+      Scrutinee: IdentExpr k @22:31-22:32
+      Arms[0]: TypeArm @23:3-23:17
+        Patterns[0]: Pattern @23:3-23:7
+          Name: QualifiedName text @23:3-23:7
+        Type: NamedType @23:11-23:17
+          Name: QualifiedName String @23:11-23:17
+      Arms[1]: TypeArm @24:3-24:18
+        Patterns[0]: Pattern @24:3-24:8
+          Name: QualifiedName sound @24:3-24:8
+        Type: NamedType @24:12-24:18
+          Name: QualifiedName String @24:12-24:18
+  Decls[4]: RecordDecl @28:1-33:2
+    Doc: DocComment "A row, decided through a ref." @27:1-27:34
+    Name: Ident Row @28:8-28:11
+    Body: RecordBody @28:12-33:2
+      Items[0]: FieldDecl @30:3-30:18
+        Doc: DocComment "Its spec." @29:3-29:16
+        Name: Ident spec @30:3-30:7
+        Type: RefType @30:9-30:18
+          Name: QualifiedName specs @30:13-30:18
+      Items[1]: FieldDecl @32:3-32:24
+        Doc: DocComment "Its payload." @31:3-31:19
+        Name: Ident p @32:3-32:4
+        Type: NamedType @32:6-32:24
+          Name: QualifiedName Payload @32:6-32:13
+          Args: TypeArgs @32:13-32:24
+            Args[0]: SelectorExpr @32:14-32:23
+              X: IdentExpr spec @32:14-32:18
+              Name: Ident kind @32:19-32:23
+  Decls[5]: LetDecl @36:1-39:2
+    Doc: DocComment "Every row." @35:1-35:15
+    Name: Ident rows @36:5-36:9
+    Type: TableType @36:11-36:20
+      Name: QualifiedName Row @36:17-36:20
+    Value: BraceLit @36:23-39:2
+      Items[0]: EntryItem @37:3-37:32
+        Key: Ident r1 @37:3-37:5
+        Value: BraceLit @37:6-37:32
+          Items[0]: FieldItem @37:8-37:15
+            Name: Ident spec @37:8-37:12
+            Value: IdentExpr x @37:14-37:15
+          Items[1]: FieldItem @37:17-37:30
+            Name: Ident p @37:17-37:18
+            Value: StringLit @37:20-37:30
+              Parts[0]: text "boom.wav"
+      Items[1]: EntryItem @38:3-38:29
+        Key: Ident r2 @38:3-38:5
+        Value: BraceLit @38:6-38:29
+          Items[0]: FieldItem @38:8-38:15
+            Name: Ident spec @38:8-38:12
+            Value: IdentExpr y @38:14-38:15
+          Items[1]: FieldItem @38:17-38:27
+            Name: Ident p @38:17-38:18
+            Value: StringLit @38:20-38:27
+              Parts[0]: text "hello"
+  Decls[6]: EmitDecl @41:1-41:37
+    Target: Ident bin @41:6-41:9
+    Options: BraceLit @41:10-41:37
+      Items[0]: FieldItem @41:12-41:35
+        Name: Ident out @41:12-41:15
+        Value: StringLit @41:17-41:35
+          Parts[0]: text "../out/staledep/"
+  Decls[7]: EmitDecl @42:1-42:38
+    Target: Ident json @42:6-42:10
+    Options: BraceLit @42:11-42:38
+      Items[0]: FieldItem @42:13-42:36
+        Name: Ident out @42:13-42:16
+        Value: StringLit @42:18-42:36
+          Parts[0]: text "../out/staledep/"
+  Decls[8]: EmitDecl @43:1-43:72
+    Target: Ident go @43:6-43:8
+    Options: BraceLit @43:9-43:72
+      Items[0]: FieldItem @43:11-43:37
+        Name: Ident out @43:11-43:14
+        Value: StringLit @43:16-43:37
+          Parts[0]: text "../out/staledep/go/"
+      Items[1]: FieldItem @43:39-43:58
+        Name: Ident package @43:39-43:46
+        Value: StringLit @43:48-43:58
+          Parts[0]: text "staledep"
+      Items[2]: FieldItem @43:60-43:70
+        Name: Ident mode @43:60-43:64
+        Value: IdentExpr data @43:66-43:70
+  Decls[9]: EmitDecl @44:1-44:53
+    Target: Ident cpp @44:6-44:9
+    Options: BraceLit @44:10-44:53
+      Items[0]: FieldItem @44:12-44:39
+        Name: Ident out @44:12-44:15
+        Value: StringLit @44:17-44:39
+          Parts[0]: text "../out/staledep/cpp/"
+      Items[1]: FieldItem @44:41-44:51
+        Name: Ident mode @44:41-44:45
+        Value: IdentExpr data @44:47-44:51
+  Decls[10]: EmitDecl @45:1-45:59
+    Target: Ident ts @45:6-45:8
+    Options: BraceLit @45:9-45:59
+      Items[0]: FieldItem @45:11-45:45
+        Name: Ident out @45:11-45:14
+        Value: StringLit @45:16-45:45
+          Parts[0]: text "../out/staledep/staledep.ts"
+      Items[1]: FieldItem @45:47-45:57
+        Name: Ident mode @45:47-45:51
+        Value: IdentExpr data @45:53-45:57
+== findings
+0 errors, 0 warnings in 1 package (…)

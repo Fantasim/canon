@@ -57,6 +57,7 @@ stress-short:
 # A data-mode example's own top-level *.json and *.cbin (examples/<ex>/expected/, e.g. pipeline's
 # potions.cbin) are copied into the smoke module's data/ too, so the smoke test loads the real
 # golden instead of a hand-kept copy; a baked example's data already sits inside its module.
+# A data/ directory of *.cbin goldens beside it (examples/features/binary's expected/binary/out/data/) is copied too.
 # The GOAMD64=v3 run below is DECISIONS 545 (D-CONFRUN): fused products only show at v3.
 goldens-vet:
 	@echo "== goldens-vet $$(date -u +%FT%TZ)"
@@ -71,9 +72,11 @@ goldens-vet:
 	  if [ -d "$$smoke" ]; then \
 	    tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
 	    cp -r "$$m/." "$$tmp" && mkdir -p "$$tmp/smoke" && cp -r "$$smoke/." "$$tmp/smoke" && \
-	      for j in $$(find "$$(dirname $$m)" -maxdepth 1 \( -name '*.json' -o -name '*.cbin' \)); do \
+	      for j in $$(find "$$(dirname $$m)" -maxdepth 1 \( -name '*.json' -o -name '*.cbin' \)) \
+	          $$(find "$$(dirname $$m)/data" -maxdepth 1 -name '*.cbin' 2>/dev/null); do \
 	        mkdir -p "$$tmp/smoke/data" && cp "$$j" "$$tmp/smoke/data/"; \
 	      done && \
+	      { [ ! -d "$${m%%/expected/*}/hostile" ] || cp -r "$${m%%/expected/*}/hostile/." "$$tmp/smoke/data/hostile"; } && \
 	      (cd "$$tmp" && go vet ./... && go test -race ./... && { [ $$v3 -eq 0 ] || GOAMD64=v3 go test -race ./...; }); \
 	    status=$$?; rm -rf "$$tmp"; trap - EXIT; \
 	    [ $$status -eq 0 ] || exit $$status; \
@@ -81,6 +84,30 @@ goldens-vet:
 	    (cd $$m && go vet ./... && go test -race ./... && { [ $$v3 -eq 0 ] || GOAMD64=v3 go test -race ./...; }) || exit 1; \
 	  fi; \
 	done
+
+# ADR-0028 §9.7 (EX-BINARY): FuzzOpenBinary, the generated Go binary readers of the acceptance package
+# (examples/features/binary) under the Go fuzzer: no panic, no hang, and every getter of every row
+# returns after an accepted Open. The module is set up as goldens-vet sets it up (the golden module,
+# the smoke package, the .cbin goldens in smoke/data, the hostile set in smoke/data/hostile when
+# GOLDEN-BINVERDICT has written it); its corpus (the module's testdata/fuzz and the Go build cache's)
+# is replayed by `make fuzz-binary`. FUZZ_TIME is 10m by default; release phase A sets 3m.
+FUZZ_TIME      ?= 10m
+BINARY_EXAMPLE := examples/features/binary
+BINARY_GO_MOD  := $(BINARY_EXAMPLE)/expected/binary/out/go
+# The module's testdata/fuzz (every crasher the run wrote) is copied back here, git-ignored, when the run ends,
+# and copied in again by the next run (it sits inside the smoke directory): `make fuzz-binary` replays it.
+BINARY_FUZZ_KEEP := internal/testkit/golden/testdata/smoke/binary/testdata/fuzz
+.PHONY: fuzz-open-binary
+fuzz-open-binary:
+	@echo "== fuzz-open-binary $$(date -u +%FT%TZ)"
+	@tmp=$$(mktemp -d /var/tmp/canon-fuzz-open-binary-XXXXXX); keep="$(CURDIR)/$(BINARY_FUZZ_KEEP)"; \
+	  trap 'mkdir -p "$$keep" && cp -r "$$tmp/smoke/testdata/fuzz/." "$$keep" 2>/dev/null; rm -rf "$$tmp"' EXIT; \
+	  cp -r "$(BINARY_GO_MOD)/." "$$tmp" && mkdir -p "$$tmp/smoke/data" && \
+	  cp -r internal/testkit/golden/testdata/smoke/binary/. "$$tmp/smoke" && \
+	  cp $(BINARY_EXAMPLE)/expected/binary/out/data/*.cbin "$$tmp/smoke/data/" && \
+	  { [ ! -d $(BINARY_EXAMPLE)/hostile ] || cp -r $(BINARY_EXAMPLE)/hostile/. "$$tmp/smoke/data/hostile"; } && \
+	  cd "$$tmp" && systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 env GOTOOLCHAIN=local \
+	    go test -count=1 -timeout 0 -run '^$$' -fuzz '^FuzzOpenBinary$$' -fuzztime $(FUZZ_TIME) -parallel 4 ./smoke
 
 # Every expected/MANIFEST line names a golden that exists, and every file of that expected/ is
 # listed (findings.txt, tests.txt, MANIFEST and go.mod excepted). internal/testkit/golden's TestExamples

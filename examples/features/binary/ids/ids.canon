@@ -1,0 +1,30 @@
+/// The coded vocabulary of the binary acceptance package (ADR-0028 §10.2, BINARY.md §4.9, §5.5): a
+/// coded `stable table`, one `@stable` `UInt16` field, a retired entry, and the refs other
+/// packages hold into it. Baked in every target; one copy sits under each TypeScript root.
+package features.binary.ids
+
+/// What a badge teaches; the discriminant of a dependent field in `features.binary`.
+enum Medium { text, sound }
+
+/// A badge. Its `code` is what the binary wire holds for a ref to it.
+record Badge {
+  /// The permanent number of the badge.
+  code: UInt16 @stable
+  /// Shown name.
+  label: String(1..)
+  /// What it teaches.
+  medium: Medium
+}
+
+/// Every badge. The code of a retired entry stays reserved.
+let badges: stable table Badge = {
+  founder { code: 1, label: "Founder", medium: text }
+  veteran { code: 2, label: "Veteran", medium: sound }
+  retired legacy { code: 3, label: "Legacy", medium: text }
+  champion { code: 7, label: "Champion", medium: sound }
+  eternal { code: 65535, label: "Eternal", medium: text }
+}
+
+emit go { out: "../out/go/ids/", package: "ids" }
+emit cpp { out: "../out/cpp/ids/" }
+emit ts { out: ["../out/ts/ids.ts", "@binary_web/ids.ts"] }

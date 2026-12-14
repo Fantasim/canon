@@ -1,0 +1,31 @@
+{
+  "$schema": "features.binary.fns.Carrier@88292bab",
+  "value": {
+    "label": "carrier"
+  },
+  "$fns": {
+    "bonus": {
+      "0": 0,
+      "1": 10,
+      "2": 20,
+      "3": 30
+    },
+    "linked": {
+      "first": {
+        "first": true,
+        "second": false,
+        "third": false
+      },
+      "second": {
+        "first": false,
+        "second": true,
+        "third": false
+      },
+      "third": {
+        "first": false,
+        "second": false,
+        "third": true
+      }
+    }
+  }
+}

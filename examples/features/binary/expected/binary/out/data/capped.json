@@ -1,0 +1,8 @@
+{
+  "$schema": "features.binary.Cap@7608cd54",
+  "rows": [
+    {"k": 1, "v": "one"},
+    {"k": 2, "v": "two"},
+    {"k": 3, "v": "three"}
+  ]
+}

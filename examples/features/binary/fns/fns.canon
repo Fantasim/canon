@@ -1,0 +1,35 @@
+/// The stored package functions of the binary acceptance package (ADR-0028 §10.2, BINARY.md §4.12,
+/// §5.7): a value that carries `$fns`, a lookup over an integer domain and one over a ref domain.
+/// Only `emit bin` and `emit json`: no code is generated, `binwire` alone reads it.
+package features.binary.fns
+
+/// The value of the package that carries `$fns`: the first value of its `emit json`.
+record Carrier {
+  /// Shown name.
+  label: String(1..)
+}
+
+/// The carrier.
+let carrier: Carrier = { label: "carrier" }
+
+/// A step.
+record Step {
+  /// Shown name.
+  label: String(1..)
+}
+
+/// Three steps: the domain of `linked`.
+let steps: table Step = {
+  first { label: "First" }
+  second { label: "Second" }
+  third { label: "Third" }
+}
+
+/// A lookup over an integer domain of four values.
+export fn bonus(level: Int(0..=3)) -> Int { return level * 10 }
+
+/// A lookup over a ref domain: nine cells.
+export fn linked(a: ref steps, b: ref steps) -> Bool { return a == b }
+
+emit bin { out: "../out/fns/" }
+emit json { out: "../out/fns/" }

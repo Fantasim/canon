@@ -1,0 +1,45 @@
+/// ADR-0028 §9.3's Gap 3, with neutral names: a table of specs, a dependent type over their kind
+/// and rows decided through a ref. A reader built from one version of the data must read data
+/// rebuilt with the kinds swapped by the tag the file holds, never by a table baked into code.
+package features.binary.staledep
+
+/// What a spec holds.
+enum Kind { text, sound }
+
+/// A spec.
+record Spec {
+  /// What its rows hold.
+  kind: Kind
+}
+
+/// Every spec.
+let specs: table Spec = {
+  x { kind: text }
+  y { kind: sound }
+}
+
+/// A row's payload, by the kind of its spec.
+type Payload(k: Kind) = match k {
+  text => String
+  sound => String
+}
+
+/// A row, decided through a ref.
+record Row {
+  /// Its spec.
+  spec: ref specs
+  /// Its payload.
+  p: Payload(spec.kind)
+}
+
+/// Every row.
+let rows: table Row = {
+  r1 { spec: x, p: "boom.wav" }
+  r2 { spec: y, p: "hello" }
+}
+
+emit bin { out: "../out/staledep/" }
+emit json { out: "../out/staledep/" }
+emit go { out: "../out/staledep/go/", package: "staledep", mode: data }
+emit cpp { out: "../out/staledep/cpp/", mode: data }
+emit ts { out: "../out/staledep/staledep.ts", mode: data }

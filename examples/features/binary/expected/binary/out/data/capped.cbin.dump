@@ -1,0 +1,28 @@
+features.binary.Cap@7608cd54: 1 chunks
+00000000  89 43 4e 42 0d 0a 1a 0a  capped: magic
+00000008  01 00 00 00  capped: format version
+0000000c  02 00 00 00  capped: kind, flags, reserved
+00000010  70 00 00 00  capped: head size
+00000014  03 00 00 00  capped: row count
+00000018  1c 00  capped: schema length
+0000001a  66 65 61 74 75 72 65 73 2e 62 69 6e 61 72 79 2e  capped: schema identifier
+00000036  00 00  capped: padding
+00000038  90 00 00 00 73 6e 7e 81  capped: chunk end, checksum
+00000040  01 00 00 00 00 00 00 00  capped: key
+00000048  02 00 00 00 00 00 00 00  capped: key
+00000050  03 00 00 00 00 00 00 00  capped: key
+00000058  00 00 00 00  capped: order entry
+0000005c  01 00 00 00  capped: order entry
+00000060  02 00 00 00  capped: order entry
+00000064  00 00 00 00  capped: padding
+00000068  9b e9 52 c5 00 00 00 00  capped: head checksum
+00000070  05 00 00 00  capped: row end
+00000074  0a 00 00 00  capped: row end
+00000078  11 00 00 00  capped: row end
+0000007c  02  capped[0].k: 1
+0000007d  03 6f 6e 65  capped[0].v: s6f6e65
+00000081  04  capped[1].k: 2
+00000082  03 74 77 6f  capped[1].v: s74776f
+00000086  06  capped[2].k: 3
+00000087  05 74 68 72 65 65  capped[2].v: s7468726565
+0000008d  00 00 00  capped: padding

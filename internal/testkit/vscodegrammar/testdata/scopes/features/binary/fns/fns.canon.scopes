@@ -1,0 +1,85 @@
+1:0-101 "/// The stored package functions of the binary acceptance package (ADR-0028 §10.2, BINARY.md §4.12," comment.line.documentation.canon
+2:0-99 "/// §5.7): a value that carries `$fns`, a lookup over an integer domain and one over a ref domain." comment.line.documentation.canon
+3:0-84 "/// Only `emit bin` and `emit json`: no code is generated, `binwire` alone reads it." comment.line.documentation.canon
+4:0-7 "package" keyword.other.canon
+4:8-27 "features.binary.fns" entity.name.namespace.canon
+6:0-85 "/// The value of the package that carries `$fns`: the first value of its `emit json`." comment.line.documentation.canon
+7:0-6 "record" storage.type.canon
+7:7-14 "Carrier" entity.name.type.canon
+8:0-17 "  /// Shown name." comment.line.documentation.canon
+9:2-7 "label" variable.other.property.canon
+9:7-8 ":" punctuation.separator.key.canon
+9:9-15 "String" entity.name.type.canon
+9:16-17 "1" constant.numeric.integer.canon
+9:17-19 ".." keyword.operator.canon
+12:0-16 "/// The carrier." comment.line.documentation.canon
+13:0-3 "let" storage.type.canon
+13:4-11 "carrier" variable.other.property.canon
+13:11-12 ":" punctuation.separator.key.canon
+13:13-20 "Carrier" entity.name.type.canon
+13:21-22 "=" keyword.operator.canon
+13:25-30 "label" variable.other.property.canon
+13:30-31 ":" punctuation.separator.key.canon
+13:32-41 "\"carrier\"" string.quoted.double.canon
+15:0-11 "/// A step." comment.line.documentation.canon
+16:0-6 "record" storage.type.canon
+16:7-11 "Step" entity.name.type.canon
+17:0-17 "  /// Shown name." comment.line.documentation.canon
+18:2-7 "label" variable.other.property.canon
+18:7-8 ":" punctuation.separator.key.canon
+18:9-15 "String" entity.name.type.canon
+18:16-17 "1" constant.numeric.integer.canon
+18:17-19 ".." keyword.operator.canon
+21:0-40 "/// Three steps: the domain of `linked`." comment.line.documentation.canon
+22:0-3 "let" storage.type.canon
+22:4-9 "steps" variable.other.property.canon
+22:9-10 ":" punctuation.separator.key.canon
+22:11-16 "table" storage.type.canon
+22:17-21 "Step" entity.name.type.canon
+22:22-23 "=" keyword.operator.canon
+23:10-15 "label" variable.other.property.canon
+23:15-16 ":" punctuation.separator.key.canon
+23:17-24 "\"First\"" string.quoted.double.canon
+24:11-16 "label" variable.other.property.canon
+24:16-17 ":" punctuation.separator.key.canon
+24:18-26 "\"Second\"" string.quoted.double.canon
+25:10-15 "label" variable.other.property.canon
+25:15-16 ":" punctuation.separator.key.canon
+25:17-24 "\"Third\"" string.quoted.double.canon
+28:0-51 "/// A lookup over an integer domain of four values." comment.line.documentation.canon
+29:0-6 "export" storage.modifier.canon
+29:7-9 "fn" storage.type.function.canon
+29:10-15 "bonus" entity.name.function.canon
+29:16-21 "level" variable.other.property.canon
+29:21-22 ":" punctuation.separator.key.canon
+29:23-26 "Int" entity.name.type.canon
+29:27-28 "0" constant.numeric.integer.canon
+29:28-31 "..=" keyword.operator.canon
+29:31-32 "3" constant.numeric.integer.canon
+29:35-37 "->" keyword.operator.canon
+29:38-41 "Int" entity.name.type.canon
+29:44-50 "return" keyword.control.canon
+29:57-58 "*" keyword.operator.canon
+29:59-61 "10" constant.numeric.integer.canon
+31:0-43 "/// A lookup over a ref domain: nine cells." comment.line.documentation.canon
+32:0-6 "export" storage.modifier.canon
+32:7-9 "fn" storage.type.function.canon
+32:10-16 "linked" entity.name.function.canon
+32:17-18 "a" variable.other.property.canon
+32:18-19 ":" punctuation.separator.key.canon
+32:20-23 "ref" storage.modifier.canon
+32:31-32 "b" variable.other.property.canon
+32:32-33 ":" punctuation.separator.key.canon
+32:34-37 "ref" storage.modifier.canon
+32:45-47 "->" keyword.operator.canon
+32:48-52 "Bool" entity.name.type.canon
+32:55-61 "return" keyword.control.canon
+32:64-66 "==" keyword.operator.canon
+34:0-4 "emit" keyword.other.canon
+34:11-14 "out" variable.other.property.canon
+34:14-15 ":" punctuation.separator.key.canon
+34:16-29 "\"../out/fns/\"" string.quoted.double.canon
+35:0-4 "emit" keyword.other.canon
+35:12-15 "out" variable.other.property.canon
+35:15-16 ":" punctuation.separator.key.canon
+35:17-30 "\"../out/fns/\"" string.quoted.double.canon

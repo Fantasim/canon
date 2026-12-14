@@ -119,7 +119,7 @@ func TestGoldensConformance(t *testing.T) {
 		}
 		writeFile(t, filepath.Join(out, filepath.Base(d)), body)
 	}
-	for _, rel := range []string{"features/ts/expected/ts/out/skills.cbin", "features/copies/expected/copies/out/data/badges.cbin", "features/copies/expected/sovcommon/copies/data/badges.cbin"} {
+	for _, rel := range append([]string{"features/ts/expected/ts/out/skills.cbin", "features/copies/expected/copies/out/data/badges.cbin", "features/copies/expected/sovcommon/copies/data/badges.cbin"}, binaryData()...) {
 		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 		if err != nil {
 			t.Fatal(err)
@@ -127,6 +127,15 @@ func TestGoldensConformance(t *testing.T) {
 		writeFile(t, filepath.Join(out, filepath.FromSlash(rel)), data)
 	}
 	runTests(t, tc, out)
+}
+
+// binaryData is the acceptance package's .cbin goldens (examples/features/binary, ADR-0028 §10.2), which drivers-examples/binary.test.js reads.
+func binaryData() []string {
+	var rels []string
+	for _, v := range []string{"big", "capped", "items", "levels", "scalars", "tree"} {
+		rels = append(rels, "features/binary/expected/binary/out/data/"+v+".cbin")
+	}
+	return rels
 }
 
 // writeOutputs writes a world's generated files under dir, at their project-relative paths, and returns them.

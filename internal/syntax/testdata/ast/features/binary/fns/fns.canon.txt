@@ -1,0 +1,118 @@
+File: File FileKind=source @1:1-36:1
+  Doc: DocComment "The stored package functions of the binary acceptance package (ADR-0028 §10.2, BINARY.md §4.12,\n§5.7): a value that carries `$fns`, a lookup over an integer domain and one over a ref domain.\nOnly `emit bin` and `emit json`: no code is generated, `binwire` alone reads it." @1:1-3:85
+  Package: QualifiedName features.binary.fns @4:9-4:28
+  Decls[0]: RecordDecl @7:1-10:2
+    Doc: DocComment "The value of the package that carries `$fns`: the first value of its `emit json`." @6:1-6:86
+    Name: Ident Carrier @7:8-7:15
+    Body: RecordBody @7:16-10:2
+      Items[0]: FieldDecl @9:3-9:21
+        Doc: DocComment "Shown name." @8:3-8:18
+        Name: Ident label @9:3-9:8
+        Type: NamedType @9:10-9:21
+          Name: QualifiedName String @9:10-9:16
+          Args: TypeArgs @9:16-9:21
+            Args[0]: RangeExpr Op=.. @9:17-9:20
+              Lo: IntLit Value=1 @9:17-9:18
+  Decls[1]: LetDecl @13:1-13:44
+    Doc: DocComment "The carrier." @12:1-12:17
+    Name: Ident carrier @13:5-13:12
+    Type: NamedType @13:14-13:21
+      Name: QualifiedName Carrier @13:14-13:21
+    Value: BraceLit @13:24-13:44
+      Items[0]: FieldItem @13:26-13:42
+        Name: Ident label @13:26-13:31
+        Value: StringLit @13:33-13:42
+          Parts[0]: text "carrier"
+  Decls[2]: RecordDecl @16:1-19:2
+    Doc: DocComment "A step." @15:1-15:12
+    Name: Ident Step @16:8-16:12
+    Body: RecordBody @16:13-19:2
+      Items[0]: FieldDecl @18:3-18:21
+        Doc: DocComment "Shown name." @17:3-17:18
+        Name: Ident label @18:3-18:8
+        Type: NamedType @18:10-18:21
+          Name: QualifiedName String @18:10-18:16
+          Args: TypeArgs @18:16-18:21
+            Args[0]: RangeExpr Op=.. @18:17-18:20
+              Lo: IntLit Value=1 @18:17-18:18
+  Decls[3]: LetDecl @22:1-26:2
+    Doc: DocComment "Three steps: the domain of `linked`." @21:1-21:41
+    Name: Ident steps @22:5-22:10
+    Type: TableType @22:12-22:22
+      Name: QualifiedName Step @22:18-22:22
+    Value: BraceLit @22:25-26:2
+      Items[0]: EntryItem @23:3-23:27
+        Key: Ident first @23:3-23:8
+        Value: BraceLit @23:9-23:27
+          Items[0]: FieldItem @23:11-23:25
+            Name: Ident label @23:11-23:16
+            Value: StringLit @23:18-23:25
+              Parts[0]: text "First"
+      Items[1]: EntryItem @24:3-24:29
+        Key: Ident second @24:3-24:9
+        Value: BraceLit @24:10-24:29
+          Items[0]: FieldItem @24:12-24:27
+            Name: Ident label @24:12-24:17
+            Value: StringLit @24:19-24:27
+              Parts[0]: text "Second"
+      Items[2]: EntryItem @25:3-25:27
+        Key: Ident third @25:3-25:8
+        Value: BraceLit @25:9-25:27
+          Items[0]: FieldItem @25:11-25:25
+            Name: Ident label @25:11-25:16
+            Value: StringLit @25:18-25:25
+              Parts[0]: text "Third"
+  Decls[4]: FnDecl @29:1-29:64
+    Doc: DocComment "A lookup over an integer domain of four values." @28:1-28:52
+    Mods: Modifiers Export="export" @29:1-29:7
+    Name: Ident bonus @29:11-29:16
+    Params[0]: Param @29:17-29:34
+      Name: Ident level @29:17-29:22
+      Type: NamedType @29:24-29:34
+        Name: QualifiedName Int @29:24-29:27
+        Args: TypeArgs @29:27-29:34
+          Args[0]: RangeExpr Op=..= @29:28-29:33
+            Lo: IntLit Value=0 @29:28-29:29
+            Hi: IntLit Value=3 @29:32-29:33
+    Result: NamedType @29:39-29:42
+      Name: QualifiedName Int @29:39-29:42
+    Body: Block @29:43-29:64
+      Stmts[0]: ReturnStmt @29:45-29:62
+        Value: BinaryExpr Op=* @29:52-29:62
+          X: IdentExpr level @29:52-29:57
+          Y: IntLit Value=10 @29:60-29:62
+  Decls[5]: FnDecl @32:1-32:71
+    Doc: DocComment "A lookup over a ref domain: nine cells." @31:1-31:44
+    Mods: Modifiers Export="export" @32:1-32:7
+    Name: Ident linked @32:11-32:17
+    Params[0]: Param @32:18-32:30
+      Name: Ident a @32:18-32:19
+      Type: RefType @32:21-32:30
+        Name: QualifiedName steps @32:25-32:30
+    Params[1]: Param @32:32-32:44
+      Name: Ident b @32:32-32:33
+      Type: RefType @32:35-32:44
+        Name: QualifiedName steps @32:39-32:44
+    Result: NamedType @32:49-32:53
+      Name: QualifiedName Bool @32:49-32:53
+    Body: Block @32:54-32:71
+      Stmts[0]: ReturnStmt @32:56-32:69
+        Value: BinaryExpr Op=== @32:63-32:69
+          X: IdentExpr a @32:63-32:64
+          Y: IdentExpr b @32:68-32:69
+  Decls[6]: EmitDecl @34:1-34:32
+    Target: Ident bin @34:6-34:9
+    Options: BraceLit @34:10-34:32
+      Items[0]: FieldItem @34:12-34:30
+        Name: Ident out @34:12-34:15
+        Value: StringLit @34:17-34:30
+          Parts[0]: text "../out/fns/"
+  Decls[7]: EmitDecl @35:1-35:33
+    Target: Ident json @35:6-35:10
+    Options: BraceLit @35:11-35:33
+      Items[0]: FieldItem @35:13-35:31
+        Name: Ident out @35:13-35:16
+        Value: StringLit @35:18-35:31
+          Parts[0]: text "../out/fns/"
+== findings
+0 errors, 0 warnings in 1 package (…)

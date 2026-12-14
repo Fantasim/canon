@@ -1,0 +1,72 @@
+/// The chunked and the bounded values of the acceptance package (ADR-0028 §10.2, BINARY.md §4.7,
+/// §5.4): a keyed list of four chunks, one that carries an element-count refinement, and a
+/// recursive record.
+package features.binary
+
+/// The rows of a chunk (`binwire.ChunkRows`, BINARY.md §5.4).
+const CHUNK_ROWS = 256
+
+/// Three full chunks and a partial one.
+const BIG_ROWS = 3 * CHUNK_ROWS + 17
+
+/// A row of the big keyed list. Its fields come from the row number, so magnitudes and `none`
+/// patterns vary. A row is about 150 bytes, so the file is longer than the 64 KiB a TypeScript
+/// reader fetches first, and a row of a later chunk costs one request more (CODEGEN.md §8.3).
+record Row {
+  /// The row number, the key.
+  n: Int
+  /// A small value, one byte on the wire.
+  small: Int(0..=6)
+  /// A value of every magnitude up to 2^40, signed.
+  wide: Int
+  /// A text of a fixed length, from the row number.
+  label: String
+  /// Present for two rows of three.
+  opt: Int?
+  /// Present for three rows of four.
+  text: String?
+  /// Present for one row of five.
+  half: Float32?
+  /// A grade.
+  grade: Grade
+}
+
+/// Four chunks: rows 0-255, 256-511, 512-767 and 768-784 (BINARY.md §5.4).
+let big: [Row] keyed by n = [
+  {
+    n: i
+    small: i % 7
+    wide: (i * i * 2_654_435 + 12_345) * (if i % 2 == 0 { 1 } else { -1 })
+    label: "label {i:094}"
+    opt: if i % 3 == 0 { none } else { i * 7919 }
+    text: if i % 4 == 0 { none } else { "row {i:040}" }
+    half: if i % 5 == 0 { Float32(i) * 0.25 } else { none }
+    grade: if i % 2 == 0 { low } else { mid }
+  }
+  for i in 0..BIG_ROWS
+]
+
+/// A row whose list is held to four elements.
+record Cap {
+  /// The key.
+  k: Int
+  /// A value.
+  v: String
+}
+
+/// A keyed list whose count is refined: its row count is checked at open.
+let capped: [Cap](..=4) keyed by k = [{ k: 1, v: "one" }, { k: 2, v: "two" }, { k: 3, v: "three" }]
+
+/// A recursive record: a list holds its own class weakly (CODEGEN.md §2.7).
+record Node {
+  /// Shown name.
+  label: String
+  /// Its children.
+  kids: [Node] = []
+}
+
+/// A tree three levels deep.
+let tree: Node = {
+  label: "root"
+  kids: [{ label: "a", kids: [{ label: "a1" }, { label: "a2" }] }, { label: "b" }]
+}

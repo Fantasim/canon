@@ -1,0 +1,8 @@
+{
+  "$schema": "features.binary.fns.Step@1834d224",
+  "rows": [
+    {"$id": "first", "label": "First"},
+    {"$id": "second", "label": "Second"},
+    {"$id": "third", "label": "Third"}
+  ]
+}

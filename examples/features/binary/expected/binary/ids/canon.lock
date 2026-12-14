@@ -1,0 +1,11 @@
+# canon.lock v1
+field  features.binary.ids.badges.code  1  founder
+field  features.binary.ids.badges.code  2  veteran
+field  features.binary.ids.badges.code  3  legacy
+field  features.binary.ids.badges.code  7  champion
+field  features.binary.ids.badges.code  65535  eternal
+table  features.binary.ids.badges  champion
+table  features.binary.ids.badges  eternal
+table  features.binary.ids.badges  founder
+table  features.binary.ids.badges  legacy  retired
+table  features.binary.ids.badges  veteran

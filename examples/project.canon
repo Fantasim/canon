@@ -22,6 +22,8 @@ project sovereign {
     // Go code written inside this project, by the pipeline, by two features and by a guide example.
     pipeline_go: "pipeline/out/go"
     features: "features"
+    // The data copy of the binary acceptance package's TypeScript (ADR-0028 §10.2): a second root, since two copies never share one.
+    binary_web: "features/binary/out/web"
     guide_go: "guide/legacyformula/out/go"
   }
 

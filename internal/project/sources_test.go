@@ -189,7 +189,7 @@ func TestLoad(t *testing.T) {
 	if err != nil || len(bag.Findings()) != 0 {
 		t.Fatalf("Load: %v, %d findings", err, len(bag.Findings()))
 	}
-	if p.Name != "sovereign" || len(p.Roots) != 11 || p.Studio.Path != "studio" || p.Budget != 100_000_000 ||
+	if p.Name != "sovereign" || len(p.Roots) != 12 || p.Studio.Path != "studio" || p.Budget != 100_000_000 ||
 		!slices.Equal(p.Languages, []string{"en", "fr"}) || len(p.GoModules) != 5 {
 		t.Errorf("project %+v", p)
 	}

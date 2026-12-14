@@ -1,0 +1,13 @@
+# canon.lock v1
+enum   features.binary.Grade  0  low
+enum   features.binary.Grade  3  old  retired
+enum   features.binary.Grade  7  mid
+enum   features.binary.Grade  1000  high
+enum   features.binary.Grade  65535  top
+enum   features.binary.Perm  1  read
+enum   features.binary.Perm  2  write
+enum   features.binary.Perm  4  admin
+table  features.binary.items  lost  retired
+table  features.binary.items  potion
+table  features.binary.items  shield
+table  features.binary.items  sword
