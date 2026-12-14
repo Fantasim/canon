@@ -337,7 +337,7 @@ func boundReadsLet(tg target) []progen.Site {
 }
 
 func assignLet(tg target) []progen.Site {
-	return sitesOf(tg, func(l *syntax.LetStmt) bool { return startsLine(tg, l) && endsLine(tg, l) }, func(l *syntax.LetStmt) progen.Site {
+	return sitesOf(tg, func(l *syntax.LetStmt) bool { return aloneOnLine(tg, l) }, func(l *syntax.LetStmt) progen.Site {
 		s, e := span(tg, l)
 		at := lineEnd(tg, e) + 1
 		return seq(1, insert(at, indent(tg, s)), insert(at, l.Name.Name), insert(at, " = "+l.Name.Name+"\n"))
@@ -434,7 +434,7 @@ func pastOnInt(tg target) []progen.Site {
 }
 
 func duplicateTableEntry(tg target) []progen.Site {
-	return sitesOf(tg, func(it *syntax.EntryItem) bool { return startsLine(tg, it) && endsLine(tg, it) && it.Mods == nil },
+	return sitesOf(tg, func(it *syntax.EntryItem) bool { return aloneOnLine(tg, it) && it.Mods == nil },
 		func(it *syntax.EntryItem) progen.Site {
 			s, e := span(tg, it)
 			at := lineEnd(tg, e) + 1

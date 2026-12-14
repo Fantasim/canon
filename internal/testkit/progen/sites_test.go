@@ -123,6 +123,9 @@ func endsLine(tg target, n syntax.Node) bool {
 	return rest == "" || strings.HasPrefix(rest, "//")
 }
 
+// aloneOnLine tells a node that is the whole of its lines, so that a copy fits on a line of its own.
+func aloneOnLine(tg target, n syntax.Node) bool { return startsLine(tg, n) && endsLine(tg, n) }
+
 // startsLine tells a node that is the first thing on its line.
 func startsLine(tg target, n syntax.Node) bool {
 	s, _ := span(tg, n)

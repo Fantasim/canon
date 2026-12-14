@@ -630,7 +630,7 @@ func constTwice(tg target) []progen.Site {
 }
 
 func localTwice(tg target) []progen.Site {
-	return sitesOf(tg, func(l *syntax.LetStmt) bool { return startsLine(tg, l) && endsLine(tg, l) }, func(l *syntax.LetStmt) progen.Site {
+	return sitesOf(tg, func(l *syntax.LetStmt) bool { return aloneOnLine(tg, l) }, func(l *syntax.LetStmt) progen.Site {
 		s, e := span(tg, l)
 		ns, ne := span(tg, l.Name)
 		at := lineEnd(tg, e) + 1

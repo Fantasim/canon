@@ -285,7 +285,7 @@ func dropArm(tg target) []progen.Site {
 			continue
 		}
 		for _, arm := range a.arms {
-			if startsLine(tg, arm) && endsLine(tg, arm) {
+			if aloneOnLine(tg, arm) {
 				s, e := span(tg, arm)
 				ms, _ := span(tg, a.match)
 				out = append(out, seq(0, mark(tg, ms, ms+len("match")), replace(lineStart(tg, s), lineEnd(tg, e)+1, "")))

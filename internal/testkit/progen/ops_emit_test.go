@@ -32,9 +32,15 @@ func emitOperators() []operator {
 	e9004.also = []diag.Code{diag.E9001.Def().Code}
 	e8029 := op(diag.E8029.Def().Code, "CODEGEN.md §2.4 (stray generated file)", strayOutput)
 	e8029.build = true
+	// The duplicate's out may be a list: one finding per entry, all inside the out (DECISIONS 612). A root-name out gives one finding.
+	e8002Root := op(diag.E8002.Def().Code, "CODEGEN.md §2.1 (root)", duplicateRoot)
+	e8002Root.many = true
 	return []operator{
 		e8001,
-		op(diag.E8002.Def().Code, "CODEGEN.md §2.1 (two emits of one target)", duplicateEmit),
+		op(diag.E8002.Def().Code, "CODEGEN.md §2.1 (once, view)", duplicateOnce),
+		e8002Root,
+		op(diag.E8002.Def().Code, "CODEGEN.md §2.1 (options)", duplicateOptions),
+		op(diag.E8002.Def().Code, "CODEGEN.md §2.1 (namespace)", duplicateNamespace),
 		op(diag.E8003.Def().Code, "CODEGEN.md §2.1 (unknown emit option)", emitOption("zzopt", ": 1")),
 		e8004,
 		op(diag.E8005.Def().Code, "CODEGEN.md §3.5 (colliding Go names)", collidingMember),
@@ -273,14 +279,6 @@ func strayOutput(tg target) []progen.Site {
 		out = append(out, progen.Site{Edits: []progen.Edit{mark(tg, s, e)}, Add: map[string][]byte{path.Join(outRoots+root, rest, "zzStray.json"): []byte(stray)}})
 	}
 	return out
-}
-
-func duplicateEmit(tg target) []progen.Site {
-	return sitesOf(tg, func(d *syntax.EmitDecl) bool { return startsLine(tg, d) && endsLine(tg, d) }, func(d *syntax.EmitDecl) progen.Site {
-		s, e := span(tg, d)
-		ts, te := span(tg, d.Target)
-		return keeping(tg, seq(1, insert(e, "\n"+string(tg.src[s:ts])), insert(e, string(tg.src[ts:te])), insert(e, string(tg.src[te:e]))), d.Target)
-	})
 }
 
 // dropImportedEmit removes a package's go emit: every type of it that an importer with a go
