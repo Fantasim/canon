@@ -1,7 +1,7 @@
 # State — Canon compiler
 
 Updated: 2026-12-14. **v0.5, binary data, is being built** ([ADR-0028](decisions/0028-v05-binary-data.md), DECISIONS 604-687):
-**87 of 104 planned units on `main`**, plus 25 added (`/var/tmp/canon-v050/status.sh e95d549b`). Latest release: **v0.4.0**
+**88 of 104 planned units on `main`**, plus 25 added (`/var/tmp/canon-v050/status.sh e95d549b`). Latest release: **v0.4.0**
 ([ADR-0027](decisions/0027-v04-formulas.md), tag `5992542a`, published 2026-12-01; [reply](handoff/2026-12-01-canon-reply-v040.md));
 it reads `canon: "0.2"` only. Older releases: [releases.md](releases.md). Nothing is installed or pushed without Louis's word.
 
@@ -11,7 +11,7 @@ it reads `canon: "0.2"` only. Older releases: [releases.md](releases.md). Nothin
 flight, per unit: [status](handoff/2026-12-05-v050-status.md), rewritten after every landing and pause.
 **On `main`:** the encoder, decoder, verdict and fuzzers (`internal/binwire`), `emit bin`, `canon decode`, coded tables,
 `canon-fp v2`, the Go record layout and runtime, the Go, C++ and TypeScript readers, the TypeScript and C++ drivers (data mode reads only `.cbin`).
-**Open:** GO-BIN-CODED, RD-TRIGGERS. Then GO-BINDRIVE, BIN-HELDCHAIN, DATA-LINK, the examples, guides, bench and fuzzers;
+**Open:** GO-BIN-CODED. Then GO-BINDRIVE, BIN-HELDCHAIN, DATA-LINK, the examples, guides, bench and fuzzers;
 S4; TIDY-V05; CLEANUP; the release (ADR §16). **Resumed 2026-12-14** at Louis's word ([log 12-14](decisions/log-2026-12-14.md)).
 **Next for the Sovereign sessions:** the pin moved (Resource's pre-push and Scripts' `lib/canon_gate.sh` pin 0.2.0;
 Resource `23d54ac6`); the v0.3 reply's migrations remain (Go: wiki 5, monitoring 3, trello 2 sites; TS: admin 1,
