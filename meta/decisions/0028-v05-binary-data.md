@@ -11089,7 +11089,9 @@ The line is far from its trigger, but the trigger was never checked. Binary data
      `internal/testkit/fnsize/testdata/trigger/` through `api`: a 100-member class read across packages by a Go
      `types` emit and by a Go `data` emit with its `emit bin`. It asserts the measurer finds the `decode_<pkg>_<T>` and
      `bin_<pkg>_<T>` readers past 750 lines and reports the trigger. Resource has no `data` emit (§13.6), so the
-     release run prints no `bin_` row; this test is what proves the binary pattern.
+     release run prints no `bin_` row; this test is what proves the binary pattern. Amended 2026-12-14 (log 12-14,
+     RD-TRIGGERS): the class has 200 members; at 100 the Go `bin_` reader is 503 lines (about 5 per member), so only the
+     decoder passes 750.
    - Rejected: a manual release step (v0.4's was never run).
 3. **Binary data:** the binary readers obey 435's 1,000-line budget like every generated function. A per-row reader
    whose length grows with the field count is cut, as `decode<T>_<N>` is: C++ into `Read<T><N>` parts (§6), Go into
@@ -11103,6 +11105,10 @@ The line is far from its trigger, but the trigger was never checked. Binary data
   `^bin_[a-z0-9]+_[A-Za-z0-9_]+$` (`data` mode, §7).
 - `foreignReaderTrigger = 750` in `constants.go`.
 - `tools/realdata-compile.sh`: one `go test` line.
+- Amended 2026-12-14 (log 12-14, RD-TRIGGERS): the measurer is production code, `internal/testkit/fnsize/trigger.go`,
+  with its limit and patterns exported from `constants.go`: the audit's `dead-unexported` counts no test use
+  (`tests: false`), so a constant only a test reads cannot pass it. A measurer error prints one `no row` line, never
+  silence.
 - `tools/header-weight.sh` (new, granted): the release's header-weight measure (§11.14), committed from the research
   script `C/pp/pp1.sh`.
 
