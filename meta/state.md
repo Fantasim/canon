@@ -11,7 +11,7 @@ it reads `canon: "0.2"` only. Older releases: [releases.md](releases.md). Nothin
 flight, per unit: [status](handoff/2026-12-05-v050-status.md), rewritten after every landing and pause.
 **On `main`:** the encoder, decoder, verdict and fuzzers (`internal/binwire`), `emit bin`, `canon decode`, coded tables,
 `canon-fp v2`, the Go record layout and runtime, the Go, C++ and TypeScript readers, the TypeScript and C++ drivers (data mode reads only `.cbin`).
-**S4 ran** (log 12-14); its two progen findings land, then wave 20: Then GO-BINDRIVE, BIN-HELDCHAIN, DATA-LINK, the examples, guides, bench and fuzzers;
+**S4 ran** (log 12-14); its two progen findings land, then wave 20: GO-BINDRIVE, BIN-HELDCHAIN, DATA-LINK, the examples, guides, bench and fuzzers;
 S4; TIDY-V05; CLEANUP; the release (ADR §16). **Resumed 2026-12-14** at Louis's word ([log 12-14](decisions/log-2026-12-14.md)).
 **Next for the Sovereign sessions:** the pin moved (Resource's pre-push and Scripts' `lib/canon_gate.sh` pin 0.2.0;
 Resource `23d54ac6`); the v0.3 reply's migrations remain (Go: wiki 5, monitoring 3, trello 2 sites; TS: admin 1,
