@@ -1,0 +1,34 @@
+/// ADR-0028 §10.4's one-package bench layout: the table, whose rows ref it, an `@text` fn and ItemFile, which holds the rows and which no value holds (CODEGEN.md §7.2: a reader per class the package reads).
+package bench
+
+/// An item.
+record Item {
+  /// Its name.
+  name: String
+  /// The item after it.
+  next: ref items?
+  /// Its peers.
+  peers: [ref items]
+}
+
+/// The items as one file.
+record ItemFile {
+  /// The items, in entry order.
+  items: [Item]
+}
+
+/// The items.
+let items: table Item = {
+  a { name: "a", next: b, peers: [a, b] }
+  b { name: "b", peers: [] }
+  c { name: "c", next: a, peers: [b] }
+}
+
+/// The items' JSON text.
+@text("items.json")
+export fn itemsFile() -> ItemFile {
+  return { items: [e for e in items] }
+}
+
+emit cpp { out: "@out/cpp/bench", namespace: "uh::bench", mode: data }
+emit bin { out: "@out/bin/bench" }

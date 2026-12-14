@@ -24,11 +24,6 @@ namespace demo {
 namespace detail {
 
 struct DemoAccess {
-    static bool ReadConfig(canon::bin::Cursor& c, Config& out) {
-        static_cast<void>(c);
-        static_cast<void>(out);
-        return true;
-    }
 };
 
 }  // namespace detail

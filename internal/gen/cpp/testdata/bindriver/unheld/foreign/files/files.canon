@@ -1,0 +1,13 @@
+/// A record holding another package's rows, which no value holds, in a data emit that reads that package: the emit reads no class, so it writes no reader (CODEGEN.md §2.8, §7.2).
+package files
+
+import bench
+
+/// The items as one file.
+record ItemFile {
+  /// The items.
+  items: [bench.Item]
+}
+
+emit cpp { out: "@out/cpp/files", namespace: "uh::files", mode: data }
+emit bin { out: "@out/bin/files" }

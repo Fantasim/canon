@@ -77,17 +77,6 @@ bool Read_Demo_Base_PaintSolid(canon::bin::Cursor& c, ::demo::base::PaintSolid& 
 }  // namespace
 
 struct AppAccess {
-    static bool Readdemo(canon::bin::Cursor& c, demo& out) {
-        {
-            if (!c.Enter()) return false;
-            int64_t x1 = 0;
-            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
-            out.n_ = static_cast<int64_t>(x1);
-            c.Leave();
-        }
-        return true;
-    }
-
     static bool ReadOrder(canon::bin::Cursor& c, Order& out) {
         OrderReadState st;
         st.area = c.Offset();

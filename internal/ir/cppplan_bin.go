@@ -43,7 +43,7 @@ func (pl *CppNamePlan) binClasses() []any {
 		return nil
 	}
 	var out []any
-	for _, c := range append(pl.classes(), readClasses(pl.foreign)...) {
+	for _, c := range append(pl.readOwn(), readClasses(pl.foreign)...) {
 		if !variantClass(c) && !slices.Contains(out, c) {
 			out = append(out, c)
 		}
@@ -156,9 +156,9 @@ func readsBinKind(kinds ...types.Kind) func(*CppNamePlan) bool {
 	}
 }
 
-// readsBinVariant reports a data reader of a variant, this package's or another's.
+// readsBinVariant reports a data reader of a variant the emit reads, this package's or another's.
 func (pl *CppNamePlan) readsBinVariant() bool {
-	return pl.data() && (slices.ContainsFunc(pl.p.Types, func(t Type) bool { return variantClass(t) }) || slices.ContainsFunc(pl.foreign.Read, variantClass))
+	return pl.data() && (slices.ContainsFunc(pl.readOwn(), variantClass) || slices.ContainsFunc(pl.foreign.Read, variantClass))
 }
 
 // readsBinID reports a data reader reading a ref's key as a closed id: its wire text, then its member (BINARY.md §6.3); readsBinCode one reading a coded id's code.

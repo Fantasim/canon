@@ -20,12 +20,12 @@ func (g *gen) walks() []class {
 	return out
 }
 
-// needsWalk reports a class holding, itself or through the classes it holds, a resolved slot.
+// needsWalk reports a class a selected value holds that holds, itself or through the classes it holds, a resolved slot: a class no value holds is never read, so it has no Resolve (CODEGEN.md §5.9 R3, §7.6: Open reads, then sets the value's refs; ADR-0028 §6).
 func (g *gen) needsWalk(key any) bool { return g.reachesSlot(key, map[any]bool{}) }
 
 func (g *gen) reachesSlot(key any, seen map[any]bool) bool {
 	c, ok := g.classNamed(key)
-	if !ok || seen[key] {
+	if !ok || seen[key] || len(g.holders[key]) == 0 {
 		return false
 	}
 	seen[key] = true

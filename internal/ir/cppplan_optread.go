@@ -167,7 +167,7 @@ func (pl *CppNamePlan) AllocPerByteName(v *Value) string {
 	return cppConstPrefix + UpperCamel(v.Name) + CppAllocPerByte
 }
 
-// declareDataAccess declares, in a data emit, the access struct's Open<V> of each value and Read<T> of each class (CODEGEN.md §7.6).
+// declareDataAccess declares, in a data emit, the access struct's Open<V> of each value and Read<T> of each class it reads (CODEGEN.md §7.2, §7.6).
 func (pl *CppNamePlan) declareDataAccess(sc *nameScope) {
 	if pl.e.Mode != ModeData {
 		return
@@ -175,7 +175,7 @@ func (pl *CppNamePlan) declareDataAccess(sc *nameScope) {
 	for _, v := range pl.values {
 		pl.declareDerived(sc, pl.OpenName(v), v)
 	}
-	for _, c := range pl.classes() {
+	for _, c := range pl.readOwn() {
 		pl.declareBuilt(sc, c, func() string { return pl.ReadName(c) })
 	}
 }
@@ -205,13 +205,13 @@ func (pl *CppNamePlan) declareDataDetail(sc *nameScope) {
 	}
 }
 
-// readFamilies are the numbered parts Read<T><N> of each class's reader in a data emit, judged by their pattern whatever the class's width (CODEGEN.md §7.9).
+// readFamilies are the numbered parts Read<T><N> of the reader of each class a data emit reads, judged by their pattern whatever the class's width (CODEGEN.md §7.2, §7.9).
 func (pl *CppNamePlan) readFamilies() []nameFamily {
 	if pl.e.Mode != ModeData {
 		return nil
 	}
 	var out []nameFamily
-	for _, c := range pl.classes() {
+	for _, c := range pl.readOwn() {
 		if pl.refused(c) || pl.refusedVariant(c) {
 			continue
 		}

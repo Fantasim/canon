@@ -1,0 +1,36 @@
+/// Rows held by a map and by a variant's case, neither held by a value.
+package mapf
+
+/// An item.
+record Item {
+  /// Its name.
+  name: String
+  /// The item after it.
+  next: ref items?
+}
+
+/// The items by name.
+record ItemMap {
+  /// The items.
+  items: {String: Item}
+}
+
+/// Items or none.
+variant Pack {
+  /// Some items.
+  full {
+    /// The items.
+    items: [Item]
+  }
+  /// No item.
+  empty
+}
+
+/// The items.
+let items: table Item = {
+  a { name: "a", next: b }
+  b { name: "b" }
+}
+
+emit cpp { out: "@out/cpp/mapf", namespace: "uh::mapf", mode: data }
+emit bin { out: "@out/bin/mapf" }

@@ -71,6 +71,7 @@ func (g *gen) binReaders() {
 		leave := g.enter(c.canonName())
 		switch {
 		case c.row != nil, c.dependent != nil: // a row of another package's record is read by its reader; a dependent value where it stands
+		case !g.pl.Reads(c.key()): // no selected value reaches it (CODEGEN.md §7.2)
 		case c.variant != nil && c.cs == nil:
 			g.binVariantReader(c.variant)
 		default:

@@ -1,0 +1,21 @@
+/// The table whose rows ref it, read by its own data emit.
+package bench
+
+/// An item.
+record Item {
+  /// Its name.
+  name: String
+  /// The item after it.
+  next: ref items?
+  /// Its peers.
+  peers: [ref items]
+}
+
+/// The items.
+let items: table Item = {
+  a { name: "a", next: b, peers: [a, b] }
+  b { name: "b", peers: [] }
+}
+
+emit cpp { out: "@out/cpp/bench", namespace: "uh::bench", mode: data }
+emit bin { out: "@out/bin/bench" }

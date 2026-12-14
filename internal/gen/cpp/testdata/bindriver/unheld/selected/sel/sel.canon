@@ -1,0 +1,28 @@
+/// The record holding the rows is selected after all: a value of its own holds it.
+package sel
+
+/// An item.
+record Item {
+  /// Its name.
+  name: String
+  /// The item after it.
+  next: ref items?
+}
+
+/// The items as one file.
+record ItemFile {
+  /// The items.
+  items: [Item]
+}
+
+/// The items.
+let items: table Item = {
+  a { name: "a", next: b }
+  b { name: "b" }
+}
+
+/// A file of items.
+let file: ItemFile = { items: [{ name: "x", next: a }, { name: "y" }] }
+
+emit cpp { out: "@out/cpp/sel", namespace: "uh::sel", mode: data }
+emit bin { out: "@out/bin/sel" }

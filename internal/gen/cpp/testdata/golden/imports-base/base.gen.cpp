@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <string>
 #include <string_view>
 
 #include "canon_runtime_bin.h"
@@ -15,36 +14,6 @@ namespace demo::base {
 namespace detail {
 
 struct BaseAccess {
-    static bool ReadPt(canon::bin::Cursor& c, Pt& out) {
-        {
-            if (!c.Enter()) return false;
-            int64_t x1 = 0;
-            if (!c.Int(-2147483648, 2147483647, "Int32", x1)) return false;
-            out.x_ = static_cast<int32_t>(x1);
-            c.Leave();
-        }
-        return true;
-    }
-
-    static bool ReadPaintSolid(canon::bin::Cursor& c, PaintSolid& out) {
-        {
-            if (!c.Enter()) return false;
-            std::size_t o1 = 0;
-            if (!c.Ordinal(3, canon::bin::text::kMember, "demo.base.Color", o1)) return false;
-            out.tint_ = kColorMembers[o1];
-            c.Leave();
-        }
-        return true;
-    }
-
-    static bool ReadPaint(canon::bin::Cursor& c, Paint& out) {
-        const uint64_t at0 = c.Offset();
-        std::size_t k = 0;
-        if (!c.Ordinal(2, canon::bin::text::kCase, "demo.base.Paint", k)) return false;
-        if (k == 0) return ReadPaintSolid(c, out.value_.emplace<0>());
-        if (k == 1) return out.value_.emplace<1>(), true;
-        return canon::bin::Fail(c.Failure(), at0, canon::bin::text::kCase, std::to_string(k), "demo.base.Paint");
-    }
 };
 
 }  // namespace detail

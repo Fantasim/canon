@@ -25,14 +25,13 @@ package: K KC KLiveMembers KMembers KOne KTwo Make_PBranch Make_P_AB P PBranch P
 problem 0 package PBranchAB: a.P.a_b, a.P.aB
 problem 0 package PBranch: a.P, a.PBranch
 == cpp a
-AAccess: ReadPBranch
+AAccess: 
 AMake: PBranch P_AB
 K: c one two
 P: AsAB GetBranch value_
 PBranch: GetN aB a_b n_
-PBranchReadState: area ba deps
 a: IsRetired K KFromWire P PBranch ToName ToWire from_json kKLiveMembers kKMembers to_json
-detail: AAccess AMake PBranchReadState kKByWire kKNames kKRetired
+detail: AAccess AMake kKByWire kKNames kKRetired
 problem 0 P AsAB: a.P.a_b, a.P.aB
 problem 0 a PBranch: a.P, a.PBranch
 error[E8005]  a/a.canon:7:6

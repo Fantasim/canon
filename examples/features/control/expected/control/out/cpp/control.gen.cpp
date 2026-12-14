@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <string>
 #include <string_view>
 
 #include "canon_runtime_bin.h"
@@ -15,66 +14,6 @@ namespace features::control {
 namespace detail {
 
 struct ControlAccess {
-    static bool ReadLootCoin(canon::bin::Cursor& c, LootCoin& out) {
-        {
-            if (!c.Enter()) return false;
-            int64_t x1 = 0;
-            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
-            out.amount_ = static_cast<int64_t>(x1);
-            c.Leave();
-        }
-        return true;
-    }
-
-    static bool ReadLootGem(canon::bin::Cursor& c, LootGem& out) {
-        {
-            if (!c.Enter()) return false;
-            int64_t x1 = 0;
-            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
-            out.carats_ = static_cast<int64_t>(x1);
-            c.Leave();
-        }
-        return true;
-    }
-
-    static bool ReadLootKey(canon::bin::Cursor& c, LootKey& out) {
-        {
-            if (!c.Enter()) return false;
-            int64_t x1 = 0;
-            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
-            out.door_ = static_cast<int64_t>(x1);
-            c.Leave();
-        }
-        return true;
-    }
-
-    static bool ReadLoot(canon::bin::Cursor& c, Loot& out) {
-        const uint64_t at0 = c.Offset();
-        std::size_t k = 0;
-        if (!c.Ordinal(3, canon::bin::text::kCase, "features.control.Loot", k)) return false;
-        if (k == 0) return ReadLootCoin(c, out.value_.emplace<0>());
-        if (k == 1) return ReadLootGem(c, out.value_.emplace<1>());
-        if (k == 2) return ReadLootKey(c, out.value_.emplace<2>());
-        return canon::bin::Fail(c.Failure(), at0, canon::bin::text::kCase, std::to_string(k), "features.control.Loot");
-    }
-
-    static bool ReadChest(canon::bin::Cursor& c, Chest& out) {
-        {
-            if (!c.Enter()) return false;
-            if (!ReadLoot(c, out.loot_)) return false;
-            c.Leave();
-        }
-        {
-            if (!c.Enter()) return false;
-            const uint64_t at1 = c.Offset();
-            int64_t x1 = 0;
-            if (!c.Int(canon::kIntMin, canon::kIntMax, "Int", x1)) return false;
-            out.level_ = static_cast<int64_t>(x1);
-            if (!(static_cast<int64_t>(out.level_) >= 1 && static_cast<int64_t>(out.level_) <= 20)) return canon::bin::Fail(c.Failure(), at1, "{file}: byte {offset}: {site}: expected a value in {bound}; rebuild the data", "Chest.level", "1..=20");
-            c.Leave();
-        }
-        return true;
-    }
 };
 
 }  // namespace detail
